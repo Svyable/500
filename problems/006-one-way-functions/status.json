@@ -1,0 +1,10 @@
+{
+  "rank": 6,
+  "slug": "one-way-functions",
+  "name": "Existence of one-way functions",
+  "tier": "A-top-rank",
+  "label": "OPEN",
+  "source": "https://www.proofatlas.ai/open-problems/",
+  "next_flip": "Statement + reduction ledger (OWF => P!=NP).",
+  "falsifier": "Non-uniform inverter / advice slip."
+}

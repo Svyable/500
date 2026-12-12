@@ -1,0 +1,10 @@
+{
+  "rank": 20,
+  "slug": "goldbach",
+  "name": "Binary Goldbach",
+  "tier": "B-sven-lane",
+  "label": "OPEN",
+  "source": "https://www.proofatlas.ai/open-problems/",
+  "next_flip": "Statement + verified-bound ledger, computational label.",
+  "falsifier": "Odd/2 boundary slip."
+}

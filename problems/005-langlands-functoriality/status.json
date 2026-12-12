@@ -1,0 +1,10 @@
+{
+  "rank": 5,
+  "slug": "langlands-functoriality",
+  "name": "Global Langlands functoriality",
+  "tier": "A-top-rank",
+  "label": "OPEN",
+  "source": "https://www.proofatlas.ai/open-problems/",
+  "next_flip": "Subcase transfer ledger.",
+  "falsifier": "Uniqueness smuggled into existence statement."
+}

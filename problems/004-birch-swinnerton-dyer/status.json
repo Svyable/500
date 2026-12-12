@@ -1,0 +1,10 @@
+{
+  "rank": 4,
+  "slug": "birch-swinnerton-dyer",
+  "name": "Birch and Swinnerton-Dyer",
+  "tier": "A-top-rank",
+  "label": "OPEN",
+  "source": "https://www.proofatlas.ai/open-problems/",
+  "next_flip": "Low-corank scope audit.",
+  "falsifier": "Density/average counted as every-curve."
+}

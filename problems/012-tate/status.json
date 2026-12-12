@@ -1,0 +1,10 @@
+{
+  "rank": 12,
+  "slug": "tate",
+  "name": "Tate Conjecture for algebraic cycles",
+  "tier": "A-top-rank",
+  "label": "OPEN",
+  "source": "https://www.proofatlas.ai/open-problems/",
+  "next_flip": "Subcase ledger (abelian varieties etc).",
+  "falsifier": "Integral counterexample counted against rational target."
+}

@@ -41,3 +41,7 @@ four exponentials, finite-order Hecke / Artin L zeros.
 5. Only then flip `CLAIM → KILLED` in `data/kills.csv` with commit + evidence links.
 
 See `docs/ALIGNMENT.md` and `data/kills.csv`.
+
+## Juiciest subfolders
+
+20 Lean-formalization targets in [`problems/`](problems/README.md): Tier S claim-kills (#7 #9 #22 #45 #51 #69 #129), Tier A top ranks, Tier B Sven lanes. Index: `data/juiciest.csv`; checker: `scripts/check_500.py`; elementary Lean statement core: `problems/lean/ElementaryStatements.lean` (core-only v4.36.0 exit 0, standard axioms; statements OPEN).

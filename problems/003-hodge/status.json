@@ -1,0 +1,10 @@
+{
+  "rank": 3,
+  "slug": "hodge",
+  "name": "Hodge Conjecture",
+  "tier": "A-top-rank",
+  "label": "OPEN",
+  "source": "https://www.proofatlas.ai/open-problems/",
+  "next_flip": "Subcase ledger with exact scope per claim.",
+  "falsifier": "Withdrawn subcase counted as universal."
+}

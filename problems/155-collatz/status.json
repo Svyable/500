@@ -1,0 +1,10 @@
+{
+  "rank": 155,
+  "slug": "collatz",
+  "name": "Collatz conjecture",
+  "tier": "B-sven-lane",
+  "label": "OPEN",
+  "source": "https://www.proofatlas.ai/open-problems/",
+  "next_flip": "Uniform non-ray license: strictly paid crossing whole obstructed family.",
+  "falsifier": "One smaller arm counted as payment; equality unpaid."
+}

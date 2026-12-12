@@ -1,0 +1,10 @@
+{
+  "rank": 45,
+  "slug": "bombieri-lang",
+  "name": "Bombieri-Lang, varieties of general type",
+  "tier": "S-claim-kill",
+  "label": "CLAIM",
+  "source": "https://www.proofatlas.ai/open-problems/",
+  "next_flip": "Build+Comparator; scope diff vs ProofAtlas.",
+  "falsifier": "Zero-dimensional / Campana scope slip."
+}

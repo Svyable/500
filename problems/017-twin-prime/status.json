@@ -1,0 +1,10 @@
+{
+  "rank": 17,
+  "slug": "twin-prime",
+  "name": "Twin Prime Conjecture",
+  "tier": "B-sven-lane",
+  "label": "OPEN",
+  "source": "https://www.proofatlas.ai/open-problems/",
+  "next_flip": "Bounded-gaps ledger; exact statement + finite checks labelled computational.",
+  "falsifier": "Finite search dressed as infinitude."
+}

@@ -1,0 +1,10 @@
+{
+  "rank": 51,
+  "slug": "vojta",
+  "name": "Vojta's main height conjecture",
+  "tier": "S-claim-kill",
+  "label": "CLAIM",
+  "source": "https://www.proofatlas.ai/open-problems/",
+  "next_flip": "Build+Comparator; effective constant audit.",
+  "falsifier": "Exceptional set depends on point (quantifier swap)."
+}

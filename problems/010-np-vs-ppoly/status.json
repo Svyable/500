@@ -1,0 +1,10 @@
+{
+  "rank": 10,
+  "slug": "np-vs-ppoly",
+  "name": "NP versus P/poly",
+  "tier": "A-top-rank",
+  "label": "OPEN",
+  "source": "https://www.proofatlas.ai/open-problems/",
+  "next_flip": "Statement + Karp-Lipton implication formalize.",
+  "falsifier": "Uniform generation required by mistake."
+}

@@ -1,0 +1,10 @@
+{
+  "rank": 8,
+  "slug": "np-vs-conp",
+  "name": "NP versus coNP",
+  "tier": "A-top-rank",
+  "label": "OPEN",
+  "source": "https://www.proofatlas.ai/open-problems/",
+  "next_flip": "Claim audit both directions.",
+  "falsifier": "Proof system not poly-bounded / not sound-complete."
+}
