@@ -33,6 +33,9 @@ arrives. The adversary chooses both the next unused index and its invertible
 matrix. After $p-2$ such choices every column determinant is nonzero.
 Indices in this formulation are $\{\infty\}\cup\mathbb F_p$.
 
+The [no-lookahead extension](ONLINE.md) removes the initial batch for every
+odd prime. Its proof starts from the empty board.
+
 ## Proof for odd primes
 
 1. [Circulant](Circulant.lean) and [Sieve](Sieve.lean) evaluate the signed

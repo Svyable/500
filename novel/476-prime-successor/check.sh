@@ -18,8 +18,8 @@ export LEAN_PATH="$out:$(lake env printenv LEAN_PATH)"
 cp Transfer.lean Marks.lean Freeze.lean "$here"/*.lean "$out"
 cd "$out"
 if grep -nE '\b(sorry|admit|axiom|native_decide|sorryAx|unsafe)\b' *.lean; then exit 1; fi
-mods=(Transfer Marks Freeze Circulant Sieve Latin Fixed Normal Marginals Diagonal Form Derivative Mass Values Contraction Score Projectors Three Rota Strategy)
-names=(PrimeRota.minor PrimeRota.complete_sum PrimeRota.red_ne PrimeRota.Site.contract ThreeMarks.Triangle.score_ne PrimeRota.matrix_rota PrimeRota.Three.rank_three PrimeRota.rota PrimeRota.prime_add_one PrimeRota.online)
+mods=(Transfer Marks Freeze Circulant Sieve Latin Fixed Normal Marginals Diagonal Form Derivative Mass Values Contraction Score Projectors Three Rota Strategy TwoSlots TwoCounts TwoMoment Binary Opening Immediate TripleSlots TripleCount Classes Colors Collect Evaluate Ordered Conflict NoLookahead OrderFour MoveFour EveryOdd)
+names=(PrimeRota.minor PrimeRota.complete_sum PrimeRota.red_ne PrimeRota.Site.contract ThreeMarks.Triangle.score_ne PrimeRota.matrix_rota PrimeRota.Three.rank_three PrimeRota.rota PrimeRota.prime_add_one PrimeRota.online PrimeRota.Two.second PrimeRota.Two.rigidity PrimeRota.Two.available PrimeRota.Two.no_lookahead)
 for m in "${mods[@]}"; do
   echo "Checking $m"
   lean -s65536 -DwarningAsError=true -o "$m.olean" "$m.lean" | tee -a log
