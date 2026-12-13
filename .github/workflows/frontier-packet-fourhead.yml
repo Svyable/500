@@ -1,0 +1,82 @@
+name: Schur packet and rank-eight fourhead
+on:
+  push:
+    paths:
+      - 'novel/339-matching-r8-fourhead/**'
+      - 'novel/schur539-repair/PacketCharge.lean'
+      - 'novel/schur539-repair/check_packet.py'
+      - '.github/workflows/frontier-packet-fourhead.yml'
+  pull_request:
+    paths:
+      - 'novel/339-matching-r8-fourhead/**'
+      - 'novel/schur539-repair/PacketCharge.lean'
+      - 'novel/schur539-repair/check_packet.py'
+      - '.github/workflows/frontier-packet-fourhead.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact-computation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Packet assignments
+        run: |
+          python3 novel/schur539-repair/check_packet.py
+          python3 -O novel/schur539-repair/check_packet.py
+      - name: Generate and independently check dual
+        working-directory: novel/339-matching-r8-fourhead
+        run: |
+          set -euo pipefail
+          python3 -m venv /tmp/frontier-venv
+          source /tmp/frontier-venv/bin/activate
+          pip install scipy==1.17.0 numpy==2.3.5
+          g++ -O3 pair_heads.cpp -o pair_heads
+          g++ -O3 separate.cpp -o separate
+          ./pair_heads > pair_heads.txt
+          python generate.py
+          python -O check.py certificate.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: exact-fourhead-dual
+          path: novel/339-matching-r8-fourhead/certificate.json
+  kernel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: tadamcz/erdos571
+          ref: 99b6bebd70f9595214790f639feda07eda2f92b9
+          path: donor571
+          persist-credentials: false
+      - uses: leanprover/lean-action@50fcf42d2e460296f1a34b402e990d1b24f8b596
+        with:
+          lake-package-directory: donor571
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+          use-github-cache: 'false'
+      - name: Kernel and axiom audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          cd donor571
+          cp "$root/novel/schur539-repair/RepairCharge.lean" "$root/novel/schur539-repair/PacketCharge.lean" "$root/novel/339-matching-r8-fourhead/Dual.lean" .
+          mkdir -p .lake/build/lib/lean
+          lake env lean -o .lake/build/lib/lean/RepairCharge.olean RepairCharge.lean
+          lake env lean PacketCharge.lean 2>&1 | tee "$root/packet-axioms.log"
+          lake env lean Dual.lean 2>&1 | tee "$root/dual-axioms.log"
+          python3 "$root/novel/frontier-donor-audits/check_axioms.py" "$root/packet-axioms.log" SchurRepair.class_packet_charge
+          python3 "$root/novel/frontier-donor-audits/check_axioms.py" "$root/dual-axioms.log" MatchingR8Four.weighted_dual_bound
