@@ -61,7 +61,7 @@ theorem lower_bound {x y p b q : ℕ} (k : ℕ) (hq : 0 < q) (hp : p ∣ q)
     have hh := Nat.testBit_lt_two_pow (lt_of_lt_of_le hy (Nat.pow_le_pow_right
       (by decide : 0 < 2) h))
     rw [hh] at ht
-    contradiction
+    exact Bool.false_ne_true ht
   exact mem_filter.mpr ⟨mem_filter.mpr ⟨mem_range.mpr hl,ht⟩, hb.trans_le (Nat.le_add_right b i),
     by rw [← Nat.add_assoc]; exact Nat.dvd_add he (dvd_trans hp hd)⟩
 
