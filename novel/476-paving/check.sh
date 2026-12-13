@@ -14,7 +14,11 @@ compile() {
   echo "Checking $1"
   lean -s65536 -DwarningAsError=true -R "$out" -o "$out/$1.olean" "$out/$1.lean" | tee "$out/$1.log"
 }
+MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
+lake exe cache get Mathlib.Combinatorics.Matroid.Basic Mathlib.Tactic.FinCases Mathlib.Tactic.Tauto Mathlib.Tactic.Convert Mathlib.Data.Fintype.EquivFin
+export LEAN_PATH="$out:$(lake env printenv LEAN_PATH)"
 compile Rules
+compile Exchange
 compile Certificate
 "$bin/leanchecker" Certificate
 echo "Rank-three propositional proof replayed"
