@@ -224,3 +224,284 @@ end Atlas426.Phases
 #print axioms Atlas426.Phases.pair_cover_even
 #print axioms Atlas426.Phases.incompatible_complements
 #print axioms Atlas426.Phases.fiberwise_not_common
+
+namespace Atlas426.Phases
+
+/-- A sparse family of tests determines every independent choice, not just
+binary phase multipliers. The baseline may have arbitrary total. -/
+theorem sparse_choices_iff_all {ι α G : Type*} [DecidableEq ι]
+    [AddCommGroup G] (I : Finset ι) (v : ι → α → G) (b : ι → α) (T : G) :
+    ((∑ i ∈ I, v i (b i)) = T ∧
+      ∀ i ∈ I, ∀ a : α,
+        (∑ j ∈ I, if j = i then v j a else v j (b j)) = T) ↔
+      ∀ h : ι → α, (∑ i ∈ I, v i (h i)) = T := by
+  constructor
+  · rintro ⟨h0, hs⟩ h
+    have he : ∀ i ∈ I, v i (h i) = v i (b i) := by
+      intro i hi
+      have hh := (hs i hi (h i)).trans h0.symm
+      exact singleFlip_eq I (fun j => v j (b j)) (fun j => v j (h i)) i hi hh
+    calc
+      (∑ i ∈ I, v i (h i)) = ∑ i ∈ I, v i (b i) :=
+        Finset.sum_congr rfl he
+      _ = T := h0
+  · intro h
+    refine ⟨h b, ?_⟩
+    intro i hi a
+    have hh := h (fun j => if j = i then a else b j)
+    convert hh using 1
+    apply Finset.sum_congr rfl
+    intro j hj
+    by_cases hj' : j = i <;> simp [hj']
+
+/-- Linear observable version: if an additive map (e.g. convolution by a
+fixed mask) sends the baseline and every one-coordinate change to the same
+target, then it sends every combined phase choice to that target. -/
+theorem sparse_linear_tests_iff {ι α M G : Type*} [DecidableEq ι]
+    [AddCommMonoid M] [AddCommGroup G] (I : Finset ι) (u : ι → α → M)
+    (L : M →+ G) (b : ι → α) (T : G) :
+    (L (∑ i ∈ I, u i (b i)) = T ∧
+      ∀ i ∈ I, ∀ a : α,
+        L (∑ j ∈ I, if j = i then u j a else u j (b j)) = T) ↔
+      ∀ h : ι → α, L (∑ i ∈ I, u i (h i)) = T := by
+  have hm (i : ι) (a : α) :
+      L (∑ j ∈ I, if j = i then u j a else u j (b j)) =
+        ∑ j ∈ I, if j = i then L (u j a) else L (u j (b j)) := by
+    rw [map_sum]
+    apply Finset.sum_congr rfl
+    intro j hj
+    by_cases hj' : j = i <;> simp [hj']
+  simp only [hm, map_sum]
+  exact sparse_choices_iff_all I (fun i a => L (u i a)) b T
+
+/-- A two-point tile forces the indicator of its complement to flip at its
+gap. This exposes the actual difference obstruction without densities. -/
+theorem pairCover_flip (d : ℤ) (hd : d ≠ 0) (C : Set ℤ)
+    (h : StrideCover 1 ({0,d} : Set ℤ) C) :
+    ∀ t : ℤ, t ∈ C ↔ t-d ∉ C := by
+  intro t
+  obtain ⟨⟨a,b⟩, ⟨ha,hb,hs⟩, hu⟩ := h t
+  have ha' : a=0 ∨ a=d := by simpa using ha
+  change a+1*b=t at hs
+  constructor
+  · intro ht ht'
+    have h0 := hu (0,t) ⟨by simp, ht, by simp⟩
+    have h1 := hu (d,t-d) ⟨by simp, ht', by simp⟩
+    have he := congrArg Prod.fst (h0.trans h1.symm)
+    exact hd he.symm
+  · intro hn
+    rcases ha' with h0 | h1
+    · have he : b=t := by omega
+      rwa [he] at hb
+    · have he : b=t-d := by omega
+      exact (hn (he ▸ hb)).elim
+
+theorem flip_pairCover (d : ℤ) (C : Set ℤ)
+    (h : ∀ t : ℤ, t ∈ C ↔ t-d ∉ C) :
+    StrideCover 1 ({0,d} : Set ℤ) C := by
+  classical
+  intro t
+  by_cases ht : t ∈ C
+  · refine ⟨(0,t), ⟨by simp, ht, by simp⟩, ?_⟩
+    rintro ⟨a,b⟩ ⟨ha,hb,hs⟩
+    have ha' : a=0 ∨ a=d := by simpa using ha
+    change a+1*b=t at hs
+    rcases ha' with h0 | h1
+    · exact Prod.ext h0 (by omega)
+    · have he : b=t-d := by omega
+      exact ((h t).mp ht (he ▸ hb)).elim
+  · have ht' : t-d ∈ C := by
+      by_contra hn
+      exact ht ((h t).mpr hn)
+    refine ⟨(d,t-d), ⟨by simp, ht', by simp⟩, ?_⟩
+    rintro ⟨a,b⟩ ⟨ha,hb,hs⟩
+    have ha' : a=0 ∨ a=d := by simpa using ha
+    change a+1*b=t at hs
+    rcases ha' with h0 | h1
+    · have he : b=t := by omega
+      exact (ht (he ▸ hb)).elim
+    · exact Prod.ext h1 (by omega)
+
+theorem pairCover_iff_flip (d : ℤ) (hd : d ≠ 0) (C : Set ℤ) :
+    StrideCover 1 ({0,d} : Set ℤ) C ↔
+    ∀ t : ℤ, t ∈ C ↔ t-d ∉ C :=
+  ⟨pairCover_flip d hd C, flip_pairCover d C⟩
+
+/-- The doubled gap is a period, not a flip. Hence no two-point tiles
+at gaps d and 2d can share a complement. -/
+theorem doubled_gap_obstruction (d : ℤ) (hd : d ≠ 0) (C : Set ℤ) :
+    ¬ (StrideCover 1 ({0,d} : Set ℤ) C ∧
+       StrideCover 1 ({0,2*d} : Set ℤ) C) := by
+  classical
+  rintro ⟨h1,h2⟩
+  have hf := pairCover_flip d hd C h1
+  have hd2 : 2*d ≠ 0 := by omega
+  have hg := pairCover_flip (2*d) hd2 C h2
+  have ha := hf 0
+  have hb := hf (0-d)
+  have hc := hg 0
+  have he : 0-d-d = 0-2*d := by omega
+  rw [he] at hb
+  by_cases h0 : (0:ℤ) ∈ C
+  · exact (ha.mp h0) (hb.mpr (hc.mp h0))
+  · have h2' : 0-2*d ∈ C := by
+      by_contra hn
+      exact h0 (hc.mpr hn)
+    have h1' : 0-d ∉ C := fun hx => (hb.mp hx) h2'
+    exact h0 (ha.mpr h1')
+
+theorem pair_two_tiles :
+    StrideCover 1 ({0,2} : Set ℤ) {b | b % 4 = 0 ∨ b % 4 = 1} := by
+  apply flip_pairCover
+  intro t
+  change (t % 4 = 0 ∨ t % 4 = 1) ↔ ¬ ((t-2) % 4 = 0 ∨ (t-2) % 4 = 1)
+  omega
+
+/-- Stronger falsifier than the unequal-size example: two equally sized
+residue fibers (both two-point tiles) cannot share a complement. -/
+theorem equal_size_fibers_not_common :
+    (∀ r : ℤ, 0 ≤ r → r < 2 →
+      ∃ C : Set ℤ, StrideCover 1 (Fiber 2 r ({0,1,2,5} : Set ℤ)) C) ∧
+    ¬ ∃ C : Set ℤ, StrideCover 2 ({0,1,2,5} : Set ℤ) C := by
+  have hf0 : Fiber 2 0 ({0,1,2,5} : Set ℤ) = {0,1} := by
+    ext q
+    change 2*q+0 ∈ ({0,1,2,5} : Set ℤ) ↔ q ∈ ({0,1} : Set ℤ)
+    simp
+    omega
+  have hf1 : Fiber 2 1 ({0,1,2,5} : Set ℤ) = {0,2} := by
+    ext q
+    change 2*q+1 ∈ ({0,1,2,5} : Set ℤ) ↔ q ∈ ({0,2} : Set ℤ)
+    simp
+    omega
+  constructor
+  · intro r hr0 hr2
+    have hr : r=0 ∨ r=1 := by omega
+    rcases hr with rfl | rfl
+    · rw [hf0]
+      exact ⟨_, pair_cover_even⟩
+    · rw [hf1]
+      exact ⟨_, pair_two_tiles⟩
+  · rintro ⟨C,hC⟩
+    have h := (strideCover_iff 2 (by decide) _ C).mp hC
+    have h0 := h 0 (by decide) (by decide)
+    have h1 := h 1 (by decide) (by decide)
+    rw [hf0] at h0
+    rw [hf1] at h1
+    exact doubled_gap_obstruction 1 (by decide) C ⟨h0, by simpa using h1⟩
+
+end Atlas426.Phases
+
+#print axioms Atlas426.Phases.sparse_choices_iff_all
+#print axioms Atlas426.Phases.sparse_linear_tests_iff
+#print axioms Atlas426.Phases.pairCover_iff_flip
+#print axioms Atlas426.Phases.doubled_gap_obstruction
+#print axioms Atlas426.Phases.pair_two_tiles
+#print axioms Atlas426.Phases.equal_size_fibers_not_common
+
+namespace Atlas426.Phases
+
+/-- Convolution by one fixed integral mask on any finite additive group,
+including cyclic groups of non-squarefree order. -/
+def convolutionBy {H : Type*} [Fintype H] [AddGroup H] (C : H → ℤ) :
+    (H → ℤ) →+ (H → ℤ) where
+  toFun A := fun t => ∑ x : H, A x * C (t-x)
+  map_zero' := by
+    funext t
+    simp
+  map_add' := by
+    intro A B
+    funext t
+    change (∑ x : H, (A x + B x) * C (t-x)) = (∑ x : H, A x * C (t-x)) + ∑ x : H, B x * C (t-x)
+    simp only [Int.add_mul, Finset.sum_add_distrib]
+
+/-- Actual common-mask certificate compression. If the baseline and each
+single-coordinate substitution give exact convolution, every phase vector
+gives exact convolution. No Booleanity, prime count, or period hypothesis
+enters this linear step. -/
+theorem sparse_convolution_tests_iff {ι α H : Type*} [DecidableEq ι]
+    [Fintype H] [AddGroup H] (I : Finset ι) (u : ι → α → H → ℤ)
+    (C : H → ℤ) (b : ι → α) :
+    (convolutionBy C (∑ i ∈ I, u i (b i)) = 1 ∧
+      ∀ i ∈ I, ∀ a : α,
+        convolutionBy C (∑ j ∈ I, if j = i then u j a else u j (b j)) = 1) ↔
+      ∀ h : ι → α, convolutionBy C (∑ i ∈ I, u i (h i)) = 1 :=
+  sparse_linear_tests_iff I u (convolutionBy C) b 1
+
+end Atlas426.Phases
+
+#print axioms Atlas426.Phases.sparse_convolution_tests_iff
+
+namespace Atlas426.Phases
+
+/-- Exact integral convolution of nonnegative masks forces the first mask
+to be Boolean. The nonzero complement witness follows from the equation. -/
+theorem nonnegative_convolution_boolean {H : Type*} [Fintype H] [AddCommGroup H]
+    (A C : H → ℤ) (hA : ∀ x, 0 ≤ A x) (hC : ∀ y, 0 ≤ C y)
+    (ht : convolutionBy C A = 1) : ∀ x, A x = 0 ∨ A x = 1 := by
+  classical
+  have hCpos : ∃ y, 0 < C y := by
+    by_contra! hn
+    have hz : ∀ y, C y = 0 := fun y => by have hcy := hC y; have hny := hn y; omega
+    have h := congrFun ht 0
+    change (∑ x : H, A x * C (0-x)) = 1 at h
+    simp [hz] at h
+  obtain ⟨y,hy⟩ := hCpos
+  intro x
+  have h := congrFun ht (x+y)
+  change (∑ z : H, A z * C (x+y-z)) = 1 at h
+  have hs := Finset.sum_erase_add (s := (Finset.univ : Finset H))
+    (f := fun z => A z * C (x+y-z)) (Finset.mem_univ x)
+  change (∑ z ∈ (Finset.univ : Finset H).erase x, A z * C (x+y-z)) +
+      A x * C (x+y-x) = (∑ z : H, A z * C (x+y-z)) at hs
+  have hxy : x+y-x = y := by rw [add_comm x y, add_sub_cancel_right]
+  have he : (∑ z ∈ (Finset.univ : Finset H).erase x, A z * C (x+y-z)) + A x * C y = 1 := by
+    calc
+      _ = (∑ z ∈ (Finset.univ : Finset H).erase x, A z * C (x+y-z)) + A x * C (x+y-x) := by rw [hxy]
+      _ = _ := hs.trans h
+  have hnn (S : Finset H) : 0 ≤ ∑ z ∈ S, A z * C (x+y-z) := by
+    induction S using Finset.induction_on with
+    | empty => simp
+    | @insert a s ha ih =>
+      rw [Finset.sum_insert ha]
+      exact Int.add_nonneg (Int.mul_nonneg (hA a) (hC _)) ih
+  have hn := hnn ((Finset.univ : Finset H).erase x)
+  have hax := hA x
+  have hmul : A x ≤ A x * C y := by
+    calc
+      A x = A x * 1 := by simp
+      _ ≤ A x * C y := Int.mul_le_mul_of_nonneg_left (by omega) hax
+  omega
+
+end Atlas426.Phases
+
+#print axioms Atlas426.Phases.nonnegative_convolution_boolean
+
+namespace Atlas426.Phases
+
+/-- From sparse exact-convolution certificates and nonnegative phase
+contributions, derive the entire Boolean tiling family, including collisions
+being impossible. This does not require Booleanity as an input. -/
+theorem sparse_boolean_phase_family {ι α H : Type*} [DecidableEq ι]
+    [Fintype H] [AddCommGroup H] (I : Finset ι) (u : ι → α → H → ℤ)
+    (C : H → ℤ) (b : ι → α)
+    (hu : ∀ i a x, 0 ≤ u i a x) (hc : ∀ x, 0 ≤ C x)
+    (h0 : convolutionBy C (∑ i ∈ I, u i (b i)) = 1)
+    (hs : ∀ i ∈ I, ∀ a : α,
+        convolutionBy C (∑ j ∈ I, if j = i then u j a else u j (b j)) = 1) :
+    ∀ h : ι → α,
+      convolutionBy C (∑ i ∈ I, u i (h i)) = 1 ∧
+      ∀ x, (∑ i ∈ I, u i (h i)) x = 0 ∨ (∑ i ∈ I, u i (h i)) x = 1 := by
+  intro h
+  have ht := (sparse_convolution_tests_iff I u C b).mp ⟨h0, hs⟩ h
+  have hn (J : Finset ι) (x : H) : 0 ≤ (∑ i ∈ J, u i (h i)) x := by
+    induction J using Finset.induction_on with
+    | empty => simp
+    | @insert a J ha ih =>
+      rw [Finset.sum_insert ha]
+      change 0 ≤ u a (h a) x + (∑ i ∈ J, u i (h i)) x
+      exact Int.add_nonneg (hu a (h a) x) ih
+  exact ⟨ht, nonnegative_convolution_boolean _ C (hn I) hc ht⟩
+
+end Atlas426.Phases
+
+#print axioms Atlas426.Phases.sparse_boolean_phase_family

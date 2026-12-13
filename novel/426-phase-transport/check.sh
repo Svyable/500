@@ -19,7 +19,8 @@ log = Path(sys.argv[1]).read_text()
 names = ["singleFlip_eq", "sparse_phase_zero", "all_phase_zero",
          "sparse_iff_all_phases", "strideCover_iff",
          "singleton_cover_forces_all", "singleton_cover_univ",
-         "pair_cover_even", "incompatible_complements", "fiberwise_not_common"]
+         "pair_cover_even", "incompatible_complements", "fiberwise_not_common",
+         "sparse_choices_iff_all", "sparse_linear_tests_iff", "pairCover_iff_flip", "doubled_gap_obstruction", "pair_two_tiles", "equal_size_fibers_not_common", "sparse_convolution_tests_iff", "nonnegative_convolution_boolean", "sparse_boolean_phase_family"]
 allowed = {"propext", "Classical.choice", "Quot.sound"}
 assert "declaration uses 'sorry'" not in log
 for n in names:
