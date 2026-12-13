@@ -346,7 +346,7 @@ theorem outside_cross {F G : Packet L} (h : D.Separate F G) :
   rw [D.split_meet l k hn, ho, sub_zero]
   rfl
 
-def Pencil (S : Finset L) : Prop :=
+def PairwiseMeeting (S : Finset L) : Prop :=
   ∀ l ∈ S, ∀ k ∈ S, l ≠ k → D.overlap l k = 1
 
 private theorem load_nonneg (S : Finset L) (i : P) : 0 ≤ load D.I S i := by
@@ -355,7 +355,7 @@ private theorem load_nonneg (S : Finset L) (i : P) : 0 ≤ load D.I S i := by
   have h := D.binary l i
   omega
 
-private theorem pencil_bound (S : Finset L) (h : D.Pencil S)
+private theorem minority_bound (S : Finset L) (h : D.PairwiseMeeting S)
     (i : P) (hi : i ∈ D.outside) : 0 ≤ load D.I S i ∧ load D.I S i ≤ 1 := by
   classical
   refine ⟨D.load_nonneg _ _, ?_⟩
@@ -363,7 +363,6 @@ private theorem pencil_bound (S : Finset L) (h : D.Pencil S)
   · obtain ⟨l, hl, hli⟩ := he
     unfold load
     rw [Finset.sum_eq_single_of_mem l hl, hli]
-    · exact le_rfl
     intro k hk hkl
     have hd := D.split_meet k l hkl
     rw [h k hk l hl hkl, sub_self] at hd
@@ -408,8 +407,8 @@ def number (F : Packet L) (i : P) : ℤ :=
 Every positive line intersects at least two negative ones there. -/
 structure Layer (F : Packet L) (tr : L → ℤ) : Prop where
   sub : ∀ S, Member F S → S ⊆ D.sec
-  up : D.Pencil F.U
-  dn : D.Pencil F.V
+  up : D.PairwiseMeeting F.U
+  dn : D.PairwiseMeeting F.V
   distinct : ∀ l ∈ F.U, ∀ k ∈ F.V, l ≠ k
   meetTwo : ∀ l ∈ F.U, 2 ≤ ∑ k ∈ F.V, D.overlap l k
   nine : ∃ f : P → ℤ, (∑ x ∈ D.marked, f x) = 9 ∧
@@ -451,7 +450,7 @@ private theorem to_regular (h : D.Layer F tr)
     Regular D.exteriorMeasure D.I t F := by
   constructor
   · intro i hi
-    exact ⟨ht i hi, D.load_nonneg _ _, D.pencil_bound _ h.up i hi, D.pencil_bound _ h.dn i hi⟩
+    exact ⟨ht i hi, D.load_nonneg _ _, D.minority_bound _ h.up i hi, D.minority_bound _ h.dn i hi⟩
   · rw [dot_load_sum]
     have u (l) (hl : l ∈ F.U) : (∑ k ∈ F.V, dot D.exteriorMeasure (D.I l) (D.I k)) ≤ 1 := by
       calc
@@ -521,5 +520,42 @@ theorem no_ternary_arc (htr : ∀ l ∈ D.sec, 0 ≤ tr l)
 
 #print axioms no_ternary_arc
 end Arc
+
+
+/-- If two subfamilies never occur together over the given line at
+multiplicity one, they have at most sixteen members in total. -/
+theorem singleton_bound
+    (l : L) (S T : Finset L)
+    (hm : mass M (I l) = 10 * M.scale)
+    (hs : ∀ k ∈ S, dot M (I l) (I k) = M.scale)
+    (ht : ∀ k ∈ T, dot M (I l) (I k) = M.scale)
+    (hmom : dot M (I l) t = 12 * M.scale)
+    (h : ∀ i ∈ M.pts, I l i ≠ 0 →
+      0 ≤ I l i ∧ 1 ≤ t i ∧ load I S i ≤ t i ∧ load I T i ≤ t i ∧
+        (t i = 1 → load I S i + load I T i ≤ 1)) :
+    S.card + T.card ≤ 16 := by
+  have aux (B : Finset L) (hb : ∀ k ∈ B, dot M (I l) (I k) = M.scale) :
+      dot M (I l) (load I B) = (B.card : ℤ) * M.scale := by
+    unfold dot mass load
+    simp only [Finset.mul_sum]
+    rw [Finset.sum_comm]
+    exact (Finset.sum_congr rfl hb).trans (by simp)
+  have key : dot M (I l) (load I S) + dot M (I l) (load I T) +
+      2 * mass M (I l) ≤ 3 * dot M (I l) t := by
+    unfold dot mass
+    simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
+    refine Finset.sum_le_sum fun i hi => ?_
+    dsimp only
+    by_cases he : I l i = 0
+    · simp [he]
+    obtain ⟨hp, h₁, h₂, h₃, h₄⟩ := h i hi he
+    have h₅ : load I S i + load I T i + 2 ≤ 3 * t i := by omega
+    linarith only [mul_le_mul_of_nonneg_left h₅ (mul_nonneg (M.nonneg i) hp)]
+  rw [aux S hs, aux T ht, hm, hmom] at key
+  by_contra hh
+  have z : (16 : ℤ) < S.card + T.card := by omega
+  linarith only [key, mul_lt_mul_of_pos_right z M.positive]
+
+#print axioms singleton_bound
 
 end ProofAtlas500.Plane12
