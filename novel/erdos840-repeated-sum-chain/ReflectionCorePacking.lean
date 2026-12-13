@@ -103,19 +103,19 @@ theorem mem_coreList (A : List Int) (s x : Int) :
 
 theorem mem_overlapList (A : List Int) (s t x : Int) :
     x ∈ overlapList A s t ↔ CommonCore (fun u => u ∈ A) s t x := by
-  simp [overlapList, CommonCore, and_assoc]
+  simp [overlapList, CommonCore]
 
 private theorem length_le_two_of_no_three (l : List Int) (hn : l.Nodup)
     (h : ∀ x ∈ l, ∀ y ∈ l, ∀ z ∈ l, x ≠ y → x ≠ z → y ≠ z → False) :
     l.length ≤ 2 := by
   cases l with
-  | nil => decide
+  | nil => simp
   | cons x xs =>
     cases xs with
-    | nil => decide
+    | nil => simp
     | cons y ys =>
       cases ys with
-      | nil => decide
+      | nil => simp
       | cons z zs =>
         exfalso
         have hx := (List.nodup_cons.mp hn).1
@@ -145,10 +145,10 @@ theorem filter_pair_budget (l : List Int) (p q : Int → Bool) :
     (l.filter p).length + (l.filter q).length ≤
       l.length + (l.filter (fun x => p x && q x)).length := by
   induction l with
-  | nil => decide
+  | nil => simp
   | cons x xs ih =>
     cases hp : p x <;> cases hq : q x <;>
-      simp [List.filter_cons, hp, hq] <;> omega
+      simp [hp, hq] <;> omega
 
 /-- Main stacked finite theorem: two repeated-sum centers together can
 reflect at most |A|+2 elements, counted with membership multiplicity. -/
