@@ -77,6 +77,8 @@ a cubic stability inequality for empty boxes.
 [Both sides of the rate problem](novel/399-contact-moments/TwoEnds.md)
 adds a reduction to codes with three simultaneous restrictions and a
 lower construction with relative distance at least 33.27%.
+[Simultaneous matchings](novel/399-contact-moments/Matchings.md) forces
+large matchings of pairs with equal hit sets on many masks.
 Determining the exponential rate remains open. The earlier
 [length-ten work](novel/399-trifference-moment/)
 is independent.

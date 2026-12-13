@@ -17,6 +17,11 @@ concerns a separate question about small blocklengths.
 
 ## Exponential rate
 
+[Simultaneous matchings](Matchings.md) gives a finite dichotomy, a
+stronger reduction for a strict exponential improvement, and a count
+of partially erased masks leaving exactly two words. The input to
+[finite_dichotomy](Pinning.lean) is an arbitrary trifferent code.
+
 [Both sides of the rate problem](TwoEnds.md) gives an unconditional
 reduction to separated codes with nearly uniform four-coordinate
 projections and large weighted degree near half distance. It also gives
@@ -134,8 +139,9 @@ constant at this same scale would leave the base unchanged.
 Run `bash check.sh` here with elan and Python 3. Use `--offline` with a
 populated dependency cache. The project pins Lean 4.36.0 and Mathlib
 `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`. The script builds with warnings
-as errors, checks 49 axiom reports and replays all 18 local modules with
+as errors, checks 80 axiom reports and replays all 26 local modules with
 Lean's kernel checker. [Independent checks](replay.py) exercise all 512
 subsets of the tetracode, a failing mutant, a degree-five example and the
 rational tail estimates. They also check the box inversion, window,
-inner-code distances and rational margin calculations. The proof uses no output from that script.
+inner-code distances, rational margins, isolated pairs and the five-cycle.
+The proof uses no output from that script.

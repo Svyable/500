@@ -15,4 +15,5 @@ rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
 name = "Solution"
 roots = ["Base", "Geometry", "Conflict", "Packing", "Census", "Projection", "Solution",
   "Window", "Shell", "Puncture", "Reduction", "Alteration", "LowerRate", "Construction",
-  "Balance", "Regular", "Ceiling", "Rates"]
+  "Balance", "Regular", "Ceiling", "Rates",
+  "Isolate", "Premium", "Network", "Branching", "Rich", "Faces", "Pinning", "Cycles"]
