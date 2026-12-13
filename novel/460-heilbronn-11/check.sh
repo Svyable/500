@@ -5,5 +5,5 @@ lean --version
 if grep -nE '\b(sorry|admit|native_decide|axiom)\b' *.lean; then exit 1; fi
 lean -DwarningAsError=true Goldberg.lean
 MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
-lake exe cache get Mathlib/Data/Real/Basic.lean Mathlib/Tactic/LinearCombination.lean Mathlib/Tactic/Linarith.lean Mathlib/Tactic/NormNum.lean Mathlib/Tactic/Ring.lean
+lake exe cache get Mathlib.Data.Real.Basic Mathlib.Tactic.LinearCombination Mathlib.Tactic.Linarith Mathlib.Tactic.NormNum Mathlib.Tactic.Ring Mathlib.Data.Finset.Max Mathlib.Tactic.FinCases
 lake env lean -DwarningAsError=true Rigidity.lean
