@@ -1,6 +1,11 @@
 #include <bits/stdc++.h>
 using namespace std;
-constexpr int N=13,K=1<<N,B=255,Q=128;
+constexpr int N=13,K=1<<N,Q=128;
+#ifdef CLASSIFY
+constexpr int B=256;
+#else
+constexpr int B=255;
+#endif
 using Bits=array<uint64_t,Q>;
 array<vector<uint16_t>,K> gone;
 vector<array<uint16_t,4>> parts;
@@ -37,7 +42,17 @@ bool dfs(Bits& b,int rem,vector<unsigned>& pids){
  ++nodes;
  if(nodes%1000==0)cerr<<nodes<<" nstates "<<memo.size()<<" rest "<<rem<<" parts "<<pids.size()<<"\n";
 
- if(memo.size()>250000){cerr<<"memo overflow\n";exit(2);}
+
+
+#ifdef CLASSIFY
+ if(rem==0){
+  bool isTarget=true;
+  for(int t=0;t<K;t++)
+    if(bit(b,t)!=(__builtin_popcount((unsigned)t)+__builtin_popcount((unsigned)(t&3))<4)){isTarget=false;break;}
+  if(isTarget){cout<<"W\n";return false;}
+ }
+#endif
+
  vector<unsigned> next;next.reserve(pids.size());
  int best=-100000;array<int,4> moves{},mc{};
  for(unsigned p:pids){
