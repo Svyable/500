@@ -22,13 +22,19 @@ names=(PrimeRota.rota PrimeRota.prime_add_one PrimeRota.Two.no_lookahead
        RotaBasisConjecture.rota_basis_conjecture.variants.online_prime_add_one)
 {
   echo 'import Solution'
-  echo 'set_option pp.width 500'
   for n in "${names[@]}"; do echo "#print axioms $n"; done
 } > "$work/Audit.lean"
 lean -DwarningAsError=true "$work/Audit.lean" | tee "$work/log"
-for n in "${names[@]}"; do
-  grep -Fxq "'$n' depends on axioms: [propext, Classical.choice, Quot.sound]" "$work/log"
-done
+python3 - "$work/log" "${names[@]}" <<'PYTHON'
+import pathlib, sys
+actual = pathlib.Path(sys.argv[1]).read_text().split()
+expected = " ".join(
+    f"'{name}' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    for name in sys.argv[2:]
+).split()
+if actual != expected:
+    raise SystemExit("Unexpected axiom list or missing theorem")
+PYTHON
 leanexport Solution -- "${names[@]}" > "$work/terms.jsonl"
 leanchecker --from-export "$work/terms.jsonl"
 lean4lean --import "$work/terms.jsonl"
