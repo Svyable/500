@@ -176,7 +176,7 @@ theorem light_fits {F : Side} (hf : Half F) (nd : ¬ Dominant F) {s : Word}
     refine mem_filter.mpr ⟨mem_univ _, ?_⟩
     intro eq
     exact (mem_compl.mp hx) (sub i hi (mem_filter.mpr ⟨mem_univ _,eq.symm⟩))
-  rw [sum_const, smul_eq_mul, card_compl, Fintype.card_fin] at cost
+  simp [card_compl] at cost
   have cases : S.card = 5 ∨ S.card = 6 := by omega
   rcases cases with e|e <;> rw [e] at cost <;> omega
 
@@ -232,5 +232,152 @@ private theorem whole {b w : Word} (h : Same b w) (a d : Bool)
   intro y hy
   simp only [fiber, mem_filter, mem_univ, true_and] at *
   exact ((h y x).mp (hy.trans ha.symm)).trans hd
+
+/-- All balanced requests about a majority orientation are feasible. We
+may even reverse the orientation at one column off the common split. -/
+private theorem heavy_fits {F : Side} {b m v : Word} {R : Finset I} {j : I}
+    (hf : Half F) (hb : balanced b) (hR : 4 ≤ R.card)
+    (h : ∀ i ∈ R, Same b (F i)) (hv : balanced v)
+    (pos : ∀ i, 1 ≤ overlap b (F i) (v i) (plus m v i))
+    (strong : ∀ i, i ≠ j → 2 ≤ overlap b (F i) (v i) (plus m v i)) :
+    Fits F (plus m v) := by
+  apply hall
+  intro S
+  by_cases hS : S.card ≤ 3
+  · exact small hf _ hS
+  let U := S.biUnion (Slots F (plus m v))
+  change S.card ≤ U.card
+  have sub (i) (hi : i ∈ S) : Slots F (plus m v) i ⊆ U :=
+    fun _ hx => mem_biUnion.mpr ⟨i,hi,hx⟩
+  have both : ∃ i ∈ S, i ∈ R := by
+    by_contra! hh
+    have ss : S ⊆ Rᶜ := fun i hi => mem_compl.mpr (hh i hi)
+    have := card_le_card ss
+    rw [card_compl, Fintype.card_fin] at this
+    omega
+  obtain ⟨i,hi,ri⟩ := both
+  let a := v i
+  have full : fiber b a ⊆ U :=
+    (whole (h i ri) (v i) _ (pos i)).trans (sub i hi)
+  have ht := card_le_card full
+  rw [hb] at ht
+  have extra (k) (hk : k ∈ S) (hne : v k ≠ a) :
+      3 + overlap b (F k) (v k) (plus m v k) ≤ U.card := by
+    let W := fiber b (v k) ∩ Slots F (plus m v) k
+    have hd : Disjoint (fiber b a) W := by
+      rw [Finset.disjoint_left]
+      intro x hx hw
+      exact hne (((mem_filter.mp (mem_inter.mp hw).1).2).symm.trans (mem_filter.mp hx).2)
+    have inc : fiber b a ∪ W ⊆ U :=
+      union_subset full (inter_subset_right.trans (sub k hk))
+    have hb' := card_le_card inc
+    rw [card_union_of_disjoint hd, hb] at hb'
+    exact hb'
+  have h6 : S.card ≤ 6 := by simpa using card_le_univ S
+  by_cases fullsize : 6 ≤ U.card
+  · omega
+  by_cases tall : 5 ≤ U.card
+  · have bound : S ⊆ fiber v a ∪ Rᶜ := by
+      intro k hk
+      by_cases he : v k = a
+      · exact mem_union_left _ (mem_filter.mpr ⟨mem_univ _,he⟩)
+      refine mem_union_right _ (mem_compl.mpr fun hr => ?_)
+      have hh := extra k hk he
+      have w := whole (h k hr) (v k) _ (pos k)
+      have s : 3 ≤ overlap b (F k) (v k) (plus m v k) := by
+        unfold overlap
+        rw [inter_eq_left.mpr w, hb]
+      omega
+    have := (card_le_card bound).trans (card_union_le _ _)
+    rw [hv, card_compl, Fintype.card_fin] at this
+    omega
+  by_cases mid : 4 ≤ U.card
+  · have bound : S ⊆ insert j (fiber v a) := by
+      intro k hk
+      by_cases eq : k = j
+      · exact mem_insert.mpr (.inl eq)
+      apply mem_insert.mpr
+      right
+      refine mem_filter.mpr ⟨mem_univ _, ?_⟩
+      by_contra he
+      have := extra k hk he
+      have := strong k eq
+      omega
+    have hh := (card_le_card bound).trans (card_insert_le _ _)
+    rw [hv] at hh
+    omega
+  have bound : S ⊆ fiber v a := by
+    intro k hk
+    refine mem_filter.mpr ⟨mem_univ _, ?_⟩
+    by_contra he
+    have := extra k hk he
+    have := pos k
+    omega
+  exact (card_le_card bound).trans ((hv a).le.trans ht)
+
+
+def Around (F : Side) (m : Word) := ∀ v, balanced v → Fits F (plus m v)
+
+private theorem centers {F : Side} (hf : Half F) (hd : Dominant F) :
+    ∃ m, Around F m ∧ (¬ Uniform F → ∃ j, Around F (plus m (single j))) := by
+  obtain ⟨b,R,hb,hr,h⟩ := hd
+  choose m hm using fun i => orient b (F i) hb (hf i)
+  refine ⟨m, ?_, ?_⟩
+  · intro v hv
+    exact heavy_fits (j := 0) hf hb hr h hv
+      (fun i => le_trans (by decide : 1 ≤ 2) (hm i (v i))) (fun i _ => hm i (v i))
+  · intro bad
+    obtain ⟨j,hj⟩ : ∃ j, ¬ Same b (F j) := by
+      by_contra! eq
+      exact bad fun i k => (eq i).symm.trans (eq k)
+    refine ⟨j, ?_⟩
+    intro v hv
+    apply heavy_fits (j := j) hf hb hr h hv
+    · intro i
+      by_cases he : i = j
+      · subst i
+        exact weak _ _ hb (hf j) hj _ _
+      simpa [plus, single, he] using le_trans (by decide : 1 ≤ 2) (hm i (v i))
+    · intro i he
+      simpa [plus, single, he] using hm i (v i)
+
+def Joint (F G : Side) : Prop := ∃ s, Fits F s ∧ Fits G s
+
+private theorem Joint.symm {F G : Side} (h : Joint F G) : Joint G F := by
+  obtain ⟨s,f,g⟩ := h
+  exact ⟨s,g,f⟩
+
+private theorem combine (a b v : Word) : plus b (plus (plus a b) v) = plus a v := by
+  funext i
+  unfold plus
+  cases a i <;> cases b i <;> cases v i <;> decide
+
+theorem varied {F G : Side} (hf : Half F) (hg : Half G) (nu : ¬ Uniform F) :
+    Joint F G := by
+  by_cases df : Dominant F
+  · obtain ⟨m,hm,hj⟩ := centers hf df
+    by_cases dg : Dominant G
+    · obtain ⟨n,hn,_⟩ := centers hg dg
+      obtain ⟨j,hs⟩ := hj nu
+      obtain ⟨k,hk,hk'⟩ := spheres (plus n m) j
+      refine ⟨plus n (code k), ?_, hn _ hk⟩
+      rcases hk' with h1 | h2
+      · simpa only [combine] using hm _ h1
+      · have eq : plus (plus n m) (single j) = plus n (plus m (single j)) := by
+          funext i
+          unfold plus
+          cases n i <;> cases m i <;> cases single j i <;> decide
+        rw [eq] at h2
+        simpa only [combine] using hs _ h2
+    · obtain ⟨v,hv,hc⟩ := cheap_sphere G m
+      exact ⟨_,hm _ hv,light_fits hg dg hc⟩
+  · by_cases dg : Dominant G
+    · obtain ⟨n,hn,_⟩ := centers hg dg
+      obtain ⟨v,hv,hc⟩ := cheap_sphere F n
+      exact ⟨_,light_fits hf df hc,hn _ hv⟩
+    · obtain ⟨s,a,b⟩ := cheap_pair F G
+      exact ⟨s,light_fits hf df a,light_fits hg dg b⟩
+
+#print axioms varied
 
 end ProofAtlas500.Rota
