@@ -1,4 +1,4 @@
-import Four
+import Five
 set_option autoImplicit false
 namespace Difference
 variable {X : Type} {L : List X} {E : X → X → Prop}
@@ -23,7 +23,7 @@ theorem relabel_metric (R : X → X → Prop) (f : X → X) (perm : (L.map f).Pe
   rw [← i, ← j, ← u, ← v]
   rfl
 
-theorem global_orientation (all : Covers L) (conn : Connected (Strong (dist L (Path E))))
+theorem global_orientation (all : Covers L) (conn : Connected (Extended (dist L (Path E))))
     (f : X → X) (perm : (L.map f).Perm L)
     (iso : ∀ u v, dist L (Path E) (f u) (f v) = dist L (Path E) u v) :
     (∀ x y, Path E (f x) (f y) ↔ Path E x y) ∨
@@ -34,7 +34,7 @@ theorem global_orientation (all : Covers L) (conn : Connected (Strong (dist L (P
     rw [c]
     funext x y
     exact (iso x y).symm.trans (relabel_metric _ f perm x y).symm
-  rcases (strong_rigidity all conn).mp d with a|a
+  rcases (extended_rigidity all conn).mp d with a|a
   · left
     intro x y
     have e := congrFun (congrFun (a.trans c) x) y
@@ -45,7 +45,7 @@ theorem global_orientation (all : Covers L) (conn : Connected (Strong (dist L (P
     exact iff_of_eq (congrFun (congrFun a y) x).symm
 
 -- A single preserved strict comparison rules out the reversing branch.
-theorem fixed_sign (all : Covers L) (conn : Connected (Strong (dist L (Path E))))
+theorem fixed_sign (all : Covers L) (conn : Connected (Extended (dist L (Path E))))
     (f : X → X) (perm : (L.map f).Perm L)
     (iso : ∀ u v, dist L (Path E) (f u) (f v) = dist L (Path E) u v)
     (x y : X) (pin : Path E (f x) (f y)) (no : ¬ Path E y x) :

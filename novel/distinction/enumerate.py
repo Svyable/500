@@ -41,7 +41,7 @@ def check(n):
         tables[d].append((P,F))
     total=sum(map(len,tables.values()))
     assert total == [1,1,3,19,219,4231,130023][n]
-    counts=[0]*6
+    counts=[0]*7
     for key, group in tables.items():
         d=[[0]*n for i in U]
         for (i,j),w in zip(pairs,key):
@@ -57,14 +57,16 @@ def check(n):
                 extra.append((i,j))
         links=triple+short
         strong=links+extra
+        extended=strong+[(i,j) for i,j in pairs if d[i][j]==5 and
+              sum(abs(d[i][z]-d[j][z])==3 for z in U)!=1]
         P,F=group[0]
         bounded=max(P)==max(F)==2**n-1
         unique=len(group)==2 or len(group)==1
         for T,S in group:
-            assert all((T[i]|S[i])>>j&1 for i,j in strong)
-        assert not connected(n,strong) or (len(group)==2 and group[1]==(F,P))
+            assert all((T[i]|S[i])>>j&1 for i,j in extended)
+        assert not connected(n,extended) or (len(group)==2 and group[1]==(F,P))
         for i,t in enumerate((bounded,connected(n,triple),connected(n,links),
-                              connected(n,strong),unique,len(group)>2)):
+                              connected(n,strong),connected(n,extended),unique,len(group)>2)):
             if t: counts[i]+=len(group)
     print(n,total,*counts,flush=True)
 
