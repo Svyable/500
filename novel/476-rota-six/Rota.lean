@@ -854,4 +854,73 @@ private theorem signs {v : Word} {c k : I} (ck : c ≠ k) (b : Bool) :
   · exact ⟨_,_,hi,ht,hc,hk,fun _ _ => rfl⟩
   exact ⟨_,_,hi,ht,hc,hk,fun j hj => by simp [plus,single,hj]⟩
 
+private theorem switched {f g : Word} (h : Same f g) (u : I) :
+    g u = xor (xor (f 0) (g 0)) (f u) := by
+  have e := h 0 u
+  revert e
+  cases f 0 <;> cases g 0 <;> cases f u <;> cases g u <;> decide
+
+private theorem mask {F G : Side} {B : I → Board} (c : I)
+    (uf : Uniform F) (ug : Uniform G) (cov : Covers B F G) :
+    ∃ v : Word, ∀ j u w, G c w = xor (v j) (F c u) → B j u w := by
+  let a := fun j => xor (F c 0) (F j 0)
+  let b := fun j => xor (G c 0) (G j 0)
+  refine ⟨fun j => xor (a j) (b j),?_⟩
+  intro j u w e
+  apply cov
+  have l : F j u = xor (a j) (F c u) := switched (uf c j) u
+  have r : G j w = xor (b j) (G c w) := switched (ug c j) w
+  rw [l,r,e]
+  cases a j <;> cases b j <;> cases F c u <;> decide
+
+/-- Four columns have the original common partitions. At k only one
+edge is required. At c either of two same-side entries can cover each
+output. The known edge must use the opposite side. -/
+theorem two_open {D : I → Board} {f g v : Word} {c k x z u w : I}
+    (hf : balanced f) (hg : balanced g) (ck : c ≠ k)
+    (same : f x = f z) (opp : f u = (!f x))
+    (good : ∀ i, i ≠ c → i ≠ k → ∀ l r, g r = xor (v i) (f l) → D i l r)
+    (left : ∀ y, D c x y ∨ D c z y) (right : D k u w) : Done D := by
+  let a : Word := Function.update v k (xor (g w) (!f x))
+  obtain ⟨s,t,hs,ht,sc,sk,rel⟩ := signs (v := a) ck (f x)
+  have tw : g w = t k := by
+    rw [rel k ck.symm,sk]
+    simp only [a,Function.update_self]
+    cases g w <;> cases f x <;> decide
+  obtain ⟨p,hp,pk⟩ := (const_fits hf hs).pin (fun _ _ _ _ => Iff.rfl) (opp.trans sk.symm)
+  obtain ⟨q,hq,qk⟩ := (const_fits hg ht).pin (fun _ _ _ _ => Iff.rfl) tw
+  obtain ⟨l,hl,edge⟩ : ∃ l, f l = f x ∧ D c l (q c) := by
+    rcases left (q c) with h|h
+    · exact ⟨x,rfl,h⟩
+    exact ⟨z,same.symm,h⟩
+  let P := p.trans (Equiv.swap (p c) l)
+  have pc : f (p c) = f l := ((hp c).trans sc).trans hl.symm
+  have ph (i) : f (P i) = s i := by
+    change f (Equiv.swap (p c) l (p i)) = s i
+    rw [← hp i]
+    by_cases e : p i = p c
+    · rw [e,Equiv.swap_apply_left,pc]
+    by_cases e' : p i = l
+    · rw [e',Equiv.swap_apply_right,pc]
+    rw [Equiv.swap_apply_of_ne_of_ne e e']
+  refine ⟨P,q,?_⟩
+  intro i
+  by_cases ic : i = c
+  · subst i
+    simpa [P] using edge
+  by_cases ik : i = k
+  · subst i
+    have nu : p k ≠ l := by
+      intro e
+      have := ((hp k).symm.trans (congrArg f e)).trans hl
+      rw [sk] at this
+      cases hfx : f x <;> simp [hfx] at this
+    have pu : P k = u := (Equiv.swap_apply_of_ne_of_ne (p.injective.ne ck.symm) nu).trans pk
+    rwa [pu,qk]
+  apply good i ic ik
+  rw [hq,ph,rel i ic]
+  simp [a,ik]
+
+#print axioms two_open
+
 end ProofAtlas500.Rota
