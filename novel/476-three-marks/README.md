@@ -181,7 +181,15 @@ a smallest set of representatives.
   cases directly without normalizing any row.
 
 This establishes the stated vector case. It makes no claim of
-priority or resolution for arbitrary matroids.
+priority or resolution for arbitrary matroids. Scope pin: this is
+the vector case only. Onn's colorful determinantal identity has
+coefficient $l(6)=199065600=2^{15}3^5 5^2$, so it gives dimension
+six only in characteristic outside $\{2,3,5\}$; characteristic
+five is exactly a residual case that identity does not cover, and
+Ercan's dimension-$p$ characteristic-$p$ theorem covers $5/5$, not
+$6/5$. Priority for the vector $6/5$ statement and its online
+continuation is unaudited. The rank-six arbitrary-matroid
+conjecture remains open and is not addressed.
 
 ## Replay
 

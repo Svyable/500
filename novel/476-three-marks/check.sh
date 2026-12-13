@@ -6,6 +6,7 @@ export ELAN_TOOLCHAIN="$(cat lean-toolchain)"
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 lean --version | grep -F 'version 4.36.0'
+bin="$(lean --print-prefix)/bin"
 if grep -nE '\b(sorry|admit|native_decide|axiom|sorryAx|unsafe)\b' *.lean; then exit 1; fi
 if [[ ${1:-} != --local ]]; then
   lake exe cache get Mathlib.LinearAlgebra.Matrix.NonsingularInverse \
@@ -18,7 +19,7 @@ cp *.lean "$out"
 cd "$out"
 for mod in "${mods[@]}"; do
   lean -s65536 -DwarningAsError=true -o "$mod.olean" "$mod.lean" | tee -a audit.log
-  leanchecker "$mod"
+  "$bin/leanchecker" "$mod"
 done
 names=(ThreeMarks.Triangle.exists_ne ThreeMarks.transfer ThreeMarks.ready.step
        ThreeMarks.to_count ThreeMarks.link ThreeMarks.sixteen ThreeMarks.count
@@ -26,9 +27,9 @@ names=(ThreeMarks.Triangle.exists_ne ThreeMarks.transfer ThreeMarks.ready.step
 for name in "${names[@]}"; do
   grep -Fqx "'$name' depends on axioms: [propext, Classical.choice, Quot.sound]" audit.log
 done
-leanexport "${mods[@]}" -- "${names[@]}" > terms.jsonl
-leanchecker --from-export terms.jsonl
-lean4lean --import terms.jsonl
+"$bin/leanexport" "${mods[@]}" -- "${names[@]}" > terms.jsonl
+"$bin/leanchecker" --from-export terms.jsonl
+"$bin/lean4lean" --import terms.jsonl
 echo 'Lean and Lean4Lean replayed the counts, Rota and the online theorem.'
 cd - >/dev/null
 for src in tensor matching; do
