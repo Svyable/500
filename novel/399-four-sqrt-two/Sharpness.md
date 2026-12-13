@@ -9,8 +9,7 @@ $q$ outside $S$, has $S\subseteq J(r)$, and has $|J(r)|\ge4$.
 **Finite extremal result.** For each $d\ge5$, allowing the length and
 the code to vary, the maximum number of extendible triples at a single
 degree-$d$ mask is $\lfloor d/3\rfloor$. There is a witness of length
-$d+\lfloor d/3\rfloor$ with twice that many words. No minimality of
-the length or size is asserted.
+$d+\lfloor d/3\rfloor$ with twice that many words. The minimum length and size are determined separately in [Costs](Costs.md).
 
 [Bhandari and Khetan, §3.5, equation (33)](https://arxiv.org/pdf/2611.33212v1)
 already prove that at degree at least five the isolated triples in their

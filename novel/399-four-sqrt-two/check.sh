@@ -37,3 +37,4 @@ for m in Base Geometry Conflict Packing Census Projection FiniteBound Solution A
 done
 REPLAY
 python3 -B -O blocks.py
+python3 -B -O shared.py
