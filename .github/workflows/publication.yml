@@ -1,0 +1,32 @@
+name: Verify Zaremba publication
+on:
+  push:
+    branches: ['palomar/zaremba-482']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Require the exact published revision
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "$GITHUB_SHA"
+      - name: Install Lean and bubblewrap
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          command -v bwrap || (sudo apt-get update && sudo apt-get install -y bubblewrap)
+      - name: Build Solution, audit axioms and replay the kernel
+        run: bash check.sh
+      - name: Compile the independent statement and run Comparator
+        run: |
+          ulimit -s 65536
+          export LEAN_NUM_THREADS=1
+          lake build Challenge
+          lake comparator

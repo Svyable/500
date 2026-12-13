@@ -1,0 +1,19 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "ProofAtlas500.Publication.radical",
+    "ProofAtlas500.Publication.binary",
+    "ProofAtlas500.Publication.sharp_family",
+    "ProofAtlas500.Publication.remaining",
+    "ProofAtlas500.Publication.local_pairs",
+    "ProofAtlas500.Publication.large_multiples",
+    "ProofAtlas500.Publication.descent",
+    "ProofAtlas500.Publication.uniform_iff"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

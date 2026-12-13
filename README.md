@@ -1,66 +1,217 @@
-# 500 — ProofAtlas Top 500 kill board
+# Atlas 482 · Zaremba’s problem
 
-Alignment repo for the [ProofAtlas Top 500 Open Math Problems](https://www.proofatlas.ai/open-problems/)
-(LLM-assessed importance ranking; edition ranks fixed) against live proof claims,
-starting with the OpenAI `openai/math` Dec 12, 2026 batch (docs 382–384, commit `0a7d702`).
+**Complete formalization of [Nikita Shulga, *Radical bound for Zaremba’s conjecture*, Theorem 1.2](https://doi.org/10.1112/blms.13087).** The general bound-five conjecture remains open here.
 
-**Label discipline:** every entry is `CLAIM` until exact-head build + Comparator +
-standard-axiom audit + kernel replay pass. Nothing here is PURE yet. A claim that
-would kill a rank is not a kill until certified.
+## Exact target
 
-## OpenAI Dec 12 batch → ProofAtlas ranks it would kill if certified
+For every integer $q\ge 2$ that is neither a power of two nor a power of three,
+there exists an integer $1\le a<q$ with $\gcd(a,q)=1$ such that every partial
+quotient of $a/q$ is at most $\prod_{p\mid q,\ p\text{ prime}} p - 1$.
 
-| Rank | ProofAtlas problem | OpenAI family | Status |
-|---:|---|---|---|
-| 7 | abc Conjecture (Masser–Oesterlé) | 383 Diophantine: effective abc | CLAIM, statement-faithful, not independently replayed |
-| 9 | Extended RH for Dedekind zeta functions | 384 Extended RH | CLAIM; ProofAtlas status stale (Oct partial) |
-| 22 | Schanuel's conjecture | 382 Arithmetic tensor geometry | CLAIM (complex + p-adic) |
-| 45 | Bombieri–Lang, varieties of general type | 383 strong Bombieri–Lang | CLAIM |
-| 51 | Vojta's main height conjecture | 383 effective Vojta | CLAIM |
-| 69 | Zilber–Pink unlikely intersections | 383 effective mixed Zilber–Pink | CLAIM |
-| 74 | Mumford–Tate for abelian varieties | 382 manuscript only | NOT in Lean scope — do not count |
-| 129 | Leopoldt's conjecture | 382 Leopoldt / Gross–Kuz'min | CLAIM |
+[Zaremba.lean](Zaremba.lean) proves this as `ProofAtlas500.Zaremba.shulga`.
+The list `quotients q a` uses ordinary successive divisions of q by a,
+starting after the trivial initial zero and stopping at zero remainder.
+The theorem `recover` proves that Euclid returns the supplied positive
+word exactly when its last digit is at least two. This excludes spurious
+bounds obtained by splitting the final digit.
 
-Also claimed, no direct top-500 rank pinned yet: odd-zeta algebraic independence,
-four exponentials, finite-order Hecke / Artin L zeros.
+[Audit.lean](Audit.lean) restates the result as
+`ProofAtlas500.Audit.radical_exact`, quantifying over every iterate of
+the Euclidean step. Its statement exposes the gcd and every quotient,
+without relying on the list convention or a custom bound predicate.
+The proof uses the main theorem. The audit file also checks the prime-power
+conclusions in that form.
 
-## Why this matters to Sven's lanes
+## Exponent-sensitive bound
 
-- **abc (#7) certified ⇒ Erdős 936 quartet unconditional** modulo imported abc
-  dependency (Tier0 `AbcAt (1/2)` discharged). Certified reduction, not novel abc.
-- **ERH (#9) certified ⇒ RH/GRH hypotheses discharged in principle** for
-  explicit-formula / 820 / 855 lanes; analytic glue still owed. 462 RH lane already taken.
-- Schanuel / Bombieri–Lang / Vojta / Zilber–Pink: definition/mechanism donors.
+Write $q=\prod_p p^{e_p}$. In column i of the binary exponents, put
 
-## Kill protocol (per rank)
+$$
+  z_i = \prod_p p^{\lfloor e_p/2^i\rfloor\bmod 2}.
+$$
 
-1. Pin exact ProofAtlas statement + OpenAI Comparator statement; diff quantifiers.
-2. Exact-head build of the named solution module.
-3. Comparator run; `#print axioms` ⊆ {propext, Classical.choice, Quot.sound}.
-4. Independent kernel replay; license/attribution check before any import.
-5. Only then flip `CLAIM → KILLED` in `data/kills.csv` with commit + evidence links.
+For **any** $k\ge3$, `binary_bound` gives a reduced numerator with all
+digits at most k whenever every $z_i\le k+1$. For example, for
+$q=2^1 3^2 5^4$ the nontrivial columns are 2, 3 and 5. This yields 4
+in place of the radical estimate 29. The more general `column_bound`
+allows any finite collection of positive bases, including composite ones.
 
-See `docs/ALIGNMENT.md` and `data/kills.csv`.
+The recurrence is $q_i=z_i q_{i+1}^2$. The proof starts at 1 and reads
+the columns backwards. A stable word has length at least two, digits in
+$[1,k]$, and both endpoints in $[2,k-1]$. For a prefix P with final
+digit b appended, the fold with multiplier $z\ge2$ replaces that final
+digit by $[b,z-1,1,b-1]$ followed by the reverse of P. At $z=1$ use
+$[b+1,b-1]$ followed by the same reverse. The denominator identity and
+preservation of stability are proved in Lean. A small exceptional set
+covers starts that have no stable expansion. Four finite transition
+tables for $k=3,4,5,6$ use kernel reduction. Larger k use explicit
+words and congruences.
 
-## Juiciest subfolders
+Each $z_i$ is bounded by the radical, so `radical_all` gives
+$\max(3,\operatorname{rad}(q)-1)$ without exclusions. The lemma
+`small_rad` handles the exact exceptions in Shulga’s theorem. In
+particular `prime_powers` handles every positive power of every prime,
+and `eleven_all` gives bound 10 for all positive powers of eleven.
 
-20 Lean-formalization targets in [`problems/`](problems/README.md): Tier S claim-kills (#7 #9 #22 #45 #51 #69 #129), Tier A top ranks, Tier B Sven lanes. Index: `data/juiciest.csv`; checker: `scripts/check_500.py`; elementary Lean statement core: `problems/lean/ElementaryStatements.lean` (core-only v4.36.0 exit 0, standard axioms; statements OPEN).
+## Bound five
 
-## Atlas 460 · Heilbronn triangles
+The table in the Lean source contains 62 explicit words. Each is
+checked for its digits, endpoints and denominator. The infinite step
+uses the proved square fold. All exponents below are positive.
 
-[Eleven points in the unit square](novel/460-heilbronn-11/) has Lean proofs of Goldberg’s
-attained 1/27 minimum and local uniqueness, plus a separate integer search over
-neighborhoods of a 13 × 19 grid. Global optimality remains open here.
+| Theorem | Denominator | Scope |
+| --- | --- | --- |
+| `two_three` | $2^a 3^b$ | Every such denominator at least 2 |
+| `seven_towers` | $7^{c 2^j}$ | $1\le c\le68$, any $j\ge0$, equivalently odd part at most 67 |
+| `eleven_towers` | $11^{c 2^j}$ | $1\le c\le56$, any $j\ge0$, equivalently odd part at most 55 |
+| `mixed_towers` | $2^a 3^b p^{c 2^j}$ | Either range above, with $0\le a,b<2^j$ |
 
-## Atlas 320 · Projective planes
+The [Math Discoveries results page, edition 6](https://mathdiscoveries.org/results/zaremba-powers-of-7)
+lists exponent 47 as the first gap after accounting for the later
+work on 43 and 45. The theorem `seven47` explicitly proves that
 
-[The ternary obstruction](novel/320-plane12/) excludes an incidence class of
-degree-three maximal arcs in order 12. Lean checks the secant argument and
-a weighted class-cover obstruction. The general existence question remains open.
+$$
+\frac{1377185366348545616981663917583787856030}{7^{47}}
+$$
 
-## Atlas 476 · Rota’s basis conjecture
+is reduced and has 102 digits, each at most five. The first odd
+exponents outside the two tables here are 69 for seven and 57 for
+eleven. This is a statement about coverage in this directory only.
+There is no priority claim.
 
-[Rank-six completion](novel/476-rota-six/) classifies failures on six
-two-block boards and proves a local repair theorem in Lean. Under the
-stated independence tests, three rows stay fixed and at most one swap
-in a specified fourth row suffices. The general conjecture remains open.
+To find seeds, fix some legal leading digits. If their two consecutive
+continuants are Q and R, solve $Qx+Ry=q$ and vary the solution along
+$(x,y)\mapsto(x-R,y+Q)$. Keep $0<y<x$ and run Euclid on $(x,y)$
+to get the remaining digits. The search can skip intervals where one
+quotient is already too large. Only the resulting digit strings enter
+the proof. The independent [integer replay](replay.py) reconstitutes
+the fractions, recomputes all quotients and tests two further folds per
+seed. The earlier [auxiliary-pair work](https://github.com/Svyable/500/pull/3)
+is separate. No results or code from that branch are prerequisites.
+
+## Where the odd fold fails
+
+For the multiplier 7, the required classical central digit is 6. For
+11 it is 10. The first failed condition at bound five is $z-1\le5$.
+The continuant equality itself survives.
+
+The stronger theorem `center_capacity` applies to an arbitrary fixed
+word C of positive digits at most five. Fix $p\ge7$ and a final digit b.
+A denominator q is served if some prefix P with digits in $[1,5]$ gives
+
+$$
+  K(P,b)=q,\qquad K(P,C,\operatorname{reverse}(P))=p q^2.
+$$
+
+**At most two distinct denominators can be served by that pair (b,C).**
+There is no length bound on C. Three distinct denominators would give
+three distinct primitive slopes. Interpolation then forces the symmetric
+part of the matrix of C. Its diagonal is $p b^2,p$ and its off-diagonal
+entries sum to $2pb$. Unimodularity forces the entries $pb+1,pb-1$
+in some order. In one orientation the second column is therefore
+$(pb+1,p)$. Euclidean division would force a tail with ratio $p$,
+where digits at most five allow at most six even with a terminal one.
+
+The theorem `menu_capacity` adds these bounds. The theorem
+`missed_odd_fold` shows that among the first $2m+1$ inputs $p^n$,
+a menu of m pairs misses at least one. This rules out finite menus of
+this symmetric form. It leaves open asymmetric constructions, centres
+that vary without a finite bound on their number, and other algorithms.
+
+## Minimax formulation
+
+Write $D(q)$ for the least possible largest digit of a reduced fraction
+$a/q$ with $0 < a < q$ for $q ≥ 2$. At 0 and 1 use the values in
+[Formal Conjectures proposal 3838](https://github.com/google-deepmind/formal-conjectures/pull/3838).
+Both values are zero. The proposal's five definitions are adapted under
+Apache-2.0 from commit `30bf2ffa95ff14aa150db63902fc1d44bf479515`.
+The [fork module](https://github.com/Svyable/formal-conjectures/blob/3a77a36c34bce548c354485868b9fbda0a620761/FormalConjecturesForMathlib/NumberTheory/Zaremba.lean)
+and [FCBridge.lean](FCBridge.lean) contain identical proofs.
+
+[Solution.lean](Solution.lean) proves eight results in this convention.
+The comparison of quotient lists is by induction on Euclidean remainders.
+The full list starts with a zero and its maximum agrees with the maximum
+after deleting that zero. The empty minimization at denominator zero uses the default zero.
+
+### A sharp infinite family
+
+The family `Covered` consists of
+
+$$
+q = 2^a 3^b 5^d s^{2^j},\quad
+0 ≤ a,b,d < 2^j,\quad s ∈ \{1\} ∪ \{7^c:1≤c≤68\} ∪ \{11^c:1≤c≤56\}.
+$$
+
+Each bit set in d must be clear in both a and b. A column therefore has
+multiplier 1, 2, 3, 5 or 6. Starting at s, the square folds prove the
+upper bound. This includes $150⋅11^{2^{j+2}}$ for every natural j.
+The residues at 6 give $[0;6]$ and $[0;1,5]$, so $D(6)=5$.
+The theorem `sharp_family` proves the supremum over this entire family
+equals five. The theorem `remaining` gives an equivalence with the
+unrestricted sharp claim after these denominators have been removed.
+
+### Congruence versus size
+
+[LocalLift.lean](LocalLift.lean) lifts any coprime pair $(q,a)$ modulo
+any $m>0$ to a coprime pair $(Q,A)$ in the same two residue classes
+with $Q≥N$ for any prescribed N. The fraction $A/Q$ has only digits 1
+and 2 after the initial zero. A digit acts by $T_d(x,y)=(dx+y,x)$.
+Modulo m the map is an injection on a finite set. Iteration implements
+its inverse on each orbit. The identities
+$T_0=T_1T_2^{-1}T_1$ and $T_{d+1}=T_2T_1^{-1}T_d$
+simulate every Euclidean step. A periodic suffix of twos supplies
+arbitrary height while preserving the residue and the canonical ending.
+Apply this to $(0,1)$ modulo q to get arbitrarily large multiples of q
+with digit bound two.
+
+[Transfer.lean](Transfer.lean) controls the cost of dividing a denominator.
+If $D(tq)≤k$ with $t≥1$ and $q≥2$, then
+
+$$ D(q) ≤ t(k+2)-1. $$
+
+For $Q=tq$ and a witnessing numerator A, the Euclidean remainders p,r
+have coefficient magnitudes u,v with $Q=pv+ru$. The next coefficient
+is $w=u+⌊p/r⌋v$. For any $0<y<Q$ choose the bracket $v≤y<w$.
+If $Ay≡±e$ modulo Q with $e≥0$, the two adjacent congruences force
+$e≥r$ by the best approximation argument in `best`. Thus
+$Q < (k+2)ey$. Scaling both y and e by t gives the analogous inequality
+for q and the numerator A modulo q with constant $t(k+2)$. Each
+Euclidean quotient is strictly smaller than this constant.
+
+Consequently `uniform_iff` proves that $\sup_q D(q)<∞$ is equivalent to
+the existence of fixed C and k such that **every** $q≥2$ has a multiplier
+$2≤t≤C$ with $D(tq)≤k$. The forward implication takes $t=2$.
+The missing step for this approach is a uniform upper bound on t with
+a fixed digit alphabet. The unconditional congruence theorem supplies
+a lower bound on t of our choosing. It does not supply the required
+upper bound. The sharp value five for all denominators remains outside
+the scope of these proofs.
+
+## Verification
+
+Run `bash check.sh` with elan and Python 3. The project pins Lean 4.36.0
+and Mathlib `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`. The script
+builds Solution with warnings as errors, checks all 44 named axiom
+reports against the standard three, replays six modules with Lean's kernel,
+and checks the 62 seeds by independent integer arithmetic.
+Use `python3 replay.py 7 47` to display a sample certificate.
+
+## Publication snapshot
+
+The eight statements of record are in [Challenge.lean](Challenge.lean).
+That file imports only Mathlib. Its eight statement holes are deliberately
+separate from every proof. [Solution.lean](Solution.lean) is the default
+build target and never imports Challenge. The configuration
+[comparator.json](comparator.json) names the eight theorems and permits
+only `propext`, `Quot.sound` and `Classical.choice`.
+
+After `bash check.sh`, run `lake comparator` with bubblewrap available on
+Linux. For an explicit export of both modules before comparison, run
+`bash compare.sh`. The latter uses the kernel targets of Lean 4.36.0.
+
+The source-based formalization was developed under Sven Hardy Benson’s
+direction using OpenAI Codex for the mathematical extensions, implementation,
+debugging and verification. See [formalization.yaml](formalization.yaml) for
+attribution and scope. No independent human review or priority is claimed.
+This branch is a standalone snapshot for registration and should stay
+separate from the atlas main branch.

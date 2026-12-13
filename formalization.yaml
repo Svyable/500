@@ -1,0 +1,129 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+project:
+  name: "Zaremba’s problem via binary exponents and descent from multiples"
+  description: >-
+    For each denominator q at least two, let D(q) be the smallest possible
+    maximum partial quotient of a reduced fraction a/q with 0 < a < q.
+    We formalize Shulga’s radical bound, strengthen it by separating binary
+    columns of prime exponents and prove that five is optimal on a specified
+    infinite family of mixed powers. Every coprime pair has arbitrarily
+    large congruent lifts with digits at most two. For t positive, D(tq) at
+    most k implies D(q) at most t(k+2)-1. Thus a uniform digit bound is
+    equivalent to finding proper multiples with both multipliers and digits
+    uniformly bounded. Neither the uniform bound nor the global sharp value
+    is asserted here.
+  authors: ["Sven Hardy Benson"]
+  license: "Apache-2.0"
+  responsible_maintainers: ["Sven Hardy Benson"]
+classification:
+  arxiv: ["math.NT"]
+  msc2020: ["11A55", "11J70"]
+sources:
+  - title: "Radical bound for Zaremba's conjecture"
+    authors: ["Nikita Shulga"]
+    type: "paper"
+    id: "https://doi.org/10.1112/blms.13087"
+    location: "Theorem 1.2, https://arxiv.org/abs/2310.09801"
+    relationship: "formalizes"
+    note: >-
+      The radical statement uses exactly the exclusions for pure powers
+      of two or three. Binary columns, the explicit mixed family and the
+      results on lifts and descent are additional arguments in this project.
+    author_endorsement: "not-contacted"
+  - title: "Zaremba’s conjecture for powers of 7"
+    type: "web discussion"
+    id: "https://mathdiscoveries.org/results/zaremba-powers-of-7"
+    location: "https://mathdiscoveries.org/results/zaremba-powers-of-7"
+    relationship: "background"
+    note: "Motivation for explicit odd-power seeds. All certificates in this project are recomputed."
+    author_endorsement: "not-contacted"
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-conjectures/pull/3838"
+    relationship: "adapts"
+    note: >-
+      Five minimax definitions from the pending proposal at
+      30bf2ffa95ff14aa150db63902fc1d44bf479515. Apache-2.0 attribution
+      is retained. No conjectural assertion from the proposal is imported.
+  - id: "https://github.com/Svyable/formal-conjectures/tree/3a77a36c34bce548c354485868b9fbda0a620761"
+    relationship: "builds-on"
+    note: "The local FCBridge module is identical to the fork's NumberTheory/Zaremba module."
+  - id: "https://github.com/Svyable/500/tree/1e4e919ae4d370a1cb4fbb6a434cc40526be272d/novel/482-zaremba-radical"
+    relationship: "builds-on"
+    note: "The six solution modules are reproduced in full at this project root."
+status:
+  scope: >-
+    Eight proved statements. The sharp bound is restricted to Covered,
+    defined explicitly in Challenge. The local lifts have arbitrarily large
+    height with no upper bound. The uniform and sharp global assertions
+    occur in equivalences only.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+automation:
+  methods:
+    - method: "agent"
+      models: ["OpenAI Codex (GPT-6)"]
+      framework: "User-directed research, Lean development and kernel checks"
+      tool_setup: "Lean 4.36.0, Mathlib, Python certificate replay, GitHub Actions"
+      cost:
+        wall_time: "not tracked"
+        spend_usd: "not tracked"
+        hardware: "Local execution and hosted CI"
+      prompting_notes: "The maintainer requested a Zaremba extension and a bridge to the formal minimax statement."
+  spend_usd: "not tracked"
+  notes: >-
+    The project maintainer selected the research program and verification
+    goals. AI assistance supplied the mathematical arguments beyond the
+    cited source, implementation, proof repair, checks and documentation.
+    There is no claim of independent human review or historical priority.
+fidelity:
+  divergences: >-
+    The leading zero is included in the public minimax definition and omitted
+    internally. An equivalence is proved for all q at least two. The defaults
+    at q equal to zero and one are both zero. The binary, restricted sharpness,
+    congruence and descent results are separate from Shulga’s theorem.
+review:
+  status: "self-assessed"
+  reviewers: ["none"]
+  notes: >-
+    Solution imports six project modules counting itself. Its path contains
+    no proof holes or additional axioms. The eight deliberate statement
+    holes in Challenge are isolated from Solution. Proofs use kernel
+    reduction for the finite tables.
+alignment:
+  namespace: "ProofAtlas500.Publication"
+  statements:
+    - source: "Shulga’s radical bound, with the two power families excluded."
+      lean: "ProofAtlas500.Publication.radical"
+      module: "Challenge"
+      status: "proved"
+    - source: "The product bound only needs to hold separately for each column of bits."
+      lean: "ProofAtlas500.Publication.binary"
+      module: "Challenge"
+      status: "proved"
+    - source: "The best uniform bound on the specified family is exactly five."
+      lean: "ProofAtlas500.Publication.sharp_family"
+      module: "Challenge"
+      status: "proved"
+    - source: "The global sharp assertion reduces to the complementary denominators."
+      lean: "ProofAtlas500.Publication.remaining"
+      module: "Challenge"
+      status: "proved"
+    - source: "Arbitrarily large reduced lifts simultaneously realize both residues with digits at most two."
+      lean: "ProofAtlas500.Publication.local_pairs"
+      module: "Challenge"
+      status: "proved"
+    - source: "Every denominator has arbitrarily large multiples with digit bound two."
+      lean: "ProofAtlas500.Publication.large_multiples"
+      module: "Challenge"
+      status: "proved"
+    - source: "A bound for a multiple transfers back with explicit loss in the multiplier."
+      lean: "ProofAtlas500.Publication.descent"
+      module: "Challenge"
+      status: "proved"
+    - source: "Uniform Zaremba is equivalent to bounded multipliers and digits on proper multiples."
+      lean: "ProofAtlas500.Publication.uniform_iff"
+      module: "Challenge"
+      status: "proved"
+acknowledgements: "Nikita Shulga, the Formal Conjectures contributors, the Mathlib community and the Lean developers."
