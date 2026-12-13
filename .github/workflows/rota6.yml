@@ -1,0 +1,25 @@
+name: Rota six
+on:
+  push:
+    paths:
+      - 'novel/476-rota-six/**'
+      - '.github/workflows/rota6.yml'
+  pull_request:
+    paths:
+      - 'novel/476-rota-six/**'
+      - '.github/workflows/rota6.yml'
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Verify rank-six completion
+        working-directory: novel/476-rota-six
+        run: bash check.sh
