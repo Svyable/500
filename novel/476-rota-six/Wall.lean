@@ -1,6 +1,7 @@
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.ZMod.Basic
+import Mathlib.Algebra.Field.ZMod
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
@@ -51,6 +52,7 @@ characteristic 5 (discriminant `9 - 4 = 5 = 0`), and
 `(s - 1)² = 0 ↔ s = 1`: under pairwise mutual unbiasedness, three
 marks decide unless every triple trace `s = tr(QᵢᵃQⱼᵇQₖᶜ)` equals
 `1`. The inverse form is censused in `check_wall.py`. -/
+set_option linter.style.haveILetI false in
 theorem three_mark_poly (s : ZMod 5) : (s - 1) ^ 2 = 0 ↔ s = 1 := by
   haveI : Fact (Nat.Prime 5) := ⟨by decide⟩
   constructor
