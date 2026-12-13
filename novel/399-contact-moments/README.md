@@ -15,7 +15,16 @@ also identify the classical problem as open. Reviewed 13 December 2026.
 The [earlier finite study](../399-trifference-moment/) in this repository
 concerns a separate question about small blocklengths.
 
-## What Lean proves
+## Exponential rate
+
+[Both sides of the rate problem](TwoEnds.md) gives an unconditional
+reduction to separated codes with nearly uniform four-coordinate
+projections and large weighted degree near half distance. It also gives
+an unconditional distance-constrained lower bound, a ceiling for the
+tetracode product family and a conditional use of the margins in the
+Bhandari–Khetan lower construction.
+
+## Finite upper bounds
 
 For a mask $q$, its binary box contains the words differing from $q$ at
 every position. A hole is a mask with empty box. Let $Z$ count holes.
@@ -125,7 +134,8 @@ constant at this same scale would leave the base unchanged.
 Run `bash check.sh` here with elan and Python 3. Use `--offline` with a
 populated dependency cache. The project pins Lean 4.36.0 and Mathlib
 `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`. The script builds with warnings
-as errors, checks 17 axiom reports and replays all seven local modules with
+as errors, checks 49 axiom reports and replays all 18 local modules with
 Lean's kernel checker. [Independent checks](replay.py) exercise all 512
 subsets of the tetracode, a failing mutant, a degree-five example and the
-rational tail estimates. The proof uses no output from that script.
+rational tail estimates. They also check the box inversion, window,
+inner-code distances and rational margin calculations. The proof uses no output from that script.

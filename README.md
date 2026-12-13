@@ -73,6 +73,10 @@ The general construction works for any positive number of rank-three summands.
 
 [Contact moments](novel/399-contact-moments/) proves a finite upper bound for
 all ternary trifferent codes in Lean. It gives a third-order estimate and
-a cubic stability inequality for empty boxes. Determining the exponential
-rate remains open. The earlier [length-ten work](novel/399-trifference-moment/)
+a cubic stability inequality for empty boxes.
+[Both sides of the rate problem](novel/399-contact-moments/TwoEnds.md)
+adds a reduction to codes with three simultaneous restrictions and a
+lower construction with relative distance at least 33.27%.
+Determining the exponential rate remains open. The earlier
+[length-ten work](novel/399-trifference-moment/)
 is independent.

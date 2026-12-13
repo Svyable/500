@@ -37,8 +37,49 @@ def verify(n, words):
     return holes, total, deviation
 
 
+def verify_two_ends(nine):
+    masks = list(product(range(3), repeat=4))
+    # Every basis vector, including all patterns absent in the tetracode.
+    for x in masks:
+        boxes = [q for q in masks if all(a != b for a, b in zip(x, q))]
+        check(len(boxes) == 16, "box multiplicity")
+        for z in masks:
+            signed = sum((-1)**sum(a == b for a, b in zip(q, z)) for q in boxes)
+            check(signed == 16 * (x == z), "signed inversion")
+    cap = F(19755, 100000)
+    check(F(100000, 99996) * F(200000, 299997)**4 <= cap, "shortening price")
+    check(1 - 5 * cap >= F(1, 82) and 41 * cap / 8 - 1 <= F(1, 80), "balance")
+
+    rho = F(99999, 100000)
+    for scale, tilt, cutoff in [(F(99512, 100000), F(51, 50), 49),
+                                (F(100512, 100000), F(49, 50), 51)]:
+        check((1 + 1 / (3 * tilt)) / scale <= rho * F(4, 3), "window mass")
+        check(scale**100 * ((1 + tilt) / 2)**cutoff <= rho**100, "tails")
+
+    check(all(sum(a != b for a, b in zip(x, y)) == 3
+              for x, y in combinations(nine, 2)), "inner distance")
+    check(sum(not trifferent(t) for t in product(nine, repeat=3)) == 225,
+          "bad ordered columns including repeats")
+    check(162**2500 <= 45**2500 * 10**1391, "weighted pair test")
+    # Raising relative distance from 0.3327 to 0.3328 fails
+    # this particular tilt. This says nothing about other constructions.
+    check(162**7500 > 45**7500 * 10**4172, "pair test negative control")
+
+    g = F(1162579, 10**6)
+    target = F(11625790039, 10**10)
+    slack = 1 + F(1, 200000000)
+    check(g < target and target**124 <= F(43589145600**6, 9**53), "pool size")
+    check((target / g)**124 * slack <= 1 + F(84, 10**5), "pair reserve")
+    check((target / g)**248 * slack <= 1 + F(84, 10**8), "triple reserve")
+    check(((target + F(1, 10**10)) / g)**248 > 1 + F(84, 10**8),
+          "triple reserve negative control")
+    check(4 * (84 * 10**11 + 1)**6 <= 2**500, "polynomial loss")
+    print("Passed inversion, window, tetracode and rational margin checks")
+
+
 def main():
     nine = [(a, b, (a+b) % 3, (a+2*b) % 3) for a, b in product(range(3), repeat=2)]
+    verify_two_ends(nine)
     check(verify(4, nine) == (9, 36, 0), "tetracode equality")
     check(verify(4, []) == (81, 0, 5184), "empty-code equality")
     check(not trifferent(nine + [(0, 0, 0, 1)]), "mutant rejection")

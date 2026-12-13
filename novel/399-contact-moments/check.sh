@@ -10,7 +10,7 @@ if [[ "${1:-}" != "--offline" ]]; then
   lake exe cache get Mathlib.Data.Fintype.Pi Mathlib.Data.Fintype.BigOperators \
     Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Algebra.BigOperators.Ring.Finset \
     Mathlib.Algebra.Order.Field.Rat Mathlib.Tactic.Linarith Mathlib.Tactic.Ring \
-    Mathlib.Tactic.IntervalCases
+    Mathlib.Tactic.IntervalCases Mathlib.Data.ZMod.Basic
 fi
 lake --wfail build Solution
 lake env bash <<'REPLAY'
@@ -19,9 +19,14 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 names=(frame_exists Frame.regroup Frame.no_extension fiber at_most_one stability packing
   contact_moment occupancy signed_moment projection lower finite_bound third_order
-  square_bound unrestricted half)
+  square_bound unrestricted half retained tails window_sum localization middle_core
+  core_or_small focus strict_iff inclusion thin alteration random_pool Margins.reserve
+  Margins.thinning_budget Margins.lower_transfer Construction.pair_count
+  Construction.triple_count Construction.separated_lower invert_box transform balance
+  shorten trim first_failure regular_iff regular_strict split_cap Construction.pool_ceiling
+  Construction.pool_gap Construction.no_balance lower_obstruction Margins.conditional_obstruction)
 {
-  echo 'import Solution'
+  echo 'import Rates'
   for name in "${names[@]}"; do echo "#print axioms Contact399.$name"; done
 } > "$tmp/Audit.lean"
 lean -DwarningAsError=true "$tmp/Audit.lean" | tee "$tmp/report"
@@ -29,9 +34,9 @@ for name in "${names[@]}"; do
   grep -Fxq "'Contact399.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$tmp/report"
 done
 export LEAN_NUM_THREADS=1
-for m in Base Geometry Conflict Packing Census Projection Solution; do
+for m in Base Geometry Conflict Packing Census Projection Solution Window Shell Puncture Reduction Alteration LowerRate Construction Balance Regular Ceiling Rates; do
   leanchecker --verbose "$m"
 done
-echo "Replayed all seven Lean modules"
+echo "Replayed all 18 Lean modules"
 REPLAY
 python3 replay.py
