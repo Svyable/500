@@ -1,0 +1,32 @@
+name: Cook3 packets
+on:
+  push:
+    paths: ['novel/cook3-**', '.github/workflows/cook3.yml']
+  pull_request:
+    paths: ['novel/cook3-**', '.github/workflows/cook3.yml']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          $HOME/.elan/bin/elan toolchain install leanprover/lean4:v4.36.0
+      - name: Verify exact head
+        run: |
+          git rev-parse HEAD
+          python3 novel/cook3-check_all.py
+          python3 -O novel/cook3-check_all.py
+          for f in novel/cook3-sidon/SidonReduction.lean novel/cook3-plane12/Plane12Stability.lean novel/cook3-zaremba/ZarembaReduction.lean; do
+            echo "== $f"
+            ! grep -nE '\bsorry\b|\badmit\b|native_decide|^axiom' "$f"
+            elan run leanprover/lean4:v4.36.0 lean -DwarningAsError=true "$f"
+          done
