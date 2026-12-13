@@ -64,3 +64,7 @@ a weighted class-cover obstruction. The general existence question remains open.
 two-block boards and proves a local repair theorem in Lean. Under the
 stated independence tests, three rows stay fixed and at most one swap
 in a specified fourth row suffices. The general conjecture remains open.
+
+[Rank-three direct sums](novel/476-direct-sums/) gives twelve transversal
+partitions with no common block for a sum of two rank-three matroids.
+The general construction works for any positive number of rank-three summands.

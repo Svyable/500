@@ -1,0 +1,38 @@
+name: Rota direct sums
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'novel/476-direct-sums/**'
+      - '.github/workflows/rota-direct-sums.yml'
+  pull_request:
+    paths:
+      - 'novel/476-direct-sums/**'
+      - '.github/workflows/rota-direct-sums.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: Svyable/formal-conjectures-proofs
+          ref: e2a6bc6fe6ab1f2eab850a5c6bf8a1e94f94cc4a
+          path: rankthree
+          persist-credentials: false
+      - name: Install elan
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Verify exact commit
+        working-directory: novel/476-direct-sums
+        run: |
+          git rev-parse HEAD
+          export MATHLIB_NO_CACHE_ON_UPDATE=1
+          bash check.sh "$GITHUB_WORKSPACE/rankthree"
