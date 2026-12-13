@@ -1,6 +1,6 @@
 # Rota placements in dimension p + 1
 
-For any odd prime $p$ and **any** field $K$ of characteristic $p$, take $p+1$
+For any prime $p$ and **any** field $K$ of characteristic $p$, take $p+1$
 labelled bases of one vector space over $K$, each indexed by $\mathrm{Fin}(p+1)$.
 One can permute the entries of each row so that every column is a basis.
 Vectors may repeat across rows.
@@ -10,19 +10,30 @@ specifies the dimension. The variables are `[Fact p.Prime]`, `[Field K]`,
 `[CharP K p]`, `[AddCommGroup V]` and `[Module K V]`.
 
 ```lean
-theorem rota (h : 2 < p) (b : Fin (p+1) → Basis (Fin (p+1)) K V) :
+theorem rota (b : Fin (p+1) → Basis (Fin (p+1)) K V) :
     ∃ σ : Fin (p+1) → Equiv.Perm (Fin (p+1)),
     ∃ c : Fin (p+1) → Basis (Fin (p+1)) K V, ∀ j i, c j i = b i (σ i j)
 ```
 
-[PrimeRota.online](Strategy.lean) strengthens the matrix version. Choose any
+[PrimeRota.prime_add_one](Rota.lean) specializes the
+[Formal Conjectures vector-space variant](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/RotaBasisConjecture.lean)
+to this dimension and characteristic. It takes the primality proof explicitly.
+
+```lean
+theorem prime_add_one  (prime : p.Prime) (hV : Module.finrank K V = p + 1)
+    (B : Fin (p + 1) → Fin (p + 1) → V) (hB : ∀ i, LinearIndependent K (B i)) :
+    ∃ σ : Fin (p + 1) → Equiv.Perm (Fin (p + 1)),
+      ∀ j, LinearIndependent K fun i ↦ B i (σ i j)
+```
+
+[PrimeRota.online](Strategy.lean) strengthens the matrix version for odd primes. Choose any
 three sites to reveal together. From those three invertible row matrices
 alone, one can place their rows, then place each fresh row irrevocably as it
 arrives. The adversary chooses both the next unused index and its invertible
 matrix. After $p-2$ such choices every column determinant is nonzero.
 Indices in this formulation are $\{\infty\}\cup\mathbb F_p$.
 
-## Proof map
+## Proof for odd primes
 
 1. [Circulant](Circulant.lean) and [Sieve](Sieve.lean) evaluate the signed
    count of permutations fixing zero whose differences are bijective.
@@ -52,6 +63,19 @@ Indices in this formulation are $\{\infty\}\cup\mathbb F_p$.
    Their marginals would force every pair product to be one, hence both
    cycle products to be one, contradicting invertibility. Extract a nonzero
    term and transport the resulting coordinates back to arbitrary bases.
+
+## Characteristic two
+
+[Three](Three.lean) proves the rank-three vector case directly in any
+characteristic. Put the first basis in standard coordinates. If no
+transversal decomposition exists, the three column normals formed using
+each permutation of the second basis are dependent. Expanding these
+determinants forces all $2$ by $2$ minors of the second and third bases
+to be nonzero. Thus each pair of vectors forbids at most one choice from
+the last basis. A failed matching would force a common forbidden column.
+Swapping two vectors in the second row contradicts uniqueness of that
+forbidden choice. The rank-three case is classical. See also W. Chan,
+*An exchange property of matroid*, Discrete Mathematics 146 (1995).
 
 ## Replay
 
