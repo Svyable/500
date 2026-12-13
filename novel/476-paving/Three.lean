@@ -90,7 +90,8 @@ theorem base_three {S : Finset ι} {B : ι → Finset α} {G : ι → Finset α 
       constructor
       · rintro ⟨i,_,rfl⟩
         change V (lab i) = V 0 ∨ V (lab i) = V 1 ∨ V (lab i) = V 2
-        have cases : lab i = 0 ∨ lab i = 1 ∨ lab i = 2 := by omega
+        have cases : lab i = 0 ∨ lab i = 1 ∨ lab i = 2 :=
+          (show ∀ u : Fin 3, u = 0 ∨ u = 1 ∨ u = 2 by decide) (lab i)
         rcases cases with h|h|h <;> simp [h]
       · have eq (i : I) : A (row i) j = V i := by simp [A,V,left]
         rintro (rfl|rfl|rfl)

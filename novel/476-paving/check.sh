@@ -19,11 +19,24 @@ lake exe cache get Mathlib.Combinatorics.Matroid.Basic Mathlib.Tactic.FinCases M
 export LEAN_PATH="$out:$(lake env printenv LEAN_PATH)"
 compile Rules
 compile Exchange
-error=0
-compile Triples || error=1
-compile Induction || error=1
+compile Triples
+compile Induction
 compile Certificate
-compile Three || error=1
-if [[ $error != 0 ]]; then exit 1; fi
-"$bin/leanchecker" Certificate
-echo "Rank-three propositional proof replayed"
+compile Three
+compile RotaPaving
+names=(Paving.unblocked Paving.base_three Paving.layouts Paving.geelen_humphries Paving.rota_paving Paving.rota_six)
+cat "$out"/*.log > "$out/audit.txt"
+for name in "${names[@]}"; do
+  grep -Fqx "'$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$out/audit.txt"
+done
+mods=(Rules Certificate Exchange Triples Induction Three RotaPaving)
+for mod in "${mods[@]}"; do
+  echo "Replaying $mod"
+  "$bin/leanchecker" "$mod"
+done
+echo "Kernel replay passed"
+"$bin/leanexport" "${mods[@]}" -- "${names[@]}" > "$out/deps.jsonl"
+test -s "$out/deps.jsonl"
+"$bin/leanchecker" --from-export "$out/deps.jsonl"
+"$bin/lean4lean" --import "$out/deps.jsonl"
+echo "Lean4Lean replay passed"
