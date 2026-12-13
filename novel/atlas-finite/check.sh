@@ -19,6 +19,7 @@ compile Heilbronn11
 compile Tilings
 compile Hadamard
 compile Runner
+compile Folding
 python3 - "$out" <<'PY'
 import pathlib, re, sys
 logs = "\n".join(p.read_text() for p in pathlib.Path(sys.argv[1]).glob("*.log"))
@@ -36,6 +37,7 @@ required.update(["Atlas.Heilbronn.square11","Atlas.Heilbronn.minimum","Atlas.Hei
 required.update(["Atlas.Tiling.odd_double","Atlas.Tiling.dyadic"])
 required.update(["Atlas.Hadamard.four_rows","Atlas.Hadamard.obstruction2676"])
 required.update(["Atlas.Runner.pair_time","Atlas.Runner.finite_search"])
+required.update(["Atlas.Folding.fold_eq","Atlas.Folding.fold_seed","Atlas.Folding.tower","Atlas.Folding.eleven","Atlas.Folding.odd_barrier","Atlas.Folding.seven","Atlas.Folding.all_powers"])
 if required - found:
     raise SystemExit(f"Missing audit output: {required-found}")
 print(f"Audited {len(found)} declarations")
