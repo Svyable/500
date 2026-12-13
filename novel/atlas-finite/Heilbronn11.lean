@@ -10,8 +10,9 @@ def det (u v w : Point) : Nat :=
   ((v.1-u.1)*(w.2-u.2) - (v.2-u.2)*(w.1-u.1)).natAbs
 
 def areas (p : List Point) : List Nat :=
-  p.flatMap fun u => p.flatMap fun v => p.flatMap fun w =>
-    if u != v && v != w && u != w then [det u v w] else []
+  (List.range p.length).flatMap fun k =>
+    (List.range k).flatMap fun j =>
+      (List.range j).map fun i => det (p[i]?.getD (0,0)) (p[j]?.getD (0,0)) (p[k]?.getD (0,0))
 
 theorem square11 :
     points.length = 11 ∧ points.Nodup ∧
@@ -36,8 +37,8 @@ theorem minimum :
   simp only [List.all_eq_true, decide_eq_true_eq] at test
   exact ⟨test, (6,0), by decide, (12,0), by decide, (0,4), by decide, by decide⟩
 
-theorem critical : (areas points).length = 6 * 165 ∧
-    (areas points).count 24 = 6 * 28 := by decide +kernel
+theorem critical : (areas points).length = 165 ∧
+    (areas points).count 24 = 28 := by decide +kernel
 
 /-- The complete spectrum of nonzero determinants on the common grid.
     Each bin is (determinant, number of unordered triples). -/
@@ -47,9 +48,9 @@ def bins : List (Nat × Nat) :=
 
 theorem spectrum :
     (bins.map Prod.fst).Nodup ∧
-    (∀ t ∈ bins, (areas points).count t.1 = 6*t.2) ∧
+    (∀ t ∈ bins, (areas points).count t.1 = t.2) ∧
     (∀ a ∈ areas points, a ∈ bins.map Prod.fst) := by
-  have h : bins.all (fun t => decide ((areas points).count t.1 = 6*t.2)) = true := by
+  have h : bins.all (fun t => decide ((areas points).count t.1 = t.2)) = true := by
     decide +kernel
   have cover : (areas points).all (fun a => decide (a ∈ bins.map Prod.fst)) = true := by
     decide +kernel

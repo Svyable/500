@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+ulimit -c 0
+ulimit -s 65536
 cd "$(dirname "$0")"
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
@@ -54,7 +56,10 @@ pathlib.Path(sys.argv[1],"targets.txt").write_text(" ".join(sorted(required))+"\
 print(f"Audited {len(found)} declarations")
 PY
 bin="$(lean --print-prefix)/bin"
-"$bin/leanchecker" -v "${mods[@]}"
+for name in "${mods[@]}"; do
+  echo "Replaying $name"
+  "$bin/leanchecker" "$name"
+done
 echo 'Kernel replay passed'
 read -r -a targets < "$out/targets.txt"
 "$bin/leanexport" "${mods[@]}" -- "${targets[@]}" > "$out/deps.jsonl"
