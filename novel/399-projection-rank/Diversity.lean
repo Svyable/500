@@ -4,7 +4,7 @@ namespace ProofAtlas500.Trifference
 open Finset
 
 set_option exponentiation.threshold 2000 in
-private theorem estimate {n : ℕ} (hn : 9000 ≤ n) :
+theorem estimate {n : ℕ} (hn : 9000 ≤ n) :
     2^(5*(n/900)) * 3^(n-n/100) * 4000^n ≤ 2^(n-n/100) * 5999^n := by
   let t := n/900
   let m := n-n/100
