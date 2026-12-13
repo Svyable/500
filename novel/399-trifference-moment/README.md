@@ -12,7 +12,7 @@ is **not** done here.
 
 | Piece | Label |
 |---|---|
-| 31-word length-10 code | **PURE** (Lean `decide`, this lane); word list from Agentic Information Theory, 7 Dec 2026, unrefereed — priority not claimed, Kurz does **not** supply the 31 |
+| 31-word length-10 code | **PURE** (Lean `decide`, this lane, independent reproduction); word list from Agentic Information Theory, 7 Dec 2026, unrefereed, already Lean-checked there — priority not claimed, Kurz does **not** supply the 31 |
 | Moment core (`moment10`, `moment11_contra`, profiles, shortening arithmetic) | **PURE** (Lean, core-only v4.36, standard axioms) |
 | `T(11) ≤ 59`, `T(12) ≤ 88` | **conditional / written**: Lean core + written shortening, profile, partner-mark arguments + Kurz's enumeration input below |
 | Any 40-code's automorphism group is a 2-group acting faithfully | **computational + written** (C++ searches in the replay zip, audited separately; not Lean) |
@@ -46,8 +46,13 @@ the mark. A word missing a mark survives that shortening with marked-count
 Prior record checked: exact values only for `n ≤ 9` (OEIS A361837 ends
 `…,16,20,27`); Bhandari–Khetan arXiv:2611.33212 is asymptotic
 (`Ω(1.162579^n)`, `O(n^{-1/2}(3/2)^n)`, unspecified constants) and gives no
-finite `59/88`. Grey-literature risk: Dec 2026 deposits move fast; a
-same-month unindexed `59/88` cannot be excluded.
+finite `59/88`. Closest overlap: a 12 Dec 2026 Agentic Information Theory
+attempt proves rigidity of hypothetical 60/90-word codes (pair matrices
+`7J−P_σ`, composing partner permutations, forced 3-projections, min
+distance ≥ 4) but explicitly does not exclude 60 — bounds there remain
+`T(11) ≤ 60`. The moment/integrality-gap step on top of that rigidity is
+the candidate-novel fingerprint. Grey-literature risk: Dec 2026 deposits
+move fast; a same-month unindexed `59/88` cannot be excluded.
 
 ## What is certified here
 
