@@ -73,8 +73,8 @@ theorem liftList {f : Family} (l : List Nat) (sub : l ⊆ f.map encode) :
     obtain ⟨g,hg,rfl⟩ := ih (fun _ h => sub (List.mem_cons_of_mem _ h))
     exact ⟨x::g, List.cons_subset.mpr ⟨hx,hg⟩, rfl⟩
 
-theorem lower19 : ∃ f : List Nat, f.Nodup ∧ (∀ x ∈ f, x < 524288) ∧ No6 f ∧ f.length = 523672 := by
-  obtain ⟨f,nd,sz,av,len⟩ := core19
+theorem liftFamily {n s v : Nat} (ach : Achievable n s v) : ∃ f : List Nat, f.Nodup ∧ (∀ x ∈ f, x < 2^n) ∧ Free s f ∧ f.length = v := by
+  obtain ⟨f,nd,sz,av,len⟩ := ach
   refine ⟨f.map encode,?_,?_,?_,by simpa⟩
   · rw [List.Nodup,List.pairwise_map]
     exact List.Pairwise.imp_of_mem (fun hx hy ne h => ne (inject ((sz _ hx).trans (sz _ hy).symm) h)) nd
@@ -88,7 +88,7 @@ theorem lower19 : ∃ f : List Nat, f.Nodup ∧ (∀ x ∈ f, x < 524288) ∧ No
     rw [List.pairwise_map] at pw
     rw [List.length_map] at six
     exact av g sg (pw.imp (fun h he => h.2 (congrArg encode he))) six
-      (pack g (pw.imp (fun h => h.1)) 19)
+      (pack g (pw.imp (fun h => h.1)) n)
 end EK19
 
 namespace EK19
@@ -98,7 +98,7 @@ theorem e19 :
     (∃ f : List Nat, Admissible f ∧ f.length = 523672) := by
   constructor
   · exact fun f h => upper19 f h.1 h.2.1 h.2.2
-  · obtain ⟨f,a,b,c,d⟩ := lower19
+  · obtain ⟨f,a,b,c,d⟩ := liftFamily Kleitman.core19
     exact ⟨f,⟨a,b,c⟩,d⟩
 #print axioms e19
 end EK19

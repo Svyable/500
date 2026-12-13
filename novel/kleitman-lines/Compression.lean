@@ -1,9 +1,10 @@
 /- Adapted from Svyable/500 novel/e14-4-kleitman/E14.lean, compression section.
-The matching size is now checked by a pairwise list predicate. -/
+Ground size and matching size are parameters. A pairwise list checks the matching. -/
 namespace EK19
+variable {N S : Nat}
 def Disj (a b : Nat) : Prop := a &&& b = 0
-def Shifted (F : List Nat) : Prop :=
-  ∀ m, m ∈ F → ∀ i j, i < j → j < 19 →
+def Closed (N : Nat) (F : List Nat) : Prop :=
+  ∀ m, m ∈ F → ∀ i j, i < j → j < N →
     Nat.testBit m j = true → Nat.testBit m i = false →
     (m ^^^ (2 ^ i ^^^ 2 ^ j)) ∈ F
 theorem not_both_of_disj {a b : Nat} (h : Disj a b) (k : Nat) :
@@ -39,18 +40,18 @@ theorem testBit_swap_j {i j m : Nat} (h : i ≠ j) :
   simp [swap, Nat.testBit_xor, Nat.testBit_two_pow_self,
     Nat.testBit_two_pow_of_ne h]
 
-theorem swap_lt {i j m : Nat} (hi : i < 19) (hj : j < 19) (h : m < 524288) :
-    swap i j m < 524288 := by
-  have h14 : swap i j m < 2 ^ 19 := by
+theorem swap_lt {i j m : Nat} (hi : i < N) (hj : j < N) (h : m < 2 ^ N) :
+    swap i j m < 2 ^ N := by
+  have h14 : swap i j m < 2 ^ N := by
     apply Nat.lt_pow_two_of_testBit
     intro k hk
     rw [testBit_swap_of_ne (by omega) (by omega)]
     apply Nat.testBit_lt_two_pow
-    calc m < 524288 := h
-    _ = 2 ^ 19 := by decide
+    calc m < 2 ^ N := h
+    _ = 2 ^ N := rfl
     _ ≤ 2 ^ k := Nat.pow_le_pow_right (by decide) hk
-  calc swap i j m < 2 ^ 19 := h14
-  _ = 524288 := by decide
+  calc swap i j m < 2 ^ N := h14
+  _ = 2 ^ N := rfl
 
 theorem disj_of_not_both {a b : Nat}
     (h : ∀ k, ¬ (Nat.testBit a k = true ∧ Nat.testBit b k = true)) :
@@ -129,11 +130,11 @@ theorem cwt_swap_aux {i j m : Nat} (hij : i < j)
         rw [e1, e2]
         omega
 
-theorem cwt_swap_lt {i j m : Nat} (hij : i < j) (hj14 : j < 19)
+theorem cwt_swap_lt {i j m : Nat} (hij : i < j) (hj14 : j < N)
     (hj : Nat.testBit m j = true) (hi : Nat.testBit m i = false) :
-    cwt 19 (swap i j m) < cwt 19 m := by
-  have h := cwt_swap_aux hij hj hi 19
-  simp only [hj14, show i < 19 by omega, ite_true] at h
+    cwt N (swap i j m) < cwt N m := by
+  have h := cwt_swap_aux hij hj hi N
+  simp only [hj14, show i < N by omega, ite_true] at h
   omega
 
 /- List helpers -/
@@ -233,9 +234,9 @@ theorem comp_injOn (a b : Nat) (ha : a ∈ F) (hb : b ∈ F)
         | true => exact absurd h' hmb
       rwa [comp_of_not_mov hma', comp_of_not_mov hmb'] at h
 
-theorem comp_lt (hi : i < 19) (hj : j < 19)
-    (hlt : ∀ m ∈ F, m < 524288) {m : Nat} (hm : m ∈ F) :
-    comp i j F m < 524288 := by
+theorem comp_lt (hi : i < N) (hj : j < N)
+    (hlt : ∀ m ∈ F, m < 2 ^ N) {m : Nat} (hm : m ∈ F) :
+    comp i j F m < 2 ^ N := by
   by_cases hmov : mov i j F m = true
   · rw [comp_of_mov hmov]
     exact swap_lt hi hj (hlt m hm)
@@ -246,8 +247,8 @@ theorem comp_lt (hi : i < 19) (hj : j < 19)
     rw [comp_of_not_mov h']
     exact hlt m hm
 
-theorem cwt_comp_le (hij : i < j) (hj14 : j < 19) (m : Nat) :
-    cwt 19 (comp i j F m) ≤ cwt 19 m := by
+theorem cwt_comp_le (hij : i < j) (hj14 : j < N) (m : Nat) :
+    cwt N (comp i j F m) ≤ cwt N m := by
   by_cases hmov : mov i j F m = true
   · rw [comp_of_mov hmov]
     have hspec := mov_spec.mp hmov
@@ -259,9 +260,9 @@ theorem cwt_comp_le (hij : i < j) (hj14 : j < 19) (m : Nat) :
     rw [comp_of_not_mov h']
     exact Nat.le_refl _
 
-theorem cwt_comp_lt_of_mov (hij : i < j) (hj14 : j < 19) {m : Nat}
+theorem cwt_comp_lt_of_mov (hij : i < j) (hj14 : j < N) {m : Nat}
     (hmov : mov i j F m = true) :
-    cwt 19 (comp i j F m) < cwt 19 m := by
+    cwt N (comp i j F m) < cwt N m := by
   rw [comp_of_mov hmov]
   have hspec := mov_spec.mp hmov
   exact cwt_swap_lt hij hj14 hspec.1 hspec.2.1
@@ -432,8 +433,8 @@ theorem rep_disj (hij : i < j) {a x y : Nat}
   exact hne (by rw [hx0, hy0])
 
 def Sep (x y : Nat) := Disj x y ∧ x ≠ y
-def No6 (f : List Nat) : Prop :=
-  ∀ g : List Nat, g ⊆ f → g.Pairwise Sep → g.length = 6 → False
+def Free (S : Nat) (f : List Nat) : Prop :=
+  ∀ g : List Nat, g ⊆ f → g.Pairwise Sep → g.length = S → False
 
 theorem relate {g : List Nat} (hg : g.Pairwise Sep) {a x : Nat} (ha : a ∈ g) (hx : x ∈ g) :
     x = a ∨ Disj a x := by
@@ -447,7 +448,7 @@ theorem relate {g : List Nat} (hg : g.Pairwise Sep) {a x : Nat} (ha : a ∈ g) (
     · exact .inr (by unfold Disj; rw [Nat.and_comm]; exact (hg.1 _ ha2).1)
     · exact ih hg.2 ha2 hx
 
-theorem no6_comp (hij : i < j) (hn : No6 F) : No6 (F.map (comp i j F)) := by
+theorem no6_comp (hij : i < j) (hn : Free S F) : Free S (F.map (comp i j F)) := by
   intro g sub pw le
   by_cases h : ∃ a ∈ g, a ∉ F
   · obtain ⟨a,ha,hna⟩ := h
@@ -462,21 +463,21 @@ theorem no6_comp (hij : i < j) (hn : No6 F) : No6 (F.map (comp i j F)) := by
   · exact hn g (fun x hx => Classical.byContradiction fun h' => h ⟨x,hx,h'⟩) pw le
 end Compression
 
-def totalCWt (F : List Nat) : Nat := (F.map (cwt 19)).sum
+def totalCWt (N : Nat) (F : List Nat) : Nat := (F.map (cwt N)).sum
 
 theorem compression_exists_aux :
-    ∀ W : Nat, ∀ F : List Nat, totalCWt F = W →
-      F.Nodup → (∀ m ∈ F, m < 524288) → No6 F →
-      ∃ G : List Nat, G.Nodup ∧ (∀ m ∈ G, m < 524288) ∧ No6 G ∧
-        Shifted G ∧ G.length = F.length := by
+    ∀ W : Nat, ∀ F : List Nat, totalCWt N F = W →
+      F.Nodup → (∀ m ∈ F, m < 2 ^ N) → Free S F →
+      ∃ G : List Nat, G.Nodup ∧ (∀ m ∈ G, m < 2 ^ N) ∧ Free S G ∧
+        Closed N G ∧ G.length = F.length := by
   intro W
   induction W using Nat.strongRecOn with
   | _ W ih =>
     intro F hW hnd hlt hno4
-    by_cases hshift : Shifted F
+    by_cases hshift : Closed N F
     · exact ⟨F, hnd, hlt, hno4, hshift, rfl⟩
     · -- extract a violating triple
-      have hex : ∃ m, m ∈ F ∧ ∃ i j, i < j ∧ j < 19 ∧
+      have hex : ∃ m, m ∈ F ∧ ∃ i j, i < j ∧ j < N ∧
           Nat.testBit m j = true ∧ Nat.testBit m i = false ∧
           swap i j m ∉ F := by
         apply Classical.byContradiction; intro hcon
@@ -489,14 +490,14 @@ theorem compression_exists_aux :
         mov_spec.mpr ⟨hbitj, hbiti, hnot⟩
       have hGnd : (F.map (comp i j F)).Nodup :=
         nodup_map_on hnd (fun a ha b hb hab => comp_injOn a b ha hb hab)
-      have hGlt : ∀ x ∈ F.map (comp i j F), x < 524288 := by
+      have hGlt : ∀ x ∈ F.map (comp i j F), x < 2 ^ N := by
         intro x hx
         obtain ⟨y, hyF, hy⟩ := List.mem_map.mp hx
         rw [← hy]
         exact comp_lt (by omega) hj14 hlt hyF
-      have hGno4 : No6 (F.map (comp i j F)) := no6_comp hij hno4
+      have hGno4 : Free S (F.map (comp i j F)) := no6_comp hij hno4
       have hGlen : (F.map (comp i j F)).length = F.length := List.length_map _
-      have hwt_lt : totalCWt (F.map (comp i j F)) < totalCWt F := by
+      have hwt_lt : totalCWt N (F.map (comp i j F)) < totalCWt N F := by
         unfold totalCWt
         rw [List.map_map]
         apply sum_lt_sum (m := m)
@@ -505,13 +506,14 @@ theorem compression_exists_aux :
         · exact hmF
         · exact cwt_comp_lt_of_mov hij hj14 hmov_m
       obtain ⟨H, hHnd, hHlt, hHno4, hHshift, hHlen⟩ :=
-        ih (totalCWt (F.map (comp i j F))) (by omega) (F.map (comp i j F)) rfl hGnd hGlt hGno4
+        ih (totalCWt N (F.map (comp i j F))) (by omega) (F.map (comp i j F)) rfl hGnd hGlt hGno4
       exact ⟨H, hHnd, hHlt, hHno4, hHshift, by rw [hHlen, hGlen]⟩
 
 theorem compression_exists (F : List Nat) (hnd : F.Nodup)
-    (hlt : ∀ m ∈ F, m < 524288) (hno4 : No6 F) :
-    ∃ G : List Nat, G.Nodup ∧ (∀ m ∈ G, m < 524288) ∧ No6 G ∧
-      Shifted G ∧ G.length = F.length :=
-  compression_exists_aux (totalCWt F) F rfl hnd hlt hno4
+    (hlt : ∀ m ∈ F, m < 2 ^ N) (hno4 : Free S F) :
+    ∃ G : List Nat, G.Nodup ∧ (∀ m ∈ G, m < 2 ^ N) ∧ Free S G ∧
+      Closed N G ∧ G.length = F.length :=
+  compression_exists_aux (totalCWt N F) F rfl hnd hlt hno4
 
+abbrev No6 := Free 6
 end EK19

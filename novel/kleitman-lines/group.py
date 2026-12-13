@@ -51,7 +51,7 @@ def emit(groups,path,size):
    sub=groups[j:j+size]
    bits=sum(1<<(mask(a)%22689) for g in sub for a in g)
    data=[[encode(a,t) for a,t in witness(g)] for g in sub]
-   out(f'theorem batch{j} : Block {len(data)} {hex(bits)} := by\n  exact chunk {data} (by decide +kernel)')
+   out(f'theorem batch{j} : Block {len(data)} {hex(bits)} := by\n  exact chunk 19 6 22689 {data} (by decide +kernel)')
    nodes.append((f'batch{j}',bits,len(data)))
   while len(nodes)>1:
    new=[]
