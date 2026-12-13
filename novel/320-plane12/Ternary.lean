@@ -296,4 +296,230 @@ theorem no_regular_cover
 
 #print axioms no_aligned
 #print axioms no_shifted
+
+/-! Incidence application. Only secants are needed. The remaining lines of
+a projective plane are irrelevant. The structure records the three incidence
+identities used below, so the result even applies to partial planes. -/
+structure Arc (P L : Type) where
+  marked : Finset P
+  outside : Finset P
+  sec : Finset L
+  I : L → P → ℤ
+  size : marked.card = 27
+  exterior : outside.card = 130
+  count : sec.card = 117
+  apart : Disjoint marked outside
+  binary : ∀ l x, I l x = 0 ∨ I l x = 1
+  three : ∀ l, ∑ x ∈ marked, I l x = 3
+  length : ∀ l, (∑ x ∈ marked, I l x) + (∑ x ∈ outside, I l x) = 13
+  join : ∀ i ∈ outside, ∀ x ∈ marked, ∑ l ∈ sec, I l i * I l x = 1
+  meet : ∀ l k, l ≠ k →
+    (∑ x ∈ marked, I l x * I k x) + (∑ i ∈ outside, I l i * I k i) = 1
+
+namespace Arc
+variable (D : Arc P L)
+
+def exteriorMeasure : Measure P := ⟨D.outside, fun _ => 1, by intros; decide, 1, by decide⟩
+
+def overlap (l k : L) : ℤ := ∑ x ∈ D.marked, D.I l x * D.I k x
+
+theorem outside_size (l : L) :
+    mass D.exteriorMeasure (D.I l) = 10 * D.exteriorMeasure.scale := by
+  have h := D.length l
+  rw [D.three] at h
+  simp only [mass, exteriorMeasure, one_mul, mul_one]
+  omega
+
+private theorem split_meet (l k : L) (h : l ≠ k) :
+    dot D.exteriorMeasure (D.I l) (D.I k) = 1 - D.overlap l k := by
+  simp only [dot, mass, exteriorMeasure, one_mul, overlap]
+  have q := D.meet l k h
+  omega
+
+def Separate (F G : Packet L) : Prop :=
+  ∀ S T, Member F S → Member G T → ∀ l ∈ S, ∀ k ∈ T, l ≠ k ∧ D.overlap l k = 0
+
+theorem outside_cross {F G : Packet L} (h : D.Separate F G) :
+    Cross D.exteriorMeasure D.I F G := by
+  intro S T u v l hl k hk
+  obtain ⟨hn, ho⟩ := h S T u v l hl k hk
+  rw [D.split_meet l k hn, ho, sub_zero]
+  rfl
+
+def Pencil (S : Finset L) : Prop :=
+  ∀ l ∈ S, ∀ k ∈ S, l ≠ k → D.overlap l k = 1
+
+private theorem load_nonneg (S : Finset L) (i : P) : 0 ≤ load D.I S i := by
+  apply Finset.sum_nonneg
+  intro l _
+  have h := D.binary l i
+  omega
+
+private theorem pencil_bound (S : Finset L) (h : D.Pencil S)
+    (i : P) (hi : i ∈ D.outside) : 0 ≤ load D.I S i ∧ load D.I S i ≤ 1 := by
+  classical
+  refine ⟨D.load_nonneg _ _, ?_⟩
+  by_cases he : ∃ l ∈ S, D.I l i = 1
+  · obtain ⟨l, hl, hli⟩ := he
+    unfold load
+    rw [Finset.sum_eq_single_of_mem l hl, hli]
+    · exact le_rfl
+    intro k hk hkl
+    have hd := D.split_meet k l hkl
+    rw [h k hk l hl hkl, sub_self] at hd
+    simp only [dot, mass, exteriorMeasure, one_mul] at hd
+    have hn (b : L) (j : P) : 0 ≤ D.I b j := by have := D.binary b j; omega
+    have hle : D.I k i * D.I l i ≤ ∑ j ∈ D.outside, D.I k j * D.I l j :=
+      Finset.single_le_sum (f := fun j => D.I k j * D.I l j)
+        (fun j _ => mul_nonneg (hn _ _) (hn _ _)) hi
+    rw [hd, hli, mul_one] at hle
+    exact le_antisymm hle (hn k i)
+  · have hz : load D.I S i = 0 := by
+      apply Finset.sum_eq_zero
+      intro l hl
+      exact (D.binary l i).resolve_right fun g => he ⟨l, hl, g⟩
+    omega
+
+/-- Sum weights over the three marked points of a secant. -/
+def traceOn (f : P → ℤ) (l : L) : ℤ := ∑ x ∈ D.marked, D.I l x * f x
+
+def through (i : P) (f : L → ℤ) : ℤ := ∑ l ∈ D.sec, D.I l i * f l
+
+theorem transfer (f : P → ℤ) (i : P) (hi : i ∈ D.outside) :
+    D.through i (D.traceOn f) = ∑ x ∈ D.marked, f x := by
+  unfold through traceOn
+  simp only [Finset.mul_sum, ← mul_assoc]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun x hx => ?_
+  rw [← Finset.sum_mul, D.join i hi x hx, one_mul]
+
+variable [DecidableEq L]
+
+def flag (S : Finset L) (l : L) : ℤ := if l ∈ S then 1 else 0
+
+def inside (F : Packet L) (l : L) : ℤ := flag F.Z l + flag F.U l + flag F.V l
+
+def signed (F : Packet L) (l : L) : ℤ := flag F.U l - flag F.V l
+
+def number (F : Packet L) (i : P) : ℤ :=
+  load D.I F.Z i + load D.I F.U i + load D.I F.V i
+
+/-- The minority lines are each pairwise intersecting on the arc.
+Every positive line intersects at least two negative ones there. -/
+structure Layer (F : Packet L) (tr : L → ℤ) : Prop where
+  sub : ∀ S, Member F S → S ⊆ D.sec
+  up : D.Pencil F.U
+  dn : D.Pencil F.V
+  distinct : ∀ l ∈ F.U, ∀ k ∈ F.V, l ≠ k
+  meetTwo : ∀ l ∈ F.U, 2 ≤ ∑ k ∈ F.V, D.overlap l k
+  nine : ∃ f : P → ℤ, (∑ x ∈ D.marked, f x) = 9 ∧
+    ∀ l ∈ D.sec, D.traceOn f l = 3 * inside F l + tr l
+
+private theorem flag_count (i : P) {S : Finset L} (h : S ⊆ D.sec) :
+    D.through i (flag S) = load D.I S i := by
+  unfold through
+  rw [← Finset.sum_subset h (f := fun l => D.I l i * flag S l)
+    (by intro l _ hn; simp [flag, hn])]
+  exact Finset.sum_congr rfl fun l hl => by simp [flag, hl]
+
+variable {tr : L → ℤ} {F : Packet L}
+
+private theorem inside_count (h : D.Layer F tr) (i : P) :
+    D.through i (inside F) = D.number F i := by
+  unfold number
+  rw [← D.flag_count i (h.sub F.Z (Or.inl rfl)),
+    ← D.flag_count i (h.sub F.U (Or.inr (Or.inl rfl))),
+    ← D.flag_count i (h.sub F.V (Or.inr (Or.inr rfl)))]
+  simp only [through, inside, mul_add, Finset.sum_add_distrib]
+
+private theorem signed_count (h : D.Layer F tr) (i : P) :
+    D.through i (signed F) = load D.I F.U i - load D.I F.V i := by
+  rw [← D.flag_count i (h.sub F.U (Or.inr (Or.inl rfl))),
+    ← D.flag_count i (h.sub F.V (Or.inr (Or.inr rfl)))]
+  simp only [through, signed, mul_sub, Finset.sum_sub_distrib]
+
+theorem nine_count (h : D.Layer F tr) (i : P) (hi : i ∈ D.outside) :
+    3 * D.number F i + D.through i tr = 9 := by
+  obtain ⟨f, hf, he⟩ := h.nine
+  rw [← D.inside_count h i, ← hf, ← D.transfer f i hi]
+  unfold through
+  rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun l hl => by rw [he l hl]; ring
+
+private theorem to_regular (h : D.Layer F tr)
+    (ht : ∀ i ∈ D.outside, D.number F i = t i) :
+    Regular D.exteriorMeasure D.I t F := by
+  constructor
+  · intro i hi
+    exact ⟨ht i hi, D.load_nonneg _ _, D.pencil_bound _ h.up i hi, D.pencil_bound _ h.dn i hi⟩
+  · rw [dot_load_sum]
+    have u (l) (hl : l ∈ F.U) : (∑ k ∈ F.V, dot D.exteriorMeasure (D.I l) (D.I k)) ≤ 1 := by
+      calc
+        _ = ∑ k ∈ F.V, (1 - D.overlap l k) :=
+          Finset.sum_congr rfl fun k hk => D.split_meet l k (h.distinct l hl k hk)
+        _ ≤ 1 := by
+          rw [Finset.sum_sub_distrib]
+          simp only [Finset.sum_const, F.cv, nsmul_eq_mul]
+          have := h.meetTwo l hl
+          norm_num
+          omega
+    exact (Finset.sum_le_sum u).trans (by simp [F.cu, exteriorMeasure])
+
+/-- A ternary colouring of the marked points whose cross triples sum to
+zero and whose three internal colour histograms are (6,3,3) up to rotation.
+The q term records arbitrary multiples of three on individual secants. -/
+def Ternary (A B C : Packet L) : Prop :=
+  ∃ (f : P → ℤ) (q : L → ℤ) (a b c : ℤ),
+    (∑ x ∈ D.marked, f x) % 3 = 0 ∧
+    ∀ l ∈ D.sec, D.traceOn f l = signed A l + signed B l + signed C l +
+      a*inside A l + b*inside B l + c*inside C l + 3*q l
+
+/-- Obstruction to embedding a whole incidence class. The hypotheses beyond
+the arc identities only constrain the traces on the 27 marked points. -/
+theorem no_ternary_arc (htr : ∀ l ∈ D.sec, 0 ≤ tr l)
+    (ha : D.Layer A tr) (hb : D.Layer B tr) (hc : D.Layer C tr)
+    (ab : D.Separate A B) (ac : D.Separate A C) (bc : D.Separate B C)
+    (colour : D.Ternary A B C) : False := by
+  obtain ⟨f,q,a,b,c,hf,he⟩ := colour
+  have eq {G : Packet L} (g : D.Layer G tr) (i : P) (hi : i ∈ D.outside) :
+      D.number G i = D.number A i := by
+    have h := D.nine_count g i hi
+    have h' := D.nine_count ha i hi
+    omega
+  have bound (i : P) (hi : i ∈ D.outside) : 0 ≤ D.number A i ∧ D.number A i ≤ 3 := by
+    have hn : 0 ≤ D.through i tr := by
+      apply Finset.sum_nonneg
+      intro l hl
+      have h := D.binary l i
+      exact mul_nonneg (by omega) (htr l hl)
+    have h := D.nine_count ha i hi
+    exact ⟨add_nonneg (add_nonneg (D.load_nonneg _ _) (D.load_nonneg _ _))
+      (D.load_nonneg _ _), by omega⟩
+  apply no_regular_cover D.outside_size bound
+    (D.to_regular ha (eq ha)) (D.to_regular hb (eq hb)) (D.to_regular hc (eq hc))
+    (D.outside_cross ab) (D.outside_cross ac) (D.outside_cross bc) (a+b+c)
+  intro i hi
+  have hsum : (∑ x ∈ D.marked, f x) =
+      D.through i (signed A) + D.through i (signed B) + D.through i (signed C) +
+      a*D.through i (inside A) + b*D.through i (inside B) + c*D.through i (inside C) +
+      3*D.through i q := by
+    rw [← D.transfer f i hi]
+    unfold through
+    simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun l hl => ?_
+    rw [he l hl]
+    ring
+  rw [D.signed_count ha, D.signed_count hb, D.signed_count hc,
+    D.inside_count ha, D.inside_count hb, D.inside_count hc, eq hb i hi, eq hc i hi] at hsum
+  have hu : residue D.I A B C i + (a+b+c)*D.number A i =
+      (∑ x ∈ D.marked, f x) - 3*D.through i q := by
+    rw [hsum]
+    unfold residue
+    ring
+  rw [hu]
+  omega
+
+#print axioms no_ternary_arc
+end Arc
+
 end ProofAtlas500.Plane12
