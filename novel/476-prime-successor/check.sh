@@ -18,7 +18,7 @@ export LEAN_PATH="$out:$(lake env printenv LEAN_PATH)"
 cp Transfer.lean Marks.lean Freeze.lean "$here"/*.lean "$out"
 cd "$out"
 if grep -nE '\b(sorry|admit|axiom|native_decide|sorryAx|unsafe)\b' *.lean; then exit 1; fi
-mods=(Transfer Marks Freeze Circulant Sieve Latin Fixed Normal Marginals Diagonal Form Derivative Mass)
+mods=(Transfer Marks Freeze Circulant Sieve Latin Fixed Normal Marginals Diagonal Form Derivative Mass Values Contraction)
 names=(PrimeRota.minor PrimeRota.complete_sum PrimeRota.red_ne)
 # During development, collect diagnostics across module boundaries in one pass.
 {
