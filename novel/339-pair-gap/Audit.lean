@@ -1,5 +1,5 @@
-import Cycles
-import Frame
+import Barrier
+import Cover
 
 #print axioms MatchingGap.count_correct
 #print axioms MatchingGap.objective
@@ -30,3 +30,19 @@ import Frame
 #print axioms MatchingGap.Cycles.triangles
 #print axioms MatchingGap.Cycles.active
 #print axioms MatchingGap.Cycles.separated
+#print axioms MatchingGap.Pairs.mapped
+#print axioms MatchingGap.Pairs.uniform
+#print axioms MatchingGap.Charge.either_bound
+#print axioms MatchingGap.Charge.many_pairs
+#print axioms MatchingGap.Charge.average
+#print axioms MatchingGap.Charge.thin_bound
+#print axioms MatchingGap.Charge.heavy_pool
+#print axioms MatchingGap.Barrier.full_required
+#print axioms MatchingGap.Barrier.eight_family
+#print axioms MatchingGap.Barrier.eight_cycles
+#print axioms MatchingGap.Barrier.eight_size
+#print axioms MatchingGap.Barrier.eight_every_pair
+#print axioms MatchingGap.Cover.first_prefix
+#print axioms MatchingGap.Cover.slack
+#print axioms MatchingGap.Cover.layer_identity
+#print axioms MatchingGap.Cover.no_cycle_cover

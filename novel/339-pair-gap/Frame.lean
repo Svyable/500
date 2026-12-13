@@ -12,7 +12,7 @@ open scoped Classical
 
 variable {X : Type} [DecidableEq X] [Fintype X]
 
-private noncomputable local instance perms : Fintype (Equiv.Perm X) :=
+noncomputable local instance perms : Fintype (Equiv.Perm X) :=
   Fintype.ofInjective (fun σ : Equiv.Perm X => (σ : X → X)) (fun _ _ h => Equiv.ext (congrFun h))
 
 private theorem transport {s t : Finset X} (h : s.card = t.card) :
@@ -31,7 +31,7 @@ private theorem transport {s t : Finset X} (h : s.card = t.card) :
   rw [Equiv.trans_apply, Equiv.Set.sumCompl_symm_apply_of_mem (show x ∈ (s : Set X) from hx)]
   exact (e ⟨x, hx⟩).property
 
-private noncomputable def orbit (g : Finset X → ℕ) (s : Finset X) :=
+noncomputable def orbit (g : Finset X → ℕ) (s : Finset X) :=
   ∑ σ : Equiv.Perm X, g (s.map σ.toEmbedding)
 
 private theorem orbit_eq (g : Finset X → ℕ) {s t : Finset X} (h : s.card = t.card) :
@@ -43,7 +43,7 @@ private theorem orbit_eq (g : Finset X → ℕ) {s t : Finset X} (h : s.card = t
   exact (Equiv.equivCongr σ.symm (Equiv.refl X)).sum_comp
     (fun τ : Equiv.Perm X => g (s.map τ.toEmbedding))
 
-private theorem uniform (g : Finset X → ℕ) (s : Finset X) {k : ℕ} (hs : s.card = k) :
+theorem uniform (g : Finset X → ℕ) (s : Finset X) {k : ℕ} (hs : s.card = k) :
     (Fintype.card X).choose k * orbit g s =
       Fintype.card (Equiv.Perm X) * ∑ u ∈ (univ : Finset X).powersetCard k, g u := by
   let U := (univ : Finset X).powersetCard k
@@ -77,7 +77,7 @@ structure Board (k : ℕ) (a b c : Finset X) (p q : X) : Prop where
   qfree : q ∉ a ∪ b ∪ c
   diff : p ≠ q
 
-private theorem board_exists {k : ℕ} (size : Fintype.card X = 3*k+2) :
+theorem board_exists {k : ℕ} (size : Fintype.card X = 3*k+2) :
     ∃ (a b c : Finset X) (p q : X), Board k a b c p q := by
   have h : (univ : Finset X).card = 3*k+2 := size
   obtain ⟨a, _, ha⟩ := exists_subset_card_eq (show k ≤ (univ : Finset X).card by omega)
@@ -177,7 +177,7 @@ theorem tail_average {k : ℕ} {T : Edge} (size : T.card = 3*k+2)
   rw [convert, convert]
   exact z
 
-private theorem split {T : Edge} {x : ℕ} (hx : x ∉ T) (k : ℕ) (f : Edge → ℕ) :
+theorem split {T : Edge} {x : ℕ} (hx : x ∉ T) (k : ℕ) (f : Edge → ℕ) :
     (∑ e ∈ (insert x T).powersetCard (k+1), f e) =
     (∑ e ∈ T.powersetCard (k+1), f e) + ∑ e ∈ T.powersetCard k, f (insert x e) := by
   have hn : ∀ {j} {e : Edge}, e ∈ T.powersetCard j → x ∉ e :=
@@ -198,7 +198,7 @@ def Sparse (F : Edge → Prop) (T : Edge) (k x y : ℕ) : Prop :=
     a ⊆ T → b ⊆ T → c ⊆ T → p ∈ T → q ∈ T →
     row F x y p q a + row F x y p q b + row F x y p q c ≤ 6
 
-private theorem flag_le (P : Prop) : flag P ≤ 1 := by unfold flag; split <;> omega
+theorem flag_le (P : Prop) : flag P ≤ 1 := by unfold flag; split <;> omega
 
 /-- A local test with no shifting or matching hypothesis. -/
 theorem sparse_bound {k x y : ℕ} {T : Edge} (size : T.card = 3*k+2)
@@ -252,7 +252,7 @@ def Free (F : Edge → Prop) (V : Edge) (r : ℕ) : Prop :=
   ∀ a b c, a ∈ V.powersetCard r → b ∈ V.powersetCard r → c ∈ V.powersetCard r →
     F a → F b → F c → Disjoint a b → Disjoint a c → Disjoint b c → False
 
-private theorem extend_apart {a b : Edge} {u v : ℕ} (ab : Disjoint a b)
+theorem extend_apart {a b : Edge} {u v : ℕ} (ab : Disjoint a b)
     (uout : u ∉ b) (vout : v ∉ a) (ne : u ≠ v) : Disjoint (insert u a) (insert v b) := by
   simp only [disjoint_insert_left, disjoint_insert_right, mem_insert, not_or]
   exact ⟨⟨ne.symm,vout⟩,uout,ab⟩

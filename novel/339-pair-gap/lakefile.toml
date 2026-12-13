@@ -1,6 +1,6 @@
 name = "MatchingGap"
 version = "0.1.0"
-defaultTargets = ["Frame", "Cycles"]
+defaultTargets = ["Barrier", "Cover"]
 
 [leanOptions]
 autoImplicit = false
@@ -25,3 +25,15 @@ name = "Balance"
 
 [[lean_lib]]
 name = "Cycles"
+
+[[lean_lib]]
+name = "Charge"
+
+[[lean_lib]]
+name = "Barrier"
+
+[[lean_lib]]
+name = "Cover"
+
+[[lean_lib]]
+name = "Pairs"

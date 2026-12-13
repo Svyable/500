@@ -69,7 +69,7 @@ private theorem prefix_union {s u : Edge} (h : Disjoint s u) (t : ℕ) :
   rw [union_inter_distrib_right, card_union_of_disjoint]
   exact disjoint_of_subset_left inter_subset_left (disjoint_of_subset_right inter_subset_left h)
 
-private theorem fit_of_disjoint {u v w : Edge} (hu : RightOf a u) (hv : RightOf b v)
+theorem fit_of_disjoint {u v w : Edge} (hu : RightOf a u) (hv : RightOf b v)
     (hw : RightOf c w) (uv : Disjoint u v) (uw : Disjoint u w) (vw : Disjoint v w) :
     Fit a b c := by
   intro t
