@@ -36,16 +36,25 @@ def force_out(a):
     return out
 
 
-def verify(rows, maximum_missing=255):
-    count = pruned = max_depth = 0
+def verify(rows, maximum_missing=255, only_witness=None):
+    count = pruned = max_depth = witness_leaves = 0
     cursor = iter(rows)
 
     def visit(missing, depth):
-        nonlocal count, pruned, max_depth
+        nonlocal count, pruned, max_depth, witness_leaves
         try:
-            p = tuple(map(int, next(cursor).split()))
+            raw = next(cursor).strip()
         except StopIteration as exc:
             raise ValueError("incomplete certificate") from exc
+        if raw == "W":
+            require(only_witness is not None and missing == only_witness
+                    and missing.bit_count() == maximum_missing,
+                    "unexpected witness leaf")
+            count += 1
+            witness_leaves += 1
+            max_depth = max(max_depth, depth)
+            return
+        p = tuple(map(int, raw.split()))
         c = 0
         require(len(p) == 4, ("wrong number of blocks", p))
         for b in p:
@@ -65,7 +74,7 @@ def verify(rows, maximum_missing=255):
 
     visit(1, 0)  # The empty subset is already excluded.
     require(next(cursor, None) is None, "trailing certificate data")
-    return count, pruned, max_depth
+    return count, pruned, max_depth, witness_leaves
 
 
 def test():
@@ -88,6 +97,9 @@ def test():
              if len(p) + (a & 3).bit_count() >= 4]
     require(len(lower) == 7936 and len(positions) - len(lower) == 256,
             "lower construction count")
+    only_witness = sum(1 << a for a, row in enumerate(positions)
+                       if len(row) + (a & 3).bit_count() < 4)
+    require(only_witness.bit_count() == 256, "witness omission count")
     require(sum(2 if i < 2 else 1 for i in range(N)) == 15,
             "ground set weight")
 
@@ -107,6 +119,18 @@ def test():
             pass
         else:
             raise ValueError("positive/negative control failed")
+    more = Path(__file__).with_name("extremal.tsv").read_text().splitlines()
+    eq = verify(more, 256, only_witness)
+    require(eq[3] == 1, ("wrong number of witness leaves", eq))
+    for wrong in [only_witness ^ 1, 0]:
+        try:
+            verify(more, 256, wrong)
+        except ValueError:
+            pass
+        else:
+            raise ValueError("wrong witness was accepted")
+    print(f"Equality: {eq[0]} nodes, {eq[1]} cost-pruned children, "
+          f"depth {eq[2]}, one witness leaf.")
     print(f"e(13,4) = 7936; exact certificate: {stats[0]} nodes, "
           f"{stats[1]} cost-pruned children, depth {stats[2]}.")
 
