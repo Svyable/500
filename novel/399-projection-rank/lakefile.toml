@@ -86,3 +86,6 @@ name = "Fixed"
 
 [[lean_lib]]
 name = "Branching"
+
+[[lean_lib]]
+name = "BoxWall"

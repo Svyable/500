@@ -129,6 +129,36 @@ linearity or density assumption.
   Thus any base below $3/2$ on the restricted class gives the larger
   of that base and $5997/4000$ on the full class.
 
+## Binary-box wall: why pair counting cannot beat `3 / 2`
+
+`BoxWall.lean` formalizes the binary-box mechanism and its exact limit.
+The box of `x` is the set of points differing from `x` everywhere;
+trifference says no point lies in three boxes (`box_no_triple`), each box
+has `2 ^ n` points (`box_card`), and two boxes at distance `d` meet in
+`2 ^ (n - d)` points (`box_inter_card`).  With `Z, S, D` counting points in
+zero, one, or two boxes, `S + 2D = |C| 2 ^ n` and `Z + S + D = 3 ^ n`;
+minimum distance `> r` bounds the overlap count by
+`D ≤ |C| ^ 2 / 2 * 2 ^ (n - r)`.
+
+That system does **not** force an exponential saving at `r = 7n / 50`:
+`box_constraints_wall` exhibits the simultaneous solution
+`M = (3 / 2) ^ n`, `Z = D = 3 ^ n / 2`, `S = 0`, valid whenever
+`4 ^ n ≤ 3 ^ n * 2 ^ (n - r)`.  The underlying falsifier is the fractional
+tiling: weight `2 ^ (-n)` on every word gives box incidence exactly `1`
+at every point (`fractional_incidence`) with total weight `(3 / 2) ^ n`,
+and its close-pair weight is exponentially negligible at relative
+distance `7 / 50`.  Pair LP, exact-support cap, box moment, triple-type
+LP, distance-kernel Gram PSD and Hölder entropy relaxations likewise
+saturate at `3 / 2` on explicit pseudo-distributions (truncated binomial
+pair distances; uniform triples with `c = 0` mass moved to `c = 2`).
+So the `14%` distance guarantee must be spent on integrality /
+full triple-correlation structure (third-order moments, contact
+stability, full Schrijver SDP), not on binary-box pair counting.  The
+exact saving inequality still needed is a uniform bound
+`|C| ≤ β ^ n` for some `β < 3 / 2` on `7n / 50`-separated trifferent
+codes; by `beats_iff` that is equivalent to beating `3 / 2` outright.
+The rate remains open.
+
 ## Scope and verification
 
 [ProofAtlas #399](https://www.proofatlas.ai/open-problems/) asks for the
@@ -142,6 +172,6 @@ No priority claim is made.
 
 Run `bash check.sh` with elan and Python 3. Lean 4.36.0 and Mathlib
 `fc4f59e577feb1a4956671bc04ac18aaaf8cd842` are pinned. The script
-compiles in a fresh directory with warnings as errors, checks 61 axiom
+compiles in a fresh directory with warnings as errors, checks 66 axiom
 reports, runs leanchecker on each module and executes the small finite
 controls. The tests are independent of the Lean proofs.

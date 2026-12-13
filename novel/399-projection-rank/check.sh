@@ -11,13 +11,14 @@ if [[ "${1:-}" != --prepared ]]; then
   MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
   lake exe cache get Mathlib.Data.ZMod.Basic Mathlib.Data.Fintype.Pi Mathlib.Data.Fintype.Prod \
     Mathlib.Tactic.IntervalCases Mathlib.Algebra.BigOperators.Ring.Finset \
-    Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Tactic.Linarith Mathlib.Tactic.Ring
+    Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Tactic.Linarith Mathlib.Tactic.Ring \
+    Mathlib.Data.Fintype.BigOperators Mathlib.Tactic.FieldSimp Mathlib.Tactic.Positivity
   exec lake env bash check.sh --prepared
 fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export LEAN_PATH="$work:${LEAN_PATH:-}"
-for module in Projection Lower Rate Boxes Fans Core Pressure Repeat Counterexample Spectrum Diversity Split Sharp Greedy Saturation Select Network Safe Bands Collective Uniform Common PrivateBlocks Tags Recurrence Fixed Branching; do
+for module in Projection Lower Rate Boxes Fans Core Pressure Repeat Counterexample Spectrum Diversity Split Sharp Greedy Saturation Select Network Safe Bands Collective Uniform Common PrivateBlocks Tags Recurrence Fixed Branching BoxWall; do
   lean -DwarningAsError=true -o "$work/$module.olean" "$module.lean" | tee -a "$work/log"
 done
 for name in anchor_bound expurgate volume projection degree charged exact_support distance \
@@ -31,11 +32,14 @@ for name in anchor_bound expurgate volume projection degree charged exact_suppor
     Network.find_triple Network.force Network.collective Network.uniform Network.network_iff \
     Network.strict_network_iff Network.common_closed Network.simultaneous \
     Network.forced_size Network.invariant Network.sustained Network.walk \
-    Network.fixed_star Network.many_starts; do
+    Network.fixed_star Network.many_starts \
+    BoxWall.box_no_triple BoxWall.box_card BoxWall.box_inter_card \
+    BoxWall.fractional_incidence BoxWall.box_constraints_wall; do
   grep -Fxq "'ProofAtlas500.Trifference.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$work/log"
 done
-echo 'All 61 standard-axiom checks passed'
-for module in Projection Lower Rate Boxes Fans Core Pressure Repeat Counterexample Spectrum Diversity Split Sharp Greedy Saturation Select Network Safe Bands Collective Uniform Common PrivateBlocks Tags Recurrence Fixed Branching; do
+echo 'All 66 standard-axiom checks passed'
+for module in Projection Lower Rate Boxes Fans Core Pressure Repeat Counterexample Spectrum Diversity Split Sharp Greedy Saturation Select Network Safe Bands Collective Uniform Common PrivateBlocks Tags Recurrence Fixed Branching BoxWall; do
   leanchecker --verbose "$module"
 done
 python3 -O test.py
+python3 -O check_box.py
