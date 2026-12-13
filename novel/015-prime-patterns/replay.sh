@@ -5,7 +5,7 @@ ulimit -s 65536
 bin="$(lean --print-prefix)/bin"
 modules=(ElementaryStatements Completion Patterns Window Atlas Rigid Intervals Gain Bitmap Phase Dense Frontier Audit)
 mapfile -t names < <(sed -n 's/^#print axioms //p' Audit.lean)
-test "${#names[@]}" -eq 53
+test "${#names[@]}" -eq 54
 for mod in "${modules[@]}"; do
   "$bin/leanchecker" --verbose "$mod"
 done

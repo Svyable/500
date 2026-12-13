@@ -4,6 +4,7 @@ import Phase
 
 namespace PrimePatterns.Dense
 open Finset Intervals
+set_option exponentiation.threshold 131072
 open Window (pi Subadditive beats dense_hit)
 
 theorem surplus : 225 ≤ H.card - pi 130951 := by
@@ -48,6 +49,10 @@ theorem one_shift {x : ℕ} (hm : (misses H x).card ≤ 224) : beats x 130951 :=
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 16000000 in
 theorem checked_columns : Phase.check pattern = true := by decide +kernel
+
+theorem forced {x p : ℕ} (hm : (misses H x).card ≤ 224)
+    (hp : p ∈ Phase.primes) (hl : p ≤ 53) : p ∣ x + 62990 :=
+  Phase.forced checked_columns (by decide +kernel) hm hp hl
 
 theorem near_phase {x : ℕ} (hm : (misses H x).card ≤ 224) :
     ∃ p ∈ Phase.primes, Phase.modulus ∣ p * (x+62990) :=

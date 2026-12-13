@@ -62,6 +62,7 @@ theorem nearFull_twin (h : NearFull) : ProofAtlas500.TwinPrime :=
 #print axioms PrimePatterns.Dense.miss_floor
 #print axioms PrimePatterns.Dense.factor_eight
 #print axioms PrimePatterns.Dense.checked_columns
+#print axioms PrimePatterns.Dense.forced
 #print axioms PrimePatterns.Dense.near_phase
 #print axioms PrimePatterns.Dense.near_bound
 #print axioms PrimePatterns.Dense.target

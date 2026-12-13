@@ -7,6 +7,7 @@ be counted modulo 2^q - 1. Wraparound only weakens a lower bound.
 -/
 namespace PrimePatterns.Phase
 open Finset Bitmap
+set_option exponentiation.threshold 131072
 
 private theorem ones {q i : ℕ} (hd : q ∣ i) :
     2 ^ i ≡ 1 [MOD 2 ^ q - 1] := by
@@ -19,7 +20,7 @@ private theorem ones {q i : ℕ} (hd : q ∣ i) :
 private theorem block_count {y q : ℕ} (h : ∀ i, y.testBit i = true → q ∣ i) (n : ℕ) :
     (y % 2^n) % (2^q-1) ≤ (points n y).card := by
   induction n with
-  | zero => simp
+  | zero => rw [Nat.pow_zero, Nat.mod_one, Nat.zero_mod]; exact Nat.zero_le _
   | succ n ih =>
     unfold points at *
     rw [range_add_one, filter_insert, Nat.mod_pow_succ]
@@ -59,8 +60,9 @@ theorem lower_bound {x y p b q : ℕ} (k : ℕ) (hq : 0 < q) (hp : p ∣ q)
     by_contra! h
     have hh := Nat.testBit_lt_two_pow (lt_of_lt_of_le hy (Nat.pow_le_pow_right
       (by decide : 0 < 2) h))
-    simp [hh] at ht
-  exact mem_filter.mpr ⟨mem_filter.mpr ⟨mem_range.mpr hl,ht⟩, by omega,
+    rw [hh] at ht
+    contradiction
+  exact mem_filter.mpr ⟨mem_filter.mpr ⟨mem_range.mpr hl,ht⟩, hb.trans_le (Nat.le_add_right b i),
     by rw [← Nat.add_assoc]; exact Nat.dvd_add he (dvd_trans hp hd)⟩
 
 private theorem failed_sub {A : Finset ℕ} {p : ℕ} (x : ℕ) (hp : Nat.Prime p) (hl : p ≤ 97) :
@@ -147,6 +149,16 @@ private theorem cost_of_exception {y x p : ℕ} (hc : check y = true)
     exact False.elim (bad (Nat.modEq_zero_iff_dvd.mp
       ((heq.add_left x).symm.trans (Nat.modEq_zero_iff_dvd.mpr hdiv))))
   · exact le_trans hb (lower_bound _ hq hpq (by omega) hdiv hy)
+
+/-- The exception, if any, has to be above 53. -/
+theorem forced {y x p : ℕ} (hc : check y = true) (hy : y < 2^131072)
+    (hm : (misses (points 131072 y) x).card ≤ 224)
+    (hp : p ∈ primes) (hl : p ≤ 53) : p ∣ x + 62990 := by
+  by_contra hbad
+  obtain ⟨hpr,h97,hcost⟩ := cost_of_exception hc hy hp hbad
+  have big : ∀ p ∈ primes, p ≤ 53 → 224 < floorCount p := by decide +kernel
+  exact Nat.not_lt_of_ge (hcost.trans ((card_le_card (failed_sub x hpr h97)).trans hm))
+    (big p hp hl)
 
 /-- Losing two different small-prime congruences exceeds the entire budget.
 For larger primes in the table, a singleton loss alone can fit. -/
