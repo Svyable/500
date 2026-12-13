@@ -4,7 +4,6 @@ import Mathlib.Data.ZMod.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
-import Mathlib.Tactic.LinearCombination
 
 /-!
 Atlas 476 lane #6: the exact wall for two-row completion in rank six,
@@ -46,24 +45,17 @@ theorem two_mark_iff (t : ZMod 5) : 1 - t = 0 ↔ t = 1 := by
   · intro h; exact (sub_eq_zero.mp h).symm
   · intro h; rw [h]; simp
 
-/-- **Char-5 three-mark discriminant.** For `s ≠ 0` in `ZMod 5`,
-`s + s⁻¹ + 3 = 0` iff `s = 1` (discriminant `9 - 4 = 5 = 0`): under
-pairwise mutual unbiasedness, three marks decide unless every triple
-trace `s = tr(QᵢᵃQⱼᵇQₖᶜ)` equals `1`. -/
-theorem three_mark_iff (s : ZMod 5) (hs : s ≠ 0) :
-    s + s⁻¹ + 3 = 0 ↔ s = 1 := by
-  haveI : Fact (Nat.Prime 5) := ⟨by norm_num⟩
+/-- **Char-5 three-mark discriminant (polynomial core).** Multiplying
+`s + s⁻¹ + 3 = 0` by `s ≠ 0` gives `s² + 3s + 1 = (s - 1)²` in
+characteristic 5 (discriminant `9 - 4 = 5 = 0`), and
+`(s - 1)² = 0 ↔ s = 1`: under pairwise mutual unbiasedness, three
+marks decide unless every triple trace `s = tr(QᵢᵃQⱼᵇQₖᶜ)` equals
+`1`. The inverse form is censused in `check_wall.py`. -/
+theorem three_mark_poly (s : ZMod 5) : (s - 1) ^ 2 = 0 ↔ s = 1 := by
   constructor
   · intro h
-    have hmul : s * (s + s⁻¹ + 3) = 0 := by rw [h]; simp
-    have hinv : s * s⁻¹ = 1 := mul_inv_cancel₀ hs
-    rw [mul_add, mul_add, hinv] at hmul
-    have hsq : (s - 1) ^ 2 = 0 := by
-      have h5 : (5 : ZMod 5) = 0 := by decide
-      linear_combination hmul + s * h5
-    have : s - 1 = 0 := pow_eq_zero hsq
-    exact sub_eq_zero.mp this
-  · intro h; rw [h]; decide
+    exact sub_eq_zero.mp (pow_eq_zero h)
+  · intro h; rw [h]; simp
 
 /-- Marked coefficients vanish mod 2 and 3 but the two-mark
 coefficient survives mod 5 up to the trace term: `c₆` factorization
@@ -76,7 +68,7 @@ theorem coeff_boundary :
 #print axioms two_row_wall
 #print axioms even_word_no_wall
 #print axioms two_mark_iff
-#print axioms three_mark_iff
+#print axioms three_mark_poly
 #print axioms coeff_boundary
 
 end ProofAtlas500.RotaWall

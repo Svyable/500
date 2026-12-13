@@ -42,8 +42,9 @@ Marked-contraction identity (written + computational, see
 `novel/476-rota-char5`): two-mark value `1 − tr(QᵢᵃQⱼᵇ)` in char 5.
 **Algebra core (Lean, `Wall.lean`):** `1 − t = 0 ↔ t = 1` in `ZMod 5`,
 so a sextuple undecided by two marks is pairwise mutually unbiased;
-three-mark discriminant `s + s⁻¹ + 3 = 0 ↔ s = 1` for `s ≠ 0`
-(discriminant `9−4=5=0`), so under pairwise MUB, three marks decide
+three-mark discriminant: `s + s⁻¹ + 3 = 0` multiplied by `s ≠ 0`
+is `(s−1)² = 0` in char 5 (discriminant `9−4=5=0`), and Lean proves
+`(s−1)² = 0 ↔ s = 1` (inverse form censused in the checker), so under pairwise MUB, three marks decide
 unless every triple trace is 1. Coefficients `c₆ = 199065600` vanish
 mod 2, 3, 5 (Lean boundary check), so chars 2/3 need a different
 identity entirely.
