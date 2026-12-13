@@ -46,6 +46,7 @@ theorem nearFull_twin (h : NearFull) : ProofAtlas500.TwinPrime :=
 #print axioms PrimePatterns.Intervals.single_witness
 #print axioms PrimePatterns.Intervals.ratio_iff
 #print axioms PrimePatterns.Intervals.subadditive_iff
+#print axioms PrimePatterns.Gain.legal_barrier
 #print axioms PrimePatterns.Gain.amplify
 #print axioms PrimePatterns.Gain.barrier
 #print axioms PrimePatterns.Phase.lower_bound
@@ -57,6 +58,7 @@ theorem nearFull_twin (h : NearFull) : ProofAtlas500.TwinPrime :=
 #print axioms PrimePatterns.Dense.pi_le
 #print axioms PrimePatterns.Dense.surplus
 #print axioms PrimePatterns.Dense.many
+#print axioms PrimePatterns.Dense.loss
 #print axioms PrimePatterns.Dense.miss_floor
 #print axioms PrimePatterns.Dense.factor_eight
 #print axioms PrimePatterns.Dense.checked_columns

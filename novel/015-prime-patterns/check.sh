@@ -6,6 +6,8 @@ export ELAN_TOOLCHAIN="$(cat lean-toolchain)"
 lean --version | grep -F 'version 4.36.0'
 python3 check.py
 python3 -O check.py
+python3 verify_frontier.py
+python3 -O verify_frontier.py
 if grep -nE '\b(sorry|admit|native_decide|axiom|unsafe|sorryAx|ofReduceBool|trustCompiler)\b' \
   *.lean ../../problems/lean/ElementaryStatements.lean; then
   echo 'Forbidden proof token' >&2

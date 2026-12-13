@@ -3,7 +3,8 @@ import Gain
 import Phase
 
 namespace PrimePatterns.Dense
-open Finset Window Intervals
+open Finset Intervals
+open Window (pi Subadditive beats dense_hit)
 
 theorem surplus : 225 ≤ H.card - pi 130951 := by
   rw [size]
@@ -16,6 +17,11 @@ theorem many (N k : ℕ) :
       ∀ x, k / 12464 * 225 ≤ (misses A x).card +
         ∑ i ∈ range (k / 12464), Gain.extra (x+(i+1)*W) 130951 := by
   simpa only [size] using Gain.amplify admissible inside surplus N k
+
+theorem loss (k : ℕ) :
+    ∃ A : Finset ℕ, A.card = k ∧ Admissible A ∧
+      ∀ B ⊆ A, Legal cap B → k / 12464 * 225 ≤ A.card - B.card := by
+  simpa only [size] using Gain.legal_barrier admissible inside surplus (by decide) k
 
 theorem miss_floor (hs : Subadditive) (k : ℕ) :
     ∃ A : Finset ℕ, A.card = k ∧ Admissible A ∧
