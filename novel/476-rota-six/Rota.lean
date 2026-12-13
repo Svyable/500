@@ -474,4 +474,98 @@ theorem rigidity {F G : Side} {B : I → Board} (hf : Half F) (hg : Half G)
 
 #print axioms rigidity
 
+
+abbrev Prefix := Fin 4 → I
+abbrev Layout := Fin 4 → Equiv.Perm I
+def atCol (L : Layout) (j : I) : Prefix := fun r => L r j
+def Arrange (B : Prefix → Board) : Prop := ∃ L, Done (fun j => B (atCol L j))
+def Blocks (b : Board) : Prop :=
+  ∃ f g : Word, balanced f ∧ balanced g ∧ ∀ x y, f x = g y → b x y
+
+private theorem two_slots (a b : I) (h : a ≠ b) :
+    ∃ p : Equiv.Perm I, p 0 = a ∧ p 1 = b := by
+  let q := Equiv.swap (0 : I) a
+  have ha : q 0 = a := Equiv.swap_apply_left _ _
+  have hn : a ≠ q 1 := by
+    rw [← ha]
+    exact q.injective.ne (by decide)
+  refine ⟨q.trans (Equiv.swap (q 1) b), ?_, by simp⟩
+  change Equiv.swap (q 1) b (q 0) = a
+  rw [ha, Equiv.swap_apply_of_ne_of_ne hn h]
+
+private theorem hit {w : Word} (hw : balanced w) (d : Bool) : ∃ x, w x = d := by
+  obtain ⟨x,hx⟩ := card_pos.mp (show 0 < (fiber w d).card by rw [hw]; decide)
+  exact ⟨x,(mem_filter.mp hx).2⟩
+
+/-- A single common parallel pair would have to survive every prefix.
+Disjoint prefixes co-occur in a layout, and any two have a common neighbour. -/
+theorem obstruction {B : Prefix → Board} (blocks : ∀ a, Blocks (B a))
+    (bad : ¬ Arrange B) :
+    ∃ x z : I, x ≠ z ∧ ∀ a, ∃ y, ¬ B a x y ∧ ¬ B a z y := by
+  unfold Blocks at blocks
+  choose f g hf hg cover using blocks
+  have rig (L : Layout) := rigidity (F := fun j => f (atCol L j))
+    (G := fun j => g (atCol L j)) (B := fun j => B (atCol L j))
+    (fun j => hf _) (fun j => hg _) (fun j => cover _) (fun h => bad ⟨L,h⟩)
+  have step (a b : Prefix) (disj : ∀ r, a r ≠ b r) : Same (f a) (f b) := by
+    choose L h0 h1 using fun r => two_slots (a r) (b r) (disj r)
+    have e0 : atCol L 0 = a := funext h0
+    have e1 : atCol L 1 = b := funext h1
+    simpa only [e0,e1] using (rig L).1 0 1
+  have const (a b : Prefix) : Same (f a) (f b) := by
+    have spare : ∀ u v : I, ∃ w : I, u ≠ w ∧ w ≠ v := by decide
+    choose c ha hb using fun r => spare (a r) (b r)
+    exact (step a c ha).trans (step c b hb)
+  let a0 : Prefix := fun _ => 0
+  obtain ⟨x,hx,z,hz,ne⟩ := Finset.one_lt_card.mp
+    (show 1 < (fiber (f a0) true).card by rw [hf a0]; decide)
+  have eq (a) : f a x = f a z := (const a0 a x z).mp
+    (((mem_filter.mp hx).2).trans (mem_filter.mp hz).2.symm)
+  refine ⟨x,z,ne,?_⟩
+  intro a
+  let L : Layout := fun r => Equiv.swap 0 (a r)
+  have e0 : atCol L 0 = a := funext fun _ => Equiv.swap_apply_left _ _
+  have all := (rig L).2.2 0
+  simp only [e0] at all
+  obtain ⟨y,hy⟩ := hit (hg a) (!(f a x))
+  refine ⟨y,?_⟩
+  rw [all,all,← eq a,hy]
+  cases f a x <;> decide
+
+#print axioms obstruction
+
+abbrev Point := I × I
+def row (r : I) : Set Point := Set.range fun i : I => (r,i)
+def Rows (M : Matroid Point) : Prop := ∀ r : I, M.IsBase (row r)
+def first (a : Prefix) : Set Point := {(0,a 0), (1,a 1), (2,a 2), (3,a 3)}
+def completion (M : Matroid Point) (a : Prefix) (x y : I) : Prop :=
+  M.IsBase (insert (4,x) (insert (5,y) (first a)))
+
+variable {M : Matroid Point}
+
+private theorem six (hr : Rows M) {J : Set Point} (h : M.IsBase J) : J.ncard = 6 := by
+  have inj : Function.Injective (fun i : I => ((0 : I),i)) :=
+    fun _ _ e => congrArg Prod.snd e
+  rw [h.ncard_eq_ncard_of_isBase (hr 0),row,Set.ncard_range_of_injective inj,
+    Nat.card_eq_fintype_card,Fintype.card_fin]
+
+private theorem full (hr : Rows M) {J : Set Point} (h : M.Indep J) (hc : J.ncard = 6) :
+    M.IsBase J := by
+  obtain ⟨K,hK,sub⟩ := h.exists_isBase_superset
+  have e := Set.eq_of_subset_of_ncard_le sub ((six hr hK).trans hc.symm).le
+  rwa [e]
+
+private theorem addRow (hr : Rows M) {J : Set Point} (h : M.Indep J)
+    (hc : J.ncard < 6) (r : I) : ∃ i, M.Indep (insert (r,i) J) := by
+  obtain ⟨e,he,h'⟩ := h.exists_insert_of_not_isBase (fun b => hc.ne (six hr b)) (hr r)
+  obtain ⟨i,rfl⟩ := he.1
+  exact ⟨i,h'⟩
+
+def quad (a b c d : I) : Prefix := fun i =>
+  match i.val with
+  | 0 => a
+  | 1 => b
+  | 2 => c
+  | _ => d
+
 end ProofAtlas500.Rota
