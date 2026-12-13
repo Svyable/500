@@ -1,0 +1,13 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "RotaBasisConjecture.rota_basis_conjecture.variants.online_prime_add_one",
+    "RotaBasisConjecture.rota_basis_conjecture.variants.prime_add_one"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}
