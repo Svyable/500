@@ -1,3 +1,4 @@
+import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
@@ -24,6 +25,7 @@ private theorem aligned {t a b c u v w x y z : ℤ}
     (A : Counts t a u x) (B : Counts t b v y) (C : Counts t c w z)
     (h : (u+v+w-(x+y+z)) % 3 = 0) :
     a+b+c ≤ a*b + a*c + b*c + (u+v+w)*(x+y+z) := by
+  obtain ⟨htl, htu⟩ := ht
   obtain ⟨_, _, _, _⟩ := A
   obtain ⟨_, _, _, _⟩ := B
   obtain ⟨_, _, _, _⟩ := C
@@ -31,6 +33,7 @@ private theorem aligned {t a b c u v w x y z : ℤ}
   generalize hx : x+y+z = n at *
   have hp : 0 ≤ p ∧ p ≤ 3 := by omega
   have hn : 0 ≤ n ∧ n ≤ 3 := by omega
+  obtain ⟨hpl, hpu⟩ := hp
   by_cases he : p = n
   · subst n
     have hh : a+b+c = 3*t - 2*p := by omega
@@ -57,6 +60,7 @@ private theorem shifted {t a b c u v w x y z : ℤ}
     (A : Counts t a u x) (B : Counts t b v y) (C : Counts t c w z)
     (h : (u+v+w-(x+y+z)+t) % 3 = 0) :
     3*z*(t-1) + 2*a*b ≤ 2*(a+b)*(t-1) + (a+b)*z := by
+  obtain ⟨htl, htu⟩ := ht
   obtain ⟨_, _, _, _⟩ := A
   obtain ⟨_, _, _, _⟩ := B
   obtain ⟨_, _, _, _⟩ := C
@@ -65,6 +69,7 @@ private theorem shifted {t a b c u v w x y z : ℤ}
   have ha' : 0 ≤ a := by omega
   have hb' : 0 ≤ b := by omega
   have hz : 0 ≤ z ∧ z ≤ 1 := by omega
+  obtain ⟨hzl, hzu⟩ := hz
   interval_cases t <;> interval_cases a <;> interval_cases b <;> interval_cases z <;> omega
 
 variable {P L : Type}
@@ -97,7 +102,8 @@ theorem dot_load {M : Measure P} {I : L → P → ℤ} {A B : Finset L}
     (h : ∀ l ∈ A, ∀ k ∈ B, dot M (I l) (I k) = M.scale) :
     dot M (load I A) (load I B) = (A.card : ℤ) * (B.card : ℤ) * M.scale := by
   unfold dot mass load
-  simp only [Finset.sum_mul, Finset.mul_sum]
+  simp only [Finset.sum_mul]
+  simp only [Finset.mul_sum]
   rw [Finset.sum_comm]
   calc
     _ = ∑ _l ∈ A, ∑ _k ∈ B, M.scale := by
@@ -106,6 +112,136 @@ theorem dot_load {M : Measure P} {I : L → P → ℤ} {A B : Finset L}
       exact Finset.sum_congr rfl (h l hl)
     _ = _ := by simp [mul_assoc]
 
-#print axioms aligned
-#print axioms shifted
+
+theorem dot_load_sum {M : Measure P} {I : L → P → ℤ} {A B : Finset L} :
+    dot M (load I A) (load I B) =
+      ∑ l ∈ A, ∑ k ∈ B, dot M (I l) (I k) := by
+  unfold dot mass load
+  simp only [Finset.sum_mul]
+  simp only [Finset.mul_sum]
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun _ _ => Finset.sum_comm
+
+/-- Three colour fibres of the twelve internal secants of a single group.
+The origin of the colours is shifted to put the largest fibre first. -/
+structure Packet (L : Type) where
+  Z : Finset L
+  U : Finset L
+  V : Finset L
+  cz : Z.card = 6
+  cu : U.card = 3
+  cv : V.card = 3
+
+def Member (A : Packet L) (S : Finset L) : Prop := S = A.Z ∨ S = A.U ∨ S = A.V
+
+def Cross (M : Measure P) (I : L → P → ℤ) (A B : Packet L) : Prop :=
+  ∀ S T, Member A S → Member B T → ∀ l ∈ S, ∀ k ∈ T, dot M (I l) (I k) = M.scale
+
+structure Regular (M : Measure P) (I : L → P → ℤ) (t : P → ℤ) (A : Packet L) : Prop where
+  shape : ∀ i ∈ M.pts, Counts (t i) (load I A.Z i) (load I A.U i) (load I A.V i)
+  partners : ∀ l ∈ A.U, ∑ k ∈ A.V, dot M (I l) (I k) ≤ M.scale
+
+variable {M : Measure P} {I : L → P → ℤ} {t : P → ℤ} {A B C : Packet L}
+
+private theorem partners_bound (h : Regular M I t A) :
+    dot M (load I A.U) (load I A.V) ≤ 3*M.scale := by
+  rw [dot_load_sum]
+  exact (Finset.sum_le_sum h.partners).trans (by simp [A.cu])
+
+private theorem cross_value (h : Cross M I A B) {S T} (a : Member A S) (b : Member B T) :
+    dot M (load I S) (load I T) = (S.card : ℤ) * (T.card : ℤ) * M.scale :=
+  dot_load (h S T a b)
+
+def residue (I : L → P → ℤ) (A B C : Packet L) (i : P) : ℤ :=
+  load I A.U i + load I B.U i + load I C.U i -
+  (load I A.V i + load I B.V i + load I C.V i)
+
+/-- In the aligned case, counting distinguished lines requires 180 units,
+while cross-group pairs and opposite-colour pairs supply at most 171. -/
+theorem no_aligned
+    (hm : ∀ l, mass M (I l) = 10*M.scale) (ht : ∀ i ∈ M.pts, 0 ≤ t i ∧ t i ≤ 3)
+    (rA : Regular M I t A) (rB : Regular M I t B) (rC : Regular M I t C)
+    (ab : Cross M I A B) (ac : Cross M I A C) (bc : Cross M I B C)
+    (h : ∀ i ∈ M.pts, residue I A B C i % 3 = 0) : False := by
+  have key :
+      mass M (load I A.Z) + mass M (load I B.Z) + mass M (load I C.Z) ≤
+      dot M (load I A.Z) (load I B.Z) + dot M (load I A.Z) (load I C.Z) +
+      dot M (load I B.Z) (load I C.Z) +
+      dot M (load I A.U) (load I A.V) + dot M (load I B.U) (load I B.V) +
+      dot M (load I C.U) (load I C.V) +
+      dot M (load I A.U) (load I B.V) + dot M (load I A.V) (load I B.U) +
+      dot M (load I A.U) (load I C.V) + dot M (load I A.V) (load I C.U) +
+      dot M (load I B.U) (load I C.V) + dot M (load I B.V) (load I C.U) := by
+    unfold dot mass
+    simp only [← Finset.sum_add_distrib]
+    refine Finset.sum_le_sum fun i hi => ?_
+    have hi' := aligned (ht i hi) (rA.shape i hi) (rB.shape i hi) (rC.shape i hi) (h i hi)
+    linarith only [mul_le_mul_of_nonneg_left hi' (M.nonneg i)]
+  have m (S : Finset L) := mass_load (M := M) (I := I) (B := S) (fun l _ => hm l)
+  have zz {D E : Packet L} (g : Cross M I D E) :
+      dot M (load I D.Z) (load I E.Z) = 36*M.scale := by
+    rw [cross_value g (S := D.Z) (T := E.Z) (Or.inl rfl) (Or.inl rfl), D.cz, E.cz]
+    norm_num
+  have uv {D E : Packet L} (g : Cross M I D E) :
+      dot M (load I D.U) (load I E.V) = 9*M.scale := by
+    rw [cross_value g (S := D.U) (T := E.V) (Or.inr (Or.inl rfl)) (Or.inr (Or.inr rfl)),
+      D.cu, E.cv]
+    norm_num
+  have vu {D E : Packet L} (g : Cross M I D E) :
+      dot M (load I D.V) (load I E.U) = 9*M.scale := by
+    rw [cross_value g (S := D.V) (T := E.U) (Or.inr (Or.inr rfl)) (Or.inr (Or.inl rfl)),
+      D.cv, E.cu]
+    norm_num
+  rw [m, m, m, A.cz, B.cz, C.cz, zz ab, zz ac, zz bc, uv ab, vu ab, uv ac, vu ac,
+      uv bc, vu bc] at key
+  norm_num at key
+  linarith only [key, partners_bound rA, partners_bound rB, partners_bound rC, M.positive]
+
+private theorem total_dot (h : Cross M I A B) (r : Regular M I t B)
+    {S : Finset L} (hs : Member A S) :
+    dot M (load I S) t = (S.card : ℤ)*12*M.scale := by
+  have eq : dot M (load I S) t = dot M (load I S) (load I B.Z) +
+      dot M (load I S) (load I B.U) + dot M (load I S) (load I B.V) := by
+    unfold dot mass
+    rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i hi => ?_
+    rw [← (r.shape i hi).size]
+    ring
+  rw [eq, cross_value h hs (T := B.Z) (Or.inl rfl),
+      cross_value h hs (T := B.U) (Or.inr (Or.inl rfl)),
+      cross_value h hs (T := B.V) (Or.inr (Or.inr rfl)), B.cz, B.cu, B.cv]
+  push_cast
+  ring
+
+private theorem flip_cross (h : Cross M I A B) : Cross M I B A := by
+  intro S T hs ht l hl k hk
+  rw [← h T S ht hs k hk l hl]
+  unfold dot
+  simp only [mul_comm]
+
+theorem no_shifted
+    (hm : ∀ l, mass M (I l) = 10*M.scale) (ht : ∀ i ∈ M.pts, 0 ≤ t i ∧ t i ≤ 3)
+    (rA : Regular M I t A) (rB : Regular M I t B) (rC : Regular M I t C)
+    (ab : Cross M I A B) (ac : Cross M I A C) (bc : Cross M I B C)
+    (h : ∀ i ∈ M.pts, (residue I A B C i + t i) % 3 = 0) : False := by
+  have key : 3 * dot M (load I C.V) t + 2 * dot M (load I A.Z) (load I B.Z) +
+      2 * mass M (load I A.Z) + 2 * mass M (load I B.Z) ≤
+      2 * dot M (load I A.Z) t + 2 * dot M (load I B.Z) t + 3 * mass M (load I C.V) +
+      dot M (load I A.Z) (load I C.V) + dot M (load I B.Z) (load I C.V) := by
+    unfold dot mass
+    simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
+    refine Finset.sum_le_sum fun i hi => ?_
+    have g := shifted (ht i hi) (rA.shape i hi) (rB.shape i hi) (rC.shape i hi) (h i hi)
+    linarith only [mul_le_mul_of_nonneg_left g (M.nonneg i)]
+  have m (S : Finset L) := mass_load (M := M) (I := I) (B := S) (fun l _ => hm l)
+  have a : Member A A.Z := Or.inl rfl
+  have b : Member B B.Z := Or.inl rfl
+  have c : Member C C.V := Or.inr (Or.inr rfl)
+  rw [total_dot (flip_cross ac) rA c, total_dot ac rC a, total_dot bc rC b,
+    cross_value ab a b, cross_value ac a c, cross_value bc b c, m, m, m, A.cz, B.cz, C.cv] at key
+  norm_num at key
+  linarith only [key, M.positive]
+
+#print axioms no_aligned
+#print axioms no_shifted
 end ProofAtlas500.Plane12
