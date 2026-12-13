@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+ulimit -s 65536
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
+lean --version | grep -F 'version 4.36.0'
+python3 prove.py > "$out/Certificate.lean"
+cp *.lean "$out"
+if grep -nE '\b(sorry|admit|axiom|native_decide|unsafe)\b' "$out"/*.lean; then exit 1; fi
+export LEAN_PATH="$out"
+bin="$(lean --print-prefix)/bin"
+compile() {
+  echo "Checking $1"
+  lean -s65536 -DwarningAsError=true -R "$out" -o "$out/$1.olean" "$out/$1.lean" | tee "$out/$1.log"
+}
+compile Rules
+compile Certificate
+"$bin/leanchecker" Certificate
+echo "Rank-three propositional proof replayed"
