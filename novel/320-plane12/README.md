@@ -1,5 +1,7 @@
 # Atlas 320 · A ternary obstruction in order 12
 
+See also [the ten-subplane bound and equality reconstruction](SUBPLANES.md) and [the residual matrix calculation](RESIDUAL.md).
+
 **Result.** An order-12 projective plane cannot contain a degree-three
 maximal arc with the three-group incidence and colour traces specified by
 `Arc.no_ternary_arc`. The class includes the entire explicit family below.

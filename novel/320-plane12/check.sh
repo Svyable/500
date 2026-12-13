@@ -19,3 +19,4 @@ for name in residual_counts uniform_gram_fails residual_collapse; do
   echo "axioms ok: $name"
 done
 python3 -O check_residual.py
+lake env bash subplanes.sh
