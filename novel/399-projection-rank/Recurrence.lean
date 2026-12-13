@@ -3,17 +3,17 @@ import Tags
 namespace ProofAtlas500.Trifference.Network.Model
 open Finset
 open scoped Classical
-variable {t : ℕ} (B : Body t) {i j k : Idx t}
+variable {t : ℕ} {α : Type} [Fintype α] (B : Body t α) {i j k : Idx t α}
 
 noncomputable def teams : Family (N t) :=
   (code B).powerset.filter fun D => D.card = 3 ∧
     Set.InjOn (fun x : Word (N t) => x (loc t none)) ↑D
 
-theorem mem_code (i : Idx t) : word B i ∈ code B := mem_image_of_mem _ (mem_univ _)
+theorem mem_code (i : Idx t α) : word B i ∈ code B := mem_image_of_mem _ (mem_univ _)
 
 theorem realize (h : cross i.1 j.1 k.1) :
     Realizes (teams B) (word B i) (word B j) (word B k) := by
-  have ne (u v : Idx t) (e : u.1 ≠ v.1) : word B u ≠ word B v :=
+  have ne (u v : Idx t α) (e : u.1 ≠ v.1) : word B u ≠ word B v :=
     fun g => e (congrArg Prod.fst (inj B g))
   have a := ne i j h.1
   have b := ne i k h.2.1
@@ -47,6 +47,12 @@ theorem valid (ht : 2 ≤ t) {S : Block (N t)} (hs : tags t ⊆ S) (sz : S.card 
   obtain ⟨i,j,k,rfl,rfl,rfl,h⟩ := decode B ⟨a,b,c,D,hd,hx,hy,hz⟩
   exact geometry B ht hs sz h
 
+
+end ProofAtlas500.Trifference.Network.Model
+namespace ProofAtlas500.Trifference.Network.Model
+open Finset
+open scoped Classical
+variable {t : ℕ} (B : Body t) {i j k : Idx t}
 noncomputable def side (k : Idx t) :=
   univ.image fun r : Fin (R t) => word B (k.1,k.2.1,r)
 

@@ -18,7 +18,7 @@ fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export LEAN_PATH="$work:${LEAN_PATH:-}"
-for module in Projection Lower Rate Boxes Fans Core Pressure Repeat Counterexample Spectrum Diversity Split Sharp Greedy Saturation Select Network Safe Bands Collective Uniform Common PrivateBlocks Tags Recurrence Fixed Branching BoxWall; do
+for module in Projection Lower Rate Boxes Fans Core Pressure Repeat Counterexample Spectrum Diversity Split Sharp Greedy Saturation Select Network Safe Bands Collective Uniform Common PrivateBlocks Tags Recurrence Fixed Branching Latin Shared Partition BoxWall; do
   lean -DwarningAsError=true -o "$work/$module.olean" "$module.lean" | tee -a "$work/log"
 done
 for name in anchor_bound expurgate volume projection degree charged exact_support distance \
@@ -33,12 +33,14 @@ for name in anchor_bound expurgate volume projection degree charged exact_suppor
     Network.strict_network_iff Network.common_closed Network.simultaneous \
     Network.forced_size Network.invariant Network.sustained Network.walk \
     Network.fixed_star Network.many_starts \
+    Network.Model.shared_anchor Network.Model.shared_pools Network.disjoint_arms \
+    Network.partition Network.rich_star Network.distinct_pools \
     BoxWall.box_no_triple BoxWall.box_card BoxWall.box_inter_card \
     BoxWall.fractional_incidence BoxWall.box_constraints_wall; do
   grep -Fxq "'ProofAtlas500.Trifference.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$work/log"
 done
-echo 'All 66 standard-axiom checks passed'
-for module in Projection Lower Rate Boxes Fans Core Pressure Repeat Counterexample Spectrum Diversity Split Sharp Greedy Saturation Select Network Safe Bands Collective Uniform Common PrivateBlocks Tags Recurrence Fixed Branching BoxWall; do
+echo 'All 72 standard-axiom checks passed'
+for module in Projection Lower Rate Boxes Fans Core Pressure Repeat Counterexample Spectrum Diversity Split Sharp Greedy Saturation Select Network Safe Bands Collective Uniform Common PrivateBlocks Tags Recurrence Fixed Branching Latin Shared Partition BoxWall; do
   leanchecker --verbose "$module"
 done
 python3 -O test.py

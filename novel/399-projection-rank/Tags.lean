@@ -1,7 +1,7 @@
 import PrivateBlocks
 namespace ProofAtlas500.Trifference.Network.Model
 open Finset
-variable {t : ℕ} (B : Body t) {i j k : Idx t}
+variable {t : ℕ} {α : Type} (B : Body t α) {i j k : Idx t α}
 
 def mark (a b : Fin 3) (v : Bool) : Fin 3 :=
   if b = a then (if v then 2 else 0) else if b < a then
@@ -22,7 +22,7 @@ theorem off_body (h : cross i.1 j.1 k.1) (a : Fin 3) (l : Fin (1000*t)) :
   unfold cross at h
   grind
 
-theorem same_tag {w : Idx t} (h : cross i.1 j.1 k.1) (g : cross i.1 j.1 w.1) :
+theorem same_tag {w : Idx t α} (h : cross i.1 j.1 k.1) (g : cross i.1 j.1 w.1) :
     rain (word B i) (word B j) (word B k) = rain (word B i) (word B j) (word B w) ↔
     k.2.1 = w.2.1 := by
   have a : k.1 = w.1 := by

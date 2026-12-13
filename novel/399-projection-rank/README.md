@@ -63,6 +63,14 @@ It misses the full partner threshold. [Branching.lean](Branching.lean)
 quantifies how many starting triples a closed family needs if each
 walk stays within a pool of bounded size.
 
+## Shared anchors
+
+[The shared-anchor construction and counting theorem](Shared.md)
+give exponentially many distinct invariant pools at one label through
+every word. A full closed family with minimal invariant pools would
+need a substantially larger exponent. The counting proof partitions
+the actual partners at a fixed label across distinct pools.
+
 ## What changes in the argument
 
 [Mergen, Theorem 1 and Remark 1](https://www.gokhanmergen.com/agentic-information-theory/papers/trifferent-fourier-support-rank.pdf)
@@ -172,6 +180,6 @@ No priority claim is made.
 
 Run `bash check.sh` with elan and Python 3. Lean 4.36.0 and Mathlib
 `fc4f59e577feb1a4956671bc04ac18aaaf8cd842` are pinned. The script
-compiles in a fresh directory with warnings as errors, checks 66 axiom
+compiles in a fresh directory with warnings as errors, checks 72 axiom
 reports, runs leanchecker on each module and executes the small finite
 controls. The tests are independent of the Lean proofs.

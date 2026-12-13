@@ -7,8 +7,8 @@ namespace Model
 abbrev N (t : ℕ) := 3012*t+1
 abbrev R (t : ℕ) := 2^(N t / 25) + 1
 abbrev Tag (t : ℕ) := Fin (4*t) → Bool
-abbrev Key (t : ℕ) := Tag t × Fin (R t)
-abbrev Idx (t : ℕ) := Fin 3 × Key t
+abbrev Key (t : ℕ) (α : Type := Fin (R t)) := Tag t × α
+abbrev Idx (t : ℕ) (α : Type := Fin (R t)) := Fin 3 × Key t α
 abbrev Coord (t : ℕ) := Option (Fin 3 × (Fin (1000*t) ⊕ Fin (4*t)))
 variable {t : ℕ}
 
@@ -17,9 +17,9 @@ noncomputable def loc (t : ℕ) : Coord t ≃ Fin (N t) :=
 
 def cross (a b c : Fin 3) := a ≠ b ∧ a ≠ c ∧ b ≠ c
 
-structure Body (t : ℕ) where
+structure Body (t : ℕ) (α : Type := Fin (R t)) where
   p : Word (1000*t)
-  u : Key t → Word (1000*t)
+  u : Key t α → Word (1000*t)
   inj : Function.Injective u
   ne : ∀ i, u i ≠ p
   A : Finset (Word (1000*t))
@@ -49,25 +49,26 @@ theorem exists_body (ht : 2 ≤ t) : Nonempty (Body t) := by
     fun i => (mem_erase.mp (e i).property).1,A,hp,
     fun i => (mem_erase.mp (e i).property).2,hc,hd⟩
 
-variable (B : Body t)
-def part (a : Fin 3) (i : Idx t) := if i.1 = a then B.u i.2 else B.p
-def marker (a : Fin 3) (j : Fin (4*t)) (i : Idx t) : Fin 3 :=
+variable {α : Type}
+variable (B : Body t α)
+def part (a : Fin 3) (i : Idx t α) := if i.1 = a then B.u i.2 else B.p
+def marker (a : Fin 3) (j : Fin (4*t)) (i : Idx t α) : Fin 3 :=
   if i.1 = a then (if i.2.1 j then 2 else 0) else if i.1 < a then
     (if i.1 = 0 then 0 else 1) else (if i.1 = 2 then 1 else 0)
 
-noncomputable def word (i : Idx t) : Word (N t) := fun k =>
+noncomputable def word (i : Idx t α) : Word (N t) := fun k =>
   match (loc t).symm k with
   | none => i.1
   | some (a,.inl j) => part B a i j
   | some (a,.inr j) => marker a j i
 
-@[simp] theorem head_word (i : Idx t) : word B i (loc t none) = i.1 := by simp [word]
-@[simp] theorem body_word (i : Idx t) (a : Fin 3) (j : Fin (1000*t)) :
+@[simp] theorem head_word (i : Idx t α) : word B i (loc t none) = i.1 := by simp [word]
+@[simp] theorem body_word (i : Idx t α) (a : Fin 3) (j : Fin (1000*t)) :
     word B i (loc t (some (a,.inl j))) = part B a i j := by simp [word]
-@[simp] theorem flag_word (i : Idx t) (a : Fin 3) (j : Fin (4*t)) :
+@[simp] theorem flag_word (i : Idx t α) (a : Fin 3) (j : Fin (4*t)) :
     word B i (loc t (some (a,.inr j))) = marker a j i := by simp [word]
 
-theorem own {i j : Idx t} (h : i ≠ j) : part B i.1 i ≠ part B i.1 j := by
+theorem own {i j : Idx t α} (h : i ≠ j) : part B i.1 i ≠ part B i.1 j := by
   unfold part
   rw [ite_eq_left rfl]
   split
@@ -81,13 +82,14 @@ theorem inj : Function.Injective (word B) := by
   funext k
   simpa using congrFun h (loc t (some (i.1,.inl k)))
 
-noncomputable def code := (univ : Finset (Idx t)).image (word B)
-
-theorem mem_part (a : Fin 3) (i : Idx t) : part B a i ∈ B.A := by
+theorem mem_part (a : Fin 3) (i : Idx t α) : part B a i ∈ B.A := by
   unfold part
   split
   · exact B.hu _
   exact B.hp
+
+variable [Fintype α]
+noncomputable def code := (univ : Finset (Idx t α)).image (word B)
 
 theorem triff : Trifferent (code B) := by
   intro x hx y hy z hz xy xz yz
@@ -102,7 +104,7 @@ theorem triff : Trifferent (code B) := by
     · exact ⟨i.1,by grind⟩
     exact ⟨j.1,by grind⟩
   obtain ⟨a,h1,h2,h3⟩ := e
-  have aux (u v : Idx t) (ne : word B u ≠ word B v) (ha : u.1 = a ∨ v.1 = a) :
+  have aux (u v : Idx t α) (ne : word B u ≠ word B v) (ha : u.1 = a ∨ v.1 = a) :
       part B a u ≠ part B a v := by
     rcases ha with e|e
     · rw [← e]; exact own B (mt (congrArg _) ne)

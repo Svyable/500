@@ -89,3 +89,12 @@ name = "Branching"
 
 [[lean_lib]]
 name = "BoxWall"
+
+[[lean_lib]]
+name = "Latin"
+
+[[lean_lib]]
+name = "Shared"
+
+[[lean_lib]]
+name = "Partition"

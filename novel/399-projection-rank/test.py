@@ -213,3 +213,40 @@ def fixed_controls():
 
 
 fixed_controls()
+
+
+def shared_controls():
+    # Three buckets, two tags and two copies per tag. Check every anchor.
+    from itertools import permutations
+    from collections import defaultdict
+    parts = [list(product([a], range(2), range(3), range(2))) for a in range(3)]
+
+    def label(triple):
+        return tuple(v[1] for v in sorted(triple))
+
+    def pool(triple):
+        return frozenset((a, tag, b, r) for a, tag, b, _ in triple for r in range(2))
+
+    stars = defaultdict(set)
+    packets = defaultdict(set)
+    labels = defaultdict(set)
+    for triple in product(*parts):
+        if sum(v[2] for v in triple) % 3:
+            continue
+        for x, y, z in permutations(triple):
+            T = label(triple)
+            stars[x, T].add(y)
+            labels[x, y].add(T)
+            packets[x, T].add(pool(triple))
+    require(len(stars) == 36*4)
+    require(all(len(t) == 2 for t in labels.values()))
+    for (x, T), partners in stars.items():
+        P = packets[x, T]
+        arms = [{v for v in p if v[0] != x[0]} for p in P]
+        require(len(P) == 3 and len(partners) == 12)
+        require(sum(map(len, arms)) == len(partners))
+        require(set.union(*arms) == partners)
+    print("PASS: 144 shared-anchor stars, disjoint partner sets and exact counts")
+
+
+shared_controls()
