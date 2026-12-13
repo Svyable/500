@@ -9,11 +9,9 @@ def points : List Point :=
 def det (u v w : Point) : Nat :=
   ((v.1-u.1)*(w.2-u.2) - (v.2-u.2)*(w.1-u.1)).natAbs
 
-def areas (p : List Point) : List Nat := do
-  let u ← p
-  let v ← p
-  let w ← p
-  if u != v && v != w && u != w then return det u v w else []
+def areas (p : List Point) : List Nat :=
+  p.flatMap fun u => p.flatMap fun v => p.flatMap fun w =>
+    if u != v && v != w && u != w then [det u v w] else []
 
 theorem square11 :
     points.length = 11 ∧ points.Nodup ∧

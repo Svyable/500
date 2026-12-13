@@ -16,6 +16,7 @@ compile Trifference
 compile Witness31
 compile Cyclic12
 compile Heilbronn11
+compile Tilings
 python3 - "$out" <<'PY'
 import pathlib, re, sys
 logs = "\n".join(p.read_text() for p in pathlib.Path(sys.argv[1]).glob("*.log"))
@@ -30,6 +31,7 @@ found.update(re.findall(r"'([^']+)' does not depend on any axioms", logs))
 required = {"Atlas.Tri." + n for n in ("weight40","synchronize","upper11","upper12","lower31")}
 required.update(["Atlas.Plane.double","Atlas.Plane.no_cyclic12"])
 required.update(["Atlas.Heilbronn.square11","Atlas.Heilbronn.minimum","Atlas.Heilbronn.critical"])
+required.update(["Atlas.Tiling.odd_double","Atlas.Tiling.dyadic"])
 if required - found:
     raise SystemExit(f"Missing audit output: {required-found}")
 print(f"Audited {len(found)} declarations")
