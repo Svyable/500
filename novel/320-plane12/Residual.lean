@@ -43,12 +43,15 @@ theorem residual_collapse (N : Fin 130 → Fin 40 → ℚ)
     obtain ⟨h0, h1⟩ := h01 i j
     nlinarith [sq_nonneg (N i j), mul_nonneg h0 (sub_nonneg.mpr h1)]
   have hsum : ∑ i, ∑ j, (N i j - (N i j) ^ 2) = 0 := by
-    rw [Finset.sum_congr rfl (fun i _ => Finset.sum_sub_distrib _ _)]
-    rw [← Finset.sum_sub_distrib]
     have hrowsum : ∑ i, ∑ j, N i j = 520 := by
       rw [Finset.sum_congr rfl (fun i _ => hrow i)]
       simp
-    rw [hrowsum, hsq]
+      norm_num
+    have step1 : ∀ i, (∑ j, (N i j - (N i j) ^ 2))
+        = (∑ j, N i j) - (∑ j, (N i j) ^ 2) :=
+      fun i => Finset.sum_sub_distrib _ _
+    rw [Finset.sum_congr rfl (fun i _ => step1 i),
+      Finset.sum_sub_distrib, hrowsum, hsq]
     norm_num
   intro i j
   have hzero : N i j - (N i j) ^ 2 = 0 := by
