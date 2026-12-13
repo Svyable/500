@@ -28,6 +28,7 @@ compile Rota
 compile SquarePeg
 compile HotSpots
 compile NineInput
+compile RotaMarks
 python3 - "$out" <<'PY'
 import pathlib, re, sys
 logs = "\n".join(p.read_text() for p in pathlib.Path(sys.argv[1]).glob("*.log"))
@@ -50,6 +51,7 @@ required.update(["Atlas.Rota.repair","Atlas.Rota.six"])
 required.update(["Atlas.Peg.sharp_bound","Atlas.Peg.sharp_example","Atlas.Peg.dichotomy","Atlas.Peg.noncollapse"])
 required.update(["Atlas.HotSpots.alternatives","Atlas.HotSpots.entire_family"])
 required.update(["Atlas.Tri.from_exclusion","Atlas.Tri.eleven_of_exclusion","Atlas.Tri.twelve_of_exclusion"])
+required.update(["Atlas.Rota.Marks.repeated_root","Atlas.Rota.Marks.rigid","Atlas.Rota.Marks.nonvanishing"])
 if required - found:
     raise SystemExit(f"Missing audit output: {required-found}")
 pathlib.Path(sys.argv[1],"targets.txt").write_text(" ".join(sorted(required))+"\n")
