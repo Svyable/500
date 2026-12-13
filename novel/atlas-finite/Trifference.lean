@@ -22,25 +22,30 @@ theorem miss_total (A : Table) (R I : IDs) (m : Nat → Fin 3) (i : Nat) :
   intro r hr
   exact miss_row A m I r (bne_iff_ne.mp (List.mem_filter.mp hr).2)
 
-theorem weight40 (K : Nine) (C : Code A R I) (len : I.length = 10) (sz : R.length = 40)
+theorem LocalNine.weight40 (K : LocalNine A R I) (nd : I.Nodup) (len : I.length = 10) (sz : R.length = 40)
     (m : Nat → Fin 3) (hm : ∀ i ∈ I, m i = heavy A R i) :
     ∀ r ∈ R, hits (marks A m) I r = 3 ∨ hits (marks A m) I r = 4 := by
   have first := sum_hits (marks A m) R I 14 (by
     intro i hi
     change col A R i (m i) = _
-    rw [profile K C len sz hi, hm i hi]; simp)
+    rw [K.profile sz hi, hm i hi]; simp)
   have second := sum_sq (marks A m) R I 90 (by
     intro i hi
     rw [miss_total]
     have h := sum_hits (marks A m) (dropAt A R i (m i)) (I.erase i) 10 (by
       intro j hj
       change col A (dropAt A R i (m i)) j (m j) = _
-      rw [hm i hi, after_heavy K C len sz hi hj, hm j (C.cols.mem_erase_iff.mp hj).2]; simp)
+      rw [hm i hi, K.after_heavy nd sz hi hj, hm j (nd.mem_erase_iff.mp hj).2]; simp)
     rw [List.length_erase_of_mem hi,len] at h
     exact h)
   apply rigid
   rw [len] at first second
   omega
+
+theorem weight40 (K : Nine) (C : Code A R I) (len : I.length = 10) (sz : R.length = 40)
+    (m : Nat → Fin 3) (hm : ∀ i ∈ I, m i = heavy A R i) :
+    ∀ r ∈ R, hits (marks A m) I r = 3 ∨ hits (marks A m) I r = 4 := by
+  exact (K.localize C len).weight40 C.cols len sz m hm
 
 theorem uniform60 (K : Nine) (C : Code A R I) (len : I.length = 11) (sz : R.length = 60)
     (hi : i ∈ I) (a : Fin 3) : col A R i a = 20 := by

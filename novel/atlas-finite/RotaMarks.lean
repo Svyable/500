@@ -104,7 +104,7 @@ theorem nonvanishing {p : Nat} [IsCharP K p] (hp : 2 < p)
   have pk : (p:K) = 0 := (IsCharP.natCast_eq_zero_iff (α := K) p p).mpr (Nat.mod_self p)
   have zero := constant_sum l (fun b => M.u x b * M.r y b) (M.w x) (M.w y) constant
   unfold OffDiag at h
-  rw [h, Semiring.zero_mul, len, Semiring.natCast_succ, pk, Semiring.zero_add,
+  rw [h, Semiring.zero_mul, len, Semiring.natCast_succ, pk, show (0:K) + 1 = 1 by grind,
     Semiring.one_mul] at zero
   have bad := ca y (.inr rfl)
   unfold pair at bad

@@ -91,10 +91,27 @@ def pick (u : Fin 3 → Nat) : Fin 3 := if u 0 = 14 then 0 else if u 1 = 14 then
 def heavy (A : Table) (R : IDs) (i : Nat) := pick (col A R i)
 def marks (A : Table) (m : Nat → Fin 3) : Mask := fun r i => A r i == m i
 
-theorem profile (K : Nine) (C : Code A R I) (len : I.length = 10) (sz : R.length = 40)
+/-- Data local to the one-step shortenings of a single table. -/
+structure LocalNine (A : Table) (R I : IDs) : Prop where
+  cap : ∀ i ∈ I, ∀ a, (dropAt A R i a).length ≤ 27
+  flat : ∀ i ∈ I, ∀ a, (dropAt A R i a).length = 27 →
+    ∀ j ∈ I.erase i, ∀ b, col A (dropAt A R i a) j b = 9
+
+theorem Nine.localize (K : Nine) (C : Code A R I) (len : I.length = 10) :
+    LocalNine A R I := by
+  constructor
+  · intro i hi a
+    exact K.bound (shorten C a) (by rw [List.length_erase_of_mem hi,len])
+  · intro i hi a sz
+    exact K.balanced (shorten C a) (by rw [List.length_erase_of_mem hi,len]) sz
+
+theorem LocalNine.profile (K : LocalNine A R I) (sz : R.length = 40)
     (hi : i ∈ I) (a : Fin 3) :
     col A R i a = if a = heavy A R i then 14 else 13 := by
-  have f := floor_col K.bound C len hi
+  have f (a : Fin 3) : R.length ≤ 27 + col A R i a := by
+    have := K.cap i hi a
+    have := size_drop A R i a
+    omega
   have s := col_sum A R i
   have h0 := f 0
   have h1 := f 1
@@ -103,21 +120,31 @@ theorem profile (K : Nine) (C : Code A R I) (len : I.length = 10) (sz : R.length
   unfold heavy pick
   rcases e with rfl|rfl|rfl <;> repeat' first | split | omega
 
-theorem after_heavy (K : Nine) (C : Code A R I) (len : I.length = 10) (sz : R.length = 40)
+theorem LocalNine.after_heavy (K : LocalNine A R I) (nd : I.Nodup) (sz : R.length = 40)
     (hi : i ∈ I) (hj : j ∈ I.erase i) (b : Fin 3) :
     col A (dropAt A R i (heavy A R i)) j b = if b = heavy A R j then 10 else 8 := by
   have lit (a : Fin 3) (ha : a ≠ heavy A R i) : col A (dropAt A R i a) j b = 9 := by
-    apply K.balanced (shorten C a) (by rw [List.length_erase_of_mem hi,len]) _ j hj
-    have t := profile K C len sz hi a
+    apply K.flat i hi a _ j hj
+    have t := K.profile sz hi a
     simp [ha] at t
     have := size_drop A R i a
     omega
   have s := drop_sum A R i j b
-  rw [profile K C len sz (C.cols.mem_erase_iff.mp hj).2 b] at s
+  rw [K.profile sz (nd.mem_erase_iff.mp hj).2 b] at s
   have e : heavy A R i = 0 ∨ heavy A R i = 1 ∨ heavy A R i = 2 := by omega
   rcases e with e|e|e
   · rw [e]; rw [lit 1 (by omega), lit 2 (by omega)] at s; split at s <;> split <;> omega
   · rw [e]; rw [lit 0 (by omega), lit 2 (by omega)] at s; split at s <;> split <;> omega
   · rw [e]; rw [lit 0 (by omega), lit 1 (by omega)] at s; split at s <;> split <;> omega
+
+theorem profile (K : Nine) (C : Code A R I) (len : I.length = 10) (sz : R.length = 40)
+    (hi : i ∈ I) (a : Fin 3) :
+    col A R i a = if a = heavy A R i then 14 else 13 := by
+  exact (K.localize C len).profile sz hi a
+
+theorem after_heavy (K : Nine) (C : Code A R I) (len : I.length = 10) (sz : R.length = 40)
+    (hi : i ∈ I) (hj : j ∈ I.erase i) (b : Fin 3) :
+    col A (dropAt A R i (heavy A R i)) j b = if b = heavy A R j then 10 else 8 := by
+  exact (K.localize C len).after_heavy C.cols sz hi hj b
 
 end Atlas.Tri
