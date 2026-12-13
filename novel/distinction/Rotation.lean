@@ -84,7 +84,7 @@ theorem step_growth (p : Step N) (x : Rat × Rat) (e : x.1*x.1+x.2*x.2 = 1)
   simp only [spin]
   grind
 
-private theorem cone (p : Step N) (i : Nat) (hi : i ≤ N) :
+theorem cone (p : Step N) (i : Nat) (hi : i ≤ N) :
     1-2*(i:Rat)*p.b ≤ (phase p i).1 ∧ 3 ≤ 4*(phase p i).1 ∧ 0 ≤ (phase p i).2 := by
   induction i with
   | zero => simp [phase]; grind

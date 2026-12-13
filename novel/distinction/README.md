@@ -41,3 +41,7 @@ Balance uses signed integer accounts. Periodic flux means matching the two endpo
 ## Randomness, noisy decoding and coherent evolution
 
 [Frontiers.md](Frontiers.md) ranks the new results and separates the score, terminal-label and joint visit-decoding assumptions.
+
+## Exact unrestricted memory and reconstruction without poles
+
+[Reconstruction.md](Reconstruction.md) gives the unrestricted suffix formula, the connected comparison criterion, an exact reservoir test, the symmetric rotation margin and the rational horizon inversions. It includes the finite checks and the scope of all ten questions. The original one-bit theorem appears in Difference.lean.
