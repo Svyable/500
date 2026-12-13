@@ -591,13 +591,11 @@ private theorem pairBase (hr : Rows M) {x z : I} (ne : x ≠ z) :
   rw [eq]
   exact full hr ha (by simp +decide [ne])
 
-/-- At this prefix any row-5 entry usable at all can be paired with at
-least one member of the prescribed pair. -/
-theorem separate (hr : Rows M) {x z : I} (ne : x ≠ z) :
-    ∃ a : Prefix, ∀ y, (∃ u, completion M a u y) →
+
+private theorem byPair (hr : Rows M) {x z : I} {a : Prefix}
+    (base : M.IsBase (insert (4,x) (insert (4,z) (first a)))) :
+    ∀ y, (∃ u, completion M a u y) →
       completion M a x y ∨ completion M a z y := by
-  obtain ⟨a,base⟩ := pairBase hr ne
-  refine ⟨a,?_⟩
   rintro y ⟨u,hu⟩
   unfold completion at hu
   have h : M.Indep (insert (5,y) (first a)) :=
@@ -611,6 +609,14 @@ theorem separate (hr : Rows M) {x z : I} (ne : x ≠ z) :
   rcases Set.mem_insert_iff.mp h' with rfl|h''
   · exact Or.inr hb
   exact (he.2 (Set.mem_insert_of_mem _ h'')).elim
+
+/-- At this prefix any row-5 entry usable at all can be paired with at
+least one member of the prescribed pair. -/
+theorem separate (hr : Rows M) {x z : I} (ne : x ≠ z) :
+    ∃ a : Prefix, ∀ y, (∃ u, completion M a u y) →
+      completion M a x y ∨ completion M a z y := by
+  obtain ⟨a,base⟩ := pairBase hr ne
+  exact ⟨a,byPair hr base⟩
 
 /-- Rank-six Rota for the class admitting two complementary complete
 3-by-3 blocks at every four-row prefix. Unused pairs may be arbitrary. -/
@@ -630,6 +636,7 @@ theorem rota_six (hr : Rows M) (blocks : ∀ a, Blocks (completion M a)) :
 
 #print axioms separate
 #print axioms rota_six
+
 
 /-- Row numbers of the four prefix entries in the ground set. -/
 def idx (r : Fin 4) : I := ⟨r.val,by omega⟩
@@ -723,5 +730,98 @@ theorem one_change (hr : Rows M) {x z y : I} {a : Prefix} (ne : x ≠ z)
   exact hi (Fin.ext (congrArg Fin.val e'))
 
 #print axioms one_change
+
+
+def boards (M : Matroid Point) (L : Layout) (i : I) : Board := completion M (atCol L i)
+def twist (L : Layout) (c : I) (r : Fin 4) (k : I) : Layout :=
+  fun s => if s = r then (Equiv.swap c k).trans (L s) else L s
+
+private theorem fixed (L : Layout) (c : I) (r : Fin 4) (k : I) :
+    ∃ j, atCol (twist L c r k) j = atCol L j := by
+  have spare : ∀ u v : I, ∃ w : I, w ≠ u ∧ w ≠ v := by decide
+  obtain ⟨j,hj,hk⟩ := spare c k
+  refine ⟨j,?_⟩
+  funext s
+  simp only [atCol,twist]
+  split
+  · simp [Equiv.swap_apply_of_ne_of_ne hj hk]
+  · rfl
+
+private theorem moved (L : Layout) (c : I) (r : Fin 4) (k : I) :
+    atCol (twist L c r k) c = Function.update (atCol L c) r (L r k) := by
+  funext s
+  by_cases h : s = r
+  · subst s
+    simp [twist,atCol]
+  simp [twist,atCol,h]
+
+private theorem stuck {B : I → Board} (blocks : ∀ j, Blocks (B j)) (bad : ¬ Done B) :
+    ∃ F G : Side, Half F ∧ Half G ∧ Uniform F ∧
+      ∀ j x y, B j x y ↔ F j x = G j y := by
+  unfold Blocks at blocks
+  choose F G hf hg cov using blocks
+  obtain ⟨uf,_,h⟩ := rigidity hf hg (B := B) cov bad
+  exact ⟨F,G,hf,hg,uf,h⟩
+
+/-- A column left unchanged by a swap transfers indistinguishability to
+the new column, provided the new layout also fails. -/
+private theorem transfer {B D : I → Board} {j c x z : I} (fixedCol : D j = B j)
+    (same : ∀ y, B j x y ↔ B j z y)
+    (blocks : ∀ i, Blocks (D i)) (bad : ¬ Done D) :
+    ∃ y, (∃ u, D c u y) ∧ ¬ D c x y ∧ ¬ D c z y := by
+  obtain ⟨F,G,hf,hg,uf,h⟩ := stuck blocks bad
+  have eq : F c x = F c z := by
+    apply (uf j c x z).mp
+    obtain ⟨y,hy⟩ := hit (hg j) (F j x)
+    have h' := same y
+    rw [← fixedCol,h,h,hy] at h'
+    exact (h'.mp rfl).symm
+  obtain ⟨y,hy⟩ := hit (hg c) (!(F c x))
+  obtain ⟨u,hu⟩ := hit (hf c) (G c y)
+  refine ⟨y,⟨u,(h c u y).mpr hu⟩,?_⟩
+  rw [h,h,← eq,hy]
+  cases F c x <;> decide
+
+
+/-- At most twenty nontrivial swaps, all touching the same column c.
+The successful layout is exhibited within this very neighbourhood. -/
+theorem repair (hr : Rows M) (L : Layout) (c : I)
+    (blocks : ∀ r k j, Blocks (boards M (twist L c r k) j)) :
+    ∃ r k, Done (boards M (twist L c r k)) := by
+  have orig : twist L c 0 c = L := by
+    funext s
+    simp [twist]
+  have good : ∀ i, Blocks (boards M L i) := orig ▸ blocks 0 c
+  by_cases ok : Done (boards M L)
+  · exact ⟨0,c,by rwa [orig]⟩
+  obtain ⟨F,G,hf,hg,uf,h⟩ := stuck good ok
+  obtain ⟨x,hx,z,hz,ne⟩ := Finset.one_lt_card.mp
+    (show 1 < (fiber (F c) true).card by rw [hf c]; decide)
+  have eq (i) : F i x = F i z := (uf c i x z).mp
+    (((mem_filter.mp hx).2).trans (mem_filter.mp hz).2.symm)
+  obtain ⟨y,hy⟩ := hit (hg c) (F c x)
+  obtain ⟨r,t,base⟩ := one_change (a := atCol L c) hr ne ((h c x y).mpr hy.symm)
+  obtain ⟨k,rfl⟩ := (L r).surjective t
+  rw [← moved] at base
+  refine ⟨r,k,?_⟩
+  by_contra fail
+  obtain ⟨j,hj⟩ := fixed L c r k
+  have he : boards M (twist L c r k) j = boards M L j := congrArg (completion M) hj
+  have twins (w) : boards M L j x w ↔ boards M L j z w := by rw [h,h,eq]
+  obtain ⟨w,hw,hn,hn'⟩ := transfer (c := c) he twins (blocks r k) fail
+  exact (byPair hr base w hw).elim hn hn'
+
+/-- A local sufficient condition for Rota's basis conjecture in rank six. -/
+theorem rota_local (hr : Rows M) (L : Layout) (c : I)
+    (blocks : ∀ r k j, Blocks (boards M (twist L c r k) j)) :
+    ∃ p₀ p₁ p₂ p₃ p₄ p₅ : Equiv.Perm I, ∀ j : I,
+      M.IsBase {(4,p₄ j),(5,p₅ j),(0,p₀ j),(1,p₁ j),(2,p₂ j),(3,p₃ j)} := by
+  obtain ⟨r,k,p,q,h⟩ := repair hr L c blocks
+  let A := twist L c r k
+  exact ⟨A 0,A 1,A 2,A 3,p,q,h⟩
+
+#print axioms repair
+#print axioms rota_local
+
 
 end ProofAtlas500.Rota
