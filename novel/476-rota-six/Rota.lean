@@ -871,6 +871,7 @@ private theorem mask {F G : Side} {B : I → Board} (c : I)
   apply cov
   have l : F j u = xor (a j) (F c u) := switched (uf c j) u
   have r : G j w = xor (b j) (G c w) := switched (ug c j) w
+  change G c w = xor (xor (a j) (b j)) (F c u) at e
   rw [l,r,e]
   cases a j <;> cases b j <;> cases F c u <;> decide
 
