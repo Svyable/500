@@ -8,6 +8,6 @@ lake exe cache get Mathlib.Combinatorics.Matroid.Basic Mathlib.Combinatorics.Hal
 audit=$(mktemp)
 trap 'rm -f "$audit"' EXIT
 lake env lean -DwarningAsError=true Rota.lean | tee "$audit"
-for name in varied rigidity obstruction separate rota_six one_change repair rota_local two_open repair_usable rota_five; do
+for name in varied rigidity obstruction separate rota_six one_change repair rota_local two_open repair_usable rota_five failure_iff; do
   grep -Fqx "'ProofAtlas500.Rota.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$audit"
 done

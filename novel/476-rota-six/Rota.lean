@@ -862,18 +862,17 @@ private theorem switched {f g : Word} (h : Same f g) (u : I) :
   cases f 0 <;> cases g 0 <;> cases f u <;> cases g u <;> decide
 
 private theorem mask {F G : Side} {B : I → Board} (c : I)
-    (uf : Uniform F) (ug : Uniform G) (cov : Covers B F G) :
-    ∃ v : Word, ∀ j u w, G c w = xor (v j) (F c u) → B j u w := by
+    (uf : Uniform F) (ug : Uniform G) (cov : ∀ j u w, B j u w ↔ F j u = G j w) :
+    ∃ v : Word, ∀ j u w, B j u w ↔ G c w = xor (v j) (F c u) := by
   let a := fun j => xor (F c 0) (F j 0)
   let b := fun j => xor (G c 0) (G j 0)
   refine ⟨fun j => xor (a j) (b j),?_⟩
-  intro j u w e
-  apply cov
+  intro j u w
   have l : F j u = xor (a j) (F c u) := switched (uf c j) u
   have r : G j w = xor (b j) (G c w) := switched (ug c j) w
-  change G c w = xor (xor (a j) (b j)) (F c u) at e
-  rw [l,r,e]
-  cases a j <;> cases b j <;> cases F c u <;> decide
+  change B j u w ↔ G c w = xor (xor (a j) (b j)) (F c u)
+  rw [cov,l,r]
+  cases a j <;> cases b j <;> cases F c u <;> cases G c w <;> decide
 
 /-- Four columns have the original common partitions. At k only one
 edge is required. At c either of two same-side entries can cover each
@@ -945,7 +944,7 @@ theorem repair_usable (hr : Rows M) (L : Layout) (c : I)
   unfold Blocks at blocks
   choose F G hf hg cov using blocks
   obtain ⟨uf,ug,h⟩ := rigidity hf hg (B := boards M L) cov ok
-  obtain ⟨v,valid⟩ := mask c uf ug (B := boards M L) cov
+  obtain ⟨v,valid⟩ := mask c uf ug (B := boards M L) h
   obtain ⟨x,hx,z,hz,ne⟩ := Finset.one_lt_card.mp
     (show 1 < (fiber (F c) true).card by rw [hf c]; decide)
   have eq : F c x = F c z := ((mem_filter.mp hx).2).trans (mem_filter.mp hz).2.symm
@@ -976,7 +975,7 @@ theorem repair_usable (hr : Rows M) (L : Layout) (c : I)
     · rfl
   unfold boards
   rw [fix]
-  exact valid i l d he
+  exact (valid i l d).mpr he
 
 #print axioms repair_usable
 
@@ -1015,5 +1014,56 @@ theorem rota_five (hr : Rows M) (h5 : Five M) (L : Layout)
 
 #print axioms rota_five
 
+
+private theorem parity : ∀ v : Word, ∀ s : Word, balanced s → balanced (plus v s) →
+    (fiber v true).card % 2 = 0 := by
+  apply on_words
+  intro a b c d e f
+  apply on_words
+  revert a b c d e f
+  decide +kernel
+
+private theorem even_signs : ∀ v : Word, (fiber v true).card % 2 = 0 →
+    ∃ i : Fin 64, balanced (code i) ∧ balanced (plus v (code i)) := by
+  apply on_words
+  decide +kernel
+
+private theorem perm_balanced {f : Word} (hf : balanced f) (p : Equiv.Perm I) :
+    balanced (fun i => f (p i)) := by
+  intro b
+  rw [← hf b]
+  apply Finset.card_bij (fun i _ => p i)
+  · intro i hi
+    exact mem_filter.mpr ⟨mem_univ _,(mem_filter.mp hi).2⟩
+  · intro i _ j _ e
+    exact p.injective e
+  · intro j hj
+    obtain ⟨i,rfl⟩ := p.surjective j
+    exact ⟨i,mem_filter.mpr ⟨mem_univ _,(mem_filter.mp hj).2⟩,rfl⟩
+
+/-- Classification for a fixed collection of six boards. It includes
+the converse, so the parity obstruction is genuine. -/
+theorem failure_iff {B : I → Board} (blocks : ∀ j, Blocks (B j)) :
+    ¬ Done B ↔ ∃ f g v : Word, balanced f ∧ balanced g ∧
+      (fiber v true).card % 2 = 1 ∧ ∀ j x y, B j x y ↔ g y = xor (v j) (f x) := by
+  constructor
+  · intro bad
+    unfold Blocks at blocks
+    choose F G hf hg cov using blocks
+    obtain ⟨uf,ug,h⟩ := rigidity hf hg (B := B) cov bad
+    obtain ⟨v,eq⟩ := mask 0 uf ug h
+    refine ⟨F 0,G 0,v,hf 0,hg 0,?_,eq⟩
+    by_contra ho
+    obtain ⟨i,hi,hi'⟩ := even_signs v (by omega)
+    obtain ⟨p,hp⟩ := const_fits (hf 0) hi
+    obtain ⟨q,hq⟩ := const_fits (hg 0) hi'
+    exact bad ⟨p,q,fun j => (eq j _ _).mpr (by simp only [hp,hq,plus])⟩
+  · rintro ⟨f,g,v,hf,hg,ho,eq⟩ ⟨p,q,h⟩
+    have e : plus v (fun i => f (p i)) = fun i => g (q i) :=
+      funext fun i => ((eq i _ _).mp (h i)).symm
+    have hh := parity v _ (perm_balanced hf p) (by rw [e]; exact perm_balanced hg q)
+    omega
+
+#print axioms failure_iff
 
 end ProofAtlas500.Rota
