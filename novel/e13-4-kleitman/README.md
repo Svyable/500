@@ -49,6 +49,10 @@ certificates (falsifiers). Exact integer arithmetic throughout; the
 float LP that found the dual is not part of the proof.
 
 **Label.** Candidate-novel exact value, computational certificate +
-standard shifting. Lean formalization status is stated in the PR
-description / `E13.lean` header — do not claim Lean PURE unless the
-full theorem there builds with zero sorry and standard axioms.
+standard shifting. Lean (`E13.lean`, core only): `shifted_bound`
+(every shifted no-4-matching family ≤ 7936) and construction
+`P_length`/`P_no4` unconditional; full `e(13,4)=7936` conditional on
+`CompressionHypothesis` (shifting existence), isolated exactly.
+Do not cite as unconditional Lean proof until compression is
+discharged in Lean; mathematically compression is the standard
+shifting theorem.
