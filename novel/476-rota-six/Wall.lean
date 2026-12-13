@@ -16,7 +16,7 @@ open Finset
 
 /-- **Two-row wall (sign form).** Balanced labels `F, G : Fin 6 → ℤ`
 (product `-1`: three `+1`, three `-1`) and an odd sign word `S`
-(product `-1`: odd number of `-1`) admit no permutations `p q` with
+(product `-1`: odd number of `-1`) allow no permutations `p q` with
 `G (q j) = S j * F (p j)` for all `j`: taking products over `j` gives
 `-1 = (-1) * (-1) = 1`. This is the parity core of the six obstruction
 boards (`failure_iff` in `Rota.lean`): permuting only the last two rows
