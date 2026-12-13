@@ -1,6 +1,6 @@
 name = "threemarks"
 version = "0.1.0"
-defaultTargets = ["Online"]
+defaultTargets = ["Online","Basis"]
 
 [[require]]
 name = "mathlib"
@@ -29,3 +29,39 @@ name = "Online"
 
 [[lean_lib]]
 name = "Orbits"
+
+[[lean_lib]]
+name = "State"
+
+[[lean_lib]]
+name = "Symmetry"
+
+[[lean_lib]]
+name = "Lookup"
+
+[[lean_lib]]
+name = "Cert"
+
+[[lean_lib]]
+name = "Layer5"
+
+[[lean_lib]]
+name = "Layer4"
+
+[[lean_lib]]
+name = "Layer3"
+
+[[lean_lib]]
+name = "Layer2"
+
+[[lean_lib]]
+name = "Layer1"
+
+[[lean_lib]]
+name = "Layer0"
+
+[[lean_lib]]
+name = "Verified"
+
+[[lean_lib]]
+name = "Basis"

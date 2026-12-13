@@ -1,4 +1,4 @@
-import Orbits
+import Verified
 import Link
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
@@ -30,9 +30,9 @@ theorem nonzero (count : Count) (B : D → M K) (hB : ∀ i, (B i).det ≠ 0) :
     _ = 0 := by rw [show 829440 + 165888 * x = 0 from e, five]; ring
 
 /-- The rank-six vector instance of Rota follows from the finite tensor count. -/
-theorem rota (counts : Sixteen) (B : D → M K) (hB : ∀ i, (B i).det ≠ 0) :
+theorem rota (B : D → M K) (hB : ∀ i, (B i).det ≠ 0) :
     ∃ p : Board D, ∀ j, (Matrix.of fun x i => B i (p i j) x).det ≠ 0 := by
-  obtain ⟨a,ha⟩ := nonzero (to_count counts) B hB
+  obtain ⟨a,ha⟩ := nonzero ThreeMarks.count B hB
   have bw (i : D) : B i * (B i)⁻¹ = 1 := mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr (hB i))
   exact extract B _ (mask B _ bw a) (mul_ne_zero (prod_ne_zero_iff.mpr fun i _ => hB i) ha)
 
