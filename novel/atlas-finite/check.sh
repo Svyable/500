@@ -31,6 +31,7 @@ compile NineInput
 compile RotaMarks
 python3 check_marks.py
 compile ThreeCuts
+compile RotaUnits
 python3 - "$out" <<'PY'
 import pathlib, re, sys
 logs = "\n".join(p.read_text() for p in pathlib.Path(sys.argv[1]).glob("*.log"))
@@ -55,6 +56,7 @@ required.update(["Atlas.HotSpots.alternatives","Atlas.HotSpots.entire_family"])
 required.update(["Atlas.Tri.from_exclusion","Atlas.Tri.eleven_of_exclusion","Atlas.Tri.twelve_of_exclusion"])
 required.update(["Atlas.Rota.Marks.repeated_root","Atlas.Rota.Marks.rigid","Atlas.Rota.Marks.nonvanishing","Atlas.Rota.Marks.witness","Atlas.Rota.Marks.uniform","Atlas.Rota.Marks.normalize","Atlas.Rota.Marks.uniform_p"])
 required.update(["Atlas.Tri.four","Atlas.Tri.light_heavy_light","Atlas.Tri.split40","Atlas.Tri.seed13"])
+required.update(["Atlas.Rota.Units.two","Atlas.Rota.Units.three"])
 if required - found:
     raise SystemExit(f"Missing audit output: {required-found}")
 pathlib.Path(sys.argv[1],"targets.txt").write_text(" ".join(sorted(required))+"\n")
