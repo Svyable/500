@@ -2,12 +2,13 @@
 
 **Statement (frozen).** `e(n,s)` is the maximum size of a family
 `F ⊆ 2^[n]` with no `s` pairwise disjoint members. Claim:
-`e(14,4) = 15992`. Here `n = 3s+2`, beyond Kupavskii–Sokolov's
-complete solution for `n ≤ 3s` (arXiv:2511.21628) and outside
-Chi–Kupavskii–Sokolov–Wang's large-`s` solution (arXiv:2612.09792,
-Dec 6 2026; `m = 3` open in general there). No prior source stating
-`e(14,4)` was found in the Dec 13 2026 search — **candidate-novel,
-priority audit still owed**.
+`e(14,4) = 15992`.
+
+**Prior art.** [Frankl–Kupavskii, Theorem 1](https://arxiv.org/html/1701.04107v2#S1.Thmtheorem1)
+already proves this value, with the same attaining family. Their formula for
+`n = sm+s−2` at `s=4, m=3` gives
+`binom(13,2) + ∑_{k=4}^{14} binom(14,k) = 78 + 15914 = 15992`.
+The proof here is a Lean formalization by an exact finite certificate, not a new exact value.
 
 **Construction (lower bound).** `P = {E ⊆ [14] : |E| + |E ∩ {0}| ≥ 4}`,
 the `P(m,s,ℓ)` weighted family (`m=3, s=4, ℓ=2`). `|P| = 15992`
@@ -19,8 +20,7 @@ Boundary neighbours (checked in `check_e14.py`): the size-only family
 `{|E| ≥ 4}` has `15914 < 15992`. The naive clone of the e13
 construction, two special points `{E : |E| + |E ∩ {0,1}| ≥ 4}`, has
 `16059` members but ground weight `16` and **does** contain a
-4-matching, e.g. `{0,2,3}, {1,4,5}, {6,7,8,9}, {10,11,12,13}` — so
-exactly one special point is forced at `n=14`.
+4-matching, e.g. `{0,2,3}, {1,4,5}, {6,7,8,9}, {10,11,12,13}` — this two-special construction is not extremal.
 
 **Upper bound (certificate).** By (i,j)-compression some extremal
 family is shifted; upward closure is *not* needed. Only masks of
@@ -69,6 +69,6 @@ triples likewise closed the last gap).
   (PR #34); certificate and constants re-derived and kernel-checked
   here — the clone inherits the plan, not the status.
 
-**Label.** SOLVED `e(14,4) = 15992`, unconditional Lean,
-candidate-novel (priority audit caveat). No Palomar/upstream
-submission.
+**Scope.** Unconditional Lean proof of a previously known value. The
+theorem establishes the optimum and an attaining family, not the
+classification of all maximizers. No Palomar/upstream submission.
