@@ -14,3 +14,21 @@ name = "Lower"
 
 [[lean_lib]]
 name = "Rate"
+
+[[lean_lib]]
+name = "Boxes"
+
+[[lean_lib]]
+name = "Fans"
+
+[[lean_lib]]
+name = "Core"
+
+[[lean_lib]]
+name = "Pressure"
+
+[[lean_lib]]
+name = "Repeat"
+
+[[lean_lib]]
+name = "Counterexample"

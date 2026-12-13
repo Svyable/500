@@ -24,6 +24,13 @@ pairwise distances strictly greater than $7n/50$. This is `beats_iff` in
 gives equivalent upper bounds up to a constant factor (`far_iff`).
 Neither reduction establishes an improved base or determines the rate.
 
+## Partial boxes and repeated rainbow sets
+
+[The next reduction](Repetition.md) uses the 14% condition to force
+exponentially many partners with repeated rainbow sets around every
+surviving word. It proves an upper base of 1.49925 under a multiplicity
+cap and gives a Lean counterexample to deriving that cap from distance alone.
+
 ## What changes in the argument
 
 [Mergen, Theorem 1 and Remark 1](https://www.gokhanmergen.com/agentic-information-theory/papers/trifferent-fourier-support-rank.pdf)
@@ -103,6 +110,6 @@ No priority claim is made.
 
 Run `bash check.sh` with elan and Python 3. Lean 4.36.0 and Mathlib
 `fc4f59e577feb1a4956671bc04ac18aaaf8cd842` are pinned. The script
-compiles in a fresh directory with warnings as errors, checks 14 axiom
+compiles in a fresh directory with warnings as errors, checks 31 axiom
 reports, runs leanchecker on each module and executes the small finite
 controls. The tests are independent of the Lean proofs.

@@ -52,3 +52,39 @@ require((50*4000)**50 > 5996**50 * 7**7 * 43**43)
 require(4*(81**4*25**15)**25 <= (81**15)**25)
 require(4*(81**4*25**15)**24 > (81**15)**24)
 print(f"PASS: {total} trifferent sets of lengths 0–2, tetracode, negative and boundary controls")
+
+
+def partial_box_controls():
+    from itertools import permutations
+    for s in range(16):
+        off = [i for i in range(4) if not (s >> i & 1)]
+        qs = list(product(range(3), repeat=len(off)))
+        hits = {x: {q for q in qs if all(q[j] != x[i] for j, i in enumerate(off))}
+                for x in tetra}
+        for x in tetra:
+            require(len(hits[x]) == 2**len(off))
+            require(sum(len(hits[x] & hits[y]) for y in tetra if x != y) <= 16)
+        for x, y, z in permutations(tetra, 3):
+            a = support(x, y) & ~s
+            b = support(x, z) & ~s
+            c = support(y, z) & ~s
+            joint = hits[x] & hits[y] & hits[z]
+            require(len(hits[x] & hits[y]) == 2**(len(off) - a.bit_count()))
+            if a & b & c:
+                require(not joint)
+            else:
+                extra = (b & ~a).bit_count()
+                require(len(joint) * 2**extra == len(hits[x] & hits[y]))
+                if a.bit_count() <= b.bit_count():
+                    require(c.bit_count() <= 2*extra)
+    for n in range(400, 800):
+        require(2*(n//20 + n//100 + 2) + n//100 <= 7*n//50)
+        require(n//8 + n//100 + 2 <= 7*n//50)
+    require(2*12000**796*4000**4 <= 11994**796*5997**4)
+    require(3**13 - 1 > 2**20 > 2**16)
+    require(4*comb(13, 2) + 28 + 60 == 400)
+    require(min(12*3 + 28, (2*12-1)*3, 60) > 56)
+    print("PASS: partial mask intersections, orientation, rounding and witness parameters")
+
+
+partial_box_controls()

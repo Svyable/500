@@ -17,15 +17,18 @@ fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export LEAN_PATH="$work:${LEAN_PATH:-}"
-for module in Projection Lower Rate; do
+for module in Projection Lower Rate Boxes Fans Core Pressure Repeat Counterexample; do
   lean -DwarningAsError=true -o "$work/$module.olean" "$module.lean" | tee -a "$work/log"
 done
 for name in anchor_bound expurgate volume projection degree charged exact_support distance \
-    lower rate_transfer same_rate entropy_test far_iff beats_iff; do
+    lower rate_transfer same_rate entropy_test far_iff beats_iff \
+    extra_count triangle_bits partial_packing rare_bound collision many peel \
+    discard fans_everywhere core_bound pressure_iff strict_pressure_iff \
+    repeat_set repeated sparse_bound sparse_beats Example400.witness; do
   grep -Fxq "'ProofAtlas500.Trifference.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$work/log"
 done
-echo 'All 14 standard-axiom checks passed'
-for module in Projection Lower Rate; do
+echo 'All 31 standard-axiom checks passed'
+for module in Projection Lower Rate Boxes Fans Core Pressure Repeat Counterexample; do
   leanchecker --verbose "$module"
 done
 python3 -O test.py
