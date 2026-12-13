@@ -13,3 +13,9 @@ for name in no_aligned no_shifted no_regular_cover Arc.no_ternary_arc singleton_
     grep -Ex ".*depends on axioms: \\[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\\]"
 done
 python3 -O example.py
+lake env lean -DwarningAsError=true Residual.lean | tee "$audit"
+for name in residual_counts uniform_gram_fails residual_collapse; do
+  grep -E "'ProofAtlas500.Plane12Residual.$name' (does not depend on any axioms|depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\])" "$audit" >/dev/null
+  echo "axioms ok: $name"
+done
+python3 -O check_residual.py
