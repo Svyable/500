@@ -1,4 +1,67 @@
-# Rota in dimension six over fields of characteristic five
+# Rank-six Rota and a last-pair test over every field
+
+**Unrestricted inputs.** [Large.lean](Large.lean) proves
+`ThreeMarks.away_basis` for six ordered vector bases whenever
+$2\ne 0$ and $3\ne 0$ in the field. The signed sum with no marked
+cells is $199065600=2^{15}3^5 5^2$. Lean derives it from the certified
+three-mark tensor by contracting with three identity matrices. The
+separate characteristic-five proof below covers the factor of five.
+
+**All fields, including characteristics two and three.**
+[Adapted.lean](Adapted.lean) proves `LastPair.adapted_basis` when
+any four bases are adapted to a common complete flag. Concretely,
+in one coordinate system, reorder the vectors of each of those bases
+independently so their row matrices are lower triangular with nonzero
+diagonals. The other two bases are arbitrary. [Bridge.lean](Bridge.lean)
+also proves an online version, `LastPair.flag_online`. The four adapted
+placements are fixed cyclic shifts. The fifth permutation can be chosen
+even before seeing the sixth basis.
+
+**Open here.** The unrestricted vector problem in characteristics two
+and three is unresolved. By `LastPair.obstruction`, a counterexample
+must make the test below zero for every row order and every layout of
+the first four rows. Finding one nonzero test for each input would
+suffice. Vanishing alone does not establish failure of Rota.
+
+## Why keeping only even permutations helps
+
+Fix a square array with two open rows $a,b$. For destination $j$ let
+$W_j(r,t)$ be its determinant after inserting standard vectors $e_r,e_t$
+in these rows, with vectors as columns of the determinant. If $X$ is
+the penultimate basis written in rows and $p$ is its placement, set
+
+$$N_X(p)_{tj}=(X W_j)_{p(j),t},\qquad
+H(X)=\sum_{p\text{ even}}\det N_X(p).$$
+
+1. [Parity.lean](Parity.lean) shows that the unsigned sum over all
+   permutations vanishes. Inclusion-exclusion reduces this to matrices
+   formed by inserting one common vector in all destinations. Every
+   resulting normal annihilates that vector. Thus the signed sum equals
+   $2H(X)$. Exchanging the two determinant expansions shows that the
+   signed sum transforms by $\det X$.
+2. [Pair.lean](Pair.lean) proves $H(X)=\det(X)H(I)$ over any
+   commutative ring. It first uses generic entries over an integer
+   polynomial ring, cancels two there, then specializes the identity.
+   Over a field, if $H(I)\ne 0$, some even $p$ makes $N_X(p)$
+   invertible. Given any final basis $Y$, a nonzero term in
+   $\det(Y N_X(p))$ completes all columns. This argument works in
+   any finite dimension with two distinct open positions.
+3. [Cycle.lean](Cycle.lean) gives a sufficient support test in dimension
+   six. Write $s(j)=j+1$ modulo six, using ordinary integer weights
+   $0,\dots,5$. Require $W_j(j,s(j))\ne 0$. Each nonzero
+   $W_j(r,t)$ must have $r+t\ge j+s(j)$, with equality only if
+   $r\in\{j,s(j)\}$. In a surviving determinant term, both the
+   $r$ and $t$ lists are permutations, so all six inequalities are
+   equalities. The first permutation must be the identity or the
+   six-cycle. Only the identity is even. This leaves one nonzero term.
+4. [Flag.lean](Flag.lean) checks these inequalities for row $i=0,1,2,3$
+   placed at labels $j+i+2$ modulo six. Each triangular row contributes
+   at most its label to the coordinate weight in a determinant term.
+   The diagonal term survives uniquely at the prescribed pair.
+   `LastPair.separation` checks that in characteristic two the signed
+   sum is zero on this very layout while $H(I)$ is nonzero.
+
+## Characteristic five
 
 **Theorem.** Let $V$ be a six-dimensional vector space over any field
 of characteristic five. Given six ordered bases, one may permute the

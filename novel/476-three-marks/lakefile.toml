@@ -1,6 +1,6 @@
 name = "threemarks"
 version = "0.1.0"
-defaultTargets = ["Online","Basis"]
+defaultTargets = ["Online","Basis","Bridge","Adapted"]
 
 [[require]]
 name = "mathlib"
@@ -65,3 +65,24 @@ name = "Verified"
 
 [[lean_lib]]
 name = "Basis"
+
+[[lean_lib]]
+name = "Parity"
+
+[[lean_lib]]
+name = "Pair"
+
+[[lean_lib]]
+name = "Cycle"
+
+[[lean_lib]]
+name = "Flag"
+
+[[lean_lib]]
+name = "Large"
+
+[[lean_lib]]
+name = "Bridge"
+
+[[lean_lib]]
+name = "Adapted"

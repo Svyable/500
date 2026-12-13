@@ -69,9 +69,10 @@ in a specified fourth row suffices. The general conjecture remains open.
 partitions with no common block for a sum of two rank-three matroids.
 The general construction works for any positive number of rank-three summands.
 
-[Three marks in characteristic five](novel/476-three-marks/) proves
-Rota’s basis conjecture for six vector bases over any field of
-characteristic five in Lean. The first three bases may be placed
-together, then each remaining basis on arrival. Lean checks the
-sixteen signed counts by a symmetry reduction to 127 nonterminal
-states. The general matroid conjecture remains open.
+[Rank-six vector bases](novel/476-three-marks/) proves Rota in Lean
+over fields of characteristic other than two and three. The
+characteristic-five case uses sixteen signed counts certified on 127
+nonterminal states. Over **every** field the proof also covers four
+bases adapted to one complete flag and two arbitrary bases, placed
+one at a time. The unrestricted cases in characteristics two and
+three remain open here. The general matroid conjecture remains open.
