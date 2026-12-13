@@ -595,3 +595,4 @@ theorem wallB (new : Nat → Nat) (hf : SchurFree new 539)
 #print axioms wallB
 
 end SchurRepair
+
