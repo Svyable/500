@@ -1,3 +1,4 @@
+import Universal
 import Endgame
 import Summit
 
@@ -39,3 +40,12 @@ import Summit
 #print axioms PrimePatterns.Summit.dichotomy
 #print axioms PrimePatterns.Summit.fixed_tolerance
 #print axioms PrimePatterns.Summit.incompatible
+#print axioms PrimePatterns.Selection.append_block
+#print axioms PrimePatterns.Selection.templates
+#print axioms PrimePatterns.Selection.universal_exists
+#print axioms PrimePatterns.Selection.resilient
+#print axioms PrimePatterns.Selection.along_iff
+#print axioms PrimePatterns.Selection.single_sequence
+#print axioms PrimePatterns.Selection.single_iff_tuples
+#print axioms PrimePatterns.Selection.upgrade
+#print axioms PrimePatterns.Selection.single_iff_exact

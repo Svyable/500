@@ -1,11 +1,37 @@
 # Atlas 391 · Prime tuples in short intervals
 
-Two unconditional results change the reductions in [prime patterns](../015-prime-patterns/).
+Three unconditional results change the reductions in [prime patterns](../015-prime-patterns/).
 
+* One sequence of admissible sets works simultaneously for every target set of natural numbers. Approximate hits on that sequence characterize exact hits of all finite admissible patterns.
 * The qualitative prime tuple conjecture is equivalent to a test on short intervals. The tested shift can be zero. The interval can be as short as $k$ times a power of $\lfloor\log_2 k\rfloor$ whose exponent grows arbitrarily slowly.
 * A set of 43,725 admissible offsets fits in $[1,515619]$, with a surplus of at least 1,018 over the prime count. A **conditional** consequence is that one fixed tolerance, a missed fraction of at most $1/43$, would force arbitrarily many disjoint violations of #391 by at least two primes each.
 
 No shift witnessing such a violation is supplied. Both prime subadditivity and the qualitative prime tuple conjecture remain unresolved here.
+
+## One sequence works for every target set
+
+[Selection.single_sequence](Universal.lean) removes the universal quantifier over test sets. Fix **any** nonnegative integer function $e(k)$ tending to infinity. There exists one sequence $U_k$ of finite sets, chosen before the target $P\subseteq\mathbb N$ is known. For all sufficiently large $k$, the set $U_k$ is admissible, has exactly $k$ elements and lies in
+
+$$
+[1,\min(k^2, k\lfloor\log_2 k\rfloor^{e(k)})].
+$$
+
+For **every** target $P$, the following two statements are equivalent.
+
+1. Every finite admissible pattern has translates in $P$ arbitrarily far out.
+2. For every positive integer $d$ and lower bound $L$, there are $k\ge L$ and $x\ge0$ for which fewer than $k/d$ of the points of $x+U_k$ lie outside $P$.
+
+Thus even a subsequence of increasingly accurate approximate hits implies arbitrarily distant **exact** hits of every sufficiently large $U_k$ by [upgrade](Universal.lean). For the primes, [single_iff_tuples and single_iff_exact](Universal.lean) also give the equivalence with arbitrary finite positive and negative prescriptions having admissible positive part and disjoint negative part.
+
+### Why approximate hits suffice
+
+Fix $r$ and a cutoff $N$. By [resilient](Universal.lean), for **every** sufficiently large $k$, deleting **any** fewer than $k/(4\cdot8^r)$ points from $U_k$ leaves a translate $z+H$ with $z\ge N$ of **each** admissible $H\subseteq[0,r)$. The translate may depend on the pattern and on the deletion. Take the deleted points to be the offsets that miss $P$ at the tested shift. The surviving translate gives a true hit beyond $N$.
+
+The proof constructs this resilience without reference to $P$.
+
+1. [append_block](Templates.lean) uses the Chinese remainder theorem to align the missing classes of two patterns through their combined size. It puts the second block beyond the first and proves exact additivity of the count of marked points, for any marking.
+2. [templates](Templates.lean) starts with a singleton. To pass from level $n$ to $n+1$, concatenate eight translated copies of the old template, then one translated copy of each admissible subset of $[0,n+1)$. The new catalogue costs at most $(n+1)2^{n+1}\le4^{n+1}$ points. Inductively the level-$n$ template $J$ has $|J|+4^n\le2\cdot8^n$. Any marking that meets every translate of a fixed admissible $H\subseteq[0,r)$ marks at least $8^{n-r}$ of its points for $r\le n$.
+3. Pack $\lfloor k/|J|\rfloor$ whole copies into a short admissible $k$-set, with starts at least $n$. For $k\ge |J|$ the floor is at least $k/(2|J|)$. Multiplying by $8^{n-r}$ yields the uniform deletion threshold. At size $k$ choose the largest level $n\le k$ whose size and width estimates already apply. Every fixed level eventually qualifies. This is an existence proof with very large cutoffs, with no claim that the sets are nested or efficient to construct.
 
 ## How small can the test be?
 
@@ -86,4 +112,4 @@ The search began with 524,288 positions, reserving a common central residue for 
 * [verify.py](verify.py) reads the Lean numeral, sieves the primes, checks all 4,555 omitted classes through 43,725 and rejects two corrupted omission certificates.
 * [thinning.cpp](thinning.cpp) checks every endpoint pair for this pattern and verifies the retained 42,707 points against every interval with capacity $\max(1,\pi(\text{width}))$. Shortening a nonempty interval to its extreme points can only reduce capacity. The exact optimum of 1,018 deletions and the absence of any better interior surplus fraction use this **computational** check. Lean proves the lower bound.
 
-Run `bash check.sh` here with elan, Python 3 and a C++17 compiler. It uses the sibling project's pinned Lean 4.36.0 and Mathlib revision, rebuilds the modules in a temporary directory with warnings as errors, checks the 38 [audit entries](Audit.lean), replays the modules and runs both Lean's checker and Lean4Lean on the exported proof dependencies.
+Run `bash check.sh` here with elan, Python 3 and a C++17 compiler. It uses the sibling project's pinned Lean 4.36.0 and Mathlib revision, rebuilds the modules in a temporary directory with warnings as errors, checks the 47 [audit entries](Audit.lean), replays the modules and runs both Lean's checker and Lean4Lean on the exported proof dependencies.
