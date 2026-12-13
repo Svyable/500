@@ -6,8 +6,10 @@ trap 'rm -rf "$out"' EXIT
 export LEAN_PATH="$out"
 lean --version | grep -F 'version 4.36.0'
 if grep -nE '\b(sorry|admit|axiom|native_decide|unsafe)\b' -- *.lean; then exit 1; fi
+mods=()
 compile() {
   local name=$1
+  mods+=("$name")
   lean -DwarningAsError=true -o "$out/$name.olean" "$name.lean" | tee "$out/$name.log"
 }
 compile Rectangle
@@ -48,3 +50,8 @@ if required - found:
     raise SystemExit(f"Missing audit output: {required-found}")
 print(f"Audited {len(found)} declarations")
 PY
+bin="$(lean --print-prefix)/bin"
+"$bin/leanchecker" -v "${mods[@]}"
+echo 'Kernel replay passed'
+"$bin/lean4lean" -v "${mods[@]}"
+echo 'Lean4Lean replay passed'
