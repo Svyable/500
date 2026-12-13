@@ -33,3 +33,7 @@ Core and Geometry use arbitrary types. A finite cover is an explicit list, possi
 Horizons proves rational identities. Here p is a positive scale standing in for π, h models H², and v models HR in units c=1. The rational results do not instantiate irrational π. The sign convention assumes flat expanding or contracting radial factors v±1 up to positive normalization. It tests local trapping only. No event horizon, Einstein equation, entropy prescription or actual cosmic geometry is derived. When Λ is fixed and positive the product test simply tracks I. The time-dependent rescaling does not establish degeneracy once a factor is independently measured.
 
 Balance uses signed integer accounts. Periodic flux means matching the two endpoint fluxes on a discrete segment. No premise equating information to a gravitational source has been supplied. The constructive ledger need not be nonnegative or bounded. The capacity bound uses a separate upper bound and minimum production assumption. Finite entropy alone is not a finite-state hypothesis.
+
+## Joint memory threshold
+
+[Joint.md](Joint.md) gives the exact hidden-state cost for arbitrary prescribed visible traces under either transport symmetry or synchronized stopping. It includes a sharp countermodel when both conditions are removed.
