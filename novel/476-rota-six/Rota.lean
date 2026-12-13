@@ -980,6 +980,48 @@ theorem repair_usable (hr : Rows M) (L : Layout) (c : I)
 #print axioms repair_usable
 
 
+/-- These are local independence tests on sets of size five only.
+For each actual swap all six Y extensions at the pivot must be
+independent, and at least four X extensions at the partner. -/
+def Nearby (M : Matroid Point) (L : Layout) (c : I) : Prop :=
+  ∀ r k, c ≠ k →
+    (∀ y, M.Indep (insert (5,y) (first (atCol (twist L c r k) c)))) ∧
+    ∃ S : Finset I, 4 ≤ S.card ∧ ∀ x ∈ S,
+      M.Indep (insert (4,x) (first (atCol (twist L c r k) k)))
+
+theorem usable_of_nearby (hr : Rows M) {L : Layout} {c : I} (localFive : Nearby M L c) :
+    Usable M L c := by
+  intro r k ck
+  obtain ⟨left,S,size,right⟩ := localFive r k ck
+  constructor
+  · intro y
+    obtain ⟨x,hx⟩ := addRow hr (left y) (by simp +decide [first]) 4
+    exact ⟨x,full hr hx (by simp +decide [first])⟩
+  · intro f hf b
+    obtain ⟨u,hu,eq⟩ : ∃ u ∈ S, f u = b := by
+      by_contra! h
+      have inc : S ⊆ (fiber f b)ᶜ := fun u hu =>
+        mem_compl.mpr fun he => h u hu (mem_filter.mp he).2
+      have := card_le_card inc
+      rw [card_compl,hf b,Fintype.card_fin] at this
+      omega
+    obtain ⟨w,hw⟩ := addRow hr (right u hu) (by simp +decide [first]) 5
+    refine ⟨u,w,eq,?_⟩
+    unfold boards completion
+    rw [Set.insert_comm]
+    exact full hr hw (by simp +decide [first])
+
+/-- Local rank-six theorem. The first four rows change by at most one
+swap in one row, and the two final permutations complete every column. -/
+theorem rota_nearby (hr : Rows M) (L : Layout) (c : I)
+    (blocks : ∀ j, Blocks (boards M L j)) (localFive : Nearby M L c) :
+    ∃ (r : Fin 4) (k : I) (p q : Equiv.Perm I), ∀ j : I,
+      M.IsBase {(4,p j),(5,q j), (0,twist L c r k 0 j), (1,twist L c r k 1 j),
+        (2,twist L c r k 2 j), (3,twist L c r k 3 j)} :=
+  repair_usable hr L c blocks (usable_of_nearby hr localFive)
+
+#print axioms rota_nearby
+
 /-- All prefixes remain independent after one extension in either
 of the two unused rows. No assertion about two extensions at once. -/
 def Five (M : Matroid Point) : Prop :=
@@ -988,20 +1030,9 @@ def Five (M : Matroid Point) : Prop :=
 
 private theorem usable_of_five (hr : Rows M) (h5 : Five M) (L : Layout) (c : I) :
     Usable M L c := by
+  apply usable_of_nearby hr
   intro r k _
-  constructor
-  · intro y
-    let a := atCol (twist L c r k) c
-    obtain ⟨x,hx⟩ := addRow hr (h5 a y).2 (by simp +decide [first]) 4
-    exact ⟨x,full hr hx (by simp +decide [first])⟩
-  · intro f hf b
-    obtain ⟨u,hu⟩ := hit hf b
-    let a := atCol (twist L c r k) k
-    obtain ⟨w,hw⟩ := addRow hr (h5 a u).1 (by simp +decide [first]) 5
-    refine ⟨u,w,hu,?_⟩
-    change M.IsBase (insert (4,u) (insert (5,w) (first a)))
-    rw [Set.insert_comm]
-    exact full hr hw (by simp +decide [first])
+  exact ⟨fun y => (h5 _ y).2,univ,by simp,fun u _ => (h5 _ u).1⟩
 
 /-- Only the six starting boards need the two blocks. -/
 theorem rota_five (hr : Rows M) (h5 : Five M) (L : Layout)
