@@ -16,7 +16,7 @@ python3 - "$log" <<'PY'
 import re,sys
 from pathlib import Path
 log=Path(sys.argv[1]).read_text()
-names=["shift_sum_frobenius_iterate","power_dilated_sum","four_point_cover","four_point_not_period_four","branch_lift","skip_lift","digit_shape_cover","digit_family_common","shift_sum_frobenius","fourMask_binary"]
+names=["shift_sum_frobenius_iterate","power_dilated_sum","four_point_cover","four_point_not_period_four","branch_lift","skip_lift","digit_shape_cover","digit_family_common","shift_sum_frobenius","fourMask_binary","interval_separated","interval_step","interval_multiples","interval_residue","skip_to_intervals","skip_residue_necessary","branch_descend","skip_descend","digit_shape_iff","digit_family_recognition"]
 allowed={"propext","Classical.choice","Quot.sound"}
 assert "declaration uses 'sorry'" not in log
 for n in names:

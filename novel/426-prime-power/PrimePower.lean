@@ -278,3 +278,234 @@ end Atlas426.Power
 
 #print axioms Atlas426.Power.shift_sum_frobenius
 #print axioms Atlas426.Power.fourMask_binary
+
+namespace Atlas426.Power
+
+def IntervalCover (p : ℤ) (S : Set ℤ) : Prop :=
+  ∀ t : ℤ, ∃! s : ℤ, s∈S ∧ s≤t ∧ t<s+p
+
+theorem interval_separated (p : ℤ) (hp : 0<p) (S : Set ℤ)
+    (h : IntervalCover p S) (s u : ℤ) (hs : s∈S) (hu : u∈S)
+    (hlt : s<u) : s+p≤u := by
+  by_contra hn
+  obtain ⟨v,hv,uniq⟩ := h u
+  have h1 := uniq s ⟨hs,by omega,by omega⟩
+  have h2 := uniq u ⟨hu,by omega,by omega⟩
+  omega
+
+theorem interval_step (p : ℤ) (hp : 0<p) (S : Set ℤ)
+    (h : IntervalCover p S) (s : ℤ) (hs : s∈S) :
+    s+p∈S ∧ s-p∈S := by
+  constructor
+  · obtain ⟨u,hu,_⟩ := h (s+p)
+    have hlt : s<u := by omega
+    have hsep := interval_separated p hp S h s u hs hu.1 hlt
+    have he : u=s+p := by omega
+    exact he ▸ hu.1
+  · obtain ⟨u,hu,_⟩ := h (s-1)
+    have hlt : u<s := by omega
+    have hsep := interval_separated p hp S h u s hu.1 hs hlt
+    have he : u=s-p := by omega
+    exact he ▸ hu.1
+
+theorem interval_multiples (p : ℤ) (hp : 0<p) (S : Set ℤ)
+    (h : IntervalCover p S) (s : ℤ) (hs : s∈S) (n : ℤ) :
+    s+p*n∈S := by
+  have hpos (m : ℕ) : s+p*(m:ℤ)∈S := by
+    induction m with
+    | zero => simpa using hs
+    | succ m ih =>
+      rw [Int.natCast_succ,Int.mul_add,Int.mul_one,← add_assoc]
+      exact (interval_step p hp S h _ ih).1
+  have hneg (m : ℕ) : s-p*(m:ℤ)∈S := by
+    induction m with
+    | zero => simpa using hs
+    | succ m ih =>
+      rw [Int.natCast_succ,Int.mul_add,Int.mul_one]
+      have he : s-(p*(m:ℤ)+p)=s-p*(m:ℤ)-p := by omega
+      rw [he]
+      exact (interval_step p hp S h _ ih).2
+  cases n with
+  | ofNat n => exact hpos n
+  | negSucc n =>
+    rw [Int.negSucc_eq,Int.mul_neg,← sub_eq_add_neg]
+    simpa using hneg (n+1)
+
+theorem interval_residue (p : ℤ) (hp : 0<p) (S : Set ℤ)
+    (h : IntervalCover p S) (s u : ℤ) (hs : s∈S) (hu : u∈S) :
+    u%p=s%p := by
+  let n := (u-s)/p
+  let v := s+p*n
+  have hv : v∈S := interval_multiples p hp S h s hs n
+  have hq : p*n+(u-s)%p=u-s := Int.mul_ediv_add_emod (u-s) p
+  have hr0 := Int.emod_nonneg (u-s) (ne_of_gt hp)
+  have hrp := Int.emod_lt_of_pos (u-s) hp
+  have hle : v≤u := by dsimp [v]; omega
+  have hlt : u<v+p := by dsimp [v]; omega
+  have he : v=u := by
+    by_contra hn
+    have hsep := interval_separated p hp S h v u hv hu (by omega)
+    omega
+  rw [← he]
+  exact Int.add_mul_emod_self_left s p n
+
+def Starts (p : ℤ) (A C : Set ℤ) : Set ℤ :=
+  {s | ∃ a∈A, ∃ b∈C, s=a+p*b}
+
+/-- A missing digit turns each translated complement into consecutive
+blocks. The resulting starts tile by intervals of length p. -/
+theorem skip_to_intervals (p : ℤ) (hp : 0<p) (A C : Set ℤ)
+    (h : SetCover A (SkipComplement p C)) : IntervalCover p (Starts p A C) := by
+  intro t
+  obtain ⟨a,ha,uniq⟩ := h t
+  let b := (t-a)/p
+  let s := a+p*b
+  have hb : b∈C := ha.2
+  have hq : p*b+(t-a)%p=t-a := Int.mul_ediv_add_emod (t-a) p
+  have hr0 := Int.emod_nonneg (t-a) (ne_of_gt hp)
+  have hrp := Int.emod_lt_of_pos (t-a) hp
+  refine ⟨s,⟨⟨a,ha.1,b,hb,rfl⟩,?_,?_⟩,?_⟩
+  · dsimp [s]; omega
+  · dsimp [s]; omega
+  · intro v hv
+    rcases hv with ⟨⟨a',ha',b',hb',he⟩,hv0,hvp⟩
+    have hquot : (t-a')/p=b' := by
+      have hh : t-a'=t-v+p*b' := by omega
+      rw [hh,Int.add_mul_ediv_left _ _ (ne_of_gt hp)]
+      have hzero : (t-v)/p=0 := Int.ediv_eq_zero_of_lt (by omega) (by omega)
+      omega
+    have haC : t-a'∈SkipComplement p C := by
+      change (t-a')/p∈C
+      rwa [hquot]
+    have hae := uniq a' ⟨ha',haC⟩
+    have hbe : b'=b := by rw [← hquot,hae]
+    rw [he,hae,hbe]
+
+/-- Necessity at a missing digit: all tile elements must have the same
+residue, with no finiteness or primality assumption. -/
+theorem skip_residue_necessary (p : ℤ) (hp : 0<p) (A C : Set ℤ)
+    (h : SetCover A (SkipComplement p C)) :
+    ∃ r : ℤ, 0≤r ∧ r<p ∧ ∀ a∈A,a%p=r := by
+  obtain ⟨a,ha,_⟩ := h 0
+  let b := (0-a)/p
+  have hb : b∈C := ha.2
+  let s := a+p*b
+  have hs : s∈Starts p A C := ⟨a,ha.1,b,hb,rfl⟩
+  refine ⟨a%p,Int.emod_nonneg _ (ne_of_gt hp),Int.emod_lt_of_pos _ hp,?_⟩
+  intro x hx
+  have hu : x+p*b∈Starts p A C := ⟨x,hx,b,hb,rfl⟩
+  have he := interval_residue p hp _ (skip_to_intervals p hp A C h) s (x+p*b) hs hu
+  simpa only [s,Int.add_mul_emod_self_left] using he
+
+/-- The converse to the branch reconstruction. -/
+theorem branch_descend (p : ℤ) (hp : 0<p) (A C : Set ℤ)
+    (h : SetCover A (BranchComplement p C)) :
+    ∀ r : ℤ, 0≤r → r<p → SetCover (Fiber p r A) C := by
+  intro r hr0 hrp t
+  obtain ⟨a,ha,uniq⟩ := h (p*t+r)
+  rcases ha with ⟨ha,hC⟩
+  change (p*t+r-a)%p=0 ∧ (p*t+r-a)/p∈C at hC
+  let b := (p*t+r-a)/p
+  have hb : p*b=p*t+r-a := by
+    have he := Int.mul_ediv_add_emod (p*t+r-a) p
+    rw [hC.1,add_zero] at he
+    exact he
+  have hae : p*(t-b)+r=a := by rw [Int.mul_sub]; omega
+  refine ⟨t-b,⟨?_,?_⟩,?_⟩
+  · change p*(t-b)+r∈A
+    rwa [hae]
+  · have he : t-(t-b)=b := by omega
+    rw [he]
+    exact hC.2
+  · intro x hx
+    have he : p*t+r-(p*x+r)=p*(t-x) := by rw [Int.mul_sub]; omega
+    have hxC : p*t+r-(p*x+r)∈BranchComplement p C := by
+      change (p*t+r-(p*x+r))%p=0 ∧ (p*t+r-(p*x+r))/p∈C
+      rw [he,Int.mul_emod_right,Int.mul_ediv_cancel_left _ (ne_of_gt hp)]
+      exact ⟨rfl,hx.2⟩
+    have heq := uniq (p*x+r) ⟨hx.1,hxC⟩
+    have hm : p*x=p*(t-b) := by omega
+    exact (mul_left_cancel₀ (ne_of_gt hp)) hm
+
+theorem skip_descend (p r : ℤ) (hp : 0<p)
+    (_hr0 : 0≤r) (_hrp : r<p) (A C : Set ℤ)
+    (hres : ∀ a∈A,a%p=r) (h : SetCover A (SkipComplement p C)) :
+    SetCover (Fiber p r A) C := by
+  intro t
+  obtain ⟨a,ha,uniq⟩ := h (p*t+r)
+  let x := a/p
+  have hae : p*x+r=a := by
+    have he := Int.mul_ediv_add_emod a p
+    rwa [hres a ha.1] at he
+  have hq : (p*t+r-a)/p=t-x := by
+    have he : p*t+r-a=p*(t-x) := by rw [Int.mul_sub]; omega
+    rw [he,Int.mul_ediv_cancel_left _ (ne_of_gt hp)]
+  refine ⟨x,⟨?_,?_⟩,?_⟩
+  · change p*x+r∈A
+    rw [hae]
+    exact ha.1
+  · have hC : (p*t+r-a)/p∈C := ha.2
+    rwa [hq] at hC
+  · intro y hy
+    have he : p*t+r-(p*y+r)=p*(t-y) := by rw [Int.mul_sub]; omega
+    have hyC : p*t+r-(p*y+r)∈SkipComplement p C := by
+      change (p*t+r-(p*y+r))/p∈C
+      rw [he,Int.mul_ediv_cancel_left _ (ne_of_gt hp)]
+      exact hy.2
+    have heq := uniq (p*y+r) ⟨hy.1,hyC⟩
+    have hm : p*y=p*x := by omega
+    exact (mul_left_cancel₀ (ne_of_gt hp)) hm
+
+/-- Exact recognition theorem for a prescribed canonical digit complement.
+The converse requires a missing-digit rigidity lemma, not merely
+construction of a complement. -/
+theorem digit_shape_iff (p : ℤ) (hp : 0<p) (ds : List Bool) (A : Set ℤ) :
+    SetCover A (digitComplement p ds) ↔ DigitShape p ds A := by
+  constructor
+  · intro h
+    induction ds generalizing A with
+    | nil =>
+      obtain ⟨a,ha,uniq⟩ := h 0
+      refine ⟨a,?_⟩
+      ext b
+      constructor
+      · intro hb
+        have he := uniq b ⟨hb,by simp [digitComplement]⟩
+        simpa using he
+      · intro hb
+        have he : b=a := by simpa using hb
+        rw [he]
+        exact ha.1
+    | cons bit ds ih =>
+      cases bit with
+      | false =>
+        change SetCover A (SkipComplement p (digitComplement p ds)) at h
+        obtain ⟨r,hr0,hrp,hres⟩ := skip_residue_necessary p hp _ _ h
+        exact ⟨r,hr0,hrp,hres,ih _ (skip_descend p r hp hr0 hrp _ _ hres h)⟩
+      | true =>
+        change SetCover A (BranchComplement p (digitComplement p ds)) at h
+        intro r hr0 hrp
+        exact ih _ (branch_descend p hp _ _ h r hr0 hrp)
+  · exact digit_shape_cover p hp ds A
+
+theorem digit_family_recognition (p : ℤ) (hp : 0<p) (ds : List Bool)
+    (D : Set (Set ℤ)) :
+    (∀ A∈D,SetCover A (digitComplement p ds)) ↔ ∀ A∈D,DigitShape p ds A := by
+  constructor
+  · intro h A hA
+    exact (digit_shape_iff p hp ds A).mp (h A hA)
+  · intro h A hA
+    exact (digit_shape_iff p hp ds A).mpr (h A hA)
+
+end Atlas426.Power
+
+#print axioms Atlas426.Power.interval_separated
+#print axioms Atlas426.Power.interval_step
+#print axioms Atlas426.Power.interval_multiples
+#print axioms Atlas426.Power.interval_residue
+#print axioms Atlas426.Power.skip_to_intervals
+#print axioms Atlas426.Power.skip_residue_necessary
+#print axioms Atlas426.Power.branch_descend
+#print axioms Atlas426.Power.skip_descend
+#print axioms Atlas426.Power.digit_shape_iff
+#print axioms Atlas426.Power.digit_family_recognition
