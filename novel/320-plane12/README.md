@@ -1,5 +1,7 @@
 # Atlas 320 · A ternary obstruction in order 12
 
+See [nine-flat completion, the exact eight-flat example and the spread obstruction](SPREAD.md) for the latest results.
+
 See also [the ten-subplane bound and equality reconstruction](SUBPLANES.md) and [the residual matrix calculation](RESIDUAL.md).
 
 **Result.** An order-12 projective plane cannot contain a degree-three

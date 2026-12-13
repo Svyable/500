@@ -24,3 +24,4 @@ for module in Subplanes Residual ResidualDesign; do
   leanchecker --verbose "$module"
 done
 python3 -O equality.py
+bash attack.sh --built-base

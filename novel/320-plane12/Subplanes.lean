@@ -51,7 +51,7 @@ theorem total (S : Finset P) :
     ∑ x ∈ S, D.r x = ∑ A ∈ D.planes, ((S ∩ A).card : ℤ) :=
   incidence S D.planes
 
-private theorem atMostTwo {x y : P} (hx : x ∈ D.X) (hy : y ∈ D.X) (hne : x ≠ y) :
+theorem atMostTwo {x y : P} (hx : x ∈ D.X) (hy : y ∈ D.X) (hne : x ≠ y) :
     ((D.through x).filter fun A => y ∈ A).card ≤ 2 := by
   obtain ⟨L,⟨hl,h1,h2⟩,_⟩ := D.join x hx y hy hne
   apply le_trans _ (D.capacity L hl)
@@ -107,17 +107,17 @@ theorem triple {A B C : Finset P} (ha : A ∈ D.planes) (hb : B ∈ D.planes)
   have := (card_le_card t).trans (D.capacity _ hl)
   simp [ab,ac,bc] at this
 
-private theorem linear (S : Finset P) (f : P → ℤ) :
+theorem linear (S : Finset P) (f : P → ℤ) :
     ∑ x ∈ S, D.r x * f x = ∑ A ∈ D.planes, ∑ x ∈ S ∩ A, f x := by
   simp_rw [← sum_ite_mem]
   rw [sum_comm (s := D.planes)]
   refine sum_congr rfl fun x _ => ?_
   simp [r,through,← sum_filter]
 
-theorem moments (ht : D.planes.card = 10) :
-    (∑ x ∈ D.X, D.r x) = 130 ∧ (∑ x ∈ D.X, D.r x ^ 2) = 490 ∧
-      (∑ x ∈ D.X, D.r x ^ 3) = 1930 := by
-  have first : ∀ A ∈ D.planes, ∑ x ∈ A, D.r x = 49 := by
+theorem power_sums (t : ℤ) (ht : (D.planes.card : ℤ) = t) :
+    (∑ x ∈ D.X, D.r x) = t*13 ∧ (∑ x ∈ D.X, D.r x ^ 2) = t*(4*t+9) ∧
+      (∑ x ∈ D.X, D.r x ^ 3) = t*((t+6)*t+3*t+3) := by
+  have first : ∀ A ∈ D.planes, ∑ x ∈ A, D.r x = 4*t+9 := by
     intro A ha
     rw [D.total]
     calc
@@ -127,16 +127,16 @@ theorem moments (ht : D.planes.card = 10) :
         · subst B
           simp [D.thirteen A ha]
         · simp [e,D.four _ (D.pair A ha B hb (Ne.symm e))]
-      _ = 49 := by simp [sum_add_distrib,ha,ht]
-  have second : ∀ A ∈ D.planes, ∑ x ∈ A, D.r x * D.r x = 193 := by
+      _ = 4*t+9 := by simp [sum_add_distrib,ha,ht]; ring
+  have second : ∀ A ∈ D.planes, ∑ x ∈ A, D.r x * D.r x = (t+6)*t+3*t+3 := by
     intro A ha
     rw [D.linear A D.r]
     calc
-      _ = ∑ B ∈ D.planes, (16 + if B = A then (33 : ℤ) else 0) := by
+      _ = ∑ B ∈ D.planes, (t+6 + if B = A then (3*t+3 : ℤ) else 0) := by
         refine sum_congr rfl fun B hb => ?_
         by_cases e : B = A
         · subst B
-          simp [first A ha]
+          simp [first A ha]; ring
         rw [D.total]
         have ab := Ne.symm e
         calc
@@ -152,8 +152,8 @@ theorem moments (ht : D.planes.card = 10) :
               simp [e,
                 D.four _ (D.pair A ha B hb ab)]
             simp only [ite_eq_right ca,ite_eq_right cb,D.triple ha hb hc ab (Ne.symm ca) (Ne.symm cb)]; norm_num
-          _ = _ := by simp [sum_add_distrib,ha,hb,ht,e]
-      _ = 193 := by simp [sum_add_distrib,ha,ht]
+          _ = _ := by simp [sum_add_distrib,ha,hb,ht,e]; ring
+      _ = (t+6)*t+3*t+3 := by simp [sum_add_distrib,ha,ht]; ring
   refine ⟨?_,?_,?_⟩
   · rw [D.total]
     exact (sum_congr rfl fun A ha => show ((D.X ∩ A).card : ℤ) = 13 by
@@ -161,12 +161,17 @@ theorem moments (ht : D.planes.card = 10) :
   · simp_rw [pow_two]
     rw [D.linear D.X D.r]
     exact (sum_congr rfl fun A ha => (by rw [inter_eq_right.mpr (D.sub A ha)]; exact first A ha :
-      ∑ x ∈ D.X ∩ A, D.r x = 49)).trans (by simp [ht])
+      ∑ x ∈ D.X ∩ A, D.r x = 4*t+9)).trans (by simp [ht])
   · have cube (v : ℤ) : v ^ 3 = v * (v * v) := by ring
     simp_rw [cube]
     rw [D.linear D.X (fun x => D.r x * D.r x)]
     exact (sum_congr rfl fun A ha => (by rw [inter_eq_right.mpr (D.sub A ha)]; exact second A ha :
-      ∑ x ∈ D.X ∩ A, D.r x * D.r x = 193)).trans (by simp [ht])
+      ∑ x ∈ D.X ∩ A, D.r x * D.r x = (t+6)*t+3*t+3)).trans (by simp [ht])
+
+theorem moments (ht : D.planes.card = 10) :
+    (∑ x ∈ D.X, D.r x) = 130 ∧ (∑ x ∈ D.X, D.r x ^ 2) = 490 ∧
+      (∑ x ∈ D.X, D.r x ^ 3) = 1930 := by
+  simpa using D.power_sums 10 (by omega)
 
 /-- On an uncovered point's pencil, every plane contributes once per line. -/
 private theorem line_sum {x : P} (ht : D.planes.card = 10) (hz : D.r x = 0)

@@ -1,5 +1,7 @@
 # The ten-subplane bound for a 40-point design
 
+[Follow-up work](SPREAD.md) proves uniqueness of the tenth flat and gives an exact eight-flat example. The spread search addresses the ambient-plane case.
+
 [ProofAtlas #320](https://www.proofatlas.ai/open-problems/) asks about
 non-prime-power orders, including order 12. The [order-12 question](https://theoremdb.org/statements/projective-plane-order-12/)
 remains open. This result concerns the subplane route to that question.
