@@ -37,3 +37,7 @@ Balance uses signed integer accounts. Periodic flux means matching the two endpo
 ## Joint memory threshold
 
 [Joint.md](Joint.md) gives the exact hidden-state cost for arbitrary prescribed visible traces under either transport symmetry or synchronized stopping. It includes a sharp countermodel when both conditions are removed.
+
+## Randomness, noisy decoding and coherent evolution
+
+[Frontiers.md](Frontiers.md) ranks the new results and separates the score, terminal-label and joint visit-decoding assumptions.

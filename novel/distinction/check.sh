@@ -10,7 +10,7 @@ cp *.lean "$tmp/"
 checker="$(lean --print-prefix)/bin/leanchecker"
 cd "$tmp"
 export LEAN_PATH="$tmp"
-for mod in Core Geometry Horizons Balance Joint Contrast; do
+for mod in Core Geometry Horizons Balance Joint Contrast Rotation Quantum ClassicalCost Capacity Frames Noise Tradeoff Trine; do
   lean -j1 -DwarningAsError=true -o "$mod.olean" "$mod.lean"
   "$checker" "$mod"
   echo "replayed $mod"
@@ -19,10 +19,10 @@ done
 python3 - <<'PY'
 import re,pathlib
 names=[]
-for f in ['Core','Geometry','Horizons','Balance','Joint','Contrast']:
-    ns = 'Distinction.Joint.' if f in ('Joint','Contrast') else 'Distinction.'
+for f in ['Core','Geometry','Horizons','Balance','Joint','Contrast','Rotation','Quantum','ClassicalCost','Capacity','Frames','Noise','Tradeoff','Trine']:
+    ns = re.search(r'^namespace (\S+)',pathlib.Path(f+'.lean').read_text(),re.M)[1]+'.'
     names.extend(ns + n for n in re.findall(r'^theorem (\w+)',pathlib.Path(f+'.lean').read_text(),re.M))
-assert len(names)>=65 and len(names)==len(set(names))
+assert len(names)>=122 and len(names)==len(set(names))
 with open('Audit.lean','a') as out:
     for name in names: print('#print axioms '+name,file=out)
 PY
