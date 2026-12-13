@@ -30,7 +30,7 @@ theorem Flex.reserve_at {G : Finset α → Prop} (h : Flex G) (a : α) :
   have ya : y ≠ a := by grind
   have p := h (hw.resolve_left ha) (mem_insert_of_mem hx) (mem_insert_of_mem hy) ne
     (show z ∉ insert a W by simp [e,hz])
-  rw [erase_insert_of_ne xa.symm, erase_insert_of_ne ya.symm, insert_comm z a] at p
+  rw [erase_insert_of_ne xa.symm, erase_insert_of_ne ya.symm, insert_comm z a,insert_comm z a] at p
   exact p.imp Or.inr Or.inr
 
 /-- Two valid sets can trade one of any two designated elements for one
