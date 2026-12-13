@@ -1,6 +1,6 @@
 # Atlas #426 — Coven–Meyerowitz T2 necessity
 
-**Status: CLAIM with verified independent semantic bridge; pinned donor has green public CI.** Do not mark the Atlas resolved until this branch's exact-head replay passes and the statement/dependency audit is reviewed. This is verification/transport of a prior claim, not a new proof priority claim.
+**Status: PURE as verified transport — independent exact-head replay PASS (runs 49146001984, 49146004630 at e723145), statement alignment and axiom audit pass.** Donor mathematics and priority are Jitendra Prajapati's (arXiv:2609.22280); this is verification/transport of a prior claim, not a new proof priority claim, and no external specialist acceptance is claimed.
 
 ## Exact target
 
@@ -20,7 +20,7 @@ For every nonempty finite signed integer tile F, with a single set C such that e
 
 1. `Atlas426.uniqueCover_sum` (AtlasUniqueCover.lean): explicit unique pair → nonnegative complement convolution = 1. Independently checked on Lean 4.33.1 / existing Mathlib checkout, exit 0 and exactly propext, Classical.choice, Quot.sound; no donor imports. The pinned 4.23.0 check is separate.
 2. Donor `FullCovenMeyerowitz.finite_integer_tiling_T2`: convolution → unrestricted minimum-normalized T2. Its source type and exact-head donor workflow were inspected. All-phase lower tilings, primary allocation, periodic descent and strong induction are donor mathematics, credited to Jitendra Prajapati.
-3. `Atlas426.exact_atlas426` (Atlas426.lean): combines (1) and (2), expanding PolynomialT2 and selectedOrder; uses literal signed pairs and actual integer polynomials. **Pending independent full closure replay**, not certified merely because the donor is green.
+3. `Atlas426.exact_atlas426` (Atlas426.lean): combines (1) and (2), expanding PolynomialT2 and selectedOrder; uses literal signed pairs and actual integer polynomials. **Independent full closure replay PASS**: all 35 T2 modules rebuilt from cleared outputs at donor pin 46d6973, both endpoints standard-three axioms only.
 
 Run `bash novel/426-coven-meyerowitz/check.sh /path/to/pinned/donor` after fetching the donor's pinned Mathlib cache. The workflow fetches a detached donor at the exact SHA, checks the Mathlib pin and source manifests, clears authored build outputs, rebuilds all 35 T2 mathematical modules and two donor audit suites plus the literal cyclic probe, compiles both new modules, and fails on nonstandard endpoint axioms or a missing report. Mathlib cache and Lean kernel are trusted; this is not a from-source reconstruction of Mathlib or a separate implementation of the kernel. Source-level alignment with the Atlas statement is explicit, but no external expert acceptance is claimed.
 
@@ -34,4 +34,4 @@ The donor-free bridge now proves the **equivalence** of literal unique-pair tili
 
 New audited Lean declarations: `convolution_nonempty`, `convolution_boolean`, `convolution_uniqueCover`, `uniqueCover_iff_convolution`, `singleton_uniqueCover`, `empty_not_uniqueCover`. These and the existing forward bridge compiled locally with Lean 4.33.1 against the existing Mathlib checkout, exit 0; all seven report exactly propext, Classical.choice, Quot.sound. Signed singletons are positive boundary probes and the empty tile is a negative probe.
 
-`exact_atlas426_of_cover` removes the externally supplied nonemptiness witness from the final T2 endpoint by deriving it directly from the actual tiling hypothesis. Its pinned-donor compilation and axiom audit remain pending. The replay now requires reports for all seven donor-free declarations and both full endpoints, rejecting missing reports and unexpected axioms.
+`exact_atlas426_of_cover` removes the externally supplied nonemptiness witness from the final T2 endpoint by deriving it directly from the actual tiling hypothesis. Its pinned-donor compilation and axiom audit PASS in the same replay. The replay requires reports for all seven donor-free declarations and both full endpoints, rejecting missing reports and unexpected axioms.
