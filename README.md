@@ -68,3 +68,11 @@ in a specified fourth row suffices. The general conjecture remains open.
 [Rank-three direct sums](novel/476-direct-sums/) gives twelve transversal
 partitions with no common block for a sum of two rank-three matroids.
 The general construction works for any positive number of rank-three summands.
+
+[Rank-six vector bases](novel/476-three-marks/) proves Rota in Lean
+over fields of characteristic other than two and three. The
+characteristic-five case uses sixteen signed counts certified on 127
+nonterminal states. Over **every** field the proof also covers four
+bases adapted to one complete flag and two arbitrary bases, placed
+one at a time. The unrestricted cases in characteristics two and
+three remain open here. The general matroid conjecture remains open.

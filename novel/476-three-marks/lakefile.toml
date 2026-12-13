@@ -1,0 +1,88 @@
+name = "threemarks"
+version = "0.1.0"
+defaultTargets = ["Online","Basis","Bridge","Adapted"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+
+[[lean_lib]]
+name = "Marks"
+[[lean_lib]]
+name = "Transfer"
+
+[[lean_lib]]
+name = "Reduction"
+
+[[lean_lib]]
+name = "Tensor"
+
+[[lean_lib]]
+name = "Link"
+
+[[lean_lib]]
+name = "Freeze"
+
+[[lean_lib]]
+name = "Online"
+
+[[lean_lib]]
+name = "Orbits"
+
+[[lean_lib]]
+name = "State"
+
+[[lean_lib]]
+name = "Symmetry"
+
+[[lean_lib]]
+name = "Lookup"
+
+[[lean_lib]]
+name = "Cert"
+
+[[lean_lib]]
+name = "Layer5"
+
+[[lean_lib]]
+name = "Layer4"
+
+[[lean_lib]]
+name = "Layer3"
+
+[[lean_lib]]
+name = "Layer2"
+
+[[lean_lib]]
+name = "Layer1"
+
+[[lean_lib]]
+name = "Layer0"
+
+[[lean_lib]]
+name = "Verified"
+
+[[lean_lib]]
+name = "Basis"
+
+[[lean_lib]]
+name = "Parity"
+
+[[lean_lib]]
+name = "Pair"
+
+[[lean_lib]]
+name = "Cycle"
+
+[[lean_lib]]
+name = "Flag"
+
+[[lean_lib]]
+name = "Large"
+
+[[lean_lib]]
+name = "Bridge"
+
+[[lean_lib]]
+name = "Adapted"
