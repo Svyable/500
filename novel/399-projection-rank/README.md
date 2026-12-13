@@ -54,6 +54,15 @@ families through each surviving word on almost every block.
 [Uniform.lean](Uniform.lean) proves that a strict exponential improvement
 on this class is equivalent to one for unrestricted codes.
 
+## Fixed-label replacement
+
+[The sharp replacement bound](Fixed.md) proves that three disjoint
+sets of choices can remain invariant through arbitrarily many moves.
+The construction meets the distance, label and replacement thresholds.
+It misses the full partner threshold. [Branching.lean](Branching.lean)
+quantifies how many starting triples a closed family needs if each
+walk stays within a pool of bounded size.
+
 ## What changes in the argument
 
 [Mergen, Theorem 1 and Remark 1](https://www.gokhanmergen.com/agentic-information-theory/papers/trifferent-fourier-support-rank.pdf)
@@ -133,6 +142,6 @@ No priority claim is made.
 
 Run `bash check.sh` with elan and Python 3. Lean 4.36.0 and Mathlib
 `fc4f59e577feb1a4956671bc04ac18aaaf8cd842` are pinned. The script
-compiles in a fresh directory with warnings as errors, checks 55 axiom
+compiles in a fresh directory with warnings as errors, checks 61 axiom
 reports, runs leanchecker on each module and executes the small finite
 controls. The tests are independent of the Lean proofs.

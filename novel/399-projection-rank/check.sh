@@ -17,7 +17,7 @@ fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export LEAN_PATH="$work:${LEAN_PATH:-}"
-for module in Projection Lower Rate Boxes Fans Core Pressure Repeat Counterexample Spectrum Diversity Split Sharp Greedy Saturation Select Network Safe Bands Collective Uniform Common; do
+for module in Projection Lower Rate Boxes Fans Core Pressure Repeat Counterexample Spectrum Diversity Split Sharp Greedy Saturation Select Network Safe Bands Collective Uniform Common PrivateBlocks Tags Recurrence Fixed Branching; do
   lean -DwarningAsError=true -o "$work/$module.olean" "$module.lean" | tee -a "$work/log"
 done
 for name in anchor_bound expurgate volume projection degree charged exact_support distance \
@@ -29,11 +29,13 @@ for name in anchor_bound expurgate volume projection degree charged exact_suppor
     optimum_two fiber_upper fiber_sharp supply saturation \
     Network.select Network.minimal Network.large_good Network.all_gaps Network.ban_size \
     Network.find_triple Network.force Network.collective Network.uniform Network.network_iff \
-    Network.strict_network_iff Network.common_closed Network.simultaneous; do
+    Network.strict_network_iff Network.common_closed Network.simultaneous \
+    Network.forced_size Network.invariant Network.sustained Network.walk \
+    Network.fixed_star Network.many_starts; do
   grep -Fxq "'ProofAtlas500.Trifference.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$work/log"
 done
-echo 'All 55 standard-axiom checks passed'
-for module in Projection Lower Rate Boxes Fans Core Pressure Repeat Counterexample Spectrum Diversity Split Sharp Greedy Saturation Select Network Safe Bands Collective Uniform Common; do
+echo 'All 61 standard-axiom checks passed'
+for module in Projection Lower Rate Boxes Fans Core Pressure Repeat Counterexample Spectrum Diversity Split Sharp Greedy Saturation Select Network Safe Bands Collective Uniform Common PrivateBlocks Tags Recurrence Fixed Branching; do
   leanchecker --verbose "$module"
 done
 python3 -O test.py

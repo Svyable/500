@@ -179,3 +179,37 @@ def network_controls():
 
 
 network_controls()
+
+
+def fixed_controls():
+    from itertools import permutations
+    require(2 * 2**125 * 5**1000 < 3**1570)
+    require(2 * 2**250 * 2**430 < 3**430)
+    # Independent small instance with two tags and two bodies per tag.
+    def encode(a, v, j):
+        tags = tuple(2*v if b == a else [c for c in range(3) if c != b].index(a)
+                     for b in range(3))
+        return (a,) + tags + sum((tetra[1+2*v+j] if b == a else tetra[0]
+                                   for b in range(3)), ())
+
+    parts = [[encode(a, v, j) for v, j in product(range(2), repeat=2)] for a in range(3)]
+    require(valid(sum(parts, [])))
+    def rainbow(u, v, w):
+        return support(u, v) & support(u, w) & support(v, w)
+
+    def options(u, v, w):
+        return {s for s in parts[w[0]] if rainbow(u, v, s) == rainbow(u, v, w)}
+
+    def pool(u, v, w):
+        return options(u, v, w) | options(v, w, u) | options(w, u, v)
+
+    for team in product(*parts):
+        for x, y, z in permutations(team):
+            require(rainbow(x, y, z) & 1 == 1)
+            require(len(options(x, y, z)) == 2)
+            require(len(pool(x, y, z)) == 6)
+            require(all(pool(x, y, w) == pool(x, y, z) for w in options(x, y, z)))
+    print("PASS: greedy costs and 384 ordered fixed-label states")
+
+
+fixed_controls()
