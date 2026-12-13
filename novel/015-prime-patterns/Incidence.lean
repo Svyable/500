@@ -22,6 +22,7 @@ private theorem pointwise (j : ℕ) : j * 5 ≤ 6 + j * j := by
   by_cases h : 3 ≤ j
   · have ht := Nat.mul_le_mul_right (j-3) (show 2 ≤ j by omega)
     rw [Nat.mul_sub j j 3] at ht
+    have hsq : j * 3 ≤ j * j := Nat.mul_le_mul_left j h
     omega
   have ht : j = 0 ∨ j = 1 ∨ j = 2 := by omega
   rcases ht with rfl | rfl | rfl <;> decide
