@@ -184,7 +184,7 @@ theorem light_heavy_light (H : LocalNine A R I) (nd : I.Nodup)
   let T := dropAt A S j (m j)
   have s27 : S.length = 27 := by
     have v := H.profile sz hi' a
-    rw [if_neg ha] at v
+    simp only [ha,↓reduceIte] at v
     have := size_drop A R i a
     unfold S
     omega
