@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 ulimit -s 65536
 lean --version
 if grep -nE '\b(sorry|admit|sorryAx|axiom|native_decide|ofReduceBool|trustCompiler)\b' \
-  Base.lean Geometry.lean Conflict.lean Packing.lean Census.lean Projection.lean FiniteBound.lean Solution.lean Anchored.lean; then
+  Base.lean Geometry.lean Conflict.lean Packing.lean Census.lean Projection.lean FiniteBound.lean Solution.lean Alternate.lean Anchored.lean Attainment.lean; then
   exit 1
 fi
 if [[ "${1:-}" != "--offline" ]]; then
@@ -20,9 +20,10 @@ set -euo pipefail
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 names=(Contact399.stability Contact399.finite_bound Contact399.square_bound
-       Trifference.explicit_bound Trifference.four_sqrt_two Contact399.unique_anchored)
+       Trifference.explicit_bound Trifference.four_sqrt_two Contact399.unique_anchored
+       Contact399.Blocks.tri Contact399.Blocks.degree Contact399.Blocks.live)
 {
-  echo 'import Solution'; echo 'import Anchored'
+  echo 'import Solution'; echo 'import Anchored'; echo 'import Attainment'
   for name in "${names[@]}"; do echo "#print axioms $name"; done
 } > "$tmp/Audit.lean"
 lean -DwarningAsError=true "$tmp/Audit.lean" | tee "$tmp/log"
@@ -30,7 +31,7 @@ for name in "${names[@]}"; do
   grep -Fxq "'$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$tmp/log"
 done
 export LEAN_NUM_THREADS=1
-for m in Base Geometry Conflict Packing Census Projection FiniteBound Solution Anchored; do
+for m in Base Geometry Conflict Packing Census Projection FiniteBound Solution Alternate Anchored Attainment; do
   leanchecker --verbose "$m"
 done
 REPLAY

@@ -1,6 +1,6 @@
 module
 
-public import Packing
+public import Alternate
 
 /-!
 # Local rigidity of six-contact representations
@@ -17,10 +17,6 @@ open Finset
 open scoped Classical
 
 variable {n : ℕ} {C : Finset (W n)} {q : W n} {a b c : Fin n}
-
-/-- A second mask on the same exterior supports the triple and an extra direction. -/
-def Extendible (C : Finset (W n)) (q : W n) (a b c : Fin n) : Prop :=
-  Valid C q a b c ∧ ∃ r, q ≠ r ∧ Same a b c q r ∧ Valid C r a b c ∧ 4 ≤ (dirs C r).card
 
 theorem Extendible.swap (e : Extendible C q a b c) : Extendible C q a c b := by
   obtain ⟨⟨ab,ac,bc,pa,pb,pc⟩,r,ne,s,⟨_,_,_,ra,rb,rc⟩,big⟩ := e
