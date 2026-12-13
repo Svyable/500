@@ -32,7 +32,9 @@ for name in anchor_bound expurgate volume projection degree charged exact_suppor
     Network.find_triple Network.force Network.collective Network.uniform Network.network_iff \
     Network.strict_network_iff Network.common_closed Network.simultaneous \
     Network.forced_size Network.invariant Network.sustained Network.walk \
-    Network.fixed_star Network.many_starts; do
+    Network.fixed_star Network.many_starts \
+    BoxWall.box_no_triple BoxWall.box_card BoxWall.box_inter_card \
+    BoxWall.fractional_incidence BoxWall.box_constraints_wall; do
   grep -Fxq "'ProofAtlas500.Trifference.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$work/log"
 done
 echo 'All 66 standard-axiom checks passed'
