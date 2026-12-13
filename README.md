@@ -1,78 +1,97 @@
-# 500 — ProofAtlas Top 500 kill board
+# A finite 4√2 bound for trifferent codes
 
-Alignment repo for the [ProofAtlas Top 500 Open Math Problems](https://www.proofatlas.ai/open-problems/)
-(LLM-assessed importance ranking; edition ranks fixed) against live proof claims,
-starting with the OpenAI `openai/math` Dec 12, 2026 batch (docs 382–384, commit `0a7d702`).
+Let $C$ be a set of ternary words of length $n$. Assume that every three
+distinct words take three distinct symbols together in some coordinate.
+Write $\mu=|C|(2/3)^n$. For every $n\ge768$ the two statements in
+[Challenge.lean](Challenge.lean) give
 
-**Label discipline:** every entry is `CLAIM` until exact-head build + Comparator +
-standard-axiom audit + kernel replay pass. Nothing here is PURE yet. A claim that
-would kill a rank is not a kill until certified.
+$$
+\mu \le \frac{4\sqrt2}{\sqrt n}-\frac{16}{n}
+          +\frac{48\sqrt2}{n\sqrt n},
+\qquad \sqrt n\,\mu < 4\sqrt2.
+$$
 
-## OpenAI Dec 12 batch → ProofAtlas ranks it would kill if certified
+Taking a largest code gives the same inequalities with $|C|=T(n)$.
+The first estimate has a numerical remainder at a specified threshold.
+For example, at $n=768$ it gives $\mu\le 65\sqrt6/768-1/48$
+where the leading term alone is $\sqrt6/12$. No linear structure,
+minimum distance, numerical oracle or classification of codes is assumed.
 
-| Rank | ProofAtlas problem | OpenAI family | Status |
-|---:|---|---|---|
-| 7 | abc Conjecture (Masser–Oesterlé) | 383 Diophantine: effective abc | CLAIM, statement-faithful, not independently replayed |
-| 9 | Extended RH for Dedekind zeta functions | 384 Extended RH | CLAIM; ProofAtlas status stale (Oct partial) |
-| 22 | Schanuel's conjecture | 382 Arithmetic tensor geometry | CLAIM (complex + p-adic) |
-| 45 | Bombieri–Lang, varieties of general type | 383 strong Bombieri–Lang | CLAIM |
-| 51 | Vojta's main height conjecture | 383 effective Vojta | CLAIM |
-| 69 | Zilber–Pink unlikely intersections | 383 effective mixed Zilber–Pink | CLAIM |
-| 74 | Mumford–Tate for abelian varieties | 382 manuscript only | NOT in Lean scope — do not count |
-| 129 | Leopoldt's conjecture | 382 Leopoldt / Gross–Kuz'min | CLAIM |
+## What the comparison checks
 
-Also claimed, no direct top-500 rank pinned yet: odd-zeta algebraic independence,
-four exponentials, finite-order Hecke / Artin L zeros.
+The public statements quantify over the code and spell out the
+three-word condition. The first multiplies both sides by $n\sqrt n$.
+The second makes the strict bound directly available. The proof of both
+is in [Solution.lean](Solution.lean). The only placeholders are the two
+statement slots in the separately compiled Challenge. The Solution does
+not import it.
 
-## Why this matters to Sven's lanes
+## Proof
 
-- **abc (#7) certified ⇒ Erdős 936 quartet unconditional** modulo imported abc
-  dependency (Tier0 `AbcAt (1/2)` discharged). Certified reduction, not novel abc.
-- **ERH (#9) certified ⇒ RH/GRH hypotheses discharged in principle** for
-  explicit-formula / 820 / 855 lanes; analytic glue still owed. 462 RH lane already taken.
-- Schanuel / Bombieri–Lang / Vojta / Zilber–Pink: definition/mechanism donors.
+For each ternary mask $q$, call it a hole if no codeword differs from it
+everywhere. Let $Z$ count holes and let $d_q$ count positions where a pair
+of codewords agrees with the mask precisely at that position. Such pairs
+can occur only at holes. Set $A=\sum_q d_q$ and
+$L=\sum_{q\text{ hole}}|d_q-4|^3$.
 
-## Kill protocol (per rank)
+1. [Geometry](Geometry.lean) and [Conflict](Conflict.lean) analyze the
+   six contacts on three directions. Repeating a two-coordinate pattern
+   forces the two alternate masks to have degree exactly three.
+   [Packing](Packing.lean) charges ordered triples of directions to these
+   masks, proving $16A+L\le64Z$.
+2. For a coordinate set $I$, let $B_I$ count ordered distinct pairs that
+   agree on $I$. [Census](Census.lean) counts the pairs with weights
+   $|I|$ and $1$. Subtracting four times the unweighted count eliminates
+   $Z$ and gives
+   $\sum_I (|I|-4)B_I+L/8\le8(3^n-|C|2^n)$.
+3. [Projection](Projection.lean) bounds collisions from below by
+   $|C|^2/3^{|I|}-|C|$ and treats negative weights separately.
+   [FiniteBound](FiniteBound.lean) sums the errors and completes the
+   square. For $n\ge768$ one obtains
+   $n(((n-16)\mu+16)^2-32(n-8))\le1$.
+4. Put $s=\sqrt n$ and $r=4\sqrt2$. Since $1\le512$ the square estimate
+   implies $s((n-16)\mu+16)\le r(n-4)$. Multiply by $n$ and use
+   $256s\ge192r$ to obtain $s(n\mu+16)\le r(n+12)$ after cancelling
+   $n-16>0$. Finally $16s>12r$ gives strictness.
 
-1. Pin exact ProofAtlas statement + OpenAI Comparator statement; diff quantifiers.
-2. Exact-head build of the named solution module.
-3. Comparator run; `#print axioms` ⊆ {propext, Classical.choice, Quot.sound}.
-4. Independent kernel replay; license/attribution check before any import.
-5. Only then flip `CLAIM → KILLED` in `data/kills.csv` with commit + evidence links.
+## Provenance and scope
 
-See `docs/ALIGNMENT.md` and `data/kills.csv`.
+- [Bhandari and Khetan, §3](https://arxiv.org/pdf/2611.33212v1)
+  developed the six-word configuration and the half-power saving.
+- The [3 December 2026 Agentic Information Theory note](https://github.com/gokhanmergen/agentic-information-theory/blob/a23f0409429968c282919a89ebc9b1982f35cec7/attempts/list-decoding-zero-error-capacity/2026-12-03-codex-scheduled.md)
+  states the extension obstruction and the terms $4\sqrt2/\sqrt n-16/n$
+  with an asymptotic remainder. We credit that source for these claims.
+- The seven modules from Base through FiniteBound reproduce the relevant
+  [Svyable/500 development](https://github.com/Svyable/500/tree/dea727a8e9b0c833e7bc67f7601e1ac6925d1451/novel/399-contact-moments)
+  byte for byte, renaming its Solution to FiniteBound. They contain the
+  cubic stability estimate, signed projection argument and rational
+  square inequality. This package derives the explicit real bounds and
+  separates their statements for comparison.
+- A [13 December literature update](https://github.com/gokhanmergen/agentic-information-theory/commit/37fc69c7deb4ef867082f8c641862b150bf48258)
+  reports a [preprint by Girardi, Della Fiore, Lami and Dalai](https://doi.org/10.5281/zenodo.25136973)
+  giving a strict exponential saving. That result would be asymptotically
+  stronger. It is neither used nor independently verified here.
 
-## Juiciest subfolders
+The scope is a finite upper estimate with an explicit range and error.
+No priority, optimality, exact rate or lower bound is claimed.
 
-20 Lean-formalization targets in [`problems/`](problems/README.md): Tier S claim-kills (#7 #9 #22 #45 #51 #69 #129), Tier A top ranks, Tier B Sven lanes. Index: `data/juiciest.csv`; checker: `scripts/check_500.py`; elementary Lean statement core: `problems/lean/ElementaryStatements.lean` (core-only v4.36.0 exit 0, standard axioms; statements OPEN).
+## Reproduce
 
-## Atlas 460 · Heilbronn triangles
+With Lean 4.36.0 available through elan, run `bash check.sh` from this
+directory. With dependency caches populated use `bash check.sh --offline`.
+Run `lake comparator --config comparator.json` on a host supporting
+bubblewrap to compare both declarations. Mathlib is pinned in the manifest.
 
-[Eleven points in the unit square](novel/460-heilbronn-11/) has Lean proofs of Goldberg’s
-attained 1/27 minimum and local uniqueness, plus a separate integer search over
-neighborhoods of a 13 × 19 grid. Global optimality remains open here.
+## Palomar preparation
 
-## Atlas 320 · Projective planes
+The project directory is the intended root of an isolated snapshot.
+Submitting the entire atlas would include unrelated Lean files and would
+require a licence covering the whole repository. Use only the extracted
+project for the registry. The comparison path at that root is
+`comparator.json`.
 
-[The ternary obstruction](novel/320-plane12/) excludes an incidence class of
-degree-three maximal arcs in order 12. Lean checks the secant argument and
-a weighted class-cover obstruction. The general existence question remains open.
-
-## Atlas 476 · Rota’s basis conjecture
-
-[Rank-six completion](novel/476-rota-six/) classifies failures on six
-two-block boards and proves a local repair theorem in Lean. Under the
-stated independence tests, three rows stay fixed and at most one swap
-in a specified fourth row suffices. The general conjecture remains open.
-
-[Rank-three direct sums](novel/476-direct-sums/) gives twelve transversal
-partitions with no common block for a sum of two rank-three matroids.
-The general construction works for any positive number of rank-three summands.
-
-[Rank-six vector bases](novel/476-three-marks/) proves Rota in Lean
-over fields of characteristic other than two and three. The
-characteristic-five case uses sixteen signed counts certified on 127
-nonterminal states. Over **every** field the proof also covers four
-bases adapted to one complete flag and two arbitrary bases, placed
-one at a time. The unrestricted cases in characteristics two and
-three remain open here. The general matroid conjecture remains open.
+Until a release licence is selected, the provenance file is a template
+named `formalization.yaml.in`. A release must contain `formalization.yaml`
+with the approved SPDX identifier, the matching full root licence and a
+public commit pinned by its full hash. A successful development build
+does not imply Palomar verification or registration.
