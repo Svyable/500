@@ -24,17 +24,16 @@ private theorem variation {x y z r : ℝ} (hx : |x| ≤ r) (hy : |y| ≤ r)
   simp only [max_def]
   split_ifs <;> linarith
 
-private theorem remainder {x y z u v w r : ℝ}
+private theorem rectangle {x y z u v w r s : ℝ}
     (hx : |x| ≤ r) (hy : |y| ≤ r) (hz : |z| ≤ r)
-    (hu : |u| ≤ 2*r) (hv : |v| ≤ 2*r) (hw : |w| ≤ 2*r) :
-    |D x u y v z w| ≤ 8*r^2 := by
-  have hr := (abs_nonneg x).trans hx
+    (hu : |u| ≤ s) (hv : |v| ≤ s) (hw : |w| ≤ s) :
+    |D x u y v z w| ≤ 4*r*s := by
   unfold D
   rw [show (y-x)*(w-u)-(z-x)*(v-u) = (z-y)*u + (x-z)*v + (y-x)*w by ring]
   refine (abs_add_le _ _).trans ?_
   refine (add_le_add (abs_add_le _ _) (le_refl _)).trans ?_
   rw [abs_mul, abs_mul, abs_mul]
-  have h := mul_le_mul_of_nonneg_right (variation hz hy hx) (show 0 ≤ 2*r by linarith)
+  have h := mul_le_mul_of_nonneg_right (variation hz hy hx) ((abs_nonneg u).trans hu)
   linarith only [h, mul_le_mul_of_nonneg_left hu (abs_nonneg (z-y)),
     mul_le_mul_of_nonneg_left hv (abs_nonneg (x-z)),
     mul_le_mul_of_nonneg_left hw (abs_nonneg (y-x))]
@@ -59,7 +58,7 @@ private theorem contact {a b c d e f x u y v z w r : ℝ}
     (hu : |u| ≤ 2*r) (hv : |v| ≤ 2*r) (hw : |w| ≤ 2*r)
     (hm : 4 ≤ |D (a+x) (b+u) (c+y) (d+v) (e+z) (f+w)|) :
     -(8*r^2) ≤ (d-f)*x + (f-b)*y + (b-d)*z + (e-c)*u + (a-e)*v + (c-a)*w := by
-  have hq := abs_le.mp (remainder hx hy hz hu hv hw)
+  have hq := abs_le.mp (rectangle hx hy hz hu hv hw)
   have hs := mul_le_mul_of_nonneg_left hr ((abs_nonneg _).trans hx)
   have iden : D (a+x) (b+u) (c+y) (d+v) (e+z) (f+w) =
       D a b c d e f + ((d-f)*x + (f-b)*y + (b-d)*z + (e-c)*u + (a-e)*v + (c-a)*w)
@@ -449,6 +448,87 @@ def Competitive (a b : Fin 11 → ℝ) : Prop :=
   ∀ i j k, i ≠ j → i ≠ k → j ≠ k →
     4 ≤ |D (a i) (b i) (a j) (b j) (a k) (b k)|
 
+private theorem from_rows (x y : Fin 11 → ℝ) (E : ℝ) (he : 0 ≤ E)
+    (hb : InBox (fun i => X i + x i) (fun i => Y i + y i))
+    (row : ∀ i j k : Fin 11, i ≠ j → i ≠ k → j ≠ k →
+      D (X i) (Y i) (X j) (Y j) (X k) (Y k) = 4 →
+      -E ≤ (Y j-Y k)*x i + (Y k-Y i)*x j + (Y i-Y j)*x k +
+        (X k-X j)*y i + (X i-X k)*y j + (X j-X i)*y k) :
+    ∀ i, |x i| ≤ 12/5*E ∧ |y i| ≤ 24/5*E := by
+  apply cone x y E he
+  · exact row 0 1 2 (by decide) (by decide) (by decide)
+      (by change D 2 0 4 0 0 2 = 4; norm_num [D])
+  · exact row 0 1 3 (by decide) (by decide) (by decide)
+      (by change D 2 0 4 0 6 2 = 4; norm_num [D])
+  · exact row 0 8 4 (by decide) (by decide) (by decide)
+      (by change D 2 0 3 7 2 4 = 4; norm_num [D])
+  · exact row 0 4 9 (by decide) (by decide) (by decide)
+      (by change D 2 0 2 4 1 9 = 4; norm_num [D])
+  · exact row 0 7 5 (by decide) (by decide) (by decide)
+      (by change D 2 0 6 6 4 4 = 4; norm_num [D])
+  · exact row 1 4 6 (by decide) (by decide) (by decide)
+      (by change D 4 0 2 4 0 6 = 4; norm_num [D])
+  · exact row 1 5 8 (by decide) (by decide) (by decide)
+      (by change D 4 0 4 4 3 7 = 4; norm_num [D])
+  · exact row 1 10 5 (by decide) (by decide) (by decide)
+      (by change D 4 0 5 9 4 4 = 4; norm_num [D])
+  · exact row 2 5 4 (by decide) (by decide) (by decide)
+      (by change D 0 2 4 4 2 4 = 4; norm_num [D])
+  · exact row 2 7 4 (by decide) (by decide) (by decide)
+      (by change D 0 2 6 6 2 4 = 4; norm_num [D])
+  · exact row 2 4 8 (by decide) (by decide) (by decide)
+      (by change D 0 2 2 4 3 7 = 4; norm_num [D])
+  · exact row 2 4 10 (by decide) (by decide) (by decide)
+      (by change D 0 2 2 4 5 9 = 4; norm_num [D])
+  · exact row 2 5 7 (by decide) (by decide) (by decide)
+      (by change D 0 2 4 4 6 6 = 4; norm_num [D])
+  · exact row 2 9 6 (by decide) (by decide) (by decide)
+      (by change D 0 2 1 9 0 6 = 4; norm_num [D])
+  · exact row 2 10 8 (by decide) (by decide) (by decide)
+      (by change D 0 2 5 9 3 7 = 4; norm_num [D])
+  · exact row 3 5 4 (by decide) (by decide) (by decide)
+      (by change D 6 2 4 4 2 4 = 4; norm_num [D])
+  · exact row 3 6 4 (by decide) (by decide) (by decide)
+      (by change D 6 2 0 6 2 4 = 4; norm_num [D])
+  · exact row 3 5 6 (by decide) (by decide) (by decide)
+      (by change D 6 2 4 4 0 6 = 4; norm_num [D])
+  · exact row 3 8 5 (by decide) (by decide) (by decide)
+      (by change D 6 2 3 7 4 4 = 4; norm_num [D])
+  · exact row 3 9 5 (by decide) (by decide) (by decide)
+      (by change D 6 2 1 9 4 4 = 4; norm_num [D])
+  · exact row 3 7 10 (by decide) (by decide) (by decide)
+      (by change D 6 2 6 6 5 9 = 4; norm_num [D])
+  · exact row 3 8 9 (by decide) (by decide) (by decide)
+      (by change D 6 2 3 7 1 9 = 4; norm_num [D])
+  · exact row 4 5 6 (by decide) (by decide) (by decide)
+      (by change D 2 4 4 4 0 6 = 4; norm_num [D])
+  · exact row 4 5 7 (by decide) (by decide) (by decide)
+      (by change D 2 4 4 4 6 6 = 4; norm_num [D])
+  · exact row 4 10 8 (by decide) (by decide) (by decide)
+      (by change D 2 4 5 9 3 7 = 4; norm_num [D])
+  · exact row 5 8 9 (by decide) (by decide) (by decide)
+      (by change D 4 4 3 7 1 9 = 4; norm_num [D])
+  · exact row 6 8 10 (by decide) (by decide) (by decide)
+      (by change D 0 6 3 7 5 9 = 4; norm_num [D])
+  · exact row 7 9 8 (by decide) (by decide) (by decide)
+      (by change D 6 6 1 9 3 7 = 4; norm_num [D])
+  · have h : 0 ≤ 0 + y 0 := (hb 0).2.1
+    linarith only [h]
+  · have h : 0 ≤ 0 + y 1 := (hb 1).2.1
+    linarith only [h]
+  · have h : 0 ≤ 0 + x 2 := (hb 2).1.1
+    linarith only [h]
+  · have h : 6 + x 3 ≤ 6 := (hb 3).1.2
+    linarith only [h]
+  · have h : 0 ≤ 0 + x 6 := (hb 6).1.1
+    linarith only [h]
+  · have h : 6 + x 7 ≤ 6 := (hb 7).1.2
+    linarith only [h]
+  · have h : 9 + y 9 ≤ 9 := (hb 9).2.2
+    linarith only [h]
+  · have h : 9 + y 10 ≤ 9 := (hb 10).2.2
+    linarith only [h]
+
 private theorem shrink (x y : Fin 11 → ℝ) (r : ℝ) (hr : r ≤ 1/20)
     (hx : ∀ i, |x i| ≤ r) (hy : ∀ i, |y i| ≤ 2*r)
     (hb : InBox (fun i => X i + x i) (fun i => Y i + y i))
@@ -483,79 +563,50 @@ private theorem shrink (x y : Fin 11 → ℝ) (r : ℝ) (hr : r ≤ 1/20)
       (h : D (X i) (Y i) (X j) (Y j) (X k) (Y k) = 4) :=
     contact (bound i).1 (bound i).2 (bound j).1 (bound j).2 (bound k).1 (bound k).2
       h hr (hx i) (hx j) (hx k) (hy i) (hy j) (hy k) (hm i j k hij hik hjk)
-  apply cone x y (8*r^2) (mul_nonneg (by norm_num) (sq_nonneg _))
-  · exact row 0 1 2 (by decide) (by decide) (by decide) 
-      (by change D 2 0 4 0 0 2 = 4; norm_num [D])
-  · exact row 0 1 3 (by decide) (by decide) (by decide) 
-      (by change D 2 0 4 0 6 2 = 4; norm_num [D])
-  · exact row 0 8 4 (by decide) (by decide) (by decide) 
-      (by change D 2 0 3 7 2 4 = 4; norm_num [D])
-  · exact row 0 4 9 (by decide) (by decide) (by decide) 
-      (by change D 2 0 2 4 1 9 = 4; norm_num [D])
-  · exact row 0 7 5 (by decide) (by decide) (by decide) 
-      (by change D 2 0 6 6 4 4 = 4; norm_num [D])
-  · exact row 1 4 6 (by decide) (by decide) (by decide) 
-      (by change D 4 0 2 4 0 6 = 4; norm_num [D])
-  · exact row 1 5 8 (by decide) (by decide) (by decide) 
-      (by change D 4 0 4 4 3 7 = 4; norm_num [D])
-  · exact row 1 10 5 (by decide) (by decide) (by decide) 
-      (by change D 4 0 5 9 4 4 = 4; norm_num [D])
-  · exact row 2 5 4 (by decide) (by decide) (by decide) 
-      (by change D 0 2 4 4 2 4 = 4; norm_num [D])
-  · exact row 2 7 4 (by decide) (by decide) (by decide) 
-      (by change D 0 2 6 6 2 4 = 4; norm_num [D])
-  · exact row 2 4 8 (by decide) (by decide) (by decide) 
-      (by change D 0 2 2 4 3 7 = 4; norm_num [D])
-  · exact row 2 4 10 (by decide) (by decide) (by decide) 
-      (by change D 0 2 2 4 5 9 = 4; norm_num [D])
-  · exact row 2 5 7 (by decide) (by decide) (by decide) 
-      (by change D 0 2 4 4 6 6 = 4; norm_num [D])
-  · exact row 2 9 6 (by decide) (by decide) (by decide) 
-      (by change D 0 2 1 9 0 6 = 4; norm_num [D])
-  · exact row 2 10 8 (by decide) (by decide) (by decide) 
-      (by change D 0 2 5 9 3 7 = 4; norm_num [D])
-  · exact row 3 5 4 (by decide) (by decide) (by decide) 
-      (by change D 6 2 4 4 2 4 = 4; norm_num [D])
-  · exact row 3 6 4 (by decide) (by decide) (by decide) 
-      (by change D 6 2 0 6 2 4 = 4; norm_num [D])
-  · exact row 3 5 6 (by decide) (by decide) (by decide) 
-      (by change D 6 2 4 4 0 6 = 4; norm_num [D])
-  · exact row 3 8 5 (by decide) (by decide) (by decide) 
-      (by change D 6 2 3 7 4 4 = 4; norm_num [D])
-  · exact row 3 9 5 (by decide) (by decide) (by decide) 
-      (by change D 6 2 1 9 4 4 = 4; norm_num [D])
-  · exact row 3 7 10 (by decide) (by decide) (by decide) 
-      (by change D 6 2 6 6 5 9 = 4; norm_num [D])
-  · exact row 3 8 9 (by decide) (by decide) (by decide) 
-      (by change D 6 2 3 7 1 9 = 4; norm_num [D])
-  · exact row 4 5 6 (by decide) (by decide) (by decide) 
-      (by change D 2 4 4 4 0 6 = 4; norm_num [D])
-  · exact row 4 5 7 (by decide) (by decide) (by decide) 
-      (by change D 2 4 4 4 6 6 = 4; norm_num [D])
-  · exact row 4 10 8 (by decide) (by decide) (by decide) 
-      (by change D 2 4 5 9 3 7 = 4; norm_num [D])
-  · exact row 5 8 9 (by decide) (by decide) (by decide) 
-      (by change D 4 4 3 7 1 9 = 4; norm_num [D])
-  · exact row 6 8 10 (by decide) (by decide) (by decide) 
-      (by change D 0 6 3 7 5 9 = 4; norm_num [D])
-  · exact row 7 9 8 (by decide) (by decide) (by decide) 
-      (by change D 6 6 1 9 3 7 = 4; norm_num [D])
-  · have h : 0 ≤ 0 + y 0 := (hb 0).2.1
-    linarith only [h]
-  · have h : 0 ≤ 0 + y 1 := (hb 1).2.1
-    linarith only [h]
-  · have h : 0 ≤ 0 + x 2 := (hb 2).1.1
-    linarith only [h]
-  · have h : 6 + x 3 ≤ 6 := (hb 3).1.2
-    linarith only [h]
-  · have h : 0 ≤ 0 + x 6 := (hb 6).1.1
-    linarith only [h]
-  · have h : 6 + x 7 ≤ 6 := (hb 7).1.2
-    linarith only [h]
-  · have h : 9 + y 9 ≤ 9 := (hb 9).2.2
-    linarith only [h]
-  · have h : 9 + y 10 ≤ 9 := (hb 10).2.2
-    linarith only [h]
+  exact from_rows x y (8*r^2) (mul_nonneg (by norm_num) (sq_nonneg _)) hb row
+
+/-- A global restriction using just the 28 oriented contacts. The other
+projection is unrestricted within the rectangle. Here x and y are offsets. -/
+theorem strip_rigidity (x y : Fin 11 → ℝ)
+    (hb : InBox (fun i => X i + x i) (fun i => Y i + y i))
+    (hs : ∀ i j k, D (X i) (Y i) (X j) (Y j) (X k) (Y k) = 4 →
+      4 ≤ D (X i+x i) (Y i+y i) (X j+x j) (Y j+y j) (X k+x k) (Y k+y k))
+    (near : (∀ i, |x i| ≤ 1/20) ∨ (∀ i, |y i| ≤ 1/10)) :
+    ∀ i, x i = 0 ∧ y i = 0 := by
+  obtain ⟨p, _, hp⟩ := Finset.exists_max_image Finset.univ (fun i => |x i|)
+    ⟨0, Finset.mem_univ _⟩
+  obtain ⟨q, _, hq⟩ := Finset.exists_max_image Finset.univ (fun i => |y i|)
+    ⟨0, Finset.mem_univ _⟩
+  let r := |x p|
+  let s := |y q|
+  have hr : 0 ≤ r := abs_nonneg _
+  have ht : 0 ≤ s := abs_nonneg _
+  have hx (i) : |x i| ≤ r := hp i (Finset.mem_univ _)
+  have hy (i) : |y i| ≤ s := hq i (Finset.mem_univ _)
+  have g : ∀ i, |x i| ≤ 12/5*(4*r*s) ∧ |y i| ≤ 24/5*(4*r*s) := by
+    apply from_rows x y (4*r*s) (mul_nonneg (mul_nonneg (by norm_num) hr) ht) hb
+    intro i j k _ _ _ hd
+    have h₁ := hs i j k hd
+    have h₂ := (abs_le.mp (rectangle (hx i) (hx j) (hx k) (hy i) (hy j) (hy k))).2
+    unfold D at hd h₁ h₂
+    linarith only [hd, h₁, h₂]
+  have hz : 4*r*s = 0 := by
+    rcases near with h | h
+    · have h₁ : r ≤ 1/20 := h p
+      have h₂ : s ≤ 24/5*(4*r*s) := (g q).2
+      have : s = 0 := by linarith only [ht, h₂, mul_le_mul_of_nonneg_right h₁ ht]
+      rw [this, mul_zero]
+    · have h₁ : s ≤ 1/10 := h q
+      have h₂ : r ≤ 12/5*(4*r*s) := (g p).1
+      have : r = 0 := by linarith only [hr, h₂, mul_le_mul_of_nonneg_left h₁ hr]
+      rw [this, mul_zero, zero_mul]
+  intro i
+  have h := g i
+  rw [hz, mul_zero, mul_zero] at h
+  exact ⟨abs_eq_zero.mp (le_antisymm h.1 (abs_nonneg _)),
+    abs_eq_zero.mp (le_antisymm h.2 (abs_nonneg _))⟩
+
+#print axioms strip_rigidity
 
 /-- An arbitrary labelled eleven-point competitor in the indicated closed
 box must coincide pointwise with Goldberg. No incidence or symmetry premise. -/
