@@ -52,7 +52,7 @@ private theorem cons_step {q a d : ℕ} (ha : 0 < a) (hlt : a < q)
   · unfold Nat.Coprime
     rw [Nat.gcd_rec,e]
     exact cop
-  · rw [quotients,if_neg (by omega : q ≠ 0),ed,e]
+  · rw [quotients,ite_eq_right (by omega : q ≠ 0),ed,e]
 
 theorem recover {k b : ℕ} {w : List ℕ} (h : Valid k w) (hb : 2 ≤ b) :
     let l := w ++ [b]
@@ -60,8 +60,12 @@ theorem recover {k b : ℕ} {w : List ℕ} (h : Valid k w) (hb : 2 ≤ b) :
       quotients (den l) (num l) = l := by
   induction w with
   | nil =>
-    simp [num,den,act,quotients]
-    <;> omega
+    have h0 : quotients 1 0 = [] := by rw [quotients]; simp
+    have h1 : quotients b 1 = [b] := by
+      rw [quotients]
+      simp [Nat.mod_one,h0]
+    simp [num,den,act,h1]
+    omega
   | cons d w ih =>
     have hd := (h d (by simp)).1
     have hw : Valid k w := fun t ht => h t (List.mem_cons_of_mem _ ht)
@@ -154,7 +158,7 @@ theorem Stable.fold {k q z : ℕ} (h : Stable k q) (hz : 1 ≤ z) (hk : z ≤ k+
   subst q
   rcases z with _|(_|t)
   · omega
-  · rw [one_mul]
+  · rw [Nat.zero_add,one_mul]
     exact doubled (C := [e+3,e+1]) ha ha' hw (by intro d hd; simp at hd; omega) (square_identity _ e)
   · exact doubled (C := [e+2,t+1,1,e+1]) ha ha' hw (by intro d hd; simp at hd; omega) (scaled_identity _ e t)
 
@@ -290,7 +294,7 @@ private theorem large_start {k z : ℕ} (hk : 7 ≤ k) (hz : 1 ≤ z) (hz' : z �
     refine ⟨2,2,[m],by decide,by omega,by decide,by omega,by simpa [Valid] using And.intro hm hm',?_⟩
     rw [e]
     simp [den,act]
-    <;> ring
+    ring
   by_cases ten : z = 10
   · subst z
     exact ⟨3,3,[],by decide,by omega,by decide,by omega,by simp [Valid],by decide⟩
@@ -299,7 +303,7 @@ private theorem large_start {k z : ℕ} (hk : 7 ≤ k) (hz : 1 ≤ z) (hz' : z �
     refine ⟨2,4,[m],by decide,by omega,by decide,by omega,by simpa [Valid] using And.intro hm hm',?_⟩
     rw [e]
     simp [den,act]
-    <;> ring
+    ring
   obtain ⟨m,hm,hm',e⟩ : ∃ m, 1 ≤ m ∧ m ≤ k ∧ z = 8*m+10 := ⟨z/8-1,by omega⟩
   refine ⟨2,3,[m,1],by decide,by omega,by decide,by omega,?_,?_⟩
   · intro d hd
@@ -307,7 +311,7 @@ private theorem large_start {k z : ℕ} (hk : 7 ≤ k) (hz : 1 ≤ z) (hz' : z �
     omega
   rw [e]
   simp [den,act]
-  <;> ring
+  ring
 
 private theorem large_step {q k z : ℕ} (hk : 7 ≤ k) (hq : q ∈ exceptions k)
     (hz : 1 ≤ z) (hz' : z ≤ k+1) : Ready k (z*q^2) := by
@@ -335,14 +339,14 @@ private theorem large_step {q k z : ℕ} (hk : 7 ≤ k) (hq : q ∈ exceptions k
       simp at hd
       omega
     simp [den,act]
-    <;> ring
+    ring
   obtain ⟨b,rfl⟩ : ∃ b, q = b+3 := ⟨q-3,by omega⟩
   refine ⟨b+3,b+2,[t+1,1],by omega,by omega,by omega,by omega,?_,?_⟩
   · intro d hd
     simp at hd
     omega
   simp [den,act]
-  <;> ring
+  ring
 
 private theorem advance {q k z : ℕ} (hk : 3 ≤ k) (hq : Ready k q)
     (hz : 1 ≤ z) (hz' : z ≤ k+1) : Ready k (z*q^2) := by
@@ -393,5 +397,115 @@ private theorem finish {q k : ℕ} (hk : 3 ≤ k) (hq : 2 ≤ q) (state : Ready 
     obtain ⟨a,ha,lt,co,d⟩ := m
     exact ⟨a,ha,lt,co,fun x hx => le_trans (d x hx) hk⟩
   exact h.bound
+
+
+/-! ### Reading the exponents one binary column at a time -/
+
+/-- Product of the bases whose exponents have bit i set. -/
+def column (S : Finset ℕ) (e : ℕ → ℕ) (i : ℕ) : ℕ :=
+  ∏ p ∈ S, p ^ (e p / 2^i % 2)
+
+private theorem shift (S : Finset ℕ) (e : ℕ → ℕ) (i : ℕ) :
+    column S (fun p => e p / 2) i = column S e (i+1) := by
+  simp only [column,Nat.div_div_eq_div_mul,pow_succ']
+
+private theorem split (S : Finset ℕ) (e : ℕ → ℕ) :
+    (∏ p ∈ S, p ^ e p) = column S e 0 * (∏ p ∈ S, p ^ (e p / 2))^2 := by
+  simp only [column,pow_zero,Nat.div_one,← Finset.prod_pow,← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun p _ => ?_
+  rw [← pow_mul,← pow_add, Nat.mul_comm (e p / 2) 2, Nat.mod_add_div]
+
+private theorem build {S : Finset ℕ} {k : ℕ} (hk : 3 ≤ k)
+    (hp : ∀ p ∈ S, 0 < p) (n : ℕ) (e : ℕ → ℕ)
+    (ht : ∀ p ∈ S, e p ≤ n) (hc : ∀ i, column S e i ≤ k+1) :
+    Ready k (∏ p ∈ S, p ^ e p) := by
+  induction n generalizing e with
+  | zero =>
+    have h : (∏ p ∈ S, p ^ e p) = 1 := by
+      apply Finset.prod_eq_one
+      intro p h
+      rw [Nat.eq_zero_of_le_zero (ht p h),pow_zero]
+    rw [h]
+    exact initial
+  | succ n ih =>
+    have lo : 1 ≤ column S e 0 :=
+      Finset.prod_pos fun p h => Nat.pow_pos (hp p h)
+    have prev := ih (fun p => e p / 2)
+      (fun p h => by have := ht p h; omega)
+      (fun i => by rw [shift]; exact hc _)
+    rw [split S e]
+    exact advance hk prev lo (hc 0)
+
+/-- No primality assumption is needed for this version. -/
+theorem column_bound {S : Finset ℕ} {k : ℕ} (e : ℕ → ℕ) (hk : 3 ≤ k)
+    (hp : ∀ p ∈ S, 0 < p) (hq : 2 ≤ ∏ p ∈ S, p ^ e p)
+    (hc : ∀ i, column S e i ≤ k+1) : Bound (∏ p ∈ S, p ^ e p) k :=
+  finish hk hq (build hk hp (S.sup e) e (fun _ h => Finset.le_sup h) hc)
+
+/-- A pointwise sharpening of the radical theorem. Only the product
+within a single binary column of prime valuations matters. -/
+theorem binary_bound {q k : ℕ} (hq : 2 ≤ q) (hk : 3 ≤ k)
+    (hc : ∀ i, column q.primeFactors q.factorization i ≤ k+1) : Bound q k := by
+  have eq := Nat.prod_primeFactors_pow_factorization (n := q) (by omega)
+  have h := column_bound q.factorization hk (fun _ hp => Nat.pos_of_mem_primeFactors hp)
+    (hq.trans eq.le) hc
+  rw [← eq] at h
+  exact h
+
+
+/-- Product of distinct primes dividing q. -/
+def rad (q : ℕ) : ℕ := ∏ p ∈ q.primeFactors, p
+
+theorem column_le_rad (q i : ℕ) : column q.primeFactors q.factorization i ≤ rad q := by
+  apply Finset.prod_le_prod
+  intro p hp
+  have := Nat.pos_of_mem_primeFactors hp
+  rcases (show q.factorization p / 2^i % 2 = 0 ∨ q.factorization p / 2^i % 2 = 1 by omega)
+    with e|e
+  · rw [e,pow_zero]
+    exact this
+  · rw [e,pow_one]
+
+theorem radical_all {q : ℕ} (hq : 2 ≤ q) : Bound q (max 3 (rad q - 1)) := by
+  apply binary_bound hq (by omega)
+  intro i
+  have := column_le_rad q i
+  omega
+
+private theorem small_rad {q : ℕ} (hq : 2 ≤ q) (hr : rad q < 4) :
+    (∃ n : ℕ, q = 2^n) ∨ (∃ n : ℕ, q = 3^n) := by
+  have hp : (rad q).primeFactors = q.primeFactors := Nat.primeFactors_prod_primeFactors q
+  have eq := Nat.prod_primeFactors_pow_factorization (n := q) (by omega)
+  have hpos : 0 < rad q := Finset.prod_pos fun _ h => Nat.pos_of_mem_primeFactors h
+  have h : rad q = 1 ∨ rad q = 2 ∨ rad q = 3 := by omega
+  rcases h with h|h|h
+  · rw [h,Nat.primeFactors_one] at hp
+    rw [← hp,Finset.prod_empty] at eq
+    omega
+  · rw [h,Nat.prime_two.primeFactors] at hp
+    rw [← hp,Finset.prod_singleton] at eq
+    exact .inl ⟨_,eq⟩
+  · rw [h,Nat.prime_three.primeFactors] at hp
+    rw [← hp,Finset.prod_singleton] at eq
+    exact .inr ⟨_,eq⟩
+
+/-- Shulga, *Radical bound for Zaremba's conjecture*, Theorem 1.2.
+The complete conclusion is expanded here to expose the exact quantifiers. -/
+theorem shulga (q : ℕ) (hq : 2 ≤ q) (h2 : ∀ n : ℕ, q ≠ 2^n) (h3 : ∀ n : ℕ, q ≠ 3^n) :
+    ∃ a : ℕ, 1 ≤ a ∧ a < q ∧ Nat.Coprime a q ∧
+      ∀ d ∈ quotients q a, d ≤ (∏ p ∈ q.primeFactors, p) - 1 := by
+  have hr : 4 ≤ rad q := by
+    by_contra h
+    rcases small_rad hq (by omega) with ⟨n,e⟩|⟨n,e⟩
+    · exact h2 n e
+    · exact h3 n e
+  have h := radical_all hq
+  rw [max_eq_right (by omega : 3 ≤ rad q - 1)] at h
+  exact h
+
+#print axioms column_bound
+#print axioms binary_bound
+#print axioms radical_all
+#print axioms shulga
 
 end ProofAtlas500.Zaremba
