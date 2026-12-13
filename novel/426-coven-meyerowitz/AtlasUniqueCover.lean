@@ -56,6 +56,7 @@ theorem convolution_boolean (F : Finset ℤ) (c : ℤ → ℕ)
   obtain ⟨a, ha⟩ := convolution_nonempty F c htile
   intro z
   have hs := Finset.sum_erase_add (s := F) (f := fun b : ℤ => c ((z + a) - b)) ha
+  dsimp only at hs
   rw [htile (z + a), add_sub_cancel_right] at hs
   omega
 
@@ -84,6 +85,7 @@ theorem convolution_uniqueCover (F : Finset ℤ) (c : ℤ → ℕ)
     have hmem : b ∈ F.erase a := Finset.mem_erase.mpr ⟨hne, hb⟩
     have hs := Finset.sum_erase_add (s := F.erase a) (f := fun x : ℤ => c (t - x)) hmem
     have hsplit := Finset.sum_erase_add (s := F) (f := fun x : ℤ => c (t - x)) ha
+    dsimp only at hs hsplit
     rw [htile t, ha1] at hsplit
     rw [← hbd', hd] at hs
     omega
