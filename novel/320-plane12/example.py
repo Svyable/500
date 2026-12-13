@@ -62,5 +62,25 @@ def verify():
     print(f"{len(B)} triples, {count} parallel classes, all {len(pairs)} disjoint pairs extend")
 
 
+def census():
+    lines = list(blocks())[:12]
+    table = Counter()
+    for labels in product(range(3),repeat=9):
+        if any(labels.count(c)!=3 for c in range(3)):
+            continue
+        sums = [sum(labels[i] for i in l)%3 for l in lines]
+        counts = tuple(sums.count(c) for c in range(3))
+        table[counts] += 1
+        if 6 in counts:
+            peak = counts.index(6)
+            rows = [sums[i:i+3] for i in range(0,12,3)]
+            check(rows.count([peak]*3)==1)
+            check(sum(sorted(r)==[0,1,2] for r in rows)==3)
+    check(table == {(12,0,0):24, (6,3,3):648, (3,6,3):432,
+                    (3,3,6):432, (3,9,0):72, (3,0,9):72})
+    print(f"{sum(table.values())} balanced colourings, {len(table)} profiles")
+
+
 if __name__ == "__main__":
+    census()
     verify()

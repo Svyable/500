@@ -732,4 +732,36 @@ theorem flat (nn : ∀ l i, 0 ≤ I l i)
 #print axioms flat
 end Palette
 
+
+/-! Local check on AG(2,3). Pick two distinct points of colour zero
+and use them as (0,0),(0,1) in an affine coordinate system. -/
+namespace Nine
+
+def s (a b c : ℕ) : ℕ := (a+b+c)%3
+
+def directions (c d e f g h i : ℕ) : List (List ℕ) :=
+  [[s 0 0 c, s d e f, s g h i],
+   [s 0 d g, s 0 e h, s c f i],
+   [s 0 e i, s 0 f g, s c d h],
+   [s 0 f h, s 0 d i, s c e g]]
+
+def good (ls : List (List ℕ)) (r : Fin 6) : Bool :=
+  (ls.flatten.count 0 == freq r 0) &&
+  (ls.flatten.count 1 == freq r 1) &&
+  (ls.flatten.count 2 == freq r 2) &&
+  (if mid r then
+    ls.all fun row => (row.count 0 == 1 && row.count 1 == 1 && row.count 2 == 1) ||
+      (row.count (r.val-1) == 3)
+   else true)
+
+set_option maxRecDepth 8192 in
+theorem normalized : ∀ c d e f g h i : Fin 3,
+    let tail := [c.val,d.val,e.val,f.val,g.val,h.val,i.val]
+    tail.count 0 = 1 → tail.count 1 = 3 → tail.count 2 = 3 →
+    ∃ r : Fin 6, good (directions c.val d.val e.val f.val g.val h.val i.val) r = true := by
+  decide +kernel
+
+#print axioms normalized
+end Nine
+
 end ProofAtlas500.Plane12
