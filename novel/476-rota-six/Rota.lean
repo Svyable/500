@@ -1,3 +1,4 @@
+import Mathlib.Combinatorics.Matroid.Basic
 import Mathlib.Combinatorics.Hall.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.FinCases
@@ -379,5 +380,98 @@ theorem varied {F G : Side} (hf : Half F) (hg : Half G) (nu : ¬ Uniform F) :
       exact ⟨s,light_fits hf df a,light_fits hg dg b⟩
 
 #print axioms varied
+
+
+abbrev Board := I → I → Prop
+def Done (B : I → Board) : Prop :=
+  ∃ p q : Equiv.Perm I, ∀ i, B i (p i) (q i)
+
+def Covers (B : I → Board) (F G : Side) : Prop :=
+  ∀ i x y, F i x = G i y → B i x y
+
+private theorem Fits.pin {F : Side} {s : Word} {j x : I}
+    (hs : Fits F s) (hu : Uniform F) (hx : F j x = s j) :
+    ∃ p : Equiv.Perm I, (∀ i, F i (p i) = s i) ∧ p j = x := by
+  obtain ⟨p,hp⟩ := hs
+  refine ⟨p.trans (Equiv.swap (p j) x), ?_, by simp⟩
+  intro i
+  have eq := (hu j i (p j) x).mp ((hp j).trans hx.symm)
+  change F i (Equiv.swap (p j) x (p i)) = s i
+  rw [← hp i]
+  by_cases a : p i = p j
+  · rw [a, Equiv.swap_apply_left, eq]
+  by_cases c : p i = x
+  · rw [c, Equiv.swap_apply_right, eq]
+  rw [Equiv.swap_apply_of_ne_of_ne a c]
+
+private theorem Uniform.around {F : Side} (hu : Uniform F) (hf : Half F) :
+    ∃ m, Around F m := by
+  obtain ⟨m,hm,_⟩ := centers hf ⟨F 0,univ,hf 0,by simp,fun i _ => hu 0 i⟩
+  exact ⟨m,hm⟩
+
+private theorem Around.flip {F : Side} {m v : Word} (hm : Around F m)
+    (hv : balanced v) (b : Bool) : Fits F (fun i => xor b (plus m v i)) := by
+  have he : (fun i => xor b (plus m v i)) = plus m (fun i => xor b (v i)) := by
+    funext i
+    unfold plus
+    cases b <;> cases m i <;> cases v i <;> decide
+  rw [he]
+  apply hm
+  intro a
+  have eq : fiber (fun i => xor b (v i)) a = fiber v (xor b a) := by
+    ext i
+    simp only [fiber, mem_filter, mem_univ, true_and]
+    cases b <;> cases a <;> cases v i <;> decide
+  rw [eq, hv]
+
+/-- Rigidity at degree three. A failure forces both common partitions,
+and forbids even one edge outside the prescribed blocks. -/
+theorem rigidity {F G : Side} {B : I → Board} (hf : Half F) (hg : Half G)
+    (cover : Covers B F G) (bad : ¬ Done B) :
+    Uniform F ∧ Uniform G ∧ ∀ j x y, B j x y ↔ F j x = G j y := by
+  have fail : ¬ Joint F G := by
+    rintro ⟨s,⟨p,hp⟩,q,hq⟩
+    exact bad ⟨p,q,fun i => cover i _ _ ((hp i).trans (hq i).symm)⟩
+  have uf : Uniform F := by
+    by_contra h
+    exact fail (varied hf hg h)
+  have ug : Uniform G := by
+    by_contra h
+    exact fail (varied hg hf h).symm
+  refine ⟨uf,ug,fun j x y => ⟨?_,cover j x y⟩⟩
+  intro edge
+  by_contra off
+  obtain ⟨m,hm⟩ := uf.around hf
+  obtain ⟨n,hn⟩ := ug.around hg
+  obtain ⟨k,hk,h⟩ := spheres (plus n m) j
+  rcases h with h1|h2
+  · exact fail ⟨plus n (code k),by simpa only [combine] using hm _ h1, hn _ hk⟩
+  let s := plus n (code k)
+  let v := plus (plus (plus n m) (single j)) (code k)
+  have rel (i) : plus m v i = xor (s i) (single j i) := by
+    unfold v s plus
+    cases n i <;> cases m i <;> cases code k i <;> cases single j i <;> decide
+  let b := xor (s j) (G j y)
+  have ry : G j y = xor b (s j) := by
+    unfold b
+    cases s j <;> cases G j y <;> decide
+  have rx : F j x = xor b (plus m v j) := by
+    rw [rel, show single j j = true by simp [single]]
+    unfold b
+    revert off
+    cases F j x <;> cases G j y <;> cases s j <;> decide
+  obtain ⟨p,hp,hpx⟩ := (hm.flip (v := v) h2 b).pin uf rx
+  obtain ⟨q,hq,hqy⟩ := (hn.flip hk b).pin ug ry
+  apply bad
+  refine ⟨p,q,?_⟩
+  intro i
+  by_cases eq : i = j
+  · subst i
+    rwa [hpx,hqy]
+  apply cover
+  rw [hp,hq,rel]
+  simp [single,eq,s]
+
+#print axioms rigidity
 
 end ProofAtlas500.Rota
