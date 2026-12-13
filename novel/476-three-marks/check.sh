@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+ulimit -s 65536
+export ELAN_TOOLCHAIN="$(cat lean-toolchain)"
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
+lean --version | grep -F 'version 4.36.0'
+if grep -nE '\b(sorry|admit|native_decide|axiom|sorryAx|unsafe)\b' *.lean; then exit 1; fi
+if [[ ${1:-} != --local ]]; then
+  lake exe cache get Mathlib.LinearAlgebra.Matrix.NonsingularInverse \
+    Mathlib.Algebra.BigOperators.Fin Mathlib.Tactic.Ring Mathlib.Algebra.CharP.Basic
+fi
+test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+export LEAN_PATH="$out:$(lake env printenv LEAN_PATH)"
+mods=(Marks Transfer Freeze Tensor Orbits Link Reduction Online)
+cp *.lean "$out"
+cd "$out"
+for mod in "${mods[@]}"; do
+  lean -s65536 -DwarningAsError=true -o "$mod.olean" "$mod.lean" | tee -a audit.log
+  leanchecker "$mod"
+done
+names=(ThreeMarks.Triangle.exists_ne ThreeMarks.transfer ThreeMarks.ready.step
+       ThreeMarks.to_count ThreeMarks.link ThreeMarks.rota ThreeMarks.online)
+for name in "${names[@]}"; do
+  grep -Fqx "'$name' depends on axioms: [propext, Classical.choice, Quot.sound]" audit.log
+done
+leanexport "${mods[@]}" -- "${names[@]}" > terms.jsonl
+leanchecker --from-export terms.jsonl
+lean4lean --import terms.jsonl
+echo 'Lean reductions replayed. Sixteen remains an explicit hypothesis.'
+cd - >/dev/null
+for src in tensor matching; do
+  c++ -std=c++17 -Wall -Wextra -Werror -O3 "$src.cpp" -o "$out/$src"
+  "$out/$src"
+done
+echo 'External counts passed. These do not supply a Lean proof of Sixteen.'

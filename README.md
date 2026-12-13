@@ -68,3 +68,9 @@ in a specified fourth row suffices. The general conjecture remains open.
 [Rank-three direct sums](novel/476-direct-sums/) gives twelve transversal
 partitions with no common block for a sum of two rank-three matroids.
 The general construction works for any positive number of rank-three summands.
+
+[Three marks in characteristic five](novel/476-three-marks/) reduces
+the rank-six vector case to sixteen explicit signed counts. The Lean
+reduction allows each of the last three rows to arrive separately after
+the first three. Two external enumerators agree on the counts. A Lean
+proof of those integers remains open.

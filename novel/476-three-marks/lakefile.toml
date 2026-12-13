@@ -1,0 +1,31 @@
+name = "threemarks"
+version = "0.1.0"
+defaultTargets = ["Online"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+
+[[lean_lib]]
+name = "Marks"
+[[lean_lib]]
+name = "Transfer"
+
+[[lean_lib]]
+name = "Reduction"
+
+[[lean_lib]]
+name = "Tensor"
+
+[[lean_lib]]
+name = "Link"
+
+[[lean_lib]]
+name = "Freeze"
+
+[[lean_lib]]
+name = "Online"
+
+[[lean_lib]]
+name = "Orbits"
