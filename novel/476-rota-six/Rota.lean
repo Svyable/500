@@ -631,4 +631,97 @@ theorem rota_six (hr : Rows M) (blocks : ∀ a, Blocks (completion M a)) :
 #print axioms separate
 #print axioms rota_six
 
+/-- Row numbers of the four prefix entries in the ground set. -/
+def idx (r : Fin 4) : I := ⟨r.val,by omega⟩
+def entry (a : Prefix) (r : Fin 4) : Point := (idx r, a r)
+private theorem mem_first {a : Prefix} {u : Point} :
+    u ∈ first a ↔ ∃ r, u = entry a r := by
+  simp only [first,Set.mem_insert_iff,Set.mem_singleton_iff]
+  constructor
+  · rintro (h|h|h|h)
+    · exact ⟨0,h⟩
+    · exact ⟨1,h⟩
+    · exact ⟨2,h⟩
+    · exact ⟨3,h⟩
+  · rintro ⟨r,rfl⟩
+    fin_cases r
+    · exact .inl rfl
+    · exact .inr (.inl rfl)
+    · exact .inr (.inr (.inl rfl))
+    · exact .inr (.inr (.inr rfl))
+
+/-- Keep three of the four prefix entries, even with a prescribed pair
+from row 4. Only one of the first four rows can require a replacement. -/
+theorem one_change (hr : Rows M) {x z y : I} {a : Prefix} (ne : x ≠ z)
+    (valid : completion M a x y) :
+    ∃ (r : Fin 4) (t : I), M.IsBase
+      (insert (4,x) (insert (4,z) (first (Function.update a r t)))) := by
+  have pair : M.Indep {(4,x),(4,z)} := by
+    apply (hr 4).indep.subset
+    intro e he
+    rcases Set.mem_insert_iff.mp he with rfl|hz
+    · exact ⟨x,rfl⟩
+    · exact ⟨z,(Set.mem_singleton_iff.mp hz).symm⟩
+  let B := insert (4,x) (insert (5,y) (first a))
+  have hb : M.IsBase B := valid
+  obtain ⟨K,hk,inc,sub⟩ := pair.exists_isBase_subset_union_isBase hb
+  have hx : (4,x) ∈ K := inc (by simp)
+  have hz : (4,z) ∈ K := inc (by simp)
+  have diff : K \ B = {(4,z)} := by
+    ext u
+    constructor
+    · rintro ⟨hu,hout⟩
+      rcases sub hu with h|h
+      · rcases Set.mem_insert_iff.mp h with rfl|h'
+        · exact (hout (by simp [B])).elim
+        exact h'
+      exact (hout h).elim
+    · intro hu
+      rw [Set.mem_singleton_iff.mp hu]
+      exact ⟨hz,by simp +decide [B,first,ne.symm]⟩
+  obtain ⟨e,he,heq⟩ := hk.eq_exchange_of_sdiff_eq_singleton hb diff
+  obtain ⟨r,hr'⟩ : ∃ r, first a \ {entry a r} ⊆ K := by
+    have away (u) (hu : u ∈ first a) (hne : u ≠ e) : u ∈ K := by
+      have hu' : u ∈ B := Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ hu)
+      rw [heq] at hu'
+      exact (Set.mem_insert_iff.mp hu'.1).resolve_left hne
+    by_cases h : e ∈ first a
+    · obtain ⟨r,rfl⟩ := mem_first.mp h
+      exact ⟨r,fun u hu => away u hu.1 (fun eq => hu.2 (Set.mem_singleton_iff.mpr eq))⟩
+    exact ⟨0,fun u hu => away u hu.1 (fun eq => h (eq ▸ hu.1))⟩
+  let J := insert (4,x) (insert (4,z) (first a \ {entry a r}))
+  have ji : M.Indep J := hk.indep.subset
+    (Set.insert_subset_iff.mpr ⟨hx,Set.insert_subset_iff.mpr ⟨hz,hr'⟩⟩)
+  have jc : J.ncard = 5 := by
+    have hcount : (first a).ncard = 4 := by simp +decide [first]
+    have h4 (w : I) : (4,w) ∉ first a := by simp +decide [first]
+    unfold J
+    rw [Set.ncard_insert_of_notMem,Set.ncard_insert_of_notMem,
+      Set.ncard_sdiff_singleton_of_mem (mem_first.mpr ⟨r,rfl⟩),hcount]
+    · exact fun h => h4 z h.1
+    · intro h
+      rcases Set.mem_insert_iff.mp h with h|h
+      · exact ne (congrArg Prod.snd h)
+      exact h4 x h.1
+  obtain ⟨t,ht⟩ := addRow hr ji (by omega) (idx r)
+  refine ⟨r,t,full hr (ht.subset ?_) (by simp +decide [first,ne])⟩
+  intro u hu
+  simp only [Set.mem_insert_iff] at hu
+  rcases hu with rfl|rfl|hu
+  · simp [J]
+  · simp [J]
+  obtain ⟨i,rfl⟩ := mem_first.mp hu
+  by_cases hi : i = r
+  · subst i
+    simp [entry]
+  have eq : entry (Function.update a r t) i = entry a i := by simp [entry,hi]
+  rw [eq]
+  refine Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _
+    ⟨mem_first.mpr ⟨i,rfl⟩,?_⟩))
+  intro hn
+  have e' : idx i = idx r := congrArg Prod.fst (Set.mem_singleton_iff.mp hn)
+  exact hi (Fin.ext (congrArg Fin.val e'))
+
+#print axioms one_change
+
 end ProofAtlas500.Rota
