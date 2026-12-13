@@ -28,3 +28,4 @@ PY
 python3 check.py
 python3 -O check.py
 bash check_reflection.sh
+bash check_many.sh
