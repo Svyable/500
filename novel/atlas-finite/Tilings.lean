@@ -63,11 +63,11 @@ theorem mass {n : Nat} (hn : 0 < n) (A B : IDs) (k : Int) :
           have small : -(n : Int) < (n : Int)*w ∧ (n : Int)*w < n := by omega
           have eqw : w = 0 := by
             by_cases p : 1 ≤ w
-            · have := Int.mul_le_mul_of_nonneg_left p pos.le
+            · have := Int.mul_le_mul_of_nonneg_left p (show (0 : Int) ≤ n by omega)
               rw [Int.mul_one] at this
               omega
             by_cases q : w ≤ -1
-            · have := Int.mul_le_mul_of_nonneg_left q pos.le
+            · have := Int.mul_le_mul_of_nonneg_left q (show (0 : Int) ≤ n by omega)
               rw [Int.mul_neg_one] at this
               omega
             omega
