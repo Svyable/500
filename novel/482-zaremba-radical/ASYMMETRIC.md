@@ -35,6 +35,10 @@ Fibonacci construction proves two successive odd steps. Iteration of
 arbitrarily many odd steps starting from powers of seven remains unresolved
 here, as does the unrestricted bound-five conjecture. No priority claim is made.
 
+[The third step](THIRD.md) gives a uniform lower bound on the necessary
+change of numerator, proves sharpness and verifies three individual
+third steps.
+
 ## The invariant
 
 For a word $W$ multiply the matrices $T_d=\begin{pmatrix}d&1\\1&0\end{pmatrix}$

@@ -12,7 +12,7 @@ public import Audit
 namespace ProofAtlas500.Publication
 open ZarembaConjecture ProofAtlas500.Zaremba
 
-private theorem same (q a : ℕ) : partialQuotients q a = quotients q a := by
+theorem same (q a : ℕ) : partialQuotients q a = quotients q a := by
   induction a using Nat.strong_induction_on generalizing q with
   | ind a ih =>
     cases a with

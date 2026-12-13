@@ -141,7 +141,7 @@ private theorem valid_first (n : ℕ) : Valid 5 (firstOdd n) := by
   exact valid_append (valid_append (valid_append h (by decide)) (by decide))
     (valid_append (valid_append (by decide) h) (by decide))
 
-private theorem valid_second (n : ℕ) : Valid 5 (secondOdd n) := by
+theorem valid_second (n : ℕ) : Valid 5 (secondOdd n) := by
   have h := valid_repeat (by decide : Valid 5 [3,1,2,1]) n
   exact valid_append (valid_append (valid_first n) (by decide))
     (valid_append (valid_append (valid_append (valid_append (by decide) h)

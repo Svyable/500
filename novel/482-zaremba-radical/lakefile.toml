@@ -1,6 +1,6 @@
 name = "Zaremba482"
 version = "0.1.0"
-defaultTargets = ["Solution", "Switch"]
+defaultTargets = ["Solution", "Sharp"]
 
 [leanOptions]
 autoImplicit = false
@@ -43,3 +43,21 @@ name = "Escape"
 
 [[lean_lib]]
 name = "Switch"
+
+[[lean_lib]]
+name = "Barrier"
+
+[[lean_lib]]
+name = "Windows"
+
+[[lean_lib]]
+name = "Offsets"
+
+[[lean_lib]]
+name = "Moving"
+
+[[lean_lib]]
+name = "Seven"
+
+[[lean_lib]]
+name = "Sharp"

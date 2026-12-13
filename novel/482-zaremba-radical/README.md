@@ -11,6 +11,17 @@ in every progression containing an odd integer. A separate change of
 scale gives two consecutive multiplier-seven joins at every Fibonacci
 denominator $F_{6n+10}$.
 
+## The third multiplier-seven step
+
+[Sharp continuation theorem](THIRD.md) · [Lean statements](Sharp.lean)
+
+For either orientation of the second word and every index, any third
+multiplier-seven step with digit bound five must change the rescaled
+numerator by **at least 218**. The first input attains 218. A third step
+therefore exists even though retaining the entire previous convergent
+is impossible. There are also exact third steps at the next two inputs.
+The proof for the minimum ranges over the full infinite family.
+
 ## Exact target
 
 For every integer $q\ge 2$ that is neither a power of two nor a power of three,
@@ -200,7 +211,8 @@ the scope of these proofs.
 
 Run `bash check.sh` with elan and Python 3. The project pins Lean 4.36.0
 and Mathlib `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`. The script
-builds Solution and Switch with warnings as errors, checks all 66 named axiom
-reports against the standard three, replays ten modules with Lean's kernel,
-and checks the 62 seeds and asymmetric joins by independent integer arithmetic.
+builds Solution and Sharp with warnings as errors, checks all 87 named axiom
+reports against the standard three, replays sixteen modules with Lean's kernel,
+and checks the seeds, joins, continuation bounds and both witness tables by
+independent integer arithmetic.
 Use `python3 replay.py 7 47` to display a sample certificate.
