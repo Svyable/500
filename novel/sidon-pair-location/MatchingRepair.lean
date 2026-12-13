@@ -215,16 +215,16 @@ theorem insertion_iff_covers {A D : List Nat} {x : Nat}
           (mem_collisions A x _).mpr ⟨old a ha, old b hb, old c hc, hbc, he⟩
         obtain ⟨v, hv, hh⟩ := hcover _ hp
         rcases hh with hh | hh | hh
-        · exact retained a ha (hh.symm ▸ hv)
-        · exact retained b hb (hh.symm ▸ hv)
-        · exact retained c hc (hh.symm ▸ hv)
+        · exact retained a ha (by change a = v at hh; rw [hh]; exact hv)
+        · exact retained b hb (by change b = v at hh; rw [hh]; exact hv)
+        · exact retained c hc (by change c = v at hh; rw [hh]; exact hv)
       · have hp : (⟨a,c,b⟩ : Triple) ∈ collisions A x :=
-          (mem_collisions A x _).mpr ⟨old a ha, old c hc, old b hb, by omega, by omega⟩
+          (mem_collisions A x _).mpr ⟨old a ha, old c hc, old b hb, by change c ≤ b; omega, by change x+a = c+b; omega⟩
         obtain ⟨v, hv, hh⟩ := hcover _ hp
         rcases hh with hh | hh | hh
-        · exact retained a ha (hh.symm ▸ hv)
-        · exact retained c hc (hh.symm ▸ hv)
-        · exact retained b hb (hh.symm ▸ hv)
+        · exact retained a ha (by change a = v at hh; rw [hh]; exact hv)
+        · exact retained c hc (by change c = v at hh; rw [hh]; exact hv)
+        · exact retained b hb (by change b = v at hh; rw [hh]; exact hv)
     have midpoint (b c : Nat) (hb : b ∈ R) (hc : c ∈ R) :
         x+x ≠ b+c := by
       intro he
@@ -232,30 +232,42 @@ theorem insertion_iff_covers {A D : List Nat} {x : Nat}
       · exact retained b hb hd
       · exact retained c hc hd
     intro a ha b hb c hc d hd he
-    rcases List.mem_cons.mp ha with rfl | ha
-    · rcases List.mem_cons.mp hb with rfl | hb
-      · rcases List.mem_cons.mp hc with rfl | hc
-        · left; constructor <;> omega
-        · rcases List.mem_cons.mp hd with rfl | hd
-          · right; constructor <;> omega
+    rcases List.mem_cons.mp ha with hax | ha
+    · subst a
+      rcases List.mem_cons.mp hb with hbx | hb
+      · subst b
+        rcases List.mem_cons.mp hc with hcx | hc
+        · subst c
+          left; constructor <;> omega
+        · rcases List.mem_cons.mp hd with hdx | hd
+          · subst d
+            right; constructor <;> omega
           · exact (midpoint c d hc hd he).elim
-      · rcases List.mem_cons.mp hc with rfl | hc
-        · left; constructor <;> omega
-        · rcases List.mem_cons.mp hd with rfl | hd
-          · right; constructor <;> omega
+      · rcases List.mem_cons.mp hc with hcx | hc
+        · subst c
+          left; constructor <;> omega
+        · rcases List.mem_cons.mp hd with hdx | hd
+          · subst d
+            right; constructor <;> omega
           · exact (mixed b c d hb hc hd he).elim
-    · rcases List.mem_cons.mp hb with rfl | hb
-      · rcases List.mem_cons.mp hc with rfl | hc
-        · right; constructor <;> omega
-        · rcases List.mem_cons.mp hd with rfl | hd
-          · left; constructor <;> omega
+    · rcases List.mem_cons.mp hb with hbx | hb
+      · subst b
+        rcases List.mem_cons.mp hc with hcx | hc
+        · subst c
+          right; constructor <;> omega
+        · rcases List.mem_cons.mp hd with hdx | hd
+          · subst d
+            left; constructor <;> omega
           · exact (mixed a c d ha hc hd (by omega)).elim
-      · rcases List.mem_cons.mp hc with rfl | hc
-        · rcases List.mem_cons.mp hd with rfl | hd
-          · exact (midpoint a b ha hb (by omega)).elim
+      · rcases List.mem_cons.mp hc with hcx | hc
+        · subst c
+          rcases List.mem_cons.mp hd with hdx | hd
+          · subst d
+            exact (midpoint a b ha hb (by omega)).elim
           · exact (mixed d a b hd ha hb (by omega)).elim
-        · rcases List.mem_cons.mp hd with rfl | hd
-          · exact (mixed c a b hc ha hb (by omega)).elim
+        · rcases List.mem_cons.mp hd with hdx | hd
+          · subst d
+            exact (mixed c a b hc ha hb (by omega)).elim
           · exact hA a (old a ha) b (old b hb) c (old c hc) d (old d hd) he
 
 /-- In the absence of a midpoint, the matching criterion is exactly
