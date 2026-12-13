@@ -24,20 +24,20 @@ private theorem sieve (r a : Finset F) (z : F) :
       by_cases g : a ⊆ r \ t
       · have miss : ∀ i ∈ t, f i = -1 := by
           intro i hi
-          exact if_neg (fun ha => (mem_sdiff.mp (g ha)).2 hi)
-        rw [if_pos g, prod_eq_pow_card miss]
+          exact ite_eq_right (fun ha => (mem_sdiff.mp (g ha)).2 hi)
+        rw [ite_eq_left g, prod_eq_pow_card miss]
       · have hit : ∃ i ∈ t, i ∈ a := by
           by_contra no
           exact g (fun i hi => mem_sdiff.mpr ⟨h hi, fun e => no ⟨i,e,hi⟩⟩)
         obtain ⟨i,hi,ha⟩ := hit
-        rw [if_neg g, prod_eq_zero hi (show f i = 0 from if_pos ha), zero_mul, mul_zero]
+        rw [ite_eq_right g, prod_eq_zero hi (show f i = 0 from ite_eq_left ha), zero_mul, mul_zero]
     simp_rw [eq]
     rw [← sum_mul, ← prod_add_one]
     by_cases he : a = r
     · subst a
-      rw [if_pos rfl, prod_eq_one (fun i hi => by simp [f, hi]), one_mul]
+      rw [ite_eq_left rfl, prod_eq_one (fun i hi => by simp [f, hi]), one_mul]
     · obtain ⟨i,hi,ha⟩ := not_subset.mp (show ¬ r ⊆ a from fun q => he (Subset.antisymm h q))
-      rw [if_neg he, prod_eq_zero hi (by simp [f, ha]), zero_mul]
+      rw [ite_eq_right he, prod_eq_zero hi (by simp [f, ha]), zero_mul]
   · have miss (t : Finset F) : ¬ a ⊆ r \ t := fun g => h (g.trans sdiff_subset)
     simp [miss, show a ≠ r from fun e => h e.le]
 
@@ -81,11 +81,11 @@ private theorem pin_term (s : Finset F) (σ : Perm F) :
   rw [h0]
   change _ * (∏ i ∈ nz p, pin s (σ i) i) = _
   by_cases h : (nz p).image (fun i => σ i - i) ⊆ s
-  · rw [if_pos h, prod_eq_one (fun i hi => (e i hi).trans (if_pos (h (mem_image_of_mem _ hi)))), mul_one]
-  · rw [if_neg h]
+  · rw [ite_eq_left h, prod_eq_one (fun i hi => (e i hi).trans (ite_eq_left (h (mem_image_of_mem _ hi)))), mul_one]
+  · rw [ite_eq_right h]
     obtain ⟨z,hz,hn⟩ := not_subset.mp h
     obtain ⟨i,hi,rfl⟩ := mem_image.mp hz
-    rw [prod_eq_zero hi ((e i hi).trans (if_neg hn)), mul_zero]
+    rw [prod_eq_zero hi ((e i hi).trans (ite_eq_right hn)), mul_zero]
 
 private theorem word_count (h : 2 < p) :
     (∑ f : Fin (p-1) → F, if univ.image f = nz p then
@@ -133,7 +133,7 @@ private theorem word_count (h : 2 < p) :
       (Fintype.bijective_iff_surjective_and_card u).mpr ⟨surj, by rw [Fintype.card_fin, card]⟩
     exact ⟨Equiv.ofBijective u hb, mem_univ _, rfl⟩
   · intro w _
-    exact (if_pos (total w)).symm
+    exact (ite_eq_left (total w)).symm
 
 /-- The normalized signed count is a unit modulo p. -/
 theorem complete_sum (h : 2 < p) : completeSum p = (Nat.factorial (p-1) : F) := by
@@ -146,7 +146,7 @@ theorem complete_sum (h : 2 < p) : completeSum p = (Nat.factorial (p-1) : F) := 
     rw [sum_comm]
     refine sum_congr rfl fun σ _ => ?_
     by_cases e : σ 0 = 0
-    · simp only [e, if_true, mul_ite, mul_one, mul_zero, complete_iff σ e]
+    · simp only [e, ite_true, mul_ite, mul_one, mul_zero, complete_iff σ e]
       exact sieve _ _ _
     · simp [e, Complete]
   rw [← left, ← word_count h]

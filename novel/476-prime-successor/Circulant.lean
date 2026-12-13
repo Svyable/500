@@ -28,8 +28,8 @@ private theorem shift_pow (a : F) (k : ℕ) (x y : F) :
   | zero => simp [Matrix.one_apply, sub_eq_zero]
   | succ k ih =>
     rw [pow_succ', step_mul]
-    simp only [mem_singleton, sum_ite_eq', mem_univ, if_true, ih, succ_nsmul]
-    rw [show x - a - y = x - y - a by abel, sub_eq_iff_eq_add]
+    simp only [mem_singleton, sum_ite_eq', mem_univ, ite_true, ih, succ_nsmul]
+    simp only [show x - a - y = x - y - a by abel, sub_eq_iff_eq_add]
 
 theorem step_pow (s : Finset F) : stepM s ^ p = (s.card : F) • (1 : Mat) := by
   induction s using Finset.induction_on with
@@ -45,10 +45,11 @@ theorem step_pow (s : Finset F) : stepM s ^ p = (s.card : F) • (1 : Mat) := by
     have comm : Commute (stepM {a}) (stepM s) := circulant_mul_comm _ _
     have sh : stepM {a} ^ p = (1 : Mat) := by
       ext i j
-      simp [shift_pow, nsmul_eq_mul, ZMod.natCast_self, Matrix.one_apply, sub_eq_zero]
+      simp [shift_pow, nsmul_eq_mul, Matrix.one_apply, sub_eq_zero]
     rw [h, comm.add_pow_prime_eq hp.out, ih, sh, card_insert_of_notMem ha, Nat.cast_add,
       Nat.cast_one, add_smul, one_smul]
-    have z : (p : Mat) = 0 := CharP.cast_eq_zero _ p
+    have z : (p : Mat) = 0 := by
+      rw [← nsmul_one, ← Nat.cast_smul_eq_nsmul F, ZMod.natCast_self, zero_smul]
     rw [z, zero_mul, zero_mul, zero_mul, add_zero, add_comm]
 
 theorem step_det (s : Finset F) : (stepM s).det = (s.card : F) := by
@@ -66,8 +67,7 @@ theorem minor (s : Finset F) (hz : 0 ∉ s) : (pin s).det = (stepM s ^ (p - 1)) 
     rw [z, zero_pow (by omega : p - 1 ≠ 0)]
     exact det_eq_zero_of_column_eq_zero 1 (by simp [pin, z, Matrix.updateCol_ne])
   have lt : s.card < p := by
-    rw [← ZMod.card p]
-    exact card_lt_univ_of_notMem hz
+    simpa [ZMod.card] using card_lt_univ_of_notMem hz
   have ne : (s.card : F) ≠ 0 := by
     rw [Ne, ZMod.natCast_eq_zero_iff]
     exact Nat.not_dvd_of_pos_of_lt (card_pos.mpr (nonempty_iff_ne_empty.mpr h)) lt
@@ -98,11 +98,11 @@ theorem words (s : Finset F) (k : ℕ) (x y : F) :
       Fintype.sum_prod_type]
     refine sum_congr rfl fun d _ => ?_
     by_cases h : d ∈ s
-    · rw [if_pos h, ih]
+    · rw [ite_eq_left h, ih]
       refine sum_congr rfl fun f _ => ?_
       simp only [Fin.consEquiv_apply, Fin.forall_fin_succ, Fin.cons_zero, Fin.cons_succ,
         Fin.sum_univ_succ, h, true_and]
-      rw [show x - d - y = x-y-d by abel, eq_sub_iff_add_eq, add_comm d]
+      simp only [show x - d - y = x-y-d by abel, eq_sub_iff_add_eq, add_comm d]
     · simp [Fin.forall_fin_succ, h]
 
 end PrimeRota

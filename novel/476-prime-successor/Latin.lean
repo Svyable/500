@@ -92,7 +92,7 @@ theorem cyclic_sum {X : Type} [Fintype X] (u : ZMod p → X → X)
   | _ s ih =>
     intro closed
     by_cases hall : ∀ x ∈ s, fixed x
-    · exact sum_congr rfl fun x hx => (if_pos (hall x hx)).symm
+    · exact sum_congr rfl fun x hx => (ite_eq_left (hall x hx)).symm
     obtain ⟨x,k⟩ := not_forall.mp hall
     obtain ⟨hx,nf⟩ := not_imp.mp k
     have inj : Function.Injective (fun a => u a x) := by
@@ -127,7 +127,7 @@ theorem cyclic_sum {X : Type} [Fintype X] (u : ZMod p → X → X)
       rw [sum_image inj.injOn]
       simp [inv,ZMod.card,ZMod.natCast_self]
     have zero' : ∑ y ∈ o, (if fixed y then w y else 0) = 0 := by
-      refine sum_eq_zero fun y hy => if_neg ?_
+      refine sum_eq_zero fun y hy => ite_eq_right ?_
       obtain ⟨a,_,rfl⟩ := mem_image.mp hy
       intro bad
       exact one_ne_zero (add_right_cancel (show 1+a = 0+a from inj (by rw [comp,bad 1,zero_add])))

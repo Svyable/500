@@ -18,8 +18,19 @@ export LEAN_PATH="$out:$(lake env printenv LEAN_PATH)"
 cp Transfer.lean Marks.lean Freeze.lean "$here"/*.lean "$out"
 cd "$out"
 if grep -nE '\b(sorry|admit|axiom|native_decide|sorryAx|unsafe)\b' *.lean; then exit 1; fi
-mods=(Transfer Marks Freeze Circulant Sieve Latin)
+mods=(Transfer Marks Freeze Circulant Sieve Latin Fixed Normal Marginals)
 names=(PrimeRota.minor PrimeRota.complete_sum PrimeRota.cyclic_sum)
+# During development, collect diagnostics across module boundaries in one pass.
+{
+  grep -h '^import Mathlib' "${mods[@]/%/.lean}" | sort -u
+  for m in "${mods[@]}"; do
+    echo "section File$m"
+    sed '/^import /d' "$m.lean"
+    echo
+    echo "end File$m"
+  done
+} > Combined.lean
+lean -s65536 Combined.lean || exit 1
 status=0
 for m in "${mods[@]}"; do
   lean -s65536 -DwarningAsError=true -o "$m.olean" "$m.lean" | tee -a log || status=1
