@@ -39,6 +39,24 @@ theorem minimum :
 theorem critical : (areas points).length = 6 * 165 ∧
     (areas points).count 24 = 6 * 28 := by decide +kernel
 
+/-- The complete spectrum of nonzero determinants on the common grid.
+    Each bin is (determinant, number of unordered triples). -/
+def bins : List (Nat × Nat) :=
+  [(24,28),(36,4),(48,21),(60,6),(72,24),(84,5),(96,18),(108,10),(120,10),
+   (132,8),(144,6),(156,4),(168,4),(180,3),(216,6),(228,4),(252,4)]
+
+theorem spectrum :
+    (bins.map Prod.fst).Nodup ∧
+    (∀ t ∈ bins, (areas points).count t.1 = 6*t.2) ∧
+    (∀ a ∈ areas points, a ∈ bins.map Prod.fst) := by
+  have h : bins.all (fun t => decide ((areas points).count t.1 = 6*t.2)) = true := by
+    decide +kernel
+  have cover : (areas points).all (fun a => decide (a ∈ bins.map Prod.fst)) = true := by
+    decide +kernel
+  simp only [List.all_eq_true,decide_eq_true_eq] at h cover
+  exact ⟨by decide +kernel,h,cover⟩
+
+#print axioms spectrum
 #print axioms square11
 #print axioms minimum
 #print axioms critical
