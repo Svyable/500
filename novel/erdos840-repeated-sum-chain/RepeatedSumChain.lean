@@ -41,7 +41,7 @@ theorem chain_strict (a : Nat → Int) (d : Int) (k : Nat)
   by_cases hi : i ≤ k
   · by_cases hjk : j ≤ k
     · have h := hinc (i + 1) (j + 1) (by omega) (by omega)
-      simp only [collisionChain, if_pos hi, if_pos hjk]
+      simp only [collisionChain, ite_eq_left hi, ite_eq_left hjk]
       omega
     · have hl : a (i + 1) ≤ a (k + 1) := by
         by_cases he : i + 1 = k + 1
@@ -49,11 +49,11 @@ theorem chain_strict (a : Nat → Int) (d : Int) (k : Nat)
         · have h := hinc (i + 1) (k + 1) (by omega) (by omega)
           omega
       have hr := hinc 0 (j - k) (by omega) (by omega)
-      simp only [collisionChain, if_pos hi, if_neg hjk]
+      simp only [collisionChain, ite_eq_left hi, ite_eq_right hjk]
       omega
   · have hjk : ¬ j ≤ k := by omega
     have h := hinc (i - k) (j - k) (by omega) (by omega)
-    simp only [collisionChain, if_neg hi, if_neg hjk]
+    simp only [collisionChain, ite_eq_right hi, ite_eq_right hjk]
     omega
 
 theorem chain_repeated (A : Int → Prop) (a : Nat → Int) (d : Int) (k : Nat)
@@ -66,12 +66,12 @@ theorem chain_repeated (A : Int → Prop) (a : Nat → Int) (d : Int) (k : Nat)
   · have h0 := hmem 0 (by omega)
     have h1 := hmem (i + 1) (by omega)
     have hl := hinc 0 (i + 1) (by omega) (by omega)
-    simp only [collisionChain, if_pos h]
+    simp only [collisionChain, ite_eq_left h]
     exact repeated_of_shift A h0.1 h1.1 h0.2 h1.2 hl hd
   · have h0 := hmem (i - k) (by omega)
     have h1 := hmem (k + 1) (by omega)
     have hl := hinc (i - k) (k + 1) (by omega) (by omega)
-    simp only [collisionChain, if_neg h]
+    simp only [collisionChain, ite_eq_right h]
     exact repeated_of_shift A h0.1 h1.1 h0.2 h1.2 hl hd
 
 theorem repeated_sums_of_chain (A : Int → Prop) (a : Nat → Int)
@@ -109,7 +109,7 @@ theorem popular_shift_repeated_sums (A : Int → Prop) (a : Nat → Int)
 
 /-- Sharpness: the interval [0,m] has precisely the repeated sums
     2 through 2m-2, inclusive. -/
-theorem interval_repeated_sum_iff (m s : Int) (hm : 2 ≤ m) :
+theorem interval_repeated_sum_iff (m s : Int) (_hm : 2 ≤ m) :
     RepeatedSum (fun x => 0 ≤ x ∧ x ≤ m) s ↔
       2 ≤ s ∧ s ≤ 2 * m - 2 := by
   constructor
