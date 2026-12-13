@@ -16,4 +16,6 @@ name = "Solution"
 roots = ["Base", "Geometry", "Conflict", "Packing", "Census", "Projection", "Solution",
   "Window", "Shell", "Puncture", "Reduction", "Alteration", "LowerRate", "Construction",
   "Balance", "Regular", "Ceiling", "Rates",
-  "Isolate", "Premium", "Network", "Branching", "Rich", "Faces", "Pinning", "Cycles"]
+  "Isolate", "Premium", "Network", "Branching", "Rich", "Faces", "Pinning", "Cycles",
+  "Tilt", "MaskTail", "Rival", "Fresh", "Rotation", "Linear",
+  "Generators", "Strength", "Padding", "Reflections", "Overlap", "Coexistence"]

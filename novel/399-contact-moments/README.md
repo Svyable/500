@@ -17,6 +17,15 @@ concerns a separate question about small blocklengths.
 
 ## Exponential rate
 
+[Matching frequency](Frequency.md) separates two questions. An infinite
+linear construction has exact uniform four-coordinate projections,
+relative distance above 48% and exponentially many simultaneous
+matchings even under pinning. A specified edge very rarely sees a
+second edge at a compatible mask. At the near-Elias scale we prove
+stronger requirements, including exponentially many edge-disjoint
+matchings through each word and a simultaneous avoidance theorem.
+The full quantitative incompatibility is open.
+
 [Simultaneous matchings](Matchings.md) gives a finite dichotomy, a
 stronger reduction for a strict exponential improvement, and a count
 of partially erased masks leaving exactly two words. The input to
@@ -139,9 +148,9 @@ constant at this same scale would leave the base unchanged.
 Run `bash check.sh` here with elan and Python 3. Use `--offline` with a
 populated dependency cache. The project pins Lean 4.36.0 and Mathlib
 `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`. The script builds with warnings
-as errors, checks 80 axiom reports and replays all 26 local modules with
+as errors, checks 140 axiom reports and replays all 38 local modules with
 Lean's kernel checker. [Independent checks](replay.py) exercise all 512
 subsets of the tetracode, a failing mutant, a degree-five example and the
 rational tail estimates. They also check the box inversion, window,
-inner-code distances, rational margins, isolated pairs and the five-cycle.
+inner-code distances, rational margins, isolated pairs, the five-cycle, both list costs, reflected pairs and the generator bounds.
 The proof uses no output from that script.

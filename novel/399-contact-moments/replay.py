@@ -139,9 +139,45 @@ def check_matching(nine):
     print("Passed isolation, erased faces, five-cycle and exact exponential tests")
 
 
+def verify_extensions(nine):
+    rho = F(99999, 100000)
+    check((F(10109, 10000) * F(41, 36))**100 <= F(4, 3)**49, "mask tail")
+    check((F(10110, 10000) * F(41, 36))**100 > F(4, 3)**49, "mask negative control")
+    check(F(10107, 10000) <= F(10109, 10000) * F(9999, 10000) * rho, "mask list")
+    check(F(7, 6) * F(1001, 1000)**50 <= F(103, 100)**7, "rival tilt")
+    check(F(10009, 10000) <= F(1001, 1000) * rho, "rival list")
+    check(F(94, 100)**96 * F(89, 100) >= F(294, 300)**300, "low tail")
+    check(F(106, 100)**104 * F(89, 100) >= F(306, 300)**300, "high tail")
+    check(3*F(89, 100)**21 <= F(1, 2) and 9*F(89, 100)**28 <= F(1, 2),
+          "coset exclusions")
+    check(F(161, 162)**200 <= F(1, 2) and 81*(8400*40000)**4 < 2**200,
+          "pattern deficit")
+    # Directly enumerate the mask moment, including the diagonal.
+    masks = list(product(range(3), repeat=4))
+    for x in nine:
+        inc = [(q, F(2, 3)**len(trace(x, y))) for y in nine for q in masks
+               if trace(q, x) == trace(q, y)]
+        for r in masks:
+            check(sum(w * F(4, 3)**len(trace(r, q)) for q, w in inc) <= 2*F(41, 18)**4,
+                  "mask moment")
+    # At codeword masks of a linear trifferent code, the reflected pairs
+    # partition *all* unordered edges when the full space is used.
+    edges = Counter()
+    for c in nine:
+        for x in nine:
+            if c == x:
+                continue
+            y = tuple((-a-b) % 3 for a, b in zip(c, x))
+            check(y in nine and y != x and trace(c, x) == trace(c, y), "reflection")
+            edges[frozenset((x, y))] += 1
+    check(len(edges) == 36 and set(edges.values()) == {2}, "unique center")
+    print("Passed both list estimates, generator costs, mask moments and reflected pairs")
+
+
 def main():
     nine = [(a, b, (a+b) % 3, (a+2*b) % 3) for a, b in product(range(3), repeat=2)]
     verify_two_ends(nine)
+    verify_extensions(nine)
     check_matching(nine)
     check(verify(4, nine) == (9, 36, 0), "tetracode equality")
     check(verify(4, []) == (81, 0, 5184), "empty-code equality")

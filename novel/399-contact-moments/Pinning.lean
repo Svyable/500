@@ -35,7 +35,7 @@ theorem pinned_count (sub : I ⊆ agreements x y) (z : W n) :
   simp only [each,← prod_filter,filter_mem_eq_inter,univ_inter,prod_const,← pow_add,
     card_sdiff_add_card_eq_card sub]
 
-theorem budget (h : 12000 * I.card ≤ n) : eps n * (3:ℚ)^I.card ≤ 1 := by
+theorem mask_budget {k : ℕ} (h : 12000 * k ≤ n) : eps n * (3:ℚ)^k ≤ 1 := by
   have cert : (9999/10000:ℚ)^12000 * 3 ≤ 1 := by
     have a : (9999/10000:ℚ)^100 ≤ 9905/10000 := by decide +kernel
     have b : (9905/10000:ℚ)^120 * 3 ≤ 1 := by decide +kernel
@@ -47,6 +47,8 @@ theorem budget (h : 12000 * I.card ≤ n) : eps n * (3:ℚ)^I.card ≤ 1 := by
     (pow_le_pow_of_le_one (by norm_num) (by norm_num) h) (pow_nonneg (by norm_num) _)).trans
   rw [pow_mul,← mul_pow]
   exact pow_le_one₀ (by norm_num) cert
+
+theorem budget (h : 12000 * I.card ≤ n) : eps n * (3:ℚ)^I.card ≤ 1 := mask_budget h
 
 theorem Live.pin (e : Live Q x y) (sub : I ⊆ agreements x y) (h : 12000 * I.card ≤ n)
     (z : W n) : ∃ q ∈ Q, q ∈ partners x y ∧ Agree I q z := by
