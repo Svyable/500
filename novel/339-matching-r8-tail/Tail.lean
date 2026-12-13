@@ -81,6 +81,21 @@ cannot all be at least 2. -/
 theorem matching_not_all_large {x y z : Nat} (h : x + y + z ≤ 4) :
     ¬ (2 ≤ x ∧ 2 ≤ y ∧ 2 ≤ z) := by omega
 
+/-- Full certificate scaled bound at D = 2048:
+B = 1210903022 satisfies D*591261 < B < D*591262. -/
+theorem scaled_full_bound :
+    2048 * 591261 < 1210903022 ∧ 1210903022 < 2048 * 591262 := by
+  omega
+
+/-- Certificate-lemma conclusion: D*|F| <= B < D*591262 forces
+|F| <= 591261. -/
+theorem cert_conclusion {D B F : Nat} (h : D * F ≤ B)
+    (hB : B < D * 591262) : F ≤ 591261 := by
+  rcases Nat.lt_or_ge F 591262 with hF | hF
+  · omega
+  · have hmul := Nat.mul_le_mul_left D hF
+    omega
+
 #print axioms target_arithmetic
 #print axioms pattern_counts
 #print axioms scaled_target_h5
@@ -88,5 +103,7 @@ theorem matching_not_all_large {x y z : Nat} (h : x + y + z ≤ 4) :
 #print axioms dual_bound_step
 #print axioms pair_not_both_large
 #print axioms matching_not_all_large
+#print axioms scaled_full_bound
+#print axioms cert_conclusion
 
 end ProofAtlas500.MatchingR8Tail
