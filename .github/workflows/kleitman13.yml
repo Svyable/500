@@ -46,7 +46,7 @@ jobs:
           from pathlib import Path
           log = Path("verify.log").read_text()
           rows = re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)
-          names = {"Kleitman13.witness_noFour", "Kleitman13.witness_card", "Kleitman13.obstruction_sound"}
+          names = {"Kleitman13.witness_noFour", "Kleitman13.witness_card", "Kleitman13.obstruction_sound", "Kleitman13.transfer_prefix", "Kleitman13.forced_omission"}
           if len(rows) != len(names) or {n for n,_ in rows} != names:
               raise SystemExit("named axiom reports missing")
           for n, a in rows:
