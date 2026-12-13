@@ -20,7 +20,8 @@ names = ["singleFlip_eq", "sparse_phase_zero", "all_phase_zero",
          "sparse_iff_all_phases", "strideCover_iff",
          "singleton_cover_forces_all", "singleton_cover_univ",
          "pair_cover_even", "incompatible_complements", "fiberwise_not_common",
-         "sparse_choices_iff_all", "sparse_linear_tests_iff", "pairCover_iff_flip", "doubled_gap_obstruction", "pair_two_tiles", "equal_size_fibers_not_common", "sparse_convolution_tests_iff", "nonnegative_convolution_boolean", "sparse_boolean_phase_family"]
+         "sparse_choices_iff_all", "sparse_linear_tests_iff", "pairCover_iff_flip", "doubled_gap_obstruction", "pair_two_tiles", "equal_size_fibers_not_common", "sparse_convolution_tests_iff", "nonnegative_convolution_boolean", "sparse_boolean_phase_family",
+         "flip_multiples", "common_gap_odd_quotients", "odd_multiple_cover", "common_two_point_complement_iff", "common_gap_multiplier_parity", "positive_gap_power_two", "common_gap_power_two_eq", "common_gap_family_iff", "pairwise_gap_family_iff"]
 allowed = {"propext", "Classical.choice", "Quot.sound"}
 assert "declaration uses 'sorry'" not in log
 for n in names:

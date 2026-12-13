@@ -505,3 +505,246 @@ theorem sparse_boolean_phase_family {ι α H : Type*} [DecidableEq ι]
 end Atlas426.Phases
 
 #print axioms Atlas426.Phases.sparse_boolean_phase_family
+
+namespace Atlas426.Phases
+
+/-- Repeated application of a gap flip gives a period at even multiples
+and a flip at odd multiples, uniformly for all signed coordinates. -/
+theorem flip_multiples (d : ℤ) (C : Set ℤ)
+    (h : ∀ t : ℤ, t ∈ C ↔ t-d ∉ C) (n : ℕ) :
+    ∀ t : ℤ, t ∈ C ↔
+      if n % 2 = 0 then t-d*(n:ℤ) ∈ C else t-d*(n:ℤ) ∉ C := by
+  classical
+  induction n with
+  | zero => intro t; simp
+  | succ n ih =>
+    intro t
+    have hstep := ih (t-d)
+    have he : t-d-d*(n:ℤ) = t-d*(n.succ:ℤ) := by
+      rw [Int.natCast_succ, Int.mul_add, Int.mul_one]
+      omega
+    rw [he] at hstep
+    by_cases hn : n % 2 = 0
+    · have hs : n.succ % 2 ≠ 0 := by omega
+      simp only [hn, if_true] at hstep
+      simp only [hs, if_false]
+      exact (h t).trans (not_congr hstep)
+    · have hs : n.succ % 2 = 0 := by omega
+      simp only [hn, if_false] at hstep
+      simp only [hs, if_true]
+      exact (h t).trans ((not_congr hstep).trans not_not)
+
+/-- Two positive gaps with a common complement must have the same parity
+after dividing by their gcd. Since the quotients are coprime, both are odd. -/
+theorem common_gap_odd_quotients (d e : ℕ) (hd : 0 < d) (he : 0 < e)
+    (C : Set ℤ) (h1 : StrideCover 1 ({0,(d:ℤ)} : Set ℤ) C)
+    (h2 : StrideCover 1 ({0,(e:ℤ)} : Set ℤ) C) :
+    (d / d.gcd e) % 2 = 1 ∧ (e / d.gcd e) % 2 = 1 := by
+  classical
+  let g := d.gcd e
+  let a := d/g
+  let b := e/g
+  have hg : 0 < g := Nat.gcd_pos_of_pos_left e hd
+  have hda : g*a=d := Nat.mul_div_cancel' (Nat.gcd_dvd_left d e)
+  have heb : g*b=e := Nat.mul_div_cancel' (Nat.gcd_dvd_right d e)
+  have hcp : a.Coprime b := Nat.coprime_div_gcd_div_gcd hg
+  have hab : (d:ℤ)*(b:ℤ) = (e:ℤ)*(a:ℤ) := by
+    have hnat : d*b=e*a := by
+      rw [← hda, ← heb]
+      ac_rfl
+    exact_mod_cast hnat
+  have hD := flip_multiples (d:ℤ) C (pairCover_flip _ (by omega) C h1) b 0
+  have hE := flip_multiples (e:ℤ) C (pairCover_flip _ (by omega) C h2) a 0
+  rw [hab] at hD
+  have hp : a % 2 = 0 ↔ b % 2 = 0 := by
+    constructor
+    · intro ha
+      by_contra hb
+      simp only [ha, if_true] at hE
+      simp only [hb, if_false] at hD
+      by_cases ht : (0:ℤ) ∈ C
+      · exact (hD.mp ht) (hE.mp ht)
+      · exact ht (hD.mpr (fun hx => ht (hE.mpr hx)))
+    · intro hb
+      by_contra ha
+      simp only [ha, if_false] at hE
+      simp only [hb, if_true] at hD
+      by_cases ht : (0:ℤ) ∈ C
+      · exact (hE.mp ht) (hD.mp ht)
+      · exact ht (hE.mpr (fun hx => ht (hD.mpr hx)))
+  have hna : a % 2 ≠ 0 := by
+    intro ha
+    have hb := hp.mp ha
+    have hdiv : 2 ∣ a.gcd b :=
+      Nat.dvd_gcd (Nat.dvd_of_mod_eq_zero ha) (Nat.dvd_of_mod_eq_zero hb)
+    rw [hcp.gcd_eq_one] at hdiv
+    omega
+  have hnb : b % 2 ≠ 0 := fun hb => hna (hp.mpr hb)
+  change a % 2 = 1 ∧ b % 2 = 1
+  omega
+
+/-- An explicit common complement for every odd multiple of a fixed positive
+stride. No search or factorization of the tile is needed. -/
+theorem odd_multiple_cover (g n : ℕ) (hg : 0 < g) (hn : n % 2 = 1) :
+    StrideCover 1 ({0,((g*n:ℕ):ℤ)} : Set ℤ)
+      {t : ℤ | (t / (g:ℤ)) % 2 = 0} := by
+  apply flip_pairCover
+  intro t
+  change (t/(g:ℤ))%2 = 0 ↔ ¬ ((t-((g*n:ℕ):ℤ))/(g:ℤ))%2 = 0
+  rw [Int.natCast_mul, Int.sub_mul_ediv_left _ _ (by omega)]
+  have hn' : (n:ℤ)%2 = 1 := by omega
+  omega
+
+/-- Exact classification for two positive gaps. Equivalent to equality
+of their 2-adic valuations; expressed without a valuation API. -/
+theorem common_two_point_complement_iff (d e : ℕ) (hd : 0 < d) (he : 0 < e) :
+    (∃ C : Set ℤ,
+      StrideCover 1 ({0,(d:ℤ)} : Set ℤ) C ∧
+      StrideCover 1 ({0,(e:ℤ)} : Set ℤ) C) ↔
+    (d / d.gcd e) % 2 = 1 ∧ (e / d.gcd e) % 2 = 1 := by
+  constructor
+  · rintro ⟨C,h1,h2⟩
+    exact common_gap_odd_quotients d e hd he C h1 h2
+  · rintro ⟨ha,hb⟩
+    let g := d.gcd e
+    have hg : 0 < g := Nat.gcd_pos_of_pos_left e hd
+    have hda : g*(d/g)=d := Nat.mul_div_cancel' (Nat.gcd_dvd_left d e)
+    have heb : g*(e/g)=e := Nat.mul_div_cancel' (Nat.gcd_dvd_right d e)
+    refine ⟨{t : ℤ | (t/(g:ℤ))%2=0}, ?_, ?_⟩
+    · simpa only [hda] using odd_multiple_cover g (d/g) hg ha
+    · simpa only [heb] using odd_multiple_cover g (e/g) hg hb
+
+end Atlas426.Phases
+
+#print axioms Atlas426.Phases.flip_multiples
+#print axioms Atlas426.Phases.common_gap_odd_quotients
+#print axioms Atlas426.Phases.odd_multiple_cover
+#print axioms Atlas426.Phases.common_two_point_complement_iff
+
+namespace Atlas426.Phases
+
+/-- Exact parity consistency for any two multiples landing at the same
+integer. This is the signed difference-set obstruction. -/
+theorem common_gap_multiplier_parity (d e m n : ℕ)
+    (hd : 0 < d) (he : 0 < e) (C : Set ℤ)
+    (h1 : StrideCover 1 ({0,(d:ℤ)} : Set ℤ) C)
+    (h2 : StrideCover 1 ({0,(e:ℤ)} : Set ℤ) C)
+    (hmn : d*m=e*n) :
+    m%2=n%2 := by
+  classical
+  have hab : (d:ℤ)*(m:ℤ)=(e:ℤ)*(n:ℤ) := by exact_mod_cast hmn
+  have hD := flip_multiples (d:ℤ) C (pairCover_flip _ (by omega) C h1) m 0
+  have hE := flip_multiples (e:ℤ) C (pairCover_flip _ (by omega) C h2) n 0
+  rw [hab] at hD
+  by_cases hm : m%2=0 <;> by_cases hn : n%2=0
+  · omega
+  · simp only [hm, if_true] at hD
+    simp only [hn, if_false] at hE
+    by_cases ht : (0:ℤ) ∈ C
+    · exact ((hE.mp ht) (hD.mp ht)).elim
+    · exact (ht (hE.mpr (fun hx => ht (hD.mpr hx)))).elim
+  · simp only [hm, if_false] at hD
+    simp only [hn, if_true] at hE
+    by_cases ht : (0:ℤ) ∈ C
+    · exact ((hD.mp ht) (hE.mp ht)).elim
+    · exact (ht (hD.mpr (fun hx => ht (hE.mpr hx)))).elim
+  · omega
+
+theorem positive_gap_power_two (d : ℕ) (hd : 0 < d) :
+    ∃ k a : ℕ, a%2=1 ∧ d=2^k*a := by
+  induction d using Nat.strong_induction_on with
+  | h d ih =>
+    by_cases hodd : d%2=1
+    · exact ⟨0,d,hodd,by simp⟩
+    · obtain ⟨k,a,ha,hda⟩ := ih (d/2) (Nat.div_lt_self hd (by decide)) (by omega)
+      refine ⟨k+1,a,ha,?_⟩
+      calc
+        d = (d/2)*2 := by omega
+        _ = 2^(k+1)*a := by rw [hda,pow_succ]; ac_rfl
+
+/-- Shared complements force matching powers of two in any odd-part
+decomposition, even without a gcd or valuation library. -/
+theorem common_gap_power_two_eq (d e k l a b : ℕ)
+    (hd : 0 < d) (he : 0 < e)
+    (ha : a%2=1) (hb : b%2=1)
+    (hda : d=2^k*a) (heb : e=2^l*b)
+    (C : Set ℤ)
+    (h1 : StrideCover 1 ({0,(d:ℤ)} : Set ℤ) C)
+    (h2 : StrideCover 1 ({0,(e:ℤ)} : Set ℤ) C) :
+    k=l := by
+  have hnot : ∀ D E K L A B : ℕ,
+      0<D → 0<E → A%2=1 → B%2=1 →
+      D=2^K*A → E=2^L*B →
+      StrideCover 1 ({0,(D:ℤ)} : Set ℤ) C →
+      StrideCover 1 ({0,(E:ℤ)} : Set ℤ) C → ¬ K<L := by
+    intro D E K L A B hD hE hA hB hDA hEB hcD hcE hlt
+    let r := L-K
+    have hr : 0<r := by omega
+    have hL : L=K+r := by omega
+    have hmul : D*(2^r*B)=E*A := by
+      rw [hDA,hEB,hL,pow_add]
+      ac_rfl
+    have hp := common_gap_multiplier_parity D E (2^r*B) A hD hE C hcD hcE hmul
+    have hpow : (2^r:ℕ)%2=0 := by
+      obtain ⟨s,hs⟩ : ∃ s : ℕ, r=s+1 := ⟨r-1,by omega⟩
+      rw [hs,pow_succ,Nat.mul_mod]
+      simp
+    have hz : (2^r*B)%2=0 := by rw [Nat.mul_mod,hpow]; simp
+    omega
+  have hkl := hnot d e k l a b hd he ha hb hda heb h1 h2
+  have hlk := hnot e d l k b a he hd hb ha heb hda h2 h1
+  omega
+
+/-- Full classification for ANY nonempty family of positive two-point
+gaps, not necessarily finite. A single common complement exists iff there
+is one power of two with respect to which every gap has odd quotient. -/
+theorem common_gap_family_iff (D : Set ℕ) (hD : D.Nonempty)
+    (hpos : ∀ d ∈ D, 0<d) :
+    (∃ C : Set ℤ, ∀ d ∈ D, StrideCover 1 ({0,(d:ℤ)} : Set ℤ) C) ↔
+      ∃ k : ℕ, ∀ d ∈ D, ∃ a : ℕ, a%2=1 ∧ d=2^k*a := by
+  constructor
+  · rintro ⟨C,hC⟩
+    obtain ⟨d,hd⟩ := hD
+    obtain ⟨k,a,ha,hda⟩ := positive_gap_power_two d (hpos d hd)
+    refine ⟨k,?_⟩
+    intro e he
+    obtain ⟨l,b,hb,heb⟩ := positive_gap_power_two e (hpos e he)
+    have hkl := common_gap_power_two_eq d e k l a b (hpos d hd) (hpos e he)
+      ha hb hda heb C (hC d hd) (hC e he)
+    exact ⟨b,hb,by simpa only [hkl] using heb⟩
+  · rintro ⟨k,hk⟩
+    refine ⟨{t : ℤ | (t/((2^k:ℕ):ℤ))%2=0},?_⟩
+    intro d hd
+    obtain ⟨a,ha,hda⟩ := hk d hd
+    simpa only [← hda] using odd_multiple_cover (2^k) a (Nat.pow_pos (by decide)) ha
+
+/-- Pairwise compatibility is already global for positive two-point
+tiles, even for infinitely many gaps. -/
+theorem pairwise_gap_family_iff (D : Set ℕ) (hD : D.Nonempty)
+    (hpos : ∀ d ∈ D, 0<d) :
+    (∀ d ∈ D, ∀ e ∈ D, ∃ C : Set ℤ,
+      StrideCover 1 ({0,(d:ℤ)} : Set ℤ) C ∧
+      StrideCover 1 ({0,(e:ℤ)} : Set ℤ) C) ↔
+    ∃ C : Set ℤ, ∀ d ∈ D, StrideCover 1 ({0,(d:ℤ)} : Set ℤ) C := by
+  constructor
+  · intro h
+    obtain ⟨d,hd⟩ := hD
+    obtain ⟨k,a,ha,hda⟩ := positive_gap_power_two d (hpos d hd)
+    apply (common_gap_family_iff D ⟨d,hd⟩ hpos).mpr
+    refine ⟨k,?_⟩
+    intro e he
+    obtain ⟨l,b,hb,heb⟩ := positive_gap_power_two e (hpos e he)
+    obtain ⟨C,h1,h2⟩ := h d hd e he
+    have hkl := common_gap_power_two_eq d e k l a b (hpos d hd) (hpos e he)
+      ha hb hda heb C h1 h2
+    exact ⟨b,hb,by simpa only [hkl] using heb⟩
+  · rintro ⟨C,hC⟩ d hd e he
+    exact ⟨C,hC d hd,hC e he⟩
+
+end Atlas426.Phases
+
+#print axioms Atlas426.Phases.common_gap_multiplier_parity
+#print axioms Atlas426.Phases.positive_gap_power_two
+#print axioms Atlas426.Phases.common_gap_power_two_eq
+#print axioms Atlas426.Phases.common_gap_family_iff
+#print axioms Atlas426.Phases.pairwise_gap_family_iff
