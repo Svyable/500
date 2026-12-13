@@ -5,6 +5,7 @@ contractions suffices. The exterior algebra identities are explicit inputs
 to the placement corollary only. See RotaMarks.md. -/
 namespace Atlas.Rota.Marks
 open Lean.Grind
+attribute [local instance] Semiring.natCast
 abbrev I := Fin 6
 variable {K : Type} [Field K] {J : Type}
 
@@ -100,7 +101,7 @@ theorem nonvanishing {p : Nat} [IsCharP K p] (hp : 2 < p)
     calc
       _ = (M.u x b * M.v b * M.w x) * M.w y := by rw [rev]; grind
       _ = M.w y := by rw [r, Semiring.one_mul]
-  have pk : (p:K) = 0 := (IsCharP.natCast_eq_zero_iff p).mpr (Nat.mod_self p)
+  have pk : (p:K) = 0 := (IsCharP.natCast_eq_zero_iff (α := K) p p).mpr (Nat.mod_self p)
   have zero := constant_sum l (fun b => M.u x b * M.r y b) (M.w x) (M.w y) constant
   unfold OffDiag at h
   rw [h, Semiring.zero_mul, len, Semiring.natCast_succ, pk, Semiring.zero_add,
