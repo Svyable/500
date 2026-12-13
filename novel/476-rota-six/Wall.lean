@@ -54,7 +54,8 @@ marks decide unless every triple trace `s = tr(QᵢᵃQⱼᵇQₖᶜ)` equals
 theorem three_mark_poly (s : ZMod 5) : (s - 1) ^ 2 = 0 ↔ s = 1 := by
   constructor
   · intro h
-    exact sub_eq_zero.mp (pow_eq_zero h)
+    rw [pow_two] at h
+    exact sub_eq_zero.mp (mul_eq_zero.mp h).elim id id
   · intro h; rw [h]; simp
 
 /-- Marked coefficients vanish mod 2 and 3 but the two-mark
