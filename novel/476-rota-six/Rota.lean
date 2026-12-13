@@ -839,7 +839,7 @@ private theorem const_fits {f s : Word} (hf : balanced f) (hs : balanced s) :
     Fits (fun _ => f) s := by
   let m : Word := fun _ => false
   have h (i : I) : 2 ≤ overlap f f (s i) (plus m s i) := by
-    simp [overlap,plus,m,hf]
+    simp [overlap,plus,m,hf (s i)]
   have h' := heavy_fits (F := fun _ => f) (R := univ) (j := 0) (m := m)
     (fun _ => hf) hf (by simp) (fun _ _ _ _ => Iff.rfl) hs
     (fun i => le_trans (by decide : 1 ≤ 2) (h i)) (fun i _ => h i)
@@ -853,6 +853,7 @@ private theorem signs {v : Word} {c k : I} (ck : c ≠ k) (b : Bool) :
   rcases h with ht|ht
   · exact ⟨_,_,hi,ht,hc,hk,fun _ _ => rfl⟩
   exact ⟨_,_,hi,ht,hc,hk,fun j hj => by simp [plus,single,hj]⟩
+
 
 private theorem switched {f g : Word} (h : Same f g) (u : I) :
     g u = xor (xor (f 0) (g 0)) (f u) := by
@@ -922,5 +923,96 @@ theorem two_open {D : I → Board} {f g v : Word} {c k x z u w : I}
   simp [a,ik]
 
 #print axioms two_open
+
+
+/-- For a fixed pivot, it suffices to keep all Y entries usable at the
+pivot and some X entry from every triple usable at the swap partner.
+No block condition on either modified board is needed. -/
+def Usable (M : Matroid Point) (L : Layout) (c : I) : Prop :=
+  ∀ (r : Fin 4) (k : I), c ≠ k →
+    (∀ y, ∃ x, boards M (twist L c r k) c x y) ∧
+    (∀ f : Word, balanced f → ∀ b : Bool, ∃ u w, f u = b ∧ boards M (twist L c r k) k u w)
+
+theorem repair_usable (hr : Rows M) (L : Layout) (c : I)
+    (blocks : ∀ j, Blocks (boards M L j)) (useful : Usable M L c) :
+    ∃ r k, Done (boards M (twist L c r k)) := by
+  have orig (r) : twist L c r c = L := by
+    funext s
+    simp [twist]
+  by_cases ok : Done (boards M L)
+  · exact ⟨0,c,by rwa [orig]⟩
+  unfold Blocks at blocks
+  choose F G hf hg cov using blocks
+  obtain ⟨uf,ug,h⟩ := rigidity hf hg (B := boards M L) cov ok
+  obtain ⟨v,valid⟩ := mask c uf ug (B := boards M L) cov
+  obtain ⟨x,hx,z,hz,ne⟩ := Finset.one_lt_card.mp
+    (show 1 < (fiber (F c) true).card by rw [hf c]; decide)
+  have eq : F c x = F c z := ((mem_filter.mp hx).2).trans (mem_filter.mp hz).2.symm
+  obtain ⟨y,hy⟩ := hit (hg c) (F c x)
+  obtain ⟨r,t,base⟩ := one_change (a := atCol L c) hr ne ((h c x y).mpr hy.symm)
+  obtain ⟨k,rfl⟩ := (L r).surjective t
+  rw [← moved] at base
+  have ck : c ≠ k := by
+    intro e
+    subst k
+    rw [orig] at base
+    obtain ⟨w,hw⟩ := hit (hg c) (!(F c x))
+    obtain ⟨u,hu⟩ := hit (hf c) (G c w)
+    have hh : boards M L c x w ∨ boards M L c z w :=
+      byPair hr base w ⟨u,cov c u w hu⟩
+    rw [h,h,← eq,hw] at hh
+    cases e' : F c x <;> simp [e'] at hh
+  obtain ⟨allY,avail⟩ := useful r k ck
+  obtain ⟨u,w,opp,edge⟩ := avail (F c) (hf c) (!(F c x))
+  refine ⟨r,k,two_open (v := v) (hf c) (hg c) ck eq opp ?_
+    (fun w' => byPair hr base w' (allY w')) edge⟩
+  intro i ic ik l d he
+  have fix : atCol (twist L c r k) i = atCol L i := by
+    funext s
+    simp only [atCol,twist]
+    split
+    · simp [Equiv.swap_apply_of_ne_of_ne ic ik]
+    · rfl
+  unfold boards
+  rw [fix]
+  exact valid i l d he
+
+#print axioms repair_usable
+
+
+/-- All prefixes remain independent after one extension in either
+of the two unused rows. No assertion about two extensions at once. -/
+def Five (M : Matroid Point) : Prop :=
+  ∀ (a : Prefix) (u : I), M.Indep (insert (4,u) (first a)) ∧
+    M.Indep (insert (5,u) (first a))
+
+private theorem usable_of_five (hr : Rows M) (h5 : Five M) (L : Layout) (c : I) :
+    Usable M L c := by
+  intro r k _
+  constructor
+  · intro y
+    let a := atCol (twist L c r k) c
+    obtain ⟨x,hx⟩ := addRow hr (h5 a y).2 (by simp +decide [first]) 4
+    exact ⟨x,full hr hx (by simp +decide [first])⟩
+  · intro f hf b
+    obtain ⟨u,hu⟩ := hit hf b
+    let a := atCol (twist L c r k) k
+    obtain ⟨w,hw⟩ := addRow hr (h5 a u).1 (by simp +decide [first]) 5
+    refine ⟨u,w,hu,?_⟩
+    change M.IsBase (insert (4,u) (insert (5,w) (first a)))
+    rw [Set.insert_comm]
+    exact full hr hw (by simp +decide [first])
+
+/-- Only the six starting boards need the two blocks. -/
+theorem rota_five (hr : Rows M) (h5 : Five M) (L : Layout)
+    (blocks : ∀ j, Blocks (boards M L j)) :
+    ∃ p₀ p₁ p₂ p₃ p₄ p₅ : Equiv.Perm I, ∀ j : I,
+      M.IsBase {(4,p₄ j),(5,p₅ j),(0,p₀ j),(1,p₁ j),(2,p₂ j),(3,p₃ j)} := by
+  obtain ⟨r,k,p,q,h⟩ := repair_usable hr L 0 blocks (usable_of_five hr h5 L 0)
+  let A := twist L 0 r k
+  exact ⟨A 0,A 1,A 2,A 3,p,q,h⟩
+
+#print axioms rota_five
+
 
 end ProofAtlas500.Rota
