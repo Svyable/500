@@ -55,33 +55,6 @@ theorem second (h : 2 < p) (hn : ¬4 ∣ p+1) (a b : D) (ab : a ≠ b)
   by_contra z
   exact transport _ _ ab _ _ _ ha z (bad r)
 
-open Function in
-/-- No initial batch. The first permutation can be the identity. -/
-theorem immediate (K : Type*) [Field K] [CharP K p] (h : 2 < p) (hn : ¬4 ∣ p+1) :
-    Wins (p+1) ∅ (fun _ => (1 : Matrix D D K)) (fun _ => 1) := by
-  have k : p = (p-1)+1 := by omega
-  rw [Wins]
-  intro a _ A ha
-  refine ⟨1,?_⟩
-  have step (n : ℕ) (e : n + 1 = p) :
-      Wins (n+1) (insert a ∅) (update (fun _ => 1) a A) (update (fun _ => 1) a 1) := by
-    rw [Wins]
-    intro b fresh B hb
-    have ab : a ≠ b := by simpa [eq_comm] using fresh
-    obtain ⟨r,q⟩ := second h hn a b ab A B ha hb
-    refine ⟨r,play n ?_ ?_⟩
-    · simp [ab.symm,ZMod.card]
-      omega
-    · unfold ready
-      convert q using 2
-      funext i j
-      by_cases ia : i = a
-      · subst i; simp [couple,ab]
-      by_cases ib : i = b
-      · subst i; simp [couple,ab.symm]
-      simp [couple,ia,ib]
-  simpa only [← k] using step (p-1) k.symm
-
 end PrimeRota.Two
-#print axioms PrimeRota.Two.immediate
+#print axioms PrimeRota.Two.second
 #print axioms PrimeRota.Two.rigidity
