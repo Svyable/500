@@ -68,3 +68,10 @@ in a specified fourth row suffices. The general conjecture remains open.
 [Rank-three direct sums](novel/476-direct-sums/) gives twelve transversal
 partitions with no common block for a sum of two rank-three matroids.
 The general construction works for any positive number of rank-three summands.
+
+## Atlas 399 · Trifference
+
+[Distance reductions](novel/399-projection-rank/) show in Lean that imposing
+relative distance above 1/30 preserves the exponential rate. Beating the
+Elias upper base of 3/2 is equivalent to doing so above 14% relative distance.
+The exact rate remains open.
