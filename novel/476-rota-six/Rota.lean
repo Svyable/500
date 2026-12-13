@@ -413,7 +413,7 @@ private theorem Around.flip {F : Side} {m v : Word} (hm : Around F m)
     (hv : balanced v) (b : Bool) : Fits F (fun i => xor b (plus m v i)) := by
   have he : (fun i => xor b (plus m v i)) = plus m (fun i => xor b (v i)) := by
     funext i
-    unfold plus
+    simp only [plus]
     cases b <;> cases m i <;> cases v i <;> decide
   rw [he]
   apply hm
@@ -567,5 +567,68 @@ def quad (a b c d : I) : Prefix := fun i =>
   | 1 => b
   | 2 => c
   | _ => d
+
+/-- Complete a prescribed pair from row 4 with one entry of each earlier row. -/
+private theorem pairBase (hr : Rows M) {x z : I} (ne : x ≠ z) :
+    ∃ a : Prefix, M.IsBase (insert (4,x) (insert (4,z) (first a))) := by
+  have h : M.Indep {(4,x),(4,z)} := by
+    apply (hr 4).indep.subset
+    intro e he
+    rcases Set.mem_insert_iff.mp he with rfl|hz
+    · exact ⟨x,rfl⟩
+    · exact ⟨z,(Set.mem_singleton_iff.mp hz).symm⟩
+  obtain ⟨d,hd⟩ := addRow hr h (by simp +decide [ne]) 3
+  obtain ⟨c,hc⟩ := addRow hr hd (by simp +decide [ne]) 2
+  obtain ⟨b,hb⟩ := addRow hr hc (by simp +decide [ne]) 1
+  obtain ⟨a,ha⟩ := addRow hr hb (by simp +decide [ne]) 0
+  refine ⟨quad a b c d,?_⟩
+  have eq : insert (4,x) (insert (4,z) (first (quad a b c d))) =
+      ({(0,a),(1,b),(2,c),(3,d),(4,x),(4,z)} : Set Point) := by
+    ext e
+    simp only [first, Set.mem_insert_iff, Set.mem_singleton_iff]
+    change _ ∨ _ ∨ e = (0,a) ∨ e = (1,b) ∨ e = (2,c) ∨ e = (3,d) ↔ _
+    grind
+  rw [eq]
+  exact full hr ha (by simp +decide [ne])
+
+/-- At this prefix any row-5 entry usable at all can be paired with at
+least one member of the prescribed pair. -/
+theorem separate (hr : Rows M) {x z : I} (ne : x ≠ z) :
+    ∃ a : Prefix, ∀ y, (∃ u, completion M a u y) →
+      completion M a x y ∨ completion M a z y := by
+  obtain ⟨a,base⟩ := pairBase hr ne
+  refine ⟨a,?_⟩
+  rintro y ⟨u,hu⟩
+  unfold completion at hu
+  have h : M.Indep (insert (5,y) (first a)) :=
+    hu.indep.subset (Set.subset_insert _ _)
+  have card : (insert (5,y) (first a)).ncard = 5 := by simp +decide [first]
+  obtain ⟨e,he,ind⟩ := h.exists_insert_of_not_isBase
+    (fun b => by have := six hr b; omega) base
+  have hb := full hr ind (by rw [Set.ncard_insert_of_notMem he.2,card])
+  rcases Set.mem_insert_iff.mp he.1 with rfl|h'
+  · exact Or.inl hb
+  rcases Set.mem_insert_iff.mp h' with rfl|h''
+  · exact Or.inr hb
+  exact (he.2 (Set.mem_insert_of_mem _ h'')).elim
+
+/-- Rank-six Rota for the class admitting two complementary complete
+3-by-3 blocks at every four-row prefix. Unused pairs may be arbitrary. -/
+theorem rota_six (hr : Rows M) (blocks : ∀ a, Blocks (completion M a)) :
+    ∃ p₀ p₁ p₂ p₃ p₄ p₅ : Equiv.Perm I, ∀ j : I,
+      M.IsBase {(4,p₄ j),(5,p₅ j),(0,p₀ j),(1,p₁ j),(2,p₂ j),(3,p₃ j)} := by
+  have good : Arrange (completion M) := by
+    by_contra bad
+    obtain ⟨x,z,ne,h⟩ := obstruction blocks bad
+    obtain ⟨a,sep⟩ := separate hr ne
+    obtain ⟨y,hx,hz⟩ := h a
+    obtain ⟨f,g,hf,_,cov⟩ := blocks a
+    obtain ⟨u,hu⟩ := hit hf (g y)
+    exact (sep y ⟨u,cov _ _ hu⟩).elim hx hz
+  obtain ⟨L,p,q,h⟩ := good
+  exact ⟨L 0,L 1,L 2,L 3,p,q,h⟩
+
+#print axioms separate
+#print axioms rota_six
 
 end ProofAtlas500.Rota
