@@ -139,8 +139,7 @@ g++ -DCLASSIFY -O3 generate.cpp -o generate_extremal
 `Kleitman13.witness_noFour`, `Kleitman13.witness_card`, `Kleitman13.obstruction_sound`,
 `Kleitman13.transfer_prefix`, and `Kleitman13.forced_omission` build on Lean 4.33.1 with Mathlib
 `0df444a360eaa60ab8c11dca51a86af692955474`. Axiom footprints contain only
-`propext`, `Classical.choice`, and `Quot.sound`. The rank-based propagation rule is also Lean-checked. The concrete trees
-and the extremal normalization are not yet integrated into a Lean upper bound.
+`propext`, `Classical.choice`, and `Quot.sound`. `Kleitman13.normalize` now proves the unrestricted extremal normalization in Lean, including cardinality-preserving removal of the empty set and matching-preserving shifts. Exact replay of the concrete upper and equality trees remains computational, not integrated in Lean.
 
 The problem and nonuniform matching convention are those of
 [Kupavskii–Sokolov, arXiv:2511.21628](https://arxiv.org/abs/2511.21628).
