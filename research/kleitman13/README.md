@@ -2,7 +2,8 @@
 
 **Result (computer-assisted):** the largest family of subsets of a 13-element
 ground set with no four **distinct**, pairwise disjoint members has size
-**7936**. The upper bound is a written reduction plus an independently
+**7936**, and every extremizer is the displayed family up to relabeling.
+The upper bound and equality case are a written reduction plus an independently
 replayable exact integer certificate. The lower witness and the abstract
 certificate-soundness theorem are checked in Lean. The full numerical upper
 bound is **not** currently a Lean declaration. No priority claim.
@@ -89,12 +90,56 @@ queries; exhaustive query generation is not a correctness dependency of
 `check.py`. Its per-block closure truncation is used only after at least
 256 members are already forced and it does not occur in the checker.
 
-## 4. Formal scope and prior art
+## 4. Equality, including before shifting
+
+`extremal.tsv` uses the same deduction tree with omission budget 256.
+Every branch is either pruned at ≥257 omissions or terminates at the
+single `W` leaf, which the checker accepts only when the forced omissions
+are **exactly** those of the weighted witness. There are 6472 explicit
+nodes, 19413 pruned children, depth 20, and one witness leaf. The checker
+also rejects two incorrect witness masks.
+
+This classifies **all** extremizers, not just shifted ones. Any extremizer
+has no empty set by the 358-omission bound. It is an upset by maximal size.
+Perform nontrivial shifts until fixed (the index-weight sum strictly
+decreases), preserving size and the matching condition. We have proved
+that the resulting shifted extremizer is the weighted family.
+
+Now reverse one shift (S_{ij}) with i < j, assuming its output is a
+weighted family with two heavy vertices. Any output of a shift is fixed
+by that shift (each two-element orbit is empty, full, or contains only
+the left-shifted singleton state). If i and j have the same weight, each
+orbit in the weighted family is empty or full, so its preimage is unique.
+If j is heavy and i is light the output is not fixed: take the other
+heavy vertex b and compare the pairs `{j,b}` and `{i,b}`. Thus the
+only nontrivial case is i heavy and j light; let b be the other heavy
+vertex. Among orbit pairs of sets containing exactly one of i and j, an
+orbit can be toggled in the preimage precisely if the remaining set has
+weight two. These remainders are `{b}` and the pairs of ordinary
+vertices distinct from i and j. In the preimage there is one selected
+pair from the `{b}` remainder, and one selected triple per ordinary
+two-vertex remainder. Any selected triple that chooses the opposite
+vertex from the pair is disjoint from the pair. The remaining eight
+vertices split into two four-sets; all four-sets are fixed, since both
+members of every four-set orbit occur. This would give a four-matching.
+Consequently the choices all agree with the selected pair, and the
+preimage is weighted with heavy vertices either `{i,b}` or `{j,b}`.
+Reverse all shifts to conclude.
+
+To regenerate both trees (optional):
+```sh
+g++ -O3 generate.cpp -o generate
+./generate > certificate.tsv
+g++ -DCLASSIFY -O3 generate.cpp -o generate_extremal
+./generate_extremal > extremal.tsv
+```
+
+## 5. Formal scope and prior art
 
 `Kleitman13.witness_noFour`, `Kleitman13.witness_card`, and
 `Kleitman13.obstruction_sound` build on Lean 4.33.1 with Mathlib
 `0df444a360eaa60ab8c11dca51a86af692955474`. Axiom footprints contain only
-`propext`, `Classical.choice`, and `Quot.sound`. The concrete tree and
+`propext`, `Classical.choice`, and `Quot.sound`. The concrete trees and
 the normalization have not been integrated into the Lean upper bound.
 
 The problem and nonuniform matching convention are those of
