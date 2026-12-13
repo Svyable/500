@@ -97,21 +97,175 @@ theorem Stable.bound {q k : ℕ} (h : Stable k q) : Bound q k := by
 #print axioms recover
 #print axioms Stable.bound
 
-#check Nat.mul_add_mod
-#check Nat.mul_add_div
-#check Nat.gcd_rec
-#check Nat.primeFactors_prod_primeFactors
-#check Nat.prod_primeFactors_pow_factorization
-#check Nat.primeFactors_one
-#check Nat.Prime.primeFactors
-#check Finset.prod_le_prod'
-#check Finset.prod_le_prod
-#check Finset.prod_pow
-#check Nat.div_div_eq_div_mul
-#check Nat.div_div_eq_div_mul
-#check Nat.mem_primeFactors
-#check Nat.primeFactors_pow
-#check Nat.primeFactors_mul
-#check Nat.testBit_eq_decide_div_mod_eq
+
+private theorem act_append (u w : List ℕ) (v : ℕ × ℕ) :
+    act (u ++ w) v = act u (act w v) := by
+  induction u with
+  | nil => rfl
+  | cons d u ih => simp only [List.cons_append,act,ih]
+
+private def dot (u v : ℕ × ℕ) : ℕ := u.1*v.1 + u.2*v.2
+
+private theorem transpose (w : List ℕ) (u v : ℕ × ℕ) :
+    dot u (act w v) = dot (act w.reverse u) v := by
+  induction w generalizing u with
+  | nil => rfl
+  | cons d w ih =>
+    rw [List.reverse_cons,act_append,← ih]
+    simp only [dot,act]
+    ring
+
+private theorem prefix_dot (A B : List ℕ) :
+    den (A ++ B) = dot (act A.reverse (1,0)) (act B (1,0)) := by
+  rw [← transpose]
+  simp [den,act_append,dot]
+
+/-- The fold with multiplier one contracts a middle zero. -/
+theorem square_identity (A : List ℕ) (e : ℕ) :
+    den (A ++ ([e+3,e+1] ++ A.reverse)) = den (A ++ [e+2]) ^ 2 := by
+  rw [prefix_dot,prefix_dot,act_append]
+  simp only [dot,act]
+  ring
+
+/-- The general middle word inserts exactly z-1 for z = t+2. -/
+theorem scaled_identity (A : List ℕ) (e t : ℕ) :
+    den (A ++ ([e+2,t+1,1,e+1] ++ A.reverse)) =
+      (t+2) * den (A ++ [e+2]) ^ 2 := by
+  rw [prefix_dot,prefix_dot,act_append]
+  simp only [dot,act]
+  ring
+
+private theorem doubled {a b k : ℕ} {w C : List ℕ} (ha : 2 ≤ a) (ha' : a < k)
+    (hw : Valid k w) (hc : Valid k C)
+    (eq : den ((a :: w) ++ (C ++ (a :: w).reverse)) = b) : Stable k b := by
+  refine ⟨a,a,w ++ C ++ w.reverse,ha,ha',ha,ha',?_,?_⟩
+  · intro d hd
+    simp only [List.mem_append,List.mem_reverse] at hd
+    rcases hd with (h|h)|h
+    · exact hw d h
+    · exact hc d h
+    · exact hw d h
+  · simpa only [List.reverse_cons,List.append_assoc,List.cons_append] using eq
+
+theorem Stable.fold {k q z : ℕ} (h : Stable k q) (hz : 1 ≤ z) (hk : z ≤ k+1) :
+    Stable k (z*q^2) := by
+  obtain ⟨a,b,w,ha,ha',hb,hb',hw,eq⟩ := h
+  obtain ⟨e,rfl⟩ : ∃ e, b = e+2 := ⟨b-2,by omega⟩
+  subst q
+  rcases z with _|(_|t)
+  · omega
+  · rw [one_mul]
+    exact doubled (C := [e+3,e+1]) ha ha' hw (by intro d hd; simp at hd; omega) (square_identity _ e)
+  · exact doubled (C := [e+2,t+1,1,e+1]) ha ha' hw (by intro d hd; simp at hd; omega) (scaled_identity _ e t)
+
+#print axioms Stable.fold
+
+
+/-! ### Starting states
+
+A short exceptional denominator can have a bounded expansion but fail
+the conditions at the two ends. We retain it until a subsequent fold
+can enter the stable class. The same lists work for composite multipliers.
+-/
+
+private def exceptions (k : ℕ) : List ℕ :=
+  if k = 3 then [1,2,3,4,9,18,27,36,32,48,162,324]
+  else if k = 4 then [1,2,3,4,9,32]
+  else [1,2,3,4,6]
+
+private def Ready (k q : ℕ) := q ∈ exceptions k ∨ Stable k q
+
+private theorem initial {k : ℕ} : Ready k 1 := by
+  left
+  unfold exceptions
+  split
+  · simp
+  split <;> simp
+
+private abbrev Seed := ℕ × ℕ × List ℕ
+
+private abbrev Matches (k q : ℕ) (s : Seed) : Prop :=
+  2 ≤ s.1 ∧ s.1 < k ∧ 2 ≤ s.2.1 ∧ s.2.1 < k ∧ Valid k s.2.2 ∧
+    den ((s.1 :: s.2.2) ++ [s.2.1]) = q
+
+private abbrev Table (k : ℕ) (seed : ℕ → Seed) : Prop :=
+  ∀ q ∈ exceptions k, ∀ i ∈ List.range (k+1),
+    (i+1)*q^2 ∈ exceptions k ∨ Matches k ((i+1)*q^2) (seed ((i+1)*q^2))
+
+private theorem apply_table {k q z : ℕ} {s : ℕ → Seed} (table : Table k s)
+    (hq : q ∈ exceptions k) (hz : 1 ≤ z) (hk : z ≤ k+1) : Ready k (z*q^2) := by
+  obtain ⟨i,rfl⟩ : ∃ i, z = i+1 := ⟨z-1,by omega⟩
+  rcases table q hq i (List.mem_range.mpr (by omega)) with small|cert
+  · exact .inl small
+  exact .inr ⟨_,_,_,cert⟩
+
+
+/-- Each entry lists the first digit, last digit and interior.
+The default deliberately fails the endpoint test. -/
+private def seed : ℕ → Seed
+  | 5 => (2,2,[])
+  | 7 => (3,2,[])
+  | 8 => (2,2,[1])
+  | 9 => (4,2,[])
+  | 12 => (2,2,[2])
+  | 16 => (2,2,[3])
+  | 18 => (3,2,[1,1])
+  | 20 => (2,2,[4])
+  | 24 => (4,4,[1])
+  | 27 => (3,2,[2,1])
+  | 28 => (5,2,[1,1])
+  | 32 => (4,3,[1,1])
+  | 36 => (3,2,[3,1])
+  | 45 => (3,2,[4,1])
+  | 48 => (2,2,[1,4,1])
+  | 54 => (3,2,[5,1])
+  | 63 => (5,2,[1,2,1])
+  | 64 => (2,2,[1,3,1,1])
+  | 72 => (4,4,[4])
+  | 80 => (2,2,[1,1,2,1,1])
+  | 81 => (2,2,[1,1,1,1,2])
+  | 96 => (4,3,[5,1])
+  | 108 => (4,2,[1,2,3])
+  | 112 => (4,2,[1,6,1])
+  | 144 => (4,2,[1,1,1,4])
+  | 162 => (3,3,[1,3,3])
+  | 180 => (4,2,[2,1,1,3])
+  | 216 => (4,2,[2,2,4])
+  | 243 => (2,2,[1,1,1,3,1,2])
+  | 252 => (5,4,[2,1,3])
+  | 324 => (3,3,[1,1,1,3,1,1])
+  | 405 => (3,2,[1,4,1,1,2,1])
+  | 648 => (2,2,[1,1,2,1,1,3,1,1])
+  | 729 => (2,2,[1,1,2,1,3,1,3])
+  | 972 => (2,2,[1,1,2,1,2,3,1,1])
+  | 1024 => (2,2,[1,3,1,3,3,1,1])
+  | 1296 => (2,2,[1,1,2,1,3,3,1,1])
+  | 1458 => (2,2,[1,2,1,1,1,3,2,2])
+  | 2048 => (2,2,[1,1,2,3,3,1,1,2])
+  | 2187 => (2,2,[1,2,2,1,2,3,2,1])
+  | 2304 => (2,2,[1,1,1,1,3,1,2,2,2])
+  | 2592 => (2,2,[1,3,2,1,1,3,3,1])
+  | 2916 => (2,2,[1,3,1,3,2,1,1,1,2])
+  | 3072 => (2,2,[2,1,1,1,1,3,1,2,3])
+  | 3888 => (2,2,[1,3,2,1,2,3,3,1])
+  | 4096 => (2,2,[1,3,1,1,1,3,1,1,3,1])
+  | 4608 => (2,2,[1,1,1,3,1,1,1,1,3,3])
+  | 5120 => (3,2,[1,3,1,1,1,2,1,2,4])
+  | 5184 => (2,2,[1,3,1,2,1,2,2,2,1,1])
+  | 6912 => (2,2,[1,3,1,1,2,1,3,2,1,2])
+  | 9216 => (2,2,[1,3,1,1,1,1,1,1,1,1,3,1,1])
+  | 26244 => (2,2,[1,3,3,1,1,2,1,1,3,2,1,1])
+  | 52488 => (2,2,[1,3,2,2,1,1,1,2,1,2,1,2,1,1])
+  | 78732 => (2,2,[1,2,1,2,3,1,2,1,1,2,2,1,1,2])
+  | 104976 => (2,2,[1,3,1,3,1,1,1,1,1,2,2,2,2,2])
+  | 209952 => (2,2,[1,3,1,2,1,1,2,1,1,2,1,3,1,3,1,1])
+  | 314928 => (2,2,[1,1,1,3,3,1,3,2,3,1,1,2,1,1,2])
+  | 419904 => (2,2,[1,3,1,3,2,1,1,2,1,3,3,1,2,2,1])
+  | _ => (0,0,[])
+
+private theorem table3 : Table 3 seed := by decide +kernel
+private theorem table4 : Table 4 seed := by decide +kernel
+private theorem table5 : Table 5 seed := by decide +kernel
+private theorem table6 : Table 6 seed := by decide +kernel
 
 end ProofAtlas500.Zaremba
