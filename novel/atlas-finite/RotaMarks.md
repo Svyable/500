@@ -63,6 +63,28 @@ $$
 
 For order six, [check_marks.py](check_marks.py) independently enumerates only the reduced squares. It gets 5856 positive and 3552 negative, hence $C=199065600$. The two integer coefficients are **5308416 and +1327104**. The plus sign corrects the integer expression in §5 of the earlier calculation. In characteristic five the expression is still $xy-\mathrm{tr}(XY)$. The three coefficients are 829440, 165888, 165888. Here $-d=1$ in K. This finite check can replace Drisko's theorem for order six.
 
+### Independent finite check on matrix units
+
+[check_units.py](check_units.py) computes the full signed sums on representatives of every balanced matrix-unit pattern, including off-diagonal ones, in orders four and six. The calculation uses no trace formula. At each row it applies the prescribed unit to the marked cell, multiplies by the input row sign, and adds the sign for each new column inversion. A repeated column symbol kills that term. A tuple of sets of already used column symbols suffices to determine the remaining signed sum.
+
+After placing a row, move the first column to the end so that any next mark is first. Sort the columns with no remaining marks. Each reordering contributes its sign raised to the number of rows still to place, since the remaining row signs change by that permutation and the factors for column inversions are merely reordered. With an odd number of rows left, two equal unmarked column sets instead cancel by transposition. The program memoizes these sums.
+
+By simultaneous relabeling and slot symmetry, balanced tuples have exactly the following types. Think of a matrix unit as an arrow from its input to its output.
+
+| Unit pattern | Order 4 | Order 6 |
+|---|---:|---:|
+| Two loops, same label | 48 | 6635520 |
+| Two loops, different labels | 32 | 5308416 |
+| Two-cycle | 16 | 1327104 |
+| Three loops, one label | 24 | 1658880 |
+| Three loops, two labels | 8 | 995328 |
+| Three loops, three labels | 8 | 829440 |
+| Two-cycle and loop at an endpoint | 8 | 331776 |
+| Two-cycle and disjoint loop | 0 | 165888 |
+| Three-cycle | 8 | 165888 |
+
+In particular the three-cycle and the disjoint-loop values independently reproduce both nonconstant three-mark coefficients at order six.
+
 ## 4. Two rows suffice to contradict simultaneous vanishing
 
 Take the first three bases A,B,C (C now denotes a matrix). Use label a from either of two distinct labels x,y of A, any label b of B, and one fixed label c of C. Use the respective cells (0,0), (1,1), (2,2) and their two-cell subsets. There are $2n+n+2+2n=5n+2$ different tests. Put
@@ -88,5 +110,5 @@ The signed sum restricted by this mask is nonzero for all completions. Take stan
 ## Verification boundary
 
 - [RotaMarks.lean](RotaMarks.lean) proves the algebraic nonvanishing theorem for arbitrary odd characteristic and a list of length p + 1 with the displayed off-diagonal equality. The label type is arbitrary. The theorem `uniform_p` derives score normalization and a single successful mask for every valid weighted board list and column function satisfying the count laws, nonvanishing of d, and the doubled trace identities. In dimension six `uniform` checks the numerical count relations directly, leaving 32 explicit identities and the off-diagonal equality. Board weights in the application are row signs divided by $\prod_i\det A_i$.
-- The identification of those sums with the trace polynomials, their specialization to actual bases, the counting argument, Drisko's input and the successive placement argument above are written mathematics. The rank-six enumeration runs separately in Python. The full vector-basis theorem has no end-to-end Lean verification here.
+- The identification of those sums with the trace polynomials, their specialization to actual bases, the counting argument, Drisko's input and the successive placement argument above are written mathematics. The reduced Latin-square enumeration and matrix-unit checks run separately in Python. The full vector-basis theorem has no end-to-end Lean verification here.
 - The marked approach was motivated by [Ercan's dimension-p preprint](https://arxiv.org/abs/2612.11136) and [the repository's rank-six calculation](https://github.com/Svyable/500/pull/5). No theorem from the preprint is needed.

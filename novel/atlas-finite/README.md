@@ -36,7 +36,7 @@ The proof keeps the original row IDs and the separation property. In the second 
 
 ## Reproduction
 
-From the repository root, run `bash novel/atlas-finite/check.sh` with elan and Python 3. The script builds all 17 modules in a clean temporary output directory, treats warnings as errors, rejects proof placeholders and native decision shortcuts, checks the reported axiom sets of 48 named declarations, and replays the compiled modules with `leanchecker`. It independently enumerates the reduced Latin squares of order six in Python. It also exports the named declarations with their dependencies to Lean4Lean. The permitted axiom set is contained in `propext`, `Classical.choice` and `Quot.sound`.
+From the repository root, run `bash novel/atlas-finite/check.sh` with elan and Python 3. The script builds all 17 modules in a clean temporary output directory, treats warnings as errors, rejects proof placeholders and native decision shortcuts, checks the reported axiom sets of 48 named declarations, and replays the compiled modules with `leanchecker`. It independently enumerates the reduced Latin squares of order six and evaluates all balanced matrix-unit patterns in orders four and six in Python. It also exports the named declarations with their dependencies to Lean4Lean. The permitted axiom set is contained in `propext`, `Classical.choice` and `Quot.sound`.
 
 These checks concern the statements as formalized. No Comparator run against a full Atlas conjecture is asserted.
 

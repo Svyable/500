@@ -30,6 +30,7 @@ compile HotSpots
 compile NineInput
 compile RotaMarks
 python3 check_marks.py
+python3 -B check_units.py
 compile ThreeCuts
 compile RotaUnits
 python3 - "$out" <<'PY'
