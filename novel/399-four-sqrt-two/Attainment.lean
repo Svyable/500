@@ -78,7 +78,7 @@ theorem at_two {i k : Fin m} (x y z : Fin 8) (ik : i ≠ k) (xy : x ≠ y) :
   have e : out i k x ≠ out i k y := by
     unfold out
     cases hx : plus x <;> cases hy : plus y <;> by_cases lt : i < k <;> simp_all
-  exact (at_one z x y ik.symm ik.symm e).rot
+  exact (at_one z x y (Ne.symm ik) (Ne.symm ik) e).rot
 
 theorem tri (m : ℕ) : Trifferent (code m) := by
   intro u mu v mv w mw uv uw vw
@@ -101,7 +101,7 @@ theorem tri (m : ℕ) : Trifferent (code m) := by
     exact (at_two z x y ij (fun e => uw (congrArg (row i) e.symm))).rot
   by_cases jk : j = k
   · subst k
-    exact (at_two y z x ij.symm (fun e => vw (congrArg (row j) e))).rot.rot
+    exact (at_two y z x (Ne.symm ij) (fun e => vw (congrArg (row j) e))).rot.rot
   by_cases e : out j i y = out k i z
   · by_cases f : out k j z = out i j x
     · have g : out i k x ≠ out j k y := by
@@ -112,8 +112,8 @@ theorem tri (m : ℕ) : Trifferent (code m) := by
         unfold out at *
         have neq : (1 : Fin 3) ≠ 2 := by decide
         grind -lia -linarith -ring only
-      exact (at_one z x y ik.symm jk.symm g).rot
-    exact (at_one y z x jk ij.symm f).rot.rot
+      exact (at_one z x y (Ne.symm ik) (Ne.symm jk) g).rot
+    exact (at_one y z x jk (Ne.symm ij) f).rot.rot
   exact at_one x y z ij ik e
 
 def alt (j : Fin 4) : Fin 3 := if j = 3 then 0 else 1
@@ -149,7 +149,9 @@ theorem basic (i : Fin m) (j : Fin 4) (hj : j ≠ 3) :
     PairAt (code m) (fun _ => 0) (ix m (i,j)) := by
   have l : ∀ t : Fin 4, t ≠ 3 → ∃ x y, Local (fun _ => 0) t x ∧
       Local (fun _ => 0) t y ∧ ∃ k, cell x k ≠ cell y k := by decide +kernel
-  simpa [mask] using lift_pair i _ j (l j hj)
+  have e : mask i (fun _ => 0) = (fun _ => 0) := by funext k; simp [mask]
+  rw [← e]
+  exact lift_pair i _ j (l j hj)
 
 theorem alternate (i : Fin m) (j : Fin 4) :
     PairAt (code m) (mask i alt) (ix m (i,j)) := by
@@ -177,7 +179,7 @@ theorem degree (m : ℕ) : (dirs (code m) (fun _ => 0)).card = 3*m := by
     obtain ⟨e,t⟩ := Prod.mk.inj ((ix m).injective h)
     change i = l at e
     change j.castSucc = r.castSucc at t
-    have : j = r := Fin.ext (congrArg Fin.val t)
+    have : j = r := Fin.ext (congrArg (fun z : Fin 4 => z.val) t)
     subst l; subst r; rfl
   have eq : dirs (code m) (fun _ => 0) = univ.image f := by
     ext t
@@ -194,7 +196,7 @@ theorem degree (m : ℕ) : (dirs (code m) (fun _ => 0)).card = 3*m := by
     · intro h
       obtain ⟨⟨l,r⟩,_,e⟩ := mem_image.mp h
       rw [← e]
-      exact basic l r.castSucc (by omega)
+      exact basic l r.castSucc ((show ∀ j : Fin 3, j.castSucc ≠ 3 by decide) r)
   rw [eq,card_image_of_injective _ inj]
   simp [mul_comm]
 

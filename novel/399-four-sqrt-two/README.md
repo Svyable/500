@@ -1,5 +1,10 @@
 # A finite 4√2 bound for trifferent codes
 
+See [Sharpness](Sharpness.md) for a separate extremal result on the
+maximum number of simultaneously extendible triples at a single mask.
+The additional Lean modules have their own axiom and replay checks.
+The two Comparator targets below concern only the size of a code.
+
 Let $C$ be a set of ternary words of length $n$. Assume that every three
 distinct words take three distinct symbols together in some coordinate.
 Write $\mu=|C|(2/3)^n$. For every $n\ge768$ the two statements in

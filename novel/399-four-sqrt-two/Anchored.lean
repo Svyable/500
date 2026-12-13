@@ -75,10 +75,10 @@ theorem CyclicEdge.unique (big : 4 ≤ S.card)
   obtain ⟨mu,mv,uv,_,hu⟩ := g
   have iu : i = u := by
     by_contra ne
-    exact (tour i mi u mu ne).mp (hu i mi ne vi.symm).1 (hi u mu ne.symm ju.symm).1
+    exact (tour i mi u mu ne).mp (hu i mi ne vi.symm).1 (hi u mu (Ne.symm ne) ju.symm).1
   refine ⟨iu,?_⟩
   by_contra ne
-  exact (hu j mj ju ne).2 ((tour j mj v mv ne).mpr (hi v mv vi ne.symm).2)
+  exact (hu j mj ju ne).2 ((tour j mj v mv ne).mpr (hi v mv vi (Ne.symm ne)).2)
 
 end Tournament
 
