@@ -2,6 +2,15 @@
 
 **Complete formalization of [Nikita Shulga, *Radical bound for Zaremba’s conjecture*, Theorem 1.2](https://doi.org/10.1112/blms.13087).** The general bound-five conjecture remains open here.
 
+## Asymmetric folds
+
+[Proof guide and exact scope](ASYMMETRIC.md) · [Escape theorem](Escape.lean) · [Changing scale](Switch.lean)
+
+The three-word construction escapes every finite menu of symmetric folds
+in every progression containing an odd integer. A separate change of
+scale gives two consecutive multiplier-seven joins at every Fibonacci
+denominator $F_{6n+10}$.
+
 ## Exact target
 
 For every integer $q\ge 2$ that is neither a power of two nor a power of three,
@@ -191,7 +200,7 @@ the scope of these proofs.
 
 Run `bash check.sh` with elan and Python 3. The project pins Lean 4.36.0
 and Mathlib `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`. The script
-builds Solution with warnings as errors, checks all 44 named axiom
-reports against the standard three, replays six modules with Lean's kernel,
-and checks the 62 seeds by independent integer arithmetic.
+builds Solution and Switch with warnings as errors, checks all 66 named axiom
+reports against the standard three, replays ten modules with Lean's kernel,
+and checks the 62 seeds and asymmetric joins by independent integer arithmetic.
 Use `python3 replay.py 7 47` to display a sample certificate.

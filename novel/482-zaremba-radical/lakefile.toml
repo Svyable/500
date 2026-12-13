@@ -1,6 +1,6 @@
 name = "Zaremba482"
 version = "0.1.0"
-defaultTargets = ["Solution"]
+defaultTargets = ["Solution", "Switch"]
 
 [leanOptions]
 autoImplicit = false
@@ -31,3 +31,15 @@ name = "LocalLift"
 
 [[lean_lib]]
 name = "Transfer"
+
+[[lean_lib]]
+name = "Asymmetric"
+
+[[lean_lib]]
+name = "Residues"
+
+[[lean_lib]]
+name = "Escape"
+
+[[lean_lib]]
+name = "Switch"
