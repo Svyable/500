@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+ulimit -s 65536
+here=$PWD
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
+cd ../476-three-marks
+export ELAN_TOOLCHAIN="$(cat lean-toolchain)"
+export MATHLIB_NO_CACHE_ON_UPDATE=1
+lean --version | grep -F 'version 4.36.0'
+bin="$(lean --print-prefix)/bin"
+lake exe cache get Mathlib.LinearAlgebra.Matrix.NonsingularInverse Mathlib.LinearAlgebra.FiniteDimensional.Lemmas \
+  Mathlib.Algebra.BigOperators.Fin Mathlib.FieldTheory.Finite.Basic Mathlib.GroupTheory.Perm.Option \
+  Mathlib.LinearAlgebra.Matrix.Circulant Mathlib.Tactic.Ring Mathlib.Tactic.FinCases Mathlib.Algebra.CharP.Lemmas Mathlib.Data.Nat.Prime.Factorial
+test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+export LEAN_PATH="$out:$(lake env printenv LEAN_PATH)"
+cp Transfer.lean Marks.lean Freeze.lean "$here"/*.lean "$out"
+cd "$out"
+if grep -nE '\b(sorry|admit|axiom|native_decide|sorryAx|unsafe)\b' *.lean; then exit 1; fi
+mods=(Transfer Marks Freeze Circulant Sieve Latin Fixed Normal Marginals Diagonal Form Derivative Mass Values Contraction Score Projectors Three Rota Strategy)
+names=(PrimeRota.minor PrimeRota.complete_sum PrimeRota.red_ne PrimeRota.Site.contract ThreeMarks.Triangle.score_ne PrimeRota.matrix_rota PrimeRota.Three.rank_three PrimeRota.rota PrimeRota.prime_add_one PrimeRota.online)
+for m in "${mods[@]}"; do
+  echo "Checking $m"
+  lean -s65536 -DwarningAsError=true -o "$m.olean" "$m.lean" | tee -a log
+done
+for m in "${mods[@]}"; do "$bin/leanchecker" "$m"; done
+for n in "${names[@]}"; do
+  grep -Fqx "'$n' depends on axioms: [propext, Classical.choice, Quot.sound]" log
+done
+"$bin/leanexport" "${mods[@]}" -- "${names[@]}" > terms.jsonl
+"$bin/leanchecker" --from-export terms.jsonl
+"$bin/lean4lean" --import terms.jsonl
+echo "All Rota checks passed"
