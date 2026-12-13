@@ -19,6 +19,7 @@ lake exe cache get Mathlib.Combinatorics.Matroid.Basic Mathlib.Tactic.FinCases M
 export LEAN_PATH="$out:$(lake env printenv LEAN_PATH)"
 compile Rules
 compile Exchange
+compile Triples
 compile Certificate
 "$bin/leanchecker" Certificate
 echo "Rank-three propositional proof replayed"

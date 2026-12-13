@@ -30,7 +30,7 @@ theorem Flex.reserve_at {G : Finset α → Prop} (h : Flex G) (a : α) :
   have ya : y ≠ a := by grind
   have p := h (hw.resolve_left ha) (mem_insert_of_mem hx) (mem_insert_of_mem hy) ne
     (show z ∉ insert a W by simp [e,hz])
-  rw [erase_insert_of_ne xa, erase_insert_of_ne ya, insert_comm z a, insert_comm z a] at p
+  rw [erase_insert_of_ne xa.symm, erase_insert_of_ne ya.symm, insert_comm z a] at p
   exact p.imp Or.inr Or.inr
 
 /-- Two valid sets can trade one of any two designated elements for one
@@ -115,6 +115,7 @@ theorem paving_flex (M : Matroid α) (n : ℕ) (ground : M.E = Set.univ)
   have full : M.IsBase (insert a (↑T : Set α)) := by
     have eq := Set.eq_of_subset_of_ncard_le sub (by
       rw [size hu,Set.ncard_insert_of_notMem ha.2,Set.ncard_coe_finset,ct])
+      (Set.finite_of_ncard_pos (by rw [size hu]; omega))
     rwa [eq]
   have cases : a = x ∨ a = y := by
     have aw : a ∈ W := ha.1
