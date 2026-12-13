@@ -1,0 +1,32 @@
+name: Matching LP counterexample
+on:
+  push:
+    paths:
+      - 'novel/339-pair-gap/**'
+      - '.github/workflows/matching-gap.yml'
+  pull_request:
+    paths:
+      - 'novel/339-pair-gap/**'
+      - '.github/workflows/matching-gap.yml'
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.EXPECTED_HEAD }}
+          persist-credentials: false
+      - name: Verify source commit
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD" && echo "$EXPECTED_HEAD"
+      - name: Install Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check rational point, separating cut and independent counts
+        working-directory: novel/339-pair-gap
+        run: bash check.sh

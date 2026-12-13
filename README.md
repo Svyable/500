@@ -68,3 +68,10 @@ in a specified fourth row suffices. The general conjecture remains open.
 [Rank-three direct sums](novel/476-direct-sums/) gives twelve transversal
 partitions with no common block for a sum of two rank-three matroids.
 The general construction works for any positive number of rank-three summands.
+
+## Atlas 339 · Erdős Matching Conjecture
+
+[A counterexample to the pair LP](novel/339-pair-gap/) answers
+Bence-Muk's Question 6.2 negatively at rank 56 on 169 vertices.
+Lean checks the exact gap and a four-edge inequality that removes
+the witness. The integral matching conjecture remains open.

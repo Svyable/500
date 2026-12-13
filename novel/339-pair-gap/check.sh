@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+lean --version | grep 'version 4.36.0,'
+if grep -En '\b(sorry|admit|sorryAx|axiom|native_decide|ofReduceBool|trustCompiler)\b' *.lean; then
+  exit 1
+fi
+lake exe cache get Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.Algebra.Order.Field.Rat \
+  Mathlib.Data.Finset.Powerset Mathlib.Data.Finset.Range \
+  Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Data.Nat.Choose.Basic
+lake --wfail build Gap Cut
+lake env bash audit.sh
+python3 -O replay.py
