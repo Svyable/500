@@ -1,6 +1,7 @@
 import Mathlib.Data.Finset.Max
 import Mathlib.Tactic.FinCases
-import Mathlib.Data.Real.Basic
+import Mathlib.Basic.Real.Basic
+import Mathlib.Data.Fintype.Basic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
@@ -455,40 +456,90 @@ private theorem shrink (x y : Fin 11 → ℝ) (r : ℝ) (hr : r ≤ 1/20)
     ∀ i, |x i| ≤ 12/5*(8*r^2) ∧ |y i| ≤ 24/5*(8*r^2) := by
   have bound : InBox X Y := by
     intro i
-    fin_cases i <;> norm_num [X, Y]
+    fin_cases i
+    · change (0 ≤ (2 : ℝ) ∧ (2 : ℝ) ≤ 6) ∧ (0 ≤ (0 : ℝ) ∧ (0 : ℝ) ≤ 9)
+      norm_num
+    · change (0 ≤ (4 : ℝ) ∧ (4 : ℝ) ≤ 6) ∧ (0 ≤ (0 : ℝ) ∧ (0 : ℝ) ≤ 9)
+      norm_num
+    · change (0 ≤ (0 : ℝ) ∧ (0 : ℝ) ≤ 6) ∧ (0 ≤ (2 : ℝ) ∧ (2 : ℝ) ≤ 9)
+      norm_num
+    · change (0 ≤ (6 : ℝ) ∧ (6 : ℝ) ≤ 6) ∧ (0 ≤ (2 : ℝ) ∧ (2 : ℝ) ≤ 9)
+      norm_num
+    · change (0 ≤ (2 : ℝ) ∧ (2 : ℝ) ≤ 6) ∧ (0 ≤ (4 : ℝ) ∧ (4 : ℝ) ≤ 9)
+      norm_num
+    · change (0 ≤ (4 : ℝ) ∧ (4 : ℝ) ≤ 6) ∧ (0 ≤ (4 : ℝ) ∧ (4 : ℝ) ≤ 9)
+      norm_num
+    · change (0 ≤ (0 : ℝ) ∧ (0 : ℝ) ≤ 6) ∧ (0 ≤ (6 : ℝ) ∧ (6 : ℝ) ≤ 9)
+      norm_num
+    · change (0 ≤ (6 : ℝ) ∧ (6 : ℝ) ≤ 6) ∧ (0 ≤ (6 : ℝ) ∧ (6 : ℝ) ≤ 9)
+      norm_num
+    · change (0 ≤ (3 : ℝ) ∧ (3 : ℝ) ≤ 6) ∧ (0 ≤ (7 : ℝ) ∧ (7 : ℝ) ≤ 9)
+      norm_num
+    · change (0 ≤ (1 : ℝ) ∧ (1 : ℝ) ≤ 6) ∧ (0 ≤ (9 : ℝ) ∧ (9 : ℝ) ≤ 9)
+      norm_num
+    · change (0 ≤ (5 : ℝ) ∧ (5 : ℝ) ≤ 6) ∧ (0 ≤ (9 : ℝ) ∧ (9 : ℝ) ≤ 9)
+      norm_num
   have row (i j k : Fin 11) (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k)
       (h : D (X i) (Y i) (X j) (Y j) (X k) (Y k) = 4) :=
     contact (bound i).1 (bound i).2 (bound j).1 (bound j).2 (bound k).1 (bound k).2
       h hr (hx i) (hx j) (hx k) (hy i) (hy j) (hy k) (hm i j k hij hik hjk)
   apply cone x y (8*r^2) (mul_nonneg (by norm_num) (sq_nonneg _))
-  · exact row 0 1 2 (by decide) (by decide) (by decide) (by norm_num [D, X, Y])
-  · exact row 0 1 3 (by decide) (by decide) (by decide) (by norm_num [D, X, Y])
-  · exact row 0 8 4 (by decide) (by decide) (by decide) (by norm_num [D, X, Y])
-  · exact row 0 4 9 (by decide) (by decide) (by decide) (by norm_num [D, X, Y])
-  · exact row 0 7 5 (by decide) (by decide) (by decide) (by norm_num [D, X, Y])
-  · exact row 1 4 6 (by decide) (by decide) (by decide) (by norm_num [D, X, Y])
-  · exact row 1 5 8 (by decide) (by decide) (by decide) (by norm_num [D, X, Y])
-  · exact row 1 10 5 (by decide) (by decide) (by decide) (by norm_num [D, X, Y])
-  · exact row 2 5 4 (by decide) (by decide) (by decide) (by norm_num [D, X, Y])
-  · exact row 2 7 4 (by decide) (by decide) (by decide) (by norm_num [D, X, Y])
-  · exact row 2 4 8 (by decide) (by decide) (by decide) (by norm_num [D, X, Y])
-  · exact row 2 4 10 (by decide) (by decide) (by decide) (by norm_num [D, X, Y])
-  · exact row 2 5 7 (by decide) (by decide) (by decide) (by norm_num [D, X, Y])
-  · exact row 2 9 6 (by decide) (by decide) (by decide) (by norm_num [D, X, Y])
-  · exact row 2 10 8 (by decide) (by decide) (by decide) (by norm_num [D, X, Y])
-  · exact row 3 5 4 (by decide) (by decide) (by decide) (by norm_num [D, X, Y])
-  · exact row 3 6 4 (by decide) (by decide) (by decide) (by norm_num [D, X, Y])
-  · exact row 3 5 6 (by decide) (by decide) (by decide) (by norm_num [D, X, Y])
-  · exact row 3 8 5 (by decide) (by decide) (by decide) (by norm_num [D, X, Y])
-  · exact row 3 9 5 (by decide) (by decide) (by decide) (by norm_num [D, X, Y])
-  · exact row 3 7 10 (by decide) (by decide) (by decide) (by norm_num [D, X, Y])
-  · exact row 3 8 9 (by decide) (by decide) (by decide) (by norm_num [D, X, Y])
-  · exact row 4 5 6 (by decide) (by decide) (by decide) (by norm_num [D, X, Y])
-  · exact row 4 5 7 (by decide) (by decide) (by decide) (by norm_num [D, X, Y])
-  · exact row 4 10 8 (by decide) (by decide) (by decide) (by norm_num [D, X, Y])
-  · exact row 5 8 9 (by decide) (by decide) (by decide) (by norm_num [D, X, Y])
-  · exact row 6 8 10 (by decide) (by decide) (by decide) (by norm_num [D, X, Y])
-  · exact row 7 9 8 (by decide) (by decide) (by decide) (by norm_num [D, X, Y])
+  · exact row 0 1 2 (by decide) (by decide) (by decide) 
+      (by change D 2 0 4 0 0 2 = 4; norm_num [D])
+  · exact row 0 1 3 (by decide) (by decide) (by decide) 
+      (by change D 2 0 4 0 6 2 = 4; norm_num [D])
+  · exact row 0 8 4 (by decide) (by decide) (by decide) 
+      (by change D 2 0 3 7 2 4 = 4; norm_num [D])
+  · exact row 0 4 9 (by decide) (by decide) (by decide) 
+      (by change D 2 0 2 4 1 9 = 4; norm_num [D])
+  · exact row 0 7 5 (by decide) (by decide) (by decide) 
+      (by change D 2 0 6 6 4 4 = 4; norm_num [D])
+  · exact row 1 4 6 (by decide) (by decide) (by decide) 
+      (by change D 4 0 2 4 0 6 = 4; norm_num [D])
+  · exact row 1 5 8 (by decide) (by decide) (by decide) 
+      (by change D 4 0 4 4 3 7 = 4; norm_num [D])
+  · exact row 1 10 5 (by decide) (by decide) (by decide) 
+      (by change D 4 0 5 9 4 4 = 4; norm_num [D])
+  · exact row 2 5 4 (by decide) (by decide) (by decide) 
+      (by change D 0 2 4 4 2 4 = 4; norm_num [D])
+  · exact row 2 7 4 (by decide) (by decide) (by decide) 
+      (by change D 0 2 6 6 2 4 = 4; norm_num [D])
+  · exact row 2 4 8 (by decide) (by decide) (by decide) 
+      (by change D 0 2 2 4 3 7 = 4; norm_num [D])
+  · exact row 2 4 10 (by decide) (by decide) (by decide) 
+      (by change D 0 2 2 4 5 9 = 4; norm_num [D])
+  · exact row 2 5 7 (by decide) (by decide) (by decide) 
+      (by change D 0 2 4 4 6 6 = 4; norm_num [D])
+  · exact row 2 9 6 (by decide) (by decide) (by decide) 
+      (by change D 0 2 1 9 0 6 = 4; norm_num [D])
+  · exact row 2 10 8 (by decide) (by decide) (by decide) 
+      (by change D 0 2 5 9 3 7 = 4; norm_num [D])
+  · exact row 3 5 4 (by decide) (by decide) (by decide) 
+      (by change D 6 2 4 4 2 4 = 4; norm_num [D])
+  · exact row 3 6 4 (by decide) (by decide) (by decide) 
+      (by change D 6 2 0 6 2 4 = 4; norm_num [D])
+  · exact row 3 5 6 (by decide) (by decide) (by decide) 
+      (by change D 6 2 4 4 0 6 = 4; norm_num [D])
+  · exact row 3 8 5 (by decide) (by decide) (by decide) 
+      (by change D 6 2 3 7 4 4 = 4; norm_num [D])
+  · exact row 3 9 5 (by decide) (by decide) (by decide) 
+      (by change D 6 2 1 9 4 4 = 4; norm_num [D])
+  · exact row 3 7 10 (by decide) (by decide) (by decide) 
+      (by change D 6 2 6 6 5 9 = 4; norm_num [D])
+  · exact row 3 8 9 (by decide) (by decide) (by decide) 
+      (by change D 6 2 3 7 1 9 = 4; norm_num [D])
+  · exact row 4 5 6 (by decide) (by decide) (by decide) 
+      (by change D 2 4 4 4 0 6 = 4; norm_num [D])
+  · exact row 4 5 7 (by decide) (by decide) (by decide) 
+      (by change D 2 4 4 4 6 6 = 4; norm_num [D])
+  · exact row 4 10 8 (by decide) (by decide) (by decide) 
+      (by change D 2 4 5 9 3 7 = 4; norm_num [D])
+  · exact row 5 8 9 (by decide) (by decide) (by decide) 
+      (by change D 4 4 3 7 1 9 = 4; norm_num [D])
+  · exact row 6 8 10 (by decide) (by decide) (by decide) 
+      (by change D 0 6 3 7 5 9 = 4; norm_num [D])
+  · exact row 7 9 8 (by decide) (by decide) (by decide) 
+      (by change D 6 6 1 9 3 7 = 4; norm_num [D])
   · have h : 0 ≤ 0 + y 0 := (hb 0).2.1
     linarith only [h]
   · have h : 0 ≤ 0 + y 1 := (hb 1).2.1
@@ -514,7 +565,7 @@ theorem local_rigidity (a b : Fin 11 → ℝ) (hb : InBox a b) (hm : Competitive
   let x := fun i => a i - X i
   let y := fun i => b i - Y i
   let m := fun i => max |x i| (|y i| / 2)
-  obtain ⟨j, _, hj⟩ := Finset.exists_max_image Finset.univ m Finset.univ_nonempty
+  obtain ⟨j, _, hj⟩ := Finset.exists_max_image Finset.univ m ⟨0, Finset.mem_univ _⟩
   let r := m j
   have hr : r ≤ 1/20 := max_le (ha j) (by
     change |b j - Y j| / 2 ≤ 1/20
