@@ -727,7 +727,7 @@ theorem one_change (hr : Rows M) {x z y : I} {a : Prefix} (ne : x ≠ z)
     ⟨mem_first.mpr ⟨i,rfl⟩,?_⟩))
   intro hn
   have e' : idx i = idx r := congrArg Prod.fst (Set.mem_singleton_iff.mp hn)
-  exact hi (Fin.ext (congrArg Fin.val e'))
+  exact hi (Fin.ext (congrArg (fun u : I => u.val) e'))
 
 #print axioms one_change
 
@@ -823,5 +823,35 @@ theorem rota_local (hr : Rows M) (L : Layout) (c : I)
 #print axioms repair
 #print axioms rota_local
 
+
+/- After prescribing opposite sides at c and k the other four signs
+can still be respected, with a free choice of output at c. -/
+set_option maxHeartbeats 50000000 in
+private theorem two_spheres : ∀ v : Word, ∀ c k : I, c ≠ k → ∀ b : Bool,
+    ∃ i : Fin 64, balanced (code i) ∧ code i c = b ∧ code i k = (!b) ∧
+      (balanced (plus v (code i)) ∨ balanced (plus (plus v (single c)) (code i))) := by
+  apply on_words
+  decide +kernel
+
+#print axioms two_spheres
+
+private theorem const_fits {f s : Word} (hf : balanced f) (hs : balanced s) :
+    Fits (fun _ => f) s := by
+  let m : Word := fun _ => false
+  have h (i : I) : 2 ≤ overlap f f (s i) (plus m s i) := by
+    simp [overlap,plus,m,hf]
+  have h' := heavy_fits (F := fun _ => f) (R := univ) (j := 0) (m := m)
+    (fun _ => hf) hf (by simp) (fun _ _ _ _ => Iff.rfl) hs
+    (fun i => le_trans (by decide : 1 ≤ 2) (h i)) (fun i _ => h i)
+  have e : plus m s = s := by funext i; simp [plus,m]
+  rwa [e] at h'
+
+private theorem signs {v : Word} {c k : I} (ck : c ≠ k) (b : Bool) :
+    ∃ s t : Word, balanced s ∧ balanced t ∧ s c = b ∧ s k = (!b) ∧
+      ∀ j, j ≠ c → t j = xor (v j) (s j) := by
+  obtain ⟨i,hi,hc,hk,h⟩ := two_spheres v c k ck b
+  rcases h with ht|ht
+  · exact ⟨_,_,hi,ht,hc,hk,fun _ _ => rfl⟩
+  exact ⟨_,_,hi,ht,hc,hk,fun j hj => by simp [plus,single,hj]⟩
 
 end ProofAtlas500.Rota
