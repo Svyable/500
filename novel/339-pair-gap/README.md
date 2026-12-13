@@ -115,3 +115,10 @@ audits thirteen declarations against the three standard axioms,
 runs leanchecker on both modules and executes the Python replay.
 The proof is self-contained over Mathlib. It reuses the published
 LP specification and imports no external certificate or proof claims.
+
+## Further consequence on paper
+
+[A separate argument](Asymptotic.md) applies the same feasible-point
+theorem on a fixed window of prefix lengths. It gives limiting LP density
+2/3 against two-star density 5/9. The asymptotic argument has not been
+checked in Lean.
