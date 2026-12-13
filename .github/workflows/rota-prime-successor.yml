@@ -1,9 +1,24 @@
 name: Rota prime successor
 on:
   push:
-    paths: ['novel/476-prime-successor/**', '.github/workflows/rota-prime-successor.yml']
+    branches: [main]
+    paths:
+      - 'novel/476-prime-successor/**'
+      - 'novel/476-three-marks/Transfer.lean'
+      - 'novel/476-three-marks/Freeze.lean'
+      - 'novel/476-three-marks/Marks.lean'
+      - 'novel/476-three-marks/lean-toolchain'
+      - 'novel/476-three-marks/lake*'
+      - '.github/workflows/rota-prime-successor.yml'
   pull_request:
-    paths: ['novel/476-prime-successor/**', '.github/workflows/rota-prime-successor.yml']
+    paths:
+      - 'novel/476-prime-successor/**'
+      - 'novel/476-three-marks/Transfer.lean'
+      - 'novel/476-three-marks/Freeze.lean'
+      - 'novel/476-three-marks/Marks.lean'
+      - 'novel/476-three-marks/lean-toolchain'
+      - 'novel/476-three-marks/lake*'
+      - '.github/workflows/rota-prime-successor.yml'
 permissions:
   contents: read
 jobs:
@@ -20,6 +35,9 @@ jobs:
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Replay
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           git rev-parse HEAD
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
           bash novel/476-prime-successor/check.sh

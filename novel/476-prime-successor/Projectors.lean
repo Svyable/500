@@ -6,7 +6,7 @@ namespace PrimeRota
 open Finset Matrix ThreeMarks Site
 variable {p : ℕ} [hp : Fact p.Prime]
 local notation "D" => Option (ZMod p)
-variable {K : Type*} [Field K] (B W : D → Sq D K) (s : Site D)
+variable {K : Type*} [Field K] (B W : (Option (ZMod p)) → Sq (Option (ZMod p)) K) (s : Site (Option (ZMod p)))
 
 def proj (a : D → D) (i : D) : Sq D K :=
   of fun x y => W i x (a i) * B i (a i) y
@@ -118,7 +118,7 @@ theorem nonzero (h : 2 < p) (hB : ∀ i, (B i).det ≠ 0) :
   let W := fun i => (B i)⁻¹
   have bw (i : D) : B i * W i = 1 := mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr (hB i))
   have wb (i : D) : W i * B i = 1 := nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr (hB i))
-  have size : (Fintype.card D : K) = 1 := by simp [ZMod.card,CharP.cast_eq_zero K p]
+  have size : (Fintype.card D : K) = 1 := by simp [ZMod.card]
   obtain ⟨i,j,k,hn⟩ := (triangle B W s bw wb).score_ne (odd_ne K h) size
   let a : D → D := fun r => if r = s.a then i else if r = s.b then j else k
   refine ⟨a, ?_⟩

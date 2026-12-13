@@ -70,8 +70,7 @@ theorem entry (u v : Trip I) :
   rcases v with ⟨a,b,c⟩
   rw [T,eval]
   refine sum_congr rfl fun p _ => sum_congr rfl fun q _ => ?_
-  simp only [value,key,unitM,of_apply,Prod.mk.injEq,Int.cast_id,ite_mul,mul_ite,mul_one,
-    one_mul,zero_mul,mul_zero]
+  simp only [value,key,unitM,of_apply,Prod.mk.injEq,Int.cast_id,mul_ite,mul_one,mul_zero]
   grind
 
 theorem tensor (X Y Z : Sq I K) :
@@ -145,7 +144,7 @@ theorem slide (g X Y Z : Sq I ℤ) (ng : g.det ≠ 0) :
   have rc : placed (fun i j => A i j * g) = (∏ _i : I, g.det) * placed A := by
     have col' (p : Board I) (j : I) : col (fun i j => A i j * g) p j = gᵀ * col A p j := by
       ext x i
-      simp [col,Matrix.mul_apply,mul_comm]
+      simp [ThreeMarks.col,Matrix.mul_apply,mul_comm]
     rw [placed, placed, mul_sum]
     refine sum_congr rfl fun p _ => ?_
     simp only [col',det_mul,det_transpose,prod_mul_distrib]

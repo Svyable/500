@@ -23,7 +23,7 @@ theorem scalar_ne (h : 2 < p) : (d p : K) ≠ 0 := by
   exact (map_ne_zero_iff f f.injective).mpr n
 
 namespace Site
-variable (s : Site I)
+variable (s : Site (Option (ZMod p)))
 noncomputable def tau (x y z : I × I) : K := (s.T x y z : K)
 
 omit [CharP K p] in

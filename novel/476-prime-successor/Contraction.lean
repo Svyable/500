@@ -4,7 +4,7 @@ namespace PrimeRota.Site
 open Finset
 variable {p : ℕ} [Fact p.Prime]
 local notation "I" => Option (ZMod p)
-variable (K : Type*) [Field K] [CharP K p] (s : Site I)
+variable (K : Type*) [Field K] [CharP K p] (s : Site (Option (ZMod p)))
 
 def δ (u v : Trip I) : K := if u = v then 1 else 0
 noncomputable def recipe (i j k : I) (v : Trip I) : K :=
@@ -17,19 +17,19 @@ lemma diag_value (h : 2 < p) (i j k : I) :
   by_cases a : i = j
   · subst j
     by_cases b : i = k
-    · subst k; rw [s.triple K h]; simp [recipe,δ] <;> ring
+    · subst k; rw [s.triple K h]; simp [recipe,δ]; right; ring
     rw [s.double K h i k b]
-    simp [recipe,δ,b,b.symm] <;> ring
+    simp [recipe,δ,b,(Ne.symm b)]; ring
   by_cases b : i = k
   · subst k
     rw [s.bc_swap K h,s.double K h i j a]
-    simp [recipe,δ,a,a.symm] <;> ring
+    simp [recipe,δ,a,(Ne.symm a)]; ring
   by_cases c : j = k
   · subst k
-    rw [s.rot K h,s.double K h j i a.symm]
-    simp [recipe,δ,a,a.symm] <;> ring
+    rw [s.rot K h,s.double K h j i (Ne.symm a)]
+    simp [recipe,δ,a,(Ne.symm a)]; ring
   rw [s.distinct K h _ _ _ a b c]
-  simp [recipe,δ,a,b,c,a.symm,b.symm,c.symm] <;> ring
+  simp [recipe,δ,a,b,c,(Ne.symm a),(Ne.symm b),(Ne.symm c)]; ring
 
 lemma trans_value (h : 2 < p) (i j k : I) :
     s.tau K (i,j) (j,i) (k,k) = recipe K i j k (j,i,k) := by
@@ -38,13 +38,13 @@ lemma trans_value (h : 2 < p) (i j k : I) :
   by_cases b : i = k
   · subst k
     rw [s.ab_swap K h,s.short K h i j a]
-    simp [recipe,δ,a,a.symm] <;> ring
+    simp [recipe,δ,a,(Ne.symm a)]; ring
   by_cases c : j = k
   · subst k
-    rw [s.short K h j i a.symm]
-    simp [recipe,δ,a,a.symm] <;> ring
-  rw [s.long K h j i k a.symm c b]
-  simp [recipe,δ,a,b,c,a.symm,b.symm,c.symm] <;> ring
+    rw [s.short K h j i (Ne.symm a)]
+    simp [recipe,δ,a,(Ne.symm a)]; ring
+  rw [s.long K h j i k (Ne.symm a) c b]
+  simp [recipe,δ,a,b,c,(Ne.symm a),(Ne.symm b),(Ne.symm c)]; ring
 
 lemma cyc_value (h : 2 < p) (i j k : I) :
     s.tau K (i,j) (j,k) (k,i) = recipe K i j k (j,k,i) := by
@@ -53,16 +53,16 @@ lemma cyc_value (h : 2 < p) (i j k : I) :
     by_cases b : i = k
     · subst k; exact s.diag_value K h _ _ _
     rw [s.rot K h,s.ab_swap K h,s.short K h i k b]
-    simp [recipe,δ,b,b.symm] <;> ring
+    simp [recipe,δ,b,(Ne.symm b)]; ring
   by_cases b : i = k
   · subst k
     rw [s.trans_value K h]
   by_cases c : j = k
   · subst k
-    rw [s.bc_swap K h,s.short K h j i a.symm]
-    simp [recipe,δ,a,a.symm] <;> ring
-  rw [s.cycle K h k i j b.symm c.symm a]
-  simp [recipe,δ,a,b,c,a.symm,b.symm,c.symm] <;> ring
+    rw [s.bc_swap K h,s.short K h j i (Ne.symm a)]
+    simp [recipe,δ,a,(Ne.symm a)]; ring
+  rw [s.cycle K h k i j (Ne.symm b) (Ne.symm c) a]
+  simp [recipe,δ,a,b,c,(Ne.symm a),(Ne.symm b),(Ne.symm c)]; ring
 
 set_option maxHeartbeats 600000 in
 theorem coefficients (h : 2 < p) (i j k a b c : I) :

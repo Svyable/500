@@ -18,24 +18,12 @@ export LEAN_PATH="$out:$(lake env printenv LEAN_PATH)"
 cp Transfer.lean Marks.lean Freeze.lean "$here"/*.lean "$out"
 cd "$out"
 if grep -nE '\b(sorry|admit|axiom|native_decide|sorryAx|unsafe)\b' *.lean; then exit 1; fi
-mods=(Transfer Marks Freeze Circulant Sieve Latin Fixed Normal Marginals Diagonal Form Derivative Mass Values Contraction Score Projectors Rota)
-names=(PrimeRota.minor PrimeRota.complete_sum PrimeRota.red_ne PrimeRota.Site.contract ThreeMarks.Triangle.score_ne PrimeRota.matrix_rota PrimeRota.rota)
-# During development, collect diagnostics across module boundaries in one pass.
-{
-  grep -h '^import Mathlib' "${mods[@]/%/.lean}" | sort -u
-  for m in "${mods[@]}"; do
-    echo "section File$m"
-    sed '/^import /d' "$m.lean"
-    echo
-    echo "end File$m"
-  done
-} > Combined.lean
-lean -s65536 Combined.lean || exit 1
-status=0
+mods=(Transfer Marks Freeze Circulant Sieve Latin Fixed Normal Marginals Diagonal Form Derivative Mass Values Contraction Score Projectors Rota Strategy)
+names=(PrimeRota.minor PrimeRota.complete_sum PrimeRota.red_ne PrimeRota.Site.contract ThreeMarks.Triangle.score_ne PrimeRota.matrix_rota PrimeRota.rota PrimeRota.online)
 for m in "${mods[@]}"; do
-  lean -s65536 -DwarningAsError=true -o "$m.olean" "$m.lean" | tee -a log || status=1
+  echo "Checking $m"
+  lean -s65536 -DwarningAsError=true -o "$m.olean" "$m.lean" | tee -a log
 done
-if [[ $status != 0 ]]; then exit 1; fi
 for m in "${mods[@]}"; do "$bin/leanchecker" "$m"; done
 for n in "${names[@]}"; do
   grep -Fqx "'$n' depends on axioms: [propext, Classical.choice, Quot.sound]" log
@@ -43,3 +31,4 @@ done
 "$bin/leanexport" "${mods[@]}" -- "${names[@]}" > terms.jsonl
 "$bin/leanchecker" --from-export terms.jsonl
 "$bin/lean4lean" --import terms.jsonl
+echo "All Rota checks passed"

@@ -14,7 +14,12 @@ theorem diagonal (x y z : I) :
       if P (p,q) then sg ℤ p * sg ℤ q else 0 := by
     by_cases e : ∀ i j, p i j = q j i
     · have k : s.key q = s.key p := by simp [key,e]
-      simp [P,e,k,wt,free]
+      have f (i j : I) : s.free p q i j = 1 := by
+        unfold free
+        split
+        · rfl
+        · rw [e i j, Matrix.one_apply_eq]
+      simp [P,e,k,wt,f]
     · have np : ¬P (p,q) := fun h => e h.1
       rw [ite_eq_right np]
       split
@@ -25,7 +30,7 @@ theorem diagonal (x y z : I) :
         obtain ⟨j,hj⟩ := not_forall.mp hi
         have ne : ¬(i = j ∧ (i = s.a ∨ i = s.b ∨ i = s.c)) := by
           rintro ⟨rfl,rfl|rfl|rfl⟩ <;> exact hj (by grind)
-        have zero : s.free p q i j = 0 := by simp [free,ne,Matrix.one_apply,hj]
+        have zero : s.free p q i j = 0 := by simp [free,ne,hj]
         rw [wt,prod_eq_zero (mem_univ i) (prod_eq_zero (mem_univ j) zero),mul_zero]
       · rfl
   have t := s.entry u u
@@ -34,19 +39,22 @@ theorem diagonal (x y z : I) :
   simp only [eq]
   rw [← Fintype.sum_prod_type (fun r : Board I × Board I =>
     if P r then sg ℤ r.1 * sg ℤ r.2 else 0)]
-  unfold three Latin.mass
-  rw [← sum_filter,← sum_filter]
+  have mf (S : Latin I → Prop) [DecidablePred S] : Latin.mass S = ∑ L with S L, L.score := by
+    rw [sum_filter,Latin.mass]
+    exact sum_congr rfl fun L _ => by by_cases h : S L <;> simp [h]
+  let S := fun L : Latin I => (L.row s.a s.a = x ∧ L.row s.b s.b = y) ∧ L.row s.c s.c = z
+  rw [← sum_filter,show three s.a s.b s.c x y z = Latin.mass S from rfl,mf S]
   symm
   refine sum_bij (fun L _ => (L.row,L.col)) ?_ ?_ ?_ ?_
   · intro L h
     exact mem_filter.mpr ⟨mem_univ _,L.agree,by
-      simpa only [key,u,Prod.mk.injEq,and_assoc] using (mem_filter.mp h).2⟩
+      simpa only [S,key,u,Prod.mk.injEq,and_assoc] using (mem_filter.mp h).2⟩
   · intro L _ M _ e
     exact Latin.ext (congrArg Prod.fst e) (congrArg Prod.snd e)
   · rintro ⟨p,q⟩ h
     have e := (mem_filter.mp h).2
     exact ⟨⟨p,q,e.1⟩,mem_filter.mpr ⟨mem_univ _,by
-      simpa only [key,u,Prod.mk.injEq,and_assoc] using e.2⟩,rfl⟩
+      simpa only [S,key,u,Prod.mk.injEq,and_assoc] using e.2⟩,rfl⟩
   · intros; rfl
 
 end PrimeRota.Site

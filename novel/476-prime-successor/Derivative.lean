@@ -13,7 +13,7 @@ lemma shear_ne (i j : I) (t : ℤ) (h : 0 < t) : (shear i j t).det ≠ 0 := by
     ext x y
     by_cases hy : y = j
     · subst y
-      simp [shear,unitM,A,v,Matrix.one_apply,smul_eq_mul,mul_ite]
+      simp [shear,unitM,A,v,Matrix.one_apply,mul_ite]
     · simp [shear,unitM,A,hy,Matrix.updateCol_ne]
   rw [e,det_updateCol_sum]
   simp [A,v,Matrix.one_apply]
@@ -24,8 +24,9 @@ lemma umul (i j a b : I) :
   ext x y
   by_cases h : j = a
   · subst a
-    simp [Matrix.mul_apply,unitM,ite_and,ite_mul,mul_ite]
-  · simp [Matrix.mul_apply,unitM,ite_and,ite_mul,mul_ite,h]
+    simp [Matrix.mul_apply,unitM,ite_and,mul_ite]
+    grind
+  · simp [Matrix.mul_apply,unitM,ite_and,mul_ite,h,Ne.symm h]
 
 set_option maxHeartbeats 800000 in
 lemma coeff (X U Y V Z W : Sq I ℤ) :
