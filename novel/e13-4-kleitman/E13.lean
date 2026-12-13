@@ -19,13 +19,12 @@ decision procedure, and no custom assumptions:
 * `E13.P_length`, `E13.P_no4`: the construction
   `P = {E : |E| + |E ∩ {0,1}| ≥ 4}` has 7936 members and no 4-matching.
 
-NOT proved here: the compression (shifting) existence lemma — every
-no-4-matching family has a shifted no-4-matching family of the same size.
-It is isolated exactly as the hypothesis `E13.CompressionHypothesis`, and
-`E13.e13_of_compression` proves `e(13,4) = 7936` (upper bound for all
-families + attaining construction) *conditional on that hypothesis*.
-Do not cite this file as an unconditional proof of `e(13,4) = 7936`
-until compression is discharged.
+* `E13.compression_hypothesis`: every no-4-matching family has a shifted
+  no-4-matching family of the same size, by `(i,j)`-compression and
+  induction on the potential `Σ pot m`.
+* `E13.e13`: `e(13,4) = 7936` unconditionally (upper bound for all
+  families + attaining construction).  `E13.e13_of_compression` is kept
+  as the conditional form.
 
 ## Certificate data
 
@@ -980,10 +979,673 @@ theorem P_no4 : No4 P := by
   have hle := wt_le_15 (a ||| b ||| c ||| d)
   omega
 
+/-! ## Compression (shifting), unconditional
+
+Standard `(i,j)`-compression: `comp i j F m` replaces `m` by
+`swap i j m` when `j ∈ m`, `i ∉ m`, and the swapped mask is not already
+in `F`.  One compression preserves length, `Nodup`, the bound `< 8192`,
+and `No4` (at most one member of a 4-matching in the compressed family
+is new; it contains `i` not `j`; if another member contains `j`, swap
+both back).  A nontrivial compression strictly decreases the potential
+`Σ_{m ∈ F} pot m`; induction on the potential ends at a shifted family.
+This discharges `CompressionHypothesis` below. -/
+
+/-- Flip bits `i` and `j`.  On a mask containing exactly one of them this is
+the shift replacing one by the other. -/
+def swap (i j m : Nat) : Nat := m ^^^ (2 ^ i ^^^ 2 ^ j)
+
+/-- The `(i,j)`-compression of a single mask relative to the family `F`. -/
+def comp (i j : Nat) (F : List Nat) (m : Nat) : Nat :=
+  if Nat.testBit m j = true ∧ Nat.testBit m i = false ∧ swap i j m ∉ F
+  then swap i j m else m
+
+/-- Sum of the positions `< n` of set bits. -/
+def pot : Nat → Nat → Nat
+  | 0, _ => 0
+  | n + 1, m => pot n m + (if Nat.testBit m n then n else 0)
+
+/-! ## Bit lemmas -/
+
+theorem testBit_swap {i j m k : Nat} (hij : i ≠ j) :
+    Nat.testBit (swap i j m) k =
+      (if k = i ∨ k = j then !Nat.testBit m k else Nat.testBit m k) := by
+  unfold swap
+  rw [Nat.testBit_xor, Nat.testBit_xor]
+  by_cases hki : k = i
+  · have hki' : i = k := hki.symm
+    subst hki'
+    simp [Nat.testBit_two_pow_of_ne (show j ≠ i from fun h => hij h.symm)]
+  · by_cases hkj : k = j
+    · have hkj' : j = k := hkj.symm
+      subst hkj'
+      simp [Nat.testBit_two_pow_of_ne hij]
+    · simp [hki, hkj, Nat.testBit_two_pow_of_ne (show i ≠ k from fun h => hki h.symm),
+        Nat.testBit_two_pow_of_ne (show j ≠ k from fun h => hkj h.symm)]
+
+theorem swap_swap (i j m : Nat) : swap i j (swap i j m) = m := by
+  by_cases hij : i = j
+  · subst hij
+    unfold swap
+    simp [Nat.xor_self]
+  · apply Nat.eq_of_testBit_eq
+    intro k
+    rw [testBit_swap hij, testBit_swap hij]
+    by_cases hk : k = i ∨ k = j <;> simp [hk]
+
+theorem disj_testBit {a b k : Nat} (h : Disj a b) :
+    ¬ (Nat.testBit a k = true ∧ Nat.testBit b k = true) := by
+  intro ⟨ha, hb⟩
+  have : Nat.testBit (a &&& b) k = true := by
+    rw [Nat.testBit_and, ha, hb]; rfl
+  rw [h] at this
+  simp at this
+
+theorem disj_of_testBit {a b : Nat}
+    (h : ∀ k, ¬ (Nat.testBit a k = true ∧ Nat.testBit b k = true)) :
+    Disj a b := by
+  apply Nat.eq_of_testBit_eq
+  intro k
+  rw [Nat.testBit_and]
+  cases ha : Nat.testBit a k <;> cases hb : Nat.testBit b k <;> simp_all
+
+theorem two_pow_le_of_testBit {m k : Nat} (h : Nat.testBit m k = true) :
+    2 ^ k ≤ m := by
+  induction k generalizing m with
+  | zero =>
+      simp only [Nat.pow_zero]
+      cases m with
+      | zero => simp at h
+      | succ m => omega
+  | succ k ih =>
+      rw [Nat.testBit_succ] at h
+      have := ih h
+      have hdiv : m / 2 * 2 ≤ m := Nat.div_mul_le_self m 2
+      have hpow : (2 : Nat) ^ (k + 1) = 2 ^ k * 2 := by rw [Nat.pow_succ]
+      omega
+
+theorem lt_two_pow_of_testBit {m n : Nat}
+    (h : ∀ k, n ≤ k → Nat.testBit m k = false) : m < 2 ^ n := by
+  induction n generalizing m with
+  | zero =>
+      have : m = 0 := by
+        apply Nat.eq_of_testBit_eq
+        intro k
+        rw [h k (Nat.zero_le k)]
+        simp
+      simp [this]
+  | succ n ih =>
+      have hdiv : m / 2 < 2 ^ n := by
+        apply ih
+        intro k hk
+        rw [← Nat.testBit_succ]
+        exact h (k + 1) (by omega)
+      have hmod : m % 2 < 2 := Nat.mod_lt m (by omega)
+      have hdecomp : 2 * (m / 2) + m % 2 = m := Nat.div_add_mod m 2
+      have hpow : (2 : Nat) ^ (n + 1) = 2 ^ n * 2 := by rw [Nat.pow_succ]
+      omega
+
+theorem swap_lt_8192 {i j m : Nat} (hij : i < j) (hj : j < 13)
+    (hm : m < 8192) : swap i j m < 8192 := by
+  have h13 : (8192 : Nat) = 2 ^ 13 := by decide
+  rw [h13] at hm ⊢
+  apply lt_two_pow_of_testBit
+  intro k hk
+  rw [testBit_swap (by omega : i ≠ j)]
+  have hki : k ≠ i := by omega
+  have hkj : k ≠ j := by omega
+  simp [hki, hkj]
+  by_cases hb : Nat.testBit m k = true
+  · have := two_pow_le_of_testBit hb
+    have hpow : (2 : Nat) ^ 13 ≤ 2 ^ k :=
+      Nat.pow_le_pow_right (by omega) hk
+    omega
+  · cases hbk : Nat.testBit m k with
+    | false => rfl
+    | true => exact absurd hbk hb
+
+/-! ## Potential lemmas -/
+
+theorem pot_eq_of_bits_eq {n a b : Nat}
+    (h : ∀ k, k < n → Nat.testBit a k = Nat.testBit b k) :
+    pot n a = pot n b := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+      have ih' := ih (fun k hk => h k (by omega))
+      show pot n a + _ = pot n b + _
+      rw [ih', h n (by omega)]
+
+theorem pot_flip_add {n i a m : Nat} (hi : i < n)
+    (hm : Nat.testBit m i = false) (ha : Nat.testBit a i = true)
+    (h : ∀ k, k < n → k ≠ i → Nat.testBit a k = Nat.testBit m k) :
+    pot n a = pot n m + i := by
+  induction n with
+  | zero => omega
+  | succ n ih =>
+      by_cases hn : n = i
+      · have hn' : i = n := hn.symm
+        subst hn'
+        have hpot : pot i a = pot i m := by
+          apply pot_eq_of_bits_eq
+          intro k hk
+          exact h k (by omega) (by omega)
+        show pot i a + _ = pot i m + _ + i
+        rw [hpot, ha, hm]
+        simp
+      · have hi' : i < n := by omega
+        have ih' := ih hi' (fun k hk hki => h k (by omega) hki)
+        show pot n a + _ = pot n m + _ + i
+        rw [ih', h n (by omega) hn]
+        omega
+
+theorem pot_swap_add {i j m : Nat} (hij : i < j) (hj : j < 13)
+    (hjm : Nat.testBit m j = true) (him : Nat.testBit m i = false) :
+    pot 13 (swap i j m) + j = pot 13 m + i := by
+  -- Generalise the bound 13 to any n with j < n.
+  suffices hgen : ∀ n, j < n → pot n (swap i j m) + j = pot n m + i from
+    hgen 13 hj
+  intro n
+  induction n with
+  | zero => intro h; omega
+  | succ n ih =>
+      intro hn
+      by_cases hnj : n = j
+      · have hnj' : j = n := hnj.symm
+        subst hnj'
+        have hpot : pot j (swap i j m) = pot j m + i := by
+          apply pot_flip_add hij him
+          · rw [testBit_swap (by omega : i ≠ j)]
+            simp [him]
+          · intro k hk hki
+            rw [testBit_swap (by omega : i ≠ j)]
+            have hkj : k ≠ j := by omega
+            simp [hki, hkj]
+        show pot j (swap i j m) + _ + j = pot j m + _ + i
+        have hbit : Nat.testBit (swap i j m) j = false := by
+          rw [testBit_swap (by omega : i ≠ j)]
+          simp [hjm]
+        rw [hpot, hbit, hjm]
+        simp
+        omega
+      · have hj' : j < n := by omega
+        have ih' := ih hj'
+        show pot n (swap i j m) + _ + j = pot n m + _ + i
+        have hbit : Nat.testBit (swap i j m) n = Nat.testBit m n := by
+          rw [testBit_swap (by omega : i ≠ j)]
+          have hni : n ≠ i := by omega
+          simp [hni, hnj]
+        rw [hbit]
+        omega
+
+/-! ## One compression step -/
+
+theorem comp_cases {i j : Nat} {F : List Nat} {m : Nat} :
+    (comp i j F m = swap i j m ∧ Nat.testBit m j = true ∧
+      Nat.testBit m i = false ∧ swap i j m ∉ F) ∨
+    (comp i j F m = m ∧
+      ¬ (Nat.testBit m j = true ∧ Nat.testBit m i = false ∧ swap i j m ∉ F)) := by
+  unfold comp
+  by_cases h : Nat.testBit m j = true ∧ Nat.testBit m i = false ∧
+      swap i j m ∉ F
+  · exact Or.inl ⟨by rw [ite_eq_left h], h⟩
+  · exact Or.inr ⟨by rw [ite_eq_right h], h⟩
+
+theorem comp_injOn {i j : Nat} {F : List Nat} {a b : Nat}
+    (ha : a ∈ F) (hb : b ∈ F) (h : comp i j F a = comp i j F b) : a = b := by
+  rcases comp_cases (i := i) (j := j) (F := F) (m := a) with ⟨hca, -, -, hsa⟩ | ⟨hca, -⟩ <;>
+  rcases comp_cases (i := i) (j := j) (F := F) (m := b) with ⟨hcb, -, -, hsb⟩ | ⟨hcb, -⟩
+  · rw [hca, hcb] at h
+    have := congrArg (swap i j) h
+    rwa [swap_swap, swap_swap] at this
+  · rw [hca, hcb] at h
+    exact absurd (h ▸ hb) hsa
+  · rw [hca, hcb] at h
+    exact absurd (h.symm ▸ ha) hsb
+  · rw [hca, hcb] at h
+    exact h
+
+theorem nodup_map_of_injOn {f : Nat → Nat} :
+    ∀ {l : List Nat}, l.Nodup → (∀ a ∈ l, ∀ b ∈ l, f a = f b → a = b) →
+      (l.map f).Nodup := by
+  intro l
+  induction l with
+  | nil => intro _ _; exact List.nodup_nil
+  | cons a l ih =>
+      intro hnd hinj
+      rw [List.nodup_cons] at hnd
+      rw [List.map_cons, List.nodup_cons]
+      constructor
+      · intro hmem
+        rw [List.mem_map] at hmem
+        obtain ⟨b, hb, hfb⟩ := hmem
+        have hba : b = a :=
+          hinj b (List.mem_cons_of_mem a hb) a (List.mem_cons_self) hfb
+        exact hnd.1 (hba ▸ hb)
+      · apply ih hnd.2
+        intro x hx y hy hxy
+        exact hinj x (List.mem_cons_of_mem a hx) y (List.mem_cons_of_mem a hy) hxy
+
+/-- A member of the compressed family is either *moved* (new, contains `i`,
+not `j`, its swap is in `F`) or already in `F` with the shift-down property. -/
+def Moved (i j : Nat) (F : List Nat) (y : Nat) : Prop :=
+  y ∉ F ∧ Nat.testBit y i = true ∧ Nat.testBit y j = false ∧ swap i j y ∈ F
+
+instance (i j : Nat) (F : List Nat) (y : Nat) : Decidable (Moved i j F y) := by
+  unfold Moved
+  infer_instance
+
+theorem mem_map_comp_cases {i j : Nat} {F : List Nat} {y : Nat}
+    (hy : y ∈ F.map (comp i j F)) :
+    Moved i j F y ∨
+    (y ∈ F ∧ (Nat.testBit y j = true → Nat.testBit y i = true ∨
+      swap i j y ∈ F)) := by
+  rw [List.mem_map] at hy
+  obtain ⟨m, hm, rfl⟩ := hy
+  rcases comp_cases (i := i) (j := j) (F := F) (m := m) with
+    ⟨hcm, hjm, him, hsm⟩ | ⟨hcm, hnot⟩
+  · rw [hcm]
+    left
+    refine ⟨hsm, ?_, ?_, ?_⟩
+    · rw [testBit_swap (by
+        intro h; subst h; rw [hjm] at him; exact Bool.noConfusion him)]
+      simp [him]
+    · rw [testBit_swap (by
+        intro h; subst h; rw [hjm] at him; exact Bool.noConfusion him)]
+      simp [hjm]
+    · rw [swap_swap]; exact hm
+  · rw [hcm]
+    right
+    refine ⟨hm, fun hj => ?_⟩
+    by_cases hi : Nat.testBit m i = true
+    · exact Or.inl hi
+    · right
+      by_cases hs : swap i j m ∈ F
+      · exact hs
+      · exfalso
+        apply hnot
+        refine ⟨hj, ?_, hs⟩
+        cases hbi : Nat.testBit m i with
+        | false => rfl
+        | true => exact absurd hbi hi
+
+/-- The back-swap choice `ψ`: swap moved members back, and also swap
+`j`-holders back when a moved member exists. -/
+def psi (i j : Nat) (F : List Nat) (Mflag : Bool) (y : Nat) : Nat :=
+  if Moved i j F y ∨ (Mflag = true ∧ Nat.testBit y j = true ∧
+      Nat.testBit y i = false)
+  then swap i j y else y
+
+theorem psi_mem {i j : Nat} {F : List Nat} {Mflag : Bool} {y : Nat}
+    (hy : Moved i j F y ∨
+      (y ∈ F ∧ (Nat.testBit y j = true → Nat.testBit y i = true ∨
+        swap i j y ∈ F))) :
+    psi i j F Mflag y ∈ F := by
+  unfold psi
+  by_cases h : Moved i j F y ∨ (Mflag = true ∧ Nat.testBit y j = true ∧
+      Nat.testBit y i = false)
+  · rw [ite_eq_left h]
+    rcases h with hmov | ⟨-, hj, hi⟩
+    · exact hmov.2.2.2
+    · rcases hy with hmov | ⟨-, hprop⟩
+      · exact hmov.2.2.2
+      · rcases hprop hj with hi' | hs
+        · rw [hi] at hi'; exact Bool.noConfusion hi'
+        · exact hs
+  · rw [ite_eq_right h]
+    rcases hy with hmov | ⟨hyF, -⟩
+    · exact absurd (Or.inl hmov) h
+    · exact hyF
+
+theorem psi_eq_zero {i j : Nat} (hij : i ≠ j) {F : List Nat} {Mflag : Bool}
+    {y : Nat} (h : psi i j F Mflag y = 0) : y = 0 := by
+  unfold psi at h
+  by_cases hc : Moved i j F y ∨ (Mflag = true ∧ Nat.testBit y j = true ∧
+      Nat.testBit y i = false)
+  · rw [ite_eq_left hc] at h
+    exfalso
+    rcases hc with hmov | ⟨-, hj, hi⟩
+    · have hb : Nat.testBit (swap i j y) j = true := by
+        rw [testBit_swap hij]; simp [hmov.2.2.1]
+      rw [h] at hb; simp at hb
+    · have hb : Nat.testBit (swap i j y) i = true := by
+        rw [testBit_swap hij]; simp [hi]
+      rw [h] at hb; simp at hb
+  · rw [ite_eq_right hc] at h
+    exact h
+
+/-- Pairwise key lemma: back-swapping preserves disjointness and
+distinctness. -/
+theorem psi_pair {i j : Nat} (hij : i ≠ j) {F : List Nat} {Mflag : Bool}
+    {x y : Nat}
+    (hx : Moved i j F x ∨
+      (x ∈ F ∧ (Nat.testBit x j = true → Nat.testBit x i = true ∨
+        swap i j x ∈ F)))
+    (hy : Moved i j F y ∨
+      (y ∈ F ∧ (Nat.testBit y j = true → Nat.testBit y i = true ∨
+        swap i j y ∈ F)))
+    (hdisj : Disj x y) (hne : x ≠ y)
+    (hmx : Moved i j F x → Mflag = true) (hmy : Moved i j F y → Mflag = true)
+    (hix : Mflag = true → Nat.testBit x i = true → Moved i j F x)
+    (hiy : Mflag = true → Nat.testBit y i = true → Moved i j F y) :
+    Disj (psi i j F Mflag x) (psi i j F Mflag y) ∧
+    psi i j F Mflag x ≠ psi i j F Mflag y := by
+  have hdi := disj_testBit (k := i) hdisj
+  have hdj := disj_testBit (k := j) hdisj
+  -- Pattern of the back-swapped bits at (i, j) when Mflag is true:
+  -- (false, true) if moved, (true, false) if a j-holder, (false, false) else.
+  have pattern : ∀ z : Nat,
+      (Mflag = true → Nat.testBit z i = true → Moved i j F z) →
+      Mflag = true →
+      (Nat.testBit (psi i j F Mflag z) i = false ∧
+        Nat.testBit (psi i j F Mflag z) j = true ∧
+        Nat.testBit z i = true) ∨
+      (Nat.testBit (psi i j F Mflag z) i = true ∧
+        Nat.testBit (psi i j F Mflag z) j = false ∧
+        Nat.testBit z j = true) ∨
+      (Nat.testBit (psi i j F Mflag z) i = false ∧
+        Nat.testBit (psi i j F Mflag z) j = false) := by
+    intro z hiz hflag
+    unfold psi
+    by_cases hc : Moved i j F z ∨ (Mflag = true ∧ Nat.testBit z j = true ∧
+        Nat.testBit z i = false)
+    · rw [ite_eq_left hc]
+      rcases hc with hmov | ⟨-, hj, hi⟩
+      · left
+        refine ⟨?_, ?_, hmov.2.1⟩
+        · rw [testBit_swap hij]; simp [hmov.2.1]
+        · rw [testBit_swap hij]; simp [hmov.2.2.1]
+      · right; left
+        refine ⟨?_, ?_, hj⟩
+        · rw [testBit_swap hij]; simp [hi]
+        · rw [testBit_swap hij]; simp [hj]
+    · rw [ite_eq_right hc]
+      right; right
+      constructor
+      · cases hbi : Nat.testBit z i with
+        | false => rfl
+        | true => exact absurd (Or.inl (hiz hflag hbi)) hc
+      · cases hbj : Nat.testBit z j with
+        | false => rfl
+        | true =>
+            have hbi : Nat.testBit z i = false := by
+              cases hbi : Nat.testBit z i with
+              | false => rfl
+              | true => exact absurd (Or.inl (hiz hflag hbi)) hc
+            exact absurd (Or.inr ⟨hflag, hbj, hbi⟩) hc
+  have hdisj' : Disj (psi i j F Mflag x) (psi i j F Mflag y) := by
+    apply disj_of_testBit
+    intro k
+    by_cases hk : k = i ∨ k = j
+    · cases hflag : Mflag with
+      | false =>
+          -- No moved member: psi is the identity on x and y.
+          have hpsi_id : ∀ z : Nat, (Moved i j F z → Mflag = true) →
+              psi i j F false z = z := by
+            intro z hmz
+            unfold psi
+            apply ite_eq_right
+            intro hc
+            rcases hc with hmov | ⟨hflag', -, -⟩
+            · rw [hmz hmov] at hflag; exact Bool.noConfusion hflag
+            · exact Bool.noConfusion hflag'
+          rw [hpsi_id x hmx, hpsi_id y hmy]
+          exact disj_testBit hdisj
+      | true =>
+          have hpx := pattern x hix hflag
+          have hpy := pattern y hiy hflag
+          rw [hflag] at hpx hpy
+          rcases hk with rfl | rfl
+          · rcases hpx with ⟨hxi, -, hxzi⟩ | ⟨hxi, -, hxzj⟩ | ⟨hxi, -⟩ <;>
+            rcases hpy with ⟨hyi, -, hyzi⟩ | ⟨hyi, -, hyzj⟩ | ⟨hyi, -⟩ <;>
+              intro ⟨h1, h2⟩ <;> simp_all
+          · rcases hpx with ⟨-, hxj, hxzi⟩ | ⟨-, hxj, hxzj⟩ | ⟨-, hxj⟩ <;>
+            rcases hpy with ⟨-, hyj, hyzi⟩ | ⟨-, hyj, hyzj⟩ | ⟨-, hyj⟩ <;>
+              intro ⟨h1, h2⟩ <;> simp_all
+    · have hbit : ∀ z : Nat, Nat.testBit (psi i j F Mflag z) k =
+          Nat.testBit z k := by
+        intro z
+        unfold psi
+        by_cases hc : Moved i j F z ∨ (Mflag = true ∧ Nat.testBit z j = true ∧
+            Nat.testBit z i = false)
+        · rw [ite_eq_left hc, testBit_swap hij]
+          simp [hk]
+        · rw [ite_eq_right hc]
+      rw [hbit x, hbit y]
+      exact disj_testBit hdisj
+  refine ⟨hdisj', fun heq => ?_⟩
+  have hzero : psi i j F Mflag x = 0 := by
+    have h := hdisj'
+    unfold Disj at h
+    rw [heq, Nat.and_self] at h
+    rw [heq]
+    exact h
+  have hx0 : x = 0 := psi_eq_zero hij hzero
+  have hy0 : y = 0 := psi_eq_zero hij (heq ▸ hzero)
+  exact hne (hx0.trans hy0.symm)
+
+theorem no4_map_comp {i j : Nat} (hij : i < j) {F : List Nat}
+    (hno4 : No4 F) : No4 (F.map (comp i j F)) := by
+  intro a b c d ha hb hc hd hab hac had hbc hbd hcd
+    hneab hneac hnead hnebc hnebd hnecd
+  have hca := mem_map_comp_cases ha
+  have hcb := mem_map_comp_cases hb
+  have hcc := mem_map_comp_cases hc
+  have hcd' := mem_map_comp_cases hd
+  -- Mflag: some member of the matching is moved.
+  have not_both_i : ∀ {x y : Nat}, Disj x y → Nat.testBit x i = true →
+      Nat.testBit y i = false := by
+    intro x y hdisj hx
+    by_cases hy : Nat.testBit y i = true
+    · exact absurd ⟨hx, hy⟩ (disj_testBit hdisj)
+    · cases hby : Nat.testBit y i with
+      | false => rfl
+      | true => exact absurd hby hy
+  have moved_of_i_a : (decide (Moved i j F a ∨ Moved i j F b ∨ Moved i j F c ∨ Moved i j F d)) = true → Nat.testBit a i = true → Moved i j F a := by
+    intro hM hi
+    have hM' := of_decide_eq_true hM
+    rcases hM' with h | h | h | h
+    · exact h
+    · have h2 := h.2.1; rw [not_both_i hab hi] at h2; exact Bool.noConfusion h2
+    · have h2 := h.2.1; rw [not_both_i hac hi] at h2; exact Bool.noConfusion h2
+    · have h2 := h.2.1; rw [not_both_i had hi] at h2; exact Bool.noConfusion h2
+  have moved_of_i_b : (decide (Moved i j F a ∨ Moved i j F b ∨ Moved i j F c ∨ Moved i j F d)) = true → Nat.testBit b i = true → Moved i j F b := by
+    intro hM hi
+    have hM' := of_decide_eq_true hM
+    rcases hM' with h | h | h | h
+    · have h2 := h.2.1; rw [not_both_i (by
+        unfold Disj at hab ⊢; rw [Nat.and_comm]; exact hab) hi] at h2; exact Bool.noConfusion h2
+    · exact h
+    · have h2 := h.2.1; rw [not_both_i hbc hi] at h2; exact Bool.noConfusion h2
+    · have h2 := h.2.1; rw [not_both_i hbd hi] at h2; exact Bool.noConfusion h2
+  have moved_of_i_c : (decide (Moved i j F a ∨ Moved i j F b ∨ Moved i j F c ∨ Moved i j F d)) = true → Nat.testBit c i = true → Moved i j F c := by
+    intro hM hi
+    have hM' := of_decide_eq_true hM
+    rcases hM' with h | h | h | h
+    · have h2 := h.2.1; rw [not_both_i (by
+        unfold Disj at hac ⊢; rw [Nat.and_comm]; exact hac) hi] at h2; exact Bool.noConfusion h2
+    · have h2 := h.2.1; rw [not_both_i (by
+        unfold Disj at hbc ⊢; rw [Nat.and_comm]; exact hbc) hi] at h2; exact Bool.noConfusion h2
+    · exact h
+    · have h2 := h.2.1; rw [not_both_i hcd hi] at h2; exact Bool.noConfusion h2
+  have moved_of_i_d : (decide (Moved i j F a ∨ Moved i j F b ∨ Moved i j F c ∨ Moved i j F d)) = true → Nat.testBit d i = true → Moved i j F d := by
+    intro hM hi
+    have hM' := of_decide_eq_true hM
+    rcases hM' with h | h | h | h
+    · have h2 := h.2.1; rw [not_both_i (by
+        unfold Disj at had ⊢; rw [Nat.and_comm]; exact had) hi] at h2; exact Bool.noConfusion h2
+    · have h2 := h.2.1; rw [not_both_i (by
+        unfold Disj at hbd ⊢; rw [Nat.and_comm]; exact hbd) hi] at h2; exact Bool.noConfusion h2
+    · have h2 := h.2.1; rw [not_both_i (by
+        unfold Disj at hcd ⊢; rw [Nat.and_comm]; exact hcd) hi] at h2; exact Bool.noConfusion h2
+    · exact h
+  have hij' : i ≠ j := by omega
+  obtain ⟨pdab, pneab⟩ := psi_pair hij' hca hcb hab hneab
+    (fun h => by rw [decide_eq_true_eq]; exact Or.inl h) (fun h => by rw [decide_eq_true_eq]; exact Or.inr (Or.inl h)) moved_of_i_a moved_of_i_b
+  obtain ⟨pdac, pneac⟩ := psi_pair hij' hca hcc hac hneac
+    (fun h => by rw [decide_eq_true_eq]; exact Or.inl h) (fun h => by rw [decide_eq_true_eq]; exact Or.inr (Or.inr (Or.inl h)))
+    moved_of_i_a moved_of_i_c
+  obtain ⟨pdad, pnead⟩ := psi_pair hij' hca hcd' had hnead
+    (fun h => by rw [decide_eq_true_eq]; exact Or.inl h) (fun h => by rw [decide_eq_true_eq]; exact Or.inr (Or.inr (Or.inr h)))
+    moved_of_i_a moved_of_i_d
+  obtain ⟨pdbc, pnebc⟩ := psi_pair hij' hcb hcc hbc hnebc
+    (fun h => by rw [decide_eq_true_eq]; exact Or.inr (Or.inl h)) (fun h => by rw [decide_eq_true_eq]; exact Or.inr (Or.inr (Or.inl h)))
+    moved_of_i_b moved_of_i_c
+  obtain ⟨pdbd, pnebd⟩ := psi_pair hij' hcb hcd' hbd hnebd
+    (fun h => by rw [decide_eq_true_eq]; exact Or.inr (Or.inl h)) (fun h => by rw [decide_eq_true_eq]; exact Or.inr (Or.inr (Or.inr h)))
+    moved_of_i_b moved_of_i_d
+  obtain ⟨pdcd, pnecd⟩ := psi_pair hij' hcc hcd' hcd hnecd
+    (fun h => by rw [decide_eq_true_eq]; exact Or.inr (Or.inr (Or.inl h))) (fun h => by rw [decide_eq_true_eq]; exact Or.inr (Or.inr (Or.inr h)))
+    moved_of_i_c moved_of_i_d
+  exact hno4 _ _ _ _
+    (psi_mem hca) (psi_mem hcb) (psi_mem hcc) (psi_mem hcd')
+    pdab pdac pdad pdbc pdbd pdcd
+    pneab pneac pnead pnebc pnebd pnecd
+
+/-! ## Potential decrease and iteration -/
+
+theorem pot_comp_le {i j : Nat} (hij : i < j) (hj : j < 13) {F : List Nat}
+    (m : Nat) : pot 13 (comp i j F m) ≤ pot 13 m := by
+  rcases comp_cases (i := i) (j := j) (F := F) (m := m) with
+    ⟨hcm, hjm, him, -⟩ | ⟨hcm, -⟩
+  · rw [hcm]
+    have h := pot_swap_add hij hj hjm him
+    omega
+  · rw [hcm]
+    exact Nat.le_refl _
+
+theorem pot_comp_lt {i j : Nat} (hij : i < j) (hj : j < 13) {F : List Nat}
+    {m : Nat} (hjm : Nat.testBit m j = true)
+    (him : Nat.testBit m i = false) (hsm : swap i j m ∉ F) :
+    pot 13 (comp i j F m) < pot 13 m := by
+  have hcm : comp i j F m = swap i j m := by
+    unfold comp
+    rw [ite_eq_left ⟨hjm, him, hsm⟩]
+  rw [hcm]
+  have h := pot_swap_add hij hj hjm him
+  omega
+
+theorem sum_map_le {f g : Nat → Nat} :
+    ∀ {l : List Nat}, (∀ x ∈ l, f x ≤ g x) →
+      (l.map f).sum ≤ (l.map g).sum := by
+  intro l
+  induction l with
+  | nil => intro _; exact Nat.zero_le _
+  | cons a l ih =>
+      intro h
+      simp only [List.map_cons, List.sum_cons]
+      have h1 := h a (List.mem_cons_self)
+      have h2 := ih (fun x hx => h x (List.mem_cons_of_mem a hx))
+      omega
+
+theorem sum_map_lt {f g : Nat → Nat} :
+    ∀ {l : List Nat} {m : Nat}, m ∈ l → (∀ x ∈ l, f x ≤ g x) →
+      f m < g m → (l.map f).sum < (l.map g).sum := by
+  intro l
+  induction l with
+  | nil => intro m hm; cases hm
+  | cons a l ih =>
+      intro m hm hle hlt
+      simp only [List.map_cons, List.sum_cons]
+      by_cases hma : m = a
+      · subst hma
+        have h2 := sum_map_le (l := l)
+          (fun x hx => hle x (List.mem_cons_of_mem m hx))
+        omega
+      · have hm' : m ∈ l := by
+          cases hm with
+          | head => exact absurd rfl hma
+          | tail _ h => exact h
+        have h1 := hle a (List.mem_cons_self)
+        have h2 := ih hm' (fun x hx => hle x (List.mem_cons_of_mem a hx)) hlt
+        omega
+
+/-- Potential of a family. -/
+def famPot (F : List Nat) : Nat := (F.map (pot 13)).sum
+
+theorem compression_aux : ∀ (N : Nat) (F : List Nat), famPot F ≤ N →
+    F.Nodup → (∀ m ∈ F, m < 8192) → No4 F →
+    ∃ G : List Nat, G.Nodup ∧ (∀ m ∈ G, m < 8192) ∧ No4 G ∧
+      Shifted G ∧ G.length = F.length := by
+  intro N
+  induction N with
+  | zero =>
+      intro F hpot hnd hlt hno4
+      by_cases hex : ∃ i j m, m ∈ F ∧ i < j ∧ j < 13 ∧
+          Nat.testBit m j = true ∧ Nat.testBit m i = false ∧
+          swap i j m ∉ F
+      · obtain ⟨i, j, m, hm, hij, hj, hjm, him, hsm⟩ := hex
+        exfalso
+        have hlt' : famPot (F.map (comp i j F)) < famPot F := by
+          unfold famPot
+          have h := sum_map_lt (l := F) (m := m) hm
+            (f := fun x => pot 13 (comp i j F x)) (g := pot 13)
+            (fun x _ => pot_comp_le hij hj x)
+            (pot_comp_lt hij hj hjm him hsm)
+          have hmap : F.map (fun x => pot 13 (comp i j F x)) =
+              (F.map (comp i j F)).map (pot 13) := by
+            rw [List.map_map]; rfl
+          rwa [hmap] at h
+        omega
+      · refine ⟨F, hnd, hlt, hno4, ?_, rfl⟩
+        intro m hm i j hij hj hjm him
+        by_cases hmem : swap i j m ∈ F
+        · exact hmem
+        · exfalso
+          exact hex ⟨i, j, m, hm, hij, hj, hjm, him, hmem⟩
+  | succ N ih =>
+      intro F hpot hnd hlt hno4
+      by_cases hex : ∃ i j m, m ∈ F ∧ i < j ∧ j < 13 ∧
+          Nat.testBit m j = true ∧ Nat.testBit m i = false ∧
+          swap i j m ∉ F
+      · obtain ⟨i, j, m, hm, hij, hj, hjm, him, hsm⟩ := hex
+        have hpotS : famPot (F.map (comp i j F)) < famPot F := by
+          unfold famPot
+          have h := sum_map_lt (l := F) (m := m) hm
+            (f := fun x => pot 13 (comp i j F x)) (g := pot 13)
+            (fun x _ => pot_comp_le hij hj x)
+            (pot_comp_lt hij hj hjm him hsm)
+          have hmap : F.map (fun x => pot 13 (comp i j F x)) =
+              (F.map (comp i j F)).map (pot 13) := by
+            rw [List.map_map]; rfl
+          rwa [hmap] at h
+        have hndS : (F.map (comp i j F)).Nodup := by
+          apply nodup_map_of_injOn hnd
+          intro a ha b hb hab
+          exact comp_injOn ha hb hab
+        have hltS : ∀ y ∈ F.map (comp i j F), y < 8192 := by
+          intro y hy
+          rw [List.mem_map] at hy
+          obtain ⟨x, hx, rfl⟩ := hy
+          rcases comp_cases (i := i) (j := j) (F := F) (m := x) with
+            ⟨hcx, -, -, -⟩ | ⟨hcx, -⟩
+          · rw [hcx]
+            exact swap_lt_8192 hij hj (hlt x hx)
+          · rw [hcx]
+            exact hlt x hx
+        obtain ⟨G, hGnd, hGlt, hGno4, hGshift, hGlen⟩ :=
+          ih (F.map (comp i j F)) (by omega) hndS hltS (no4_map_comp hij hno4)
+        refine ⟨G, hGnd, hGlt, hGno4, hGshift, ?_⟩
+        rw [hGlen, List.length_map]
+      · refine ⟨F, hnd, hlt, hno4, ?_, rfl⟩
+        intro m hm i j hij hj hjm him
+        by_cases hmem : swap i j m ∈ F
+        · exact hmem
+        · exfalso
+          exact hex ⟨i, j, m, hm, hij, hj, hjm, him, hmem⟩
+
+/-- **Compression, unconditional.**  Exactly the statement isolated as
+`E13.CompressionHypothesis` in PR #18. -/
+theorem compression_hypothesis :
+    ∀ F : List Nat, F.Nodup → (∀ m ∈ F, m < 8192) → No4 F →
+      ∃ G : List Nat, G.Nodup ∧ (∀ m ∈ G, m < 8192) ∧ No4 G ∧
+        Shifted G ∧ G.length = F.length := by
+  intro F hnd hlt hno4
+  exact compression_aux (famPot F) F (Nat.le_refl _) hnd hlt hno4
+
 /-! ## Compression: the isolated missing lemma -/
 
-/-- The compression (shifting) existence statement.  This is the one
-ingredient NOT proved in this file; everything else is unconditional. -/
+/-- The compression (shifting) existence statement, proved above as
+`compression_hypothesis`. -/
 def CompressionHypothesis : Prop :=
   ∀ F : List Nat, F.Nodup → (∀ m ∈ F, m < 8192) → No4 F →
     ∃ G : List Nat, G.Nodup ∧ (∀ m ∈ G, m < 8192) ∧ No4 G ∧
@@ -1005,8 +1667,17 @@ theorem e13_of_compression (hcomp : CompressionHypothesis) :
   refine ⟨fun F hnd hlt hno4 => upper_of_compression hcomp F hnd hlt hno4,
     P, P_nodup, fun m hm => (mem_P hm).1, P_no4, P_length⟩
 
+/-- **`e(13,4) = 7936`, unconditional in Lean.** -/
+theorem e13 :
+    (∀ F : List Nat, F.Nodup → (∀ m ∈ F, m < 8192) → No4 F →
+      F.length ≤ 7936) ∧
+    ∃ F : List Nat, F.Nodup ∧ (∀ m ∈ F, m < 8192) ∧ No4 F ∧
+      F.length = 7936 :=
+  e13_of_compression compression_hypothesis
+
 end E13
 
 #print axioms E13.shifted_bound
 #print axioms E13.P_no4
-#print axioms E13.e13_of_compression
+#print axioms E13.compression_hypothesis
+#print axioms E13.e13
