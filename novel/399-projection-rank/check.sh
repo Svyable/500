@@ -18,7 +18,7 @@ fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export LEAN_PATH="$work:${LEAN_PATH:-}"
-for module in Projection Lower Rate Boxes Fans Core Pressure Repeat Counterexample Spectrum Diversity Split Sharp Greedy Saturation BoxWall; do
+for module in Projection Lower Rate Boxes Fans Core Pressure Repeat Counterexample Spectrum Diversity Split Sharp Greedy Saturation Select Network Safe Bands Collective Uniform Common BoxWall; do
   lean -DwarningAsError=true -o "$work/$module.olean" "$module.lean" | tee -a "$work/log"
 done
 for name in anchor_bound expurgate volume projection degree charged exact_support distance \
@@ -28,12 +28,15 @@ for name in anchor_bound expurgate volume projection degree charged exact_suppor
     repeat_set repeated sparse_bound sparse_beats Example400.witness \
     same_set box_fiber exceptional diversity_bound deficient_beats split_word \
     optimum_two fiber_upper fiber_sharp supply saturation \
+    Network.select Network.minimal Network.large_good Network.all_gaps Network.ban_size \
+    Network.find_triple Network.force Network.collective Network.uniform Network.network_iff \
+    Network.strict_network_iff Network.common_closed Network.simultaneous \
     BoxWall.box_no_triple BoxWall.box_card BoxWall.box_inter_card \
     BoxWall.fractional_incidence BoxWall.box_constraints_wall; do
   grep -Fxq "'ProofAtlas500.Trifference.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$work/log"
 done
-echo 'All 47 standard-axiom checks passed'
-for module in Projection Lower Rate Boxes Fans Core Pressure Repeat Counterexample Spectrum Diversity Split Sharp Greedy Saturation BoxWall; do
+echo 'All 60 standard-axiom checks passed'
+for module in Projection Lower Rate Boxes Fans Core Pressure Repeat Counterexample Spectrum Diversity Split Sharp Greedy Saturation Select Network Safe Bands Collective Uniform Common BoxWall; do
   leanchecker --verbose "$module"
 done
 python3 -O test.py
