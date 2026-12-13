@@ -6,6 +6,13 @@ has objective strictly larger than the two-star. Lean checks the point,
 the exact objective and a four-edge inequality separating it from
 integral shifted families. The Erdős Matching Conjecture remains open.
 
+## Exact integral reduction
+
+[The shadow inequality](Shadow.md) is equivalent in Lean to the
+three-edge base case for all ranks at least two. A violation constructs
+a counterexample with the same excess. The reduction also gives an exact
+bipartite matching test for an arbitrary fixed tail.
+
 ## Beyond the original relaxation
 
 [Two-sided results](TwoSides.md) gives the exact two-star upper bound when
@@ -124,9 +131,9 @@ remains unproved.
 
 Run `bash check.sh` in this directory with elan and Python 3.
 Lean 4.36.0 and Mathlib fc4f59e577feb1a4956671bc04ac18aaaf8cd842
-are pinned. The script builds nine modules with warnings as errors,
-audits forty-five declarations against the three standard axioms,
-runs leanchecker on all nine modules and executes the Python replays.
+are pinned. The script builds thirteen modules with warnings as errors,
+audits seventy-three declarations against the three standard axioms,
+runs leanchecker on all thirteen modules and executes the Python replays.
 The proof is self-contained over Mathlib. It reuses the published
 LP specification and imports no external certificate or proof claims.
 

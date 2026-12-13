@@ -1,6 +1,6 @@
 name = "MatchingGap"
 version = "0.1.0"
-defaultTargets = ["Barrier", "Cover"]
+defaultTargets = ["Barrier", "Cover", "Shadow"]
 
 [leanOptions]
 autoImplicit = false
@@ -37,3 +37,15 @@ name = "Cover"
 
 [[lean_lib]]
 name = "Pairs"
+
+[[lean_lib]]
+name = "Hall"
+
+[[lean_lib]]
+name = "Defect"
+
+[[lean_lib]]
+name = "Compress"
+
+[[lean_lib]]
+name = "Shadow"

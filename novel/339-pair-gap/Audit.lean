@@ -1,3 +1,4 @@
+import Shadow
 import Barrier
 import Cover
 
@@ -46,3 +47,31 @@ import Cover
 #print axioms MatchingGap.Cover.slack
 #print axioms MatchingGap.Cover.layer_identity
 #print axioms MatchingGap.Cover.no_cycle_cover
+#print axioms MatchingGap.Hall.upper
+#print axioms MatchingGap.Hall.fill_free
+#print axioms MatchingGap.Hall.fill_tail
+#print axioms MatchingGap.Hall.fill_lower
+#print axioms MatchingGap.Hall.bound_iff_expansion
+#print axioms MatchingGap.Hall.expansion_iff_assignment
+#print axioms MatchingGap.Hall.bound_iff_assignment
+#print axioms MatchingGap.Hall.safe_count
+#print axioms MatchingGap.Hall.target_eq
+#print axioms MatchingGap.Hall.start_le
+#print axioms MatchingGap.Hall.sharp
+#print axioms MatchingGap.Hall.layer_iff
+#print axioms MatchingGap.Hall.compress_size
+#print axioms MatchingGap.Hall.compress_free
+#print axioms MatchingGap.Hall.force
+#print axioms MatchingGap.Hall.closed_no_links
+#print axioms MatchingGap.Hall.maximal_closed
+#print axioms MatchingGap.Hall.closed_bound
+#print axioms MatchingGap.Hall.closed_iff
+#print axioms MatchingGap.Hall.safe_free
+#print axioms MatchingGap.Hall.realize
+#print axioms MatchingGap.Hall.blocked_iff
+#print axioms MatchingGap.Hall.shadow_eq
+#print axioms MatchingGap.Hall.count_identity
+#print axioms MatchingGap.Hall.shadow_iff
+#print axioms MatchingGap.Hall.safe_mono
+#print axioms MatchingGap.Hall.lower_free
+#print axioms MatchingGap.Hall.rank_step
