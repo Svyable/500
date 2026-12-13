@@ -39,7 +39,7 @@ namespace RotaBasisConjecture
 Play starts with no rows placed. The placeholder matrices and permutations
 are overwritten on arrival. -/
 theorem rota_basis_conjecture.variants.online_prime_add_one {K : Type*} [Field K] {p : ℕ}
-    [CharP K p] (hp : p.Prime) (h : 2 < p) :
+    [CharP K p] [Fact p.Prime] (h : 2 < p) :
     PrimeRota.Wins (p + 1) ∅
       (fun _ => (1 : Matrix (Option (ZMod p)) (Option (ZMod p)) K)) (fun _ => 1) := by
   sorry
