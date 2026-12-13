@@ -545,7 +545,6 @@ theorem singleton_bound
     unfold dot mass
     simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
     refine Finset.sum_le_sum fun i hi => ?_
-    dsimp only
     by_cases he : I l i = 0
     · simp [he]
     obtain ⟨hp, h₁, h₂, h₃, h₄⟩ := h i hi he
@@ -557,5 +556,37 @@ theorem singleton_bound
   linarith only [key, mul_lt_mul_of_pos_right z M.positive]
 
 #print axioms singleton_bound
+
+
+/-! Six possible histograms for a balanced colouring of an affine
+nine-point group. The following test is separate from the regular proof.
+The table at 0 is flat. Codes 1,2,3 are rotations of (6,3,3).
+Codes 4 and 5 have a colour of multiplicity nine. -/
+def freq (r : Fin 6) (j : Fin 3) : ℕ :=
+  match r.val with
+  | 0 => if j.val = 0 then 12 else 0
+  | 1 => if j.val = 0 then 6 else 3
+  | 2 => if j.val = 1 then 6 else 3
+  | 3 => if j.val = 2 then 6 else 3
+  | 4 => if j.val = 0 then 3 else if j.val = 1 then 9 else 0
+  | _ => if j.val = 0 then 3 else if j.val = 2 then 9 else 0
+
+def needed (i j : Fin 3) : Fin 3 := ⟨(6-i.val-j.val)%3, by omega⟩
+
+def test (a b c : Fin 6) : Bool :=
+  decide (∀ i j : Fin 3, freq a i > 0 →
+    freq b j ≤ freq c (needed i j) + 4)
+
+def mid (x : Fin 6) : Prop := 1 ≤ x.val ∧ x.val ≤ 3
+
+instance (x : Fin 6) : Decidable (mid x) := by unfold mid; infer_instance
+
+theorem profile_cases : ∀ a b c : Fin 6,
+    (test a b c && test b c a && test c a b &&
+    test a c b && test b a c && test c b a) = true →
+    (a = 0 ∧ b = 0 ∧ c = 0) ∨ (mid a ∧ mid b ∧ mid c) := by
+  decide +kernel
+
+#print axioms profile_cases
 
 end ProofAtlas500.Plane12
