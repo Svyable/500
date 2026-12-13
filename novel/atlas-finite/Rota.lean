@@ -1,39 +1,38 @@
 /-! Atlas 476. Repair a six-column layout while freezing four of the rows.
 Each column is a transversal, recorded by its six row-local indices. -/
 namespace Atlas.Rota
-abbrev Ix := Fin 6
-abbrev Column := Ix → Ix
-abbrev Board := Ix → Column
+abbrev Column := (Fin 6) → (Fin 6)
+abbrev Board := (Fin 6) → Column
 def Valid (D : Board) := ∀ r i j, D i r = D j r → i = j
 
 /-- Only rows 0 and 1 need the unique forbidden completion property. -/
 def Thin (G : Column → Prop) :=
-  ∀ r : Ix, r = 0 ∨ r = 1 → ∀ u v : Column, u r ≠ v r →
+  ∀ r : (Fin 6), r = 0 ∨ r = 1 → ∀ u v : Column, u r ≠ v r →
     (∀ s, s ≠ r → u s = v s) → ¬ G u → G v
 
-def move (D : Board) (r : Ix) (p : Ix → Ix) : Board :=
+def move (D : Board) (r : (Fin 6)) (p : (Fin 6) → (Fin 6)) : Board :=
   fun i s => if s = r then D (p i) s else D i s
-def flip (i j : Ix) : Ix → Ix := fun a => if a=i then j else if a=j then i else a
+def flip (i j : (Fin 6)) : (Fin 6) → (Fin 6) := fun a => if a=i then j else if a=j then i else a
 
-theorem flip_twice (i j a : Ix) : flip i j (flip i j a) = a := by
+theorem flip_twice (i j a : (Fin 6)) : flip i j (flip i j a) = a := by
   unfold flip
-  split <;> split <;> (repeat' first | split | omega)
+  grind
 
-theorem valid_move {D : Board} (h : Valid D) (r : Ix)
-    {p : Ix → Ix} (hp : ∀ i j, p i = p j → i=j) : Valid (move D r p) := by
+theorem valid_move {D : Board} (h : Valid D) (r : (Fin 6))
+    {p : (Fin 6) → (Fin 6)} (hp : ∀ i j, p i = p j → i=j) : Valid (move D r p) := by
   intro s i j e
   by_cases eq : s=r
   · subst s; simp [move] at e; exact hp i j (h r _ _ e)
   · simp [move,eq] at e; exact h s _ _ e
 
-theorem flip_inj (i j : Ix) : ∀ a b, flip i j a = flip i j b → a=b := by
+theorem flip_inj (i j : (Fin 6)) : ∀ a b, flip i j a = flip i j b → a=b := by
   intro a b e
   have := congrArg (flip i j) e
   rwa [flip_twice, flip_twice] at this
 
-variable {G : Column → Prop} {D : Board} {x y z : Ix}
-def In3 (x y z i : Ix) := i=x ∨ i=y ∨ i=z
-def Can (G : Column → Prop) (D : Board) (x y z : Ix) :=
+variable {G : Column → Prop} {D : Board} {x y z : (Fin 6)}
+def In3 (x y z i : (Fin 6)) := i=x ∨ i=y ∨ i=z
+def Can (G : Column → Prop) (D : Board) (x y z : (Fin 6)) :=
   ∃ E, Valid E ∧ (∀ i, In3 x y z i → G (E i)) ∧
     (∀ i, ¬In3 x y z i → E i = D i) ∧ (∀ i r, 2 ≤ r → E i r = D i r)
 
@@ -48,13 +47,13 @@ theorem unique_bad (thin : Thin G) (xy : x ≠ y) (xz : x ≠ z) (yz : y ≠ z)
     valid_move valid 0 (fun i j e => flip_inj x y i j (flip_inj y z _ _ e))
   have vq : Valid (move E 0 q) :=
     valid_move valid 0 (fun i j e => flip_inj y z i j (flip_inj x y _ _ e))
-  have forced (u : Ix → Ix) (vu : Valid (move E 0 u))
+  have forced (u : (Fin 6) → (Fin 6)) (vu : Valid (move E 0 u))
       (oy : u y ≠ y) (oz : u z ≠ z) (out : ∀ i, ¬ In3 x y z i → u i = i) :
       ¬ G (move E 0 u x) := by
     intro good
     apply fail
     refine ⟨move E 0 u,vu,?_,?_,?_⟩
-    · have step (a : Ix) (ne : u a ≠ a) (b : ¬ G (E a)) : G (move E 0 u a) := by
+    · have step (a : (Fin 6)) (ne : u a ≠ a) (b : ¬ G (E a)) : G (move E 0 u a) := by
         apply thin 0 (Or.inl rfl) (E a) _ _ _ b
         · simp only [move, ↓reduceIte]; exact fun eq => ne (valid 0 _ _ eq.symm)
         · intro s hs; simp [move,hs]
@@ -70,7 +69,7 @@ theorem unique_bad (thin : Thin G) (xy : x ≠ y) (xz : x ≠ z) (yz : y ≠ z)
   have bp := forced p vp (by simp [p,flip,Ne.symm xy,xy,xz])
     (by simp [p,flip,Ne.symm xz,Ne.symm yz,yz])
     (by intro i hi; unfold In3 at hi; simp [p,flip,show i ≠ x by omega,show i ≠ y by omega,show i ≠ z by omega])
-  have bq := forced q vq (by simp [q,flip,Ne.symm xz,Ne.symm yz,yz])
+  have bq := forced q vq (by simp [q,flip,Ne.symm xz,Ne.symm yz])
     (by simp [q,flip,Ne.symm yz,Ne.symm xy,xz])
     (by intro i hi; unfold In3 at hi; simp [q,flip,show i ≠ x by omega,show i ≠ y by omega,show i ≠ z by omega])
   apply bq
@@ -87,13 +86,13 @@ theorem repair (thin : Thin G) (valid : Valid D) (xy : x ≠ y) (xz : x ≠ z) (
     intro no
     exact fail ⟨D,valid,fun i hi => Classical.byContradiction (fun h => no ⟨i,hi,h⟩),
       fun _ _ => rfl, fun _ _ _ => rfl⟩
-  have center (a b c : Ix) (ab : a ≠ b) (ac : a ≠ c) (bc : b ≠ c)
+  have center (a b c : (Fin 6)) (ab : a ≠ b) (ac : a ≠ c) (bc : b ≠ c)
       (cover : ∀ i, In3 x y z i ↔ In3 a b c i) (ba : ¬ G (D a)) : False := by
     have no : ¬ Can G D a b c := by
       rintro ⟨E,v,g,o,f⟩
       exact fail ⟨E,v,fun i hi => g i ((cover i).mp hi),
         fun i hi => o i (fun t => hi ((cover i).mpr t)),f⟩
-    have bad_partner (r i j : Ix) (hr : r = 0 ∨ r = 1) (ai : a ≠ i) (aj : a ≠ j)
+    have bad_partner (r i j : (Fin 6)) (hr : r = 0 ∨ r = 1) (ai : a ≠ i) (aj : a ≠ j)
         (ij : i ≠ j) (cv : ∀ t, In3 x y z t ↔ In3 a i j t) :
         ¬ G (move D r (flip a i) i) := by
       intro good
@@ -103,17 +102,17 @@ theorem repair (thin : Thin G) (valid : Valid D) (xy : x ≠ y) (xz : x ≠ z) (
         apply thin r hr _ _ _ _ ba
         · simp only [E,move,↓reduceIte,flip]; exact fun e => ai (valid r _ _ e)
         · intro s hs; simp [E,move,hs]
-      have out (t : Ix) (ht : ¬ In3 x y z t) : E t = D t := by
+      have out (t : (Fin 6)) (ht : ¬ In3 x y z t) : E t = D t := by
         rw [cv] at ht; unfold In3 at ht
         funext s; simp [E,move,flip,show t ≠ a by omega,show t ≠ i by omega]
-      have fixed (t s : Ix) (hs : 2 ≤ s) : E t s = D t s := by
+      have fixed (t s : (Fin 6)) (hs : 2 ≤ s) : E t s = D t s := by
         simp [E,move,show s ≠ r by omega]
       have gj : G (E j) := by
         apply Classical.byContradiction
         intro bj
         have re : ¬ Can G D i a j := by
           rintro ⟨F,vf,gf,of',ff⟩
-          have eq (t : Ix) : In3 x y z t ↔ In3 i a j t := by rw [cv]; unfold In3; omega
+          have eq (t : (Fin 6)) : In3 x y z t ↔ In3 i a j t := by rw [cv]; unfold In3; omega
           exact fail ⟨F,vf,fun t ht => gf t ((eq t).mp ht),
             fun t ht => of' t (fun h => ht ((eq t).mpr h)),ff⟩
         have dj : ¬ G (D j) := by
