@@ -1020,14 +1020,6 @@ theorem swap_lt {i j m : Nat} (hi : i < 13) (hj : j < 13) (h : m < 8192) :
   calc swap i j m < 2 ^ 13 := h13
   _ = 8192 := by decide
 
-theorem not_both_of_disj {a b : Nat} (h : Disj a b) (k : Nat) :
-    ¬ (Nat.testBit a k = true ∧ Nat.testBit b k = true) := by
-  intro hab
-  have h1 : Nat.testBit (a &&& b) k = true := by
-    simp [Nat.testBit_and, hab.1, hab.2]
-  rw [h] at h1
-  simp at h1
-
 theorem disj_of_not_both {a b : Nat}
     (h : ∀ k, ¬ (Nat.testBit a k = true ∧ Nat.testBit b k = true)) :
     Disj a b := by
@@ -1046,17 +1038,17 @@ theorem eq_zero_of_disj_self {a : Nat} (h : Disj a a) : a = 0 := by
   rwa [Nat.and_self] at h
 
 /- Weight: sum of set-bit positions below n. -/
-def wt : Nat → Nat → Nat
+def cwt : Nat → Nat → Nat
   | 0, _ => 0
-  | n + 1, m => wt n m + (Nat.testBit m n).toNat * n
+  | n + 1, m => cwt n m + (Nat.testBit m n).toNat * n
 
-theorem wt_swap_aux {i j m : Nat} (hij : i < j)
+theorem cwt_swap_aux {i j m : Nat} (hij : i < j)
     (hj : Nat.testBit m j = true) (hi : Nat.testBit m i = false) :
-    ∀ n, wt n (swap i j m) + (if j < n then j else 0)
-      = wt n m + (if i < n then i else 0) := by
+    ∀ n, cwt n (swap i j m) + (if j < n then j else 0)
+      = cwt n m + (if i < n then i else 0) := by
   intro n
   induction n with
-  | zero => simp [wt]
+  | zero => simp [cwt]
   | succ n ih =>
     have hbit : ∀ k, k ≠ i → k ≠ j →
         Nat.testBit (swap i j m) k = Nat.testBit m k :=
@@ -1074,7 +1066,7 @@ theorem wt_swap_aux {i j m : Nat} (hij : i < j)
       have e4 : (if i < i then i else 0) = 0 := by
         simp [show ¬ (i < i) by omega]
       rw [e2, e4] at ih
-      simp only [wt, h1, hi, show (true).toNat = 1 from rfl, show (false).toNat = 0 from rfl]
+      simp only [cwt, h1, hi, show (true).toNat = 1 from rfl, show (false).toNat = 0 from rfl]
       rw [e1, e3]
       omega
     · by_cases hn_j : n = j
@@ -1089,11 +1081,11 @@ theorem wt_swap_aux {i j m : Nat} (hij : i < j)
           simp [show i < j + 1 by omega]
         have e4 : (if i < j then i else 0) = i := by simp [hij]
         rw [e2, e4] at ih
-        simp only [wt, h1, hj, show (true).toNat = 1 from rfl, show (false).toNat = 0 from rfl]
+        simp only [cwt, h1, hj, show (true).toNat = 1 from rfl, show (false).toNat = 0 from rfl]
         rw [e1, e3]
         omega
       · have hb := hbit n hn_i hn_j
-        simp only [wt, hb]
+        simp only [cwt, hb]
         have e1 : (if j < n + 1 then j else 0) = (if j < n then j else 0) := by
           by_cases hjn : j < n
           · simp [hjn, show j < n + 1 by omega]
@@ -1105,10 +1097,10 @@ theorem wt_swap_aux {i j m : Nat} (hij : i < j)
         rw [e1, e2]
         omega
 
-theorem wt_swap_lt {i j m : Nat} (hij : i < j) (hj13 : j < 13)
+theorem cwt_swap_lt {i j m : Nat} (hij : i < j) (hj13 : j < 13)
     (hj : Nat.testBit m j = true) (hi : Nat.testBit m i = false) :
-    wt 13 (swap i j m) < wt 13 m := by
-  have h := wt_swap_aux hij hj hi 13
+    cwt 13 (swap i j m) < cwt 13 m := by
+  have h := cwt_swap_aux hij hj hi 13
   simp only [hj13, show i < 13 by omega, ite_true] at h
   omega
 
@@ -1132,7 +1124,7 @@ theorem nodup_map_on {α β : Type} {l : List α} {f : α → β}
     · exact ih hnd.2 (fun x hx y hy hxy =>
         hinj x (List.mem_cons_of_mem a hx) y (List.mem_cons_of_mem a hy) hxy)
 
-theorem sum_le_sum {α : Type} {l : List α} {f g : α → Nat}
+theorem sum_le_sum_nat {α : Type} {l : List α} {f g : α → Nat}
     (h : ∀ x ∈ l, f x ≤ g x) : (l.map f).sum ≤ (l.map g).sum := by
   induction l with
   | nil => simp
@@ -1151,7 +1143,7 @@ theorem sum_lt_sum {α : Type} {l : List α} {f g : α → Nat} {m : α}
     simp only [List.map_cons, List.sum_cons]
     by_cases ham : a = m
     · subst ham
-      have h2 := sum_le_sum (l := l) (f := f) (g := g)
+      have h2 := sum_le_sum_nat (l := l) (f := f) (g := g)
         (fun x hx => h x (List.mem_cons_of_mem a hx))
       omega
     · have hm' : m ∈ l := by
@@ -1222,12 +1214,12 @@ theorem comp_lt (hi : i < 13) (hj : j < 13)
     rw [comp_of_not_mov h']
     exact hlt m hm
 
-theorem wt_comp_le (hij : i < j) (hj13 : j < 13) (m : Nat) :
-    wt 13 (comp i j F m) ≤ wt 13 m := by
+theorem cwt_comp_le (hij : i < j) (hj13 : j < 13) (m : Nat) :
+    cwt 13 (comp i j F m) ≤ cwt 13 m := by
   by_cases hmov : mov i j F m = true
   · rw [comp_of_mov hmov]
     have hspec := mov_spec.mp hmov
-    exact Nat.le_of_lt (wt_swap_lt hij hj13 hspec.1 hspec.2.1)
+    exact Nat.le_of_lt (cwt_swap_lt hij hj13 hspec.1 hspec.2.1)
   · have h' : mov i j F m = false := by
       cases h'' : mov i j F m with
       | false => rfl
@@ -1235,12 +1227,12 @@ theorem wt_comp_le (hij : i < j) (hj13 : j < 13) (m : Nat) :
     rw [comp_of_not_mov h']
     exact Nat.le_refl _
 
-theorem wt_comp_lt_of_mov (hij : i < j) (hj13 : j < 13) {m : Nat}
+theorem cwt_comp_lt_of_mov (hij : i < j) (hj13 : j < 13) {m : Nat}
     (hmov : mov i j F m = true) :
-    wt 13 (comp i j F m) < wt 13 m := by
+    cwt 13 (comp i j F m) < cwt 13 m := by
   rw [comp_of_mov hmov]
   have hspec := mov_spec.mp hmov
-  exact wt_swap_lt hij hj13 hspec.1 hspec.2.1
+  exact cwt_swap_lt hij hj13 hspec.1 hspec.2.1
 
 /- Representative of a compressed-family member back in F. -/
 def rep (i j : Nat) (x : Nat) : Nat :=
@@ -1511,10 +1503,10 @@ theorem no4_comp (hij : i < j) (hno4 : No4 F) :
 
 end Compression
 
-def totalWt (F : List Nat) : Nat := (F.map (wt 13)).sum
+def totalCWt (F : List Nat) : Nat := (F.map (cwt 13)).sum
 
 theorem compression_exists_aux :
-    ∀ W : Nat, ∀ F : List Nat, totalWt F = W →
+    ∀ W : Nat, ∀ F : List Nat, totalCWt F = W →
       F.Nodup → (∀ m ∈ F, m < 8192) → No4 F →
       ∃ G : List Nat, G.Nodup ∧ (∀ m ∈ G, m < 8192) ∧ No4 G ∧
         Shifted G ∧ G.length = F.length := by
@@ -1545,23 +1537,23 @@ theorem compression_exists_aux :
         exact comp_lt (by omega) hj13 hlt hyF
       have hGno4 : No4 (F.map (comp i j F)) := no4_comp hij hno4
       have hGlen : (F.map (comp i j F)).length = F.length := List.length_map _
-      have hwt_lt : totalWt (F.map (comp i j F)) < totalWt F := by
-        unfold totalWt
+      have hwt_lt : totalCWt (F.map (comp i j F)) < totalCWt F := by
+        unfold totalCWt
         rw [List.map_map]
         apply sum_lt_sum (m := m)
         · intro x _
-          exact wt_comp_le hij hj13 x
+          exact cwt_comp_le hij hj13 x
         · exact hmF
-        · exact wt_comp_lt_of_mov hij hj13 hmov_m
+        · exact cwt_comp_lt_of_mov hij hj13 hmov_m
       obtain ⟨H, hHnd, hHlt, hHno4, hHshift, hHlen⟩ :=
-        ih (totalWt (F.map (comp i j F))) (by omega) (F.map (comp i j F)) rfl hGnd hGlt hGno4
+        ih (totalCWt (F.map (comp i j F))) (by omega) (F.map (comp i j F)) rfl hGnd hGlt hGno4
       exact ⟨H, hHnd, hHlt, hHno4, hHshift, by rw [hHlen, hGlen]⟩
 
 theorem compression_exists (F : List Nat) (hnd : F.Nodup)
     (hlt : ∀ m ∈ F, m < 8192) (hno4 : No4 F) :
     ∃ G : List Nat, G.Nodup ∧ (∀ m ∈ G, m < 8192) ∧ No4 G ∧
       Shifted G ∧ G.length = F.length :=
-  compression_exists_aux (totalWt F) F rfl hnd hlt hno4
+  compression_exists_aux (totalCWt F) F rfl hnd hlt hno4
 
 
 /-! ## Compression: the isolated missing lemma -/
