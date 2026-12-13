@@ -102,7 +102,7 @@ theorem box_fiber (hc : Trifferent C) (hx : x ∈ liveBox C S q)
 
 def width (n : ℕ) := 5*(n/900)+5
 
-private theorem near_bound (hc : Trifferent C) (hx : x ∈ liveBox C S q)
+theorem near_bound (hc : Trifferent C) (hx : x ∈ liveBox C S q)
     (k : ℕ) :
     (((liveBox C S q).erase x).filter fun y => distOff Sᶜ x y ≤ k).card ≤ 2^k := by
   let Z := ((liveBox C S q).erase x).filter fun y => distOff Sᶜ x y ≤ k

@@ -123,3 +123,59 @@ def spectrum_controls():
 
 
 spectrum_controls()
+
+
+def network_controls():
+    from itertools import permutations
+    from collections import defaultdict
+
+    # All permutations matter, especially when the third vertex lies
+    # on the shortest side. Check the lower extra-distance estimate.
+    for x, y, z in permutations(tetra, 3):
+        a, b, c = support(x, y), support(x, z), support(y, z)
+        for block in range(16):
+            if a & b & c & ~block:
+                continue
+            d, e, f = (s & ~block for s in (a, b, c))
+            require(e.bit_count() + f.bit_count() ==
+                    d.bit_count() + 2 * (e & ~d).bit_count())
+    ends = (26, 27, 29, 33, 41, 57, 89, 153, 200)
+    for lo, hi in zip(ends, ends[1:]):
+        require(2 * lo - hi >= 25)
+    require(2 * 11998**10000 <= 11999**10000)
+
+    # Exhaust all families on five vertices at reduced thresholds.
+    # Check closure under union and a case where first-pass counts
+    # survive but recursive removal deletes everything.
+    points = range(5)
+    triples = list(combinations(points, 3))
+
+    def prune(F):
+        neighbors, labels, fibers = defaultdict(set), defaultdict(set), defaultdict(set)
+        for team in F:
+            for x, y, z in permutations(team):
+                neighbors[x].add(y)
+                labels[x, y].add(0)
+                fibers[x, y, 0].add(z)
+        return {team for team in F if all(len(neighbors[x]) >= 3 and
+                len(labels[x, y]) >= 1 and len(fibers[x, y, 0]) >= 2
+                for x, y, z in permutations(team))}
+
+    closed = []
+    cascades = 0
+    for b in range(1 << len(triples)):
+        F = {t for i, t in enumerate(triples) if b >> i & 1}
+        step = prune(F)
+        if step == F:
+            closed.append(F)
+        elif step and not prune(step):
+            cascades += 1
+    require(cascades > 0)
+    require(len(closed) > 2)
+    for F in closed:
+        for G in closed:
+            require(prune(F | G) == F | G)
+    print(f"PASS: distance bands, {len(closed)} closed toy families, {cascades} two-step deletions")
+
+
+network_controls()
