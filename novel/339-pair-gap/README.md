@@ -6,6 +6,15 @@ has objective strictly larger than the two-star. Lean checks the point,
 the exact objective and a four-edge inequality separating it from
 integral shifted families. The Erdős Matching Conjecture remains open.
 
+## Beyond the original relaxation
+
+[Two-sided results](TwoSides.md) gives the exact two-star upper bound when
+deleting two vertices leaves an intersecting family. It also constructs
+a fractional point passing every nonnegative four-coordinate inequality
+and every clique inequality of the stated type. A directed triangle
+inequality separates it at rank 12. The finite results are checked in
+Lean. The final asymptotic extension is a separate written argument.
+
 ## The question and the answer
 
 [ProofAtlas #339](https://www.proofatlas.ai/open-problems/) and
@@ -110,9 +119,9 @@ remains unproved.
 
 Run `bash check.sh` in this directory with elan and Python 3.
 Lean 4.36.0 and Mathlib fc4f59e577feb1a4956671bc04ac18aaaf8cd842
-are pinned. The script builds both modules with warnings as errors,
-audits thirteen declarations against the three standard axioms,
-runs leanchecker on both modules and executes the Python replay.
+are pinned. The script builds five modules with warnings as errors,
+audits twenty-nine declarations against the three standard axioms,
+runs leanchecker on all five modules and executes the Python replays.
 The proof is self-contained over Mathlib. It reuses the published
 LP specification and imports no external certificate or proof claims.
 

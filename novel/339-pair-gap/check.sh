@@ -7,7 +7,9 @@ if grep -En '\b(sorry|admit|sorryAx|axiom|native_decide|ofReduceBool|trustCompil
 fi
 lake exe cache get Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.Algebra.Order.Field.Rat \
   Mathlib.Data.Finset.Powerset Mathlib.Data.Finset.Range \
-  Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Data.Nat.Choose.Basic
-lake --wfail build Gap Cut
+  Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Data.Nat.Choose.Basic \
+  Mathlib.Data.Fintype.Pi Mathlib.Data.Fintype.Sum
+lake --wfail build Gap Cut Frame Balance Cycles
 lake env bash audit.sh
 python3 -O replay.py
+python3 -O replay_both.py

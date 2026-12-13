@@ -9,7 +9,7 @@ import pathlib, re, sys
 names = [line.split()[-1] for line in pathlib.Path("Audit.lean").read_text().splitlines()
          if line.startswith("#print axioms")]
 lines = pathlib.Path(sys.argv[1]).read_text().splitlines()
-if len(set(names)) != 13 or len(lines) != len(names):
+if len(set(names)) != 29 or len(lines) != len(names):
     raise SystemExit("Unexpected audit count")
 for name, line in zip(names, lines):
     match = re.fullmatch(re.escape("'" + name + "'") +
@@ -20,3 +20,6 @@ for name, line in zip(names, lines):
 PY
 leanchecker --verbose Gap
 leanchecker --verbose Cut
+leanchecker --verbose Frame
+leanchecker --verbose Balance
+leanchecker --verbose Cycles

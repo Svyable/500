@@ -1,6 +1,6 @@
 name = "MatchingGap"
 version = "0.1.0"
-defaultTargets = ["Cut"]
+defaultTargets = ["Frame", "Cycles"]
 
 [leanOptions]
 autoImplicit = false
@@ -16,3 +16,12 @@ name = "Gap"
 
 [[lean_lib]]
 name = "Cut"
+
+[[lean_lib]]
+name = "Frame"
+
+[[lean_lib]]
+name = "Balance"
+
+[[lean_lib]]
+name = "Cycles"
