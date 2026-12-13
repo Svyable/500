@@ -38,7 +38,7 @@ theorem from_exclusion (E : Exclusion9) : Nine := by
       obtain ⟨i,hi,sep⟩ := (sub s).sep x (by simp) y (by simp) z (by simp)
         nd.1.1 nd.1.2.1 nd.2.1.1
       have sx : (x::z::tail).Sublist R :=
-        (List.Sublist.cons₂ x (List.Sublist.cons y (List.Sublist.refl _))).trans s
+        (List.Sublist.cons_cons x (List.Sublist.cons y (List.Sublist.refl _))).trans s
       have sy : (y::z::tail).Sublist R :=
         (List.Sublist.cons x (List.Sublist.refl _)).trans s
       simp only [List.length_cons] at hl
