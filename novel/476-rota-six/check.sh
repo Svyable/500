@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 lean --version
 if grep -nE '\b(sorry|admit|native_decide|axiom)\b' *.lean; then exit 1; fi
 MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
-lake exe cache get Mathlib.Combinatorics.Matroid.Basic Mathlib.Combinatorics.Hall.Basic Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Tactic.FinCases Mathlib.Tactic.IntervalCases Mathlib.Data.Fintype.Perm Mathlib.Data.ZMod.Basic Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.Tactic.Linarith Mathlib.Tactic.NormNum Mathlib.Tactic.Ring
+lake exe cache get Mathlib.Combinatorics.Matroid.Basic Mathlib.Combinatorics.Hall.Basic Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Tactic.FinCases Mathlib.Tactic.IntervalCases Mathlib.Data.Fintype.Perm Mathlib.Data.ZMod.Basic Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.Tactic.Linarith Mathlib.Tactic.NormNum Mathlib.Tactic.Ring Mathlib.Tactic.LinearCombination
 audit=$(mktemp)
 trap 'rm -f "$audit"' EXIT
 lake env lean -DwarningAsError=true Rota.lean | tee "$audit"
