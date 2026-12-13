@@ -18,8 +18,8 @@ export LEAN_PATH="$out:$(lake env printenv LEAN_PATH)"
 cp Transfer.lean Marks.lean Freeze.lean "$here"/*.lean "$out"
 cd "$out"
 if grep -nE '\b(sorry|admit|axiom|native_decide|sorryAx|unsafe)\b' *.lean; then exit 1; fi
-mods=(Transfer Marks Freeze Circulant)
-names=(PrimeRota.minor)
+mods=(Transfer Marks Freeze Circulant Sieve Latin)
+names=(PrimeRota.minor PrimeRota.complete_sum PrimeRota.cyclic_sum)
 status=0
 for m in "${mods[@]}"; do
   lean -s65536 -DwarningAsError=true -o "$m.olean" "$m.lean" | tee -a log || status=1
