@@ -588,4 +588,142 @@ theorem local_rigidity (a b : Fin 11 → ℝ) (hb : InBox a b) (hm : Competitive
     exact sub_eq_zero.mp (abs_eq_zero.mp (le_antisymm h (abs_nonneg _)))
 
 #print axioms local_rigidity
+
+/-- Area in the original unit square. -/
+noncomputable def area (a b : Fin 11 → ℝ) (i j k : Fin 11) : ℝ :=
+  |D (a i) (b i) (a j) (b j) (a k) (b k)| / 2
+
+private theorem scaling (a b : Fin 11 → ℝ) (i j k : Fin 11) :
+    |D (6*a i) (9*b i) (6*a j) (9*b j) (6*a k) (9*b k)| = 108 * area a b i j k := by
+  have hh : D (6*a i) (9*b i) (6*a j) (9*b j) (6*a k) (9*b k) =
+      54 * D (a i) (b i) (a j) (b j) (a k) (b k) := by unfold D; ring
+  unfold area
+  rw [hh, abs_mul, abs_of_pos (show (0:ℝ) < 54 by norm_num)]
+  ring
+
+/-- Equality is rigid, even allowing all the coordinates to vary. -/
+theorem unit_square_rigidity (a b : Fin 11 → ℝ)
+    (box : ∀ i, (0 ≤ a i ∧ a i ≤ 1) ∧ (0 ≤ b i ∧ b i ≤ 1))
+    (competitor : ∀ i j k, i ≠ j → i ≠ k → j ≠ k → 1/27 ≤ area a b i j k)
+    (near : ∀ i, |a i - X i / 6| ≤ 1/120 ∧ |b i - Y i / 9| ≤ 1/90) :
+    ∀ i, a i = X i / 6 ∧ b i = Y i / 9 := by
+  have hb : InBox (fun i => 6*a i) (fun i => 9*b i) := by
+    intro i
+    obtain ⟨⟨ha, ha'⟩, ⟨hb, hb'⟩⟩ := box i
+    exact ⟨⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩
+  have hm : Competitive (fun i => 6*a i) (fun i => 9*b i) := by
+    intro i j k hij hik hjk
+    rw [scaling]
+    linarith only [competitor i j k hij hik hjk]
+  have hx (i) : |6*a i - X i| ≤ 1/20 := by
+    obtain ⟨hl, hu⟩ := abs_le.mp (near i).1
+    exact abs_le.mpr ⟨by linarith only [hl], by linarith only [hu]⟩
+  have hy (i) : |9*b i - Y i| ≤ 1/10 := by
+    obtain ⟨hl, hu⟩ := abs_le.mp (near i).2
+    exact abs_le.mpr ⟨by linarith only [hl], by linarith only [hu]⟩
+  obtain ⟨h, g⟩ := local_rigidity _ _ hb hm hx hy
+  intro i
+  have h₁ : 6*a i = X i := congrFun h i
+  have h₂ : 9*b i = Y i := congrFun g i
+  exact ⟨by linarith only [h₁], by linarith only [h₂]⟩
+
+#print axioms unit_square_rigidity
+
+private def ix (i : Fin 11) : ℤ :=
+  match i.val with
+  | 0 => 2
+  | 1 => 4
+  | 2 => 0
+  | 3 => 6
+  | 4 => 2
+  | 5 => 4
+  | 6 => 0
+  | 7 => 6
+  | 8 => 3
+  | 9 => 1
+  | _ => 5
+
+private def iy (i : Fin 11) : ℤ :=
+  match i.val with
+  | 0 => 0
+  | 1 => 0
+  | 2 => 2
+  | 3 => 2
+  | 4 => 4
+  | 5 => 4
+  | 6 => 6
+  | 7 => 6
+  | 8 => 7
+  | 9 => 9
+  | _ => 9
+
+private def idet (i j k : Fin 11) : ℤ :=
+  (ix j - ix i)*(iy k - iy i) - (ix k - ix i)*(iy j - iy i)
+
+private theorem discrete : ∀ i j k : Fin 11, i ≠ j → i ≠ k → j ≠ k →
+    4 ≤ idet i j k ∨ idet i j k ≤ -4 := by
+  decide +kernel
+
+private theorem coords (i : Fin 11) : X i = (ix i : ℝ) ∧ Y i = (iy i : ℝ) := by
+  fin_cases i
+  · change (2 : ℝ) = ((2 : ℤ) : ℝ) ∧ (0 : ℝ) = ((0 : ℤ) : ℝ)
+    norm_num
+  · change (4 : ℝ) = ((4 : ℤ) : ℝ) ∧ (0 : ℝ) = ((0 : ℤ) : ℝ)
+    norm_num
+  · change (0 : ℝ) = ((0 : ℤ) : ℝ) ∧ (2 : ℝ) = ((2 : ℤ) : ℝ)
+    norm_num
+  · change (6 : ℝ) = ((6 : ℤ) : ℝ) ∧ (2 : ℝ) = ((2 : ℤ) : ℝ)
+    norm_num
+  · change (2 : ℝ) = ((2 : ℤ) : ℝ) ∧ (4 : ℝ) = ((4 : ℤ) : ℝ)
+    norm_num
+  · change (4 : ℝ) = ((4 : ℤ) : ℝ) ∧ (4 : ℝ) = ((4 : ℤ) : ℝ)
+    norm_num
+  · change (0 : ℝ) = ((0 : ℤ) : ℝ) ∧ (6 : ℝ) = ((6 : ℤ) : ℝ)
+    norm_num
+  · change (6 : ℝ) = ((6 : ℤ) : ℝ) ∧ (6 : ℝ) = ((6 : ℤ) : ℝ)
+    norm_num
+  · change (3 : ℝ) = ((3 : ℤ) : ℝ) ∧ (7 : ℝ) = ((7 : ℤ) : ℝ)
+    norm_num
+  · change (1 : ℝ) = ((1 : ℤ) : ℝ) ∧ (9 : ℝ) = ((9 : ℤ) : ℝ)
+    norm_num
+  · change (5 : ℝ) = ((5 : ℤ) : ℝ) ∧ (9 : ℝ) = ((9 : ℤ) : ℝ)
+    norm_num
+
+/-- The minimum is attained, and every distinct triple meets the bound. -/
+theorem unit_square_goldberg :
+    let a := fun i => X i / 6
+    let b := fun i => Y i / 9
+    (∀ i, (0 ≤ a i ∧ a i ≤ 1) ∧ (0 ≤ b i ∧ b i ≤ 1)) ∧
+    (∀ i j k, i ≠ j → i ≠ k → j ≠ k → 1/27 ≤ area a b i j k) ∧
+    area a b 0 1 2 = 1/27 := by
+  intro a b
+  refine ⟨?_, ?_, ?_⟩
+  · intro i
+    have hi : ∀ j, (0 ≤ ix j ∧ ix j ≤ 6) ∧ (0 ≤ iy j ∧ iy j ≤ 9) := by decide +kernel
+    have h : (0 ≤ (ix i : ℝ) ∧ (ix i : ℝ) ≤ 6) ∧ (0 ≤ (iy i : ℝ) ∧ (iy i : ℝ) ≤ 9) := by
+      exact_mod_cast hi i
+    obtain ⟨⟨h₁,h₂⟩,⟨h₃,h₄⟩⟩ := h
+    dsimp [a, b]
+    rw [(coords i).1, (coords i).2]
+    exact ⟨⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩
+  · intro i j k hij hik hjk
+    have h : 4 ≤ (idet i j k : ℝ) ∨ (idet i j k : ℝ) ≤ -4 := by
+      exact_mod_cast discrete i j k hij hik hjk
+    have ha : 4 ≤ |(idet i j k : ℝ)| := by
+      apply le_abs.mpr
+      rcases h with h | h
+      · exact Or.inl h
+      · exact Or.inr (by linarith)
+    have ht : D (a i) (b i) (a j) (b j) (a k) (b k) = (idet i j k : ℝ) / 54 := by
+      dsimp [D, a, b, idet]
+      rw [(coords i).1, (coords i).2, (coords j).1, (coords j).2, (coords k).1, (coords k).2]
+      push_cast
+      ring
+    unfold area
+    rw [ht, abs_div, abs_of_pos (show (0:ℝ) < 54 by norm_num)]
+    linarith only [ha]
+  · change |D (2/6) (0/9) (4/6) (0/9) (0/6) (2/9)| / 2 = 1/27
+    norm_num [D]
+
+#print axioms unit_square_goldberg
 end ProofAtlas500.Heilbronn
