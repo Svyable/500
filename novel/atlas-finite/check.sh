@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
+export LEAN_PATH="$out"
+lean --version | grep -F 'version 4.36.0'
+if grep -nE '\b(sorry|admit|axiom|native_decide|unsafe)\b' -- *.lean; then exit 1; fi
+compile() {
+  local name=$1
+  lean -DwarningAsError=true -o "$out/$name.olean" "$name.lean" | tee "$out/$name.log"
+}
+compile Rectangle
+compile Shortening
+compile Trifference
+compile Witness31
+python3 - "$out" <<'PY'
+import pathlib, re, sys
+logs = "\n".join(p.read_text() for p in pathlib.Path(sys.argv[1]).glob("*.log"))
+allowed = {"propext", "Classical.choice", "Quot.sound"}
+found = set()
+for name, deps in re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]", logs):
+    extra = set(deps.replace(" ", "").replace("\n","").split(",")) - allowed
+    if extra:
+        raise SystemExit(f"{name}: unexpected dependencies {extra}")
+    found.add(name)
+found.update(re.findall(r"'([^']+)' does not depend on any axioms", logs))
+required = {"Atlas.Tri." + n for n in ("weight40","synchronize","upper11","upper12","lower31")}
+if required - found:
+    raise SystemExit(f"Missing audit output: {required-found}")
+print(f"Audited {len(found)} declarations")
+PY
