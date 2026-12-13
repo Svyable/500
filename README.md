@@ -57,3 +57,10 @@ neighborhoods of a 13 × 19 grid. Global optimality remains open here.
 [The ternary obstruction](novel/320-plane12/) excludes an incidence class of
 degree-three maximal arcs in order 12. Lean checks the secant argument and
 a weighted class-cover obstruction. The general existence question remains open.
+
+## Atlas 476 · Rota’s basis conjecture
+
+[Rank-six completion](novel/476-rota-six/) classifies failures on six
+two-block boards and proves a local repair theorem in Lean. Under the
+stated independence tests, three rows stay fixed and at most one swap
+in a specified fourth row suffices. The general conjecture remains open.
