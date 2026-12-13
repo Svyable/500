@@ -83,7 +83,9 @@ Independent replay 12 Dec 2026 reproduced `replay.txt` exactly (31 words /
 orbits, depths `45, 72579, 3149089, 958700, 1916, 2, 0, 0`; three
 `[35, 6718, 1127519, 7992154, 18331, 0, …]`), verdict **sound modulo the
 Kurz inputs, no fatal bug found**. Caveats: the zip's `check.py` uses bare
-`assert` (vacuous under `python3 -O`; this lane's checker uses explicit
-guards), and the symmetry-reduction justifications for the C++ searches
-(canonical first orbit / normalized root) are written arguments, not
-machine-checked — the searches are conditional on them.
+`assert` (mutant false-passes under `python3 -O`; this lane's checker uses
+explicit guards), `replay.py` does not assert flip/five outputs against
+`replay.txt` (manual diff was identical), and the symmetry-reduction
+justifications for the C++ searches (five canonical group, three normalized
+root, flip labeling — all verified in audit, five actually excludes 7
+compatible orbits, not just 8) are written arguments, not machine-checked.
