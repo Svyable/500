@@ -1,0 +1,58 @@
+name: Atlas 426 independent exact T2 replay
+
+on:
+  push:
+    paths:
+      - 'novel/426-coven-meyerowitz/**'
+      - '.github/workflows/atlas426.yml'
+  pull_request:
+    paths:
+      - 'novel/426-coven-meyerowitz/**'
+      - '.github/workflows/atlas426.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exact-replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      LEAN_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: infinityscroll/coven-meyerowitz-t2
+          ref: 46d697305f341e62fa11aa3f5deee20bbf3e4914
+          path: donor-cm
+          persist-credentials: false
+      - uses: leanprover/lean-action@50fcf42d2e460296f1a34b402e990d1b24f8b596
+        with:
+          lake-package-directory: donor-cm/formal
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+          use-github-cache: 'false'
+      - name: Independent closure and literal endpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          bash novel/426-coven-meyerowitz/check.sh donor-cm 2>&1 | tee atlas426-replay.log
+          if grep -F "declaration uses 'sorry'" atlas426-replay.log; then exit 1; fi
+      - name: Preserve replay transcript
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: atlas426-replay-${{ github.sha }}
+          path: |
+            atlas426-replay.log
+            donor-cm/formal/atlas-cover.log
+            donor-cm/formal/atlas-endpoint.log
+          if-no-files-found: warn
