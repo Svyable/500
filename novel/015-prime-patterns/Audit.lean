@@ -1,5 +1,6 @@
 import Rigid
 import Frontier
+import Interior
 import Incidence
 import ElementaryStatements
 
@@ -68,5 +69,15 @@ theorem nearFull_twin (h : NearFull) : ProofAtlas500.TwinPrime :=
 #print axioms PrimePatterns.Dense.near_phase
 #print axioms PrimePatterns.Dense.near_bound
 #print axioms PrimePatterns.Dense.target
+
+#print axioms PrimePatterns.Interior.size
+#print axioms PrimePatterns.Interior.inside
+#print axioms PrimePatterns.Interior.admissible
+#print axioms PrimePatterns.Interior.pi_le
+#print axioms PrimePatterns.Interior.surplus
+#print axioms PrimePatterns.Interior.loss
+#print axioms PrimePatterns.Interior.many
+#print axioms PrimePatterns.Interior.miss_floor
+#print axioms PrimePatterns.Interior.inner_excess
 
 end PrimePatterns

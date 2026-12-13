@@ -1,6 +1,6 @@
 name = "PrimePatterns"
 version = "0.1.0"
-defaultTargets = ["Rigid", "Frontier", "Incidence"]
+defaultTargets = ["Rigid", "Interior", "Incidence"]
 
 [leanOptions]
 autoImplicit = false
@@ -46,3 +46,6 @@ name = "Frontier"
 
 [[lean_lib]]
 name = "Incidence"
+
+[[lean_lib]]
+name = "Interior"

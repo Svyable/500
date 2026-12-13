@@ -3,9 +3,9 @@
 set -euo pipefail
 ulimit -s 65536
 bin="$(lean --print-prefix)/bin"
-modules=(ElementaryStatements Completion Patterns Window Atlas Rigid Intervals Gain Incidence Bitmap Phase Dense Frontier Audit)
+modules=(ElementaryStatements Completion Patterns Window Atlas Rigid Intervals Gain Incidence Bitmap Phase Dense Frontier Interior Audit)
 mapfile -t names < <(sed -n 's/^#print axioms //p' Audit.lean)
-test "${#names[@]}" -eq 55
+test "${#names[@]}" -eq 64
 for mod in "${modules[@]}"; do
   "$bin/leanchecker" --verbose "$mod"
 done

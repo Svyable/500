@@ -8,7 +8,7 @@ open here. Everything below uses a fixed width or finite offset sets.
 
 Write D(A,x) for the number of a in A with x+a nonprime, including
 0 and 1. A set is admissible if it misses a residue class modulo every
-prime. The new set H lies in [1,130951]. Its 12,464 elements exceed the
+prime. The outer set H lies in [1,130951]. Its 12,464 elements exceed the
 prime count 12,239 by 225. A single shift with D(H,x) ≤ 224 would give
 at least 12,240 primes in (x,x+130951] and disprove #391. No such
 shift is known here.
@@ -17,13 +17,30 @@ shift is known here.
 |---|---:|---:|---:|---:|---:|
 | Earlier pattern | 3,159 | 447 | 446 | 1 | 0.224% |
 | H | 130,951 | 12,464 | 12,239 | 225 | 1.805% |
+| Interior J | 127,573 | 12,173 | 11,944 | 229 | 1.881% |
 
-The ratio between these two rates is 100575/12464, about 8.069.
-This compares the two constructions in this repository. It gives no
-optimality or priority claim.
+The strongest rate here is **229/12173**, about 8.409 times 1/447.
+The interior pattern J consists of the offsets of H in [3237,130809],
+translated down by 3236. A shift giving **11,945 primes** on J is
+enough at any x ≥ 2. This compares constructions within this repository.
+It gives no global optimality or priority claim.
+
+[verify_interior.py](verify_interior.py) checks every pair of endpoints
+from H. Shrinking a nonempty interval to those endpoints preserves its
+offsets and can only decrease capacity. The largest surplus fraction
+is 229/12173. A prefix dynamic program also computes a maximum disjoint
+surplus of 229. Deleting the offsets at which the optimum increases
+leaves 12,235 points. The code separately checks every pair of endpoints
+among those retained. Thus the exact deletion cost for H is **229**.
+The upper bound and the finite maximum ratio use computation.
 
 ### Lean statements
 
+* [Interior.loss, many and miss_floor](Interior.lean) give the three
+  results below with **229**, **12,173** and **127,573** replacing 225,
+  12,464 and 130,951. [Interior.inner_excess](Interior.lean) proves that
+  even 228 misses on the outer pattern force an excess at the shorter
+  width with start x+3236.
 * [Dense.loss](Frontier.lean) gives, for every k, an admissible k-set A
   such that **every** subset satisfying the interval bounds below loses
   at least 225 ⌊k/12464⌋ offsets. No distribution hypothesis enters.
@@ -128,7 +145,10 @@ Even the 300 smallest weights among all 3,403 pairs sum to 16,178.
 Thus at least 59 of these primes, plus the first 16, divide x+62990.
 The product of the first 75 primes minus 62990 exceeds 10¹⁵³.
 
-**Stronger bound.** Use all 93 primes in the range. Suppose 30 are
+**Stronger bound.** Now allow 228 misses. For each of the first 15
+primes through 47 the code checks more than 228 offsets above 97
+in every class except the center. These primes divide x+62990, so
+x > 599. Use all 94 primes from 53 through 599. Suppose 30 are
 exceptional. Fix p and a candidate failed class C modulo p, excluding
 the absent class. For each q ≠ p let E run over its classes other than
 the absent class. Compute a lower bound for
@@ -145,14 +165,21 @@ for p's contribution with its actual failed class held fixed.
 Summing the 30 smallest such contributions gives **39,778**. For the
 actual 30 classes, summing over ordered pairs counts the size terms
 116 times and each unordered intersection with coefficient −58.
-The previous inequality bounds this by 58·3·224 = **38,976**.
-Consequently at most 29 of the 93 primes are exceptional.
-At least 16+93−29 = 80 distinct primes divide x+62990. Multiplying
+The same inequality bounds this by 58·3·228 = **39,672**.
+Consequently at most 29 of the 94 primes are exceptional.
+At least 15+94−29 = 80 distinct primes divide x+62990. Multiplying
 the first 80 primes and subtracting 62990 gives **x > 10¹⁶⁶**.
 
-All cutoffs here concern a shift hitting at least 12,240 of these
-particular offsets. They do not exclude other counterexamples to #391,
-including windows with many primes outside the pattern.
+**Interior pattern.** Repeat the argument on J with center 59754.
+Again all primes through 47 are forced. The 92 primes from 53 through
+587 give an ordered sum of **39,870**, above **39,672**. Therefore at
+least 15+92−29 = 78 distinct primes divide x+59754. The first 78 primes
+already have product greater than 10¹⁶¹+59754. Thus any shift hitting
+11,945 offsets of J has **x > 10¹⁶¹**.
+
+The cutoffs concern these particular patterns. They do not exclude
+other counterexamples to #391, including windows with many primes
+outside the patterns.
 
 ## Reproduction and provenance
 
@@ -174,5 +201,6 @@ dispensable for verification.
   omitted residues, factor witnesses and the prime count independently.
   Lean checks both cardinality and admissibility and proves the upper
   bound on π needed for the implication. The exact prime count and
-  the two stronger incidence bounds are also reproducible with
-  `python3 verify_frontier.py` and `python3 incidence.py`.
+  the stronger incidence bounds are reproducible with
+  `python3 verify_frontier.py`, `python3 verify_interior.py` and
+  `python3 incidence.py`.

@@ -9,6 +9,7 @@ python3 -O check.py
 python3 verify_frontier.py
 python3 -O verify_frontier.py
 python3 -O incidence.py
+python3 -O verify_interior.py
 if grep -nE '\b(sorry|admit|native_decide|axiom|unsafe|sorryAx|ofReduceBool|trustCompiler)\b' \
   *.lean ../../problems/lean/ElementaryStatements.lean; then
   echo 'Forbidden proof token' >&2
@@ -31,7 +32,7 @@ trap 'rm -rf "$out"' EXIT
 cp *.lean ../../problems/lean/ElementaryStatements.lean replay.sh "$out/"
 cd "$out"
 export LEAN_PATH="$out:$LEAN_PATH"
-for mod in ElementaryStatements Completion Patterns Window Atlas Rigid Intervals Gain Incidence Bitmap Phase Dense Frontier Audit; do
+for mod in ElementaryStatements Completion Patterns Window Atlas Rigid Intervals Gain Incidence Bitmap Phase Dense Frontier Interior Audit; do
   echo "Checking $mod"
   lean -j1 -s65536 -DwarningAsError=true -o "$mod.olean" "$mod.lean" | tee "$mod.log"
 done
