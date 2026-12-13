@@ -1,4 +1,8 @@
-import Mathlib
+import Mathlib.Data.Real.Basic
+import Mathlib.Data.Fintype.Basic
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.FinCases
+import Lean.Elab.Tactic.Omega
 
 namespace FrontierRerank
 
@@ -25,12 +29,14 @@ theorem beta_identity :
 theorem six_gap_two :
     ∀ a r : Fin 5, r.val ∈
       ([0,2,6,8,12,14] : List Nat).map (fun b => (a.val+b)%5) := by
-  decide
+  intro a r
+  fin_cases a <;> fin_cases r <;> decide
 
 theorem seven_gap_four :
     ∀ a r : Fin 5, r.val ∈
       ([0,4,6,10,12,16,18] : List Nat).map (fun b => (a.val+b)%5) := by
-  decide
+  intro a r
+  fin_cases a <;> fin_cases r <;> decide
 
 /-- If the graph is an alternating path starting with gap two, it has
 at most five vertices; starting with gap four it has at most six. -/
