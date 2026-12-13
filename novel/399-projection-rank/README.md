@@ -31,6 +31,18 @@ exponentially many partners with repeated rainbow sets around every
 surviving word. It proves an upper base of 1.49925 under a multiplicity
 cap and gives a Lean counterexample to deriving that cap from distance alone.
 
+## Many popular sets and a sharp one-pair formula
+
+[The two-sided analysis](Diversity.md) bounds the number of exceptional
+anchors by $257(1.49975)^n$ for **each prescribed block** of size
+$\lfloor n/100\rfloor$, for $n\ge9000$. Every other anchor has at least
+$2^{\lfloor n/8\rfloor}$ partners, each with more than
+$2^{\lfloor n/900\rfloor}$ distinct frequently realized rainbow sets on
+the block. The exact one-pair maximum is $\max(2,T(n-d))-1$ for any
+prescribed nonempty rainbow set inside the $d$ disagreements. A separate
+construction realizes all small sets simultaneously for one pair while
+retaining distance above 14%.
+
 ## What changes in the argument
 
 [Mergen, Theorem 1 and Remark 1](https://www.gokhanmergen.com/agentic-information-theory/papers/trifferent-fourier-support-rank.pdf)
@@ -110,6 +122,6 @@ No priority claim is made.
 
 Run `bash check.sh` with elan and Python 3. Lean 4.36.0 and Mathlib
 `fc4f59e577feb1a4956671bc04ac18aaaf8cd842` are pinned. The script
-compiles in a fresh directory with warnings as errors, checks 31 axiom
+compiles in a fresh directory with warnings as errors, checks 42 axiom
 reports, runs leanchecker on each module and executes the small finite
 controls. The tests are independent of the Lean proofs.

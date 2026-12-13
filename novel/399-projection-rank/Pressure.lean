@@ -8,7 +8,7 @@ def blocks (n : ℕ) := (univ : Finset (Fin n)).powersetCard (n/100)
 
 def pressured (n : ℕ) (C : Finset (Word n)) := far n C ∧ Dense C (blocks n)
 
-private theorem stretch {a b c d m k : ℕ} (hab : b ≤ a) (ha : 0 < a)
+theorem stretch {a b c d m k : ℕ} (hab : b ≤ a) (ha : 0 < a)
     (h : c * a^k ≤ d * b^k) (hm : m ≤ k) : c * a^m ≤ d * b^m := by
   apply Nat.le_of_mul_le_mul_right _ (Nat.pow_pos ha (n := k-m))
   rw [mul_assoc,← pow_add,Nat.add_sub_of_le hm]

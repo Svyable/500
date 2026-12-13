@@ -36,24 +36,28 @@ theorem gap (hn : 400 ≤ n) (hf : far n C) (hs : S.card = n/100)
 private def clash (C : Finset (Word n)) (S : Finset (Fin n)) (x y : Word n) :=
   (fan C S x y).biUnion fun z => pairMasks S x y ∩ accepts S z
 
-private theorem thin (hn : 400 ≤ n) (hf : far n C) (hs : S.card = n/100)
-    (hy : y ∈ C) (hsmall : (fan C S x y).card ≤ 2^(n/20)) :
-    4 * 2^S.card * (clash C S x y).card ≤ (pairMasks S x y).card := by
-  have localBound (z) (hz : z ∈ fan C S x y) :
+theorem thin_subset {A : Finset (Word n)} (sub : A ⊆ fan C S x y) (hn : 400 ≤ n) (hf : far n C) (hs : S.card = n/100)
+    (hy : y ∈ C) (hsmall : A.card ≤ 2^(n/20)) :
+    4 * 2^S.card * (A.biUnion fun z => pairMasks S x y ∩ accepts S z).card ≤ (pairMasks S x y).card := by
+  have localBound (z) (hz : z ∈ A) :
       2^(scale n) * (pairMasks S x y ∩ accepts S z).card ≤ (pairMasks S x y).card :=
     (Nat.mul_le_mul_right _ (Nat.pow_le_pow_right (by decide : 0 < 2)
-      (gap hn hf hs hy hz))).trans (extra_count S x y z)
+      (gap hn hf hs hy (sub hz)))).trans (extra_count S x y z)
   apply Nat.le_of_mul_le_mul_left _ (Nat.pow_pos (by decide : 0 < 2) (n := n/20))
   have fact : 2^(n/20) * (4 * 2^S.card) = 2^(scale n) := by
     rw [hs, mul_comm 4, ← mul_assoc, ← pow_add, scale, pow_add _ _ 2]
     rfl
   rw [← mul_assoc, fact]
-  unfold clash
   apply (Nat.mul_le_mul_left _ card_biUnion_le).trans
   rw [mul_sum]
   apply (sum_le_card_nsmul _ _ _ localBound).trans
   rw [smul_eq_mul]
   exact Nat.mul_le_mul_right _ hsmall
+
+private theorem thin (hn : 400 ≤ n) (hf : far n C) (hs : S.card = n/100)
+    (hy : y ∈ C) (hsmall : (fan C S x y).card ≤ 2^(n/20)) :
+    4 * 2^S.card * (clash C S x y).card ≤ (pairMasks S x y).card := by
+  exact thin_subset (Subset.refl _) hn hf hs hy hsmall
 
 def rare (C : Finset (Word n)) (S : Finset (Fin n)) (x : Word n) :=
   ((C.erase x) \ rich C S x).biUnion (clash C S x)
@@ -102,18 +106,17 @@ theorem collision {q : Word n} (hx : x ∈ liveBox C S q)
   · exact usePair y z hy hz hne e
   · exact usePair z y hz hy (Ne.symm hne) e
 
-theorem many (hn : 400 ≤ n) (hf : far n C) (hs : S.card = n/100)
-    (hx : x ∈ C) (hr : richAt C S x) : 2^(n/8) ≤ (rich C S x).card := by
+theorem count_partners {Y : Finset (Word n)} (sub : Y ⊆ C.erase x) (hn : 400 ≤ n) (hf : far n C) (hs : S.card = n/100)
+    (hx : x ∈ C) (hr : 2^(n-S.card) ≤ 4 * (Y.biUnion (pairMasks S x)).card) : 2^(n/8) ≤ Y.card := by
   let a := n - (7*n/50)
-  have h (y) (hy : y ∈ rich C S x) : (pairMasks S x y).card ≤ 2^a := by
-    obtain ⟨hne,hy⟩ := mem_erase.mp (mem_filter.mp hy).1
+  have h (y) (hy : y ∈ Y) : (pairMasks S x y).card ≤ 2^a := by
+    obtain ⟨hne,hy⟩ := mem_erase.mp (sub hy)
     have hd := hf x hx y hy (Ne.symm hne)
     have := card_le_card_sdiff_add_card (s := supp x y) (t := S)
     rw [pair_size]
     unfold a distOff
     exact Nat.pow_le_pow_right (by decide) (by omega)
-  have hv : (covered C S x).card ≤ (rich C S x).card * 2^a := by
-    unfold covered
+  have hv : (Y.biUnion (pairMasks S x)).card ≤ Y.card * 2^a := by
     exact card_biUnion_le.trans (by rw [← smul_eq_mul]; exact sum_le_card_nsmul _ _ _ h)
   apply Nat.le_of_mul_le_mul_right _ (show 0 < 4 * 2^a from Nat.mul_pos (by decide) (Nat.pow_pos (by decide)))
   rw [mul_left_comm, mul_left_comm _ 4, ← pow_add, show (4:ℕ) = 2^2 by decide, ← pow_add]
@@ -121,6 +124,10 @@ theorem many (hn : 400 ≤ n) (hf : far n C) (hs : S.card = n/100)
   apply Nat.pow_le_pow_right (by decide)
   unfold a
   omega
+
+theorem many (hn : 400 ≤ n) (hf : far n C) (hs : S.card = n/100)
+    (hx : x ∈ C) (hr : richAt C S x) : 2^(n/8) ≤ (rich C S x).card := by
+  exact count_partners (filter_subset ..) hn hf hs hx hr
 
 #print axioms rare_bound
 #print axioms collision

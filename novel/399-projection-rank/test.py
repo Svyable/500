@@ -88,3 +88,38 @@ def partial_box_controls():
 
 
 partial_box_controls()
+
+
+def spectrum_controls():
+    # Check every assignment of three nonempty masks to a pair of labels.
+    body = [(0,), (1,), (2,)]
+    for tasks in product([1, 2, 3], repeat=2):
+        x, y = (0, 0, 0), (0, 1, 1)
+        extra = [u + tuple(2 if mask >> i & 1 else 0 for i in range(2))
+                 for u, mask in zip(body[1:], tasks)]
+        require(valid([x, y] + extra))
+        require(Counter((support(x, y) & support(x, z) & support(y, z)) >> 1
+                        for z in extra) == Counter(tasks))
+    # Exhaust the one-pair optima in lengths 1 and 2, including full support.
+    for n in (1, 2):
+        words = list(product(range(3), repeat=n))
+        x = words[0]
+        for d in range(1, n+1):
+            y = (1,)*d + (0,)*(n-d)
+            for mask in range(1, 1 << d):
+                pool = [z for z in words if
+                        support(x, y) & support(x, z) & support(y, z) == mask]
+                best = max(k for k in range(len(pool)+1) for zs in combinations(pool, k)
+                           if valid((x, y) + zs))
+                require(best == (2 if n > d else 1))
+    require(2**5 * 4000**9 * 12000**981 <= 5999**9 * 11998**981)
+    require(2 * 2**10 * 5**85 < 3**134)
+    require(2 * 2**20 * 2**36 < 3**36)
+    require(15**15 <= 40 * 14**14)
+    for n in range(9000, 10800):
+        require(n//900 + n//100 <= 2*(5*(n//900)+5))
+        require(n - 9*(n//900) <= 981*(n//900))
+    print("PASS: split masks, sharp fibers, greedy budgets and diversity exponents")
+
+
+spectrum_controls()
