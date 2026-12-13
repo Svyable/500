@@ -52,6 +52,7 @@ pairwise mutual unbiasedness, three marks decide unless every triple
 trace `s = tr(QᵢᵃQⱼᵇQₖᶜ)` equals `1`. -/
 theorem three_mark_iff (s : ZMod 5) (hs : s ≠ 0) :
     s + s⁻¹ + 3 = 0 ↔ s = 1 := by
+  haveI : Fact (Nat.Prime 5) := ⟨by norm_num⟩
   constructor
   · intro h
     have hmul : s * (s + s⁻¹ + 3) = 0 := by rw [h]; simp
@@ -62,7 +63,7 @@ theorem three_mark_iff (s : ZMod 5) (hs : s ≠ 0) :
       linear_combination hmul + s * h5
     have : s - 1 = 0 := pow_eq_zero hsq
     exact sub_eq_zero.mp this
-  · intro h; rw [h]; norm_num
+  · intro h; rw [h]; decide
 
 /-- Marked coefficients vanish mod 2 and 3 but the two-mark
 coefficient survives mod 5 up to the trace term: `c₆` factorization
