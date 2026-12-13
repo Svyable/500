@@ -78,3 +78,12 @@ exactly one external input, Kurz `T(9) ≤ 27`), or attack the asymmetric
 
 Replay zip audited: `Trifference-replay.zip`
 sha256 `317363a308da948132cca622e8028d45119f4eba26f47d91200c6bf480aaf1c6`.
+Independent replay 12 Dec 2026 reproduced `replay.txt` exactly (31 words /
+4495 triples; flip 116401 systems, max 1 compatible four-set; five 5136
+orbits, depths `45, 72579, 3149089, 958700, 1916, 2, 0, 0`; three
+`[35, 6718, 1127519, 7992154, 18331, 0, …]`), verdict **sound modulo the
+Kurz inputs, no fatal bug found**. Caveats: the zip's `check.py` uses bare
+`assert` (vacuous under `python3 -O`; this lane's checker uses explicit
+guards), and the symmetry-reduction justifications for the C++ searches
+(canonical first orbit / normalized root) are written arguments, not
+machine-checked — the searches are conditional on them.
