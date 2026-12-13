@@ -1,0 +1,146 @@
+version: "v0.4"
+project:
+  name: "Online Rota in dimension one greater than the characteristic"
+  description: >-
+    Let p be an odd prime and K any field of characteristic p. In dimension
+    p + 1, an opponent presents p + 1 ordered vector bases one by one.
+    Each basis can be permuted irrevocably on arrival so that every final
+    column is a basis, even when the opponent chooses the next unused row
+    and its basis after seeing all previous moves. The offline theorem for
+    arbitrary vector spaces includes p = 2. Each labelled occurrence is
+    used exactly once. The online proof fixes the first basis, then uses
+    marked signed counts to find a second permutation admitting a nonzero
+    sum of completions.
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  license: "NOASSERTION"
+classification:
+  arxiv: ["math.CO"]
+  msc2020: ["05B15", "05B35", "15A15", "68V15"]
+sources:
+  - title: "Online Rota with no lookahead"
+    authors: ["Sven Hardy Benson"]
+    id: "https://github.com/Svyable/500/blob/dadd99a6cfc919597643877a1d0997d4ebc90d0e/novel/476-prime-successor/ONLINE.md"
+    type: "other"
+    relationship: "formalizes"
+    note: >-
+      The mathematical account accompanying the original Lean development.
+      This snapshot records its immediate online theorem. Priority is unconfirmed.
+  - title: "Rota placements in dimension p + 1 over fields of characteristic p"
+    authors: ["Sven Hardy Benson"]
+    id: "https://github.com/Svyable/500/blob/5da744804b7e1bab1545c1bc987fb7b620ddb4d5/novel/atlas-finite/RotaMarks.md"
+    type: "other"
+    relationship: "adapts"
+    note: >-
+      Earlier written argument for odd primes with three initial rows disclosed
+      together. The formal development proves the determinant evaluation and
+      supplies the offline characteristic-two case separately.
+  - title: "An online version of Rota’s basis conjecture"
+    authors: ["Guus P. Bollen", "Jan Draisma"]
+    id: "https://arxiv.org/abs/1312.5953v3"
+    type: "paper"
+    location: "Section 2, Theorems 2.2 and 2.3"
+    relationship: "adapts"
+    note: "The same online problem with a new sufficient condition in prime characteristic."
+    author_endorsement: "not-contacted"
+  - title: "A Colorful Determinantal Identity, a Conjecture of Rota, and Latin Squares"
+    authors: ["Shmuel Onn"]
+    id: "https://doi.org/10.1080/00029890.1997.11990616"
+    type: "paper"
+    relationship: "background"
+    note: "Signed products of determinants for row placements."
+    author_endorsement: "not-contacted"
+  - title: "On the Number of Even and Odd Latin Squares of Order p + 1"
+    authors: ["Arthur A. Drisko"]
+    id: "https://doi.org/10.1006/aima.1997.1623"
+    type: "paper"
+    relationship: "background"
+    note: "The reduced signed count needed here is proved within the Lean development."
+    author_endorsement: "not-contacted"
+  - title: "Rota’s basis conjecture in dimension and characteristic p"
+    authors: ["Eren Ercan"]
+    id: "https://arxiv.org/abs/2612.11136v1"
+    location: "Theorems A and B"
+    type: "paper"
+    relationship: "background"
+    note: "Motivation for the marked sums. The characteristic-p theorem there has rank p."
+    author_endorsement: "not-contacted"
+  - title: "Linear saturation for Rota’s basis conjecture in every rank, and two copies in almost every even rank"
+    authors: ["Eren Ercan"]
+    id: "https://arxiv.org/abs/2612.11180"
+    type: "paper"
+    relationship: "background"
+    note: "Comparison with multiple-use and prescribed-label results."
+    author_endorsement: "not-contacted"
+  - title: "An exchange property of matroid"
+    authors: ["Wendy Chan"]
+    id: "https://www.sciencedirect.com/science/article/pii/0012365X94000713"
+    type: "paper"
+    relationship: "background"
+    note: "Classical offline rank three. The Lean proof uses a direct vector argument."
+    author_endorsement: "not-contacted"
+  - title: "A SAT Attack on Rota’s Basis Conjecture"
+    authors: ["Markus Kirchweger", "Manfred Scheucher", "Stefan Szeider"]
+    id: "https://doi.org/10.4230/LIPIcs.SAT.2022.4"
+    type: "paper"
+    relationship: "background"
+    note: "Offline rank four for matroids."
+    author_endorsement: "not-contacted"
+related_formalizations:
+  - id: "https://github.com/Svyable/500/tree/66a3ac10ec5550137e9a09e5691edcc7ba56f157/novel/476-prime-successor"
+    relationship: "builds-on"
+    note: "Full module port of the proofs merged in PRs 31 and 40 with two public wrappers."
+  - id: "https://github.com/Svyable/500/tree/4b624c5852450af011e256f27691cba652b8639f/novel/476-three-marks"
+    relationship: "builds-on"
+    note: "Earlier rank-six project. Transfer, Marks and Freeze are included here."
+  - id: "https://github.com/google-deepmind/formal-conjectures/blob/dafc97c41c5b3807281840878d096534769e7876/FormalConjectures/Wikipedia/RotaBasisConjecture.lean"
+    relationship: "adapts"
+    note: "The offline claim specializes the existing open vector-space formulation."
+status:
+  scope: >-
+    Online for all odd primes p and offline for all primes p in dimension
+    p + 1 over every field of characteristic p. No general matroid claim,
+    online characteristic-two claim or running-time bound. The proof counts
+    exclude the two statement holes in Challenge.lean.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+automation:
+  methods:
+    - method: "agent"
+      models: ["ChatGPT", "GPT-6"]
+      framework: "Human-directed AI-assisted mathematical research and formalization"
+      tool_setup: "Lean 4.36.0, Mathlib, Lean kernel, Lean4Lean, GitHub Actions, Comparator"
+      prompting_notes: >-
+        Close the determinant-to-contraction gap, remove lookahead,
+        verify standard axioms and prepare the two unconditional results.
+  notes: >-
+    Sven Hardy Benson directed the research and verification goals.
+    AI agents contributed substantially to mathematical arguments, Lean
+    proofs, verification, priority searches and documentation. Full cost
+    and model histories were not tracked.
+fidelity:
+  divergences: >-
+    The public online game uses Option (ZMod p) to index p + 1 positions.
+    It represents ordered bases by invertible row matrices and permits an
+    adaptive order of arrival. The offline variant uses finite rank and
+    row independence. The earlier written three-row argument is strengthened
+    by the online theorem. Known small ranks are distinguished in PRIORITY.md.
+review:
+  status: "self-assessed"
+  reviewers: []
+  notes: >-
+    Quantifier and source checks by the development agent. Exact merge
+    replays are linked in PRIORITY.md. No independent human peer review
+    or mathematical priority claim.
+alignment:
+  namespace: "RotaBasisConjecture"
+  statements:
+    - source: "Online Rota with no lookahead"
+      lean: "RotaBasisConjecture.rota_basis_conjecture.variants.online_prime_add_one"
+      module: "Challenge"
+      status: "proved"
+    - source: "Offline vector-space formulation for every prime"
+      lean: "RotaBasisConjecture.rota_basis_conjecture.variants.prime_add_one"
+      module: "Challenge"
+      status: "proved"

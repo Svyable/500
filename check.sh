@@ -22,6 +22,7 @@ names=(PrimeRota.rota PrimeRota.prime_add_one PrimeRota.Two.no_lookahead
        RotaBasisConjecture.rota_basis_conjecture.variants.online_prime_add_one)
 {
   echo 'import Solution'
+  echo 'set_option pp.width 500'
   for n in "${names[@]}"; do echo "#print axioms $n"; done
 } > "$work/Audit.lean"
 lean -DwarningAsError=true "$work/Audit.lean" | tee "$work/log"
