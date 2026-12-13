@@ -51,3 +51,9 @@ See `docs/ALIGNMENT.md` and `data/kills.csv`.
 [Eleven points in the unit square](novel/460-heilbronn-11/) has Lean proofs of Goldberg’s
 attained 1/27 minimum and local uniqueness, plus a separate integer search over
 neighborhoods of a 13 × 19 grid. Global optimality remains open here.
+
+## Atlas 320 · Projective planes
+
+[The ternary obstruction](novel/320-plane12/) excludes an incidence class of
+degree-three maximal arcs in order 12. Lean checks the secant argument and
+a weighted class-cover obstruction. The general existence question remains open.
