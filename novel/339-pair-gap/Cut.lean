@@ -1,4 +1,8 @@
-import Gap
+module
+
+public import Gap
+
+@[expose] public section
 
 namespace MatchingGap
 open Finset

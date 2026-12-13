@@ -1,9 +1,13 @@
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Algebra.Order.Field.Rat
-import Mathlib.Data.Finset.Powerset
-import Mathlib.Data.Finset.Range
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Data.Nat.Choose.Basic
+module
+
+public import Mathlib.Algebra.BigOperators.Ring.Finset
+public import Mathlib.Algebra.Order.Field.Rat
+public import Mathlib.Data.Finset.Powerset
+public import Mathlib.Data.Finset.Range
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Data.Nat.Choose.Basic
+
+@[expose] public section
 
 /-!
 A negative answer to Question 6.2 of Bence-Muk, arXiv:2612.17085v1.
