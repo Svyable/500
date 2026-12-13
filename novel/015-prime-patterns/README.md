@@ -4,6 +4,14 @@ All seven ProofAtlas ranks below remain open here. This directory proves
 finite theorems and implications in Lean 4.36.0. No prime distribution
 hypothesis is assumed for the completion, packing or separation results.
 
+## A larger admissible pattern
+
+[Window capacities and near hits](FRONTIER.md) gives a general interval
+min–max theorem and a 12,464-offset admissible pattern. The resulting
+deletion rate is 225/12,464. The same rate applies to actual misses under
+#391. The note separates the formal phase restriction through 97 from a
+written counting argument with integer checks through 599.
+
 ## Sharp packing for the 447 offsets
 
 Write H for the 447-element admissible set in [1,3159] reproduced in
@@ -25,7 +33,7 @@ as the ambient set at each such prime. Thus any two starts agree modulo
 
 Since P exceeds 3158, intersecting translates are identical. This limits
 the strategy of overlapping translates of this fixed H. It leaves open
-other dense patterns and joint constraints between different patterns.
+other dense patterns and joint constraints, studied in [the sequel](FRONTIER.md).
 
 In addition, every x ≥ 0 with x+H entirely prime satisfies x mod P = B, where
 
@@ -111,9 +119,10 @@ Only numerical data are used. No external proof code was copied. No
 priority claim is made for the new formal statements.
 
 Run `bash check.sh` here. The clean build uses the pinned Mathlib
-revision, warnings as errors, the original board file, 27 named axiom
+revision, warnings as errors, the original board file, 55 named axiom
 checks, kernel replay, and an export for Lean4Lean. Python regenerates
 the data and tests mutations under normal and optimized execution.
 Lean checks the 447 offsets, their admissibility and π(3159) ≤ 446
-directly. The independent Python sieve checks equality. No Comparator
+directly. It also checks the 12,464 offsets and π(130951) ≤ 12239.
+The independent Python sieve checks both equalities. No Comparator
 verdict or resolution of a ranked problem is claimed.

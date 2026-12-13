@@ -1,5 +1,6 @@
 import Rigid
 import Frontier
+import Incidence
 import ElementaryStatements
 
 namespace PrimePatterns
@@ -47,6 +48,7 @@ theorem nearFull_twin (h : NearFull) : ProofAtlas500.TwinPrime :=
 #print axioms PrimePatterns.Intervals.ratio_iff
 #print axioms PrimePatterns.Intervals.subadditive_iff
 #print axioms PrimePatterns.Gain.legal_barrier
+#print axioms PrimePatterns.Incidence.moment
 #print axioms PrimePatterns.Gain.amplify
 #print axioms PrimePatterns.Gain.barrier
 #print axioms PrimePatterns.Phase.lower_bound

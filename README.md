@@ -84,4 +84,6 @@ the exact cost of adding offsets with specified residue counts and the
 sharp packing bound for translates of a 447-point admissible tuple.
 The qualitative prime tuple conjecture is equivalent to a uniform
 condition allowing a small fraction of failed primality tests.
+[Interval capacities](novel/015-prime-patterns/FRONTIER.md) gives an
+exact deletion theorem and a 12,464-point pattern with a surplus of 225.
 All seven ranked questions remain open here.
