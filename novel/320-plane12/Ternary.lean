@@ -589,4 +589,147 @@ theorem profile_cases : ∀ a b c : Fin 6,
 
 #print axioms profile_cases
 
+/-- A projection of the weighted class incidence matrix onto one group.
+Each split is into one colour and its complement. A middle histogram
+also carries the minority-intersection data of the nine-point group. -/
+structure Palette (M : Measure P) (I : L → P → ℤ) (t : P → ℤ) where
+  code : Fin 6
+  cell : Fin 3 → Finset L
+  rest : Fin 3 → Finset L
+  charge : P → ℤ
+  size : ∀ j, (cell j).card = freq code j
+  complement : ∀ j, (cell j).card + (rest j).card = 12
+  split : ∀ i ∈ M.pts, ∀ j, load I (cell j) i + load I (rest j) i = t i
+  single : ∀ i ∈ M.pts, t i = 1 → ∀ j, load I (cell j) i = 1 → charge i % 3 = j.val
+  attained : ∀ i ∈ M.pts, t i = 1 → ∃ j, load I (cell j) i = 1
+  rotate : mid code → ∃ (F : Packet L) (d : ℤ),
+    Regular M I t F ∧ (∀ S, Member F S → ∃ j, S = cell j) ∧
+    ∀ i ∈ M.pts, (charge i - (load I F.U i - load I F.V i + d*t i)) % 3 = 0
+
+namespace Palette
+variable {R S T : Palette M I t}
+
+def Piece (R : Palette M I t) (s : Finset L) : Prop :=
+  ∃ j, s = R.cell j ∨ s = R.rest j
+
+def Across (R S : Palette M I t) : Prop :=
+  ∀ U V, R.Piece U → S.Piece V → ∀ l ∈ U, ∀ k ∈ V, dot M (I l) (I k) = M.scale
+
+theorem Across.flip (h : R.Across S) : S.Across R := by
+  intro U V u v l hl k hk
+  rw [← h V U v u k hk l hl]
+  unfold dot
+  simp only [mul_comm]
+
+private theorem tag (a b c : Fin 3)
+    (h : ((a.val : ℤ) + b.val + c.val) % 3 = 0) : needed a b = c := by
+  apply Fin.ext
+  change (6 - a.val - b.val) % 3 = c.val
+  omega
+
+def Balanced (R S T : Palette M I t) : Prop :=
+  ∀ i ∈ M.pts, (R.charge i + S.charge i + T.charge i) % 3 = 0
+
+theorem test_of (nn : ∀ l i, 0 ≤ I l i)
+    (hm : ∀ l, mass M (I l) = 10*M.scale)
+    (rs : R.Across S) (rt : R.Across T) (h : R.Balanced S T) :
+    test R.code S.code T.code = true := by
+  unfold test
+  apply decide_eq_true
+  intro a b ha
+  let c := needed a b
+  obtain ⟨l, hl⟩ := Finset.card_pos.mp (show 0 < (R.cell a).card by rw [R.size]; exact ha)
+  have u := rs (R.cell a) (S.cell b) ⟨a, Or.inl rfl⟩ ⟨b, Or.inl rfl⟩ l hl
+  have v := rt (R.cell a) (T.rest c) ⟨a, Or.inl rfl⟩ ⟨c, Or.inr rfl⟩ l hl
+  have v' := rt (R.cell a) (T.cell c) ⟨a, Or.inl rfl⟩ ⟨c, Or.inl rfl⟩ l hl
+  have moment : dot M (I l) t = 12 * M.scale := by
+    have decomp : dot M (I l) t = dot M (I l) (load I (T.cell c)) +
+        dot M (I l) (load I (T.rest c)) := by
+      unfold dot mass
+      rw [← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun i hi => ?_
+      dsimp only
+      rw [← T.split i hi c]
+      ring
+    have aux (B : Finset L) (hb : ∀ k ∈ B, dot M (I l) (I k) = M.scale) :
+        dot M (I l) (load I B) = (B.card : ℤ) * M.scale := by
+      unfold dot mass load
+      simp only [Finset.mul_sum]
+      rw [Finset.sum_comm]
+      exact (Finset.sum_congr rfl hb).trans (by simp)
+    rw [decomp, aux _ v', aux _ v, ← add_mul, ← Nat.cast_add, T.complement]
+    norm_num
+  have hb : (S.cell b).card + (T.rest c).card ≤ 16 := by
+    apply singleton_bound l _ _ (hm l) u v moment
+    intro i hi nz
+    have pos (B : Finset L) : 0 ≤ load I B i := Finset.sum_nonneg fun k _ => nn k i
+    have hu := Finset.single_le_sum (f := fun k => I k i) (fun k _ => nn k i) hl
+    change I l i ≤ load I (R.cell a) i at hu
+    have hn := nn l i
+    have er := R.split i hi a
+    have es := S.split i hi b
+    have et := T.split i hi c
+    have ar := pos (R.rest a)
+    have bs := pos (S.rest b)
+    have ct := pos (T.cell c)
+    refine ⟨hn, by omega, by omega, by omega, ?_⟩
+    intro ht
+    by_cases hx : load I (S.cell b) i = 1
+    · have hr := R.single i hi ht a (by omega)
+      have hs := S.single i hi ht b hx
+      obtain ⟨k, hk⟩ := T.attained i hi ht
+      have hv := T.single i hi ht k hk
+      have g := h i hi
+      have eq : c = k := tag a b k (by omega)
+      rw [← eq] at hk
+      omega
+    · omega
+  have hs := S.size b
+  have htc := T.complement c
+  have hts := T.size c
+  change freq S.code b ≤ freq T.code c + 4
+  omega
+
+private theorem packets {D E : Packet L} (h : R.Across S)
+    (hd : ∀ U, Member D U → ∃ j, U = R.cell j)
+    (he : ∀ V, Member E V → ∃ j, V = S.cell j) : Cross M I D E := by
+  intro U V hu hv
+  obtain ⟨i, hi⟩ := hd U hu
+  obtain ⟨j, hj⟩ := he V hv
+  exact h U V ⟨i, Or.inl hi⟩ ⟨j, Or.inl hj⟩
+
+/-- For the six histogram types, every class cover forces all internal
+lines to have colour sum zero, just like the transverse lines. -/
+theorem flat (nn : ∀ l i, 0 ≤ I l i)
+    (hm : ∀ l, mass M (I l) = 10*M.scale) (ht : ∀ i ∈ M.pts, 0 ≤ t i ∧ t i ≤ 3)
+    (rs : R.Across S) (rt : R.Across T) (st : S.Across T) (h : R.Balanced S T) :
+    R.code = 0 ∧ S.code = 0 ∧ T.code = 0 := by
+  have cases := profile_cases R.code S.code T.code (by
+    simp only [Bool.and_eq_true]
+    exact ⟨⟨⟨⟨⟨test_of nn hm rs rt h,
+      test_of nn hm st rs.flip (by intro i hi; have := h i hi; omega)⟩,
+      test_of nn hm rt.flip st.flip (by intro i hi; have := h i hi; omega)⟩,
+      test_of nn hm rt rs (by intro i hi; have := h i hi; omega)⟩,
+      test_of nn hm rs.flip st (by intro i hi; have := h i hi; omega)⟩,
+      test_of nn hm st.flip rt.flip (by intro i hi; have := h i hi; omega)⟩)
+  rcases cases with g | ⟨r,s,u⟩
+  · exact g
+  obtain ⟨A,a,ha,eA,qA⟩ := R.rotate r
+  obtain ⟨B,b,hb,eB,qB⟩ := S.rotate s
+  obtain ⟨C,c,hc,eC,qC⟩ := T.rotate u
+  exfalso
+  apply no_regular_cover hm ht ha hb hc (packets rs eA eB) (packets rt eA eC)
+    (packets st eB eC) (a+b+c)
+  intro i hi
+  have f := h i hi
+  have g := qA i hi
+  have j := qB i hi
+  have k := qC i hi
+  rw [add_mul, add_mul]
+  unfold residue
+  omega
+
+#print axioms flat
+end Palette
+
 end ProofAtlas500.Plane12
