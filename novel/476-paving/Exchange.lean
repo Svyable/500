@@ -86,12 +86,24 @@ def Solved (S : Finset ι) (B : ι → Finset α) (G : ι → Finset α → Prop
 def SmallIndependent (M : Matroid α) (n : ℕ) :=
   ∀ X : Finset α, (↑X : Set α) ⊆ M.E → X.card < n → M.Indep ↑X
 
-/-- On a ground type consisting entirely of matroid elements, paving
-implies the deletion rule. -/
-theorem paving_flex (M : Matroid α) (n : ℕ) (ground : M.E = Set.univ)
+/-- Sets outside the ground play no role in a layout. This extension keeps
+the exchange predicate total even if the ambient type contains other points. -/
+def accepts (M : Matroid α) (W : Finset α) := (↑W : Set α) ⊆ M.E → M.IsBase ↑W
+
+theorem paving_flex (M : Matroid α) (n : ℕ)
     (small : SmallIndependent M n) {B : Finset α} (base : M.IsBase ↑B) (sz : B.card = n) :
-    Flex (fun W : Finset α => M.IsBase (↑W : Set α)) := by
-  intro W hw x y z hx hy ne hz
+    Flex (accepts M) := by
+  intro W valid x y z hx hy ne hz
+  by_cases gx : (↑(insert z (W.erase x)) : Set α) ⊆ M.E
+  case neg => exact .inl (fun h => (gx h).elim)
+  by_cases gy : (↑(insert z (W.erase y)) : Set α) ⊆ M.E
+  case neg => exact .inr (fun h => (gy h).elim)
+  have ground : (↑W : Set α) ⊆ M.E := by
+    intro u hu
+    by_cases e : u = x
+    · exact gy (mem_insert_of_mem (mem_erase.mpr ⟨by grind,hu⟩))
+    exact gx (mem_insert_of_mem (mem_erase.mpr ⟨e,hu⟩))
+  have hw := valid ground
   have size {U : Set α} (h : M.IsBase U) : U.ncard = n := by
     rw [h.ncard_eq_ncard_of_isBase base, Set.ncard_coe_finset, sz]
   have cw : W.card = n := by simpa using size hw
@@ -106,7 +118,11 @@ theorem paving_flex (M : Matroid α) (n : ℕ) (ground : M.E = Set.univ)
     unfold T
     rw [card_insert_of_notMem zt,card_erase_of_mem hy',card_erase_of_mem hx,cw]
     omega
-  have ht := small T (by rw [ground]; exact Set.subset_univ _) (by omega)
+  have ht := small T (by
+    intro u hu
+    rcases mem_insert.mp hu with rfl|he
+    · exact gx (mem_insert_self _ _)
+    exact ground (mem_of_mem_erase (mem_of_mem_erase he))) (by omega)
   obtain ⟨a,ha,hi⟩ := ht.exists_insert_of_not_isBase (fun eq => by
     have h := size eq
     rw [Set.ncard_coe_finset] at h
@@ -124,11 +140,13 @@ theorem paving_flex (M : Matroid α) (n : ℕ) (ground : M.E = Set.univ)
       mem_erase.mpr ⟨by tauto,aw⟩⟩))
   rcases cases with rfl|rfl
   · right
+    intro _
     convert full using 1
     ext u
     simp [T]
     grind
   · left
+    intro _
     convert full using 1
     ext u
     simp [T]

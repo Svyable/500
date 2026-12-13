@@ -22,7 +22,8 @@ compile Exchange
 error=0
 compile Triples || error=1
 compile Induction || error=1
-if [[ $error != 0 ]]; then exit 1; fi
 compile Certificate
+compile Three || error=1
+if [[ $error != 0 ]]; then exit 1; fi
 "$bin/leanchecker" Certificate
 echo "Rank-three propositional proof replayed"

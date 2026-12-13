@@ -62,14 +62,14 @@ theorem partial_star (H : Instance S B G) (big : 3 ≤ S.card) {p : ι} (hp : p 
       exact congrArg (insert z) (image_congr (fun j hj => Function.update_of_ne (fresh j hj) _ _))
     refine ⟨Function.update a i v, Function.update b i w, ?_, ?_, ?_⟩
     · intro j hj k hk eq
-      rcases mem_insert.mp hj with rfl|hj <;> rcases mem_insert.mp hk with rfl|hk
-      · rfl
-      · rw [Function.update_self,Function.update_of_ne (fresh k hk)] at eq
-        exact (free (mem_image.mpr ⟨k,hk,eq.symm⟩)).elim
-      · rw [Function.update_self,Function.update_of_ne (fresh j hj)] at eq
-        exact (free (mem_image.mpr ⟨j,hj,eq⟩)).elim
-      · rw [Function.update_of_ne (fresh j hj),Function.update_of_ne (fresh k hk)] at eq
-        exact inj hj hk eq
+      rcases mem_insert.mp hj with hje|hj' <;> rcases mem_insert.mp hk with hke|hk'
+      · exact hje.trans hke.symm
+      · rw [hje,Function.update_self,Function.update_of_ne (fresh k hk')] at eq
+        exact (free (mem_image.mpr ⟨k,hk',eq.symm⟩)).elim
+      · rw [hke,Function.update_self,Function.update_of_ne (fresh j hj')] at eq
+        exact (free (mem_image.mpr ⟨j,hj',eq⟩)).elim
+      · rw [Function.update_of_ne (fresh j hj'),Function.update_of_ne (fresh k hk')] at eq
+        exact inj hj' hk' eq
     · intro j hj
       rcases mem_insert.mp hj with rfl|hj
       · simp only [Function.update_self]; exact ⟨vp,hw,gi⟩
@@ -85,7 +85,7 @@ theorem partial_star (H : Instance S B G) (big : 3 ≤ S.card) {p : ι} (hp : p 
 /-- Remove one completed column. Each other column reserves its element
 of row p. The corresponding row loses exactly the element sent to p. -/
 theorem step (H : Instance S B G) (big : 4 ≤ S.card) {p : ι} (hp : p ∈ S)
-    (ih : ∀ B' G', Instance (S.erase p) B' G' → Solved (S.erase p) B' G') :
+    (ih : ∀ (B' : ι → Finset α) (G' : ι → Finset α → Prop), Instance (S.erase p) B' G' → Solved (S.erase p) B' G') :
     Solved S B G := by
   let T := S.erase p
   obtain ⟨a,b,inj,ok,g⟩ := partial_star H (by omega) hp T (by exact subset_rfl)
