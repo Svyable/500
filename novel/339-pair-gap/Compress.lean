@@ -115,6 +115,7 @@ theorem compress_free (hx : x ∈ V) (hi : i ∈ V) (hf : Free F V r) :
 
 def MaxTail (V T : Edge) (r M : ℕ) (A : Layer) : Prop :=
   ∀ F : Edge → Prop, Free F V r → M < (takeLayer V r F).card →
+    A ⊆ takeLayer T r F →
     (takeLayer T r F).card ≤ A.card
 
 /-- Every selected single extension in any completion of a maximal
@@ -130,7 +131,7 @@ theorem force (hx : x ∈ V) (out : x ∉ T) (tv : T ⊆ V) {M : ℕ}
     intro e he
     obtain ⟨s,f⟩ := mem_filter.mp he
     exact mem_filter.mpr ⟨s,by rw [compress,ite_eq_right (notMem_mono (mem_powersetCard.mp s).1 out)]; exact Or.inl f⟩
-  rw [eq_of_subset_of_card_le sub z]
+  rw [eq_of_subset_of_card_le sub (z sub)]
   obtain ⟨s,c⟩ := mem_powersetCard.mp su
   have inT := insert_subset hi s
   refine mem_filter.mpr ⟨mem_powersetCard.mpr ⟨inT,by rw [card_insert_of_notMem iu,c]⟩,?_⟩
@@ -145,7 +146,7 @@ theorem force (hx : x ∈ V) (out : x ∉ T) (tv : T ⊆ V) {M : ℕ}
 def ClosedTail (T : Edge) (k : ℕ) (A : Layer) : Prop :=
   ∀ u ∈ avail T (k+1) A, ∀ i ∈ T, i ∉ u → insert i u ∈ A
 
-private theorem no_links (size : T.card = 3*(k+1)+2) (sub : A ⊆ T.powersetCard (k+2))
+theorem no_links (size : T.card = 3*(k+1)+2) (sub : A ⊆ T.powersetCard (k+2))
     (ok : S ⊆ avail T (k+1) A)
     (full : ∀ u ∈ S, ∀ i ∈ T, i ∉ u → insert i u ∈ A) :
     nbr (avail T (k+1) A) A S = ∅ := by
@@ -237,7 +238,7 @@ theorem closed_iff (hx : x ∉ T) (hy : y ∉ T) (ne : x ≠ y)
     obtain ⟨s,nb⟩ := mem_filter.mp hb
     have sub := mem_powerset.mp s
     have best : MaxTail (insert x (insert y T)) T (k+2) M B := by
-      intro G hg bg
+      intro G hg bg _
       exact largest _ (mem_filter.mpr ⟨mem_powerset.mpr (filter_subset _ _),
         fun bound => (not_le.mpr bg) (bound G hg rfl)⟩)
     have cl := maximal_closed hx hy ne size sub best nb

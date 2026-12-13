@@ -9,9 +9,10 @@ lake exe cache get Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.Algebra.Orde
   Mathlib.Data.Finset.Powerset Mathlib.Data.Finset.Range \
   Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Data.Nat.Choose.Basic \
   Mathlib.Data.Fintype.Pi Mathlib.Data.Fintype.Sum Mathlib.Combinatorics.Hall.Finite
-lake --wfail build Gap Cut Frame Balance Cycles Pairs Charge Barrier Cover Hall Defect Compress Shadow
+lake --wfail build Gap Cut Frame Balance Cycles Pairs Charge Barrier Cover Hall Defect Compress Shadow Excess Descent
 lake env bash audit.sh
 python3 -O replay.py
 python3 -O replay_both.py
 python3 -O replay_charge.py
 python3 -O replay_hall.py
+python3 -O replay_excess.py

@@ -41,7 +41,7 @@ theorem nbr_sub : nbr U A S ⊆ U := fun _ h => (mem_nbr.mp h).1
 noncomputable def takeLayer (T : Edge) (r : ℕ) (F : Edge → Prop) :=
   (T.powersetCard r).filter F
 
-private theorem layer_split (hx : x ∉ T) (hy : y ∉ T) (ne : x ≠ y) (k : ℕ)
+theorem layer_split (hx : x ∉ T) (hy : y ∉ T) (ne : x ≠ y) (k : ℕ)
     (F : Edge → Prop) :
     (takeLayer (insert x (insert y T)) (k+2) F).card =
     (takeLayer T (k+2) F).card +

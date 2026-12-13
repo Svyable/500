@@ -1,6 +1,6 @@
 name = "MatchingGap"
 version = "0.1.0"
-defaultTargets = ["Barrier", "Cover", "Shadow"]
+defaultTargets = ["Barrier", "Cover", "Descent"]
 
 [leanOptions]
 autoImplicit = false
@@ -49,3 +49,9 @@ name = "Compress"
 
 [[lean_lib]]
 name = "Shadow"
+
+[[lean_lib]]
+name = "Excess"
+
+[[lean_lib]]
+name = "Descent"

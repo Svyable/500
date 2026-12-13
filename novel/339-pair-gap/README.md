@@ -6,6 +6,15 @@ has objective strictly larger than the two-star. Lean checks the point,
 the exact objective and a four-edge inequality separating it from
 integral shifted families. The Erdős Matching Conjecture remains open.
 
+## Sharp excess and rank descent
+
+[Two equivalent formulations and rank descent](Excess.md) connects
+the open sharp estimate to a forbidden-pair problem. Lean proves
+that any counterexample above the base size yields a closed tail
+violating the exact inequality while meeting both lower-rank
+thresholds. A separate integer computation covers shifted
+rules determined by seven vertices.
+
 ## Exact integral reduction
 
 [The shadow inequality](Shadow.md) is equivalent in Lean to the
@@ -131,9 +140,9 @@ remains unproved.
 
 Run `bash check.sh` in this directory with elan and Python 3.
 Lean 4.36.0 and Mathlib fc4f59e577feb1a4956671bc04ac18aaaf8cd842
-are pinned. The script builds thirteen modules with warnings as errors,
-audits seventy-three declarations against the three standard axioms,
-runs leanchecker on all thirteen modules and executes the Python replays.
+are pinned. The script builds fifteen modules with warnings as errors,
+audits eighty-three declarations against the three standard axioms,
+runs leanchecker on all fifteen modules and executes the Python replays.
 The proof is self-contained over Mathlib. It reuses the published
 LP specification and imports no external certificate or proof claims.
 

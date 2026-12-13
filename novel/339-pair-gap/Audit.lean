@@ -1,4 +1,4 @@
-import Shadow
+import Descent
 import Barrier
 import Cover
 
@@ -75,3 +75,13 @@ import Cover
 #print axioms MatchingGap.Hall.safe_mono
 #print axioms MatchingGap.Hall.lower_free
 #print axioms MatchingGap.Hall.rank_step
+#print axioms MatchingGap.Hall.no_links
+#print axioms MatchingGap.Hall.reform
+#print axioms MatchingGap.Hall.sharp_iff_charge
+#print axioms MatchingGap.Hall.sharp_iff_live
+#print axioms MatchingGap.Hall.sharp_iff_avoid
+#print axioms MatchingGap.Hall.extend
+#print axioms MatchingGap.Hall.zero
+#print axioms MatchingGap.Hall.one
+#print axioms MatchingGap.Hall.descent
+#print axioms MatchingGap.Hall.all_of_excess
