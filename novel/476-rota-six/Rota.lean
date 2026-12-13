@@ -657,6 +657,42 @@ private theorem mem_first {a : Prefix} {u : Point} :
     · exact .inr (.inr (.inl rfl))
     · exact .inr (.inr (.inr rfl))
 
+private theorem refill (hr : Rows M) {a : Prefix} {r : Fin 4}
+    {x z : I} (ne : x ≠ z)
+    (hi : M.Indep (insert (4,x) (insert (4,z) (first a \ {entry a r})))) :
+    ∃ t : I, M.IsBase (insert (4,x) (insert (4,z) (first (Function.update a r t)))) := by
+  let J := insert (4,x) (insert (4,z) (first a \ {entry a r}))
+  have ji : M.Indep J := hi
+  have jc : J.ncard = 5 := by
+    have hcount : (first a).ncard = 4 := by simp +decide [first]
+    have h4 (w : I) : (4,w) ∉ first a := by simp +decide [first]
+    unfold J
+    rw [Set.ncard_insert_of_notMem,Set.ncard_insert_of_notMem,
+      Set.ncard_sdiff_singleton_of_mem (mem_first.mpr ⟨r,rfl⟩),hcount]
+    · exact fun h => h4 z h.1
+    · intro h
+      rcases Set.mem_insert_iff.mp h with h|h
+      · exact ne (congrArg Prod.snd h)
+      exact h4 x h.1
+  obtain ⟨t,ht⟩ := addRow hr ji (by omega) (idx r)
+  refine ⟨t,full hr (ht.subset ?_) (by simp +decide [first,ne])⟩
+  intro u hu
+  simp only [Set.mem_insert_iff] at hu
+  rcases hu with rfl|rfl|hu
+  · simp [J]
+  · simp [J]
+  obtain ⟨i,rfl⟩ := mem_first.mp hu
+  by_cases hi : i = r
+  · subst i
+    simp [entry]
+  have eq : entry (Function.update a r t) i = entry a i := by simp [entry,hi]
+  rw [eq]
+  refine Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _
+    ⟨mem_first.mpr ⟨i,rfl⟩,?_⟩))
+  intro hn
+  have e' : idx i = idx r := congrArg Prod.fst (Set.mem_singleton_iff.mp hn)
+  exact hi (Fin.ext (congrArg (fun u : I => u.val) e'))
+
 /-- Keep three of the four prefix entries, even with a prescribed pair
 from row 4. Only one of the first four rows can require a replacement. -/
 theorem one_change (hr : Rows M) {x z y : I} {a : Prefix} (ne : x ≠ z)
@@ -699,35 +735,7 @@ theorem one_change (hr : Rows M) {x z y : I} {a : Prefix} (ne : x ≠ z)
   let J := insert (4,x) (insert (4,z) (first a \ {entry a r}))
   have ji : M.Indep J := hk.indep.subset
     (Set.insert_subset_iff.mpr ⟨hx,Set.insert_subset_iff.mpr ⟨hz,hr'⟩⟩)
-  have jc : J.ncard = 5 := by
-    have hcount : (first a).ncard = 4 := by simp +decide [first]
-    have h4 (w : I) : (4,w) ∉ first a := by simp +decide [first]
-    unfold J
-    rw [Set.ncard_insert_of_notMem,Set.ncard_insert_of_notMem,
-      Set.ncard_sdiff_singleton_of_mem (mem_first.mpr ⟨r,rfl⟩),hcount]
-    · exact fun h => h4 z h.1
-    · intro h
-      rcases Set.mem_insert_iff.mp h with h|h
-      · exact ne (congrArg Prod.snd h)
-      exact h4 x h.1
-  obtain ⟨t,ht⟩ := addRow hr ji (by omega) (idx r)
-  refine ⟨r,t,full hr (ht.subset ?_) (by simp +decide [first,ne])⟩
-  intro u hu
-  simp only [Set.mem_insert_iff] at hu
-  rcases hu with rfl|rfl|hu
-  · simp [J]
-  · simp [J]
-  obtain ⟨i,rfl⟩ := mem_first.mp hu
-  by_cases hi : i = r
-  · subst i
-    simp [entry]
-  have eq : entry (Function.update a r t) i = entry a i := by simp [entry,hi]
-  rw [eq]
-  refine Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _
-    ⟨mem_first.mpr ⟨i,rfl⟩,?_⟩))
-  intro hn
-  have e' : idx i = idx r := congrArg Prod.fst (Set.mem_singleton_iff.mp hn)
-  exact hi (Fin.ext (congrArg (fun u : I => u.val) e'))
+  exact ⟨r,refill (a := a) (r := r) hr ne ji⟩
 
 #print axioms one_change
 
@@ -925,31 +933,78 @@ theorem two_open {D : I → Board} {f g v : Word} {c k x z u w : I}
 #print axioms two_open
 
 
+private theorem fresh (hr : Rows M) {J : Set Point} (hi : M.Indep J)
+    (hc : J.ncard < 6) : ∃ x : I, (4,x) ∉ J ∧ M.Indep (insert (4,x) J) := by
+  obtain ⟨e,he,h⟩ := hi.exists_insert_of_not_isBase (fun b => hc.ne (six hr b)) (hr 4)
+  obtain ⟨x,rfl⟩ := he.1
+  exact ⟨x,he.2,h⟩
+
+/-- Freeze any three entries. Augment them with three X entries.
+Two of those must have the same bit, even for an unbalanced colouring. -/
+theorem frozen_three (hr : Rows M) {a : Prefix} (r : Fin 4) (f : Word)
+    (ind : M.Indep (first a)) : ∃ x z t : I, x ≠ z ∧ f x = f z ∧
+      M.IsBase (insert (4,x) (insert (4,z) (first (Function.update a r t)))) := by
+  let J := first a \ {entry a r}
+  have jc : J.ncard = 3 := by
+    unfold J
+    rw [Set.ncard_sdiff_singleton_of_mem (mem_first.mpr ⟨r,rfl⟩)]
+    simp +decide [first]
+  have ji : M.Indep J := ind.subset Set.sdiff_subset
+  obtain ⟨x,hx,ix⟩ := fresh hr ji (by omega)
+  obtain ⟨z,hz,iz⟩ := fresh hr ix (by rw [Set.ncard_insert_of_notMem hx,jc]; decide)
+  obtain ⟨w,hw,iw⟩ := fresh hr iz (by
+    rw [Set.ncard_insert_of_notMem hz,Set.ncard_insert_of_notMem hx,jc]; decide)
+  have zx : z ≠ x := by intro h; exact hz (by simp [h])
+  have wx : w ≠ x := by intro h; exact hw (by simp [h])
+  have wz : w ≠ z := by intro h; exact hw (by simp [h])
+  have tri : f z = f x ∨ f w = f x ∨ f w = f z := by
+    cases f z <;> cases f w <;> cases f x <;> decide
+  rcases tri with eq|eq|eq
+  · obtain ⟨t,b⟩ := refill (a := a) (r := r) hr zx iz
+    exact ⟨z,x,t,zx,eq,b⟩
+  · have h : M.Indep (insert (4,w) (insert (4,x) J)) := by
+      apply iw.subset
+      intro e he
+      simp only [Set.mem_insert_iff] at he ⊢
+      grind
+    obtain ⟨t,b⟩ := refill (a := a) (r := r) hr wx h
+    exact ⟨w,x,t,wx,eq,b⟩
+  · have h : M.Indep (insert (4,w) (insert (4,z) J)) := by
+      apply iw.subset
+      intro e he
+      simp only [Set.mem_insert_iff] at he ⊢
+      grind
+    obtain ⟨t,b⟩ := refill (a := a) (r := r) hr wz h
+    exact ⟨w,z,t,wz,eq,b⟩
+
+#print axioms frozen_three
+
 /-- For a fixed pivot, it suffices to keep all Y entries usable at the
 pivot and some X entry from every triple usable at the swap partner.
 No block condition on either modified board is needed. -/
-def Usable (M : Matroid Point) (L : Layout) (c : I) : Prop :=
-  ∀ (r : Fin 4) (k : I), c ≠ k →
+def Usable (M : Matroid Point) (L : Layout) (c : I) (r : Fin 4) : Prop :=
+  ∀ (k : I), c ≠ k →
     (∀ y, ∃ x, boards M (twist L c r k) c x y) ∧
     (∀ f : Word, balanced f → ∀ b : Bool, ∃ u w, f u = b ∧ boards M (twist L c r k) k u w)
 
-theorem repair_usable (hr : Rows M) (L : Layout) (c : I)
-    (blocks : ∀ j, Blocks (boards M L j)) (useful : Usable M L c) :
-    ∃ r k, Done (boards M (twist L c r k)) := by
-  have orig (r) : twist L c r c = L := by
+theorem repair_usable (hr : Rows M) (L : Layout) (c : I) (r : Fin 4)
+    (blocks : ∀ j, Blocks (boards M L j)) (useful : Usable M L c r) :
+    ∃ k, Done (boards M (twist L c r k)) := by
+  have orig : twist L c r c = L := by
     funext s
     simp [twist]
   by_cases ok : Done (boards M L)
-  · exact ⟨0,c,by rwa [orig]⟩
+  · exact ⟨c,by rwa [orig]⟩
   unfold Blocks at blocks
   choose F G hf hg cov using blocks
   obtain ⟨uf,ug,h⟩ := rigidity hf hg (B := boards M L) cov ok
   obtain ⟨v,valid⟩ := mask c uf ug (B := boards M L) h
-  obtain ⟨x,hx,z,hz,ne⟩ := Finset.one_lt_card.mp
-    (show 1 < (fiber (F c) true).card by rw [hf c]; decide)
-  have eq : F c x = F c z := ((mem_filter.mp hx).2).trans (mem_filter.mp hz).2.symm
-  obtain ⟨y,hy⟩ := hit (hg c) (F c x)
-  obtain ⟨r,t,base⟩ := one_change (a := atCol L c) hr ne ((h c x y).mpr hy.symm)
+  obtain ⟨y,hy⟩ := hit (hg c) (F c 0)
+  have initial : completion M (atCol L c) 0 y := (h c 0 y).mpr hy.symm
+  unfold completion at initial
+  have ind : M.Indep (first (atCol L c)) :=
+    initial.indep.subset (fun _ he => Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ he))
+  obtain ⟨x,z,t,_,eq,base⟩ := frozen_three hr r (F c) ind
   obtain ⟨k,rfl⟩ := (L r).surjective t
   rw [← moved] at base
   have ck : c ≠ k := by
@@ -962,9 +1017,9 @@ theorem repair_usable (hr : Rows M) (L : Layout) (c : I)
       byPair hr base w ⟨u,cov c u w hu⟩
     rw [h,h,← eq,hw] at hh
     cases e' : F c x <;> simp [e'] at hh
-  obtain ⟨allY,avail⟩ := useful r k ck
+  obtain ⟨allY,avail⟩ := useful k ck
   obtain ⟨u,w,opp,edge⟩ := avail (F c) (hf c) (!(F c x))
-  refine ⟨r,k,two_open (v := v) (hf c) (hg c) ck eq opp ?_
+  refine ⟨k,two_open (v := v) (hf c) (hg c) ck eq opp ?_
     (fun w' => byPair hr base w' (allY w')) edge⟩
   intro i ic ik l d he
   have fix : atCol (twist L c r k) i = atCol L i := by
@@ -983,16 +1038,16 @@ theorem repair_usable (hr : Rows M) (L : Layout) (c : I)
 /-- These are local independence tests on sets of size five only.
 For each actual swap all six Y extensions at the pivot must be
 independent, and at least four X extensions at the partner. -/
-def Nearby (M : Matroid Point) (L : Layout) (c : I) : Prop :=
-  ∀ r k, c ≠ k →
+def Nearby (M : Matroid Point) (L : Layout) (c : I) (r : Fin 4) : Prop :=
+  ∀ k, c ≠ k →
     (∀ y, M.Indep (insert (5,y) (first (atCol (twist L c r k) c)))) ∧
     ∃ S : Finset I, 4 ≤ S.card ∧ ∀ x ∈ S,
       M.Indep (insert (4,x) (first (atCol (twist L c r k) k)))
 
-theorem usable_of_nearby (hr : Rows M) {L : Layout} {c : I} (localFive : Nearby M L c) :
-    Usable M L c := by
-  intro r k ck
-  obtain ⟨left,S,size,right⟩ := localFive r k ck
+theorem usable_of_nearby (hr : Rows M) {L : Layout} {c : I} {r : Fin 4} (localFive : Nearby M L c r) :
+    Usable M L c r := by
+  intro k ck
+  obtain ⟨left,S,size,right⟩ := localFive k ck
   constructor
   · intro y
     obtain ⟨x,hx⟩ := addRow hr (left y) (by simp +decide [first]) 4
@@ -1012,13 +1067,13 @@ theorem usable_of_nearby (hr : Rows M) {L : Layout} {c : I} (localFive : Nearby 
     exact full hr hw (by simp +decide [first])
 
 /-- Local rank-six theorem. The first four rows change by at most one
-swap in one row, and the two final permutations complete every column. -/
-theorem rota_nearby (hr : Rows M) (L : Layout) (c : I)
-    (blocks : ∀ j, Blocks (boards M L j)) (localFive : Nearby M L c) :
-    ∃ (r : Fin 4) (k : I) (p q : Equiv.Perm I), ∀ j : I,
+swap in a prespecified row, and the two final permutations complete every column. -/
+theorem rota_nearby (hr : Rows M) (L : Layout) (c : I) (r : Fin 4)
+    (blocks : ∀ j, Blocks (boards M L j)) (localFive : Nearby M L c r) :
+    ∃ (k : I) (p q : Equiv.Perm I), ∀ j : I,
       M.IsBase {(4,p j),(5,q j), (0,twist L c r k 0 j), (1,twist L c r k 1 j),
         (2,twist L c r k 2 j), (3,twist L c r k 3 j)} :=
-  repair_usable hr L c blocks (usable_of_nearby hr localFive)
+  repair_usable hr L c r blocks (usable_of_nearby hr localFive)
 
 #print axioms rota_nearby
 
@@ -1028,10 +1083,10 @@ def Five (M : Matroid Point) : Prop :=
   ∀ (a : Prefix) (u : I), M.Indep (insert (4,u) (first a)) ∧
     M.Indep (insert (5,u) (first a))
 
-private theorem usable_of_five (hr : Rows M) (h5 : Five M) (L : Layout) (c : I) :
-    Usable M L c := by
+private theorem usable_of_five (hr : Rows M) (h5 : Five M) (L : Layout) (c : I) (r : Fin 4) :
+    Usable M L c r := by
   apply usable_of_nearby hr
-  intro r k _
+  intro k _
   exact ⟨fun y => (h5 _ y).2,univ,by simp,fun u _ => (h5 _ u).1⟩
 
 /-- Only the six starting boards need the two blocks. -/
@@ -1039,8 +1094,8 @@ theorem rota_five (hr : Rows M) (h5 : Five M) (L : Layout)
     (blocks : ∀ j, Blocks (boards M L j)) :
     ∃ p₀ p₁ p₂ p₃ p₄ p₅ : Equiv.Perm I, ∀ j : I,
       M.IsBase {(4,p₄ j),(5,p₅ j),(0,p₀ j),(1,p₁ j),(2,p₂ j),(3,p₃ j)} := by
-  obtain ⟨r,k,p,q,h⟩ := repair_usable hr L 0 blocks (usable_of_five hr h5 L 0)
-  let A := twist L 0 r k
+  obtain ⟨k,p,q,h⟩ := repair_usable hr L 0 0 blocks (usable_of_five hr h5 L 0 0)
+  let A := twist L 0 0 k
   exact ⟨A 0,A 1,A 2,A 3,p,q,h⟩
 
 #print axioms rota_five
