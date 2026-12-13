@@ -52,4 +52,25 @@ name = "Greedy"
 name = "Saturation"
 
 [[lean_lib]]
+name = "Select"
+
+[[lean_lib]]
+name = "Network"
+
+[[lean_lib]]
+name = "Safe"
+
+[[lean_lib]]
+name = "Bands"
+
+[[lean_lib]]
+name = "Collective"
+
+[[lean_lib]]
+name = "Uniform"
+
+[[lean_lib]]
+name = "Common"
+
+[[lean_lib]]
 name = "BoxWall"
