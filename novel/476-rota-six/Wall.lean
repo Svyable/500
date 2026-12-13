@@ -3,6 +3,7 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Ring
 
 /-!
 Atlas 476 lane #6: the exact wall for two-row completion in rank six,
@@ -41,7 +42,7 @@ theorem even_word_no_wall : ∏ _j : Fin 6, (1 : ℤ) = 1 := by simp
 marks is pairwise mutually unbiased (`t = tr(QᵢᵃQⱼᵇ) = 1`). -/
 theorem two_mark_iff (t : ZMod 5) : 1 - t = 0 ↔ t = 1 := by
   constructor
-  · intro h; linear_combination -h
+  · intro h; exact (sub_eq_zero.mp h).symm
   · intro h; rw [h]; simp
 
 /-- **Char-5 three-mark discriminant.** For `s ≠ 0` in `ZMod 5`,
@@ -50,7 +51,16 @@ pairwise mutual unbiasedness, three marks decide unless every triple
 trace `s = tr(QᵢᵃQⱼᵇQₖᶜ)` equals `1`. -/
 theorem three_mark_iff (s : ZMod 5) (hs : s ≠ 0) :
     s + s⁻¹ + 3 = 0 ↔ s = 1 := by
-  fin_cases s <;> simp_all <;> decide
+  constructor
+  · intro h
+    have hmul : s * (s + s⁻¹ + 3) = 0 := by rw [h]; simp
+    rw [mul_add, mul_add, mul_inv_cancel₀ hs] at hmul
+    have hsq : (s - 1) ^ 2 = 0 := by
+      have h5 : (5 : ZMod 5) = 0 := by decide
+      linear_combination hmul + s * h5
+    have : s - 1 = 0 := pow_eq_zero hsq
+    exact sub_eq_zero.mp this
+  · intro h; rw [h]; norm_num
 
 /-- Marked coefficients vanish mod 2 and 3 but the two-mark
 coefficient survives mod 5 up to the trace term: `c₆` factorization
