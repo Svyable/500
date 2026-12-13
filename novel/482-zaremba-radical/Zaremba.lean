@@ -43,9 +43,9 @@ private theorem cons_step {q a d : ℕ} (ha : 0 < a) (hlt : a < q)
     q < d*q+a ∧ Nat.Coprime q (d*q+a) ∧
       quotients (d*q+a) q = d :: quotients q a := by
   have hq : 0 < q := by omega
-  have e : (d*q+a) % q = a := by rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hlt]
+  have e : (d*q+a) % q = a := Nat.mul_add_mod_of_lt hlt
   have ed : (d*q+a) / q = d := by
-    rw [Nat.mul_add_div hq, Nat.div_eq_of_lt hlt,Nat.add_zero]
+    rw [Nat.mul_comm d q, Nat.mul_add_div hq, Nat.div_eq_of_lt hlt,Nat.add_zero]
   refine ⟨?_,?_,?_⟩
   · have := Nat.mul_le_mul_right q hd
     omega
@@ -267,5 +267,131 @@ private theorem table3 : Table 3 seed := by decide +kernel
 private theorem table4 : Table 4 seed := by decide +kernel
 private theorem table5 : Table 5 seed := by decide +kernel
 private theorem table6 : Table 6 seed := by decide +kernel
+
+
+private theorem stable_mono {k l q : ℕ} (h : Stable k q) (hkl : k ≤ l) : Stable l q := by
+  obtain ⟨a,b,w,h₁,h₂,h₃,h₄,hw,e⟩ := h
+  exact ⟨a,b,w,h₁,lt_of_lt_of_le h₂ hkl,h₃,lt_of_lt_of_le h₄ hkl,
+    fun d hd => ⟨(hw d hd).1,le_trans (hw d hd).2 hkl⟩,e⟩
+
+private theorem large_start {k z : ℕ} (hk : 7 ≤ k) (hz : 1 ≤ z) (hz' : z ≤ k+1) :
+    Ready k z := by
+  by_cases h : z ∈ exceptions k
+  · exact .inl h
+  simp [exceptions,show k ≠ 3 by omega,show k ≠ 4 by omega] at h
+  right
+  by_cases odd : z % 2 = 1
+  · obtain ⟨a,e⟩ : ∃ a, 2 ≤ a ∧ a < k ∧ z = 2*a+1 := ⟨z/2,by omega⟩
+    refine ⟨a,2,[],e.1,e.2.1,by decide,by omega,by simp [Valid],?_⟩
+    rw [e.2.2]
+    simp [den,act,mul_comm]
+  by_cases four : z % 4 = 0
+  · obtain ⟨m,hm,hm',e⟩ : ∃ m, 1 ≤ m ∧ m ≤ k ∧ z = 4*m+4 := ⟨z/4-1,by omega⟩
+    refine ⟨2,2,[m],by decide,by omega,by decide,by omega,by simpa [Valid] using And.intro hm hm',?_⟩
+    rw [e]
+    simp [den,act]
+    <;> ring
+  by_cases ten : z = 10
+  · subst z
+    exact ⟨3,3,[],by decide,by omega,by decide,by omega,by simp [Valid],by decide⟩
+  by_cases six : z % 8 = 6
+  · obtain ⟨m,hm,hm',e⟩ : ∃ m, 1 ≤ m ∧ m ≤ k ∧ z = 8*m+6 := ⟨z/8,by omega⟩
+    refine ⟨2,4,[m],by decide,by omega,by decide,by omega,by simpa [Valid] using And.intro hm hm',?_⟩
+    rw [e]
+    simp [den,act]
+    <;> ring
+  obtain ⟨m,hm,hm',e⟩ : ∃ m, 1 ≤ m ∧ m ≤ k ∧ z = 8*m+10 := ⟨z/8-1,by omega⟩
+  refine ⟨2,3,[m,1],by decide,by omega,by decide,by omega,?_,?_⟩
+  · intro d hd
+    simp at hd
+    omega
+  rw [e]
+  simp [den,act]
+  <;> ring
+
+private theorem large_step {q k z : ℕ} (hk : 7 ≤ k) (hq : q ∈ exceptions k)
+    (hz : 1 ≤ z) (hz' : z ≤ k+1) : Ready k (z*q^2) := by
+  simp [exceptions,show k ≠ 3 by omega,show k ≠ 4 by omega] at hq
+  by_cases one : q = 1
+  · simpa [one] using large_start hk hz hz'
+  by_cases single : z = 1
+  · subst z
+    rcases hq with h|rfl|rfl|rfl|rfl
+    · contradiction
+    · left
+      simp [exceptions,show k ≠ 3 by omega,show k ≠ 4 by omega]
+    · exact .inr (stable_mono (k := 5)
+        ⟨4,2,[],by decide,by decide,by decide,by decide,by decide,by decide⟩ (by omega))
+    · exact .inr (stable_mono (k := 5)
+        ⟨2,2,[3],by decide,by decide,by decide,by decide,by decide,by decide⟩ (by omega))
+    · exact .inr (stable_mono (k := 5)
+        ⟨3,2,[3,1],by decide,by decide,by decide,by decide,by decide,by decide⟩ (by omega))
+  obtain ⟨t,rfl⟩ : ∃ t, z = t+2 := ⟨z-2,by omega⟩
+  right
+  by_cases two : q = 2
+  · subst q
+    refine ⟨2,2,[t+1],by decide,by omega,by decide,by omega,?_,?_⟩
+    · intro d hd
+      simp at hd
+      omega
+    simp [den,act]
+    <;> ring
+  obtain ⟨b,rfl⟩ : ∃ b, q = b+3 := ⟨q-3,by omega⟩
+  refine ⟨b+3,b+2,[t+1,1],by omega,by omega,by omega,by omega,?_,?_⟩
+  · intro d hd
+    simp at hd
+    omega
+  simp [den,act]
+  <;> ring
+
+private theorem advance {q k z : ℕ} (hk : 3 ≤ k) (hq : Ready k q)
+    (hz : 1 ≤ z) (hz' : z ≤ k+1) : Ready k (z*q^2) := by
+  rcases hq with h|h
+  · have : k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 ∨ 7 ≤ k := by omega
+    rcases this with rfl|rfl|rfl|rfl|big
+    · exact apply_table table3 h hz hz'
+    · exact apply_table table4 h hz hz'
+    · exact apply_table table5 h hz hz'
+    · exact apply_table table6 h hz hz'
+    exact large_step big h hz hz'
+  exact .inr (h.fold hz hz')
+
+private theorem finish {q k : ℕ} (hk : 3 ≤ k) (hq : 2 ≤ q) (state : Ready k q) :
+    Bound q k := by
+  rcases state with h|h
+  · by_cases six : q = 6
+    · subst q
+      have h5 : 5 ≤ k := by
+        by_contra ht
+        have : k = 3 ∨ k = 4 := by omega
+        rcases this with rfl|rfl <;> simp [exceptions] at h
+      exact fromWord (b := 5) (w := [1]) (by simp [Valid]; omega) (by decide) h5 (by decide)
+    have sm : q ∈ exceptions 3 := by
+      by_cases e : k = 3
+      · rwa [← e]
+      by_cases f : k = 4
+      · subst k
+        simp [exceptions] at h ⊢
+        omega
+      simp [exceptions,e,f] at h ⊢
+      omega
+    have m : Bound q 3 := by
+      simp [exceptions] at sm
+      rcases sm with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+      · omega
+      · exact fromWord (w := []) (b := 2) (by decide) (by decide) (by decide) (by decide)
+      · exact fromWord (w := []) (b := 3) (by decide) (by decide) (by decide) (by decide)
+      · exact fromWord (w := [1]) (b := 3) (by decide) (by decide) (by decide) (by decide)
+      · exact fromWord (w := [1,3]) (b := 2) (by decide) (by decide) (by decide) (by decide)
+      · exact fromWord (w := [3,1,1]) (b := 2) (by decide) (by decide) (by decide) (by decide)
+      · exact fromWord (w := [3,2,1]) (b := 2) (by decide) (by decide) (by decide) (by decide)
+      · exact fromWord (w := [3,3,1]) (b := 2) (by decide) (by decide) (by decide) (by decide)
+      · exact fromWord (w := [1,3,1,1]) (b := 3) (by decide) (by decide) (by decide) (by decide)
+      · exact fromWord (w := [1,3,2,1]) (b := 3) (by decide) (by decide) (by decide) (by decide)
+      · exact fromWord (w := [3,1,3,3]) (b := 3) (by decide) (by decide) (by decide) (by decide)
+      · exact fromWord (w := [3,1,1,1,3,1,1]) (b := 3) (by decide) (by decide) (by decide) (by decide)
+    obtain ⟨a,ha,lt,co,d⟩ := m
+    exact ⟨a,ha,lt,co,fun x hx => le_trans (d x hx) hk⟩
+  exact h.bound
 
 end ProofAtlas500.Zaremba
