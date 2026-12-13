@@ -37,16 +37,18 @@ jobs:
           set -euo pipefail
           mapfile -t modules < <(awk '/^import Mathlib\./{print $2}' ../research/kleitman13/*.lean | sort -u)
           lake exe cache get "${modules[@]}"
-          for f in ../research/kleitman13/*.lean; do
+          obj="$(mktemp -d)"
+          for mod in Lower CertificateCore Compression Normalize; do
+            f="../research/kleitman13/$mod.lean"
             if grep -En '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom[[:space:]]' "$f"; then exit 1; fi
-            lake env lean -DwarningAsError=true "$f"
+            LEAN_PATH="$obj${LEAN_PATH:+:$LEAN_PATH}" lake env lean -DwarningAsError=true -o "$obj/$mod.olean" "$f"
           done | tee verify.log
           python3 - <<'PY'
           import re
           from pathlib import Path
           log = Path("verify.log").read_text()
           rows = re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)
-          names = {"Kleitman13.witness_noFour", "Kleitman13.witness_card", "Kleitman13.obstruction_sound", "Kleitman13.transfer_prefix", "Kleitman13.forced_omission"}
+          names = {"Kleitman13.witness_noFour", "Kleitman13.witness_card", "Kleitman13.obstruction_sound", "Kleitman13.transfer_prefix", "Kleitman13.forced_omission", "Kleitman13.shifted_card", "Kleitman13.shifted_noFour", "Kleitman13.replace_empty", "Kleitman13.shifts_lower_cost", "Kleitman13.normalize"}
           if len(rows) != len(names) or {n for n,_ in rows} != names:
               raise SystemExit("named axiom reports missing")
           for n, a in rows:
