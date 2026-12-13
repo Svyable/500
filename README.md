@@ -82,16 +82,17 @@ directory. With dependency caches populated use `bash check.sh --offline`.
 Run `lake comparator --config comparator.json` on a host supporting
 bubblewrap to compare both declarations. Mathlib is pinned in the manifest.
 
-## Palomar preparation
+## Verification and licence
 
-The project directory is the intended root of an isolated snapshot.
-Submitting the entire atlas would include unrelated Lean files and would
-require a licence covering the whole repository. Use only the extracted
-project for the registry. The comparison path at that root is
-`comparator.json`.
+This standalone snapshot contains the full proof. Select
+`comparator.json` at the repository root. The project uses the
+Apache License 2.0. The licence applies to this isolated distribution
+and does not relicense the surrounding Atlas repository, external
+dependencies or cited works.
 
-Until a release licence is selected, the provenance file is a template
-named `formalization.yaml.in`. A release must contain `formalization.yaml`
-with the approved SPDX identifier, the matching full root licence and a
-public commit pinned by its full hash. A successful development build
-does not imply Palomar verification or registration.
+The [development PR](https://github.com/Svyable/500/pull/48) provides the
+review history. Its [verification job](https://github.com/Svyable/500/actions/runs/49168564159)
+checked the same Lean files, Lake configuration, manifest and comparison
+targets as this snapshot. The workflow here runs the checks again from
+the root. A successful local or GitHub run is distinct from registry
+verification and registration.

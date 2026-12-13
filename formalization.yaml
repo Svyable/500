@@ -11,7 +11,7 @@ project:
     a finite threshold and a fully specified error for arbitrary codes.
   authors: ["Sven Hardy Benson"]
   responsible_maintainers: ["Sven Hardy Benson"]
-  license: "@SPDX@"
+  license: "Apache-2.0"
 classification:
   arxiv: ["math.CO", "cs.IT"]
   msc2020: ["94B65", "05D05", "68V15"]
