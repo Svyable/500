@@ -43,7 +43,7 @@ To verify the formulas first evaluate both sides on tuples of diagonal matrix un
 
 ## 3. The surviving coefficient
 
-Let $d=C/(np^2)$. This is an integer because row and column normalization gives the factor $n!(n-1)!$ in C. To normalize, order the columns by the first row and then order the other rows by the first column. These reorderings preserve the sign. [Drisko's congruence](https://www.sciencedirect.com/science/article/pii/S0001870897916236) gives $p^3\nmid C$ for n = p + 1, so d is nonzero in K. See also [McGuinness, Theorem 1.2](https://faculty.tru.ca/smcguinness/alon_tarsi_survey.pdf).
+Let $d=C/(np^2)$. This is an integer because row and column normalization gives the factor $n!(n-1)!$ in C. To normalize, order the columns by the first row and then order the other rows by the first column. These reorderings preserve the sign. [Drisko's congruence](https://www.sciencedirect.com/science/article/pii/S0001870897916236) gives $p^3\nmid C$ for n = p + 1, so d is nonzero in K. See also [Friedman and McGuinness, Theorem 1.2](https://faculty.tru.ca/smcguinness/alon_tarsi_survey.pdf).
 
 Cancel p **over the integers** before reducing. We have
 $S=pd$, $D=(p-1)d$, $(p-1)E=pd$, $(p-1)T=(p-2)d$, and $(p-1)U=D-2T$.

@@ -276,7 +276,7 @@ theorem uniform [IsCharP K 5] (M : Slice K I) (h : OffDiag M 0 1 [0,1,2,3,4,5]) 
         (∀ e ∈ L, Valid e.1) →
         Identities M (sixCounts K) 0 1 [0,1,2,3,4,5] firstThree 0 D L →
         ∃ P, Valid P ∧ m.accept firstThree 0 P = true ∧ ∀ i, D (P i) ≠ 0 := by
-  have full : ∀ i : I, i ∈ [0,1,2,3,4,5] := by intro i; simp; omega
+  have full : ∀ i : I, i ∈ [0,1,2,3,4,5] := by decide
   obtain ⟨m,sm,ne,go⟩ := uniform_p (p:=5) (by decide) M 0 1 [0,1,2,3,4,5] rfl full h firstThree 0
   have laws : (sixCounts K).laws ((5:Nat):K) := by
     rw [show ((5:Nat):K) = 0 from (IsCharP.natCast_eq_zero_iff (α := K) 5 5).mpr rfl]
