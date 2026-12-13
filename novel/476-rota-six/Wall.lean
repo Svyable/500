@@ -52,10 +52,11 @@ characteristic 5 (discriminant `9 - 4 = 5 = 0`), and
 marks decide unless every triple trace `s = tr(QᵢᵃQⱼᵇQₖᶜ)` equals
 `1`. The inverse form is censused in `check_wall.py`. -/
 theorem three_mark_poly (s : ZMod 5) : (s - 1) ^ 2 = 0 ↔ s = 1 := by
+  haveI : Fact (Nat.Prime 5) := ⟨by decide⟩
   constructor
   · intro h
     rw [pow_two] at h
-    exact sub_eq_zero.mp (mul_eq_zero.mp h).elim id id
+    exact sub_eq_zero.mp (Or.elim (mul_eq_zero.mp h) id id)
   · intro h; rw [h]; simp
 
 /-- Marked coefficients vanish mod 2 and 3 but the two-mark
