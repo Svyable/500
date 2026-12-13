@@ -151,5 +151,6 @@ Run `bash check.sh` for the whole directory, or
 `RAW_COUNT=1 lake env bash attack.sh` to include the unpruned check.
 The latter compiles the base, checks the six modules here and two follow-ups with warnings
 as errors, audits 34 named declarations, runs leanchecker on all eight,
-then runs the separate Python and C++ checks. No computed bound is
+then runs the separate Python and C++ checks. It also calls local_eight.sh
+for the two additional internal-extension modules and their five axiom checks. No computed bound is
 added to the Lean environment as an axiom.

@@ -2,6 +2,8 @@
 
 [The five-flat search](FIVE.md) lowers the computational bound to four and gives two Lean certificates.
 
+[The eight-flat counterexample](FIVE.md#why-testing-only-lines-in-flats-fails) proves in Lean that testing only lines contained in flats is insufficient.
+
 See [nine-flat completion, the exact eight-flat example and the spread obstruction](SPREAD.md) for the earlier bound.
 
 See also [the ten-subplane bound and equality reconstruction](SUBPLANES.md) and [the residual matrix calculation](RESIDUAL.md).

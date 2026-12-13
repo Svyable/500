@@ -141,3 +141,36 @@ g++ -std=c++20 -O3 -Wall -Wextra -Werror five_search.cpp -o /tmp/plane12-five
 /tmp/plane12-five | python3 -O check_five.py
 /tmp/plane12-five --count
 ```
+
+## Why testing only lines in flats fails
+
+The search suggested a shortcut. Could one require spread extension only
+for disjoint pairs where each line belongs to at least one flat? This
+would still test all the double lines against each other and against
+the single lines.
+
+**Unconditional Lean counterexample.** `LocalEight.counterexample` gives
+a design with exactly eight flats, at most two per line, where every such
+pair extends but full pair extension fails. This differs from the earlier
+eight-flat example. The construction came from relaxing the final spread
+test to pairs of double lines and pairs consisting of one double and one
+single line relative to the chosen five flats. The proof uses the stronger
+test with respect to all eight flats and is independent of the search.
+
+* [LocalEight.lean](LocalEight.lean) verifies the 130 lines, flat list
+  and line bound. As in [the first example](SPREAD.md), cones certify
+  that all flats have been counted. The two lines {9,10,35,36} and
+  {4,11,13,22} have no spread by the odd-set obstruction.
+* [LocalSpreads.lean](LocalSpreads.lean) indexes the lines from zero.
+  Every line lying in a flat occurs among the first 76. A list of 204
+  spreads suffices to cover every disjoint pair among those lines.
+  Lean verifies that each row consists of ten disjoint lines, deduces
+  coverage of all 40 points and proves the pair test.
+* [Independent census](check_local.py) reads the lines and computes all
+  1,128 spreads. All 1,686 disjoint pairs internal to the flats extend.
+  Of the 264 failures, 216 are pairs of lines outside every flat and
+  48 pair such a line with one contained in two flats.
+
+This example rules out replacing full extension by the internal test in
+the four-flat bound. It does not assert that every external pair needs to
+be tested. Run `lake env bash local_eight.sh` for this result alone.

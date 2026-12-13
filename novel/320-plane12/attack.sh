@@ -29,3 +29,5 @@ if [[ "${RAW_COUNT:-0}" == 1 ]]; then "$work/six_search" --raw-count; fi
 g++ -std=c++20 -Wall -Wextra -Werror -O3 five_search.cpp -o "$work/five_search"
 "$work/five_search" | python3 -O check_five.py
 if [[ "${RAW_COUNT:-0}" == 1 ]]; then "$work/five_search" --count; fi
+
+bash local_eight.sh --built-parity
