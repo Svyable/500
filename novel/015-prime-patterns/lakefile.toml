@@ -1,6 +1,6 @@
 name = "PrimePatterns"
 version = "0.1.0"
-defaultTargets = ["Rigid"]
+defaultTargets = ["Rigid", "Frontier"]
 
 [leanOptions]
 autoImplicit = false
@@ -25,3 +25,21 @@ name = "Window"
 
 [[lean_lib]]
 name = "Rigid"
+
+[[lean_lib]]
+name = "Bitmap"
+
+[[lean_lib]]
+name = "Dense"
+
+[[lean_lib]]
+name = "Intervals"
+
+[[lean_lib]]
+name = "Gain"
+
+[[lean_lib]]
+name = "Phase"
+
+[[lean_lib]]
+name = "Frontier"

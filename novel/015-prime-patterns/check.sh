@@ -28,9 +28,9 @@ trap 'rm -rf "$out"' EXIT
 cp *.lean ../../problems/lean/ElementaryStatements.lean replay.sh "$out/"
 cd "$out"
 export LEAN_PATH="$out:$LEAN_PATH"
-for mod in ElementaryStatements Completion Patterns Window Atlas Rigid Audit; do
+for mod in ElementaryStatements Completion Patterns Window Atlas Rigid Intervals Gain Bitmap Phase Dense Frontier Audit; do
   echo "Checking $mod"
-  lean -s65536 -DwarningAsError=true -o "$mod.olean" "$mod.lean" | tee "$mod.log"
+  lean -j1 -s65536 -DwarningAsError=true -o "$mod.olean" "$mod.lean" | tee "$mod.log"
 done
 while read -r name; do
   grep -Fxq "'$name' depends on axioms: [propext, Classical.choice, Quot.sound]" Audit.log ||
