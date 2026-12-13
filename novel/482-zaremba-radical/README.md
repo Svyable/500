@@ -118,19 +118,80 @@ a menu of m pairs misses at least one. This rules out finite menus of
 this symmetric form. It leaves open asymmetric constructions, centres
 that vary without a finite bound on their number, and other algorithms.
 
+## Minimax formulation
+
+Write $D(q)$ for the least possible largest digit of a reduced fraction
+$a/q$ with $0 < a < q$ for $q ≥ 2$. At 0 and 1 use the values in
+[Formal Conjectures proposal 3838](https://github.com/google-deepmind/formal-conjectures/pull/3838).
+Both values are zero. The proposal's five definitions are adapted under
+Apache-2.0 from commit `30bf2ffa95ff14aa150db63902fc1d44bf479515`.
+The [fork module](https://github.com/Svyable/formal-conjectures/blob/3a77a36c34bce548c354485868b9fbda0a620761/FormalConjecturesForMathlib/NumberTheory/Zaremba.lean)
+and [FCBridge.lean](FCBridge.lean) contain identical proofs.
+
+[Solution.lean](Solution.lean) proves eight results in this convention.
+The comparison of quotient lists is by induction on Euclidean remainders.
+The full list starts with a zero and its maximum agrees with the maximum
+after deleting that zero. The empty minimization at denominator zero uses the default zero.
+
+### A sharp infinite family
+
+The family `Covered` consists of
+
+$$
+q = 2^a 3^b 5^d s^{2^j},\quad
+0 ≤ a,b,d < 2^j,\quad s ∈ \{1\} ∪ \{7^c:1≤c≤68\} ∪ \{11^c:1≤c≤56\}.
+$$
+
+Each bit set in d must be clear in both a and b. A column therefore has
+multiplier 1, 2, 3, 5 or 6. Starting at s, the square folds prove the
+upper bound. This includes $150⋅11^{2^{j+2}}$ for every natural j.
+The residues at 6 give $[0;6]$ and $[0;1,5]$, so $D(6)=5$.
+The theorem `sharp_family` proves the supremum over this entire family
+equals five. The theorem `remaining` gives an equivalence with the
+unrestricted sharp claim after these denominators have been removed.
+
+### Congruence versus size
+
+[LocalLift.lean](LocalLift.lean) lifts any coprime pair $(q,a)$ modulo
+any $m>0$ to a coprime pair $(Q,A)$ in the same two residue classes
+with $Q≥N$ for any prescribed N. The fraction $A/Q$ has only digits 1
+and 2 after the initial zero. A digit acts by $T_d(x,y)=(dx+y,x)$.
+Modulo m the map is an injection on a finite set. Iteration implements
+its inverse on each orbit. The identities
+$T_0=T_1T_2^{-1}T_1$ and $T_{d+1}=T_2T_1^{-1}T_d$
+simulate every Euclidean step. A periodic suffix of twos supplies
+arbitrary height while preserving the residue and the canonical ending.
+Apply this to $(0,1)$ modulo q to get arbitrarily large multiples of q
+with digit bound two.
+
+[Transfer.lean](Transfer.lean) controls the cost of dividing a denominator.
+If $D(tq)≤k$ with $t≥1$ and $q≥2$, then
+
+$$ D(q) ≤ t(k+2)-1. $$
+
+For $Q=tq$ and a witnessing numerator A, the Euclidean remainders p,r
+have coefficient magnitudes u,v with $Q=pv+ru$. The next coefficient
+is $w=u+⌊p/r⌋v$. For any $0<y<Q$ choose the bracket $v≤y<w$.
+If $Ay≡±e$ modulo Q with $e≥0$, the two adjacent congruences force
+$e≥r$ by the best approximation argument in `best`. Thus
+$Q < (k+2)ey$. Scaling both y and e by t gives the analogous inequality
+for q and the numerator A modulo q with constant $t(k+2)$. Each
+Euclidean quotient is strictly smaller than this constant.
+
+Consequently `uniform_iff` proves that $\sup_q D(q)<∞$ is equivalent to
+the existence of fixed C and k such that **every** $q≥2$ has a multiplier
+$2≤t≤C$ with $D(tq)≤k$. The forward implication takes $t=2$.
+The missing step for this approach is a uniform upper bound on t with
+a fixed digit alphabet. The unconditional congruence theorem supplies
+a lower bound on t of our choosing. It does not supply the required
+upper bound. The sharp value five for all denominators remains outside
+the scope of these proofs.
+
 ## Verification
 
-Run from this directory with elan and Python 3.
-
-```bash
-bash check.sh
-python3 replay.py 7 47
-```
-
-Lean 4.36.0 and Mathlib revision
-`fc4f59e577feb1a4956671bc04ac18aaaf8cd842` are pinned. The check compiles
-both files with warnings promoted to errors, checks 22 axiom reports
-against the standard three, replays both modules separately through
-`leanchecker` over their imports, and runs the Python witness check.
-The kernel replay uses Lean’s own kernel. CI records the checked-out
-commit and uses the PR head SHA for pull-request builds.
+Run `bash check.sh` with elan and Python 3. The project pins Lean 4.36.0
+and Mathlib `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`. The script
+builds Solution with warnings as errors, checks all 44 named axiom
+reports against the standard three, replays six modules with Lean's kernel,
+and checks the 62 seeds by independent integer arithmetic.
+Use `python3 replay.py 7 47` to display a sample certificate.

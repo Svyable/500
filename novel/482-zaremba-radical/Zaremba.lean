@@ -1,9 +1,13 @@
-import Mathlib.Data.Nat.Squarefree
-import Mathlib.Data.Nat.Factorization.Basic
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.IntervalCases
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Tactic.Linarith
+module
+
+public import Mathlib.Data.Nat.Squarefree
+public import Mathlib.Data.Nat.Factorization.Basic
+public import Mathlib.Tactic.Ring
+public import Mathlib.Tactic.IntervalCases
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Tactic.Linarith
+
+@[expose] public section
 
 /-!
 # An exponent-sensitive radical bound for Zaremba's problem
@@ -1012,5 +1016,74 @@ theorem seven47 :
   decide +kernel
 
 #print axioms seven47
+
+
+/-! ### Mixing powers of five with the two seed families -/
+
+/-- In columns containing 5, neither 2 nor 3 can occur. -/
+private theorem mix235 {q : ℕ} (h : Ready 5 q) (j a b d : ℕ)
+    (ha : a < 2^j) (hb : b < 2^j) (hd : d < 2^j)
+    (bits : ∀ i < j, d / 2^i % 2 = 1 → a / 2^i % 2 = 0 ∧ b / 2^i % 2 = 0) :
+    Ready 5 (2^a * 3^b * 5^d * q^(2^j)) := by
+  induction j generalizing a b d with
+  | zero =>
+    simp only [pow_zero] at ha hb hd
+    simpa [show a = 0 by omega,show b = 0 by omega,show d = 0 by omega]
+  | succ j ih =>
+    rw [pow_succ] at ha hb hd
+    have prev := ih (a/2) (b/2) (d/2) (by omega) (by omega) (by omega) (by
+      intro i hi
+      simpa only [Nat.div_div_eq_div_mul,pow_succ'] using bits (i+1) (by omega))
+    have bound : 1 ≤ 2^(a%2)*3^(b%2)*5^(d%2) ∧ 2^(a%2)*3^(b%2)*5^(d%2) ≤ 5+1 := by
+      rcases (show d%2 = 0 ∨ d%2 = 1 by omega) with e|e
+      · rcases (show a%2 = 0 ∨ a%2 = 1 by omega) with x|x <;>
+          rcases (show b%2 = 0 ∨ b%2 = 1 by omega) with y|y <;> rw [x,y,e] <;> decide
+      · have h0 := bits 0 (by omega)
+        simp only [pow_zero,Nat.div_one] at h0
+        rw [(h0 e).1,(h0 e).2,e]
+        decide
+    have hh := advance (by decide : 3 ≤ 5) prev bound.1 bound.2
+    have e (x y : ℕ) : x^(y%2) * (x^(y/2))^2 = x^y := by
+      rw [← pow_mul,← pow_add,Nat.mul_comm (y/2) 2, Nat.mod_add_div]
+    rw [pow_succ,pow_mul,← e 2 a,← e 3 b,← e 5 d]
+    convert hh using 1
+    ring
+
+/-- Seeds with low binary columns chosen independently from 1, 2, 3, 5 and 6.
+The column 5 requires the corresponding bits of both other exponents to vanish. -/
+def Covered (q : ℕ) : Prop :=
+  ∃ s j a b d : ℕ,
+    (s = 1 ∨ (∃ c : ℕ, 1 ≤ c ∧ c ≤ 68 ∧ s = 7^c) ∨
+      (∃ c : ℕ, 1 ≤ c ∧ c ≤ 56 ∧ s = 11^c)) ∧
+    a < 2^j ∧ b < 2^j ∧ d < 2^j ∧
+    (∀ i < j, d / 2^i % 2 = 1 → a / 2^i % 2 = 0 ∧ b / 2^i % 2 = 0) ∧
+    q = 2^a * 3^b * 5^d * s^(2^j)
+
+theorem covered_six : Covered 6 := by
+  refine ⟨1,1,1,1,0,.inl rfl,by decide,by decide,by decide,?_,by decide⟩
+  simp
+
+theorem covered_bound (q : ℕ) (h : Covered q) (hq : 2 ≤ q) : Bound q 5 := by
+  obtain ⟨s,j,a,b,d,hs,ha,hb,hd,bits,rfl⟩ := h
+  have seedReady : Ready 5 s := by
+    rcases hs with rfl|⟨c,hc,ht,rfl⟩|⟨c,hc,ht,rfl⟩
+    · exact initial
+    · exact .inr (from_table sevenTable c hc ht)
+    · exact .inr (from_table elevenTable c hc ht)
+  exact finish (by decide) hq (mix235 seedReady j a b d ha hb hd bits)
+
+theorem four_primes (j : ℕ) :
+    Bound (2 * 3 * 5^2 * 11^(2^(j+2))) 5 := by
+  apply covered_bound
+  · have h : 4 ≤ 2^(j+2) :=
+      (show 4 = 2^2 by decide).le.trans (Nat.pow_le_pow_right (by decide) (by omega))
+    refine ⟨11,j+2,1,1,2,.inr (.inr ⟨1,by decide,by decide,by decide⟩),
+      by omega,by omega,by omega,?_,by simp⟩
+    rintro (_|i) _ hd
+    · simp at hd
+    · have hi : 1 < 2^(i+1) := Nat.one_lt_two_pow (by omega)
+      simp [Nat.div_eq_of_lt hi]
+  · have := Nat.pow_pos (n := 2^(j+2)) (by decide : 0 < 11)
+    omega
 
 end ProofAtlas500.Zaremba

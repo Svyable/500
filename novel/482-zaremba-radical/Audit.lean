@@ -1,4 +1,8 @@
-import Zaremba
+module
+
+public import Zaremba
+
+@[expose] public section
 
 /-! Independent statement check via all iterates of Euclidean division. -/
 namespace ProofAtlas500.Audit
