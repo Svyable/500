@@ -58,5 +58,7 @@ bin="$(lean --print-prefix)/bin"
 echo 'Kernel replay passed'
 read -r -a targets < "$out/targets.txt"
 "$bin/leanexport" "${mods[@]}" -- "${targets[@]}" > "$out/deps.jsonl"
-"$bin/lean4lean" --from-export "$out/deps.jsonl"
+test -s "$out/deps.jsonl"
+"$bin/leanchecker" --from-export "$out/deps.jsonl"
+"$bin/lean4lean" --import "$out/deps.jsonl"
 echo 'Lean4Lean replay passed'
