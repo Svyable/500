@@ -1,0 +1,34 @@
+name: Atlas finite Lean
+on:
+  push:
+    paths:
+      - 'novel/atlas-finite/**'
+      - '.github/workflows/atlas-finite.yml'
+      - 'problems/lean/ElementaryStatements.lean'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Lean
+        working-directory: novel/atlas-finite
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check proofs and dependencies
+        working-directory: novel/atlas-finite
+        run: |
+          lean --version
+          if test -f check.sh; then
+            bash check.sh
+          else
+            export LEAN_PATH=.
+            for name in Rectangle Shortening Trifference; do
+              lean -DwarningAsError=true -o "$name.olean" "$name.lean"
+            done
+          fi
