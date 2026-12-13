@@ -46,13 +46,13 @@ theorem two_mark_iff (t : ZMod 5) : 1 - t = 0 ↔ t = 1 := by
   · intro h; exact (sub_eq_zero.mp h).symm
   · intro h; rw [h]; simp
 
+set_option linter.style.haveILetI false in
 /-- **Char-5 three-mark discriminant (polynomial core).** Multiplying
 `s + s⁻¹ + 3 = 0` by `s ≠ 0` gives `s² + 3s + 1 = (s - 1)²` in
 characteristic 5 (discriminant `9 - 4 = 5 = 0`), and
 `(s - 1)² = 0 ↔ s = 1`: under pairwise mutual unbiasedness, three
 marks decide unless every triple trace `s = tr(QᵢᵃQⱼᵇQₖᶜ)` equals
 `1`. The inverse form is censused in `check_wall.py`. -/
-set_option linter.style.haveILetI false in
 theorem three_mark_poly (s : ZMod 5) : (s - 1) ^ 2 = 0 ↔ s = 1 := by
   haveI : Fact (Nat.Prime 5) := ⟨by decide⟩
   constructor
