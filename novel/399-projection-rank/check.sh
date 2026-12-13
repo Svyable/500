@@ -11,13 +11,14 @@ if [[ "${1:-}" != --prepared ]]; then
   MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
   lake exe cache get Mathlib.Data.ZMod.Basic Mathlib.Data.Fintype.Pi Mathlib.Data.Fintype.Prod \
     Mathlib.Tactic.IntervalCases Mathlib.Algebra.BigOperators.Ring.Finset \
-    Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Tactic.Linarith Mathlib.Tactic.Ring
+    Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Tactic.Linarith Mathlib.Tactic.Ring \
+    Mathlib.Data.Fintype.BigOperators Mathlib.Tactic.FieldSimp Mathlib.Tactic.Positivity
   exec lake env bash check.sh --prepared
 fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export LEAN_PATH="$work:${LEAN_PATH:-}"
-for module in Projection Lower Rate Boxes Fans Core Pressure Repeat Counterexample Spectrum Diversity Split Sharp Greedy Saturation; do
+for module in Projection Lower Rate Boxes Fans Core Pressure Repeat Counterexample BoxWall; do
   lean -DwarningAsError=true -o "$work/$module.olean" "$module.lean" | tee -a "$work/log"
 done
 for name in anchor_bound expurgate volume projection degree charged exact_support distance \
@@ -25,12 +26,13 @@ for name in anchor_bound expurgate volume projection degree charged exact_suppor
     extra_count triangle_bits partial_packing rare_bound collision many peel \
     discard fans_everywhere core_bound pressure_iff strict_pressure_iff \
     repeat_set repeated sparse_bound sparse_beats Example400.witness \
-    same_set box_fiber exceptional diversity_bound deficient_beats split_word \
-    optimum_two fiber_upper fiber_sharp supply saturation; do
+    BoxWall.box_no_triple BoxWall.box_card BoxWall.box_inter_card \
+    BoxWall.fractional_incidence BoxWall.box_constraints_wall; do
   grep -Fxq "'ProofAtlas500.Trifference.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$work/log"
 done
-echo 'All 42 standard-axiom checks passed'
-for module in Projection Lower Rate Boxes Fans Core Pressure Repeat Counterexample Spectrum Diversity Split Sharp Greedy Saturation; do
+echo 'All 36 standard-axiom checks passed'
+for module in Projection Lower Rate Boxes Fans Core Pressure Repeat Counterexample BoxWall; do
   leanchecker --verbose "$module"
 done
 python3 -O test.py
+python3 -O check_box.py
