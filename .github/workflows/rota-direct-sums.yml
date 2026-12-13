@@ -1,6 +1,7 @@
 name: Rota direct sums
 on:
   push:
+    branches: [main]
     paths:
       - 'novel/476-direct-sums/**'
       - '.github/workflows/rota-direct-sums.yml'

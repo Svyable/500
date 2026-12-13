@@ -110,7 +110,8 @@ theorem direct_sum {α : Fin m → Type*} (M : ∀ i, Matroid (α i))
   let C (w : Plan m) (p : Fin m × Fin 3) : Set (Σ i, α i) := {z | z.2 ∈ U w p z.1}
   refine ⟨C, ?_, ?_⟩
   · intro w
-    refine ⟨fun p => Matroid.sigma_isBase_iff.mpr (fun i => (good i _ _).1 _), ?_, ?_⟩
+    refine ⟨fun p => Matroid.sigma_isBase_iff.mpr (fun i =>
+      (good i (p.1 + w.order i) (w.side i)).1 (p.2 + w.shift i)), ?_, ?_⟩
     · rintro ⟨r,j⟩ ⟨s,k⟩ ne
       apply Set.disjoint_left.mpr
       rintro ⟨i,y⟩ hy hz
@@ -126,7 +127,7 @@ theorem direct_sum {α : Fin m → Type*} (M : ∀ i, Matroid (α i))
       exact Set.disjoint_left.mp ((good i _ _).2.1 jk) hy hz
     · rintro ⟨r,j⟩ ⟨t,l⟩
       let i := w.order.symm (t - r)
-      have route : r + w.order i = t := by simp [i, add_comm]
+      have route : r + w.order i = t := by simp [i]
       obtain ⟨x,hx⟩ := Set.ncard_eq_one.mp ((good i t (w.side i)).2.2 (j + w.shift i) l)
       apply Set.ncard_eq_one.mpr
       refine ⟨⟨i,x⟩, Set.ext ?_⟩
