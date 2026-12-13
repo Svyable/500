@@ -6,13 +6,14 @@ base="$src/../015-prime-patterns"
 ulimit -s 65536
 export ELAN_TOOLCHAIN="$(cat "$base/lean-toolchain")"
 lean --version | grep -F 'version 4.36.0'
+python3 verify.py
 if [[ ${1:-} != --local ]]; then
   cd "$base"
   lake exe cache get Mathlib.Algebra.Order.BigOperators.Group.Finset \
     Mathlib.Data.Nat.ChineseRemainder Mathlib.Data.Nat.Prime.Basic \
     Mathlib.Data.Nat.Factorial.Basic Mathlib.Data.Finset.Max \
     Mathlib.Data.Nat.Prime.Infinite Mathlib.Data.Finset.Prod \
-    Mathlib.Algebra.BigOperators.Ring.Finset
+    Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.Data.Nat.Choose.Dvd Mathlib.Data.Nat.Choose.Sum
   export LEAN_PATH="$(lake env printenv LEAN_PATH)"
   mathlib=.lake/packages/mathlib
 else
@@ -22,6 +23,9 @@ fi
 test "$(git -C "$mathlib" rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
+(cd "$src" && python3 -O verify.py "$out/offsets")
+g++ -O3 -std=c++17 -Wall -Wextra -Werror "$src/thinning.cpp" -o "$out/thinning"
+"$out/thinning" < "$out/offsets"
 cp "$base"/{Completion,Patterns,Window,Atlas,Intervals,Gain,Bitmap}.lean "$src"/*.lean "$out/"
 cd "$out"
 if grep -nE '\b(sorry|admit|native_decide|axiom|unsafe|sorryAx|ofReduceBool|trustCompiler)\b' *.lean; then
@@ -29,13 +33,13 @@ if grep -nE '\b(sorry|admit|native_decide|axiom|unsafe|sorryAx|ofReduceBool|trus
   exit 1
 fi
 export LEAN_PATH="$out:$LEAN_PATH"
-modules=(Completion Patterns Window Atlas Intervals Gain Bitmap PrimeMask Summit Audit)
+modules=(Completion Patterns Window Atlas Intervals Gain Selection Growth Blocks Square Rich Bitmap PrimeMask Summit Endgame Audit)
 for mod in "${modules[@]}"; do
   echo "Checking $mod"
   lean -j1 -s65536 -DwarningAsError=true -o "$mod.olean" "$mod.lean" | tee "$mod.log"
 done
 mapfile -t names < <(sed -n 's/^#print axioms //p' Audit.lean)
-test "${#names[@]}" -eq 6
+test "${#names[@]}" -eq 38
 for name in "${names[@]}"; do
   grep -Fxq "'$name' depends on axioms: [propext, Classical.choice, Quot.sound]" Audit.log ||
   grep -Fxq "'$name' depends on axioms: [propext, Quot.sound]" Audit.log ||

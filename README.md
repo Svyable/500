@@ -87,3 +87,9 @@ condition allowing a small fraction of failed primality tests.
 [Interval capacities](novel/015-prime-patterns/FRONTIER.md) gives an
 exact deletion theorem and a 12,173-point pattern with a surplus of 229.
 All seven ranked questions remain open here.
+
+[Short prime packings](novel/391-prime-packing/) restricts the equivalent
+test to small intervals and raises the finite surplus fraction to
+1,018/43,725. A fixed 1/43 tolerance in these intervals would force
+arbitrarily many disjoint violations of #391 by at least two primes.
+That tolerance is an open hypothesis.
