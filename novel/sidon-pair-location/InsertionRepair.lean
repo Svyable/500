@@ -35,14 +35,16 @@ private theorem mem_distinct {α : Type} [DecidableEq α] (l : List α) (b : α)
   | nil => simp [distinct]
   | cons a l ih =>
     change b ∈ (if a ∈ distinct l then distinct l else a :: distinct l) ↔ b ∈ a :: l
-    by_cases h : a ∈ distinct l
-    · rw [if_pos h, ih b, List.mem_cons]
+    split
+    · rename_i h
+      rw [ih b, List.mem_cons]
       constructor
       · exact Or.inr
-      · rintro (rfl | hb)
-        · exact (ih a).mp h
+      · intro hb
+        rcases hb with he | hb
+        · exact he.symm ▸ (ih a).mp h
         · exact hb
-    · rw [if_neg h, List.mem_cons, List.mem_cons, ih b]
+    · rw [List.mem_cons, List.mem_cons, ih b]
 
 private theorem distinct_nodup {α : Type} [DecidableEq α] (l : List α) :
     (distinct l).Nodup := by
@@ -148,7 +150,7 @@ private theorem filter_partition {α : Type} (p : α → Bool) (l : List α) :
   induction l with
   | nil => rfl
   | cons a l ih =>
-    cases hp : p a <;> simp [List.filter_cons, hp] <;> omega
+    cases hp : p a <;> simp [hp] <;> omega
 
 private theorem loss_le_one {α : Type} (p : α → Bool) (l : List α)
     (hn : l.Nodup)
@@ -207,7 +209,10 @@ theorem cover_bound {A : List Nat} {x : Nat} (hA : IsSidon A) (hx : x ∉ A)
       have nt : ¬ (c.lo = v ∨ c.hi = v) := by
         intro he
         have hbad := hc₂.2
-        simp [q, he] at hbad
+        simp [q] at hbad
+        rcases he with he | he
+        · exact hbad.1 he
+        · exact hbad.2 he
       rcases hhit c hc₁.1 with h | h | h
       · exact Or.inl ((List.mem_cons.mp h).resolve_left nh)
       · exact Or.inr (Or.inl ((List.mem_cons.mp h).resolve_left
@@ -225,17 +230,19 @@ def remaining (A D : List Nat) : List Nat :=
 private theorem hit_of_insert {A D : List Nat} {x : Nat} (hx : x ∉ A)
     (hR : IsSidon (x :: remaining A D)) {c : Triple} (hc : Valid A x c) :
     c.head ∈ D ∨ c.lo ∈ D ∨ c.hi ∈ D := by
-  by_contra h
-  rcases hc with ⟨hh, hl, hr, _, he⟩
-  have nh : c.head ∉ D := fun hm => h (Or.inl hm)
-  have nl : c.lo ∉ D := fun hm => h (Or.inr (Or.inl hm))
-  have nr : c.hi ∉ D := fun hm => h (Or.inr (Or.inr hm))
-  have keep (a : Nat) (ha : a ∈ A) (hd : a ∉ D) : a ∈ x :: remaining A D :=
-    List.mem_cons_of_mem x (List.mem_filter.mpr ⟨ha, by simp [hd]⟩)
-  rcases hR x List.mem_cons_self c.head (keep _ hh nh)
-      c.lo (keep _ hl nl) c.hi (keep _ hr nr) he with ⟨e, _⟩ | ⟨e, _⟩
-  · exact hx (e.symm ▸ hl)
-  · exact hx (e.symm ▸ hr)
+  by_cases h : c.head ∈ D ∨ c.lo ∈ D ∨ c.hi ∈ D
+  · exact h
+  · exfalso
+    rcases hc with ⟨hh, hl, hr, _, he⟩
+    have nh : c.head ∉ D := fun hm => h (Or.inl hm)
+    have nl : c.lo ∉ D := fun hm => h (Or.inr (Or.inl hm))
+    have nr : c.hi ∉ D := fun hm => h (Or.inr (Or.inr hm))
+    have keep (a : Nat) (ha : a ∈ A) (hd : a ∉ D) : a ∈ x :: remaining A D :=
+      List.mem_cons_of_mem x (List.mem_filter.mpr ⟨ha, by simp [hd]⟩)
+    rcases hR x List.mem_cons_self c.head (keep _ hh nh)
+        c.lo (keep _ hl nl) c.hi (keep _ hr nr) he with ⟨e, _⟩ | ⟨e, _⟩
+    · exact hx (e.symm ▸ hl)
+    · exact hx (e.symm ▸ hr)
 
 /-- Every successful insertion after deleting D destroys at least all mixed
 certificates, and each deleted vertex can destroy at most two of them.
