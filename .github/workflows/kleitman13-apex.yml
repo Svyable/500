@@ -50,7 +50,7 @@ jobs:
             local f="$1" name
             name="$(basename "$f" .lean)"
             if grep -En '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom[[:space:]]' "$f"; then return 1; fi
-            "$leanbin" -DwarningAsError=true -o "$obj/$name.olean" "$f"
+            "$leanbin" --root="$(dirname "$f")" -DwarningAsError=true -o "$obj/$name.olean" "$f"
           }
           export -f compile
           for m in Lower CertificateCore Compression Normalize MaskTree FiniteBridge ConcreteCore; do
