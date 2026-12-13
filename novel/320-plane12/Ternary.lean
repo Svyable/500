@@ -1,4 +1,4 @@
-import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
@@ -139,14 +139,9 @@ def Cross (M : Measure P) (I : L → P → ℤ) (A B : Packet L) : Prop :=
 
 structure Regular (M : Measure P) (I : L → P → ℤ) (t : P → ℤ) (A : Packet L) : Prop where
   shape : ∀ i ∈ M.pts, Counts (t i) (load I A.Z i) (load I A.U i) (load I A.V i)
-  partners : ∀ l ∈ A.U, ∑ k ∈ A.V, dot M (I l) (I k) ≤ M.scale
+  partners : dot M (load I A.U) (load I A.V) ≤ 3*M.scale
 
 variable {M : Measure P} {I : L → P → ℤ} {t : P → ℤ} {A B C : Packet L}
-
-private theorem partners_bound (h : Regular M I t A) :
-    dot M (load I A.U) (load I A.V) ≤ 3*M.scale := by
-  rw [dot_load_sum]
-  exact (Finset.sum_le_sum h.partners).trans (by simp [A.cu])
 
 private theorem cross_value (h : Cross M I A B) {S T} (a : Member A S) (b : Member B T) :
     dot M (load I S) (load I T) = (S.card : ℤ) * (T.card : ℤ) * M.scale :=
@@ -195,7 +190,7 @@ theorem no_aligned
   rw [m, m, m, A.cz, B.cz, C.cz, zz ab, zz ac, zz bc, uv ab, vu ab, uv ac, vu ac,
       uv bc, vu bc] at key
   norm_num at key
-  linarith only [key, partners_bound rA, partners_bound rB, partners_bound rC, M.positive]
+  linarith only [key, rA.partners, rB.partners, rC.partners, M.positive]
 
 private theorem total_dot (h : Cross M I A B) (r : Regular M I t B)
     {S : Finset L} (hs : Member A S) :
@@ -205,6 +200,7 @@ private theorem total_dot (h : Cross M I A B) (r : Regular M I t B)
     unfold dot mass
     rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun i hi => ?_
+    dsimp only
     rw [← (r.shape i hi).size]
     ring
   rw [eq, cross_value h hs (T := B.Z) (Or.inl rfl),
@@ -241,6 +237,62 @@ theorem no_shifted
     cross_value ab a b, cross_value ac a c, cross_value bc b c, m, m, m, A.cz, B.cz, C.cv] at key
   norm_num at key
   linarith only [key, M.positive]
+
+def Packet.rev (D : Packet L) : Packet L :=
+  ⟨D.Z, D.V, D.U, D.cz, D.cv, D.cu⟩
+
+private theorem rev_cross (h : Cross M I A B) : Cross M I A.rev B.rev := by
+  intro S T hs ht
+  apply h S T
+  · unfold Member at *
+    exact hs.imp_right Or.symm
+  · unfold Member at *
+    exact ht.imp_right Or.symm
+
+/-- The partner condition is symmetric after summing. -/
+private theorem rev_shape (h : Regular M I t A) (i : P) (hi : i ∈ M.pts) :
+    Counts (t i) (load I A.rev.Z i) (load I A.rev.U i) (load I A.rev.V i) := by
+  obtain ⟨e, a, b, c⟩ := h.shape i hi
+  exact ⟨by change load I A.Z i + load I A.V i + load I A.U i = t i; omega, a, c, b⟩
+
+private theorem rev_regular (h : Regular M I t A) : Regular M I t A.rev := by
+  refine ⟨rev_shape h, ?_⟩
+  change dot M (load I A.V) (load I A.U) ≤ 3*M.scale
+  have hh := h.partners
+  unfold dot at *
+  simpa only [mul_comm] using hh
+
+/-- Any constant sum of principal colours is impossible. Integer weights
+and a common positive scale include rational fractional class covers. -/
+theorem no_regular_cover
+    (hm : ∀ l, mass M (I l) = 10*M.scale) (ht : ∀ i ∈ M.pts, 0 ≤ t i ∧ t i ≤ 3)
+    (rA : Regular M I t A) (rB : Regular M I t B) (rC : Regular M I t C)
+    (ab : Cross M I A B) (ac : Cross M I A C) (bc : Cross M I B C)
+    (d : ℤ) (h : ∀ i ∈ M.pts, (residue I A B C i + d*t i) % 3 = 0) : False := by
+  have step (i) (hi : i ∈ M.pts) :
+      (residue I A B C i + (d%3)*t i) % 3 = 0 := by
+    rw [Int.add_emod, Int.mul_emod, Int.emod_emod]
+    have q := h i hi
+    rw [Int.add_emod, Int.mul_emod] at q
+    exact q
+  rcases (show d%3 = 0 ∨ d%3 = 1 ∨ d%3 = 2 by omega) with hd|hd|hd
+  · apply no_aligned hm ht rA rB rC ab ac bc
+    intro i hi
+    simpa [hd] using step i hi
+  · apply no_shifted hm ht rA rB rC ab ac bc
+    intro i hi
+    simpa [hd] using step i hi
+  · apply no_shifted hm ht (rev_regular rA) (rev_regular rB) (rev_regular rC)
+      (rev_cross ab) (rev_cross ac) (rev_cross bc)
+    intro i hi
+    have q := step i hi
+    rw [hd] at q
+    change (load I A.V i + load I B.V i + load I C.V i -
+      (load I A.U i + load I B.U i + load I C.U i) + t i) % 3 = 0
+    unfold residue at q
+    omega
+
+#print axioms no_regular_cover
 
 #print axioms no_aligned
 #print axioms no_shifted
