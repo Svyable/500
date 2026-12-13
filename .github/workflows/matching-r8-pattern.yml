@@ -1,0 +1,25 @@
+name: Matching r8 pattern
+on:
+  push:
+    paths:
+      - 'novel/339-matching-r8-pattern/**'
+      - '.github/workflows/matching-r8-pattern.yml'
+  pull_request:
+    paths:
+      - 'novel/339-matching-r8-pattern/**'
+      - '.github/workflows/matching-r8-pattern.yml'
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check pattern certificate
+        working-directory: novel/339-matching-r8-pattern
+        run: bash check.sh
