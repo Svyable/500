@@ -536,11 +536,7 @@ theorem Stable.tower {k q : ℕ} (h : Stable k q) (j : ℕ) :
 
 private theorem from_table {p N : ℕ} {s : ℕ → Seed}
     (tbl : ∀ i ∈ List.range N, Matches 5 (p^(2*i+1)) (s (2*i+1)))
-    (c j : ℕ) (hc : 1 ≤ c) (ht : c ≤ 2*N) : Bound (p ^ (c*2^j)) 5 := by
-  suffices H : ∀ m : ℕ, 1 ≤ m → m ≤ 2*N → Stable 5 (p^m) by
-    rw [pow_mul]
-    exact ((H c hc ht).tower j).bound
-  intro m
+    (m : ℕ) : 1 ≤ m → m ≤ 2*N → Stable 5 (p^m) := by
   induction m using Nat.strong_induction_on with
   | ind m ih =>
     intro hm hs
@@ -600,8 +596,9 @@ private theorem sevenTable : ∀ i ∈ List.range 34,
 
 /-- All exponents with odd part at most 67. -/
 theorem seven_towers (c j : ℕ) (hc : 1 ≤ c) (ht : c ≤ 68) :
-    Bound (7 ^ (c*2^j)) 5 :=
-  from_table sevenTable c j hc ht
+    Bound (7 ^ (c*2^j)) 5 := by
+  rw [pow_mul]
+  exact ((from_table sevenTable c hc ht).tower j).bound
 
 #print axioms seven_towers
 
@@ -642,8 +639,9 @@ private theorem elevenTable : ∀ i ∈ List.range 28,
 
 /-- All exponents with odd part at most 55. -/
 theorem eleven_towers (c j : ℕ) (hc : 1 ≤ c) (ht : c ≤ 56) :
-    Bound (11 ^ (c*2^j)) 5 :=
-  from_table elevenTable c j hc ht
+    Bound (11 ^ (c*2^j)) 5 := by
+  rw [pow_mul]
+  exact ((from_table elevenTable c hc ht).tower j).bound
 
 #print axioms eleven_towers
 
@@ -795,5 +793,224 @@ theorem no_fixed_center {p : ℕ} (hp : 7 ≤ p) (b : ℕ) (P : List ℕ) (hP : 
     exact no_plus rev hp ((flip C).1.trans minus) ((flip C).2.trans D)
 
 #print axioms no_fixed_center
+
+
+/-! ### At most two distinct inputs for each fixed centre and final digit -/
+
+private theorem interpolate {A B D a b d x y u v s t : ℤ}
+    (h₁ : A*x^2 + B*x*y + D*y^2 = a*x^2 + b*x*y + d*y^2)
+    (h₂ : A*u^2 + B*u*v + D*v^2 = a*u^2 + b*u*v + d*v^2)
+    (h₃ : A*s^2 + B*s*t + D*t^2 = a*s^2 + b*s*t + d*t^2)
+    (e₁ : x*v ≠ u*y) (e₂ : x*t ≠ s*y) (e₃ : u*t ≠ s*v) :
+    A = a ∧ B = b ∧ D = d := by
+  have det : (x*v-u*y)*(x*t-s*y)*(u*t-s*v) ≠ 0 :=
+    mul_ne_zero (mul_ne_zero (sub_ne_zero.mpr e₁) (sub_ne_zero.mpr e₂)) (sub_ne_zero.mpr e₃)
+  refine ⟨mul_right_cancel₀ det ?_,mul_right_cancel₀ det ?_,mul_right_cancel₀ det ?_⟩
+  · linarith only [congrArg (fun n => n*y*v*(x*v-u*y)) h₃,
+      congrArg (fun n => n*y*t*(x*t-s*y)) h₂,congrArg (fun n => n*v*t*(u*t-s*v)) h₁]
+  · linarith only [congrArg (fun n => n*(x*v+u*y)*(x*v-u*y)) h₃,
+      congrArg (fun n => n*(x*t+s*y)*(x*t-s*y)) h₂,
+      congrArg (fun n => n*(u*t+s*v)*(u*t-s*v)) h₁]
+  · linarith only [congrArg (fun n => n*x*u*(x*v-u*y)) h₃,
+      congrArg (fun n => n*x*s*(x*t-s*y)) h₂,congrArg (fun n => n*u*s*(u*t-s*v)) h₁]
+
+private theorem primitive (w : List ℕ) : Nat.Coprime (den w) (num w) := by
+  unfold den num Nat.Coprime
+  induction w with
+  | nil => decide
+  | cons d w ih =>
+    simp only [act]
+    rw [Nat.gcd_comm,Nat.gcd_rec,Nat.mul_add_mod_self_right,← Nat.gcd_rec]
+    exact ih
+
+private theorem den_end (P : List ℕ) (b : ℕ) :
+    den (P ++ [b]) = den P.reverse * b + num P.reverse := by
+  rw [prefix_dot]
+  simp [dot,den,act,num]
+
+private theorem slopes {P Q : List ℕ} {b : ℕ} (hp : Valid 5 P)
+    (ne : den (P ++ [b]) ≠ den (Q ++ [b])) :
+    den P.reverse * num Q.reverse ≠ den Q.reverse * num P.reverse := by
+  intro h
+  have h₁ : den P.reverse ∣ den Q.reverse :=
+    (primitive P.reverse).dvd_of_dvd_mul_right ⟨num Q.reverse,h.symm⟩
+  have h₂ : den Q.reverse ∣ den P.reverse :=
+    (primitive Q.reverse).dvd_of_dvd_mul_right ⟨num P.reverse,h⟩
+  have hd := Nat.dvd_antisymm h₁ h₂
+  rw [← hd] at h
+  have hm : 0 < den P.reverse := positive_den fun d hr => hp d (List.mem_reverse.mp hr)
+  have hn := Nat.eq_of_mul_eq_mul_left hm h
+  exact ne (by rw [den_end,den_end,hd,hn])
+
+def Hits (p b : ℕ) (C : List ℕ) (q : ℕ) : Prop :=
+  ∃ P : List ℕ, Valid 5 P ∧ den (P ++ [b]) = q ∧ den (P ++ (C ++ P.reverse)) = p*q^2
+
+private theorem hit_eq {p b : ℕ} {C P : List ℕ}
+    (h : den (P ++ (C ++ P.reverse)) = p * den (P ++ [b])^2) :
+    den C * den P.reverse^2 +
+      ((act C (0,1)).1 + num C) * den P.reverse * num P.reverse +
+      (act C (0,1)).2 * num P.reverse^2 =
+    p*b^2 * den P.reverse^2 + 2*(b*p) * den P.reverse * num P.reverse +
+      p * num P.reverse^2 := by
+  rw [den_end,prefix_dot,act_append] at h
+  change dot (act P.reverse (1,0)) (act C (den P.reverse, num P.reverse)) = _ at h
+  rw [linear C] at h
+  change den P.reverse * (den C * den P.reverse + (act C (0,1)).1 * num P.reverse) +
+    num P.reverse * (num C * den P.reverse + (act C (0,1)).2 * num P.reverse) = _ at h
+  linarith
+
+private theorem no_three {p b q r s : ℕ} {C : List ℕ} (hp : 7 ≤ p) (hc : Valid 5 C)
+    (hq : Hits p b C q) (hr : Hits p b C r) (hs : Hits p b C s)
+    (qr : q ≠ r) (qs : q ≠ s) (rs : r ≠ s) : False := by
+  obtain ⟨P,hP,rfl,h₁⟩ := hq
+  obtain ⟨Q,hQ,rfl,h₂⟩ := hr
+  obtain ⟨R,_,rfl,h₃⟩ := hs
+  have e₁ := slopes hP qr
+  have e₂ := slopes hP qs
+  have e₃ := slopes hQ rs
+  have t₁ := hit_eq h₁
+  have t₂ := hit_eq h₂
+  have t₃ := hit_eq h₃
+  have res : den C = p*b^2 ∧ (act C (0,1)).1 + num C = 2*(b*p) ∧ (act C (0,1)).2 = p := by
+    zify at e₁ e₂ e₃ t₁ t₂ t₃ ⊢
+    exact interpolate t₁ t₂ t₃ e₁ e₂ e₃
+  obtain ⟨A,sum,D⟩ := res
+  have det := unimodular C
+  rw [D,A,show p*b^2*p = (b*p)^2 by ring,mul_comm (num C)] at det
+  rcases cross sum det with plus|minus
+  · exact no_plus hc hp plus D
+  · have rev : Valid 5 C.reverse := fun d hd => hc d (List.mem_reverse.mp hd)
+    exact no_plus rev hp ((flip C).1.trans minus) ((flip C).2.trans D)
+
+/-- A single template can serve at most two distinct denominators,
+even when the represented fractions and their lengths may vary freely. -/
+theorem center_capacity {p b : ℕ} {C : List ℕ} (hp : 7 ≤ p) (hc : Valid 5 C)
+    (S : Finset ℕ) (cover : ∀ q ∈ S, Hits p b C q) : S.card ≤ 2 := by
+  by_cases small : S.card ≤ 1
+  · omega
+  obtain ⟨q,hq,r,hr,ne⟩ := Finset.one_lt_card.mp (by omega : 1 < S.card)
+  have sub : S ⊆ {q,r} := by
+    intro s hs
+    by_contra h
+    simp at h
+    exact no_three hp hc (cover q hq) (cover r hr) (cover s hs) ne (Ne.symm h.1) (Ne.symm h.2)
+  simpa [ne] using Finset.card_le_card sub
+
+/-- A menu of final-digit/centre pairs covers at most twice its size. -/
+theorem menu_capacity {p : ℕ} (hp : 7 ≤ p) (M : Finset (ℕ × List ℕ))
+    (S : Finset ℕ) (cover : ∀ q ∈ S, ∃ t ∈ M, Valid 5 t.2 ∧ Hits p t.1 t.2 q) :
+    S.card ≤ 2 * M.card := by
+  classical
+  let f := fun t : ℕ × List ℕ => S.filter fun q => Valid 5 t.2 ∧ Hits p t.1 t.2 q
+  have sub : S ⊆ M.biUnion f := by
+    intro q hq
+    obtain ⟨t,ht,h⟩ := cover q hq
+    exact Finset.mem_biUnion.mpr ⟨t,ht,Finset.mem_filter.mpr ⟨hq,h⟩⟩
+  have cost (t) : (f t).card ≤ 2 := by
+    rcases (f t).eq_empty_or_nonempty with e|⟨q,hq⟩
+    · simp [e]
+    exact center_capacity (b := t.1) hp (Finset.mem_filter.mp hq).2.1 (f t)
+      (fun _ hr => (Finset.mem_filter.mp hr).2.2)
+  calc
+    S.card ≤ (M.biUnion f).card := Finset.card_le_card sub
+    _ ≤ ∑ t ∈ M, (f t).card := Finset.card_biUnion_le
+    _ ≤ ∑ _t ∈ M, 2 := Finset.sum_le_sum fun t _ => cost t
+    _ = 2 * M.card := by simp [Nat.mul_comm]
+
+#print axioms center_capacity
+#print axioms menu_capacity
+
+/-- In particular, even allowing a new choice at every exponent, some
+power among the first 2 |M| + 1 defeats the whole menu. -/
+theorem missed_odd_fold {p : ℕ} (hp : 7 ≤ p) (M : Finset (ℕ × List ℕ)) :
+    ∃ n : ℕ, 1 ≤ n ∧ n ≤ 2 * M.card + 1 ∧
+      ¬ ∃ t ∈ M, Valid 5 t.2 ∧ Hits p t.1 t.2 (p^n) := by
+  let I := Finset.range (2*M.card + 1)
+  let f := fun n : ℕ => p^(n+1)
+  have inj : Function.Injective f := by
+    intro i j h
+    have hne := (pow_right_strictMono₀ (by omega : 1 < p)).injective h
+    omega
+  by_contra! bad
+  have cover : ∀ q ∈ I.image f, ∃ t ∈ M, Valid 5 t.2 ∧ Hits p t.1 t.2 q := by
+    intro q hq
+    obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp hq
+    have hi' := Finset.mem_range.mp hi
+    exact bad (i+1) (by omega) (by omega)
+  have h := menu_capacity hp M _ cover
+  rw [Finset.card_image_of_injective _ inj,Finset.card_range] at h
+  omega
+
+#print axioms missed_odd_fold
+
+
+/-! ### Mixed denominators -/
+
+/-- Exponents of 2 and 3 can be appended in the low j bits, independently. -/
+private theorem mix23 {q : ℕ} (h : Ready 5 q) (j a b : ℕ)
+    (ha : a < 2^j) (hb : b < 2^j) : Ready 5 (2^a * 3^b * q^(2^j)) := by
+  induction j generalizing a b with
+  | zero =>
+    simp only [pow_zero] at ha hb
+    simpa [show a = 0 by omega,show b = 0 by omega]
+  | succ j ih =>
+    rw [pow_succ] at ha hb
+    have prev := ih (a/2) (b/2) (by omega) (by omega)
+    have za : a%2 = 0 ∨ a%2 = 1 := by omega
+    have zb : b%2 = 0 ∨ b%2 = 1 := by omega
+    have bound : 1 ≤ 2^(a%2)*3^(b%2) ∧ 2^(a%2)*3^(b%2) ≤ 5+1 := by
+      rcases za with z|z <;> rcases zb with v|v <;> rw [z,v] <;> decide
+    have hh := advance (by decide : 3 ≤ 5) prev bound.1 bound.2
+    have e (x y : ℕ) : x^(y%2) * (x^(y/2))^2 = x^y := by
+      rw [← pow_mul,← pow_add,Nat.mul_comm (y/2) 2, Nat.mod_add_div]
+    rw [pow_succ,pow_mul,← e 2 a,← e 3 b]
+    convert hh using 1
+    ring
+
+/-- Shulga's 2,3 corollary, with denominator one explicitly excluded. -/
+theorem two_three (a b : ℕ) (hn : 2 ≤ 2^a * 3^b) : Bound (2^a * 3^b) 5 := by
+  have ha : a < 2^(a+b) := lt_of_le_of_lt (by omega : a ≤ a+b) (Nat.lt_two_pow_self)
+  have hb : b < 2^(a+b) := lt_of_le_of_lt (by omega : b ≤ a+b) (Nat.lt_two_pow_self)
+  apply finish (by decide) hn
+  simpa using mix23 initial (a+b) a b ha hb
+
+/-- A mixed-prime extension of both seed families. -/
+theorem mixed_towers (p c j a b : ℕ) (hp : (p = 7 ∧ c ≤ 68) ∨ (p = 11 ∧ c ≤ 56))
+    (hc : 1 ≤ c) (ha : a < 2^j) (hb : b < 2^j) :
+    Bound (2^a * 3^b * p^(c*2^j)) 5 := by
+  have hs : Stable 5 (p^c) := by
+    rcases hp with ⟨rfl,ht⟩ | ⟨rfl,ht⟩
+    · exact from_table sevenTable c hc ht
+    · exact from_table elevenTable c hc ht
+  have large : 2 ≤ p := by omega
+  have hq : 2 ≤ 2^a * 3^b * p^(c*2^j) := by
+    have pow : 2 ≤ p^(c*2^j) :=
+      large.trans (Nat.le_self_pow (Nat.ne_of_gt (Nat.mul_pos hc (Nat.pow_pos (by decide)))) _)
+    exact pow.trans (Nat.le_mul_of_pos_left _ (Nat.mul_pos (Nat.pow_pos (by decide)) (Nat.pow_pos (by decide))))
+  apply finish (by decide) hq
+  rw [pow_mul]
+  exact mix23 (.inr hs) j a b ha hb
+
+#print axioms two_three
+#print axioms mixed_towers
+
+/-- An explicit check at the first odd exponent left uncovered on the
+cited powers-of-seven results page (edition 6). -/
+theorem seven47 :
+    let a : ℕ := 1377185366348545616981663917583787856030
+    0 < a ∧ a < 7^47 ∧ Nat.Coprime a (7^47) ∧
+      (quotients (7^47) a).length = 102 ∧ ∀ d ∈ quotients (7^47) a, d ≤ 5 := by
+  let w := (sevenSeed 47).1 :: (sevenSeed 47).2.2
+  have hv : Valid 5 w := by decide +kernel
+  have e : den (w ++ [2]) = 7^47 := by decide +kernel
+  have f : num (w ++ [2]) = 1377185366348545616981663917583787856030 := by decide +kernel
+  obtain ⟨a,b,c,h⟩ := recover hv (b := 2) (by decide)
+  rw [f] at a
+  rw [e,f] at b c h
+  refine ⟨a,b,c,?_⟩
+  rw [h]
+  decide +kernel
+
+#print axioms seven47
 
 end ProofAtlas500.Zaremba
