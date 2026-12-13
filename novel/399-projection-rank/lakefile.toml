@@ -73,4 +73,19 @@ name = "Uniform"
 name = "Common"
 
 [[lean_lib]]
+name = "PrivateBlocks"
+
+[[lean_lib]]
+name = "Tags"
+
+[[lean_lib]]
+name = "Recurrence"
+
+[[lean_lib]]
+name = "Fixed"
+
+[[lean_lib]]
+name = "Branching"
+
+[[lean_lib]]
 name = "BoxWall"
