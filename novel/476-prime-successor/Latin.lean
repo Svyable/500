@@ -15,6 +15,7 @@ open scoped Classical
 namespace Latin
 variable {I : Type} [Fintype I] [DecidableEq I]
 
+omit [Fintype I] [DecidableEq I] in
 theorem byRow {L M : Latin I} (h : ∀ i j, L.row i j = M.row i j) : L = M := by
   apply Latin.ext
   · exact funext fun i => Equiv.ext (h i)
@@ -70,7 +71,7 @@ lemma mass_equiv (he : Even (Fintype.card I)) {P Q : Latin I → Prop} (r c s : 
 lemma marginal {J : Type} [Fintype J] (P : Latin I → Prop) (f : Latin I → J) :
     mass P = ∑ x : J, mass (fun L => P L ∧ f L = x) := by
   unfold mass
-  rw [sum_comm (f := fun x L => if P L ∧ f L = x then L.score else 0)]
+  rw [sum_comm]
   refine sum_congr rfl fun L _ => ?_
   by_cases h : P L <;> simp [h]
 
@@ -125,12 +126,12 @@ theorem cyclic_sum {X : Type} [Fintype X] (u : ZMod p → X → X)
     have zero : ∑ y ∈ o, w y = 0 := by
       unfold o
       rw [sum_image inj.injOn]
-      simp [inv,ZMod.card,ZMod.natCast_self]
+      simp [inv,ZMod.card]
     have zero' : ∑ y ∈ o, (if fixed y then w y else 0) = 0 := by
       refine sum_eq_zero fun y hy => ite_eq_right ?_
       obtain ⟨a,_,rfl⟩ := mem_image.mp hy
       intro bad
-      exact one_ne_zero (add_right_cancel (show 1+a = 0+a from inj (by rw [comp,bad 1,zero_add])))
+      exact one_ne_zero (add_right_cancel (show 1+a = 0+a from inj (by change u (1+a) x = u (0+a) x; rw [comp,bad 1,zero_add])))
     rw [← sum_sdiff sub (f := w), ← sum_sdiff sub (f := fun y => if fixed y then w y else 0),
       zero, zero', ih _ ss cl]
 

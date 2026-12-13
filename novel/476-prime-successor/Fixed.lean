@@ -1,5 +1,6 @@
 import Latin
 import Sieve
+import Mathlib.Data.Nat.Prime.Factorial
 
 /-! Translation-fixed reduced Latin squares and normalized complete mappings. -/
 namespace PrimeRota
@@ -30,7 +31,7 @@ theorem turn_add (a b : F) (L : Latin I) : turn (a+b) L = turn a (turn b L) := b
   apply Latin.byRow
   intro i j
   simp only [turn, Latin.move, Perm.mul_apply, neg_add, tr_add]
-  rw [← tr_add b a, ← tr_add b a, add_comm b a]
+  simp only [← tr_add, add_comm b a]
 
 def fixed (L : Latin I) : Prop := ∀ a, turn a L = L
 
@@ -63,7 +64,7 @@ lemma block_sg (h : 2 < p) (f : Perm F) : sg ℤ (block f) = -(Perm.sign f : ℤ
     have q : Perm.sign (block f (some x)) = Perm.sign (aug f) := by
       rw [block, map_mul, map_mul, mul_right_comm, ← map_mul, e, map_one, one_mul]
     rw [q]
-    simp [aug, Perm.sign_swap]
+    simp [aug]
   have odd := hp.out.odd_of_ne_two (by omega)
   have unit : (-(Perm.sign f : ℤ))^p = -(Perm.sign f : ℤ) := by
     have z : (-(Perm.sign f : ℤ)) ^ 2 = 1 := by
@@ -74,7 +75,9 @@ lemma block_sg (h : 2 < p) (f : Perm F) : sg ℤ (block f) = -(Perm.sign f : ℤ
           _ = Perm.sign f⁻¹ * Perm.sign f := by rw [Perm.sign_inv]
           _ = 1 := by rw [← map_mul, inv_mul_cancel, map_one])
     obtain ⟨k,hk⟩ := odd
-    rw [hk, pow_succ, pow_mul, z, one_pow, one_mul]
+    calc
+      _ = (-(Perm.sign f : ℤ))^(2*k+1) := congrArg (fun n : ℕ => (-(Perm.sign f : ℤ))^n) hk
+      _ = _ := by rw [pow_succ, pow_mul, z, one_pow, one_mul]
   rw [sg, Fintype.prod_option]
   simp only [Int.cast_id, eq, prod_const, card_univ, ZMod.card, unit]
   simp [block]
@@ -148,7 +151,7 @@ theorem maps {L : Latin I} (h : 2 < p) (r : reduced L) (t : fixed L) :
     Complete (mapping L) := by
   obtain ⟨_,a,b⟩ := valid h r t
   constructor
-  · have u : (rev L)⁻¹ 0 = 0 := (rev L).injective (by rw [Perm.apply_inv_self,b])
+  · have u : (rev L)⁻¹ 0 = 0 := (rev L).injective (by rw [show rev L ((rev L)⁻¹ 0) = 0 from (rev L).apply_symm_apply _,b])
     rw [mapping,Perm.mul_apply,u,a]
   · rw [show (fun x => mapping L x - x) = ⇑((rev L)⁻¹) from funext (map_eq h r t)]
     exact Equiv.bijective _
@@ -182,14 +185,14 @@ theorem maps_surj (σ : Perm F) (hs : Complete σ) :
   let f := σ * g
   have g0 : g 0 = 0 := δ.injective (by
     change δ (δ⁻¹ 0) = σ 0 - 0
-    rw [Perm.apply_inv_self,hs.1,sub_zero])
+    rw [show δ (δ⁻¹ 0) = 0 from δ.apply_symm_apply _,hs.1,sub_zero])
   have f0 : f 0 = 0 := by rw [show f 0 = σ (g 0) from rfl, g0,hs.1]
   have eq (d : F) : enc (f d) = tr d (enc (g d)) := by
     by_cases h : d = 0
     · simp [h,f0,g0,enc]
     have a : f d ≠ 0 := fun q => h (f.injective (q.trans f0.symm))
     have b : g d ≠ 0 := fun q => h (g.injective (q.trans g0.symm))
-    have e : f d - g d = d := δ.apply_inv_self d
+    have e : f d - g d = d := δ.apply_symm_apply d
     rw [enc,ite_eq_right a,enc,ite_eq_right b,tr_some, sub_eq_iff_eq_add.mp e]
   let k := g * Equiv.neg F
   have agree (i j : I) : block f i j = block k j i := by
@@ -242,7 +245,8 @@ theorem red_eq (h : 2 < p) :
   have v (a : F) (L : Latin I) :
       (if reduced (turn a L) then ((turn a L).score : F) else 0) =
       if reduced L then (L.score : F) else 0 := by
-    simp only [turn_red,turn,Latin.score_move (even_size h)]
+    simp only [turn_red]
+    simp only [turn,Latin.score_move (even_size h)]
   unfold redSum Latin.mass completeSum
   simp only [Int.cast_sum, Int.cast_ite, Int.cast_zero]
   rw [cyclic_sum turn turn_zero turn_add _ v, mul_sum]

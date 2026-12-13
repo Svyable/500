@@ -85,7 +85,7 @@ private theorem pin_term (s : Finset F) (σ : Perm F) :
   · rw [ite_eq_right h]
     obtain ⟨z,hz,hn⟩ := not_subset.mp h
     obtain ⟨i,hi,rfl⟩ := mem_image.mp hz
-    rw [prod_eq_zero hi ((e i hi).trans (ite_eq_right hn)), mul_zero]
+    rw [prod_eq_zero (f := fun j => pin s (σ j) j) hi ((e i hi).trans (ite_eq_right hn)), mul_zero]
 
 private theorem word_count (h : 2 < p) :
     (∑ f : Fin (p-1) → F, if univ.image f = nz p then
@@ -102,7 +102,7 @@ private theorem word_count (h : 2 < p) :
       obtain ⟨i,_,rfl⟩ := mem_image.mp hy
       exact (w i).property
     · intro hy
-      exact mem_image.mpr ⟨w.symm ⟨y,hy⟩, mem_univ _, by simp [g]⟩
+      exact mem_image.mpr ⟨w.symm ⟨y,hy⟩, mem_univ _, by exact congrArg Subtype.val (w.apply_symm_apply ⟨y,hy⟩)⟩
   have total (w : W) : ∑ i, g w i = 0 := by
     calc
       _ = ∑ x : ↥r, (x : F) := Equiv.sum_comp w Subtype.val
@@ -147,19 +147,20 @@ theorem complete_sum (h : 2 < p) : completeSum p = (Nat.factorial (p-1) : F) := 
     refine sum_congr rfl fun σ _ => ?_
     by_cases e : σ 0 = 0
     · simp only [e, ite_true, mul_ite, mul_one, mul_zero, complete_iff σ e]
-      exact sieve _ _ _
+      simpa only [mul_ite,mul_zero] using
+        sieve r ((nz p).image fun i => σ i - i) ((Perm.sign σ : ℤ) : F)
     · simp [e, Complete]
   rw [← left, ← word_count h]
   unfold Z
   have val (t : Finset F) : (pin (r \ t)).det =
       ∑ f : Fin (p-1) → F, if univ.image f ⊆ r \ t then
         (if ∑ i, f i = 0 then (1 : F) else 0) else 0 := by
-    rw [minor _ (fun hx => (mem_erase.mp (mem_sdiff.mp hx).1).1 rfl), words]
+    rw [minor (r \ t) (by simp [r,nz]), words]
     refine sum_congr rfl fun f _ => ?_
     simp [image_subset_iff, ite_and]
   simp only [val, mul_sum]
   rw [sum_comm]
-  exact sum_congr rfl fun _ _ => sieve _ _ _
+  exact sum_congr rfl fun _ _ => sieve (p := p) _ _ _
 
 end PrimeRota
 #print axioms PrimeRota.complete_sum

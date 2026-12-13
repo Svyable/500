@@ -12,13 +12,13 @@ lean --version | grep -F 'version 4.36.0'
 bin="$(lean --print-prefix)/bin"
 lake exe cache get Mathlib.LinearAlgebra.Matrix.NonsingularInverse Mathlib.LinearAlgebra.FiniteDimensional.Lemmas \
   Mathlib.Algebra.BigOperators.Fin Mathlib.FieldTheory.Finite.Basic Mathlib.GroupTheory.Perm.Option \
-  Mathlib.LinearAlgebra.Matrix.Circulant Mathlib.Tactic.Ring Mathlib.Algebra.CharP.Lemmas
+  Mathlib.LinearAlgebra.Matrix.Circulant Mathlib.Tactic.Ring Mathlib.Algebra.CharP.Lemmas Mathlib.Data.Nat.Prime.Factorial
 test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
 export LEAN_PATH="$out:$(lake env printenv LEAN_PATH)"
 cp Transfer.lean Marks.lean Freeze.lean "$here"/*.lean "$out"
 cd "$out"
 if grep -nE '\b(sorry|admit|axiom|native_decide|sorryAx|unsafe)\b' *.lean; then exit 1; fi
-mods=(Transfer Marks Freeze Circulant Sieve Latin Fixed Normal Marginals)
+mods=(Transfer Marks Freeze Circulant Sieve Latin Fixed Normal Marginals Diagonal)
 names=(PrimeRota.minor PrimeRota.complete_sum PrimeRota.cyclic_sum)
 # During development, collect diagnostics across module boundaries in one pass.
 {

@@ -17,10 +17,11 @@ lemma normalize (h : 2 < p) :
     symm
     refine mass_equiv (even_size h) z.2.optionCongr z.1.optionCongr 1 ?_
     intro L
+    rcases z with ⟨s,t⟩
     have lift (u : Perm I) (a : Perm F) (hu : u none = none) :
         removeNone (u * a.optionCongr) = a ↔ u = 1 := by
       rw [← Equiv.optionCongr_injective.eq_iff, map_equiv_removeNone]
-      simp [hu]
+      simp [hu, show Equiv.refl I = (1 : Perm I) from rfl]
     have col : L.col none none = L.row none none := (L.agree _ _).symm
     simp only [P,f,reduced,move,optionCongr_apply,Option.map_none,one_mul,Perm.mul_apply,
       Prod.mk.injEq]

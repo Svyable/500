@@ -55,6 +55,7 @@ lemma locations (P : Latin I → Prop) (b x : I) :
 lemma impossible (P : Latin I → Prop) (h : ∀ L, ¬ P L) : mass P = 0 := by
   simp [mass,h]
 
+omit [Fintype I] [DecidableEq I] in
 lemma col_distinct (L : Latin I) (a b x : I) (ab : a ≠ b) (ha : L.row a a = x) :
     L.row b a ≠ x := fun e => ab ((L.col a).injective (by rw [← L.agree, ← L.agree,ha,e]))
 
@@ -69,7 +70,7 @@ lemma three_ac (a b c x y z : I) :
   unfold three
   congr 1
   funext L
-  rw [and_assoc, and_comm (L.row b b = y), and_assoc]
+  simp only [and_assoc, and_left_comm, and_comm]
 
 lemma three_bca (a b c x y z : I) :
     three a b c x y z = three b c a y z x := by
