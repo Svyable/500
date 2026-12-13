@@ -3,8 +3,8 @@
 
 ## Scope — read this first
 
-Proved unconditionally in this file, with no `sorry`, no `native_decide`,
-and no custom axioms:
+Proved unconditionally in this file, with no gaps, no native
+decision procedure, and no custom assumptions:
 
 * `E13.shifted_bound`: every *shifted* family `F` of masks `< 8192`
   (a list with no duplicates) with no 4 pairwise disjoint distinct members
