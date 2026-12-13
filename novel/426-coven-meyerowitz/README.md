@@ -27,3 +27,11 @@ Run `bash novel/426-coven-meyerowitz/check.sh /path/to/pinned/donor` after fetch
 License boundary: the donor's CC BY 4.0 notice explicitly covers only its manuscript, not the frozen Lean files. No donor source is copied into this repository. The CI downloads the public pinned source for verification; new local adapter is independently authored. Do not redistribute donor Lean files or submit them upstream without appropriate license/permission.
 
 No Palomar or Formal Conjectures submission is made here.
+
+## Reverse semantic closure (second attack)
+
+The donor-free bridge now proves the **equivalence** of literal unique-pair tilings and existence of an exact nonnegative-integer convolution. Every such convolution forces the finite tile to be nonempty and every complement value globally to be zero or one: for any z choose a tile point a and evaluate the convolution at z+a. Removing the term corresponding to a shows c(z) ≤ 1. Two competing representations would contribute two unit terms, contradicting the same convolution equation.
+
+New audited Lean declarations: `convolution_nonempty`, `convolution_boolean`, `convolution_uniqueCover`, `uniqueCover_iff_convolution`, `singleton_uniqueCover`, `empty_not_uniqueCover`. These and the existing forward bridge compiled locally with Lean 4.33.1 against the existing Mathlib checkout, exit 0; all seven report exactly propext, Classical.choice, Quot.sound. Signed singletons are positive boundary probes and the empty tile is a negative probe.
+
+`exact_atlas426_of_cover` removes the externally supplied nonemptiness witness from the final T2 endpoint by deriving it directly from the actual tiling hypothesis. Its pinned-donor compilation and axiom audit remain pending. The replay now requires reports for all seven donor-free declarations and both full endpoints, rejecting missing reports and unexpected axioms.

@@ -39,14 +39,18 @@ lake env lean -o .lake/build/lib/lean/CMFinalCyclicColdProbe.olean CMFinalCyclic
 lake env lean CompletionAudit.lean
 # Only copy our own new modules into the ephemeral donor build directory.
 cp "$here/AtlasUniqueCover.lean" "$here/Atlas426.lean" .
-lake env lean -o .lake/build/lib/lean/AtlasUniqueCover.olean AtlasUniqueCover.lean | tee atlas-cover.log
-lake env lean -o .lake/build/lib/lean/Atlas426.olean Atlas426.lean | tee atlas-endpoint.log
+lake env lean -o .lake/build/lib/lean/AtlasUniqueCover.olean AtlasUniqueCover.lean 2>&1 | tee atlas-cover.log
+lake env lean -o .lake/build/lib/lean/Atlas426.olean Atlas426.lean 2>&1 | tee atlas-endpoint.log
 python3 - <<'PY'
 import re
 from pathlib import Path
 allowed = {"propext", "Classical.choice", "Quot.sound"}
-for file, decl in [("atlas-cover.log", "Atlas426.uniqueCover_sum"),
-                   ("atlas-endpoint.log", "Atlas426.exact_atlas426")]:
+cover = ["uniqueCover_sum", "convolution_nonempty", "convolution_boolean",
+         "convolution_uniqueCover", "uniqueCover_iff_convolution",
+         "singleton_uniqueCover", "empty_not_uniqueCover"]
+endpoint = ["exact_atlas426", "exact_atlas426_of_cover"]
+for file, decl in ([("atlas-cover.log", "Atlas426." + d) for d in cover] +
+                   [("atlas-endpoint.log", "Atlas426." + d) for d in endpoint]):
     s = Path(file).read_text()
     m = re.search(r"'" + re.escape(decl) + r"' depends on axioms:\s*\[([^\]]*)\]", s)
     assert m, f"missing axiom report: {decl}"
