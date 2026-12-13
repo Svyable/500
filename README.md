@@ -45,3 +45,9 @@ See `docs/ALIGNMENT.md` and `data/kills.csv`.
 ## Juiciest subfolders
 
 20 Lean-formalization targets in [`problems/`](problems/README.md): Tier S claim-kills (#7 #9 #22 #45 #51 #69 #129), Tier A top ranks, Tier B Sven lanes. Index: `data/juiciest.csv`; checker: `scripts/check_500.py`; elementary Lean statement core: `problems/lean/ElementaryStatements.lean` (core-only v4.36.0 exit 0, standard axioms; statements OPEN).
+
+## Atlas 460 · Heilbronn triangles
+
+[Eleven points in the unit square](novel/460-heilbronn-11/) has Lean proofs of Goldberg’s
+attained 1/27 minimum and local uniqueness, plus a separate integer search over
+neighborhoods of a 13 × 19 grid. Global optimality remains open here.

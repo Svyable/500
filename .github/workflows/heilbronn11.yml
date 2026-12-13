@@ -1,0 +1,30 @@
+name: Heilbronn 11
+on:
+  push:
+    paths:
+      - 'novel/460-heilbronn-11/**'
+      - '.github/workflows/heilbronn11.yml'
+  pull_request:
+    paths:
+      - 'novel/460-heilbronn-11/**'
+      - '.github/workflows/heilbronn11.yml'
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check exact geometry
+        working-directory: novel/460-heilbronn-11
+        run: bash check.sh
+      - name: Replay smaller box search
+        working-directory: novel/460-heilbronn-11
+        run: |
+          c++ -std=c++17 -O3 -DSCALE=1 tubes.cpp -o "$RUNNER_TEMP/tubes"
+          "$RUNNER_TEMP/tubes"
