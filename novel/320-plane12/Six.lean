@@ -38,10 +38,10 @@ theorem matching (ht : D.planes.card = 6) :
     rw [← all] at hm
     exact (mem_union.mp hm).elim (mem_sdiff.mp ha).2 (mem_sdiff.mp hb).2
 
-theorem pair_balance (ht : D.planes.card = 6) {A B : Finset P}
+theorem pair_balance_general {A B : Finset P}
     (ha : A ∈ D.planes) (hb : B ∈ D.planes) (ne : A ≠ B) :
-    ((A ∩ B).filter fun x => D.r x = 2).card =
-      ((A ∩ B).filter fun x => D.r x = 4).card := by
+    ((A ∩ B).filter fun x => D.r x = 2).card + D.planes.card =
+      ((A ∩ B).filter fun x => D.r x = 4).card + 6 := by
   have hl := D.pair A ha B hb ne
   have two : (D.onLine (A ∩ B)).card = 2 := by
     have le : ({A,B} : Finset (Finset P)) ⊆ D.onLine (A ∩ B) := by
@@ -61,8 +61,15 @@ theorem pair_balance (ht : D.planes.card = 6) {A B : Finset P}
     rw [two] at lo
     split_ifs <;> omega
   have e := sum_congr rfl eq
-  rw [D.line_total hl,ht,two,sum_add_distrib,sum_sub_distrib,sum_const,nsmul_eq_mul,
+  rw [D.line_total hl,two,sum_add_distrib,sum_sub_distrib,sum_const,nsmul_eq_mul,
     D.four _ hl,sum_boole,sum_boole] at e
+  omega
+
+theorem pair_balance (ht : D.planes.card = 6) {A B : Finset P}
+    (ha : A ∈ D.planes) (hb : B ∈ D.planes) (ne : A ≠ B) :
+    ((A ∩ B).filter fun x => D.r x = 2).card =
+      ((A ∩ B).filter fun x => D.r x = 4).card := by
+  have := D.pair_balance_general ha hb ne
   omega
 
 private theorem double_partner {x : P} {A : Finset P}
@@ -147,6 +154,7 @@ theorem two_or_three (ht : D.planes.card = 6) : D.fours.card = 2 ∨ D.fours.car
   omega
 
 #print axioms matching
+#print axioms pair_balance_general
 #print axioms pair_balance
 #print axioms meets_four
 #print axioms two_or_three

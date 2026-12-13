@@ -1,6 +1,8 @@
 # Atlas 320 · A ternary obstruction in order 12
 
-See [nine-flat completion, the exact eight-flat example and the spread obstruction](SPREAD.md) for the latest results.
+[The five-flat search](FIVE.md) lowers the computational bound to four and gives two Lean certificates.
+
+See [nine-flat completion, the exact eight-flat example and the spread obstruction](SPREAD.md) for the earlier bound.
 
 See also [the ten-subplane bound and equality reconstruction](SUBPLANES.md) and [the residual matrix calculation](RESIDUAL.md).
 

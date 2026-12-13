@@ -1,5 +1,7 @@
 # A sharp eight-flat example and a five-flat bound with spread extension
 
+[The five-flat search](FIVE.md) further lowers the computational bound to four.
+
 This continues [the ten-flat bound](SUBPLANES.md) for ProofAtlas #320.
 An order-12 projective plane containing an order-three subplane would
 give a degree-four arc K with a Steiner 2-(40,4,1) design on its points.
@@ -147,7 +149,7 @@ hypothesis on the full family, even though the selected six obey it.
 Use Lean 4.36.0, the pinned Mathlib cache, Python 3 and a C++20 compiler.
 Run `bash check.sh` for the whole directory, or
 `RAW_COUNT=1 lake env bash attack.sh` to include the unpruned check.
-The latter compiles the base, checks the six new modules with warnings
-as errors, audits 24 named declarations, runs leanchecker on all six,
+The latter compiles the base, checks the six modules here and two follow-ups with warnings
+as errors, audits 34 named declarations, runs leanchecker on all eight,
 then runs the separate Python and C++ checks. No computed bound is
 added to the Lean environment as an axiom.
