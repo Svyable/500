@@ -5,7 +5,7 @@ The moment mechanism excludes a 60-word length-11 code, giving
 `T(11) ≤ 59` and `T(12) ≤ 88`, improving the shortening bounds `60 / 90`
 from `T(10) ≤ 40`. No prior source found (12 Dec 2026 audit) states
 `59 / 88`, the `20 + 20` heavy split, or the partner-mark obstruction.
-`T(10)` itself remains in `31–40`; determining it is the Atlas target and
+`T(10)` itself remains in `31–40`; determining it is a separate finite question and
 is **not** done here.
 
 ## Exact labels

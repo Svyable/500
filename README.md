@@ -68,3 +68,11 @@ in a specified fourth row suffices. The general conjecture remains open.
 [Rank-three direct sums](novel/476-direct-sums/) gives twelve transversal
 partitions with no common block for a sum of two rank-three matroids.
 The general construction works for any positive number of rank-three summands.
+
+## Atlas 399 · Trifference
+
+[Contact moments](novel/399-contact-moments/) proves a finite upper bound for
+all ternary trifferent codes in Lean. It gives a third-order estimate and
+a cubic stability inequality for empty boxes. Determining the exponential
+rate remains open. The earlier [length-ten work](novel/399-trifference-moment/)
+is independent.
