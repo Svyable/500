@@ -54,7 +54,7 @@ required.update(["Atlas.Peg.sharp_bound","Atlas.Peg.sharp_example","Atlas.Peg.di
 required.update(["Atlas.HotSpots.alternatives","Atlas.HotSpots.entire_family"])
 required.update(["Atlas.Tri.from_exclusion","Atlas.Tri.eleven_of_exclusion","Atlas.Tri.twelve_of_exclusion"])
 required.update(["Atlas.Rota.Marks.repeated_root","Atlas.Rota.Marks.rigid","Atlas.Rota.Marks.nonvanishing","Atlas.Rota.Marks.witness","Atlas.Rota.Marks.uniform"])
-required.update(["Atlas.Tri.four"])
+required.update(["Atlas.Tri.four","Atlas.Tri.light_heavy_light","Atlas.Tri.split40","Atlas.Tri.seed13"])
 if required - found:
     raise SystemExit(f"Missing audit output: {required-found}")
 pathlib.Path(sys.argv[1],"targets.txt").write_text(" ".join(sorted(required))+"\n")
