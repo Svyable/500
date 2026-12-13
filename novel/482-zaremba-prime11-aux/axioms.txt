@@ -1,0 +1,8 @@
+'ZarembaPrime11Aux.det_wordMat_sign' depends on axioms: [propext, Quot.sound]
+'ZarembaPrime11Aux.concat_denominator' depends on axioms: [propext, Quot.sound]
+'ZarembaPrime11Aux.extraction_word' depends on axioms: [propext, Quot.sound]
+'ZarembaPrime11Aux.pair_sign_obstruction' depends on axioms: [propext, Quot.sound]
+'ZarembaPrime11Aux.triple_obstruction' depends on axioms: [propext, Quot.sound]
+'ZarembaPrime11Aux.fold_wall' does not depend on any axioms
+'ZarembaPrime11Aux.seed_c9' does not depend on any axioms
+'ZarembaPrime11Aux.extraction_example' does not depend on any axioms
