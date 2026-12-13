@@ -43,6 +43,17 @@ prescribed nonempty rainbow set inside the $d$ disagreements. A separate
 construction realizes all small sets simultaneously for one pair while
 retaining distance above 14%.
 
+## Closed families of triples
+
+[The collective reduction](Network.md) forces a family in which every
+word has exponentially many partners, every partner pair has exponentially
+many rainbow sets, and every occurring triple admits exponentially many
+replacements at **each** position with its exact rainbow set unchanged.
+All counts are internal to the family. One large subcode supports such
+families through each surviving word on almost every block.
+[Uniform.lean](Uniform.lean) proves that a strict exponential improvement
+on this class is equivalent to one for unrestricted codes.
+
 ## What changes in the argument
 
 [Mergen, Theorem 1 and Remark 1](https://www.gokhanmergen.com/agentic-information-theory/papers/trifferent-fourier-support-rank.pdf)
@@ -152,6 +163,6 @@ No priority claim is made.
 
 Run `bash check.sh` with elan and Python 3. Lean 4.36.0 and Mathlib
 `fc4f59e577feb1a4956671bc04ac18aaaf8cd842` are pinned. The script
-compiles in a fresh directory with warnings as errors, checks 47 axiom
+compiles in a fresh directory with warnings as errors, checks 60 axiom
 reports, runs leanchecker on each module and executes the small finite
 controls. The tests are independent of the Lean proofs.
