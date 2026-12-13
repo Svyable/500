@@ -34,4 +34,22 @@ name = "Repeat"
 name = "Counterexample"
 
 [[lean_lib]]
+name = "Spectrum"
+
+[[lean_lib]]
+name = "Diversity"
+
+[[lean_lib]]
+name = "Split"
+
+[[lean_lib]]
+name = "Sharp"
+
+[[lean_lib]]
+name = "Greedy"
+
+[[lean_lib]]
+name = "Saturation"
+
+[[lean_lib]]
 name = "BoxWall"
