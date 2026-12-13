@@ -27,3 +27,4 @@ print("8 declarations: standard axioms only")
 PY
 python3 check.py
 python3 -O check.py
+bash check_reflection.sh
