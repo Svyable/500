@@ -7,16 +7,19 @@ theorem ramp {m n k : ℕ} (hk : k+1 < m) (b P : ℤ)
     (cap : ∀ t ∈ univ.powersetCard (k+1), level t k W ≤ b)
     (sz : level univ k W = P)
     (hn : P ≤ n) (hl : (n:ℤ) ≤ b*m.choose (k+1))
-    (start : b*m.choose (k+1) ≤ ((m:ℤ)-(k+1))*P+n) :
+    (start : b*m.choose (k+1) < ((m:ℤ)-(k+1))*(P+1)+n) :
     Exact m n k b (((m:ℤ)-(k+1))*n + (b*m.choose (k+1)-n)/((m:ℤ)-(k+1))) := by
   have pos : 0 < (m:ℤ)-(k+1) := by omega
+  have l : (b*m.choose (k+1)-n)/((m:ℤ)-(k+1)) ≤ P := by
+    have lt : (b*m.choose (k+1)-n)/((m:ℤ)-(k+1)) < P+1 := by
+      rw [Int.ediv_lt_iff_lt_mul pos]
+      linarith only [start]
+    omega
   have h := envelope hk b P W nn cap sz hn hl (by
     intro F _ _ inc
-    apply le_of_mul_le_mul_left _ pos
-    linarith only [start,inc])
-  have l : (b*m.choose (k+1)-n)/((m:ℤ)-(k+1)) ≤ P := by
-    apply le_of_mul_le_mul_left _ pos
-    linarith only [start,Int.mul_ediv_le (b*m.choose (k+1)-n) pos]
+    apply le_trans _ l
+    rw [Int.le_ediv_iff_mul_le pos]
+    linarith only [inc])
   rw [min_eq_right l] at h
   exact h
 
@@ -25,7 +28,7 @@ theorem uniformCap {m k : ℕ} (a : ℤ) (t : Finset (Fin m)) (ht : t.card = k+1
   unfold level
   rw [sum_const,nsmul_eq_mul,card_powersetCard,ht,← Nat.choose_symm (show k ≤ k+1 by omega),
     show k+1-k = 1 by omega,Nat.choose_one_right]
-  push_cast <;> rfl
+  push_cast; rfl
 
 theorem divisible {m n k : ℕ} (hk : k+1 < m) (a : ℤ) (ha : 0 ≤ a)
     (hn : a*m.choose k ≤ n) (hl : (n:ℤ) ≤ ((k:ℤ)+1)*a*m.choose (k+1)) :
@@ -41,7 +44,7 @@ theorem divisible {m n k : ℕ} (hk : k+1 < m) (a : ℤ) (ha : 0 ≤ a)
   apply ramp hk _ _ (fun _ => a) (fun _ _ => ha) (fun t ht => (eq t ht).le) sz hn hl
   have h := sum_congr rfl eq
   rw [usage s k (by omega),sz,sum_const,nsmul_eq_mul,card_powersetCard,c] at h
-  linarith only [hn,h]
+  linarith only [hn,h,show (k:ℤ)+1 < m by omega]
 
 theorem beyond {m n k : ℕ} (hk : k+1 < m) (b : ℤ) (hb : 0 ≤ b)
     (hn : b*m.choose (k+1) ≤ n) :
@@ -59,7 +62,7 @@ theorem beyond {m n k : ℕ} (hk : k+1 < m) (b : ℤ) (hb : 0 ≤ b)
   obtain ⟨e,sub,sz⟩ := exists_subset_card_eq (show k+2 ≤ s.card by omega)
   let F := fun t : Finset (Fin m) =>
     (if t.card = k+1 then b else 0) + (if t = e then (n:ℤ)-b*m.choose (k+1) else 0)
-  have nn (t) : 0 ≤ F t := by unfold F; split_ifs <;> omega
+  have nn (t) : 0 ≤ F t := by unfold F; split_ifs; omega
   refine ⟨F,⟨nn,?_⟩,?_,?_⟩
   · intro t ht
     have h := (mem_powersetCard.mp ht).2
@@ -82,7 +85,7 @@ theorem beyond {m n k : ℕ} (hk : k+1 < m) (b : ℤ) (hb : 0 ≤ b)
     rw [sum_add_distrib,weigh s (k+1) (fun _ => b)]
     unfold level
     rw [sum_const,nsmul_eq_mul,card_powersetCard,c]
-    simp [mul_ite,sub,sz] <;> ring
+    simp [mul_ite,sub,sz]; ring
 
 #print axioms divisible
 #print axioms beyond
