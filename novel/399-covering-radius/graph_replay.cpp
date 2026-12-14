@@ -52,6 +52,9 @@ int main(int argc,char**argv) {
                 require(triffers(core[i],core[j],core[l]),"bad donor triple");
         // Exact counts, capped at 255 (the target is only 13).
         std::vector<uint8_t> count(size_t(1)<<27,0);
+        std::vector<std::vector<std::pair<Mask,Mask>>> allComponents(N);
+        std::vector<int> candidateWords;
+        std::vector<Mask> splits;
         uint64_t pairs=0;
         int maximum=0, bipartite=0;
         for(int y=0;y<N;++y) {
@@ -85,6 +88,8 @@ int main(int argc,char**argv) {
             std::sort(components.begin(),components.end(),[](auto a,auto b){
                 return pop(a.first|a.second)>pop(b.first|b.second);
             });
+            allComponents[y]=components;
+            candidateWords.push_back(y);
             std::vector<int> mn(components.size()+1),mx(components.size()+1);
             for(int i=int(components.size())-1;i>=0;--i) {
                 int a=pop(components[i].first), b=pop(components[i].second);
@@ -98,6 +103,7 @@ int main(int argc,char**argv) {
                     ++pairs;
                     auto& v=count[mask];
                     if(v<255) ++v;
+                    if(v==3) splits.push_back(mask);
                     maximum=std::max(maximum,int(v));
                     return;
                 }
@@ -110,11 +116,46 @@ int main(int argc,char**argv) {
         require(maximum==expectedMax[k],"unexpected candidate maximum");
         require(pairs==expectedPairs[k],"unexpected incidence count");
         require(maximum<13,"40-word extension not excluded");
+        // Any extension by three words must be a triangle in this graph:
+        // y,z are adjacent only when every old suffix triffers with y,z.
+        const size_t expectedSplits[11]={0,906,24,96,0,648,294,204,1809,1836,3753};
+        require(splits.size()==expectedSplits[k],"unexpected three-candidate split count");
+        std::array<std::array<Mask,3>,9> masks{};
+        for(int i=0;i<27;++i) for(int j=0;j<9;++j)
+            masks[j][words[core[i]][j]]|=Mask(1)<<i;
+        auto compatible=[&](int y,int z) {
+            Mask seen=0;
+            for(int j=0;j<9;++j)
+                if(words[y][j]!=words[z][j])
+                    seen|=masks[j][3-words[y][j]-words[z][j]];
+            return seen==FULL;
+        };
+        for(Mask M:splits) {
+            std::vector<int> ys;
+            for(int y:candidateWords) {
+                bool ok=true;
+                for(auto [a,b]:allComponents[y]) {
+                    if(!(((M&a)==a && (M&b)==0) ||
+                         ((M&b)==b && (M&a)==0))) { ok=false; break; }
+                }
+                if(ok) ys.push_back(y);
+            }
+            require(ys.size()==count[M],"candidate reconstruction mismatch");
+            const size_t m=ys.size();
+            std::vector<std::vector<bool>> edge(m,std::vector<bool>(m,false));
+            for(size_t i=0;i<m;++i) for(size_t j=i+1;j<m;++j)
+                edge[i][j]=compatible(ys[i],ys[j]);
+            for(size_t i=0;i<m;++i) for(size_t j=i+1;j<m;++j)
+                for(size_t l=j+1;l<m;++l)
+                    require(!(edge[i][j]&&edge[i][l]&&edge[j][l]),
+                            "three compatible added words found");
+        }
         std::cout<<"core "<<k+1<<": "<<bipartite<<" bipartite graphs, "
                  <<pairs<<" (suffix, split) incidences; maximum "
-                 <<maximum<<" third-class candidates\n";
+                 <<maximum<<" third-class candidates; "
+                 <<splits.size()<<" triangle-free candidate graphs\n";
     }
     int extra;
     require(!(in>>extra),"unexpected input");
-    std::cout<<"All eleven balanced-core extensions excluded by exact graph replay.\n";
+    std::cout<<"All eleven balanced-core lifts have at most two compatible additions.\n";
 }
