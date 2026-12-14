@@ -353,7 +353,7 @@ theorem first_unit (s : Finset (Fin n)) :
 
 
 -- Supporting lines to the signed moment at adjacent agreement counts.
-theorem tangent (t b : ℚ) (ht : 0 ≤ t) (hb : 0 ≤ b)
+theorem agreement_tangent (t b : ℚ) (ht : 0 ≤ t) (hb : 0 ≤ b)
     (line : ∀ a : ℕ, -b ≤ ((a:ℚ)/2 - 4 + t) * 2^a)
     (h : Trifferent C) :
     (8-t) * C.card * 2^n ≤ 8 * 3^n + b * (C.card:ℚ)^2 := by
@@ -394,7 +394,7 @@ theorem tangent (t b : ℚ) (ht : 0 ≤ t) (hb : 0 ≤ b)
   rw [← swap (fun I => (I.card:ℚ) - 4 + t)] at bound
   simp only [sum_const,nsmul_eq_mul,mul_add,sum_add_distrib,← sum_mul] at bound
   have sm := signed_moment h
-  simp only [mul_comm ((_:ℚ) - 4) (coll C _)] at sm
+  rw [sum_congr rfl (fun I _ => mul_comm ((I.card:ℚ) - 4) (coll C I))] at sm
   have hd : 0 ≤ (deviation C : ℚ) := by exact_mod_cast deviation_nonneg C
   linarith only [bound,sm,hd,mul_le_mul_of_nonneg_right cap ht]
 
@@ -435,7 +435,7 @@ theorem strict_all (h : Trifferent C) : (n:ℚ)*density C^2 < 32 := by
       (Nat.cast_nonneg (α := ℚ) n)]
   by_cases mid : n ≤ 14
   · apply tangent_test h (3/2) 8 (by norm_num)
-    · apply tangent _ _ (by norm_num) (by norm_num) _ h
+    · apply agreement_tangent _ _ (by norm_num) (by norm_num) _ h
       intro a
       by_cases ha : 5 ≤ a
       · have aa : (5:ℚ) ≤ a := by exact_mod_cast ha
@@ -444,7 +444,7 @@ theorem strict_all (h : Trifferent C) : (n:ℚ)*density C^2 < 32 := by
       · interval_cases a <;> decide +kernel
     · interval_cases n <;> decide +kernel
   · apply tangent_test h 0 64 (by norm_num)
-    · apply tangent _ _ (by norm_num) (by norm_num) _ h
+    · apply agreement_tangent _ _ (by norm_num) (by norm_num) _ h
       intro a
       by_cases ha : 8 ≤ a
       · have aa : (8:ℚ) ≤ a := by exact_mod_cast ha
