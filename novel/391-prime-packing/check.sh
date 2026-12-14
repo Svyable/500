@@ -7,6 +7,7 @@ ulimit -s 65536
 export ELAN_TOOLCHAIN="$(cat "$base/lean-toolchain")"
 lean --version | grep -F 'version 4.36.0'
 python3 verify.py
+python3 check_fixed.py
 if [[ ${1:-} != --local ]]; then
   cd "$base"
   lake exe cache get Mathlib.Algebra.Order.BigOperators.Group.Finset \
