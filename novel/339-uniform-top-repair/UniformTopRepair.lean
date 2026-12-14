@@ -22,7 +22,7 @@ theorem degree_balance (m k q : Nat) (hk : 1 ≤ k)
       (m-k+1).choose k ≤ q * (m-k).choose (k-1) := by
   have hp : 0 < (m-k+1).choose k := Nat.choose_pos (by omega)
   refine ⟨hp, ?_⟩
-  have hi := Nat.choose_mul (m-k+1) k 1 hk
+  have hi := Nat.choose_mul (n := m-k+1) (k := k) (s := 1) hk
   rw [Nat.choose_one_right, Nat.choose_one_right, Nat.add_sub_cancel] at hi
   apply Nat.le_of_mul_le_mul_right _ (by omega : 0 < k)
   calc
@@ -133,12 +133,14 @@ def commonEdge (c : Bool) (a : Finset α) : Edge α β := ⟨{c},∅,a⟩
 def taggedEdge (c : Bool) (z : β) (b : Finset α) : Edge α β := ⟨{c},{z},b⟩
 def outsideEdge (H : Finset β) (z : β) : Edge α β := ⟨∅,H.erase z,∅⟩
 
+omit [DecidableEq α] [DecidableEq β] in
 theorem common_star (U : Finset α) (H : Finset β) (k : Nat)
     (c : Bool) {a : Finset α} (ha : a ∈ U.powersetCard k) :
     Star U H k (commonEdge c a) := by
   obtain ⟨hs,hc⟩ := Finset.mem_powersetCard.mp ha
   simp [Star,commonEdge,hs,hc,Nat.add_comm]
 
+omit [DecidableEq α] [DecidableEq β] in
 theorem tagged_star (U : Finset α) (H : Finset β) (k : Nat) (hk : 1 ≤ k)
     (c : Bool) {z : β} {b : Finset α} (hz : z ∈ H)
     (hb : b ⊆ U) (hc : b.card = k-1) :
@@ -146,6 +148,7 @@ theorem tagged_star (U : Finset α) (H : Finset β) (k : Nat) (hk : 1 ≤ k)
   simp [Star,taggedEdge,hz,hb,hc]
   omega
 
+omit [DecidableEq α] in
 theorem cross_obligation (H : Finset β) (F : Edge α β → Prop)
     (hn : NoThree F) (c : Bool) (a b : Finset α) (z : β)
     (hab : Disjoint a b) (hz : F (outsideEdge H z)) :
@@ -181,7 +184,7 @@ theorem uniform_lower (U : Finset α) (H W : Finset β) (k : Nat)
     have hz : (f i.2).1 = (f j.2).1 := by simpa [b,taggedEdge] using congrArg Edge.exc h
     have ht : (f i.2).2 = (f j.2).2 := congrArg Edge.tail h
     have hcb : i.1 = j.1 := by
-      cases i <;> cases j <;> simp_all
+      simpa using congrArg Bool.not hc
     exact Prod.ext hcb (hf (Prod.ext hz ht))
   have hdis : ∀ i j, a i ≠ b j := by
     intro i j h
@@ -223,9 +226,11 @@ def Top (H W : Finset β) (e : Edge α β) : Prop :=
 def sharpFamily (U : Finset α) (H W : Finset β) (k : Nat) (e : Edge α β) : Prop :=
   Top H W e ∨ Kept U H k e
 
+omit [DecidableEq α] [DecidableEq β] in
 theorem disj_sym {a b : Edge α β} (h : Disj a b) : Disj b a :=
   ⟨h.1.symm,h.2.1.symm,h.2.2.symm⟩
 
+omit [DecidableEq α] [DecidableEq β] in
 theorem three_star (U : Finset α) (H : Finset β) (k : Nat)
     {a b c : Edge α β} (ha : Star U H k a) (hb : Star U H k b) (hc : Star U H k c)
     (hab : Disj a b) (hac : Disj a c) (hbc : Disj b c) : False := by
@@ -237,6 +242,7 @@ theorem three_star (U : Finset α) (H : Finset β) (k : Nat)
   have hyz : y ≠ z := fun h => Finset.disjoint_left.mp hbc.1 hy (h ▸ hz)
   cases x <;> cases y <;> cases z <;> simp_all
 
+omit [DecidableEq α] in
 theorem top_top_conflict (H W : Finset β) (hH : 3 ≤ H.card)
     {a b : Edge α β} (ha : Top H W a) (hb : Top H W b) : ¬ Disj a b := by
   obtain ⟨x,_,rfl⟩ := ha
@@ -255,6 +261,7 @@ theorem top_top_conflict (H W : Finset β) (hH : 3 ≤ H.card)
     by_cases he : x = y <;> simp [he]
   omega
 
+omit [DecidableEq α] [DecidableEq β] in
 theorem kept_exc (U : Finset α) (H : Finset β) (k : Nat)
     {a b : Edge α β} (ha : Kept U H k a) (hb : Kept U H k b) (hab : Disj a b) :
     a.exc.Nonempty := by
@@ -297,7 +304,7 @@ theorem sharp_no_three (U : Finset α) (H W : Finset β) (k : Nat)
 theorem center_singleton (s : Finset Bool) (hn : s.Nonempty)
     (hu : s ≠ Finset.univ) : ∃ c : Bool, s = {c} := by
   obtain ⟨c,hc⟩ := hn
-  have hn' : !c ∉ s := by
+  have hn' : (!c) ∉ s := by
     intro h
     apply hu
     ext b
@@ -337,7 +344,7 @@ theorem removed_exact (U : Finset α) (H W : Finset β) (k : Nat) (e : Edge α �
           rw [← hu] at hn
           exact hn
         cases p.1 <;> simp at hh
-      · simpa [commonEdge] using hu
+      · simp [commonEdge] at hu
   · rintro ⟨hs,hn⟩
     have hu : e.center ≠ Finset.univ := fun h => hn (Or.inr ⟨hs,Or.inl h⟩)
     have he : e.exc = ∅ := by
