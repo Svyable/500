@@ -135,7 +135,7 @@ theorem separated_layouts (hn : 3 ≤ n)
       intro same
       apply avoid i j
       have yes : j.val < i.val ∧ k + j.val + 3 ≤ n := ⟨ji,lim⟩
-      simp only [F,yes,↓reduceIte]
+      simp only [F,yes]
       exact mem_image.mpr ⟨s,mem_range.mpr st,same⟩
   obtain ⟨A,g,h⟩ := build (n-2)
   exact ⟨fun t => A t.val,fun t => g t.val,fun s t st => h s.val t.val st t.isLt⟩
