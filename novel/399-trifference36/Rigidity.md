@@ -21,7 +21,7 @@ With H held fixed, divide by two to forget the ordering of the outside pair. The
 
 Run `node classify.cjs` in this directory. The checker uses integer coordinate masks, checks the enumeration and compares the generated Lean statements byte for byte. The search and reduction by symmetry are external to Lean.
 
-Rigidity.lean contains core Lean certificate statements and proofs by kernel decision for the 39 specific pool computations and the explicit witness. The execution environment went offline before the Lean build could be confirmed. The file is unverified pending an exit-zero replay. Even a successful replay certifies the representative computations only.
+Rigidity.lean contains core Lean certificate statements and proofs by kernel decision for the 39 specific pool computations and the explicit witness. Lean 4.36.0 completed all 40 checks with warnings as errors. Each used only propext. These checks cover the representative computations and witness. The symmetry enumeration remains external.
 
     export LEAN_PATH=.
     lean -DwarningAsError=true -o Code36.olean Code36.lean
