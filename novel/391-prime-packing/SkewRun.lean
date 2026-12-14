@@ -118,4 +118,34 @@ theorem run_plan {r k : ℕ} (hr : 0 < r) (sz : r ≤ 5*k+6)
   have h : live (r+1) := by rwa [show r+1 = i+3 by omega]
   exact ⟨fun e => extra ⟨.inl e,h⟩,fun e => extra ⟨.inr e,h⟩⟩
 
+/-- Two more run lengths are allowed if the point after the gap
+is absent. The same two residues cover all internal triples. -/
+theorem extended_plan {r k : ℕ} (hr : 0 < r) (sz : r ≤ 5*k+8)
+    (live : ℕ → Prop) (full : ∀ i < r, live i) (gap : ¬ live r)
+    (stop : 5*k+7 ≤ r → ¬ live (r+1)) :
+    ∃ A C : Finset ℕ, 0 ∈ A ∧ (∀ i ∈ A, live i) ∧ C ⊆ A ∧
+      (∀ i ∈ A, i ∉ C → i < r) ∧ (5*k+3)*C.card ≤ (2*k+1)*A.card ∧
+      ∀ i < r, live (i+1) → live (i+3) → i ∈ C ∨ i+1 ∈ C ∨ i+3 ∈ C := by
+  by_cases short : r ≤ 5*k+6
+  · exact run_plan hr short live full gap
+  have last := stop (by omega)
+  refine ⟨range r,stripe 3 r,mem_range.mpr hr,fun i h => full i (mem_range.mp h),
+    filter_subset _ _,fun _ h _ => mem_range.mp h,?_,?_⟩
+  · have cnt : (stripe 3 r).card = 2*k+2 := by
+      rw [stripe_card 3 (by decide)]
+      omega
+    rw [cnt,card_range]
+    apply le_trans _ (Nat.mul_le_mul_left (2*k+1) (show 5*k+7 ≤ r by omega))
+    simp only [Nat.mul_add,Nat.add_mul,Nat.mul_assoc,Nat.mul_one,Nat.one_mul]
+    rw [Nat.mul_left_comm k 2,Nat.mul_left_comm k 5]
+    omega
+  intro i hi h1 h3
+  have hlt : i+3 < r := by
+    have hn1 : i+1 ≠ r := fun e => gap (e ▸ h1)
+    have hn3 : i+3 ≠ r := fun e => gap (e ▸ h3)
+    have hn2 : i+3 ≠ r+1 := fun e => last (e ▸ h3)
+    omega
+  simp only [stripe,mem_filter,mem_range]
+  omega
+
 end PrimePatterns.Selection.Skew

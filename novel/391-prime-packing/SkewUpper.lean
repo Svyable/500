@@ -1,4 +1,5 @@
 import SkewRun
+import SkewLower
 import FixedWindow
 
 namespace PrimePatterns.Selection.Skew
@@ -35,11 +36,10 @@ theorem short_run {d l : ℕ} (hl : Nat.Prime l) (nd : ¬ l ∣ d)
   by_contra hn
   exact hj.not_ge (S.min'_le _ (mem_filter.mpr ⟨mem_range.mpr (by omega),hn⟩))
 
-/-- For any bounded-run host, remove at most (2k+1)/(5k+3) of its
-points to destroy all copies. The argument allows many residue classes
-modulo d and does not require admissibility. -/
-theorem delete {d k : ℕ} (hd : 0 < d) (W : Finset ℕ)
-    (holes : ∀ x ∈ W, ∃ i ≤ 5*k+6, x+d*i ∉ W) :
+/-- A complete run ending just before the gap can have only two
+exceptional lengths unless it already contains the next witness. -/
+theorem without_hook {d k : ℕ} (hd : 0 < d) (W : Finset ℕ)
+    (none : ¬ Contains W (hook d (5*k+7))) :
     ∃ D ⊆ W, ¬ Contains (W \ D) (skew d) ∧ (5*k+3)*D.card ≤ (2*k+1)*W.card := by
   induction W using Finset.strongInductionOn with
   | _ W ih =>
@@ -55,7 +55,20 @@ theorem delete {d k : ℕ} (hd : 0 < d) (W : Finset ℕ)
     let f := fun i => x+d*i
     have inj : Function.Injective f := fun _ _ h =>
       Nat.eq_of_mul_eq_mul_left hd (Nat.add_left_cancel h)
-    obtain ⟨j,hj,miss⟩ := holes x hx
+    have stop (y : ℕ) (full : ∀ i < 5*k+7, y+d*i ∈ W) : y+d*(5*k+8) ∉ W := by
+      intro h
+      apply none
+      refine ⟨y,?_⟩
+      intro a ha
+      rcases mem_insert.mp ha with rfl|h'
+      · rwa [Nat.mul_comm _ d]
+      obtain ⟨i,hi,rfl⟩ := mem_image.mp h'
+      rw [Nat.mul_comm _ d]
+      exact full i (mem_range.mp hi)
+    have hole : ∃ j ≤ 5*k+8, f j ∉ W := by
+      by_contra! all
+      exact stop x (fun i hi => all i (by omega)) (all _ le_rfl)
+    obtain ⟨j,hj,miss⟩ := hole
     let T := (range (j+1)).filter (fun i => f i ∉ W)
     have nt : T.Nonempty := ⟨j,mem_filter.mpr ⟨mem_range.mpr (by omega),miss⟩⟩
     let r := T.min' nt
@@ -68,8 +81,16 @@ theorem delete {d k : ℕ} (hd : 0 < d) (W : Finset ℕ)
     have full (i) (hi : i < r) : f i ∈ W := by
       by_contra hn
       exact hi.not_ge (T.min'_le _ (mem_filter.mpr ⟨mem_range.mpr (by omega),hn⟩))
+    have extra (long : 5*k+7 ≤ r) : f (r+1) ∉ W := by
+      let t := r-(5*k+7)
+      have he (i) : f t + d*i = f (t+i) := by unfold f; rw [Nat.mul_add,Nat.add_assoc]
+      have bound (i) (hi : i < 5*k+7) : f t + d*i ∈ W := by
+        rw [he]
+        exact full _ (by unfold t; omega)
+      have h := stop (f t) bound
+      rwa [he,show t+(5*k+8) = r+1 by unfold t; omega] at h
     obtain ⟨A,C,h0,ha,hc,hkept,priceA,hcover⟩ :=
-      run_plan pos (small.trans hj) (fun i => f i ∈ W) full gap
+      extended_plan pos (small.trans hj) (fun i => f i ∈ W) full gap extra
     have hsub : A.image f ⊆ W := by
       intro y hy
       obtain ⟨i,hi,rfl⟩ := mem_image.mp hy
@@ -78,9 +99,9 @@ theorem delete {d k : ℕ} (hd : 0 < d) (W : Finset ℕ)
     have hxA : x ∈ A.image f := mem_image.mpr ⟨0,h0,by simp [f]⟩
     let V := W \ A.image f
     have proper : V ⊂ W := ⟨sdiff_subset,fun h => (mem_sdiff.mp (h hx)).2 hxA⟩
-    have next (y) (hy : y ∈ V) : ∃ i ≤ 5*k+6, y+d*i ∉ V := by
-      obtain ⟨i,hi,hn⟩ := holes y (mem_sdiff.mp hy).1
-      exact ⟨i,hi,fun h => hn (mem_sdiff.mp h).1⟩
+    have next : ¬ Contains V (hook d (5*k+7)) := by
+      rintro ⟨z,hz⟩
+      exact none ⟨z,fun a ha' => (mem_sdiff.mp (hz a ha')).1⟩
     obtain ⟨D,hD,avoid,priceV⟩ := ih V proper next
     refine ⟨D ∪ C.image f,union_subset (hD.trans sdiff_subset) (csub.trans hsub),?_,?_⟩
     · rintro ⟨z,hz⟩
@@ -133,5 +154,21 @@ theorem delete {d k : ℕ} (hd : 0 < d) (W : Finset ℕ)
     apply le_trans (Nat.mul_le_mul_left _ (card_union_le _ _))
     rw [card_image_of_injective _ inj,Nat.mul_add,← cnt,Nat.mul_add (2*k+1)]
     exact Nat.add_le_add priceV priceA
+
+/-- For any bounded-run host, remove at most (2k+1)/(5k+3) of its
+points to destroy all copies. The argument allows many residue classes
+modulo d and does not require admissibility. -/
+theorem delete {d k : ℕ} (hd : 0 < d) (W : Finset ℕ)
+    (holes : ∀ x ∈ W, ∃ i ≤ 5*k+6, x+d*i ∉ W) :
+    ∃ D ⊆ W, ¬ Contains (W \ D) (skew d) ∧ (5*k+3)*D.card ≤ (2*k+1)*W.card := by
+  apply without_hook hd
+  rintro ⟨z,hz⟩
+  have hz0 : z ∈ W := by
+    have h0 : 0 ∈ hook d (5*k+7) := mem_insert_of_mem
+      (mem_image.mpr ⟨0,mem_range.mpr (by omega),Nat.zero_mul _⟩)
+    simpa using hz 0 h0
+  obtain ⟨i,hi,miss⟩ := holes z hz0
+  exact miss (hz _ (mem_insert_of_mem
+    (mem_image.mpr ⟨i,mem_range.mpr (by omega),Nat.mul_comm _ _⟩)))
 
 end PrimePatterns.Selection.Skew
