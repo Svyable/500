@@ -22,7 +22,7 @@ def starts (U : Finset ℕ) (g : ℕ) : Finset ℕ :=
 def Hits (U : Finset ℕ) (g : ℕ) (D : Finset ℕ) : Prop :=
   ∀ x ∈ U, x+g ∈ U → x ∈ D ∨ x+g ∈ D
 
-private def unit30 (r : ℕ) : Prop := r%2 ≠ 0 ∧ r%3 ≠ 0 ∧ r%5 ≠ 0
+private abbrev unit30 (r : ℕ) : Prop := r%2 ≠ 0 ∧ r%3 ≠ 0 ∧ r%5 ≠ 0
 
 private theorem normalizeTable :
     ∀ (a : Fin 2) (b : Fin 3) (c : Fin 5), ∃ t : Fin 30,
@@ -62,7 +62,7 @@ private def route (r i : ℕ) : ℕ × ℕ :=
     else if r=13 then (if i=3 then (0,1) else (4,0))
     else (4,i-3)
 
-private def valid (r i : ℕ) : Prop :=
+private abbrev valid (r i : ℕ) : Prop :=
   unit30 r ∧ unit30 ((r+gap i)%30)
 
 private theorem routeTable :
@@ -195,7 +195,7 @@ theorem deletion_iff (U : Finset ℕ) (ha : Admissible U) {g : ℕ}
           exact ⟨hy,he ▸ hx,by rw [← he]; exact hx'⟩
         · exfalso
           apply no_chain ha hg x
-          exact ⟨hx,he ▸ hy,by rw [he]; exact hy'⟩
+          exact ⟨hx,he.symm ▸ hy,by rw [he]; exact hy'⟩
         · omega
     exact hcard.trans hD
   · intro h
@@ -226,10 +226,7 @@ private theorem offset_mem (i : ℕ) (hi : i<5) : offset i∈block := by
 
 private theorem offset_le (i : ℕ) : offset i≤12 := by
   unfold offset
-  split <;> try omega
-  split <;> try omega
-  split <;> try omega
-  split <;> omega
+  repeat' first | omega | split
 
 private theorem offset_inj {i j : ℕ} (hi : i<5) (hj : j<5) (h : offset i=offset j) :
     i=j := by
