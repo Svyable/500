@@ -3938,4 +3938,137 @@ theorem unit_square_exclusion (a b : Fin 11 → ℝ)
   exact ⟨by linarith only [h₁], by linarith only [h₂]⟩
 
 #print axioms unit_square_exclusion
+
+/-! A global obstruction. A close pair forces all nine other points
+into one half-by-half square, where four quarter boxes hold at most eight. -/
+
+private theorem midpointBound {a b z : ℝ}
+    (ha : 0 ≤ a ∧ a ≤ 1) (hb : 0 ≤ b ∧ b ≤ 1) (hz : 0 ≤ z ∧ z ≤ 1) :
+    |z-(a+b)/2| ≤ 1 - |b-a|/2 := by
+  rcases ha with ⟨_,_⟩
+  rcases hb with ⟨_,_⟩
+  rcases hz with ⟨_,_⟩
+  rw [abs_le, abs_eq_max_neg, max_def]
+  split <;> constructor <;> linarith
+
+private theorem midpointFar {a b c d e f : ℝ}
+    (hb : 0 ≤ b ∧ b ≤ 1) (hd : 0 ≤ d ∧ d ≤ 1) (hf : 0 ≤ f ∧ f ≤ 1)
+    (hx : |c-a| ≤ 1/20) (hy : |d-b| ≤ 1/20)
+    (hm : 2/27 ≤ |D a b c d e f|) : 1/2 < |e-(a+c)/2| := by
+  apply lt_of_not_ge
+  intro h
+  have t := midpointBound hb hd hf
+  have h1 := mul_le_mul hx t (abs_nonneg _) (by norm_num)
+  have h2 := mul_le_mul h hy (abs_nonneg _) (by norm_num)
+  rw [show D a b c d e f = (c-a)*(f-(b+d)/2) - (e-(a+c)/2)*(d-b) by unfold D; ring] at hm
+  rw [sub_eq_add_neg] at hm
+  have u := hm.trans (abs_add_le _ _)
+  rw [abs_neg, abs_mul, abs_mul] at u
+  linarith only [h1, h2, u, hy]
+
+private theorem commonHalf (m : ℝ) :
+    ∃ c : ℝ, ∀ z : ℝ, 0 ≤ z ∧ z ≤ 1 → 1/2 < |z-m| → |z-c| ≤ 1/4 := by
+  by_cases h : m ≤ 1/2
+  · refine ⟨3/4, ?_⟩
+    rintro z ⟨hl,hu⟩ hz
+    rcases lt_abs.mp hz with t | t <;> rw [abs_le] <;> constructor <;> linarith
+  · refine ⟨1/4, ?_⟩
+    rintro z ⟨hl,hu⟩ hz
+    rcases lt_abs.mp hz with t | t <;> rw [abs_le] <;> constructor <;> linarith
+
+private theorem quarterCapacity (a b : Fin 11 → ℝ)
+    (hm : ∀ i j k, i ≠ j → i ≠ k → j ≠ k → 1/27 ≤ area a b i j k)
+    (s : Finset (Fin 11)) (c d : ℝ)
+    (hs : ∀ i ∈ s, |a i-c| ≤ 1/8 ∧ |b i-d| ≤ 1/8) : s.card ≤ 2 := by
+  by_cases h : ∃ i ∈ s, ∃ j ∈ s, i ≠ j
+  · obtain ⟨i,hi,j,hj,hij⟩ := h
+    have sub : s ⊆ ({i,j} : Finset (Fin 11)) := by
+      intro k hk
+      by_cases ik : i = k
+      · simp [ik]
+      by_cases jk : j = k
+      · simp [jk]
+      have hq := rectangle (hs i hi).1 (hs j hj).1 (hs k hk).1
+        (hs i hi).2 (hs j hj).2 (hs k hk).2
+      have eq : D (a i-c) (b i-d) (a j-c) (b j-d) (a k-c) (b k-d) =
+          D (a i) (b i) (a j) (b j) (a k) (b k) := by unfold D; ring
+      rw [eq] at hq
+      have u := hm i j k hij ik jk
+      unfold area at u
+      exfalso
+      linarith only [u, hq]
+    exact (Finset.card_le_card sub).trans (by simp [hij])
+  · have h1 : s.card ≤ 1 := Finset.card_le_one.mpr (by
+      intro i hi j hj
+      by_contra hij
+      exact h ⟨i,hi,j,hj,hij⟩)
+    omega
+
+private theorem splitCapacity (s : Finset (Fin 11)) (a : Fin 11 → ℝ) (c : ℝ)
+    (n : ℕ) (hs : ∀ i ∈ s, |a i-c| ≤ 1/4)
+    (half : ∀ t : Finset (Fin 11), t ⊆ s → ∀ d : ℝ,
+      (∀ i ∈ t, |a i-d| ≤ 1/8) → t.card ≤ n) : s.card ≤ n+n := by
+  classical
+  let l := s.filter (fun i => a i ≤ c)
+  let r := s.filter (fun i => c < a i)
+  have hl : l.card ≤ n := by
+    apply half l (Finset.filter_subset _ _) (c-1/8)
+    intro i hi
+    obtain ⟨h,g⟩ := Finset.mem_filter.mp hi
+    obtain ⟨lo,_⟩ := abs_le.mp (hs i h)
+    rw [abs_le]
+    constructor <;> linarith
+  have hr : r.card ≤ n := by
+    apply half r (Finset.filter_subset _ _) (c+1/8)
+    intro i hi
+    obtain ⟨h,g⟩ := Finset.mem_filter.mp hi
+    obtain ⟨_,up⟩ := abs_le.mp (hs i h)
+    rw [abs_le]
+    constructor <;> linarith
+  have sub : s ⊆ l ∪ r := by
+    intro i hi
+    rcases le_or_gt (a i) c with h | h
+    · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hi,h⟩)
+    · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hi,h⟩)
+  exact (Finset.card_le_card sub).trans ((Finset.card_union_le l r).trans (Nat.add_le_add hl hr))
+
+/-- No two points of any competitor fit in a square of side 1/20. -/
+theorem unit_square_separation (a b : Fin 11 → ℝ)
+    (box : ∀ i, (0 ≤ a i ∧ a i ≤ 1) ∧ (0 ≤ b i ∧ b i ≤ 1))
+    (hm : ∀ i j k, i ≠ j → i ≠ k → j ≠ k → 1/27 ≤ area a b i j k)
+    (i j : Fin 11) (hij : i ≠ j) :
+    1/20 < max |a j-a i| |b j-b i| := by
+  apply lt_of_not_ge
+  intro near
+  obtain ⟨hx,hy⟩ := max_le_iff.mp near
+  let s := (Finset.univ.erase i).erase j
+  have size : s.card = 9 := by
+    have hj : j ∈ (Finset.univ.erase i) := Finset.mem_erase.mpr ⟨hij.symm, Finset.mem_univ _⟩
+    unfold s
+    rw [Finset.card_erase_of_mem hj, Finset.card_erase_of_mem (Finset.mem_univ i)]
+    decide
+  obtain ⟨c,hc⟩ := commonHalf ((a i+a j)/2)
+  obtain ⟨d,hd⟩ := commonHalf ((b i+b j)/2)
+  have confined : ∀ k ∈ s, |a k-c| ≤ 1/4 ∧ |b k-d| ≤ 1/4 := by
+    intro k hk
+    obtain ⟨kj,hk'⟩ := Finset.mem_erase.mp hk
+    have ki := (Finset.mem_erase.mp hk').1
+    have u := hm i j k hij ki.symm kj.symm
+    unfold area at u
+    have g : 2/27 ≤ |D (a i) (b i) (a j) (b j) (a k) (b k)| := by linarith only [u]
+    have f : 2/27 ≤ |D (b i) (a i) (b j) (a j) (b k) (a k)| := by
+      rw [show D (b i) (a i) (b j) (a j) (b k) (a k) =
+        -D (a i) (b i) (a j) (b j) (a k) (b k) by unfold D; ring, abs_neg]
+      exact g
+    exact ⟨hc _ (box k).1 (midpointFar (box i).2 (box j).2 (box k).2 hx hy g),
+      hd _ (box k).2 (midpointFar (box i).1 (box j).1 (box k).1 hy hx f)⟩
+  have cap : s.card ≤ 4+4 := by
+    apply splitCapacity s a c 4 (fun k hk => (confined k hk).1)
+    intro t ht p hp
+    apply splitCapacity t b d 2 (fun k hk => (confined k (ht hk)).2)
+    intro v hv q hq
+    exact quarterCapacity a b hm v p q (fun k hk => ⟨hp k (hv hk), hq k hk⟩)
+  omega
+
+#print axioms unit_square_separation
 end ProofAtlas500.Heilbronn
