@@ -33,16 +33,17 @@ def Forces (H : Finset ℕ) (p q : ℕ) (U : ℕ → Finset ℕ) : Prop :=
   ∀ N : ℕ, ∃ K, ∀ k ≥ K, ∀ bad : ℕ → Prop,
     (∀ z ≥ N, ∃ a ∈ H, bad (z+a)) → p*k ≤ q * toll (U k) bad
 
-private theorem seed {H : Finset ℕ} (ha : Admissible H) (m n : ℕ) :
+private theorem seed {H W : Finset ℕ} {v : ℕ} (ha : Admissible W)
+    (value : ∀ bad, BlocksAll H bad → v ≤ toll W bad) (m n : ℕ) :
     ∃ J : Finset ℕ, Positive J ∧ 0 < J.card ∧
-      J.card ≤ (m*H.card+1)*(2*8^n) ∧
+      J.card ≤ (m*W.card+1)*(2*8^n) ∧
       (∀ r ≤ n, ∀ B ⊆ range r, Admissible B →
         ∀ bad, BlocksAll B bad → 8^(n-r) ≤ toll J bad) ∧
-      ∀ bad, BlocksAll H bad → m*J.card ≤ (m*H.card+1)*toll J bad := by
+      ∀ bad, BlocksAll H bad → (m*v)*J.card ≤ (m*W.card+1)*toll J bad := by
   obtain ⟨A,hA,hpos,hc,hits⟩ := templates n
   obtain ⟨D,hD,hd,hrep⟩ := repeat_block ha (m*A.card)
-  obtain ⟨J,v,hJ,he,hv⟩ := append_block hA hD.1
-  have size : J.card = (m*H.card+1)*A.card := by
+  obtain ⟨J,u,hJ,he,hv⟩ := append_block hA hD.1
+  have size : J.card = (m*W.card+1)*A.card := by
     rw [he,hd,Nat.succ_mul]
     ac_rfl
   refine ⟨J,hJ,by omega,?_,?_,?_⟩
@@ -52,27 +53,26 @@ private theorem seed {H : Finset ℕ} (ha : Admissible H) (m n : ℕ) :
     rw [hv]
     exact (hits r hr B hb hab bad hbad).trans (Nat.le_add_right _ _)
   intro bad hbad
-  have once (f : ℕ → Prop) (h : BlocksAll H f) : 1 ≤ toll H f := by
-    obtain ⟨a,ham,hf⟩ := h 0
-    exact card_pos.mpr ⟨a,mem_filter.mpr ⟨ham,by simpa using hf⟩⟩
-  rw [size,Nat.mul_left_comm m,hv]
+  rw [size,Nat.mul_left_comm (m*v),hv]
   apply Nat.mul_le_mul_left
   apply le_trans _ (Nat.le_add_left _ _)
-  have shifted : BlocksAll H (fun a => bad (v+a)) := by
+  have shifted : BlocksAll H (fun a => bad (u+a)) := by
     intro z
-    simpa only [Nat.add_assoc] using hbad (v+z)
-  simpa only [Nat.mul_one] using hrep H 1 once _ shifted
+    simpa only [Nat.add_assoc] using hbad (u+z)
+  rw [show m*v*A.card = m*A.card*v by ac_rfl]
+  exact hrep H v value _ shifted
 
-private theorem boost_stage {H : Finset ℕ} (had : Admissible H) (m : ℕ)
+private theorem boost_stage {H W : Finset ℕ} {v : ℕ} (had : Admissible W)
+    (value : ∀ bad, BlocksAll H bad → v ≤ toll W bad) (m : ℕ)
     (e : ℕ → ℕ) (growth : ∀ b, ∃ L, ∀ k ≥ L, b ≤ e k) (n : ℕ) :
     ∃ K, ∀ k ≥ K, ∃ A, Fits e k A ∧
       (∀ r ≤ n, ∀ B ⊆ range r, Admissible B → ∀ bad : ℕ → Prop,
         (∀ z ≥ n, ∃ a ∈ B, bad (z+a)) →
-        k ≤ 4*(m*H.card+1) * 8^r * toll A bad) ∧
+        k ≤ 4*(m*W.card+1) * 8^r * toll A bad) ∧
       ∀ bad : ℕ → Prop, (∀ z ≥ n, ∃ a ∈ H, bad (z+a)) →
-        m*k ≤ (m*H.card+2)*toll A bad := by
-  let b := m*H.card+1
-  obtain ⟨J,hJ,hpos,hc,hits,priority⟩ := seed had m n
+        (m*v)*k ≤ (m*W.card+2)*toll A bad := by
+  let b := m*W.card+1
+  obtain ⟨J,hJ,hpos,hc,hits,priority⟩ := seed had value m n
   let w := J.sup id
   have hi : ∀ a ∈ J, 1 ≤ a ∧ a ≤ w := fun a h => ⟨hJ.2 a h,le_sup (f := id) h⟩
   obtain ⟨L,hL⟩ := growth (2*J.card+1)
@@ -112,33 +112,34 @@ private theorem boost_stage {H : Finset ℕ} (had : Admissible H) (m : ℕ)
       _ ≤ _ := Nat.mul_le_mul_left _ low
   intro bad hbad
   let f := fun i => toll J (fun a => bad (startAt n w i+a))
-  have hper (i : ℕ) (_ : i ∈ T) : m*J.card ≤ b*f i := by
+  have hper (i : ℕ) (_ : i ∈ T) : (m*v)*J.card ≤ b*f i := by
     apply priority
     intro z
     simpa only [Nat.add_assoc] using hbad (startAt n w i+z) (by unfold startAt; omega)
   have low := sum_le_sum hper
   rw [sum_const,Nat.nsmul_eq_mul,← Finset.mul_sum] at low
   have hh := low.trans (Nat.mul_le_mul_left b (packed_toll hi n T hs bad))
-  have extra : m*J.card ≤ toll A bad :=
+  have extra : (m*v)*J.card ≤ toll A bad :=
     Nat.le_of_mul_le_mul_left ((Nat.mul_le_mul_right _ htpos).trans hh) (Nat.succ_pos _)
   calc
-    m*k ≤ m*(J.card*(T.card+1)) := Nat.mul_le_mul_left _ hlt.le
-    _ = T.card*(m*J.card) + m*J.card := by rw [Nat.mul_succ,Nat.mul_add]; ac_rfl
+    (m*v)*k ≤ (m*v)*(J.card*(T.card+1)) := Nat.mul_le_mul_left _ hlt.le
+    _ = T.card*((m*v)*J.card) + (m*v)*J.card := by rw [Nat.mul_succ,Nat.mul_add]; ac_rfl
     _ ≤ b*toll A bad + toll A bad := Nat.add_le_add hh extra
     _ = _ := (Nat.succ_mul b _).symm
 
-theorem boost {H : Finset ℕ} (ha : Admissible H) (m : ℕ)
+theorem weighted_boost {H W : Finset ℕ} {v : ℕ} (ha : Admissible W)
+    (value : ∀ bad, BlocksAll H bad → v ≤ toll W bad) (m : ℕ)
     (e : ℕ → ℕ) (growth : ∀ b, ∃ L, ∀ k ≥ L, b ≤ e k) :
     ∃ U, (∃ K, ∀ k ≥ K, Fits e k (U k)) ∧
-      Guard (4*(m*H.card+1)) U ∧ Forces H m (m*H.card+2) U := by
-  choose cut hcut using boost_stage ha m e growth
+      Guard (4*(m*W.card+1)) U ∧ Forces H (m*v) (m*W.card+2) U := by
+  choose cut hcut using boost_stage ha value m e growth
   have build (k : ℕ) : ∃ A, ∀ i ≤ k, cut i ≤ k →
       Fits e k A ∧
       (∀ r ≤ i, ∀ B ⊆ range r, Admissible B → ∀ bad : ℕ → Prop,
         (∀ z ≥ i, ∃ a ∈ B, bad (z+a)) →
-        k ≤ 4*(m*H.card+1) * 8^r * toll A bad) ∧
+        k ≤ 4*(m*W.card+1) * 8^r * toll A bad) ∧
       ∀ bad : ℕ → Prop, (∀ z ≥ i, ∃ a ∈ H, bad (z+a)) →
-        m*k ≤ (m*H.card+2)*toll A bad := by
+        (m*v)*k ≤ (m*W.card+2)*toll A bad := by
     let S := (range (k+1)).filter fun i => cut i ≤ k
     by_cases hs : S.Nonempty
     · have h := (mem_filter.mp (S.max'_mem hs)).2
@@ -163,6 +164,15 @@ theorem boost {H : Finset ℕ} (ha : Admissible H) (m : ℕ)
   intro N
   exact ⟨max N (cut N),fun k hk =>
     (hu k N ((le_max_left _ _).trans hk) ((le_max_right _ _).trans hk)).2.2⟩
+
+theorem boost {H : Finset ℕ} (ha : Admissible H) (m : ℕ)
+    (e : ℕ → ℕ) (growth : ∀ b, ∃ L, ∀ k ≥ L, b ≤ e k) :
+    ∃ U, (∃ K, ∀ k ≥ K, Fits e k (U k)) ∧
+      Guard (4*(m*H.card+1)) U ∧ Forces H m (m*H.card+2) U := by
+  have once (bad : ℕ → Prop) (h : BlocksAll H bad) : 1 ≤ toll H bad := by
+    obtain ⟨a,ham,hf⟩ := h 0
+    exact card_pos.mpr ⟨a,mem_filter.mpr ⟨ham,by simpa using hf⟩⟩
+  simpa only [Nat.mul_one] using weighted_boost ha once m e growth
 
 /-- A property of the sets alone. Even after deleting fewer than a
 fixed fraction of the offsets, any prescribed pattern of bounded span

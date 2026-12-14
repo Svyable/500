@@ -1,3 +1,4 @@
+import Shield
 import Threshold
 import Barrier
 import Isolation
@@ -64,3 +65,7 @@ import Summit
 #print axioms PrimePatterns.Selection.subcritical
 #print axioms PrimePatterns.Selection.threshold_iff
 #print axioms PrimePatterns.Selection.prime_test
+#print axioms PrimePatterns.Selection.shield
+#print axioms PrimePatterns.Selection.isolation_block
+#print axioms PrimePatterns.Selection.eventually_contains
+#print axioms PrimePatterns.Selection.weighted_boost
