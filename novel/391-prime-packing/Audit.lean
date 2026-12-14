@@ -1,3 +1,4 @@
+import Barrier
 import Isolation
 import Universal
 import Endgame
@@ -57,3 +58,5 @@ import Summit
 #print axioms PrimePatterns.Selection.count_pairs
 #print axioms PrimePatterns.Selection.breaks_motif
 #print axioms PrimePatterns.Selection.pair_ceiling
+#print axioms PrimePatterns.Selection.semantic_ceiling
+#print axioms PrimePatterns.Selection.half_impossible

@@ -101,7 +101,7 @@ private theorem boost_stage {H : Finset ℕ} (had : Admissible H) (m : ℕ)
       simpa only [Nat.add_assoc] using hbad (startAt n w i+z) (by unfold startAt; omega)
     have low := (sum_le_sum hper).trans (packed_toll hi n T hs bad)
     rw [sum_const,Nat.nsmul_eq_mul] at low
-    have ht1 : 1 ≤ T.card := (Nat.succ_pos _).trans htpos
+    have ht1 : 1 ≤ T.card := le_trans (show 1 ≤ b from Nat.succ_pos _) htpos
     calc
       k ≤ J.card * (T.card+1) := hlt.le
       _ ≤ (b*(2*8^n)) * (2*T.card) := Nat.mul_le_mul hc (by omega)
@@ -176,7 +176,7 @@ def Universal (e : ℕ → ℕ) (U : ℕ → Finset ℕ) : Prop :=
 theorem universal_exists (e : ℕ → ℕ) (growth : ∀ b, ∃ L, ∀ k ≥ L, b ≤ e k) :
     ∃ U, Universal e U := by
   obtain ⟨U,hf,hg,_⟩ := boost (pair_admissible (d := 2) (by decide)) 0 e growth
-  exact ⟨U,hf,by simpa only [Nat.zero_mul,Nat.zero_add,Nat.mul_one] using hg⟩
+  exact ⟨U,hf,by simpa only [Guard,Nat.zero_mul,Nat.zero_add,Nat.mul_one] using hg⟩
 
 /-- Every sufficiently large test survives arbitrary thinning by a
 fraction less than 1/(4·8^r), simultaneously for all admissible H in [0,r). -/
