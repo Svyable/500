@@ -37,6 +37,43 @@ The namespace is `ProofAtlas500.Heilbronn`.
   across the entire rectangle. A better configuration in either strip
   must reverse at least one of these orientations.
 
+## Quantitative stability and a larger exclusion region
+
+Let u and v be the largest absolute horizontal and vertical errors from
+the labelled Goldberg points in the unit square. The Lean theorem
+`unit_square_cross` forces equality pointwise for any configuration with
+minimum area at least 1/27 when
+
+$u+v<2/27,\qquad u\le 1/120\quad\text{or}\quad v\le 1/90,$
+
+where the sum condition is required in both cases. For example, the
+closed rectangles of radii (1/120, 1/16) and (1/16, 1/90) both work.
+
+The stronger `contact_stability` works in the 6 by 9 rectangle. Assume
+all absolute determinants are at least 4 − δ for δ ≥ 0. For each of the
+28 original contacts, enclose its three displacement vectors in an
+axis-aligned box with arbitrary center and half-widths R, S. Require
+
+* 18R + 12S + δ < 8, and
+* R ≤ 1/20 or S ≤ 1/10.
+
+The center, widths and choice of narrow direction may vary by contact.
+Every point then moves by at most 60δ horizontally and 120δ vertically
+in these coordinates. For an area shortfall ε in the unit square, take
+δ = 108ε and divide the two displacement bounds by 6 and 9 respectively.
+`cross_stability` specializes this result to a common centered box.
+
+To control sign changes, replace the horizontal and vertical coordinates
+in separate steps. Centering the unchanged projection gives determinant
+losses of at most 18R and 12S. A sign reversal would cost at least 8 − δ.
+For global displacement maxima r and s in the two directions, translation
+invariance bounds the quadratic remainder on each contact by either
+4Rs or 4rS. Thus E = δ + max(s/5, 2r/5) works simultaneously. The cone
+bounds below give E ≤ δ + 24E/25, hence E ≤ 25δ.
+
+This leaves competitors outside these neighborhoods unresolved. No new
+global bound or priority claim is intended.
+
 ## Why the exclusion works
 
 Write the offsets in the 6 by 9 rectangle as (xᵢ,yᵢ). Put
