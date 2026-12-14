@@ -29,7 +29,7 @@ A local word uses nine symbols with multiplicities 4, 3 and seven 1s. Fix the wo
 
 In both rows Z must choose one of the two entries in every column. Testing all 16,384 choices in each row gives a factor of 17.5 between the counts. The new test makes a pair more likely to be removed if it admits many weighted completions across the constraints.
 
-**Status.** This is a computer-assisted proof candidate. The local counts and certificate inequalities have been replayed with integer arithmetic. Lean checks the finite thinning, alteration and encoding steps. The full claim awaits independent review. The last two sections prove a limit of distance-based deletion. [The extension](FIXED-TESTS.md) removes the monotonicity and distance-only assumptions.
+**Status.** This is a computer-assisted proof candidate. The local counts and certificate inequalities have been replayed with integer arithmetic. Lean checks the shuffle law, the first moment, finite thinning, alteration and encoding. The full claim awaits independent review. The last two sections prove a limit of distance-based deletion. [The extension](FIXED-TESTS.md) removes the monotonicity and distance-only assumptions.
 
 ---
 
@@ -165,7 +165,7 @@ At scale S this tail is less than one unit. Rounding z and its square downward c
 
 ## What has been checked
 
-Run **bash check.sh** to rebuild the local tables, verify both trees and run seven negative controls. Lean proves exact finite thinning, weighted averaging and deletion for arbitrary outcome-dependent pair tests, encoding, and a numerical thinning inequality. It does not prove the random wiring calculation, table enumeration, convexity bound or asymptotic conclusion. No priority claim or external submission is made.
+Run **bash check.sh** to rebuild the local tables, verify both trees and run seven negative controls. Lean proves exact finite thinning, weighted averaging and deletion for arbitrary outcome-dependent pair tests, encoding, and a numerical thinning inequality. Lean also checks the [shuffle and relabelling counts](Wiring.lean), the fixed-type sum factorization and the [retained-word first moment](LocalMean.lean). The tilted pair and triple estimates, their table enumeration, convexity bound and asymptotic conclusion still require separate verification. No priority claim or external submission is made.
 
 **[1]** S. Bhandari and A. Khetan, *Constructions and Upper Bounds for Trifferent Codes*, arXiv:2611.33212v1 (2026), §2 and Appendix A. The baseline is their Theorem 2.1. https://arxiv.org/abs/2611.33212
 

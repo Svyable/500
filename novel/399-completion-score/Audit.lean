@@ -5,6 +5,8 @@ public import Thin
 public import Overlap
 public import Density
 public import Exact
+public import Wiring
+public import LocalMean
 
 #print axioms Trifference.inner_sep
 #print axioms Trifference.encode_inj
@@ -46,3 +48,17 @@ public import Exact
 #print axioms Trifference.exact_product
 #print axioms Trifference.density_corrected
 #print axioms Trifference.density_product
+#print axioms Trifference.Wiring.shuffle
+#print axioms Trifference.Wiring.profile
+#print axioms Trifference.Wiring.relabel
+#print axioms Trifference.Wiring.wiring
+#print axioms Trifference.Wiring.law
+#print axioms Trifference.Wiring.type_sum
+#print axioms Trifference.Wiring.one_row
+#print axioms Trifference.Wiring.mean
+#print axioms Trifference.Wiring.multinomial
+#print axioms Trifference.Wiring.family_size
+#print axioms Trifference.Wiring.local_size
+#print axioms Trifference.Wiring.table_size
+#print axioms Trifference.Wiring.mem_tables
+#print axioms Trifference.Wiring.retained

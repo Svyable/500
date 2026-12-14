@@ -7,11 +7,11 @@ lean --version
 if grep -nE '\b(sorry|admit|native_decide|axiom|sorryAx|ofReduceBool|trustCompiler)\b' -- *.lean; then
   exit 1
 fi
-lake exe cache get Mathlib.Data.Finset.Card Mathlib.Data.Finset.Union \
+lake exe cache get Mathlib.Data.Fintype.Perm Mathlib.Data.Finset.Image Mathlib.Data.Finset.Card Mathlib.Data.Finset.Union \
   Mathlib.Data.Finset.SDiff Mathlib.Data.Fintype.Basic Mathlib.Data.Fintype.Prod \
   Mathlib.Data.Fintype.Pi Mathlib.Data.Finset.Prod Mathlib.Algebra.Order.BigOperators.Group.Finset \
   Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.Data.Finset.Powerset Mathlib.Data.Fintype.BigOperators Mathlib.Tactic.Ring Mathlib.Data.Finset.Max
-lake --wfail build Trifference FixedTest Retention Thin Overlap Density Exact
+lake --wfail build Trifference FixedTest Retention Thin Overlap Density Exact Wiring LocalMean
 tmpdir=$(mktemp -d)
 trap 'rm -rf -- "$tmpdir"' EXIT
 lake env lean -DwarningAsError=true Audit.lean | tee "$tmpdir/audit.log"
@@ -38,3 +38,9 @@ lake env leanchecker --verbose Thin
 lake env leanchecker --verbose Overlap
 lake env leanchecker --verbose Density
 lake env leanchecker --verbose Exact
+lake env leanchecker --verbose Wiring
+lake env leanchecker --verbose LocalMean
+mapfile -t names < <(awk '/^#print axioms Trifference[.]Wiring[.]/{print $3}' Audit.lean)
+lake env leanexport Wiring LocalMean -- "${names[@]}" > "$tmpdir/wiring.jsonl"
+lake env leanchecker --from-export "$tmpdir/wiring.jsonl"
+lake env lean4lean --import "$tmpdir/wiring.jsonl"

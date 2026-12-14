@@ -53,4 +53,36 @@ bash lean-check.sh
 
 Trifference.lean proves the inner encoding, injectivity, deletion, weighted averaging and arithmetic slack. Retention.lean proves the exact mass of subsets containing a fixed configuration. Thin.lean derives the one-, two- and three-word thinning identities and a finite code-size theorem from a strict inequality on the original unthinned moments. The tests may depend on the outcome.
 
-FixedTest.lean proves the one-seventh alternative for six matched projections, its extension under a multiplicative probability comparison, and the numerical bound for one inspection. The matching and comparison hypotheses still require the written arguments. The random wiring law, coefficient formulas, enumeration, certificate inequalities, type bounds and asymptotic conclusion remain outside Lean.
+FixedTest.lean proves the one-seventh alternative for six matched projections, its extension under a multiplicative probability comparison, and the numerical bound for one inspection. The matching and comparison hypotheses still require the written arguments. The pair and triple coefficient estimates, their table enumeration, certificate inequalities, type bounds and asymptotic conclusion remain outside Lean.
+
+## Exact wiring law and first moment
+
+[Wiring.lean](Wiring.lean) counts a draw consisting of a permutation of all D
+slots and independent alphabet permutations at those slots. A slot permutation
+of the alphabet acts on all rows together. The source table may contain
+arbitrarily many copies of a variable. Its state at each slot records which
+rows are equal.
+
+For a prescribed target table v the count vanishes unless its histogram of
+states L equals that of the source. When they agree, the count is
+
+    (∏ₛ Lₛ!) · ∏ᵢ (q − rᵢ)!
+
+where q is the alphabet size and rᵢ counts the distinct labels in slot i of v.
+The first factor counts independent bijections between corresponding state
+classes. For each slot the labels appearing there have forced images, leaving
+the unused labels free. The theorem `type_sum` separates a weighted sum at
+fixed L into a source sum and a target sum. The latter can use any function
+of the entire transformed table, including joint tests within blocks.
+
+[LocalMean.lean](LocalMean.lean) uses the shuffle count again to count Q.
+There are 72 choices of the labels with multiplicities four and three,
+then 14!/(4!3!) arrangements. The theorem `retained` counts retained words
+over all draws with m variables, b blocks, and an arbitrary read map. Dividing
+its exact integer identity by (14b)! (9!)^(14b) gives
+
+    E|S| = 9^m · (43589145600 / 9^14)^b.
+
+Both new modules are exported for kernel and Lean4Lean replay. The next
+step is to specialize `type_sum` to the two tilted loss counts in the
+[proof](PROOF.md) and bound the resulting coefficient sums.
