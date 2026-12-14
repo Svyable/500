@@ -1,5 +1,9 @@
 # A finite 4√2 bound for trifferent codes
 
+## Shortened-fiber signed moment (new candidate)
+
+`ShortenedMoment.lean` replaces the uniform negative projection bounds at subset sizes two and three by the actual box budget of each shortened fiber. For a fiber fixing k symbols, at most 2^k 3^(n-k) masks avoid those prescribed symbols; every word belongs to 2^n boxes and each box has at most two codewords. Hence each fiber has size at most 2(3/2)^(n-k). Counting ordered distinct pairs gives coll(C,I) ≤ |C|(2(3/2)^(n-k)−1). Grouping the signed moment by subset size and keeping positive terms through floor(n/3)+1 yields a quadratic inequality with exact rational coefficients. The sixteen endpoint and derivative checks exclude the leading-bound violations at lengths 23–38, and the previous theorem handles n≥39. The same scalar argument fails at n=22. The endpoint `Trifference.four_sqrt_two_23` uses the actual unrestricted code, not abstract projection hypotheses. Exact-head CI pending; no new asymptotic rate or priority claim. `shortened.py` independently replays the rational arithmetic and all length-two code fibers.
+
 [SizeMoment.lean](SizeMoment.lean) proves the strict leading bound for
 **every length at least 39**. For a subset of size $k$, charge the
 two geometric errors at $k/2$ and pay $512(1/8)^k$ for the small
