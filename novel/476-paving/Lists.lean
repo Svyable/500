@@ -1,4 +1,5 @@
 import RotaPaving
+import Mathlib.Data.Finset.Max
 
 namespace Paving
 open Finset
@@ -81,7 +82,68 @@ theorem list_rota (hn : 3 ≤ n)
   obtain ⟨i,_,rfl⟩ := mem_image.mp hx
   exact ground i j (mem i (mem_univ _) j (mem_univ _))
 
+/-- In column j, the first n-j-2 layouts differ pairwise in every row below j. -/
+theorem separated_layouts (hn : 3 ≤ n)
+    (M : Fin n → Matroid α) (B : Fin n → Finset α)
+    (size : ∀ i, (B i).card = n)
+    (apart : ∀ i j, i ≠ j → Disjoint (B i) (B j))
+    (ground : ∀ i j, (↑(B i) : Set α) ⊆ (M j).E)
+    (bases : ∀ i, (M i).IsBase ↑(B i))
+    (paving : ∀ i (X : Finset α), (↑X : Set α) ⊆ (M i).E →
+      X.card < n → (M i).Indep ↑X) :
+    ∃ A : Fin (n-2) → ∀ i, Fin n ≃ ↥(B i),
+      (∀ t j, (M j).IsBase (Set.range fun i => (A t i j).val)) ∧
+      ∀ s t : Fin (n-2), s.val < t.val → ∀ i j : Fin n,
+        j.val < i.val → t.val + j.val + 3 ≤ n → (A s i j).val ≠ (A t i j).val := by
+  classical
+  let good (D : ∀ i, Fin n ≃ ↥(B i)) :=
+    ∀ j, (M j).IsBase (Set.range fun i => (D i j).val)
+  have build (k : ℕ) : ∃ A : ℕ → ∀ i, Fin n ≃ ↥(B i),
+      (∀ t, good (A t)) ∧ ∀ s t : ℕ, s < t → t < k → ∀ i j : Fin n,
+        j.val < i.val → t + j.val + 3 ≤ n → (A s i j).val ≠ (A t i j).val := by
+    induction k with
+    | zero =>
+      obtain ⟨D,g⟩ := geelen_humphries hn M B size apart ground bases paving
+      exact ⟨fun _ => D,fun _ => g,fun _ _ _ h => (Nat.not_lt_zero _ h).elim⟩
+    | succ k ih =>
+      obtain ⟨A,ga,sep⟩ := ih
+      let F := fun i j : Fin n => if j.val < i.val ∧ k + j.val + 3 ≤ n then
+        (range k).image (fun s => (A s i j).val) else ∅
+      have h : Schedule F := by
+        intro i j
+        unfold F
+        split
+        · rename_i e
+          refine Or.inr ⟨e.1,?_⟩
+          have lim : ((range k).image (fun s => (A s i j).val)).card ≤ k :=
+            card_image_le.trans (le_of_eq (card_range k))
+          omega
+        · exact Or.inl rfl
+      obtain ⟨D,avoid,g⟩ := list_rota hn M B size apart ground bases paving F h
+      refine ⟨fun t => if t < k then A t else D,?_,?_⟩
+      · intro t
+        split
+        · exact ga t
+        · exact g
+      intro s t st tk i j ji lim
+      rw [if_pos (show s < k by omega)]
+      by_cases lt : t < k
+      · rw [if_pos lt]
+        exact sep s t st lt i j ji lim
+      rw [if_neg lt]
+      have eq : t = k := by omega
+      subst t
+      intro same
+      apply avoid i j
+      unfold F
+      rw [if_pos ⟨ji,lim⟩]
+      exact mem_image.mpr ⟨s,mem_range.mpr st,same⟩
+  obtain ⟨A,g,h⟩ := build (n-2)
+  exact ⟨fun t => A t.val,fun t => g t.val,fun s t st => h s.val t.val st t.isLt⟩
+
 end Paving
 
 #print axioms Paving.scheduled
 #print axioms Paving.list_rota
+
+#print axioms Paving.separated_layouts
