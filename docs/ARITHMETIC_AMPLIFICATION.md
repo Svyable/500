@@ -8,7 +8,7 @@ Specify a single counterexample parameter x, a certificate C(x,m), admissibility
 
 ## First concrete deployment: Erdős #460
 
-The same-endpoint, prime-labelled owner graph admits a product-divisibility certificate: in a rough window [D,2D), two different rows share at most two distinct prime labels because three such primes have product >=D dividing a nonzero gap <D. Counting collisions yields I^2 <= M(I+2N(N-1)), with I incidences, M distinct labels, N rows. This is a finite written theorem, not full divergence. The linked draft source carries Lean candidates, sharp actual-endpoint fixture n=1156, and replay code:
+The same-endpoint, prime-labelled owner graph admits a product-divisibility certificate: across ALL positive rough rows at one endpoint, two different rows d<e share at most two distinct prime labels because three such primes have product >=e dividing a nonzero gap e-d<e. Counting collisions yields I^2 <= M(I+2N(N-1)), with I incidences, M distinct labels, N rows. For nonnegative weights w_d, let W=sum w_d, S2=sum w_d^2, Q=sum w_d^2|P_d|, I_w=sum w_d|P_d|. The global weighted consequence is I_w^2 <= M[Q+2(W^2-S2)], by expanding squared column loads and applying Cauchy–Schwarz. Exact-rational local replay checked 112,442 global row pairs at n=2..400. This is a finite written theorem, not full divergence. The linked draft source carries Lean candidates, sharp actual-endpoint fixture n=1156, and replay code:
 https://github.com/Svyable/erdos-460/tree/research/460-prime-label-amplification-dec14
 
 Do not conflate prime labels with owner identities. The actual #264 simultaneous cuts force large row neighborhoods, not growing label degree. A scale-sensitive weighted bridge is still needed.
