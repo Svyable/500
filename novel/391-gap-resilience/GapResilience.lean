@@ -184,7 +184,9 @@ theorem deletion_iff (U : Finset ℕ) (ha : Admissible U) {g : ℕ}
         obtain ⟨hx,hy⟩ := mem_filter.mp hx
         rcases hh x hx hy with h|h
         · simp [h]
-        · split <;> assumption
+        · by_cases hd : x ∈ D
+          · simp [hd]
+          · simpa [hd] using h
       · intro x hx y hy he
         obtain ⟨hx,hx'⟩ := mem_filter.mp hx
         obtain ⟨hy,hy'⟩ := mem_filter.mp hy
@@ -261,7 +263,7 @@ private theorem loc_inj {M : ℕ} (hM : 12<M) : Function.Injective (loc M) := by
     · have hm := Nat.mul_le_mul_left M (show i/5+1≤j/5 by omega)
       rw [Nat.mul_add,Nat.mul_one] at hm
       omega
-    · have hm := Nat.mul_le_mul_left M (show j/5+1≤i/5 by omega)
+    · have hm := Nat.mul_le_mul_left M (show j / 5 + 1 ≤ i / 5 by omega)
       rw [Nat.mul_add,Nat.mul_one] at hm
       omega
 
@@ -269,6 +271,7 @@ private def idx (j c : ℕ) : ℕ := 5*(j/2)+2*(j%2)+c
 
 private theorem idx_inj (c : ℕ) : Function.Injective (fun j => idx j c) := by
   intro i j h
+  change idx i c = idx j c at h
   unfold idx at h
   omega
 
@@ -286,7 +289,7 @@ private theorem loc_step (M j c : ℕ) (hc : c≤1) :
   unfold loc
   rw [hq,hq',hr,hr']
   have hj : j%2=0 ∨ j%2=1 := by omega
-  rcases hj with h|h <;> rw [h] <;> interval_cases c <;> simp [offset] <;> omega
+  rcases hj with h|h <;> rw [h] <;> interval_cases c <;> simp [offset]
 
 /-- A single prefix of repeated five-point blocks attains both gap counts.
 The separation is a factorial multiple so all small prime residues are preserved. -/
