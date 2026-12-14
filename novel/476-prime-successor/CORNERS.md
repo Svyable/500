@@ -4,13 +4,13 @@
 
 ## Statement
 
-Let $p$ be any odd prime, $n=p+1$, and $K$ any field of characteristic $p$. In the no-lookahead game of Strategy.lean, fix any two distinct row indices $a,b$ and any two invertible input matrices. The first row stays in its given order. After both inputs are known, any list of **strictly fewer than $n^2/65536$** forbidden permutations of the second row leaves a winning second placement, with all subsequent rows played online.
+Let $p$ be any odd prime, $n=p+1$, and $K$ any field of characteristic $p$. In the no-lookahead game of Strategy.lean, fix any two distinct row indices $a,b$ and any two invertible input matrices. The first row stays in its given order. After both inputs are known, any list of **strictly fewer than $n^2/1024$** forbidden permutations of the second row leaves a winning second placement, with all subsequent rows played online.
 
 In particular this gives order $p^2$ with no restriction on the transition matrix or the signed Latin coefficient. There is still a large gap to the proposed $p(p+1)/2$ support bound. The argument concerns vector bases in this rank and characteristic.
 
 ## Normalization and existing ingredients
 
-Write $B$ for the second basis times the inverse of the first, $Y=B^{-1}$, $D_{xi}=B_{xi}Y_{ix}$ and $S$ for the support of the signed second-placement score of $(I,B)$, with $s=|S|$. A permutation sends slots to labels. It suffices to show $65536s\ge n^2$ by veto_from_score_bound. The existing pair theorem in EveryOdd.lean gives $s\ge1$. Suppose for contradiction $s<n^2/65536$, so $n>256$.
+Write $B$ for the second basis times the inverse of the first, $Y=B^{-1}$, $D_{xi}=B_{xi}Y_{ix}$ and $S$ for the support of the signed second-placement score of $(I,B)$, with $s=|S|$. A permutation sends slots to labels. It suffices to show $1024s\ge n^2$ by veto_from_score_bound. The existing pair theorem in EveryOdd.lean gives $s\ge1$. Suppose for contradiction $s<n^2/1024$, so $n>32$. By many_scores in ManyVeto.lean, $s\ge 2n-4\ge n$, hence $n>1024$.
 
 We use the following facts from this project.
 
@@ -25,9 +25,9 @@ We use the following facts from this project.
 
 ### 1. Light cells
 
-Call $(x,i)$ light if fewer than $n/8$ members of $S$ send $i$ to $x$. In every row and every column at most $8s/n<n/8192$ cells fail to be light, since each permutation contributes exactly once.
+Call $(x,i)$ light if fewer than $n/3$ members of $S$ send $i$ to $x$. In every row and every column at most $3s/n<3n/1024$ cells fail to be light, since each permutation contributes exactly once.
 
-Fix a label $x$ and two distinct light slots $i,j$ for it. Remove $x$ and all its partners in either assignment at these slots. More than $3n/4-1$ labels remain. Some two distinct survivors $y,z$ also fail to appear together at those slots, since the number of ordered pairs of distinct survivors exceeds $2s$. Apply the displayed empty-pair equation to $(x,y),(x,z),(y,z)$. This gives $D_{xi}+D_{xj}=2d$. Using any third light slot now gives $D_{xi}=d$ at every light cell.
+Fix a label $x$ and two distinct light slots $i,j$ for it. Remove $x$ and all its partners in either assignment at these slots. More than $n/3-1$ labels remain. Some two distinct survivors $y,z$ also fail to appear together at those slots, since the number of ordered pairs of distinct survivors exceeds $2s$. Apply the displayed empty-pair equation to $(x,y),(x,z),(y,z)$. This gives $D_{xi}+D_{xj}=2d$. Using any third light slot now gives $D_{xi}=d$ at every light cell.
 
 On a light rectangle with neither assignment realized, the preceding two-slot identity gives $g_{ij}=g_{ji}$ since $d\ne0$. As $Y_{ix}=d/B_{xi}$ on these cells, the cross ratio $B_{xi}B_{zj}/(B_{xj}B_{zi})$ equals its inverse. It is a sign.
 
@@ -36,19 +36,19 @@ On a light rectangle with neither assignment realized, the preceding two-slot id
 Fix **any** $(x,i)$, possibly heavy. Consider pairs $(z,j)$ with $z\ne x,j\ne i$ for which $(z,i),(x,j),(z,j)$ are all light. Call these pairs valid and write
 $$L(z,j)=B_{zj}/(B_{zi}B_{xj}).$$
 
-Some nonzero value $\lambda$ accounts for more than $0.97 n^2$ valid pairs **up to sign**. Here are the counting details. Choose $z,z',j,j'$ independently uniformly. Each of $(z,j),(z,j'),(z',j')$ fails validity with probability at most $2/n+3/8192$. Exclude also coincidences $z=z'$ or $j=j'$. For fixed $z\ne x$, the ordered slots $j,j'$ support the labels $x,z$ in either order in at most $2s$ cases. For fixed $j'\ne i$, the ordered labels $z,z'$ occur at $i,j'$ in either order in at most $2s$ cases. Outside these exceptions the two light rectangles imply
+Some nonzero value $\lambda$ accounts for more than $0.96 n^2$ valid pairs **up to sign**. Here are the counting details. Choose $z,z',j,j'$ independently uniformly. Each of $(z,j),(z,j'),(z',j')$ fails validity with probability at most $2/n+9/1024$. Exclude also coincidences $z=z'$ or $j=j'$. For fixed $z\ne x$, the ordered slots $j,j'$ support the labels $x,z$ in either order in at most $2s$ cases. For fixed $j'\ne i$, the ordered labels $z,z'$ occur at $i,j'$ in either order in at most $2s$ cases. Outside these exceptions the two light rectangles imply
 $$L(z,j)=\pm L(z,j')=\pm L(z',j').$$
-Counting the four possible boundary equalities only once, the two additional coincidences and at most nine failures of lightness give total loss at most $6/n+9/8192+4/65536<0.03$ for $n>256$. Fix a first pair with at least the average number of successful second pairs.
+Counting the four possible boundary equalities only once, the two additional coincidences and at most nine failures of lightness give total loss at most $6/n+27/1024+4/1024<0.04$ for $n>1024$. Fix a first pair with at least the average number of successful second pairs.
 
-Call an exact value $\alpha$ frequent if it accounts for at least $n^2/8$ valid pairs. There is a frequent value. For **each** such value the following arguments apply.
+Call an exact value $\alpha$ frequent if it accounts for at least $n^2/5$ valid pairs. There is a frequent value. For **each** such value the following arguments apply.
 
 Scale the row $x$ by $\alpha$, the other rows $z$ incident to this graph by $1/B_{zi}$, and each incident column $j$ by $1/(\alpha B_{xj})$. Leave column $i$ unchanged and scale the inverse reciprocally. Every chosen edge and its two arms now have $B$-entry one and reciprocal $Y$-entry $d$. At the corner denote the entries by
 $$b=\alpha B_{xi},\qquad y=Y_{ix}/\alpha.$$
 These scalings preserve the formulas for marked scores, since slot scalings cancel and label scalings act by diagonal conjugation in the determinant below.
 
-Two distinct incident columns $j,k$ have at least $n/100$ common neighbors. Indeed, writing $e_z$ for row degrees, the number of common-neighbor incidences on ordered distinct columns is
-$$\sum_z e_z(e_z-1)\ge n(n/8)(n/8-1)>n^3/100$$
-by convexity. This estimate also works with isolated vertices included. Let $H$ be their common neighborhood, of size $h\ge n/100$. We have $h\ge3$ and $h(h-1)>s$.
+Two distinct incident columns $j,k$ have at least $n/27$ common neighbors. Indeed, writing $e_z$ for row degrees, the number of common-neighbor incidences on ordered distinct columns is
+$$\sum_z e_z(e_z-1)\ge n(n/5)(n/5-1)>n^3/27$$
+by convexity. This estimate also works with isolated vertices included. Let $H$ be their common neighborhood, of size $h\ge n/27$. We have $h\ge 38$ and $h(h-1)\ge (n/27)(n/27-1)>n^2/1024>s$.
 
 ### 3. The three equations at a corner
 
@@ -76,9 +76,9 @@ If $d\ne-1$, every corner satisfies $D_{xi}=by=d$. Since each row of $D$ sums to
 
 If $d=-1$, the equations give $G=4(by+y+2)$ and $-F-5(by+y+2)=2b-3y-5$. Hence $(y+1)(3y+4)=0$. The only possibilities are
 $$(b,y)=(1,-1)\quad\text{or}\quad (b,y)=(1/2,-4/3).$$
-In particular $B_{xi}\ne0$, and $D_{xi}$ determines $b$ uniquely. For each corner there is therefore a unique frequent $\alpha$. It accounts for more than $(0.97-1/8)n^2$ pairs since at most one of the two major sign values can be frequent.
+In particular $B_{xi}\ne0$, and $D_{xi}$ determines $b$ uniquely. For each corner there is therefore a unique frequent $\alpha$. It accounts for more than $(0.96-1/5)n^2$ pairs since at most one of the two major sign values can be frequent.
 
-Define $E_{xi}=1$ in the second case and zero otherwise, and $Q_{xi}=B_{xi}/b_{xi}$ where $b_{xi}=1-E_{xi}/2$. For more than $0.84n^2$ pairs $(z,j)$ we have
+Define $E_{xi}=1$ in the second case and zero otherwise, and $Q_{xi}=B_{xi}/b_{xi}$ where $b_{xi}=1-E_{xi}/2$. For more than $0.76n^2$ pairs $(z,j)$ we have
 $$Q_{xi}=B_{zi}B_{xj}/B_{zj}.$$
 For any four corners of a rectangle the four good sets intersect by the union bound. Using the same $(z,j)$ for the four formulas shows that every two-by-two minor of $Q$ vanishes. All entries are nonzero, so row and column scalings reduce $Q$ to all ones. We now have
 $$B_{xi}=1-E_{xi}/2,\qquad Y_{ix}=-1-E_{xi}/3,\qquad D_{xi}=-1+E_{xi}/3.$$
@@ -93,6 +93,10 @@ For completeness, when $D=1$ we have $d=1$ by the light-cell argument. If a nons
 When all ratios are signs, fix two labels $l,m$ and a slot $i$. The ratios to $i$ divide the slots equally into signs by orthogonality, as in Binary.lean. Every occupied ordered two-slot fiber contains at least two supported permutations by flat_double_slice. If every negative slot occurs opposite $i$ for $l,m$ in some orientation, the two fibers at $i$ together cost at least $n$. Otherwise fix a missed negative slot $k$. For each positive slot $j\ne i$, transposed orthogonality supplies a third label with ratios $(-1,1)$ relative to $l$ at $j,k$ against $i$ (occurs in Colors.lean on the transpose). Missing the placement $i\mapsto l,j\mapsto m$ would kill all three packet orders of independent in Conflict.lean. This forces the outside two-target count to be zero, whereas its normalized value is $-2$. Swap $l,m$ and repeat. Both orientations occur at every such $j$, costing at least $4(n/2-1)\ge n$. Summing over $i$ gives $2s\ge n^2$. See FlatSquare.lean for this step.
 
 All cases contradict the assumed small support. Applying veto_from_score_bound to the normalized matrix gives the claimed online result. No future basis was used in selecting the second permutation.
+
+## Independent finite control
+
+Run `python3 check_corners.py` and `python3 six.py` with SymPy installed. The second script independently enumerates 9,408 reduced Latin squares of order six, restoring the remaining row reorderings. It finds $M=55296$ and $W_{\rm swap}=18432$, hence $A=2$ in characteristic five. It compares all 120 ordered three-target weights with the five types, and compares the ungrouped determinant formula against the four-tag compression on 40 reproducible random invertible matrices. This checks the grouping in a small order. The concentrated nonzero-d case needs the symbolic argument above.
 
 ## Review requests
 
