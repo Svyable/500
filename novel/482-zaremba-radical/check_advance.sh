@@ -20,9 +20,9 @@ for line in Path("advance_axioms.log").read_text().splitlines():
     m = re.fullmatch(r"'([^']+)' does not depend on any axioms", line)
     if m: reports[m[1]] = set()
 allowed = {"propext","Classical.choice","Quot.sound"}
-if len(names) != 17 or len(set(names)) != len(names) or set(names) != set(reports) or any(not r <= allowed for r in reports.values()):
+if len(names) != 22 or len(set(names)) != len(names) or set(names) != set(reports) or any(not r <= allowed for r in reports.values()):
     raise SystemExit("invalid axiom audit: "+str(reports))
-print("PASS: 17 new exact declarations, standard axioms only")
+print("PASS: 22 new exact declarations, standard axioms only")
 PY
 lake env leanchecker --verbose SmallDigitAdvance
 echo "PASS: advance kernel replay"
