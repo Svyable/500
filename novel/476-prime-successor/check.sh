@@ -26,7 +26,11 @@ for m in "${mods[@]}"; do
 done
 for m in "${mods[@]}"; do "$bin/leanchecker" "$m"; done
 for n in "${names[@]}"; do
-  grep -Fqx "'$n' depends on axioms: [propext, Classical.choice, Quot.sound]" log
+  expected='[propext, Classical.choice, Quot.sound]'
+  if [[ $n == PrimeRota.Corner.overlap ]]; then
+    expected='[propext, Quot.sound]'
+  fi
+  grep -Fqx "'$n' depends on axioms: $expected" log
 done
 "$bin/leanexport" "${mods[@]}" -- "${names[@]}" > terms.jsonl
 "$bin/leanchecker" --from-export terms.jsonl
