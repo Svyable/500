@@ -3,6 +3,7 @@ import Mathlib.Data.Fintype.Basic
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 import Lean.Elab.Tactic.Omega
 
 namespace WallBridges
@@ -37,7 +38,7 @@ theorem pareto_lower (x y k : ℕ)
     (hx : 2*x ≤ k) (hy : 2*y ≤ k)
     (h : 3*x+2*y ≤ 2*k) :
     max (2*x) (max (2*y) ((3*x+2*y+1)/2)) ≤ k := by
-  omega
+  exact max_le hx (max_le hy (by omega))
 
 /-- Allocate the y-count among m blocks, each supplying two gap-two pairs. -/
 theorem even_middle (m y : ℕ) (h₁ : m ≤ y) (h₂ : y ≤ 3*m) :
@@ -73,10 +74,14 @@ theorem power_loss (u : ℝ) (hu : 0 ≤ u) (hU : u ≤ 1) (j : ℕ) :
     | succ k ih =>
       have h₁ := mul_le_mul_of_nonneg_left ih hu
       have h₂ := mul_le_mul_of_nonneg_left (hp (k+1)) (sub_nonneg.mpr hU)
-      push_cast
-      rw [pow_succ u (k+1)] at *
-      rw [pow_succ u k] at *
-      nlinarith only [h₁,h₂]
+      calc
+        _ = u * ((k+1:ℝ)*(1-u)*u^k + u^(k+1)) +
+            (1-u)*u^(k+1) := by
+          push_cast
+          rw [pow_succ u (k+1), pow_succ u k]
+          ring
+        _ ≤ u*1 + (1-u)*1 := add_le_add h₁ h₂
+        _ = 1 := by ring
   have hnon := pow_nonneg hu (j+1)
   linarith [hstrong j]
 
