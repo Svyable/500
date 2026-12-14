@@ -9,37 +9,15 @@ namespace PrimeRota.Sparse
 open Finset
 open scoped Classical
 
-private lemma arithmetic (n t q m : ℕ) (hn : 8 ≤ n) (ht : 2 ≤ t) (tn : t ≤ n)
-    (e : n*n ≤ m + t + (n-t)*(n-t) + 2*q*(t-q)) (qt : q ≤ t) :
-    4*n ≤ m+8 := by
-  have u : 2*q*(t-q) + 2*q*(t-q) ≤ t*t := by
-    have eq := Nat.add_sub_of_le qt
-    have le : 2*q*(t-q) ≤ q*q+(t-q)*(t-q) := by
-      suffices ∀ a b : ℕ, a ≤ b → 2*a*b ≤ a*a+b*b by
-        rcases le_total q (t-q) with l | l
-        · exact this _ _ l
-        · nlinarith only [this _ _ l]
-      intro a b h
-      obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le h
-      nlinarith
-    nlinarith only [le,congrArg (fun a : ℕ => a*a) eq]
-  have v : 2*n*n ≤ 2*m + 2*t + 2*(n-t)*(n-t) + t*t := by
-    nlinarith only [e,u]
-  have eq := Nat.add_sub_of_le tn
-  have g := Nat.mul_le_mul_left (t-2) (show 3*t + 8 ≤ 4*n by omega)
-  have z := Nat.sub_add_cancel ht
-  have g1 := congrArg (fun x : ℕ => x*n) z
-  have g2 := congrArg (fun x : ℕ => x*t) z
-  nlinarith only [v,g,g1,g2,z,congrArg (fun a : ℕ => a*a) eq,
-    congrArg (fun a : ℕ => a*t) eq]
-
 variable {I : Type} [Fintype I] [DecidableEq I] {K : Type*} [Field K]
 
-lemma single (two : (2:K) ≠ 0) (hn : 8 ≤ Fintype.card I)
-    (E : I → K) (S : Finset (I × I)) (few : S.card + 8 < 4 * Fintype.card I)
+lemma quantitative (two : (2:K) ≠ 0)
+    (E : I → K) (S : Finset (I × I))
     (cover : ∀ x y, x ≠ y → E x + E y ≠ 0 → (x,y) ∈ S) :
-    (univ.filter fun x => E x ≠ 0).card ≤ 1 := by
+    let t := (univ.filter fun x => E x ≠ 0).card
+    4 * Fintype.card I * t ≤ 2*S.card + 2*t + 3*t*t := by
   classical
+  dsimp only
   let T := univ.filter fun x => E x ≠ 0
   let Z := univ.filter fun x => E x = 0
   let n := Fintype.card I
@@ -49,8 +27,9 @@ lemma single (two : (2:K) ≠ 0) (hn : 8 ≤ Fintype.card I)
       simpa only [card_univ] using (card_filter_add_card_filter_not
         (s := (univ : Finset I)) (fun x => E x = 0))
     omega
-  change T.card ≤ 1
-  by_contra! bad
+  by_cases hzero : T.card = 0
+  · change 4*n*T.card ≤ 2*S.card + 2*T.card + 3*T.card*T.card
+    simp [hzero]
   let A := fun x => univ.filter fun y => E y = E x
   obtain ⟨x,hx,maxi⟩ := exists_max_image T (fun x => (A x).card)
     (card_pos.mp (by omega))
@@ -110,8 +89,35 @@ lemma single (two : (2:K) ≠ 0) (hn : 8 ≤ Fintype.card I)
       2*(A x).card*(T.card-(A x).card) := by
     unfold n at *
     nlinarith only [val,lim]
-  have ar := arithmetic n T.card (A x).card S.card hn bad tn
-    goal (card_le_card ax)
-  unfold n at *
-  omega
+  have qt := card_le_card ax
+  have sq : 2*(A x).card*(T.card-(A x).card) + 2*(A x).card*(T.card-(A x).card)
+      ≤ T.card*T.card := by
+    have z := Nat.sub_add_cancel qt
+    nlinarith only [congrArg (fun w : ℕ => w*w) z,
+      show 2*(A x).card*(T.card-(A x).card) ≤
+        (A x).card*(A x).card+(T.card-(A x).card)*(T.card-(A x).card) by
+          rcases le_total (A x).card (T.card-(A x).card) with le|le
+          · obtain ⟨k,hk⟩ := Nat.exists_eq_add_of_le le
+            nlinarith only [congrArg (fun w : ℕ => w*w) hk,congrArg (fun w : ℕ => (A x).card*w) hk]
+          · obtain ⟨k,hk⟩ := Nat.exists_eq_add_of_le le
+            nlinarith only [congrArg (fun w : ℕ => w*w) hk,congrArg (fun w : ℕ => w*(T.card-(A x).card)) hk]]
+  change 4*n*T.card ≤ 2*S.card + 2*T.card + 3*T.card*T.card
+  have eq := Nat.sub_add_cancel tn
+  nlinarith only [goal,sq,congrArg (fun w : ℕ => w*w) eq,congrArg (fun w : ℕ => w*T.card) eq]
+
+lemma single (two : (2:K) ≠ 0) (hn : 8 ≤ Fintype.card I)
+    (E : I → K) (S : Finset (I × I)) (few : S.card + 8 < 4 * Fintype.card I)
+    (cover : ∀ x y, x ≠ y → E x + E y ≠ 0 → (x,y) ∈ S) :
+    (univ.filter fun x => E x ≠ 0).card ≤ 1 := by
+  have pay := quantitative two E S cover
+  dsimp only at pay
+  let t := (univ.filter fun x => E x ≠ 0).card
+  change t ≤ 1
+  change 4*Fintype.card I*t ≤ 2*S.card + 2*t + 3*t*t at pay
+  have tn : t ≤ Fintype.card I := card_le_univ _
+  by_contra! bad
+  have g := Nat.mul_le_mul_left (t-2) (show 3*t + 8 ≤ 4*Fintype.card I by omega)
+  have z := Nat.sub_add_cancel (show 2 ≤ t by omega)
+  nlinarith only [pay,g,congrArg (fun x : ℕ => x*Fintype.card I) z,
+    congrArg (fun x : ℕ => x*t) z,z,few]
 end PrimeRota.Sparse
