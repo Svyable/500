@@ -8,7 +8,7 @@ open Finset
 open scoped Classical
 variable {n : ℕ} {C : Finset (W n)}
 
-lemma small_tilts (hn : 34 ≤ n) (hd : 1/2 ≤ density C) (k : ℕ) :
+lemma small_tilts (hn : 29 ≤ n) (hd : 1/2 ≤ density C) (k : ℕ) :
     U C.card n k + V C.card n k ≤ (C.card : ℚ)^2 / 15 := by
   have a : (24/29:ℚ)^n ≤ 1/30 :=
     (pow_le_pow_of_le_one (by norm_num : (0:ℚ) ≤ 24/29) (by norm_num) hn).trans (by decide +kernel)
@@ -28,11 +28,11 @@ lemma small_tilts (hn : 34 ≤ n) (hd : 1/2 ≤ density C) (k : ℕ) :
   unfold U V
   linarith only [f,g]
 
-theorem signed_cost (hn : 34 ≤ n) (hd : 1/2 ≤ density C) (I : Finset (Fin n)) :
+theorem signed_cost (hn : 29 ≤ n) (hd : 1/2 ≤ density C) (I : Finset (Fin n)) :
     ((I.card : ℚ) - 4) * ((C.card : ℚ)^2 * (1/3:ℚ)^I.card) ≤
     ((I.card : ℚ) - 4) * coll C I +
     ((I.card : ℚ) - 4) / 2 * (U C.card n I.card + V C.card n I.card) +
-    1000 * (C.card : ℚ)^2 * (1/10:ℚ)^I.card := by
+    (C.card : ℚ)^2 * fee I.card := by
   have range := coll_range C I
   have ht : 2 * ((C.card : ℚ)^2 * (1/3:ℚ)^I.card - coll C I) ≤ U C.card n I.card + V C.card n I.card := by
     refine tilt range.1 (projection C I) ?_ ?_ ?_
@@ -45,19 +45,19 @@ theorem signed_cost (hn : 34 ≤ n) (hd : 1/2 ≤ density C) (I : Finset (Fin n)
         _ = _ := by rw [← mul_pow,← mul_pow]; norm_num; ring
   by_cases h : 4 ≤ I.card
   · have h1 : (4:ℚ) ≤ I.card := by exact_mod_cast h
-    have hc := mul_nonneg (sq_nonneg (C.card : ℚ)) (pow_nonneg (by norm_num : (0:ℚ) ≤ 1/10) I.card)
+    have hc := mul_nonneg (sq_nonneg (C.card : ℚ)) (fee_nonneg I.card)
     linarith only [mul_le_mul_of_nonneg_left ht (sub_nonneg.mpr h1),hc]
   have z := small_tilts hn hd I.card
   have cap := range.2
   generalize I.card = k at h z ⊢
-  interval_cases k <;> norm_num at z ⊢ <;> linarith only [cap,z,sq_nonneg (C.card : ℚ)]
+  interval_cases k <;> norm_num [fee] at z ⊢ <;> linarith only [cap,z,sq_nonneg (C.card : ℚ)]
 
-theorem lower_signed (hn : 34 ≤ n) (hd : 1/2 ≤ density C) :
+theorem lower_signed (hn : 29 ≤ n) (hd : 1/2 ≤ density C) :
     ((n : ℚ) / 4 - 4) * (C.card : ℚ)^2 * (4/3:ℚ)^n ≤
       (∑ I, ((I.card : ℚ) - 4) * coll C I) +
       1/2 * ((n * (5/14:ℚ) - 4) * (C.card : ℚ)^2 * (24/29:ℚ)^n * (14/9:ℚ)^n +
         (n * (3/8:ℚ) - 4) * C.card * (29/24:ℚ)^n * (8/5:ℚ)^n) +
-      1000 * (C.card : ℚ)^2 * (11/10:ℚ)^n := by
+      (C.card : ℚ)^2 * total n := by
   have he := sum_le_sum (s := univ) fun I _ => signed_cost hn hd I
   have s (z : ℚ) : (∑ I : Finset (Fin n), z^I.card) = (1 + z)^n := by
     simpa using series (univ : Finset (Fin n)) z
@@ -80,14 +80,14 @@ theorem lower_signed (hn : 34 ≤ n) (hd : 1/2 ≤ density C) :
   have f5 := first5 (univ : Finset (Fin n))
   have f3 := first3 (univ : Finset (Fin n))
   simp only [powerset_univ,card_univ,Fintype.card_fin] at f5 f3
-  simp only [e,sum_sub_distrib,sum_add_distrib,← mul_sum,s,f5,f3] at he
+  simp only [e,sum_sub_distrib,sum_add_distrib,← mul_sum,fee_sum,s,f5,f3] at he
   norm_num at he ⊢
   linarith only [he]
 
-theorem finite_signed (h : Trifferent C) (hn : 34 ≤ n) (hd : 1/2 ≤ density C) :
+theorem finite_signed (h : Trifferent C) (hn : 29 ≤ n) (hd : 1/2 ≤ density C) :
     ((n : ℚ) - 16) * density C ^ 2 + 32 * density C + defect C ≤
       32 + 2 * ((n * (5/14:ℚ) - 4) * (28/29:ℚ)^n * density C ^ 2 + (n * (3/8:ℚ) - 4) * (29/30:ℚ)^n * density C) +
-      4000 * (33/40:ℚ)^n * density C ^ 2 := by
+      4 * total n * (3/4:ℚ)^n * density C ^ 2 := by
   have dh : defect C * (2 * 3^n) = (deviation C : ℚ) := by
     exact div_mul_cancel₀ _ (ne_of_gt (mul_pos (by norm_num) (pow_pos (by norm_num) _)))
   have low := lower_signed hn hd
@@ -103,7 +103,7 @@ theorem finite_signed (h : Trifferent C) (hn : 34 ≤ n) (hd : 1/2 ≤ density C
     ring
   have g1 := g 1
   have g2 := g (28/29)
-  have g3 := g (33/40)
+  have g3 := g (3/4)
   have g4 := congrArg (fun x : ℚ => (29/30:ℚ)^n * x) f
   have t : (29/30:ℚ)^n * ((C.card : ℚ) * 2^n) =
       C.card * (29/24:ℚ)^n * (8/5:ℚ)^n := by
@@ -115,19 +115,19 @@ theorem finite_signed (h : Trifferent C) (hn : 34 ≤ n) (hd : 1/2 ≤ density C
   have eq : (24/29:ℚ)^n * (14/9:ℚ)^n = (112/87:ℚ)^n := by rw [← mul_pow]; norm_num
   rw [mul_assoc ((n * (5/14:ℚ) - 4) * (C.card : ℚ)^2),eq] at low
   apply (mul_le_mul_iff_right₀ (pow_pos (by norm_num : (0:ℚ) < 3) n)).mp
-  linarith only [low,high,dh,f,g1,g2,g3,congrArg (fun x : ℚ => n*x) g1,
+  linarith only [low,high,dh,f,g1,g2,congrArg (fun x : ℚ => total n*x) g3,congrArg (fun x : ℚ => n*x) g1,
     congrArg (fun x : ℚ => n*x) g2,congrArg (fun x : ℚ => n*x) g4]
 
-theorem signed_coeff (n : ℕ) (hn : 34 ≤ n) (hu : n ≤ 38) :
-    2 * (n * (5/14:ℚ) - 4) * (28/29:ℚ)^n + 4000 * (33/40:ℚ)^n ≤ 43/4 ∧
-    2 * (n * (3/8:ℚ) - 4) * (29/30:ℚ)^n ≤ 23/4 := by
+theorem signed_coeff (n : ℕ) (hn : 29 ≤ n) (hu : n ≤ 38) :
+    2 * (n * (5/14:ℚ) - 4) * (28/29:ℚ)^n + 4 * total n * (3/4:ℚ)^n ≤ 9 ∧
+    2 * (n * (3/8:ℚ) - 4) * (29/30:ℚ)^n ≤ 567/100 := by
   interval_cases n <;> decide +kernel
 
-theorem strict_signed (h : Trifferent C) (hn : 34 ≤ n) : (n:ℚ)*density C^2 < 32 := by
+theorem strict_signed (h : Trifferent C) (hn : 29 ≤ n) : (n:ℚ)*density C^2 < 32 := by
   by_cases hl : 39 ≤ n
   · exact strict_size h hl
   have hu : n ≤ 38 := by omega
-  have lo : (34:ℚ) ≤ n := by exact_mod_cast hn
+  have lo : (29:ℚ) ≤ n := by exact_mod_cast hn
   have hi : (n:ℚ) ≤ 38 := by exact_mod_cast hu
   have hm := (density_bounds h).1
   by_contra! bad
@@ -136,20 +136,20 @@ theorem strict_signed (h : Trifferent C) (hn : 34 ≤ n) : (n:ℚ)*density C^2 <
     nlinarith only [bad,mul_le_mul hi (pow_le_pow_left₀ hm tiny.le 2)
       (sq_nonneg _) (by norm_num)]
   obtain ⟨ha,hb⟩ := signed_coeff n hn hu
-  have q : ((n:ℚ)-107/4)*density C^2 + 105/4*density C ≤ 32 := by
+  have q : ((n:ℚ)-25)*density C^2 + 2633/100*density C ≤ 32 := by
     linarith only [finite_signed h hn hd,defect_nonneg C,
       mul_le_mul_of_nonneg_right ha (sq_nonneg (density C)),mul_le_mul_of_nonneg_right hb hm]
-  have big : 105/107 ≤ density C := by
+  have big : 2633/2500 ≤ density C := by
     apply (mul_le_mul_iff_right₀ (show 0 < density C by linarith)).mp
     nlinarith only [q,bad]
-  have step := mul_le_mul (show (34-107/4:ℚ) ≤ n-107/4 by linarith)
+  have step := mul_le_mul (show (29-25:ℚ) ≤ n-25 by linarith)
     (pow_le_pow_left₀ (by norm_num) big 2) (sq_nonneg _) (by linarith)
   linarith only [step,big,q]
 
 end Contact399
 
 namespace Trifference
-theorem four_sqrt_two_34 (n : ℕ) (hn : 34 ≤ n) (C : Finset (Fin n → Fin 3))
+theorem four_sqrt_two_29 (n : ℕ) (hn : 29 ≤ n) (C : Finset (Fin n → Fin 3))
     (h : ∀ x ∈ C, ∀ y ∈ C, ∀ z ∈ C, x ≠ y → x ≠ z → y ≠ z →
       ∃ i, x i ≠ y i ∧ x i ≠ z i ∧ y i ≠ z i) :
     Real.sqrt n * (C.card * (2/3:ℝ)^n) < 4 * Real.sqrt 2 := by
@@ -166,4 +166,4 @@ theorem four_sqrt_two_34 (n : ℕ) (hn : 34 ≤ n) (C : Finset (Fin n → Fin 3)
 
 end Trifference
 
-#print axioms Trifference.four_sqrt_two_34
+#print axioms Trifference.four_sqrt_two_29
