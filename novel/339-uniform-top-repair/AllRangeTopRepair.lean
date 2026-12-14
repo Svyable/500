@@ -121,6 +121,7 @@ theorem common_degree_rev (U b : Finset α) (k l : Nat)
 
 variable {β : Type*} [DecidableEq β]
 
+omit [DecidableEq β] in
 theorem tagged_degree (U a : Finset α) (W : Finset β) (k l : Nat)
     (ha : a ∈ U.powersetCard k) :
     ((W ×ˢ U.powersetCard l).filter (fun p => Disjoint a p.2)).card =
@@ -136,6 +137,7 @@ theorem tagged_degree (U a : Finset α) (W : Finset β) (k l : Nat)
     Finset.card_sdiff_of_subset (Finset.mem_powersetCard.mp ha).1,
     (Finset.mem_powersetCard.mp ha).2]
 
+omit [DecidableEq β] in
 theorem tagged_degree_rev (U a : Finset α) (W : Finset β) (k l : Nat)
     (ha : a ∈ U.powersetCard k) :
     ((W ×ˢ U.powersetCard l).filter (fun p => Disjoint p.2 a)).card =
@@ -196,6 +198,7 @@ theorem edgeAt_star (U : Finset α) (H W : Finset β) (k : Nat)
     have hb := Finset.mem_powersetCard.mp hp.2
     exact tagged_star U H k hk c (hW hp.1) hb.1 hb.2
 
+omit [DecidableEq α] in
 theorem common_obligation (H : Finset β) (F : Edge α β → Prop)
     (hn : NoThree F) (a b : Finset α) (z : β)
     (hab : Disjoint a b) (hz : F (outsideEdge H z)) :
@@ -208,6 +211,7 @@ theorem common_obligation (H : Finset β) (F : Edge α β → Prop)
 
 /-- Any pair of conflicting vulnerable vertices cannot both survive on
 opposite centers. For a common/common conflict use any prescribed tag. -/
+omit [DecidableEq α] in
 theorem clash_obligation (U : Finset α) (H W : Finset β) (k : Nat)
     (hW : W.Nonempty) (F : Edge α β → Prop) (hn : NoThree F)
     (hout : ∀ z ∈ W, F (outsideEdge H z))
@@ -285,6 +289,7 @@ theorem wide_neighbor_bound (U : Finset α) (W : Finset β) (k : Nat)
   rw [Finset.card_toLeft_add_card_toRight,Finset.card_toLeft_add_card_toRight] at h
   exact h
 
+omit [DecidableEq α] [DecidableEq β] in
 theorem vulnerable_card (U : Finset α) (W : Finset β) (k : Nat) :
     (vulnerable U W k).card = U.card.choose k + W.card*U.card.choose (k-1) := by
   simp [vulnerable,Finset.card_powersetCard]
@@ -417,7 +422,9 @@ theorem false_center {a b : Edge α β}
   have hne : c ≠ d := by
     intro h
     subst d
-    exact Finset.disjoint_left.mp hab (by rw [hc]; simp) (by rw [hd]; simp)
+    have ha' : c ∈ a.center := by rw [hc]; simp
+    have hb' : c ∈ b.center := by rw [hd]; simp
+    exact Finset.disjoint_left.mp hab ha' hb'
   cases c <;> cases d <;> simp_all
 
 theorem wide_two_kept (U : Finset α) (H W : Finset β) (k : Nat)
