@@ -1,3 +1,4 @@
+import Density
 import Dilation
 import Fifths
 import Spectrum
@@ -95,3 +96,6 @@ import Summit
 #print axioms PrimePatterns.Selection.make_admissible
 #print axioms PrimePatterns.Selection.remove_scale
 #print axioms PrimePatterns.Selection.dilation_iff
+#print axioms PrimePatterns.Selection.slide
+#print axioms PrimePatterns.Selection.uniform_margin
+#print axioms PrimePatterns.Selection.interval_iff
