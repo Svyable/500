@@ -3,6 +3,8 @@ public import Trifference
 public import FixedTest
 public import Thin
 public import Overlap
+public import Density
+public import Exact
 
 #print axioms Trifference.inner_sep
 #print axioms Trifference.encode_inj
@@ -26,3 +28,21 @@ public import Overlap
 #print axioms Trifference.product_count
 #print axioms Trifference.overlap_thin
 #print axioms Trifference.product_lower
+#print axioms Trifference.incidence
+#print axioms Trifference.six
+#print axioms Trifference.Cost.step
+#print axioms Trifference.Cost.mono
+#print axioms Trifference.Cost.anti
+#print axioms Trifference.Cost.pay
+#print axioms Trifference.Cost.save
+#print axioms Trifference.Cost.pivot
+#print axioms Trifference.Cost.line
+#print axioms Trifference.degrees
+#print axioms Trifference.density_delete
+#print axioms Trifference.density_linear
+#print axioms Trifference.density_code
+#print axioms Trifference.density_thin
+#print axioms Trifference.word_count
+#print axioms Trifference.exact_product
+#print axioms Trifference.density_corrected
+#print axioms Trifference.density_product

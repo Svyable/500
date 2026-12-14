@@ -12,7 +12,7 @@ For tests fixed before the wiring, the best achievable exponential base using th
 
 ## Unconditional Lean theorem
 
-[The product proof](PRODUCT.md) gives 2592 · 5^m T(4m) ≥ 2629 · 9^m for every positive m by counting overlaps between bad triples. Its smaller exponential base keeps it separate from the two certificate claims above.
+[Degree-sensitive deletion](DENSITY.md) gives T(4m) ≥ 1.2518112125 · (9/5)^m for every positive m. It improves the coefficient in the [earlier product proof](PRODUCT.md) and includes an exact correction for repeated words. The computer-assisted bounds above have larger exponential bases.
 
 ## Reproduction
 

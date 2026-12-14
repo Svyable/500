@@ -9,7 +9,7 @@ public import Mathlib.Data.Fintype.BigOperators
 namespace Trifference
 open Finset
 
-private theorem incidence {α β : Type} (s : Finset α) (t : Finset β)
+theorem incidence {α β : Type} (s : Finset α) (t : Finset β)
     (p : α → β → Prop) [∀ a b, Decidable (p a b)] :
     (∑ a ∈ s, (t.filter (p a)).card) =
     ∑ b ∈ t, (s.filter fun a => p a b).card := by
@@ -77,7 +77,7 @@ def off : Test m := fun _ _ => false
 def support3 (t : Word m × Word m × Word m) : Finset (Word m) :=
   {t.1,t.2.1,t.2.2}
 
-private theorem six (S : Finset (Word m)) (e : Finset (Word m))
+theorem six (S : Finset (Word m)) (e : Finset (Word m))
     (he : e ∈ (triples S off).image support3) :
     6 ≤ ((triples S off).filter fun t => e = support3 t).card := by
   obtain ⟨⟨x,y,z⟩, ht, rfl⟩ := mem_image.mp he
