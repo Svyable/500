@@ -10,7 +10,7 @@ private lemma absorb {u d : ℝ} (h : u + 7 ≤ -d + -d) :
     128 * Real.exp u ≤ Real.exp (-d) ^ 2 := by
   have a := Real.add_one_le_exp (1 : ℝ)
   have b := pow_le_pow_left₀ (by norm_num : (0:ℝ) ≤ 1+1) a 7
-  rw [← Real.exp_nat_mul] at b
+  rw [← Real.exp_natCast_mul] at b
   norm_num at b
   rw [sq, ← Real.exp_add]
   calc
@@ -105,7 +105,7 @@ theorem break_base (n : ℕ) (hn : 4*10^14 ≤ n) (C : Finset (Fin n → Fin 3))
   have k := mul_lt_mul_of_pos_left h (by positivity : (0:ℝ) < (3/2:ℝ)^n)
   rw [mul_left_comm, ← mul_pow, show (3/2:ℝ)*(2/3) = 1 by norm_num, one_pow, mul_one] at k
   refine k.trans_le ?_
-  rw [mul_pow, ← Real.exp_nat_mul]
+  rw [mul_pow, ← Real.exp_natCast_mul]
   exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (by linarith)) (by positivity)
 
 theorem base_lt : 3/2 * Real.exp (-(10396/10^14 : ℝ)) < 3/2 := by
