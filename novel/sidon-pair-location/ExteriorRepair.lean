@@ -105,6 +105,7 @@ private theorem exists_min_rank {α : Type} (f : α → Nat) (L : List α)
         intro r hr
         rcases List.mem_cons.mp hr with he | he
         · rw [he]
+          exact Nat.le_refl _
         · exact Nat.le_trans hpq (hmin r he)
       · refine ⟨q, List.mem_cons_of_mem _ hq, ?_⟩
         intro r hr
