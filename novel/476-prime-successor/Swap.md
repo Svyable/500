@@ -1,8 +1,9 @@
 # A signed intercalate identity and quadratic second-round vetoes
 
-**Written proof for independent review.** December 14, 2026. AI-assisted.
-The new identity is proved below over the integers. Its translation from
-determinant products to the Latin-square predicate is not yet formalized.
+**Two proofs for independent review.** December 14, 2026. AI-assisted.
+The identity is proved below over the integers. The Lean formalization
+uses the [independent switching argument](trade.md) and does not need
+the determinant calculation.
 No priority, external acceptance or optimality claim is made.
 
 ## Result
@@ -166,10 +167,10 @@ by the signed total, which could vanish.
 at orders four and six, permits each nonfirst row to serve as row $b$,
 and restores the other row orders. It tests the integer masses, local
 pattern relation after unpinning, and the signed first moment directly.
-The accompanying [Lean file](Intercalate.lean) targets the implication
-from the exact local identity to the online endpoint. Its named premise
-is the local signed pattern identity of Section 1. The proof of that
-premise in Sections 2–3 remains written.
+[Intercalate.lean](Intercalate.lean) reduces the online endpoint to the
+local signed pattern identity of Section 1. [Switch.lean](Switch.lean)
+establishes the identity by switching. [AllQuadratic.lean](AllQuadratic.lean)
+combines them in the theorem `PrimeRota.Two.all_quadratic_veto`.
 
 The intended review checks are the sign of the coordinate swap, the
 negative off-diagonal mixed derivative, the absence of a factorial in

@@ -83,7 +83,7 @@ lemma good_pick (L : Latin U) (h : f.ok L) : f.good (f.graph L) (f.pick (f.graph
         cj _ (.inl rfl) t.2.1,rb _ (.inl rfl) t.2.2.1⟩
   obtain ⟨u,v,tu,tv,uv,su,sv⟩ := two
   have unique (l m w) (e : f.step L l w) (d : f.step L m w) : l=m := by
-    cases l <;> cases m <;> cases w <;> simp only [step] at e d <;> try contradiction
+    cases l <;> cases m <;> cases w <;> simp only [step] at e d
     · rename_i r s c
       exact congrArg Sum.inl ((L.col c).injective (by rw [← L.agree,← L.agree,e.2,d.2]))
     · exact congrArg Sum.inr ((L.row _).injective (e.2.trans d.2.symm))
@@ -101,7 +101,7 @@ lemma good_pick (L : Latin U) (h : f.ok L) : f.good (f.graph L) (f.pick (f.graph
     | tail _ d => exact sv _ d
   let bit := fun w => decide (¬ (P w ↔ P (.inl f.a)))
   have split : bit (.inl f.b) = true ∨ bit (.inr f.i) = true ∨ bit (.inr f.j) = true := by
-    have e : bit u = true ∨ bit v = true := by simp [bit,pu,pv] <;> grind
+    have e : bit u = true ∨ bit v = true := by simp [bit,pu,pv]; grind
     unfold T at tu tv
     grind
   have ex : ∃ w, f.good (f.graph L) w := by
@@ -344,7 +344,8 @@ theorem three_patterns : mass f.A = mass f.B + mass f.C := by
   rw [sum_filter] at zero
   apply sub_eq_zero.mp
   unfold mass
-  rw [← sum_add_distrib,← sum_sub_distrib,← zero]
+  rw [← sum_add_distrib,← sum_sub_distrib]
+  refine Eq.trans ?_ zero
   refine sum_congr rfl fun L _ => ?_
   have ab : f.A L → ¬ f.B L := fun h d => f.xz (h.2.2.2.symm.trans d.2.2.2)
   have ac : f.A L → ¬ f.C L := fun h d => f.xy (h.1.symm.trans d.1)

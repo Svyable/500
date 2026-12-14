@@ -75,3 +75,37 @@ the three colours. It recomputes row and column signs and applies the
 operation again to the possibly **unreduced** output. At order six the
 three rows of the operation table occur 103,680, 103,680 and 126,720
 times, respectively. These are finite checks of the written proof.
+
+## Implementation in Lean
+
+[Switch.lean](Switch.lean) implements the same cancellation. To avoid a
+recursion on paths, it allows additional two-colour cycles to switch.
+Here is the correspondence between the two arguments.
+
+1. The three patterns are named `A`, `B`, `C` in the order $I,Q,D$.
+   Orient exterior $x$ edges from rows to columns and $z$ edges in the
+   reverse direction. Every vertex has at most one predecessor, and two
+   of $b,i,j$ have no predecessor. The vertices reachable from one of
+   those sources are closed along edges in both directions and exclude
+   the other source. Complement this set if necessary to keep $a$ out.
+   Thus a union of components exists which omits $a$ and meets
+   $\{b,i,j\}$. Choose any such union as a function of the uncoloured
+   exterior graph alone. The choice is unchanged after the switch.
+2. Write $R_r,C_c\in\{1,-1\}$ for the signs of the row and column
+   switches, with $R_a=1$. For either $t=x$ or $t=z$, sum $R_r-C_c$
+   and multiply $R_r C_c$ over the cells of colour $t$. The sum is
+   $\sum_r R_r-\sum_c C_c$ and the product is $\prod_r R_r\prod_c C_c$,
+   independently of $t$. Exterior cells contribute zero and one,
+   respectively. Comparing the block contributions for $x,z$ gives
+   exactly three possibilities for the switched marked vertices.
+   They are $\{b,j\}$, $\{b,i\}$, and $\{i,j\}$, with respective
+   products $+1,+1,-1$. They give the same three exchanges as in the table.
+3. The row and column permutations are constructed separately, with the
+   four extra swaps precisely when $i$ is switched. They agree in each
+   cell, and applying them again restores the input square. Lean sums
+   over the valid squares by this involution and uses the even-order
+   column relabelling only at the last step.
+
+[AllQuadratic.lean](AllQuadratic.lean) translates the result into the
+local signed identity, derives the integer relation and applies it to
+the online game. The determinant proof is independent of this code.
