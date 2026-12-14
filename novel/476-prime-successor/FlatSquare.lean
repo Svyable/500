@@ -135,18 +135,23 @@ lemma force_positive (h : 5 ≤ p) {a b i j k l m : D} (ab : a ≠ b)
   have ne : (1:K) ≠ -1 := by grind
   have ik : i ≠ k := fun e => ne ((unit_ratio _ _ flat l m i).symm.trans (by rwa [← e] at s))
   have jk : j ≠ k := fun e => ne (q.symm.trans (by rwa [← e] at s))
-  have tr : Yᵀ * Bᵀ = 1 := by rw [← Matrix.transpose_mul,by',Matrix.transpose_one]
-  have ft : Flat Yᵀ Bᵀ := by intro u v; simp only [transpose_apply,mul_comm (Y u v),flat]
-  have rt (u v e f : D) : ratio Yᵀ Bᵀ u v e f = ratio B Y e f v u := by
+  have tr : Bᵀ * Yᵀ = 1 := by
+    have yb : Y * B = 1 := by
+      have inv := nonsing_inv_mul B (isUnit_iff_ne_zero.mpr nb)
+      have eq : Y = B⁻¹ := by rw [← one_mul Y,← inv,mul_assoc,by',mul_one]
+      rwa [eq]
+    rw [← Matrix.transpose_mul,yb,Matrix.transpose_one]
+  have ft : Flat Bᵀ Yᵀ := by intro u v; exact flat v u
+  have rt (u v e f : D) : ratio Bᵀ Yᵀ u v e f = ratio B Y f e v u := by
     unfold ratio
     simp only [transpose_apply]
     ring
-  have st (u v e f : D) : ratio Yᵀ Bᵀ u v e f = 1 ∨ ratio Yᵀ Bᵀ u v e f = -1 := by
+  have st (u v e f : D) : ratio Bᵀ Yᵀ u v e f = 1 ∨ ratio Bᵀ Yᵀ u v e f = -1 := by
     rw [rt]
     exact sign _ _ _ _
-  obtain ⟨n,r,t⟩ := occurs Yᵀ Bᵀ ft st tr (by simp [ZMod.card]) i j k l ij ik jk
+  obtain ⟨n,r,t⟩ := occurs Bᵀ Yᵀ ft st tr (by simp [ZMod.card]) i j k l ij ik jk
     (-1) 1 (.inr rfl) (.inl rfl)
-  rw [rt,reverse_ratio B Y flat sign l n] at r t
+  rw [rt] at r t
   have ln : l ≠ n := by
     intro e
     rw [← e,ratio,flat,flat,one_mul] at r
@@ -233,8 +238,8 @@ theorem sign_square (h : 5 ≤ p) {a b : D} (ab : a ≠ b)
     omega
   have hh := sum_le_sum (s := univ) (fun i _ => pay i)
   unfold C at hh
-  rw [sum_add_distrib,sum_card_fiberwise_eq_card_filter,sum_card_fiberwise_eq_card_filter] at hh
-  simpa [sz,two_mul] using hh
+  rw [sum_const,card_univ,sz,Nat.nsmul_eq_mul,sum_add_distrib,sum_card_fiberwise_eq_card_filter,sum_card_fiberwise_eq_card_filter] at hh
+  simpa [two_mul] using hh
 
 theorem nonsign_square (h : 2 < p) {a b : D} (ab : a ≠ b)
     {B Y : Matrix D D K} (nb : B.det ≠ 0) (by' : B * Y = 1) (flat : Flat B Y)
@@ -252,7 +257,7 @@ theorem nonsign_square (h : 2 < p) {a b : D} (ab : a ≠ b)
     by_contra! all
     have back : ok (ratio B Y l x i j) := by
       have e := ratio_mul B Y flat x l x i j
-      rw [ratio B Y x x,flat,flat,one_mul] at e
+      rw [show ratio B Y x x i j = 1 by rw [ratio,flat,flat,one_mul]] at e
       rcases all l with t|t <;> rw [t] at e <;> unfold ok <;> grind
     have z := mul _ _ back (all m)
     rw [ratio_mul B Y flat] at z
@@ -299,8 +304,8 @@ theorem nonsign_square (h : 2 < p) {a b : D} (ab : a ≠ b)
     exact hh.trans (Nat.add_le_add card_image_le card_image_le)
   have hh := sum_le_sum (s := univ) (fun x _ => pay x)
   unfold C at hh
-  rw [sum_add_distrib,sum_card_fiberwise_eq_card_filter,sum_card_fiberwise_eq_card_filter] at hh
-  simpa [sz,two_mul] using hh
+  rw [sum_const,card_univ,sz,Nat.nsmul_eq_mul,sum_add_distrib,sum_card_fiberwise_eq_card_filter,sum_card_fiberwise_eq_card_filter] at hh
+  simpa [two_mul] using hh
 
 theorem flat_quadratic_scores (h : 5 ≤ p) {a b : D} (ab : a ≠ b)
     {B Y : Matrix D D K} (nb : B.det ≠ 0) (by' : B * Y = 1) (flat : Flat B Y) :
@@ -321,7 +326,9 @@ theorem flat_quadratic_veto (h : 2 < p) {a b : D} (ab : a ≠ b)
         (Function.update (Function.update (fun _ => 1) a A) b B)
         (Function.update (fun _ => 1) b r) := by
   by_cases lo : p = 3
-  · exact four_veto lo ab A B ha hb ban (by rw [lo] at small; omega)
+  · exact four_veto lo ab A B ha hb ban (by
+      have hv : p*(p+1) = 12 := by rw [lo]
+      omega)
   have odd := hp.out.odd_of_ne_two (by omega)
   obtain ⟨t,ht⟩ := odd
   have ne : (B * A⁻¹).det ≠ 0 := by
