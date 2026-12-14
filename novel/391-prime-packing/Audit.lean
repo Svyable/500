@@ -1,3 +1,4 @@
+import FixedWindow
 import TripleGeneral
 import Density
 import Dilation
@@ -111,3 +112,7 @@ import Summit
 #print axioms PrimePatterns.Triples.finite_sharp
 #print axioms PrimePatterns.Triples.sharp
 #print axioms PrimePatterns.Triples.multiples
+#print axioms PrimePatterns.Selection.wheel_exists
+#print axioms PrimePatterns.Selection.Wheel.gap
+#print axioms PrimePatterns.Selection.costs_split
+#print axioms PrimePatterns.Selection.bound_witness
