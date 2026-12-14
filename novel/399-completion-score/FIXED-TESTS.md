@@ -1,6 +1,6 @@
 # The obstruction extends to every fixed pair test
 
-**Status.** Written proof with exact rational checks in [fixed.py](fixed.py). This extends the distance argument in [PROOF.md](PROOF.md). It depends on the same local coefficient table and the same random ensemble. It is outside the finite Lean proof.
+**Status.** Written proof with exact rational checks in [fixed.py](fixed.py). This extends the distance argument in [PROOF.md](PROOF.md). It depends on the same local coefficient table and the same random ensemble. The final finite dichotomy is formalized in FixedTest.lean. The type estimates and orbit argument remain written mathematics.
 
 ## The claim
 
@@ -49,3 +49,9 @@ For a fixed witness type, weight each ordered tuple of original words by the pro
 To see this, permute the variable indices within each degree class and independently permute the nine labels at each variable. These actions preserve both the equality-state totals and the ensemble. Reindex the shuffled copies and compose the slot permutations with the inverse label permutations at their inputs. This measure-preserving bijection leaves every transformed local word unchanged. The action is transitive on ordered pairs with the prescribed mismatch counts. First line up the mismatch positions within each group. Then carry the two labels at each index to their targets by a single permutation. Both witness laws are therefore uniform on the same orbit, including for the reversed orientation. This reasoning averages over sampled systems with their tuple counts. It does not presume uniformity within an individual retained set.
 
 For each of the six orientations let α be the fraction of its orbit marked close. If any α is at least 1/12, that pair witness contributes at least 1/12 of its unrestricted mass to the scaled pair count. Otherwise a union bound in the triple witness law leaves at least half of its mass with no close ordered pair. Either way the larger scaled loss is at least exp(2 × 10⁻⁷ m) / 12. This gives the claim for deterministic relations. For an independent random relation, condition first, then average the **sum** of the two nonnegative scaled losses. Passing to their maximum costs at most one further factor of two, absorbed by the same exponential slack.
+
+## Finite dichotomy in Lean
+
+[FixedTest.lean](FixedTest.lean) proves a sharper finite inequality. Model the unrestricted triple law by a finite list with repetitions and the six orientations by six Boolean tests on its elements. For each test, take a nonempty pair list whose flagged proportion equals the corresponding triple marginal, expressed by cross multiplication. Then either at least a seventh of the triple list survives all six tests or a seventh of some pair list is flagged. The proof counts a union by the sum of its six incidences and allows different list lengths for the pair laws.
+
+These integer lists are available here because all sampling spaces are finite and the normalized counting measures are rational. Equality of the relevant proportions comes from the orbit argument above. The Lean theorem takes this equality as a hypothesis. The weaker 1/12 estimate already suffices for the exponential conclusion.

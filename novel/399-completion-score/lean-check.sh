@@ -11,7 +11,7 @@ lake exe cache get Mathlib.Data.Finset.Card Mathlib.Data.Finset.Union \
   Mathlib.Data.Finset.SDiff Mathlib.Data.Fintype.Basic Mathlib.Data.Fintype.Prod \
   Mathlib.Data.Fintype.Pi Mathlib.Data.Finset.Prod Mathlib.Algebra.Order.BigOperators.Group.Finset \
   Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.Data.Finset.Powerset
-lake --wfail build Trifference
+lake --wfail build Trifference FixedTest
 tmpdir=$(mktemp -d)
 trap 'rm -rf -- "$tmpdir"' EXIT
 lake env lean -DwarningAsError=true Audit.lean | tee "$tmpdir/audit.log"
@@ -32,3 +32,4 @@ if len(seen)!=len(names) or not seen:
 print('Standard axiom audits passed',len(seen))
 PY
 lake env leanchecker --verbose Trifference
+lake env leanchecker --verbose FixedTest
