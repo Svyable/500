@@ -21,7 +21,7 @@ theorem hit_rest (h : Trifferent C) (mx : x ∈ C)
   obtain ⟨u,_,hu,_⟩ := pi
   obtain ⟨v,_,hv,_⟩ := pj
   obtain ⟨k,r⟩ := h u hu.mem v hv.mem x mx (hu.ne hv ij)
-    (fun e => hu.miss j ij.symm (e.symm ▸ xj))
+    (fun e => hu.miss j (Ne.symm ij) (e.symm ▸ xj))
     (fun e => hv.miss i ij (e.symm ▸ xi))
   have ki : k ≠ i := by rintro rfl; exact r.2.1 (hu.hit.trans xi.symm)
   have kj : k ≠ j := by rintro rfl; exact r.2.2 (hv.hit.trans xj.symm)
@@ -43,7 +43,7 @@ theorem hit_all (h : Trifferent C) (d : (dirs C q).card = 4)
   obtain ⟨v,_,hv,_,_,e,_⟩ := orient h pj pk kj.symm
     (hu.miss _ ki) (hw.miss _ ki) (opposite h hu hw uw pk ki.symm)
   obtain ⟨l,r⟩ := h u hu.mem v hv.mem x cx (hu.ne hv ij)
-    (fun f => hu.miss j ij.symm (f.symm ▸ xj))
+    (fun f => hu.miss j (Ne.symm ij) (f.symm ▸ xj))
     (fun f => hv.miss i ij (f.symm ▸ xi))
   have li : l ≠ i := by rintro rfl; exact r.2.1 (hu.hit.trans xi.symm)
   have lj : l ≠ j := by rintro rfl; exact r.2.2 (hv.hit.trans xj.symm)
@@ -52,7 +52,13 @@ theorem hit_all (h : Trifferent C) (d : (dirs C q).card = 4)
     by_contra bad
     exact three _ _ _ _ (hu.miss _ li) (hv.miss _ lj) bad r
   have sub : ({l,k,i,j} : Finset _) ⊆ dirs C q := by
-    simp [inside l xl,inside k xk,inside i xi,inside j xj]
+    intro a ma
+    simp only [mem_insert,mem_singleton] at ma
+    rcases ma with rfl|rfl|rfl|rfl
+    · exact inside _ xl
+    · exact inside _ xk
+    · exact inside _ xi
+    · exact inside _ xj
   have eq := eq_of_subset_of_card_le sub (by simp [d,lk,li,lj,ki,kj,ij])
   rw [← eq]
   simp [xl,xk,xi,xj]
@@ -68,7 +74,7 @@ theorem arms_count (h : Trifferent C) (d : (dirs C q).card = 4) :
     (arms C q).card = 8 := by
   have dis : Set.PairwiseDisjoint (↑(dirs C q) : Set (Fin n)) (row C q) := by
     intro i _ j _ ij
-    rw [disjoint_left]
+    apply disjoint_left.mpr
     exact fun x hi hj => (in_row.mp hi).ne (in_row.mp hj) ij rfl
   have twoRows (i : Fin n) (mi : i ∈ dirs C q) : (row C q i).card = 2 := by
     obtain ⟨x,y,hx,hy,xy⟩ := mem_dirs.mp mi
@@ -158,8 +164,8 @@ theorem arm_injective (h : Trifferent C) (good : q ∉ faults C)
     exact opposite h hx hy xy pa ia ea
   have ia : i ≠ a := by rintro rfl; exact hy.miss _ ij (ea.symm.trans hx.hit)
   have ib : i ≠ b := by rintro rfl; exact hy.miss _ ij (eb.symm.trans hx.hit)
-  have ja : j ≠ a := by rintro rfl; exact hx.miss _ ij.symm (ea.trans hy.hit)
-  have jb : j ≠ b := by rintro rfl; exact hx.miss _ ij.symm (eb.trans hy.hit)
+  have ja : j ≠ a := by rintro rfl; exact hx.miss _ (Ne.symm ij) (ea.trans hy.hit)
+  have jb : j ≠ b := by rintro rfl; exact hx.miss _ (Ne.symm ij) (eb.trans hy.hit)
   have mate {u : W n} {k : Fin n} (t : Touch C q k u) (mk : k ∈ dirs C q) :
       ∃ w, Touch C q k w ∧ u ≠ w := by
     obtain ⟨v,w,tv,tw,vw⟩ := mem_dirs.mp mk
@@ -176,6 +182,187 @@ theorem arm_injective (h : Trifferent C) (good : q ∉ faults C)
     have := hw.miss a ja.symm
     omega
   exact not_twin h good ⟨ab,ia.symm,ib.symm,pa,pb,mem_dirs.mp mi⟩
-    (match_pair h pb ⟨ja,jb,ij.symm⟩ ib hx hu xu hy hw yw ea e eb)
+    (match_pair h pb ⟨ja,jb,(Ne.symm ij)⟩ ib hx hu xu hy hw yw ea e eb)
+
+abbrev Window (n : ℕ) := Finset (Fin n) × W n
+
+noncomputable def window (C : Finset (W n)) (q : W n) : Window n :=
+  (dirs C q, fun i => if i ∈ dirs C q then 0 else q i)
+
+def plane (S : Finset (Fin n)) (D : Finset (W n)) : Prop :=
+  ∀ i ∈ S, ∀ j ∈ S, i ≠ j →
+    ∀ x ∈ D, ∀ y ∈ D, x i = y i → x j = y j → x = y
+
+theorem slice_plane (h : Trifferent C) (d : (dirs C q).card = 4) (good : q ∉ faults C) :
+    plane (dirs C q) (slice C (dirs C q) q) := by
+  intro i mi j mj ij x mx y my ei ej
+  have eq (u : W n) (ui : u i = q i) (uj : u j = q j) :
+      u ∉ arms C q := by
+    intro hit
+    obtain ⟨k,_,mk⟩ := mem_biUnion.mp hit
+    have t := in_row.mp mk
+    exact ij ((Classical.byContradiction fun e => t.miss i e ui : i = k).trans
+      (Classical.byContradiction fun e => t.miss j e uj : j = k).symm)
+  by_cases ax : x ∈ arms C q
+  · by_cases ay : y ∈ arms C q
+    · exact arm_injective h good mi mj ij ax ay ei ej
+    have cy := central h d my ay
+    exact False.elim (eq x (ei.trans (cy i mi)) (ej.trans (cy j mj)) ax)
+  have cx := central h d mx ax
+  have ay := eq y (ei.symm.trans (cx i mi)) (ej.symm.trans (cx j mj))
+  have sub : arms C q ⊆ slice C (dirs C q) q := arm_slice
+  have cap : (slice C (dirs C q) q \ arms C q).card ≤ 1 := by
+    rw [card_sdiff_of_subset sub,arms_count h d]
+    have := slice_count h d
+    omega
+  exact card_le_one.mp cap (mem_sdiff.mpr ⟨mx,ax⟩) (mem_sdiff.mpr ⟨my,ay⟩)
+
+theorem missing (h : Trifferent C) (d : (dirs C q).card = 4) (good : q ∉ faults C)
+    (m : (slice C (dirs C q) q).card = 8) (mi : i ∈ dirs C q) (mj : j ∈ dirs C q)
+    (ij : i ≠ j) :
+    (slice C (dirs C q) q).image (fun w => (w i,w j)) = univ.erase (q i,q j) := by
+  have sub : arms C q ⊆ slice C (dirs C q) q := arm_slice
+  have e := eq_of_subset_of_card_le sub (by rw [m,arms_count h d])
+  rw [← e]
+  apply eq_of_subset_of_card_le
+  · intro z mz
+    obtain ⟨x,hx,rfl⟩ := mem_image.mp mz
+    obtain ⟨k,_,t⟩ := mem_biUnion.mp hx
+    have u := in_row.mp t
+    refine mem_erase.mpr ⟨?_,mem_univ _⟩
+    intro bad
+    have a := congrArg Prod.fst bad
+    have b := congrArg Prod.snd bad
+    by_cases ik : i = k
+    · exact u.miss j (fun f => ij (ik.trans f.symm)) b
+    exact u.miss i ik a
+  · have inj : Set.InjOn (fun w : W n => (w i,w j)) (↑(arms C q) : Set (W n)) :=
+      fun _ hx _ hy e' => arm_injective h good mi mj ij hx hy
+        (congrArg Prod.fst e') (congrArg Prod.snd e')
+    rw [card_image_of_injOn inj,arms_count h d,card_erase_of_mem (mem_univ _)]
+    simp [Fintype.card_prod]
+
+def canonical (v : Window n) : Prop :=
+  v.1.card = 4 ∧ ∀ i ∈ v.1, v.2 i = 0
+
+noncomputable def weight (C : Finset (W n)) (v : Window n) : ℕ :=
+  let D := slice C v.1 v.2
+  if canonical v ∧ plane v.1 D then
+    if D.card = 8 then 1 else if D.card = 9 then 9 else 0
+  else 0
+
+noncomputable def regular (C : Finset (W n)) := holes C \ faults C
+
+theorem data_at {v : Window n} (m : q ∈ regular C) (e : window C q = v) :
+    q ∉ faults C ∧ dirs C q = v.1 ∧ canonical v ∧
+    slice C (dirs C q) q = slice C v.1 v.2 ∧ ∀ i, i ∉ v.1 → q i = v.2 i := by
+  obtain ⟨mq,g⟩ := mem_sdiff.mp m
+  have d : (dirs C q).card = 4 := by
+    by_contra ne
+    exact g (mem_filter.mpr ⟨mq,Or.inl ne⟩)
+  subst v
+  refine ⟨g,rfl,⟨d,fun i hi => ite_eq_left hi⟩,?_,fun i hi => (ite_eq_right hi).symm⟩
+  change slice C (dirs C q) q = slice C (dirs C q) (fun i => if i ∈ dirs C q then 0 else q i)
+  unfold slice
+  apply filter_congr
+  intro x _
+  exact ⟨fun f i hi => by simpa [hi] using f i hi, fun f i hi => by simpa [hi] using f i hi⟩
+
+set_option maxHeartbeats 1200000 in
+theorem multiplicity (h : Trifferent C) (v : Window n) :
+    ((regular C).filter (fun q => window C q = v)).card ≤ weight C v := by
+  let T := (regular C).filter (fun q => window C q = v)
+  let D := slice C v.1 v.2
+  change T.card ≤ weight C v
+  rcases T.eq_empty_or_nonempty with emp|⟨q,mq⟩
+  · simp [emp]
+  have info (r : W n) (mr : r ∈ T) := data_at (mem_filter.mp mr).1 (mem_filter.mp mr).2
+  obtain ⟨g,e,can,s,_⟩ := info q mq
+  have d : (dirs C q).card = 4 := by rw [e]; exact can.1
+  have pl := slice_plane h d g
+  have sz := slice_count h d
+  rw [s,e] at pl
+  rw [s] at sz
+  unfold weight
+  dsimp only
+  rw [ite_eq_left (And.intro can pl)]
+  rcases sz with eight|nine
+  · rw [ite_eq_left eight]
+    have miss (r : W n) (mr : r ∈ T) (i j : Fin n) (mi : i ∈ v.1) (mj : j ∈ v.1) (ij : i ≠ j) :
+        D.image (fun w => (w i,w j)) = univ.erase (r i,r j) := by
+      obtain ⟨gr,er,_,sr,_⟩ := info r mr
+      change (slice C v.1 v.2).image _ = _
+      rw [← sr]
+      exact missing h (by rw [er]; exact can.1) gr (by rw [sr]; exact eight)
+        (by rw [er]; exact mi) (by rw [er]; exact mj) ij
+    apply card_le_one.mpr
+    intro r mr u mu
+    funext i
+    by_cases mi : i ∈ v.1
+    · obtain ⟨j,mj,ji⟩ := exists_mem_ne (s := v.1) (by rw [can.1]; decide) i
+      have ee := (miss r mr i j mi mj ji.symm).symm.trans (miss u mu i j mi mj ji.symm)
+      by_contra neq
+      have m : (r i,r j) ∈ (univ : Finset (Fin 3 × Fin 3)).erase (u i,u j) :=
+        mem_erase.mpr ⟨fun bad => neq (congrArg Prod.fst bad),mem_univ _⟩
+      rw [← ee] at m
+      exact (mem_erase.mp m).1 rfl
+    exact ((info r mr).2.2.2.2 i mi).trans ((info u mu).2.2.2.2 i mi).symm
+  · rw [ite_eq_right (by omega : (slice C v.1 v.2).card ≠ 8),ite_eq_left nine]
+    let fill (x : W n) : W n := fun i => if i ∈ v.1 then x i else v.2 i
+    have sub : T ⊆ D.image fill := by
+      intro r mr
+      obtain ⟨_,er,_,sr,out⟩ := info r mr
+      have dr : (dirs C r).card = 4 := by rw [er]; exact can.1
+      have nd : ¬ D ⊆ arms C r := by
+        intro bad
+        have le := card_le_card bad
+        rw [arms_count h dr] at le
+        have : D.card = 9 := nine
+        omega
+      obtain ⟨x,mx,nx⟩ := not_subset.mp nd
+      have ct := central h dr (by rw [sr]; exact mx) nx
+      rw [er] at ct
+      refine mem_image.mpr ⟨x,mx,?_⟩
+      funext i
+      unfold fill
+      split
+      next mi => exact ct _ mi
+      next mi => exact (out _ mi).symm
+    exact (card_le_card sub).trans (card_image_le.trans nine.le)
+
+noncomputable def planeMass (C : Finset (W n)) : ℕ := ∑ v, weight C v
+
+theorem census (h : Trifferent C) : (regular C).card ≤ planeMass C := by
+  have le := sum_le_sum (s := univ) fun v _ => multiplicity h v
+  have eq := sum_fiberwise (regular C) (window C) (fun _ => (1:ℕ))
+  simp only [sum_const,nsmul_eq_mul,mul_one] at eq
+  exact eq.symm.le.trans le
+
+/-- Count the orthogonal arrays directly, with no reference to mask degrees on the right. -/
+theorem plane_bound (h : Trifferent C) (hn : 64 ≤ n) :
+    4 * (n:ℚ)*density C^2 + 19*density C ≤ 127 + (planeMass C : ℚ)/3^n := by
+  have cnt := census h
+  have sub : faults C ⊆ holes C := filter_subset _ _
+  unfold regular at cnt
+  rw [card_sdiff_of_subset sub] at cnt
+  have le : ((holes C).card:ℚ) ≤ (faults C).card + (planeMass C:ℚ) := by
+    exact_mod_cast (show (holes C).card ≤ (faults C).card + planeMass C by omega)
+  have nz : 0 ≤ ∑ I, coll C I := sum_nonneg fun I _ => (coll_range C I).1
+  have f : 3^n * density C = (C.card : ℚ) * 2^n := by
+    unfold density
+    rw [mul_left_comm,← mul_pow]
+    norm_num
+  have p := pow_pos (by norm_num : (0:ℚ) < 3) n
+  have t : toll C * (4 * 3^n) = ((faults C).card : ℚ) :=
+    div_mul_cancel₀ _ (mul_pos (by norm_num) p).ne'
+  apply (mul_le_mul_iff_right₀ p).mp
+  rw [add_mul,add_mul,div_mul_cancel₀ _ p.ne']
+  linarith only [mul_le_mul_of_nonneg_right (leading_gap h hn) p.le,t,le,nz,occupancy h,f]
+
+theorem sparse_planes (h : Trifferent C) (hn : 64 ≤ n) (δ : ℚ)
+    (sparse : (planeMass C:ℚ) ≤ (1-δ)*3^n) :
+    (n:ℚ)*density C^2 ≤ 32 - δ/4 := by
+  have le := (div_le_iff₀ (pow_pos (by norm_num : (0:ℚ) < 3) n)).mpr sparse
+  linarith only [plane_bound h hn,le,(density_bounds h).1]
 
 end Contact399

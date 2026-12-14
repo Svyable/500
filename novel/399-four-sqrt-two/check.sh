@@ -28,7 +28,8 @@ names=(Contact399.stability Contact399.finite_bound Contact399.square_bound
        Contact399.budget Contact399.finite_pairs Trifference.four_sqrt_two_18
        Contact399.shifted Contact399.uniform_saving Trifference.four_sqrt_two_all
        Contact399.transport Contact399.leading_gap Contact399.below Contact399.saturation
-       Contact399.slice_count Contact399.arm_injective)
+       Contact399.slice_count Contact399.arm_injective Contact399.slice_plane
+       Contact399.census Contact399.plane_bound Contact399.sparse_planes)
 {
   echo 'import Solution'; echo 'import Extremal'; echo 'import SizeMoment'; echo 'import Signed'; echo 'import PairBudget'; echo 'import Uniform'; echo 'import Transport'; echo 'import Simplex'; echo 'import Slice'
   for name in "${names[@]}"; do echo "#print axioms $name"; done
