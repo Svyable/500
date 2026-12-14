@@ -1,0 +1,47 @@
+name: Trifference completion score
+on:
+  push:
+    paths:
+      - 'novel/399-completion-score/**'
+      - '.github/workflows/trifference-completion.yml'
+  pull_request:
+    paths:
+      - 'novel/399-completion-score/**'
+      - '.github/workflows/trifference-completion.yml'
+permissions:
+  contents: read
+env:
+  SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+defaults:
+  run:
+    working-directory: novel/399-completion-score
+jobs:
+  certificates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          persist-credentials: false
+      - name: Recount and check both bounds and the distance obstruction
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          sha256sum -c SHA256SUMS
+          bash check.sh
+          python3 verify.py
+  finite-lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Audit the finite lemmas
+        run: bash lean-check.sh
