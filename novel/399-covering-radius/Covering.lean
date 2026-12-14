@@ -130,6 +130,33 @@ theorem cover_transport {K L : List Nat} (hk : Covers K) (f g : Nat → Nat)
   obtain ⟨w,hw,hhit⟩ := hk (g h) (hg h hh)
   exact ⟨f w,hf w hw,by rw [he w hw h hh]; exact hhit⟩
 
+
+/-- The balanced-lift lower witness (append coordinate nine).
+The first 27 words project in order onto core 1; the two added
+suffixes are 1220 and 2404. -/
+def lift29 : List Nat :=
+  [19683, 19804, 19925, 22847, 3282, 3394, 26008, 26120, 26238,
+   7821, 7915, 7955, 29939, 30030, 10378, 30913, 30998, 31035,
+   14886, 14926, 15020, 15865, 15896, 15987, 18293, 38013,
+   38098, 40586, 41770]
+
+theorem lift29_card : lift29.length = 29 ∧ lift29.Nodup ∧
+    ∀ w ∈ lift29, w < 59049 := by decide
+
+theorem lift29_core :
+    (lift29.filter (fun w => w / 19683 != 2)).map (fun w => w % 19683) =
+      core 1 := by decide
+
+theorem lift29_split :
+    (lift29.filter (fun w => w / 19683 == 0)).length = 13 ∧
+    (lift29.filter (fun w => w / 19683 == 1)).length = 14 ∧
+    (lift29.filter (fun w => w / 19683 == 2)).length = 2 := by decide
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem lift29_trifferent : TrifferenceMoment.checkCode lift29 = true := by
+  decide +kernel
+
 end Cover399
 
 #print axioms Cover399.packed_sound
@@ -137,3 +164,8 @@ end Cover399
 #print axioms Cover399.cover_forces_five
 #print axioms Cover399.cover_moment_contra
 #print axioms Cover399.cover_transport
+
+#print axioms Cover399.lift29_card
+#print axioms Cover399.lift29_core
+#print axioms Cover399.lift29_split
+#print axioms Cover399.lift29_trifferent
