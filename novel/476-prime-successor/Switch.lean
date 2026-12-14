@@ -144,5 +144,183 @@ lemma flux (L : Latin I) (t : Mask I) (ht : m.legal L t) (s : I) (hs : s = m.x �
   rw [← Equiv.sum_comp (loc L s) (fun c => bit (t (.inr c))),← sum_sub_distrib]
   simp only [aux,sum_add_distrib,sum_ite_eq',mem_univ,ite_true]
 
+variable [DecidableEq I]
+
+noncomputable def twist (u v : I) (P : Prop) : Perm I :=
+  if P then swap u v else 1
+
+noncomputable def line (x z a b i j : I) (C : I → Prop) (flip : Prop)
+    (R : Board I) (r : I) : Perm I :=
+  twist x z (C r) * R r * twist i j (flip ∧ (r = a ∨ r = b))
+
+noncomputable def rows (L : Latin I) (t : Mask I) : Board I :=
+  line m.x m.z m.a m.b m.i m.j (fun r => t (.inl r)) (t (.inr m.i)) L.row
+
+noncomputable def cols (L : Latin I) (t : Mask I) : Board I :=
+  line m.x m.z m.i m.j m.a m.b (fun c => t (.inr c)) (t (.inr m.i)) L.col
+
+def shape (R : Board I) (q r s t : I) : Prop :=
+  R m.a m.i = q ∧ R m.a m.j = r ∧ R m.b m.i = s ∧ R m.b m.j = t
+
+def transposes (R C : Board I) : Prop :=
+  R m.a m.i = C m.i m.a ∧ R m.a m.j = C m.j m.a ∧
+  R m.b m.i = C m.i m.b ∧ R m.b m.j = C m.j m.b
+
+def exchange (L : Latin I) (R : Board I) (t : Mask I) : Prop :=
+  (balance t = 0 ∧ m.one L ∧
+    (m.shape R m.x m.y m.y m.z ∨ m.shape R m.y m.x m.z m.y)) ∨
+  (balance t = 0 ∧ (m.two L ∨ m.three L) ∧ m.shape R m.x m.y m.y m.x) ∨
+  (balance t = -1 ∧ (m.two L ∨ m.three L) ∧
+    (m.shape R m.x m.y m.y m.z ∨ m.shape R m.y m.x m.z m.y))
+
+set_option maxHeartbeats 3500000 in
+lemma table (L : Latin I) (t : Mask I) (hl : m.live L) (ht : m.legal L t) :
+    m.transposes (m.rows L t) (m.cols L t) ∧ m.exchange L (m.rows L t) t := by
+  have hx := m.flux L t ht m.x (.inl rfl)
+  have hz := m.flux L t ht m.z (.inr rfl)
+  have sy : swap m.x m.z m.y = m.y := swap_apply_of_ne_of_ne m.xy.symm m.yz
+  obtain ⟨ta,bd⟩ := ht.1
+  rcases hl with ⟨e,f,g,h⟩|⟨e,f,g,h⟩|⟨e,f,g,h⟩ <;>
+    rcases bd with ⟨tb,ti,tj⟩|⟨tb,ti,tj⟩|⟨tb,ti,tj⟩ <;>
+    simp [charge,bit,e,f,g,h,ta,tb,ti,tj,m.xy,m.xy.symm,m.xz,m.xz.symm,m.yz,m.yz.symm] at hx hz <;>
+    first
+    | omega
+    | simp [exchange,transposes,shape,one,two,three,rect,rows,cols,line,twist,
+        ta,tb,ti,tj,Perm.mul_apply,← L.agree,e,f,g,h,sy,hx,m.xy,m.xy.symm,m.xz,m.xz.symm]
+
+omit [Fintype I] in
+lemma away (L : Latin I) (t : Mask I) (r c : I) (out : ¬ m.inside r c) :
+    m.rows L t r c = twist m.x m.z (t (.inl r)) (L.row r c) ∧
+    m.cols L t c r = twist m.x m.z (t (.inr c)) (L.row r c) := by
+  have aux (x y u : I) (P : Prop) (h : P → u ≠ x ∧ u ≠ y) : twist x y P u = u := by
+    by_cases e : P
+    · rw [twist,ite_eq_left e,swap_apply_of_ne_of_ne (h e).1 (h e).2]
+    rw [twist,ite_eq_right e,Perm.one_apply]
+  unfold inside at out
+  simp only [rows,cols,line,Perm.mul_apply,← L.agree]
+  rw [aux m.i m.j c _ (by grind),aux m.a m.b r _ (by grind)]
+  exact ⟨rfl,rfl⟩
+
+noncomputable def switch (L : Latin I) (t : Mask I) (hl : m.live L) (ht : m.legal L t) :
+    Latin I where
+  row := m.rows L t
+  col := m.cols L t
+  agree := by
+    intro r c
+    by_cases here : m.inside r c
+    · obtain ⟨e,f,g,h⟩ := (m.table L t hl ht).1
+      rcases here with ⟨rfl|rfl,rfl|rfl⟩ <;> assumption
+    obtain ⟨u,v⟩ := m.away L t r c here
+    rw [u,v]
+    by_cases edge : L.row r c = m.x ∨ L.row r c = m.z
+    · rw [propext (ht.2 _ _ ⟨here,edge⟩)]
+    rw [not_or] at edge
+    simp only [twist]
+    split_ifs <;> simp [swap_apply_of_ne_of_ne edge.1 edge.2]
+
+lemma same_pick (L : Latin I) (t : Mask I) (hl : m.live L) (ht : m.legal L t) :
+    m.pick (m.switch L t hl ht) = m.pick L := by
+  have same : m.edges (m.switch L t hl ht) = m.edges L := by
+    funext r c
+    unfold edges
+    by_cases out : m.inside r c
+    · simp [out]
+    change (¬ m.inside r c ∧ (m.rows L t r c = m.x ∨ m.rows L t r c = m.z)) = _
+    rw [(m.away L t r c out).1]
+    by_cases e : t (.inl r)
+    · simp [twist,e,swap_apply_eq_iff,or_comm]
+    simp [twist,e]
+  unfold pick
+  have eq : m.legal (m.switch L t hl ht) = m.legal L := by
+    funext u
+    unfold legal
+    rw [same]
+  rw [eq]
+
+
+omit [Fintype I] in
+lemma line_twice (x z a b i j : I) (C : I → Prop) (flip : Prop)
+    (R : Board I) : line x z a b i j C flip (line x z a b i j C flip R) = R := by
+  have sq (u v : I) (P : Prop) : twist u v P * twist u v P = 1 := by
+    by_cases e : P <;> simp [twist,e]
+  funext r
+  unfold line
+  rw [← mul_assoc,← mul_assoc,sq,one_mul,mul_assoc,sq,mul_one]
+
+noncomputable def size (C : I → Prop) := (univ.filter C).card
+
+omit [DecidableEq I] in
+lemma count (C : I → Prop) : (∑ r, bit (C r)) = (size C : ℤ) := by
+  simp only [bit,← sum_filter,sum_const,nsmul_eq_mul,mul_one,size]
+
+lemma line_sign {x z a b i j : I} (xz : x ≠ z) (ab : a ≠ b) (ij : i ≠ j)
+    (C : I → Prop) (flip : Prop) (R : Board I) :
+    sg ℤ (line x z a b i j C flip R) = (-1:ℤ)^(size C) * sg ℤ R := by
+  have signs (u v : I) (uv : u ≠ v) (P : I → Prop) :
+      (∏ r, (Perm.sign (twist u v (P r)) : ℤ)) = (-1:ℤ)^(size P) := by
+    have h (r : I) : (Perm.sign (twist u v (P r)) : ℤ) = if P r then -1 else 1 := by
+      by_cases e : P r <;> simp [twist,e,Perm.sign_swap uv]
+    simp only [h,← prod_filter,prod_const,size]
+  have ends : (-1:ℤ)^(size (fun r => flip ∧ (r = a ∨ r = b))) = 1 := by
+    by_cases h : flip
+    · have eq : (univ.filter (fun r => flip ∧ (r = a ∨ r = b))) = {a,b} := by ext; simp [h]
+      unfold size
+      rw [eq]
+      simp [ab]
+    simp [size,h]
+  simp only [line,sg,map_mul,Int.cast_id,Units.val_mul,prod_mul_distrib]
+  rw [signs x z xz C,signs i j ij (fun r => flip ∧ (r = a ∨ r = b)),ends,mul_one]
+
+lemma switched_score (L : Latin I) (t : Mask I) (hl : m.live L) (ht : m.legal L t) :
+    let N := m.switch L t hl ht
+    (balance t = 0 → N.score = L.score) ∧ (balance t = -1 → N.score = -L.score) := by
+  let r := size (fun u => t (.inl u))
+  let c := size (fun v => t (.inr v))
+  have eq : balance t = (r:ℤ) - (c:ℤ) := by
+    unfold balance
+    rw [count (fun u => t (.inl u)),count (fun v => t (.inr v))]
+  have sq : (-1:ℤ)^r * (-1:ℤ)^r = 1 := by rw [← mul_pow]; simp
+  have key : (m.switch L t hl ht).score = ((-1:ℤ)^r * (-1:ℤ)^c) * L.score := by
+    change sg ℤ (m.rows L t) * sg ℤ (m.cols L t) = _ * (sg ℤ L.row * sg ℤ L.col)
+    unfold rows cols
+    rw [line_sign m.xz m.ab m.ij,line_sign m.xz m.ij m.ab]
+    exact mul_mul_mul_comm _ _ _ _
+  dsimp only
+  rw [key,eq]
+  constructor
+  · intro h
+    rw [show c = r by omega,sq,one_mul]
+  intro h
+  rw [show c = r+1 by omega,pow_succ,← mul_assoc,sq,one_mul,neg_one_mul]
+
+noncomputable def weight (L : Latin I) : ℤ :=
+  (if m.one L then L.score else 0) - (if m.two L then L.score else 0) -
+    (if m.three L then L.score else 0)
+
+lemma weight_one (L : Latin I) (e : m.one L) : m.weight L = L.score := by
+  have a : ¬ m.two L := fun h => m.xz (e.2.2.2.symm.trans h.2.2.2)
+  have b : ¬ m.three L := fun h => m.xy (e.1.symm.trans h.1)
+  simp [weight,e,a,b]
+
+lemma weight_other (L : Latin I) (e : m.two L ∨ m.three L) : m.weight L = -L.score := by
+  rcases e with e|e
+  · have a : ¬ m.one L := fun h => m.xz (h.2.2.2.symm.trans e.2.2.2)
+    have b : ¬ m.three L := fun h => m.xy (e.1.symm.trans h.1)
+    simp [weight,e,a,b]
+  have a : ¬ m.one L := fun h => m.xy (h.1.symm.trans e.1)
+  have b : ¬ m.two L := fun h => m.xy (h.1.symm.trans e.1)
+  simp [weight,e,a,b]
+
+lemma traded (L : Latin I) (t : Mask I) (hl : m.live L) (ht : m.legal L t) :
+    let N := m.switch L t hl ht
+    m.live N ∧ m.weight N = -m.weight L := by
+  let N := m.switch L t hl ht
+  obtain ⟨s,u⟩ := m.switched_score L t hl ht
+  rcases (m.table L t hl ht).2 with ⟨e,h,k⟩|⟨e,h,k⟩|⟨e,h,k⟩
+  · exact ⟨.inr k,by rw [m.weight_other N k,m.weight_one L h,s e]⟩
+  · exact ⟨.inl k,by rw [m.weight_one N k,m.weight_other L h,s e,neg_neg]⟩
+  exact ⟨.inr k,by rw [m.weight_other N k,m.weight_other L h,u e]⟩
+
+
 end Box
 end PrimeRota.Trade

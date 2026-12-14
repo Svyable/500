@@ -40,7 +40,7 @@ lemma pathCut (f : Perm V) (u v : V) (uv : u ≠ v) :
     by_cases hv : w = v
     · subst w; simp [g,miss,uv.symm]
     simp [g,hu,hv,stable w hu hv]
-  have h : (∑ w, g (f w) - g w) = ∑ w, ((if w = u then 1 - g u else 0) - (if w = v then g v else 0)) := sum_congr rfl (fun w _ => diff w)
+  have h : (∑ w, (g (f w) - g w)) = ∑ w, ((if w = u then 1 - g u else 0) - (if w = v then g v else 0)) := sum_congr rfl (fun w _ => diff w)
   rw [sum_sub_distrib,sum_sub_distrib,Equiv.sum_comp f g] at h
   simp only [sub_self,sum_ite_eq',mem_univ,ite_true] at h
   by_cases ru : R u
