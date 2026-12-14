@@ -105,6 +105,7 @@ end PrimeRota.Two
 #print axioms PrimeRota.Two.flat_square_veto
 
 namespace PrimeRota.Sparse
+open scoped Classical
 open Finset
 private lemma quantitative (n t q m : ℕ) (tn : t ≤ n)
     (e : n*n ≤ m + t + (n-t)*(n-t) + 2*q*(t-q)) (qt : q ≤ t) :
