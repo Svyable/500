@@ -45,3 +45,7 @@ Balance uses signed integer accounts. Periodic flux means matching the two endpo
 ## Exact unrestricted memory and reconstruction without poles
 
 [Reconstruction.md](Reconstruction.md) gives the unrestricted suffix formula, the connected comparison criterion, an exact reservoir test, the symmetric rotation margin and the rational horizon inversions. It includes the finite checks and the scope of all ten questions. The original one-bit theorem appears in Difference.lean.
+
+## Repeated updates and infinite records
+
+[Repeated.md](Repeated.md) covers the sharp qubit optimization, tilted score, finite returns and seed costs. [InfiniteChannel.md](InfiniteChannel.md) develops the proposed perfect versus noisy channel threshold. Both notes delineate the Lean-checked statements and the remaining written bridges.

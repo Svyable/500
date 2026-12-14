@@ -11,7 +11,7 @@ structure Step (N : Nat) where
   tiny : 8*((N:Rat)+1)*b ≤ 1
   close : 1-a ≤ b
 
-theorem small_step (N : Nat) : Nonempty (Step N) := by
+theorem sized_step (N : Nat) : ∃ p : Step N, 1 ≤ 16*((N:Rat)+1)*p.b := by
   let D : Rat := 16*((N:Rat)+1)
   have hn : (0:Rat) ≤ N := Rat.natCast_le_natCast.mpr (Nat.zero_le N)
   have hd : 1 ≤ D := by unfold D; grind
@@ -23,7 +23,7 @@ theorem small_step (N : Nat) : Nonempty (Step N) := by
   have ew : (D*D+1)*w = 1 := Rat.mul_inv_cancel _ (Rat.ne_of_gt hp)
   let b := 2*D*w
   have hb : 0 < b := Rat.mul_pos (by grind) hw
-  refine ⟨⟨1-2*w,b,?_,hb,?_,?_⟩⟩
+  refine ⟨⟨1-2*w,b,?_,hb,?_,?_⟩,?_⟩
   · have e := congrArg (fun r => r*w) ew
     unfold b
     grind
@@ -33,6 +33,15 @@ theorem small_step (N : Nat) : Nonempty (Step N) := by
   · have e := Rat.mul_le_mul_of_nonneg_right hd (Rat.le_of_lt hw)
     unfold b
     grind
+
+  · have s := Rat.mul_le_mul_of_nonneg_right hd (show 0 ≤ D by grind)
+    have u := Rat.mul_le_mul_of_nonneg_right (show 1 ≤ D*D by grind) (Rat.le_of_lt hw)
+    change 1 ≤ D*(2*D*w)
+    grind
+
+theorem small_step (N : Nat) : Nonempty (Step N) := by
+  obtain ⟨p,_⟩ := sized_step N
+  exact ⟨p⟩
 
 variable {N : Nat}
 def spin (p : Step N) (x : Rat × Rat) : Rat × Rat :=
