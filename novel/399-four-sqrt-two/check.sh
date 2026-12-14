@@ -23,7 +23,7 @@ names=(Contact399.stability Contact399.finite_bound Contact399.square_bound
        Trifference.explicit_bound Trifference.four_sqrt_two Contact399.unique_anchored
        Contact399.Blocks.tri Contact399.Blocks.degree Contact399.Blocks.live
        Contact399.Blocks.all_degrees Contact399.upper Contact399.attained
-       Contact399.finite_size Trifference.four_sqrt_two_39)
+       Contact399.finite_size Trifference.four_sqrt_two_39 Trifference.explicit_bound_200)
 {
   echo 'import Solution'; echo 'import Extremal'; echo 'import SizeMoment'
   for name in "${names[@]}"; do echo "#print axioms $name"; done
