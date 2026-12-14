@@ -12,14 +12,14 @@ lean --version | grep -F 'version 4.36.0'
 bin="$(lean --print-prefix)/bin"
 lake exe cache get Mathlib.LinearAlgebra.Matrix.NonsingularInverse Mathlib.LinearAlgebra.FiniteDimensional.Lemmas \
   Mathlib.Algebra.BigOperators.Fin Mathlib.FieldTheory.Finite.Basic Mathlib.GroupTheory.Perm.Option \
-  Mathlib.LinearAlgebra.Matrix.Circulant Mathlib.Tactic.Ring Mathlib.Tactic.FinCases Mathlib.Algebra.CharP.Lemmas Mathlib.Data.Nat.Prime.Factorial
+  Mathlib.LinearAlgebra.Matrix.Circulant Mathlib.Tactic.Ring Mathlib.Tactic.LinearCombination Mathlib.Tactic.Linarith Mathlib.Tactic.FinCases Mathlib.Algebra.CharP.Lemmas Mathlib.Data.Nat.Prime.Factorial
 test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
 export LEAN_PATH="$out:$(lake env printenv LEAN_PATH)"
 cp Transfer.lean Marks.lean Freeze.lean "$here"/*.lean "$out"
 cd "$out"
 if grep -nE '\b(sorry|admit|axiom|native_decide|sorryAx|unsafe)\b' *.lean; then exit 1; fi
-mods=(Transfer Marks Freeze Circulant Sieve Latin Fixed Normal Marginals Diagonal Form Derivative Mass Values Contraction Score Projectors Three Rota Strategy TwoSlots TwoCounts TwoMoment Binary Opening Immediate TripleSlots TripleCount Classes Colors Collect Evaluate Ordered Conflict NoLookahead OrderFour MoveFour EveryOdd Cancellation SecondVeto)
-names=(PrimeRota.minor PrimeRota.complete_sum PrimeRota.red_ne PrimeRota.Site.contract ThreeMarks.Triangle.score_ne PrimeRota.matrix_rota PrimeRota.Three.rank_three PrimeRota.rota PrimeRota.prime_add_one PrimeRota.online PrimeRota.Two.second PrimeRota.Two.rigidity PrimeRota.Two.available PrimeRota.Two.no_lookahead PrimeRota.Cancellation.exists_nonzero_avoiding PrimeRota.Cancellation.exists_nonzero_on_both_sides PrimeRota.Cancellation.exists_two_nonzero PrimeRota.Cancellation.exists_second_in_slice PrimeRota.Cancellation.exists_four_of_zero_slices PrimeRota.Two.sum_couple PrimeRota.Two.grid_unmarked_zero PrimeRota.Two.choose_second_avoiding PrimeRota.Two.no_lookahead_after_second_veto)
+mods=(Transfer Marks Freeze Circulant Sieve Latin Fixed Normal Marginals Diagonal Form Derivative Mass Values Contraction Score Projectors Three Rota Strategy TwoSlots TwoCounts TwoMoment Binary Opening Immediate TripleSlots TripleCount Classes Colors Collect Evaluate Ordered Conflict NoLookahead OrderFour MoveFour EveryOdd Cancellation SecondVeto Marked RawMoment Sparse Axis Collapse Slices LocalPacket ManyVeto)
+names=(PrimeRota.minor PrimeRota.complete_sum PrimeRota.red_ne PrimeRota.Site.contract ThreeMarks.Triangle.score_ne PrimeRota.matrix_rota PrimeRota.Three.rank_three PrimeRota.rota PrimeRota.prime_add_one PrimeRota.online PrimeRota.Two.second PrimeRota.Two.rigidity PrimeRota.Two.available PrimeRota.Two.no_lookahead PrimeRota.Cancellation.exists_nonzero_avoiding PrimeRota.Cancellation.exists_nonzero_on_both_sides PrimeRota.Cancellation.exists_two_nonzero PrimeRota.Cancellation.exists_second_in_slice PrimeRota.Cancellation.exists_four_of_zero_slices PrimeRota.Two.sum_couple PrimeRota.Two.grid_unmarked_zero PrimeRota.Two.choose_second_avoiding PrimeRota.Two.no_lookahead_after_second_veto PrimeRota.Two.two_slots PrimeRota.Two.collapse PrimeRota.Two.many_scores PrimeRota.Two.no_lookahead_many_vetoes)
 for m in "${mods[@]}"; do
   echo "Checking $m"
   lean -s65536 -DwarningAsError=true -o "$m.olean" "$m.lean" | tee -a log
