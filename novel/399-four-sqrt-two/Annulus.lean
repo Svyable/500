@@ -4,6 +4,7 @@ public import Base
 public import Mathlib.Data.Fin.SuccPred
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Tactic.FinCases
+public import Mathlib.Tactic.Tauto
 
 @[expose] public section
 
@@ -275,8 +276,7 @@ theorem full_hit_rigidity {C : Finset (W 10)} {H : W 10} (p : Profile C H) :
     ∀ w ∈ C, hits univ H w = 3 ∨ hits univ H w = 4 := by
   have h1 : (∑ w ∈ C, hits univ H w) = 140 := by
     rw [sum_hits]
-    simp [p.heavy,sum_const,nsmul_eq_mul]
-    norm_num
+    norm_num [p.heavy,sum_const,nsmul_eq_mul]
   have hrow (i : Fin 10) : (∑ j : Fin 10, joint C i j (H i) (H j)) = 50 := by
     have he : (∑ j ∈ (univ : Finset (Fin 10)).erase i, joint C i j (H i) (H j)) = 36 := by
       rw [sum_congr rfl (fun j hj => p.hh i j (mem_erase.mp hj).1.symm),
@@ -287,8 +287,7 @@ theorem full_hit_rigidity {C : Finset (W 10)} {H : W 10} (p : Profile C H) :
     omega
   have h2 : (∑ w ∈ C, hits univ H w ^ 2) = 500 := by
     rw [sum_square_hits]
-    simp [hrow,sum_const,nsmul_eq_mul]
-    norm_num
+    norm_num [hrow,sum_const,nsmul_eq_mul]
   let f : W 10 → ℤ := fun w => (hits univ H w-3)*(hits univ H w-4)
   have f0 (w : W 10) : 0 ≤ f w := by
     unfold f
@@ -315,9 +314,9 @@ theorem two_levels {α : Type*} (S : Finset α) (f : α → ℤ) (a : ℤ)
   have he (x : α) (hx : x ∈ S) :
       f x = a + (if f x = a+1 then 1 else 0) := by
     rcases h x hx with he | he
-    · rw [if_neg (by omega)]
+    · rw [ite_eq_right (by omega)]
       omega
-    · rw [if_pos he]
+    · rw [ite_eq_left he]
       omega
   rw [sum_congr rfl he,sum_add_distrib,sum_const,nsmul_eq_mul,sum_boole]
   ring
@@ -388,16 +387,14 @@ theorem annulus_histogram {C : Finset (W 10)} {H : W 10} (p : Profile C H)
     have he (j : Fin 10) (hj : j ∈ J) : cell E j (H j) = 4 :=
       p.hh i j (mem_erase.mp hj).1.symm
     rw [sum_congr rfl he,sum_const,nsmul_eq_mul]
-    simp [J,card_erase_of_mem]
-    norm_num
+    norm_num [J,card_erase_of_mem]
   have lSum : (∑ w ∈ L, f w) = 45 := by
     dsimp only [f]
     rw [sum_hits]
     have he (j : Fin 10) (hj : j ∈ J) : cell L j (H j) = 5 :=
       p.lh i j (mem_erase.mp hj).1.symm b hbH
     rw [sum_congr rfl he,sum_const,nsmul_eq_mul]
-    simp [J,card_erase_of_mem]
-    norm_num
+    norm_num [J,card_erase_of_mem]
   have eUp := two_levels E f 2 eLevels
   have eLo := two_levels_lower E f 2 eLevels
   have lUp := two_levels L f 3 lLevels
