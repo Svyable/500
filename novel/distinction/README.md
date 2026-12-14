@@ -49,3 +49,7 @@ Balance uses signed integer accounts. Periodic flux means matching the two endpo
 ## Repeated updates and infinite records
 
 [Repeated.md](Repeated.md) covers the sharp qubit optimization, tilted score, finite returns and seed costs. [InfiniteChannel.md](InfiniteChannel.md) develops the proposed perfect versus noisy channel threshold. Both notes delineate the Lean-checked statements and the remaining written bridges.
+
+## Complete inverse for finite labelled metrics
+
+[Inverse problem](Fibers.md) replaces the sufficient connectivity test by an exact finite decision procedure. It also gives an infinite connected family with no distance twins and two different orientations of the same table beyond reversal, plus one extra measurement that resolves every ambiguity. Use Search.lean for the proved algorithm and classify.py for an independent implementation with faster pruning.
