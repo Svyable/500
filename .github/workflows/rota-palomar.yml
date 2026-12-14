@@ -1,0 +1,31 @@
+name: Rota Palomar snapshot
+on:
+  push:
+    branches: ['palomar/rota-licensed-*']
+permissions:
+  contents: read
+jobs:
+  comparator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare pinned Lean and Mathlib
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Exact-head proof replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          ulimit -s 65536
+          if grep -nE '\b(sorry|admit|axiom|native_decide|sorryAx|unsafe|ofReduceBool|trustCompiler)\b' $(find . -maxdepth 1 -name '*.lean' ! -name Challenge.lean); then exit 1; fi
+          mapfile -t imports < <(awk '/^(public )?import Mathlib\./ {print $NF}' *.lean | sort -u)
+          lake exe cache get "${imports[@]}"
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          lake --wfail build Solution
+          lake comparator --config=comparator.json

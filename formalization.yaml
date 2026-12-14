@@ -13,7 +13,7 @@ project:
     sum of completions.
   authors: ["Sven Hardy Benson"]
   responsible_maintainers: ["Sven Hardy Benson"]
-  license: "NOASSERTION"
+  license: "Apache-2.0"
 classification:
   arxiv: ["math.CO"]
   msc2020: ["05B15", "05B35", "15A15", "68V15"]
