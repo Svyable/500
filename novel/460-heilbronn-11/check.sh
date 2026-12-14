@@ -16,9 +16,10 @@ done
 export LEAN_PATH="$PWD${LEAN_PATH:+:$LEAN_PATH}"
 lake env lean -DwarningAsError=true -o Rules.olean Rules.lean
 node certificates.js > Profiles.lean
-time lake env lean -s65536 -DwarningAsError=true -o Profiles.olean Profiles.lean
+if grep -nE '\b(sorry|admit|native_decide|axiom)\b' Profiles.lean; then exit 1; fi
+lake env lean -s65536 -DwarningAsError=true -o Profiles.olean Profiles.lean
 lake env lean -DwarningAsError=true -o Seven.olean Seven.lean | tee "$audit"
 for name in seven_strips seven_strips_upper; do
   grep -Fqx "'ProofAtlas500.Heilbronn.Seven.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$audit"
 done
-lake env leanchecker --verbose Seven
+lake env leanchecker --verbose Rigidity Rules Profiles Seven

@@ -15,7 +15,8 @@ private theorem errorTerm {a b u v : ℝ} (h : |a-b| ≤ 1/64800)
 
 private theorem project {a b : Fin 11 → ℝ} {x : Fin 11 → ℕ}
     (box : ∀ i, 0 ≤ b i ∧ b i ≤ 1)
-    (near : ∀ i, |a i - (x i : ℝ)/6| ≤ 1/64800)
+    {α β d : ℝ} (hd : 0 ≤ d ∧ d ≤ 1/6)
+    (near : ∀ i, |a i - (β + α*b i + d*(x i : ℝ))| ≤ 1/64800)
     (i j k : Fin 11) (h : 1/27 ≤ area a b i j k) :
     39975 ≤ |D (x i) (90000*b i) (x j) (90000*b j) (x k) (90000*b k)| := by
   have e := errorTerm (near i) (box j) (box k)
@@ -27,14 +28,19 @@ private theorem project {a b : Fin 11 → ℝ} {x : Fin 11 → ℕ}
   have t : 2/27 ≤ |D (a i) (b i) (a j) (b j) (a k) (b k)| := by
     unfold area at h
     linarith only [h]
-  apply le_abs.mpr
-  rcases le_abs.mp t with t | t
-  · left
-    unfold D at *
-    linarith only [t,e₂,f₂,l₂]
-  · right
-    unfold D at *
-    linarith only [t,e₁,f₁,l₁]
+  have hmul : 39975 ≤ |(6*d) * D (x i) (90000*b i) (x j) (90000*b j) (x k) (90000*b k)| := by
+    apply le_abs.mpr
+    rcases le_abs.mp t with t | t
+    · left
+      unfold D
+      unfold D at t
+      linarith only [t,e₂,f₂,l₂]
+    · right
+      unfold D
+      unfold D at t
+      linarith only [t,e₁,f₁,l₁]
+  rw [abs_mul] at hmul
+  exact hmul.trans (mul_le_of_le_one_left (abs_nonneg _) (abs_le.mpr ⟨by linarith, by linarith⟩))
 
 private theorem reflected (a b : Fin 11 → ℝ) (i j k : Fin 11) :
     area a (fun t => 1-b t) i j k = area a b i j k := by
@@ -42,12 +48,53 @@ private theorem reflected (a b : Fin 11 → ℝ) (i j k : Fin 11) :
   rw [show D (a i) (1-b i) (a j) (1-b j) (a k) (1-b k) =
     -D (a i) (b i) (a j) (b j) (a k) (b k) by unfold D; ring, abs_neg]
 
+/-- The upper and lower points on opposite outer strips interlace in height.
+The resulting two wall inequalities control a shear of either sign. -/
+private theorem pin {a b : Fin 11 → ℝ} {c : Fin 11 → ℕ} {α β d : ℝ}
+    (box : ∀ i, (0 ≤ a i ∧ a i ≤ 1) ∧ (0 ≤ b i ∧ b i ≤ 1))
+    (hc : ∀ i, c i ≤ 6) (hd : d ≤ 1/6)
+    (h : ∀ i, |a i - (β + α*b i + d*(c i : ℝ))| ≤ 1/64800)
+    (u v w z : Fin 11)
+    (hu : c u = 0) (hv : c v = 0) (hw : c w = 6) (hz : c z = 6)
+    (huz : 1/4 ≤ b z - b u) (hwv : 1/4 ≤ b v - b w) :
+    ∀ i, |a i - (c i : ℝ)/6| ≤ 1/120 := by
+  have l := (abs_le.mp (h u)).2
+  have m := (abs_le.mp (h v)).2
+  have r := (abs_le.mp (h w)).1
+  have s := (abs_le.mp (h z)).1
+  rw [hu] at l
+  rw [hv] at m
+  rw [hw] at r
+  rw [hz] at s
+  norm_num at l m r s
+  have ha : |α| ≤ 1/8100 := by
+    apply abs_le.mpr
+    constructor
+    · by_contra! hneg
+      linarith only [m,r,(box v).1.1,(box w).1.2,hd,hneg,
+        mul_le_mul_of_nonpos_left hwv (show α ≤ 0 by linarith only [hneg])]
+    · by_contra! hpos
+      linarith only [l,s,(box u).1.1,(box z).1.2,hd,hpos,
+        mul_le_mul_of_nonneg_left huz (show 0 ≤ α by linarith only [hpos])]
+  have slope (i : Fin 11) : |α*b i| ≤ 1/8100 := by
+    rw [abs_mul, abs_of_nonneg (box i).2.1]
+    exact (mul_le_of_le_one_right (abs_nonneg _) (box i).2.2).trans ha
+  intro i
+  have hi : (c i : ℝ) ≤ 6 := by exact_mod_cast hc i
+  have up := mul_le_mul_of_nonneg_right hd (Nat.cast_nonneg (c i) : (0 : ℝ) ≤ _)
+  have lo := mul_le_mul_of_nonneg_right hd (sub_nonneg.mpr hi)
+  obtain ⟨e,f⟩ := abs_le.mp (h i)
+  apply abs_le.mpr
+  constructor
+  · linarith only [lo,r,(box w).1.2,(abs_le.mp (slope w)).2,(abs_le.mp (slope i)).1,e]
+  · linarith only [up,l,(box u).1.1,(abs_le.mp (slope u)).1,(abs_le.mp (slope i)).2,f]
+
 /-- Every competitive placement in the seven strips is Goldberg's, up to
 permuting the labels and possibly reflecting the heights. -/
-theorem seven_strips (a b : Fin 11 → ℝ)
+theorem seven_strips (a b : Fin 11 → ℝ) (α β d : ℝ) (hd : 0 ≤ d ∧ d ≤ 1/6)
     (box : ∀ i, (0 ≤ a i ∧ a i ≤ 1) ∧ (0 ≤ b i ∧ b i ≤ 1))
     (competitor : ∀ i j k, i ≠ j → i ≠ k → j ≠ k → 1/27 ≤ area a b i j k)
-    (strips : ∀ i, ∃ c : ℕ, c ≤ 6 ∧ |a i - (c : ℝ)/6| ≤ 1/64800) :
+    (strips : ∀ i, ∃ c : ℕ, c ≤ 6 ∧ |a i - (β + α*b i + d*(c : ℝ))| ≤ 1/64800) :
     ∃ σ : Equiv.Perm (Fin 11), (∀ i, a (σ i) = X i / 6 ∧ b (σ i) = Y i / 9) ∨
       (∀ i, a (σ i) = X i / 6 ∧ 1 - b (σ i) = Y i / 9) := by
   choose c hc hnear using strips
@@ -74,10 +121,22 @@ theorem seven_strips (a b : Fin 11 → ℝ)
       dsimp only [y]
       linarith only [u]
     · intro i j k hij hjk
-      exact project (fun t => (box t).2) hnear (π i) (π j) (π k)
+      exact project (fun t => (box t).2) hd hnear (π i) (π j) (π k)
         (competitor _ _ _ (π.injective.ne hij.ne) (π.injective.ne (hij.trans hjk).ne)
           (π.injective.ne hjk.ne))
   obtain ⟨eq, h | h⟩ := locate g hx (hc (π 10))
+  all_goals
+    have hu : c (π 0) = 0 := congrFun eq 0
+    have hv : c (π 1) = 0 := congrFun eq 1
+    have hw : c (π 9) = 6 := congrFun eq 9
+    have hz : c (π 10) = 6 := congrFun eq 10
+    have tight : ∀ i, |a i - (c i : ℝ)/6| ≤ 1/120 := by
+      apply pin box hc hd.2 hnear (π 0) (π 1) (π 9) (π 10) hu hv hw hz
+      all_goals
+        obtain ⟨b0,b1,_,_,_,_,_,_,_,b9,b10⟩ := h
+        dsimp only [y] at b0 b1 b9 b10
+        push_cast at b0 b1 b9 b10
+        linarith only [abs_le.mp b0,abs_le.mp b1,abs_le.mp b9,abs_le.mp b10]
   · let f : Fin 11 → Fin 11 := fun i => match i.val with | 0 => 3 | 1 => 6 | 2 => 0 | 3 => 9 | 4 => 4 | 5 => 7 | 6 => 1 | 7 => 10 | 8 => 5 | 9 => 2 | _ => 8
     have bij : Function.Bijective f := by
       unfold Function.Bijective Function.Injective Function.Surjective
@@ -118,9 +177,9 @@ theorem seven_strips (a b : Fin 11 → ℝ)
             norm_num
           · change ((5 : ℕ) : ℝ) = 5
             norm_num
-        have t := hnear (σ i)
+        have t := tight (σ i)
         rw [hl] at t
-        exact t.trans (by norm_num)
+        exact t
       · obtain ⟨b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10⟩ := h
         fin_cases i
         · change |b (π 3) - 0/9| ≤ 1/90
@@ -220,9 +279,9 @@ theorem seven_strips (a b : Fin 11 → ℝ)
             norm_num
           · change ((5 : ℕ) : ℝ) = 5
             norm_num
-        have t := hnear (σ i)
+        have t := tight (σ i)
         rw [hl] at t
-        exact t.trans (by norm_num)
+        exact t
       · obtain ⟨b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10⟩ := h
         fin_cases i
         · change |1 - b (π 4) - 0/9| ≤ 1/90
@@ -284,14 +343,14 @@ theorem seven_strips (a b : Fin 11 → ℝ)
 #print axioms seven_strips
 
 /-- At least one of the 165 unordered triangles has area at most 1/27. -/
-theorem seven_strips_upper (a b : Fin 11 → ℝ)
+theorem seven_strips_upper (a b : Fin 11 → ℝ) (α β d : ℝ) (hd : 0 ≤ d ∧ d ≤ 1/6)
     (box : ∀ i, (0 ≤ a i ∧ a i ≤ 1) ∧ (0 ≤ b i ∧ b i ≤ 1))
-    (strips : ∀ i, ∃ c : ℕ, c ≤ 6 ∧ |a i - (c : ℝ)/6| ≤ 1/64800) :
+    (strips : ∀ i, ∃ c : ℕ, c ≤ 6 ∧ |a i - (β + α*b i + d*(c : ℝ))| ≤ 1/64800) :
     ∃ i j k, i ≠ j ∧ i ≠ k ∧ j ≠ k ∧ area a b i j k ≤ 1/27 := by
   by_contra! h
   have hc : ∀ i j k, i ≠ j → i ≠ k → j ≠ k → 1/27 ≤ area a b i j k :=
     fun i j k u v w => (h i j k u v w).le
-  obtain ⟨σ, hσ⟩ := seven_strips a b box hc strips
+  obtain ⟨σ, hσ⟩ := seven_strips a b α β d hd box hc strips
   have t := h (σ 0) (σ 1) (σ 2) (σ.injective.ne (by decide))
     (σ.injective.ne (by decide)) (σ.injective.ne (by decide))
   rcases hσ with e | e
@@ -300,7 +359,7 @@ theorem seven_strips_upper (a b : Fin 11 → ℝ)
     change 1/27 < |D (2/6) (0/9) (4/6) (0/9) (0/6) (2/9)| / 2 at t
     norm_num [D] at t
   · rw [← reflected a b] at t
-    unfold area at t
+    dsimp only [area] at t
     rw [(e 0).1, (e 0).2, (e 1).1, (e 1).2, (e 2).1, (e 2).2] at t
     change 1/27 < |D (2/6) (0/9) (4/6) (0/9) (0/6) (2/9)| / 2 at t
     norm_num [D] at t
