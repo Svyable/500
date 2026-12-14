@@ -26,9 +26,9 @@ lemma sign_turn {a b : I} (ab : a ≠ b) (i j : I) (R : Board I) :
   have e (r : I) : (Perm.sign (turn a b i j R r) : ℤ) =
       (Perm.sign (R r) : ℤ) * (if r=a then s else 1) * (if r=b then s else 1) := by
     by_cases ra : r=a
-    · subst r; simp [turn,ab,s]
+    · subst r; by_cases ij : i=j <;> simp [turn,ab,s,ij]
     by_cases rb : r=b
-    · subst r; simp [turn,ab.symm,s]
+    · subst r; by_cases ij : i=j <;> simp [turn,ab.symm,s,ij]
     simp [turn,ra,rb]
   simp only [sg,Int.cast_id,e,prod_mul_distrib,prod_ite_eq',mem_univ,ite_true]
   rw [mul_assoc,sq,mul_one]
