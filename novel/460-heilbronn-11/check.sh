@@ -9,6 +9,6 @@ lake exe cache get Mathlib.Basic.Real.Basic Mathlib.Data.Fintype.Basic Mathlib.T
 audit=$(mktemp)
 trap 'rm -f "$audit"' EXIT
 lake env lean -DwarningAsError=true Rigidity.lean | tee "$audit"
-for name in local_rigidity strip_rigidity unit_square_goldberg unit_square_rigidity contact_stability cross_stability unit_square_cross; do
+for name in local_rigidity strip_rigidity unit_square_goldberg unit_square_rigidity contact_stability cross_stability unit_square_cross weighted_exclusion unit_square_exclusion; do
   grep -Fqx "'ProofAtlas500.Heilbronn.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$audit"
 done
