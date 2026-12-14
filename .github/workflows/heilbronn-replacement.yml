@@ -20,3 +20,4 @@ jobs:
         run: |
           lean --version
           bash replacement.sh
+          bash pairs.sh

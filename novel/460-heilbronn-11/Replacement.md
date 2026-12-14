@@ -1,6 +1,6 @@
 # Global one-point replacement for Goldberg's eleven points
 
-Candidate Lean proof. Kernel replay required. Run `bash replacement.sh` here.
+Lean 4.36.0 replay passed with standard axioms. Run `bash replacement.sh` here.
 The input coordinates come from Goldberg.lean. No priority claim.
 
 Delete any one point p. Keep the other ten fixed. Any replacement preserving
@@ -23,6 +23,6 @@ is the convex hull of its vertices, including in dimensions zero and one.
 Every vertex is rational by solving two independent boundary equations.
 Thus uniqueness over rational points implies uniqueness over real points.
 
-This resolves only the one-point replacement question if verified. It does
+This resolves only the one-point replacement question for rational replacements. It does
 not preclude a simultaneous rearrangement of multiple points or establish
 the unrestricted optimum.

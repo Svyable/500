@@ -1,0 +1,100 @@
+import Pairs.Base
+namespace ProofAtlas500.Heilbronn
+set_option maxHeartbeats 16000000
+set_option maxRecDepth 4096
+theorem sites_1_10 (x y d : Int) (hd : 0 < d)
+    (xl : 0 ≤ x) (xh : x ≤ 6*d) (yl : 0 ≤ y) (yh : y ≤ 9*d)
+    (hs : nineSafe (4, 0) (5, 9) x y d) :
+    (x = 4*d ∧ y = 0*d) ∨ (x = 5*d ∧ y = 9*d) := by
+  have h36 : 4*d ≤ ((-4)*x + (0)*y + (0)*d) ∨ ((-4)*x + (0)*y + (0)*d) ≤ -(4*d) := hs (0, 2) (by decide) (0, 6) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  rcases h36 with g36 | g36
+  ·
+    omega
+  ·
+    have h35 : 4*d ≤ ((-4)*x + (0)*y + (24)*d) ∨ ((-4)*x + (0)*y + (24)*d) ≤ -(4*d) := hs (6, 2) (by decide) (6, 6) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    rcases h35 with g35 | g35
+    ·
+      have h34 : 4*d ≤ ((-2)*x + (-2)*y + (4)*d) ∨ ((-2)*x + (-2)*y + (4)*d) ≤ -(4*d) := hs (2, 0) (by decide) (0, 2) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      rcases h34 with g34 | g34
+      ·
+        omega
+      ·
+        have h33 : 4*d ≤ ((-6)*x + (-2)*y + (12)*d) ∨ ((-6)*x + (-2)*y + (12)*d) ≤ -(4*d) := hs (2, 0) (by decide) (0, 6) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+        rcases h33 with g33 | g33
+        ·
+          omega
+        ·
+          have h32 : 4*d ≤ ((-7)*x + (1)*y + (-2)*d) ∨ ((-7)*x + (1)*y + (-2)*d) ≤ -(4*d) := hs (0, 2) (by decide) (1, 9) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+          rcases h32 with g32 | g32
+          ·
+            omega
+          ·
+            have h31 : 4*d ≤ ((-3)*x + (1)*y + (-6)*d) ∨ ((-3)*x + (1)*y + (-6)*d) ≤ -(4*d) := hs (0, 6) (by decide) (1, 9) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+            rcases h31 with g31 | g31
+            ·
+              omega
+            ·
+              have h30 : 4*d ≤ ((-4)*x + (0)*y + (8)*d) ∨ ((-4)*x + (0)*y + (8)*d) ≤ -(4*d) := hs (2, 0) (by decide) (2, 4) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+              rcases h30 with g30 | g30
+              ·
+                have h29 : 4*d ≤ ((-2)*x + (-4)*y + (20)*d) ∨ ((-2)*x + (-4)*y + (20)*d) ≤ -(4*d) := hs (6, 2) (by decide) (2, 4) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+                rcases h29 with g29 | g29
+                ·
+                  omega
+                ·
+                  omega
+              ·
+                have h29 : 4*d ≤ ((-7)*x + (1)*y + (14)*d) ∨ ((-7)*x + (1)*y + (14)*d) ≤ -(4*d) := hs (2, 0) (by decide) (3, 7) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+                rcases h29 with g29 | g29
+                ·
+                  omega
+                ·
+                  have h28 : 4*d ≤ ((-5)*x + (3)*y + (-6)*d) ∨ ((-5)*x + (3)*y + (-6)*d) ≤ -(4*d) := hs (0, 2) (by decide) (3, 7) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+                  rcases h28 with g28 | g28
+                  ·
+                    omega
+                  ·
+                    have h27 : 4*d ≤ ((-3)*x + (1)*y + (2)*d) ∨ ((-3)*x + (1)*y + (2)*d) ≤ -(4*d) := hs (2, 4) (by decide) (3, 7) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+                    rcases h27 with g27 | g27
+                    ·
+                      omega
+                    ·
+                      have h26 : 4*d ≤ ((-5)*x + (-1)*y + (14)*d) ∨ ((-5)*x + (-1)*y + (14)*d) ≤ -(4*d) := hs (2, 4) (by decide) (1, 9) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+                      rcases h26 with g26 | g26
+                      ·
+                        omega
+                      ·
+                        have h25 : 4*d ≤ ((-9)*x + (-1)*y + (18)*d) ∨ ((-9)*x + (-1)*y + (18)*d) ≤ -(4*d) := hs (2, 0) (by decide) (1, 9) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+                        rcases h25 with g25 | g25
+                        ·
+                          omega
+                        ·
+                          have h24 : 4*d ≤ ((-2)*x + (-2)*y + (12)*d) ∨ ((-2)*x + (-2)*y + (12)*d) ≤ -(4*d) := hs (2, 4) (by decide) (0, 6) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+                          rcases h24 with g24 | g24
+                          ·
+                            have h23 : 4*d ≤ ((-2)*x + (4)*y + (4)*d) ∨ ((-2)*x + (4)*y + (4)*d) ≤ -(4*d) := hs (2, 0) (by decide) (6, 2) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+                            rcases h23 with g23 | g23
+                            ·
+                              omega
+                            ·
+                              omega
+                          ·
+                            have h23 : 4*d ≤ ((-2)*x + (-2)*y + (16)*d) ∨ ((-2)*x + (-2)*y + (16)*d) ≤ -(4*d) := hs (6, 2) (by decide) (4, 4) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+                            rcases h23 with g23 | g23
+                            ·
+                              omega
+                            ·
+                              have h22 : 4*d ≤ ((-2)*x + (-2)*y + (20)*d) ∨ ((-2)*x + (-2)*y + (20)*d) ≤ -(4*d) := hs (3, 7) (by decide) (1, 9) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+                              rcases h22 with g22 | g22
+                              ·
+                                omega
+                              ·
+                                have h21 : 4*d ≤ ((-2)*x + (2)*y + (-4)*d) ∨ ((-2)*x + (2)*y + (-4)*d) ≤ -(4*d) := hs (0, 2) (by decide) (2, 4) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+                                rcases h21 with g21 | g21
+                                ·
+                                  omega
+                                ·
+                                  omega
+    ·
+      omega
+end ProofAtlas500.Heilbronn
