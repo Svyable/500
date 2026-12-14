@@ -55,15 +55,16 @@ theorem local_positive (C : Finset (W n)) (I : Finset (Fin n)) :
       ((I.card : ℚ)-4)*coll C I + coll C I * loss 4 I.card := by
   unfold aTerm bTerm loss
   by_cases h4 : I.card < 4
-  · rw [if_pos h4,if_pos h4,Nat.cast_sub h4.le]
-    norm_num <;> linarith
-  rw [if_neg h4,if_neg h4,Nat.sub_eq_zero_of_le (le_of_not_gt h4),Nat.cast_zero,mul_zero,add_zero]
+  · rw [ite_eq_left h4,ite_eq_left h4,Nat.cast_sub h4.le]
+    norm_num
+    linarith
+  rw [ite_eq_right h4,ite_eq_right h4,Nat.sub_eq_zero_of_le (le_of_not_gt h4),Nat.cast_zero,mul_zero,add_zero]
   have hh : (4:ℚ) ≤ I.card := by exact_mod_cast (le_of_not_gt h4 : 4 ≤ I.card)
   have hpos := sub_nonneg.mpr hh
   by_cases hk : I.card ≤ cutoff n
-  · rw [if_pos hk,if_pos hk]
+  · rw [ite_eq_left hk,ite_eq_left hk]
     linarith only [mul_le_mul_of_nonneg_left (projection C I) hpos]
-  rw [if_neg hk,if_neg hk,zero_mul,zero_mul,zero_add]
+  rw [ite_eq_right hk,ite_eq_right hk,zero_mul,zero_mul,zero_add]
   exact mul_nonneg hpos (coll_range C I).1
 
 def accum (f : ℕ → ℚ) : ℕ → ℚ
