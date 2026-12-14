@@ -75,7 +75,7 @@ lemma forced_entry (h : Offline I R) (x : I) (A : Matrix I I R) (ha : IsUnit A.d
   have u : ∀ i, IsUnit (B i).det := by
     intro i
     by_cases e : i = x
-    · simpa only [B,if_pos e] using ha
+    · simpa only [B,ite_eq_left e] using ha
     · simp [B,e]
   obtain ⟨σ,good⟩ := h B u
   let used := (univ.erase x).image (fun i => (σ i).symm x)
@@ -86,7 +86,7 @@ lemma forced_entry (h : Offline I R) (x : I) (A : Matrix I I R) (ha : IsUnit A.d
     have e : σ i j ≠ x := fun eq => outside
       (mem_image.mpr ⟨i, mem_erase.mpr ⟨ne,mem_univ _⟩, (σ i).symm_apply_eq.mpr eq.symm⟩)
     exact (show column B σ j x i = (1 : Matrix I I R) (σ i j) x by
-      simp only [column,of_apply,B,if_neg ne]).trans (one_apply_ne e)
+      simp only [column,of_apply,B,ite_eq_right ne]).trans (one_apply_ne e)
   exact ⟨σ x j, by simpa [column,B] using unit_entry _ x x (good j) zero⟩
 
 /-- Three shears split coordinate x into a and b when a+b=1. -/
@@ -98,7 +98,7 @@ theorem Offline.localRing [Nontrivial R] (h : Offline I R) {x y : I} (xy : x ≠
   refine ⟨?_⟩
   intro a b hab
   have u : IsUnit (splitBasis x y b).det := by
-    simp only [splitBasis,det_mul,det_transvection_of_ne xy,det_transvection_of_ne xy.symm,
+    simp only [splitBasis,det_mul,det_transvection_of_ne _ _ xy,det_transvection_of_ne _ _ xy.symm,
       det_one,one_mul,isUnit_one]
   obtain ⟨r,hr⟩ := forced_entry h x _ u
   have e : 1 - b = a := sub_eq_iff_eq_add.mpr hab.symm
@@ -201,10 +201,10 @@ theorem online_iff [Nontrivial R] [Nontrivial I] :
   constructor
   · intro h
     obtain ⟨x,y,xy⟩ := exists_pair_ne I
-    letI := h.offline.localRing xy
+    let _ := h.offline.localRing xy
     exact ⟨inferInstance,online_residue.mp h⟩
   · rintro ⟨loc,h⟩
-    letI := loc
+    let _ := loc
     exact online_residue.mpr h
 
 /-- The same obstruction applies even if every row is known in advance. -/
@@ -213,10 +213,10 @@ theorem offline_iff [Nontrivial R] [Nontrivial I] :
   constructor
   · intro h
     obtain ⟨x,y,xy⟩ := exists_pair_ne I
-    letI := h.localRing xy
+    let _ := h.localRing xy
     exact ⟨inferInstance,offline_residue.mp h⟩
   · rintro ⟨loc,h⟩
-    letI := loc
+    let _ := loc
     exact offline_residue.mpr h
 
 end PrimeRota.Rings
