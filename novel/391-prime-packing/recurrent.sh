@@ -24,15 +24,22 @@ test "$(git -C "$mathlib" rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 cp "$base"/{Completion,Patterns,Window,Atlas,Intervals,Gain,Bitmap}.lean "$src"/{Selection,Growth,Blocks,Square,Templates,Universal,Rich,PrimeMask}.lean "$out/"
-cp "$src"/{Rate,Cubes,Recurrence}.lean "$out/"
+cp "$src"/{Rate,Cubes,Recurrence,Consequences,Results}.lean "$out/"
 python3 -O "$src/emit.py" "$out/Crest.lean"
 cd "$out"
 export LEAN_PATH="$out:$LEAN_PATH"
-modules=(Completion Patterns Window Atlas Intervals Gain Selection Growth Blocks Square Templates Universal Rich Rate Cubes Recurrence Bitmap PrimeMask Crest)
+modules=(Completion Patterns Window Atlas Intervals Gain Selection Growth Blocks Square Templates Universal Rich Rate Cubes Recurrence Consequences Bitmap PrimeMask Crest Results)
 cat > Report.lean <<'LEAN'
 import Crest
 import Rate
-import Recurrence
+import Results
+#print axioms PrimePatterns.Crest.surplus
+#print axioms PrimePatterns.Crest.loss
+#print axioms PrimePatterns.Crest.one_shift
+#print axioms PrimePatterns.Crest.recurrent
+#print axioms PrimePatterns.Crest.incompatible
+#print axioms PrimePatterns.Crest.dichotomy
+#print axioms PrimePatterns.Selection.recurrent_of_rate
 #print axioms PrimePatterns.Selection.TailRate.stencil
 #print axioms PrimePatterns.Selection.TailRate.cubes
 #print axioms PrimePatterns.Selection.cube_grid
@@ -54,7 +61,7 @@ for mod in "${modules[@]}"; do
   lean -j1 -s65536 -DwarningAsError=true -o "$mod.olean" "$mod.lean" | tee "$mod.log"
 done
 mapfile -t names < <(sed -n 's/^#print axioms //p' Report.lean)
-test "${#names[@]}" -eq 9
+test "${#names[@]}" -eq 16
 for name in "${names[@]}"; do
   grep -Fxq "'$name' depends on axioms: [propext, Classical.choice, Quot.sound]" Report.log ||
   grep -Fxq "'$name' depends on axioms: [propext, Quot.sound]" Report.log ||

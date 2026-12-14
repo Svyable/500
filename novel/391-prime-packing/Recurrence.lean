@@ -26,7 +26,7 @@ private theorem recur (T : Finset ℕ) (R : Finset ℕ → ℕ → Prop)
 
 private theorem dense {T : Finset ℕ} (ht : 0 < T.card)
     (f : ℕ → ℕ) (c : ℕ) (h : (∑ i ∈ T, f i) ≤ T.card*c) :
-    T.card < (c+2) * toll T (fun i => f i ≤ c) := by
+    T.card < (c+2) * (T.filter (fun i => f i ≤ c)).card := by
   let U := T.filter (fun i => f i ≤ c)
   have low (i : ℕ) (hi : i ∈ T \ U) : c+1 ≤ f i := by
     obtain ⟨hm,hn⟩ := mem_sdiff.mp hi
@@ -42,7 +42,7 @@ private theorem dense {T : Finset ℕ} (ht : 0 < T.card)
     rw [Nat.eq_zero_of_le_zero h0, Nat.zero_mul] at heu
     omega
   change T.card < (c+2)*U.card
-  rw [Nat.mul_comm, Nat.mul_add, Nat.mul_two]
+  rw [Nat.mul_comm (c+2), Nat.mul_add U.card, Nat.mul_two]
   omega
 
 /-- For any finite set of indices, the same positive fraction of them

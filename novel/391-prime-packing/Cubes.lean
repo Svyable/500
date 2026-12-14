@@ -67,8 +67,8 @@ private theorem two_columns (T : Finset ℕ) (m : ℕ) (P : ℕ → ℕ → Prop
         intro t _
         simp only [g,hlt,true_and]
         by_cases hh' : P t i ∧ P t j
-        · simp only [if_pos hh']
-        · simp only [if_neg hh']
+        · simp only [ite_eq_left hh']
+        · simp only [ite_eq_right hh']
       rw [he]
       exact h i (mem_range.mp hi) j (mem_range.mp hj) hlt
     · simp [g,hlt]
@@ -94,7 +94,7 @@ theorem cube_grid (d D : ℕ) (hD : 0 < D) :
     intro P hp
     have h : P 1 := by
       by_contra h
-      rw [toll,card_filter,sum_singleton,if_neg h] at hp
+      rw [toll,card_filter,sum_singleton,ite_eq_right h] at hp
       simp at hp
     exact ⟨{1},Subset.rfl,Cube.point 1,by simpa using h⟩
   | succ d ih =>
