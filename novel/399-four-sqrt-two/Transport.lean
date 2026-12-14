@@ -56,7 +56,9 @@ theorem transfer_total (h : Trifferent C) (a b c : Fin n) :
         have cases : r = w ∨ u = w :=
           (alt.resolve_left e).imp (other_unique o) (other_unique p)
         unfold transfer
-        split_ifs <;> omega
+        rcases cases with hr|hu
+        · rw [ite_eq_left hr]; split_ifs <;> decide
+        · rw [ite_eq_left hu]; split_ifs <;> decide
       · rw [transfer,ite_eq_right vw]; split_ifs <;> decide
     exact (sum_le_sum bd).trans (by simp [sum_sub_distrib,sum_add_distrib,mq,mr,mu])
   · apply sum_nonpos
