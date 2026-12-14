@@ -114,7 +114,7 @@ theorem stable_two_twist (q : ℕ) (h : Stable 3 q) (j a : ℕ)
     obtain ⟨b,e,hb,he,hae⟩ := twist_digit (twistCap j) a (by simpa [twistCap] using ha)
     have hm : (2:ℕ)^e≤4 := by
       interval_cases e <;> decide
-    have hs := (ih b hb).fold (z := 2^e) (by positivity) (by omega : 2^e≤3+1)
+    have hs := (ih b hb).fold (z := 2^e) (Nat.succ_le_of_lt (pow_pos (by decide : 0 < (2:ℕ)) e)) (by omega : 2^e≤3+1)
     have hden : 2^e*(2^b*q^(2^j))^2=2^a*q^(2^(j+1)) := by
       calc
         _ = (2^e*(2^b)^2)*(q^(2^j))^2 := by rw [mul_pow,mul_assoc]
