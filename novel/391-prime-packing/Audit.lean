@@ -1,3 +1,4 @@
+import TripleThird
 import TripleEndpoint
 import FixedDecision
 import FixedWindow
@@ -128,3 +129,7 @@ import Summit
 #print axioms PrimePatterns.Triples.shape_steps
 #print axioms PrimePatterns.Triples.fixed_gap
 #print axioms PrimePatterns.Triples.strict_separation
+#print axioms PrimePatterns.Selection.local_rainbow_bound
+#print axioms PrimePatterns.Triples.shape_card
+#print axioms PrimePatterns.Triples.local_third
+#print axioms PrimePatterns.Triples.third_iff

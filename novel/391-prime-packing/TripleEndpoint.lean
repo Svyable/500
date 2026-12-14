@@ -42,8 +42,8 @@ theorem endpoint {a b p q c : ℕ} (ha : 0 < a) (hb : 0 < b) (hab : a.Coprime b)
           unfold m
           omega
         have h2 : (a-1)*m+m = a*m := by
-          rw [← Nat.succ_mul,Nat.sub_add_cancel ha]
-        unfold m at h1 h2
+          rw [← Nat.succ_mul,Nat.succ_eq_add_one,Nat.sub_add_cancel ha]
+        have me : m = a+b+a := rfl
         omega
       unfold t
       rw [ar,Nat.add_mul_mod_self_right]
@@ -59,7 +59,7 @@ theorem endpoint {a b p q c : ℕ} (ha : 0 < a) (hb : 0 < b) (hab : a.Coprime b)
     have h := hw _ sdiff_subset save
     rw [Finset.sdiff_sdiff_eq_self ((erase_subset _ _).trans (sub t))] at h
     have he : q*((F t).erase R).card+q = q*(F t).card := by
-      rw [← Nat.mul_succ,card_erase_add_one hR]
+      rw [← Nat.mul_succ,Nat.succ_eq_add_one,card_erase_add_one hR]
     rw [← he]
     omega
   have rest (i) (hi : i ∈ (range m).erase t) : p*W.card ≤ q*(F i).card := by
@@ -149,7 +149,7 @@ theorem strict_separation {a b : ℕ} (ha : 0 < a) (hb : 0 < b)
   have hp : 0 < p := by unfold p; omega
   have hq : 0 < q := Nat.mul_pos hm (by omega)
   have eq : m*p+m = c*q := by
-    rw [← Nat.mul_succ,show p+1 = c*(2*M) by unfold p; omega]
+    rw [← Nat.mul_succ,Nat.succ_eq_add_one,show p+1 = c*(2*M) by unfold p; omega]
     exact Nat.mul_left_comm _ _ _
   obtain ⟨D,hD,good⟩ := multiples ha hb hq (show m*p < c*q by omega)
   refine ⟨p,q,D,hp,hq,hD,?_,good⟩

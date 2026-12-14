@@ -8,16 +8,17 @@ open scoped Classical
 def Rainbow (H : Finset ℕ) (f : ℕ → ℕ) : Prop :=
   ∀ z : ℕ, ∀ c < H.card, ∃ a ∈ H, f (z+a) = c
 
-theorem rainbow_bound {H : Finset ℕ} {p q : ℕ} {f : ℕ → ℕ}
-    (h0 : 0 ∈ H) (hf : Rainbow H f) (hw : Witness H p q) :
+theorem local_rainbow_bound {H W : Finset ℕ} {p q : ℕ} {f : ℕ → ℕ}
+    (h0 : 0 ∈ H) (hf : ∀ z : ℕ, (∀ a ∈ H, z+a ∈ W) →
+      ∀ c < H.card, ∃ a ∈ H, f (z+a) = c)
+    (hW : ∀ B ⊆ W, ¬ Contains B H → p*W.card < q*(W \ B).card) :
     H.card*p < q := by
-  obtain ⟨W,_,hW⟩ := hw
   let C := range H.card
   let F := fun c => W.filter fun a => f a = c
   have per (c) (hc : c ∈ C) : p*W.card < q*(F c).card := by
     have hn : ¬ Contains (W \ F c) H := by
       rintro ⟨z,hz⟩
-      obtain ⟨a,ha,he⟩ := hf z c (mem_range.mp hc)
+      obtain ⟨a,ha,he⟩ := hf z (fun a ham => (mem_sdiff.mp (hz a ham)).1) c (mem_range.mp hc)
       obtain ⟨ham,hno⟩ := mem_sdiff.mp (hz a ha)
       exact hno (mem_filter.mpr ⟨ham,he⟩)
     have h := hW _ sdiff_subset hn
@@ -37,6 +38,12 @@ theorem rainbow_bound {H : Finset ℕ} {p q : ℕ} {f : ℕ → ℕ}
   rw [sum_const,Nat.nsmul_eq_mul,show C.card = H.card from card_range _,← Nat.mul_assoc,
     ← Finset.mul_sum] at h
   exact Nat.lt_of_mul_lt_mul_right (lt_of_lt_of_le h (Nat.mul_le_mul_left q cnt))
+
+theorem rainbow_bound {H : Finset ℕ} {p q : ℕ} {f : ℕ → ℕ}
+    (h0 : 0 ∈ H) (hf : Rainbow H f) (hw : Witness H p q) :
+    H.card*p < q := by
+  obtain ⟨_,_,hW⟩ := hw
+  exact local_rainbow_bound (f := f) h0 (fun z _ => hf z) hW
 
 theorem rainbow_iff {H : Finset ℕ} {f : ℕ → ℕ} (ha : Admissible H)
     (h0 : 0 ∈ H) {d : ℕ} (hd : d ∈ H) (hdp : 0 < d) (hf : Rainbow H f)
