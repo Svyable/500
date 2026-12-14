@@ -2,6 +2,9 @@ name: Contact extension exact-head verification
 on:
   push:
     branches: [palomar/399-sharp-contact-extensions]
+  pull_request:
+    branches: [palomar/399-length-39]
+    paths: ['.github/workflows/contact-extension-compare.yml', 'Challenge.lean', 'Solution.lean', 'comparator.json']
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,6 +13,8 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: leanprover/lean-action@v1
         with:
           build: false
@@ -18,7 +23,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
           ulimit -s 65536
           if grep -nE '\b(sorry|admit|sorryAx|axiom|native_decide|ofReduceBool|trustCompiler)\b' Base.lean Geometry.lean Conflict.lean Packing.lean Alternate.lean Anchored.lean Attainment.lean AllDegrees.lean Extremal.lean Solution.lean; then exit 1; fi
           lake exe cache get Mathlib.Data.Fintype.Powerset Mathlib.Data.Fintype.Pi Mathlib.Data.Fintype.BigOperators Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.Tactic.Linarith Mathlib.Tactic.Ring Mathlib.Tactic.IntervalCases
