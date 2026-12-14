@@ -53,7 +53,9 @@ theorem many_scores (h : 7 ≤ p) {a b : D} (ab : a ≠ b)
   have lt : S.card + 4 < 2 * Fintype.card D := by simpa [ZMod.card] using few
   have miss (x : D) : ∃ i, Blank a b B i x := by
     have inv (i : D) : ∑ r : Perm D with r.symm x = i, w r = 0 := by
-      simpa only [Equiv.symm_apply_eq,eq_comm (a := x)] using slice i x
+      have eq (r : Perm D) : r.symm x = i ↔ r i = x := r.symm_apply_eq.trans eq_comm
+      simp only [eq]
+      exact slice i x
     obtain ⟨i,_,_,f,_⟩ := missing_two (fun r : Perm D => r.symm x) w inv lt
     exact ⟨i,fun r hr e => f r hr (r.symm_apply_eq.mpr e.symm)⟩
   have sign := sign_of_blank odd ab nb by' flat coef miss

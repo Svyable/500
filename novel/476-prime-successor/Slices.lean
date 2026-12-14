@@ -60,8 +60,8 @@ lemma sum_marked {a b : I} (ab : a ≠ b) (B Y : Matrix I I K) (by' : B * Y = 1)
       have z : (col G q i).det = 0 := by
         apply det_eq_zero_of_column_eq_zero b
         intro u
-        simp [col,e,lock,h]
-      simp [h,prod_eq_zero (f := fun l => (col G q l).det) (mem_univ i) z]
+        simp [ThreeMarks.col,e,lock,h]
+      simp [prod_eq_zero (f := fun l => (col G q l).det) (mem_univ i) z]
 
 lemma missing_two {J : Type} [Fintype J] [DecidableEq J] (f : J → I) (w : J → K)
     (sum : ∀ x, ∑ j with f j = x, w j = 0)
