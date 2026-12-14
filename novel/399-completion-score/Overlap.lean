@@ -1,5 +1,6 @@
 module
 public import Thin
+public import Mathlib.Data.Finset.Max
 public import Mathlib.Tactic.Ring
 public import Mathlib.Data.Fintype.BigOperators
 
@@ -134,5 +135,93 @@ theorem overlap (S : Finset (Word m)) :
   rw [noPairs, empty, card_empty] at hle
   change 6*E.card ≤ (triples S off).card at bound
   exact ⟨C,hc,by omega⟩
+
+
+/-- The product count includes repeated rows, so it is an upper estimate. -/
+abbrev Column := {t : Label × Label × Label // ¬ sep t.1 t.2.1 t.2.2}
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 5000000 in
+theorem column_count : Fintype.card Column = 225 := by decide
+
+theorem product_count (m : ℕ) :
+    (triples (univ : Finset (Word m)) off).card ≤ 225^m := by
+  let B := triples (univ : Finset (Word m)) off
+  let f : ↥B → Fin m → Column := fun t i =>
+    ⟨(t.val.1 i,t.val.2.1 i,t.val.2.2 i), (mem_filter.mp t.property).2.2.2.2.2 i⟩
+  have inj : Function.Injective f := by
+    intro x y h
+    have eq (i : Fin m) : (x.val.1 i,x.val.2.1 i,x.val.2.2 i) =
+        (y.val.1 i,y.val.2.1 i,y.val.2.2 i) := congrArg Subtype.val (congrFun h i)
+    apply Subtype.ext
+    refine Prod.ext (funext fun i => congrArg Prod.fst (eq i)) (Prod.ext ?_ ?_)
+    · exact funext fun i => congrArg (fun t => t.2.1) (eq i)
+    · exact funext fun i => congrArg (fun t => t.2.2) (eq i)
+  have h := Fintype.card_le_of_injective f inj
+  rw [Fintype.card_pi_const, column_count, Fintype.card_coe] at h
+  exact h
+
+theorem overlap_thin (S : Finset (Word m)) (a b K : ℕ) (hd : 0 < a+b)
+    (cap : ∀ C : Finset (Codeword m), trifferent C → C.card ≤ K) :
+    10 * ((a+b)^2 * (a*S.card)) ≤
+      (a+b)^3 * (12*K) + a^3 * (triples S off).card := by
+  let d := a+b
+  have hsum :
+      (∑ R ∈ S.powerset, mass S a b R * (10*R.card)) ≤
+      ∑ R ∈ S.powerset, mass S a b R * (12*K + (triples R off).card) := by
+    refine sum_le_sum fun R _ => Nat.mul_le_mul_left _ ?_
+    obtain ⟨C,hC,hle⟩ := overlap R
+    have h := cap C hC
+    omega
+  have sw (R : Finset (Word m)) :
+      mass S a b R * (10*R.card) = 10 * (mass S a b R * R.card) := mul_left_comm _ _ _
+  simp only [sw, Nat.mul_add, sum_add_distrib] at hsum
+  rw [← mul_sum, ← sum_mul, mass_sum] at hsum
+  have h := Nat.mul_le_mul_left (d^3) hsum
+  have w := kept_words S a b
+  rw [pow_one, pow_one] at w
+  have lhs : d^3 * (10 * (∑ R ∈ S.powerset, mass S a b R * R.card)) =
+      d^S.card * (10 * (d^2 * (a*S.card))) := by
+    calc
+      _ = 10 * d^2 * (d * (∑ R ∈ S.powerset, mass S a b R * R.card)) := by ring
+      _ = _ := by rw [w]; ring
+  rw [lhs, Nat.mul_add, kept_triples S off a b, mul_left_comm (d^3) (d^S.card), ← Nat.mul_add] at h
+  exact Nat.le_of_mul_le_mul_left h (Nat.pow_pos hd)
+
+theorem product_lower (m : ℕ) (hm : 0 < m) :
+    ∃ C : Finset (Codeword m), trifferent C ∧
+      2629 * 9^m ≤ 2592 * 5^m * C.card := by
+  classical
+  let A := (univ : Finset (Codeword m)).powerset.filter trifferent
+  have ne : A.Nonempty := ⟨∅, mem_filter.mpr ⟨mem_powerset.mpr (empty_subset _),
+    by simp [trifferent]⟩⟩
+  obtain ⟨C,hC,hmax⟩ := exists_max_image A Finset.card ne
+  refine ⟨C, (mem_filter.mp hC).2, ?_⟩
+  have cap : ∀ D : Finset (Codeword m), trifferent D → D.card ≤ C.card :=
+    fun D hD => hmax D (mem_filter.mpr ⟨mem_powerset.mpr (subset_univ _),hD⟩)
+  have hp : 5 ≤ 5^m := by
+    obtain ⟨n,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hm)
+    rw [pow_succ]
+    have hh : 0 < 5^n := Nat.pow_pos (by decide)
+    omega
+  have d : 11 + (6*5^m - 11) = 6*5^m := by omega
+  have h := overlap_thin (univ : Finset (Word m)) 11 (6*5^m - 11) C.card (by omega) cap
+  have sz : (univ : Finset (Word m)).card = 9^m := by
+    unfold Word
+    rw [card_univ, Fintype.card_pi_const, show Fintype.card Label = 9 by decide]
+  rw [d, sz] at h
+  have h' := le_trans h (Nat.add_le_add (Nat.le_refl _) (Nat.mul_le_mul_left (11^3) (product_count m)))
+  have e : 225^m = (5^m)^2 * 9^m := by
+    rw [← pow_mul, Nat.mul_comm m 2, pow_mul, ← mul_pow]
+  rw [e] at h'
+  apply Nat.le_of_mul_le_mul_left _ (show 0 < (5^m)^2 from Nat.pow_pos (Nat.pow_pos (by decide)))
+  have h'' : 3960 * ((5^m)^2 * 9^m) ≤ (5^m)^2 * (2592 * 5^m * C.card) +
+      1331 * ((5^m)^2 * 9^m) := by
+    calc
+      _ = 10 * ((6*5^m)^2 * (11*9^m)) := by ring
+      _ ≤ (6*5^m)^3 * (12*C.card) + 11^3 * ((5^m)^2 * 9^m) := h'
+      _ = _ := by ring
+  rw [← mul_assoc, mul_comm ((5^m)^2) 2629, mul_assoc]
+  omega
 
 end Trifference

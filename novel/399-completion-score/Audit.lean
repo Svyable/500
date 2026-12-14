@@ -21,3 +21,7 @@ public import Thin
 #print axioms Trifference.FixedTest.probe_factor
 #print axioms Trifference.sparse_delete
 #print axioms Trifference.overlap
+#print axioms Trifference.column_count
+#print axioms Trifference.product_count
+#print axioms Trifference.overlap_thin
+#print axioms Trifference.product_lower
