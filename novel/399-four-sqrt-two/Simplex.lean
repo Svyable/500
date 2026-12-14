@@ -53,7 +53,11 @@ theorem simplex_sum (f : ℕ → ℚ) :
       simp [Agree,hi,mem_powerset,subset_iff]
     have ne : (simplexRow u ≠ simplexRow v) = True := propext (iff_true_intro e)
     simp only [ne,true_and,a,ite_mul,one_mul,zero_mul,sum_ite_mem,univ_inter,ite_true]
-    simp [powerset_insert,add_comm]
+    have ps : ({i} : Finset (Fin 4)).powerset = {∅,{i}} := by
+      change (insert i (∅ : Finset (Fin 4))).powerset = _
+      rw [powerset_insert]
+      simp
+    rw [ps,sum_insert (by simp),sum_singleton,card_empty,card_singleton]
   unfold coll
   simp only [sum_mul]
   rw [sum_comm]
