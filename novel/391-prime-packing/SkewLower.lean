@@ -15,7 +15,7 @@ theorem hooked_bound (n : ℕ) (f : ℕ → ℕ)
     have h0 : 1 ≤ f 0 + f 1 + f 3 := row 0
     by_cases two : n = 2
     · subst n
-      simp only [sum_range_succ,sum_range_zero]
+      simp only [sum_range_succ,sum_range_zero,Nat.reduceAdd]
       omega
     have h1 : 1 ≤ f 1 + f 2 + f 4 := row 1
     by_cases front : 1 ≤ f 0 + f 1
@@ -29,11 +29,11 @@ theorem hooked_bound (n : ℕ) (f : ℕ → ℕ)
       omega
     by_cases three : n = 3
     · subst n
-      simp only [sum_range_succ,sum_range_zero]
+      simp only [sum_range_succ,sum_range_zero,Nat.reduceAdd]
       omega
     by_cases four : n = 4
     · subst n
-      simp only [sum_range_succ,sum_range_zero]
+      simp only [sum_range_succ,sum_range_zero,Nat.reduceAdd]
       omega
     have h := ih (n-5) (by omega) (fun i => f (5+i)) (fun i => by
       simpa only [Nat.add_assoc] using row (5+i))

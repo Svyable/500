@@ -1,3 +1,4 @@
+import SkewUpper
 import SkewRun
 import SkewLower
 import TripleDichotomy
@@ -153,3 +154,5 @@ import Summit
 #print axioms PrimePatterns.Selection.Skew.cover
 #print axioms PrimePatterns.Selection.Skew.price
 #print axioms PrimePatterns.Selection.Skew.run_plan
+#print axioms PrimePatterns.Selection.Skew.short_run
+#print axioms PrimePatterns.Selection.Skew.delete
