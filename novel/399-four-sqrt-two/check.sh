@@ -25,7 +25,7 @@ names=(Contact399.stability Contact399.finite_bound Contact399.square_bound
        Contact399.Blocks.all_degrees Contact399.upper Contact399.attained
        Contact399.finite_size Trifference.four_sqrt_two_39 Contact399.prescribed_masks Contact399.fiber_cap
        Contact399.coll_fiber_sum Contact399.coll_shortened_cap Contact399.sum_by_size Contact399.shortened_quadratic
-       Contact399.middle_guards Contact399.strict_shortened Trifference.four_sqrt_two_23)
+       Contact399.middle_guards Contact399.strict_shortened Trifference.four_sqrt_two_23 Trifference.four_sqrt_two_all)
 {
   echo 'import Solution'; echo 'import Extremal'; echo 'import SizeMoment'; echo 'import ShortenedMoment'
   for name in "${names[@]}"; do echo "#print axioms $name"; done
