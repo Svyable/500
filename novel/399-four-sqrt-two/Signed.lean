@@ -28,6 +28,27 @@ lemma small_tilts (hn : 29 ≤ n) (hd : 1/2 ≤ density C) (k : ℕ) :
   unfold U V
   linarith only [f,g]
 
+def fee (k : ℕ) : ℚ :=
+  (if k = 0 then 4 else 0) + (if k = 1 then 3 else 0) +
+  (if k = 2 then 2 else 0) + (if k = 3 then 1 else 0)
+
+lemma fee_nonneg (k : ℕ) : 0 ≤ fee k := by
+  by_cases h : 4 ≤ k
+  · simp [fee, show k ≠ 0 by omega, show k ≠ 1 by omega, show k ≠ 2 by omega, show k ≠ 3 by omega]
+  interval_cases k <;> norm_num [fee]
+
+def total (n : ℕ) : ℚ :=
+  (n.choose 0 : ℚ) * 4 + (n.choose 1 : ℚ) * 3 + (n.choose 2 : ℚ) * 2 + (n.choose 3 : ℚ) * 1
+
+lemma fee_sum : (∑ I : Finset (Fin n), fee I.card) = total n := by
+  have layer (k : ℕ) (a : ℚ) :
+      (∑ I : Finset (Fin n), if I.card = k then a else 0) = (n.choose k : ℚ) * a := by
+    have eq : (univ.filter (fun I : Finset (Fin n) => I.card = k)) = powersetCard k univ := by
+      ext I
+      simp [mem_powersetCard]
+    rw [← sum_filter,eq,sum_const,card_powersetCard,card_univ,Fintype.card_fin,nsmul_eq_mul]
+  simp only [fee,sum_add_distrib,layer,total]
+
 theorem signed_cost (hn : 29 ≤ n) (hd : 1/2 ≤ density C) (I : Finset (Fin n)) :
     ((I.card : ℚ) - 4) * ((C.card : ℚ)^2 * (1/3:ℚ)^I.card) ≤
     ((I.card : ℚ) - 4) * coll C I +
