@@ -1,0 +1,37 @@
+name: Erdos 373 uniform gap
+on:
+  push:
+    paths:
+      - 'novel/373-uniform-gap/**'
+      - '.github/workflows/gap373.yml'
+  pull_request:
+    paths:
+      - 'novel/373-uniform-gap/**'
+      - '.github/workflows/gap373.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: novel/373-uniform-gap
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install elan
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check factorial gap and audit axioms
+        run: |
+          set -eo pipefail
+          git rev-parse HEAD
+          lake update
+          lake exe cache get Mathlib.Data.Nat.Factorization.Basic Mathlib.Data.Nat.Factorial.Basic Mathlib.Tactic.Linarith Mathlib.Tactic.Ring Mathlib.Algebra.BigOperators.Group.List.Basic
+          lake env lean Gap.lean | tee /tmp/gap373.log
+          grep -F "'Gap373.gap' depends on axioms" /tmp/gap373.log
+          ! grep -E 'sorryAx|ofReduceBool|ofReduceNat' /tmp/gap373.log
