@@ -311,7 +311,7 @@ private theorem tailBound {j t R : ℕ} (hi : G k (j+1) t < F k (j+1) t)
 
 private theorem locate (f : Frame Q A p r u v X)
     (cop : r.Coprime p) (hr : 0 < r) (hy : v ≤ y) (hQ : y < Q)
-    (edge : Edge k A u v X) (digits : ∀ d ∈ quotients p r, d ≤ k) : ∃ p r u v X, Frame Q A p r u v X ∧ 0 < r ∧ v ≤ y ∧ y < u+p/r*v ∧ p < (k+1)*r ∧ Edge k A u v X ∧ (∀ d ∈ quotients p r, d ≤ k) := by
+    (edge : Edge k A u v X) (digits : ∀ d ∈ quotients p r, d ≤ k) (cu : u.Coprime v) : ∃ p r u v X, Frame Q A p r u v X ∧ 0 < r ∧ v ≤ y ∧ y < u+p/r*v ∧ p < (k+1)*r ∧ Edge k A u v X ∧ (∀ d ∈ quotients p r, d ≤ k) ∧ u.Coprime v := by
   induction r using Nat.strong_induction_on generalizing p u v X with
   | ind r ih =>
     have orig := digits
@@ -319,7 +319,7 @@ private theorem locate (f : Frame Q A p r u v X)
     have g := f.next hr
     by_cases cut : y < u + p/r*v
     · exact ⟨_,_,_,_,_,f,hr,hy,cut,Nat.lt_mul_of_div_lt
-        (Nat.lt_succ_of_le (digits _ List.mem_cons_self)) hr,edge,orig⟩
+        (Nat.lt_succ_of_le (digits _ List.mem_cons_self)) hr,edge,orig,cu⟩
     · have co : (p%r).Coprime r := by
         unfold Nat.Coprime at cop ⊢
         rwa [← Nat.gcd_rec]
@@ -334,6 +334,7 @@ private theorem locate (f : Frame Q A p r u v X)
         (Nat.add_le_add_left (Nat.le_mul_of_pos_left _ (Nat.div_pos f.sorted.le hr)) _)
         (Nat.add_le_add_left (Nat.mul_le_mul_right v (digits _ List.mem_cons_self)) _)
       exact ih _ g.sorted g co hn (by omega) nxt (fun d hd => digits d (List.mem_cons_of_mem _ hd))
+        ((Nat.coprime_add_mul_right_right _ _ _).mpr cu.symm)
 
 private theorem rigid (f : Frame Q A p r u v X) (hr : 0 < r)
     (hy : v ≤ y) (cut : y < u+p/r*v) (ep : p < (k+1)*r) (y2 : 2 ≤ y)
@@ -504,8 +505,8 @@ private theorem digit_bound {j : ℕ} (init : U = 0 → Y = ↑(A%q))
       _ < t*(2*(P/R)*(R*V)) := Nat.mul_lt_mul_of_pos_left
         (Nat.mul_lt_mul_of_pos_right b2 (Nat.mul_pos hr g.pos)) (by omega)
       _ ≤ 2*(t*q) := by rw [mul_assoc 2,← mul_assoc t,mul_comm t 2,mul_assoc]; exact Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ big)
-  obtain ⟨p,r,u,v,X,f,h,hy,cut,ep,edge,tail⟩ := locate (first lt) cop ha
-    (show 1 ≤ t*V by omega) (Nat.mul_lt_mul_of_pos_left hv (by omega)) (edgeFirst A k) digits
+  obtain ⟨p,r,u,v,X,f,h,hy,cut,ep,edge,tail,_⟩ := locate (first lt) cop ha
+    (show 1 ≤ t*V by omega) (Nat.mul_lt_mul_of_pos_left hv (by omega)) (edgeFirst A k) digits (by decide)
   let _ : NeZero (t*q) := ⟨by omega⟩
   let π := ZMod.castHom (Nat.dvd_mul_left q t) (ZMod q)
   have signs : π X = Y ∨ π X = -Y := by
@@ -858,7 +859,6 @@ private theorem mirror {b S : ℕ} (hk : 2 ≤ k) (w : Tail k u (t*V))
   have calcC : act (L ++ [2]) (1,0) = (t*q,A) := by
     unfold L
     rw [List.append_assoc,act_append,List.cons_append]
-    change act C.reverse (act (k :: (lR ++ [2])) (1,0)) = _
     rw [act,actC]
     change act C.reverse (k*(t*R)+S,t*R) = _
     rw [← be,linear,reverseDen,v,(flip C).1,a]
@@ -926,8 +926,8 @@ private theorem forceDigit {j b S : ℕ} (hr : 0 < R) (hq : 2 ≤ q) (hv2 : 2 �
     by_contra! hn
     rw [show A%q=0 by omega,Nat.coprime_zero_left] at co
     omega
-  obtain ⟨p,r,a,v,X,f,h,hy,cut,ep,_,_⟩ := locate (first (Nat.mod_lt A (by omega : 0 < q)))
-    co pos hv vq (edgeFirst (A%q) B) dig
+  obtain ⟨p,r,a,v,X,f,h,hy,cut,ep,_,_,_⟩ := locate (first (Nat.mod_lt A (by omega : 0 < q)))
+    co pos hv vq (edgeFirst (A%q) B) dig (by decide)
   have s : X = W ∨ X = -W := by
     rcases f.sign with g|g <;> rcases sign with l|l <;> simp [g,l]
   have ex : X = W := by
@@ -1219,19 +1219,24 @@ private theorem collapse {C x D : ℕ} (hq : 2 ≤ q) {X Z : ZMod q}
     rcases h with e|e|e|e <;> simp [e]
   have ax := Nat.le_mul_of_pos_left x (show 0 < a by omega)
   have ux := Nat.mul_le_mul_right x ha
-  have plus : ¬ x ∣ a*x+b := fun d => bn ((Nat.dvd_add_iff_right (Nat.dvd_mul_left x a)).mp d)
+  have plus : ¬ x ∣ a*x+b := fun d => bn ((Nat.dvd_add_iff_right (Nat.dvd_mul_left x a)).mpr d)
   have minus : ¬ x ∣ a*x-b := by
     intro d
     have e : x ∣ a*x-b+b := by rw [Nat.sub_add_cancel (by omega : b ≤ a*x)]; exact Nat.dvd_mul_left _ _
-    exact bn ((Nat.dvd_add_iff_right d).mp e)
+    exact bn ((Nat.dvd_add_iff_right d).mpr e)
   have sp : π Z = ↑(a*x+b) ∨ π Z = -↑(a*x+b) ∨ π Z = ↑(a*x-b) ∨ π Z = -↑(a*x-b) := by
     have ec : ((a*x-b : ℕ) : ZMod D) = (a : ZMod D)*x-b := by
       rw [Nat.cast_sub (by omega : b ≤ a*x),Nat.cast_mul]
     rw [ec,Nat.cast_add,Nat.cast_mul]
     change π X = _ ∨ π X = _ at proj
     rcases proj with p|p <;> rcases h with e|e|e|e <;>
-      rw [e] <;> simp only [map_neg,map_add,map_sub,map_mul,map_natCast,p] <;>
-      first | left; ring1 | right; left; ring1 | right; right; left; ring1 | right; right; right; ring1
+      rw [e] <;> simp only [map_neg,map_add,map_sub,map_mul,map_natCast,p]
+    all_goals
+      solve
+      | exact Or.inl (by ring)
+      | exact Or.inr (Or.inl (by ring))
+      | exact Or.inr (Or.inr (Or.inl (by ring)))
+      | exact Or.inr (Or.inr (Or.inr (by ring)))
   rcases sp with e|e|e|e
   · have := test _ (by omega : a*x+b ≤ C*x+C) plus (.inl e); omega
   · have := test _ (by omega : a*x+b ≤ C*x+C) plus (.inr e); omega
@@ -1252,8 +1257,16 @@ private theorem quotientCases {X Z B : ZMod q} (hz : IsUnit Z)
   right
   have p : B*Z ≠ Z := fun h => e (.inl (ca 1 (by rw [one_mul,h])))
   have m : B*Z ≠ -Z := fun h => e (.inr (ca (-1) (by rw [neg_one_mul,h])))
-  rcases d with h|h|h|h <;> rw [h] at p m n <;>
-    simp only [mul_one,mul_neg,neg_neg,neg_eq_iff_eq_neg] at p m n <;> tauto
+  rcases d with h|h|h|h <;> rw [h] at p m n
+  · rw [mul_one] at p m n; tauto
+  · rw [mul_neg,mul_one] at p m n
+    rw [neg_neg] at m
+    simp only [Ne,neg_eq_iff_eq_neg,neg_neg] at p m n
+    tauto
+  · tauto
+  · rw [mul_neg] at p m n
+    simp only [Ne,neg_eq_iff_eq_neg,neg_neg] at p m n
+    tauto
 
 /-- Uniform obstruction to all bounded-height ratios of affine forms at once. -/
 theorem menu_obstruction {j : ℕ} (hk : 2 ≤ k) (ht : 2 ≤ t)
@@ -1284,7 +1297,9 @@ theorem menu_obstruction {j : ℕ} (hk : 2 ≤ k) (ht : 2 ≤ t)
   obtain ⟨Z,uz,denF,numF⟩ := menu
   have pj : ZMod.castHom dq (ZMod D) (↑(A%q)) = ↑x ∨
       ZMod.castHom dq (ZMod D) (↑(A%q)) = -↑x := by
-    rcases self with e|e <;> simp [e,pr]
+    rcases self with e|e
+    · right; rw [e,pr]
+    · left; rw [e,map_neg,pr,neg_neg]
   have gd := collapse hq (by omega : C+2 ≤ x) dq hD pj uz denF
   have gn := collapse hq (by omega : C+2 ≤ x) dq hD pj
     (((ZMod.isUnit_iff_coprime B q).mpr bu).mul uz) numF
@@ -1303,7 +1318,96 @@ theorem menu_obstruction {j : ℕ} (hk : 2 ≤ k) (ht : 2 ≤ t)
     rw [mul_one,mul_one] at sm
     omega
   · apply force B bq bu
-    rcases self with e|e <;> rw [e] at c <;>
-      simp only [mul_neg,neg_neg,neg_eq_iff_eq_neg] at c <;> tauto
+    rcases self with e|e
+    · rwa [e] at c
+    · rw [e] at c
+      simp only [mul_neg,neg_neg,neg_eq_iff_eq_neg] at c
+      tauto
+
+private theorem smallRep {C : ℕ} {Z : ZMod q} (h : SmallForm C 1 Z) :
+    ∃ a : ℕ, a ≤ 2*C ∧ (Z = ↑a ∨ Z = -↑a) := by
+  obtain ⟨a,b,ha,hb,h⟩ := h
+  simp only [mul_one] at h
+  rcases h with e|e|e|e
+  · exact ⟨a+b,by omega,.inl (by rw [e,Nat.cast_add])⟩
+  · exact ⟨a+b,by omega,.inr (by rw [e,Nat.cast_add])⟩
+  · rcases le_total b a with l|l
+    · exact ⟨a-b,by omega,.inl (by rw [e,Nat.cast_sub l])⟩
+    · exact ⟨b-a,by omega,.inr (by rw [e,Nat.cast_sub l,neg_sub])⟩
+  · rcases le_total b a with l|l
+    · exact ⟨a-b,by omega,.inr (by rw [e,Nat.cast_sub l])⟩
+    · exact ⟨b-a,by omega,.inl (by rw [e,Nat.cast_sub l,neg_sub])⟩
+
+theorem height_lower {C B : ℕ} (hq : 2 ≤ q) (pos : 0 < B) (lt : B < q)
+    (cop : B.Coprime q) (dig : ∀ d ∈ quotients q B, d ≤ k)
+    (menu : Menu C 1 (B : ZMod q)) : q < (k+2)*(2*C)*(2*C) := by
+  obtain ⟨Z,unit,f,g⟩ := menu
+  obtain ⟨y,hy,sy⟩ := smallRep f
+  obtain ⟨e,he,se⟩ := smallRep g
+  have cy : y.Coprime q := by
+    apply (ZMod.isUnit_iff_coprime _ _).mp
+    rcases sy with l|l
+    · rwa [← l]
+    · rw [l] at unit; simpa using unit.neg
+  have yp : 0 < y := by
+    by_contra! z
+    rw [show y=0 by omega,Nat.coprime_zero_left] at cy
+    omega
+  by_cases yq : y < q
+  · have sg : (B : ZMod q)*y = ↑e ∨ (B : ZMod q)*y = -↑e := by
+      rcases sy with l|l
+      · rwa [l] at se
+      · rw [l,mul_neg] at se
+        simp only [neg_eq_iff_eq_neg,neg_neg] at se
+        tauto
+    have gap := lower pos lt cop dig y e yp yq (by
+      rcases sg with l|l
+      · exact .inl ((ZMod.natCast_eq_natCast_iff _ _ q).mp (by rw [Nat.cast_mul,l]))
+      · right
+        apply Nat.modEq_zero_iff_dvd.mpr
+        apply (ZMod.natCast_eq_zero_iff _ _).mp
+        rw [Nat.cast_add,Nat.cast_mul,l,neg_add_cancel])
+    exact gap.trans_le (Nat.mul_le_mul (Nat.mul_le_mul_left _ he) hy)
+  have := Nat.le_mul_of_pos_left (2*C) (show 0 < k+2 by omega)
+  exact lt_of_le_of_lt (show q ≤ 2*C by omega)
+    (by nlinarith [Nat.mul_le_mul_right (2*C) this])
+
+private theorem constantForm {C d : ℕ} (hd : d ≤ C) (X : ZMod q) :
+    SmallForm C X (↑d) ∧ SmallForm C X (-↑d) := by
+  exact ⟨⟨0,d,Nat.zero_le _,hd,.inl (by simp)⟩,
+    ⟨0,d,Nat.zero_le _,hd,.inr (.inl (by simp))⟩⟩
+
+theorem height_upper {B L n : ℕ} (sq : q = L*L) (power : q = 2^n) (hl : 2 ≤ L)
+    (pos : 0 < B) (lt : B < q) (cop : B.Coprime q)
+    (dig : ∀ d ∈ quotients q B, d ≤ k) (X : ZMod q) :
+    Menu ((k+1)*L) X (B : ZMod q) := by
+  have lq : L < q := by rw [sq]; nlinarith
+  obtain ⟨p,r,u,v,Y,f,hr,hy,cut,ep,_,_,cu⟩ :=
+    locate (first lt) cop pos (by omega : 1 ≤ L) lq (edgeFirst B k) dig (by decide)
+  have nxt := (f.next hr).total
+  have rl : r ≤ L := by
+    have := Nat.mul_lt_mul_of_pos_left cut hr
+    have e : r*L < L*L := by omega
+    exact (Nat.lt_of_mul_lt_mul_right e).le
+  have hL := Nat.le_mul_of_pos_left L (show 0 < k+1 by omega)
+  have ok (a : ℕ) (nd : ¬ 2 ∣ a) : IsUnit (a : ZMod q) := by
+    apply (ZMod.isUnit_iff_coprime _ _).mpr
+    rw [power]
+    exact (Nat.prime_two.coprime_iff_not_dvd.mpr nd).symm.pow_right _
+  by_cases even : 2 ∣ v
+  · have nd : ¬ 2 ∣ u := fun h => by have := Nat.eq_one_of_dvd_coprimes cu h even; omega
+    have small := constantForm (d := p)
+      (ep.le.trans (Nat.mul_le_mul_left _ rl)) X
+    refine ⟨↑u,ok u nd,(constantForm (f.mono.trans (hy.trans hL)) X).1,?_⟩
+    have e := f.left
+    rcases f.sign with s|s
+    · rw [s] at e; rw [e]; exact small.2
+    · rw [s,neg_mul,neg_inj] at e; rw [e]; exact small.1
+  · have small := constantForm (rl.trans hL) X
+    refine ⟨↑v,ok v even,(constantForm (hy.trans hL) X).1,?_⟩
+    have e := f.right
+    rcases f.sign with s|s
+    · rw [s] at e; rw [e]; exact small.1
+    · rw [s,neg_mul,neg_eq_iff_eq_neg] at e; rw [e]; exact small.2
 
 end ProofAtlas500.Transfer

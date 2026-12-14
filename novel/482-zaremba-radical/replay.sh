@@ -20,7 +20,7 @@ trap 'rm -rf "$scratch"' EXIT
     echo "#print axioms ZarembaConjecture.$name"
   done
   echo '#print axioms ProofAtlas500.Transfer.descend'
-  for name in residue_descent residue_attained descend_two threshold residue_upper residue_exact descend_cut residue_saturation_iff prescribed_peak menu_obstruction; do
+  for name in residue_descent residue_attained descend_two threshold residue_upper residue_exact descend_cut residue_saturation_iff prescribed_peak menu_obstruction height_upper height_lower; do
     echo "#print axioms ProofAtlas500.Transfer.$name"
   done
   echo '#print axioms ProofAtlas500.Publication.descent_two'
@@ -51,7 +51,7 @@ import sys
 root = Path(sys.argv[1])
 names = [line.split()[-1] for line in (root / "Check.lean").read_text().splitlines()[1:]]
 reports = (root / "log").read_text().splitlines()
-if len(set(names)) != 100:
+if len(set(names)) != 102:
     raise SystemExit("unexpected audit count")
 pure = {"Block.openEnd", "seed13"}
 prop = {"Entries.apply", "Entries.reverse", "Piece.join", "tower_formula"}
@@ -67,7 +67,7 @@ for name in names:
         result = f"'{name}' depends on axioms: [propext, Classical.choice, Quot.sound]"
     if result not in reports:
         raise SystemExit("unexpected or missing axiom report for " + name)
-print("All 100 standard-axiom checks passed")
+print("All 102 standard-axiom checks passed")
 PY
 for module in Zaremba Audit FCBridge LocalLift Transfer Solution Asymmetric Residues Escape Switch Barrier Windows Offsets Moving Seven Sharp; do
   leanchecker --verbose "$module"
