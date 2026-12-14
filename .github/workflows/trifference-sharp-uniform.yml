@@ -1,0 +1,32 @@
+name: Trifference sharp coefficient bridges
+on:
+  pull_request:
+    paths: ['novel/399-sharp-uniform/**', '.github/workflows/trifference-sharp-uniform.yml']
+  push:
+    branches: ['research/399-sharp-uniform-coefficient']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install elan
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Replay exact proof
+        working-directory: novel/399-sharp-uniform
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          if grep -nE '\b(sorry|admit|axiom|native_decide|sorryAx|unsafe|ofReduceBool)\b' *.lean; then exit 1; fi
+          lake exe cache get Mathlib.Tactic Mathlib.Data.Rat.Defs
+          lake --wfail build
+          lake env lean -DwarningAsError=true SharpUniform.lean | tee /tmp/sharp399
+          lake env lean -DwarningAsError=true FiniteShortening.lean | tee -a /tmp/sharp399
+          test "$(grep -c 'depends on axioms:' /tmp/sharp399)" -eq 10
+          if grep 'depends on axioms:' /tmp/sharp399 | grep -vE '\[propext, (Classical.choice, )?Quot.sound\]$'; then exit 1; fi
