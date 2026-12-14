@@ -933,6 +933,7 @@ private theorem bothRay {P Q : ℝ → Prop}
   obtain ⟨b, _, lb⟩ := hq
   refine ⟨max a b, ha.trans (le_max_left _ _), ?_⟩
   intro f hf
+  change P f ∧ Q f ↔ max a b ≤ f
   rw [la f hf, lb f hf, max_le_iff]
 
 private theorem centerThree {a b c d : ℝ}
