@@ -32,6 +32,9 @@ jobs:
           lake env lean -DwarningAsError=true FieldVeto.lean | tee /tmp/rota-field-veto-axioms
           lake env lean -DwarningAsError=true RingVeto.lean | tee /tmp/rota-ring-veto-axioms
           grep -Fx "'PrimeRota.Three.local_ring_exact_veto_thresholds' depends on axioms: [propext, Classical.choice, Quot.sound]" /tmp/rota-ring-veto-axioms
+          for t in full_local_exact_veto_thresholds full_nonlocal_no_veto_game; do
+            grep -Fx "'PrimeRota.Three.$t' depends on axioms: [propext, Classical.choice, Quot.sound]" /tmp/rota-ring-veto-axioms
+          done
           for t in cubic_exact_veto_thresholds noncubic_exact_veto_thresholds; do
             grep -Fx "'PrimeRota.Three.$t' depends on axioms: [propext, Classical.choice, Quot.sound]" /tmp/rota-field-veto-axioms
           done
