@@ -246,7 +246,7 @@ private theorem path_cover (L : List Triple) (f : Triple → Triple)
     ∃ D : List Nat, D.length = ((c::R).length+1)/2 ∧ Covers D (c::R) := by
   cases R with
   | nil =>
-    refine ⟨[c.head],by decide,?_⟩
+    refine ⟨[c.head],by simp,?_⟩
     intro p hp
     have he : p = c := by simpa using hp
     exact ⟨c.head,List.mem_cons_self,Or.inl (congrArg Triple.head he)⟩
@@ -256,7 +256,7 @@ private theorem path_cover (L : List Triple) (f : Triple → Triple)
     have hpair : Hits c.head q := Or.inr hforward
     cases Q with
     | nil =>
-      refine ⟨[c.head],by decide,?_⟩
+      refine ⟨[c.head],by simp,?_⟩
       intro p hp
       rcases List.mem_cons.mp hp with he | ht
       · exact ⟨c.head,List.mem_cons_self,Or.inl (congrArg Triple.head he)⟩
@@ -294,6 +294,7 @@ theorem isolated_budget_split {A : List Nat} {x : Nat}
     let D₁ := D.filter P
     let D₂ := D.filter (fun v => !P v)
     have hlen := (List.filter_append_perm P D).length_eq
+    simp only [List.length_append] at hlen
     change D₁.length+D₂.length = D.length at hlen
     have hc : Covers D₁ C := by
       intro p hp
@@ -342,7 +343,11 @@ theorem leafless_cycle_step {A : List Nat} {x : Nat}
   obtain ⟨f,hf,hi,_,heq⟩ := core_predecessor hA hx L hv hnd hn
   obtain ⟨s,hs⟩ := List.exists_mem_of_length_pos (List.length_pos_iff.mpr hne)
   obtain ⟨c,Q,hpath,hc,hC,hsub⟩ := grow_cycle L f (fun p hp => (hf p hp).1)
-    hi s L.length s [] rfl (by simp) (by intro p hp; have h : p = s := by simpa using hp; exact h.symm ▸ hs)
+    hi s L.length s [] rfl (by simp) (by
+      intro p hp
+      have h : p = s := by simpa using hp
+      rw [h]
+      exact hs)
     (by simp only [List.length_cons,List.length_nil]; omega)
   let C := c::Q
   let R := L.filter (fun p => !decide (p ∈ C))
