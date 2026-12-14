@@ -136,7 +136,7 @@ theorem extended_plan {r k : ℕ} (hr : 0 < r) (sz : r ≤ 5*k+8)
       omega
     rw [cnt,card_range]
     apply le_trans _ (Nat.mul_le_mul_left (2*k+1) (show 5*k+7 ≤ r by omega))
-    simp only [Nat.mul_add,Nat.add_mul,Nat.mul_assoc,Nat.mul_one,Nat.one_mul]
+    simp only [Nat.mul_add,Nat.add_mul,Nat.mul_assoc,Nat.one_mul]
     rw [Nat.mul_left_comm k 2,Nat.mul_left_comm k 5]
     omega
   intro i hi h1 h3
