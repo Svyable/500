@@ -47,6 +47,32 @@ admits at most nine additional candidate words, before further triple
 constraints. This conclusion is a finite computer-assisted theorem;
 the graph enumeration itself is not yet kernel-formalized.
 
+## A2. Exact maximum 29 for the balanced known-core sector
+
+For every balanced split with at least three candidate suffixes, build the
+second graph on those suffixes. Its edge y,z means that y,z triffer with
+every one of the 27 old projected words. Since two new words have the same
+new symbol, this condition is necessary. Every three added words must
+form a triangle in this second graph.
+
+The exact replay checked the following numbers of splits with at least
+three candidates, in appendix order:
+0, 906, 24, 96, 0, 648, 294, 204, 1809, 1836, 3753.
+All 9570 resulting compatibility graphs are triangle-free.
+No three actual added words are therefore possible. The maximum is
+at most 29, rather than the coarser 36 from candidate counts alone.
+
+Attainment: in the second appendix core, give new symbol 0 to the
+indices selected by the 27-bit integer 33312304 and symbol 1 to
+the others. Give suffixes 1220 and 2404 new symbol 2. The resulting
+29 distinct words pass all 3654 triple checks. See lift29 in
+Covering.lean; the four attainment declarations check the exact
+projection, sizes 13/14/2, distinct bounded words and trifference.
+The upper bound is still an exhaustive C++ result, not a Lean proof
+of the graph search. It is sharp over the union of these eleven
+balanced-core sectors. It does not improve the unrestricted lower
+bound 31, and says nothing about other splits or other cores.
+
 ## B. A simpler kernel-certificate route
 
 For all eleven cores, every ternary mask of length nine has at least
