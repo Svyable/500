@@ -13,45 +13,53 @@ noncomputable def visits (S : Finset (Perm I)) (x i : I) : ℕ :=
   (S.filter fun r => r i = x).card
 
 omit [DecidableEq I] in
-private lemma heavy_count {p : ℕ} (hp : 7 ≤ p)
-    (f : I → ℕ) (few : 16 * (∑ i, f i) < p*p) :
-    4 * (univ.filter fun i => p < 4*f i).card < p := by
-  let H := univ.filter fun i => p < 4*f i
-  have t : H.card * p ≤ 4 * (∑ i, f i) := by
+private lemma heavy_count {p q m : ℕ}
+    (f : I → ℕ) (few : m*q * (∑ i, f i) < p*p) :
+    m * (univ.filter fun i => p < q*f i).card < p := by
+  let H := univ.filter fun i => p < q*f i
+  have t : H.card * p ≤ q * (∑ i, f i) := by
     calc
       _ = ∑ _i ∈ H, p := by rw [sum_const,smul_eq_mul]
       _ ≤ ∑ i ∈ H, 4 * f i :=
         sum_le_sum fun i hi => le_of_lt (mem_filter.mp hi).2
       _ ≤ ∑ i, 4 * f i := sum_le_sum_of_subset (subset_univ _)
       _ = _ := (mul_sum _ _ _).symm
-  change 4 * H.card < p
+  change m * H.card < p
   by_contra! bad
-  have q := Nat.mul_le_mul_right p bad
-  nlinarith
+  have q1 := Nat.mul_le_mul_right p bad
+  rw [mul_assoc] at q1
+  exact (not_lt_of_ge (q1.trans (Nat.mul_le_mul_left _ t))) (by rwa [← mul_assoc])
 
-lemma light_lines {p : ℕ} (hp : 7 ≤ p) (S : Finset (Perm I))
-    (few : 16*S.card < p*p) :
-    (∀ x, 4*(univ.filter fun i => p < 4*visits S x i).card < p) ∧
-    (∀ i, 4*(univ.filter fun x => p < 4*visits S x i).card < p) := by
+lemma light_lines {p q m : ℕ} (S : Finset (Perm I))
+    (few : m*q*S.card < p*p) :
+    (∀ x, m*(univ.filter fun i => p < q*visits S x i).card < p) ∧
+    (∀ i, m*(univ.filter fun x => p < q*visits S x i).card < p) := by
   constructor
   · intro x
-    refine heavy_count hp _ ?_
+    refine heavy_count (fun i => visits S x i) ?_
     have e (r : Perm I) (i : I) : r i = x ↔ r.symm x = i :=
       (r.symm_apply_eq.trans eq_comm).symm
-    simp only [visits,e,sum_card_fiberwise_eq_card_filter,mem_univ,filter_true]
-    exact few
+    have qx := sum_card_fiberwise_eq_card_filter S univ (fun r => r.symm x)
+    simp only [visits,e]
+    rw [qx]
+    simpa using few
   · intro i
-    refine heavy_count hp _ ?_
-    simp only [visits,sum_card_fiberwise_eq_card_filter,mem_univ,filter_true]
-    exact few
+    refine heavy_count (fun x => visits S x i) ?_
+    unfold visits
+    rw [sum_card_fiberwise_eq_card_filter S univ (fun r => r i)]
+    simpa using few
+
+def SparseSize (p q m s : ℕ) : Prop :=
+  (q = 4 ∧ m = 4 ∧ 16*s < p*p) ∨
+  (q = 3 ∧ m = 6 ∧ 41 ≤ p ∧ 20*s < p*p)
 
 /-- Opposite values forced by a light pair would form a clique. -/
-lemma light_pair {p : ℕ} (hp : 7 ≤ p) (size : Fintype.card I = p+1)
-    (two : (2:K) ≠ 0) (S : Finset (Perm I)) (few : 16*S.card < p*p)
+lemma light_pair {p q m : ℕ} (hp : 7 ≤ p) (size : Fintype.card I = p+1)
+    (two : (2:K) ≠ 0) (S : Finset (Perm I)) (few : SparseSize p q m S.card)
     (E : I → K) (i j : I)
     (cover : ∀ x y, x ≠ y → E x + E y ≠ 0 →
       (∃ r ∈ S, r i = x ∧ r j = y) ∨ (∃ r ∈ S, r j = x ∧ r i = y))
-    (x : I) (hi : 4*visits S x i ≤ p) (hj : 4*visits S x j ≤ p) :
+    (x : I) (hi : q*visits S x i ≤ p) (hj : q*visits S x j ≤ p) :
     E x = 0 := by
   by_contra bad
   let U := (S.filter fun r => r i = x).image fun r => r j
@@ -59,7 +67,7 @@ lemma light_pair {p : ℕ} (hp : 7 ≤ p) (size : Fintype.card I = p+1)
   let P := (univ.erase x) \ (U ∪ V)
   have uc : U.card ≤ visits S x i := card_image_le
   have vc : V.card ≤ visits S x j := card_image_le
-  have big : p ≤ 2*P.card := by
+  have big : p ≤ P.card + visits S x i + visits S x j := by
     have h : (univ.erase x).card ≤ P.card + (U ∪ V).card := by
       apply le_trans _ (card_union_le _ _)
       apply card_le_card
@@ -93,24 +101,30 @@ lemma light_pair {p : ℕ} (hp : 7 ≤ p) (size : Fintype.card I = p+1)
   have l : L.card ≤ S.card := card_image_le
   have r : R.card ≤ S.card := card_image_le
   have h1 : P.card*P.card ≤ 2*S.card + P.card := by omega
-  have h2 : 4 ≤ P.card := by omega
-  nlinarith only [h1,Nat.mul_le_mul big big,few,Nat.mul_le_mul_right P.card h2,
-    show 0 < P.card by omega]
+  rcases few with ⟨rfl,rfl,a⟩|⟨rfl,rfl,large,a⟩
+  · have b : p ≤ 2*P.card := by omega
+    have h2 : 4 ≤ P.card := by omega
+    nlinarith only [h1,Nat.mul_le_mul b b,a,Nat.mul_le_mul_right P.card h2,
+      show 0 < P.card by omega]
+  · have b : p ≤ 3*P.card := by omega
+    have h2 : 14 ≤ P.card := by omega
+    nlinarith only [h1,Nat.mul_le_mul b b,a,Nat.mul_le_mul_right P.card h2,
+      show 0 < P.card by omega]
 
 variable {p : ℕ} [hp : Fact p.Prime] [CharP K p]
 local notation "D" => Option (ZMod p)
 
 /-- Below quadratic support every light cell has a prescribed value. -/
-theorem light_rigidity (h : 7 ≤ p) {a b : D} (ab : a ≠ b)
+theorem light_rigidity {q m : ℕ} (h : 7 ≤ p) {a b : D} (ab : a ≠ b)
     {B Y : Matrix D D K} (nb : B.det ≠ 0) (by' : B * Y = 1)
     (S : Finset (Perm D)) (all : ∀ r, placed (couple a b 1 B r) ≠ 0 → r ∈ S)
-    (few : 16*S.card < p*p) (x i : D) (hi : 4*visits S x i ≤ p) :
+    (few : SparseSize p q m S.card) (x i : D) (hi : q*visits S x i ≤ p) :
     (W a b a b b a : K) - 2*(M a b a b : K) + 4*(M a b a b : K)*(B x i * Y i x) = 0 := by
   let F := fun y j => (W a b a b b a : K) - 2*(M a b a b : K) +
     4*(M a b a b : K)*(B y j * Y j y)
   have sz : Fintype.card D = p+1 := by simp [ZMod.card]
   have odd : 2 < p := by omega
-  have pair (r s : D) (rs : r ≠ s) (hr : 4*visits S x r ≤ p) (hs : 4*visits S x s ≤ p) :
+  have pair (r s : D) (rs : r ≠ s) (hr : q*visits S x r ≤ p) (hs : q*visits S x s ≤ p) :
       F x r + F x s = 0 := by
     refine light_pair h sz (odd_ne K odd) S few (fun y => F y r + F y s) r s ?_ x hr hs
     intro y z yz ne
@@ -121,9 +135,12 @@ theorem light_rigidity (h : 7 ≤ p) {a b : D} (ab : a ≠ b)
     apply ne
     unfold F
     linear_combination 4 * e
-  let H := univ.filter fun t => p < 4*visits S x t
-  have small : 4*H.card < p := (light_lines h S few).1 x
-  have can (U : Finset D) (hu : U.card ≤ 2) : ∃ j, j ∉ U ∧ 4*visits S x j ≤ p := by
+  let H := univ.filter fun t => p < q*visits S x t
+  have num : m*q*S.card < p*p ∧ 4 ≤ m := by
+    rcases few with ⟨rfl,rfl,a⟩|⟨rfl,rfl,_,a⟩ <;> omega
+  have small : 4*H.card < p :=
+    lt_of_le_of_lt (Nat.mul_le_mul_right H.card num.2) ((light_lines S num.1).1 x)
+  have can (U : Finset D) (hu : U.card ≤ 2) : ∃ j, j ∉ U ∧ q*visits S x j ≤ p := by
     obtain ⟨j,_,hj⟩ := exists_mem_notMem_of_card_lt_card
       (show (U ∪ H).card < (univ : Finset D).card by
         rw [card_univ,sz]; have := card_union_le U H; omega)
@@ -171,11 +188,11 @@ theorem spread_veto (h : 7 ≤ p) {a b : D} (ab : a ≠ b)
     apply (mem_filter.mp hi).2
     apply (eq_div_iff nz).2
     have e := light_rigidity h ab ne inv S (fun r hr => mem_filter.mpr ⟨mem_univ _,hr⟩)
-      few x i light
+      (show SparseSize p 4 4 S.card from .inl ⟨rfl,rfl,few⟩) x i light
     unfold c m
     linear_combination e
   exact (not_lt_of_ge ((hx (-c/m)).trans (Nat.mul_le_mul_left 4 (card_le_card sub))))
-    ((light_lines h S few).1 x)
+    ((light_lines (m:=4) (q:=4) S few).1 x)
 
 end PrimeRota.Two
 
