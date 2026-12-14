@@ -20,10 +20,10 @@ lemma small_tilts (hn : 29 ≤ n) (hd : 1/2 ≤ density C) (k : ℕ) :
     unfold density at hd
     linarith
   have f := mul_le_mul_of_nonneg_left
-    (mul_le_mul a (pow_le_one₀ (by norm_num : (0:ℚ) ≤ 5/9) (by norm_num) k)
+    (mul_le_mul a (show (5/9:ℚ)^k ≤ 1 from pow_le_one₀ (by norm_num) (by norm_num))
       (pow_nonneg (by norm_num) _) (by norm_num)) (sq_nonneg (C.card : ℚ))
   have g := mul_le_mul_of_nonneg_left
-    (mul_le_mul v (pow_le_one₀ (by norm_num : (0:ℚ) ≤ 3/5) (by norm_num) k)
+    (mul_le_mul v (show (3/5:ℚ)^k ≤ 1 from pow_le_one₀ (by norm_num) (by norm_num))
       (pow_nonneg (by norm_num) _) (div_nonneg (Nat.cast_nonneg _) (by norm_num))) (Nat.cast_nonneg (α := ℚ) C.card)
   unfold U V
   linarith only [f,g]
@@ -115,7 +115,7 @@ theorem finite_signed (h : Trifferent C) (hn : 29 ≤ n) (hd : 1/2 ≤ density C
   have eq : (24/29:ℚ)^n * (14/9:ℚ)^n = (112/87:ℚ)^n := by rw [← mul_pow]; norm_num
   rw [mul_assoc ((n * (5/14:ℚ) - 4) * (C.card : ℚ)^2),eq] at low
   apply (mul_le_mul_iff_right₀ (pow_pos (by norm_num : (0:ℚ) < 3) n)).mp
-  linarith only [low,high,dh,f,g1,g2,congrArg (fun x : ℚ => total n*x) g3,congrArg (fun x : ℚ => n*x) g1,
+  linarith only [low,high,dh,f,g1,g2,g4,congrArg (fun x : ℚ => total n*x) g3,congrArg (fun x : ℚ => n*x) g1,
     congrArg (fun x : ℚ => n*x) g2,congrArg (fun x : ℚ => n*x) g4]
 
 theorem signed_coeff (n : ℕ) (hn : 29 ≤ n) (hu : n ≤ 38) :
