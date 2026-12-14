@@ -19,7 +19,7 @@ structure Grid (x : Fin 11 → ℕ) (y : Fin 11 → ℝ) : Prop where
 noncomputable def side (s : Bool) (u : ℝ) : ℝ := if s then 90000 - u else u
 
 theorem opp (s : Bool) (u : ℝ) : side (!s) u = 90000 - side s u := by
-  cases s <;> simp [side] <;> ring
+  cases s <;> simp [side]
 
 def Cap (s : Bool) (u : ℝ) (n : ℕ) : Prop := side s u ≤ n
 

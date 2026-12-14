@@ -15,3 +15,5 @@ done
 
 export LEAN_PATH="$PWD${LEAN_PATH:+:$LEAN_PATH}"
 lake env lean -DwarningAsError=true -o Rules.olean Rules.lean
+node certificates.js > Profiles.lean
+time lake env lean -s65536 -DwarningAsError=true -o Profiles.olean Profiles.lean
