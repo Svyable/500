@@ -10,7 +10,7 @@ def Good (P : ℕ → Prop) (a b : ℕ) (H : Finset ℕ) (z : ℕ) : Prop :=
   b * toll H (fun t => ¬ P (z+t)) ≤ a * H.card
 
 /-- A finite palette of patterns. Some single pattern must recur cofinally. -/
-private theorem recur (T : Finset ℕ) (R : Finset ℕ → ℕ → Prop)
+theorem grid_recur (T : Finset ℕ) (R : Finset ℕ → ℕ → Prop)
     (h : ∀ N : ℕ, ∃ z ≥ N, ∃ S ⊆ T, R S z) :
     ∃ S ⊆ T, ∀ N : ℕ, ∃ z ≥ N, R S z := by
   by_contra! hn
@@ -24,7 +24,7 @@ private theorem recur (T : Finset ℕ) (R : Finset ℕ → ℕ → Prop)
   obtain ⟨z,hz,S,hs,hr⟩ := h (T.powerset.sup f)
   exact hf S hs z ((le_sup (f := f) (mem_powerset.mpr hs)).trans hz) hr
 
-private theorem dense {T : Finset ℕ} (ht : 0 < T.card)
+theorem grid_dense {T : Finset ℕ} (ht : 0 < T.card)
     (f : ℕ → ℕ) (c : ℕ) (h : (∑ i ∈ T, f i) ≤ T.card*c) :
     T.card < (c+2) * (T.filter (fun i => f i ≤ c)).card := by
   let U := T.filter (fun i => f i ≤ c)
@@ -81,10 +81,10 @@ theorem TailRate.stencil {P : ℕ → Prop} {a b : ℕ} (tail : TailRate P a b)
       unfold f
       rw [← Finset.mul_sum]
       exact (Nat.mul_le_mul_left _ (packed_toll hi 0 T (show packed 0 q T H ⊆ A from Subset.rfl) bad)).trans hcost
-    refine ⟨z,hz,T.filter (fun i => f i ≤ a*H.card),filter_subset _ _,dense ht f _ sum,?_⟩
+    refine ⟨z,hz,T.filter (fun i => f i ≤ a*H.card),filter_subset _ _,grid_dense ht f _ sum,?_⟩
     intro i hi'
     simpa only [Good, f, bad, startAt, Nat.zero_add, Nat.add_assoc] using (mem_filter.mp hi').2
-  obtain ⟨S,hs,hS⟩ := recur T R ex
+  obtain ⟨S,hs,hS⟩ := grid_recur T R ex
   obtain ⟨z,_,hsize,_⟩ := hS 0
   refine ⟨S,hs,hsize,?_⟩
   intro N

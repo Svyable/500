@@ -24,17 +24,31 @@ test "$(git -C "$mathlib" rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 cp "$base"/{Completion,Patterns,Window,Atlas,Intervals,Gain,Bitmap}.lean "$src"/{Selection,Growth,Blocks,Square,Templates,Universal,Rich,PrimeMask}.lean "$out/"
-cp "$src"/{Rate,Cubes,Recurrence,Consequences,Results}.lean "$out/"
+cp "$src"/{Rate,Cubes,Recurrence,Consequences,Tower,Sequence,SinglePrime,Model,Boundary,Results}.lean "$out/"
 g++ -O3 -std=c++17 -Wall -Wextra -Werror "$src/check_crest.cpp" -o "$out/check_crest"
 "$out/check_crest" < "$src/omissions.txt"
 python3 -O "$src/emit.py" "$out/Crest.lean"
 cd "$out"
 export LEAN_PATH="$out:$LEAN_PATH"
-modules=(Completion Patterns Window Atlas Intervals Gain Selection Growth Blocks Square Templates Universal Rich Rate Cubes Recurrence Consequences Bitmap PrimeMask Crest Results)
+modules=(Completion Patterns Window Atlas Intervals Gain Selection Growth Blocks Square Templates Universal Rich Rate Cubes Recurrence Consequences Tower Sequence SinglePrime Model Boundary Bitmap PrimeMask Crest Results)
 cat > Report.lean <<'LEAN'
 import Crest
 import Rate
 import Results
+import Model
+#print axioms PrimePatterns.Crest.frontier
+#print axioms PrimePatterns.Selection.uniform_loss
+#print axioms PrimePatterns.Selection.both_directions
+#print axioms PrimePatterns.Crest.one_sequence_dichotomy
+#print axioms PrimePatterns.Selection.single_rate
+#print axioms PrimePatterns.Selection.Transfers.grid
+#print axioms PrimePatterns.Selection.tower_exists
+#print axioms PrimePatterns.Selection.prime_sequence
+#print axioms PrimePatterns.Selection.finite_rates
+#print axioms PrimePatterns.Selection.complete_target
+#print axioms PrimePatterns.Selection.Complete.stencil
+#print axioms PrimePatterns.Selection.sharp_model
+#print axioms PrimePatterns.Selection.prime_envelope
 #print axioms PrimePatterns.Crest.surplus
 #print axioms PrimePatterns.Crest.loss
 #print axioms PrimePatterns.Crest.one_shift
@@ -63,7 +77,7 @@ for mod in "${modules[@]}"; do
   lean -j1 -s65536 -DwarningAsError=true -o "$mod.olean" "$mod.lean" | tee "$mod.log"
 done
 mapfile -t names < <(sed -n 's/^#print axioms //p' Report.lean)
-test "${#names[@]}" -eq 16
+test "${#names[@]}" -eq 29
 for name in "${names[@]}"; do
   grep -Fxq "'$name' depends on axioms: [propext, Classical.choice, Quot.sound]" Report.log ||
   grep -Fxq "'$name' depends on axioms: [propext, Quot.sound]" Report.log ||

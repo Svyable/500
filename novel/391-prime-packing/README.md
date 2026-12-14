@@ -1,9 +1,11 @@
 # Atlas 391 · Prime tuples in short intervals
 
-[Recurrent windows](RECURRENCE.md) gives the exact miss-rate criterion,
-a 136,054-point certificate with surplus 3,550 and the conditional
-1/39 theorem for recurring patterns of disjoint windows. Run
-`bash recurrent.sh` for this extension.
+[Recurrent windows](RECURRENCE.md) proves a two-sided result for one
+sequence of short admissible sets. For any rate below 7,677/290,694,
+every sufficiently large set requires a higher deletion rate to meet
+the interval bounds. Under the 1/38 prime-hit hypothesis, disjoint
+violations of #391 by at least 28 primes would recur in every finite
+cube dimension. Run `bash recurrent.sh` to check the proofs.
 
 ## Earlier results
 

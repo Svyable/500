@@ -96,8 +96,9 @@ natural numbers. The finite surplus fraction rises to
 arbitrarily many disjoint violations of #391 by at least two primes.
 That tolerance is an open hypothesis.
 
-[Recurrent windows](novel/391-prime-packing/RECURRENCE.md) proves an
-exact miss-rate criterion for arbitrary target sets. The finite surplus
-reaches 3,550/136,054. Under the specified 1/39 prime-hit assumption,
-violations by at least 62 primes would recur in Hilbert cubes of every
-finite dimension. The hypothesis and #391 remain open.
+[Recurrent windows](novel/391-prime-packing/RECURRENCE.md) reduces the
+prime-hit test to one sequence of short admissible sets and proves a
+uniform deletion bound below 7,677/290,694. At a 1/38 miss rate,
+violations by at least 28 primes would recur in Hilbert cubes of every
+finite dimension. At 1/39 the excess rises to 224.
+The hypothesis and #391 remain open.
