@@ -18,11 +18,10 @@ private theorem separate_blocks {B : TestSeq} {i j a : ℕ} (ha : a ∈ B i) (h 
     intro l hl
     induction l, hl using Nat.le_induction with
     | base => exact le_rfl
-    | succ l _ ih => rw [baseAt B (l+1)]; omega
+    | succ l _ ih => exact ih.trans ((Nat.le_add_right _ ((B l).sup id)).trans (Nat.le_add_right _ 13))
   have he : a ≤ (B i).sup id := le_sup (f := id) ha
   apply le_trans _ (hm j h)
-  rw [baseAt B (i+1)]
-  omega
+  exact Nat.add_le_add_right (Nat.add_le_add_left he _) 13
 
 private theorem localize {B : TestSeq} {i a d : ℕ} (ha : a ∈ B i) (hd : d < 13)
     (h : mosaic B (baseAt B i+a+d)) : a+d ∈ B i := by
