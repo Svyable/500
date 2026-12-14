@@ -271,6 +271,7 @@ theorem kept_exc (U : Finset α) (H : Finset β) (k : Nat)
     exact False.elim (Finset.disjoint_left.mp hab.1 hm hx)
   · exact h
 
+omit [DecidableEq α] in
 theorem top_two_kept (U : Finset α) (H W : Finset β) (k : Nat)
     {z a b : Edge α β} (hz : Top H W z) (ha : Kept U H k a)
     (hb : Kept U H k b) (hza : Disj z a) (hzb : Disj z b) (hab : Disj a b) :
