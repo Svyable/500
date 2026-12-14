@@ -161,7 +161,7 @@ variable {p : ℕ} [hp : Fact p.Prime]
 local notation "D" => Option (ZMod p)
 variable [CharP K p]
 
-omit [CharP K p] in
+omit hp [CharP K p] in
 /-- Sign ratios force the second signed moment to be symmetric. -/
 lemma sign_g_symm {B Y : Matrix D D K} (flat : Flat B Y)
     (sign : ∀ x y i j, ratio B Y x y i j = 1 ∨ ratio B Y x y i j = -1)
@@ -262,8 +262,11 @@ theorem flat_sign_pair_scores (h : 5 ≤ p) {a b : D} (ab : a ≠ b)
     rintro ⟨x,y⟩ hxy
     have xy : x ≠ y := (mem_offDiag.mp hxy).2.2
     by_contra absent
-    have z := blank_two ab ab nb by' (fun r hr e f => absent
-      (mem_image.mpr ⟨r,mem_filter.mpr ⟨mem_univ _,hr⟩,by simp [e,f]⟩)))
+    have z : placed (grid a b a b (proj B Y x) (proj B Y y)) = 0 := by
+      apply blank_two ab ab nb by'
+      intro r hr e f
+      apply absent
+      exact mem_image.mpr ⟨r,mem_filter.mpr ⟨mem_univ _,hr⟩,Prod.ext e f⟩
     have q := two_slots odd ab ab xy by'
     dsimp only at q
     rw [z,flat,flat,flat,flat,sign_g_symm flat sign x y a b] at q
@@ -273,8 +276,9 @@ theorem flat_sign_pair_scores (h : 5 ≤ p) {a b : D} (ab : a ≠ b)
   have sz : Fintype.card D = p+1 := by simp [ZMod.card]
   rw [offDiag_card,card_univ,sz] at cs
   have eq : (p+1)*(p+1) = (p+1)*p+(p+1) := by ring
-  rw [eq,Nat.add_sub_cancel] at cs
-  exact cs
+  rw [eq] at cs
+  change (p+1)*p ≤ S.card
+  omega
 
 /-- Every flat sign-ratio transition has at least four times p supported
 second moves, regardless of the two-slot coefficient. -/
