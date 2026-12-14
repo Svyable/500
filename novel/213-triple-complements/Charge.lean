@@ -44,47 +44,70 @@ theorem shift_pay (s : Finset α) (hs : 5 ≤ s.card) (v : α → ℤ) (hv : ∀
     · exact mul_nonneg (by omega) (by omega)
   linarith only [shift_sum s v,iden,t,h,sq]
 
-/-- One positive vertex charge eliminates the entire matching surplus.
-The remaining vertex charges cost at most five pairs in total. -/
-theorem charged (s : Finset α) (hs : 5 ≤ s.card)
+private theorem uniform_calc (m t z k p : ℤ) (hm : 6 ≤ m) (ht : 0 ≤ t)
+    (hk : k = 0 ∨ k = 1) (hn : 0 < z)
+    (hz : z = 2*t + m*k)
+    (hf : 2*p = 2*(m-1)*t + m*k*(m*k-1)) : m/2 + 2*z ≤ p + 3 := by
+  have d : 2*(m/2) ≤ m := by omega
+  rcases hk with rfl|rfl
+  · have h := mul_nonneg (show 0 ≤ m-3 by omega) (show 0 ≤ t-1 by omega)
+    nlinarith only [h,hm,hz,hf,d]
+  · have h := mul_nonneg (show 0 ≤ m-3 by omega) ht
+    nlinarith only [h,hm,hz,hf,d,mul_nonneg (sub_nonneg.mpr hm) (show 0 ≤ m by omega)]
+
+private theorem uniform (s : Finset α) (hs : 6 ≤ s.card)
+    (v : α → ℤ) (hv : ∀ i, 0 ≤ v i) (nz : ∃ i ∈ s, 0 < v i)
+    (same : ¬ mixed s (fun i => v i % 2)) :
+    (s.card:ℤ)/2 + 2*(∑ i ∈ s, v i) ≤ pairs s (shift v) + 3 := by
+  obtain ⟨x,hx,hp⟩ := nz
+  have eq (j) (hj : j ∈ s) : v j % 2 = v x % 2 :=
+    Classical.byContradiction (fun h => same ⟨j,hj,x,hx,h⟩)
+  have eq' := sum_eq_card_nsmul eq
+  rw [nsmul_eq_mul] at eq'
+  have iden : ∑ i ∈ s, v i = 2*(∑ i ∈ s, v i / 2) + ∑ i ∈ s, v i % 2 := by
+    rw [mul_sum,← sum_add_distrib]
+    exact sum_congr rfl (fun i _ => by omega)
+  have t (i) : 0 ≤ v i / 2 := by have := hv i; omega
+  have f := shift_sum s v
+  rw [eq'] at f iden
+  have nz' := single_le_sum (f := v) (fun i _ => hv i) hx
+  exact uniform_calc _ _ _ _ _ (by omega) (sum_nonneg (fun i _ => t i))
+    (by omega) (hp.trans_le nz') iden f
+
+/-- Floor half of the two vertex charges onto each pair. Every triple
+of mixed parity now has a stricter cap, which kills the matching surplus. -/
+theorem charged (s : Finset α) (hs : 6 ≤ s.card)
     (f : Finset α → ℤ) (v : α → ℤ) (hv : ∀ i, 0 ≤ v i)
     (cap : ∀ i ∈ s, ∀ j ∈ s, ∀ k ∈ s, i ≠ j → i ≠ k → j ≠ k →
       f {i,j} + f {i,k} + f {j,k} + v i + v j + v k ≤ 1) :
-    pairs s f + 2 * (∑ i ∈ s, v i) ≤ max ((s.card:ℤ)/2) 5 ∧
-    ((∃ i ∈ s, 0 < v i) → pairs s f + 2 * (∑ i ∈ s, v i) ≤ 5) := by
-  by_cases h : ∃ i ∈ s, 0 < v i
-  · obtain ⟨x,hx,hv'⟩ := h
-    let m := fun i => if i = x then (1:ℤ) else 0
-    let u := fun i => v i - m i
-    have hu (i) : 0 ≤ u i := by
-      dsimp [u,m]
-      split
-      · subst i; omega
-      · simpa using hv i
-    let g := fun e => f e + shift u e
-    have hh : ∀ i ∈ s, ∀ j ∈ s, ∀ k ∈ s, i ≠ j → i ≠ k → j ≠ k →
-        g {i,j} + g {i,k} + g {j,k} + m i + m j + m k ≤ 1 := by
-      intro i hi j hj k hk ij ik jk
-      have p := cap i hi j hj k hk ij ik jk
-      dsimp only [g]
-      rw [shift2 u ij,shift2 u ik,shift2 u jk]
-      dsimp only [u]
-      omega
-    have mm (i) : 0 ≤ m i := by unfold m; split <;> decide
-    have c := (triangle g m mm s (by omega) hh).2 ⟨x,hx,by simp [m]⟩
-    have eq : pairs s g = pairs s f + pairs s (shift u) := by simp [pairs,g,sum_add_distrib]
-    have us : ∑ i ∈ s, u i = (∑ i ∈ s, v i)-1 := by simp [u,m,sum_sub_distrib,hx]
-    have := shift_pay s hs u hu
-    constructor
-    · exact le_trans (by omega : pairs s f + 2 * (∑ i ∈ s, v i) ≤ 5) (le_max_right _ _)
-    · intro _; omega
-  · have e : ∑ i ∈ s, v i = 0 := by
+    pairs s f + 2 * (∑ i ∈ s, v i) ≤ (s.card:ℤ)/2 ∧
+    ((∃ i ∈ s, 0 < v i) → pairs s f + 2 * (∑ i ∈ s, v i) ≤ 3) := by
+  let g := fun e => f e + shift v e
+  let u := fun i => v i % 2
+  have h : ∀ i ∈ s, ∀ j ∈ s, ∀ k ∈ s, i ≠ j → i ≠ k → j ≠ k →
+      g {i,j} + g {i,k} + g {j,k} + cut u i j k ≤ 1 := by
+    intro i hi j hj k hk ij ik jk
+    have p := cap i hi j hj k hk ij ik jk
+    dsimp only [g,cut,u]
+    rw [shift2 v ij,shift2 v ik,shift2 v jk]
+    split <;> omega
+  obtain ⟨plain,strict⟩ := triangle g u s (by omega) h
+  have eq : pairs s g = pairs s f + pairs s (shift v) := by simp [pairs,g,sum_add_distrib]
+  by_cases nz : ∃ i ∈ s, 0 < v i
+  · have l : pairs s f + 2 * (∑ i ∈ s, v i) ≤ 3 := by
+      by_cases mix : mixed s u
+      · have := strict mix
+        have := shift_pay s (by omega) v hv
+        omega
+      · have := uniform s hs v hv nz mix
+        omega
+    exact ⟨by omega,fun _ => l⟩
+  · have z : ∑ i ∈ s, v i = 0 := by
       apply sum_eq_zero
       intro i hi
-      have := hv i
-      exact le_antisymm (le_of_not_gt (fun l => h ⟨i,hi,l⟩)) this
-    have := (triangle f v hv s (by omega) cap).1
-    exact ⟨le_trans (by omega : pairs s f + 2 * (∑ i ∈ s, v i) ≤ (s.card:ℤ)/2)
-      (le_max_left _ _), fun t => (h t).elim⟩
+      exact le_antisymm (le_of_not_gt (fun ht => nz ⟨i,hi,ht⟩)) (hv i)
+    have t : 0 ≤ pairs s (shift v) := sum_nonneg (fun e _ =>
+      Int.ediv_nonneg (sum_nonneg (fun i _ => hv i)) (by decide))
+    exact ⟨by omega,fun t => (nz t).elim⟩
 
 end Atlas213

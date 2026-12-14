@@ -17,7 +17,7 @@ private theorem choose3 (m : ℕ) (h : 6 ≤ m) : 3*m ≤ m.choose 3 := by
 
 variable {α : Type} [DecidableEq α]
 
-theorem roman (s : Finset α) (hs : 10 ≤ s.card) (a : ℤ) (F : MatrixCounts α)
+theorem roman (s : Finset α) (hs : 6 ≤ s.card) (a : ℤ) (F : MatrixCounts α)
     (ok : Free s a F) : ((s.card:ℤ)-3)*gain s F + cols s F ≤ budget s a := by
   have up : ∑ t ∈ s.powersetCard 3, cols t F ≤ ∑ _t ∈ s.powersetCard 3, (3*a+1) :=
     sum_le_sum ok.2

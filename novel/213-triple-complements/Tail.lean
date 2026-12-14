@@ -3,7 +3,7 @@ open Finset
 namespace Atlas213
 variable {α : Type} [DecidableEq α]
 
-theorem last_bound (s : Finset α) (hs : 10 ≤ s.card) (a : ℤ) (F : MatrixCounts α)
+theorem last_bound (s : Finset α) (hs : 6 ≤ s.card) (a : ℤ) (F : MatrixCounts α)
     (ok : Free s a F) : gain s F + cols s F ≤ budget s a := by
   have up : ∑ t ∈ s.powersetCard 3, cols t F ≤ ∑ _t ∈ s.powersetCard 3, (3*a+1) :=
     sum_le_sum ok.2
@@ -22,7 +22,7 @@ theorem last_bound (s : Finset α) (hs : 10 ≤ s.card) (a : ℤ) (F : MatrixCou
     · omega
   linarith only [mul_le_mul_of_nonneg_right b (ok.1 e)]
 
-theorem last_build (s : Finset α) (hs : 10 ≤ s.card) (a : ℤ) (ha : 0 ≤ a)
+theorem last_build (s : Finset α) (hs : 6 ≤ s.card) (a : ℤ) (ha : 0 ≤ a)
     (n : ℤ) (hn : budget s a ≤ n) :
     ∃ F : MatrixCounts α, Free s a F ∧ cols s F = n ∧ gain s F = budget s a - n := by
   obtain ⟨e,sub,sz⟩ := exists_subset_card_eq (show 4 ≤ s.card by omega)

@@ -79,9 +79,9 @@ theorem matching (s : Finset α) :
       simp only [pairs,sum_const_zero]
       omega
 
-theorem offset (s : Finset α) (hs : 10 ≤ s.card) (a : ℤ) (F : MatrixCounts α)
+theorem offset (s : Finset α) (hs : 6 ≤ s.card) (a : ℤ) (F : MatrixCounts α)
     (ok : Free s a F) :
-    gain s F ≤ peak s a ∧ gain s F ≤ max (cols s F) (base s a + 5) := by
+    gain s F ≤ peak s a ∧ gain s F ≤ max (cols s F) (base s a + 3) := by
   obtain ⟨M,_,_,tri,sz⟩ := matching s
   let f := fun e => F e - a + F ∅ * M e
   let v := fun i => F {i}
@@ -102,22 +102,21 @@ theorem offset (s : Finset α) (hs : 10 ≤ s.card) (a : ℤ) (F : MatrixCounts 
   have h := charged s (by omega) f v (fun i => ok.1 {i}) cap
   obtain ⟨p,q⟩ := small s F ok.1
   have u := ok.1 ∅
-  have m : 5 ≤ (s.card:ℤ)/2 := by omega
+  have m : 3 ≤ (s.card:ℤ)/2 := by omega
   have l := mul_le_mul_of_nonneg_left m u
   have up := h.1
-  rw [max_eq_left m] at up
   unfold v at *
   unfold peak
   constructor
   · linarith only [up,cost,p,l,u]
   · by_cases w : ∃ i ∈ s, 0 < F {i}
-    · exact le_trans (by linarith only [h.2 w,cost,p,l,u] : gain s F ≤ base s a + 5) (le_max_right _ _)
+    · exact le_trans (by linarith only [h.2 w,cost,p,l,u] : gain s F ≤ base s a + 3) (le_max_right _ _)
     have z : ∑ i ∈ s, F {i} = 0 := sum_eq_zero (fun i hi =>
       le_antisymm (le_of_not_gt (fun ht => w ⟨i,hi,ht⟩)) (ok.1 _))
     by_cases b : F ∅ = 0
     · exact le_trans (by omega : gain s F ≤ cols s F) (le_max_left _ _)
     · have r := mul_le_mul_of_nonneg_right (show 1 ≤ F ∅ by omega)
         (show 0 ≤ (s.card:ℤ)/2 - 3 by omega)
-      exact le_trans (by linarith only [r,cost,p,up,z] : gain s F ≤ base s a + 5) (le_max_right _ _)
+      exact le_trans (by linarith only [r,cost,p,up,z] : gain s F ≤ base s a + 3) (le_max_right _ _)
 
 end Atlas213

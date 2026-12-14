@@ -45,25 +45,34 @@ theorem pair_three (x y z : α) (h : x ≠ y) (k : x ≠ z) (l : y ≠ z) (f : F
   rw [pairs_insert (by simp [h,k]), pair_pair y z l, sum_insert (by simpa using l),sum_singleton]
   ring
 
-theorem triangle (f : Finset α → ℤ) (v : α → ℤ) (hv : ∀ i, 0 ≤ v i)
+def mixed (s : Finset α) (v : α → ℤ) : Prop :=
+  ∃ i ∈ s, ∃ j ∈ s, v i ≠ v j
+
+def cut (v : α → ℤ) (i j k : α) : ℤ :=
+  if v i = v j ∧ v i = v k then 0 else 1
+
+omit [DecidableEq α] in
+private theorem nonneg (v : α → ℤ) (i j k : α) : 0 ≤ cut v i j k := by
+  unfold cut; split <;> decide
+
+/-- The surplus on a nonconstant cut is zero, even with signed weights. -/
+theorem triangle (f : Finset α → ℤ) (v : α → ℤ)
     (s : Finset α) (hs : 3 ≤ s.card)
     (cap : ∀ i ∈ s, ∀ j ∈ s, ∀ k ∈ s, i ≠ j → i ≠ k → j ≠ k →
-      f {i,j} + f {i,k} + f {j,k} + v i + v j + v k ≤ 1) :
-    2 * pairs s f ≤ s.card ∧ ((∃ i ∈ s, 0 < v i) → pairs s f ≤ 0) := by
+      f {i,j} + f {i,k} + f {j,k} + cut v i j k ≤ 1) :
+    2 * pairs s f ≤ s.card ∧ (mixed s v → pairs s f ≤ 0) := by
   induction s using Finset.strongInductionOn with
   | _ s ih =>
     by_cases h3 : s.card = 3
     · obtain ⟨x,y,z,h,k,l,rfl⟩ := card_eq_three.mp h3
       have p := cap x (by simp) y (by simp) z (by simp) h k l
-      have vx := hv x
-      have vy := hv y
-      have vz := hv z
       rw [pair_three x y z h k l]
       constructor
-      · linarith [hv x,hv y,hv z]
-      · rintro ⟨i,hi,vi⟩
-        simp only [mem_insert,mem_singleton] at hi
-        rcases hi with rfl|rfl|rfl <;> omega
+      · have := nonneg v x y z; omega
+      · rintro ⟨i,hi,j,hj,ne⟩
+        simp only [mem_insert,mem_singleton] at hi hj
+        unfold cut at p
+        grind
     by_cases h4 : s.card = 4
     · obtain ⟨x,y,z,w,h,k,l,r,t,u,rfl⟩ := card_eq_four.mp h4
       have p := cap x (by simp) y (by simp) z (by simp) h k r
@@ -72,15 +81,18 @@ theorem triangle (f : Finset α → ℤ) (v : α → ℤ) (hv : ∀ i, 0 ≤ v i
       have b := cap y (by simp) z (by simp) w (by simp) r t u
       rw [pairs_insert (by simp [h,k,l]), pair_three y z w r t u,
         sum_insert (by simp [r,t]),sum_insert (by simpa using u),sum_singleton]
-      have vx := hv x
-      have vy := hv y
-      have vz := hv z
-      have vw := hv w
+      have c1 := nonneg v x y z
+      have c2 := nonneg v x y w
+      have c3 := nonneg v x z w
+      have c4 := nonneg v y z w
       constructor
       · omega
-      · rintro ⟨i,hi,vi⟩
-        simp only [mem_insert,mem_singleton] at hi
-        rcases hi with rfl|rfl|rfl|rfl <;> omega
+      · rintro ⟨i,hi,j,hj,ne⟩
+        simp only [mem_insert,mem_singleton] at hi hj
+        have aux : cut v x y z + cut v x y w + cut v x z w + cut v y z w ≥ 3 := by
+          unfold cut
+          grind
+        omega
     by_cases pos : ∃ x ∈ s, ∃ y ∈ s, x ≠ y ∧ 0 < f {x,y}
     · obtain ⟨x,hx,y,hy,ne,hp⟩ := pos
       let r := (s.erase x).erase y
@@ -93,8 +105,8 @@ theorem triangle (f : Finset α → ℤ) (v : α → ℤ) (hv : ∀ i, 0 ≤ v i
       have sm : r ⊂ s := ssubset_iff_of_subset sub |>.mpr ⟨x,hx,by simp [r]⟩
       obtain ⟨small,mark⟩ := ih r sm (by omega) (fun i hi j hj k hk =>
         cap i (sub hi) j (sub hj) k (sub hk))
-      have bound : (∑ k ∈ r, (f {x,k} + f {y,k} + v k)) ≤
-          ∑ _k ∈ r, (1 - f {x,y} - v x - v y) := by
+      have bound : (∑ k ∈ r, (f {x,k} + f {y,k} + cut v x y k)) ≤
+          ∑ _k ∈ r, (1 - f {x,y}) := by
         apply sum_le_sum
         intro k hk
         obtain ⟨ky,kx,_⟩ := show k ≠ y ∧ k ≠ x ∧ k ∈ s by simpa [r] using hk
@@ -105,30 +117,39 @@ theorem triangle (f : Finset α → ℤ) (v : α → ℤ) (hv : ∀ i, 0 ≤ v i
         rw [se, pairs_insert (by simp [ne,r]), pairs_insert (by simp [r]),
           sum_insert (by simp [r])]
         ring
-      have vx := hv x
-      have vy := hv y
-      have vr : 0 ≤ ∑ k ∈ r, v k := sum_nonneg (fun k _ => hv k)
+      have vr : 0 ≤ ∑ k ∈ r, cut v x y k := sum_nonneg (fun k _ => nonneg v x y k)
       have len : (3:ℤ) ≤ r.card := by omega
       have mult := mul_nonneg (show (0:ℤ) ≤ r.card - 1 by omega) (show 0 ≤ f {x,y}-1 by omega)
-      have loss : pairs s f + (r.card:ℤ)*(v x + v y) + (∑ k ∈ r, v k) ≤ pairs r f + 1 := by
+      have loss : pairs s f + (∑ k ∈ r, cut v x y k) ≤ pairs r f + 1 := by
         linarith only [eq,bound,mult]
       constructor
-      · have := mul_nonneg (show (0:ℤ) ≤ r.card by omega) (add_nonneg vx vy)
-        omega
-      · rintro ⟨i,hi,vi⟩
-        by_cases hi' : i ∈ r
-        · have m := mark ⟨i,hi',vi⟩
-          have w := single_le_sum (f := v) (fun k _ => hv k) hi'
-          have := mul_nonneg (show (0:ℤ) ≤ r.card by omega) (add_nonneg vx vy)
+      · omega
+      · intro ms
+        have splitS (i) (hi : i ∈ s) : i = x ∨ i = y ∨ i ∈ r := by
+          unfold r; simp only [mem_erase]; tauto
+        by_cases mr : mixed r v
+        · have m := mark mr
+          obtain ⟨i,hi,j,hj,ne⟩ := mr
+          have w (k) (hk : k ∈ r) := single_le_sum (f := cut v x y) (fun k _ => nonneg v x y k) hk
+          have one : 1 ≤ cut v x y i ∨ 1 ≤ cut v x y j := by unfold cut; grind
+          have := w i hi
+          have := w j hj
           omega
-        · have ex : 1 ≤ v x + v y := by
-            by_cases ix : i = x
-            · rw [ix] at vi; omega
-            by_cases iy : i = y
-            · rw [iy] at vi; omega
-            exact False.elim (hi' (mem_erase.mpr ⟨iy,mem_erase.mpr ⟨ix,hi⟩⟩))
-          have := mul_le_mul_of_nonneg_left ex (show (0:ℤ) ≤ r.card by omega)
-          linarith only [this,small,loss,vr,len]
+        · have eqc (k) (hk : k ∈ r) : cut v x y k = 1 := by
+            unfold cut
+            split
+            next e =>
+              have allSame (u) (hu : u ∈ s) : v u = v x := by
+                rcases splitS u hu with rfl|rfl|hu'
+                · rfl
+                · exact e.1.symm
+                · exact (show v u = v k from Classical.byContradiction fun ne => mr ⟨u,hu',k,hk,ne⟩).trans e.2.symm
+              obtain ⟨i,hi,j,hj,ne⟩ := ms
+              exact (ne ((allSame i hi).trans (allSame j hj).symm)).elim
+            next => rfl
+          have z := sum_eq_card_nsmul eqc
+          rw [nsmul_eq_mul,mul_one] at z
+          omega
     · have low : pairs s f ≤ 0 := by
         apply sum_nonpos
         intro e he
