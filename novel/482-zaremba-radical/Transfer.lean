@@ -1,6 +1,7 @@
 module
 
 public import LocalLift
+public import Mathlib.Data.Nat.Prime.Infinite
 public import Mathlib.Data.ZMod.Basic
 
 @[expose] public section
@@ -843,7 +844,7 @@ private theorem mirror {b S : ℕ} (hk : 2 ≤ k) (w : Tail k u (t*V))
     · exact val d m
     · omega
     · omega
-    · exact val d m
+    · exact valR d m
   let c := num C.reverse
   let z := (act C.reverse (0,1)).2
   let A := c*b+z*(t*R)
@@ -1132,7 +1133,6 @@ theorem prescribed_peak {j D x : ℕ} (hd : 0 < D) (hc : x.Coprime (t*D))
     have yr : Y*↑R = ↑V := by rw [← right,← mul_assoc,iy,one_mul]
     have ys : Y*↑s = -↑(k*(t*V)+u) := by
       have l := congrArg (fun a => Y*a) left
-      dsimp only at l
       unfold b at l
       rw [← mul_assoc,iy,one_mul,mul_neg,Nat.cast_add,Nat.cast_mul,Nat.cast_mul,
         mul_add,mul_left_comm Y (↑k : ZMod q),mul_left_comm Y (↑t : ZMod q),yr] at l
@@ -1142,5 +1142,168 @@ theorem prescribed_peak {j D x : ℕ} (hd : 0 < D) (hc : x.Coprime (t*D))
       ring
     exact forceDigit (A := B) (t := t) (k := k) (b := k*(t*V)+u) hv hq (by omega)
       (Nat.mul_le_mul ht hk) g h rfl (by unfold q b; ring) co Y sy yr ys
+
+/-- Signed affine forms with both coefficient magnitudes at most C. -/
+def SmallForm (C : ℕ) (X Z : ZMod q) : Prop :=
+  ∃ a b : ℕ, a ≤ C ∧ b ≤ C ∧
+    (Z = a*X+b ∨ Z = -(a*X+b) ∨ Z = a*X-b ∨ Z = -(a*X-b))
+
+/-- Includes all ratios of signed affine forms with invertible denominator. -/
+def Menu (C : ℕ) (X B : ZMod q) : Prop :=
+  ∃ Z : ZMod q, IsUnit Z ∧ SmallForm C X Z ∧ SmallForm C X (B*Z)
+
+private theorem pool {x : ℕ} (hp : x.Prime) (M : ℕ) :
+    ∃ D : ℕ, 0 < D ∧ ¬ x ∣ D ∧ ∀ n : ℕ, n ≤ M → ¬ x ∣ n → n ∣ D := by
+  induction M with
+  | zero =>
+    refine ⟨1,by decide,hp.not_dvd_one,?_⟩
+    intro n le nd
+    exact (nd (by rw [show n=0 by omega]; exact dvd_zero _)).elim
+  | succ M ih =>
+    obtain ⟨D,pos,nd,h⟩ := ih
+    by_cases f : x ∣ M+1
+    · refine ⟨D,pos,nd,?_⟩
+      intro n le ne
+      have : n ≠ M+1 := fun e => ne (e.symm ▸ f)
+      exact h n (by omega) ne
+    refine ⟨D*(M+1),Nat.mul_pos pos (by omega),fun e => (hp.dvd_mul.mp e).elim nd f,?_⟩
+    intro n le ne
+    by_cases a : n = M+1
+    · rw [a]; exact Nat.dvd_mul_left _ _
+    exact dvd_mul_of_dvd_left (h n (by omega) ne) _
+
+private theorem collapse {C x D : ℕ} (hq : 2 ≤ q) {X Z : ZMod q}
+    (large : C+2 ≤ x) (dq : D ∣ q)
+    (all : ∀ n : ℕ, n ≤ C*x+C → ¬ x ∣ n → n ∣ D)
+    (proj : ZMod.castHom dq (ZMod D) X = (x : ZMod D) ∨
+      ZMod.castHom dq (ZMod D) X = -(x : ZMod D))
+    (unit : IsUnit Z) (form : SmallForm C X Z) :
+    Z = 1 ∨ Z = -1 ∨ Z = X ∨ Z = -X := by
+  obtain ⟨a,b,ha,hb,h⟩ := form
+  let π := ZMod.castHom dq (ZMod D)
+  have test (n : ℕ) (bd : n ≤ C*x+C) (nd : ¬ x ∣ n)
+      (e : π Z = ↑n ∨ π Z = -↑n) : n = 1 := by
+    have u := unit.map π
+    have un : IsUnit (n : ZMod D) := by
+      rcases e with e|e
+      · rw [e] at u; exact u
+      · rw [e] at u; simpa using u.neg
+    exact ((ZMod.isUnit_iff_coprime _ _).mp un).eq_one_of_dvd (all n bd nd)
+  have small (n : ℕ) (l : n ≤ C) (p : 0 < n) : ¬ x ∣ n :=
+    fun d => by have := Nat.le_of_dvd p d; omega
+  by_cases z : b = 0
+  · subst b
+    simp only [Nat.cast_zero,add_zero,sub_zero] at h
+    have ua : IsUnit (a : ZMod q) := by
+      have m : IsUnit ((a : ZMod q)*X) := by
+        rcases h with e|e|e|e <;> rw [e] at unit <;> first | exact unit | simpa using unit.neg
+      exact isUnit_of_mul_isUnit_left m
+    have pos : 0 < a := by
+      by_contra! l
+      have cop := (ZMod.isUnit_iff_coprime _ _).mp ua
+      rw [show a=0 by omega,Nat.coprime_zero_left] at cop
+      omega
+    have one := ((ZMod.isUnit_iff_coprime _ _).mp ua).eq_one_of_dvd
+      ((all a (by omega) (small a ha pos)).trans dq)
+    subst a
+    simp only [Nat.cast_one,one_mul] at h
+    tauto
+  have bn := small b hb (by omega)
+  by_cases az : a = 0
+  · subst a
+    have one : b = 1 := by
+      apply test b (by omega) bn
+      simp only [Nat.cast_zero,zero_mul,zero_add,zero_sub,neg_neg] at h
+      rcases h with e|e|e|e <;> simp [e]
+    subst b
+    rcases h with e|e|e|e <;> simp [e]
+  have ax := Nat.le_mul_of_pos_left x (show 0 < a by omega)
+  have ux := Nat.mul_le_mul_right x ha
+  have plus : ¬ x ∣ a*x+b := fun d => bn ((Nat.dvd_add_iff_right (Nat.dvd_mul_left x a)).mp d)
+  have minus : ¬ x ∣ a*x-b := by
+    intro d
+    have e : x ∣ a*x-b+b := by rw [Nat.sub_add_cancel (by omega : b ≤ a*x)]; exact Nat.dvd_mul_left _ _
+    exact bn ((Nat.dvd_add_iff_right d).mp e)
+  have sp : π Z = ↑(a*x+b) ∨ π Z = -↑(a*x+b) ∨ π Z = ↑(a*x-b) ∨ π Z = -↑(a*x-b) := by
+    have ec : ((a*x-b : ℕ) : ZMod D) = (a : ZMod D)*x-b := by
+      rw [Nat.cast_sub (by omega : b ≤ a*x),Nat.cast_mul]
+    rw [ec,Nat.cast_add,Nat.cast_mul]
+    change π X = _ ∨ π X = _ at proj
+    rcases proj with p|p <;> rcases h with e|e|e|e <;>
+      rw [e] <;> simp only [map_neg,map_add,map_sub,map_mul,map_natCast,p] <;>
+      first | left; ring1 | right; left; ring1 | right; right; left; ring1 | right; right; right; ring1
+  rcases sp with e|e|e|e
+  · have := test _ (by omega : a*x+b ≤ C*x+C) plus (.inl e); omega
+  · have := test _ (by omega : a*x+b ≤ C*x+C) plus (.inr e); omega
+  · have := test _ (by omega : a*x-b ≤ C*x+C) minus (.inl e); omega
+  · have := test _ (by omega : a*x-b ≤ C*x+C) minus (.inr e); omega
+
+private theorem quotientCases {X Z B : ZMod q} (hz : IsUnit Z)
+    (d : Z = 1 ∨ Z = -1 ∨ Z = X ∨ Z = -X)
+    (n : B*Z = 1 ∨ B*Z = -1 ∨ B*Z = X ∨ B*Z = -X) :
+    (B = 1 ∨ B = -1) ∨ (B = X ∨ B = -X ∨ B*X = 1 ∨ B*X = -1) := by
+  have ca (a : ZMod q) (e : B*Z = a*Z) : B = a := by
+    obtain ⟨z,hz⟩ := hz
+    rw [← hz] at e
+    have eq := congrArg (fun x : ZMod q => x * ↑(z⁻¹)) e
+    simpa [mul_assoc] using eq
+  by_cases e : B = 1 ∨ B = -1
+  · exact .inl e
+  right
+  have p : B*Z ≠ Z := fun h => e (.inl (ca 1 (by rw [one_mul,h])))
+  have m : B*Z ≠ -Z := fun h => e (.inr (ca (-1) (by rw [neg_one_mul,h])))
+  rcases d with h|h|h|h <;> rw [h] at p m n <;>
+    simp only [mul_one,mul_neg,neg_neg,neg_eq_iff_eq_neg] at p m n <;> tauto
+
+/-- Uniform obstruction to all bounded-height ratios of affine forms at once. -/
+theorem menu_obstruction {j : ℕ} (hk : 2 ≤ k) (ht : 2 ≤ t)
+    (low : j*j+k*j*t < k*t*t) (hi : k*t*t < (j+1)*(j+1)+k*(j+1)*t)
+    (C N : ℕ) :
+    ∃ q A : ℕ, N < q ∧ 2 ≤ q ∧ 0 < A ∧ A < t*q ∧ A.Coprime (t*q) ∧
+      (∀ d ∈ quotients (t*q) A, d ≤ k) ∧
+      t*k+2*j ∈ quotients q (A%q) ∧
+      ∀ B : ℕ, 0 < B → B < q → B.Coprime q → Menu C (↑(A%q)) (↑B : ZMod q) →
+        ∃ d ∈ quotients q B, t*k+2*j ≤ d := by
+  obtain ⟨x,hx,hp⟩ := Nat.exists_infinite_primes (C+t+2)
+  obtain ⟨D,hd,nd,hD⟩ := pool hp (C*x+C)
+  have hc : x.Coprime (t*D) := hp.coprime_iff_not_dvd.mpr (fun h =>
+    (hp.dvd_mul.mp h).elim (fun l => by have := Nat.le_of_dvd (by omega : 0 < t) l; omega) nd)
+  obtain ⟨q,A,large,hq,_,ha,lt,cop,dig,W,sg,⟨dq,pr⟩,force⟩ :=
+    prescribed_peak hd hc hk ht low (N+t*k+2*j+2)
+  have co : (A%q).Coprime q := by
+    unfold Nat.Coprime
+    rw [← Nat.gcd_rec]
+    exact (cop.of_dvd_right (Nat.dvd_mul_left q t)).symm
+  have bl := Nat.mod_lt A (by omega : 0 < q)
+  have self : (↑(A%q) : ZMod q) = W ∨ (↑(A%q) : ZMod q) = -W := by
+    rcases sg with e|e <;> simp [e]
+  obtain ⟨d,m,g⟩ := force _ bl co (self.imp_right Or.inl)
+  have eq := le_antisymm (residue_upper hk hi hq ht ha lt cop dig d m) g
+  refine ⟨q,A,by omega,hq,ha,lt,cop,dig,eq ▸ m,?_⟩
+  intro B pos bq bu menu
+  obtain ⟨Z,uz,denF,numF⟩ := menu
+  have pj : ZMod.castHom dq (ZMod D) (↑(A%q)) = ↑x ∨
+      ZMod.castHom dq (ZMod D) (↑(A%q)) = -↑x := by
+    rcases self with e|e <;> simp [e,pr]
+  have gd := collapse hq (by omega : C+2 ≤ x) dq hD pj uz denF
+  have gn := collapse hq (by omega : C+2 ≤ x) dq hD pj
+    (((ZMod.isUnit_iff_coprime B q).mpr bu).mul uz) numF
+  rcases quotientCases uz gd gn with c|c
+  · by_contra! fail
+    have hgap := lower pos bq bu (k := t*k+2*j) (fun d h => (fail d h).le)
+    have sm := hgap 1 1 (by decide) (by omega) (by
+      rcases c with e|e
+      · left
+        apply (ZMod.natCast_eq_natCast_iff _ _ q).mp
+        simp [e]
+      · right
+        apply Nat.modEq_zero_iff_dvd.mpr
+        apply (ZMod.natCast_eq_zero_iff _ _).mp
+        simp [e])
+    rw [mul_one,mul_one] at sm
+    omega
+  · apply force B bq bu
+    rcases self with e|e <;> rw [e] at c <;>
+      simp only [mul_neg,neg_neg,neg_eq_iff_eq_neg] at c <;> tauto
 
 end ProofAtlas500.Transfer

@@ -12,7 +12,7 @@ lake exe cache get Mathlib.Data.Nat.Squarefree Mathlib.Data.Nat.Factorization.Ba
   Mathlib.Tactic.Ring Mathlib.Tactic.IntervalCases Mathlib.Tactic.Linarith \
   Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Data.ENat.Lattice \
   Mathlib.Data.Finset.Lattice.Fold Mathlib.Data.Finset.Max Mathlib.Data.Nat.GCD.Basic \
-  Mathlib.Data.ZMod.Basic Mathlib.Data.Nat.Fib.Basic
+  Mathlib.Data.ZMod.Basic Mathlib.Data.Nat.Fib.Basic Mathlib.Data.Nat.Prime.Infinite
 lake --wfail build Solution Sharp
 lake env bash replay.sh
 python3 replay.py
