@@ -10,6 +10,7 @@ No shift witnessing such a violation is supplied. Both prime subadditivity and t
 
 [Atlas 17 and the half threshold](THRESHOLD.md) characterizes exactly which fixed missed fractions allow a universal test to force pairs at distance two for every target set.
 [Finite deletion and universal tests](CUTOFF.md) extends the half threshold to every positive even gap and proves the sharp two-fifths cutoff for a family of asymmetric triples.
+[All three-point shapes](TRIPLES.md) gives the exact threshold for every pair of positive gaps when dilation is allowed.
 
 ## One sequence works for every target set
 
