@@ -4,6 +4,7 @@ public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.Tactic.FinCases
+public import Mathlib.Tactic.IntervalCases
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -139,12 +140,14 @@ theorem threeBoards_units (k : Fin 3) : IsUnit (threeBoards k) := by
   rw [Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero, Matrix.det_fin_two]
   fin_cases k <;> decide
 
+set_option linter.unusedTactic false in
 theorem test_mul (C : Matrix (Fin 2) (Fin 2) (ZMod 5)) (i : Fin 2)
     (k : Fin 3) (j : Fin 2) :
     (C * threeBoards k) i j = test (C i 0) (C i 1) k j := by
   rw [Matrix.mul_apply, Fin.sum_univ_two]
   unfold threeBoards test
   split <;> simp_all
+  all_goals ring
 
 theorem three_boards_not_simultaneously_unique :
     ∀ C : Matrix (Fin 2) (Fin 2) (ZMod 5), IsUnit C →
@@ -275,3 +278,35 @@ theorem rankTwo_all_pairs {K : Type*} [Field K]
 
 end RotaTwo
 #print axioms RotaTwo.rankTwo_all_pairs
+
+namespace RotaTwo
+open Matrix
+
+def UniversallyPinnableF5 (m : ℕ) : Prop :=
+  ∀ A : Fin m → Matrix (Fin 2) (Fin 2) (ZMod 5), (∀ i, IsUnit (A i)) →
+    ∃ C : Matrix (Fin 2) (Fin 2) (ZMod 5), IsUnit C ∧ ∀ i, ∃! σ, Placement (C * A i) σ
+
+local instance : Fact (Nat.Prime 5) := ⟨by decide⟩
+
+theorem universally_pinnable_F5_iff (m : ℕ) : UniversallyPinnableF5 m ↔ m ≤ 2 := by
+  constructor
+  · intro h
+    by_contra! hh
+    let A (i : Fin m) := threeBoards (if hi : i.val < 3 then ⟨i.val, hi⟩ else 0)
+    obtain ⟨C,hc,each⟩ := h A (fun _ => threeBoards_units _)
+    obtain ⟨k,hk⟩ := three_boards_not_simultaneously_unique C hc
+    apply hk
+    let i : Fin m := ⟨k.val, k.isLt.trans_le (by omega)⟩
+    have be : A i = threeBoards k := by
+      simp [A,i,k.isLt]
+    simpa only [be] using each i
+  · intro hm A hA
+    interval_cases m
+    · exact ⟨1,isUnit_one,fun i => Fin.elim0 i⟩
+    · obtain ⟨C,hc,h₁,_⟩ := rankTwo_all_pairs (A 0) (A 0) (hA 0) (hA 0)
+      exact ⟨C,hc,fun i => by fin_cases i; exact h₁⟩
+    · obtain ⟨C,hc,h₁,h₂⟩ := rankTwo_all_pairs (A 0) (A 1) (hA 0) (hA 1)
+      exact ⟨C,hc,fun i => by fin_cases i; exacts [h₁,h₂]⟩
+
+end RotaTwo
+#print axioms RotaTwo.universally_pinnable_F5_iff

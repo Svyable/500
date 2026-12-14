@@ -11,3 +11,5 @@ A board here is its square matrix of column-normal evaluations, and a final basi
 Local proof replay: Lean 4.33.1, Mathlib 0df444a360eaa60ab8c11dca51a86af692955474, warnings fatal, six standard-only axiom reports. Native CI uses the Lean/Mathlib pins in this folder. No priority claim.
 
 **Rank two is now exact.** `RotaTwo.rankTwo_all_pairs` constructs the PLU witness from the first nonzero pivot over any field and composes the adapter without a PLU premise. Together with the three explicit F₅ boards, the universal number of rank-two boards one can simultaneously pin is exactly two over F₅. Arbitrary rank still needs the general pivot witness.
+
+`RotaTwo.universally_pinnable_F5_iff` packages both directions into one exact theorem, for every menu size m (including 0): the universal final-basis pinning property is equivalent to m ≤ 2. A separate CI job replays the unmodified PLU donor on its original Lean 4.25 pin. This donor job does not by itself establish composition on our Lean 4.36 pin.
