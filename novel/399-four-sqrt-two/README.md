@@ -1,5 +1,40 @@
 # A finite 4√2 bound for trifferent codes
 
+## Finite correction from length 700
+
+[Rational.lean](Rational.lean) uses the subset-size moment below. Write
+$\mu=|C|(2/3)^n$, $t=1/\sqrt n$ and $r=4\sqrt2$. For $n\ge700$ we obtain
+
+$
+\sqrt n\,((n-16)\mu+16)\le r\left(n-4-\frac{8}{n-4}\right)
+$
+
+and the explicit consequence
+
+$
+\mu\le rt-16t^2+12rt^3-256t^4+184rt^5-4096t^6
+       +2912rt^7-65536t^8+46464rt^9.
+$
+
+The leading bound gives $\mu^2\le1/20$ and $\mu\le9/40$.
+Using $(405/464)^n\le1/10$ bounds the projection error by
+$(6/25)n(29/30)^n$. Its product with $n^4$ is at most 2048 by induction.
+For $E=(n-16)\mu^2+32\mu-32$, square completion gives
+$((n-16)\mu+16)^2=32(n-8)+(n-16)E$.
+The correction works because
+
+$
+32\left(((n-4)^2-8)^2-n(n-4)^2(n-8)\right)=2048
+$
+
+and $n(n-4)^2(n-16)\le n^4$. The second bound uses
+$8/(n-4)\ge8/n+32/n^2+128/n^3$ and $743424r\le1048576\sqrt n$.
+These coefficients describe a finite upper estimate. No claim of
+optimality, priority or a new exponential rate is made. The prior
+credits below apply. The original Comparator targets are unchanged.
+
+## Leading bound at shorter lengths
+
 [SizeMoment.lean](SizeMoment.lean) proves the strict leading bound for
 **every length at least 39**. For a subset of size $k$, charge the
 two geometric errors at $k/2$ and pay $512(1/8)^k$ for the small
