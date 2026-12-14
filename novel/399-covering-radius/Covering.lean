@@ -53,6 +53,7 @@ theorem packed_sound {C : List Nat} {k h p : Nat}
       have hi := hc.1.1
       have he : C.getD (p % 32) 0 = C[p % 32]'hi := by
         rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]
+        rfl
       have hm : C.getD (p % 32) 0 ∈ C := by
         rw [he]
         exact List.getElem_mem hi
