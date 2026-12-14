@@ -82,7 +82,7 @@ omit [Fintype I] [DecidableEq I] in
 lemma table_scale (O U T P C : ℤ) (m o u t e c : K)
     (ho : (O : K) = m*o) (hu : (U : K) = m*u) (ht : (T : K) = m*t)
     (he : (P : K) = m*e) (hc : (C : K) = m*c) (a b j : F) :
-    (table O U T P C a b j : K) = m * table o u t e c a b j := by
+    ((table O U T P C a b j : ℤ) : K) = m * table o u t e c a b j := by
   fin_cases a <;> fin_cases b <;> fin_cases j <;> simp [table,ho,hu,ht,he,hc]
 
 variable {p : ℕ} [hp : Fact p.Prime] [CharP K p]
