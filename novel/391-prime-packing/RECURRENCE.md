@@ -179,7 +179,10 @@ order. These alone reconstruct the set.
 
 [emit.py](emit.py) produces the Lean source for the data and the proofs.
 The code uses [Bitmap](../015-prime-patterns/Bitmap.lean) and
-[PrimeMask](PrimeMask.lean). The kernel counts set bits, checks that
+[PrimeMask](PrimeMask.lean). The kernel counts set bits in blocks of
+65,536. The lemma `weight_join` verifies both halves before adding their
+counts. Lean checks the second bitmap against the computed sieve and
+uses it to bound the prime count. The kernel also checks that
 no selected offset is zero or exceeds the width, and validates the
 omission witnesses. A composite sieve together with the checked
 omissions covers every index up to 290,694. Larger primes are automatic.
@@ -231,7 +234,7 @@ global optimality claim is made.
 
 ## Reproduction
 
-From this directory run `bash recurrent.sh` with elan, Python 3 and a
+From this directory run `bash recurrent.sh` with elan, Python 3.10+ and a
 C++17 compiler. It uses Lean 4.36.0 and Mathlib
 `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`. To inspect the generated
 module separately run `python3 emit.py Crest.lean`. It contains the

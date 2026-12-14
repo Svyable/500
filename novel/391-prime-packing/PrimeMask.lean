@@ -50,4 +50,20 @@ theorem from_mask {n x m mask : ℕ} (size : (points (2^n) x).card = m)
     simpa [Nat.testBit_mod_two_pow, Nat.testBit_two_pow_sub_one, prime_clear ds hp, hl] using ht
   · exact large_prime (by omega)
 
+private theorem empty_weight (n : ℕ) : weight n 0 = 0 := by
+  cases n <;> simp [weight]
+
+/-- Check two halves independently to bound the reduction's working set. -/
+theorem weight_join {n l r L R : ℕ} (x : ℕ)
+    (hl : weight n l = L) (hr : weight n r = R)
+    (lo : x % 2^(2^n) = l) (hi : x >>> 2^n = r) :
+    weight (n+1) x = L + R := by
+  subst l r
+  rw [weight]
+  split
+  · subst x
+    simp only [Nat.zero_mod, Nat.zero_shiftRight, empty_weight] at hl hr
+    omega
+  · rw [hl,hr]
+
 end PrimePatterns.Bitmap

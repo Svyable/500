@@ -74,7 +74,9 @@ export LEAN_PATH="$out:$LEAN_PATH"
 modules+=(Report)
 for mod in "${modules[@]}"; do
   echo "Checking $mod"
-  lean -j1 -s65536 -DwarningAsError=true -o "$mod.olean" "$mod.lean" | tee "$mod.log"
+  opts=()
+  if [[ $mod == Crest ]]; then opts+=(-DElab.async=false); fi
+  lean -j1 -s65536 -DwarningAsError=true "${opts[@]}" -o "$mod.olean" "$mod.lean" | tee "$mod.log"
 done
 mapfile -t names < <(sed -n 's/^#print axioms //p' Report.lean)
 test "${#names[@]}" -eq 29
