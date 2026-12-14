@@ -26,10 +26,24 @@ A surjective ring homomorphism to a field that detects units preserves invertibi
 | `prime_offline` | all | Offline iff R is local |
 | `prime_online` | odd | Online iff R is local |
 
-For example the tests apply to the integers localized at p and to the integers modulo pᵏ for k ≥ 1. The rank-three online case is outside the second theorem. The general equivalences leave the corresponding field questions intact.
+For example the tests apply to the integers localized at p and to the integers modulo pᵏ for k ≥ 1. The rank-three online case has a separate sharp criterion below. The general equivalences leave the corresponding field questions intact.
 
 ## Provenance and verification
 
 The online criterion was proposed in [#58](https://github.com/Svyable/500/pull/58). The fixed input above also proves necessity offline. For related positive results over local rings see Eren Ercan, [Linear saturation for Rota’s basis conjecture in every rank, and two copies in almost every even rank](https://arxiv.org/abs/2612.11180), §2. No priority claim is made.
 
 Run `bash novel/476-prime-successor/check.sh` from the repository root. The script checks the four declarations against the standard axiom list and includes them in kernel and Lean4Lean replay.
+
+## Rank three and a second-round veto
+
+[The field argument](Cubes.lean) follows Bollen and Draisma, [An online version of Rota's basis conjecture](https://research.tue.nl/files/3864970/570725878884729.pdf), §4. Cubing must be injective. A nontrivial cube root gives a Fourier basis and a final basis chosen after the second placement. Conversely if every matrix of normals is singular, the three even determinant products coincide, as do the three odd ones. Multiplying each triple gives the same product of all nine entries. Injectivity of cubing would force determinant zero.
+
+There is extra freedom. Starting with an invertible matrix of normals, at least one of the two cyclic shifts of the second placement works too. Otherwise the two product equalities force the original matrix of normals to be singular. These two safe placements disagree in every column.
+
+[The ring theorems](VetoThree.lean) apply to every nonzero commutative ring.
+
+* `rank3_online` characterizes online play by locality and injectivity of cubing **in the residue field**.
+* `rank3_veto` proves equivalence with the following stronger requirement. Keep the first basis in order. After seeing both bases and a forbidden pair (column, second vector), choose the second permutation immediately, avoiding the pair. It must work for every third basis, with a final permutation chosen on seeing that basis.
+* `two_cells` certifies sharpness for this requirement. With standard bases, banning the two off-diagonal entries in column zero forces repetition there.
+
+For example the residue fields of the integers modulo 4 and modulo 7 give opposite outcomes. Cubing fixes both elements of the first residue field, while 1 and 2 have the same cube in the second. No claim of mathematical priority is made.
