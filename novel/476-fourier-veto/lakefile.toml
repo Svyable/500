@@ -1,6 +1,6 @@
 name = "RotaVetoLeap"
 version = "0.1.0"
-defaultTargets = ["FourierBlockers", "VetoLower"]
+defaultTargets = ["FieldVeto"]
 
 [[require]]
 name = "mathlib"
@@ -12,3 +12,18 @@ name = "FourierBlockers"
 
 [[lean_lib]]
 name = "VetoLower"
+
+[[lean_lib]]
+name = "Three"
+
+[[lean_lib]]
+name = "Cubes"
+
+[[lean_lib]]
+name = "Flexible"
+
+[[lean_lib]]
+name = "VetoUpper"
+
+[[lean_lib]]
+name = "FieldVeto"
