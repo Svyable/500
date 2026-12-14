@@ -24,6 +24,9 @@ theorem local_third {H W : Finset ℕ} {u v s p q : ℕ}
   have h2 := miss _ (hz s hs)
   have e1 : (z+u+s+2*u)%3 ≠ r := by omega
   have e2 : (z+v+s+2*u)%3 ≠ r := by omega
+  have hA : (z+u)%3 ≠ (z+s)%3 := by omega
+  have hB : (z+s+s+2*u)%3 ≠ (z+s)%3 := by omega
+  have hC : (z+s+s+2*u)%3 ≠ (z+u)%3 := by omega
   have e3 : (z+s+s+2*u)%3 = r := by omega
   by_cases he : c = 2
   · exact ⟨s,hs,by unfold f; rw [ite_eq_left e3,he]⟩

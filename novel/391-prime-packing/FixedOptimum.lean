@@ -43,8 +43,9 @@ theorem fixed_optimum {H : Finset ℕ} {w M : ℕ} (h0 : 0 ∈ H) (step : Steps 
     have dv := Nat.dvd_factorial (card_pos.mpr hne) le
     have pos := Nat.div_pos (Nat.le_of_dvd (Nat.factorial_pos M) dv) (card_pos.mpr hne)
     unfold score
-    rw [← Nat.mul_assoc q]
-    conv_rhs => lhs; rw [← Nat.mul_div_cancel' dv,← Nat.mul_assoc]
+    have he : p*M.factorial = p*W.card*(M.factorial/W.card) := by
+      rw [Nat.mul_assoc,Nat.mul_div_cancel' dv]
+    rw [he,← Nat.mul_assoc q]
     exact ⟨fun h => Nat.mul_lt_mul_of_pos_right h pos,Nat.lt_of_mul_lt_mul_right⟩
   obtain ⟨W,hW,best⟩ := S.exists_max_image score ne
   obtain ⟨hs,hadm,hne⟩ := mem_filter.mp hW
