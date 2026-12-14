@@ -99,3 +99,5 @@ These are background references. The Lean proof imports neither result.
 The theorem concerns vector bases in the stated family. General matroids
 and other dimensions or characteristics remain outside its scope.
 No priority claim is made.
+
+[Signed flat transitions](SIGNED.md) give a quadratic veto guarantee by decoding three marked slots.
