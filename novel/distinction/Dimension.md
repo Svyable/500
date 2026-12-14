@@ -44,3 +44,31 @@ Cycling coordinates preserves the projected distances. Equal projections require
 ## Formal scope
 
 Run `bash check.sh` with Lean 4.36.0. The three files use Init. The coordinate arguments are polymorphic over fields, with characteristic zero, square roots and separation by squared distance supplied where needed. Real numbers meet those hypotheses. CyclicDimension.Embeds uses the generator directly. Preservation for powers follows by iteration. The graph-to-color argument, the interpretation of positive tables as injections, real specialization and zero padding are written steps. No claim of a bundled Mathlib graph or EuclideanSpace formalization.
+
+## Written extension to every single permutation
+
+Let T permute a nonempty finite set. Write L for the set of distinct cycle lengths greater than one, f for the number of fixed labels, and N for the order of T. Take a set D of divisors of N greater than one. Call it admissible when
+
+$$
+\forall l\in L,\qquad \operatorname{lcm}\{d\in D:d\mid l\}=l,
+$$
+
+where the empty lcm is one. Then the exact least dimension, allowing dimension zero, is
+
+$$
+d_{\min}=\mathbf 1_{f\ge 2}
++\min_{D\text{ admissible}}\big(\mathbf 1_{2\in D}+2|D\setminus\{2\}|\big).
+$$
+
+**Necessity.** Translate the image by its centroid. All inner products are now determined by the squared distances by double centering. Permuting the centered vectors preserves the Gram matrix and hence every linear dependency (take squared norms). Thus it defines an orthogonal map on their span, with Nth power the identity. Decompose it into fixed lines, sign lines, and real rotation planes by pairing nonreal conjugate eigenvalues. Each nonzero component has period equal to its block order. The period of a vector is the lcm of the orders it uses. Injectivity gives each point its exact original period. Taking the distinct nontrivial block orders gives an admissible D. Each such order costs at least the dimension charged above. Two different fixed images require at least one fixed line by subtraction.
+
+**Sufficiency.** Use one sign line for order two if selected, and one plane rotating through 2π/d for each selected d greater than two. Include one fixed line exactly when f ≥ 2. For each moving cycle of length l, take a vector supported on precisely the selected blocks dividing l, nonzero in every one. It has period l. Rescale the representatives to mutually distinct positive norms and take their orbits. Place the fixed labels at distinct points on the fixed line, or use the origin for a sole fixed label. Orthogonality and the periods guarantee the required injection. Repeated moving cycles cost no additional dimension.
+
+**Exactly three** occurs in precisely these two cases.
+
+1. There are at least two fixed labels and L is a singleton {m} with m ≥ 3.
+2. There is at most one fixed label, L contains at least two lengths, and for some m ≥ 3 it is contained in {2, m, lcm(2,m)}.
+
+Indeed a moving budget of two with a period above two buys a single rotation order. A moving budget of three can add one sign line. In the second case m can be taken to divide N, since L contains m or lcm(2,m). For example the cycle types (3,1), (3,1,1), (2,3), (2,3,6), and (3,5) require dimensions 2, 3, 3, 3, and 4 respectively. The last example rules out any general three-dimensional ceiling from specifying one permutation.
+
+This section uses the real orthogonal spectral theorem and is a written proof only. The Lean proof of the order-three threshold above is independent of it.
