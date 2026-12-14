@@ -315,12 +315,69 @@ lemma traded (L : Latin I) (t : Mask I) (hl : m.live L) (ht : m.legal L t) :
     let N := m.switch L t hl ht
     m.live N ∧ m.weight N = -m.weight L := by
   let N := m.switch L t hl ht
+  change m.live N ∧ m.weight N = -m.weight L
   obtain ⟨s,u⟩ := m.switched_score L t hl ht
   rcases (m.table L t hl ht).2 with ⟨e,h,k⟩|⟨e,h,k⟩|⟨e,h,k⟩
   · exact ⟨.inr k,by rw [m.weight_other N k,m.weight_one L h,s e]⟩
   · exact ⟨.inl k,by rw [m.weight_one N k,m.weight_other L h,s e,neg_neg]⟩
   exact ⟨.inr k,by rw [m.weight_other N k,m.weight_other L h,u e]⟩
 
+
+
+lemma restore (L : Latin I) (hl : m.live L)
+    (hl' : m.live (m.switch L (m.pick L) hl (m.picked L hl))) :
+    let N := m.switch L (m.pick L) hl (m.picked L hl)
+    m.switch N (m.pick N) hl' (m.picked N hl') = L := by
+  let N := m.switch L (m.pick L) hl (m.picked L hl)
+  apply Latin.byRow
+  intro r c
+  change m.rows N (m.pick N) r c = L.row r c
+  have e : m.pick N = m.pick L := m.same_pick L (m.pick L) hl (m.picked L hl)
+  rw [e]
+  have eq : m.rows N (m.pick L) = L.row :=
+    line_twice m.x m.z m.a m.b m.i m.j (fun u => m.pick L (.inl u)) (m.pick L (.inr m.i)) L.row
+  rw [eq]
+
+theorem cancellation : mass m.one = mass m.two + mass m.three := by
+  let S := univ.filter m.live
+  have closed (L : Latin I) (hl : m.live L) :=
+    m.traded L (m.pick L) hl (m.picked L hl)
+  let op : ∀ L ∈ S, Latin I :=
+    fun L h => m.switch L (m.pick L) (mem_filter.mp h).2 (m.picked L (mem_filter.mp h).2)
+  have inv (L) (h : L ∈ S) : m.weight (op L h) = - m.weight L :=
+    (closed L (mem_filter.mp h).2).2
+  have stay (L) (h : L ∈ S) : op L h ∈ S :=
+    mem_filter.mpr ⟨mem_univ _,(closed L (mem_filter.mp h).2).1⟩
+  have zero : ∑ L ∈ S, m.weight L = 0 := by
+    refine sum_involution op ?_ ?_ stay ?_
+    · intro L h
+      rw [inv,add_neg_cancel]
+    · intro L h nz fix
+      have e := inv L h
+      rw [fix] at e
+      omega
+    · intro L h
+      exact m.restore L (mem_filter.mp h).2 (mem_filter.mp (stay L h)).2
+  have total : ∑ L, m.weight L = 0 := by
+    rw [← zero]
+    apply Eq.symm
+    refine sum_subset (filter_subset _ _) ?_
+    intro L _ h
+    have absent : ¬ m.live L := fun e => h (mem_filter.mpr ⟨mem_univ _,e⟩)
+    simp only [live,not_or] at absent
+    simp [weight,absent.1,absent.2.1,absent.2.2]
+  unfold weight at total
+  rw [sum_sub_distrib,sum_sub_distrib] at total
+  unfold mass
+  omega
+
+lemma flip_columns (he : Even (Fintype.card I)) :
+    mass m.two = mass m.three := by
+  apply mass_equiv he 1 (swap m.i m.j) 1
+  intro L
+  simp only [two,three,rect,move,Perm.one_apply,one_mul,Perm.mul_apply,
+    swap_apply_left,swap_apply_right]
+  tauto
 
 end Box
 end PrimeRota.Trade
