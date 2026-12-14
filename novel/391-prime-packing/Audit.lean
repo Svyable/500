@@ -1,3 +1,4 @@
+import Threshold
 import Barrier
 import Isolation
 import Universal
@@ -60,3 +61,6 @@ import Summit
 #print axioms PrimePatterns.Selection.pair_ceiling
 #print axioms PrimePatterns.Selection.semantic_ceiling
 #print axioms PrimePatterns.Selection.half_impossible
+#print axioms PrimePatterns.Selection.subcritical
+#print axioms PrimePatterns.Selection.threshold_iff
+#print axioms PrimePatterns.Selection.prime_test

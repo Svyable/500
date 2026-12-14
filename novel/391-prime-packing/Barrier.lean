@@ -4,15 +4,15 @@ namespace PrimePatterns.Selection
 open Finset
 open scoped Classical
 
-abbrev Seq := ℕ → Finset ℕ
+abbrev TestSeq := ℕ → Finset ℕ
 
-def baseAt (B : Seq) : ℕ → ℕ
+def baseAt (B : TestSeq) : ℕ → ℕ
   | 0 => 0
   | i+1 => baseAt B i + (B i).sup id + 13
 
-def mosaic (B : Seq) (x : ℕ) := ∃ i, ∃ a ∈ B i, x = baseAt B i + a
+def mosaic (B : TestSeq) (x : ℕ) := ∃ i, ∃ a ∈ B i, x = baseAt B i + a
 
-private theorem separate_blocks {B : Seq} {i j a : ℕ} (ha : a ∈ B i) (h : i < j) :
+private theorem separate_blocks {B : TestSeq} {i j a : ℕ} (ha : a ∈ B i) (h : i < j) :
     baseAt B i + a + 13 ≤ baseAt B j := by
   have hm : ∀ j ≥ i+1, baseAt B (i+1) ≤ baseAt B j := by
     intro l hl
@@ -24,7 +24,7 @@ private theorem separate_blocks {B : Seq} {i j a : ℕ} (ha : a ∈ B i) (h : i 
   rw [baseAt B (i+1)]
   omega
 
-private theorem localize {B : Seq} {i a d : ℕ} (ha : a ∈ B i) (hd : d < 13)
+private theorem localize {B : TestSeq} {i a d : ℕ} (ha : a ∈ B i) (hd : d < 13)
     (h : mosaic B (baseAt B i+a+d)) : a+d ∈ B i := by
   obtain ⟨j,b,hb,he⟩ := h
   rcases lt_trichotomy i j with hlt | rfl | hgt
@@ -34,7 +34,7 @@ private theorem localize {B : Seq} {i a d : ℕ} (ha : a ∈ B i) (hd : d < 13)
   · have := separate_blocks hb hgt
     omega
 
-private theorem mosaic_cost (U : Seq) (cut : Finset ℕ → Finset ℕ) (k : ℕ) :
+private theorem mosaic_cost (U : TestSeq) (cut : Finset ℕ → Finset ℕ) (k : ℕ) :
     let B := fun j => U j \ cut (U j)
     toll (U k) (fun a => ¬ mosaic B (baseAt B k+a)) ≤ (cut (U k)).card := by
   intro B
@@ -44,12 +44,12 @@ private theorem mosaic_cost (U : Seq) (cut : Finset ℕ → Finset ℕ) (k : ℕ
   by_contra h
   exact hn ⟨k,a,mem_sdiff.mpr ⟨ham,h⟩,rfl⟩
 
-def TestsAll (U : Seq) : Prop := ∀ P : ℕ → Prop, Along U P ↔ Realizes P
+def TestsAll (U : TestSeq) : Prop := ∀ P : ℕ → Prop, Along U P ↔ Realizes P
 
 /-- Semantic universality alone forces a positive proportion of isolated
 points. Otherwise the mosaic of non-isolated points realizes every pattern
 but cannot contain the four-point motif at any sufficiently late start. -/
-theorem semantic_ceiling {U : Seq} {e : ℕ → ℕ}
+theorem semantic_ceiling {U : TestSeq} {e : ℕ → ℕ}
     (hf : ∃ K, ∀ k ≥ K, Fits e k (U k)) (hu : TestsAll U) :
     ∃ D K : ℕ, ∀ k ≥ K, k ≤ D*(lonely (U k)).card := by
   obtain ⟨L,hL⟩ := hf
@@ -78,7 +78,7 @@ theorem semantic_ceiling {U : Seq} {e : ℕ → ℕ}
 
 /-- A single target without twins beats half by a fixed positive margin
 for every sufficiently large size. -/
-theorem half_impossible {U : Seq} {e : ℕ → ℕ}
+theorem half_impossible {U : TestSeq} {e : ℕ → ℕ}
     (hf : ∃ K, ∀ k ≥ K, Fits e k (U k)) (hu : TestsAll U) :
     ∃ P : ℕ → Prop, (∀ z, P z → ¬ P (z+2)) ∧
       ∃ D K : ℕ, ∀ k ≥ K, ∃ x : ℕ,
