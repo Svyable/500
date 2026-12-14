@@ -209,9 +209,9 @@ theorem common_obligation (H : Finset β) (F : Edge α β → Prop)
   · simp [Disj,commonEdge,outsideEdge]
   · simp [Disj,commonEdge,outsideEdge]
 
+omit [DecidableEq α] in
 /-- Any pair of conflicting vulnerable vertices cannot both survive on
 opposite centers. For a common/common conflict use any prescribed tag. -/
-omit [DecidableEq α] in
 theorem clash_obligation (U : Finset α) (H W : Finset β) (k : Nat)
     (hW : W.Nonempty) (F : Edge α β → Prop) (hn : NoThree F)
     (hout : ∀ z ∈ W, F (outsideEdge H z))
