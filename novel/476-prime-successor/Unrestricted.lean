@@ -1,3 +1,4 @@
+import StrongFlow
 import Switch
 import Intercalate
 
@@ -44,19 +45,32 @@ variable {K : Type*} [Field K] [CharP K p]
 
 theorem unrestricted_scores (h : 2 < p) {a b : D} (ab : a ≠ b)
     (B : Matrix D D K) (hb : B.det ≠ 0) :
-    p*((p+1)/2) ≤ (univ.filter (fun r : Perm D => placed (couple a b 1 B r) ≠ 0)).card := by
-  refine quadratic_scores h ab ?_ hb (mul_nonsing_inv B (isUnit_iff_ne_zero.mpr hb))
+    p*(p-1) ≤ (univ.filter (fun r : Perm D => placed (couple a b 1 B r) ≠ 0)).card := by
+  refine flow_scores h ab ?_ hb (mul_nonsing_inv B (isUnit_iff_ne_zero.mpr hb))
   have v := congrArg (fun z : ℤ => (z:K)) (integer_swap (even_size h) ab ab)
   simpa [ZMod.card] using v
 
 /-- The adversary sees both bases before choosing its entire veto list. -/
 theorem unrestricted_veto (h : 2 < p) {a b : D} (ab : a ≠ b)
     (A B : Matrix D D K) (ha : A.det ≠ 0) (hb : B.det ≠ 0)
-    (ban : Finset (Perm D)) (small : ban.card < p*((p+1)/2)) :
+    (ban : Finset (Perm D)) (small : ban.card < p*(p-1)) :
     ∃ r : Perm D, r ∉ ban ∧ Wins (p-1) {a,b}
         (Function.update (Function.update (fun _ => 1) a A) b B)
-        (Function.update (fun _ => 1) b r) :=
-  veto_of_intercalate h ab (intercalate (even_size h) ab ab) A B ha hb ban small
+        (Function.update (fun _ => 1) b r) := by
+  refine flow_veto h ab A B ha hb ?_ ban small
+  have v := congrArg (fun z : ℤ => (z:K)) (integer_swap (even_size h) ab ab)
+  simpa [ZMod.card] using v
+
+/-- Number of winning permutations of the second row at the time the
+first two bases have been seen. No later basis is fixed. -/
+theorem unrestricted_winners (h : 2 < p) {a b : D} (ab : a ≠ b)
+    (A B : Matrix D D K) (ha : A.det ≠ 0) (hb : B.det ≠ 0) :
+    p*(p-1) ≤ (univ.filter (fun r : Perm D => Wins (p-1) {a,b}
+        (Function.update (Function.update (fun _ => 1) a A) b B)
+        (Function.update (fun _ => 1) b r))).card := by
+  by_contra! small
+  obtain ⟨r,miss,win⟩ := unrestricted_veto h ab A B ha hb _ small
+  exact miss (mem_filter.mpr ⟨mem_univ _,win⟩)
 
 end PrimeRota.Two
 #print axioms PrimeRota.Trade.pathCut
@@ -70,3 +84,8 @@ end PrimeRota.Two
 #print axioms PrimeRota.Two.integer_swap
 #print axioms PrimeRota.Two.unrestricted_scores
 #print axioms PrimeRota.Two.unrestricted_veto
+#print axioms PrimeRota.Flow.divergence
+#print axioms PrimeRota.Two.pair_weight
+#print axioms PrimeRota.Two.flow_scores
+#print axioms PrimeRota.Two.flow_veto
+#print axioms PrimeRota.Two.unrestricted_winners

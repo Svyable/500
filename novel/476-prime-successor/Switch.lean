@@ -74,7 +74,7 @@ omit [Fintype I] in
 lemma right_arrow (L : Latin I) (r c : I) (h : L.row r c = m.z) :
     m.arrow L (.inr c) = .inl r := by
   change Sum.inl ((loc L m.z).symm c) = _
-  rw [Equiv.symm_apply_eq.mpr ((loc_eq _ _ _ _).mpr h).symm]
+  rw [(loc L m.z).symm_apply_eq.mpr ((loc_eq _ _ _ _).mpr h).symm]
 
 lemma picked (L : Latin I) (h : m.live L) : m.legal L (m.pick L) := by
   apply Classical.epsilon_spec
@@ -182,7 +182,7 @@ lemma table (L : Latin I) (t : Mask I) (hl : m.live L) (ht : m.legal L t) :
   obtain ⟨ta,bd⟩ := ht.1
   rcases hl with ⟨e,f,g,h⟩|⟨e,f,g,h⟩|⟨e,f,g,h⟩ <;>
     rcases bd with ⟨tb,ti,tj⟩|⟨tb,ti,tj⟩|⟨tb,ti,tj⟩ <;>
-    simp [charge,bit,e,f,g,h,ta,tb,ti,tj,m.xy,m.xy.symm,m.xz,m.xz.symm,m.yz,m.yz.symm] at hx hz <;>
+    simp [charge,bit,e,f,g,h,ta,tb,ti,tj,m.xy.symm,m.xz,m.xz.symm,m.yz] at hx hz <;>
     first
     | omega
     | simp [exchange,transposes,shape,one,two,three,rect,rows,cols,line,twist,
@@ -264,9 +264,7 @@ lemma line_sign {x z a b i j : I} (xz : x ≠ z) (ab : a ≠ b) (ij : i ≠ j)
   have ends : (-1:ℤ)^(size (fun r => flip ∧ (r = a ∨ r = b))) = 1 := by
     by_cases h : flip
     · have eq : (univ.filter (fun r => flip ∧ (r = a ∨ r = b))) = {a,b} := by ext; simp [h]
-      unfold size
-      rw [eq]
-      simp [ab]
+      exact (congrArg (fun U : Finset I => (-1:ℤ)^U.card) eq).trans (by simp [ab])
     simp [size,h]
   simp only [line,sg,map_mul,Int.cast_id,Units.val_mul,prod_mul_distrib]
   rw [signs x z xz C,signs i j ij (fun r => flip ∧ (r = a ∨ r = b)),ends,mul_one]
@@ -351,7 +349,7 @@ theorem cancellation : mass m.one = mass m.two + mass m.three := by
   have zero : ∑ L ∈ S, m.weight L = 0 := by
     refine sum_involution op ?_ ?_ stay ?_
     · intro L h
-      rw [inv,add_neg_cancel]
+      rw [inv L h,add_neg_cancel]
     · intro L h nz fix
       have e := inv L h
       rw [fix] at e
