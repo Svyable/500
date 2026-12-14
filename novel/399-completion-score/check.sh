@@ -13,6 +13,7 @@ python3 -O orbits.py | "$tmpdir/graph" | python3 -O recount.py > "$tmpdir/bkt.da
 cmp bkt.dat "$tmpdir/bkt.dat"
 python3 -O example.py
 python3 -O barrier.py
+python3 -O fixed.py
 python3 -O verify.py
 python3 -O negative.py
 echo 'All integer checks passed.'

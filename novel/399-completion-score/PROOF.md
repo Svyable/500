@@ -29,7 +29,7 @@ A local word uses nine symbols with multiplicities 4, 3 and seven 1s. Fix the wo
 
 In both rows Z must choose one of the two entries in every column. Testing all 16,384 choices in each row gives a factor of 17.5 between the counts. The new test makes a pair more likely to be removed if it admits many weighted completions across the constraints.
 
-**Status.** This is a computer-assisted proof candidate. The local counts and certificate inequalities have been replayed with integer arithmetic. Lean checks the finite alteration step and encoding. The full claim awaits independent review. The last two sections prove a limit of distance-based deletion.
+**Status.** This is a computer-assisted proof candidate. The local counts and certificate inequalities have been replayed with integer arithmetic. Lean checks the finite alteration step and encoding. The full claim awaits independent review. The last two sections prove a limit of distance-based deletion. [The extension](FIXED-TESTS.md) removes the monotonicity and distance-only assumptions.
 
 ---
 

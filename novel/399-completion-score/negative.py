@@ -23,3 +23,17 @@ reject('pair tilt above one',s.replace('W 1000000000','W 1000000001',1))
 reject('invalid vertex inequality',s.replace('56978931','1000000000',1))
 reject('missing subtree',s[:80].rsplit('\n',1)[0]+'\n')
 reject('larger exponential base with unchanged certificate',s,1162586)
+
+# A nearby tilt still has a positive exponent. Equality of the projection
+# is essential for a nonmonotone ordered-pair test.
+from fixed import match_projection, pair, triple_witnesses, Q
+try:
+    with redirect_stdout(io.StringIO()):
+        endpoint, triple = next(triple_witnesses())
+        match_projection(triple, 1, endpoint, lambda z: pair(z + Q(1, 10**8)))
+except ValueError as exc:
+    if str(exc) != 'pair projection mismatch':
+        raise
+    print('rejected approximate pair projection')
+else:
+    raise RuntimeError('accepted unequal pair projection')

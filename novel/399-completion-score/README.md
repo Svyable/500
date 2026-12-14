@@ -5,7 +5,7 @@
 | Base | Evidence |
 |---|---|
 | 1.162583 | Parameter change to the Hamming-distance construction, checked by direct.cert |
-| 1.1625833 | Obstruction for the two normalized first moments with downward-closed degree-distance tests in the specified model, checked by barrier.py and the interpolation and rounding proof |
+| 1.1625833 | First-moment obstruction for every pair test fixed before the random wiring and slot permutations. See [the matching argument](FIXED-TESTS.md) and fixed.py. |
 | 1.162585 | Completion-dependent pair test, checked by new.cert |
 
 The middle number is a limitation of a method. The exact exponential rate remains open. Independent review and full Lean formalization are outstanding.
@@ -19,11 +19,12 @@ sha256sum -c SHA256SUMS
 bash check.sh
 ```
 
-The full run builds both counters in a temporary directory, compares the regenerated tables byte for byte with the supplied ones, tests the two example pairs, checks the barrier, replays both certificate trees, then rejects six bad inputs. For a faster check using the supplied tables, run the following.
+The full run builds both counters in a temporary directory, compares the regenerated tables byte for byte with the supplied ones, tests the two example pairs, checks the barrier, replays both certificate trees, then rejects seven bad inputs. For a faster check using the supplied tables, run the following.
 
 ```sh
 python3 verify.py
 python3 barrier.py
+python3 fixed.py
 ```
 
 The negative control using 1.162586 only invalidates that particular reuse of the certificate. It establishes no general upper bound.
@@ -35,6 +36,7 @@ The negative control using 1.162586 only invalidates that particular reuse of th
 - recount.py implements the exact integer version of the local score. It checks the pair projection, total mass, and all unscored coefficients before emitting bkt.dat. The four leading columns count all-equal, B12, B13 and B23 positions. The last two columns are the signed integer score and the fixed-first-word count. The direct table omits the score column and includes a header.
 - verify.py checks the vertex inequalities and coverage. The number n in its tree walker is the number of states, two or four. Each certificate has a pair tree followed by a triple tree, stored in preorder. An S line gives the zero-based endpoints of an edge. Replace the first endpoint by the midpoint in the first child and the second in the second child. A W line gives a leaf tilt, then all but the first coordinate of w, then all but the first coordinate of v. Every stored number on a W line is in units of 10^-9. The two omitted coordinates equal one.
 - barrier.py uses rational distributions and integer log enclosures at the endpoints of two intervals. The written argument on pages 7–8 proves interpolation and rounding. These bounds do not constrain arbitrary trifferent codes.
+- fixed.py matches the variable mismatch counts of each triple projection exactly, and checks the paired rate bounds. [FIXED-TESTS.md](FIXED-TESTS.md) extends the argument to arbitrary relations on the original words.
 - search.cpp is the optional floating-point discovery program. It proposes points via Newton iteration and subdivides cells. It has no role in accepting the proof. To reproduce suggested trees locally, compile with g++ -std=c++17 -O3 search.cpp -o search and run ./search < bkt.dat > proposed.cert or ./search base < bkt.dat > proposed-direct.cert. Floating-point differences may change subdivisions.
 
 ## Lean scope
