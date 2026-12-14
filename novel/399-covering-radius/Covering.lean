@@ -52,9 +52,11 @@ theorem packed_sound {C : List Nat} {k h p : Nat}
     | zero =>
       have hi := hc.1.1
       have he : C.getD (p % 32) 0 = C[p % 32]'hi := by
-        rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]
-        rfl
-      exact ⟨C.getD (p % 32) 0, he ▸ List.getElem_mem hi, by simpa using hc.1.2⟩
+        simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]
+      have hm : C.getD (p % 32) 0 ∈ C := by
+        rw [he]
+        exact List.getElem_mem hi
+      exact ⟨C.getD (p % 32) 0, hm, by simpa using hc.1.2⟩
     | succ r =>
       obtain ⟨w, hw, hhit⟩ := ih hc.2 (by omega : r < k)
       exact ⟨w, hw, by simpa only [Nat.add_assoc, Nat.add_comm 1 r] using hhit⟩
