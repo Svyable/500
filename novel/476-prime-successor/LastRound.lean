@@ -55,7 +55,8 @@ theorem singular_loses (L : Matrix I I K) (hL : L.det = 0) :
     apply hσ (σ.symm j)
     rw [σ.apply_symm_apply j]
     have hz : L.mulVec (u - v) = 0 := by rw [mulVec_sub, huv, sub_self]
-    simpa [A, mul_apply, mulVec, dotProduct] using congrFun hz (σ.symm j)
+    rw [Matrix.mul_apply]
+    simpa [A, mulVec, dotProduct] using congrFun hz (σ.symm j)
 
 /-- Full last-round readiness is equivalent to a single determinant being nonzero. -/
 theorem ready_iff (L : Matrix I I K) :
@@ -124,8 +125,9 @@ lemma evaluation_mul (C : I → Matrix I I K) (hole : I) (A : Matrix I I K) (j i
   have h := congrArg (slot (C j) hole) he
   rw [map_sum] at h
   simp only [map_smul] at h
+  rw [Matrix.mul_apply]
   simpa only [smul_eq_mul, slot, LinearMap.coe_mk, AddHom.coe_mk, evaluation,
-    of_apply, transpose_apply, mul_apply, mul_comm] using h.symm
+    of_apply, transpose_apply, mul_comm] using h.symm
 
 /-- The exact readiness criterion for ordinary column determinants of a frozen board. -/
 theorem board_ready_iff (C : I → Matrix I I K) (hole : I) :
