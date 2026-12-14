@@ -25,6 +25,8 @@ out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 cp "$base"/{Completion,Patterns,Window,Atlas,Intervals,Gain,Bitmap}.lean "$src"/{Selection,Growth,Blocks,Square,Templates,Universal,Rich,PrimeMask}.lean "$out/"
 cp "$src"/{Rate,Cubes,Recurrence,Consequences,Results}.lean "$out/"
+g++ -O3 -std=c++17 -Wall -Wextra -Werror "$src/check_crest.cpp" -o "$out/check_crest"
+"$out/check_crest" < "$src/omissions.txt"
 python3 -O "$src/emit.py" "$out/Crest.lean"
 cd "$out"
 export LEAN_PATH="$out:$LEAN_PATH"
@@ -69,7 +71,10 @@ for name in "${names[@]}"; do
   grep -Fxq "'$name' does not depend on any axioms" Report.log || exit 1
 done
 bin="$(lean --print-prefix)/bin"
-for mod in "${modules[@]}"; do
-  "$bin/leanchecker" --verbose "$mod"
-done
-echo "Lean kernel replay passed."
+"$bin/leanexport" "${modules[@]}" -- "${names[@]}" > terms.jsonl
+test -s terms.jsonl
+"$bin/leanchecker" --from-export terms.jsonl &
+replay=$!
+"$bin/lean4lean" --import terms.jsonl
+wait "$replay"
+echo "Lean kernel and Lean4Lean replay passed."
