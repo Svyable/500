@@ -20,7 +20,7 @@ noncomputable def transfer (C : Finset (W n)) (q : W n) (a b c : Fin n) : ℤ :=
   else 0
 
 theorem other_unique {a b c : Fin n} {v r u A X Y : W n}
-    (hr : Other a b c v r A X Y) (hu : Other a b c v u A X Y) : r = u := by
+    (hr : Other v r a b c A X Y) (hu : Other v u a b c A X Y) : r = u := by
   funext i
   by_cases ia : i = a
   · subst i; exact hr.2.1.trans hu.2.1.symm
@@ -49,15 +49,15 @@ theorem transfer_total (h : Trifferent C) (a b c : Fin n) :
         transfer C w a b c ≤ (if r = w then 1 else 0) +
           (if u = w then 1 else 0) - (if q = w then 2 else 0) := by
       by_cases e : q = w
-      · subst w; simp only [transfer,if_pos vq,if_neg dq,if_true]; split_ifs <;> decide
-      rw [if_neg e]
+      · subst w; simp only [transfer,ite_eq_left vq,ite_eq_right dq,ite_true]; split_ifs <;> decide
+      rw [ite_eq_right e]
       by_cases vw : Valid C w a b c
       · have alt := s.alternatives h vw.2.2.2 (same_key.mp (eq.trans (mem_filter.mp mw).2.symm))
         have cases : r = w ∨ u = w :=
           (alt.resolve_left e).imp (other_unique o) (other_unique p)
         unfold transfer
         split_ifs <;> omega
-      · rw [transfer,if_neg vw]; split_ifs <;> decide
+      · rw [transfer,ite_eq_right vw]; split_ifs <;> decide
     exact (sum_le_sum bd).trans (by simp [sum_sub_distrib,sum_add_distrib,mq,mr,mu])
   · apply sum_nonpos
     intro q mq
@@ -66,7 +66,7 @@ theorem transfer_total (h : Trifferent C) (a b c : Fin n) :
       exact bad ⟨r,mem_filter.mpr ⟨mem_univ _,(same_key.mpr same).symm.trans
         (mem_filter.mp mq).2⟩,vr,dr⟩
     unfold transfer
-    rw [if_neg nb]
+    rw [ite_eq_right nb]
     split_ifs <;> decide
 
 def triples (d : ℕ) : ℤ := (d:ℤ) * ((d-1:ℕ):ℤ) * ((d-2:ℕ):ℤ)
@@ -79,11 +79,16 @@ theorem triple_count (C : Finset (W n)) (q : W n) :
     grind only
   have count (a b : Fin n) : (∑ c, if Valid C q a b c then (1:ℤ) else 0) =
       if a ∈ S then (if b ∈ S.erase a then (((S.erase a).erase b).card:ℤ) else 0) else 0 := by
-    by_cases ma : a ∈ S <;> by_cases mb : b ∈ S.erase a <;>
-      simp [eq,ma,mb,sum_ite_mem]
+    by_cases ma : a ∈ S
+    · by_cases mb : b ∈ S.erase a
+      · simp only [eq,ma,mb,true_and,ite_true,sum_ite_mem,univ_inter,sum_const,nsmul_eq_mul,mul_one]
+      · simp only [eq,ma,mb,true_and,false_and,ite_false,ite_true,sum_const_zero]
+    · simp only [eq,ma,false_and,ite_false,sum_const_zero]
   have inner (a : Fin n) : (∑ b, ∑ c, if Valid C q a b c then (1:ℤ) else 0) =
       if a ∈ S then (∑ b ∈ S.erase a, (((S.erase a).erase b).card : ℤ)) else 0 := by
-    by_cases ma : a ∈ S <;> simp [count,ma,sum_ite_mem]
+    by_cases ma : a ∈ S
+    · simp only [count,ma,ite_true,sum_ite_mem,univ_inter]
+    · simp only [count,ma,ite_false,sum_const_zero]
   rw [sum_congr rfl (fun a _ => inner a),sum_ite_mem,univ_inter]
   have f (a : Fin n) (ma : a ∈ S) :
       (∑ b ∈ S.erase a, (((S.erase a).erase b).card : ℤ)) =
@@ -123,7 +128,7 @@ theorem margin (d : ℕ) (hd : d ≠ 4) :
     32*(d:ℤ) - 128 + 1 ≤ 2*((d:ℤ)*((d-1:ℕ):ℤ)*floorScore d) - 2*triples d := by
   by_cases big : 5 ≤ d
   · unfold floorScore triples
-    rw [if_pos big,Nat.cast_sub (by omega : 1 ≤ d),Nat.cast_sub (by omega : 2 ≤ d),
+    rw [ite_eq_left big,Nat.cast_sub (by omega : 1 ≤ d),Nat.cast_sub (by omega : 2 ≤ d),
       Nat.cast_one,Nat.cast_ofNat]
     have t : (0:ℤ) ≤ d-5 := by omega
     linarith only [t,sq_nonneg ((d:ℤ)-5),mul_nonneg t (sq_nonneg ((d:ℤ)-5))]
@@ -140,13 +145,13 @@ theorem transport (h : Trifferent C) :
         2 * (∑ a, ∑ b, ∑ c, score C q a b c) + ∑ a, ∑ b, ∑ c, transfer C q a b c := by
     have lo := score_floor h q
     by_cases e : EmptyBox C q
-    · rw [if_pos e]
+    · rw [ite_eq_left e]
       by_cases d : (dirs C q).card = 4
       · have z : 0 ≤ ∑ a, ∑ b, ∑ c, score C q a b c := by
           simpa [d,floorScore] using lo
         have nn (a b c : Fin n) : 0 ≤ transfer C q a b c := by
           unfold transfer
-          rw [if_pos d]
+          rw [ite_eq_left d]
           split_ifs <;> decide
         by_cases bad : q ∈ faults C
         · obtain ⟨a,b,c,br⟩ := (mem_filter.mp bad).2.resolve_left (not_not.mpr d)
@@ -158,11 +163,11 @@ theorem transport (h : Trifferent C) :
               (fun j _ => sum_nonneg fun k _ => nn _ j k) (mem_univ b)).trans
               (single_le_sum (f := fun i => ∑ j, ∑ k, transfer C q i j k)
               (fun i _ => sum_nonneg fun j _ => sum_nonneg fun k _ => nn i j k) (mem_univ a))))
-          rw [if_pos bad,d]
+          rw [ite_eq_left bad,d]
           omega
         · have lb : 0 ≤ ∑ i, ∑ j, ∑ k, transfer C q i j k :=
             sum_nonneg fun i _ => sum_nonneg fun j _ => sum_nonneg fun k _ => nn i j k
-          rw [if_neg bad,d]
+          rw [ite_eq_right bad,d]
           omega
       · have tr (a b c : Fin n) : transfer C q a b c =
             -2 * (if Valid C q a b c then (1:ℤ) else 0) := by
