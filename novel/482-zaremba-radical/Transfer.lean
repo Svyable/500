@@ -1231,12 +1231,14 @@ private theorem collapse {C x D : ℕ} (hq : 2 ≤ q) {X Z : ZMod q}
     change π X = _ ∨ π X = _ at proj
     rcases proj with p|p <;> rcases h with e|e|e|e <;>
       rw [e] <;> simp only [map_neg,map_add,map_sub,map_mul,map_natCast,p]
-    all_goals
-      solve
-      | exact Or.inl (by ring)
-      | exact Or.inr (Or.inl (by ring))
-      | exact Or.inr (Or.inr (Or.inl (by ring)))
-      | exact Or.inr (Or.inr (Or.inr (by ring)))
+    · exact .inl rfl
+    · exact .inr (.inl rfl)
+    · exact .inr (.inr (.inl rfl))
+    · exact .inr (.inr (.inr rfl))
+    · right; right; right; ring
+    · right; right; left; ring
+    · right; left; ring
+    · left; ring
   rcases sp with e|e|e|e
   · have := test _ (by omega : a*x+b ≤ C*x+C) plus (.inl e); omega
   · have := test _ (by omega : a*x+b ≤ C*x+C) plus (.inr e); omega
@@ -1430,7 +1432,7 @@ theorem square_escape {L n : ℕ} (sq : q = L*L) (power : q = 2^n) (hl : 4 ≤ L
   have hk : 2 ≤ k := by unfold k; omega
   obtain ⟨q',A,e,_,a,b,c,d,w⟩ := residue_attained k 2 hk le_rfl (by omega)
   have qe : q' = q := by unfold k at e; omega
-  subst q'
+  rw [qe] at e a b c d w
   have u : A%q = 1 := by
     have co := c.of_dvd_right (Nat.dvd_mul_left q 2)
     have h : (A%q).Coprime q := by
@@ -1457,7 +1459,6 @@ theorem square_escape {L n : ℕ} (sq : q = L*L) (power : q = 2^n) (hl : 4 ≤ L
   · intro C B p l co ds menu
     rw [u,Nat.cast_one] at menu
     have z := height_lower (by omega : 2 ≤ q) p l co ds menu
-    convert z using 1
-    ring
+    nlinarith only [z]
 
 end ProofAtlas500.Transfer
