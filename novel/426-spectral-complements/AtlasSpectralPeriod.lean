@@ -80,7 +80,7 @@ theorem every_period_multiple (A : Finset ℕ) (hA : A.Nonempty)
     (hp : Function.Periodic c (N:ℤ)) :
     optimalPeriod A∣N :=
   (optimalPeriod_dvd_iff A N).mpr
-    (fun s hs => primary_dvd_period A hA c ht N hN hp hs)
+    (fun _ hs => primary_dvd_period A hA c ht N hN hp hs)
 
 theorem cyclic_complement_periodic (N : ℕ) [NeZero N]
     (B : AddMonoidAlgebra ℤ (ZMod N)) :
