@@ -116,7 +116,73 @@ theorem transition_veto (h : 2 < p) {a b i j : D} (ab : a ≠ b) (ij : i ≠ j)
     omega
   exact lt.trans_le (zero_block_scores h ab ij ne inv T zero)
 
+
+/-- The dense transition I+J. A fixed label and a fixed slot can
+encode two free indices even when all four-distinct masks vanish. -/
+theorem plus_scores (h : 5 ≤ p) {a b : D} (ab : a ≠ b)
+    {B Y : Matrix D D K} (nb : B.det ≠ 0) (by' : B * Y = 1)
+    (entries : ∀ x i, B x i = if x = i then 2 else 1)
+    (t : K) (half : 2*t+1 = 0)
+    (inverse : ∀ i x, Y i x = if i = x then -t else t) :
+    (p-1)*(p-1)-(p-1) ≤
+      (univ.filter fun r : Perm D => placed (couple a b 1 B r) ≠ 0).card := by
+  let S := univ.filter fun r : Perm D => placed (couple a b 1 B r) ≠ 0
+  let T := (univ.erase a).erase b
+  have sz : (univ : Finset D).card = p+1 := by simp [ZMod.card]
+  have card : T.card = p-1 := by
+    unfold T
+    rw [card_erase_of_mem (mem_erase.mpr ⟨ab.symm,mem_univ _⟩),
+      card_erase_of_mem (mem_univ _),sz]
+    omega
+  rw [← card,← offDiag_card]
+  have odd : 2 < p := by omega
+  let m := (M a b a b : K)
+  let c := (W a b a b b a : K) - 2*m
+  by_cases coef : c = 2*m
+  · let L := S.image fun r => (r.symm a,r a)
+    suffices sub : T.offDiag ⊆ L from (card_le_card sub).trans card_image_le
+    rintro ⟨j,y⟩ he
+    obtain ⟨hj,hy,jy⟩ := mem_offDiag.mp he
+    have ja := (mem_erase.mp (mem_erase.mp hj).2).1
+    have ya := (mem_erase.mp (mem_erase.mp hy).2).1
+    by_contra miss
+    have z := blank_two (x := a) (y := y) ab ja nb by' (fun r hr e f =>
+      miss (mem_image.mpr ⟨r,mem_filter.mpr ⟨mem_univ _,hr⟩,
+        Prod.ext (r.symm_apply_eq.mpr e.symm) f⟩))
+    have v := two_slots odd ab ja ya.symm by'
+    dsimp only at v
+    rw [z] at v
+    simp only [g,wedge,proj,of_apply,entries,inverse,if_pos,if_neg,ja,ja.symm,
+      ya,ya.symm,jy,jy.symm,mul_zero] at v
+    have three : (3:K) ≠ 0 := by
+      have u : ((3:ℕ) : K) ≠ 0 := fun e => Nat.not_dvd_of_pos_of_lt (by decide)
+        (by omega : 3 < p) ((CharP.cast_eq_zero_iff K p 3).mp e)
+      simpa using u
+    apply mul_ne_zero (mul_ne_zero three three) (M_ne K odd a b a b ab ab)
+    unfold c m at coef
+    linear_combination -v - (3*((W a b a b b a : K)-2*(M a b a b : K))*t -
+      3*((W a b a b b a : K)-2*(M a b a b : K)) - (M a b a b : K))*half - 4*coef
+  let L := S.image fun r => (r a,r b)
+  suffices sub : T.offDiag ⊆ L from (card_le_card sub).trans card_image_le
+  rintro ⟨x,y⟩ he
+  obtain ⟨hx,hy,xy⟩ := mem_offDiag.mp he
+  have xa := (mem_erase.mp (mem_erase.mp hx).2).1
+  have ya := (mem_erase.mp (mem_erase.mp hy).2).1
+  have xb := (mem_erase.mp hx).1
+  have yb := (mem_erase.mp hy).1
+  by_contra miss
+  have z := blank_two (x := x) (y := y) ab ab nb by' (fun r hr e f =>
+    miss (mem_image.mpr ⟨r,mem_filter.mpr ⟨mem_univ _,hr⟩,Prod.ext e f⟩))
+  have v := two_slots odd ab ab xy by'
+  dsimp only at v
+  rw [z] at v
+  simp only [g,wedge,proj,of_apply,entries,inverse,if_neg,xa,xa.symm,xb,xb.symm,
+    ya,ya.symm,yb,yb.symm,mul_zero] at v
+  apply coef
+  unfold c m
+  linear_combination -v - 2*(M a b a b : K)*half
 end PrimeRota.Two
 #print axioms PrimeRota.Two.spread_scores
 #print axioms PrimeRota.Two.zero_block_scores
 #print axioms PrimeRota.Two.transition_veto
+#print axioms PrimeRota.Two.plus_scores
