@@ -1,0 +1,22 @@
+name: Trifference exponential rate
+on:
+  push:
+    paths: ['novel/399-functional-base/**', '.github/workflows/functional399.yml']
+  pull_request:
+    paths: ['novel/399-functional-base/**', '.github/workflows/functional399.yml']
+permissions:
+  contents: read
+jobs:
+  lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          git rev-parse HEAD
+          bash novel/399-functional-base/check.sh
