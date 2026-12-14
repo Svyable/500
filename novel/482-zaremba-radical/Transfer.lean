@@ -303,7 +303,7 @@ variable {q t P R U V : ℕ} {Y : ZMod q}
 
 private theorem aligned_bound {X : ZMod (t*q)} (g : Frame q (A%q) P R U V Y)
     (f : Frame (t*q) A p (t*R) u (t*V) X) (ht : 0 < t) (hq : 0 < q)
-    (hr : 0 < R) (ep : p < (k+1)*(t*R)) (uv : u < t*V)
+    (_hr : 0 < R) (ep : p < (k+1)*(t*R)) (uv : u < t*V)
     (sg : ZMod.castHom (Nat.dvd_mul_left q t) (ZMod q) X = Y) :
     P/R ≤ t*(k+2)-2 := by
   have l : Y * ↑u = -↑p := by
@@ -476,7 +476,7 @@ theorem residue_attained (k t : ℕ) (hk : 2 ≤ k) (ht : 2 ≤ t) (le : t ≤ k
       Nat.mod_eq_of_lt (by omega : 1 < q)]
     have z : quotients 1 0 = [] := by rw [quotients]; simp
     rw [m,quotients]
-    simp [z]
+    simp [Nat.mod_one,z]
   suffices w : ∃ l : List ℕ, Valid k l ∧ den l = t*q ∧ num l = q+1 ∧ quotients (den l) (num l) = l ∧
       (num l).Coprime (den l) ∧ num l < den l by
     obtain ⟨l,v,e,a,h,c,b⟩ := w
@@ -504,7 +504,7 @@ theorem residue_attained (k t : ℕ) (hk : 2 ≤ k) (ht : 2 ≤ t) (le : t ≤ k
       omega
     obtain ⟨_,b,c,h⟩ := recover val (show 2 ≤ m+2 by omega)
     have eq : q = (m+3)*k+2*m+4 := by
-      unfold q
+      change (m+3)*(k+2)-2 = (m+3)*k+2*m+4
       rw [Nat.mul_add]
       omega
     refine ⟨[m+2,1,k,1] ++ [m+2],?_,?_,?_,h,c,b⟩
