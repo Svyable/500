@@ -38,7 +38,6 @@ lemma complete_iff (w : K) (C : Mat K) (a : Fin 6) :
       cross (Matrix.of (RotaVetoLeap.fourier w)) C i (placement a i) k := by
     rw [placement_apply]
     fin_cases i <;> simp [RotaVetoLeap.column, Matrix.det_fin_three, cross]
-    all_goals ring
   simp only [RotaVetoLeap.CanComplete, Works, hd]
 
 theorem four_perm_lose (w : K) (h : w ^ 2 + w + 1 = 0) (hw : w ≠ 1)

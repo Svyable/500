@@ -1,6 +1,6 @@
 name = "RotaVetoLeap"
 version = "0.1.0"
-defaultTargets = ["FieldVeto"]
+defaultTargets = ["RingVeto"]
 
 [[require]]
 name = "mathlib"
@@ -27,3 +27,6 @@ name = "VetoUpper"
 
 [[lean_lib]]
 name = "FieldVeto"
+
+[[lean_lib]]
+name = "RingVeto"

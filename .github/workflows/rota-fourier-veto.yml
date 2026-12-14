@@ -25,11 +25,13 @@ jobs:
           set -euo pipefail
           git rev-parse HEAD
           if grep -nE '\b(sorry|admit|axiom|native_decide|sorryAx|unsafe|ofReduceBool)\b' *.lean; then exit 1; fi
-          lake exe cache get Mathlib.LinearAlgebra.Matrix.Determinant.Basic Mathlib.Tactic.FinCases Mathlib.Tactic.LinearCombination Mathlib.Tactic.NormNum Mathlib.Tactic.Ring Mathlib.Data.Finset.Powerset Mathlib.LinearAlgebra.Matrix.NonsingularInverse Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+          lake exe cache get Mathlib.LinearAlgebra.Matrix.Determinant.Basic Mathlib.Tactic.FinCases Mathlib.Tactic.LinearCombination Mathlib.Tactic.NormNum Mathlib.Tactic.Ring Mathlib.Data.Finset.Powerset Mathlib.LinearAlgebra.Matrix.NonsingularInverse Mathlib.LinearAlgebra.FiniteDimensional.Lemmas Mathlib.RingTheory.LocalRing.ResidueField.Basic
           lake --wfail build
           lake env lean -DwarningAsError=true FourierBlockers.lean | tee /tmp/rota-blocker-axioms
           lake env lean -DwarningAsError=true VetoLower.lean | tee /tmp/rota-veto-axioms
           lake env lean -DwarningAsError=true FieldVeto.lean | tee /tmp/rota-field-veto-axioms
+          lake env lean -DwarningAsError=true RingVeto.lean | tee /tmp/rota-ring-veto-axioms
+          grep -Fx "'PrimeRota.Three.local_ring_exact_veto_thresholds' depends on axioms: [propext, Classical.choice, Quot.sound]" /tmp/rota-ring-veto-axioms
           for t in cubic_exact_veto_thresholds noncubic_exact_veto_thresholds; do
             grep -Fx "'PrimeRota.Three.$t' depends on axioms: [propext, Classical.choice, Quot.sound]" /tmp/rota-field-veto-axioms
           done
