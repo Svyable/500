@@ -10,11 +10,11 @@ open Finset Matrix
 set_option maxHeartbeats 5000000
 variable {K : Type*} [Field K]
 
-private def det3 (a b c : K × K × K) : K :=
+def det3 (a b c : K × K × K) : K :=
   a.1 * (b.2.1*c.2.2 - b.2.2*c.2.1) -
     a.2.1 * (b.1*c.2.2 - b.2.2*c.1) + a.2.2 * (b.1*c.2.1 - b.2.1*c.1)
 
-private def lumps (d a b c r v z k : K) : F → K × K × K :=
+def lumps (d a b c r v z k : K) : F → K × K × K :=
   ![(r*v,r*z,r*k), (d,d,d), (d,d,d),
     (a-r*v-2*d,b-r*z-2*d,c-r*k-2*d)]
 
