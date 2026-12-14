@@ -135,8 +135,7 @@ lemma missing_two_from_double (w : Perm I → K)
     (single : ∀ i x, ∑ r : Perm I with r i = x, w r = 0)
     (double : ∀ i j x y, i ≠ j →
       ∑ r : Perm I with r i = x ∧ r j = y, w r = 0)
-    (hn : 4 ≤ Fintype.card I)
-    (few : (univ.filter fun r : Perm I => w r ≠ 0).card < 2 * Fintype.card I)
+    (few : (univ.filter fun r : Perm I => w r ≠ 0).card + 4 < 4 * Fintype.card I)
     (i : I) : ∃ x y, x ≠ y ∧
       (∀ r, w r ≠ 0 → r i ≠ x) ∧ (∀ r, w r ≠ 0 → r i ≠ y) := by
   let S := univ.filter fun r : Perm I => w r ≠ 0
@@ -148,12 +147,12 @@ lemma missing_two_from_double (w : Perm I → K)
     have h := sum_le_sum four
     rw [sum_card_fiberwise_eq_card_filter] at h
     simpa using h.trans (card_filter_le _ _)
-  have large : 1 < (univ \\ T).card := by
+  have large : 1 < (univ \ T).card := by
     rw [card_sdiff_of_subset (subset_univ T),card_univ]
-    change S.card < _ at few
+    change S.card + 4 < _ at few
     omega
   obtain ⟨x,hx,y,hy,xy⟩ := one_lt_card.mp large
-  have miss (z) (hz : z ∈ univ \\ T) (r) (hr : w r ≠ 0) : r i ≠ z := by
+  have miss (z) (hz : z ∈ univ \ T) (r) (hr : w r ≠ 0) : r i ≠ z := by
     rintro rfl
     exact (mem_sdiff.mp hz).2 (mem_image_of_mem _ (mem_filter.mpr ⟨mem_univ _,hr⟩))
   exact ⟨x,y,xy,miss x hx,miss y hy⟩
@@ -231,21 +230,72 @@ lemma sign_at_most_one_blank (h : 5 ≤ p) {a b : D} (ab : a ≠ b)
   linear_combination v
 
 
+/-- In the cancelling sign regime at least four times p second placements
+survive. Every occupied fiber contains four scores, and at most one label
+can be absent at any position. -/
+theorem flat_sign_cancel_scores (h : 5 ≤ p) {a b : D} (ab : a ≠ b)
+    {B Y : Matrix D D K} (nb : B.det ≠ 0) (by' : B * Y = 1) (flat : Flat B Y)
+    (coef : (W a b a b b a : K) = -2 * (M a b a b : K))
+    (sign : ∀ x y j k : D, ratio B Y x y j k = 1 ∨ ratio B Y x y j k = -1) :
+    4*p ≤ (univ.filter (fun r : Perm D => placed (couple a b 1 B r) ≠ 0)).card := by
+  by_contra! few
+  have odd : 2 < p := by omega
+  let w := fun r : Perm D => placed (couple a b 1 B r)
+  have small : (univ.filter fun r : Perm D => w r ≠ 0).card + 4 < 4 * Fintype.card D := by
+    simp only [w,Fintype.card_option,ZMod.card]
+    omega
+  obtain ⟨l,m,lm,hl,hm⟩ := missing_two_from_double w
+    (flat_slice odd ab by' flat) (flat_double_slice odd ab by' flat coef sign) small a
+  exact sign_at_most_one_blank h ab nb by' flat coef sign a l m lm hl hm
+
+/-- A flat sign-ratio matrix with the other coefficient realizes every
+ordered distinct pair in any two prescribed slots. -/
+theorem flat_sign_pair_scores (h : 5 ≤ p) {a b : D} (ab : a ≠ b)
+    {B Y : Matrix D D K} (nb : B.det ≠ 0) (by' : B * Y = 1) (flat : Flat B Y)
+    (coef : (W a b a b b a : K) ≠ -2 * (M a b a b : K))
+    (sign : ∀ x y j k : D, ratio B Y x y j k = 1 ∨ ratio B Y x y j k = -1) :
+    (p+1)*p ≤ (univ.filter (fun r : Perm D => placed (couple a b 1 B r) ≠ 0)).card := by
+  let S := univ.filter fun r : Perm D => placed (couple a b 1 B r) ≠ 0
+  let T := S.image fun r => (r a,r b)
+  have odd : 2 < p := by omega
+  have sub : (univ : Finset D).offDiag ⊆ T := by
+    rintro ⟨x,y⟩ hxy
+    have xy : x ≠ y := (mem_offDiag.mp hxy).2.2
+    by_contra absent
+    have z := blank_two ab ab nb by' (fun r hr e f => absent
+      (mem_image.mpr ⟨r,mem_filter.mpr ⟨mem_univ _,hr⟩,by simp [e,f]⟩)))
+    have q := two_slots odd ab ab xy by'
+    dsimp only at q
+    rw [z,flat,flat,flat,flat,sign_g_symm flat sign x y a b] at q
+    apply coef
+    linear_combination -q
+  have cs := (card_le_card sub).trans (show T.card ≤ S.card from card_image_le)
+  have sz : Fintype.card D = p+1 := by simp [ZMod.card]
+  rw [offDiag_card,card_univ,sz] at cs
+  have eq : (p+1)*(p+1) = (p+1)*p+(p+1) := by ring
+  rw [eq,Nat.add_sub_cancel] at cs
+  exact cs
+
+/-- Every flat sign-ratio transition has at least four times p supported
+second moves, regardless of the two-slot coefficient. -/
+theorem flat_sign_four_scores (h : 5 ≤ p) {a b : D} (ab : a ≠ b)
+    {B Y : Matrix D D K} (nb : B.det ≠ 0) (by' : B * Y = 1) (flat : Flat B Y)
+    (sign : ∀ x y j k : D, ratio B Y x y j k = 1 ∨ ratio B Y x y j k = -1) :
+    4*p ≤ (univ.filter (fun r : Perm D => placed (couple a b 1 B r) ≠ 0)).card := by
+  by_cases coef : (W a b a b b a : K) = -2 * (M a b a b : K)
+  · exact flat_sign_cancel_scores h ab nb by' flat coef sign
+  have q := flat_sign_pair_scores h ab nb by' flat coef sign
+  exact (Nat.mul_le_mul_right p (show 4 ≤ p+1 by omega)).trans q
+
 /-- Every flat transition has at least twice the dimension many supported
 second placements, without any congruence restriction. -/
 theorem flat_twice_scores (h : 5 ≤ p) {a b : D} (ab : a ≠ b)
     {B Y : Matrix D D K} (nb : B.det ≠ 0) (by' : B * Y = 1) (flat : Flat B Y) :
     2*(p+1) ≤ (univ.filter (fun r : Perm D => placed (couple a b 1 B r) ≠ 0)).card := by
   by_contra! few
-  obtain ⟨coef,sign⟩ := small_flat_support_rigidity h ab nb by' flat few
-  have odd : 2 < p := by omega
-  let w := fun r : Perm D => placed (couple a b 1 B r)
-  have small : (univ.filter fun r : Perm D => w r ≠ 0).card < 2 * Fintype.card D := by
-    simpa [w,ZMod.card] using few
-  have hn : 4 ≤ Fintype.card D := by simp [ZMod.card]; omega
-  obtain ⟨l,m,lm,hl,hm⟩ := missing_two_from_double w
-    (flat_slice odd ab by' flat) (flat_double_slice odd ab by' flat coef sign) hn small a
-  exact sign_at_most_one_blank h ab nb by' flat coef sign a l m lm hl hm
+  obtain ⟨_,sign⟩ := small_flat_support_rigidity h ab nb by' flat few
+  have big := flat_sign_four_scores h ab nb by' flat sign
+  omega
 
 /-- Every flat transition over characteristic p≥5 tolerates 2p+1 vetoes. -/
 theorem no_lookahead_flat_twice_vetoes (h : 5 ≤ p) {a b : D} (ab : a ≠ b)
@@ -288,3 +338,6 @@ end PrimeRota.Two
 #print axioms PrimeRota.Two.sign_at_most_one_blank
 #print axioms PrimeRota.Two.flat_twice_scores
 #print axioms PrimeRota.Two.no_lookahead_flat_twice_vetoes
+#print axioms PrimeRota.Two.flat_sign_cancel_scores
+#print axioms PrimeRota.Two.flat_sign_pair_scores
+#print axioms PrimeRota.Two.flat_sign_four_scores
