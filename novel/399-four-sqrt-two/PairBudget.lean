@@ -31,7 +31,8 @@ theorem pair_charge (x y : W n) :
   let s := univ.filter (fun i => x i = y i)
   have eq (I : Finset (Fin n)) : Agree I x y ↔ I ∈ s.powerset := by
     simp [s,mem_powerset,subset_iff,Agree]
-  simp only [e,true_and,eq,ite_mul,one_mul,zero_mul,
+  have ne : (x ≠ y) = True := propext (iff_true_intro e)
+  simp only [ne,true_and,eq,ite_mul,one_mul,zero_mul,
     sum_ite_mem,univ_inter,sum_const,nsmul_eq_mul,mul_one,card_powerset,
     Nat.cast_pow,Nat.cast_ofNat,count_loss]
   exact envelope s.card
@@ -58,7 +59,7 @@ theorem budget (h : Trifferent C) :
   have bound := sum_le_sum (s := C) fun x _ => sum_le_sum (s := C) fun y _ => pair_charge x y
   have one := swap (fun _ => 1)
   simp only [mul_one] at one
-  simp only [sum_add_distrib,← sum_div,← one,sum_const,nsmul_eq_mul] at bound
+  simp only [sum_add_distrib,div_eq_mul_inv,← sum_mul,← one,sum_const,nsmul_eq_mul] at bound
   rw [swap (fun I => loss 4 I.card)]
   linarith only [bound,cap]
 
