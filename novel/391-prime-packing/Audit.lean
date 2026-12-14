@@ -1,3 +1,4 @@
+import Transfer
 import Shield
 import Threshold
 import Barrier
@@ -69,3 +70,6 @@ import Summit
 #print axioms PrimePatterns.Selection.isolation_block
 #print axioms PrimePatterns.Selection.eventually_contains
 #print axioms PrimePatterns.Selection.weighted_boost
+#print axioms PrimePatterns.Selection.amplify_witness
+#print axioms PrimePatterns.Selection.extract_witness
+#print axioms PrimePatterns.Selection.finite_iff
