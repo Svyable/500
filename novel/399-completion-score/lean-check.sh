@@ -21,10 +21,10 @@ from pathlib import Path
 names=[s.split()[-1] for s in Path('Audit.lean').read_text().splitlines() if s.startswith('#print axioms ')]
 seen=set()
 for line in Path(sys.argv[1]).read_text().splitlines():
-    result=re.fullmatch(r"'([^']+)' depends on axioms: \[([^\]]*)\]",line)
-    if not result or result[1] not in names:
+    result=re.fullmatch(r"'([^']+)' (?:depends on axioms: \[([^\]]+)\]|does not depend on any axioms)",line)
+    if not result or result[1] not in names or result[1] in seen:
         raise SystemExit('unexpected report '+line)
-    if set(result[2].split(', '))-{'propext','Classical.choice','Quot.sound'}:
+    if result[2] is not None and set(result[2].split(', '))-{'propext','Classical.choice','Quot.sound'}:
         raise SystemExit('unexpected dependency '+line)
     seen.add(result[1])
 if len(seen)!=len(names) or not seen:
