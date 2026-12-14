@@ -1,3 +1,4 @@
+import FixedOptimum
 import TripleThird
 import TripleEndpoint
 import FixedDecision
@@ -133,3 +134,6 @@ import Summit
 #print axioms PrimePatterns.Triples.shape_card
 #print axioms PrimePatterns.Triples.local_third
 #print axioms PrimePatterns.Triples.third_iff
+#print axioms PrimePatterns.Selection.loss_exists
+#print axioms PrimePatterns.Selection.fixed_optimum
+#print axioms PrimePatterns.Selection.rational_cutoff
