@@ -11,6 +11,7 @@ def block (a b i j y u v w t : I) (A B : Raw I) : Prop :=
   A a j = y ∧ A b i = y ∧ B i b = y ∧ B j a = y ∧
   ∀ r c, ¬ ((r = a ∨ r = b) ∧ (c = i ∨ c = j)) → A r c = B c r
 
+omit [Fintype I] in
 lemma outside {a b i j x y z r c : I} (xy : x ≠ y) (yz : y ≠ z)
     (h : ¬(r=a ∧ c=i)) (k : ¬(r=b ∧ c=j)) :
     left (block a b i j y x x x z) x z r c = right (block a b i j y x x x z) x z r c := by
@@ -48,7 +49,7 @@ theorem block_sum {a b i j x y z : I} (ab : a ≠ b) (ij : i ≠ j)
   have split (r c : I) : D r c =
       (if r=a then if c=i then D a i else 0 else 0) +
       (if r=b then if c=j then D b j else 0 else 0) := by
-    split_ifs <;> first | grind | exact off r c (by grind) (by grind)
+    split_ifs <;> grind
   have total : D a i + D b j = 0 := by
     conv at zero => lhs; arg 2; ext r; arg 2; ext c; rw [split]
     simpa [sum_add_distrib] using zero
