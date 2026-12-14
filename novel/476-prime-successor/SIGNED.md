@@ -47,3 +47,27 @@ and online theorem need only the two matrix assumptions. This leaves
 general transitions and the full conjecture open. No priority claim.
 
 Run `bash novel/476-prime-successor/check.sh` from the repository root.
+
+## All flat transitions
+
+For **every** flat transition in characteristic p ≥ 7 with n = p+1, the
+new [flat_four_veto](Split.lean) allows any set of fewer than **4(n−2)**
+banned permutations. No sign or coefficient condition remains. The
+guarantee is 24, 40 and 72 winning second permutations respectively in
+the three dimensions above.
+
+If W differs from −2M the earlier balanced-pair theorem supplies
+n(n−1)/2 scores, which suffices. When W = −2M the signed case uses
+the cubic estimate. Otherwise choose a label pair x,y with a nonsign
+ratio. Slots belong to the same class when their ratio for x,y is a
+sign. Multiplicativity makes this an equivalence relation. The two-slot
+formula forces support for every ordered pair across classes.
+
+If all classes are singletons this already gives n(n−1) scores. Else
+take one class P of size at least two. Its complement Q is nonempty.
+For a fixed base in P the forward and reversed ratio sums are both
+zero by matrix inversion, and on P they agree term by term. If Q had
+just one slot, the ratios there would also agree. They are reciprocals,
+so that slot would belong to P. Thus |Q| ≥ 2. The two orientations
+of the cut give 2|P| |Q| ≥ 4(n−2) scores, since the slots occupied by
+x,y can be recovered from the inverse permutation.
