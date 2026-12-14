@@ -318,3 +318,159 @@ end Trifference
 #print axioms Contact399.middle_guards
 #print axioms Contact399.strict_shortened
 #print axioms Trifference.four_sqrt_two_23
+
+namespace Contact399
+open Finset
+open scoped Classical
+variable {n : ℕ} {C : Finset (W n)}
+
+theorem first_unit (s : Finset (Fin n)) :
+    (∑ I ∈ s.powerset, (I.card : ℚ) * (1:ℚ)^I.card) =
+      (s.card : ℚ) / 2 * (2:ℚ)^s.card := by
+  induction s using Finset.induction_on with
+  | empty => simp
+  | @insert i s hi ih =>
+    have ne (I : Finset (Fin n)) (h : I ∈ s.powerset) : i ∉ I :=
+      fun e => hi (mem_powerset.mp h e)
+    have inj : Set.InjOn (fun I : Finset (Fin n) => insert i I) (↑s.powerset : Set (Finset (Fin n))) := by
+      intro I mi J mj eq
+      simpa [ne I mi,ne J mj] using congrArg (fun t : Finset (Fin n) => t.erase i) eq
+    have disj : Disjoint s.powerset (s.powerset.image (insert i)) := by
+      rw [disjoint_left]
+      intro I m h
+      obtain ⟨J,_,rfl⟩ := mem_image.mp h
+      exact ne _ m (mem_insert_self ..)
+    rw [powerset_insert,sum_union disj,sum_image inj,card_insert_of_notMem hi]
+    have eq (I : Finset (Fin n)) (m : I ∈ s.powerset) :
+        (((insert i I : Finset _).card : ℚ) * (1:ℚ)^(insert i I : Finset _).card) =
+        ((I.card : ℚ) * (1:ℚ)^I.card + (1:ℚ)^I.card) * 1 := by
+      rw [card_insert_of_notMem (ne I m),pow_succ,Nat.cast_add,Nat.cast_one]
+      ring
+    rw [sum_congr rfl eq,← sum_mul,sum_add_distrib,ih,series,pow_succ,Nat.cast_add,Nat.cast_one]
+    norm_num
+    ring
+
+
+
+-- Supporting lines to the signed moment at adjacent agreement counts.
+theorem tangent (t b : ℚ) (ht : 0 ≤ t) (hb : 0 ≤ b)
+    (line : ∀ a : ℕ, -b ≤ ((a:ℚ)/2 - 4 + t) * 2^a)
+    (h : Trifferent C) :
+    (8-t) * C.card * 2^n ≤ 8 * 3^n + b * (C.card:ℚ)^2 := by
+  have point (x y : W n) :
+      -b ≤ ∑ I : Finset (Fin n), (if x ≠ y ∧ Agree I x y then (1:ℚ) else 0) *
+        ((I.card:ℚ) - 4 + t) := by
+    by_cases e : x = y
+    · simpa [e] using (neg_nonpos.mpr hb)
+    let s := univ.filter (fun i => x i = y i)
+    have eq (I : Finset (Fin n)) : Agree I x y ↔ I ∈ s.powerset := by
+      simp [s,mem_powerset,subset_iff,Agree]
+    have ne : (x ≠ y) = True := propext (iff_true_intro e)
+    have u := first_unit s
+    simp only [one_pow,mul_one] at u
+    simp only [ne,true_and,eq,ite_mul,one_mul,zero_mul,sum_ite_mem,univ_inter,
+      sum_add_distrib,sum_sub_distrib,sum_const,nsmul_eq_mul,card_powerset,
+      Nat.cast_pow,Nat.cast_ofNat,u]
+    linarith only [line s.card]
+  have cap : (∑ I, coll C I) ≤ (C.card : ℚ) * 2^n := by
+    have all : (∑ I, coll C I) = ∑ q, (((box C q).card : ℚ)^2 - (box C q).card) := by
+      simpa only [true_and,ite_true,box] using
+        exchange C Avoids (fun _ => True) (by simpa only [true_and] using (avoid_count (n := n)))
+    rw [all,← incidence C]
+    apply sum_le_sum
+    intro q _
+    have := box_size h q
+    interval_cases (box C q).card <;> norm_num
+  have swap (f : Finset (Fin n) → ℚ) :
+      (∑ I, coll C I * f I) =
+        ∑ x ∈ C, ∑ y ∈ C, ∑ I : Finset (Fin n),
+          (if x ≠ y ∧ Agree I x y then (1:ℚ) else 0) * f I := by
+    unfold coll
+    simp only [sum_mul]
+    rw [sum_comm]
+    exact sum_congr rfl fun _ _ => sum_comm
+
+  have bound := sum_le_sum (s := C) fun x _ => sum_le_sum (s := C) fun y _ => point x y
+  rw [← swap (fun I => (I.card:ℚ) - 4 + t)] at bound
+  simp only [sum_const,nsmul_eq_mul,mul_add,sum_add_distrib,← sum_mul] at bound
+  have sm := signed_moment h
+  simp only [mul_comm ((_:ℚ) - 4) (coll C _)] at sm
+  have hd : 0 ≤ (deviation C : ℚ) := by exact_mod_cast deviation_nonneg C
+  linarith only [bound,sm,hd,mul_le_mul_of_nonneg_right cap ht]
+
+theorem tangent_test (h : Trifferent C) (t b : ℚ) (hb : 0 ≤ b)
+    (cost : (8-t) * C.card * 2^n ≤ 8 * 3^n + b * (C.card:ℚ)^2)
+    (guard : 0 < 8-t-2*b*(3/4:ℚ)^n ∧
+      (n:ℚ)*64 < 32*(8-t-2*b*(3/4:ℚ)^n)^2) :
+    (n:ℚ)*density C^2 < 32 := by
+  have hm := density_bounds h
+  have d : density C * 3^n = C.card * (2:ℚ)^n := by
+    unfold density
+    rw [mul_assoc,← mul_pow]
+    norm_num
+  have e : density C ^ 2 * (3/4:ℚ)^n * 3^n = (C.card:ℚ)^2 := by
+    unfold density
+    rw [mul_pow, pow_right_comm (2/3:ℚ) n 2, mul_assoc,← mul_pow,mul_assoc,← mul_pow]
+    norm_num
+  let A := 8-t-2*b*(3/4:ℚ)^n
+  have lin : A * density C ≤ 8 := by
+    apply (mul_le_mul_iff_left₀ (pow_pos (by norm_num : (0:ℚ) < 3) n)).mp
+    have z := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hm.2 hm.1)
+      (mul_nonneg (mul_nonneg hb (pow_nonneg (by norm_num : (0:ℚ) ≤ 3/4) n))
+        (pow_nonneg (by norm_num : (0:ℚ) ≤ 3) n))
+    unfold A
+    linarith only [cost,z,congrArg (fun x : ℚ => (8-t)*x) d,congrArg (fun x : ℚ => b*x) e]
+  have sq := pow_le_pow_left₀ (mul_nonneg guard.1.le hm.1) lin 2
+  apply (mul_lt_mul_iff_right₀ (pow_pos guard.1 2)).mp
+  unfold A at sq
+  linarith only [guard.2,mul_le_mul_of_nonneg_left sq (Nat.cast_nonneg (α := ℚ) n)]
+
+theorem strict_all (h : Trifferent C) : (n:ℚ)*density C^2 < 32 := by
+  by_cases hi : 23 ≤ n
+  · exact strict_shortened h hi
+  by_cases lo : n ≤ 7
+  · have hn : (n:ℚ) ≤ 7 := by exact_mod_cast lo
+    have hm := density_bounds h
+    linarith only [hn,mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hm.1 hm.2 2)
+      (Nat.cast_nonneg (α := ℚ) n)]
+  by_cases mid : n ≤ 14
+  · apply tangent_test h (3/2) 8 (by norm_num)
+    · apply tangent _ _ (by norm_num) (by norm_num) _ h
+      intro a
+      by_cases ha : 5 ≤ a
+      · have aa : (5:ℚ) ≤ a := by exact_mod_cast ha
+        exact le_trans (by norm_num : -(8:ℚ) ≤ 0)
+          (mul_nonneg (by linarith) (pow_nonneg (by norm_num) _))
+      · interval_cases a <;> decide +kernel
+    · interval_cases n <;> decide +kernel
+  · apply tangent_test h 0 64 (by norm_num)
+    · apply tangent _ _ (by norm_num) (by norm_num) _ h
+      intro a
+      by_cases ha : 8 ≤ a
+      · have aa : (8:ℚ) ≤ a := by exact_mod_cast ha
+        exact le_trans (by norm_num : -(64:ℚ) ≤ 0)
+          (mul_nonneg (by linarith) (pow_nonneg (by norm_num) _))
+      · interval_cases a <;> decide +kernel
+    · interval_cases n <;> decide +kernel
+
+end Contact399
+
+namespace Trifference
+
+theorem four_sqrt_two_all (n : ℕ) (C : Finset (Fin n → Fin 3))
+    (h : ∀ x ∈ C, ∀ y ∈ C, ∀ z ∈ C, x ≠ y → x ≠ z → y ≠ z →
+      ∃ i, x i ≠ y i ∧ x i ≠ z i ∧ y i ≠ z i) :
+    Real.sqrt n * (C.card * (2/3:ℝ)^n) < 4 * Real.sqrt 2 := by
+  have q := Contact399.strict_all (C := C) h
+  unfold Contact399.density at q
+  have qr := (Rat.cast_lt (K := ℝ)).mpr q
+  push_cast at qr
+  by_contra! bad
+  have b := pow_le_pow_left₀ (mul_nonneg (by norm_num : (0:ℝ) ≤ 4) (Real.sqrt_nonneg _)) bad 2
+  rw [mul_pow,mul_pow,Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2),
+    Real.sq_sqrt (Nat.cast_nonneg n)] at b
+  linarith only [b,qr]
+
+end Trifference
+
+#print axioms Trifference.four_sqrt_two_all
