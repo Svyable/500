@@ -1,3 +1,5 @@
+import Spectrum
+import Asymmetric
 import Transfer
 import Shield
 import Threshold
@@ -73,3 +75,10 @@ import Summit
 #print axioms PrimePatterns.Selection.amplify_witness
 #print axioms PrimePatterns.Selection.extract_witness
 #print axioms PrimePatterns.Selection.finite_iff
+#print axioms PrimePatterns.Selection.rainbow_bound
+#print axioms PrimePatterns.Selection.rainbow_iff
+#print axioms PrimePatterns.Selection.gap_iff
+#print axioms PrimePatterns.Selection.gap_prime
+#print axioms PrimePatterns.Selection.strip_ok
+#print axioms PrimePatterns.Selection.strip_cost
+#print axioms PrimePatterns.Selection.asymmetric
