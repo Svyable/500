@@ -30,6 +30,7 @@ theorem rainbow_bound {H : Finset ℕ} {p q : ℕ} {f : ℕ → ℕ}
         apply sum_le_sum
         intro a _
         simp
+        split <;> omega
       _ = _ := by simp
   have cn : C.Nonempty := ⟨0,mem_range.mpr (card_pos.mpr ⟨0,h0⟩)⟩
   have h := sum_lt_sum_of_nonempty cn per

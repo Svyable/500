@@ -82,3 +82,8 @@ import Summit
 #print axioms PrimePatterns.Selection.strip_ok
 #print axioms PrimePatterns.Selection.strip_cost
 #print axioms PrimePatterns.Selection.asymmetric
+#print axioms PrimePatterns.Selection.strip_bound
+#print axioms PrimePatterns.Selection.rail_size
+#print axioms PrimePatterns.Selection.rail_cost
+#print axioms PrimePatterns.Selection.rail_ok
+#print axioms PrimePatterns.Selection.skew_lower
