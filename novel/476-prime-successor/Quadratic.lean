@@ -62,12 +62,12 @@ theorem quadratic_scores (h : 2 < p) {a b : D} (ab : a ≠ b)
     · apply total x k
       intro i ik
       by_cases ij : i = j
-      · subst i; exact bound j l k hl.1.symm jk (by rwa [e])
+      · subst i; exact bound j l k (Ne.symm hl.1) jk (by rwa [e])
       exact bound i j k ij ik ne
     apply total x j
     intro i ij
     by_cases ik : i = k
-    · subst i; exact bound k l j hl.2.symm jk.symm e
+    · subst i; exact bound k l j (Ne.symm hl.2) jk.symm e
     exact bound i j k ij ik ne
   push Not at diff
   have flat (x i : D) : d x i = 1 := by
