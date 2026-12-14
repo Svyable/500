@@ -135,4 +135,78 @@ theorem eleven_two_twist (c j a : ℕ) (hc : 3≤c) (hm : c≤25) (ho : c%2=1)
   have hh := stable_two_twist (11^c) (stable_11_expanded c hc hm ho) j a hcap
   simpa only [pow_mul] using hh.bound
 
+
+theorem seed_7_31 : Stable 3 (7^31) := by
+  exact ⟨2,2,[1,2,2,1,1,3,1,2,3,2,2,1,3,1,2,1,1,3,1,3,3,1,1,2,3,1,3,1,1,1,1,3,3,1,2,3,3,2,3,1,2,1,3,1,2,2,1,3,2,3,3,1,2,2,1,1,1,2,1,2,2,1,1,1,2,2,1,1,1,1,1,1,1,1,3,3,1,1,2],by decide,by decide,by decide,by decide,
+    by decide +kernel,by decide +kernel⟩
+
+theorem seed_7_33 : Stable 3 (7^33) := by
+  exact ⟨2,2,[1,2,2,3,2,1,1,3,1,2,3,2,2,1,2,1,1,2,2,3,2,3,1,1,2,1,1,2,2,1,1,1,2,3,1,3,3,1,2,2,1,3,2,3,2,3,1,1,1,1,2,1,1,1,3,2,3,3,3,2,1,3,3,1,2,3,1,3,1,1,2,1,1,1,2,1,3,1,3,3],by decide,by decide,by decide,by decide,
+    by decide +kernel,by decide +kernel⟩
+
+theorem seed_7_35 : Stable 3 (7^35) := by
+  exact ⟨2,2,[2,1,1,2,1,3,1,1,2,2,2,3,3,1,1,2,1,2,1,2,1,1,2,2,3,3,3,3,1,2,2,2,3,1,2,3,1,2,1,3,2,3,1,3,1,1,1,3,1,2,1,3,3,2,1,1,1,1,1,1,2,3,2,1,1,1,2,1,1,2,1,1,1,1,2,2,1,1,3,1,3,1,1,3,1,1,3,1,1,3],by decide,by decide,by decide,by decide,
+    by decide +kernel,by decide +kernel⟩
+
+theorem seed_7_37 : Stable 3 (7^37) := by
+  exact ⟨2,2,[3,1,1,3,3,2,1,3,1,2,3,2,1,2,1,1,3,2,2,1,2,1,1,1,3,2,2,2,1,3,1,2,2,2,3,1,1,1,1,2,1,3,2,1,2,1,3,3,2,1,1,1,1,3,1,3,1,1,2,2,3,1,2,1,1,1,1,1,3,1,2,2,2,3,3,1,3,1,2,1,2,3,1,1,1,1,2,2,1,1,1,2,3,1,1],by decide,by decide,by decide,by decide,
+    by decide +kernel,by decide +kernel⟩
+
+theorem seed_11_27 : Stable 3 (11^27) := by
+  exact ⟨2,2,[1,3,2,1,2,1,1,1,2,2,1,1,1,1,3,1,3,3,1,2,3,2,2,1,2,1,2,3,1,1,3,2,1,2,2,2,1,1,2,1,2,1,2,1,2,3,2,2,2,2,3,1,1,1,1,3,1,1,2,1,2,1,3,1,1,2,2,1,1,1,1,1,3,1,2,2,3,1,2,3,2,1,1,1,2,1,1,1],by decide,by decide,by decide,by decide,
+    by decide +kernel,by decide +kernel⟩
+
+theorem stable_7_extended (c : ℕ) (hc : 3 ≤ c) (ho : c%2=1) (hm : c ≤ 37) :
+    Stable 3 (7^c) := by
+  by_cases old : c ≤ 29
+  · exact stable_7_expanded c hc old ho
+  have cases' : c = 31 ∨ c = 33 ∨ c = 35 ∨ c = 37 := by omega
+  rcases cases' with rfl | rfl | rfl | rfl
+  · exact seed_7_31
+  · exact seed_7_33
+  · exact seed_7_35
+  · exact seed_7_37
+
+theorem minimax_7_extended (c j : ℕ) (ho : c%2=1) (hm : c ≤ 37) :
+    minmaxPartialQuotient (7^(c*2^j)) ≤ 3 := by
+  by_cases old : c ≤ 29
+  · exact minimax_7_expanded c j ho old
+  have hp : 0<(2:ℕ)^j := pow_pos (by decide) _
+  have he : 0<c*2^j := Nat.mul_pos (by omega) hp
+  have hl : 7≤7^(c*2^j) := Nat.le_self_pow (by omega) _
+  refine bound_minimax (by omega) ?_
+  rw [pow_mul]
+  exact ((stable_7_extended c (by omega) ho hm).tower j).bound
+
+theorem twist_7_extended (c j a : ℕ) (hc : 3≤c) (ho : c%2=1) (hm : c ≤ 37)
+    (ha : a≤2*(2^j-1)) : Bound (2^a*7^(c*2^j)) 3 := by
+  have hcap : a≤twistCap j := by rwa [twistCap_formula]
+  have hh := stable_two_twist (7^c) (stable_7_extended c hc ho hm) j a hcap
+  simpa only [pow_mul] using hh.bound
+
+theorem stable_11_extended (c : ℕ) (hc : 3 ≤ c) (ho : c%2=1) (hm : c ≤ 27) :
+    Stable 3 (11^c) := by
+  by_cases old : c ≤ 25
+  · exact stable_11_expanded c hc old ho
+  have cases' : c = 27 := by omega
+  rcases cases' with rfl
+  · exact seed_11_27
+
+theorem minimax_11_extended (c j : ℕ) (ho : c%2=1) (hm : c ≤ 27) :
+    minmaxPartialQuotient (11^(c*2^j)) ≤ 3 := by
+  by_cases old : c ≤ 25
+  · exact minimax_11_expanded c j ho old
+  have hp : 0<(2:ℕ)^j := pow_pos (by decide) _
+  have he : 0<c*2^j := Nat.mul_pos (by omega) hp
+  have hl : 11≤11^(c*2^j) := Nat.le_self_pow (by omega) _
+  refine bound_minimax (by omega) ?_
+  rw [pow_mul]
+  exact ((stable_11_extended c (by omega) ho hm).tower j).bound
+
+theorem twist_11_extended (c j a : ℕ) (hc : 3≤c) (ho : c%2=1) (hm : c ≤ 27)
+    (ha : a≤2*(2^j-1)) : Bound (2^a*11^(c*2^j)) 3 := by
+  have hcap : a≤twistCap j := by rwa [twistCap_formula]
+  have hh := stable_two_twist (11^c) (stable_11_extended c hc ho hm) j a hcap
+  simpa only [pow_mul] using hh.bound
+
 end ProofAtlas500.SmallDigitAdvance

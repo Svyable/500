@@ -26,3 +26,17 @@ Komatsu (2005), DOI 10.5644/SJM.01.1.02, covers odd parts 1,3,5,7,9,11 at bound 
 ## Certification
 
 Parent check_small_digit.sh is replayed at the new head, followed by new finite tests under normal and optimized Python, fatal-warning build, 17 new exact axiom reports and leanchecker replay. No new-head success asserted before CI. AI-assisted. No registry or merge action.
+
+## Extension beyond PR 92
+
+Five additional stable words give the bound three for every exponent c·2^j with odd c ≤ 37 for base 7 and odd c ≤ 27 for base 11, including j = 0. For c ≥ 3 they also allow the multipliers 2^a throughout 0 ≤ a ≤ 2(2^j−1). This still leaves arbitrary odd exponents open.
+
+| Power | Numerator | MT19937-64 seed | Zero-based trial |
+|---|---:|---:|---:|
+| 7^31 | 58325701634388162052267542 | 719 | 2548602 |
+| 7^33 | 2853879139886338580739975807 | 241 | 123386 |
+| 7^35 | 158622837088737457298474075649 | 100 | 4718393 |
+| 7^37 | 8139709142521055979561301478002 | 37 | 5085007 |
+| 11^27 | 4731121950019337608804470664 | 489 | 36599674 |
+
+The search starts with digit 2, draws a target floor(sqrt(N))/(3 + rng()%16) rounded down, and appends digits according to rng()%100 with cutoffs 49 and 80 until reaching that continuant. Solve the same determinant congruence as above and enumerate all positive suffix pairs with x>y, keeping coprime pairs with Euclidean digits at most three and last digit two. The committed words are independently replayable without the search. The extended audit checks 28 declarations in this module. No novelty claim.

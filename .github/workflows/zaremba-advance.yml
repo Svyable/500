@@ -1,5 +1,7 @@
 name: Zaremba bound-three advance
 on:
+  push:
+    branches: ['research/482-long-fold']
   pull_request:
     paths:
       - 'novel/482-zaremba-radical/**'

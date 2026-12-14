@@ -17,7 +17,7 @@ def cf(q,a):
     require(q==1,"gcd")
     return w
 rows=json.loads(Path(__file__).with_name("advance_seeds.json").read_text())
-require({(r["p"],r["c"]) for r in rows}=={(7,27),(7,29),(11,19),(11,21),(11,23),(11,25)},"coverage")
+require({(r["p"],r["c"]) for r in rows}=={(7,27),(7,29),(11,19),(11,21),(11,23),(11,25),(7, 31),(7, 33),(7, 35),(7, 37),(11, 27)},"coverage")
 folds=0
 for row in rows:
     w=row["w"]
@@ -40,4 +40,4 @@ reached={0}
 for j in range(13):
     require(reached==set(range(2*(2**j-1)+1)),"twist interval")
     reached={2*b+e for b in reached for e in (0,1,2)}
-print(f"PASS: {len(rows)} new seeds, {folds} square folds, 6 mutants, 13 exact twist ranges")
+print(f"PASS: {len(rows)} new seeds, {folds} square folds, {len(rows)} mutants, 13 exact twist ranges")
