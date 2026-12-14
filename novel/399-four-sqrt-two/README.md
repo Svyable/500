@@ -1,5 +1,19 @@
 # A finite 4√2 bound for trifferent codes
 
+[SizeMoment.lean](SizeMoment.lean) proves the strict leading bound for
+**every length at least 39**. For a subset of size $k$, charge the
+two geometric errors at $k/2$ and pay $512(1/8)^k$ for the small
+subsets after factoring out the squared code size. Summing the
+first moments gives the new coefficients $5/14$ and $3/8$. For
+$n\ge39$, dropping the nonnegative defect gives
+$(n-26)\mu^2 + 24\mu \le 32$. If $n\mu^2\ge32$, this forces
+$\mu\ge12/13$, which already violates the last inequality at 39.
+This strengthens the cutoff in this project. It does not improve the
+exponential rate or assert an optimal cutoff. The new theorem has
+separate axiom and kernel checks. The original Comparator targets and
+the isolated submission branch are unchanged.
+
+
 See [Sharpness](Sharpness.md) for a separate extremal result on the
 maximum number of simultaneously extendible triples at a single mask.
 The additional Lean modules have their own axiom and replay checks.
