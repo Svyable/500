@@ -30,7 +30,7 @@ import re
 from pathlib import Path
 names=["packed_sound","blocks_cover","cover_forces_five","cover_moment_contra","cover_transport",
        "all_known_cover","all_known_far","no_known_core_under_moments",
-       "no_equivalent_core_under_moments"]
+       "no_equivalent_core_under_moments","lift29_card","lift29_core","lift29_split","lift29_trifferent"]
 names += [f"known_{kind}_{i}" for i in range(11) for kind in ("cover","far")]
 report="\n".join(p.read_text() for p in Path(".").glob("*.log"))
 allowed={"propext","Classical.choice","Quot.sound"}
