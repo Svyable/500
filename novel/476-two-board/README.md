@@ -13,3 +13,11 @@ Local proof replay: Lean 4.33.1, Mathlib 0df444a360eaa60ab8c11dca51a86af69295547
 **Rank two is now exact.** `RotaTwo.rankTwo_all_pairs` constructs the PLU witness from the first nonzero pivot over any field and composes the adapter without a PLU premise. Together with the three explicit F₅ boards, the universal number of rank-two boards one can simultaneously pin is exactly two over F₅. Arbitrary rank still needs the general pivot witness.
 
 `RotaTwo.universally_pinnable_F5_iff` packages both directions into one exact theorem, for every menu size m (including 0): the universal final-basis pinning property is equivalent to m ≤ 2. A separate CI job replays the unmodified PLU donor on its original Lean 4.25 pin. This donor job does not by itself establish composition on our Lean 4.36 pin.
+
+## Shared-cell obstruction in arbitrary rank
+
+For normal frames A and B evaluated by the same invertible final basis C, draw the bipartite support graph of A⁻¹B (left labels are columns of A, right labels are columns of B). If every legal placement on A assigns final vector i to label j and every legal placement on B assigns i to label k, then j and k are connected. **No uniqueness assumption is needed.** This is `RotaTwo.board_pair_forced_connectivity_necessary`.
+
+Proof: split the determinant of the first evaluation matrix into a sum of color-pattern-masked determinants. One is nonzero. Multiplication by the transition matrix preserves support-component colors, so the same pattern mask on the second board is also invertible. Each masked invertible matrix supplies a legal placement, forcing the indicated colors to agree. In particular, a shared protected cell cannot cross components even if either board has other legal placements.
+
+For the converse, a written argument starts with a shortest alternating path between j and k, pivots along the interior, and places the desired labels at the same final pivot within that path. The path is chordless, so the required prefix minors have one nonzero determinant term. Completing the prefix by Schur-complement pivots then yields unique placements on both boards. That prescribed-pivot continuation is not in Lean here. Matrix boards are assumed given; reachability from a common online history is not asserted. No novelty or submission claim.
