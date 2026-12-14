@@ -1,4 +1,4 @@
-# A finite 4√2 bound for trifferent codes
+# A finite 4√2 bound for trifferent codes from length 39
 
 Let $C$ be a set of ternary words of length $n$. Assume that every three
 distinct words take three distinct symbols together in some coordinate.
