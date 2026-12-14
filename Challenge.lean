@@ -33,4 +33,11 @@ theorem four_sqrt_two (n : ℕ) (hn : 768 ≤ n) (C : Finset (Fin n → Fin 3))
     Real.sqrt n * (C.card * (2/3:ℝ)^n) < 4 * Real.sqrt 2 := by
   sorry
 
+/-- The strict leading envelope already holds from length 39. -/
+theorem four_sqrt_two_from_39 (n : ℕ) (hn : 39 ≤ n) (C : Finset (Fin n → Fin 3))
+    (h : ∀ x ∈ C, ∀ y ∈ C, ∀ z ∈ C, x ≠ y → x ≠ z → y ≠ z →
+      ∃ i, x i ≠ y i ∧ x i ≠ z i ∧ y i ≠ z i) :
+    Real.sqrt n * (C.card * (2/3:ℝ)^n) < 4 * Real.sqrt 2 := by
+  sorry
+
 end Trifference

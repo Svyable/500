@@ -9,6 +9,7 @@ project:
     A bound on the cubic deviation of contact counts at empty boxes
     combines with a signed count of projection collisions. This gives
     a finite threshold and a fully specified error for arbitrary codes.
+    A separate size-weighted estimate gives the strict leading bound for every n ≥ 39.
   authors: ["Sven Hardy Benson"]
   responsible_maintainers: ["Sven Hardy Benson"]
   license: "Apache-2.0"
@@ -51,7 +52,7 @@ related_formalizations:
       The seven proof modules through the rational square bound are included
       here in full. The former Solution module is named FiniteBound.
 status:
-  scope: "Both explicit upper estimates for every trifferent code at every length n ≥ 768."
+  scope: "Explicit remainder for n ≥ 768, and strict leading upper bound for n ≥ 39."
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: []
@@ -68,7 +69,7 @@ automation:
 fidelity:
   divergences: >-
     The source note states an asymptotic upper estimate. Here the threshold
-    and remainder are explicit. Both statements apply directly to each code,
+    and remainder are explicit. All statements apply directly to each code,
     and therefore to a code of maximum size. Neither specifies the exact
     exponential rate or the optimality of any coefficient.
 review:
@@ -84,5 +85,9 @@ alignment:
       status: "proved"
     - source: "Strict finite leading bound with threshold 768"
       lean: "Trifference.four_sqrt_two"
+      module: "Challenge"
+      status: "proved"
+    - source: "Strict finite leading bound with threshold 39"
+      lean: "Trifference.four_sqrt_two_from_39"
       module: "Challenge"
       status: "proved"

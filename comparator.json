@@ -1,6 +1,14 @@
 {
   "challenge_module": "Challenge",
   "solution_module": "Solution",
-  "theorem_names": ["Trifference.explicit_bound", "Trifference.four_sqrt_two"],
-  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+  "theorem_names": [
+    "Trifference.explicit_bound",
+    "Trifference.four_sqrt_two",
+    "Trifference.four_sqrt_two_from_39"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
 }

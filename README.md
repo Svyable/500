@@ -2,7 +2,7 @@
 
 Let $C$ be a set of ternary words of length $n$. Assume that every three
 distinct words take three distinct symbols together in some coordinate.
-Write $\mu=|C|(2/3)^n$. For every $n\ge768$ the two statements in
+Write $\mu=|C|(2/3)^n$. For every $n\ge768$ the first two statements in
 [Challenge.lean](Challenge.lean) give
 
 $$
@@ -21,9 +21,11 @@ minimum distance, numerical oracle or classification of codes is assumed.
 
 The public statements quantify over the code and spell out the
 three-word condition. The first multiplies both sides by $n\sqrt n$.
-The second makes the strict bound directly available. The proof of both
-is in [Solution.lean](Solution.lean). The only placeholders are the two
-statement slots in the separately compiled Challenge. The Solution does
+The second makes the strict bound directly available at length 768. The third
+establishes the same strict bound for every $n\ge39$, using
+[SizeMoment.lean](SizeMoment.lean) from [PR #59](https://github.com/Svyable/500/pull/59).
+The three comparison targets are exported from [Solution.lean](Solution.lean).
+The only placeholders are the statement slots in the separately compiled Challenge. The Solution does
 not import it.
 
 ## Proof
@@ -72,7 +74,7 @@ $L=\sum_{q\text{ hole}}|d_q-4|^3$.
   giving a strict exponential saving. That result would be asymptotically
   stronger. It is neither used nor independently verified here.
 
-The scope is a finite upper estimate with an explicit range and error.
+The explicit remainder still starts at length 768. Only the strict leading bound starts at 39.
 No priority, optimality, exact rate or lower bound is claimed.
 
 ## Reproduce
@@ -80,7 +82,7 @@ No priority, optimality, exact rate or lower bound is claimed.
 With Lean 4.36.0 available through elan, run `bash check.sh` from this
 directory. With dependency caches populated use `bash check.sh --offline`.
 Run `lake comparator --config comparator.json` on a host supporting
-bubblewrap to compare both declarations. Mathlib is pinned in the manifest.
+bubblewrap to compare all three declarations. Mathlib is pinned in the manifest.
 
 ## Verification and licence
 
@@ -92,7 +94,6 @@ dependencies or cited works.
 
 The [development PR](https://github.com/Svyable/500/pull/48) provides the
 review history. Its [verification job](https://github.com/Svyable/500/actions/runs/49168564159)
-checked the same Lean files, Lake configuration, manifest and comparison
-targets as this snapshot. The workflow here runs the checks again from
+checked the original two-target package; the revised package has a separate exact-head replay. The workflow here runs the checks again from
 the root. A successful local or GitHub run is distinct from registry
 verification and registration.

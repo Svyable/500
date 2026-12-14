@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Data.Finset.Card
 import FiniteBound
+import SizeMoment
 
 public section
 
@@ -55,5 +56,12 @@ theorem four_sqrt_two (n : ℕ) (hn : 768 ≤ n) (C : Finset (Fin n → Fin 3))
   have hn' : (768 : ℝ) ≤ n := by exact_mod_cast hn
   apply (mul_lt_mul_iff_right₀ (show (0 : ℝ) < n by linarith)).mp
   linarith only [explicit_bound n hn C h, hs, hr]
+
+/-- The strict leading envelope already holds from length 39. -/
+theorem four_sqrt_two_from_39 (n : ℕ) (hn : 39 ≤ n) (C : Finset (Fin n → Fin 3))
+    (h : ∀ x ∈ C, ∀ y ∈ C, ∀ z ∈ C, x ≠ y → x ≠ z → y ≠ z →
+      ∃ i, x i ≠ y i ∧ x i ≠ z i ∧ y i ≠ z i) :
+    Real.sqrt n * (C.card * (2/3:ℝ)^n) < 4 * Real.sqrt 2 := by
+  exact four_sqrt_two_39 n hn C h
 
 end Trifference

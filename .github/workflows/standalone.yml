@@ -1,7 +1,7 @@
 name: Standalone trifference verification
 on:
   push:
-    branches: ['palomar/399-four-sqrt-two']
+    branches: ['palomar/399-length-39']
 permissions:
   contents: read
 jobs:
@@ -21,7 +21,7 @@ jobs:
         run: |
           git rev-parse HEAD
           bash check.sh
-      - name: Compare the two theorem statements and proofs
+      - name: Compare the three theorem statements and proofs
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq bubblewrap
