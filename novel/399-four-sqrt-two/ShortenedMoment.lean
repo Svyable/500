@@ -422,7 +422,6 @@ theorem tangent_test (h : Trifferent C) (t b : ℚ) (hb : 0 ≤ b)
     linarith only [cost,z,congrArg (fun x : ℚ => (8-t)*x) d,congrArg (fun x : ℚ => b*x) e]
   have sq := pow_le_pow_left₀ (mul_nonneg guard.1.le hm.1) lin 2
   apply (mul_lt_mul_iff_right₀ (pow_pos guard.1 2)).mp
-  unfold A at sq
   linarith only [guard.2,mul_le_mul_of_nonneg_left sq (Nat.cast_nonneg (α := ℚ) n)]
 
 theorem strict_all (h : Trifferent C) : (n:ℚ)*density C^2 < 32 := by
