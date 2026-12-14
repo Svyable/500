@@ -529,12 +529,7 @@ private theorem from_rows (x y : Fin 11 → ℝ) (E : ℝ) (he : 0 ≤ E)
   · have h : 9 + y 10 ≤ 9 := (hb 10).2.2
     linarith only [h]
 
-private theorem shrink (x y : Fin 11 → ℝ) (r : ℝ) (hr : r ≤ 1/20)
-    (hx : ∀ i, |x i| ≤ r) (hy : ∀ i, |y i| ≤ 2*r)
-    (hb : InBox (fun i => X i + x i) (fun i => Y i + y i))
-    (hm : Competitive (fun i => X i + x i) (fun i => Y i + y i)) :
-    ∀ i, |x i| ≤ 12/5*(8*r^2) ∧ |y i| ≤ 24/5*(8*r^2) := by
-  have bound : InBox X Y := by
+private theorem goldBox : InBox X Y := by
     intro i
     fin_cases i
     · change (0 ≤ (2 : ℝ) ∧ (2 : ℝ) ≤ 6) ∧ (0 ≤ (0 : ℝ) ∧ (0 : ℝ) ≤ 9)
@@ -559,6 +554,13 @@ private theorem shrink (x y : Fin 11 → ℝ) (r : ℝ) (hr : r ≤ 1/20)
       norm_num
     · change (0 ≤ (5 : ℝ) ∧ (5 : ℝ) ≤ 6) ∧ (0 ≤ (9 : ℝ) ∧ (9 : ℝ) ≤ 9)
       norm_num
+
+private theorem shrink (x y : Fin 11 → ℝ) (r : ℝ) (hr : r ≤ 1/20)
+    (hx : ∀ i, |x i| ≤ r) (hy : ∀ i, |y i| ≤ 2*r)
+    (hb : InBox (fun i => X i + x i) (fun i => Y i + y i))
+    (hm : Competitive (fun i => X i + x i) (fun i => Y i + y i)) :
+    ∀ i, |x i| ≤ 12/5*(8*r^2) ∧ |y i| ≤ 24/5*(8*r^2) := by
+  have bound := goldBox
   have row (i j k : Fin 11) (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k)
       (h : D (X i) (Y i) (X j) (Y j) (X k) (Y k) = 4) :=
     contact (bound i).1 (bound i).2 (bound j).1 (bound j).2 (bound k).1 (bound k).2
@@ -786,43 +788,21 @@ in each step. This avoids a quadratic loss in the orientation test.
 Only one projection needs to be small for the subsequent contraction.
 -/
 
-private theorem goldBox : InBox X Y := by
-    intro i
-    fin_cases i
-    · change (0 ≤ (2 : ℝ) ∧ (2 : ℝ) ≤ 6) ∧ (0 ≤ (0 : ℝ) ∧ (0 : ℝ) ≤ 9)
-      norm_num
-    · change (0 ≤ (4 : ℝ) ∧ (4 : ℝ) ≤ 6) ∧ (0 ≤ (0 : ℝ) ∧ (0 : ℝ) ≤ 9)
-      norm_num
-    · change (0 ≤ (0 : ℝ) ∧ (0 : ℝ) ≤ 6) ∧ (0 ≤ (2 : ℝ) ∧ (2 : ℝ) ≤ 9)
-      norm_num
-    · change (0 ≤ (6 : ℝ) ∧ (6 : ℝ) ≤ 6) ∧ (0 ≤ (2 : ℝ) ∧ (2 : ℝ) ≤ 9)
-      norm_num
-    · change (0 ≤ (2 : ℝ) ∧ (2 : ℝ) ≤ 6) ∧ (0 ≤ (4 : ℝ) ∧ (4 : ℝ) ≤ 9)
-      norm_num
-    · change (0 ≤ (4 : ℝ) ∧ (4 : ℝ) ≤ 6) ∧ (0 ≤ (4 : ℝ) ∧ (4 : ℝ) ≤ 9)
-      norm_num
-    · change (0 ≤ (0 : ℝ) ∧ (0 : ℝ) ≤ 6) ∧ (0 ≤ (6 : ℝ) ∧ (6 : ℝ) ≤ 9)
-      norm_num
-    · change (0 ≤ (6 : ℝ) ∧ (6 : ℝ) ≤ 6) ∧ (0 ≤ (6 : ℝ) ∧ (6 : ℝ) ≤ 9)
-      norm_num
-    · change (0 ≤ (3 : ℝ) ∧ (3 : ℝ) ≤ 6) ∧ (0 ≤ (7 : ℝ) ∧ (7 : ℝ) ≤ 9)
-      norm_num
-    · change (0 ≤ (1 : ℝ) ∧ (1 : ℝ) ≤ 6) ∧ (0 ≤ (9 : ℝ) ∧ (9 : ℝ) ≤ 9)
-      norm_num
-    · change (0 ≤ (5 : ℝ) ∧ (5 : ℝ) ≤ 6) ∧ (0 ≤ (9 : ℝ) ∧ (9 : ℝ) ≤ 9)
-      norm_num
-
 private theorem centerBound {v t : ℝ} (h : 0 ≤ v ∧ v ≤ t) :
     |v - t/2| ≤ t/2 := abs_le.mpr ⟨by linarith [h.1], by linarith [h.2]⟩
 
 /-- A near optimum with determinant deficit δ has linear displacement
-bounds, including for unsigned contacts. The exact case is δ = 0. -/
-theorem cross_stability (a b : Fin 11 → ℝ) (R S δ : ℝ)
+bounds, including for unsigned contacts. Each contact can choose
+its own translation, radii and thin direction. The exact case is δ = 0. -/
+theorem contact_stability (a b : Fin 11 → ℝ) (δ : ℝ)
     (hb : InBox a b) (hd : 0 ≤ δ)
     (hm : ∀ i j k, i ≠ j → i ≠ k → j ≠ k →
       4 - δ ≤ |D (a i) (b i) (a j) (b j) (a k) (b k)|)
-    (hx : ∀ i, |a i - X i| ≤ R) (hy : ∀ i, |b i - Y i| ≤ S)
-    (budget : 18*R + 12*S + δ < 8) (thin : R ≤ 1/20 ∨ S ≤ 1/10) :
+    (localBox : ∀ i j k : Fin 11, i ≠ j → i ≠ k → j ≠ k →
+      D (X i) (Y i) (X j) (Y j) (X k) (Y k) = 4 →
+      ∃ c d R S : ℝ, 18*R + 12*S + δ < 8 ∧ (R ≤ 1/20 ∨ S ≤ 1/10) ∧
+        |a i - X i - c| ≤ R ∧ |a j - X j - c| ≤ R ∧ |a k - X k - c| ≤ R ∧
+        |b i - Y i - d| ≤ S ∧ |b j - Y j - d| ≤ S ∧ |b k - Y k - d| ≤ S) :
     ∀ i, |a i - X i| ≤ 60*δ ∧ |b i - Y i| ≤ 120*δ := by
   let x := fun i => a i - X i
   let y := fun i => b i - Y i
@@ -838,38 +818,63 @@ theorem cross_stability (a b : Fin 11 → ℝ) (R S δ : ℝ)
   have uy (i) : |y i| ≤ s := hq i (Finset.mem_univ _)
   have ex : (fun i => X i + x i) = a := by funext i; dsimp [x]; ring
   have ey : (fun i => Y i + y i) = b := by funext i; dsimp [y]; ring
-  let E := δ + 4*r*s
-  have he : 0 ≤ E := add_nonneg hd (mul_nonneg (mul_nonneg (by norm_num) hr) ht)
+  let E := δ + max (s/5) (2*r/5)
+  have he : 0 ≤ E := add_nonneg hd (le_max_of_le_left (div_nonneg ht (by norm_num)))
   have g : ∀ i, |x i| ≤ 12/5*E ∧ |y i| ≤ 24/5*E := by
     apply from_rows x y E he (by rw [ex, ey]; exact hb)
     intro i j k hij hik hjk hD
+    obtain ⟨c, d, R, S, budget, thin, xi, xj, xk, yi, yj, yk⟩ :=
+      localBox i j k hij hik hjk hD
     have pos : 4 - δ ≤ D (a i) (b i) (a j) (b j) (a k) (b k) := by
       rcases le_abs.mp (hm i j k hij hik hjk) with h | h
       · exact h
-      · have u := (abs_le.mp (rectangle (hx i) (hx j) (hx k)
+      · have u := (abs_le.mp (rectangle xi xj xk
           (centerBound (hb i).2) (centerBound (hb j).2) (centerBound (hb k).2))).1
         have v := (abs_le.mp (rectangle (centerBound (goldBox i).1)
           (centerBound (goldBox j).1) (centerBound (goldBox k).1)
-          (hy i) (hy j) (hy k))).1
+          yi yj yk)).1
         unfold D at h hD u v
         linarith only [h, hD, u, v, budget]
-    have w := (abs_le.mp (rectangle (ux i) (ux j) (ux k) (uy i) (uy j) (uy k))).2
+    have w : D (x i) (y i) (x j) (y j) (x k) (y k) ≤ E - δ := by
+      unfold E D
+      rcases thin with t | t
+      · have h := (abs_le.mp (rectangle xi xj xk (uy i) (uy j) (uy k))).2
+        unfold D at h
+        dsimp only [x]
+        linarith only [h, mul_le_mul_of_nonneg_right t ht, le_max_left (s/5) (2*r/5)]
+      · have h := (abs_le.mp (rectangle (ux i) (ux j) (ux k) yi yj yk)).2
+        unfold D at h
+        dsimp only [y]
+        linarith only [h, mul_le_mul_of_nonneg_left t hr, le_max_right (s/5) (2*r/5)]
     unfold D at pos hD w
-    dsimp only [E, x, y] at w ⊢
+    dsimp only [x, y] at w ⊢
     linarith only [pos, hD, w]
   have small : E ≤ 25*δ := by
-    rcases thin with h | h
-    · have u : r ≤ 1/20 := (hx p).trans h
-      have v : s ≤ 24/5*E := (g q).2
-      unfold E at v ⊢
-      linarith only [v, mul_le_mul_of_nonneg_right u ht]
-    · have u : s ≤ 1/10 := (hy q).trans h
+    have m : max (s/5) (2*r/5) ≤ 24/25*E := by
+      have u : s ≤ 24/5*E := (g q).2
       have v : r ≤ 12/5*E := (g p).1
-      unfold E at v ⊢
-      linarith only [v, mul_le_mul_of_nonneg_left u hr]
+      exact max_le (by linarith only [u]) (by linarith only [v])
+    unfold E at m ⊢
+    linarith only [m]
   intro i
   change |x i| ≤ 60*δ ∧ |y i| ≤ 120*δ
   exact ⟨by linarith only [(g i).1, small], by linarith only [(g i).2, small]⟩
+
+#print axioms contact_stability
+
+/-- A single pair of radii suffices as a special case. -/
+theorem cross_stability (a b : Fin 11 → ℝ) (R S δ : ℝ)
+    (hb : InBox a b) (hd : 0 ≤ δ)
+    (hm : ∀ i j k, i ≠ j → i ≠ k → j ≠ k →
+      4 - δ ≤ |D (a i) (b i) (a j) (b j) (a k) (b k)|)
+    (hx : ∀ i, |a i - X i| ≤ R) (hy : ∀ i, |b i - Y i| ≤ S)
+    (budget : 18*R + 12*S + δ < 8) (thin : R ≤ 1/20 ∨ S ≤ 1/10) :
+    ∀ i, |a i - X i| ≤ 60*δ ∧ |b i - Y i| ≤ 120*δ := by
+  apply contact_stability a b δ hb hd hm
+  intro i j k _ _ _ _
+  refine ⟨0, 0, R, S, budget, thin, ?_⟩
+  simp only [sub_zero]
+  exact ⟨hx i, hx j, hx k, hy i, hy j, hy k⟩
 
 #print axioms cross_stability
 
