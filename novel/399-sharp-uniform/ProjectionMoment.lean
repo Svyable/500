@@ -89,3 +89,58 @@ end TrifferenceSix
 
 #print axioms TrifferenceSix.symbol_exclusions
 #print axioms TrifferenceSix.six_profile_impossible
+
+
+namespace TrifferenceSix
+
+def dualWeight (d : Fin 7) : ℕ := ![0, 0, 9, 28, 39, 65, 0] d
+
+def dualMoment (P : Profile) : ℕ :=
+  9 * P 2 + 28 * P 3 + 39 * P 4 + 65 * P 5
+
+/-- The four length-five profiles imply a single inequality; no rigidity premise is needed. -/
+theorem observed_dual_leaf (P : Profile)
+    (h : (P 2 = 10 ∧ P 3 = 10 ∧ P 4 = 15 ∧ P 5 = 10) ∨
+         (P 2 = 2 ∧ P 3 = 18 ∧ P 4 = 23 ∧ P 5 = 2) ∨
+         (P 2 = 1 ∧ P 3 = 19 ∧ P 4 = 23 ∧ P 5 = 2) ∨
+         (P 2 = 1 ∧ P 3 = 18 ∧ P 4 = 23 ∧ P 5 = 3)) : dualMoment P ≤ 1605 := by
+  rcases h with h | h | h | h <;> unfold dualMoment <;> omega
+
+/-- The projection operator pulls the one leaf inequality back to 65 times
+Hamming distance, with an extra positive charge at distance four. -/
+theorem dual_pair_tariff :
+    ∀ d : Fin 7, 3 ≤ d.val →
+      2 * (6 - d.val) * dualWeight d + d.val * dualWeight (d - 1) =
+        65 * d.val + (if d = 4 then 8 else 0) := by
+  decide
+
+theorem six_direct_dual_impossible (P : Fin 18 → Profile) (O : Profile)
+    (leaf : ∀ i, dualMoment (P i) ≤ 1605)
+    (balance : 3 * O 3 + 4 * O 4 + 5 * O 5 + 6 * O 6 = 450)
+    (tariff : ∑ i, dualMoment (P i) =
+      195 * O 3 + 268 * O 4 + 325 * O 5 + 390 * O 6) : False := by
+  have h : (∑ i, dualMoment (P i)) ≤ ∑ _ : Fin 18, (1605 : ℕ) :=
+    Finset.sum_le_sum (fun i _ => leaf i)
+  have cap : (∑ _ : Fin 18, (1605 : ℕ)) = 28890 := by simp
+  rw [tariff, cap] at h
+  omega
+
+/-- The cap on the older moment and its exact aggregate do not by themselves
+rule out a numerical profile. This is not a trifferent code. -/
+theorem moment_only_fixture :
+    ∃ (O P : Profile), O 3 + O 4 + O 5 + O 6 = 105 ∧
+      3 * O 3 + 4 * O 4 + 5 * O 5 + 6 * O 6 = 450 ∧
+      P 2 + P 3 + P 4 + P 5 = 45 ∧ moment P = 125 ∧
+      2 * P 2 + 3 * P 3 + 4 * P 4 + 5 * P 5 = 165 ∧
+      18 * P 2 = 3 * O 3 ∧ 18 * P 3 = 6 * O 3 + 4 * O 4 ∧
+      18 * P 4 = 4 * O 4 + 5 * O 5 ∧ 18 * P 5 = 2 * O 5 + 6 * O 6 ∧
+      1605 < dualMoment P := by
+  refine ⟨![0, 0, 0, 0, 90, 0, 15], ![0, 0, 0, 20, 20, 5, 0], ?_⟩
+  decide
+
+end TrifferenceSix
+
+#print axioms TrifferenceSix.observed_dual_leaf
+#print axioms TrifferenceSix.dual_pair_tariff
+#print axioms TrifferenceSix.six_direct_dual_impossible
+#print axioms TrifferenceSix.moment_only_fixture
