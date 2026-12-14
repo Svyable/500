@@ -2,6 +2,7 @@ module
 public import Trifference
 public import FixedTest
 public import Thin
+public import Overlap
 
 #print axioms Trifference.inner_sep
 #print axioms Trifference.encode_inj
