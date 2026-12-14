@@ -13,11 +13,14 @@ private theorem incidence {α β : Type} (s : Finset α) (t : Finset β)
     (p : α → β → Prop) [∀ a b, Decidable (p a b)] :
     (∑ a ∈ s, (t.filter (p a)).card) =
     ∑ b ∈ t, (s.filter fun a => p a b).card := by
-  simp only [← sum_boole]
+  have count {γ : Type} (v : Finset γ) (q : γ → Prop) [DecidablePred q] :
+      (v.filter q).card = ∑ i ∈ v, if q i then (1 : ℕ) else 0 := by
+    rw [← sum_filter, sum_const, Nat.nsmul_eq_mul, mul_one]
+  simp only [count]
   exact sum_comm
 
 /-- A 3-uniform hypergraph admits an independent set with
-six times its size at least five times the number of vertices minus three times the number of edges. -/
+six times its size at least five times the vertex count minus three times the edge count. -/
 theorem sparse_delete {α : Type} [DecidableEq α] (S : Finset α)
     (E : Finset (Finset α)) (ok : ∀ e ∈ E, e ⊆ S ∧ e.card = 3) :
     ∃ R ⊆ S, (∀ e ∈ E, ¬ e ⊆ R) ∧
@@ -132,7 +135,7 @@ theorem overlap (S : Finset (Word m)) :
       (insert_subset h₁ (insert_subset h₂ (singleton_subset_iff.mpr h₃)))
   obtain ⟨C,hc,hle⟩ := delete R off
   have noPairs : pairs R off = ∅ := by simp [pairs,off]
-  rw [noPairs, empty, card_empty] at hle
+  simp only [noPairs, empty, card_empty] at hle
   change 6*E.card ≤ (triples S off).card at bound
   exact ⟨C,hc,by omega⟩
 

@@ -10,6 +10,10 @@
 
 For tests fixed before the wiring, the best achievable exponential base using these two first-moment estimates lies in an interval of width 0.000000002. This comparison fixes the local code and the random ensemble. The middle number only limits this method. Using transformed local views escapes it and improves the previous scored certificate at 1.162585. The exact exponential rate remains open. Independent review and full Lean formalization are outstanding.
 
+## Unconditional Lean theorem
+
+[The product proof](PRODUCT.md) gives 2592 · 5^m T(4m) ≥ 2629 · 9^m for every positive m by counting overlaps between bad triples. Its smaller exponential base keeps it separate from the two certificate claims above.
+
 ## Reproduction
 
 Run these commands in the extracted folder. Full counting uses Bash, GNU g++ with C++17 and 128-bit integer support, cmp and Python 3.10+ with only the standard library. The repository workflow runs both the integer checks and a separate Lean job on the source commit.
