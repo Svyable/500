@@ -17,7 +17,7 @@ theorem partial_star_avoiding (H : Instance S B G) {p : ι} (hp : p ∈ S)
       G p ((B p \ T.image a) ∪ T.image b) ∧ (∀ i ∈ T, b i ∉ ban i) := by
   induction T using Finset.induction_on with
   | empty =>
-    obtain ⟨x,_⟩ := card_pos.mp (show 0 < (B p).card by rw [H.size p hp]; omega)
+    obtain ⟨x,_⟩ := card_pos.mp (show 0 < (B p).card by rw [H.size p hp]; exact card_pos.mpr ⟨p,hp⟩)
     exact ⟨fun _ => x,fun _ => x,by simp, by simp,by simpa using H.good p hp,by simp⟩
   | @insert i T hnot ih =>
     obtain ⟨hi,st⟩ := insert_subset_iff.mp sub
@@ -120,6 +120,7 @@ theorem step_avoiding (H : Instance S B G) {p : ι} (hp : p ∈ S)
     rw [card_sdiff_of_subset sub,H.size p hp,card_image_of_injOn inj]
     unfold T
     rw [card_erase_of_mem hp]
+    have positive : 0 < S.card := card_pos.mpr ⟨p,hp⟩
     omega
   obtain ⟨x,hx⟩ := card_eq_one.mp left
   have hx' : x ∈ B p \ T.image a := by simp [hx]
