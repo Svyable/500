@@ -61,8 +61,8 @@ theorem make_admissible {H W : Finset ℕ} {p q : ℕ} (hw : Costs H W p q)
 
 /-- Spread the residue classes into separate strips, then compress
 each strip by d. -/
-theorem remove_scale {H W : Finset ℕ} {p q d : ℕ} (hd : 0 < d)
-    (hw : Costs (dilate d H) W p q) : ∃ A, Costs H A p q := by
+theorem remove_scale_size {H W : Finset ℕ} {p q d : ℕ} (hd : 0 < d)
+    (hw : Costs (dilate d H) W p q) : ∃ A, A.card = W.card ∧ Costs H A p q := by
   let R := W.sup id + 1
   let f := fun a : ℕ => a/d + R*(a%d)
   have bound (a : ℕ) (h : a ∈ W) : a/d < R :=
@@ -81,7 +81,7 @@ theorem remove_scale {H W : Finset ℕ} {p q d : ℕ} (hd : 0 < d)
       a = a%d + d*(a/d) := (Nat.mod_add_div a d).symm
       _ = b%d + d*(b/d) := by rw [er,eq]
       _ = b := Nat.mod_add_div b d
-  refine ⟨W.image f,carry hw f hi ?_⟩
+  refine ⟨W.image f,card_image_of_injOn hi,carry hw f hi ?_⟩
   rintro B ⟨z,hz⟩
   refine ⟨f z,?_⟩
   intro a ha
@@ -89,6 +89,11 @@ theorem remove_scale {H W : Finset ℕ} {p q d : ℕ} (hd : 0 < d)
   unfold f
   rw [Nat.add_mul_div_left _ _ hd,Nat.add_mul_mod_self_left]
   ac_rfl
+
+theorem remove_scale {H W : Finset ℕ} {p q d : ℕ} (hd : 0 < d)
+    (hw : Costs (dilate d H) W p q) : ∃ A, Costs H A p q := by
+  obtain ⟨A,_,h⟩ := remove_scale_size hd hw
+  exact ⟨A,h⟩
 
 theorem dilation_iff {H : Finset ℕ} (h0 : 0 ∈ H) {a : ℕ} (ha : a ∈ H)
     (ha0 : 0 < a) {p q : ℕ} (hp : 0 < p) (hq : 0 < q)

@@ -1,3 +1,4 @@
+import FixedDecision
 import FixedWindow
 import TripleGeneral
 import Density
@@ -116,3 +117,8 @@ import Summit
 #print axioms PrimePatterns.Selection.Wheel.gap
 #print axioms PrimePatterns.Selection.costs_split
 #print axioms PrimePatterns.Selection.bound_witness
+#print axioms PrimePatterns.Selection.accepts_iff
+#print axioms PrimePatterns.Selection.fixed_decision
+#print axioms PrimePatterns.Selection.remove_scale_size
+#print axioms PrimePatterns.Triples.reflect_size
+#print axioms PrimePatterns.Triples.color_family
