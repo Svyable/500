@@ -215,7 +215,7 @@ theorem product_lower (m : ℕ) (hm : 0 < m) :
   rw [d, sz] at h
   have h' := le_trans h (Nat.add_le_add (Nat.le_refl _) (Nat.mul_le_mul_left (11^3) (product_count m)))
   have e : 225^m = (5^m)^2 * 9^m := by
-    rw [← pow_mul, Nat.mul_comm m 2, pow_mul, ← mul_pow]
+    rw [← pow_mul, Nat.mul_comm m 2, pow_mul, ← mul_pow, show (5 : ℕ)^2 * 9 = 225 by decide]
   rw [e] at h'
   apply Nat.le_of_mul_le_mul_left _ (show 0 < (5^m)^2 from Nat.pow_pos (Nat.pow_pos (by decide)))
   have h'' : 3960 * ((5^m)^2 * 9^m) ≤ (5^m)^2 * (2592 * 5^m * C.card) +
