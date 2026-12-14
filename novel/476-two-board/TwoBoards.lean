@@ -145,7 +145,6 @@ theorem test_mul (C : Matrix (Fin 2) (Fin 2) (ZMod 5)) (i : Fin 2)
   rw [Matrix.mul_apply, Fin.sum_univ_two]
   unfold threeBoards test
   split <;> simp_all
-  all_goals ring
 
 theorem three_boards_not_simultaneously_unique :
     ∀ C : Matrix (Fin 2) (Fin 2) (ZMod 5), IsUnit C →
