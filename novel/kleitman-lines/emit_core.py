@@ -5,7 +5,7 @@ from itertools import product
 from math import comb
 N=int(sys.argv[1])
 S=(N-1)//3
-assert N in (22,25,28,31)
+assert 22 <= N <= 64 and N == 3*S + 1
 loss=4*(N-1+comb(N-2,2))
 ok=json.load(open(f'data/core{N}.json'))
 def mask(a):return sum(1<<(x-1) for x in a)
@@ -41,7 +41,7 @@ def encode(a,t):
  src=[i for i in range(N) if (a&~b)>>i&1]
  dst=[i for i in range(N) if (b&~a)>>i&1]
  assert len(src)==len(dst)<=4 and all(i<j for i,j in zip(dst,src))
- return a+(sum((i+32*j)*1024**k for k,(i,j) in enumerate(zip(dst,src)))<<32)
+ return a+(sum((i+64*j)*4096**k for k,(i,j) in enumerate(zip(dst,src)))<<64)
 def emit(groups,path,size):
  with open(path,'w') as f:
   def out(x):print(x,file=f)

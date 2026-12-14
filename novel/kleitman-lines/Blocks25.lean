@@ -2,14 +2,14 @@ import Compression
 namespace EK19.Big
 variable {N S P : Nat}
 
--- A path is four base-1024 digits. An illegal move simply leaves the mask unchanged.
+-- A path is four base-4096 digits. An illegal move simply leaves the mask unchanged.
 def walk (N : Nat) : Nat → Nat → Nat → Nat
   | 0,m,_ => m
   | k+1,m,p =>
-    let i := p%32
-    let j := p/32%32
+    let i := p%64
+    let j := p/64%64
     if i < j ∧ j < N ∧ m.testBit j = true ∧ m.testBit i = false
-    then walk N k (swap i j m) (p/1024)
+    then walk N k (swap i j m) (p/4096)
     else m
 
 theorem go_mem {f : List Nat} (hs : Closed N f) (k m p : Nat) (hm : m ∈ f) :
@@ -22,8 +22,8 @@ theorem go_mem {f : List Nat} (hs : Closed N f) (k m p : Nat) (hm : m ∈ f) :
     · next h => exact ih _ _ (hs _ hm _ _ h.1 h.2.1 h.2.2.1 h.2.2.2)
     · exact hm
 
-def src (a : Nat) := a % 4294967296
-def target (N : Nat) (a : Nat) := walk N 4 (src a) (a/4294967296)
+def src (a : Nat) := a % 18446744073709551616
+def target (N : Nat) (a : Nat) := walk N 4 (src a) (a/18446744073709551616)
 -- P encodes a table of 15-bit shifts. Collisions only make the check stricter.
 def slot (P x : Nat) : Nat :=
   (x / 509 + (P >>> (15 * (x % 509))) % 32768) % 32749
