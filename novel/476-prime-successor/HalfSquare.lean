@@ -38,7 +38,8 @@ theorem half_square_scores (hp5 : 5 ≤ p) {a b : D} (ab : a ≠ b)
       (g := fun i => (C x i).card) (fun i _ => large i)
     unfold C at z
     rw [sum_card_fiberwise_eq_card_filter] at z
-    simpa [sz] using z
+    rw [sum_const, sz, smul_eq_mul] at z
+    simpa using z
   by_cases diff : ∃ x j k, d x j ≠ d x k
   · obtain ⟨x,j,k,ne⟩ := diff
     by_cases rich : ∀ i : D, ∃ r s, i ≠ r ∧ i ≠ s ∧ d x r ≠ d x s

@@ -26,7 +26,7 @@ lemma straight_mass (a b i j x y z : I) :
     have bad : ¬ straight a b i j x y z (arr R) (arr C) := by
       intro h
       exact miss ⟨⟨R,C,h.1⟩,rfl⟩
-    exact if_neg bad
+    exact ite_eq_right bad
   · intro L
     simp only [F,straight,arr,corner,score,L.agree]
     split_ifs <;> grind
@@ -35,7 +35,8 @@ theorem intercalate_law {a b i j : I} (he : Even (Fintype.card I))
     (ab : a ≠ b) (ij : i ≠ j) : IntercalateLaw a b i j := by
   intro x y z xy xz yz
   have h := block_sum ab ij xy xz yz
-  rw [mixed ab ij,align,align,straight_mass,straight_mass,straight_mass] at h
+  rw [Ward.mixed ab ij x y z,Ward.align a b i j x y x,Ward.align a b i j x y z,
+    straight_mass a b i j x y x,straight_mass b a i j x y z,straight_mass a b i j x y z] at h
   have e : markedMass b a i j x y z = markedMass a b i j x y z := by
     apply mass_equiv he (swap a b) 1 1
     intro L
