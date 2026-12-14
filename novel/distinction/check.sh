@@ -10,7 +10,7 @@ cp *.lean "$tmp/"
 checker="$(lean --print-prefix)/bin/leanchecker"
 cd "$tmp"
 export LEAN_PATH="$tmp"
-for mod in Core Geometry Horizons Balance Joint Contrast Rotation Quantum ClassicalCost Capacity Frames Noise Tradeoff Trine Difference Rigidity Four Five Orientation Inverse Suffix Reservoir Margin Repetition Tilt Return Channel Dephase Fresh Cyclic; do
+for mod in Core Geometry Horizons Balance Joint Contrast Rotation Quantum ClassicalCost Capacity Frames Noise Tradeoff Trine Difference Rigidity Four Five Orientation Inverse Suffix Reservoir Margin Repetition Tilt Return Channel Dephase Fresh Cyclic OrbitBudget HorizonSum; do
   lean -j1 -DwarningAsError=true -o "$mod.olean" "$mod.lean"
   "$checker" "$mod"
   echo "replayed $mod"
@@ -19,7 +19,7 @@ done
 python3 - <<'PY'
 import re,pathlib
 names=[]
-for f in ['Core','Geometry','Horizons','Balance','Joint','Contrast','Rotation','Quantum','ClassicalCost','Capacity','Frames','Noise','Tradeoff','Trine','Difference','Rigidity','Four','Five','Orientation','Inverse','Suffix','Reservoir','Margin','Repetition','Tilt','Return','Channel','Dephase','Fresh','Cyclic']:
+for f in ['Core','Geometry','Horizons','Balance','Joint','Contrast','Rotation','Quantum','ClassicalCost','Capacity','Frames','Noise','Tradeoff','Trine','Difference','Rigidity','Four','Five','Orientation','Inverse','Suffix','Reservoir','Margin','Repetition','Tilt','Return','Channel','Dephase','Fresh','Cyclic','OrbitBudget','HorizonSum']:
     ns = re.search(r'^namespace (\S+)',pathlib.Path(f+'.lean').read_text(),re.M)[1]+'.'
     names.extend(ns + n for n in re.findall(r'^theorem (\w+)',pathlib.Path(f+'.lean').read_text(),re.M))
 assert len(names)>=259 and len(names)==len(set(names))
