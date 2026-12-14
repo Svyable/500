@@ -63,7 +63,7 @@ set_option maxRecDepth 4096
 
 lemma pair (x k c : ℕ) (h : 2*x+k ≤ 2*c+1) : x.ascFactorial k ≤ c^k := by
   induction k using Nat.strong_induction_on generalizing x with
-  | h k ih =>
+  | ind k ih =>
     match k with
     | 0 => simp
     | 1 => simpa using (show x ≤ c by omega)
@@ -80,7 +80,7 @@ lemma facBound (x c : ℕ) (h : x+1 ≤ 2*c) : x.factorial ≤ c^x := by
 
 lemma lower (n : ℕ) : (n+1)^n ≤ 4^n*n.factorial := by
   induction n using Nat.strong_induction_on with
-  | h n ih =>
+  | ind n ih =>
     by_cases z : n = 0
     · simp [z]
     let k := n/2
@@ -277,25 +277,29 @@ lemma small (a d b : ℕ) (l : List ℕ) (lo : a^d ≤ P l) (hi : V l ≤ d+b)
   have r : b-1-56+56 = b-1 := by omega
   nlinarith [congrArg (fun m : ℕ => m*d) r]
 
+set_option exponentiation.threshold 512 in
 lemma far (a d : ℕ) (ha : 200000 ≤ a) (hu : a < 2^127) (hd : 65536 ≤ d) :
     (a*3/4)^(d+127) < a^d := by
   let B := a*3/4
   have e : 2*B^3 ≤ a^3 := by
     have t := Nat.pow_le_pow_left (show 4*B ≤ 3*a by unfold B; omega) 3
-    nlinarith
+    rw [mul_pow, mul_pow] at t
+    norm_num at t
+    omega
   have f : B^(127*3) < 2^d := by
     have h : B ≤ 2^127 := by unfold B; omega
     refine lt_of_le_of_lt (Nat.pow_le_pow_left h _) ?_
     rw [← pow_mul]
     exact Nat.pow_lt_pow_right (by decide) (by omega)
   have g : (B^(d+127))^3 < (a^d)^3 := by
-    rw [pow_add, mul_pow, ← pow_mul B 127, mul_comm, ← pow_mul B d, Nat.mul_comm d 3,
-        pow_mul, ← pow_mul a, Nat.mul_comm d 3, pow_mul a]
-    refine lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_right f (by
-      have hh : 0 < B := by unfold B; omega
-      exact Nat.pow_pos (Nat.pow_pos hh))) ?_
-    rw [← mul_pow]
-    exact Nat.pow_le_pow_left e _
+    have hh : 0 < B := by unfold B; omega
+    calc
+      _ = B^(127*3) * (B^3)^d := by
+        rw [pow_add, mul_pow, pow_mul B 127, pow_right_comm B d, mul_comm]
+      _ < 2^d * (B^3)^d := Nat.mul_lt_mul_of_pos_right f (Nat.pow_pos (Nat.pow_pos hh))
+      _ = (2*B^3)^d := (mul_pow _ _ _).symm
+      _ ≤ (a^3)^d := Nat.pow_le_pow_left e d
+      _ = _ := pow_right_comm a 3 d
   exact lt_of_not_ge fun t => g.not_ge (Nat.pow_le_pow_left t 3)
 
 lemma medium (a d : ℕ) (ha : 930000 ≤ a) (hd : 512 ≤ d) :
