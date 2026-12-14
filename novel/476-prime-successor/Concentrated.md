@@ -49,3 +49,27 @@ When $H=0$, this forces $u=tb$ at every bad corner, proving the exact inverse as
 The pigeonhole step needs column as well as row concentration. The row argument in #117 transposes by exchanging slots and labels and replacing each permutation by its inverse, since the empty-pair equation is symmetric in these roles. In particular the proposed bound there would permit $d=\lfloor18s/n+3\rfloor$; one sufficient numerical regime is $94s+15n<n^2$. This implication uses the written transpose, not an additional Lean endpoint.
 
 The conclusion about constant entries is global, with no bound on how those remaining exceptions distribute after scaling. A rank-one matrix plus a sparse correction can still be invertible. The open step is to force support from the correction or handle the orthogonal case. Review should check the orientation of the missing order, the inverse scaling in (1), and the common-slot argument over arbitrary extension fields.
+
+## Stronger conclusion: an exact entrywise inverse relation
+
+Suppose additionally $6(s+3dn)<n^2$. Write $e=s+3dn$. There is a single diagonal normalization in which **every** entry and inverse partner satisfy
+
+$$2t^2(tB'_{xi}-Y'_{ix})=H(B'_{xi}Y'_{ix}-t). \tag{3}$$
+
+For $H=0$ this is already proved. If all cells are good, square normalization suffices. Otherwise start in the normalization with at least $n^2-e$ good entries equal to one. It still has signs on all good cells since the last rescaling used only signs.
+
+For each bad corner $(x,i)$, equation (2) fixes a sign $z_{xi}$. On at least $n^2-2e$ pairs $(y,j)$ we have $B_{xj}B_{yi}=z_{xi}$ with both factors good: intersect its admissible pairs with the common set on which $B_{yj}=1$ is good. Freeze a $y$ with at least $n-2e/n$ such partners. Thus row $x$ has a strict majority sign $\rho_x$ on good entries, occurring at least $n-2e/n$ times. Likewise column $i$ has a majority sign $\kappa_i$. These choices depend only on the vertex, even for disconnected components of the bad-cell graph. At most $4e$ pairs fail one of the two majority requirements. Since $6e<n^2$, some admissible pair with $B_{yj}=1$ meets both. Hence $z_{xi}=\rho_x\kappa_i$ simultaneously on every bad cell.
+
+Multiply each incident row and column by its majority sign and leave unincident vertices unchanged. Both $b$ and $u$ at a bad cell acquire the factor $z_{xi}$, proving (3). On good cells $u=tb$ and $bu=t$ already. The final normalization retains at most $e+2ne/(n-2e/n)$ exceptions to being good ones, since each flipped row or column contained at least $n-2e/n$ original exceptions.
+
+### Consequences independent of sparsity
+
+Put $U=(Y')^T/t$ and $\lambda=H/(2t^2)$. Equation (3) reads
+
+$$B'-U=\lambda(B'\circ U-J),$$
+
+where $\circ$ is entrywise multiplication and $J$ is all ones. Both row and column sums of $B'-U$ equal $\lambda(1/t-1)$ in the field. In particular for the symmetric block matrix $C$ with off-diagonal blocks $B',(B')^T$ and zero diagonal blocks,
+
+$$(C^2-\lambda(1/t-1)C-t^{-1}I)\mathbf{1}=0.$$
+
+Indeed the off-diagonal blocks of $C^{-1}$ are $tU,tU^T$. This restricts the cyclic subspace of the all-ones vector to dimension at most two. It does not assert the quadratic identity on the entire space.
