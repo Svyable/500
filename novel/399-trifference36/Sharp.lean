@@ -34,3 +34,34 @@ theorem sharp : check (plane 0) = true ∧ check retained = true ∧
 #print axioms shape
 #print axioms sharp
 end DenseSharp
+
+namespace DenseSharp
+
+-- The same five-hole bound is sharp for four parallel planes.
+def offsets : List (List Nat) :=
+  [[0,0,0,0,0,0,0,0,0,0,0],
+   [0,1,2,0,1,1,2,2,2,0,2],
+   [0,2,1,0,2,1,0,0,0,1,1],
+   [0,2,1,0,1,0,0,1,0,2,1]]
+
+def row (i : Nat) : List Nat :=
+  let a := i % 3
+  let b := i / 3
+  let p := (a+b)%3
+  let m := (a+2*b)%3
+  [a,a,a,b,b,p,p,m,m,0,0]
+
+def point (c i : Nat) := List.zipWith (fun x y : Nat => (x+y)%3) (row i) (offsets.getD c [])
+def block (c : Nat) := (List.range 9).map (point c)
+def four := block 0 ++ block 1 ++ block 2 ++ block 3
+def thirty := block 0 ++ block 1 ++ [0,1,2,3,4,5].map (point 2) ++ [0,1,2,6,7,8].map (point 3)
+
+theorem fourShape : four.length = 36 ∧ four.Nodup ∧
+    four.all (fun w => w.length == 11 && w.all (· < 3)) = true ∧
+    thirty.length = 30 ∧ thirty.Nodup ∧
+    thirty.all (fun w => four.contains w) = true := by decide
+
+theorem fourSharp : check thirty = true ∧ check four = false := by decide
+#print axioms fourShape
+#print axioms fourSharp
+end DenseSharp
