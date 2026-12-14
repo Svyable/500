@@ -101,7 +101,7 @@ theorem coll_fiber_sum (C : Finset (W n)) (I : Finset (Fin n)) :
   have he : C.filter (fun y => x ≠ y ∧ Agree I x y) = (fiber C I x).erase x := by
     ext y
     simp only [fiber,mem_filter,mem_erase]
-    tauto
+    simp [ne_comm,and_assoc,and_left_comm,and_comm]
   have hmem : x ∈ fiber C I x := by
     exact mem_filter.mpr ⟨hx,fun _ _ => rfl⟩
   have hcard : 1 ≤ (fiber C I x).card := card_pos.mpr ⟨x,hmem⟩
