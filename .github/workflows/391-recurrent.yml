@@ -1,0 +1,29 @@
+name: Atlas 391 recurrent prime windows
+on:
+  push:
+    paths:
+      - 'novel/391-prime-packing/**'
+      - 'novel/015-prime-patterns/**'
+      - '.github/workflows/391-recurrent.yml'
+  pull_request:
+    paths:
+      - 'novel/391-prime-packing/**'
+      - 'novel/015-prime-patterns/**'
+      - '.github/workflows/391-recurrent.yml'
+permissions:
+  contents: read
+jobs:
+  lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Rebuild certificates, audit axioms and replay
+        run: bash novel/391-prime-packing/recurrent.sh

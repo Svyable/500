@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+src="$PWD"
+base="$src/../015-prime-patterns"
+ulimit -s 65536
+export ELAN_TOOLCHAIN="$(cat "$base/lean-toolchain")"
+lean --version | grep -F 'version 4.36.0'
+
+if [[ ${1:-} != --local ]]; then
+  cd "$base"
+  lake exe cache get Mathlib.Algebra.Order.BigOperators.Group.Finset \
+    Mathlib.Data.Nat.ChineseRemainder Mathlib.Data.Nat.Prime.Basic \
+    Mathlib.Data.Nat.Factorial.Basic Mathlib.Data.Finset.Max \
+    Mathlib.Data.Nat.Prime.Infinite Mathlib.Data.Finset.Prod \
+    Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.Data.Nat.Choose.Dvd Mathlib.Data.Nat.Choose.Sum
+  export LEAN_PATH="$(lake env printenv LEAN_PATH)"
+  mathlib=.lake/packages/mathlib
+else
+  : "${LEAN_PATH:?Set LEAN_PATH to the cached dependencies}"
+  mathlib="${MATHLIB_SRC:?Set MATHLIB_SRC to the cached Mathlib checkout}"
+fi
+test "$(git -C "$mathlib" rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
+cp "$base"/{Completion,Patterns,Window,Atlas,Intervals,Gain,Bitmap}.lean "$src"/{Selection,Growth,Blocks,Square,Rich,PrimeMask}.lean "$out/"
+python3 -O "$src/emit.py" "$out/Crest.lean"
+cd "$out"
+export LEAN_PATH="$out:$LEAN_PATH"
+modules=(Completion Patterns Window Atlas Intervals Gain Selection Growth Blocks Square Rich Bitmap PrimeMask Crest)
+cat > Report.lean <<'LEAN'
+import Crest
+#print axioms PrimePatterns.Crest.size
+#print axioms PrimePatterns.Crest.inside
+#print axioms PrimePatterns.Crest.pi_le
+#print axioms PrimePatterns.Crest.admissible
+LEAN
+if grep -nE '\b(sorry|admit|native_decide|axiom|unsafe|sorryAx|ofReduceBool|trustCompiler)\b' *.lean; then
+  echo 'Forbidden proof token' >&2
+  exit 1
+fi
+export LEAN_PATH="$out:$LEAN_PATH"
+modules+=(Report)
+for mod in "${modules[@]}"; do
+  echo "Checking $mod"
+  lean -j1 -s65536 -DwarningAsError=true -o "$mod.olean" "$mod.lean" | tee "$mod.log"
+done
+mapfile -t names < <(sed -n 's/^#print axioms //p' Report.lean)
+test "${#names[@]}" -eq 4
+for name in "${names[@]}"; do
+  grep -Fxq "'$name' depends on axioms: [propext, Classical.choice, Quot.sound]" Report.log ||
+  grep -Fxq "'$name' depends on axioms: [propext, Quot.sound]" Report.log ||
+  grep -Fxq "'$name' depends on axioms: [propext]" Report.log ||
+  grep -Fxq "'$name' does not depend on any axioms" Report.log || exit 1
+done
+bin="$(lean --print-prefix)/bin"
+for mod in "${modules[@]}"; do
+  "$bin/leanchecker" --verbose "$mod"
+done
+echo "Lean kernel replay passed."
