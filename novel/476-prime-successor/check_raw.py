@@ -24,7 +24,7 @@ def det(x,y,z):
 def raw(cols, tv, bv, uv, ov):
     a = 2-4*tv
     single = 2*ov-tv
-    weights = table(ov,single,-a,a-1+3*single,97)
+    weights = table(ov,single,2*tv-1,a-1+3*single,97)
     B,Y = ones(3),tv*ones(3)
     for c in cols:
         B[0,c],Y[c,0] = bv,uv
