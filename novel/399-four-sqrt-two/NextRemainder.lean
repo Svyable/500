@@ -2,6 +2,7 @@ module
 
 public import FiniteBound
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Tactic.LinearCombination
 
 @[expose] public section
 
@@ -157,3 +158,23 @@ end Trifference
 
 #print axioms Trifference.explicit_bound_subtract223
 #print axioms Trifference.explicit_bound_subtract256
+
+namespace TrifferenceNext
+
+/-- The scalar square inequality alone cannot imply the 224 correction at n=768. -/
+theorem scalar_barrier_224 :
+    ∃ m : ℝ, 0 ≤ m ∧
+      768 * (((768 - 16) * m + 16)^2 - 32 * (768 - 8)) ≤ 1 ∧
+      4 * Real.sqrt 2 * (768 + 12) < Real.sqrt 768 * (768 * m + 16 + 224 / 768) := by
+  refine ⟨186101 / 1000000, by norm_num, by norm_num, ?_⟩
+  have h1 : (0:ℝ) ≤ Real.sqrt 768 := Real.sqrt_nonneg _
+  have h2 : (0:ℝ) ≤ Real.sqrt 2 := Real.sqrt_nonneg _
+  have hsq1 := Real.sq_sqrt (show (0:ℝ) ≤ 768 by norm_num)
+  have hsq2 := Real.sq_sqrt (show (0:ℝ) ≤ 2 by norm_num)
+  by_contra! h
+  have hn := pow_le_pow_left₀ (show 0 ≤ Real.sqrt 768 * (768 * (186101 / 1000000) + 16 + 224/768) by positivity) h 2
+  rw [mul_pow, hsq1, mul_assoc (4:ℝ), mul_comm (Real.sqrt 2), ← mul_assoc, mul_pow, mul_pow, hsq2] at hn
+  norm_num at hn
+
+end TrifferenceNext
+#print axioms TrifferenceNext.scalar_barrier_224
