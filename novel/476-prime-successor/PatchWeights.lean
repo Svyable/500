@@ -29,7 +29,8 @@ lemma tag_marginal {i j k r s : D} (ij : i ≠ j) (ik : i ≠ k) (jk : j ≠ k)
     · subst t; simp [gr,rs]
     by_cases b : t = s
     · subst t; simp [gs,rs.symm]
-    simp [a,b,same t a.symm b.symm]
+    rw [ite_eq_right a,ite_eq_right b,sub_zero,sub_zero]
+    exact same t (Ne.symm a) (Ne.symm b)
   rw [sum_congr rfl (fun t _ => e t),sum_sub_distrib,sum_sub_distrib,
     sum_congr rfl (fun t _ => base t)]
   have size : (Fintype.card D : K) = 1 := by simp [ZMod.card]
