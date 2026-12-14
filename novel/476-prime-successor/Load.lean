@@ -140,6 +140,48 @@ theorem load_veto (h : 2 < p) {a b : D} (ab : a ≠ b)
   apply veto_from_score_bound (by omega) ab A B ha ban
   omega
 
+/-- A coefficient-free criterion on just the input transition.
+Even a single row with a positive fraction of zeros suffices. -/
+theorem zero_row_scores (h : 2 < p) {a b : D} (ab : a ≠ b) {B Y : Matrix D D K}
+    (nb : B.det ≠ 0) (by' : B * Y = 1) (x : D) :
+    (p-1)*(univ.filter fun i => B x i = 0).card ≤
+      12*(univ.filter fun u : Perm D => placed (couple a b 1 B u) ≠ 0).card := by
+  by_cases c : (W a b a b b a : K) = 2*(M a b a b : K)
+  · have q := quadratic_scores h ab c nb by'
+    have sz : Fintype.card D = p+1 := by simp [ZMod.card]
+    have cap := card_le_univ (univ.filter fun i => B x i = 0)
+    have e := Nat.mul_le_mul (show p-1 ≤ p by omega)
+      (show (univ.filter fun i => B x i = 0).card ≤ 3*((p+1)/2) by omega)
+    rw [← mul_assoc, mul_comm p 3, mul_assoc] at e
+    omega
+  apply load_scores h ab nb by'
+  refine Or.inr ⟨x,card_le_card ?_⟩
+  intro i hi
+  refine mem_filter.mpr ⟨mem_univ _,?_⟩
+  unfold defect
+  rw [(mem_filter.mp hi).2,zero_mul,mul_zero,add_zero]
+  exact sub_ne_zero.mpr c
+
+theorem zero_row_veto (h : 2 < p) {a b : D} (ab : a ≠ b)
+    (A B : Matrix D D K) (ha : A.det ≠ 0) (hb : B.det ≠ 0)
+    (x : D)
+    (ban : Finset (Perm D)) (small : 12*ban.card < (p-1)*(univ.filter fun i => (B*A⁻¹) x i = 0).card) :
+    ∃ r : Perm D, r ∉ ban ∧ Wins (p-1) {a,b}
+        (Function.update (Function.update (fun _ => 1) a A) b B)
+        (Function.update (fun _ => 1) b r) := by
+  have ne : (B * A⁻¹).det ≠ 0 := by
+    rw [det_mul]
+    refine mul_ne_zero hb (right_ne_zero_of_mul (a := A.det) ?_)
+    rw [← det_mul,mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr ha),det_one]
+    exact one_ne_zero
+  have inv := mul_nonsing_inv (B*A⁻¹) (isUnit_iff_ne_zero.mpr ne)
+
+  have c := zero_row_scores h ab ne inv x
+  apply veto_from_score_bound (by omega) ab A B ha ban
+  omega
+
 end PrimeRota.Two
 #print axioms PrimeRota.Two.load_scores
 #print axioms PrimeRota.Two.load_veto
+#print axioms PrimeRota.Two.zero_row_scores
+#print axioms PrimeRota.Two.zero_row_veto

@@ -9,6 +9,19 @@ namespace PrimeRota.Sparse
 open Finset
 open scoped Classical
 
+private lemma twice_cross (t q : ℕ) (qt : q ≤ t) :
+    2*q*(t-q) + 2*q*(t-q) ≤ t*t := by
+    have eq := Nat.add_sub_of_le qt
+    have le : 2*q*(t-q) ≤ q*q+(t-q)*(t-q) := by
+      suffices ∀ a b : ℕ, a ≤ b → 2*a*b ≤ a*a+b*b by
+        rcases le_total q (t-q) with l | l
+        · exact this _ _ l
+        · nlinarith only [this _ _ l]
+      intro a b h
+      obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le h
+      nlinarith
+    nlinarith only [le,congrArg (fun a : ℕ => a*a) eq]
+
 variable {I : Type} [Fintype I] [DecidableEq I] {K : Type*} [Field K]
 
 lemma quantitative (two : (2:K) ≠ 0)
@@ -90,17 +103,7 @@ lemma quantitative (two : (2:K) ≠ 0)
     unfold n at *
     nlinarith only [val,lim]
   have qt := card_le_card ax
-  have sq : 2*(A x).card*(T.card-(A x).card) + 2*(A x).card*(T.card-(A x).card)
-      ≤ T.card*T.card := by
-    have z := Nat.sub_add_cancel qt
-    nlinarith only [congrArg (fun w : ℕ => w*w) z,
-      show 2*(A x).card*(T.card-(A x).card) ≤
-        (A x).card*(A x).card+(T.card-(A x).card)*(T.card-(A x).card) by
-          rcases le_total (A x).card (T.card-(A x).card) with le|le
-          · obtain ⟨k,hk⟩ := Nat.exists_eq_add_of_le le
-            nlinarith only [congrArg (fun w : ℕ => w*w) hk,congrArg (fun w : ℕ => (A x).card*w) hk]
-          · obtain ⟨k,hk⟩ := Nat.exists_eq_add_of_le le
-            nlinarith only [congrArg (fun w : ℕ => w*w) hk,congrArg (fun w : ℕ => w*(T.card-(A x).card)) hk]]
+  have sq := twice_cross T.card (A x).card qt
   change 4*n*T.card ≤ 2*S.card + 2*T.card + 3*T.card*T.card
   have eq := Nat.sub_add_cancel tn
   nlinarith only [goal,sq,congrArg (fun w : ℕ => w*w) eq,congrArg (fun w : ℕ => w*T.card) eq]
