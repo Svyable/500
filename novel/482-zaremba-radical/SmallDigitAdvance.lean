@@ -168,7 +168,8 @@ theorem split_top (t a b : ℕ) (ht : 0 < t)
 theorem schedule_iff (j a b : ℕ) : Schedule j a b ↔ Fits j a b := by
   induction j generalizing a b with
   | zero =>
-    simp [Schedule,Fits] <;> omega
+    simp [Schedule,Fits]
+    omega
   | succ j ih =>
     have ht : 0 < (2:ℕ)^j := pow_pos (by decide) _
     rw [Schedule]
