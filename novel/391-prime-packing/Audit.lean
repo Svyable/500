@@ -1,3 +1,4 @@
+import Dilation
 import Fifths
 import Spectrum
 import Asymmetric
@@ -90,3 +91,7 @@ import Summit
 #print axioms PrimePatterns.Selection.skew_lower
 #print axioms PrimePatterns.Selection.skew_upper
 #print axioms PrimePatterns.Selection.two_fifths_iff
+#print axioms PrimePatterns.Selection.carry
+#print axioms PrimePatterns.Selection.make_admissible
+#print axioms PrimePatterns.Selection.remove_scale
+#print axioms PrimePatterns.Selection.dilation_iff

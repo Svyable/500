@@ -85,7 +85,7 @@ theorem skew_lower {p q : ℕ} (hq : 0 < q) (hlt : 5*p < 2*q)
   have h1 := Nat.mul_le_mul_right n (show 5*p+1 ≤ 2*q from hlt)
   rw [Nat.succ_mul,Nat.mul_assoc,Nat.mul_assoc 2] at h1
   have h2 := Nat.mul_le_mul_left q (rail_cost hd n hn)
-  rw [Nat.mul_left_comm q 2,Nat.mul_add,Nat.mul_left_comm q 5,Nat.mul_comm q 6] at h2
+  rw [Nat.mul_left_comm q 2,Nat.mul_add q (5*(rail d n \ B).card) 6,Nat.mul_left_comm q 5,Nat.mul_comm q 6] at h2
   have : n = 6*q+1 := rfl
   omega
 
