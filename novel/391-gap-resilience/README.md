@@ -33,11 +33,11 @@ For each j<floor(2k/5), index 5*floor(j/2)+2*(j mod 2) supplies one
 gap-two edge; adding 1 supplies a gap-four edge. Both next indices lie
 below k. The upper bound forces equality. All sizes, including 0, are covered.
 
-**Certification.** GapResilience.lean is a full proof-source candidate;
-six printed endpoints, forbidden-proof-token gate and warnings fatal
-on pinned Lean 4.36.0/Mathlib fc4f59e. Local Lean unavailable. Do not
-claim kernel certification until the dedicated exact-head workflow
-passes. Independent Python controls check the routing, arbitrary
+**Checks.** The workflow checks six original endpoints and two
+joint-range endpoints on Lean 4.36.0 with Mathlib fc4f59e.
+The independent finite replay computes the additive closure of the
+eight blocks through size 100, covering 81,073 profiles including the
+empty set. Independent Python controls check the routing, arbitrary
 prefix lengths through 300 and every subset of two wheel periods.
 Dropping mod-5 admissibility is falsified by {0,2,6,8,12,14}.
 No upstream/Palomar submission or resolution of the parent prime conjecture.

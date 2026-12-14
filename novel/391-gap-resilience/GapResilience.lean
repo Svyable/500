@@ -1,3 +1,4 @@
+import Mathlib.Data.Finset.Lattice.Fold
 import Mathlib.Data.Finset.Prod
 import Mathlib.Data.Finset.Card
 import Mathlib.Data.Nat.Prime.Basic

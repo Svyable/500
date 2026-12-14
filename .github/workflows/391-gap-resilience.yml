@@ -58,13 +58,12 @@ jobs:
           set -euo pipefail
           mkdir replay
           cp ../novel/391-gap-resilience/*.lean replay/
-          lake env bash -euc '
+          lake env bash -euo pipefail -c '
             cd replay
             export LEAN_PATH="$PWD:$LEAN_PATH"
             ulimit -s 65536
             for m in GapResilience Region; do
-              lean -s65536 -DwarningAsError=true -o "$m.olean" "$m.lean" > "$m.log"
-              cat "$m.log"
+              lean -s65536 -DwarningAsError=true -o "$m.olean" "$m.lean" | tee "$m.log"
             done
             grep -Fq "GapResilience.deletion_region" Region.log
             test "$(grep -Fc "depends on axioms: [propext, Classical.choice, Quot.sound]" Region.log)" = 2

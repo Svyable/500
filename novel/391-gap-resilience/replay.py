@@ -51,3 +51,22 @@ for mask in range(1<<len(W)):
 U={0,2,6,8,12,14}
 need(3*count(U,2)+2*count(U,4)>2*len(U),"missing falsifier")
 print("PASS 15 slots; 30 phase choices; 301 sharp constructions; 65536 subsets; mod-five falsifier")
+
+# Independent additive closure, without the priority order of the Lean induction.
+blocks = [{0}, {0, 2}, {2, 6}, {0, 2, 6}, {2, 6, 8, 12}, {0, 2, 6, 8},
+          {0, 2, 6, 8, 12}, {86, 90, 92, 96, 98, 102}]
+base = set.union(*blocks)
+for p in primes(len(base)):
+    need(len({x % p for x in base}) < p, "incompatible blocks")
+increments = [(len(U), count(U, 2), count(U, 4)) for U in blocks]
+levels = [{(0, 0)}]
+total = 1
+for k in range(1, 101):
+    achieved = {(a + x, b + y) for length, x, y in increments if length <= k
+                for a, b in levels[k - length]}
+    expected = {(a, b) for a in range(k // 2 + 1) for b in range(k // 2 + 1)
+                if 3*a + 2*b <= 2*k}
+    need(achieved == expected, f"region mismatch at {k}")
+    levels.append(achieved)
+    total += len(achieved)
+print(f"PASS {total} exact profiles over sizes 0 through 100")
