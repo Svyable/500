@@ -95,7 +95,7 @@ theorem menu_iff [Nontrivial R] (n : ℕ) :
     exact Or.inr (rank3_online.mpr ⟨loc,w.cubic⟩)
   · rintro ⟨loc,pos,le|win⟩
     · exact (offline_veto_iff.mpr loc).four.mono le
-    · exact (rank3_veto.mp win).single.mono pos
+    · exact (rank3_veto.mpr win).single.mono pos
 
 end PrimeRota.Rings
 #print axioms PrimeRota.Rings.menu_iff
