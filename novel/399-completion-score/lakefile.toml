@@ -1,6 +1,6 @@
 name = "Trifference1162585"
 version = "1.0.0"
-defaultTargets = ["Trifference", "FixedTest", "Retention", "Thin", "Overlap", "Density", "Exact"]
+defaultTargets = ["Trifference", "FixedTest", "Retention", "Thin", "Overlap", "Density", "Exact", "Uniform", "WallisBound"]
 
 [[require]]
 name = "mathlib"
@@ -27,3 +27,9 @@ name = "Density"
 
 [[lean_lib]]
 name = "Exact"
+
+[[lean_lib]]
+name = "Uniform"
+
+[[lean_lib]]
+name = "WallisBound"

@@ -5,6 +5,8 @@ public import Thin
 public import Overlap
 public import Density
 public import Exact
+public import Uniform
+public import WallisBound
 
 #print axioms Trifference.inner_sep
 #print axioms Trifference.encode_inj
@@ -46,3 +48,18 @@ public import Exact
 #print axioms Trifference.exact_product
 #print axioms Trifference.density_corrected
 #print axioms Trifference.density_product
+#print axioms Trifference.Uniform.pos
+#print axioms Trifference.Uniform.pay
+#print axioms Trifference.Uniform.step
+#print axioms Trifference.Uniform.anti
+#print axioms Trifference.Uniform.save
+#print axioms Trifference.Uniform.tangent
+#print axioms Trifference.uniform_delete
+#print axioms Trifference.mean_delete
+#print axioms Trifference.uniform_code
+#print axioms Trifference.degree_eq
+#print axioms Trifference.uniform_product
+#print axioms Trifference.wallis_eq
+#print axioms Trifference.wallis_lower
+#print axioms Trifference.wallis_corrected
+#print axioms Trifference.wallis_product
