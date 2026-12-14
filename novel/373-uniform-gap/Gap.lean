@@ -66,7 +66,7 @@ lemma pair (x k c : ℕ) (h : 2*x+k ≤ 2*c+1) : x.ascFactorial k ≤ c^k := by
   | ind k ih =>
     match k with
     | 0 => simp
-    | 1 => simpa using (show x ≤ c by omega)
+    | 1 => simpa [ascFactorial_succ] using (show x ≤ c by omega)
     | k+2 =>
       have e := ih k (by omega) (x+1) (by omega)
       have f : x*(x+(k+1)) ≤ c*c := by
@@ -277,7 +277,7 @@ lemma small (a d b : ℕ) (l : List ℕ) (lo : a^d ≤ P l) (hi : V l ≤ d+b)
   have r : b-1-56+56 = b-1 := by omega
   nlinarith [congrArg (fun m : ℕ => m*d) r]
 
-set_option exponentiation.threshold 512 in
+set_option exponentiation.threshold 65536 in
 lemma far (a d : ℕ) (ha : 200000 ≤ a) (hu : a < 2^127) (hd : 65536 ≤ d) :
     (a*3/4)^(d+127) < a^d := by
   let B := a*3/4
