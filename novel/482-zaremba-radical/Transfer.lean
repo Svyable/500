@@ -1432,7 +1432,7 @@ theorem square_escape {L n : ℕ} (sq : q = L*L) (power : q = 2^n) (hl : 4 ≤ L
   have hk : 2 ≤ k := by unfold k; omega
   obtain ⟨q',A,e,_,a,b,c,d,w⟩ := residue_attained k 2 hk le_rfl (by omega)
   have qe : q' = q := by unfold k at e; omega
-  rw [qe] at e a b c d w
+  rw [qe] at e b c d w
   have u : A%q = 1 := by
     have co := c.of_dvd_right (Nat.dvd_mul_left q 2)
     have h : (A%q).Coprime q := by
