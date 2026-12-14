@@ -96,7 +96,7 @@ variable {K : Type*} [Field K] [CharP K p]
 
 set_option maxHeartbeats 1500000
 
-def defect (a b : D) (B Y : Matrix D D K) (x i : D) : K :=
+noncomputable def defect (a b : D) (B Y : Matrix D D K) (x i : D) : K :=
   (W a b a b b a : K) - 2*(M a b a b : K) + 4*(M a b a b : K)*(B x i * Y i x)
 
 def Spread (a b : D) (B Y : Matrix D D K) (t : ℕ) : Prop :=
