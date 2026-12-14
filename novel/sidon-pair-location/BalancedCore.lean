@@ -46,7 +46,8 @@ private theorem mapped_perm {α : Type} [DecidableEq α] (L : List α)
     obtain ⟨q,hq,rfl⟩ := List.mem_map.mp hp
     exact hm q hq
   · intro hp
-    by_contra hno
+    apply Classical.byContradiction
+    intro hno
     have hsub : L.map f ⊆ L.erase p := by
       intro q hq
       have hne : q ≠ p := fun he => hno (he ▸ hq)
@@ -110,7 +111,8 @@ theorem nonleaf_has_predecessor {A : List Nat} {x : Nat}
     ∀ p ∈ L, ∃ q ∈ L, q ≠ p ∧ Forward q p := by
   classical
   intro p hp
-  by_contra hno
+  apply Classical.byContradiction
+  intro hno
   apply hn
   refine ⟨p,hp,?_⟩
   intro q hq r hr hpq hpr
@@ -161,7 +163,7 @@ theorem nonleaf_balanced_labels {A : List Nat} {x : Nat}
     rw [← he] at hqt
     exact tail_unique hA hx (hv p hm) (hv q hq) hpt hqt
   let B := L.map s
-  have hlen : B.length = L.length := List.length_map
+  have hlen : B.length = L.length := List.length_map s
   have hBne : B ≠ [] := by
     intro he
     have hzero : L.length = 0 := by
@@ -194,7 +196,8 @@ theorem no_subset_mean_forest {A : List Nat} {x : Nat}
     (hnd : L.Nodup) (hne : L ≠ []) :
     ∃ p ∈ L, Leaf L p := by
   classical
-  by_contra hn
+  apply Classical.byContradiction
+  intro hn
   obtain ⟨B,hBn,hBne,_,hsub,he⟩ :=
     nonleaf_balanced_labels hA hx L hv hnd hne hn
   exact hm B hBn hBne hsub he
@@ -285,8 +288,9 @@ private theorem sum_one_high (L : List Nat) (m H : Nat) (hnd : L.Nodup)
       have ht := ih hnd.2 hHL (fun b hb => h b (List.mem_cons_of_mem _ hb))
       have hpos := List.length_pos_of_mem hHL
       have hm : m*L.length = m*(L.length-1)+m := by
-        conv_lhs => rw [show L.length = (L.length-1)+1 by omega]
-        rw [Nat.mul_succ]
+        calc
+          m*L.length = m*((L.length-1)+1) := congrArg (fun z => m*z) (by omega)
+          _ = m*(L.length-1)+m := Nat.mul_succ _ _
       simp only [List.sum_cons,List.length_cons,Nat.add_sub_cancel]
       omega
 
@@ -308,7 +312,7 @@ theorem near_top_no_mean (A : List Nat) (m H x : Nat)
       | cons b B =>
         have hz : B = [] := List.eq_nil_of_length_eq_zero (by simpa using hlen)
         subst B
-        have hb : b = H := by simpa using hH.symm
+        have hb : b = H := (show H = b by simpa using hH).symm
         subst b
         simp at he
         omega
