@@ -50,7 +50,7 @@ lemma return_cost {H : Finset ℕ} {p q u m : ℕ} (test : Test H p q)
   let T := (range m).filter fun t => f (u+t) = 1
   have wrap (x : ℕ) (hx : x < m + H.sup id) : f (u+x) = f (u+x%m) := by
     induction x using Nat.strong_induction_on with
-    | h x ih =>
+    | ind x ih =>
       by_cases e : x < m
       · rw [Nat.mod_eq_of_lt e]
       rw [Nat.mod_eq_sub_mod (by omega : m ≤ x)]
@@ -88,7 +88,7 @@ lemma erase_return {H : Finset ℕ} {u m : ℕ} {f : ℕ → ℕ} (cov : Covers 
   obtain ⟨a,ha,e⟩ := cov (z+m)
   refine ⟨a,ha,?_⟩
   dsimp only
-  rw [if_neg (by omega : ¬z+a < u),Nat.add_right_comm]
+  rw [ite_eq_right (by omega : ¬z+a < u),Nat.add_right_comm]
   exact e
 
 lemma erase_cost (f : ℕ → ℕ) (u m k : ℕ) :
@@ -97,9 +97,9 @@ lemma erase_cost (f : ℕ → ℕ) (u m k : ℕ) :
     ∑ t ∈ range m, f (u+t) := by
   rw [sum_range_add,sum_range_add,sum_range_add]
   have h : (∑ i ∈ range u, if i < u then f i else f (i+m)) = ∑ i ∈ range u, f i :=
-    sum_congr rfl fun i hi => if_pos (mem_range.mp hi)
+    sum_congr rfl fun i hi => ite_eq_left (mem_range.mp hi)
   have tail (i : ℕ) : (if u+i < u then f (u+i) else f (u+i+m)) = f (u+m+i) := by
-    rw [if_neg (by omega : ¬ u+i < u),Nat.add_right_comm]
+    rw [ite_eq_right (by omega : ¬ u+i < u),Nat.add_right_comm]
   simp only [h,tail]
   exact Nat.add_right_comm _ _ _
 
@@ -109,7 +109,7 @@ theorem finite_loss {H : Finset ℕ} {p q N : ℕ} (test : Test H p q)
     (hN : N = 2^(H.sup id)) (n : ℕ) (f : ℕ → ℕ) (hf : ∀ i, f i ≤ 1) (cov : Covers H f) :
     N*(p*n)+n ≤ N*(q*(∑ i ∈ range n, f i)) + (N*(p*N)+N) := by
   induction n using Nat.strong_induction_on generalizing f with
-  | h n ih =>
+  | ind n ih =>
     by_cases e : n ≤ N
     · have := Nat.mul_le_mul_left N (Nat.mul_le_mul_left p e)
       omega
@@ -190,7 +190,7 @@ theorem necessary {H : Finset ℕ} {p q : ℕ}
     omega
   have qh := hK _ big B (filter_subset _ _) no
   have eq : (W \ B).card = k*T.card := by
-    have he : W \ B = W.filter (fun i => i%m ∈ T) := by ext; simp [B]
+    have he : W \ B = W.filter (fun i => i%m ∈ T) := by ext; simp [B]; grind
     rw [he,card_filter]
     exact periodic_sum (mem_powerset.mp ht) k
   change p*W.card < q*(W \ B).card at qh
