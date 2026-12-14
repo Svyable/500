@@ -1,12 +1,17 @@
-import Mathlib.Algebra.Field.ZMod
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Tactic.FinCases
-import Mathlib.LinearAlgebra.Matrix.Block
-import Mathlib.LinearAlgebra.Matrix.Permutation
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Data.Fintype.Perm
-import Mathlib.Data.Matrix.Basic
+module
+
+public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Algebra.Field.ZMod
+public import Mathlib.Data.ZMod.Basic
+public import Mathlib.Tactic.FinCases
+public import Mathlib.LinearAlgebra.Matrix.Block
+public import Mathlib.LinearAlgebra.Matrix.Permutation
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Data.Fintype.Perm
+public import Mathlib.Data.Matrix.Basic
+
+@[expose] public section
 
 open scoped BigOperators
 
@@ -224,3 +229,50 @@ theorem deranged_pair_can_be_pinned {n : ℕ} {K : Type*} [Field K]
 end RotaTwo
 
 #print axioms RotaTwo.deranged_pair_can_be_pinned
+
+namespace RotaTwo
+open Matrix
+
+theorem rankTwo_pivot {K : Type*} [Field K]
+    (X : Matrix (Fin 2) (Fin 2) K) (hx : X 0 0 ≠ 0) :
+    ∃ L U : Matrix (Fin 2) (Fin 2) K,
+      (∀ i j, i < j → L i j = 0) ∧ (∀ i, L i i = 1) ∧ U.IsUpperTriangular ∧ X = L * U := by
+  let v := X 1 0 / X 0 0
+  let L : Matrix (Fin 2) (Fin 2) K := fun i j => if i = j then 1 else if i = 1 ∧ j = 0 then v else 0
+  let U : Matrix (Fin 2) (Fin 2) K := fun i j => if i = 0 then X 0 j else if j = 0 then 0 else X 1 1 - v * X 0 1
+  refine ⟨L, U, ?_, ?_, ?_, ?_⟩
+  · intro i j hij
+    fin_cases i <;> fin_cases j <;> simp_all [L]
+  · intro i
+    fin_cases i <;> rfl
+  · intro i j hij
+    fin_cases i <;> fin_cases j <;> simp_all [U]
+  · ext i j
+    rw [Matrix.mul_apply,Fin.sum_univ_two]
+    fin_cases i <;> fin_cases j <;> simp [L,U,v,hx]
+
+theorem rankTwo_all_pairs {K : Type*} [Field K]
+    (A B : Matrix (Fin 2) (Fin 2) K) (ha : IsUnit A) (hb : IsUnit B) :
+    ∃ C, IsUnit C ∧ (∃! σ, Placement (C * A) σ) ∧ (∃! σ, Placement (C * B) σ) := by
+  classical
+  let X := A⁻¹ * B
+  have hu : IsUnit X := (Matrix.isUnit_nonsing_inv_iff.mpr ha).mul hb
+  have hor : X 0 0 ≠ 0 ∨ X 1 0 ≠ 0 := by
+    have hd := ((Matrix.isUnit_iff_isUnit_det X).mp hu).ne_zero
+    rw [Matrix.det_fin_two] at hd
+    by_contra! z
+    exact hd (by simp [z.1,z.2])
+  let p : Equiv.Perm (Fin 2) := if X 0 0 = 0 then Equiv.swap 0 1 else 1
+  let Y := p.permMatrix K * X
+  have hy : Y 0 0 ≠ 0 := by
+    dsimp [Y]
+    rw [PEquiv.toMatrix_toPEquiv_mul]
+    change X (p 0) 0 ≠ 0
+    by_cases hz : X 0 0 = 0
+    · simpa [p,hz] using hor.resolve_left (not_not_intro hz)
+    · simp [p,hz]
+  obtain ⟨L,U,hl,hd,ht,he⟩ := rankTwo_pivot Y hy
+  exact from_plu A B L U p ha hb hl hd ht he
+
+end RotaTwo
+#print axioms RotaTwo.rankTwo_all_pairs

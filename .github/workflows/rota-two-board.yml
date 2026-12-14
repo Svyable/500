@@ -24,9 +24,9 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
           if grep -nE '\b(sorry|admit|axiom|native_decide|sorryAx|unsafe|ofReduceBool)\b' TwoBoards.lean; then exit 1; fi
-          lake exe cache get Mathlib.Algebra.Field.ZMod Mathlib.Data.ZMod.Basic Mathlib.Tactic.FinCases Mathlib.LinearAlgebra.Matrix.Block Mathlib.LinearAlgebra.Matrix.Permutation Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Algebra.BigOperators.Group.Finset.Basic Mathlib.Data.Fintype.Perm Mathlib.Data.Matrix.Basic
+          lake exe cache get Mathlib.Tactic.FieldSimp Mathlib.Algebra.Field.ZMod Mathlib.Data.ZMod.Basic Mathlib.Tactic.FinCases Mathlib.LinearAlgebra.Matrix.Block Mathlib.LinearAlgebra.Matrix.Permutation Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Algebra.BigOperators.Group.Finset.Basic Mathlib.Data.Fintype.Perm Mathlib.Data.Matrix.Basic
           lake --wfail build
           lake env lean -DwarningAsError=true TwoBoards.lean | tee /tmp/rota-two-audit
-          for name in upper_unique from_plu threeBoards_units three_boards_not_simultaneously_unique unique_pair_no_shared_cell_of_derangement deranged_pair_can_be_pinned; do
+          for name in upper_unique from_plu threeBoards_units three_boards_not_simultaneously_unique unique_pair_no_shared_cell_of_derangement deranged_pair_can_be_pinned rankTwo_all_pairs; do
             grep -Fx "'RotaTwo.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" /tmp/rota-two-audit
           done
