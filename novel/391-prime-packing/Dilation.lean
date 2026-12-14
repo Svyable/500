@@ -10,9 +10,9 @@ def dilate (d : ℕ) (H : Finset ℕ) := H.image (d * ·)
 
 /-- It suffices to preserve occurrences in the forward direction.
 Extra occurrences in the image can only increase deletion cost. -/
-theorem carry {H G W : Finset ℕ} {p q : ℕ} (hw : Costs H W p q)
+theorem carry_on {H G W : Finset ℕ} {p q : ℕ} (hw : Costs H W p q)
     (f : ℕ → ℕ) (hi : Set.InjOn f ↑W)
-    (hm : ∀ B, Contains B H → Contains (B.image f) G) :
+    (hm : ∀ B ⊆ W, Contains B H → Contains (B.image f) G) :
     Costs G (W.image f) p q := by
   intro C hc hn
   let B := W.filter fun x => f x ∈ C
@@ -26,11 +26,17 @@ theorem carry {H G W : Finset ℕ} {p q : ℕ} (hw : Costs H W p q)
     · intro h
       obtain ⟨x,hx,rfl⟩ := mem_image.mp (hc h)
       exact mem_image.mpr ⟨x,mem_filter.mpr ⟨hx,h⟩,rfl⟩
-  have hno : ¬ Contains B H := fun h => hn (he ▸ hm B h)
+  have hno : ¬ Contains B H := fun h => hn (he ▸ hm B hb h)
   have hsize : C.card = B.card := by rw [← he,card_image_of_injOn (hi.mono hb)]
   have h := hw B hb hno
   rw [card_sdiff_of_subset hb] at h
   rwa [card_sdiff_of_subset hc,card_image_of_injOn hi,hsize]
+
+theorem carry {H G W : Finset ℕ} {p q : ℕ} (hw : Costs H W p q)
+    (f : ℕ → ℕ) (hi : Set.InjOn f ↑W)
+    (hm : ∀ B, Contains B H → Contains (B.image f) G) :
+    Costs G (W.image f) p q := by
+  exact carry_on hw f hi (fun B _ => hm B)
 
 theorem make_admissible {H W : Finset ℕ} {p q : ℕ} (hw : Costs H W p q)
     {d : ℕ} (hd : 0 < d) (hdv : ∀ l ≤ W.card, Nat.Prime l → l ∣ d) :

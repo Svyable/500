@@ -1,3 +1,4 @@
+import TripleGeneral
 import Density
 import Dilation
 import Fifths
@@ -99,3 +100,14 @@ import Summit
 #print axioms PrimePatterns.Selection.slide
 #print axioms PrimePatterns.Selection.uniform_margin
 #print axioms PrimePatterns.Selection.interval_iff
+#print axioms PrimePatterns.Triples.local_bound
+#print axioms PrimePatterns.Triples.amortize
+#print axioms PrimePatterns.Triples.block_count
+#print axioms PrimePatterns.Triples.hit
+#print axioms PrimePatterns.Triples.upper
+#print axioms PrimePatterns.Triples.lower
+#print axioms PrimePatterns.Triples.reflect
+#print axioms PrimePatterns.Triples.primitive
+#print axioms PrimePatterns.Triples.finite_sharp
+#print axioms PrimePatterns.Triples.sharp
+#print axioms PrimePatterns.Triples.multiples
