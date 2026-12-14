@@ -1,6 +1,6 @@
 name = "Trifference1162585"
 version = "1.0.0"
-defaultTargets = ["Trifference", "FixedTest"]
+defaultTargets = ["Trifference", "FixedTest", "Retention", "Thin"]
 
 [[require]]
 name = "mathlib"
@@ -12,3 +12,9 @@ name = "Trifference"
 
 [[lean_lib]]
 name = "FixedTest"
+
+[[lean_lib]]
+name = "Retention"
+
+[[lean_lib]]
+name = "Thin"

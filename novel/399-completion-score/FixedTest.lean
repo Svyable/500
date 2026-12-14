@@ -1,3 +1,6 @@
+module
+
+@[expose] public section
 /-!
 A finite dichotomy for any ordered pair relation. A common multiplicity
 model may be used for the projected pair measures and the triple measure.
