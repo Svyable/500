@@ -1,6 +1,6 @@
 # A uniform quadratic second-round veto bound
 
-**Written proof candidate, December 14, 2026.** AI-assisted. The new general argument has not been formalized or independently reviewed. The accompanying SymPy checker verifies polynomial arithmetic only. No priority claim.
+**Written proof candidate, December 14, 2026.** AI-assisted. The new general argument has not been formalized or independently reviewed. The accompanying SymPy checker verifies polynomial arithmetic only. This revision supersedes the incorrect swap marginal in fb6307d. Comparing with [#119](https://github.com/Svyable/500/pull/119) exposed the error. The corrected residual agrees with #119 and [#122](https://github.com/Svyable/500/pull/122). #119 proposes a stronger constant. The contribution here is a different contraction, a small determinant and a separate count of isolated defects. No priority claim.
 
 ## Claim
 
@@ -20,8 +20,8 @@ Use the square normalization in [Concentrated.md](Concentrated.md), with the nor
 Use ordered distinct labels and slots, numbered locally $0,1,2$, paired in that order. If no supported permutation realizes the three prescriptions then the projected score vanishes by select_marks (as in packet_of_missing_triple). This test is invariant under diagonal normalization: in the determinant expansion the row and column scaling factors cancel. We always refer to the original support when testing absence.
 
 In the notation of Classes.lean the normalized table has outside value $O$, single internal arrow value $U$, two-cycle value $T$, and two-arrow path value $P$. All fixed arrows give zero. These masses are independent of the selected slots by relabeling. Summing out the third position gives
-$$-2t=-4O+2U,\qquad A=-T,\qquad A-1=P-3U.$$
-Indeed with two distinct external images the third has $n-5$ external and two internal choices. After a swap there are $n-2$ external choices. After $0\to1,1\to r$ with $r$ external there are $n-4$ external choices and the path extension to zero. Use $n=1$ in the field. Thus $U=2O-t$, $T=-A$, $P=A-1+3U$.
+$$-2t=-4O+2U,\qquad A=-2T,\qquad A-1=P-3U.$$
+Indeed with two distinct external images the third has $n-5$ external and two internal choices. After a swap there are $n-3$ external choices because the third slot cannot map to itself. After $0\to1,1\to r$ with $r$ external there are $n-4$ external choices and the path extension to zero. Use $n=1$ in the field. Thus $U=2O-t$, $T=2t-1$, $P=A-1+3U$.
 
 Here is the full calculation rule. For a partial injection $f$ from the three indices into those indices, let $w(f)$ be the table value when exactly these arrows are internal. For all subblocks used below the local inverse block has determinant zero. The normalized test is
 $$\sum_{|f|\le2}\left(\sum_{g\subseteq f}(-1)^{|f|-|g|}w(g)\right)
@@ -41,34 +41,27 @@ By sign scaling this block is all ones except at $(x,i)$, where its entry is $b$
 $$H=2t^2-2t+1,\qquad v=bu\ne t,\qquad
 D=\begin{pmatrix}
 2t^3&-2t^2&-H\\
-3t^3+t^2&3t^2-2t-1&-3t^2+2t\\
-3t^3-3t^2&3t^2+1&1-3t^2
+3t^2+t&-3t-1&2-3t\\
+3t^3+2t^2-t&-3t^2-1&t-3t^2
 \end{pmatrix}.$$
-Then $D(b-1,u-t,v-t)^T=0$. The first row is (1) in the companion note with normalized $z=1$. The second and third rows follow from the three-position test with the defect on and off the prescribed diagonal respectively. The tests are the corresponding row products times $-2t/(1+3t)$ and $-t/(1+3t)$. See [check_quadratic.py](check_quadratic.py) for direct expansion.
+Then $D(b-1,u-t,v-t)^T=0$. The first row is (1) in the companion note with normalized $z=1$. The second and third rows follow from the three-position test with the defect on and off the prescribed diagonal respectively. The tests are the corresponding row products times $-2t^2/(1+3t)$ and $t/(1+3t)$. See [check_quadratic.py](check_quadratic.py) for direct expansion.
 
-## 4. The exceptional polynomial and two defects
+## 4. One exceptional value and two defects
 
-Consequently $0=\det D=-2t^2 R$, where
-$$R=36t^4-36t^3+10t^2+3t-1.$$
-The first adjugate column is
-$$(X,Z,V)=(9t^2-4t-1,\ t^2(18t^2-9t-1),\ 2t^2(3t-1)(3t+1)).$$
-At a root of $R$ in characteristic $p>313$, none of
-$$H,\quad 1-t,\quad X,\quad Z,\quad V,\quad
-G=(V+(1-t)X)(tV+(1-t)Z)-V^2$$
-vanishes. The prime divisors of their integer resultants with $R$ respectively are
-$\{2,13\},\{2,3\},\{2,3,29\},\{2,3,13\},\{2,3\},\{2,3,149,313\}$.
-The checker computes all six. A common root would make the corresponding resultant zero modulo $p$.
-
-The kernel therefore has dimension one. For every bad cell we have
-$$(b-1,u-t,v-t)=h(X,Z,V),\qquad h=(V-Z-tX)/(XZ)\ne0,$$
-by expanding $bu=v$. Thus the locally normalized pair is the same for every defect. A row with just one defect would have $v=1$ by its product sum, forcing $G=0$. A row with none would force $t=1$. Fix two defects in one row $x$, in columns $i,j$.
+We obtain
+$$\det D=-2t(t-1)(t+1),\qquad
+\operatorname{adj}(D)_{\cdot,1}=
+(2(3t^2-2t+1),2t(3t-1),2t(t-1)(3t+1))^T.$$
+Since $v\ne t$, the kernel is nontrivial. At $t=1$ this adjugate column is $(4,4,0)^T$, so the matrix has rank two and every kernel vector has last coordinate zero. This is impossible. At $t=-1$ the column is $(12,8,-8)^T$, again giving rank two. Hence
+$$(b-1,u+1,v+1)=h(12,8,-8),\qquad h\ne0.$$
+Substitution in $bu=v$ gives $4h+96h^2=0$. Thus the same local pair $(b,u)=(1/2,-4/3)$ occurs at every defect and $v=-2/3$. The product sum in a row with $m$ defects is $-1+m/3=1$ in the field. Since $m<n/20<p$, every row has exactly six defects. Fix two of them in one row $x$, in columns $i,j$.
 
 For either corner, all auxiliary pairs with the other three entries good and opposite order absent have the same sign $z$ for that corner by (2) of the companion note, since $H(v-t)\ne0$. Denote these signs by $z_i,z_j$. Choose two auxiliary rows $y,w$ and one auxiliary column $k$ such that all four pairs $(y,k),(w,k)$ relative to each of the two corners qualify. At most $4(3dn+s)n$ triples fail, and at most $n^2$ have equal auxiliary rows. The fixed bad cells exclude repeated columns and the fixed row automatically. More than $s$ choices remain. We can require the order $x\mapsto k,y\mapsto i,w\mapsto j$ absent since each permutation determines just one such triple.
 
-Scale column $k$ by $1/B_{xk}$, columns $i,j$ by $1/z_i,1/z_j$, and the auxiliary rows by $B_{xk}/B_{yk},B_{xk}/B_{wk}$ respectively. The resulting block in order $k,i,j$ is all ones except for two copies of $b$ off the diagonal in the first row, with inverse partners $u$. Indeed each local normalization divides the bad entry by its corner sign. The new test must vanish. Subtract twice the one-off-diagonal test and multiply by $1+3t$. The remainder is
-$$2t(t-1)(b-1)(u-t),$$
-nonzero by the preceding exclusions. This contradiction proves the claimed bound subject to independent checking of this written argument.
+Scale column $k$ by $1/B_{xk}$, columns $i,j$ by $1/z_i,1/z_j$, and the auxiliary rows by $B_{xk}/B_{yk},B_{xk}/B_{wk}$ respectively. The resulting block in order $k,i,j$ is all ones except for two copies of $b$ off the diagonal in the first row, with inverse partners $u$. Indeed each local normalization divides the bad entry by its corner sign. The new test must vanish. But substituting $t=-1,b=1/2,u=-4/3$ into the formula of Section 2 now gives $-1/3$, which is nonzero. This contradiction proves the claimed bound subject to independent checking of this written argument.
 
 ## Review priorities
 
 Check the Latin marginal multiplicities, the use of unrestricted summation after inclusion-exclusion, and the normalization shared by the two defects. The symbolic calculation assumes these mathematical steps. It cannot verify them or replace kernel replay.
+
+Run `python3 check_raw.py` with SymPy. It imports the polynomial checks and compares the contraction against five full symbolic six-dimensional determinant sums and 945 integer specializations. The Latin swap marginal must still be checked combinatorially.
