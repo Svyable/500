@@ -7,10 +7,10 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 @[expose] public section
 
 /-!
-# Shortened-fiber signed moment
+# Shortened-shortFiber signed moment
 
 The small negative projection terms are bounded using the actual fixed
-coordinates of a code fiber. All numerical thresholds use rationals.
+coordinates of a code shortFiber. All numerical thresholds use rationals.
 -/
 set_option autoImplicit false
 namespace Contact399
@@ -44,15 +44,15 @@ theorem prescribed_masks (I : Finset (Fin n)) (x : W n) :
   have e2 : ((univ : Finset (Fin n)).filter fun i => i ∉ I) = univ \ I := by ext i; simp
   rw [e1,e2,prod_const,prod_const,card_sdiff_of_subset (subset_univ _),card_univ,Fintype.card_fin]
 
-noncomputable def fiber (C : Finset (W n)) (I : Finset (Fin n)) (x : W n) : Finset (W n) :=
+noncomputable def shortFiber (C : Finset (W n)) (I : Finset (Fin n)) (x : W n) : Finset (W n) :=
   C.filter (Agree I x)
 
-/-- A fiber has its own box-count budget; no shortening equivalence or
+/-- A shortFiber has its own box-count budget; no shortening equivalence or
 classification of small codes is required. -/
 theorem fiber_cap (h : Trifferent C) (I : Finset (Fin n)) (x : W n) :
-    ((fiber C I x).card : ℚ) ≤ 2 * (3/2:ℚ)^(n-I.card) := by
+    ((shortFiber C I x).card : ℚ) ≤ 2 * (3/2:ℚ)^(n-I.card) := by
   classical
-  let F := fiber C I x
+  let F := shortFiber C I x
   have hF : Trifferent F := by
     intro a ha b hb c hc ab ac bc
     exact h a (mem_filter.mp ha).1 b (mem_filter.mp hb).1 c (mem_filter.mp hc).1 ab ac bc
@@ -93,18 +93,19 @@ theorem fiber_cap (h : Trifferent C) (I : Finset (Fin n)) (x : W n) :
 
 /-- Count ordered distinct pairs by their first word, excluding the diagonal. -/
 theorem coll_fiber_sum (C : Finset (W n)) (I : Finset (Fin n)) :
-    coll C I = ∑ x ∈ C, (((fiber C I x).card : ℚ) - 1) := by
+    coll C I = ∑ x ∈ C, (((shortFiber C I x).card : ℚ) - 1) := by
   classical
   unfold coll
   apply sum_congr rfl
   intro x hx
-  have he : C.filter (fun y => x ≠ y ∧ Agree I x y) = (fiber C I x).erase x := by
+  have he : C.filter (fun y => x ≠ y ∧ Agree I x y) = (shortFiber C I x).erase x := by
     ext y
-    simp only [fiber,mem_filter,mem_erase]
-    simp [ne_comm,and_assoc,and_left_comm,and_comm]
-  have hmem : x ∈ fiber C I x := by
+    simp only [shortFiber,mem_filter,mem_erase]
+    exact ⟨fun ⟨hy,hxy,ha⟩ => ⟨Ne.symm hxy,hy,ha⟩,
+      fun ⟨hyx,hy,ha⟩ => ⟨hy,Ne.symm hyx,ha⟩⟩
+  have hmem : x ∈ shortFiber C I x := by
     exact mem_filter.mpr ⟨hx,fun _ _ => rfl⟩
-  have hcard : 1 ≤ (fiber C I x).card := card_pos.mpr ⟨x,hmem⟩
+  have hcard : 1 ≤ (shortFiber C I x).card := card_pos.mpr ⟨x,hmem⟩
   rw [sum_boole,he,card_erase_of_mem hmem,Nat.cast_sub hcard,Nat.cast_one]
 
 theorem coll_diagonal_cap (C : Finset (W n)) (I : Finset (Fin n)) :
@@ -114,7 +115,7 @@ theorem coll_diagonal_cap (C : Finset (W n)) (I : Finset (Fin n)) :
     _ ≤ ∑ _x ∈ C, ((C.card : ℚ)-1) := by
       apply sum_le_sum
       intro x _
-      have h : (fiber C I x).card ≤ C.card := card_filter_le _ _
+      have h : (shortFiber C I x).card ≤ C.card := card_filter_le _ _
       exact sub_le_sub_right (by exact_mod_cast h) _
     _ = _ := by rw [sum_const,nsmul_eq_mul]; ring
 
@@ -165,36 +166,36 @@ def bTerm (n k : ℕ) : ℚ :=
   if k < 2 then 4-(k:ℚ) else if k < 4 then ((k:ℚ)-4)*(2*(3/2:ℚ)^(n-k)-1)
   else if k ≤ cutoff n then 4-(k:ℚ) else 0
 
-/-- Use the diagonal bound for k=0,1, the shortened-fiber cap for k=2,3,
+/-- Use the diagonal bound for k=0,1, the shortened-shortFiber cap for k=2,3,
 the projection lower bound for 4≤k≤cutoff, and drop the nonnegative tail. -/
 theorem local_shortened (h : Trifferent C) (I : Finset (Fin n)) :
     aTerm n I.card * (C.card : ℚ)^2 + bTerm n I.card * C.card ≤
       ((I.card : ℚ)-4)*coll C I := by
   unfold aTerm bTerm
   by_cases h2 : I.card < 2
-  · rw [if_pos h2,if_pos h2]
+  · rw [ite_eq_left h2,ite_eq_left h2]
     have hneg : (I.card:ℚ)-4 ≤ 0 := by
       have hh : (I.card:ℚ) < 2 := by exact_mod_cast h2
       linarith
     have H := mul_le_mul_of_nonpos_left (coll_diagonal_cap C I) hneg
     nlinarith only [H]
-  · rw [if_neg h2,if_neg h2]
+  · rw [ite_eq_right h2,ite_eq_right h2]
     by_cases h4 : I.card < 4
-    · rw [if_pos h4,if_pos h4]
+    · rw [ite_eq_left h4,ite_eq_left h4]
       have hneg : (I.card:ℚ)-4 ≤ 0 := by
         have hh : (I.card:ℚ) < 4 := by exact_mod_cast h4
         linarith
       have H := mul_le_mul_of_nonpos_left (coll_shortened_cap h I) hneg
       nlinarith only [H]
-    · rw [if_neg h4,if_neg h4]
+    · rw [ite_eq_right h4,ite_eq_right h4]
       have hpos : 0 ≤ (I.card:ℚ)-4 := by
         have hh : (4:ℚ) ≤ I.card := by exact_mod_cast (show 4 ≤ I.card by omega)
         linarith
       by_cases hk : I.card ≤ cutoff n
-      · rw [if_pos hk,if_pos hk]
+      · rw [ite_eq_left hk,ite_eq_left hk]
         have H := mul_le_mul_of_nonneg_left (projection C I) hpos
         nlinarith only [H]
-      · rw [if_neg hk,if_neg hk]
+      · rw [ite_eq_right hk,ite_eq_right hk]
         simp only [zero_mul,zero_add]
         exact mul_nonneg hpos (coll_range C I).1
 
@@ -214,7 +215,7 @@ def quadratic (n : ℕ) (m : ℚ) : ℚ := qa n*m^2 + qb n*m - 8*3^n
 /-- Actual trifferent codes satisfy the finite rational quadratic. -/
 theorem shortened_quadratic (h : Trifferent C) : quadratic n C.card ≤ 0 := by
   have H := sum_le_sum (s := (univ : Finset (Finset (Fin n)))) fun I _ => local_shortened h I
-  rw [sum_by_size] at H
+  rw [sum_by_size n (fun k => aTerm n k * (C.card : ℚ)^2 + bTerm n k * C.card)] at H
   simp only [mul_add,← mul_assoc,sum_add_distrib,← sum_mul] at H
   have ha : (∑ k ∈ range (n+1), (n.choose k : ℚ)*aTerm n k) = qa n := by
     unfold qa
