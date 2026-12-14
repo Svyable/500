@@ -13,7 +13,7 @@ rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
 
 [[lean_lib]]
 name = "Solution"
-roots = ["Base", "Geometry", "Conflict", "Packing", "Census", "Projection", "FiniteBound", "Solution", "Alternate", "Anchored", "Attainment", "AllDegrees", "Extremal", "SizeMoment", "Signed", "PairBudget", "Uniform"]
+roots = ["Base", "Geometry", "Conflict", "Packing", "Census", "Projection", "FiniteBound", "Solution", "Alternate", "Anchored", "Attainment", "AllDegrees", "Extremal", "SizeMoment", "Signed", "PairBudget", "Uniform", "Transport"]
 
 [[lean_lib]]
 name = "Challenge"
