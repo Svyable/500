@@ -5,7 +5,7 @@ lean --version
 if grep -nE '\b(sorry|admit|native_decide|axiom)\b' *.lean; then exit 1; fi
 lean -DwarningAsError=true Goldberg.lean
 MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
-lake exe cache get Mathlib.Basic.Real.Basic Mathlib.Data.Fintype.Basic Mathlib.Tactic.LinearCombination Mathlib.Tactic.Linarith Mathlib.Tactic.NormNum Mathlib.Tactic.Ring Mathlib.Data.Finset.Max Mathlib.Tactic.FinCases
+lake exe cache get Mathlib.Data.Fin.Tuple.Sort Mathlib.Basic.Real.Basic Mathlib.Data.Fintype.Basic Mathlib.Tactic.LinearCombination Mathlib.Tactic.Linarith Mathlib.Tactic.NormNum Mathlib.Tactic.Ring Mathlib.Data.Finset.Max Mathlib.Tactic.FinCases
 audit=$(mktemp)
 trap 'rm -f "$audit"' EXIT
 lake env lean -DwarningAsError=true -o Rigidity.olean Rigidity.lean | tee "$audit"
@@ -17,3 +17,8 @@ export LEAN_PATH="$PWD${LEAN_PATH:+:$LEAN_PATH}"
 lake env lean -DwarningAsError=true -o Rules.olean Rules.lean
 node certificates.js > Profiles.lean
 time lake env lean -s65536 -DwarningAsError=true -o Profiles.olean Profiles.lean
+lake env lean -DwarningAsError=true -o Seven.olean Seven.lean | tee "$audit"
+for name in seven_strips seven_strips_upper; do
+  grep -Fqx "'ProofAtlas500.Heilbronn.Seven.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$audit"
+done
+lake env leanchecker --verbose Seven

@@ -1,6 +1,6 @@
 // Emit a Lean proof term. No numeric answers from JS are trusted.
 // Index 2*i is the height, 2*i+1 its reflection in the horizontal midline.
-const M = 90000, cut = 39990
+const M = 90000, cut = 39975
 const cols = p => [...p].flatMap((d,i)=>Array(+d).fill(i))
 const ids = n => Array.from({length:n},(_,i)=>i)
 const gold = [2,6,9,0,4,7,0,4,9,2,6]
@@ -52,7 +52,7 @@ function search(x,goal) {
         }
         for(let j=0;j<3;j++) if(abc[j]) {
           const i=row.idx[j],u=i^1
-          const n=M-b[i].n+Math.floor(Math.max(l,r)/abc[j])
+          const n=M-b[i].n+Math.ceil(Math.max(l,r)/abc[j])
           if(n>=b[u].n) continue
           const vs=[1,2].map(d=>b[row.idx[(j+d)%3]])
           const step=node([row.proof,...vs],([p,v,w])=>'cap '+n+' '+[''+p,'(rotate '+p+')','(rotate (rotate '+p+'))'][j]+' '+v+' '+w+' rfl rfl')
@@ -123,4 +123,27 @@ function profile(p) {
     'theorem cert'+p+' {y : Fin 11 → ℝ} (g : Grid '+name(p)+' y) :\n    '+
     (p===target?near(gold)+' ∨\n    '+near(refl):'False')+' := by\n'+search(x,p===target)
 }
-console.log('import Rules\n'+header+profile('2222111')+profile(target)+'#print axioms cert2121212\n'+footer)
+function cover() {
+  const ns=ids(11)
+  let code='theorem locate {x : Fin 11 → ℕ} {y : Fin 11 → ℝ} (g : Grid x y)\n'+
+    '    (hx : Monotone x) (hb : x 10 ≤ 6) :\n    x = col2121212 ∧ ('+near(gold)+' ∨\n    '+near(refl)+') := by\n'
+  for(let i=0;i<10;i++) code+='  have m'+i+' := hx (show ('+i+' : Fin 11) ≤ '+(i+1)+' by decide)\n'
+  for(let i=0;i<9;i++) code+='  have s'+i+' := g.skip hx '+i+' '+(i+1)+' '+(i+2)+' (by decide) (by decide)\n'
+  function go(ps,i,pad) {
+    if(i===11) {
+      const p=ps[0]
+      return pad+'have eq : x = '+name(p)+' := by\n'+pad+'  funext j\n'+pad+'  fin_cases j\n'+ns.map(j=>pad+'  · exact h'+j+'\n').join('')+
+        pad+'rw [eq] at g\n'+pad+(p===target?'exact ⟨eq, cert'+p+' g⟩':'exact (cert'+p+' g).elim')+'\n'
+    }
+    const ds=[...new Set(ps.map(p=>cols(p)[i]))]
+    let s=pad+'have h'+i+' : '+ds.map(d=>'x '+i+' = '+d).join(' ∨ ')+' := by omega\n'
+    if(ds.length===1) return s+go(ps,i+1,pad)
+    s+=pad+'rcases h'+i+' with '+ds.map(()=>'h'+i).join(' | ')+'\n'
+    for(const d of ds) s+=pad+'· '+go(ps.filter(p=>cols(p)[i]===d),i+1,pad+'  ').trimStart()
+    return s
+  }
+  return code+go(profiles,0,'  ')
+}
+console.log('import Rules\n'+header)
+for (const p of profiles) console.log(profile(p))
+console.log(cover()+footer)

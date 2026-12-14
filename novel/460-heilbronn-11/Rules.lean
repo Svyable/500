@@ -14,7 +14,7 @@ structure Grid (x : Fin 11 → ℕ) (y : Fin 11 → ℝ) : Prop where
   box : ∀ i, 0 ≤ y i ∧ y i ≤ 90000
   order : ∀ i j, i < j → x i = x j → y i ≤ y j
   det : ∀ i j k, i < j → j < k →
-    39990 ≤ |D (x i) (y i) (x j) (y j) (x k) (y k)|
+    39975 ≤ |D (x i) (y i) (x j) (y j) (x k) (y k)|
 
 noncomputable def side (s : Bool) (u : ℝ) : ℝ := if s then 90000 - u else u
 
@@ -59,6 +59,16 @@ theorem stop (h : Row a b c t r s q u v w)
 
 variable {x : Fin 11 → ℕ} {y : Fin 11 → ℝ}
 
+theorem Grid.skip (g : Grid x y) (hx : Monotone x)
+    (i j k : Fin 11) (h : i < j) (l : j < k) : x i < x k := by
+  have u := hx h.le
+  have v := hx l.le
+  by_contra hn
+  have e : x j = x i := by omega
+  have f : x k = x i := by omega
+  have z := g.det i j k h l
+  norm_num [D, e, f] at z
+
 theorem Grid.start (g : Grid x y) (i : Fin 11) (s : Bool) : Cap s (y i) 90000 := by
   obtain ⟨h₁,h₂⟩ := g.box i
   cases s <;> norm_num [Cap, side] <;> linarith
@@ -66,7 +76,7 @@ theorem Grid.start (g : Grid x y) (i : Fin 11) (s : Bool) : Cap s (y i) 90000 :=
 theorem Grid.test (g : Grid x y) (i j k : Fin 11) (a b c t : ℕ)
     (hij : i < j) (hjk : j < k)
     (h₁ : x k = x j + a) (h₂ : x k = x i + b)
-    (h₃ : x j = x i + c) (h₄ : t = 39990 + b * 90000) :
+    (h₃ : x j = x i + c) (h₄ : t = 39975 + b * 90000) :
     Row a b c t false true false (y i) (y j) (y k) ∨
     Row a b c t true false true (y i) (y j) (y k) := by
   have h := g.det i j k hij hjk
@@ -89,11 +99,11 @@ theorem Grid.test (g : Grid x y) (i j k : Fin 11) (a b c t : ℕ)
 theorem Grid.gap (g : Grid x y) (i j k : Fin 11) (d t : ℕ)
     (hij : i < j) (he : x i = x j)
     (hk : (j < k ∧ x k = x i + d) ∨ (k < i ∧ x i = x k + d))
-    (ht : t = 39990 + d * 90000) :
+    (ht : t = 39975 + d * 90000) :
     Row d d 0 t true false false (y i) (y j) (y i) := by
   have ho := g.order i j hij he
   have e : (x i : ℝ) = x j := by exact_mod_cast he
-  have h : 39990 ≤ |(d : ℝ)*(y j-y i)| := by
+  have h : 39975 ≤ |(d : ℝ)*(y j-y i)| := by
     rcases hk with ⟨hjk, hd⟩ | ⟨hki, hd⟩
     · have h := g.det i j k hij hjk
       have f : (x k : ℝ) = (x i : ℝ) + d := by exact_mod_cast hd
