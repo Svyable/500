@@ -1,4 +1,4 @@
-name = "PrimeSuccessor"
+name = "RotaRankThree"
 version = "0.1.0"
 defaultTargets = ["Solution"]
 
@@ -9,7 +9,7 @@ rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
 
 [[lean_lib]]
 name = "Solution"
-roots = ["Transfer", "Marks", "Freeze", "Circulant", "Sieve", "Latin", "Fixed", "Normal", "Marginals", "Diagonal", "Form", "Derivative", "Mass", "Values", "Contraction", "Score", "Projectors", "Three", "Rota", "Strategy", "TwoSlots", "TwoCounts", "TwoMoment", "Binary", "Opening", "Immediate", "TripleSlots", "TripleCount", "Classes", "Colors", "Collect", "Evaluate", "Ordered", "Conflict", "NoLookahead", "OrderFour", "MoveFour", "EveryOdd", "Solution"]
+roots = ["Threshold", "Arc", "Menu", "VetoThree", "Flexible", "Cubes", "RingRota", "Three", "Solution"]
 
 [[lean_lib]]
 name = "Challenge"

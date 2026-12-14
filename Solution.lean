@@ -1,31 +1,28 @@
-module
+import Threshold
 
-public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-public import Mathlib.FieldTheory.Finite.Basic
-public import EveryOdd
-public import Rota
+namespace RotaRankThree
+open Matrix Equiv
 
-public section
+abbrev J := Fin 3
 
-namespace RotaBasisConjecture
+/-- The three displayed rows are the vectors placed in output column i. -/
+def Allowed {R : Type*} [CommRing R] (A B C : Matrix J J R) (b c : Perm J) : Prop :=
+  ∀ i, IsUnit (Matrix.of ![A i, B (b i), C (c i)]).det
 
-/-- Online Rota in dimension $p+1$ over any field of odd prime characteristic $p$.
-Play starts with no rows placed. The placeholder matrices and permutations
-are overwritten on arrival. -/
-theorem rota_basis_conjecture.variants.online_prime_add_one {K : Type*} [Field K] {p : ℕ}
-    [CharP K p] [Fact p.Prime] (h : 2 < p) :
-    PrimeRota.Wins (p + 1) ∅
-      (fun _ => (1 : Matrix (Option (ZMod p)) (Option (ZMod p)) K)) (fun _ => 1) := by
-  exact PrimeRota.Two.no_lookahead K h
+/-- Choose the entire menu before seeing the third basis. -/
+def HasMenu (R : Type*) [CommRing R] (n : ℕ) : Prop :=
+  ∀ A B : Matrix J J R, IsUnit A.det → IsUnit B.det →
+    ∃ S : Finset (Perm J), S.card ≤ n ∧ ∀ C : Matrix J J R, IsUnit C.det →
+      ∃ b ∈ S, ∃ c : Perm J, Allowed A B C b c
 
-/-- In dimension $p+1$ over any field of prime characteristic $p$, each row of a
-square array of bases can be permuted so that every column is a basis. -/
-theorem rota_basis_conjecture.variants.prime_add_one {K V : Type*} [Field K] {p : ℕ}
-    [CharP K p] [AddCommGroup V] [Module K V] (hp : p.Prime) (hV : Module.finrank K V = p + 1)
-    (B : Fin (p + 1) → Fin (p + 1) → V) (hB : ∀ i, LinearIndependent K (B i)) :
-    ∃ σ : Fin (p + 1) → Equiv.Perm (Fin (p + 1)),
-      ∀ j, LinearIndependent K fun i ↦ B i (σ i j) := by
-  exact PrimeRota.prime_add_one hp hV B hB
+/-- A nonzero ring admits a menu exactly at these budgets. -/
+theorem exact_menu_threshold (R : Type*) [CommRing R] [Nontrivial R] (n : ℕ) :
+    HasMenu R n ↔ IsLocalRing R ∧ 0 < n ∧
+      (4 ≤ n ∨ ∃ loc : IsLocalRing R, letI := loc
+                Function.Injective (fun x : IsLocalRing.ResidueField R => x ^ (3 : ℕ))) := by
+  change PrimeRota.Rings.Menu R n ↔ _
+  rw [PrimeRota.Rings.menu_iff, PrimeRota.Rings.rank3_online]
 
-end RotaBasisConjecture
+end RotaRankThree
+
+#print axioms RotaRankThree.exact_menu_threshold

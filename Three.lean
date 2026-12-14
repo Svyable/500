@@ -1,11 +1,7 @@
-module
-
-public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-public import Mathlib.Tactic.FinCases
-public import Mathlib.Tactic.Ring
-
-@[expose] public section
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.Ring
 
 /-! A separate rank-three argument over every field, including characteristic two. -/
 namespace PrimeRota.Three
@@ -170,3 +166,4 @@ theorem rank_three (b : J → Basis J K V) :
   simpa only [Function.comp_def, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply] using g
 
 end PrimeRota.Three
+#print axioms PrimeRota.Three.rank_three

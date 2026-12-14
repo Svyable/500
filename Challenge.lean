@@ -1,56 +1,26 @@
-module
+import Mathlib.LinearAlgebra.Matrix.Transvection
+import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 
-public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-public import Mathlib.FieldTheory.Finite.Basic
+namespace RotaRankThree
+open Matrix Equiv
 
-/-!
-# Rota's basis conjecture in dimension one greater than the characteristic
+abbrev J := Fin 3
 
-For odd primes the player places each row as soon as it arrives. An input matrix
-lists the basis vectors as rows. The entry in column j of row i is the vector
-with label σ i j. A completed column is tested by putting its vectors into a
-matrix as columns. The offline theorem includes characteristic two.
--/
+/-- The three displayed rows are the vectors placed in output column i. -/
+def Allowed {R : Type*} [CommRing R] (A B C : Matrix J J R) (b c : Perm J) : Prop :=
+  ∀ i, IsUnit (Matrix.of ![A i, B (b i), C (c i)]).det
 
-@[expose] public section
+/-- Choose the entire menu before seeing the third basis. -/
+def HasMenu (R : Type*) [CommRing R] (n : ℕ) : Prop :=
+  ∀ A B : Matrix J J R, IsUnit A.det → IsUnit B.det →
+    ∃ S : Finset (Perm J), S.card ≤ n ∧ ∀ C : Matrix J J R, IsUnit C.det →
+      ∃ b ∈ S, ∃ c : Perm J, Allowed A B C b c
 
-namespace PrimeRota
-
-open Finset Matrix Function Equiv
-
-variable {I : Type} [Fintype I] [DecidableEq I] {K : Type*} [Field K]
-
-/-- With n moves left, S records the rows already played, B their bases and σ their
-permutations. A move reveals a fresh row and its basis. Its placement must be
-chosen before any further move. At the end all rows must be present and every
-column must be a basis. -/
-def Wins : ℕ → Finset I → (I → Matrix I I K) → (I → Equiv.Perm I) → Prop
-  | 0, S, B, σ => S = univ ∧ ∀ j, (Matrix.of fun x i => B i (σ i j) x).det ≠ 0
-  | n+1, S, B, σ =>
-      ∀ i ∉ S, ∀ A : Matrix I I K, A.det ≠ 0 →
-      ∃ r : Perm I, Wins n (insert i S) (update B i A) (update σ i r)
-
-end PrimeRota
-
-namespace RotaBasisConjecture
-
-/-- Online Rota in dimension $p+1$ over any field of odd prime characteristic $p$.
-Play starts with no rows placed. The placeholder matrices and permutations
-are overwritten on arrival. -/
-theorem rota_basis_conjecture.variants.online_prime_add_one {K : Type*} [Field K] {p : ℕ}
-    [CharP K p] [Fact p.Prime] (h : 2 < p) :
-    PrimeRota.Wins (p + 1) ∅
-      (fun _ => (1 : Matrix (Option (ZMod p)) (Option (ZMod p)) K)) (fun _ => 1) := by
+/-- A nonzero ring admits a menu exactly at these budgets. -/
+theorem exact_menu_threshold (R : Type*) [CommRing R] [Nontrivial R] (n : ℕ) :
+    HasMenu R n ↔ IsLocalRing R ∧ 0 < n ∧
+      (4 ≤ n ∨ ∃ loc : IsLocalRing R, letI := loc
+                Function.Injective (fun x : IsLocalRing.ResidueField R => x ^ (3 : ℕ))) := by
   sorry
 
-/-- In dimension $p+1$ over any field of prime characteristic $p$, each row of a
-square array of bases can be permuted so that every column is a basis. -/
-theorem rota_basis_conjecture.variants.prime_add_one {K V : Type*} [Field K] {p : ℕ}
-    [CharP K p] [AddCommGroup V] [Module K V] (hp : p.Prime) (hV : Module.finrank K V = p + 1)
-    (B : Fin (p + 1) → Fin (p + 1) → V) (hB : ∀ i, LinearIndependent K (B i)) :
-    ∃ σ : Fin (p + 1) → Equiv.Perm (Fin (p + 1)),
-      ∀ j, LinearIndependent K fun i ↦ B i (σ i j) := by
-  sorry
-
-end RotaBasisConjecture
+end RotaRankThree
