@@ -12,3 +12,10 @@ lake env lean -DwarningAsError=true Rigidity.lean | tee "$audit"
 for name in local_rigidity strip_rigidity unit_square_goldberg unit_square_rigidity contact_stability cross_stability unit_square_cross weighted_exclusion unit_square_exclusion unit_square_separation; do
   grep -Fqx "'ProofAtlas500.Heilbronn.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$audit"
 done
+wide=$(mktemp)
+trap 'rm -f "$audit" "$wide"' EXIT
+c++ -O3 -std=c++17 -DWIDE -DSCALE=1 tubes.cpp -o "$wide"
+report=$("$wide")
+printf '%s\n' "$report"
+grep -Eq ' coarse=18930$' <<<"$report"
+grep -Fxq 'refinement nodes=196102 survivors=2' <<<"$report"

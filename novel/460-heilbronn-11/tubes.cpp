@@ -14,10 +14,24 @@ using namespace std;
 constexpr int scale=SCALE, W=6*scale, H=9*scale, N=(W+1)*(H+1);
 static_assert(scale==1 || scale==2);
 static_assert(RADIUS==1 || RADIUS==0);
-constexpr int words=(N+63)/64, unit=640, rx=32*scale*RADIUS, ry=2*rx;
+constexpr int words=(N+63)/64;
+#ifdef WIDE
+// Half-width 1/45 in both projections. If two points choose the same
+// center their sup distance is <= 2/45, contradicting unit_square_separation.
+static_assert(RADIUS==1);
+constexpr int unit=960, rx=128*scale, ry=192*scale;
+static_assert(40*rx<W*unit && 40*ry<H*unit);
+constexpr uint64_t limit=1000000000;
+#else
+constexpr int unit=640, rx=32*scale*RADIUS, ry=2*rx;
+constexpr uint64_t limit=1000000;
+#endif
+static_assert(3LL*W*H*unit*unit < INT32_MAX);
 constexpr int target=4*scale*scale*unit*unit;
+#ifndef WIDE
 // A repeated center would give |det| <= 2*rx*H*unit+2*ry*W*unit.
 static_assert(2*rx*H*unit+2*ry*W*unit < target);
+#endif
 struct Box { int xl,xh,yl,yh; };
 Box box[N];
 struct Mask { uint64_t bits[words]; };
@@ -47,7 +61,7 @@ bool viable(const Placement &p, int i) {
 }
 bool survives(Placement p) {
     ++visited;
-    if(visited>1000000)return true; // bounded work, retain every unresolved case
+    if(visited>limit)return true; // bounded work, retain every unresolved case
     int widest=1, axis=-1;
     for(int j=0;j<22;j++){
         int i=j/2;
@@ -71,7 +85,8 @@ bool survives(Placement p) {
     hi=h;lo=mid;
     return survives(p);
 }
-// These two entire leaves are handled by unit_square_rigidity, after
+// These two entire leaves are handled by unit_square_exclusion (WIDE)
+// or unit_square_rigidity (default), after
 // relabelling and (for the second copy) reflecting vertically.
 int incumbent(){
     const int px[]={2,4,0,6,2,4,0,6,3,1,5};
@@ -115,6 +130,10 @@ void grow(int d, Mask c) {
 int main(){
     Mask c={};
     for(int i=0;i<N;i++){
+#ifdef WIDE
+        // Retain seven columns and either ten or nineteen rows.
+        if (i%(W+1)%scale) continue;
+#endif
         int x=unit*(i%(W+1)),y=unit*(i/(W+1));
         box[i]={max(0,x-rx),min(W*unit,x+rx),max(0,y-ry),min(H*unit,y+ry)};
         c.bits[i/64]|=1ULL<<(i%64);

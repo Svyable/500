@@ -4,6 +4,66 @@ The unrestricted eleven-point optimum remains open here. The Lean result
 is an attained lower bound and an exclusion of nearby competitors. Nothing
 in this directory changes the status of the asymptotic problem.
 
+## Closed 1/45 square and global separation
+
+* `unit_square_exclusion` proves pointwise equality with Goldberg for
+  any labelled competitor of minimum area at least 1/27 within 1/45
+  horizontally **and** vertically of each reference point. The previous
+  common radius in `unit_square_cross` was 1/120. The two long arms of
+  that theorem remain useful outside the new square.
+* `weighted_exclusion` only needs the three displacement vectors at each
+  contact to fit in a translate of that square. The translating vector
+  can vary by contact. In 6 by 9 coordinates the half-widths are 2/15
+  and 1/5. The change of determinant is at most 24/5 by replacing one
+  projection at a time, too little for a sign change between +4 and −4.
+* `unit_square_separation` applies to **every** competitor, without any
+  proximity premise. Each pair has sup distance strictly larger than
+  1/20. To see this, center a putative close pair at its midpoint.
+  If a third point is within 1/2 of that midpoint horizontally and the
+  vertical pair gap is B, the absolute determinant is at most
+  (1−B/2)/20 + B/2 ≤ 59/800 < 2/27. Interchange axes as well. The
+  remaining nine points must all lie in a common half-by-half square.
+  Its four quarter-by-quarter boxes each hold at most two points since
+  1/16 < 2/27.
+
+### Weighted proof certificate
+
+In the contact order of `cone`, assign the weights
+
+    59 59 59 60 91 91 59 60 56 81 62 100 81 78
+    100 56 81 81 62 100 78 100 56 56 68 68 69 69
+
+Choose the least E ≥ 0 for which each linear term L is at least −wE.
+The lemmas `oneRay` and `bothRay` construct this minimum. For each
+contact, nonnegative combinations of those inequalities and the wall
+inequalities bound either the horizontal displacement span by 62wE/25
+or the vertical span by 93wE/25. The 52 pair lemmas contain both signed
+certificates. Linear programming selected the multipliers. Lean checks
+all 104 rational identities directly.
+
+Recenter the controlled projection. The determinant of the offsets has
+absolute value at most the product of the two spans. Both
+(62/25)(2/5) and (93/25)(4/15) equal 124/125. Thus (124/125)E is
+also feasible. Minimality forces E = 0, and the original cone finishes.
+
+### Wider grid search (computational)
+
+With `-DWIDE -DSCALE=1`, each point independently lies within 1/45
+in both projections of some (i/6, j/9). Distinctness of the centers
+follows from 2/45 < 1/20 and global separation. At scale one, the
+integer rectangle is 5760 by 8640, with half-widths 128 and 192.
+The same exact pruning rules as in the grid search below retain
+18,930 placements before refinement. In 196,102 refinement nodes
+the search excludes all but the two reflected Goldberg placements.
+The 1/45 theorem handles those entire boxes. The enumeration itself
+is C++ and has no Lean certificate.
+
+```sh
+c++ -O3 -std=c++17 -DWIDE -DSCALE=1 tubes.cpp -o /tmp/wide11
+/tmp/wide11
+```
+
+
 ## Theorems
 
 Use the order below and divide the first column of each pair by 6 and

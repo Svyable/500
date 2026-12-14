@@ -3959,15 +3959,16 @@ private theorem midpointFar {a b c d e f : ℝ}
   intro h
   have t := midpointBound hb hd hf
   have h1 := mul_le_mul hx t (abs_nonneg _) (by norm_num)
-  have h2 := mul_le_mul h hy (abs_nonneg _) (by norm_num)
+  have h2 := mul_le_mul_of_nonneg_right h (abs_nonneg (d-b))
   rw [show D a b c d e f = (c-a)*(f-(b+d)/2) - (e-(a+c)/2)*(d-b) by unfold D; ring] at hm
   rw [sub_eq_add_neg] at hm
   have u := hm.trans (abs_add_le _ _)
   rw [abs_neg, abs_mul, abs_mul] at u
   linarith only [h1, h2, u, hy]
 
-private theorem commonHalf (m : ℝ) :
+private theorem commonHalf (m : ℝ) (hm : 0 ≤ m ∧ m ≤ 1) :
     ∃ c : ℝ, ∀ z : ℝ, 0 ≤ z ∧ z ≤ 1 → 1/2 < |z-m| → |z-c| ≤ 1/4 := by
+  obtain ⟨hm₁, hm₂⟩ := hm
   by_cases h : m ≤ 1/2
   · refine ⟨3/4, ?_⟩
     rintro z ⟨hl,hu⟩ hz
@@ -4048,7 +4049,9 @@ theorem unit_square_separation (a b : Fin 11 → ℝ)
     rw [Finset.card_erase_of_mem hj, Finset.card_erase_of_mem (Finset.mem_univ i)]
     decide
   obtain ⟨c,hc⟩ := commonHalf ((a i+a j)/2)
+    ⟨by linarith [(box i).1.1, (box j).1.1], by linarith [(box i).1.2, (box j).1.2]⟩
   obtain ⟨d,hd⟩ := commonHalf ((b i+b j)/2)
+    ⟨by linarith [(box i).2.1, (box j).2.1], by linarith [(box i).2.2, (box j).2.2]⟩
   have confined : ∀ k ∈ s, |a k-c| ≤ 1/4 ∧ |b k-d| ≤ 1/4 := by
     intro k hk
     obtain ⟨kj,hk'⟩ := Finset.mem_erase.mp hk
