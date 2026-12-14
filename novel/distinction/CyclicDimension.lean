@@ -1,6 +1,7 @@
 import Dimension
 set_option autoImplicit false
 open Lean.Grind Dimension
+attribute [local instance] Semiring.natCast
 namespace CyclicDimension
 variable {X K : Type} [Field K]
 

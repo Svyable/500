@@ -2,6 +2,7 @@ import Dimension
 set_option autoImplicit false
 set_option maxHeartbeats 8000000
 open Lean.Grind
+attribute [local instance] Semiring.natCast
 namespace Small
 
 -- Six bits in the order AB AC AD BC BD CD.
