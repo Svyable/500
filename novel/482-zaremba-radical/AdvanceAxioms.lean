@@ -17,3 +17,7 @@ import SmallDigitAdvance
 #print axioms ProofAtlas500.SmallDigitAdvance.stable_two_twist
 #print axioms ProofAtlas500.SmallDigitAdvance.seven_two_twist
 #print axioms ProofAtlas500.SmallDigitAdvance.eleven_two_twist
+#print axioms ProofAtlas500.SmallDigitAdvance.seed_7_31
+#print axioms ProofAtlas500.SmallDigitAdvance.seed_7_33
+#print axioms ProofAtlas500.SmallDigitAdvance.seed_11_27
+#print axioms ProofAtlas500.SmallDigitAdvance.seed_11_29
