@@ -19,8 +19,8 @@ done
 
 for m in Base Geometry Conflict Packing Census Projection FiniteBound SizeMoment Signed PairBudget Uniform; do
   cp "$here/../399-four-sqrt-two/$m.lean" .
-  lake env bash -c 'export LEAN_PATH=".:$LEAN_PATH"; lean -o "$1.olean" "$1.lean"' _ "$m"
+  lake env bash -c 'export LEAN_PATH="$LEAN_PATH:."; lean -o "$1.olean" "$1.lean"' _ "$m"
 done
 cp "$here/Joint.lean" .
-lake env bash -c 'export LEAN_PATH=".:$LEAN_PATH"; lean Joint.lean' | tee "$tmp/joint"
+lake env bash -c 'export LEAN_PATH="$LEAN_PATH:."; lean Joint.lean' | tee "$tmp/joint"
 grep -Fxq "'Atlas399.joint' depends on axioms: [propext, Classical.choice, Quot.sound]" "$tmp/joint"
