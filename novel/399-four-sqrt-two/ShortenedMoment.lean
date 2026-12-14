@@ -84,12 +84,13 @@ theorem fiber_cap (h : Trifferent C) (I : Finset (Fin n)) (x : W n) :
     rw [← mul_pow]
     norm_num
   apply (mul_le_mul_iff_right₀ (pow_pos (by norm_num : (0:ℚ)<2) n)).mp
-  change (F.card : ℚ) * 2^n ≤ _
-  calc
-    _ ≤ _ := counted
-    _ = (2 * (3/2:ℚ)^(n-I.card)) * 2^n := by
-      rw [fact,← cancel]
-      ring
+  have H : (F.card : ℚ) * 2^n ≤ (2 * (3/2:ℚ)^(n-I.card)) * 2^n := by
+    calc
+      _ ≤ _ := counted
+      _ = _ := by
+        rw [fact,← cancel]
+        ring
+  simpa only [mul_comm] using H
 
 /-- Count ordered distinct pairs by their first word, excluding the diagonal. -/
 theorem coll_fiber_sum (C : Finset (W n)) (I : Finset (Fin n)) :
