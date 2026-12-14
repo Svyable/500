@@ -231,3 +231,71 @@ theorem four_sqrt_two_39 (n : ℕ) (hn : 39 ≤ n) (C : Finset (Fin n → Fin 3)
   linarith only [b,qr]
 
 end Trifference
+
+namespace Contact399
+
+theorem cubic_budget (n : ℕ) (hn : 200 ≤ n) :
+    (n:ℚ)^3 * (29/30:ℚ)^n ≤ 9500 ∧
+    2048 * (n:ℚ)^2 * (27/32:ℚ)^n ≤ 1 := by
+  induction n, hn using Nat.le_induction with
+  | base => decide +kernel
+  | succ n hn ih =>
+    have big : (200:ℚ) ≤ n := by exact_mod_cast hn
+    have step : (n:ℚ) + 1 ≤ 201/200 * n := by linarith
+    have go (k : ℕ) (r : ℚ) (hr : 0 ≤ r) (hc : (201/200:ℚ)^k * r ≤ 1) :
+        ((n:ℚ)+1)^k * r^(n+1) ≤ (n:ℚ)^k * r^n := by
+      rw [pow_succ r]
+      have a := pow_le_pow_left₀ (show (0:ℚ) ≤ n + 1 by linarith) step k
+      rw [mul_pow] at a
+      have b := mul_le_mul_of_nonneg_right a (mul_nonneg (pow_nonneg hr n) hr)
+      have c := mul_le_mul_of_nonneg_right hc
+        (mul_nonneg (pow_nonneg (Nat.cast_nonneg (α := ℚ) n) k) (pow_nonneg hr n))
+      linarith only [b,c]
+    rw [Nat.cast_add,Nat.cast_one]
+    constructor
+    · exact (go 3 (29/30) (by norm_num) (by norm_num)).trans ih.1
+    · linarith only [go 2 (27/32) (by norm_num) (by norm_num),ih.2]
+
+-- The constant 32 * 12^2 absorbs all three projection errors.
+theorem remainder200 {n : ℕ} {C : Finset (W n)} (h : Trifferent C) (hn : 200 ≤ n) :
+    (n:ℚ) * (n * density C + 16)^2 < 32 * ((n:ℚ)+12)^2 := by
+  have big : (200:ℚ) ≤ n := by exact_mod_cast hn
+  have lead := strict_size h (by omega)
+  have sq := sq_nonneg (density C)
+  have small : density C ^ 2 ≤ 4/25 := by
+    linarith only [lead,mul_le_mul_of_nonneg_right big sq]
+  have lin : density C ≤ 2/5 := by
+    linarith only [small,sq_nonneg (density C - 2/5)]
+  obtain ⟨a,b⟩ := cubic_budget n hn
+  have a' : (n:ℚ)^3 * (28/29:ℚ)^n ≤ 9500 :=
+    le_trans (mul_le_mul_of_nonneg_left
+      (pow_le_pow_left₀ (by norm_num) (by norm_num : (28/29:ℚ) ≤ 29/30) n)
+      (pow_nonneg (Nat.cast_nonneg n) 3)) a
+  have cost := mul_le_mul_of_nonneg_left (finite_size h) (sq_nonneg (n:ℚ))
+  linarith only [cost, mul_nonneg (sq_nonneg (n:ℚ)) (defect_nonneg C),
+    mul_le_mul_of_nonneg_right a' sq, mul_le_mul_of_nonneg_right a (density_bounds h).1,
+    mul_le_mul_of_nonneg_right b sq, small, lin,
+    mul_le_mul_of_nonneg_left lead.le (Nat.cast_nonneg (α := ℚ) n)]
+
+end Contact399
+
+namespace Trifference
+
+theorem explicit_bound_200 (n : ℕ) (hn : 200 ≤ n) (C : Finset (Fin n → Fin 3))
+    (h : ∀ x ∈ C, ∀ y ∈ C, ∀ z ∈ C, x ≠ y → x ≠ z → y ≠ z →
+      ∃ i, x i ≠ y i ∧ x i ≠ z i ∧ y i ≠ z i) :
+    Real.sqrt n * ((n : ℝ) * (C.card * (2/3:ℝ)^n) + 16) <
+      4 * Real.sqrt 2 * ((n : ℝ) + 12) := by
+  have q := Contact399.remainder200 (C := C) h hn
+  unfold Contact399.density at q
+  have qr := (Rat.cast_lt (K := ℝ)).mpr q
+  push_cast at qr
+  by_contra! bad
+  have pos := mul_nonneg (mul_nonneg (by norm_num : (0:ℝ) ≤ 4) (Real.sqrt_nonneg 2))
+    (show (0:ℝ) ≤ n + 12 by exact add_nonneg (Nat.cast_nonneg n) (by norm_num))
+  have b := pow_le_pow_left₀ pos bad 2
+  rw [mul_pow, mul_pow 4, Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2),
+    mul_pow (Real.sqrt n), Real.sq_sqrt (Nat.cast_nonneg n)] at b
+  linarith only [b,qr]
+
+end Trifference
