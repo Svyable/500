@@ -13,12 +13,12 @@ ulimit -s 65536
 export LEAN_NUM_THREADS=1
 audit=$(mktemp)
 trap 'rm -f "$audit"' EXIT
-for m in Triangle Charge Count Upper Budget Build Matrix Tail Boundary Solution Layers Pack Bipartite; do
+for m in Triangle Charge Count Upper Budget Build Matrix Tail Boundary Solution Layers Pack Bipartite Envelope Frontier; do
   echo "Checking $m"
   lean -DwarningAsError=true -o "$m.olean" "$m.lean" | tee -a "$audit"
   leanchecker --verbose "$m"
 done
-for name in zarankiewicz diagonal loss eight_by_eight; do
+for name in zarankiewicz diagonal loss eight_by_eight residueTwo; do
   grep -Fx "'Atlas213.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$audit"
 done
 python3 witness.py 8 28 1 --through 225
