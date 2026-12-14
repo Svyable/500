@@ -70,7 +70,7 @@ theorem eventually_contains {U : TestSeq} (hu : TestsAll U)
   have along : Along U (mosaic w B) := by
     intro d L
     obtain ⟨k,hk,hmiss⟩ := hno (L+1)
-    have he : B k = U k := if_neg hmiss
+    have he : B k = U k := ite_eq_right hmiss
     have zero (bad : ℕ → Prop) (hb : ∀ a ∈ U k, ¬ bad a) : toll (U k) bad = 0 :=
       card_eq_zero.mpr (eq_empty_iff_forall_notMem.mpr fun a h =>
         hb a (mem_filter.mp h).1 (mem_filter.mp h).2)
@@ -84,7 +84,7 @@ theorem eventually_contains {U : TestSeq} (hu : TestsAll U)
   obtain ⟨i,a,ham,he⟩ := hz
   have hc : ¬ Contains (U i) H := by
     intro h
-    have : B i = ∅ := if_pos h
+    have : B i = ∅ := ite_eq_left h
     rw [this] at ham
     exact notMem_empty _ ham
   apply hc
@@ -93,6 +93,6 @@ theorem eventually_contains {U : TestSeq} (hu : TestsAll U)
   have h := hit b hb
   rw [he] at h
   have hmem := localize (w := w) ham (Nat.lt_succ_of_le (le_sup (f := id) hb)) h
-  rwa [show B i = U i from if_neg hc] at hmem
+  rwa [show B i = U i from ite_eq_right hc] at hmem
 
 end PrimePatterns.Selection
