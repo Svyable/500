@@ -148,12 +148,12 @@ theorem two_neighbor_choice {A : List Nat} {x : Nat}
     intro s hsl hus
     by_cases he : s = p
     · exact he.symm ▸ hvp
-    · rcases hall s hsl ⟨he.symm,u,hup,hus⟩ with he' | he'
+    · rcases hall s hsl ⟨Ne.symm he,u,hup,hus⟩ with he' | he'
       · exact he'.symm ▸ hvq
       · exact (hur (he' ▸ hus)).elim
 
 private theorem residual_exchange {L : List Triple} {D : List Nat} {u v : Nat}
-    (hc : Covers D L) (hu : u ∈ D)
+    (hc : Covers D L) (_hu : u ∈ D)
     (hd : ∀ s ∈ L, Hits u s → Hits v s) :
     Covers (D.erase u) (avoid v L) := by
   intro s hsl
@@ -314,7 +314,10 @@ theorem exists_repair_tree {A : List Nat} {x : Nat} (hA : IsSidon A) (hx : x ∉
         obtain ⟨v,hh,hmax⟩ := leaf_label hl
         obtain ⟨n,tr⟩ := recurse p hp v hh
         exact ⟨n+1,.leaf hp hh hmax tr⟩
-      · have hp' : ∃ p ∈ R := List.exists_mem_of_ne_nil R he
+      · have hp' : ∃ p, p ∈ R := by
+          cases R with
+          | nil => exact (he rfl).elim
+          | cons p R => exact ⟨p,List.mem_cons_self⟩
         obtain ⟨p,hp⟩ := hp'
         obtain ⟨q,hq,r,hr,hqr,hpq,hpr,hall⟩ :=
           nonleaf_two_neighbors hA hx R hval hnd hleaf p hp
