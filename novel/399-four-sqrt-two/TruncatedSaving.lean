@@ -71,7 +71,7 @@ theorem truncWeight_bounds (n k : ℕ) :
   · have hle : k ≤ 4 := by omega
     rw [truncWeight,ite_eq_right (show ¬ (4 ≤ k ∧ k ≤ n/3+1) from fun hh => hk hh.1),
       loss,Nat.cast_sub hle]
-    constructor <;> linarith
+    constructor <;> norm_num <;> linarith
 
 theorem truncated_local (C : Finset (W n)) (I : Finset (Fin n)) :
     truncWeight n I.card * ((C.card:ℚ)^2*(1/3:ℚ)^I.card-C.card) ≤
