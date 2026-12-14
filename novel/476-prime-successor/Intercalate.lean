@@ -39,9 +39,9 @@ lemma intercalate_sum {a b i j : I} (ab : a ≠ b) (ij : i ≠ j)
     by_cases zx : z=x
     · subst z; simp [xy,two_mul]
     by_cases ey : z=y
-    · subst z; simp [zy,xy.symm]
-    rw [if_neg zx,if_neg ey,add_zero,sub_zero]
-    exact (law x y z xy zx.symm ey.symm).symm
+    · subst z; simp [zy,zx]
+    rw [ite_eq_right zx,ite_eq_right ey,add_zero,sub_zero]
+    exact (law x y z xy (Ne.symm zx) (Ne.symm ey)).symm
   rw [marginal (corner a b i j x y) (fun L => L.row b j)]
   change 2 * (∑ z, q z) = _ * q x
   simp only [mul_sum,val,sum_sub_distrib,sum_add_distrib,sum_const,card_univ,

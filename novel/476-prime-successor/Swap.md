@@ -50,7 +50,9 @@ $$
                            I=Q+Q'=2Q.
 $$
 
-No choice of a first row is imposed at this step.
+No choice of a first row is imposed at this step. A separate
+[two-colour switching proof](trade.md) gives the same identity directly
+from the row and column signs and works with a fixed exterior graph.
 
 ## 2. Why determinant coefficients have the right sign
 
