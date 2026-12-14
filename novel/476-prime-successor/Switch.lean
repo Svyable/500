@@ -264,7 +264,8 @@ lemma line_sign {x z a b i j : I} (xz : x ≠ z) (ab : a ≠ b) (ij : i ≠ j)
   have ends : (-1:ℤ)^(size (fun r => flip ∧ (r = a ∨ r = b))) = 1 := by
     by_cases h : flip
     · have eq : (univ.filter (fun r => flip ∧ (r = a ∨ r = b))) = {a,b} := by ext; simp [h]
-      exact (congrArg (fun U : Finset I => (-1:ℤ)^U.card) eq).trans (by simp [ab])
+      have two : (-1:ℤ)^({a,b} : Finset I).card = 1 := by simp [ab]
+      exact (congrArg (fun U : Finset I => (-1:ℤ)^U.card) eq).trans two
     simp [size,h]
   simp only [line,sg,map_mul,Int.cast_id,Units.val_mul,prod_mul_distrib]
   rw [signs x z xz C,signs i j ij (fun r => flip ∧ (r = a ∨ r = b)),ends,mul_one]
