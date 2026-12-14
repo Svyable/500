@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 ulimit -s 65536
 lean --version
 if grep -nE '\b(sorry|admit|sorryAx|axiom|native_decide|ofReduceBool|trustCompiler)\b' \
-  Base.lean Geometry.lean Conflict.lean Packing.lean Census.lean Projection.lean FiniteBound.lean Solution.lean Alternate.lean Anchored.lean Attainment.lean AllDegrees.lean Extremal.lean SizeMoment.lean Signed.lean; then
+  Base.lean Geometry.lean Conflict.lean Packing.lean Census.lean Projection.lean FiniteBound.lean Solution.lean Alternate.lean Anchored.lean Attainment.lean AllDegrees.lean Extremal.lean SizeMoment.lean Signed.lean AllLengths.lean; then
   exit 1
 fi
 if [[ "${1:-}" != "--offline" ]]; then
@@ -24,9 +24,10 @@ names=(Contact399.stability Contact399.finite_bound Contact399.square_bound
        Contact399.Blocks.tri Contact399.Blocks.degree Contact399.Blocks.live
        Contact399.Blocks.all_degrees Contact399.upper Contact399.attained
        Contact399.finite_size Trifference.four_sqrt_two_39
-       Contact399.finite_signed Trifference.four_sqrt_two_29)
+       Contact399.finite_signed Trifference.four_sqrt_two_29
+       Contact399.pair_density Contact399.strict_all Trifference.four_sqrt_two_all)
 {
-  echo 'import Solution'; echo 'import Extremal'; echo 'import SizeMoment'; echo 'import Signed'
+  echo 'import Solution'; echo 'import Extremal'; echo 'import SizeMoment'; echo 'import Signed'; echo 'import AllLengths'
   for name in "${names[@]}"; do echo "#print axioms $name"; done
 } > "$tmp/Audit.lean"
 lean -DwarningAsError=true "$tmp/Audit.lean" | tee "$tmp/log"
@@ -34,7 +35,7 @@ for name in "${names[@]}"; do
   grep -Fxq "'$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$tmp/log"
 done
 export LEAN_NUM_THREADS=1
-for m in Base Geometry Conflict Packing Census Projection FiniteBound Solution Alternate Anchored Attainment AllDegrees Extremal SizeMoment Signed; do
+for m in Base Geometry Conflict Packing Census Projection FiniteBound Solution Alternate Anchored Attainment AllDegrees Extremal SizeMoment Signed AllLengths; do
   leanchecker --verbose "$m"
 done
 REPLAY
