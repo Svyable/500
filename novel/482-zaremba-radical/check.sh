@@ -19,3 +19,4 @@ python3 replay.py
 python3 replay_asymmetric.py
 python3 -B replay_sharp.py
 python3 -B verify_tables.py
+python3 -B replay_residue.py

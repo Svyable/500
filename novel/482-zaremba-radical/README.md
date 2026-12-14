@@ -1,5 +1,7 @@
 # Atlas 482 · Zaremba’s problem
 
+[Exact worst digit under denominator descent](EXACT.md) gives the sharp bound for all multipliers and arbitrarily large witnesses.
+
 **Complete formalization of [Nikita Shulga, *Radical bound for Zaremba’s conjecture*, Theorem 1.2](https://doi.org/10.1112/blms.13087).** The general bound-five conjecture remains open here.
 
 ## Asymmetric folds
@@ -211,7 +213,7 @@ the scope of these proofs.
 
 Run `bash check.sh` with elan and Python 3. The project pins Lean 4.36.0
 and Mathlib `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`. The script
-builds Solution and Sharp with warnings as errors, checks all 87 named axiom
+builds Solution and Sharp with warnings as errors, checks all 97 named axiom
 reports against the standard three, replays sixteen modules with Lean's kernel,
 and checks the seeds, joins, continuation bounds and both witness tables by
 independent integer arithmetic.

@@ -90,6 +90,14 @@ theorem descent_two (q t k : ℕ) (hq : 2 ≤ q) (ht : 2 ≤ t)
   (match_bound hq).mpr (Transfer.descend_two hq ht
     ((match_bound (hq.trans (Nat.le_mul_of_pos_left _ (by omega : 0 < t)))).mp h))
 
+/-- Minimax consequence of the upper cut for the residue rule. -/
+theorem descent_cut (q t k j : ℕ) (hq : 2 ≤ q) (ht : 2 ≤ t) (hk : 2 ≤ k)
+    (hi : k*t*t < (j+1)*(j+1)+k*(j+1)*t)
+    (h : minmaxPartialQuotient (t*q) ≤ k) :
+    minmaxPartialQuotient q ≤ t*k+2*j :=
+  (match_bound hq).mpr (Transfer.descend_cut hk ht hi hq
+    ((match_bound (hq.trans (Nat.le_mul_of_pos_left _ (by omega : 0 < t)))).mp h))
+
 /-- Uniform Zaremba is equivalent to bounded multipliers and digits on proper multiples. -/
 theorem uniform_iff :
     maxminmaxPartialQuotient < ⊤ ↔ ∃ C k : ℕ, ∀ q : ℕ, 2 ≤ q →

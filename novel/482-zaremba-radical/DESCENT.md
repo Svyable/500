@@ -1,5 +1,7 @@
 # Sharp descent for the residue numerator
 
+[Exact maximum for every multiplier and arbitrarily large witnesses](EXACT.md) supersedes the upper bound below.
+
 For every $t,q\ge2$ suppose $0<A<tq$, $\gcd(A,tq)=1$, and every canonical continued fraction digit of $A/(tq)$ after the initial zero is at most $k$. Then the numerator $A\bmod q$ at denominator $q$ has all digits at most
 
 $$ t(k+2)-2. $$
