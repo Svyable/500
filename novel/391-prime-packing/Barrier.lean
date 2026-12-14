@@ -38,9 +38,13 @@ private theorem mosaic_cost (U : TestSeq) (cut : Finset ℕ → Finset ℕ) (k :
     let B := fun j => U j \ cut (U j)
     toll (U k) (fun a => ¬ mosaic B (baseAt B k+a)) ≤ (cut (U k)).card := by
   intro B
-  apply card_le_card
-  intro a ha
-  obtain ⟨ham,hn⟩ := mem_filter.mp ha
+  have aux (bad : ℕ → Prop) (h : ∀ a ∈ U k, bad a → a ∈ cut (U k)) :
+      toll (U k) bad ≤ (cut (U k)).card := by
+    apply card_le_card
+    intro a ha
+    exact h a (mem_filter.mp ha).1 (mem_filter.mp ha).2
+  apply aux
+  intro a ham hn
   by_contra h
   exact hn ⟨k,a,mem_sdiff.mpr ⟨ham,h⟩,rfl⟩
 

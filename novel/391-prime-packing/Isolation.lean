@@ -92,10 +92,12 @@ theorem pair_ceiling {e : ℕ → ℕ} {U : ℕ → Finset ℕ} {c : ℕ}
   have h := hM k (by omega) motif (by decide) motif_ok
     (fun a => a ∉ U k ∨ a ∈ lonely (U k)) (fun z _ => breaks_motif ha z)
   have ht : toll (U k) (fun a => a ∉ U k ∨ a ∈ lonely (U k)) = (lonely (U k)).card := by
-    unfold toll
-    apply congrArg Finset.card
-    ext a
-    rw [mem_filter]
+    have aux (bad : ℕ → Prop) (he : ∀ a, a ∈ U k ∧ bad a ↔ a ∈ lonely (U k)) :
+        toll (U k) bad = (lonely (U k)).card := by
+      unfold toll
+      exact congrArg Finset.card (Finset.ext fun a => mem_filter.trans (he a))
+    apply aux
+    intro a
     exact ⟨fun h => h.2.resolve_left (not_not.mpr h.1),fun h => ⟨(mem_sdiff.mp h).1,Or.inr h⟩⟩
   rw [ht] at h
   have hcnt := count_pairs ha
