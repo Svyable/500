@@ -414,7 +414,8 @@ theorem seven_strips (a b : Fin 11 → ℝ) (α β d : ℝ) (hd : 0 ≤ d ∧ d 
     (strips : ∀ i, ∃ c : ℕ, c ≤ 6 ∧ |a i - (β + α*b i + d*(c : ℝ))| ≤ 1/64800) :
     ∃ σ : Equiv.Perm (Fin 11), (∀ i, a (σ i) = X i / 6 ∧ b (σ i) = Y i / 9) ∨
       (∀ i, a (σ i) = X i / 6 ∧ 1 - b (σ i) = Y i / 9) := by
-  choose c hc h using strips
+  have cover := strips
+  choose c hc h using cover
   exact aligned a b α β d hd (coarse box competitor hc hd h) box competitor strips
 
 #print axioms seven_strips
@@ -427,7 +428,8 @@ theorem seven_strips_upper (a b : Fin 11 → ℝ) (α β d : ℝ) (hd : 0 ≤ d 
   by_contra! h
   have comp : ∀ i j k, i ≠ j → i ≠ k → j ≠ k → 1/27 ≤ area a b i j k :=
     fun i j k u v w => (h i j k u v w).le
-  choose c hc hn using strips
+  have cover := strips
+  choose c hc hn using cover
   obtain ⟨i,j,k,u,v,w,t⟩ := aligned_upper a b α β d hd (coarse box comp hc hd hn) box strips
   exact (h i j k u v w).not_ge t
 
@@ -487,11 +489,12 @@ theorem spacing_iff (ε d : ℝ) (he : 0 ≤ ε ∧ ε ≤ 1/64800)
       · exact ⟨5,by decide,by change (5 : ℝ) = ((5 : ℕ) : ℝ); norm_num⟩
     obtain ⟨c,hc,e⟩ := ex
     refine ⟨c,hc,?_⟩
+    dsimp only
     rw [e, zero_mul]
     have cl : (c : ℝ) ≤ 6 := by exact_mod_cast hc
-    exact abs_le.mpr ⟨by linarith only [h, mul_le_mul_of_nonneg_right hd.2
-      (Nat.cast_nonneg c : (0 : ℝ) ≤ _)], by linarith only [h,
-        mul_le_mul_of_nonneg_right hd.2 (sub_nonneg.mpr cl)]⟩
+    have lo := mul_le_mul_of_nonneg_right hd.2 (Nat.cast_nonneg c : (0 : ℝ) ≤ _)
+    have hi := mul_le_mul_of_nonneg_right hd.2 (sub_nonneg.mpr cl)
+    exact abs_le.mpr ⟨by linarith only [h,lo], by linarith only [h,hi]⟩
 
 #print axioms spacing_iff
 
