@@ -112,7 +112,7 @@ theorem from_average {Ω : Type} (F : Finset Ω) (mass : Ω → ℕ)
   omega
 
 theorem thinning_slack :
-    9^5 * 43589145600 * 1000000^20 > 9^14 * (1162585 : ℕ)^20 := by decide
+    9^5 * 43589145600 * 1000000000^20 > 9^14 * (1162585135 : ℕ)^20 := by decide
 
 #print axioms inner_sep
 #print axioms encode_inj

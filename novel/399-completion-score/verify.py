@@ -21,7 +21,7 @@ def atanh2(a,b):
         term=term*y//S
     return 2*acc
 L2=atanh2(1,3)
-@lru_cache(maxsize=250000)
+@lru_cache(maxsize=8192)
 def ln(a,b=1):
     require(min(a,b)>0,'nonpositive log')
     p=a.bit_length()-b.bit_length()
@@ -38,7 +38,7 @@ def load_counts(base):
             row=list(map(int,line.split()))
             if base:row.insert(4,0)
             a,b,c,d,k,v=row
-            require(min(a,b,c,d)>=0 and a+b+c+d==14 and v>0 and abs(k)<=100,'invalid local count')
+            require(min(a,b,c,d)>=0 and a+b+c+d==14 and v>0 and abs(k)<=200,'invalid local count')
             triple[a,b,c,d,k]+=v
     pair=Counter({(a,c,k):cnt for (a,b,c,d,k),cnt in triple.items() if b==d==0})
     require(sum(pair.values())==N and sum(triple.values())==113871752600704,'table totals')
@@ -46,20 +46,20 @@ def load_counts(base):
 def audit(base=False,path=None,override=None):
     tables=load_counts(base)
     if base:
-        u,r=2709,1000
-        delta,den=37506,100000
-        g=1162583
+        u,r=2709071697,10**9
+        delta,den=14873214614,10**9
+        g=1162583217
     else:
-        u,r=103,38
-        delta,den=1223874,100000
-        g=1162585
+        u,r=6527,2408
+        delta,den=305948674,10**7
+        g=1162585135
     if override:g=override
     # Objective multiplied by D0 and by S, with D0 exact for all prefactors.
     D0=lcm(14*r,den)
     U=u*(D0//r)
     target=delta*(D0//den)
     count=[0]*5
-    @lru_cache(None)
+    @lru_cache(maxsize=24)
     def supply(n,t):
         # Upper bound each t^(-k) once for the whole table.
         agg=Counter()
@@ -83,7 +83,7 @@ def audit(base=False,path=None,override=None):
     def variable(n,t,v,d):
         # Sum v_s^d c_s^(1-d) t^(weight * mismatch), exact.
         q=9 if n==2 else 81
-        e=1 if base else 30+d
+        e=37+d if base else 76+2*d
         num=sum(x**d*(8 if i==0 else 1)**(d-1)*(t if i>=n//2 else B)**e for i,x in enumerate(v))
         return ln(num*q**(d-1),8**(d-1)*B**(d+e))
     if path is None:path=ROOT/('direct.cert' if base else 'new.cert')
@@ -109,7 +109,7 @@ def audit(base=False,path=None,override=None):
             require(all(x>0 for x in args) and (0<t<=B if n==2 else t>=B),'tilt sign or evaluation point')
             w=[B]+args[:n-1]
             v=[B]+args[n-1:]
-            value=(U//14)*local(n,t,w)+target*ln(B,t)+(4 if n==2 else 8)*D0*ln(g,1000000)
+            value=(U//14)*local(n,t,w)+target*ln(B,t)+(4 if n==2 else 8)*D0*ln(g,10**9)
             for d,num in [(2,3*r-u),(3,u-2*r)]:
                 value+=(num*(D0//r))*variable(n,t,v,d)
             mx=-10**100

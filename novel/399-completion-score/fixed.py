@@ -3,8 +3,11 @@
 from fractions import Fraction as Q
 from math import prod
 
-from barrier import G, U, lower, tables
+from barrier import lower, tables
 from verify import N, require
+
+U = Q(2709071697, 10**9)
+G = Q(1162583219, 10**9)
 
 
 def coefficients(n):
@@ -47,6 +50,11 @@ def certify(q, r2, u0):
     r3 = tuple((U * z - 2 * (3 - U) * a) / (3 * (U - 2)) for z, a in zip(h, r2))
     for r in (list(q.values()), h, r2, r3):
         require(min(r) > 0 and sum(r) == 1, 'probability vector')
+    # Uniform reserves for adaptive exposure, including the worst projection.
+    if n == 2:
+        require(min(q.values()) > Q(2, 10**6), 'pair block reserve')
+    else:
+        require(min(h) > Q(6, 100), 'triple slot reserve')
     coeff = coefficients(n)
     require(q.keys() == coeff.keys() and len(q) == (15 if n == 2 else 680),
             'incomplete support')
@@ -65,7 +73,7 @@ def certify(q, r2, u0):
 
     bounds = [gap(U, r2, r3), gap(u0, h, h)]
     print('states', n, 'lower gaps in units 1e-9', *[int(b * 10**9) for b in bounds])
-    require(min(bounds) > Q(3, 10**7), 'insufficient rate margin')
+    require(min(bounds) > Q(3, 10**9), 'insufficient rate margin')
     return r2, r3, h
 
 
@@ -78,13 +86,16 @@ def match_projection(triple, i, u0, build=pair):
 
 
 def triple_witnesses():
-    yield 2, certify(tilt([10**9] + [714391213]*3),
-                     tuple(Q(x, 10**9) for x in [57104926] + [314298358]*3), Q(2))
-    yield 3, certify(tilt([10**9, 939751872, 476974500, 476974500]),
-                     tuple(Q(x, 10**9) for x in [65158630, 486763370, 224039000, 224039000]), Q(3))
+    yield 2, certify(tilt([10**12] + [714394468542]*3),
+                     tuple(Q(x, 10**12) for x in [57104900569] + [314298366477]*3), Q(2))
+    yield 3, certify(tilt([10**12, 939752879512, 476973463079, 476973463079]),
+                     tuple(Q(x, 10**12) for x in [65158898838, 486766339888, 224037380637, 224037380637]), Q(3))
 
 
 if __name__ == '__main__':
+    require(10**6 * N**2 * (20 * 8)**14 < 2**200, 'per-block comparison')
+    require(4 * lower(Q(1162585, 10**6) / G) > Q(6, 10**6), 'second rate')
+    print('adaptive block comparison and rate increment verified')
     for endpoint, triple in triple_witnesses():
         for i in (1, 2, 3):
             match_projection(triple, i, endpoint)

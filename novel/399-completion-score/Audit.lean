@@ -17,3 +17,5 @@ public import Thin
 #print axioms Trifference.kept_triples
 #print axioms Trifference.thinning_bound
 #print axioms Trifference.weighted_thinning
+#print axioms Trifference.FixedTest.dominated
+#print axioms Trifference.FixedTest.probe_factor

@@ -22,7 +22,7 @@ reject('negative weight',s.replace('56978931','-56978931',1))
 reject('pair tilt above one',s.replace('W 1000000000','W 1000000001',1))
 reject('invalid vertex inequality',s.replace('56978931','1000000000',1))
 reject('missing subtree',s[:80].rsplit('\n',1)[0]+'\n')
-reject('larger exponential base with unchanged certificate',s,1162586)
+reject('larger exponential base with unchanged certificate',s,1162586000)
 
 # A nearby tilt still has a positive exponent. Equality of the projection
 # is essential for a nonmonotone ordered-pair test.

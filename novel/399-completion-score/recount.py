@@ -6,14 +6,14 @@ from math import factorial
 from pathlib import Path
 from verify import require, ROOT, N, load_counts
 def thresholds(d):
-    # For power b, cut at M*r^(2b-1), r approx exp(1/40).
-    a,c=10253151205,10**10
-    mult=20218823048*10**(8*(14-d))*10769285**d
-    return [(mult*a**(2*b-1)//(c**(2*b-1)*47684597**d)) if b>0 else
-            (mult*c**(1-2*b)//(a**(1-2*b)*47684597**d)) for b in range(-100,102)]
+    # For power b, cut at M*r^(2b-1), r approx exp(1/101.28).
+    a,c=10099225227,10**10
+    mult=20218823048*10**70
+    return [(mult*a**(2*b-1)//(c**(2*b-1)*442354**d)) if b>0 else
+            (mult*c**(1-2*b)//(a**(1-2*b)*442354**d)) for b in range(-200,202)]
 def tally(lines):
     coeff=Counter()
-    weights=[[93975989**(14-d-a)*10**(8*a) for a in range(15-d)] for d in range(15)]
+    weights=[[93913**(14-d-a)*10**(5*a) for a in range(15-d)] for d in range(15)]
     levels=[thresholds(d) for d in range(15)]
     masses=Counter()
     sizes=Counter()
@@ -27,8 +27,8 @@ def tally(lines):
         score=sum(x*y for x,y in zip(patterns,weights[d]))
         # Strict inequality against the floor is equivalent to strict inequality
         # against the unrounded threshold for this integral numerator.
-        k=bisect_right(levels[d],score-1)-101
-        require(-100<=k<=100,'score outside table')
+        k=bisect_right(levels[d],score-1)-201
+        require(-200<=k<=200,'score outside table')
         masses[d]+=mass
         sizes[d,k]+=mass
         for j,v in enumerate(z):

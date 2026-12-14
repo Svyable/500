@@ -1,5 +1,13 @@
 // Optional floating-point witness generator. The integer verifier takes precedence.
-#include <bits/stdc++.h>
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <ctime>
+#include <cstdlib>
+#include <iomanip>
+#include <iostream>
+#include <map>
+#include <vector>
 using namespace std;
 constexpr double N=43589145600., DEN=1.e9;
 using V=array<double,4>;
@@ -51,7 +59,7 @@ Res evaluate(V h,V x,Tab& tab,int group){
         } else{
            for(int i=0;i<n;++i){
              double c=(i?8.:1.)/(n==2?9.:81.);
-             int k=(n==2?i==1:i>=2)?(basecase?1:30+deg):0;
+             int k=(n==2?i==1:i>=2)?(basecase?37+deg:76+2*deg):0;
              double b=exp(deg*x[i]+(1-deg)*log(c)+k*tab.lt);
              s+=b;st+=k*b;g[i]=b*deg;H[i][i]=b*deg*deg;
            }
@@ -150,17 +158,17 @@ void cut(Cell cells,int depth){
 int main(int argc,char **argv){
   ios::sync_with_stdio(false); cin.tie(nullptr);
   basecase=argc>1;
-  U=basecase?2.709:103./38;A=3-U;B=U-2;J=basecase?.37506:12.23874;G=basecase?1.162583:1.162585;
+  U=basecase?2.709071697:6527./2408;A=3-U;B=U-2;J=basecase?14.873214614:30.5948674;G=basecase?1.162583217:1.162585135;
   Entry v;
   while(cin>>v.a>>v.b>>v.c>>v.d>>v.k>>v.cnt){if(basecase)v.k=0;terms.push_back(v);}
   for(n=2;n<=4;n+=2){
     ts.clear();tables.clear();worst=-1;leaves=0;
     int sign=n==2?-1:1;
-    auto add=[&](double x){ts.push_back(llround(exp(sign*x/(basecase?1:30+U))*DEN));};
+    auto add=[&](double x){ts.push_back(llround(exp(sign*x/(basecase?37+U:76+2*U))*DEN));};
     for(int i=0;i<=32;i++)add(.125*i);
     for(int i=5;i<=14;++i)add(i);
-    if(n==2){for(int i=146;i<=160;i++)add(.01*i);add(basecase?1.531:1.52173626);}
-    else{for(int i=1;i<65;i++)add(.005*i);add(basecase?.086:.08546058);}
+    if(n==2){for(int i=146;i<=160;i++)add(.01*i);add(basecase?1.528260272:1.52301639);}
+    else{for(int i=1;i<65;i++)add(.005*i);add(basecase?.085669188:.085526817);}
     sort(ts.begin(),ts.end());if(sign<0)reverse(ts.begin(),ts.end());
     Cell c{};c[0][0]=1;
     for(int i=1;i<n;i++)for(int j=1;j<=i;j++)c[i][j]=1./i;

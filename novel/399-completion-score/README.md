@@ -4,11 +4,11 @@
 
 | Base | Evidence |
 |---|---|
-| 1.162583 | Parameter change to the Hamming-distance construction, checked by direct.cert |
-| 1.1625833 | First-moment obstruction for every pair test fixed before the random wiring and slot permutations. See [the matching argument](FIXED-TESTS.md) and fixed.py. |
-| 1.162585 | Completion-dependent pair test, checked by new.cert |
+| 1.162583217 | Degree-weighted Hamming distance, checked by direct.cert |
+| 1.162583219 | First-moment obstruction even with [limited adaptive inspections](ADAPTIVE.md). See [the matching argument](FIXED-TESTS.md) and fixed.py. |
+| 1.162585135 | Finer completion-dependent pair test, checked by new.cert |
 
-The middle number is a limitation of a method. The exact exponential rate remains open. Independent review and full Lean formalization are outstanding.
+For tests fixed before the wiring, the best achievable exponential base using these two first-moment estimates lies in an interval of width 0.000000002. This comparison fixes the local code and the random ensemble. The middle number only limits this method. Using transformed local views escapes it and improves the previous scored certificate at 1.162585. The exact exponential rate remains open. Independent review and full Lean formalization are outstanding.
 
 ## Reproduction
 
@@ -35,16 +35,18 @@ The negative control using 1.162586 only invalidates that particular reuse of th
 - orbits.py generates path and cycle representatives and multiplicities. graph.cpp counts completions on each representative. At most 9^14 possible completions fit in signed 64 bits. Its memo key has 25 four-bit fields, each at most 9. The class multiplicities fit in signed 32 bits.
 - recount.py implements the exact integer version of the local score. It checks the pair projection, total mass, and all unscored coefficients before emitting bkt.dat. The four leading columns count all-equal, B12, B13 and B23 positions. The last two columns are the signed integer score and the fixed-first-word count. The direct table omits the score column and includes a header.
 - verify.py checks the vertex inequalities and coverage. The number n in its tree walker is the number of states, two or four. Each certificate has a pair tree followed by a triple tree, stored in preorder. An S line gives the zero-based endpoints of an edge. Replace the first endpoint by the midpoint in the first child and the second in the second child. A W line gives a leaf tilt, then all but the first coordinate of w, then all but the first coordinate of v. Every stored number on a W line is in units of 10^-9. The two omitted coordinates equal one.
-- barrier.py uses rational distributions and integer log enclosures at the endpoints of two intervals. The written argument on pages 7–8 proves interpolation and rounding. These bounds do not constrain arbitrary trifferent codes.
+- barrier.py uses rational distributions and integer log enclosures at the endpoints of two intervals. The written argument in the last two sections of PROOF.md proves interpolation and rounding. These bounds do not constrain arbitrary trifferent codes.
 - fixed.py matches the variable mismatch counts of each triple projection exactly, and checks the paired rate bounds. [FIXED-TESTS.md](FIXED-TESTS.md) extends the argument to arbitrary relations on the original words.
 - search.cpp is the optional floating-point discovery program. It proposes points via Newton iteration and subdivides cells. It has no role in accepting the proof. To reproduce suggested trees locally, compile with g++ -std=c++17 -O3 search.cpp -o search and run ./search < bkt.dat > proposed.cert or ./search base < bkt.dat > proposed-direct.cert. Floating-point differences may change subdivisions.
 
 ## Lean scope
 
-The finite part was checked locally with Lean 4.36.0 and Mathlib commit fc4f59e577feb1a4956671bc04ac18aaaf8cd842. For a fresh checkout with elan installed, run the audit below. It fetches the required Mathlib cache, builds with warnings as errors, inspects dependencies, and invokes leanchecker.
+The finite part uses Lean 4.36.0 and Mathlib commit fc4f59e577feb1a4956671bc04ac18aaaf8cd842. For a fresh checkout with elan installed, run the audit below. It fetches the required Mathlib cache, builds with warnings as errors, inspects dependencies, and invokes leanchecker.
 
 ```sh
 bash lean-check.sh
 ```
 
-The five declarations in Trifference.lean cover the inner encoding, its injectivity, deletion on finite sets, a weighted averaging implication, and the numerical inequality ensuring thinning is possible. The averaging theorem takes a strict expected-surplus inequality as a hypothesis. Lean does not establish that hypothesis for this ensemble. The random wiring argument, coefficient formulas, code that checks both trees, the barrier and asymptotic reasoning remain outside Lean. FixedTest.lean separately proves the finite alternative for six matched pair projections with the stronger common factor 1/7. Its hypotheses include exact marginal probabilities. There are no admissions or nonstandard axioms in the Lean source.
+Trifference.lean proves the inner encoding, injectivity, deletion, weighted averaging and arithmetic slack. Retention.lean proves the exact mass of subsets containing a fixed configuration. Thin.lean derives the one-, two- and three-word thinning identities and a finite code-size theorem from a strict inequality on the original unthinned moments. The tests may depend on the outcome.
+
+FixedTest.lean proves the one-seventh alternative for six matched projections, its extension under a multiplicative probability comparison, and the numerical bound for one inspection. The matching and comparison hypotheses still require the written arguments. The random wiring law, coefficient formulas, enumeration, certificate inequalities, type bounds and asymptotic conclusion remain outside Lean.

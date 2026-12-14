@@ -4,17 +4,17 @@ A ternary code is trifferent if every three distinct words have a coordinate at 
 
 **Claim.** The following bound follows from the finite certificates supplied with this note and the counting argument below.
 
-$$T(n) = \Omega(1.162585^{\,n}).$$
+$$T(n) = \Omega(1.162585135^{\,n}).$$
 
-The gain over the November 2026 lower bound is small but exponential. In bits per coordinate the guaranteed rate increases from 0.21732875 to 0.21733619, rounding down. The exact rate remains open. The upper bound is unchanged.
+The gain over the November 2026 lower bound is small but exponential. In bits per coordinate the guaranteed rate increases from 0.21732875 to 0.21733636, rounding down. The exact rate remains open. The upper bound is unchanged.
 
 ## Two changes to the construction
 
 | Construction | Lower base | What changes |
 |---|---|---|
 | Bhandari–Khetan [1] | 1.162579 | Overlapping local constraints |
-| Direct certificate | 1.162583 | Degree proportions and distance cutoff |
-| Scored certificate | 1.162585 | Pair test uses local completions |
+| Direct certificate | 1.162583217 | Degree proportions and degree-weighted distance |
+| Scored certificate | 1.162585135 | Pair test uses local completions |
 
 The starting point is the random wiring, nine-symbol alphabet, multiplicity rule and alteration argument in [1, §2]. The direct certificate can be checked without the new pair statistic. The second test uses information that Hamming distance discards.
 
@@ -29,7 +29,7 @@ A local word uses nine symbols with multiplicities 4, 3 and seven 1s. Fix the wo
 
 In both rows Z must choose one of the two entries in every column. Testing all 16,384 choices in each row gives a factor of 17.5 between the counts. The new test makes a pair more likely to be removed if it admits many weighted completions across the constraints.
 
-**Status.** This is a computer-assisted proof candidate. The local counts and certificate inequalities have been replayed with integer arithmetic. Lean checks the finite alteration step and encoding. The full claim awaits independent review. The last two sections prove a limit of distance-based deletion. [The extension](FIXED-TESTS.md) removes the monotonicity and distance-only assumptions.
+**Status.** This is a computer-assisted proof candidate. The local counts and certificate inequalities have been replayed with integer arithmetic. Lean checks the finite thinning, alteration and encoding steps. The full claim awaits independent review. The last two sections prove a limit of distance-based deletion. [The extension](FIXED-TESTS.md) removes the monotonicity and distance-only assumptions.
 
 ---
 
@@ -45,10 +45,10 @@ $$\bar N = \mathbb{E}|S| = 9^m (N/9^{14})^{D/14}.$$
 
 | Test | m is a multiple of | u | Weights at degrees 2, 3 | Cutoff per variable |
 |---|---|---|---|---|
-| Direct | 14,000 | 2709/1000 | 1, 1 | 0.37506 |
-| Scored | 532 | 103/38 | 32, 33 | 12.23874 |
+| Direct | 14,000,000,000 | 2709071697/10⁹ | 39, 40 | 14.873214614 |
+| Scored | 33,712 | 6527/2408 | 80, 82 | 30.5948674 |
 
-Write the weights as a₂, a₃ and the cutoff as δ. For the scored construction, every 532 variables supply 154 degree-two and 378 degree-three variables, exactly 103 blocks.
+Write the weights as a₂, a₃ and the cutoff as δ. For the scored construction, every 33,712 variables supply 9,758 degree-two and 23,954 degree-three variables, exactly 6,527 blocks.
 
 ## A pair test that sees the transformed words
 
@@ -58,9 +58,11 @@ $$F(x,y)=\sum_{i=1}^m a_{d_i}\,\mathbf{1}_{x_i\ne y_i}-\sum_{b=1}^{D/14} k(X_b,Y
 
 Take k = 0 for the direct test. For the scored test, put d = dist(X,Y). For each Z in Q forming no rainbow column with X,Y, write b(Z) for the number of columns X = Y ≠ Z. Define
 
-$$R(X,Y)=\frac{1}{20218823048}\left(\frac{47684597}{10769285}\right)^d\sum_Z\left(\frac{93975989}{10^8}\right)^{b(Z)}.$$
+$$R(X,Y)=\frac{1}{20218823048}\left(\frac{442354}{100000}\right)^d\sum_Z\left(\frac{93913}{10^5}\right)^{b(Z)}.$$
 
-With r = 10253151205 / 10¹⁰, take k to be the largest integer with r raised to the power 2k − 1 strictly less than R. The recount checks −100 ≤ k ≤ 100. This symmetric statistic depends only on the local pair. All constants are rational design choices. Their optimality is immaterial to the proof.
+With r = 10099225227 / 10¹⁰, take k to be the largest integer with r raised to the power 2k − 1 strictly less than R. The recount checks −200 ≤ k ≤ 200. This symmetric statistic depends only on the local pair. All constants are rational design choices. Their optimality is immaterial to the proof.
+
+The design comes from comparing two tilted laws on a local pair. Under the pair law the weight of a given view is proportional to Wᵈ. Under the bad-triple law, after summing out the last row, its weight is proportional to Yᵈ times the sum of X raised to b(Z). The quotient therefore uses Y/W and X. The chosen parameters approximate this quotient near the asymmetric triple maximizing the loss. The new score has about 50.64 steps per natural-log unit, up from 20. Weighting mismatches differently in the two degree groups lets the test tune the cost of a variable separately from the score on its incident blocks. Only the displayed rational thresholds and the verified inequalities enter the bound.
 
 ---
 
@@ -112,11 +114,11 @@ $$g^{4m(j-1)} b_j \leq 6(D+1)^{2(J-1)} e^{-10^{-9}m}.$$
 
 ## Thinning and deletion
 
-Set M = g⁴ᵐ. We have M ≤ N̄ since u/14 ≤ 1/5 and 9⁵N > 9¹⁴ · 1.162585²⁰. Keep each retained word independently with probability M/N̄. Delete the first word of every surviving close ordered pair and every surviving far bad ordered triple. The expected number left is at least
+Set M = g⁴ᵐ. We have M ≤ N̄ since u/14 ≤ 1/5 and 9⁵N > 9¹⁴ · (1.162585135)²⁰. Keep each retained word independently with probability M/N̄. Delete the first word of every surviving close ordered pair and every surviving far bad ordered triple. The expected number left is at least
 
 $$M-M^2 b_2-M^3 b_3=(1-o(1))M.$$
 
-Encode a label (a,b) over the field of three elements as (a,b,a+b,a+2b). Each pair of distinct labels agrees in just one coordinate. Three distinct labels therefore have a rainbow in at least one of the four coordinates. The surviving code is trifferent of length 4m. For the scored construction these lengths are multiples of 2,128. Padding by fewer than 2,128 fixed coordinates gives the claimed bound for every sufficiently large n.
+Encode a label (a,b) over the field of three elements as (a,b,a+b,a+2b). Each pair of distinct labels agrees in just one coordinate. Three distinct labels therefore have a rainbow in at least one of the four coordinates. The surviving code is trifferent of length 4m. For the scored construction these lengths are multiples of 134,848. Padding by fewer than 134,848 fixed coordinates gives the claimed bound for every sufficiently large n.
 
 ---
 
@@ -138,7 +140,7 @@ Assign ordinary labels along paths and cycles, and assign outgoing edges to the 
 
 At a mismatch Z must use one endpoint. Enumerate these choices, pruning a symbol count above four, three symbols used at least twice, or two used at least four times. At each loop every symbol is allowed. Memoize the remaining counts by the multiset of pairs (loops left at a symbol, copies already used in Z). Keep the number of loop agreements and the number of mismatches choosing X, which determine all four state counts. Accept only the target multiplicities.
 
-The integer score comparison uses the full completion polynomial of each class. Pooling all classes gives 16,384 nonzero scored coefficients. Forgetting k reproduces all 680 coefficients of a second recurrence that fills the Y,Z rows one column at a time using their residual histograms. Both give 113,871,752,600,704 ordered completions of the fixed X.
+The integer score comparison uses the full completion polynomial of each class. Pooling all classes gives 33,564 nonzero scored coefficients. Forgetting k reproduces all 680 coefficients of a second recurrence that fills the Y,Z rows one column at a time using their residual histograms. Both give 113,871,752,600,704 ordered completions of the fixed X.
 
 ---
 
@@ -150,10 +152,10 @@ The pair domain is the full interval. The sorted triple simplex has vertices (1,
 
 | Base | Count | Cells | Vertex checks | Upper bound for E |
 |---|---|---|---|---|
-| 1.162583 | Pairs | 14 | 28 | −4.57 × 10⁻⁶ |
-| 1.162583 | Triples | 9,023 | 36,092 | −1.09 × 10⁻⁹ |
-| 1.162585 | Pairs | 19 | 38 | −1.35 × 10⁻⁷ |
-| 1.162585 | Triples | 9,416 | 37,664 | −2.40 × 10⁻⁹ |
+| 1.162583217 | Pairs | 26 | 52 | −1.42 × 10⁻⁹ |
+| 1.162583217 | Triples | 13,908 | 55,632 | −1.01 × 10⁻⁹ |
+| 1.162585135 | Pairs | 24 | 48 | −1.29 × 10⁻⁹ |
+| 1.162585135 | Triples | 14,325 | 57,300 | −1.01 × 10⁻⁹ |
 
 Witness coordinates have denominator 10⁹. The verifier rounds t raised to −k upward at scale S = 10²⁸ before summing local coefficients. It evaluates all other polynomial terms by integer arithmetic. Negative log multipliers are handled by using the reciprocal argument. For log x, write x = 2ᵖy with 1 ≤ y < 2 and set z = (y−1)/(y+1). Then
 
@@ -163,7 +165,7 @@ At scale S this tail is less than one unit. Rounding z and its square downward c
 
 ## What has been checked
 
-Run **bash check.sh** to rebuild the local tables, verify both trees and run six negative controls. The Lean file proves finite weighted averaging and deletion for arbitrary outcome-dependent pair tests, encoding, and a numerical thinning inequality. It does not prove the probability calculation, table enumeration, convexity bound or asymptotic conclusion. No priority claim or external submission is made.
+Run **bash check.sh** to rebuild the local tables, verify both trees and run seven negative controls. Lean proves exact finite thinning, weighted averaging and deletion for arbitrary outcome-dependent pair tests, encoding, and a numerical thinning inequality. It does not prove the random wiring calculation, table enumeration, convexity bound or asymptotic conclusion. No priority claim or external submission is made.
 
 **[1]** S. Bhandari and A. Khetan, *Constructions and Upper Bounds for Trifferent Codes*, arXiv:2611.33212v1 (2026), §2 and Appendix A. The baseline is their Theorem 2.1. https://arxiv.org/abs/2611.33212
 
