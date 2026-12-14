@@ -1231,10 +1231,10 @@ private theorem collapse {C x D : ℕ} (hq : 2 ≤ q) {X Z : ZMod q}
     change π X = _ ∨ π X = _ at proj
     rcases proj with p|p <;> rcases h with e|e|e|e <;>
       rw [e] <;> simp only [map_neg,map_add,map_sub,map_mul,map_natCast,p]
-    · exact .inl rfl
-    · exact .inr (.inl rfl)
-    · exact .inr (.inr (.inl rfl))
-    · exact .inr (.inr (.inr rfl))
+    · exact .inl trivial
+    · exact .inr (.inl trivial)
+    · exact .inr (.inr (.inl trivial))
+    · exact .inr (.inr (.inr trivial))
     · right; right; right; ring
     · right; right; left; ring
     · right; left; ring
