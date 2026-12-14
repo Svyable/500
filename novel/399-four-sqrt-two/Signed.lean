@@ -188,3 +188,182 @@ theorem four_sqrt_two_29 (n : ℕ) (hn : 29 ≤ n) (C : Finset (Fin n → Fin 3)
 end Trifference
 
 #print axioms Trifference.four_sqrt_two_29
+
+/-! The contribution of an ordered pair agreeing in t coordinates is
+(t/2 - 4) 2^t. Adding a multiple of occupancy caps its negative part. -/
+namespace Contact399
+open Finset
+open scoped Classical
+set_option maxHeartbeats 3000000
+variable {n : ℕ} {C : Finset (W n)}
+
+lemma half_subsets (s : Finset (Fin n)) :
+    (∑ I ∈ s.powerset, (I.card : ℚ)) = (s.card : ℚ) / 2 * 2^s.card := by
+  induction s using Finset.induction_on with
+  | empty => simp
+  | @insert i s hi ih =>
+    have ne (I : Finset (Fin n)) (h : I ∈ s.powerset) : i ∉ I :=
+      fun e => hi (mem_powerset.mp h e)
+    have inj : Set.InjOn (fun I : Finset (Fin n) => insert i I) (↑s.powerset : Set (Finset (Fin n))) := by
+      intro I mi J mj eq
+      simpa [ne I mi,ne J mj] using congrArg (fun t : Finset (Fin n) => t.erase i) eq
+    have disj : Disjoint s.powerset (s.powerset.image (insert i)) := by
+      rw [disjoint_left]
+      intro I m h
+      obtain ⟨J,_,rfl⟩ := mem_image.mp h
+      exact ne _ m (mem_insert_self ..)
+    rw [powerset_insert,sum_union disj,sum_image inj,card_insert_of_notMem hi]
+    have eq (I : Finset (Fin n)) (m : I ∈ s.powerset) :
+        ((insert i I).card : ℚ) = I.card + (1:ℚ) := by
+      rw [card_insert_of_notMem (ne I m),Nat.cast_add,Nat.cast_one]
+    rw [sum_congr rfl eq,sum_add_distrib,ih,sum_const,card_powerset,nsmul_eq_mul,
+      Nat.cast_pow,Nat.cast_ofNat,pow_succ,Nat.cast_add,Nat.cast_one]
+    ring
+
+lemma box_budget (h : Trifferent C) : (∑ I, coll C I) ≤ C.card * (2:ℚ)^n := by
+  have all : (∑ I, coll C I) = ∑ q, (((box C q).card : ℚ)^2 - (box C q).card) := by
+    simpa only [true_and,ite_true,box] using
+      exchange C Avoids (fun _ => True) (by simpa only [true_and] using (avoid_count (n := n)))
+  rw [all,← incidence C]
+  apply sum_le_sum
+  intro q _
+  have := box_size h q
+  interval_cases (box C q).card <;> norm_num
+
+def tiltRate (n : ℕ) : ℚ := if n ≤ 24 then 1 else 1/2
+def loss (n : ℕ) : ℚ := if n ≤ 24 then 16 else 32
+
+lemma pair_floor (n t : ℕ) :
+    -loss n ≤ ((t:ℚ)/2 - 4 + tiltRate n)*2^t := by
+  by_cases h : 8 ≤ t
+  · have ht : (8:ℚ) ≤ t := by exact_mod_cast h
+    apply le_trans (b := (0:ℚ))
+    · unfold loss; split <;> norm_num
+    · exact mul_nonneg (by unfold tiltRate; split <;> linarith) (by positivity)
+  unfold loss tiltRate
+  split <;> interval_cases t <;> norm_num
+
+lemma single_pair (x y : W n) :
+    -loss n ≤ ∑ I : Finset (Fin n), ((I.card:ℚ)-4+tiltRate n) *
+        (if x ≠ y ∧ Agree I x y then (1:ℚ) else 0) := by
+  by_cases h : x = y
+  · simp [h]; unfold loss; split <;> norm_num
+  let E := univ.filter fun i => x i = y i
+  have f : (univ.filter fun I => Agree I x y) = E.powerset := by
+    ext I; rw [mem_filter]
+    simp [Agree,E,subset_iff]
+  simp only [h, ne_eq, not_false_eq_true,true_and,mul_ite,mul_one,mul_zero]
+  rw [← sum_filter,f,sum_add_distrib,sum_sub_distrib,half_subsets,sum_const,sum_const,
+    card_powerset,nsmul_eq_mul,nsmul_eq_mul,Nat.cast_pow,Nat.cast_ofNat]
+  linarith only [pair_floor n E.card]
+
+lemma tilted_quadratic (h : Trifferent C) :
+    (8 - tiltRate n)*2^n*C.card - loss n*(C.card:ℚ)^2 ≤ 8*3^n := by
+  have low : (∑ _x ∈ C, ∑ _y ∈ C, -loss n) ≤
+      ∑ I : Finset (Fin n), ((I.card:ℚ)-4+tiltRate n)*coll C I := by
+    unfold coll
+    simp only [mul_sum]
+    rw [sum_comm (s := (univ : Finset (Finset (Fin n)))) (t := C)]
+    apply sum_le_sum
+    intro x _
+    rw [sum_comm (s := (univ : Finset (Finset (Fin n)))) (t := C)]
+    exact sum_le_sum fun y _ => single_pair x y
+  simp only [sum_const,nsmul_eq_mul,add_mul,sum_add_distrib,← mul_sum] at low
+  have hp : 0 ≤ tiltRate n := by unfold tiltRate; split <;> norm_num
+  linarith only [low,signed_moment h,show (0:ℚ) ≤ deviation C by exact_mod_cast deviation_nonneg C,
+    mul_le_mul_of_nonneg_left (box_budget h) hp]
+
+def boundary : ℕ → ℕ
+  | 9 => 73
+  | 10 => 104
+  | 11 => 148
+  | 12 => 212
+  | 13 => 306
+  | 14 => 442
+  | 15 => 640
+  | 16 => 929
+  | 17 => 1352
+  | 18 => 1971
+  | 19 => 2877
+  | 20 => 4207
+  | 21 => 6158
+  | 22 => 9024
+  | 23 => 13238
+  | 24 => 19439
+  | 25 => 28569
+  | 26 => 42021
+  | 27 => 61853
+  | 28 => 91107
+  | _ => 0
+
+lemma checks (n : ℕ) (hl : 9 ≤ n) (hu : n ≤ 28) :
+    (n:ℚ)*(((boundary n-1:ℕ):ℚ)*(2/3:ℚ)^n)^2 < 32 ∧
+    8*3^n < (8-tiltRate n)*2^n*boundary n - loss n*(boundary n:ℚ)^2 ∧
+    loss n * (2*(3/2:ℚ)^n + boundary n) ≤ (8-tiltRate n)*2^n := by
+  interval_cases n <;> decide +kernel
+
+theorem strict_below_29 (h : Trifferent C) (hu : n ≤ 28) : (n:ℚ)*density C^2 < 32 := by
+  obtain ⟨hp,hm⟩ := density_bounds h
+  by_cases hs : n ≤ 7
+  · have hi : (n:ℚ) ≤ 7 := by exact_mod_cast hs
+    exact lt_of_le_of_lt (mul_le_mul hi (pow_le_pow_left₀ hp hm 2) (sq_nonneg _) (by norm_num)) (by norm_num)
+  by_cases he : n = 8
+  · subst n
+    unfold density at hm ⊢
+    norm_num at hm ⊢
+    have h52 : (C.card:ℚ) < 52 := by linarith
+    have h51 : C.card ≤ 51 := by
+      have : C.card < 52 := by exact_mod_cast h52
+      omega
+    have t : (C.card:ℚ) ≤ 51 := by exact_mod_cast h51
+    nlinarith only [pow_le_pow_left₀ (Nat.cast_nonneg _) t 2]
+  obtain ⟨small,large,slope⟩ := checks n (by omega) hu
+  by_cases hc : C.card < boundary n
+  · have hb : (C.card:ℚ) ≤ ((boundary n-1:ℕ):ℚ) := by
+      exact_mod_cast (show C.card ≤ boundary n-1 by omega)
+    have hd : density C ≤ ((boundary n-1:ℕ):ℚ)*(2/3:ℚ)^n :=
+      mul_le_mul_of_nonneg_right hb (pow_nonneg (by norm_num) n)
+    exact lt_of_le_of_lt (mul_le_mul_of_nonneg_left
+      (pow_le_pow_left₀ hp hd 2) (Nat.cast_nonneg _)) small
+  have hb : (boundary n:ℚ) ≤ C.card := by exact_mod_cast le_of_not_gt hc
+  have cap : (C.card:ℚ) ≤ 2*(3/2:ℚ)^n := by
+    have t := mul_le_mul_of_nonneg_right hm (pow_nonneg (by norm_num : (0:ℚ) ≤ 3/2) n)
+    unfold density at t
+    rwa [mul_assoc,← mul_pow,show (2/3:ℚ)*(3/2)=1 by norm_num,one_pow,mul_one] at t
+  have pos : 0 ≤ loss n := by unfold loss; split <;> norm_num
+  have deriv := (mul_le_mul_of_nonneg_left (add_le_add_left cap (boundary n:ℚ)) pos)
+  have step : loss n * ((C.card:ℚ) + boundary n) ≤ (8-tiltRate n)*2^n := by
+    linarith only [deriv,slope]
+  linarith only [large,tilted_quadratic h,mul_le_mul_of_nonneg_right step (sub_nonneg.mpr hb)]
+
+end Contact399
+
+namespace Contact399
+
+theorem strict_all_lengths {n : ℕ} {C : Finset (W n)} (h : Trifferent C) :
+    (n:ℚ)*density C^2 < 32 := by
+  by_cases hn : 29 ≤ n
+  · exact strict_signed h hn
+  exact strict_below_29 h (by omega)
+
+end Contact399
+
+namespace Trifference
+theorem four_sqrt_two_all (n : ℕ) (C : Finset (Fin n → Fin 3))
+    (h : ∀ x ∈ C, ∀ y ∈ C, ∀ z ∈ C, x ≠ y → x ≠ z → y ≠ z →
+      ∃ i, x i ≠ y i ∧ x i ≠ z i ∧ y i ≠ z i) :
+    Real.sqrt n * (C.card * (2/3:ℝ)^n) < 4 * Real.sqrt 2 := by
+
+  have q := Contact399.strict_all_lengths (C := C) h
+  unfold Contact399.density at q
+  have qr := (Rat.cast_lt (K := ℝ)).mpr q
+  push_cast at qr
+  by_contra! bad
+  have b := pow_le_pow_left₀ (mul_nonneg (by norm_num : (0:ℝ) ≤ 4) (Real.sqrt_nonneg _)) bad 2
+  rw [mul_pow, mul_pow, Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2),
+    Real.sq_sqrt (Nat.cast_nonneg n)] at b
+  linarith only [b,qr]
+
+end Trifference
+
+#print axioms Trifference.four_sqrt_two_all

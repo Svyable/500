@@ -1,5 +1,28 @@
 # A finite 4√2 bound for trifferent codes
 
+## All lengths
+
+[Signed.lean](Signed.lean) proves `Trifference.four_sqrt_two_all` for every
+natural n, including zero, with no minimum length. In terms of the density
+μ = |C|(2/3)^n the strict bound is nμ² < 32.
+
+The proof combines the signed first moment for n ≥ 29 with a direct
+ordered-pair estimate. A pair with t agreeing coordinates contributes
+(t/2 − 4)2^t to the signed sum. Add λ times the total collision count.
+For λ = 1 and 1/2 respectively each resulting pair contributes at least
+−16 and −32. The total collision count is at most |C|2^n because a box
+contains at most two words. Thus for m = |C|,
+
+    (8 − λ) 2^n m − L m² ≤ 8 · 3^n.
+
+Use (λ,L) = (1,16) for 9–24 and (1/2,32) for 25–28.
+Kernel-checked rational comparisons exclude every integer m between
+the first violation and the box bound. Lengths 0–7 follow directly from
+μ ≤ 2 and length 8 uses integrality. This removes the length restriction
+on the leading bound only. The exponential base remains 3/2.
+
+Replay with `lake build SizeMoment` followed by `lake env lean Signed.lean`.
+
 [SizeMoment.lean](SizeMoment.lean) proves the strict leading bound for
 **every length at least 39**. For a subset of size $k$, charge the
 two geometric errors at $k/2$ and pay $512(1/8)^k$ for the small

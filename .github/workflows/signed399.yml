@@ -25,4 +25,4 @@ jobs:
           lake exe cache get Mathlib.Analysis.Real.Sqrt Mathlib.Data.Finset.Card Mathlib.Data.Fintype.Pi Mathlib.Data.Fintype.BigOperators Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.Algebra.Order.Field.Rat Mathlib.Tactic.Linarith Mathlib.Tactic.Ring Mathlib.Tactic.IntervalCases
           lake build SizeMoment
           lake env lean Signed.lean | tee /tmp/log399
-          grep -Fx "'Trifference.four_sqrt_two_29' depends on axioms: [propext, Classical.choice, Quot.sound]" /tmp/log399
+          grep -Fx "'Trifference.four_sqrt_two_all' depends on axioms: [propext, Classical.choice, Quot.sound]" /tmp/log399
