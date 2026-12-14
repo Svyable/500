@@ -1,3 +1,4 @@
+import TripleDichotomy
 import FixedOptimum
 import TripleThird
 import TripleEndpoint
@@ -137,3 +138,6 @@ import Summit
 #print axioms PrimePatterns.Selection.loss_exists
 #print axioms PrimePatterns.Selection.fixed_optimum
 #print axioms PrimePatterns.Selection.rational_cutoff
+#print axioms PrimePatterns.Triples.modulus_cases
+#print axioms PrimePatterns.Triples.dilation_gain
+#print axioms PrimePatterns.Triples.fixed_skew

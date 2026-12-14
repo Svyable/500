@@ -19,11 +19,11 @@ theorem endpoint {a b p q c : ℕ} (ha : 0 < a) (hb : 0 < b) (hab : a.Coprime b)
       exact notMem_empty _ (hz 0 (by simp [shape])))
     simp [he] at h
   let R := W.max' nz
-  let t := (R+a*(3*(c-1)))%m
+  let t := R%m
   let F := deletions W a m c
   have ht : t ∈ range m := mem_range.mpr (Nat.mod_lt _ hm)
   have hR : R ∈ F t := mem_filter.mpr ⟨W.max'_mem nz,
-    mem_image.mpr ⟨c-1,mem_range.mpr (by omega),rfl⟩⟩
+    mem_image.mpr ⟨0,mem_range.mpr (by omega),by simp [t]⟩⟩
   obtain ⟨none,cnt⟩ := color_family hab (show a+b+a ≤ 3*c by omega) W
   have sub (i) : F i ⊆ W := filter_subset _ _
   have save : ¬ Contains (W \ (F t).erase R) (shape a b) := by
@@ -34,8 +34,8 @@ theorem endpoint {a b p q c : ℕ} (ha : 0 < a) (hb : 0 < b) (hab : a.Coprime b)
     · obtain ⟨hw',hx⟩ := mem_sdiff.mp (hz a (by simp [shape]))
       apply hx
       refine mem_erase.mpr ⟨by omega,mem_filter.mpr ⟨hw',?_⟩⟩
-      refine mem_image.mpr ⟨0,mem_range.mpr (by omega),?_⟩
-      have ar : R+a*(3*(c-1)) = z+a + (a-1)*m := by
+      refine mem_image.mpr ⟨c-1,mem_range.mpr (by omega),?_⟩
+      have ar : z+a+a*(3*(c-1)) = R + (a-1)*m := by
         have h1 : a*(3*(c-1))+a+a = a*m := by
           rw [← Nat.mul_succ,← Nat.mul_succ]
           congr 1
@@ -47,7 +47,6 @@ theorem endpoint {a b p q c : ℕ} (ha : 0 < a) (hb : 0 < b) (hab : a.Coprime b)
         omega
       unfold t
       rw [ar,Nat.add_mul_mod_self_right]
-      simp
     apply none t ht
     refine ⟨z,?_⟩
     intro u hu
