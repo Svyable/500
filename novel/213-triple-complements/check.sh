@@ -13,7 +13,7 @@ ulimit -s 65536
 export LEAN_NUM_THREADS=1
 audit=$(mktemp)
 trap 'rm -f "$audit"' EXIT
-for m in Triangle Charge Count Upper Budget Build Matrix Tail Boundary Solution; do
+for m in Triangle Charge Count Upper Budget Build Matrix Tail Boundary Solution Layers; do
   echo "Checking $m"
   lean -DwarningAsError=true -o "$m.olean" "$m.lean" | tee -a "$audit"
   leanchecker --verbose "$m"

@@ -55,18 +55,22 @@ omit [DecidableEq α] in
 private theorem nonneg (v : α → ℤ) (i j k : α) : 0 ≤ cut v i j k := by
   unfold cut; split <;> decide
 
-/-- The surplus on a nonconstant cut is zero, even with signed weights. -/
-theorem triangle (f : Finset α → ℤ) (v : α → ℤ)
+def lim (d m : ℤ) := 2*m + d*m*(m-2)
+
+/-- Mixed triples lose one unit, giving a strict improvement on both caps. -/
+theorem triangleCap (d : ℤ) (hd : d = 0 ∨ d = 1) (f : Finset α → ℤ) (v : α → ℤ)
     (s : Finset α) (hs : 3 ≤ s.card)
     (cap : ∀ i ∈ s, ∀ j ∈ s, ∀ k ∈ s, i ≠ j → i ≠ k → j ≠ k →
-      f {i,j} + f {i,k} + f {j,k} + cut v i j k ≤ 1) :
-    2 * pairs s f ≤ s.card ∧ (mixed s v → pairs s f ≤ 0) := by
+      f {i,j} + f {i,k} + f {j,k} + cut v i j k ≤ 1+d) :
+    4 * pairs s f ≤ lim d s.card ∧ (mixed s v → 4*pairs s f + 2*s.card - 2 ≤ lim d s.card) := by
   induction s using Finset.strongInductionOn with
   | _ s ih =>
     by_cases h3 : s.card = 3
     · obtain ⟨x,y,z,h,k,l,rfl⟩ := card_eq_three.mp h3
       have p := cap x (by simp) y (by simp) z (by simp) h k l
       rw [pair_three x y z h k l]
+      rw [h3]
+      norm_num [lim]
       constructor
       · have := nonneg v x y z; omega
       · rintro ⟨i,hi,j,hj,ne⟩
@@ -85,6 +89,8 @@ theorem triangle (f : Finset α → ℤ) (v : α → ℤ)
       have c2 := nonneg v x y w
       have c3 := nonneg v x z w
       have c4 := nonneg v y z w
+      rw [h4]
+      norm_num [lim]
       constructor
       · omega
       · rintro ⟨i,hi,j,hj,ne⟩
@@ -106,7 +112,7 @@ theorem triangle (f : Finset α → ℤ) (v : α → ℤ)
       obtain ⟨small,mark⟩ := ih r sm (by omega) (fun i hi j hj k hk =>
         cap i (sub hi) j (sub hj) k (sub hk))
       have bound : (∑ k ∈ r, (f {x,k} + f {y,k} + cut v x y k)) ≤
-          ∑ _k ∈ r, (1 - f {x,y}) := by
+          ∑ _k ∈ r, (1 + d - f {x,y}) := by
         apply sum_le_sum
         intro k hk
         obtain ⟨ky,kx,_⟩ := show k ≠ y ∧ k ≠ x ∧ k ∈ s by simpa [r] using hk
@@ -120,8 +126,10 @@ theorem triangle (f : Finset α → ℤ) (v : α → ℤ)
       have vr : 0 ≤ ∑ k ∈ r, cut v x y k := sum_nonneg (fun k _ => nonneg v x y k)
       have len : (3:ℤ) ≤ r.card := by omega
       have mult := mul_nonneg (show (0:ℤ) ≤ r.card - 1 by omega) (show 0 ≤ f {x,y}-1 by omega)
-      have loss : pairs s f + (∑ k ∈ r, cut v x y k) ≤ pairs r f + 1 := by
+      have loss : pairs s f + (∑ k ∈ r, cut v x y k) ≤ pairs r f + 1 + d*r.card := by
         linarith only [eq,bound,mult]
+      have step : lim d s.card = lim d r.card + 4*(1+d*r.card) := by
+        rw [← hr]; unfold lim; push_cast; ring
       constructor
       · omega
       · intro ms
@@ -156,6 +164,18 @@ theorem triangle (f : Finset α → ℤ) (v : α → ℤ)
         obtain ⟨ss,sz⟩ := mem_powersetCard.mp he
         obtain ⟨x,y,nxy,rfl⟩ := card_eq_two.mp sz
         exact le_of_not_gt (fun h => pos ⟨x,ss (by simp),y,ss (by simp),nxy,h⟩)
-      exact ⟨by omega,fun _ => low⟩
+      have h : 2*(s.card:ℤ) ≤ lim d s.card := by
+        unfold lim
+        rcases hd with rfl|rfl <;> nlinarith [show (3:ℤ) ≤ s.card by omega]
+      exact ⟨by omega,fun _ => by omega⟩
+
+theorem triangle (f : Finset α → ℤ) (v : α → ℤ)
+    (s : Finset α) (hs : 3 ≤ s.card)
+    (cap : ∀ i ∈ s, ∀ j ∈ s, ∀ k ∈ s, i ≠ j → i ≠ k → j ≠ k →
+      f {i,j} + f {i,k} + f {j,k} + cut v i j k ≤ 1) :
+    2 * pairs s f ≤ s.card ∧ (mixed s v → pairs s f ≤ 0) := by
+  obtain ⟨p,q⟩ := triangleCap 0 (Or.inl rfl) f v s hs cap
+  simp only [lim,zero_mul,add_zero] at p q
+  exact ⟨by omega,fun h => by have := q h; omega⟩
 
 end Atlas213
