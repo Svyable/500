@@ -1,7 +1,7 @@
 name: Rota prime successor
 on:
   push:
-    branches: [main, 'research/476-cubic-support']
+    branches: [main, 'research/476-local-triples']
     paths:
       - 'novel/476-prime-successor/**'
       - 'novel/476-three-marks/Transfer.lean'
