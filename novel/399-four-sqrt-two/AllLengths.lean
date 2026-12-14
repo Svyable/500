@@ -120,8 +120,8 @@ theorem restrict_cap (s : Finset (Fin n)) (F : Finset (W n))
       simp
     have count : (∑ a : Fin 3, (F.filter fun x => x i ≠ a).card) = F.card*2 := by
       calc
-        _ = ∑ a : Fin 3, ∑ x ∈ F, if x i ≠ a then 1 else 0 := by simp only [sum_boole]
-        _ = _ := by rw [sum_comm]; simp [each]
+        _ = ∑ a : Fin 3, ∑ x ∈ F, if x i ≠ a then 1 else 0 := by simp only [sum_boole,Nat.cast_id]
+        _ = _ := by rw [sum_comm,sum_congr rfl (fun x _ => each x),sum_const,smul_eq_mul]
     have le := sum_le_sum (s := (univ : Finset (Fin 3))) fun a _ => cap a
     rw [count,sum_const,card_univ,Fintype.card_fin,smul_eq_mul] at le
     rw [card_insert_of_notMem hi,roundedCap]
