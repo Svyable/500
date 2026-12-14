@@ -65,8 +65,8 @@ theorem column_concentration (h : 2 < p) {a b : D} (ab : a ≠ b)
   apply (Nat.mul_le_mul_left (p-1) bound).trans
   rw [Nat.mul_add,Nat.mul_add]
   have l := pair i j ji.symm
-  have r := pair i k hk.1.symm
-  have u := pair j k hk.2.symm
+  have r := pair i k (Ne.symm hk.1)
+  have u := pair j k (Ne.symm hk.2)
   change _ ≤ 12*S.card
   omega
 
