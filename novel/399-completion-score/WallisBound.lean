@@ -4,7 +4,7 @@ public import Mathlib.Analysis.Real.Pi.Wallis
 
 @[expose] public section
 namespace Trifference
-open Finset Uniform
+open Finset Trifference.Uniform
 open scoped Real
 
 theorem wallis_eq (d : ℕ) :
