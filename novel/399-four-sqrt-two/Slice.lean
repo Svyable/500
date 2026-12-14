@@ -215,7 +215,7 @@ theorem slice_plane (h : Trifferent C) (d : (dirs C q).card = 4) (good : q ∉ f
     rw [card_sdiff_of_subset sub,arms_count h d]
     have := slice_count h d
     omega
-  exact card_le_one.mp cap (mem_sdiff.mpr ⟨mx,ax⟩) (mem_sdiff.mpr ⟨my,ay⟩)
+  exact card_le_one.mp cap x (mem_sdiff.mpr ⟨mx,ax⟩) y (mem_sdiff.mpr ⟨my,ay⟩)
 
 theorem missing (h : Trifferent C) (d : (dirs C q).card = 4) (good : q ∉ faults C)
     (m : (slice C (dirs C q) q).card = 8) (mi : i ∈ dirs C q) (mj : j ∈ dirs C q)
@@ -355,7 +355,7 @@ theorem plane_bound (h : Trifferent C) (hn : 64 ≤ n) :
   have p := pow_pos (by norm_num : (0:ℚ) < 3) n
   have t : toll C * (4 * 3^n) = ((faults C).card : ℚ) :=
     div_mul_cancel₀ _ (mul_pos (by norm_num) p).ne'
-  apply (mul_le_mul_iff_right₀ p).mp
+  apply (mul_le_mul_iff_left₀ p).mp
   rw [add_mul,add_mul,div_mul_cancel₀ _ p.ne']
   linarith only [mul_le_mul_of_nonneg_right (leading_gap h hn) p.le,t,le,nz,occupancy h,f]
 
