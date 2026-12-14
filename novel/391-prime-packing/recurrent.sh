@@ -24,15 +24,17 @@ test "$(git -C "$mathlib" rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 cp "$base"/{Completion,Patterns,Window,Atlas,Intervals,Gain,Bitmap}.lean "$src"/{Selection,Growth,Blocks,Square,Templates,Universal,Rich,PrimeMask}.lean "$out/"
-cp "$src"/{Rate,Cubes}.lean "$out/"
+cp "$src"/{Rate,Cubes,Recurrence}.lean "$out/"
 python3 -O "$src/emit.py" "$out/Crest.lean"
 cd "$out"
 export LEAN_PATH="$out:$LEAN_PATH"
-modules=(Completion Patterns Window Atlas Intervals Gain Selection Growth Blocks Square Templates Universal Rich Rate Cubes Bitmap PrimeMask Crest)
+modules=(Completion Patterns Window Atlas Intervals Gain Selection Growth Blocks Square Templates Universal Rich Rate Cubes Recurrence Bitmap PrimeMask Crest)
 cat > Report.lean <<'LEAN'
 import Crest
 import Rate
-import Cubes
+import Recurrence
+#print axioms PrimePatterns.Selection.TailRate.stencil
+#print axioms PrimePatterns.Selection.TailRate.cubes
 #print axioms PrimePatterns.Selection.cube_grid
 #print axioms PrimePatterns.Selection.Cube.size
 #print axioms PrimePatterns.Selection.rate_iff
@@ -52,7 +54,7 @@ for mod in "${modules[@]}"; do
   lean -j1 -s65536 -DwarningAsError=true -o "$mod.olean" "$mod.lean" | tee "$mod.log"
 done
 mapfile -t names < <(sed -n 's/^#print axioms //p' Report.lean)
-test "${#names[@]}" -eq 7
+test "${#names[@]}" -eq 9
 for name in "${names[@]}"; do
   grep -Fxq "'$name' depends on axioms: [propext, Classical.choice, Quot.sound]" Report.log ||
   grep -Fxq "'$name' depends on axioms: [propext, Quot.sound]" Report.log ||

@@ -41,7 +41,8 @@ private theorem row (F : Finset ℕ) (P : ℕ → Prop) :
         hlt,(mem_filter.mp hi).2,(mem_filter.mp hj).2⟩
     have hh := card_le_card hs
     have hinj : Function.Injective (fun j : ℕ => (i,j)) := fun _ _ he => congrArg Prod.snd he
-    rw [card_image_of_injective _ hinj,card_erase_of_mem hi,card_filter] at hh
+    rw [card_image_of_injective _ hinj,card_erase_of_mem hi] at hh
+    conv_rhs at hh => rw [card_filter]
     omega
   · rw [not_nonempty_iff_eq_empty.mp h,card_empty]
     exact Nat.zero_le _
@@ -60,7 +61,16 @@ private theorem two_columns (T : Finset ℕ) (m : ℕ) (P : ℕ → ℕ → Prop
     obtain ⟨i,j⟩ := u
     obtain ⟨hi,hj⟩ := mem_product.mp hu
     by_cases hlt : i < j
-    · simpa only [g,hlt,true_and,toll,card_filter] using h i (mem_range.mp hi) j (mem_range.mp hj) hlt
+    · have he : (∑ t ∈ T, g t (i,j)) = toll T (fun t => P t i ∧ P t j) := by
+        rw [toll,card_filter]
+        apply sum_congr rfl
+        intro t _
+        simp only [g,hlt,true_and]
+        by_cases hh' : P t i ∧ P t j
+        · simp only [if_pos hh']
+        · simp only [if_neg hh']
+      rw [he]
+      exact h i (mem_range.mp hi) j (mem_range.mp hj) hlt
     · simp [g,hlt]
   have hsum := sum_le_sum hbound
   rw [← Finset.mul_sum,sum_const,Nat.nsmul_eq_mul,card_product,show F.card = m from card_range _] at hsum
@@ -84,7 +94,8 @@ theorem cube_grid (d D : ℕ) (hD : 0 < D) :
     intro P hp
     have h : P 1 := by
       by_contra h
-      simp [toll,h] at hp
+      rw [toll,card_filter,sum_singleton,if_neg h] at hp
+      simp at hp
     exact ⟨{1},Subset.rfl,Cube.point 1,by simpa using h⟩
   | succ d ih =>
     let m := 2*D
