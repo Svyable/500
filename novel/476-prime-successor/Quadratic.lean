@@ -113,7 +113,7 @@ theorem four_veto (h : p = 3) {a b : D} (ab : a ≠ b)
         (Function.update (Function.update (fun _ => 1) a A) b B)
         (Function.update (fun _ => 1) b r) := by
   have odd : 2 < p := by omega
-  have val : p * ((p+1)/2) = 6 := by rw [h]; decide
+  have val : p * ((p+1)/2) = 6 := by rw [h]
   refine quadratic_veto odd ab A B ha hb ?_ ban (by rw [val]; omega)
   obtain ⟨f,fa,fb⟩ := Four.pick (by simp [ZMod.card,h]) a b ab
   have v := outside K odd (f 0) (f 1) (f 0) (f 1) (f 2) (f 3)
