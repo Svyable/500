@@ -22,8 +22,8 @@ theorem go_mem {f : List Nat} (hs : Closed N f) (k m p : Nat) (hm : m ∈ f) :
     · next h => exact ih _ _ (hs _ hm _ _ h.1 h.2.1 h.2.2.1 h.2.2.2)
     · exact hm
 
-def src (a : Nat) := a % 33554432
-def target (N : Nat) (a : Nat) := walk N 4 (src a) (a/33554432)
+def src (a : Nat) := a % 4294967296
+def target (N : Nat) (a : Nat) := walk N 4 (src a) (a/4294967296)
 -- P encodes a table of 15-bit shifts. Collisions only make the check stricter.
 def slot (P x : Nat) : Nat :=
   (x / 509 + (P >>> (15 * (x % 509))) % 32768) % 32749

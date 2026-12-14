@@ -57,7 +57,7 @@ def encode(a,t):
  src=[i for i in range(25) if (a&~b)>>i&1]
  dst=[i for i in range(25) if (b&~a)>>i&1]
  assert len(src)==len(dst)<=4 and all(i<j for i,j in zip(dst,src))
- return a+(sum((i+32*j)*1024**k for k,(i,j) in enumerate(zip(dst,src)))<<25)
+ return a+(sum((i+32*j)*1024**k for k,(i,j) in enumerate(zip(dst,src)))<<32)
 def emit(groups,path,size):
  with open(path,'w') as f:
   def out(x):print(x,file=f)
