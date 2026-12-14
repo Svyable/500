@@ -62,7 +62,7 @@ theorem beyond {m n k : ℕ} (hk : k+1 < m) (b : ℤ) (hb : 0 ≤ b)
   obtain ⟨e,sub,sz⟩ := exists_subset_card_eq (show k+2 ≤ s.card by omega)
   let F := fun t : Finset (Fin m) =>
     (if t.card = k+1 then b else 0) + (if t = e then (n:ℤ)-b*m.choose (k+1) else 0)
-  have nn (t) : 0 ≤ F t := by unfold F; split_ifs; omega
+  have nn (t) : 0 ≤ F t := by unfold F; split_ifs <;> omega
   refine ⟨F,⟨nn,?_⟩,?_,?_⟩
   · intro t ht
     have h := (mem_powersetCard.mp ht).2

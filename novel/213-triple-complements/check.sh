@@ -13,12 +13,14 @@ ulimit -s 65536
 export LEAN_NUM_THREADS=1
 audit=$(mktemp)
 trap 'rm -f "$audit"' EXIT
-for m in Triangle Charge Count Upper Budget Build Matrix Tail Boundary Solution Layers Pack Bipartite Envelope General Frontier Colors; do
+failed=0
+for m in Triangle Charge Count Upper Budget Build Matrix Tail Boundary Solution Layers Pack Bipartite Envelope General Frontier Colors Ten; do
   echo "Checking $m"
-  lean -DwarningAsError=true -o "$m.olean" "$m.lean" | tee -a "$audit"
+  lean -DwarningAsError=true -o "$m.olean" "$m.lean" | tee -a "$audit" || { failed=1; continue; }
   leanchecker --verbose "$m"
 done
-for name in zarankiewicz diagonal loss eight_by_eight residueTwo divisible beyond modularRamp six_by_six; do
+if (( failed )); then exit 1; fi
+for name in zarankiewicz diagonal loss eight_by_eight residueTwo divisible beyond modularRamp six_by_six tenRows earlierSix packingLimit; do
   grep -Fx "'Atlas213.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$audit"
 done
 python3 witness.py 8 28 1 --through 225
