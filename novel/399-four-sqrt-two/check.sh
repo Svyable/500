@@ -42,3 +42,4 @@ done
 REPLAY
 python3 -B -O blocks.py
 python3 -B -O shared.py
+python3 -B -O shift_check.py

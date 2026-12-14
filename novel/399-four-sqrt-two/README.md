@@ -1,5 +1,66 @@
 # A finite 4√2 bound for trifferent codes
 
+## Shifted bound at every length
+
+[Shift.lean](Shift.lean) gives an unconditional inequality for every
+trifferent set of ternary words, including length zero. Write
+$\mu=|C|(2/3)^n$. The statement `Trifference.four_sqrt_two_shift` is
+
+$$
+\sqrt{n+2}\,\mu < 4\sqrt 2.
+$$
+
+This removes the short-length restriction on the leading bound and
+strengthens its denominator. Use the minimum with sharper long-length
+estimates where available. This does not lower the exponential base or
+claim sharp short code sizes. The two prior Comparator targets remain
+unchanged. The proof modules have their own axiom and replay checks.
+
+### Counting argument
+
+1. For an ordered pair of different words agreeing on a positions, sum
+   $|I|-4$ over all subsets of those positions. The exact contribution
+   is $(a/2-4)2^a$. Its minimum is $-64$, attained at six and seven
+   agreements. Applying the existing signed moment gives
+   $\mu\le1+8(3/4)^n\mu^2$. Four iterations starting from 2 suffice
+   for lengths 13 through 29. [AllLengths.lean](AllLengths.lean)
+   also proves the unshifted result independently of Shift.
+2. At a coordinate, filter out each symbol in turn. Each word survives
+   twice. Each filtered set has one fewer available rainbow coordinate.
+   Thus $b_0=2$, $b_{j+1}=\lfloor3b_j/2\rfloor$ bounds the size of
+   any family with j available coordinates. This suffices through length 10.
+3. At 11 and 12, use the second lower bound $-4-10a$ on the same
+   signed contribution. Suppose the code has M words. In a column with
+   frequencies $m_i$ in $[l,u]$, the number of agreements including
+   diagonal pairs is $\sum_i m_i^2\le(l+u)M-3lu$. Each frequency is
+   at least $M-b_{n-1}$ by filtered deletion, so if each is at least l
+   then each is at most $M-2l$. The signed moment implies
+
+   $$
+   8(M2^n-3^n)\le4M^2+10n((l+u)M-3lu).
+   $$
+
+   At length 11, $136\le M\le141$ permits $(l,u)=(42,57)$,
+   contradicting this inequality. At 12, $197\le M\le211$ gives
+   $(56,99)$ and the same contradiction. These intermediate caps
+   only serve the uniform estimate.
+4. For 30 through 41 use the coefficients of [Signed.lean](Signed.lean)
+   with $\alpha\le8.3$ and $\beta\le5.69$. From 42 on use
+   [SizeMoment.lean](SizeMoment.lean). If
+   $(n-A)\mu^2+B\mu\le32$ with $n\ge A$ and a violation occurs,
+   then $\mu\ge B/(A+2)$. Substitution contradicts
+   $(n+2)B^2>32(A+2)^2$ in each range.
+
+The pair regrouping is related to the
+[agreement budget branch](https://github.com/Svyable/500/blob/18b2947aafce28a342c5008ed536c52f570d10ac/novel/399-four-sqrt-two/PairBudget.lean).
+Here both signs are summed on the full agreement set before taking
+a lower bound. The signed moment and prior credits below remain essential.
+No historical priority claim is made.
+
+Run `python3 shift_check.py` for independent rational arithmetic. At length 10 the rounded cap 94 and putative column counts 31, 31, 32 pass the affine inequality and violate the proposed shift of three. This only obstructs these scalar tests. It does not construct a trifferent code.
+
+## Earlier estimates
+
 [SizeMoment.lean](SizeMoment.lean) proves the strict leading bound for
 **every length at least 39**. For a subset of size $k$, charge the
 two geometric errors at $k/2$ and pay $512(1/8)^k$ for the small

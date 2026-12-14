@@ -62,7 +62,7 @@ theorem column_bound (h : Trifferent C) (i : Fin n) (l u : ℚ)
       exact_mod_cast delete_symbol h i a
     have split : m a + ((C.filter fun x => x i ≠ a).card:ℚ) = C.card := by
       unfold m f
-      exact_mod_cast (show (C.filter (fun x => x i = a)).card + (C.filter (fun x => x i ≠ a)).card = C.card from card_filter_add_card_filter_not _ _)
+      exact_mod_cast (show (C.filter (fun x => x i = a)).card + (C.filter (fun x => x i ≠ a)).card = C.card from card_filter_add_card_filter_not (fun x : W n => x i = a))
     linarith
   have upper (a : Fin 3) : m a ≤ u := by
     have t := sum_le_sum (s := (univ : Finset (Fin 3)).erase a) fun b _ => lower b
