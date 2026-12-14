@@ -1,3 +1,4 @@
+import SkewLower
 import TripleDichotomy
 import FixedOptimum
 import TripleThird
@@ -141,3 +142,8 @@ import Summit
 #print axioms PrimePatterns.Triples.modulus_cases
 #print axioms PrimePatterns.Triples.dilation_gain
 #print axioms PrimePatterns.Triples.fixed_skew
+#print axioms PrimePatterns.Selection.Skew.hooked_bound
+#print axioms PrimePatterns.Selection.Skew.hook_card
+#print axioms PrimePatterns.Selection.Skew.hook_admissible
+#print axioms PrimePatterns.Selection.Skew.hook_cost
+#print axioms PrimePatterns.Selection.Skew.lower
