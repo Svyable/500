@@ -84,6 +84,12 @@ theorem descent (q t k : ℕ) (hq : 2 ≤ q) (ht : 0 < t)
   (match_bound hq).mpr (Transfer.descend hq ht
     ((match_bound (hq.trans (Nat.le_mul_of_pos_left _ ht))).mp h))
 
+theorem descent_two (q t k : ℕ) (hq : 2 ≤ q) (ht : 2 ≤ t)
+    (h : minmaxPartialQuotient (t*q) ≤ k) :
+    minmaxPartialQuotient q ≤ t*(k+2)-2 :=
+  (match_bound hq).mpr (Transfer.descend_two hq ht
+    ((match_bound (hq.trans (Nat.le_mul_of_pos_left _ (by omega : 0 < t)))).mp h))
+
 /-- Uniform Zaremba is equivalent to bounded multipliers and digits on proper multiples. -/
 theorem uniform_iff :
     maxminmaxPartialQuotient < ⊤ ↔ ∃ C k : ℕ, ∀ q : ℕ, 2 ≤ q →

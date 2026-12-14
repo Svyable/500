@@ -301,7 +301,7 @@ private theorem rigid (f : Frame Q A p r u v X) (hr : 0 < r)
 
 variable {q t P R U V : ℕ} {Y : ZMod q}
 
-private theorem aligned_bound (g : Frame q (A%q) P R U V Y)
+private theorem aligned_bound {X : ZMod (t*q)} (g : Frame q (A%q) P R U V Y)
     (f : Frame (t*q) A p (t*R) u (t*V) X) (ht : 0 < t) (hq : 0 < q)
     (hr : 0 < R) (ep : p < (k+1)*(t*R)) (uv : u < t*V)
     (sg : ZMod.castHom (Nat.dvd_mul_left q t) (ZMod q) X = Y) :
@@ -327,7 +327,7 @@ private theorem aligned_bound (g : Frame q (A%q) P R U V Y)
         exact (cross.mul_left' V).add_right _
       _ = q*U := by rw [eq]; ring
   have bound : u + V ≤ U + t*V := by
-    have dv := Nat.div_lt_of_lt_mul uv
+    have dv := Nat.div_lt_of_lt_mul (show u < V*t by rw [mul_comm]; exact uv)
     have rem : u%V ≤ U := (show u%V = U%V from md).le.trans (Nat.mod_le _ _)
     have m := Nat.mul_le_mul_right V (show u/V+1 ≤ t by omega)
     rw [add_mul,one_mul] at m
@@ -355,7 +355,7 @@ private theorem digit_bound (g : Frame q (A%q) P R U V Y) (hr : 0 < R)
   by_contra! bad
   have hk : 1 ≤ k := by
     rw [quotients,ite_eq_right ha.ne'] at digits
-    exact (Nat.div_pos lt.le ha).trans (digits _ List.mem_cons_self)
+    exact le_trans (Nat.div_pos lt.le ha) (digits _ List.mem_cons_self)
   have tv : 2 ≤ t*V := ht.trans (Nat.le_mul_of_pos_right _ g.pos)
   have hv : V < q := calc
     V = 1*V := by simp
@@ -380,7 +380,7 @@ private theorem digit_bound (g : Frame q (A%q) P R U V Y) (hr : 0 < R)
       _ ≤ 2*(t*q) := by rw [mul_assoc 2,← mul_assoc t,mul_comm t 2,mul_assoc]; exact Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ big)
   obtain ⟨p,r,u,v,X,f,h,hy,cut,ep⟩ := locate (first lt) cop ha
     (show 1 ≤ t*V by omega) (Nat.mul_lt_mul_of_pos_left hv (by omega)) digits
-  letI : NeZero (t*q) := ⟨by omega⟩
+  let _ : NeZero (t*q) := ⟨by omega⟩
   let π := ZMod.castHom (Nat.dvd_mul_left q t) (ZMod q)
   have signs : π X = Y ∨ π X = -Y := by
     have modA := (ZMod.natCast_eq_natCast_iff _ _ q).mpr (Nat.mod_modEq A q)
@@ -412,7 +412,8 @@ private theorem digit_bound (g : Frame q (A%q) P R U V Y) (hr : 0 < R)
     have pos := (rigid f h hy cut ep tv low high (.inr ne)).1
     have z : t*q ∣ t*R+t*R := by
       apply (ZMod.natCast_eq_zero_iff _ _).mp
-      rw [Nat.cast_add,← pos,ne,neg_add_cancel]
+      rw [Nat.cast_add]
+      exact eq_neg_iff_add_eq_zero.mp (pos.symm.trans ne)
     have hh := Nat.mul_pos (by omega : 0 < t) hr
     have := Nat.le_of_dvd (by omega : 0 < t*R+t*R) z
     have := Nat.le_mul_of_pos_right (t*R) (by omega : 0 < t*V)
@@ -457,5 +458,64 @@ theorem descend_two {q t : ℕ} (hq : 2 ≤ q) (ht : 2 ≤ t) (h : Bound (t*q) k
     omega
   have hl := Nat.mod_lt A (by omega : q > 0)
   exact ⟨_,pos,hl,co,residue_descent hq ht ha lt cop digits⟩
+
+
+/-- The residue rule attains its worst case for every multiplier up to k+1.
+The minimax over alternative numerators can be smaller. -/
+theorem residue_attained (k t : ℕ) (hk : 2 ≤ k) (ht : 2 ≤ t) (le : t ≤ k+1) :
+    ∃ q A : ℕ, q = t*(k+2)-2 ∧ 2 ≤ q ∧ 0 < A ∧ A < t*q ∧ A.Coprime (t*q) ∧
+      (∀ d ∈ quotients (t*q) A, d ≤ k) ∧ quotients q (A%q) = [q] := by
+  let q := t*(k+2)-2
+  have hq : 2 ≤ q := by
+    have := Nat.mul_le_mul ht (show 4 ≤ k+2 by omega)
+    unfold q
+    omega
+  refine ⟨q,q+1,rfl,hq,by omega,?_⟩
+  have out : quotients q ((q+1)%q) = [q] := by
+    have m : (q+1)%q = 1 := by rw [Nat.add_mod, Nat.mod_self, zero_add, Nat.mod_mod,
+      Nat.mod_eq_of_lt (by omega : 1 < q)]
+    have z : quotients 1 0 = [] := by rw [quotients]; simp
+    rw [m,quotients]
+    simp [z]
+  suffices w : ∃ l : List ℕ, Valid k l ∧ den l = t*q ∧ num l = q+1 ∧ quotients (den l) (num l) = l ∧
+      (num l).Coprime (den l) ∧ num l < den l by
+    obtain ⟨l,v,e,a,h,c,b⟩ := w
+    rw [e,a] at h c b
+    exact ⟨b,c,by rw [h]; exact fun d hd => (v d hd).2,out⟩
+  rcases t with _|(_|(_|m))
+  · omega
+  · omega
+  · have val : Valid k [1,1,k] := by
+      intro d hd
+      simp only [List.mem_cons,List.not_mem_nil,or_false] at hd
+      omega
+    obtain ⟨_,b,c,h⟩ := recover val (show 2 ≤ 2 by decide)
+    refine ⟨[1,1,k] ++ [2],?_,?_,?_,h,c,b⟩
+    · intro d hd
+      simp only [List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hd
+      omega
+    · simp only [den,act,List.cons_append,List.nil_append,q]
+      omega
+    · simp only [num,act,List.cons_append,List.nil_append,q]
+      omega
+  · have val : Valid k [m+2,1,k,1] := by
+      intro d hd
+      simp only [List.mem_cons,List.not_mem_nil,or_false] at hd
+      omega
+    obtain ⟨_,b,c,h⟩ := recover val (show 2 ≤ m+2 by omega)
+    have eq : q = (m+3)*k+2*m+4 := by
+      unfold q
+      rw [Nat.mul_add]
+      omega
+    refine ⟨[m+2,1,k,1] ++ [m+2],?_,?_,?_,h,c,b⟩
+    · intro d hd
+      simp only [List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hd
+      omega
+    · rw [eq]
+      simp only [den,act,List.cons_append,List.nil_append,Nat.succ_eq_add_one]
+      ring
+    · rw [eq]
+      simp only [num,act,List.cons_append,List.nil_append,Nat.succ_eq_add_one]
+      ring
 
 end ProofAtlas500.Transfer
