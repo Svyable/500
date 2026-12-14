@@ -1,0 +1,318 @@
+module
+
+public import SizeMoment
+public import Mathlib.Data.Finset.Powerset
+public import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+
+@[expose] public section
+
+/-!
+# Shortened-fiber signed moment
+
+The small negative projection terms are bounded using the actual fixed
+coordinates of a code fiber. All numerical thresholds use rationals.
+-/
+set_option autoImplicit false
+namespace Contact399
+open Finset
+open scoped Classical
+
+variable {n : ℕ} {C : Finset (W n)}
+
+/-- Exact count of masks avoiding the prescribed symbols on I. -/
+theorem prescribed_masks (I : Finset (Fin n)) (x : W n) :
+    (univ.filter fun q : W n => ∀ i ∈ I, q i ≠ x i).card =
+      2^I.card * 3^(n-I.card) := by
+  classical
+  let T := fun i : Fin n => if i ∈ I then (univ : Finset (Fin 3)).erase (x i) else univ
+  have eq : (univ.filter fun q : W n => ∀ i ∈ I, q i ≠ x i) = Fintype.piFinset T := by
+    ext q
+    simp only [mem_filter,mem_univ,true_and,Fintype.mem_piFinset]
+    constructor
+    · intro h i
+      by_cases hi : i ∈ I
+      · simpa [T,hi] using h i hi
+      · simp [T,hi]
+    · intro h i hi
+      simpa [T,hi] using h i
+  rw [eq,Fintype.card_piFinset]
+  have each (i : Fin n) : (T i).card = if i ∈ I then 2 else 3 := by
+    by_cases hi : i ∈ I <;> simp [T,hi,card_erase_of_mem]
+  simp_rw [each]
+  rw [Finset.prod_ite]
+  have e1 : ((univ : Finset (Fin n)).filter fun i => i ∈ I) = I := by ext i; simp
+  have e2 : ((univ : Finset (Fin n)).filter fun i => i ∉ I) = univ \ I := by ext i; simp
+  rw [e1,e2,prod_const,prod_const,card_sdiff_of_subset (subset_univ _),card_univ,Fintype.card_fin]
+
+noncomputable def fiber (C : Finset (W n)) (I : Finset (Fin n)) (x : W n) : Finset (W n) :=
+  C.filter (Agree I x)
+
+/-- A fiber has its own box-count budget; no shortening equivalence or
+classification of small codes is required. -/
+theorem fiber_cap (h : Trifferent C) (I : Finset (Fin n)) (x : W n) :
+    ((fiber C I x).card : ℚ) ≤ 2 * (3/2:ℚ)^(n-I.card) := by
+  classical
+  let F := fiber C I x
+  have hF : Trifferent F := by
+    intro a ha b hb c hc ab ac bc
+    exact h a (mem_filter.mp ha).1 b (mem_filter.mp hb).1 c (mem_filter.mp hc).1 ab ac bc
+  have cap (q : W n) : ((box F q).card : ℚ) ≤
+      if (∀ i ∈ I, q i ≠ x i) then 2 else 0 := by
+    split_ifs with hq
+    · exact_mod_cast box_size hF q
+    · have eq : box F q = ∅ := by
+        rw [box,filter_eq_empty_iff]
+        intro y hy ha
+        have he : Agree I x y := (mem_filter.mp hy).2
+        exact hq (fun i hi hqi => ha i ((he i hi).symm.trans hqi.symm))
+      simp [eq]
+  have counted : (F.card : ℚ) * 2^n ≤ 2 * (2:ℚ)^I.card * 3^(n-I.card) := by
+    calc
+      _ = ∑ q, ((box F q).card : ℚ) := (incidence F).symm
+      _ ≤ ∑ q : W n, (if (∀ i ∈ I, q i ≠ x i) then (2:ℚ) else 0) :=
+        sum_le_sum fun q _ => cap q
+      _ = _ := by
+        rw [← sum_filter,sum_const,nsmul_eq_mul,prescribed_masks]
+        push_cast
+        ring
+  have kn : I.card ≤ n := by simpa using I.card_le_univ
+  have fact : (2:ℚ)^n = (2:ℚ)^I.card * 2^(n-I.card) := by
+    rw [← pow_add]
+    congr 1
+    omega
+  have cancel : (2:ℚ)^(n-I.card) * (3/2:ℚ)^(n-I.card) = 3^(n-I.card) := by
+    rw [← mul_pow]
+    norm_num
+  apply (mul_le_mul_iff_right₀ (pow_pos (by norm_num : (0:ℚ)<2) n)).mp
+  change (F.card : ℚ) * 2^n ≤ _
+  calc
+    _ ≤ _ := counted
+    _ = (2 * (3/2:ℚ)^(n-I.card)) * 2^n := by
+      rw [fact,← cancel]
+      ring
+
+/-- Count ordered distinct pairs by their first word, excluding the diagonal. -/
+theorem coll_fiber_sum (C : Finset (W n)) (I : Finset (Fin n)) :
+    coll C I = ∑ x ∈ C, (((fiber C I x).card : ℚ) - 1) := by
+  classical
+  unfold coll
+  apply sum_congr rfl
+  intro x hx
+  have he : C.filter (fun y => x ≠ y ∧ Agree I x y) = (fiber C I x).erase x := by
+    ext y
+    simp only [fiber,mem_filter,mem_erase]
+    tauto
+  have hmem : x ∈ fiber C I x := by
+    exact mem_filter.mpr ⟨hx,fun _ _ => rfl⟩
+  have hcard : 1 ≤ (fiber C I x).card := card_pos.mpr ⟨x,hmem⟩
+  rw [sum_boole,he,card_erase_of_mem hmem,Nat.cast_sub hcard,Nat.cast_one]
+
+theorem coll_diagonal_cap (C : Finset (W n)) (I : Finset (Fin n)) :
+    coll C I ≤ (C.card : ℚ)^2 - C.card := by
+  rw [coll_fiber_sum]
+  calc
+    _ ≤ ∑ _x ∈ C, ((C.card : ℚ)-1) := by
+      apply sum_le_sum
+      intro x _
+      have h : (fiber C I x).card ≤ C.card := card_filter_le _ _
+      exact sub_le_sub_right (by exact_mod_cast h) _
+    _ = _ := by rw [sum_const,nsmul_eq_mul]; ring
+
+theorem coll_shortened_cap (h : Trifferent C) (I : Finset (Fin n)) :
+    coll C I ≤ (C.card : ℚ) * (2*(3/2:ℚ)^(n-I.card)-1) := by
+  rw [coll_fiber_sum]
+  calc
+    _ ≤ ∑ _x ∈ C, (2*(3/2:ℚ)^(n-I.card)-1) :=
+      sum_le_sum fun x _ => sub_le_sub_right (fiber_cap h I x) _
+    _ = _ := by rw [sum_const,nsmul_eq_mul]
+
+/-- Partition the projection sum by cardinality. -/
+theorem sum_by_size (n : ℕ) (f : ℕ → ℚ) :
+    (∑ I : Finset (Fin n), f I.card) =
+      ∑ k ∈ range (n+1), (n.choose k : ℚ) * f k := by
+  classical
+  have hm (I : Finset (Fin n)) (_ : I ∈ (univ : Finset (Finset (Fin n)))) :
+      I.card ∈ range (n+1) := by
+    have h : I.card ≤ n := by simpa using I.card_le_univ
+    exact mem_range.mpr (by omega)
+  rw [← sum_fiberwise_of_maps_to' (g := fun I : Finset (Fin n) => I.card) hm f]
+  apply sum_congr rfl
+  intro k _
+  have eq : ((univ : Finset (Finset (Fin n))).filter fun I => I.card = k) =
+      (univ : Finset (Fin n)).powersetCard k := by
+    ext I
+    simp
+  rw [sum_const,nsmul_eq_mul,eq,card_powersetCard,card_univ,Fintype.card_fin]
+
+def fastChoose (n : ℕ) : ℕ → ℕ
+  | 0 => 1
+  | k+1 => fastChoose n k * (n-k) / (k+1)
+
+theorem fastChoose_eq (n k : ℕ) : fastChoose n k = n.choose k := by
+  induction k with
+  | zero => simp [fastChoose]
+  | succ k ih =>
+    rw [fastChoose,ih,← Nat.choose_succ_right_eq]
+    simp
+
+def cutoff (n : ℕ) : ℕ := n/3+1
+
+def aTerm (n k : ℕ) : ℚ :=
+  if k < 2 then (k:ℚ)-4 else if k < 4 then 0
+  else if k ≤ cutoff n then ((k:ℚ)-4)*(1/3:ℚ)^k else 0
+
+def bTerm (n k : ℕ) : ℚ :=
+  if k < 2 then 4-(k:ℚ) else if k < 4 then ((k:ℚ)-4)*(2*(3/2:ℚ)^(n-k)-1)
+  else if k ≤ cutoff n then 4-(k:ℚ) else 0
+
+/-- Use the diagonal bound for k=0,1, the shortened-fiber cap for k=2,3,
+the projection lower bound for 4≤k≤cutoff, and drop the nonnegative tail. -/
+theorem local_shortened (h : Trifferent C) (I : Finset (Fin n)) :
+    aTerm n I.card * (C.card : ℚ)^2 + bTerm n I.card * C.card ≤
+      ((I.card : ℚ)-4)*coll C I := by
+  unfold aTerm bTerm
+  by_cases h2 : I.card < 2
+  · rw [if_pos h2,if_pos h2]
+    have hneg : (I.card:ℚ)-4 ≤ 0 := by
+      have hh : (I.card:ℚ) < 2 := by exact_mod_cast h2
+      linarith
+    have H := mul_le_mul_of_nonpos_left (coll_diagonal_cap C I) hneg
+    nlinarith only [H]
+  · rw [if_neg h2,if_neg h2]
+    by_cases h4 : I.card < 4
+    · rw [if_pos h4,if_pos h4]
+      have hneg : (I.card:ℚ)-4 ≤ 0 := by
+        have hh : (I.card:ℚ) < 4 := by exact_mod_cast h4
+        linarith
+      have H := mul_le_mul_of_nonpos_left (coll_shortened_cap h I) hneg
+      nlinarith only [H]
+    · rw [if_neg h4,if_neg h4]
+      have hpos : 0 ≤ (I.card:ℚ)-4 := by
+        have hh : (4:ℚ) ≤ I.card := by exact_mod_cast (show 4 ≤ I.card by omega)
+        linarith
+      by_cases hk : I.card ≤ cutoff n
+      · rw [if_pos hk,if_pos hk]
+        have H := mul_le_mul_of_nonneg_left (projection C I) hpos
+        nlinarith only [H]
+      · rw [if_neg hk,if_neg hk]
+        simp only [zero_mul,zero_add]
+        exact mul_nonneg hpos (coll_range C I).1
+
+def accum (f : ℕ → ℚ) : ℕ → ℚ
+  | 0 => 0
+  | k+1 => accum f k + f k
+
+theorem accum_eq (f : ℕ → ℚ) (k : ℕ) : accum f k = ∑ i ∈ range k, f i := by
+  induction k with
+  | zero => simp [accum]
+  | succ k ih => rw [accum,ih,sum_range_succ]
+
+def qa (n : ℕ) : ℚ := accum (fun k => (fastChoose n k : ℚ)*aTerm n k) (n+1)
+def qb (n : ℕ) : ℚ := 8*2^n + accum (fun k => (fastChoose n k : ℚ)*bTerm n k) (n+1)
+def quadratic (n : ℕ) (m : ℚ) : ℚ := qa n*m^2 + qb n*m - 8*3^n
+
+/-- Actual trifferent codes satisfy the finite rational quadratic. -/
+theorem shortened_quadratic (h : Trifferent C) : quadratic n C.card ≤ 0 := by
+  have H := sum_le_sum (s := (univ : Finset (Finset (Fin n)))) fun I _ => local_shortened h I
+  rw [sum_by_size] at H
+  simp only [mul_add,← mul_assoc,sum_add_distrib,← sum_mul] at H
+  have ha : (∑ k ∈ range (n+1), (n.choose k : ℚ)*aTerm n k) = qa n := by
+    unfold qa
+    rw [accum_eq]
+    simp only [fastChoose_eq]
+  have hb : (∑ k ∈ range (n+1), (n.choose k : ℚ)*bTerm n k) = qb n-8*2^n := by
+    unfold qb
+    rw [accum_eq]
+    simp only [fastChoose_eq]
+    ring
+  rw [ha,hb] at H
+  have hd : 0 ≤ (deviation C : ℚ) := by exact_mod_cast deviation_nonneg C
+  unfold quadratic
+  linarith only [H,signed_moment h,hd]
+
+def thresholdLo : ℕ → ℕ
+  | 23 => 13238
+  | 24 => 19439
+  | 25 => 28569
+  | 26 => 42021
+  | 27 => 61853
+  | 28 => 91107
+  | 29 => 134284
+  | 30 => 198040
+  | 31 => 292229
+  | 32 => 431440
+  | 33 => 637279
+  | 34 => 941756
+  | 35 => 1392308
+  | 36 => 2059250
+  | 37 => 3046848
+  | 38 => 4509736
+  | _ => 0
+
+set_option maxHeartbeats 8000000 in
+set_option maxRecDepth 100000 in
+theorem middle_guards (n : ℕ) (hn : 23 ≤ n) (hn' : n ≤ 38) :
+    (n:ℚ)*(((thresholdLo n-1:ℕ):ℚ)*(2/3:ℚ)^n)^2 < 32 ∧
+    0 ≤ qa n ∧ 0 ≤ 2*qa n*thresholdLo n + qb n ∧
+    0 < quadratic n (thresholdLo n) := by
+  interval_cases n <;> decide +kernel
+
+theorem strict_shortened_middle (h : Trifferent C) (hn : 23 ≤ n) (hn' : n ≤ 38) :
+    (n:ℚ)*density C^2 < 32 := by
+  obtain ⟨hl,ha,hb,hq⟩ := middle_guards n hn hn'
+  by_contra! bad
+  have hm : thresholdLo n ≤ C.card := by
+    by_contra! e
+    have hcard : (C.card:ℚ) ≤ ((thresholdLo n-1:ℕ):ℚ) := by
+      exact_mod_cast (show C.card ≤ thresholdLo n-1 by omega)
+    have hd : density C ≤ ((thresholdLo n-1:ℕ):ℚ)*(2/3:ℚ)^n :=
+      mul_le_mul_of_nonneg_right hcard (pow_nonneg (by norm_num) n)
+    have H := mul_le_mul_of_nonneg_left
+      (pow_le_pow_left₀ (density_bounds h).1 hd 2) (Nat.cast_nonneg (α := ℚ) n)
+    exact (not_lt_of_ge bad) (H.trans_lt hl)
+  have hmR : (thresholdLo n:ℚ) ≤ C.card := by exact_mod_cast hm
+  have eq : quadratic n (C.card:ℚ) = quadratic n (thresholdLo n) +
+      ((C.card:ℚ)-thresholdLo n)*(2*qa n*thresholdLo n + qb n) +
+      qa n*((C.card:ℚ)-thresholdLo n)^2 := by unfold quadratic; ring
+  have hh : 0 < quadratic n (C.card:ℚ) := by
+    rw [eq]
+    exact add_pos_of_pos_of_nonneg (add_pos_of_pos_of_nonneg hq
+      (mul_nonneg (sub_nonneg.mpr hmR) hb)) (mul_nonneg ha (sq_nonneg _))
+  exact (not_lt_of_ge (shortened_quadratic h)) hh
+
+theorem strict_shortened (h : Trifferent C) (hn : 23 ≤ n) : (n:ℚ)*density C^2 < 32 := by
+  by_cases h39 : 39 ≤ n
+  · exact strict_size h h39
+  · exact strict_shortened_middle h hn (by omega)
+
+end Contact399
+
+namespace Trifference
+
+/-- The strict leading bound for every unrestricted ternary trifferent
+code of length at least 23. -/
+theorem four_sqrt_two_23 (n : ℕ) (hn : 23 ≤ n) (C : Finset (Fin n → Fin 3))
+    (h : ∀ x ∈ C, ∀ y ∈ C, ∀ z ∈ C, x ≠ y → x ≠ z → y ≠ z →
+      ∃ i, x i ≠ y i ∧ x i ≠ z i ∧ y i ≠ z i) :
+    Real.sqrt n * (C.card * (2/3:ℝ)^n) < 4 * Real.sqrt 2 := by
+  have q := Contact399.strict_shortened (C := C) h hn
+  unfold Contact399.density at q
+  have qr := (Rat.cast_lt (K := ℝ)).mpr q
+  push_cast at qr
+  by_contra! bad
+  have b := pow_le_pow_left₀ (mul_nonneg (by norm_num : (0:ℝ) ≤ 4) (Real.sqrt_nonneg _)) bad 2
+  rw [mul_pow,mul_pow,Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2),
+    Real.sq_sqrt (Nat.cast_nonneg n)] at b
+  linarith only [b,qr]
+
+end Trifference
+
+#print axioms Contact399.prescribed_masks
+#print axioms Contact399.fiber_cap
+#print axioms Contact399.coll_fiber_sum
+#print axioms Contact399.coll_shortened_cap
+#print axioms Contact399.sum_by_size
+#print axioms Contact399.shortened_quadratic
+#print axioms Contact399.middle_guards
+#print axioms Contact399.strict_shortened
+#print axioms Trifference.four_sqrt_two_23
