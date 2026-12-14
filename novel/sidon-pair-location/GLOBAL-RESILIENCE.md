@@ -15,3 +15,11 @@ For a cubic-scale sparse maximal Sidon set A subset [1,N] with k<=K*N^(1/3), n=N
 #340 remains open: https://www.erdosproblems.com/340. The actual growth question needs a greedy-specific collision/overshoot saving on forward slots. In a greedy gap [a_k+1,a_{k+1}-1], every point is blocked by the prefix and no midpoint can occur. Our exact forward ledger charges all collision multiplicities once, and the quantile bound shows long cubic-scale gaps have many low-cost repairs after common deletion. This is a structural constraint on hypothetical large gaps, not a contradiction: the greedy rule does not allow deletions. The missing step is a greedy-specific theorem forcing overlap or overshoot of almost all forward slots, to reduce the number of distinct blocked locations to k^(2+o(1)). We do not replace that with the resilience theorem.
 
 The finite implementation uses lists (cardinal statements are read with duplicate-free sets), core Lean 4.36.0, and imports the exact insertion criterion from MatchingRepair. A separate checker exhausts small Sidon sets, candidate lists, and deletion subsets against the bound. All named transitive axiom reports are checked. No external submission.
+
+## Exterior sharpening and exact robust-blocking wall
+
+For X entirely above A, the midpoint is impossible, so a candidate with M(x)<=t needs at most t old labels removed. The same common-deletion proof now gives
+
+    6(t+1)|X|+k <= k^3+6(t+1)q^t R,
+
+with D length <= ts, k<=qs and R individual extensions. In particular, if every candidate resists every deletion of at most t old labels, then 6(t+1)|X|+k<=k^3. A greedy gap only provides the t=0 hypothesis. Uniform robust blocking for t about k^(1-o(1)) would give a quadratic-scale bound on a single exterior gap; this is NOT established for greedy prefixes, and even a bound on individual gaps does not by itself give a quadratic bound on a_k. The exact theorem is a quantitative way to measure the missing hypothesis rather than a proof of it. No claim of asymptotic improvement for #340.

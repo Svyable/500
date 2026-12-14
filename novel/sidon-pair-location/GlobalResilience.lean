@@ -490,6 +490,69 @@ theorem global_resilience {A X : List Nat} (hA : IsSidon A) (hnd : A.Nodup)
   exact ⟨D,hDA,hDt,Nat.le_trans (low_candidate_count A X t)
     (Nat.add_le_add_left hmul _)⟩
 
+
+/-- Stronger exterior resilience: the absence of a midpoint saves one
+label per candidate. Both the exact forward budget and the common
+deletion guarantee hold in one unconditional statement. -/
+theorem forward_resilience {A X : List Nat} (hA : IsSidon A) (hnd : A.Nodup)
+    (hs : A.Pairwise (· < ·)) (hX : X.Nodup)
+    (hside : ∀ x ∈ X, ∀ a ∈ A, a < x) (q s t : Nat)
+    (hq : 0 < q) (hsize : A.length ≤ q*s) :
+    ∃ D : List Nat, D ⊆ A ∧ D.length ≤ t*s ∧
+      6*((t+1)*X.length)+A.length ≤ A.length^3 +
+        6*((t+1)*(q^t*(X.filter fun x => checkSidon (x :: remaining A D)).length)) := by
+  let G := lowCandidates A X (t+1)
+  have hG (x : Nat) (h : x ∈ G) :
+      x ∈ X ∧ (collisions A x).length < t+1 := by
+    simpa [G,lowCandidates] using h
+  obtain ⟨D,hDA,hDt,hcount⟩ := common_deletion (X := G) hnd
+    (fun x hxG h => Nat.lt_irrefl x (hside x (hG x hxG).1 x h))
+    q s t hq hsize (by
+      intro x hxG
+      obtain ⟨D,hDA,hD,hR⟩ := short_forward_repair hA (hside x (hG x hxG).1)
+      exact ⟨D,hDA,by have := (hG x hxG).2; omega,hR⟩)
+  have hmono : (G.filter fun x => checkSidon (x :: remaining A D)).length ≤
+      (X.filter fun x => checkSidon (x :: remaining A D)).length :=
+    filter_bound_sublist X G List.filter_sublist _
+  have hcount' := Nat.le_trans hcount (Nat.mul_le_mul_left (q^t) hmono)
+  have hmul := Nat.mul_le_mul_left (t+1) hcount'
+  have hquant := Nat.le_trans (low_candidate_count A X (t+1))
+    (Nat.add_le_add_left hmul (collisionMass A X))
+  have h6 := Nat.mul_le_mul_left 6 hquant
+  rw [Nat.mul_add] at h6
+  have hmass := forward_collision_mass A X hs hX hside
+  exact ⟨D,hDA,hDt,by omega⟩
+
+private theorem uniform_mass_lower {α : Type} (X : List α) (f : α → Nat) (t : Nat)
+    (h : ∀ x ∈ X, t ≤ f x) : t*X.length ≤ (X.map f).sum := by
+  induction X with
+  | nil => simp
+  | cons x X ih =>
+    have hx := h x List.mem_cons_self
+    have ht := ih (fun y hy => h y (List.mem_cons_of_mem _ hy))
+    simp only [List.length_cons,List.map_cons,List.sum_cons,Nat.mul_succ]
+    omega
+
+/-- A robustly blocked exterior interval must pay (t+1) collision
+certificates per candidate. This is a precise necessary bound for any
+attempt to improve the greedy exponent via local repair stability. -/
+theorem forward_robust_bound {A X : List Nat} (hA : IsSidon A)
+    (hs : A.Pairwise (· < ·)) (hX : X.Nodup)
+    (hside : ∀ x ∈ X, ∀ a ∈ A, a < x) (t : Nat)
+    (hrobust : ∀ x ∈ X, ∀ D : List Nat, D ⊆ A → D.length ≤ t →
+      ¬ IsSidon (x :: remaining A D)) :
+    6*((t+1)*X.length)+A.length ≤ A.length^3 := by
+  have hM (x : Nat) (hx : x ∈ X) : t+1 ≤ (collisions A x).length := by
+    obtain ⟨D,hDA,hD,hR⟩ := short_forward_repair hA (hside x hx)
+    by_cases h : t+1 ≤ (collisions A x).length
+    · exact h
+    · exact (hrobust x hx D hDA (by omega) hR).elim
+  have hm := uniform_mass_lower X (fun x => (collisions A x).length) (t+1) hM
+  change (t+1)*X.length ≤ collisionMass A X at hm
+  have h6 := Nat.mul_le_mul_left 6 hm
+  have hb := forward_collision_mass A X hs hX hside
+  omega
+
 #print axioms ledger_nodup
 #print axioms global_collision_mass
 #print axioms forward_slots_count
@@ -500,5 +563,7 @@ theorem global_resilience {A X : List Nat} (hA : IsSidon A) (hnd : A.Nodup)
 #print axioms exists_blocks
 #print axioms common_deletion
 #print axioms global_resilience
+#print axioms forward_resilience
+#print axioms forward_robust_bound
 
 end SidonInsertionRepair
