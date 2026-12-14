@@ -40,7 +40,7 @@ lemma erased (R : Board I) (i x z : I) :
   by_cases h : r=i
   · subst r
     have e : (act i x z R i).symm z = (R i).symm x := by
-      apply Equiv.symm_apply_eq.mpr
+      apply (act i x z R i).symm_apply_eq.mpr
       simp [act]
     rw [e]
     simp only [put,arr,act,ite_true,true_and,Perm.mul_apply,swap_apply_def,
@@ -96,13 +96,19 @@ lemma balance (P : Raw I → Raw I → Prop) {x z : I} (xz : x ≠ z) :
     rw [sum_comm]
     have w := congrArg (fun t : ℤ => t * sg ℤ C)
       (ward (fun A => if Q A (arr C) then 1 else 0) uv)
-    simpa only [variation,left,arr,ite_and,mul_sum,sum_mul,mul_ite,ite_mul,
-      mul_zero,zero_mul,mul_one] using w
+    simp only [mul_sum,sum_mul,zero_mul] at w
+    refine Eq.trans ?_ w
+    refine sum_congr rfl fun R _ => sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
+    unfold variation left
+    change (if R i j = v ∧ Q (put (arr R) i j u) (arr C) then _ else _) = _
+    split_ifs <;> simp_all
   rw [vanish P xz,← vanish (fun B A => P A B) xz.symm,sum_comm]
   refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
   unfold test
   rw [sum_comm]
-  simp only [left,right,mul_comm]
+  refine sum_congr rfl fun R _ => sum_congr rfl fun C _ => ?_
+  unfold left right
+  split_ifs <;> simp_all [mul_comm]
 
 end PrimeRota.Ward
 #print axioms PrimeRota.Ward.balance
