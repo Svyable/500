@@ -1,5 +1,9 @@
-import FourierBlockers
-import Mathlib.Data.Finset.Powerset
+module
+
+public import FourierBlockers
+public import Mathlib.Data.Finset.Powerset
+
+@[expose] public section
 
 namespace RotaVetoLeap
 open Finset

@@ -1,8 +1,12 @@
-import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Ring
+module
+
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.Tactic.FinCases
+public import Mathlib.Tactic.LinearCombination
+public import Mathlib.Tactic.NormNum
+public import Mathlib.Tactic.Ring
+
+@[expose] public section
 
 namespace RotaVetoLeap
 
@@ -52,124 +56,124 @@ theorem three_blocker_det {K : Type*} [Field K] {w : K}
   have n3 := mul_ne_zero h3 wn2
   have n4 := mul_ne_zero h3 wd
   fin_cases a <;> fin_cases b <;> fin_cases c <;>
-    (try norm_num [Fin.lt_def] at hab) <;> (try norm_num [Fin.lt_def] at hbc)
+    norm_num [Fin.lt_def] at hab <;> norm_num [Fin.lt_def] at hbc
   · change (rows w 0 1 2).det ≠ 0
     have e : (rows w 0 1 2).det = 3 * w := by
-      simp [rows, blocker, Matrix.det_fin_three] <;>
+      simp [rows, blocker, Matrix.det_fin_three];
         linear_combination ((-2 : K) * w + (1 : K) * w ^ 2) * h
     rw [e]
     exact n1
   · change (rows w 0 1 3).det ≠ 0
     have e : (rows w 0 1 3).det = -(3 * (1 + w)) := by
-      simp [rows, blocker, Matrix.det_fin_three] <;>
+      simp [rows, blocker, Matrix.det_fin_three];
         linear_combination ((3 : K) + (-1 : K) * w) * h
     rw [e]
     exact neg_ne_zero.mpr n2
   · change (rows w 0 1 4).det ≠ 0
     have e : (rows w 0 1 4).det = 3 * (1 + w) := by
-      simp [rows, blocker, Matrix.det_fin_three] <;>
+      simp [rows, blocker, Matrix.det_fin_three];
         linear_combination ((-3 : K) + (1 : K) * w) * h
     rw [e]
     exact n2
   · change (rows w 0 1 5).det ≠ 0
     have e : (rows w 0 1 5).det = -(3 * w) := by
-      simp [rows, blocker, Matrix.det_fin_three] <;>
+      simp [rows, blocker, Matrix.det_fin_three];
         linear_combination ((2 : K) * w + (-1 : K) * w ^ 2) * h
     rw [e]
     exact neg_ne_zero.mpr n1
   · change (rows w 0 2 3).det ≠ 0
     have e : (rows w 0 2 3).det = -(3 * (1 + w)) := by
-      simp [rows, blocker, Matrix.det_fin_three] <;>
+      simp [rows, blocker, Matrix.det_fin_three];
         linear_combination ((2 : K) + (1 : K) * w + (-1 : K) * w ^ 2) * h
     rw [e]
     exact neg_ne_zero.mpr n2
   · change (rows w 0 2 4).det ≠ 0
     have e : (rows w 0 2 4).det = -(3 * w) := by
-      simp [rows, blocker, Matrix.det_fin_three] <;>
+      simp [rows, blocker, Matrix.det_fin_three];
         linear_combination ((2 : K) * w + (-1 : K) * w ^ 2) * h
     rw [e]
     exact neg_ne_zero.mpr n1
   · change (rows w 0 2 5).det ≠ 0
     have e : (rows w 0 2 5).det = -(3 * (1 + w)) := by
-      simp [rows, blocker, Matrix.det_fin_three] <;>
+      simp [rows, blocker, Matrix.det_fin_three];
         linear_combination ((2 : K) + (1 : K) * w + (-1 : K) * w ^ 2) * h
     rw [e]
     exact neg_ne_zero.mpr n2
   · change (rows w 0 3 4).det ≠ 0
     have e : (rows w 0 3 4).det = 3 * (2 + w) := by
-      simp [rows, blocker, Matrix.det_fin_three] <;>
+      simp [rows, blocker, Matrix.det_fin_three];
         linear_combination ((-5 : K) + (2 : K) * w) * h
     rw [e]
     exact n3
   · change (rows w 0 3 5).det ≠ 0
     have e : (rows w 0 3 5).det = -(3 * w) := by
-      simp [rows, blocker, Matrix.det_fin_three] <;>
+      simp [rows, blocker, Matrix.det_fin_three];
         linear_combination ((2 : K) * w + (-1 : K) * w ^ 2) * h
     rw [e]
     exact neg_ne_zero.mpr n1
   · change (rows w 0 4 5).det ≠ 0
     have e : (rows w 0 4 5).det = -(3 * (1 + w)) := by
-      simp [rows, blocker, Matrix.det_fin_three] <;>
+      simp [rows, blocker, Matrix.det_fin_three];
         linear_combination ((2 : K) + (1 : K) * w + (-1 : K) * w ^ 2) * h
     rw [e]
     exact neg_ne_zero.mpr n2
   · change (rows w 1 2 3).det ≠ 0
     have e : (rows w 1 2 3).det = 3 * w := by
-      simp [rows, blocker, Matrix.det_fin_three] <;>
+      simp [rows, blocker, Matrix.det_fin_three];
         linear_combination ((-1 : K)) * h
     rw [e]
     exact n1
   · change (rows w 1 2 4).det ≠ 0
     have e : (rows w 1 2 4).det = -(3 * (1 + w)) := by
-      simp [rows, blocker, Matrix.det_fin_three] <;>
+      simp [rows, blocker, Matrix.det_fin_three];
         linear_combination ((3 : K) + (-1 : K) * w) * h
     rw [e]
     exact neg_ne_zero.mpr n2
   · change (rows w 1 2 5).det ≠ 0
     have e : (rows w 1 2 5).det = 3 * (w - 1) := by
-      simp [rows, blocker, Matrix.det_fin_three] <;>
+      simp [rows, blocker, Matrix.det_fin_three];
         linear_combination ((2 : K) + (-3 : K) * w + (1 : K) * w ^ 2) * h
     rw [e]
     exact n4
   · change (rows w 1 3 4).det ≠ 0
     have e : (rows w 1 3 4).det = -(3 * w) := by
-      simp [rows, blocker, Matrix.det_fin_three] <;>
+      simp [rows, blocker, Matrix.det_fin_three];
         linear_combination ((1 : K)) * h
     rw [e]
     exact neg_ne_zero.mpr n1
   · change (rows w 1 3 5).det ≠ 0
     have e : (rows w 1 3 5).det = -(3 * (1 + w)) := by
-      simp [rows, blocker, Matrix.det_fin_three] <;>
+      simp [rows, blocker, Matrix.det_fin_three];
         linear_combination ((3 : K) + (-1 : K) * w) * h
     rw [e]
     exact neg_ne_zero.mpr n2
   · change (rows w 1 4 5).det ≠ 0
     have e : (rows w 1 4 5).det = 3 * w := by
-      simp [rows, blocker, Matrix.det_fin_three] <;>
+      simp [rows, blocker, Matrix.det_fin_three];
         linear_combination ((-1 : K)) * h
     rw [e]
     exact n1
   · change (rows w 2 3 4).det ≠ 0
     have e : (rows w 2 3 4).det = 3 * (1 + w) := by
-      simp [rows, blocker, Matrix.det_fin_three] <;>
+      simp [rows, blocker, Matrix.det_fin_three];
         linear_combination ((-3 : K) + (1 : K) * w) * h
     rw [e]
     exact n2
   · change (rows w 2 3 5).det ≠ 0
     have e : (rows w 2 3 5).det = -(3 * w) := by
-      simp [rows, blocker, Matrix.det_fin_three] <;>
+      simp [rows, blocker, Matrix.det_fin_three];
         linear_combination ((2 : K) * w + (-1 : K) * w ^ 2) * h
     rw [e]
     exact neg_ne_zero.mpr n1
   · change (rows w 2 4 5).det ≠ 0
     have e : (rows w 2 4 5).det = -(3 * w) := by
-      simp [rows, blocker, Matrix.det_fin_three] <;>
+      simp [rows, blocker, Matrix.det_fin_three];
         linear_combination ((2 : K) * w + (-1 : K) * w ^ 2) * h
     rw [e]
     exact neg_ne_zero.mpr n1
   · change (rows w 3 4 5).det ≠ 0
     have e : (rows w 3 4 5).det = 3 * (1 + w) := by
-      simp [rows, blocker, Matrix.det_fin_three] <;>
+      simp [rows, blocker, Matrix.det_fin_three];
         linear_combination ((-3 : K) + (1 : K) * w) * h
     rw [e]
     exact n2
@@ -203,28 +207,28 @@ theorem blocker_kills_column {K : Type*} [Field K] {w : K}
   · change (column w (Matrix.of fun _ => blocker w 1) 1 2 0).det = 0
     simp [column, fourier, place, blocker, Matrix.det_fin_three, Matrix.of_apply]
   · change (column w (Matrix.of fun _ => blocker w 2) 2 0 0).det = 0
-    simp [column, fourier, place, blocker, Matrix.det_fin_three, Matrix.of_apply] <;>
+    simp [column, fourier, place, blocker, Matrix.det_fin_three, Matrix.of_apply];
       linear_combination ((1 : K) * w + (-1 : K) * w ^ 2) * h
   · change (column w (Matrix.of fun _ => blocker w 2) 2 1 0).det = 0
     simp [column, fourier, place, blocker, Matrix.det_fin_three, Matrix.of_apply]
   · change (column w (Matrix.of fun _ => blocker w 2) 2 2 0).det = 0
     simp [column, fourier, place, blocker, Matrix.det_fin_three, Matrix.of_apply]
   · change (column w (Matrix.of fun _ => blocker w 3) 3 0 0).det = 0
-    simp [column, fourier, place, blocker, Matrix.det_fin_three, Matrix.of_apply] <;>
+    simp [column, fourier, place, blocker, Matrix.det_fin_three, Matrix.of_apply];
       ring
   · change (column w (Matrix.of fun _ => blocker w 3) 3 1 0).det = 0
     simp [column, fourier, place, blocker, Matrix.det_fin_three, Matrix.of_apply]
   · change (column w (Matrix.of fun _ => blocker w 3) 3 2 0).det = 0
     simp [column, fourier, place, blocker, Matrix.det_fin_three, Matrix.of_apply]
   · change (column w (Matrix.of fun _ => blocker w 4) 4 0 0).det = 0
-    simp [column, fourier, place, blocker, Matrix.det_fin_three, Matrix.of_apply] <;>
+    simp [column, fourier, place, blocker, Matrix.det_fin_three, Matrix.of_apply];
       ring
   · change (column w (Matrix.of fun _ => blocker w 4) 4 1 0).det = 0
     simp [column, fourier, place, blocker, Matrix.det_fin_three, Matrix.of_apply]
   · change (column w (Matrix.of fun _ => blocker w 4) 4 2 0).det = 0
     simp [column, fourier, place, blocker, Matrix.det_fin_three, Matrix.of_apply]
   · change (column w (Matrix.of fun _ => blocker w 5) 5 0 0).det = 0
-    simp [column, fourier, place, blocker, Matrix.det_fin_three, Matrix.of_apply] <;>
+    simp [column, fourier, place, blocker, Matrix.det_fin_three, Matrix.of_apply];
       linear_combination ((-1 : K) * w + (1 : K) * w ^ 2) * h
   · change (column w (Matrix.of fun _ => blocker w 5) 5 1 0).det = 0
     simp [column, fourier, place, blocker, Matrix.det_fin_three, Matrix.of_apply]
