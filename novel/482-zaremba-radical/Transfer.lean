@@ -1410,4 +1410,54 @@ theorem height_upper {B L n : ℕ} (sq : q = L*L) (power : q = 2^n) (hl : 2 ≤ 
     · rw [s] at e; rw [e]; exact small.1
     · rw [s,neg_mul,neg_eq_iff_eq_neg] at e; rw [e]; exact small.2
 
+
+/-- A sharp input with a height window of order sqrt(q) for reaching digit five.
+Here the input alphabet grows with q, unlike the fixed-alphabet obstruction. -/
+theorem square_escape {L n : ℕ} (sq : q = L*L) (power : q = 2^n) (hl : 4 ≤ L) :
+    ∃ k A : ℕ, 2 ≤ k ∧ q = 2*(k+2)-2 ∧ 0 < A ∧ A < 2*q ∧ A.Coprime (2*q) ∧
+      (∀ d ∈ quotients (2*q) A, d ≤ k) ∧ A%q = 1 ∧ quotients q (A%q) = [q] ∧
+      (∃ B : ℕ, 0 < B ∧ B < q ∧ B.Coprime q ∧ (∀ d ∈ quotients q B, d ≤ 5) ∧
+        Menu (6*L) (↑(A%q)) (B : ZMod q)) ∧
+      ∀ C B : ℕ, 0 < B → B < q → B.Coprime q → (∀ d ∈ quotients q B, d ≤ 5) →
+        Menu C (↑(A%q)) (B : ZMod q) → q < 28*C*C := by
+  have hq : 16 ≤ q := by rw [sq]; exact Nat.mul_le_mul hl hl
+  have div : 2 ∣ q := by
+    cases n with
+    | zero => simp at power; omega
+    | succ n => rw [power,pow_succ]; exact Nat.dvd_mul_left _ _
+  obtain ⟨m,hm⟩ := div
+  let k := m-1
+  have hk : 2 ≤ k := by unfold k; omega
+  obtain ⟨q',A,e,_,a,b,c,d,w⟩ := residue_attained k 2 hk le_rfl (by omega)
+  have qe : q' = q := by unfold k at e; omega
+  subst q'
+  have u : A%q = 1 := by
+    have co := c.of_dvd_right (Nat.dvd_mul_left q 2)
+    have h : (A%q).Coprime q := by
+      unfold Nat.Coprime
+      rw [← Nat.gcd_rec]
+      exact co.symm
+    have p : 0 < A%q := by
+      by_contra! z
+      rw [show A%q=0 by omega,Nat.coprime_zero_left] at h
+      omega
+    have ww := w
+    rw [quotients,ite_eq_right p.ne'] at ww
+    have f := (List.cons.inj ww).1
+    have g := Nat.div_mul_le_self q (A%q)
+    rw [f] at g
+    have : A%q ≤ 1 := Nat.le_of_mul_le_mul_left (by rw [mul_one]; exact g) (by omega : 0 < q)
+    omega
+  refine ⟨k,A,hk,e,a,b,c,d,u,w,?_,?_⟩
+  · have h : Bound q 5 := by
+      rw [power]
+      simpa using two_three n 0 (by rw [pow_zero,mul_one,← power]; omega)
+    obtain ⟨B,p,l,co,ds⟩ := h
+    exact ⟨B,p,l,co,ds,height_upper sq power (by omega) p l co ds _⟩
+  · intro C B p l co ds menu
+    rw [u,Nat.cast_one] at menu
+    have z := height_lower (by omega : 2 ≤ q) p l co ds menu
+    convert z using 1
+    ring
+
 end ProofAtlas500.Transfer
