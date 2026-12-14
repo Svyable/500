@@ -12,20 +12,21 @@ variable {K : Type*} [Field K] [CharP K p]
 whose fourfold count is 1 must occupy strictly more than half the index set. -/
 theorem quarter_fiber_large (h : 5 ≤ p) (hp4 : p % 4 = 1) (c : ℕ)
     (hc : c ≤ p+1) (hf : (4:K) * (c:K) = 1) : p+1 < 2*c := by
-  have castEq : ((4*c : ℕ) : K) = ((1 : ℕ) : K) := by
-    simpa only [Nat.cast_mul,Nat.cast_ofNat,Nat.cast_one] using hf
-  have hm := (CharP.cast_eq_iff_mod_eq K p).mp castEq
-  rw [Nat.mod_eq_of_lt (show 1 < p by omega)] at hm
-  let q := (4*c)/p
-  have eq := Nat.mod_add_div (4*c) p
-  rw [hm] at eq
-  change 1 + p*q = 4*c at eq
-  have hq : q ≤ 4 := by
+  have pos : 1 ≤ 4*c := by
     by_contra! bad
-    have mul := Nat.mul_le_mul_left p (show 5 ≤ q by omega)
+    have z : c = 0 := by omega
+    simp [z] at hf
+  have d : p ∣ 4*c-1 := by
+    rw [← CharP.cast_eq_zero_iff K p,Nat.cast_sub pos,Nat.cast_mul,Nat.cast_ofNat,
+      Nat.cast_one,hf,sub_self]
+  obtain ⟨q,hq⟩ := d
+  have eq : 4*c = p*q+1 := by omega
+  have lim : q < 5 := by
+    by_contra! bad
+    have mul := Nat.mul_le_mul_left p bad
     omega
-  have cases : q = 0 ∨ q = 1 ∨ q = 2 ∨ q = 3 ∨ q = 4 := by omega
-  rcases cases with e|e|e|e|e <;> rw [e] at eq <;> omega
+  rcases (show q = 0 ∨ q = 1 ∨ q = 2 ∨ q = 3 ∨ q = 4 by omega) with
+    rfl|rfl|rfl|rfl|rfl <;> omega
 
 variable [hp : Fact p.Prime]
 local notation "D" => Option (ZMod p)
@@ -107,8 +108,8 @@ theorem flat_mod4_scores (h : 5 ≤ p) (hp4 : p % 4 = 1) {a b : D} (ab : a ≠ b
   exact flat_sign_impossible_mod4 h hp4 by' flat
     (small_flat_support_rigidity h ab nb by' flat few).2
 
-/-- Transport a certified score lower bound to the actual online game. -/
 omit [CharP K p] in
+/-- Transport a certified score lower bound to the actual online game. -/
 lemma veto_from_score_bound (h : 2 ≤ p) {a b : D} (ab : a ≠ b)
     (A B : Matrix D D K) (ha : A.det ≠ 0)
     (ban : Finset (Perm D))
@@ -120,15 +121,15 @@ lemma veto_from_score_bound (h : 2 ≤ p) {a b : D} (ab : a ≠ b)
   obtain ⟨r,hr,avoid⟩ := exists_mem_notMem_of_card_lt_card small
   have q := transport _ _ ab _ _ _ ha (mem_filter.mp hr).2
   refine ⟨r,avoid,play (p-1) ?_ ?_⟩
-  · simp [ab.symm,ZMod.card]
+  · simp [ab,ZMod.card]
     omega
   · unfold ready
     convert q using 2
     funext i j
     by_cases ia : i = a
-    · subst i; simp [couple,ab.symm]
-    by_cases ib : i = b
     · subst i; simp [couple,ab]
+    by_cases ib : i = b
+    · subst i; simp [couple,ab.symm]
     simp [couple,ia,ib]
 
 /-- Flat prime-successor transition: at most 2p−2 entire second permutations
