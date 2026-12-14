@@ -35,7 +35,7 @@ theorem amplify {a b h k t : ℕ} (hh : 0 < h)
     (2*h)*(a*k) + k ≤ (2*h)*(a*(m*h+h)) + (m*h+h) :=
       Nat.add_le_add (Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ he)) he
     _ = (2*h)*(m*(a*h)) + h*m + (((2*h)*a)*h+h) := by
-      rw [Nat.mul_add a, Nat.mul_add (2*h)]
+      rw [Nat.mul_add a, Nat.mul_add (2*h), Nat.mul_comm m h]
       ac_rfl
     _ < (2*h)*(m*(a*h)) + h*m + h*m := by omega
     _ = (2*h)*(m*(a*h+1)) := by
@@ -84,12 +84,13 @@ theorem rate_iff (e : ℕ → ℕ) (growth : ∀ b, ∃ L, ∀ k ≥ L, b ≤ e 
       have h := hno (x+startAt N w i+v) (by unfold startAt; omega)
       have hempty : ∀ f, toll ∅ f = 0 := fun f => by simp [toll]
       rw [hempty,zero_add]
-      simpa only [bad, Nat.add_assoc] using h
+      simpa only [bad, Nat.add_assoc] using Nat.succ_le_of_lt h
     have hsum := sum_le_sum low
     rw [← Finset.mul_sum] at hsum
     replace hsum := hsum.trans (Nat.mul_le_mul_left b (packed_toll hi N T hs bad))
     rw [sum_const,Nat.nsmul_eq_mul,hT] at hsum
-    have hlarge : B < k/J.card := (Nat.le_div_iff_mul_le hpos).mpr (by omega)
+    have hlarge : B < k/J.card := (Nat.le_div_iff_mul_le hpos).mpr
+      ((le_max_right _ _).trans ((le_max_right _ _).trans hk))
     exact hx.not_gt (amplify hpos hlarge hsum)
   · intro tail d L
     refine ⟨L,le_rfl,?_⟩
