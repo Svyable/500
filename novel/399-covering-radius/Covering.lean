@@ -52,7 +52,7 @@ theorem packed_sound {C : List Nat} {k h p : Nat}
     | zero =>
       have hi := hc.1.1
       have he : C.getD (p % 32) 0 = C[p % 32]'hi := by
-        simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]
+        rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]
       have hm : C.getD (p % 32) 0 ∈ C := by
         rw [he]
         exact List.getElem_mem hi
@@ -118,9 +118,22 @@ theorem cover_moment_contra {C K : List Nat} {H : Nat}
   have h := hm _ hmemb
   omega
 
+
+/-- Transport covering along a change of coordinates/symbols represented
+by its forward map and the inverse map on masks. The agreement identity
+is the precise condition required of the isometry. -/
+theorem cover_transport {K L : List Nat} (hk : Covers K) (f g : Nat → Nat)
+    (hf : ∀ w ∈ K, f w ∈ L) (hg : ∀ h < 19683, g h < 19683)
+    (he : ∀ w ∈ K, ∀ h < 19683, hits 9 (f w) h = hits 9 w (g h)) :
+    Covers L := by
+  intro h hh
+  obtain ⟨w,hw,hhit⟩ := hk (g h) (hg h hh)
+  exact ⟨f w,hf w hw,by rw [he w hw h hh]; exact hhit⟩
+
 end Cover399
 
 #print axioms Cover399.packed_sound
 #print axioms Cover399.blocks_cover
 #print axioms Cover399.cover_forces_five
 #print axioms Cover399.cover_moment_contra
+#print axioms Cover399.cover_transport
