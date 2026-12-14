@@ -8,18 +8,29 @@ local notation "D" => Option (ZMod p)
 variable {K : Type*} [Field K] [CharP K p]
 set_option maxHeartbeats 4000000
 
-theorem sparse_scores (h : 2 < p) {a b : D} (ab : a ≠ b)
+theorem concentration_scores (h : 2 < p) {a b : D} (ab : a ≠ b)
     {B Y : Matrix D D K} (nb : B.det ≠ 0) (by' : B * Y = 1)
-    (x : D) (s : ℕ) (hs : s ≤ 2*(p/4))
-    (zeros : s ≤ (univ.filter (fun i => B x i * Y i x = 0)).card) :
+    (s : ℕ) (hs : s ≤ 2*(p/4))
+    (spread : ∀ t : K, t ≠ 0 → ∃ x : D, s ≤ (univ.filter (fun i => B x i * Y i x ≠ t)).card) :
     s * (p/4) ≤ (univ.filter (fun r : Perm D => placed (couple a b 1 B r) ≠ 0)).card := by
   let S := univ.filter (fun r : Perm D => placed (couple a b 1 B r) ≠ 0)
-  let d := fun i => B x i * Y i x
-  let C := fun i => S.filter (fun r => r.symm x = i)
   let q := p/4
   change s ≤ 2*q at hs
   change s*q ≤ S.card
   by_contra! few
+  let c := (W a b a b b a : K) - 2 * (M a b a b : K)
+  let m := 2 * (M a b a b : K)
+  have mn : m + m ≠ 0 := by
+    rw [← two_mul]
+    exact mul_ne_zero (odd_ne K h) (mul_ne_zero (odd_ne K h) (M_ne K h a b a b ab ab))
+  have cn : c ≠ 0 := by
+    intro e
+    have coef : (W a b a b b a : K) = 2 * (M a b a b : K) := sub_eq_zero.mp e
+    exact few.not_ge ((Nat.mul_le_mul (show s ≤ p by unfold q at hs; omega)
+      (show q ≤ (p+1)/2 by unfold q; omega)).trans (quadratic_scores h ab coef nb by'))
+  obtain ⟨x,zeros⟩ := spread (-c / (m+m)) (div_ne_zero (neg_ne_zero.mpr cn) mn)
+  let d := fun i => B x i * Y i x
+  let C := fun i => S.filter (fun r => r.symm x = i)
   have sz : (univ : Finset D).card = p+1 := by simp [ZMod.card]
   have low (U : Finset D) (hu : s ≤ U.card) : ∃ i ∈ U, (C i).card < q := by
     by_contra! heavy
@@ -81,7 +92,7 @@ theorem sparse_scores (h : 2 < p) {a b : D} (ab : a ≠ b)
         (mem_union_right _ (mem_image.mpr ⟨r,mem_filter.mpr ⟨mem_univ _,hr⟩,by simp [f,g]⟩))))
     linear_combination rel y hy + rel z hz - e
   obtain ⟨i,zi,hi⟩ := low _ zeros
-  have di : d i = 0 := (mem_filter.mp zi).2
+  have di : d i ≠ -c / (m+m) := (mem_filter.mp zi).2
   obtain ⟨j,hj',hj⟩ := low (univ.erase i) (by
     rw [card_erase_of_mem (mem_univ _),sz]; unfold q at hs; omega)
   have ji := (mem_erase.mp hj').1
@@ -89,16 +100,16 @@ theorem sparse_scores (h : 2 < p) {a b : D} (ab : a ≠ b)
     rw [card_erase_of_mem hj',card_erase_of_mem (mem_univ _),sz]; unfold q at hs; omega)
   have kj := (mem_erase.mp hk').1
   have ki := (mem_erase.mp (mem_erase.mp hk').2).1
-  have coef : (W a b a b b a : K) = 2 * (M a b a b : K) := by
-    linear_combination rigid j i ji hj hi + rigid k i ki hk hi - rigid k j kj hk hj -
-      4 * (M a b a b : K) * di
-  exact few.not_ge ((Nat.mul_le_mul (show s ≤ p by unfold q at hs; omega)
-    (show q ≤ (p+1)/2 by unfold q; omega)).trans (quadratic_scores h ab coef nb by'))
+  apply di
+  apply (eq_div_iff mn).mpr
+  unfold c m
+  linear_combination rigid j i ji hj hi + rigid k i ki hk hi - rigid k j kj hk hj
 
-theorem sparse_veto (h : 2 < p) {a b : D} (ab : a ≠ b)
+theorem concentration_veto (h : 2 < p) {a b : D} (ab : a ≠ b)
     (A B : Matrix D D K) (ha : A.det ≠ 0) (hb : B.det ≠ 0)
-    (x : D) (s : ℕ) (hs : s ≤ 2*(p/4))
-    (zeros : s ≤ (univ.filter (fun i => (B*A⁻¹) x i * (B*A⁻¹)⁻¹ i x = 0)).card)
+    (s : ℕ) (hs : s ≤ 2*(p/4))
+    (spread : ∀ t : K, t ≠ 0 → ∃ x : D,
+      s ≤ (univ.filter (fun i => (B*A⁻¹) x i * (B*A⁻¹)⁻¹ i x ≠ t)).card)
     (ban : Finset (Perm D)) (small : ban.card < s * (p/4)) :
     ∃ r : Perm D, r ∉ ban ∧ Wins (p-1) {a,b}
         (Function.update (Function.update (fun _ => 1) a A) b B)
@@ -109,10 +120,25 @@ theorem sparse_veto (h : 2 < p) {a b : D} (ab : a ≠ b)
     rw [← det_mul,mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr ha),det_one]
     exact one_ne_zero
   have inv := mul_nonsing_inv (B*A⁻¹) (isUnit_iff_ne_zero.mpr ne)
-  have count := sparse_scores h ab ne inv x s hs zeros
+  have count := concentration_scores h ab ne inv s hs spread
   apply veto_from_score_bound (by omega) ab A B ha ban
   exact small.trans_le count
 
+theorem sparse_veto (h : 2 < p) {a b : D} (ab : a ≠ b)
+    (A B : Matrix D D K) (ha : A.det ≠ 0) (hb : B.det ≠ 0)
+    (x : D) (s : ℕ) (hs : s ≤ 2*(p/4))
+    (zeros : s ≤ (univ.filter (fun i => (B*A⁻¹) x i * (B*A⁻¹)⁻¹ i x = 0)).card)
+    (ban : Finset (Perm D)) (small : ban.card < s * (p/4)) :
+    ∃ r : Perm D, r ∉ ban ∧ Wins (p-1) {a,b}
+        (Function.update (Function.update (fun _ => 1) a A) b B)
+        (Function.update (fun _ => 1) b r) := by
+  apply concentration_veto h ab A B ha hb s hs _ ban small
+  intro t ht
+  refine ⟨x,zeros.trans (card_le_card ?_)⟩
+  intro i hi
+  exact mem_filter.mpr ⟨mem_univ _,fun e => ht (e.symm.trans (mem_filter.mp hi).2)⟩
+
 end PrimeRota.Two
-#print axioms PrimeRota.Two.sparse_scores
+#print axioms PrimeRota.Two.concentration_scores
+#print axioms PrimeRota.Two.concentration_veto
 #print axioms PrimeRota.Two.sparse_veto
