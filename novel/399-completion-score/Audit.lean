@@ -7,6 +7,8 @@ public import Density
 public import Exact
 public import Uniform
 public import WallisBound
+public import Rescue
+public import Boost
 
 #print axioms Trifference.inner_sep
 #print axioms Trifference.encode_inj
@@ -64,3 +66,16 @@ public import WallisBound
 #print axioms Trifference.wallis_corrected
 #print axioms Trifference.wallis_product
 #print axioms Trifference.wallis_ceiling
+#print axioms Trifference.Rescue.small
+#print axioms Trifference.Rescue.save
+#print axioms Trifference.Rescue.tangent
+#print axioms Trifference.Rescue.total
+#print axioms Trifference.Rescue.mixed
+#print axioms Trifference.Rescue.low_delete
+#print axioms Trifference.Rescue.improved_delete
+#print axioms Trifference.Rescue.improved_mean
+#print axioms Trifference.Rescue.improved_code
+#print axioms Trifference.Rescue.rescue_product
+#print axioms Trifference.Rescue.boosted_corrected
+#print axioms Trifference.Rescue.boosted_product
+#print axioms Trifference.Rescue.boosted_ceiling

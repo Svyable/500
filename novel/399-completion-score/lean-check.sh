@@ -11,7 +11,7 @@ lake exe cache get Mathlib.Data.Finset.Card Mathlib.Data.Finset.Union \
   Mathlib.Data.Finset.SDiff Mathlib.Data.Fintype.Basic Mathlib.Data.Fintype.Prod \
   Mathlib.Data.Fintype.Pi Mathlib.Data.Finset.Prod Mathlib.Algebra.Order.BigOperators.Group.Finset \
   Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.Data.Finset.Powerset Mathlib.Data.Fintype.BigOperators Mathlib.Tactic.Ring Mathlib.Data.Finset.Max Mathlib.Analysis.Real.Pi.Wallis Mathlib.Tactic.Linarith Mathlib.Tactic.FieldSimp Mathlib.Tactic.Positivity Mathlib.Algebra.Order.Field.Rat
-lake --wfail build Trifference FixedTest Retention Thin Overlap Density Exact Uniform WallisBound
+lake --wfail build Trifference FixedTest Retention Thin Overlap Density Exact Uniform WallisBound Rescue Boost
 tmpdir=$(mktemp -d)
 trap 'rm -rf -- "$tmpdir"' EXIT
 lake env lean -DwarningAsError=true Audit.lean | tee "$tmpdir/audit.log"
@@ -40,3 +40,5 @@ lake env leanchecker --verbose Density
 lake env leanchecker --verbose Exact
 lake env leanchecker --verbose Uniform
 lake env leanchecker --verbose WallisBound
+lake env leanchecker --verbose Rescue
+lake env leanchecker --verbose Boost

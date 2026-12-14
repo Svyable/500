@@ -12,6 +12,8 @@ For tests fixed before the wiring, the best achievable exponential base using th
 
 ## Unconditional Lean theorem
 
+[The degree-two improvement](BOOST.md) gives **T(4m) ≥ (25/24) √(π/2) · (9/5)^m** for every positive m. It increases the previous leading coefficient by 4⅙%.
+
 [The exact degree proof](WALLIS.md) gives T(4m) ≥ √(π/2) · (9/5)^m for every positive m and a stronger finite correction. It removes the fixed cutoff in the [previous estimate](DENSITY.md) and proves the limiting coefficient of the unrounded formula. The computer-assisted bounds above have larger exponential bases.
 
 ## Reproduction
