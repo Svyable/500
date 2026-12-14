@@ -50,7 +50,7 @@ theorem prime_offline [Nontrivial R] (hp : p.Prime) (h : ¬ IsUnit (p : R)) :
     apply offline_residue.mpr
     intro B hb
     have li (i : Fin (p+1)) := Matrix.linearIndependent_row_iff_isUnit.mpr
-      (Matrix.isUnit_iff_isUnit_det.mpr (hb i))
+      ((Matrix.isUnit_iff_isUnit_det (B i)).mpr (hb i))
     obtain ⟨σ,w⟩ := PrimeRota.prime_add_one (K := ResidueField R)
       (V := Fin (p+1) → ResidueField R) hp (by simp) (fun i => (B i).row) li
     refine ⟨σ, ?_⟩
