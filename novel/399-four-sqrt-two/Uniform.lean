@@ -142,21 +142,21 @@ theorem uniform_saving (h : Trifferent C) : (n:ℚ)*density C^2 + 5*density C < 
       (sq_nonneg _) (by norm_num : (0:ℚ) ≤ 4)]
   by_cases h13 : n ≤ 13
   · have hs : Supports 2 4 := by
-      apply support_test (by norm_num) (by norm_num)
+      apply support_test 2 4 (by norm_num) (by norm_num)
       intro a ha
       interval_cases a <;> decide +kernel
     apply short_bound h hs
     interval_cases n <;> decide +kernel
   by_cases h18 : n ≤ 18
   · have hs : Supports 1 16 := by
-      apply support_test (by norm_num) (by norm_num)
+      apply support_test 1 16 (by norm_num) (by norm_num)
       intro a ha
       interval_cases a <;> decide +kernel
     apply short_bound h hs
     interval_cases n <;> decide +kernel
   by_cases h25 : n ≤ 25
   · have hs : Supports 0 64 := by
-      apply support_test (by norm_num) (by norm_num)
+      apply support_test 0 64 (by norm_num) (by norm_num)
       intro a ha
       interval_cases a <;> decide +kernel
     apply short_bound h hs
