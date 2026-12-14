@@ -152,7 +152,7 @@ theorem plus_scores (h : 5 ≤ p) {a b : D} (ab : a ≠ b)
     have v := two_slots odd ab ja ya.symm by'
     dsimp only at v
     rw [z] at v
-    simp only [g,wedge,proj,of_apply,entries,inverse,if_pos,if_neg,ja,ja.symm,
+    simp only [g,wedge,proj,of_apply,entries,inverse,ite_eq_left,ite_false,ja,ja.symm,
       ya,ya.symm,jy,jy.symm,mul_zero] at v
     have three : (3:K) ≠ 0 := by
       have u : ((3:ℕ) : K) ≠ 0 := fun e => Nat.not_dvd_of_pos_of_lt (by decide)
@@ -176,7 +176,7 @@ theorem plus_scores (h : 5 ≤ p) {a b : D} (ab : a ≠ b)
   have v := two_slots odd ab ab xy by'
   dsimp only at v
   rw [z] at v
-  simp only [g,wedge,proj,of_apply,entries,inverse,if_neg,xa,xa.symm,xb,xb.symm,
+  simp only [g,wedge,proj,of_apply,entries,inverse,ite_false,xa,xa.symm,xb,xb.symm,
     ya,ya.symm,yb,yb.symm,mul_zero] at v
   apply coef
   unfold c m
