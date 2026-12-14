@@ -60,7 +60,7 @@ theorem Wheel.gap {w M : ℕ} (wheel : Wheel w M) {W : Finset ℕ}
     Nat.add_mod_mod,Nat.add_mod _ (z.val%M),Nat.mod_mod_of_dvd _ (hp l hl).2,hz]
   unfold a
   have := Nat.mod_lt (x+r l) hpos
-  rw [Nat.add_mod_mod,Nat.add_mod_mod,
+  rw [Nat.add_mod_mod,Nat.add_mod_mod,Nat.mod_mod,
     show (x+r l)%l+(s l+l-(x+r l)%l) = s l+l by omega,
     Nat.add_mod_right,Nat.mod_eq_of_lt hsmall]
 
@@ -168,7 +168,7 @@ theorem bound_witness {H : Finset ℕ} {w M p q : ℕ}
     rcases costs_split step gap hc with h|h
     · exact ih _ ⟨filter_subset _ _,fun s => (show ¬ u < y by omega) (mem_filter.mp (s hu)).2⟩
         (adm_subset ha (filter_subset _ _)) h
-    exact ih _ ⟨filter_subset _ _,fun s => (mem_filter.mp (s hx)).2 xy⟩
+    exact ih (W.filter (fun i => ¬ i < y)) ⟨filter_subset _ _,fun s => (mem_filter.mp (s hx)).2 xy⟩
       (adm_subset ha (filter_subset _ _)) h
 
 end PrimePatterns.Selection

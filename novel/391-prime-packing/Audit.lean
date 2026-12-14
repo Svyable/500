@@ -1,3 +1,4 @@
+import TripleEndpoint
 import FixedDecision
 import FixedWindow
 import TripleGeneral
@@ -122,3 +123,4 @@ import Summit
 #print axioms PrimePatterns.Selection.remove_scale_size
 #print axioms PrimePatterns.Triples.reflect_size
 #print axioms PrimePatterns.Triples.color_family
+#print axioms PrimePatterns.Triples.endpoint
