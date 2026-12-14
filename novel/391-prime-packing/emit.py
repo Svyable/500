@@ -3,7 +3,7 @@ from math import isqrt
 from pathlib import Path
 import sys
 
-W, H, CAP, BITS = 1665015, 128933, 125671, 21
+W, H, CAP, BITS = 1763395, 136054, 132504, 21
 
 
 def require(b):
@@ -40,7 +40,7 @@ def emit():
     require(len(ps) == CAP)
     small = [p for p in ps if p <= H]
     residues = list(map(int, Path(__file__).with_name('omissions.txt').read_text().split()))
-    require(len(residues) == len(small) == 12066)
+    require(len(residues) == len(small) == 12669)
     alive = bytearray([1]) * (W+1)
     alive[0] = 0
     codes = []
@@ -49,7 +49,7 @@ def emit():
         alive[r::p] = bytes((W-r)//p + 1)
         codes.append((p, p * (BITS - p.bit_length() + 1) + r))
     require(sum(alive) == H and alive[1] and alive[W])
-    require(H - CAP == 3262 and H - H//40 - CAP == 39)
+    require(H - CAP == 3550 and H - H//39 - CAP == 62)
     bitmap = int(''.join(map(str, reversed(alive))), 2)
     for p, r in zip(small, residues):
         require(not any(alive[r::p]))

@@ -1,8 +1,8 @@
 # Atlas 391 · Prime tuples in short intervals
 
 [Recurrent windows](RECURRENCE.md) gives the exact miss-rate criterion,
-a 128,933-point certificate with surplus 3,262 and the conditional
-1/40 theorem for recurring patterns of disjoint windows. Run
+a 136,054-point certificate with surplus 3,550 and the conditional
+1/39 theorem for recurring patterns of disjoint windows. Run
 `bash recurrent.sh` for this extension.
 
 ## Earlier results

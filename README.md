@@ -98,6 +98,6 @@ That tolerance is an open hypothesis.
 
 [Recurrent windows](novel/391-prime-packing/RECURRENCE.md) proves an
 exact miss-rate criterion for arbitrary target sets. The finite surplus
-reaches 3,262/128,933. Under the specified 1/40 prime-hit assumption,
-violations by at least 39 primes would recur in Hilbert cubes of every
+reaches 3,550/136,054. Under the specified 1/39 prime-hit assumption,
+violations by at least 62 primes would recur in Hilbert cubes of every
 finite dimension. The hypothesis and #391 remain open.

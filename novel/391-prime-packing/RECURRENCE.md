@@ -9,11 +9,11 @@ nonnegative integers.
 from tests with arbitrarily small additive errors. [Cubes.lean](Cubes.lean)
 and [Recurrence.lean](Recurrence.lean) give repetition with the same
 pattern of gaps at arbitrarily large translates. An explicit admissible set
-has 128,933 offsets in $[1,1665015]$ and exceeds the prime count by at
-least 3,262. [Results.lean](Results.lean) combines these results.
+has 136,054 offsets in $[1,1763395]$ and exceeds the prime count by at
+least 3,550. [Results.lean](Results.lean) combines these results.
 
-**Conditional.** At a missed fraction of $1/40$, a prime-hit hypothesis would
-force disjoint windows with **39** primes above the subadditivity bound,
+**Conditional.** At a missed fraction of $1/39$, a prime-hit hypothesis would
+force disjoint windows with **62** primes above the subadditivity bound,
 recurring in Hilbert cubes of every finite dimension. No shift meeting
 that hypothesis has been established here. The window width is fixed.
 Neither the universal subadditivity question nor the version with both
@@ -86,15 +86,15 @@ the exact gaps.
 | Construction | Width | Offsets | Prime count | Surplus fraction |
 |---|---:|---:|---:|---:|
 | [Summit](Summit.lean) | 515,619 | 43,725 | 42,707 | 2.328% |
-| [Crest](emit.py) | 1,665,015 | 128,933 | 125,671 | 2.530% |
+| [Crest](emit.py) | 1,763,395 | 136,054 | 132,504 | 2.609% |
 
-I used a shifted sieve on $[1,1670000]$, omitting the class of 831,332
-at primes through 9,000. For larger primes, an empty residue costs
+I used a shifted sieve on $[1,1763450]$, omitting the class of 833,085
+at primes through 9,025. For larger primes, an empty residue costs
 nothing. If a residue contains a single survivor, deleting that point
 can simultaneously empty classes for several primes. I scored points
 by these shared deletions, updated the singleton and two-point classes,
 and trimmed the endpoints. This was a heuristic search. Verification
-starts with the [12,066 omitted residues](omissions.txt), in increasing
+starts with the [12,669 omitted residues](omissions.txt), in increasing
 prime order. These alone reconstruct the set.
 
 [emit.py](emit.py) produces the Lean source for the data and the proofs.
@@ -102,37 +102,37 @@ The code uses [Bitmap](../015-prime-patterns/Bitmap.lean) and
 [PrimeMask](PrimeMask.lean). The kernel counts set bits, checks that
 no selected offset is zero or exceeds the width, and validates the
 omission witnesses. A composite sieve together with the checked
-omissions covers every index up to 128,933. Larger primes are automatic.
-Lean proves $\pi(1665015)\le125671$. Two independent sieves give equality.
+omissions covers every index up to 136,054. Larger primes are automatic.
+Lean proves $\pi(1763395)\le132504$. Two independent sieves give equality.
 
 The theorem `Crest.loss` gives for **every** $k$ an admissible $k$-set
-requiring at least $3262\lfloor k/128933\rfloor$ deletions to satisfy
+requiring at least $3550\lfloor k/136054\rfloor$ deletions to satisfy
 all interval capacities $\max(1,\pi(w))$.
 For the particular set above, [check_crest.cpp](check_crest.cpp) computes
-the matching upper bound of 3,262 and checks that no subinterval has a
+the matching upper bound of 3,550 and checks that no subinterval has a
 larger surplus fraction. This last calculation is **computational**.
 It uses the endpoint recurrence from [interval capacities](../015-prime-patterns/FRONTIER.md).
 For fixed right endpoint, moving left by $r$ positions adds $r$ points
 and cannot lower capacity. This bounds the possible improvement in
 the score and lets the checker skip ranges of endpoints. It separately
-checks the 125,671 retained points against all interval capacities.
+checks the 132,504 retained points against all interval capacities.
 
 ## Application to primes
 
-In condition 1 above take $P$ to be the primes, $a=1$ and $b=40$.
-This is the open assumption `Test40 e`. It allows $40D_P/k\le1+1/d$.
+In condition 1 above take $P$ to be the primes, $a=1$ and $b=39$.
+This is the open assumption `Test39 e`. It allows $39D_P/k\le1+1/d$.
 The rate theorem removes the error. At most
-$\lfloor128933/40\rfloor=3223$ misses leave at least 125,710 primes.
+$\lfloor136054/39\rfloor=3488$ misses leave at least 132,566 primes.
 This gives
 
-$$\pi(x+1665015)\ge\pi(x)+\pi(1665015)+39.$$
+$$\pi(x+1763395)\ge\pi(x)+\pi(1763395)+62.$$
 
 [Consequences.lean](Consequences.lean) defines `RecurrentExcess` with
 the cutoff and all quantifiers explicit. The stride is at least the
 window width so all windows at one translate are disjoint.
 `Crest.dichotomy` is unconditional. Either recurrent excess holds or,
 for some fixed $d>0$, every sufficiently large size has an admissible
-set in the restricted box with $40dD_P>(d+1)k$ at **every** shift.
+set in the restricted box with $39dD_P>(d+1)k$ at **every** shift.
 
 The earlier [1/43 theorem](Rich.lean) uses the fixed exponent 87,451.
 The recurrent result uses an exponent tending to infinity. Both can be

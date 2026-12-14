@@ -7,7 +7,7 @@
 #include <vector>
 
 int main() {
-    constexpr int w = 1665015, h = 128933, surplus = 3262;
+    constexpr int w = 1763395, h = 136054, surplus = 3550;
     std::vector<int> cap(w+1,1), live(w+1,1), a;
     cap[0] = cap[1] = 0;
     int omissions = 0;
@@ -23,7 +23,7 @@ int main() {
         }
     }
     std::cin >> std::ws;
-    if (!std::cin.eof() || omissions != 12066) return 2;
+    if (!std::cin.eof() || omissions != 12669) return 2;
     for (int i = 1; i <= w; ++i) if (live[i]) a.push_back(i);
     if (a.size() != h || a.front() != 1 || a.back() != w) return 3;
     std::partial_sum(cap.begin(),cap.end(),cap.begin());
