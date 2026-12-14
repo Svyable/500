@@ -1,3 +1,4 @@
+import Fifths
 import Spectrum
 import Asymmetric
 import Transfer
@@ -87,3 +88,5 @@ import Summit
 #print axioms PrimePatterns.Selection.rail_cost
 #print axioms PrimePatterns.Selection.rail_ok
 #print axioms PrimePatterns.Selection.skew_lower
+#print axioms PrimePatterns.Selection.skew_upper
+#print axioms PrimePatterns.Selection.two_fifths_iff
