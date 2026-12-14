@@ -206,4 +206,256 @@ theorem descend {q t : ℕ} (hq : 2 ≤ q) (ht : 0 < t) (h : Bound (t*q) k) :
   have hl := Nat.mod_lt A (by omega : q > 0)
   exact ⟨_,pos,hl,co,upper (divide_gap ht (lower ha lt cop digits)) (first hl)⟩
 
+
+/-! Recover the precise neighbouring convergent when the reduced digit is large. -/
+set_option linter.unusedSimpArgs false
+set_option maxHeartbeats 2000000
+
+private theorem locate (f : Frame Q A p r u v X)
+    (cop : r.Coprime p) (hr : 0 < r) (hy : v ≤ y) (hQ : y < Q)
+    (digits : ∀ d ∈ quotients p r, d ≤ k) : ∃ p r u v X, Frame Q A p r u v X ∧ 0 < r ∧ v ≤ y ∧ y < u+p/r*v ∧ p < (k+1)*r := by
+  induction r using Nat.strong_induction_on generalizing p u v X with
+  | ind r ih =>
+    rw [quotients, ite_eq_right hr.ne'] at digits
+    have g := f.next hr
+    by_cases cut : y < u + p/r*v
+    · exact ⟨_,_,_,_,_,f,hr,hy,cut,Nat.lt_mul_of_div_lt
+        (Nat.lt_succ_of_le (digits _ List.mem_cons_self)) hr⟩
+    · have co : (p%r).Coprime r := by
+        unfold Nat.Coprime at cop ⊢
+        rwa [← Nat.gcd_rec]
+      have hn : 0 < p%r := by
+        by_contra! ht
+        have H := g.total
+        rw [show p%r=0 by omega,Nat.coprime_zero_left] at co
+        rw [show p%r=0 by omega,zero_mul,add_zero,co,one_mul] at H
+        rw [co] at cut
+        omega
+      exact ih _ g.sorted g co hn (by omega) (fun d hd => digits d (List.mem_cons_of_mem _ hd))
+
+private theorem rigid (f : Frame Q A p r u v X) (hr : 0 < r)
+    (hy : v ≤ y) (cut : y < u+p/r*v) (ep : p < (k+1)*r) (y2 : 2 ≤ y)
+    (low : 2*(e*y) < Q) (high : (k+2)*e*y < 2*Q)
+    (he : X * ↑y = ↑e ∨ X * ↑y = -↑e) :
+    X * ↑y = ↑e ∧ v = y ∧ r = e ∧ u < v := by
+  have le := best (f.next hr) f.right (f.pos.trans_le hy) hy cut he
+  have pp := hr.trans f.sorted
+  have hq : 0 < Q := by omega
+  rcases he with h|h
+  · have z : ((p*y+e*u : ℕ) : ZMod Q) = 0 := by
+      rw [Nat.cast_add,Nat.cast_mul,Nat.cast_mul,← neg_neg (↑p : ZMod Q),← f.left,← h]
+      ring
+    have small : p*y+e*u < 2*Q := by
+      apply lt_of_le_of_lt _ high
+      calc
+        _ ≤ (k+1)*e*y + e*y := Nat.add_le_add
+          (Nat.mul_le_mul_right _ (ep.le.trans (Nat.mul_le_mul_left _ le)))
+          (Nat.mul_le_mul_left _ (f.mono.trans hy))
+        _ = _ := by ring
+    obtain ⟨j,hj⟩ := (ZMod.natCast_eq_zero_iff _ _).mp z
+    have j1 : j = 1 := by
+      by_cases b : 2 ≤ j
+      · have := Nat.mul_le_mul_left Q b
+        rw [mul_comm Q 2] at this
+        omega
+      have pos := Nat.mul_pos pp (f.pos.trans_le hy)
+      by_cases c : j = 0
+      · rw [c,mul_zero] at hj; omega
+      omega
+    rw [j1,mul_one] at hj
+    have vy : v = y := by
+      by_contra hh
+      have := Nat.mul_lt_mul_of_pos_left (show v < y by omega) pp
+      have := Nat.mul_le_mul_right u le
+      have := f.total
+      omega
+    have ce : ((r*y : ℕ) : ZMod Q) = ↑(e*v) := by
+      rw [Nat.cast_mul,Nat.cast_mul,← f.right,← h]
+      ring
+    have ry := Nat.mul_le_mul_right y le
+    have ev := Nat.mul_le_mul_left e hy
+    have eq := ((ZMod.natCast_eq_natCast_iff _ _ Q).mp ce).eq_of_lt_of_lt
+      (by omega : r*y < Q) (by omega : e*v < Q)
+    rw [← vy] at eq
+    refine ⟨h,vy,Nat.eq_of_mul_eq_mul_right f.pos eq,?_⟩
+    by_contra! hn
+    have uv := le_antisymm f.mono hn
+    have zz : ((p+r : ℕ) : ZMod Q) = 0 := by
+      have l := f.left
+      rw [uv,f.right] at l
+      rw [Nat.cast_add,l,add_neg_cancel]
+    have b := Nat.le_of_dvd (by omega : 0 < p+r) ((ZMod.natCast_eq_zero_iff _ _).mp zz)
+    have ft := f.total
+    rw [uv,← add_mul] at ft
+    have := Nat.mul_lt_mul_of_pos_left (by omega : 1 < v) (by omega : 0 < p+r)
+    rw [mul_one] at this
+    omega
+  · have z : ((r*y+e*v : ℕ) : ZMod Q) = 0 := by
+      rw [Nat.cast_add,Nat.cast_mul,Nat.cast_mul,← f.right,← neg_neg (↑e : ZMod Q),← h]
+      ring
+    have := Nat.le_of_dvd (by have := Nat.mul_pos hr (f.pos.trans_le hy); omega : 0 < r*y+e*v)
+      ((ZMod.natCast_eq_zero_iff _ _).mp z)
+    have := Nat.mul_le_mul_right y le
+    have := Nat.mul_le_mul_left e hy
+    omega
+
+variable {q t P R U V : ℕ} {Y : ZMod q}
+
+private theorem aligned_bound (g : Frame q (A%q) P R U V Y)
+    (f : Frame (t*q) A p (t*R) u (t*V) X) (ht : 0 < t) (hq : 0 < q)
+    (hr : 0 < R) (ep : p < (k+1)*(t*R)) (uv : u < t*V)
+    (sg : ZMod.castHom (Nat.dvd_mul_left q t) (ZMod q) X = Y) :
+    P/R ≤ t*(k+2)-2 := by
+  have l : Y * ↑u = -↑p := by
+    have a := congrArg (ZMod.castHom (Nat.dvd_mul_left q t) (ZMod q)) f.left
+    rw [map_mul,map_natCast,map_neg,map_natCast,sg] at a
+    exact a
+  have cross : P*u ≡ p*U [MOD q] := by
+    apply (ZMod.natCast_eq_natCast_iff _ _ q).mp
+    rw [Nat.cast_mul,Nat.cast_mul,← neg_neg (↑P : ZMod q),← g.left,
+      ← neg_neg (↑p : ZMod q),← l]
+    ring
+  have eq : q = p*V+R*u := by
+    apply Nat.eq_of_mul_eq_mul_left ht
+    exact f.total.trans (by ring)
+  have md : u ≡ U [MOD V] := by
+    apply Nat.ModEq.mul_left_cancel' hq.ne'
+    calc
+      q*u = V*(P*u)+R*U*u := by rw [g.total]; ring
+      _ ≡ V*(p*U)+R*U*u [MOD q*V] := by
+        rw [mul_comm q V]
+        exact (cross.mul_left' V).add_right _
+      _ = q*U := by rw [eq]; ring
+  have bound : u + V ≤ U + t*V := by
+    have dv := Nat.div_lt_of_lt_mul uv
+    have rem : u%V ≤ U := (show u%V = U%V from md).le.trans (Nat.mod_le _ _)
+    have m := Nat.mul_le_mul_right V (show u/V+1 ≤ t by omega)
+    rw [add_mul,one_mul] at m
+    have := Nat.div_add_mod u V
+    rw [mul_comm V] at this
+    omega
+  have lt : (P+R)*V+R*U < t*(k+2)*R*V+R*U := by
+    calc
+      _ = q+R*V := by rw [g.total]; ring
+      _ = p*V+R*(u+V) := by rw [eq]; ring
+      _ < (k+1)*(t*R)*V+R*(U+t*V) := Nat.add_lt_add_of_lt_of_le
+        (Nat.mul_lt_mul_of_pos_right ep g.pos) (Nat.mul_le_mul_left _ bound)
+      _ = _ := by ring
+  have h := Nat.lt_of_mul_lt_mul_right (Nat.lt_of_add_lt_add_right lt)
+  have hh : (P/R+1)*R < t*(k+2)*R := by
+    rw [add_mul,one_mul]
+    exact (Nat.add_le_add_right (Nat.div_mul_le_self _ _) _).trans_lt h
+  have := Nat.lt_of_mul_lt_mul_right hh
+  omega
+
+private theorem digit_bound (g : Frame q (A%q) P R U V Y) (hr : 0 < R)
+    (ht : 2 ≤ t) (hq : 2 ≤ q) (ha : 0 < A) (lt : A < t*q)
+    (cop : A.Coprime (t*q)) (digits : ∀ d ∈ quotients (t*q) A, d ≤ k) :
+    P/R ≤ t*(k+2)-2 := by
+  by_contra! bad
+  have hk : 1 ≤ k := by
+    rw [quotients,ite_eq_right ha.ne'] at digits
+    exact (Nat.div_pos lt.le ha).trans (digits _ List.mem_cons_self)
+  have tv : 2 ≤ t*V := ht.trans (Nat.le_mul_of_pos_right _ g.pos)
+  have hv : V < q := calc
+    V = 1*V := by simp
+    _ < P*V := Nat.mul_lt_mul_of_pos_right (by have := g.sorted; omega) g.pos
+    _ ≤ q := by rw [g.total]; exact Nat.le_add_right _ _
+  have big : (P/R)*(R*V) ≤ q := by
+    rw [← mul_assoc,g.total]
+    exact (Nat.mul_le_mul_right V (Nat.div_mul_le_self _ _)).trans (Nat.le_add_right _ _)
+  have bad' : t*(k+2) ≤ P/R+1 := by omega
+  have b1 : 2*t < P/R := by nlinarith
+  have b2 : (k+2)*t < 2*(P/R) := by nlinarith
+  have low : 2*(t*R*(t*V)) < t*q := by
+    calc
+      _ = t*(2*t*(R*V)) := by ring
+      _ < t*q := Nat.mul_lt_mul_of_pos_left
+        ((Nat.mul_lt_mul_of_pos_right b1 (Nat.mul_pos hr g.pos)).trans_le big) (by omega)
+  have high : (k+2)*(t*R)*(t*V) < 2*(t*q) := by
+    calc
+      _ = t*((k+2)*t*(R*V)) := by ring
+      _ < t*(2*(P/R)*(R*V)) := Nat.mul_lt_mul_of_pos_left
+        (Nat.mul_lt_mul_of_pos_right b2 (Nat.mul_pos hr g.pos)) (by omega)
+      _ ≤ 2*(t*q) := by rw [mul_assoc 2,← mul_assoc t,mul_comm t 2,mul_assoc]; exact Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ big)
+  obtain ⟨p,r,u,v,X,f,h,hy,cut,ep⟩ := locate (first lt) cop ha
+    (show 1 ≤ t*V by omega) (Nat.mul_lt_mul_of_pos_left hv (by omega)) digits
+  letI : NeZero (t*q) := ⟨by omega⟩
+  let π := ZMod.castHom (Nat.dvd_mul_left q t) (ZMod q)
+  have signs : π X = Y ∨ π X = -Y := by
+    have modA := (ZMod.natCast_eq_natCast_iff _ _ q).mpr (Nat.mod_modEq A q)
+    rcases f.sign with e|e <;> rcases g.sign with a|a <;>
+      simp only [e,a,map_neg,map_natCast,modA,neg_neg] <;> simp
+  have lift (w : ℕ) (b : π X * ↑V = ↑w) :
+      X * ↑(t*V) = (↑(t*w) : ZMod (t*q)) := by
+    let n := X.val
+    have xn : (n : ZMod (t*q)) = X := ZMod.natCast_zmod_val X
+    have m : n*V ≡ w [MOD q] := by
+      apply (ZMod.natCast_eq_natCast_iff _ _ q).mp
+      rw [Nat.cast_mul,← map_natCast π n,xn,b]
+    have eq := (ZMod.natCast_eq_natCast_iff _ _ _).mpr (m.mul_left' t)
+    rw [mul_left_comm t, Nat.cast_mul,xn] at eq
+    exact eq
+  have sg : π X = Y := by
+    rcases signs with a|a
+    · exact a
+    have ne : X * ↑(t*V) = -(↑(t*R) : ZMod (t*q)) := by
+      have hneg : π X * ↑V + ↑R = 0 := by rw [a,neg_mul,g.right,neg_add_cancel]
+      let n := X.val
+      have xn : (n : ZMod (t*q)) = X := ZMod.natCast_zmod_val X
+      have m : q ∣ n*V+R := by
+        apply (ZMod.natCast_eq_zero_iff _ _).mp
+        rw [Nat.cast_add,Nat.cast_mul,← map_natCast π n,xn,hneg]
+      apply eq_neg_of_add_eq_zero_left
+      rw [← xn,← Nat.cast_mul,← Nat.cast_add,mul_left_comm n,← mul_add]
+      exact (ZMod.natCast_eq_zero_iff _ _).mpr (Nat.mul_dvd_mul_left _ m)
+    have pos := (rigid f h hy cut ep tv low high (.inr ne)).1
+    have z : t*q ∣ t*R+t*R := by
+      apply (ZMod.natCast_eq_zero_iff _ _).mp
+      rw [Nat.cast_add,← pos,ne,neg_add_cancel]
+    have hh := Nat.mul_pos (by omega : 0 < t) hr
+    have := Nat.le_of_dvd (by omega : 0 < t*R+t*R) z
+    have := Nat.le_mul_of_pos_right (t*R) (by omega : 0 < t*V)
+    omega
+  obtain ⟨_,ev,er,uv⟩ := rigid f h hy cut ep tv low high (.inl (lift R (by rw [sg,g.right])))
+  subst v
+  subst r
+  exact (Nat.not_le_of_lt bad) (aligned_bound g f (by omega) (by omega) hr ep uv sg)
+
+private theorem all_digits (g : Frame q (A%q) P R U V Y)
+    (ht : 2 ≤ t) (hq : 2 ≤ q) (ha : 0 < A) (lt : A < t*q)
+    (cop : A.Coprime (t*q)) (digits : ∀ d ∈ quotients (t*q) A, d ≤ k) :
+    ∀ d ∈ quotients P R, d ≤ t*(k+2)-2 := by
+  induction R using Nat.strong_induction_on generalizing P U V Y with
+  | ind R ih =>
+    by_cases hr : R = 0
+    · rw [quotients,ite_eq_left hr]
+      simp
+    rw [quotients,ite_eq_right hr]
+    intro d hd
+    rcases List.mem_cons.mp hd with rfl|hd
+    · exact digit_bound g (Nat.pos_of_ne_zero hr) ht hq ha lt cop digits
+    · exact ih _ (Nat.mod_lt _ (Nat.pos_of_ne_zero hr)) (g.next (Nat.pos_of_ne_zero hr)) _ hd
+
+theorem residue_descent {q t : ℕ} (hq : 2 ≤ q) (ht : 2 ≤ t)
+    (ha : 0 < A) (lt : A < t*q) (cop : A.Coprime (t*q))
+    (digits : ∀ d ∈ quotients (t*q) A, d ≤ k) :
+    ∀ d ∈ quotients q (A%q), d ≤ t*(k+2)-2 :=
+  all_digits (first (Nat.mod_lt _ (by omega))) ht hq ha lt cop digits
+
+theorem descend_two {q t : ℕ} (hq : 2 ≤ q) (ht : 2 ≤ t) (h : Bound (t*q) k) :
+    Bound q (t*(k+2)-2) := by
+  obtain ⟨A,ha,lt,cop,digits⟩ := h
+  have cop' := cop.of_dvd_right (Nat.dvd_mul_left q t)
+  have co : (A%q).Coprime q := by
+    unfold Nat.Coprime
+    rw [← Nat.gcd_rec]
+    exact cop'.symm
+  have pos : 1 ≤ A%q := by
+    by_contra! hn
+    rw [show A%q=0 by omega,Nat.coprime_zero_left] at co
+    omega
+  have hl := Nat.mod_lt A (by omega : q > 0)
+  exact ⟨_,pos,hl,co,residue_descent hq ht ha lt cop digits⟩
+
 end ProofAtlas500.Transfer
