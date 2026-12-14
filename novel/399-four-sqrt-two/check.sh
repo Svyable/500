@@ -26,7 +26,7 @@ names=(Contact399.stability Contact399.finite_bound Contact399.square_bound
        Contact399.finite_size Trifference.four_sqrt_two_39
        Contact399.finite_signed Trifference.four_sqrt_two_29
        Contact399.pair_density Contact399.strict_all Trifference.four_sqrt_two_all
-       Contact399.twelve Contact399.strict_shift Trifference.four_sqrt_two_shift)
+       Contact399.eleven Contact399.twelve Contact399.strict_shift Trifference.four_sqrt_two_shift)
 {
   echo 'import Solution'; echo 'import Extremal'; echo 'import SizeMoment'; echo 'import Signed'; echo 'import AllLengths'; echo 'import Shift'
   for name in "${names[@]}"; do echo "#print axioms $name"; done
