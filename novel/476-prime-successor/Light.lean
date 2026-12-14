@@ -20,9 +20,9 @@ private lemma heavy_count {p q m : ℕ}
   have t : H.card * p ≤ q * (∑ i, f i) := by
     calc
       _ = ∑ _i ∈ H, p := by rw [sum_const,smul_eq_mul]
-      _ ≤ ∑ i ∈ H, 4 * f i :=
+      _ ≤ ∑ i ∈ H, q * f i :=
         sum_le_sum fun i hi => le_of_lt (mem_filter.mp hi).2
-      _ ≤ ∑ i, 4 * f i := sum_le_sum_of_subset (subset_univ _)
+      _ ≤ ∑ i, q * f i := sum_le_sum_of_subset (subset_univ _)
       _ = _ := (mul_sum _ _ _).symm
   change m * H.card < p
   by_contra! bad
@@ -69,7 +69,7 @@ lemma light_pair {p q m : ℕ} (hp : 7 ≤ p) (size : Fintype.card I = p+1)
   have vc : V.card ≤ visits S x j := card_image_le
   have big : p ≤ P.card + visits S x i + visits S x j := by
     have h : (univ.erase x).card ≤ P.card + (U ∪ V).card := by
-      apply le_trans _ (card_union_le _ _)
+      refine le_trans ?_ (card_union_le P (U ∪ V))
       apply card_le_card
       intro y hy
       by_cases h : y ∈ U ∪ V
@@ -188,7 +188,7 @@ theorem spread_veto (h : 7 ≤ p) {a b : D} (ab : a ≠ b)
     apply (mem_filter.mp hi).2
     apply (eq_div_iff nz).2
     have e := light_rigidity h ab ne inv S (fun r hr => mem_filter.mpr ⟨mem_univ _,hr⟩)
-      (show SparseSize p 4 4 S.card from .inl ⟨rfl,rfl,few⟩) x i light
+      (show SparseSize p 4 4 S.card from Or.inl ⟨rfl,rfl,few⟩) x i light
     unfold c m
     linear_combination e
   exact (not_lt_of_ge ((hx (-c/m)).trans (Nat.mul_le_mul_left 4 (card_le_card sub))))
