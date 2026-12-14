@@ -68,8 +68,8 @@ private theorem join {K k a b l c d : ℕ} (u : Build K k a b) (v : Build K l c 
     exact mem_filter.mpr ⟨mem_union_right _ (mem_image_of_mem _ h1),
       mem_union_right _ (mem_image.mpr ⟨y+g,h2,(Nat.add_assoc _ _ _).symm⟩)⟩
   refine ⟨W,by unfold W;rw [count _ _ (Subset.refl _),uk,vl],?_,?_,?_⟩
-  · rw [adj 2 (by decide),count _ _ (filter_subset _ _),ua,vc]
-  · rw [adj 4 (by decide),count _ _ (filter_subset _ _),ub,vd]
+  · rw [adj 2 (by decide),count (starts U 2) (starts V 2) (filter_subset _ _),ua,vc]
+  · rw [adj 4 (by decide),count (starts U 4) (starts V 4) (filter_subset _ _),ub,vd]
   intro x hx
   rcases mem_union.mp hx with h|h
   · exact uh x h
@@ -83,7 +83,7 @@ private theorem join {K k a b l c d : ℕ} (u : Build K k a b) (v : Build K l c 
 private theorem build (K k a b : ℕ) (u : 2*a ≤ k) (v : 2*b ≤ k) (w : 3*a+2*b ≤ 2*k) :
     Build K k a b := by
   induction k using Nat.strong_induction_on generalizing a b with
-  | h k ih =>
+  | ind k ih =>
     by_cases z : k = 0
     · rw [show a = 0 by omega,show b = 0 by omega,z]
       exact tile ∅ (by decide) rfl rfl rfl
