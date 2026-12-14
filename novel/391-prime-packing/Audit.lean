@@ -1,3 +1,4 @@
+import SkewRun
 import SkewLower
 import TripleDichotomy
 import FixedOptimum
@@ -147,3 +148,8 @@ import Summit
 #print axioms PrimePatterns.Selection.Skew.hook_admissible
 #print axioms PrimePatterns.Selection.Skew.hook_cost
 #print axioms PrimePatterns.Selection.Skew.lower
+#print axioms PrimePatterns.Selection.Skew.stripe_card
+#print axioms PrimePatterns.Selection.Skew.marks_cost
+#print axioms PrimePatterns.Selection.Skew.cover
+#print axioms PrimePatterns.Selection.Skew.price
+#print axioms PrimePatterns.Selection.Skew.run_plan
