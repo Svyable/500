@@ -35,10 +35,12 @@ private lemma arithmetic (n t q m : ℕ) (hn : 8 ≤ n) (ht : 2 ≤ t) (tn : t �
 
 variable {I : Type} [Fintype I] [DecidableEq I] {K : Type*} [Field K]
 
-lemma single (two : (2:K) ≠ 0) (hn : 8 ≤ Fintype.card I)
-    (E : I → K) (S : Finset (I × I)) (few : S.card + 8 < 4 * Fintype.card I)
+lemma density (two : (2:K) ≠ 0)
+    (E : I → K) (S : Finset (I × I))
     (cover : ∀ x y, x ≠ y → E x + E y ≠ 0 → (x,y) ∈ S) :
-    (univ.filter fun x => E x ≠ 0).card ≤ 1 := by
+    (Fintype.card I - 2) * (univ.filter fun x => E x ≠ 0).card ≤ 2*S.card ∧
+    (2 ≤ (univ.filter fun x => E x ≠ 0).card → 8 ≤ Fintype.card I →
+      4 * Fintype.card I ≤ S.card + 8) := by
   classical
   let T := univ.filter fun x => E x ≠ 0
   let Z := univ.filter fun x => E x = 0
@@ -49,8 +51,10 @@ lemma single (two : (2:K) ≠ 0) (hn : 8 ≤ Fintype.card I)
       simpa only [card_univ] using (card_filter_add_card_filter_not
         (s := (univ : Finset I)) (fun x => E x = 0))
     omega
-  change T.card ≤ 1
-  by_contra! bad
+  by_cases empty : T.card = 0
+  · change (n-2)*T.card ≤ 2*S.card ∧ (2 ≤ T.card → 8 ≤ n → 4*n ≤ S.card+8)
+    simp [empty]
+  have bad : 0 < T.card := Nat.pos_of_ne_zero empty
   let A := fun x => univ.filter fun y => E y = E x
   obtain ⟨x,hx,maxi⟩ := exists_max_image T (fun x => (A x).card)
     (card_pos.mp (by omega))
@@ -110,8 +114,37 @@ lemma single (two : (2:K) ≠ 0) (hn : 8 ≤ Fintype.card I)
       2*(A x).card*(T.card-(A x).card) := by
     unfold n at *
     nlinarith only [val,lim]
-  have ar := arithmetic n T.card (A x).card S.card hn bad tn
-    goal (card_le_card ax)
-  unfold n at *
+
+  constructor
+  · change (n-2)*T.card ≤ 2*S.card
+    by_cases hn : 2 ≤ n
+    · have split := Nat.sub_add_cancel (card_le_card ax)
+      have whole := Nat.sub_add_cancel tn
+      have shift := Nat.sub_add_cancel hn
+      generalize (A x).card = q at goal split
+      generalize T.card - q = r at goal split
+      generalize n - T.card = d at goal whole
+      generalize n - 2 = b at shift ⊢
+      rw [← split] at whole goal ⊢
+      rw [← whole] at goal shift
+      nlinarith only [goal,congrArg (fun v : ℕ => v*(r+q)) shift,
+        Nat.zero_le (d*(r+q)),show 2*r*q ≤ r*r+q*q by
+          rcases le_total r q with e|e
+          · obtain ⟨u,hu⟩ := Nat.exists_eq_add_of_le e
+            rw [hu]; nlinarith
+          · obtain ⟨u,hu⟩ := Nat.exists_eq_add_of_le e
+            rw [hu]; nlinarith]
+    · rw [Nat.sub_eq_zero_of_le (by omega : n ≤ 2),zero_mul]; exact Nat.zero_le _
+  · intro ht hn
+    exact arithmetic n T.card (A x).card S.card hn ht tn goal (card_le_card ax)
+
+lemma single (two : (2:K) ≠ 0) (hn : 8 ≤ Fintype.card I)
+    (E : I → K) (S : Finset (I × I)) (few : S.card + 8 < 4 * Fintype.card I)
+    (cover : ∀ x y, x ≠ y → E x + E y ≠ 0 → (x,y) ∈ S) :
+    (univ.filter fun x => E x ≠ 0).card ≤ 1 := by
+  have bound := (density two E S cover).2
+  by_contra! bad
+  have := bound (by omega) hn
   omega
+
 end PrimeRota.Sparse
