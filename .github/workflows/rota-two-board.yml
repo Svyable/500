@@ -1,0 +1,33 @@
+name: Two-board Rota bridges
+on:
+  pull_request:
+    paths: ['novel/476-two-board/**', '.github/workflows/rota-two-board.yml']
+  push:
+    branches: ['research/476-two-board-plu']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: leanprover/lean-action@v1
+        with:
+          use-github-cache: false
+          build: false
+          test: false
+      - name: Build and print standard axioms
+        working-directory: novel/476-two-board
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          if grep -nE '\b(sorry|admit|axiom|native_decide|sorryAx|unsafe|ofReduceBool)\b' TwoBoards.lean; then exit 1; fi
+          lake exe cache get Mathlib.Algebra.Field.ZMod Mathlib.Data.ZMod.Basic Mathlib.Tactic.FinCases Mathlib.LinearAlgebra.Matrix.Block Mathlib.LinearAlgebra.Matrix.Permutation Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Algebra.BigOperators.Group.Finset.Basic Mathlib.Data.Fintype.Perm Mathlib.Data.Matrix.Basic
+          lake --wfail build
+          lake env lean -DwarningAsError=true TwoBoards.lean | tee /tmp/rota-two-audit
+          for name in upper_unique from_plu threeBoards_units three_boards_not_simultaneously_unique unique_pair_no_shared_cell_of_derangement deranged_pair_can_be_pinned; do
+            grep -Fx "'RotaTwo.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" /tmp/rota-two-audit
+          done
