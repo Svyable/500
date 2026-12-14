@@ -69,6 +69,7 @@ variable {p : ℕ} [hp : Fact p.Prime]
 local notation "D" => Option (ZMod p)
 variable [CharP K p]
 
+omit [CharP K p] in
 lemma flat_slice (h : 2 < p) {a b : D} (ab : a ≠ b)
     {B Y : Matrix D D K} (by' : B * Y = 1) (flat : Flat B Y)
     (i x : D) : ∑ r : Perm D with r i = x, placed (couple a b 1 B r) = 0 := by
