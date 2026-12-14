@@ -39,7 +39,7 @@ for mod in "${modules[@]}"; do
   lean -j1 -s65536 -DwarningAsError=true -o "$mod.olean" "$mod.lean" | tee "$mod.log"
 done
 mapfile -t names < <(sed -n 's/^#print axioms //p' Audit.lean)
-test "${#names[@]}" -eq 47
+test "${#names[@]}" -eq 49
 for name in "${names[@]}"; do
   grep -Fxq "'$name' depends on axioms: [propext, Classical.choice, Quot.sound]" Audit.log ||
   grep -Fxq "'$name' depends on axioms: [propext, Quot.sound]" Audit.log ||

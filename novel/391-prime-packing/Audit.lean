@@ -49,3 +49,5 @@ import Summit
 #print axioms PrimePatterns.Selection.single_iff_tuples
 #print axioms PrimePatterns.Selection.upgrade
 #print axioms PrimePatterns.Selection.single_iff_exact
+#print axioms PrimePatterns.Selection.boost
+#print axioms PrimePatterns.Selection.guarded_iff
