@@ -100,8 +100,7 @@ lemma balance (P : Raw I → Raw I → Prop) {x z : I} (xz : x ≠ z) :
     refine Eq.trans ?_ w
     refine sum_congr rfl fun R _ => sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
     unfold variation left
-    change (if R i j = v ∧ Q (put (arr R) i j u) (arr C) then _ else _) = _
-    split_ifs <;> simp_all
+    by_cases e : R i j = v <;> by_cases t : Q (put (arr R) i j u) (arr C) <;> simp [e,t,show arr R i j = R i j from rfl]
   rw [vanish P xz,← vanish (fun B A => P A B) xz.symm,sum_comm]
   refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
   unfold test
