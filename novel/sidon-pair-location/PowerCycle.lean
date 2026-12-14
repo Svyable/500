@@ -168,15 +168,13 @@ theorem vertex_valid (k i : Nat) (hk : 2 ≤ k) (hi : i ≤ k) :
     Valid (seed k) (candidate k) (vertex k i) := by
   cases i with
   | zero =>
-    have h₁ := point_balance k 0 (by omega)
-    have h₂ := point_balance k k (by omega)
+    have h₁ : point k 0 + 1 = candidate k := point_balance k 0 (by omega)
+    have hzero : point k k = 0 := by simp [point,candidate]
     have ht := four_le k hk
     have htip : tip k = candidate k + candidate k - 1 := rfl
     change point k 0 ∈ seed k ∧ point k k ∈ seed k ∧ tip k ∈ seed k ∧
       point k k ≤ tip k ∧ candidate k+point k 0=point k k+tip k
-    refine ⟨point_mem k 0 (by omega),point_mem k k (by omega),tip_mem k,by omega,?_⟩
-    change point k 0 + 1 = candidate k at h₁
-    omega
+    exact ⟨point_mem k 0 (by omega),point_mem k k (by omega),tip_mem k,by omega,by omega⟩
   | succ i =>
     have h₁ := point_balance k i (by omega)
     have h₂ := point_balance k (i+1) hi
@@ -300,11 +298,9 @@ theorem repair_covers (k : Nat) (hk : 2 ≤ k) :
     exact ⟨point k i,hv,Or.inl (vertex_head k i)⟩
   · refine ⟨point k (2*(i/2)),hv,?_⟩
     have he : i=2*(i/2)+1 := by omega
-    have hf : Forward (vertex k (2*(i/2))) (vertex k i) := by
-      rw [he]
-      exact cycle_forward_succ k (2*(i/2))
-    rw [vertex_head] at hf
-    exact Or.inr hf
+    have hf := cycle_forward_succ k (2*(i/2))
+    rw [← he] at hf
+    exact Or.inr (by simpa only [Forward,vertex_head] using hf)
 
 /-- Sharp full-insertion budget, including the absence of a midpoint.
 For k>=2, this realizes the exact cost ceil((k+1)/2). -/
