@@ -17,3 +17,7 @@ six-coordinate input, but is not imported. The adaptive tail from
 Replay: `lake exe cache get Mathlib.Tactic Mathlib.Data.Rat.Defs`,
 `lake --wfail build`. Local Lean 4.33.1 warning-fatal replay passed
 for both sources; exact pinned 4.36 CI is separate.
+
+## Length-six projection route
+
+`ProjectionMoment.lean` checks the pair tariff, the arithmetic of the four candidate leaf profiles, and the global contradiction assuming the exact projection-count identities and capped length-five leaf rule. The geometry-to-counts adapter and the exhaustive length-five certificate are not part of the Lean closure yet. This is a route to the weaker sufficient input `T(6) ≤ 14`; Della Fiore, Gnutti and Polak already established the stronger exact `T(6)=13` (arXiv:2201.06846). No extremal-size priority is claimed.

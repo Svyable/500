@@ -28,5 +28,6 @@ jobs:
           lake --wfail build
           lake env lean -DwarningAsError=true SharpUniform.lean | tee /tmp/sharp399
           lake env lean -DwarningAsError=true FiniteShortening.lean | tee -a /tmp/sharp399
-          test "$(grep -c 'depends on axioms:' /tmp/sharp399)" -eq 10
-          if grep 'depends on axioms:' /tmp/sharp399 | grep -vE '\[propext, (Classical.choice, )?Quot.sound\]$'; then exit 1; fi
+          lake env lean -DwarningAsError=true ProjectionMoment.lean | tee -a /tmp/sharp399
+          test "$(grep -c 'depends on axioms:' /tmp/sharp399)" -eq 15
+          if grep 'depends on axioms:' /tmp/sharp399 | grep -vE '\[propext(, (Classical.choice, )?Quot.sound)?\]$'; then exit 1; fi
