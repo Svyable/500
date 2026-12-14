@@ -14,7 +14,10 @@ theorem boosted_corrected (m : ℕ) (hm : 2 ≤ m) :
   refine ⟨C,hc,?_⟩
   let d := pivotDegree m
   have he : 2*(d:ℝ)+3*(9:ℝ)^m = 25^m+2 := by exact_mod_cast degree_eq m
-  have ht : (25/24:ℝ) * (f d : ℝ) * (9:ℝ)^m ≤ C.card := by exact_mod_cast h
+  have ht : (25/24:ℝ) * (f d : ℝ) * (9:ℝ)^m ≤ C.card := by
+    have hh : (↑((25/24:ℚ) * f d * (9:ℚ)^m) : ℝ) ≤ ↑(C.card:ℚ) := by exact_mod_cast h
+    push_cast at hh
+    exact hh
   have hp : 0 < (f d : ℝ) := by exact_mod_cast pos d
   have sq := pow_le_pow_left₀ (by positivity) ht 2
   rw [show (25:ℝ)^m + 4 - 3*9^m = 2*(d:ℝ)+2 by linarith only [he]]
