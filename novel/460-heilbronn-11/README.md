@@ -1,10 +1,71 @@
 # Atlas 460 · Eleven points in a square
 
-The unrestricted eleven-point optimum remains open here. The Lean result
-is an attained lower bound and an exclusion of nearby competitors. Nothing
-in this directory changes the status of the asymptotic problem.
+## Seven parallel strips
 
-## Theorems
+Choose any real slope parameter α, translation β and horizontal spacing
+$0\le d\le 1/6$. A point $(x,y)$ in the closed unit square is admissible if
+
+$$
+|x-(\beta+\alpha y+c d)|\le\varepsilon
+\quad\text{for some }c\in\{0,1,2,3,4,5,6\}.
+$$
+
+For $0\le\varepsilon\le1/64800$, [Seven.lean](Seven.lean) proves the following.
+
+* `seven_strips_upper` gives an ordinary triangle of area at most $1/27$
+  in every admissible eleven-point placement.
+* `seven_strips` classifies equality. Up to relabelling and possibly
+  replacing $y$ by $1-y$, every placement reaching the threshold is
+  exactly the Goldberg configuration below. Heights, column occupancies,
+  orientations and boundary contacts are free.
+* `spacing_iff` gives a sharp threshold. For fixed ε and d, there exist
+  α, β and an admissible placement reaching $1/27$ **if and only if**
+  $6d\ge1-2\varepsilon$. The left and right walls contain points at
+  equal height, so the shear cancels in the necessary inequality.
+  For sufficiency use α = 0 and β = $(1-6d)/2$.
+
+### Proof and reproduction
+
+Sort by column and then by height. Replace the horizontal coordinates
+by column numbers and multiply heights by 90000. Translation and shear
+drop out of each determinant. Each horizontal error multiplies a height
+difference of magnitude at most one in unit coordinates. Hence the new
+absolute determinants are at least
+$540000(2/27-3/64800)=39975$, since $6d\le1$.
+
+Three points in one column are impossible. This leaves 77 occupancy
+profiles. [Rules.lean](Rules.lean) derives the two possible determinant
+signs as positive linear inequalities on heights and reflected heights.
+An upper bound on two terms gives a lower bound on the third. Each
+rounding step goes outwards and is checked by an integer inequality.
+For a double column the gap rule uses a third point in an occupied
+column at its actual distance.
+
+[certificates.js](certificates.js) emits ordinary Lean proofs of all
+profiles and a proof of coverage. Only 2121212 survives, with heights
+within $1/90$ of one of the two indicated placements. For $6d\ge 1599/1600$, opposite
+wall points interlace in height, forcing $|\alpha|\le1/375$ and bringing
+the actual horizontal coordinates within $1/120$ of the corresponding
+grid positions. The local rigidity result then applies. To remove that extra spacing assumption,
+apply this first case to the configuration snapped to $x=c/6$ with all
+heights unchanged. Some snapped determinant is at most 40000 in the
+scaled units. The corresponding original triangle forces
+$39975\le6d\cdot40000$, exactly the required coarse spacing bound. The proof
+uses no trust in the generator or in the C++ calculation below.
+
+Run `bash check.sh` with Node.js and elan. The script generates
+`Profiles.lean`, compiles the proofs, inspects the axiom reports and
+runs Lean's kernel replay. The generated file is disposable.
+
+### Scope and related work
+
+This resolves a restricted extremal problem. An arbitrary eleven-point
+placement need not admit these strips. [Correia's separate computer-assisted
+claim](https://doi.org/10.5281/zenodo.24895662) concerns the unrestricted
+upper bound. We use none of its code or claims. We make no priority claim
+and give no conclusion about the general asymptotic problem.
+
+## Goldberg configuration and local rigidity
 
 Use the order below and divide the first column of each pair by 6 and
 the second by 9. This is the [Goldberg configuration (1972)](https://math.tejstead.com/heilbronn/square/11/).
@@ -62,7 +123,7 @@ now gives r ≤ (96/5)r², forcing r = 0.
 
 ## Lean replay
 
-Run `bash check.sh` in this directory with elan on PATH. The toolchain
+Run `bash check.sh` in this directory with Node.js and elan on PATH. The toolchain
 is Lean 4.36.0 and the Mathlib revision is pinned in [lakefile.toml](lakefile.toml).
 The elementary enumeration uses no axioms. The script checks the real
 theorems against the standard three-axiom report. The C++ search is

@@ -1,0 +1,4 @@
+Profiles.lean
+*.olean
+.lake/
+lake-manifest.json
