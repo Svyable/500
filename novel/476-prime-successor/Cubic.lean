@@ -193,6 +193,103 @@ theorem cubic_sign_veto (h : 5 ≤ p) {a b : D} (ab : a ≠ b)
   apply veto_from_score_bound (by omega) ab A B ha ban
   omega
 
+
+set_option maxHeartbeats 1800000 in
+theorem nonsign_quadratic (h : 2 < p) {a b : D} (ab : a ≠ b)
+    {B Y : Matrix D D K} (nb : B.det ≠ 0) (by' : B * Y = 1) (flat : Flat B Y)
+    (coef : (W a b a b b a : K) = -2 * (M a b a b : K))
+    {x y j k : D} (bad : ¬ (ratio B Y x y j k = 1 ∨ ratio B Y x y j k = -1)) :
+    (p+1)^2 ≤ 4*(univ.filter (fun r : Perm D => placed (couple a b 1 B r) ≠ 0)).card := by
+  let S := univ.filter (fun r : Perm D => placed (couple a b 1 B r) ≠ 0)
+  let L := fun u i : D => S.image (fun r => (r i,r.symm u))
+  let sg := fun t : K => t = 1 ∨ t = -1
+  have base (u i z l : D) (miss : (z,l) ∉ L u i) : sg (ratio B Y u z l i) := by
+    by_cases uz : u = z
+    · subst z; left; rw [ratio,flat,flat,one_mul]
+    by_cases li : l = i
+    · subst l; exact .inl (unit_ratio _ _ flat _ _ _)
+    have zero := blank_two (x := u) (y := z) ab li nb by' (fun r hr e f =>
+      miss (mem_image.mpr ⟨r,mem_filter.mpr ⟨mem_univ _,hr⟩,
+        Prod.ext f (r.symm_apply_eq.mpr e.symm)⟩))
+    have t := two_slots h ab li uz by'
+    dsimp only at t
+    rw [zero,coef,flat,flat,flat,flat] at t
+    have two := odd_ne K h
+    have ne := mul_ne_zero (mul_ne_zero two two) (M_ne K h a b a b ab ab)
+    apply ratio_sign B Y flat
+    apply mul_left_cancel₀ ne
+    linear_combination t
+  have sub : (univ : Finset (D × D)) ⊆ (L x j ∪ L x k) ∪ (L y j ∪ L y k) := by
+    rintro ⟨z,l⟩ _
+    by_contra no
+    simp only [mem_union,not_or] at no
+    have chain (u : D) (hj : (z,l) ∉ L u j) (hk : (z,l) ∉ L u k) :
+        sg (ratio B Y u z j k) := by
+      have a1 := base u j z l hj
+      have a2 := base u k z l hk
+      have rel : ratio B Y u z l j * ratio B Y u z j k = ratio B Y u z l k := by
+        calc
+          _ = (B u j * Y j u) * (B z j * Y j z) * ratio B Y u z l k := by unfold ratio; ring
+          _ = _ := by rw [flat,flat,one_mul,one_mul]
+      unfold sg at a1 a2 ⊢
+      grind
+    have c1 := chain x no.1.1 no.1.2
+    have c2 := chain y no.2.1 no.2.2
+    have rel := ratio_mul B Y flat x y z j k
+    apply bad
+    unfold sg at c1 c2
+    grind
+  have lt := (card_le_card sub).trans (card_union_le _ _)
+  rw [card_univ,Fintype.card_prod,show Fintype.card D = p+1 by simp [ZMod.card]] at lt
+  have lc (u i : D) : (L u i).card ≤ S.card := card_image_le
+  have u := card_union_le (L x j) (L x k)
+  have v := card_union_le (L y j) (L y k)
+  have l1 := lc x j
+  have l2 := lc x k
+  have l3 := lc y j
+  have l4 := lc y k
+  change (p+1)^2 ≤ 4*S.card
+  rw [sq]
+  omega
+
+theorem flat_quadratic_scores (h : 5 ≤ p) {a b : D} (ab : a ≠ b)
+    {B Y : Matrix D D K} (nb : B.det ≠ 0) (by' : B * Y = 1) (flat : Flat B Y) :
+    min (12*(p+1)^2) ((p+1)^3) ≤
+      48*(univ.filter (fun r : Perm D => placed (couple a b 1 B r) ≠ 0)).card := by
+  have odd : 2 < p := by omega
+  by_cases coef : (W a b a b b a : K) = -2 * (M a b a b : K)
+  · by_cases sign : ∀ u v r l, ratio B Y u v r l = 1 ∨ ratio B Y u v r l = -1
+    · exact (min_le_right _ _).trans (cubic_sign_scores h ab nb by' flat sign coef)
+    push Not at sign
+    obtain ⟨x,y,j,k,e,f⟩ := sign
+    have z := nonsign_quadratic odd ab nb by' flat coef (x := x) (y := y) (j := j) (k := k)
+      (not_or.mpr ⟨e,f⟩)
+    omega
+  have z := balanced_pair_scores odd ab nb by' (fun x => by rw [flat,flat,one_add_one_eq_two]) coef
+  have l : (p+1)^2 ≤ 2*(p*(p+1)) := by nlinarith
+  omega
+
+theorem flat_quadratic_veto (h : 5 ≤ p) {a b : D} (ab : a ≠ b)
+    (A B : Matrix D D K) (ha : A.det ≠ 0) (hb : B.det ≠ 0)
+    (flat : Flat (B*A⁻¹) (B*A⁻¹)⁻¹)
+    (ban : Finset (Perm D)) (small : 48*ban.card < min (12*(p+1)^2) ((p+1)^3)) :
+    ∃ r : Perm D, r ∉ ban ∧ Wins (p-1) {a,b}
+        (Function.update (Function.update (fun _ => 1) a A) b B)
+        (Function.update (fun _ => 1) b r) := by
+  have ne : (B * A⁻¹).det ≠ 0 := by
+    rw [det_mul]
+    refine mul_ne_zero hb (right_ne_zero_of_mul (a := A.det) ?_)
+    rw [← det_mul,mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr ha),det_one]
+    exact one_ne_zero
+  have inv := mul_nonsing_inv (B*A⁻¹) (isUnit_iff_ne_zero.mpr ne)
+  have count := flat_quadratic_scores h ab ne inv flat
+  apply veto_from_score_bound (by omega) ab A B ha ban
+  omega
+
 end PrimeRota.Two
+#print axioms PrimeRota.Two.nonsign_quadratic
+#print axioms PrimeRota.Two.flat_quadratic_scores
+#print axioms PrimeRota.Two.flat_quadratic_veto
+
 #print axioms PrimeRota.Two.cubic_sign_veto
 #print axioms PrimeRota.Two.cubic_sign_scores
