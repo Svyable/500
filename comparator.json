@@ -5,16 +5,6 @@
     "Contact399.upper",
     "Contact399.attained"
   ],
-  "definition_names": [
-    "Contact399.Trifferent",
-    "Contact399.Touch",
-    "Contact399.PairAt",
-    "Contact399.dirs",
-    "Contact399.Same",
-    "Contact399.Valid",
-    "Contact399.Extendible",
-    "Contact399.extensions"
-  ],
   "permitted_axioms": [
     "propext",
     "Quot.sound",

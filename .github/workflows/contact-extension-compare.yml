@@ -44,4 +44,12 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y bubblewrap
-          lake comparator --config comparator.json --paranoid
+          nanoda="$RUNNER_TEMP/contact-nanoda"
+          pin=68d5ca9db226849b41a6fff59d796ff19d0a8840
+          git init -q "$nanoda"
+          git -C "$nanoda" fetch -q --depth=1 https://github.com/robsimmons/nanoda_lib.git "$pin"
+          git -C "$nanoda" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$nanoda" rev-parse HEAD)" = "$pin"
+          cargo build --locked --release --manifest-path "$nanoda/Cargo.toml" --bin nanoda_bin
+          export PATH="$nanoda/target/release:$PATH"
+          lake comparator --config comparator.json --paranoid --json
