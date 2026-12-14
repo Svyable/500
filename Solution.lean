@@ -22,6 +22,7 @@ theorem exact_menu_threshold (R : Type*) [CommRing R] [Nontrivial R] (n : ℕ) :
                 Function.Injective (fun x : IsLocalRing.ResidueField R => x ^ (3 : ℕ))) := by
   change PrimeRota.Rings.Menu R n ↔ _
   rw [PrimeRota.Rings.menu_iff, PrimeRota.Rings.rank3_online]
+  simp only [PrimeRota.Three.Cubic]
 
 end RotaRankThree
 
