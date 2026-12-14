@@ -5,7 +5,6 @@ public import ReflectionLedger
 @[expose] public section
 
 namespace TrifferenceIntegrated
-@[expose] public section
 
 open Finset BigOperators TrifferenceIncidence
 
