@@ -121,7 +121,7 @@ theorem partial_both (H : Instance S B G) {p : ι} (hp : p ∈ S)
     · intro j hj
       rcases mem_insert.mp hj with rfl|hj
       · simpa using And.intro hwF hvF
-      rw [Function.update_of_ne (fresh j hj)]
+      rw [Function.update_of_ne (fresh j hj),Function.update_of_ne (fresh j hj)]
       exact avoid j hj
 
 /-- Remove one completed column. Each other column reserves its element
