@@ -1,0 +1,23 @@
+name: Trifference density
+on:
+  push:
+    branches: ['research/trifference-36-11']
+    paths: ['novel/399-trifference36/**', '.github/workflows/trifference-dense.yml']
+permissions:
+  contents: read
+jobs:
+  dense:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - working-directory: novel/399-trifference36
+        run: |
+          curl -fsSL https://github.com/leanprover/lean4/releases/download/v4.36.0/lean-4.36.0-linux.tar.zst | tar --zstd -xf - -C "$RUNNER_TEMP"
+          export PATH="$RUNNER_TEMP/lean-4.36.0-linux/bin:$PATH" LEAN_PATH=.
+          lean -DwarningAsError=true -o Saturation.olean Saturation.lean
+          lean -DwarningAsError=true Dense.lean
+          lean -DwarningAsError=true Sharp.lean
+          node DenseReplay.cjs
