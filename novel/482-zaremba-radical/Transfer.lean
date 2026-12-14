@@ -1,6 +1,6 @@
 module
 
-public import Zaremba
+public import LocalLift
 public import Mathlib.Data.ZMod.Basic
 
 @[expose] public section
@@ -825,14 +825,16 @@ private theorem reverseDen (C : List ℕ) : den C.reverse = den C := by
 
 -- Mirror the tail about the large digit. The two signed identities survive
 -- reduction from t*q to q because the central denominator is t*V.
-private theorem mirror {b : ℕ} (hk : 2 ≤ k) (w : Tail k u (t*V))
-    (be : b = k*(t*V)+u) (qe : q = b*V+V*u) :
+private theorem mirror {b S : ℕ} (hk : 2 ≤ k) (w : Tail k u (t*V))
+    (wR : Tail k S (t*R))
+    (be : b = k*(t*R)+S) (qe : q = b*V+R*u) :
     ∃ A : ℕ, 0 < A ∧ A < t*q ∧ A.Coprime (t*q) ∧
       (∀ d ∈ quotients (t*q) A, d ≤ k) ∧
-      ∃ W : ZMod q, (W = ↑(A%q) ∨ W = -↑(A%q)) ∧ W*↑V = ↑V ∧ W*↑u = -↑b := by
+      ∃ W : ZMod q, (W = ↑(A%q) ∨ W = -↑(A%q)) ∧ W*↑V = ↑R ∧ W*↑u = -↑b := by
   obtain ⟨l,val,denC,numC⟩ := w
+  obtain ⟨lR,valR,denR,numR⟩ := wR
   let C := l ++ [2]
-  let L := C.reverse ++ (k :: l)
+  let L := C.reverse ++ (k :: lR)
   have valid : Valid k L := by
     intro d h
     unfold L C at h
@@ -844,20 +846,20 @@ private theorem mirror {b : ℕ} (hk : 2 ≤ k) (w : Tail k u (t*V))
     · exact val d m
   let c := num C.reverse
   let z := (act C.reverse (0,1)).2
-  let A := c*b+z*(t*V)
+  let A := c*b+z*(t*R)
   have v : den C = t*V := denC
   have a : num C = u := numC
   have det : (t*V)*z = c*u+1 ∨ c*u = (t*V)*z+1 := by
     have h := unimodular C.reverse
     rw [reverseDen,(flip C).1,v,a] at h
     exact h
-  have actC : act C (1,0) = (t*V,u) := Prod.ext v a
+  have actC : act (lR ++ [2]) (1,0) = (t*R,S) := Prod.ext denR numR
   have calcC : act (L ++ [2]) (1,0) = (t*q,A) := by
     unfold L
     rw [List.append_assoc,act_append,List.cons_append]
-    change act C.reverse (act (k :: C) (1,0)) = _
+    change act C.reverse (act (k :: (lR ++ [2])) (1,0)) = _
     rw [act,actC]
-    change act C.reverse (k*(t*V)+u,t*V) = _
+    change act C.reverse (k*(t*R)+S,t*R) = _
     rw [← be,linear,reverseDen,v,(flip C).1,a]
     apply Prod.ext
     · dsimp only
@@ -879,13 +881,13 @@ private theorem mirror {b : ℕ} (hk : 2 ≤ k) (w : Tail k u (t*V))
   have cz : (↑(c*q) : ZMod q) = 0 := (ZMod.natCast_eq_zero_iff _ _).mpr (Nat.dvd_mul_left _ _)
   have tz : (↑(t*z*q) : ZMod q) = 0 := (ZMod.natCast_eq_zero_iff _ _).mpr (Nat.dvd_mul_left _ _)
   rcases det with h|h
-  · have h1 : A*V = c*q+V := by unfold A; rw [qe]; nlinarith only [congrArg (· * V) h]
+  · have h1 : A*V = c*q+R := by unfold A; rw [qe]; nlinarith only [congrArg (· * R) h]
     have h2 : A*u+b = t*z*q := by unfold A; rw [qe]; nlinarith only [congrArg (· * b) h]
     refine ⟨↑A,.inl m.symm,?_,?_⟩
     · rw [← Nat.cast_mul,h1,Nat.cast_add,cz,zero_add]
     · apply eq_neg_of_add_eq_zero_left
       rw [← Nat.cast_mul,← Nat.cast_add,h2,tz]
-  · have h1 : A*V+V = c*q := by unfold A; rw [qe]; nlinarith only [congrArg (· * V) h]
+  · have h1 : A*V+R = c*q := by unfold A; rw [qe]; nlinarith only [congrArg (· * R) h]
     have h2 : A*u = t*z*q+b := by unfold A; rw [qe]; nlinarith only [congrArg (· * b) h]
     refine ⟨-↑A,.inr (congrArg Neg.neg m.symm),?_,?_⟩
     · rw [neg_mul,neg_eq_iff_eq_neg]
@@ -893,10 +895,10 @@ private theorem mirror {b : ℕ} (hk : 2 ≤ k) (w : Tail k u (t*V))
       rw [← Nat.cast_mul,← Nat.cast_add,h1,cz]
     · rw [neg_mul,← Nat.cast_mul,h2,Nat.cast_add,tz,zero_add]
 
-private theorem forceDigit {j b : ℕ} (hq : 2 ≤ q) (hv2 : 2 ≤ V)
-    (big : 4 ≤ t*k) (high : j*V < u) (be : b = k*(t*V)+u) (qe : q = b*V+V*u)
+private theorem forceDigit {j b S : ℕ} (hr : 0 < R) (hq : 2 ≤ q) (hv2 : 2 ≤ V)
+    (big : 4 ≤ t*k) (high : j*V < u) (highR : j*R < S) (be : b = k*(t*R)+S) (qe : q = b*V+R*u)
     (co : (A%q).Coprime q) (W : ZMod q) (sign : W = ↑(A%q) ∨ W = -↑(A%q))
-    (right : W*↑V = ↑V) (left : W*↑u = -↑b) :
+    (right : W*↑V = ↑R) (left : W*↑u = -↑b) :
     ∃ d ∈ quotients q (A%q), t*k+2*j ≤ d := by
   by_contra! fail
   have hv : 0 < V := by omega
@@ -906,19 +908,19 @@ private theorem forceDigit {j b : ℕ} (hq : 2 ≤ q) (hv2 : 2 ≤ V)
     unfold B
     omega
   have eq : B+1 = t*k+2*j := by unfold B; omega
-  have lo : (B+1)*V*V < q := by
+  have lo : (B+1)*R*V < q := by
     rw [qe,be,eq]
-    nlinarith only [Nat.mul_lt_mul_of_pos_right high hv]
-  have sq := Nat.mul_pos hv hv
-  have low : 2*(V*V) < q := by
+    nlinarith only [Nat.mul_lt_mul_of_pos_right high hr,Nat.mul_lt_mul_of_pos_right highR hv]
+  have sq := Nat.mul_pos hr hv
+  have low : 2*(R*V) < q := by
     rw [eq,mul_assoc] at lo
     exact (Nat.mul_lt_mul_of_pos_right (show 2 < t*k+2*j by omega) sq).trans lo
-  have hi : (B+2)*V*V < 2*q := by
+  have hi : (B+2)*R*V < 2*q := by
     rw [mul_assoc] at lo ⊢
-    have := Nat.le_mul_of_pos_left (V*V) (show 0 < B+1 by omega)
+    have := Nat.le_mul_of_pos_left (R*V) (show 0 < B+1 by omega)
     rw [show B+2 = B+1+1 by omega,add_mul,one_mul]
     omega
-  have vq : V < q := by have := Nat.le_mul_of_pos_left V hv; omega
+  have vq : V < q := by have := Nat.le_mul_of_pos_left V hr; omega
   have pos : 0 < A%q := by
     by_contra! hn
     rw [show A%q=0 by omega,Nat.coprime_zero_left] at co
@@ -930,15 +932,15 @@ private theorem forceDigit {j b : ℕ} (hq : 2 ≤ q) (hv2 : 2 ≤ V)
   have ex : X = W := by
     rcases s with z|z
     · exact z
-    have ne : X*↑V = -↑V := by rw [z,neg_mul,right]
+    have ne : X*↑V = -↑R := by rw [z,neg_mul,right]
     have one : 2 ≤ V := by omega
     have pos' := (rigid f h hy cut ep one low hi (.inr ne)).1
-    have dv : q ∣ V+V := by
+    have dv : q ∣ R+R := by
       apply (ZMod.natCast_eq_zero_iff _ _).mp
       rw [Nat.cast_add]
       exact eq_neg_iff_add_eq_zero.mp (pos'.symm.trans ne)
-    have := Nat.le_of_dvd (by omega : 0 < V+V) dv
-    have := Nat.le_mul_of_pos_left V hv
+    have := Nat.le_of_dvd (by omega : 0 < R+R) dv
+    have := Nat.le_mul_of_pos_right R hv
     omega
   obtain ⟨_,ev,er,uv⟩ := rigid f h hy cut ep (by omega) low hi (.inl (by rw [ex,right]))
   subst X
@@ -952,8 +954,8 @@ private theorem forceDigit {j b : ℕ} (hq : 2 ≤ q) (hv2 : 2 ≤ V)
   have md : u ≡ a [MOD V] := by
     apply Nat.ModEq.mul_left_cancel' (show q ≠ 0 by omega)
     calc
-      q*u = V*(p*u)+V*a*u := by rw [f.total]; ring
-      _ ≡ V*(b*a)+V*a*u [MOD q*V] := by
+      q*u = V*(p*u)+R*a*u := by rw [f.total]; ring
+      _ ≡ V*(b*a)+R*a*u [MOD q*V] := by
         rw [mul_comm q V]
         exact (cross.mul_left' V).add_right _
       _ = q*a := by rw [qe]; ring
@@ -966,8 +968,8 @@ private theorem forceDigit {j b : ℕ} (hq : 2 ≤ q) (hv2 : 2 ≤ V)
   have e := f.total.symm.trans qe
   rw [be] at e
   rw [eq] at ep
-  nlinarith only [e,Nat.mul_le_mul_right V bound,Nat.mul_lt_mul_of_pos_right ep hv,
-    Nat.mul_lt_mul_of_pos_right high hv]
+  nlinarith only [e,Nat.mul_le_mul_right R bound,Nat.mul_lt_mul_of_pos_right ep hv,
+    Nat.mul_lt_mul_of_pos_right high hr,Nat.mul_lt_mul_of_pos_right highR hv]
 
 /-- The maximum is achieved at arbitrarily large denominators for each multiplier
 and each input alphabet. The inequalities specify the floor without real arithmetic. -/
@@ -984,13 +986,13 @@ theorem residue_exact {j : ℕ} (hk : 2 ≤ k) (ht : 2 ≤ t)
     have bp : 0 < b := by unfold b; omega
     exact (Nat.le_mul_of_pos_left V bp).trans (Nat.le_add_right _ _)
   have hq : 2 ≤ q := by omega
-  obtain ⟨A,ha,lt,cop,dig,W,s,r,l⟩ := mirror (q := q) (b := b) hk w rfl rfl
+  obtain ⟨A,ha,lt,cop,dig,W,s,r,l⟩ := mirror (q := q) (b := b) hk w w rfl rfl
   have co : (A%q).Coprime q := by
     unfold Nat.Coprime
     rw [← Nat.gcd_rec]
     exact (cop.of_dvd_right (Nat.dvd_mul_left q t)).symm
-  obtain ⟨d,m,g⟩ := forceDigit (t := t) (k := k) (b := b) hq (by omega : 2 ≤ V)
-    (Nat.mul_le_mul ht hk) h rfl rfl co W s r l
+  obtain ⟨d,m,g⟩ := forceDigit (t := t) (k := k) (b := b) hv hq (by omega : 2 ≤ V)
+    (Nat.mul_le_mul ht hk) h h rfl rfl co W s r l
   have eq := le_antisymm (residue_upper hk hi hq ht ha lt cop dig d m) g
   exact ⟨q,A,by omega,hq,ha,lt,cop,dig,eq ▸ m⟩
 
@@ -1026,5 +1028,119 @@ theorem residue_saturation_iff (hk : 2 ≤ k) (ht : 2 ≤ t) :
   · intro le
     obtain ⟨q,A,e,hq,ha,lt,co,dig,h⟩ := residue_attained k t hk ht le
     exact ⟨q,A,hq,ha,lt,co,dig,by rw [h,← e]; exact List.mem_cons_self⟩
+
+private theorem prescribedTail {j D x₀ : ℕ} (hd : 0 < D) (hc : x₀.Coprime (t*D)) (hk : 2 ≤ k) (ht : 2 ≤ t)
+    (low : j*j+k*j*t < k*t*t) (N : ℕ) :
+    ∃ u V : ℕ, Tail k u (t*V) ∧ N < V ∧ j*V < u ∧ D ∣ V ∧ u ≡ x₀ [MOD D] := by
+  have hm := Nat.mul_pos (show 0 < t by omega) hd
+  obtain ⟨l,valid,p,dv,num⟩ := LocalLift.liftWord hm hc
+  let a := Zaremba.num (l ++ [2])
+  let b := den (l ++ [2])
+  have w : Tail k a b := ⟨l,fun i m => ⟨(valid i m).1,(valid i m).2.trans hk⟩,rfl,rfl⟩
+  let _ : NeZero (t*D) := ⟨hm.ne'⟩
+  let f := turn (t := t*D) 1 ∘ turn k
+  let x : ZMod (t*D) × ZMod (t*D) := (b,a)
+  have path (n : ℕ) : ∃ u v : ℕ, Tail k u v ∧ n < v ∧
+      ((v : ZMod (t*D)),(u : ZMod (t*D))) = f^[n] x ∧
+      F k u v + G k a b = F k a b + G k u v := by
+    induction n with
+    | zero => exact ⟨a,b,w,p,rfl,rfl⟩
+    | succ n ih =>
+      obtain ⟨u,v,z,h,e,id⟩ := ih
+      refine ⟨_,_,prepend (prepend z (d := k) (by omega) le_rfl) (d := 1)
+        (by decide) (by omega),?_,?_,?_⟩
+      · have := Nat.le_mul_of_pos_left v (show 0 < k by omega)
+        omega
+      · rw [Function.iterate_succ_apply',← e]
+        simp [f,turn]
+      · unfold F G at *
+        nlinarith only [id]
+  obtain ⟨m,fixm⟩ := period (f := f) ((turn_inj 1).comp (turn_inj k)) x
+  have fix (l : ℕ) : f^[l*(m+1)] x = x := by
+    induction l with
+    | zero => simp
+    | succ l ih => rw [Nat.succ_mul,Function.iterate_add_apply,fixm,ih]
+  let L := N+G k a b
+  obtain ⟨u,v,z,h,e,id⟩ := path (t*L*(m+1))
+  rw [fix] at e
+  have zero : (v : ZMod (t*D)) = 0 :=
+    (congrArg Prod.fst e).trans ((ZMod.natCast_eq_zero_iff _ _).mpr dv)
+  have div := (ZMod.natCast_eq_zero_iff _ _).mp zero
+  have su : u ≡ a [MOD t*D] := (ZMod.natCast_eq_natCast_iff _ _ _).mp (congrArg Prod.snd e)
+  obtain ⟨V,rfl⟩ := dvd_trans (Nat.dvd_mul_right t D) div
+  have dd : D ∣ V := Nat.dvd_of_mul_dvd_mul_left (by omega : 0 < t) div
+  have big : L < V := Nat.lt_of_mul_lt_mul_left
+    ((Nat.le_mul_of_pos_right (t*L) (show 0 < m+1 by omega)).trans_lt h)
+  unfold L at big
+  refine ⟨u,V,z,by omega,?_,dd,(su.trans num).of_dvd (Nat.dvd_mul_left D t)⟩
+  by_contra! small
+  have gap : F k u (t*V)+V*V ≤ G k u (t*V) := by
+    unfold F G
+    nlinarith only [Nat.mul_le_mul small small,
+      Nat.mul_le_mul_right (t*V) (Nat.mul_le_mul_left k small),
+      Nat.mul_le_mul_right (V*V) (Nat.succ_le_of_lt low)]
+  have := Nat.le_mul_of_pos_right V (show 0 < V by omega)
+  omega
+
+
+/-- Prescribe the signed residue while forcing the extreme digit in both
+directions. The inverse condition is multiplication in the residue ring. -/
+theorem prescribed_peak {j D x : ℕ} (hd : 0 < D) (hc : x.Coprime (t*D))
+    (hk : 2 ≤ k) (ht : 2 ≤ t) (low : j*j+k*j*t < k*t*t) (N : ℕ) :
+    ∃ q A : ℕ, N < q ∧ 2 ≤ q ∧ D ∣ q ∧ 0 < A ∧ A < t*q ∧ A.Coprime (t*q) ∧
+      (∀ d ∈ quotients (t*q) A, d ≤ k) ∧
+      ∃ W : ZMod q, (W = ↑(A%q) ∨ W = -↑(A%q)) ∧
+      (∃ h : D ∣ q, ZMod.castHom h (ZMod D) W = -↑x) ∧
+      ∀ B : ℕ, B < q → B.Coprime q →
+      ((B : ZMod q) = W ∨ (B : ZMod q) = -W ∨ (B : ZMod q)*W = 1 ∨ (B : ZMod q)*W = -1) →
+      ∃ d ∈ quotients q B, t*k+2*j ≤ d := by
+  obtain ⟨u,V,w,v,h,dv,du⟩ := prescribedTail hd (Nat.coprime_one_left (t*D)) hk ht low (N+1)
+  obtain ⟨s,R,z,r,g,dr,ds⟩ := prescribedTail hd hc hk ht low (N+1)
+  let b := k*(t*R)+s
+  let q := b*V+R*u
+  have hv : 0 < V := by omega
+  have hr : 0 < R := by omega
+  have qv : V ≤ q := by
+    have bp : 0 < b := by unfold b; omega
+    exact (Nat.le_mul_of_pos_left V bp).trans (Nat.le_add_right _ _)
+  have hq : 2 ≤ q := by omega
+  have dq : D ∣ q := dvd_add (dvd_mul_of_dvd_right dv b) (dvd_mul_of_dvd_left dr u)
+  obtain ⟨A,ha,lt,cop,dig,W,sign,right,left⟩ := mirror (q := q) (b := b) hk w z rfl rfl
+  refine ⟨q,A,by omega,hq,dq,ha,lt,cop,dig,W,sign,⟨dq,?_⟩,?_⟩
+  · have e := congrArg (ZMod.castHom dq (ZMod D)) left
+    rw [map_mul,map_natCast,map_neg,map_natCast] at e
+    have hu := (ZMod.natCast_eq_natCast_iff _ _ D).mpr du
+    have hs := (ZMod.natCast_eq_natCast_iff _ _ D).mpr ds
+    have zero := (ZMod.natCast_eq_zero_iff _ _).mpr dr
+    unfold b at e
+    simpa only [hu,Nat.cast_one,mul_one,Nat.cast_add,Nat.cast_mul,zero,mul_zero,
+      zero_add,hs] using e
+  intro B bl co sel
+  rw [← Nat.mod_eq_of_lt bl] at co ⊢
+  have mc := (ZMod.natCast_eq_natCast_iff _ _ q).mpr (Nat.mod_modEq B q)
+  rcases sel with e|e|e|e
+  · exact forceDigit (A := B) (t := t) (k := k) (b := b) hr hq (by omega)
+      (Nat.mul_le_mul ht hk) h g rfl rfl co W (.inl (e.symm.trans mc.symm)) right left
+  · exact forceDigit (A := B) (t := t) (k := k) (b := b) hr hq (by omega)
+      (Nat.mul_le_mul ht hk) h g rfl rfl co W (.inr (by rw [mc,e,neg_neg])) right left
+  all_goals
+    have inv : ∃ Y : ZMod q, (Y = ↑(B%q) ∨ Y = -↑(B%q)) ∧ Y*W = 1 := by
+      first
+      | exact ⟨↑B,.inl mc.symm,e⟩
+      | exact ⟨-↑B,.inr (by rw [mc]),by rw [neg_mul,e,neg_neg]⟩
+    obtain ⟨Y,sy,iy⟩ := inv
+    have yr : Y*↑R = ↑V := by rw [← right,← mul_assoc,iy,one_mul]
+    have ys : Y*↑s = -↑(k*(t*V)+u) := by
+      have l := congrArg (fun a => Y*a) left
+      dsimp only at l
+      unfold b at l
+      rw [← mul_assoc,iy,one_mul,mul_neg,Nat.cast_add,Nat.cast_mul,Nat.cast_mul,
+        mul_add,mul_left_comm Y (↑k : ZMod q),mul_left_comm Y (↑t : ZMod q),yr] at l
+      rw [Nat.cast_add,Nat.cast_mul,Nat.cast_mul]
+      apply eq_neg_of_add_eq_zero_left
+      rw [l]
+      ring
+    exact forceDigit (A := B) (t := t) (k := k) (b := k*(t*V)+u) hv hq (by omega)
+      (Nat.mul_le_mul ht hk) g h rfl (by unfold q b; ring) co Y sy yr ys
 
 end ProofAtlas500.Transfer

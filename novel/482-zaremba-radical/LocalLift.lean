@@ -156,4 +156,16 @@ theorem simultaneous (m N q a : ℕ) (hm : 0 < m) (hc : a.Coprime q) :
   · exact (hw _ hd).2
   · exact le_of_eq (List.mem_singleton.mp hd)
 
+
+omit [NeZero m] in
+theorem liftWord {m a : ℕ} (hm : 0 < m) (hc : a.Coprime m) :
+    ∃ w : List ℕ, Valid 2 w ∧ 0 < den (w ++ [2]) ∧ m ∣ den (w ++ [2]) ∧
+      num (w ++ [2]) ≡ a [MOD m] := by
+  let _ : NeZero m := ⟨hm.ne'⟩
+  obtain ⟨w,v,h,e⟩ := reach (m := m) 1 m a hc
+  obtain ⟨f,g⟩ := Prod.mk.inj e
+  refine ⟨w,v,h,?_,(ZMod.natCast_eq_natCast_iff _ _ m).mp g⟩
+  exact Nat.modEq_zero_iff_dvd.mp (((ZMod.natCast_eq_natCast_iff _ _ m).mp f).trans
+    (Nat.dvd_refl m).modEq_zero_nat)
+
 end ProofAtlas500.LocalLift
