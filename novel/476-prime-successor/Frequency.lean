@@ -36,9 +36,9 @@ theorem corner_scores (h : 2 < p) {a b : D} (ab : a ≠ b)
     · subst z; left; rw [ratio,flat,flat,one_mul]
     by_cases il : i = l
     · subst l; exact Or.inl (unit_ratio _ _ flat _ _ _)
-    have zero := blank_two (x := u) (y := z) ab il.symm nb by' (fun r hr e f => miss
+    have zero := blank_two (x := u) (y := z) ab (Ne.symm il) nb by' (fun r hr e f => miss
       (mem_image.mpr ⟨r,mem_filter.mpr ⟨mem_univ _,hr⟩,Prod.ext f (r.symm_apply_eq.mpr e.symm)⟩))
-    have v := two_slots h ab il.symm uz by'
+    have v := two_slots h ab (Ne.symm il) uz by'
     dsimp only at v
     rw [zero,coef,flat,flat,flat,flat] at v
     have two := odd_ne K h
@@ -103,6 +103,154 @@ end PrimeRota.Two
 #print axioms PrimeRota.Two.corner_scores
 #print axioms PrimeRota.Two.flat_square_scores
 #print axioms PrimeRota.Two.flat_square_veto
+
+namespace PrimeRota.Sparse
+open Finset
+private lemma quantitative (n t q m : ℕ) (tn : t ≤ n)
+    (e : n*n ≤ m + t + (n-t)*(n-t) + 2*q*(t-q)) (qt : q ≤ t) :
+    n*t ≤ 2*m+2*t := by
+  have u : 2*q*(t-q) + 2*q*(t-q) ≤ t*t := by
+    have eq := Nat.add_sub_of_le qt
+    have le : 2*q*(t-q) ≤ q*q+(t-q)*(t-q) := by
+      suffices ∀ a b : ℕ, a ≤ b → 2*a*b ≤ a*a+b*b by
+        rcases le_total q (t-q) with l | l
+        · exact this _ _ l
+        · nlinarith only [this _ _ l]
+      intro a b h
+      obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le h
+      nlinarith
+    nlinarith only [le,congrArg (fun a : ℕ => a*a) eq]
+  have v : 2*n*n ≤ 2*m + 2*t + 2*(n-t)*(n-t) + t*t := by
+    nlinarith only [e,u]
+  have eq := Nat.add_sub_of_le tn
+  have l := Nat.mul_le_mul_left t tn
+  have q1 := congrArg (fun a : ℕ => a*a) eq
+  have q2 := congrArg (fun a : ℕ => a*t) eq
+  nlinarith only [v,l,q1,q2]
+
+variable {I : Type} [Fintype I] [DecidableEq I] {K : Type*} [Field K]
+
+lemma price (two : (2:K) ≠ 0)
+    (E : I → K) (S : Finset (I × I))
+    (cover : ∀ x y, x ≠ y → E x + E y ≠ 0 → (x,y) ∈ S) :
+    let t := (univ.filter fun x => E x ≠ 0).card
+    Fintype.card I*t ≤ 2*S.card+2*t := by
+  classical
+  let T := univ.filter fun x => E x ≠ 0
+  let Z := univ.filter fun x => E x = 0
+  let n := Fintype.card I
+  have tn : T.card ≤ n := by simpa [n] using T.card_le_univ
+  have zn : Z.card = n - T.card := by
+    have v : Z.card + T.card = n := by
+      simpa only [card_univ] using (card_filter_add_card_filter_not
+        (s := (univ : Finset I)) (fun x => E x = 0))
+    omega
+  change n*T.card ≤ 2*S.card + 2*T.card
+  by_cases bad : T.card = 0
+  · simp [bad]
+  let A := fun x => univ.filter fun y => E y = E x
+  obtain ⟨x,hx,maxi⟩ := exists_max_image T (fun x => (A x).card)
+    (card_pos.mp (by omega))
+  have nx := (mem_filter.mp hx).2
+  have ax : A x ⊆ T := by
+    intro y hy
+    exact mem_filter.mpr ⟨mem_univ _,by rw [(mem_filter.mp hy).2]; exact nx⟩
+  let R := T \ A x
+  have cr : R.card = T.card - (A x).card := card_sdiff_of_subset ax
+  have subset : (univ : Finset (I × I)) ⊆
+      S ∪ T.diag ∪ (Z ×ˢ Z) ∪ ((A x) ×ˢ R) ∪
+      R.biUnion (fun y => ({y} : Finset I) ×ˢ (univ.filter fun z => E z = - E y)) := by
+    rintro ⟨y,z⟩ _
+    by_cases h : (y,z) ∈ S
+    · simp [h]
+    by_cases yz : y = z
+    · subst z
+      by_cases hy : E y = 0 <;> simp [T,Z,hy]
+    have ez : E z = -E y := eq_neg_of_add_eq_zero_left (by rw [add_comm]; exact of_not_not (fun t => h (cover y z yz t)))
+    by_cases hy : E y = 0
+    · simp [Z,hy,ez]
+    by_cases e : E y = E x
+    · have nz : E z ≠ E x := by
+        intro z'
+        apply two
+        exact (mul_eq_zero.mp (show (2:K)*E x = 0 by rw [two_mul]; grind)).resolve_right nx
+      simp [A,R,T,e,nx,nz,show E z ≠ 0 by rw [ez]; exact neg_ne_zero.mpr hy]
+    · apply mem_union_right
+      exact mem_biUnion.mpr ⟨y,by simp [R,T,A,e,hy],by simp [ez]⟩
+  have lim : (R.biUnion (fun y => ({y} : Finset I) ×ˢ
+      (univ.filter fun z => E z = - E y))).card ≤ R.card * (A x).card := by
+    refine card_biUnion_le.trans ?_
+    rw [← sum_const_nat (s := R) (f := fun _ => (A x).card) (m := (A x).card)
+      (fun _ _ => rfl)]
+    refine sum_le_sum fun y hy => ?_
+    rw [card_product,card_singleton,one_mul]
+    have ny := (mem_filter.mp (mem_sdiff.mp hy).1).2
+    by_cases ex : ∃ z, E z = -E y
+    · obtain ⟨z,hz⟩ := ex
+      rw [← hz]
+      exact maxi z (by simp [T,hz,ny])
+    · push Not at ex
+      simp [ex]
+  have count := card_le_card subset
+  have un (a b : Finset (I × I)) := card_union_le a b
+  have flat (a b c d e : Finset (I × I)) :
+      (a ∪ b ∪ c ∪ d ∪ e).card ≤ a.card+b.card+c.card+d.card+e.card := by
+    have := un a b
+    have := un (a ∪ b) c
+    have := un (a ∪ b ∪ c) d
+    have := un (a ∪ b ∪ c ∪ d) e
+    omega
+  have val := count.trans (flat _ _ _ _ _)
+  simp only [card_univ,Fintype.card_prod,diag_card,card_product,zn,cr] at val
+  rw [cr] at lim
+  have goal : n*n ≤ S.card + T.card + (n-T.card)*(n-T.card) +
+      2*(A x).card*(T.card-(A x).card) := by
+    unfold n at *
+    nlinarith only [val,lim]
+  exact quantitative n T.card (A x).card S.card tn goal (card_le_card ax)
+end PrimeRota.Sparse
+
+namespace PrimeRota.Two
+open Finset Matrix Equiv ThreeMarks
+open scoped Classical
+variable {p : ℕ} [hp : Fact p.Prime]
+local notation "D" => Option (ZMod p)
+variable {K : Type*} [Field K] [CharP K p]
+
+noncomputable def defects (a b i j : D) (B Y : Matrix D D K) :=
+  (univ.filter fun x => (W a b a b b a : K) - 2*(M a b a b : K) +
+    2*(M a b a b : K)*(B x i * Y i x + B x j * Y j x) ≠ 0).card
+
+theorem defect_bound (h : 2 < p) {a b i j : D} (ab : a ≠ b) (ij : i ≠ j)
+    {B Y : Matrix D D K} (nb : B.det ≠ 0) (by' : B * Y = 1) :
+    (p-1)*defects a b i j B Y ≤ 4*(univ.filter fun u : Perm D =>
+      placed (couple a b 1 B u) ≠ 0).card := by
+  let S := univ.filter fun u : Perm D => placed (couple a b 1 B u) ≠ 0
+  let L := S.image fun u => (u i,u j)
+  let R := S.image fun u => (u j,u i)
+  let E := fun x => (W a b a b b a : K) - 2*(M a b a b : K) +
+    2*(M a b a b : K)*(B x i * Y i x + B x j * Y j x)
+  have cov (x y : D) (xy : x ≠ y) (ne : E x + E y ≠ 0) : (x,y) ∈ L ∪ R := by
+    by_contra bad
+    have z := empty_pair h ab ij xy by'
+      (blank_two ab ij nb by' (fun r hr e f => bad
+        (mem_union_left _ (mem_image.mpr ⟨r,mem_filter.mpr ⟨mem_univ _,hr⟩,by simp [e,f]⟩))))
+      (blank_two ab ij nb by' (fun r hr e f => bad
+        (mem_union_right _ (mem_image.mpr ⟨r,mem_filter.mpr ⟨mem_univ _,hr⟩,by simp [e,f]⟩))))
+    apply ne
+    unfold E
+    linear_combination 2*z
+  have bound := Sparse.price (odd_ne K h) E (L ∪ R) cov
+  let t := defects a b i j B Y
+  change Fintype.card D*t ≤ 2*(L ∪ R).card+2*t at bound
+  change (p-1)*t ≤ 4*S.card
+  have lc : L.card ≤ S.card := card_image_le
+  have rc : R.card ≤ S.card := card_image_le
+  have uc := card_union_le L R
+  rw [show Fintype.card D = p-1+2 by simp [ZMod.card]; omega,add_mul] at bound
+  omega
+end PrimeRota.Two
+#print axioms PrimeRota.Two.defect_bound
 
 namespace PrimeRota.Six
 open Finset
