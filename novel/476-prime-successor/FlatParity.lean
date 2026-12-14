@@ -24,6 +24,7 @@ theorem quarter_fiber_large (h : 5 ≤ p) (hp4 : p % 4 = 1) (c : ℕ)
     by_contra! bad
     have mul := Nat.mul_le_mul_left p (show 5 ≤ q by omega)
     omega
+  clear_value q
   have cases : q = 0 ∨ q = 1 ∨ q = 2 ∨ q = 3 ∨ q = 4 := by omega
   rcases cases with e|e|e|e|e <;> rw [e] at eq <;> omega
 
@@ -107,7 +108,7 @@ theorem flat_mod4_scores (h : 5 ≤ p) (hp4 : p % 4 = 1) {a b : D} (ab : a ≠ b
   exact flat_sign_impossible_mod4 h hp4 by' flat
     (small_flat_support_rigidity h ab nb by' flat few).2
 
-/-- Transport a certified score lower bound to the actual online game. -/
+/- Transport a certified score lower bound to the actual online game. -/
 omit [CharP K p] in
 lemma veto_from_score_bound (h : 2 ≤ p) {a b : D} (ab : a ≠ b)
     (A B : Matrix D D K) (ha : A.det ≠ 0)
@@ -120,15 +121,15 @@ lemma veto_from_score_bound (h : 2 ≤ p) {a b : D} (ab : a ≠ b)
   obtain ⟨r,hr,avoid⟩ := exists_mem_notMem_of_card_lt_card small
   have q := transport _ _ ab _ _ _ ha (mem_filter.mp hr).2
   refine ⟨r,avoid,play (p-1) ?_ ?_⟩
-  · simp [ab.symm,ZMod.card]
+  · simp [ab,ZMod.card]
     omega
   · unfold ready
     convert q using 2
     funext i j
     by_cases ia : i = a
-    · subst i; simp [couple,ab.symm]
-    by_cases ib : i = b
     · subst i; simp [couple,ab]
+    by_cases ib : i = b
+    · subst i; simp [couple,ab.symm]
     simp [couple,ia,ib]
 
 /-- Flat prime-successor transition: at most 2p−2 entire second permutations

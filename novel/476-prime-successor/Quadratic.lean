@@ -113,7 +113,8 @@ theorem four_veto (h : p = 3) {a b : D} (ab : a ≠ b)
         (Function.update (Function.update (fun _ => 1) a A) b B)
         (Function.update (fun _ => 1) b r) := by
   have odd : 2 < p := by omega
-  apply quadratic_veto odd ab A B ha hb _ ban (by rw [h]; decide)
+  have val : p * ((p+1)/2) = 6 := by rw [h]; decide
+  refine quadratic_veto odd ab A B ha hb ?_ ban (by rw [val]; omega)
   obtain ⟨f,fa,fb⟩ := Four.pick (by simp [ZMod.card,h]) a b ab
   have v := outside K odd (f 0) (f 1) (f 0) (f 1) (f 2) (f 3)
     (f.injective.ne (by decide)) (f.injective.ne (by decide))
@@ -124,7 +125,42 @@ theorem four_veto (h : p = 3) {a b : D} (ab : a ≠ b)
   push_cast at v
   linear_combination 4 * three - v
 
+
+/-- Only two balanced slots are needed for the unordered-pair bound. -/
+theorem balanced_pair_scores (h : 2 < p) {a b : D} (ab : a ≠ b)
+    {B Y : Matrix D D K} (nb : B.det ≠ 0) (by' : B * Y = 1)
+    (balanced : ∀ x, B x a * Y a x + B x b * Y b x = 2)
+    (ne : (W a b a b b a : K) ≠ -2 * (M a b a b : K)) :
+    p*(p+1) ≤ 2*(univ.filter (fun r : Perm D => placed (couple a b 1 B r) ≠ 0)).card := by
+  by_contra! few
+  let w := fun r : Perm D => placed (couple a b 1 B r)
+  let S := univ.filter fun r => w r ≠ 0
+  let L := S.image (fun r => (r a,r b))
+  let R := S.image (fun r => (r b,r a))
+  have sz : Fintype.card D = p+1 := by simp [ZMod.card]
+  have lc : L.card ≤ S.card := card_image_le
+  have rc : R.card ≤ S.card := card_image_le
+  have uc := card_union_le L R
+  change 2*S.card < p*(p+1) at few
+  have oc : ((univ : Finset D).offDiag).card = (p+1)*(p+1)-(p+1) := by
+    rw [offDiag_card,card_univ,sz]
+  have big : (L ∪ R).card < ((univ : Finset D).offDiag).card := by
+    rw [oc]
+    rw [show (p+1)*(p+1) = p*(p+1)+(p+1) by ring]
+    omega
+  obtain ⟨⟨x,y⟩,hxy,absent⟩ := exists_mem_notMem_of_card_lt_card big
+  have xy : x ≠ y := (mem_offDiag.mp hxy).2.2
+  have z := empty_pair h ab ab xy by'
+    (blank_two ab ab nb by' (fun r hr e f => absent
+      (mem_union_left _ (mem_image.mpr ⟨r,mem_filter.mpr ⟨mem_univ _,hr⟩,by simp [e,f]⟩))))
+    (blank_two ab ab nb by' (fun r hr e f => absent
+      (mem_union_right _ (mem_image.mpr ⟨r,mem_filter.mpr ⟨mem_univ _,hr⟩,by simp [e,f]⟩))))
+  rw [balanced x,add_assoc (2:K),balanced y] at z
+  apply ne
+  linear_combination z
+
 end PrimeRota.Two
+#print axioms PrimeRota.Two.balanced_pair_scores
 #print axioms PrimeRota.Two.quadratic_scores
 #print axioms PrimeRota.Two.quadratic_veto
 #print axioms PrimeRota.Two.four_veto
