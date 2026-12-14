@@ -777,4 +777,133 @@ theorem unit_square_goldberg :
     norm_num [D]
 
 #print axioms unit_square_goldberg
+
+/-! Quantitative isolation on a cross in the space of projection errors.
+
+In the 6 by 9 normalization, replacing one projection at a time costs
+at most 18R + 12S in determinant units. Center the unchanged projection
+in each step. This avoids a quadratic loss in the orientation test.
+Only one projection needs to be small for the subsequent contraction.
+-/
+
+private theorem goldBox : InBox X Y := by
+    intro i
+    fin_cases i
+    · change (0 ≤ (2 : ℝ) ∧ (2 : ℝ) ≤ 6) ∧ (0 ≤ (0 : ℝ) ∧ (0 : ℝ) ≤ 9)
+      norm_num
+    · change (0 ≤ (4 : ℝ) ∧ (4 : ℝ) ≤ 6) ∧ (0 ≤ (0 : ℝ) ∧ (0 : ℝ) ≤ 9)
+      norm_num
+    · change (0 ≤ (0 : ℝ) ∧ (0 : ℝ) ≤ 6) ∧ (0 ≤ (2 : ℝ) ∧ (2 : ℝ) ≤ 9)
+      norm_num
+    · change (0 ≤ (6 : ℝ) ∧ (6 : ℝ) ≤ 6) ∧ (0 ≤ (2 : ℝ) ∧ (2 : ℝ) ≤ 9)
+      norm_num
+    · change (0 ≤ (2 : ℝ) ∧ (2 : ℝ) ≤ 6) ∧ (0 ≤ (4 : ℝ) ∧ (4 : ℝ) ≤ 9)
+      norm_num
+    · change (0 ≤ (4 : ℝ) ∧ (4 : ℝ) ≤ 6) ∧ (0 ≤ (4 : ℝ) ∧ (4 : ℝ) ≤ 9)
+      norm_num
+    · change (0 ≤ (0 : ℝ) ∧ (0 : ℝ) ≤ 6) ∧ (0 ≤ (6 : ℝ) ∧ (6 : ℝ) ≤ 9)
+      norm_num
+    · change (0 ≤ (6 : ℝ) ∧ (6 : ℝ) ≤ 6) ∧ (0 ≤ (6 : ℝ) ∧ (6 : ℝ) ≤ 9)
+      norm_num
+    · change (0 ≤ (3 : ℝ) ∧ (3 : ℝ) ≤ 6) ∧ (0 ≤ (7 : ℝ) ∧ (7 : ℝ) ≤ 9)
+      norm_num
+    · change (0 ≤ (1 : ℝ) ∧ (1 : ℝ) ≤ 6) ∧ (0 ≤ (9 : ℝ) ∧ (9 : ℝ) ≤ 9)
+      norm_num
+    · change (0 ≤ (5 : ℝ) ∧ (5 : ℝ) ≤ 6) ∧ (0 ≤ (9 : ℝ) ∧ (9 : ℝ) ≤ 9)
+      norm_num
+
+private theorem centerBound {v t : ℝ} (h : 0 ≤ v ∧ v ≤ t) :
+    |v - t/2| ≤ t/2 := abs_le.mpr ⟨by linarith [h.1], by linarith [h.2]⟩
+
+/-- A near optimum with determinant deficit δ has linear displacement
+bounds, including for unsigned contacts. The exact case is δ = 0. -/
+theorem cross_stability (a b : Fin 11 → ℝ) (R S δ : ℝ)
+    (hb : InBox a b) (hd : 0 ≤ δ)
+    (hm : ∀ i j k, i ≠ j → i ≠ k → j ≠ k →
+      4 - δ ≤ |D (a i) (b i) (a j) (b j) (a k) (b k)|)
+    (hx : ∀ i, |a i - X i| ≤ R) (hy : ∀ i, |b i - Y i| ≤ S)
+    (budget : 18*R + 12*S + δ < 8) (thin : R ≤ 1/20 ∨ S ≤ 1/10) :
+    ∀ i, |a i - X i| ≤ 60*δ ∧ |b i - Y i| ≤ 120*δ := by
+  let x := fun i => a i - X i
+  let y := fun i => b i - Y i
+  obtain ⟨p, _, hp⟩ := Finset.exists_max_image Finset.univ (fun i => |x i|)
+    ⟨0, Finset.mem_univ _⟩
+  obtain ⟨q, _, hq⟩ := Finset.exists_max_image Finset.univ (fun i => |y i|)
+    ⟨0, Finset.mem_univ _⟩
+  let r := |x p|
+  let s := |y q|
+  have hr : 0 ≤ r := abs_nonneg _
+  have ht : 0 ≤ s := abs_nonneg _
+  have ux (i) : |x i| ≤ r := hp i (Finset.mem_univ _)
+  have uy (i) : |y i| ≤ s := hq i (Finset.mem_univ _)
+  have ex : (fun i => X i + x i) = a := by funext i; dsimp [x]; ring
+  have ey : (fun i => Y i + y i) = b := by funext i; dsimp [y]; ring
+  let E := δ + 4*r*s
+  have he : 0 ≤ E := add_nonneg hd (mul_nonneg (mul_nonneg (by norm_num) hr) ht)
+  have g : ∀ i, |x i| ≤ 12/5*E ∧ |y i| ≤ 24/5*E := by
+    apply from_rows x y E he (by rw [ex, ey]; exact hb)
+    intro i j k hij hik hjk hD
+    have pos : 4 - δ ≤ D (a i) (b i) (a j) (b j) (a k) (b k) := by
+      rcases le_abs.mp (hm i j k hij hik hjk) with h | h
+      · exact h
+      · have u := (abs_le.mp (rectangle (hx i) (hx j) (hx k)
+          (centerBound (hb i).2) (centerBound (hb j).2) (centerBound (hb k).2))).1
+        have v := (abs_le.mp (rectangle (centerBound (goldBox i).1)
+          (centerBound (goldBox j).1) (centerBound (goldBox k).1)
+          (hy i) (hy j) (hy k))).1
+        unfold D at h hD u v
+        linarith only [h, hD, u, v, budget]
+    have w := (abs_le.mp (rectangle (ux i) (ux j) (ux k) (uy i) (uy j) (uy k))).2
+    unfold D at pos hD w
+    dsimp only [E, x, y] at w ⊢
+    linarith only [pos, hD, w]
+  have small : E ≤ 25*δ := by
+    rcases thin with h | h
+    · have u : r ≤ 1/20 := (hx p).trans h
+      have v : s ≤ 24/5*E := (g q).2
+      unfold E at v ⊢
+      linarith only [v, mul_le_mul_of_nonneg_right u ht]
+    · have u : s ≤ 1/10 := (hy q).trans h
+      have v : r ≤ 12/5*E := (g p).1
+      unfold E at v ⊢
+      linarith only [v, mul_le_mul_of_nonneg_left u hr]
+  intro i
+  change |x i| ≤ 60*δ ∧ |y i| ≤ 120*δ
+  exact ⟨by linarith only [(g i).1, small], by linarith only [(g i).2, small]⟩
+
+#print axioms cross_stability
+
+/-- In unit coordinates either narrow projection suffices, up to a
+combined displacement strictly below 2/27. -/
+theorem unit_square_cross (a b : Fin 11 → ℝ) (u v : ℝ)
+    (box : ∀ i, (0 ≤ a i ∧ a i ≤ 1) ∧ (0 ≤ b i ∧ b i ≤ 1))
+    (competitor : ∀ i j k, i ≠ j → i ≠ k → j ≠ k → 1/27 ≤ area a b i j k)
+    (near : ∀ i, |a i - X i / 6| ≤ u ∧ |b i - Y i / 9| ≤ v)
+    (budget : u + v < 2/27) (thin : u ≤ 1/120 ∨ v ≤ 1/90) :
+    ∀ i, a i = X i / 6 ∧ b i = Y i / 9 := by
+  have hb : InBox (fun i => 6*a i) (fun i => 9*b i) := by
+    intro i
+    obtain ⟨⟨ha, ha'⟩, ⟨hb, hb'⟩⟩ := box i
+    exact ⟨⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩
+  have hm : Competitive (fun i => 6*a i) (fun i => 9*b i) := by
+    intro i j k hij hik hjk
+    rw [scaling]
+    linarith only [competitor i j k hij hik hjk]
+  have hx (i) : |6*a i - X i| ≤ 6*u := by
+    obtain ⟨hl, hu⟩ := abs_le.mp (near i).1
+    exact abs_le.mpr ⟨by linarith only [hl], by linarith only [hu]⟩
+  have hy (i) : |9*b i - Y i| ≤ 9*v := by
+    obtain ⟨hl, hu⟩ := abs_le.mp (near i).2
+    exact abs_le.mpr ⟨by linarith only [hl], by linarith only [hu]⟩
+  have h := cross_stability _ _ (6*u) (9*v) 0 hb (le_refl _)
+    (by intro i j k hij hik hjk; rw [sub_zero]; exact hm i j k hij hik hjk) hx hy (by linarith only [budget])
+    (by rcases thin with t | t
+        · left; linarith only [t]
+        · right; linarith only [t])
+  intro i
+  obtain ⟨h₁, h₂⟩ := abs_le.mp (h i).1
+  obtain ⟨h₃, h₄⟩ := abs_le.mp (h i).2
+  exact ⟨by linarith only [h₁, h₂], by linarith only [h₃, h₄]⟩
+
+#print axioms unit_square_cross
 end ProofAtlas500.Heilbronn
