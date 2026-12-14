@@ -365,3 +365,172 @@ end SixGapResilience
 #print axioms SixGapResilience.upper
 #print axioms SixGapResilience.attained
 #print axioms SixGapResilience.sharp_six
+
+namespace SixGapResilience
+open Finset
+
+private def smallSeq : ℕ → ℕ
+  | 0 => 0 | 1 => 2 | 2 => 8 | 3 => 12 | 4 => 6 | 5 => 18
+  | 6 => 20 | 7 => 26 | _ => 30
+
+private def smallBlock (r : ℕ) : Finset ℕ := (range r).image smallSeq
+private def extra (r : ℕ) : ℕ := if r<4 then 0 else if r<7 then 1 else 2
+
+private theorem small_card : ∀ r : Fin 9, (smallBlock r.val).card=r.val := by decide +kernel
+private theorem small_sub : ∀ r : Fin 9, smallBlock r.val ⊆ block := by decide +kernel
+
+private def smallFirst (r : ℕ) (g : Fin 6) (j : Fin 3) : ℕ :=
+  if r<7 then
+    match g.val with
+    | 0 => 0 | 1 => 8 | 2 => 2 | 3 => 0 | 4 => 2 | _ => 0
+  else first g j
+
+private def smallEp (r : ℕ) (g : Fin 6) (j : Fin 3) (b : Bool) : ℕ :=
+  smallFirst r g j + if b then allGap g else 0
+
+private theorem small_ep_mem : ∀ (r : Fin 9) (g : Fin 6) (j : Fin 3) (b : Bool),
+    j.val<extra r.val → smallEp r.val g j b ∈ smallBlock r.val := by decide +kernel
+
+private theorem small_ep_disj : ∀ (r : Fin 9) (g : Fin 6) (j k : Fin 3) (a b : Bool),
+    j.val<extra r.val → k.val<extra r.val →
+    smallEp r.val g j a=smallEp r.val g k b → j=k := by decide +kernel
+
+private theorem extra_le (r : ℕ) : extra r≤3 := by
+  unfold extra
+  split <;> try omega
+  split <;> omega
+
+/-- Mixed blocks attain the candidate exact value for all cardinalities. -/
+theorem mixed_attained (n : ℕ) :
+    ∃ U : Finset ℕ, U.card=n ∧ Admissible U ∧
+      ∀ g : Fin 6, ∀ D⊆U, Hits U (allGap g) D →
+        3*(n/9)+extra (n%9)≤D.card := by
+  let m := n/9
+  let r := n%9
+  let M := 210*n.factorial
+  have hr : r<9 := by dsimp [r]; omega
+  have hM : 30<M := by
+    have hp := Nat.factorial_pos n
+    dsimp [M]; omega
+  let P := (range m ×ˢ block) ∪ ({m} ×ˢ smallBlock r)
+  have pdis : Disjoint (range m ×ˢ block) ({m} ×ˢ smallBlock r) := by
+    rw [disjoint_left]
+    intro z hz hw
+    have hl := mem_range.mp (mem_product.mp hz).1
+    have he := mem_singleton.mp (mem_product.mp hw).1
+    omega
+  have pbound : ∀ z ∈ P, z.2 ∈ block := by
+    intro z hz
+    rcases mem_union.mp hz with h|h
+    · exact (mem_product.mp h).2
+    · exact small_sub ⟨r,hr⟩ (mem_product.mp h).2
+  let loc : ℕ × ℕ → ℕ := fun z => M*z.1+z.2
+  let U := P.image loc
+  have hcard : U.card=n := by
+    change (P.image loc).card=n
+    rw [card_image_of_injOn]
+    · unfold P
+      rw [card_union_of_disjoint pdis,card_product,card_product,card_range,card_singleton]
+      have hc : block.card=9 := by decide
+      have hs := small_card ⟨r,hr⟩
+      change (smallBlock r).card=r at hs
+      rw [hc,hs]
+      dsimp [m,r]; omega
+    · intro x hx y hy he
+      exact Prod.ext (sep_inj hM (block_small (pbound x hx)) (block_small (pbound y hy)) he).1
+        (sep_inj hM (block_small (pbound x hx)) (block_small (pbound y hy)) he).2
+  have had : Admissible U := by
+    intro p hp
+    by_cases hpn : p≤n
+    · obtain ⟨a,ha,hm⟩ := block_admissible p hp
+      have hdiv : p∣M := dvd_mul_of_dvd_right (Nat.dvd_factorial hp.pos hpn) 210
+      refine ⟨a,ha,?_⟩
+      intro x hx
+      obtain ⟨z,hz,rfl⟩ := mem_image.mp hx
+      have he : loc z %p=z.2%p := by
+        dsimp [loc]
+        rw [Nat.add_mod,Nat.mul_mod,Nat.mod_eq_zero_of_dvd hdiv]
+        simp
+      rw [he]
+      exact hm _ (pbound z hz)
+    · exact large_prime (by rw [hcard]; omega)
+  refine ⟨U,hcard,had,?_⟩
+  intro g D hD hh
+  let J := (range m ×ˢ range 3) ∪ ({m} ×ˢ range (extra r))
+  have jdis : Disjoint (range m ×ˢ range 3) ({m} ×ˢ range (extra r)) := by
+    rw [disjoint_left]
+    intro z hz hw
+    have hl := mem_range.mp (mem_product.mp hz).1
+    have he := mem_singleton.mp (mem_product.mp hw).1
+    omega
+  let jof (z : ℕ × ℕ) : Fin 3 := ⟨z.2%3,by omega⟩
+  let endpoint (z : ℕ × ℕ) (b : Bool) : ℕ :=
+    if z.1<m then ep g (jof z) b else smallEp r g (jof z) b
+  have jcase (z : ℕ × ℕ) (hz : z∈J) :
+      (z.1<m ∧ z.2<3) ∨ (z.1=m ∧ z.2<extra r) := by
+    rcases mem_union.mp hz with h|h
+    · exact Or.inl ⟨mem_range.mp (mem_product.mp h).1,mem_range.mp (mem_product.mp h).2⟩
+    · exact Or.inr ⟨mem_singleton.mp (mem_product.mp h).1,mem_range.mp (mem_product.mp h).2⟩
+  have jlt (z : ℕ × ℕ) (hz : z∈J) : z.2<3 := by
+    rcases jcase z hz with h|h
+    · exact h.2
+    · have := extra_le r; omega
+  have p_mem (z : ℕ × ℕ) (hz : z∈J) (b : Bool) : (z.1,endpoint z b)∈P := by
+    rcases jcase z hz with ⟨hi,hj⟩|⟨hi,hj⟩
+    · apply mem_union.mpr
+      exact Or.inl (mem_product.mpr ⟨mem_range.mpr hi,by simpa [endpoint,hi] using ep_mem g (jof z) b⟩)
+    · have hnot : ¬z.1<m := by omega
+      have hj' : (jof z).val<extra r := by
+        change z.2%3<extra r
+        have := jlt z hz
+        omega
+      apply mem_union.mpr
+      exact Or.inr (mem_product.mpr ⟨mem_singleton.mpr hi,by
+        simpa [endpoint,hnot] using small_ep_mem ⟨r,hr⟩ g (jof z) b hj'⟩)
+  have epdiff (z : ℕ × ℕ) : endpoint z false+allGap g=endpoint z true := by
+    by_cases hi : z.1<m <;> simp [endpoint,hi,ep,smallEp]
+  let bit (z : ℕ × ℕ) : Bool := if M*z.1+endpoint z false∈D then false else true
+  let f (z : ℕ × ℕ) : ℕ := M*z.1+endpoint z (bit z)
+  have hc : J.card≤D.card := by
+    apply Finset.card_le_card_of_injOn f
+    · intro z hz
+      have left : M*z.1+endpoint z false∈U :=
+        mem_image.mpr ⟨(z.1,endpoint z false),p_mem z hz false,rfl⟩
+      have right : M*z.1+endpoint z true∈U :=
+        mem_image.mpr ⟨(z.1,endpoint z true),p_mem z hz true,rfl⟩
+      have rr : M*z.1+endpoint z false+allGap g∈U := by
+        rw [Nat.add_assoc,epdiff]
+        exact right
+      have hit := hh _ left rr
+      change M*z.1+endpoint z (bit z)∈D
+      by_cases h : M*z.1+endpoint z false∈D
+      · simp [bit,h]
+      · have ht := hit.resolve_left h
+        rw [Nat.add_assoc,epdiff] at ht
+        simpa [bit,h] using ht
+    · intro x hx y hy he
+      change M*x.1+endpoint x (bit x)=M*y.1+endpoint y (bit y) at he
+      have eq := sep_inj hM (block_small (pbound _ (p_mem x hx (bit x))))
+        (block_small (pbound _ (p_mem y hy (bit y)))) he
+      have hj : jof x=jof y := by
+        by_cases hi : x.1<m
+        · have hyi : y.1<m := by omega
+          exact ep_disjoint g (jof x) (jof y) (bit x) (bit y) (by simpa [endpoint,hi,hyi] using eq.2)
+        · have hyi : ¬y.1<m := by omega
+          have hxx : x.2<extra r := by rcases jcase x hx with h|h <;> omega
+          have hyy : y.2<extra r := by rcases jcase y hy with h|h <;> omega
+          have hxj : (jof x).val<extra r := by change x.2%3<extra r; have := jlt x hx; omega
+          have hyj : (jof y).val<extra r := by change y.2%3<extra r; have := jlt y hy; omega
+          exact small_ep_disj ⟨r,hr⟩ g (jof x) (jof y) (bit x) (bit y) hxj hyj
+            (by simpa [endpoint,hi,hyi] using eq.2)
+      have hval := congrArg Fin.val hj
+      change x.2%3=y.2%3 at hval
+      have := jlt x hx
+      have := jlt y hy
+      exact Prod.ext eq.1 (by omega)
+  unfold J at hc
+  rw [card_union_of_disjoint jdis,card_product,card_product,card_range,card_range,card_singleton,card_range] at hc
+  simpa [m,r,Nat.mul_comm] using hc
+
+#print axioms mixed_attained
+end SixGapResilience
