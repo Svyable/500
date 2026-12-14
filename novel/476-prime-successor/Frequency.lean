@@ -73,7 +73,7 @@ theorem flat_square_scores (h : 7 ≤ p) {a b : D} (ab : a ≠ b)
   · by_cases sign : ∀ u v r l, ratio B Y u v r l = 1 ∨ ratio B Y u v r l = -1
     · have c := cubic_scores (by omega) ab nb by' flat sign coef
       have c3 : (p+1)^2*4 ≤ (p+1)^3 := by
-        rw [pow_succ]; exact Nat.mul_le_mul_left _ (by omega)
+        rw [pow_succ (p+1) 2]; exact Nat.mul_le_mul_left _ (by omega)
       omega
     push Not at sign
     obtain ⟨x,y,j,k,n1,n2⟩ := sign
@@ -103,3 +103,82 @@ end PrimeRota.Two
 #print axioms PrimeRota.Two.corner_scores
 #print axioms PrimeRota.Two.flat_square_scores
 #print axioms PrimeRota.Two.flat_square_veto
+
+namespace PrimeRota.Six
+open Finset
+variable {K : Type*} [Field K] [CharP K 5]
+local notation "I" => Fin 5
+def q (a b : K) := a * b⁻¹ + a⁻¹ * b
+def h (a : K) := a - a⁻¹
+
+/-- A difference of two symmetric rank-two forms cannot be a nonzero
+constant off the diagonal and zero on it in characteristic five. -/
+theorem offdiag (a b : I → K) (c : K)
+    (eq : ∀ i j, q (a i) (a j) - q (b i) (b j) = if i = j then 0 else c) :
+    c = 0 := by
+  by_contra ne
+  let v := fun i : I => (![a i,(a i)⁻¹,b i,(b i)⁻¹] : Fin 4 → K)
+  have li : LinearIndependent K v := by
+    rw [Fintype.linearIndependent_iff]
+    intro w hw
+    have atcol (l : Fin 4) : ∑ i, w i * v i l = 0 := by
+      simpa only [Finset.sum_apply,Pi.smul_apply,smul_eq_mul,Pi.zero_apply] using congrFun hw l
+    have same (j : I) : w j = ∑ i, w i := by
+      have z : ∑ i, w i * (q (a i) (a j) - q (b i) (b j)) = 0 := by
+        calc
+          _ = ∑ i, (w i * v i 0 * (a j)⁻¹ + w i * v i 1 * a j -
+              (w i * v i 2 * (b j)⁻¹ + w i * v i 3 * b j)) := by
+            apply sum_congr rfl
+            intro i _
+            simp [v,q,mul_add,mul_sub,mul_assoc]
+          _ = 0 := by
+            rw [sum_sub_distrib,sum_add_distrib,sum_add_distrib,← sum_mul,← sum_mul,
+              ← sum_mul,← sum_mul,atcol,atcol,atcol,atcol]
+            ring
+      have f (i : I) : w i * (q (a i) (a j) - q (b i) (b j)) =
+          w i * c - (if i = j then w i * c else 0) := by
+        rw [eq]; split <;> simp
+      simp only [f,sum_sub_distrib,← sum_mul,sum_ite_eq',mem_univ,↓reduceIte] at z
+      exact (mul_right_cancel₀ ne (sub_eq_zero.mp z)).symm
+    intro j
+    have t : (∑ i, w i) = ∑ _i : I, (∑ i, w i) := sum_congr rfl (fun i _ => same i)
+    rw [sum_const,card_univ,Fintype.card_fin,nsmul_eq_mul,CharP.cast_eq_zero K 5,zero_mul] at t
+    exact (same j).trans t
+  have bad := li.fintype_card_le_finrank
+  simp at bad
+
+theorem core_impossible (C : I → I → K) (nz : ∀ x j, C x j ≠ 0)
+    (col : ∀ j, ∑ x, C x j = -1) (inv : ∀ j, ∑ x, (C x j)⁻¹ = 1)
+    (mask : ∀ x z j k, x ≠ z → j ≠ k →
+      h (C x j) + q (C x j) (C x k) = h (C z j) + q (C z j) (C z k)) : False := by
+  have same (x z : I) : h (C x 0) = h (C z 0) := by
+    by_cases e : x = z
+    · rw [e]
+    apply sub_eq_zero.mp
+    apply offdiag (C z) (C x)
+    intro i j
+    split
+    · rename_i ij
+      subst j
+      simp [q,nz]
+    rename_i ij
+    have v := mask x z i j e ij
+    by_cases iz : i = 0
+    · subst i; linear_combination -v
+    have u := mask x z i 0 e iz
+    have t := mask x z 0 i e iz.symm
+    unfold q at v u t ⊢
+    linear_combination -v + u - t
+  have sum : ∑ x, h (C x 0) = 0 := by
+    rw [sum_congr rfl (fun i _ => same i 0),sum_const,card_univ,Fintype.card_fin,
+      nsmul_eq_mul,CharP.cast_eq_zero K 5,zero_mul]
+  unfold h at sum
+  rw [sum_sub_distrib,col,inv] at sum
+  have ne : (2:K) ≠ 0 := by
+    have t : ¬ 5 ∣ 2 := by decide
+    simpa using (mt (CharP.cast_eq_zero_iff K 5 2).mp t)
+  apply ne
+  linear_combination -sum
+
+end PrimeRota.Six
+#print axioms PrimeRota.Six.core_impossible
