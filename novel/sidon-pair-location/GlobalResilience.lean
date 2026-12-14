@@ -179,7 +179,8 @@ theorem short_repair {A : List Nat} {x : Nat} (hA : IsSidon A) (hx : x ∉ A) :
       rcases List.mem_cons.mp ha with h | h
       · exact h.symm ▸ hb
       · exact hH h
-    · simp only [List.length_cons,hlen,Nat.succ_eq_add_one]
+    · simp only [List.length_cons,hlen]
+      omega
     · intro p hp
       obtain ⟨a,ha,hh⟩ := hcover p hp
       exact ⟨a,List.mem_cons_of_mem _ ha,hh⟩
@@ -251,7 +252,7 @@ private theorem words_length {α : Type} (B : List α) (t : Nat) :
   | zero => simp [words]
   | succ t ih =>
     simp only [words,List.length_flatMap,List.length_map,ih,sum_constant,Nat.pow_succ]
-    omega
+    exact Nat.mul_comm _ _
 
 private theorem mem_words {α : Type} (B : List α) (t : Nat) (W : List α) :
     W ∈ words B t ↔ W.length = t ∧ W ⊆ B := by
@@ -352,7 +353,7 @@ theorem exists_blocks (A : List Nat) (q s : Nat) (h : A.length ≤ q*s) :
         exact List.length_take_le _ _
       · exact hsize b h
 
-private theorem filter_bound_sublist {α : Type} (X Y : List α) (h : Y <+ X)
+private theorem filter_bound_sublist {α : Type} (X Y : List α) (h : List.Sublist Y X)
     (p : α → Bool) : (Y.filter p).length ≤ (X.filter p).length :=
   (h.filter p).length_le
 
@@ -404,6 +405,7 @@ private theorem max_key {β : Type} (K : List β) (f : β → Nat)
         intro u hu
         rcases List.mem_cons.mp hu with hu | hu
         · rw [hu]
+          exact Nat.le_refl _
         · exact Nat.le_trans (hmax u hu) h
       · refine ⟨j,List.mem_cons_of_mem _ hj,?_⟩
         intro u hu
