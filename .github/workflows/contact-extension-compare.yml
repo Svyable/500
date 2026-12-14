@@ -1,0 +1,42 @@
+name: Contact extension exact-head verification
+on:
+  push:
+    branches: [palomar/399-sharp-contact-extensions]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+      - name: Native build and theorem axiom audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          ulimit -s 65536
+          ! grep -nE '\b(sorry|admit|sorryAx|axiom|native_decide|ofReduceBool|trustCompiler)\b' $(ls *.lean | grep -v '^Challenge\.lean$')
+          lake exe cache get Mathlib.Data.Fintype.Powerset Mathlib.Data.Fintype.Pi Mathlib.Data.Fintype.BigOperators Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.Tactic.Linarith Mathlib.Tactic.Ring Mathlib.Tactic.IntervalCases
+          lake build Challenge
+          lake --wfail build ContactProof
+          lake env lean -DwarningAsError=true Solution.lean | tee /tmp/contact-axioms
+          for name in upper attained; do
+            grep -Fx "'Contact399.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" /tmp/contact-axioms
+          done
+      - name: Kernel replay
+        run: |
+          set -euo pipefail
+          for m in Base Geometry Conflict Packing Alternate Anchored Attainment AllDegrees Extremal Solution; do
+            lake env leanchecker --verbose "$m"
+          done
+      - name: Compare the isolated Challenge and Solution
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap
+          lake comparator --config comparator.json --paranoid

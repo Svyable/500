@@ -2,9 +2,18 @@
   "challenge_module": "Challenge",
   "solution_module": "Solution",
   "theorem_names": [
-    "Trifference.explicit_bound",
-    "Trifference.four_sqrt_two",
-    "Trifference.four_sqrt_two_from_39"
+    "Contact399.upper",
+    "Contact399.attained"
+  ],
+  "definition_names": [
+    "Contact399.Trifferent",
+    "Contact399.Touch",
+    "Contact399.PairAt",
+    "Contact399.dirs",
+    "Contact399.Same",
+    "Contact399.Valid",
+    "Contact399.Extendible",
+    "Contact399.extensions"
   ],
   "permitted_axioms": [
     "propext",
