@@ -25,5 +25,9 @@ jobs:
         run: |
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache@v4
+        with:
+          path: novel/015-prime-patterns/.lake
+          key: prime-patterns-${{ runner.os }}-${{ hashFiles('novel/015-prime-patterns/lake-manifest.json','novel/015-prime-patterns/lean-toolchain') }}
       - name: Rebuild certificates, audit axioms and replay
         run: bash novel/391-prime-packing/recurrent.sh

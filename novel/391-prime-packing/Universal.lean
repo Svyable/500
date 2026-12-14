@@ -4,7 +4,7 @@ namespace PrimePatterns.Selection
 open Finset
 open scoped Classical
 
-private theorem packed_toll {J A : Finset ℕ} {w : ℕ} (hi : ∀ a ∈ J, 1 ≤ a ∧ a ≤ w)
+theorem packed_toll {J A : Finset ℕ} {w : ℕ} (hi : ∀ a ∈ J, 1 ≤ a ∧ a ≤ w)
     (N : ℕ) (T : Finset ℕ) (hs : packed N w T J ⊆ A) (bad : ℕ → Prop) :
     (∑ i ∈ T, toll J (fun a => bad (startAt N w i+a))) ≤ toll A bad := by
   let pred := fun u => bad (put N w u)
