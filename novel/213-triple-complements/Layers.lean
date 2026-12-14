@@ -53,7 +53,6 @@ theorem exchangeK (k : ℕ) (s : Finset α) (F : MatrixCounts α) :
       intro e _
       rw [← sum_filter, sum_const, nsmul_eq_mul]
 
-end Atlas21k
 def Feasible (s : Finset α) (k : ℕ) (b : ℤ) (F : MatrixCounts α) :=
   (∀ e, 0 ≤ F e) ∧ ∀ t ∈ s.powersetCard k, cols t F ≤ b
 

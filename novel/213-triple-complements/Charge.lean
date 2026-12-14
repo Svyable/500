@@ -6,10 +6,10 @@ variable {α : Type} [DecidableEq α]
 
 def shift (v : α → ℤ) (e : Finset α) : ℤ := (∑ i ∈ e, v i) / 2
 
-private theorem shift2 (v : α → ℤ) {i j : α} (ne : i ≠ j) :
+theorem shift2 (v : α → ℤ) {i j : α} (ne : i ≠ j) :
     shift v {i,j} = (v i + v j)/2 := by simp [shift, ne]
 
-private theorem shift_sum (s : Finset α) (v : α → ℤ) :
+theorem shift_sum (s : Finset α) (v : α → ℤ) :
     2 * pairs s (shift v) =
       2*((s.card:ℤ)-1)*(∑ i ∈ s, v i / 2) +
       (∑ i ∈ s, v i % 2) * ((∑ i ∈ s, v i % 2)-1) := by
@@ -55,7 +55,7 @@ private theorem uniform_calc (m t z k p : ℤ) (hm : 6 ≤ m) (ht : 0 ≤ t)
   · have h := mul_nonneg (show 0 ≤ m-3 by omega) ht
     nlinarith only [h,hm,hz,hf,d,mul_nonneg (sub_nonneg.mpr hm) (show 0 ≤ m by omega)]
 
-private theorem uniform (s : Finset α) (hs : 6 ≤ s.card)
+theorem uniform (s : Finset α) (hs : 6 ≤ s.card)
     (v : α → ℤ) (hv : ∀ i, 0 ≤ v i) (nz : ∃ i ∈ s, 0 < v i)
     (same : ¬ mixed s (fun i => v i % 2)) :
     (s.card:ℤ)/2 + 2*(∑ i ∈ s, v i) ≤ pairs s (shift v) + 3 := by
