@@ -289,6 +289,7 @@ theorem top_two_kept (U : Finset α) (H W : Finset β) (k : Nat)
       (Finset.mem_erase.mpr ⟨hn,hb.1.2.1 hy⟩) hy
   exact Finset.disjoint_left.mp hab.2.1 hx (by simpa [hx',hy'] using hy)
 
+omit [DecidableEq α] in
 theorem sharp_no_three (U : Finset α) (H W : Finset β) (k : Nat)
     (hH : 3 ≤ H.card) : NoThree (sharpFamily U H W k) := by
   intro a b c ha hb hc hab hac hbc
