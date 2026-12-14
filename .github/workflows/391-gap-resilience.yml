@@ -1,5 +1,7 @@
 name: Atlas 391 sharp gap resilience
 on:
+  push:
+    branches: ['research/391-exact-replay']
   pull_request:
     paths:
       - 'novel/391-gap-resilience/**'
@@ -37,7 +39,7 @@ jobs:
           set -euo pipefail
           f=../novel/391-gap-resilience/GapResilience.lean
           if grep -En '\b(sorry|admit|native_decide)\b|^[[:space:]]*(axiom|constant)[[:space:]]' "$f"; then exit 1; fi
-          lake exe cache get Mathlib.Data.Finset.Prod Mathlib.Data.Finset.Card Mathlib.Data.Nat.Prime.Basic Mathlib.Data.Nat.Factorial.Basic Mathlib.Tactic
+          lake exe cache get $(awk '/^import Mathlib/{print $2}' "$f")
           lake env lean --version | grep -F 'version 4.36.0'
           lake env lean -DwarningAsError=true "$f" | tee /tmp/gap-audit.txt
           python3 - <<'PY'
@@ -50,6 +52,26 @@ jobs:
               assert {x.strip() for x in a.split(",") if x.strip()}<={"propext","Classical.choice","Quot.sound"}, (n,a)
           print("AXIOM_AUDIT_PASS",len(rows))
           PY
+      - name: Replay the exact two-budget region
+        working-directory: mathlib-pinned
+        run: |
+          set -euo pipefail
+          mkdir replay
+          cp ../novel/391-gap-resilience/*.lean replay/
+          lake env bash -euc '
+            cd replay
+            export LEAN_PATH="$PWD:$LEAN_PATH"
+            ulimit -s 65536
+            for m in GapResilience Region; do
+              lean -s65536 -DwarningAsError=true -o "$m.olean" "$m.lean" > "$m.log"
+              cat "$m.log"
+            done
+            grep -Fq "GapResilience.deletion_region" Region.log
+            test "$(grep -Fc "depends on axioms: [propext, Classical.choice, Quot.sound]" Region.log)" = 2
+            leanexport GapResilience Region -- GapResilience.deletion_region GapResilience.region GapResilience.sharp_resilience > terms.jsonl
+            leanchecker --from-export terms.jsonl
+            lean4lean --import terms.jsonl
+          '
       - name: Independent finite replay
         run: |
           python3 novel/391-gap-resilience/replay.py

@@ -2,7 +2,10 @@ import Mathlib.Data.Finset.Prod
 import Mathlib.Data.Finset.Card
 import Mathlib.Data.Nat.Prime.Basic
 import Mathlib.Data.Nat.Factorial.Basic
-import Mathlib.Tactic
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 set_option autoImplicit false
 set_option warningAsError true

@@ -41,3 +41,24 @@ passes. Independent Python controls check the routing, arbitrary
 prefix lengths through 300 and every subset of two wheel periods.
 Dropping mod-5 admissibility is falsified by {0,2,6,8,12,14}.
 No upstream/Palomar submission or resolution of the parent prime conjecture.
+
+## Exact unequal deletion costs
+
+[Region.lean](Region.lean) classifies the entire joint range. A single
+admissible k-set has minimum deletion costs a for gap 2 and b for gap 4
+if and only if
+
+    2a ≤ k,   2b ≤ k,   3a + 2b ≤ 2k.
+
+The deletion sets for the two gaps can differ. The individual caps come
+from disjoint edges of the same length. The earlier weighted inequality
+gives the remaining facet. The diagonal recovers the earlier floor(2k/5).
+
+For sufficiency concatenate blocks with (size,a,b) equal to (5,2,2),
+(4,2,1), (6,2,3), (4,1,2), (3,1,1), (2,1,0), (2,0,1) or (1,0,0).
+The asymmetric corner (6,2,3) needs the second pattern at offsets
+86,90,92,96,98,102. Its union with the first pattern 0,2,6,8,12 misses
+a residue at every prime. Translate each appended block by a sufficiently
+large multiple of the final k factorial. This preserves the missing
+residues at all primes through k and prevents any new cross-block edges.
+Larger primes are automatic by cardinality.
