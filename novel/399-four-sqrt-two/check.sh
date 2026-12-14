@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 ulimit -s 65536
 lean --version
 if grep -nE '\b(sorry|admit|sorryAx|axiom|native_decide|ofReduceBool|trustCompiler)\b' \
-  Base.lean Geometry.lean Conflict.lean Packing.lean Census.lean Projection.lean FiniteBound.lean Solution.lean Alternate.lean Anchored.lean Attainment.lean AllDegrees.lean Extremal.lean SizeMoment.lean Signed.lean PairBudget.lean; then
+  Base.lean Geometry.lean Conflict.lean Packing.lean Census.lean Projection.lean FiniteBound.lean Solution.lean Alternate.lean Anchored.lean Attainment.lean AllDegrees.lean Extremal.lean SizeMoment.lean Signed.lean PairBudget.lean Uniform.lean; then
   exit 1
 fi
 if [[ "${1:-}" != "--offline" ]]; then
@@ -25,9 +25,10 @@ names=(Contact399.stability Contact399.finite_bound Contact399.square_bound
        Contact399.Blocks.all_degrees Contact399.upper Contact399.attained
        Contact399.finite_size Trifference.four_sqrt_two_39
        Contact399.finite_signed Trifference.four_sqrt_two_29
-       Contact399.budget Contact399.finite_pairs Trifference.four_sqrt_two_18)
+       Contact399.budget Contact399.finite_pairs Trifference.four_sqrt_two_18
+       Contact399.shifted Contact399.uniform_saving Trifference.four_sqrt_two_all)
 {
-  echo 'import Solution'; echo 'import Extremal'; echo 'import SizeMoment'; echo 'import Signed'; echo 'import PairBudget'
+  echo 'import Solution'; echo 'import Extremal'; echo 'import SizeMoment'; echo 'import Signed'; echo 'import PairBudget'; echo 'import Uniform'
   for name in "${names[@]}"; do echo "#print axioms $name"; done
 } > "$tmp/Audit.lean"
 lean -DwarningAsError=true "$tmp/Audit.lean" | tee "$tmp/log"
@@ -35,7 +36,7 @@ for name in "${names[@]}"; do
   grep -Fxq "'$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$tmp/log"
 done
 export LEAN_NUM_THREADS=1
-for m in Base Geometry Conflict Packing Census Projection FiniteBound Solution Alternate Anchored Attainment AllDegrees Extremal SizeMoment Signed PairBudget; do
+for m in Base Geometry Conflict Packing Census Projection FiniteBound Solution Alternate Anchored Attainment AllDegrees Extremal SizeMoment Signed PairBudget Uniform; do
   leanchecker --verbose "$m"
 done
 REPLAY
