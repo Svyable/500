@@ -290,7 +290,7 @@ private theorem scaleF {a b c d : ℕ} (le : a*d ≤ c) (hi : G k a b < F k a b)
   nlinarith only [s,Nat.mul_le_mul le le,
     Nat.mul_le_mul_right (b*d) (Nat.mul_le_mul_left k le)]
 
-private theorem tailBound {j : ℕ} (hi : G k (j+1) t < F k (j+1) t)
+private theorem tailBound {j t R : ℕ} (hi : G k (j+1) t < F k (j+1) t)
     (hr : 0 < t*R) (_hp : t*R < p) (digits : ∀ d ∈ quotients p (t*R), d ≤ k) :
     p < (t*k+j+1)*R := by
   have hd := digits (p/(t*R)) (by rw [quotients,ite_eq_right hr.ne']; exact List.mem_cons_self)
