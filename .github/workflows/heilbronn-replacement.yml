@@ -1,0 +1,22 @@
+name: Goldberg global replacement
+on:
+  push:
+    branches: ['atlas/460-global-replacement']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - working-directory: novel/460-heilbronn-11
+        run: |
+          lean --version
+          bash replacement.sh
