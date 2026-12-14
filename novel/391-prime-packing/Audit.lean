@@ -1,3 +1,4 @@
+import SkewFormula
 import SkewUpper
 import SkewRun
 import SkewLower
@@ -156,3 +157,7 @@ import Summit
 #print axioms PrimePatterns.Selection.Skew.run_plan
 #print axioms PrimePatterns.Selection.Skew.short_run
 #print axioms PrimePatterns.Selection.Skew.delete
+#print axioms PrimePatterns.Selection.Skew.upper
+#print axioms PrimePatterns.Selection.Skew.bounds
+#print axioms PrimePatterns.Selection.Skew.fixed_iff
+#print axioms PrimePatterns.Selection.Skew.optimal_hook
