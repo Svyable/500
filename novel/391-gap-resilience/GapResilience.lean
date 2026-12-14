@@ -356,6 +356,217 @@ theorem sharp_resilience (k : ℕ) :
   · exact he.symm.le.trans ((Nat.min_le_left _ _).trans hc)
   · exact he.symm.le.trans ((Nat.min_le_right _ _).trans hc)
 
+
+/-! The exact two-dimensional deletion region. -/
+
+private theorem matching_bound {U : Finset ℕ} (ha : Admissible U) {g : ℕ}
+    (hg : g = 2 ∨ g = 4) : 2*(starts U g).card ≤ U.card := by
+  let L := starts U g
+  let R := L.image (fun x => x+g)
+  have dis : Disjoint L R := by
+    apply disjoint_left.mpr
+    intro y hy hr
+    obtain ⟨x,hx,rfl⟩ := mem_image.mp hr
+    exact no_chain ha hg x ⟨(mem_filter.mp hx).1,(mem_filter.mp hy).1,(mem_filter.mp hy).2⟩
+  have sub : L ∪ R ⊆ U := by
+    intro y hy
+    rcases mem_union.mp hy with h|h
+    · exact (mem_filter.mp h).1
+    obtain ⟨x,hx,rfl⟩ := mem_image.mp h
+    exact (mem_filter.mp hx).2
+  have inj : Function.Injective (fun x : ℕ => x+g) := fun _ _ e => Nat.add_right_cancel e
+  have c := card_le_card sub
+  rw [card_union_of_disjoint dis,show R.card = L.card from card_image_of_injective _ inj] at c
+  rw [two_mul]
+  exact c
+
+private def wheel : Finset ℕ := {0,4,6,10,12,16}
+
+private theorem wheel_ok : Admissible wheel := by
+  intro p hp
+  by_cases h : p ≤ 6
+  · have h2 := hp.two_le
+    interval_cases p
+    · exact ⟨1,by decide,by decide⟩
+    · exact ⟨2,by decide,by decide⟩
+    · exact False.elim ((by decide : ¬ Nat.Prime 4) hp)
+    · exact ⟨3,by decide,by decide⟩
+    · exact False.elim ((by decide : ¬ Nat.Prime 6) hp)
+  · apply large_prime
+    have hc : wheel.card = 6 := by decide
+    omega
+
+private def Pack (M k a b : ℕ) : Prop :=
+  ∃ U : Finset ℕ, U.card = k ∧ (starts U 2).card = a ∧ (starts U 4).card = b ∧
+    ∀ x ∈ U, x % M ∈ wheel
+
+private theorem separated {M : ℕ} (hM : 20 < M) {V : Finset ℕ} (hv : V ⊆ wheel)
+    (U : Finset ℕ) {g : ℕ} (hg : g ≤ 4) :
+    Disjoint V (U.image (fun x => M+x)) ∧
+    (starts (V ∪ U.image (fun x => M+x)) g).card =
+      (starts V g).card + (starts U g).card := by
+  let f := fun x => M+x
+  have low (x : ℕ) (hx : x ∈ V) : x ≤ 16 := by
+    have h := hv hx
+    simp [wheel] at h
+    omega
+  have high (x : ℕ) (hx : x ∈ U.image f) : M ≤ x := by
+    obtain ⟨y,_,rfl⟩ := mem_image.mp hx
+    exact Nat.le_add_right _ _
+  have dis : Disjoint V (U.image f) := by
+    apply disjoint_left.mpr
+    intro x hx hy
+    have := low x hx
+    have := high x hy
+    omega
+  refine ⟨dis,?_⟩
+  have inj : Function.Injective f := by
+    intro x y e
+    exact Nat.add_left_cancel (show M+x = M+y from e)
+  have eq : starts (V ∪ U.image f) g = starts V g ∪ (starts U g).image f := by
+    ext x
+    constructor
+    · intro hx
+      obtain ⟨h1,h2⟩ := mem_filter.mp hx
+      rcases mem_union.mp h1 with h|h
+      · apply mem_union_left
+        refine mem_filter.mpr ⟨h,?_⟩
+        rcases mem_union.mp h2 with e|e
+        · exact e
+        have := high _ e
+        have := low _ h
+        omega
+      obtain ⟨y,hy,rfl⟩ := mem_image.mp h
+      apply mem_union_right
+      refine mem_image.mpr ⟨y,mem_filter.mpr ⟨hy,?_⟩,rfl⟩
+      rcases mem_union.mp h2 with e|e
+      · have h' := low _ e
+        unfold f at h'
+        omega
+      obtain ⟨z,hz,he⟩ := mem_image.mp e
+      have yz : z = y+g := by unfold f at he; omega
+      rwa [← yz]
+    · intro hx
+      rcases mem_union.mp hx with h|h
+      · obtain ⟨hx,hy⟩ := mem_filter.mp h
+        exact mem_filter.mpr ⟨mem_union_left _ hx,mem_union_left _ hy⟩
+      obtain ⟨y,hy,rfl⟩ := mem_image.mp h
+      obtain ⟨hy,hz⟩ := mem_filter.mp hy
+      exact mem_filter.mpr ⟨mem_union_right _ (mem_image_of_mem _ hy),
+        mem_union_right _ (mem_image.mpr ⟨y+g,hz,(Nat.add_assoc M y g).symm⟩)⟩
+  have small : Disjoint (starts V g) ((starts U g).image f) :=
+    dis.mono (filter_subset _ _) (image_mono f (filter_subset _ _))
+  change (starts (V ∪ U.image f) g).card = _
+  rw [eq,card_union_of_disjoint small,card_image_of_injective _ inj]
+
+private theorem prepend_block {M k a b r i j : ℕ} (hM : 20 < M)
+    (V : Finset ℕ) (hv : V ⊆ wheel) (hc : V.card = r)
+    (h2 : (starts V 2).card = i) (h4 : (starts V 4).card = j)
+    (pack : Pack M k a b) : Pack M (r+k) (i+a) (j+b) := by
+  obtain ⟨U,hu,ha,hb,hr⟩ := pack
+  obtain ⟨dis,g2⟩ := separated hM hv U (show 2 ≤ 4 by decide)
+  have g4 := (separated hM hv U (show 4 ≤ 4 by decide)).2
+  have inj : Function.Injective (fun x : ℕ => M+x) := fun _ _ e => Nat.add_left_cancel e
+  refine ⟨V ∪ U.image (fun x => M+x),?_,?_,?_,?_⟩
+  · rw [card_union_of_disjoint dis,card_image_of_injective _ inj,hc,hu]
+  · rw [g2,h2,ha]
+  · rw [g4,h4,hb]
+  · intro x hx
+    rcases mem_union.mp hx with h|h
+    · have hx := hv h
+      have lt : x < M := by simp [wheel] at hx; omega
+      rwa [Nat.mod_eq_of_lt lt]
+    obtain ⟨y,hy,rfl⟩ := mem_image.mp h
+    rw [Nat.add_comm,Nat.add_mod_right]
+    exact hr y hy
+
+private theorem pack_all {M : ℕ} (hM : 20 < M) (k a b : ℕ)
+    (ha : 2*a ≤ k) (hb : 2*b ≤ k) (hw : 3*a+2*b ≤ 2*k) : Pack M k a b := by
+  induction k using Nat.strongRecOn generalizing a b with
+  | ind k ih =>
+    have takeBlock (r i j : ℕ) (V : Finset ℕ)
+        (v : V ⊆ wheel ∧ V.card = r ∧ (starts V 2).card = i ∧ (starts V 4).card = j)
+        (ok : 0 < r ∧ r ≤ k ∧ i ≤ a ∧ j ≤ b ∧
+          2*(a-i) ≤ k-r ∧ 2*(b-j) ≤ k-r ∧ 3*(a-i)+2*(b-j) ≤ 2*(k-r)) :
+        Pack M k a b := by
+      obtain ⟨pos,rk,ia,jb,h1,h2,h3⟩ := ok
+      obtain ⟨hv,hc,hv2,hv4⟩ := v
+      have q := prepend_block hM V hv hc hv2 hv4
+        (ih (k-r) (by omega) (a-i) (b-j) h1 h2 h3)
+      rwa [Nat.add_sub_of_le rk,Nat.add_sub_of_le ia,Nat.add_sub_of_le jb] at q
+    by_cases az : a = 0
+    · by_cases bz : b = 0
+      · by_cases kz : k = 0
+        · subst k; subst a; subst b
+          exact ⟨∅,by simp [starts]⟩
+        exact takeBlock 1 0 0 {0} (by decide) (by omega)
+      exact takeBlock 2 0 1 {0,4} (by decide) (by omega)
+    by_cases bz : b = 0
+    · exact takeBlock 2 1 0 {4,6} (by decide) (by omega)
+    by_cases ao : a = 1
+    · by_cases tight : k = 2*b
+      · exact takeBlock 4 1 2 {0,4,6,10} (by decide) (by omega)
+      exact takeBlock 3 1 1 {0,4,6} (by decide) (by omega)
+    by_cases tight : k = 2*b
+    · exact takeBlock 6 2 3 wheel (by decide) (by omega)
+    by_cases near : k = 2*b+1
+    · exact takeBlock 5 2 2 {0,4,6,10,12} (by decide) (by omega)
+    exact takeBlock 4 2 1 {4,6,10,12} (by decide) (by omega)
+
+/-- Every integral point of the three-inequality region is attained exactly. -/
+theorem exact_pair_region (k a b : ℕ) :
+    (∃ U : Finset ℕ, U.card = k ∧ Admissible U ∧
+      (starts U 2).card = a ∧ (starts U 4).card = b) ↔
+      2*a ≤ k ∧ 2*b ≤ k ∧ 3*a+2*b ≤ 2*k := by
+  constructor
+  · rintro ⟨U,hk,hu,h2,h4⟩
+    have u := matching_bound hu (g := 2) (Or.inl rfl)
+    have v := matching_bound hu (g := 4) (Or.inr rfl)
+    have w := weighted_bound U hu
+    omega
+  rintro ⟨ha,hb,hw⟩
+  let M := 30*k.factorial
+  have hM : 20 < M := by
+    have hf := Nat.factorial_pos k
+    dsimp [M]
+    omega
+  obtain ⟨U,hk,h2,h4,res⟩ := pack_all hM k a b ha hb hw
+  refine ⟨U,hk,?_,h2,h4⟩
+  intro p hp
+  by_cases le : p ≤ k
+  · obtain ⟨r,hr,miss⟩ := wheel_ok p hp
+    have hd : p ∣ M := dvd_mul_of_dvd_right (Nat.dvd_factorial hp.pos le) 30
+    refine ⟨r,hr,?_⟩
+    intro x hx
+    have e := miss _ (res x hx)
+    rwa [Nat.mod_mod_of_dvd x hd] at e
+  exact large_prime (by omega)
+
+/-- Deletion numbers are specified by their full budget predicates. -/
+def DeletionNumber (U : Finset ℕ) (g a : ℕ) : Prop :=
+  ∀ t, (∃ D ⊆ U, D.card ≤ t ∧ Hits U g D) ↔ a ≤ t
+
+private theorem number_iff {U : Finset ℕ} (hu : Admissible U) {g : ℕ}
+    (hg : g = 2 ∨ g = 4) (a : ℕ) :
+    DeletionNumber U g a ↔ (starts U g).card = a := by
+  constructor
+  · intro h
+    exact le_antisymm ((deletion_iff U hu hg a).mp ((h a).mpr le_rfl))
+      ((h _).mp ((deletion_iff U hu hg _).mpr le_rfl))
+  intro eq t
+  rw [deletion_iff U hu hg t,eq]
+
+theorem exact_deletion_region (k a b : ℕ) :
+    (∃ U : Finset ℕ, U.card = k ∧ Admissible U ∧
+      DeletionNumber U 2 a ∧ DeletionNumber U 4 b) ↔
+      2*a ≤ k ∧ 2*b ≤ k ∧ 3*a+2*b ≤ 2*k := by
+  rw [← exact_pair_region]
+  constructor
+  · rintro ⟨U,hk,hu,ha,hb⟩
+    exact ⟨U,hk,hu,(number_iff hu (.inl rfl) _).mp ha,(number_iff hu (.inr rfl) _).mp hb⟩
+  rintro ⟨U,hk,hu,ha,hb⟩
+  exact ⟨U,hk,hu,(number_iff hu (.inl rfl) _).mpr ha,(number_iff hu (.inr rfl) _).mpr hb⟩
+
 end GapResilience
 
 #print axioms GapResilience.weighted_bound
@@ -364,3 +575,7 @@ end GapResilience
 #print axioms GapResilience.upper
 #print axioms GapResilience.attained
 #print axioms GapResilience.sharp_resilience
+
+/-- info: 'GapResilience.exact_deletion_region' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms GapResilience.exact_deletion_region
