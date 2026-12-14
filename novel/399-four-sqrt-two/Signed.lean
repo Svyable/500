@@ -186,22 +186,21 @@ theorem strict_signed (h : Trifferent C) (hn : 29 ≤ n) : (n:ℚ)*density C^2 <
   suffices alg : ∀ m : ℚ, 0 ≤ m → ((n:ℚ)-25)*m^2 + 263/10*m ≤ 32 → (n:ℚ)*m^2 < 32 from
     alg _ hm hq
   intro m hm' hq'
-  clear hm hq hn
   by_contra! bad
   have mp : 0 < m := by
     by_contra! h
     have z : m = 0 := le_antisymm h hm'
     norm_num [z] at bad
-  have h1 : (253/10:ℚ) * m ≤ 25*m^2 := by linarith only [hq',bad]
-  have h2 : (253/10:ℚ) ≤ 25*m := by
+  have h1 : (263/10:ℚ) * m ≤ 25*m^2 := by linarith only [hq',bad]
+  have h2 : (263/10:ℚ) ≤ 25*m := by
     apply (mul_le_mul_iff_right₀ mp).mp
     nlinarith only [h1]
   have h3 : (263/250:ℚ) ≤ m := by linarith
   have h4 : (263/250:ℚ)^2 ≤ m^2 :=
     pow_le_pow_left₀ (by norm_num) h3 2
-  have a1 := mul_le_mul (show (29 - 25:ℚ) ≤ n-25 by linarith)
-    h4 (sq_nonneg (263/250:ℚ)) (show 0 ≤ n-25 by linarith)
-  have b1 := mul_le_mul_of_nonneg_left h3 (show (0:ℚ) ≤ 24 by norm_num)
+  have a1 := mul_le_mul (show (29 - 25:ℚ) ≤ (n:ℚ)-25 by linarith)
+    h4 (sq_nonneg (263/250:ℚ)) (show 0 ≤ (n:ℚ)-25 by linarith)
+  have b1 := mul_le_mul_of_nonneg_left h3 (show (0:ℚ) ≤ 263/10 by norm_num)
   linarith only [hq',a1,b1]
 
 
