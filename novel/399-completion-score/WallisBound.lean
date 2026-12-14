@@ -60,4 +60,36 @@ theorem wallis_product (m : ℕ) (hm : 0 < m) :
     ← pow_mul, Nat.mul_comm m 2, pow_mul, show (9:ℝ)^2 = 81 by norm_num,
     ← pow_mul (5:ℝ), Nat.mul_comm m 2, pow_mul, show (5:ℝ)^2 = 25 by norm_num]
   rwa [mul_comm ((C.card:ℝ)^2)]
+
+open Filter
+open scoped Topology
+
+/-- An upper limit on what the unrounded degree estimate alone can certify.
+This hypothesis compares against the formula, not against the extremal code. -/
+theorem wallis_ceiling (c : ℝ) (M : ℕ)
+    (h : ∀ m ≥ M, c ≤ (25:ℝ)^m * (f (pivotDegree m) : ℝ)^2) :
+    c ≤ π/2 := by
+  have hz : Tendsto (fun m : ℕ => (9/25:ℝ)^m) atTop (𝓝 0) :=
+    tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
+  have ht : Tendsto (fun m : ℕ => (1 - 3*(9/25:ℝ)^m) * c) atTop (𝓝 c) := by
+    simpa using ((tendsto_const_nhds (x := (1:ℝ))).sub
+      (hz.const_mul 3)).mul_const c
+  apply le_of_tendsto ht
+  filter_upwards [eventually_ge_atTop M, eventually_ge_atTop 2] with m hm hm2
+  let d := pivotDegree m
+  have he : 2*(d:ℝ)+3*(9:ℝ)^m = 25^m+2 := by exact_mod_cast degree_eq m
+  have hp : (0:ℝ) < 25^m := by positivity
+  have hw := Real.Wallis.W_le d
+  rw [wallis_eq] at hw
+  have hl := mul_le_mul_of_nonneg_right
+    (show (25:ℝ)^m - 3*9^m ≤ 2*(d:ℝ)+1 by linarith only [he]) (sq_nonneg (f d : ℝ))
+  have hs : 0 ≤ (1 - 3*(9/25:ℝ)^m) := by
+    have hx := pow_le_pow_of_le_one (show (0:ℝ) ≤ 9/25 by norm_num)
+      (show (9/25:ℝ) ≤ 1 by norm_num) hm2
+    linarith only [hx]
+  refine le_trans (mul_le_mul_of_nonneg_left (h m hm) hs) ?_
+  rw [← mul_assoc, div_pow, show (1 - 3*((9:ℝ)^m / 25^m))*25^m = 25^m-3*9^m by
+    rw [sub_mul, one_mul, mul_assoc, div_mul_cancel₀ _ hp.ne']]
+  exact hl.trans hw
+
 end Trifference

@@ -63,3 +63,4 @@ public import WallisBound
 #print axioms Trifference.wallis_lower
 #print axioms Trifference.wallis_corrected
 #print axioms Trifference.wallis_product
+#print axioms Trifference.wallis_ceiling

@@ -12,7 +12,7 @@ For tests fixed before the wiring, the best achievable exponential base using th
 
 ## Unconditional Lean theorem
 
-[Degree-sensitive deletion](DENSITY.md) gives T(4m) ≥ 1.2518112125 · (9/5)^m for every positive m. It improves the coefficient in the [earlier product proof](PRODUCT.md) and includes an exact correction for repeated words. The computer-assisted bounds above have larger exponential bases.
+[The exact degree proof](WALLIS.md) gives T(4m) ≥ √(π/2) · (9/5)^m for every positive m and a stronger finite correction. It removes the fixed cutoff in the [previous estimate](DENSITY.md) and proves the limiting coefficient of the unrounded formula. The computer-assisted bounds above have larger exponential bases.
 
 ## Reproduction
 
