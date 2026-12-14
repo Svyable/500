@@ -314,7 +314,7 @@ theorem core_impossible (C : I → I → K) (nz : ∀ x j, C x j ≠ 0)
     by_cases iz : i = 0
     · subst i; linear_combination -v
     have u := mask x z i 0 e iz
-    have t := mask x z 0 i e iz.symm
+    have t := mask x z 0 i e (Ne.symm iz)
     unfold q at v u t ⊢
     linear_combination -v + u - t
   have sum : ∑ x, h (C x 0) = 0 := by
@@ -330,3 +330,67 @@ theorem core_impossible (C : I → I → K) (nz : ∀ x j, C x j ≠ 0)
 
 end PrimeRota.Six
 #print axioms PrimeRota.Six.core_impossible
+
+namespace PrimeRota.Six
+open Finset
+variable {K : Type*} [Field K] [CharP K 5]
+
+/-- A nonzero constant difference of two position marginals requires
+at least four permutations. Each occurrence costs one, with a bonus
+if its signed weight alone could realize the target. -/
+theorem four_needed {J : Type} (S : Finset J)
+    (u v : J → Fin 5) (w : J → K) (c : K) (ne : c ≠ 0)
+    (diff : ∀ y, (∑ r ∈ S with u r = y, w r) - (∑ r ∈ S with v r = y, w r) = c) :
+    4 ≤ S.card := by
+  classical
+  let cost := fun (y : Fin 5) (r : J) =>
+    (if u r = y then (if w r = c then 2 else 1 : ℕ) else 0) +
+    (if v r = y then (if -w r = c then 2 else 1 : ℕ) else 0)
+  have low (y : Fin 5) : 2 ≤ ∑ r ∈ S, cost y r := by
+    let L := S.filter fun r => u r = y
+    let R := S.filter fun r => v r = y
+    have eq : (∑ r ∈ L, w r) - (∑ r ∈ R, w r) = c := diff y
+    unfold cost
+    rw [sum_add_distrib,← sum_filter,← sum_filter]
+    have aux (T : Finset J) (f : J → K) :
+        T.card ≤ ∑ r ∈ T, (if f r = c then 2 else 1 : ℕ) := by
+      simpa using (sum_le_sum (s := T) (f := fun _ => (1:ℕ))
+        (g := fun r => if f r = c then 2 else 1) (by intro r _; split <;> omega))
+    have l := aux L w
+    have r := aux R (fun i => -w i)
+    by_cases big : 2 ≤ L.card + R.card
+    · exact big.trans (Nat.add_le_add l r)
+    change 2 ≤ (∑ i ∈ L, (if w i = c then 2 else 1 : ℕ)) +
+      ∑ i ∈ R, (if -w i = c then 2 else 1 : ℕ)
+    by_cases e : L.card = 0
+    · rw [card_eq_zero.mp e,sum_empty,zero_sub] at eq
+      have rc : R.card = 1 := by
+        by_contra bad
+        rw [card_eq_zero.mp (show R.card = 0 by omega),sum_empty,neg_zero] at eq
+        exact ne eq.symm
+      obtain ⟨a,ha⟩ := card_eq_one.mp rc
+      rw [ha,sum_singleton] at eq
+      simp [card_eq_zero.mp e,ha,eq]
+    obtain ⟨a,ha⟩ := card_eq_one.mp (show L.card = 1 by omega)
+    have z := card_eq_zero.mp (show R.card = 0 by omega)
+    rw [ha,z,sum_singleton,sum_empty,sub_zero] at eq
+    simp [ha,z,eq]
+  have high (r : J) (_ : r ∈ S) : (∑ y, cost y r) ≤ 3 := by
+    have two : (2:K) ≠ 0 := by
+      have t : ¬ 5 ∣ 2 := by decide
+      simpa using (mt (CharP.cast_eq_zero_iff K 5 2).mp t)
+    have n : -c ≠ c := by
+      intro e
+      apply mul_ne_zero two ne
+      rw [two_mul]; exact (congrArg (fun x => x + c) e.symm).trans (neg_add_cancel c)
+    simp only [cost,sum_add_distrib,sum_ite_eq,mem_univ,↓reduceIte]
+    by_cases h : w r = c
+    · simp [h,n]
+    by_cases g : -w r = c <;> simp [g,h]
+  have le := sum_le_sum (s := univ) (fun y _ => low y)
+  rw [sum_comm] at le
+  have b := le.trans (sum_le_sum high)
+  simp at b
+  omega
+end PrimeRota.Six
+#print axioms PrimeRota.Six.four_needed
