@@ -74,4 +74,89 @@ theorem endpoint {a b p q c : ℕ} (ha : 0 < a) (hb : 0 < b) (hab : a.Coprime b)
   rw [Nat.mul_left_comm q c,← Nat.mul_assoc c] at h
   exact h
 
+theorem endpoint_general {a b p q c : ℕ} (ha : 0 < a) (hb : 0 < b)
+    (hc : modulus a b + 1 = 3*c) {W : Finset ℕ} (hw : Costs (shape a b) W p q) :
+    modulus a b*p*W.card+q < c*q*W.card := by
+  let g := a.gcd b
+  let u := a/g
+  let v := b/g
+  have hg : 0 < g := Nat.gcd_pos_of_pos_left b ha
+  have hu : 0 < u := Nat.div_pos (Nat.le_of_dvd ha (Nat.gcd_dvd_left a b)) hg
+  have hv : 0 < v := Nat.div_pos (Nat.le_of_dvd hb (Nat.gcd_dvd_right a b)) hg
+  have cop : u.Coprime v := Nat.coprime_div_gcd_div_gcd hg
+  have eu : g*u = a := Nat.mul_div_cancel' (Nat.gcd_dvd_left a b)
+  have ev : g*v = b := Nat.mul_div_cancel' (Nat.gcd_dvd_right a b)
+  have eq : shape a b = dilate g (shape u v) := by
+    simp [shape,dilate,Nat.mul_add,eu,ev]
+  rw [eq] at hw
+  obtain ⟨A,hA,cost⟩ := remove_scale_size hg hw
+  change period u v + 1 = 3*c at hc
+  change period u v*p*W.card+q < c*q*W.card
+  rw [← hA]
+  by_cases hr : (u+v+u)%3 = 1
+  · rw [period,ite_eq_left hr] at hc ⊢
+    obtain ⟨B,hB,cb⟩ := reflect_size cost
+    rw [← hB]
+    exact endpoint hv hu cop.symm hc cb
+  rw [period,ite_eq_right hr] at hc ⊢
+  exact endpoint hu hv cop hc cost
+
+theorem shape_steps (a b : ℕ) : Steps (shape a b) (max a b) := by
+  rintro t ht ⟨x,hx,hxt⟩
+  simp only [shape,mem_insert,mem_singleton] at hx
+  by_cases h : t ≤ a
+  · exact ⟨a,by simp [shape],h,by omega⟩
+  exact ⟨a+b,by simp [shape],by omega,by omega⟩
+
+/-- A quantitative gap below the unrestricted covering threshold for
+every prescribed pair of gaps with non-integral m/3. -/
+theorem fixed_gap {a b p q c M : ℕ} {e : ℕ → ℕ}
+    (ha : 0 < a) (hb : 0 < b) (hp : 0 < p) (hc : modulus a b + 1 = 3*c)
+    (wheel : Wheel (max a b) M) (h : Achievable (shape a b) p q e) :
+    modulus a b*p*M + q < c*q*M := by
+  have hz : 0 ∈ shape a b := by simp [shape]
+  have hw := extract_witness hz (show a ∈ shape a b by simp [shape]) ha hp h
+  obtain ⟨W,hW,_,cost⟩ := bound_witness hz (shape_steps a b) wheel (by omega) hw
+  have size : W.card ≤ M := (card_le_card hW).trans (card_range M).le
+  have h1 := endpoint_general ha hb hc cost
+  have h2 : modulus a b*p < c*q := Nat.lt_of_mul_lt_mul_right
+    (lt_of_le_of_lt (Nat.le_add_right _ _) h1)
+  have h3 := Nat.mul_le_mul_right (M-W.card) h2.le
+  have ar : M = W.card + (M-W.card) := (Nat.add_sub_of_le size).symm
+  calc
+    _ = modulus a b*p*(W.card+(M-W.card))+q := by rw [← ar]
+    _ < c*q*(W.card+(M-W.card)) := by rw [Nat.mul_add,Nat.mul_add]; omega
+    _ = _ := by rw [← ar]
+
+/-- A single rational tolerance separates the fixed pattern from a
+dilation of that very pattern, uniformly over exponent schedules. -/
+theorem strict_separation {a b : ℕ} (ha : 0 < a) (hb : 0 < b)
+    (hr : modulus a b % 3 = 2) :
+    ∃ p q D : ℕ, 0 < p ∧ 0 < q ∧ 0 < D ∧
+      (∀ e, ¬ Achievable (shape a b) p q e) ∧
+      ∀ d : ℕ, 0 < d → D ∣ d → ∀ e : ℕ → ℕ, (∀ b, ∃ L, ∀ k ≥ L, b ≤ e k) →
+        Achievable (dilate d (shape a b)) p q e := by
+  obtain ⟨M,wh⟩ := wheel_exists (max a b)
+  let m := modulus a b
+  let c := (m+2)/3
+  have hc : m+1 = 3*c := by unfold c m; omega
+  have hm : 0 < m := by unfold m; omega
+  have hm' := wh.1
+  let p := c*(2*M)-1
+  let q := m*(2*M)
+  have h2 : 2 ≤ c*(2*M) := le_trans (show 2 ≤ 2*M by omega)
+    (Nat.le_mul_of_pos_left _ (by omega : 0 < c))
+  have hp : 0 < p := by unfold p; omega
+  have hq : 0 < q := Nat.mul_pos hm (by omega)
+  have eq : m*p+m = c*q := by
+    rw [← Nat.mul_succ,show p+1 = c*(2*M) by unfold p; omega]
+    exact Nat.mul_left_comm _ _ _
+  obtain ⟨D,hD,good⟩ := multiples ha hb hq (show m*p < c*q by omega)
+  refine ⟨p,q,D,hp,hq,hD,?_,good⟩
+  intro e he
+  have bad : m*p*M + q < c*q*M := fixed_gap ha hb hp hc wh he
+  rw [← eq,Nat.add_mul] at bad
+  have le : m*M ≤ q := Nat.mul_le_mul_left m (by omega)
+  omega
+
 end PrimePatterns.Triples

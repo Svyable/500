@@ -124,3 +124,7 @@ import Summit
 #print axioms PrimePatterns.Triples.reflect_size
 #print axioms PrimePatterns.Triples.color_family
 #print axioms PrimePatterns.Triples.endpoint
+#print axioms PrimePatterns.Triples.endpoint_general
+#print axioms PrimePatterns.Triples.shape_steps
+#print axioms PrimePatterns.Triples.fixed_gap
+#print axioms PrimePatterns.Triples.strict_separation
