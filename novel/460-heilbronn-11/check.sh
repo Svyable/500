@@ -22,4 +22,12 @@ lake env lean -DwarningAsError=true -o Seven.olean Seven.lean | tee "$audit"
 for name in seven_strips seven_strips_upper spacing_iff; do
   grep -Fqx "'ProofAtlas500.Heilbronn.Seven.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$audit"
 done
-lake env leanchecker --verbose Rigidity Rules Profiles Seven
+# Keep each replay in its own process. Several modules import the same
+# large proof objects, and the checker releases its mappings after replay.
+ulimit -s 131072
+export LEAN_NUM_THREADS=1
+export LEAN_STACK_SIZE_KB=131072
+for module in Rigidity Rules Profiles Seven; do
+  echo "Checking $module"
+  lake env leanchecker --verbose "$module"
+done
