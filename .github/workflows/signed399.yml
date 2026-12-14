@@ -1,0 +1,28 @@
+name: Signed moment 399
+on:
+  push:
+    paths:
+      - 'novel/399-four-sqrt-two/Signed.lean'
+      - '.github/workflows/signed399.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: novel/399-four-sqrt-two
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: |
+          set -eo pipefail
+          git rev-parse HEAD
+          lake exe cache get Mathlib.Analysis.Real.Sqrt Mathlib.Data.Finset.Card Mathlib.Data.Fintype.Pi Mathlib.Data.Fintype.BigOperators Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.Algebra.Order.Field.Rat Mathlib.Tactic.Linarith Mathlib.Tactic.Ring Mathlib.Tactic.IntervalCases
+          lake build SizeMoment
+          lake env lean Signed.lean | tee /tmp/log399
+          grep -Fx "'Trifference.four_sqrt_two_34' depends on axioms: [propext, Classical.choice, Quot.sound]" /tmp/log399
