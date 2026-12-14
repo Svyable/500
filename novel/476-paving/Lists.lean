@@ -122,21 +122,20 @@ theorem separated_layouts (hn : 3 ≤ n)
       obtain ⟨D,avoid,g⟩ := list_rota hn M B size apart ground bases paving F h
       refine ⟨fun t => if t < k then A t else D,?_,?_⟩
       · intro t
-        split
-        · exact ga t
-        · exact g
+        by_cases lt : t < k
+        · simpa only [lt,↓reduceIte] using ga t
+        · simpa only [lt,↓reduceIte] using (show good D from g)
       intro s t st tk i j ji lim
-      rw [if_pos (show s < k by omega)]
+      have sk : s < k := by omega
       by_cases lt : t < k
-      · rw [if_pos lt]
-        exact sep s t st lt i j ji lim
-      rw [if_neg lt]
+      · simpa only [sk,lt,↓reduceIte] using sep s t st lt i j ji lim
+      simp only [sk,lt,↓reduceIte]
       have eq : t = k := by omega
       subst t
       intro same
       apply avoid i j
-      unfold F
-      rw [if_pos ⟨ji,lim⟩]
+      have yes : j.val < i.val ∧ k + j.val + 3 ≤ n := ⟨ji,lim⟩
+      simp only [F,yes,↓reduceIte]
       exact mem_image.mpr ⟨s,mem_range.mpr st,same⟩
   obtain ⟨A,g,h⟩ := build (n-2)
   exact ⟨fun t => A t.val,fun t => g t.val,fun s t st => h s.val t.val st t.isLt⟩
