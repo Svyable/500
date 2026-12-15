@@ -29,15 +29,30 @@ $$
 
 The main point is the comparison with the **actual diagonal Ramsey
 number**. Any improvement to its upper bound transfers to the onset with
-only this polynomial loss. In particular the two sequences have the same
-upper and lower exponential growth rates, since $P(t)^{1/t}\to 1$. This
-last observation is an analytic consequence of the finite Lean inequalities.
-The proof does not require either sequence of roots to converge.
+only this polynomial loss.
 
 `Erdos1015.erdos_1015_ramsey_scale` proves the exact formula at every
 $n\ge P(t)D$. The two-sided comparison is `Erdos1015.onset_ramsey_scale`
 and [ScaleCompare.lean](ScaleCompare.lean) restates it in the pinned definitions as `FCReference.Erdos1015.ramsey_scale`.
 The numerical consequence is `Erdos1015.onset_base_four`.
+
+## The exponential rates coincide
+
+[Growth.lean](Growth.lean) proves the unconditional limits
+
+$$
+\lim_{t\to\infty}\frac{\log H(t)-\log D}{t}=0,\qquad
+\lim_{t\to\infty}\left(\frac{H(t)}{D}\right)^{1/t}=1.
+$$
+
+For $t\ge3$ the logarithmic gap divided by $t$ is between zero and
+$(\log 95607 + 8\log t)/t$, since $P(t)\le 95607t^8$.
+For every real $L$, the sequence $H(t)^{1/t}$ tends to $L$ if and
+only if $R(t,t)^{1/t}$ tends to $L$. The ratio result needs no assumption
+that either sequence converges. The corresponding two normalized
+logarithms also converge to exactly the same proposed limits.
+
+## Comparison with earlier bounds
 
 For small clique sizes the other finite estimates remain useful. In
 particular [Threshold.lean](Threshold.lean) and [Adaptive.lean](Adaptive.lean)
@@ -358,6 +373,6 @@ have size at most $t-1$. This proves sharpness for the local step only.
 
 From this directory, run `bash check.sh /path/to/mathlib` with Lean 4.36.0
 and Mathlib at `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`.
-The script compiles all 30 modules with warnings fatal, checks 113 named
+The script compiles all 31 modules with warnings fatal, checks 118 named
 axiom reports and replays each module with `leanchecker`. The target
 axiom set is a subset of `propext`, `Classical.choice`, and `Quot.sound`.

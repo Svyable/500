@@ -11,7 +11,7 @@ trap 'rm -rf "$work"' EXIT
 export LEAN_PATH="$work:$(lake env printenv LEAN_PATH)"
 export PATH="$(lake env printenv PATH)"
 lean --version | grep -F 'version 4.36.0,'
-modules=(Ramsey Upper Variants Blocks Sharp Repack Book Flexible AnyCross Gap Onset Clones Packing Threshold Adaptive Compare Moon StrongGap FourGap Diagonal Swap Common Exchange Link Routed Batch Return Sixteen RamseyScale ScaleCompare)
+modules=(Ramsey Upper Variants Blocks Sharp Repack Book Flexible AnyCross Gap Onset Clones Packing Threshold Adaptive Compare Moon StrongGap FourGap Diagonal Swap Common Exchange Link Routed Batch Return Sixteen RamseyScale ScaleCompare Growth)
 if grep -nE '\b(sorry|admit|sorryAx|native_decide|axiom|unsafe|implemented_by)\b' "$src"/*.lean; then
   exit 1
 fi
@@ -136,6 +136,11 @@ Erdos1015.erdos_1015_ramsey_scale
 Erdos1015.onset_ramsey_scale
 Erdos1015.onset_base_four
 FCReference.Erdos1015.ramsey_scale
+Erdos1015.packingFactor_le_eighth
+Erdos1015.onset_log_gap
+Erdos1015.onset_root_ratio
+Erdos1015.onset_log_limit_iff
+Erdos1015.onset_root_limit_iff
 """.split())
 allowed={'propext','Classical.choice','Quot.sound'}
 for line in Path(sys.argv[1]).read_text().splitlines():
@@ -147,7 +152,7 @@ for line in Path(sys.argv[1]).read_text().splitlines():
         raise SystemExit('Unexpected axiom ' + line)
 if expected:
     raise SystemExit('Missing reports ' + str(expected))
-print('All 113 axiom checks passed')
+print('All 118 axiom checks passed')
 AUDIT
 for module in "${modules[@]}"; do
   LEAN_NUM_THREADS=1 "$(lean --print-prefix)/bin/leanchecker" --verbose "$module"
