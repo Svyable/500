@@ -1,11 +1,30 @@
-# A fourth-order correction to the finite trifference estimate
+# Geometric remainder from length 534
 
-Let μ = |C|(2/3)^n for a ternary trifferent code. For n ≥ 768,
-the first conclusion subtracts 223/n² from the previous explicit remainder.
-The second subtracts 256/n² and adds (184+1/64)·4√2/n^(5/2).
-These two bounds are complementary, not a claim that either dominates at every length.
+For a trifferent ternary code put μ = |C|(2/3)^n. For n ≥ 534 we prove
 
-The input is the already established square inequality in FiniteBound.lean.
+    n (((n−16)μ + 16)² − 32(n−8)) < (35/36)^(n−534).
+
+This extends the unit remainder in `square_bound` down from 768.
+The explicit estimate with the −256/n² correction now starts at 534.
+The simpler −223/n² estimate retains its original threshold of 768.
+
+Write A and B for the coefficients of μ² and μ on the error side of
+`finite_bound`, and S = n(n−16). Dropping the nonnegative defect
+bounds the displayed left side by S(Aμ² + Bμ). At 534, SA ≤ 2.15
+and SB ≤ 4.058. Each summand decreases by at least 1/36
+per step since its successive ratio is at most
+(535/534)² (519/518) (29/30). In particular both A and B are below
+0.01. The resulting quadratic excludes μ > 11/50, so the prefactor
+is at most 2.15(11/50)² + 4.058(11/50) < 1.
+
+The cutoff is sharp for this scalar argument. At n = 533 the rational
+μ = 219757875/1000000000 satisfies the zero-defect relaxation, yet the
+left side exceeds 1. This witness need not come from a code. The
+geometric decay concerns the error term only. The exponential base
+for the code size is unchanged.
+
+
+The explicit estimates use the unit square remainder.
 With x=n, r=4√2, use the nonnegative majorant r(x−4−511/(64x))
 for √n times the shifted expression. The 1/x term in its square is
 saturated exactly; all further terms in its square are nonnegative.
