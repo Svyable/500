@@ -1,9 +1,15 @@
 name: Atlas 339 critical two-exception repair
 on:
   push:
+    branches: [main]
     paths:
       - 'novel/339-critical-two-exceptions/**'
       - '.github/workflows/critical-two-exceptions.yml'
+  pull_request:
+    paths:
+      - 'novel/339-critical-two-exceptions/**'
+      - '.github/workflows/critical-two-exceptions.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -13,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - name: Install Lean
         run: |

@@ -95,7 +95,7 @@ theorem pay_matching (A B M X Y : Finset α) (f g p : α → α)
   have hp : Set.MapsTo pay (M : Set α) (X.disjSum Y : Set (α ⊕ α)) := by
     intro x hx
     by_cases h : x ∈ X
-    · simpa [pay,h] using h
+    · simp [pay,h]
     · have hy := (hc x (p x) (hm x hx)).resolve_left h
       simpa [pay,h] using hy
   have hi : Set.InjOn pay (M : Set α) := by
@@ -215,6 +215,8 @@ theorem sharp_two_involutions (A B : Finset α) (f g : α → α)
     · have h := Finset.card_union_add_card_inter X₁ X₂
       rw [hInter] at h
       change X.card+I.card=X₁.card+X₂.card at h
+      change X.card+I.card=A.card+B.card-2*I.card
+      rw [h, ← hX₁, ← hX₂]
       omega
 
 section Domains
@@ -236,7 +238,7 @@ theorem complement_involution (P : Finset γ) (k : Nat)
 
 theorem complement_separation (P Q : Finset γ) (k : Nat)
     (hP : P.card=2*k) (hQ : Q.card=2*k) (hne : P≠Q)
-    {s : Finset γ} (hsP : s ∈ P.powersetCard k) (hsQ : s ∈ Q.powersetCard k) :
+    {s : Finset γ} (_hsP : s ∈ P.powersetCard k) (hsQ : s ∈ Q.powersetCard k) :
     P\s ∉ Q.powersetCard k := by
   intro h
   have hsub : P ⊆ Q := by
