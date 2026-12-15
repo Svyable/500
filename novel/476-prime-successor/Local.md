@@ -47,3 +47,23 @@ There is extra freedom. Starting with an invertible matrix of normals, at least 
 * `two_cells` certifies sharpness for this requirement. With standard bases, banning the two off-diagonal entries in column zero forces repetition there.
 
 For example the residue fields of the integers modulo 4 and modulo 7 give opposite outcomes. Cubing fixes both elements of the first residue field, while 1 and 2 have the same cube in the second. No claim of mathematical priority is made.
+
+## Exact cost of deferring the second placement
+
+In [Threshold.lean](Threshold.lean) the player keeps the first basis in order. After seeing the second basis, announce a set of at most n permutations of it. The adversary sees that set and supplies the last basis. The player then chooses one of the announced permutations and any permutation of the last basis.
+
+For every nonzero commutative ring, `PrimeRota.Rings.menu_iff` gives the exact threshold. Use `rank3_online` to read the condition on the residue field.
+
+| Ring | Minimum menu size |
+| --- | --- |
+| Local, cubing injective on the residue field | 1 |
+| Local, cubing noninjective on the residue field | 4 |
+| Nonlocal | No winning menu |
+
+**Upper bound.** [Menu.lean](Menu.lean) gives a dichotomy for each pair of bases over a local ring. Either immediate play can survive any single forbidden vector-column pair, or every four distinct permutations contain a response for each last basis. The four permutations avoiding a specified pair therefore suffice in all cases. In particular, `offline_veto_iff` gives the sharp offline one-cell guarantee over all local rings.
+
+[Flexible.lean](Flexible.lean) proves the counting step. If every matrix of normals is singular, the normalized second basis has all entries and all two-by-two minors nonzero. For a failed placement, the matching obstruction must be a vector in the third basis annihilated by all three normals. Distinct failed placements require distinct such vectors. There are only three.
+
+**Lower bound.** [Arc.lean](Arc.lean) uses the Fourier second basis from the rank-three obstruction of Bollen and Draisma. For a nontrivial cube root w, the six placements have blocking vectors (x,y,1) with x and y cube roots of unity and xy different from one. Every three form a basis. The proof checks all twenty minors over an arbitrary field using w³ = 1 and w ≠ 1. The adversary can therefore block any menu of size at most three with a single third basis. Reduction to the residue field transports a proposed smaller ring menu to an impossible field menu.
+
+These statements concern rank three. No claim of priority is made for the menu variant.

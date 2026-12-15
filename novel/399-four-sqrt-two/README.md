@@ -1,5 +1,47 @@
 # A finite 4√2 bound for trifferent codes
 
+## Adaptive linear correction (new proof candidate)
+
+Let `mu = |C| (2/3)^n`. The new endpoint `Trifference.adaptive_linear_saving` proves
+
+    n mu^2 + saving(n) mu < 32
+
+with saving equal to 101/10 for n<20, 12 for 20<=n<40,
+16 for 40<=n<70, and 20 for n>=70. This more than doubles the
+previous uniform coefficient 5 in #87. It is a finite refinement
+inside this project, not a claim about the best exponential rate.
+
+For k<=floor(n/3)+1 retain the positive weights max(k-4,0) in the
+projection estimate, and discard the rest. The negative weights
+are paid globally by the already certified pair-agreement budget:
+76 M^2 + M 2^n / 4. The resulting necessary inequality is
+
+    (A(n)-76) M^2 + ((31/4) 2^n-B(n)) M <= 8 3^n,
+
+where A sums binom(n,k) (k-4)/3^k and B sums binom(n,k)(k-4)
+over 4<=k<=floor(n/3)+1. For each 20<=n<120 the threshold
+table picks a single cardinality incompatible with this inequality.
+Heredity excludes every larger code, even without monotonicity
+of the quadratic. For n<20 use exact integer cardinality thresholds
+and the existing shifted moment with six rational support lines.
+For n>=120 use the geometric error coefficients bounded by 2,
+giving (n-18) mu^2 + 30 mu <=32. A contradiction with
+n mu^2 + 20 mu >=32 follows from mu>=5/9.
+
+Independent replay also checks the classical nine-word length-four
+linear code (a,b,a+b,a+2b) over F3. It gives equality at uniform
+linear coefficient 98/9, so any uniform strict coefficient must be
+less than 98/9. This is a concrete ceiling, not a proof of optimality
+of 101/10. The ceiling is replayed in Python, not a Lean endpoint here.
+
+Sources: `Uniform.lean` (#87, f7bc77a91f64c710898d8c339947d1f0aa17eadf),
+`PairBudget.lean` (#81), and the grouping/recurrence from #69
+(bf75aee6068cca6185e673b8a2edaf562e3f3623).
+All new proof declarations are audited, and the package runs Lean
+kernel replay plus normal and optimized Python. Original Comparator
+targets and the isolated registry snapshot remain unchanged.
+No priority or asymptotic-rate claim.
+
 [SizeMoment.lean](SizeMoment.lean) proves the strict leading bound for
 **every length at least 39**. For a subset of size $k$, charge the
 two geometric errors at $k/2$ and pay $512(1/8)^k$ for the small

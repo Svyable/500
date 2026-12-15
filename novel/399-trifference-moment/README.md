@@ -67,11 +67,46 @@ move fast; a same-month unindexed `59/88` cannot be excluded.
 `check_trifference.py`: independent checker, positive/falsifier/boundary
 controls, PASS under `python3` and `python3 -O`.
 
+## December 14 frontier attack: shortening bridge and a moment-only falsifier
+
+**Status: Lean-core proved locally (independent exact-head CI pending).** These
+are unconditional *structural lemmas*, not a solution of T(10) or T(11).
+
+- `Shortening.lean`: defines trifference directly for arbitrary ternary
+  word families, with one distinguished coordinate. Its
+  `shortened_trifferent` proves that remove-a-symbol then
+  delete-the-coordinate preserves three-way trifference for **every**
+  family, without importing the bound T(9) or the moment assumptions.
+  `kept_projection_injective` proves the missing cardinality preservation
+  **when a third retained distinct word exists**; a two-word
+  counterexample `two_kept_words_can_collapse` confirms the exceptional
+  case is genuine. This still does not formalize the finite-cardinality
+  inequality `2T(n) ≤ 3T(n-1)`, its n=0 base, or Kurz's enumeration.
+- `HeavyDesign.lean`: gives **40 explicitly distinct subsets of ten
+  positions** (20 triples, 20 quadruples) with replication 14 at every
+  position and pair incidence 4 at every distinct pair. All these
+  necessary heavy-count and pair-heavy moment equations are
+  simultaneously satisfiable. Therefore this moment-only system
+  cannot rule out a hypothetical 40-word length-ten code; any proof of
+  `T(10) ≤ 39` needs **light-symbol and/or three-way information**.
+  This incidence design is **not** a trifferent code and says nothing
+  about whether a 40-code actually exists.
+- `check_gap.py`: independent exact arithmetic reconstruction from the
+  literal Lean witness and negative controls under ordinary Python
+  and `python3 -O`; it is not substituted for kernel replay.
+
+The target frontiers are now (i) formalize finite set-cardinality accounting
+for shortening, including the two-survivor case, and (ii) use the pair
+light-symbol cells and/or triple correlations to rule out every completion
+of the feasible heavy design family. The incidence witness falsifies the
+simpler proposed route, *not* the open conjecture.
+
 ## What is not certified
 
-The shortening lemma as a statement about codes, balancedness of 27-word
-shortenings, the partner-mark argument, and the automorphism searches are
-written/computational, not Lean. Next flip: formalize shortening +
+The complete finite-cardinality shortening inequality (as distinct from the
+now proved predicate preservation/injectivity gate), balancedness of 27-word
+shortenings, the partner-mark argument, and automorphism searches remain
+written/computational rather than fully Lean-certified. Next flip: formalize shortening +
 partner marks over an abstract code type (then `T(11) ≤ 59` is Lean modulo
 exactly one external input, Kurz `T(9) ≤ 27`), or attack the asymmetric
 40-word case via the forced `20 + 20` split toward `T(10) ≤ 39`.

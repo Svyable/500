@@ -777,4 +777,166 @@ theorem unit_square_goldberg :
     norm_num [D]
 
 #print axioms unit_square_goldberg
+
+/-- The three cyclic coordinate differences have total variation at most twice
+the side length, even when the three vertices are not ordered. -/
+private theorem stability_variation {a b c w : ℝ}
+    (ha : 0 ≤ a ∧ a ≤ w) (hb : 0 ≤ b ∧ b ≤ w) (hc : 0 ≤ c ∧ c ≤ w) :
+    |a-b| + |b-c| + |c-a| ≤ 2*w := by
+  have h (z : ℝ) (hz : 0 ≤ z ∧ z ≤ w) : |z-w/2| ≤ w/2 :=
+    abs_le.mpr ⟨by linarith [hz.1], by linarith [hz.2]⟩
+  have ht := variation (h a ha) (h b hb) (h c hc)
+  rwa [show a-w/2-(b-w/2) = a-b by ring,
+    show b-w/2-(c-w/2) = b-c by ring,
+    show c-w/2-(a-w/2) = c-a by ring,
+    show 4*(w/2) = 2*w by ring] at ht
+
+private theorem stability_linear {a b c x y z W R : ℝ}
+    (ha : 0 ≤ a ∧ a ≤ W) (hb : 0 ≤ b ∧ b ≤ W) (hc : 0 ≤ c ∧ c ≤ W)
+    (hx : |x| ≤ R) (hy : |y| ≤ R) (hz : |z| ≤ R) :
+    -(2*W*R) ≤ (a-b)*x + (b-c)*y + (c-a)*z := by
+  have h (v t : ℝ) (ht : |t| ≤ R) : -(|v| * R) ≤ v*t := by
+    have hvt : |v*t| ≤ |v| * R := by
+      rw [abs_mul]
+      exact mul_le_mul_of_nonneg_left ht (abs_nonneg _)
+    exact (abs_le.mp hvt).1
+  have h₁ := h (a-b) x hx
+  have h₂ := h (b-c) y hy
+  have h₃ := h (c-a) z hz
+  have h₄ := mul_le_mul_of_nonneg_right (stability_variation ha hb hc)
+    ((abs_nonneg x).trans hx)
+  linarith only [h₁,h₂,h₃,h₄]
+
+/-- An unsigned near-optimal competitor obeys a coordinate-wise stability
+estimate. In the scaled 6-by-9 rectangle, the deficit is measured in
+determinant units (108 times unit-square area units). -/
+theorem anisotropic_stability (x y : Fin 11 → ℝ) (r s δ : ℝ)
+    (hδ : 0 ≤ δ)
+    (hx : ∀ i, |x i| ≤ r) (hy : ∀ i, |y i| ≤ s)
+    (hb : InBox (fun i => X i + x i) (fun i => Y i + y i))
+    (hm : ∀ i j k, i ≠ j → i ≠ k → j ≠ k →
+      4 - δ ≤ |D (X i+x i) (Y i+y i) (X j+x j) (Y j+y j) (X k+x k) (Y k+y k)|)
+    (orientation : 18*r + 12*s + 4*r*s + δ < 8) :
+    ∀ i, |x i| ≤ 12/5*(δ+4*r*s) ∧ |y i| ≤ 24/5*(δ+4*r*s) := by
+  have hr : 0 ≤ r := (abs_nonneg (x 0)).trans (hx 0)
+  have hs : 0 ≤ s := (abs_nonneg (y 0)).trans (hy 0)
+  have bound (i : Fin 11) : (0 ≤ X i ∧ X i ≤ 6) ∧ (0 ≤ Y i ∧ Y i ≤ 9) := by
+    have hi : ∀ j, (0 ≤ ix j ∧ ix j ≤ 6) ∧ (0 ≤ iy j ∧ iy j ≤ 9) := by decide +kernel
+    rw [(coords i).1, (coords i).2]
+    exact_mod_cast hi i
+  apply from_rows x y (δ+4*r*s) (add_nonneg hδ (mul_nonneg (mul_nonneg (by norm_num) hr) hs)) hb
+  intro i j k hij hik hjk hd
+  have h₁ := stability_linear (bound j).2 (bound k).2 (bound i).2 (hx i) (hy := hx j) (hz := hx k)
+  have h₂ := stability_linear (bound k).1 (bound j).1 (bound i).1 (hy i) (hy := hy k) (hz := hy j)
+  have hq := abs_le.mp (rectangle (hx i) (hx j) (hx k) (hy i) (hy j) (hy k))
+  have he := hm i j k hij hik hjk
+  have hid : D (X i+x i) (Y i+y i) (X j+x j) (Y j+y j) (X k+x k) (Y k+y k) =
+      4 + ((Y j-Y k)*x i + (Y k-Y i)*x j + (Y i-Y j)*x k +
+        (X k-X j)*y i + (X i-X k)*y j + (X j-X i)*y k) +
+      D (x i) (y i) (x j) (y j) (x k) (y k) := by
+    rw [← hd]
+    unfold D
+    ring
+  rw [hid] at he
+  rcases le_abs.mp he with h | h
+  · linarith only [h,hq.2]
+  · exfalso
+    linarith only [h,hq.1,h₁,h₂,orientation]
+
+/-- Unconditional anisotropic exclusion with no orientation premise. The short
+axis can be horizontal or vertical; the orientation inequality couples the sizes. -/
+theorem anisotropic_rigidity (x y : Fin 11 → ℝ) (r s : ℝ)
+    (hx : ∀ i, |x i| ≤ r) (hy : ∀ i, |y i| ≤ s)
+    (hb : InBox (fun i => X i + x i) (fun i => Y i + y i))
+    (hm : Competitive (fun i => X i + x i) (fun i => Y i + y i))
+    (orientation : 18*r + 12*s + 4*r*s < 8)
+    (contract : r < 5/96 ∨ s < 5/48) : ∀ i, x i = 0 ∧ y i = 0 := by
+  obtain ⟨p, _, hp⟩ := Finset.exists_max_image Finset.univ (fun i => |x i|)
+    ⟨0, Finset.mem_univ _⟩
+  obtain ⟨q, _, hq⟩ := Finset.exists_max_image Finset.univ (fun i => |y i|)
+    ⟨0, Finset.mem_univ _⟩
+  let R := |x p|
+  let S := |y q|
+  have hR : 0 ≤ R := abs_nonneg _
+  have hS : 0 ≤ S := abs_nonneg _
+  have hrr : R ≤ r := hx p
+  have hss : S ≤ s := hy q
+  have hprod := mul_le_mul hrr hss hS (hR.trans hrr)
+  have ho : 18*R+12*S+4*R*S+0 < 8 := by linarith only [hrr,hss,hprod,orientation]
+  have hg := anisotropic_stability x y R S 0 le_rfl
+    (fun i => hp i (Finset.mem_univ _)) (fun i => hq i (Finset.mem_univ _)) hb
+    (by simpa only [sub_zero] using (show ∀ i j k, i ≠ j → i ≠ k → j ≠ k →
+      4 ≤ |D (X i+x i) (Y i+y i) (X j+x j) (Y j+y j) (X k+x k) (Y k+y k)| from hm)) ho
+  have hz : (4*R*S) = 0 := by
+    rcases contract with hc | hc
+    · have hRc : R < 5/96 := hrr.trans_lt hc
+      have hSc : S ≤ 24/5*(0+4*R*S) := (hg q).2
+      by_contra h
+      have hs' : 0 < S := lt_of_le_of_ne hS (fun h' => h (by rw [← h', mul_zero]))
+      have hs'' := mul_lt_mul_of_pos_right hRc hs'
+      linarith only [hSc,hs'']
+    · have hSc : S < 5/48 := hss.trans_lt hc
+      have hRc : R ≤ 12/5*(0+4*R*S) := (hg p).1
+      by_contra h
+      have hr' : 0 < R := lt_of_le_of_ne hR (fun h' => h (by simp [← h']))
+      have hr'' := mul_lt_mul_of_pos_left hSc hr'
+      linarith only [hRc,hr'']
+  intro i
+  have h := hg i
+  rw [hz, add_zero, mul_zero, mul_zero] at h
+  exact ⟨abs_eq_zero.mp (le_antisymm h.1 (abs_nonneg _)),
+    abs_eq_zero.mp (le_antisymm h.2 (abs_nonneg _))⟩
+
+#print axioms anisotropic_stability
+#print axioms anisotropic_rigidity
+
+/-- In the unit square, either displayed anisotropic box excludes every
+non-Goldberg competitor. The widths are 5 times and 20/3 times the old
+one-axis tolerance, respectively. -/
+theorem unit_square_anisotropic_rigidity (a b : Fin 11 → ℝ)
+    (box : ∀ i, (0 ≤ a i ∧ a i ≤ 1) ∧ (0 ≤ b i ∧ b i ≤ 1))
+    (competitor : ∀ i j k, i ≠ j → i ≠ k → j ≠ k → 1/27 ≤ area a b i j k)
+    (near : (∀ i, |a i - X i / 6| ≤ 1/120 ∧ |b i - Y i / 9| ≤ 1/18) ∨
+      (∀ i, |a i - X i / 6| ≤ 1/18 ∧ |b i - Y i / 9| ≤ 1/90)) :
+    ∀ i, a i = X i / 6 ∧ b i = Y i / 9 := by
+  let x (i : Fin 11) := 6*a i - X i
+  let y (i : Fin 11) := 9*b i - Y i
+  have ex (i) : X i + x i = 6*a i := by dsimp [x]; ring
+  have ey (i) : Y i + y i = 9*b i := by dsimp [y]; ring
+  have hb : InBox (fun i => X i + x i) (fun i => Y i + y i) := by
+    intro i
+    dsimp only
+    rw [ex i, ey i]
+    obtain ⟨⟨ha, ha'⟩, ⟨hc, hc'⟩⟩ := box i
+    exact ⟨⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩
+  have hm : Competitive (fun i => X i + x i) (fun i => Y i + y i) := by
+    intro i j k hij hik hjk
+    dsimp only
+    rw [ex i,ey i,ex j,ey j,ex k,ey k,scaling]
+    linarith only [competitor i j k hij hik hjk]
+  have hx (i : Fin 11) (t : ℝ) (ht : |a i - X i / 6| ≤ t) : |x i| ≤ 6*t := by
+    obtain ⟨hl, hu⟩ := abs_le.mp ht
+    dsimp [x]
+    exact abs_le.mpr ⟨by linarith only [hl], by linarith only [hu]⟩
+  have hy (i : Fin 11) (t : ℝ) (ht : |b i - Y i / 9| ≤ t) : |y i| ≤ 9*t := by
+    obtain ⟨hl, hu⟩ := abs_le.mp ht
+    dsimp [y]
+    exact abs_le.mpr ⟨by linarith only [hl], by linarith only [hu]⟩
+  have h : ∀ i, x i = 0 ∧ y i = 0 := by
+    rcases near with hn | hn
+    · apply anisotropic_rigidity x y (1/20) (1/2) _ _ hb hm (by norm_num)
+        (Or.inl (by norm_num))
+      · intro i; have hi := hx i _ (hn i).1; norm_num at hi ⊢; exact hi
+      · intro i; have hi := hy i _ (hn i).2; norm_num at hi ⊢; exact hi
+    · apply anisotropic_rigidity x y (1/3) (1/10) _ _ hb hm (by norm_num)
+        (Or.inr (by norm_num))
+      · intro i; have hi := hx i _ (hn i).1; norm_num at hi ⊢; exact hi
+      · intro i; have hi := hy i _ (hn i).2; norm_num at hi ⊢; exact hi
+  intro i
+  obtain ⟨h₁,h₂⟩ := h i
+  dsimp [x,y] at h₁ h₂
+  exact ⟨by linarith only [h₁], by linarith only [h₂]⟩
+
+#print axioms unit_square_anisotropic_rigidity
+
 end ProofAtlas500.Heilbronn

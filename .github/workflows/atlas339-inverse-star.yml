@@ -1,0 +1,46 @@
+name: Atlas 339 inverse star rigidity
+on:
+  push:
+    paths:
+      - 'novel/atlas339-inverse-star/**'
+      - '.github/workflows/atlas339-inverse-star.yml'
+  pull_request:
+    paths:
+      - 'novel/atlas339-inverse-star/**'
+      - '.github/workflows/atlas339-inverse-star.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/checkout@v6
+        with:
+          repository: leanprover-community/mathlib4
+          ref: 0df444a360eaa60ab8c11dca51a86af692955474
+          path: pinned-mathlib
+          persist-credentials: false
+      - name: Verify provenance and install Lean
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git -C pinned-mathlib rev-parse HEAD)" = 0df444a360eaa60ab8c11dca51a86af692955474
+          test "$(cat pinned-mathlib/lean-toolchain)" = leanprover/lean4:v4.33.1
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Lean kernel and axiom whitelist
+        working-directory: pinned-mathlib
+        run: |
+          set -euo pipefail
+          lake exe cache get Mathlib.Data.Finset.Card Mathlib.Data.Fintype.Card
+          src=../novel/atlas339-inverse-star/InverseStar.lean
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' "$src"; then exit 1; fi
+          lake env lean -DwarningAsError=true "$src" | tee audit.txt
+          test "$(grep -c 'depends on axioms' audit.txt)" -eq 4
+          if grep 'depends on axioms' audit.txt | grep -vE '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]'; then exit 1; fi

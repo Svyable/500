@@ -31,3 +31,12 @@ name = "LocalLift"
 
 [[lean_lib]]
 name = "Transfer"
+
+[[lean_lib]]
+name = "SmallDigitTowers"
+
+[[lean_lib]]
+name = "SmallDigitAdvance"
+
+[[lean_lib]]
+name = "SmallDigitGaps"
