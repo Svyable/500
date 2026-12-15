@@ -167,19 +167,47 @@ for `c=(0,2,…,14)` valid by `decide`, the same row with `β=c`
 invalid (falsifier), `τ` threshold-forbidden boundary, 2-star
 no-3-matching. `check.sh` audits both Lean files' axioms.
 
+`Verifier.lean` additionally discharges two of the four residual inputs
+below. (i) Canonical `β(c)` witness: `compList c` is the checker's
+complement scan (filter of `range 25`), `compSeq c hc` its enumeration
+— length 17, strictly increasing, disjoint from `c`, and covering
+`[25]` are all proved (`compList_length`, `compSeq_strict`,
+`compSeq_apart`, `compSeq_coverage`) — and
+`canonical_pair_validRow_comp` / `canonical_pair_valid_comp` prove the
+pair row `x_c + x_{β(c)} ≤ 1` with `β(c)=betaOf (compSeq c hc)`,
+`α(c)=alphaOf (compSeq c hc)` for **every** valid `c`, unconditionally;
+`pair_row_of_comp_support` packages it for `certificate_lemma`, leaving
+only support `β(c) ∈ E`. (ii) Enumeration bridge:
+`sum_E_eq_sum_All` / `family_bound_of_complete` — for duplicate-free
+`All` containing every valid edge and duplicate-free `E ⊆ All`
+containing every valid non-threshold edge, `Σ_{e∈E} x_e =
+Σ_{e∈All} x_e = |F|` (threshold terms vanish), so a verified bound
+gives `|F| ≤ 591261` directly; the count 961,400 is needed only to
+evaluate the certificate, not for the implication. Controls:
+`ctrl_compSeq_beta` (complement enumeration of `c=(0,2,…,14)` produces
+exactly the concrete `α,β`), `ctrl_canonical_invalid` (falsifier:
+`s` meeting `c` breaks the row), `ctrl_alpha_lt_beta` (boundary:
+`α(c) < β(c)` strictly, all `c`); `check_beta.py` mirrors
+compSeq/α/β independently in both `python3 -O` and plain modes
+(ctrl exact, `β(ctrlC) ≥ τ` boundary — valid row, unsupported in `E` —
+falsifier rejected, 1,085 stride-sampled `c`).
+
 ## Residual
 
 - Remaining Lean wall (Palomar/publication gate): existence of a
   shifted maximizer (compression iteration — `Verifier.lean` takes
-  left-shifted as hypothesis), that the checker's variable list `E`
-  enumerates exactly the 961,400 non-threshold edges with
-  `Σ_{e∈E} x_e = |F|`, that canonical `β(c)` always carries the
-  `α(c)` witness `Verifier.lean` requires, and kernel evaluation of
-  the 1,915,570 rows giving `B=1210903022`. Row validity, threshold,
-  pair/matching inequalities, and the certificate-lemma implication
-  are now Lean (`Verifier.lean`); the numeric certificate and those
-  four inputs remain computational/written. Also independent replay
-  of the r=7 certificate + link recursion for `n>25`.
+  left-shifted as hypothesis), concrete `E`/`All` lists satisfying the
+  completeness hypotheses of `family_bound_of_complete` (enumerating
+  the 961,400 non-threshold edges; `Σ_{e∈E} x_e = |F|` itself is now
+  Lean), support `β(c) ∈ E` for the pair rows actually used
+  (non-thresholdness of those `β(c)`; the `α(c)` witness itself is now
+  Lean for every valid `c`), and import + kernel evaluation of the
+  1,915,570 rows giving `B=1210903022`. Row validity, threshold,
+  pair/matching inequalities, canonical pair rows, the enumeration
+  bridge, and the certificate-lemma implication are now Lean
+  (`Verifier.lean`); the numeric certificate and those inputs remain
+  computational/written. Also independent replay of the r=7
+  certificate + link recursion for `n>25`.
 - Fractional LP optimum exactly `591261` (Question 6.2 at r=8) is not
   certified; only dual bound `591261.241211 < 591262`.
 - Certificate sparsification below 1.92M rows (basic dual support

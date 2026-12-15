@@ -12,10 +12,13 @@ done
 # Verifier soundness: shifting/threshold/pair/matching rows + certificate lemma
 vaudit=$(mktemp); trap 'rm -f "$audit" "$vaudit"' EXIT
 lean +leanprover/lean4:v4.36.0 -DwarningAsError=true Verifier.lean | tee "$vaudit"
-for name in shift_valid threshold_valid pair_valid matching_valid row_sum_le certificate_lemma checker_bound scaled_full_bound star_no_three ctrl_pair_row_valid ctrl_pair_row_invalid ctrl_threshold_boundary; do
-  grep -E "'ProofAtlas500.MatchingR8Verifier.$name' (does not depend on any axioms|depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\])" "$vaudit" >/dev/null
+tr '\n' ' ' < "$vaudit" > "$vaudit.one"
+for name in shift_valid threshold_valid pair_valid matching_valid row_sum_le certificate_lemma checker_bound scaled_full_bound star_no_three ctrl_pair_row_valid ctrl_pair_row_invalid ctrl_threshold_boundary canonical_pair_validRow_comp canonical_pair_valid_comp beta_comp_valid pair_row_of_comp_support compList_length compSeq_coverage sum_E_eq_sum_All family_bound_of_complete ctrl_compSeq_beta ctrl_canonical_invalid ctrl_alpha_lt_beta; do
+  grep -E "'ProofAtlas500.MatchingR8Verifier.$name' (does not depend on any axioms|depends on axioms: \[ *(propext|Classical.choice|Quot.sound)(, *(propext|Classical.choice|Quot.sound))* *\])" "$vaudit.one" >/dev/null
   echo "axioms ok: Verifier.$name"
 done
+python3 -O check_beta.py
+python3 check_beta.py >/dev/null && echo "plain python3 beta check ok"
 python3 -O check.py
 python3 check.py >/dev/null && echo "plain python3 check ok"
 # Full (8,25) dual certificate: exact C++ checker + falsifiers
