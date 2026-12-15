@@ -8,6 +8,8 @@ Three unconditional results change the reductions in [prime patterns](../015-pri
 
 No shift witnessing such a violation is supplied. Both prime subadditivity and the qualitative prime tuple conjecture remain unresolved here.
 
+[Atlas 17 and the half threshold](THRESHOLD.md) characterizes exactly which fixed missed fractions allow a universal test to force pairs at distance two for every target set.
+
 ## One sequence works for every target set
 
 [Selection.single_sequence](Universal.lean) removes the universal quantifier over test sets. Fix **any** nonnegative integer function $e(k)$ tending to infinity. There exists one sequence $U_k$ of finite sets, chosen before the target $P\subseteq\mathbb N$ is known. For all sufficiently large $k$, the set $U_k$ is admissible, has exactly $k$ elements and lies in
@@ -112,4 +114,4 @@ The search began with 524,288 positions, reserving a common central residue for 
 * [verify.py](verify.py) reads the Lean numeral, sieves the primes, checks all 4,555 omitted classes through 43,725 and rejects two corrupted omission certificates.
 * [thinning.cpp](thinning.cpp) checks every endpoint pair for this pattern and verifies the retained 42,707 points against every interval with capacity $\max(1,\pi(\text{width}))$. Shortening a nonempty interval to its extreme points can only reduce capacity. The exact optimum of 1,018 deletions and the absence of any better interior surplus fraction use this **computational** check. Lean proves the lower bound.
 
-Run `bash check.sh` here with elan, Python 3 and a C++17 compiler. It uses the sibling project's pinned Lean 4.36.0 and Mathlib revision, rebuilds the modules in a temporary directory with warnings as errors, checks the 47 [audit entries](Audit.lean), replays the modules and runs both Lean's checker and Lean4Lean on the exported proof dependencies.
+Run `bash check.sh` here with elan, Python 3 and a C++17 compiler. It uses the sibling project's pinned Lean 4.36.0 and Mathlib revision, rebuilds the modules in a temporary directory with warnings as errors, checks the 59 [audit entries](Audit.lean), replays the modules and runs both Lean's checker and Lean4Lean on the exported proof dependencies.

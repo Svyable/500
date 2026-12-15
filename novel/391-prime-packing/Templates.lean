@@ -97,7 +97,7 @@ theorem append_block {A B : Finset ℕ} (ha : Positive A) (hb : Admissible B) :
       he,card_image_of_injective _ inj]
 
 
-private theorem repeat_block {A : Finset ℕ} (ha : Admissible A) (m : ℕ) :
+theorem repeat_block {A : Finset ℕ} (ha : Admissible A) (m : ℕ) :
     ∃ C : Finset ℕ, Positive C ∧ C.card = m*A.card ∧
       ∀ H q, (∀ bad, BlocksAll H bad → q ≤ toll A bad) →
         ∀ bad, BlocksAll H bad → m*q ≤ toll C bad := by
