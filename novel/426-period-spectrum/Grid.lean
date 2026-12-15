@@ -174,65 +174,93 @@ private theorem col_dvd (j : Col) (x : ℤ) : col j ∣ x % 3990 ↔ col j ∣ x
 
 -- If both conditional divisibilities hold, a coprime dilation takes a
 -- tile difference onto x-y modulo the prescribed period.
-set_option maxHeartbeats 4000000 in
-private theorem collide {C : Set ℤ} (hp : Fundamental C 15924090)
+private theorem collisionCRT (D : ℤ) (r : 3990 ∣ D) (s : 13 ∣ D)
+    (w : 307 ∣ D) : 15924090 ∣ D := by
+  obtain ⟨a,ha⟩ := r
+  obtain ⟨b,hb⟩ := s
+  obtain ⟨c,hc⟩ := w
+  have h' : D = 3991 * (5*b-118*c) := by linarith
+  exact ⟨a-(5*b-118*c), by linarith⟩
+
+private theorem dilation3990 (d k : ℤ)
+    (hk : k = 1 + 3990 * ((1-d) % 3991)) : k ≡ 1 [ZMOD 3990] := by
+  rw [Int.modEq_iff_dvd,hk]
+  exact ⟨-((1-d) % 3991), by ring⟩
+
+private theorem dilation3991 (d k : ℤ)
+    (hk : k = 1 + 3990 * ((1-d) % 3991)) : k ≡ d [ZMOD 3991] := by
+  rw [Int.modEq_iff_dvd,hk]
+  exact ⟨-((1-d) % 3991) - ((1-d) / 3991), by omega⟩
+
+private theorem collisionRow (e : Cell) (d k z : ℤ) (hz : z = d % 3990)
+    (p : k ≡ d [ZMOD 13]) (hr : row e.1 ∣ d → 13 ∣ d) :
+    k * pt e z ≡ d [ZMOD 13] := by
+  have h₁ := (coord e z).2.1
+  by_cases h : row e.1 ∣ d
+  · have eq : a e.1 z = 0 := ite_eq_left (by rw [hz]; exact (row_dvd _ _).mpr h)
+    have q : pt e z ≡ 0 [ZMOD 13] := Int.modEq_iff_dvd.mpr (by omega)
+    have hh := hr h
+    exact (p.mul q).trans (Int.modEq_iff_dvd.mpr (by simp [hh]))
+  · have eq : a e.1 z = 9799440 := ite_eq_right (fun h' => h ((row_dvd _ _).mp (by rw [hz] at h'; exact h')))
+    have q : pt e z ≡ 1 [ZMOD 13] := Int.modEq_iff_dvd.mpr (by omega)
+    simpa only [mul_one] using p.mul q
+
+private theorem collisionCol (e : Cell) (d k z : ℤ) (hz : z = d % 3990)
+    (p : k ≡ d [ZMOD 307]) (hc : col e.2 ∣ d → 307 ∣ d) :
+    k * pt e z ≡ d [ZMOD 307] := by
+  have h₂ := (coord e z).2.2
+  by_cases h : col e.2 ∣ d
+  · have eq : b e.2 z = 0 := ite_eq_left (by rw [hz]; exact (col_dvd _ _).mpr h)
+    have q : pt e z ≡ 0 [ZMOD 307] := Int.modEq_iff_dvd.mpr (by omega)
+    have hh := hc h
+    exact (p.mul q).trans (Int.modEq_iff_dvd.mpr (by simp [hh]))
+  · have eq : b e.2 z = 6120660 := ite_eq_right (fun h' => h ((col_dvd _ _).mp (hz ▸ h')))
+    have q : pt e z ≡ 1 [ZMOD 307] := Int.modEq_iff_dvd.mpr (by omega)
+    simpa only [mul_one] using p.mul q
+
+private theorem collisionBase (e : Cell) (d k z : ℤ) (hz : z = d % 3990)
+    (p : k ≡ 1 [ZMOD 3990]) : k * pt e z ≡ d [ZMOD 3990] := by
+  have h₀ := (coord e z).1
+  have q : pt e z ≡ d [ZMOD 3990] := Int.modEq_iff_dvd.mpr (by omega)
+  simpa only [one_mul] using p.mul q
+
+private theorem collisionUnique {C : Set ℤ} (hp : Fundamental C 15924090)
     (e : Cell) (ht : Tiles (tile e) C) {x y : ℤ} (hx : x ∈ C) (hy : y ∈ C)
-    (hr : row e.1 ∣ x-y → 13 ∣ x-y) (hc : col e.2 ∣ x-y → 307 ∣ x-y) :
-    3990 ∣ x-y := by
-  let z := (x-y) % 3990
-  let k := 1 + 3990 * ((1 - (x-y)) % 3991).toNat
-  have hk : k.Coprime (tile e).card := by
-    rw [size]
-    exact (Nat.coprime_add_mul_left_left _ _ _).mpr (Nat.coprime_one_left _)
-  have ks : (k : ℤ) = 1 + 3990 * ((1 - (x-y)) % 3991) := by
-    simp only [k,Nat.cast_add,Nat.cast_mul,Nat.cast_one,Nat.cast_ofNat,
-      Int.toNat_of_nonneg (Int.emod_nonneg _ (by decide : (3991 : ℤ) ≠ 0))]
-  obtain ⟨h₀,h₁,h₂⟩ := coord e z
-  have r : (k : ℤ)*pt e z ≡ x-y [ZMOD 3990] := by
-    have p : (k : ℤ) ≡ 1 [ZMOD 3990] := Int.modEq_iff_dvd.mpr (by omega)
-    have q : pt e z ≡ x-y [ZMOD 3990] := Int.modEq_iff_dvd.mpr (by unfold z at h₀ ⊢; omega)
-    simpa only [one_mul] using p.mul q
-  have s : (k : ℤ)*pt e z ≡ x-y [ZMOD 13] := by
-    have p : (k : ℤ) ≡ x-y [ZMOD 13] := Int.modEq_iff_dvd.mpr (by omega)
-    by_cases h : row e.1 ∣ x-y
-    · have eq : a e.1 z = 0 := ite_eq_left ((row_dvd _ _).mpr h)
-      have q : pt e z ≡ 0 [ZMOD 13] := Int.modEq_iff_dvd.mpr (by omega)
-      have hh := hr h
-      exact (p.mul q).trans (Int.modEq_iff_dvd.mpr (by simp [hh]))
-    · have eq : a e.1 z = 9799440 := ite_eq_right (mt (row_dvd _ _).mp h)
-      have q : pt e z ≡ 1 [ZMOD 13] := Int.modEq_iff_dvd.mpr (by omega)
-      simpa only [mul_one] using p.mul q
-  have w : (k : ℤ)*pt e z ≡ x-y [ZMOD 307] := by
-    have p : (k : ℤ) ≡ x-y [ZMOD 307] := Int.modEq_iff_dvd.mpr (by omega)
-    by_cases h : col e.2 ∣ x-y
-    · have eq : b e.2 z = 0 := ite_eq_left ((col_dvd _ _).mpr h)
-      have q : pt e z ≡ 0 [ZMOD 307] := Int.modEq_iff_dvd.mpr (by omega)
-      have hh := hc h
-      exact (p.mul q).trans (Int.modEq_iff_dvd.mpr (by simp [hh]))
-    · have eq : b e.2 z = 6120660 := ite_eq_right (mt (col_dvd _ _).mp h)
-      have q : pt e z ≡ 1 [ZMOD 307] := Int.modEq_iff_dvd.mpr (by omega)
-      simpa only [mul_one] using p.mul q
-  rw [Int.modEq_iff_dvd] at r s w
-  have shift : 15924090 ∣ x-y-(k : ℤ)*pt e z := by
-    generalize x-y-(k : ℤ)*pt e z = D at r s w ⊢
-    obtain ⟨a,ha⟩ := r
-    obtain ⟨b,hb⟩ := s
-    obtain ⟨c,hc⟩ := w
-    have h' : D = 3991 * (5*b-118*c) := by linarith
-    exact ⟨a-(5*b-118*c), by linarith⟩
+    (k : ℕ) (hk0 : 0 < k) (hk : k.Coprime (tile e).card) (z : ℤ)
+    (lo : 0 ≤ z) (hi : z < 3990)
+    (shift : 15924090 ∣ x-y-(k : ℤ)*pt e z) : pt e z = 0 := by
   have mem := ((hp.2 _).mpr shift y).mpr hy
-  rw [show y+(x-y-(k : ℤ)*pt e z) = x-(k : ℤ)*pt e z by omega] at mem
-  have lo : 0 ≤ z := Int.emod_nonneg _ (by decide)
-  have hi : z < 3990 := Int.emod_lt_of_pos _ (by decide)
+  rw [show y+(x-y-(k : ℤ)*pt e z) = x-(k : ℤ)*pt e z by ring] at mem
   have ez : pt e z ∈ tile e := Finset.mem_image.mpr
     ⟨z.toNat,Finset.mem_range.mpr (by omega),by rw [Int.toNat_of_nonneg lo]⟩
   have e0 : (0 : ℤ) ∈ tile e := Finset.mem_image.mpr
     ⟨0,Finset.mem_range.mpr (by decide),by simp [pt,a,b]⟩
-  have eq := (tiles_dilate ht k (by unfold k; omega) hk x).unique
-    ⟨ez,mem⟩ ⟨e0,by simpa using hx⟩
-  rw [eq] at h₀
-  unfold z at h₀
-  omega
+  exact (tiles_dilate ht k hk0 hk x).unique ⟨ez,mem⟩ ⟨e0,by simpa using hx⟩
+
+private theorem collisionConclude (d z : ℤ) (hz : z = d % 3990)
+    (h : 3990 ∣ -z) : 3990 ∣ d := by omega
+
+private theorem collide {C : Set ℤ} (hp : Fundamental C 15924090)
+    (e : Cell) (ht : Tiles (tile e) C) {x y : ℤ} (hx : x ∈ C) (hy : y ∈ C)
+    (hr : row e.1 ∣ x-y → 13 ∣ x-y) (hc : col e.2 ∣ x-y → 307 ∣ x-y) :
+    3990 ∣ x-y := by
+  let d := x-y
+  let z := d % 3990
+  let k := 1 + 3990 * ((1-d) % 3991).toNat
+  have hk : k.Coprime (tile e).card := by
+    rw [size]
+    exact (Nat.coprime_add_mul_left_left _ _ _).mpr (Nat.coprime_one_left _)
+  have ks : (k : ℤ) = 1 + 3990 * ((1-d) % 3991) := by
+    simp only [k,Nat.cast_add,Nat.cast_mul,Nat.cast_one,Nat.cast_ofNat,
+      Int.toNat_of_nonneg (Int.emod_nonneg _ (by decide : (3991 : ℤ) ≠ 0))]
+  have p := dilation3991 d (k : ℤ) ks
+  have r := collisionBase e d (k : ℤ) z rfl (dilation3990 d (k : ℤ) ks)
+  have s := collisionRow e d (k : ℤ) z rfl (p.of_dvd (by decide)) hr
+  have w := collisionCol e d (k : ℤ) z rfl (p.of_dvd (by decide)) hc
+  have shift := collisionCRT _ r.dvd s.dvd w.dvd
+  have eq := collisionUnique hp e ht hx hy k (by unfold k; omega) hk z
+    (Int.emod_nonneg _ (by decide)) (Int.emod_lt_of_pos _ (by decide)) shift
+  exact collisionConclude d z rfl (by simpa only [eq,zero_sub] using (coord e z).1)
 
 private theorem alternatives {C : Set ℤ} (hp : Fundamental C 15924090)
     (ht : ∀ e, Tiles (tile e) C) {x y : ℤ} (hx : x ∈ C) (hy : y ∈ C)
