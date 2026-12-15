@@ -1,3 +1,9 @@
+import SkewRigidity
+import SkewInverse
+import SkewFormula
+import SkewUpper
+import SkewRun
+import SkewLower
 import Periodic
 import TripleDichotomy
 import FixedOptimum
@@ -142,6 +148,32 @@ import Summit
 #print axioms PrimePatterns.Triples.modulus_cases
 #print axioms PrimePatterns.Triples.dilation_gain
 #print axioms PrimePatterns.Triples.fixed_skew
+#print axioms PrimePatterns.Selection.Skew.hooked_bound
+#print axioms PrimePatterns.Selection.Skew.hook_card
+#print axioms PrimePatterns.Selection.Skew.hook_admissible
+#print axioms PrimePatterns.Selection.Skew.hook_cost
+#print axioms PrimePatterns.Selection.Skew.lower
+#print axioms PrimePatterns.Selection.Skew.stripe_card
+#print axioms PrimePatterns.Selection.Skew.marks_cost
+#print axioms PrimePatterns.Selection.Skew.cover
+#print axioms PrimePatterns.Selection.Skew.price
+#print axioms PrimePatterns.Selection.Skew.run_plan
+#print axioms PrimePatterns.Selection.Skew.short_run
+#print axioms PrimePatterns.Selection.Skew.delete
+#print axioms PrimePatterns.Selection.Skew.upper
+#print axioms PrimePatterns.Selection.Skew.bounds
+#print axioms PrimePatterns.Selection.Skew.fixed_iff
+#print axioms PrimePatterns.Selection.Skew.optimal_hook
+#print axioms PrimePatterns.Selection.Skew.target
+#print axioms PrimePatterns.Selection.Skew.prev
+#print axioms PrimePatterns.Selection.Skew.even_of_witness
+#print axioms PrimePatterns.Selection.Skew.inverse
+#print axioms PrimePatterns.Selection.Skew.extended_plan
+#print axioms PrimePatterns.Selection.Skew.without_hook
+#print axioms PrimePatterns.Selection.Skew.forced
+#print axioms PrimePatterns.Selection.Skew.hook_suffices
+#print axioms PrimePatterns.Selection.Skew.finite_iff_hook
+#print axioms PrimePatterns.Selection.Skew.smallest
 
 #print axioms PrimePatterns.Periodic.repeat_state
 #print axioms PrimePatterns.Periodic.return_cost

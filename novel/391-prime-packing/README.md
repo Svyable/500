@@ -12,6 +12,7 @@ No shift witnessing such a violation is supplied. Both prime subadditivity and t
 [Finite deletion and universal tests](CUTOFF.md) extends the half threshold to every positive even gap and proves the sharp two-fifths cutoff for a family of asymmetric triples.
 [All three-point shapes](TRIPLES.md) gives the exact threshold for every pair of positive gaps when dilation is allowed.
 [Fixed patterns](FIXED.md) proves a finite decision procedure and a rational cutoff for every prescribed pattern. It also classifies when dilation improves the threshold of an admissible triple.
+[Exact skew triples](SKEW.md) gives the fixed cutoff for every spacing, the inverse prime-divisibility test and the forced smallest witness.
 
 ## One sequence works for every target set
 
@@ -117,4 +118,4 @@ The search began with 524,288 positions, reserving a common central residue for 
 * [verify.py](verify.py) reads the Lean numeral, sieves the primes, checks all 4,555 omitted classes through 43,725 and rejects two corrupted omission certificates.
 * [thinning.cpp](thinning.cpp) checks every endpoint pair for this pattern and verifies the retained 42,707 points against every interval with capacity $\max(1,\pi(\text{width}))$. Shortening a nonempty interval to its extreme points can only reduce capacity. The exact optimum of 1,018 deletions and the absence of any better interior surplus fraction use this **computational** check. Lean proves the lower bound.
 
-Run `bash check.sh` here with elan, Python 3 and a C++17 compiler. It uses the sibling project's pinned Lean 4.36.0 and Mathlib revision, rebuilds the modules in a temporary directory with warnings as errors, checks the 122 [audit entries](Audit.lean), replays the modules and runs both Lean's checker and Lean4Lean on the exported proof dependencies.
+Run `bash check.sh` here with elan, Python 3 and a C++17 compiler. It uses the sibling project's pinned Lean 4.36.0 and Mathlib revision, rebuilds the modules in a temporary directory with warnings as errors, checks the 148 [audit entries](Audit.lean), replays the modules and runs both Lean's checker and Lean4Lean on the exported proof dependencies.
