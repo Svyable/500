@@ -68,6 +68,8 @@ Atlas426.Newman.Mixed.minimal_obstruction
 Atlas426.Newman.Mixed.prime_test
 Atlas426.Newman.Mixed.helly
 Atlas426.Newman.Mixed.helly_sharp
+Atlas426.Newman.Mixed.realize_groups
+Atlas426.Newman.Mixed.facet_capacity
 """.split())
 allowed={'propext','Classical.choice','Quot.sound'}
 for line in Path(sys.argv[1]).read_text().splitlines():
@@ -79,7 +81,7 @@ for line in Path(sys.argv[1]).read_text().splitlines():
         raise SystemExit('Unexpected axiom ' + line)
 if expected:
     raise SystemExit('Missing reports ' + str(expected))
-print('All 44 axiom checks passed')
+print('All 46 axiom checks passed')
 AUDIT
 for module in "${modules[@]}"; do
   LEAN_NUM_THREADS=1 "$(lean --print-prefix)/bin/leanchecker" --verbose "$module"
