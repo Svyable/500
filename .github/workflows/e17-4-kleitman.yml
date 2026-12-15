@@ -1,0 +1,53 @@
+name: e(17,4) Kleitman certificate
+on:
+  push:
+    paths:
+      - 'novel/e17-4-kleitman/**'
+      - '.github/workflows/e17-4-kleitman.yml'
+  pull_request:
+    paths:
+      - 'novel/e17-4-kleitman/**'
+      - '.github/workflows/e17-4-kleitman.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Confirm exact head
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git rev-parse HEAD
+      - name: Exact certificate checker
+        run: |
+          set -euo pipefail
+          python3 novel/e17-4-kleitman/check_e17.py
+          python3 -O novel/e17-4-kleitman/check_e17.py
+          python3 novel/e17-4-kleitman/pack_cert.py
+          python3 -O novel/e17-4-kleitman/pack_cert.py
+      - name: Install pinned Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Lean kernel and axiom audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd novel/e17-4-kleitman
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' E17*.lean; then exit 1; fi
+          lean +leanprover/lean4:v4.36.0 --version
+          lean +leanprover/lean4:v4.36.0 -DwarningAsError=true -o E17Defs.olean E17Defs.lean
+          for f in E17Valid0 E17Valid1 E17Valid2 E17Valid3 E17Coeff0 E17Coeff1 E17Coeff2 E17Coeff3 E17Count0 E17Count1 E17Count2 E17Count3 E17Count4 E17Count5 E17Count6 E17Count7 E17Count8 E17Count9 E17Count10 E17Count11 E17Count12 E17Count13 E17Count14 E17Count15 E17Count E17Rhs; do
+            echo "== $f"
+            LEAN_PATH=. lean +leanprover/lean4:v4.36.0 -DwarningAsError=true -o "$f.olean" "$f.lean"
+          done
+          LEAN_PATH=. lean +leanprover/lean4:v4.36.0 -DwarningAsError=true E17Main.lean | tee audit.txt
+          grep -E "depends on axioms|does not depend on any axioms" audit.txt
+          if grep -E "depends on axioms" audit.txt | grep -vE '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]'; then exit 1; fi
