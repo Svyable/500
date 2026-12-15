@@ -1,0 +1,96 @@
+name = "Erdos1015Snapshot"
+version = "0.1.0"
+defaultTargets = ["Solution"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "ScaleCompare"
+roots = ["ScaleCompare"]
+
+[[lean_lib]]
+name = "Compare"
+roots = ["Compare"]
+
+[[lean_lib]]
+name = "Adaptive"
+roots = ["Adaptive"]
+
+[[lean_lib]]
+name = "Threshold"
+roots = ["Threshold"]
+
+[[lean_lib]]
+name = "Packing"
+roots = ["Packing"]
+
+[[lean_lib]]
+name = "AnyCross"
+roots = ["AnyCross"]
+
+[[lean_lib]]
+name = "Flexible"
+roots = ["Flexible"]
+
+[[lean_lib]]
+name = "Upper"
+roots = ["Upper"]
+
+[[lean_lib]]
+name = "Ramsey"
+roots = ["Ramsey"]
+
+[[lean_lib]]
+name = "Book"
+roots = ["Book"]
+
+[[lean_lib]]
+name = "Repack"
+roots = ["Repack"]
+
+[[lean_lib]]
+name = "Clones"
+roots = ["Clones"]
+
+[[lean_lib]]
+name = "Onset"
+roots = ["Onset"]
+
+[[lean_lib]]
+name = "Variants"
+roots = ["Variants"]
+
+[[lean_lib]]
+name = "Gap"
+roots = ["Gap"]
+
+[[lean_lib]]
+name = "RamseyScale"
+roots = ["RamseyScale"]
+
+[[lean_lib]]
+name = "Common"
+roots = ["Common"]
+
+[[lean_lib]]
+name = "Exchange"
+roots = ["Exchange"]
+
+[[lean_lib]]
+name = "Swap"
+roots = ["Swap"]
+
+[[lean_lib]]
+name = "Growth"
+roots = ["Growth"]
+
+[[lean_lib]]
+name = "Solution"
+roots = ["Solution"]
+
+[[lean_lib]]
+name = "Challenge"
+roots = ["Challenge"]

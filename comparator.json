@@ -1,0 +1,17 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "FCReference.Erdos1015.erdos_1015",
+    "FCReference.Erdos1015.erdos_1015.variants.linear",
+    "FCReference.Erdos1015.erdos_1015.variants.root",
+    "FCReference.Erdos1015.erdos_1015.variants.upper",
+    "FCReference.Erdos1015.ramsey_scale",
+    "FCReference.Erdos1015.onset_root_ratio"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

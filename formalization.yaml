@@ -1,0 +1,54 @@
+version: "v0.4"
+project:
+  name: "Erdős 1015: clique packing and the diagonal Ramsey scale"
+  description: "The eventual mixed-colour clique-packing formula and quantitative bounds on its onset."
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  license: "Apache-2.0"
+classification:
+  arxiv: ["math.CO"]
+  msc2020: ["05C55", "05D10", "68V15"]
+sources:
+  - title: "Ramsey theorems for multiple copies of graphs"
+    authors: ["Stefan A. Burr", "Paul Erdős", "Joel H. Spencer"]
+    id: "https://www.renyi.hu/~p_erdos/1975-35.pdf"
+    type: "paper"
+    location: "Theorem 6"
+    relationship: "formalizes"
+    author_endorsement: "not-contacted"
+status:
+  scope: "Four classical FC endpoints and separate Ramsey-scale and root-ratio bounds."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+automation:
+  notes: "Human-directed AI-assisted proof development and packaging."
+review:
+  status: "self-assessed"
+alignment:
+  namespace: "FCReference.Erdos1015"
+  statements:
+    - source: "erdos_1015"
+      lean: "FCReference.Erdos1015.erdos_1015"
+      module: "Challenge"
+      status: "proved"
+    - source: "erdos_1015.variants.linear"
+      lean: "FCReference.Erdos1015.erdos_1015.variants.linear"
+      module: "Challenge"
+      status: "proved"
+    - source: "erdos_1015.variants.root"
+      lean: "FCReference.Erdos1015.erdos_1015.variants.root"
+      module: "Challenge"
+      status: "proved"
+    - source: "erdos_1015.variants.upper"
+      lean: "FCReference.Erdos1015.erdos_1015.variants.upper"
+      module: "Challenge"
+      status: "proved"
+    - source: "ramsey_scale"
+      lean: "FCReference.Erdos1015.ramsey_scale"
+      module: "Challenge"
+      status: "proved"
+    - source: "onset_root_ratio"
+      lean: "FCReference.Erdos1015.onset_root_ratio"
+      module: "Challenge"
+      status: "proved"
