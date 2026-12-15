@@ -1,0 +1,51 @@
+import Universal
+import Endgame
+import Summit
+
+#print axioms PrimePatterns.Bitmap.marks_safe
+#print axioms PrimePatterns.Bitmap.from_mask
+#print axioms PrimePatterns.Summit.size
+#print axioms PrimePatterns.Summit.inside
+#print axioms PrimePatterns.Summit.pi_le
+#print axioms PrimePatterns.Summit.admissible
+#print axioms PrimePatterns.Selection.select
+#print axioms PrimePatterns.Selection.choices_pos
+#print axioms PrimePatterns.Selection.compatible
+#print axioms PrimePatterns.Selection.dyadic_count
+#print axioms PrimePatterns.Selection.polylog
+#print axioms PrimePatterns.Selection.slots_bound
+#print axioms PrimePatterns.Selection.accounting
+#print axioms PrimePatterns.Selection.pack
+#print axioms PrimePatterns.Selection.absorb
+#print axioms PrimePatterns.Selection.fits_binomial
+#print axioms PrimePatterns.Selection.fits_log
+#print axioms PrimePatterns.Selection.small_transfer
+#print axioms PrimePatterns.Selection.fits_square
+#print axioms PrimePatterns.Selection.square_transfer
+#print axioms PrimePatterns.Selection.square_iff_tuples
+#print axioms PrimePatterns.Selection.box_iff_tuples
+#print axioms PrimePatterns.Selection.narrow_iff_tuples
+#print axioms PrimePatterns.Selection.slow_iff_tuples
+#print axioms PrimePatterns.Selection.charged
+#print axioms PrimePatterns.Selection.tradeoff
+#print axioms PrimePatterns.Selection.repeated
+#print axioms PrimePatterns.Selection.frequent
+#print axioms PrimePatterns.Summit.certificate
+#print axioms PrimePatterns.Summit.surplus
+#print axioms PrimePatterns.Summit.loss
+#print axioms PrimePatterns.Summit.one_shift
+#print axioms PrimePatterns.Summit.square_tradeoff
+#print axioms PrimePatterns.Summit.repeated_of_test43
+#print axioms PrimePatterns.Summit.test43_of_square
+#print axioms PrimePatterns.Summit.dichotomy
+#print axioms PrimePatterns.Summit.fixed_tolerance
+#print axioms PrimePatterns.Summit.incompatible
+#print axioms PrimePatterns.Selection.append_block
+#print axioms PrimePatterns.Selection.templates
+#print axioms PrimePatterns.Selection.universal_exists
+#print axioms PrimePatterns.Selection.resilient
+#print axioms PrimePatterns.Selection.along_iff
+#print axioms PrimePatterns.Selection.single_sequence
+#print axioms PrimePatterns.Selection.single_iff_tuples
+#print axioms PrimePatterns.Selection.upgrade
+#print axioms PrimePatterns.Selection.single_iff_exact
