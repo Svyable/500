@@ -48,7 +48,7 @@ allowed = {"propext", "Classical.choice", "Quot.sound"}
 cover = ["uniqueCover_sum", "convolution_nonempty", "convolution_boolean",
          "convolution_uniqueCover", "uniqueCover_iff_convolution",
          "singleton_uniqueCover", "empty_not_uniqueCover"]
-endpoint = ["exact_atlas426", "exact_atlas426_of_cover"]
+endpoint = ["exact_atlas426", "exact_atlas426_of_cover", "cover_of_bijective", "t2_of_tiles"]
 for file, decl in ([("atlas-cover.log", "Atlas426." + d) for d in cover] +
                    [("atlas-endpoint.log", "Atlas426." + d) for d in endpoint]):
     s = Path(file).read_text()
