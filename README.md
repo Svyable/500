@@ -1,6 +1,6 @@
 # Winning second placements in online Rota games
 
-**Palomar review candidate.** The owner has yet to select a license. The snapshot has no license grant and is awaiting that decision before submission. The full proofs live here. This is the module-format version of the [development in Svyable/500](https://github.com/Svyable/500/blob/e96260c0c278918aeed0e5db979cc80fcc0bd788/novel/476-prime-successor/SecondGain.md).
+**Palomar review candidate.** The owner has yet to select a license. The snapshot has no license grant and is awaiting that decision before submission. The full proofs live here. This is the module-format version of the [development in Svyable/500](https://github.com/Svyable/500/blob/4f597a9942bcd9a32596abcd90f664e512547dea/novel/476-prime-successor/SecondGain.md).
 
 ## Statements to audit
 
@@ -21,5 +21,7 @@ A nonzero signed completion score suffices for online play. The proof counts a f
 [Solution.lean](Solution.lean) re-exports the proof modules. The three deliberate statement holes in Challenge are isolated from Solution. All proof declarations are complete. The only permitted axioms are propext, Classical.choice and Quot.sound.
 
 Run `lake build Challenge Solution` followed by `lake comparator` on a compatible Linux system with the required sandbox support. The pinned Lean release and Mathlib revision are in the project files. The local comparison used independently generated exports on macOS with sandboxing disabled. Lean and Nanoda accepted the solution. This check does not confer Palomar registration.
+
+[Svyable/500 #60](https://github.com/Svyable/500/pull/60) already found the sharp ordinary-game ternary count computationally. The present proof classifies small support using two marked positions. It also protects against a third-round veto. The result for larger primes improves the earlier adaptive bound by $(m-1)((m-1)!)^2$ placements.
 
 The research and formalization were AI-assisted. See [formalization.yaml](formalization.yaml) for attribution, limitations and source relationships. No external peer review or priority certification is claimed.

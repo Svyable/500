@@ -14,11 +14,17 @@ classification:
   arxiv: ["math.CO"]
   msc2020: ["05B35", "05A05", "15A15", "68V15"]
 sources:
-  - title: "Winning second placements and the sharp ternary threshold"
+  - title: "Improved prime-successor count and adaptive ternary threshold"
     type: "original-proof"
     relationship: "other"
-    id: "https://github.com/Svyable/500/blob/e96260c0c278918aeed0e5db979cc80fcc0bd788/novel/476-prime-successor/SecondGain.md"
-    note: "First presented in the associated Svyable/500 development. No assertion of historical priority."
+    id: "https://github.com/Svyable/500/blob/4f597a9942bcd9a32596abcd90f664e512547dea/novel/476-prime-successor/SecondGain.md"
+    note: "The quantitative gain and simultaneous later veto guarantee are presented in this development. The ordinary ternary count has an earlier computational proof."
+  - title: "Sharp eight-veto theorem over the three-element field in rank four"
+    type: "research note"
+    relationship: "background"
+    id: "https://github.com/Svyable/500/blob/69689b25f1cb3da6908b66f23b87c644c842444e/novel/frontier-wall-bridges-2026-12-13/REPORT.md"
+    location: "Section 4"
+    note: "Prior enumeration of the ordinary-game threshold over the prime field. The current structural proof also allows a later adaptive veto."
   - title: "An online version of Rota's basis conjecture"
     authors: ["Guus P. Bollen", "Jan Draisma"]
     id: "https://arxiv.org/abs/1312.5953"
@@ -28,7 +34,7 @@ sources:
     note: "Online game and alternating signed certificates. The present results count second placements under adaptive vetoes."
     author_endorsement: "not-contacted"
 related_formalizations:
-  - id: "https://github.com/Svyable/500/commit/e96260c0c278918aeed0e5db979cc80fcc0bd788"
+  - id: "https://github.com/Svyable/500/commit/4f597a9942bcd9a32596abcd90f664e512547dea"
     relationship: "adapts"
     note: "Substantive proof sources from the Rota subdirectory, ported to Lean modules here."
   - id: "https://github.com/Svyable/500/pull/125"
