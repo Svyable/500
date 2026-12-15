@@ -1,5 +1,7 @@
 # Rota placements in dimension p + 1
 
+**Online update.** [Winning second placements](SecondGain.md) proves an exact guarantee of nine over the three-element field in rank four. It raises the adaptive guarantee to $(2m^2+2m-2)((m-1)!)^2$ in characteristic $p=2m-1\ge5$. See [the formal statements](Ternary.lean) and [the later-round schedule](Adaptive.md).
+
 For any prime $p$ and **any** field $K$ of characteristic $p$, take $p+1$
 labelled bases of one vector space over $K$, each indexed by $\mathrm{Fin}(p+1)$.
 One can permute the entries of each row so that every column is a basis.

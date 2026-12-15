@@ -2,6 +2,8 @@
 
 **Status.** Written proof with independent exact arithmetic checks. This note makes no claim to a full Lean certificate for rank four or to historical priority. The written theorem concerns the second round of the online game with no later vetoes. [Ternary.lean](Ternary.lean) proves the exact minimum over the **three-element field**, including later adaptive vetoes. [FourProject.lean](FourProject.lean) isolates the star over any characteristic-three field and [FourIdentity.lean](FourIdentity.lean) proves the scalar polynomial calculation. The identification of the star score with that polynomial over extension fields is still a written argument.
 
+The [earlier projective enumeration](https://github.com/Svyable/500/blob/69689b25f1cb3da6908b66f23b87c644c842444e/novel/frontier-wall-bridges-2026-12-13/REPORT.md) in [#60](https://github.com/Svyable/500/pull/60) established the three-element-field result computationally and used the same derangement expansion. The extension argument here uses projection and the star identity.
+
 ## Statement
 
 Over any field of characteristic three, fix any order for the first basis of a four-dimensional vector space. For every second basis, at least **nine** of its 24 permutations admit a winning online continuation against arbitrary adaptive third and fourth bases. The minimum over the first two bases is nine. Thus eight second-round bans can always be survived and nine can prevent a win.
