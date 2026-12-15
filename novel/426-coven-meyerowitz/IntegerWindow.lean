@@ -506,13 +506,13 @@ theorem linear_test_sharp (d : ℕ) :
   refine ⟨F,h,B,F.erase 0,?_,?_,?_,?_⟩
   · simp [diam,hi,lo]
   · intro t
+    have hdiv : t % p + p * (t/p) = t := by rw [Int.emod_def, sub_add_cancel]
     refine ⟨(t % p,p*(t/p)),⟨(mem _).mpr ⟨Int.emod_nonneg t hp.ne', Int.emod_lt_of_pos t hp⟩,
-      ⟨t/p,rfl⟩,Int.emod_add_mul_ediv _ _⟩,?_⟩
+      ⟨t/p,rfl⟩,hdiv⟩,?_⟩
     rintro ⟨a,b⟩ ⟨ha,hb',hab⟩
     change a + b = t at hab
     have he := rem a b ha hb'
     rw [hab] at he
-    have := Int.emod_add_mul_ediv t p
     exact Prod.ext he.symm (show b = p * (t / p) by omega)
   · intro t ht hu
     have htp : t < p := by unfold p; omega
