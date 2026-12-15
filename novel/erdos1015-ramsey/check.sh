@@ -11,7 +11,7 @@ trap 'rm -rf "$work"' EXIT
 export LEAN_PATH="$work:$(lake env printenv LEAN_PATH)"
 export PATH="$(lake env printenv PATH)"
 lean --version | grep -F 'version 4.36.0,'
-modules=(Ramsey Upper Variants Blocks Sharp Repack Book Flexible AnyCross Gap Onset Clones Packing Threshold Adaptive Compare Moon StrongGap FourGap Diagonal Swap Common Exchange Link Routed Batch Return Sixteen)
+modules=(Ramsey Upper Variants Blocks Sharp Repack Book Flexible AnyCross Gap Onset Clones Packing Threshold Adaptive Compare Moon StrongGap FourGap Diagonal Swap Common Exchange Link Routed Batch Return Sixteen RamseyScale ScaleCompare)
 if grep -nE '\b(sorry|admit|sorryAx|native_decide|axiom|unsafe|implemented_by)\b' "$src"/*.lean; then
   exit 1
 fi
@@ -46,6 +46,7 @@ Erdos1015.red_greedy
 Erdos1015.repack
 Erdos1015.book_packed
 Erdos1015.rich_cross
+Erdos1015.any_cross_ramsey
 Erdos1015.any_cross
 Erdos1015.ramsey_gap
 Erdos1015.onset_spec
@@ -117,6 +118,24 @@ Erdos1015.exchange_cost_le
 Erdos1015.erdos_1015_base16
 Erdos1015.onset_base16
 FCReference.Erdos1015.base16
+Erdos1015.closed_density
+Erdos1015.dense_of_free
+Erdos1015.star
+Erdos1015.prune
+Erdos1015.linked_linear
+Erdos1015.link_sides
+Erdos1015.matrix_row
+Erdos1015.matrix_rows
+Erdos1015.matrix_gadget
+Erdos1015.slots
+Erdos1015.chain
+Erdos1015.cross_pack
+Erdos1015.pack_one_reserve
+Erdos1015.pack_ramsey_scale
+Erdos1015.erdos_1015_ramsey_scale
+Erdos1015.onset_ramsey_scale
+Erdos1015.onset_base_four
+FCReference.Erdos1015.ramsey_scale
 """.split())
 allowed={'propext','Classical.choice','Quot.sound'}
 for line in Path(sys.argv[1]).read_text().splitlines():
@@ -128,7 +147,7 @@ for line in Path(sys.argv[1]).read_text().splitlines():
         raise SystemExit('Unexpected axiom ' + line)
 if expected:
     raise SystemExit('Missing reports ' + str(expected))
-print('All 94 axiom checks passed')
+print('All 113 axiom checks passed')
 AUDIT
 for module in "${modules[@]}"; do
   LEAN_NUM_THREADS=1 "$(lean --print-prefix)/bin/leanchecker" --verbose "$module"

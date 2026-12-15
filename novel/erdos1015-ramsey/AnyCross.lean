@@ -17,13 +17,13 @@ variable {V : Type} [DecidableEq V] {G : SimpleGraph V} {t : ℕ}
 
 /-- A sufficiently large reserve needs no restriction on its colouring
 to force a tile meeting the outside set. -/
-theorem any_cross (ht : 3 ≤ t) (hb : t^2 * 2^(t + t) ≤ B.card)
+theorem any_cross_ramsey (ht : 3 ≤ t) (hb : t^2 * classicalRamsey t t ≤ B.card)
     (hx : classicalRamsey t (t - 1) ≤ X.card) (hd : Disjoint X B) :
     ∃ K ⊆ B ∪ X, (G.IsNClique t K ∨ Gᶜ.IsNClique t K) ∧
       (K ∩ B).card ≤ t - 1 := by
   classical
-  let d := 2 ^ (t + t)
-  have hdpos : 0 < d := Nat.pow_pos (by decide)
+  let d := classicalRamsey t t
+  have hdpos : 0 < d := ramsey_pos t t (by omega) (by omega)
   have gap (m : ℕ) (hm : 0 < m) : (t - 1) * m < t * m :=
     Nat.mul_lt_mul_of_pos_right (by omega) hm
   by_cases h : ∀ U ⊆ B, t * d ≤ U.card → ∃ L ⊆ U, G.IsNClique t L
@@ -33,7 +33,7 @@ theorem any_cross (ht : 3 ≤ t) (hb : t^2 * 2^(t + t) ≤ B.card)
   obtain ⟨Y, hY, hy, hfree⟩ := h
   have hr : ∀ U ⊆ Y, d ≤ U.card → ∃ L ⊆ U, Gᶜ.IsNClique t L := by
     intro U hU hu
-    rcases ramsey G U t t ((ramsey_le t t).trans hu) with ⟨L, hL, hc⟩ | hblue
+    rcases ramsey G U t t hu with ⟨L, hL, hc⟩ | hblue
     · exact (hfree L (hL.trans hU) hc).elim
     exact hblue
   obtain ⟨K, hK, hc, hcost⟩ :=
@@ -46,6 +46,14 @@ theorem any_cross (ht : 3 ≤ t) (hb : t^2 * 2^(t + t) ≤ B.card)
   exact mem_inter.mpr ⟨hk, (mem_union.mp (hK hk)).resolve_right
     (fun hxX => disjoint_left.mp hd hxX hb')⟩
 
+theorem any_cross (ht : 3 ≤ t) (hb : t^2 * 2^(t + t) ≤ B.card)
+    (hx : classicalRamsey t (t - 1) ≤ X.card) (hd : Disjoint X B) :
+    ∃ K ⊆ B ∪ X, (G.IsNClique t K ∨ Gᶜ.IsNClique t K) ∧
+      (K ∩ B).card ≤ t - 1 := by
+  exact any_cross_ramsey ht ((Nat.mul_le_mul_left _ (ramsey_le t t)).trans hb) hx hd
+
 end Erdos1015
+
+#print axioms Erdos1015.any_cross_ramsey
 
 #print axioms Erdos1015.any_cross
