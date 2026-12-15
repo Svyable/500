@@ -1,0 +1,34 @@
+name: Trifference #399 gap bridges
+on:
+  push:
+    paths:
+      - 'novel/399-trifference-moment/**'
+      - '.github/workflows/trifference-gap-bridges.yml'
+  pull_request:
+    paths:
+      - 'novel/399-trifference-moment/**'
+      - '.github/workflows/trifference-gap-bridges.yml'
+permissions:
+  contents: read
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Assert exact PR source SHA
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          echo "Exact source head: $(git rev-parse HEAD)"
+      - name: Install pinned Lean compiler
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Exact kernels, axiom audit, independent falsifiers
+        run: bash novel/399-trifference-moment/check_gap.sh
