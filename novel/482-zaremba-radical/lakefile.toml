@@ -34,3 +34,6 @@ name = "Transfer"
 
 [[lean_lib]]
 name = "SmallDigitTowers"
+
+[[lean_lib]]
+name = "SmallDigitAdvance"

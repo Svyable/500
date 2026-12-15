@@ -1,0 +1,19 @@
+import SmallDigitAdvance
+
+#print axioms ProofAtlas500.SmallDigitAdvance.seed_11_19
+#print axioms ProofAtlas500.SmallDigitAdvance.seed_11_21
+#print axioms ProofAtlas500.SmallDigitAdvance.seed_11_23
+#print axioms ProofAtlas500.SmallDigitAdvance.seed_11_25
+#print axioms ProofAtlas500.SmallDigitAdvance.seed_7_27
+#print axioms ProofAtlas500.SmallDigitAdvance.seed_7_29
+#print axioms ProofAtlas500.SmallDigitAdvance.stable_7_expanded
+#print axioms ProofAtlas500.SmallDigitAdvance.towers_7_expanded
+#print axioms ProofAtlas500.SmallDigitAdvance.minimax_7_expanded
+#print axioms ProofAtlas500.SmallDigitAdvance.stable_11_expanded
+#print axioms ProofAtlas500.SmallDigitAdvance.towers_11_expanded
+#print axioms ProofAtlas500.SmallDigitAdvance.minimax_11_expanded
+#print axioms ProofAtlas500.SmallDigitAdvance.twistCap_formula
+#print axioms ProofAtlas500.SmallDigitAdvance.twist_digit
+#print axioms ProofAtlas500.SmallDigitAdvance.stable_two_twist
+#print axioms ProofAtlas500.SmallDigitAdvance.seven_two_twist
+#print axioms ProofAtlas500.SmallDigitAdvance.eleven_two_twist
