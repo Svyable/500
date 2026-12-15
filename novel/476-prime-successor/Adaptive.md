@@ -54,3 +54,20 @@ Here is one count for $m\ge3$. Suppose a row $x$ has a value $u$ with multiplici
 The same reasoning applies to a column by inversion. Otherwise every row and column is constant 1 or has two values each repeated $m$ times summing to 2. Removing one entry preserves these palettes. No row palette equals the negative of a column palette in odd characteristic, giving all $p$ choices of a second image or preimage for each $i$. [MarkedBound.lean](MarkedBound.lean) proves the same bound using row frequencies alone.
 
 This AI-assisted development extends [the three-position argument](https://github.com/Svyable/500/blob/717d8b3691287e36be6245f1b508b8908c2b43d3/novel/476-prime-successor/Factorial.md) and [the intercalate identity](https://github.com/Svyable/500/pull/125). The online formulation and alternating method build on [Bollen and Draisma](https://arxiv.org/abs/1312.5953). No optimality, general matroid, priority or registry claim is made.
+
+## Adaptive vetoes over rings
+
+Let $R$ be a nontrivial commutative ring and suppose the odd prime $p$ is a nonunit in $R$. Use $n=p+1$ rows, with bases represented by matrices of unit determinant. The [ring theorem](RingAdaptive.lean) gives the following equivalence.
+
+$$
+\text{The player wins with the above quotas, including the improved second round}
+\iff R \text{ is local.}
+$$
+
+In dimension six this permits the opponent to forbid up to **719, 79, 7, 3, 1, 0** permutations on successive rounds. For example, it applies over the integers modulo $5^a$ for every $a\ge1$. Over a product of two nonzero fields of characteristic five even the game without vetoes fails.
+
+The general reduction works for every schedule. An onto ring homomorphism to a field that detects units preserves the game in **both directions at every position**. Lift the next basis entrywise or reduce it, carry over the identical forbidden set, and keep the same reply. At the terminal position, the determinants detect the required bases. This proves `veto_game_map`. In particular the residue field controls the game over any local ring.
+
+In rank at least two, any winning schedule with positive thresholds implies an ordinary win by allowing the empty forbidden set every time. The [offline obstruction](RingRota.lean) then forces locality. Conversely, when $R$ is local and $p$ is a nonunit, its residue field has characteristic $p$. The field strategy therefore lifts to $R$. The equivalence is exact for the stated schedule. Whether larger thresholds are possible is a separate question.
+
+The four audited declarations are `PrimeRota.Rings.veto_game_map`, `veto_iff`, `field_profile` and `prime_veto_iff` in the same namespace.
