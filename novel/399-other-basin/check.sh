@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+
+python3 verify.py
+python3 -O verify.py
+
+g++ -std=c++17 -O3 -Wall -Wextra -Werror exchange.cpp -o "$work/exchange"
+"$work/exchange" 8 > "$work/exchange.out" 2> "$work/exchange.err"
+cat "$work/exchange.err" "$work/exchange.out"
+grep -qx 'd=3 pools=25 eligible=11 maxPool=8 dfsNodes=69 deepest=1 found=0' "$work/exchange.out"
+grep -qx 'd=4 pools=767 eligible=335 maxPool=18 dfsNodes=1920 deepest=2 found=0' "$work/exchange.out"
+grep -qx 'd=5 pools=11075 eligible=4146 maxPool=26 dfsNodes=27024 deepest=3 found=0' "$work/exchange.out"
+grep -qx 'd=6 pools=99792 eligible=38136 maxPool=52 dfsNodes=281740 deepest=4 found=0' "$work/exchange.out"
+grep -qx 'd=7 pools=626381 eligible=249834 maxPool=60 dfsNodes=2648418 deepest=5 found=0' "$work/exchange.out"
+grep -qx 'd=8 pools=2902816 eligible=1307299 maxPool=72 dfsNodes=24906607 deepest=6 found=0' "$work/exchange.out"
+grep -qx 'NO 32-code within deletion radius 8 of the given 32-set' "$work/exchange.out"
+
+g++ -std=c++17 -O3 -Wall -Wextra -Werror search.cpp -o "$work/search"
+"$work/search" 5 3 > "$work/search.out" 2> "$work/search.err"
+grep -q 'self-test PASS' "$work/search.err"
+grep -q '^BEST B=' "$work/search.out"
+cat "$work/search.out"
+
+if grep -nE '\b(sorry|admit|sorryAx|native_decide|ofReduceBool|trustCompiler)\b|^[[:space:]]*axiom\b' OtherBasin.lean; then
+  exit 1
+fi
+lean --version
+lean -DwarningAsError=true OtherBasin.lean | tee "$work/lean.log"
+python3 - "$work/lean.log" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+report = Path(sys.argv[1]).read_text()
+names = ["code32_badCount", "code32_badIndices", "code32_seed31_inter",
+         "core30_trifferent", "no_one_deletion_hit",
+         "trifferent_of_badCount_eq_zero", "no_extension_of_pool_empty"]
+allowed = {"propext", "Classical.choice", "Quot.sound"}
+for name in names:
+    q = f"'OtherBasin399.{name}'"
+    m = re.search(re.escape(q) + r" depends on axioms: \[([^\]]*)\]", report)
+    if m:
+        axioms = set(filter(None, map(str.strip, m.group(1).split(","))))
+        if not axioms <= allowed:
+            raise SystemExit(f"FAIL axioms {q}: {axioms}")
+    elif q + " does not depend on any axioms" not in report:
+        raise SystemExit(f"FAIL missing axiom report for {q}")
+print(f"Passed {len(names)} named transitive axiom checks.")
+PY
+echo "All other-basin checks passed; exit 0"
