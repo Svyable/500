@@ -1,4 +1,4 @@
-# Atlas 399 · Which occupancies force completion of two parallel planes?
+# Atlas 399 · Exact completion thresholds for parallel ternary subspaces
 
 Let two distinct parallel affine planes in a ternary word space of length
 $n$ contain $a$ and $b$ selected words, with $9\ge a\ge b\ge 0$.
@@ -19,6 +19,13 @@ $2a+b>18$. The implication above this threshold holds at every length.
 All smaller sorted profiles admit counterexamples as well. The conclusion
 concerns the union of these planes. It does not preserve arbitrary other
 words of a larger code or settle the unrestricted value of $T(11)$.
+
+[AllDimensions.lean](AllDimensions.lean) proves the corresponding exact
+theorem in every positive dimension $k$, allowing the finite ambient length
+to vary. For $m=3^k$ and $m\ge a\ge b\ge 0$, a profile forces trifference
+of two full parallel cosets **if and only if** $2a+b>2m$. At or below the
+boundary a counterexample exists in some finite length. The seven-coordinate
+construction gives the stronger fixed-length statement for $k=2$.
 
 ## Why the larger count has coefficient two
 
@@ -56,6 +63,28 @@ completed pair fails at $(c,x,y)=(0,0,0),(0,1,0),(1,2,0)$. Taking subsets
 gives every other profile below the threshold. Repeating coordinates
 preserves the example in every larger length.
 
+## The construction in all dimensions
+
+Start from a trifferent linear space $V$ of size $u$. Its elements will
+index the fibers of two parallel cosets of size $3u$. For $v\in V$, each
+$x\in\mathbf F_3$ and each plane label $c\in\{0,1\}$, concatenate one
+seven-symbol block from the construction above per coordinate of $v$,
+using that entry of $v$ as $y$.
+
+Mark any $s$ of the $u$ fibers. In a marked fiber keep $x=0,1$ on both
+sides. In an unmarked fiber keep all three $x$ on the first side. The
+two counts are $3u-s$ and $2s$. A triple from one fiber separates in any
+of its blocks by the local table. For two fibers, choose a coordinate
+distinguishing their two vectors and use the local table there. For three
+fibers the final symbol of a block separates them by trifference of $V$.
+The full pair fails at the same three local indices in any one fiber.
+
+Setting $s=0$ proves that the new common direction is trifferent. Starting
+from a one-word space and iterating gives every dimension. The proof checks
+linearity, disjointness, injectivity, the two translation permutations,
+finite coordinate sets and exact subset counts. To realize any smaller
+sorted profile use $s=\min(u,3u-a)$, then take subsets of the two sides.
+
 ## Scope and replay
 
 The starting point was the translation and reflection argument in
@@ -65,7 +94,8 @@ The new argument uses the two orientations separately, handles every
 dimension and determines the full two-plane boundary. Historical
 priority has not been established.
 
-Run `bash check.sh` with Lean 4.36.0. Both files use Lean core only.
-The endpoint `TernaryDensity.Plane.sharp` quantifies over the affine
-maps and retained subsets themselves. The seven-coordinate checks use
+Run `bash check.sh` with Lean 4.36.0. All three modules use Lean core only.
+The endpoints `TernaryDensity.Plane.sharp` and
+`TernaryDensity.Tower.exact_threshold` quantify over maps and
+retained subsets themselves. The seven-coordinate checks use
 kernel reduction. No external enumeration is an input to the theorem.
