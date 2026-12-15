@@ -42,15 +42,15 @@ private theorem per (d : Cell) (z t : ℤ) (ht : 15924090 ∣ t) :
     z+t ∈ witness d ↔ z ∈ witness d := by
   have e : 307 ∣ z+t ↔ 307 ∣ z := by omega
   have f : 13 ∣ z+t ↔ 13 ∣ z := by omega
-  simp only [witness, Set.mem_setOf_eq, u, v, e, f]
+  simp only [witness, Set.mem_ofPred_eq, u, v, e, f]
   omega
 
 private theorem uniqueZero (d : Cell) (z : ℤ) (hz : z ∈ witness d) (h : 3990 ∣ z) :
     15924090 ∣ z := by
   change 3990 ∣ z - u d.1 z - v d.2 z at hz
   have small : 0 < left d.1 ∧ left d.1 ≤ 1995 ∧ 0 < right d.2 ∧ right d.2 ≤ 798 := by
-    unfold left right
-    split <;> split <;> try split <;> omega
+    rcases d with ⟨i,j⟩
+    fin_cases i <;> fin_cases j <;> decide
   unfold u v at hz
   split at hz <;> split at hz <;> omega
 
@@ -65,7 +65,7 @@ theorem least (d : Cell) : Fundamental (witness d) 15924090 := by
   change 3990 ∣ 3991*t - u d.1 (3991*t) - v d.2 (3991*t) at ht
   have x : 307 ∣ 3991*t := by omega
   have y : 13 ∣ 3991*t := by omega
-  simp only [u,v,if_pos x,if_pos y,sub_zero] at ht
+  simp only [u,v,ite_eq_left x,ite_eq_left y,sub_zero] at ht
   exact uniqueZero d t (by simpa using (h 0).mpr h0) (by omega)
 
 private def F (d e : Cell) (t x : ℤ) :=
@@ -77,6 +77,11 @@ private theorem fix_iff (d e : Cell) (t x : ℤ) (lo : 0 ≤ x) (hi : x < 3990) 
   change 3990 ∣ t - pt e x - u d.1 (t - pt e x) - v d.2 (t - pt e x) ↔ _
   unfold F
   omega
+
+private theorem dvd_sub_iff_right {k a b : ℤ} (h : k ∣ b) :
+    k ∣ a-b ↔ k ∣ a := by
+  exact ⟨fun ha => by simpa only [sub_add_cancel] using dvd_add ha h,
+    fun ha => dvd_sub ha h⟩
 
 private theorem transfer (d e : Cell) (t x y : ℤ) :
     (e.1 ≠ d.1 ∨ b e.2 x = b e.2 y → a e.1 (F d e t x) = a e.1 (F d e t y)) ∧
@@ -92,7 +97,7 @@ private theorem transfer (d e : Cell) (t x y : ℤ) :
   have du (i : Row) (z : ℤ) : col e.2 ∣ u i z := by
     unfold u; split; exact dvd_zero _; exact (hc _).2.1 _
   have reduce (k z : ℤ) (h : k ∣ 3990) : k ∣ z % 3990 ↔ k ∣ z := by
-    rw [Int.emod_def,Int.dvd_sub_left (dvd_mul_of_dvd_left h _)]
+    rw [Int.emod_def,dvd_sub_iff_right (dvd_mul_of_dvd_left h _)]
   constructor
   · intro h
     have hu : row e.1 ∣ u d.1 (t - pt e x) - u d.1 (t - pt e y) := by
@@ -164,7 +169,7 @@ private theorem row_dvd (i : Row) (x : ℤ) : row i ∣ x % 3990 ↔ row i ∣ x
   unfold row; split <;> omega
 
 private theorem col_dvd (j : Col) (x : ℤ) : col j ∣ x % 3990 ↔ col j ∣ x := by
-  unfold col; split <;> split <;> omega
+  by_cases h0 : j = 0 <;> by_cases h1 : j = 1 <;> simp only [col,h0,h1,ite_true,ite_false] <;> omega
 
 -- If both conditional divisibilities hold, a coprime dilation takes a
 -- tile difference onto x-y modulo the prescribed period.
@@ -188,25 +193,31 @@ private theorem collide {C : Set ℤ} (hp : Fundamental C 15924090)
   have s : (k : ℤ)*pt e z ≡ x-y [ZMOD 13] := by
     have p : (k : ℤ) ≡ x-y [ZMOD 13] := Int.modEq_iff_dvd.mpr (by omega)
     by_cases h : row e.1 ∣ x-y
-    · have eq : a e.1 z = 0 := if_pos ((row_dvd _ _).mpr h)
+    · have eq : a e.1 z = 0 := ite_eq_left ((row_dvd _ _).mpr h)
       have q : pt e z ≡ 0 [ZMOD 13] := Int.modEq_iff_dvd.mpr (by omega)
       have hh := hr h
       exact (p.mul q).trans (Int.modEq_iff_dvd.mpr (by simp [hh]))
-    · have eq : a e.1 z = 9799440 := if_neg (mt (row_dvd _ _).mp h)
+    · have eq : a e.1 z = 9799440 := ite_eq_right (mt (row_dvd _ _).mp h)
       have q : pt e z ≡ 1 [ZMOD 13] := Int.modEq_iff_dvd.mpr (by omega)
       simpa only [mul_one] using p.mul q
   have w : (k : ℤ)*pt e z ≡ x-y [ZMOD 307] := by
     have p : (k : ℤ) ≡ x-y [ZMOD 307] := Int.modEq_iff_dvd.mpr (by omega)
     by_cases h : col e.2 ∣ x-y
-    · have eq : b e.2 z = 0 := if_pos ((col_dvd _ _).mpr h)
+    · have eq : b e.2 z = 0 := ite_eq_left ((col_dvd _ _).mpr h)
       have q : pt e z ≡ 0 [ZMOD 307] := Int.modEq_iff_dvd.mpr (by omega)
       have hh := hc h
       exact (p.mul q).trans (Int.modEq_iff_dvd.mpr (by simp [hh]))
-    · have eq : b e.2 z = 6120660 := if_neg (mt (col_dvd _ _).mp h)
+    · have eq : b e.2 z = 6120660 := ite_eq_right (mt (col_dvd _ _).mp h)
       have q : pt e z ≡ 1 [ZMOD 307] := Int.modEq_iff_dvd.mpr (by omega)
       simpa only [mul_one] using p.mul q
   rw [Int.modEq_iff_dvd] at r s w
-  have shift : 15924090 ∣ x-y-(k : ℤ)*pt e z := by omega
+  have shift : 15924090 ∣ x-y-(k : ℤ)*pt e z := by
+    generalize x-y-(k : ℤ)*pt e z = D at r s w ⊢
+    obtain ⟨a,ha⟩ := r
+    obtain ⟨b,hb⟩ := s
+    obtain ⟨c,hc⟩ := w
+    have h' : D = 3991 * (5*b-118*c) := by linarith
+    exact ⟨a-(5*b-118*c), by linarith⟩
   have mem := ((hp.2 _).mpr shift y).mpr hy
   rw [show y+(x-y-(k : ℤ)*pt e z) = x-(k : ℤ)*pt e z by omega] at mem
   have lo : 0 ≤ z := Int.emod_nonneg _ (by decide)
@@ -228,7 +239,23 @@ private theorem alternatives {C : Set ℤ} (hp : Fundamental C 15924090)
   by_contra no
   have r : (2 ∣ x-y → 13 ∣ x-y) ∨ (3 ∣ x-y → 13 ∣ x-y) := by omega
   have c : (5 ∣ x-y → 307 ∣ x-y) ∨ (7 ∣ x-y → 307 ∣ x-y) ∨
-      (19 ∣ x-y → 307 ∣ x-y) := by omega
+      (19 ∣ x-y → 307 ∣ x-y) := by
+    by_cases h : 307 ∣ x-y
+    · exact .inl (fun _ => h)
+    · by_cases h5 : 5 ∣ x-y
+      · by_cases h7 : 7 ∣ x-y
+        · right; right
+          intro h19
+          apply False.elim
+          apply no
+          exact .inr ⟨by
+            obtain ⟨a,ha⟩ := h5
+            obtain ⟨b,hb⟩ := h7
+            obtain ⟨c,hc⟩ := h19
+            have h' : x-y = 35 * (3*b-2*a) := by linarith
+            exact ⟨6*c-11*(3*b-2*a), by linarith⟩,h⟩
+        · exact .inr (.inl (fun h => (h7 h).elim))
+      · exact .inl (fun h => (h5 h).elim)
   obtain ⟨i,hi⟩ : ∃ i : Row, row i ∣ x-y → 13 ∣ x-y := by
     rcases r with h|h
     · exact ⟨0,h⟩
