@@ -158,6 +158,43 @@ set_option maxHeartbeats 0 in
 theorem lift29_trifferent : TrifferenceMoment.checkCode lift29 = true := by
   decide +kernel
 
+/-- Split masks for the attaining all-split lifts: bit `i` set means core
+word `i` receives new symbol `0`, otherwise new symbol `1`.  Each mask
+has popcount eight, so the profile is `(8, 19, 3)`, not balanced. -/
+def lift30Mask : Nat → Nat
+  | 10 => 5590
+  | _ => 7755
+
+/-- The three added suffixes, receiving new symbol `2`. -/
+def lift30Suffixes : Nat → List Nat
+  | 10 => [4734, 6318, 14454]
+  | _ => [4622, 8014, 14343]
+
+/-- The attaining 30-word lift of each known core.  The exhaustive
+all-split upper bound (no fourth addition under any split) is the
+computer-assisted replay in `all_split_replay.cpp`; this definition and
+`lift30_all` kernel-check attainment for every core. -/
+def lift30 (k : Nat) : List Nat :=
+  ((core k).zipIdx.map fun p =>
+    p.1 + (if (lift30Mask k >>> p.2) % 2 = 1 then 0 else 19683)) ++
+    (lift30Suffixes k).map (· + 39366)
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem lift30_all (k : Nat) (hk : k < 11) :
+    (lift30 k).length = 30 ∧ (lift30 k).Nodup ∧
+    (∀ w ∈ lift30 k, w < 59049) ∧
+    ((lift30 k).filter (fun w => w / 19683 == 0)).length = 8 ∧
+    ((lift30 k).filter (fun w => w / 19683 == 1)).length = 19 ∧
+    ((lift30 k).filter (fun w => w / 19683 == 2)).length = 3 ∧
+    ((lift30 k).filter (fun w => w / 19683 != 2)).map (fun w => w % 19683) =
+      core k ∧
+    TrifferenceMoment.checkCode (lift30 k) = true := by
+  have he : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨
+      k = 6 ∨ k = 7 ∨ k = 8 ∨ k = 9 ∨ k = 10 := by omega
+  rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    decide +kernel
+
 end Cover399
 
 #print axioms Cover399.packed_sound
@@ -170,3 +207,4 @@ end Cover399
 #print axioms Cover399.lift29_core
 #print axioms Cover399.lift29_split
 #print axioms Cover399.lift29_trifferent
+#print axioms Cover399.lift30_all

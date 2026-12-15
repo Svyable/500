@@ -10,6 +10,10 @@ python3 generate.py "$work"
 python3 -O generate.py "$work"
 g++ -std=c++17 -O3 -Wall -Wextra graph_replay.cpp -o "$work/graph_replay"
 "$work/graph_replay" "$work/cores.txt"
+g++ -std=c++17 -O3 -Wall -Wextra -Werror all_split_replay.cpp -o "$work/all_split_replay"
+"$work/all_split_replay" "$work/cores.txt"
+python3 verify_lift30.py
+python3 -O verify_lift30.py
 cd "$work"
 export LEAN_PATH="$work"
 lean --version
@@ -30,7 +34,7 @@ import re
 from pathlib import Path
 names=["packed_sound","blocks_cover","cover_forces_five","cover_moment_contra","cover_transport",
        "all_known_cover","all_known_far","no_known_core_under_moments",
-       "no_equivalent_core_under_moments","lift29_card","lift29_core","lift29_split","lift29_trifferent"]
+       "no_equivalent_core_under_moments","lift29_card","lift29_core","lift29_split","lift29_trifferent","lift30_all"]
 names += [f"known_{kind}_{i}" for i in range(11) for kind in ("cover","far")]
 report="\n".join(p.read_text() for p in Path(".").glob("*.log"))
 allowed={"propext","Classical.choice","Quot.sound"}
