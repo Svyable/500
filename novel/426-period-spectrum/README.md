@@ -197,3 +197,36 @@ This separates exact-period compatibility from ordinary common tiling.
 It does not contradict T2 or use the unrestricted T2 proof. For the separate
 verification of Prajapati's T2 theorem see [the transport](../426-coven-meyerowitz/).
 No historical priority claim is made.
+
+## Sharp Helly number at fixed size
+
+For $m\ge3$ restrict to the shifted tiles $B_u$ above, allowing **all**
+positive divisors $u\mid m$. Compatibility means a common complement of
+least period $m(m+1)$. For any index set $S$, even infinite,
+[UniversalPatterns.lean](UniversalPatterns.lean) proves
+
+$$
+S\text{ is compatible}\iff
+\exists p\mid m\text{ prime},\quad
+\forall i\in S,\ v_p(u_i)<v_p(m).
+$$
+
+Thus the **exact Helly number is $\omega(m)$**, the number of distinct
+prime factors. For example, at size 60 the labels 4, 3 and 5 give a
+minimal obstruction at least period 3660. Every pair works. Every
+incompatible family in this model contains an incompatible triple or
+smaller subfamily.
+
+* `prime_test`. If every selected label is 1 or 2, marker 2 works.
+  Otherwise one label at least 3 gives the step in the necessity proof,
+  and the collision argument applies to every label. A positive marker
+  $d<m$ must fall short of $m$ at some prime valuation. Conversely,
+  a shortfall shared by all labels gives the explicit marker $m/p$.
+* `helly`. In a failing family choose one index attaining the full
+  valuation at each prime. These choices already obstruct compatibility.
+* `helly_sharp`. Use one label $p^{v_p(m)}$ for each prime dividing
+  $m$. The full family fails and every proper subfamily works.
+
+All these tiles still admit the same lattice complement. The bound concerns
+this construction and this least period. It does not bound arbitrary
+integer tiles or settle a new instance of the unrestricted T2 conjecture.
