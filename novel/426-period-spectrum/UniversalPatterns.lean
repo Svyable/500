@@ -225,7 +225,7 @@ theorem prime_test (hm : 3 ≤ m) {u : α → ℕ} (hu : ∀ i, u i ∣ m)
       · subst q
         rw [Finsupp.single_eq_same]
         exact Nat.le_sub_one_of_lt (h i hi)
-      · rw [Finsupp.single_eq_of_ne e.symm, tsub_zero]
+      · rw [Finsupp.single_eq_of_ne (Ne.symm e), tsub_zero]
         exact (Nat.factorization_le_iff_dvd un mn).mpr di q
     exact ⟨witness m (m / p : ℕ),fun i hi => tiles_mark (by omega)
       (Int.natCast_dvd_natCast.mpr (hd i hi)) (Int.natCast_dvd_natCast.mpr (hu i))
