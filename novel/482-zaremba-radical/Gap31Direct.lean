@@ -6,7 +6,7 @@ set_option maxHeartbeats 3000000
 namespace Gap31Direct
 
 def digits (q a : Nat) : List Nat :=
-  if h : a = 0 then [] else q/a :: digits a (q%a)
+  if _h : a = 0 then [] else q/a :: digits a (q%a)
 termination_by a
 decreasing_by exact Nat.mod_lt _ (by omega)
 
@@ -28,9 +28,9 @@ theorem trace_digits (q a : Nat) (ds : List Nat) (h : trace q a ds = true) :
       simpa [trace, Bool.and_eq_true, and_assoc] using h
     have hh := ih a (q%a) he.2.2
     constructor
-    · rw [Nat.gcd_rec]
+    · rw [Nat.gcd_comm q a, Nat.gcd_rec, Nat.gcd_comm]
       exact hh.1
-    · rw [digits, dif_neg he.1, he.2.1, hh.2]
+    · rw [digits, dite_eq_right he.1, he.2.1, hh.2]
 
 def Witness (q k : Nat) : Prop :=
   ∃ a : Nat, 0<a ∧ a<q ∧ Nat.gcd q a=1 ∧

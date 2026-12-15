@@ -1,0 +1,43 @@
+name: Rota adaptive veto lower bounds
+on:
+  pull_request:
+    paths: ['novel/476-fourier-veto/**', '.github/workflows/rota-fourier-veto.yml']
+  push:
+    branches: ['research/476-adaptive-veto-fourier']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install elan
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile and audit the exact proof head
+        working-directory: novel/476-fourier-veto
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          if grep -nE '\b(sorry|admit|axiom|native_decide|sorryAx|unsafe|ofReduceBool)\b' *.lean; then exit 1; fi
+          lake exe cache get Mathlib.LinearAlgebra.Matrix.Determinant.Basic Mathlib.Tactic.FinCases Mathlib.Tactic.LinearCombination Mathlib.Tactic.NormNum Mathlib.Tactic.Ring Mathlib.Data.Finset.Powerset Mathlib.LinearAlgebra.Matrix.NonsingularInverse Mathlib.LinearAlgebra.FiniteDimensional.Lemmas Mathlib.RingTheory.LocalRing.ResidueField.Basic
+          lake --wfail build
+          lake env lean -DwarningAsError=true FourierBlockers.lean | tee /tmp/rota-blocker-axioms
+          lake env lean -DwarningAsError=true VetoLower.lean | tee /tmp/rota-veto-axioms
+          lake env lean -DwarningAsError=true FieldVeto.lean | tee /tmp/rota-field-veto-axioms
+          lake env lean -DwarningAsError=true RingVeto.lean | tee /tmp/rota-ring-veto-axioms
+          grep -Fx "'PrimeRota.Three.local_ring_exact_veto_thresholds' depends on axioms: [propext, Classical.choice, Quot.sound]" /tmp/rota-ring-veto-axioms
+          for t in full_local_exact_veto_thresholds full_nonlocal_no_veto_game; do
+            grep -Fx "'PrimeRota.Three.$t' depends on axioms: [propext, Classical.choice, Quot.sound]" /tmp/rota-ring-veto-axioms
+          done
+          for t in cubic_exact_veto_thresholds noncubic_exact_veto_thresholds; do
+            grep -Fx "'PrimeRota.Three.$t' depends on axioms: [propext, Classical.choice, Quot.sound]" /tmp/rota-field-veto-axioms
+          done
+          for t in simultaneous_three four_loses five_loses; do
+            grep -Fx "'RotaVetoLeap.$t' depends on axioms: [propext, Classical.choice, Quot.sound]" /tmp/rota-{blocker,veto}-axioms
+          done

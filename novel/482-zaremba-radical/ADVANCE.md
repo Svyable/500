@@ -1,3 +1,25 @@
+# Four further towers
+
+For odd c through 33 at base 7 and through 29 at base 11, every exponent
+c·2^j now has a continued fraction with digits at most three. The same
+extension applies to the two-adic twists below for c at least three.
+
+| Base | Exponent | Numerator |
+|---|---|---|
+|7|31|64780242634683021435327797|
+|7|33|3174609381778689734627646096|
+|11|27|5706193827899537839686080353|
+|11|29|700354728983898614481642355790|
+
+I sampled legal prefixes with continuant Q near sqrt(N)/12 and previous
+continuant R. I enumerated positive suffix pairs Qx+Ry=N by stepping
+(x,y) by (−R,Q), rejecting any Euclidean quotient above three or final
+digit other than two. The independent Python check reconstructs each
+fraction and checks three square folds. The Lean audit now covers 26
+declarations. Neither search exhaustion nor priority is claimed.
+
+## Parent record
+
 # 482 — bound-three advance (December 14)
 
 The certified parent is PR #77 at eb2cdabdf3a02fb004b13c4ee436ca05e22c6d84; [its kernel replay](https://github.com/Svyable/500/actions/runs/49186251538/job/151310494480) passed 34 named declarations. This stack adds six exact words and new quantifiers without altering that head.
