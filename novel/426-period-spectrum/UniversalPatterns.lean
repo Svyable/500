@@ -99,14 +99,19 @@ private theorem step {a : ℕ} (hm : 3 ≤ m) (ha : 3 ≤ a) (da : a ∣ m)
     unfold r at hy'
     convert hy' using 1; omega
 
-private theorem necessity {S : Set α} (hS : S.Nonempty) (hm : 3 ≤ m)
-    {u : α → ℕ} (hu : ∀ i, 3 ≤ u i ∧ u i ∣ m)
+private theorem necessity {S : Set α} (hm : 3 ≤ m)
+    {u : α → ℕ} (hu : ∀ i, u i ∣ m)
     (ht : ∀ i ∈ S, Tiles (tile m (u i) m) C) (hp : Fundamental C (target m)) :
     ∃ d : ℕ, 0 < d ∧ d < m ∧ ∀ i ∈ S, u i ∣ d := by
-  obtain ⟨a,ha⟩ := hS
   by_contra bad
+  obtain ⟨a,ha,large⟩ : ∃ a ∈ S, 3 ≤ u a := by
+    by_contra small
+    refine bad ⟨2,by decide,by omega,fun i hi => ?_⟩
+    have low := Nat.pos_of_dvd_of_pos (hu i) (by omega : 0 < m)
+    have high : ¬ 3 ≤ u i := fun h => small ⟨i,hi,h⟩
+    rcases (show u i = 1 ∨ u i = 2 by omega) with h | h <;> simp [h]
   have forward (x : ℤ) (hx : x ∈ C) : x+m ∈ C := by
-    obtain ⟨j,jl,hj⟩ := step hm (hu a).1 (hu a).2 (ht a ha) x hx
+    obtain ⟨j,jl,hj⟩ := step hm large (hu a) (ht a ha) x hx
     have dj (i : α) (hi : i ∈ S) : u i ∣ j :=
       by_contra fun nd => block (ht i hi) hx jl nd hj
     have j0 : j = 0 := by_contra fun hn => bad ⟨j,Nat.pos_of_ne_zero hn,jl,dj⟩
@@ -140,7 +145,7 @@ theorem universality (F : List (Set α)) :
   rw [← h S hs]
   constructor
   · rintro ⟨C,ht,hp⟩
-    exact necessity hs hm hu ht hp
+    exact necessity hm (fun i => (hu i).2) ht hp
   · rintro ⟨d,hd,hl,hdiv⟩
     exact ⟨witness m d,fun i hi => tiles_mark (by omega)
       (Int.natCast_dvd_natCast.mpr (hdiv i hi)) (Int.natCast_dvd_natCast.mpr (hu i).2)
@@ -175,3 +180,104 @@ theorem minimal_obstruction (n : ℕ) :
 end Atlas426.Newman.Mixed
 
 #print axioms Atlas426.Newman.Mixed.minimal_obstruction
+
+
+namespace Atlas426.Newman.Mixed
+
+variable {α : Type*} {m : ℕ}
+
+/-- Compatibility for the shifted tiles at the prescribed least period. -/
+def Compatible (m : ℕ) (u : α → ℕ) (S : Set α) : Prop :=
+  ∃ C, (∀ i ∈ S, Tiles (tile m (u i) m) C) ∧ Fundamental C (target m)
+
+/-- At fixed size, one group per prime suffices, even for infinitely many indices. -/
+theorem prime_test (hm : 3 ≤ m) {u : α → ℕ} (hu : ∀ i, u i ∣ m)
+    (S : Set α) :
+    Compatible m u S ↔ ∃ p : ↥m.primeFactors,
+      ∀ i ∈ S, (u i).factorization p.val < m.factorization p.val := by
+  have mn : m ≠ 0 := by omega
+  constructor
+  · rintro ⟨C,ht,hp⟩
+    obtain ⟨d,hd,hl,hdiv⟩ := necessity hm hu ht hp
+    have h : ¬ m ∣ d := fun e => hl.not_ge (Nat.le_of_dvd hd e)
+    rw [← Nat.factorization_prime_le_iff_dvd mn hd.ne'] at h
+    obtain ⟨p,e⟩ := not_forall.mp h
+    obtain ⟨pr,lt⟩ := not_imp.mp e
+    have dvd : p ∣ m := by
+      by_contra nd
+      exact lt (by rw [Nat.factorization_eq_zero_of_not_dvd nd]; exact Nat.zero_le _)
+    refine ⟨⟨p,Nat.mem_primeFactors.mpr ⟨pr,dvd,mn⟩⟩,fun i hi => ?_⟩
+    have ui := Nat.pos_of_dvd_of_pos (hu i) (by omega : 0 < m)
+    exact lt_of_le_of_lt ((Nat.factorization_le_iff_dvd (by omega : u i ≠ 0)
+      hd.ne').mpr (hdiv i hi) p) (lt_of_not_ge lt)
+  · rintro ⟨⟨p,hp⟩,h⟩
+    obtain ⟨pr,dvd,_⟩ := Nat.mem_primeFactors.mp hp
+    have pos := Nat.div_pos (Nat.le_of_dvd (by omega : 0 < m) dvd) pr.pos
+    have hl := Nat.div_lt_self (by omega : 0 < m) pr.one_lt
+    have hd (i : α) (hi : i ∈ S) : u i ∣ m / p := by
+      have di := hu i
+      have ui := Nat.pos_of_dvd_of_pos di (by omega : 0 < m)
+      have un : u i ≠ 0 := by omega
+      apply (Nat.factorization_prime_le_iff_dvd un pos.ne').mp
+      intro q _
+      rw [Nat.factorization_div dvd, Finsupp.tsub_apply, pr.factorization]
+      by_cases e : p = q
+      · subst q
+        rw [Finsupp.single_eq_same]
+        exact Nat.le_sub_one_of_lt (h i hi)
+      · rw [Finsupp.single_eq_of_ne e.symm, tsub_zero]
+        exact (Nat.factorization_le_iff_dvd un mn).mpr di q
+    exact ⟨witness m (m / p : ℕ),fun i hi => tiles_mark (by omega)
+      (Int.natCast_dvd_natCast.mpr (hd i hi)) (Int.natCast_dvd_natCast.mpr (hu i))
+      (dvd_refl _),fundamental (by omega) (by omega)⟩
+
+/-- Every incompatible family contains an incompatible subfamily of size at
+most the number of distinct prime factors of the common tile size. -/
+theorem helly (hm : 3 ≤ m) {u : α → ℕ} (hu : ∀ i, u i ∣ m)
+    {S : Set α} (bad : ¬ Compatible m u S) :
+    ∃ s : Finset α, ↑s ⊆ S ∧ s.card ≤ m.primeFactors.card ∧ ¬ Compatible m u ↑s := by
+  classical
+  rw [prime_test hm hu] at bad
+  have pick (p : ↥m.primeFactors) :
+      ∃ i ∈ S, ¬ (u i).factorization p.val < m.factorization p.val := by
+    by_contra h
+    exact bad ⟨p,fun i hi => by_contra fun e => h ⟨i,hi,e⟩⟩
+  choose f hf hblock using pick
+  refine ⟨Finset.univ.image f,?_,?_,?_⟩
+  · intro i hi
+    obtain ⟨p,_,rfl⟩ := Finset.mem_image.mp hi
+    exact hf p
+  · exact Finset.card_image_le.trans (by simp)
+  · rw [prime_test hm hu]
+    rintro ⟨p,h⟩
+    exact hblock p (h _ (Finset.mem_image.mpr ⟨p,Finset.mem_univ _,rfl⟩))
+
+/-- Full prime-power labels attain the bound at every size m ≥ 3. -/
+theorem helly_sharp (hm : 3 ≤ m) :
+    ∃ u : ↥m.primeFactors → ℕ, (∀ i, u i ∣ m) ∧
+      ∀ S : Set ↥m.primeFactors, Compatible m u S ↔ S ≠ Set.univ := by
+  let u := fun p : ↥m.primeFactors => p.val ^ m.factorization p.val
+  have hu : ∀ i, u i ∣ m := fun i => Nat.ordProj_dvd _ _
+  refine ⟨u,hu,fun S => ?_⟩
+  rw [prime_test hm hu]
+  constructor
+  · rintro ⟨p,h⟩ rfl
+    have pr := (Nat.mem_primeFactors.mp p.property).1
+    have e := h p (Set.mem_univ _)
+    simp [u,pr.factorization_pow] at e
+  · intro h
+    obtain ⟨p,_,hp⟩ := Set.not_subset.mp (show ¬ Set.univ ⊆ S from
+      fun e => h (Set.Subset.antisymm (Set.subset_univ _) e))
+    refine ⟨p,fun i hi => ?_⟩
+    have ne : p.val ≠ i.val := fun e => hp ((Subtype.ext e : p = i).symm ▸ hi)
+    have pr := (Nat.mem_primeFactors.mp i.property).1
+    obtain ⟨pp,pd,mn⟩ := Nat.mem_primeFactors.mp p.property
+    unfold u
+    rw [pr.factorization_pow,Finsupp.single_eq_of_ne ne]
+    exact pp.factorization_pos_of_dvd mn pd
+
+end Atlas426.Newman.Mixed
+
+#print axioms Atlas426.Newman.Mixed.prime_test
+#print axioms Atlas426.Newman.Mixed.helly
+#print axioms Atlas426.Newman.Mixed.helly_sharp
