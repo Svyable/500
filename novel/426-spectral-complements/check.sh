@@ -33,11 +33,16 @@ period_names=["optimalPeriod_pos","spectral_order_dvd_optimal","optimalPeriod_dv
 tests += [("spectral-period.log","Atlas426.Spectral."+n) for n in period_names]
 for file,q in tests:
     log=Path(file).read_text()
-    assert "declaration uses 'sorry'" not in log
-    m=re.search(r"'"+re.escape(q)+r"' depends on axioms:\s*\[([^\]]*)\]",log)
-    assert m, f"missing report: {q}"
-    axs={x.strip() for x in m.group(1).split(",") if x.strip()}
-    assert axs<=allowed,(q,axs)
+    if "declaration uses 'sorry'" in log:
+        raise SystemExit(f"admission in {file}")
+    reports = re.findall(
+        r"^'" + re.escape(q) + r"' (?:does not depend on any axioms|depends on axioms:\s*\[([^\]]*)\])[ \t]*$",
+        log, re.MULTILINE)
+    if len(reports) != 1:
+        raise SystemExit(f"expected one axiom report for {q}, found {len(reports)}")
+    axs = {x.strip() for x in reports[0].split(",") if x.strip()}
+    if not axs <= allowed:
+        raise SystemExit(f"unexpected axioms for {q}: {sorted(axs - allowed)}")
     print(f"PASS {q}: {sorted(axs)}")
 print("ATLAS426_SPECTRAL_COMPLEMENTS_PASS")
 PY
