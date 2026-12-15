@@ -94,8 +94,8 @@ this period classification.
 
 Run `bash check.sh /path/to/mathlib` with Lean 4.36.0 and Mathlib
 `fc4f59e577feb1a4956671bc04ac18aaaf8cd842` after fetching the imported
-modules' caches. This compiles fourteen modules in a fresh directory,
-checks 39 named axiom reports and replays each module with leanchecker.
+modules' caches. This compiles fifteen modules in a fresh directory,
+checks 41 named axiom reports and replays each module with leanchecker.
 [replay.py](replay.py) separately enumerates complements modulo small
 periods and checks 50,688 tile-pair and period combinations. Lean uses
 none of the enumeration as an assumption.
@@ -144,3 +144,56 @@ Modulo 42 the two witnesses are $\{6,12,14,18,24,30,36\}$ and
 $\{6,12,18,21,24,30,36\}$. Period 42 remains an ordinary common period.
 Only the requirement of minimality fails. This concerns the anchor test,
 leaving the Coven–Meyerowitz T2 conjecture (ProofAtlas #404) open.
+
+## Arbitrary compatibility patterns at one least period
+
+[UniversalPatterns.lean](UniversalPatterns.lean) proves `Mixed.universality`.
+Choose a finite list of allowed groups of indices. There are equal-size
+integer tiles $T_i$ and one prescribed least period $P=m(m+1)$ such that,
+for every nonempty set of indices $S$,
+
+$$
+\exists C\; (\operatorname{per}(C)=P\ \land\ \forall i\in S,\ T_i\oplus C=\mathbb Z)
+\quad\Longleftrightarrow\quad
+\exists G\text{ on the list},\ S\subseteq G.
+$$
+
+Every tile has size $m$ and tiles with $m\mathbb Z$. Thus all of them share
+an ordinary period $P$ even when compatibility at *least* period $P$ fails.
+The index set can be infinite. The list of groups is finite.
+
+In particular every finite simplicial complex can be realized on its indexed
+vertices by listing its facets. For $N\ge2$, list the $N$ groups obtained
+by deleting one index from $N$. Every proper subfamily works, yet the full
+family fails (`Mixed.minimal_obstruction`). Repeated tiles cannot occur in
+this example, since deleting a duplicate would preserve failure. There is
+no fixed Helly number as the cardinality and period vary.
+
+### Construction
+
+Start with $m=3$ and all labels $u_i=3$. For each group choose a fresh
+prime larger than the current $m$. Multiply $m$ and all labels outside that
+group by this prime. Then $u_i\mid m$ and $u_i\ge3$. For nonempty $S$, a
+positive $d<m$ divisible by all its labels exists exactly when some group
+contains $S$. A containing group leaves its prime unused. Conversely, if
+each group misses some member of $S$, the labels collectively require every
+factor of $m$.
+
+Use $T_i=B_{u_i}$ from the construction above. The marker complement $C_d$
+works for all selected tiles whenever $d$ exists. Divisibility by $u_i$
+still detects the shifted indices because $u_i\mid d$.
+
+For necessity take $x\in C$ and write $r=m+1$. Cover $x+m+r$ using any
+selected tile. A shifted index $i$ would put $x+r-ri$ in $C$. The indices
+$2$ and $i+1$ are both unshifted and in range, so this collides at $x+2r$
+with the representation using $x$. They are distinct since $u\mid i$ and
+$u\ge3$. The unshifted case therefore supplies $x+m-rj\in C$ with
+$j=i-1\in[0,m)$. Every selected label must divide $j$, or the points
+$m,rj$ of that tile would collide at $x+m$. If no positive marker exists,
+$j=0$ always, giving $C+m\subseteq C$. Uniqueness in a selected tile gives
+the reverse inclusion and contradicts the prescribed least period.
+
+This separates exact-period compatibility from ordinary common tiling.
+It does not contradict T2 or use the unrestricted T2 proof. For the separate
+verification of Prajapati's T2 theorem see [the transport](../426-coven-meyerowitz/).
+No historical priority claim is made.

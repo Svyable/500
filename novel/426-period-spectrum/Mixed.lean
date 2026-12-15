@@ -36,25 +36,25 @@ theorem size (u : ℤ) (hs : (m : ℤ) ∣ s) : (tile m u s).card = m := by
   rw [Int.emod_eq_of_lt (by omega) (by omega), Int.emod_eq_of_lt (by omega) (by omega)] at hd
   omega
 
-private theorem lookup (hu : u ∣ (m : ℤ)) (hs : (m : ℤ) ∣ s) (t i : ℤ) :
-    t - point m u s i ∈ witness m u ↔
-    i ≡ t - mark m u (t - (if u ∣ t then s else 0)) [ZMOD (m : ℤ)] := by
+private theorem lookup {v : ℤ} (hv : u ∣ v) (hu : u ∣ (m : ℤ)) (hs : (m : ℤ) ∣ s) (t i : ℤ) :
+    t - point m u s i ∈ witness m v ↔
+    i ≡ t - mark m v (t - (if u ∣ t then s else 0)) [ZMOD (m : ℤ)] := by
   let b := fun x : ℤ => if u ∣ x then s else 0
-  have eq (x : ℤ) : u ∣ mark m u x := by unfold mark; split <;> simp
-  have same (x : ℤ) (h : (m : ℤ) ∣ t - mark m u x - i) : b i = b t := by
+  have eq (x : ℤ) : u ∣ mark m v x := by unfold mark; split <;> simp [hv]
+  have same (x : ℤ) (h : (m : ℤ) ∣ t - mark m v x - i) : b i = b t := by
     have h' := dvd_add (dvd_trans hu h) (eq x)
-    rw [show t - mark m u x - i + mark m u x = t - i by omega] at h'
+    rw [show t - mark m v x - i + mark m v x = t - i by omega] at h'
     have iff : u ∣ t ↔ u ∣ i := by
       simpa using (Int.dvd_add_right (c := i) h')
     simp only [b, iff]
   rw [Int.modEq_iff_dvd]
-  change (m : ℤ) ∣ t - point m u s i - mark m u (t - point m u s i) ↔
-    (m : ℤ) ∣ t - mark m u (t - b t) - i
-  rw [show t - point m u s i - mark m u (t - point m u s i) =
-    -(point m u s i - i) + (t - mark m u (t - point m u s i) - i) by omega,
+  change (m : ℤ) ∣ t - point m u s i - mark m v (t - point m u s i) ↔
+    (m : ℤ) ∣ t - mark m v (t - b t) - i
+  rw [show t - point m u s i - mark m v (t - point m u s i) =
+    -(point m u s i - i) + (t - mark m v (t - point m u s i) - i) by omega,
     Int.dvd_add_right (dvd_neg.mpr (residue hs i))]
-  have key (e : b i = b t) : mark m u (t - point m u s i) = mark m u (t - b t) := by
-    change mark m u (t - (((m : ℤ)+1)*i + b i)) = _
+  have key (e : b i = b t) : mark m v (t - point m u s i) = mark m v (t - b t) := by
+    change mark m v (t - (((m : ℤ)+1)*i + b i)) = _
     rw [e, show t - (((m : ℤ)+1)*i + b t) = -(((m : ℤ)+1)*i) + (t - b t) by omega]
     simp only [mark, Int.dvd_add_right (dvd_neg.mpr (Int.dvd_mul_right ((m : ℤ)+1) i))]
   constructor
@@ -63,22 +63,26 @@ private theorem lookup (hu : u ∣ (m : ℤ)) (hs : (m : ℤ) ∣ s) (t i : ℤ)
   · intro h
     rwa [key (same _ h)]
 
-theorem tiles (hm : 0 < m) (hu : u ∣ (m : ℤ)) (hs : (m : ℤ) ∣ s) :
-    Tiles (tile m u s) (witness m u) := by
+theorem tiles_mark (hm : 0 < m) {v : ℤ} (hv : u ∣ v) (hu : u ∣ (m : ℤ)) (hs : (m : ℤ) ∣ s) :
+    Tiles (tile m u s) (witness m v) := by
   intro t
-  let a := t - mark m u (t - (if u ∣ t then s else 0))
+  let a := t - mark m v (t - (if u ∣ t then s else 0))
   let i := a % (m : ℤ)
   have hi : 0 ≤ i := Int.emod_nonneg _ (by omega)
   have hl : i < (m : ℤ) := Int.emod_lt_of_pos _ (by omega)
   refine ⟨point m u s i, ⟨Finset.mem_image.mpr ⟨i.toNat, Finset.mem_range.mpr (by omega),
-    by rw [Int.toNat_of_nonneg hi]⟩, (lookup hu hs t i).mpr ?_⟩, ?_⟩
+    by rw [Int.toNat_of_nonneg hi]⟩, (lookup hv hu hs t i).mpr ?_⟩, ?_⟩
   · exact Int.emod_eq_of_lt hi hl
   · rintro y ⟨hy,h⟩
     obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hy
     have hj' := Finset.mem_range.mp hj
-    have e : (j : ℤ) % (m : ℤ) = i := (lookup hu hs t j).mp h
+    have e : (j : ℤ) % (m : ℤ) = i := (lookup hv hu hs t j).mp h
     rw [Int.emod_eq_of_lt (by omega) (by omega)] at e
     rw [e]
+
+theorem tiles (hm : 0 < m) (hu : u ∣ (m : ℤ)) (hs : (m : ℤ) ∣ s) :
+    Tiles (tile m u s) (witness m u) :=
+  tiles_mark hm (dvd_refl _) hu hs
 
 theorem fundamental {n : ℤ} (hu : 0 < u) (hl : u < n) :
     Fundamental (witness n u) (n*(n+1)) := by
@@ -134,7 +138,7 @@ theorem base_tiles (hm : 0 < m) (hu : u ∣ (m : ℤ)) :
 
 variable {C : Set ℤ}
 
-private theorem block {a : ℕ} (h : Tiles (tile m a m) C) {x : ℤ} (hx : x ∈ C)
+theorem block {a : ℕ} (h : Tiles (tile m a m) C) {x : ℤ} (hx : x ∈ C)
     {i : ℕ} (hi : i < m) (hnd : ¬ a ∣ i)
     (hy : x + m - point m 1 0 i ∈ C) : False := by
   have h0 : (m : ℤ) ∈ tile m a m :=
@@ -220,7 +224,7 @@ end Atlas426.Newman.Mixed
 
 namespace Atlas426.Newman.Mixed
 
-private theorem lattice {m : ℕ} (hm : 0 < m) (u : ℤ) {s : ℤ} (hs : (m : ℤ) ∣ s) :
+theorem lattice {m : ℕ} (hm : 0 < m) (u : ℤ) {s : ℤ} (hs : (m : ℤ) ∣ s) :
     Tiles (tile m u s) {x | (m : ℤ) ∣ x} := by
   intro t
   have test (i : ℤ) : (m : ℤ) ∣ t - point m u s i ↔ i ≡ t [ZMOD (m : ℤ)] := by
