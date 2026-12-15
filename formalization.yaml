@@ -1,0 +1,78 @@
+version: "v0.4"
+project:
+  name: "Winning second placements in online Rota games"
+  description: >-
+    Nine second placements are guaranteed in dimension four over the
+    three-element field, and this is sharp. In dimension 2m = p+1 at
+    every prime p at least five, the guaranteed count over any field
+    of characteristic p is at least (2m²+2m−2)((m−1)!)². The first
+    placement is arbitrary. Later rounds allow adaptive vetoes.
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  license: "NOASSERTION"
+classification:
+  arxiv: ["math.CO"]
+  msc2020: ["05B35", "05A05", "15A15", "68V15"]
+sources:
+  - title: "Winning second placements and the sharp ternary threshold"
+    type: "original-proof"
+    relationship: "other"
+    id: "https://github.com/Svyable/500/blob/e96260c0c278918aeed0e5db979cc80fcc0bd788/novel/476-prime-successor/SecondGain.md"
+    note: "First presented in the associated Svyable/500 development. No assertion of historical priority."
+  - title: "An online version of Rota's basis conjecture"
+    authors: ["Guus P. Bollen", "Jan Draisma"]
+    id: "https://arxiv.org/abs/1312.5953"
+    type: "article"
+    location: "Journal of Algebraic Combinatorics 41 (2015), 1001–1012, Theorem 2.2"
+    relationship: "background"
+    note: "Online game and alternating signed certificates. The present results count second placements under adaptive vetoes."
+    author_endorsement: "not-contacted"
+related_formalizations:
+  - id: "https://github.com/Svyable/500/commit/e96260c0c278918aeed0e5db979cc80fcc0bd788"
+    relationship: "adapts"
+    note: "Substantive proof sources from the Rota subdirectory, ported to Lean modules here."
+  - id: "https://github.com/Svyable/500/pull/125"
+    relationship: "builds-on"
+    note: "Signed two-position calculations and the quadratic guarantee."
+  - id: "https://github.com/Svyable/500/pull/141"
+    relationship: "builds-on"
+    note: "Local exchange, adaptive quotas and the earlier second-round count."
+status:
+  scope: >-
+    Three compared results count adaptive winning moves. The uniform sharp
+    threshold of nine is proved over the prime field of order three.
+    Over any characteristic-three field the equality statement here
+    concerns the repeated coordinate basis. The estimates in ranks at
+    least six are lower bounds. No assumption on later arrivals is made
+    beyond invertibility, fresh indices and the stated veto limits.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+automation:
+  methods:
+    - method: "agent"
+      models: ["ChatGPT"]
+      framework: "Human-directed AI-assisted mathematical research and Lean formalization"
+      tool_setup: "Lean 4.36.0, Mathlib, Lean kernel, Lean4Lean, Comparator and Nanoda"
+  notes: "AI assistance included proof design, Lean implementation, debugging, checks and packaging."
+fidelity:
+  divergences: "The quantitative adaptive game extends the online existence question. The proof is specific to vector spaces in the displayed dimensions and characteristics."
+review:
+  status: "self-assessed"
+  reviewers: ["none"]
+  notes: "Compared exported statements and replayed proofs locally. Independent mathematical review and registry verification remain open."
+alignment:
+  namespace: "Branching"
+  statements:
+    - source: "Prime-successor lower bound for arbitrary first and second bases"
+      lean: "Branching.resilient_winners"
+      module: "Challenge"
+      status: "proved"
+    - source: "Exact count for two coordinate bases over a field of characteristic three"
+      lean: "Branching.repeated_four_exact"
+      module: "Challenge"
+      status: "proved"
+    - source: "Exact uniform bound for arbitrary bases over the three-element field"
+      lean: "Branching.ternary_optimal"
+      module: "Challenge"
+      status: "proved"

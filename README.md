@@ -1,97 +1,25 @@
-# 500 — ProofAtlas Top 500 kill board
+# Winning second placements in online Rota games
 
-Alignment repo for the [ProofAtlas Top 500 Open Math Problems](https://www.proofatlas.ai/open-problems/)
-(LLM-assessed importance ranking; edition ranks fixed) against live proof claims,
-starting with the OpenAI `openai/math` Dec 12, 2026 batch (docs 382–384, commit `0a7d702`).
+**Palomar review candidate.** The owner has yet to select a license. The snapshot has no license grant and is awaiting that decision before submission. The full proofs live here. This is the module-format version of the [development in Svyable/500](https://github.com/Svyable/500/blob/e96260c0c278918aeed0e5db979cc80fcc0bd788/novel/476-prime-successor/SecondGain.md).
 
-**Label discipline:** every entry is `CLAIM` until exact-head build + Comparator +
-standard-axiom audit + kernel replay pass. Nothing here is PURE yet. A claim that
-would kill a rank is not a kill until certified.
+## Statements to audit
 
-## OpenAI Dec 12 batch → ProofAtlas ranks it would kill if certified
+A basis arrives as the rows of an invertible matrix. A permutation assigns one of these vectors to each slot. The player must choose irrevocably before seeing the next basis. Each round the opponent chooses any unused row index, any ordered basis and a set of excluded permutations. The terminal condition requires the vectors in every column to be a basis. The number of exclusions in each later round $k$ must be less than $\prod_{j=1}^{n}\lceil j/k\rceil$.
 
-| Rank | ProofAtlas problem | OpenAI family | Status |
-|---:|---|---|---|
-| 7 | abc Conjecture (Masser–Oesterlé) | 383 Diophantine: effective abc | CLAIM, statement-faithful, not independently replayed |
-| 9 | Extended RH for Dedekind zeta functions | 384 Extended RH | CLAIM; ProofAtlas status stale (Oct partial) |
-| 22 | Schanuel's conjecture | 382 Arithmetic tensor geometry | CLAIM (complex + p-adic) |
-| 45 | Bombieri–Lang, varieties of general type | 383 strong Bombieri–Lang | CLAIM |
-| 51 | Vojta's main height conjecture | 383 effective Vojta | CLAIM |
-| 69 | Zilber–Pink unlikely intersections | 383 effective mixed Zilber–Pink | CLAIM |
-| 74 | Mumford–Tate for abelian varieties | 382 manuscript only | NOT in Lean scope — do not count |
-| 129 | Leopoldt's conjecture | 382 Leopoldt / Gross–Kuz'min | CLAIM |
+[Challenge.lean](Challenge.lean) gives an independent statement of the game, its quotas and these three results.
 
-Also claimed, no direct top-500 rank pinned yet: odd-zeta algebraic independence,
-four exponentials, finite-order Hecke / Artin L zeros.
+* **General lower bound.** With $p\ge5$ prime, $n=p+1=2m$ and any field of characteristic $p$, fix the first two bases and any ordering of the first one. At least $(2m^2+2m-2)((m-1)!)^2$ orders of the second basis leave a winning continuation against every legal sequence of later arrivals. See [SecondGain](SecondGain.lean).
+* **Repeated-basis equality.** In rank four over any field of characteristic three, if the coordinate basis arrives twice with identity first order, there are exactly nine winning replies even with later vetoes. See [RepeatedFour](RepeatedFour.lean).
+* **Sharp uniform bound.** Over the three-element field in rank four, a count of at least $k$ winning replies holds for every ordered pair of bases and every prescribed first placement exactly when $k\le9$. See [Ternary](Ternary.lean). Thus the adversary may exclude eight second placements and one third placement. Nine second exclusions can force defeat.
 
-## Why this matters to Sven's lanes
+The second statement supplies the extremal example for the third. No sharp claim in higher dimensions or universal minimum over extension fields is made here.
 
-- **abc (#7) certified ⇒ Erdős 936 quartet unconditional** modulo imported abc
-  dependency (Tier0 `AbcAt (1/2)` discharged). Certified reduction, not novel abc.
-- **ERH (#9) certified ⇒ RH/GRH hypotheses discharged in principle** for
-  explicit-formula / 820 / 855 lanes; analytic glue still owed. 462 RH lane already taken.
-- Schanuel / Bombieri–Lang / Vojta / Zilber–Pink: definition/mechanism donors.
+## Proof and verification
 
-## Kill protocol (per rank)
+A nonzero signed completion score suffices for online play. The proof counts a family with this property by prescribing two images, exchanging entries on triples and analyzing multiplicities in a transition matrix. The upper bound uses the impossibility of repairing a repeated column vector. This distinction matters because zero score alone does not prove that a move loses.
 
-1. Pin exact ProofAtlas statement + OpenAI Comparator statement; diff quantifiers.
-2. Exact-head build of the named solution module.
-3. Comparator run; `#print axioms` ⊆ {propext, Classical.choice, Quot.sound}.
-4. Independent kernel replay; license/attribution check before any import.
-5. Only then flip `CLAIM → KILLED` in `data/kills.csv` with commit + evidence links.
+[Solution.lean](Solution.lean) re-exports the proof modules. The three deliberate statement holes in Challenge are isolated from Solution. All proof declarations are complete. The only permitted axioms are propext, Classical.choice and Quot.sound.
 
-See `docs/ALIGNMENT.md` and `data/kills.csv`.
+Run `lake build Challenge Solution` followed by `lake comparator` on a compatible Linux system with the required sandbox support. The pinned Lean release and Mathlib revision are in the project files. The local comparison used independently generated exports on macOS with sandboxing disabled. Lean and Nanoda accepted the solution. This check does not confer Palomar registration.
 
-## Juiciest subfolders
-
-20 Lean-formalization targets in [`problems/`](problems/README.md): Tier S claim-kills (#7 #9 #22 #45 #51 #69 #129), Tier A top ranks, Tier B Sven lanes. Index: `data/juiciest.csv`; checker: `scripts/check_500.py`; elementary Lean statement core: `problems/lean/ElementaryStatements.lean` (core-only v4.36.0 exit 0, standard axioms; statements OPEN).
-
-## Atlas 460 · Heilbronn triangles
-
-[Eleven points in the unit square](novel/460-heilbronn-11/) has Lean proofs of Goldberg’s
-attained 1/27 minimum and local uniqueness, plus a separate integer search over
-neighborhoods of a 13 × 19 grid. Global optimality remains open here.
-
-## Atlas 320 · Projective planes
-
-[The ternary obstruction](novel/320-plane12/) excludes an incidence class of
-degree-three maximal arcs in order 12. Lean checks the secant argument and
-a weighted class-cover obstruction. The general existence question remains open.
-
-## Atlas 476 · Rota’s basis conjecture
-
-[Rank-six completion](novel/476-rota-six/) classifies failures on six
-two-block boards and proves a local repair theorem in Lean. Under the
-stated independence tests, three rows stay fixed and at most one swap
-in a specified fourth row suffices. The general conjecture remains open.
-
-[Rank-three direct sums](novel/476-direct-sums/) gives twelve transversal
-partitions with no common block for a sum of two rank-three matroids.
-The general construction works for any positive number of rank-three summands.
-
-[Rank-six vector bases](novel/476-three-marks/) proves Rota in Lean
-over fields of characteristic other than two and three. The
-characteristic-five case uses sixteen signed counts certified on 127
-nonterminal states. Over **every** field the proof also covers four
-bases adapted to one complete flag and two arbitrary bases, placed
-one at a time. The unrestricted cases in characteristics two and
-three remain open here. The general matroid conjecture remains open.
-
-## Atlas 15, 17, 43, 86, 391, 428 and 464 · Prime patterns
-
-[Prime windows and prescribed gaps](novel/015-prime-patterns/) proves
-the exact cost of adding offsets with specified residue counts and the
-sharp packing bound for translates of a 447-point admissible tuple.
-The qualitative prime tuple conjecture is equivalent to a uniform
-condition allowing a small fraction of failed primality tests.
-[Interval capacities](novel/015-prime-patterns/FRONTIER.md) gives an
-exact deletion theorem and a 12,173-point pattern with a surplus of 229.
-All seven ranked questions remain open here.
-
-[Short prime packings](novel/391-prime-packing/) reduces the qualitative
-prime tuple conjecture to approximate hits on one sequence of short
-admissible sets. The same sequence works for every target set of
-natural numbers. The finite surplus fraction rises to
-1,018/43,725. A fixed 1/43 tolerance in these intervals would force
-arbitrarily many disjoint violations of #391 by at least two primes.
-That tolerance is an open hypothesis.
+The research and formalization were AI-assisted. See [formalization.yaml](formalization.yaml) for attribution, limitations and source relationships. No external peer review or priority certification is claimed.

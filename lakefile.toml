@@ -1,0 +1,14 @@
+name = "RotaReplyCounts"
+defaultTargets = ["Solution"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+
+[[lean_lib]]
+name = "Solution"
+roots = ["Count","Transfer","Freeze","Layer","Fibers","Polar","Vanish","Adaptive","CountFormula","Latin","TwoSlots","Circulant","Sieve","Fixed","Normal","Marginals","Diagonal","Form","Derivative","Mass","Values","TwoCounts","TwoMoment","Binary","TripleSlots","Colors","TripleCount","Classes","Collect","Marks","Score","Contraction","Projectors","Strategy","Opening","Ordered","Evaluate","Immediate","Conflict","NoLookahead","OrderFour","MoveFour","EveryOdd","Online","Switch","Cancellation","SecondVeto","Marked","RawMoment","Sparse","Axis","Collapse","Slices","LocalPacket","ManyVeto","FlatVeto","FlatParity","Quadratic","Intercalate","AllQuadratic","TwoImages","MarkedBound","Enhanced","BinaryCounts","HighDegree","BalancedGain","RareGain","SecondGain","SecondCeiling","RepeatedFour","FourStar","FourNine","Ternary","Solution"]
+
+[[lean_lib]]
+name = "Challenge"
