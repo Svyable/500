@@ -13,8 +13,7 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 -/
-import Upper
-import Variants
+import Threshold
 
 /-!
 # Statement replay for Erdős 1015
@@ -67,7 +66,7 @@ noncomputable def erdos_1015.answer (t n : ℕ) : ℕ :=
 
 theorem erdos_1015 :
     ∀ t ≥ 3, ∀ᶠ n in atTop, f t n = erdos_1015.answer t n :=
-  _root_.Erdos1015.erdos_1015
+  _root_.Erdos1015.erdos_1015_via_books
 
 theorem erdos_1015.variants.linear :
     ¬ ∃ C : ℝ, ∀ t ≥ 1, ∀ᶠ n in atTop, (f t n : ℝ) ≤ C * t :=
@@ -82,6 +81,17 @@ theorem erdos_1015.variants.upper :
     ∃ C : ℝ, ∀ t ≥ 1, ∀ᶠ n in atTop, (f t n : ℝ) ≤ C * 4 ^ t :=
   _root_.Erdos1015.erdos_1015.variants.upper
 
+/-- Quantitative extension in the same definitions. -/
+theorem single_exp {t n : ℕ} (ht : 3 ≤ t) (hn : t^2 * 27^t ≤ n) :
+    f t n = erdos_1015.answer t n :=
+  _root_.Erdos1015.erdos_1015_single_exp ht hn
+
+/-- Independently specify the least onset and both bounds. -/
+theorem quantitative_onset {t : ℕ} (ht : 3 ≤ t) :
+    let h := sInf {n | ∀ m ≥ n, f t m = erdos_1015.answer t m}
+    R(t,t) + 2 * ((R(t,t) - (R(t,t-1) + t)) / (t-2)) ≤ h ∧ h ≤ t^2 * 27^t :=
+  _root_.Erdos1015.onset_sandwich ht
+
 end Erdos1015
 
 end FCReference
@@ -90,3 +100,6 @@ end FCReference
 #print axioms FCReference.Erdos1015.erdos_1015.variants.linear
 #print axioms FCReference.Erdos1015.erdos_1015.variants.root
 #print axioms FCReference.Erdos1015.erdos_1015.variants.upper
+
+#print axioms FCReference.Erdos1015.single_exp
+#print axioms FCReference.Erdos1015.quantitative_onset
