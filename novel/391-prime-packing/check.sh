@@ -7,6 +7,7 @@ ulimit -s 65536
 export ELAN_TOOLCHAIN="$(cat "$base/lean-toolchain")"
 lean --version | grep -F 'version 4.36.0'
 python3 verify.py
+python3 check_fixed.py
 if [[ ${1:-} != --local ]]; then
   cd "$base"
   lake exe cache get Mathlib.Algebra.Order.BigOperators.Group.Finset \
@@ -33,13 +34,13 @@ if grep -nE '\b(sorry|admit|native_decide|axiom|unsafe|sorryAx|ofReduceBool|trus
   exit 1
 fi
 export LEAN_PATH="$out:$LEAN_PATH"
-modules=(Completion Patterns Window Atlas Intervals Gain Selection Growth Blocks Square Templates Universal Isolation Barrier Threshold Shield Transfer Spectrum Strip Asymmetric Fifths Dilation Density TripleWindows TripleGeneral Rich Bitmap PrimeMask Summit Endgame Audit)
+modules=(Completion Patterns Window Atlas Intervals Gain Selection Growth Blocks Square Templates Universal Isolation Barrier Threshold Shield Transfer Spectrum Strip Asymmetric Fifths Dilation Density FixedWindow FixedDecision TripleWindows TripleGeneral FixedOptimum TripleThird TripleEndpoint TripleDichotomy Rich Bitmap PrimeMask Summit Endgame Audit)
 for mod in "${modules[@]}"; do
   echo "Checking $mod"
   lean -j1 -s65536 -DwarningAsError=true -o "$mod.olean" "$mod.lean" | tee "$mod.log"
 done
 mapfile -t names < <(sed -n 's/^#print axioms //p' Audit.lean)
-test "${#names[@]}" -eq 98
+test "${#names[@]}" -eq 122
 for name in "${names[@]}"; do
   grep -Fxq "'$name' depends on axioms: [propext, Classical.choice, Quot.sound]" Audit.log ||
   grep -Fxq "'$name' depends on axioms: [propext, Quot.sound]" Audit.log ||

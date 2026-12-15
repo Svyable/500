@@ -1,3 +1,9 @@
+import TripleDichotomy
+import FixedOptimum
+import TripleThird
+import TripleEndpoint
+import FixedDecision
+import FixedWindow
 import TripleGeneral
 import Density
 import Dilation
@@ -111,3 +117,27 @@ import Summit
 #print axioms PrimePatterns.Triples.finite_sharp
 #print axioms PrimePatterns.Triples.sharp
 #print axioms PrimePatterns.Triples.multiples
+#print axioms PrimePatterns.Selection.wheel_exists
+#print axioms PrimePatterns.Selection.Wheel.gap
+#print axioms PrimePatterns.Selection.costs_split
+#print axioms PrimePatterns.Selection.bound_witness
+#print axioms PrimePatterns.Selection.accepts_iff
+#print axioms PrimePatterns.Selection.fixed_decision
+#print axioms PrimePatterns.Selection.remove_scale_size
+#print axioms PrimePatterns.Triples.reflect_size
+#print axioms PrimePatterns.Triples.color_family
+#print axioms PrimePatterns.Triples.endpoint
+#print axioms PrimePatterns.Triples.endpoint_general
+#print axioms PrimePatterns.Triples.shape_steps
+#print axioms PrimePatterns.Triples.fixed_gap
+#print axioms PrimePatterns.Triples.strict_separation
+#print axioms PrimePatterns.Selection.local_rainbow_bound
+#print axioms PrimePatterns.Triples.shape_card
+#print axioms PrimePatterns.Triples.local_third
+#print axioms PrimePatterns.Triples.third_iff
+#print axioms PrimePatterns.Selection.loss_exists
+#print axioms PrimePatterns.Selection.fixed_optimum
+#print axioms PrimePatterns.Selection.rational_cutoff
+#print axioms PrimePatterns.Triples.modulus_cases
+#print axioms PrimePatterns.Triples.dilation_gain
+#print axioms PrimePatterns.Triples.fixed_skew

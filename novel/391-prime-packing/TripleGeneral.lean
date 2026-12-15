@@ -37,16 +37,19 @@ theorem hit {a L m c : ℕ} (hm : m = L+a) (cop : m.Coprime a)
     rw [h,Nat.mul_succ,Nat.mul_succ,show z+L+(a*(3*j)+a+a) = z+a+a*(3*j)+m by omega,
       Nat.add_mod_right]
 
-theorem upper {a b p q c : ℕ} (ha : 0 < a) (hab : a.Coprime b)
-    (hc : a+b+a ≤ 3*c) {W : Finset ℕ} (hw : Costs (shape a b) W p q) :
-    (a+b+a)*p < c*q := by
+def deletions (W : Finset ℕ) (a m c t : ℕ) :=
+  W.filter (fun x => t ∈ colors a m c x)
+
+theorem color_family {a b c : ℕ} (hab : a.Coprime b)
+    (hc : a+b+a ≤ 3*c) (W : Finset ℕ) :
+    (∀ t ∈ range (a+b+a), ¬ Contains (W \ deletions W a (a+b+a) c t) (shape a b)) ∧
+    (∑ t ∈ range (a+b+a), (deletions W a (a+b+a) c t).card) ≤ c*W.card := by
   let m := a+b+a
   have cop : m.Coprime a := Nat.coprime_add_self_left.mpr (by
     rw [Nat.add_comm a b]
     exact Nat.coprime_add_self_left.mpr hab.symm)
   let F := fun t => W.filter (fun x => t ∈ colors a m c x)
-  have per (t) (ht : t ∈ range m) : p*W.card < q*(F t).card := by
-    have hn : ¬ Contains (W \ F t) (shape a b) := by
+  have per (t) (ht : t ∈ range m) : ¬ Contains (W \ F t) (shape a b) := by
       rintro ⟨z,hz⟩
       have h (x) (hx : x ∈ shape a b) : t ∉ colors a m c (z+x) := by
         obtain ⟨hm,hu⟩ := mem_sdiff.mp (hz x hx)
@@ -57,8 +60,6 @@ theorem upper {a b p q c : ℕ} (ha : 0 < a) (hab : a.Coprime b)
       · exact h (a+b) (by simp [shape]) hl
       · exact h0 hh
       · exact h a (by simp [shape]) hu
-    have h := hw _ sdiff_subset hn
-    rwa [Finset.sdiff_sdiff_eq_self (show F t ⊆ W from filter_subset _ _)] at h
   have cnt : (∑ t ∈ range m, (F t).card) ≤ c*W.card := by
     simp only [F,card_filter]
     rw [sum_comm]
@@ -71,6 +72,16 @@ theorem upper {a b p q c : ℕ} (ha : 0 < a) (hab : a.Coprime b)
           fun _ h => (mem_filter.mp h).2
         exact (card_le_card hs).trans (card_image_le.trans (card_range c).le)
       _ = _ := by rw [sum_const,Nat.nsmul_eq_mul,Nat.mul_comm]
+  exact ⟨per,cnt⟩
+
+theorem upper {a b p q c : ℕ} (ha : 0 < a) (hab : a.Coprime b)
+    (hc : a+b+a ≤ 3*c) {W : Finset ℕ} (hw : Costs (shape a b) W p q) :
+    (a+b+a)*p < c*q := by
+  let m := a+b+a
+  obtain ⟨none,cnt⟩ := color_family hab hc W
+  have per (t) (ht : t ∈ range m) : p*W.card < q*(deletions W a m c t).card := by
+    have h := hw _ sdiff_subset (none t ht)
+    rwa [Finset.sdiff_sdiff_eq_self (show deletions W a m c t ⊆ W from filter_subset _ _)] at h
   have h := sum_lt_sum_of_nonempty (show (range m).Nonempty from
     ⟨0,mem_range.mpr (by unfold m; omega)⟩) per
   rw [sum_const,Nat.nsmul_eq_mul,card_range,← Nat.mul_assoc,← Finset.mul_sum] at h
@@ -123,9 +134,8 @@ theorem lower {a b p q c n : ℕ} (hc : 3*c ≤ a+b+a+1)
   change p*m*m+q*((a+b)*c) < n at hn
   omega
 
-theorem reflect {a b p q : ℕ} (h : ∃ W, Costs (shape a b) W p q) :
-    ∃ W, Costs (shape b a) W p q := by
-  obtain ⟨W,hw⟩ := h
+theorem reflect_size {a b p q : ℕ} {W : Finset ℕ} (hw : Costs (shape a b) W p q) :
+    ∃ A, A.card = W.card ∧ Costs (shape b a) A p q := by
   let R := W.sup id
   let f := fun x => R-x
   have bound (x) (hx : x ∈ W) : x ≤ R := le_sup (f := id) hx
@@ -135,7 +145,7 @@ theorem reflect {a b p q : ℕ} (h : ∃ W, Costs (shape a b) W p q) :
     have := bound y hy
     unfold f at he
     omega
-  refine ⟨_,carry_on hw f hi ?_⟩
+  refine ⟨_,card_image_of_injOn hi,carry_on hw f hi ?_⟩
   rintro B hb ⟨z,hz⟩
   have hend := hz (a+b) (by simp [shape])
   have := bound _ (hb hend)
@@ -146,6 +156,12 @@ theorem reflect {a b p q : ℕ} (h : ∃ W, Costs (shape a b) W p q) :
   · exact mem_image.mpr ⟨_,hend,by unfold f; omega⟩
   · exact mem_image.mpr ⟨_,hz a (by simp [shape]),by unfold f; omega⟩
   · exact mem_image.mpr ⟨_,hz 0 (by simp [shape]),by unfold f; omega⟩
+
+theorem reflect {a b p q : ℕ} (h : ∃ W, Costs (shape a b) W p q) :
+    ∃ W, Costs (shape b a) W p q := by
+  obtain ⟨_,hw⟩ := h
+  obtain ⟨A,_,ha⟩ := reflect_size hw
+  exact ⟨A,ha⟩
 
 def period (a b : ℕ) := if (a+b+a)%3 = 1 then b+a+b else a+b+a
 
