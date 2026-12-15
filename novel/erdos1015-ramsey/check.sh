@@ -11,7 +11,7 @@ trap 'rm -rf "$work"' EXIT
 export LEAN_PATH="$work:$(lake env printenv LEAN_PATH)"
 export PATH="$(lake env printenv PATH)"
 lean --version | grep -F 'version 4.36.0,'
-modules=(Ramsey Upper Variants Blocks Sharp Repack Book Flexible AnyCross Gap Onset Clones Packing Threshold Compare)
+modules=(Ramsey Upper Variants Blocks Sharp Repack Book Flexible AnyCross Gap Onset Clones Packing Threshold Compare Moon StrongGap FourGap Diagonal Swap Common Exchange Link Routed Batch Return Sixteen)
 if grep -nE '\b(sorry|admit|sorryAx|native_decide|axiom|unsafe|implemented_by)\b' "$src"/*.lean; then
   exit 1
 fi
@@ -71,6 +71,44 @@ FCReference.Erdos1015.erdos_1015.variants.root
 FCReference.Erdos1015.erdos_1015.variants.upper
 FCReference.Erdos1015.single_exp
 FCReference.Erdos1015.quantitative_onset
+Erdos1015.ramsey_three_two
+Erdos1015.ramsey_three_three
+Erdos1015.moon_eight
+Erdos1015.moon_formula
+Erdos1015.before_ramsey
+Erdos1015.triangle_all
+Erdos1015.onset_three
+Erdos1015.ramsey_strong_gap
+Erdos1015.ramsey_four_four_lower
+Erdos1015.ramsey_four_three_upper
+Erdos1015.ramsey_four_gap
+Erdos1015.first_tile
+Erdos1015.onset_four
+Erdos1015.onset_past_diagonal
+Erdos1015.onset_eq_diagonal_iff
+Erdos1015.second_failure
+FCReference.Erdos1015.diagonal_iff
+FCReference.Erdos1015.triangle_value
+Erdos1015.Tiles.empty
+Erdos1015.Tiles.single
+Erdos1015.Tiles.union
+Erdos1015.common_refined
+Erdos1015.common
+Erdos1015.linked_of_swaps
+Erdos1015.free_triple
+Erdos1015.linked_exists
+Erdos1015.route_spares
+Erdos1015.routed_gadget
+Erdos1015.batch
+Erdos1015.flexible_of_exchanges
+Erdos1015.flexible_of_linked
+Erdos1015.exchange_reserve
+Erdos1015.pack_exchanges
+Erdos1015.erdos_1015_exchanges
+Erdos1015.exchange_cost_le
+Erdos1015.erdos_1015_base16
+Erdos1015.onset_base16
+FCReference.Erdos1015.base16
 """.split())
 allowed={'propext','Classical.choice','Quot.sound'}
 for line in Path(sys.argv[1]).read_text().splitlines():
@@ -82,7 +120,7 @@ for line in Path(sys.argv[1]).read_text().splitlines():
         raise SystemExit('Unexpected axiom ' + line)
 if expected:
     raise SystemExit('Missing reports ' + str(expected))
-print('All 48 axiom checks passed')
+print('All 86 axiom checks passed')
 AUDIT
 for module in "${modules[@]}"; do
   LEAN_NUM_THREADS=1 "$(lean --print-prefix)/bin/leanchecker" --verbose "$module"
