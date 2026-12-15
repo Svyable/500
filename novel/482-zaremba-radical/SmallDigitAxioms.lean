@@ -1,0 +1,36 @@
+import SmallDigitTowers
+
+#print axioms ProofAtlas500.SmallDigitTowers.seed_7_2
+#print axioms ProofAtlas500.SmallDigitTowers.seed_7_3
+#print axioms ProofAtlas500.SmallDigitTowers.seed_7_5
+#print axioms ProofAtlas500.SmallDigitTowers.seed_7_7
+#print axioms ProofAtlas500.SmallDigitTowers.seed_7_9
+#print axioms ProofAtlas500.SmallDigitTowers.seed_7_11
+#print axioms ProofAtlas500.SmallDigitTowers.seed_7_13
+#print axioms ProofAtlas500.SmallDigitTowers.seed_7_15
+#print axioms ProofAtlas500.SmallDigitTowers.seed_7_17
+#print axioms ProofAtlas500.SmallDigitTowers.seed_7_19
+#print axioms ProofAtlas500.SmallDigitTowers.seed_7_21
+#print axioms ProofAtlas500.SmallDigitTowers.seed_7_23
+#print axioms ProofAtlas500.SmallDigitTowers.seed_7_25
+#print axioms ProofAtlas500.SmallDigitTowers.seed_11_2
+#print axioms ProofAtlas500.SmallDigitTowers.seed_11_3
+#print axioms ProofAtlas500.SmallDigitTowers.seed_11_5
+#print axioms ProofAtlas500.SmallDigitTowers.seed_11_7
+#print axioms ProofAtlas500.SmallDigitTowers.seed_11_9
+#print axioms ProofAtlas500.SmallDigitTowers.seed_11_11
+#print axioms ProofAtlas500.SmallDigitTowers.seed_11_13
+#print axioms ProofAtlas500.SmallDigitTowers.seed_11_15
+#print axioms ProofAtlas500.SmallDigitTowers.seed_11_17
+#print axioms ProofAtlas500.SmallDigitTowers.stable_7_odd
+#print axioms ProofAtlas500.SmallDigitTowers.base_7
+#print axioms ProofAtlas500.SmallDigitTowers.towers_7_three
+#print axioms ProofAtlas500.SmallDigitTowers.stable_11_odd
+#print axioms ProofAtlas500.SmallDigitTowers.base_11
+#print axioms ProofAtlas500.SmallDigitTowers.towers_11_three
+#print axioms ProofAtlas500.SmallDigitTowers.stable_extend
+#print axioms ProofAtlas500.SmallDigitTowers.seven_mixed_three
+#print axioms ProofAtlas500.SmallDigitTowers.eleven_mixed_three
+#print axioms ProofAtlas500.SmallDigitTowers.bound_minimax
+#print axioms ProofAtlas500.SmallDigitTowers.seven_minimax_three
+#print axioms ProofAtlas500.SmallDigitTowers.eleven_minimax_three
