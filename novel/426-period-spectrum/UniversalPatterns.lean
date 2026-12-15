@@ -281,3 +281,75 @@ end Atlas426.Newman.Mixed
 #print axioms Atlas426.Newman.Mixed.prime_test
 #print axioms Atlas426.Newman.Mixed.helly
 #print axioms Atlas426.Newman.Mixed.helly_sharp
+
+namespace Atlas426.Newman.Mixed
+
+variable {α β : Type*} {m : ℕ}
+
+/-- Each distinct prime can carry an arbitrary group, independently. -/
+theorem realize_groups (hm : 3 ≤ m) (G : ↥m.primeFactors → Set α) :
+    ∃ u : α → ℕ, (∀ i, u i ∣ m) ∧
+      ∀ S : Set α, Compatible m u S ↔ ∃ p, S ⊆ G p := by
+  classical
+  let keep := fun (i : α) (q : ℕ) => ∀ h : q ∈ m.primeFactors, i ∉ G ⟨q,h⟩
+  let f := fun i => m.factorization.filter (keep i)
+  have le (i : α) : f i ≤ m.factorization := by
+    intro q
+    simp only [f, Finsupp.filter_apply]
+    split <;> simp
+  refine ⟨fun i => (f i).prod (· ^ ·),fun i => Nat.prod_pow_dvd_of_le_factorization
+    (le i),fun S => ?_⟩
+  rw [prime_test hm (fun i => Nat.prod_pow_dvd_of_le_factorization (le i))]
+  apply exists_congr
+  intro p
+  have eq (i : α) :
+      ((f i).prod (· ^ ·)).factorization p.val < m.factorization p.val ↔ i ∈ G p := by
+    obtain ⟨pp,d,nz⟩ := Nat.mem_primeFactors.mp p.property
+    have pos := pp.factorization_pos_of_dvd nz d
+    rw [Nat.factorization_prod_pow_eq_self_of_le_factorization (le i)]
+    simp only [f,Finsupp.filter_apply]
+    by_cases h : i ∈ G p
+    · rw [ite_eq_right (fun e => e p.property h)]
+      exact iff_of_true pos h
+    · rw [ite_eq_left (show keep i p.val from fun _ => h)]
+      exact iff_of_false (lt_irrefl _) h
+  exact ⟨fun h i hi => (eq i).mp (h i hi), fun h i hi => (eq i).mpr (h hi)⟩
+
+/-- Exact capacity at a prescribed tile size, for a nonempty antichain of facets. -/
+theorem facet_capacity [Fintype β] [Nonempty β] (hm : 3 ≤ m) (G : β → Set α)
+    (antichain : ∀ i j, G i ⊆ G j → i = j) :
+    (∃ u : α → ℕ, (∀ i, u i ∣ m) ∧
+      ∀ S : Set α, Compatible m u S ↔ ∃ j, S ⊆ G j) ↔
+        Fintype.card β ≤ m.primeFactors.card := by
+  classical
+  constructor
+  · rintro ⟨u,hu,H⟩
+    have pick (j : β) := (prime_test hm hu (G j)).mp
+      ((H _).mpr ⟨j,Set.Subset.rfl⟩)
+    choose p hp using pick
+    have inj : Function.Injective p := by
+      intro i j e
+      have h : Compatible m u (G i ∪ G j) := by
+        refine (prime_test hm hu _).mpr ⟨p i,fun a ha => ?_⟩
+        rcases ha with ha | ha
+        · exact hp i a ha
+        · rw [e]
+          exact hp j a ha
+      obtain ⟨k,hk⟩ := (H _).mp h
+      exact (antichain i k (fun _ ha => hk (Or.inl ha))).trans
+        (antichain j k (fun _ ha => hk (Or.inr ha))).symm
+    simpa using Fintype.card_le_of_injective p inj
+  · intro h
+    obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le
+      (show Fintype.card β ≤ Fintype.card ↥m.primeFactors by simpa using h)
+    let r := Function.invFun e
+    have re : Function.LeftInverse r e := Function.leftInverse_invFun e.injective
+    obtain ⟨u,hu,H⟩ := realize_groups hm (fun p => G (r p))
+    refine ⟨u,hu,fun S => ?_⟩
+    rw [H]
+    exact ⟨fun ⟨p,hp⟩ => ⟨r p,hp⟩,fun ⟨j,hj⟩ => ⟨e j,by simpa only [re j] using hj⟩⟩
+
+end Atlas426.Newman.Mixed
+
+#print axioms Atlas426.Newman.Mixed.realize_groups
+#print axioms Atlas426.Newman.Mixed.facet_capacity
