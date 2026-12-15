@@ -86,7 +86,8 @@ private theorem best {w s : ℕ} (g : Frame Q A r s v w (-X))
     exact (Nat.not_le_of_lt (Nat.mul_lt_mul_of_pos_left hyw (by omega : 0 < Q)))
       (high ▸ Nat.mul_le_mul_right w lo)
 
-private def Gap (Q A B : ℕ) : Prop :=
+/-- Strict lower bound for a signed residue at a smaller positive coefficient. -/
+def Gap (Q A B : ℕ) : Prop :=
   ∀ y e : ℕ, 0 < y → y < Q → (A*y ≡ e [MOD Q] ∨ A*y+e ≡ 0 [MOD Q]) →
     Q < B*e*y
 
@@ -126,7 +127,7 @@ private theorem lower_aux (f : Frame Q A p r u v X)
         omega
       exact ih _ g.sorted g co hn (by omega) (fun d hd => digits d (List.mem_cons_of_mem _ hd))
 
-private theorem lower (ha : 0 < A) (lt : A < Q) (cop : A.Coprime Q)
+theorem lower (ha : 0 < A) (lt : A < Q) (cop : A.Coprime Q)
     (digits : ∀ d ∈ quotients Q A, d ≤ k) : Gap Q A (k+2) := by
   intro y e hy hyQ h
   apply lower_aux (first lt) cop ha hy hyQ _ digits

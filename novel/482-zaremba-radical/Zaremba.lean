@@ -107,7 +107,7 @@ theorem Stable.bound {q k : ℕ} (h : Stable k q) : Bound q k := by
 #print axioms Stable.bound
 
 
-private theorem act_append (u w : List ℕ) (v : ℕ × ℕ) :
+theorem act_append (u w : List ℕ) (v : ℕ × ℕ) :
     act (u ++ w) v = act u (act w v) := by
   induction u with
   | nil => rfl
@@ -652,7 +652,7 @@ theorem eleven_towers (c j : ℕ) (hc : 1 ≤ c) (ht : c ≤ 56) :
 
 /-! ### Obstruction to replacing the middle of a symmetric fold -/
 
-private theorem linear (C : List ℕ) (x y : ℕ) :
+theorem linear (C : List ℕ) (x y : ℕ) :
     act C (x,y) = (den C*x + (act C (0,1)).1*y, num C*x + (act C (0,1)).2*y) := by
   unfold den num
   induction C with
@@ -662,7 +662,7 @@ private theorem linear (C : List ℕ) (x y : ℕ) :
     congr 1
     ring
 
-private theorem unimodular (C : List ℕ) :
+theorem unimodular (C : List ℕ) :
     den C * (act C (0,1)).2 = num C * (act C (0,1)).1 + 1 ∨
     num C * (act C (0,1)).1 = den C * (act C (0,1)).2 + 1 := by
   unfold den num
@@ -711,7 +711,7 @@ private theorem no_plus {p b : ℕ} {C : List ℕ} (hc : Valid 5 C)
     have := upper (by omega)
     omega
 
-private theorem flip (C : List ℕ) : (act C.reverse (0,1)).1 = num C ∧
+theorem flip (C : List ℕ) : (act C.reverse (0,1)).1 = num C ∧
     (act C.reverse (0,1)).2 = (act C (0,1)).2 := by
   have h := transpose C (0,1) (1,0)
   have h' := transpose C (0,1) (0,1)

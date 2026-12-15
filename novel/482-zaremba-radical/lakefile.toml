@@ -1,6 +1,6 @@
 name = "Zaremba482"
 version = "0.1.0"
-defaultTargets = ["Solution"]
+defaultTargets = ["Solution", "Sharp", "SmallDigitTowers", "SmallDigitAdvance", "SmallDigitGaps", "Gap31"]
 
 [leanOptions]
 autoImplicit = false
@@ -33,6 +33,36 @@ name = "LocalLift"
 name = "Transfer"
 
 [[lean_lib]]
+name = "Asymmetric"
+
+[[lean_lib]]
+name = "Residues"
+
+[[lean_lib]]
+name = "Escape"
+
+[[lean_lib]]
+name = "Switch"
+
+[[lean_lib]]
+name = "Barrier"
+
+[[lean_lib]]
+name = "Windows"
+
+[[lean_lib]]
+name = "Offsets"
+
+[[lean_lib]]
+name = "Moving"
+
+[[lean_lib]]
+name = "Seven"
+
+[[lean_lib]]
+name = "Sharp"
+
+[[lean_lib]]
 name = "SmallDigitTowers"
 
 [[lean_lib]]
@@ -40,3 +70,6 @@ name = "SmallDigitAdvance"
 
 [[lean_lib]]
 name = "SmallDigitGaps"
+
+[[lean_lib]]
+name = "Gap31"

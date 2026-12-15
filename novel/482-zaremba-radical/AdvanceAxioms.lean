@@ -22,3 +22,7 @@ import SmallDigitAdvance
 #print axioms ProofAtlas500.SmallDigitAdvance.schedule_iff
 #print axioms ProofAtlas500.SmallDigitAdvance.mixed_folds
 #print axioms ProofAtlas500.SmallDigitAdvance.stable_mixed
+#print axioms ProofAtlas500.SmallDigitAdvance.seed_7_31
+#print axioms ProofAtlas500.SmallDigitAdvance.seed_7_33
+#print axioms ProofAtlas500.SmallDigitAdvance.seed_11_27
+#print axioms ProofAtlas500.SmallDigitAdvance.seed_11_29

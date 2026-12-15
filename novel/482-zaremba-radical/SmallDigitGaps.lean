@@ -26,7 +26,7 @@ theorem seed_11_27 : Stable 3 (11^27) := by
 theorem stable_7_gaps (c : ℕ) (hc : 3≤c) (hm : c≤33) (ho : c%2=1) :
     Stable 3 (7^c) := by
   by_cases h : c≤29
-  · exact stable_7_expanded c hc h ho
+  · exact stable_7_expanded c hc (by omega) ho
   · have hnew : c=31 ∨ c=33 := by omega
     rcases hnew with rfl | rfl
     · exact seed_7_31
@@ -35,7 +35,7 @@ theorem stable_7_gaps (c : ℕ) (hc : 3≤c) (hm : c≤33) (ho : c%2=1) :
 theorem towers_7_gaps (c j : ℕ) (hc : c%2=1) (hm : c≤33) :
     Bound (7^(c*2^j)) 3 := by
   by_cases h : c≤29
-  · exact towers_7_expanded c j hc h
+  · exact towers_7_expanded c j hc (by omega)
   · rw [pow_mul]
     exact ((stable_7_gaps c (by omega) hm hc).tower j).bound
 
@@ -55,7 +55,7 @@ theorem mixed_7_gaps (c j a : ℕ) (hc : 3≤c) (hm : c≤33) (ho : c%2=1)
 theorem stable_11_gaps (c : ℕ) (hc : 3≤c) (hm : c≤27) (ho : c%2=1) :
     Stable 3 (11^c) := by
   by_cases h : c≤25
-  · exact stable_11_expanded c hc h ho
+  · exact stable_11_expanded c hc (by omega) ho
   · have hnew : c=27 := by omega
     subst c
     exact seed_11_27
@@ -63,7 +63,7 @@ theorem stable_11_gaps (c : ℕ) (hc : 3≤c) (hm : c≤27) (ho : c%2=1) :
 theorem towers_11_gaps (c j : ℕ) (hc : c%2=1) (hm : c≤27) :
     Bound (11^(c*2^j)) 3 := by
   by_cases h : c≤25
-  · exact towers_11_expanded c j hc h
+  · exact towers_11_expanded c j hc (by omega)
   · rw [pow_mul]
     exact ((stable_11_gaps c (by omega) hm hc).tower j).bound
 

@@ -1,0 +1,11 @@
+# Actual prime-power gaps: 7^31 and 11^27
+
+Two stable bound-three seeds independently found December 14:
+- 7^31 = 157775382034845806615042743, numerator 66649521895809312737111256.
+- 11^27 = 13109994191499930367061460371, numerator 5089175881111772803467528371.
+
+The prior exact-head #92 audit on 5bc1ca4a09578680cae01eeef6fa0e10bb048eea passed (run 49300429757). Its contiguous odd-part limits were 29 and 25. The new target extends them to 31 and 27, respectively, for all repeated square towers and the existing mixed two-adic twist interval. Six bound-two witnesses: 7^3, 7^5, 7^9, 7^11, 11^7, 11^11. The small 7^3 and 7^5 cases overlap the existing public bound-two census. At bound two an endpoint-two word is NOT Stable 2: multiplier one creates a three. The explicit scaled fold with multipliers two or three instead preserves bound two indefinitely. No claim of pure squaring at bound two.
+
+Discovery: exact affine Euclidean-cylinder intersection for a random legal prefix with denominator Q near sqrt(N)/(8+uniform_mod_120). Given prefix matrix [[Q,R],[A,S]] of determinant det, y0=(-det*A*N) mod Q (positive representative), x0=(N-R*y0)/Q, solve x=x0-R*j, y=y0+Q*j, 0<y<x. Recursively restrict j to legal Euclid digits d by affine inequalities 0<=x-d*y<y. Recurse on (y,x-d*y); when singleton, execute ordinary Euclid. Final quotient two, gcd one. Signed 128-bit arithmetic used in these input sizes. MT19937-64 seeds 1234 and 3272 produced 7^31 after 32,520 prefixes / 9,541,153 nodes and 11^27 after 110,177 prefixes / 32,381,183 nodes. Another 11^27 numerator was also found. Searches for 7^33 did not succeed within their budgets, not an impossibility proof.
+
+Independent Python and BigInt verified all eight exact quotient lists and gcds. Committed replay tests fold schedules through depth three. Direct Lean checks actual Euclid traces without Mathlib. Tower module imports pinned certified parent and uses general folding identity and Formal Conjectures minimax interface. Each audit must pass at its own head. Komatsu (2005) bound-three odd parts through 11, Math Discoveries (2026-11-29) through 13, and prior #77/#92 credited. No global Zaremba solution or priority claim; limited literature search, no merge or registry action.
