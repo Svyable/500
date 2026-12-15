@@ -99,31 +99,36 @@ private theorem step {a : ℕ} (hm : 3 ≤ m) (ha : 3 ≤ a) (da : a ∣ m)
     unfold r at hy'
     convert hy' using 1; omega
 
-private theorem necessity {S : Set α} (hS : S.Nonempty) (hm : 3 ≤ m)
-    {u : α → ℕ} (hu : ∀ i, 3 ≤ u i ∧ u i ∣ m)
+theorem necessity {S : Set α} (hm : 3 ≤ m)
+    {u : α → ℕ} (hu : ∀ i, 0 < u i ∧ u i ∣ m)
     (ht : ∀ i ∈ S, Tiles (tile m (u i) m) C) (hp : Fundamental C (target m)) :
     ∃ d : ℕ, 0 < d ∧ d < m ∧ ∀ i ∈ S, u i ∣ d := by
-  obtain ⟨a,ha⟩ := hS
-  by_contra bad
-  have forward (x : ℤ) (hx : x ∈ C) : x+m ∈ C := by
-    obtain ⟨j,jl,hj⟩ := step hm (hu a).1 (hu a).2 (ht a ha) x hx
-    have dj (i : α) (hi : i ∈ S) : u i ∣ j :=
-      by_contra fun nd => block (ht i hi) hx jl nd hj
-    have j0 : j = 0 := by_contra fun hn => bad ⟨j,Nat.pos_of_ne_zero hn,jl,dj⟩
-    simpa [point,j0] using hj
-  have d := (hp.2 m).mp (by
-    intro x
-    refine ⟨fun hx => ?_,forward x⟩
-    obtain ⟨z,⟨hz,hz'⟩,_⟩ := ht a ha x
-    have h0 : (m : ℤ) ∈ tile m (u a) m :=
-      Finset.mem_image.mpr ⟨0,Finset.mem_range.mpr (by omega),by simp [point]⟩
-    have e := (ht a ha (x+m+m)).unique
-      ⟨hz,by rw [show x+(m : ℤ)+m-z = x-z+m+m by omega]; exact forward _ (forward _ hz')⟩
-      ⟨h0,by simpa using hx⟩
-    rw [e] at hz'
-    simpa using forward _ hz')
-  have pos : (0 : ℤ) < m := by omega
-  exact (not_lt_of_ge (Int.le_of_dvd pos d)) (lt_mul_of_one_lt_right pos (by omega))
+  by_cases large : ∃ a ∈ S, 3 ≤ u a
+  · obtain ⟨a,ha,largeA⟩ := large
+    by_contra bad
+    have forward (x : ℤ) (hx : x ∈ C) : x+m ∈ C := by
+      obtain ⟨j,jl,hj⟩ := step hm largeA (hu a).2 (ht a ha) x hx
+      have dj (i : α) (hi : i ∈ S) : u i ∣ j :=
+        by_contra fun nd => block (ht i hi) hx jl nd hj
+      have j0 : j = 0 := by_contra fun hn => bad ⟨j,Nat.pos_of_ne_zero hn,jl,dj⟩
+      simpa [point,j0] using hj
+    have d := (hp.2 m).mp (by
+      intro x
+      refine ⟨fun hx => ?_,forward x⟩
+      obtain ⟨z,⟨hz,hz'⟩,_⟩ := ht a ha x
+      have h0 : (m : ℤ) ∈ tile m (u a) m :=
+        Finset.mem_image.mpr ⟨0,Finset.mem_range.mpr (by omega),by simp [point]⟩
+      have e := (ht a ha (x+m+m)).unique
+        ⟨hz,by rw [show x+(m : ℤ)+m-z = x-z+m+m by omega]; exact forward _ (forward _ hz')⟩
+        ⟨h0,by simpa using hx⟩
+      rw [e] at hz'
+      simpa using forward _ hz')
+    have pos : (0 : ℤ) < m := by omega
+    exact (not_lt_of_ge (Int.le_of_dvd pos d)) (lt_mul_of_one_lt_right pos (by omega))
+  · refine ⟨2, by decide, by omega, fun i hi => ?_⟩
+    have h := (hu i).1
+    have h' : ¬ 3 ≤ u i := fun e => large ⟨i,hi,e⟩
+    rcases (show u i = 1 ∨ u i = 2 by omega) with e | e <;> simp [e]
 
 /-- Any finite list of allowed groups can be realized. All tiles simultaneously
 tile with the same lattice. The prescribed least period realizes exactly the
@@ -140,7 +145,7 @@ theorem universality (F : List (Set α)) :
   rw [← h S hs]
   constructor
   · rintro ⟨C,ht,hp⟩
-    exact necessity hs hm hu ht hp
+    exact necessity hm (u := u) (fun i => ⟨by have := (hu i).1; omega, (hu i).2⟩) ht hp
   · rintro ⟨d,hd,hl,hdiv⟩
     exact ⟨witness m d,fun i hi => tiles_mark (by omega)
       (Int.natCast_dvd_natCast.mpr (hdiv i hi)) (Int.natCast_dvd_natCast.mpr (hu i).2)
@@ -175,3 +180,91 @@ theorem minimal_obstruction (n : ℕ) :
 end Atlas426.Newman.Mixed
 
 #print axioms Atlas426.Newman.Mixed.minimal_obstruction
+
+namespace Atlas426.Newman.Mixed
+
+variable {ι : Type*} {m : ℕ}
+
+/-- Common complements whose least period is exactly m(m+1). -/
+def Compatible (m : ℕ) (u : ι → ℕ) (S : Set ι) : Prop :=
+  ∃ C, (∀ i ∈ S, Tiles (tile m (u i) m) C) ∧ Fundamental C (target m)
+
+/-- At most one maximal group per distinct prime divisor. -/
+theorem prime_groups (hm : 3 ≤ m) {u : ι → ℕ}
+    (hu : ∀ i, 0 < u i ∧ u i ∣ m) (S : Set ι) :
+    Compatible m u S ↔ ∃ p ∈ m.primeFactors, ∀ i ∈ S, u i ∣ m / p := by
+  constructor
+  · rintro ⟨C,ht,hp⟩
+    obtain ⟨d,hd,hl,h⟩ := necessity hm hu ht hp
+    let g := Nat.gcd d m
+    have gl : g < m := lt_of_le_of_lt (Nat.le_of_dvd hd (Nat.gcd_dvd_left d m)) hl
+    obtain ⟨k,hk⟩ := Nat.gcd_dvd_right d m
+    change m = g * k at hk
+    have kl : 1 < k := by
+      suffices h : g*1 < g*k from Nat.lt_of_mul_lt_mul_left h
+      rw [Nat.mul_one, ← hk]
+      exact gl
+    obtain ⟨p,pp,pk⟩ := Nat.exists_prime_and_dvd (ne_of_gt kl)
+    have gpdiv : g*p ∣ m := dvd_trans (Nat.mul_dvd_mul_left g pk) (dvd_of_eq hk.symm)
+    refine ⟨p,Nat.mem_primeFactors.mpr ⟨pp,dvd_trans (dvd_mul_left _ _) gpdiv,by omega⟩,?_⟩
+    intro i hi
+    exact dvd_trans (Nat.dvd_gcd (h i hi) (hu i).2) (Nat.dvd_div_iff_mul_dvd
+      (dvd_trans (dvd_mul_left _ _) gpdiv) |>.mpr (by rw [Nat.mul_comm]; exact gpdiv))
+  · rintro ⟨p,hp,h⟩
+    obtain ⟨pp,pm,_⟩ := Nat.mem_primeFactors.mp hp
+    have pos := Nat.div_pos (Nat.le_of_dvd (by omega : 0 < m) pm) pp.pos
+    have lt := Nat.div_lt_self (by omega : 0 < m) pp.one_lt
+    exact ⟨witness m (m / p : ℕ), fun i hi => tiles_mark (by omega)
+      (Int.natCast_dvd_natCast.mpr (h i hi)) (Int.natCast_dvd_natCast.mpr (hu i).2)
+      (dvd_refl _), fundamental (by omega) (by omega)⟩
+
+def Minimal (m : ℕ) (u : ι → ℕ) : Prop :=
+  (∀ j, Compatible m u {i | i ≠ j}) ∧ ¬ Compatible m u Set.univ
+
+/-- Deleting different essential indices must free different primes. -/
+theorem obstruction_bound [Fintype ι] (hm : 3 ≤ m) {u : ι → ℕ}
+    (hu : ∀ i, 0 < u i ∧ u i ∣ m) (h : Minimal m u) :
+    Fintype.card ι ≤ m.primeFactors.card := by
+  have H (j : ι) : ∃ p : ↥m.primeFactors, ∀ i : ι, i ≠ j → u i ∣ m / p.val := by
+    obtain ⟨p,hp,hj⟩ := (prime_groups hm hu _).mp (h.1 j)
+    exact ⟨⟨p,hp⟩,hj⟩
+  let f := fun j => Classical.choose (H j)
+  have hf (j : ι) : ∀ i : ι, i ≠ j → u i ∣ m / (f j).val := Classical.choose_spec (H j)
+  have inj : Function.Injective f := by
+    intro i j e
+    by_contra ne
+    apply h.2
+    refine (prime_groups hm hu _).mpr ⟨(f i).val,(f i).property,fun k _ => ?_⟩
+    by_cases ki : k = i
+    · rw [e]
+      exact hf j k (fun eq => ne (ki.symm.trans eq))
+    · exact hf i k ki
+  simpa using Fintype.card_le_of_injective f inj
+
+/-- One maximal prime power per distinct prime attains the bound for every m ≥ 3. -/
+theorem obstruction_sharp (hm : 3 ≤ m) :
+    ∃ u : ↥m.primeFactors → ℕ, (∀ i, 0 < u i ∧ u i ∣ m) ∧ Minimal m u := by
+  let u := fun p : ↥m.primeFactors => p.val ^ m.factorization p.val
+  have pr (p : ↥m.primeFactors) := (Nat.mem_primeFactors.mp p.property).1
+  have hu (p : ↥m.primeFactors) : 0 < u p ∧ u p ∣ m :=
+    ⟨pow_pos (pr p).pos _, Nat.ordProj_dvd m p.val⟩
+  refine ⟨u,hu,fun j => ?_,?_⟩
+  · refine (prime_groups hm hu _).mpr ⟨j.val,j.property,fun i hij => ?_⟩
+    have dj := (Nat.mem_primeFactors.mp j.property).2.1
+    have cp : Nat.Coprime j.val i.val := (pr j).coprime_iff_not_dvd.mpr (by
+      intro d
+      exact hij (Subtype.ext (((Nat.dvd_prime (pr i)).mp d).resolve_left (pr j).ne_one).symm))
+    exact (Nat.dvd_div_iff_mul_dvd dj).mpr
+      (cp.pow_right _ |>.mul_dvd_of_dvd_of_dvd dj (hu i).2)
+  · intro h
+    obtain ⟨p,hp,hdiv⟩ := (prime_groups hm hu _).mp h
+    obtain ⟨pp,pm,nz⟩ := Nat.mem_primeFactors.mp hp
+    apply Nat.pow_succ_factorization_not_dvd nz pp
+    rw [pow_succ, Nat.mul_comm]
+    exact (Nat.dvd_div_iff_mul_dvd pm).mp (hdiv ⟨p,hp⟩ (Set.mem_univ _))
+
+end Atlas426.Newman.Mixed
+
+#print axioms Atlas426.Newman.Mixed.prime_groups
+#print axioms Atlas426.Newman.Mixed.obstruction_bound
+#print axioms Atlas426.Newman.Mixed.obstruction_sharp
