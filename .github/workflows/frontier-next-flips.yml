@@ -1,0 +1,32 @@
+name: Frontier next flips Dec13
+on:
+  push:
+    paths: ['novel/frontier-next-flips/**', 'novel/e13-4-kleitman/**', '.github/workflows/frontier-next-flips.yml']
+  pull_request:
+    paths: ['novel/frontier-next-flips/**', 'novel/e13-4-kleitman/**', '.github/workflows/frontier-next-flips.yml']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          $HOME/.elan/bin/elan toolchain install leanprover/lean4:v4.36.0
+      - name: Verify exact head
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          bash novel/frontier-next-flips/check.sh
+          python3 novel/e13-4-kleitman/check_e13.py
+          python3 -O novel/e13-4-kleitman/check_e13.py
+          ! grep -nE '\bsorry\b|\badmit\b|native_decide|^axiom' novel/e13-4-kleitman/E13.lean
+          elan run leanprover/lean4:v4.36.0 lean -DwarningAsError=true novel/e13-4-kleitman/E13.lean | tee e13-audit.txt
+          grep -E "E13.e13.*depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\]" e13-audit.txt

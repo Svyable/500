@@ -15,7 +15,7 @@ I sampled legal prefixes with continuant Q near sqrt(N)/12 and previous
 continuant R. I enumerated positive suffix pairs Qx+Ry=N by stepping
 (x,y) by (−R,Q), rejecting any Euclidean quotient above three or final
 digit other than two. The independent Python check reconstructs each
-fraction and checks three square folds. The Lean audit now covers 21
+fraction and checks three square folds. The Lean audit now covers 26
 declarations. Neither search exhaustion nor priority is claimed.
 
 ## Parent record

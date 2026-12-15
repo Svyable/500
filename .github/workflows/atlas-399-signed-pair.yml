@@ -1,0 +1,29 @@
+name: Atlas 399 signed-pair kernel
+on:
+  push:
+    paths:
+      - 'novel/399-signed-pair/**'
+      - '.github/workflows/atlas-399-signed-pair.yml'
+  pull_request:
+    paths:
+      - 'novel/399-signed-pair/**'
+      - '.github/workflows/atlas-399-signed-pair.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install pinned Lean
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Exact-head replay
+        run: |
+          git rev-parse HEAD
+          bash novel/399-signed-pair/check.sh
