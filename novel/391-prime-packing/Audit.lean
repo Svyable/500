@@ -4,6 +4,7 @@ import SkewFormula
 import SkewUpper
 import SkewRun
 import SkewLower
+import Periodic
 import TripleDichotomy
 import FixedOptimum
 import TripleThird
@@ -173,3 +174,14 @@ import Summit
 #print axioms PrimePatterns.Selection.Skew.hook_suffices
 #print axioms PrimePatterns.Selection.Skew.finite_iff_hook
 #print axioms PrimePatterns.Selection.Skew.smallest
+
+#print axioms PrimePatterns.Periodic.repeat_state
+#print axioms PrimePatterns.Periodic.return_cost
+#print axioms PrimePatterns.Periodic.erase_return
+#print axioms PrimePatterns.Periodic.erase_cost
+#print axioms PrimePatterns.Periodic.finite_loss
+#print axioms PrimePatterns.Periodic.witness
+#print axioms PrimePatterns.Periodic.periodic_sum
+#print axioms PrimePatterns.Periodic.necessary
+#print axioms PrimePatterns.Periodic.sharp
+#print axioms PrimePatterns.Periodic.four
