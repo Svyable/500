@@ -36,6 +36,10 @@ Indices in this formulation are $\{\infty\}\cup\mathbb F_p$.
 The [no-lookahead extension](ONLINE.md) removes the initial batch for every
 odd prime. Its proof starts from the empty board.
 
+[Adaptive vetoes](Adaptive.md) allow forbidden permutations in **every round**
+of the same game. In dimension six over characteristic five the player can
+start in any order and then face 79, 7, 3, 1 and 0 bans, respectively.
+
 ## Proof for odd primes
 
 1. [Circulant](Circulant.lean) and [Sieve](Sieve.lean) evaluate the signed
