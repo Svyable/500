@@ -4,9 +4,30 @@ Alignment repo for the [ProofAtlas Top 500 Open Math Problems](https://www.proof
 (LLM-assessed importance ranking; edition ranks fixed) against live proof claims,
 starting with the OpenAI `openai/math` Dec 12, 2026 batch (docs 382–384, commit `0a7d702`).
 
-**Label discipline:** every entry is `CLAIM` until exact-head build + Comparator +
-standard-axiom audit + kernel replay pass. Nothing here is PURE yet. A claim that
-would kill a rank is not a kill until certified.
+**Label discipline:** every *external* entry is `CLAIM` until exact-head build +
+Comparator + standard-axiom audit + kernel replay pass. A claim that would kill
+a rank is not a kill until certified. Merged in-repo results carry their own
+exact labels (below and in each folder); `PURE` is used only where stated, with
+donor/prior-art credit, and a certified sub-result is not a kill of its parent
+rank unless the statements match exactly.
+
+## Certified in-repo results (exact labels)
+
+- **Atlas #426 / v36 #404 · Coven–Meyerowitz T2:** `PURE` as *verified
+  transport* ([novel/426-coven-meyerowitz/](novel/426-coven-meyerowitz/),
+  PRs #138/#167) — donor mathematics and priority are Jitendra Prajapati's;
+  no new proof-priority claim. The least-period classification is in
+  [novel/426-period-spectrum/](novel/426-period-spectrum/).
+- **Erdős–Kleitman `e(13,4) = 7936`:** candidate-novel exact value,
+  unconditional Lean (`E13.e13`, zero sorry/native_decide, standard axioms;
+  [novel/e13-4-kleitman/](novel/e13-4-kleitman/)). `e(14,4) = 15992` is a
+  Lean formalization of the classical Frankl–Kupavskii value, not a new
+  exact value ([novel/e14-4-kleitman/](novel/e14-4-kleitman/)).
+- **Atlas #476 · Rota rank six (vector case):** Lean proof over fields of
+  characteristic other than two and three, including characteristic five
+  ([novel/476-three-marks/](novel/476-three-marks/)); unrestricted
+  characteristics two and three and the general matroid conjecture remain
+  open here.
 
 ## OpenAI Dec 12 batch → ProofAtlas ranks it would kill if certified
 
