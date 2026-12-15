@@ -12,7 +12,7 @@ trap 'rm -rf "$work"' EXIT
 export LEAN_PATH="$work:$(lake env printenv LEAN_PATH)"
 export PATH="$(lake env printenv PATH)"
 lean --version | grep -F 'version 4.36.0,'
-modules=(Dilation Digits Profile Branches Periods Reverse Generator Cofactor Capacity Universal Attainment Spectrum Anchor)
+modules=(Dilation Digits Profile Branches Periods Reverse Generator Cofactor Capacity Universal Attainment Spectrum Anchor Mixed)
 if grep -nE '\b(sorry|admit|sorryAx|native_decide|axiom|unsafe|implemented_by)\b' "$src"/*.lean; then
   exit 1
 fi
@@ -60,6 +60,9 @@ Atlas426.Newman.simultaneous_period_iff
 Atlas426.Newman.shared_card
 Atlas426.Newman.exact_spectrum
 Atlas426.Newman.anchor_period_iff
+Atlas426.Newman.Mixed.failure
+Atlas426.Newman.Mixed.classification
+Atlas426.Newman.Mixed.spectrum
 """.split())
 allowed={'propext','Classical.choice','Quot.sound'}
 for line in Path(sys.argv[1]).read_text().splitlines():
@@ -71,7 +74,7 @@ for line in Path(sys.argv[1]).read_text().splitlines():
         raise SystemExit('Unexpected axiom ' + line)
 if expected:
     raise SystemExit('Missing reports ' + str(expected))
-print('All 36 axiom checks passed')
+print('All 39 axiom checks passed')
 AUDIT
 for module in "${modules[@]}"; do
   LEAN_NUM_THREADS=1 "$(lean --print-prefix)/bin/leanchecker" --verbose "$module"
