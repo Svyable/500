@@ -94,8 +94,53 @@ this period classification.
 
 Run `bash check.sh /path/to/mathlib` with Lean 4.36.0 and Mathlib
 `fc4f59e577feb1a4956671bc04ac18aaaf8cd842` after fetching the imported
-modules' caches. This compiles thirteen modules in a fresh directory,
-checks 36 named axiom reports and replays each module with leanchecker.
+modules' caches. This compiles fourteen modules in a fresh directory,
+checks 39 named axiom reports and replays each module with leanchecker.
 [replay.py](replay.py) separately enumerates complements modulo small
 periods and checks 50,688 tile-pair and period combinations. Lean uses
 none of the enumeration as an assumption.
+
+## Sharp boundary for the anchor test
+
+[Mixed.lean](Mixed.lean) proves `Atlas426.Newman.Mixed.classification`.
+For every cardinality $m\ge2$, the prescribed least period anchor equivalence
+holds for all families, anchors of size $m$ and integers $P$ **if and only if**
+$m$ is a prime power. The forward implication uses the counterexamples below.
+The reverse implication is [anchor_period_iff](Anchor.lean).
+
+Take $m=ab$ with coprime $a,b>1$, and put $r=m+1$. Start with
+$A=\{ri:0\le i<m\}$. Form $B_u$ by moving precisely the points with
+$u\mid i$ forward by $m$, for $u=a,b$. This preserves all residues modulo $m$.
+
+For $A$ and $B_u$ use the same complement
+$$
+C_u=\{x\in\mathbb Z:x\equiv u\,\mathbf{1}_{r\mid x}\pmod m\}.
+$$
+To cover $t$, divisibility of $t$ by $u$ determines whether the tile point in
+$B_u$ moved, since every complement point is divisible by $u$. After subtracting
+that shift, the residue modulo $r$ determines the complement's residue modulo
+$m$, hence the unique index $i$. The same argument uses zero shift for $A$.
+Any period must be divisible by $m$ since at least one of $m,2m$ stays outside
+the exceptional class modulo $r$ after translation. The exceptional class then
+forces divisibility by $r$. Thus each pair with the anchor realizes least period
+$mr$ (`failure`).
+
+Now take any shared complement $C$ and $x\in C$. Cover $x+m$ using $A$.
+A nonzero index $i$ misses at least one divisor $u$ among $a,b$. Then $ri$
+remains in $B_u$, while its zero point moved to $m$. This gives two ways to
+cover $x+m$ using $B_u$. Hence $x+m\in C$. The reverse follows by shifting
+a representation of $x$ forward and applying uniqueness at $x+m$.
+The lattice $m\mathbb Z$ works for all three tiles. A smaller positive
+period $P<m$ would make $rP$ a period and collide with the anchor points
+$0,rP$. Thus the shared least-period spectrum is exactly $\{m\}$ (`spectrum`).
+
+For $m=6$ the three sets are
+
+* $A=\{0,7,14,21,28,35\}$,
+* $B_2=\{6,7,20,21,34,35\}$,
+* $B_3=\{6,7,14,27,28,35\}$.
+
+Modulo 42 the two witnesses are $\{6,12,14,18,24,30,36\}$ and
+$\{6,12,18,21,24,30,36\}$. Period 42 remains an ordinary common period.
+Only the requirement of minimality fails. This concerns the anchor test,
+leaving the Coven–Meyerowitz T2 conjecture (ProofAtlas #404) open.
