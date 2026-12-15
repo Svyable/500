@@ -95,7 +95,7 @@ this period classification.
 Run `bash check.sh /path/to/mathlib` with Lean 4.36.0 and Mathlib
 `fc4f59e577feb1a4956671bc04ac18aaaf8cd842` after fetching the imported
 modules' caches. This compiles fifteen modules in a fresh directory,
-checks 41 named axiom reports and replays each module with leanchecker.
+checks 44 named axiom reports and replays each module with leanchecker.
 [replay.py](replay.py) separately enumerates complements modulo small
 periods and checks 50,688 tile-pair and period combinations. Lean uses
 none of the enumeration as an assumption.
@@ -197,3 +197,33 @@ This separates exact-period compatibility from ordinary common tiling.
 It does not contradict T2 or use the unrestricted T2 proof. For the separate
 verification of Prajapati's T2 theorem see [the transport](../426-coven-meyerowitz/).
 No historical priority claim is made.
+
+## Sharp obstruction size for fixed m
+
+For the shifted tiles $B_u$ above, fix $m\ge 3$ and let every label $u_i$
+be a positive divisor of $m$. The largest size of an inclusion-minimal
+incompatible family at least period $m(m+1)$ is exactly $\omega(m)$,
+the number of distinct prime divisors of $m$. This bound concerns this
+construction. The upper bound for arbitrary integer tiles is a separate question.
+
+In [UniversalPatterns.lean](UniversalPatterns.lean), `prime_groups` gives the
+following test for any index set $S$, including an infinite one.
+
+$$
+S\text{ is compatible}\quad\Longleftrightarrow\quad
+\exists p\mid m\text{ prime},\quad \forall i\in S,\quad u_i\mid m/p.
+$$
+
+Indeed, one selected label at least three suffices for the collision argument.
+If every selected label is one or two, the marker $d=2<m$ works. For any
+valid marker $d$, take $g=\gcd(d,m)<m$ and a prime $p\mid m/g$. Every
+selected label divides $g$, hence divides $m/p$. Conversely $m/p$ is itself
+a marker. Thus a failure can always be witnessed by choosing one violating
+index for each prime.
+
+In a minimal obstruction, each deletion frees a prime. Two deletions freeing
+the same prime would make the full family compatible (`obstruction_bound`).
+Equality holds with labels $p^{v_p(m)}$ for $p\mid m$ (`obstruction_sharp`).
+For example, at $m=60$ the labels $4,3,5$ fail together at least period
+$3660$. Deleting them in turn gives markers $30,20,12$, respectively.
+All three tiles still share the lattice complement $60\mathbb Z$.
