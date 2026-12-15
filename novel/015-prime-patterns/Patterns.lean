@@ -58,7 +58,7 @@ theorem force_residue {x b p : ℕ} (hm : Meets A P r (fun _ _ => b+1))
   have : b + 1 ≤ (misses A x).card := Nat.le_trans (hm p hp a ha he) (card_le_card hs)
   omega
 
-private theorem assign_primes (ha : Admissible H) (hd : Disjoint H T) :
+theorem assign_primes (ha : Admissible H) (hd : Disjoint H T) :
     ∃ (P : Finset ℕ) (r : ℕ → ℕ), Valid H P r ∧ ∀ t ∈ T, ∃ p ∈ P, r p = t := by
   induction T using Finset.induction_on with
   | empty => exact ⟨∅, fun _ => 0, ⟨ha, by simp⟩, by simp⟩

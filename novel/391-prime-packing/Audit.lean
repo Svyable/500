@@ -1,3 +1,10 @@
+import Density
+import Dilation
+import Fifths
+import Spectrum
+import Asymmetric
+import Transfer
+import Shield
 import Threshold
 import Barrier
 import Isolation
@@ -64,3 +71,31 @@ import Summit
 #print axioms PrimePatterns.Selection.subcritical
 #print axioms PrimePatterns.Selection.threshold_iff
 #print axioms PrimePatterns.Selection.prime_test
+#print axioms PrimePatterns.Selection.shield
+#print axioms PrimePatterns.Selection.isolation_block
+#print axioms PrimePatterns.Selection.eventually_contains
+#print axioms PrimePatterns.Selection.weighted_boost
+#print axioms PrimePatterns.Selection.amplify_witness
+#print axioms PrimePatterns.Selection.extract_witness
+#print axioms PrimePatterns.Selection.finite_iff
+#print axioms PrimePatterns.Selection.rainbow_bound
+#print axioms PrimePatterns.Selection.rainbow_iff
+#print axioms PrimePatterns.Selection.gap_iff
+#print axioms PrimePatterns.Selection.gap_prime
+#print axioms PrimePatterns.Selection.strip_ok
+#print axioms PrimePatterns.Selection.strip_cost
+#print axioms PrimePatterns.Selection.asymmetric
+#print axioms PrimePatterns.Selection.strip_bound
+#print axioms PrimePatterns.Selection.rail_size
+#print axioms PrimePatterns.Selection.rail_cost
+#print axioms PrimePatterns.Selection.rail_ok
+#print axioms PrimePatterns.Selection.skew_lower
+#print axioms PrimePatterns.Selection.skew_upper
+#print axioms PrimePatterns.Selection.two_fifths_iff
+#print axioms PrimePatterns.Selection.carry
+#print axioms PrimePatterns.Selection.make_admissible
+#print axioms PrimePatterns.Selection.remove_scale
+#print axioms PrimePatterns.Selection.dilation_iff
+#print axioms PrimePatterns.Selection.slide
+#print axioms PrimePatterns.Selection.uniform_margin
+#print axioms PrimePatterns.Selection.interval_iff
