@@ -1,0 +1,84 @@
+# Frontier attack and reranking — 2026-12-13
+
+Scope: additional research after #51/#52. Written and exact finite/computational results only unless a prior exact proof is explicitly identified. No priority claim. No existing Palomar snapshot changed, no merge or registration.
+
+## A. Online Rota: exact local ring boundary, and higher cancellation depth
+
+Sources: #40 (dadd99a6cfc919597643877a1d0997d4ebc90d0e), #55, Bollen–Draisma arXiv:1312.5953, Ercan arXiv:2612.11136. Define OnlineRota_n(R) for a nonzero commutative unital ring R using n ordered bases of the free module R^n, each permuted irrevocably upon arrival.
+
+**Theorem (written).** For n>=2, OnlineRota_n(R) iff R is local and its residue field has OnlineRota_n. Sufficiency is the reduction/lifting strategy in #51. Necessity for nonlocal R: pick distinct maximal ideals m1,m2 and t in R with t=0 mod m1, t=1 mod m2 (CRT). Give n-1 copies of the standard basis. If any partial column repeats a vector, it is already impossible to complete it. Otherwise every column lacks precisely one coordinate vector; the missing coordinates form a permutation (each coordinate was used n-1 times). Give the last basis with matrix E12(t) E21(-t) E12(t), where Eij(t)=I+t e_ij. This is invertible over R; mod m1 it is identity, mod m2 it is a signed transposition of two basis vectors. For a column missing either of those coordinates, no single vector label can fill it in both residue fields. This defeats even adaptive strategies and only needs two distinct maximal ideals, regardless of characteristic. For local R, if its game is winning, an adaptive residue-field opponent can be simulated by lifting each arriving invertible matrix entrywise; the lift is invertible since its determinant is a unit. The winning R moves project to a winning residue-field strategy. Consequently in rank p+1 and odd prime residue characteristic p, locality is necessary and sufficient. For n=1 nonlocal rings also win, so the rank restriction is essential.
+
+**Higher cancellation support (written).** Let w be a nonzero weight on a finite set of distinct words (including permutations), valued in an additive abelian group. Suppose every slice obtained by fixing at most t positions has sum zero, including the empty slice. Then |supp w|>=2^(t+1). At t=0 zero total implies two nonzero terms. At t>0 choose a coordinate distinguishing two nonzero words (nonzero zero-total implies at least two); each of two resulting nonempty support slices inherits cancellation through depth t-1 and induction applies. Sharp on permutations of n>=2(t+1): take disjoint swaps on t+1 pairs, weight a swap-subset by (-1)^parity times any nonzero element. At most t fixed coordinates touch at most t pairs, leaving one swap free, hence cancellation. All 2^(t+1) weights are nonzero. This extends the abstract cancellation lemma of #55. The score-specific bridge at t=1 follows for flat B (B_xi (B^-1)_ix=1 for all x,i) by the one_mark formula in TwoMoment.lean: fixing r(i)=x is exactly multiplying that column's second-row matrix by the rank-one projector mask before freezing. Partitioning by r as in sum_couple gives slice sum det(B)*M*(1-B_xi Y_ix)=0. Then at least four viable second moves, allowing three vetoes in this flat subcase. General all-B four-support bound remains open. #55's universal single veto is not a universal three-veto theorem.
+
+## B. Trifference: retune the genuine exponential-rate program, isolate the finite gap
+
+Source: #54, novel/399-walsh-tilt/CenteredKernel.lean retuning_margins; the PR credits Girardi–Della Fiore–Lami–Dalai (zenodo.org/records/25136973) for the original rate, and says its footnote reports a stronger rate without proof. Do not claim priority or that this beats that footnote; full end-to-end analytic composition still missing.
+
+Let beta=2(11/43+(11/43)^3/3)=124696/238521<log(27/16), via log((1+x)/(1-x))=2 sum x^(2j+1)/(2j+1) for x=11/43. Choose L=524, t=631/500000000, delta=1/800000000 (1.25e-9). With u=2Lt, v=4Lt, w=2t+v/2+v^2/8, all six strict inequalities from the existing retuning_margins remain true, checked by exact rational arithmetic:
+delta<t/2, u<1/2, w<1/2,
+3delta<((1/4-242/1000-u/8)L-41/10)t,
+2delta<2beta*t/L-t^2-t^4/2,
+2delta<beta*t-v^2/16-w^2/8.
+This is a 25% improvement of #54's 1e-9 scalar retuning, not a certified exponential-rate theorem. Full signed tensor bridge and quantitative external proof audit remain mandatory.
+
+Finite side: #52 gives a compiled candidate threshold n>=73 from the existing finite moment bound. Using published T(9)=27 (Kurz, arXiv:2310.13563) and the standard shortening recurrence T(n)<=floor(3T(n-1)/2), integer recursion proves the same strict leading envelope through n=67 (including n=1..9 using the known small values). Exactly lengths 68..72 escape these two arguments. If T(10)<=39, rather than the known upper bound 40, the same exact floor recurrence closes all five and hence all n>=1. The proof uses n*(B_n*2^n)^2<32*3^(2n) with B_n the integer recurrence bounds. We do NOT prove T(10)<=39 here; this isolates a single finite flip. For 40-word codes each coordinate must have counts (13,13,14), by T(9)<=27. This is a structural SAT/ILP restriction, not a proof of nonexistence. Existing Palomar n>=768 snapshot unchanged.
+
+## C. Atlas 391: exact simultaneous resilience of twin and cousin patterns
+
+Source #56 universal resilient testing sequence. For finite admissible U of k integers, let tau_g(U) be the minimum deletions to remove all pairs of difference g. Then
+
+max_{admissible |U|=k} min(tau_2(U),tau_4(U)) = floor(2k/5).
+
+Proof: admissibility mod 2 makes all offsets the same parity. Write U=2V+b. Mod 3, V misses a residue; thus its sorted allowed integers lie in a repeating sequence with successive differences 1,2. The graph on U with edges of gap 2 or 4 is a disjoint union of paths with alternating gap 2 and gap 4. Skipping an allowed vertex gives gap >=6, so no extra graph edges. Each individual gap graph is a matching, so its deletion number equals its edge count. Modulo 5, a run starting with gap 2 of six vertices has relative offsets 0,2,6,8,12,14, covering all residues mod 5; a run starting with gap 4 of seven vertices has 0,4,6,10,12,16,18, also covering all. Hence components have at most five vertices if starting gap 2 and at most six if starting gap 4. For each path of v vertices with e2 gap-2 and e4 gap-4 edges, check 3 e2+2 e4<=2v (the tight types include five vertices, four starting with gap 2, and six starting with gap 4). Sum to get 3 tau2+2 tau4<=2k. Thus min<=floor(2k/5).
+
+Attainment: use floor(k/5) copies of {0,2,6,8,12}, plus a prefix of this block for the remainder. Each block is admissible; translate by distinct multiples of the primorial through max(k,5), with spacing >16, so no cross edges and admissibility persists for every prime <=k (the entire union uses a subset of the base block residues), while p>k is automatic. For residual r=0..4 the prefix attains min=floor(2r/5) (for r=3,4 there is at least one of each type). This proves the exact result for all k, including k=0. It bounds simultaneous test-sequence resilience; it does not prove prime pairs of either gap. Compare with existing #56 general universal sequence, which is not the same extremal problem.
+
+## D. Erdős 514: lower order of maximum-modulus obstruction from four to three
+
+Source #100–#102 in Svyable/erdos-514. Their order-four witness gives a sharp width-2pi annulus barrier. This is a new written order-three candidate, independent of the earlier proof details. Let omega=exp(2pi i/3), phi_j=2pi*j/3, j=0,1,2, and
+
+F(z)=exp(z^3) product_{j=0}^2 (1+sin(omega^(-j) z+phi_j)).
+
+For |z|=r, pick nearest peak ray omega^j; write omega^(-j)z=x+iy, x>=r/2. Then Re(z^3)=x^3-3xy^2 <=r^3-(3/2)r y^2. The sum of the absolute imaginary parts of the other two rotated arguments is <=sqrt(3)x+|y|<=sqrt(3)r+|y|. Since |1+sin(u+iv)|<=2 exp(|v|), M_F(r)<=8 exp(r^3+sqrt(3)r+2/(3r)) by completing the square.
+
+On the three rays, sum_j sin(r+phi_j)=0, so at least one central factor >=1. The two noncentral factors have imaginary magnitudes sqrt(3)r/2, and |1+sin(u+iv)|>=sinh(|v|)-1>=exp(|v|)/4 for r>=3. Thus M_F(r)>=exp(r^3+sqrt(3)r)/16. The upper and lower bounds show order exactly 3.
+
+For r+phi_j=3pi/2 mod 2pi, within sector j the central factor is 1-cos(x+iy-r); its modulus is <=|x+iy-r|^2 exp(|y|)/2<=y^2 exp(|y|). The first inequality follows from 1-cos u=2 sin(u/2)^2 and integration of cos; the second from |w-r|^2=2r*y^2/(r+x)<=2y^2. Consequently
+|F(z)|/M_F(r) <=64 y^2 exp(-(3/2)r y^2+2|y|) <=64/r (r>=3),
+using 2|y|<=r*y^2/2+2/r and sup_{s>=0} s exp(-r s)=1/(er).
+
+At sector boundaries Re(z^3)=-r^3 and the ratio tends uniformly to zero; in fact the whole angular transition band |arg(omega^(-j)z)|>=pi/4 within the sector has Re(z^3)<=-r^3/sqrt(2), so the ratio there is exponentially small. A continuous escaping path that maintains any fixed positive fraction must eventually remain in one open sector and must cross arbitrarily large bad radii in it, a contradiction. More strongly, for any R sufficiently large, choose a bad radius r_j in [R,R+2pi] for each sector. Form a continuous radial barrier h(angle) with h=r_j away from angular transition bands and interpolate between adjacent r_j within the bands; every point on this barrier has ratio <=64/R for sufficiently large R. A preconnected set meeting radii <=R and >=R+2pi meets the barrier: define a continuous signed radial separator on the annulus/exterior, extending to a negative value inside R (e.g. use a radial cutoff near 0). IVT on a preconnected set gives a zero. Thus the order-three witness has the same uniform width-2pi property with O(1/R) decay. The width is sharp for this witness: for any fixed W<2pi, choose intervals of length W centered between consecutive bad radii on one fixed ray; the central factor is uniformly >=1-cos((2pi-W)/2)>0 while the other factors satisfy the ray lower bound, and M_F has the upper bound already proved. Hence a uniform positive fraction survives on arbitrarily distant connected radial segments of any shorter width. This concerns fixed fractions of maximum modulus only, not #514's power comparison or escape length. Next: formalize complex trigonometry and the three-sector separator in Lean; seek order <=2 separately.
+
+## E. Erdős 460: reduce full divergence to a uniform subroot prefix
+
+Source Svyable/erdos-460 #259 (polylog prefix and compatible gains), #260 (weighted prime charges), #261 (two-sided prime sandwich). For G_n([X,n)) the selected reciprocal cost, Q the prime/unit-mark cost, P=pi(floor sqrt(n)), #261 gives Q-4P/n<=G<=Q+P/X.
+
+Use the classical Brun–Titchmarsh interval bound A(t)=#{prime p : n-t<=p<n} <=2t/log t for t>1 (modulus one, integer endpoint rounding O(1) harmless). Partial summation gives uniformly for X tending to infinity:
+Q([X,n)) <= 2/log n + 2 log(log n/log X) + O(1/X).
+The unit contributes at most 1/(n-1). With X=ceil(sqrt(n)/(log n)^a) for any fixed 0<=a<1, Chebyshev's bound P=O(sqrt(n)/log n) makes P/X=o(1). Therefore
+0<=G_n([X,n))<=2 log 2+o(1).
+Uniform in the endpoint n, not just in density or along the CRT family. Full S(n)->infinity iff the actual prefix through offsets <X tends to infinity, and a bounded-cost subsequence exists iff a bounded-prefix subsequence exists. For any fixed exponent alpha>=1/2 the same calculation gives 2log(1/alpha)+o(1) when alpha<=1. This is an analytic written bridge, not Lean and not a divergence theorem. Its own remaining issue is formal Brun–Titchmarsh and partial summation. In particular, #259's all-polylogarithmic bounded prefixes plus #261 and this argument isolate the decisive middle band between log(n)^A and sqrt(n)/(log n)^a. No assertion of pointwise prime lower bounds in these windows.
+
+## F. Erdős 650: amplify a strict-slack deficient window
+
+Source #45 f1e9dfc, P17 (17 labels/16 marks, N=253*63!+1 and max label <N). Let any finite integer window (x,x+3N) have label set A with max A<N, and g marks. For any t choose pairwise coprime integers k_i=1+(M+i)P with P divisible by lcm(A) and every prime <=t, and M so large k_i>max A and max_i k_i*max A <= min_i k_i*N. Pairwise coprimality follows because any common prime divides i-j and hence P, but each k_i is 1 mod P. Set N'=max_i k_i*max A. CRT imposes x' = k_i*x mod k_i*lcm(A) for every i: the moduli pairwise gcd lcm(A), residues agree there. Choose positive x'. All labels k_i*a are distinct, by k_i>max A and pairwise coprimality. Each group's marks in (x',x'+3N') are a translated subset of its scaled original mark set, because the new length is no larger than 3k_i N. Thus t|A| labels have at most tg marks. Applied to P17, f3(17t)<=16t for all t>=1. For m=17t+r, add r arbitrary unused labels (choose M so N' is huge): matching size increases by at most r. Hence f3(m)<=m-floor(m/17). This is weaker asymptotically than the written tensor-product lane of #45/related PRs, but is an explicit elementary uniform linear bound for every finite size. No claim of f3(14..16) or solving the original 2N problem. Exact CRT quotient replay for t=1..8 attached.
+
+## G. e(14,4): conditional finite-deficit stability, prior art correction
+
+Frankl–Kupavskii, arXiv:1701.04107v2 Theorem 1 gives e(14,4)=15992; #53 corrects the priority. Equality proofs in #51/#52 remain to be certified. Suppose a no-four-matching family F on 14 points omits at most 34 four-sets and has size >=15949. Any two disjoint triples leave 8 points; there are 35 complementary pairs of 4-sets there, disjoint as pairs of potential missing sets. To avoid a 4-matching, at least one 4-set in each pair must be missing, contradiction. Also no set of size <=2 can occur: select 12 outside points; partitions into three 4-sets number 5775, each individual 4-set belongs to 35 partitions, so at least 165 missing 4-sets would be necessary. Hence all sets have size >=3 and the triple layer is intersecting. The number of sets of size >=4 is 15914, so >=35 triples occur. Hilton–Milner's bound on a nontrivial intersecting triple family on 14 points is binom(13,2)-binom(10,2)+1=34. Thus all triples share a point v, F subset of the known extremizer P_v. This is a written conditional stability theorem; eliminating the 34-missing-four-sets assumption (or constructing counterexamples) is the next flip. #52 has computational equality for both n=13,14; exact kernel closure still required.
+
+## H. Remaining frontiers and barriers (not new theorems)
+
+- Contact extension: #50 exact local maximum, #52 written total-incidence budget. Formalize cost theorem and use incidence to control density of high-degree masks globally; sparse equality blocks do not give a large global code.
+- #517 #90: imaginary-slope extraction gives slopes, not bounded nonlinear error on a fixed log disk. Its exp(exp(z)-1) counterexample defeats using infinite order alone. Need global zero-density plus finite-fiber factorization in the extraction. No new resolution in this pass.
+- #426 #39/#46: necessity of primary spectrum and period uses T1; sufficiency uses T2. Recent Prajapati arXiv:2609.22280 claims unrestricted T2 with a Lean proof; Kiss et al. arXiv:2611.13593 explicitly treat recent proofs as proposed solutions. Keep unrestricted donor-dependent theorem separate from classical <=2-prime-cardinality result. Audit exact donor statement and source/axioms before registry; no new T2 proof.
+- #650 #37 certified through 13; #68 computational 14 packets; kernel coverage and actual-window adapter remain. The new amplification does not close these.
+- #339 #47 computational exact full-LP 25-point result; written reduction and large certificate checker still need end-to-end Lean and priority audit.
+- #1168 #69 necessary degree profile for witness colorings; cannot infer ZFC full conclusion from localization or large degrees alone. Keep mixed conditional/local ZFC verified package labeled accurately.
+- #1218, #855, #936: conditional dependency remains; #1005 classical license barrier; no new unconditional resolution in this pass.
+
+## Reranking
+
+Mathematical research priority: (1) Rota (online/locality/veto), (2) trifference exponential retuning (analytic composition), (3) #460 (uniform middle band), (4) #391 (simultaneous resilience and universal tester), (5) #514 (order three barrier), (6) #650 (14–16 first failure), (7) contact extensions, (8) #426, (9) #517, (10) e13/e14 equality/stability (known e14 value), (11) #339, (12) #1168.
+
+Submission priority separate: preserve immutable trifference n>=768 package if filing now; package original exact online Rota #40 and #391 #56 next; upgrade #514 if width/obstruction independently verified; #650 through 13 plus 17/16 upper witness; #460 exchange/prefix and prime sandwich; contact #50. Do not submit these fresh written results as kernel certified. No submission initiated.
