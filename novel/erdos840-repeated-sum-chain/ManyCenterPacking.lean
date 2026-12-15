@@ -107,13 +107,13 @@ theorem pairCount_formula (n : Nat) : pairCount n = n * (n - 1) / 2 := by
     induction n with
     | zero => rfl
     | succ n ih =>
-      simp only [pairCount, Nat.succ_eq_add_one, Nat.mul_add, Nat.add_mul, Nat.one_mul, Nat.mul_one]
+      simp only [pairCount, Nat.mul_add, Nat.add_mul, Nat.one_mul, Nat.mul_one]
       omega
   cases n with
   | zero => rfl
   | succ n =>
-    simp only [Nat.succ_sub_one, Nat.succ_eq_add_one, Nat.add_mul, Nat.one_mul]
-    simp only [Nat.succ_eq_add_one, Nat.add_mul, Nat.mul_add, Nat.one_mul, Nat.mul_one] at hsq
+    simp only [Nat.succ_sub_one, Nat.add_mul, Nat.one_mul]
+    simp only [Nat.add_mul, Nat.mul_add, Nat.one_mul, Nat.mul_one] at hsq
     omega
 
 theorem incidence_cons_row (x : Int) (xs rs : List Int) (p : Int → Int → Bool) :
