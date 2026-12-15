@@ -56,12 +56,12 @@ theorem mask_mul {T : Type*} (X M : Matrix (Fin n) (Fin n) K)
   ext i k
   rw [Matrix.mul_apply]
   by_cases e : r i = b k
-  · simp only [mask, if_pos e, Matrix.mul_apply]
+  · simp only [mask, ite_eq_left e, Matrix.mul_apply]
     refine Finset.sum_congr rfl fun j _ => ?_
     by_cases z : M j k = 0
     · simp [z]
     · simp [e.trans (h j k z).symm]
-  · simp only [mask, if_neg e]
+  · simp only [mask, ite_eq_right e]
     symm
     refine Finset.sum_eq_zero fun j _ => ?_
     by_cases z : M j k = 0
