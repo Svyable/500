@@ -109,8 +109,8 @@ private theorem transfer (d e : Cell) (t x y : ℤ) :
         simp [u,eq]
     have he : row e.1 ∣ F d e t x ↔ row e.1 ∣ F d e t y := by
       unfold F
-      rw [reduce _ _ (hr _).1,reduce _ _ (hr _).1,Int.dvd_sub_left (dv _ _),
-        Int.dvd_sub_left (dv _ _)]
+      rw [reduce _ _ (hr _).1,reduce _ _ (hr _).1,dvd_sub_iff_right (dv _ _),
+        dvd_sub_iff_right (dv _ _)]
       apply dvd_iff_dvd_of_dvd_sub
       convert dvd_neg.mpr hu using 1
       ring
@@ -169,10 +169,12 @@ private theorem row_dvd (i : Row) (x : ℤ) : row i ∣ x % 3990 ↔ row i ∣ x
   unfold row; split <;> omega
 
 private theorem col_dvd (j : Col) (x : ℤ) : col j ∣ x % 3990 ↔ col j ∣ x := by
-  by_cases h0 : j = 0 <;> by_cases h1 : j = 1 <;> simp only [col,h0,h1,ite_true,ite_false] <;> omega
+  have h : ∀ j : Col, col j ∣ (3990 : ℤ) := by decide
+  rw [Int.emod_def,dvd_sub_iff_right (dvd_mul_of_dvd_left (h j) _)]
 
 -- If both conditional divisibilities hold, a coprime dilation takes a
 -- tile difference onto x-y modulo the prescribed period.
+set_option maxHeartbeats 4000000 in
 private theorem collide {C : Set ℤ} (hp : Fundamental C 15924090)
     (e : Cell) (ht : Tiles (tile e) C) {x y : ℤ} (hx : x ∈ C) (hy : y ∈ C)
     (hr : row e.1 ∣ x-y → 13 ∣ x-y) (hc : col e.2 ∣ x-y → 307 ∣ x-y) :
