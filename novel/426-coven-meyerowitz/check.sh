@@ -42,7 +42,7 @@ cp "$here/AtlasUniqueCover.lean" "$here/Atlas426.lean" .
 lake env lean -o .lake/build/lib/lean/AtlasUniqueCover.olean AtlasUniqueCover.lean 2>&1 | tee atlas-cover.log
 lake env lean -o .lake/build/lib/lean/Atlas426.olean Atlas426.lean 2>&1 | tee atlas-endpoint.log
 # Test a prescribed finite patch, its sharpness family and the Atlas corollary.
-for m in IntegerWindow WindowLower Atlas404; do
+for m in IntegerWindow WindowLower Atlas404 Sharp; do
   cp "$here/$m.lean" .
   lake env lean -o ".lake/build/lib/lean/$m.olean" "$m.lean" 2>&1 | tee "$m.log"
 done
@@ -59,10 +59,12 @@ window = ["rational_extension", "boolean_rigidity", "unique_patch_extension",
           "tiling_iff_patch", "linear_test", "simultaneous", "linear_test_sharp"]
 lower = ["tileable", "local_pairs", "quadratic_obstruction"]
 atlas = ["finite_window_T2", "atlas404"]
+sharp = ["mass_identity", "multiplicity_iff", "common_iff", "common_sharp", "atlas404_indexed"]
 for file, decl in ([("atlas-cover.log", "Atlas426." + d) for d in cover] +
                    [("atlas-endpoint.log", "Atlas426." + d) for d in endpoint] +
                    [("IntegerWindow.log", "Atlas426.Window." + d) for d in window] +
                    [("WindowLower.log", "Atlas426.WindowLower." + d) for d in lower] +
+                   [("Sharp.log", "Atlas426.Window." + d) for d in sharp] +
                    [("Atlas404.log", "Atlas426.Window." + d) for d in atlas]):
     s = Path(file).read_text()
     m = re.search(r"'" + re.escape(decl) + r"' depends on axioms:\s*\[([^\]]*)\]", s)

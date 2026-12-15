@@ -63,3 +63,33 @@ The global implication is due to [Jitendra Prajapati](https://arxiv.org/abs/2609
 ## Verification
 
 Run `bash novel/426-coven-meyerowitz/check.sh /path/to/fresh/pinned/donor` with the [pinned source and Mathlib cache](README.md). It rebuilds the T2 closure, the finite results and both T2 endpoints, checks their axiom reports, and runs [check_window.py](check_window.py). The Python program separately tests all 174,762 normalized positive-diameter masks paired with binary initial words through diameter 9, and verifies thirteen instances of the obstruction. These computations are independent checks. Neither is used as a proof premise.
+
+## Exact Atlas endpoint and optimal equal-size test
+
+[ProofAtlas #404](https://www.proofatlas.ai/open-problems/) asks for T2 necessity.
+In Sharp.lean, `atlas404_indexed` quantifies over every positive length m,
+every injective list of primes and every list of positive exponents.
+It uses the actual integer representation relation. A family of length
+zero is excluded, as its product would give Φ₁ = X − 1, which cannot
+divide a nonempty mask with positive value at 1. The proof transports
+Jitendra Prajapati's unrestricted necessity theorem through the finite
+window argument. This is a verification of prior work.
+
+For a fixed tiling F ⊕ B = ℤ, put D = max F − min F. For any finite
+signed set G, write c(t) for the number of pairs in G × B summing to t.
+Double counting gives
+
+    ∑_{a ∈ F} c(t − a) = |G|.
+
+Indeed, each b in G contributes the unique representation of t − b by
+F and B. Hence c is identically r if and only if |G| = r|F| and c
+equals r on any one run of D consecutive sites. Subtract r from c.
+The resulting homogeneous equation propagates the run of zeros at
+both endpoints, since the coefficients at min F and max F are one.
+The statement includes D = 0. No period or diameter of G enters.
+
+For r = 1 this tests the same complement exactly. At every D ≥ 1,
+take F = {0,…,D}, B = (D+1)ℤ, and G = {−1,1,…,D}. The cardinalities
+agree, and 1 through D−1 have unique representations. Zero has none.
+Thus D is optimal for consecutive samples with known cardinality.
+The counting and sharpness arguments use no global T2 theorem.
