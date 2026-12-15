@@ -1,0 +1,50 @@
+name: Atlas 498 Ramsey R(5,5) checker
+on:
+  push:
+    paths:
+      - 'novel/498-ramsey-r55/**'
+      - '.github/workflows/ramsey498.yml'
+  pull_request:
+    paths:
+      - 'novel/498-ramsey-r55/**'
+      - '.github/workflows/ramsey498.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Confirm exact head
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git rev-parse HEAD
+      - name: Independent certificate checker
+        run: |
+          set -euo pipefail
+          python3 novel/498-ramsey-r55/check_ramsey498.py
+          python3 -O novel/498-ramsey-r55/check_ramsey498.py
+      - name: Install pinned Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Lean kernel and axiom audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd novel/498-ramsey-r55
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' Ramsey498.lean Main.lean Chunk*.lean; then exit 1; fi
+          lean +leanprover/lean4:v4.36.0 --version
+          lean +leanprover/lean4:v4.36.0 -DwarningAsError=true -o Ramsey498.olean Ramsey498.lean | tee audit.txt
+          ls Chunk*.lean | xargs -P 4 -I{} sh -c \
+            'LEAN_PATH=. lean +leanprover/lean4:v4.36.0 -DwarningAsError=true -o $(basename {} .lean).olean {}' \
+            | tee -a audit.txt
+          LEAN_PATH=. lean +leanprover/lean4:v4.36.0 -DwarningAsError=true Main.lean | tee -a audit.txt
+          grep -E "depends on axioms|does not depend on any axioms" audit.txt
+          if grep -E "depends on axioms" audit.txt | grep -vE '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]'; then exit 1; fi
