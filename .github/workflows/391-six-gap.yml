@@ -1,0 +1,59 @@
+name: Atlas 391 six-gap exact resilience
+on:
+  pull_request:
+    paths:
+      - 'novel/391-gap-resilience/SixGap.lean'
+      - 'novel/391-gap-resilience/six_gap_replay.py'
+      - '.github/workflows/391-six-gap.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.HEAD_SHA }}
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: 0df444a360eaa60ab8c11dca51a86af692955474
+          path: mathlib-pinned
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.33.1
+      - name: Compile and audit exact theorem
+        working-directory: mathlib-pinned
+        run: |
+          set -euo pipefail
+          f=../novel/391-gap-resilience/SixGap.lean
+          test "$(git rev-parse HEAD)" = 0df444a360eaa60ab8c11dca51a86af692955474
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant)[[:space:]]' "$f"; then exit 1; fi
+          mapfile -t modules < <(awk '/^import Mathlib\./{print $2}' "$f")
+          lake exe cache get "${modules[@]}"
+          lake env lean --version | grep -F 'version 4.33.1'
+          lake env lean -DwarningAsError=true "$f" | tee /tmp/six-gap-audit.txt
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", Path("/tmp/six-gap-audit.txt").read_text())
+          expected = {"SixGapResilience.wheel_bound","SixGapResilience.upper","SixGapResilience.attained","SixGapResilience.sharp_six"}
+          assert len(rows) == len(expected) and {n for n,_ in rows} == expected, rows
+          for n,a in rows:
+              assert {x.strip() for x in a.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"}, (n,a)
+          print("SIX_GAP_EXIT=0",len(rows),"standard-axiom audits")
+          PY
+      - name: Independent arithmetic replay
+        run: |
+          python3 novel/391-gap-resilience/six_gap_replay.py
+          python3 -O novel/391-gap-resilience/six_gap_replay.py
