@@ -22,6 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -42,8 +43,10 @@ jobs:
         shell: bash
         env:
           TMPDIR: ${{ runner.temp }}
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           git rev-parse HEAD
           bash novel/426-spectral-complements/check.sh donor-cm 2>&1 | tee spectral-replay.log
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

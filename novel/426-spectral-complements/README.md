@@ -36,3 +36,19 @@ Local fresh donor checkout at 46d697305f341e62fa11aa3f5deee20bbf3e4914; Lean 4.2
 The donor license explicitly covers the manuscript, not the Lean files; donor sources are downloaded at their public pinned commit for replay, not vendored or relicensed. No Palomar/FC submission or novelty claim.
 
 Run `bash novel/426-spectral-complements/check.sh /path/to/fresh/pinned/donor` after fetching the pinned Mathlib cache.
+
+## Stacked extension: optimal common-complement periods
+
+**Status: proof candidate, pending local/CI replay for this new module.** The parent spectral-classification PR #39 passed exact-head CI (49156562134). This extension does not reset that green branch.
+
+For a normalized finite tile A define L(A)=lcm(Spectrum A), with lcm(empty)=1. For every positive period N of any exact complement, every primary order divides N. A key point is that the period need not exceed the tile support: take two consecutive large multiples (L+1)N and (L+2)N, where here L is the maximal element of the normalized tile. Primary allocation in the two cyclic quotients shows each primary order divides both multiples, hence their difference N. This avoids a collision-free-period assumption in the final necessity statement.
+
+Conversely, if A is a tile and L(A) divides N, use T1 and T2 to construct the standard complement at that exact period. For an arbitrary nonempty family of signed finite integer tiles (anchor B), a common N-periodic literal complement exists iff each tile tiles individually, all primary spectra agree with B, and L(B) divides N. In particular, if any common complement exists, the minimum attainable positive period is exactly L(B). This is an existence classification of periods, not a claim that every complement has least period L(B).
+
+The 13 candidate declarations in AtlasSpectralPeriod.lean include the two main literal endpoints `literal_common_period_iff` and `literal_common_optimal_period`. The pinned verification script rebuilds the full spectral stack and checks all thirteen additional axiom reports, with warnings treated as errors. No sorry placeholders are present in the candidate source; this is NOT evidence of successful compilation. Local verification was initiated but the device was substantially slowed; until a completed replay is available, this branch must not be labeled certified or merged.
+
+## Kill test for a stronger period-only invariant (written argument, not Lean-certified here)
+
+A={0,1,4,5} and B={0,2,4,6} each tile with an 8-periodic complement: respectively residues {0,2} and {0,1} modulo 8. Their mask polynomials factor as (1+X)(1+X^4) and (1+X^2)(1+X^4), so their primary spectra are {2,8} and {4,8}, with the same LCM 8. They cannot share a complement: if c were shared, set d(t)=c(t)+c(t-4). Then d(t)+d(t-1)=1 and d(t)+d(t-2)=1 for every t. The first implies d(t)=d(t-2), so the second forces 2d(t)=1, impossible for integer d. Equal optimal periods therefore cannot replace equality of full spectra. This is a separate proposed Lean boundary probe.
+
+All donor credits and prior-art caveats from the parent remain unchanged.
