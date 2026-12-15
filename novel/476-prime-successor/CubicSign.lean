@@ -1,4 +1,3 @@
-/-! Earlier factor-48 signed bound retained beside the stronger result in Cubic. -/
 import Quadratic
 
 namespace PrimeRota.Two
