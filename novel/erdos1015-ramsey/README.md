@@ -68,6 +68,68 @@ right side is at most $\frac34(t^2+t)16^t\le t^2 16^t$ for $t\ge3$.
 The theorems are `erdos_1015_adaptive`, `erdos_1015_sixteen` and
 `onset_sixteen`.
 
+## When does the formula start at the diagonal?
+
+[Diagonal.lean](Diagonal.lean) proves the classification for $t\ge3$
+
+$$
+H(t)=D\quad\Longleftrightarrow\quad t=3.
+$$
+
+[Moon.lean](Moon.lean) proves Moon's triangle result, including the
+eight-vertex step giving two disjoint monochromatic triangles. Thus $H(3)=6$
+and $f(3,n)$ equals $n$ below six and $2+((n-2)\bmod 3)$ thereafter.
+For every $t\ge3$, at each of $n=D,D+1$ exactly one tile is guaranteed.
+One is forced by Ramsey. In the opposite direction, replacing a vertex in
+a critical colouring by two or three copies makes every tile use at least
+two copies.
+
+For $t\ge4$ the eventual formula fails at $D+1$, so $H(t)\ge D+2$.
+[StrongGap.lean](StrongGap.lean) formalizes the Xu–Shao–Radziszowski
+construction cited below to obtain $D\ge R+2t-2$ for $t\ge5$.
+[FourGap.lean](FourGap.lean) handles $t=4$ using the Paley colouring
+on 17 vertices and $R(4,3)\le9$. Here the clone bound gives
+$H(4)\ge R(4,4)+4\ge22$.
+
+## Another base-16 proof using private exchanges
+
+[Sixteen.lean](Sixteen.lean) proves a second upper bound for every $t\ge3$.
+Set $P=t^2(2t+1)^2+t$, $L=P4^t$ and $M=L+(t+1)4^t+t+3$. Then
+
+$$
+H(t)\le 6\cdot 2^t M+3+(D-R)L\le 2P\,16^t.
+$$
+
+Use the smaller of the available bounds at any fixed $t$. The proof
+allows the marked vertices in the reserve to have **arbitrary** colours
+between them.
+
+1. [Exchange.lean](Exchange.lean) joins two vertices if a private set of
+   $t-1$ helpers can complete a tile with either endpoint even after
+   prescribed deletions. Two such edges through an unused middle vertex
+   give an exchange using at most $2t-1$ helpers.
+2. [Common.lean](Common.lean) and [Link.lean](Link.lean) find a set of
+   $M$ vertices where any pair admits such an exchange after forbidding
+   up to $L$ vertices. If the auxiliary graph has no independent triple,
+   use the common-neighbour recursion on this graph. Otherwise, group
+   the other vertices by a pair in the triple they see in the same
+   colour and by that colour. One of the six classes leaves a large
+   set free of a tile in one colour after deletions. Run the recursion
+   there in the other colour and apply Ramsey inside common neighbourhoods.
+3. [Routed.lean](Routed.lean) finds a monochromatic $(t-1)$-clique
+   with $t$ possible extensions. Mark one. Pair each remaining extension
+   with a different spare via a private exchange. If the mark is needed
+   elsewhere, move the corresponding extension to the clique and use
+   its spare in the exchange.
+4. [Batch.lean](Batch.lean) constructs disjoint blocks for $t^2 4^t$
+   marks sharing the same $t-1$ spares. [AnyCross.lean](AnyCross.lean)
+   produces a tile meeting the outside and taking at most $t-1$ marks.
+   [Return.lean](Return.lean) repairs all affected blocks simultaneously.
+   At most $D-R$ reserves must be returned.
+
+The declarations `FCReference.Erdos1015.diagonal_iff`, `triangle_value` and
+`base16` also check these conclusions in the local FC definitions.
+
 ## The earlier fixed-size packing bound
 
 Let $d=4^t$. A tile is a monochromatic $K_t$. In a red reserve, take a red
@@ -199,7 +261,7 @@ have size at most $t-1$. This proves sharpness for the local step only.
   and [Ramsey definitions](https://github.com/google-deepmind/formal-conjectures/blob/d7374a80e898669310656782dac731c1739a4665/FormalConjecturesForMathlib/Combinatorics/SimpleGraph/Ramsey.lean)
   in a fresh namespace under Apache-2.0. Lean checks each result against
   its restatement by definitional equality. The main result now uses the
-  proof through the packed reserves. Two further comparisons test the
+  proof through the adaptive packed reserves. Two further comparisons test the
   numerical bound and the least threshold in these same definitions.
   This is a local comparison.
 - Earlier Lean work includes [Discopancakes, JSP #1115](https://github.com/TheJustinSunPrize/awards/pull/1115)
@@ -216,6 +278,6 @@ have size at most $t-1$. This proves sharpness for the local step only.
 
 From this directory, run `bash check.sh /path/to/mathlib` with Lean 4.36.0
 and Mathlib at `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`.
-The script compiles all 16 modules with warnings fatal, checks 56 named
+The script compiles all 28 modules with warnings fatal, checks 94 named
 axiom reports and replays each module with `leanchecker`. The target
 axiom set is a subset of `propext`, `Classical.choice`, and `Quot.sound`.
