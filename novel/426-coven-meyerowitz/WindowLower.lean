@@ -178,11 +178,16 @@ private theorem unique {F : Finset ℤ} {c : ℤ → ℤ} {t : ℤ}
   have heq : b = a := by
     by_contra hba
     have hm : b ∈ F.erase a := Finset.mem_erase.mpr ⟨hba,hb⟩
-    have h₁ := Finset.sum_erase_add F (fun x => c (t-x)) ha
-    have h₂ := Finset.sum_erase_add (F.erase a) (fun x => c (t-x)) hm
-    have h₃ := nonneg ((F.erase a).erase b) (fun x => c (t-x)) (by
+    have h₁ : (∑ x ∈ F.erase a, c (t-x)) + c (t-a) = ∑ x ∈ F, c (t-x) :=
+      Finset.sum_erase_add F (fun x => c (t-x)) ha
+    have h₂ : (∑ x ∈ (F.erase a).erase b, c (t-x)) + c (t-b) =
+        ∑ x ∈ F.erase a, c (t-x) :=
+      Finset.sum_erase_add (F.erase a) (fun x => c (t-x)) hm
+    have h₃ : 0 ≤ ∑ x ∈ (F.erase a).erase b, c (t-x) := by
+      apply nonneg ((F.erase a).erase b) (fun x => c (t-x))
       intro x hx
-      rcases hc x (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hx)) with H | H <;> omega)
+      change 0 ≤ c (t-x)
+      rcases hc x (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hx)) with H | H <;> omega
     have h₄ : c (t-b) = 1 := by rwa [show t-b = d by omega]
     omega
   subst b
