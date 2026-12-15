@@ -9,17 +9,17 @@ Q_k(n)=\prod_{j=1}^n\left\lceil\frac{j}{k}\right\rceil
 =(q!)^k(q+1)^r,\qquad n=kq+r,\quad 0\le r<k.
 $$
 
-The guarantees hold together. The first placement can be prescribed arbitrarily. For round two one can replace $Q_2(2m)=(m!)^2$ by **six** if $m=2$ and by
+The guarantees hold together. The first placement can be prescribed arbitrarily. For round two one can replace $Q_2(2m)=(m!)^2$ by **nine** if $m=2$ and by
 
 $$
 (2m^2+2m-2)((m-1)!)^2
 $$
 
-if $m\ge3$, keeping all later quotas. In rank four over the three-element field the sharp value is **nine**. The ring schedule below retains six in rank four to cover arbitrary residue fields. The table gives lower bounds on the number of safe moves before bans.
+if $m\ge3$, keeping all later quotas. In rank four, nine is sharp over every field of characteristic three. The ring schedule below uses the same threshold via the residue field. The table gives lower bounds on the number of safe moves before bans.
 
 | Dimension | [Previous second-round bound](Swap.md) | Improved round 2 | Round 3 | Round 4 |
 |---:|---:|---:|---:|---:|
-| 4 | 6 | 6 | 2 | 1 |
+| 4 | 6 | 9 | 2 | 1 |
 | 6 | 15 | 88 | 8 | 4 |
 | 8 | 28 | 1,368 | 72 | 16 |
 | 12 | 66 | 1,180,800 | 13,824 | 1,296 |
@@ -28,10 +28,10 @@ For example, in dimension six with the first row fixed, the opponent can ban 87,
 
 ## Formal statements
 
-* [SecondGain.lean](SecondGain.lean) proves the strengthened count for both games. [Ternary.lean](Ternary.lean) proves sharpness in rank four over the prime field. See [the proof outline and comparison](SecondGain.md).
+* [SecondGain.lean](SecondGain.lean) proves the strengthened count for both games. [CharThree.lean](CharThree.lean) proves sharpness in rank four over all characteristic-three fields. See [the proof outline and comparison](SecondGain.md).
 * [Adaptive.lean](Adaptive.lean) defines the game in Branching.Resilient. Its terminal condition checks every column determinant, and Branching.play propagates the quotas from a nonzero signed prefix over any field.
 * [Online.lean](Online.lean) proves Branching.after_first for an arbitrary prescribed first placement and Branching.all_rounds from the empty board.
-* [Enhanced.lean](Enhanced.lean) proves Branching.enhanced_second and Branching.enhanced_four. Both conclude with Resilient on the remaining rounds. The second basis is arbitrary and the first permutation is an explicit argument.
+* [Enhanced.lean](Enhanced.lean) proves Branching.enhanced_second and Branching.enhanced_four. Both give earlier guarantees with Resilient on the remaining rounds. The second basis is arbitrary and the first permutation is an explicit argument.
 * [CountFormula.lean](CountFormula.lean) proves the closed form for the recursive quota.
 
 ## The local argument

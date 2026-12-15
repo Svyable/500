@@ -1,6 +1,6 @@
 # Online Rota in rank four has exactly nine guaranteed second moves
 
-**Status.** Written proof with independent exact arithmetic checks. This note makes no claim to a full Lean certificate for rank four or to historical priority. The written theorem concerns the second round of the online game with no later vetoes. [Ternary.lean](Ternary.lean) proves the exact minimum over the **three-element field**, including later adaptive vetoes. [FourProject.lean](FourProject.lean) isolates the star over any characteristic-three field and [FourIdentity.lean](FourIdentity.lean) proves the scalar polynomial calculation. The identification of the star score with that polynomial over extension fields is still a written argument.
+**Proved in Lean.** [RankFourFC.lean](RankFourFC.lean) states and proves the sharp bound with the moves written out. [CharThree.lean](CharThree.lean) also proves sharpness with an adaptive veto on the third move. Both theorems hold for all fields of characteristic three, including infinite fields. This AI-assisted development makes no historical priority claim.
 
 The [earlier projective enumeration](https://github.com/Svyable/500/blob/69689b25f1cb3da6908b66f23b87c644c842444e/novel/frontier-wall-bridges-2026-12-13/REPORT.md) in [#60](https://github.com/Svyable/500/pull/60) established the three-element-field result computationally and used the same derangement expansion. The extension argument here uses projection and the star identity.
 
@@ -115,6 +115,16 @@ This calculation holds for every normalized star matrix. Any placement not fixin
 
 We have proved $|S|\ge9$ for all invertible transitions, and each supported permutation gives a winning continuation. The identical-bases upper bound makes the result sharp for the game itself.
 
+## From the polynomial to the game in Lean
+
+The proof of [star_reply](StarReplies.lean) avoids evaluating the whole board sum by brute force.
+
+1. [CoupleWeight](CoupleWeight.lean) expands the alternating score on the column side. Nonzero terms come from Latin squares whose first specified row is the identity.
+2. [MassFour](MassFour.lean) computes the two conjugacy classes using the six completions already proved exhaustive in [OrderFour](OrderFour.lean). The signed coefficients are 4 and −2, both equal to one in the field. [FourOrders](FourOrders.lean) and [LatinReply](LatinReply.lean) turn this into the nine-term expression in arbitrary slot coordinates.
+3. [StarAlgebra](StarAlgebra.lean) obtains the polynomial constraints from the inverse equations. [StarNorm](StarNorm.lean) proves that normalizing rows and columns changes all nine terms by the same nonzero factor.
+4. For any placement missing the center, order the slots with the special slot first and the slot carrying the special label second. Number the labels by the placement with the first two reversed. This gives exactly the transposition in the calculation above. [MovingCount](MovingCount.lean) counts eighteen such placements.
+5. [FourProject](FourProject.lean) forces the star if there are fewer than nine scores. Since the star supplies eighteen, there are always at least nine. Identical first and second bases give the opposite inequality for actual winning replies.
+
 ## Reproduction and scope
 
-Run `python3 four_audit.py` and `python3 -O four_audit.py` with Python 3.9 or later. The checker uses only the standard library. It recomputes all completion coefficients, all two-mark signed sums, all projected degree bounds and the integer polynomial identity. The field reduction and online interpretation are written arguments. The numerical threshold for rank four does not settle the optimal thresholds in larger dimensions or the unrestricted Rota conjecture.
+Run `python3 four_audit.py` and `python3 -O four_audit.py` with Python 3.9 or later. The checker uses only the standard library. It recomputes all completion coefficients, all two-mark signed sums, all projected degree bounds and the integer polynomial identity. Run `bash check.sh` for the Lean statements, axiom checks and kernel replays. The Python checks are independent of the Lean proof. The numerical threshold for rank four does not settle the optimal thresholds in larger dimensions or the unrestricted Rota conjecture.

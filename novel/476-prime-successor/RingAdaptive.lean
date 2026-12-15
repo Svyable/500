@@ -1,5 +1,6 @@
 import RingPrime
 import SecondGain
+import CharThree
 
 /-! Adaptive vetoes over commutative rings, including the stronger second move. -/
 namespace PrimeRota.Rings
@@ -81,10 +82,10 @@ theorem veto_iff [Nontrivial R] [Nontrivial I] (q : ℕ → ℕ) (pos : ∀ k, 0
     let _ := loc
     exact (veto_residue q).mpr h
 
-/-- The second threshold is six in rank four and the second gain in
+/-- The second threshold is nine in rank four and the second gain in
 larger even ranks. All other rounds keep the product bound. -/
 def profile (n k : ℕ) : ℕ :=
-  if k = 2 then if n = 4 then 6 else Branching.secondBound (n/2) else Branching.quota k n
+  if k = 2 then if n = 4 then 9 else Branching.secondBound (n/2) else Branching.quota k n
 
 lemma profile_pos {n : ℕ} (hn : 4 ≤ n) (k : ℕ) : 0 < profile n k := by
   unfold profile
@@ -134,8 +135,9 @@ theorem field_profile (K : Type*) [Field K] [CharP K p] (odd : 2 < p) :
         (update (update (fun _ => 1) a A) b B)
         (update (update (fun _ => 1) a ρ) b r) := by
       by_cases p3 : p = 3
-      · exact Branching.enhanced_four p3 ab A B ha.ne_zero hb.ne_zero ρ ban
-          (by simpa [p3] using width)
+      · subst p3
+        exact Branching.upgrade ab A B ha.ne_zero hb.ne_zero ρ ban 9
+          (by simpa using width) (Branching.char_three_scores ab)
       · have shape : p+1 = 2*((p+1)/2) := by
           obtain ⟨k,hk⟩ := hp.out.odd_of_ne_two (by omega)
           omega

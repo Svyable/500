@@ -1,6 +1,6 @@
 # Rota placements in dimension p + 1
 
-**Online update.** [Winning second placements](SecondGain.md) proves an exact guarantee of nine over the three-element field in rank four. It raises the adaptive guarantee to $(2m^2+2m-2)((m-1)!)^2$ in characteristic $p=2m-1\ge5$. See [the formal statements](Ternary.lean) and [the later-round schedule](Adaptive.md).
+**Online update.** [Winning second placements](SecondGain.md) proves an exact guarantee of nine in rank four over every field of characteristic three. It raises the adaptive guarantee to $(2m^2+2m-2)((m-1)!)^2$ in characteristic $p=2m-1\ge5$. See [the formal statements](CharThree.lean) and [the later-round schedule](Adaptive.md).
 
 For any prime $p$ and **any** field $K$ of characteristic $p$, take $p+1$
 labelled bases of one vector space over $K$, each indexed by $\mathrm{Fin}(p+1)$.
@@ -40,7 +40,7 @@ odd prime. Its proof starts from the empty board.
 
 [Adaptive vetoes](Adaptive.md) allow forbidden permutations in **every round**
 of the same game. In dimension six over characteristic five the player can
-start in any order and then face 79, 7, 3, 1 and 0 bans, respectively.
+start in any order and then face 87, 7, 3, 1 and 0 bans, respectively.
 
 ## Proof for odd primes
 
