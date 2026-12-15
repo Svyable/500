@@ -1,0 +1,64 @@
+name: Verify e(13,4) witness and exact certificate
+on:
+  pull_request:
+    paths:
+      - 'research/kleitman13/**'
+      - '.github/workflows/kleitman13.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  certificate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.HEAD_SHA }}
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: 0df444a360eaa60ab8c11dca51a86af692955474
+          path: mathlib-pinned
+          persist-credentials: false
+      - name: Install Lean toolchain
+        run: |
+          curl --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.33.1
+      - name: Fetch imports and verify Lean files
+        working-directory: mathlib-pinned
+        run: |
+          set -euo pipefail
+          mapfile -t modules < <(awk '/^import Mathlib\./{print $2}' ../research/kleitman13/*.lean | sort -u)
+          lake exe cache get "${modules[@]}"
+          obj="$(mktemp -d)"
+          for mod in Lower CertificateCore Compression Normalize MaskTree FiniteBridge ConcreteCore; do
+            f="../research/kleitman13/$mod.lean"
+            if grep -En '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom[[:space:]]' "$f"; then exit 1; fi
+            LEAN_PATH="$obj${LEAN_PATH:+:$LEAN_PATH}" lake env lean --root="$(realpath ../research/kleitman13)" -DwarningAsError=true -o "$obj/$mod.olean" "$f"
+          done | tee verify.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          log = Path("verify.log").read_text()
+          rows = re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)
+          names = {"Kleitman13.witness_noFour", "Kleitman13.witness_card", "Kleitman13.obstruction_sound", "Kleitman13.transfer_prefix", "Kleitman13.forced_omission", "Kleitman13.shifted_card", "Kleitman13.shifted_noFour", "Kleitman13.replace_empty", "Kleitman13.shifts_lower_cost", "Kleitman13.normalize", "Kleitman13.Mask.popAux_eq_card", "Kleitman13.Mask.sound", "Kleitman13.upper_of_tree", "Kleitman13.Concrete.tables_of_audits", "Kleitman13.Concrete.checkSplit"}
+          if len(rows) != len(names) or {n for n,_ in rows} != names:
+              raise SystemExit("named axiom reports missing")
+          for n, a in rows:
+              if not set(a.split(", ")).issubset({"propext", "Classical.choice", "Quot.sound"}):
+                  raise SystemExit(f"nonstandard axiom: {n}: {a}")
+          PY
+      - name: Replay exact upper certificate
+        working-directory: research/kleitman13
+        run: |
+          python3 check.py
+          python3 -O check.py
+          python3 audit_independent.py
+          python3 -O audit_independent.py

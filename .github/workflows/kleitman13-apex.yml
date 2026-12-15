@@ -1,0 +1,78 @@
+name: Assemble the full Kleitman 13 upper theorem
+on:
+  pull_request:
+    paths:
+      - 'research/kleitman13/**'
+      - '.github/workflows/kleitman13-apex.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  upper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.HEAD_SHA }}
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: 0df444a360eaa60ab8c11dca51a86af692955474
+          path: mathlib-pinned
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.33.1
+      - name: Generate proof obligations and run kernel shards
+        working-directory: mathlib-pinned
+        run: |
+          set -euo pipefail
+          src="$PWD/../research/kleitman13"
+          obj="$(mktemp -d)"
+          gen="$(mktemp -d)"
+          mapfile -t ds < <(awk '/^import Mathlib\./{print $2}' "$src"/*.lean | sort -u)
+          lake exe cache get "${ds[@]}"
+          export LEAN_PATH="$obj:$(lake env printenv LEAN_PATH)"
+          export obj
+          export leanbin="$(elan which lean)"
+          "$leanbin" --version
+          python3 "$src/emit_lean.py" "$gen"
+          compile() {
+            local f="$1" name
+            name="$(basename "$f" .lean)"
+            printf 'Compiling %s\n' "$name"
+            if grep -En '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom[[:space:]]' "$f"; then return 1; fi
+            "$leanbin" --root="$(dirname "$f")" -DwarningAsError=true -o "$obj/$name.olean" "$f"
+          }
+          export -f compile
+          for m in Lower CertificateCore Compression Normalize MaskTree FiniteBridge ConcreteCore; do
+            compile "$src/$m.lean"
+          done
+          compile "$gen/Data.lean"
+          printf '%s\0' "$gen"/Rows*.lean "$gen"/Leaves*.lean "$gen"/Parts*.lean |
+            xargs -0 -P 2 -I{} bash -c 'compile "$1"' bash "{}"
+          compile "$gen/TablesAudit.lean"
+          for f in "$gen"/Nodes*.lean; do compile "$f"; done
+          compile "$gen/Upper.lean" | tee "$obj/upper.log"
+          python3 - "$obj/upper.log" <<'PY'
+          import re, sys
+          from pathlib import Path
+          log = Path(sys.argv[1]).read_text()
+          rows = re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)
+          names = {"Kleitman13.Data.upper", "Kleitman13.Data.exact_value"}
+          if len(rows) != len(names) or {n for n,_ in rows} != names:
+              raise SystemExit("exact apex audit records missing")
+          for n, a in rows:
+              if not set(a.split(", ")).issubset({"propext", "Classical.choice", "Quot.sound"}):
+                  raise SystemExit(f"nonstandard axiom: {n}: {a}")
+          PY
+          echo "KLEITMAN13_EXACT_APEX_EXIT=0 HEAD=$HEAD_SHA"
