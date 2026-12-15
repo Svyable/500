@@ -1,3 +1,5 @@
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Real.Basic
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.NormNum
@@ -65,3 +67,104 @@ end TrifferenceTilt
 #print axioms TrifferenceTilt.centered_coefficient_cost
 
 #print axioms TrifferenceTilt.retuning_margins
+
+namespace TrifferenceTilt
+open Finset
+
+variable {ι α : Type}
+
+def letter (a : ℝ) (x y : Fin 3) : ℝ := if x = y then 1 else a
+
+/-- One signed expansion against an arbitrary functional given by a finite sum. -/
+theorem pair_step (S : Finset ι) (w : ι → ℝ) (x y : ι → Fin 3)
+    (a B : ℝ) (h : |∑ i ∈ S, w i| ≤ B)
+    (hw : ∀ j, |∑ i ∈ S, w i * (walsh j (x i) * walsh j (y i))| ≤ B) :
+    |∑ i ∈ S, w i * letter a (x i) (y i)| ≤
+      (|(1+3*a)/4| + 3*|(a-1)/4|)*B := by
+  let t := fun j => ∑ i ∈ S, w i * (walsh j (x i) * walsh j (y i))
+  have e : (∑ i ∈ S, w i * letter a (x i) (y i)) =
+      (1+3*a)/4 * (∑ i ∈ S, w i) - (a-1)/4 * (t 0 + t 1 + t 2) := by
+    unfold t
+    rw [← sum_add_distrib, ← sum_add_distrib, mul_sum, mul_sum, ← sum_sub_distrib]
+    apply sum_congr rfl
+    intro i _
+    unfold letter
+    rw [entry]
+    ring
+  have b : |t 0 + t 1 + t 2| ≤ 3*B := by
+    linarith only [abs_add_le (t 0 + t 1) (t 2), abs_add_le (t 0) (t 1),
+      show |t 0| ≤ B from hw 0, show |t 1| ≤ B from hw 1, show |t 2| ≤ B from hw 2]
+  rw [e]
+  refine (abs_sub _ _).trans ?_
+  rw [abs_mul, abs_mul]
+  linarith only [mul_le_mul_of_nonneg_left h (abs_nonneg ((1+3*a)/4)),
+    mul_le_mul_of_nonneg_left b (abs_nonneg ((a-1)/4))]
+
+/-- Tensor transfer for arbitrary signed triple measures. The three maps
+may repeat indices, and no independence or positivity of the weights is needed. -/
+theorem triple_transfer {n : ℕ} (S : Finset ι) (w : ι → ℝ)
+    (x y z : ι → α) (v : α → Fin n → Fin 3) {a B : ℝ} (ha : 1 ≤ a)
+    (hB : 0 ≤ B)
+    (h : ∀ f g k : α → ℝ, (∀ u, |f u| = 1) → (∀ u, |g u| = 1) →
+      (∀ u, |k u| = 1) → |∑ i ∈ S, w i * f (x i) * g (y i) * k (z i)| ≤ B)
+    (J : Finset (Fin n)) (f g k : α → ℝ)
+    (hf : ∀ u, |f u| = 1) (hg : ∀ u, |g u| = 1) (hk : ∀ u, |k u| = 1) :
+    |∑ i ∈ S, w i * f (x i) * g (y i) * k (z i) *
+      ∏ j ∈ J, (letter a (v (x i) j) (v (y i) j) *
+        letter a (v (x i) j) (v (z i) j) / a)| ≤ (a^2)^J.card * B := by
+  induction J using Finset.induction_on generalizing f g k with
+  | empty => simpa using h f g k hf hg hk
+  | @insert j J hj ih =>
+    let X := fun i => v (x i) j
+    let Y := fun i => v (y i) j
+    let Z := fun i => v (z i) j
+    let W := fun (f g k : α → ℝ) i => w i * f (x i) * g (y i) * k (z i) *
+      ∏ l ∈ J, (letter a (v (x i) l) (v (y i) l) *
+        letter a (v (x i) l) (v (z i) l) / a)
+    let twist := fun (f : α → ℝ) t u => f u * walsh t (v u j)
+    have unit (f : α → ℝ) (hf : ∀ u, |f u| = 1) (t : Fin 3) :
+        ∀ u, |twist f t u| = 1 := fun u => by simp [twist, abs_mul, hf, abs_walsh]
+    let L := |(1+3*a)/4| + 3*|(a-1)/4|
+    let R := (a^2)^J.card * B
+    have first (p r : α → ℝ) (hp : ∀ u, |p u| = 1) (hr : ∀ u, |r u| = 1) :
+        |∑ i ∈ S, W p g r i * letter a (X i) (Y i)| ≤ L*R := by
+      apply pair_step S (W p g r) X Y a R (ih p g r hp hg hr)
+      intro t
+      convert ih (twist p t) (twist g t) r (unit p hp t) (unit g hg t) hr using 2
+      apply sum_congr rfl
+      intro i _
+      unfold W twist X Y
+      ring
+    have second : |∑ i ∈ S, W f g k i * letter a (X i) (Y i) *
+        letter a (X i) (Z i)| ≤ L*(L*R) := by
+      apply pair_step S (fun i => W f g k i * letter a (X i) (Y i)) X Z a (L*R)
+        (first f k hf hk)
+      intro t
+      convert first (twist f t) (twist k t) (unit f hf t) (unit k hk t) using 2
+      apply sum_congr rfl
+      intro i _
+      unfold W twist X Y Z
+      ring
+    have pos : 0 < a := by linarith
+    simp only [prod_insert hj, card_insert_of_notMem hj]
+    rw [pow_succ (a^2) J.card]
+    have eq (i : ι) : w i * f (x i) * g (y i) * k (z i) *
+        (letter a (v (x i) j) (v (y i) j) * letter a (v (x i) j) (v (z i) j) / a *
+        ∏ l ∈ J, (letter a (v (x i) l) (v (y i) l) *
+          letter a (v (x i) l) (v (z i) l) / a)) =
+        W f g k i * letter a (X i) (Y i) * letter a (X i) (Z i) / a := by
+      unfold W X Y Z
+      ring
+    simp only [eq]
+    simp only [div_eq_mul_inv, ← sum_mul]
+    rw [← div_eq_mul_inv, abs_div, abs_of_pos pos]
+    apply (div_le_iff₀ pos).mpr
+    have cost : L^2 ≤ a^2*a := (div_le_iff₀ pos).mp (centered_coefficient_cost ha)
+    have bound := mul_le_mul_of_nonneg_right cost
+      (show 0 ≤ R from mul_nonneg (pow_nonneg (sq_nonneg _) _) hB)
+    unfold R at second bound
+    linarith only [second,bound]
+
+end TrifferenceTilt
+#print axioms TrifferenceTilt.pair_step
+#print axioms TrifferenceTilt.triple_transfer

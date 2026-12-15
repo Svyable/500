@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 ulimit -s 65536
 lean --version
 if grep -nE '\b(sorry|admit|sorryAx|axiom|native_decide|ofReduceBool|trustCompiler)\b' \
-  Base.lean Geometry.lean Conflict.lean Packing.lean Census.lean Projection.lean FiniteBound.lean Solution.lean Alternate.lean Anchored.lean Attainment.lean AllDegrees.lean Extremal.lean SizeMoment.lean Signed.lean PairBudget.lean Uniform.lean TruncatedSaving.lean Transport.lean Simplex.lean Slice.lean SharpDecay.lean GeometricSquare.lean NextRemainder.lean; then
+  Base.lean Geometry.lean Conflict.lean Packing.lean Census.lean Projection.lean FiniteBound.lean Solution.lean Alternate.lean Anchored.lean Attainment.lean AllDegrees.lean Extremal.lean SizeMoment.lean Signed.lean PairBudget.lean Uniform.lean TruncatedSaving.lean Transport.lean Simplex.lean Slice.lean SharpDecay.lean Balanced.lean GeometricSquare.lean NextRemainder.lean; then
   exit 1
 fi
 if [[ "${1:-}" != "--offline" ]]; then
@@ -20,6 +20,7 @@ set -euo pipefail
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 names=(Contact399.stability Contact399.finite_bound Contact399.square_bound
+       Contact399.cost_balanced Contact399.lower_balanced Contact399.finite_balanced Contact399.balanced_cost Contact399.obstruction483 Contact399.balanced_square Contact399.balanced_moment Contact399.square_with_defect Contact399.square_bound_484 Contact399.square_bound_483
        Contact399.geometric_cost Contact399.scaled_square Contact399.obstruction533 Contact399.geometric_square Contact399.square_bound_534
        Trifference.explicit_bound Trifference.four_sqrt_two Contact399.unique_anchored
        Contact399.Blocks.tri Contact399.Blocks.degree Contact399.Blocks.live
@@ -53,7 +54,7 @@ if match:
 PY
 done
 export LEAN_NUM_THREADS=1
-for m in Base Geometry Conflict Packing Census Projection FiniteBound Solution Alternate Anchored Attainment AllDegrees Extremal SizeMoment Signed PairBudget Uniform TruncatedSaving Transport Simplex Slice SharpDecay GeometricSquare NextRemainder; do
+for m in Base Geometry Conflict Packing Census Projection FiniteBound Solution Alternate Anchored Attainment AllDegrees Extremal SizeMoment Signed PairBudget Uniform TruncatedSaving Transport Simplex Slice SharpDecay Balanced GeometricSquare NextRemainder; do
   leanchecker --verbose "$m"
 done
 REPLAY

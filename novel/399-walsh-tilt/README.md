@@ -21,6 +21,16 @@ Taking tensor products gives separable terms bounded in absolute value by one, w
 
 The rest uses the preprint's quantitative proof with \(L=530\), \(\tau=23/20000000\), \(\delta=10^{-9}\), and \(R=2\lfloor \tau n/2\rfloor\). Let \(U=2L\tau\), \(v=4L\tau\), and \(w=2\tau+v/2+v^2/8\). For the centered off-diagonal moment use its slope bound \(a<0.242\) and MGF remainder \(u^2/8\le Uu/8\). For diagonal moments use \(\log(27/16)\ge22/43\) and its cosh estimate. The strict limiting exponent margins proved by `retuning_margins` put both diagonal contributions and the off-diagonal contribution below the lower exponential rate \(-2\delta\). The argument yields \(10^{-9}\) eventually on paper, ten times the saving in the main text, not stronger than the footnote's reported result. No threshold or priority claim.
 
-## Next proof obligation
+## Signed tensor transfer
 
-Formalize the tensor product of the signed kernels and connect its \(e^{2R}\) mass to the preprint's exact signed-triple endpoint before promoting the rate. A rebuild of the original supplement also remains separate.
+`triple_transfer` takes an arbitrary finite weighted list of triples.
+Suppose every product of three independent sign functions on the
+three entries has weighted sum of absolute value at most B. Inserting
+the centered distance kernel on any coordinate set J raises this bound
+to at most a^(2|J|) B for a ≥ 1, even with the signs still present.
+The proof applies `pair_step` twice per coordinate and divides by a.
+It requires no independence of the random variables indexing the triples.
+
+The remaining rate argument requires a signed-triple bound for the
+specific restriction measure and the diagonal and off-diagonal moment
+comparison. No exponential bound on code size follows here alone.
