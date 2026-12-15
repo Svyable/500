@@ -22,6 +22,8 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Order.Filter.AtTopBot.Basic
+public import Mathlib.Order.Lattice.Nat
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
 @[expose] public section
 
