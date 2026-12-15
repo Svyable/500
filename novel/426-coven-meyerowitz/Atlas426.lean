@@ -52,3 +52,35 @@ theorem exact_atlas426_of_cover (F : Finset ℤ)
 end Atlas426
 
 #print axioms Atlas426.exact_atlas426_of_cover
+
+namespace Atlas426
+
+/-- The integer specialization of FormalConjectures' Tiles predicate.
+The proof below uses the literal bijection so it needs no FC imports. -/
+theorem cover_of_bijective (F : Finset ℤ) (C : Set ℤ)
+    (h : Function.Bijective (fun p : ↥F × C => (p.1 : ℤ) + (p.2 : ℤ))) :
+    ∀ t : ℤ, ∃! u : ℤ × ℤ, u.1 ∈ F ∧ u.2 ∈ C ∧ u.1 + u.2 = t := by
+  intro t
+  obtain ⟨p, hp⟩ := h.2 t
+  refine ⟨(p.1.val, p.2.val), ⟨p.1.property, p.2.property, hp⟩, ?_⟩
+  rintro ⟨a,b⟩ ⟨ha,hb,hab⟩
+  have eq : ((⟨a,ha⟩, ⟨b,hb⟩) : ↥F × C) = p := h.1 (hab.trans hp.symm)
+  exact congrArg (fun v : ↥F × C => (v.1.val, v.2.val)) eq
+
+/-- ProofAtlas v36 #404, all integer tiles, using the FC addition map.
+The mixed divisor follows from Prajapati's full T2 theorem. -/
+theorem t2_of_tiles
+    (F : Finset ℤ) (hF : F.Nonempty) (C : Set ℤ)
+    (htile : Function.Bijective (fun p : ↥F × C => (p.1 : ℤ) + (p.2 : ℤ)))
+    (S : Finset ℕ) (e : ℕ → ℕ) (hS : S.Nonempty)
+    (hp : ∀ q ∈ S, q.Prime) (he : ∀ q ∈ S, 0 < e q)
+    (hprimary : ∀ q ∈ S, cyclotomic (q ^ e q) ℤ ∣
+      ∑ a ∈ F, (X : ℤ[X]) ^ (a - F.min' hF).toNat) :
+    cyclotomic (∏ q ∈ S, q ^ e q) ℤ ∣
+      ∑ a ∈ F, (X : ℤ[X]) ^ (a - F.min' hF).toNat := by
+  exact exact_atlas426 F hF C (cover_of_bijective F C htile) S e hS hp he hprimary
+
+end Atlas426
+
+#print axioms Atlas426.cover_of_bijective
+#print axioms Atlas426.t2_of_tiles
