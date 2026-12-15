@@ -130,8 +130,8 @@ def SplitChoice (L : List Triple) (p : Triple) (v w : Nat) : Prop :=
 theorem two_neighbor_choice {A : List Nat} {x : Nat}
     (hA : IsSidon A) (hx : x ∉ A) (L : List Triple)
     (hv : ∀ t ∈ L, Valid A x t)
-    {p q r : Triple} (hp : p ∈ L) (hq : q ∈ L) (hr : r ∈ L)
-    (hqr : q ≠ r) (hpq : Adjacent p q) (hpr : Adjacent p r)
+    {p q r : Triple} (hp : p ∈ L) (_hq : q ∈ L) (hr : r ∈ L)
+    (_hqr : q ≠ r) (hpq : Adjacent p q) (hpr : Adjacent p r)
     (hall : ∀ s ∈ L, Adjacent p s → s = q ∨ s = r) :
     ∃ v w, Hits v q ∧ Hits w r ∧ SplitChoice L p v w := by
   obtain ⟨hpq,v,hvp,hvq⟩ := hpq
@@ -298,8 +298,8 @@ theorem exists_repair_tree {A : List Nat} {x : Nat} (hA : IsSidon A) (hx : x ∉
   suffices ∀ k (R : List Triple), R.length = k → R.Nodup →
       (∀ p ∈ R, Valid A x p) → ∃ n, RepairTree R n from this _ L rfl hn hv
   intro k
-  induction k using Nat.strong_induction_on with
-  | h k ih =>
+  induction k using Nat.strongRecOn with
+  | ind k ih =>
     intro R hlen hnd hval
     by_cases he : R = []
     · subst R
