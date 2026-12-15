@@ -20,7 +20,7 @@ set -euo pipefail
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 names=(Contact399.stability Contact399.finite_bound Contact399.square_bound
-       Contact399.cost_balanced Contact399.lower_balanced Contact399.finite_balanced Contact399.balanced_cost Contact399.obstruction483 Contact399.balanced_square Contact399.square_with_defect Contact399.square_bound_484 Contact399.square_bound_483
+       Contact399.cost_balanced Contact399.lower_balanced Contact399.finite_balanced Contact399.balanced_cost Contact399.obstruction483 Contact399.balanced_square Contact399.balanced_moment Contact399.square_with_defect Contact399.square_bound_484 Contact399.square_bound_483
        Contact399.geometric_cost Contact399.scaled_square Contact399.obstruction533 Contact399.geometric_square Contact399.square_bound_534
        Trifference.explicit_bound Trifference.four_sqrt_two Contact399.unique_anchored
        Contact399.Blocks.tri Contact399.Blocks.degree Contact399.Blocks.live

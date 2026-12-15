@@ -1,3 +1,4 @@
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Real.Basic
 import Mathlib.Data.Fin.VecNotation
@@ -153,7 +154,9 @@ theorem triple_transfer {n : ℕ} (S : Finset ι) (w : ι → ℝ)
         W f g k i * letter a (X i) (Y i) * letter a (X i) (Z i) / a := by
       unfold W X Y Z
       ring
-    simp only [eq, ← sum_div, abs_div, abs_of_pos pos]
+    simp only [eq]
+    simp only [div_eq_mul_inv, ← sum_mul]
+    rw [← div_eq_mul_inv, abs_div, abs_of_pos pos]
     apply (div_le_iff₀ pos).mpr
     have cost : L^2 ≤ a^2*a := (div_le_iff₀ pos).mp (centered_coefficient_cost ha)
     have bound := mul_le_mul_of_nonneg_right cost

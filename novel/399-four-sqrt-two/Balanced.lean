@@ -186,12 +186,16 @@ end Contact399
 namespace Contact399
 variable {n : ℕ} {C : Finset (W n)}
 
+theorem balanced_moment (h : Trifferent C) :
+    ((n:ℚ)-16)*density C^2 + 32*density C + defect C ≤
+      32 + balA n*density C^2 + balB n*density C := by
+  unfold balA balB
+  linarith only [finite_balanced h]
+
 theorem square_with_defect (h : Trifferent C) (hn : 484 ≤ n) :
     (n:ℚ) * ((((n:ℚ)-16)*density C+16)^2 - 32*((n:ℚ)-8)) +
       scale n * defect C < (36/37:ℚ)^(n-484) := by
-  apply balanced_square n hn _ _ (defect_nonneg C) (density_bounds h).1
-  unfold balA balB
-  linarith only [finite_balanced h]
+  exact balanced_square n hn _ _ (defect_nonneg C) (density_bounds h).1 (balanced_moment h)
 
 theorem square_bound_484 (h : Trifferent C) (hn : 484 ≤ n) :
     (n:ℚ) * ((((n:ℚ)-16)*density C+16)^2 - 32*((n:ℚ)-8)) ≤ 1 := by
@@ -215,10 +219,7 @@ theorem square_bound_483 {C : Finset (W 483)} (h : Trifferent C)
       483*467*balB 483 ≤ 2108/1000 := by decide +kernel
   have t : 467*density C^2 + 32*density C + defect C ≤
       32 + balA 483*density C^2 + balB 483*density C := by
-    have f := finite_balanced h
-    unfold balA balB
-    push_cast at f ⊢
-    linarith only [f]
+    simpa only [Nat.cast_ofNat, show (483:ℚ)-16 = 467 by norm_num] using balanced_moment h
   have hm := (density_bounds h).1
   have q := mul_le_mul_of_nonneg_right ab.1 (sq_nonneg (density C))
   have r := mul_le_mul_of_nonneg_right ab.2 hm
