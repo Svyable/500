@@ -37,3 +37,6 @@ name = "SmallDigitTowers"
 
 [[lean_lib]]
 name = "SmallDigitAdvance"
+
+[[lean_lib]]
+name = "SmallDigitGaps"
