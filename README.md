@@ -76,3 +76,12 @@ nonterminal states. Over **every** field the proof also covers four
 bases adapted to one complete flag and two arbitrary bases, placed
 one at a time. The unrestricted cases in characteristics two and
 three remain open here. The general matroid conjecture remains open.
+
+## Atlas 15, 17, 43, 86, 391, 428 and 464 · Prime patterns
+
+[Prime windows and prescribed gaps](novel/015-prime-patterns/) proves
+the exact cost of adding offsets with specified residue counts and the
+sharp packing bound for translates of a 447-point admissible tuple.
+The qualitative prime tuple conjecture is equivalent to a uniform
+condition allowing a small fraction of failed primality tests.
+All seven ranked questions remain open here.
