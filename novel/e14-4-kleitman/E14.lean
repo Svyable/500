@@ -1810,3 +1810,413 @@ end E14
 #print axioms E14.P_no4
 #print axioms E14.compression_exists
 #print axioms E14.e14
+
+namespace E14
+
+private theorem ind_bounds14 (F : List Nat) (m : Nat) : 0 ≤ ind F m ∧ ind F m ≤ 1 := by
+  unfold ind
+  split <;> omega
+
+private theorem ind_shift14 {F : List Nat} {a b : Nat} (hs : Shifted F)
+    (h : oneStepB a b = true) : ind F a ≤ ind F b := by
+  obtain ⟨i, j, hij, hj, hb, ha, e⟩ := oneStepB_spec h
+  by_cases hm : a ∈ F
+  · have ht : b ∈ F := by rw [e]; exact hs a hm i j hij hj hb ha
+    simp [ind, hm, ht]
+  · have hb := ind_bounds14 F b
+    have hz : ind F a = 0 := by simp [ind, hm]
+    rw [hz]
+    exact hb.1
+
+private theorem indexedExtra (F : List Nat) : ∀ (l : List Row) (i : Nat) (r : Row),
+    l[i]? = some r → (∀ t ∈ l, t.lhs F ≤ t.rhs) →
+    (l.map (fun t => (t.weight : Int) * t.lhs F)).sum +
+      ((r.weight : Int) * r.rhs - (r.weight : Int) * r.lhs F) ≤ rhsOf l := by
+  intro l
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    intro i r hi hv
+    have ha := Int.mul_le_mul_of_nonneg_left (hv a (by simp)) (Int.natCast_nonneg a.weight)
+    have hv' : ∀ t ∈ l, t.lhs F ≤ t.rhs := fun t ht => hv t (by simp [ht])
+    simp only [List.map_cons, List.sum_cons, rhsOf]
+    cases i with
+    | zero =>
+      simp at hi
+      subst r
+      have htail := sum_le_sum l (fun t => (t.weight : Int) * t.lhs F)
+        (fun t => (t.weight : Int) * t.rhs) (fun t ht =>
+          Int.mul_le_mul_of_nonneg_left (hv' t ht) (Int.natCast_nonneg t.weight))
+      omega
+    | succ i =>
+      have hz := ih i r (by simpa using hi) hv'
+      unfold rhsOf at hz
+      omega
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+/-- At the exact extremum, the dual forces the top four-set in and the
+first off-center triple out. The proof uses sixteen tight rows and six shifts. -/
+theorem shifted_equality_masks (F : List Nat) (hnd : F.Nodup)
+    (hlt : ∀ m ∈ F, m < 16384) (hshift : Shifted F) (hno4 : No4 F)
+    (hlen : F.length = 15992) : 15360 ∈ F ∧ 14 ∉ F := by
+  have hcert := certCheck_true
+  simp only [certCheck, certCheckRows, Bool.and_eq_true,
+    decide_eq_true_eq] at hcert
+  have hvalid : ∀ r ∈ certRows, r.validB = true :=
+    (List.all_eq_true).mp hcert.1
+  have hcoeff : ∀ m ∈ smallMasks, (1000 : Int) ≤ coeffOf m := by
+    intro m hm
+    have hm' := mem_smallMasks hm
+    have h := checkCoeffsAux_spec 16384 hcert.2.1 m hm'.1 (by
+      rw [pcFast_eq_pc hm'.1]; exact hm'.2)
+    exact h
+  have hrhs : rhsTotal = 1079018 := hcert.2.2
+  -- Contributions land in smallMasks.
+  have hcontrib_small : ∀ p ∈ contrib, p.1 ∈ smallMasks := by
+    intro p hp
+    simp only [contrib, contribOf, List.mem_flatMap, List.mem_map] at hp
+    have ⟨r, hr, q, hq, hpq⟩ := hp
+    have hqsmall := row_terms_small (hvalid r hr) q hq
+    rw [← hpq]
+    exact hqsmall
+  have hcontrib_lt : ∀ p ∈ contrib, p.1 < 16384 :=
+    fun p hp => (mem_smallMasks (hcontrib_small p hp)).1
+  -- Row sum = contribution sum.
+  have hcontribEq :
+      (certRows.map (fun r => (r.weight : Int) * r.lhs F)).sum =
+        (contrib.map (fun p => p.2 * ind F p.1)).sum := by
+    unfold contrib contribOf
+    rw [sum_flatMap]
+    apply sum_map_congr
+    intro r _
+    rw [List.map_map]
+    have hcong : (r.terms.map
+          ((fun p => p.2 * ind F p.1) ∘
+            (fun q => (q.1, (r.weight : Int) * q.2)))).sum =
+        (r.terms.map (fun q => (r.weight : Int) * (q.2 * ind F q.1))).sum := by
+      apply sum_map_congr
+      intro q _
+      simp only [Function.comp_apply]
+      rw [Int.mul_assoc]
+    rw [hcong, sum_mul_left]
+    rfl
+  -- Coefficient sum = contribution sum.
+  have hsmall_nodup : smallMasks.Nodup :=
+    nodup_filter_of_nodup List.nodup_range
+  have hcoeffEq :
+      (smallMasks.map (fun m => coeffOf m * ind F m)).sum =
+        (contrib.map (fun p => p.2 * ind F p.1)).sum := by
+    rw [← interchange smallMasks hsmall_nodup contrib hcontrib_small (ind F)]
+    apply sum_map_congr
+    intro m hm
+    rw [coeffOf_eq (mem_smallMasks hm).1 hcontrib_lt]
+  -- Lower bound in terms of small members of F.
+  have hlower := sum_lower smallMasks F coeffOf hcoeff
+  have hsmallLenEq :
+      (smallMasks.filter (fun m => decide (m ∈ F))).length =
+        (F.filter (fun m => decide (pc m ≤ 4))).length := by
+    apply Nat.le_antisymm
+    · apply List.Nodup.length_le_of_subset
+        (nodup_filter_of_nodup hsmall_nodup)
+      intro m hm
+      simp only [List.mem_filter, decide_eq_true_eq] at hm ⊢
+      exact ⟨hm.2, (mem_smallMasks hm.1).2⟩
+    · apply List.Nodup.length_le_of_subset (nodup_filter_of_nodup hnd)
+      intro m hm
+      simp only [List.mem_filter, decide_eq_true_eq] at hm ⊢
+      refine ⟨?_, hm.1⟩
+      simp only [smallMasks, List.mem_filter, List.mem_range,
+        decide_eq_true_eq]
+      exact ⟨hlt m hm.1, hm.2⟩
+  have hlarge : (F.filter (fun m => decide (5 ≤ pc m))).length ≤ 14913 := by
+    have hle := List.Nodup.length_le_of_subset
+      (l₁ := F.filter (fun m => decide (5 ≤ pc m))) (l₂ := largeMasks)
+      (nodup_filter_of_nodup hnd) (by
+        intro m hm
+        simp only [List.mem_filter, decide_eq_true_eq] at hm
+        simp only [largeMasks, List.mem_filter, List.mem_range,
+          decide_eq_true_eq]
+        exact ⟨hlt m hm.1, hm.2⟩)
+    rw [largeMasks_length] at hle
+    exact hle
+  have hsplit := length_split F
+  have hsmall : (F.filter (fun m => decide (pc m ≤ 4))).length ≥ 1079 := by omega
+  have hsum : (1079000 : Int) ≤ (certRows.map (fun r => (r.weight : Int) * r.lhs F)).sum := by
+    rw [hcontribEq, ← hcoeffEq]
+    rw [hsmallLenEq] at hlower
+    omega
+  have htight (i : Nat) (r : Row) (hi : certRows[i]? = some r) (hw : 18 < r.weight) :
+      r.lhs F = r.rhs := by
+    have hv : ∀ t ∈ certRows, t.lhs F ≤ t.rhs := fun t ht => row_ineq (hvalid t ht) hshift hno4
+    have h := indexedExtra F certRows i r hi hv
+    change _ ≤ rhsTotal at h
+    rw [hrhs] at h
+    have hr := hv r (List.mem_of_getElem? hi)
+    by_cases hn : r.lhs F = r.rhs
+    · exact hn
+    have hlt' : r.lhs F ≤ r.rhs - 1 := by omega
+    have hp := Int.mul_le_mul_of_nonneg_left hlt' (Int.natCast_nonneg r.weight)
+    rw [Int.mul_sub, Int.mul_one] at hp
+    omega
+  have b1192 := ind_bounds14 F 1192
+  have b232 := ind_bounds14 F 232
+  have b3588 := ind_bounds14 F 3588
+  have b8450 := ind_bounds14 F 8450
+  have b228 := ind_bounds14 F 228
+  have b7184 := ind_bounds14 F 7184
+  have b7176 := ind_bounds14 F 7176
+  have b580 := ind_bounds14 F 580
+  have b13344 := ind_bounds14 F 13344
+  have b9504 := ind_bounds14 F 9504
+  have b11520 := ind_bounds14 F 11520
+  have b7424 := ind_bounds14 F 7424
+  have b15360 := ind_bounds14 F 15360
+  have b1665 := ind_bounds14 F 1665
+  have b4168 := ind_bounds14 F 4168
+  have b6208 := ind_bounds14 F 6208
+  have b2116 := ind_bounds14 F 2116
+  have b4768 := ind_bounds14 F 4768
+  have b832 := ind_bounds14 F 832
+  have b336 := ind_bounds14 F 336
+  have b352 := ind_bounds14 F 352
+  have b4628 := ind_bounds14 F 4628
+  have b9217 := ind_bounds14 F 9217
+  have b14 := ind_bounds14 F 14
+  have t0 : ind F 1192 = 1 := by
+    have hh := htight 994 (.upper 1192 1000) rfl (by decide)
+    simpa only [Row.lhs, Row.terms, Row.rhs, Prod.fst, Prod.snd, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Int.one_mul, Int.add_zero, Int.neg_one_mul, Int.sub_eq_add_neg, Int.add_assoc] using hh
+  have f1192 : ind F 1192 = 1 := by omega
+  have t1 : ind F 1192 ≤ ind F 232 := ind_shift14 hshift (by decide)
+  have f232 : ind F 232 = 1 := by omega
+  have t2 : ind F 3588 = 1 := by
+    have hh := htight 1161 (.upper 3588 328) rfl (by decide)
+    simpa only [Row.lhs, Row.terms, Row.rhs, Prod.fst, Prod.snd, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Int.one_mul, Int.add_zero, Int.neg_one_mul, Int.sub_eq_add_neg, Int.add_assoc] using hh
+  have f3588 : ind F 3588 = 1 := by omega
+  have t3 : ind F 8450 + ind F 232 + ind F 3588 = 2 := by
+    have hh := htight 683 (.triple 8450 232 3588 4113 [8449, 8209] 8450 [] 672) rfl (by decide)
+    simpa only [Row.lhs, Row.terms, Row.rhs, Prod.fst, Prod.snd, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Int.one_mul, Int.add_zero, Int.neg_one_mul, Int.sub_eq_add_neg, Int.add_assoc] using hh
+  have f8450 : ind F 8450 = 0 := by omega
+  have t4 : ind F 8450 + ind F 228 + ind F 7184 = 2 := by
+    have hh := htight 681 (.triple 8450 228 7184 521 [8449, 8201] 8450 [] 660) rfl (by decide)
+    simpa only [Row.lhs, Row.terms, Row.rhs, Prod.fst, Prod.snd, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Int.one_mul, Int.add_zero, Int.neg_one_mul, Int.sub_eq_add_neg, Int.add_assoc] using hh
+  have f7184 : ind F 7184 = 1 := by omega
+  have t5 : ind F 7184 ≤ ind F 7176 := ind_shift14 hshift (by decide)
+  have f7176 : ind F 7176 = 1 := by omega
+  have t6 : ind F 580 + ind F 7176 = 1 := by
+    have hh := htight 549 (.pair 580 7176 145 [577, 529] 290 [578, 546] 580 [] 1000) rfl (by decide)
+    simpa only [Row.lhs, Row.terms, Row.rhs, Prod.fst, Prod.snd, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Int.one_mul, Int.add_zero, Int.neg_one_mul, Int.sub_eq_add_neg, Int.add_assoc] using hh
+  have f580 : ind F 580 = 0 := by omega
+  have t7 : ind F 580 + ind F 13344 = 1 := by
+    have hh := htight 576 (.pair 580 13344 137 [577, 521] 274 [578, 530] 580 [] 1000) rfl (by decide)
+    simpa only [Row.lhs, Row.terms, Row.rhs, Prod.fst, Prod.snd, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Int.one_mul, Int.add_zero, Int.neg_one_mul, Int.sub_eq_add_neg, Int.add_assoc] using hh
+  have f13344 : ind F 13344 = 1 := by omega
+  have t8 : ind F 13344 ≤ ind F 9504 := ind_shift14 hshift (by decide)
+  have f9504 : ind F 9504 = 1 := by omega
+  have t9 : ind F 11520 - ind F 9504 = 0 := by
+    have hh := htight 321 (.mono 11520 9504 936) rfl (by decide)
+    simpa only [Row.lhs, Row.terms, Row.rhs, Prod.fst, Prod.snd, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Int.one_mul, Int.add_zero, Int.neg_one_mul, Int.sub_eq_add_neg, Int.add_assoc] using hh
+  have f11520 : ind F 11520 = 1 := by omega
+  have t10 : ind F 11520 - ind F 7424 = 0 := by
+    have hh := htight 322 (.mono 11520 7424 64) rfl (by decide)
+    simpa only [Row.lhs, Row.terms, Row.rhs, Prod.fst, Prod.snd, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Int.one_mul, Int.add_zero, Int.neg_one_mul, Int.sub_eq_add_neg, Int.add_assoc] using hh
+  have f7424 : ind F 7424 = 1 := by omega
+  have t11 : ind F 15360 - ind F 7424 = 0 := by
+    have hh := htight 371 (.mono 15360 7424 1000) rfl (by decide)
+    simpa only [Row.lhs, Row.terms, Row.rhs, Prod.fst, Prod.snd, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Int.one_mul, Int.add_zero, Int.neg_one_mul, Int.sub_eq_add_neg, Int.add_assoc] using hh
+  have f15360 : ind F 15360 = 1 := by omega
+  have t12 : ind F 1665 = 1 := by
+    have hh := htight 1032 (.upper 1665 946) rfl (by decide)
+    simpa only [Row.lhs, Row.terms, Row.rhs, Prod.fst, Prod.snd, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Int.one_mul, Int.add_zero, Int.neg_one_mul, Int.sub_eq_add_neg, Int.add_assoc] using hh
+  have f1665 : ind F 1665 = 1 := by omega
+  have t13 : ind F 4168 + ind F 1665 = 1 := by
+    have hh := htight 471 (.pair 4168 1665 274 [4162, 4114] 2084 [4164, 4132] 4168 [] 54) rfl (by decide)
+    simpa only [Row.lhs, Row.terms, Row.rhs, Prod.fst, Prod.snd, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Int.one_mul, Int.add_zero, Int.neg_one_mul, Int.sub_eq_add_neg, Int.add_assoc] using hh
+  have f4168 : ind F 4168 = 0 := by omega
+  have t14 : ind F 6208 ≤ ind F 4168 := ind_shift14 hshift (by decide)
+  have f6208 : ind F 6208 = 0 := by omega
+  have t15 : ind F 6208 - ind F 2116 = 0 := by
+    have hh := htight 209 (.mono 6208 2116 1000) rfl (by decide)
+    simpa only [Row.lhs, Row.terms, Row.rhs, Prod.fst, Prod.snd, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Int.one_mul, Int.add_zero, Int.neg_one_mul, Int.sub_eq_add_neg, Int.add_assoc] using hh
+  have f2116 : ind F 2116 = 0 := by omega
+  have t16 : ind F 2116 + ind F 4768 = 1 := by
+    have hh := htight 516 (.pair 2116 4768 265 [2113, 2057] 1042 [2114, 2066] 2116 [] 1000) rfl (by decide)
+    simpa only [Row.lhs, Row.terms, Row.rhs, Prod.fst, Prod.snd, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Int.one_mul, Int.add_zero, Int.neg_one_mul, Int.sub_eq_add_neg, Int.add_assoc] using hh
+  have f4768 : ind F 4768 = 1 := by omega
+  have t17 : ind F 832 ≤ ind F 580 := ind_shift14 hshift (by decide)
+  have f832 : ind F 832 = 0 := by omega
+  have t18 : ind F 832 - ind F 336 = 0 := by
+    have hh := htight 52 (.mono 832 336 1000) rfl (by decide)
+    simpa only [Row.lhs, Row.terms, Row.rhs, Prod.fst, Prod.snd, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Int.one_mul, Int.add_zero, Int.neg_one_mul, Int.sub_eq_add_neg, Int.add_assoc] using hh
+  have f336 : ind F 336 = 0 := by omega
+  have t19 : ind F 352 ≤ ind F 336 := ind_shift14 hshift (by decide)
+  have f352 : ind F 352 = 0 := by omega
+  have t20 : ind F 4628 + ind F 352 + ind F 9217 = 2 := by
+    have hh := htight 717 (.triple 4628 352 9217 2186 [4626, 4618, 4234] 4628 [] 158) rfl (by decide)
+    simpa only [Row.lhs, Row.terms, Row.rhs, Prod.fst, Prod.snd, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Int.one_mul, Int.add_zero, Int.neg_one_mul, Int.sub_eq_add_neg, Int.add_assoc] using hh
+  have f9217 : ind F 9217 = 1 := by omega
+  have t21 : ind F 4768 + ind F 14 + ind F 9217 = 2 := by
+    have hh := htight 589 (.triple 4768 14 9217 2384 [4752, 4688, 4432] 4768 [] 74) rfl (by decide)
+    simpa only [Row.lhs, Row.terms, Row.rhs, Prod.fst, Prod.snd, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Int.one_mul, Int.add_zero, Int.neg_one_mul, Int.sub_eq_add_neg, Int.add_assoc] using hh
+  have f14 : ind F 14 = 0 := by omega
+  constructor
+  · by_cases h : 15360 ∈ F
+    · exact h
+    simp [ind, h] at f15360
+  · intro h
+    simp [ind, h] at f14
+
+end E14
+#print axioms E14.shifted_equality_masks
+
+namespace E14
+
+private def rank4Candidate (m : Nat) : Nat :=
+  let i := ((List.range 14).find? (fun j => m.testBit j)).getD 0
+  let j := ((List.range 14).reverse.find? (fun j => !m.testBit j)).getD 0
+  swap i j m
+private def rank3Candidate (m : Nat) : Nat :=
+  let i := ((List.range 14).find? (fun j => 0 < j && !m.testBit j)).getD 0
+  let j := ((List.range 14).reverse.find? (fun j => m.testBit j)).getD 0
+  swap i j m
+private def upPred (m b : Nat) : Bool :=
+  decide (m < b ∧ b ≤ 15360 ∧ pc b = 4) && oneStepB b m
+private def downPred (m b : Nat) : Bool :=
+  decide (b < m ∧ pc b = 3 ∧ b.testBit 0 = false) && oneStepB m b
+private def up4 (m : Nat) : Option Nat :=
+  [rank4Candidate m].find? (upPred m)
+private def down3 (m : Nat) : Option Nat :=
+  [rank3Candidate m].find? (downPred m)
+private def cover14 (m : Nat) : Bool :=
+  (if pcFast m = 4 then m == 15360 || (up4 m).isSome else true) &&
+  (if pcFast m = 3 ∧ m.testBit 0 = false then m == 14 || (down3 m).isSome else true)
+
+private def every14 (p : Nat → Bool) : Nat → Bool
+  | 0 => true
+  | n+1 => p n && every14 p n
+
+private theorem every14_at {p : Nat → Bool} (n : Nat) (h : every14 p n = true) :
+    ∀ m < n, p m = true := by
+  induction n with
+  | zero => intro m hm; omega
+  | succ n ih =>
+    intro m hm
+    simp only [every14, Bool.and_eq_true] at h
+    by_cases he : m = n
+    · rw [he]; exact h.1
+    · exact ih h.2 m (by omega)
+
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+private theorem covers14 : every14 cover14 16384 = true := by decide +kernel
+
+private theorem shift_mem14 {F : List Nat} {a b : Nat} (hs : Shifted F)
+    (h : oneStepB a b = true) (ha : a ∈ F) : b ∈ F := by
+  obtain ⟨i, j, hij, hj, hb, hn, he⟩ := oneStepB_spec h
+  rw [he]
+  exact hs a ha i j hij hj hb hn
+
+private theorem has_four14 {F : List Nat} (hs : Shifted F) (ht : 15360 ∈ F) :
+    ∀ m < 16384, pc m = 4 → m ∈ F := by
+  suffices H : ∀ k m, 16384 - m = k → m < 16384 → pc m = 4 → m ∈ F from
+    fun m => H (16384 - m) m rfl
+  intro k
+  induction k using Nat.strongRecOn with
+  | _ k ih =>
+    intro m hk hm hp
+    by_cases he : m = 15360
+    · rw [he]; exact ht
+    have hc := every14_at 16384 covers14 m hm
+    have hx : (up4 m).isSome = true := by simpa [cover14, pcFast_eq_pc hm, hp, he] using hc
+    cases hu : up4 m with
+    | none => simp [hu] at hx
+    | some b =>
+      have hb := List.find?_some (p := upPred m) (by simpa only [up4] using hu)
+      simp only [upPred, Bool.and_eq_true, decide_eq_true_eq] at hb
+      exact shift_mem14 hs hb.2 (ih (16384-b) (by omega) b rfl (by omega) hb.1.2.2)
+
+private theorem no_offcenter14 {F : List Nat} (hs : Shifted F) (ht : 14 ∉ F) :
+    ∀ m < 16384, pc m = 3 → m.testBit 0 = false → m ∉ F := by
+  intro m
+  induction m using Nat.strongRecOn with
+  | _ m ih =>
+    intro hm hp hb
+    by_cases he : m = 14
+    · rw [he]; exact ht
+    have hc := every14_at 16384 covers14 m hm
+    have hx : (down3 m).isSome = true := by simpa [cover14, pcFast_eq_pc hm, hp, hb, he] using hc
+    cases hd : down3 m with
+    | none => simp [hd] at hx
+    | some b =>
+      have hc := List.find?_some (p := downPred m) (by simpa only [down3] using hd)
+      simp only [downPred, Bool.and_eq_true, decide_eq_true_eq] at hc
+      exact fun ha => ih b hc.1.1 (by omega) hc.1.2.1 hc.1.2.2 (shift_mem14 hs hc.2 ha)
+
+private def comp4 (m k : Nat) : Nat :=
+  (((List.range 14).filter (fun i => !m.testBit i)).drop (4*k) |>.take 4).foldl (fun a b => a + 2^b) 0
+
+private instance disjDecidable14 (a b : Nat) : Decidable (Disj a b) :=
+  inferInstanceAs (Decidable ((a &&& b) = 0))
+
+private def smallControl14 (m : Nat) : Bool :=
+  if pcFast m ≤ 2 then
+    let b := comp4 m 0
+    let c := comp4 m 1
+    let d := comp4 m 2
+    decide (b < 16384 ∧ c < 16384 ∧ d < 16384 ∧ pc b = 4 ∧ pc c = 4 ∧ pc d = 4 ∧
+      Disj m b ∧ Disj m c ∧ Disj m d ∧ Disj b c ∧ Disj b d ∧ Disj c d ∧
+      m ≠ b ∧ m ≠ c ∧ m ≠ d ∧ b ≠ c ∧ b ≠ d ∧ c ≠ d)
+  else true
+
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+private theorem smallControls14 : every14 smallControl14 16384 = true := by decide +kernel
+
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+private theorem centerLookup14 : every14 (fun m =>
+    decide (m.testBit 0 = true → pc (m &&& 1) = 1)) 16384 = true := by decide +kernel
+
+/-- The shifted optimizer at the exact endpoint is the center-zero star, up to list order. -/
+theorem shifted_equality_star (F : List Nat) (hnd : F.Nodup)
+    (hlt : ∀ m ∈ F, m < 16384) (hshift : Shifted F) (hno4 : No4 F)
+    (hlen : F.length = 15992) : ∀ m, m ∈ F ↔ m ∈ P := by
+  obtain ⟨hbig, hsmall⟩ := shifted_equality_masks F hnd hlt hshift hno4 hlen
+  have hall := has_four14 hshift hbig
+  have hs : F ⊆ P := by
+    intro m hm
+    have hb := hlt m hm
+    apply List.mem_filter.mpr
+    refine ⟨List.mem_range.mpr hb, decide_eq_true ?_⟩
+    by_cases h4 : 4 ≤ pc m
+    · omega
+    by_cases h2 : pc m ≤ 2
+    · have h := every14_at 16384 smallControls14 m hb
+      simp only [smallControl14, pcFast_eq_pc hb, h2, ite_true, decide_eq_true_eq] at h
+      obtain ⟨hb, hc, hd, b4, c4, d4, hmb, hmc, hmd, hbc, hbd, hcd,
+        nmb, nmc, nmd, nbc, nbd, ncd⟩ := h
+      exact False.elim (hno4 m _ _ _ hm (hall _ hb b4) (hall _ hc c4) (hall _ hd d4)
+        hmb hmc hmd hbc hbd hcd nmb nmc nmd nbc nbd ncd)
+    have h3 : pc m = 3 := by omega
+    cases ht : m.testBit 0 with
+    | false => exact False.elim (no_offcenter14 hshift hsmall m hb h3 ht hm)
+    | true =>
+      have h := every14_at 16384 centerLookup14 m hb
+      simp only [decide_eq_true_eq] at h
+      rw [h ht, h3]
+      decide
+  intro m
+  refine ⟨fun h => hs h, ?_⟩
+  intro hm
+  by_cases hf : m ∈ F
+  · exact hf
+  have he : F ⊆ P.erase m := by
+    intro a ha
+    apply (List.mem_erase_of_ne (show a ≠ m from fun e => hf (e ▸ ha))).2
+    exact hs ha
+  have hle := List.Nodup.length_le_of_subset hnd he
+  rw [List.length_erase_of_mem hm, P_length, hlen] at hle
+  omega
+
+end E14
+#print axioms E14.shifted_equality_star

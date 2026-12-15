@@ -1,0 +1,61 @@
+name: Trifference exact finite projection bridge
+on:
+  pull_request:
+    paths:
+      - 'research/399-finite-projection-bridge/**'
+      - '.github/workflows/trifference-finite-projection.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bridge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.HEAD_SHA }}
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: 0df444a360eaa60ab8c11dca51a86af692955474
+          path: mathlib-pinned
+          persist-credentials: false
+      - name: Install Lean
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.33.1
+      - name: Fetch pinned imports
+        working-directory: mathlib-pinned
+        run: |
+          mapfile -t modules < <(awk '/^import Mathlib\./{print $2}' ../research/399-finite-projection-bridge/*.lean | sort -u)
+          lake exe cache get "${modules[@]}"
+      - name: Build and audit finite projection
+        run: |
+          set -euo pipefail
+          m="$PWD/mathlib-pinned"
+          test "$(git -C "$m" rev-parse HEAD)" = 0df444a360eaa60ab8c11dca51a86af692955474
+          w=$(mktemp -d)
+          cp research/399-finite-projection-bridge/*.lean "$w/"
+          cd "$w"
+          export LEAN_PATH="$w:$m/.lake/build/lib/lean"
+          for d in "$m"/.lake/packages/*/.lake/build/lib/lean; do export LEAN_PATH="$LEAN_PATH:$d"; done
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant)[[:space:]]' *.lean; then exit 1; fi
+          for mod in ProjectionFinite ProjectionSum; do
+            elan run leanprover/lean4:v4.33.1 lean -DwarningAsError=true -o "$mod.olean" "$mod.lean" | tee "$mod.log"
+          done
+          python3 - <<'PY'
+          import pathlib, re
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", "\n".join(p.read_text() for p in pathlib.Path(".").glob("*.log")))
+          expected = {"ProjectionBridge.fastChoose_eq","ProjectionBridge.finite_guards","ProjectionBridge.strict_middle","ProjectionBridge.projection_polynomial","ProjectionBridge.projection_middle"}
+          assert {n for n,_ in rows} == expected
+          for name, ax in rows:
+              assert {a.strip() for a in ax.split(",") if a.strip()} <= {"propext","Classical.choice","Quot.sound"}, (name,ax)
+          print("FINITE_PROJECTION_EXIT=0", len(rows), "standard-axiom audits")
+          PY

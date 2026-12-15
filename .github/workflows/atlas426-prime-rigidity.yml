@@ -1,0 +1,48 @@
+name: Atlas 426 prime-cardinality rigidity
+on:
+  push:
+    paths:
+      - 'novel/426-prime-rigidity/**'
+      - '.github/workflows/atlas426-prime-rigidity.yml'
+  pull_request:
+    paths:
+      - 'novel/426-prime-rigidity/**'
+      - '.github/workflows/atlas426-prime-rigidity.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prime-rigidity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: leanprover-community/mathlib4
+          ref: 0df444a360eaa60ab8c11dca51a86af692955474
+          path: prime-mathlib
+          persist-credentials: false
+      - uses: leanprover/lean-action@50fcf42d2e460296f1a34b402e990d1b24f8b596
+        with:
+          lake-package-directory: prime-mathlib
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+          use-github-cache: 'false'
+      - name: Verify prime tiling and common-complement classification
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          bash novel/426-prime-rigidity/check.sh prime-mathlib 2>&1 | tee prime-rigidity.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: atlas426-prime-rigidity-${{ github.sha }}
+          path: prime-rigidity.log
+          if-no-files-found: warn
