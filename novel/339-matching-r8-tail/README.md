@@ -151,12 +151,35 @@ full bound `2048·591261 < 1210903022 < 2048·591262`, and the
 certificate-lemma conclusion. Numeric rows are checked
 computationally, not by Lean.
 
+`Verifier.lean` (same toolchain/gates, exact integers, no
+`native_decide`) formalizes the checker soundness implication end to
+end for a left-shifted family `F` of 8-sets in `[25]` with no
+3-matching: (S) shift-row validity `x_hi ≤ x_lo`, (T) threshold
+`x_e = 0` for `e ≥ τ=(2,5,8,…,23)` via the three residue-class sets,
+(P) pair-row validity `x_c + x_β ≤ 1` from an explicit witness
+`α ≤ β` with `α,β,c` pairwise disjoint (the data `α(c),β(c)` supply),
+(M) matching-row validity `x_a+x_b+x_c ≤ 2`, the exact-integer
+certificate lemma `D·Σ_{e∈E} x_e ≤ R(w) + Σ_{e∈E} max(0, D−A_e(w))`
+for any weighted row list supported in a duplicate-free edge list
+`E`, and `checker_bound`: a verified bound `< D·591262` (`D>0`)
+forces `Σ_{e∈E} x_e ≤ 591261`. Controls: concrete canonical pair row
+for `c=(0,2,…,14)` valid by `decide`, the same row with `β=c`
+invalid (falsifier), `τ` threshold-forbidden boundary, 2-star
+no-3-matching. `check.sh` audits both Lean files' axioms.
+
 ## Residual
 
-- Lean formalization of shifting + pair inequalities + certificate
-  checker soundness at r=8 (the Palomar/publication gate), and
-  independent replay of the r=7 certificate + link recursion for
-  `n>25`.
+- Remaining Lean wall (Palomar/publication gate): existence of a
+  shifted maximizer (compression iteration — `Verifier.lean` takes
+  left-shifted as hypothesis), that the checker's variable list `E`
+  enumerates exactly the 961,400 non-threshold edges with
+  `Σ_{e∈E} x_e = |F|`, that canonical `β(c)` always carries the
+  `α(c)` witness `Verifier.lean` requires, and kernel evaluation of
+  the 1,915,570 rows giving `B=1210903022`. Row validity, threshold,
+  pair/matching inequalities, and the certificate-lemma implication
+  are now Lean (`Verifier.lean`); the numeric certificate and those
+  four inputs remain computational/written. Also independent replay
+  of the r=7 certificate + link recursion for `n>25`.
 - Fractional LP optimum exactly `591261` (Question 6.2 at r=8) is not
   certified; only dual bound `591261.241211 < 591262`.
 - Certificate sparsification below 1.92M rows (basic dual support
