@@ -15,21 +15,101 @@ This is the classical theorem of Burr, Erdős and Spencer. The quantitative
 question here asks how large $n$ must be. Write $H(t)$ for the least
 integer such that the formula holds at **every** order $n\ge H(t)$.
 
-[Adaptive.lean](Adaptive.lean) proves for every $t\ge3$
+For every $t\ge3$, [RamseyScale.lean](RamseyScale.lean) proves
+
+$$
+\boxed{D\le H(t)\le P(t)D\le P(t)4^t}
+$$
+
+where the degree-eight polynomial is
+
+$$
+P(t)=6(256t^2+1)\big((t^2+2t)(t^2+2t^2(2t+1)^2)+t+4\big)+3.
+$$
+
+The main point is the comparison with the **actual diagonal Ramsey
+number**. Any improvement to its upper bound transfers to the onset with
+only this polynomial loss. In particular the two sequences have the same
+upper and lower exponential growth rates, since $P(t)^{1/t}\to 1$. This
+last observation is an analytic consequence of the finite Lean inequalities.
+The proof does not require either sequence of roots to converge.
+
+`Erdos1015.erdos_1015_ramsey_scale` proves the exact formula at every
+$n\ge P(t)D$. The two-sided comparison is `Erdos1015.onset_ramsey_scale`
+and [ScaleCompare.lean](ScaleCompare.lean) restates it in the pinned definitions as `FCReference.Erdos1015.ramsey_scale`.
+The numerical consequence is `Erdos1015.onset_base_four`.
+
+For small clique sizes the other finite estimates remain useful. In
+particular [Threshold.lean](Threshold.lean) and [Adaptive.lean](Adaptive.lean)
+give
 
 $$
 D+2\left\lfloor\frac{D-R-t}{t-2}\right\rfloor
 \ \le\ H(t)\ \le\ t^2 16^t.
 $$
 
-In particular, **the threshold has exponential order**. For every $t\ge5$
-the lower bound also implies $H(t)\ge 2^{\lfloor(t-3)/2\rfloor}$.
-The exact threshold and best exponential base remain undetermined.
-The bound improves on the earlier $t^2 27^t$ and $2^{O(t^2)}$
-estimates in this directory. At small $t$ one can take the best of the
-finite bounds.
+The lower bound also implies $H(t)\ge 2^{\lfloor(t-3)/2\rfloor}$ for
+$t\ge5$. For comparison, at $t=30$ the ratio $t^2 16^t/(P(t)4^t)$ is
+over 116,000. The exact threshold for general $t$ remains undetermined.
 
-## The smaller threshold
+## Why a single reserve suffices
+
+The following steps are proved in [RamseyScale.lean](RamseyScale.lean).
+A tile is a monochromatic $K_t$. Choose disjoint sets $B,W$ before
+starting the packing. We want $|B|=(t^2+2t)D$ and a fixed $W$ that
+can be tiled together with **any** subset of $B$, leaving at most $t-1$
+vertices of $W$ uncovered. No colouring restriction is imposed on $B$.
+
+1. **Pack the complement.** Greedy packing outside $W\cup B$ leaves a
+   set $X$ of at most $2D$ vertices. While $|X|\ge R$, find a tile in
+   $X\cup B$ touching $X$ and remove it. With at least $t^2D$ optional
+   vertices left, [AnyCross.lean](AnyCross.lean) always finds such a tile.
+   There are at most $2D$ steps and each costs fewer than $t$ optional
+   vertices. See `cross_pack`.
+2. **Choose the final tiling.** Now use $W$ with the surviving subset
+   of $B$. Fewer than $R$ vertices outside and at most $t-1$ in $W$
+   are left. `pack_one_reserve` proves the bound, and rounding
+   in the residue class modulo $t$ gives the exact formula.
+3. **Build the reserve.** `chain` processes one optional
+   vertex at a time. Every step has a fresh set of $t-1$ vertices.
+   The previous remainder and the current optional vertex, if present,
+   give $j$ vertices with $0\le j\le t$. If $j>0$, take $t-j$ fresh
+   vertices and absorb all $t$ together. If $j=0$, leave the fresh set
+   intact. In either case the entire remainder lies in a fixed set
+   of $t-1$ vertices, known when constructing the next step.
+4. **Handle every local choice.** Each step sees at most $2t$ possible
+   vertices. `slots` builds a set that tiles alone
+   or with any $t$ of them. Begin with $t-1$ disjoint tiles, repartition
+   their vertices into $t$ groups of size $t-1$, and allocate a private
+   set for each group and possible choice. `matrix_rows`
+   lets it tile alone or with that group and its chosen vertex. When
+   active, match the $t$ chosen vertices bijectively to the groups.
+5. **Find interchangeable vertices.** As in the exchange proof below,
+   an independent triple in the swap graph yields a large set avoiding
+   one colour of tile. In the other colour, `dense_of_free`
+   bounds the average degree from below. A pair with fewer than $M$
+   common neighbours is counted in fewer than $M$ neighbourhoods.
+   `star` finds a large neighbourhood with few such
+   pairs. `prune` discards vertices with many bad
+   partners. Any two remaining vertices have many common good partners.
+   Ramsey inside each large common neighbourhood produces a swap,
+   so two swaps give an exchange avoiding all prior choices.
+   `linked_linear` needs only $6(256t^2+1)M+3$
+   vertices. If the auxiliary graph has no independent triple, the
+   earlier three-vertex recursion suffices directly.
+
+For the accounting, one step costs at most $t^2+2t^2(2t+1)^2$ including
+its optional vertex. Multiply by $|B|$ to obtain the deletion budget $L$.
+The pool size $M=L+(t+4)D$ covers both prior deletions and a fresh Ramsey
+application. This gives $P(t)D$ since $D\ge1$.
+
+A related local absorption construction appears in Bucić and Sudakov,
+[*Tight Ramsey bounds for multiple copies of a graph*](https://arxiv.org/abs/2108.11946),
+proof of Lemma 8. The present argument allows mixed colours, constructs
+the needed exchanges in an arbitrary colouring and passes a bounded
+remainder through successive steps.
+
+## The adaptive base-16 bound
 
 The key change is that a reserve need not always have the same size.
 Both estimates use a monochromatic clique of order $t-1$ joined in its
@@ -270,14 +350,14 @@ have size at most $t-1$. This proves sharpness for the local step only.
   size [$(t-1)D+(t-1)(t-2)+1$](https://github.com/Discopancakes/jsp-000845-lean/blob/7b691510ee571a4032f2167e5ce6b1be30c5d096/JSP845.lean)
   and [$tD$](https://github.com/Drag0ndddd1118/jsp-000845-formalization/blob/d91249a67ccd4774e7b7060de6b4ce63f46545be/JSP000845/GeneralClique.lean)
   respectively. The earlier block argument in this directory needs a
-  diagonal Ramsey number at quadratic clique size. The new bound uses
-  the two recursions above. The proof is independently written with AI
+  diagonal Ramsey number at quadratic clique size. The polynomial comparison uses
+  a single reserve for all the crossing tiles. The proof is independently written with AI
   assistance. No priority claim is made.
 
 ## Replay
 
 From this directory, run `bash check.sh /path/to/mathlib` with Lean 4.36.0
 and Mathlib at `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`.
-The script compiles all 28 modules with warnings fatal, checks 94 named
+The script compiles all 30 modules with warnings fatal, checks 113 named
 axiom reports and replays each module with `leanchecker`. The target
 axiom set is a subset of `propext`, `Classical.choice`, and `Quot.sound`.
