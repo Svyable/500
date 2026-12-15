@@ -146,7 +146,8 @@ theorem triple_transfer {n : ℕ} (S : Finset ι) (w : ι → ℝ)
       unfold W twist X Y Z
       ring
     have pos : 0 < a := by linarith
-    simp only [prod_insert hj, card_insert_of_notMem hj, pow_succ]
+    simp only [prod_insert hj, card_insert_of_notMem hj]
+    rw [pow_succ (a^2) J.card]
     have eq (i : ι) : w i * f (x i) * g (y i) * k (z i) *
         (letter a (v (x i) j) (v (y i) j) * letter a (v (x i) j) (v (z i) j) / a *
         ∏ l ∈ J, (letter a (v (x i) l) (v (y i) l) *
