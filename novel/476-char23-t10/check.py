@@ -59,8 +59,11 @@ tables = {
     2: ([5308416, 1327104], 1327104),
     3: ([829440, 165888], 165888),
     4: ([125952, 24576, 10752, -3072, 33792], 1536),
-    5: ([16896, 6144, -1536, -4608, 4608, 1536], 1536),
-    6: ([1536, 1536, 0, -1024, 256, -384, 5376, 6144], 128),
+    5: ([16896, 6144, -1536, -4608, 4608, 6144, 1536], 1536),
+    # Complete eleven-type six-mark table (order 1^6, 2, 3, 2^2, 4,
+    # 3+2, 5+1, 2^3, 4+2, 3^2, 6); gcd 64, not the 128 of the old
+    # eight-representative sublist omitting 5+1, 4+2, 3+2+1.
+    6: ([1536, 1536, 0, -1024, 256, -1152, 576, 6144, 768, 5376, -384], 64),
 }
 for m, (coeffs, g) in tables.items():
     actual = 0
@@ -73,10 +76,12 @@ for m, (coeffs, g) in tables.items():
 divided4 = [c // 1536 for c in tables[4][0]]
 guard(all(c % 3 == 1 for c in divided4),
       "four-mark divided coefficients must all be 1 mod 3")
-divided6 = [c // 128 for c in tables[6][0]]
-guard([c % 2 for c in divided6] == [0, 0, 0, 0, 0, 1, 0, 0],
-      "six-mark divided coefficients: only 6-cycle odd")
-guard([c % 3 for c in tables[6][0]] == [0, 0, 0, 2, 1, 0, 0, 0],
+divided6 = [c // 64 for c in tables[6][0]]
+guard([c % 2 for c in divided6] == [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0],
+      "six-mark divided coefficients: only 5+1 odd (C5, not hafnian)")
+guard(divided6[7] == 96 and divided6[10] == -6,
+      "hafnian and 6-cycle divided coefficients even")
+guard([c % 3 for c in tables[6][0]] == [0, 0, 0, 2, 1, 0, 0, 0, 0, 0, 0],
       "six-mark coefficients mod 3: double-transposition and 4-cycle survive")
 
 # Boundary controls: profile bounds.
