@@ -95,7 +95,7 @@ this period classification.
 Run `bash check.sh /path/to/mathlib` with Lean 4.36.0 and Mathlib
 `fc4f59e577feb1a4956671bc04ac18aaaf8cd842` after fetching the imported
 modules' caches. This compiles fifteen modules in a fresh directory,
-checks 41 named axiom reports and replays each module with leanchecker.
+checks 46 named axiom reports and replays each module with leanchecker.
 [replay.py](replay.py) separately enumerates complements modulo small
 periods and checks 50,688 tile-pair and period combinations. Lean uses
 none of the enumeration as an assumption.
@@ -230,3 +230,30 @@ smaller subfamily.
 All these tiles still admit the same lattice complement. The bound concerns
 this construction and this least period. It does not bound arbitrary
 integer tiles or settle a new instance of the unrestricted T2 conjecture.
+
+## Which patterns fit a fixed tile size?
+
+Fix $m\ge 3$. For the shifted tiles $B_u$ with $u\mid m$, a nonempty
+finite list of distinct, inclusion-incomparable maximal groups can be
+realized **if and only if the number of groups is at most $\omega(m)$**.
+The underlying index set can be infinite. The prescribed least period
+remains $m(m+1)$ throughout.
+
+For example, ask that each pair of three indices work but the triple fail.
+This pattern has three maximal groups. Size 12 cannot work in this model,
+although it has six divisors. Size 30 works with labels 2, 3 and 5.
+
+[UniversalPatterns.lean](UniversalPatterns.lean) proves both directions.
+
+- `realize_groups` assigns an arbitrary group $G_p$ to each prime divisor.
+  Give index $i$ the label $\prod_{p\mid m,\ i\notin G_p}p^{v_p(m)}$.
+  The label is deficient at $p$ exactly on $G_p$. By `prime_test`, a
+  subfamily works precisely when it lies in at least one group.
+- `facet_capacity` assigns a different prime to each maximal group and
+  repeats groups on spare primes. Conversely, if two maximal groups used
+  the same prime, their union would work. Maximality would force them to
+  coincide.
+
+This counts maximal compatible groups, a different parameter from the
+size of a minimal incompatible subfamily. For example, four isolated
+vertices have four maximal groups even though every minimal failure is a pair.
