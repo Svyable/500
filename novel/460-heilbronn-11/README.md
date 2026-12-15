@@ -60,6 +60,33 @@ is bounded below by −9r or −12r, three of each. Hence a determinant
 starting at 4 cannot reach −4 for r ≤ 1/20. With E = 8r² the certificate
 now gives r ≤ (96/5)r², forcing r = 0.
 
+## Anisotropic stability and rigidity
+
+Let `R,S` bound the horizontal and vertical offsets in the 6-by-9
+rectangle and let `δ ≥ 0` be the permitted determinant deficit. If
+`18R + 12S + 4RS + δ < 8`, every labelled configuration with minimum
+unsigned determinant at least `4 − δ` has each horizontal offset at
+most `(12/5)(δ + 4RS)` and each vertical offset at most
+`(24/5)(δ + 4RS)`. No orientation assumption is needed.
+
+The linear contact losses are at most `18R + 12S` because the cyclic
+variation of three coordinates is exactly twice their span. The
+quadratic loss is at most `4RS`. Hence no original positive minimum
+contact can reach the negative branch of the allowed determinant
+range. The existing cone certificate applies to the recovered signed
+constraints.
+
+At zero deficit, using the *actual* horizontal and vertical maxima in
+the estimate shows the displacement is zero if either `R < 5/96` or
+`S < 5/48`. In unit-square coordinates, the resulting verified exclusion
+includes both
+
+* `|Δx_i| ≤ 1/120, |Δy_i| ≤ 1/18`;
+* `|Δx_i| ≤ 1/18, |Δy_i| ≤ 1/90`.
+
+These enlarge one coordinate tolerance by factors 5 and 20/3 respectively.
+They are local exclusions, not upper bounds for arbitrary configurations.
+
 ## Lean replay
 
 Run `bash check.sh` in this directory with elan on PATH. The toolchain

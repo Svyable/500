@@ -2,6 +2,18 @@
 
 This is a Lean formalization of **Geelen and Humphries, Theorem 1.1** in [Rota’s Basis Conjecture for Paving Matroids](https://www.math.uwaterloo.ca/~jfgeelen/Publications/paving.pdf) ([journal version](https://doi.org/10.1137/060655596)). The proof follows their exchange and induction strategy, with a separately derived propositional proof at rank three.
 
+## Simultaneous forbidden lists
+
+[Lists.lean](Lists.lean) strengthens the conclusion under the same hypotheses. The original exchange and induction method is due to Geelen and Humphries. We make no claim of priority for the refinement.
+
+Number rows and columns from zero. For every cell (i,j) strictly below the diagonal, independently forbid up to max(0,n−j−3) elements of input row i. Leave all other cells unrestricted. **Paving.list_rota** produces one layout obeying all the lists simultaneously, with each column a basis of its own matroid. The lists are fixed in advance.
+
+For rank six there are five eligible cells in column zero with three bans each, four in column one with two each and three in column two with one each. That gives 26 simultaneous forbidden assignments.
+
+**Paving.separated_layouts** produces n−2 layouts. In each cell below the diagonal in column j, the first max(0,n−j−2) layouts use pairwise distinct elements. In particular the first columns of any two layouts agree in at most one row. The layouts are labelled, and the conclusion allows other columns to coincide.
+
+The key observation is that the trade only needs three eligible elements on the incoming side. Process the least remaining index as pivot. At column j there are n−j unused elements per active row, so even after all bans at least three remain eligible. The removed pivot row has no restrictions in later columns. The original rank-three result finishes the unrestricted tail. To construct layout t starting at zero, forbid all earlier choices in each eligible cell with t+j+3 ≤ n.
+
 ## Exact statement
 
 In [RotaPaving.lean](RotaPaving.lean), `Paving.geelen_humphries` allows n different matroids, n ≥ 3. Each input row Bᵢ is an n-element basis of Mᵢ, the rows are disjoint, and their union lies in every ground set. In each Mᵢ every ground subset of size less than n is independent. This is the paving condition at rank n. The input bases already determine the rank.
@@ -20,6 +32,6 @@ The output assigns a bijection from the n column labels to each Bᵢ. For each j
 
 ## Reproduction
 
-Run `bash novel/476-paving/check.sh` from the repository root with elan and Python 3 installed. The script uses Lean 4.36.0 and pins Mathlib to the commit in [lakefile.toml](lakefile.toml). It generates the rank-three term in a temporary directory, builds the seven modules with warnings as errors, checks the printed dependencies of six named theorems, and replays the proof. The only permitted axioms are `propext`, `Classical.choice`, and `Quot.sound`.
+Run `bash novel/476-paving/check.sh` from the repository root with elan and Python 3 installed. The script uses Lean 4.36.0 and pins Mathlib to the commit in [lakefile.toml](lakefile.toml). It generates the rank-three term in a temporary directory, builds the eight modules with warnings as errors, checks the printed dependencies of nine named theorems, and replays the proof. The only permitted axioms are `propext`, `Classical.choice`, and `Quot.sound`.
 
 The CI workflow checks out the explicit PR head SHA. This is a formalization of a known class theorem. It leaves the Atlas kill ledger unchanged.

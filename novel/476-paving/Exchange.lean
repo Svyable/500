@@ -35,26 +35,26 @@ theorem Flex.reserve_at {G : Finset α → Prop} (h : Flex G) (a : α) :
 
 /-- Two valid sets can trade one of any two designated elements for one
 of any three on the other side. -/
-theorem trade {G H : Finset α → Prop} (fg : Flex G) (fh : Flex H)
+theorem trade_from {G H : Finset α → Prop} (fg : Flex G) (fh : Flex H)
     {U V : Finset α} (hu : G U) (hv : H V) (dis : Disjoint U V)
-    {x y : α} (hx : x ∈ U) (hy : y ∈ U) (xy : x ≠ y) (size : 3 ≤ V.card) :
-    ∃ a ∈ ({x,y} : Finset α), ∃ b ∈ V,
+    {x y : α} (hx : x ∈ U) (hy : y ∈ U) (xy : x ≠ y) {L : Finset α} (sub : L ⊆ V) (size : 3 ≤ L.card) :
+    ∃ a ∈ ({x,y} : Finset α), ∃ b ∈ L,
       G (insert b (U.erase a)) ∧ H (insert a (V.erase b)) := by
   by_contra no
   have limited (a : α) (ha : a ∈ ({x,y} : Finset α)) (h : a ∈ U)
-      (b c : α) (hb : b ∈ V) (hc : c ∈ V) (bc : b ≠ c)
+      (b c : α) (hb : b ∈ L) (hc : c ∈ L) (bc : b ≠ c)
       (gb : G (insert b (U.erase a))) (gc : G (insert c (U.erase a))) : False := by
-    rcases fh hv hb hc bc (disjoint_left.mp dis h) with p|p
+    rcases fh hv (sub hb) (sub hc) bc (disjoint_left.mp dis h) with p|p
     · exact no ⟨a,ha,b,hb,gb,p⟩
     exact no ⟨a,ha,c,hc,gc,p⟩
-  obtain ⟨b,hb⟩ := card_pos.mp (show 0 < V.card by omega)
-  obtain ⟨c,hc⟩ := card_pos.mp (show 0 < (V.erase b).card by rw [card_erase_of_mem hb]; omega)
-  obtain ⟨d,hd⟩ := card_pos.mp (show 0 < ((V.erase b).erase c).card by
+  obtain ⟨b,hb⟩ := card_pos.mp (show 0 < L.card by omega)
+  obtain ⟨c,hc⟩ := card_pos.mp (show 0 < (L.erase b).card by rw [card_erase_of_mem hb]; omega)
+  obtain ⟨d,hd⟩ := card_pos.mp (show 0 < ((L.erase b).erase c).card by
     rw [card_erase_of_mem hc,card_erase_of_mem hb]; omega)
   obtain ⟨dc,hd'⟩ := mem_erase.mp hd
   obtain ⟨db,hd''⟩ := mem_erase.mp hd'
   obtain ⟨cb,hc'⟩ := mem_erase.mp hc
-  have give (z : α) (hz : z ∈ V) := fg hu hx hy xy (disjoint_left.mp dis.symm hz)
+  have give (z : α) (hz : z ∈ L) := fg hu hx hy xy (disjoint_left.mp dis.symm (sub hz))
   have one := limited x (by simp) hx
   have two := limited y (by simp) hy
   have bx := give b hb
@@ -67,6 +67,13 @@ theorem trade {G H : Finset α → Prop} (fg : Flex G) (fh : Flex H)
   have := two d b hd'' hb db
   have := two d c hd'' hc' dc
   tauto
+
+theorem trade {G H : Finset α → Prop} (fg : Flex G) (fh : Flex H)
+    {U V : Finset α} (hu : G U) (hv : H V) (dis : Disjoint U V)
+    {x y : α} (hx : x ∈ U) (hy : y ∈ U) (xy : x ≠ y) (size : 3 ≤ V.card) :
+    ∃ a ∈ ({x,y} : Finset α), ∃ b ∈ V,
+      G (insert b (U.erase a)) ∧ H (insert a (V.erase b)) := by
+  exact trade_from fg fh hu hv dis hx hy xy (Subset.refl V) size
 
 structure Instance (S : Finset ι) (B : ι → Finset α) (G : ι → Finset α → Prop) : Prop where
   size : ∀ i ∈ S, (B i).card = S.card

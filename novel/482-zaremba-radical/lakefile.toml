@@ -1,6 +1,6 @@
 name = "Zaremba482"
 version = "0.1.0"
-defaultTargets = ["Solution", "Sharp"]
+defaultTargets = ["Solution", "Sharp", "SmallDigitTowers", "SmallDigitAdvance", "SmallDigitGaps", "Gap31"]
 
 [leanOptions]
 autoImplicit = false
@@ -61,3 +61,15 @@ name = "Seven"
 
 [[lean_lib]]
 name = "Sharp"
+
+[[lean_lib]]
+name = "SmallDigitTowers"
+
+[[lean_lib]]
+name = "SmallDigitAdvance"
+
+[[lean_lib]]
+name = "SmallDigitGaps"
+
+[[lean_lib]]
+name = "Gap31"

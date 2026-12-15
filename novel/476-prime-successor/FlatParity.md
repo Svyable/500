@@ -1,0 +1,7 @@
+# The parity obstruction in the flat sector
+
+Written candidate; no new certification claim until exact-head audit.
+
+Suppose p≥5 is prime, p≡1 mod 4, and the dimension is n=p+1. If a flat transition had all cross ratios ±1, select three distinct labels a,b,c and fix a reference position. The signs f(r)=ratio(a,b,r,i), g(r)=ratio(a,c,r,i) and f(r)g(r)=ratio(b,c,r,i) each have field sum zero, by matrix inverse and the multiplicative ratio law. The signed product (1+x f)(1+y g) for x,y∈{±1} has value four on its sign fiber and zero elsewhere. The total is n=1 in characteristic p. Hence each sign fiber has size c with 4c≡1 mod p. Since c≤p+1 and p≡1 mod 4, the only possible c is (3p+1)/4. It exceeds (p+1)/2. Two disjoint sign fibers cannot both have this size. This excludes the sign exception, so flat transitions have at least 2n supported second permutations in dimensions n≡2 mod 4. The online endpoint tolerates 2n−1 vetoes; the general flat endpoint tolerates 2n−4 vetoes.
+
+The argument is characteristic-sensitive; a sign matrix in dimension divisible by four can satisfy the corresponding integer orthogonality constraints. No claim is made for nonflat inputs, later vetoes or general matroids. Prior art: Bollen–Draisma, Online version of Rota's basis conjecture (2015); Ercan, arXiv:2612.11136, dimension p in characteristic p; neither search result supplies this exact flat second-veto theorem. Bounded novelty check only.

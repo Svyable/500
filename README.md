@@ -76,3 +76,22 @@ nonterminal states. Over **every** field the proof also covers four
 bases adapted to one complete flag and two arbitrary bases, placed
 one at a time. The unrestricted cases in characteristics two and
 three remain open here. The general matroid conjecture remains open.
+
+## Atlas 15, 17, 43, 86, 391, 428 and 464 · Prime patterns
+
+[Prime windows and prescribed gaps](novel/015-prime-patterns/) proves
+the exact cost of adding offsets with specified residue counts and the
+sharp packing bound for translates of a 447-point admissible tuple.
+The qualitative prime tuple conjecture is equivalent to a uniform
+condition allowing a small fraction of failed primality tests.
+[Interval capacities](novel/015-prime-patterns/FRONTIER.md) gives an
+exact deletion theorem and a 12,173-point pattern with a surplus of 229.
+All seven ranked questions remain open here.
+
+[Short prime packings](novel/391-prime-packing/) reduces the qualitative
+prime tuple conjecture to approximate hits on one sequence of short
+admissible sets. The same sequence works for every target set of
+natural numbers. The finite surplus fraction rises to
+1,018/43,725. A fixed 1/43 tolerance in these intervals would force
+arbitrarily many disjoint violations of #391 by at least two primes.
+That tolerance is an open hypothesis.
