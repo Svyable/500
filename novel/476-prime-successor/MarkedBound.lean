@@ -11,7 +11,7 @@ set_option maxHeartbeats 1000000
 
 omit [Fintype I] in
 /-- A partition into possibly empty fibers. -/
-private lemma sum_lower (S : Finset (Perm I)) (L : Finset I) (f : Perm I → I)
+lemma sum_lower (S : Finset (Perm I)) (L : Finset I) (f : Perm I → I)
     (v : I → ℕ) (lb : ∀ i ∈ L, v i ≤ (S.filter fun r => f r = i).card) :
     ∑ i ∈ L, v i ≤ S.card := by
   have a := sum_le_sum lb
@@ -19,7 +19,7 @@ private lemma sum_lower (S : Finset (Perm I)) (L : Finset I) (f : Perm I → I)
   exact a.trans (card_filter_le _ _)
 
 /-- Any occupied two-position fiber inherits all the exchanges on the other slots. -/
-private lemma fiber_lower {m : ℕ} (hm : 3 ≤ m) (size : Fintype.card I = 2*m)
+lemma fiber_lower {m : ℕ} (hm : 3 ≤ m) (size : Fintype.card I = 2*m)
     (S : Finset (Perm I))
     (exchange : ∀ r ∈ S, ∀ U : Finset I, 2 < U.card →
       ∃ t ∈ S, t ≠ r ∧ ∀ j ∉ U, t j = r j)
@@ -42,7 +42,7 @@ private lemma fiber_lower {m : ℕ} (hm : 3 ≤ m) (size : Fintype.card I = 2*m)
   exact ⟨t,mem_filter.mpr ⟨mem_filter.mpr ⟨ht,t.symm_apply_eq.mpr
     ((r.symm_apply_eq.mp ru).trans (fix i ni).symm)⟩,(fix j nj).trans rv⟩,ne,fix⟩
 
-private lemma split_left {m : ℕ} (hm : 3 ≤ m) (size : Fintype.card I = 2*m)
+lemma split_left {m : ℕ} (hm : 3 ≤ m) (size : Fintype.card I = 2*m)
     (S : Finset (Perm I))
     (exchange : ∀ r ∈ S, ∀ U : Finset I, 2 < U.card →
       ∃ t ∈ S, t ≠ r ∧ ∀ j ∉ U, t j = r j)
@@ -57,7 +57,7 @@ private lemma split_left {m : ℕ} (hm : 3 ≤ m) (size : Fintype.card I = 2*m)
         fiber_lower hm size S exchange ij hit)
   simpa only [sum_const,smul_eq_mul] using h
 
-private lemma split_right {m : ℕ} (hm : 3 ≤ m) (size : Fintype.card I = 2*m)
+lemma split_right {m : ℕ} (hm : 3 ≤ m) (size : Fintype.card I = 2*m)
     (S : Finset (Perm I))
     (exchange : ∀ r ∈ S, ∀ U : Finset I, 2 < U.card →
       ∃ t ∈ S, t ≠ r ∧ ∀ j ∉ U, t j = r j)
@@ -72,7 +72,7 @@ private lemma split_right {m : ℕ} (hm : 3 ≤ m) (size : Fintype.card I = 2*m)
 
 /-- If u occurs after deletion of i, all places with a different value
 can be counted using a single fixed label, or all labels occur at one place. -/
-private lemma out_lower {m : ℕ} (hm : 3 ≤ m) (size : Fintype.card I = 2*m)
+lemma out_lower {m : ℕ} (hm : 3 ≤ m) (size : Fintype.card I = 2*m)
     (D : I → I → K) (S : Finset (Perm I))
     (cover : ∀ x i y j : I, x ≠ y → i ≠ j → D x j + D y i ≠ 0 →
       ∃ r ∈ S, r i = x ∧ r j = y)
@@ -154,7 +154,7 @@ private lemma rare_row {m : ℕ} (hm : 3 ≤ m) (size : Fintype.card I = 2*m)
     (sum_lower S univ (fun t => t.symm x) T (fun _ _ => le_rfl))
 
 omit [DecidableEq I] in
-private lemma pair_sum {m : ℕ} (size : Fintype.card I = 2*m) (cast : ((2*m:ℕ):K) = 1)
+lemma pair_sum {m : ℕ} (size : Fintype.card I = 2*m) (cast : ((2*m:ℕ):K) = 1)
     (f : I → K) (total : ∑ i, f i = 1)
     (heavy : ∀ j, m ≤ (univ.filter fun k => f k = f j).card)
     (j k : I) (ne : f j ≠ f k) : f j + f k = 2 := by
@@ -184,7 +184,7 @@ private lemma pair_sum {m : ℕ} (size : Fintype.card I = 2*m) (cast : ((2*m:ℕ
     _ = 2 := by rw [mul_assoc,s,mul_one]
 
 /-- Two differing columns also differ in a second row. -/
-private lemma another_row (D : I → I → K) (col : ∀ i, ∑ x, D x i = 1)
+lemma another_row (D : I → I → K) (col : ∀ i, ∑ x, D x i = 1)
     {x j k : I} (ne : D x j ≠ D x k) :
     ∃ y, x ≠ y ∧ D y j ≠ D y k := by
   by_contra! bad
@@ -198,7 +198,7 @@ private lemma another_row (D : I → I → K) (col : ∀ i, ∑ x, D x i = 1)
 
 /-- A nonconstant balanced row has a place where every other slot is available
 for a single second label. -/
-private lemma wide_place {m : ℕ} (size : Fintype.card I = 2*m) (two : (2:K) ≠ 0)
+lemma wide_place {m : ℕ} (size : Fintype.card I = 2*m) (two : (2:K) ≠ 0)
     (cast : ((2*m:ℕ):K) = 1) (D : I → I → K)
     (row : ∀ x, ∑ i, D x i = 1) (col : ∀ i, ∑ x, D x i = 1)
     (heavy : ∀ x j, m ≤ (univ.filter fun k => D x k = D x j).card)

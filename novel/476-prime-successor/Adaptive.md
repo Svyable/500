@@ -12,22 +12,23 @@ $$
 The guarantees hold together. The first placement can be prescribed arbitrarily. For round two one can replace $Q_2(2m)=(m!)^2$ by **six** if $m=2$ and by
 
 $$
-(2m-1)(m+1)((m-1)!)^2
+(2m^2+2m-2)((m-1)!)^2
 $$
 
-if $m\ge3$, keeping all later quotas. The table gives lower bounds on the number of safe moves before bans.
+if $m\ge3$, keeping all later quotas. In rank four over the three-element field the sharp value is **nine**. The ring schedule below retains six in rank four to cover arbitrary residue fields. The table gives lower bounds on the number of safe moves before bans.
 
 | Dimension | [Previous second-round bound](Swap.md) | Improved round 2 | Round 3 | Round 4 |
 |---:|---:|---:|---:|---:|
 | 4 | 6 | 6 | 2 | 1 |
-| 6 | 15 | 80 | 8 | 4 |
-| 8 | 28 | 1,260 | 72 | 16 |
-| 12 | 66 | 1,108,800 | 13,824 | 1,296 |
+| 6 | 15 | 88 | 8 | 4 |
+| 8 | 28 | 1,368 | 72 | 16 |
+| 12 | 66 | 1,180,800 | 13,824 | 1,296 |
 
-For example, in dimension six with the first row fixed, the opponent can ban 79, 7, 3, 1 and 0 permutations in the five remaining rounds. In general the last quota is one, consistent with the [last-round obstruction](LastRound.md).
+For example, in dimension six with the first row fixed, the opponent can ban 87, 7, 3, 1 and 0 permutations in the five remaining rounds. In general the last quota is one, consistent with the [last-round obstruction](LastRound.md).
 
 ## Formal statements
 
+* [SecondGain.lean](SecondGain.lean) proves the strengthened count for both games. [Ternary.lean](Ternary.lean) proves sharpness in rank four over the prime field. See [the proof outline and comparison](SecondGain.md).
 * [Adaptive.lean](Adaptive.lean) defines the game in Branching.Resilient. Its terminal condition checks every column determinant, and Branching.play propagates the quotas from a nonzero signed prefix over any field.
 * [Online.lean](Online.lean) proves Branching.after_first for an arbitrary prescribed first placement and Branching.all_rounds from the empty board.
 * [Enhanced.lean](Enhanced.lean) proves Branching.enhanced_second and Branching.enhanced_four. Both conclude with Resilient on the remaining rounds. The second basis is arbitrary and the first permutation is an explicit argument.
@@ -49,9 +50,9 @@ The opening uses [choose_second](EveryOdd.lean), so it needs no nonzero empty-bo
 
 After normalizing the first basis write $D_{xi}=B_{xi}(B^{-1})_{ix}$ for the second matrix $B$. The rows and columns of $D$ sum to one. For distinct slots $i,j$ and labels $x,y$, the [two-slot calculation](TwoImages.lean) ensures a supported permutation with $r(i)=x,r(j)=y$ whenever $D_{xj}+D_{yi}\ne0$. Each nonempty part with two images prescribed contributes at least $((m-1)!)^2$ by the local argument.
 
-Here is one count for $m\ge3$. Suppose a row $x$ has a value $u$ with multiplicity $h<m$. Partition by the position $i$ of $x$. Whenever a copy of $u$ remains outside $i$, either a slot with that value accepts all $p$ other labels, or a label $y\ne x$ with $D_{yi}=-u$ can occupy every remaining slot whose value differs from $u$. For $h\ge2$ this gives at least $n(p-h)+h$ disjoint parts. For $h=1$ omit the unique occurrence to get $p(p-1)$. Both meet the stated bound after multiplication by the common contribution.
+The earlier count for $m\ge3$ gives $(2m-1)(m+1)((m-1)!)^2$. Suppose a row $x$ has a value $u$ with multiplicity $h<m$. Partition by the position $i$ of $x$. Whenever a copy of $u$ remains outside $i$, either a slot with that value accepts all $p$ other labels, or a label $y\ne x$ with $D_{yi}=-u$ can occupy every remaining slot whose value differs from $u$. For $h\ge2$ this gives at least $n(p-h)+h$ disjoint parts. For $h=1$ omit the unique occurrence to get $p(p-1)$. Both meet this earlier bound after multiplication by the common contribution.
 
-The same reasoning applies to a column by inversion. Otherwise every row and column is constant 1 or has two values each repeated $m$ times summing to 2. Removing one entry preserves these palettes. No row palette equals the negative of a column palette in odd characteristic, giving all $p$ choices of a second image or preimage for each $i$. [MarkedBound.lean](MarkedBound.lean) proves the same bound using row frequencies alone.
+The same reasoning applies to a column by inversion. Otherwise every row and column is constant 1 or has two values each repeated $m$ times summing to 2. Removing one entry preserves these palettes. No row palette equals the negative of a column palette in odd characteristic, giving all $p$ choices of a second image or preimage for each $i$. [MarkedBound.lean](MarkedBound.lean) proves the same bound using row frequencies alone. [The additional gain](SecondGain.md) uses two distinct large fibers in the balanced case and an exchange inside a forced square in the unbalanced case.
 
 This AI-assisted development extends [the three-position argument](https://github.com/Svyable/500/blob/717d8b3691287e36be6245f1b508b8908c2b43d3/novel/476-prime-successor/Factorial.md) and [the intercalate identity](https://github.com/Svyable/500/pull/125). The online formulation and alternating method build on [Bollen and Draisma](https://arxiv.org/abs/1312.5953). No optimality, general matroid, priority or registry claim is made.
 
@@ -64,7 +65,7 @@ $$
 \iff R \text{ is local.}
 $$
 
-In dimension six this permits the opponent to forbid up to **719, 79, 7, 3, 1, 0** permutations on successive rounds. For example, it applies over the integers modulo $5^a$ for every $a\ge1$. Over a product of two nonzero fields of characteristic five even the game without vetoes fails.
+In dimension six this permits the opponent to forbid up to **719, 87, 7, 3, 1, 0** permutations on successive rounds. For example, it applies over the integers modulo $5^a$ for every $a\ge1$. Over a product of two nonzero fields of characteristic five even the game without vetoes fails.
 
 The general reduction works for every schedule. An onto ring homomorphism to a field that detects units preserves the game in **both directions at every position**. Lift the next basis entrywise or reduce it, carry over the identical forbidden set, and keep the same reply. At the terminal position, the determinants detect the required bases. This proves `veto_game_map`. In particular the residue field controls the game over any local ring.
 
