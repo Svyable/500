@@ -149,7 +149,7 @@ theorem nodup : (pts S).Nodup := by
   simp [pts,field,List.nodup_append,nd]
   grind
 
-private theorem list_product {α β : Type}
+theorem list_product {α β : Type}
     (L : List α) (M : List β) (a : ∀ x, x ∈ L) (b : ∀ y, y ∈ M) :
     ∀ p : α × β, p ∈ L.flatMap (fun i => M.map (fun j => (i,j))) := by
   intro ⟨x,y⟩
@@ -212,7 +212,7 @@ def tower (k : Nat) : Space (3^k) :=
   | 0 => base
   | k+1 => (show 3*(3^k) = 3^(k+1) by rw [Nat.pow_succ, Nat.mul_comm]) ▸ step (tower k)
 
-private theorem thin {α : Type} (L : List α) (h : L.Nodup) (q : α → Bool) (n : Nat)
+theorem thin {α : Type} (L : List α) (h : L.Nodup) (q : α → Bool) (n : Nat)
     (hn : n ≤ (L.filter q).length) :
     ∃ p : α → Bool, (L.filter p).length = n ∧ (∀ x, p x → q x) := by
   classical
@@ -282,8 +282,8 @@ theorem upper (M a b : Nat) (bound : 2*M < 2*a+b) : Forces M a b := by
     cases c <;> cases d <;> first | exact False.elim (ne rfl) | omega
 
 include S in
-theorem counterexample (a b : Nat) (order : b ≤ a) (hi : a ≤ 3*m) (small : 2*a+b ≤ 2*(3*m)) :
-    ¬Forces (3*m) a b := by
+theorem selected_profile (a b : Nat) (order : b ≤ a) (hi : a ≤ 3*m) (small : 2*a+b ≤ 2*(3*m)) :
+    ∃ keep, size (pts S) keep false = a ∧ size (pts S) keep true = b ∧ Good (f S) (u S) keep := by
   let s := min m (3*m-a)
   have h : s ≤ (S.L.filter fun _ => true).length := by
     rw [List.filter_eq_self.mpr (fun _ _ => rfl),S.len]
@@ -304,6 +304,12 @@ theorem counterexample (a b : Nat) (order : b ≤ a) (hi : a ≤ 3*m) (small : 2
   have good : Good (f S) (u S) keep := by
     intro c x d y e z hx hy hz
     exact selected S p c x d y e z (sub _ _ hx) (sub _ _ hy) (sub _ _ hz)
+  exact ⟨keep,ha,hb,good⟩
+
+include S in
+theorem counterexample (a b : Nat) (order : b ≤ a) (hi : a ≤ 3*m) (small : 2*a+b ≤ 2*(3*m)) :
+    ¬Forces (3*m) a b := by
+  obtain ⟨keep,ha,hb,good⟩ := selected_profile S a b order hi small
   intro force
   let D := step S
   exact fail S (force D.X D.I D.fin D.L D.len D.nd D.all D.op D.u (f S)
