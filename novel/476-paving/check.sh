@@ -25,12 +25,13 @@ compile Certificate
 compile Three
 compile RotaPaving
 compile Lists
-names=(Paving.unblocked Paving.base_three Paving.layouts Paving.geelen_humphries Paving.rota_paving Paving.rota_six Paving.scheduled Paving.list_rota Paving.separated_layouts)
+compile Reverse
+names=(Paving.unblocked Paving.base_three Paving.layouts Paving.geelen_humphries Paving.rota_paving Paving.rota_six Paving.scheduled Paving.list_rota Paving.separated_layouts Paving.reverse_list_rota)
 cat "$out"/*.log > "$out/audit.txt"
 for name in "${names[@]}"; do
   grep -Fqx "'$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$out/audit.txt"
 done
-mods=(Rules Certificate Exchange Triples Induction Three RotaPaving Lists)
+mods=(Rules Certificate Exchange Triples Induction Three RotaPaving Lists Reverse)
 for mod in "${mods[@]}"; do
   echo "Replaying $mod"
   "$bin/leanchecker" "$mod"
