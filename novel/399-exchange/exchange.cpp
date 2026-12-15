@@ -28,6 +28,8 @@ struct Rule { Mask lost, kept; int id; };
 vector<Rule> rules;
 vector<Word> K;
 Word words[177147];
+Mask sep[11][3][3];
+unsigned bits[177147][3];
 // Partition covers by the first deleted endpoint of the next uncovered edge.
 void split(const vector<Mask>& edges,int id,Mask lost,Mask kept,int left){
   for(Mask edge:edges) if(!(lost&edge)){
@@ -72,10 +74,17 @@ void search(Mask lost,int d,const vector<int>& pool){
     vector<int> next;
     for(int j=0;j<i;++j){
       Word v=words[pool[j]];
+      Mask covered=lost;
+      for(int k=0;k<11;++k)covered|=sep[k][u[k]][v[k]];
+      if(covered!=(1ULL<<36)-1)continue;
+      unsigned distinct=2047;
+      for(int k=0;k<3;++k)distinct&=~(bits[pool[i]][k]&bits[pool[j]][k]);
       bool ok=true;
-      for(int k=0;k<36 && ok;++k)
-        if(!(lost>>k&1))ok=separated(u,v,K[k]);
-      for(int k:chosen)if(!separated(u,v,words[k]))ok=false;
+      for(int k:chosen){
+        unsigned good=distinct;
+        for(int t=0;t<3;++t)good&=~(bits[k][t]&(bits[pool[i]][t]|bits[pool[j]][t]));
+        if(!good)ok=false;
+      }
       if(ok)next.push_back(pool[j]);
     }
     chosen.push_back(pool[i]);
@@ -93,6 +102,9 @@ int main(){
       for(int j=0;j<11;++j)w[j]=(w[j]+row[j]-'0')%3;
       K.push_back(w);
     }
+  for(int k=0;k<11;++k)for(int a=0;a<3;++a)for(int b=0;b<3;++b)
+    for(int i=0;i<36;++i)if(a!=b && K[i][k]!=a && K[i][k]!=b)
+      sep[k][a][b]|=1ULL<<i;
   int tested=0;
   vector<Mask> conflict;
   for(int id=0;id<177147;++id){
@@ -105,6 +117,7 @@ int main(){
     for(int i=0;i<36;++i)for(int j=0;j<i;++j)
       if(!separated(K[i],K[j],u)) conflict.push_back((1ULL<<i)|(1ULL<<j));
     words[id]=u;
+    for(int k=0;k<11;++k)bits[id][u[k]]|=1u<<k;
     split(conflict,id,0,0,limit);
   }
 
@@ -117,6 +130,7 @@ int main(){
   }
   vector<int> touched;
   for(int m=0;m<halfN;++m){
+    if(m%8192==0)fprintf(stderr,"%d\n",m);
     int used=__builtin_popcount(m);
     for(int i:bucket[m]){
       auto r=rules[i];
