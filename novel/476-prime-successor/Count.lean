@@ -16,7 +16,7 @@ variable {I : Type} [DecidableEq I]
 
 /-- Fix a reference permutation. If slot i can never take the reference label of any
 slot in U, an alternative supported on U together with i must fix i. -/
-private lemma forced {r t : Perm I} {i : I} {U : Finset I}
+lemma forced {r t : Perm I} {i : I} {U : Finset I}
     (avoid : ∀ j ∈ U, r j ≠ t i)
     (fix : ∀ j ∉ insert i U, t j = r j) : t i = r i := by
   let j := r.symm (t i)
@@ -29,7 +29,7 @@ private lemma forced {r t : Perm I} {i : I} {U : Finset I}
 
 /-- If no slot displays more than d labels, at most k d slots are available.
 Only the alternatives to one reference permutation are needed in this step. -/
-private lemma degree_bound (S : Finset (Perm I)) (r : Perm I) (hr : r ∈ S)
+lemma degree_bound (S : Finset (Perm I)) (r : Perm I) (hr : r ∈ S)
     (d k : ℕ) (V : Finset I)
     (deg : ∀ i ∈ V, (S.image (fun t => t i)).card ≤ d)
     (exchange : ∀ U ⊆ V, k < U.card → ∃ t ∈ S, t ≠ r ∧ ∀ j ∉ U, t j = r j) :
