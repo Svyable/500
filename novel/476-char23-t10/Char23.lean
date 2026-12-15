@@ -182,8 +182,9 @@ theorem diagonal_mark_gcds :
     Nat.gcd 5308416 1327104 = 1327104 ∧
     Nat.gcd 829440 165888 = 165888 ∧
     [125952, 24576, 10752, 3072, 33792].foldr Nat.gcd 0 = 1536 ∧
-    [16896, 6144, 1536, 4608, 4608, 1536].foldr Nat.gcd 0 = 1536 ∧
-    [1536, 1536, 0, 1024, 256, 384, 5376, 6144].foldr Nat.gcd 0 = 128 ∧
+    [16896, 6144, 1536, 4608, 4608, 6144, 1536].foldr Nat.gcd 0 = 1536 ∧
+    [1536, 1536, 0, 1024, 256, 1152, 576, 6144, 768, 5376, 384].foldr
+      Nat.gcd 0 = 64 ∧
     199065600 = 2 ^ 15 * 3 ^ 5 * 5 ^ 2 := by decide
 
 /-- Six-mark coefficients mod three: only the double-transposition
@@ -196,19 +197,23 @@ three.  Random-instance checks find `E(a) ≠ 0` for 55–66% of label
 choices; a proof that some choice always works is the exact missing
 step, and is not claimed here. -/
 theorem six_mark_mod_three :
-    [1536, 1536, 0, -1024, 256, -384, 5376, 6144].map (· % 3) =
-      [0, 0, 0, 2, 1, 0, 0, 0] := by decide
+    [1536, 1536, 0, -1024, 256, -1152, 576, 6144, 768, 5376,
+      -384].map (· % 3) =
+      [0, 0, 0, 2, 1, 0, 0, 0, 0, 0, 0] := by decide
 
 
-/-- After dividing the six-mark coefficients by their gcd `128`, the
-only odd coefficient is the 6-cycle coefficient `-384 / 128 = -3`;
-after dividing the four-mark coefficients by `1536`, every coefficient
-is `≡ 1 (mod 3)` (divided list `82, 16, 7, -2, 22`).  Hence a realised division would reduce
-characteristic two to a hafnian of pair products and characteristic
-three to a permanent of transition entries (see README).  The
+/-- After dividing the complete six-mark coefficients by their gcd
+`64`, the only odd coefficient is the `5+1` coefficient
+`576 / 64 = 9`; the hafnian (`2^3`) coefficient `6144 / 64 = 96` and
+the 6-cycle coefficient `-384 / 64 = -6` are even.  After dividing
+the four-mark coefficients by `1536`, every coefficient is
+`≡ 1 (mod 3)` (divided list `82, 16, 7, -2, 22`).  Hence a realised
+division would reduce characteristic two to the directed `5`-cycle
+sum `C5` (not a hafnian) and characteristic three to a permanent of
+transition entries (see README and `novel/476-char23-divided`).  The
 realisation is the missing step, not these congruences. -/
 theorem divided_coefficients :
-    (-384 : ℤ) / 128 = -3 ∧
+    (576 : ℤ) / 64 = 9 ∧ (6144 : ℤ) / 64 = 96 ∧ (-384 : ℤ) / 64 = -6 ∧
     (125952 : ℤ) / 1536 % 3 = 1 ∧ (24576 : ℤ) / 1536 % 3 = 1 ∧
     (10752 : ℤ) / 1536 % 3 = 1 ∧ (-3072 : ℤ) / 1536 % 3 = 1 ∧
     (33792 : ℤ) / 1536 % 3 = 1 := by decide

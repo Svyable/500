@@ -50,14 +50,17 @@ by cycle type of the label permutation, computed by
 | 2 | 5308416, 1327104 | 1327104 | 4, 1 |
 | 3 | 829440, 165888 | 165888 | 5, 1 |
 | 4 | 125952, 24576, 10752, −3072, 33792 | 1536 | 82, 16, 7, −2, 22 |
-| 5 | 16896, 6144, −1536, −4608, 4608, 1536 | 1536 | 11, 4, −1, −3, 3, 1 |
-| 6 | 1536, 1536, 0, −1024, 256, −384, 5376, 6144 | 128 | 12, 12, 0, −8, 2, −3, 42, 48 |
+| 5 | 16896, 6144, −1536, −4608, 4608, 6144, 1536 | 1536 | 11, 4, −1, −3, 3, 4, 1 |
+| 6 | 1536, 1536, 0, −1024, 256, −1152, 576, 6144, 768, 5376, −384 | 64 | 24, 24, 0, −16, 4, −18, 9, 96, 12, 84, −6 |
 
 Every gcd is divisible by 2, and every gcd with `m < 6` is divisible
 by 3 (`Char23.diagonal_mark_gcds`, Lean `decide` on the arithmetic;
 the lists are computational). The six-mark list is the exception in
 characteristic three: coefficients mod 3 are
-`[0,0,0,2,1,0,0,0]` (`Char23.six_mark_mod_three`), so the six-mark
+`[0,0,0,2,1,0,0,0,0,0,0]` (`Char23.six_mark_mod_three`; complete
+eleven-type table — an earlier eight-representative sublist omitting
+`5+1`, `4+2`, `3+2+1` gave the wrong gcd 128, corrected Dec 15 in
+`novel/476-char23-divided`), so the six-mark
 placed sum in char 3 is
 `E(a) = 2·(double-transposition sum) + (4-cycle sum)` in transition
 entries `M i j = (B i * W j) (a i) (a j)`. Random char-3 bases:
@@ -78,11 +81,14 @@ always divisible by 4 and by 3).
 `829440 + 165888·cubic = 2^11(405 + 81·cubic) = 3^4(10240 + 2048·cubic)`,
 formally `1 + cubic (mod 2)`, `1 − cubic (mod 3)`. Four marks divided
 by 1536: every coefficient `≡ 1 (mod 3)`, i.e. a permanent of
-transition entries. Six marks divided by 128: only the 6-cycle
-coefficient is odd, i.e. a hafnian of pair products
-`∏ M_{i,σ(i)}M_{σ(i),i}` over perfect matchings. Random-instance
-checks (computational, not proof): the hafnian is nonzero for
-4280–10156 of the 46656 label choices on random char-2 bases.
+transition entries. Six marks divided by the true gcd 64: only the
+`5+1` coefficient `576/64 = 9` is odd, i.e. the directed `5`-cycle
+sum `C5(a) = Σ_{σ of type 5+1} ∏ M_{i,σ(i)}` mod 2 — not a hafnian
+(the `2^3` coefficient divided by 64 is `96`, even) and not a
+`6`-cycle sum (`−384/64 = −6`, even); see
+`novel/476-char23-divided` for the correction, the symmetric-transition
+vanishing of `C5`, and random-instance counts (17668–20160 of 46656
+labels on random char-2 bases, computational).
 
 **New Lean core** (`Char23.lean`, importing `Marks`):
 `Triangle.marginal_general` — `∑ k, cubic i j k = (n+2)·pair + 2` in
@@ -99,7 +105,7 @@ proved here.
 **Exact missing implication (Rota).** Char 3: prove some label choice
 has six-mark `E(a) ≠ 0` above (equivalently a signed placement sum
 realising `1 − cubic` or the four-mark permanent). Char 2: a signed
-placement sum realising `1 + cubic` or the six-mark hafnian up to a
+placement sum realising `1 + cubic` or the six-mark `C5` form up to a
 unit — or a counterexample in either characteristic: six bases making
 every last-pair test vanish. Either finishes the vector case; the
 matroid case additionally needs the 3-connected non-regular residual
