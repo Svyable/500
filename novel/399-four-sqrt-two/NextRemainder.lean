@@ -1,6 +1,6 @@
 module
 
-public import FiniteBound
+public import GeometricSquare
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Tactic.LinearCombination
 
@@ -9,7 +9,7 @@ public import Mathlib.Tactic.LinearCombination
 namespace TrifferenceNext
 
 /-- Exact square-root envelope, from squaring the rational majorant. -/
-theorem sqrt_envelope (x m s r : ℝ) (hx : 768 ≤ x)
+theorem sqrt_envelope (x m s r : ℝ) (hx : 534 ≤ x)
     (hsq : s^2 = x) (hr : 0 ≤ r) (hrq : r^2 = 32)
     (q : x * (((x - 16) * m + 16)^2 - 32 * (x - 8)) ≤ 1) :
     s*((x-16)*m+16) ≤ r*(x-4-(511/64)*(1/x)) := by
@@ -39,8 +39,8 @@ theorem sqrt_envelope (x m s r : ℝ) (hx : 768 ≤ x)
   exact (not_lt_of_ge (hs1.trans hyp)) (pow_lt_pow_left₀ h hy (by decide : 2 ≠ 0))
 
 /-- A fourth-order improvement from the certified rational square inequality. -/
-theorem sharper_core (x m s r : ℝ) (hx : 768 ≤ x)
-    (hs : 27 ≤ s) (hsq : s^2 = x) (hr : 0 ≤ r) (hr6 : r ≤ 6) (hrq : r^2 = 32)
+theorem sharper_core (x m s r : ℝ) (hx : 534 ≤ x)
+    (hs : 23 ≤ s) (hsq : s^2 = x) (hr : 0 ≤ r) (hr6 : r ≤ 6) (hrq : r^2 = 32)
     (q : x * (((x - 16) * m + 16)^2 - 32 * (x - 8)) ≤ 1) :
     s * (x * m + 16 + 256 / x) ≤ r * (x + 12 + (184 + 1/64) / x) := by
   have hx0 : 0 < x := by linarith
@@ -92,7 +92,7 @@ theorem subtract223_core (x m s r : ℝ) (hx : 768 ≤ x)
   have hd : 0 ≤ s*(33+3568*v)-r*(184+1/64) := by
     apply nonneg_of_mul_nonneg_left _ hs0
     nlinarith only [hp, hvs]
-  have hb := sqrt_envelope x m s r hx hsq hr hrq q
+  have hb := sqrt_envelope x m s r (by linarith) hsq hr hrq q
   have he : (x-16)*(r*(x+12)-s*(x*m+16+223*v)) =
       x*(r*(x-4-(511/64)*v)-s*((x-16)*m+16)) + (s*(33+3568*v)-r*(184+1/64)) := by
     linear_combination ((511/64:ℝ)*r-223*s) * hvx
@@ -133,18 +133,18 @@ theorem explicit_bound_subtract223 (n : ℕ) (hn : 768 ≤ n)
   · exact qr
 
 /-- Explicit lower-order correction, whose coefficient at order n⁻² tends to −256. -/
-theorem explicit_bound_subtract256 (n : ℕ) (hn : 768 ≤ n)
+theorem explicit_bound_subtract256 (n : ℕ) (hn : 534 ≤ n)
     (C : Finset (Fin n → Fin 3))
     (h : ∀ x ∈ C, ∀ y ∈ C, ∀ z ∈ C, x ≠ y → x ≠ z → y ≠ z →
       ∃ i, x i ≠ y i ∧ x i ≠ z i ∧ y i ≠ z i) :
     Real.sqrt n * ((n : ℝ) * (C.card * (2/3:ℝ)^n) + 16 + 256 / n) ≤
       4 * Real.sqrt 2 * ((n : ℝ) + 12 + (184 + 1/64) / n) := by
-  have q := Contact399.square_bound (C := C) h hn
+  have q := Contact399.square_bound_534 (C := C) h hn
   unfold Contact399.density at q
   have qr := (Rat.cast_le (K := ℝ)).mpr q
   push_cast at qr
-  have hs : 27 ≤ Real.sqrt (n : ℝ) := by
-    have hn' : (768 : ℝ) ≤ n := by exact_mod_cast hn
+  have hs : 23 ≤ Real.sqrt (n : ℝ) := by
+    have hn' : (534 : ℝ) ≤ n := by exact_mod_cast hn
     nlinarith [Real.sqrt_nonneg (n : ℝ), Real.sq_sqrt (Nat.cast_nonneg (α := ℝ) n)]
   have hr : 4 * Real.sqrt 2 ≤ 6 := by
     nlinarith [Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num)]
