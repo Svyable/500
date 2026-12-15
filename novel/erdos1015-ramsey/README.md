@@ -15,26 +15,66 @@ This is the classical theorem of Burr, Erdős and Spencer. The quantitative
 question here asks how large $n$ must be. Write $H(t)$ for the least
 integer such that the formula holds at **every** order $n\ge H(t)$.
 
-[Threshold.lean](Threshold.lean) proves for every $t\ge3$
+[Adaptive.lean](Adaptive.lean) proves for every $t\ge3$
 
 $$
 D+2\left\lfloor\frac{D-R-t}{t-2}\right\rfloor
-\ \le\ H(t)\ \le\ t^2 27^t.
+\ \le\ H(t)\ \le\ t^2 16^t.
 $$
 
 In particular, **the threshold has exponential order**. For every $t\ge5$
 the lower bound also implies $H(t)\ge 2^{\lfloor(t-3)/2\rfloor}$.
 The exact threshold and best exponential base remain undetermined.
-The upper estimate improves the earlier $2^{O(t^2)}$ bound in this
-directory for large $t$. At small $t$ one can take the better sufficient bound.
+The bound improves on the earlier $t^2 27^t$ and $2^{O(t^2)}$
+estimates in this directory. At small $t$ one can take the best of the
+finite bounds.
+
+## The smaller threshold
+
+The key change is that a reserve need not always have the same size.
+Both estimates use a monochromatic clique of order $t-1$ joined in its
+own colour to disjoint monochromatic $t$-cliques. The latter form the
+pages of the reserve. If a new tile meets both the packed pages and
+the outside set, the smaller clique supplies replacements for every
+vertex taken from a page.
+
+Suppose we are trying to find a blue reserve in a set with no red
+$t$-clique. Suppose also that we still need $b$ vertices to finish the
+blue clique of order $t-1$. In a red neighbourhood the forbidden red
+clique size drops by one. Write $a$ for the remaining forbidden size.
+
+- With $b=0$, each set of $k=2^{a+t}$ remaining vertices contains a blue
+  tile. Greedily pack blue tiles in $tk$ vertices. The packed union
+  has more than $(t-1)k$ vertices and inherits the blue-tile property.
+  This is exactly what the crossing argument needs.
+- The two child budgets at $(a-1,b)$ and $(a,b-1)$ sum to the budget
+  $t 2^{t+a+b}$. The case $a=0$ is vacuous. Thus $t 2^{2t+b}$ vertices
+  suffice for the original red-tile-free set.
+- In the first recursion, with $i,j$ vertices missing in the two
+  cliques, use $(t^2+t)2^{2t+i+j}$. At $i=0$ either a red packing covers
+  $t^2 4^t$ points or a red-tile-free set of size $t2^{2t+j}$ remains.
+  The latter case invokes the second recursion. The case $j=0$ is
+  symmetric.
+
+Initially $i=j=t-1$. Each reserve takes at most $t-1+t^2 4^t$ vertices.
+This gives the formula whenever
+
+$$
+n\ge (t^2+t)2^{4t-2}+(D-R)(t-1+t^2 4^t).
+$$
+
+Indeed $D-R\le R\le 2^{2t-1}$ by the diagonal Ramsey recurrence, so the
+right side is at most $\frac34(t^2+t)16^t\le t^2 16^t$ for $t\ge3$.
+The theorems are `erdos_1015_adaptive`, `erdos_1015_sixteen` and
+`onset_sixteen`.
 
 ## When does the formula start at the diagonal?
 
 [Diagonal.lean](Diagonal.lean) proves the classification for $t\ge3$
 
-$
+$$
 H(t)=D\quad\Longleftrightarrow\quad t=3.
-$
+$$
 
 [Moon.lean](Moon.lean) proves Moon's triangle result, including the
 eight-vertex step giving two disjoint monochromatic triangles. Thus $H(3)=6$
@@ -51,14 +91,14 @@ construction cited below to obtain $D\ge R+2t-2$ for $t\ge5$.
 on 17 vertices and $R(4,3)\le9$. Here the clone bound gives
 $H(4)\ge R(4,4)+4\ge22$.
 
-## An upper bound with base 16
+## Another base-16 proof using private exchanges
 
 [Sixteen.lean](Sixteen.lean) proves a second upper bound for every $t\ge3$.
 Set $P=t^2(2t+1)^2+t$, $L=P4^t$ and $M=L+(t+1)4^t+t+3$. Then
 
-$
+$$
 H(t)\le 6\cdot 2^t M+3+(D-R)L\le 2P\,16^t.
-$
+$$
 
 Use the smaller of the available bounds at any fixed $t$. The proof
 allows the marked vertices in the reserve to have **arbitrary** colours
@@ -90,7 +130,7 @@ between them.
 The declarations `FCReference.Erdos1015.diagonal_iff`, `triangle_value` and
 `base16` also check these conclusions in the local FC definitions.
 
-## Why a packing can replace a large clique
+## The earlier fixed-size packing bound
 
 Let $d=4^t$. A tile is a monochromatic $K_t$. In a red reserve, take a red
 clique $A$ of size $t-1$ and a disjoint set $B$ of size $t^2d$, partitioned
@@ -221,7 +261,7 @@ have size at most $t-1$. This proves sharpness for the local step only.
   and [Ramsey definitions](https://github.com/google-deepmind/formal-conjectures/blob/d7374a80e898669310656782dac731c1739a4665/FormalConjecturesForMathlib/Combinatorics/SimpleGraph/Ramsey.lean)
   in a fresh namespace under Apache-2.0. Lean checks each result against
   its restatement by definitional equality. The main result now uses the
-  proof through the packed reserves. Two further comparisons test the
+  proof through the adaptive packed reserves. Two further comparisons test the
   numerical bound and the least threshold in these same definitions.
   This is a local comparison.
 - Earlier Lean work includes [Discopancakes, JSP #1115](https://github.com/TheJustinSunPrize/awards/pull/1115)
@@ -230,14 +270,14 @@ have size at most $t-1$. This proves sharpness for the local step only.
   size [$(t-1)D+(t-1)(t-2)+1$](https://github.com/Discopancakes/jsp-000845-lean/blob/7b691510ee571a4032f2167e5ce6b1be30c5d096/JSP845.lean)
   and [$tD$](https://github.com/Drag0ndddd1118/jsp-000845-formalization/blob/d91249a67ccd4774e7b7060de6b4ce63f46545be/JSP000845/GeneralClique.lean)
   respectively. The earlier block argument in this directory needs a
-  diagonal Ramsey number at quadratic clique size. The bounds above use
-  packed reserves or private exchanges. The proof is independently written with AI
+  diagonal Ramsey number at quadratic clique size. The new bound uses
+  the two recursions above. The proof is independently written with AI
   assistance. No priority claim is made.
 
 ## Replay
 
 From this directory, run `bash check.sh /path/to/mathlib` with Lean 4.36.0
 and Mathlib at `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`.
-The script compiles all 27 modules with warnings fatal, checks 86 named
+The script compiles all 28 modules with warnings fatal, checks 94 named
 axiom reports and replays each module with `leanchecker`. The target
 axiom set is a subset of `propext`, `Classical.choice`, and `Quot.sound`.

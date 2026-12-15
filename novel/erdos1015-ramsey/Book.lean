@@ -29,10 +29,10 @@ def PackedBook (G : SimpleGraph V) (t : ℕ) (S : Finset V) : Prop :=
 
 namespace Book
 
-private def Lift (G : SimpleGraph V) (P : Finset V → Prop) (a : ℕ) (S : Finset V) : Prop :=
+def Lift (G : SimpleGraph V) (P : Finset V → Prop) (a : ℕ) (S : Finset V) : Prop :=
   ∃ A ⊆ S, ∃ Y ⊆ S, G.IsNClique a A ∧ (∀ x ∈ A, ∀ y ∈ Y, G.Adj x y) ∧ P Y
 
-private theorem pascal (G : SimpleGraph V) (P Q : Finset V → Prop) (S : Finset V)
+theorem pascal (G : SimpleGraph V) (P Q : Finset V → Prop) (S : Finset V)
     (N : ℕ → ℕ → ℕ) (recN : ∀ a b, N (a+1) (b+1) = N a (b+1) + N (a+1) b)
     (posN : ∀ a b, 0 < N a b)
     (left : ∀ b, ∀ s ⊆ S, N 0 b ≤ s.card → Lift G P 0 s ∨ Lift Gᶜ Q b s)
@@ -75,12 +75,12 @@ private theorem pascal (G : SimpleGraph V) (P Q : Finset V → Prop) (S : Finset
         · exact hadj _ (hY hy')
         · exact he z hz y hy'
 
-private def Wings (G : SimpleGraph V) (t : ℕ) (B : Finset V) : Prop :=
+def Wings (G : SimpleGraph V) (t : ℕ) (B : Finset V) : Prop :=
   B.card = t * wingCount t ∧
     (∃ P : Finset (Finset V), (P : Set (Finset V)).PairwiseDisjoint id ∧
       (∀ K ∈ P, G.IsNClique t K) ∧ P.biUnion id = B)
 
-private theorem wings_zero (G : SimpleGraph V) {t k : ℕ} (ht : 3 ≤ t)
+theorem wings_zero (G : SimpleGraph V) {t k : ℕ} (ht : 3 ≤ t)
     (S : Finset V) (hs : t * wingCount t + k ≤ S.card)
     (hr : ∀ U ⊆ S, k ≤ U.card → ∃ L ⊆ U, G.IsNClique t L) :
     Lift G (Wings G t) 0 S := by
