@@ -17,16 +17,23 @@ variable {V : Type} [DecidableEq V] {G : SimpleGraph V} {t : ℕ} {S : Finset V}
 
 def bookCost (t : ℕ) := t - 1 + t * wingCount t
 
-theorem flexible_of_book (ht : 3 ≤ t) (h : PackedBook G t S) :
-    ∃ C ⊆ S, C.card = bookCost t ∧ Flexible G t C := by
-  obtain ⟨A, hA, B, hY, hc, hd, he, hy, P, hp, htP, rfl⟩ := h
+/-- Only the outside crossing condition is needed for repairing a packing.
+This allows a smaller reserve in colourings that avoid small cliques. -/
+theorem flexible_of_pages (ht : 3 ≤ t) {A : Finset V} {P : Finset (Finset V)}
+    (hc : G.IsNClique (t-1) A) (hd : Disjoint A (P.biUnion id))
+    (he : ∀ x ∈ A, ∀ y ∈ P.biUnion id, G.Adj x y)
+    (hp : (P : Set (Finset V)).PairwiseDisjoint id)
+    (htP : ∀ K ∈ P, G.IsNClique t K)
+    (cross : ∀ {X : Finset V}, classicalRamsey t (t-1) ≤ X.card →
+      Disjoint X (P.biUnion id) →
+      ∃ K ⊆ P.biUnion id ∪ X, (G.IsNClique t K ∨ Gᶜ.IsNClique t K) ∧
+        (K ∩ P.biUnion id).card ≤ t-1) :
+    Flexible G t (A ∪ P.biUnion id) := by
   let B := P.biUnion id
-  change B.card = t * wingCount t at hy
   have hdB : Disjoint A B := hd
   have hcard : (A ∪ B).card = t - 1 + B.card := by
     rw [card_union_of_disjoint hdB, hc.card_eq]
 
-  refine ⟨A ∪ B, union_subset hA hY, by rw [hcard, hy, bookCost], ?_⟩
   intro T hT
   let X := T \ (A ∪ B)
   have hpart : X.card + (A ∪ B).card = T.card := card_sdiff_add_card_eq_card hT
@@ -36,11 +43,8 @@ theorem flexible_of_book (ht : 3 ≤ t) (h : PackedBook G t S) :
   · refine ⟨P, hp, fun K hK => Or.inl (htP K hK), subset_union_right.trans hT, ?_⟩
     change T.card - B.card < _
     omega
-  have hb : t^2 * 2^(t+t) ≤ B.card := by
-    rw [hy]
-    rw [wingCount, pow_two, mul_assoc]
   have hdX : Disjoint X (A ∪ B) := sdiff_disjoint
-  obtain ⟨K, hK, hk, hcost⟩ := any_cross (G := G) ht hb
+  obtain ⟨K, hK, hk, hcost⟩ := cross
     (le_of_not_gt few) (hdX.mono_right subset_union_right)
   obtain ⟨Q, hQ, hq, hqs, heq⟩ := repack hc.isClique hdB
     he hp htP
@@ -68,6 +72,14 @@ theorem flexible_of_book (ht : 3 ≤ t) (h : PackedBook G t S) :
   change T.card - (t + B.card) < _
   omega
 
+theorem flexible_of_book (ht : 3 ≤ t) (h : PackedBook G t S) :
+    ∃ C ⊆ S, C.card = bookCost t ∧ Flexible G t C := by
+  obtain ⟨A, hA, B, hY, hc, hd, he, hy, P, hp, htP, rfl⟩ := h
+  refine ⟨A ∪ P.biUnion id, union_subset hA hY, ?_,
+    flexible_of_pages ht hc hd he hp htP (fun {_} => any_cross ht ?_)⟩
+  · rw [card_union_of_disjoint hd, hc.card_eq, hy, bookCost]
+  rw [hy, wingCount, pow_two, mul_assoc]
+
 theorem flexible_exists (G : SimpleGraph V) (ht : 3 ≤ t)
     (hs : bookBound t ≤ S.card) :
     ∃ C ⊆ S, C.card = bookCost t ∧ Flexible G t C := by
@@ -83,8 +95,10 @@ theorem flexible_exists (G : SimpleGraph V) (ht : 3 ≤ t)
 
 /-- Each returned block removes at least one unit from the excess over
 the target. The parameter m counts blocks, not vertices. -/
-theorem pack_books (G : SimpleGraph V) (ht : 3 ≤ t)
-    (m : ℕ) (S : Finset V) (hs : bookBound t + m * bookCost t ≤ S.card) :
+theorem pack_flexible (G : SimpleGraph V) (ht : 3 ≤ t) (bound cost : ℕ)
+    (produce : ∀ T : Finset V, bound ≤ T.card →
+      ∃ C ⊆ T, C.card ≤ cost ∧ Flexible G t C)
+    (m : ℕ) (S : Finset V) (hs : bound + m * cost ≤ S.card) :
     ∃ P : Finset (Finset V), (P : Set (Finset V)).PairwiseDisjoint id ∧
       (∀ K ∈ P, G.IsNClique t K ∨ Gᶜ.IsNClique t K) ∧ P.biUnion id ⊆ S ∧
       S.card - (P.biUnion id).card <
@@ -93,7 +107,7 @@ theorem pack_books (G : SimpleGraph V) (ht : 3 ≤ t)
   | zero => exact pack_greedy G ht S
   | succ m ih =>
     rw [Nat.succ_mul] at hs
-    obtain ⟨A, hA, ha, hf⟩ := flexible_exists G ht (S := S) (by omega)
+    obtain ⟨A, hA, ha, hf⟩ := produce S (by omega)
     have hpart := card_sdiff_add_card_eq_card hA
     obtain ⟨P, hP, hp, hps, small⟩ := ih (S \ A) (by omega)
     obtain ⟨hPsub, hPdis⟩ := subset_sdiff.mp hps
@@ -114,6 +128,17 @@ theorem pack_books (G : SimpleGraph V) (ht : 3 ≤ t)
       rw [card_sdiff_of_subset hleft, card_sdiff_of_subset hPsub] at shrinks
       have := ramsey_pos t (t - 1) (by omega) (by omega)
       omega
+
+theorem pack_books (G : SimpleGraph V) (ht : 3 ≤ t)
+    (m : ℕ) (S : Finset V) (hs : bookBound t + m * bookCost t ≤ S.card) :
+    ∃ P : Finset (Finset V), (P : Set (Finset V)).PairwiseDisjoint id ∧
+      (∀ K ∈ P, G.IsNClique t K ∨ Gᶜ.IsNClique t K) ∧ P.biUnion id ⊆ S ∧
+      S.card - (P.biUnion id).card <
+        max (classicalRamsey t (t - 1)) (classicalRamsey t t - m) - 1 + t := by
+  apply pack_flexible G ht (bookBound t) (bookCost t) _ m S hs
+  intro T hT
+  obtain ⟨C,hC,hsize,hf⟩ := flexible_exists G ht hT
+  exact ⟨C,hC,hsize.le,hf⟩
 
 theorem erdos_1015_books {n : ℕ} (ht : 3 ≤ t)
     (h₁ : classicalRamsey t (t - 1) - 1 ≤ n)

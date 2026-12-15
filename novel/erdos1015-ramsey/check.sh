@@ -11,7 +11,7 @@ trap 'rm -rf "$work"' EXIT
 export LEAN_PATH="$work:$(lake env printenv LEAN_PATH)"
 export PATH="$(lake env printenv PATH)"
 lean --version | grep -F 'version 4.36.0,'
-modules=(Ramsey Upper Variants Blocks Sharp Repack Book Flexible AnyCross Gap Onset Clones Packing Threshold Compare)
+modules=(Ramsey Upper Variants Blocks Sharp Repack Book Flexible AnyCross Gap Onset Clones Packing Threshold Adaptive Compare)
 if grep -nE '\b(sorry|admit|sorryAx|native_decide|axiom|unsafe|implemented_by)\b' "$src"/*.lean; then
   exit 1
 fi
@@ -65,6 +65,14 @@ Erdos1015.onset_upper
 Erdos1015.onset_sandwich
 Erdos1015.onset_exponential
 Erdos1015.erdos_1015_via_books
+Erdos1015.flexible_of_pages
+Erdos1015.pack_flexible
+Erdos1015.adaptive_reserve
+Erdos1015.ramsey_gap_le
+Erdos1015.adaptive_cost_le
+Erdos1015.erdos_1015_adaptive
+Erdos1015.erdos_1015_sixteen
+Erdos1015.onset_sixteen
 FCReference.Erdos1015.erdos_1015
 FCReference.Erdos1015.erdos_1015.variants.linear
 FCReference.Erdos1015.erdos_1015.variants.root
@@ -82,7 +90,7 @@ for line in Path(sys.argv[1]).read_text().splitlines():
         raise SystemExit('Unexpected axiom ' + line)
 if expected:
     raise SystemExit('Missing reports ' + str(expected))
-print('All 48 axiom checks passed')
+print('All 56 axiom checks passed')
 AUDIT
 for module in "${modules[@]}"; do
   LEAN_NUM_THREADS=1 "$(lean --print-prefix)/bin/leanchecker" --verbose "$module"
