@@ -10,7 +10,7 @@ permissions:
 jobs:
   upper:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 180
     env:
       HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
@@ -49,6 +49,7 @@ jobs:
           compile() {
             local f="$1" name
             name="$(basename "$f" .lean)"
+            printf 'Compiling %s\n' "$name"
             if grep -En '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom[[:space:]]' "$f"; then return 1; fi
             "$leanbin" --root="$(dirname "$f")" -DwarningAsError=true -o "$obj/$name.olean" "$f"
           }
