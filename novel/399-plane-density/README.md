@@ -27,7 +27,8 @@ $m/3$ from each of two cosets and zero elsewhere. Every designated pair
 realizes this obstruction in some finite length. For example, among
 three parallel planes of nine words each, 22 selected words always
 force completion. Of the 21-word profiles, only $(9,6,6)$ can fail.
-No particular short ambient length is claimed for these counterexamples.
+The explicit array below realizes all three-plane and four-plane
+boundary profiles at length eleven.
 
 ### How the other cosets can be full
 
@@ -52,9 +53,53 @@ completed original pair stays bad since its three words have one tag
 and undergo the same shift everywhere. Finally thin the other cosets
 to any prescribed sizes.
 
-The earlier two-plane fixed-length theorem follows below. These results
+These results
 concern completion within the given cosets, leaving unrestricted
 trifference numbers and the exponential rate open.
+
+## Three and four planes at short lengths
+
+[Compact.lean](Compact.lean) proves that the same exact criterion already
+holds for **three planes at every length at least 10** and **four planes
+at every length at least 11**. Thus for four parallel planes at length
+eleven, 31 selected words always force completion to all 36. At 30
+selected words the only profile allowing failure is $(9,9,6,6)$ up to
+permutation, and this profile really does allow failure. These are
+statements about the given planes. No optimality of the starting
+lengths is claimed.
+
+[CosetArray.lean](CosetArray.lean) gives one array for all boundary cases.
+Label the planes $A,B,C,D$, with $B$ the smallest selection followed by
+$A$. In each plane use all $(x,y)$ in the ternary field. Add the offsets
+in the following table to the indicated linear part. The $A$ offset
+is always zero. With only three planes, drop $D$ and the last coordinate.
+
+| Coordinate | Linear part | $B$ | $C$ | $D$ |
+|---:|---|---:|---:|---:|
+| 0 | 0 | 2 | 1 | 0 |
+| 1 | $y$ | 0 | 0 | 0 |
+| 2 | $y$ | 1 | 1 | 2 |
+| 3 | $y$ | 2 | 1 | 1 |
+| 4 | $x$ | 1 | 2 | 0 |
+| 5 | $x$ | 2 | 1 | 0 |
+| 6 | $x+y$ | 1 | 2 | 1 |
+| 7 | $x-y$ | 1 | 0 | 2 |
+| 8 | $x-y$ | 1 | 1 | 1 |
+| 9 | $x-y$ | 1 | 2 | 0 |
+| 10 | 0 | 2 | 2 | 1 |
+
+The two constant coordinates separate triples on three different planes.
+For a repeated plane, subtract the first point's linear part. The Lean
+table then needs only two labels and two difference vectors. Failure can
+occur only on $A$ and $B$ with a common $y$ and three distinct $x$
+values. The triple $A(0,0), A(1,0), B(2,0)$ does fail. The selection
+rule in the two-plane construction avoids every such triple while
+retaining as many points as desired on the other planes. Repeating
+coordinates preserves the result.
+
+The array was found by a finite set-cover search. The solver is not
+used in the proof. The endpoints `Compact.sharp`, `Compact.thirty` and
+`Compact.witness` check the actual word construction and the upper bound.
 
 ## Two planes at fixed length
 
@@ -152,7 +197,7 @@ The new argument uses the two orientations separately, handles every
 dimension and determines the full two-plane boundary. Historical
 priority has not been established.
 
-Run `bash check.sh` with Lean 4.36.0. All five modules use Lean core only. The script checks seventeen axiom
+Run `bash check.sh` with Lean 4.36.0. All seven modules use Lean core only. The script checks 25 axiom
 reports and replays each module through the kernel.
 The endpoints `TernaryDensity.Plane.sharp` and
 `TernaryDensity.Tower.exact_threshold` quantify over maps and
