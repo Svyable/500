@@ -73,6 +73,58 @@ of the graph search. It is sharp over the union of these eleven
 balanced-core sectors. It does not improve the unrestricted lower
 bound 31, and says nothing about other splits or other cores.
 
+## A3. Exact maximum 30 over all splits, for every known core
+
+Remove the balance restriction. A *lift* of a core appends one
+coordinate: the 27 core words receive new symbols 0/1 according to an
+arbitrary split mask `M`, and `t` added words receive new symbol 2 with
+length-nine projections `Y`. Equivalently, deleting the symbol-2 class
+of a length-ten code and erasing the coordinate leaves exactly the core.
+The conditions on `(M, Y)` are exactly: (1) `M` is a proper colouring of
+the conflict graph `G_y` for every `y` in `Y`; (2) every pair `y,z` in
+`Y` triffers with every core word on the old coordinates; (3) every
+triple in `Y` triffers on the old coordinates. Core triples already
+triffer, so (1)–(3) are necessary and sufficient.
+
+`all_split_replay.cpp` exhausts this sector: all 19,683 suffixes, every
+proper colouring of every bipartite conflict graph (all component
+orientations, no popcount restriction), candidates grouped by split,
+and every subset of every candidate list tested against (2) and (3).
+Splits with no candidate admit `t = 0` only. The exact census:
+
+| Core | (split, candidate) incidences | Splits with a candidate | Splits attaining `t = 3` | Balanced max additions | All-split max additions |
+|---:|---:|---:|---:|---:|---:|
+|1|2,583,846|2,165,022|26,352|2|3|
+|2|1,606,470|1,377,786|9,600|2|3|
+|3|1,187,274|1,044,306|6,480|2|3|
+|4|1,153,630|1,013,302|6,496|2|3|
+|5|1,165,582|1,021,494|8,208|2|3|
+|6|1,790,370|1,622,664|8,658|2|3|
+|7|1,235,370|1,084,206|8,304|2|3|
+|8|1,204,638|1,060,536|6,558|2|3|
+|9|1,900,962|1,627,020|9,720|2|3|
+|10|1,489,710|1,314,234|1,848|2|3|
+|11|1,814,994|1,587,438|972|2|3|
+
+Every core also has maximum candidate count exactly nine over all
+splits. Hence, per core — not only over the union — the balanced maximum
+is exactly 29 words and the all-split maximum is exactly 30 words. No
+lift of any of the eleven cores, under any split, reaches 31; in
+particular no length-ten code of size at least 31 has a coordinate whose
+symbol-class deletion leaves exactly one of these cores. This does not
+improve the unrestricted bounds `31 <= T(10) <= 40`: the known 31-word
+code simply has no such shortening, and unlisted cores are untouched.
+
+Attainment is at the unbalanced profile `(8, 19, 3)`. Cores 1–10 share
+split mask 7755 (bit set = new symbol 0) with added suffixes
+4622, 8014, 14343; core 11 uses mask 5590 with suffixes
+4734, 6318, 14454. `Cover399.lift30_all` kernel-checks all eleven
+30-word lifts (size, distinctness, bound, profile, exact projection,
+all triples), and `verify_lift30.py` rechecks them independently from
+the literal core data, with a duplicate-word falsifier control. The
+upper bound remains an exhaustive C++ result, not a Lean proof of the
+search; attainment is Lean-certified. No priority claim.
+
 ## B. A simpler kernel-certificate route
 
 For all eleven cores, every ternary mask of length nine has at least
@@ -125,7 +177,8 @@ excluding the required annulus) would close this route.
 `bash novel/399-covering-radius/check.sh` with Lean 4.36.0 installed.
 The check compiles the merged moment donor, generic covering checker,
 eleven generated finite certificates and the composed endpoints,
-audits standard axioms and independently replays the modules and
-integer calculations. No registry submission or literature priority
-claim. Exact-head CI status must be checked before calling the new
-Lean endpoint certified.
+audits standard axioms, replays the balanced and all-split exhaustive
+searches, independently verifies the eleven attaining 30-word lifts
+(also under `python3 -O`), and replays the modules. No registry
+submission or literature priority claim. Exact-head CI status must be
+checked before calling the new Lean endpoint certified.
