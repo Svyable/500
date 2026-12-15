@@ -1,0 +1,11 @@
+# Atlas 339 — uniform sharp top-exception repair
+
+**Written theorem and Lean candidate.** For rank r=k+1, use two center vertices, an exceptional block H of r+1 vertices, a tail block U of m vertices, and a tag set W contained in H of q vertices. Require the no-three-matching family to contain H\{z} for every z in W. If k≥1, m≥2k−1 and m−k+1≤qk, its exact minimum number of omissions from the original two-star is 2*C(m,k). For q≥2 this includes every 3r≤n≤4r−1, n=m+r+3. For q>2 the range extends to n≤(q+2)r−q+1. No assumption of shiftedness.
+
+The proof replaces the rank-eight explicit matching of PR #74 (whose CI was interrupted) by finite Hall. The left tails are k-subsets of U. The right tails are (k−1)-subsets with a tag in W. Edges mean disjointness. Left degree is q*C(m−k,k−1), right degree C(m−k+1,k). The identity k*C(m−k+1,k)=(m−k+1)*C(m−k,k−1) yields the required degree comparison. Hall produces a distinct tagged tail for each left tail. Use both center orientations; all 2*C(m,k) obligations have distinct star endpoints, so selecting an absent endpoint injects into the actual omissions.
+
+Sharpness: retain every star edge with two centers or with a nonempty exceptional part, and add exactly the q prescribed outside edges. Any two outside edges intersect (|H|≥3). Two retained stars disjoint from the same outside edge must both use its missing tag, unless they use both centers, which already prevents a disjoint second star. Thus no three matching edges exist. The omitted edges are exactly the one-center k-tails of U. The endpoint sharp_uniform_repair is a lower-bound plus exact attaining omission set in the normalized split model; it does not quantify over an arbitrary unsplit ground set or the global Erdős matching optimum. The outside family can be prescribed as any W satisfying the stated conditions.
+
+Known context: Frankl–Kupavskii, JCTB 138 (2019), 286–313; the Math Discoveries Erdős matching s=2 walkthrough records the general one-outside-edge gap at n=3r+1. The present restricted top repair theorem is distinct in scope; novelty priority is not established. AI-assisted, no third-party proof source copied.
+
+Run bash check.sh with Lean v4.36.0 and Mathlib pinned to fc4f59e577feb1a4956671bc04ac18aaaf8cd842. No certification claimed until exact-head CI succeeds.
