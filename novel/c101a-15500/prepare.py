@@ -71,7 +71,7 @@ def adapt(name, text):
         text = text.replace("New617.StrongPair", "New617.Fifth")
         text = text.replace("deficit_strong", "deficit_fifth")
     if name == "New617/RankCredit.lean":
-        text = text.replace("(1620:ℝ)/10000", "(1:ℝ)/5").replace("0.838", "0.80")
+        text = text.replace("(1620:ℝ)/10000", "(1:ℝ)/5").replace("0.838", "0.8")
     return text
 
 
@@ -104,7 +104,7 @@ def build(src, out):
     write(out/"refs/check_scalar.py", pinned["refs/check_scalar.py"])
     for name in ("bin/generate.py", "bin/check_tables.py"):
         text = pinned[name].replace("17000", "15500")
-        text = text.replace("0.838", "0.80").replace("0.162", "0.20")
+        text = text.replace("0.838", "0.8").replace("0.162", "0.20")
         # The old-reserve diagnostic now compares directly to the 17,000 proof.
         text = text.replace('old_initial=F("0.16")', 'old_initial=F("0.162")')
         write(out/name, text)
