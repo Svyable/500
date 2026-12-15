@@ -1,0 +1,6 @@
+{"version": "1.3.0",
+ "packagesDir": ".lake/packages",
+ "packages": [],
+ "name": "c89b_k5",
+ "lakeDir": ".lake",
+ "fixedToolchain": false}

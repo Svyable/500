@@ -1,0 +1,67 @@
+name: K5 multiplicity certificate
+on:
+  push:
+    paths: ['novel/c89b-k5/**', '.github/workflows/c89b-k5.yml']
+  pull_request:
+    paths: ['novel/c89b-k5/**', '.github/workflows/c89b-k5.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: novel/c89b-k5
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify submitted revision
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git rev-parse HEAD
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          lake-package-directory: novel/c89b-k5
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: false
+          use-github-cache: false
+      - name: Compile proof and audit both named theorems
+        run: |
+          set -euo pipefail
+          ulimit -s 65536
+          lean --version
+          lean -j2 -s65536 -o K5.olean K5.lean | tee axioms.log
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          source = Path('K5.lean').read_text()
+          assert not re.search(r'\b(sorry|admit|native_decide|unsafe|axiom|trustCompiler|sorryAx)\b', source)
+          rows = re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", Path('axioms.log').read_text())
+          expected = {'ErdosC89b.k5_upper', 'ErdosC89b.beats_nutz'}
+          assert len(rows) == 2 and {name for name, _ in rows} == expected, rows
+          for name, axioms in rows:
+              actual = {a.strip() for a in axioms.split(',') if a.strip()}
+              assert actual <= {'propext', 'Classical.choice', 'Quot.sound'}, (name, actual)
+              print(name, sorted(actual))
+          PY
+      - name: Replay with the independent kernel
+        run: |
+          set -euo pipefail
+          ulimit -s 65536
+          LEAN_PATH=. leanchecker --verbose K5
+      - name: Check rational comparison and recount the complete matrix
+        run: |
+          set -euo pipefail
+          python3 verify.py
+          c++ -O3 -std=c++20 recount.cpp -o recount
+          python3 recount.py
