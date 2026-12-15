@@ -1,5 +1,63 @@
 # Atlas 399 · Exact completion thresholds for parallel ternary subspaces
 
+## Exact criterion for an arbitrary finite family
+
+Let $r\ge 2$ parallel cosets of a ternary subspace have size $m=3^d$
+each, with $d\ge 1$. Keep $n_j$ words in coset $j$. A profile forces
+completion if every trifferent selection of these sizes has a trifferent
+full union, over all finite ambient lengths.
+
+**Theorem.** Order the two smallest counts as $b\le a$. The profile
+forces completion exactly when
+
+$$
+2a+b>2m.
+$$
+
+Equivalently every pair passes the two-coset test. The sufficiency
+direction holds at every length. For necessity one may have arbitrarily
+many other cosets with **all** their words retained. The failing examples
+have a trifferent common direction. See
+[ManyCosets.lean](ManyCosets.lean), theorem `Family.exact_profile`.
+
+[Omission.lean](Omission.lean) gives the sharp aggregate threshold.
+Fewer than $2m/3$ omissions force completion, independently of $r$.
+At exactly $2m/3$ omissions the only profiles permitting failure omit
+$m/3$ from each of two cosets and zero elsewhere. Every designated pair
+realizes this obstruction in some finite length. For example, among
+three parallel planes of nine words each, 22 selected words always
+force completion. Of the 21-word profiles, only $(9,6,6)$ can fail.
+No particular short ambient length is claimed for these counterexamples.
+
+### How the other cosets can be full
+
+Start with a failing two-coset example of length $N$ from
+[AllDimensions.lean](AllDimensions.lean). Give those two labels the
+same tag and every additional label a fresh tag. Each new coset starts
+as a copy of the first. Use two types of coordinates.
+
+1. For each ordered pair of tags $p,q$, the value is 0 on tag $p$,
+   1 on tag $q$ if different, and 2 otherwise.
+2. For every old coordinate, tag $p$ and ternary scalar $t$, copy the
+   coordinate and add $t$ precisely on tag $p$.
+
+All new coordinates have a common linear part across the cosets.
+The Lean construction indexes tags by the $r$ original labels, allowing
+one unused tag. Its length is $r^2+3rN$. Pure tag coordinates separate
+triples with three distinct tags. If just two words share a tag, they
+differ on some old coordinate. Shift the singleton's tag so it takes
+the missing value there. For one tag, trifference follows from either
+the original selection or the trifferent direction. A bad triple in the
+completed original pair stays bad since its three words have one tag
+and undergo the same shift everywhere. Finally thin the other cosets
+to any prescribed sizes.
+
+The earlier two-plane fixed-length theorem follows below. These results
+concern completion within the given cosets, leaving unrestricted
+trifference numbers and the exponential rate open.
+
+## Two planes at fixed length
+
 Let two distinct parallel affine planes in a ternary word space of length
 $n$ contain $a$ and $b$ selected words, with $9\ge a\ge b\ge 0$.
 Suppose every three distinct selected words take three different symbols
@@ -94,7 +152,8 @@ The new argument uses the two orientations separately, handles every
 dimension and determines the full two-plane boundary. Historical
 priority has not been established.
 
-Run `bash check.sh` with Lean 4.36.0. All three modules use Lean core only.
+Run `bash check.sh` with Lean 4.36.0. All five modules use Lean core only. The script checks seventeen axiom
+reports and replays each module through the kernel.
 The endpoints `TernaryDensity.Plane.sharp` and
 `TernaryDensity.Tower.exact_threshold` quantify over maps and
 retained subsets themselves. The seven-coordinate checks use
