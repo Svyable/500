@@ -11,7 +11,8 @@ inline bool rain(int a,int b,int c){
         | (mask_[a][2]&mask_[b][0]&mask_[c][1])|(mask_[a][2]&mask_[b][1]&mask_[c][0]))!=0;
 }
 int badCount(const vector<int>& c){int B=0;int m=c.size();
-  for(int i=0;i<m;i++)for(int j=i+1;j<m;j++)for(int k=j+1;k<m;k++)if(!rain(c[i],c[j],c[k]))B++;return B;}
+  for(int i=0;i<m;i++)for(int j=i+1;j<m;j++)for(int k=j+1;k<m;k++)if(!rain(c[i],c[j],c[k]))B++;
+  return B;}
 int main(int argc,char**argv){
   for(int w=0;w<W;w++){int x=w;for(int i=0;i<N;i++){dig_[w][i]=x%3;x/=3;mask_[w][dig_[w][i]]|=1<<i;}}
   uint64_t seed=argc>1?strtoull(argv[1],0,10):1;
@@ -125,6 +126,7 @@ int main(int argc,char**argv){
     }
   }
   cout<<"BEST B="<<globalBest<<" iters="<<iters<<" annealSteps="<<annealSteps<<" archive="<<archive.size()<<"\ncode:";
-  for(int w:globalCode)cout<<" "<<w; cout<<"\n";
+  for(int w:globalCode)cout<<" "<<w;
+  cout<<"\n";
   return 0;
 }
