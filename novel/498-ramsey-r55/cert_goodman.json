@@ -1,5 +1,5 @@
 {
-    "exact_wall": "No branch decided. The split is exact and Lean-certified at the arithmetic/identity level, but every branch instance (330 core variables, 814296 K5 clauses) resisted 300-330s CaDiCaL/Glucose and CP-SAT OOMed in presolve. Next flip: decide one branch (cube-and-conquer on z-count/degree cubes with DRAT, or a stronger redundant-constraint encoding), or exhibit a (5,5)-good coloring at 43-45. Finite search here is residue, never a bound.",
+    "exact_wall": "No branch decided. Internal-13 cubes deg_0=20/21/22 are UNSAT (solver-reported, no DRAT retained); deg_0=23/24 UNKNOWN, so internal-13 remains open, as do the other six branches. Next flip: close internal-13 via deg_0=23/24 subcubes (z-count/deg_1) with DRAT to workspace storage, then clone cube split to internal-12/11 and cross branches; or exhibit a (5,5)-good coloring at 43-45. Finite search here is residue, never a bound.",
     "labels": "Lean arithmetic/identities PURE (Goodman45.lean, standard axioms); dichotomy formulation credited to spectral_interlacer rStation 2026 Prop 3.1 (unrefereed, not ours); SAT/CP runs computational residue, timeouts UNKNOWN never UNSAT; R(5,5) open in [43,46], no coloring at 43-45 found, no nonexistence claimed",
     "lean": {
         "axioms": "[propext, Classical.choice, Quot.sound] for each printed theorem",
@@ -172,6 +172,58 @@
             "route": "SAT CaDiCaL cube --codeg13 --deg0=23",
             "seconds": 420,
             "vars": 302284
+        },
+        {
+            "branch": "internal-13",
+            "clauses": 1457755,
+            "result": "UNKNOWN",
+            "route": "SAT CaDiCaL cube --codeg13 --deg0=24",
+            "seconds": 600,
+            "vars": 302278
+        },
+        {
+            "branch": "internal-13",
+            "result": "UNKNOWN",
+            "route": "SAT CaDiCaL cube --codeg13 --deg0=23 --zcount=4",
+            "seconds": 600
+        },
+        {
+            "branch": "internal-13",
+            "result": "UNKNOWN",
+            "route": "SAT CaDiCaL cube --codeg13 --deg0=23 --zcount=8",
+            "seconds": 600
+        },
+        {
+            "branch": "internal-12",
+            "clauses": 1457683,
+            "result": "UNSAT (cube only: internal-12 with deg_0=20; no DRAT retained)",
+            "route": "SAT CaDiCaL cube --codeg13 --deg0=20",
+            "seconds": 52.4,
+            "stats": {
+                "conflicts": 5744,
+                "decisions": 17222,
+                "propagations": 12114169,
+                "restarts": 112
+            },
+            "vars": 302242
+        },
+        {
+            "branch": "internal-12",
+            "result": "UNKNOWN",
+            "route": "SAT CaDiCaL cube --codeg13 --deg0=21",
+            "seconds": 600
+        },
+        {
+            "branch": "internal-12",
+            "result": "UNKNOWN",
+            "route": "SAT CaDiCaL cube --codeg13 --deg0=22",
+            "seconds": 600
+        },
+        {
+            "branch": "internal-12",
+            "result": "UNKNOWN",
+            "route": "SAT CaDiCaL cube --codeg13 --deg0=24",
+            "seconds": 600
         }
     ],
     "split": {
