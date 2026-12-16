@@ -31,3 +31,34 @@ gap is not closable by the e17 row shapes scaled, uniformity as
 stated dies and the lane demotes to per-rung cooking. See
 `novel/e18-4-kleitman/GENERAL-M.md` (PR #183) for the full bridge
 statement, layer-LP falsifier, and named obligations.
+
+## Update (Dec 16): `H^k` competitors eliminated in Lean (`HCompetitors.lean`)
+
+**THEOREM (Lean, core only, standard axioms).** The two-valued
+competitors `H^k = {E : k|E| + |E ∩ A_k| ≥ m(k+1)}`, `|A_k| = 4m-k-1`
+(GENERAL-M §2, previously computational/cited in this repo) are now
+certified:
+
+- `Wfam_no4_of_total_lt`: uniform mechanism — any weighted family
+  `{v : wsum ws v ≥ t}` with `wtotal ws < 4t` has no 4 pairwise
+  disjoint members. `P` and every `H^k` are instances.
+- `Hfam_no4`: every `H^k` (`k+1 ≤ 4m`) has no 4 pairwise disjoint
+  members, via exact ground weight `4m(k+1) - 1`
+  (`Hweights_total`). The `-1` is load-bearing: at total `= 4t` a
+  4-matching exists (falsifier in `check_h.py`).
+- Exact counts via a proved DP bridge (`countGE_eq_filter_length`)
+  + kernel `decide`: `P` beats **every** `H^k`, `k ≤ m`, by
+  `12 / 120 / 1140 / 10626` at `m = 3 / 4 / 5 / 6`
+  (`P_beats_H_m5`, `P_beats_H_m6`; margin sharp at `m=5`, `H^0`
+  attains it). Independent audit `check_h.py` (binomial sums +
+  brute force `m=1,2`, mutated-margin and boundary falsifiers)
+  passes under `python3` and `python3 -O`.
+
+**Exact wall (unchanged).** Competitor elimination is not the
+upper bound: `e(21,4) = 2078148` remains **CANDIDATE**; the
+shifted-LP gap at `m=5` / uniform dual (GENERAL-M §3–§5, test T5)
+is still the wall. No claim against arbitrary weighted families;
+no priority claim (`H^k` and margins classical/cited — the Lean
+certification is what is new). Finite rungs `m ≤ 6` are not a
+uniform margin theorem. Next flip: T5 LP separation with a named
+new row kind, or a uniform-in-`m` margin proof `|P| > |H^k|`.
