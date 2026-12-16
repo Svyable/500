@@ -13,10 +13,12 @@ done
 vaudit=$(mktemp); trap 'rm -f "$audit" "$vaudit"' EXIT
 lean +leanprover/lean4:v4.36.0 -DwarningAsError=true Verifier.lean | tee "$vaudit"
 tr '\n' ' ' < "$vaudit" > "$vaudit.one"
-for name in shift_valid threshold_valid pair_valid matching_valid row_sum_le certificate_lemma checker_bound scaled_full_bound star_no_three ctrl_pair_row_valid ctrl_pair_row_invalid ctrl_threshold_boundary canonical_pair_validRow_comp canonical_pair_valid_comp beta_comp_valid pair_row_of_comp_support compList_length compSeq_coverage sum_E_eq_sum_All family_bound_of_complete ctrl_compSeq_beta ctrl_canonical_invalid ctrl_alpha_lt_beta mem_combos combos_nodup mem_allEdges_iff allEdges_nodup mem_eEdges_iff eEdges_nodup pair_row_support_eEdges family_bound_concrete ctrl_tau_mem_all_not_e ctrl_ctrlC_mem_eEdges ctrl_invalid_not_mem acoef_shiftPath diamond_acoef diamond_bound_invariant shiftPath_valid pair_star ctrl_diamond; do
+for name in shift_valid threshold_valid pair_valid matching_valid row_sum_le certificate_lemma checker_bound scaled_full_bound star_no_three ctrl_pair_row_valid ctrl_pair_row_invalid ctrl_threshold_boundary canonical_pair_validRow_comp canonical_pair_valid_comp beta_comp_valid pair_row_of_comp_support compList_length compSeq_coverage sum_E_eq_sum_All family_bound_of_complete ctrl_compSeq_beta ctrl_canonical_invalid ctrl_alpha_lt_beta mem_combos combos_nodup mem_allEdges_iff allEdges_nodup mem_eEdges_iff eEdges_nodup pair_row_support_eEdges family_bound_concrete ctrl_tau_mem_all_not_e ctrl_ctrlC_mem_eEdges ctrl_invalid_not_mem acoef_shiftPath diamond_acoef diamond_bound_invariant shiftPath_valid pair_star ctrl_diamond gswap_gswap gvalid_gswap gcompress_noThree gcompress_size gcompress_potential_lt gexists_nontrivial_of_not_shifted gshifted_maximizer gbound_of_shifted_bound gmatching_bound_general_r shifted_maximizer_r8 family_bound_concrete_unshifted ctrl_gswap_fixed_both ctrl_gswap_fixed_neither ctrl_gctrlF_no_three ctrl_arbitrary_swap_creates_matching ctrl_gcompress_preserves; do
   grep -E "'ProofAtlas500.MatchingR8Verifier.$name' (does not depend on any axioms|depends on axioms: \[ *(propext|Classical.choice|Quot.sound)(, *(propext|Classical.choice|Quot.sound))* *\])" "$vaudit.one" >/dev/null
   echo "axioms ok: Verifier.$name"
 done
+python3 -O check_shift.py
+python3 check_shift.py >/dev/null && echo "plain python3 shift check ok"
 python3 -O check_enum.py
 python3 check_enum.py >/dev/null && echo "plain python3 enum check ok"
 python3 -O check_mech.py

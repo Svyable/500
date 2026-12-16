@@ -17,12 +17,13 @@ shift/threshold/matching/pair inequalities (Lemmas 2.2, 4.1, 4.2
 there; proof sketches below), every family of 8-sets in `[25]` with no
 three pairwise disjoint members has size `≤ 591261`. The 2-star
 attains `591261`, so `f(25;8,3) = 591261` modulo those written lemmas
-and the exact checker `check_full.cpp`. The shifting/pair-inequality
-reduction and the numeric certificate are **not** formalized in Lean
-here; `Tail.lean` proves only the milestone arithmetic, the abstract
-dual-bound step, and the scaled-bound conclusion. No Palomar/upstream
-submission is made or claimed ready (publication gate: full
-unconditional Lean treatment required).
+and the exact checker `check_full.cpp`. Shifting is now formalized in
+Lean for general `r` (`Verifier.lean`, `gshifted_maximizer`; see
+"General-r shifted maximizer" below), as are row validity and the
+certificate-lemma implication; the numeric certificate evaluation in
+the kernel is **not** formalized here. No Palomar/upstream submission
+is made or claimed ready (publication gate: full unconditional Lean
+treatment required).
 
 Also included: the first-five-coordinate pattern certificate
 (`cert_H5.json.gz`, optimum exactly `591261`, D=32), which preceded
@@ -53,7 +54,8 @@ written/prior-art, not formalized or rechecked here.
 
 ## Reduction (written, following arXiv:2612.17085 §2–4)
 
-By shifting, take `F` left-shifted with no 3-matching; write
+By shifting (Lean, general `r`: `gshifted_maximizer` below), take `F`
+left-shifted with no 3-matching and the same size; write
 `x_e = 1[e∈F]`, `τ=(2,5,8,11,14,17,20,23)`. Valid inequalities:
 
 - (S) `x_u − x_v ≤ 0` whenever `u ≥ v` componentwise (down-set);
@@ -217,22 +219,65 @@ compSeq/α/β independently in both `python3 -O` and plain modes
 (ctrl exact, `β(ctrlC) ≥ τ` boundary — valid row, unsupported in `E` —
 falsifier rejected, 1,085 stride-sampled `c`).
 
+## General-r shifted maximizer (slate lane 2)
+
+**Spec.** For every `r n`, every family `F` of valid `r`-edges in
+`[n]` with no three pairwise disjoint members, and every
+duplicate-free list `E` containing exactly the valid edges, there is
+a left-shifted (componentwise down-set) family `G`, still with no
+three pairwise disjoint members, with `gsize E G = gsize E F`
+(`gshifted_maximizer`). Mechanism form: a bound `B` for shifted
+families bounds all families (`gbound_of_shifted_bound`), in
+particular at `n = 3r+1` for every `r`
+(`gmatching_bound_general_r`) — the pattern-LP/certificate work per
+`r` only ever has to bound shifted families. At `(8,25)`:
+`shifted_maximizer_r8` and `family_bound_concrete_unshifted`, which
+drops the shifted hypothesis from the final assembly entirely.
+
+**Proof shape (no `r`-specific splits anywhere).** Only adjacent
+compression `S_{i,i+1}`: `τ_i` swaps `i ↔ i+1` on one-sided edges
+(pointwise on enumerations, an involution, validity-preserving
+because adjacency cannot collide with a neighbour); `S_i(F)` moves
+upper-only members down. Lean: `gcompress_noThree` (classical
+argument — a moved member forces an explicit triple in `F`, at most
+one other member contains `i+1`), `gcompress_size` (pair identity
+summed over the involution), `gcompress_potential_lt` (coordinate-sum
+potential drops by the moved pairs), and
+`gexists_nontrivial_of_not_shifted` (walk from `a ∈ F` to `b ≤ a`
+decreasing the first deficient coordinate; minimality keeps the step
+adjacent). Iteration is induction on the potential. This is the
+classical shifting argument (Erdős–Ko–Rado shifting; matching use
+cf. Bence–Muk §2) formalized uniformly in `r` — **no novelty claimed**
+for the mathematics; `r=7` priority remains Bence–Muk's. The lane's
+kill criterion (maximizer argument needs `r`-specific splits) did
+not trigger: there are none.
+
+**Controls.** Lean: `τ_i`-fixed boundary edges (both/neither of
+`i,i+1` present), and the falsifier family `{(5,6),(2,5),(3,6)}` —
+no 3-matching, but the arbitrary componentwise swap `(5,6)→(0,1)`
+creates one (`ctrl_arbitrary_swap_creates_matching`), while adjacent
+compression preserves the property (`ctrl_gcompress_preserves`).
+`check_shift.py` mirrors the mechanism independently (`python3 -O`
+and plain): exhaustive over all `2^15` families of 2-edges in `[6]`
+(`n=3r`; 7,945 no-3-matching families, adjacent = direct shifted),
+seeded random families at `(3,10)`, `(4,13)`, `(8,25)`, the falsifier
+above, and the `r=8` 2-star (`|F|=591261`, shifted).
+
 ## Residual
 
-- Remaining Lean wall (Palomar/publication gate): existence of a
-  shifted maximizer (compression iteration — `Verifier.lean` takes
-  left-shifted as hypothesis), non-thresholdness of `β(c)` for the
-  pair rows actually used (support in the concrete `eEdges` is now
-  exactly that fact; the `α(c)` witness is Lean for every valid `c`),
-  and import + kernel evaluation of the 1,915,570 rows over the
-  concrete `eEdges` giving `B=1210903022`. Row validity, threshold,
-  pair/matching inequalities, canonical pair rows, concrete
-  enumeration completeness (`allEdges`/`eEdges`, counts mirrored
-  computationally), diamond/star compression soundness, and the
-  certificate-lemma implication are now Lean (`Verifier.lean`); the
-  numeric certificate and those inputs remain computational/written.
-  Also independent replay of the r=7 certificate + link recursion
-  for `n>25`.
+- Remaining Lean wall (Palomar/publication gate):
+  non-thresholdness of `β(c)` for the pair rows actually used
+  (support in the concrete `eEdges` is exactly that fact; the `α(c)`
+  witness is Lean for every valid `c`), and import + kernel
+  evaluation of the 1,915,570 rows over the concrete `eEdges` giving
+  `B=1210903022`. Shifted-maximizer existence (general `r`), row
+  validity, threshold, pair/matching inequalities, canonical pair
+  rows, concrete enumeration completeness (`allEdges`/`eEdges`,
+  counts mirrored computationally), diamond/star compression
+  soundness, and the certificate-lemma implication are now Lean
+  (`Verifier.lean`); the numeric certificate evaluation remains
+  computational. Also independent replay of the r=7 certificate +
+  link recursion for `n>25`.
 - Fractional LP optimum exactly `591261` (Question 6.2 at r=8) is not
   certified; only dual bound `591261.241211 < 591262`.
 - Certificate sparsification below 1.92M rows (basic dual support
