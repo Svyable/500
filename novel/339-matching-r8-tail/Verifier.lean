@@ -70,6 +70,13 @@ Lean-unconditional `f(25;8,3) = 591261`): non-thresholdness of the
 the 1,915,570 certificate rows over the concrete `eEdges` giving
 `B = 1210903022 < 2048 * 591262`.  Those inputs remain computational
 + written; every implication from them is Lean.
+
+Also proved here: sparse-fold soundness (`sparseFun_eq_denseA`,
+`boundExpr_eq_sparseBoundExpr`): the computable point-update fold of
+each row's ≤3 terms equals the dense `Acoef`/`boundExpr` exactly
+(3,878,684 touches at the stored census vs 1,841,628,998,000 dense
+operations).  Implication/core only — it does not discharge
+`StoredOK` or kernel-evaluate `B`.
 -/
 namespace ProofAtlas500.MatchingR8Verifier
 
@@ -2816,6 +2823,342 @@ noncomputable def boundExpr (rows : List (Row × Nat)) (E : List Edge)
     (D : Int) : Int :=
   Rhs rows + (E.map fun e => max 0 (D - Acoef rows e)).sum
 
+
+/-! ## Sparse-fold soundness bridge to `boundExpr`
+
+Generic core (index type `α`, decidable equality): a row is a sparse
+term list with multiplicity (duplicate support points accumulate,
+cancelling pairs cancel); `applyTerms` folds one weighted row by point
+updates only at support points (`applyTerms_of_not_mem` is the sparsity
+certificate); `sparseFun_eq_denseA` says the sparse fold equals the
+dense coefficient sum at every point; `slackBound_congr` transports
+pointwise equality to `rhs + Σ_{e ∈ E} max 0 (D - A e)`, the shape of
+`boundExpr`.  Adapter below: `boundExpr_eq_sparseBoundExpr`.
+
+Honest scope: fold *soundness*, not kernel feasibility.  Evaluating
+the folded closure at each of 961,400 variables still traverses the
+update chain; importing the 1,915,570 stored rows, proving `StoredOK`
+for them, and a chunked/indexed kernel evaluation of
+`B = 1210903022 < 2048 * 591262` remain the wall.  No novelty claim:
+sparse accumulation is standard; the value is the exact bridge to the
+`Acoef`/`boundExpr` interface. -/
+
+variable {α : Type} [DecidableEq α]
+
+/-- Point update: add `v` at support point `a`, nowhere else. -/
+def addTerm (f : α → Int) (a : α) (v : Int) : α → Int :=
+  fun e => if e = a then f e + v else f e
+
+/-- Fold one weighted sparse row (term list, weight `w`) into `f`,
+touching only the listed support points. -/
+def applyTerms (f : α → Int) (w : Int) : List (α × Int) → α → Int
+  | [] => f
+  | (a, c) :: ts => applyTerms (addTerm f a (w * c)) w ts
+
+/-- Dense coefficient contribution of one weighted term list at `e`. -/
+def termSum (w : Int) (ts : List (α × Int)) (e : α) : Int :=
+  (ts.map fun t => if e = t.1 then w * t.2 else 0).sum
+
+theorem applyTerms_apply (ts : List (α × Int)) (f : α → Int)
+    (w : Int) (e : α) :
+    applyTerms f w ts e = f e + termSum w ts e := by
+  induction ts generalizing f with
+  | nil => simp [applyTerms, termSum]
+  | cons t ts ih =>
+      obtain ⟨a, c⟩ := t
+      rw [applyTerms, ih]
+      unfold addTerm termSum
+      simp only [List.map_cons, List.sum_cons]
+      by_cases h : e = a <;> simp [h] <;> omega
+
+/-- Sparsity certificate: off-support points are untouched. -/
+theorem applyTerms_of_not_mem {ts : List (α × Int)} {e : α}
+    (h : e ∉ ts.map Prod.fst) (f : α → Int) (w : Int) :
+    applyTerms f w ts e = f e := by
+  induction ts generalizing f with
+  | nil => rfl
+  | cons t ts ih =>
+      obtain ⟨a, c⟩ := t
+      have hea : e ≠ a := by
+        intro he
+        apply h
+        simp [he]
+      have hts : e ∉ ts.map Prod.fst := by
+        intro hm
+        apply h
+        simp [hm]
+      rw [applyTerms, ih hts]
+      unfold addTerm
+      simp [hea]
+
+/-- Sparse coefficient function: fold all weighted rows into the
+zero function, one point update per stored term.  Total updates
+`= Σ rows, (terms row).length` (≤ 3 per row in the r=8 certificate:
+3,878,684 touches at the stored census, vs 1,841,628,998,000 dense
+coefficient operations). -/
+def sparseFun (rows : List (List (α × Int) × Nat)) : α → Int :=
+  rows.foldl (fun f r => applyTerms f (r.2 : Int) r.1) (fun _ => 0)
+
+/-- Dense coefficient sum over all weighted rows at `e`
+(the shape of the repo's `Acoef rows e`). -/
+def denseA (rows : List (List (α × Int) × Nat)) (e : α) : Int :=
+  (rows.map fun r => termSum (r.2 : Int) r.1 e).sum
+
+theorem foldl_applyTerms_apply
+    (rows : List (List (α × Int) × Nat)) (f : α → Int) (e : α) :
+    rows.foldl (fun g r => applyTerms g (r.2 : Int) r.1) f e
+      = f e + denseA rows e := by
+  induction rows generalizing f with
+  | nil => simp [denseA]
+  | cons r rows ih =>
+      simp only [List.foldl_cons]
+      rw [ih, applyTerms_apply]
+      unfold denseA
+      simp only [List.map_cons, List.sum_cons]
+      omega
+
+/-- **Fold soundness**: the sparse fold equals the dense
+coefficient sum at every point. -/
+theorem sparseFun_eq_denseA
+    (rows : List (List (α × Int) × Nat)) (e : α) :
+    sparseFun rows e = denseA rows e := by
+  unfold sparseFun
+  rw [foldl_applyTerms_apply]
+  simp
+
+/-- Points touched by no row keep coefficient zero. -/
+theorem sparseFun_eq_zero_of_not_mem
+    {rows : List (List (α × Int) × Nat)} {e : α}
+    (h : ∀ r ∈ rows, e ∉ r.1.map Prod.fst) :
+    sparseFun rows e = 0 := by
+  unfold sparseFun
+  induction rows with
+  | nil => rfl
+  | cons r rows ih =>
+      simp only [List.foldl_cons]
+      have hr : e ∉ r.1.map Prod.fst :=
+        h r List.mem_cons_self
+      have hrows : ∀ s ∈ rows, e ∉ s.1.map Prod.fst :=
+        fun s hs => h s (List.mem_cons_of_mem r hs)
+      -- fold starting from `applyTerms (fun _ => 0) ..`:
+      -- reuse the general foldl identity and sparsity of the head row
+      rw [foldl_applyTerms_apply, applyTerms_of_not_mem hr]
+      have hdense : denseA rows e = 0 := by
+        have := ih hrows
+        unfold sparseFun at this
+        rw [foldl_applyTerms_apply] at this
+        simpa using this
+      simp [hdense]
+
+/-! ## Dual-bound transport (the `boundExpr` shape) -/
+
+/-- `rhs + Σ_{e ∈ E} max 0 (D - A e)`. -/
+def slackBound (rhs : Int) (A : α → Int) (E : List α) (D : Int) : Int :=
+  rhs + (E.map fun e => max 0 (D - A e)).sum
+
+theorem sum_congr_int {ι : Type} {E : List ι} {f g : ι → Int}
+    (h : ∀ e ∈ E, f e = g e) : (E.map f).sum = (E.map g).sum := by
+  induction E with
+  | nil => rfl
+  | cons e E ih =>
+      simp only [List.map_cons, List.sum_cons]
+      rw [h e (by simp), ih (fun u hu => h u (List.mem_cons_of_mem e hu))]
+
+omit [DecidableEq α] in
+/-- Pointwise coefficient equality on `E` gives bound equality. -/
+theorem slackBound_congr {rhs D : Int} {A B : α → Int} {E : List α}
+    (h : ∀ e ∈ E, A e = B e) :
+    slackBound rhs A E D = slackBound rhs B E D := by
+  unfold slackBound
+  rw [sum_congr_int (fun e he => by rw [h e he])]
+
+/-- **Sparse bound = dense bound**, for any variable list `E`. -/
+theorem slackBound_sparseFun_eq_denseA
+    (rhs D : Int) (rows : List (List (α × Int) × Nat)) (E : List α) :
+    slackBound rhs (sparseFun rows) E D
+      = slackBound rhs (denseA rows) E D :=
+  slackBound_congr (fun e _ => sparseFun_eq_denseA rows e)
+
+/-! ## Adapter lemmas toward `Acoef`
+
+Repo side: `Acoef rows e = Σ_r (r.2 : Int) * coeff r.1 e` and
+`pt a e = if e = a then 1 else 0`.  If `coeff r e` is written as a
+term sum `Σ_{t ∈ terms r} t.2 * pt t.1 e`, these two lemmas turn
+`(w : Int) * coeff r e` into `termSum w (terms r) e`. -/
+
+theorem sum_mul_left (w : Int) (l : List Int) :
+    (l.map fun x => w * x).sum = w * l.sum := by
+  induction l with
+  | nil => simp
+  | cons x l ih =>
+      simp only [List.map_cons, List.sum_cons, ih, Int.mul_add]
+
+theorem mul_term_ite (w c : Int) {e a : α} :
+    w * (c * (if e = a then (1 : Int) else 0))
+      = if e = a then w * c else 0 := by
+  by_cases h : e = a <;> simp [h]
+
+/-! ## `DecidableEq` for the repo's edge type `Fin 8 → Nat`
+
+Core Lean has no such instance; `Nat.decidableForallFin` supplies
+decidability of the coordinatewise statement, and `funext` closes
+the adapter.  This is what makes the sparse fold computable at the
+repo's `Edge` type (the repo's `pt`/`coeff` are `noncomputable`
+via `Classical.propDecidable`). -/
+
+instance edgeDecidableEq : DecidableEq (Fin 8 → Nat) :=
+  fun a b =>
+    decidable_of_iff (∀ k, a k = b k)
+      ⟨fun h => funext h, fun h k => by rw [h]⟩
+
+/-! ## Controls: positive / falsifier / boundary -/
+
+/-- Positive + duplicate-support accumulation: pair row with
+`c = β` contributes coefficient 2 (multiplicity matters; a
+set-based support representation would give 1 and fail here).
+Rows: shift `x₀ - x₁` weight 2, pair `x₁ + x₁` weight 3. -/
+theorem ctrl_positive_duplicate :
+    sparseFun [([(0, 1), (1, -1)], 2), ([(1, 1), (1, 1)], 3)] 0 = 2
+      ∧ sparseFun [([(0, 1), (1, -1)], 2), ([(1, 1), (1, 1)], 3)] 1 = 4
+      ∧ sparseFun [([(0, 1), (1, -1)], 2), ([(1, 1), (1, 1)], 3)] 2 = 0 := by
+  decide
+
+/-- Falsifier: dropping one duplicate term changes the coefficient
+(4 → 1 at point 1); the fold is not support-set semantics. -/
+theorem ctrl_dropped_term_falsifier :
+    sparseFun [([(0, 1), (1, -1)], 2), ([(1, 1)], 3)] 1 = 1
+      ∧ sparseFun [([(0, 1), (1, -1)], 2), ([(1, 1)], 3)] 1
+        ≠ sparseFun [([(0, 1), (1, -1)], 2), ([(1, 1), (1, 1)], 3)] 1 := by
+  decide
+
+/-- Boundary: shift row with `hi = lo` cancels exactly. -/
+theorem ctrl_shift_cancel :
+    sparseFun [([(5, 1), (5, -1)], 7)] 5 = 0 := by
+  decide
+
+/-- Boundary: empty row list, empty variable list. -/
+theorem ctrl_empty :
+    sparseFun ([] : List (List (Nat × Int) × Nat)) 3 = 0
+      ∧ slackBound 42 (sparseFun ([] : List (List (Nat × Int) × Nat)))
+          ([] : List Nat) 2048 = 42 := by
+  decide
+
+/-- Boundary: slack `max 0 (D - A)` at `A = D - 1, D, D + 1`. -/
+theorem ctrl_slack_boundary (D : Int) :
+    max 0 (D - (D - 1)) = 1
+      ∧ max 0 (D - D) = 0
+      ∧ max 0 (D - (D + 1)) = 0 := by
+  constructor
+  · rw [show D - (D - 1) = 1 by omega]
+    decide
+  constructor
+  · rw [show D - D = 0 by omega]
+    decide
+  · rw [show D - (D + 1) = -1 by omega]
+    decide
+
+/-- Dense-vs-sparse agreement on the positive control, via the
+theorem (not by computation): the bound at `D = 2048` over
+`E = [0, 1, 2]` is the same computed either way. -/
+theorem ctrl_bound_agreement :
+    slackBound 3
+        (sparseFun [([(0, 1), (1, -1)], 2), ([(1, 1), (1, 1)], 3)])
+        [0, 1, 2] 2048
+      = slackBound 3
+          (denseA [([(0, 1), (1, -1)], 2), ([(1, 1), (1, 1)], 3)])
+          [0, 1, 2] 2048 :=
+  slackBound_sparseFun_eq_denseA 3 2048 _ [0, 1, 2]
+
+/-! ## Adapter: sparse fold = `Acoef` / `boundExpr` (exact label)
+
+Implication/core only: this proves the computable sparse-fold form
+equals the dense `boundExpr` for every row list.  It does NOT prove
+`StoredOK` for the 1,915,570 stored rows and does NOT kernel-evaluate
+`B = 1210903022`; `f(25;8,3) = 591261` remains computational + written,
+not Lean end-to-end, until those are discharged. -/
+
+/-- Sparse term list of a row (support point, coefficient), with
+multiplicity: pair row with `c = β` contributes coefficient 2. -/
+def rowTerms : Row → List (Edge × Int)
+  | .shift hi lo => [(hi, 1), (lo, -1)]
+  | .pair c β _ => [(c, 1), (β, 1)]
+  | .matching a b c => [(a, 1), (b, 1), (c, 1)]
+
+theorem rowTerms_length_le (r : Row) : (rowTerms r).length ≤ 3 := by
+  cases r <;> simp [rowTerms]
+
+theorem pt_eq_ite (a e : Edge) :
+    pt a e = if e = a then (1 : Int) else 0 := by
+  by_cases h : e = a
+  · subst h; simp [pt_self]
+  · simp [h, pt_of_ne h]
+
+theorem coeff_eq_termSum (r : Row) (e : Edge) :
+    coeff r e = termSum 1 (rowTerms r) e := by
+  cases r <;>
+    simp only [coeff, rowTerms, termSum, List.map_cons, List.map_nil,
+      List.sum_cons, List.sum_nil, pt_eq_ite] <;>
+    (repeat split) <;> simp_all <;> (repeat split) <;> simp_all <;>
+    omega
+
+theorem termSum_smul (w : Int) (ts : List (Edge × Int)) (e : Edge) :
+    termSum w ts e = w * termSum 1 ts e := by
+  induction ts with
+  | nil => simp [termSum]
+  | cons t ts ih =>
+      obtain ⟨a, c⟩ := t
+      simp only [termSum, List.map_cons, List.sum_cons] at ih ⊢
+      split <;> simp [ih, Int.mul_add]
+
+theorem acoef_eq_denseA (rows : List (Row × Nat)) (e : Edge) :
+    Acoef rows e
+      = denseA (rows.map fun r => (rowTerms r.1, r.2)) e := by
+  unfold Acoef denseA
+  simp only [List.map_map]
+  apply sum_congr
+  intro r _
+  show (r.2 : Int) * coeff r.1 e = termSum (r.2 : Int) (rowTerms r.1) e
+  rw [coeff_eq_termSum, termSum_smul (r.2 : Int)]
+
+/-- Computable sparse form of the dual bound: fold each row's ≤3 terms
+by point updates (`edgeDecidableEq` makes this computable at `Edge`,
+where `pt`/`coeff`/`Acoef` are `noncomputable` via Classical). -/
+def sparseBoundExpr (rows : List (Row × Nat)) (E : List Edge)
+    (D : Int) : Int :=
+  slackBound (Rhs rows)
+    (sparseFun (rows.map fun r => (rowTerms r.1, r.2))) E D
+
+/-- **Sparse bound = dense bound**, for every row list, variable list
+and `D`.  Soundness bridge only; see exact-label note above. -/
+theorem boundExpr_eq_sparseBoundExpr (rows : List (Row × Nat))
+    (E : List Edge) (D : Int) :
+    boundExpr rows E D = sparseBoundExpr rows E D := by
+  unfold boundExpr sparseBoundExpr slackBound
+  congr 1
+  apply sum_congr
+  intro e _
+  rw [sparseFun_eq_denseA, ← acoef_eq_denseA]
+
+/-- Touch census: at most 3 point updates per row.  At the stored
+census (1,197,723 shift / 670,303 pair / 47,544 matching) that is
+3,878,684 touches vs 961,400 · 1,915,570 = 1,841,628,998,000 dense
+coefficient operations (`ctrl_sparse_census`). -/
+theorem sparse_touches_le (rows : List (Row × Nat)) :
+    (rows.map fun r => (rowTerms r.1).length).sum ≤ 3 * rows.length := by
+  induction rows with
+  | nil => simp
+  | cons r rows ih =>
+      simp only [List.map_cons, List.sum_cons, List.length_cons]
+      have h := rowTerms_length_le r.1
+      omega
+
+theorem ctrl_sparse_census :
+    2 * 1197723 + 2 * 670303 + 3 * 47544 = 3878684
+      ∧ 961400 * 1915570 = 1841628998000
+      ∧ 1197723 + 670303 + 47544 = 1915570 := by
+  decide
+
+
 /-- Boundary control: `B = D * 591262` does not satisfy the strict
 hypothesis (rejected); `B = D * 591262 - 1` does (accepted).  At the
 stored certificate's `D = 2048` the margin is exactly 1554. -/
@@ -3005,4 +3348,16 @@ theorem ctrl_gcompress_preserves :
 #print axioms ctrl_gctrlF_no_three
 #print axioms ctrl_arbitrary_swap_creates_matching
 #print axioms ctrl_gcompress_preserves
+#print axioms sparseFun_eq_denseA
+#print axioms slackBound_sparseFun_eq_denseA
+#print axioms applyTerms_of_not_mem
+#print axioms sparseFun_eq_zero_of_not_mem
+#print axioms edgeDecidableEq
+#print axioms coeff_eq_termSum
+#print axioms acoef_eq_denseA
+#print axioms boundExpr_eq_sparseBoundExpr
+#print axioms sparse_touches_le
+#print axioms ctrl_positive_duplicate
+#print axioms ctrl_dropped_term_falsifier
+#print axioms ctrl_sparse_census
 end ProofAtlas500.MatchingR8Verifier
