@@ -280,8 +280,18 @@ above, and the `r=8` 2-star (`|F|=591261`, shifted).
   translated bound `B=1210903022 < 2048·591262` over the concrete
   961,400-variable `eEdges` (naive `961400×1915570 =
   1,841,628,998,000` coefficient ops; sparse form touches 3,878,684
-  stored terms + 961,400 slack terms, sparse-fold soundness not
-  proved). Controls: `B = D·591262` boundary rejects
+  stored terms + 961,400 slack terms). Sparse-fold soundness is now
+  proved in Lean (`sparseFun_eq_denseA`, `acoef_eq_denseA`,
+  `boundExpr_eq_sparseBoundExpr`, `sparse_touches_le`,
+  `ctrl_sparse_census` in `Verifier.lean`; `check_sparse_fold.py`
+  mirror with duplicate-support falsifier + sign-flip mutation
+  control): the computable point-update fold of each row's ≤3 terms
+  (`rowTerms`, multiplicity included) equals dense `Acoef`/`boundExpr`
+  exactly. Implication/core only — evaluating the folded closure at
+  961,400 points still traverses the update chain, so (i)/(ii) above
+  remain the wall; next flip is an indexed/chunked evaluation format
+  (sort terms by `eEdges` index, linear sweep, per-chunk certificates)
+  or a `StoredOK` chunk importer. Controls: `B = D·591262` boundary rejects
   (`ctrl_stored_boundary`), dropped row raises bound 0→2
   (`ctrl_dropped_row`), `β(ctrlC) ≥ τ` pair row rejected by
   `StoredOK` (`ctrl_stored_pair_threshold_rejected`);
