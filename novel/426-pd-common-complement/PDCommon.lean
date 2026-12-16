@@ -148,7 +148,9 @@ theorem sum_triple_factor_finset {A B C R : Type*} [DecidableEq A] [DecidableEq 
   rw [Finset.mul_sum, Finset.sum_comm]
   apply Finset.sum_congr rfl
   intro y _
-  rw [Finset.mul_sum]
+  rw [← Finset.mul_sum]
+  congr 1
+  rw [Finset.sum_mul]
   apply Finset.sum_congr rfl
   intro d _
   ring
@@ -597,9 +599,9 @@ theorem chi_apply (χ : AddChar G ℂ) (x : G) :
       χ (0, 1) ^ x.2.val := by
   have hx : x = x.1.1.val • (((1, 0), 0) : G) + x.1.2.val • (((0, 1), 0) : G) +
       x.2.val • ((0, 1) : G) := by
-    ext
+    ext <;> simp
   calc χ x = χ (x.1.1.val • (((1, 0), 0) : G) + x.1.2.val • (((0, 1), 0) : G) +
-        x.2.val • ((0, 1) : G)) := by congr 1; exact hx
+        x.2.val • ((0, 1) : G)) := congrArg χ hx
     _ = χ ((1, 0), 0) ^ x.1.1.val * χ ((0, 1), 0) ^ x.1.2.val *
         χ (0, 1) ^ x.2.val := by
         rw [AddChar.map_add_eq_mul, AddChar.map_add_eq_mul,
@@ -629,7 +631,9 @@ theorem sum_triple_factor {A B C R : Type*} [Fintype A] [Fintype B] [Fintype C]
   rw [Finset.mul_sum, Finset.sum_comm]
   apply Finset.sum_congr rfl
   intro y _
-  rw [Finset.mul_sum]
+  rw [← Finset.mul_sum]
+  congr 1
+  rw [Finset.sum_mul]
   apply Finset.sum_congr rfl
   intro d _
   ring
@@ -875,12 +879,14 @@ theorem sum_F1_phi4 : ∑ a ∈ F1, phi4 a = 15 * (1 + Complex.I) := by
       sum_triple_factor_finset _ _ _ (1 : ℂ)
         (fun a : ZMod 4 => Complex.I ^ a.val)
         (fun _ : ZMod 9 => (1 : ℂ)) (fun _ : ZMod 25 => (1 : ℂ))]
-    simp only [Finset.sum_const, Finset.card_insert_of_notMem, Finset.card_singleton]
+    simp only [Finset.sum_const, nsmul_eq_mul, mul_one, one_mul]
+    rw [show ({0, 1, 2} : Finset (ZMod 9)).card = 3 from by decide,
+      show ({0, 5, 10, 15, 20} : Finset (ZMod 25)).card = 5 from by decide]
     norm_num
     ring
   rw [h, Finset.sum_insert (by decide), Finset.sum_singleton,
     show ((0 : ZMod 4).val) = 0 from rfl, show ((1 : ZMod 4).val) = 1 from rfl]
-  show ((1 : ℂ) + Complex.I) * 15 = 15 * (1 + Complex.I)
+  simp only [pow_zero, pow_one]
   ring
 
 /-- The exact falsifier: `F0` and `F1` each tile `G` (with each other),
