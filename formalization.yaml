@@ -1,7 +1,13 @@
 version: "v0.4"
 project:
-  name: "Erdős 1015: clique packing and the diagonal Ramsey scale"
-  description: "The eventual mixed-colour clique-packing formula and quantitative bounds on its onset."
+  name: "Erdős 1015: a polynomial-times-Ramsey bound on the onset of the clique-packing formula"
+  description: >-
+    For t ≥ 3 let H(t) be the least n from which the Burr–Erdős–Spencer
+    formula for f(t, n) holds at every larger n, and let D(t) = R(t, t). We
+    prove D(t) ≤ H(t) ≤ P(t)·D(t) for an explicit polynomial P of degree
+    eight, and that (H(t)/D(t))^(1/t) → 1. The classical eventual formula
+    (Burr–Erdős–Spencer 1975, Theorem 6) and the three Formal Conjectures
+    variants are formalized alongside as known results, not as new claims.
   authors: ["Sven Hardy Benson"]
   responsible_maintainers: ["Sven Hardy Benson"]
   license: "Apache-2.0"
@@ -15,16 +21,62 @@ sources:
     type: "paper"
     location: "Theorem 6"
     relationship: "formalizes"
+    note: >-
+      Source of the eventual formula. Its proof takes n beyond R(u, u) with
+      u = (t − 1)(R(t, t) − R(t, t − 1)) + (t − 1)(t − 2) + 1; it gives no
+      polynomial-times-R(t, t) onset bound.
+    author_endorsement: "n/a"
+  - title: "Erdős Problem 1015"
+    id: "https://www.erdosproblems.com/1015"
+    type: "web"
+    relationship: "formalizes"
+    author_endorsement: "n/a"
+  - title: "Formal Conjectures, ErdosProblems/1015.lean"
+    authors: ["The Formal Conjectures Authors"]
+    id: "https://github.com/google-deepmind/formal-conjectures/blob/3bc39c3ca064f803f3c959ece04039846e6b3b33/FormalConjectures/ErdosProblems/1015.lean"
+    type: "formalization"
+    location: "erdos_1015 and its variants linear, root, upper; definitions CanLeave, f, erdos_1015.answer"
+    relationship: "adapts"
+    license: "Apache-2.0"
+    note: "Copied into Challenge.lean under FCReference with the Apache-2.0 header preserved."
+    author_endorsement: "not-contacted"
+  - title: "Tight Ramsey bounds for multiple copies of a graph"
+    authors: ["Matija Bucić", "Benny Sudakov"]
+    id: "https://arxiv.org/abs/2108.11946"
+    type: "paper"
+    location: "Lemma 8"
+    relationship: "background"
+    note: "Related absorption argument for many copies in a single colour; it does not bound the mixed-colour onset H(t)."
     author_endorsement: "not-contacted"
 status:
-  scope: "Four classical FC endpoints and separate Ramsey-scale and root-ratio bounds."
+  scope: >-
+    Claimed: the onset bounds ramsey_scale (D ≤ H ≤ P·D for t ≥ 3) and
+    onset_root_ratio. Formalized but not claimed as new: the eventual formula
+    erdos_1015 and the variants linear, root and upper.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: []
 automation:
-  notes: "Human-directed AI-assisted proof development and packaging."
+  methods:
+    - method: "agent"
+      models: ["ChatGPT", "Claude"]
+      framework: "Human-directed AI-assisted proof development"
+      tool_setup: "Lean 4.36.0, Mathlib, GitHub Actions, axiom audit, Comparator (paranoid mode)"
+      prompting_notes: "Formalize the Burr–Erdős–Spencer endpoint for Formal Conjectures and bound its onset by the diagonal Ramsey number."
+  notes: "Human-directed AI-assisted proof development and packaging. AI agents materially contributed to the Lean proofs and documentation."
+fidelity:
+  divergences: >-
+    The Formal Conjectures definitions and four statements are copied
+    unchanged into the namespace FCReference. H(t) is defined in the
+    statements as sInf {n | ∀ m ≥ n, f t m = erdos_1015.answer t m}.
 review:
   status: "self-assessed"
+  reviewers: ["none"]
+  notes: >-
+    Exact-head build and Comparator replay run in CI. Prior-art check
+    (Burr–Erdős–Spencer 1975, Bucić–Sudakov 2021, and the tiling survey
+    arXiv:2502.13876) found no explicit onset bound of this form; this is
+    not a claim of historical priority. No independent peer review is claimed.
 alignment:
   namespace: "FCReference.Erdos1015"
   statements:
