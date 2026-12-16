@@ -25,6 +25,10 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           git rev-parse HEAD
+      - name: Set up Python 3.12 (scipy wheel for t5_primal.py)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Install pinned Lean
         run: |
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
