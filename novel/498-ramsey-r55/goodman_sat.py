@@ -3,7 +3,7 @@
 at 45 vertices (Atlas #498).  Requires python-sat; NOT part of CI.
 
 Usage: python3 goodman_sat.py BRANCH [SOLVER] [--codeg13] [--deg-sort]
-       [--zcount=T] [--deg0=D] [--deg1=D]   (cube splits)
+       [--zcount=T] [--deg0=D] [--deg1=D] [--proof=PATH]  (cube splits; DRUP proof on UNSAT)
   BRANCH = internal-11|internal-12|internal-13 |
            cross-11|cross-12|cross-13 | conf | base
   SOLVER = cadical (default) | glucose | maple | minisat
@@ -265,13 +265,23 @@ def main():
                 deg1=optval("--deg1"))
     Solver = {"cadical": Cadical153, "glucose": Glucose3,
               "minisat": Minisat22, "maple": MapleCM}[solver_name]
-    s = Solver()
+    proof_path = None
+    for o in opts:
+        if o.startswith("--proof="):
+            proof_path = o.split("=", 1)[1]
+    s = Solver(with_proof=proof_path is not None)
     for c in enc.clauses:
         s.add_clause(c)
     t0 = time.time()
     res = s.solve()
     print(f"RESULT {branch} {solver_name} sat={res} "
           f"time={time.time() - t0:.1f}s stats={s.accum_stats()}", flush=True)
+    if res is False and proof_path:
+        proof = s.get_proof()
+        with open(proof_path, "w") as f:
+            for line in proof:
+                f.write(line + "\n")
+        print(f"proof written {proof_path} lines={len(proof)}", flush=True)
     if res:
         model = set(s.get_model())
         rows = []

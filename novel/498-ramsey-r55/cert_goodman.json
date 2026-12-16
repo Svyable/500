@@ -90,6 +90,88 @@
             "result": "UNKNOWN",
             "route": "CP-SAT s-matrix relaxation only (conf equations: row sums, internal pc sum=9, star conf equation)",
             "seconds": 120
+        },
+        {
+            "branch": "internal-13",
+            "clauses": 1470930,
+            "result": "UNKNOWN",
+            "route": "SAT CaDiCaL v2 (--codeg13 all pair types; --deg-sort as then encoded was vacuous, ITotalizer rhs only implied -- corrected in code, not rerun)",
+            "seconds": 420,
+            "vars": 304662
+        },
+        {
+            "branch": "cross-13",
+            "clauses": 1470912,
+            "result": "UNKNOWN",
+            "route": "SAT CaDiCaL v2 (--codeg13; vacuous deg-sort, see above)",
+            "seconds": 420,
+            "vars": 304663
+        },
+        {
+            "branch": "internal-11",
+            "clauses": 1470778,
+            "result": "UNKNOWN",
+            "route": "SAT CaDiCaL v2 (--codeg13; vacuous deg-sort, see above)",
+            "seconds": 420,
+            "vars": 304586
+        },
+        {
+            "branch": "conf",
+            "clauses": 2019998,
+            "result": "UNKNOWN",
+            "route": "SAT CaDiCaL v2 (--codeg13; vacuous deg-sort, see above)",
+            "seconds": 420,
+            "vars": 572130
+        },
+        {
+            "branch": "internal-13",
+            "clauses": 1457755,
+            "result": "UNSAT (cube only: internal-13 with deg_0=20; no DRAT captured in this run)",
+            "route": "SAT CaDiCaL cube --codeg13 --deg0=20",
+            "seconds": 29.3,
+            "stats": {
+                "conflicts": 2812,
+                "decisions": 13479,
+                "propagations": 6944589,
+                "restarts": 110
+            },
+            "vars": 302278
+        },
+        {
+            "branch": "internal-13",
+            "clauses": 1457771,
+            "result": "UNSAT (cube only: internal-13 with deg_0=22; DRUP proof capture failed, /tmp full, proof not retained)",
+            "route": "SAT CaDiCaL cube --codeg13 --deg0=22",
+            "seconds": 61.9,
+            "stats": {
+                "conflicts": 6112,
+                "decisions": 18866,
+                "propagations": 13819106,
+                "restarts": 136
+            },
+            "vars": 302286
+        },
+        {
+            "branch": "internal-13",
+            "clauses": 1457767,
+            "result": "UNSAT (cube only: internal-13 with deg_0=21; no DRAT captured in this run)",
+            "route": "SAT CaDiCaL cube --codeg13 --deg0=21",
+            "seconds": 127.5,
+            "stats": {
+                "conflicts": 5814,
+                "decisions": 18957,
+                "propagations": 12665722,
+                "restarts": 144
+            },
+            "vars": 302284
+        },
+        {
+            "branch": "internal-13",
+            "clauses": 1457767,
+            "result": "UNKNOWN",
+            "route": "SAT CaDiCaL cube --codeg13 --deg0=23",
+            "seconds": 420,
+            "vars": 302284
         }
     ],
     "split": {

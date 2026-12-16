@@ -124,7 +124,12 @@ boundary and all-red/perturbed falsifier controls; it passes under
 `cert_goodman.json`):** every branch resisted the allotted runs —
 CaDiCaL 300–330 s UNKNOWN on all seven branches (814,296 K5
 clauses; conf encoding 283,035 vars / 1,393,831 clauses), Glucose
-UNKNOWN on cross-13, CP-SAT with all redundant linear constraints
+UNKNOWN on cross-13, CaDiCaL with `--codeg13` (mono codegree
+≤ 13 on all 330 pair types, 304,662 vars / 1,470,930 clauses)
+UNKNOWN at 420 s on internal-13, cross-13, internal-11 and conf
+(the `--deg-sort` encoding in those runs was vacuous — ITotalizer
+rhs literals are only implied by the sum, verified by brute
+force; corrected in code, not rerun), CP-SAT with all redundant linear constraints
 (codegree ≤ 13 on all 330 pair types, Goodman type-sum, ★,
 internal pairCount) OOM-killed in presolve on cross-13, and the
 `s`-matrix-only conference relaxation UNKNOWN at 120 s.  No
