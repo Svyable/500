@@ -19,21 +19,33 @@ jobs:
           build: false
       - name: Build statement and bridge
         run: |
+          set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          ! grep -nE '\b(sorry|admit|sorryAx|native_decide|axiom|unsafe)\b' $(git ls-files '*.lean' ':!:Challenge.lean')
+          if grep -nE '\b(sorry|admit|sorryAx|native_decide|axiom|unsafe)\b' $(git ls-files '*.lean' ':!:Challenge.lean'); then exit 1; fi
           lake exe cache get
           lake build Challenge
-          lake --wfail build Bridge
+          build() {
+            lake build "$1" 2>&1 | tee "build-$1.log"
+            # The only allowed warning is Lake's advice that these files do not use the module system.
+            if grep -E 'warning|error' "build-$1.log" | grep -v 'designed for use with the module system'; then exit 1; fi
+          }
+          build Bridge
       - name: Build certificates one module at a time
         run: |
           set -euo pipefail
+          build() {
+            lake build "$1" 2>&1 | tee "build-$1.log"
+            if grep -E 'warning|error' "build-$1.log" | grep -v 'designed for use with the module system'; then exit 1; fi
+          }
           for m in E13 E14 E17Defs E17Valid0 E17Valid1 E17Valid2 E17Valid3 E17Coeff0 E17Coeff1 E17Coeff2 E17Coeff3 E17Count0 E17Count1 E17Count2 E17Count3 E17Count4 E17Count5 E17Count6 E17Count7 E17Count8 E17Count9 E17Count10 E17Count11 E17Count12 E17Count13 E17Count14 E17Count15 E17Count E17Rhs E17Main; do
             echo "== $m"
-            lake --wfail build "$m"
+            build "$m"
           done
       - name: Build and audit Solution
         run: |
-          lake --wfail build Solution
-          lake env lean Solution.lean
+          set -euo pipefail
+          lake build Solution 2>&1 | tee build-Solution.log
+          if grep -E 'warning|error' build-Solution.log | grep -v 'designed for use with the module system'; then exit 1; fi
+          lake env lean -DwarningAsError=true Solution.lean
       - name: Compare named statements and replay proofs
         run: lake comparator --paranoid --config=comparator.json
