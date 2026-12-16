@@ -167,8 +167,8 @@ for `c=(0,2,…,14)` valid by `decide`, the same row with `β=c`
 invalid (falsifier), `τ` threshold-forbidden boundary, 2-star
 no-3-matching. `check.sh` audits both Lean files' axioms.
 
-`Verifier.lean` additionally discharges two of the four residual inputs
-below. (i) Canonical `β(c)` witness: `compList c` is the checker's
+`Verifier.lean` additionally discharges the enumeration residual
+input below, and certifies the diamond/star compression mechanism. (i) Canonical `β(c)` witness: `compList c` is the checker's
 complement scan (filter of `range 25`), `compSeq c hc` its enumeration
 — length 17, strictly increasing, disjoint from `c`, and covering
 `[25]` are all proved (`compList_length`, `compSeq_strict`,
@@ -177,7 +177,32 @@ complement scan (filter of `range 25`), `compSeq c hc` its enumeration
 pair row `x_c + x_{β(c)} ≤ 1` with `β(c)=betaOf (compSeq c hc)`,
 `α(c)=alphaOf (compSeq c hc)` for **every** valid `c`, unconditionally;
 `pair_row_of_comp_support` packages it for `certificate_lemma`, leaving
-only support `β(c) ∈ E`. (ii) Enumeration bridge:
+only support `β(c) ∈ E`. (ii) Concrete enumeration completeness:
+`combos k lo` generates increasing `k`-lists in `[lo,25)`
+(`mem_combos`, `combos_nodup`); `allEdges`/`eEdges` are the concrete
+valid / valid-non-threshold edge lists with
+`mem_allEdges_iff : e ∈ allEdges ↔ Valid e`,
+`mem_eEdges_iff : e ∈ eEdges ↔ Valid e ∧ NonThreshold e`, both
+duplicate-free, so `family_bound_concrete` carries **no** completeness
+hypothesis and pair-row support is exactly two non-thresholdness
+facts (`pair_row_support_eEdges`). `check_enum.py` independently
+mirrors the generator against `itertools.combinations`:
+`|allEdges|=1,081,575=C(25,8)`, `|eEdges|=961,400` (the checker
+variable count), threshold `120,175`, `τ ∈ All∖E` boundary,
+non-increasing falsifiers. (iii) Mechanism bridge (Sidon-star /
+signed-cancellation shape, exact promotion test): shift-path
+telescoping `acoef_shiftPath` and diamond rerouting
+`diamond_bound_invariant` — rerouting unit shift flow around a
+coordinate diamond preserves `Acoef`/`Rhs`/`B` exactly, the Lean
+soundness of `diamond.cpp` cycle cancellation
+(`4,106,178 → 1,197,723` shift rows, `B` unchanged); pair-star
+aggregation `pair_star` (many pair conflicts sharing one `β` sum to
+`Σx_c + |cs|·x_β ≤ |cs|`). Promotion verdict: both already lie in the
+(S)/(P) cone, so they are certified as exact certificate
+compression/evaluation mechanism and **falsified** as LP-bound
+strengthening — no new bound is claimed from them. `check_mech.py`
+mirrors diamond/telescoping/star with broken-chain falsifiers.
+(iv) Enumeration bridge (abstract form):
 `sum_E_eq_sum_All` / `family_bound_of_complete` — for duplicate-free
 `All` containing every valid edge and duplicate-free `E ⊆ All`
 containing every valid non-threshold edge, `Σ_{e∈E} x_e =
@@ -196,18 +221,18 @@ falsifier rejected, 1,085 stride-sampled `c`).
 
 - Remaining Lean wall (Palomar/publication gate): existence of a
   shifted maximizer (compression iteration — `Verifier.lean` takes
-  left-shifted as hypothesis), concrete `E`/`All` lists satisfying the
-  completeness hypotheses of `family_bound_of_complete` (enumerating
-  the 961,400 non-threshold edges; `Σ_{e∈E} x_e = |F|` itself is now
-  Lean), support `β(c) ∈ E` for the pair rows actually used
-  (non-thresholdness of those `β(c)`; the `α(c)` witness itself is now
-  Lean for every valid `c`), and import + kernel evaluation of the
-  1,915,570 rows giving `B=1210903022`. Row validity, threshold,
-  pair/matching inequalities, canonical pair rows, the enumeration
-  bridge, and the certificate-lemma implication are now Lean
-  (`Verifier.lean`); the numeric certificate and those inputs remain
-  computational/written. Also independent replay of the r=7
-  certificate + link recursion for `n>25`.
+  left-shifted as hypothesis), non-thresholdness of `β(c)` for the
+  pair rows actually used (support in the concrete `eEdges` is now
+  exactly that fact; the `α(c)` witness is Lean for every valid `c`),
+  and import + kernel evaluation of the 1,915,570 rows over the
+  concrete `eEdges` giving `B=1210903022`. Row validity, threshold,
+  pair/matching inequalities, canonical pair rows, concrete
+  enumeration completeness (`allEdges`/`eEdges`, counts mirrored
+  computationally), diamond/star compression soundness, and the
+  certificate-lemma implication are now Lean (`Verifier.lean`); the
+  numeric certificate and those inputs remain computational/written.
+  Also independent replay of the r=7 certificate + link recursion
+  for `n>25`.
 - Fractional LP optimum exactly `591261` (Question 6.2 at r=8) is not
   certified; only dual bound `591261.241211 < 591262`.
 - Certificate sparsification below 1.92M rows (basic dual support
