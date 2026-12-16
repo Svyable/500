@@ -291,7 +291,25 @@ above, and the `r=8` 2-star (`|F|=591261`, shifted).
   961,400 points still traverses the update chain, so (i)/(ii) above
   remain the wall; next flip is an indexed/chunked evaluation format
   (sort terms by `eEdges` index, linear sweep, per-chunk certificates)
-  or a `StoredOK` chunk importer. Controls: `B = D·591262` boundary rejects
+  or a `StoredOK` chunk importer. **Chunk importer probe landed**
+  (this PR): boolean `storedOKB`/`packedRowOKB` digit-tuple checks
+  with soundness `storedOK_of_packedRowOKB` / `storedOK_chunk` to
+  the exact `StoredOK` hypothesis, plus `slackBound_append` for
+  chunkwise `B`; a stratified 3,000-row chunk of the actual
+  certificate (shift 1,876 / pair 1,050 / matching 74, stride sample
+  regenerated + provenance-checked by `pack_storedok_probe.py`)
+  passes kernel `decide +kernel`, hence `StoredOK` for those 3,000
+  decoded rows, with partial RHS 1,559,302 and 6,074 sparse touches
+  (`storedOKProbeChunk_census`). Measured locally (Lean v4.36.0):
+  full `Verifier.lean` 37 s vs 9 s core without chunk, i.e. ~28 s
+  per 3,000 rows (chunk literal parse/elab ~13 s, kernel decide
+  ~12 s, census/controls rest); kind profile per 1,000 rows over
+  core: shift ~8 s, pair ~16 s, matching ~39 s at the pre-optimization
+  check form. Extrapolated full discharge: 639 chunks of 3,000,
+  ~5 h single-thread kernel+parse, embarrassingly parallel across
+  chunk files/CI jobs — feasible, not yet done; single-Nat row
+  packing (Kleitman #207 style) is the named parse-cost cut.
+  Controls: `B = D·591262` boundary rejects
   (`ctrl_stored_boundary`), dropped row raises bound 0→2
   (`ctrl_dropped_row`), `β(ctrlC) ≥ τ` pair row rejected by
   `StoredOK` (`ctrl_stored_pair_threshold_rejected`);
