@@ -42,7 +42,7 @@ Certifying this exactly (rational dual certificate + Lean) is
 the named next flip; until then the label stays COMPUTATIONAL.
 
 Controls: positive (pair-stage values reproduced; P indicator
-feasible for all 596,767 rows incl. 15,500 triple rows; every
+feasible for all 596,761 rows incl. 15,500 triple rows; every
 triple row re-derived by explicit witnesses), falsifier
 (mutated final objective rejected; invalid triple row with no
 valid trigger ordering rejected; final objective below 63,156

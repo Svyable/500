@@ -111,7 +111,7 @@ resolves where simplex exceeded ~100 s. Triple-stage trajectory
 
 The round-C LP contains only valid rows (all 15,500 triple rows
 re-derived by explicit shadow witnesses; `P` feasible for all
-596,767 rows), so it relaxes the full shifted LP and its float
+596,761 rows), so it relaxes the full shifted LP and its float
 optimum equals the `P`-feasible value: the shifted-LP optimum at
 `n=21` is `63,156 = P-small` up to float accuracy, quad rows not
 needed, kill criterion not triggered. Controls: mutated-objective
@@ -124,3 +124,30 @@ certificate for this LP (extract IPM/simplex duals, round/verify
 exactly), and (ii) the Lean bridge from the shifted-LP optimum to
 `e(21,4) = |P|`. Next flip: dual extraction + exact verification,
 then Lean closure; only then is T5 a theorem.
+
+## Update (Dec 16): T5 exact integer dual certificate (`novel/e21-4-kleitman`)
+
+**EXACT CERT (integer dual, independent stdlib checker; generation
+COMPUTATIONAL; `e(21,4)` still CANDIDATE, no novelty claim).** The
+round-C LP's crossover dual, rounded at `D = 1000` with a 28-unit
+upper/zero repair, gives an exact certificate: 81,141 weighted rows,
+every popcount-`≤ 6` mask coefficient `≥ 1000` (min exactly 1000),
+total RHS `63,156,031 = 63156·1000 + 31 < 63157·1000`. So the
+shifted-LP optimum at `n = 21` is exactly `63,156 = P-small`, not
+merely float-closed; quad rows not needed, kill criterion refuted
+exactly. Certificate, generator, checker (falsifiers rejected,
+`python3` and `-O`), and the pinned Lean bridge interface:
+`novel/e21-4-kleitman/README.md`.
+
+**Correction.** The exact checker caught an invalid pair22 row
+(`x_2730 + x_∅ ≤ 1`) in the first rounded dual: pair22 rows with
+the empty mask are not valid (empty shadows coincide). The t5 LP
+pool contained 6 such rows, so "only valid rows" above was wrong
+for those 6. `t5_primal.separate` now skips `B = 0` for pair22;
+trajectory re-verified unchanged (pair `67,765`, A `65,671`,
+B `63,353.543474`, C `63,156.0`; 596,761 rows).
+
+**EXACT WALL (moved again).** Lean clone of the e17 certificate
+machinery at 8.4× row scale (base-`2^24` packing, compression at
+`n = 21`, kernel throughput unknown) plus the specialist priority
+audit. Until then: **EXACT DUAL CERT + CANDIDATE value**.
