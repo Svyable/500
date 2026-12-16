@@ -137,3 +137,67 @@ counting, `P`, and compression at `n = 21`. Next flip: one
 coefficient-trie chunk probe at e21 scale, then generate the
 validity modules. Label remains **EXACT DUAL CERT + CANDIDATE
 value**; this probe is not the shifted bound.
+
+## Coefficient-trie probe — floor throughput measured (Dec 16, 2026)
+
+`E21CoeffProbe.lean` + `pack_coeff_probe.py` measure the other half
+of the bridge: the coefficient floor over 159,145 signed
+contributions / 82,160 small masks (minimum coefficient exactly
+1000, attained at 82,036 masks). Contributions are packed
+base-`2^37` codes `(delta + 2^23) * 8192 + mask % 8192`, four per
+Nat literal, grouped by 8192-mask block (247 nonempty blocks; block 0
+is worst at 9,207 contributions to 4,096 distinct masks, mean 644
+per nonempty block). The probe kernel-checks blocks 0, 2, 64 by
+folding contributions into the e17 depth-13 `CTree` and scanning
+the trie itself (`checkTree`, with generic `checkTree_spec`:
+scan-true ⇒ every small mask's `lookup ≥ 1000`; absent subtrees are
+rejected exactly when their rest-zero mask is small). Controls:
+boundary mask 0 sits exactly at coefficient 1000
+(`boundary_lookup`), and subtracting 1 there makes the scan reject
+(`mutated_rejected`). Local build (Lean v4.36.0,
+`-DwarningAsError=true`): exit 0, ~112 s wall under parallel load,
+~2.6 GiB peak RSS — the mutated control pays the worst block's
+build twice. Axioms: `checkTree_spec` propext/Quot.sound, decide
+checks `[propext]`. Zero sorry/admit/native_decide.
+
+Throughput findings (scratch variants, same machine; defs+literals
+baseline ~6.6 s / 0.6 GiB):
+
+- Forcing the full trie is the cost, not the scan shape: block 0
+  `countNodes` alone ~34 s / 2.4 GiB; block 64 (4,675 contributions)
+  ~15 s / 1.5 GiB; build+single-`lookup` is ~8.5 s total (kernel
+  laziness only forces the lookup path). Per-contribution kernel
+  cost ~1.9–3.0 ms, denser blocks pricier.
+- The naive per-mask scan (e17 `checkChunkAux` shape) measured
+  ~47 s / 3.0 GiB on block 64 alone vs ~15 s for trie traversal:
+  the kernel re-forces the tree expression per mask. **Trie scan
+  is the design.**
+- Trie sharing: block 0's 9,207 contributions land on 4,096 leaves
+  in a 9,907-node trie (2.25 contributions/leaf); overall
+  159,145 contributions / 82,160 leaves = 1.94 per leaf, 280,599
+  trie nodes for all small masks. Aggregating per mask before
+  packing (82,160 updates instead of 159,145) measured ~20 s for
+  block 0's aggregated check vs ~34 s raw — but aggregation adds a
+  link obligation (packed totals = row contributions) that raw
+  contribution packing avoids if contributions are generated from
+  the decoded rows; raw is the default plan.
+- Extrapolation: ~350–480 s total coefficient kernel CPU
+  sequential. Grouping blocks greedily under a 10,000-contribution
+  cap per file gives **18 files** (max 9,971 contributions, max 56
+  blocks/file), each a separate Lean process (kernel memory
+  accumulates across `decide`s in one process — the e17 lesson),
+  parallelizable as a CI matrix at ~1 min/file. Combined with the
+  validity estimate (~550 s, 82–163 chunk decides), the full
+  81,141-row bridge is **feasible as chunked files + CI matrix**;
+  single-process is ruled out on memory.
+
+Residual walls, unchanged in kind: generating all validity +
+coefficient chunk files, the contribution↔rows link (packed
+contributions must be tied to `contribOf certRows` without
+re-filtering 159k contributions per block — the e17 per-chunk
+filter does not scale; partition contributions by block at pack
+time and prove the partition once, or define the coefficient tree
+directly from packed contributions and prove the weighted-sum
+identity against rows), RHS total, large-mask counting, `P`, and
+compression at `n = 21`. Label remains **EXACT DUAL CERT +
+CANDIDATE value**; this probe is not the coefficient floor.
