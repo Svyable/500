@@ -257,3 +257,78 @@ although it has six divisors. Size 30 works with labels 2, 3 and 5.
 This counts maximal compatible groups, a different parameter from the
 size of a minimal incompatible subfamily. For example, four isolated
 vertices have four maximal groups even though every minimal failure is a pair.
+
+## The unrestricted Helly bound fails
+
+[Grid.lean](Grid.lean) proves `Grid.counterexample`. Take
+
+$$
+m=3990=2\cdot3\cdot5\cdot7\cdot19,\qquad
+n=m+1=13\cdot307,\qquad P=mn=15924090.
+$$
+
+There are six distinct integer tiles of size $m$. Every five share a
+complement of **least** period $P$, yet all six do not. Consequently
+$H(3990)\ge6>5=\omega(3990)$ for arbitrary tiles at the very same period
+as in the shifted family. The exact unrestricted Helly number is unknown
+to this argument.
+
+### Construction
+
+Index the tiles by $i\in\{2,3\}$ and $j\in\{5,7,19\}$. Write $[E]$ for
+the indicator of $E$. For $0\le x<m$ use the tile points
+
+$$
+t_{ij}(x)=nx+9799440[i\nmid x]+6120660[j\nmid x].
+$$
+
+Their residues modulo $(m,13,307)$ are $(x,[i\nmid x],[j\nmid x])$.
+In particular all six admit $m\mathbb Z$ as a common complement. The
+obstruction concerns minimality of the period.
+
+After omitting $(a,b)$ take all integers $z$ satisfying
+
+$$
+z\equiv (m/a)[307\nmid z]+(m/b)[13\nmid z]\pmod m.
+$$
+
+If $s$ is a period, $ns$ belongs to this set since 0 does. Hence $m\mid s$.
+Applying the condition to $s$ itself now forces both indicators to vanish,
+since the sum of the weights is less than $m$. This proves minimality.
+
+To cover $t$, substitute $z=t-t_{ij}(x)$ into the displayed congruence.
+The right side subtracted from $t$ defines a map $F(x)$ reduced modulo $m$.
+If $i\ne a$, its residue modulo $i$ is independent of $x$. This fixes the
+13-coordinate of the next tile point, hence the residue modulo $j$ after
+a second iteration. The same reasoning starts at $j$ if $j\ne b$.
+Thus $F^3$ is constant. Its value is the unique fixed point, proving tiling.
+
+### Why every common complement of period $P$ has a smaller period
+
+Suppose $C$ works for the six tiles and $d\in C-C$ with $m\nmid d$.
+For any cell $(i,j)$ it is impossible to have both
+$i\mid d\Rightarrow13\mid d$ and $j\mid d\Rightarrow307\mid d$.
+Indeed choose $k>0$ congruent to 1 modulo $m$ and to $d$ modulo $n$.
+Then $kt_{ij}(d\bmod m)\equiv d\pmod P$. The point at index 0 is 0,
+so this contradicts uniqueness for the dilated tile, by `tiles_dilate`.
+
+Since every row meets every column, each such difference satisfies
+
+$$
+(6\mid d\ \land\ 13\nmid d)\quad\text{or}\quad
+(665\mid d\ \land\ 307\nmid d).
+$$
+
+Every pair of points therefore agrees modulo 6 or modulo 665. If a pair
+disagrees modulo 6, every third point agrees with at least one of them
+modulo 665, so the whole set agrees modulo 665. Otherwise it agrees
+modulo 6. In the latter case all differences divisible by 13 are divisible
+by $m$. In the former case use 307 instead of 13.
+
+Write $q$ for that factor. To see that $mq$ is a period, cover $x\pm mq$
+for $x\in C$ using the tile dilated by $n$. The resulting complement point
+agrees with $x$ modulo $q$, hence modulo $m$. The tile index must be 0,
+so $x\pm mq\in C$. This contradicts the prescribed least period.
+
+The argument uses arbitrary integer complements throughout. It makes no
+historical priority claim and is independent of the unrestricted T2 proof.
