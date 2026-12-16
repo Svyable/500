@@ -28,6 +28,10 @@ nonzero multiple of `p`, and `2` for zero. -/
 def pval (p : ℕ) {n : ℕ} (x : ZMod n) : ℕ :=
   if x.val = 0 then 2 else if x.val % p = 0 then 1 else 0
 
+theorem pval_lt (p : ℕ) {n : ℕ} (x : ZMod n) : pval p x < 3 := by
+  unfold pval
+  split_ifs <;> omega
+
 /-- `240 * g`, tabulated by the three truncated valuations.  The rational
 function `g` below is the common positive-definite complement. -/
 def wval : ℕ → ℕ → ℕ → ℕ
@@ -135,7 +139,9 @@ theorem sum_triple_factor_finset {A B C : Type*} [DecidableEq A] [DecidableEq B]
     (f : A → ℕ) (g : B → ℕ) (h : C → ℕ) :
     (∑ a ∈ (s ×ˢ t) ×ˢ u, c * (f a.1.1 * g a.1.2 * h a.2)) =
       c * ((∑ a ∈ s, f a) * (∑ b ∈ t, g b) * (∑ d ∈ u, h d)) := by
-  rw [Finset.sum_product, Finset.sum_product, ← Finset.mul_sum]
+  rw [Finset.sum_product, Finset.sum_product]
+  show (∑ x ∈ s, ∑ y ∈ t, ∑ d ∈ u, c * (f x * g y * h d)) = _
+  rw [← Finset.mul_sum]
   congr 1
   calc ∑ a ∈ s, ∑ b ∈ t, ∑ d ∈ u, f a * g b * h d
       = ∑ a ∈ s, f a * ((∑ b ∈ t, g b) * (∑ d ∈ u, h d)) := by
@@ -195,8 +201,11 @@ theorem sum_w_product (A1 : Finset (ZMod 4)) (A2 : Finset (ZMod 9))
             (A3.filter fun a => pval 5 (x.2 - a) = u.2).card) := by
     intro u
     simp only [hterm]
-    rw [sum_triple_factor_finset, ← Finset.card_filter, ← Finset.card_filter,
-      ← Finset.card_filter]
+    rw [sum_triple_factor_finset A1 A2 A3 (wval u.1.1 u.1.2 u.2)
+      (fun a => if pval 2 (x.1.1 - a) = u.1.1 then 1 else 0)
+      (fun a => if pval 3 (x.1.2 - a) = u.1.2 then 1 else 0)
+      (fun a => if pval 5 (x.2 - a) = u.2 then 1 else 0),
+      ← Finset.card_filter, ← Finset.card_filter, ← Finset.card_filter]
   calc (∑ a ∈ (A1 ×ˢ A2) ×ˢ A3,
         wval (pval 2 (x.1.1 - a.1.1)) (pval 3 (x.1.2 - a.1.2))
           (pval 5 (x.2 - a.2)))
@@ -358,10 +367,6 @@ def stable (p s v : ℕ) : ℤ :=
   | 2, 2 => 1
   | _, _ => 0
 
-theorem pval_lt (p : ℕ) {n : ℕ} (x : ZMod n) : pval p x < 3 := by
-  unfold pval
-  split_ifs <;> omega
-
 theorem sum_zmod_val {n : ℕ} [NeZero n] (f : ℕ → ℂ) :
     ∑ x : ZMod n, f x.val = ∑ j ∈ Finset.range n, f j := by
   rw [← Fin.sum_univ_eq_sum_range]
@@ -374,11 +379,10 @@ theorem sum_zmod_val {n : ℕ} [NeZero n] (f : ℕ → ℂ) :
       rw [h])
 
 /-- Character sum over one truncated-valuation class in `ZMod (p^2)`. -/
-theorem coord_sum {p : ℕ} (hp : 1 < p) {t : ℂ} (ht : t ^ (p * p) = 1) (v : ℕ) :
+theorem coord_sum {p : ℕ} [NeZero p] (hp : 1 < p) {t : ℂ} (ht : t ^ (p * p) = 1) (v : ℕ) :
     ∑ x : ZMod (p * p), (if pval p x = v then t ^ x.val else 0) =
       (stable p (stype p t) v : ℂ) := by
   have hp0 : p ≠ 0 := by omega
-  haveI : NeZero (p * p) := ⟨by positivity⟩
   -- Rewrite as a sum over representatives `j < p * p`.
   have hrep : ∀ v : ℕ,
       (∑ x : ZMod (p * p), (if pval p x = v then t ^ x.val else 0)) =
@@ -406,14 +410,17 @@ theorem coord_sum {p : ℕ} (hp : 1 < p) {t : ℂ} (ht : t ^ (p * p) = 1) (v : �
         · exact absurd ‹j = 0› hj0
         · split <;> omega
       simp [this]
-    · simp
+    · simp only [Finset.mem_range, not_lt]
+      intro hlt
+      have : 0 < p * p := by positivity
+      omega
   have hM' : M = ∑ j ∈ Finset.range (p * p), (if j % p = 0 then t ^ j else 0) := by
     rw [hM, ← Finset.sum_filter]
     apply Finset.sum_bij (fun j _ => p * j)
     · intro j hj
       simp only [Finset.mem_range] at hj
       simp only [Finset.mem_filter, Finset.mem_range]
-      exact ⟨Nat.mul_lt_mul_of_lt_of_le hj (le_refl p) (by omega), Nat.mul_mod_right p j⟩
+      exact ⟨Nat.mul_lt_mul_of_pos_left hj (by omega), Nat.mul_mod_right p j⟩
     · intro j _ k _ h
       exact Nat.mul_left_cancel (by omega : 0 < p) h
     · intro j hj
@@ -433,7 +440,10 @@ theorem coord_sum {p : ℕ} (hp : 1 < p) {t : ℂ} (ht : t ^ (p * p) = 1) (v : �
         · simp
         · intro j _ hj0
           simp [hj0]
-        · simp
+        · simp only [Finset.mem_range, not_lt]
+          intro hlt
+          have : 0 < p * p := by positivity
+          omega
       rw [hone, ← Finset.sum_add_distrib]
       apply Finset.sum_congr rfl
       intro j _
@@ -595,15 +605,20 @@ theorem chi_apply (χ : AddChar G ℂ) (x : G) :
       χ (0, 1) ^ x.2.val := by
   have hx : x = x.1.1.val • (((1, 0), 0) : G) + x.1.2.val • (((0, 1), 0) : G) +
       x.2.val • ((0, 1) : G) := by
-    ext <;> simp [Prod.ext_iff]
-  rw [hx, AddChar.map_add_eq_mul, AddChar.map_add_eq_mul,
-    AddChar.map_nsmul_eq_pow, AddChar.map_nsmul_eq_pow, AddChar.map_nsmul_eq_pow]
+    ext <;> simp
+  calc χ x = χ (x.1.1.val • (((1, 0), 0) : G) + x.1.2.val • (((0, 1), 0) : G) +
+        x.2.val • ((0, 1) : G)) := by rw [hx]
+    _ = χ ((1, 0), 0) ^ x.1.1.val * χ ((0, 1), 0) ^ x.1.2.val *
+        χ (0, 1) ^ x.2.val := by
+        rw [AddChar.map_add_eq_mul, AddChar.map_add_eq_mul,
+          AddChar.map_nsmul_eq_pow, AddChar.map_nsmul_eq_pow,
+          AddChar.map_nsmul_eq_pow]
 
 theorem chi_pow_eq_one (χ : AddChar G ℂ) :
     χ ((1, 0), 0) ^ (2 * 2) = 1 ∧ χ ((0, 1), 0) ^ (3 * 3) = 1 ∧
       χ (0, 1) ^ (5 * 5) = 1 := by
   refine ⟨?_, ?_, ?_⟩ <;>
-    rw [← AddChar.map_nsmul_eq_pow] <;> exact AddChar.map_zero χ
+    rw [← AddChar.map_nsmul_eq_pow] <;> exact map_zero χ
 
 theorem stype_lt (p : ℕ) (t : ℂ) : stype p t < 3 := by
   unfold stype
@@ -614,7 +629,9 @@ theorem sum_triple_factor {A B C : Type*} [Fintype A] [Fintype B] [Fintype C]
     (c : ℂ) (f : A → ℂ) (g : B → ℂ) (h : C → ℂ) :
     (∑ x : (A × B) × C, c * (f x.1.1 * g x.1.2 * h x.2)) =
       c * ((∑ a, f a) * (∑ b, g b) * (∑ d, h d)) := by
-  rw [Fintype.sum_prod_type, Fintype.sum_prod_type, ← Finset.mul_sum]
+  rw [Fintype.sum_prod_type, Fintype.sum_prod_type]
+  show (∑ x, ∑ y, ∑ d, c * (f x * g y * h d)) = _
+  rw [← Finset.mul_sum]
   congr 1
   calc ∑ a, ∑ b, ∑ d, f a * g b * h d
       = ∑ a, f a * ((∑ b, g b) * (∑ d, h d)) := by
@@ -690,7 +707,10 @@ theorem g_fourier_nonneg (χ : AddChar G ℂ) :
               (∑ x : ZMod 9, (if pval 3 x = v.1.2 then t3 ^ x.val else 0)) *
               (∑ x : ZMod 25, (if pval 5 x = v.2 then t5 ^ x.val else 0))) := by
       simp only [hterm]
-      rw [sum_triple_factor]
+      rw [sum_triple_factor ((wval v.1.1 v.1.2 v.2 : ℂ) / 240)
+        (fun a => if pval 2 a = v.1.1 then t2 ^ a.val else 0)
+        (fun a => if pval 3 a = v.1.2 then t3 ^ a.val else 0)
+        (fun a => if pval 5 a = v.2 then t5 ^ a.val else 0)]
     rw [hfactor, e2, e3, e5]
   refine ⟨(r240 (stype 2 t2) (stype 3 t3) (stype 5 t5) : ℝ) / 240,
     by positivity, ?_⟩
@@ -809,7 +829,7 @@ theorem phi2_add (x y : G) : phi2 (x + y) = phi2 x * phi2 y := by
       (if a + b = 0 ∨ a + b = 2 then (1 : ℂ) else -1) =
         (if a = 0 ∨ a = 2 then 1 else -1) * (if b = 0 ∨ b = 2 then 1 else -1) := by
     intro a b
-    fin_cases a <;> fin_cases b <;> norm_num
+    fin_cases a <;> fin_cases b <;> grind
   exact h x.1.1 y.1.1
 
 theorem phi4_add (x y : G) : phi4 (x + y) = phi4 x * phi4 y := by
@@ -821,7 +841,7 @@ theorem phi4_add (x y : G) : phi4 (x + y) = phi4 x * phi4 y := by
         (if b = 0 then 1 else if b = 1 then Complex.I
           else if b = 2 then -1 else -Complex.I) := by
     intro a b
-    fin_cases a <;> fin_cases b <;> norm_num [Complex.I_mul_I]
+    fin_cases a <;> fin_cases b <;> grind [Complex.I_mul_I]
   exact h x.1.1 y.1.1
 
 theorem sum_phi2 : ∑ x : G, phi2 x = 0 := by
@@ -829,13 +849,16 @@ theorem sum_phi2 : ∑ x : G, phi2 x = 0 := by
     have huniv : (Finset.univ : Finset (ZMod 4)) = {0, 1, 2, 3} := by decide
     rw [huniv, Finset.sum_insert (by decide), Finset.sum_insert (by decide),
       Finset.sum_insert (by decide), Finset.sum_singleton]
-    norm_num
+    grind
   have hfactor : (∑ x : G, phi2 x) =
       (∑ a : ZMod 4, (if a = 0 ∨ a = 2 then (1 : ℂ) else -1)) * 225 := by
-    rw [Fintype.sum_prod_type, Fintype.sum_prod_type]
-    simp [phi2, Finset.sum_const, Finset.card_univ, Finset.mul_sum, mul_comm]
-    apply Finset.sum_congr rfl
-    intro a _
+    have h := sum_triple_factor (1 : ℂ)
+      (fun a : ZMod 4 => if a = 0 ∨ a = 2 then (1 : ℂ) else -1)
+      (fun _ : ZMod 9 => (1 : ℂ)) (fun _ : ZMod 25 => (1 : ℂ))
+    rw [show (∑ x : G, phi2 x) =
+        ∑ x : G, (1 : ℂ) * ((if x.1.1 = 0 ∨ x.1.1 = 2 then (1 : ℂ) else -1) *
+          (1 : ℂ) * 1) from Finset.sum_congr rfl fun x _ => by simp [phi2], h]
+    simp [Finset.sum_const, Finset.card_univ]
     ring
   rw [hfactor, h4, zero_mul]
 
@@ -846,14 +869,20 @@ theorem sum_phi4 : ∑ x : G, phi4 x = 0 := by
     have huniv : (Finset.univ : Finset (ZMod 4)) = {0, 1, 2, 3} := by decide
     rw [huniv, Finset.sum_insert (by decide), Finset.sum_insert (by decide),
       Finset.sum_insert (by decide), Finset.sum_singleton]
-    norm_num
+    grind [Complex.I_mul_I]
   have hfactor : (∑ x : G, phi4 x) =
       (∑ a : ZMod 4, (if a = 0 then (1 : ℂ) else if a = 1 then Complex.I
         else if a = 2 then -1 else -Complex.I)) * 225 := by
-    rw [Fintype.sum_prod_type, Fintype.sum_prod_type]
-    simp [phi4, Finset.sum_const, Finset.card_univ, Finset.mul_sum, mul_comm]
-    apply Finset.sum_congr rfl
-    intro a _
+    have h := sum_triple_factor (1 : ℂ)
+      (fun a : ZMod 4 => if a = 0 then (1 : ℂ) else if a = 1 then Complex.I
+        else if a = 2 then -1 else -Complex.I)
+      (fun _ : ZMod 9 => (1 : ℂ)) (fun _ : ZMod 25 => (1 : ℂ))
+    rw [show (∑ x : G, phi4 x) =
+        ∑ x : G, (1 : ℂ) * ((if x.1.1 = 0 then (1 : ℂ)
+          else if x.1.1 = 1 then Complex.I
+          else if x.1.1 = 2 then -1 else -Complex.I) * (1 : ℂ) * 1)
+        from Finset.sum_congr rfl fun x _ => by simp [phi4], h]
+    simp [Finset.sum_const, Finset.card_univ]
     ring
   rw [hfactor, h4, zero_mul]
 
@@ -869,7 +898,7 @@ theorem sum_F1_phi4 : ∑ a ∈ F1, phi4 a = 15 * (1 + Complex.I) := by
   unfold F1 phi4
   rw [Finset.sum_product, Finset.sum_product]
   norm_num [Finset.sum_insert, Finset.sum_singleton]
-  ring
+  grind [Complex.I_mul_I]
 
 /-- The exact falsifier: `F0` and `F1` each tile `G` (with each other),
 share the pd complement `g`, but have no common actual complement.
@@ -920,7 +949,7 @@ theorem no_common_complement :
         ∑ d ∈ D, (fun j : ZMod 4 => if j = 0 ∨ j = 2 then (1 : ℂ) else -1) d.1.1 from rfl,
       hsum (fun j : ZMod 4 => if j = 0 ∨ j = 2 then (1 : ℂ) else -1),
       hexpand] at h
-    norm_num at h
+    grind at h
     linear_combination h
   have heq4 : ((n 0 : ℂ) - n 2) + ((n 1 : ℂ) - n 3) * Complex.I = 0 := by
     have h := hD4
@@ -930,7 +959,7 @@ theorem no_common_complement :
       hsum (fun j : ZMod 4 => if j = 0 then (1 : ℂ) else if j = 1 then Complex.I
         else if j = 2 then -1 else -Complex.I),
       hexpand] at h
-    norm_num at h
+    grind at h
     linear_combination h
   have h02 : n 0 = n 2 := by
     have hre := congrArg Complex.re heq4
