@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - research/WeightedKleitman.lean
+      - research/check_weighted_kleitman.py
       - .github/workflows/kleitman-weighted.yml
 permissions:
   contents: read
@@ -13,6 +14,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha }}
+      - name: Independent count controls
+        run: |
+          python3 research/check_weighted_kleitman.py
+          python3 -O research/check_weighted_kleitman.py
       - name: Build named lemmas and audit axioms
         shell: bash
         run: |
@@ -34,7 +39,7 @@ jobs:
           lake update
           lake exe cache get
           lake env lean -DwarningAsError=true WeightedKleitman.lean | tee audit.log
-          for theorem in noFour_of_weight twoPoint_noFour twoPoint_margin; do
+          for theorem in noFour_of_weight twoPoint_noFour twoPoint_margin twoPointFamily_card twoPointFamily_card_construction twoPointFamily_card_margin twoPointFamily_card_beats_oneTriple twoPointFamily_noFour twoPointFamily_card_m5 twoPointFamily_threshold_sharp; do
             grep -E "'[^']*${theorem}' (depends on axioms:|does not depend on any axioms)" audit.log
           done
           python3 - <<'PY'
