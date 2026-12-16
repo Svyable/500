@@ -142,7 +142,7 @@ theorem sum_triple_factor_finset {A B C R : Type*} [DecidableEq A] [DecidableEq 
       c * ((∑ a ∈ s, f a) * (∑ b ∈ t, g b) * (∑ d ∈ u, h d)) := by
   rw [Finset.sum_product, Finset.sum_product]
   show (∑ x ∈ s, ∑ y ∈ t, ∑ d ∈ u, c * (f x * g y * h d)) = _
-  rw [← Finset.sum_mul_sum, ← Finset.sum_mul_sum, Finset.mul_sum]
+  rw [Finset.sum_mul_sum, Finset.sum_mul_sum, Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro x _
   rw [Finset.mul_sum, Finset.sum_comm]
@@ -482,7 +482,9 @@ theorem coord_sum {p : ℕ} [NeZero p] (hp : 1 < p) {t : ℂ} (ht : t ^ (p * p) 
     ·
       show (∑ x : ZMod (p * p), (if pval p x = 0 then t ^ x.val else 0)) = _
       rw [hA0, hTv, hMv]
-      simp [stable]
+      simp only [stable]
+      push_cast
+      ring
     ·
       show (∑ x : ZMod (p * p), (if pval p x = 1 then t ^ x.val else 0)) = _
       rw [hA1, hMv]
@@ -499,7 +501,8 @@ theorem coord_sum {p : ℕ} [NeZero p] (hp : 1 < p) {t : ℂ} (ht : t ^ (p * p) 
             then t ^ j else 0) = 0 := by
         intro j _
         have hne : ¬((if j = 0 then 2 else if j % p = 0 then 1 else 0) = v + 3) := by
-          split_ifs <;> omega
+          by_cases hj0 : j = 0 <;> by_cases hjp : j % p = 0 <;>
+            simp only [hj0, hjp, ↓reduceIte] <;> omega
         simp [hne]
       rw [Finset.sum_congr rfl this]
       simp [stable]
@@ -517,8 +520,6 @@ theorem coord_sum {p : ℕ} [NeZero p] (hp : 1 < p) {t : ℂ} (ht : t ^ (p * p) 
         show (∑ x : ZMod (p * p), (if pval p x = 1 then t ^ x.val else 0)) = _
         rw [hA1, hMv]
         simp [stable]
-        push_cast
-        ring
       ·
         show (∑ x : ZMod (p * p), (if pval p x = 2 then t ^ x.val else 0)) = _
         rw [hA2]
@@ -531,7 +532,8 @@ theorem coord_sum {p : ℕ} [NeZero p] (hp : 1 < p) {t : ℂ} (ht : t ^ (p * p) 
               then t ^ j else 0) = 0 := by
           intro j _
           have hne : ¬((if j = 0 then 2 else if j % p = 0 then 1 else 0) = v + 3) := by
-            split_ifs <;> omega
+            by_cases hj0 : j = 0 <;> by_cases hjp : j % p = 0 <;>
+              simp only [hj0, hjp, ↓reduceIte] <;> omega
           simp [hne]
         rw [Finset.sum_congr rfl this]
         simp [stable]
@@ -560,7 +562,8 @@ theorem coord_sum {p : ℕ} [NeZero p] (hp : 1 < p) {t : ℂ} (ht : t ^ (p * p) 
               then t ^ j else 0) = 0 := by
           intro j _
           have hne : ¬((if j = 0 then 2 else if j % p = 0 then 1 else 0) = v + 3) := by
-            split_ifs <;> omega
+            by_cases hj0 : j = 0 <;> by_cases hjp : j % p = 0 <;>
+              simp only [hj0, hjp, ↓reduceIte] <;> omega
           simp [hne]
         rw [Finset.sum_congr rfl this]
         simp [stable]
@@ -594,7 +597,7 @@ theorem chi_apply (χ : AddChar G ℂ) (x : G) :
       χ (0, 1) ^ x.2.val := by
   have hx : x = x.1.1.val • (((1, 0), 0) : G) + x.1.2.val • (((0, 1), 0) : G) +
       x.2.val • ((0, 1) : G) := by
-    ext <;> simp
+    ext
   calc χ x = χ (x.1.1.val • (((1, 0), 0) : G) + x.1.2.val • (((0, 1), 0) : G) +
         x.2.val • ((0, 1) : G)) := by congr 1; exact hx
     _ = χ ((1, 0), 0) ^ x.1.1.val * χ ((0, 1), 0) ^ x.1.2.val *
@@ -620,7 +623,7 @@ theorem sum_triple_factor {A B C R : Type*} [Fintype A] [Fintype B] [Fintype C]
       c * ((∑ a, f a) * (∑ b, g b) * (∑ d, h d)) := by
   rw [Fintype.sum_prod_type, Fintype.sum_prod_type]
   show (∑ x, ∑ y, ∑ d, c * (f x * g y * h d)) = _
-  rw [← Finset.sum_mul_sum, ← Finset.sum_mul_sum, Finset.mul_sum]
+  rw [Finset.sum_mul_sum, Finset.sum_mul_sum, Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro x _
   rw [Finset.mul_sum, Finset.sum_comm]
@@ -653,7 +656,7 @@ theorem g_fourier_nonneg (χ : AddChar G ℂ) :
     intro x
     rw [Finset.sum_eq_single ((pval 2 x.1.1, pval 3 x.1.2), pval 5 x.2)]
     · simp only [hterm, ite_true]
-      rw [ht2, ht3, ht5, chi_apply]
+      rw [ht2, ht3, ht5, chi_apply χ x]
       unfold g w
       push_cast
       ring
@@ -872,9 +875,11 @@ theorem sum_F1_phi4 : ∑ a ∈ F1, phi4 a = 15 * (1 + Complex.I) := by
       sum_triple_factor_finset _ _ _ (1 : ℂ)
         (fun a : ZMod 4 => Complex.I ^ a.val)
         (fun _ : ZMod 9 => (1 : ℂ)) (fun _ : ZMod 25 => (1 : ℂ))]
-    simp [Finset.sum_const]
+    simp only [Finset.sum_const, Finset.card_insert_of_notMem, Finset.card_singleton]
+    norm_num
     ring
-  rw [h, Finset.sum_insert (by decide), Finset.sum_singleton]
+  rw [h, Finset.sum_insert (by decide), Finset.sum_singleton,
+    show ((0 : ZMod 4).val) = 0 from rfl, show ((1 : ZMod 4).val) = 1 from rfl]
   show ((1 : ℂ) + Complex.I) * 15 = 15 * (1 + Complex.I)
   ring
 
