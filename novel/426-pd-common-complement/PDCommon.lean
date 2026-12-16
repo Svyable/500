@@ -151,9 +151,6 @@ theorem sum_triple_factor_finset {A B C R : Type*} [DecidableEq A] [DecidableEq 
   rw [← Finset.mul_sum]
   congr 1
   rw [Finset.sum_mul]
-  apply Finset.sum_congr rfl
-  intro d _
-  ring
 
 /-- Group a product-tile convolution by valuation triples. -/
 theorem sum_w_product (A1 : Finset (ZMod 4)) (A2 : Finset (ZMod 9))
@@ -634,9 +631,6 @@ theorem sum_triple_factor {A B C R : Type*} [Fintype A] [Fintype B] [Fintype C]
   rw [← Finset.mul_sum]
   congr 1
   rw [Finset.sum_mul]
-  apply Finset.sum_congr rfl
-  intro d _
-  ring
 
 /-- Every Fourier coefficient of `g` is a nonnegative real.  The proof
 groups the character sum by truncated valuations in the three primary
