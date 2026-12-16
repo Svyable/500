@@ -1,0 +1,45 @@
+name: Kleitman weighted family
+on:
+  pull_request:
+    paths:
+      - research/WeightedKleitman.lean
+      - .github/workflows/kleitman-weighted.yml
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Build named lemmas and audit axioms
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          work="$RUNNER_TEMP/kleitman"
+          mkdir -p "$work"
+          cp research/WeightedKleitman.lean "$work/"
+          cd "$work"
+          printf '%s\n' 'leanprover/lean4:v4.33.1' > lean-toolchain
+          cat > lakefile.toml <<'TOML'
+          name = "kleitman_verify"
+          [[require]]
+          name = "mathlib"
+          git = "https://github.com/leanprover-community/mathlib4.git"
+          rev = "0df444a360eaa60ab8c11cda51a86af692955474"
+          TOML
+          lake update
+          lake exe cache get
+          lake env lean -DwarningAsError=true WeightedKleitman.lean | tee audit.log
+          for theorem in noFour_of_weight twoPoint_noFour twoPoint_margin; do
+            grep -E "'[^']*${theorem}' (depends on axioms:|does not depend on any axioms)" audit.log
+          done
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          for axioms in re.findall(r"depends on axioms: \[([^\]]+)\]", Path("audit.log").read_text()):
+              assert {a.strip() for a in axioms.split(",")} <= {"propext", "Classical.choice", "Quot.sound"}
+          PY
