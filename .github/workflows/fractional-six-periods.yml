@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           repository: leanprover-community/mathlib4
-          ref: 0df444a360eaa60ab8c11cda51a86af692955474
+          ref: 0df444a360eaa60ab8c11dca51a86af692955474
           path: _mathlib
       - name: Check the exact head and install the pinned toolchain
         env:
