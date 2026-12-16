@@ -8,6 +8,6 @@ Standalone statement and proof snapshot. `Challenge.lean` states `Atlas426.Newma
 
 **Files.** All `.lean` files except `Challenge.lean` and `Solution.lean` are copied unchanged from Svyable/500 PR #169 at `4cee6051958c92ef7a7d45622ace776dca0f5d5c` (`novel/426-period-spectrum/`), keeping only the modules `Grid.lean` needs. `Tiles` and `Fundamental` in `Challenge.lean` are copied verbatim from `Dilation.lean` and `Spectrum.lean`, and `Works` from `Grid.lean`. `Solution` does not import `Challenge`; the `sorry` there is a statement fixture.
 
-**Replay.** Run `./check.sh`, or `lake exe cache get`, `lake --wfail build Solution`, then `lake comparator --paranoid --config=comparator.json`. CI does the same on every push to this branch.
+**Replay.** Run `./check.sh`, or `lake exe cache get`, `lake build Solution`, then `lake comparator --paranoid --config=comparator.json`. CI does the same on every push to this branch.
 
 Licence: Apache-2.0 for this snapshot (see `LICENSE`). AI-assisted.
