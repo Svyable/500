@@ -86,6 +86,34 @@ theorem twoPoint_margin (k : ℕ) :
   rw [show k + 3 + 1 = k+4 by omega] at h3
   omega
 
+/-- At ground size `4m+1` with `m=k+3`, putting the two extra weight
+units on distinct points strictly beats putting both on a single point.
+This is a comparison of tail counts, not an unrestricted upper bound. -/
+theorem twoPoint_beats_oneTriple (k : ℕ) :
+    let n := 4*k+11
+    tail n (k+4) + tail n (k+3) + tail n (k+1) + tail n k <
+      tail n (k+4) + 2 * tail n (k+2) + tail n k := by
+  dsimp
+  have h1 := tail_step (n := 4*k+11) (j := k+1) (by omega)
+  have h2 := tail_step (n := 4*k+11) (j := k+2) (by omega)
+  rw [show k+1+1=k+2 by omega] at h1
+  rw [show k+2+1=k+3 by omega] at h2
+  have hstrict : (4*k+11).choose (k+1) < (4*k+11).choose (k+2) := by
+    by_contra! hle
+    have hpos : 0 < (4*k+11).choose (k+1) := Nat.choose_pos (by omega)
+    have h := Nat.choose_succ_right_eq (4*k+11) (k+1)
+    have ha : (k+1)+1 = k+2 := by omega
+    rw [ha] at h
+    have hm := Nat.mul_le_mul_left (k+2) hle
+    have ht := Nat.mul_lt_mul_of_pos_right (show k+2 < 4*k+11-(k+1) by omega) hpos
+    have he : (k+2) * (4*k+11).choose (k+2) =
+        (4*k+11-(k+1)) * (4*k+11).choose (k+1) := by
+      simpa only [Nat.mul_comm] using h
+    rw [he] at hm
+    exact (not_lt_of_ge hm) ht
+  omega
+
+#print axioms WeightedKleitman.twoPoint_beats_oneTriple
 #print axioms WeightedKleitman.noFour_of_weight
 #print axioms WeightedKleitman.twoPoint_noFour
 #print axioms WeightedKleitman.twoPoint_margin
