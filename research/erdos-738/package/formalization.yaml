@@ -1,0 +1,108 @@
+version: "v0.4"
+project:
+  name: "Erdős 738: infinite triangle-free Gyárfás–Sumner via finite theorem + compactness"
+  description: >-
+    Transport/composition package, no new mathematics and no novelty or
+    priority claim. The finite Gyárfás–Sumner theorem is the pinned Lean
+    certificate of Jedrzej Hodor, Freddie Illingworth, Piotr Micek and
+    Raphael Steiner (PALOMAR-2026-12-16-000053, Apache-2.0), imported as a
+    lake git dependency at commit 403d60e417e1c7c0c7c25b18bb2e7962ab4c2104.
+    The donor authors state that while they provided high-level guidance,
+    all new ideas in their proof are due to the LLMs they used. This package
+    adds only the classical de Bruijn–Erdős compactness passage: at clique
+    bound k = 2 the finite theorem gives one uniform colour bound for every
+    finite induced subgraph of a triangle-free graph with no induced copy of
+    a finite tree T, and Mathlib's finite-target homomorphism compactness
+    turns those colourings into a colouring of the whole graph,
+    contradicting infinite chromatic number. The proved declaration is the
+    exact Formal Conjectures statement Erdos738.erdos_738.
+  authors: ["Jedrzej Hodor", "Freddie Illingworth", "Piotr Micek", "Raphael Steiner", "Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  license: "Apache-2.0"
+classification:
+  arxiv: ["math.CO"]
+  msc2020: ["05C15", "05C05", "05C75"]
+sources:
+  - title: "Erdős Problem 738"
+    id: "https://www.erdosproblems.com/738"
+    type: "web post"
+    relationship: "formalizes"
+    contributors:
+      - name: "Paul Erdős"
+        role: "problem proposer"
+      - name: "Thomas Bloom"
+        role: "database editor"
+    note: "Infinite triangle-free form; statement taken from Formal Conjectures."
+  - title: "A proof of the Gyárfás-Sumner-conjecture (Lean certificate)"
+    authors: ["Jedrzej Hodor", "Freddie Illingworth", "Piotr Micek", "Raphael Steiner"]
+    id: "https://github.com/RaphaelSteiner21/gyarfas-sumner/tree/403d60e417e1c7c0c7c25b18bb2e7962ab4c2104"
+    type: "formalization"
+    relationship: "builds-on"
+    license: "Apache-2.0"
+    author_endorsement: "not-contacted"
+    note: >-
+      Pinned lake git dependency; GS.gyarfas_sumner is the substantive
+      finite theorem. Registered as PALOMAR-2026-12-16-000053. The authors
+      credit LLMs for all new ideas in the proof; exposition pending.
+  - title: "On Ramsey covering-numbers"
+    authors: ["András Gyárfás"]
+    id: "https://www.renyi.hu/~gyarfas/Cikkek/05_Gyarfas_OnRamseyCoveringNumbers.pdf"
+    relationship: "background"
+  - title: "Subtrees of a graph and the chromatic number"
+    authors: ["David P. Sumner"]
+    location: "The Theory and Applications of Graphs, Wiley, 1981, pp. 557–576."
+    relationship: "background"
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/738.lean"
+    relationship: "adapts"
+    note: >-
+      Exact statement Erdos738.erdos_738 (research open in Formal
+      Conjectures at packaging time). No upstream proof is imported and no
+      upstream change is claimed.
+  - id: "PALOMAR-2026-12-16-000053"
+    relationship: "builds-on"
+    note: "Donor finite Gyárfás–Sumner registration; this package is the infinite-form composition."
+status:
+  scope: >-
+    Erdos738.erdos_738 exactly as in Formal Conjectures: every triangle-free
+    graph (any vertex type, possibly infinite) with chromatic number ⊤
+    contains every finite tree as an induced subgraph. Erdos738Challenge
+    carries the sorry-marked statement by design; Erdos738Solution is
+    sorry-free in its full dependency closure (donor GSProof included).
+    Controls: finite graphs have finite chromatic number; empty graph is
+    0-colourable; no uniform colour bound for complete graphs (uniformity
+    of the donor bound is load-bearing).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+automation:
+  methods:
+    - method: "agent"
+      framework: "AI-assisted theorem transport and Lean proof development"
+      tool_setup: >-
+        Compactness bridge and packaging assembled by an AI agent under Sven
+        Hardy Benson's direction. The substantive finite theorem is the donor
+        authors' certificate; they attribute all new ideas in that proof to
+        the LLMs they used.
+review:
+  status: "self-assessed; donor independently replayed at pinned commit (exit 0, standard axioms); composition axiom-audited"
+  reviewers: ["none"]
+  notes: >-
+    No priority, novelty, donor-author endorsement, or Palomar registration
+    claimed for this composition. Donor exposition is pending; statement-match
+    of the donor theorem against the classical finite Gyárfás–Sumner
+    statement was audited in the attack lanes, human referee review of the
+    donor proof is outstanding.
+fidelity:
+  divergences: >-
+    None intended: the declaration name, binders, hypotheses and conclusion
+    match Formal Conjectures Erdos738.erdos_738 verbatim. The proof route
+    (finite theorem at k = 2 plus compactness) is classical.
+alignment:
+  namespace: "Erdos738"
+  statements:
+    - source: "Formal Conjectures, ErdosProblems/738.lean"
+      lean: "Erdos738.erdos_738"
+      module: "Erdos738Challenge"
+      status: "proved"
+      note: "Proved in Erdos738Solution by composition; comparator.json covers this declaration."

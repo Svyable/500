@@ -1,0 +1,13 @@
+{
+  "challenge_module": "Erdos738Challenge",
+  "solution_module": "Erdos738Solution",
+  "theorem_names": [
+    "Erdos738.erdos_738"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}
