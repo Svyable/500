@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Local replay of the CI job. Needs elan; downloads the Mathlib cache.
+set -euo pipefail
+cd "$(dirname "$0")"
+! grep -nE '\b(sorry|admit|sorryAx|native_decide|axiom|unsafe)\b' $(git ls-files '*.lean' ':!:Challenge.lean')
+lake exe cache get
+lake build Challenge
+for m in Bridge E13 E14 E17Defs E17Valid0 E17Valid1 E17Valid2 E17Valid3 E17Coeff0 E17Coeff1 E17Coeff2 E17Coeff3 E17Count0 E17Count1 E17Count2 E17Count3 E17Count4 E17Count5 E17Count6 E17Count7 E17Count8 E17Count9 E17Count10 E17Count11 E17Count12 E17Count13 E17Count14 E17Count15 E17Count E17Rhs E17Main Solution; do
+  lake --wfail build "$m"
+done
+lake env lean Solution.lean
+lake comparator --paranoid --config=comparator.json

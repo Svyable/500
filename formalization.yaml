@@ -1,0 +1,101 @@
+version: "v0.4"
+project:
+  name: "Erdős–Kleitman matching numbers e(13,4) = 7936, e(14,4) = 15992 and e(17,4) = 128888"
+  description: >-
+    e(n, s) is the largest family of subsets of an n-element set with no s
+    pairwise disjoint members. We prove e(13,4) = 7936, e(14,4) = 15992 and
+    e(17,4) = 128888 for families of subsets of Fin n, each as an IsGreatest
+    statement. The proofs are exact finite certificates (compression to a
+    shifted family plus an integer LP-dual bound) checked by the Lean kernel,
+    transferred from a bitmask model to the set-family statement by a proved
+    bijection. e(14,4) = 15992 is a known value (Frankl–Kupavskii); no prior
+    source stating e(13,4) or e(17,4) was found.
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  license: "Apache-2.0"
+classification:
+  arxiv: ["math.CO"]
+  msc2020: ["05D05", "68V15"]
+sources:
+  - title: "Maximal number of subsets of a finite set no k of which are pairwise disjoint"
+    authors: ["Daniel J. Kleitman"]
+    id: "Journal of Combinatorial Theory 5 (1968)"
+    type: "paper"
+    relationship: "background"
+    note: "Defines the problem and settles n ≡ 0, −1 (mod s); does not cover n = 13, 14, 17 at s = 4."
+    author_endorsement: "n/a"
+  - title: "Two problems on matchings in set families – in the footsteps of Erdős and Kleitman"
+    authors: ["Peter Frankl", "Andrey Kupavskii"]
+    id: "https://arxiv.org/abs/1701.04107"
+    type: "paper"
+    location: "Theorem 1 (s = 3, 4 and n = sm + s − 2)"
+    relationship: "independently-proves"
+    note: "Proves e(14,4) = 15992 (s = 4, m = 3) with the same attaining family. The Lean proof of that value is a formalization by a different, finite-certificate argument."
+    author_endorsement: "not-contacted"
+  - title: "Solution of the Erdős–Kleitman problem for large matchings"
+    authors: ["Cheng Chi", "Andrey Kupavskii", "Georgy Sokolov", "Yan Wang"]
+    id: "https://arxiv.org/abs/2612.09792"
+    type: "paper"
+    location: "Theorem 1.3"
+    relationship: "background"
+    note: >-
+      Determines e(ms + c, s) for s ≥ s0(m) with no explicit s0; the cited
+      Frankl–Kupavskii range for the P family is s ≥ (m+3)ℓ + 3 or ℓ = 2,
+      s ≥ 5. Neither covers s = 4 at n = 13 (m = 3, ℓ = 3) or n = 17
+      (m = 4, ℓ = 3). The values proved here agree with its candidate family P(m, s, ℓ).
+    author_endorsement: "not-contacted"
+  - title: "e(13,4) = 7936 and e(17,4) = 128888 by exact certificate"
+    authors: ["Sven Hardy Benson"]
+    id: "https://github.com/Svyable/500/pull/173"
+    type: "original-proof"
+    relationship: "formalizes"
+    note: "Certificates and checkers first published in Svyable/500 (merged PR #173); no earlier source stating these two values was found."
+    author_endorsement: "participated"
+status:
+  scope: >-
+    Claimed as new: e_13_4 and e_17_4. Formalized but not claimed as new:
+    e_14_4 (Frankl–Kupavskii). Only s = 4 and these three n.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+automation:
+  methods:
+    - method: "agent"
+      models: ["ChatGPT", "Claude"]
+      framework: "Human-directed AI-assisted proof development"
+      tool_setup: "Lean 4.36.0 core for the certificates, Mathlib v4.36.0 for the statement and bridge, Python certificate checkers, GitHub Actions, Comparator (paranoid mode)"
+      prompting_notes: "Find exact LP-dual certificates for shifted families and check them in the Lean kernel; state the result over Finset (Finset (Fin n))."
+  notes: "Human-directed AI-assisted proof development and packaging. AI agents materially contributed to the certificates, the Lean proofs and the documentation."
+fidelity:
+  divergences: >-
+    The ground set is Fin n. A family is a Finset of Finsets, so members are
+    distinct; the empty set may be a member. "No s pairwise disjoint members"
+    is stated as: no s-element subfamily is pairwise disjoint. e(n, s) is
+    stated as the greatest element of the set of attainable family sizes.
+    The certificate files work with bitmasks below 2^n; Bridge.lean proves
+    the bitmask statement equivalent to the set-family one.
+review:
+  status: "self-assessed"
+  reviewers: ["none"]
+  notes: >-
+    Exact-head build and Comparator replay run in CI. Priority check on
+    Dec 16 2026 covered Kleitman 1968, Frankl–Kupavskii (arXiv:1701.04107),
+    Kupavskii–Sokolov (arXiv:2511.21628, n ≤ 3s), Ge–Wang–Xu
+    (arXiv:2603.18948, lower bounds) and Chi–Kupavskii–Sokolov–Wang
+    (arXiv:2612.09792, s ≥ s0(m) without explicit s0). This is not a claim
+    of historical priority. No independent peer review is claimed.
+alignment:
+  namespace: "Kleitman"
+  statements:
+    - source: "e(13,4) = 7936"
+      lean: "Kleitman.e_13_4"
+      module: "Challenge"
+      status: "proved"
+    - source: "e(14,4) = 15992"
+      lean: "Kleitman.e_14_4"
+      module: "Challenge"
+      status: "proved"
+    - source: "e(17,4) = 128888"
+      lean: "Kleitman.e_17_4"
+      module: "Challenge"
+      status: "proved"

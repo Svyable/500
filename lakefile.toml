@@ -1,0 +1,140 @@
+name = "KleitmanMatching"
+version = "0.1.0"
+defaultTargets = ["Solution"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "Bridge"
+roots = ["Bridge"]
+
+[[lean_lib]]
+name = "E13"
+roots = ["E13"]
+
+[[lean_lib]]
+name = "E14"
+roots = ["E14"]
+
+[[lean_lib]]
+name = "E17Defs"
+roots = ["E17Defs"]
+
+[[lean_lib]]
+name = "E17Valid0"
+roots = ["E17Valid0"]
+
+[[lean_lib]]
+name = "E17Valid1"
+roots = ["E17Valid1"]
+
+[[lean_lib]]
+name = "E17Valid2"
+roots = ["E17Valid2"]
+
+[[lean_lib]]
+name = "E17Valid3"
+roots = ["E17Valid3"]
+
+[[lean_lib]]
+name = "E17Coeff0"
+roots = ["E17Coeff0"]
+
+[[lean_lib]]
+name = "E17Coeff1"
+roots = ["E17Coeff1"]
+
+[[lean_lib]]
+name = "E17Coeff2"
+roots = ["E17Coeff2"]
+
+[[lean_lib]]
+name = "E17Coeff3"
+roots = ["E17Coeff3"]
+
+[[lean_lib]]
+name = "E17Count0"
+roots = ["E17Count0"]
+
+[[lean_lib]]
+name = "E17Count1"
+roots = ["E17Count1"]
+
+[[lean_lib]]
+name = "E17Count2"
+roots = ["E17Count2"]
+
+[[lean_lib]]
+name = "E17Count3"
+roots = ["E17Count3"]
+
+[[lean_lib]]
+name = "E17Count4"
+roots = ["E17Count4"]
+
+[[lean_lib]]
+name = "E17Count5"
+roots = ["E17Count5"]
+
+[[lean_lib]]
+name = "E17Count6"
+roots = ["E17Count6"]
+
+[[lean_lib]]
+name = "E17Count7"
+roots = ["E17Count7"]
+
+[[lean_lib]]
+name = "E17Count8"
+roots = ["E17Count8"]
+
+[[lean_lib]]
+name = "E17Count9"
+roots = ["E17Count9"]
+
+[[lean_lib]]
+name = "E17Count10"
+roots = ["E17Count10"]
+
+[[lean_lib]]
+name = "E17Count11"
+roots = ["E17Count11"]
+
+[[lean_lib]]
+name = "E17Count12"
+roots = ["E17Count12"]
+
+[[lean_lib]]
+name = "E17Count13"
+roots = ["E17Count13"]
+
+[[lean_lib]]
+name = "E17Count14"
+roots = ["E17Count14"]
+
+[[lean_lib]]
+name = "E17Count15"
+roots = ["E17Count15"]
+
+[[lean_lib]]
+name = "E17Count"
+roots = ["E17Count"]
+
+[[lean_lib]]
+name = "E17Rhs"
+roots = ["E17Rhs"]
+
+[[lean_lib]]
+name = "E17Main"
+roots = ["E17Main"]
+
+[[lean_lib]]
+name = "Solution"
+roots = ["Solution"]
+
+[[lean_lib]]
+name = "Challenge"
+roots = ["Challenge"]

@@ -1,0 +1,39 @@
+name: Kleitman e(13,4) e(14,4) e(17,4) submission snapshot
+on:
+  push:
+    branches: ['palomar/kleitman-e13-e14-e17']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+      - name: Build statement and bridge
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          ! grep -nE '\b(sorry|admit|sorryAx|native_decide|axiom|unsafe)\b' $(git ls-files '*.lean' ':!:Challenge.lean')
+          lake exe cache get
+          lake build Challenge
+          lake --wfail build Bridge
+      - name: Build certificates one module at a time
+        run: |
+          set -euo pipefail
+          for m in E13 E14 E17Defs E17Valid0 E17Valid1 E17Valid2 E17Valid3 E17Coeff0 E17Coeff1 E17Coeff2 E17Coeff3 E17Count0 E17Count1 E17Count2 E17Count3 E17Count4 E17Count5 E17Count6 E17Count7 E17Count8 E17Count9 E17Count10 E17Count11 E17Count12 E17Count13 E17Count14 E17Count15 E17Count E17Rhs E17Main; do
+            echo "== $m"
+            lake --wfail build "$m"
+          done
+      - name: Build and audit Solution
+        run: |
+          lake --wfail build Solution
+          lake env lean Solution.lean
+      - name: Compare named statements and replay proofs
+        run: lake comparator --paranoid --config=comparator.json
