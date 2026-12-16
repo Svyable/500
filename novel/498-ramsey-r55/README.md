@@ -82,16 +82,78 @@ evidence needs Angeltveit–McKay-scale gluing/LP machinery, not a
 generic encoding. Until then every finite search here is residue,
 never a uniform claim.
 
+## Goodman dichotomy split (orbit-45 follow-up)
+
+The undecided 330-variable orbit-45 instance above splits exactly.
+For a (5,5)-good coloring of K₄₅ with red degrees `dᵥ` and
+monochromatic codegrees `c` (common red neighbours for a red pair,
+common blue neighbours for a blue pair), Goodman's identity
+(classical, Goodman 1959) gives
+`2·Σ_pairs c = 19800 + 3·Σᵥ(dᵥ−22)²`.  Hence either some pair has
+`c ≥ 11` — and `c ≤ 13` by the imported `R(3,5) = 14` — or every
+degree is 22 and every codegree is 10: the conference parameters
+`srg(45,22,10,11)`.  This dichotomy formulation is Proposition 3.1
+of spectral_interlacer, "Local structure of a hypothetical
+(5,5)-good conference graph on 45 vertices" (rStation 2026,
+unrefereed) — credited, not ours.  In the free C₃ orbit family a
+witness pair is, up to orbit permutation, per-orbit rephasing and
+complement, internal `((0,0),(0,1))` or cross `((0,0),(1,0))` with
+red witness edge (single-orbit phase reflection is *not* a family
+symmetry; all three internal pairs of an orbit share colour and
+codegree, which is what makes the internal normal form work).
+Seven branches therefore cover the family: `internal-{11,12,13}`,
+`cross-{11,12,13}`, `conf` (`goodman_sat.py`).
+
+**PURE (Lean, `Goodman45.lean`, core only, exit 0,
+`-DwarningAsError=true`, axioms `[propext, Classical.choice,
+Quot.sound]`):** `goodman_dichotomy` (the arithmetic split from
+the identity as explicit hypothesis), `redDeg_eq_orbitDeg`
+(phase-independent degree `2zᵢ + Σ_{j≠i} sᵢⱼ`),
+`internalCodeg_eq` (internal codegree `1 + Σⱼ pairCount(eᵢⱼ·)`,
+complement pattern if `zᵢ` blue), `cross_sum_eq` (★:
+`Σ𝒹 commonRed((i,0),(j,𝒹)) = 2(zᵢ+zⱼ)sᵢⱼ + Σ_{k≠i,j} sᵢₖsⱼₖ`),
+and `conf_cross_eq` (conference corollary
+`2(zᵢ+zⱼ)sᵢⱼ + Σ_{k≠i,j} sᵢₖsⱼₖ + sᵢⱼ = 33`).
+`check_goodman.py` independently validates the identity, the
+dichotomy, all orbit formulas, the WLOG normalisation and the
+encoder semantics on random colorings, with conference-parameter
+boundary and all-red/perturbed falsifier controls; it passes under
+`python3` and `python3 -O`.
+
+**Computational residue (not a bound; full table in
+`cert_goodman.json`):** every branch resisted the allotted runs —
+CaDiCaL 300–330 s UNKNOWN on all seven branches (814,296 K5
+clauses; conf encoding 283,035 vars / 1,393,831 clauses), Glucose
+UNKNOWN on cross-13, CaDiCaL with `--codeg13` (mono codegree
+≤ 13 on all 330 pair types, 304,662 vars / 1,470,930 clauses)
+UNKNOWN at 420 s on internal-13, cross-13, internal-11 and conf
+(the `--deg-sort` encoding in those runs was vacuous — ITotalizer
+rhs literals are only implied by the sum, verified by brute
+force; corrected in code, not rerun), CP-SAT with all redundant linear constraints
+(codegree ≤ 13 on all 330 pair types, Goodman type-sum, ★,
+internal pairCount) OOM-killed in presolve on cross-13, and the
+`s`-matrix-only conference relaxation UNKNOWN at 120 s.  No
+coloring at 43–45 was found and no branch is UNSAT.  The exact
+wall is now branch-shaped: decide one of the seven instances
+(cube-and-conquer on z-count/degree cubes with DRAT logging is
+the concrete next step; `--codeg13 --deg-sort` redundant
+constraints and `--zcount/--deg0/--deg1` cubes are in
+`goodman_sat.py`), or exhibit a (5,5)-good coloring.  Until then
+the published window `43 ≤ R(5,5) ≤ 46` is unchanged.
+
 ## Replay
 
 ```sh
 python3 novel/498-ramsey-r55/check_ramsey498.py
 python3 -O novel/498-ramsey-r55/check_ramsey498.py
+python3 novel/498-ramsey-r55/check_goodman.py
+python3 -O novel/498-ramsey-r55/check_goodman.py
 cd novel/498-ramsey-r55
 lean +leanprover/lean4:v4.36.0 -DwarningAsError=true -o Ramsey498.olean Ramsey498.lean
 ls Chunk*.lean | xargs -P 4 -I{} sh -c \
   'LEAN_PATH=. lean +leanprover/lean4:v4.36.0 -DwarningAsError=true -o $(basename {} .lean).olean {}'
 LEAN_PATH=. lean +leanprover/lean4:v4.36.0 -DwarningAsError=true Main.lean
+LEAN_PATH=. lean +leanprover/lean4:v4.36.0 -DwarningAsError=true Goodman45.lean
 ```
 
 CI: `.github/workflows/ramsey498.yml` (exact-head, axiom audit).
