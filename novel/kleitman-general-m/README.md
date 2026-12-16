@@ -93,3 +93,34 @@ kinds kills the bridge as stated; `e(21,4) = 2,078,148` remains
 **CANDIDATE**. Next flip: faster triple separation/resolve (row
 management, IPM, or variable elimination) or an exact integer dual
 for the pair stage.
+
+## Update (Dec 16): T5 triple stage — LP gap closed computationally (`t5_triple.py`)
+
+**COMPUTATIONAL (float LP via HiGHS IPM + exact row-validity oracles;
+not a Lean proof, not an exact rational dual, no novelty claim).**
+The simplex wall was solver choice, not mathematics: `highs-ipm`
+resolves where simplex exceeded ~100 s. Triple-stage trajectory
+(exact pair/pair22 separation clean, worst = 1, at every primal):
+
+- pair stage `67,765` (gap `4,609`) → +2,500 triple rows →
+  `65,671` (integral, gap `2,515`)
+- → +5,000 triple rows → `63,353.543474` (fractional, gap `197.54`)
+- → +8,000 most-violated triple rows (x-weighted seeded probe;
+  15,076 violated found, max row sum `2.5676`) → **`63,156.0`,
+  gap 0**, primal integral and equal to the `P` indicator.
+
+The round-C LP contains only valid rows (all 15,500 triple rows
+re-derived by explicit shadow witnesses; `P` feasible for all
+596,767 rows), so it relaxes the full shifted LP and its float
+optimum equals the `P`-feasible value: the shifted-LP optimum at
+`n=21` is `63,156 = P-small` up to float accuracy, quad rows not
+needed, kill criterion not triggered. Controls: mutated-objective
+and invalid-triple-row falsifiers rejected; objective below
+`63,156` would contradict `P` feasibility.
+
+**EXACT WALL (moved, not removed).** `e(21,4) = 2,078,148` remains
+**CANDIDATE**: promotion now needs (i) an exact rational dual
+certificate for this LP (extract IPM/simplex duals, round/verify
+exactly), and (ii) the Lean bridge from the shifted-LP optimum to
+`e(21,4) = |P|`. Next flip: dual extraction + exact verification,
+then Lean closure; only then is T5 a theorem.

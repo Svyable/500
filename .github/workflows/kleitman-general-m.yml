@@ -13,7 +13,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
         with:
@@ -50,5 +50,7 @@ jobs:
           /tmp/t5venv/bin/pip install --quiet 'scipy==1.14.1' 'numpy<2.2'
           /tmp/t5venv/bin/python t5_primal.py
           /tmp/t5venv/bin/python -O t5_primal.py
+          /tmp/t5venv/bin/python t5_triple.py
+          /tmp/t5venv/bin/python -O t5_triple.py
           grep -E "depends on axioms|does not depend on any axioms" audit.txt
           if grep -E "depends on axioms" audit.txt | grep -vE '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]'; then exit 1; fi
