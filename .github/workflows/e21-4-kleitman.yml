@@ -1,0 +1,32 @@
+name: e(21,4) Kleitman exact dual certificate
+on:
+  push:
+    paths:
+      - 'novel/e21-4-kleitman/**'
+      - '.github/workflows/e21-4-kleitman.yml'
+  pull_request:
+    paths:
+      - 'novel/e21-4-kleitman/**'
+      - '.github/workflows/e21-4-kleitman.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Confirm exact head
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git rev-parse HEAD
+      - name: Exact certificate checker (stdlib only, no solver)
+        run: |
+          set -euo pipefail
+          python3 novel/e21-4-kleitman/check_e21.py
+          python3 -O novel/e21-4-kleitman/check_e21.py

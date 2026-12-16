@@ -197,6 +197,12 @@ def separate(lp, x, kind):
     """Exact separation for pair / pair22.  Returns (added, worst)."""
     cand, worst = [], 0.0
     for B in lp.ms:
+        if kind == "pair22" and B == 0:
+            # x_A + x_0 <= 1 is NOT valid via 2+2 shadows: the two
+            # shadows of the empty mask coincide, so no 4 distinct
+            # disjoint members result.  (Caught by the exact dual
+            # checker in novel/e21-4-kleitman; objectives unchanged.)
+            continue
         xb = x[lp.idx[B]]
         if xb < 1e-9:
             continue
