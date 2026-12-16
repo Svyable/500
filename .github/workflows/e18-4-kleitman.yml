@@ -1,0 +1,53 @@
+name: e(18,4) Kleitman certificate
+on:
+  push:
+    paths:
+      - 'novel/e18-4-kleitman/**'
+      - '.github/workflows/e18-4-kleitman.yml'
+  pull_request:
+    paths:
+      - 'novel/e18-4-kleitman/**'
+      - '.github/workflows/e18-4-kleitman.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Confirm exact head
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git rev-parse HEAD
+      - name: Exact certificate checker
+        run: |
+          set -euo pipefail
+          python3 novel/e18-4-kleitman/check_e18.py
+          python3 -O novel/e18-4-kleitman/check_e18.py
+          python3 novel/e18-4-kleitman/pack_cert.py
+          python3 -O novel/e18-4-kleitman/pack_cert.py
+      - name: Install pinned Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Lean kernel and axiom audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd novel/e18-4-kleitman
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' E18*.lean; then exit 1; fi
+          lean +leanprover/lean4:v4.36.0 --version
+          lean +leanprover/lean4:v4.36.0 -DwarningAsError=true -o E18Defs.olean E18Defs.lean
+          for f in E18Valid0 E18Valid1 E18Valid2 E18Valid3 E18Valid4 E18Valid5 E18Valid6 E18Valid7 E18Coeff0 E18Coeff1 E18Coeff2 E18Coeff3 E18Coeff4 E18Coeff5 E18Coeff6 E18Coeff7 E18Count0 E18Count1 E18Count2 E18Count3 E18Count4 E18Count5 E18Count6 E18Count7 E18Count8 E18Count9 E18Count10 E18Count11 E18Count12 E18Count13 E18Count14 E18Count15 E18Count16 E18Count17 E18Count18 E18Count19 E18Count20 E18Count21 E18Count22 E18Count23 E18Count24 E18Count25 E18Count26 E18Count27 E18Count28 E18Count29 E18Count30 E18Count31 E18Count E18Rhs; do
+            echo "== $f"
+            LEAN_PATH=. lean +leanprover/lean4:v4.36.0 -DwarningAsError=true -o "$f.olean" "$f.lean"
+          done
+          LEAN_PATH=. lean +leanprover/lean4:v4.36.0 -DwarningAsError=true E18Main.lean | tee audit.txt
+          grep -E "depends on axioms|does not depend on any axioms" audit.txt
+          if grep -E "depends on axioms" audit.txt | grep -vE '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]'; then exit 1; fi
