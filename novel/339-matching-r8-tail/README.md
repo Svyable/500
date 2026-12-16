@@ -265,18 +265,29 @@ above, and the `r=8` 2-star (`|F|=591261`, shifted).
 
 ## Residual
 
-- Remaining Lean wall (Palomar/publication gate):
-  non-thresholdness of `β(c)` for the pair rows actually used
-  (support in the concrete `eEdges` is exactly that fact; the `α(c)`
-  witness is Lean for every valid `c`), and import + kernel
-  evaluation of the 1,915,570 rows over the concrete `eEdges` giving
-  `B=1210903022`. Shifted-maximizer existence (general `r`), row
-  validity, threshold, pair/matching inequalities, canonical pair
-  rows, concrete enumeration completeness (`allEdges`/`eEdges`,
-  counts mirrored computationally), diamond/star compression
-  soundness, and the certificate-lemma implication are now Lean
-  (`Verifier.lean`); the numeric certificate evaluation remains
-  computational. Also independent replay of the r=7 certificate +
+- Remaining Lean wall (Palomar/publication gate): exactly the two
+  hypotheses of `family_bound_stored_unshifted`, the composition
+  theorem chaining the general-`r` shifted maximizer, concrete
+  enumeration, and the stored-certificate-format verifier
+  (`StoredRow`/`StoredOK`/`StoredRow.translate`: pair rows store only
+  `c`, `α(c)/β(c)` recomputed and validity discharged in Lean).
+  For an arbitrary unshifted no-3-matching `F`, stored rows each
+  `StoredOK` plus translated bound `B < D·591262` give `|F| ≤ 591261`
+  in Lean. Remaining: (i) `StoredOK` for the actual 1,915,570 stored
+  rows (1,197,723 shift endpoints/`lo ≤ hi`, 670,303 pair
+  non-thresholdness facts for `c` and `β(c)`, 47,544 matching
+  apartness/support), and (ii) import + kernel evaluation of the
+  translated bound `B=1210903022 < 2048·591262` over the concrete
+  961,400-variable `eEdges` (naive `961400×1915570 =
+  1,841,628,998,000` coefficient ops; sparse form touches 3,878,684
+  stored terms + 961,400 slack terms, sparse-fold soundness not
+  proved). Controls: `B = D·591262` boundary rejects
+  (`ctrl_stored_boundary`), dropped row raises bound 0→2
+  (`ctrl_dropped_row`), `β(ctrlC) ≥ τ` pair row rejected by
+  `StoredOK` (`ctrl_stored_pair_threshold_rejected`);
+  `check_compose.py` mirrors all three plus the census. The numeric
+  certificate evaluation remains computational — `f(25;8,3) ≤ 591261`
+  is not Lean end-to-end. Also independent replay of the r=7 certificate +
   link recursion for `n>25`.
 - Fractional LP optimum exactly `591261` (Question 6.2 at r=8) is not
   certified; only dual bound `591261.241211 < 591262`.

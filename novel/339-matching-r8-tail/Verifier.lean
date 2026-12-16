@@ -2713,6 +2713,157 @@ theorem family_bound_concrete_unshifted {F : Edge → Prop}
   rw [← hGsize]
   exact family_bound_concrete hGs hG3 hGv rows hrows hD hbound
 
+/-! ### Composition: stored certificate format → verifier (lane B)
+
+The stored full certificate (`cert_full.bin.gz`, checked by
+`check_full.cpp`) does not store pair-row witnesses: a pair row stores
+only `c`, and the checker recomputes `β(c)`.  `StoredRow` is that
+stored format (shift endpoints, pair `c` alone, matching triple, each
+with a natural weight); `StoredRow.translate` expands it to the
+witness-carrying `Row` interface above, computing `α(c), β(c)` from
+the complement enumeration.  Composing with
+`family_bound_concrete_unshifted` (general-`r` shifted maximizer +
+concrete enumeration + certificate lemma) gives a single theorem from
+stored rows to `|F| ≤ 591261` for an arbitrary, unshifted `F`.
+
+Exact remaining hypotheses, nothing else: per stored row, the
+`StoredOK` facts (shift: `lo` valid, `lo ≤ hi`, both endpoints
+non-threshold i.e. in `eEdges`; pair: `c` and `β(c)` non-threshold —
+validity of `α(c) ≤ β(c)` and all disjointness are discharged by
+`canonical_pair_validRow_comp`; matching: pairwise apart, endpoints
+in `eEdges`), and the numeric bound
+`B(stored) < D * 591262` for the translated rows.  For the actual
+certificate that is: `StoredOK` for the 1,915,570 stored rows
+(1,197,723 shift / 670,303 pair / 47,544 matching) and kernel
+evaluation of `B = 1210903022 < 2048 * 591262` over the 961,400
+variables of `eEdges`.  Neither is claimed here; both remain
+computational (exact int64 checker), so `f(25;8,3) ≤ 591261` is NOT
+Lean end-to-end. -/
+
+/-- A row of the stored certificate.  Pair rows store only `c`
+(the validity proof `hc` is the checker's obligation, not data);
+`α(c), β(c)` are recomputed by `translate`. -/
+inductive StoredRow where
+  | shift (hi lo : Edge) (w : Nat)
+  | pair (c : Edge) (hc : Valid c) (w : Nat)
+  | matching (a b c : Edge) (w : Nat)
+
+/-- Expand a stored row to the witness-carrying verifier interface. -/
+def StoredRow.translate : StoredRow → Row × Nat
+  | .shift hi lo w => (.shift hi lo, w)
+  | .pair c hc w =>
+      (.pair c (betaOf (compSeq c hc)) (alphaOf (compSeq c hc)), w)
+  | .matching a b c w => (.matching a b c, w)
+
+/-- The per-row facts the stored-format checker must verify.  Pair-row
+validity itself is not among them: it is a theorem
+(`canonical_pair_validRow_comp`); only the two non-thresholdness
+(support) facts remain. -/
+def StoredOK : StoredRow → Prop
+  | .shift hi lo _ =>
+      Valid lo ∧ (∀ k, lo k ≤ hi k) ∧ hi ∈ eEdges ∧ lo ∈ eEdges
+  | .pair c hc _ =>
+      NonThreshold c ∧ NonThreshold (betaOf (compSeq c hc))
+  | .matching a b c _ =>
+      Apart a b ∧ Apart a c ∧ Apart b c
+        ∧ a ∈ eEdges ∧ b ∈ eEdges ∧ c ∈ eEdges
+
+/-- Every checker-accepted stored row translates to a valid,
+`eEdges`-supported verifier row. -/
+theorem storedRow_valid_support {s : StoredRow} (hs : StoredOK s) :
+    ValidRow s.translate.1 ∧ SupportIn s.translate.1 eEdges := by
+  cases s with
+  | shift hi lo w =>
+      obtain ⟨hlo, hle, hhiE, hloE⟩ := hs
+      exact ⟨⟨hlo, hle⟩, hhiE, hloE⟩
+  | pair c hc w =>
+      obtain ⟨hcNT, hβNT⟩ := hs
+      exact pair_row_support_eEdges hc hcNT hβNT
+  | matching a b c w =>
+      obtain ⟨hab, hac, hbc, haE, hbE, hcE⟩ := hs
+      exact ⟨⟨hab, hac, hbc⟩, haE, hbE, hcE⟩
+
+/-- **Composition theorem (shifted maximizer ∘ stored-format verifier).**
+For an arbitrary family `F` of valid 8-edges in `[25]` with no three
+pairwise disjoint members — no shifted hypothesis — a list of stored
+certificate rows, each `StoredOK`, whose translated dual bound
+satisfies `B < D * 591262` for some `D > 0`, forces
+`|F| = Σ_{e ∈ allEdges} x_e ≤ 591261`.
+
+Enumeration is discharged (concrete `allEdges`/`eEdges`), shifting is
+discharged (general-`r` adjacent compression), pair witnesses are
+discharged (canonical `α(c), β(c)`).  The only remaining inputs are
+`StoredOK` for the actual stored rows and kernel evaluation of `B`;
+see the section header for the exact quantification. -/
+theorem family_bound_stored_unshifted {F : Edge → Prop}
+    (hm : NoThree F) (hFvalid : ∀ e, F e → Valid e)
+    (stored : List StoredRow)
+    (hstored : ∀ s ∈ stored, StoredOK s)
+    {D : Int} (hD : 0 < D)
+    (hbound : Rhs (stored.map StoredRow.translate)
+      + (eEdges.map fun e =>
+          max 0 (D - Acoef (stored.map StoredRow.translate) e)).sum
+      < D * 591262) :
+    (allEdges.map (ind F)).sum ≤ 591261 := by
+  apply family_bound_concrete_unshifted hm hFvalid
+    (stored.map StoredRow.translate) _ hD hbound
+  intro r hr
+  obtain ⟨s, hs, rfl⟩ := List.mem_map.mp hr
+  exact storedRow_valid_support (hstored s hs)
+
+/-- The dual bound expression `B(rows, E, D)`, for controls. -/
+noncomputable def boundExpr (rows : List (Row × Nat)) (E : List Edge)
+    (D : Int) : Int :=
+  Rhs rows + (E.map fun e => max 0 (D - Acoef rows e)).sum
+
+/-- Boundary control: `B = D * 591262` does not satisfy the strict
+hypothesis (rejected); `B = D * 591262 - 1` does (accepted).  At the
+stored certificate's `D = 2048` the margin is exactly 1554. -/
+theorem ctrl_stored_boundary :
+    ¬ ((2048 : Int) * 591262 < 2048 * 591262)
+      ∧ (2048 : Int) * 591262 - 1 < 2048 * 591262
+      ∧ 2048 * 591262 - 1210903022 = 1554 := by
+  omega
+
+/-- Falsifier control (dropped row): on the one-variable list
+`[ctrlβ]` at `D = 2`, the single shift row `x_ctrlβ - x_ctrlC ≤ 0`
+with weight 2 gives bound `0`; dropping it gives bound `2`.  Rows are
+load-bearing — the bound hypothesis cannot be checked on a truncated
+row list. -/
+theorem ctrl_dropped_row :
+    boundExpr [(Row.shift ctrlβ ctrlC, 2)] [ctrlβ] 2 = 0
+      ∧ boundExpr [] [ctrlβ] 2 = 2 := by
+  have hne : ctrlβ ≠ ctrlC := by
+    intro h
+    have h0 := congrFun h 0
+    exact (by decide : ¬ (3 : Nat) = 0) h0
+  constructor
+  · unfold boundExpr Rhs Acoef coeff
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
+    rw [pt_self, pt_of_ne hne]
+    show (2 : Int) * 0 + 0 + (max 0 (2 - (2 * (1 - 0) + 0)) + 0) = 0
+    omega
+  · simp only [boundExpr, Rhs, Acoef, List.map_cons, List.map_nil,
+      List.sum_cons, List.sum_nil]
+    decide
+
+/-- Falsifier control (support cannot be dropped): the canonical pair
+row at `ctrlC` is valid, but `β(ctrlC) = ctrlβ ≥ τ` is threshold, so
+`StoredOK` correctly rejects it — non-thresholdness of `β(c)` is a
+real per-row obligation for the 670,303 stored pair rows. -/
+theorem ctrl_stored_pair_threshold_rejected :
+    ¬ StoredOK (.pair ctrlC ctrlC_valid 1) := by
+  intro h
+  obtain ⟨_, hβNT⟩ := h
+  rw [ctrl_compSeq_beta.1] at hβNT
+  apply hβNT
+  intro k
+  have hk := k.isLt
+  have hcases : k.val = 0 ∨ k.val = 1 ∨ k.val = 2 ∨ k.val = 3
+      ∨ k.val = 4 ∨ k.val = 5 ∨ k.val = 6 ∨ k.val = 7 := by omega
+  unfold tau ctrlβ
+  rcases hcases with h | h | h | h | h | h | h | h <;> rw [h] <;> decide
+
 /-! ### Controls for the general-r compression mechanism -/
 
 /-- Concrete 2-edge `(x, y)`. -/
@@ -2844,6 +2995,11 @@ theorem ctrl_gcompress_preserves :
 #print axioms gmatching_bound_general_r
 #print axioms shifted_maximizer_r8
 #print axioms family_bound_concrete_unshifted
+#print axioms storedRow_valid_support
+#print axioms family_bound_stored_unshifted
+#print axioms ctrl_stored_boundary
+#print axioms ctrl_dropped_row
+#print axioms ctrl_stored_pair_threshold_rejected
 #print axioms ctrl_gswap_fixed_both
 #print axioms ctrl_gswap_fixed_neither
 #print axioms ctrl_gctrlF_no_three
