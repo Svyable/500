@@ -95,3 +95,45 @@ to measure throughput, then scale chunks; in parallel the
 specialist priority audit. Only after (1)–(5) is T5 a theorem and
 `e(21,4)` solved in-repo; until then the exact label is
 **EXACT DUAL CERT + CANDIDATE value**.
+
+## Lean chunk probe — validity throughput measured (Dec 16, 2026)
+
+`E21ChunkProbe.lean` + `pack_probe.py` land wall item (1) for one
+bounded chunk: the `n = 21` row-checking lemma `E21.row_ineq`
+(cloned proof plan from e17, re-proved here; status not inherited)
+and a stratified 1,000-row chunk of `cert.json` (mono_shift 869,
+pair 25, pair22 5, triple 31, zero 65, upper 5 — proportional to
+the full kind mix, since the certificate is kind-sorted and a
+contiguous chunk would be mono-only), packed base-`2^24`, 10 rows
+per literal, 5,927 packed values. Kernel `decide` only:
+`probe_valid` (all 1,000 rows pass `Row.validB`), `probe_length`,
+`probe_rhs = 399068`, and the mutated-chunk negative control
+(first mono shift target replaced by its source) is rejected
+(`probe_mutated_rejected`). Local build (Lean v4.36.0,
+`-DwarningAsError=true`): exit 0, ~8.5 s CPU (~9–14 s wall under parallel load), ~1.0 GiB peak
+RSS; axioms standard three for `row_ineq`/`probe_rows_ineq`,
+`[propext]` for the `decide` checks.
+
+Scaling (scratch variants, validity `decide` only, same machine;
+baseline defs+`row_ineq` 1.26 s / 518 MiB): stratified 250 rows
+2.56 s / 620 MiB, 500 rows 4.17 s / 736 MiB, 1,000 rows 7.26 s /
+975 MiB — roughly linear at ~6 ms/row and ~0.46 MiB/row over
+baseline. Per-kind 1,000-row chunks: mono 6.19 s / 864 MiB, pair
+15.23 s / 1.47 GiB, triple 13.85 s / 1.38 GiB, zero 26.32 s /
+1.84 GiB (zero rows carry 23.5 packed values/row vs mono's 4).
+Verdict: **chunked modules, kernel `decide`** — cap each decide
+at ~500–1,000 rows (≈6,000 packed values; zero-heavy chunks at
+the low end), giving ~82–163 validity modules, ~8–9.5 min total
+validity CPU sequential (kind-weighted estimate ~550 s),
+parallelizable, ~1–1.8 GiB peak per module. A single-process
+all-rows decide extrapolates to ~37 GiB over baseline — ruled
+out. Full packing is 481,641 values (~2.9M hex chars).
+
+Residual walls, unchanged: all-rows validity modules themselves,
+the coefficient-floor trie check (159,145 signed contributions
+over 82,160 small masks; throughput **not** measured by this
+probe and plausibly the dominant cost), RHS total, large-mask
+counting, `P`, and compression at `n = 21`. Next flip: one
+coefficient-trie chunk probe at e21 scale, then generate the
+validity modules. Label remains **EXACT DUAL CERT + CANDIDATE
+value**; this probe is not the shifted bound.
