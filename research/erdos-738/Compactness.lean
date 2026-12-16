@@ -31,3 +31,34 @@ theorem erdos738_bridge
   have h := hcolor.chromaticNumber_le
   simp [hchrom] at h
 #print axioms erdos738_bridge
+
+/-! ## Controls
+
+Positive/boundary: a finite graph never has infinite chromatic number, and the
+empty graph is `0`-colorable. Falsifier: uniformity of the color bound is
+load-bearing — complete graphs are each finitely colorable, but no single `c`
+colors all of them, so a per-subgraph bound cannot replace the uniform bound
+supplied by the finite Gyárfás–Sumner interface above. -/
+
+theorem chromaticNumber_ne_top_of_finite {V : Type} [Fintype V] (G : SimpleGraph V) :
+    G.chromaticNumber ≠ ⊤ := by
+  have h := (colorable_of_fintype G).chromaticNumber_le
+  exact fun htop => by simp [htop] at h
+
+theorem colorable_zero_empty : (⊥ : SimpleGraph Empty).Colorable 0 :=
+  ⟨Coloring.ofIsEmpty⟩
+
+theorem no_uniform_color_bound_complete :
+    ¬ ∃ c : ℕ, ∀ n : ℕ, (completeGraph (Fin n)).Colorable c := by
+  rintro ⟨c, hc⟩
+  obtain ⟨C⟩ := hc (c + 1)
+  have hinj : Function.Injective C := by
+    intro a b hab
+    by_contra hne
+    exact C.valid (show (completeGraph (Fin (c + 1))).Adj a b from hne) hab
+  have hcard := Fintype.card_le_of_injective C hinj
+  simp at hcard
+
+#print axioms chromaticNumber_ne_top_of_finite
+#print axioms colorable_zero_empty
+#print axioms no_uniform_color_bound_complete
