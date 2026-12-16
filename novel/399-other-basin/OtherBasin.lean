@@ -239,6 +239,135 @@ theorem no_extension_of_pool_empty {C : List Nat}
   rw [hbad] at h
   exact Bool.false_ne_true h
 
+/-! ## Candidate-pool necessity for `B ≤ 1` neighbourhoods
+
+The exhaustive search in `b1_neighborhood.cpp` (computational label)
+rules out a 32-set with at most one bad triple meeting `code32` in
+at least 26 words.  Its pruning step is the following exact
+necessary condition, proved here in Lean: in any list `R ++ S` with
+`badCount ≤ 1`, every word `w ∈ S` forms a bad triple with at most
+one pair of words from `R` (`badPairs w R ≤ 1`), and `R` itself has
+`badCount R ≤ 1`.  Hence each replacement word must lie in the
+candidate pool `{w | badPairs w R ≤ 1 - badCount R}` that the
+program enumerates; the enumeration and the cross-term check among
+replacement words are computational, not kernel-checked. -/
+
+/-- `badWith a b (R ++ [w])` splits off the term involving `w`. -/
+theorem badWith_append_singleton (a b w : Nat) (R : List Nat) :
+    badWith a b (R ++ [w]) =
+      badWith a b R + (if triffers w a b then 0 else 1) := by
+  induction R with
+  | nil =>
+    have hsym : triffers a b w = triffers w a b := by
+      rw [triffers_rotate a b w, triffers_rotate b w a]
+    simp only [List.nil_append, badWith]
+    rw [hsym]
+    omega
+  | cons c R ih =>
+    simp only [List.cons_append, badWith]
+    rw [ih]
+    omega
+
+/-- `badPairs a (R ++ [w])` splits off the pairs involving `w`. -/
+theorem badPairs_append_singleton (a w : Nat) (R : List Nat) :
+    badPairs a (R ++ [w]) = badPairs a R + badWith w a R := by
+  induction R with
+  | nil => rfl
+  | cons b R ih =>
+    simp only [List.cons_append, badPairs, badWith]
+    rw [ih, badWith_append_singleton]
+    omega
+
+/-- Appending one word adds exactly its bad pairs against the list. -/
+theorem badCount_append_singleton (R : List Nat) (w : Nat) :
+    badCount (R ++ [w]) = badCount R + badPairs w R := by
+  induction R with
+  | nil => rfl
+  | cons a R ih =>
+    simp only [List.cons_append, badCount, badPairs]
+    rw [badPairs_append_singleton, ih]
+    omega
+
+/-- Appending words never decreases the bad-triple count. -/
+theorem badCount_append_ge_left (R S : List Nat) :
+    badCount R ≤ badCount (R ++ S) := by
+  induction S generalizing R with
+  | nil => simp
+  | cons y S ih =>
+    have h : R ++ (y :: S) = (R ++ [y]) ++ S := by
+      simp [List.append_assoc]
+    rw [h]
+    have h1 := ih (R := R ++ [y])
+    rw [badCount_append_singleton] at h1
+    omega
+
+/-- **Candidate-pool necessity (sharp form).**  If `R ++ S` has at
+most one bad triple, every `w ∈ S` satisfies
+`badCount R + badPairs w R ≤ 1`, i.e. `w` is in the pool
+`badPairs w R ≤ 1 - badCount R` enumerated by the program. -/
+theorem badCount_add_badPairs_le_one_of_mem_append {R S : List Nat}
+    {w : Nat} (hw : w ∈ S) (h : badCount (R ++ S) ≤ 1) :
+    badCount R + badPairs w R ≤ 1 := by
+  induction S generalizing R with
+  | nil => cases hw
+  | cons y S ih =>
+    cases hw with
+    | head =>
+      have hge := badCount_append_ge_left (R ++ [w]) S
+      have heq : R ++ (w :: S) = (R ++ [w]) ++ S := by
+        simp [List.append_assoc]
+      rw [heq] at h
+      rw [badCount_append_singleton] at hge
+      omega
+    | tail _ hwS =>
+      have heq : R ++ (y :: S) = (R ++ [y]) ++ S := by
+        simp [List.append_assoc]
+      rw [heq] at h
+      have h1 := ih (R := R ++ [y]) hwS h
+      rw [badCount_append_singleton, badPairs_append_singleton] at h1
+      omega
+
+/-- Corollary: every replacement word forms a bad triple with at
+most one pair of retained words. -/
+theorem badPairs_le_one_of_mem_append {R S : List Nat} {w : Nat}
+    (hw : w ∈ S) (h : badCount (R ++ S) ≤ 1) :
+    badPairs w R ≤ 1 := by
+  have h1 := badCount_add_badPairs_le_one_of_mem_append hw h
+  omega
+
+/-- The retained core of a `B ≤ 1` set itself has `badCount ≤ 1`;
+in particular a deletion set leaving both bad triples of `code32`
+intact is impossible, which is the program's first prune. -/
+theorem badCount_le_one_of_append {R S : List Nat}
+    (h : badCount (R ++ S) ≤ 1) : badCount R ≤ 1 :=
+  Nat.le_trans (badCount_append_ge_left R S) h
+
+/-- Sharpness control at deletion radius one: replacing `9061` by
+`2257` in `code32` gives another 32-set with exactly two bad
+triples, so the `B ≤ 1` exclusion at radius one cannot be improved
+to `B ≤ 2`.  (That no radius-one replacement reaches `B ≤ 1` is
+part of the computational enumeration.) -/
+def code32Neighbor : List Nat :=
+  [243, 2257, 4237, 4424, 5522, 6795, 10385, 13725, 17206, 18328,
+   21770, 21990, 25561, 27044, 27654, 28920, 32490, 33639, 34559,
+   35472, 38458, 40405, 41690, 42472, 44466, 47920, 49186, 50667,
+   54085, 54120, 56063, 56868]
+
+theorem code32Neighbor_badCount : badCount code32Neighbor = 2 := by
+  decide
+
+theorem code32Neighbor_inter :
+    (code32Neighbor.filter fun w => code32.contains w).length = 31 := by
+  decide
+
+/-- Boundary controls for the pool lemmas: the empty replacement
+list and a single rainbow triple. -/
+theorem pool_boundary_controls :
+    badCount ([] : List Nat) = 0 ∧ badCount [0, 1, 2] = 0 ∧
+      badCount [0, 1, 3] = 1 ∧ badPairs 3 [0, 1] = 1 := by
+  decide
+
+
 #print axioms code32_badCount
 #print axioms code32_badIndices
 #print axioms code32_seed31_inter
@@ -246,5 +375,9 @@ theorem no_extension_of_pool_empty {C : List Nat}
 #print axioms no_one_deletion_hit
 #print axioms trifferent_of_badCount_eq_zero
 #print axioms no_extension_of_pool_empty
+#print axioms badCount_add_badPairs_le_one_of_mem_append
+#print axioms badPairs_le_one_of_mem_append
+#print axioms badCount_append_singleton
+#print axioms code32Neighbor_badCount
 
 end OtherBasin399
