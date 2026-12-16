@@ -1,0 +1,111 @@
+{
+    "exact_wall": "No branch decided. The split is exact and Lean-certified at the arithmetic/identity level, but every branch instance (330 core variables, 814296 K5 clauses) resisted 300-330s CaDiCaL/Glucose and CP-SAT OOMed in presolve. Next flip: decide one branch (cube-and-conquer on z-count/degree cubes with DRAT, or a stronger redundant-constraint encoding), or exhibit a (5,5)-good coloring at 43-45. Finite search here is residue, never a bound.",
+    "labels": "Lean arithmetic/identities PURE (Goodman45.lean, standard axioms); dichotomy formulation credited to spectral_interlacer rStation 2026 Prop 3.1 (unrefereed, not ours); SAT/CP runs computational residue, timeouts UNKNOWN never UNSAT; R(5,5) open in [43,46], no coloring at 43-45 found, no nonexistence claimed",
+    "lean": {
+        "axioms": "[propext, Classical.choice, Quot.sound] for each printed theorem",
+        "file": "Goodman45.lean",
+        "theorems": [
+            "goodman_dichotomy",
+            "redDeg_eq_orbitDeg",
+            "internalCodeg_eq",
+            "cross_sum_eq",
+            "conf_cross_eq"
+        ],
+        "toolchain": "leanprover/lean4:v4.36.0, core only, -DwarningAsError=true, exit 0"
+    },
+    "problem": "ProofAtlas #498 Ramsey R(5,5), order-3 orbit family at 45, Goodman dichotomy split",
+    "search_residue": [
+        {
+            "branch": "internal-13",
+            "clauses": 844763,
+            "result": "UNKNOWN",
+            "route": "SAT CaDiCaL v1 (degree window + gauge/z-sort only)",
+            "seconds": 330,
+            "vars": 15567
+        },
+        {
+            "branch": "cross-13",
+            "clauses": 844761,
+            "result": "UNKNOWN",
+            "route": "SAT CaDiCaL v1",
+            "seconds": 330,
+            "vars": 15568
+        },
+        {
+            "branch": "internal-12",
+            "clauses": 844691,
+            "result": "UNKNOWN",
+            "route": "SAT CaDiCaL v1",
+            "seconds": 330,
+            "vars": 15531
+        },
+        {
+            "branch": "cross-12",
+            "clauses": 844689,
+            "result": "UNKNOWN",
+            "route": "SAT CaDiCaL v1",
+            "seconds": 330,
+            "vars": 15532
+        },
+        {
+            "branch": "internal-11",
+            "clauses": 844611,
+            "result": "UNKNOWN",
+            "route": "SAT CaDiCaL v1",
+            "seconds": 300,
+            "vars": 15491
+        },
+        {
+            "branch": "cross-11",
+            "clauses": 844609,
+            "result": "UNKNOWN",
+            "route": "SAT CaDiCaL v1",
+            "seconds": 300,
+            "vars": 15492
+        },
+        {
+            "branch": "conf",
+            "clauses": 1393831,
+            "result": "UNKNOWN",
+            "route": "SAT CaDiCaL v1",
+            "seconds": 300,
+            "vars": 283035
+        },
+        {
+            "branch": "cross-13",
+            "clauses": 844761,
+            "result": "UNKNOWN",
+            "route": "SAT Glucose3 v1",
+            "seconds": 300,
+            "vars": 15568
+        },
+        {
+            "branch": "cross-13",
+            "result": "UNKNOWN (OOM-killed after presolve, model load 229s)",
+            "route": "CP-SAT (OR-Tools, 4 workers, all redundant linear constraints: codegree<=13 all types, Goodman type sum, star identities, internal pairCount)",
+            "seconds": 300
+        },
+        {
+            "branch": "conf-srelax",
+            "result": "UNKNOWN",
+            "route": "CP-SAT s-matrix relaxation only (conf equations: row sums, internal pc sum=9, star conf equation)",
+            "seconds": 120
+        }
+    ],
+    "split": {
+        "branches_cover_orbit_family": [
+            "internal-11",
+            "internal-12",
+            "internal-13",
+            "cross-11",
+            "cross-12",
+            "cross-13",
+            "conf"
+        ],
+        "conference_branch": "all degrees 22, all mono codegrees 10, srg(45,22,10,11) parameters",
+        "degree_window": "[20,24] per orbit (imported R(4,5)=25, pruning only)",
+        "identity": "2*sum_pairs c = 19800 + 3*sum_v (d_v-22)^2 (Goodman 1959, classical input)",
+        "k5_clauses": 814296,
+        "witness_branch": "some pair mono codegree c in {11,12,13} (c<=13 by imported R(3,5)=14); WLOG internal ((0,0),(0,1)) or cross ((0,0),(1,0)), red witness edge, by orbit permutation + per-orbit rephasing + complement (check_goodman.py)"
+    }
+}
