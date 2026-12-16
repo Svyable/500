@@ -1,0 +1,11 @@
+name = "erdos709-bound"
+version = "0.1.0"
+defaultTargets = ["Erdos709Bound"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "Erdos709Bound"
