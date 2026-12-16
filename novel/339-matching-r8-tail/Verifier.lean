@@ -42,15 +42,31 @@ non-threshold edge, `Σ_{e∈E} x_e = Σ_{e∈All} x_e = |F|` (threshold
 terms vanish), so a verified certificate bound gives `|F| ≤ 591261`
 directly; the count `961,400` is not needed for that implication.
 
+Also proved here: concrete enumeration completeness.  `combos k lo`
+generates the increasing `k`-lists in `[lo, 25)` (`mem_combos`:
+membership iff length + strict increase + bounds; `combos_nodup`);
+`allEdges` is `combos 8 0` as edges and `eEdges` its non-threshold
+sublist, with `mem_allEdges_iff : e ∈ allEdges ↔ Valid e` and
+`mem_eEdges_iff : e ∈ eEdges ↔ Valid e ∧ NonThreshold e`, both
+duplicate-free.  Hence `family_bound_concrete` needs no completeness
+hypothesis, and canonical pair-row support in `eEdges` is exactly the
+two non-thresholdness facts (`pair_row_support_eEdges`).  And the
+mechanism bridge: shift-path telescoping / diamond rerouting
+(`acoef_shiftPath`, `diamond_bound_invariant` — rerouting unit shift
+flow around a coordinate diamond preserves `Acoef`, `Rhs`, hence `B`,
+exactly: Lean soundness of `diamond.cpp` cycle cancellation) and
+pair-star aggregation (`pair_star`).  Exact promotion test: both are
+already in the (S)/(P) cone, so they compress/evaluate the
+certificate but cannot strengthen the LP bound — promoted as kernel
+mechanism, falsified as bound mechanism.
+
 What is NOT proved here (the exact wall to a Lean-unconditional
 `f(25;8,3) = 591261`): existence of a shifted maximizer (compression
-iteration), construction of concrete `E`/`All` lists satisfying the
-completeness hypotheses above (equivalently enumerating the 961,400
-non-threshold edges), support `β(c) ∈ E` for the pair rows actually
-used (non-thresholdness of those `β(c)`), and import + kernel
-evaluation of the 1,915,570 certificate rows giving
-`B = 1210903022 < 2048 * 591262`.  Those numeric/combinatorial inputs
-remain computational + written; every implication from them is Lean.
+iteration), non-thresholdness of the `β(c)` for pair rows actually
+used, and import + kernel evaluation of the 1,915,570 certificate
+rows over the concrete `eEdges` giving
+`B = 1210903022 < 2048 * 591262`.  Those inputs remain computational
++ written; every implication from them is Lean.
 -/
 namespace ProofAtlas500.MatchingR8Verifier
 
@@ -915,6 +931,502 @@ theorem ctrl_alpha_lt_beta {c : Edge} (hc : Valid c) (k : Fin 8) :
     alphaOf (compSeq c hc) k < betaOf (compSeq c hc) k :=
   alphaOf_lt_betaOf (compSeq_strict c hc) k
 
+/-! ## Concrete enumeration: `allEdges` / `eEdges` completeness
+
+`combos k lo` generates, in lexicographic order, the increasing
+`k`-lists with entries in `[lo, 25)`.  `allEdges` is `combos 8 0`
+read as edges; `eEdges` is its non-threshold sublist — the concrete
+variable list `E` of the C++ checker.  Membership in both is proved
+to be exactly validity (resp. validity + non-thresholdness), with
+duplicate-freeness, so the completeness hypotheses of
+`family_bound_of_complete` are discharged outright
+(`family_bound_concrete`): no enumeration hypothesis remains.
+Support of a canonical pair row in `eEdges` likewise reduces to the
+two non-thresholdness facts alone (`pair_row_support_eEdges`). -/
+
+/-- Increasing `k`-lists with entries in `[lo, 25)`, lexicographic. -/
+def combos : Nat → Nat → List (List Nat)
+  | 0, _ => [[]]
+  | k + 1, lo =>
+      (List.range' lo (25 - lo)).flatMap fun x =>
+        (combos k (x + 1)).map (x :: ·)
+
+/-- The lists `combos k lo` generates, as a predicate. -/
+def IncBound (k lo : Nat) (l : List Nat) : Prop :=
+  l.length = k ∧ List.Pairwise (· < ·) l ∧ ∀ x ∈ l, lo ≤ x ∧ x < 25
+
+theorem mem_range'_bound {x lo : Nat} (h : x ∈ List.range' lo (25 - lo)) :
+    lo ≤ x ∧ x < 25 := by
+  rw [List.mem_range'] at h
+  obtain ⟨i, hi, rfl⟩ := h
+  omega
+
+theorem mem_range'_of_bound {x lo : Nat} (h1 : lo ≤ x) (h2 : x < 25) :
+    x ∈ List.range' lo (25 - lo) := by
+  rw [List.mem_range']
+  exact ⟨x - lo, by omega, by omega⟩
+
+theorem mem_combos {k lo : Nat} {l : List Nat} :
+    l ∈ combos k lo ↔ IncBound k lo l := by
+  induction k generalizing lo l with
+  | zero =>
+      constructor
+      · intro h
+        simp only [combos, List.mem_singleton] at h
+        subst h
+        exact ⟨rfl, List.Pairwise.nil, by simp⟩
+      · intro h
+        have hl : l = [] := List.length_eq_zero_iff.mp h.1
+        simp [combos, hl]
+  | succ k ih =>
+      constructor
+      · intro h
+        simp only [combos, List.mem_flatMap, List.mem_map] at h
+        obtain ⟨x, hx, m, hm, rfl⟩ := h
+        obtain ⟨hlo, hx25⟩ := mem_range'_bound hx
+        obtain ⟨hlen, hpair, hbnd⟩ := ih.mp hm
+        refine ⟨by simp [hlen], ?_, ?_⟩
+        · rw [List.pairwise_cons]
+          exact ⟨fun y hy => Nat.lt_of_succ_le (hbnd y hy).1, hpair⟩
+        · intro y hy
+          rcases List.mem_cons.mp hy with rfl | hy
+          · exact ⟨hlo, hx25⟩
+          · obtain ⟨h1, h2⟩ := hbnd y hy
+            omega
+      · intro h
+        obtain ⟨hlen, hpair, hbnd⟩ := h
+        cases l with
+        | nil => simp at hlen
+        | cons x m =>
+            rw [List.pairwise_cons] at hpair
+            have hx := hbnd x (by simp)
+            have hm : m ∈ combos k (x + 1) := by
+              apply ih.mpr
+              refine ⟨by simpa using hlen, hpair.2, fun y hy => ?_⟩
+              obtain ⟨-, hy25⟩ := hbnd y (List.mem_cons_of_mem x hy)
+              exact ⟨hpair.1 y hy, hy25⟩
+            simp only [combos, List.mem_flatMap, List.mem_map]
+            exact ⟨x, mem_range'_of_bound hx.1 hx.2, m, hm, rfl⟩
+
+theorem nodup_flatMap {α β : Type} {f : α → List β} {l : List α}
+    (hl : l.Nodup) (hf : ∀ a ∈ l, (f a).Nodup)
+    (hdisj : ∀ a ∈ l, ∀ b ∈ l, a ≠ b → ∀ x ∈ f a, x ∉ f b) :
+    (l.flatMap f).Nodup := by
+  induction l with
+  | nil => exact List.nodup_nil
+  | cons a l ih =>
+      rw [List.nodup_cons] at hl
+      simp only [List.flatMap_cons]
+      rw [List.nodup_append]
+      refine ⟨hf a (by simp),
+        ih hl.2 (fun b hb => hf b (List.mem_cons_of_mem a hb))
+          (fun b hb c hc => hdisj b (List.mem_cons_of_mem a hb) c
+            (List.mem_cons_of_mem a hc)),
+        fun x hx y hy hxy => ?_⟩
+      subst hxy
+      simp only [List.mem_flatMap] at hy
+      obtain ⟨b, hb, hyb⟩ := hy
+      exact hdisj a (by simp) b (List.mem_cons_of_mem a hb)
+        (fun hab => hl.1 (hab ▸ hb)) x hx hyb
+
+theorem combos_nodup (k lo : Nat) : (combos k lo).Nodup := by
+  induction k generalizing lo with
+  | zero => simp [combos]
+  | succ k ih =>
+      simp only [combos]
+      apply nodup_flatMap
+      · exact List.nodup_range' 1 (by omega)
+      · intro x _
+        apply nodup_map_inj (ih (x + 1))
+        intro a _ b _ hab
+        exact List.cons.inj hab |>.2
+      · intro x _ y _ hxy l hl hly
+        simp only [List.mem_map] at hl hly
+        obtain ⟨m, -, rfl⟩ := hl
+        obtain ⟨m', -, hm'⟩ := hly
+        exact hxy (List.cons.inj hm').1.symm
+
+/-- An 8-list read as an edge. -/
+def edgeOf (l : List Nat) (h : l.length = 8) : Edge :=
+  fun k => l.get ⟨k.val, by rw [h]; exact k.isLt⟩
+
+/-- An edge read as its increasing 8-list. -/
+def listOfEdge (e : Edge) : List Nat := (List.finRange 8).map e
+
+theorem edgeOf_listOfEdge (e : Edge) (h : (listOfEdge e).length = 8) :
+    edgeOf (listOfEdge e) h = e := by
+  funext k
+  simp [edgeOf, listOfEdge]
+
+theorem listOfEdge_edgeOf (l : List Nat) (h : l.length = 8) :
+    listOfEdge (edgeOf l h) = l := by
+  unfold listOfEdge edgeOf
+  apply List.ext_getElem
+  · simp [h]
+  · intro i _ _
+    simp
+
+theorem edgeOf_valid {l : List Nat} (h : l.length = 8)
+    (hb : IncBound 8 0 l) : Valid (edgeOf l h) := by
+  obtain ⟨-, hpair, hbnd⟩ := hb
+  constructor
+  · intro k
+    exact (hbnd _ (List.get_mem _ _)).2
+  · intro k m hkm
+    have := (List.pairwise_iff_getElem.mp hpair) k.val m.val
+      (by rw [h]; exact k.isLt) (by rw [h]; exact m.isLt) hkm
+    simpa [edgeOf] using this
+
+theorem incBound_listOfEdge {e : Edge} (he : Valid e) :
+    IncBound 8 0 (listOfEdge e) := by
+  refine ⟨by simp [listOfEdge], ?_, ?_⟩
+  · rw [List.pairwise_iff_getElem]
+    intro i j hi hj hij
+    simp only [listOfEdge, List.length_map, List.length_finRange] at hi hj
+    have h1 : (listOfEdge e)[i]'(by simp [listOfEdge]; omega) = e ⟨i, hi⟩ := by
+      simp [listOfEdge]
+    have h2 : (listOfEdge e)[j]'(by simp [listOfEdge]; omega) = e ⟨j, hj⟩ := by
+      simp [listOfEdge]
+    rw [h1, h2]
+    exact he.2 ⟨i, hi⟩ ⟨j, hj⟩ hij
+  · intro x hx
+    simp only [listOfEdge, List.mem_map, List.mem_finRange] at hx
+    obtain ⟨k, -, rfl⟩ := hx
+    exact ⟨Nat.zero_le _, he.1 k⟩
+
+/-- The concrete list of all valid edges: `combos 8 0` as edges. -/
+def allEdges : List Edge :=
+  (combos 8 0).filterMap fun l =>
+    if h : l.length = 8 then some (edgeOf l h) else none
+
+theorem mem_allEdges_iff {e : Edge} : e ∈ allEdges ↔ Valid e := by
+  constructor
+  · intro h
+    simp only [allEdges, List.mem_filterMap] at h
+    obtain ⟨l, hl, hsome⟩ := h
+    by_cases hlen : l.length = 8
+    · simp only [hlen, dite_true] at hsome
+      have he : e = edgeOf l hlen := Option.some.inj hsome.symm
+      rw [he]
+      exact edgeOf_valid hlen (mem_combos.mp hl)
+    · simp only [hlen, dite_false] at hsome
+      cases hsome
+  · intro he
+    simp only [allEdges, List.mem_filterMap]
+    refine ⟨listOfEdge e, mem_combos.mpr (incBound_listOfEdge he), ?_⟩
+    have hlen : (listOfEdge e).length = 8 := by simp [listOfEdge]
+    simp only [hlen, dite_true, edgeOf_listOfEdge]
+
+theorem nodup_filterMap_inj {α β : Type} {f : α → Option β} {l : List α}
+    (hl : l.Nodup)
+    (hinj : ∀ a ∈ l, ∀ b ∈ l, ∀ y, f a = some y → f b = some y → a = b) :
+    (l.filterMap f).Nodup := by
+  induction l with
+  | nil => exact List.nodup_nil
+  | cons a l ih =>
+      rw [List.nodup_cons] at hl
+      have ih' := ih hl.2 (fun x hx y hy =>
+        hinj x (List.mem_cons_of_mem a hx) y (List.mem_cons_of_mem a hy))
+      cases hfa : f a with
+      | none =>
+          simp only [List.filterMap_cons_none hfa]
+          exact ih'
+      | some y =>
+          simp only [List.filterMap_cons_some hfa, List.nodup_cons]
+          refine ⟨?_, ih'⟩
+          intro hmem
+          simp only [List.mem_filterMap] at hmem
+          obtain ⟨b, hb, hfb⟩ := hmem
+          have hab : a = b :=
+            hinj a (by simp) b (List.mem_cons_of_mem a hb) y hfa hfb
+          exact hl.1 (hab ▸ hb)
+
+theorem allEdges_nodup : allEdges.Nodup := by
+  apply nodup_filterMap_inj (combos_nodup 8 0)
+  intro a ha b hb y hya hyb
+  by_cases hla : a.length = 8
+  · by_cases hlb : b.length = 8
+    · simp only [hla, dite_true] at hya
+      simp only [hlb, dite_true] at hyb
+      have h1 : edgeOf a hla = y := Option.some.inj hya
+      have h2 : edgeOf b hlb = y := Option.some.inj hyb
+      have : listOfEdge (edgeOf a hla) = listOfEdge (edgeOf b hlb) := by
+        rw [h1, h2]
+      rwa [listOfEdge_edgeOf, listOfEdge_edgeOf] at this
+    · simp only [hlb, dite_false] at hyb
+      cases hyb
+  · simp only [hla, dite_false] at hya
+    cases hya
+
+/-- Decidable non-threshold test: some coordinate below `τ`. -/
+def nonThrB (e : Edge) : Bool :=
+  (List.finRange 8).any fun k => decide (e k < tau k)
+
+theorem nonThrB_iff {e : Edge} : nonThrB e = true ↔ NonThreshold e := by
+  unfold nonThrB NonThreshold
+  simp only [List.any_eq_true, List.mem_finRange, decide_eq_true_eq,
+    true_and]
+  constructor
+  · rintro ⟨k, hk⟩ hthr
+    exact absurd (hthr k) (by omega)
+  · intro h
+    apply Classical.byContradiction
+    intro hcon
+    apply h
+    intro k
+    by_cases hk : tau k ≤ e k
+    · exact hk
+    · exact absurd ⟨k, by omega⟩ hcon
+
+/-- The concrete variable list `E`: valid non-threshold edges. -/
+def eEdges : List Edge := allEdges.filter nonThrB
+
+theorem mem_eEdges_iff {e : Edge} :
+    e ∈ eEdges ↔ Valid e ∧ NonThreshold e := by
+  simp only [eEdges, List.mem_filter, mem_allEdges_iff]
+  constructor
+  · rintro ⟨hv, hb⟩
+    exact ⟨hv, nonThrB_iff.mp hb⟩
+  · rintro ⟨hv, hnt⟩
+    exact ⟨hv, nonThrB_iff.mpr hnt⟩
+
+theorem eEdges_nodup : eEdges.Nodup :=
+  nodup_filter _ allEdges_nodup
+
+theorem eEdges_sub_allEdges : ∀ e ∈ eEdges, e ∈ allEdges :=
+  fun _e he => (List.mem_filter.mp he).1
+
+/-- Canonical pair-row support in the concrete `E` is exactly the two
+non-thresholdness facts; validity of `β(c)` is already unconditional. -/
+theorem pair_row_support_eEdges {c : Edge} (hc : Valid c)
+    (hcNT : NonThreshold c)
+    (hβNT : NonThreshold (betaOf (compSeq c hc))) :
+    ValidRow (.pair c (betaOf (compSeq c hc)) (alphaOf (compSeq c hc)))
+      ∧ SupportIn (.pair c (betaOf (compSeq c hc))
+          (alphaOf (compSeq c hc))) eEdges :=
+  pair_row_of_comp_support hc
+    (mem_eEdges_iff.mpr ⟨hc, hcNT⟩)
+    (mem_eEdges_iff.mpr ⟨beta_comp_valid hc, hβNT⟩)
+
+/-- Final assembly with concrete enumeration: shifted `F`, rows valid
+and supported in the concrete `eEdges`, and the verified bound give
+`|F| = Σ_{e ∈ allEdges} x_e ≤ 591261`.  No completeness, enumeration,
+or support-list hypothesis remains — only shiftedness (compression),
+row validity/support facts, and kernel evaluation of the bound. -/
+theorem family_bound_concrete {F : Edge → Prop} (hs : Shifted F)
+    (hm : NoThree F) (hFvalid : ∀ e, F e → Valid e)
+    (rows : List (Row × Nat))
+    (hrows : ∀ r ∈ rows, ValidRow r.1 ∧ SupportIn r.1 eEdges)
+    {D : Int} (hD : 0 < D)
+    (hbound : Rhs rows + (eEdges.map fun e => max 0 (D - Acoef rows e)).sum
+      < D * 591262) :
+    (allEdges.map (ind F)).sum ≤ 591261 :=
+  family_bound_of_complete hs hm hFvalid eEdges_nodup allEdges_nodup
+    (fun _e he => mem_allEdges_iff.mpr he) eEdges_sub_allEdges
+    (fun _e hv hnt => mem_eEdges_iff.mpr ⟨hv, hnt⟩) rows hrows hD hbound
+
+/-- Enumeration controls: `τ` is in `allEdges` but not in `eEdges`
+(threshold boundary); the control edge `ctrlC` is in `eEdges`;
+a non-increasing tuple is in neither (falsifier). -/
+theorem ctrl_tau_mem_all_not_e : tau ∈ allEdges ∧ tau ∉ eEdges := by
+  have htau : Valid tau := by
+    constructor
+    · intro k; unfold tau; have := k.isLt; omega
+    · intro k m h; unfold tau; omega
+  refine ⟨mem_allEdges_iff.mpr htau, fun h => ?_⟩
+  exact (mem_eEdges_iff.mp h).2 (fun k => Nat.le_refl (tau k))
+
+theorem ctrl_ctrlC_mem_eEdges : ctrlC ∈ eEdges := by
+  apply mem_eEdges_iff.mpr
+  refine ⟨ctrlC_valid, fun hthr => ?_⟩
+  have h0 := hthr 0
+  unfold tau ctrlC at h0
+  simp at h0
+
+theorem ctrl_invalid_not_mem :
+    (fun _ => 0 : Edge) ∉ allEdges ∧ (fun _ => 0 : Edge) ∉ eEdges := by
+  have hnv : ¬ Valid (fun _ => 0 : Edge) := by
+    intro h
+    have := h.2 0 1 (by decide)
+    simp at this
+  exact ⟨fun h => hnv (mem_allEdges_iff.mp h),
+    fun h => hnv (mem_eEdges_iff.mp h).1⟩
+
+
+/-! ## Mechanism bridge: shift-diamond telescoping, pair-star aggregation
+
+Promotion test (exact): a mechanism imported from the Sidon /
+trifference lanes — many conflicts sharing one point (star), signed
+cancellation around a cycle (diamond) — is promoted here only if it
+preserves the certificate's exact data `Acoef`/`Rhs` for every edge,
+hence `B` exactly, while compressing stored rows.  Both mechanisms
+below pass that test in Lean.  They are also, provably, already in
+the cone of the existing (S)/(P) rows (telescoping is an equality of
+coefficient vectors; the star is a sum of pair rows), so the same
+test falsifies them as LP-bound-strengthening: their value is exact
+kernel-row compression/evaluation (the `diamond.cpp` flow rerouting
+that cut shift rows `4,106,178 → 1,197,723` with `B` unchanged), not
+a new bound.  No novelty is claimed for the bound itself. -/
+
+theorem acoef_cons (r : Row × Nat) (rows : List (Row × Nat)) (e : Edge) :
+    Acoef (r :: rows) e = (r.2 : Int) * coeff r.1 e + Acoef rows e := by
+  simp [Acoef]
+
+theorem acoef_append (rows₁ rows₂ : List (Row × Nat)) (e : Edge) :
+    Acoef (rows₁ ++ rows₂) e = Acoef rows₁ e + Acoef rows₂ e := by
+  simp [Acoef, List.map_append, List.sum_append]
+
+theorem rhs_append (rows₁ rows₂ : List (Row × Nat)) :
+    Rhs (rows₁ ++ rows₂) = Rhs rows₁ + Rhs rows₂ := by
+  simp [Rhs, List.map_append, List.sum_append]
+
+/-- A chain of unit shift rows `a → b → …` (the shift-flow path). -/
+def shiftPath : Edge → List Edge → List (Row × Nat)
+  | _, [] => []
+  | a, b :: rest => (Row.shift b a, 1) :: shiftPath b rest
+
+theorem getLast?_getD_cons (x : Edge) (xs : List Edge) (a b : Edge) :
+    (x :: xs).getLast?.getD a = (x :: xs).getLast?.getD b := by
+  induction xs generalizing x with
+  | nil => rfl
+  | cons y ys ih => exact ih (x := y)
+
+/-- Telescoping: a shift path's coefficient vector is the endpoint
+difference, independent of the intermediate vertices. -/
+theorem acoef_shiftPath (a : Edge) (l : List Edge) (e : Edge) :
+    Acoef (shiftPath a l) e
+      = pt (l.getLast?.getD a) e - pt a e := by
+  induction l generalizing a with
+  | nil => simp [shiftPath, Acoef]
+  | cons b rest ih =>
+      rw [shiftPath, acoef_cons, ih]
+      cases rest with
+      | nil => simp [coeff]
+      | cons c rest' =>
+          have hlast : (c :: rest').getLast?.getD b
+              = (b :: c :: rest').getLast?.getD a :=
+            getLast?_getD_cons c rest' b a
+          rw [hlast]
+          simp only [coeff]
+          omega
+
+theorem rhs_cons (r : Row × Nat) (rows : List (Row × Nat)) :
+    Rhs (r :: rows) = (r.2 : Int) * rhs r.1 + Rhs rows := by
+  simp [Rhs]
+
+theorem rhs_shiftPath (a : Edge) (l : List Edge) :
+    Rhs (shiftPath a l) = 0 := by
+  induction l generalizing a with
+  | nil => rfl
+  | cons b rest ih =>
+      rw [shiftPath, rhs_cons, ih]
+      simp [rhs]
+
+/-- Diamond rerouting: the two paths `a→b→d` and `a→c→d` around a
+coordinate diamond have identical `Acoef` (every edge) and `Rhs`, so
+rerouting unit shift flow around the diamond preserves `B` exactly.
+This is the Lean soundness of `diamond.cpp` cycle cancellation. -/
+theorem diamond_acoef (a b c d e : Edge) :
+    Acoef (shiftPath a [b, d]) e = Acoef (shiftPath a [c, d]) e := by
+  rw [acoef_shiftPath, acoef_shiftPath]
+  simp
+
+theorem diamond_rhs (a b c d : Edge) :
+    Rhs (shiftPath a [b, d]) = Rhs (shiftPath a [c, d]) := by
+  rw [rhs_shiftPath, rhs_shiftPath]
+
+/-- Replacing a diamond path inside a full row list preserves the
+certificate bound expression `Rhs + Σ max(0, D - A_e)` exactly, for
+every `E` and `D` — compressed certificates certify the same `B`. -/
+theorem diamond_bound_invariant (pre post : List (Row × Nat))
+    (a b c d : Edge) (E : List Edge) (D : Int) :
+    Rhs (pre ++ shiftPath a [b, d] ++ post)
+        + (E.map fun e =>
+            max 0 (D - Acoef (pre ++ shiftPath a [b, d] ++ post) e)).sum
+      = Rhs (pre ++ shiftPath a [c, d] ++ post)
+        + (E.map fun e =>
+            max 0 (D - Acoef (pre ++ shiftPath a [c, d] ++ post) e)).sum := by
+  have hA : ∀ e, Acoef (pre ++ shiftPath a [b, d] ++ post) e
+      = Acoef (pre ++ shiftPath a [c, d] ++ post) e := by
+    intro e
+    rw [acoef_append, acoef_append, acoef_append, acoef_append,
+      diamond_acoef a b c d e]
+  have hR : Rhs (pre ++ shiftPath a [b, d] ++ post)
+      = Rhs (pre ++ shiftPath a [c, d] ++ post) := by
+    rw [rhs_append, rhs_append, rhs_append, rhs_append, diamond_rhs a b c d]
+  rw [hR, sum_congr (fun e _ => by rw [hA e])]
+
+/-- Validity of shift-path rows along a componentwise chain of valid
+edges (so rerouted rows stay checker-valid when the diamond's four
+corners are valid and ordered). -/
+theorem shiftPath_valid {a : Edge} {l : List Edge}
+    (ha : Valid a) (hl : ∀ b ∈ l, Valid b)
+    (hchain : ∀ u ∈ a :: l, ∀ v ∈ l, ∀ k, u k ≤ v k) :
+    ∀ r ∈ shiftPath a l, ValidRow r.1 := by
+  induction l generalizing a with
+  | nil => simp [shiftPath]
+  | cons b rest ih =>
+      intro r hr
+      simp only [shiftPath, List.mem_cons] at hr
+      rcases hr with rfl | hr
+      · exact ⟨ha, hchain a (by simp) b (by simp)⟩
+      · exact ih (hl b (by simp))
+          (fun x hx => hl x (List.mem_cons_of_mem b hx))
+          (fun u hu v hv k => hchain u
+            (by rcases List.mem_cons.mp hu with rfl | hu
+                · exact List.mem_cons_of_mem a (by simp)
+                · exact List.mem_cons_of_mem a
+                    (List.mem_cons_of_mem b hu))
+            v (List.mem_cons_of_mem b hv) k) r hr
+
+/-- Pair-star aggregation (Sidon-star shape): arbitrarily many pair
+conflicts may share the single edge `β`; summing their pair rows
+gives `Σ_{c ∈ cs} x_c + |cs| · x_β ≤ |cs|`.  Exact, and already in
+the (P)-cone — an evaluation/compression identity, not a stronger
+LP row (promotion test above). -/
+theorem pair_star {F : Edge → Prop} (hs : Shifted F) (hm : NoThree F)
+    {β : Edge} {cs : List Edge}
+    (h : ∀ c ∈ cs, ∃ α, Valid α ∧ (∀ k, α k ≤ β k)
+      ∧ Apart α β ∧ Apart α c ∧ Apart β c) :
+    (cs.map (ind F)).sum + (cs.length : Int) * ind F β
+      ≤ (cs.length : Int) := by
+  induction cs with
+  | nil => simp
+  | cons c cs ih =>
+      obtain ⟨α, hα, hle, hαβ, hαc, hβc⟩ := h c (by simp)
+      have hpair : ind F c + ind F β ≤ 1 :=
+        pair_valid hs hm hα hle hαβ hαc hβc
+      have ih' : (cs.map (ind F)).sum + (cs.length : Int) * ind F β
+          ≤ (cs.length : Int) :=
+        ih (fun x hx => h x (List.mem_cons_of_mem c hx))
+      simp only [List.map_cons, List.sum_cons]
+      have hlen : (((c :: cs).length : Nat) : Int)
+          = (cs.length : Int) + 1 := by
+        simp [List.length_cons, Int.natCast_add]
+      rw [hlen, Int.add_mul, Int.one_mul]
+      omega
+
+/-- Diamond control: rerouting through the other corner of a concrete
+coordinate diamond preserves coefficients; a broken chain (wrong
+endpoint) does not (falsifier). -/
+theorem ctrl_diamond :
+    Acoef (shiftPath ctrlC [ctrlβ, ctrlβ]) ctrlβ
+      = Acoef (shiftPath ctrlC [ctrlα, ctrlβ]) ctrlβ
+    ∧ Acoef (shiftPath ctrlC [ctrlβ]) ctrlβ
+      ≠ Acoef (shiftPath ctrlC [ctrlα]) ctrlβ := by
+  constructor
+  · exact diamond_acoef _ _ _ _ _
+  · rw [acoef_shiftPath, acoef_shiftPath]
+    simp [pt_self, pt_of_ne (show ctrlβ ≠ ctrlα from by
+      intro hcon
+      have := congrFun hcon 0
+      simp [ctrlβ, ctrlα] at this),
+      pt_of_ne (show ctrlβ ≠ ctrlC from by
+      intro hcon
+      have := congrFun hcon 0
+      simp [ctrlβ, ctrlC] at this)]
+
+
 #print axioms shift_valid
 #print axioms threshold_valid
 #print axioms pair_valid
@@ -939,4 +1451,21 @@ theorem ctrl_alpha_lt_beta {c : Edge} (hc : Valid c) (k : Fin 8) :
 #print axioms ctrl_compSeq_beta
 #print axioms ctrl_canonical_invalid
 #print axioms ctrl_alpha_lt_beta
+#print axioms mem_combos
+#print axioms combos_nodup
+#print axioms mem_allEdges_iff
+#print axioms allEdges_nodup
+#print axioms mem_eEdges_iff
+#print axioms eEdges_nodup
+#print axioms pair_row_support_eEdges
+#print axioms family_bound_concrete
+#print axioms ctrl_tau_mem_all_not_e
+#print axioms ctrl_ctrlC_mem_eEdges
+#print axioms ctrl_invalid_not_mem
+#print axioms acoef_shiftPath
+#print axioms diamond_acoef
+#print axioms diamond_bound_invariant
+#print axioms shiftPath_valid
+#print axioms pair_star
+#print axioms ctrl_diamond
 end ProofAtlas500.MatchingR8Verifier
