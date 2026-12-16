@@ -1,0 +1,68 @@
+name = "Helly3990SixTiles"
+version = "0.1.0"
+defaultTargets = ["Solution"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "Dilation"
+roots = ["Dilation"]
+
+[[lean_lib]]
+name = "Digits"
+roots = ["Digits"]
+
+[[lean_lib]]
+name = "Profile"
+roots = ["Profile"]
+
+[[lean_lib]]
+name = "Branches"
+roots = ["Branches"]
+
+[[lean_lib]]
+name = "Periods"
+roots = ["Periods"]
+
+[[lean_lib]]
+name = "Reverse"
+roots = ["Reverse"]
+
+[[lean_lib]]
+name = "Generator"
+roots = ["Generator"]
+
+[[lean_lib]]
+name = "Cofactor"
+roots = ["Cofactor"]
+
+[[lean_lib]]
+name = "Capacity"
+roots = ["Capacity"]
+
+[[lean_lib]]
+name = "Universal"
+roots = ["Universal"]
+
+[[lean_lib]]
+name = "Attainment"
+roots = ["Attainment"]
+
+[[lean_lib]]
+name = "Spectrum"
+roots = ["Spectrum"]
+
+[[lean_lib]]
+name = "Grid"
+roots = ["Grid"]
+
+[[lean_lib]]
+name = "Solution"
+roots = ["Solution"]
+
+[[lean_lib]]
+name = "Challenge"
+roots = ["Challenge"]

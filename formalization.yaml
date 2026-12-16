@@ -1,0 +1,74 @@
+version: "v0.4"
+project:
+  name: "Six integer tiles of size 3990 defeat the ω(m) Helly bound for a common complement of prescribed least period"
+  description: >-
+    There are six distinct integer tiles of size 3990 such that every five
+    share a tiling complement of least period 3990·3991, but all six do not.
+    Since ω(3990) = 5, the Helly number for common complements of this
+    prescribed least period at size 3990 is at least 6. All six tiles share
+    the ordinary complement 3990ℤ, so this does not bear on the
+    Coven–Meyerowitz T2 conjecture.
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  license: "Apache-2.0"
+classification:
+  arxiv: ["math.CO", "math.NT"]
+  msc2020: ["05B45", "11B75", "68V15"]
+sources:
+  - title: "Six integer tiles defeating the prime-count Helly bound at m = 3990"
+    authors: ["Sven Hardy Benson"]
+    id: "https://github.com/Svyable/500/pull/169"
+    type: "original-proof"
+    relationship: "formalizes"
+    note: "Construction and Lean proof first presented in Svyable/500 PR #169."
+    author_endorsement: "participated"
+  - title: "Tiling the integers with translates of one finite set"
+    authors: ["Ethan M. Coven", "Aaron Meyerowitz"]
+    id: "https://www.sciencedirect.com/science/article/pii/S0021869398976281"
+    type: "paper"
+    relationship: "background"
+    note: "Source of the T2 condition; this result does not address T2."
+    author_endorsement: "not-contacted"
+  - title: "Tilings of integer sets of prime-power cardinality"
+    authors: ["Wenchuan Hu", "Chao Wang", "Erxiao Wang", "Fuhai Zhu"]
+    id: "https://arxiv.org/abs/2611.22849"
+    type: "paper"
+    location: "Theorem 1.1"
+    relationship: "background"
+    note: "Individual period classification for one tile; the family question here is separate."
+    author_endorsement: "not-contacted"
+status:
+  scope: >-
+    Claimed: counterexample (H(3990) ≥ 6 > ω(3990) for common complements of
+    least period 3990·3991). Not claimed: the exact Helly number, minimality
+    of 3990, or anything about T2.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+automation:
+  methods:
+    - method: "agent"
+      models: ["ChatGPT", "Claude"]
+      framework: "Human-directed AI-assisted proof development"
+      tool_setup: "Lean 4.36.0, Mathlib v4.36.0, GitHub Actions, axiom audit, Comparator (paranoid mode)"
+      prompting_notes: "Test whether the prime-count Helly bound for prescribed least periods extends from the shifted family to arbitrary tiles, and formalize the counterexample."
+  notes: "Human-directed AI-assisted proof development and packaging. AI agents materially contributed to the construction, the Lean proofs and the documentation."
+fidelity:
+  divergences: >-
+    Tiles A C means every integer is a + c in exactly one way with a ∈ A and
+    c ∈ C, for an arbitrary C ⊆ ℤ. Fundamental C P means P > 0 and the
+    periods of C are exactly the multiples of P. The bound ω(3990) is stated
+    as (3990 : ℕ).primeFactors.card.
+review:
+  status: "self-assessed"
+  reviewers: ["none"]
+  notes: >-
+    Exact-head build and Comparator replay run in CI. No independent peer
+    review is claimed. No historical priority claim is made.
+alignment:
+  namespace: "Atlas426.Newman.Grid"
+  statements:
+    - source: "counterexample"
+      lean: "Atlas426.Newman.Grid.counterexample"
+      module: "Challenge"
+      status: "proved"
