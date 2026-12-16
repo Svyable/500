@@ -19,6 +19,51 @@ The next flip is a `B ≤ 1` (ideally `B = 0`) other-basin set, a
 radius-nine exchange replay, or a structural argument using the
 disjoint-bad-triple shape.
 
+## Update (Dec 16): no `B ≤ 1` set within deletion radius six
+
+**Verdict: EXACT WALL shrunk, not a solution.** Exhaustively, no
+32-set with at most one bad triple meets `code32` in 26 or more
+words: replacing any `d ≤ 6` words of `code32` by outside words
+leaves `B ≥ 2`. So a `B ≤ 1` other-basin set (the next flip above)
+must differ from `code32` in at least seven words; a `B = 0` code
+must still differ in at least nine (radius-eight exclusion above).
+`T(10) ∈ [31, 40]` is unchanged and no rate claim is made.
+
+Method (`b1_neighborhood.cpp`, computational): for each deletion
+set `D`, `|D| = d`, with retained core `R = code32 \ D`, a
+replacement word `w` in a `B ≤ 1` set must satisfy
+`badPairs w R ≤ 1 - badCount R` — this candidate-pool necessity is
+proved in Lean (`badCount_add_badPairs_le_one_of_mem_append`,
+`badCount_le_one_of_append` in `OtherBasin.lean`, standard axioms),
+and `badCount R ≤ 1` prunes every `D` leaving both bad triples
+intact. The program enumerates each pool exactly by subcube
+enumeration of blocking pairs (cross-checked against brute force
+for three masks) and DFS-checks all choices of `d` pool words with
+exact incremental bad-triple accounting. A planted positive
+control (the 31-set `code32` minus index 9, `B = 1`) is correctly
+reported as having a `B ≤ 1` radius-one replacement, so the search
+can say yes. Results, replayed in `check.sh`:
+
+| d | deletion sets with `badCount R ≤ 1` | pool words total | max pool | DFS nodes | `B ≤ 1` found |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 6 | 0 | 0 | 0 | 0 |
+| 2 | 171 | 56 | 8 | 214 | 0 |
+| 3 | 2,360 | 1,844 | 14 | 5,558 | 0 |
+| 4 | 21,010 | 30,265 | 28 | 86,761 | 0 |
+| 5 | 135,596 | 330,516 | 45 | 1,164,500 | 0 |
+| 6 | 675,962 | 2,701,556 | 72 | 15,967,567 | 0 |
+
+Sharpness at radius one is Lean-certified: replacing `9061` by
+`2257` gives a 32-set meeting `code32` in 31 words with exactly
+`B = 2` (`code32Neighbor_badCount`), so `B ≤ 1` cannot be improved
+to `B ≤ 2` there. Labels: pool-necessity lemmas and the neighbour
+are **PURE** (Lean); the radius-six exclusion is **computational**
+(exhaustive C++, replayed in `check.sh`, not kernel-checked); no
+priority claim. Next flip: radius seven for `B ≤ 1` (same method,
+roughly an order of magnitude more deletion sets), a `B ≤ 1` set
+found by search at distance ≥ 7 from `code32`, or a structural
+argument from the disjoint-bad-triple shape.
+
 ## The witness
 
 ```

@@ -99,6 +99,22 @@ def main():
           and bad_triples([0, 59048]) == [], "tiny codes have B=0")
     guard(rainbow_count(0, 29524, 59048) == 10,
           "all-zero/all-one/all-two triple rainbows everywhere")
+    # B<=1 neighbourhood sharpness: radius-one neighbour with B=2
+    # (9061 -> 2257), so the computational B<=1 exclusion at radius
+    # one cannot be improved to B<=2.  Pool-necessity spot check:
+    # every word of that neighbour outside the retained core has
+    # badPairs <= 2 against the core, and the retained core (code32
+    # minus 9061) still has B=2, so it is pruned for B<=1.
+    neighbor = sorted((set(CODE32) - {9061}) | {2257})
+    guard(len(neighbor) == 32 and len(bad_triples(neighbor)) == 2,
+          "radius-one neighbour has B=2")
+    guard(len(set(neighbor) & set(CODE32)) == 31, "neighbour inter=31")
+    core31 = [w for w in CODE32 if w != 9061]
+    guard(len(bad_triples(core31)) == 2, "core31 retains both bad triples")
+    DIG[2257] = dig(2257)
+    bp = sum(1 for a, b in itertools.combinations(core31, 2)
+             if rainbow_count(2257, a, b) == 0)
+    guard(bp == 0, f"2257 badPairs vs core31 is {bp}, expected 0")
     print("PASS other-basin verify: B=2 disjoint bad triples, inter=5, "
           "core30 trifferent deletion-optimal, B3/B5 rungs, seed controls, "
           "mutant/boundary controls")
