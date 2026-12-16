@@ -12,6 +12,6 @@ Standalone statement and proof snapshot. `e(n, s)` is the largest family of subs
 
 Python checkers for the certificates (`check_e13.py`, `check_e14.py`, `check_e17.py`) stay in Svyable/500 under `novel/`; they are not needed for the Lean proof.
 
-**Replay.** Run `./check.sh`, or by hand: `lake exe cache get`, build the modules one at a time (the `e(17,4)` chunks are memory-heavy), `lake build Solution`, then `lake comparator --paranoid --config=comparator.json`. CI does the same on every push to this branch.
+**Replay.** Run `./check.sh`, or by hand: `lake exe cache get`, build the modules one at a time (the `e(17,4)` chunks are memory-heavy), `lake build Solution`, then `lake comparator --paranoid --config=comparator.json` (`comparator-e13-e14.json` checks the two smaller values alone). The full replay of the `e(17,4)` certificate needs a lot of memory; CI adds swap for it. CI does the same on every push to this branch.
 
 Licence: Apache-2.0 for this snapshot (see `LICENSE`). AI-assisted.

@@ -8,8 +8,17 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 340
     steps:
+      - name: Add swap for the kernel replay
+        run: |
+          sudo swapoff -a || true
+          sudo fallocate -l 28G /mnt/swapfile
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile
+          free -h
+          df -h / /mnt
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -47,5 +56,9 @@ jobs:
           lake build Solution 2>&1 | tee build-Solution.log
           if grep -E 'warning|error' build-Solution.log | grep -v 'designed for use with the module system'; then exit 1; fi
           lake env lean -DwarningAsError=true Solution.lean
-      - name: Compare named statements and replay proofs
-        run: lake comparator --paranoid --config=comparator.json
+      - name: Compare and replay e(13,4) and e(14,4)
+        run: lake comparator --paranoid --config=comparator-e13-e14.json
+      - name: Compare and replay all three statements
+        run: |
+          ( while sleep 300; do date -u; free -m | sed -n 2,3p; done ) &
+          lake comparator --paranoid --config=comparator.json

@@ -10,4 +10,5 @@ for m in Bridge E13 E14 E17Defs E17Valid0 E17Valid1 E17Valid2 E17Valid3 E17Coeff
   if grep -E 'warning|error' "build-$m.log" | grep -v 'designed for use with the module system'; then exit 1; fi
 done
 lake env lean -DwarningAsError=true Solution.lean
+lake comparator --paranoid --config=comparator-e13-e14.json
 lake comparator --paranoid --config=comparator.json
