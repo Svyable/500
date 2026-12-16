@@ -25,6 +25,10 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           git rev-parse HEAD
+      - name: Set up Python 3.12 (scipy wheel for t5_primal.py)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Install pinned Lean
         run: |
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
@@ -42,5 +46,9 @@ jobs:
           grep -F "'KleitmanT5.fiveTriggerCut' depends on axioms:" audit.txt
           python3 check_h.py
           python3 -O check_h.py
+          python3 -m venv /tmp/t5venv
+          /tmp/t5venv/bin/pip install --quiet 'scipy==1.14.1' 'numpy<2.2'
+          /tmp/t5venv/bin/python t5_primal.py
+          /tmp/t5venv/bin/python -O t5_primal.py
           grep -E "depends on axioms|does not depend on any axioms" audit.txt
           if grep -E "depends on axioms" audit.txt | grep -vE '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]'; then exit 1; fi

@@ -62,3 +62,34 @@ no priority claim (`H^k` and margins classical/cited — the Lean
 certification is what is new). Finite rungs `m ≤ 6` are not a
 uniform margin theorem. Next flip: T5 LP separation with a named
 new row kind, or a uniform-in-`m` margin proof `|P| > |H^k|`.
+
+## Update (Dec 16): T5 primal reconstructed, pair stage exact (`t5_primal.py`)
+
+**COMPUTATIONAL (float LP + exact separation oracles; not an upper
+bound, no novelty claim).** The T5 primal artifact was absent in-repo;
+`t5_primal.py` reconstructs it. Exact pair/pair22 separation via
+componentwise-minimal triggers (mono makes `x` antitone, so the
+minimal feasible trigger maximises `x_A` at fixed `B`, `|A|`):
+stage-1 (mono+zero+upper) `76,906` -> pair+pair22 optimum `67,765`,
+gap over `P-small = 63,156` shrinks `13,750 -> 4,609`. Controls:
+`n=17` `8,691 -> 7,723`, `n=18` `11,533 -> 9,412` (the latter matches
+GENERAL-M.md pair+pair22 value exactly); `P` indicator feasible for
+all 247,987 generated rows; row validity re-derived independently;
+mutated-objective and invalid-row falsifiers rejected; passes under
+`python3` and `python3 -O`.
+
+**FALSIFIER / boundary.** The five-trigger clique cut
+(`T5FiveTriggerCut.lean`) has primal sum exactly `1` at the pair-stage
+primal (integral vertex, 67,765 ones): tight, not violated — it
+closes none of the remaining gap by itself. Seeded probe finds 5,149
+distinct violated triple rows at that primal (validity checked), so
+triple separation is the live next stage.
+
+**EXACT WALL.** Triple-stage resolve: adding 2,500 sampled triple
+rows to the 581k-row LP made HiGHS simplex exceed ~100 s/resolve
+(observed); no triple-stage objective claimed. Kill criterion
+unchanged: LP optimum `> 63,156` after exact separation of all row
+kinds kills the bridge as stated; `e(21,4) = 2,078,148` remains
+**CANDIDATE**. Next flip: faster triple separation/resolve (row
+management, IPM, or variable elimination) or an exact integer dual
+for the pair stage.
