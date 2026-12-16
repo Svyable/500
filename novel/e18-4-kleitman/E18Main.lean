@@ -37,68 +37,99 @@ theorem shifted_bound (F : List Nat) (hnd : F.Nodup)
       exact (List.all_eq_true).mp hg r
         (List.mem_flatMap.mpr ⟨p, hpg, hrp⟩)
     rcases List.mem_append.mp hp with hp | hp
-    · exact hmem _ validCheck0_true hp hrp
-    ·       rcases List.mem_append.mp hp with hp | hp
-      · exact hmem _ validCheck1_true hp hrp
-      ·         rcases List.mem_append.mp hp with hp | hp
-        · exact hmem _ validCheck2_true hp hrp
-        ·           rcases List.mem_append.mp hp with hp | hp
-          · exact hmem _ validCheck3_true hp hrp
-          ·             rcases List.mem_append.mp hp with hp | hp
-            · exact hmem _ validCheck4_true hp hrp
-            ·               rcases List.mem_append.mp hp with hp | hp
-              · exact hmem _ validCheck5_true hp hrp
-              ·                 rcases List.mem_append.mp hp with hp | hp
-                · exact hmem _ validCheck6_true hp hrp
-                ·                   rcases List.mem_append.mp hp with hp | hp
-                  · exact hmem _ validCheck7_true hp hrp
-                  ·                     rcases List.mem_append.mp hp with hp | hp
-                    · exact hmem _ validCheck8_true hp hrp
-                    ·                       rcases List.mem_append.mp hp with hp | hp
-                      · exact hmem _ validCheck9_true hp hrp
-                      ·                         rcases List.mem_append.mp hp with hp | hp
-                        · exact hmem _ validCheck10_true hp hrp
-                        ·                           rcases List.mem_append.mp hp with hp | hp
-                          · exact hmem _ validCheck11_true hp hrp
-                          ·                             rcases List.mem_append.mp hp with hp | hp
-                            · exact hmem _ validCheck12_true hp hrp
-                            ·                               rcases List.mem_append.mp hp with hp | hp
-                              · exact hmem _ validCheck13_true hp hrp
-                              ·                                 rcases List.mem_append.mp hp with hp | hp
-                                · exact hmem _ validCheck14_true hp hrp
-                                ·                                   rcases List.mem_append.mp hp with hp | hp
-                                  · exact hmem _ validCheck15_true hp hrp
-                                  ·                                     rcases List.mem_append.mp hp with hp | hp
-                                    · exact hmem _ validCheck16_true hp hrp
-                                    ·                                       rcases List.mem_append.mp hp with hp | hp
-                                      · exact hmem _ validCheck17_true hp hrp
-                                      ·                                         rcases List.mem_append.mp hp with hp | hp
-                                        · exact hmem _ validCheck18_true hp hrp
-                                        ·                                           rcases List.mem_append.mp hp with hp | hp
-                                          · exact hmem _ validCheck19_true hp hrp
-                                          ·                                             rcases List.mem_append.mp hp with hp | hp
-                                            · exact hmem _ validCheck20_true hp hrp
-                                            ·                                               rcases List.mem_append.mp hp with hp | hp
-                                              · exact hmem _ validCheck21_true hp hrp
-                                              ·                                                 rcases List.mem_append.mp hp with hp | hp
-                                                · exact hmem _ validCheck22_true hp hrp
-                                                ·                                                   rcases List.mem_append.mp hp with hp | hp
-                                                  · exact hmem _ validCheck23_true hp hrp
-                                                  ·                                                     rcases List.mem_append.mp hp with hp | hp
-                                                    · exact hmem _ validCheck24_true hp hrp
-                                                    ·                                                       rcases List.mem_append.mp hp with hp | hp
-                                                      · exact hmem _ validCheck25_true hp hrp
-                                                      ·                                                         rcases List.mem_append.mp hp with hp | hp
-                                                        · exact hmem _ validCheck26_true hp hrp
-                                                        ·                                                           rcases List.mem_append.mp hp with hp | hp
-                                                          · exact hmem _ validCheck27_true hp hrp
-                                                          ·                                                             rcases List.mem_append.mp hp with hp | hp
-                                                            · exact hmem _ validCheck28_true hp hrp
-                                                            ·                                                               rcases List.mem_append.mp hp with hp | hp
-                                                              · exact hmem _ validCheck29_true hp hrp
-                                                              ·                                                                 rcases List.mem_append.mp hp with hp | hp
-                                                                · exact hmem _ validCheck30_true hp hrp
-                                                                · exact hmem _ validCheck31_true hp hrp
+    ·
+      rcases List.mem_append.mp hp with hp | hp
+      ·
+        rcases List.mem_append.mp hp with hp | hp
+        ·
+          rcases List.mem_append.mp hp with hp | hp
+          ·
+            rcases List.mem_append.mp hp with hp | hp
+            ·
+              rcases List.mem_append.mp hp with hp | hp
+              ·
+                rcases List.mem_append.mp hp with hp | hp
+                ·
+                  rcases List.mem_append.mp hp with hp | hp
+                  ·
+                    rcases List.mem_append.mp hp with hp | hp
+                    ·
+                      rcases List.mem_append.mp hp with hp | hp
+                      ·
+                        rcases List.mem_append.mp hp with hp | hp
+                        ·
+                          rcases List.mem_append.mp hp with hp | hp
+                          ·
+                            rcases List.mem_append.mp hp with hp | hp
+                            ·
+                              rcases List.mem_append.mp hp with hp | hp
+                              ·
+                                rcases List.mem_append.mp hp with hp | hp
+                                ·
+                                  rcases List.mem_append.mp hp with hp | hp
+                                  ·
+                                    rcases List.mem_append.mp hp with hp | hp
+                                    ·
+                                      rcases List.mem_append.mp hp with hp | hp
+                                      ·
+                                        rcases List.mem_append.mp hp with hp | hp
+                                        ·
+                                          rcases List.mem_append.mp hp with hp | hp
+                                          ·
+                                            rcases List.mem_append.mp hp with hp | hp
+                                            ·
+                                              rcases List.mem_append.mp hp with hp | hp
+                                              ·
+                                                rcases List.mem_append.mp hp with hp | hp
+                                                ·
+                                                  rcases List.mem_append.mp hp with hp | hp
+                                                  ·
+                                                    rcases List.mem_append.mp hp with hp | hp
+                                                    ·
+                                                      rcases List.mem_append.mp hp with hp | hp
+                                                      ·
+                                                        rcases List.mem_append.mp hp with hp | hp
+                                                        ·
+                                                          rcases List.mem_append.mp hp with hp | hp
+                                                          ·
+                                                            rcases List.mem_append.mp hp with hp | hp
+                                                            ·
+                                                              rcases List.mem_append.mp hp with hp | hp
+                                                              ·
+                                                                rcases List.mem_append.mp hp with hp | hp
+                                                                ·
+                                                                  exact hmem _ validCheck0_true hp hrp
+                                                                · exact hmem _ validCheck1_true hp hrp
+                                                              · exact hmem _ validCheck2_true hp hrp
+                                                            · exact hmem _ validCheck3_true hp hrp
+                                                          · exact hmem _ validCheck4_true hp hrp
+                                                        · exact hmem _ validCheck5_true hp hrp
+                                                      · exact hmem _ validCheck6_true hp hrp
+                                                    · exact hmem _ validCheck7_true hp hrp
+                                                  · exact hmem _ validCheck8_true hp hrp
+                                                · exact hmem _ validCheck9_true hp hrp
+                                              · exact hmem _ validCheck10_true hp hrp
+                                            · exact hmem _ validCheck11_true hp hrp
+                                          · exact hmem _ validCheck12_true hp hrp
+                                        · exact hmem _ validCheck13_true hp hrp
+                                      · exact hmem _ validCheck14_true hp hrp
+                                    · exact hmem _ validCheck15_true hp hrp
+                                  · exact hmem _ validCheck16_true hp hrp
+                                · exact hmem _ validCheck17_true hp hrp
+                              · exact hmem _ validCheck18_true hp hrp
+                            · exact hmem _ validCheck19_true hp hrp
+                          · exact hmem _ validCheck20_true hp hrp
+                        · exact hmem _ validCheck21_true hp hrp
+                      · exact hmem _ validCheck22_true hp hrp
+                    · exact hmem _ validCheck23_true hp hrp
+                  · exact hmem _ validCheck24_true hp hrp
+                · exact hmem _ validCheck25_true hp hrp
+              · exact hmem _ validCheck26_true hp hrp
+            · exact hmem _ validCheck27_true hp hrp
+          · exact hmem _ validCheck28_true hp hrp
+        · exact hmem _ validCheck29_true hp hrp
+      · exact hmem _ validCheck30_true hp hrp
+    · exact hmem _ validCheck31_true hp hrp
   have hcoeff : ∀ m ∈ smallMasks, (1000 : Int) ≤ coeffOf m := by
     intro m hm
     have hm' := mem_smallMasks hm
