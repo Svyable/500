@@ -34,10 +34,12 @@ jobs:
         run: |
           set -euo pipefail
           cd novel/kleitman-general-m
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' GeneralP.lean HCompetitors.lean; then exit 1; fi
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' GeneralP.lean HCompetitors.lean T5FiveTriggerCut.lean; then exit 1; fi
           lean +leanprover/lean4:v4.36.0 --version
           lean +leanprover/lean4:v4.36.0 -DwarningAsError=true GeneralP.lean | tee audit.txt
           lean +leanprover/lean4:v4.36.0 -DwarningAsError=true HCompetitors.lean | tee -a audit.txt
+          lean +leanprover/lean4:v4.36.0 -DwarningAsError=true T5FiveTriggerCut.lean | tee -a audit.txt
+          grep -F "'KleitmanT5.fiveTriggerCut' depends on axioms:" audit.txt
           python3 check_h.py
           python3 -O check_h.py
           grep -E "depends on axioms|does not depend on any axioms" audit.txt
