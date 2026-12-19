@@ -1,0 +1,62 @@
+name: Replay Atlas rainbow certificates
+on:
+  pull_request:
+    paths:
+      - 'novel/atlas-rainbow-decomposition/**'
+      - '.github/workflows/atlas-rainbow-replay.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Install pinned Lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=v4.33.1
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o lean.tar.zst \
+            "https://github.com/leanprover/lean4/releases/download/$version/lean-${version#v}-linux.tar.zst"
+          tar --zstd -xf lean.tar.zst
+          printf '%s\n' "$RUNNER_TEMP/lean-${version#v}-linux/bin" >> "$GITHUB_PATH"
+      - name: Replay Rainbow, independently check its module and audit eight declarations
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          lean --version
+          cd novel/atlas-rainbow-decomposition
+          lean -DwarningAsError=true -o Rainbow.olean Rainbow.lean | tee "$RUNNER_TEMP/rainbow.log"
+          LEAN_PATH=. leanchecker -v Rainbow
+          python3 - "$RUNNER_TEMP/rainbow.log" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          expected = {
+              "exactNext_complete", "cover_of_replay", "k6_catalogue_closed",
+              "k6_missing_leaf_rejected", "k10_cycle_control", "k10_two_cycles_control",
+              "deleted_edge_rejected", "k6",
+          }
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          seen = set()
+          for name, raw in re.findall(
+              r"'Rainbow\.([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",
+              Path(sys.argv[1]).read_text(),
+          ):
+              axioms = {x.strip() for x in raw.split(",") if x.strip()}
+              if name in seen or axioms - allowed:
+                  sys.exit(f"unexpected audit for {name}: {sorted(axioms)}")
+              seen.add(name)
+          if seen != expected:
+              sys.exit(f"missing or extra declarations: {sorted(seen ^ expected)}")
+          print("ATLAS_RAINBOW_REPLAY_PASS")
+          PY
