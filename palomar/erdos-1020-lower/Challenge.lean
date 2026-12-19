@@ -15,11 +15,31 @@ limitations under the License.
 -/
 module
 
-public import Definitions
+public import Mathlib
 
 @[expose] public section
 
+namespace Finset
+
+variable {V : Type*} [DecidableEq V]
+
+def HasHypergraphMatching (H : Finset (Finset V)) (k : ℕ) : Prop :=
+  ∃ M ⊆ H, M.card = k ∧ (M : Set (Finset V)).Pairwise Disjoint
+
+end Finset
+
+namespace Hypergraph
+
+open scoped Classical in
+noncomputable 
+
+
+end Hypergraph
+
 namespace Erdos1020
+
+noncomputable def f (n r k : ℕ) : ℕ :=
+  Hypergraph.extremalNumber n r fun H ↦ ¬ H.HasHypergraphMatching k
 
 theorem erdos_1020.variants.lower_bound (r n k : ℕ) (hr : 0 < r) (hk : 0 < k)
     (hrk : r * k - 1 ≤ n) :
