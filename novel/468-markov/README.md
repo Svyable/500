@@ -94,7 +94,7 @@ numerators occur in both steps.
 ### Checks and limitations
 
 * `instanceCoupled` proves the pair at 48928105 is (433,37666), including
-  kernel-checked primality. Run `bash check.sh` for all nine modules.
+  kernel-checked primality. Run `bash check.sh` for all ten modules.
 * `coverage_limit` checks (1,10946,28657) and proves no eligible choice of
   powers passes this size test. This is a limitation of the criterion.
   It gives no pair of distinct triples.
@@ -289,4 +289,61 @@ first-hit uniqueness implication remains open here.
 The two norm equations and power-bound strategy follow the
 [written derivation crediting Webster Heffern](https://itsdavis.com/solved-conjectures/results/markov-uniqueness/power-bounds/).
 The stronger exponent in that source is outside this formalization.
-Run `bash check.sh` to replay all nine modules and the negative controls.
+Run `bash check.sh` to replay all ten modules and the negative controls.
+
+## Exact compatibility of the two norms
+
+`Glue.lean` gives the converse with explicit compatibility tests.
+For m ≥ 2 the following are equivalent by `paired_iff_collision` and
+`paired_iff_two_pass`.
+
+* Two distinct positive sorted Markov triples have maximum m.
+* Two distinct root classes pass the first-hit test at m.
+* The following two norm equations have **aligned** solutions.
+
+Take positive integers A,B,x,y,z,w with AB=m². Write
+N(x,y)=x²+y²+3mxy. Require N(x,y)=B² and N(z,w)=A².
+Set U=Ax, V=Ay, X=Bz, W=Bw, F=V+X and G=W+U.
+Compute
+
+    Δ = 9m²−4
+    p = (3mF+2G)/Δ
+    q = (3mG+2F)/Δ.
+
+Require exact integral division, 0 < p ≤ q, q+X ≤ mp and p invertible
+modulo m². Lean checks exactness by substituting the integer quotients
+in 3mp−2q=F and 3mq−2p=G. The tests do not quantify over Markov triples.
+
+### Why these checks suffice
+
+Put r=q+X and s=p+U. The difference of the unscaled norms is
+Δ(ps−qr), so equality forces ps=qr. Factor the positive integral matrix
+as p=ac, q=ad, r=bc, s=bd by taking out the gcd of its first row.
+Ordering gives a ≤ b, c ≤ d and a*d < b*c. Initially b ≤ ma and d ≤ mc.
+
+Let E=3mab−a²−b² and T=3mcd−c²−d². The first norm gives ET=m⁴.
+The key is to keep the divisibility m² | XV supplied by the original
+factorization. For R=pU+rV and S=pU+qV we have
+
+    R = c²E,   S = a²T,   RS = p²m⁴,   R−S = XV.
+
+Thus m² divides R and S. Indeed R/m² and S/m² differ by an integer
+and their product is an integer. Reducing the first fraction forces its
+denominator to divide its coprime numerator squared. Since p=ac is a
+unit modulo m², E and T are multiples of m². Both are positive by the
+initial bounds. Their product forces E=T=m², which tightens the bounds
+to b,d ≤ m.
+
+### Why the tests are necessary
+
+Order distinct triples by a<c. Then d<b. Compute U=bd−ac, V=3mac−bc−ad,
+X=bc−ad and W=3mad−ac−bd. They are positive, and UX=m²(ab−cd).
+Split m²=AB with A dividing U and B dividing X. The identities
+aV=(b−3ma)U+m²d and aW=(b−3ma)X+m²c give A dividing V and B dividing W.
+The inverse formulas recover ac and ad exactly. Conversely the formulas
+above explain why independent solutions without alignment do not suffice
+for this proof.
+
+The repeated triple (1,2,5) has both unscaled norms equal to 625 but
+X=0. The audit checks this diagonal case and rejects a weakened ordering.
+The open step is to exclude aligned solutions for every m ≥ 2.

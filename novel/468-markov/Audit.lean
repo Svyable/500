@@ -1,6 +1,7 @@
 import Realize
 import First
 import Gap
+import Glue
 
 open Markov
 
@@ -282,3 +283,37 @@ example {m : Nat} {t u : Int} (hm : 2 ≤ m) (pt : Pass m t) (pu : Pass m u)
 #print axioms gap_example_two
 #print axioms gap_roots
 #print axioms Markov.pass_spacing
+
+-- Expand the two norm equations, scaling, inverse coordinates and ordering
+-- independently of the definitions used by the proof.
+example {m : Nat} (hm : 2 ≤ m) :
+    (∃ A B x y z w : Int, 0 < A ∧ 0 < B ∧ A*B=(m:Int)*m ∧
+      0 < x ∧ 0 < y ∧ 0 < z ∧ 0 < w ∧
+      x*x+y*y+3*m*x*y=B*B ∧ z*z+w*w+3*m*z*w=A*A ∧
+      let f := A*y+B*z
+      let g := B*w+A*x
+      let p := (3*m*f+2*g)/(9*(m:Int)*m-4)
+      let q := (3*m*g+2*f)/(9*(m:Int)*m-4)
+      0 < p ∧ p ≤ q ∧ q+B*z ≤ m*p ∧
+      3*m*p-2*q=f ∧ 3*m*q-2*p=g ∧
+      ∃ i j : Int, i*p+j*((m:Int)*m)=1) ↔
+    (∃ a b c d : Nat,
+      (0 < a ∧ a ≤ b ∧ b ≤ m ∧ a*a+b*b+m*m=3*m*a*b) ∧
+      (0 < c ∧ c ≤ d ∧ d ≤ m ∧ c*c+d*d+m*m=3*m*c*d) ∧
+      ¬(a=c ∧ b=d)) := paired_iff_collision hm
+
+-- Repeating (1,2,5) preserves the norms and cross divisibility.
+-- The strict orientation is essential.
+theorem diagonal_control :
+    N 5 3 11 = 625 ∧ N 5 0 25 = 625 ∧ (25:Int) ∣ 0*11 ∧ ¬Joint 5 1 2 2 4 := by
+  refine ⟨by unfold N; decide,by unfold N; decide,by decide,?_⟩
+  intro h
+  exact Nat.lt_irrefl 2 h.gap
+
+#print axioms Markov.det_forced
+#print axioms Markov.recover
+#print axioms Markov.joint_iff
+#print axioms Markov.assemble
+#print axioms Markov.paired_iff_collision
+#print axioms Markov.paired_iff_two_pass
+#print axioms diagonal_control
