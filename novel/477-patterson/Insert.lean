@@ -21,8 +21,8 @@ theorem branch {a n i d : Nat} (hd : d<n) :
     Nat.mod_eq_of_lt hd]
   split <;> omega
 
-theorem insert {a t k n c : Nat} {p : Lab} (hn : 0<n) (o : Outer a t k n c p) :
-    ∃ f, Grace a (t+k) n f ∧ ∀ x, x≤a+t*n → f x=p x := by
+theorem insertWithBlocks {a t k n c : Nat} {p : Lab} (hn : 0<n) (o : Outer a t k n c p) :
+    ∃ g, c+1+g 0=p 0+n ∧ Grace a (t+k) n (pack (a+t*n) n p (blocks k n c (p 0) g)) := by
   obtain ⟨lr,ur⟩ := o.fit
   obtain ⟨g,hg,e⟩ := prescribe (n-1) (p 0+n-(c+1)) (by omega)
   let b := blocks k n c (p 0) g
@@ -55,7 +55,8 @@ theorem insert {a t k n c : Nat} {p : Lab} (hn : 0<n) (o : Outer a t k n c p) :
     exact atEdge hd (fan.root i hi)
   have pv (x) (hx : x≤A) : p x≤c ∨ (c+k*n<p x ∧ p x≤A+k*n) := o.range x hx
   have pw (x) (px : 0<x) (hx : x≤A) := o.large x px hx
-  refine ⟨f,?_,node⟩
+  refine ⟨g,seam,?_⟩
+  change Grace a (t+k) n f
   constructor
   · intro x hx
     by_cases s : x≤A
@@ -95,3 +96,8 @@ theorem insert {a t k n c : Nat} {p : Lab} (hn : 0<n) (o : Outer a t k n c p) :
     rw [(block j e hj he).2] at eq
     obtain ⟨rfl,rfl⟩ := fan.diffs i j d e hi hj hd he eq
     rfl
+
+theorem insert {a t k n c : Nat} {p : Lab} (hn : 0<n) (o : Outer a t k n c p) :
+    ∃ f, Grace a (t+k) n f ∧ ∀ x, x≤a+t*n → f x=p x := by
+  obtain ⟨g,_,h⟩ := insertWithBlocks hn o
+  exact ⟨_,h,fun x hx => by simp [pack,hx]⟩

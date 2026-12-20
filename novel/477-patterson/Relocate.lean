@@ -78,10 +78,10 @@ theorem shiftEdge (xs ys : List Nat) (a i : Nat) (ha : 0<a) (pi : 0<i)
     unfold shift; repeat' split
     all_goals omega
 
-theorem relocate {xs ys : List Nat} {a d : Nat}
+theorem moveTo {xs ys : List Nat} {a d : Nat}
     (start : ∀ t, t ∈ xs → 0<t) (tail : ∀ t, t ∈ ys → 0<t)
-    (pa : 0<a) (hd : d≤a) (h : ∃ f, Graceful (a::(xs++ys)) f ∧ f d=0) :
-    ∃ f, Graceful (xs++a::ys) f ∧ f (if d=0 then 0 else xs.sum+d)=0 := by
+    (pa : 0<a) (h : ∃ f, Graceful (a::(xs++ys)) f ∧ f (shift a xs.sum d)=0) :
+    ∃ f, Graceful (xs++a::ys) f ∧ f d=0 := by
   obtain ⟨f,⟨b,u,w⟩,z⟩ := h
   let P := shift a xs.sum
   have eq : (xs++a::ys).sum=(a::(xs++ys)).sum := by
@@ -106,7 +106,14 @@ theorem relocate {xs ys : List Nat} {a d : Nat}
   · intro i j pi pj hi hj e
     rw [wt i pi hi,wt j pj hj] at e
     exact inj i j (w _ _ ((le i hi).2 pi) ((le j hj).2 pj) (le i hi).1 (le j hj).1 e)
-  · have t : P (if d=0 then 0 else xs.sum+d)=d := by
-      unfold P shift; repeat' split
-      all_goals omega
-    exact (congrArg f t).trans z
+  · exact z
+
+theorem relocate {xs ys : List Nat} {a d : Nat}
+    (start : ∀ t, t ∈ xs → 0<t) (tail : ∀ t, t ∈ ys → 0<t)
+    (pa : 0<a) (hd : d≤a) (h : ∃ f, Graceful (a::(xs++ys)) f ∧ f d=0) :
+    ∃ f, Graceful (xs++a::ys) f ∧ f (if d=0 then 0 else xs.sum+d)=0 := by
+  apply moveTo start tail pa
+  rw [show shift a xs.sum (if d=0 then 0 else xs.sum+d)=d by
+    unfold shift; repeat' split
+    all_goals omega]
+  exact h

@@ -18,9 +18,10 @@ theorem bridge {a n : Nat} (g : Lab) (x : Nat) (px : 0<x) (hx : x≤a+n) :
     simp only [parent,l,↓reduceIte,e]; split <;> unfold pos <;> split <;> omega
   rw [weight,r]; simp only [step,wt,pos,l,↓reduceIte,show x-1+1=x by omega]; rfl
 
-theorem fromPathFit {a k n x : Nat} (hn : 0<n) (hx : x≤a+n) {g : Seq}
+theorem pathSeed {a k n x : Nat} (hn : 0<n) (hx : x≤a+n) {g : Seq}
     (h : Alpha (a+n) g) (z : g (pos a x)=0)
-    (fit : cap (a+n) a < g a+n) : Hit a (1+k) n x := by
+    (fit : cap (a+n) a < g a+n) : ∃ c f, Outer a 1 k n c f ∧
+      (f x=0 ∨ f x=a+(1+k)*n) := by
   let L := a+n
   let N := a+(1+k)*n
   have total : N=L+k*n := by simp [N,L,Nat.add_mul,Nat.add_assoc]
@@ -75,13 +76,19 @@ theorem fromPathFit {a k n x : Nat} (hn : 0<n) (hx : x≤a+n) {g : Seq}
       have u := h.diff (step a i) (step a j) (by unfold step; split <;> omega)
         (by unfold step; split <;> omega) (by omega)
       unfold step at u; split at u <;> split at u <;> omega
+  have extreme : p x=0 ∨ p x=N := by unfold p expand; split <;> omega
+  exact ⟨_,_,o,by change f x=0 ∨ f x=N; unfold f; split <;> omega⟩
+
+theorem fromPathFit {a k n x : Nat} (hn : 0<n) (hx : x≤a+n) {g : Seq}
+    (h : Alpha (a+n) g) (z : g (pos a x)=0)
+    (fit : cap (a+n) a < g a+n) : Hit a (1+k) n x := by
+  obtain ⟨c,f,o,z'⟩ := pathSeed (k:=k) hn hx h z fit
   obtain ⟨l,b,t⟩ := insert (by omega) o
   have e := t x (by simpa using hx)
-  have extreme : p x=0 ∨ p x=N := by unfold p expand; split <;> omega
-  have endpt : l x=0 ∨ l x=N := by unfold f at e; split at e <;> omega
+  have endpt : l x=0 ∨ l x=a+(1+k)*n := e.symm ▸ z'
   rcases endpt with lo|hi
   · exact ⟨_,b,lo⟩
-  · exact ⟨_,b.complement,by simp [hi,N]⟩
+  · exact ⟨_,b.complement,by simp [hi]⟩
 
 theorem fromPath {a k n x : Nat} (hn : 0<n) (hx : x≤a+n) {g : Seq}
     (h : Alpha (a+n) g) (z : g (pos a x)=0)
