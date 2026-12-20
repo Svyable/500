@@ -1,0 +1,22 @@
+name: Lonely Runner exact spectrum
+on:
+  push:
+    paths:
+      - 'novel/407-lonely-runner/**'
+      - '.github/workflows/runner-spectrum.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: novel/407-lonely-runner
+    steps:
+      - uses: actions/checkout@v4
+      - run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - run: |
+          curl -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: lake exe cache get
+      - run: lake env bash check.sh
