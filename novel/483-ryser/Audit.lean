@@ -1,3 +1,4 @@
+import Bridge
 import Seven
 import Small
 import Neutral
@@ -78,3 +79,25 @@ example : Repair five id 3 := sharp_five.1
 #print axioms Ryser.Exchange.seven_cover
 #print axioms Ryser.Exchange.hard_repair
 #print axioms Ryser.Exchange.seven_repair
+
+example (L : Square 7) (p t : Order 7) (lat : Latin L) (v : Valid p)
+    (tr : Transversal L (cols t)) (one : (holes L p).length = 1) :
+    ∃ moves : List (Fin 7 × Fin 7), moves.length ≤ 8 ∧
+      Transversal L (cols (follow p moves)) ∧
+      ∀ a : Nat, Valid (follow p (moves.take a)) ∧
+        (holes L (follow p (moves.take a))).length ≤ 2 :=
+  (seven_bridge lat v tr one).path
+
+example : (diff stall goal7).length = 6 ∧ Blocked hard stall goal7 ∧
+    Repair hard stall 4 :=
+  ⟨sharp_block.2.2.2.2.1,sharp_block.2.2.2.2.2.1,stall_repair⟩
+#print axioms Ryser.Exchange.spare_install
+#print axioms Ryser.Exchange.spare_seven
+#print axioms Ryser.Exchange.singleton_barrier
+#print axioms Ryser.Exchange.triple_seven
+#print axioms Ryser.Exchange.minimum_distance
+#print axioms Ryser.Exchange.sharp_block
+#print axioms Ryser.Exchange.plateau
+#print axioms Ryser.Exchange.stall_repair
+#print axioms Ryser.Exchange.six_bridge
+#print axioms Ryser.Exchange.seven_bridge

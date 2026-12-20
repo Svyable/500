@@ -176,3 +176,84 @@ its normalization argument are outside the Lean proof.
 Run `bash check.sh` here with Lean 4.36.0, Python 3 and a C++17 compiler.
 The checks include kernel replay, statement checks, the axiom audit, and
 an additional negative control lowering the three-swap witness to two.
+
+## Duplicate symbols and a sharp failure of strict descent
+
+`seven_bridge` assumes an order-seven Latin square, any transversal and
+any valid one-hole start. It proves repair in **at most eight swaps**.
+There is no initial agreement hypothesis. The result can finish at a
+different transversal. `six_bridge` allows two initial holes and at most
+six disagreements in order seven, with seven swaps available.
+
+The existence of the supplied transversal is a genuine premise. The
+previous C++ enumeration remains separate. Neither unrestricted repair
+nor unrestricted Ryser follows from this result.
+
+### What breaks at six
+
+`minimum_distance` proves in all orders that a nonterminal state with
+at most two holes and no legal strict improvement toward a chosen
+transversal must have two holes and at least six disagreements.
+`sharp_block` attains both bounds on the odd Latin square `hard`.
+No single swap finishes, even at another transversal. The example
+is minimal in disagreement count and in odd order for this rule.
+
+The following path in `plateau` starts with one hole and ends at
+`goal7`. Row indices start at zero.
+
+| Swap | Disagreements | Holes |
+| --- | ---: | ---: |
+| Start | 7 | 1 |
+| 1,5 | 6 | 2 |
+| 4,6 | 6 | 2 |
+| 0,6 | 4 | 1 |
+| 2,4 | 2 | 2 |
+| 3,5 | 0 | 0 |
+
+The second move keeps the same distance. Strict descent fails, but the
+two-hole budget survives. The example does not rule out a better first move.
+
+### Why the order-seven bridge works
+
+Assume a failure with seven swaps available and distance at most six.
+At distance five or less the earlier proof already finishes. A legal
+strict improvement would also finish within budget. Both direct
+installations of missing symbols must therefore be blocked.
+
+1. Each endpoint of a blocked installation carries a singleton symbol.
+   With a second copy available, adding the missing symbol compensates
+   for the loss. The two installations use at least three different
+   rows, since swapping a common pair would install both holes.
+2. Choose two disagreement rows whose deletion leaves all five present
+   symbols represented. This is possible by discarding repeated copies
+   twice, retaining the unique agreed row each time.
+3. Exchanging these free rows is legal. If it does not lead to a repair,
+   the same holes and same disagreements remain. The three singleton
+   rows above must still be singletons. Otherwise a previously blocked
+   installation would now work. Thus the two holes and three protected
+   symbols leave only two symbols available for the free rows, before
+   and after exchanging them.
+4. Latin row and column uniqueness forbid either crossed cell from using
+   either removed symbol. Hence the free pair starts equal and switches
+   to the other symbol. A free row cannot have two possible free partners,
+   since the two crossed cells in its row would then be equal. The
+   surviving third copy of the pair's symbol must consequently be on the
+   unique agreed row. Repeat after the exchange. That same agreed cell
+   would have to carry the other symbol, a contradiction.
+
+The proof tracks the remaining swap allowance explicitly. A direct
+improvement followed by the old descent needs five swaps. Two additional
+exchanges suffice for the contradiction, and the initial one-hole move
+costs at most one more.
+
+### Results independent of order
+
+`spare_install` proves that installing a missing target symbol at a pair
+touching a duplicate cannot increase the hole count. `spare_seven`
+therefore reaches a transversal in six swaps from distance at most seven
+with one hole and such a pair. `triple_seven` also allows the repeated
+symbol on a third row immediately before or after the pair in the target
+column permutation. Installing two target cells disturbs just three rows,
+one with a repeated symbol, so at most two holes remain. These hypotheses
+are sufficient conditions. More than two symbols can remain available in
+the counting argument at larger orders.

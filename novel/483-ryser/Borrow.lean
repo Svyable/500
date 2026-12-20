@@ -17,10 +17,10 @@ private theorem hit {f : Order n} (v : Valid f) (s : Fin n) : ∃ i, f i = s := 
   obtain ⟨i, _, e⟩ := List.mem_map.mp (v.symm.subset (List.mem_finRange s))
   exact ⟨i,e⟩
 
-private theorem present (L : Square n) (p : Order n) (i : Fin n) :
+theorem present (L : Square n) (p : Order n) (i : Fin n) :
     sym L p i ∈ diag L p := List.mem_map.mpr ⟨i,List.mem_finRange i,rfl⟩
 
-private theorem hdnd (L : Square n) (p : Order n) : (holes L p).Nodup :=
+theorem hdnd (L : Square n) (p : Order n) : (holes L p).Nodup :=
   (List.nodup_finRange _).filter _
 
 structure Fix (L : Square n) (p t : Order n) (s i j : Fin n) : Prop where
@@ -31,7 +31,7 @@ structure Fix (L : Square n) (p t : Order n) (s i j : Fin n) : Prop where
   left : i ∈ diff p t
   right : j ∈ diff p t
 
-private theorem chooseFix (v : Valid p) (tr : Transversal L (cols t)) {s}
+theorem chooseFix (v : Valid p) (tr : Transversal L (cols t)) {s}
     (m : s ∈ holes L p) : ∃ i j, Fix L p t s i j := by
   obtain ⟨vt,ht⟩ := diag_perm.mp tr
   obtain ⟨i,e⟩ := hit (f := sym L t) ht s
@@ -47,7 +47,7 @@ private theorem chooseFix (v : Valid p) (tr : Transversal L (cols t)) {s}
 
 variable {s u i j k l : Fin n}
 
-private theorem less (a : i ∈ diff p t) (b : j ∈ diff p t) (e : p j = t i) :
+theorem less (a : i ∈ diff p t) (b : j ∈ diff p t) (e : p j = t i) :
     (diff (swap p i j) t).length < (diff p t).length := by
   have nd : (i :: diff (swap p i j) t).Nodup := by
     rw [List.nodup_cons]
@@ -70,7 +70,7 @@ private theorem extra {xs ys : List (Fin n)} (nd : xs.Nodup) (lt : ys.length < x
   exact Nat.not_le_of_gt lt (nd.length_le_of_subset
     (fun x hx => Classical.byContradiction (fun e => h ⟨x,hx,e⟩)))
 
-private theorem Fix.loss (f : Fix L p t s i j) {a}
+theorem Fix.loss (f : Fix L p t s i j) {a}
     (m : a ∈ holes L (swap p i j)) :
     (a ∈ holes L p ∧ a ≠ s) ∨ a = sym L p i ∨ a = sym L p j := by
   have miss := mem_holes.mp m
@@ -86,7 +86,7 @@ private theorem Fix.loss (f : Fix L p t s i j) {a}
     rw [eq, ← f.label]
     simpa [sym,swap,f.src] using present L (swap p i j) i
 
-private theorem Fix.first (f : Fix L p t s i j) (one : holes L p = [s]) :
+theorem Fix.first (f : Fix L p t s i j) (one : holes L p = [s]) :
     (holes L (swap p i j)).length ≤ 2 := by
   apply (hdnd L _).length_le_of_subset (l₂ := [sym L p i, sym L p j])
   intro a ha
@@ -96,7 +96,7 @@ private theorem Fix.first (f : Fix L p t s i j) (one : holes L p = [s]) :
 
 /-- If installing a missing target symbol fails, both old symbols and
     the other hole are absent afterwards. -/
-private theorem Fix.blocked (f : Fix L p t s i j)
+theorem Fix.blocked (f : Fix L p t s i j)
     (pair : ∀ a, a ∈ holes L p ↔ a = s ∨ a = u)
     (bad : ¬ (holes L (swap p i j)).length ≤ 2) :
     u ∈ holes L (swap p i j) ∧ sym L p i ∈ holes L (swap p i j) ∧
@@ -261,7 +261,7 @@ theorem detour (v : Valid p) (near : (diff p t).length ≤ 5) (tr : Transversal 
     (by simp [List.cons_subset,dx,dy,f.right,g.right,donor x a dx ea,donor y d dy ed])
   omega
 
-private theorem advance (v : Valid p) (tr : Transversal L (cols t))
+theorem advance (v : Valid p) (tr : Transversal L (cols t))
     (cap : (holes L p).length ≤ 2) (nz : (holes L p).length ≠ 0)
     (near : (diff p t).length ≤ 5 ∨ (holes L p).length = 1) :
     ∃ i j, i ≠ j ∧ (holes L (swap p i j)).length ≤ 2 ∧
