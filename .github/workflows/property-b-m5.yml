@@ -23,6 +23,21 @@ jobs:
       - name: Kernel check and axiom audit
         working-directory: novel/property-b-m5
         run: bash check.sh
+      - name: Kernel check and axiom audit for TemplateReduction.lean
+        working-directory: novel/property-b-m5
+        run: |
+          set -euo pipefail
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant)[[:space:]]' TemplateReduction.lean; then exit 1; fi
+          lean -DwarningAsError=true TemplateReduction.lean | tee template-audit.log
+          python3 - <<'PY'
+          import pathlib, re
+          expected = {'testBit_maskOfPred', 'template_not_twoColorable_iff', 'exists_family_le_six', 'template_50_wall'}
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          rows = re.findall(r"'ProofAtlas500\.PropertyB\.Template\.([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path("template-audit.log").read_text(), flags=re.S)
+          assert len(rows) == len(expected) and {x for x, _ in rows} == expected, rows
+          assert all({x.strip() for x in ax.split(',') if x.strip()} <= allowed for _, ax in rows), rows
+          print("TEMPLATE_REDUCTION_AUDIT_PASS", len(rows))
+          PY
       - name: Replay the block search (finite evidence, not part of the Lean result)
         working-directory: novel/property-b-m5
         run: |
