@@ -65,7 +65,7 @@ theorem indexInj {a p n K x y : Nat} {mode} (hn : 0<n)
     cases mode
     · simp
     simp only [true_and]
-    unfold coord at same
+    simp only [coord,↓reduceIte] at same
     repeat' split at same
     all_goals omega
   have sameSlot : u=v := by
@@ -75,7 +75,7 @@ theorem indexInj {a p n K x y : Nat} {mode} (hn : 0<n)
     · exact socketInj h
     exact slotInj h
   subst v
-  unfold coord at eq; repeat' split at eq
+  unfold coord at same; repeat' split at same
   all_goals omega
 
 theorem carry {a p k n c r : Nat} {g f : Lab} (hn : 0<n) (root : f 0=r) (s : c+1+g 0=r+n)
