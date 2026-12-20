@@ -55,5 +55,9 @@ Only the scalar ternary and binary identities are checked by decision.
 This is a finite product group analogue of [Grid](../426-period-spectrum/Grid.lean).
 The repeated prime factors here do not give a cyclic group.
 There is no inference to the integer least-period Helly number or to T2.
-A transfer to pairwise coprime coordinates remains open in this file.
+See [the integer proof](Integer.md) for the cyclic construction using dilation.
+Its graph criterion is formalized below the product theorem. The general
+integer transport remains a written argument. The exact replay in replay.cpp
+checks every constructed complement against every tile at sizes 390 and
+3990. The diagonal controls concern only those complements.
 No priority claim.

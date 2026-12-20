@@ -27,12 +27,14 @@ jobs:
           export ELAN_TOOLCHAIN=leanprover/lean4:v4.36.0
           export LEAN_PATH="$PWD"
           if grep -nE '\b(sorry|admit|axiom|native_decide|sorryAx|unsafe|implemented_by)\b' Rectangle.lean; then exit 1; fi
+          g++ -Wall -Werror -O3 replay.cpp -o replay
+          ./replay
           lean -DwarningAsError=true -o Rectangle.olean Rectangle.lean | tee audit
           python3 - <<'PY'
           import re
-          names=set('obstruction aperiodic deletion classification distinct cancel'.split())
+          names={'Rectangle.'+n for n in 'obstruction aperiodic deletion classification distinct cancel'.split()} | {'DilationGrid.criterion'}
           for line in open('audit'):
-              m=re.fullmatch(r"'Rectangle\.(\w+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",line.strip())
+              m=re.fullmatch(r"'([\w.]+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",line.strip())
               assert m and not (set((m[2] or '').split(', ')) - {'','propext','Classical.choice','Quot.sound'}),line
               names.remove(m[1])
           assert not names

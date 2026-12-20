@@ -270,3 +270,100 @@ end Rectangle
 
 #print axioms Rectangle.distinct
 #print axioms Rectangle.cancel
+
+/-! The graph criterion for integer coordinates after horizontal dilation.
+U and V need not be prime fields. Entries encode residues as naturals. -/
+namespace DilationGrid
+variable {I J U V : Type}
+
+structure Graph (I J U V : Type) where
+  row : U → V → I → Nat
+  col : U → V → J → Nat
+
+def Separates (g : Graph I J U V) (i : I) (j : J) : Prop :=
+  ∀ u v w z, (u,v) ≠ (w,z) →
+    (g.row u v i = g.row w z i ∧ u ≠ w) ∨
+    (g.col u v j = g.col w z j ∧ v ≠ z)
+
+def Essential (g : Graph I J U V) : Prop :=
+  (∃ u w v, (g.row u v,g.col u v) ≠ (g.row w v,g.col w v)) ∧
+  (∃ u v z, (g.row u v,g.col u v) ≠ (g.row u z,g.col u z))
+
+/-- Full separation forces a zero direction, using only three corners. -/
+theorem collapse [Nonempty I] [Nonempty J] (g : Graph I J U V)
+    (all : ∀ i j, Separates g i j) : ¬ Essential g := by
+  let i := Classical.choice (inferInstance : Nonempty I)
+  let j := Classical.choice (inferInstance : Nonempty J)
+  have row (u w : U) (v : V) : g.row u v = g.row w v := by
+    by_cases h : u = w
+    · rw [h]
+    exact funext fun k => ((all k j u v w v (fun e => h (congrArg Prod.fst e))).resolve_right
+      (fun s => s.2 rfl)).1
+  have col (u : U) (v z : V) : g.col u v = g.col u z := by
+    by_cases h : v = z
+    · rw [h]
+    exact funext fun k => ((all i k u v u z (fun e => h (congrArg Prod.snd e))).resolve_left
+      (fun s => s.2 rfl)).1
+  rintro ⟨⟨u,w,t,hc⟩,⟨r,v,z,hr⟩⟩
+  have ne : (u,v) ≠ (w,z) := by
+    intro e
+    exact hc (by rw [show u = w from congrArg Prod.fst e])
+  have cr : g.row u v ≠ g.row w z := by
+    intro e
+    exact hr (Prod.ext ((row r u v).trans (e.trans (row w r z))) (col r v z))
+  have cc : g.col u v ≠ g.col w z := by
+    intro e
+    exact hc (Prod.ext (row u w t) ((col u t v).trans (e.trans (col w z t))))
+  apply cr
+  apply funext
+  intro k
+  apply Classical.byContradiction
+  intro bad
+  exact cc (funext fun l => ((all k l u v w z ne).resolve_left (fun s => bad s.1)).1)
+
+variable [DecidableEq I] [DecidableEq J] [DecidableEq U] [DecidableEq V]
+
+def crossed (a : I) (b : J) (s : U) (t : V) : Graph I J U V where
+  row _ v i := if i = a ∧ v ≠ t then 1 else 0
+  col u _ j := if j = b ∧ u ≠ s then 1 else 0
+
+theorem deletion (a : I) (b : J) (s : U) (t : V) (i : I) (j : J)
+    (miss : (i,j) ≠ (a,b)) : Separates (crossed a b s t) i j := by
+  intro u v w z ne
+  by_cases p : u = w
+  · subst w
+    exact .inr ⟨rfl,fun e => ne (by rw [e])⟩
+  by_cases q : v = z
+  · subst z
+    exact .inl ⟨rfl,p⟩
+  by_cases h : i = a
+  · have hj : j ≠ b := fun e => miss (by rw [e,h])
+    exact .inr ⟨by simp [crossed,hj],q⟩
+  exact .inl ⟨by simp [crossed,h],p⟩
+
+theorem criterion [Nonempty I] [Nonempty J] (s w : U) (t z : V)
+    (hu : w ≠ s) (hv : z ≠ t) (S : I → J → Prop) :
+    (∃ g : Graph I J U V, Essential g ∧ ∀ i j, S i j → Separates g i j) ↔
+      ∃ a b, ¬ S a b := by
+  constructor
+  · rintro ⟨g,e,h⟩
+    apply Classical.byContradiction
+    intro no
+    exact collapse g (fun i j => h i j (Classical.byContradiction
+      (fun m => no ⟨i,j,m⟩))) e
+  · rintro ⟨a,b,m⟩
+    refine ⟨crossed a b s t, ⟨⟨s,w,t,?_⟩,⟨s,t,z,?_⟩⟩, ?_⟩
+    · intro h
+      have e := congrFun (congrArg Prod.snd h) b
+      simp [crossed,hu] at e
+    · intro h
+      have e := congrFun (congrArg Prod.fst h) a
+      simp [crossed,hv] at e
+    · intro i j h
+      apply deletion
+      intro e
+      cases e
+      exact m h
+
+end DilationGrid
+#print axioms DilationGrid.criterion
