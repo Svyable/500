@@ -1,118 +1,68 @@
-# 500 — ProofAtlas Top 500 kill board
+# Unbounded maximal compatible families at $\omega(m) = 2$
 
-Alignment repo for the [ProofAtlas Top 500 Open Math Problems](https://www.proofatlas.ai/open-problems/)
-(LLM-assessed importance ranking; edition ranks fixed) against live proof claims,
-starting with the OpenAI `openai/math` Dec 12, 2026 batch (docs 382–384, commit `0a7d702`).
+This result answers the follow-up question from the
+[four-cycle counterexample](https://github.com/Svyable/500/tree/70bf2f2bf04959b8306bba5f7b672f378a0ab933/novel/426-period-spectrum/four-cycle/README.md) (`#223`):
+The number of maximal compatible subfamilies exceeds
+$\omega(m)$ at $m = 14$ ($\omega(14) = 2$). It is **unbounded** even with
+$m = 14$ fixed.
 
-**Label discipline:** every *external* entry is `CLAIM` until exact-head build +
-Comparator + standard-axiom audit + kernel replay pass. A claim that would kill
-a rank is not a kill until certified. Merged in-repo results carry their own
-exact labels (below and in each folder); `PURE` is used only where stated, with
-donor/prior-art credit, and a certified sub-result is not a kill of its parent
-rank unless the statements match exactly.
+The period is shared by every subfamily tested for a given $k$ and varies with $k$.
+This concerns the unrestricted follow-up to Atlas #426 and #404.
 
-## Certified in-repo results (exact labels)
+## Construction
 
-- **Atlas #426 / v36 #404 · Coven–Meyerowitz T2:** `PURE` as *verified
-  transport* ([novel/426-coven-meyerowitz/](novel/426-coven-meyerowitz/),
-  PRs #138/#167) — donor mathematics and priority are Jitendra Prajapati's;
-  no new proof-priority claim. The least-period classification is in
-  [novel/426-period-spectrum/](novel/426-period-spectrum/).
-- **Erdős–Kleitman `e(13,4) = 7936`:** candidate-novel exact value,
-  unconditional Lean (`E13.e13`, zero sorry/native_decide, standard axioms;
-  [novel/e13-4-kleitman/](novel/e13-4-kleitman/)). `e(14,4) = 15992` is a
-  Lean formalization of the classical Frankl–Kupavskii value, not a new
-  exact value ([novel/e14-4-kleitman/](novel/e14-4-kleitman/)).
-- **Atlas #476 · Rota rank six (vector case):** Lean proof over fields of
-  characteristic other than two and three, including characteristic five
-  ([novel/476-three-marks/](novel/476-three-marks/)); unrestricted
-  characteristics two and three and the general matroid conjecture remain
-  open here.
+Define a Sylvester-like sequence of pairwise coprime moduli all congruent
+to $1 \pmod{14}$:
 
-## OpenAI Dec 12 batch → ProofAtlas ranks it would kill if certified
+$$Q_0 = 1, \qquad q_n = 14 Q_n + 1, \qquad Q_{n+1} = Q_n q_n.$$
 
-| Rank | ProofAtlas problem | OpenAI family | Status |
-|---:|---|---|---|
-| 7 | abc Conjecture (Masser–Oesterlé) | 383 Diophantine: effective abc | CLAIM, statement-faithful, not independently replayed |
-| 9 | Extended RH for Dedekind zeta functions | 384 Extended RH | CLAIM; ProofAtlas status stale (Oct partial) |
-| 22 | Schanuel's conjecture | 382 Arithmetic tensor geometry | CLAIM (complex + p-adic) |
-| 45 | Bombieri–Lang, varieties of general type | 383 strong Bombieri–Lang | CLAIM |
-| 51 | Vojta's main height conjecture | 383 effective Vojta | CLAIM |
-| 69 | Zilber–Pink unlikely intersections | 383 effective mixed Zilber–Pink | CLAIM |
-| 74 | Mumford–Tate for abelian varieties | 382 manuscript only | NOT in Lean scope — do not count |
-| 129 | Leopoldt's conjecture | 382 Leopoldt / Gross–Kuz'min | CLAIM |
+For any $k \in \mathbb{N}$, set the period $P_k = 14 Q_k$ and shifts
+$s_{k,j} = P_k / q_j = 14 (Q_k / q_j)$ for $0 \le j < k$. Take the $2k$ tiles
 
-Also claimed, no direct top-500 rank pinned yet: odd-zeta algebraic independence,
-four exponentials, finite-order Hecke / Artin L zeros.
+$$A_{j,u} = \{Q_k i + s_{k,j}\,\mathbf{1}_{u \mid i} : 0 \le i < 14\},
+\qquad 0 \le j < k,\quad u \in \{2, 7\}.$$
 
-## Why this matters to Sven's lanes
+Every tile has cardinality $14$ (via `Fin 14`), represents all residues modulo
+$14$ exactly once, and all $2k$ tiles are pairwise distinct (`distinct`).
 
-- **abc (#7) certified ⇒ Erdős 936 quartet unconditional** modulo imported abc
-  dependency (Tier0 `AbcAt (1/2)` discharged). Certified reduction, not novel abc.
-- **ERH (#9) certified ⇒ RH/GRH hypotheses discharged in principle** for
-  explicit-formula / 820 / 855 lanes; analytic glue still owed. 462 RH lane already taken.
-- Schanuel / Bombieri–Lang / Vojta / Zilber–Pink: definition/mechanism donors.
+## Classification
 
-## Kill protocol (per rank)
+A subfamily $S \subseteq \mathrm{Fin}\,k \times \mathrm{Bool}$ admits a common
+integer complement $C$ of **least** period $P_k$ if and only if $S$ contains
+at most one tile from each pair $\{(j,2), (j,7)\}$ (`pattern`).
+Hence the maximal compatible subfamilies are in exact bijection with
+$\mathrm{Fin}\,k \to \mathrm{Bool}$ (`maximal_iff`, `unbounded_facets`), giving
+exactly $2^k$ maximal compatible families at size $m = 14$ ($\omega(14) = 2$).
 
-1. Pin exact ProofAtlas statement + OpenAI Comparator statement; diff quantifiers.
-2. Exact-head build of the named solution module.
-3. Comparator run; `#print axioms` ⊆ {propext, Classical.choice, Quot.sound}.
-4. Independent kernel replay; license/attribution check before any import.
-5. Only then flip `CLAIM → KILLED` in `data/kills.csv` with commit + evidence links.
+- **Obstruction (`forced`, `not_both`):** For any common complement $C$ of
+  $A_{j,2}$ and $A_{j,7}$, covering $x + s_{k,j} + Q_k$ with $A_{j,7}$ forces
+  $C(x) \implies C(x + s_{k,j})$. Iterating $q_j - 1$ times under period $P_k$
+  makes $s_{k,j} = P_k / q_j$ a period of $C$, contradicting minimality of
+  $P_k$ since $q_j \ge 15$.
+- **Realization (`mark_least`, `family_works`):** For every
+  $\sigma : \mathrm{Fin}\,k \to \mathrm{Bool}$, write $\sigma_j = 2$ for false and $7$ for true, and define
+  $$f_\sigma(x) = \sum_{j=0}^{k-1} \sigma_j\,\mathbf{1}_{q_j \nmid x},
+  \qquad C_\sigma = \{x \in \mathbb{Z} : 14 \mid x - f_\sigma(x)\}.$$
+  Because $q_\ell \mid s_{k,j}$ for $\ell \ne j$, shifting by $s_{k,j}$
+  preserves $f_\sigma$ modulo $\sigma_j$, allowing unique decoding (`decode`).
+  By the Chinese Remainder Theorem (proved via Bézout's identity in core Lean)
+  and the avoidance lemma on $\{1,2\}$ (valid since every $q_j \ge 15 \ge 3$),
+  every period $t$ of $C_\sigma$ is divisible by every $q_j$ and by $14$, hence
+  by $P_k$.
 
-See `docs/ALIGNMENT.md` and `data/kills.csv`.
+## Why prescribe the least period?
 
-## Juiciest subfolders
+All tiles represent the residue classes modulo 14, so the entire family tiles
+with the common complement of multiples of 14. For positive k the prescribed
+period is larger. Requiring that period to be minimal creates the incompatibilities.
+In the language of simplicial complexes the compatible sets form the boundary
+of the k-dimensional cross-polytope for k positive.
 
-20 Lean-formalization targets in [`problems/`](problems/README.md): Tier S claim-kills (#7 #9 #22 #45 #51 #69 #129), Tier A top ranks, Tier B Sven lanes. Index: `data/juiciest.csv`; checker: `scripts/check_500.py`; elementary Lean statement core: `problems/lean/ElementaryStatements.lean` (core-only v4.36.0 exit 0, standard axioms; statements OPEN).
+## Verification and provenance
 
-## Atlas 460 · Heilbronn triangles
-
-[Eleven points in the unit square](novel/460-heilbronn-11/) has Lean proofs of Goldberg’s
-attained 1/27 minimum and local uniqueness, plus a separate integer search over
-neighborhoods of a 13 × 19 grid. Global optimality remains open here.
-
-## Atlas 320 · Projective planes
-
-[The ternary obstruction](novel/320-plane12/) excludes an incidence class of
-degree-three maximal arcs in order 12. Lean checks the secant argument and
-a weighted class-cover obstruction. The general existence question remains open.
-
-## Atlas 476 · Rota’s basis conjecture
-
-[Rank-six completion](novel/476-rota-six/) classifies failures on six
-two-block boards and proves a local repair theorem in Lean. Under the
-stated independence tests, three rows stay fixed and at most one swap
-in a specified fourth row suffices. The general conjecture remains open.
-
-[Rank-three direct sums](novel/476-direct-sums/) gives twelve transversal
-partitions with no common block for a sum of two rank-three matroids.
-The general construction works for any positive number of rank-three summands.
-
-[Rank-six vector bases](novel/476-three-marks/) proves Rota in Lean
-over fields of characteristic other than two and three. The
-characteristic-five case uses sixteen signed counts certified on 127
-nonterminal states. Over **every** field the proof also covers four
-bases adapted to one complete flag and two arbitrary bases, placed
-one at a time. The unrestricted cases in characteristics two and
-three remain open here. The general matroid conjecture remains open.
-
-## Atlas 15, 17, 43, 86, 391, 428 and 464 · Prime patterns
-
-[Prime windows and prescribed gaps](novel/015-prime-patterns/) proves
-the exact cost of adding offsets with specified residue counts and the
-sharp packing bound for translates of a 447-point admissible tuple.
-The qualitative prime tuple conjecture is equivalent to a uniform
-condition allowing a small fraction of failed primality tests.
-[Interval capacities](novel/015-prime-patterns/FRONTIER.md) gives an
-exact deletion theorem and a 12,173-point pattern with a surplus of 229.
-All seven ranked questions remain open here.
-
-[Short prime packings](novel/391-prime-packing/) reduces the qualitative
-prime tuple conjecture to approximate hits on one sequence of short
-admissible sets. The same sequence works for every target set of
-natural numbers. The finite surplus fraction rises to
-1,018/43,725. A fixed 1/43 tolerance in these intervals would force
-arbitrarily many disjoint violations of #391 by at least two primes.
-That tolerance is an open hypothesis.
+Run `lake build` and `lake env leanchecker --verbose Solution`. The only
+placeholder is the theorem in Challenge. The complete proof is in Solution.
+The [source development](https://github.com/Svyable/500/tree/70bf2f2bf04959b8306bba5f7b672f378a0ab933/novel/426-period-spectrum/unbounded-omega2) includes
+independent finite checks and a negative control. The proof patch credited
+Claude Research. ChatGPT strengthened the theorem statement and prepared
+the publication files under Sven Hardy Benson’s direction.

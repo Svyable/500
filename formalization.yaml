@@ -1,0 +1,66 @@
+version: "v0.4"
+project:
+  name: "Unbounded numbers of maximal compatible families of fourteen-element integer tiles"
+  description: >-
+    For every natural number k, there are k pairs of distinct fourteen-element
+    integer tiles, all 2k tiles different, and a positive period P depending on k.
+    A subfamily admits a common tiling complement in the integers of least period
+    P exactly when it chooses at most one tile per pair. Thus exactly 2^k
+    subfamilies are inclusion-maximal. No function of tile cardinality alone
+    bounds this count as the prescribed period varies.
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  # License pending maintainer selection before submission.
+classification:
+  arxiv: ["math.CO", "math.NT"]
+  msc2020: ["11B13"]
+sources:
+  - title: "Size-fourteen tiling families in Svyable/500, PR 225"
+    id: "https://github.com/Svyable/500/tree/70bf2f2bf04959b8306bba5f7b672f378a0ab933/novel/426-period-spectrum/unbounded-omega2"
+    type: "other"
+    relationship: "adapts"
+    note: "This snapshot includes the full Lean proof from that revision, with a standalone statement of record."
+  - title: "Four maximal compatible groups at size fourteen"
+    id: "https://github.com/Svyable/500/tree/70bf2f2bf04959b8306bba5f7b672f378a0ab933/novel/426-period-spectrum/four-cycle"
+    type: "other"
+    relationship: "background"
+    note: "PR 223 motivates the unrestricted question about maximal families."
+status:
+  scope: "All k including zero, with the same least period across choices for each k."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+automation:
+  methods:
+    - method: "agent"
+      models: ["Claude", "ChatGPT"]
+      framework: "Maintainer-directed AI-assisted Lean research"
+      tool_setup: "Lean 4.36.0, leanchecker, Python and GitHub Actions"
+      cost:
+        wall_time: "not tracked"
+        spend_usd: "not tracked"
+        hardware: "local and hosted runners"
+      prompting_notes: "Extend the four-cycle example and prepare a verifiable submission."
+  spend_usd: "not tracked"
+  notes: >-
+    The original proof patch credits Claude Research. ChatGPT revised the theorem to
+    bind both witnesses explicitly, added the compatibility classification to the
+    conclusion, ported the proof to module syntax and prepared this snapshot.
+    Sven Hardy Benson directed the project. AI contributed substantially to both
+    the mathematics and Lean implementation.
+fidelity:
+  divergences: >-
+    The theorem encodes cardinalities via explicit bijections. No uniform period
+    across k or historical priority is claimed.
+review:
+  status: "agent-reviewed"
+  notes: >-
+    Local Lean build, solution kernel replay and axiom audit passed. Challenge
+    contains a single statement placeholder. No independent human review claimed.
+alignment:
+  namespace: "UnboundedOmegaTwo"
+  statements:
+    - source: "Size-fourteen tiling families in Svyable/500, PR 225"
+      lean: "UnboundedOmegaTwo.unbounded_facets"
+      module: "Challenge"
+      status: "proved"
