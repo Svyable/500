@@ -120,3 +120,34 @@ for p in permutations(range(9)):
         assert any((i, j, k, p[i], p[j], p[k]) in covered for i, j, k in indices)
 assert len(targets) == 226 and starts > 0
 print(f'Order nine: {len(targets)} transversals cover all {starts} one-hole starts within six rows.')
+
+# The same three moves descend strictly toward a different transversal.
+p = list(start)
+path = [start]
+for i, j in [(0, 6), (0, 2), (0, 3)]:
+    p[i], p[j] = p[j], p[i]
+    path.append(tuple(p))
+assert path[-1] in targets
+assert [len(missing(L, q)) for q in path] == [2, 1, 2, 0]
+assert [sum(x != y for x, y in zip(q, path[-1])) for q in path] == [4, 3, 2, 0]
+assert gap(path[1]) > gap(start)
+
+# A non-Latin control. Compare the entire reachable set to the Lean pool.
+seed = (1, 2, 0, 4, 5, 6, 3, 7, 8)
+symbols = (7, 3, 5, 0, 1, 2, 4, 7, 8)
+control = [[i if i == j else symbols[i] if j == seed[i] else 7
+            for j in range(9)] for i in range(9)]
+assert not missing(control, start) and missing(control, seed) == {6}
+assert len(set(control[0])) < 9
+queue = [seed]
+seen = {seed}
+for p in queue:
+    assert missing(control, p)
+    for q in swaps(p):
+        if q not in seen and len(missing(control, q)) <= 2:
+            seen.add(q)
+            queue.append(q)
+block = Path('Boundary.lean').read_text().split('private def pool')[1].split('private def sealedRow')[0]
+pool = [tuple(map(int, row.split(','))) for row in re.findall(r'#v\[([0-9,]+)\]', block)]
+assert len(pool) == len(seen) == 44 and set(pool) == seen
+print('Non-Latin control verified. All 44 reachable states have holes.')
