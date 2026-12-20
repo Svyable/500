@@ -7,8 +7,7 @@ set_option maxHeartbeats 5000000
 then put it at the very end of the ascending segment. -/
 private def hook (n t L : Nat) : Seq := fun i =>
   if i < n then
-    let x := (n-1-i)/2
-    if i%2=1 ∧ t≤x then x+1 else x
+    if i%2=1 ∧ t≤(n-1-i)/2 then (n-1-i)/2+1 else (n-1-i)/2
   else if i=L then t else (i+1)/2
 
 private theorem hooked {n t L : Nat} (ht : 2≤t)
@@ -17,7 +16,7 @@ private theorem hooked {n t L : Nat} (ht : 2≤t)
   have sums (i : Nat) (hi : i<L) :
       sum (hook n t L) i =
         if i<2*t-2 then n-1-i else if i<n-1 then n-2-i
-        else if i=n-1 then n-2*t+1 else if i=L-1 then n-1 else i+1 := by
+        else if i=n-1 then n-2*t+1 else if i=L-1 then n else i+1 := by
     unfold sum hook
     (repeat' split) <;> omega
   constructor
