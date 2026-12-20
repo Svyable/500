@@ -13,9 +13,10 @@ build() {
 }
 for m in Alpha Positions Path Blocks; do build ../477-rofa "$m"; done
 for m in Model Obstruction Arbitrary Unequal; do build ../477-mixed "$m"; done
-for m in Insert TwoLeg Center Transfer LongSeed Longer Main Seam Pairing Fusion Relocate Doubled Reserve Seeds AllDoubled Barrier Exchange; do build . "$m"; done
+for m in Insert TwoLeg Center Transfer LongSeed Longer Main Seam Pairing Fusion Relocate Doubled Reserve Seeds AllDoubled Barrier Exchange DenseThree; do build . "$m"; done
 lean -DwarningAsError=true --stdin <<'EOF' | tee "$work/audit"
 import Exchange
+import DenseThree
 open Mixed Patterson
 example (a k n : Nat) (ha : 0<a) (hn : 0<n) (hk : 2≤k)
     (ne : a≠n) (le : a≤n+1) :
@@ -44,6 +45,7 @@ example : ZeroRotatable [4,2,2] := allDoubled 2 1 2 (by decide) (by decide) (by 
 example : ZeroRotatable [8,4,4] := allDoubled 4 1 2 (by decide) (by decide) (by decide)
 #print axioms Patterson.reserve
 #print axioms Patterson.allDoubled
+#print axioms Patterson.allDoubledThree
 #print axioms Patterson.exchangeIff
 #print axioms Patterson.crossed422
 #print axioms Patterson.noSingleCut
@@ -57,7 +59,7 @@ example : ZeroRotatable [8,4,4] := allDoubled 4 1 2 (by decide) (by decide) (by 
 #print axioms Patterson.longer
 #print axioms Patterson.oneOutlier
 EOF
-for name in insert fromPath shorter longer oneOutlier belowDouble fuse doubled reserve allDoubled exchangeIff crossed422; do
+for name in insert fromPath shorter longer oneOutlier belowDouble fuse doubled reserve allDoubled allDoubledThree exchangeIff crossed422; do
   grep -Fxq "'Patterson.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$work/audit"
 done
 grep -Fxq "'Patterson.noCenterSeed' depends on axioms: [propext, Quot.sound]" "$work/audit"
