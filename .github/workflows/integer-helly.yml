@@ -48,7 +48,7 @@ jobs:
           from pathlib import Path
           import re
           audit = ' '.join(Path('Helly.audit').read_text().split())
-          for name in ('rectangle', 'quadratic', 'successor', 'infinite_family', 'beats_linear'):
+          for name in ('period_drop', 'rectangle', 'quadratic', 'successor', 'infinite_family', 'beats_linear'):
               target = 'Atlas426.Newman.BoxGrid.' + name
               m = re.search(re.escape("'" + target + "' depends on axioms: [") + r'([^\]]+)\]', audit)
               if not m or set(m[1].split(', ')) - {'propext', 'Classical.choice', 'Quot.sound'}:

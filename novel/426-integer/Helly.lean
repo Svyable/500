@@ -27,7 +27,7 @@ abbrev Base {m : ℕ} (i : Axis m) := ZMod (i.val ^ m.factorization i.val)
 
 variable {m q r : ℕ} [NeZero m] [NeZero q] [NeZero r]
 
-def readAt (i : Axis m) (x : ZMod m) : Base i := ZMod.equivPi (NeZero.ne m) x i
+def readAt (i : Axis m) (x : ZMod m) : Base i := ZMod.equivPi m (NeZero.ne m) x i
 
 lemma power_gt (i : Axis m) : 1 < i.val ^ m.factorization i.val := by
   have hp := Nat.prime_of_mem_primeFactors i.property
@@ -38,7 +38,7 @@ lemma read_sub (i : Axis m) (x y : ZMod m) :
     readAt i (x-y) = readAt i x - readAt i y := by simp [readAt]
 
 lemma read_ext {x y : ZMod m} (h : ∀ i : Axis m, readAt i x = readAt i y) : x = y :=
-  (ZMod.equivPi (NeZero.ne m)).injective (funext h)
+  (ZMod.equivPi m (NeZero.ne m)).injective (funext h)
 
 structure Data (m q r : ℕ) where
   hv : m.Coprime (q*r)
@@ -53,6 +53,7 @@ def coords (D : Data m q r) : ZMod (m*(q*r)) ≃+* ZMod m × ZMod q × ZMod r :=
     (RingEquiv.prodCongr (RingEquiv.refl _) (ZMod.chineseRemainder D.vv))
 
 include D in
+omit [NeZero m] [NeZero q] [NeZero r] in
 lemma lift3 (x : ZMod m) (u : ZMod q) (v : ZMod r) :
     ∃ a : ℤ, (a : ZMod m) = x ∧ (a : ZMod q) = u ∧ (a : ZMod r) = v := by
   obtain ⟨a,ha⟩ := ZMod.intCast_surjective ((coords D).symm (x,u,v))
@@ -61,6 +62,7 @@ lemma lift3 (x : ZMod m) (u : ZMod q) (v : ZMod r) :
   exact ⟨a,congrArg Prod.fst e,congrArg (fun z => z.2.1) e,congrArg (fun z => z.2.2) e⟩
 
 include D in
+omit [NeZero m] [NeZero q] [NeZero r] in
 lemma zero3 (a : ℤ) :
     ((m*(q*r) : ℕ) : ℤ) ∣ a ↔
       (a : ZMod m) = 0 ∧ (a : ZMod q) = 0 ∧ (a : ZMod r) = 0 := by
@@ -80,7 +82,7 @@ lemma multiplier (u : ZMod q) (v : ZMod r) :
       (ZMod.natCast_eq_zero_iff ..).mpr (dvd_refl _),add_zero,RingEquiv.apply_symm_apply]
   rw [map_natCast] at e
   have hm : (↑(a+P) : ZMod m) = 1 := congrArg Prod.fst e
-  refine ⟨a+P, show 0 < a+P by unfold P; positivity, ?_, hm,
+  refine ⟨a+P, show 0 < a+P by have hp : 0 < P := NeZero.pos (m*(q*r)); omega, ?_, hm,
     congrArg (fun z => z.2.1) e,congrArg (fun z => z.2.2) e⟩
   exact (ZMod.isUnit_iff_coprime _ _).mp (by rw [hm]; exact isUnit_one)
 
@@ -90,6 +92,7 @@ abbrev Cell (m : ℕ) := Axis m × Axis m
 def pt (D : Data m q r) (e : Cell m) (x : ZMod m) : ℤ :=
   (lift3 D x (flag q (readAt e.1 x)) (flag r (readAt e.2 x))).choose
 
+omit [NeZero q] [NeZero r] in
 lemma point (e : Cell m) (x : ZMod m) :
     (pt D e x : ZMod m) = x ∧
     (pt D e x : ZMod q) = flag q (readAt e.1 x) ∧
@@ -98,6 +101,7 @@ lemma point (e : Cell m) (x : ZMod m) :
 
 def tile (D : Data m q r) (e : Cell m) := Finset.univ.image (pt D e)
 
+omit [NeZero q] [NeZero r] in
 lemma size (e : Cell m) : (tile D e).card = m := by
   have inj : Function.Injective (pt D e) := by
     intro x y h
@@ -107,7 +111,7 @@ lemma size (e : Cell m) : (tile D e).card = m := by
 
 /-- A graph of the complement with a single crossed pair of live axes. -/
 def spike (i : Axis m) : ZMod m :=
-  (ZMod.equivPi (NeZero.ne m)).symm (Pi.single i 1)
+  (ZMod.equivPi m (NeZero.ne m)).symm (Pi.single i 1)
 
 lemma spike_same (i : Axis m) : readAt i (spike i) = 1 := by
   simp [readAt,spike]
@@ -121,12 +125,14 @@ def cross (d : Cell m) (u : ZMod q) (v : ZMod r) : ZMod m :=
 def witness (d : Cell m) (q r : ℕ) : Set ℤ :=
   {z | (z : ZMod m) = cross d (z : ZMod q) (z : ZMod r)}
 
+omit [NeZero q] [NeZero r] in
 lemma axis_left (d : Cell m) (u : ZMod q) (v : ZMod r) {i : Axis m} (hi : i ≠ d.2) :
     readAt i (cross d u v) = if v = 0 then 0 else readAt i (spike d.1) := by
   have hz := spike_diff hi
   unfold readAt at *
   by_cases hu : u = 0 <;> by_cases hv : v = 0 <;> simp [cross,hu,hv,hz]
 
+omit [NeZero q] [NeZero r] in
 lemma axis_right (d : Cell m) (u : ZMod q) (v : ZMod r) {j : Axis m} (hj : j ≠ d.1) :
     readAt j (cross d u v) = if u = 0 then 0 else readAt j (spike d.2) := by
   have hz := spike_diff hj
@@ -148,14 +154,14 @@ lemma least (d : Cell m) (hd : d.1 ≠ d.2) (t : ℤ) :
       | succ k ih => simpa [add_mul] using (h _).mpr ih
     obtain ⟨k,_,_,hk,hq,hr⟩ := multiplier D 0 0
     have hm := many k
-    simp only [witness,Set.mem_setOf_eq,Int.cast_mul,Int.cast_natCast,hk,hq,hr,
-      one_mul,zero_mul,cross,if_true,add_zero] at hm
+    simp only [witness,Set.mem_ofPred_eq,Int.cast_mul,Int.cast_natCast,hk,hq,hr,
+      one_mul,zero_mul,cross,ite_true,add_zero] at hm
     have z : cross d (t : ZMod q) (t : ZMod r) = 0 := Eq.trans (Eq.symm ht) hm
     have left := axis_left d (t : ZMod q) (t : ZMod r) hd
     have right := axis_right d (t : ZMod q) (t : ZMod r) hd.symm
     rw [z,spike_same] at left right
-    haveI : Fact (1 < d.1.val ^ m.factorization d.1.val) := ⟨power_gt _⟩
-    haveI : Fact (1 < d.2.val ^ m.factorization d.2.val) := ⟨power_gt _⟩
+    have : Fact (1 < d.1.val ^ m.factorization d.1.val) := ⟨power_gt _⟩
+    have : Fact (1 < d.2.val ^ m.factorization d.2.val) := ⟨power_gt _⟩
     refine ⟨hm,?_,?_⟩
     · by_contra hn
       simp [readAt,hn] at right
@@ -164,6 +170,7 @@ lemma least (d : Cell m) (hd : d.1 ≠ d.2) (t : ℤ) :
   · rintro ⟨hm,hq,hr⟩ z
     simp [witness,hm,hq,hr]
 
+omit [NeZero q] [NeZero r] in
 /-- A missing cell breaks the two-variable dependency cycle. -/
 lemma deletion (d e : Cell m) (h₁ : e.1 ≠ d.2) (h₂ : e.2 ≠ d.1) (hne : e ≠ d) :
     Tiles (tile D e) (witness d q r) := by
@@ -173,7 +180,7 @@ lemma deletion (d e : Cell m) (h₁ : e.1 ≠ d.2) (h₂ : e.2 ≠ d.1) (hne : e
   let G := fun x : ZMod m => (t : ZMod m) - F x
   have spec (x : ZMod m) : t - pt D e x ∈ witness d q r ↔ x = G x := by
     obtain ⟨hx,hu,hv⟩ := point D e x
-    simp only [witness,Set.mem_setOf_eq,Int.cast_sub,hx,hu,hv]
+    simp only [witness,Set.mem_ofPred_eq,Int.cast_sub,hx,hu,hv]
     change (t : ZMod m) - x = F x ↔ x = (t : ZMod m) - F x
     rw [sub_eq_iff_eq_add,eq_sub_iff_add_eq,add_comm,eq_comm]
   have l (x y : ZMod m) (h : e.1 ≠ d.1 ∨ readAt e.2 x = readAt e.2 y) :
@@ -212,18 +219,19 @@ lemma deletion (d e : Cell m) (h₁ : e.1 ≠ d.2) (h₂ : e.2 ≠ d.1) (hne : e
 
 /- A P-periodic complement respects equality in all three CRT coordinates. -/
 include D in
+omit [NeZero m] [NeZero q] [NeZero r] in
 lemma transfer {C : Set ℤ}
-    (per : ∀ t : ℤ, (∀ z, z + t ∈ C ↔ z ∈ C) ↔ ((m*(q*r) : ℕ) : ℤ) ∣ t)
+    (per : ∀ t : ℤ, ((m*(q*r) : ℕ) : ℤ) ∣ t → ∀ z, z + t ∈ C ↔ z ∈ C)
     {x y : ℤ} (hm : (x : ZMod m) = y) (hq : (x : ZMod q) = y)
     (hr : (x : ZMod r) = y) (hy : y ∈ C) : x ∈ C := by
   have h : ((m*(q*r) : ℕ) : ℤ) ∣ (x-y) := by
     rw [zero3 D]
     simp only [Int.cast_sub,hm,hq,hr,sub_self,and_self]
-  simpa using ((per _).mpr h y).mpr hy
+  simpa using (per _ h y).mpr hy
 
 /-- Dilation transports an actual tile difference to a proposed collision. -/
 lemma force {C : Set ℤ}
-    (per : ∀ t : ℤ, (∀ z, z + t ∈ C ↔ z ∈ C) ↔ ((m*(q*r) : ℕ) : ℤ) ∣ t)
+    (per : ∀ t : ℤ, ((m*(q*r) : ℕ) : ℤ) ∣ t → ∀ z, z + t ∈ C ↔ z ∈ C)
     {e : Cell m} (ht : Tiles (tile D e) C)
     {x y : ℤ} (hx : x ∈ C) (hy : y ∈ C)
     (l : readAt e.1 x = readAt e.1 y → (x : ZMod q) = y)
@@ -231,7 +239,7 @@ lemma force {C : Set ℤ}
     (x : ZMod m) = y := by
   let z : ZMod m := (x : ZMod m) - y
   obtain ⟨k,hk,hc,km,kq,kr⟩ := multiplier D ((x : ZMod q)-y) ((x : ZMod r)-y)
-  have un := (tiles_dilate ht k hk (by rw [size]; exact hc) x).unique
+  have un := (tiles_dilate ht k hk (by rw [size]; exact hc) x)
   have p0 : x - (k : ℤ)*pt D e 0 ∈ C := by
     apply transfer D per _ _ _ hx
     · simp [(point D e 0).1]
@@ -255,14 +263,14 @@ lemma force {C : Set ℤ}
         simp [b eq]
       · simp
   have eq : pt D e z = pt D e 0 :=
-    un ⟨mem_image_of_mem _ (mem_univ _),pz⟩ ⟨mem_image_of_mem _ (mem_univ _),p0⟩
+    un.unique ⟨mem_image_of_mem _ (mem_univ _),pz⟩ ⟨mem_image_of_mem _ (mem_univ _),p0⟩
   apply sub_eq_zero.mp
   change z = 0
   exact (point D e z).1.symm.trans ((congrArg (fun w : ℤ => (w : ZMod m)) eq).trans
     (point D e 0).1)
 
 lemma graph {C : Set ℤ}
-    (per : ∀ t : ℤ, (∀ z, z + t ∈ C ↔ z ∈ C) ↔ ((m*(q*r) : ℕ) : ℤ) ∣ t)
+    (per : ∀ t : ℤ, ((m*(q*r) : ℕ) : ℤ) ∣ t → ∀ z, z + t ∈ C ↔ z ∈ C)
     {e : Cell m} (ht : Tiles (tile D e) C) :
     ∃ g : ZMod q → ZMod r → ZMod m,
       ∀ x : ℤ, x ∈ C ↔ (x : ZMod m) = g x x := by
@@ -281,13 +289,17 @@ lemma graph {C : Set ℤ}
 def family (D : Data m q r) (S : Finset (Axis m)) :=
   (S ×ˢ Sᶜ).image (tile D)
 
-lemma impossible (S : Finset (Axis m)) (hs : S.Nonempty) (hc : Sᶜ.Nonempty) :
-    ¬ Works (m*(q*r)) (family D S) := by
-  rintro ⟨C,ht,_,per⟩
+
+/-- Every full-family complement periodic modulo mqr loses a whole factor. -/
+theorem period_drop (S : Finset (Axis m)) (hs : S.Nonempty) (hc : Sᶜ.Nonempty)
+    {C : Set ℤ} (ht : ∀ A ∈ family D S, Tiles A C)
+    (per : ∀ t : ℤ, ((m*(q*r) : ℕ) : ℤ) ∣ t → ∀ z, z + t ∈ C ↔ z ∈ C) :
+    (∀ z : ℤ, z + (m : ℤ)*r ∈ C ↔ z ∈ C) ∨ (∀ z : ℤ, z + (m : ℤ)*q ∈ C ↔ z ∈ C) := by
+  by_contra badPeriod
   obtain ⟨a,ha⟩ := hs
   obtain ⟨b,hb⟩ := hc
-  letI : Nonempty ↥S := ⟨⟨a,ha⟩⟩
-  letI : Nonempty ↥(Sᶜ : Finset (Axis m)) := ⟨⟨b,hb⟩⟩
+  have : Nonempty ↥S := ⟨⟨a,ha⟩⟩
+  have : Nonempty ↥(Sᶜ : Finset (Axis m)) := ⟨⟨b,hb⟩⟩
   have all (i : ↥S) (j : ↥(Sᶜ : Finset (Axis m))) : Tiles (tile D (i.val,j.val)) C :=
     ht _ (mem_image_of_mem _ (mem_product.mpr ⟨i.property,j.property⟩))
   obtain ⟨g,hg⟩ := graph D per (all ⟨a,ha⟩ ⟨b,hb⟩)
@@ -297,7 +309,7 @@ lemma impossible (S : Finset (Axis m)) (hs : S.Nonempty) (hc : Sᶜ.Nonempty) :
       (h : (G.row u v,G.col u v) = (G.row w z,G.col w z)) : g u v = g w z := by
     apply read_ext
     intro i
-    letI : NeZero (i.val ^ m.factorization i.val) := ⟨by have := power_gt i; omega⟩
+    have : NeZero (i.val ^ m.factorization i.val) := ⟨by have := power_gt i; omega⟩
     apply ZMod.val_injective _
     by_cases hi : i ∈ S
     · exact congrFun (congrArg Prod.fst h) ⟨i,hi⟩
@@ -326,23 +338,36 @@ lemma impossible (S : Finset (Axis m)) (hs : S.Nonempty) (hc : Sᶜ.Nonempty) :
   · by_contra no
     have same (u w : ZMod q) (v : ZMod r) : g u v = g w v :=
       inj (Classical.byContradiction fun h => no ⟨u,w,v,h⟩)
-    obtain ⟨t,tm,tq,tr⟩ := lift3 D 0 1 0
-    have p := (per t).mp (fun x => by
-      rw [hg,hg]
-      simp only [Int.cast_add,tm,tq,tr,add_zero]
-      rw [same ((x : ZMod q)+1) x])
-    letI : Fact (1 < q) := ⟨D.hq⟩
-    exact one_ne_zero (tq.symm.trans ((zero3 D t).mp p).2.1)
+    apply badPeriod
+    left
+    intro x
+    rw [hg,hg]
+    simp only [Int.cast_add,Int.cast_mul,Int.cast_natCast,ZMod.natCast_self,
+      zero_mul,mul_zero,add_zero]
+    exact congrArg (fun y => (x : ZMod m) = y) (same _ _ _)
   · by_contra no
     have same (u : ZMod q) (v z : ZMod r) : g u v = g u z :=
       inj (Classical.byContradiction fun h => no ⟨u,v,z,h⟩)
-    obtain ⟨t,tm,tq,tr⟩ := lift3 D 0 0 1
-    have p := (per t).mp (fun x => by
-      rw [hg,hg]
-      simp only [Int.cast_add,tm,tq,tr,add_zero]
-      rw [same _ ((x : ZMod r)+1) x])
-    letI : Fact (1 < r) := ⟨D.hr⟩
-    exact one_ne_zero (tr.symm.trans ((zero3 D t).mp p).2.2)
+    apply badPeriod
+    right
+    intro x
+    rw [hg,hg]
+    simp only [Int.cast_add,Int.cast_mul,Int.cast_natCast,ZMod.natCast_self,
+      zero_mul,mul_zero,add_zero]
+    exact congrArg (fun y => (x : ZMod m) = y) (same _ _ _)
+
+lemma impossible (S : Finset (Axis m)) (hs : S.Nonempty) (hc : Sᶜ.Nonempty) :
+    ¬ Works (m*(q*r)) (family D S) := by
+  rintro ⟨C,ht,_,per⟩
+  have shorter {k : ℕ} (hk : k < q*r) (hk0 : 0 < k)
+      (h : ∀ z : ℤ, z + (m : ℤ)*k ∈ C ↔ z ∈ C) : False := by
+    have dvd := (per _).mp h
+    rw [← Nat.cast_mul,Int.natCast_dvd_natCast] at dvd
+    exact (Nat.not_le.mpr (Nat.mul_lt_mul_of_pos_left hk (NeZero.pos m)))
+      (Nat.le_of_dvd (Nat.mul_pos (NeZero.pos m) hk0) dvd)
+  rcases period_drop D S hs hc ht (fun t => (per t).mpr) with h|h
+  · exact shorter (by simpa using Nat.mul_lt_mul_of_pos_right D.hq (NeZero.pos r)) (NeZero.pos r) h
+  · exact shorter (by simpa using Nat.mul_lt_mul_of_pos_left D.hr (NeZero.pos q)) (NeZero.pos q) h
 
 include D in
 theorem rectangle (a b : ℕ) (ha : 0 < a) (hb : 0 < b)
@@ -359,7 +384,7 @@ theorem rectangle (a b : ℕ) (ha : 0 < a) (hb : 0 < b)
     have side {i j : Axis m} (hi : i ∈ S) (hj : j ∈ Sᶜ) : i ≠ j :=
       fun h => (mem_compl.mp hj) (h ▸ hi)
     obtain ⟨di,dj⟩ := mem_product.mp hd
-    refine ⟨witness d q r,?_,by positivity,least D d (side di dj)⟩
+    refine ⟨witness d q r,?_,NeZero.pos _,least D d (side di dj)⟩
     intro A hA
     obtain ⟨e,he,ne,rfl⟩ := hT _ hA
     obtain ⟨ei,ej⟩ := mem_product.mp he
@@ -413,7 +438,7 @@ theorem quadratic {M N : ℕ} (co : M.Coprime N) (hw : 2 ≤ M.primeFactors.card
     Minimal M (M*N) (M.primeFactors.card*M.primeFactors.card/4) := by
   have m0 : M ≠ 0 := by rintro rfl; simp at hw
   have n0 : N ≠ 0 := by rintro rfl; simp at hn
-  letI : NeZero M := ⟨m0⟩
+  have : NeZero M := ⟨m0⟩
   obtain ⟨p,hp⟩ := card_pos.mp (show 0 < N.primeFactors.card by omega)
   have prime := Nat.prime_of_mem_primeFactors hp
   let Q := p ^ N.factorization p
@@ -430,9 +455,9 @@ theorem quadratic {M N : ℕ} (co : M.Coprime N) (hw : 2 ≤ M.primeFactors.card
       unfold Q at hn
       rw [Nat.primeFactors_prime_pow pos.ne' prime,card_singleton] at hn
       omega
-    omega
-  letI : NeZero Q := ⟨by omega⟩
-  letI : NeZero R := ⟨by omega⟩
+    exact lt_of_le_of_ne (Nat.one_le_iff_ne_zero.mpr h0) (Ne.symm h1)
+  have : NeZero Q := ⟨by omega⟩
+  have : NeZero R := ⟨(lt_trans Nat.zero_lt_one hr).ne'⟩
   have d : Data M Q R := ⟨by rw [eq]; exact co,
     (Nat.coprime_ordCompl prime n0).pow_left _,hq,hr⟩
   simpa only [eq] using balanced d hw
@@ -440,7 +465,7 @@ theorem quadratic {M N : ℕ} (co : M.Coprime N) (hw : 2 ≤ M.primeFactors.card
 theorem successor {M : ℕ} (hw : 2 ≤ M.primeFactors.card)
     (hn : 2 ≤ (M+1).primeFactors.card) :
     Minimal M (M*(M+1)) (M.primeFactors.card*M.primeFactors.card/4) :=
-  quadratic (Nat.coprime_self_succ M) hw hn
+  quadratic (Nat.coprime_self_add_right.mpr (Nat.coprime_one_right _)) hw hn
 
 lemma odd_support (w : ℕ) : ∃ t : ℕ, Odd t ∧ t.primeFactors.card = w := by
   induction w with
@@ -450,7 +475,7 @@ lemma odd_support (w : ℕ) : ∃ t : ℕ, Odd t ∧ t.primeFactors.card = w := 
     obtain ⟨p,hp,prime⟩ := Nat.exists_infinite_primes (t+3)
     have fresh : p ∉ t.primeFactors := fun h => by have := Nat.le_of_mem_primeFactors h; omega
     refine ⟨p*t,(prime.odd_of_ne_two (by omega)).mul ht,?_⟩
-    rw [Nat.primeFactors_mul prime.ne_zero ht.ne_zero,prime.primeFactors,
+    rw [Nat.primeFactors_mul prime.ne_zero (by obtain ⟨j,rfl⟩ := ht; omega),prime.primeFactors,
       singleton_union,card_insert_of_notMem fresh,hw]
 
 /-- Every support size occurs, already on odd squares. -/
@@ -467,9 +492,9 @@ theorem infinite_family (w : ℕ) (hw : 2 ≤ w) :
   have hm : M.primeFactors.card = w := by unfold M; rw [Nat.primeFactors_pow _ (by decide),ht]
   have hr : 1 < R := by unfold R; omega
   have eq : M+1 = 2*R := by unfold M R; ring
-  letI : NeZero M := ⟨by unfold M; positivity⟩
-  letI : NeZero R := ⟨by omega⟩
-  have d : Data M 2 R := ⟨by rw [← eq]; exact Nat.coprime_self_succ _,
+  have : NeZero M := ⟨by unfold M; positivity⟩
+  have : NeZero R := ⟨by omega⟩
+  have d : Data M 2 R := ⟨by rw [← eq]; exact Nat.coprime_self_add_right.mpr (Nat.coprime_one_right _),
     Nat.coprime_two_left.mpr ⟨_,rfl⟩,by decide,hr⟩
   refine ⟨M,hm,?_⟩
   rw [eq,← hm]
@@ -484,6 +509,7 @@ theorem beats_linear (c : ℕ) :
   rw [id]
   omega
 
+#print axioms period_drop
 #print axioms rectangle
 #print axioms quadratic
 #print axioms successor
