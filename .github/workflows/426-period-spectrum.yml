@@ -1,5 +1,10 @@
 name: Atlas 426 exact period spectrum
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'novel/426-period-spectrum/**'
+      - '.github/workflows/426-period-spectrum.yml'
   pull_request:
     paths:
       - 'novel/426-period-spectrum/**'
