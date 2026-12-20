@@ -1,0 +1,20 @@
+name: Verify FC spider statement
+on: [push]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Svyable/formal-conjectures
+          ref: 7e2ae8597b8bf271cad54b3e45367737b6b16597
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "7e2ae8597b8bf271cad54b3e45367737b6b16597"
+      - run: |
+          curl -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          lake exe cache get
+          lake --wfail build FormalConjectures.Other.ZeroRotatableSpider
