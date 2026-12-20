@@ -26,8 +26,14 @@ jobs:
       - name: Compile and audit
         working-directory: novel/469-inverse-backscattering
         run: |
-          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom[[:space:]]' CriticalShell.lean; then
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom[[:space:]]' CriticalShell.lean JetHierarchy.lean; then
             exit 1
           fi
           lake env lean -DwarningAsError=true CriticalShell.lean | tee lean-audit.log
-          test "$(grep -c 'depends on axioms: \[propext, Classical.choice, Quot.sound\]' lean-audit.log)" -eq 6
+          lake env lean -DwarningAsError=true JetHierarchy.lean | tee -a lean-audit.log
+          test "$(grep -c 'depends on axioms:' lean-audit.log)" -eq 9
+          if grep 'depends on axioms:' lean-audit.log |
+              grep -Ev 'depends on axioms: \[((propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*)?\]$'; then
+            exit 1
+          fi
+
