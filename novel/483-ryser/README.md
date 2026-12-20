@@ -489,5 +489,31 @@ by `Route.trim`. A witness is (4,9), (2,15), (0,1), (1,15), (2,15),
 neighborhoods and intersecting radius-three neighborhoods.
 
 This refutes the uniform four-swap strengthening for prescribed one-hole
-destinations. It leaves open the smallest failing order, a uniform
-six-swap bound, the Slide conjecture and unrestricted two-hole repair.
+destinations. The example below tests the next possible even budget.
+
+### Eight swaps are necessary at order 21
+
+In `TwentyOne.lean` use the displayed square, start at the identity and request
+columns 1,2,0 in the first three rows, leaving the rest fixed. Both endpoints
+miss only 20. Every intermediate order must have at most two holes.
+
+Use one bit of the column assignments. The bit is set if at least one of the
+three requests is met, with three exceptions. Clear it on (1,7,2) and
+(15,2,6), and set it on (7,3,2). On the entire radius-three ball from the
+identity the bit is clear. On the ball from the goal it is set. The check
+uses unordered swaps and a single identity for padding. Only a last swap
+touching the three rows can change the bit.
+
+A path of length at most six would have a midpoint in both balls. Seven
+proper swaps have odd parity, whereas the requested rotation is even.
+Eight swaps suffice, in zero-based row indices, as follows.
+
+    (3,16) (16,20) (0,9) (1,2) (2,9) (0,9) (16,20) (3,16)
+
+`check21.py` independently enumerates all 210 transpositions at each step.
+The two balls contain 7,291 and 7,610 orders. Even their projections onto
+the first three assignments are disjoint.
+
+This disproves a uniform six-swap bound for prescribed one-hole rotations.
+Minimal order, a uniform eight-swap bound, Slide, unrestricted repair and
+the odd-order transversal conjecture remain open here.

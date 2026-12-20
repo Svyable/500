@@ -4,12 +4,16 @@ cd "$(dirname "$0")"
 lean --version | grep -F 'version 4.36.0,'
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-if grep -nE '\b(sorry|admit|axiom|native_decide|sorryAx|unsafe|implemented_by)\b' Ryser.lean Exchange.lean Small.lean Neutral.lean Borrow.lean Five.lean Seven.lean Detour.lean Basin.lean Persistence.lean Bridge.lean Nine.lean Overlap.lean Excursion.lean Boundary.lean Completion.lean Rotation.lean Shared.lean Switch.lean Tight.lean Parity.lean Seventeen.lean Audit.lean; then exit 1; fi
+if grep -nE '\b(sorry|admit|axiom|native_decide|sorryAx|unsafe|implemented_by)\b' Ryser.lean Exchange.lean Small.lean Neutral.lean Borrow.lean Five.lean Seven.lean Detour.lean Basin.lean Persistence.lean Bridge.lean Nine.lean Overlap.lean Excursion.lean Boundary.lean Completion.lean Rotation.lean Shared.lean Switch.lean Tight.lean Parity.lean Seventeen.lean TwentyOne.lean Audit.lean; then exit 1; fi
 export LEAN_PATH="$work"
 for module in Ryser Exchange Neutral Small Borrow Five Seven Detour Basin Persistence Bridge Nine Overlap Excursion Boundary Completion Rotation Shared Switch Tight Parity Seventeen; do
   lean -j2 -DwarningAsError=true -o "$work/$module.olean" "$module.lean"
   leanchecker --verbose "$module"
 done
+python3 check21.py
+lean -j2 -DwarningAsError=true -o "$work/TwentyOne.olean" TwentyOne.lean | tee "$work/log21"
+leanchecker --verbose TwentyOne
+grep -Fxq "'Ryser.Exchange.exact_eight21' depends on axioms: [propext, Classical.choice, Quot.sound]" "$work/log21"
 lean -DwarningAsError=true Audit.lean | tee "$work/log"
 for n in odd_diagonal odd_reordered exhaustive exact_seven parity_false seven_witness; do
   grep -Fxq "'Ryser.$n' depends on axioms: [propext, Classical.choice, Quot.sound]" "$work/log"
