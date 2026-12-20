@@ -80,17 +80,17 @@ theorem six (k : ℕ) :
       Critical A P ∧ Function.Injective A ∧ ∀ i, (A i).card = 6 := by
   obtain ⟨P,B,pos,size,drop,fail⟩ := Unbounded.unbounded k
   choose A card mem using fun i => convertSix (size i)
-  have bridge (i) (C : Set ℤ) : Unbounded.Tiles (B i) C ↔ Tiles (A i) C := by
+  have bridge (i) (C : Set ℤ) : Unbounded.Tiles (B i) (fun z => z ∈ C) ↔ Tiles (A i) C := by
     unfold Unbounded.Tiles Tiles
-    simp only [mem,ExistsUnique]
+    simp only [mem]
     rfl
   have h : Critical A P := by
     refine ⟨pos,?_,?_⟩
     · intro i
       obtain ⟨C,f,t⟩ := drop i
-      exact ⟨C,⟨pos,f⟩,fun j ne => (bridge j C).mp (t j ne)⟩
+      exact ⟨{z | C z},⟨pos,f⟩,fun j ne => (bridge j {z | C z}).mp (t j ne)⟩
     · rintro ⟨C,f,t⟩
-      exact fail ⟨C,f.2,fun i => (bridge i C).mpr (t i)⟩
+      exact fail ⟨fun z => z ∈ C,f.2,fun i => (bridge i C).mpr (t i)⟩
   exact ⟨A,P,h,distinct h,card⟩
 
 /-- Sharp separately for each family length, even minimizing the smallest member. -/
