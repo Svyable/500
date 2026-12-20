@@ -9,6 +9,16 @@ See https://www.proofatlas.ai/open-problems/ and
 Rakesh–Uhlmann, Inverse Problems 30 (2014), 065005,
 https://arxiv.org/abs/1307.0877 (v2, Proposition 1, section 4).
 
+## Stronger spectral conclusion
+
+[Angular mass near the outer support sphere](SpectralShell.md) gives a written
+proof that for each fixed A and every power m, degrees up to
+A log(1/h)/√h have norm at most C(A,m) h^m times the maximum norm
+on the outer shell of relative width h. In particular uniqueness follows
+if √h G/F is O(log(1/h)) even along a sequence of shell maxima approaching
+the boundary. The argument uses signed Legendre inversion and a common
+radial exponential weight. It leaves the unrestricted case open.
+
 ## Written theorem
 
 Put p=q2-q1, and suppose p≠0. Take its actual outer support radius
@@ -152,7 +162,7 @@ flatness in the radial distance to the boundary, while allowing
 arbitrarily rapid angular-frequency growth there. Thus the hierarchy
 does not currently imply the Abel-averaged criterion.
 
-The first verdict-changing missing implication is now exact:
+One remaining route to uniqueness is the following.
 
 > Prove that the triangular equal-data hierarchy bounds
 > \(\mathcal A_G/\mathcal A_F\) on some outer shell, or construct two
@@ -210,7 +220,7 @@ cross-direction compatibility condition.
 ## Analytic-transfer re-audit
 
 A further calculation identifies those defects for the actual kernel.
-Rakesh--Uhlmann give
+Using the wave tails in Rakesh--Uhlmann, write the unscaled expression as
 \[
  k=(u_1+u_2)(x,2\tau-x\!\cdot\!\omega,\omega)
    +\int_{x\cdot\omega}^{2\tau-x\cdot\omega}
@@ -219,11 +229,17 @@ Rakesh--Uhlmann give
 For the simultaneous rotation
 \(\mathcal R=\Omega^x+L^\omega\), the characteristic
 \(t-x\cdot\omega\) is invariant. Since rotations commute with the
-free wave operator,
+free wave operator, behind the front
 \[
   (\partial_t^2-\Delta+q)(\mathcal R u_q)
     =-(\Omega q)u_q.
 \]
+For the distributional equation replace the tail on the right by the
+full incident-plus-scattered field and differentiate the full field on
+the left. See [the transfer proof](SpectralShell.md) for the characteristic
+trace and the normalization of the cap kernel. The displayed kernel above
+is the unscaled wave-tail expression before absorbing the delta Jacobian.
+
 Consequently the first kernel defect contains angular derivatives of
 the fixed backgrounds \(q_1,q_2\), but no new highest angular
 derivative of \(p\). Iteration is triangular: the order-\(n\)
@@ -310,7 +326,7 @@ The integral substitution, beta integral identity, sphere estimates,
 wave/Radon identity and their connection to the exact target remain
 written mathematics. The Lean declaration accepts the transfer estimate
 as a hypothesis and does not assert injectivity of the scattering map.
-The next frontier is to rule out supercritical concentration for actual
+The remaining question is to rule out high-frequency escape for actual
 equal-data pairs, using the signed sphere means or the PDE-dependent
 structure of k; smoothness alone is insufficient. Another possibility
 is a support theorem for precisely this coupled plane/volume Volterra
@@ -320,7 +336,9 @@ operator, not a generic arbitrary weighted Radon transform.
 
 Lean 4.36.0 (611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9), Mathlib cached
 imports. Run `lake env lean CriticalShell.lean` in a Mathlib project.
-The twelve printed axiom sets contain only propext, Classical.choice,
+SpectralShell.lean adds the scalar cutoff and energy estimates detailed in
+[the proof](SpectralShell.md). Run the same Lean command on JetHierarchy.lean
+and SpectralShell.lean. The sixteen printed axiom sets contain only propext, Classical.choice,
 Quot.sound. No full scattering formalization or comparator claim is
 made.
 
