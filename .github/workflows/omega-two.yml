@@ -1,0 +1,29 @@
+name: Size 14 tiling families
+on:
+  push:
+    paths:
+      - 'novel/426-period-spectrum/unbounded-omega2/**'
+      - '.github/workflows/omega-two.yml'
+  pull_request:
+    paths:
+      - 'novel/426-period-spectrum/unbounded-omega2/**'
+      - '.github/workflows/omega-two.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      PROOF_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    defaults:
+      run:
+        working-directory: novel/426-period-spectrum/unbounded-omega2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.PROOF_SHA }}
+      - run: test "$(git rev-parse HEAD)" = "$PROOF_SHA"
+      - run: |
+          curl -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: bash check.sh
