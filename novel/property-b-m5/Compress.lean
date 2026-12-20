@@ -55,9 +55,9 @@ private theorem miss (A B : Family n) (ha : Triples A) (hb : Triples B)
   apply no
   intro p hp
   obtain ⟨y, hy, hx⟩ := List.mem_flatMap.mp hp
-  obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hx
+  obtain ⟨x, hxRange, rfl⟩ := List.mem_map.mp hx
   exact Classical.byContradiction fun hn =>
-    h ⟨x,y,List.mem_range.mp hx,List.mem_range.mp hy,hn⟩
+    h ⟨x,y,List.mem_range.mp hxRange,List.mem_range.mp hy,hn⟩
 
 private def collapse (a b : Nat) (lt : a < b) (hb : b < n+1) (z : Fin (n+1)) : Fin n :=
   ⟨if z.val = b then a else if z.val < b then z.val else z.val-1, by
@@ -75,9 +75,12 @@ private theorem keep {a b : Nat} (lt : a < b) (hb : b < n+1)
   have ne' : x.val ≠ y.val := fun h => ne (Fin.ext h)
   apply ok
   unfold edge
-  split
-  · exact Prod.ext (show a = x.val by omega) (show b = y.val by omega)
-  · exact Prod.ext (show a = y.val by omega) (show b = x.val by omega)
+  split <;> apply Prod.ext
+  all_goals split at hv
+  all_goals try split at hv
+  all_goals try split at hv
+  all_goals try split at hv
+  all_goals omega
 
 private theorem preserves {a b : Nat} (lt : a < b) (hb : b < n+1)
     (A : Family (n+1)) (ha : Triples A) (ok : (a,b) ∉ A.flatMap edges) :
