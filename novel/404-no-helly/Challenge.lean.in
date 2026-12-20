@@ -1,0 +1,25 @@
+import Init
+
+/-! A subset of the integers is represented by its membership predicate.
+A period is any signed translation preserving membership in both directions. -/
+namespace Unbounded
+
+def Tiles (A C : Int → Prop) : Prop :=
+  ∀ t, ∃ u, (A u ∧ C (t-u)) ∧ ∀ v, A v ∧ C (t-v) → v = u
+
+def Period (C : Int → Prop) (s : Int) : Prop := ∀ t, C (t+s) ↔ C t
+
+def SizeSix (A : Int → Prop) : Prop :=
+  ∃ f : Fin 6 → Int, (∀ x y, f x = f y → x = y) ∧ ∀ u, A u ↔ ∃ x, u = f x
+
+/-- For every family size at least three, there are six-element integer
+tiles and a positive P for which every single deletion has a common
+complement of least period P, yet the whole family has none. -/
+theorem unbounded (k : Nat) :
+    ∃ (P : Int) (A : Fin (k+3) → Int → Prop), 0 < P ∧
+      (∀ i, SizeSix (A i)) ∧
+      (∀ i, ∃ C, (∀ s, Period C s ↔ P ∣ s) ∧ ∀ j, j ≠ i → Tiles (A j) C) ∧
+      ¬ ∃ C, (∀ s, Period C s ↔ P ∣ s) ∧ ∀ j, Tiles (A j) C := by
+  sorry
+
+end Unbounded
