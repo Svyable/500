@@ -1,0 +1,52 @@
+version: "v0.4"
+project:
+  name: "Any five, but never all six"
+  description: >-
+    Six distinct integer tiles of size 3990 have no common complement of
+    least period 3990 times 3991, though every subfamily of at most five
+    has one. This disproves the distinct-prime Helly bound at this
+    prescribed least period.
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  license: "Apache-2.0"
+  role: "substantive-development"
+classification:
+  arxiv: ["math.CO", "math.NT"]
+  msc2020: ["05B45", "11B13"]
+sources:
+  - title: "Six-tile grid obstruction"
+    id: "https://github.com/Svyable/500/blob/edebc7129394d315dbde57d77e556dcd4b6b25da/novel/426-period-spectrum/Grid.lean"
+    relationship: "adapts"
+    note: "Earlier proof by the same project. This package separates statement and proof."
+  - title: "Coprime dilation for integer tilings"
+    id: "https://github.com/Svyable/500/blob/edebc7129394d315dbde57d77e556dcd4b6b25da/novel/426-period-spectrum/Dilation.lean"
+    relationship: "adapts"
+    note: "The needed shift and dilation lemmas are included in Solution."
+related_formalizations:
+  - id: "https://github.com/Svyable/500/blob/edebc7129394d315dbde57d77e556dcd4b6b25da/novel/426-period-spectrum/Grid.lean"
+    relationship: "adapts"
+    note: "Same counterexample as in the parent project."
+status:
+  scope: "Six-tile lower bound only. No assertion of optimality or priority."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+automation:
+  methods:
+    - method: "agent"
+      models: ["ChatGPT"]
+      framework: "Maintainer-directed Lean research"
+      tool_setup: "Lean 4.36.0, Lake, leanchecker, leanexport, con-ron and Python"
+      cost: {wall_time: "not tracked", spend_usd: "not tracked", hardware: "hosted CPU"}
+      prompting_notes: "Test the extension to arbitrary integer tiles by proof or counterexample."
+  notes: "AI assisted the construction, proof, verification, exposition and packaging."
+review:
+  status: "agent-reviewed"
+  notes: "No independent review claimed. Two statement placeholders in Challenge only."
+fidelity:
+  divergences: "The book proof works in a finite product. Lean proves the same statement over integers using explicit representatives and exact period groups."
+alignment:
+  namespace: "Atlas426.Newman.Grid"
+  statements:
+    - {source: "Number of prime divisors", lean: "Atlas426.Newman.Grid.count", module: "Challenge", status: "proved"}
+    - {source: "Six-tile theorem", lean: "Atlas426.Newman.Grid.counterexample", module: "Challenge", status: "proved"}
