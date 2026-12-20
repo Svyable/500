@@ -74,6 +74,8 @@ Atlas426.Newman.Grid.deletion
 Atlas426.Newman.Grid.least
 Atlas426.Newman.Grid.failure
 Atlas426.Newman.Grid.counterexample
+Atlas426.Newman.Grid.classify
+SixTiles.obstruction
 """.split())
 allowed={'propext','Classical.choice','Quot.sound'}
 for line in Path(sys.argv[1]).read_text().splitlines():
@@ -85,7 +87,7 @@ for line in Path(sys.argv[1]).read_text().splitlines():
         raise SystemExit('Unexpected axiom ' + line)
 if expected:
     raise SystemExit('Missing reports ' + str(expected))
-print('All 50 axiom checks passed')
+print('All 52 axiom checks passed')
 AUDIT
 for module in "${modules[@]}"; do
   LEAN_NUM_THREADS=1 "$(lean --print-prefix)/bin/leanchecker" --verbose "$module"

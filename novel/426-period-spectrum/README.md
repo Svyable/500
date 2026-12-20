@@ -332,3 +332,36 @@ so $x\pm mq\in C$. This contradicts the prescribed least period.
 
 The argument uses arbitrary integer complements throughout. It makes no
 historical priority claim and is independent of the unrestricted T2 proof.
+
+## Classification of the common periodic complements
+
+`Grid.classify` gives a converse to the obstruction. Set $P=15924090$.
+A set $C\subseteq\mathbb Z$ has $P$ as a period and tiles with all six grid
+tiles if and only if it has one of these two forms:
+
+| Input modulus $q$ | Restriction on the values of $f$ modulo 3990 |
+| --- | --- |
+| 13 | All values agree modulo 6 |
+| 307 | All values agree modulo 665 |
+
+In either row $f:\mathbb Z/q\mathbb Z\to\mathbb Z/3990\mathbb Z$ is
+arbitrary subject to that restriction, and
+$C=\{z:z\equiv f(z\bmod q)\pmod {3990}\}$.
+The Lean definition allows integer representatives.
+
+For necessity, the difference argument only uses $P$ as an ordinary period.
+Within each input residue the output is unique modulo 3990. Dilating a
+tile by 3991 shows that each residue is occupied and that every integer
+on the resulting graph belongs to $C$.
+
+Conversely, to cover $t$ with the tile indexed by $e$, iterate
+$g(x)=(t-f(t-t_e(x)))\bmod 3990$. Its values agree modulo 6 or 665,
+respectively. Thus the tile points at these indices agree modulo the
+input modulus and $g^2$ is constant. Its value is the unique fixed point,
+which determines the unique decomposition of $t$.
+
+`SixTiles.obstruction` uses the addition bijection on pairs of subtypes
+as in Formal Conjectures. It records both the common lattice complement
+and compatibility of **every proper subfamily** at the prescribed least
+period. The full family excludes that least period. This is a simultaneous
+tiling result separate from the Coven–Meyerowitz T2 problem.
