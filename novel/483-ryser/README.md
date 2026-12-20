@@ -257,3 +257,80 @@ column permutation. Installing two target cells disturbs just three rows,
 one with a repeated symbol, so at most two holes remain. These hypotheses
 are sufficient conditions. More than two symbols can remain available in
 the counting argument at larger orders.
+
+## Successive exchanges and the first failure of nonincreasing distance
+
+Fix a transversal t. In addition to the two-hole ceiling, require each
+swap to leave the distance to t unchanged or decrease it. Any transversal
+is a successful endpoint. Call this condition `Descent`. It permits
+arbitrarily many neutral steps. Initial permutations may have zero, one
+or two holes.
+
+**The first odd order where this rule can fail is nine.** Lean proves
+both directions. The counterexample starts with two holes. The original
+one-hole question allows distance increases and remains open here.
+
+### Why neutral steps suffice through seven
+
+`Basin.lean` gives a criterion valid at any order. A basin consists of
+valid nonterminal permutations within budget. No legal step reduces
+distance and every legal equal-distance step stays in the set.
+`Locked` means membership in such a set. By `basin_criterion`, every
+valid start within budget admits a finite descent exactly when there is
+no locked state. For the difficult direction, take a least-distance
+failure. All failures at this distance form a basin, since a successful
+tail could be prefixed by the step leading to it.
+
+`Bridge.lean` applies the duplicate argument to locked states as well
+as bounded repair failures. A locked state at order seven has at least
+six disagreements, so at most one row agrees. Two free rows can be
+exchanged inside the basin. Before and after the exchange, a third copy
+of the repeated symbol would have to sit on an agreed row, forcing
+incompatible values there. This argument also covers zero agreed rows.
+`small_descent` in `Nine.lean` combines the contradiction with the
+minimum distance bound for smaller odd orders. A supplied transversal is
+a hypothesis throughout. The earlier eight-swap theorem is retained.
+
+### Arbitrary orders
+
+For each missing symbol, its target row and the row holding the required
+column must carry singleton symbols inside a basin. `Persistence.lean`
+tracks those constraints in two ways.
+
+* `persistence` preserves both cells and their singleton status through
+  any finite sequence of free exchanges on disagreement rows. Every
+  currently selected symbol must have a copy outside each exchanged pair.
+* `regenerate` shows that installing a missing symbol from a repeated
+  row within the disagreements displaces exactly the other row's old
+  symbol. Its target request forces two singleton endpoints. `relay`
+  preserves both endpoints of the unspent request when the move avoids
+  them and forbids the opposite crossed cell from using either protected
+  symbol. The endpoint pairs may overlap, so this does not assert strict
+  growth of the number of protected rows.
+
+### The order-nine square
+
+In `nine`, the target columns are 2,3,4,5,0,1,6,7,8. The identity and
+the exchange of rows 0 and 1 are six disagreements away. Both miss 0 and
+1. Their repeated symbols alternate between 6 and 7, backed by two
+different agreed rows. `pocket_basin` checks every exchange from both
+states. Even a sequence of neutral steps cannot escape toward this target.
+
+Allowing a distance increase gives the following path from the identity.
+
+| Swap | Missing symbols |
+| --- | --- |
+| Start | 0, 1 |
+| 0, 6 | 0 |
+| 0, 2 | 0, 2 |
+| 0, 3 | none |
+
+`exact_three` proves three swaps necessary and sufficient. The first
+swap increases distance from six to seven. Reversing that first swap
+shows how a one-hole start can enter the basin, but it has other choices.
+
+Independent Python replay checks both graphs and tests all 9! starts.
+This particular square has 226 transversals, and every one of its 8,492
+one-hole starts agrees with some transversal in at least three rows.
+That enumeration is external to Lean. The six-row repair theorem applies
+to each such agreement witness. No priority claim is made.

@@ -75,3 +75,48 @@ for i, j in [(1,5), (4,6), (0,6), (2,4), (3,5)]:
 assert tuple(p) == target
 assert trace == [(7,1), (6,2), (6,2), (4,1), (2,2)]
 print('Verified the blocked state and the four-swap escape to the fixed target.')
+
+# Order nine. Independent graph search with and without a distance restriction.
+source = Path('Nine.lean').read_text()
+L = square('nine', 9)
+start = tuple(range(9))
+goal = (2, 3, 4, 5, 0, 1, 6, 7, 8)
+assert not missing(L, goal)
+
+
+def gap(p):
+    return sum(x != y for x, y in zip(p, goal))
+
+
+def explore(monotone):
+    levels = {start: 0}
+    queue = [start]
+    for p in queue:
+        if not missing(L, p):
+            return levels[p], levels
+        for q in swaps(p):
+            if q in levels or (monotone and gap(q) > gap(p)):
+                continue
+            if len(missing(L, q)) <= 2:
+                levels[q] = levels[p] + 1
+                queue.append(q)
+    return None, levels
+
+
+end, component = explore(True)
+assert end is None and set(component) == {start, (1,0,2,3,4,5,6,7,8)}
+assert all(gap(p) == 6 and len(missing(L, p)) == 2 for p in component)
+assert explore(False)[0] == 3
+print('Order nine: two states with nonincreasing distance. Minimum escape length three.')
+
+# Check the radius-six hypothesis for all one-hole starts on this square.
+indices = tuple(combinations(range(9), 3))
+targets = [p for p in permutations(range(9)) if not missing(L, p)]
+covered = {(i, j, k, t[i], t[j], t[k]) for t in targets for i, j, k in indices}
+starts = 0
+for p in permutations(range(9)):
+    if len(missing(L, p)) == 1:
+        starts += 1
+        assert any((i, j, k, p[i], p[j], p[k]) in covered for i, j, k in indices)
+assert len(targets) == 226 and starts > 0
+print(f'Order nine: {len(targets)} transversals cover all {starts} one-hole starts within six rows.')

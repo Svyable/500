@@ -1,4 +1,4 @@
-import Detour
+import Basin
 namespace Ryser.Exchange
 abbrev I := Fin 7
 variable {L : Square 7} {p t : Order 7} {x y z : I}
@@ -19,15 +19,15 @@ structure Bad (L : Square 7) (p t : Order 7) (m : Nat) : Prop where
   v : Valid p
   tr : Transversal L (cols t)
   cap : (holes L p).length ≤ 2
-  near : (diff p t).length ≤ 6
-  stuck : ∀ d, d ≤ m+5 → ¬ Repair L p d
+  stuck : Locked L p t ∨ ((diff p t).length ≤ 6 ∧ ∀ d, d ≤ m+5 → ¬ Repair L p d)
 
 theorem Bad.block (b : Bad L p t m) : Blocked L p t := by
   intro i j h
   apply Nat.le_of_not_lt
   intro lt
-  have := b.near
-  exact b.stuck 5 (by omega) (.step b.v b.cap i j (by
+  obtain lock | ⟨near,fail⟩ := b.stuck
+  · exact False.elim (Nat.not_le_of_gt lt (lock.block i j h))
+  exact fail 5 (by omega) (.step b.v b.cap i j (by
     intro e
     have eq : swap p i j = p := by
       subst j; funext a; by_cases ai : a = i <;> simp [swap,ai]
@@ -35,10 +35,10 @@ theorem Bad.block (b : Bad L p t m) : Blocked L p t := by
     (radius_five (swap_valid b.v i j) b.tr h (by omega) (by decide)))
 
 theorem Bad.size (b : Bad L p t m) :
-    (holes L p).length = 2 ∧ (diff p t).length = 6 := by
-  have h := minimum_distance b.v b.tr b.cap (fun e => b.stuck 0 (by omega) (.done (all_hit b.v e))) b.block
-  have := b.near
-  omega
+    (holes L p).length = 2 ∧ 6 ≤ (diff p t).length := by
+  obtain lock | ⟨_,fail⟩ := b.stuck
+  · exact lock.size b.tr
+  exact minimum_distance b.v b.tr b.cap (fun e => fail 0 (by omega) (.done (all_hit b.v e))) b.block
 
 private theorem cover7 (a : List I) (nd : a.Nodup) (len : a.length = 7) (r : I) :
     r ∈ a := (Ryser.full nd (ys := List.finRange 7) (fun _ _ => List.mem_finRange _) (by simpa)).symm.subset
@@ -87,7 +87,9 @@ private theorem fixed_unique (b : Bad L p t m) {i j : I} (hi : i ∉ diff p t)
     rw [List.nodup_cons,List.mem_cons,List.nodup_cons]
     exact ⟨by simp [ne,hi],hj,(List.nodup_finRange _).filter _⟩
   have le := nd.length_le_of_subset (l₂ := List.finRange 7) (fun _ _ => List.mem_finRange _)
-  simp [b.size.2] at le
+  simp at le
+  have := b.size.2
+  omega
 
 private theorem free_pair (b : Bad L p t m) :
     ∃ x y, x ≠ y ∧ x ∈ diff p t ∧ y ∈ diff p t ∧ Free L p x y := by
@@ -130,16 +132,19 @@ private theorem shift (b : Bad L p t (m+1)) (xy : x ≠ y) (dx : x ∈ diff p t)
     obtain ⟨r,rx,ry,e⟩ := fr a old
     exact mem_holes.mp ha (e ▸ (show sym L p r ∈ diag L (swap p x y) by simpa [sym,swap,rx,ry] using present L (swap p x y) r))
   have le := Nat.le_trans ((hdnd L _).length_le_of_subset sub) b.cap
-  refine ⟨⟨swap_valid b.v x y,b.tr,le,?_,fun d hd h => b.stuck (d+1) (by omega) (.step b.v b.cap x y xy h)⟩,sub⟩
-  apply Nat.le_trans _ b.near
-  have nd : (diff (swap p x y) t).Nodup := (List.nodup_finRange _).filter _
-  apply nd.length_le_of_subset
-  intro a ha
-  by_cases ax : a = x
-  · rwa [ax]
-  by_cases ay : a = y
-  · rwa [ay]
-  simpa [in_diff,swap,ax,ay] using ha
+  have subd : (diff (swap p x y) t).length ≤ (diff p t).length := by
+    have nd : (diff (swap p x y) t).Nodup := (List.nodup_finRange _).filter _
+    apply nd.length_le_of_subset
+    intro a ha
+    by_cases ax : a = x
+    · rwa [ax]
+    by_cases ay : a = y
+    · rwa [ay]
+    simpa [in_diff,swap,ax,ay] using ha
+  refine ⟨⟨swap_valid b.v x y,b.tr,le,?_⟩,sub⟩
+  obtain lock | ⟨near,fail⟩ := b.stuck
+  · exact .inl (lock.next x y le subd)
+  exact .inr ⟨Nat.le_trans subd near,fun d hd h => fail (d+1) (by omega) (.step b.v b.cap x y xy h)⟩
 
 private theorem protect (b : Bad L p t (m+1)) (xy : x ≠ y) (dx : x ∈ diff p t)
     (dy : y ∈ diff p t) (fr : Free L p x y) {a c d : I} (h : Fix L p t a c d) (w : I) (hw : w = c ∨ w = d) :
@@ -253,7 +258,7 @@ private theorem after (b : Bad L p t (m+1)) (xy : x ≠ y) (dx : x ∈ diff p t)
     · rwa [ay]
     simpa [in_diff,swap,ax,ay] using ha
   have nd : (diff (swap p x y) t).Nodup := (List.nodup_finRange _).filter _
-  have pm := Ryser.full nd keep (bq.size.2.trans b.size.2.symm)
+  have pm := Ryser.full nd keep (Nat.le_antisymm (nd.length_le_of_subset keep) (b.block x y bq.cap))
   refine ⟨bq,pm.symm.subset dx,pm.symm.subset dy,?_⟩
   intro a ha
   have old : a ∈ diag L p := by
@@ -278,12 +283,7 @@ private theorem anchor (lat : Latin L) (b : Bad L p t (m+1)) (xy : x ≠ y) (dx 
     exact ⟨r,rx,rz,er⟩
   exact zy ((same lat b xy dx dy fr).2 z (Ne.symm zx) dz fr')
 
-theorem six_bridge (lat : Latin L) (v : Valid p) (tr : Transversal L (cols t))
-    (cap : (holes L p).length ≤ 2) (near : (diff p t).length ≤ 6) :
-    Repair L p 7 := by
-  apply Classical.byContradiction
-  intro no
-  have b : Bad L p t 2 := ⟨v,tr,cap,near,fun d hd r => no (r.extend hd)⟩
+private theorem impossible (lat : Latin L) (b : Bad L p t 2) : False := by
   obtain ⟨a,c,ne,da,dc,fr⟩ := free_pair b
   obtain ⟨r,ra,rc,dr,e⟩ := anchor lat b ne da dc fr
   obtain ⟨bq,da',dc',fr'⟩ := after b ne da dc fr
@@ -292,7 +292,19 @@ theorem six_bridge (lat : Latin L) (v : Valid p) (tr : Transversal L (cols t))
   have rw' := fixed_unique b dr ew
   subst w
   simp only [sym,swap,ra,rc,ite_true] at h
-  exact ne (inj v (inj (lat.1 a) (e.symm.trans h)))
+  exact ne (inj b.v (inj (lat.1 a) (e.symm.trans h)))
+
+theorem unlocked_seven (lat : Latin L) (tr : Transversal L (cols t)) :
+    ¬ Locked L p t := by
+  rintro ⟨S,h,e⟩
+  exact impossible (p := p) (t := t) lat ⟨h.valid p e,tr,h.cap p e,.inl ⟨S,h,e⟩⟩
+
+theorem six_bridge (lat : Latin L) (v : Valid p) (tr : Transversal L (cols t))
+    (cap : (holes L p).length ≤ 2) (near : (diff p t).length ≤ 6) :
+    Repair L p 7 := by
+  apply Classical.byContradiction
+  intro no
+  exact impossible (p := p) (t := t) lat ⟨v,tr,cap,.inr ⟨near,fun d hd r => no (r.extend hd)⟩⟩
 
 theorem seven_bridge (lat : Latin L) (v : Valid p) (tr : Transversal L (cols t))
     (one : (holes L p).length = 1) : Repair L p 8 := by
