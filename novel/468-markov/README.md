@@ -429,3 +429,51 @@ bounds. `no_chain_link` handles either order.
 
 An unrestricted proof still has to rule out surviving tests for
 A < m < B with A not dividing B, or descend to a smaller collision.
+
+## Coupling the decoded witnesses
+
+`Mixed.lean` works for arbitrary splits AB=m², including A < m < B
+with A not dividing B. For the ordered witnesses (u,v),(z,w) used by
+`Link`, a successful alignment gives triples with
+
+    uz = c²−a²,    vw = d²−a²,    vz+uw = 3ma²−2cd.
+
+`assembleExact` keeps the four input entries attached to the recovered
+product matrix. This matters when several norm witnesses are available.
+`mixed_quotients` then gives three exact identities
+
+    m²+(u+v)(z+w) = (3m−2)(a²+cd)
+    m²+(u−v)(z−w) = (3m+2)(cd−a²)
+    C(u,v)C(z,w)+4m² = (9m²−4)(a²+c²).
+
+For m ≥ 3 at most one relative order passes the second divisibility
+test. If both did, 3m+2 would divide 2m² and thus 8. This rules out
+a single swap, leaving simultaneous reversal to be checked separately.
+
+There is also a size obstruction. Put k=min(vz,uw) and l=max(vz,uw).
+The two positive norms imply 9kl < m². The mixed sum and 2cd ≤ m
+give k+l ≥ 2m. Thus l ≥ m, then 9k < m, then 9l > 17m, and finally
+17k < m. Both inequalities in `link_separation` are strict.
+
+### An equivalent criterion without the individual norm tests
+
+For fixed m ≥ 2, `packet_iff_scan` and `packet_iff_collision` concern
+existence. They do not identify the original split from arbitrary
+packet data. Choose the order in which vz=ab−cd. A packet asks for
+positive u,v,z,w and integers a,c,r with
+
+    1 ≤ a < c,   c² ≤ r,   2(r+vz) ≤ m,
+    a²+uz = c²,   r² = (a²+uz)(a²+vw),
+
+and the first two displayed companion equations with r replacing cd.
+There are no radii or modular inverses to supply.
+
+For the converse, add and subtract the equations. They give
+vz+uw=3ma²−2r and uz+vw=3mr−2a²−m². Substituting into the square
+identities and using (vz)(uw)=(uz)(vw) gives, for p=r+vz,
+
+    r² = c²(3mr−c²−m²),    p² = a²(3mp−a²−m²).
+
+The integral divisibility lemma in Glue gives c dividing r and a
+dividing p. The quotients d=r/c and b=p/a give sorted triples with
+the same maximum and a<c. Excluding all such packets remains open.

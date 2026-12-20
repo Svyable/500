@@ -47,7 +47,7 @@ private theorem factorMatrix {p q r s : Nat} (hp : 0 < p) (eq : p*s=q*r) :
 
 -- Cancel the common part of x and M. The remaining denominator divides
 -- its own coprime numerator squared, so the denominator is one.
-private theorem integral {x y M k : Int} (pos : 0 < M)
+theorem integral {x y M k : Int} (pos : 0 < M)
     (prod : x*y = k*(M*M)) (cong : M ∣ x-y) : M ∣ x := by
   obtain ⟨w,hw⟩ := cong
   have eq : x*x = M*(M*k+x*w) := by
@@ -290,8 +290,13 @@ private theorem scaleN {m A B x y : Int} (ab : A*B=m*m) :
   rw [← Int.sub_eq_zero, id,Int.mul_eq_zero,Int.mul_eq_zero,Int.sub_eq_zero]
   grind
 
-theorem assemble {m : Nat} (pair : Paired m) : ∃ p q r s, Joint m p q r s := by
-  obtain ⟨A,B,x,y,z,w,ha,hb,ab,hx,_,hz,_,f,g,align⟩ := pair
+theorem assembleExact {m : Nat} {A B x y z w : Int} (ha : 0 < A) (hb : 0 < B)
+    (ab : A*B=(m:Int)*m) (hx : 0 < x) (hz : 0 < z)
+    (f : N m x y=B*B) (g : N m z w=A*A)
+    (align : Aligned m (A*x) (A*y) (B*z) (B*w)) :
+    ∃ p q r s, Joint m p q r s ∧
+      (s:Int)-p=A*x ∧ 3*(m:Int)*p-r-q=A*y ∧
+      (r:Int)-q=B*z ∧ 3*(m:Int)*q-p-s=B*w := by
   let p := coord m (A*y+B*z) (B*w+A*x)
   let q := coord m (B*w+A*x) (A*y+B*z)
   obtain ⟨hp,pq,cap,eq,eq',unit⟩ := align
@@ -310,7 +315,15 @@ theorem assemble {m : Nat} (pair : Paired m) : ∃ p q r s, Joint m p q r s := b
   have v : 3*(m:Int)*p-r-q=A*y := by unfold r; omega
   have xx : r-q=B*z := by unfold r; omega
   have ww : 3*(m:Int)*q-p-s=B*w := by unfold s; omega
-  refine ⟨p.toNat,q.toNat,r.toNat,s.toNat,by omega,by omega,by unfold r; omega,?_,?_,?_,?_,?_⟩
+  refine ⟨p.toNat,q.toNat,r.toNat,s.toNat,?_,?_,?_,?_,?_⟩
+  rotate_left
+  · omega
+  · rw [Int.toNat_of_nonneg (by omega),Int.toNat_of_nonneg rp,Int.toNat_of_nonneg (by omega)]
+    exact v
+  · omega
+  · rw [Int.toNat_of_nonneg (by omega),Int.toNat_of_nonneg (by omega),Int.toNat_of_nonneg sp]
+    exact ww
+  refine ⟨by omega,by omega,by unfold r; omega,?_,?_,?_,?_,?_⟩
   · apply Int.ofNat_le.mp
     rw [Int.natCast_mul,Int.toNat_of_nonneg rp,Int.toNat_of_nonneg (by omega)]
     exact cap
@@ -324,6 +337,11 @@ theorem assemble {m : Nat} (pair : Paired m) : ∃ p q r s, Joint m p q r s := b
     exact (scaleN (show B*A=(m:Int)*m by rw [Int.mul_comm,ab])).mpr (.inl g)
   · rw [Int.toNat_of_nonneg rp,Int.toNat_of_nonneg (by omega),Int.toNat_of_nonneg (by omega),xx,v]
     exact ⟨z*y,by rw [← ab]; grind⟩
+
+theorem assemble {m : Nat} (pair : Paired m) : ∃ p q r s, Joint m p q r s := by
+  obtain ⟨A,B,x,y,z,w,ha,hb,ab,hx,_,hz,_,f,g,align⟩ := pair
+  obtain ⟨p,q,r,s,h,_⟩ := assembleExact ha hb ab hx hz f g align
+  exact ⟨p,q,r,s,h⟩
 
 private theorem splitSide {m a b z w A B i j : Int}
     (hm : 0 < m) (ha : 1 ≤ a) (bm : b ≤ m) (hw : 1 ≤ w) (zm : z ≤ m)
