@@ -1,7 +1,7 @@
 # Patterson 5.4.4 for two leg lengths
 
 [AllDoubled.lean](AllDoubled.lean) proves **Patterson.allDoubled**.
-For n ≥ 1, p ≥ 1 and k ≥ 2p−1, every vertex of the spider with p legs
+For n ≥ 1, p ≥ 1 and k ≥ 1, every vertex of the spider with p legs
 of length 2n and k legs of length n can receive zero. Both multiplicities
 can grow without bound. For p = k = 1 the same proof gives a path.
 
@@ -33,7 +33,7 @@ The earlier [negative result](../477-mixed/) lies inside that exclusion.
 `Conjecture544` records the target for spiders with a branch vertex.
 The results here cover subfamilies. The equal-length case has a separate
 [Lean proof](../477-rofa/). The gap includes arbitrary multisets of
-lengths, small k relative to p, and a single leg longer than 2n.
+lengths, and a single leg longer than 2n.
 For n+2 ≤ a < 2n at the excluded arithmetic value, the gap in
 `repeated` is exactly depth one of an ordinary leg.
 
@@ -53,12 +53,17 @@ the five-cut obstruction. No priority claim is made.
 ## Pairing ordinary legs
 
 Reserve the target leg and use the path construction on it. In the
-remaining fan, number blocks from one. Pair block u with block 2u
-for u = 1, 3, …, 2q−1, where q is the number of doubled legs still
-needed. Their tips differ by u times n, exactly the weight of the hub
-edge of block u. Delete that edge and join the tips. The resulting leg
-traverses block 2u forward and block u backward. Odd and even indices
-keep the pairs disjoint. The largest index is 4q−2 for q positive.
+remaining fan, number blocks from one. For q further doubled legs, pair each odd
+block u = 1, 3, …, 2q−1 with even block 2q+1−u. Start at the hub,
+follow the even block outwards and the odd one backwards, joining their
+tips. This uses exactly the first 2q blocks.
+
+The deleted hub weights are u·n. The new weights are |2q+1−2u|·n.
+These odd coefficients lie between 1 and 2q−1. Equal signed values
+force equal indices. Opposite signs would give u+v=2q+1, impossible
+for two odd indices. Thus the new weights permute all the deleted
+weights simultaneously. A particular join can inherit the weight from
+another pair. No extra ordinary blocks are required for the pairing.
 
 `Patterson.tips` in Pairing.lean proves the weight identity.
 `Fusion.lean` gives separate vertex and edge maps because reversal moves

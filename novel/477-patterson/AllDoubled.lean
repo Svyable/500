@@ -22,14 +22,14 @@ theorem placeShort {n p k d : Nat} (hn : 0<n) (hd : d≤2*n)
   exact h
 
 /-- All positive base lengths, including the two length-four midpoint cases. -/
-theorem allDoubled (n p k : Nat) (hn : 0<n) (hp : 1≤p) (hk : 2*p≤k+1) :
+theorem allDoubled (n p k : Nat) (hn : 0<n) (hp : 1≤p) (hk : 1≤k) :
     ZeroRotatable (List.replicate p (2*n) ++ List.replicate k n) := by
   apply assemble hn hp (by omega)
   · intro d pd hd
     by_cases big : 3≤n
-    · exact longSeedHit big (by omega) pd hd
+    · exact longSeedHit big pd hd
     rw [show k=k-1+1 by omega]
-    exact placeShort hn hd (tinyLong hn (by omega) (by omega) pd hd)
+    exact placeShort hn hd (tinyLong hn (by omega) pd hd)
   intro d hd
   by_cases center : n=4 ∧ d=2
   · obtain ⟨rfl,rfl⟩ := center
@@ -39,6 +39,6 @@ theorem allDoubled (n p k : Nat) (hn : 0<n) (hp : 1≤p) (hk : 2*p≤k+1) :
     change ∃ f, Graceful ([4] ++ 8 :: (List.replicate (p-1) 8 ++ List.replicate (k-1) 4)) f ∧ f 2=0
     apply moveTo (by simp)
       (by intro t ht; simp only [List.mem_append,List.mem_replicate] at ht; omega) (by decide)
-    exact fourRescue (by omega)
+    exact fourRescue
   obtain ⟨g,h,z⟩ := position n d hd (by omega)
-  exact fusedOffset (by omega) hn hd h z (by omega)
+  exact fusedOffset hn hd h z (by omega)

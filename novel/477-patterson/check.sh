@@ -28,11 +28,11 @@ example : ¬ ZeroRotatable [3,1,1] := fun h => noFirst (h 1 (by decide))
 example (a k n : Nat) (ha : 0<a) (hk : 2≤k) (ne : a≠n) (lt : a<2*n)
     (ex : a≠4*((n-1)/2)) : ZeroRotatable (a :: List.replicate k n) :=
   belowDouble a k n ha hk ne lt ex
-example (n p k : Nat) (hn : 3≤n) (ok : n≠4) (hp : 1≤p) (hk : 2*p≤k+1) :
+example (n p k : Nat) (hn : 3≤n) (ok : n≠4) (hp : 1≤p) (hk : 1≤k) :
     ∀ i, i≤(List.replicate p (2*n) ++ List.replicate k n).sum →
       ∃ f, Graceful (List.replicate p (2*n) ++ List.replicate k n) f ∧ f i=0 :=
   doubled n p k hn ok hp hk
-example (n p k : Nat) (hn : 0<n) (hp : 1≤p) (hk : 2*p≤k+1) :
+example (n p k : Nat) (hn : 0<n) (hp : 1≤p) (hk : 1≤k) :
     ∀ i, i≤(List.replicate p (2*n) ++ List.replicate k n).sum →
       ∃ f, Graceful (List.replicate p (2*n) ++ List.replicate k n) f ∧ f i=0 :=
   allDoubled n p k hn hp hk
@@ -42,6 +42,8 @@ example (f : Lab) (h : Graceful [4,2,2] f) (z : f 4=0) : ¬ Cuttable422 f :=
   noSingleCut f h z
 example : ZeroRotatable [4,2,2] := allDoubled 2 1 2 (by decide) (by decide) (by decide)
 example : ZeroRotatable [8,4,4] := allDoubled 4 1 2 (by decide) (by decide) (by decide)
+example : ZeroRotatable [2,2,2,2,1] := allDoubled 1 4 1 (by decide) (by decide) (by decide)
+example : ZeroRotatable [8,8,8,4] := allDoubled 4 3 1 (by decide) (by decide) (by decide)
 #print axioms Patterson.reserve
 #print axioms Patterson.allDoubled
 #print axioms Patterson.exchangeIff
@@ -69,11 +71,17 @@ if lean --root="$work" "$work/Bad.lean" > "$work/bad" 2>&1; then exit 1; fi
 grep -q 'omega could not prove' "$work/bad"
 echo 'PASS exact statement, replay, axiom audit and rejected repeated label'
 # Moving the forward slot by one breaks the pairing.
-sed 's/2\*u+1 else u-1/2*u+2 else u-1/' Pairing.lean > "$work/BadSlot.lean"
+sed 's/2\*p-u-1 else u-1/2*p-u else u-1/' Pairing.lean > "$work/BadSlot.lean"
 if cmp -s Pairing.lean "$work/BadSlot.lean"; then exit 1; fi
 if lean --root="$work" "$work/BadSlot.lean" > "$work/slot" 2>&1; then exit 1; fi
 grep -q 'omega could not prove' "$work/slot"
 echo 'PASS rejected shifted pair'
+# With two pairs the outer join must recover weight three, not one.
+sed 's/then 2\*[(]p-u[)] else/then u-1 else/' Pairing.lean > "$work/NoExchange.lean"
+if cmp -s Pairing.lean "$work/NoExchange.lean"; then exit 1; fi
+if lean --root="$work" "$work/NoExchange.lean" > "$work/negative" 2>&1; then exit 1; fi
+grep -q 'omega could not prove' "$work/negative"
+echo 'PASS rejected fixed edge assignment'
 
 # Forget the crossed assignment. The two individual weights no longer match.
 sed 's/fun i => 14-i/fun i => i/' Exchange.lean > "$work/Uncrossed.lean"

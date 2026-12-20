@@ -4,18 +4,21 @@ namespace Patterson
 open Mixed Rofa
 set_option maxHeartbeats 4000000
 
-/-- Pair consecutive slots below 2p. Send the forward slot of pair i to
-4i+1 and the reversed slot to 2i. Fill the unused slots in three runs. -/
+/-- Use the first 2p blocks. Pair descending even block numbers
+with ascending odd block numbers, numbering blocks from one. -/
 def slot (p u : Nat) :=
-  if u<2*p then (if u%2=0 then 2*u+1 else u-1)
-  else if u+1<3*p then 4*(u-2*p)+3
-  else if u+2<4*p then 2*p+2*(u+1-3*p)
-  else u
+  if u<2*p then (if u%2=0 then 2*p-u-1 else u-1) else u
 
 def back (p u : Nat) := u<2*p ∧ u%2=1
-instance (p u) : Decidable (back p u) := by unfold back; infer_instance
+instance (p u : Nat) : Decidable (back p u) := by unfold back; infer_instance
 
-theorem slotLt {p K u} (h : 4*p≤K+2) (hu : u<K) : slot p u<K := by
+/-- The join recovers a deleted weight, possibly from a different pair.
+For odd u in [1,2p), this is |2p+1-2u|-1. -/
+def recovered (p u : Nat) := if u≤p then 2*(p-u) else 2*(u-p-1)
+
+def socket (p u : Nat) := if back p u then recovered p u else slot p u
+
+theorem slotLt {p K u} (h : 2*p≤K) (hu : u<K) : slot p u<K := by
   unfold slot
   repeat' split
   all_goals omega
@@ -25,16 +28,49 @@ theorem slotInj {p u v} (e : slot p u=slot p v) : u=v := by
   repeat' split at e
   all_goals omega
 
-/-- Tip spacing is exactly the weight of the deleted hub edge. -/
-theorem tips {K n c r g} (s : c+1+g 0=r+n) (hn : 0<n) {u : Nat}
-    (pu : 0<u) (h : 2*u-1<K) :
-    gap (blocks K n c r g (2*u-1) n) (blocks K n c r g (u-1) n) =
-    wt (blocks K n c r g (u-1)) 0 := by
-  rw [first s,show u-1+1=u by omega]
-  have t : (2*u-1)*n=(u-1)*n+u*n := by
-    rw [← Nat.add_mul]; congr 1; omega
-  have t' : (K-1-(u-1))*n=(K-1-(2*u-1))*n+u*n := by
-    rw [← Nat.add_mul]; congr 1; omega
+theorem socketLt {p K u} (h : 2*p≤K) (hu : u<K) : socket p u<K := by
+  unfold socket
+  split
+  · rename_i b
+    unfold back at b
+    unfold recovered; split <;> omega
+  exact slotLt h hu
+
+theorem socketInj {p u v} (e : socket p u=socket p v) : u=v := by
+  unfold socket at e
+  split at e <;> split at e
+  · unfold back at *
+    unfold recovered at e
+    repeat' split at e
+    all_goals omega
+  · unfold back at *
+    unfold slot recovered at e
+    repeat' split at e
+    all_goals omega
+  · unfold back at *
+    unfold slot recovered at e
+    repeat' split at e
+    all_goals omega
+  exact slotInj e
+
+/-- The physical tip distance selects the weight in that socket. -/
+theorem tips {K n c r g} (s : c+1+g 0=r+n) (hn : 0<n) {p u : Nat}
+    (b : back p u) (h : 2*p≤K) :
+    gap (blocks K n c r g (2*p-u) n) (blocks K n c r g (u-1) n) =
+    wt (blocks K n c r g (recovered p u)) 0 := by
+  rw [first s]
+  unfold back at b
+  by_cases le : u≤p
+  · have t : (2*p-u)*n=(u-1)*n+(recovered p u+1)*n := by
+      rw [← Nat.add_mul]; congr 1; unfold recovered; split <;> omega
+    have d : (K-1-(u-1))*n=(K-1-(2*p-u))*n+(recovered p u+1)*n := by
+      rw [← Nat.add_mul]; congr 1; unfold recovered; split <;> omega
+    simp only [blocks,show n≠0 by omega,↓reduceIte,idx,gap]
+    split <;> omega
+  have t : (u-1)*n=(2*p-u)*n+(recovered p u+1)*n := by
+    rw [← Nat.add_mul]; congr 1; unfold recovered; split <;> omega
+  have d : (K-1-(2*p-u))*n=(K-1-(u-1))*n+(recovered p u+1)*n := by
+    rw [← Nat.add_mul]; congr 1; unfold recovered; split <;> omega
   simp only [blocks,show n≠0 by omega,↓reduceIte,idx,gap]
   split <;> omega
 
