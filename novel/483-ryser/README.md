@@ -399,3 +399,10 @@ repairs of every finite length to **any** transversal. Python separately
 checks equality of the list with the reachable component. The example
 rules out extending the counting proof unchanged to arbitrary arrays.
 It supplies no Latin counterexample.
+
+`same_orders` supplies a Latin completion of both prescribed orders.
+With every selected starting cell and every identity cell unchanged,
+the exchanges (0,3), (1,8), (2,6) now give a transversal. The second
+exchange temporarily breaks agreement in row 8. The two orders and
+their symbols alone therefore fail to determine repairability across
+arbitrary arrays.

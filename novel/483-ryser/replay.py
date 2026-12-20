@@ -151,3 +151,11 @@ block = Path('Boundary.lean').read_text().split('private def pool')[1].split('pr
 pool = [tuple(map(int, row.split(','))) for row in re.findall(r'#v\[([0-9,]+)\]', block)]
 assert len(pool) == len(seen) == 44 and set(pool) == seen
 print('Non-Latin control verified. All 44 reachable states have holes.')
+
+source = Path('Completion.lean').read_text()
+filled = square('filled9', 9)
+assert all(filled[i][j] == control[i][j] for i in range(9) for j in (i, seed[i]))
+p = list(seed)
+for i, j, holes in [(0, 3, 2), (1, 8, 2), (2, 6, 0)]:
+    p[i], p[j] = p[j], p[i]
+    assert len(missing(filled, p)) == holes

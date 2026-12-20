@@ -1,3 +1,4 @@
+import Completion
 import Boundary
 import Excursion
 import Nine
@@ -177,3 +178,9 @@ example {n : Nat} {L : Square n} {p t : Order n}
 
 #print axioms Ryser.Exchange.sparse_failure
 #print axioms Ryser.Exchange.through_seven
+
+example : Latin filled9 ∧ Transversal filled9 (cols id) ∧
+    (∀ i, filled9 i i = sparse9 i i ∧ filled9 i (seed9 i) = sparse9 i (seed9 i)) ∧
+    (holes filled9 seed9).length = 1 ∧ Repair filled9 seed9 3 ∧
+    ∀ m, ¬ Repair sparse9 seed9 m := same_orders
+#print axioms Ryser.Exchange.same_orders
