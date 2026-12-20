@@ -1,6 +1,6 @@
 name = "atlas469"
 version = "0.1.0"
-defaultTargets = ["CriticalShell"]
+defaultTargets = ["CriticalShell", "JetHierarchy", "SpectralShell"]
 
 [[require]]
 name = "mathlib"
@@ -14,3 +14,5 @@ name = "CriticalShell"
 name = "JetHierarchy"
 
 
+[[lean_lib]]
+name = "SpectralShell"
