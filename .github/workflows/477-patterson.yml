@@ -1,4 +1,4 @@
-name: Atlas 477 Patterson one outlier
+name: Atlas 477 Patterson spiders
 on:
   pull_request:
     paths:
@@ -33,4 +33,4 @@ jobs:
         run: |
           set -eo pipefail
           g++ -std=c++17 -O3 search.cpp -o "$RUNNER_TEMP/search"
-          "$RUNNER_TEMP/search" 21 emit | python3 verify.py 21
+          "$RUNNER_TEMP/search" 22 emit | python3 verify.py 22

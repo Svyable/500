@@ -3,6 +3,8 @@
 #include <iostream>
 #include <vector>
 #include <cstdlib>
+#include <random>
+#include <numeric>
 using namespace std;
 int n, p[40], v[40], loc[40], countCases, missed;
 long long fuel;
@@ -45,6 +47,32 @@ bool dfs(int d) {
   }
   return false;
 }
+// Try permutations with a fixed zero first. Only a perfect score is
+// accepted, and the same permutation checks run after either search.
+bool swaps(int target) {
+  mt19937 rng(477);
+  auto score=[](){
+    unsigned seen=0;
+    for(int i=1;i<=n;++i) seen|=1u<<abs(v[i]-v[p[i]]);
+    return __builtin_popcount(seen);
+  };
+  for(int trial=0;trial<20;++trial) {
+    iota(v,v+n+1,0);
+    shuffle(v+1,v+n+1,rng);
+    swap(v[0],v[target]);
+    int best=score();
+    for(int j=0;j<10000 && best<n;++j) {
+      int a=rng()%(n+1),b=rng()%(n+1);
+      if(a==target||b==target||a==b)continue;
+      swap(v[a],v[b]);
+      int next=score();
+      if(next>=best || (next==best-1 && rng()%60==0))best=next;
+      else swap(v[a],v[b]);
+    }
+    if(best==n)return true;
+  }
+  return false;
+}
 vector<int> legs;
 void parts(int r,int top) {
   if(r) {
@@ -66,9 +94,13 @@ void parts(int r,int top) {
   }
   for(int d:test) {
     ++countCases;
-    fill(v,v+n+1,-1);fill(loc,loc+n+1,-1);v[d]=0;loc[0]=d;
-    fuel=2000000;
-    if(!dfs(n)) {
+    bool found=d==0 && swaps(d);
+    if(!found) {
+      fill(v,v+n+1,-1);fill(loc,loc+n+1,-1);v[d]=0;loc[0]=d;
+      fuel=2000000;
+      found=dfs(n);
+    }
+    if(!found) {
       ++missed;
       cerr<<(fuel<0?"timeout":"exhausted")<<" "<<n<<" "<<d;
       for(int l:legs)cerr<<" "<<l;

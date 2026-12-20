@@ -13,9 +13,9 @@ build() {
 }
 for m in Alpha Positions Path Blocks; do build ../477-rofa "$m"; done
 for m in Model Obstruction Arbitrary Unequal; do build ../477-mixed "$m"; done
-for m in Insert TwoLeg Center Transfer LongSeed Longer Main; do build . "$m"; done
+for m in Insert TwoLeg Center Transfer LongSeed Longer Main Seam Pairing Fusion Relocate Doubled; do build . "$m"; done
 lean -DwarningAsError=true --stdin <<'EOF' | tee "$work/audit"
-import Main
+import Doubled
 open Mixed Patterson
 example (a k n : Nat) (ha : 0<a) (hn : 0<n) (hk : 2≤k)
     (ne : a≠n) (le : a≤n+1) :
@@ -25,18 +25,36 @@ example (a k n : Nat) (ha : 0<a) (hn : 0<n) (hk : 2≤k)
 example : ZeroRotatable [1,3,3] := oneOutlier 1 2 3 (by decide) (by decide) (by decide) (by decide) (by decide)
 example : ZeroRotatable [4,3,3] := oneOutlier 4 2 3 (by decide) (by decide) (by decide) (by decide) (by decide)
 example : ¬ ZeroRotatable [3,1,1] := fun h => noFirst (h 1 (by decide))
+example (a k n : Nat) (ha : 0<a) (hk : 2≤k) (ne : a≠n) (lt : a<2*n)
+    (ex : a≠4*((n-1)/2)) : ZeroRotatable (a :: List.replicate k n) :=
+  belowDouble a k n ha hk ne lt ex
+example (n p k : Nat) (hn : 3≤n) (ok : n≠4) (hp : 1≤p) (hk : 2*p≤k+1) :
+    ∀ i, i≤(List.replicate p (2*n) ++ List.replicate k n).sum →
+      ∃ f, Graceful (List.replicate p (2*n) ++ List.replicate k n) f ∧ f i=0 :=
+  doubled n p k hn ok hp hk
+#print axioms Patterson.belowDouble
+#print axioms Patterson.fuse
+#print axioms Patterson.doubled
+#print axioms Patterson.noCenterSeed
 #print axioms Patterson.insert
 #print axioms Patterson.fromPath
 #print axioms Patterson.shorter
 #print axioms Patterson.longer
 #print axioms Patterson.oneOutlier
 EOF
-for name in insert fromPath shorter longer oneOutlier; do
+for name in insert fromPath shorter longer oneOutlier belowDouble fuse doubled; do
   grep -Fxq "'Patterson.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$work/audit"
 done
+grep -Fxq "'Patterson.noCenterSeed' depends on axioms: [propext, Quot.sound]" "$work/audit"
 # Induce a duplicate on the exceptional two-leg construction.
 sed 's/| 4 => 3\*m+6/| 4 => 3*m+7/' Center.lean > "$work/Bad.lean"
 if cmp -s Center.lean "$work/Bad.lean"; then exit 1; fi
 if lean --root="$work" "$work/Bad.lean" > "$work/bad" 2>&1; then exit 1; fi
 grep -q 'omega could not prove' "$work/bad"
 echo 'PASS exact statement, replay, axiom audit and rejected repeated label'
+# Moving the forward slot by one breaks the pairing.
+sed 's/2\*u+1 else u-1/2*u+2 else u-1/' Pairing.lean > "$work/BadSlot.lean"
+if cmp -s Pairing.lean "$work/BadSlot.lean"; then exit 1; fi
+if lean --root="$work" "$work/BadSlot.lean" > "$work/slot" 2>&1; then exit 1; fi
+grep -q 'omega could not prove' "$work/slot"
+echo 'PASS rejected shifted pair'
