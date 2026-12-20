@@ -1,0 +1,45 @@
+name: Integer Helly kernel replay
+on:
+  push:
+    paths:
+      - 'novel/426-integer/**'
+      - 'novel/426-rectangle/Rectangle.lean'
+      - 'novel/426-period-spectrum/Dilation.lean'
+      - '.github/workflows/integer-helly.yml'
+  pull_request:
+    paths: ['novel/426-integer/**']
+permissions:
+  contents: read
+jobs:
+  integer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: leanprover-community/mathlib4
+          ref: fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          path: mathlib
+          persist-credentials: false
+      - name: Compile and replay pinned integer proof
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 4 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          export ELAN_TOOLCHAIN=leanprover/lean4:v4.36.0
+          elan toolchain install "$ELAN_TOOLCHAIN"
+          mkdir work
+          cp novel/426-rectangle/Rectangle.lean novel/426-period-spectrum/Dilation.lean novel/426-integer/Helly.lean work/
+          cd mathlib
+          mapfile -t deps < <(awk '/^import Mathlib\./{print $2}' ../work/*.lean | sort -u)
+          lake exe cache get "${deps[@]}"
+          export LEAN_PATH="$GITHUB_WORKSPACE/work:$(lake env printenv LEAN_PATH)"
+          cd ../work
+          if grep -nE '\b(sorry|admit|axiom|native_decide|sorryAx|unsafe|implemented_by)\b' *.lean; then exit 1; fi
+          for f in Rectangle Dilation Helly; do
+            lean -DwarningAsError=true -o "$f.olean" "$f.lean" | tee "$f.audit"
+            "$(lean --print-prefix)/bin/leanchecker" --verbose "$f"
+          done
