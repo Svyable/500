@@ -23,16 +23,17 @@ theorem up_lt (ns : List ℕ) (i : Vertex ns) (h : 0 < i.val) : (up ns i).val < 
 
 def graph (ns : List ℕ) : SimpleGraph (Vertex ns) where
   Adj i j := (0 < i.val ∧ up ns i = j) ∨ (0 < j.val ∧ up ns j = i)
-  symm := fun _ _ h => h.symm
+  symm := by
+    constructor
+    intro i j h
+    exact Or.symm h
   loopless := by
     constructor
     intro i h
     rcases h with h | h <;> exact (ne_of_lt (up_lt ns i h.1)) (congrArg Fin.val h.2)
 
-instance (ns : List ℕ) : DecidableRel (graph ns).Adj := fun _ _ => by
-  unfold graph
-  dsimp
-  infer_instance
+instance (ns : List ℕ) : DecidableRel (graph ns).Adj := fun i j =>
+  inferInstanceAs (Decidable ((0 < i.val ∧ up ns i = j) ∨ (0 < j.val ∧ up ns j = i)))
 
 def incoming (ns : List ℕ) (i : Fin ns.sum) : Sym2 (Vertex ns) :=
   s(i.succ, up ns i.succ)
@@ -72,16 +73,16 @@ theorem size (ns : List ℕ) : (graph ns).edgeFinset.card = ns.sum := by
 theorem tree (ns : List ℕ) : (graph ns).IsTree := by
   rw [isTree_iff_connected_and_card, Nat.card_eq_fintype_card, ← edgeFinset_card,
     size, Nat.card_eq_fintype_card, Fintype.card_fin]
-  refine ⟨connected_iff_exists_forall_reachable.mpr ⟨0, ?_⟩, rfl⟩
+  refine ⟨((graph ns).connected_iff_exists_forall_reachable).mpr ⟨0, ?_⟩, rfl⟩
   intro i
-  induction i using WellFounded.induction (measure (fun i : Vertex ns => i.val)).wf with
-  | h i ih =>
-    by_cases h : i.val = 0
-    · rw [show i = 0 from Fin.ext h]
-      exact Reachable.rfl
-    have hi : 0 < i.val := by omega
-    have adj : (graph ns).Adj (up ns i) i := Or.inr ⟨hi,rfl⟩
-    exact (ih _ (up_lt ns i hi)).trans adj.reachable
+  refine (measure (fun v : Vertex ns => v.val)).wf.induction i ?_
+  intro i ih
+  by_cases h : i.val = 0
+  · rw [show i = 0 from Fin.ext h]
+    exact Reachable.rfl
+  have hi : 0 < i.val := by omega
+  have adj : (graph ns).Adj (up ns i) i := Or.inr ⟨hi,rfl⟩
+  exact (ih _ (up_lt ns i hi)).trans adj.reachable
 
 /-- The FC edge-image conclusion with the extra freedom to prescribe zero. -/
 def Rotates {V : Type} [Fintype V] [DecidableEq V] (T : SimpleGraph V)
@@ -91,7 +92,9 @@ def Rotates {V : Type} [Fintype V] [DecidableEq V] (T : SimpleGraph V)
     ∃ f : V → ℕ, f d = 0 ∧ Function.Injective f ∧ (∀ v, f v ≤ m) ∧
       T.edgeFinset.image (fun e =>
         e.lift ⟨fun u v => Int.natAbs ((f u : ℤ) - f v),
-          fun u v => by rw [← Int.natAbs_neg, neg_sub]⟩) = Finset.Icc 1 m
+          fun u v => by
+            show ((f u : ℤ) - f v).natAbs = ((f v : ℤ) - f u).natAbs
+            rw [← Int.natAbs_neg, neg_sub]⟩) = Finset.Icc 1 m
 
 theorem translate (ns : List ℕ) (rot : Mixed.ZeroRotatable ns) : Rotates (graph ns) := by
   intro d
