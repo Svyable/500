@@ -381,3 +381,51 @@ This contradiction proves `balanced_impossible`.
 For A<m the two orientations in `Single` restore the original order
 before checking `Aligned`. A collision would require the unique decoded
 pair to pass every check. No descent for such a survivor is proved.
+
+## Reverse reconstruction and unequal radii
+
+`Reverse.lean` proves `scan_iff_collision` and `scan_iff_two_pass`
+for every m ≥ 2. For each positive divisor A of m² below m put B=m²/A.
+There is just one integer t to try per candidate, with
+
+    0 < t,    3t² < m,    (3m+2)t² ≤ A².
+
+Here t is the smaller entry of the radius-A witness. The identity
+C(t,s)² = Δt² + 4N(m,t,s) recovers s by integer square root
+(`mate_exact`). Try (z,w)=(t,s) and (s,t).
+
+To recover the radius-B pair, simultaneously reverse the two ordered
+pairs if necessary so that u ≤ v. Both inverse equations are available.
+From A² > 3m and B² ≥ 3muv we get 9uv < m², hence 3u ≤ m−1 and
+9v < m². In particular 4(C(u,v)+m²) < Δ. Multiplying the inverse
+equation by 9B now gives the exact least residue
+
+    R = (−9B² C(z,w)) mod Δ = 4 C(u,v).
+
+The low digit 8v can exceed the radix 12m under these bounds. Instead
+use the same square identity in the other direction (`reverse_exact`)
+
+    u² = (R²−64B²)/(16Δ),    v = (R−12mu)/8.
+
+`Test` rechecks both norms and restores both simultaneous orders before
+checking the original alignment. Thus rounding never certifies a false
+positive. The proof from a collision uses exact divisions throughout.
+
+### A contradiction before full alignment
+
+If B=kA, write S=C(u,v)+kC(z,w). Even the single equation AS=Δp
+is impossible in the order u ≤ v. Multiplication by 9B shows Δ divides
+4S. But C(z,w) ≤ A², so 0 < 4S ≤ 4(C(u,v)+m²) < Δ.
+`chain_impossible` requires neither the unit condition nor the matrix
+bounds. `no_chain_link` handles either order.
+
+* At m=74, the pairs (1,6) and (4,24) give radii 37 and 148.
+  Both norms hold, yet alignment fails (`norms_without_link`).
+* At m=41693, the coprime radii 29929 and 58081 admit the smaller
+  witness (31,231). The bound forces t ≤ 84. Kernel evaluation leaves
+  only t=31 for the smaller norm. The reverse candidates (15938,51308)
+  and (4403,47208) both fail the larger norm. `reject41693` excludes
+  this split only.
+
+An unrestricted proof still has to rule out surviving tests for
+A < m < B with A not dividing B, or descend to a smaller collision.

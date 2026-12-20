@@ -3,6 +3,7 @@ import First
 import Gap
 import Glue
 import Decode
+import Reverse
 
 open Markov
 
@@ -330,3 +331,20 @@ example {m : Nat} (hm : 2 ≤ m) :
 #print axioms Markov.single_iff_paired
 #print axioms Markov.single_iff_collision
 #print axioms Markov.single_iff_two_pass
+
+example {m : Nat} (hm : 2 ≤ m) :
+    Scan m ↔ ∃ a b c d : Nat,
+      (0 < a ∧ a ≤ b ∧ b ≤ m ∧ a*a+b*b+m*m=3*m*a*b) ∧
+      (0 < c ∧ c ≤ d ∧ d ≤ m ∧ c*c+d*d+m*m=3*m*c*d) ∧
+      ¬(a=c ∧ b=d) := scan_iff_collision hm
+
+#print axioms Markov.mate_exact
+#print axioms Markov.reverse_exact
+#print axioms Markov.seedOfTest
+#print axioms Markov.scan_iff_paired
+#print axioms Markov.scan_iff_collision
+#print axioms Markov.scan_iff_two_pass
+#print axioms Markov.chain_impossible
+#print axioms Markov.no_chain_link
+#print axioms Markov.norms_without_link
+#print axioms Markov.reject41693
