@@ -10,6 +10,7 @@ cd "$d"
 mv Challenge.lean.in Challenge.lean
 lean -DwarningAsError=true -o Solution.olean Solution.lean | tee audit
 grep -Fx "'Unbounded.unbounded' depends on axioms: [propext, Classical.choice, Quot.sound]" audit
+grep -Fx "'Unbounded.unbounded_period_dichotomy' depends on axioms: [propext, Classical.choice, Quot.sound]" audit
 LEAN_PATH=. leanchecker Solution
 lake update
 prefix=$(lean --print-prefix)

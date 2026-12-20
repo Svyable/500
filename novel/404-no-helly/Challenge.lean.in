@@ -22,4 +22,13 @@ theorem unbounded (k : Nat) :
       ¬ ∃ C, (∀ s, Period C s ↔ P ∣ s) ∧ ∀ j, Tiles (A j) C := by
   sorry
 
+/-- Any common complement having period P also has period P/7 or P/5. -/
+theorem unbounded_period_dichotomy (k : Nat) :
+    ∃ (P : Int) (A : Fin (k+3) → Int → Prop), 35 ≤ P ∧
+      (∀ i, SizeSix (A i)) ∧
+      (∀ i, ∃ C, (∀ s, Period C s ↔ P ∣ s) ∧ ∀ j, j ≠ i → Tiles (A j) C) ∧
+      (∀ C, Period C P → (∀ j, Tiles (A j) C) →
+        Period C (P / 7) ∨ Period C (P / 5)) := by
+  sorry
+
 end Unbounded
