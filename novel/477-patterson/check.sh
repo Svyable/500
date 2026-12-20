@@ -13,7 +13,7 @@ build() {
 }
 for m in Alpha Positions Path Blocks; do build ../477-rofa "$m"; done
 for m in Model Obstruction Arbitrary Unequal; do build ../477-mixed "$m"; done
-for m in Insert TwoLeg Center Transfer LongSeed Longer Main Seam Pairing Capacity Fusion Relocate Doubled Reserve Seeds AllDoubled Barrier Exchange DenseThree Frontier; do build . "$m"; done
+for m in Insert TwoLeg Center Transfer LongSeed Longer Main Seam Pairing Capacity Cross Fusion Relocate Doubled Reserve Seeds AllDoubled Barrier Exchange DenseThree Frontier; do build . "$m"; done
 lean -DwarningAsError=true --stdin <<'EOF' | tee "$work/audit"
 import Exchange
 import DenseThree
@@ -58,6 +58,10 @@ example : ¬HasPairs 16 42 := by
 example (n : Nat) (hn : 0<n) :
     ZeroRotatable (List.replicate 11 (2*n) ++ List.replicate 11 n) :=
   allDoubledCapacity n 11 11 hn (by decide) (by decide) (by decide +kernel)
+example (n : Nat) (hn : 0<n) :
+    ZeroRotatable (List.replicate 100 (2*n) ++ [n]) :=
+  allDoubledFree n 100 1 hn (by decide) (by decide)
+#print axioms Patterson.allDoubledFree
 #print axioms Patterson.allDoubledLog
 #print axioms Patterson.allDoubledBalanced
 #print axioms Patterson.allDoubledCapacity
@@ -75,7 +79,7 @@ example (n : Nat) (hn : 0<n) :
 #print axioms Patterson.longer
 #print axioms Patterson.oneOutlier
 EOF
-for name in insert fromPath shorter longer oneOutlier belowDouble fuse doubled reserve allDoubled allDoubledCapacity allDoubledLog allDoubledBalanced hasPairs_iff surplusBound allDoubledSurplus allDoubledThree exchangeIff crossed422; do
+for name in insert fromPath shorter longer oneOutlier belowDouble fuse doubled reserve allDoubled allDoubledCapacity allDoubledFree allDoubledLog allDoubledBalanced hasPairs_iff surplusBound allDoubledSurplus allDoubledThree exchangeIff crossed422; do
   grep -Fxq "'Patterson.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$work/audit"
 done
 grep -Fxq "'Patterson.noCenterSeed' depends on axioms: [propext, Quot.sound]" "$work/audit"
@@ -99,3 +103,10 @@ if cmp -s Exchange.lean "$work/Uncrossed.lean"; then exit 1; fi
 if lean --root="$work" "$work/Uncrossed.lean" > "$work/uncrossed" 2>&1; then exit 1; fi
 grep -Fxq 'is false' "$work/uncrossed"
 echo 'PASS rejected uncrossed assignment'
+
+# Using the same hub weight for each join is incompatible with the reflection.
+sed 's/then charge p u-1 else/then u-1 else/' Cross.lean > "$work/BadCharge.lean"
+if cmp -s Cross.lean "$work/BadCharge.lean"; then exit 1; fi
+if lean --root="$work" "$work/BadCharge.lean" > "$work/badcharge" 2>&1; then exit 1; fi
+grep -q 'omega could not prove' "$work/badcharge"
+echo 'PASS rejected unpermuted hub weights'

@@ -1,4 +1,4 @@
-import Pairing
+import Cross
 import Capacity
 namespace Patterson
 open Mixed Rofa
@@ -11,13 +11,13 @@ def coord (edgeMode : Bool) (p n u d : Nat) :=
     if edgeMode then (if d=0 then 0 else n-d) else n-1-d
   else d
 
-noncomputable def index (mode : Bool) (a p n x : Nat) :=
+def index (mode : Bool) (a p n x : Nat) :=
   let u := (x-a-1)/n
   let d := (x-a-1)%n
-  if x≤a then x else a+1+denseSlot p u*n+coord mode p n u d
+  if x≤a then x else a+1+crossSlot (mode && d==0) p u*n+coord mode p n u d
 
 theorem indexEq {a p n u d : Nat} {mode} (hd : d<n) :
-    index mode a p n (a+1+u*n+d) = a+1+denseSlot p u*n+coord mode p n u d := by
+    index mode a p n (a+1+u*n+d) = a+1+crossSlot (mode && d==0) p u*n+coord mode p n u d := by
   have e : a+1+u*n+d-a-1=d+n*u := by rw [Nat.mul_comm n u]; omega
   simp only [index,show ¬a+1+u*n+d≤a by omega,↓reduceIte,e]
   rw [Nat.add_mul_div_left _ _ (by omega),Nat.div_eq_of_lt hd,Nat.zero_add,
@@ -28,14 +28,14 @@ theorem smallCoord {n d : Nat} (p u : Nat) (mode) (hd : d<n) :
   unfold coord; repeat' split
   all_goals omega
 
-theorem indexRange {a p n K x : Nat} (mode) (hn : 0<n) (fit : p≤capacity K)
+theorem indexRange {a p n K x : Nat} (mode) (hn : 0<n) (fit : 2*p≤K)
     (hx : x≤a+K*n) :
     index mode a p n x ≤ a+K*n ∧ (0<x → 0<index mode a p n x) := by
   by_cases t : x≤a
   · simp [index,t,hx]
   obtain ⟨u,d,hu,hd,rfl⟩ := decode hn (by omega) hx
   rw [indexEq hd]
-  have := apart (n:=n) (denseLt fit hu)
+  have := apart (n:=n) (crossLt (mode && d==0) fit hu)
   have := smallCoord p u mode hd
   omega
 
@@ -50,15 +50,27 @@ theorem indexInj {a p n K x y : Nat} {mode} (hn : 0<n)
   obtain ⟨u,d,hu,hd,rfl⟩ := decode hn (by omega) hx
   obtain ⟨v,e,hv,he,rfl⟩ := decode hn (by omega) hy
   rw [indexEq hd,indexEq he] at eq
-  have := smallCoord p u mode hd
-  have := smallCoord p v mode he
-  have h := near (n:=n) (i:=denseSlot p u) (j:=denseSlot p v) (by omega) (by omega)
-  have := denseInj h
+  have su := smallCoord p u mode hd
+  have sv := smallCoord p v mode he
+  have h := near (n:=n) (i:=crossSlot (mode && d==0) p u) (j:=crossSlot (mode && e==0) p v) (by omega) (by omega)
+  have same : coord mode p n u d = coord mode p n v e := by rw [h] at eq; omega
+  have align : (mode && d==0) = (mode && e==0) := by
+    cases mode
+    · rfl
+    · have z : d=0 ↔ e=0 := by
+        simp only [coord,↓reduceIte] at same
+        repeat' split at same
+        all_goals omega
+      by_cases l : d=0
+      · simp [l,z.mp l]
+      simp [l,mt z.mpr l]
+  rw [align] at h
+  have := crossInj h
   subst v
-  unfold coord at eq; repeat' split at eq
+  unfold coord at same; repeat' split at same
   all_goals omega
 
-theorem carry {a p k n c r : Nat} {g f : Lab} (hn : 0<n) (fit : p≤capacity (2*p+k)) (root : f 0=r) (s : c+1+g 0=r+n)
+theorem carry {a p k n c r : Nat} {g f : Lab} (hn : 0<n) (root : f 0=r) (s : c+1+g 0=r+n)
     (i) (pi : 0<i) (hi : i≤a+(2*p+k)*n) :
     let F := pack a n f (blocks (2*p+k) n c r g)
     edge (Legs a p k n) (fun x => F (index false a p n x)) i =
@@ -72,7 +84,7 @@ theorem carry {a p k n c r : Nat} {g f : Lab} (hn : 0<n) (fit : p≤capacity (2*
   have link := startsSlot (a:=a) (p:=p) (k:=k) hu hd
   have prev (j) (hj : j+1<n) :
       index false a p n (a+1+u*n+(j+1)-1) =
-        a+1+denseSlot p u*n+coord false p n u j := by
+        a+1+crossSlot false p u*n+coord false p n u j := by
     rw [show a+1+u*n+(j+1)-1=a+1+u*n+j by omega,indexEq (by omega : j<n)]
   simp only [edge,weight]
   rw [indexEq hd,indexEq hd,branch (smallCoord p u true hd)]
@@ -85,43 +97,42 @@ theorem carry {a p k n c r : Nat} {g f : Lab} (hn : 0<n) (fit : p≤capacity (2*
         rw [Nat.sub_mul,Nat.one_mul]; have := Nat.mul_le_mul_right n pu
         rw [Nat.one_mul] at this; omega
       have bf : ¬back p (u-1) := by unfold back at *; omega
-      have sf := densePair (p:=p) (u:=u) b.1 b.2
       rw [last,indexEq (by omega : n-1<n)]
-      simp only [Nat.sub_zero,coord,b,bf,sf,↓reduceIte,Bool.false_eq_true]
+      simp [coord,b,bf]
       unfold F
       rw [atNode (by omega : n-1<n),atNode (by omega : n-1<n),atNode hn,
         show n-1+1=n by omega]
-      have large : 2*denseSlot p u+1<2*p+k := by
-        rw [← sf]
-        exact denseLt fit (by omega)
-      have h := tips (K:=2*p+k) s hn (u:=denseSlot p u+1) (by omega)
-        (by omega : 2*(denseSlot p u+1)-1<2*p+k)
-      have e0 : denseSlot p u+1-1=denseSlot p u := by omega
-      have e1 : 2*(denseSlot p u+1)-1=2*denseSlot p u+1 := by omega
-      rw [e0,e1] at h
+      have h := crossTips (K:=2*p+k) s hn b (by omega)
       unfold wt at h
       simpa [pack,blocks,show n≠0 by omega,dist,gap,root] using h
     | succ j =>
       rw [prev j hd]
+      simp [show ((j+1)==0) = false by simp]
       simp only [coord,b,↓reduceIte,Bool.false_eq_true,Nat.succ_ne_zero,
         show n-(j+1)≠0 by omega]
-      rw [show a+denseSlot p u*n+(n-(j+1))=a+1+denseSlot p u*n+(n-1-(j+1)) by omega,
+      rw [show a+crossSlot false p u*n+(n-(j+1))=a+1+crossSlot false p u*n+(n-1-(j+1)) by omega,
         show n-1-j=n-(j+1) by omega]
       unfold dist; omega
-  · simp only [coord,b,↓reduceIte]
+  · have fixed (s : Bool) : crossSlot s p u=crossSlot false p u := by
+      unfold back at b
+      unfold crossSlot; repeat' split
+      all_goals omega
+    rw [fixed (true && d==0)]
+    simp only [Bool.false_and]
+    simp only [coord,b,↓reduceIte]
     cases d with
     | zero => rw [ite_eq_left (link.mpr ⟨rfl,b⟩)]; simp [index]
     | succ j =>
       rw [ite_eq_right (by simp [link]),prev j hd]
       simp only [coord,b,↓reduceIte,Nat.succ_ne_zero]
-      rw [show a+denseSlot p u*n+(j+1)=a+1+denseSlot p u*n+j by omega]
+      rw [show a+crossSlot false p u*n+(j+1)=a+1+crossSlot false p u*n+j by omega]
 
-theorem fuse {a p k n c r : Nat} {g f : Lab} (hn : 0<n) (fit : p≤capacity (2*p+k))
+theorem fuse {a p k n c r : Nat} {g f : Lab} (hn : 0<n)
     (root : f 0=r) (s : c+1+g 0=r+n)
     (old : Grace a (2*p+k) n (pack a n f (blocks (2*p+k) n c r g))) :
     ∃ l, Graceful (Legs a p k n) l ∧ ∀ d, d≤a → l d=f d := by
   let F := pack a n f (blocks (2*p+k) n c r g)
-  have ok : p≤capacity (2*p+k) := fit
+  have ok : 2*p≤2*p+k := by omega
   refine ⟨fun x => F (index false a p n x),?_,fun d hd => by simp [F,index,pack,hd]⟩
   unfold Graceful; rw [size]
   refine ⟨fun x hx => old.bound _ (indexRange _ hn ok hx).1,?_,?_⟩
@@ -131,8 +142,8 @@ theorem fuse {a p k n c r : Nat} {g f : Lab} (hn : 0<n) (fit : p≤capacity (2*p
   · intro x y px py hx hy e
     have X := indexRange true hn ok hx
     have Y := indexRange true hn ok hy
-    have wx := carry hn fit root s x px hx
-    have wy := carry hn fit root s y py hy
+    have wx := carry hn root s x px hx
+    have wy := carry hn root s y py hy
     exact indexInj hn hx hy (old.diff _ _ (X.2 px) (Y.2 py) X.1 Y.1 (wx.symm.trans (e.trans wy)))
 
 theorem complement {ns : List Nat} {f : Lab} (g : Graceful ns f) :
@@ -152,7 +163,7 @@ theorem complement {ns : List Nat} {f : Lab} (g : Graceful ns f) :
     exact g.2.2 x y px py hx hy e
 
 -- The offset proof with the block witnesses retained for pairing.
-theorem fusedOffset {a k n d pairs : Nat} (plenty : pairs≤capacity (2*pairs+k)) {g : Seq} (hn : 0<n) (hd : d≤a)
+theorem fusedOffset {a k n d pairs : Nat} {g : Seq} (hn : 0<n) (hd : d≤a)
     (h : Alpha a g) (z : g d=0) (fit : a/2<g 0+n) :
     ∃ f, Graceful (Legs a pairs k n) f ∧ f d=0 := by
   let K := 2*pairs+k
@@ -188,7 +199,7 @@ theorem fusedOffset {a k n d pairs : Nat} (plenty : pairs≤capacity (2*pairs+k)
       have := cost h le x hx; have := cost h le y hy
       unfold p at eq
       apply h.diff x y hx hy; omega
-  obtain ⟨l,gl,hv⟩ := fuse hn plenty r seam good
+  obtain ⟨l,gl,hv⟩ := fuse hn r seam good
   by_cases low : d%2=0
   · exact ⟨_,gl,by simp [hv d hd,p,expand,low,z]⟩
   exact ⟨_,complement gl,by simp [hv d hd,p,expand,low,z,size,N,K]⟩

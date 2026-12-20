@@ -146,4 +146,9 @@ theorem surplus (n t : ℕ) (hn : 0 < n) :
       List.replicate (Patterson.shorts t) n)) :=
   translate _ (Patterson.allDoubledSurplus n t hn)
 
+/-- All positive multiplicities of the two leg lengths n and 2n. -/
+theorem allDoubledFree (n p k : ℕ) (hn : 0 < n) (hp : 1 ≤ p) (hk : 1 ≤ k) :
+    Rotates (graph (List.replicate p (2*n) ++ List.replicate k n)) :=
+  translate _ (Patterson.allDoubledFree n p k hn hp hk)
+
 end SpiderGraph

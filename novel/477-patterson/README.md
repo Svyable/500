@@ -1,5 +1,28 @@
 # Patterson 5.4.4 for two leg lengths
 
+**[Patterson.allDoubledFree](AllDoubled.lean)** proves zero-rotatability for
+every positive n, p and k with p legs of length 2n and k legs of length n.
+This includes one short leg and arbitrarily many doubled legs.
+
+### Reflect the blocks
+
+In the remaining fan let q denote the number of pairs to be formed. For
+each odd j between 1 and 2q, keep the even block 2q+1−j attached to the
+hub. Join its tip to the tip of block j and remove the hub edge of j.
+These pairs partition the first 2q blocks. The removed weights are jn,
+and the new weights are |2q+1−2j|n. Their coefficients are odd, positive
+and below 2q. Two equal absolute values would give equal indices or two
+odd indices summing to the odd number 2q+1. Thus the same weights recur
+exactly once. For q=2 the joins exchange weights n and 3n.
+
+[Cross.lean](Cross.lean) proves the arithmetic. [Fusion.lean](Fusion.lean)
+uses a different block permutation only at the joining edges. The seed
+proofs still handle the hub, the chosen vertex and the exceptional small
+lengths. The previous sharp bound applies to pairs {j,2j}, which imposed
+equality of the gained and lost weight for each individual pair.
+
+### Earlier bounds
+
 [Frontier.lean](Frontier.lean) proves **Patterson.allDoubledSurplus**.
 For every t ≥ 0 put k₀ = 1, kₜ₊₁ = 4kₜ + 2t − 1 and pₜ = kₜ + t.
 Every positive n works with pₜ legs of length 2n and kₜ of length n.
