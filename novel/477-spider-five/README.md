@@ -1,5 +1,7 @@
 # Five-edge regular spiders are 0-rotatable
 
+> **Prior work and full theorem.** [Alpar Garib](https://github.com/alpargarib/solved-conjectures/tree/769916ed3a24c61862c2bfaed9095a62ef27fbab/results/symmetric-spiders) previously reported Lean proofs for length five and all lengths above it. See [the all-length formalization](../477-rofa/) for the complete statement and attribution. No priority claim is made here.
+
 For every k ≥ 1 and every prescribed vertex of T(k,5), a graceful labeling
 with labels 0 through 5k puts zero at that vertex. The hub is shared by k
 otherwise disjoint five-edge paths. This settles the length-five case of
