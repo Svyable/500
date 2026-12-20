@@ -1,0 +1,76 @@
+version: "v0.4"
+project:
+  name: "Prescribing zero on spiders with short and doubled legs"
+  description: >-
+    For every positive base length n, p positive doubled legs and k short
+    legs suffice for zero-rotatability when p is at most 4^t and k is at
+    least p+t. Equal multiplicities suffice along an unbounded sequence.
+  authors: ["Sven Hardy Benson"]
+  license: "NOASSERTION"
+  responsible_maintainers: ["Sven Hardy Benson"]
+classification:
+  arxiv: ["math.CO"]
+  msc2020: ["05C78", "05C05"]
+sources:
+  - title: "Recursive pairing for spiders with leg lengths n and 2n"
+    type: original-proof
+    relationship: other
+  - title: "New Classes of Graceful Spiders"
+    type: thesis
+    authors: ["Patterson"]
+    location: "https://cardinalscholar.bsu.edu/server/api/core/bitstreams/b44ff232-a480-4d64-aa44-8dff4535e28c/content#page=28"
+    relationship: background
+    note: "Conjecture 5.4.4 motivates the mixed-length problem."
+  - title: "0-rotatability of classes of rooted symmetric trees. Are rooted symmetric trees 0-rotatable?"
+    authors: ["Rafael I. Rofa"]
+    location: "https://arxiv.org/abs/2312.16235"
+    relationship: background
+  - title: "Zero at any vertex of a symmetric spider of leg length five"
+    authors: ["Alpar Garib"]
+    location: "https://github.com/alpargarib/solved-conjectures/blob/769916ed3a24c61862c2bfaed9095a62ef27fbab/results/symmetric-spiders/PROOF.md"
+    relationship: background
+    note: "Related alternating-block construction for regular spiders."
+related_formalizations:
+  - id: "https://github.com/Svyable/500/tree/ed2fc68acd524c69e048c7858bf7bc9841ec9ea1/novel/477-patterson"
+    relationship: builds-on
+    note: "Self-contained module port of the indexed construction and its path and fan dependencies."
+status:
+  scope: >-
+    All vertices including the hub, all n positive. No general solution
+    of Patterson 5.4.4 or the graceful tree conjecture is claimed.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+automation:
+  methods:
+    - method: agent
+      models: ["GPT-6"]
+      framework: "Codex"
+      tool_setup: "Lean, omega, kernel decision procedures and GitHub Actions"
+      cost:
+        wall_time: "Not tracked across research sessions"
+        spend_usd: "not tracked"
+        hardware: "Cloud Linux and GitHub-hosted runners"
+      prompting_notes: "Investigate the unequal-leg families, check the exact statements and audit novelty."
+  spend_usd: "not tracked"
+  notes: "AI-assisted proof development under the research direction of Sven Hardy Benson."
+fidelity:
+  divergences: "Two infinite subfamilies of the conjecture. A single short and single doubled leg give a path."
+review:
+  status: "self-assessed"
+  reviewers: ["none"]
+  notes: "Indexed edges are the positive vertices, oriented toward the hub. See README for scope and prior work."
+alignment:
+  namespace: "SpiderResult"
+  statements:
+    - source: "Logarithmic short-leg surplus"
+      lean: "SpiderResult.logarithmic"
+      module: "Challenge"
+      status: "proved"
+      note: "Every t with p at most 4^t gives a sufficient threshold."
+    - source: "Unbounded balanced family"
+      lean: "SpiderResult.balanced"
+      module: "Challenge"
+      status: "proved"
+      note: "The growth bound is part of the claim."
+acknowledgements: "Patterson, Rofa, Garib, Rosa, Cattell and the Lean community."

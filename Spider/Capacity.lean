@@ -145,7 +145,7 @@ private theorem leastFit (p : Nat) : ∃ K, p≤capacity K ∧ ∀ L, p≤capaci
     · obtain ⟨L,l,b⟩ := e; exact ih L l b
     exact ⟨n,h,fun L b => Nat.le_of_not_gt (fun l => e ⟨L,l,b⟩)⟩
 
-private theorem perm (p : Nat) : ∃ s : Nat → Nat, (∀ i j, s i=s j → i=j) ∧
+theorem denseExists (p : Nat) : ∃ s : Nat → Nat, (∀ i j, s i=s j → i=j) ∧
     (∀ K i, p≤capacity K → i<K → s i<K) ∧
     (∀ u, u<2*p → u%2=1 → s (u-1)=2*s u+1) := by
   obtain ⟨K,h,minimal⟩ := leastFit p
@@ -171,17 +171,17 @@ private theorem perm (p : Nat) : ∃ s : Nat → Nat, (∀ i j, s i=s j → i=j)
     simp only [show u-1<K by omega,show u<K by omega,↓reduceIte,e (u-1) (by omega),e u hu]
     exact pair u (by omega) odd
 
-noncomputable def denseSlot (p : Nat) := Classical.choose (perm p)
+noncomputable def denseSlot (p : Nat) := Classical.choose (denseExists p)
 
 theorem denseLt {p K u : Nat} (h : p≤capacity K) (hu : u<K) : denseSlot p u<K :=
-  (Classical.choose_spec (perm p)).2.1 K u h hu
+  (Classical.choose_spec (denseExists p)).2.1 K u h hu
 
 theorem denseInj {p u v : Nat} (e : denseSlot p u=denseSlot p v) : u=v :=
-  (Classical.choose_spec (perm p)).1 u v e
+  (Classical.choose_spec (denseExists p)).1 u v e
 
 theorem densePair {p u : Nat} (h : u<2*p) (odd : u%2=1) :
     denseSlot p (u-1)=2*denseSlot p u+1 :=
-  (Classical.choose_spec (perm p)).2.2 u h odd
+  (Classical.choose_spec (denseExists p)).2.2 u h odd
 
 /-- Each base-four digit loses at most one unit in the tripled count. -/
 theorem capacityDigits (d K : Nat) (h : K < 4^d) : K ≤ 3*capacity K+d := by
