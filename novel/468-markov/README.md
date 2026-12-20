@@ -347,3 +347,37 @@ for this proof.
 The repeated triple (1,2,5) has both unscaled norms equal to 625 but
 X=0. The audit checks this diagonal case and rejects a weakened ordering.
 The open step is to exclude aligned solutions for every m ≥ 2.
+
+## Recover the smaller witness from one residue
+
+For m ≥ 2, `Decode.lean` proves `single_iff_collision` and
+`single_iff_two_pass`. Only one ordered norm witness is searched.
+The second witness is computed, and its norm and alignment are still
+checked. This leaves unrestricted uniqueness open.
+
+Order the radii A ≤ m ≤ B with AB=m². Write C(u,v)=3mu+2v.
+In the earlier notation take (u,v)=(y,x) and retain (z,w) when A is
+the smaller radius. Interchange these ordered blocks otherwise.
+The first inverse equation reads
+
+    A C(u,v) + B C(z,w) = Δ p,    Δ = 9m²−4.
+
+Multiply by 9A and use 9AB=Δ+4. Thus the least nonnegative residue
+R of −9A² C(u,v) modulo Δ represents 4 C(z,w). There is no division
+by 2 modulo Δ, including at even m.
+
+For positive z,w with N(m,z,w)=A² we have C(z,w) ≤ A² since
+z²+w² ≥ 2w and 3mzw ≥ 3mz. The norm excludes m=2. Hence
+8 C(z,w) ≤ 8m² < Δ. Also w < m. So R lies strictly between zero
+and Δ/2, and the exact identity R=12mz+8w gives
+
+    z = R div (12m),    w = (R mod (12m)) div 8.
+
+This proves `unpack` even with only the first inverse equation.
+For A=B=m, Δ divides 4(C(u,v)+C(z,w)), yet both summands after
+scaling by 4 lie strictly in the lower half of the residue interval.
+This contradiction proves `balanced_impossible`.
+
+For A<m the two orientations in `Single` restore the original order
+before checking `Aligned`. A collision would require the unique decoded
+pair to pass every check. No descent for such a survivor is proved.

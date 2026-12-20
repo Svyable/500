@@ -2,6 +2,7 @@ import Realize
 import First
 import Gap
 import Glue
+import Decode
 
 open Markov
 
@@ -317,3 +318,15 @@ theorem diagonal_control :
 #print axioms Markov.paired_iff_collision
 #print axioms Markov.paired_iff_two_pass
 #print axioms diagonal_control
+
+example {m : Nat} (hm : 2 ≤ m) :
+    Single m ↔ ∃ a b c d : Nat,
+      (0 < a ∧ a ≤ b ∧ b ≤ m ∧ a*a+b*b+m*m=3*m*a*b) ∧
+      (0 < c ∧ c ≤ d ∧ d ≤ m ∧ c*c+d*d+m*m=3*m*c*d) ∧
+      ¬(a=c ∧ b=d) := single_iff_collision hm
+
+#print axioms Markov.unpack
+#print axioms Markov.balanced_impossible
+#print axioms Markov.single_iff_paired
+#print axioms Markov.single_iff_collision
+#print axioms Markov.single_iff_two_pass
