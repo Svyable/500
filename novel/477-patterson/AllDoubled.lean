@@ -22,14 +22,19 @@ theorem placeShort {n p k d : Nat} (hn : 0<n) (hd : d≤2*n)
   exact h
 
 /-- All positive base lengths, including the two length-four midpoint cases. -/
-theorem allDoubled (n p k : Nat) (hn : 0<n) (hp : 1≤p) (hk : 2*p≤k+1) :
+theorem allDoubledCapacity (n p k : Nat) (hn : 0<n) (hp : 1≤p) (hk : 1≤k)
+    (fit : p≤capacity (2*p+(k-1))) :
     ZeroRotatable (List.replicate p (2*n) ++ List.replicate k n) := by
-  apply assemble hn hp (by omega)
+  have tailFit : p-1≤capacity (2*(p-1)+(k-1)) := by
+    have h := capTwo (2*(p-1)+(k-1))
+    rw [show 2*(p-1)+(k-1)+2 = 2*p+(k-1) by omega] at h
+    omega
+  apply assemble hn hp hk
   · intro d pd hd
     by_cases big : 3≤n
-    · exact longSeedHit big (by omega) pd hd
+    · exact longSeedHit big (Nat.le_trans tailFit (capMono (by omega))) pd hd
     rw [show k=k-1+1 by omega]
-    exact placeShort hn hd (tinyLong hn (by omega) (by omega) pd hd)
+    exact placeShort hn hd (tinyLong hn (by omega) tailFit pd hd)
   intro d hd
   by_cases center : n=4 ∧ d=2
   · obtain ⟨rfl,rfl⟩ := center
@@ -39,6 +44,32 @@ theorem allDoubled (n p k : Nat) (hn : 0<n) (hp : 1≤p) (hk : 2*p≤k+1) :
     change ∃ f, Graceful ([4] ++ 8 :: (List.replicate (p-1) 8 ++ List.replicate (k-1) 4)) f ∧ f 2=0
     apply moveTo (by simp)
       (by intro t ht; simp only [List.mem_append,List.mem_replicate] at ht; omega) (by decide)
-    exact fourRescue (by omega)
+    exact fourRescue tailFit
   obtain ⟨g,h,z⟩ := position n d hd (by omega)
-  exact fusedOffset (by omega) hn hd h z (by omega)
+  exact fusedOffset fit hn hd h z (by omega)
+
+/-- The original linear sufficient condition follows from just the outer layer. -/
+theorem allDoubled (n p k : Nat) (hn : 0<n) (hp : 1≤p) (hk : 2*p≤k+1) :
+    ZeroRotatable (List.replicate p (2*n) ++ List.replicate k n) :=
+  allDoubledCapacity n p k hn hp (by omega) (capOld (by omega))
+
+/-- A short-leg surplus logarithmic in the number of doubled legs suffices. -/
+theorem allDoubledLog (n p k t : Nat) (hn : 0<n) (hp : 1≤p)
+    (sizeBound : p≤4^t) (hk : p+t≤k) :
+    ZeroRotatable (List.replicate p (2*n) ++ List.replicate k n) := by
+  have small : t<4^t := by
+    clear sizeBound hk
+    induction t with
+    | zero => decide
+    | succ t ih => rw [Nat.pow_succ]; omega
+  have h := capacityDigits (t+1) (3*p+t-1) (by rw [Nat.pow_succ]; omega)
+  exact allDoubledCapacity n p k hn hp (by omega)
+    (Nat.le_trans (show p≤capacity (3*p+t-1) by omega) (capMono (by omega)))
+
+/-- An unbounded family with no short-leg surplus. -/
+theorem allDoubledBalanced (n t : Nat) (hn : 0<n) :
+    ZeroRotatable (List.replicate (balanced t) (2*n) ++ List.replicate (balanced t) n) := by
+  obtain ⟨pos,fit⟩ := balancedFit t
+  apply allDoubledCapacity n (balanced t) (balanced t) hn (by omega) (by omega)
+  rw [show 2*balanced t+(balanced t-1)=3*balanced t-1 by omega]
+  exact fit

@@ -1,4 +1,5 @@
 import Pairing
+import Capacity
 namespace Patterson
 open Mixed Rofa
 set_option maxHeartbeats 3000000
@@ -10,13 +11,13 @@ def coord (edgeMode : Bool) (p n u d : Nat) :=
     if edgeMode then (if d=0 then 0 else n-d) else n-1-d
   else d
 
-def index (mode : Bool) (a p n x : Nat) :=
+noncomputable def index (mode : Bool) (a p n x : Nat) :=
   let u := (x-a-1)/n
   let d := (x-a-1)%n
-  if x≤a then x else a+1+slot p u*n+coord mode p n u d
+  if x≤a then x else a+1+denseSlot p u*n+coord mode p n u d
 
 theorem indexEq {a p n u d : Nat} {mode} (hd : d<n) :
-    index mode a p n (a+1+u*n+d) = a+1+slot p u*n+coord mode p n u d := by
+    index mode a p n (a+1+u*n+d) = a+1+denseSlot p u*n+coord mode p n u d := by
   have e : a+1+u*n+d-a-1=d+n*u := by rw [Nat.mul_comm n u]; omega
   simp only [index,show ¬a+1+u*n+d≤a by omega,↓reduceIte,e]
   rw [Nat.add_mul_div_left _ _ (by omega),Nat.div_eq_of_lt hd,Nat.zero_add,
@@ -27,14 +28,14 @@ theorem smallCoord {n d : Nat} (p u : Nat) (mode) (hd : d<n) :
   unfold coord; repeat' split
   all_goals omega
 
-theorem indexRange {a p n K x : Nat} (mode) (hn : 0<n) (fit : 4*p≤K+2)
+theorem indexRange {a p n K x : Nat} (mode) (hn : 0<n) (fit : p≤capacity K)
     (hx : x≤a+K*n) :
     index mode a p n x ≤ a+K*n ∧ (0<x → 0<index mode a p n x) := by
   by_cases t : x≤a
   · simp [index,t,hx]
   obtain ⟨u,d,hu,hd,rfl⟩ := decode hn (by omega) hx
   rw [indexEq hd]
-  have := apart (n:=n) (slotLt fit hu)
+  have := apart (n:=n) (denseLt fit hu)
   have := smallCoord p u mode hd
   omega
 
@@ -51,13 +52,13 @@ theorem indexInj {a p n K x y : Nat} {mode} (hn : 0<n)
   rw [indexEq hd,indexEq he] at eq
   have := smallCoord p u mode hd
   have := smallCoord p v mode he
-  have h := near (n:=n) (i:=slot p u) (j:=slot p v) (by omega) (by omega)
-  have := slotInj h
+  have h := near (n:=n) (i:=denseSlot p u) (j:=denseSlot p v) (by omega) (by omega)
+  have := denseInj h
   subst v
   unfold coord at eq; repeat' split at eq
   all_goals omega
 
-theorem carry {a p k n c r : Nat} {g f : Lab} (hn : 0<n) (fit : 2*p≤k+2) (root : f 0=r) (s : c+1+g 0=r+n)
+theorem carry {a p k n c r : Nat} {g f : Lab} (hn : 0<n) (fit : p≤capacity (2*p+k)) (root : f 0=r) (s : c+1+g 0=r+n)
     (i) (pi : 0<i) (hi : i≤a+(2*p+k)*n) :
     let F := pack a n f (blocks (2*p+k) n c r g)
     edge (Legs a p k n) (fun x => F (index false a p n x)) i =
@@ -71,7 +72,7 @@ theorem carry {a p k n c r : Nat} {g f : Lab} (hn : 0<n) (fit : 2*p≤k+2) (root
   have link := startsSlot (a:=a) (p:=p) (k:=k) hu hd
   have prev (j) (hj : j+1<n) :
       index false a p n (a+1+u*n+(j+1)-1) =
-        a+1+slot p u*n+coord false p n u j := by
+        a+1+denseSlot p u*n+coord false p n u j := by
     rw [show a+1+u*n+(j+1)-1=a+1+u*n+j by omega,indexEq (by omega : j<n)]
   simp only [edge,weight]
   rw [indexEq hd,indexEq hd,branch (smallCoord p u true hd)]
@@ -84,24 +85,27 @@ theorem carry {a p k n c r : Nat} {g f : Lab} (hn : 0<n) (fit : 2*p≤k+2) (root
         rw [Nat.sub_mul,Nat.one_mul]; have := Nat.mul_le_mul_right n pu
         rw [Nat.one_mul] at this; omega
       have bf : ¬back p (u-1) := by unfold back at *; omega
-      have sf : slot p (u-1)=2*u-1 := by
-        unfold back at b; unfold slot; repeat' split
-        all_goals omega
-      have sb : slot p u=u-1 := by unfold back at b; simp [slot,b.1,b.2]
+      have sf := densePair (p:=p) (u:=u) b.1 b.2
       rw [last,indexEq (by omega : n-1<n)]
-      simp only [Nat.sub_zero,coord,b,bf,sf,sb,↓reduceIte,Bool.false_eq_true]
+      simp only [Nat.sub_zero,coord,b,bf,sf,↓reduceIte,Bool.false_eq_true]
       unfold F
       rw [atNode (by omega : n-1<n),atNode (by omega : n-1<n),atNode hn,
         show n-1+1=n by omega]
-      have h := tips (K:=2*p+k) s hn pu (by unfold back at b; omega)
-      -- The root label is supplied by the outer path.
+      have large : 2*denseSlot p u+1<2*p+k := by
+        rw [← sf]
+        exact denseLt fit (by omega)
+      have h := tips (K:=2*p+k) s hn (u:=denseSlot p u+1) (by omega)
+        (by omega : 2*(denseSlot p u+1)-1<2*p+k)
+      have e0 : denseSlot p u+1-1=denseSlot p u := by omega
+      have e1 : 2*(denseSlot p u+1)-1=2*denseSlot p u+1 := by omega
+      rw [e0,e1] at h
       unfold wt at h
       simpa [pack,blocks,show n≠0 by omega,dist,gap,root] using h
     | succ j =>
       rw [prev j hd]
       simp only [coord,b,↓reduceIte,Bool.false_eq_true,Nat.succ_ne_zero,
         show n-(j+1)≠0 by omega]
-      rw [show a+slot p u*n+(n-(j+1))=a+1+slot p u*n+(n-1-(j+1)) by omega,
+      rw [show a+denseSlot p u*n+(n-(j+1))=a+1+denseSlot p u*n+(n-1-(j+1)) by omega,
         show n-1-j=n-(j+1) by omega]
       unfold dist; omega
   · simp only [coord,b,↓reduceIte]
@@ -110,14 +114,14 @@ theorem carry {a p k n c r : Nat} {g f : Lab} (hn : 0<n) (fit : 2*p≤k+2) (root
     | succ j =>
       rw [ite_eq_right (by simp [link]),prev j hd]
       simp only [coord,b,↓reduceIte,Nat.succ_ne_zero]
-      rw [show a+slot p u*n+(j+1)=a+1+slot p u*n+j by omega]
+      rw [show a+denseSlot p u*n+(j+1)=a+1+denseSlot p u*n+j by omega]
 
-theorem fuse {a p k n c r : Nat} {g f : Lab} (hn : 0<n) (fit : 2*p≤k+2)
+theorem fuse {a p k n c r : Nat} {g f : Lab} (hn : 0<n) (fit : p≤capacity (2*p+k))
     (root : f 0=r) (s : c+1+g 0=r+n)
     (old : Grace a (2*p+k) n (pack a n f (blocks (2*p+k) n c r g))) :
     ∃ l, Graceful (Legs a p k n) l ∧ ∀ d, d≤a → l d=f d := by
   let F := pack a n f (blocks (2*p+k) n c r g)
-  have ok : 4*p≤2*p+k+2 := by omega
+  have ok : p≤capacity (2*p+k) := fit
   refine ⟨fun x => F (index false a p n x),?_,fun d hd => by simp [F,index,pack,hd]⟩
   unfold Graceful; rw [size]
   refine ⟨fun x hx => old.bound _ (indexRange _ hn ok hx).1,?_,?_⟩
@@ -148,7 +152,7 @@ theorem complement {ns : List Nat} {f : Lab} (g : Graceful ns f) :
     exact g.2.2 x y px py hx hy e
 
 -- The offset proof with the block witnesses retained for pairing.
-theorem fusedOffset {a k n d pairs : Nat} (plenty : 2*pairs≤k+2) {g : Seq} (hn : 0<n) (hd : d≤a)
+theorem fusedOffset {a k n d pairs : Nat} (plenty : pairs≤capacity (2*pairs+k)) {g : Seq} (hn : 0<n) (hd : d≤a)
     (h : Alpha a g) (z : g d=0) (fit : a/2<g 0+n) :
     ∃ f, Graceful (Legs a pairs k n) f ∧ f d=0 := by
   let K := 2*pairs+k
