@@ -1,4 +1,4 @@
-import AllDoubled
+import Frontier
 import Mathlib.Combinatorics.SimpleGraph.Acyclic
 import Mathlib.Order.Interval.Finset.Nat
 
@@ -79,7 +79,6 @@ theorem tree (ns : List ℕ) : (graph ns).IsTree := by
   intro i ih
   by_cases h : i.val = 0
   · rw [show i = 0 from Fin.ext h]
-    exact Reachable.rfl
   have hi : 0 < i.val := by omega
   have adj : (graph ns).Adj (up ns i) i := Or.inr ⟨hi,rfl⟩
   exact (ih _ (up_lt ns i hi)).trans adj.reachable
@@ -109,7 +108,9 @@ theorem translate (ns : List ℕ) (rot : Mixed.ZeroRotatable ns) : Rotates (grap
     unfold Mixed.dist
     omega
   rw [edges, Finset.image_image]
-  simp only [incoming, Sym2.lift_mk, wt]
+  change Finset.univ.image (fun i : Fin ns.sum =>
+    Int.natAbs ((f i.succ.val : ℤ) - f (up ns i.succ).val)) = Finset.Icc 1 ns.sum
+  simp only [wt]
   apply Finset.eq_of_subset_of_card_le
   · intro w hw
     obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hw
@@ -139,5 +140,10 @@ theorem balanced (n t : ℕ) (hn : 0 < n) :
     Rotates (graph (List.replicate (Patterson.balanced t) (2*n) ++
       List.replicate (Patterson.balanced t) n)) :=
   translate _ (Patterson.allDoubledBalanced n t hn)
+
+theorem surplus (n t : ℕ) (hn : 0 < n) :
+    Rotates (graph (List.replicate (Patterson.shorts t+t) (2*n) ++
+      List.replicate (Patterson.shorts t) n)) :=
+  translate _ (Patterson.allDoubledSurplus n t hn)
 
 end SpiderGraph

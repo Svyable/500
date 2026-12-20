@@ -1,0 +1,21 @@
+import Init
+
+namespace Six
+
+def Tiles (A C : Int → Prop) : Prop :=
+  ∀ t, ∃ u, (A u ∧ C (t-u)) ∧ ∀ v, A v ∧ C (t-v) → v = u
+def Period (C : Int → Prop) (s : Int) : Prop := ∀ t, C (t+s) ↔ C t
+def Full (C : Int → Prop) : Prop := ∀ s, Period C s ↔ 30030 ∣ s
+def SizeSix (A : Int → Prop) : Prop :=
+  ∃ f : Fin 6 → Int, (∀ x y, f x = f y → x = y) ∧ ∀ u, A u ↔ ∃ x, u = f x
+def Compatible (A B : Int → Prop) : Prop := ∃ C, Full C ∧ Tiles A C ∧ Tiles B C
+
+/-- Every pair of these six-element integer sets admits a common tiling
+complement with least period 30030. No such complement works for all three. -/
+theorem counterexample :
+    ∃ A B D : Int → Prop, SizeSix A ∧ SizeSix B ∧ SizeSix D ∧
+      Compatible A B ∧ Compatible A D ∧ Compatible B D ∧
+      ¬ ∃ C, Full C ∧ Tiles A C ∧ Tiles B C ∧ Tiles D C := by
+  sorry
+
+end Six
