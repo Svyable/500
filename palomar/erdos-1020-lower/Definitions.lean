@@ -30,9 +30,12 @@ end Finset
 
 namespace Hypergraph
 
+-- Definition copied from the pinned FormalConjecturesForMathlib finite hypergraph API.
 open scoped Classical in
-noncomputable 
-
+/-- Maximum number of edges among `r`-uniform families satisfying `P` on `n` labeled vertices.
+The value is zero if no family is admissible. -/
+noncomputable def extremalNumber (n r : ℕ) (P : Finset (Finset (Fin n)) → Prop) : ℕ :=
+  (((Finset.univ : Finset (Fin n)).powersetCard r).powerset.filter P).sup Finset.card
 
 end Hypergraph
 
