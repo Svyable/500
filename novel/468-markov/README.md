@@ -477,3 +477,61 @@ identities and using (vz)(uw)=(uz)(vw) gives, for p=r+vz,
 The integral divisibility lemma in Glue gives c dividing r and a
 dividing p. The quotients d=r/c and b=p/a give sorted triples with
 the same maximum and a<c. Excluding all such packets remains open.
+
+## Fourth-step separation
+
+`Fourth.lean` proves a uniform uniqueness interval without hypotheses
+on the factorization of m. For every integer m ≥ 2, at most one sorted
+positive Markov triple (a,b,m) satisfies
+
+    3a⁴ ≤ m ≤ 3(9a²−3)².
+
+Both endpoints are included. `unique_band` requires both competitors
+to lie in this interval. For instance, `band_example` gives (89,16609837)
+at m=4434764269 within the interval. The audit deliberately removes
+the interval hypothesis and requires the resulting application to fail.
+
+### Comparing the two recurrence paths
+
+Let a<c, x=a², y=c², p=ab, r=cd. The two product equations are
+
+    p² = (3mp−x−m²)x,    r² = (3mr−y−m²)y.
+
+They force p>r since (p−r)(3mx−p−r)=(y−x)(3mr−y−m²−x)
+and the other factors are positive. Write k=p−r, h=3p−m and f=3r−m.
+On the recurrence with fixed a the entries are m, b, h, 3ah−b, n,
+where n=(9x−2)h−m. Write t=(9y−2)f−m for the other path. Then
+
+    mn=h²+9x²,    mt=f²+9y².
+
+Put A=9x−2, C=9y−2 and S=x+y. Exact elimination gives
+
+    (n−t)(mC²−Ah−Cf) = 9(y−x)((9S−4)h²−SC²).
+
+The second factor on the left is positive. The bracket on the right
+is negative up to h=3y−1, since 3h<C. At h=3y it is
+36xy−4S>0 and it increases thereafter. Thus n and t cannot coincide.
+Since h−f=3k, also 3 divides n−t. Consequently `fourth_gap` gives
+
+* If h ≥ 3y then k(h+f) ≥ m+3(y²−x²).
+* If h < 3y then k(h+f)+m ≤ 3(y²−x²).
+
+In the first case h²>3m. Also mn=h²+9x² ≤ 2h² ≤ mh, so
+(9x−3)h ≤ m and m>3(9x−3)². The second case forces m<3(y²−x²).
+This proves the stronger pairwise exclusion in `collision_fourth`.
+
+### Applying the gap to packets
+
+`packet_bounds` allows arbitrary integer x,y in place of the two squares
+and requires only v,z positive among the four factors. For the original
+packet k=vz. The additional bound from `scaled_gap` is
+
+    (27x−7)k < m.
+
+Indeed mh ≤ p²+1 and 2p ≤ m give 3h ≤ m here. Also mf ≥ 2y > 2x.
+Substituting these bounds into (9x−2)mh=m²+h²+9x² and subtracting
+(27x−7)mf from (27x−7)mh gives the result using h−f=3k.
+
+The fourth entries need not be smaller maxima of sorted triples.
+The comparison proves an exclusion interval. Collisions outside that
+interval still require a contradiction or a separate descent.
