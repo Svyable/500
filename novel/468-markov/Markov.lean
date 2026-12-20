@@ -33,7 +33,7 @@ private theorem bounds {a x m q : Nat} (hm : 3 ≤ m) (hq : q + 2 = 3*m)
   have qm := congrArg (fun t => t*m) hq
   grind
 
-private theorem cancel {p n r s : Nat} (hp : Prime p) (h : p^n ∣ r*s)
+theorem cancel {p n r s : Nat} (hp : Prime p) (h : p^n ∣ r*s)
     (hr : ¬p ∣ r) : p^n ∣ s := by
   have hc : Nat.Coprime p r := by
     rcases hp.2 _ (Nat.gcd_dvd_left p r) with h' | h'
@@ -41,7 +41,7 @@ private theorem cancel {p n r s : Nat} (hp : Prime p) (h : p^n ∣ r*s)
     · exact False.elim (hr (h' ▸ Nat.gcd_dvd_right p r))
   exact (hc.pow_left n).dvd_of_dvd_mul_left h
 
-private theorem splitPrime {p r s : Nat} (hp : Prime p) (h : p ∣ r*s) :
+theorem splitPrime {p r s : Nat} (hp : Prime p) (h : p ∣ r*s) :
     p ∣ r ∨ p ∣ s := by
   by_cases hr : p ∣ r
   · exact .inl hr
@@ -80,7 +80,7 @@ private theorem separate {p n x y m q u v : Nat}
   · have := Nat.le_of_dvd (show 0 < x+y by omega) (cancel hp hprod h)
     omega
 
-private theorem sameLeft {a b d m : Nat} (h : Triple a b m) (g : Triple a d m) : b = d := by
+theorem sameLeft {a b d m : Nat} (h : Triple a b m) (g : Triple a d m) : b = d := by
   obtain ⟨ha, _, hb, he⟩ := h
   obtain ⟨_, _, hd, hf⟩ := g
   have hs : (3*m*a)*(b) + (b+d)*d = (3*m*a)*d + (b+d)*b := by grind
