@@ -1,0 +1,59 @@
+name: Verify trifference two-block cap
+on:
+  push:
+    branches: [research/trifference-two-block-cap]
+    paths:
+      - 'novel/378-trifference/two-block/**'
+      - '.github/workflows/verify-trifference-two-block.yml'
+  pull_request:
+    paths:
+      - 'novel/378-trifference/two-block/**'
+      - '.github/workflows/verify-trifference-two-block.yml'
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          path: mathlib-pinned
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: mathlib-pinned
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: false
+      - name: Elaborate and audit the named theorems
+        run: |
+          set -euo pipefail
+          work=novel/378-trifference/two-block/TwoBlock.lean
+          ! grep -En '\b(sorry|sorryAx|admit|native_decide)\b|^[[:space:]]*axiom[[:space:]]' "$work"
+          cp "$work" mathlib-pinned/TwoBlock.lean
+          cd mathlib-pinned
+          lake exe cache get Mathlib.Data.Fintype.Card Mathlib.Data.Fintype.Prod
+          lake env lean -DwarningAsError=true -o TwoBlock.olean TwoBlock.lean | tee proof.log
+          lake env bash -c 'cd .lake/build/lib/lean && cp ../../../../TwoBlock.olean . && leanchecker TwoBlock'
+          python3 - <<'PY'
+          import pathlib, re
+          log = pathlib.Path("proof.log").read_text()
+          names = (
+              "card_le_of_noCorner", "card_le_of_distinguishes", "twoStars_noCorner",
+              "twoStars_card", "distinguishes_of_coordinate_separation", "exists_sharp_support",
+          )
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          for name in names:
+              m = re.search(r"'Trifference\.TwoBlock\." + name +
+                            r"' depends on axioms: \[([^\]]*)\]", log)
+              if not m or not {x.strip() for x in m[1].split(",") if x.strip()} <= allowed:
+                  raise SystemExit("missing or nonstandard audit: " + name)
+          PY
