@@ -80,6 +80,7 @@ private theorem triEdge {n k u d : Nat} {g : Seq} (s : 1+g 0=n)
       wt (blocks (3+k) n 0 0 g (tripleSlot (d==0) u)) (triDepth n u d) := by
   have hn : 0<n := by omega
   have link := triBegins hu hd
+  have seams := tripleSeam (k:=k) (c:=0) (r:=0) (g:=g) hn (by simpa using s)
   have prev (j : Nat) (hj : j+1<n) :
       triLabel k n g (1+u*n+(j+1)-1) =
         blocks (3+k) n 0 0 g (tripleSlot false u) ((if u=1 then n-1-j else j)+1) := by
@@ -92,14 +93,14 @@ private theorem triEdge {n k u d : Nat} {g : Seq} (s : 1+g 0=n)
         fun h => by have t := link.mp h; omega
       rw [edge,if_neg no,show 1+1*n+0-1=1+0*n+(n-1) by omega,triAt (by omega : n-1<n),triAt hn]
       simpa only [tripleSlot,triDepth,↓reduceIte,Nat.sub_zero,
-        show n-1+1=n by omega,dist,gap] using (tripleSeam (k:=k) hn s).1
+        show n-1+1=n by omega,dist,gap] using seams.1
     by_cases l₂ : u=2
     · subst u
       have no : begins (3*n :: List.replicate k n) (1+2*n+0) ≠ true :=
         fun h => by have t := link.mp h; omega
       rw [edge,if_neg no,show 1+2*n+0-1=1+1*n+(n-1) by omega,triAt (by omega : n-1<n),triAt hn]
       simpa only [tripleSlot,triDepth,↓reduceIte,show n-1-(n-1)+1=1 by omega,dist,gap]
-        using (tripleSeam (k:=k) hn s).2
+        using seams.2
     have h : u=0 ∨ 3≤u := by omega
     rw [edge,if_pos (link.mpr ⟨rfl,h⟩),triAt hn]
     simp [triLabel,tripleSlot,l,l₂,triDepth,wt,blocks,dist,gap,idx]
