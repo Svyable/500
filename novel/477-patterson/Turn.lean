@@ -31,7 +31,7 @@ private def turn (n x L : Nat) (g : Seq) : Seq := fun i =>
   else if i=L then x else g (i-n)+(n+1+i%2)/2
 
 private theorem turnAlpha {n x L m : Nat} {g : Seq}
-    (hn : 9≤n) (hx : x=n/4+1) (hl : L=n+m+1) (hp : m%2=n%2)
+    (hn : 9≤n) (hx : x=n/4+1) (hl : L=n+m+1) (hp : m%2=n%2) (hm : 1≤m)
     (hg : Alpha m g) (first : g 0+(n+1+n%2)/2=2*x-1+n%2)
     (last : g m+(n+1)/2+x=n) :
     Alpha L (turn n x L g) := by
@@ -65,7 +65,9 @@ private theorem turnAlpha {n x L m : Nat} {g : Seq}
     by_cases e : i=L
     · (repeat' split) <;> omega
     have := bound i hi e
-    (repeat' split) <;> omega
+    have pn : n%2=0 ∨ n%2=1 := by omega
+    have pi : i%2=0 ∨ i%2=1 := by omega
+    rcases pn with pn|pn <;> rcases pi with pi|pi <;> (repeat' split) <;> omega
   · intro i j hi hj parity eq
     unfold turn at eq
     (repeat' split at eq) <;> try omega
@@ -96,7 +98,7 @@ private theorem turnHit (a n k : Nat) (hn : 9≤n) (ha : a=4*((n-1)/2)) :
     · obtain ⟨g,hg,b,e⟩ := endsOne m (by omega)
       exact ⟨g,hg,by omega,by omega⟩
     exact ⟨wale,simple m,by unfold wale; omega,by unfold wale; omega⟩
-  have h := turnAlpha hn hx hl (by omega) hg b e
+  have h := turnAlpha hn hx hl (by omega) (by omega) hg b e
   obtain ⟨f,hf,z⟩ := start (a+n-L-1) (L/2-x) (by omega) (by omega)
   have last : turn n x L g L=x := by simp [turn,show ¬L<n by omega]
   have y := join h hf (by rw [last,z]; omega)
