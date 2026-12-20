@@ -52,3 +52,26 @@ for p in ts:
     assert any(L[i][p[j]] == L[j][p[k]] == L[k][p[i]]
                for i, j, k in permutations(range(7), 3))
 print('Every one of the 14 transversals has a monochromatic triangle.')
+
+# Test every legal swap, including the ones that change the hole set.
+stall = (2,0,5,1,4,3,6)
+target = (4,0,6,3,5,1,2)
+assert target in ts
+
+
+def distance(q):
+    return sum(x != y for x, y in zip(q, target))
+
+
+assert all(distance(q) >= 6 and missing(L, q)
+           for q in swaps(stall) if len(missing(L, q)) <= 2)
+p = [2,3,5,1,4,0,6]
+trace = []
+for i, j in [(1,5), (4,6), (0,6), (2,4), (3,5)]:
+    trace.append((distance(p), len(missing(L, p))))
+    p[i], p[j] = p[j], p[i]
+    if len(trace) == 1:
+        assert tuple(p) == stall
+assert tuple(p) == target
+assert trace == [(7,1), (6,2), (6,2), (4,1), (2,2)]
+print('Verified the blocked state and the four-swap escape to the fixed target.')
