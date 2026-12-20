@@ -1,0 +1,75 @@
+version: "v0.4"
+project:
+  name: "Equality in the 10/19 top-two bound on two blocks"
+  description: >-
+    An exact extremizer classification for Condorcet triples chosen from ordered
+    first and second choices on a triangle and a five-vertex block with uniform
+    unordered pair counts and arbitrary directional splits.
+  authors: ["Sven Hardy Benson"]
+  license: "Apache-2.0"
+  responsible_maintainers: ["Sven Hardy Benson"]
+classification:
+  arxiv: ["cs.GT"]
+  msc2020: ["91B12"]
+sources:
+  - title: "Condorcet Winning Sets: Does Size Three Always Suffice?"
+    authors: ["ProofAtlas"]
+    contributors: []
+    id: "https://www.proofatlas.ai/collaboration/condorcet-winning-sets-equality-overthrow/"
+    type: "research workspace"
+    location: "https://www.proofatlas.ai/collaboration/condorcet-winning-sets-equality-overthrow/"
+    relationship: "background"
+    note: "The proposed constant and example predate the scoped equality theorem."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+related_formalizations:
+  - id: "https://github.com/Svyable/500/pull/263"
+    relationship: "builds-on"
+    note: "Extends the uniform cyclic family to arbitrary directional splits and proves necessity for equality. No Lean source imported."
+status:
+  scope: >-
+    Exact count formulation for eight candidates with no cross-block ballots
+    and equal unordered pair totals in the larger block. Includes the pair lemma,
+    guarantee and equality criterion. Full ranking completions are explained in
+    the README. The unrestricted top-two conjecture is outside this scope.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Quot.sound", "Classical.choice"]
+automation:
+  methods:
+    - method: "agent"
+      models: ["OpenAI GPT-6"]
+      framework: "Codex"
+      tool_setup: "Lean 4, omega, finite checks, direct ordered-ballot Python audit"
+      cost:
+        wall_time: "one research session"
+        spend_usd: "not tracked"
+        hardware: "hosted Linux and GitHub Actions"
+      prompting_notes: "Develop a further Lean research contribution with a separate Palomar commit."
+  spend_usd: "not tracked"
+  notes: "User-directed agent research and formalization. The agent developed the new argument and code."
+fidelity:
+  divergences: "A restricted family of ordered top-two count matrices. This does not settle the general full-ranking problem."
+review:
+  status: "self-assessed"
+  reviewers: []
+  notes: "The score definition separates the four committee shapes. Direct ordered-ballot checks include all unit orientations."
+alignment:
+  namespace: "Rigidity"
+  statements:
+    - source: "README, choice of the pair"
+      lean: "Rigidity.pair_bound"
+      module: "Solution"
+      status: "proved"
+      note: "Loss at most three halves of a pair."
+    - source: "README, theorem"
+      lean: "Rigidity.guarantee"
+      module: "Solution"
+      status: "proved"
+      note: "The 10/19 guarantee under the block hypotheses."
+    - source: "README, equality"
+      lean: "Rigidity.equality"
+      module: "Solution"
+      status: "proved"
+      note: "No strict improvement exactly for the two balanced directed cycles."
+acknowledgements: "ProofAtlas for the research target, the Lean community and OpenAI Codex."
