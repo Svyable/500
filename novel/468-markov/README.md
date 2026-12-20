@@ -94,7 +94,7 @@ numerators occur in both steps.
 ### Checks and limitations
 
 * `instanceCoupled` proves the pair at 48928105 is (433,37666), including
-  kernel-checked primality. Run `bash check.sh` for all three modules.
+  kernel-checked primality. Run `bash check.sh` for all five modules.
 * `coverage_limit` checks (1,10946,28657) and proves no eligible choice of
   powers passes this size test. This is a limitation of the criterion.
   It gives no pair of distinct triples.
@@ -102,7 +102,78 @@ numerators occur in both steps.
   with cofactors 17 and 65. This larger illustration uses Python trial
   division and is outside the Lean audit.
 
-The unrestricted problem still requires excluding collisions in the region
+The two-companion argument alone leaves the region
 m ≤ 8L⁴ for every available choice, including maxima without an eligible
 pair of odd prime powers. Compare the individual companion power bounds
 linked above. No claim of mathematical priority is made.
+
+## Three factorizations at one maximum
+
+Keep the same two factorizations and additionally write m = sᵉ h for any
+odd prime s and positive exponent e. For distinct triples, all the following
+hold for the **same** choices of prime powers.
+
+| Declaration | Necessary condition |
+| --- | --- |
+| `collision_three` | m = uv with u ≤ 2L² and v ≤ 5L³, and sᵉ ≤ 5L³ |
+| `cross_bound` | 4 max(a,c) < h² |
+| `collision_cofactors` | m < L²h⁴ |
+
+The last inequality is strict. Equality is covered by `unique_cofactors`.
+The first row's prime-power inequality and the second row also have
+uniqueness corollaries `unique_three` and `unique_cross`.
+
+### Factoring the norm
+
+Assume a < c as above. Put B = K+J, D = K−J, w = t−a, so the second pair
+(z,w) is a simultaneous sign change or permutation of (c,d), possibly both.
+The two cleared equations read
+
+    2L(b+z) = 3mB + 2D
+    2L(a+w) = 3mD + 2B.
+
+Subtracting the Markov equations and cancelling 9m²−4 gives
+B(2La−B) = D(2Lz−D). Consequently the exact norm factors as
+
+    D² [(2La)² + (2D−2Lz)²] = (B²+D²) [(2La−B)²+D²].
+
+Both factors are positive since D ≠ 0. We have |aB|, |aD| ≤ L.
+The difference B²−D² = 2L(aB−zD) is nonzero since |z| > a.
+Thus 2La² ≤ L² and the two factors are at most 2L² and 5L³.
+
+An odd prime dividing m cannot divide L. If it divided both factors,
+subtraction would force it to divide a or La−B. The second cleared
+equation would then force it to divide w in the latter case. Both are
+excluded by descent in `Coupled.lean`, replacing m by 3ab−m and reordering.
+So the entire prime power divides one factor.
+
+### Crossing the original pairs
+
+The identity
+
+    (bc−ad)(bd−ac) = m²(ab−cd)
+
+places s²ᵉ in one of the two positive factors. A shared odd prime would
+divide both a²+b² and b²−a², contradicting the same descent. Both factors
+are strictly below bd. Since 2b ≤ m and 2cd ≤ m, this gives 4c < h².
+The companion proof also gives m ≤ 16L²c². When |z| = c this comes from
+the original norm, and when |z| = d it follows from d < L and m ≤ 3cd.
+Together these yield m < L²h⁴.
+
+### What these tests decide
+
+* `close_previous_escape` settles m = 28657 using the crossed products.
+* `joint_example` settles m = 111242465 with pair (29,1278818).
+  Here f = 337, g = 1, h = 5. Both the old quartic and the new cubic
+  inequalities allow this value. The joint bound excludes a collision.
+  This example does not assert independence from every other criterion.
+* `size_escape` checks (1,75025,196418). For every eligible choice of
+  powers the quartic, cubic, crossed size and joint size inequalities
+  are all compatible with this maximum. This refutes universal coverage
+  by those inequalities. It supplies no second triple.
+
+Unrestricted uniqueness remains unresolved here. The numerical tests lose
+the requirement that the two exact factors, the signed coordinates and
+the crossed products all come from one pair of triples. For prior work on
+the prime-power case see [Zhang's elementary proof](https://arxiv.org/abs/math/0606283).
+The checked examples illustrate the criteria and carry no record claim.
