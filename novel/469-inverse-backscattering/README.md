@@ -163,6 +163,31 @@ No known counterexample supplies the second alternative. The scalar
 supercritical profiles below only show that radial flatness by itself
 cannot prove the first.
 
+The first two differentiated levels are now formalized in
+JetHierarchy.lean. If \(Pp=Kp\) and the data rotation \(D\)
+intertwines the principal transform \(P\) with the spatial rotation
+\(\Omega\), define
+\[
+  [D,K]_\Omega=DK-K\Omega.
+\]
+Then Lean checks
+\[
+ P(\Omega p)=K(\Omega p)+[D,K]_\Omega p
+\]
+and
+\[
+ P(\Omega^2p)=K(\Omega^2p)
+   +2[D,K]_\Omega(\Omega p)
+   +[D,[D,K]_\Omega]_\Omega p.
+\]
+The same file contains an exact abstract countermodel. Taking
+\(P=K=I\) and \(D=\Omega\) satisfies equal data, covariance, and zero
+defect for every element and every additive generator. Hence the
+triangular identities by themselves cannot imply an angular bound.
+Any successful unconditional argument must use a property specific to
+the scattering kernel, such as a sign, coercivity, decay, or a
+cross-direction compatibility condition.
+
 ## Strictness and sharpness of the scalar approach
 
 The shell hypothesis is strictly weaker than uniform angular control.
@@ -200,6 +225,12 @@ CriticalShell.lean proves:
   \(A/(n+1)\) and the critical Abel coefficient \(K b_n\);
 - scalar closure for the audited two-term transfer estimate.
 
+JetHierarchy.lean proves:
+- the first angular-jet identity;
+- the second angular-jet identity with the exact coefficient two;
+- an abstract identity-operator countermodel showing that hierarchy
+  algebra alone supplies no angular coercivity.
+
 The integral substitution, beta integral identity, sphere estimates,
 wave/Radon identity and their connection to the exact target remain
 written mathematics. The Lean declaration accepts the transfer estimate
@@ -214,7 +245,8 @@ operator, not a generic arbitrary weighted Radon transform.
 
 Lean 4.36.0 (611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9), Mathlib cached
 imports. Run `lake env lean CriticalShell.lean` in a Mathlib project.
-The four printed axiom sets contain only propext, Classical.choice,
-Quot.sound. No full scattering formalization, comparator, independent
-kernel replay, or exact-head repository CI claim is made.
+The nine printed axiom sets contain only propext, Classical.choice,
+Quot.sound. No full scattering formalization or comparator claim is
+made.
+
 
