@@ -5,6 +5,7 @@ import Glue
 import Decode
 import Reverse
 import Mixed
+import Fourth
 
 open Markov
 
@@ -364,3 +365,27 @@ example {m : Nat} (hm : 2 ≤ m) :
 #print axioms Markov.packet_iff_collision
 #print axioms Markov.packet_iff_scan
 #print axioms Markov.link_separation
+
+example {a b c d m : Nat} (hm : 2 ≤ m)
+    (h : 0 < a ∧ a ≤ b ∧ b ≤ m ∧ a*a+b*b+m*m=3*m*a*b)
+    (g : 0 < c ∧ c ≤ d ∧ d ≤ m ∧ c*c+d*d+m*m=3*m*c*d)
+    (l : 3*((a:Int)*a*(a*a)) ≤ m ∧
+      (m:Int) ≤ 3*((9*(a*a)-3)*(9*(a*a)-3)))
+    (r : 3*((c:Int)*c*(c*c)) ≤ m ∧
+      (m:Int) ≤ 3*((9*(c*c)-3)*(9*(c*c)-3))) : a=c ∧ b=d :=
+  unique_band hm h g l r
+
+theorem band_example {a b : Nat} (h : Triple a b 4434764269) (l : Band 4434764269 a) :
+    a=89 ∧ b=16609837 :=
+  unique_band (by decide) h (by unfold Triple; decide) l (by unfold Band; decide)
+
+#print axioms Markov.fourth_identity
+#print axioms Markov.fourth_steps
+#print axioms Markov.fourth_order
+#print axioms Markov.fourth_gap
+#print axioms Markov.product_gap
+#print axioms Markov.scaled_gap
+#print axioms Markov.packet_bounds
+#print axioms Markov.collision_fourth
+#print axioms Markov.unique_band
+#print axioms band_example
