@@ -1,15 +1,9 @@
 # Prescribing zero on spiders with short and doubled legs
 
-Fix n ≥ 1. A spider has p legs of length 2n and k of length n. For **each**
-vertex there exists a graceful labeling putting zero there. This holds when
-p ≥ 1, p ≤ 4^t and k ≥ p+t. It also holds for equal p and k in the sequence
-1, 3, 11, 43, … obtained by multiplying by four and subtracting one.
-
-More strongly, for every t ≥ 0 there is a single k ≥ 1 such that k+t
-doubled and k short legs work for **every** positive n. One can take
-k₀ = 1 and kₜ₊₁ = 4kₜ+2t−1. The first nontrivial pairs are (4,3),
-(15,13), and (58,55). At each step the available block count transforms
-by K ↦ 4K+2, so the capacity increases from C(K) to K+1+C(K).
+For all positive n, p, k, a spider with p legs of length 2n and k legs of
+length n admits a graceful labeling with any chosen vertex labeled zero.
+This includes a single short leg and arbitrarily many doubled legs.
+The three earlier families are retained as corollaries.
 
 Read [Challenge.lean](Challenge.lean) first. The positive vertex indices
 enumerate the edges by their child endpoint. The q+1 vertex labels inject
@@ -18,22 +12,21 @@ fill 1,…,q. Both bijections follow without an extra hypothesis.
 
 ## Proof
 
-Reserve the leg carrying the prescribed vertex. In a fan of K blocks, join
-the tips of blocks j and 2j and remove the hub edge of j. The two weights
-coincide by the alternating construction. Choose every j strictly above K/4
-and at most K/2. Those pairs are disjoint and leave the first quarter free.
-Iteration gives C(K) = floor(K/2) − floor(K/4) + C(floor(K/4)), C(0)=0.
-Removing two blocks loses at most one pair, which permits the special path
-seeds at small lengths. The sufficient test is p ≤ C(2p+k−1).
-
-Each base-four digit costs at most one in K−3C(K). This yields the
-logarithmic threshold by integer rounding. For K=3p−1, replacing K by 4K
-replaces p by 4p−1 and preserves the sufficient test.
+Reserve the leg carrying the chosen vertex, or a small path through the
+hub in the exceptional seed cases. In the remaining fan let q be the
+number of pairs still needed. Pair each odd j in 1,…,2q with the even
+block 2q+1−j. Keep that even block attached, reverse j, and join the
+tips. The deleted hub edges weigh jn. The new joins weigh |2q+1−2j|n.
+These coefficients are precisely the same odd numbers in a new order.
+Indeed they lie between 1 and 2q−1, and a collision between distinct
+indices would make two odd numbers sum to 2q+1. This works even when
+there are no spare blocks. The fusion argument transports vertices and
+edges separately, using the new permutation only on the joining edges.
 
 ## Provenance and scope
 
-The source proof is [Svyable/500 #256](https://github.com/Svyable/500/pull/256).
-This isolated project ports the relevant modules and derives the three claims
+The reflection proof is developed in [Svyable/500 #262](https://github.com/Svyable/500/pull/262), extending #256 and #259.
+This isolated project ports the relevant modules and derives all four claims
 from an independently readable definition. See [formalization.yaml](formalization.yaml)
 for attribution and [audit](AUDIT.md) for the novelty search.
 

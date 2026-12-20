@@ -38,6 +38,11 @@ def rotates (ns : List Nat) : Prop :=
      (∀ i j, 0<i → 0<j → i≤ns.sum → j≤ns.sum → weight ns f i=weight ns f j → i=j)) ∧
     f d=0
 
+/-- All positive multiplicities of legs of lengths n and 2n. -/
+theorem allMultiplicities (n p k : Nat) (hn : 0<n) (hp : 1≤p) (hk : 1≤k) :
+    rotates (List.replicate p (2*n) ++ List.replicate k n) :=
+  by sorry
+
 /-- A logarithmic surplus of short legs suffices. -/
 theorem logarithmic (n p k t : Nat) (hn : 0<n) (hp : 1≤p)
     (h : p≤4^t) (hk : p+t≤k) :

@@ -21,6 +21,12 @@ A graceful labeling at one vertex alone would be weaker.
 
 Targeted searches used zero-rotatable / 0-rotatable, spider, unequal,
 mixed lengths, doubled legs, Patterson, and graceful labeling. No matching
-general logarithmic threshold or balanced recurrence was located. This is
+general arbitrary-multiplicity theorem at ratio two was located. This is
 a limited prior-art search. Priority remains unconfirmed. Neither the full
 unequal-leg conjecture nor the graceful tree conjecture follows here.
+
+The sharp cover bound in Svyable/500 #259 concerned the restricted pairs
+{j,2j}. Reflected pairs remove that restriction by preserving the collection
+of deleted weights globally. No novelty claim is made for reflection as a
+general technique. The proposed contribution is the all-vertices result
+for arbitrary positive multiplicities at ratio two.

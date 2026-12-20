@@ -17,7 +17,7 @@ theorem reserveSize (a t p k n : Nat) :
   rw [← Nat.mul_assoc,Nat.mul_comm p]; omega
 
 /-- Reserve any number of initial legs before pairing the rest. -/
-theorem reserve {a t p k n c : Nat} {f : Lab} (hn : 0<n) (fit : p≤capacity (2*p+k))
+theorem reserve {a t p k n c : Nat} {f : Lab} (hn : 0<n)
     (o : Outer a t (2*p+k) n c f) :
     ∃ l, Graceful (reserved a t p k n) l ∧ ∀ d, d≤a+t*n → l d=f d := by
   obtain ⟨g,s,old⟩ := insertWithBlocks hn o
@@ -25,7 +25,7 @@ theorem reserve {a t p k n c : Nat} {f : Lab} (hn : 0<n) (fit : p≤capacity (2*
   let K := 2*p+k
   let F := pack A n f (blocks K n c (f 0) g)
   let L := fun x => F (index false A p n x)
-  have ok : p≤capacity K := fit
+  have ok : 2*p≤K := by unfold K; omega
   have total : a+(t+K)*n=A+K*n := by simp [A,Nat.add_mul,Nat.add_assoc]
   have align (i) (pi : 0<i) (hi : i≤A+K*n) :
       edge (reserved a t p k n) L i=weight a n F (index true A p n i) := by
@@ -50,11 +50,11 @@ theorem reserve {a t p k n c : Nat} {f : Lab} (hn : 0<n) (fit : p≤capacity (2*
     have e : parent a n (index true A p n i)=parent A n (index true A p n i) := by
       obtain ⟨u,d,_,hd,rfl⟩ := decode hn (by omega) hi
       rw [indexEq hd,branch (smallCoord p u true hd)]
-      have E : A+1+denseSlot p u*n+coord true p n u d =
-          a+1+(t+denseSlot p u)*n+coord true p n u d := by unfold A; rw [Nat.add_mul]; omega
+      have E : A+1+crossSlot (true && d==0) p u*n+coord true p n u d =
+          a+1+(t+crossSlot (true && d==0) p u)*n+coord true p n u d := by unfold A; rw [Nat.add_mul]; omega
       rw [E,branch (smallCoord p u true hd)]
       unfold A; rw [Nat.add_mul]; split <;> omega
-    have w := carry (a:=A) hn fit rfl s i pi hi
+    have w := carry (a:=A) hn rfl s i pi hi
     unfold edge weight at w ⊢
     rw [b,e]; exact w
   refine ⟨L,?_,fun d hd => by simp [L,F,index,pack,A,hd]⟩
@@ -74,12 +74,12 @@ theorem reserve {a t p k n c : Nat} {f : Lab} (hn : 0<n) (fit : p≤capacity (2*
     rw [align x px hx,align y py hy] at e
     exact indexInj hn hx hy (w _ _ (X.2 px) (Y.2 py) X.1 Y.1 e)
 
-theorem pairPath {a p k n x : Nat} {g : Seq} (hn : 0<n) (fit : p≤capacity (2*p+k))
+theorem pairPath {a p k n x : Nat} {g : Seq} (hn : 0<n)
     (hx : x≤a+n) (h : Alpha (a+n) g) (z : g (pos a x)=0)
     (cut : cap (a+n) a < g a+n) :
     ∃ f, Graceful (a::Legs n p k n) f ∧ f x=0 := by
   obtain ⟨c,f,o,t⟩ := pathSeed (k:=2*p+k) hn hx h z cut
-  obtain ⟨l,b,v⟩ := reserve hn fit o
+  obtain ⟨l,b,v⟩ := reserve hn o
   have e := v x (by simpa using hx)
   rcases t with t|t
   · exact ⟨l,b,e.trans t⟩

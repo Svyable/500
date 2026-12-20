@@ -51,6 +51,11 @@ private theorem sizeEq (t : Nat) : sizes t = Patterson.balanced t := by
   | zero => rfl
   | succ t ih => rw [sizes,Patterson.balanced,ih]
 
+/-- All positive multiplicities of legs of lengths n and 2n. -/
+theorem allMultiplicities (n p k : Nat) (hn : 0<n) (hp : 1≤p) (hk : 1≤k) :
+    rotates (List.replicate p (2*n) ++ List.replicate k n) :=
+  liftLabels _ (Patterson.allDoubledFree n p k hn hp hk)
+
 /-- A logarithmic surplus of short legs suffices. -/
 theorem logarithmic (n p k t : Nat) (hn : 0<n) (hp : 1≤p)
     (h : p≤4^t) (hk : p+t≤k) :

@@ -27,19 +27,15 @@ theorem placeShort {n p k d : Nat} (hn : 0<n) (hd : d≤2*n)
   exact h
 
 /-- All positive base lengths, including the two length-four midpoint cases. -/
-theorem allDoubledCapacity (n p k : Nat) (hn : 0<n) (hp : 1≤p) (hk : 1≤k)
-    (fit : p≤capacity (2*p+(k-1))) :
+theorem allDoubledFree (n p k : Nat) (hn : 0<n) (hp : 1≤p) (hk : 1≤k)
+    :
     ZeroRotatable (List.replicate p (2*n) ++ List.replicate k n) := by
-  have tailFit : p-1≤capacity (2*(p-1)+(k-1)) := by
-    have h := capTwo (2*(p-1)+(k-1))
-    rw [show 2*(p-1)+(k-1)+2 = 2*p+(k-1) by omega] at h
-    omega
   apply assemble hn hp hk
   · intro d pd hd
     by_cases big : 3≤n
-    · exact longSeedHit big (Nat.le_trans tailFit (capMono (by omega))) pd hd
+    · exact longSeedHit big pd hd
     rw [show k=k-1+1 by omega]
-    exact placeShort hn hd (tinyLong hn (by omega) tailFit pd hd)
+    exact placeShort hn hd (tinyLong hn (by omega) pd hd)
   intro d hd
   by_cases center : n=4 ∧ d=2
   · obtain ⟨rfl,rfl⟩ := center
@@ -49,9 +45,15 @@ theorem allDoubledCapacity (n p k : Nat) (hn : 0<n) (hp : 1≤p) (hk : 1≤k)
     change ∃ f, Graceful ([4] ++ 8 :: (List.replicate (p-1) 8 ++ List.replicate (k-1) 4)) f ∧ f 2=0
     apply moveTo (by simp)
       (by intro t ht; simp only [List.mem_append,List.mem_replicate] at ht; omega) (by decide)
-    exact fourRescue tailFit
+    exact fourRescue
   obtain ⟨g,h,z⟩ := position n d hd (by omega)
-  exact fusedOffset fit hn hd h z (by omega)
+  exact fusedOffset hn hd h z (by omega)
+
+/-- Compatibility with the earlier disjoint doubling construction. -/
+theorem allDoubledCapacity (n p k : Nat) (hn : 0<n) (hp : 1≤p) (hk : 1≤k)
+    (_fit : p≤capacity (2*p+(k-1))) :
+    ZeroRotatable (List.replicate p (2*n) ++ List.replicate k n) :=
+  allDoubledFree n p k hn hp hk
 
 /-- The original linear sufficient condition follows from just the outer layer. -/
 theorem allDoubled (n p k : Nat) (hn : 0<n) (hp : 1≤p) (hk : 2*p≤k+1) :
