@@ -246,7 +246,7 @@ theorem atLift (L : Labels p q) (n i j : Int) :
 
 private theorem divSix (t k : Int) (h : (t+5005*k)%2 = t%2)
     (g : (t+5005*k)%3 = t%3) : 30030 ∣ 5005*k := by
-  rw [Int.emod_eq_emod_iff_emod_sub_eq_zero,show t+5005*k-t=5005*k by omega,Int.mul_emod] at h g
+  rw [Int.emod_eq_emod_iff_emod_sub_eq_zero,Int.add_comm t (5005*k),Int.add_sub_cancel,Int.mul_emod] at h g
   have a : k%2 = 0 := by simpa using h
   have b : k%3 = 0 := by simpa using g
   exact ⟨k/6,by omega⟩
