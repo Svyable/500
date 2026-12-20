@@ -2,9 +2,9 @@ name: Hexagon signed moment
 on:
   push:
     branches: [research/hexagon-lean-instruments]
-    paths: ['research/HexagonMoment.lean', '.github/workflows/hexagon-moment.yml']
+    paths: ['research/HexagonMoment.lean', 'research/HexagonFrozen.lean', '.github/workflows/hexagon-moment.yml']
   pull_request:
-    paths: ['research/HexagonMoment.lean', '.github/workflows/hexagon-moment.yml']
+    paths: ['research/HexagonMoment.lean', 'research/HexagonFrozen.lean', '.github/workflows/hexagon-moment.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -34,13 +34,19 @@ jobs:
           sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
           export PATH="$HOME/.elan/bin:$PATH"
           lean --version | grep -F 'version 4.35.0-rc2'
-          cp ../research/HexagonMoment.lean .
-          if grep -En '\b(sorry|admit|native_decide|axiom)\b' HexagonMoment.lean; then exit 1; fi
-          lake exe cache get $(awk '/^import Mathlib/{print $2}' HexagonMoment.lean)
+          cp ../research/Hexagon{Moment,Frozen}.lean .
+          if grep -En '\b(sorry|admit|native_decide|axiom)\b' HexagonMoment.lean HexagonFrozen.lean; then exit 1; fi
+          lake exe cache get $(awk '/^import Mathlib/{print $2}' HexagonMoment.lean HexagonFrozen.lean)
           export LEAN_PATH="$(lake env printenv LEAN_PATH):$PWD"
           lean -DwarningAsError=true -o HexagonMoment.olean HexagonMoment.lean | tee audit.log
           grep -Fx "'Hexagon.hyperbolic_moment' depends on axioms: [propext, Classical.choice, Quot.sound]" audit.log
           leanchecker -v HexagonMoment
+          lean -DwarningAsError=true -o HexagonFrozen.olean HexagonFrozen.lean | tee frozen.log
+          grep -Fx "'Hexagon.frozen_derivative' depends on axioms: [propext, Classical.choice, Quot.sound]" frozen.log
+          leanchecker -v HexagonFrozen
+          sed 's/∃ d : ℝ, d ≤ 0/∃ d : ℝ, d ≥ 0/' HexagonFrozen.lean > WrongSlope.lean
+          if lean WrongSlope.lean > wrong.log 2>&1; then exit 1; fi
+          grep -F 'error:' wrong.log
           # Reversing the signed conclusion must break its proof.
           sed '/^theorem hyperbolic_moment/,$s/exp x)) ≤ 0 := by$/exp x)) ≥ 0 := by/' HexagonMoment.lean > Reversed.lean
           if lean Reversed.lean > reversed.log 2>&1; then exit 1; fi
