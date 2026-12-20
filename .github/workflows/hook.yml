@@ -1,0 +1,17 @@
+name: Check Patterson splice
+on: [push]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 347a3237217865bde3a891a4e8890ab763278fb7
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "347a3237217865bde3a891a4e8890ab763278fb7"
+      - run: |
+          curl -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          export PATH="$HOME/.elan/bin:$PATH"
+          bash novel/477-patterson/check.sh
