@@ -4,6 +4,20 @@ namespace AngularJetHierarchy
 
 variable {X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
 
+/-- Iteration of an additive endomorphism, written explicitly so the
+    all-order hierarchy does not depend on function-iteration simp lemmas. -/
+def homIterate {Z : Type*} [AddCommGroup Z] (T : Z →+ Z) : ℕ → Z → Z
+  | 0, z => z
+  | n + 1, z => T (homIterate T n z)
+
+@[simp] theorem homIterate_zero {Z : Type*} [AddCommGroup Z]
+    (T : Z →+ Z) (z : Z) :
+    homIterate T 0 z = z := rfl
+
+@[simp] theorem homIterate_succ {Z : Type*} [AddCommGroup Z]
+    (T : Z →+ Z) (n : ℕ) (z : Z) :
+    homIterate T (n + 1) z = T (homIterate T n z) := rfl
+
 /-- Failure of an operator K to intertwine a potential-side generator
     Omega with a data-side generator D. -/
 def defect (D : Y →+ Y) (Ω : X →+ X) (K : X →+ Y) : X →+ Y :=
@@ -60,6 +74,29 @@ theorem second_jet
           defect D Ω (defect D Ω K) p :=
       second_defect_expansion D Ω K p
 
+/-- Every angular order is already forced algebraically: covariance moves
+    each data-side derivative through the principal transform. This is the
+    complete raw hierarchy before expanding the iterated defects. -/
+theorem nth_jet
+    (D : Y →+ Y) (Ω : X →+ X) (P K : X →+ Y) (p : X)
+    (hcov : D.comp P = P.comp Ω) (heq : P p = K p) :
+    ∀ n : ℕ, P (homIterate Ω n p) = homIterate D n (K p) := by
+  intro n
+  induction n with
+  | zero =>
+      simpa using heq
+  | succ n ih =>
+      have hcovn := DFunLike.congr_fun hcov (homIterate Ω n p)
+      change D (P (homIterate Ω n p)) =
+        P (Ω (homIterate Ω n p)) at hcovn
+      calc
+        P (homIterate Ω (n + 1) p) =
+            D (P (homIterate Ω n p)) := by
+              rw [homIterate_succ]
+              exact hcovn.symm
+        _ = D (homIterate D n (K p)) := congrArg D ih
+        _ = homIterate D (n + 1) (K p) := rfl
+
 /-- Exact abstract countermodel: taking data and potential operators both
     equal to the identity makes every element an equal-data solution, while
     an arbitrary generator still satisfies covariance and has zero defect.
@@ -78,8 +115,24 @@ theorem identity_model
   · ext x
     simp [defect]
 
+/-- The identity countermodel survives the hierarchy at every angular order,
+    and it may be instantiated at any prescribed nonzero element. Thus even
+    the complete algebraic hierarchy plus injectivity of the principal
+    transform does not imply uniqueness. -/
+theorem identity_model_all_jets
+    (Ω : X →+ X) (p : X) (hp : p ≠ 0) :
+    p ≠ 0 ∧
+      (AddMonoidHom.id X) p = (AddMonoidHom.id X) p ∧
+      (∀ n : ℕ,
+        (AddMonoidHom.id X) (homIterate Ω n p) =
+          homIterate Ω n ((AddMonoidHom.id X) p)) := by
+  exact ⟨hp, rfl, fun _ => rfl⟩
+
 #print axioms first_jet
 #print axioms second_jet
+#print axioms nth_jet
 #print axioms identity_model
+#print axioms identity_model_all_jets
 
 end AngularJetHierarchy
+

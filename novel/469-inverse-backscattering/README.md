@@ -1,6 +1,6 @@
 # Atlas 469 (status correction 5): critical angular boundary uniqueness
 
-**Status: written restricted uniqueness theorem; formalized scalar contraction only.**
+**Status: written restricted uniqueness theorem; formalized scalar contraction and all-order angular hierarchy.**
 Not a full solution, not a Palomar submission, and not a claim of priority.
 The current Atlas #469 is inverse backscattering injectivity for real
 smooth compactly supported potentials on R³ (former correction-4 rank #493).
@@ -163,7 +163,7 @@ No known counterexample supplies the second alternative. The scalar
 supercritical profiles below only show that radial flatness by itself
 cannot prove the first.
 
-The first two differentiated levels are now formalized in
+The first two expanded levels and the complete raw hierarchy are now formalized in
 JetHierarchy.lean. If \(Pp=Kp\) and the data rotation \(D\)
 intertwines the principal transform \(P\) with the spatial rotation
 \(\Omega\), define
@@ -180,13 +180,49 @@ and
    +2[D,K]_\Omega(\Omega p)
    +[D,[D,K]_\Omega]_\Omega p.
 \]
+At every order Lean also proves
+\[
+  P(\Omega^n p)=D^n(Kp).
+\]
 The same file contains an exact abstract countermodel. Taking
-\(P=K=I\) and \(D=\Omega\) satisfies equal data, covariance, and zero
-defect for every element and every additive generator. Hence the
-triangular identities by themselves cannot imply an angular bound.
+\(P=K=I\) and \(D=\Omega\) satisfies equal data, covariance, zero
+defect, and every raw jet identity for any prescribed nonzero element.
+Here the principal transform is itself injective. Hence even the
+complete hierarchy and principal injectivity cannot imply an angular
+bound without a quantitative relation between the principal and
+weighted operators.
 Any successful unconditional argument must use a property specific to
 the scattering kernel, such as a sign, coercivity, decay, or a
 cross-direction compatibility condition.
+
+## Analytic-transfer re-audit
+
+The transfer from equal data to the critical Abel inequality was
+rechecked against Proposition 1 and equations (31)--(38) of
+Rakesh--Uhlmann. Three points that could have invalidated the shell
+argument survive the audit:
+
+- equation (37) may be truncated at the actual outer support radius
+  \(R\) of \(p\), since all planes with offset \(t>R\) have zero
+  \(p\)-mass even when the individual potentials have larger support;
+- differentiating the circle-mean representation produces the boundary
+  term \(-2\pi\tau p(\tau\omega)\) and an integrable
+  \((r-\tau)^{-1/2}\) singularity; truncation away from \(r=\tau\)
+  followed by dominated convergence is sufficient;
+- after differentiating (37), boundedness of \(k'\) and
+  \(\partial_\tau k'\) gives an \(L^2_\omega\) bound by
+  \(C\int_\tau^R F(r)\,dr\); no angular derivative of \(p\) enters
+  this lower-order term.
+
+This confirms the conditional transfer used here. It does not supply
+the missing Abel bound on \(G\). A 2026 fixed-angle uniqueness theorem
+(https://arxiv.org/abs/2609.19698) uses all observation directions for
+one incident direction, while backscattering supplies only the linked
+pair \((-β,β)\), so it does not imply the target. A 2026
+Paley--Wiener result (https://arxiv.org/abs/2610.39142) recovers convex
+support from backscattering under boundary sign assumptions, not the
+potential itself. No unconditional uniqueness theorem or physical
+counterexample was located in the targeted audit.
 
 ## Strictness and sharpness of the scalar approach
 
@@ -228,8 +264,10 @@ CriticalShell.lean proves:
 JetHierarchy.lean proves:
 - the first angular-jet identity;
 - the second angular-jet identity with the exact coefficient two;
-- an abstract identity-operator countermodel showing that hierarchy
-  algebra alone supplies no angular coercivity.
+- the raw angular-jet identity at every order;
+- an all-order identity-operator countermodel at any prescribed
+  nonzero element, showing that hierarchy algebra plus principal
+  injectivity supplies no angular coercivity.
 
 The integral substitution, beta integral identity, sphere estimates,
 wave/Radon identity and their connection to the exact target remain
@@ -245,7 +283,7 @@ operator, not a generic arbitrary weighted Radon transform.
 
 Lean 4.36.0 (611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9), Mathlib cached
 imports. Run `lake env lean CriticalShell.lean` in a Mathlib project.
-The nine printed axiom sets contain only propext, Classical.choice,
+The eleven printed axiom sets contain only propext, Classical.choice,
 Quot.sound. No full scattering formalization or comparator claim is
 made.
 
