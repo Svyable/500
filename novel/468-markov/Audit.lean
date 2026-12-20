@@ -1,4 +1,4 @@
-import Coupled
+import Cross
 
 open Markov
 
@@ -115,3 +115,97 @@ theorem coverage_limit : Triple 1 10946 28657 ∧
   exact Nat.le_trans (by decide : 28657 ≤ 8*149^4) (Nat.mul_le_mul_left 8 (Nat.pow_le_pow_left large 4))
 
 #print axioms coverage_limit
+
+-- Independent expansion of the three factorizations and both triples.
+example {a b c d m p r n k f g s e h : Nat}
+    (hp : 1 < p ∧ ∀ t, t ∣ p → t = 1 ∨ t = p) (hp2 : 2 < p) (hn : 0 < n)
+    (hr : 1 < r ∧ ∀ t, t ∣ r → t = 1 ∨ t = r) (hr2 : 2 < r) (hk : 0 < k)
+    (hm : 3*m-2 = p^n*f) (ht : 3*m+2 = r^k*g)
+    (hs : 1 < s ∧ ∀ t, t ∣ s → t = 1 ∨ t = s) (hs2 : 2 < s) (he : 0 < e)
+    (sm : m = s^e*h) (large : (Nat.lcm f g)^2*h^4 ≤ m)
+    (left : 0 < a ∧ a ≤ b ∧ b ≤ m ∧ a*a+b*b+m*m = 3*m*a*b)
+    (right : 0 < c ∧ c ≤ d ∧ d ≤ m ∧ c*c+d*d+m*m = 3*m*c*d) :
+    a = c ∧ b = d :=
+  unique_cofactors hp hp2 hn hr hr2 hk hm ht hs hs2 he sm large left right
+
+theorem close_previous_escape {a b : Nat} (h : Triple a b 28657) :
+    a = 1 ∧ b = 10946 :=
+  unique_cross (s := 28657) (e := 1) (h := 1)
+    (certify (k := 169) (by decide) (by decide) (by decide +kernel))
+    (by decide) (by decide) (by decide) (by simp; omega) h coverage_limit.1
+
+set_option maxRecDepth 96000 in
+set_option maxHeartbeats 24000000 in
+theorem joint_example {a b : Nat} (h : Triple a b 111242465) :
+    a = 29 ∧ b = 1278818 :=
+  unique_cofactors (p := 990289) (r := 333727397) (s := 22248493)
+    (n := 1) (k := 1) (e := 1) (f := 337) (g := 1) (h := 5)
+    (certify (k := 996) (by decide) (by decide) (by decide +kernel))
+    (by decide) (by decide)
+    (certify (k := 18270) (by decide) (by decide) (by decide +kernel))
+    (by decide) (by decide) (by decide) (by decide)
+    (certify (k := 4717) (by decide) (by decide) (by decide +kernel))
+    (by decide) (by decide) (by decide) (by decide) h (by unfold Triple; decide)
+
+example : 111242465 ≤ 8*337^4 ∧ 22248493 ≤ 5*337^3 ∧ 337^2*5^4 ≤ 111242465 := by
+  decide
+
+#print axioms Markov.collision_three
+#print axioms Markov.unique_three
+#print axioms Markov.cross_bound
+#print axioms Markov.unique_cross
+#print axioms Markov.collision_cofactors
+#print axioms Markov.unique_cofactors
+#print axioms close_previous_escape
+#print axioms joint_example
+
+-- A real maximum for which every eligible choice misses all three size tests.
+theorem size_escape : Triple 1 75025 196418 ∧
+    ∀ r s k e f g h : Nat, Prime r → Prime s → 2 < r → 2 < s → 0 < k → 0 < e →
+      0 < f → 3*196418+2 = r^k*g → 196418 = s^e*h →
+      196418 ≤ 8*(Nat.lcm f g)^4 ∧ s^e ≤ 5*(Nat.lcm f g)^3 ∧
+      196418 < (Nat.lcm f g)^2*h^4 ∧ 4*196418 < h^2 := by
+  refine ⟨by unfold Triple; decide, ?_⟩
+  intro r s k e f g h hr hs hr2 hs2 hk he hf ht hm
+  have rd : r ∣ 8*(73*1009) := Nat.dvd_trans
+    (by simpa using Nat.pow_dvd_pow r (show 1 ≤ k from hk) : r ∣ r^k) ⟨g,ht⟩
+  have sd : s ∣ 2*(17*(53*109)) := Nat.dvd_trans
+    (by simpa using Nat.pow_dvd_pow s (show 1 ≤ e from he) : s ∣ s^e) ⟨h,hm⟩
+  have rr : r = 73 ∨ r = 1009 := by
+    rcases splitPrime hr rd with d|d
+    · have nd : ¬r ∣ 2 := fun z => by have := Nat.le_of_dvd (by decide) z; omega
+      have four := (splitPrime hr (show r ∣ 2*4 from d)).resolve_left nd
+      exact False.elim (nd ((splitPrime hr (show r ∣ 2*2 from four)).resolve_left nd))
+    exact (splitPrime hr d).imp
+      (prime_eq hr (certify (k := 8) (by decide) (by decide) (by decide +kernel)))
+      (prime_eq hr (certify (k := 31) (by decide) (by decide) (by decide +kernel)))
+  have ss : s = 17 ∨ s = 53 ∨ s = 109 := by
+    rcases splitPrime hs sd with d|d
+    · have := Nat.le_of_dvd (by decide) d; omega
+    rcases splitPrime hs d with t|t
+    · exact Or.inl (prime_eq hs (certify (k := 4) (by decide) (by decide) (by decide +kernel)) t)
+    exact Or.inr ((splitPrime hs t).imp
+      (prime_eq hs (certify (k := 7) (by decide) (by decide) (by decide +kernel)))
+      (prime_eq hs (certify (k := 10) (by decide) (by decide) (by decide +kernel))))
+  have keq : k = 1 := by
+    by_cases bad : 2 ≤ k
+    · have z : r^2 ∣ 589256 := Nat.dvd_trans (Nat.pow_dvd_pow r bad) ⟨g,ht⟩
+      exfalso; rcases rr with rfl|rfl <;> revert z <;> decide
+    omega
+  have eeq : e = 1 := by
+    by_cases bad : 2 ≤ e
+    · have z : s^2 ∣ 196418 := Nat.dvd_trans (Nat.pow_dvd_pow s bad) ⟨h,hm⟩
+      exfalso; rcases ss with rfl|rfl|rfl <;> revert z <;> decide
+    omega
+  subst k; subst e
+  have bg : 584 ≤ g := by rcases rr with rfl|rfl <;> simp at ht <;> omega
+  have bh : 1802 ≤ h := by rcases ss with rfl|rfl|rfl <;> simp at hm <;> omega
+  have bl := Nat.le_trans bg (Nat.le_of_dvd (Nat.lcm_pos hf (by omega)) (Nat.dvd_lcm_right f g))
+  have := Nat.pow_le_pow_left bl 4
+  have := Nat.pow_le_pow_left bl 3
+  have := Nat.pow_le_pow_left bh 2
+  have := Nat.mul_le_mul (Nat.pow_le_pow_left bl 2) (Nat.pow_le_pow_left bh 4)
+  rw [Nat.pow_one]
+  omega
+
+#print axioms size_escape
