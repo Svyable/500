@@ -25,11 +25,12 @@ jobs:
           git rev-parse HEAD
           lean --version
           export LEAN_PATH=.
-          for f in Bounds Packed Scaling Family; do
+          for f in Bounds Packed Scaling Family Transfer; do
             lean -o "$f.olean" "$f.lean" | tee "$f.log"
             ! grep -E 'sorryAx|declaration uses .sorry.|native_decide|ofReduceBool' "$f.log" || exit 1
           done
-          for t in eight_upper nine_obstruction ceiling triangle_pentagon; do
-            grep -h "TopTwo.$t' depends on axioms:" *.log | grep -Eq '\[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\]
-
+          for t in eight_upper nine_obstruction ceiling triangle_pentagon identity transfer; do
+            grep -h "TopTwo.$t' depends on axioms:" *.log | grep -Eq '\[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\]$'
           done
+      - name: Independent 51 percent computation
+        run: bash computation/check.sh
