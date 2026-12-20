@@ -19,7 +19,7 @@ import Unequal
 import Arbitrary
 open Mixed
 example : ¬ ∀ ns, UnequalSpider ns → ZeroRotatable ns := notAllSpiders
-example (ns : List Nat) (h : UnequalSpider ns) (s : ns.sum < 5) : ZeroRotatable ns := smaller
+example (ns : List Nat) (h : UnequalSpider ns) (s : ns.sum < 5) : ZeroRotatable ns := smaller ns h s
 #print axioms Mixed.notAllSpiders
 #print axioms Mixed.smaller
 example : ¬ ∃ f, Grace 3 2 1 f ∧ f 1=0 := smallestWitness
