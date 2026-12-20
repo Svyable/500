@@ -4,14 +4,23 @@ cd "$(dirname "$0")"
 lean --version | grep -F 'version 4.36.0,'
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-if grep -nE '\b(sorry|admit|axiom|native_decide|sorryAx|unsafe|implemented_by)\b' Ryser.lean Audit.lean; then exit 1; fi
+if grep -nE '\b(sorry|admit|axiom|native_decide|sorryAx|unsafe|implemented_by)\b' Ryser.lean Exchange.lean Small.lean Neutral.lean Audit.lean; then exit 1; fi
 export LEAN_PATH="$work"
-lean -DwarningAsError=true -o "$work/Ryser.olean" Ryser.lean
-leanchecker --verbose Ryser
+for module in Ryser Exchange Neutral Small; do
+  lean -DwarningAsError=true -o "$work/$module.olean" "$module.lean"
+  leanchecker --verbose "$module"
+done
 lean -DwarningAsError=true Audit.lean | tee "$work/log"
 for n in odd_diagonal odd_reordered exhaustive exact_seven parity_false seven_witness; do
   grep -Fxq "'Ryser.$n' depends on axioms: [propext, Classical.choice, Quot.sound]" "$work/log"
 done
+for n in two_states two_insufficient last_swap trapped neutral mobile_trap five_trap escape smaller four_required four_suffice unavoidable no_bipartite_order small_converse; do
+  grep -Fxq "'Ryser.Exchange.$n' depends on axioms: [propext, Classical.choice, Quot.sound]" "$work/log"
+done
+sed 's/moved q = 4/moved q = 3/' Audit.lean > "$work/Short.lean"
+if lean "$work/Short.lean" > "$work/short-error" 2>&1; then exit 1; fi
+grep -i 'type mismatch' "$work/short-error"
+python3 replay.py
 sed 's/ts.length = 28/ts.length = 27/' Audit.lean > "$work/Wrong.lean"
 if lean "$work/Wrong.lean" > "$work/error" 2>&1; then exit 1; fi
 grep -i 'type mismatch' "$work/error"
