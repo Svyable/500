@@ -197,4 +197,101 @@ theorem familyCounterexamples (s k : ℕ) (hk : 0 < k) (lt : 8*k < 4*s+3)
   have hn := Nat.cast_nonneg (α := ℝ) j
   exact (lt_div_iff₀ (by linarith : 0 < (8*j+30 : ℝ))).mpr (by linarith)
 
+/- The two folded corners are (1/2,1/4) and (1/4,1/2).
+Four times the signed linear form is odd at either corner. -/
+private theorem oddBarrier (n z : ℤ) (odd : n % 2 = 1)
+    (lo : (n : ℝ) - 1 < 4*z) (hi : (4 : ℝ)*z < n+1) : False := by
+  have l : n-1 < 4*z := by exact_mod_cast lo
+  have u : 4*z < n+1 := by exact_mod_cast hi
+  omega
+
+/-- An upper bound for every pair of odd speeds, without coprimality. -/
+theorem oddUpper (P Q : ℕ) (op : P % 2 = 1) (oq : Q % 2 = 1)
+    (lt : Q < P) (r t : ℝ) (w : Wins Q P r t) :
+    (2*(P : ℝ)+Q)*(1-4*r) ≥ 1 := by
+  by_contra! bad
+  have hp : (0 : ℝ) < P := by exact_mod_cast (show 0 < P by omega)
+  have hq : (0 : ℝ) < Q := by exact_mod_cast (show 0 < Q by omega)
+  have pq : (Q : ℝ) < P := by exact_mod_cast lt
+  obtain ⟨a, ha⟩ := folded (Q*t)
+  obtain ⟨b, hb⟩ := folded (P*t)
+  obtain ⟨f,g,i,j⟩ := w
+  have hm := g (b-a)
+  have hu := j (b+a)
+  push_cast at hm hu
+  rw [show (P-Q : ℝ)*t-(b-a : ℝ) = (P*t-b)-(Q*t-a) by ring] at hm
+  rw [show (P+Q : ℝ)*t-(b+a : ℝ) = (P*t-b)+(Q*t-a) by ring] at hu
+  have fold (d : ℝ) (dr : d < r) (fail : (2*(P : ℝ)+Q)*(1-4*d) < 1) : False := by
+    obtain ⟨sep,z,hz⟩ := signs _ _ Q P d ((Q : ℤ)*b-P*a)
+      (by push_cast; ring) (dr.trans_le hm) (dr.trans_le hu)
+    have hx := dr.trans_le (f a)
+    have hy := dr.trans_le (i b)
+    generalize |(Q : ℝ)*t-a| = x at ha hx sep hz
+    generalize |(P : ℝ)*t-b| = y at hb hy sep hz
+    have scale := mul_le_mul_of_nonneg_left ha hp.le
+    have scale' := mul_le_mul_of_nonneg_left hb hq.le
+    rcases lt_or_ge x y with h | h
+    · rw [abs_of_neg (by linarith : x-y < 0)] at sep
+      have v := mul_le_mul_of_nonneg_right pq.le (show 0 ≤ 1-4*d by linarith)
+      have l := mul_lt_mul_of_pos_left hx hp
+      have u := mul_lt_mul_of_pos_left (show x < 1/2-d by linarith) hp
+      have e := mul_lt_mul_of_pos_left (show 2*d < y by linarith) hq
+      rcases hz with hz | hz
+      · apply oddBarrier ((P : ℤ)+2*Q) z (by omega) <;> push_cast <;> linarith
+      · apply oddBarrier ((P : ℤ)-2*Q) z (by omega) <;> push_cast <;> linarith
+    · rw [abs_of_nonneg (sub_nonneg.mpr h)] at sep
+      have l := mul_lt_mul_of_pos_left hy hq
+      have u := mul_lt_mul_of_pos_left (show y < 1/2-d by linarith) hq
+      have e := mul_lt_mul_of_pos_left (show 2*d < x by linarith) hp
+      rcases hz with hz | hz
+      · apply oddBarrier (2*(P : ℤ)+Q) z (by omega) <;> push_cast <;> linarith
+      · apply oddBarrier (2*(P : ℤ)-Q) z (by omega) <;> push_cast <;> linarith
+  let D : ℝ := 2*P+Q
+  have pos : 0 < D := by unfold D; linarith
+  let δ := (1-D*(1-4*r))/(8*D)
+  have e : 0 < δ := div_pos (by unfold D; linarith) (by linarith)
+  apply fold (r-δ) (by linarith)
+  have eq : δ*(8*D) = 1-D*(1-4*r) := div_mul_cancel₀ _ (by linarith)
+  unfold D at eq
+  linarith
+
+/-- For odd P and Q ≡ 3 (mod 4) the upper bound is
+attained whenever P and Q are coprime. -/
+theorem oddExact (P Q : ℕ) (op : P % 2 = 1) (oq : Q % 4 = 3)
+    (lt : Q < P) (cop : Nat.Coprime P Q) :
+    Exact Q P ((2*(P : ℝ)+Q-1)/(4*(2*P+Q))) := by
+  let d : ℝ := (2*(P : ℝ)+Q-1)/(4*(2*P+Q))
+  let m : ℤ := (2*(P : ℤ)+Q-1)/4
+  have he : 4*m = 2*(P : ℤ)+Q-1 := by unfold m; omega
+  have hm : 4*(m : ℝ) = 2*(P : ℝ)+Q-1 := by exact_mod_cast he
+  have pos : (0 : ℝ) < Q := by exact_mod_cast (show 0 < Q by omega)
+  have hp : (Q : ℝ) < P := by exact_mod_cast lt
+  have den : 0 < 4*(2*(P : ℝ)+Q) := by linarith
+  have eq : d*(4*(2*(P : ℝ)+Q)) = 2*(P : ℝ)+Q-1 := div_mul_cancel₀ _ den.ne'
+  have hi : d < 1/4 := (div_lt_iff₀ den).mpr (by linarith)
+  constructor
+  · let a := -m * P.gcdA Q
+    let b := m * P.gcdB Q
+    let t := ((a : ℝ)+2*d)/Q
+    have x : Q*t = a+2*d := mul_div_cancel₀ _ pos.ne'
+    have y : P*t = b-d := by
+      have bez := Nat.gcd_eq_gcd_ab P Q
+      rw [show P.gcd Q = 1 from cop] at bez
+      have e : (P : ℤ)*a + m = Q*b := by
+        unfold a b
+        push_cast at bez
+        have h := congrArg (fun u : ℤ => m*u) bez
+        linarith
+      have f : P*(a : ℝ) + m = Q*b := by exact_mod_cast e
+      apply mul_left_cancel₀ pos.ne'
+      have h := congrArg (fun u : ℝ => P*u) x
+      linarith
+    have lo : 0 < d := (lt_div_iff₀ den).mpr (by
+      have one : (1 : ℝ) ≤ Q := by exact_mod_cast (show 1 ≤ Q by omega)
+      linarith)
+    refine ⟨t, cell _ _ a ?_ ?_, cell _ _ (b-a-1) ?_ ?_,
+      cell _ _ (b-1) ?_ ?_, cell _ _ (b+a) ?_ ?_⟩ <;> push_cast <;> linarith
+  · intro r t w
+    have h := oddUpper P Q op (by omega) lt r t w
+    exact (le_div_iff₀ den).mpr (by linarith)
 end Runner

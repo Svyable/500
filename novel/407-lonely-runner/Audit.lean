@@ -35,3 +35,11 @@ example : Runner.Exact 8 11 (7/30) := Runner.counterexample.1
 #print axioms Runner.offSpectrum
 #print axioms Runner.atlasFamily
 #print axioms Runner.counterexample
+
+example : Runner.Exact 3 5 (3/13) := by
+  have h := Runner.oddExact 5 3 (by decide) (by decide) (by decide) (by decide)
+  norm_num at h ⊢
+  exact h
+
+#print axioms Runner.oddUpper
+#print axioms Runner.oddExact

@@ -45,6 +45,26 @@ For attainment put m = (2p+q)d = 2(s+k)+1. Choose integers a,b with
 qb−pa = m by Bézout. At t = (a+2d)/q we have qt = a+2d and pt = b−d.
 The four offsets from integers are 2d, −3d, −d, d, all safe since 4d ≤ 1.
 
+## Odd speeds and a sharp parity bound
+
+For any odd P > Q > 0, every simultaneous distance r achieved by the
+speeds Q, P−Q, P, P+Q satisfies
+
+    (2P + Q)(1 − 4r) ≥ 1.
+
+This is `Runner.oddUpper`. If Q ≡ 3 (mod 4) and gcd(P,Q) = 1,
+`Runner.oddExact` attains equality. Writing m = (2P + Q − 1)/4,
+the optimum is m/(4m+1). For example, speeds 3,2,5,8 give 3/13.
+These values lie in the original spectrum. No priority claim is made.
+
+To see the bound, fold as above. If x ≥ y then x lies between 2r
+and 1/2, while y lies between r and 1/2−r. Consequently 4(Px ± Qy)
+differs from 2P ± Q by at most (2P + Q)(1 − 4r). One choice of sign
+gives a multiple of four, while the corner value is odd. The distance
+is at least one. For y ≥ x use P ± 2Q and the smaller coefficient P + 2Q.
+For attainment the same Bézout construction gives offsets 2d and −d
+with (2P + Q)d = m.
+
 ## Replay
 
 With Lean v4.35.0-rc2 and the pinned Mathlib manifest, run from this folder
