@@ -50,7 +50,8 @@ theorem hits (i : I) (j : J) (z c : Point I J) :
       simp only [add, shift, hu, hv]
 
 private theorem align : ∀ x y : Fin 3, ∀ u v : Bool,
-    (x = y → u = v) → ∃ a, bit x a u = bit y a v := by decide
+    (x = y → u = v) → ∃ a, bit x a u = bit y a v := by
+  decide
 
 theorem collision {C : Family I J} {i : I} {j : J} (h : Tiles i j C)
     {c d} (hc : C c) (hd : C d)
@@ -74,7 +75,7 @@ theorem pair [Nonempty I] [Nonempty J] {C : Family I J} (h : ∀ i j, Tiles i j 
     intro hn
     have eq := funext (fun k => Classical.byContradiction
       (fun neq : x k ≠ y k => hn ⟨k,fun e => (neq e).elim⟩))
-    exact no ⟨eq,fun e => hn ⟨Classical.arbitrary K,fun _ => e⟩⟩
+    exact no ⟨eq,fun e => hn ⟨(Classical.choice (inferInstance : Nonempty K)),fun _ => e⟩⟩
   obtain ⟨i,hi⟩ := side c.x d.x c.u d.u (fun a => bad (.inl a))
   obtain ⟨j,hj⟩ := side c.y d.y c.v d.v (fun a => bad (.inr a))
   exact ne (collision (h i j) hc hd hi hj)
@@ -82,8 +83,8 @@ theorem pair [Nonempty I] [Nonempty J] {C : Family I J} (h : ∀ i j, Tiles i j 
 theorem obstruction [Nonempty I] [Nonempty J] {C : Family I J}
     (h : ∀ i j, Tiles i j C) : ¬ Free C := by
   intro free
-  let i := Classical.arbitrary I
-  let j := Classical.arbitrary J
+  let i := (Classical.choice (inferInstance : Nonempty I))
+  let j := (Classical.choice (inferInstance : Nonempty J))
   have axis (c d) (hc : C c) (hd : C d) : c.x = d.x ∨ c.y = d.y := by
     by_cases e : c = d
     · exact .inl (congrArg Point.x e)
@@ -121,7 +122,7 @@ theorem obstruction [Nonempty I] [Nonempty J] {C : Family I J}
       have eq : d = add c p := by
         cases d
         cases c
-        simp_all only [p, add, zero, Fin.add_zero, Bool.xor_false, Point.mk.injEq, and_self]
+        simp [p, add, zero, ex, ey, hu, hv]
       exact eq ▸ hd)
     exact Bool.noConfusion (congrArg Point.v e)
   · let p : Point I J := {zero with u := true}
@@ -139,7 +140,7 @@ theorem obstruction [Nonempty I] [Nonempty J] {C : Family I J}
       have eq : d = add c p := by
         cases d
         cases c
-        simp_all only [p, add, zero, Fin.add_zero, Bool.xor_false, Point.mk.injEq, and_self]
+        simp [p, add, zero, ex, ey, hu, hv]
       exact eq ▸ hd)
     exact Bool.noConfusion (congrArg Point.u e)
 
@@ -176,7 +177,8 @@ theorem aperiodic (a : I) (b : J) : Free (witness a b) := by
     · simp [add, graph, spike, e] at hy hy'
       rw [hy] at hy'
       contradiction
-  simpa [add, graph, spike, zero, hu, hv] using h
+  cases d
+  simp_all [add, graph, spike, zero, funext_iff]
 
 private theorem inv : ∀ x y : Fin 3, ∀ u v, bit x y u = v ↔ u = bit x y v := by decide
 
@@ -198,7 +200,7 @@ theorem deletion (a : I) (b : J) (i : I) (j : J) (ne : (i,j) ≠ (a,b)) :
     rw [hd] at s
     obtain ⟨hr,hs⟩ := (spec _ _).mp s
     obtain ⟨e,e'⟩ := uniq _ _ hr hs
-    exact hd.trans (congrArg₂ (graph a b) e e')
+    exact hd.trans (by rw [e,e'])
   by_cases hi : i = a
   · have hj : j ≠ b := fun h => ne (by rw [hi,h])
     have cg (u) : g u = g false := by simp [g,spike,hj]
