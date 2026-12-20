@@ -30,7 +30,7 @@ jobs:
           lean -DwarningAsError=true -o Rectangle.olean Rectangle.lean | tee audit
           python3 - <<'PY'
           import re
-          names=set('obstruction aperiodic deletion classification'.split())
+          names=set('obstruction aperiodic deletion classification distinct cancel'.split())
           for line in open('audit'):
               m=re.fullmatch(r"'Rectangle\.(\w+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",line.strip())
               assert m and not (set((m[2] or '').split(', ')) - {'','propext','Classical.choice','Quot.sound'}),line

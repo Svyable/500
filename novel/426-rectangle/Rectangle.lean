@@ -51,7 +51,16 @@ theorem hits (i : I) (j : J) (z c : Point I J) :
 
 private theorem align : ∀ x y : Fin 3, ∀ u v : Bool,
     (x = y → u = v) → ∃ a, bit x a u = bit y a v := by
-  decide
+  intro x y u v
+  have h : ∀ x y : Fin 3, ∀ u v : Bool, (x = y → u = v) →
+      bit x x u = bit y x v ∨ bit x 0 u = bit y 0 v ∨
+      bit x 1 u = bit y 1 v ∨ bit x 2 u = bit y 2 v := by decide
+  intro e
+  rcases h x y u v e with a|a|a|a
+  · exact ⟨x,a⟩
+  · exact ⟨0,a⟩
+  · exact ⟨1,a⟩
+  · exact ⟨2,a⟩
 
 theorem collision {C : Family I J} {i : I} {j : J} (h : Tiles i j C)
     {c d} (hc : C c) (hd : C d)
@@ -122,7 +131,8 @@ theorem obstruction [Nonempty I] [Nonempty J] {C : Family I J}
       have eq : d = add c p := by
         cases d
         cases c
-        simp [p, add, zero, ex, ey, hu, hv]
+        simp [p, add, zero]
+        exact ⟨ex,ey,hu,hv⟩
       exact eq ▸ hd)
     exact Bool.noConfusion (congrArg Point.v e)
   · let p : Point I J := {zero with u := true}
@@ -140,7 +150,8 @@ theorem obstruction [Nonempty I] [Nonempty J] {C : Family I J}
       have eq : d = add c p := by
         cases d
         cases c
-        simp [p, add, zero, ex, ey, hu, hv]
+        simp [p, add, zero]
+        exact ⟨ex,ey,hu,hv⟩
       exact eq ▸ hd)
     exact Bool.noConfusion (congrArg Point.u e)
 
@@ -225,10 +236,37 @@ theorem classification [Nonempty I] [Nonempty J] (S : I → J → Prop) :
     intro eq
     cases eq
     exact miss hij
+
+theorem distinct [Nonempty I] [Nonempty J] {a i : I} {b j : J}
+    (diff : (i,j) ≠ (a,b)) : tile i j ≠ tile a b := by
+  intro same
+  apply obstruction (C := witness a b) _ (aperiodic a b)
+  intro r s
+  by_cases e : (r,s) = (a,b)
+  · cases e
+    have h := deletion a b i j diff
+    unfold Tiles at h ⊢
+    rw [same] at h
+    exact h
+  exact deletion a b r s e
 end
+
+theorem cancel (c t w : Point I J) (h : add c t = add c w) : t = w := by
+  have f : ∀ x y z : Fin 3, x+y = x+z → y = z := by decide
+  have hx := funext fun i => f _ _ _ (congrFun (congrArg Point.x h) i)
+  have hy := funext fun j => f _ _ _ (congrFun (congrArg Point.y h) j)
+  have hu := Bool.xor_right_inj.mp (congrArg Point.u h)
+  have hv := Bool.xor_right_inj.mp (congrArg Point.v h)
+  cases t
+  cases w
+  rw [Point.mk.injEq]
+  exact ⟨hx,hy,hu,hv⟩
 end Rectangle
 
 #print axioms Rectangle.obstruction
 #print axioms Rectangle.aperiodic
 #print axioms Rectangle.deletion
 #print axioms Rectangle.classification
+
+#print axioms Rectangle.distinct
+#print axioms Rectangle.cancel
