@@ -2,15 +2,21 @@
 set -euo pipefail
 lean --version | grep -F 'version 4.36.0'
 python3 replay.py
-if grep -En '\b(sorry|admit|sorryAx|native_decide|axiom|unsafe)\b' Solution.lean; then exit 1; fi
+if grep -En '\b(sorry|admit|sorryAx|native_decide|axiom|unsafe)\b' Solution.lean Blocks.lean; then exit 1; fi
 d="$(mktemp -d)"
 trap 'rm -rf "$d"' EXIT
+cp Blocks.lean "$d/"
 cp Solution.lean Challenge.lean.in lakefile.toml comparator.json lean-toolchain "$d/"
 cd "$d"
 mv Challenge.lean.in Challenge.lean
 lean -DwarningAsError=true -o Solution.olean Solution.lean | tee audit
 grep -Fx "'Unbounded.unbounded' depends on axioms: [propext, Classical.choice, Quot.sound]" audit
 LEAN_PATH=. leanchecker Solution
+LEAN_PATH=. lean -DwarningAsError=true -o Blocks.olean Blocks.lean | tee blocks-audit
+for decl in transfer multiples; do
+  grep -Fx "'Unbounded.Blocks.$decl' depends on axioms: [propext, Classical.choice, Quot.sound]" blocks-audit
+done
+LEAN_PATH=. leanchecker Blocks
 lake update
 prefix=$(lean --print-prefix)
 python3 - "$prefix" <<'PY'
