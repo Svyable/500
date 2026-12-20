@@ -372,7 +372,11 @@ private theorem step_coord (e : Cell) (q r : ℤ)
   · have he : row e.1 ∣ x ↔ row e.1 ∣ y := by unfold row; split <;> omega
     have : a e.1 x = a e.1 y := by simp only [a,he]
     omega
-  · have he : col e.2 ∣ x ↔ col e.2 ∣ y := by unfold col; split <;> try split <;> omega
+  · have he : col e.2 ∣ x ↔ col e.2 ∣ y := by
+      unfold col
+      split
+      · omega
+      · split <;> omega
     have : b e.2 x = b e.2 y := by simp only [b,he]
     omega
 
