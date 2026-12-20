@@ -19,6 +19,21 @@ Think like a beginner who questions the obvious and an engineer who ships a proo
 9. **Test the test.** Match exact statement, exact commit, exact declaration, and exact workflow that built it. Build warning-fatal, require zero admissions and standard transitive axioms, and independently replay the release theorem. Deliberately delete a required import or checkpoint and mutate one handoff. Green metadata, a Python-only check, or a sample build is not a proof of the final statement. Separate original math, donor transport, and finite evidence.
 10. **Land, don't hype.** Commit checked progress to the approved research branch; keep upstream/Palomar actions behind the user's approval. Report one verdict per lane: **THEOREM / FALSIFIER / EXACT WALL**. Give the exact statement, declaration, SHA, replay, and remaining gap. Don't equate a finite variant with the original problem.
 
+## The impossible algorithm
+
+What could you compute if you had a counterexample? Try to build the algorithm and break the reduction at the same time. The model for this question is the [divisor Tate preprint, §§1.3 and 2.2](https://github.com/openai/math/blob/main/preprints/The-Tate-conjecture-for-divisors-in-positive-characteristic-December-19-2026/paper.pdf). Its exchange obstruction concerns a specific class of linear operators with a specified rank error. A new problem needs its own reduction.
+
+1. **Fix the witness.** State what the counterexample gives you and who can inspect it. Write down the order of the quantifiers. Can the same witness serve every input of the claimed size?
+2. **Choose the task.** Give each party its input, public data and required output. Exhibit the whole family of inputs. If you multiply the numbers of choices at different scales, prove those choices can be made jointly.
+3. **Decode.** Specify the transcript and everything the decoder sees. Try to find two inputs with identical views and different required outputs. A collision kills that decoder. Record which extra observation separates the pair and what it costs.
+4. **Bound the cost.** Count messages, indices, side information and access to the witness under the rules of the chosen model. Distinguish fixed public data from advice that varies with the input.
+5. **Amplify only if needed.** Prove the error bound after composition and recompute the total cost. Repeated observations of a shared witness can have perfectly correlated errors.
+6. **Match the lower bound.** Check the input promise, error metric, randomness and allowed operations on both sides. Exhibit a strict inequality at a size the counterexample supplies.
+7. **Split the Lean proof.** Prove the lower bound independently. Build the forbidden algorithm from the mathematical hypothesis in a second declaration. Compose them and audit the final declaration. If the construction remains a premise, report the missing implication.
+
+For exact finite recovery, start with `encode : X → T`, `decode : T → X` and `h : Function.LeftInverse decode encode`. Then `Fintype.card_le_of_injective encode h.injective` gives `Fintype.card X ≤ Fintype.card T`. Here `T` must contain the decoder's full view. To beat this bound, the proposed construction must work for **every** input in `X`.
+
+**Erdős #460.** At every integer `t ≥ 1`, the endpoints `30t` and `30t + 6` have identical rough decisions at offsets 1 through 4. Only 1 passes. At offset 5 the first translate is divisible by 5, while the second is `30t + 1`, coprime to 30. Thus the four decisions alone cannot predict the fifth. A decoder with extra residues sees a different input. In the opposite direction, a single endpoint can determine many correlated blocker forests. Before charging for independent messages across scales, prove joint realizability and recovery under the same endpoint constraints. This test leaves divergence open.
 
 ## Field examples
 
