@@ -94,7 +94,7 @@ numerators occur in both steps.
 ### Checks and limitations
 
 * `instanceCoupled` proves the pair at 48928105 is (433,37666), including
-  kernel-checked primality. Run `bash check.sh` for all five modules.
+  kernel-checked primality. Run `bash check.sh` for all eight modules.
 * `coverage_limit` checks (1,10946,28657) and proves no eligible choice of
   powers passes this size test. This is a limitation of the criterion.
   It gives no pair of distinct triples.
@@ -177,3 +177,54 @@ the requirement that the two exact factors, the signed coordinates and
 the crossed products all come from one pair of triples. For prior work on
 the prime-power case see [Zhang's elementary proof](https://arxiv.org/abs/math/0606283).
 The checked examples illustrate the criteria and carry no record claim.
+
+## Exact realization and the 196418 escape
+
+`kill196418` proves that every sorted positive triple with maximum 196418
+has smaller entries 1 and 75025. This resolves the earlier size-test escape.
+It makes no finite verification record claim.
+
+If a competitor (c,d) has c = 1, use `sameLeft`. Otherwise 2cd ≤ m
+and 2 ≤ c ≤ d give c ≤ 313 and d ≤ 49104. For each of 17, 53 and 109
+the prime's square divides either 75025c−d or 75025d−c. Thus each of
+the eight choices imposes three linear congruences on the same point.
+For each choice `Realize.lean` supplies positive u,v such that
+
+    0 < uc + vd ≤ 313u + 49104v < (17 · 53 · 109)² = 9645007681.
+
+The three congruences imply that the rightmost modulus divides uc + vd.
+For example, when all three choose the first form the weights are
+(18756,128557). The kernel checks divisibility and the bound for all eight
+rows. The proof works on the entire rectangle. The negative control changes
+18756 to 18757 and requires rejection.
+
+## Exact reduction for arbitrary maxima
+
+For m ≥ 2, take any integer root t of
+
+    t² − 3mt + 1 ≡ 0 (mod m²).
+
+Find the **least** v in 1 through m admitting an integer u with
+−m < u < m and u ≡ tv modulo m². This always exists by placing the
+m+1 residues of 0,t,…,mt in m intervals of length m and taking a difference.
+The test is
+
+    v ≤ u   and   2vu ≤ m.
+
+`first_hit_reduction` proves that unrestricted uniqueness is equivalent
+to at most one passing root class modulo m² for every m ≥ 2. It includes
+the original small cases m = 0,1 on the triple side.
+
+1. A sorted triple (a,b,m) gives t ≡ b/a modulo m² by coprimality.
+   Conversely if 0 < a ≤ b, 2ab ≤ m and b ≡ ta modulo m², the positive
+   multiple 3mab−a²−b² of m² is below 2m². Hence it equals m².
+2. Any hit (v,u) for this root satisfies ua = vb. The determinant is
+   divisible by m² and its magnitude is strictly below m². Minimality gives
+   v ≤ a and hence u ≤ b. Thus the first hit passes whenever any triple
+   exists for this root. A passing hit itself yields a triple.
+3. Two triples give the same root class exactly when they agree.
+   The remaining implication is to exclude two different passing root
+   classes at the same m. The reduction alone does not establish this.
+
+See `Slope.lean` for the two directions and `First.lean` for the first-hit
+test. The proof uses only Lean Std. No priority claim is made.
