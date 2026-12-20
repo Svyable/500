@@ -491,3 +491,7 @@ neighborhoods and intersecting radius-three neighborhoods.
 This refutes the uniform four-swap strengthening for prescribed one-hole
 destinations. It leaves open the smallest failing order, a uniform
 six-swap bound, the Slide conjecture and unrestricted two-hole repair.
+
+## Further work
+
+[A paper proof bypasses the exceptional Slide switch through order 11](SWITCH.md). This step has not been formalized.

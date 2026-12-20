@@ -429,3 +429,7 @@ bounds. `no_chain_link` handles either order.
 
 An unrestricted proof still has to rule out surviving tests for
 A < m < B with A not dividing B, or descend to a smaller collision.
+
+## Further work
+
+[A paper proof normalizes both radii before decoding](NORMALIZATION.md). This step has not been formalized.
