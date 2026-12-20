@@ -18,9 +18,9 @@ theorem bridge {a n : Nat} (g : Lab) (x : Nat) (px : 0<x) (hx : x≤a+n) :
     simp only [parent,l,↓reduceIte,e]; split <;> unfold pos <;> split <;> omega
   rw [weight,r]; simp only [step,wt,pos,l,↓reduceIte,show x-1+1=x by omega]; rfl
 
-theorem fromPath {a k n x : Nat} (hn : 0<n) (hx : x≤a+n) {g : Seq}
+theorem fromPathFit {a k n x : Nat} (hn : 0<n) (hx : x≤a+n) {g : Seq}
     (h : Alpha (a+n) g) (z : g (pos a x)=0)
-    (fit : a+n<2*n ∨ (a+n=2*n+1 ∧ 0<g a)) : Hit a (1+k) n x := by
+    (fit : cap (a+n) a < g a+n) : Hit a (1+k) n x := by
   let L := a+n
   let N := a+(1+k)*n
   have total : N=L+k*n := by simp [N,L,Nat.add_mul,Nat.add_assoc]
@@ -47,15 +47,12 @@ theorem fromPath {a k n x : Nat} (hn : 0<n) (hx : x≤a+n) {g : Seq}
   have o : Outer a 1 k n c f := by
     have root := bands 0 (by omega)
     have eg : a+1*n=L := by simp [L]
-    have safe : L<2*n ∨ (L=2*n+1 ∧ 0<p 0 ∧ p 0<N) := by
-      rcases fit with l|⟨l,u⟩
-      · exact .inl l
-      right
+    have safe : p 0≤L/2 ∧ L/2<p 0+n ∨ L/2<p 0 ∧ L-L/2-1<N-p 0+n := by
       have e : pos a 0=a := by simp [pos]
       have v := h.bound a (by unfold L; omega)
-      unfold cap at v
+      unfold cap at v fit
       simp only [p,e,expand]
-      change L=2*n+1 at l
+      change (L-a%2)/2<g a+n at fit
       split <;> omega
     constructor
     · unfold c f; split <;> omega
@@ -85,6 +82,11 @@ theorem fromPath {a k n x : Nat} (hn : 0<n) (hx : x≤a+n) {g : Seq}
   rcases endpt with lo|hi
   · exact ⟨_,b,lo⟩
   · exact ⟨_,b.complement,by simp [hi,N]⟩
+
+theorem fromPath {a k n x : Nat} (hn : 0<n) (hx : x≤a+n) {g : Seq}
+    (h : Alpha (a+n) g) (z : g (pos a x)=0)
+    (fit : a+n<2*n ∨ (a+n=2*n+1 ∧ 0<g a)) : Hit a (1+k) n x :=
+  fromPathFit hn hx h z (by unfold cap; omega)
 
 theorem through {a k n x : Nat} (lt : a<n) (hx : x≤a+n)
     (ok : a+n≠4 ∨ pos a x≠2) : Hit a (1+k) n x := by
