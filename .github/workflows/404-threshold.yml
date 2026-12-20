@@ -1,0 +1,63 @@
+name: Exact-period Helly threshold
+on:
+  push:
+    paths:
+      - 'novel/426-period-spectrum/**'
+      - 'novel/404-threshold/**'
+      - 'novel/404-no-helly/Solution.lean'
+      - '.github/workflows/404-threshold.yml'
+  pull_request:
+    paths:
+      - 'novel/426-period-spectrum/**'
+      - 'novel/404-threshold/**'
+      - 'novel/404-no-helly/Solution.lean'
+      - '.github/workflows/404-threshold.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.HEAD_SHA }}
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: leanprover-community/mathlib4
+          ref: fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          path: mathlib-pinned
+          persist-credentials: false
+      - name: Install Lean 4.36.0
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.36.0
+      - name: Compile from source, audit axioms and replay each module
+        working-directory: mathlib-pinned
+        run: |
+          set -euo pipefail
+          src="$GITHUB_WORKSPACE/novel/426-period-spectrum"
+          mapfile -t modules < <(awk '/^import Mathlib\./{print $2}' "$src"/*.lean | sort -u)
+          lake exe cache get "${modules[@]}"
+          export LEAN_PATH="$RUNNER_TEMP/proof:$(lake env printenv LEAN_PATH)"
+          export ELAN_TOOLCHAIN=leanprover/lean4:v4.36.0
+          mkdir "$RUNNER_TEMP/proof"
+          cd "$RUNNER_TEMP/proof"
+          cp "$src"/{Dilation,Digits,Profile,Branches,Reverse,Periods,Capacity,Attainment,Generator,Cofactor,Universal,Spectrum,Anchor}.lean .
+          cp "$src/../404-no-helly/Solution.lean" Six.lean
+          cp "$src/../404-threshold/Threshold.lean" .
+          if grep -En '\b(sorry|admit|axiom|sorryAx|native_decide|unsafe|implemented_by)\b' *.lean; then exit 1; fi
+          for f in Dilation Digits Profile Branches Reverse Periods Capacity Attainment Generator Cofactor Universal Spectrum Anchor Six Threshold; do
+            lean -DwarningAsError=true -o "$f.olean" "$f.lean" | tee "$f.log"
+            "$(lean --print-prefix)/bin/leanchecker" --verbose "$f"
+          done
+          for name in rigid six threshold; do
+            grep -Fx "'Atlas426.Newman.Threshold.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" Threshold.log
+          done
