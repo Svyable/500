@@ -216,3 +216,24 @@ for p in queue:
         levels[q] = levels[p] + 1
         queue.append(q)
 assert levels[destination] == 4
+
+# A meet-in-the-middle check independent of the kernel's color test.
+source = Path('Seventeen.lean').read_text()
+board17 = square('distant', 17)
+identity = tuple(range(17))
+destination = (1, 2, 0) + identity[3:]
+assert missing(board17, identity) == missing(board17, destination) == {4}
+
+
+def expand(states):
+    return states | {q for p in states for q in swaps(p) if len(missing(board17, q)) <= 2}
+
+
+left = expand(expand({identity}))
+right = expand(expand({destination}))
+assert (len(left), len(right)) == (538, 541)
+assert all(all(q[i] != destination[i] for i in range(3)) for q in left)
+assert all(any(q[i] == destination[i] for i in range(3)) for q in right)
+assert expand(left).isdisjoint(right)
+assert not expand(left).isdisjoint(expand(right))
+print('Order 17 prescribed rotation needs exactly six swaps.')

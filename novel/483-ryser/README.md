@@ -470,3 +470,24 @@ transversal in every component on three individual squares. The counts
 are 107 orders on five, 2,336 on hard, and 71,518 on nine. These are
 finite tests external to Lean, with no claim about all squares of those
 orders.
+
+### Four swaps fail in larger odd order
+
+`exact_six17` in Seventeen.lean gives a Latin square of order 17 with
+one-hole orders differing by a three-cycle whose exact routing cost is
+**six**. Both miss 4. The start is the identity. The goal assigns
+columns 1,2,0 to rows 0,1,2 and fixes the rest.
+
+Color an order by whether it has at least one of the three requested
+assignments. The radius-two neighborhoods of the two endpoints have
+opposite constant colors. Padding shorter paths with identity operations
+and reversing the last two swaps excludes every route of length at most
+four. Each proper exchange reverses inversion parity (`swap_parity`).
+The endpoints have equal parity, so a budget of five reduces to four
+by `Route.trim`. A witness is (4,9), (2,15), (0,1), (1,15), (2,15),
+(4,9). Python independently finds disjoint radius-three and radius-two
+neighborhoods and intersecting radius-three neighborhoods.
+
+This refutes the uniform four-swap strengthening for prescribed one-hole
+destinations. It leaves open the smallest failing order, a uniform
+six-swap bound, the Slide conjecture and unrestricted two-hole repair.

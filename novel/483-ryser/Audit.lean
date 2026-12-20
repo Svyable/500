@@ -1,3 +1,4 @@
+import Seventeen
 import Tight
 import Switch
 import Completion
@@ -229,3 +230,10 @@ end
 #print axioms Ryser.Exchange.Slide.lift
 #print axioms Ryser.Exchange.switch_only
 #print axioms Ryser.Exchange.first_switch
+
+example : Latin distant ∧ Valid (id : Order 17) ∧ Valid goal17 ∧ Cycle3 id goal17 0 1 2 ∧
+    holes distant id = [4] ∧ holes distant goal17 = [4] ∧
+    Route distant goal17 id 6 ∧ ¬ Route distant goal17 id 5 := exact_six17
+#print axioms Ryser.Exchange.swap_parity
+#print axioms Ryser.Exchange.Route.trim
+#print axioms Ryser.Exchange.exact_six17
