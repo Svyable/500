@@ -1,3 +1,5 @@
+import Tight
+import Switch
 import Completion
 import Boundary
 import Excursion
@@ -184,3 +186,46 @@ example : Latin filled9 ∧ Transversal filled9 (cols id) ∧
     (holes filled9 seed9).length = 1 ∧ Repair filled9 seed9 3 ∧
     ∀ m, ¬ Repair sparse9 seed9 m := same_orders
 #print axioms Ryser.Exchange.same_orders
+
+section
+variable {n d : Nat} {L : Square n} {p t : Order n} {a b c s : Fin n} {xs : List (Fin n)}
+
+example (lat : Latin L) (v : Valid p) (vt : Valid t)
+    (r : Cycle3 p t a b c) (start : (holes L p).length = 1)
+    (finish : (holes L t).length = 1) (small : n ≤ 7) : Route L t p 4 :=
+  rotation lat v vt r start finish small
+
+example (v : Valid p) (vt : Valid t) (cap : (holes L p).length ≤ 2)
+    (endcap : (holes L t).length ≤ 2) (h : Shared L p t xs) (size : xs.length ≤ 3)
+    (dist : (diff p t).length ≤ d+1) : Route L t p d :=
+  shared_three v vt cap endcap h size dist
+
+example (v : Valid p) (vt : Valid t) (one : holes L p = [s])
+    (endcap : (holes L t).length ≤ 2) (hit : s ∈ diag L t)
+    (h : Shared L p t xs) (size : xs.length ≤ 4)
+    (dist : (diff p t).length ≤ d+1) : Route L t p d :=
+  shared_four v vt one endcap hit h size dist
+
+example (h : Slide L p) : ∃ m, Repair L p m := h.lift
+
+example (lat : Latin L) (repair : Repair L p d) (no : ¬ Slide L p) :
+    ∃ w i j, Reach L p w ∧ Valid w ∧ i ≠ j ∧ ¬ Slide L w ∧ Slide L (swap w i j) ∧
+      (holes L w).Perm [L i (w j),L j (w i)] ∧
+      (holes L (swap w i j)).Perm [sym L w i,sym L w j] := first_switch lat repair no
+
+example : Latin hard ∧ Valid before7 ∧ Valid after7 ∧ Cycle3 before7 after7 0 1 3 ∧
+    holes hard before7 = [5] ∧ holes hard after7 = [5] ∧
+    (diff before7 after7).length = 3 ∧
+    (∀ i j, i ≠ j → (holes hard (swap before7 i j)).length ≤ 2 →
+      4 ≤ (diff (swap before7 i j) after7).length) ∧
+    Route hard after7 before7 4 ∧ ¬ Route hard after7 before7 3 := tight_rotation
+end
+#print axioms Ryser.Exchange.Route.append
+#print axioms Ryser.Exchange.six_forced
+#print axioms Ryser.Exchange.rotation
+#print axioms Ryser.Exchange.tight_rotation
+#print axioms Ryser.Exchange.shared_three
+#print axioms Ryser.Exchange.shared_four
+#print axioms Ryser.Exchange.Slide.lift
+#print axioms Ryser.Exchange.switch_only
+#print axioms Ryser.Exchange.first_switch

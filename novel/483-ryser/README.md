@@ -406,3 +406,67 @@ the exchanges (0,3), (1,8), (2,6) now give a transversal. The second
 exchange temporarily breaks agreement in row 8. The two orders and
 their symbols alone therefore fail to determine repairability across
 arbitrary arrays.
+
+## A stronger question about prescribed endpoints
+
+Conjecture for odd Latin squares of order at least three. From **every**
+valid order with at most two holes, can we reach a transversal by changing
+the order in stages, each time keeping a common partial transversal of
+size at least n−3? The shared cells may change at every stage. This is
+`Slide` in Shared.lean. It implies the one-hole repair conjecture by
+`Slide.lift`. Both questions remain open here.
+
+For example, replacing one cell of a partial transversal of size n−2
+leaves n−3 independent cells. Complete each intermediate partial
+transversal to a column permutation by pairing its unused rows and
+columns arbitrarily. It has at most two holes. The common cells give
+exactly the hypothesis needed by the following construction.
+
+* `Route L t p d` requires arrival at the prescribed order t within d swaps
+  under the two-hole ceiling. No intermediate distance bound is imposed.
+* `shared_three` realizes each stage with at most max(0, distance − 1)
+  swaps in arbitrary arrays. Keep the agreed cells. If they omit three
+  symbols, install one of those used by the target. At most two symbols
+  now remain uncovered, so ordinary permutation sorting is safe.
+* `shared_four` allows a fourth uncovered symbol if the start has one
+  hole and the destination uses that symbol. Install it first.
+* `first_switch` gives a necessary condition for the stronger method
+  to fail on a repairable Latin instance. Along a successful repair take
+  the first step entering the set admitting a Slide. The old two holes
+  must be precisely the crossed entries, and the new two holes precisely
+  the old entries. This follows from row and column uniqueness. Whether
+  every such boundary can be bypassed remains unresolved.
+
+### A sharp four-swap detour
+
+`rotation` connects **any two one-hole orders related by a three-cycle**
+in Latin squares through order seven. No transversal is assumed. The
+following proof explains where the order bound enters.
+
+Write the requested columns at rows a,b,c as p(b),p(c),p(a).
+If a swap inside the triple is legal, two swaps suffice. Otherwise each
+of the three old symbols occurs once, and the missing symbol is absent
+from the whole three-by-three block. The destination has the same hole.
+Latin uniqueness forces each new entry to equal the old symbol from
+the opposite row. For example L(b,p(c)) equals L(a,p(a)).
+
+For each of the three rows find the column supplying its missing symbol.
+Their three owners are distinct and external. If the supplier j for a
+has a duplicate, use the swaps (a,j), (b,c), (a,c), (c,j). The first
+installs the missing symbol, the second restores the old symbol at a,
+and the last two complete the rotation. The other copy backs up j.
+Cyclic relabeling handles the other two suppliers.
+
+Thus failure forces six singleton rows (`six_forced`, any order).
+The duplicate pair needs two more rows. In `hard`, `tight_rotation`
+proves that four swaps are necessary and sufficient for the orders
+0,1,5,6,3,4,2 and 1,6,5,0,3,4,2. Every legal first swap increases
+distance. This is an obstruction to monotone routing to a prescribed
+one-hole endpoint.
+
+Independent Python replay checks the four-swap minimum. It also groups
+all capped orders by shared cells covering n−3 symbols and finds a
+transversal in every component on three individual squares. The counts
+are 107 orders on five, 2,336 on hard, and 71,518 on nine. These are
+finite tests external to Lean, with no claim about all squares of those
+orders.
