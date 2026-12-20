@@ -94,7 +94,7 @@ numerators occur in both steps.
 ### Checks and limitations
 
 * `instanceCoupled` proves the pair at 48928105 is (433,37666), including
-  kernel-checked primality. Run `bash check.sh` for all eight modules.
+  kernel-checked primality. Run `bash check.sh` for all nine modules.
 * `coverage_limit` checks (1,10946,28657) and proves no eligible choice of
   powers passes this size test. This is a limitation of the criterion.
   It gives no pair of distinct triples.
@@ -228,3 +228,65 @@ the original small cases m = 0,1 on the triple side.
 
 See `Slope.lean` for the two directions and `First.lean` for the first-hit
 test. The proof uses only Lean Std. No priority claim is made.
+
+## Two passing roots and the two norm equations
+
+`Gap.lean` works with arbitrary m ≥ 2. Suppose t and u both pass and
+are distinct modulo m². For every positive Q dividing m² and dividing
+either t−u or t+u−3m, put H=m²/Q. Then
+
+    x² + y² + 3mxy = H²
+
+has a positive integral solution (`pass_norm`), and H² ≥ 9m+10
+(`pass_spacing`). In particular, equal or conjugate roots modulo m²
+cannot give two distinct passing classes.
+
+The two orientations occur together. Since m² divides
+(t−u)(t+u−3m), `paired_norms` gives positive A,B with AB=m²,
+A dividing t−u, B dividing t+u−3m and gcd(A,B) dividing 4.
+Both H=A and H=B must solve the norm equation. The gcd restriction
+follows by squaring 2t−3m and using the root equation.
+
+### Transport from the actual hits
+
+Write the triples as (a,b,m),(c,d,m) with a<c. For the first orientation
+take (z,w)=(c,d), and for the second take (z,w)=(d,c). Set
+
+    U = bz−aw,   V = 3maw−bw−az.
+
+Then U,V are positive and U²+V²+3mUV=m⁴. The orientation gives Q | U.
+The identity aV=(b−3ma)U+m²z and the inverse of a modulo m² give Q | V.
+Divide both entries by Q. This argument allows composite Q without choosing
+prime powers individually.
+
+### Converse for the norm and a numerical test
+
+`squares_iff` proves the norm equation is equivalent to the existence of
+one positive multiple k of three for which both H²−(3m+2)k and
+H²−(3m−2)k are squares. Forward, use k=xy and reduce modulo three.
+Backward, add and subtract the two square roots and divide by two.
+Their parities agree and the larger absolute root gives positivity.
+
+For m=pⁿh with p odd prime and n positive, the crossed products put
+Q=p²ⁿ in one orientation. Hence H=h². Since (x²−1)(y²−1) ≥ 0,
+
+    (3m+2)k ≤ h⁴ ≤ 3mk+k²+1.
+
+`unique_gap3` excludes the gaps between consecutive multiples of three.
+At m=205272962, h=1682, the integer 12997 satisfies this interval but
+is inadmissible. The target lies strictly between the upper endpoint for
+12996 and the lower endpoint for 12999. `gap_roots` proves uniqueness
+of the passing class, and `gap_example` gives (1325,51641). A second
+checked example at 298045301 gives (233,426389). These illustrate the
+criterion and carry no verification record claim. The separate
+`unique_power` test uses the necessary inequality 9m²(h−1) < h⁸.
+
+The simultaneous square conditions are necessary for a collision.
+Their sufficiency for producing two passing roots is not proved.
+`exclude_pair` exposes a sufficient exclusion hypothesis. The general
+first-hit uniqueness implication remains open here.
+
+The two norm equations and power-bound strategy follow the
+[written derivation crediting Webster Heffern](https://itsdavis.com/solved-conjectures/results/markov-uniqueness/power-bounds/).
+The stronger exponent in that source is outside this formalization.
+Run `bash check.sh` to replay all nine modules and the negative controls.

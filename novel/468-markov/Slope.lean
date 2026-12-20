@@ -29,7 +29,7 @@ private theorem bez (a b : Nat) : ∃ u v : Int, u*a+v*b = ↑(Nat.gcd a b) := b
 termination_by a
 decreasing_by exact Nat.mod_lt _ (by omega)
 
-private theorem inverse {a b m : Nat} (h : Triple a b m) :
+theorem inverse {a b m : Nat} (h : Triple a b m) :
     ∃ u v : Int, u*a+v*((m:Int)*m) = 1 := by
   obtain ⟨ha,hab,bm,he⟩ := h
   have x := congrArg Int.ofNat he
@@ -58,7 +58,7 @@ private theorem exchange {a b m t : Int} (h : m*m ∣ t*a-b) :
   rw [show a*a*(t*t-3*m*t+1) - (a*a+b*b-3*m*a*b) = (t*a-b)*(t*a+b-3*m*a) by grind]
   exact Int.dvd_mul_of_dvd_left h
 
-private theorem cancelUnit {a M x u v : Int} (e : u*a+v*M = 1)
+theorem cancelUnit {a M x u v : Int} (e : u*a+v*M = 1)
     (d : M ∣ a*x) : M ∣ x := by
   have eq : x = u*(a*x)+M*(v*x) := by have := congrArg (fun t => t*x) e; grind
   exact eq.symm ▸ (Int.dvd_add (Int.dvd_mul_of_dvd_right d) (Int.dvd_mul_right M (v*x)))
