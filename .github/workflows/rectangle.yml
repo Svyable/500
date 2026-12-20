@@ -1,0 +1,40 @@
+name: Rectangle kernel replay
+on:
+  push:
+    paths:
+      - 'novel/426-rectangle/**'
+      - '.github/workflows/rectangle.yml'
+  pull_request:
+    paths:
+      - 'novel/426-rectangle/**'
+permissions:
+  contents: read
+jobs:
+  rectangle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Strict build and kernel replay
+        working-directory: novel/426-rectangle
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          elan toolchain install leanprover/lean4:v4.36.0
+          export ELAN_TOOLCHAIN=leanprover/lean4:v4.36.0
+          export LEAN_PATH="$PWD"
+          if grep -nE '\b(sorry|admit|axiom|native_decide|sorryAx|unsafe|implemented_by)\b' Rectangle.lean; then exit 1; fi
+          lean -DwarningAsError=true -o Rectangle.olean Rectangle.lean | tee audit
+          python3 - <<'PY'
+          import re
+          names=set('obstruction aperiodic deletion classification'.split())
+          for line in open('audit'):
+              m=re.fullmatch(r"'Rectangle\.(\w+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",line.strip())
+              assert m and not (set((m[2] or '').split(', ')) - {'','propext','Classical.choice','Quot.sound'}),line
+              names.remove(m[1])
+          assert not names
+          PY
+          "$(lean --print-prefix)/bin/leanchecker" --verbose Rectangle
