@@ -50,6 +50,20 @@ For n ≥ 1, p ≥ 1 and k ≥ 2p−1, every vertex of the spider with p legs
 of length 2n and k legs of length n can receive zero. Both multiplicities
 can grow without bound. For p = k = 1 the same proof gives a path.
 
+[Return.lean](Return.lean) proves **Patterson.belowDoubleReturn**.
+For k ≥ 2 equal legs of length n and one positive leg of length a ≠ n,
+every target works for a < 2n whenever n ≡ 2 mod 4 or n ≤ 7.
+
+The only missing target in the earlier argument was the first vertex
+on a repeated leg at a = 4 floor((n−1)/2). For n = 4t+2 this gives
+a = 8t. Take three copies of the reversed Walecki block on 2t+1
+vertices in deficit coordinates. Join two, reverse the result, join
+the third and reverse again. The resulting path has deficit zero
+at index 4t+1, hub deficit 2t at index 4t+2 and final deficit t.
+Append a path of length 6t−1 starting at 2t+1. This works for t ≥ 2
+and the insertion inequality is sharp, with 6t+1 < 2t+n.
+Explicit paths take care of n = 5, 6, 7. Each path works for every k.
+
 [Seam.lean](Seam.lean) proves **Patterson.belowDouble**. For k ≥ 2
 copies of n and a single positive a ≠ n with a < 2n, the result holds
 if a ≠ 4 floor((n−1)/2). This arithmetic restriction comes from the
@@ -190,7 +204,7 @@ It leaves Conjecture 5.4.4 open.
 ## Replay and counterexample search
 
 Run `./check.sh` with elan and Lean 4.36.0. It builds from source, runs
-leanchecker on all 25 modules, audits the expanded type and axioms, and
+leanchecker on all modules, audits the expanded type and axioms, and
 rejects a repeated label, a shifted pairing and a missing weight exchange.
 
 Separately, the following finite search checked all 5,588 eligible leg
