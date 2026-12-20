@@ -67,3 +67,31 @@ jobs:
               sys.exit(f"missing declaration or unexpected axiom: {observed}")
           print("AFFINE_REPLAY_PASS")
           PY
+      - name: Replay the core-Lean arbitrary-block module and audit five named declarations
+        shell: bash
+        run: |
+          lean --version
+          lean -DwarningAsError=true "$GITHUB_WORKSPACE/novel/erdos-930-affine/ArbitraryAffine930.lean" | tee "$RUNNER_TEMP/arbitrary-affine.log"
+          python3 - "$RUNNER_TEMP/arbitrary-affine.log" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          names = {
+              "exists_prime_dvd", "hits_imp_dvd_reduced",
+              "avoidCount_lower_bound", "exists_avoiding_primes",
+              "arbitrary_blocks_private_root",
+          }
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          observed = {}
+          for name, axioms in re.findall(
+              r"'ArbitraryAffine930\.([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",
+              Path(sys.argv[1]).read_text(),
+          ):
+              if name in observed:
+                  sys.exit(f"duplicate axiom report: {name}")
+              observed[name] = {x.strip() for x in axioms.split(",") if x.strip()}
+          if observed.keys() != names or any(x - allowed for x in observed.values()):
+              sys.exit(f"missing declaration or unexpected axiom: {observed}")
+          print("ARBITRARY_AFFINE_REPLAY_PASS")
+          PY
