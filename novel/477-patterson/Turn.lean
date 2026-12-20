@@ -28,11 +28,11 @@ private theorem endsOne (m : Nat) (hm : 5≤m) :
 private def turn (n x L : Nat) (g : Seq) : Seq := fun i =>
   if i<n then
     if i%2=1 ∧ x≤(n-1-i)/2 then (n-1-i)/2+1 else (n-1-i)/2
-  else if i=L then x else g (i-n)+(n+n%2+i%2)/2
+  else if i=L then x else g (i-n)+(n+1+i%2)/2
 
 private theorem turnAlpha {n x L m : Nat} {g : Seq}
     (hn : 9≤n) (hx : x=n/4+1) (hl : L=n+m+1) (hp : m%2=n%2)
-    (hg : Alpha m g) (first : g 0+(n+n%2)/2=2*x-1+n%2)
+    (hg : Alpha m g) (first : g 0+(n+1+n%2)/2=2*x-1+n%2)
     (last : g m+(n+1)/2+x=n) :
     Alpha L (turn n x L g) := by
   have sums (i : Nat) (hi : i<L) :
@@ -50,7 +50,8 @@ private theorem turnAlpha {n x L m : Nat} {g : Seq}
       (repeat' split) <;> omega
     by_cases c : i=L-1
     · have u : i-n=m := by omega
-      simp only [sum,turn,a,b,c,show ¬i<n by omega,show i+1=L by omega,
+      rw [ite_eq_right a,ite_eq_right b,ite_eq_left c]
+      simp only [sum,turn,show ¬i<n by omega,show i+1=L by omega,
         show ¬L<n by omega,show i≠L by omega,u,↓reduceIte]
       omega
     simp only [sum,turn,a,b,c,show ¬i<n by omega,show ¬i+1<n by omega,
@@ -89,7 +90,7 @@ private theorem turnHit (a n k : Nat) (hn : 9≤n) (ha : a=4*((n-1)/2)) :
   have hm : m=2*(n/4)+n%2 := rfl
   have hx : x=n/4+1 := rfl
   have hl : L=n+m+1 := rfl
-  obtain ⟨g,hg,b,e⟩ : ∃ g, Alpha m g ∧ g 0+(n+n%2)/2=2*x-1+n%2 ∧
+  obtain ⟨g,hg,b,e⟩ : ∃ g, Alpha m g ∧ g 0+(n+1+n%2)/2=2*x-1+n%2 ∧
       g m+(n+1)/2+x=n := by
     by_cases r : n%4<2
     · obtain ⟨g,hg,b,e⟩ := endsOne m (by omega)
