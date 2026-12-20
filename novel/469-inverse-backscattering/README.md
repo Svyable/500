@@ -338,8 +338,9 @@ Lean 4.36.0 (611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9), Mathlib cached
 imports. Run `lake env lean CriticalShell.lean` in a Mathlib project.
 SpectralShell.lean adds the scalar cutoff and energy estimates detailed in
 [the proof](SpectralShell.md). Run the same Lean command on JetHierarchy.lean
-and SpectralShell.lean. The sixteen printed axiom sets contain only propext, Classical.choice,
-Quot.sound. No full scattering formalization or comparator claim is
+and SpectralShell.lean. LegendreSymbol.lean uses Std alone and proves the rational inverse identity
+from the coefficient recurrence. The workflow checks twenty printed axiom
+sets against the allowlist propext, Classical.choice, Quot.sound. No full scattering formalization or comparator claim is
 made.
 
 

@@ -154,6 +154,31 @@ $(1-\widehat H)(1+\widehat J)=1$ on a right half-plane.
 Laplace uniqueness gives the convolution identity, which restricts to
 every finite interval by causality.
 
+### A second proof of the rational identity, with Lean interface
+
+In [LegendreSymbol.lean](LegendreSymbol.lean) represent a polynomial by
+pairs $(k,c_k)$ in descending order. The formal symbol is
+$S_p(s)=s\sum c_k/(s+k)$. The correction is $C_p(s)=\sum k c_k/(s+k)$,
+so $C_p(z-1)=\widehat H(z)$ and $C_p(-z)=-\widehat J(z)$.
+For $D=x\,d/dx$, the recurrence used is
+
+$
+(D-d)P_d=(D+d-1)P_{d-2},\qquad P_d(1)=P_{d-2}(1)=1.
+$
+
+To check the input from Rodrigues, the coefficient at $k=d-2j$ is
+$(-1)^j (2d-2j)!/[2^d j!(d-j)!k!]$. For $j\ge1$ its ratio to the
+coefficient at the same power in $P_{d-2}$ is $-(2d-2j-1)/(2j)$,
+as required. The leading term vanishes under $D-d$. Start from $1,x$.
+For $\operatorname{Re}z>d+1$ all denominators at both arguments are nonzero.
+
+Lean proves that each such step multiplies the symbol by
+$(s+1-d)/(s+d)$ in cross-multiplied form and that on any such chain
+$(1-C_p(s))(1-C_p(-1-s))=1$. The derivation of the coefficient input
+above and the identification with the Laplace transforms are written.
+The Lean proof uses only Std and works over a field with the indicated
+nonvanishing conditions.
+
 For $x\ge1$, the Taylor coefficients of $P_\ell$ at one are nonnegative
 by Rodrigues' formula. The Laplace integral for Legendre polynomials gives
 $P_L(x)\le\exp(L\operatorname{arcosh}x)$ and the Taylor coefficients
