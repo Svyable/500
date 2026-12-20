@@ -1,0 +1,47 @@
+name: Condorcet equality
+on:
+  pull_request:
+    paths: ['novel/condorcet-rigidity/**', '.github/workflows/condorcet-equality.yml']
+  push:
+    branches: [research/condorcet-equality]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d078c6f6318238da14af059086f6d027ff064fc8
+          path: isolated
+          persist-credentials: false
+      - name: Check exact heads and independent scores
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          git -C isolated rev-parse HEAD
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          test "$(git -C isolated rev-parse HEAD)" = "d078c6f6318238da14af059086f6d027ff064fc8"
+          cmp novel/condorcet-rigidity/Rigidity.lean isolated/Solution.lean
+          cmp novel/condorcet-rigidity/audit.py isolated/audit.py
+          python3 novel/condorcet-rigidity/audit.py
+      - name: Compare and replay the pinned Palomar project
+        working-directory: isolated
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y bubblewrap
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          lake build
+          prefix=$(lean --print-prefix)
+          jq --arg p "$prefix/bin" 'del(.enable_nanoda) | .external_kernels={"nanoda":[($p + "/nanoda_bin")],"con-ron":[($p + "/con-ron")]}' comparator.json > "$RUNNER_TEMP/kernels.json"
+          lake comparator --config "$RUNNER_TEMP/kernels.json"
+          printf 'import Solution\n#print axioms Rigidity.pair_bound\n#print axioms Rigidity.guarantee\n#print axioms Rigidity.equality\n' > "$RUNNER_TEMP/Check.lean"
+          lake env lean "$RUNNER_TEMP/Check.lean" | tee "$RUNNER_TEMP/axioms"
+          test "$(grep -Ec "depends on axioms: \\[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\\]$" "$RUNNER_TEMP/axioms")" = 3
