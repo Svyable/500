@@ -1,0 +1,33 @@
+name: verify-469
+on:
+  push:
+    paths:
+      - "novel/469-inverse-backscattering/**"
+      - ".github/workflows/verify-469.yml"
+  pull_request:
+    paths:
+      - "novel/469-inverse-backscattering/**"
+      - ".github/workflows/verify-469.yml"
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.36.0
+      - name: Fetch pinned Mathlib cache
+        working-directory: novel/469-inverse-backscattering
+        run: |
+          lake update
+          lake exe cache get
+      - name: Compile and audit
+        working-directory: novel/469-inverse-backscattering
+        run: |
+          if grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom[[:space:]]' CriticalShell.lean; then
+            exit 1
+          fi
+          lake env lean -DwarningAsError=true CriticalShell.lean | tee lean-audit.log
+          test "$(grep -c 'depends on axioms: \[propext, Classical.choice, Quot.sound\]' lean-audit.log)" -eq 6

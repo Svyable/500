@@ -89,6 +89,80 @@ Take n sufficiently large that Cπ b_n<1. Then H_n=0, hence p
 vanishes on the entire outer shell, contradicting the definition of R.
 This proves the stated restricted uniqueness result.
 
+## Abel-averaged criterion
+
+The pointwise shell hypothesis can be weakened. Define, for
+\(R-\delta<\tau<R\),
+\[
+  \mathcal A_G(\tau)
+    =\int_\tau^R \frac{G(r)}{\sqrt{r-\tau}}\,dr,\qquad
+  \mathcal A_F(\tau)
+    =\int_\tau^R
+      \frac{F(r)}{\sqrt{(R-r)(r-\tau)}}\,dr .
+\]
+The same proof only uses the bound
+\[
+  \mathcal A_G(\tau)\le K\,\mathcal A_F(\tau)
+  \quad\text{for every }R-\delta<\tau<R.
+\]
+Indeed, the differentiated Radon estimate and the equal-data Volterra
+identity give
+\[
+ F(\tau)\le C_0\int_\tau^R F(r)\,dr+C_1\mathcal A_G(\tau).
+\]
+The first term has monomial coefficient
+\(\delta/(n+1)\). The second has coefficient
+\(K B(n+\tfrac12,\tfrac12)\). Both tend to zero with \(n\), so
+support-boundary flatness forces \(F=0\) on the shell.
+
+This is genuinely weaker than pointwise critical angular control. It
+allows arbitrarily large pointwise spikes in \(G/F\), provided their
+Abel averages remain controlled. Consequently, any nonzero equal-data
+pair would have to violate every such averaged estimate on every outer
+shell. More explicitly, for every \(\delta>0\) and \(K<\infty\), there
+would be some \(\tau\in(R-\delta,R)\) for which
+\(\mathcal A_G(\tau)>K\mathcal A_F(\tau)\).
+
+## Angular-jet hierarchy and the remaining wall
+
+Let \(L_{ij}^{\omega}\) be a rotation generator acting on the direction
+\(\omega\), and let \(\Omega_{ij}\) be the matching spatial rotation
+generator. Rotation covariance of the Radon transform gives
+\[
+  L_{ij}^{\omega}P_p(\tau,\omega)=P_{\Omega_{ij}p}(\tau,\omega)
+\]
+up to the sign fixed by the rotation convention. Differentiating the
+equal-data identity therefore produces
+\[
+  P_{\Omega p}=K_0(\Omega p)+K_1(p),
+\]
+where \(K_0\) is the original weighted Volterra plane operator and
+\(K_1\) has a smooth kernel obtained by a simultaneous angular
+derivative of \(k\). Repeating this gives a triangular system
+\[
+  P_{\Omega^m p}
+   =K_0(\Omega^m p)+\sum_{j<m}K_{m,j}(\Omega^j p).
+\]
+
+This hierarchy records all angular consequences of equal data, but its
+kernel constants involve angular derivatives of \(k\) of increasing
+order. For arbitrary \(C_c^\infty\) potentials there is no uniform
+growth bound across that order. Smooth compact support supplies
+flatness in the radial distance to the boundary, while allowing
+arbitrarily rapid angular-frequency growth there. Thus the hierarchy
+does not currently imply the Abel-averaged criterion.
+
+The first verdict-changing missing implication is now exact:
+
+> Prove that the triangular equal-data hierarchy bounds
+> \(\mathcal A_G/\mathcal A_F\) on some outer shell, or construct two
+> distinct real smooth compactly supported potentials satisfying the
+> hierarchy and having identical backscattering data.
+
+No known counterexample supplies the second alternative. The scalar
+supercritical profiles below only show that radial flatness by itself
+cannot prove the first.
+
 ## Strictness and sharpness of the scalar approach
 
 The shell hypothesis is strictly weaker than uniform angular control.
@@ -121,7 +195,10 @@ CriticalShell.lean proves:
   small coefficients;
 - collapse of a bounded nonnegative normalized profile under a
   strict envelope contraction;
-- the combined weighted flatness/envelope implication.
+- the combined weighted flatness/envelope implication;
+- simultaneous contraction of the regular Volterra coefficient
+  \(A/(n+1)\) and the critical Abel coefficient \(K b_n\);
+- scalar closure for the audited two-term transfer estimate.
 
 The integral substitution, beta integral identity, sphere estimates,
 wave/Radon identity and their connection to the exact target remain
@@ -140,3 +217,4 @@ imports. Run `lake env lean CriticalShell.lean` in a Mathlib project.
 The four printed axiom sets contain only propext, Classical.choice,
 Quot.sound. No full scattering formalization, comparator, independent
 kernel replay, or exact-head repository CI claim is made.
+
