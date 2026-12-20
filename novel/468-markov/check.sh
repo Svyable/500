@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-if grep -Enw 'sorry|admit|axiom|native_decide|unsafe' Markov.lean Norm.lean Coupled.lean Cross.lean Realize.lean Slope.lean First.lean Gap.lean Glue.lean Decode.lean Reverse.lean Audit.lean; then exit 1; fi
+if grep -Enw 'sorry|admit|axiom|native_decide|unsafe' Markov.lean Norm.lean Coupled.lean Cross.lean Realize.lean Slope.lean First.lean Gap.lean Glue.lean Decode.lean Reverse.lean Mixed.lean Audit.lean; then exit 1; fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export LEAN_PATH="$tmp"
@@ -16,6 +16,7 @@ lean -DwarningAsError=true -o "$tmp/Gap.olean" Gap.lean
 lean -DwarningAsError=true -o "$tmp/Glue.olean" Glue.lean
 lean -DwarningAsError=true -o "$tmp/Decode.olean" Decode.lean
 lean -DwarningAsError=true -o "$tmp/Reverse.olean" Reverse.lean
+lean -DwarningAsError=true -o "$tmp/Mixed.olean" Mixed.lean
 lean -DwarningAsError=true -o "$tmp/Audit.olean" Audit.lean | tee "$tmp/log"
 decls=(
   Markov.unique Markov.unique_scaled instanceFive
@@ -33,6 +34,8 @@ decls=(
   Markov.mate_exact Markov.reverse_exact Markov.seedOfTest Markov.scan_iff_paired
   Markov.scan_iff_collision Markov.scan_iff_two_pass Markov.chain_impossible
   Markov.no_chain_link Markov.norms_without_link Markov.reject41693
+  Markov.assembleExact Markov.link_mixed Markov.mixed_quotients Markov.unique_sign
+  Markov.crossed_rejected Markov.packet_iff_collision Markov.packet_iff_scan Markov.link_separation
 )
 grep -Fxq "'diagonal_control' depends on axioms: [propext]" "$tmp/log"
 for decl in "${decls[@]}"; do
@@ -49,6 +52,7 @@ leanchecker -v Gap
 leanchecker -v Glue
 leanchecker -v Decode
 leanchecker -v Reverse
+leanchecker -v Mixed
 leanchecker -v Audit
 printf '%s\n' 'import Audit' 'example {a b : Nat} (h : Markov.Triple a b 13782649) : b = 135138 := (instanceFive h).2' > "$tmp/Bad.lean"
 if lean "$tmp/Bad.lean" > "$tmp/badlog" 2>&1; then exit 1; fi
@@ -82,3 +86,7 @@ sed 's/r\*r-64\*B\*B/r*r-63*B*B/' Reverse.lean > "$tmp/Bad.lean"
 if lean "$tmp/Bad.lean" > "$tmp/badlog" 2>&1; then exit 1; fi
 grep -Eqi 'unsolved goals|rewrite.*failed|simp argument is unused' "$tmp/badlog"
 echo "Corrupted reverse discriminant rejected."
+sed 's/3\*m+2 ∣ m\*m+(u-v)\*(w-z)/3*m+2 ∣ m*m+(u-v)*(z-w)/' Mixed.lean > "$tmp/Bad.lean"
+if lean "$tmp/Bad.lean" > "$tmp/badlog" 2>&1; then exit 1; fi
+grep -Eqi 'rewrite.*failed|type mismatch' "$tmp/badlog"
+echo "Duplicated companion sign rejected."

@@ -4,6 +4,7 @@ import Gap
 import Glue
 import Decode
 import Reverse
+import Mixed
 
 open Markov
 
@@ -348,3 +349,18 @@ example {m : Nat} (hm : 2 ≤ m) :
 #print axioms Markov.no_chain_link
 #print axioms Markov.norms_without_link
 #print axioms Markov.reject41693
+
+example {m : Nat} (hm : 2 ≤ m) :
+    Packet m ↔ ∃ a b c d : Nat,
+      (0 < a ∧ a ≤ b ∧ b ≤ m ∧ a*a+b*b+m*m=3*m*a*b) ∧
+      (0 < c ∧ c ≤ d ∧ d ≤ m ∧ c*c+d*d+m*m=3*m*c*d) ∧
+      ¬(a=c ∧ b=d) := packet_iff_collision hm
+
+#print axioms Markov.assembleExact
+#print axioms Markov.link_mixed
+#print axioms Markov.mixed_quotients
+#print axioms Markov.unique_sign
+#print axioms Markov.crossed_rejected
+#print axioms Markov.packet_iff_collision
+#print axioms Markov.packet_iff_scan
+#print axioms Markov.link_separation
