@@ -50,6 +50,20 @@ For n ≥ 1, p ≥ 1 and k ≥ 2p−1, every vertex of the spider with p legs
 of length 2n and k legs of length n can receive zero. Both multiplicities
 can grow without bound. For p = k = 1 the same proof gives a path.
 
+[Turn.lean](Turn.lean) proves **Patterson.allBelowDouble**.
+For k ≥ 2 legs of length n and one leg of positive length a ≠ n,
+the entire range a < 2n works. The doubled case above gives equality too.
+
+The construction adapts the skipped odd entry from [PR #266](https://github.com/Svyable/500/pull/266).
+Write n = 4q+r. Omit q+1 on the odd strand of the descending block.
+The next path has length 2q+(n mod 2). Its initial deficit is 1 for
+r = 0, 1 and 0 for r = 2, 3. Its final deficit is q minus its initial
+deficit. Thus the hub edge fills the missing sum and returning the
+omitted entry produces sum n. A prescribed tail completes the path.
+The endpoint pair starting at 1 follows by prepending four vertices
+at a time to four small paths. The argument applies for n ≥ 9.
+An explicit path covers n = 8 and the preceding result covers n ≤ 7.
+
 [Return.lean](Return.lean) proves **Patterson.belowDoubleReturn**.
 For k ≥ 2 equal legs of length n and one positive leg of length a ≠ n,
 every target works for a < 2n whenever n ≡ 2 mod 4 or n ≤ 7.
