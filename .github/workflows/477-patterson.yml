@@ -1,5 +1,7 @@
 name: Atlas 477 Patterson spiders
 on:
+  push:
+    branches: ['lean/477-reflected-pairing']
   pull_request:
     paths:
       - 'novel/477-patterson/**'
