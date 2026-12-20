@@ -66,9 +66,7 @@ theorem indexInj {a p n K x y : Nat} {mode} (hn : 0<n)
         simp only [coord,↓reduceIte] at same
         repeat' split at same
         all_goals omega
-      by_cases l : d=0
-      · simp [l,z.mp l]
-      simp [l,mt z.mpr l]
+      cases d <;> cases e <;> first | rfl | omega | simp
   rw [align] at h
   have := crossInj h
   subst v
@@ -90,7 +88,7 @@ theorem carry {a p k n c r : Nat} {g f : Lab} (hn : 0<n) (root : f 0=r) (s : c+1
   have prev (j) (hj : j+1<n) :
       index false a p n (a+1+u*n+(j+1)-1) =
         a+1+crossSlot false p u*n+coord false p n u j := by
-    rw [show a+1+u*n+(j+1)-1=a+1+u*n+j by omega,indexEq (by omega : j<n)]
+    rw [show a+1+u*n+(j+1)-1=a+1+u*n+j by omega,indexEq (by omega : j<n), Bool.false_and]
   simp only [edge,weight]
   rw [indexEq hd,indexEq hd,branch (smallCoord p u true hd)]
   by_cases b : back p u
@@ -103,7 +101,8 @@ theorem carry {a p k n c r : Nat} {g f : Lab} (hn : 0<n) (root : f 0=r) (s : c+1
         rw [Nat.one_mul] at this; omega
       have bf : ¬back p (u-1) := by unfold back at *; omega
       rw [last,indexEq (by omega : n-1<n)]
-      simp [coord,b,bf]
+      simp only [Nat.sub_zero,coord,b,bf,↓reduceIte,Bool.false_eq_true,
+        Bool.false_and,Bool.true_and,show ((0:Nat)==0)=true by rfl]
       unfold F
       rw [atNode (by omega : n-1<n),atNode (by omega : n-1<n),atNode hn,
         show n-1+1=n by omega]
