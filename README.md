@@ -5,6 +5,12 @@ vertex there exists a graceful labeling putting zero there. This holds when
 p ≥ 1, p ≤ 4^t and k ≥ p+t. It also holds for equal p and k in the sequence
 1, 3, 11, 43, … obtained by multiplying by four and subtracting one.
 
+More strongly, for every t ≥ 0 there is a single k ≥ 1 such that k+t
+doubled and k short legs work for **every** positive n. One can take
+k₀ = 1 and kₜ₊₁ = 4kₜ+2t−1. The first nontrivial pairs are (4,3),
+(15,13), and (58,55). At each step the available block count transforms
+by K ↦ 4K+2, so the capacity increases from C(K) to K+1+C(K).
+
 Read [Challenge.lean](Challenge.lean) first. The positive vertex indices
 enumerate the edges by their child endpoint. The q+1 vertex labels inject
 into 0,…,q. The q absolute differences are positive and distinct, so they
@@ -27,7 +33,7 @@ replaces p by 4p−1 and preserves the sufficient test.
 ## Provenance and scope
 
 The source proof is [Svyable/500 #256](https://github.com/Svyable/500/pull/256).
-This isolated project ports the relevant modules and derives the two claims
+This isolated project ports the relevant modules and derives the three claims
 from an independently readable definition. See [formalization.yaml](formalization.yaml)
 for attribution and [audit](AUDIT.md) for the novelty search.
 

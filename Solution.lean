@@ -63,4 +63,13 @@ theorem balanced (n t : Nat) (hn : 0<n) :
   rw [sizeEq]
   exact ⟨(Patterson.balancedFit t).1, liftLabels _ (Patterson.allDoubledBalanced n t hn)⟩
 
+/-- For every prescribed excess t of doubled legs, one choice of
+multiplicities works simultaneously for every positive base length. -/
+theorem surplus (t : Nat) :
+    ∃ k : Nat, 0<k ∧ 2*(k+t)+(k-1)<4^(t+1) ∧
+      ∀ n : Nat, 0<n → rotates (List.replicate (k+t) (2*n) ++ List.replicate k n) := by
+  obtain ⟨pos,small,_⟩ := Patterson.surplusFit t
+  exact ⟨Patterson.shorts t,pos,small,fun n hn =>
+    liftLabels _ (Patterson.allDoubledSurplus n t hn)⟩
+
 end SpiderResult

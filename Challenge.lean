@@ -47,4 +47,11 @@ theorem logarithmic (n p k t : Nat) (hn : 0<n) (hp : 1≤p)
 theorem balanced (n t : Nat) (hn : 0<n) :
     t+1 ≤ sizes t ∧ rotates (List.replicate (sizes t) (2*n) ++ List.replicate (sizes t) n) := by sorry
 
+/-- For every prescribed excess t of doubled legs, one choice of
+multiplicities works simultaneously for every positive base length. -/
+theorem surplus (t : Nat) :
+    ∃ k : Nat, 0<k ∧ 2*(k+t)+(k-1)<4^(t+1) ∧
+      ∀ n : Nat, 0<n → rotates (List.replicate (k+t) (2*n) ++ List.replicate k n) := by
+  sorry
+
 end SpiderResult

@@ -1,2 +1,2 @@
 module
-public import Spider.AllDoubled
+public import Spider.Frontier
