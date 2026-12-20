@@ -184,6 +184,18 @@ At every order Lean also proves
 \[
   P(\Omega^n p)=D^n(Kp).
 \]
+It now expands the right side at every order as well. With
+\(\delta K=DK-K\Omega\), define
+\[
+ E_0(K,x)=Kx,\qquad
+ E_{n+1}(K,x)=E_n(K,\Omega x)+E_n(\delta K,x).
+\]
+Lean proves \(D^n(Kx)=E_n(K,x)\) and hence
+\[
+  P(\Omega^n p)=E_n(K,p).
+\]
+This is the exact noncommutative product rule, with all lower-order
+iterated defects present.
 The same file contains an exact abstract countermodel. Taking
 \(P=K=I\) and \(D=\Omega\) satisfies equal data, covariance, zero
 defect, and every raw jet identity for any prescribed nonzero element.
@@ -196,6 +208,30 @@ the scattering kernel, such as a sign, coercivity, decay, or a
 cross-direction compatibility condition.
 
 ## Analytic-transfer re-audit
+
+A further calculation identifies those defects for the actual kernel.
+Rakesh--Uhlmann give
+\[
+ k=(u_1+u_2)(x,2\tau-x\!\cdot\!\omega,\omega)
+   +\int_{x\cdot\omega}^{2\tau-x\cdot\omega}
+       u_1(x,s,\omega)u_2(x,2\tau-s,\omega)\,ds.
+\]
+For the simultaneous rotation
+\(\mathcal R=\Omega^x+L^\omega\), the characteristic
+\(t-x\cdot\omega\) is invariant. Since rotations commute with the
+free wave operator,
+\[
+  (\partial_t^2-\Delta+q)(\mathcal R u_q)
+    =-(\Omega q)u_q.
+\]
+Consequently the first kernel defect contains angular derivatives of
+the fixed backgrounds \(q_1,q_2\), but no new highest angular
+derivative of \(p\). Iteration is triangular: the order-\(n\)
+defects use background derivatives through order \(n\) and lower
+angular jets of \(p\). This is favorable at each fixed order, but
+arbitrary \(C_c^\infty\) backgrounds provide no uniform growth
+bound for those constants. An analytic or quantified Gevrey bound
+would control them, while the exact target assumes smoothness only.
 
 The transfer from equal data to the critical Abel inequality was
 rechecked against Proposition 1 and equations (31)--(38) of
@@ -265,6 +301,7 @@ JetHierarchy.lean proves:
 - the first angular-jet identity;
 - the second angular-jet identity with the exact coefficient two;
 - the raw angular-jet identity at every order;
+- the complete recursive defect expansion at every order;
 - an all-order identity-operator countermodel at any prescribed
   nonzero element, showing that hierarchy algebra plus principal
   injectivity supplies no angular coercivity.
@@ -283,7 +320,7 @@ operator, not a generic arbitrary weighted Radon transform.
 
 Lean 4.36.0 (611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9), Mathlib cached
 imports. Run `lake env lean CriticalShell.lean` in a Mathlib project.
-The eleven printed axiom sets contain only propext, Classical.choice,
+The twelve printed axiom sets contain only propext, Classical.choice,
 Quot.sound. No full scattering formalization or comparator claim is
 made.
 

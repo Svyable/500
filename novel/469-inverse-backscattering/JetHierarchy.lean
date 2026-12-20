@@ -23,10 +23,44 @@ def homIterate {Z : Type*} [AddCommGroup Z] (T : Z →+ Z) : ℕ → Z → Z
 def defect (D : Y →+ Y) (Ω : X →+ X) (K : X →+ Y) : X →+ Y :=
   D.comp K - K.comp Ω
 
+/-- Recursive all-order expansion. At each derivative, either the generator
+    passes through to the argument or produces one additional defect. -/
+def defectExpansion (D : Y →+ Y) (Ω : X →+ X) :
+    ℕ → (X →+ Y) → X → Y
+  | 0, K, x => K x
+  | n + 1, K, x =>
+      defectExpansion D Ω n K (Ω x) +
+        defectExpansion D Ω n (defect D Ω K) x
+
 theorem apply_eq_principal_add_defect
     (D : Y →+ Y) (Ω : X →+ X) (K : X →+ Y) (x : X) :
     D (K x) = K (Ω x) + defect D Ω K x := by
   simp [defect]
+
+/-- Applying the data generator to an order-`n` expansion produces the
+    order-`n+1` expansion. -/
+theorem map_defectExpansion
+    (D : Y →+ Y) (Ω : X →+ X) (n : ℕ) (K : X →+ Y) (x : X) :
+    D (defectExpansion D Ω n K x) =
+      defectExpansion D Ω (n + 1) K x := by
+  induction n generalizing K x with
+  | zero =>
+      exact apply_eq_principal_add_defect D Ω K x
+  | succ n ih =>
+      simp only [defectExpansion, map_add]
+      rw [ih, ih]
+      rfl
+
+/-- Iterating the data generator is exactly the recursively expanded defect
+    hierarchy. This is the all-order noncommutative product rule. -/
+theorem homIterate_apply_eq_defectExpansion
+    (D : Y →+ Y) (Ω : X →+ X) (n : ℕ) (K : X →+ Y) (x : X) :
+    homIterate D n (K x) = defectExpansion D Ω n K x := by
+  induction n with
+  | zero =>
+      rfl
+  | succ n ih =>
+      rw [homIterate_succ, ih, map_defectExpansion]
 
 /-- The first differentiated equal-data identity. -/
 theorem first_jet
@@ -97,6 +131,18 @@ theorem nth_jet
         _ = D (homIterate D n (K p)) := congrArg D ih
         _ = homIterate D (n + 1) (K p) := rfl
 
+/-- Complete expanded hierarchy. Unlike `nth_jet`, this displays every
+    lower-order commutator generated before order `n`. -/
+theorem nth_jet_expanded
+    (D : Y →+ Y) (Ω : X →+ X) (P K : X →+ Y) (p : X)
+    (hcov : D.comp P = P.comp Ω) (heq : P p = K p) (n : ℕ) :
+    P (homIterate Ω n p) = defectExpansion D Ω n K p := by
+  calc
+    P (homIterate Ω n p) = homIterate D n (K p) :=
+      nth_jet D Ω P K p hcov heq n
+    _ = defectExpansion D Ω n K p :=
+      homIterate_apply_eq_defectExpansion D Ω n K p
+
 /-- Exact abstract countermodel: taking data and potential operators both
     equal to the identity makes every element an equal-data solution, while
     an arbitrary generator still satisfies covariance and has zero defect.
@@ -131,6 +177,7 @@ theorem identity_model_all_jets
 #print axioms first_jet
 #print axioms second_jet
 #print axioms nth_jet
+#print axioms nth_jet_expanded
 #print axioms identity_model
 #print axioms identity_model_all_jets
 

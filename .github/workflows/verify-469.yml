@@ -32,7 +32,7 @@ jobs:
           fi
           lake env lean -DwarningAsError=true CriticalShell.lean | tee lean-audit.log
           lake env lean -DwarningAsError=true JetHierarchy.lean | tee -a lean-audit.log
-          test "$(grep -c 'depends on axioms:' lean-audit.log)" -eq 11
+          test "$(grep -c 'depends on axioms:' lean-audit.log)" -eq 12
           if grep 'depends on axioms:' lean-audit.log |
               grep -Ev 'depends on axioms: \[((propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*)?\]$'; then
             exit 1
