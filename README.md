@@ -42,6 +42,6 @@ Constant graphs belong to both families. Every graph in the first row admits per
 
 The two principal statements are Grid.lattice_counterexample, which explicitly identifies the six tiles, and Grid.classify, which uses the very same tile function. Both are in the Atlas426.Newman namespace. Grid.count and Grid.counterexample record the numerical comparison and the existential form. SixTiles.obstruction restates it with addition bijections on pairs and all proper subfamilies.
 
-The five statement placeholders in Challenge are the independent Comparator specification. Solution imports only Mathlib and proves all five results without admissions. Run `lake exe cache get` and `bash verify.sh` with Lean 4.36.0. The standalone audit checks eight axiom reports and kernel replay. The separate full Palomar preflight uses comparator.json.
+The five statement placeholders in Challenge are the independent Comparator specification. Solution imports only Mathlib and proves all five results without admissions. Run `lake exe cache get` and `bash verify.sh` with Lean 4.36.0. The standalone audit checks eight axiom reports and kernel replay. The separate full Palomar preflight uses comparator-six-tiles.json.
 
 This combines [the original obstruction](https://github.com/Svyable/500/pull/169) and [the classification](https://github.com/Svyable/500/pull/254). It asserts neither an optimal Helly number nor an unrestricted classification without the period assumption. Developed with substantial AI assistance. See [provenance](formalization.yaml).
