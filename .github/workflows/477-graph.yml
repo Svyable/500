@@ -1,0 +1,22 @@
+name: Spider SimpleGraph
+on:
+  push:
+    paths: ['novel/477-graph/**', '.github/workflows/477-graph.yml', 'novel/477-patterson/**', 'novel/477-mixed/**', 'novel/477-rofa/**']
+  pull_request:
+    paths: ['novel/477-graph/**', '.github/workflows/477-graph.yml']
+permissions:
+  contents: read
+jobs:
+  translate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+      - run: |
+          curl -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          bash novel/477-graph/check.sh
