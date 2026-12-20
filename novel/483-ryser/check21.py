@@ -5,7 +5,7 @@ import re
 
 
 def main():
-    text = Path(__file__).with_name("TwentyOne.lean").read_text().split("def goal21")[0]
+    text = Path(__file__).with_name("TwentyOneCore.lean").read_text().split("def goal21")[0]
     square = [list(map(int, row.split(","))) for row in re.findall(r"#v\[([\d,]+)\]", text)]
     rows = range(21)
     assert len(square) == 21

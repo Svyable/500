@@ -493,7 +493,7 @@ destinations. The example below tests the next possible even budget.
 
 ### Eight swaps are necessary at order 21
 
-In `TwentyOne.lean` use the displayed square, start at the identity and request
+In `TwentyOneCore.lean` use the displayed square, start at the identity and request
 columns 1,2,0 in the first three rows, leaving the rest fixed. Both endpoints
 miss only 20. Every intermediate order must have at most two holes.
 
@@ -504,7 +504,7 @@ identity the bit is clear. On the ball from the goal it is set. The check
 uses unordered swaps and a single identity for padding. Only a last swap
 touching the three rows can change the bit.
 
-A path of length at most six would have a midpoint in both balls. Seven
+A path of length at most six would have a midpoint in both balls. `TwentyOne.lean` verifies each row of the cut in the kernel. Seven
 proper swaps have odd parity, whereas the requested rotation is even.
 Eight swaps suffice, in zero-based row indices, as follows.
 
