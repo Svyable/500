@@ -1,0 +1,17 @@
+name: Six tiles Lean audit
+on:
+  push:
+    branches: [palomar/six-tiles-3990]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: lake exe cache get $(awk '/^public import / {print $3}' Solution.lean)
+      - run: bash verify.sh
