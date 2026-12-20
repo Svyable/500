@@ -210,7 +210,7 @@ lemma deletion (d e : Cell m) (h₁ : e.1 ≠ d.2) (h₂ : e.2 ≠ d.1) (hne : e
   exact congrArg (pt D e) eq
 
 
-/-- A P-periodic complement respects equality in all three CRT coordinates. -/
+/- A P-periodic complement respects equality in all three CRT coordinates. -/
 include D in
 lemma transfer {C : Set ℤ}
     (per : ∀ t : ℤ, (∀ z, z + t ∈ C ↔ z ∈ C) ↔ ((m*(q*r) : ℕ) : ℤ) ∣ t)
@@ -277,3 +277,217 @@ lemma graph {C : Set ℤ}
   · exact force D per ht hx (hh _ _) (fun _ => (hu _ _).symm) (fun _ => (hv _ _).symm)
   · exact transfer D per hx (hu _ _).symm (hv _ _).symm (hh _ _)
 
+
+def family (D : Data m q r) (S : Finset (Axis m)) :=
+  (S ×ˢ Sᶜ).image (tile D)
+
+lemma impossible (S : Finset (Axis m)) (hs : S.Nonempty) (hc : Sᶜ.Nonempty) :
+    ¬ Works (m*(q*r)) (family D S) := by
+  rintro ⟨C,ht,_,per⟩
+  obtain ⟨a,ha⟩ := hs
+  obtain ⟨b,hb⟩ := hc
+  letI : Nonempty ↥S := ⟨⟨a,ha⟩⟩
+  letI : Nonempty ↥(Sᶜ : Finset (Axis m)) := ⟨⟨b,hb⟩⟩
+  have all (i : ↥S) (j : ↥(Sᶜ : Finset (Axis m))) : Tiles (tile D (i.val,j.val)) C :=
+    ht _ (mem_image_of_mem _ (mem_product.mpr ⟨i.property,j.property⟩))
+  obtain ⟨g,hg⟩ := graph D per (all ⟨a,ha⟩ ⟨b,hb⟩)
+  let G : DilationGrid.Graph ↥S ↥(Sᶜ : Finset (Axis m)) (ZMod q) (ZMod r) :=
+    ⟨fun u v i => (readAt i.val (g u v)).val, fun u v j => (readAt j.val (g u v)).val⟩
+  have inj {u w : ZMod q} {v z : ZMod r}
+      (h : (G.row u v,G.col u v) = (G.row w z,G.col w z)) : g u v = g w z := by
+    apply read_ext
+    intro i
+    letI : NeZero (i.val ^ m.factorization i.val) := ⟨by have := power_gt i; omega⟩
+    apply ZMod.val_injective _
+    by_cases hi : i ∈ S
+    · exact congrFun (congrArg Prod.fst h) ⟨i,hi⟩
+    · exact congrFun (congrArg Prod.snd h) ⟨i,mem_compl.mpr hi⟩
+  have sep : ∀ i j, DilationGrid.Separates G i j := by
+    intro i j u v w z ne
+    by_contra bad
+    obtain ⟨x,xm,xq,xr⟩ := lift3 D (g u v) u v
+    obtain ⟨y,ym,yq,yr⟩ := lift3 D (g w z) w z
+    have hx := (hg x).mpr (by rw [xm,xq,xr])
+    have hy := (hg y).mpr (by rw [ym,yq,yr])
+    have eq := force D per (all i j) hx hy (by
+      rw [xm,ym,xq,yq]
+      intro e
+      exact Classical.byContradiction fun n => bad (.inl ⟨congrArg ZMod.val e,n⟩)) (by
+      rw [xm,ym,xr,yr]
+      intro e
+      exact Classical.byContradiction fun n => bad (.inr ⟨congrArg ZMod.val e,n⟩))
+    rw [xm,ym] at eq
+    apply ne
+    apply Prod.ext
+    · exact Classical.byContradiction fun n => bad (.inl ⟨by simp [G,eq],n⟩)
+    · exact Classical.byContradiction fun n => bad (.inr ⟨by simp [G,eq],n⟩)
+  apply DilationGrid.collapse G sep
+  constructor
+  · by_contra no
+    have same (u w : ZMod q) (v : ZMod r) : g u v = g w v :=
+      inj (Classical.byContradiction fun h => no ⟨u,w,v,h⟩)
+    obtain ⟨t,tm,tq,tr⟩ := lift3 D 0 1 0
+    have p := (per t).mp (fun x => by
+      rw [hg,hg]
+      simp only [Int.cast_add,tm,tq,tr,add_zero]
+      rw [same ((x : ZMod q)+1) x])
+    letI : Fact (1 < q) := ⟨D.hq⟩
+    exact one_ne_zero (tq.symm.trans ((zero3 D t).mp p).2.1)
+  · by_contra no
+    have same (u : ZMod q) (v z : ZMod r) : g u v = g u z :=
+      inj (Classical.byContradiction fun h => no ⟨u,v,z,h⟩)
+    obtain ⟨t,tm,tq,tr⟩ := lift3 D 0 0 1
+    have p := (per t).mp (fun x => by
+      rw [hg,hg]
+      simp only [Int.cast_add,tm,tq,tr,add_zero]
+      rw [same _ ((x : ZMod r)+1) x])
+    letI : Fact (1 < r) := ⟨D.hr⟩
+    exact one_ne_zero (tr.symm.trans ((zero3 D t).mp p).2.2)
+
+include D in
+theorem rectangle (a b : ℕ) (ha : 0 < a) (hb : 0 < b)
+    (sum : a+b = m.primeFactors.card) : Minimal m (m*(q*r)) (a*b) := by
+  have card : Fintype.card (Axis m) = a+b := by rw [sum]; exact Fintype.card_coe _
+  obtain ⟨S,_,hs⟩ := exists_subset_card_eq
+    (s := (univ : Finset (Axis m))) (n := a) (by rw [card_univ,card]; omega)
+  have hc : Sᶜ.card = b := by rw [card_compl,card,hs]; omega
+  have no := impossible D S (card_pos.mp (hs.symm ▸ ha : 0 < S.card))
+    (card_pos.mp (hc.symm ▸ hb : 0 < Sᶜ.card))
+  let E := S ×ˢ Sᶜ
+  have omitOne (d : Cell m) (hd : d ∈ E) (T : Finset (Finset ℤ))
+      (hT : ∀ A ∈ T, ∃ e ∈ E, e ≠ d ∧ tile D e = A) : Works (m*(q*r)) T := by
+    have side {i j : Axis m} (hi : i ∈ S) (hj : j ∈ Sᶜ) : i ≠ j :=
+      fun h => (mem_compl.mp hj) (h ▸ hi)
+    obtain ⟨di,dj⟩ := mem_product.mp hd
+    refine ⟨witness d q r,?_,by positivity,least D d (side di dj)⟩
+    intro A hA
+    obtain ⟨e,he,ne,rfl⟩ := hT _ hA
+    obtain ⟨ei,ej⟩ := mem_product.mp he
+    exact deletion D d e (side ei dj) (side di ej).symm ne
+  refine ⟨family D S,?_,?_,?_,no⟩
+  · have inj : Set.InjOn (tile D) (↑E) := by
+      intro d hd e he eq
+      by_contra ne
+      apply no
+      apply omitOne d hd
+      intro A hA
+      obtain ⟨c,hc',rfl⟩ := mem_image.mp hA
+      by_cases h : c = d
+      · exact ⟨e,he,Ne.symm ne,eq.symm.trans (congrArg (tile D) h.symm)⟩
+      exact ⟨c,hc',h,rfl⟩
+    change (E.image (tile D)).card = _
+    rw [card_image_iff.mpr inj]
+    unfold E
+    rw [card_product,hs,hc]
+  · intro A hA
+    obtain ⟨e,_,rfl⟩ := mem_image.mp hA
+    exact size D e
+  · intro T hT
+    obtain ⟨A,hA,hn⟩ := exists_mem_notMem_of_card_lt_card (card_lt_card hT)
+    obtain ⟨d,hd,rfl⟩ := mem_image.mp hA
+    apply omitOne d hd
+    intro B hB
+    obtain ⟨e,he,rfl⟩ := mem_image.mp (hT.1 hB)
+    exact ⟨e,he,fun h => hn (h ▸ hB),rfl⟩
+
+lemma halves (w : ℕ) : (w/2)*((w+1)/2) = w*w/4 := by
+  let k := w/2
+  have h : w = k+k ∨ w = k+k+1 := by unfold k; omega
+  rcases h with h|h
+  · rw [show w/2 = k from rfl,show (w+1)/2 = k by omega,h]
+    simp only [Nat.add_mul,Nat.mul_add]
+    omega
+  · rw [show w/2 = k from rfl,show (w+1)/2 = k+1 by omega,h]
+    simp only [Nat.add_mul,Nat.mul_add,Nat.one_mul,Nat.mul_one]
+    omega
+
+include D in
+theorem balanced (hw : 2 ≤ m.primeFactors.card) :
+    Minimal m (m*(q*r)) (m.primeFactors.card*m.primeFactors.card/4) := by
+  rw [← halves]
+  exact rectangle D _ _ (by omega) (by omega) (by omega)
+
+/-- The multiplier need not be the successor of the tile size. -/
+theorem quadratic {M N : ℕ} (co : M.Coprime N) (hw : 2 ≤ M.primeFactors.card)
+    (hn : 2 ≤ N.primeFactors.card) :
+    Minimal M (M*N) (M.primeFactors.card*M.primeFactors.card/4) := by
+  have m0 : M ≠ 0 := by rintro rfl; simp at hw
+  have n0 : N ≠ 0 := by rintro rfl; simp at hn
+  letI : NeZero M := ⟨m0⟩
+  obtain ⟨p,hp⟩ := card_pos.mp (show 0 < N.primeFactors.card by omega)
+  have prime := Nat.prime_of_mem_primeFactors hp
+  let Q := p ^ N.factorization p
+  let R := N / Q
+  have eq : Q * R = N := Nat.ordProj_mul_ordCompl_eq_self N p
+  have pos := prime.factorization_pos_of_dvd n0 (Nat.dvd_of_mem_primeFactors hp)
+  have hq : 1 < Q := one_lt_pow₀ prime.one_lt pos.ne'
+  have hr : 1 < R := by
+    have h0 : R ≠ 0 := by intro h; rw [h,mul_zero] at eq; exact n0 eq.symm
+    have h1 : R ≠ 1 := by
+      intro h
+      rw [h,mul_one] at eq
+      rw [← eq] at hn
+      unfold Q at hn
+      rw [Nat.primeFactors_prime_pow pos.ne' prime,card_singleton] at hn
+      omega
+    omega
+  letI : NeZero Q := ⟨by omega⟩
+  letI : NeZero R := ⟨by omega⟩
+  have d : Data M Q R := ⟨by rw [eq]; exact co,
+    (Nat.coprime_ordCompl prime n0).pow_left _,hq,hr⟩
+  simpa only [eq] using balanced d hw
+
+theorem successor {M : ℕ} (hw : 2 ≤ M.primeFactors.card)
+    (hn : 2 ≤ (M+1).primeFactors.card) :
+    Minimal M (M*(M+1)) (M.primeFactors.card*M.primeFactors.card/4) :=
+  quadratic (Nat.coprime_self_succ M) hw hn
+
+lemma odd_support (w : ℕ) : ∃ t : ℕ, Odd t ∧ t.primeFactors.card = w := by
+  induction w with
+  | zero => exact ⟨1,odd_one,by simp⟩
+  | succ w ih =>
+    obtain ⟨t,ht,hw⟩ := ih
+    obtain ⟨p,hp,prime⟩ := Nat.exists_infinite_primes (t+3)
+    have fresh : p ∉ t.primeFactors := fun h => by have := Nat.le_of_mem_primeFactors h; omega
+    refine ⟨p*t,(prime.odd_of_ne_two (by omega)).mul ht,?_⟩
+    rw [Nat.primeFactors_mul prime.ne_zero ht.ne_zero,prime.primeFactors,
+      singleton_union,card_insert_of_notMem fresh,hw]
+
+/-- Every support size occurs, already on odd squares. -/
+theorem infinite_family (w : ℕ) (hw : 2 ≤ w) :
+    ∃ M : ℕ, M.primeFactors.card = w ∧ Minimal M (M*(M+1)) (w*w/4) := by
+  obtain ⟨t,⟨k,rfl⟩,ht⟩ := odd_support w
+  have hk : 0 < k := by
+    by_contra! h
+    have : k = 0 := by omega
+    simp [this] at ht
+    omega
+  let M := (2*k+1)^2
+  let R := 2*(k*k+k)+1
+  have hm : M.primeFactors.card = w := by unfold M; rw [Nat.primeFactors_pow _ (by decide),ht]
+  have hr : 1 < R := by unfold R; omega
+  have eq : M+1 = 2*R := by unfold M R; ring
+  letI : NeZero M := ⟨by unfold M; positivity⟩
+  letI : NeZero R := ⟨by omega⟩
+  have d : Data M 2 R := ⟨by rw [← eq]; exact Nat.coprime_self_succ _,
+    Nat.coprime_two_left.mpr ⟨_,rfl⟩,by decide,hr⟩
+  refine ⟨M,hm,?_⟩
+  rw [eq,← hm]
+  exact balanced d (by omega)
+
+theorem beats_linear (c : ℕ) :
+    ∃ M k : ℕ, Minimal M (M*(M+1)) k ∧ c*M.primeFactors.card < k := by
+  obtain ⟨M,hm,h⟩ := infinite_family (4*c+2) (by omega)
+  refine ⟨M,_,h,?_⟩
+  rw [hm]
+  have id : (4*c+2)*(4*c+2) = 4*(c*(4*c+2)) + 8*c+4 := by ring
+  rw [id]
+  omega
+
+#print axioms rectangle
+#print axioms quadratic
+#print axioms successor
+#print axioms infinite_family
+#print axioms beats_linear
+end
+end Atlas426.Newman.BoxGrid

@@ -43,3 +43,14 @@ jobs:
             lean -DwarningAsError=true -o "$f.olean" "$f.lean" | tee "$f.audit"
             "$(lean --print-prefix)/bin/leanchecker" --verbose "$f"
           done
+
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          audit = ' '.join(Path('Helly.audit').read_text().split())
+          for name in ('rectangle', 'quadratic', 'successor', 'infinite_family', 'beats_linear'):
+              target = 'Atlas426.Newman.BoxGrid.' + name
+              m = re.search(re.escape("'" + target + "' depends on axioms: [") + r'([^\]]+)\]', audit)
+              if not m or set(m[1].split(', ')) - {'propext', 'Classical.choice', 'Quot.sound'}:
+                  raise SystemExit('missing or unexpected axioms for ' + target)
+          PY
