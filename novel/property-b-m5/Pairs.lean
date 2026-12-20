@@ -1,4 +1,4 @@
-import PropertyB5
+import Block
 
 namespace ProofAtlas500.PropertyB
 
