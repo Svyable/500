@@ -1,0 +1,28 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Rigidity.pair_bound",
+    "Rigidity.equality",
+    "Rigidity.guarantee"
+  ],
+  "definition_names": [
+    "Rigidity.B",
+    "Rigidity.A",
+    "Rigidity.Matrix",
+    "Rigidity.Balanced",
+    "Rigidity.first",
+    "Rigidity.total",
+    "Rigidity.degree",
+    "Rigidity.safe",
+    "Rigidity.Attain",
+    "Rigidity.target",
+    "Rigidity.Cycle"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}
