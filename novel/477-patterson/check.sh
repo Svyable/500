@@ -13,9 +13,9 @@ build() {
 }
 for m in Alpha Positions Path Blocks; do build ../477-rofa "$m"; done
 for m in Model Obstruction Arbitrary Unequal; do build ../477-mixed "$m"; done
-for m in Insert TwoLeg Center Transfer LongSeed Longer Main Seam Pairing Fusion Relocate Doubled; do build . "$m"; done
+for m in Insert TwoLeg Center Transfer LongSeed Longer Main Seam Pairing Fusion Relocate Doubled Reserve Seeds AllDoubled Barrier Exchange; do build . "$m"; done
 lean -DwarningAsError=true --stdin <<'EOF' | tee "$work/audit"
-import Doubled
+import Exchange
 open Mixed Patterson
 example (a k n : Nat) (ha : 0<a) (hn : 0<n) (hk : 2≤k)
     (ne : a≠n) (le : a≤n+1) :
@@ -32,6 +32,21 @@ example (n p k : Nat) (hn : 3≤n) (ok : n≠4) (hp : 1≤p) (hk : 2*p≤k+1) :
     ∀ i, i≤(List.replicate p (2*n) ++ List.replicate k n).sum →
       ∃ f, Graceful (List.replicate p (2*n) ++ List.replicate k n) f ∧ f i=0 :=
   doubled n p k hn ok hp hk
+example (n p k : Nat) (hn : 0<n) (hp : 1≤p) (hk : 2*p≤k+1) :
+    ∀ i, i≤(List.replicate p (2*n) ++ List.replicate k n).sum →
+      ∃ f, Graceful (List.replicate p (2*n) ++ List.replicate k n) f ∧ f i=0 :=
+  allDoubled n p k hn hp hk
+example (xs ys : List Nat) (f : Lab) (h : Graceful xs f) (s : xs.sum=ys.sum) :
+    Graceful ys f ↔ Exchange xs ys f := exchangeIff h s
+example (f : Lab) (h : Graceful [4,2,2] f) (z : f 4=0) : ¬ Cuttable422 f :=
+  noSingleCut f h z
+example : ZeroRotatable [4,2,2] := allDoubled 2 1 2 (by decide) (by decide) (by decide)
+example : ZeroRotatable [8,4,4] := allDoubled 4 1 2 (by decide) (by decide) (by decide)
+#print axioms Patterson.reserve
+#print axioms Patterson.allDoubled
+#print axioms Patterson.exchangeIff
+#print axioms Patterson.crossed422
+#print axioms Patterson.noSingleCut
 #print axioms Patterson.belowDouble
 #print axioms Patterson.fuse
 #print axioms Patterson.doubled
@@ -42,10 +57,11 @@ example (n p k : Nat) (hn : 3≤n) (ok : n≠4) (hp : 1≤p) (hk : 2*p≤k+1) :
 #print axioms Patterson.longer
 #print axioms Patterson.oneOutlier
 EOF
-for name in insert fromPath shorter longer oneOutlier belowDouble fuse doubled; do
+for name in insert fromPath shorter longer oneOutlier belowDouble fuse doubled reserve allDoubled exchangeIff crossed422; do
   grep -Fxq "'Patterson.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$work/audit"
 done
 grep -Fxq "'Patterson.noCenterSeed' depends on axioms: [propext, Quot.sound]" "$work/audit"
+grep -Fxq "'Patterson.noSingleCut' depends on axioms: [propext, Quot.sound]" "$work/audit"
 # Induce a duplicate on the exceptional two-leg construction.
 sed 's/| 4 => 3\*m+6/| 4 => 3*m+7/' Center.lean > "$work/Bad.lean"
 if cmp -s Center.lean "$work/Bad.lean"; then exit 1; fi
@@ -58,3 +74,10 @@ if cmp -s Pairing.lean "$work/BadSlot.lean"; then exit 1; fi
 if lean --root="$work" "$work/BadSlot.lean" > "$work/slot" 2>&1; then exit 1; fi
 grep -q 'omega could not prove' "$work/slot"
 echo 'PASS rejected shifted pair'
+
+# Forget the crossed assignment. The two individual weights no longer match.
+sed 's/fun i => 14-i/fun i => i/' Exchange.lean > "$work/Uncrossed.lean"
+if cmp -s Exchange.lean "$work/Uncrossed.lean"; then exit 1; fi
+if lean --root="$work" "$work/Uncrossed.lean" > "$work/uncrossed" 2>&1; then exit 1; fi
+grep -Fxq 'is false' "$work/uncrossed"
+echo 'PASS rejected uncrossed assignment'

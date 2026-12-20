@@ -1,7 +1,7 @@
 # Patterson 5.4.4 for two leg lengths
 
-[Doubled.lean](Doubled.lean) proves **Patterson.doubled**. For n ≥ 3
-with n ≠ 4, p ≥ 1 and k ≥ 2p−1, every vertex of the spider with p legs
+[AllDoubled.lean](AllDoubled.lean) proves **Patterson.allDoubled**.
+For n ≥ 1, p ≥ 1 and k ≥ 2p−1, every vertex of the spider with p legs
 of length 2n and k legs of length n can receive zero. Both multiplicities
 can grow without bound. For p = k = 1 the same proof gives a path.
 
@@ -45,7 +45,10 @@ earlier directory. The [previous mixed result](../477-mixed/Unequal.lean)
 only prescribed zero along the distinguished leg under a < 2n with a
 path exception. A targeted search for zero-rotatable spiders with one
 different leg did not identify the exact all-vertices result above.
-No claim of mathematical or formalization priority is made.
+Rofa's [length-four result](https://arxiv.org/abs/2611.29448)
+concerns regular spiders. A targeted search for unequal lengths and
+zero-rotatability did not establish priority for the doubled family or
+the five-cut obstruction. No priority claim is made.
 
 ## Pairing ordinary legs
 
@@ -62,7 +65,48 @@ keep the pairs disjoint. The largest index is 4q−2 for q positive.
 the first edge to the join. `Relocate.lean` transports the reserved leg
 back to its requested position, including the hub case. For n = 4,
 `noCenterSeed` proves the single alpha path cannot put zero at depth
-two. This leaves other constructions open.
+two. The same obstruction occurs for a doubled leg when n = 2.
+
+### Reserving two legs
+
+[Reserve.lean](Reserve.lean) retains the actual alternating blocks after
+inserting them around an initial labeled spider. It proves that any t
+ordinary legs can be kept together with the differing leg while the
+remaining blocks are paired. The initial labels must obey the explicit
+range and weight conditions in `Outer`.
+
+For the four-edge midpoint, reserve one eight-edge and one four-edge leg.
+Read them as one path from the long tip through the hub. The hub has
+index 8 and the target has index 10. The deficit sequence in
+[Seeds.lean](Seeds.lean) is 4,3,1,2,3,5,6,4,5,1,0,0,2. The hub deficit
+5 satisfies the insertion inequality 6 < 5+4. Lean checks the path
+with the existing `Rofa.cert` and proves that the target remains zero.
+Two six-edge paths supply the first two positions for n = 2. A simple
+three-edge path handles n = 1. Reserving one long and one ordinary leg
+leaves p−1 long and k−1 ordinary legs, within the pairing bound.
+
+## What fails for individual joins
+
+[Barrier.lean](Barrier.lean) proves `noSingleCut`. For **every** graceful
+labeling of S(4,2,2) with zero at depth four on the long leg, no internal
+cut can preserve its weight when the detached piece is reversed and its
+tip attached to the hub. The possible incoming edge indices are
+2, 3, 4, 6 and 8. The kernel checks a finite implication over labels in
+0,…,8, pruning duplicate labels and differences as each vertex is added.
+
+[Exchange.lean](Exchange.lean) proves `exchangeIff` for arbitrary ordered
+leg lists of equal sum and a fixed graceful source labeling. Only indices
+where the parent changes need attention. The new labeling is graceful
+exactly when those indices can be reassigned injectively among themselves
+with matching weights. Joining several consecutive pieces in their
+original order is a special case. The theorem does not supply a source
+labeling or a reassignment for every prescribed zero.
+
+`crossed422` uses hub label 2, long leg 7,1,8,0 and four unit legs
+4,5,6,3. Joining 4 to 5 and 6 to 3 changes weights (3,1) to (1,3).
+Neither join succeeds alone. This refutes a proposed single-join
+induction and gives a successful simultaneous repair on the same target.
+It leaves Conjecture 5.4.4 open.
 
 ## One differing leg
 
@@ -101,18 +145,18 @@ two. This leaves other constructions open.
 ## Replay and counterexample search
 
 Run `./check.sh` with elan and Lean 4.36.0. It builds from source, runs
-leanchecker on all 20 modules, audits the expanded type and axioms, and
-requires both a repeated label and a shifted pairing to fail.
+leanchecker on all 25 modules, audits the expanded type and axioms, and
+rejects a repeated label, a shifted pairing and a missing weight exchange.
 
-Separately, the following finite search checked all 4,346 eligible leg
-multisets through 22 edges, totaling 58,295 target representatives.
+Separately, the following finite search checked all 5,588 eligible leg
+multisets through 23 edges, totaling 78,251 target representatives.
 Equal-length legs are interchangeable. The hub and each depth on one
 leg of every distinct length are included.
 
 ```bash
 set -eo pipefail
 g++ -std=c++17 -O3 search.cpp -o /tmp/patterson-search
-/tmp/patterson-search 22 emit | python3 verify.py 22
+/tmp/patterson-search 23 emit | python3 verify.py 23
 ```
 
 For a hub target, the search first tries label swaps with zero fixed.
