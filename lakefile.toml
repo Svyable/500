@@ -1,0 +1,10 @@
+name = "Spider"
+version = "1.0.0"
+defaultTargets = ["Solution"]
+
+[[lean_lib]]
+name = "Spider"
+[[lean_lib]]
+name = "Challenge"
+[[lean_lib]]
+name = "Solution"

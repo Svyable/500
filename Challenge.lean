@@ -1,0 +1,50 @@
+module
+public import Init
+
+/-!
+# Prescribing zero in spiders with short and doubled legs
+
+Number the hub 0, then each leg consecutively from its first vertex to its tip.
+Each positive index identifies exactly one edge, to its parent. If the total
+length is q, injectivity into 0,…,q makes the vertex labels a bijection.
+The endpoints of each edge differ, so q distinct absolute differences fill
+1,…,q. The labeling may depend on the prescribed vertex.
+-/
+
+@[expose] public section
+namespace SpiderResult
+
+/-- Balanced multiplicities, beginning with 1, 3, 11, 43. -/
+def sizes : Nat → Nat
+  | 0 => 1
+  | t+1 => 4*sizes t-1
+
+/-- The first vertex of each leg is the only one on it adjacent to the hub. -/
+def first : List Nat → Nat → Bool
+  | [], _ => false
+  | n::ns, i => if i≤n then i==1 else first ns (i-n)
+
+/-- Absolute label difference across the edge indexed by its child i. -/
+def weight (ns : List Nat) (f : Nat → Nat) (i : Nat) :=
+  let x := f (if first ns i then 0 else i-1)
+  x-f i+(f i-x)
+
+/-- Every prescribed vertex, including the hub, admits a graceful labeling
+sending it to zero on the spider with the listed leg lengths. -/
+def rotates (ns : List Nat) : Prop :=
+  ∀ d, d≤ns.sum → ∃ f : Nat → Nat,
+    ((∀ i, i≤ns.sum → f i≤ns.sum) ∧
+     (∀ i j, i≤ns.sum → j≤ns.sum → f i=f j → i=j) ∧
+     (∀ i j, 0<i → 0<j → i≤ns.sum → j≤ns.sum → weight ns f i=weight ns f j → i=j)) ∧
+    f d=0
+
+/-- A logarithmic surplus of short legs suffices. -/
+theorem logarithmic (n p k t : Nat) (hn : 0<n) (hp : 1≤p)
+    (h : p≤4^t) (hk : p+t≤k) :
+    rotates (List.replicate p (2*n) ++ List.replicate k n) := by sorry
+
+/-- Equal multiplicities suffice on an unbounded sequence. -/
+theorem balanced (n t : Nat) (hn : 0<n) :
+    t+1 ≤ sizes t ∧ rotates (List.replicate (sizes t) (2*n) ++ List.replicate (sizes t) n) := by sorry
+
+end SpiderResult
