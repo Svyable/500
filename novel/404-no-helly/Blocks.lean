@@ -223,7 +223,7 @@ theorem multiples (n k : Nat) (hn : 0 < n) :
   obtain ⟨C,E,T⟩ := D i
   have t : ∃ j : Fin (k+3), j ≠ i := by
     by_cases h : i = 0
-    · exact ⟨1,by omega⟩
+    · exact ⟨⟨1,by omega⟩,by subst i; intro e; have bad : (1 : Nat) = 0 := congrArg Fin.val e; contradiction⟩
     · exact ⟨0,Ne.symm h⟩
   obtain ⟨j,hj⟩ := t
   exact ⟨scaled n C,exactUp hm (T j hj) E,fun l hl => ascend hm (T l hl)⟩
