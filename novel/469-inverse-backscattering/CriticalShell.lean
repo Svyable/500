@@ -131,7 +131,9 @@ theorem exists_regular_add_critical_small (A K : ℝ)
     by_contra! hhalf
     have hprod_nonneg : 0 ≤ K * betaCoeff n := mul_nonneg hK hbn
     have hprod_sq : (1 / 2 : ℝ) ^ 2 ≤ (K * betaCoeff n) ^ 2 :=
-      mul_self_le_mul_self (by norm_num) hhalf
+      by
+        simpa [pow_two] using
+          (mul_self_le_mul_self (show (0 : ℝ) ≤ 1 / 2 by norm_num) hhalf)
     have hscaled := mul_lt_mul_of_pos_right hnK
       (show 0 < betaCoeff n ^ 2 by
         by_contra hzero
