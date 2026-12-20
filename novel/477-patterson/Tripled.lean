@@ -33,7 +33,10 @@ theorem tripleSeam {k n c r : Nat} {g : Seq}
     Nat.sub_self,Nat.zero_mod, Nat.zero_mul,Nat.one_mul]
   constructor
   · unfold gap
-    split <;> simp only [Nat.reduceAdd,Nat.reduceMul] <;> omega
+    have an : (3+k-1-2)*n=k*n := by rw [show 3+k-1-2=k by omega]
+    have bn : (3+k-1-0)*n=k*n+2*n := by
+      rw [show 3+k-1-0=k+2 by omega,Nat.add_mul]
+    split <;> omega
   · unfold gap; omega
 
 private def triLabel (k n : Nat) (g : Seq) (x : Nat) : Nat :=
