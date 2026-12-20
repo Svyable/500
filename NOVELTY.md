@@ -15,3 +15,11 @@
 ## Search limits
 
 Web and arXiv searches used “common tiling complements”, “simultaneous tilings”, “Helly”, “3990 3991”, “prescribed fundamental periods”, “divisor exclusion” and “aperiodic factorizations”. We looked for both the exact example and more general results that would imply it. Different terminology, nonindexed material and unpublished results may escape this check. An earlier construction forcing a trivial stabilizer for each deletion but a nontrivial one for the full family would be particularly relevant.
+
+## Classification audit
+
+The additional result is [the explicit two-family equivalence](https://github.com/Svyable/500/pull/254), restricted to complements admitting 15924090 as a period. The obstruction argument already gives the necessary graph restriction. The classification also proves sufficiency for every function satisfying either residue condition. The fixed-point proof handles each tile independently. The graph conditions can alternatively be recovered from classical difference exclusion and the full-size packing criterion, so the case for originality rests on the explicit design and its analysis, not a new general dilation principle.
+
+A second search checked the factors 3990 and 3991, the period 15924090, common periodic complements, simultaneous tilings, Hajós and Vuza factorizations, and Helly bounds. We found no earlier external statement of this example or the classification. This is provisional. In particular, the prime-power classification does not cover 3990, and individual least-attainable-period algorithms do not by themselves classify the simultaneous complements.
+
+The same project also has [a three-tile construction](https://github.com/Svyable/500/pull/255) and [an unbounded construction](https://github.com/Svyable/500/pull/258) at tile cardinality six with other prescribed periods. In those results six is the number of points per tile. Here six is the number of tiles, the period is fixed by the cardinality through m(m+1), and the result classifies all simultaneous P-periodic complements of the explicit grid. These are separate submissions in scope. This package claims neither the smallest counterexample nor an external open-problem resolution.

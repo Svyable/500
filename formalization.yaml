@@ -1,11 +1,13 @@
 version: "v0.4"
 project:
-  name: "Any five, but never all six"
+  name: "Six tiles and the classification of their common periodic complements"
   description: >-
-    Six distinct integer tiles of size 3990 have no common complement of
-    least period 3990 times 3991, though every subfamily of at most five
-    has one. This disproves the distinct-prime Helly bound at this
-    prescribed least period.
+    Six explicit integer tiles of size 3990 share a lattice complement.
+    Every proper subfamily admits a common complement of least period
+    15924090, while the full family does not. We classify all common
+    complements admitting that ordinary period as two families of residue
+    graphs, with input moduli 13 and 307. This disproves the proposed
+    distinct-prime Helly bound at prescribed least period m(m+1).
   authors: ["Sven Hardy Benson"]
   responsible_maintainers: ["Sven Hardy Benson"]
   license: "Apache-2.0"
@@ -14,20 +16,20 @@ classification:
   arxiv: ["math.CO", "math.NT"]
   msc2020: ["05B45", "11B13"]
 sources:
-  - title: "Six-tile grid obstruction"
-    id: "https://github.com/Svyable/500/blob/edebc7129394d315dbde57d77e556dcd4b6b25da/novel/426-period-spectrum/Grid.lean"
+  - title: "Six-tile grid obstruction and classification"
+    id: "https://github.com/Svyable/500/blob/14dd4864748ed371ccefef3cebedee18091d91c1/novel/426-period-spectrum/Grid.lean"
     relationship: "adapts"
     note: "Earlier proof by the same project. This package separates statement and proof."
   - title: "Coprime dilation for integer tilings"
-    id: "https://github.com/Svyable/500/blob/edebc7129394d315dbde57d77e556dcd4b6b25da/novel/426-period-spectrum/Dilation.lean"
+    id: "https://github.com/Svyable/500/blob/14dd4864748ed371ccefef3cebedee18091d91c1/novel/426-period-spectrum/Dilation.lean"
     relationship: "adapts"
     note: "The needed shift and dilation lemmas are included in Solution."
 related_formalizations:
-  - id: "https://github.com/Svyable/500/blob/edebc7129394d315dbde57d77e556dcd4b6b25da/novel/426-period-spectrum/Grid.lean"
+  - id: "https://github.com/Svyable/500/blob/14dd4864748ed371ccefef3cebedee18091d91c1/novel/426-period-spectrum/Grid.lean"
     relationship: "adapts"
-    note: "Same counterexample as in the parent project."
+    note: "Same construction and classification, with the grid named in the obstruction."
 status:
-  scope: "Six-tile lower bound only. No assertion of optimality or priority."
+  scope: "Six-tile lower bound and classification for complements having the specified ordinary period. No assertion of optimality or priority."
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: []
@@ -42,11 +44,13 @@ automation:
   notes: "AI assisted the construction, proof, verification, exposition and packaging."
 review:
   status: "agent-reviewed"
-  notes: "No independent review claimed. Two statement placeholders in Challenge only."
+  notes: "No independent review claimed. Five statement placeholders in Challenge only."
 fidelity:
-  divergences: "The book proof works in a finite product. Lean proves the same statement over integers using explicit representatives and exact period groups."
+  divergences: "The book proof presents the obstruction in a finite product. The README adds the converse. Lean proves both over integers using explicit representatives."
 alignment:
-  namespace: "Atlas426.Newman.Grid"
   statements:
     - {source: "Number of prime divisors", lean: "Atlas426.Newman.Grid.count", module: "Challenge", status: "proved"}
     - {source: "Six-tile theorem", lean: "Atlas426.Newman.Grid.counterexample", module: "Challenge", status: "proved"}
+    - {source: "Explicit lattice obstruction", lean: "Atlas426.Newman.Grid.lattice_counterexample", module: "Challenge", status: "proved"}
+    - {source: "Classification of common periodic complements", lean: "Atlas426.Newman.Grid.classify", module: "Challenge", status: "proved"}
+    - {source: "Addition bijection formulation", lean: "SixTiles.obstruction", module: "Challenge", status: "proved"}

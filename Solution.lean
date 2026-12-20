@@ -22,12 +22,13 @@ public import Mathlib.Tactic.FinCases
 public import Mathlib.Tactic.Linarith
 
 /-!
-# Any five, but never all six
+# A six-tile obstruction and all its common periodic complements
 
-Six distinct integer tiles of size 3990 form a minimal incompatible family
-for common complements of least period 3990 × 3991. This refutes the
-distinct-prime Helly bound for that prescribed period. The complement
-may change when a tile is deleted. No smallest example is asserted.
+At tile size 3990, the six explicit tiles share a lattice complement.
+Every proper subfamily admits a common complement of least period
+P = 3990 × 3991. The full family excludes this least period.
+We classify every common complement with P as an ordinary period.
+The two graph descriptions may overlap. No optimality is asserted.
 -/
 @[expose] public section
 namespace Atlas426.Newman
@@ -168,21 +169,32 @@ theorem tiles_dilate {A : Finset ℤ} {C : Set ℤ} (ht : Tiles A C)
   simpa only [c, Finset.sum_boole, Nat.cast_id,
     Finset.card_eq_one_iff_existsUnique, Finset.mem_filter] using Dilation.coprime_step h m hm hc
 
-namespace Grid
+end Atlas426.Newman
 
+namespace Atlas426.Newman.Grid
+
+/-- Row indices for the two prime labels. -/
 abbrev Row := Fin 2
+/-- Column indices for the three prime labels. -/
 abbrev Col := Fin 3
+/-- An index for one of the six tiles. -/
 abbrev Cell := Row × Col
 
+/-- The row primes 2 and 3. -/
 def row (i : Row) : ℤ := if i = 0 then 2 else 3
+/-- The column primes 5, 7 and 19. -/
 def col (j : Col) : ℤ := if j = 0 then 5 else if j = 1 then 7 else 19
 def left (i : Row) : ℤ := if i = 0 then 1995 else 1330
 def right (j : Col) : ℤ := if j = 0 then 798 else if j = 1 then 570 else 210
 
 -- The two offsets are 1 on the indicated coordinate and 0 on all others.
+/-- The row offset is zero on multiples of the row prime. Otherwise it is 1 modulo 13 and 0 modulo 3990 and 307. -/
 def a (i : Row) (x : ℤ) := if row i ∣ x then (0 : ℤ) else 9799440
+/-- The column offset is zero on multiples of the column prime. Otherwise it is 1 modulo 307 and 0 modulo 3990 and 13. -/
 def b (j : Col) (x : ℤ) := if col j ∣ x then (0 : ℤ) else 6120660
+/-- Tile point with residue x modulo 3990. -/
 def pt (e : Cell) (x : ℤ) := 3991*x + a e.1 x + b e.2 x
+/-- The integer tile for a single grid cell, with indices from 0 through 3989. -/
 def tile (e : Cell) := (Finset.range 3990).image fun x : ℕ => pt e x
 
 def u (i : Row) (z : ℤ) := if 307 ∣ z then (0 : ℤ) else left i
@@ -391,12 +403,12 @@ private theorem collisionBase (e : Cell) (d k z : ℤ) (hz : z = d % 3990)
   have q : pt e z ≡ d [ZMOD 3990] := Int.modEq_iff_dvd.mpr (by omega)
   simpa only [one_mul] using p.mul q
 
-private theorem collisionUnique {C : Set ℤ} (hp : Fundamental C 15924090)
+private theorem collisionUnique {C : Set ℤ} (hp : ∀ t : ℤ, 15924090 ∣ t → ∀ x, x+t ∈ C ↔ x ∈ C)
     (e : Cell) (ht : Tiles (tile e) C) {x y : ℤ} (hx : x ∈ C) (hy : y ∈ C)
     (k : ℕ) (hk0 : 0 < k) (hk : k.Coprime (tile e).card) (z : ℤ)
     (lo : 0 ≤ z) (hi : z < 3990)
     (shift : 15924090 ∣ x-y-(k : ℤ)*pt e z) : pt e z = 0 := by
-  have mem := ((hp.2 _).mpr shift y).mpr hy
+  have mem := (hp _ shift y).mpr hy
   rw [show y+(x-y-(k : ℤ)*pt e z) = x-(k : ℤ)*pt e z by ring] at mem
   have ez : pt e z ∈ tile e := Finset.mem_image.mpr
     ⟨z.toNat,Finset.mem_range.mpr (by omega),by rw [Int.toNat_of_nonneg lo]⟩
@@ -407,7 +419,7 @@ private theorem collisionUnique {C : Set ℤ} (hp : Fundamental C 15924090)
 private theorem collisionConclude (d z : ℤ) (hz : z = d % 3990)
     (h : 3990 ∣ -z) : 3990 ∣ d := by omega
 
-private theorem collide {C : Set ℤ} (hp : Fundamental C 15924090)
+private theorem collide {C : Set ℤ} (hp : ∀ t : ℤ, 15924090 ∣ t → ∀ x, x+t ∈ C ↔ x ∈ C)
     (e : Cell) (ht : Tiles (tile e) C) {x y : ℤ} (hx : x ∈ C) (hy : y ∈ C)
     (hr : row e.1 ∣ x-y → 13 ∣ x-y) (hc : col e.2 ∣ x-y → 307 ∣ x-y) :
     3990 ∣ x-y := by
@@ -429,7 +441,7 @@ private theorem collide {C : Set ℤ} (hp : Fundamental C 15924090)
     (Int.emod_nonneg _ (by decide)) (Int.emod_lt_of_pos _ (by decide)) shift
   exact collisionConclude d z rfl (by simpa only [eq,zero_sub] using (coord e z).1)
 
-private theorem alternatives {C : Set ℤ} (hp : Fundamental C 15924090)
+private theorem alternatives {C : Set ℤ} (hp : ∀ t : ℤ, 15924090 ∣ t → ∀ x, x+t ∈ C ↔ x ∈ C)
     (ht : ∀ e, Tiles (tile e) C) {x y : ℤ} (hx : x ∈ C) (hy : y ∈ C)
     (bad : ¬ 3990 ∣ x-y) :
     (6 ∣ x-y ∧ ¬ 13 ∣ x-y) ∨ (665 ∣ x-y ∧ ¬ 307 ∣ x-y) := by
@@ -464,35 +476,46 @@ private theorem alternatives {C : Set ℤ} (hp : Fundamental C 15924090)
     · exact ⟨2,h⟩
   exact bad (collide hp (i,j) (ht _) hx hy hi hj)
 
-private theorem shorter {C : Set ℤ} (hp : Fundamental C 15924090)
-    (ht : Tiles (tile (0,0)) C) (q : ℤ) (hq : q = 13 ∨ q = 307)
-    (h : ∀ x ∈ C, ∀ y ∈ C, q ∣ x-y → 3990 ∣ x-y) : False := by
-  have move (x : ℤ) (hx : x ∈ C) (s : ℤ) (hs : 3990 ∣ s) (hs' : q ∣ s) : x+s ∈ C := by
-    have hc : Nat.Coprime 3991 (tile (0,0)).card := by rw [size]; decide
-    obtain ⟨w,⟨hw,hw'⟩,_⟩ := tiles_dilate ht 3991 (by decide) hc (x+s)
-    change x+s-3991*w ∈ C at hw'
-    have hd := h _ hw' _ hx (by rcases hq with rfl|rfl <;> omega)
-    obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hw
-    have jl := Finset.mem_range.mp hj
-    have h0 := (coord (0,0) j).1
-    have je : j = 0 := by omega
-    simpa [je,pt,a,b] using hw'
-  have div := (hp.2 (3990*q)).mp (by
-    intro x
-    constructor
-    · intro hx
-      simpa using move _ hx (-(3990*q)) (by simp) (by simp)
-    · exact fun hx => move _ hx _ (dvd_mul_right _ _) (dvd_mul_left _ _))
-  rcases hq with rfl|rfl <;> omega
+/-- A graph modulo 3990 depending only on the input modulo q, with all
+outputs in one residue class modulo r. Representatives can be arbitrary. -/
+def Graph (C : Set ℤ) (q r : ℤ) : Prop :=
+  ∃ f : ℤ → ℤ, (∀ x y, q ∣ x-y → 3990 ∣ f x - f y) ∧
+    (∀ x y, r ∣ f x - f y) ∧ ∀ z, z ∈ C ↔ 3990 ∣ z - f z
 
-theorem failure : ¬ ∃ C, (∀ e, Tiles (tile e) C) ∧ Fundamental C 15924090 := by
-  rintro ⟨C,ht,hp⟩
+private theorem graph_of_fibers {C : Set ℤ} (ht : Tiles (tile (0,0)) C)
+    (q r : ℤ) (hq : q = 13 ∨ q = 307)
+    (fixed : ∀ x ∈ C, ∀ y ∈ C, r ∣ x-y)
+    (h : ∀ x ∈ C, ∀ y ∈ C, q ∣ x-y → 3990 ∣ x-y) : Graph C q r := by
+  have hc : Nat.Coprime 3991 (tile (0,0)).card := by rw [size]; decide
+  have cover := tiles_dilate ht 3991 (by decide) hc
+  have exists_rep (z : ℤ) : ∃ c ∈ C, q ∣ z-c := by
+    obtain ⟨w,⟨_,hw⟩,_⟩ := cover z
+    exact ⟨z-3991*w,hw,by rcases hq with rfl|rfl <;> omega⟩
+  choose f hf hqf using exists_rep
+  refine ⟨f,fun x y he => h _ (hf x) _ (hf y) ?_,
+    fun x y => fixed _ (hf x) _ (hf y),fun z => ⟨fun hz => h _ hz _ (hf z) (hqf z),?_⟩⟩
+  · have hx := hqf x
+    have hy := hqf y
+    rcases hq with rfl|rfl <;> omega
+  intro hz
+  obtain ⟨w,⟨hw,hw'⟩,_⟩ := cover z
+  change z-3991*w ∈ C at hw'
+  have hd := h _ hw' _ (hf z) (by have := hqf z; rcases hq with rfl|rfl <;> omega)
+  obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hw
+  have jl := Finset.mem_range.mp hj
+  have h0 := (coord (0,0) j).1
+  have je : j = 0 := by omega
+  simpa [je,pt,a,b] using hw'
+
+private theorem necessary {C : Set ℤ} (hp : ∀ t : ℤ, 15924090 ∣ t → ∀ x, x+t ∈ C ↔ x ∈ C)
+    (ht : ∀ e, Tiles (tile e) C) : Graph C 13 6 ∨ Graph C 307 665 := by
   have pair (x : ℤ) (hx : x ∈ C) (y : ℤ) (hy : y ∈ C) : 6 ∣ x-y ∨ 665 ∣ x-y := by
     by_cases h : 3990 ∣ x-y
     · omega
     · have := alternatives hp ht hx hy h; omega
   by_cases all : ∀ x ∈ C, ∀ y ∈ C, 6 ∣ x-y
-  · apply shorter hp (ht _) 13 (.inl rfl)
+  · left
+    apply graph_of_fibers (ht _) 13 6 (.inl rfl) all
     intro x hx y hy hd
     by_contra bad
     have := alternatives hp ht hx hy bad
@@ -505,7 +528,12 @@ theorem failure : ¬ ∃ C, (∀ e, Tiles (tile e) C) ∧ Fundamental C 15924090
       have := pair x hx z hz
       have := pair y hy z hz
       omega
-    apply shorter hp (ht _) 307 (.inr rfl)
+    right
+    apply graph_of_fibers (ht _) 307 665 (.inr rfl)
+    · intro v hv w hw
+      have := same v hv
+      have := same w hw
+      omega
     intro v hv w hw hd
     by_contra bad
     have := alternatives hp ht hv hw bad
@@ -514,16 +542,95 @@ theorem failure : ¬ ∃ C, (∀ e, Tiles (tile e) C) ∧ Fundamental C 15924090
     omega
 
 
-/-- A single complement tiles with every member and has exactly the required periods. -/
+private theorem step_coord (e : Cell) (q r : ℤ)
+    (qr : (q = 13 ∧ r = 6) ∨ (q = 307 ∧ r = 665))
+    {x y : ℤ} (h : r ∣ x-y) : q ∣ pt e x - pt e y := by
+  have hx := (coord e x).2
+  have hy := (coord e y).2
+  rcases qr with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
+  · have he : row e.1 ∣ x ↔ row e.1 ∣ y := by unfold row; split <;> omega
+    have : a e.1 x = a e.1 y := by simp only [a,he]
+    omega
+  · have he : col e.2 ∣ x ↔ col e.2 ∣ y := by
+      unfold col
+      split
+      · omega
+      · split <;> omega
+    have : b e.2 x = b e.2 y := by simp only [b,he]
+    omega
+
+private theorem sufficient {C : Set ℤ} (q r : ℤ)
+    (qr : (q = 13 ∧ r = 6) ∨ (q = 307 ∧ r = 665))
+    (hg : Graph C q r) (e : Cell) : Tiles (tile e) C := by
+  obtain ⟨f,hq,hr,mem⟩ := hg
+  intro t
+  let g := fun x => (t - f (t - pt e x)) % 3990
+  have test (x : ℤ) (lo : 0 ≤ x) (hi : x < 3990) : t - pt e x ∈ C ↔ g x = x := by
+    rw [mem]
+    have := (coord e x).1
+    unfold g
+    omega
+  have const (x y : ℤ) : g (g x) = g (g y) := by
+    have h : r ∣ g x - g y := by
+      have := hr (t - pt e x) (t - pt e y)
+      unfold g
+      rcases qr with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ <;> omega
+    have eq := step_coord e q r qr h
+    have hd := hq (t - pt e (g x)) (t - pt e (g y)) (by
+      rw [sub_sub_sub_cancel_left]
+      exact dvd_sub_comm.mp eq)
+    exact Int.modEq_iff_dvd.mpr (by rw [sub_sub_sub_cancel_left]; exact hd)
+  let x := g (g 0)
+  have lo : 0 ≤ x := Int.emod_nonneg _ (by decide : (3990 : ℤ) ≠ 0)
+  have hi : x < 3990 := Int.emod_lt_of_pos _ (by decide : (0 : ℤ) < 3990)
+  refine ⟨pt e x,⟨Finset.mem_image.mpr ⟨x.toNat,Finset.mem_range.mpr (by omega),
+    by rw [Int.toNat_of_nonneg lo]⟩,(test x lo hi).mpr (const (g 0) 0)⟩,?_⟩
+  rintro z ⟨hz,hc⟩
+  obtain ⟨y,hy,rfl⟩ := Finset.mem_image.mp hz
+  have yl := Finset.mem_range.mp hy
+  have eq := (test y (by omega) (by omega)).mp hc
+  have h := const y 0
+  rw [eq,eq] at h
+  exact congrArg (pt e) h
+
+/-- Classification of all simultaneous complements with the specified period,
+without requiring that it be their least period. -/
+theorem classify (C : Set ℤ) :
+    ((∀ t : ℤ, 15924090 ∣ t → ∀ x, x+t ∈ C ↔ x ∈ C) ∧
+      ∀ e, Tiles (tile e) C) ↔ Graph C 13 6 ∨ Graph C 307 665 := by
+  refine ⟨fun h => necessary h.1 h.2,fun h => ⟨?_,?_⟩⟩
+  · intro t ht x
+    rcases h with ⟨f,hq,_,mem⟩ | ⟨f,hq,_,mem⟩ <;>
+      rw [mem,mem] <;> have := hq (x+t) x (by omega) <;> omega
+  · exact h.elim (sufficient _ _ (.inl ⟨rfl,rfl⟩)) (sufficient _ _ (.inr ⟨rfl,rfl⟩))
+
+theorem failure : ¬ ∃ C, (∀ e, Tiles (tile e) C) ∧ Fundamental C 15924090 := by
+  rintro ⟨C,ht,hp⟩
+  have h := necessary (C := C) (fun t => (hp.2 t).mpr) ht
+  rcases h with ⟨f,hq,_,mem⟩ | ⟨f,hq,_,mem⟩
+  · have div := (hp.2 51870).mp (by
+      intro x
+      rw [mem,mem]
+      have := hq (x+51870) x (by omega)
+      omega)
+    exact (by decide : ¬ (15924090 : ℤ) ∣ 51870) div
+  · have div := (hp.2 1224930).mp (by
+      intro x
+      rw [mem,mem]
+      have := hq (x+1224930) x (by omega)
+      omega)
+    exact (by decide : ¬ (15924090 : ℤ) ∣ 1224930) div
+
+/-- Compatibility at least period 3990 times 3991. -/
 def Works (S : Finset (Finset ℤ)) : Prop :=
   ∃ C, (∀ A ∈ S, Tiles A C) ∧ Fundamental C (3990 * (3990 + 1))
 
-/-- The number of distinct prime factors of the common size. -/
+/-- There are five distinct prime factors. -/
 theorem count : (3990 : ℕ).primeFactors.card = 5 := by decide +kernel
 
 /-- Every subfamily of at most ω(3990) tiles works, but the family does not. -/
-theorem counterexample :
-    ∃ S : Finset (Finset ℤ), S.card = 6 ∧ (∀ A ∈ S, A.card = 3990) ∧
+theorem lattice_counterexample :
+    ∃ S : Finset (Finset ℤ), S = Finset.univ.image tile ∧ S.card = 6 ∧ (∀ A ∈ S, A.card = 3990 ∧ Tiles A {z | (3990 : ℤ) ∣ z}) ∧
       (∀ T ⊆ S, T.card ≤ (3990 : ℕ).primeFactors.card → Works T) ∧ ¬ Works S := by
   classical
   let S := Finset.univ.image tile
@@ -543,12 +650,13 @@ theorem counterexample :
     unfold S
     rw [Finset.card_image_of_injective _ inj, Finset.card_univ]
     decide
-  refine ⟨S,card,?_,?_,bad⟩
+  refine ⟨S,rfl,card,?_,?_,bad⟩
   · intro A h
     obtain ⟨i,_,rfl⟩ := Finset.mem_image.mp h
-    exact size i
+    refine ⟨size i,sufficient 13 6 (.inl ⟨rfl,rfl⟩) ?_ i⟩
+    exact ⟨fun _ => 0,by simp,by simp,by simp⟩
   · intro T sub bound
-    have hcount := count
+    have count : (3990 : ℕ).primeFactors.card = 5 := by decide +kernel
     obtain ⟨A,hA,hn⟩ := Finset.exists_mem_notMem_of_card_lt_card
       (show T.card < S.card by omega)
     obtain ⟨d,_,rfl⟩ := Finset.mem_image.mp hA
@@ -557,12 +665,77 @@ theorem counterexample :
     obtain ⟨e,_,rfl⟩ := Finset.mem_image.mp (sub hB)
     exact deletion d e (fun h => hn (h ▸ hB))
 
-end Grid
-end Atlas426.Newman
+/-- A family violating the distinct-prime bound. -/
+theorem counterexample :
+    ∃ S : Finset (Finset ℤ), S.card = 6 ∧ (∀ A ∈ S, A.card = 3990) ∧
+      (∀ T ⊆ S, T.card ≤ (3990 : ℕ).primeFactors.card → Works T) ∧ ¬ Works S := by
+  obtain ⟨S,_,h,hA,small,bad⟩ := lattice_counterexample
+  exact ⟨S,h,fun A ha => (hA A ha).1,small,bad⟩
+
+end Atlas426.Newman.Grid
 
 #print axioms Atlas426.Newman.Grid.count
-
+#print axioms Atlas426.Newman.Grid.lattice_counterexample
 #print axioms Atlas426.Newman.Grid.deletion
 #print axioms Atlas426.Newman.Grid.least
 #print axioms Atlas426.Newman.Grid.failure
 #print axioms Atlas426.Newman.Grid.counterexample
+
+#print axioms Atlas426.Newman.Grid.classify
+
+namespace SixTiles
+
+open Atlas426.Newman
+
+private theorem bijective_iff (A : Finset ℤ) (C : Set ℤ) :
+    Function.Bijective (fun p : ↥A × C => (p.1 : ℤ) + (p.2 : ℤ)) ↔ Tiles A C := by
+  constructor
+  · rintro ⟨inj,surj⟩ t
+    obtain ⟨⟨⟨a,ha⟩,⟨c,hc⟩⟩,eq⟩ := surj t
+    change a+c = t at eq
+    refine ⟨a,⟨ha,by rwa [show t-a = c by omega]⟩,?_⟩
+    rintro b ⟨hb,hd⟩
+    have e : ((⟨b,hb⟩,⟨t-b,hd⟩) : ↥A × C) = (⟨a,ha⟩,⟨c,hc⟩) := inj
+      (show b+(t-b) = a+c by omega)
+    exact congrArg (fun p : ↥A × C => (p.1 : ℤ)) e
+  · intro ht
+    constructor
+    · rintro ⟨⟨a,ha⟩,⟨c,hc⟩⟩ ⟨⟨b,hb⟩,⟨d,hd⟩⟩ eq
+      change a+c = b+d at eq
+      have ab := (ht (a+c)).unique (y₁ := a) (y₂ := b)
+        ⟨ha,by simpa using hc⟩ ⟨hb,by rw [eq]; simpa using hd⟩
+      exact Prod.ext (Subtype.ext ab) (Subtype.ext (show c = d by omega))
+    · intro t
+      obtain ⟨a,⟨ha,hc⟩,_⟩ := ht t
+      exact ⟨(⟨a,ha⟩,⟨t-a,hc⟩),show a+(t-a) = t by omega⟩
+
+/-- A common complement of prescribed least period, using the addition bijection. -/
+def Compatible (S : Finset (Finset ℤ)) (P : ℤ) : Prop :=
+  ∃ C : Set ℤ, (∀ A ∈ S, Function.Bijective (fun p : ↥A × C => (p.1 : ℤ) + (p.2 : ℤ))) ∧
+    0 < P ∧ ∀ t : ℤ, (∀ x : ℤ, x+t ∈ C ↔ x ∈ C) ↔ P ∣ t
+
+/-- Six integer tiles share a lattice complement. Every proper subfamily
+admits the prescribed least period, but the full family excludes it. -/
+theorem obstruction :
+    ∃ (m : ℕ) (S : Finset (Finset ℤ)), m = 3990 ∧ S.card = 6 ∧
+      m.primeFactors.card < S.card ∧
+      (∀ A ∈ S, A.card = m ∧ Function.Bijective
+        (fun p : ↥A × {z : ℤ // (m : ℤ) ∣ z} => (p.1 : ℤ) + (p.2 : ℤ))) ∧
+      (∀ T ⊂ S, Compatible T ((m : ℤ) * (m+1))) ∧
+      ¬ Compatible S ((m : ℤ) * (m+1)) := by
+  classical
+  have trans (T : Finset (Finset ℤ)) :
+      Compatible T (3990 * (3990+1)) ↔ Grid.Works T := by
+    simp only [Compatible,bijective_iff,Grid.Works,Fundamental]
+  have eq : (3990 : ℕ).primeFactors.card = 5 := by decide +kernel
+  obtain ⟨S,_,card,sz,small,bad⟩ := Grid.lattice_counterexample
+  refine ⟨3990,S,rfl,card,by rw [eq,card]; decide,?_,?_,fun h => bad ((trans S).mp h)⟩
+  · intro A hA
+    exact ⟨(sz A hA).1,(bijective_iff A {z | (3990 : ℤ) ∣ z}).mpr (sz A hA).2⟩
+  · intro T hT
+    have := Finset.card_lt_card hT
+    exact (trans T).mpr (small T hT.1 (by omega))
+
+end SixTiles
+
+#print axioms SixTiles.obstruction

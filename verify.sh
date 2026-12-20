@@ -9,9 +9,9 @@ trap 'rm -f "$log"' EXIT
 lake env lean -DwarningAsError=true Solution.lean | tee "$log"
 python3 - "$log" <<'PY'
 import re,sys
-want={'count','counterexample','deletion','least','failure'}
+want={'obstruction','classify','lattice_counterexample','count','counterexample','deletion','least','failure'}
 for line in open(sys.argv[1]):
-    m=re.fullmatch(r"'Atlas426.Newman.Grid\.(\w+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",line.strip())
+    m=re.fullmatch(r"'(?:Atlas426.Newman.Grid|SixTiles)\.(\w+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",line.strip())
     if not m or m[1] not in want: sys.exit('Unexpected output '+line)
     want.remove(m[1])
     if set((m[2] or '').split(', '))-{'','propext','Classical.choice','Quot.sound'}: sys.exit(line)

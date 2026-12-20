@@ -3,7 +3,10 @@
   "solution_module": "Solution",
   "theorem_names": [
     "Atlas426.Newman.Grid.count",
-    "Atlas426.Newman.Grid.counterexample"
+    "Atlas426.Newman.Grid.counterexample",
+    "Atlas426.Newman.Grid.classify",
+    "Atlas426.Newman.Grid.lattice_counterexample",
+    "SixTiles.obstruction"
   ],
   "permitted_axioms": [
     "propext",

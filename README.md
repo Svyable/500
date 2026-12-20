@@ -1,27 +1,47 @@
-# Any five, but never all six
+# Six tiles and the classification of their common periodic complements
 
-Sven Hardy Benson · [Two-page proof](SixTiles.pdf) · [Typst source](SixTiles.typ) · [Prior work](NOVELTY.md)
+Sven Hardy Benson · [Statement](Challenge.lean) · [Proof](Solution.lean) · [Two-page obstruction argument](SixTiles.pdf) · [Prior work](NOVELTY.md)
 
-For a finite family of size-m integer tiles, call a subfamily compatible when **one** complement tiles uniquely with every member and has period group exactly m(m+1)ℤ. Different subfamilies can use different complements. Let H(m) denote the least h for which checking all subfamilies of size at most h suffices, or infinity if none exists.
+Fix $m=3990=2·3·5·7·19$, $n=m+1=13·307$ and $P=mn=15924090$.
+A complement works with a tile if every integer is uniquely the sum of a tile point and a complement point. A period is a translation preserving the complement in both directions. A least period $P$ means the group of periods is exactly $Pℤ$.
 
-**Theorem.** H(3990) ≥ 6 > 5 = ω(3990). This refutes the extension of the single-shift bound to arbitrary integer tiles. It is a lower bound only.
+## Any five, but never all six
 
-## Reading the proof
+For each row $i∈\{2,3\}$ and column $j∈\{5,7,19\}$ take the points
 
-The six cells have row labels 2, 3 and column labels 5, 7, 19. For 0 ≤ x < 3990 the integer representative in cell (i,j) is
+$$
+t_{ij}(x)=3991x+9799440[i\nmid x]+6120660[j\nmid x],\qquad 0\le x<3990.
+$$
 
-    3991 x + 9799440 [i does not divide x] + 6120660 [j does not divide x].
+The brackets are indicators. The three residues modulo $3990,13,307$ are respectively $x,[i\nmid x],[j\nmid x]$. Each tile therefore works with the same lattice $3990ℤ$.
 
-Modulo (3990,13,307) this is precisely the graph in the book proof. Deleting (a,b) permits the complement given by
+Delete any cell $(a,b)$. Take the integers $z$ satisfying
 
-    z ≡ (3990/a)[307 does not divide z] + (3990/b)[13 does not divide z]   (mod 3990).
+$$
+z\equiv (3990/a)[307\nmid z]+(3990/b)[13\nmid z]\pmod{3990}.
+$$
 
-Each remaining cell permits one divisibility test to be decided first. With all cells present, coprime dilation forces the first coordinates of any two complement points to agree modulo 6 or modulo 665. Consequently one of these agreements holds globally. A nonzero translation stabilizes the complement modulo 15924090, which contradicts the required least period. All six still tile with 3990ℤ.
+This complement has least period $P$ and works with every remaining tile. No complement with that least period works with all six. Thus checking at most $\omega(3990)=5$ tiles cannot suffice for arbitrary tiles at prescribed least period $m(m+1)$.
 
-## Verification
+## Exactly which complements work with all six?
 
-[Challenge](Challenge.lean) states the prime count and counterexample. Its two placeholders are only the independent Comparator specification. [Solution](Solution.lean) proves both, including deletion witnesses, least period and impossibility, without proof holes. The Lean proof works over the integers and uses commuting shifts for dilation. It certifies the theorem, not a line-by-line transcription of the finite group exposition.
+Among sets admitting $P$ as an ordinary period, the answer is precisely the union of two families. Write $C=\{z:z\equiv f(z\bmod q)\pmod{3990}\}$.
 
-Use the pinned Lean 4.36.0 and Mathlib revision in the manifest. Run `lake exe cache get` then `bash verify.sh` for the build, five axiom reports and kernel replay. Palomar's full workflow separately runs Comparator using [comparator.json](comparator.json). The only permitted axioms are propext, Classical.choice and Quot.sound.
+| Domain of the function | Allowed values in ℤ/3990ℤ |
+| --- | --- |
+| ℤ/13ℤ | Any values lying in one residue class modulo 6 |
+| ℤ/307ℤ | Any values lying in one residue class modulo 665 |
 
-This standalone snapshot adapts [Grid](https://github.com/Svyable/500/pull/169) and the same project's dilation lemma. It excludes the four-facet example and any claim about T2. Developed with substantial AI assistance under the author's direction. See [formalization.yaml](formalization.yaml).
+Constant graphs belong to both families. Every graph in the first row admits period 51870, every graph in the second admits period 1224930. This explains why the full family fails the least-period test.
+
+**Necessity.** The difference argument in the [book proof](SixTiles.pdf) needs only ordinary periodicity until its final contradiction. It forces all outputs to agree modulo 6 or all to agree modulo 665. In the first case, inputs agreeing modulo 13 force equal outputs modulo 3990. In the second, agreement modulo 307 does so. Dilation by 3991 supplies representatives and fills every resulting fiber.
+
+**Sufficiency.** Given a target integer $t$ and a cell, iterate $g(x)=(t-f(t-t_{ij}(x)))\bmod 3990$. Its outputs agree modulo 6 or 665, respectively. Hence the tile points at those outputs agree modulo the input modulus of $f$. Thus $g^2$ is constant. Its value is the unique fixed point of $g$, giving the unique tile point and hence the unique decomposition.
+
+## What the verifier checks
+
+The two principal statements are Grid.lattice_counterexample, which explicitly identifies the six tiles, and Grid.classify, which uses the very same tile function. Both are in the Atlas426.Newman namespace. Grid.count and Grid.counterexample record the numerical comparison and the existential form. SixTiles.obstruction restates it with addition bijections on pairs and all proper subfamilies.
+
+The five statement placeholders in Challenge are the independent Comparator specification. Solution imports only Mathlib and proves all five results without admissions. Run `lake exe cache get` and `bash verify.sh` with Lean 4.36.0. The standalone audit checks eight axiom reports and kernel replay. The separate full Palomar preflight uses comparator.json.
+
+This combines [the original obstruction](https://github.com/Svyable/500/pull/169) and [the classification](https://github.com/Svyable/500/pull/254). It asserts neither an optimal Helly number nor an unrestricted classification without the period assumption. Developed with substantial AI assistance. See [provenance](formalization.yaml).
