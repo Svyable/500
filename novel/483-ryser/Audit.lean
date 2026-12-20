@@ -1,3 +1,5 @@
+import Nine
+import Persistence
 import Bridge
 import Seven
 import Small
@@ -101,3 +103,28 @@ example : (diff stall goal7).length = 6 ∧ Blocked hard stall goal7 ∧
 #print axioms Ryser.Exchange.stall_repair
 #print axioms Ryser.Exchange.six_bridge
 #print axioms Ryser.Exchange.seven_bridge
+
+example {n : Nat} (L : Square n) (p t : Order n) (lat : Latin L)
+    (tr : Transversal L (cols t)) (odd : n % 2 = 1) (small : n < 9)
+    (v : Valid p) (cap : (holes L p).length ≤ 2) : ∃ d, Repair L p d :=
+  (small_descent lat tr odd small v cap).repair
+
+example : Latin nine ∧ Transversal nine (cols goal9) ∧ Valid (id : Order 9) ∧
+    (holes nine id).length = 2 ∧ (diff id goal9).length = 6 ∧
+    ¬ Descent nine goal9 id := nine_obstruction
+
+example : Repair nine id 3 ∧ ¬ Repair nine id 2 := exact_three
+#print axioms Ryser.Exchange.Descent.repair
+#print axioms Ryser.Exchange.Locked.no_descent
+#print axioms Ryser.Exchange.basin_criterion
+#print axioms Ryser.Exchange.unlocked_seven
+#print axioms Ryser.Exchange.small_descent
+#print axioms Ryser.Exchange.pocket_basin
+#print axioms Ryser.Exchange.nine_obstruction
+#print axioms Ryser.Exchange.nine_escape
+#print axioms Ryser.Exchange.nine_repair
+#print axioms Ryser.Exchange.exact_three
+#print axioms Ryser.Exchange.guarded
+#print axioms Ryser.Exchange.persistence
+#print axioms Ryser.Exchange.regenerate
+#print axioms Ryser.Exchange.relay
