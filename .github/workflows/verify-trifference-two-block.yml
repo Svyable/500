@@ -39,16 +39,20 @@ jobs:
           work=novel/378-trifference/two-block/TwoBlock.lean
           ! grep -En '\b(sorry|sorryAx|admit|native_decide)\b|^[[:space:]]*axiom[[:space:]]' "$work"
           cp "$work" mathlib-pinned/TwoBlock.lean
+          cp "${work%/*}/Density.lean" mathlib-pinned/
+          if grep -En '\b(sorry|sorryAx|admit|native_decide)\b|^[[:space:]]*axiom[[:space:]]' mathlib-pinned/Density.lean; then exit 1; fi
           cd mathlib-pinned
           lake exe cache get Mathlib.Data.Fintype.Card Mathlib.Data.Fintype.Prod
           lake env lean -DwarningAsError=true -o TwoBlock.olean TwoBlock.lean | tee proof.log
           lake env bash -c 'cd .lake/build/lib/lean && cp ../../../../TwoBlock.olean . && leanchecker TwoBlock'
+          LEAN_PATH=".:$(lake env printenv LEAN_PATH)" lean -DwarningAsError=true -o Density.olean Density.lean | tee -a proof.log
+          lake env bash -c 'cd .lake/build/lib/lean && cp ../../../../Density.olean . && leanchecker Density'
           python3 - <<'PY'
           import pathlib, re
           log = pathlib.Path("proof.log").read_text()
           names = (
               "card_le_of_noCorner", "card_le_of_distinguishes", "twoStars_noCorner",
-              "twoStars_card", "distinguishes_of_coordinate_separation", "exists_sharp_support",
+              "twoStars_card", "distinguishes_of_coordinate_separation", "exists_sharp_support", "mem_centers", "center_budget",
           )
           allowed = {"propext", "Classical.choice", "Quot.sound"}
           for name in names:
