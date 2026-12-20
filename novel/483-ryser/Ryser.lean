@@ -14,7 +14,7 @@ def Transversal (cs : List (Fin n)) : Prop :=
   cs.Perm (List.finRange n) ∧
   (List.zipWith L (List.finRange n) cs).Perm (List.finRange n)
 
-private theorem full {xs ys : List (Fin n)} (h : xs.Nodup) (sub : xs ⊆ ys)
+theorem full {xs ys : List (Fin n)} (h : xs.Nodup) (sub : xs ⊆ ys)
     (len : xs.length = ys.length) : xs.Perm ys := by
   induction xs generalizing ys with
   | nil => simp [List.eq_nil_of_length_eq_zero len.symm]
