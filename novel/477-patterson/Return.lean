@@ -26,16 +26,17 @@ theorem returnPath (t : Nat) (ht : 2 ≤ t) :
   have back (i : Nat) (lo : 2*t+1≤i) (hi : i≤6*t+2) :
       d i = c (i-(2*t+1)) := by
     unfold d rev splice
-    rw [if_pos (by omega),show 4*t+1-(6*t+2-i)=i-(2*t+1) by omega]
+    rw [ite_eq_left (by omega)]
+    exact congrArg c (show 4*t+1-(6*t+2-i)=i-(2*t+1) by omega)
   obtain ⟨g,hg,e⟩ := start (6*t-1) (2*t+1) (by omega) (by omega)
   have y := join hd hg (by rw [back _ (by omega) (by omega),
     show 6*t+2-(2*t+1)=4*t+1 by omega,ce,e]; omega)
   rw [show 6*t+2+1+(6*t-1)=8*t+(4*t+2) by omega] at y
   refine ⟨_,y,?_,?_⟩
   · unfold splice
-    rw [if_pos (by omega),back _ (by omega) (by omega),show 4*t+1-(2*t+1)=2*t by omega,cz]
+    rw [ite_eq_left (by omega),back _ (by omega) (by omega),show 4*t+1-(2*t+1)=2*t by omega,cz]
   · unfold splice
-    rw [if_pos (by omega),back _ (by omega) (by omega),show 4*t+2-(2*t+1)=2*t+1 by omega,ch]
+    rw [ite_eq_left (by omega),back _ (by omega) (by omega),show 4*t+2-(2*t+1)=2*t+1 by omega,ch]
 
 theorem returnHit (t k : Nat) (ht : 1≤t) :
     Hit (8*t) (1+k) (4*t+2) (8*t+1) := by
@@ -47,7 +48,7 @@ theorem returnHit (t k : Nat) (ht : 1≤t) :
   obtain ⟨f,h,z,u⟩ := returnPath t (by omega)
   apply fromPathFit (by omega) (by omega) h.revPath
   · unfold rev pos
-    rw [if_neg (by omega),show 8*t+(4*t+2)-(8*t+1)=4*t+1 by omega,z]
+    rw [ite_eq_right (by omega),show 8*t+(4*t+2)-(8*t+1)=4*t+1 by omega,z]
   · simp only [rev,Nat.add_sub_cancel_left,u,cap]; omega
 
 private theorem shortHit (n k : Nat) (hs : n=5 ∨ n=7) :
