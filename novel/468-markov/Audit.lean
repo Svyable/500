@@ -1,5 +1,6 @@
 import Realize
 import First
+import Gap
 
 open Markov
 
@@ -236,3 +237,48 @@ example :
 #print axioms Markov.hit_ray
 #print axioms Markov.first_test
 #print axioms Markov.first_hit_reduction
+
+theorem gap_example {a b : Nat} (h : Triple a b 205272962) : a=1325 ∧ b=51641 :=
+  unique_gap3 (p := 122041) (n := 1) (h := 1682) (k := 12996)
+    (certify (k := 349) (by decide) (by decide) (by decide +kernel))
+    (by decide) (by decide) (by decide) (by unfold Gap3; decide)
+    h (by unfold Triple; decide)
+
+-- Ignoring the residue of xy would leave this candidate in the interval.
+example : (3*205272962+2)*12997 ≤ 1682^4 ∧
+    1682^4 ≤ 3*205272962*12997+12997^2+1 := by decide
+
+theorem gap_example_two {a b : Nat} (h : Triple a b 298045301) : a=233 ∧ b=426389 :=
+  unique_gap3 (p := 184777) (n := 1) (h := 1613) (k := 7569)
+    (certify (k := 430) (by decide) (by decide) (by decide +kernel))
+    (by decide) (by decide) (by decide) (by unfold Gap3; decide)
+    h (by unfold Triple; decide)
+
+theorem gap_roots {t u : Int} (pt : Pass 205272962 t) (pu : Pass 205272962 u) :
+    (205272962 : Int)*205272962 ∣ t-u := by
+  obtain ⟨rt,a,b,st⟩ := (active_iff (by decide : 2 ≤ 205272962) t).mp
+    ((pass_iff (by decide) t).mp pt)
+  obtain ⟨ru,c,d,su⟩ := (active_iff (by decide : 2 ≤ 205272962) u).mp
+    ((pass_iff (by decide) u).mp pu)
+  have := gap_example (of_root rt st)
+  have := gap_example (of_root ru su)
+  exact (same_slope_iff rt st ru su).mpr (by omega)
+
+example {m : Nat} {t u : Int} (hm : 2 ≤ m) (pt : Pass m t) (pu : Pass m u)
+    (ne : ¬(m:Int)*m ∣ t-u) :
+    ∃ A B : Nat, A*B=m*m ∧ 0 < A ∧ 0 < B ∧ Nat.gcd A B ∣ 4 ∧
+      (A:Int) ∣ t-u ∧ (B:Int) ∣ t+u-3*m ∧
+      (∃ x y : Int, 0 < x ∧ 0 < y ∧ x*x+y*y+3*m*x*y = (A:Int)*A) ∧
+      (∃ x y : Int, 0 < x ∧ 0 < y ∧ x*x+y*y+3*m*x*y = (B:Int)*B) :=
+  paired_norms hm pt pu ne
+
+#print axioms Markov.paired_norms
+#print axioms Markov.squares_iff
+#print axioms Markov.pass_gap
+#print axioms Markov.exclude_pair
+#print axioms Markov.unique_power
+#print axioms Markov.unique_gap3
+#print axioms gap_example
+#print axioms gap_example_two
+#print axioms gap_roots
+#print axioms Markov.pass_spacing
