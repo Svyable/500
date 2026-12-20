@@ -1,0 +1,17 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "FourCycle.residue",
+    "FourCycle.distinct",
+    "FourCycle.primes",
+    "FourCycle.pattern",
+    "FourCycle.four",
+    "FourCycle.counterexample"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ]
+}

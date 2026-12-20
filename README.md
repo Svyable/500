@@ -1,118 +1,145 @@
-# 500 — ProofAtlas Top 500 kill board
+# Common complements of integer tiles at a prescribed least period
 
-Alignment repo for the [ProofAtlas Top 500 Open Math Problems](https://www.proofatlas.ai/open-problems/)
-(LLM-assessed importance ranking; edition ranks fixed) against live proof claims,
-starting with the OpenAI `openai/math` Dec 12, 2026 batch (docs 382–384, commit `0a7d702`).
+**Sven Hardy Benson** · Research note · 19 December 2026
 
-**Label discipline:** every *external* entry is `CLAIM` until exact-head build +
-Comparator + standard-axiom audit + kernel replay pass. A claim that would kill
-a rank is not a kill until certified. Merged in-repo results carry their own
-exact labels (below and in each folder); `PURE` is used only where stated, with
-donor/prior-art credit, and a certified sub-result is not a kill of its parent
-rank unless the statements match exactly.
+## Two counts for one compatibility problem
 
-## Certified in-repo results (exact labels)
+Let $A$ be a finite set of integers. A complement $C$ tiles with $A$ if
+every integer has a unique expression $a+c$ with $a\in A$ and $c\in C$.
+For tiles of size $m$, fix $P=m(m+1)$. Call a subfamily compatible if
+one complement works with every member and has period group exactly
+$P\mathbb Z$. The complement can vary between subfamilies.
 
-- **Atlas #426 / v36 #404 · Coven–Meyerowitz T2:** `PURE` as *verified
-  transport* ([novel/426-coven-meyerowitz/](novel/426-coven-meyerowitz/),
-  PRs #138/#167) — donor mathematics and priority are Jitendra Prajapati's;
-  no new proof-priority claim. The least-period classification is in
-  [novel/426-period-spectrum/](novel/426-period-spectrum/).
-- **Erdős–Kleitman `e(13,4) = 7936`:** candidate-novel exact value,
-  unconditional Lean (`E13.e13`, zero sorry/native_decide, standard axioms;
-  [novel/e13-4-kleitman/](novel/e13-4-kleitman/)). `e(14,4) = 15992` is a
-  Lean formalization of the classical Frankl–Kupavskii value, not a new
-  exact value ([novel/e14-4-kleitman/](novel/e14-4-kleitman/)).
-- **Atlas #476 · Rota rank six (vector case):** Lean proof over fields of
-  characteristic other than two and three, including characteristic five
-  ([novel/476-three-marks/](novel/476-three-marks/)); unrestricted
-  characteristics two and three and the general matroid conjecture remain
-  open here.
+Compatibility is closed under taking subsets. A **facet** is an
+inclusion-maximal compatible subfamily. A **minimal failure** is an
+incompatible subfamily whose proper subfamilies all work. We ask how many
+facets there can be and how large a minimal failure can be. These questions
+have different answers even on four indices.
 
-## OpenAI Dec 12 batch → ProofAtlas ranks it would kill if certified
+For the single-shift family below, both quantities are bounded sharply
+by $\omega(m)$, the number of distinct prime divisors of $m$. For general
+tiles the bounds fail separately. Four tiles of size 14 have four facets.
+Six tiles of size 3990 form a minimal failure. All the examples admit a
+common lattice complement. It is the requirement of a *least* period that
+produces the obstructions.
 
-| Rank | ProofAtlas problem | OpenAI family | Status |
-|---:|---|---|---|
-| 7 | abc Conjecture (Masser–Oesterlé) | 383 Diophantine: effective abc | CLAIM, statement-faithful, not independently replayed |
-| 9 | Extended RH for Dedekind zeta functions | 384 Extended RH | CLAIM; ProofAtlas status stale (Oct partial) |
-| 22 | Schanuel's conjecture | 382 Arithmetic tensor geometry | CLAIM (complex + p-adic) |
-| 45 | Bombieri–Lang, varieties of general type | 383 strong Bombieri–Lang | CLAIM |
-| 51 | Vojta's main height conjecture | 383 effective Vojta | CLAIM |
-| 69 | Zilber–Pink unlikely intersections | 383 effective mixed Zilber–Pink | CLAIM |
-| 74 | Mumford–Tate for abelian varieties | 382 manuscript only | NOT in Lean scope — do not count |
-| 129 | Leopoldt's conjecture | 382 Leopoldt / Gross–Kuz'min | CLAIM |
+| Model | Result | Lean source |
+|---|---|---|
+| Single shift, $m\ge3$ | Sharp Helly number $\omega(m)$ | [#162](https://github.com/Svyable/500/pull/162) |
+| Single shift, $m\ge3$ | Exact facet criterion | [#164](https://github.com/Svyable/500/pull/164) |
+| Two shifts, $m=14$ | Four facets, $\omega(m)=2$ | [#223](https://github.com/Svyable/500/pull/223) |
+| Grid, $m=3990$ | Minimal failure of size six, $\omega(m)=5$ | [#169](https://github.com/Svyable/500/pull/169) |
 
-Also claimed, no direct top-500 rank pinned yet: odd-zeta algebraic independence,
-four exponentials, finite-order Hecke / Artin L zeros.
+## 1. The single-shift model
 
-## Why this matters to Sven's lanes
+Write $r=m+1$. For a positive divisor $u$ of $m$, take
+$$B_u=\{ri+m\mathbf 1_{u\mid i}:0\le i<m\}.$$
+For any indexed family of labels $u_i$, a set $S$ of indices works exactly
+when there is a prime $p\mid m$ such that $u_i\mid m/p$ for every $i\in S$.
 
-- **abc (#7) certified ⇒ Erdős 936 quartet unconditional** modulo imported abc
-  dependency (Tier0 `AbcAt (1/2)` discharged). Certified reduction, not novel abc.
-- **ERH (#9) certified ⇒ RH/GRH hypotheses discharged in principle** for
-  explicit-formula / 820 / 855 lanes; analytic glue still owed. 462 RH lane already taken.
-- Schanuel / Bombieri–Lang / Vojta / Zilber–Pink: definition/mechanism donors.
+Here is the mechanism. A marker $0<d<m$ divisible by all selected labels
+gives a common complement defined by
+$x\equiv d\mathbf 1_{r\mid x}\pmod m$. Its period is exactly $mr$.
+Conversely, if some selected label is at least three, cover $x+m+r$
+for $x\in C$ using that tile. A shifted index $i$ produces a collision
+between the unshifted indices 2 and $i+1$ at $x+2r$. An unshifted index
+gives $x+m-rj\in C$ for $j=i-1$. Every selected label must divide $j$,
+or the points $m,rj$ collide at $x+m$. If no marker exists then $j=0$
+always, forcing the smaller period $m$. If all selected labels are at most
+two, take $d=2$. Choose a prime dividing $m/\gcd(d,m)$ to get the test.
 
-## Kill protocol (per rank)
+Each prime thus gives one candidate group. A failed test has a witness
+index for each prime, so at most $\omega(m)$ indices suffice. The labels
+$p^{v_p(m)}$ give equality. To realize a prescribed nonempty finite
+antichain with at most $\omega(m)$ groups, assign one group $G_p$ per
+prime, repeating groups if needed. Give index $i$ the product of full
+prime powers for which $i\notin G_p$. The prime test recovers exactly
+the desired downward closure.
 
-1. Pin exact ProofAtlas statement + OpenAI Comparator statement; diff quantifiers.
-2. Exact-head build of the named solution module.
-3. Comparator run; `#print axioms` ⊆ {propext, Classical.choice, Quot.sound}.
-4. Independent kernel replay; license/attribution check before any import.
-5. Only then flip `CLAIM → KILLED` in `data/kills.csv` with commit + evidence links.
+## 2. Four facets from two shifts
 
-See `docs/ALIGNMENT.md` and `data/kills.csv`.
+**Theorem.** For $u\in\{2,7\}$ and $s\in\{70,42\}$, put
+$$A_{u,s}=\{15i+s\mathbf 1_{u\mid i}:0\le i<14\}.$$
+At least period 210, a subfamily works exactly when it selects at most
+one tile per shift. Hence the maximal families are the four edges of a
+four-cycle. In particular their number exceeds $\omega(14)=2$.
 
-## Juiciest subfolders
+**Proof.** Each tile represents every residue modulo 14 exactly once.
+Membership of 70 distinguishes the shifts, and membership of 30
+distinguishes the labels. Suppose both tiles of shift $s$ share a
+complement $C$. For $x\in C$, cover $x+s+15$ with the label-7 tile.
+A shifted index $i=0$ or $7$ puts $x+15-15i$ in $C$. Then the unshifted
+indices 2 and $i+1$ collide at $x+30$. Otherwise $x+s-15j\in C$ for
+$j=i-1$ between 0 and 12. Each label divides $j$, since otherwise $s$
+and $15j$ collide at $x+s$. So $j=0$. This forces $C+s\subseteq C$.
+Since $s$ divides 210, iteration under period 210 gives equality, a
+contradiction to minimality.
 
-20 Lean-formalization targets in [`problems/`](problems/README.md): Tier S claim-kills (#7 #9 #22 #45 #51 #69 #129), Tier A top ranks, Tier B Sven lanes. Index: `data/juiciest.csv`; checker: `scripts/check_500.py`; elementary Lean statement core: `problems/lean/ElementaryStatements.lean` (core-only v4.36.0 exit 0, standard axioms; statements OPEN).
+For labels $a,b$ at shifts 70 and 42 respectively, take the complement
+$x\equiv f(x)\pmod {14}$, where
+$$
+f(x)=\begin{cases}
+a\mathbf 1_{15\nmid x},&a=b,\\
+a\mathbf 1_{3\nmid x}+b\mathbf 1_{5\nmid x},&a\ne b.
+\end{cases}
+$$
+Translation by 70 preserves $f$ modulo $a$, and translation by 42
+preserves it modulo $b$. For either tile, test $u\mid t-f(t)$ to decide
+whether the shift $e$ is $s$ or zero. Then $i\equiv t-f(t-e)\pmod {14}$
+is the unique index covering $t$, since $f$ is 15-periodic. Finally,
+zero belongs to the complement. Any period $t$ puts $15t$ and $t$ in
+the complement. The first forces $14\mid t$, the second $15\mid t$.
+Conversely 210 is a period. This proves the theorem.
 
-## Atlas 460 · Heilbronn triangles
+## 3. A six-tile minimal failure
 
-[Eleven points in the unit square](novel/460-heilbronn-11/) has Lean proofs of Goldberg’s
-attained 1/27 minimum and local uniqueness, plus a separate integer search over
-neighborhoods of a 13 × 19 grid. Global optimality remains open here.
+The four-cycle has only two-element minimal failures. A different
+construction separates the Helly bound. Put $m=3990=2\cdot3\cdot5\cdot7\cdot19$
+and $n=3991=13\cdot307$. For $i\in\{2,3\}$ and $j\in\{5,7,19\}$ take
+the points
+$$nx+9799440\mathbf 1_{i\nmid x}+6120660\mathbf 1_{j\nmid x},\qquad 0\le x<m.$$
+After deleting cell $(i,j)$ a common complement is
+$$z\equiv(m/i)\mathbf 1_{307\nmid z}+(m/j)\mathbf 1_{13\nmid z}\pmod m.$$
+For a remaining cell at least one coordinate differs from the deleted
+cell. This fixes one divisibility test independently of the unknown index,
+then the other. The complement has least period $mn$.
 
-## Atlas 320 · Projective planes
+For the converse, let $d$ be a complement difference with $m\nmid d$.
+Coprime dilation by a positive integer congruent to 1 modulo $m$ and
+$d$ modulo $n$ excludes simultaneous implications
+$i\mid d\Rightarrow13\mid d$ and $j\mid d\Rightarrow307\mid d$ for
+each cell. Otherwise the dilated tile difference from zero at index
+$d\bmod m$ coincides with $d$ modulo $mn$. Consequently each such
+difference is divisible by 6 but not 13, or by 665 but not 307.
+All complement points must agree modulo 6 or all agree modulo 665.
+Indeed a pair disagreeing modulo 6 agrees modulo 665, and any third
+point must agree modulo 665 with at least one of the pair.
 
-[The ternary obstruction](novel/320-plane12/) excludes an incidence class of
-degree-three maximal arcs in order 12. Lean checks the secant argument and
-a weighted class-cover obstruction. The general existence question remains open.
+In the first case differences divisible by 13 are divisible by $m$.
+In the second use 307 instead. Calling this factor $q$, cover
+$x\pm mq$ for $x\in C$ with a tile dilated by $n$. Its complement
+point agrees with $x$ modulo $q$, hence modulo $m$, forcing index zero.
+Thus $mq$ is a smaller period. The full formal proof is in the companion
+source.
 
-## Atlas 476 · Rota’s basis conjecture
+## 4. Scope and provenance
 
-[Rank-six completion](novel/476-rota-six/) classifies failures on six
-two-block boards and proves a local repair theorem in Lean. Under the
-stated independence tests, three rows stay fixed and at most one swap
-in a specified fourth row suffices. The general conjecture remains open.
+Section 2 is the registry claim. The six declarations in
+`comparator.json` cover residues, distinctness, primes, the subfamily
+criterion, exact enumeration and the failure of a prime-indexed bound.
+The proofs use integer predicates and explicit finite bijections.
+Sections 1 and 3 summarize separate Mathlib proofs in the
+[pinned companion tree](https://github.com/Svyable/500/tree/5993a8613d7d3b91cd66bd73bd171d2da2c9e768/novel/426-period-spectrum).
+No smallest example, general optimal bound or historical priority is claimed.
 
-[Rank-three direct sums](novel/476-direct-sums/) gives twelve transversal
-partitions with no common block for a sum of two rank-three matroids.
-The general construction works for any positive number of rank-three summands.
+[Sands (2004)](https://doi.org/10.1016/j.jalgebra.2003.08.021) concerns
+periodicity of individual cyclic factors. Here each tile in Section 2
+is itself invariant modulo 210 under translation by $15u$.
+[Łaba and Zakharov (2025)](https://doi.org/10.1112/blms.70023) study
+minimal tiling periods. [Hu, Wang, Wang and Zhu (2026)](https://arxiv.org/abs/2611.22849)
+treat prime-power tile sizes. These are background references.
+The questions here concern simultaneous complements for indexed families.
 
-[Rank-six vector bases](novel/476-three-marks/) proves Rota in Lean
-over fields of characteristic other than two and three. The
-characteristic-five case uses sixteen signed counts certified on 127
-nonterminal states. Over **every** field the proof also covers four
-bases adapted to one complete flag and two arbitrary bases, placed
-one at a time. The unrestricted cases in characteristics two and
-three remain open here. The general matroid conjecture remains open.
-
-## Atlas 15, 17, 43, 86, 391, 428 and 464 · Prime patterns
-
-[Prime windows and prescribed gaps](novel/015-prime-patterns/) proves
-the exact cost of adding offsets with specified residue counts and the
-sharp packing bound for translates of a 447-point admissible tuple.
-The qualitative prime tuple conjecture is equivalent to a uniform
-condition allowing a small fraction of failed primality tests.
-[Interval capacities](novel/015-prime-patterns/FRONTIER.md) gives an
-exact deletion theorem and a 12,173-point pattern with a surplus of 229.
-All seven ranked questions remain open here.
-
-[Short prime packings](novel/391-prime-packing/) reduces the qualitative
-prime tuple conjecture to approximate hits on one sequence of short
-admissible sets. The same sequence works for every target set of
-natural numbers. The finite surplus fraction rises to
-1,018/43,725. A fixed 1/43 tolerance in these intervals would force
-arbitrarily many disjoint violations of #391 by at least two primes.
-That tolerance is an open hypothesis.
+The author directed the research with substantial AI assistance in
+construction, formalization and exposition. No independent human review
+is claimed. Run `bash verify.sh` with Lean 4.36.0 and Python 3.

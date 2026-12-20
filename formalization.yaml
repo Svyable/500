@@ -1,0 +1,58 @@
+version: "v0.4"
+project:
+  name: "Four maximal families of integer tiles at least period 210"
+  description: >-
+    Four distinct fourteen-element integer tiles have exactly four maximal
+    subfamilies admitting a common unique tiling complement of least period
+    210. Each tile represents every residue modulo 14 once. A subfamily
+    works precisely when it selects at most one tile of each shift.
+    Consequently the number of maximal subfamilies can exceed the number
+    of distinct prime divisors of the common tile size.
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  license: "Apache-2.0"
+  role: "substantive-development"
+classification:
+  arxiv: ["math.CO", "math.NT"]
+  msc2020: ["05B45", "11B13"]
+sources:
+  - title: "Four maximal compatible groups at size fourteen"
+    id: "https://github.com/Svyable/500/tree/5993a8613d7d3b91cd66bd73bd171d2da2c9e768/novel/426-period-spectrum/four-cycle"
+    relationship: "adapts"
+    note: "Same project. This snapshot ports the proof to the Lean module system and separates the audited statements."
+  - title: "Factoring finite abelian groups"
+    id: "https://doi.org/10.1016/j.jalgebra.2003.08.021"
+    relationship: "background"
+    note: "Periodicity of individual cyclic factors."
+related_formalizations:
+  - id: "https://github.com/Svyable/500/blob/5993a8613d7d3b91cd66bd73bd171d2da2c9e768/novel/426-period-spectrum/four-cycle/Four.lean"
+    relationship: "adapts"
+    note: "The full core-only proof is included here."
+status:
+  scope: "The size-14 example only. The single-shift classification and size-3990 Helly example have separate source proofs."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+automation:
+  methods:
+    - method: "agent"
+      models: ["ChatGPT"]
+      framework: "Maintainer-directed Lean research"
+      tool_setup: "Lean 4.36.0, Lake, leanchecker, leanexport, con-ron and Python"
+      cost: {wall_time: "not tracked", spend_usd: "not tracked", hardware: "hosted CPU"}
+      prompting_notes: "Test the extension to arbitrary integer tiles by proof or counterexample."
+  notes: "AI assisted the construction, proof, verification, exposition and packaging."
+review:
+  status: "agent-reviewed"
+  notes: "No independent human review claimed. The Challenge contains six statement placeholders. Solution has none."
+fidelity:
+  divergences: "Integer sets are predicates. The size witness is an explicit bijection from Fin 14. Period means the exact translation subgroup. No minimality or priority claim."
+alignment:
+  namespace: "FourCycle"
+  statements:
+    - {source: "Residues", lean: "FourCycle.residue", module: "Challenge", status: "proved"}
+    - {source: "Distinct tiles", lean: "FourCycle.distinct", module: "Challenge", status: "proved"}
+    - {source: "Prime divisors", lean: "FourCycle.primes", module: "Challenge", status: "proved"}
+    - {source: "All subfamilies", lean: "FourCycle.pattern", module: "Challenge", status: "proved"}
+    - {source: "Exact enumeration", lean: "FourCycle.four", module: "Challenge", status: "proved"}
+    - {source: "Failure of the facet bound", lean: "FourCycle.counterexample", module: "Challenge", status: "proved"}
