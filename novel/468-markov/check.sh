@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-if grep -Enw 'sorry|admit|axiom|native_decide|unsafe' Markov.lean Norm.lean Coupled.lean Cross.lean Realize.lean Slope.lean First.lean Gap.lean Audit.lean; then exit 1; fi
+if grep -Enw 'sorry|admit|axiom|native_decide|unsafe' Markov.lean Norm.lean Coupled.lean Cross.lean Realize.lean Slope.lean First.lean Gap.lean Glue.lean Audit.lean; then exit 1; fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export LEAN_PATH="$tmp"
@@ -13,6 +13,7 @@ lean -DwarningAsError=true -o "$tmp/Realize.olean" Realize.lean
 lean -DwarningAsError=true -o "$tmp/Slope.olean" Slope.lean
 lean -DwarningAsError=true -o "$tmp/First.olean" First.lean
 lean -DwarningAsError=true -o "$tmp/Gap.olean" Gap.lean
+lean -DwarningAsError=true -o "$tmp/Glue.olean" Glue.lean
 lean -DwarningAsError=true -o "$tmp/Audit.olean" Audit.lean | tee "$tmp/log"
 decls=(
   Markov.unique Markov.unique_scaled instanceFive
@@ -23,7 +24,10 @@ decls=(
   Markov.first_exists Markov.hit_ray Markov.first_test Markov.first_hit_reduction
   Markov.paired_norms Markov.squares_iff Markov.pass_gap Markov.exclude_pair Markov.pass_spacing
   Markov.unique_power Markov.unique_gap3 gap_example gap_example_two gap_roots
+  Markov.det_forced Markov.recover Markov.joint_iff Markov.assemble
+  Markov.paired_iff_collision Markov.paired_iff_two_pass
 )
+grep -Fxq "'diagonal_control' depends on axioms: [propext]" "$tmp/log"
 for decl in "${decls[@]}"; do
   grep -Fxq "'$decl' depends on axioms: [propext, Classical.choice, Quot.sound]" "$tmp/log"
 done
@@ -35,6 +39,7 @@ leanchecker -v Realize
 leanchecker -v Slope
 leanchecker -v First
 leanchecker -v Gap
+leanchecker -v Glue
 leanchecker -v Audit
 printf '%s\n' 'import Audit' 'example {a b : Nat} (h : Markov.Triple a b 13782649) : b = 135138 := (instanceFive h).2' > "$tmp/Bad.lean"
 if lean "$tmp/Bad.lean" > "$tmp/badlog" 2>&1; then exit 1; fi
@@ -56,3 +61,7 @@ printf '%s\n' 'import Gap' 'example : Markov.Gap3 205272962 (1682*1682) 12998 :=
 if lean "$tmp/Bad.lean" > "$tmp/badlog" 2>&1; then exit 1; fi
 grep -Fq 'Tactic `decide` proved that the proposition' "$tmp/badlog"
 echo "Off-grid gap certificate rejected."
+sed 's/gap : q < r/gap : q ≤ r/' Glue.lean > "$tmp/Bad.lean"
+if lean "$tmp/Bad.lean" > "$tmp/badlog" 2>&1; then exit 1; fi
+grep -qi 'type mismatch' "$tmp/badlog"
+echo "Non-strict orientation rejected."
