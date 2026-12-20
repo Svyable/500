@@ -1,0 +1,36 @@
+name: Atlas 477 Patterson one outlier
+on:
+  pull_request:
+    paths:
+      - 'novel/477-patterson/**'
+      - 'novel/477-rofa/**'
+      - 'novel/477-mixed/**'
+      - '.github/workflows/477-patterson.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.HEAD_SHA }}
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+      - name: Install Lean
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.36.0
+      - run: novel/477-patterson/check.sh
+      - name: Check finite witnesses separately
+        working-directory: novel/477-patterson
+        run: |
+          set -eo pipefail
+          g++ -std=c++17 -O3 search.cpp -o "$RUNNER_TEMP/search"
+          "$RUNNER_TEMP/search" 21 emit | python3 verify.py 21
