@@ -64,7 +64,7 @@ def Neighbor (p t : Order n) (i j k : Fin n) :=
 
 /-- After the first installation the remaining endpoint is j. The next
     swap either supplies j from k or uses j to supply k. -/
-private theorem next_drop (v : Valid p) (vt : Valid t) (f : Fix L p t s i j)
+theorem next_drop (v : Valid p) (vt : Valid t) (f : Fix L p t s i j)
     (edge : Neighbor p t i j k) :
     (diff (swap (swap p i j) j k) t).length < (diff (swap p i j) t).length := by
   obtain ⟨ki,kj,e⟩ := edge
@@ -94,7 +94,7 @@ private theorem next_drop (v : Valid p) (vt : Valid t) (f : Fix L p t s i j)
 def LooseTriple (L : Square n) (p : Order n) (i j k : Fin n) :=
   ∃ x y, x ∈ [i,j,k] ∧ y ≠ x ∧ sym L p x = sym L p y
 
-private theorem triple_bound (f : Fix L p t s i j) (one : holes L p = [s])
+theorem triple_bound (f : Fix L p t s i j) (one : holes L p = [s])
     (edge : Neighbor p t i j k) (loose : LooseTriple L p i j k) :
     (holes L (swap (swap p i j) j k)).length ≤ 2 := by
   let q := swap (swap p i j) j k

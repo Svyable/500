@@ -3,7 +3,7 @@ namespace Ryser.Exchange
 abbrev I := Fin 7
 variable {L : Square 7} {p t : Order 7} {x y z : I}
 
-theorem Repair.extend {d e : Nat} (r : Repair L p d) (h : d ≤ e) : Repair L p e := by
+theorem Repair.extend {n : Nat} {L : Square n} {p : Order n} {d e : Nat} (r : Repair L p d) (h : d ≤ e) : Repair L p e := by
   induction r generalizing e with
   | done tr => exact .done tr
   | step v cap i j ne _ ih =>

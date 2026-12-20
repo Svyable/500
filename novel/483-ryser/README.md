@@ -334,3 +334,75 @@ This particular square has 226 transversals, and every one of its 8,492
 one-hole starts agrees with some transversal in at least three rows.
 That enumeration is external to Lean. The six-row repair theorem applies
 to each such agreement witness. No priority claim is made.
+
+## Seven disagreements and changes of target
+
+`Ryser.Exchange.internal_seven` works in every order. Given a valid
+one-hole state and a transversal differing in at most seven rows, if both
+copies of the repeated symbol disagree with the target, there is a repair
+in at most six swaps with at most two holes throughout. The final
+transversal may differ from the supplied one.
+
+Install the missing symbol. If this fails to yield a short route, the new
+state is blocked at six disagreements. The donor can exchange with either
+old duplicate row without losing any current symbol. In `forced_cross`,
+the two missing requests and the owners of the three movable columns would
+require seven distinct disagreement rows unless the target crosses the
+two duplicate rows. Apply this in both directions. Exchanging those rows
+in the original state fixes two disagreements and leaves at most two
+holes. The radius-five theorem finishes.
+
+`Reach` allows arbitrary finite excursions under the hole ceiling.
+`Stranded` assumes a valid capped state with no repair of any length.
+If a transversal exists, `global_minimum` minimizes disagreement jointly
+over reachable states and all transversals. Every minimizing pair is
+locked, has two holes and differs in at least six rows.
+
+* At one hole and distance at most seven, `anchor` forces every such
+  target to agree on exactly one of the duplicate rows.
+* At one hole and one above the global minimum, `halo` protects both
+  endpoints of the missing request and all their immediate outside
+  neighbors in the column cycle. Each protected row carries a symbol
+  appearing exactly once.
+* Installing that request attains the minimum. For every target attaining
+  it there, `protected_overlap` forces the requests for both displaced
+  symbols to avoid the donor and both old duplicate rows. The two pairs
+  may overlap. The walk to the one-hole state need never preserve distance
+  or a particular target.
+
+In the nine-row example, `retarget` certifies descent to the alternate
+transversal on the same three swaps. Distances to it are 4, 3, 2, 0.
+
+The unresolved seven-row case has one duplicate row already fixed.
+There is no proof here that every one-hole component comes within one of
+the minimum at a one-hole state, or that the joint constraints are
+inconsistent. Unrestricted two-hole repair and Ryser's conjecture remain
+open here. Replay with `bash check.sh` including the negative control
+that tries to widen the seven-row hypothesis to eight.
+
+### Sharpness without Latin laws
+
+For arbitrary square arrays **with a transversal**, `through_seven`
+proves repair in at most six swaps in every order at most seven.
+If seven rows disagree, all rows disagree and the duplicate is internal.
+In contrast, `sparse_failure` proves an order-nine **non-Latin** failure
+with the identity transversal and exactly seven disagreements. This is
+the smallest odd order for failure under the relaxed hypotheses. Six or
+fewer disagreements are impossible for a failure by `radius_six`.
+
+The start columns are 1,2,0,4,5,6,3,7,8. The selected symbols are
+7,3,5,0,1,2,4,7,8, so the repeated symbol has one copy already fixed.
+All diagonal entries equal their row indices. Every remaining cell is 7.
+The kernel checks a closed list of 44 states, each nonterminal, including
+all swaps within the cap regardless of distance. Induction excludes
+repairs of every finite length to **any** transversal. Python separately
+checks equality of the list with the reachable component. The example
+rules out extending the counting proof unchanged to arbitrary arrays.
+It supplies no Latin counterexample.
+
+`same_orders` supplies a Latin completion of both prescribed orders.
+With every selected starting cell and every identity cell unchanged,
+the exchanges (0,3), (1,8), (2,6) now give a transversal. The second
+exchange temporarily breaks agreement in row 8. The two orders and
+their symbols alone therefore fail to determine repairability across
+arbitrary arrays.

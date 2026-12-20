@@ -1,3 +1,6 @@
+import Completion
+import Boundary
+import Excursion
 import Nine
 import Persistence
 import Bridge
@@ -128,3 +131,56 @@ example : Repair nine id 3 ∧ ¬ Repair nine id 2 := exact_three
 #print axioms Ryser.Exchange.persistence
 #print axioms Ryser.Exchange.regenerate
 #print axioms Ryser.Exchange.relay
+
+section
+variable {n d : Nat} {L : Square n} {p q t : Order n} {s i j x y : Fin n}
+
+example (v : Valid p) (tr : Transversal L (cols t))
+    (one : (holes L p).length = 1) (near : (diff p t).length ≤ 7)
+    (dx : x ∈ diff p t) (dy : y ∈ diff p t) (xy : x ≠ y)
+    (eq : sym L p x = sym L p y) : Repair L p 6 :=
+  internal_seven v tr one near dx dy xy eq
+
+example (h : Stranded L p) (tr : Transversal L (cols t)) :
+    ∃ m, 6 ≤ m ∧ Floor L p m ∧ ∃ w u, Reach L p w ∧ Transversal L (cols u) ∧
+      (diff w u).length = m ∧ (holes L w).length = 2 := global_minimum h tr
+
+example (h : Stranded L p) (b : Floor L p d) (r : Reach L p q)
+    (tr : Transversal L (cols t)) (one : holes L q = [s])
+    (near : (diff q t).length ≤ d + 1) (f : Fix L q t s i j)
+    (xy : x ≠ y) (eq : sym L q x = sym L q y) :
+    let w := swap q i j
+    (diff w t).length = d ∧ (holes L w).Perm [sym L q i,sym L q j] ∧
+    ∀ u, Transversal L (cols u) → (diff w u).length ≤ d →
+      ∀ a, a ∈ [sym L q i,sym L q j] → ∃ c e, Fix L w u a c e ∧
+        ∀ z, z = c ∨ z = e → Single L w z ∧ z ∉ [j,x,y] :=
+  protected_overlap h b r tr one near f xy eq
+
+example : ¬ Descent nine goal9 id ∧ Transversal nine (cols alternate) ∧
+    (diff id alternate).length = 4 ∧ Descent nine alternate id := retarget
+end
+#print axioms Ryser.Exchange.forced_cross
+#print axioms Ryser.Exchange.internal_seven
+#print axioms Ryser.Exchange.floor_lock
+#print axioms Ryser.Exchange.global_minimum
+#print axioms Ryser.Exchange.halo
+#print axioms Ryser.Exchange.anchor
+#print axioms Ryser.Exchange.protected_overlap
+#print axioms Ryser.Exchange.retarget
+
+example : ¬ Latin sparse9 ∧ Valid seed9 ∧ Transversal sparse9 (cols id) ∧
+    (holes sparse9 seed9).length = 1 ∧ (diff seed9 id).length = 7 ∧
+    ∀ m, ¬ Repair sparse9 seed9 m := sparse_failure
+
+example {n : Nat} {L : Square n} {p t : Order n}
+    (small : n ≤ 7) (v : Valid p) (tr : Transversal L (cols t))
+    (one : (holes L p).length = 1) : Repair L p 6 := through_seven small v tr one
+
+#print axioms Ryser.Exchange.sparse_failure
+#print axioms Ryser.Exchange.through_seven
+
+example : Latin filled9 ∧ Transversal filled9 (cols id) ∧
+    (∀ i, filled9 i i = sparse9 i i ∧ filled9 i (seed9 i) = sparse9 i (seed9 i)) ∧
+    (holes filled9 seed9).length = 1 ∧ Repair filled9 seed9 3 ∧
+    ∀ m, ¬ Repair sparse9 seed9 m := same_orders
+#print axioms Ryser.Exchange.same_orders
