@@ -159,3 +159,81 @@ p = list(seed)
 for i, j, holes in [(0, 3, 2), (1, 8, 2), (2, 6, 0)]:
     p[i], p[j] = p[j], p[i]
     assert len(missing(filled, p)) == holes
+
+# Independent finite test of the stronger Slide conjecture. Join capped
+# orders whenever they share n-3 cells with distinct symbols.
+def shared_components(board):
+    n = len(board)
+    cores = {}
+    parent = []
+    terminal = []
+    keep = list(combinations(range(n), n-3))
+
+    def root(i):
+        while i != parent[i]:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    for order in permutations(range(n)):
+        symbols = [row[j] for row, j in zip(board, order)]
+        count = len(set(symbols))
+        if count < n-2:
+            continue
+        index = len(parent)
+        parent.append(index)
+        if count == n:
+            terminal.append(index)
+        for rows in keep:
+            if len({symbols[i] for i in rows}) == n-3:
+                cells = bytes(n*i + order[i] for i in rows)
+                previous = cores.setdefault(cells, index)
+                parent[root(previous)] = root(index)
+    assert terminal and {root(i) for i in range(len(parent))} == {root(i) for i in terminal}
+    print(f'Order {n} shared cores cover all {len(parent)} capped orders.')
+
+
+source = Path('Exchange.lean').read_text()
+shared_components(square('five', 5))
+board7 = square('hard', 7)
+shared_components(board7)
+source = Path('Nine.lean').read_text()
+shared_components(square('nine', 9))
+
+initial = (0, 1, 5, 6, 3, 4, 2)
+destination = (1, 6, 5, 0, 3, 4, 2)
+assert missing(board7, initial) == missing(board7, destination) == {5}
+queue = [initial]
+levels = {initial: 0}
+for p in queue:
+    if p == destination:
+        break
+    for q in swaps(p):
+        if len(missing(board7, q)) > 2 or q in levels:
+            continue
+        if p == initial:
+            assert sum(x != y for x, y in zip(q, destination)) >= 4
+        levels[q] = levels[p] + 1
+        queue.append(q)
+assert levels[destination] == 4
+
+# A meet-in-the-middle check independent of the kernel's color test.
+source = Path('Seventeen.lean').read_text()
+board17 = square('distant', 17)
+identity = tuple(range(17))
+destination = (1, 2, 0) + identity[3:]
+assert missing(board17, identity) == missing(board17, destination) == {4}
+
+
+def expand(states):
+    return states | {q for p in states for q in swaps(p) if len(missing(board17, q)) <= 2}
+
+
+left = expand(expand({identity}))
+right = expand(expand({destination}))
+assert (len(left), len(right)) == (538, 541)
+assert all(all(q[i] != destination[i] for i in range(3)) for q in left)
+assert all(any(q[i] == destination[i] for i in range(3)) for q in right)
+assert expand(left).isdisjoint(right)
+assert not expand(left).isdisjoint(expand(right))
+print('Order 17 prescribed rotation needs exactly six swaps.')
