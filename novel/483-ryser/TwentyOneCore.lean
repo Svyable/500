@@ -54,7 +54,11 @@ private theorem rowTest_ok {p : Order 21} {f : Order 21 → Bool}
     rw [t] at z
     simpa [Nat.not_lt_of_le cap] using z
   by_cases e : i = j
-  · exact go 0 0 (Or.inr ⟨rfl,rfl⟩) (by subst j; funext k; by_cases a : k = i <;> by_cases b : k = 0 <;> simp [swap,a,b])
+  · have same (r : Fin 21) : swap p r r = p := by
+      funext k
+      by_cases a : k = r <;> simp [swap,a]
+    subst j
+    exact go 0 0 (Or.inr ⟨rfl,rfl⟩) ((same i).trans (same 0).symm)
   by_cases lt : i < j
   · exact go i j (.inl lt) rfl
   exact go j i (Or.inl (by omega)) (by funext k; unfold swap; split <;> split <;> grind)
