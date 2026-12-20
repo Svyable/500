@@ -1,5 +1,27 @@
 # Patterson 5.4.4 for two leg lengths
 
+[Frontier.lean](Frontier.lean) proves **Patterson.allDoubledSurplus**.
+For every t ≥ 0 put k₀ = 1, kₜ₊₁ = 4kₜ + 2t − 1 and pₜ = kₜ + t.
+Every positive n works with pₜ legs of length 2n and kₜ of length n.
+The pairs (p,k) begin (1,1), (4,3), (15,13), (58,55). Thus doubled legs
+can outnumber short legs by any prescribed amount.
+
+**Patterson.hasPairs_iff** gives a sharp limit on the construction.
+Write C(0)=0 and C(K)=⌊K/2⌋−⌊K/4⌋+C(⌊K/4⌋) for K>0.
+The largest number of disjoint pairs {j,2j} in 1,…,K is C(K).
+Pair all j in (K/4,K/2] and recurse on the first quarter. Conversely,
+every edge outside that quarter touches this same middle interval.
+Charging it there and recursing gives a vertex cover of the same size.
+An injection of more pairs into that cover would violate the pigeonhole
+principle. For K=2p+k−1 < 4^d, the resulting limit is p−k ≤ d−1.
+The family above attains it at d=t+1. This bounds the disjoint pairing
+method only. It gives no obstruction to other graceful labelings.
+
+[AllDoubled.lean](AllDoubled.lean) proves **allDoubledCapacity** for
+p,k ≥ 1 and p ≤ C(2p+k−1). **allDoubledLog** gives the sufficient bound
+k ≥ p+t when p ≤ 4^t. **allDoubledBalanced** handles equal multiplicities
+1,3,11,43,… . These improve the earlier linear criterion below.
+
 [AllDoubled.lean](AllDoubled.lean) proves **Patterson.allDoubled**.
 For n ≥ 1, p ≥ 1 and k ≥ 2p−1, every vertex of the spider with p legs
 of length 2n and k legs of length n can receive zero. Both multiplicities

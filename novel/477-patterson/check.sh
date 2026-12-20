@@ -13,10 +13,11 @@ build() {
 }
 for m in Alpha Positions Path Blocks; do build ../477-rofa "$m"; done
 for m in Model Obstruction Arbitrary Unequal; do build ../477-mixed "$m"; done
-for m in Insert TwoLeg Center Transfer LongSeed Longer Main Seam Pairing Capacity Fusion Relocate Doubled Reserve Seeds AllDoubled Barrier Exchange DenseThree; do build . "$m"; done
+for m in Insert TwoLeg Center Transfer LongSeed Longer Main Seam Pairing Capacity Fusion Relocate Doubled Reserve Seeds AllDoubled Barrier Exchange DenseThree Frontier; do build . "$m"; done
 lean -DwarningAsError=true --stdin <<'EOF' | tee "$work/audit"
 import Exchange
 import DenseThree
+import Frontier
 open Mixed Patterson
 example (a k n : Nat) (ha : 0<a) (hn : 0<n) (hk : 2≤k)
     (ne : a≠n) (le : a≤n+1) :
@@ -43,6 +44,15 @@ example (f : Lab) (h : Graceful [4,2,2] f) (z : f 4=0) : ¬ Cuttable422 f :=
   noSingleCut f h z
 example : ZeroRotatable [4,2,2] := allDoubled 2 1 2 (by decide) (by decide) (by decide)
 example : ZeroRotatable [8,4,4] := allDoubled 4 1 2 (by decide) (by decide) (by decide)
+example (n : Nat) (hn : 0<n) :
+    ZeroRotatable (List.replicate 15 (2*n) ++ List.replicate 13 n) :=
+  allDoubledSurplus n 2 hn
+example : ¬HasPairs 16 42 := by
+  rw [hasPairs_iff]
+  decide +kernel
+#print axioms Patterson.hasPairs_iff
+#print axioms Patterson.surplusBound
+#print axioms Patterson.allDoubledSurplus
 #print axioms Patterson.reserve
 #print axioms Patterson.allDoubled
 example (n : Nat) (hn : 0<n) :
@@ -65,7 +75,7 @@ example (n : Nat) (hn : 0<n) :
 #print axioms Patterson.longer
 #print axioms Patterson.oneOutlier
 EOF
-for name in insert fromPath shorter longer oneOutlier belowDouble fuse doubled reserve allDoubled allDoubledCapacity allDoubledLog allDoubledBalanced allDoubledThree exchangeIff crossed422; do
+for name in insert fromPath shorter longer oneOutlier belowDouble fuse doubled reserve allDoubled allDoubledCapacity allDoubledLog allDoubledBalanced hasPairs_iff surplusBound allDoubledSurplus allDoubledThree exchangeIff crossed422; do
   grep -Fxq "'Patterson.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$work/audit"
 done
 grep -Fxq "'Patterson.noCenterSeed' depends on axioms: [propext, Quot.sound]" "$work/audit"
