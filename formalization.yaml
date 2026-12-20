@@ -6,7 +6,7 @@ project:
     and k legs of length n has a graceful labeling with any prescribed
     vertex labeled zero. The labeling may depend on the chosen vertex.
   authors: ["Sven Hardy Benson"]
-  license: "NOASSERTION"
+  license: "Apache-2.0"
   responsible_maintainers: ["Sven Hardy Benson"]
 classification:
   arxiv: ["math.CO"]
@@ -31,7 +31,7 @@ sources:
     relationship: background
     note: "Related alternating-block construction for regular spiders."
 related_formalizations:
-  - id: "https://github.com/Svyable/500/tree/ed2fc68acd524c69e048c7858bf7bc9841ec9ea1/novel/477-patterson"
+  - id: "https://github.com/Svyable/500/tree/d30b0ed791b0ae0cad31986043a261d843e2a9a8/novel/477-patterson"
     relationship: builds-on
     note: "Self-contained module port of the indexed construction and its path and fan dependencies."
 status:
