@@ -260,6 +260,8 @@ vertices have four maximal groups even though every minimal failure is a pair.
 
 ## The unrestricted Helly bound fails
 
+[Two-page book proof](book/SixTiles.pdf) · [Typst source](book/SixTiles.typ) · [Prior work](book/NOVELTY.md) · [ProofAtlas note](book/ProofAtlas.md)
+
 [Grid.lean](Grid.lean) proves `Grid.counterexample`. Take
 
 $$
