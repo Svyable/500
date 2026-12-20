@@ -127,7 +127,7 @@ Coven–Meyerowitz T2 theorem.
 
 ## Which smaller periods survive?
 
-The same families satisfy a stronger uniform statement: any common complement with period $P$ also has period $P/7$ or $P/5$. This is a restriction on the periods, not a claim that both values are attained. The binary and ternary labels force the split. If the binary label is unchanged by a step of $55R$, both labels have that period. Otherwise one binary change forces ternary periodicity at $154R$; combining it with $5R$ gives $77R$, a period of the binary label as well. Here $P=6\cdot385R$.
+The same families satisfy a stronger uniform statement: any common complement with period $P$ also has period $P/7$ or $P/5$. Both shorter periods are attained as exact least periods, by two different common complements. Thus they are precisely the two maximal least periods under divisibility among common complements with period $P$. The binary and ternary labels force the split. If the binary label is unchanged by a step of $55R$, both labels have that period. Otherwise one binary change forces ternary periodicity at $154R$; combining it with $5R$ gives $77R$, a period of the binary label as well. Here $P=6\cdot385R$.
 
 ## Verification
 

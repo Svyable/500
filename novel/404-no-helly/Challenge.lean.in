@@ -28,7 +28,9 @@ theorem unbounded_period_dichotomy (k : Nat) :
       (∀ i, SizeSix (A i)) ∧
       (∀ i, ∃ C, (∀ s, Period C s ↔ P ∣ s) ∧ ∀ j, j ≠ i → Tiles (A j) C) ∧
       (∀ C, Period C P → (∀ j, Tiles (A j) C) →
-        Period C (P / 7) ∨ Period C (P / 5)) := by
+        Period C (P / 7) ∨ Period C (P / 5)) ∧
+      (∀ d, d = P / 7 ∨ d = P / 5 → ∃ C,
+        (∀ s, Period C s ↔ d ∣ s) ∧ ∀ j, Tiles (A j) C) := by
   sorry
 
 end Unbounded

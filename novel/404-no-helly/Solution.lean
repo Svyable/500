@@ -565,6 +565,105 @@ theorem Split.cross (S : Split G m l r) (ha : m ∣ a) (hb : l ∣ b)
 
 variable {k : Nat} {z : Fin k → Int}
 
+private theorem bit_range (m n : Int) : 0 ≤ bit m n ∧ bit m n < 2 := by
+  unfold bit
+  split <;> decide
+
+private theorem bit_coordinates {G m l : Int} (hm : m ∣ N G) (hl : l ∣ N G) :
+    Labels G (bit m) (bit l) :=
+  ⟨bit_range _, fun n => by have h := bit_range l n; omega, bitInv hm, bitInv hl⟩
+
+private theorem bit_period_exact {G m l : Int}
+    (L : Labels G (bit m) (bit l)) (B : Bez m l)
+    (odd : (m*l)%2 = 1) (primeToThree : (m*l)%3 ≠ 0) :
+    ∀ s, Period (witness G (bit m) (bit l)) s ↔ 6*(m*l) ∣ s := by
+  intro s
+  constructor
+  · intro h
+    have eq (n : Int) : bit m (n+s) = bit m n ∧ bit l (n+s) = bit l n := by
+      let t := lift G n (bit m n) (bit l n)
+      have p := bit_range m n
+      have q := bit_range l n
+      have x : witness G (bit m) (bit l) t := (atLift L n _ _).mpr
+        ⟨Int.emod_eq_of_lt p.1 p.2, Int.emod_eq_of_lt q.1 (by omega)⟩
+      have y : witness G (bit m) (bit l) (lift G (n+s) (bit m n) (bit l n)) := by
+        rw [show lift G (n+s) (bit m n) (bit l n) = t+s+s+s+s+s+s by unfold t lift; grind only]
+        exact (h _).mpr ((h _).mpr ((h _).mpr ((h _).mpr ((h _).mpr ((h _).mpr x)))))
+      have r := (atLift L _ _ _).mp y
+      have f := (atLift L _ _ _).mp x
+      omega
+    have hm : m ∣ s := by
+      have h0 := (eq 0).1
+      apply Classical.byContradiction
+      intro hn
+      simp [bit, hn] at h0
+    have hl : l ∣ s := by
+      have h0 := (eq 0).2
+      apply Classical.byContradiction
+      intro hn
+      simp [bit, hn] at h0
+    obtain ⟨k, rfl⟩ := B.both hm hl
+    let t := lift G 0 (bit m 0) (bit l 0)
+    have x : witness G (bit m) (bit l) t := (atLift L 0 _ _).mpr (by simp [bit])
+    have y := (h t).mpr x
+    have p : inv (bit m) (m*l) := bitInv (Int.dvd_mul_right _ _)
+    have q : inv (bit l) (m*l) := bitInv (Int.dvd_mul_left _ _)
+    unfold witness at x y
+    rw [show coef G * (t+m*l*k)=coef G*t+m*l*(coef G*k) by grind only, walk p, walk q] at y
+    have h2 := y.1.trans x.1.symm
+    have h3 := y.2.trans x.2.symm
+    rw [Int.emod_eq_emod_iff_emod_sub_eq_zero,Int.add_comm t, Int.add_sub_cancel,
+      Int.mul_emod, odd] at h2
+    rw [Int.emod_eq_emod_iff_emod_sub_eq_zero,Int.add_comm t, Int.add_sub_cancel,
+      Int.mul_emod] at h3
+    have k2 : k%2 = 0 := by omega
+    have k3 : k%3 = 0 := by
+      rcases (show m*l%3 = 1 ∨ m*l%3 = 2 by omega) with d | d <;> rw [d] at h3 <;> omega
+    refine ⟨k/6, ?_⟩
+    have e : k = 6*(k/6) := by omega
+    calc m*l*k = m*l*(6*(k/6)) := congrArg (fun v => m*l*v) e
+      _ = (6*(m*l))*(k/6) := by grind only
+  · rintro ⟨k,rfl⟩ t
+    have p : inv (bit m) (m*l) := bitInv (Int.dvd_mul_right _ _)
+    have q : inv (bit l) (m*l) := bitInv (Int.dvd_mul_left _ _)
+    unfold witness
+    rw [show coef G * (t+(6*(m*l))*k)=coef G*t+m*l*((6*coef G)*k) by grind only, walk p, walk q]
+    rw [show (6*(m*l))*k=6*((m*l)*k) by grind only]
+    omega
+
+private theorem both_periods (H : Axes G z) :
+    ∀ d : Int, (d = 55*R G ∨ d = 77*R G) → ∃ C,
+      (∀ s, Period C s ↔ 6*d ∣ s) ∧
+      Tiles (tile G (77*R G) (55*R G)) C ∧
+      Tiles (tile G 0 (35*R G)) C ∧ ∀ i, Tiles (tile G (z i) 0) C := by
+  intro d hd
+  rcases hd with rfl | rfl
+  · have L := bit_coordinates (G := G) (m := 11) (l := 5*R G)
+      (⟨35*R G, by unfold N; omega⟩) (⟨77, by unfold N; omega⟩)
+    have B : Bez 11 (5*R G) := ⟨-4-9450*G,9,by unfold R; omega⟩
+    refine ⟨witness G (bit 11) (bit (5*R G)), ?_, ?_, ?_, ?_⟩
+    · simpa only [show 11*(5*R G)=55*R G by omega] using
+        bit_period_exact L B (by unfold R; omega) (by unfold R; omega)
+    · exact triangular L (bitInv ⟨7*R G, by omega⟩) (bitInv ⟨11, by omega⟩)
+        (fun n => Or.inl (by simpa using (bitInv (m := 11) (a := 55*R G)
+          ⟨5*R G,by omega⟩ (n-55*R G)).symm))
+    · exact triangular L (by intro n; simp) (bitInv ⟨7,by omega⟩) (fun n => Or.inr (by simp))
+    · intro i
+      exact triangular L (bitInv (Int.dvd_trans (by decide : (11:Int) ∣ 385) (H.shared i)))
+        (by intro n; simp) (fun n => Or.inl (by simp))
+  · have L := bit_coordinates (G := G) (m := 77) (l := R G)
+      (⟨5*R G, by unfold N; omega⟩) (⟨385, by unfold N; omega⟩)
+    have B : Bez 77 (R G) := ⟨-30*G,1,by unfold R; omega⟩
+    refine ⟨witness G (bit 77) (bit (R G)), bit_period_exact L B
+      (by unfold R; omega) (by unfold R; omega), ?_, ?_, ?_⟩
+    · exact triangular L (bitInv ⟨R G,by omega⟩) (bitInv ⟨55,by omega⟩)
+        (fun n => Or.inr (by simpa using (bitInv (m := R G) (a := 77*R G)
+          ⟨77,by omega⟩ (n-77*R G)).symm))
+    · exact triangular L (by intro n; simp) (bitInv ⟨35,by omega⟩) (fun n => Or.inr (by simp))
+    · intro i
+      exact triangular L (bitInv (Int.dvd_trans (by decide : (77:Int) ∣ 385) (H.shared i)))
+        (by intro n; simp) (fun n => Or.inl (by simp))
+
 theorem omitCross (H : Axes G z) :
     ∃ C, Full G C ∧ Tiles (tile G 0 (35*R G)) C ∧ ∀ i, Tiles (tile G (z i) 0) C := by
   have S : Split G 11 (35*R G) 1 := by
@@ -607,7 +706,9 @@ theorem unbounded_period_dichotomy (k : Nat) :
       (∀ i, SizeSix (A i)) ∧
       (∀ i, ∃ C, (∀ s, Period C s ↔ P ∣ s) ∧ ∀ j, j ≠ i → Tiles (A j) C) ∧
       (∀ C, Period C P → (∀ j, Tiles (A j) C) →
-        Period C (P / 7) ∨ Period C (P / 5)) := by
+        Period C (P / 7) ∨ Period C (P / 5)) ∧
+      (∀ d, d = P / 7 ∨ d = P / 5 → ∃ C,
+        (∀ s, Period C s ↔ d ∣ s) ∧ ∀ j, Tiles (A j) C) := by
   obtain ⟨g,z,H⟩ := build (k+1)
   let X := tile g (77*R g) (55*R g)
   let Y := tile g 0 (35*R g)
@@ -617,7 +718,7 @@ theorem unbounded_period_dichotomy (k : Nat) :
   have ay : A (Fin.succ 0) = Y := rfl
   have ab (i : Fin (k+1)) : A i.succ.succ = B i := by simp [A]
   have hg := H.pos
-  refine ⟨6*N g,A,by unfold N R; omega,?_,?_,?_⟩
+  refine ⟨6*N g,A,by unfold N R; omega,?_,?_,?_,?_⟩
   · intro i
     refine Fin.cases ?_ (fun j => Fin.cases ?_ (fun h => ?_) j) i
     · rw [ax]; exact six _ _ _
@@ -653,6 +754,21 @@ theorem unbounded_period_dichotomy (k : Nat) :
     have e7 : 6 * N g / 7 = 6 * (55 * R g) := by unfold N; omega
     have e5 : 6 * N g / 5 = 6 * (77 * R g) := by unfold N; omega
     rwa [e7, e5]
+  · intro d hd
+    have e7 : 6 * N g / 7 = 6 * (55 * R g) := by unfold N; omega
+    have e5 : 6 * N g / 5 = 6 * (77 * R g) := by unfold N; omega
+    rw [e7, e5] at hd
+    obtain ⟨q, hq, rfl⟩ : ∃ q : Int, (q = 55*R g ∨ q = 77*R g) ∧ d = 6*q := by
+      rcases hd with rfl | rfl
+      · exact ⟨_, Or.inl rfl, rfl⟩
+      · exact ⟨_, Or.inr rfl, rfl⟩
+    obtain ⟨C, exactPer, TX, TY, TB⟩ := both_periods H q hq
+    refine ⟨C, exactPer, ?_⟩
+    intro i
+    refine Fin.cases ?_ (fun j => Fin.cases ?_ (fun k => ?_) j) i
+    · rw [ax]; exact TX
+    · rw [ay]; exact TY
+    · rw [ab]; exact TB k
 
 /-- The same minimal families have no complement of the prescribed least period. -/
 theorem unbounded (k : Nat) :
@@ -660,7 +776,7 @@ theorem unbounded (k : Nat) :
       (∀ i, SizeSix (A i)) ∧
       (∀ i, ∃ C, (∀ s, Period C s ↔ P ∣ s) ∧ ∀ j, j ≠ i → Tiles (A j) C) ∧
       ¬ ∃ C, (∀ s, Period C s ↔ P ∣ s) ∧ ∀ j, Tiles (A j) C := by
-  obtain ⟨P, A, pos, size, del, drop⟩ := unbounded_period_dichotomy k
+  obtain ⟨P, A, pos, size, del, drop, _⟩ := unbounded_period_dichotomy k
   refine ⟨P, A, by omega, size, del, ?_⟩
   rintro ⟨C, full, tiles⟩
   have per := (full _).2 (Int.dvd_refl P)
