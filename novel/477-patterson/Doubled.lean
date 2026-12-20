@@ -51,7 +51,7 @@ theorem assemble {n p k : Nat} (hn : 0<n) (hp : 1≤p) (hk : 1≤k)
   rw [List.append_assoc,joinCopies,show j+(k-1-j)=k-1 by omega]
   exact H
 
-theorem longSeedHit {n p k d : Nat} (hn : 3≤n) (hk : 2*p≤k+2)
+theorem longSeedHit {n p k d : Nat} (hn : 3≤n) (hk : p≤capacity (2*p+k))
     (pd : 0<d) (hd : d≤2*n) :
     ∃ f, Graceful (Legs (2*n) p k n) f ∧ f d=0 := by
     obtain ⟨y,rfl⟩ : ∃ y, d=y+1 := ⟨d-1,by omega⟩
@@ -74,10 +74,10 @@ including one available for the prescribed zero. -/
 theorem doubled (n p k : Nat) (hn : 3≤n) (ok : n≠4) (hp : 1≤p) (hk : 2*p≤k+1) :
     ZeroRotatable (List.replicate p (2*n) ++ List.replicate k n) := by
   apply assemble (by omega) hp (by omega)
-  · exact fun _ pd hd => longSeedHit hn (by omega) pd hd
+  · exact fun _ pd hd => longSeedHit hn (capOld (by omega)) pd hd
   intro d hd
   obtain ⟨g,h,z⟩ := position n d hd (by omega)
-  exact fusedOffset (by omega) (by omega) hd h z (by omega)
+  exact fusedOffset (capOld (by omega)) (by omega) hd h z (by omega)
 
 /-- The one-path seed cannot supply the central zero for length four.
 This only rules out a construction, not a graceful labeling of the spider. -/
