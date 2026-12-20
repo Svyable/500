@@ -2,7 +2,7 @@ import Coupled
 
 namespace Markov
 
-private theorem reverseOrder {a b c d m : Int} (ha : 1 ≤ a) (ac : a < c)
+theorem reverseOrder {a b c d m : Int} (ha : 1 ≤ a) (ac : a < c)
     (cd : c ≤ d) (bm : b ≤ m) (dm : d ≤ m)
     (he : a*a+b*b+m*m = 3*m*a*b) (hf : c*c+d*d+m*m = 3*m*c*d) :
     d < b := by
@@ -14,7 +14,7 @@ private theorem reverseOrder {a b c d m : Int} (ha : 1 ≤ a) (ac : a < c)
   have h₂ := Int.mul_nonneg (show 0 ≤ d-b by omega) (show 0 ≤ 3*m*a-b-d by grind)
   grind
 
-private theorem crossed {a b c d m : Int} {p n : Nat}
+theorem crossed {a b c d m : Int} {p n : Nat}
     (he : a*a+b*b+m*m = 3*m*a*b) (hf : c*c+d*d+m*m = 3*m*c*d)
     (hp : Prime p) (hp2 : 2 < p) (hn : 0 < n) (pm : (↑(p^n) : Int) ∣ m)
     (pa : ¬(p:Int) ∣ a) (pc : ¬(p:Int) ∣ c) :

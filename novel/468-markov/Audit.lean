@@ -1,4 +1,5 @@
-import Cross
+import Realize
+import First
 
 open Markov
 
@@ -209,3 +210,29 @@ theorem size_escape : Triple 1 75025 196418 ∧
   omega
 
 #print axioms size_escape
+
+theorem kill196418 {a b : Nat} (h : Triple a b 196418) : a = 1 ∧ b = 75025 :=
+  resolve196418 size_escape.1
+    (certify (k := 4) (by decide) (by decide) (by decide +kernel))
+    (certify (k := 7) (by decide) (by decide) (by decide +kernel))
+    (certify (k := 10) (by decide) (by decide) (by decide +kernel)) h
+
+example {a b : Nat} (ha : 0 < a) (ab : a ≤ b) (bm : b ≤ 196418)
+    (eq : a*a+b*b+196418*196418 = 3*196418*a*b) : a = 1 ∧ b = 75025 :=
+  kill196418 ⟨ha,ab,bm,eq⟩
+
+example :
+    (∀ m a b c d : Nat,
+      (0 < a ∧ a ≤ b ∧ b ≤ m ∧ a*a+b*b+m*m = 3*m*a*b) →
+      (0 < c ∧ c ≤ d ∧ d ≤ m ∧ c*c+d*d+m*m = 3*m*c*d) → a = c ∧ b = d) ↔
+    (∀ m : Nat, 2 ≤ m → ∀ t u, Pass m t → Pass m u → (m:Int)*m ∣ t-u) :=
+  first_hit_reduction
+
+#print axioms Markov.no_signed_box
+#print axioms kill196418
+#print axioms Markov.triple_iff_root
+#print axioms Markov.same_slope_iff
+#print axioms Markov.first_exists
+#print axioms Markov.hit_ray
+#print axioms Markov.first_test
+#print axioms Markov.first_hit_reduction
