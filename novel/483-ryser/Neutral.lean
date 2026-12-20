@@ -18,7 +18,7 @@ theorem swap_valid {p : Order n} (v : Valid p) (i j : Fin n) :
     exact List.mem_map.mpr ⟨i, List.mem_finRange i, by simp [swap, hk]⟩
   exact List.mem_map.mpr ⟨k, List.mem_finRange k, by simp [swap, ki, kj, hk]⟩
 
-private theorem all_hit {L : Square n} {p : Order n} (v : Valid p)
+theorem all_hit {L : Square n} {p : Order n} (v : Valid p)
     (zero : (holes L p).length = 0) : Transversal L (cols p) := by
   refine diag_perm.mpr ⟨v, .symm (Ryser.full (List.nodup_finRange n) ?_ (by simp [diag]))⟩
   intro s _

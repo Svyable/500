@@ -1,3 +1,4 @@
+import Seven
 import Small
 import Neutral
 open Ryser
@@ -49,3 +50,31 @@ example : Latin hard ∧ (∃ cs, Transversal hard cs) ∧
 #print axioms Ryser.Exchange.small_converse
 #print axioms Ryser.Exchange.two_states
 #print axioms Ryser.Exchange.two_insufficient
+
+example {n : Nat} (L : Square n) (p t : Order n)
+    (v : Valid p) (tr : Transversal L (cols t)) (one : (holes L p).length = 1)
+    (near : ((List.finRange n).filter fun i => p i != t i).length ≤ 6) :
+    ∃ moves : List (Fin n × Fin n), moves.length ≤ 5 ∧
+      Transversal L (cols (follow p moves)) ∧
+      ∀ a : Nat, Valid (follow p (moves.take a)) ∧
+        (holes L (follow p (moves.take a))).length ≤ 2 :=
+  (radius_six v tr one near).path
+
+example {n : Nat} (L : Square n) (lat : Latin L) (odd : n % 2 = 1) (small : n ≤ 5)
+    (p : Order n) (v : Valid p) (one : (holes L p).length = 1) :
+    Repair L p 4 := through_five lat odd small v one
+
+example : Repair five id 3 := sharp_five.1
+#print axioms Ryser.Exchange.detour
+#print axioms Ryser.Exchange.radius_five
+#print axioms Ryser.Exchange.radius_six
+#print axioms Ryser.Exchange.Repair.path
+#print axioms Ryser.Exchange.sharp_five
+#print axioms Ryser.Exchange.latin_five
+#print axioms Ryser.Exchange.through_five
+#print axioms Ryser.Exchange.overlap_repair
+#print axioms Ryser.Exchange.covered_repair
+#print axioms Ryser.Exchange.hard_cover
+#print axioms Ryser.Exchange.seven_cover
+#print axioms Ryser.Exchange.hard_repair
+#print axioms Ryser.Exchange.seven_repair

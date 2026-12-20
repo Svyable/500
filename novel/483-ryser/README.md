@@ -93,3 +93,86 @@ unproved here. No priority claim is made.
 The same check.sh now replays all four Lean modules and audits 20
 declarations. It also demands rejection of a four-to-three changed-row
 claim and runs replay.py independently of the Lean search.
+
+## Borrowing one hole
+
+**Question.** For every odd-order Latin square and every column permutation
+with exactly one missing symbol, does a finite sequence of transpositions
+reach a transversal while every prefix has at most two missing symbols?
+The unrestricted statement remains open here. A square with no one-hole
+start would satisfy this formulation vacuously. A proof of Ryser via this
+route would also need existence of a transversal or a one-hole start.
+
+### Kernel theorems
+
+All names below are in `Ryser.Exchange`. The distance counts rows on which
+two column permutations differ. It is not the minimum number of swaps.
+
+| Declaration | Hypotheses | Conclusion |
+| --- | --- | --- |
+| `radius_six` | One hole, some transversal at distance at most six | At most five swaps |
+| `radius_five` | At most two holes, some transversal at distance at most five | At most four swaps |
+| `through_five` | Odd Latin order at most five, one hole | At most four swaps, no target assumed |
+| `sharp_five` | The original order-five trap at the identity | Exactly three swaps suffice and two cannot |
+| `overlap_repair` | Order seven, one hole, a transversal sharing any selected cell | At most five swaps |
+| `hard_repair`, `seven_repair` | Any one-hole start on the respective square | At most five swaps |
+
+`Repair.path` gives an ordinary list of moves within the bound, a full
+transversal at the end, and validity and the ceiling at every prefix.
+The distance theorems do not require Latinness or parity. They apply to
+any square with the stated start and target. They guarantee reaching a
+transversal, possibly before reaching the supplied target.
+
+### Descent proof
+
+Fix a target. For each missing symbol, take its target row and find the
+row currently holding that row's desired column. Swapping them installs
+the symbol, disturbs no agreed row, and strictly reduces the distance.
+With one hole, losing up to two old symbols is affordable.
+
+With two holes there are two candidate swaps. If each produces at least
+three holes, each loses two distinct old symbols and leaves the other
+hole open. The candidates cannot be the same unordered pair, since that
+would fill both holes. Together they lose at least three distinct old
+symbols. All five symbols, including the original two holes, must occur
+on target rows that disagree with the current permutation.
+
+At distance five this exhausts the target symbols on those rows. The
+blocked pairs must share a row. Four different endpoints would require
+a fourth distinct lost symbol. At the two untouched disagreement rows,
+both current symbols therefore have copies on agreed rows. Swapping
+these two rows is safe. It also fixes at least one of them. Otherwise
+the two columns they need, the two columns requested by the blocked
+swaps, and their own two columns would require six disagreement rows.
+This is `detour`. Induction now finishes since permutations cannot
+disagree at exactly one row. At six disagreements with two holes, the
+five-symbol argument no longer exhausts the available symbols.
+
+`Five.lean` orders the columns by the first row, then the rows by the
+new first column. The kernel checks all reduced order-five possibilities
+with early row and column distinctness checks and a finite menu of
+transversal witnesses. The inverse permutations transport the result
+back to the actual square. `Seven.lean` gives seven witnesses through a
+single row in each example. One agrees with the given start in that row.
+
+### Independent order-seven computation
+
+`check7.cpp` checks the overlap hypothesis for all order-seven Latin
+squares up to the following reductions. Order two chosen rows first.
+Rename symbols so the first row is the identity. The second is a
+derangement. Relabelling columns and symbols together conjugates it to
+one of four cycle types, 7, 5+2, 4+3 or 3+2+2. The representatives send
+0 to 1, so sorting the remaining rows by column zero preserves both.
+These relabellings transport selected cells, transversals and hole counts.
+
+The program enumerates the remaining entries using row and column masks.
+It marks all cells on transversals, then searches for permutations avoiding
+all marked cells. A fully marked row or column immediately rules those out.
+Across 219,584 completions, there are 25,168 avoiding permutations and
+none has one hole. These counts include equivalent squares. This is
+finite computational evidence for order seven. The C++ computation and
+its normalization argument are outside the Lean proof.
+
+Run `bash check.sh` here with Lean 4.36.0, Python 3 and a C++17 compiler.
+The checks include kernel replay, statement checks, the axiom audit, and
+an additional negative control lowering the three-swap witness to two.
