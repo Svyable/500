@@ -1,10 +1,10 @@
-name: Hexagon signed moment
+name: Hexagon sharp scalar constant
 on:
   push:
     branches: [research/hexagon-lean-instruments]
-    paths: ['research/HexagonMoment.lean', 'research/HexagonFrozen.lean', 'research/HexagonSpeed.lean', '.github/workflows/hexagon-moment.yml']
+    paths: ['research/HexagonMoment.lean', 'research/HexagonFrozen.lean', 'research/HexagonSpeed.lean', 'research/HexagonSharp.lean', 'research/HexagonDefect.lean', '.github/workflows/hexagon-moment.yml']
   pull_request:
-    paths: ['research/HexagonMoment.lean', 'research/HexagonFrozen.lean', 'research/HexagonSpeed.lean', '.github/workflows/hexagon-moment.yml']
+    paths: ['research/HexagonMoment.lean', 'research/HexagonFrozen.lean', 'research/HexagonSpeed.lean', 'research/HexagonSharp.lean', 'research/HexagonDefect.lean', '.github/workflows/hexagon-moment.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,7 +26,7 @@ jobs:
           ref: 065356127b1dc0016f66b7283ce0ce2c4055aa55
           path: mathlib-pinned
           persist-credentials: false
-      - name: Build the signed moment and replay its module
+      - name: Compile, audit and replay the sharp scalar theorem
         working-directory: mathlib-pinned
         run: |
           set -euo pipefail
@@ -34,9 +34,9 @@ jobs:
           sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
           export PATH="$HOME/.elan/bin:$PATH"
           lean --version | grep -F 'version 4.35.0-rc2'
-          cp ../research/Hexagon{Moment,Frozen,Speed}.lean .
-          if grep -En '\b(sorry|admit|native_decide|axiom)\b' HexagonMoment.lean HexagonFrozen.lean HexagonSpeed.lean; then exit 1; fi
-          lake exe cache get $(awk '/^import Mathlib/{print $2}' HexagonMoment.lean HexagonFrozen.lean HexagonSpeed.lean)
+          cp ../research/Hexagon{Moment,Frozen,Speed,Sharp,Defect}.lean .
+          if grep -En '\b(sorry|admit|native_decide|axiom)\b' HexagonMoment.lean HexagonFrozen.lean HexagonSpeed.lean HexagonSharp.lean HexagonDefect.lean; then exit 1; fi
+          lake exe cache get $(awk '/^import Mathlib/{print $2}' HexagonMoment.lean HexagonFrozen.lean HexagonSpeed.lean HexagonSharp.lean HexagonDefect.lean)
           export LEAN_PATH="$(lake env printenv LEAN_PATH):$PWD"
           lean -DwarningAsError=true -o HexagonMoment.olean HexagonMoment.lean | tee audit.log
           grep -Fx "'Hexagon.hyperbolic_moment' depends on axioms: [propext, Classical.choice, Quot.sound]" audit.log
@@ -49,6 +49,17 @@ jobs:
             grep -Fx "'Hexagon.$thm' depends on axioms: [propext, Classical.choice, Quot.sound]" speed.log
           done
           leanchecker -v HexagonSpeed
+          lean -DwarningAsError=true -o HexagonSharp.olean HexagonSharp.lean | tee sharp.log
+          for thm in separation_antitone scalar_constant_optimal scalar_constant_isLeast; do
+            grep -Fx "'Hexagon.$thm' depends on axioms: [propext, Classical.choice, Quot.sound]" sharp.log
+          done
+          leanchecker -v HexagonSharp
+          lean -DwarningAsError=true -o HexagonDefect.olean HexagonDefect.lean | tee defect.log
+          grep -Fx "'Hexagon.sharp_defect' depends on axioms: [propext, Classical.choice, Quot.sound]" defect.log
+          leanchecker -v HexagonDefect
+          sed 's/Admissible C} (Q 1 2)/Admissible C} (Q 1 2 - 1)/' HexagonDefect.lean > TooSmall.lean
+          if lean TooSmall.lean > small.log 2>&1; then exit 1; fi
+          grep -F 'TooSmall.lean:' small.log | grep -F 'error:'
           sed 's/Q v R ≤ Q 1 (R\/v)/Q v R ≥ Q 1 (R\/v)/' HexagonSpeed.lean > WrongSpeed.lean
           if lean WrongSpeed.lean > bad-speed.log 2>&1; then exit 1; fi
           grep -F 'WrongSpeed.lean:' bad-speed.log | grep -F 'error:'
