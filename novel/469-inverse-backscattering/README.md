@@ -9,6 +9,14 @@ See https://www.proofatlas.ai/open-problems/ and
 Rakesh–Uhlmann, Inverse Problems 30 (2014), 065005,
 https://arxiv.org/abs/1307.0877 (v2, Proposition 1, section 4).
 
+## Imaginary frequency and Mellin comparison
+
+[WaveKernel.md](WaveKernel.md) gives an exterior rigidity result when the
+first background is invariant outside a ball and the orbit average of
+the difference there is nonpositive. A separate signed multiplier argument
+excludes all the explicit blocks in WeightedRecords.md for arbitrary
+backgrounds. The full problem remains open.
+
 ## Series criterion at weighted maxima
 
 [WeightedRecords.md](WeightedRecords.md) keeps the exponential weight and
@@ -347,7 +355,7 @@ imports. Run `lake env lean CriticalShell.lean` in a Mathlib project.
 SpectralShell.lean adds the scalar cutoff and energy estimates detailed in
 [the proof](SpectralShell.md). Run the same Lean command on JetHierarchy.lean
 and SpectralShell.lean. LegendreSymbol.lean uses Std alone and proves the rational inverse identity
-from the coefficient recurrence. The workflow checks twenty-six printed axiom
+from the coefficient recurrence. WaveTest.lean adds variational and multiplier comparisons. The workflow checks thirty-two printed axiom
 sets against the allowlist propext, Classical.choice, Quot.sound. No full scattering formalization or comparator claim is
 made.
 

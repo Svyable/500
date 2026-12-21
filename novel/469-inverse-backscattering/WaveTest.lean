@@ -64,6 +64,25 @@ theorem averaged_tangent [SFinite μ] [IsProbabilityMeasure ν]
   simp only [integral_const_mul] at hp
   exact hp
 
+/-- One fixed spatial test can be averaged before optimizing the scalar.
+In the application B is its Yukawa energy, independent of direction. -/
+theorem averaged_lower_bound [IsProbabilityMeasure ν]
+    (E L : I → ℝ) (B : ℝ) (hp : 0 < B)
+    (hi : Integrable E ν) (hl : Integrable L ν)
+    (test : ∀ i (t : ℝ), 0 ≤ E i - 2 * t * L i + t ^ 2 * B) :
+    (∫ i, L i ∂ν) ^ 2 ≤ B * (∫ i, E i ∂ν) := by
+  let t := (∫ i, L i ∂ν) / B
+  have eq : t * B = ∫ i, L i ∂ν := div_mul_cancel₀ _ hp.ne'
+  have h : 0 ≤ ∫ i, E i - 2 * t * L i + t ^ 2 * B ∂ν :=
+    integral_nonneg (fun i => test i t)
+  rw [integral_add (hi.sub (hl.const_mul (2 * t))) (integrable_const _),
+    integral_sub hi (hl.const_mul (2 * t)), integral_const_mul,
+    integral_const, probReal_univ, one_smul, ← eq] at h
+  rw [← eq]
+  linarith only [mul_nonneg hp.le h]
+
+#print axioms averaged_lower_bound
+
 #print axioms positive_from_test
 #print axioms tangent_positive
 #print axioms averaged_tangent
