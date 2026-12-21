@@ -21,3 +21,9 @@ Thus a single mixed triple gets at least (150N + 43R)/285 against every A-outsid
 The full MILP uses all 56 ordered weights. Its degree ordering is a relabelling. Each triple needs at least one challenger, with big-M one valid after normalization. In a 120-second run the incumbent was about 0.57559 and the dual lower bound 0.375. This is inconclusive. The cyclic triangle plus arbitrary five-block search returned 0.5263157894736843 at both bounds. This floating-point result suggests testing the unequal five-block case next. Neither search is part of the proof. Run with SciPy 1.17.0.
 
 For the Lean proof run `lean +leanprover/lean4:v4.36.0 Exposure.lean`. The exposure table is checked by kernel reduction. There is no solver or Mathlib dependency. The coefficients are an elementary counting construction. No claim of priority is made.
+
+## Integer refinement and its limit
+
+Let Q be the weighted sum of the five-side shortfalls above. For every profile, `universal` finds a mixed triple scoring at least (150N + 43R − Q)/285 against every outsider. Since scores are integers, it suffices that the numerator strictly exceed 285 floor((10N−1)/19). The eight-cycle has Q = 68 and R = 1 under consecutive labels. Here 1175 > 1140 so the rounded test works despite missing the real-valued sufficient condition by 25.
+
+The independent `audit.py` checks all 56 choices of A. On the eight-cycle with arc multiplicities 6,6,5,5,5,5,5,5 the best rounded test still falls short by 95 and even the plain average falls short of the integer cutoff. The best triple actually scores 26 out of 42. This primitive example rules out proving the conjecture by just choosing a better relabelling in either test. It does not refute 10/19. The 19-vote sharp example passes the rounded test exactly at a guaranteed score of 10.
