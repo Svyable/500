@@ -75,10 +75,11 @@ private theorem si (hb : Graceful xs b) (z : b 0=0)
     (e : slot xs b pay u=slot xs b pay v) : u=v := by
   have a := rangeSlot hb z pay hu
   have c := rangeSlot hb z pay hv
-  unfold slot at e
-  split at e
-  · exact Nat.succ.inj (hb.2.2 _ _ (by omega) (by omega) hu hv (by split at a <;> split at c <;> omega))
-  · exact Nat.succ.inj (hb.2.1 _ _ hu hv (by split at a <;> split at c <;> omega))
+  cases pay <;> simp only [slot,Bool.false_eq_true,↓reduceIte] at a c e
+  · have eq : b (u+1)=b (v+1) := by omega
+    exact Nat.succ.inj (hb.2.1 _ _ hu hv eq)
+  · have eq : edge xs b (u+1)=edge xs b (v+1) := by omega
+    exact Nat.succ.inj (hb.2.2 _ _ (by omega) (by omega) hu hv eq)
 
 private theorem joinGap {k i j n d : Nat} {g : Seq}
     (hi : i<k) (hj : j<k) (hd : 0<d) :
@@ -238,10 +239,7 @@ theorem lift (hb : Graceful xs b) (z : b 0=0) (n : Nat) (hn : 0<n) :
     have := si hb z _ hu hv h₁
     subst v
     have hh := h.2
-    unfold depth at hh
-    (repeat' split at hh) <;> omega
-
-
+    cases r : rev xs u <;> simp [depth,r] at hh <;> (repeat' split at hh) <;> omega
 
 def Hub (ys : List Nat) := ∃ f, Graceful ys f ∧ f 0=0
 
@@ -266,10 +264,10 @@ private theorem newStart (ys : List Nat) : begins (ys ++ [1]) (ys.sum+1)=true :=
 theorem leaf (h : Hub xs) : Hub (xs ++ [1]) := by
   obtain ⟨f,hf,z⟩ := h
   let g := fun x => if x≤xs.sum then f x else x
-  have old (x : Nat) (hx : x≤xs.sum) : g x=f x := if_pos hx
+  have old (x : Nat) (hx : x≤xs.sum) : g x=f x := ite_eq_left hx
   have bound (x : Nat) (hx : x≤xs.sum) : g x≤xs.sum := by
     rw [old x hx]; exact hf.1 x hx
-  have top : g (xs.sum+1)=xs.sum+1 := if_neg (by omega)
+  have top : g (xs.sum+1)=xs.sum+1 := ite_eq_right (by omega)
   have zero : g 0=0 := (old 0 (by omega)).trans z
   have oe (x : Nat) (hx : x≤xs.sum) : edge (xs ++ [1]) g x=edge xs f x := by
     rw [edge,oldStart xs x hx,old x hx,old _ (by split <;> omega)]
@@ -282,11 +280,11 @@ theorem leaf (h : Hub xs) : Hub (xs ++ [1]) := by
     simp [edge,newStart,zero,top,dist]
   refine ⟨g,?_,zero⟩
   unfold Graceful
-  rw [show (xs ++ [1]).sum=xs.sum+1 by simp]
+  simp only [List.sum_append,List.sum_cons,List.sum_nil,Nat.add_zero]
   refine ⟨?_,?_,?_⟩
   · intro x hx
     rcases Nat.eq_or_lt_of_le hx with rfl | lt
-    · exact top.le
+    · exact Nat.le_of_eq top
     · exact Nat.le.step (bound x (by omega))
   · intro x y hx hy e
     rcases Nat.eq_or_lt_of_le hx with rfl | lx <;> rcases Nat.eq_or_lt_of_le hy with rfl | ly
@@ -318,6 +316,7 @@ theorem layer (h : Hub xs) (k n : Nat) (hn : 0<n) :
 theorem emptyHub : Hub [] := by
   refine ⟨id,?_,rfl⟩
   simp [Graceful]
+  intros; omega
 
 /-- Arbitrary ratios and multiplicities, with the hub prescribed. -/
 theorem twoLengths (m n p k : Nat) (hm : 0<m) (hn : 0<n) :
@@ -329,3 +328,4 @@ theorem twoLengths (m n p k : Nat) (hm : 0<m) (hn : 0<n) :
 #print axioms twoLengths
 #print axioms lift
 end Patterson.Dilation
+
