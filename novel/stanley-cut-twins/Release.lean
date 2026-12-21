@@ -89,6 +89,50 @@ theorem eventual (m : Nat) (hm : 17 ≤ m) :
   have lt := order_lt m n lo
   exact ⟨_,lt,at_level m n _ hi (Nat.lt_of_lt_of_le lt (dominates m (by omega)))⟩
 
+
+theorem thirty_small : Counterexample 2047 30 :=
+  at_level 30 4 (predicted 30) (by decide) (by decide)
+
+theorem sixtyTwo : Counterexample 8191 62 :=
+  at_level 62 5 (predicted 62) (by decide) (by decide)
+
+private theorem scaled_bound (r m : Nat) (hm : 18 + 4*r ≤ m) :
+    2^r * (8 * ((m+1)*(m+1))) ≤ predicted m := by
+  induction r generalizing m with
+  | zero =>
+    rw [Nat.pow_zero,Nat.one_mul]
+    exact dominates m (by omega)
+  | succ r ih =>
+    obtain ⟨t,rfl⟩ : ∃ t, m = t+4 := ⟨m-4,by omega⟩
+    have prev := ih t (by omega)
+    have scale : predicted (t+4) = 4 * predicted t + 6 := by
+      have base := dominates t (by omega)
+      have := Nat.mul_le_mul (show 1 ≤ t+1 by omega) (show 1 ≤ t+1 by omega)
+      unfold predicted at base ⊢
+      rw [show (t+4)%2 = t%2 by omega,show (t+4)/2 = t/2+2 by omega,
+          Nat.pow_add,← Nat.mul_assoc]
+      omega
+    have slow : 8 * ((t+4+1)*(t+4+1)) ≤ 2 * (8 * ((t+1)*(t+1))) := by
+      have := Nat.mul_le_mul_right (t+1) (show 10 ≤ t+1 by omega)
+      rw [show t+4+1 = t+1+4 by omega,Nat.add_mul,Nat.mul_add (t+1) (t+1) 4]
+      omega
+    have h := Nat.mul_le_mul_left (2^(r+1)) slow
+    refine Nat.le_trans h ?_
+    rw [Nat.pow_succ,Nat.mul_comm (2^r) 2,Nat.mul_assoc 2,
+        ← Nat.mul_assoc (2^r) 2, Nat.mul_comm (2^r) 2, Nat.mul_assoc 2]
+    omega
+
+/-- The same witnesses improve on the proposal by a factor exceeding 2^r
+at every budget from 18+4r onwards. -/
+theorem factor_gap (r m : Nat) (hm : 18 + 4*r ≤ m) :
+    ∃ v, 2^r * v < predicted m ∧ v < 8 * ((m+1)*(m+1)) ∧ Counterexample v m := by
+  obtain ⟨v,lt,w⟩ := eventual m (by omega)
+  exact ⟨v,Nat.lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_left lt (Nat.pow_pos (by decide)))
+    (scaled_bound r m hm),lt,w⟩
+
+#print axioms factor_gap
+#print axioms thirty_small
+#print axioms sixtyTwo
 #print axioms thirteen
 #print axioms seventeen
 #print axioms quadratic
