@@ -71,7 +71,7 @@ theorem simple_density [Fintype A] [Fintype B] [Fintype C]
     change Fintype.card C + 1 ≤ (Fintype.card C + 1 - X.card) + (Fintype.card C + 1 - Y.card)
     omega
   have cost := sum_le_sum (s := t) key
-  rw [sum_add_distrib] at cost
+  rw [sum_const, sum_add_distrib] at cost
   have total : t.card * D ≤ (t.image a).card * L + (t.image b).card * L := by
     simpa using cost.trans (Nat.add_le_add (prices t a D L budget) (prices t b D L budget))
   have ua := unused s a b

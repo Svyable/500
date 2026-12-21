@@ -4,7 +4,7 @@ A family of N distinct words on alphabets of sizes m, n, q separates triples
 if every three different words have three distinct entries somewhere.
 Assume m,n ≥ 2. Write D = q+1 and L = floor(D²/4).
 
-**Theorem.** For q ≥ 3 we have DN ≤ L(m+n). For q ≥ 4 and m+n > 4,
+**Theorem.** For q ≥ 3 we have DN ≤ L(m+n). For every q ≥ 3,
 put r = floor(D/2), s = ceil(D/2). Equality holds for some family exactly
 when (m,n) is a nonzero nonnegative integer combination of
 
@@ -52,7 +52,10 @@ both deleted edges, strictly when m+n > 4.
 
 ## Equality forces a covering
 
-For q ≥ 4 and m+n > 4 equality excludes repeated cells. Since L > D,
+For q = 3 the criterion is precisely the [ternary theorem](Ternary.md).
+If m+n = 4, neither binary coordinate can separate any triple, so N ≤ q
+while 4L/D > q, and both proposed generators have coordinate sum at
+least six. Hence assume q ≥ 4 and m+n > 4. Equality excludes repeated cells. Since L > D,
 no private symbol can spend its full budget. No symbol can go unused.
 Thus every edge is core, every degree is r or s, and adjacent degrees
 sum to D. Each connected component has constant degree on each side.
@@ -87,4 +90,7 @@ Complementing the column labels identifies the construction with the
 adjacent-level subset graph colored by set difference. See Jennifer J.
 Quinn and Arthur T. Benjamin, [Strong Chromatic Index of Subset Graphs](https://math.hmc.edu/benjamin/wp-content/uploads/sites/5/2019/06/Strong-Chromatic-Index-of-Subset-Graphs.pdf),
 Theorem 1 (1997). In particular the tetrahedral construction itself is
-classical. No priority claim for the density or classification argument.
+classical. For odd q the regular covering argument is closely related
+to [Strong edge colorings of graphs and the covers of Kneser graphs](https://arxiv.org/abs/2101.04768),
+Theorem 2.2. The two label classes here keep the two sides distinct.
+No priority claim for the density or classification argument.
