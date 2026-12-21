@@ -6,6 +6,7 @@ import Decode
 import Reverse
 import Mixed
 import Fourth
+import Levels
 
 open Markov
 
@@ -412,3 +413,18 @@ example : ¬ Band 1405695061 34 := by unfold Band; decide
 
 #print axioms Markov.entry_bound
 #print axioms Markov.shell_complete
+
+example {a b c d m : Nat} (hm : 2 ≤ m)
+    (h : Triple a b m) (g : Triple c d m)
+    (l : entry a b m ≤ 28) (r : entry c d m ≤ 28) :
+    a=c ∧ b=d := unique_below29 hm h g (by omega) (by omega)
+
+example {a b : Nat} (h : Triple a b 51641) (l : score 51641 ((a:Int)*a) 29 < 0) :
+    a=13 ∧ b=1325 :=
+  unique_score29 (by decide) h (by unfold Triple; decide) l (by unfold score; decide)
+
+#print axioms Markov.entry_realized
+#print axioms Markov.small_entry
+#print axioms Markov.shifts
+#print axioms Markov.unique_below29
+#print axioms Markov.unique_score29
