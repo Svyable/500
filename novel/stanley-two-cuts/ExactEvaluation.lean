@@ -92,6 +92,47 @@ theorem closed_exact_order (n : Nat) :
   rw [Int.mul_dvd_mul_iff_left (Int.pow_ne_zero (n := 5) (m := firstCut (n+1)) (by decide))]
   exact fun h => hq ((Int.dvd_iff_emod_eq_zero ..).mp h)
 
+/-- An integer polynomial encoded by ascending coefficients, evaluated at 5. -/
+def eval5 : List Int → Int
+  | [] => 0
+  | a::as => a + 5*eval5 as
+
+/-- The first k coefficients control the evaluation modulo the kth power of 5. -/
+theorem pow_dvd_eval5_of_prefix_zero (k : Nat) (c : List Int)
+    (h : ∀ i < k, c[i]?.getD 0 = 0) :
+    (5:Int)^k ∣ eval5 c := by
+  induction k generalizing c with
+  | zero => exact ⟨eval5 c, by simp⟩
+  | succ k ih =>
+    cases c with
+    | nil => exact ⟨0, by simp [eval5]⟩
+    | cons a cs =>
+      have ha : a = 0 := h 0 (by omega)
+      have hh : ∀ i < k, cs[i]?.getD 0 = 0 := by
+        intro i hi
+        exact h (i+1) (by omega)
+      obtain ⟨b,hb⟩ := ih cs hh
+      refine ⟨b, ?_⟩
+      rw [eval5,ha,Int.zero_add,hb,Int.pow_succ]
+      ac_rfl
+
+/-- A polynomial representing the closed gap and vanishing below the known cut
+has a nonzero coefficient at that cut. No lower coefficient can create a carry. -/
+theorem first_nonzero_of_eval5 (n : Nat) (c : List Int)
+    (he : eval5 c = (jet 5 (tower (n+1) false)).b - (jet 5 (tower (n+1) true)).b)
+    (hl : ∀ i < firstCut (n+1), c[i]?.getD 0 = 0) :
+    c[firstCut (n+1)]?.getD 0 ≠ 0 := by
+  intro h
+  have hz : ∀ i < firstCut (n+1)+1, c[i]?.getD 0 = 0 := by
+    intro i hi
+    by_cases e : i = firstCut (n+1)
+    · simpa only [e] using h
+    · exact hl i (by omega)
+  have hd := pow_dvd_eval5_of_prefix_zero _ c hz
+  rw [he] at hd
+  exact (closed_exact_order n).2 hd
+
+#print axioms first_nonzero_of_eval5
 #print axioms closed_exact_order
 #print axioms gap_recurrence
 #print axioms gap_factor5
