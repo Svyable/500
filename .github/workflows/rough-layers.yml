@@ -1,0 +1,46 @@
+name: Erdős 327 prime layers
+on:
+  pull_request:
+    paths: ['novel/erdos-327-layers/**', '.github/workflows/rough-layers.yml']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: d13f23b723b8a846827a245b89c10fc7d3f11612
+          path: source/lean
+          persist-credentials: false
+      - name: Install pinned toolchain
+        run: |
+          set -eo pipefail
+          curl -fsSL https://github.com/leanprover/elan/releases/download/v4.1.2/elan-x86_64-unknown-linux-gnu.tar.gz | tar xz
+          ./elan-init -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          cd source/lean
+          test "$(git rev-parse HEAD)" = "d13f23b723b8a846827a245b89c10fc7d3f11612"
+          ~/.elan/bin/lean --version
+      - name: Restore mathlib
+        working-directory: source/lean
+        run: |
+          lake exe cache get
+          df -h .
+      - name: Verify prime splitting
+        working-directory: source/lean
+        run: |
+          cp ../../novel/erdos-327-double-cover/{Basic,Bridge,Transfer,Pack}.lean .
+          cp ../../novel/erdos-327-layers/Layers.lean .
+          mkdir -p receipts
+          lake env bash -ec '
+            export LEAN_PATH="$PWD/receipts:${LEAN_PATH}"
+            for mod in Basic Bridge Transfer Pack Layers; do
+              lean -DwarningAsError=true -o "receipts/$mod.olean" "$mod.lean"
+            done
+          '
