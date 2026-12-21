@@ -292,9 +292,11 @@ def balanced : Tree → Prop
 
 theorem balancedTwins (n : Nat) :
     balanced (twins (n+1)).1 ∧ balanced (twins (n+1)).2 := by
-  simp only [twins, balanced, size]
-  have := twinsSize n
-  omega
+  have eq : size (twins n).1 = size (twins n).2 :=
+    Nat.add_right_cancel ((twinsSize n).1.trans (twinsSize n).2.symm)
+  change (size (twins n).1 + size (twins n).1 + 1 =
+    size (twins n).2 + size (twins n).2 + 1) ∧ _
+  exact ⟨by rw [eq], rfl⟩
 
 /-- Conjecture 15, even case at m = 30, in weighted cut coordinates. -/
 theorem witness30 :
