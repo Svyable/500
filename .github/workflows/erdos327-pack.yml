@@ -35,10 +35,11 @@ jobs:
       - name: Verify clique transfer and negative controls
         working-directory: source/lean
         run: |
-          cp ../../novel/erdos-327-double-cover/{Transfer.lean,Pack.lean,Audit.lean,replay-cliques.sh,packs.cpp,pack.py} .
+          cp ../../novel/erdos-327-double-cover/{Basic.lean,Transfer.lean,Pack.lean,Audit.lean,replay-cliques.sh,packs.cpp,pack.py} .
           mkdir -p receipts
           lake env bash -ec '
             export LEAN_PATH="${LEAN_PATH}:$PWD/receipts"
+            lean -DwarningAsError=true -o receipts/Basic.olean Basic.lean
             lean -DwarningAsError=true -o receipts/Transfer.olean Transfer.lean
             lean -DwarningAsError=true -o receipts/Pack.olean Pack.lean
           '
