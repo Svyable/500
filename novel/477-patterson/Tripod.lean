@@ -6,7 +6,7 @@ set_option maxHeartbeats 4000000
 
 /-- Join the first two legs as a path and put the third into its label gap.
 The third leg can have an independent length. -/
-theorem tripodFit {a b c d : Nat} {g : Seq} (hc : 0<c) (hd : d≤a+b)
+theorem tripodFit {a b c d : Nat} {g : Seq} (hc : 0<c) (hl : 0<a+b) (hd : d≤a+b)
     (h : Alpha (a+b) g) (z : g (pos a d)=0)
     (fit : cap (a+b) a < g a+c) :
     ∃ f, Graceful [a,b,c] f ∧ f d=0 := by
@@ -33,12 +33,13 @@ theorem tripodFit {a b c d : Nat} {g : Seq} (hc : 0<c) (hd : d≤a+b)
     (repeat' split) <;> omega
   obtain ⟨q,hq,eq⟩ := prescribe (c-1) (u 0+c-(r+1)) (by omega)
   let f := fun i => if i≤L then u i else r+1+q (i-L-1)
-  have left (i) (hi : i≤L) : f i=u i := if_pos hi
-  have right (i) (hi : L<i) : f i=r+1+q (i-L-1) := if_neg (by omega)
+  have left (i) (hi : i≤L) : f i=u i := ite_eq_left hi
+  have right (i) (hi : L<i) : f i=r+1+q (i-L-1) := ite_eq_right (by omega)
   have outer (i) (hi : i≤L) : f i≤r ∨ r+c<f i ∧ f i≤N := by
     rw [left i hi]
     have := bands i hi
-    unfold u r N at *
+    have positive : 0<L := hl
+    unfold u r
     split <;> omega
   have inner (i) (lo : L<i) (hi : i≤N) : r<f i ∧ f i≤r+c := by
     rw [right i lo]
@@ -72,7 +73,7 @@ theorem tripodFit {a b c d : Nat} {g : Seq} (hc : 0<c) (hd : d≤a+b)
       edge [a,b,c] f i = wt q (i-L-2) := by
     have e : begins [a,b,c] i=false := by
       unfold N at hi
-      unfold L at lo hi ⊢
+      unfold L at lo hi
       simp [begins,show ¬i≤a by omega,show ¬i-a≤b by omega,
         show i-a-b≤c by omega,show i-a-b≠1 by omega]
     simp only [edge,e,Bool.false_eq_true,↓reduceIte,right i (by omega),
@@ -82,7 +83,8 @@ theorem tripodFit {a b c d : Nat} {g : Seq} (hc : 0<c) (hd : d≤a+b)
   have firstEdge : edge [a,b,c] f (L+1)=c := by
     have e : begins [a,b,c] (L+1)=true := by
       unfold L
-      simp [begins,show ¬a+b+1≤a by omega,show a+b+1-a=b+1 by omega,hc]
+      simp [begins,show ¬a+b+1≤a by omega,show a+b+1-a=b+1 by omega]
+      split <;> omega
     simp only [edge,e,↓reduceIte,left 0 (by omega),right (L+1) (by omega),
       show L+1-L-1=0 by omega,eq,dist]
     omega
@@ -149,7 +151,7 @@ private theorem across {a b c d : Nat} (hd : d≤a+b) (size : 5≤a+b)
     (room : cap (a+b) a<c) : ∃ f, Graceful [a,b,c] f ∧ f d=0 := by
   have hp : pos a d≤a+b := by unfold pos; split <;> omega
   obtain ⟨g,h,z⟩ := position (a+b) _ hp (by omega)
-  exact tripodFit (by omega) hd h z (by omega)
+  exact tripodFit (by omega) (by omega) hd h z (by omega)
 
 private theorem cycleLeg {a b c d : Nat} (ha : 0<a) (hb : 0<b) (hc : 0<c)
     (h : ∃ f, Graceful [c,a,b] f ∧ f (shift c (a+b) d)=0) :
