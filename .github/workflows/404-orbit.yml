@@ -1,0 +1,41 @@
+name: Coprime graph orbit collapse
+on:
+  push:
+    branches: [proof/404-orbit-collapse]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Check revision and install Lean
+        env:
+          TARGET: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$TARGET"
+          echo "$TARGET"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Replay the graph obstruction
+        working-directory: novel/404-no-helly
+        run: |
+          set -euo pipefail
+          export LEAN_PATH="$PWD" ELAN_TOOLCHAIN=leanprover/lean4:v4.36.0
+          cp ../404-orbit/Orbit.lean .
+          for f in Solution Orbit; do
+            if grep -En '\b(sorry|admit|native_decide|sorryAx|axiom|unsafe)\b' "$f.lean"; then exit 1; fi
+            lean -DwarningAsError=true -o "$f.olean" "$f.lean" | tee "$f.log"
+            "$(lean --print-prefix)/bin/leanchecker" --verbose "$f"
+          done
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'Unbounded\.Orbit\.(\w+)' depends on axioms: \[([^\]]+)\]",open('Orbit.log').read())
+          assert {n for n,_ in rows} == {'odd_orbit','collapse','no_full_graph'}, rows
+          assert all(set(a.split(', ')) <= {'propext','Classical.choice','Quot.sound'} for _,a in rows)
+          PY
