@@ -12,6 +12,16 @@ classification:
   arxiv: ["cs.GT"]
   msc2020: ["91B12"]
 sources:
+  - title: "When is the 10/19 top-two guarantee tight?"
+    authors: ["Sven Hardy Benson"]
+    contributors: []
+    id: "https://github.com/Svyable/500/blob/d078c6f6318238da14af059086f6d027ff064fc8/README.md"
+    type: "research note"
+    location: "https://github.com/Svyable/500/blob/d078c6f6318238da14af059086f6d027ff064fc8/README.md"
+    relationship: "formalizes"
+    note: "Companion argument published with the first isolated solution, with AI assistance."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
   - title: "Condorcet Winning Sets: Does Size Three Always Suffice?"
     authors: ["ProofAtlas"]
     contributors: []

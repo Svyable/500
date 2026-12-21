@@ -25,7 +25,7 @@ jobs:
           export PATH="$HOME/.elan/bin:$PATH"
           lake build
           prefix=$(lean --print-prefix)
-          jq --arg p "$prefix/bin" 'del(.enable_nanoda) | .external_kernels={"nanoda":[($p + "/nanoda_bin")],"con-ron":[($p + "/con-ron")]}' comparator.json > "$RUNNER_TEMP/kernels.json"
+          jq --arg p "$prefix/bin" 'del(.enable_nanoda) | .external_kernels={"nanoda":[($p + "/nanoda_bin")],"con-ron":[($p + "/con-ron")]}' condorcet-comparator.json > "$RUNNER_TEMP/kernels.json"
           lake comparator --config "$RUNNER_TEMP/kernels.json"
           printf 'import Solution\n#print axioms Rigidity.pair_bound\n#print axioms Rigidity.guarantee\n#print axioms Rigidity.equality\n' > "$RUNNER_TEMP/Check.lean"
           lake env lean "$RUNNER_TEMP/Check.lean" | tee "$RUNNER_TEMP/axioms"

@@ -34,4 +34,4 @@ Any vertex receiving positive mass from both neighbors must now receive at most 
 
 ## Verification
 
-Run `lake build` and `lake comparator --config comparator.json` with the pinned Lean toolchain. The workflow also invokes the bundled con-ron and Nanoda kernels. Challenge.lean contains the three comparison statements with intentional placeholders. Solution.lean contains the complete proofs. The optional Python audit recomputes support from individual ordered ballot types across all 56 committees.
+Run `lake build` and `lake comparator --config condorcet-comparator.json` with the pinned Lean toolchain. The workflow also invokes the bundled con-ron and Nanoda kernels. Challenge.lean contains the three comparison statements with intentional placeholders. Solution.lean contains the complete proofs. The optional Python audit recomputes support from individual ordered ballot types across all 56 committees.
