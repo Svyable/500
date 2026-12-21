@@ -1,4 +1,4 @@
-name: Stanley 42-vertex bridge
+name: Stanley crossed-bridge witnesses
 on:
   pull_request:
     paths: ['novel/stanley-cut-twins/small-seed/**', '.github/workflows/stanley-small-seed.yml']
@@ -32,8 +32,8 @@ jobs:
           rev = "d13f23b723b8a846827a245b89c10fc7d3f11612"
           LAKE
           lake update
-          lake exe cache get Mathlib.Algebra.Ring.Basic Mathlib.Tactic.Ring
-          for file in Seed Lift; do
+          lake exe cache get Mathlib.Algebra.Ring.Basic Mathlib.Tactic.Ring Mathlib.Combinatorics.SimpleGraph.Acyclic
+          for file in Seed Lift MixedGraph; do
             if grep -nE '\b(sorry|admit|native_decide|sorryAx)\b' "$file.lean"; then exit 1; fi
             lake env lean -DwarningAsError=true -o "$file.olean" "$file.lean" | tee "$file.log"
             LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)" leanchecker "$file"
@@ -43,4 +43,7 @@ jobs:
           done
           for decl in lift_order wedge_round_gap bridge_gap; do
             grep -Fx "'SmallCutTwins.$decl' depends on axioms: [propext, Classical.choice, Quot.sound]" Lift.log
+          done
+          for decl in mixedLeft_tree mixedRight_tree mixed_pair_nonisomorphic; do
+            grep -E "^'SmallCutTwins\.$decl' (does not depend on any axioms|depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\])$" MixedGraph.log
           done
