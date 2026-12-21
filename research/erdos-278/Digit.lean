@@ -290,6 +290,10 @@ lemma pair_gain (n : ι → ℕ) (B : β → ι → Prop) (u : ι → Fin p)
   unfold gain
   simp_rw [e]
   rw [← sum_filter, sum_const, smul_eq_mul, mul_one]
+  have hf : (univ.filter fun r => r ∈ ({u i, u j} : Finset (Fin p))) = {u i, u j} := by
+    ext r
+    simp only [mem_filter, mem_univ, true_and]
+  rw [hf]
   by_cases h : u i = u j <;> simp [h]
 
 /-- For one digit, convex domination over all live row tests collapses to

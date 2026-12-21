@@ -40,6 +40,7 @@ jobs:
           set -euo pipefail
           echo "$GITHUB_SHA"
           python3 ../research/erdos-278/check.py
+          python3 ../research/erdos-278/digit.py
           cp ../research/erdos-278/{Spectrum,Digit}.lean .
           lake env lean -o Spectrum.olean Spectrum.lean | tee audit.log
           LEAN_PATH=. lake env lean Digit.lean | tee -a audit.log
