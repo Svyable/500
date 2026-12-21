@@ -22,6 +22,27 @@ def value : Game → Nat
   | .plus g h => value g + value h
   | .copies n g => n * value g
 
+/-- Each shared node carries its own kernel-checked evaluation. -/
+structure Checked (n : Nat) where
+  game : Game
+  exactValue : value game = n
+
+namespace Checked
+def stop : Checked 0 := ⟨.stop, rfl⟩
+
+def earn {s : Nat} (m : Nat) (a : Checked s) : Checked (m+s) :=
+  ⟨.earn m a.game, by rw [value, a.exactValue]⟩
+
+def best {s t : Nat} (a : Checked s) (b : Checked t) : Checked (max s t) :=
+  ⟨.best a.game b.game, by rw [value, a.exactValue, b.exactValue]⟩
+
+def plus {s t : Nat} (a : Checked s) (b : Checked t) : Checked (s+t) :=
+  ⟨.plus a.game b.game, by rw [value, a.exactValue, b.exactValue]⟩
+
+def copies {s : Nat} (m : Nat) (a : Checked s) : Checked (m*s) :=
+  ⟨.copies m a.game, by rw [value, a.exactValue]⟩
+end Checked
+
 inductive Attains : Game → Nat → Prop where
   | stop : Attains .stop 0
   | earn {g s} (n : Nat) : Attains g s → Attains (.earn n g) (n+s)
@@ -44,6 +65,26 @@ theorem sound {g s} (play : Attains g s) : s ≤ value g := by
     rw [value, Nat.succ_mul, Nat.add_comm]
     rw [value] at b
     exact Nat.add_le_add b a
+
+theorem tight (g : Game) : Attains g (value g) := by
+  induction g with
+  | stop => exact .stop
+  | earn m _ ih => exact .earn m ih
+  | plus _ _ a b => exact .plus a b
+  | best l r a b =>
+    rw [value]
+    rcases Nat.le_total (value l) (value r) with h | h
+    · rw [Nat.max_eq_right h]
+      exact .right b
+    · rw [Nat.max_eq_left h]
+      exact .left a
+  | copies n g ih =>
+    rw [value]
+    induction n with
+    | zero => rw [Nat.zero_mul]; exact .empty
+    | succ n h =>
+      rw [Nat.succ_mul, Nat.add_comm (n * value g)]
+      exact .more ih h
 
 /-- A mixture of deterministic strategies, represented by integer weights. -/
 def Mix (g : Game) (ws : List (Nat × Nat)) : Prop :=

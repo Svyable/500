@@ -59,22 +59,27 @@ def mark(i):
             mark(j)
 mark(root)
 print("import Game\nnamespace Atlas493\nset_option maxRecDepth 10000\nset_option maxHeartbeats 0")
+scores = {}
 for i in sorted(live):
     kind,d = table[i]
     if kind == "leaf":
+        scores[i] = 0
         rhs = ".stop"
     elif kind == "act":
         mass,skip,moves = d
+        scores[i] = max([scores[skip]] + [mass+scores[j] for j in moves])
         rhs = "g%d"%skip
         for j in moves:
             rhs = f".best (.earn {mass} g{j}) ({rhs})"
     else:
         rhs = ".stop"
+        scores[i] = sum(m*scores[j] for j,m in d)
         for j,m in d:
             rhs = f".plus (.copies {m} g{j}) ({rhs})"
-    print(f"def g{i} : Game := {rhs}")
-print(f"def six : Game := g{root}")
-print("""theorem six_value : value six = 2536938 := by decide +kernel
+    print(f"def g{i} : Checked {scores[i]} := {rhs.replace('.', 'Checked.')}")
+print(f"def six : Game := g{root}.game")
+print(f"theorem six_value : value six = 2536938 := g{root}.exactValue")
+print("""
 
 theorem six_bound {s : Nat} (h : Attains six s) :
     172800 * s ≤ 140941 * (6 * 720 * 720) := by
@@ -82,6 +87,27 @@ theorem six_bound {s : Nat} (h : Attains six s) :
   rw [six_value] at hs
   exact Nat.le_trans (Nat.mul_le_mul_left 172800 hs) (by decide)
 
+theorem six_tight : Attains six 2536938 := six_value ▸ tight six
+
+/-- Fix one labeling against a mixture, after averaging policy coins.
+Each entry of scores totals over the 720 arrival orders and all seeds.
+The two accounting premises identify those totals with the game. -/
+theorem fixed_label {ws : List (Nat × Nat)} {scores : List Nat}
+    (mix : Mix six ws) (size : scores.length = 720)
+    (account : scores.sum = (ws.map (fun p => p.1 * p.2)).sum) :
+    ∃ s ∈ scores, 172800 * s ≤ 140941 * (6 * 720) * (ws.map Prod.fst).sum := by
+  apply extract
+  · intro h
+    simp [h] at size
+  · rw [size, account]
+    have h := mix_bound mix
+    rw [six_value] at h
+    apply Nat.le_trans (Nat.mul_le_mul_left 172800 h)
+    rw [Nat.mul_comm (ws.map Prod.fst).sum, ← Nat.mul_assoc, ← Nat.mul_assoc]
+    exact Nat.le_refl _
+
+#print axioms six_tight
+#print axioms fixed_label
 #print axioms six_value
 #print axioms six_bound
 end Atlas493""")

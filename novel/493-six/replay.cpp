@@ -41,24 +41,32 @@ template<int N> struct Replay {
             assert(graph[i]&p[i]);
             fact*=i+1;
         }
-        worlds.reserve(fact*fact);
-        do {
-            rows.fill(0);
-            for(int i=0;i<N;++i)
-                for(int j=0;j<N;++j)
-                    if(graph[i]&(1u<<j)) rows[i]|=p[j];
-            sort(rows.begin(),rows.end());
-            assert(adjacent_find(rows.begin(),rows.end())==rows.end());
+        uint64_t result=0;
+        size_t count=0;
+        for(unsigned first=1;first<(1u<<N);++first) {
+            worlds.clear();
             do {
-                uint64_t w=0;
-                for(auto x:rows) w=(w<<8)|x;
-                worlds.push_back(w);
-            } while(next_permutation(rows.begin(),rows.end()));
-        } while(next_permutation(p.begin(),p.end()));
-        assert(worlds.size()==fact*fact);
-        sort(worlds.begin(),worlds.end());
-        auto result=solve(0,worlds.size(),N-1)[0];
-        cout << N << " " << result << "/" << N*worlds.size() << endl;
+                rows.fill(0);
+                for(int i=0;i<N;++i)
+                    for(int j=0;j<N;++j)
+                        if(graph[i]&(1u<<j)) rows[i]|=p[j];
+                auto it=find(rows.begin(),rows.end(),first);
+                if(it==rows.end()) continue;
+                iter_swap(it,rows.begin());
+                sort(rows.begin()+1,rows.end());
+
+                do {
+                    uint64_t w=0;
+                    for(auto x:rows) w=(w<<8)|x;
+                    worlds.push_back(w);
+                } while(next_permutation(rows.begin()+1,rows.end()));
+            } while(next_permutation(p.begin(),p.end()));
+            count+=worlds.size();
+            sort(worlds.begin(),worlds.end());
+            result+=solve(0,worlds.size(),N-1)[0];
+        }
+        assert(count==fact*fact);
+        cout << N << " " << result << "/" << N*count << endl;
         assert(result==expected);
     }
 };

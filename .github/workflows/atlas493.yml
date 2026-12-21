@@ -33,8 +33,11 @@ jobs:
           export PATH="$HOME/.elan/bin:$PATH" LEAN_PATH=.
           lean --version
           python3 compile.py > Six.lean
-          if grep -En '\b(sorry|admit|sorryAx|native_decide|axiom)\b' Game.lean Six.lean; then exit 1; fi
+          node seven.js > Seven.lean
+          if grep -En '\b(sorry|admit|sorryAx|native_decide|axiom)\b' Game.lean Six.lean Seven.lean; then exit 1; fi
           lean -DwarningAsError=true -o Game.olean Game.lean
           lean -DwarningAsError=true -o Six.olean Six.lean | tee log
-          test "$(grep -Ec "^'Atlas493\.(six_bound|six_value)' (depends on axioms: \[(propext|Quot.sound|Classical.choice)(, (propext|Quot.sound|Classical.choice))*\]|does not depend on any axioms)$" log)" = 2
+          lean -DwarningAsError=true -o Seven.olean Seven.lean | tee -a log
+          test "$(grep -Ec "^'Atlas493\.(six_bound|six_value|six_tight|fixed_label|Seven\.seven_bound|Seven\.seven_value)' (depends on axioms: \[(propext|Quot.sound|Classical.choice)(, (propext|Quot.sound|Classical.choice))*\]|does not depend on any axioms)$" log)" = 6
           leanchecker Six
+          leanchecker Seven
