@@ -1,0 +1,31 @@
+name: Online matching policy bridge
+on:
+  push:
+    branches: [research/matching-eight-policy-bridge]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build exact head and replay the proof
+        working-directory: novel/random-order-matching/eight
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          export PATH="$HOME/.elan/bin:$PATH" LEAN_PATH=.
+          pin=leanprover/lean4:v4.36.0
+          elan run "$pin" lean --version
+          elan run "$pin" lean -DwarningAsError=true -o Core.olean Core.lean
+          elan run "$pin" lean -DwarningAsError=true -o palomar/Challenge.olean palomar/Challenge.lean
+          elan run "$pin" lean -DwarningAsError=true -o PolicyBridge.olean PolicyBridge.lean | tee proof.log
+          for decl in MatchingBridge.realizes MatchingBridge.total_eq_world_score MatchingBridge.claim_of_trie MatchingBridge.hidden_fork_control; do
+            grep -F "'$decl' " proof.log | grep -Eq '(does not depend on any axioms|depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\])$'
+          done
+          elan run "$pin" leanchecker --fresh PolicyBridge
