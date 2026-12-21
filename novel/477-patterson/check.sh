@@ -20,13 +20,13 @@ import Turn
 import Hook
 import DenseThree
 import Frontier
+import Tripled
 import Tripod
 #print axioms Patterson.tripodFit
 #print axioms Patterson.tripod
 #print axioms Patterson.beyondDouble
 #print axioms Patterson.beyondLong
 #print axioms Patterson.beyondInner
-import Tripled
 #print axioms Patterson.tripleSeam
 #print axioms Patterson.tripledHub
 open Mixed Patterson
