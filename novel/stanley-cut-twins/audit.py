@@ -65,3 +65,16 @@ for n in range(6):
     print(n, size(A), first, full)
     A,B = fork(fork(A,A),fork(B,B)),fork(fork(A,B),fork(A,B))
 assert 511 < 6*2**7-2 and 8191 < 6*2**15-2
+
+# Independent boundary checks. Use the published odd formula directly.
+for m in range(2, 4097):
+    level = (m+1).bit_length()-1
+    order = 8*4**level-1
+    proposed = (6*2**(m//2) if m%2 == 0 else 18*2**(m//2-1))-2
+    assert 2**level-2 < m <= 2**(level+1)-2
+    assert order < 8*(m+1)**2
+    assert (order < proposed) == (m in (13,14) or m >= 17)
+    if m >= 18:
+        r = (m-18)//4
+        assert 2**r * 8*(m+1)**2 <= proposed
+print("Parity, depth, strict comparison and factor checks passed through 4096")
