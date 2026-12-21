@@ -8,8 +8,9 @@ cc -std=c99 -O2 Ordered.c -o "$tmp/ordered"
 "$tmp/ordered"
 node compile.mjs > Table.lean
 node compile.mjs --quotient-flow > QuotientFlow.lean
-if grep -En '\b(sorry|admit|native_decide|sorryAx|axiom)\b' Core.lean Game.lean Table.lean Solution.lean PolicyBridge.lean QuotientBridge.lean FlowLedger.lean QuotientFlow.lean; then exit 1; fi
-for f in Core Game Table Solution PolicyBridge QuotientBridge FlowLedger QuotientFlow; do
+node compile.mjs --subtree-fixture > SubtreeValue.lean
+if grep -En '\b(sorry|admit|native_decide|sorryAx|axiom)\b' Core.lean Game.lean Table.lean Solution.lean PolicyBridge.lean QuotientBridge.lean FlowLedger.lean QuotientFlow.lean SubtreeValue.lean SubtreeBridge.lean; then exit 1; fi
+for f in Core Game Table Solution PolicyBridge QuotientBridge FlowLedger QuotientFlow SubtreeValue SubtreeBridge; do
   lean -j1 -DwarningAsError=true -o "$f.olean" "$f.lean" | tee "$f.log"
 done
 python3 - <<'PY'
@@ -33,7 +34,8 @@ assert {n for n,_ in quotient} == {
 for _,s in quotient:
     assert set(s.replace(' ','').split(',')) <= {'','propext','Classical.choice','Quot.sound'},s
 for file, expected, prefix in [("FlowLedger.log", {"checkFlow_sound", "terminals_from_actual_graphs"}, r"MatchingBridge\."),
-                               ("QuotientFlow.log", {"exactTerminalRows", "verifiedFlow", "rootCount"}, "")]:
+                               ("QuotientFlow.log", {"exactTerminalRows", "verifiedFlow", "rootCount"}, ""),
+                               ("SubtreeBridge.log", {"actual_subtree_cover", "actual_subtree_optimum", "actual_subtree_attained"}, r"MatchingBridge\.")]:
     found = re.findall(r"'" + prefix + r"(\w+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",open(file).read())
     assert {n for n,_ in found} == expected, found
     for _,s in found:
