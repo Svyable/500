@@ -1,0 +1,24 @@
+name: Explore smooth prefix sizes
+on:
+  pull_request:
+    paths: ['.github/workflows/327-explore.yml']
+permissions:
+  contents: read
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        p: [307, 601]
+        k: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - working-directory: novel/erdos-327-double-cover
+        run: |
+          sed -e 's/j<350/j<32/g' -e 's/int main(int argc,char\*\*argv) {/int main(int argc,char**argv) { ios::sync_with_stdio(false);/' match.cpp > test.cpp
+          g++ -std=c++17 -O3 test.cpp -o m
+          /usr/bin/time -v ./m ${{ matrix.p }} ${{ matrix.k }} 100000000 >/dev/null
