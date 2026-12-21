@@ -37,7 +37,7 @@ These are the conditions for a label to be one.
 
 | Omitted | $p$ | $q$ |
 | --- | --- | --- |
-| $A$ | $w=0$ | $x=0,\ Z=0$ |
+| $A$ | $y=w=0$ | $x=0,\ Z=0$ |
 | $D$ | $w=0,\ y=0$ | $w\ne0,\ x=0,\ Z=0$ |
 | $B_h$ | $z_h=0,\ y=w=0$ | $z_h\ne0,\ x=0,\ Z_{-h}=0$ |
 
