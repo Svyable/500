@@ -66,3 +66,24 @@ for k, guarantee in [(1,36),(2,63),(3,90)]:
     upper = bayes([w for g in support for w in permutations(g)], labels)
     print(k, len(relevant), worst, upper, Fraction(upper,36*k))
     assert worst == upper == guarantee
+
+# Check that relabeling really reduces all 512 graphs to the printed table.
+from pathlib import Path
+import re
+
+def representative(graph):
+    return min("".join(sorted(str(sum(1 << p[i] for i in row)) for row in graph))
+               for p in orders)
+
+text = Path(__file__).with_name("README.md").read_text()
+printed = {}
+for line in text.splitlines():
+    if re.match(r"^\| [0123] \| \d+ \| `", line):
+        _, k, s, names, _ = line.split("|")
+        for name in re.findall(r"`([0-7]{3})`", names):
+            assert name not in printed
+            printed[name] = int(k), int(s)
+assert len(printed) == 36
+assert set(map(representative, graphs)) == set(printed)
+assert all(printed[representative(g)] == (opt(g), total(g, True)) for g in graphs)
+print("All 36 printed representatives agree with all 512 labeled graphs")
