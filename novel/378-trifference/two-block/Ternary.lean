@@ -380,7 +380,7 @@ theorem six_cycles (n : ℕ) :
     have yz := pair6 y z
     have sep := six x y z
     unfold Apart at sep ⊢
-    simp only [Prod.mk.injEq] at u v w ⊢
+    simp only at u v w ⊢
     grind
   · rintro ⟨i,x⟩ _ ⟨j,y⟩ _ u v _
     simp only [Prod.mk.injEq] at u v ⊢
@@ -433,6 +433,45 @@ theorem sharp (m n : ℕ) :
   refine ⟨stars, stars_faithful, ?_⟩
   simp [Index, Fintype.card_sum, Fintype.card_option]
   omega
+
+/-- Attainable numbers of distinct words on alphabets of sizes m,n,3. -/
+def spectrum (m n : ℕ) : Set ℕ :=
+  {k | ∃ (A B W : Type) (ia : Fintype A) (ib : Fintype B)
+    (s : Finset W) (a : W → A) (b : W → B) (c : W → Fin 3),
+    @Fintype.card A ia = m ∧ @Fintype.card B ib = n ∧
+    Separates s a b c ∧ Faithful s a b c ∧ s.card = k}
+
+theorem exact_maximum (m n : ℕ) (hm : 2 ≤ m) (hn : m ≤ n) :
+    IsGreatest (spectrum m n) (if m = n ∧ 3 ∣ m then m + n else m + n - 1) := by
+  constructor
+  · split
+    · rename_i h
+      obtain ⟨e,k,hk⟩ := h
+      obtain ⟨sep,faith,_⟩ := six_cycles k
+      refine ⟨Fin k × Fin 3, Fin k × Fin 3, Fin k × Fin 6, inferInstance, inferInstance,
+        univ, (fun x => (x.1, left6 x.2)), (fun x => (x.1, right6 x.2)), (fun x => color6 x.2), ?_, ?_, sep, faith, ?_⟩ <;>
+        simp <;> omega
+    · obtain ⟨sep,faith,_⟩ := sharp (m-1) (n-2)
+      refine ⟨Option (Fin (m-1)), Option (Option (Fin (n-2))), Index (Fin (m-1)) (Fin (n-2)),
+        inferInstance, inferInstance, univ, row, col, ink, ?_, ?_, sep, faith, ?_⟩ <;>
+        simp [Index] <;> omega
+  · rintro k ⟨A,B,W,ia,ib,s,a,b,c,ma,nb,h,f,rfl⟩
+    letI : Fintype A := ia
+    letI : Fintype B := ib
+    by_cases hs : 3 < s.card
+    · have cap := ternary_cap h f hs
+      split
+      · omega
+      · rename_i bad
+        by_contra! big
+        by_cases eq : m = n
+        · have div := balanced_divides h f (by omega) (by omega) (by omega)
+          exact bad ⟨eq, ma ▸ div⟩
+        · have strict := unequal_cap h f (by omega) (by omega)
+          omega
+    · split <;> omega
+
+#print axioms exact_maximum
 
 #print axioms unequal_cap
 #print axioms stars
