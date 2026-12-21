@@ -353,7 +353,7 @@ private theorem orient_bound {p q : List Ballot} (h : Orient p q)
     have e : secure s (reverseVote v) = secure s v := by
       simp [secure, reverseVote, touch, a, b, Bool.or_comm]
     simp only [sumOn, e, ih.1]
-    refine ⟨rfl,Nat.add_le_add ?_ ih.2⟩
+    refine ⟨True.intro,Nat.add_le_add ?_ ih.2⟩
     simpa only [floorWin,a,Bool.false_eq_true,ite_false] using
       (Nat.min_le_right (win s c v) (win s c (reverseVote v)))
 
