@@ -75,7 +75,8 @@ theorem averaged_lower_bound [IsProbabilityMeasure ν]
   have eq : t * B = ∫ i, L i ∂ν := div_mul_cancel₀ _ hp.ne'
   have h : 0 ≤ ∫ i, E i - 2 * t * L i + t ^ 2 * B ∂ν :=
     integral_nonneg (fun i => test i t)
-  rw [integral_add (hi.sub (hl.const_mul (2 * t))) (integrable_const _),
+  have hg : Integrable (fun i => E i - 2 * t * L i) ν := hi.sub (hl.const_mul (2 * t))
+  rw [integral_add hg (integrable_const (t ^ 2 * B)),
     integral_sub hi (hl.const_mul (2 * t)), integral_const_mul,
     integral_const, probReal_univ, one_smul, ← eq] at h
   rw [← eq]
@@ -122,7 +123,8 @@ theorem short_shift (a : ℕ → ℝ) (δ : ℝ) (j d : ℕ)
     | succ k ih =>
       obtain ⟨lo, hi⟩ := ih (Nat.le_of_succ_le hk)
       obtain ⟨h₁,h₂⟩ := step k hk
-      rw [Nat.add_succ, Nat.cast_succ]
+      rw [Nat.cast_succ]
+      change (1 - ((k : ℝ) + 1) * δ) * a j ≤ a (j+k+1) ∧ a (j+k+1) ≤ a j
       exact ⟨by linarith only [lo, h₁, mul_le_mul_of_nonneg_left hi hd], h₂.trans hi⟩
   linarith only [(aux d (le_refl d)).1, mul_le_mul_of_nonneg_right budget ha]
 
