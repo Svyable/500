@@ -6,8 +6,8 @@ limsup f_k(N)/N. The computation and argument below give
 
 | k | primes through | cutoff X | increments | weight numerator | upper bound before tail | upper bound with tail |
 |---|---:|---:|---:|---:|---:|---:|
-| 1 | 149 | 2,400,000 | 188772 | 466680459026753 | 0.741884 | 0.739175 |
-| 2 | 97 | 2,400,000 | 120350 | 433030308375390 | 0.739495 | 0.737865 |
+| 1 | 149 | 5,000,000 | 297275 | 469799847315388 | 0.740159 | 0.738177 |
+| 2 | 97 | 5,000,000 | 183040 | 434836736446245 | 0.738409 | 0.737257 |
 
 All displayed bounds round upward. These are upper estimates only. They
 do not decide whether α₁ exceeds 1/2 or whether α₂ is positive.
@@ -56,8 +56,8 @@ floor(10¹⁴/b)/10¹⁴. The table gives the sum of the floors.
 
 ## The part above X
 
-An integer not used anywhere in the preceding count has S(n)>X if it lies
-outside every truncated fiber. We count only such integers below.
+The preceding count only uses integers with S(n) ≤ X. Here we use only
+integers with S(n) > X.
 Let d₃ be the density of t with S(t)>X/3, and d₅ the density of t with
 3∤t and S(t)>X/5. Unique factorization and periodicity give
 
