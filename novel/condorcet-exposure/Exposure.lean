@@ -556,6 +556,202 @@ theorem robust_nineteen {n : Nat} {p : List Ballot} (base : Stack n p)
     have := u c h
     omega
 
+
+/-! One A member, two B members. Compare the 30 mixed triples of this
+shape with the three completions of a fixed B pair. -/
+def thirty := teams.filter (fun s => weight s == 4)
+def completions (c d : Candidate) :=
+  thirty.filter (fun s => has s c && has s d)
+
+private theorem thirty_size : thirty.length = 30 := by decide +kernel
+
+private theorem pair_size : ∀ c d : Candidate, inside c = false → inside d = false →
+    c ≠ d → (completions c d).length = 3 := by decide +kernel
+
+set_option maxHeartbeats 12000000 in
+private theorem two_counts : ∀ c d : Candidate, inside c = false → inside d = false →
+    c ≠ d → ∀ x y : Candidate, x ≠ y →
+    21 + 30*(leads c (x,y) + leads d (x,y)) ≤
+      sumOn (fun s => secure s (x,y)) thirty +
+      11*sumOn (fun s => secure s (x,y)) (completions c d) := by decide +kernel
+
+def credit (l : List Team) (p : List Ballot) :=
+  sumOn (fun s => sumOn (secure s) p) l
+
+private theorem credit_cons (l : List Team) (p : List Ballot) (v : Ballot) :
+    credit l (v::p) = sumOn (fun s => secure s v) l + credit l p := by
+  exact plus (fun s => secure s v) (fun s => sumOn (secure s) p) l
+
+theorem pair_dual (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2)
+    (c d : Candidate) (hc : inside c = false) (hd : inside d = false) (ne : c ≠ d) :
+    21*p.length + 30*(sumOn (leads c) p + sumOn (leads d) p) ≤
+      credit thirty p + 11*credit (completions c d) p := by
+  induction p with
+  | nil =>
+    simp only [List.length_nil,sumOn,Nat.mul_zero,Nat.zero_add]
+    exact Nat.zero_le _
+  | cons v p ih =>
+    have h := two_counts c d hc hd ne v.1 v.2 (valid v (by simp))
+    rw [show (v.1,v.2) = v from rfl] at h
+    have := ih (fun w hw => valid w (by simp [hw]))
+    rw [credit_cons, credit_cons]
+    simp only [List.length_cons,sumOn]
+    omega
+
+private theorem pair_kept (s : Team) (c d e : Candidate) (p : List Ballot)
+    (ne : c ≠ d) (sc : has s c = true) (sd : has s d = true) :
+    sumOn (leads c) p + sumOn (leads d) p ≤ sumOn (win s e) p := by
+  induction p with
+  | nil => exact Nat.le_refl _
+  | cons v p ih =>
+    have h : leads c v + leads d v ≤ win s e v := by
+      by_cases a : v.1 = c
+      · simp [leads,a,ne,win,sc]
+      by_cases b : v.1 = d
+      · simp [leads,a,b,Ne.symm ne,win,sd]
+      simp [leads,a,b]
+    simp only [sumOn]
+    omega
+
+private theorem mixed_of_thirty {s : Team} (hs : s ∈ thirty) :
+    s ∈ teams ∧ 0 < weight s := by
+  have h := List.mem_filter.mp hs
+  have e : weight s = 4 := by simpa using h.2
+  exact ⟨h.1,by omega⟩
+
+/-- When a specified pair has enough first choices, its three completions
+suffice as soon as their mean secure count reaches the target. -/
+theorem two_seats (p : List Ballot) (n : Nat) (c d : Candidate)
+    (hc : inside c = false) (hd : inside d = false) (ne : c ≠ d)
+    (mass : 10*p.length ≤ 19*(sumOn (leads c) p + sumOn (leads d) p + n))
+    (avg : 30*p.length ≤ 19*credit (completions c d) p) :
+    ∃ s ∈ thirty, has s c = true ∧ has s d = true ∧
+      10*p.length ≤ 19*sumOn (secure s) p ∧
+      ∀ e, 10*p.length ≤ 19*(sumOn (win s e) p + n) := by
+  have sz := pair_size c d hc hd ne
+  unfold credit at avg
+  obtain ⟨s,hs,t⟩ := pick (completions c d) (fun s => sumOn (secure s) p)
+    (fun _ => 0) (10*p.length) (by intro h; rw [h] at sz; contradiction)
+    (by rw [none_sum,sz]; omega)
+  have u := List.mem_filter.mp hs
+  have h : has s c = true ∧ has s d = true := by simpa using u.2
+  exact ⟨s,u.1,h.1,h.2,by omega,
+    fun e => by have := pair_kept s c d e p ne h.1 h.2; omega⟩
+
+private theorem top_B (p : List Ballot) :
+    ∃ c : Candidate, inside c = false ∧
+      ∀ d, inside d = false → sumOn (leads d) p ≤ sumOn (leads c) p := by
+  let f := fun i => sumOn (leads i) p
+  have grow : ∀ l : List Candidate, ∀ a, inside a = false →
+      ∃ c, inside c = false ∧ f a ≤ f c ∧ ∀ d ∈ l, inside d = false → f d ≤ f c := by
+    intro l
+    induction l with
+    | nil => exact fun a ha => ⟨a,ha,Nat.le_refl _,by simp⟩
+    | cons b l ih =>
+      intro a ha
+      obtain ⟨c,hc,t,u⟩ := ih a ha
+      by_cases h : inside b = false ∧ f c < f b
+      · refine ⟨b,h.1,by omega,?_⟩
+        intro d hd he
+        rcases List.mem_cons.mp hd with rfl | hd
+        · exact Nat.le_refl _
+        · exact Nat.le_trans (u d hd he) (Nat.le_of_lt h.2)
+      refine ⟨c,hc,t,?_⟩
+      intro d hd he
+      rcases List.mem_cons.mp hd with rfl | hd
+      · exact Nat.le_of_not_lt (fun lt => h ⟨he,lt⟩)
+      · exact u d hd he
+  obtain ⟨c,hc,_,t⟩ := grow candidates 3 (by decide)
+  exact ⟨c,hc,fun d => t d ((show ∀ x : Candidate, x ∈ candidates by decide) d)⟩
+
+def Covers (p : List Ballot) (n : Nat) : Prop :=
+  ∃ s ∈ teams, 0 < weight s ∧ 10*p.length ≤ 19*sumOn (secure s) p ∧
+    ∀ d, inside d = false → 10*p.length ≤ 19*(sumOn (win s d) p + n)
+
+/-- Any B leader with 4/19 of the electorate either works with one
+reserved seat or forces a second leader exceeding the allowance. -/
+private theorem challenger (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2)
+    (n : Nat) (fail : ¬ Covers p n) (c : Candidate) (hc : inside c = false)
+    (high : 4*p.length ≤ 19*sumOn (leads c) p) :
+    ∃ d, inside d = false ∧ c ≠ d ∧ n < sumOn (leads d) p := by
+  obtain ⟨s,hs,hw,sc,t⟩ := give_seat p valid c hc high
+  apply Classical.byContradiction
+  intro none
+  apply fail
+  refine ⟨s,hs,hw,t,?_⟩
+  intro d hd
+  by_cases e : c = d
+  · subst d
+    have h : sumOn (secure s) p ≤ sumOn (win s c) p := by
+      suffices ∀ l : List Ballot, sumOn (secure s) l ≤ sumOn (win s c) l from this p
+      intro l
+      induction l with
+      | nil => exact Nat.le_refl _
+      | cons v l ih =>
+        apply Nat.add_le_add _ ih
+        by_cases a : v.1 = c
+        · simp [secure,touch,win,a,sc,hc]
+        · simpa [sumOn,leads,a] using exposed s c [v]
+    omega
+  have l : sumOn (leads d) p ≤ n := Nat.le_of_not_lt (fun x => none ⟨d,hd,e,x⟩)
+  have := exposed s d p
+  omega
+
+theorem four_allowance (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2)
+    (n : Nat) (size : 4*p.length ≤ 19*n) : Covers p n := by
+  obtain ⟨c,hc,top⟩ := top_B p
+  by_cases small : sumOn (leads c) p ≤ n
+  · have z : sumOn weight teams = 285 := by decide +kernel
+    obtain ⟨s,hs,hw,t⟩ := weighted_pick teams (fun s => sumOn (secure s) p)
+      (150*p.length + 43*sumOn back p) (by rw [z]; decide)
+      (by rw [mixed_total p valid,z,Nat.mul_comm]; exact Nat.le_refl _)
+    refine ⟨s,hs,hw,by omega,?_⟩
+    intro d hd
+    have := top d hd
+    have := exposed s d p
+    omega
+  apply Classical.byContradiction
+  intro fail
+  obtain ⟨d,hd,ne,m⟩ := challenger p valid n fail c hc (by omega)
+  by_cases avg : 30*p.length ≤ 19*credit (completions c d) p
+  · obtain ⟨s,hs,_,_,t,u⟩ := two_seats p n c d hc hd ne (by omega) avg
+    have q := mixed_of_thirty hs
+    exact fail ⟨s,q.1,q.2,t,fun e _ => u e⟩
+  have dual := pair_dual p valid c d hc hd ne
+  unfold credit at avg dual
+  obtain ⟨s,hs,t⟩ := pick thirty (fun s => sumOn (secure s) p) (fun _ => 0)
+    (10*p.length + 19*sumOn (leads c) p - 19*n)
+    (by have t' := thirty_size; intro h; rw [h] at t'; contradiction)
+    (by rw [none_sum,thirty_size]; omega)
+  have q := mixed_of_thirty hs
+  apply fail
+  refine ⟨s,q.1,q.2,by omega,?_⟩
+  intro e he
+  have := top e he
+  have := exposed s e p
+  omega
+
+theorem robust_four {n : Nat} {p : List Ballot} (base : Stack n p)
+    (extra : List Ballot) (size : 4*extra.length ≤ 19*n)
+    (valid : ∀ v ∈ p ++ extra, v.1 ≠ v.2) :
+    ∃ s ∈ teams, 0 < weight s ∧ ∀ c, has s c = false →
+      10*(p ++ extra).length ≤ 19*sumOn (win s c) (p ++ extra) := by
+  obtain ⟨s,hs,hw,t,u⟩ := four_allowance extra
+    (fun v hv => valid v (List.mem_append.mpr (Or.inr hv))) n size
+  obtain ⟨len,sec,b⟩ := stack_counts base s hs hw
+  refine ⟨s,hs,hw,?_⟩
+  intro c hc
+  rw [List.length_append,sum_append]
+  cases h : inside c with
+  | true =>
+    have := secure_le s c h p
+    have := secure_le s c h extra
+    omega
+  | false =>
+    have := b c hc h
+    have := u c h
+    omega
+
 end TopTwoExposure
 #print axioms TopTwoExposure.guarantee
 #print axioms TopTwoExposure.mixed
@@ -567,3 +763,8 @@ end TopTwoExposure
 #print axioms TopTwoExposure.give_seat
 #print axioms TopTwoExposure.allowance
 #print axioms TopTwoExposure.robust_nineteen
+
+#print axioms TopTwoExposure.pair_dual
+#print axioms TopTwoExposure.two_seats
+#print axioms TopTwoExposure.four_allowance
+#print axioms TopTwoExposure.robust_four
