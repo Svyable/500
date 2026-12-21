@@ -587,6 +587,60 @@ theorem arbitrary_blocks_private_root
     have hp_dvd_t : (p : Int) ∣ t := Int.dvd_trans hp_dvd_int hdvd_red
     exact havoid p hp_mem hp_dvd_t
 
+/-- One prime per smaller slope suffices. A prime already selected for
+another block can be reused without increasing the size of the cover. -/
+private theorem prime_cover {a : Int} (blocks : List Block)
+    (positive : ∀ B ∈ blocks, 0 < B.b) :
+    ∃ ps : List Nat, ps.length ≤ blocks.length ∧ (∀ p ∈ ps, IsPrime p) ∧
+      ps.Nodup ∧ ∀ B ∈ blocks, B.b < a →
+        ∃ p ∈ ps, p ∣ (a.natAbs / Nat.gcd a.natAbs B.b.natAbs) := by
+  induction blocks with
+  | nil => exact ⟨[], by simp⟩
+  | cons B bs ih =>
+    obtain ⟨ps, size, primes, nd, cover⟩ := ih
+      (fun C h => positive C (List.mem_cons_of_mem _ h))
+    by_cases lt : B.b < a
+    · have hb := positive B (by simp)
+      have large := (hits_imp_dvd_reduced hb lt (t := 0) ⟨0, by simp⟩).1
+      obtain ⟨p, hp, hd⟩ := exists_prime_dvd large
+      by_cases mem : p ∈ ps
+      · refine ⟨ps, by simp only [List.length_cons]; omega, primes, nd, ?_⟩
+        intro C hC hc
+        rcases List.mem_cons.mp hC with rfl | h
+        · exact ⟨p, mem, hd⟩
+        · exact cover C h hc
+      · refine ⟨p :: ps, Nat.succ_le_succ size, ?_, List.nodup_cons.mpr ⟨mem, nd⟩, ?_⟩
+        · intro q hq
+          rcases List.mem_cons.mp hq with rfl | h
+          · exact hp
+          · exact primes q h
+        · intro C hC hc
+          rcases List.mem_cons.mp hC with rfl | h
+          · exact ⟨p, by simp, hd⟩
+          · obtain ⟨q, hq, hdiv⟩ := cover C h hc
+            exact ⟨q, List.mem_cons_of_mem _ hq, hdiv⟩
+    · refine ⟨ps, by simp only [List.length_cons]; omega, primes, nd, ?_⟩
+      intro C hC hc
+      rcases List.mem_cons.mp hC with rfl | h
+      · exact False.elim (lt hc)
+      · exact cover C h hc
+
+/-- A uniform bound in the number of competing blocks alone.
+The caller supplies neither a prime cover nor any factorization data. -/
+theorem uniform_private_root
+    {a x X : Int} (ha : 0 < a) (blocks : List Block)
+    (hslopes : ∀ B ∈ blocks, 0 < B.b ∧ B.b ≤ a)
+    (hdisj : ∀ B ∈ blocks, B.b = a → ∀ t, x ≤ t → t ≤ X → ¬ (B.y ≤ t ∧ t ≤ B.Y))
+    (hL : 4 ^ blocks.length < (X - x + 1).toNat) :
+    ∃ t : Int, x ≤ t ∧ t ≤ X ∧
+      ∀ B ∈ blocks, ∀ u : Int, B.y ≤ u → u ≤ B.Y → a * u ≠ B.b * t := by
+  obtain ⟨ps, size, primes, nd, cover⟩ :=
+    prime_cover (a := a) blocks (fun B h => (hslopes B h).1)
+  have len : 0 < (X - x + 1).toNat := Nat.lt_of_le_of_lt (Nat.zero_le _) hL
+  exact arbitrary_blocks_private_root ha (by omega) blocks hslopes hdisj ps primes nd cover
+    (Nat.lt_of_le_of_lt (Nat.pow_le_pow_right (by decide : 0 < 4) size) hL)
+
+#print axioms uniform_private_root
 #print axioms exists_prime_dvd
 #print axioms hits_imp_dvd_reduced
 #print axioms avoidCount_lower_bound

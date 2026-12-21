@@ -1081,6 +1081,258 @@ theorem free_trial (g m : Nat) : ∃ s ∈ teams, Reaches (trial g m) s := by
     simp [sumOn,win,has,Ne.symm z]]
   omega
 
+
+private theorem best (f : Candidate → Nat) (P : Candidate → Prop)
+    (i : Candidate) (hi : P i) : ∃ c, P c ∧ ∀ d, P d → f d ≤ f c := by
+  have grow : ∀ l : List Candidate, ∀ a, P a →
+      ∃ c, P c ∧ f a ≤ f c ∧ ∀ d ∈ l, P d → f d ≤ f c := by
+    intro l
+    induction l with
+    | nil => exact fun a ha => ⟨a,ha,Nat.le_refl _,by simp⟩
+    | cons b l ih =>
+      intro a ha
+      obtain ⟨c,hc,t,u⟩ := ih a ha
+      by_cases h : P b ∧ f c < f b
+      · refine ⟨b,h.1,by omega,?_⟩
+        intro d hd he
+        rcases List.mem_cons.mp hd with rfl | hd
+        · exact Nat.le_refl _
+        · exact Nat.le_trans (u d hd he) (Nat.le_of_lt h.2)
+      refine ⟨c,hc,t,?_⟩
+      intro d hd he
+      rcases List.mem_cons.mp hd with rfl | hd
+      · exact Nat.le_of_not_lt (fun lt => h ⟨he,lt⟩)
+      · exact u d hd he
+  obtain ⟨c,hc,_,t⟩ := grow candidates i hi
+  exact ⟨c,hc,fun d => t d ((show ∀ x : Candidate, x ∈ candidates by decide) d)⟩
+
+
+/-- Clip each challenger's loss from below at the third plurality count.
+The two bounds in tally meet at one third of the family size. -/
+private theorem clip (l : List Team) (p : List Ballot) (d : Candidate)
+    (t E : Nat) (ht : t ≤ sumOn (leads d) p)
+    (cost : 3*sumOn (fun s => sumOn (spoil d s) p) l ≤ l.length*sumOn (leads d) p + E) :
+    3*sumOn (fun s => max (sumOn (spoil d s) p) t) l ≤
+      l.length*sumOn (leads d) p + 2*(l.length*t) + E := by
+  have bd : ∀ s, sumOn (spoil d s) p ≤ sumOn (leads d) p := by
+    intro s
+    by_cases u : has s d = true
+    · have z : ∀ l : List Ballot, sumOn (spoil d s) l = 0 := by
+        intro l
+        induction l with
+        | nil => rfl
+        | cons v l ih => simp [sumOn,spoil,u,ih]
+      rw [z]
+      exact Nat.zero_le _
+    rw [show spoil d s = loss s d from funext (fun v => by simp [spoil,u])]
+    exact loss_le s d p
+  obtain ⟨k,hk,a,b⟩ := tally l (fun s => sumOn (spoil d s) p)
+    (sumOn (leads d) p) t bd
+  have z := Nat.add_mul k (l.length-k) t
+  rw [Nat.add_sub_of_le hk] at z
+  by_cases e : 3*k ≤ l.length
+  · have h := Nat.mul_le_mul_left (l.length-3*k) ht
+    have aux (x : Nat) : l.length*x = 3*(k*x) + (l.length-3*k)*x := by
+      rw [← Nat.mul_assoc, ← Nat.add_mul, Nat.add_sub_of_le e]
+    have u := aux t
+    have v := aux (sumOn (leads d) p)
+    omega
+  have h := Nat.mul_le_mul_right t (show l.length ≤ 3*k by omega)
+  rw [Nat.mul_assoc] at h
+  omega
+
+private theorem flat (l : List Team) (t : Nat) :
+    sumOn (fun _ => t) l = l.length*t := by
+  induction l with
+  | nil => simp [sumOn]
+  | cons s l ih => simp only [sumOn, ih, List.length_cons, Nat.succ_mul]; omega
+
+set_option maxHeartbeats 3000000 in
+private theorem family (p : List Ballot) (l : List Team) (sub : ∀ s ∈ l, s ∈ teams)
+    (E : Candidate → Nat) (B k : Nat) (budget : ∀ a b, a ≠ b → E a + E b ≤ B)
+    (cost : ∀ d, 3*sumOn (fun s => sumOn (spoil d s) p) l ≤ l.length*sumOn (leads d) p + E d)
+    (rich : 4*(l.length*k) + B < 3*sumOn (fun s => sumOn (touch s) p) l) :
+    ∃ s ∈ teams, ∀ x, has s x = false → k < sumOn (win s x) p := by
+  let f := fun d => sumOn (leads d) p
+  obtain ⟨a,_,ha⟩ := best f (fun _ => True) 0 trivial
+  obtain ⟨i,ai,_⟩ := anchor_other a a
+  obtain ⟨b,ab,hb⟩ := best f (fun d => a ≠ d) i ai
+  obtain ⟨j,aj,bj⟩ := anchor_other a b
+  obtain ⟨c,⟨ac,bc⟩,hc⟩ := best f (fun d => a ≠ d ∧ b ≠ d) j ⟨aj,bj⟩
+  by_cases big : k < f a + f b + f c
+  · obtain ⟨s,hs,u,v,w⟩ := three_names a b c ab ac bc
+    exact ⟨s,hs,fun x _ => Nat.lt_of_lt_of_le big (three_kept s a b c x p ab ac bc u v w)⟩
+  let t := f c
+  let A := fun s => sumOn (spoil a s) p
+  let D := fun s => sumOn (spoil b s) p
+  let g := fun s => max (max (A s) (D s)) t
+  have pooled : 3*sumOn g l ≤ l.length*k + B := by
+    have u := clip l p a t (E a) (ha c trivial) (cost a)
+    have v := clip l p b t (E b) (hb c ac) (cost b)
+    have w := mono_sum l (fun s => g s + t) (fun s => max (A s) t + max (D s) t)
+      (by intro s; unfold g; omega)
+    rw [plus g (fun _ => t), flat, plus (fun s => max (A s) t) (fun s => max (D s) t)] at w
+    have z := Nat.mul_le_mul_left l.length (Nat.le_of_not_lt big)
+    rw [Nat.mul_add,Nat.mul_add] at z
+    have q := budget a b ab
+    unfold A D at w
+    unfold t at w u v
+    unfold f at w u v z
+    omega
+  obtain ⟨s,hs,h⟩ := strict_pick l (fun s => sumOn (touch s) p) g k
+    (by rw [Nat.mul_comm k]; omega)
+  refine ⟨s,sub s hs,?_⟩
+  intro x hx
+  have m : sumOn (loss s x) p ≤ g s := by
+    have eq : loss s x = spoil x s := funext (fun v => by simp [spoil,hx])
+    unfold g A D
+    by_cases ax : a = x
+    · rw [eq,ax]; omega
+    by_cases bx : b = x
+    · rw [eq,bx]; omega
+    exact Nat.le_trans (loss_le s x p) (Nat.le_trans (hc x ⟨ax,bx⟩) (Nat.le_max_right _ t))
+  have e := plus (win s x) (loss s x) p
+  rw [show (fun v => win s x v + loss s x v) = touch s from
+    funext (fun v => split s x v hx)] at e
+  omega
+
+private def omitLast := teams.filter (fun s => !has s 7)
+
+set_option maxHeartbeats 10000000 in
+private theorem sizes : omitLast.length = 35 ∧ teams.length = 56 := by decide +kernel
+
+set_option maxHeartbeats 10000000 in
+private theorem hits : ∀ x y : Candidate, x ≠ y →
+    sumOn (fun s => touch s (x,y)) omitLast +
+      10*(leads 7 (x,y) + seconds 7 (x,y)) = 25 := by decide +kernel
+
+private theorem coverage (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2) :
+    sumOn (fun s => sumOn (touch s) p) omitLast +
+      10*(sumOn (leads 7) p + sumOn (seconds 7) p) = 25*p.length := by
+  induction p with
+  | nil => simp [sumOn,none_sum]
+  | cons v p ih =>
+    have h := hits v.1 v.2 (valid v (by simp))
+    rw [show (v.1,v.2) = v from rfl] at h
+    have := ih (fun w hw => valid w (by simp [hw]))
+    simp only [sumOn,List.length_cons]
+    rw [plus (fun s => touch s v) (fun s => sumOn (touch s) p)]
+    omega
+
+private def fee (d : Candidate) := if d = 7 then 10 else 0
+
+set_option maxHeartbeats 16000000 in
+private theorem prices : ∀ d x y : Candidate, x ≠ y →
+    3*sumOn (fun s => spoil d s (x,y)) omitLast ≤ 35*leads d (x,y) + fee d * leads 7 (x,y) ∧
+    3*sumOn (fun s => spoil d s (x,y)) teams ≤ 56*leads d (x,y) := by decide +kernel
+
+private theorem costs (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2) (d : Candidate) :
+    3*sumOn (fun s => sumOn (spoil d s) p) omitLast ≤
+      35*sumOn (leads d) p + fee d * sumOn (leads 7) p ∧
+    3*sumOn (fun s => sumOn (spoil d s) p) teams ≤ 56*sumOn (leads d) p := by
+  induction p with
+  | nil => simp [sumOn,none_sum]
+  | cons v p ih =>
+    have h := prices d v.1 v.2 (valid v (by simp))
+    rw [show (v.1,v.2) = v from rfl] at h
+    have := ih (fun w hw => valid w (by simp [hw]))
+    simp only [sumOn,Nat.mul_add (fee d)]
+    rw [plus (fun s => spoil d s v) (fun s => sumOn (spoil d s) p) omitLast,
+      plus (fun s => spoil d s v) (fun s => sumOn (spoil d s) p) teams]
+    omega
+
+/-- One triple simultaneously protects against all five outsiders. -/
+theorem eight_unconditional (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2) :
+    ∃ s ∈ teams, ∀ x, has s x = false → 27*p.length ≤ 56*sumOn (win s x) p := by
+  by_cases z : p.length = 0
+  · exact ⟨(0,1,2),by decide,fun _ _ => by omega⟩
+  let k := (27*p.length-1)/56
+  obtain ⟨s,hs,h⟩ := family p teams (fun _ hs => hs) (fun _ => 0) 0 k
+    (by intros; omega) (fun d => by rw [sizes.2,Nat.add_zero]; exact (costs p valid d).2)
+    (by rw [sizes.2,total p valid]; unfold k; omega)
+  refine ⟨s,hs,fun x hx => ?_⟩
+  have := h x hx
+  unfold k at this
+  omega
+
+/-- A second universal guarantee, sensitive to the two ranks of name 7. -/
+theorem deletion_bound (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2) :
+    ∃ s ∈ teams, ∀ x, has s x = false →
+      15*p.length ≤ 28*sumOn (win s x) p + 8*sumOn (leads 7) p + 6*sumOn (seconds 7) p := by
+  let F := sumOn (leads 7) p
+  let S := sumOn (seconds 7) p
+  by_cases z : 15*p.length ≤ 8*F + 6*S
+  · unfold F S at z
+    exact ⟨(0,1,2),by decide,fun _ _ => by omega⟩
+  let k := (15*p.length-8*F-6*S-1)/28
+  have budget : ∀ a b, a ≠ b → fee a * F + fee b * F ≤ 10*F := by
+    intro a b ab
+    by_cases ha : a = 7
+    · have hb : b ≠ 7 := fun e => ab (ha.trans e.symm)
+      simp [fee,ha,hb]
+    by_cases hb : b = 7 <;> simp [fee,ha,hb]
+  obtain ⟨s,hs,h⟩ := family p omitLast (fun _ hs => (List.mem_filter.mp hs).1)
+    (fun d => fee d * F) (10*F) k budget
+    (fun d => by rw [sizes.1]; exact (costs p valid d).1)
+    (by rw [sizes.1]; have := coverage p valid; unfold k; unfold F S at z ⊢; omega)
+  refine ⟨s,hs,fun x hx => ?_⟩
+  have := h x hx
+  unfold k at this
+  unfold F S at this
+  omega
+
+theorem rare_ten (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2)
+    (rare : 19*(8*sumOn (leads 7) p + 6*sumOn (seconds 7) p) ≤ 5*p.length) :
+    ∃ s ∈ teams, Reaches p s := by
+  obtain ⟨s,hs,h⟩ := deletion_bound p valid
+  refine ⟨s,hs,?_⟩
+  intro x hx
+  have := h x hx
+  omega
+
+set_option maxHeartbeats 10000000 in
+private theorem replace_last : ∀ s ∈ teams, ∃ t ∈ teams, has t 7 = false ∧
+    ∀ x : Candidate, x ≠ 7 → has s x = true → has t x = true := by decide +kernel
+
+/-- Seven candidates, encoded by the first seven labels. Both the ballots
+and the returned committee avoid label 7. -/
+theorem seven_unconditional (p : List Ballot)
+    (valid : ∀ v ∈ p, v.1 ≠ v.2 ∧ v.1 ≠ 7 ∧ v.2 ≠ 7) :
+    ∃ t ∈ teams, has t 7 = false ∧ ∀ x, x ≠ 7 → has t x = false →
+      15*p.length ≤ 28*sumOn (win t x) p := by
+  have zero : sumOn (leads 7) p = 0 ∧ sumOn (seconds 7) p = 0 := by
+    induction p with
+    | nil => exact ⟨rfl,rfl⟩
+    | cons v p ih =>
+      obtain ⟨_,a,b⟩ := valid v (by simp)
+      obtain ⟨u,w⟩ := ih (fun v hv => valid v (by simp [hv]))
+      simp [sumOn,leads,seconds,a,b,u,w]
+  obtain ⟨s,hs,h⟩ := deletion_bound p (fun v hv => (valid v hv).1)
+  obtain ⟨t,ht,free,inc⟩ := replace_last s hs
+  refine ⟨t,ht,free,?_⟩
+  intro x hx out
+  have sx : has s x = false := by
+    cases e : has s x with
+    | false => rfl
+    | true => have := inc x hx e; simp [out] at this
+  have bound := h x sx
+  have mono : ∀ q : List Ballot, (∀ v ∈ q, v.1 ≠ 7 ∧ v.2 ≠ 7) →
+      sumOn (win s x) q ≤ sumOn (win t x) q := by
+    intro q
+    induction q with
+    | nil => exact fun _ => Nat.le_refl _
+    | cons v q ih =>
+      intro ok
+      apply Nat.add_le_add _ (ih (fun w hw => ok w (by simp [hw])))
+      obtain ⟨a,b⟩ := ok v (by simp)
+      by_cases i : has s v.1 = true
+      · simp [win,i,inc _ a i]
+      by_cases j : has s v.2 = true
+      · cases e : has t v.1 <;> cases u : (v.1 != x) <;> simp [win,i,j,inc _ b j,e,u]
+      simp [win,i,j]
+  have := mono p (fun v hv => (valid v hv).2)
+  omega
+
 end TopTwoExposure
 #print axioms TopTwoExposure.guarantee
 #print axioms TopTwoExposure.mixed
@@ -1102,3 +1354,7 @@ end TopTwoExposure
 #print axioms TopTwoExposure.trial_data
 #print axioms TopTwoExposure.prescribed_exact
 #print axioms TopTwoExposure.free_trial
+#print axioms TopTwoExposure.eight_unconditional
+#print axioms TopTwoExposure.deletion_bound
+#print axioms TopTwoExposure.rare_ten
+#print axioms TopTwoExposure.seven_unconditional

@@ -111,7 +111,7 @@ theorem critical_shell_zero {ι : Type*} [Nonempty ι]
 /-- The regular Volterra coefficient and the critical Abel coefficient can be
     made simultaneously contractive. -/
 theorem exists_regular_add_critical_small (A K : ℝ)
-    (hA : 0 ≤ A) (hK : 0 ≤ K) :
+    (_hA : 0 ≤ A) (hK : 0 ≤ K) :
     ∃ n : ℕ, A / ((n : ℝ) + 1) + K * betaCoeff n < 1 := by
   obtain ⟨n, hn⟩ := exists_nat_gt (max (2 * A) (4 * K ^ 2))
   refine ⟨n, ?_⟩

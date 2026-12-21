@@ -142,7 +142,7 @@ private theorem budget {s : Finset W} {a : W → A} {b : W → B} {c : W → C}
   have total := sum_le_sum bound
   rw [sum_add_distrib,sum_add_distrib,sum_const,scaleNat,Nat.mul_comm t.card k] at total
   have cost := Nat.mul_le_mul_left R count
-  have supply := Nat.mul_le_mul_right t.card he
+  have supply := Nat.mul_le_mul_right t.card (le_of_eq he)
   have energy := Nat.mul_le_mul_left D total
   simp only [Nat.mul_add] at cost energy
   simp only [Nat.add_mul, Nat.mul_assoc] at supply

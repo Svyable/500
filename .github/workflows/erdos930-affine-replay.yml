@@ -67,7 +67,7 @@ jobs:
               sys.exit(f"missing declaration or unexpected axiom: {observed}")
           print("AFFINE_REPLAY_PASS")
           PY
-      - name: Replay the core-Lean arbitrary-block module and audit five named declarations
+      - name: Replay the core-Lean arbitrary-block module and audit six named declarations
         shell: bash
         run: |
           lean --version
@@ -80,7 +80,7 @@ jobs:
           names = {
               "exists_prime_dvd", "hits_imp_dvd_reduced",
               "avoidCount_lower_bound", "exists_avoiding_primes",
-              "arbitrary_blocks_private_root",
+              "arbitrary_blocks_private_root", "uniform_private_root",
           }
           allowed = {"propext", "Classical.choice", "Quot.sound"}
           observed = {}
