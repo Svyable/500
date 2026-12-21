@@ -1,7 +1,7 @@
 name: Check finite transfer and unconditional bound
 on:
   pull_request:
-    paths: ['novel/erdos-327-double-cover/TwoFamilies.lean', 'novel/erdos-327-double-cover/Transfer.lean', '.github/workflows/erdos327-transfer.yml']
+    paths: ['novel/erdos-327-double-cover/TwoFamilies.lean', 'novel/erdos-327-double-cover/Transfer.lean', 'novel/erdos-327-double-cover/CheckTotals.lean', '.github/workflows/erdos327-transfer.yml']
 permissions:
   contents: read
 jobs:
@@ -38,7 +38,7 @@ jobs:
         run: |
           set -eo pipefail
           timeout 100 lake env lean -DwarningAsError=true ../../novel/erdos-327-double-cover/Transfer.lean | tee "$RUNNER_TEMP/Transfer"
-          grep -F "'SmoothTransfer.weighted' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/Transfer"
+          grep -F "'SmoothTransfer.eventual' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/Transfer"
       - name: Check TwoFamilies
         if: ${{ !cancelled() }}
         working-directory: source/lean
@@ -46,3 +46,11 @@ jobs:
           set -eo pipefail
           timeout 100 lake env lean -DwarningAsError=true ../../novel/erdos-327-double-cover/TwoFamilies.lean | tee "$RUNNER_TEMP/TwoFamilies"
           grep -F "'TwoFamilies.bound' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/TwoFamilies"
+      - name: Verify integer inequalities in the kernel
+        if: ${{ !cancelled() }}
+        working-directory: source/lean
+        run: |
+          set -eo pipefail
+          lake env lean -DwarningAsError=true ../../novel/erdos-327-double-cover/CheckTotals.lean | tee "$RUNNER_TEMP/totals"
+          grep -F "'Receipt.upper1' does not depend on any axioms" "$RUNNER_TEMP/totals"
+          grep -F "'Receipt.upper2' does not depend on any axioms" "$RUNNER_TEMP/totals"

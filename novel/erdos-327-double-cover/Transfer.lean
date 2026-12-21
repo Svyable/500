@@ -158,6 +158,33 @@ theorem weighted {k D N : ℕ} {A : Finset ℕ} (hs : A ⊆ Icc 1 N)
       rw [← sum_mul, sum_add_distrib, sum_const, smul_eq_mul]
       exact Nat.mul_le_mul_right _ (Nat.add_le_add_right ht _)
 
+/-- If the weight beats the desired cutoff by even one integer unit,
+the fixed rounding loss is absorbed for all sufficiently large N. -/
+theorem eventual {k D : ℕ}
+    {ι : Type} (I : Finset ι) (b : ι → ℕ) (hb : ∀ i ∈ I, 0 < b i)
+    (cert : ∀ T, ∃ E, IsMatching k D T E ∧ (I.filter fun i => b i ≤ T).card ≤ E.card)
+    (hd : 0 < D) (U : ℕ) (w : ι → ℕ) (hw : ∀ i ∈ I, b i * w i ≤ U)
+    (p : ℕ) (hp : p ≤ 1000000)
+    (margin : 2 * (1000000 - p) * (D * U) < 1000000 * D.totient * (∑ i ∈ I, w i)) :
+    ∃ L : ℕ, ∀ N ≥ L, ∀ A : Finset ℕ, A ⊆ Icc 1 N →
+      (∀ x ∈ A, ∀ y ∈ A, x ≠ y → ¬ x + y ∣ k*x*y) →
+      1000000 * A.card < p * N := by
+  refine ⟨1000000 * (I.card * D.totient) * (D * U) + 1, ?_⟩
+  intro N hn A hs ha
+  have h := weighted hs ha I b hb cert hd U w hw
+  have hsize : A.card ≤ N := by simpa using card_le_card hs
+  have hx : 2 * (1000000 - p) * (D * U) + 1 ≤
+      1000000 * D.totient * (∑ i ∈ I, w i) := margin
+  have hN : 1000000 * (I.card * D.totient) * (D * U) < N := hn
+  by_contra! bad
+  have h₁ := Nat.mul_le_mul_left N hx
+  have h₂ := Nat.mul_le_mul_left 1000000 h
+  have h₃ := Nat.mul_le_mul_right (2 * (D * U)) bad
+  have h₄ := congrArg (fun t : ℕ => t * (2 * N * (D * U))) (Nat.sub_add_cancel hp)
+  have h₅ := congrArg (fun t : ℕ => t * (2000000 * (D * U))) (Nat.sub_add_cancel hsize)
+  linarith only [hN, h₁, h₂, h₃, h₄, h₅]
+
+#print axioms eventual
 #print axioms weighted
 #print axioms transfer
 end SmoothTransfer

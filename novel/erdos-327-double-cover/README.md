@@ -121,8 +121,14 @@ For a smaller regression test run `bash replay.sh` at X = 5,000,000.
       N W φ(Q) ≤ (2(N−|A|) + r φ(Q)) Q U.
 
   Dividing by 2NQU gives the stated prefix bound up to rφ(Q)/(2N).
+  The theorem `SmoothTransfer.eventual` absorbs the rounding error and
+  proves 1000000|A| < pN for every sufficiently large N under an explicit
+  margin hypothesis, with p = 729324 or 727841 in the two applications.
   Only uniqueness of the rough part is needed for this estimate.
 
-The concrete streams, totient evaluation for the large products, passage
-to the limit and tail savings remain outside Lean. The sub-0.73 estimates
+* CheckTotals.lean verifies the two integer margins and the final tail
+  arithmetic for the displayed products and totals by kernel reduction.
+
+The concrete streams, totient evaluation for the large products, and the
+density argument for the tail savings remain outside Lean. The sub-0.73 estimates
 are computer-assisted bounds, pending independent review.
