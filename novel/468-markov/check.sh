@@ -40,10 +40,11 @@ decls=(
   Markov.fourth_identity Markov.fourth_steps Markov.fourth_order Markov.fourth_gap
   Markov.product_gap Markov.scaled_gap Markov.packet_bounds Markov.collision_fourth
   Markov.unique_band band_example
-  Markov.score_sign Markov.entry_separates Markov.entry_mod Markov.entry_test
+  Markov.score_sign Markov.entry_separates Markov.entry_test
   Markov.shell_iff Markov.unique_entry Markov.unique_shell Markov.entry_bound Markov.shell_complete
 )
 grep -Fxq "'diagonal_control' depends on axioms: [propext]" "$tmp/log"
+grep -Fxq "'Markov.entry_mod' depends on axioms: [propext, Quot.sound]" "$tmp/log"
 for decl in "${decls[@]}"; do
   grep -Fxq "'$decl' depends on axioms: [propext, Classical.choice, Quot.sound]" "$tmp/log"
 done
