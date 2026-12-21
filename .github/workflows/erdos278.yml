@@ -1,0 +1,42 @@
+name: Erdos 278 density spectrum
+on:
+  push:
+    paths:
+      - 'research/erdos-278/**'
+      - '.github/workflows/erdos278.yml'
+  pull_request:
+    paths:
+      - 'research/erdos-278/**'
+      - '.github/workflows/erdos278.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  spectrum:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: leanprover-community/mathlib4
+          ref: 0df444a360eaa60ab8c11dca51a86af692955474
+          path: power-mathlib
+          persist-credentials: false
+      - uses: leanprover/lean-action@50fcf42d2e460296f1a34b402e990d1b24f8b596
+        with:
+          lake-package-directory: power-mathlib
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+          use-github-cache: 'false'
+      - name: Check density spectrum
+        working-directory: power-mathlib
+        run: |
+          set -euo pipefail
+          echo "$GITHUB_SHA"
+          lake env lean ../research/erdos-278/Spectrum.lean
