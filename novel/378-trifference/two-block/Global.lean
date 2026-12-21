@@ -1,4 +1,5 @@
 import Density
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.Ring
 
@@ -24,29 +25,30 @@ noncomputable def singles (s : Finset W) (a : W → A) :=
   s.filter fun x => ¬ Shared s a x
 
 private theorem account [Fintype A] (s t : Finset W) (a : W → A)
-    (ht : ∀ x ∈ t, x ∈ s ∧ Shared s a x) (k : ℕ) (hk : 9 ≤ k) :
-    6*k*t.card + 9*k*(singles s a).card ≤
-    9*(∑ x ∈ t, (fiber t a x).card) + Fintype.card A * (k*k) := by
+    (ht : ∀ x ∈ t, x ∈ s ∧ Shared s a x) (L R P D : ℕ) (hp : R ≤ P)
+    (hd : ∀ d, L*d ≤ D*(d*d) + P) :
+    L*t.card + R*(singles s a).card ≤
+    D*(∑ x ∈ t, (fiber t a x).card) + Fintype.card A * P := by
   classical
   let p := singles s a
   have localBound (i : A) :
-      (∑ _x ∈ t.filter (fun x => a x = i), 6*k) +
-      (∑ _x ∈ p.filter (fun x => a x = i), 9*k) ≤
-      (∑ x ∈ t.filter (fun x => a x = i), 9*(fiber t a x).card) + k*k := by
+      (∑ _x ∈ t.filter (fun x => a x = i), L) +
+      (∑ _x ∈ p.filter (fun x => a x = i), R) ≤
+      (∑ x ∈ t.filter (fun x => a x = i), D*(fiber t a x).card) + P := by
     let u := t.filter fun x => a x = i
     let v := p.filter fun x => a x = i
-    have E : (∑ x ∈ u, 9*(fiber t a x).card) = ∑ _x ∈ u, 9*u.card := by
+    have E : (∑ x ∈ u, D*(fiber t a x).card) = ∑ _x ∈ u, D*u.card := by
       apply sum_congr rfl
       intro x hx
       unfold fiber
       rw [(mem_filter.mp hx).2]
-    change (∑ _x ∈ u, 6*k) + (∑ _x ∈ v, 9*k) ≤ (∑ x ∈ u, 9*(fiber t a x).card) + k*k
+    change (∑ _x ∈ u, L) + (∑ _x ∈ v, R) ≤ (∑ x ∈ u, D*(fiber t a x).card) + P
     rw [E]
     simp only [sum_const, smul_eq_mul]
     by_cases hv : v.Nonempty
     · obtain ⟨x,hx⟩ := hv
-      obtain ⟨hp,hi⟩ := mem_filter.mp hx
-      have hn := (mem_filter.mp hp).2
+      obtain ⟨xp,hi⟩ := mem_filter.mp hx
+      have hn := (mem_filter.mp xp).2
       have unique (y : W) (ys : y ∈ s) (yi : a y = i) : y = x := by
         by_contra ne
         exact hn ⟨y,ys,Ne.symm ne,hi.trans yi.symm⟩
@@ -62,15 +64,15 @@ private theorem account [Fintype A] (s t : Finset W) (a : W → A)
       have vc := card_le_card vv
       rw [card_singleton] at vc
       simp only [uv,card_empty,zero_mul,zero_add]
-      exact (Nat.mul_le_mul_right _ vc).trans (by rw [one_mul]; exact Nat.mul_le_mul_right k hk)
+      exact (Nat.mul_le_mul_right R vc).trans (by rw [one_mul]; exact hp)
     · rw [not_nonempty_iff_eq_empty.mp hv, card_empty,zero_mul,add_zero,
-          Nat.mul_comm u.card (6*k), Nat.mul_left_comm u.card 9 u.card]
-      exact tangent k _
+          Nat.mul_comm u.card (L), Nat.mul_left_comm u.card D u.card]
+      exact hd _
   have H := sum_le_sum (s := univ) (fun i _ => localBound i)
   rw [sum_add_distrib, sum_add_distrib, sum_fiberwise, sum_fiberwise, sum_fiberwise,
-      ← mul_sum] at H
+      ← Finset.mul_sum t (fun x => (fiber t a x).card) D] at H
   simp only [sum_const,smul_eq_mul,card_univ] at H
-  rw [Nat.mul_comm (6*k), Nat.mul_comm (9*k)]
+  rw [Nat.mul_comm (L), Nat.mul_comm (R)]
   exact H
 
 private theorem pair [Fintype C] {s t : Finset W} {a : W → A} {b : W → B} {c : W → C}
@@ -84,16 +86,13 @@ private theorem pair [Fintype C] {s t : Finset W} {a : W → A} {b : W → B} {c
 
 variable [Fintype A] [Fintype B] [Fintype C]
 
-/-- Global three-block bound, including arbitrary collisions in two coordinates.
-The sum of alphabet sizes is used so that the blocks may be unequal. -/
-theorem global_bound {s : Finset W} {a : W → A} {b : W → B} {c : W → C}
-    (h : Separates s a b c) (f : Faithful s a b c) :
-    let n := Fintype.card A + Fintype.card B + Fintype.card C
-    9*s.card ≤ n * max 9 ((n+3)/2) := by
+private theorem budget {s : Finset W} {a : W → A} {b : W → B} {c : W → C}
+    (h : Separates s a b c) (f : Faithful s a b c)
+    (k L R P D : ℕ) (hp : R ≤ P) (hd : ∀ d, L*d ≤ D*(d*d) + P)
+    (hk : (Fintype.card A + Fintype.card B + Fintype.card C + 3)/2 ≤ k)
+    (he : R + D*k = L + L + L) :
+    R*s.card ≤ (Fintype.card A + Fintype.card B + Fintype.card C)*P := by
   classical
-  intro n
-  let k := max 9 ((n+3)/2)
-  have hk : 9 ≤ k := le_max_left _ _
   let t := s.filter fun x => Shared s a x ∧ Shared s b x ∧ Shared s c x
   have pack (x : W) (hx : x ∈ t) :
       x ∈ s ∧ Shared s a x ∧ Shared s b x ∧ Shared s c x := mem_filter.mp hx
@@ -113,9 +112,9 @@ theorem global_bound {s : Finset W} {a : W → A} {b : W → B} {c : W → C}
     have h₂ := card_union_le (t ∪ singles s a) (singles s b)
     exact (card_le_card cover).trans ((card_union_le _ _).trans
       (Nat.add_le_add (h₂.trans (Nat.add_le_add h₁ (Nat.le_refl _))) (Nat.le_refl _)))
-  have ha := account s t a (fun x hx => ⟨(pack x hx).1,(pack x hx).2.1⟩) k hk
-  have hb := account s t b (fun x hx => ⟨(pack x hx).1,(pack x hx).2.2.1⟩) k hk
-  have hc := account s t c (fun x hx => ⟨(pack x hx).1,(pack x hx).2.2.2⟩) k hk
+  have ha := account s t a (fun x hx => ⟨(pack x hx).1,(pack x hx).2.1⟩) L R P D hp hd
+  have hb := account s t b (fun x hx => ⟨(pack x hx).1,(pack x hx).2.2.1⟩) L R P D hp hd
+  have hc := account s t c (fun x hx => ⟨(pack x hx).1,(pack x hx).2.2.2⟩) L R P D hp hd
   have bound (x : W) (hx : x ∈ t) :
       (fiber t a x).card + (fiber t b x).card + (fiber t c x).card ≤ k := by
     obtain ⟨xs,xa,xb,xc⟩ := pack x hx
@@ -133,18 +132,34 @@ theorem global_bound {s : Finset W} {a : W → A} {b : W → B} {c : W → C}
       (fun y hy => ⟨(pack y hy).1,(pack y hy).2.1,(pack y hy).2.2.2⟩) x xs xb
     have bc := pair (t := t) h'' (fun u hu v hv i j l => f u hu v hv l i j)
       (fun y hy => ⟨(pack y hy).1,(pack y hy).2.2⟩) x xs xa
-    dsimp [k,n]
     omega
   have total := sum_le_sum bound
   rw [sum_add_distrib,sum_add_distrib,sum_const,smul_eq_mul,Nat.mul_comm t.card k] at total
-  have cost := Nat.mul_le_mul_left (9*k) count
-  simp only [Nat.mul_add,Nat.mul_assoc] at cost ha hb hc
-  apply Nat.le_of_mul_le_mul_left _ (show 0 < k by omega)
-  change k*(9*s.card) ≤ k*(n*k)
-  rw [Nat.mul_left_comm k 9, Nat.mul_left_comm k n]
-  unfold n
+  have cost := Nat.mul_le_mul_left R count
+  have supply := Nat.mul_le_mul_right t.card he
+  have energy := Nat.mul_le_mul_left D total
+  simp only [Nat.mul_add] at cost energy
+  simp only [Nat.add_mul, Nat.mul_assoc] at supply
   simp only [Nat.add_mul]
   omega
+
+/-- Global three-block bound, including arbitrary collisions in two coordinates.
+The sum of alphabet sizes is used so that the blocks may be unequal. -/
+theorem global_bound {s : Finset W} {a : W → A} {b : W → B} {c : W → C}
+    (h : Separates s a b c) (f : Faithful s a b c) :
+    let n := Fintype.card A + Fintype.card B + Fintype.card C
+    9*s.card ≤ n * max 9 ((n+3)/2) := by
+  classical
+  intro n
+  let k := max 9 ((n+3)/2)
+  have hk : 9 ≤ k := le_max_left _ _
+  have H := budget h f k (6*k) (9*k) (k*k) 9 (Nat.mul_le_mul_right k hk)
+    (tangent k) (le_max_right _ _) (by omega)
+  refine Nat.le_of_mul_le_mul_left ?_ (show 0 < k by omega)
+  change k*(9*s.card) ≤ k*(n*k)
+  rw [Nat.mul_left_comm k 9, Nat.mul_left_comm k n]
+  rw [Nat.mul_assoc 9] at H
+  exact H
 
 #print axioms global_bound
 /-- For equal alphabets the parity correction is taken before multiplying by q. -/
@@ -157,4 +172,21 @@ theorem equal_bound {q : ℕ} (hq : 5 ≤ q) {s : Finset W} {a b c : W → Fin q
   omega
 
 #print axioms equal_bound
+
+/-- Integrality improves the quadratic estimate by one at alphabet size ten. -/
+theorem ten_bound {s : Finset W} {a b c : W → Fin 10}
+    (h : Separates s a b c) (f : Faithful s a b c) : s.card ≤ 52 := by
+  have hd (d : ℕ) : 11*d ≤ 1*(d*d) + 30 := by
+    by_cases h₆ : d ≤ 5
+    · have e : ∀ j : Fin 6, 11*j.val ≤ 1*(j.val*j.val) + 30 := by decide
+      exact e ⟨d, by omega⟩
+    · obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le (show 6 ≤ d by omega)
+      have e : 11*(6+r) + (r*r+r) = 1*((6+r)*(6+r)) + 30 := by ring
+      omega
+  have H := budget h f 16 11 17 30 1 (by decide) hd
+    (by simp only [Fintype.card_fin]; decide) (by decide)
+  simp only [Fintype.card_fin] at H
+  omega
+
+#print axioms ten_bound
 end Trifference.ThreeBlock
