@@ -30,3 +30,4 @@ jobs:
             grep -h "'$t' " *.log | grep -Eq "(does not depend on any axioms|depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\])$"
           done
           python3 check.py
+          python3 singleton.py
