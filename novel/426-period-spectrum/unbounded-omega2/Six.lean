@@ -990,4 +990,376 @@ theorem ladder {n k : Nat} (hn : n ≤ k) (S : I k → Prop) :
       change u a ∣ markSum n τ _ - markSum n τ _
       rw [eq, Int.sub_self]
       simp
+
+/-- The extra tile is the six-term progression with step Q k. -/
+def Rail (k : Nat) (x : Int) : Prop := ∃ i, inside i ∧ x = (Q k : Int) * i
+
+/-- A one-sided translation inclusion of a tiling complement is equality.
+There is no finiteness or periodicity assumption. -/
+theorem reverse_inclusion {A C : Int → Prop} (T : Tiles A C) {s : Int}
+    (h : ∀ x, C x → C (x+s)) : ∀ x, C (x+s) ↔ C x := by
+  obtain ⟨a,⟨ha,_⟩,_⟩ := T 0
+  intro x
+  refine ⟨fun hx => ?_, h x⟩
+  obtain ⟨b,⟨hb,hy⟩,_⟩ := T (x+a)
+  have e := collision T (t := x+a+s) ha hb
+    (by rwa [show x+a+s-a = x+s by omega])
+    (by rw [show x+a+s-b = x+a-b+s by omega]; exact h _ hy)
+  rwa [← e, show x+a-a = x by omega] at hy
+
+private theorem rail_bounds {k : Nat} {C : Int → Prop} {p : Int}
+    (L : Least p C) (T : Tiles (Rail k) C) : 6 ∣ p ∧ p ∣ P k := by
+  have pos : 0 < (Q k : Int) := by exact_mod_cast Q_pos k
+  have disj (x i : Int) (hi : inside i) (hx : C x) (hy : C (x + (Q k : Int)*i)) :
+      i = 0 := by
+    have e := collision T (t := x + (Q k : Int)*i) (x := (Q k : Int)*i) (y := 0)
+      ⟨i,hi,rfl⟩ ⟨0, ⟨by decide,by decide⟩,by simp⟩ (by simpa) (by simpa)
+    exact (Int.mul_eq_zero.mp e).resolve_left (by omega)
+  have big : p ∣ P k := by
+    apply (L _).mp
+    apply reverse_inclusion T
+    intro x hx
+    obtain ⟨_,⟨⟨i,hi,rfl⟩,hy⟩,_⟩ := T (x+P k)
+    by_cases h : i = 0
+    · simpa [h] using hy
+    have eq : x+P k-(Q k : Int)*i = x+(Q k : Int)*(6-i) := by
+      unfold P
+      rw [Int.mul_sub]
+      omega
+    rw [eq] at hy
+    have := disj x (6-i) (by unfold inside at *; omega) hx hy
+    unfold inside at hi
+    omega
+  refine ⟨?_,big⟩
+  obtain ⟨y,⟨_,hy⟩,_⟩ := T 0
+  let r := p % 6
+  have multiple : p ∣ (Q k : Int)*r := by
+    have eq : (Q k : Int)*r = (Q k : Int)*p - P k*(p/6) := by
+      unfold r P
+      rw [Int.emod_def, Int.mul_sub, ← Int.mul_assoc (Q k : Int) 6, Int.mul_comm (Q k : Int) 6]
+    rw [eq]
+    exact Int.dvd_sub (Int.dvd_mul_left _ _) (Int.dvd_mul_of_dvd_left big)
+  have := disj (0-y) r (by unfold inside r; omega) hy (((L _).mpr multiple _).mpr hy)
+  unfold r at this
+  omega
+
+private theorem rail_graph (k : Nat) (f : Int → Int)
+    (per : ∀ x y, (Q k : Int) ∣ x-y → f x = f y) : Tiles (Rail k) (graph f) := by
+  intro t
+  let r := (t-f t) % 6
+  have key (i : Int) (hi : inside i) : graph f (t-(Q k : Int)*i) ↔ i = r := by
+    have e := per (t-(Q k : Int)*i) t ⟨-i, by rw [Int.mul_neg]; omega⟩
+    have hm : (6 : Int) ∣ (Q k : Int)-1 := by have := Q_mod k; omega
+    have h : (6 : Int) ∣ ((Q k : Int)-1)*i := Int.dvd_mul_of_dvd_left hm
+    rw [Int.sub_mul, Int.one_mul] at h
+    unfold graph
+    rw [e]
+    unfold inside at hi
+    unfold r
+    omega
+  have hr : inside r := by unfold inside r; omega
+  refine ⟨(Q k : Int)*r, ⟨⟨r,hr,rfl⟩,(key r hr).mpr rfl⟩,?_⟩
+  rintro _ ⟨i,hi,rfl⟩ h
+  rw [(key i hi).mp h]
+
+/-- Projection of the multiples of p onto coordinate j. -/
+private def localZero (p : Int) (j : Nat) (x : Int) : Prop :=
+  ∃ z : Int, (q j : Int) ∣ x-p*z
+
+private theorem local_sub {p x y : Int} {j : Nat} (hx : localZero p j x)
+    (hy : localZero p j y) : localZero p j (x-y) := by
+  obtain ⟨a,ha⟩ := hx
+  obtain ⟨b,hb⟩ := hy
+  refine ⟨a-b,?_⟩
+  rw [Int.mul_sub, show x-y-(p*a-p*b) = (x-p*a)-(y-p*b) by omega]
+  exact Int.dvd_sub ha hb
+
+private theorem local_eq {p x y : Int} {j : Nat} (h : localZero p j (x-y)) :
+    localZero p j x ↔ localZero p j y := by
+  constructor
+  · intro hx
+    simpa [show x-(x-y) = y by omega] using local_sub hx h
+  · intro hy
+    have z : localZero p j 0 := ⟨0,by simp⟩
+    simpa only [show y-(0-(x-y)) = x by omega] using local_sub hy (local_sub z h)
+
+private def quiet (k : Nat) (p : Int) (σ : Nat → Bool) (a : Bool) (x : Int) : Prop :=
+  ∀ j, j < k → σ j = a → localZero p j x
+
+open Classical in
+private noncomputable def flag (v : Int) (condition : Prop) : Int :=
+  if condition then 0 else v
+
+private noncomputable def signal (k : Nat) (p : Int) (σ : Nat → Bool) (x : Int) : Int :=
+  flag 2 (quiet k p σ false x) + flag 3 (quiet k p σ true x)
+
+private theorem quiet_eq {k : Nat} {p x y : Int} {σ : Nat → Bool} {a : Bool}
+    (h : ∀ j, j < k → σ j = a → localZero p j (x-y)) :
+    quiet k p σ a x ↔ quiet k p σ a y :=
+  ⟨fun hx j hj e => (local_eq (h j hj e)).mp (hx j hj e),
+   fun hy j hj e => (local_eq (h j hj e)).mpr (hy j hj e)⟩
+
+private theorem signal_eq {k : Nat} {p x y : Int} {σ : Nat → Bool}
+    (h : ∀ j, j < k → localZero p j (x-y)) : signal k p σ x = signal k p σ y := by
+  have e (a : Bool) : quiet k p σ a x ↔ quiet k p σ a y :=
+    quiet_eq (fun j hj _ => h j hj)
+  unfold signal
+  rw [propext (e false), propext (e true)]
+
+private theorem signal_per (k : Nat) (p : Int) (σ : Nat → Bool) (x y : Int)
+    (h : (Q k : Int) ∣ x-y) : signal k p σ x = signal k p σ y := by
+  apply signal_eq
+  intro j hj
+  exact ⟨0,by simpa using Int.dvd_trans (Int.ofNat_dvd.mpr (q_dvd_Q hj)) h⟩
+
+private theorem signal_least {k : Nat} {p : Int} (small : 6 ∣ p) (big : p ∣ P k)
+    (σ : Nat → Bool) : Least p (graph (signal k p σ)) := by
+  intro t
+  constructor
+  · intro ht
+    have step := shift_of_period (Q k) (Q_mod k) (signal_per k p σ) ht
+    have six : 6 ∣ t := by
+      have per : ∀ n : Nat, ∀ x, graph (signal k p σ) (x+(n : Int)*t) ↔
+          graph (signal k p σ) x := by
+        intro n
+        induction n with
+        | zero => simp
+        | succ n ih =>
+          intro x
+          rw [Int.natCast_succ, Int.add_mul, Int.one_mul, ← Int.add_assoc, ht, ih]
+      have eq := signal_per k p σ (0+(Q k : Int)*t) 0 ⟨t,by omega⟩
+      have d := shift_of_period (Q k) (Q_mod k) (signal_per k p σ) (per (Q k)) 0
+      rw [eq] at d
+      have hq : (6 : Int) ∣ (Q k : Int)-1 := by have := Q_mod k; omega
+      have hm : (6 : Int) ∣ ((Q k : Int)-1)*t := Int.dvd_mul_of_dvd_left hq
+      rw [Int.sub_mul, Int.one_mul] at hm
+      omega
+    have all : ∀ j, j < k → localZero p j t := by
+      have zero (a : Bool) : quiet k p σ a 0 := fun _ _ _ => ⟨0,by simp⟩
+      have d := step 0
+      rw [Int.zero_add] at d
+      have z : signal k p σ 0 = 0 := by simp [signal, flag, zero]
+      rw [z] at d
+      unfold signal flag at d
+      intro j hj
+      cases e : σ j
+      · apply Classical.byContradiction; intro h
+        have hn : ¬ quiet k p σ false t := fun hh => h (hh j hj e)
+        split at d <;> (try split at d) <;> first | contradiction | omega
+      · apply Classical.byContradiction; intro h
+        have hn : ¬ quiet k p σ true t := fun hh => h (hh j hj e)
+        split at d <;> (try split at d) <;> first | contradiction | omega
+    classical
+    let z : Nat → Int := fun j => if h : j < k then (all j h).choose else 0
+    obtain ⟨r,hr⟩ := crt_all k z
+    have H : (Q k : Int) ∣ t-p*r := by
+      apply Q_dvd_of_forall_q_dvd
+      intro j hj
+      have hz : (q j : Int) ∣ t-p*z j := by simpa [z,hj] using (all j hj).choose_spec
+      have hd : (q j : Int) ∣ p*(r-z j) := Int.dvd_mul_of_dvd_right (hr j hj)
+      rw [Int.mul_sub] at hd
+      simpa [show t-p*z j-(p*r-p*z j) = t-p*r by omega] using Int.dvd_sub hz hd
+    obtain ⟨b,hb⟩ := H
+    have d : (6 : Int) ∣ (Q k : Int)*b := hb ▸ Int.dvd_sub six (Int.dvd_mul_of_dvd_left small)
+    have hq : (6 : Int) ∣ (Q k : Int)-1 := by have := Q_mod k; omega
+    have hm : (6 : Int) ∣ ((Q k : Int)-1)*b := Int.dvd_mul_of_dvd_left hq
+    rw [Int.sub_mul, Int.one_mul] at hm
+    obtain ⟨c,hc⟩ : (6 : Int) ∣ b := by omega
+    have prod : p ∣ (Q k : Int)*b := by
+      rw [hc, ← Int.mul_assoc, Int.mul_comm (Q k : Int) 6]
+      exact Int.dvd_mul_of_dvd_left big
+    rw [← hb] at prod
+    simpa [show t-p*r+p*r = t by omega] using Int.dvd_add prod (Int.dvd_mul_right p r)
+  · rintro ⟨r,rfl⟩ x
+    have eq : signal k p σ (x+p*r) = signal k p σ x :=
+      signal_eq (fun j _ => ⟨r,by rw [show x+p*r-x-p*r = 0 by omega]; simp⟩)
+    have d : (6 : Int) ∣ p*r := Int.dvd_mul_of_dvd_left small
+    unfold graph
+    rw [eq]
+    omega
+
+/-- Exact spectrum of every subfamily including the progression. -/
+theorem rail_spectrum (k : Nat) (S : I k → Prop) (p : Int) (_hp : 0 < p) :
+    (∃ C, Least p C ∧ Tiles (Rail k) C ∧ ∀ i, S i → Tiles (Tile k i) C) ↔
+      6 ∣ p ∧ p ∣ P k ∧
+        ∀ j : Fin k, S (j,false) → S (j,true) → p ∣ shiftVal k j.val := by
+  constructor
+  · rintro ⟨C,L,T,H⟩
+    obtain ⟨small,big⟩ := rail_bounds L T
+    exact ⟨small,big,fun j hf ht =>
+      (L _).mp (reverse_inclusion (H _ hf) (forced k j.val j.isLt C (H _ hf) (H _ ht)))⟩
+  · rintro ⟨small,big,both⟩
+    classical
+    let σ : Nat → Bool := fun j => if h : j < k then decide (S (⟨j,h⟩,true)) else false
+    refine ⟨graph (signal k p σ),signal_least small big σ,
+      rail_graph k _ (signal_per k p σ),?_⟩
+    rintro ⟨j,a⟩ ha
+    apply decode k j.val j.isLt a _ (signal_per k p σ)
+    intro t i
+    have same : quiet k p σ (!a) (t-shift k j.val a i) ↔ quiet k p σ (!a) t := by
+      apply quiet_eq
+      intro l hl e
+      rw [show t-shift k j.val a i-t = -shift k j.val a i by omega]
+      unfold shift
+      split
+      · by_cases h : l = j.val
+        · subst l
+          have d : p ∣ shiftVal k j.val := by
+            cases a
+            · apply both j ha
+              simpa [σ,j.isLt] using e
+            · simp [σ,j.isLt,ha] at e
+          obtain ⟨r,hr⟩ := Int.dvd_neg.mpr d
+          exact ⟨r,by rw [hr, Int.sub_self]; simp⟩
+        · exact ⟨0,by simpa using Int.dvd_neg.mpr (q_dvd_shiftVal_other j.isLt hl h)⟩
+      · exact ⟨0,by simp⟩
+    unfold signal
+    cases a
+    · change (2 : Int) ∣ _
+      change quiet k p σ true _ ↔ quiet k p σ true _ at same
+      rw [propext same]
+      unfold flag
+      split <;> split <;> split <;> omega
+    · change (3 : Int) ∣ _
+      change quiet k p σ false _ ↔ quiet k p σ false _ at same
+      rw [propext same]
+      unfold flag
+      split <;> split <;> split <;> omega
+
+
+/-- If the shift is a period, replacing a shifted tile by the progression
+preserves unique coverage. -/
+private theorem erase_shift {k : Nat} {j : Fin k} {C : Int → Prop} {p : Int}
+    (L : Least p C) (d : p ∣ shiftVal k j.val)
+    (T : Tiles (Tile k (j,false)) C) : Tiles (Rail k) C := by
+  have transfer (t i : Int) :
+      C (t-point k (j,false) i) ↔ C (t-(Q k : Int)*i) := by
+    have hs : p ∣ -shift k j.val false i := by
+      apply Int.dvd_neg.mpr
+      unfold shift
+      split
+      · exact d
+      · simp
+    have h := (L _).mpr hs (t-(Q k : Int)*i)
+    unfold point
+    change C (t-((Q k : Int)*i+shift k j.val false i)) ↔ _
+    rwa [show t-((Q k : Int)*i+shift k j.val false i) =
+      t-(Q k : Int)*i + -shift k j.val false i by omega]
+  intro t
+  obtain ⟨_,⟨⟨i,hi,rfl⟩,h⟩,uniq⟩ := T t
+  refine ⟨(Q k : Int)*i,⟨⟨i,hi,rfl⟩,(transfer t i).mp h⟩,?_⟩
+  rintro _ ⟨l,hl,rfl⟩ hc
+  have e := uniq _ ⟨l,hl,rfl⟩ ((transfer t l).mpr hc)
+  have a := residue k (j,false) l
+  have b := residue k (j,false) i
+  unfold inside at hi hl
+  rw [e] at a
+  rw [show l = i by omega]
+
+/-- No anchor is required once the selected family contains a full pair.
+The result quantifies over every positive candidate period. -/
+theorem paired_spectrum (k : Nat) (S : I k → Prop)
+    (pair : ∃ j, S (j,false) ∧ S (j,true)) (p : Int) (hp : 0 < p) :
+    (∃ C, Least p C ∧ ∀ i, S i → Tiles (Tile k i) C) ↔
+      6 ∣ p ∧ ∀ j : Fin k, S (j,false) → S (j,true) → p ∣ shiftVal k j.val := by
+  obtain ⟨j,hf,ht⟩ := pair
+  constructor
+  · rintro ⟨C,L,T⟩
+    have d := (L _).mp (reverse_inclusion (T _ hf) (forced k j.val j.isLt C (T _ hf) (T _ ht)))
+    have R := erase_shift L d (T _ hf)
+    have h := (rail_spectrum k S p hp).mp ⟨C,L,R,T⟩
+    exact ⟨h.1,h.2.2⟩
+  · rintro ⟨small,both⟩
+    have big : p ∣ P k := by
+      rw [← shiftVal_mul_q j.isLt]
+      exact Int.dvd_mul_of_dvd_right (both j hf ht)
+    obtain ⟨C,L,_,T⟩ := (rail_spectrum k S p hp).mpr ⟨small,big,both⟩
+    exact ⟨C,L,T⟩
+
+
+private def Periodic (C : Int → Prop) (s : Int) : Prop := ∀ x, C (x+s) ↔ C x
+
+private theorem times {C : Int → Prop} {s : Int} (h : Periodic C s) (r : Int) :
+    Periodic C (s*r) := by
+  have go (n : Nat) : Periodic C (s*(n : Int)) := by
+    induction n with
+    | zero => intro x; simp
+    | succ n ih =>
+      intro x
+      rw [Int.natCast_succ, Int.mul_add, Int.mul_one, ← Int.add_assoc, h (x+s*(n : Int))]
+      exact ih x
+  intro x
+  by_cases hr : 0 ≤ r
+  · have e := go r.toNat x; rwa [show (r.toNat : Int) = r by omega] at e
+  · have e := go (-r).toNat (x+s*r)
+    rw [show ((-r).toNat : Int) = -r by omega,Int.mul_neg,
+      show x+s*r+ -(s*r) = x by omega] at e
+    exact e.symm
+
+private theorem collapse (C : Int → Prop) (k : Nat) (b : Int)
+    (base : Periodic C (b*(Q k : Int)))
+    (each : ∀ j, j < k → Periodic C (b*((Q k / q j : Nat) : Int))) : Periodic C b := by
+  induction k generalizing b with
+  | zero => simpa [Q] using base
+  | succ k ih =>
+    have last : Periodic C (b*(Q k : Int)) := by
+      have hq : 0 < q k := by have := q_ge k; omega
+      simpa only [Q_succ,Nat.mul_div_cancel (Q k) hq] using each k (by omega)
+    have prev : Periodic C (b*(q k : Int)) := by
+      apply ih
+      · rw [Int.mul_assoc, Int.mul_comm (q k : Int)]
+        simpa only [Q_succ,Int.natCast_mul] using base
+      intro j hj
+      have e : Q (k+1) / q j = q k * (Q k / q j) := by
+        have hq : 0 < q j := by have := q_ge j; omega
+        calc Q (k+1) / q j = q k * (q j * (Q k / q j)) / q j := by
+                rw [Q_div_q_mul hj,Q_succ,Nat.mul_comm (q k)]
+             _ = q j * (q k * (Q k / q j)) / q j := by rw [Nat.mul_left_comm]
+             _ = _ := Nat.mul_div_cancel_left _ hq
+      rw [Int.mul_assoc]
+      simpa only [e,Int.natCast_mul] using each j (by omega)
+    intro x
+    have h := times last 6 (x+b)
+    have eq : x+b+b*(Q k : Int)*6 = x+b*(q k : Int) := by
+      unfold q
+      rw [Int.natCast_add,Int.natCast_mul,Int.mul_add,Int.natCast_one,Int.mul_one,
+        Int.mul_comm ((6 : Nat) : Int) (Q k : Int), ← Int.mul_assoc]
+      omega
+    rw [eq] at h
+    exact h.symm.trans (prev x)
+
+/-- Every common complement of all 2k tiles is a single residue class mod 6,
+even when no periodicity was required. -/
+theorem rigidity {k : Nat} (hk : 0 < k) (C : Int → Prop) :
+    (∀ i : I k, Tiles (Tile k i) C) ↔ ∃ r : Int, ∀ x, C x ↔ 6 ∣ x-r := by
+  constructor
+  · intro T
+    have each (j : Nat) (hj : j < k) : Periodic C (shiftVal k j) :=
+      reverse_inclusion (T (⟨j,hj⟩,false)) (forced k j hj C (T _) (T _))
+    have big : Periodic C (P k) := by
+      rw [← shiftVal_mul_q hk,Int.mul_comm]
+      exact times (each 0 hk) _
+    have six := collapse C k 6 big each
+    let i : I k := (⟨0,hk⟩,false)
+    obtain ⟨a,⟨_,ha⟩,_⟩ := T i 0
+    let r := 0-a
+    have move (x : Int) (h : (6 : Int) ∣ x-r) : C x := by
+      obtain ⟨z,hz⟩ := h
+      have e := times six z r
+      rw [show r+6*z = x by omega] at e
+      exact e.mpr ha
+    refine ⟨r,fun x => ⟨fun hx => ?_,move x⟩⟩
+    let l := (x-r)%6
+    have hl : inside l := by unfold inside l; omega
+    have d := residue k i l
+    have d0 := residue k i 0
+    have good : C (x+point k i 0-point k i l) := by apply move; unfold l at *; omega
+    have e := collision (T i) (t := x+point k i 0) (x := point k i 0) (y := point k i l)
+      ⟨0,⟨by decide,by decide⟩,rfl⟩ ⟨l,hl,rfl⟩ (by simpa) good
+    omega
+  · rintro ⟨r,h⟩ ⟨j,a⟩
+    have e : C = graph (fun _ => r) := funext fun x => propext (h x)
+    rw [e]
+    exact decode k j.val j.isLt a _ (fun _ _ _ => rfl) (by intros; simp)
+
 end UnboundedSix
