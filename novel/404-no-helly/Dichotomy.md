@@ -52,8 +52,7 @@ Z denotes the z vector and Z′ deletes coordinate h.
 | D | w=y=0 | w≠0 and x=0 and Z=0 |
 | Bₕ | zₕ=w=y=0 | zₕ≠0 and x=0 and Z′=0 |
 
-For retained Bᵢ, p ignores zᵢ, so the target determines i's tile label
-in the first group, then the base and the second label. For D start with
+For retained Bᵢ, p ignores zᵢ, so the target determines the first tile label, then the base and the second label. For D start with
 the second label because q ignores w. For A the switch (w or zₕ)
 is unchanged. At zero q vanishes and p ignores x, so recover j, then y,
 then i and x. Otherwise p vanishes and q ignores y, so reverse the order.
@@ -101,7 +100,19 @@ the x step stabilizes the graph. Both possibilities exclude least period P.
 The argument actually classifies all common complements modulo P.
 The graphs with p(y,w), q(x,Z) and either p independent of y or q
 independent of x all work, by the same triangular decoding as above.
+In particular, writing X,Y,W for the corresponding axis orders and R for
+the product of the z orders, the exact number of common complements as
+subsets of the cyclic group is
+
+    a^W b^(XR) + a^(YW) b^R − a^W b^R.
+
+The two terms count the two decoding orders, with their intersection
+subtracted. No quotient by translations is taken.
+
 There are k+2 essential tiles, with k arbitrary. P varies with k.
+At this P the complex of compatible subfamilies is exactly the boundary
+of a (k+1)-simplex. Thus the number of maximal compatible subfamilies
+is unbounded at every such fixed m as well.
 
 ## Replay
 
