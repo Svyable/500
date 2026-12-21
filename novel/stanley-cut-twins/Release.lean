@@ -130,6 +130,59 @@ theorem factor_gap (r m : Nat) (hm : 18 + 4*r ≤ m) :
   exact ⟨v,Nat.lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_left lt (Nat.pow_pos (by decide)))
     (scaled_bound r m hm),lt,w⟩
 
+private def quadraticSize (m : Nat) : Nat := 8 * ((m+1)*(m+1))
+
+private theorem predicted_three_steps (t : Nat) :
+    8 * predicted t ≤ 3 * predicted (t+3) := by
+  have hp : 0 < 2 ^ (t/2) := Nat.pow_pos (by decide)
+  unfold predicted
+  by_cases he : t % 2 = 0
+  · have ho : ¬ (t+3) % 2 = 0 := by omega
+    rw [if_pos he, if_neg ho, show (t+3)/2 = t/2+1 by omega, Nat.pow_succ]
+    omega
+  · have he' : (t+3) % 2 = 0 := by omega
+    rw [if_neg he, if_pos he', show (t+3)/2 = t/2+2 by omega, Nat.pow_add]
+    change 8 * (9 * 2^(t/2) - 2) ≤ 3 * (6 * (2^(t/2) * 4) - 2)
+    omega
+
+private theorem quadratic_three_steps (t : Nat) (ht : 19 ≤ t) :
+    3 * quadraticSize (t+3) ≤ 4 * quadraticSize t := by
+  have hn := Nat.mul_le_mul_right (t+1) (show 20 ≤ t+1 by omega)
+  unfold quadraticSize
+  rw [show t+3+1 = t+1+3 by omega]
+  simp only [Nat.add_mul, Nat.mul_add]
+  omega
+
+private theorem scaled_bound_three (r m : Nat) (hm : 19 + 3*r ≤ m) :
+    2^r * quadraticSize m ≤ predicted m := by
+  induction r generalizing m with
+  | zero =>
+    rw [Nat.pow_zero, Nat.one_mul]
+    exact dominates m (by omega)
+  | succ r ih =>
+    obtain ⟨t,rfl⟩ : ∃ t : Nat, m = t+3 := ⟨m-3,by omega⟩
+    have prev := ih t (by omega)
+    have slow := quadratic_three_steps t (by omega)
+    have scale := predicted_three_steps t
+    have grow : 3 * (2^(r+1) * quadraticSize (t+3)) ≤ 8 * (2^r * quadraticSize t) := by
+      calc
+        _ = (2^r * 2) * (3 * quadraticSize (t+3)) := by
+          rw [Nat.pow_succ]
+          ac_rfl
+        _ ≤ (2^r * 2) * (4 * quadraticSize t) := Nat.mul_le_mul_left _ slow
+        _ = (2 * 4) * (2^r * quadraticSize t) := by ac_rfl
+        _ = _ := rfl
+    omega
+
+/-- The same ordinary trees improve on the proposed minimum by a factor
+exceeding `2^r` at every budget starting at `19 + 3*r`. -/
+theorem factor_gap_three (r m : Nat) (hm : 19 + 3*r ≤ m) :
+    ∃ v, 2^r * v < predicted m ∧ v < 8 * ((m+1)*(m+1)) ∧ Counterexample v m := by
+  obtain ⟨v, lt, w⟩ := eventual m (by omega)
+  exact ⟨v, Nat.lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_left lt (Nat.pow_pos (by decide)))
+    (scaled_bound_three r m hm), lt, w⟩
+
+#print axioms factor_gap_three
 #print axioms factor_gap
 #print axioms thirty_small
 #print axioms sixtyTwo
