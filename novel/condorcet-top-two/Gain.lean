@@ -56,7 +56,7 @@ def lost (P : Profile) (s : Committee) (i : Nat) :=
 def penalty (P : Profile) (s : Committee) :=
   ((outsiders 8 s).map fun c => lost P s c - lost P s (challenger s)).foldr max 0
 
-private theorem conservation (P : Profile) (s : Committee) (i : Nat) (hi : hit s i = false) :
+theorem conservation (P : Profile) (s : Committee) (i : Nat) (hi : hit s i = false) :
     score P s i + lost P s i = (P.filter fun e => hit s e.1 || hit s e.2).length := by
   induction P with
   | nil => rfl
