@@ -4,7 +4,7 @@ from fractions import Fraction
 from math import isqrt, prod
 import sys
 if not __debug__: raise SystemExit("assertions required")
-P,k=map(int,sys.argv[1:])
+P,k=map(int,sys.argv[1:3])
 assert P>=2 and k>0
 primes=[p for p in range(2,P+1) if all(p%i for i in range(2,isqrt(p)+1))]
 density=prod(Fraction(p-1,p) for p in primes)
@@ -36,3 +36,9 @@ for line in sys.stdin:
 assert rows > 0
 bound=1-density*Fraction(total,2*unit)
 print('p,k,rows,last,weight,upper,decimal',P,k,rows,last,total,bound,float(bound))
+if len(sys.argv)==4:
+    from tail_bound import saving
+    X=int(sys.argv[3])
+    assert last<=X
+    final=bound-saving(P,X)
+    print('with tail',final,'approx',float(final))
