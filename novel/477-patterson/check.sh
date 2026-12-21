@@ -13,7 +13,7 @@ build() {
 }
 for m in Alpha Positions Path Blocks; do build ../477-rofa "$m"; done
 for m in Model Obstruction Arbitrary Unequal; do build ../477-mixed "$m"; done
-for m in Insert TwoLeg Center Transfer LongSeed Longer Main Seam Return Turn Pairing Tripled Capacity Cross Fusion Relocate Doubled Reserve Seeds AllDoubled Barrier Exchange DenseThree Frontier Hook; do build . "$m"; done
+for m in Insert TwoLeg Center Transfer LongSeed Longer Main Seam Return Turn Pairing Dilation Tripled Capacity Cross Fusion Relocate Doubled Reserve Seeds AllDoubled Barrier Exchange DenseThree Frontier Hook; do build . "$m"; done
 lean -DwarningAsError=true --stdin <<'EOF' | tee "$work/audit"
 import Exchange
 import Turn
@@ -21,6 +21,8 @@ import Hook
 import DenseThree
 import Frontier
 import Tripled
+import Dilation
+#print axioms Patterson.Dilation.lift
 #print axioms Patterson.tripleSeam
 #print axioms Patterson.tripledHub
 open Mixed Patterson
