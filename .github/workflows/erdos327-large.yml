@@ -1,0 +1,25 @@
+name: Check extended 327 bounds
+on:
+  pull_request:
+    paths: ['novel/erdos-327-double-cover/fast.cpp', 'novel/erdos-327-double-cover/large.py', '.github/workflows/erdos327-large.yml']
+permissions:
+  contents: read
+jobs:
+  certificate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        args: ["821 1 240000000", "307 2 100000000"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Regenerate and verify every change
+        working-directory: novel/erdos-327-double-cover
+        run: |
+          set -eo pipefail
+          g++ -std=c++17 -O3 -Wall -Wextra -Werror fast.cpp -o fast
+          ./fast 149 1 5000000 350 | python3 check.py 149 1 5000000
+          ./fast ${{ matrix.args }} 32 | python3 large.py ${{ matrix.args }}
