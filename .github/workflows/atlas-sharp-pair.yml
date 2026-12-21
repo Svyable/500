@@ -1,0 +1,29 @@
+name: Atlas sharp pair
+on:
+  push:
+    branches: [research/atlas-sharp-pair]
+  pull_request:
+    paths: ['novel/atlas-sharp-pair/**', '.github/workflows/atlas-sharp-pair.yml']
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Replay both certificates
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          cd novel/atlas-sharp-pair
+          for f in *.lean; do
+            ! grep -Enw 'sorry|admit|axiom|native_decide' "$f" || exit 1
+            ~/.elan/bin/lean +leanprover/lean4:v4.19.0 "$f" | tee log
+            test "$(grep -c 'depends on axioms\|does not depend on any axioms' log)" = "$(grep -c '^#print axioms' "$f")"
+            python3 -c 'import re; assert all(set(re.findall(r"[\w.]+",a)) <= {"propext","Classical.choice","Quot.sound"} for a in re.findall(r"depends on axioms: \[([^]]*)\]",open("log").read()))'
+          done
