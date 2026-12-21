@@ -62,3 +62,56 @@ for extra in ([ (3,0) ]*19, [(i%8,(i+1)%8) for i in range(19)]):
     assert max(min(sum(x in s or (y in s and x != c) for x,y in p)
                    for c in V-s) for s in mixed) >= 60
 print("Conditioned ballot checks", checks)
+
+# Ordered two-seat dual, all 20 prescribed pairs times 56 directed ballots.
+thirty = [s for s in mixed if len(s & A) == 1]
+assert len(thirty) == 30
+checks = 0
+for c in B:
+    for d in B-{c}:
+        pair = [s for s in thirty if {c,d} <= s]
+        assert len(pair) == 3
+        for x in V:
+            for y in V-{x}:
+                def secure(s):
+                    return x in s or (x in B and y in s)
+                assert (sum(map(secure,thirty))+11*sum(map(secure,pair))
+                        >= 21 + 30*(x in (c,d)))
+                checks += 1
+print('Two-seat checks', checks)
+
+# Self-referee the unrestricted forced-seat statement on finite profiles.
+from random import Random
+rng = Random(279)
+def check_anchor(p):
+    n = len(p)
+    outcomes = {s:min(sum(i in s or (j in s and i != x) for i,j in p)
+                      for x in V-s) for s in teams}
+    for c in V:
+        m = sum(i == c for i,j in p)
+        score = max(v for s,v in outcomes.items() if c in s)
+        assert 63*score >= 22*n + 41*m
+        if 779*m >= 212*n:
+            assert 19*score >= 10*n
+for p in [[],tight,cycle,primitive]:
+    check_anchor(p)
+for count in range(1,101):
+    check_anchor([tuple(rng.sample(range(8),2)) for _ in range(count)])
+    check_anchor([(0,1)]*count + [tuple(rng.sample(range(8),2)) for _ in range(count)])
+print("Prescribed-seat checks", 8*204)
+# With a dummy prescribed seat and a 3-cycle plus four-block, the two
+# remaining seats need not give 10/19. This is not a counterexample
+# to the unanchored problem.
+residual = [(0,1),(1,2),(2,0)]*3 + list(combinations(range(3,7),2))
+def best_fixed(p,c):
+    return max(min(sum(i in s or (j in s and i != x) for i,j in p)
+                   for x in V-s) for s in teams if c in s)
+print("Control with dummy seat",best_fixed(residual,7),len(residual))
+assert 19*best_fixed(residual,7)<10*len(residual)
+
+for g in range(1,8):
+    for m in [0,4*g-1,4*g,4*g+1]:
+        p = residual*g+[(7,0)]*m
+        assert (19*best_fixed(p,7) >= 10*len(p)) == (m >= 4*g)
+        assert max(19*best_fixed(p,c) for c in V) >= 10*len(p)
+print("Boundary checks", 28)
