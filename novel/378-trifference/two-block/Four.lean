@@ -21,8 +21,8 @@ private theorem prices (t : Finset W) (a : W → A) (D L : ℕ)
       intro x hx
       simp only [p, fiber, (mem_filter.mp hx).2, u]
     change (∑ x ∈ u, p x) ≤ L
-    rw [eq, sum_const, smul_eq_mul]
-    exact bound _
+    rw [eq]
+    simpa using bound u.card
   simpa using sum_le_sum (s := t.image a) (fun r _ => key r)
 
 private theorem unused [Fintype A] (s : Finset W) (a : W → A) (b : W → B) :
@@ -71,24 +71,27 @@ theorem simple_density [Fintype A] [Fintype B] [Fintype C]
     change Fintype.card C + 1 ≤ (Fintype.card C + 1 - X.card) + (Fintype.card C + 1 - Y.card)
     omega
   have cost := sum_le_sum (s := t) key
-  rw [sum_const, smul_eq_mul, sum_add_distrib] at cost
-  have paid := cost.trans (Nat.add_le_add (prices t a D L budget) (prices t b D L budget))
+  rw [sum_add_distrib] at cost
+  have total : t.card * D ≤ (t.image a).card * L + (t.image b).card * L := by
+    simpa using cost.trans (Nat.add_le_add (prices t a D L budget) (prices t b D L budget))
   have ua := unused s a b
   have ub := unused s b a
   rw [show core s b a = core s a b by simp [core, and_comm]] at ub
   have cap := Nat.mul_le_mul_right L (Nat.add_le_add ua ub)
-  simp only [Nat.add_mul] at cap
+  rw [Nat.add_mul, Nat.add_mul, Nat.add_mul] at cap
   have sub : s ⊆ leaves s a ∪ leaves s b ∪ t := by
     intro i hi
     simp only [leaves, t, core, mem_union, mem_filter]
     grind
   have cnt := (card_le_card sub).trans ((card_union_le _ _).trans
-    (Nat.add_le_add_right (card_union_le _ _) _))
+    (Nat.add_le_add (card_union_le _ _) (Nat.le_refl t.card)))
   apply (Nat.mul_le_mul_right D cnt).trans
   rw [Nat.add_mul]
   have lp := Nat.mul_le_mul_left ((leaves s a).card + (leaves s b).card) large
   rw [Nat.add_mul _ _ L] at lp
-  unfold D t at *
+  apply le_trans _ cap
+  unfold D t at total
+  unfold D t
   omega
 
 private theorem only_two {i j x y z : Fin 4} (ij : i ≠ j)
@@ -130,7 +133,7 @@ theorem doubled_cell [Fintype A] [Fintype B] {ink : W → Fin 4}
     intro x hx y hy eq
     by_contra xy
     have rem : ((t.erase x).erase y).Nonempty := by
-      rw [← card_pos, card_erase_of_mem (mem_erase.mpr ⟨xy.symm,hy⟩), card_erase_of_mem hx]
+      rw [← card_pos, card_erase_of_mem (mem_erase.mpr ⟨Ne.symm xy,hy⟩), card_erase_of_mem hx]
       omega
     obtain ⟨z,hz⟩ := rem
     obtain ⟨zy,hz⟩ := mem_erase.mp hz
@@ -248,7 +251,7 @@ theorem exact_four (n : ℕ) (hn : 0 < n) :
       fun x => opposite (e x).2, ?_, ?_⟩
     · intro x _ y _ z _ u v w
       exact (tetrahedra n).1 _ (mem_univ (e x)) _ (mem_univ (e y)) _ (mem_univ (e z))
-        (mt e.injective u) (mt e.injective v) (mt e.injective w)
+        (mt (fun he => e.injective he) u) (mt (fun he => e.injective he) v) (mt (fun he => e.injective he) w)
     · intro x _ y _ u v w
       exact e.injective ((tetrahedra n).2.1 _ (mem_univ (e x)) _ (mem_univ (e y)) u v w)
   · rintro k ⟨a,b,c,h,f⟩
