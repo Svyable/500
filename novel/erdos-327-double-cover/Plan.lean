@@ -41,11 +41,13 @@ def keys : Plan → List ℕ
 def demand (a : Plan) (T : ℕ) := (a.keys.map fun x => if x ≤ T then 1 else 0 : List ℕ).sum
 
 theorem length_keys (a : Plan) : a.keys.length = a.size := by
-  induction a <;> simp [keys, size, *] <;> omega
+  induction a <;> simp [keys, size, *]
+  omega
 
 theorem score_keys (a : Plan) :
     (a.keys.map fun x => 10000000000 / x).sum = a.score := by
-  induction a <;> simp [keys, score, *] <;> omega
+  induction a <;> simp [keys, score, *]
+  omega
 
 theorem demand_le (a : Plan) (T : ℕ) : a.demand T ≤ a.size := by
   unfold demand
@@ -107,7 +109,8 @@ theorem sound {a : Plan} (h : check k D a lo u v n need = true) (ht : lo ≤ T) 
         apply List.sum_eq_zero
         intro z hz
         obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hz
-        exact if_neg (fun hle => hb ((lower h.2 x hx).trans hle))
+        have hxt : ¬ x ≤ T := fun hle => hb ((lower h.2 x hx).trans hle)
+        simp [hxt]
       have he : (cut b l r).demand T = l.demand T + r.demand T := by simp [demand, keys, hb]
       simpa only [he, hz, add_zero] using hc
   | put x y a ih =>
@@ -156,7 +159,7 @@ theorem bound {a : Plan} (h : check k D a 1 0 0 0 0 = true) (hd : 0 < D)
       exact eq.le.trans (by simpa only [zero_add, demand] using hc)
     · refine ⟨∅,by simp [IsMatching],?_⟩
       have he : (univ.filter fun i => b i ≤ T) = ∅ :=
-        eq_empty_iff_forall_notMem.mpr fun i hi => ht ((hb i (mem_univ _)).trans (mem_filter.mp hi).2)
+        eq_empty_iff_forall_notMem.mpr fun i hi => ht ((hb i (mem_univ _)).trans_le (mem_filter.mp hi).2)
       simp only [he, card_empty, le_refl]
   · have eq := Fin.sum_univ_fun_getElem a.keys (fun x => 10000000000 / x)
     rw [score_keys] at eq

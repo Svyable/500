@@ -108,7 +108,38 @@ and tests both strict inequalities with exact fractions. CI also rejects a
 repeated edge with an already occupied target. Generator estimates are unused.
 For a smaller regression test run `bash replay.sh` at X = 5,000,000.
 
-## What Lean checks
+## Unconditional Lean results at a smaller cutoff
+
+For each k and all sufficiently large N, every admissible A satisfies
+1000000 |A| < p N. In particular α_k ≤ p / 1000000.
+
+| k | primes through | X | increments | p | Lean declaration |
+|---|---:|---:|---:|---:|---|
+| 1 | 43 | 100000 | 8630 | 758700 | `SmoothTransfer.Run1.density` |
+| 2 | 43 | 100000 | 8681 | 753952 | `SmoothTransfer.Run2.density` |
+
+A matching edge can survive many consecutive updates. The generator in
+`plan.py` records its lifetime and places the edge on entire subtrees of a
+binary search tree. Each cut at b accounts for one increment. At T < b,
+follow the left branch. All keys on the right are ≥ b. At T ≥ b, follow
+the right branch and require enough edges for the whole left branch and
+the cut itself. This works even for repeated thresholds.
+
+`Plan.sound` proves that a successful check gives a matching of the
+required size for **every** T. Two bit masks prevent either copy of any
+vertex being used twice along a path. Every inserted edge is checked for
+distinctness, threshold, divisibility and smoothness via divisibility by
+the sixteenth power of the prime product. This last condition is sufficient,
+so a mistaken smooth-number enumeration cannot certify an invalid edge.
+
+The [workflow](../../.github/workflows/erdos327-plan.yml) generates Lean
+terms, proves acceptance by kernel reduction and computes the totient by
+multiplicativity. The weights use floor(10¹⁰/b). `Plan.bound` supplies the
+matching hypothesis to `SmoothTransfer.eventual`. No tail estimate is
+needed. `Control.lean` checks a valid pair, a duplicate endpoint and a
+missing edge. The two larger computations above remain separate.
+
+## Other checks
 
 * Density.lean checks the prior qualitative answers.
 * TwoFamilies.lean uses five scales of the 3-family and three of the
