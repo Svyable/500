@@ -69,6 +69,29 @@ common neighbors **in the original graph**. This generalizes the single
 insertion discussed in the [working report](https://www.erdosproblemaday.com/report/600).
 It does not guarantee large matchings in every extremizer.
 
+## Inverse application to Erdős 80
+
+Let $f_c(n)$ be the minimum largest book among graphs with at least
+$cn^2$ edges, every edge in a triangle, as in
+[the formal statement](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/80.lean).
+Take $0<c<1/2$ and $n$ large enough for feasibility.
+For an optimizer with $m$ edges and maximum degree $\Delta$, cloning gives
+
+$f_c(n+1)\le f_c(n)+1\quad\text{if}\quad m+\Delta\ge c(n+1)^2.$
+
+In particular this holds whenever
+$\lceil cn^2\rceil+\lceil 2cn\rceil\ge c(n+1)^2$.
+At reciprocal density $c=1/q$ with integer $q>2$, a jump larger than
+one forces **every** optimizer to be regular with exactly $n^2/q$ edges.
+Indeed, either positive rounding slack $m-n^2/q$ or $\Delta-2n/q$
+would be at least $1/q$, enough to pay for the final term.
+Both slacks must vanish, and maximum degree equals average degree.
+For prime $q>2$ such a jump thus requires $q\mid n$.
+
+The inverse_step lemma gives the count transfer in oriented units.
+The rounding corollary is on paper. It restricts upward jumps and does
+not prove the open logarithmic lower bound.
+
 ## Verification boundary
 
 Run `bash check.sh` with Lean 4.19.0. Only Std is needed for the proofs.

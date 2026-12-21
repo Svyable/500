@@ -80,3 +80,14 @@ theorem gap_of_sparse {r : Nat} (hr : 2 ≤ r)
 #print axioms gap_or_density
 #print axioms gap_of_sparse
 end Erdos600
+
+namespace Erdos600
+/-- Inverse threshold form for Erdős 80. An arc target t at the new
+order can be met if the old count times n+2 covers n*t. -/
+theorem inverse_step {n r t : Nat} (hn : 0 < n) (hr : 2 ≤ r)
+    (h : n*t ≤ (n+2)*A r n) : t ≤ A (r+1) (n+1) :=
+  Nat.le_of_mul_le_mul_left
+    (Nat.le_trans h (recurrence hr (maximum_A r n).1 (maximum_A _ _))) hn
+
+#print axioms inverse_step
+end Erdos600
