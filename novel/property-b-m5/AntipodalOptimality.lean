@@ -14,7 +14,7 @@ On `Fin 10` with five pairs `u i = i`, `v i = i + 5`:
   `e` contains at least one of `u i`, `v i` (for a 5-edge, equivalently
   *exactly* one from each pair).
 
-Main theorems (all zero-`sorry`, zero-`native_decide`, standard axioms only):
+Main theorems (no admitted steps, no compiled evaluation, standard axioms only):
 1. `antipodal_hits_le_two`: every 5-edge `e` makes at most 2 of the 32
    antipodal colourings monochromatic (`0` if `e` contains any full pair
    `{u i, v i}`, and at most `2` otherwise).

@@ -9,4 +9,7 @@ lean -DwarningAsError=true PropertyB5.lean | tee "$audit"
 for name in m5_le_51 forcesMono_iff; do
   grep -Fqx "'ProofAtlas500.PropertyB.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$audit"
 done
+for f in TemplateReduction AntipodalOptimality; do
+  lean -DwarningAsError=true "$f.lean"
+done
 echo "property-b-m5: ok"
