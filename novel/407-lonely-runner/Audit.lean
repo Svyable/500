@@ -74,3 +74,7 @@ example : Runner.Exact 1 5 (2/9) := by
     (by unfold Runner.Eligible; omega) (by unfold Runner.Eligible; intro n hn; omega)
   norm_num at h ⊢
   exact h
+
+#print axioms Runner.oddCollision
+#print axioms Runner.noThree
+#print axioms Runner.sharpTwo

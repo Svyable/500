@@ -355,4 +355,75 @@ theorem oddSpectrum (P Q : ℕ) (op : P % 2 = 1) (oq : Q % 2 = 1)
   obtain ⟨L,h,k⟩ := ex
   exact ⟨L,h,k,oddExact P Q L op oq lt cop h k⟩
 
+private theorem active (P Q L : ℕ) (op : P % 2 = 1) (oq : Q % 2 = 1)
+    (lt : Q < P) (ok : Eligible P Q L) (best : ∀ n, Eligible P Q n → n ≤ L) :
+    (Q % 4 = 3 ∧ L = 2*P+Q) ∨
+    (Q % 4 = 1 ∧ P % 4 = 3 ∧ P ≤ 3*Q ∧ L = P+2*Q) ∨
+    (Q % 4 = 1 ∧ (P % 4 = 1 ∨ 3*Q ≤ P) ∧ L = 2*P-Q) := by
+  have a (h : (2*P+Q)%4 = 1) := best _ ⟨Or.inl rfl,h⟩
+  have b (h : (P+2*Q)%4 = 1) := best _ ⟨Or.inr (Or.inl rfl),h⟩
+  have c (h : (2*P-Q)%4 = 1) := best _ ⟨Or.inr (Or.inr rfl),h⟩
+  unfold Eligible at ok
+  by_cases h : Q % 4 = 3
+  · have u := a (by omega)
+    omega
+  have v := c (by omega)
+  by_cases k : P % 4 = 3
+  · have u := b (by omega)
+    omega
+  omega
+
+private theorem uniqueValue {q p d e : ℝ} (a : Exact q p d) (b : Exact q p e) : d = e := by
+  obtain ⟨t,h⟩ := a.1
+  obtain ⟨s,k⟩ := b.1
+  exact le_antisymm (b.2 d t h) (a.2 e s k)
+
+private theorem recover (L M : ℕ) (l : L%4 = 1) (m : M%4 = 1)
+    (eq : ((L/4 : ℕ) : ℝ)/L = ((M/4 : ℕ) : ℝ)/M) : L = M := by
+  have lp : 0 < (L : ℝ) := by exact_mod_cast (show 0 < L by omega)
+  have mp : 0 < (M : ℝ) := by exact_mod_cast (show 0 < M by omega)
+  have a : (L : ℝ) = 4*((L/4 : ℕ) : ℝ)+1 := by exact_mod_cast (show L = 4*(L/4)+1 by omega)
+  have b : (M : ℝ) = 4*((M/4 : ℕ) : ℝ)+1 := by exact_mod_cast (show M = 4*(M/4)+1 by omega)
+  have c := (div_eq_div_iff lp.ne' mp.ne').mp eq
+  have e : (L : ℝ) = M := by
+    linarith [congrArg (fun x : ℝ => x*M) a, congrArg (fun x : ℝ => x*L) b]
+  exact_mod_cast e
+
+/-- Inverse spectrum at a fixed centre. The larger step determines the smaller. -/
+theorem oddCollision (P Q R : ℕ) (op : P % 2 = 1) (oq : Q % 2 = 1) (or' : R % 2 = 1)
+    (qr : Q < R) (rp : R < P) (cq : Nat.Coprime P Q) (cr : Nat.Coprime P R) :
+    (∃ d, Exact Q P d ∧ Exact R P d) ↔
+      P % 4 = 3 ∧ R % 4 = 1 ∧ (Q+P = 2*R ∨ Q+2*R = P) := by
+  obtain ⟨L,h,k,u⟩ := oddSpectrum P Q op oq (qr.trans rp) cq
+  obtain ⟨M,i,j,v⟩ := oddSpectrum P R op or' rp cr
+  have a := active P Q L op oq (qr.trans rp) h k
+  have b := active P R M op or' rp i j
+  constructor
+  · rintro ⟨d,x,y⟩
+    have e := recover L M h.2 i.2 ((uniqueValue u x).trans (uniqueValue y v))
+    omega
+  · intro s
+    have e : L = M := by omega
+    subst M
+    exact ⟨_,u,v⟩
+
+/-- Every fibre in the primitive odd family has at most two steps. -/
+theorem noThree (P Q R S : ℕ) (op : P % 2 = 1) (oq : Q % 2 = 1)
+    (hr : R % 2 = 1) (hs : S % 2 = 1) (qr : Q < R) (rs : R < S) (sp : S < P)
+    (cq : Nat.Coprime P Q) (cr : Nat.Coprime P R) (cs : Nat.Coprime P S) :
+    ¬ ∃ d, Exact Q P d ∧ Exact R P d ∧ Exact S P d := by
+  rintro ⟨d,a,b,c⟩
+  have u := (oddCollision P Q S op oq hs (qr.trans rs) sp cq cs).mp ⟨d,a,c⟩
+  have v := (oddCollision P R S op hr hs rs sp cr cs).mp ⟨d,b,c⟩
+  omega
+
+theorem sharpTwo : Exact 3 7 (4/17) ∧ Exact 5 7 (4/17) := by
+  have h := oddExact 7 5 17 (by decide) (by decide) (by decide) (by decide)
+    (by unfold Eligible; omega) (by unfold Eligible; intro n hn; omega)
+  obtain ⟨d,a,b⟩ := (oddCollision 7 3 5 (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide)).mpr (by decide)
+  rw [uniqueValue b h] at a
+  norm_num at a h ⊢
+  exact ⟨a,h⟩
+
 end Runner
