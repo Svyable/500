@@ -608,7 +608,7 @@ private theorem pair_kept (s : Team) (c d e : Candidate) (p : List Ballot)
       by_cases a : v.1 = c
       · simp [leads,a,ne,win,sc]
       by_cases b : v.1 = d
-      · simp [leads,a,b,Ne.symm ne,win,sd]
+      · simp [leads,b,Ne.symm ne,win,sd]
       simp [leads,a,b]
     simp only [sumOn]
     omega
@@ -697,6 +697,7 @@ private theorem challenger (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2)
   have := exposed s d p
   omega
 
+set_option maxHeartbeats 2500000 in
 theorem four_allowance (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2)
     (n : Nat) (size : 4*p.length ≤ 19*n) : Covers p n := by
   obtain ⟨c,hc,top⟩ := top_B p
@@ -721,7 +722,7 @@ theorem four_allowance (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2)
   unfold credit at avg dual
   obtain ⟨s,hs,t⟩ := pick thirty (fun s => sumOn (secure s) p) (fun _ => 0)
     (10*p.length + 19*sumOn (leads c) p - 19*n)
-    (by have t' := thirty_size; intro h; rw [h] at t'; contradiction)
+    (by decide)
     (by rw [none_sum,thirty_size]; omega)
   have q := mixed_of_thirty hs
   apply fail
@@ -752,6 +753,230 @@ theorem robust_four {n : Nat} {p : List Ballot} (base : Stack n p)
     have := u c h
     omega
 
+
+/-! A forced seat with no layer hypothesis. -/
+def anchored (c : Candidate) := teams.filter (fun s => has s c)
+def seconds (c : Candidate) (v : Ballot) : Nat := if v.2 = c then 1 else 0
+def spoil (d : Candidate) (s : Team) (v : Ballot) : Nat :=
+  if has s d then 0 else loss s d v
+
+private theorem anchor_size : ∀ c, (anchored c).length = 21 := by decide +kernel
+
+set_option maxHeartbeats 5000000 in
+private theorem anchor_row : ∀ c x y : Candidate, x ≠ y →
+    11 + 10*leads c (x,y) + 10*seconds c (x,y) =
+      sumOn (fun s => touch s (x,y)) (anchored c) := by decide +kernel
+
+set_option maxHeartbeats 14000000 in
+private theorem spoil_row : ∀ c d x y : Candidate, x ≠ y →
+    sumOn (fun s => spoil d s (x,y)) (anchored c) ≤
+      5*leads d (x,y) + 10*seconds c (x,y) := by decide +kernel
+
+private theorem anchor_count (c : Candidate) (p : List Ballot)
+    (valid : ∀ v ∈ p, v.1 ≠ v.2) :
+    sumOn (fun s => sumOn (touch s) p) (anchored c) =
+      11*p.length + 10*sumOn (leads c) p + 10*sumOn (seconds c) p := by
+  induction p with
+  | nil => exact none_sum (anchored c)
+  | cons v p ih =>
+    have h := anchor_row c v.1 v.2 (valid v (by simp))
+    rw [show (v.1,v.2) = v from rfl] at h
+    have := ih (fun w hw => valid w (by simp [hw]))
+    simp only [List.length_cons,sumOn]
+    rw [plus (fun s => touch s v) (fun s => sumOn (touch s) p)]
+    omega
+
+private theorem spoil_count (c d : Candidate) (p : List Ballot)
+    (valid : ∀ v ∈ p, v.1 ≠ v.2) :
+    sumOn (fun s => sumOn (spoil d s) p) (anchored c) ≤
+      5*sumOn (leads d) p + 10*sumOn (seconds c) p := by
+  induction p with
+  | nil => exact (none_sum (anchored c)).le
+  | cons v p ih =>
+    have h := spoil_row c d v.1 v.2 (valid v (by simp))
+    rw [show (v.1,v.2) = v from rfl] at h
+    have := ih (fun w hw => valid w (by simp [hw]))
+    simp only [sumOn]
+    rw [plus (fun s => spoil d s v) (fun s => sumOn (spoil d s) p)]
+    omega
+
+private theorem loss_le (s : Team) (c : Candidate) (p : List Ballot) :
+    sumOn (loss s c) p ≤ sumOn (leads c) p := by
+  induction p with
+  | nil => exact Nat.le_refl _
+  | cons v p ih =>
+    apply Nat.add_le_add _ ih
+    by_cases h : v.1 = c
+    · simp [loss,leads,h]; split <;> decide
+    · simp [loss,leads,h]
+
+private theorem tally (l : List Team) (f : Team → Nat) (r t : Nat)
+    (h : ∀ s, f s ≤ r) :
+    ∃ k ≤ l.length, sumOn (fun s => max (f s) t) l ≤ k*r + (l.length-k)*t ∧
+      sumOn (fun s => max (f s) t) l ≤ sumOn f l + (l.length-k)*t := by
+  induction l with
+  | nil => exact ⟨0,by decide,by simp [sumOn]⟩
+  | cons s l ih =>
+    obtain ⟨k,hk,a,b⟩ := ih
+    simp only [List.length_cons,sumOn]
+    by_cases e : f s ≤ t
+    · refine ⟨k,by omega,?_⟩
+      rw [Nat.max_eq_right e,show l.length+1-k = l.length-k+1 by omega,Nat.succ_mul]
+      omega
+    refine ⟨k+1,by omega,?_⟩
+    rw [Nat.max_eq_left (by omega : t ≤ f s),Nat.succ_mul,
+      show l.length+1-(k+1) = l.length-k by omega]
+    have := h s
+    omega
+
+private theorem cap_loss (c d : Candidate) (p : List Ballot)
+    (valid : ∀ v ∈ p, v.1 ≠ v.2) (t : Nat) (ht : t ≤ sumOn (leads d) p) :
+    2*sumOn (fun s => max (sumOn (spoil d s) p) t) (anchored c) ≤
+      21*(sumOn (leads d) p + t) + 20*sumOn (seconds c) p := by
+  have bd : ∀ s, sumOn (spoil d s) p ≤ sumOn (leads d) p := by
+    intro s
+    by_cases u : has s d = true
+    · have z : ∀ l : List Ballot, sumOn (spoil d s) l = 0 := by
+        intro l
+        induction l with
+        | nil => rfl
+        | cons v l ih => simp [sumOn,spoil,u,ih]
+      rw [z]
+      exact Nat.zero_le _
+    rw [show spoil d s = loss s d from funext (fun v => by simp [spoil,u])]
+    exact loss_le s d p
+  obtain ⟨k,hk,a,b⟩ := tally (anchored c) (fun s => sumOn (spoil d s) p)
+    (sumOn (leads d) p) t bd
+  rw [anchor_size] at hk a b
+  have z := spoil_count c d p valid
+  by_cases e : k ≤ 10
+  · have u := Nat.mul_le_mul_right (10-k) ht
+    rw [show 21-k = 11+(10-k) by omega,Nat.add_mul] at a
+    have v := Nat.add_mul k (10-k) (sumOn (leads d) p)
+    rw [show k+(10-k) = 10 by omega] at v
+    omega
+  have u := Nat.mul_le_mul_right t (show 21-k ≤ 10 by omega)
+  omega
+
+set_option maxHeartbeats 5000000 in
+private theorem three_names : ∀ c d e : Candidate, c ≠ d → c ≠ e → d ≠ e →
+    ∃ s ∈ teams, has s c = true ∧ has s d = true ∧ has s e = true := by decide +kernel
+
+private theorem three_kept (s : Team) (c d e x : Candidate) (p : List Ballot)
+    (cd : c ≠ d) (ce : c ≠ e) (de : d ≠ e)
+    (a : has s c = true) (b : has s d = true) (u : has s e = true) :
+    sumOn (leads c) p + sumOn (leads d) p + sumOn (leads e) p ≤ sumOn (win s x) p := by
+  induction p with
+  | nil => exact Nat.le_refl _
+  | cons v p ih =>
+    have h : leads c v + leads d v + leads e v ≤ win s x v := by
+      by_cases i : v.1 = c
+      · simp [leads,i,cd,ce,win,a]
+      by_cases j : v.1 = d
+      · simp [leads,j,Ne.symm cd,de,win,b]
+      by_cases k : v.1 = e
+      · simp [leads,k,Ne.symm ce,Ne.symm de,win,u]
+      simp [leads,i,j,k]
+    simp only [sumOn]
+    omega
+
+private theorem anchor_other : ∀ c d : Candidate, ∃ e : Candidate, c ≠ e ∧ d ≠ e :=
+  by decide +kernel
+
+def Seat (p : List Ballot) (c : Candidate) (k : Nat) : Prop :=
+  ∃ s ∈ teams, has s c = true ∧ ∀ x, has s x = false → k < sumOn (win s x) p
+
+private theorem select_anchor (c : Candidate) (p : List Ballot)
+    (valid : ∀ v ∈ p, v.1 ≠ v.2) (k : Nat)
+    (hk : 63*k < 22*p.length + 41*sumOn (leads c) p)
+    (g : Team → Nat)
+    (h : ∀ s, has s c = true → ∀ x, has s x = false → sumOn (loss s x) p ≤ g s)
+    (cost : 2*sumOn g (anchored c) + 21*sumOn (leads c) p ≤
+      21*k + 20*sumOn (seconds c) p) : Seat p c k := by
+  have z := anchor_size c
+  obtain ⟨s,hs,t⟩ := pick (anchored c) (fun s => sumOn (touch s) p)
+    g (19*k+1) (by intro e; rw [e] at z; contradiction)
+    (by rw [anchor_count c p valid,z]; omega)
+  have u := List.mem_filter.mp hs
+  refine ⟨s,u.1,u.2,?_⟩
+  intro x hx
+  have b := h s u.2 x hx
+  have e := plus (win s x) (loss s x) p
+  rw [show (fun v => win s x v + loss s x v) = touch s from
+    funext (fun v => split s x v hx)] at e
+  omega
+
+set_option maxHeartbeats 3000000 in
+/-- For every profile and every prescribed first seat c, a single
+committee scores strictly above k against all outsiders whenever
+63 k < 22 N + 41 m, where m is the first-choice count of c. -/
+theorem anchor_bound (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2)
+    (c : Candidate) (k : Nat) (hk : 63*k < 22*p.length + 41*sumOn (leads c) p) :
+    Seat p c k := by
+  by_cases seated : Seat p c k
+  · exact seated
+  have three : ∀ d e : Candidate, c ≠ d → c ≠ e → d ≠ e →
+      sumOn (leads c) p + sumOn (leads d) p + sumOn (leads e) p ≤ k := by
+    intro d e cd ce de
+    obtain ⟨s,hs,a,b,u⟩ := three_names c d e cd ce de
+    apply Nat.le_of_not_lt
+    intro h
+    exact seated ⟨s,hs,a,fun x _ => Nat.lt_of_lt_of_le h (three_kept s c d e x p cd ce de a b u)⟩
+  have two (d : Candidate) (hd : c ≠ d) : sumOn (leads c) p + sumOn (leads d) p ≤ k := by
+    obtain ⟨e,ce,de⟩ := anchor_other c d
+    have := three d e hd ce de
+    omega
+  by_cases heavy : ∃ d, c ≠ d ∧ k < sumOn (leads c) p + 2*sumOn (leads d) p
+  · obtain ⟨d,hd,big⟩ := heavy
+    let t := k - (sumOn (leads c) p + sumOn (leads d) p)
+    have m := two d hd
+    have r : t ≤ sumOn (leads d) p := by unfold t; omega
+    apply select_anchor c p valid k hk (fun s => max (sumOn (spoil d s) p) t)
+    · intro s sc x sx
+      by_cases dx : d = x
+      · subst x
+        rw [show spoil d s = loss s d from funext (fun v => by simp [spoil,sx])]
+        exact Nat.le_max_left _ _
+      have cx : c ≠ x := by intro e; subst x; simp [sc] at sx
+      have := three d x hd cx dx
+      apply Nat.le_trans (loss_le s x p)
+      apply Nat.le_trans _ (Nat.le_max_right _ _)
+      unfold t
+      omega
+    have z := cap_loss c d p valid t r
+    unfold t at *
+    omega
+  · let t := (k - sumOn (leads c) p)/2
+    apply select_anchor c p valid k hk (fun _ => t)
+    · intro s sc x sx
+      have cx : c ≠ x := by intro e; subst x; simp [sc] at sx
+      have l : sumOn (leads c) p + 2*sumOn (leads x) p ≤ k :=
+        Nat.le_of_not_lt (fun h => heavy ⟨x,cx,h⟩)
+      have := loss_le s x p
+      unfold t
+      omega
+    have const (l : List Team) : sumOn (fun _ => t) l = l.length*t := by
+      induction l with
+      | nil => simp [sumOn]
+      | cons s l ih => simp only [sumOn,List.length_cons,Nat.succ_mul,ih]; omega
+    obtain ⟨d,h,_⟩ := anchor_other c c
+    have := two d h
+    rw [const,anchor_size]
+    unfold t
+    omega
+
+theorem anchor_ten (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2)
+    (c : Candidate) (mass : 212*p.length ≤ 779*sumOn (leads c) p) :
+    ∃ s ∈ teams, has s c = true ∧ ∀ x, has s x = false →
+      10*p.length ≤ 19*sumOn (win s x) p := by
+  by_cases e : p.length = 0
+  · obtain ⟨d,cd,_⟩ := anchor_other c c
+    obtain ⟨u,cu,du⟩ := anchor_other c d
+    obtain ⟨s,hs,a,_⟩ := three_names c d u cd cu du
+    exact ⟨s,hs,a,fun _ _ => by omega⟩
+  obtain ⟨s,hs,a,h⟩ := anchor_bound p valid c ((10*p.length-1)/19) (by omega)
+  exact ⟨s,hs,a,fun x hx => by have := h x hx; omega⟩
+
 end TopTwoExposure
 #print axioms TopTwoExposure.guarantee
 #print axioms TopTwoExposure.mixed
@@ -768,3 +993,5 @@ end TopTwoExposure
 #print axioms TopTwoExposure.two_seats
 #print axioms TopTwoExposure.four_allowance
 #print axioms TopTwoExposure.robust_four
+#print axioms TopTwoExposure.anchor_bound
+#print axioms TopTwoExposure.anchor_ten
