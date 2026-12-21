@@ -22,11 +22,11 @@ import DenseThree
 import Frontier
 import Tripled
 import Tripod
+import Dilation
 import Bouquet
 #print axioms Patterson.Mirror.criterion
 #print axioms Patterson.Mirror.localCriterion
 #print axioms Patterson.Mirror.rescue
-import Dilation
 #print axioms Patterson.Dilation.lift
 #print axioms Patterson.Dilation.layer
 #print axioms Patterson.Dilation.twoLengths
@@ -106,9 +106,10 @@ example (n : Nat) (hn : 0<n) :
 #print axioms Patterson.longer
 #print axioms Patterson.oneOutlier
 EOF
-for name in insert fromPath shorter longer oneOutlier belowDouble belowDoubleSplice belowDoubleReturn allBelowDouble tripodFit tripod beyondDouble beyondLong beyondInner fuse doubled reserve allDoubled allDoubledCapacity allDoubledFree allDoubledLog allDoubledBalanced hasPairs_iff surplusBound allDoubledSurplus allDoubledThree exchangeIff crossed422; do
+for name in Dilation.lift Dilation.layer Dilation.twoLengths Mirror.criterion Mirror.rescue insert fromPath shorter longer oneOutlier belowDouble belowDoubleSplice belowDoubleReturn allBelowDouble tripodFit tripod beyondDouble beyondLong beyondInner fuse doubled reserve allDoubled allDoubledCapacity allDoubledFree allDoubledLog allDoubledBalanced hasPairs_iff surplusBound allDoubledSurplus allDoubledThree exchangeIff crossed422; do
   grep -Fxq "'Patterson.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$work/audit"
 done
+grep -Fxq "'Patterson.Mirror.localCriterion' depends on axioms: [propext, Quot.sound]" "$work/audit"
 grep -Fxq "'Patterson.tripleSeam' depends on axioms: [propext, Quot.sound]" "$work/audit"
 grep -Fxq "'Patterson.tripledHub' depends on axioms: [propext, Classical.choice, Quot.sound]" "$work/audit"
 grep -Fxq "'Patterson.noCenterSeed' depends on axioms: [propext, Quot.sound]" "$work/audit"
