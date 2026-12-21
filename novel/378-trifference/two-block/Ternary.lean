@@ -1,7 +1,10 @@
 import Density
+import Mathlib.Data.Fintype.Sum
+import Mathlib.Data.Fintype.Option
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.BigOperators.Ring.Finset
 
+set_option maxHeartbeats 1000000
 namespace Trifference.ThreeBlock
 open Finset
 open scoped Classical
@@ -83,7 +86,9 @@ noncomputable def leaves (s : Finset W) (a : W → A) :=
 
 private theorem account [Fintype A] (h : Separates s a b c) (f : Faithful s a b c)
     (hs : 3 < s.card) :
-    2 * (leaves s a).card + (core s a b).card ≤ 2 * Fintype.card A := by
+    2 * (leaves s a).card + (core s a b).card ≤ 2 * Fintype.card A ∧
+    (2 * (leaves s a).card + (core s a b).card = 2 * Fintype.card A →
+      ∀ z ∈ s, Shared s a z → 1 < ((core s a b).filter fun x => a x = a z).card) := by
   let U := leaves s a
   let V := core s a b
   have key (r : A) :
@@ -112,15 +117,38 @@ private theorem account [Fintype A] (h : Separates s a b c) (f : Faithful s a b 
     · rw [not_nonempty_iff_eq_empty.mp e, card_empty, mul_zero, zero_add]
       exact local_cap h f hs r
   have total := sum_le_sum (s := (univ : Finset A)) (fun r _ => key r)
+  constructor
+  · rw [sum_add_distrib, ← mul_sum, sum_card_fiberwise_eq_card_filter,
+      sum_card_fiberwise_eq_card_filter] at total
+    simpa [U, V, Nat.mul_comm] using total
+  intro tight z hz sh
+  have no : (U.filter fun x => a x = a z) = ∅ := by
+    apply eq_empty_iff_forall_notMem.mpr
+    intro t ht
+    obtain ⟨ut,et⟩ := mem_filter.mp ht
+    apply (mem_filter.mp ut).2
+    by_cases e : t = z
+    · subst t
+      exact sh
+    · exact ⟨z,hz,e,et⟩
+  by_contra bad
+  have lt : (∑ r : A, (2 * (U.filter fun x => a x = r).card +
+      (V.filter fun x => a x = r).card)) < ∑ _ : A, (2 : ℕ) := by
+    apply sum_lt_sum (fun r _ => key r)
+    refine ⟨a z, mem_univ _, ?_⟩
+    rw [no, card_empty, mul_zero, zero_add]
+    exact lt_of_not_ge bad
   rw [sum_add_distrib, ← mul_sum, sum_card_fiberwise_eq_card_filter,
-    sum_card_fiberwise_eq_card_filter] at total
-  simpa [U, V, Nat.mul_comm] using total
+    sum_card_fiberwise_eq_card_filter] at lt
+  have contra : 2 * (leaves s a).card + (core s a b).card < 2 * Fintype.card A := by
+    simpa [U, V, Nat.mul_comm] using lt
+  exact contra.ne tight
 
 theorem ternary_cap [Fintype A] [Fintype B] (h : Separates s a b c)
     (f : Faithful s a b c) (hs : 3 < s.card) :
     s.card ≤ Fintype.card A + Fintype.card B := by
-  have u := account h f hs
-  have v := account (flipSep h) (fun i hi j hj p q r => f i hi j hj q p r) hs
+  have u := (account h f hs).1
+  have v := (account (flipSep h) (fun i hi j hj p q r => f i hi j hj q p r) hs).1
   have eq : core s b a = core s a b := by simp [core, and_comm]
   rw [eq] at v
   have sub : s ⊆ leaves s a ∪ leaves s b ∪ core s a b := by
@@ -131,6 +159,137 @@ theorem ternary_cap [Fintype A] [Fintype B] (h : Separates s a b c)
   have x := card_union_le (leaves s a) (leaves s b)
   have y := card_union_le (leaves s a ∪ leaves s b) (core s a b)
   omega
+
+/-- Equality needs equally large blocks once the smaller one has two symbols. -/
+theorem unequal_cap [Fintype A] [Fintype B] (h : Separates s a b c)
+    (f : Faithful s a b c) (ha : 2 ≤ Fintype.card A)
+    (hab : Fintype.card A < Fintype.card B) :
+    s.card < Fintype.card A + Fintype.card B := by
+  by_contra! large
+  have hs : 3 < s.card := by omega
+  have hf : Faithful s b a c := fun i hi j hj p q r => f i hi j hj q p r
+  obtain ⟨u,sa⟩ := account h f hs
+  obtain ⟨v,sb⟩ := account (flipSep h) hf hs
+  have eq : core s b a = core s a b := by simp [core, and_comm]
+  rw [eq] at v sb
+  have sub : s ⊆ leaves s a ∪ leaves s b ∪ core s a b := by
+    intro i hi
+    simp only [leaves, core, mem_union, mem_filter]
+    grind
+  have w := card_le_card sub
+  have union := card_union_add_card_inter (leaves s a) (leaves s b)
+  have upper := card_union_le (leaves s a ∪ leaves s b) (core s a b)
+  have dis : (leaves s a ∩ leaves s b).card = 0 := by omega
+  have la := sa (by omega)
+  have lb := sb (by omega)
+  obtain ⟨z,hz⟩ := card_pos.mp (show 0 < (leaves s b).card by omega)
+  obtain ⟨zs,zb⟩ := mem_filter.mp hz
+  have za : Shared s a z := by
+    by_contra bad
+    have pos := card_pos.mpr (show (leaves s a ∩ leaves s b).Nonempty from
+      ⟨z,mem_inter.mpr ⟨mem_filter.mpr ⟨zs,bad⟩,hz⟩⟩)
+    omega
+  obtain ⟨x,hx,y,hy,i⟩ := one_lt_card.mp (la z zs za)
+  obtain ⟨X,ex⟩ := mem_filter.mp hx
+  obtain ⟨Y,ey⟩ := mem_filter.mp hy
+  have xs := (mem_filter.mp X).1
+  have ys := (mem_filter.mp Y).1
+  have nz (t) (ht : t ∈ core s a b) : t ≠ z := by
+    rintro rfl
+    exact zb (mem_filter.mp ht).2.2
+  have xy := ex.trans ey.symm
+  have bb := parallel h f X Y zs i (nz x X) (nz y Y) xy ex
+  have col (t) (ht : t ∈ s) (tx : t ≠ x) (ty : t ≠ y) : Apart c x y t :=
+    ((h x xs y ys t ht i tx.symm ty.symm).resolve_left
+      (fun e => e.1 xy)).resolve_left (fun e => e.1 bb)
+  have same (t) (ht : t ∈ s) (tx : t ≠ x) (ty : t ≠ y) : c z = c t := by
+    have p := col z zs (nz x X).symm (nz y Y).symm
+    have q := col t ht tx ty
+    by_contra ne
+    exact fourth p.1 p.2.1 p.2.2 q.2.1 q.2.2 ne
+  have only (t) (ht : t ∈ core s a b) : b t = b x := by
+    by_contra ne
+    obtain ⟨ts,_,j,hj,tj,bj⟩ := mem_filter.mp ht
+    exact different (flipSep h) hf (eq.symm ▸ ht) hj tj bj
+      ((same t ts (by grind) (by grind)).symm.trans (same j hj (by grind) (by grind)))
+  have subcore : core s a b ⊆ {x,y} := by
+    intro t ht
+    simp only [mem_insert,mem_singleton]
+    by_contra! ne
+    have ts := (mem_filter.mp ht).1
+    have ct := same t ts ne.1 ne.2
+    have bt := only t ht
+    have sep := h x xs z zs t ts (nz x X) ne.1.symm (nz t ht).symm
+    unfold Apart at sep
+    grind
+  have small := (card_le_card subcore).trans card_le_two
+  have all : s ⊆ leaves s b ∪ core s a b := by
+    intro t ht
+    by_cases sh : Shared s b t
+    · obtain ⟨j,hj,_,_,_⟩ := one_lt_card.mp (lb t ht sh)
+      obtain ⟨J,bj⟩ := mem_filter.mp hj
+      have bt := (only j J).symm.trans bj
+      by_cases tx : t = x
+      · exact mem_union_right _ (tx.symm ▸ X)
+      by_cases ty : t = y
+      · exact mem_union_right _ (ty.symm ▸ Y)
+      have ct := same t ht tx ty
+      have sep := h x xs z zs t ht (nz x X) tx.symm (by
+        intro e
+        subst t
+        exact zb sh)
+      unfold Apart at sep
+      grind
+    · exact mem_union_left _ (mem_filter.mpr ⟨ht,sh⟩)
+  have last := (card_le_card all).trans (card_union_le _ _)
+  omega
+
+/-- The two central words have distinct ternary colors. All other
+words have color zero and form two disjoint stars. -/
+abbrev Index (P Q : Type*) := Sum P (Sum Unit (Sum Unit Q))
+
+variable {P Q : Type*}
+
+def row : Index P Q → Option P
+  | .inl p => some p
+  | .inr _ => none
+
+def col : Index P Q → Option (Option Q)
+  | .inl _ => none
+  | .inr (.inl _) => some none
+  | .inr (.inr (.inl _)) => some none
+  | .inr (.inr (.inr q)) => some (some q)
+
+def ink : Index P Q → Fin 3
+  | .inr (.inl _) => 1
+  | .inr (.inr (.inl _)) => 2
+  | _ => 0
+
+set_option maxHeartbeats 1000000 in
+theorem stars [Fintype P] [Fintype Q] :
+    Separates (univ : Finset (Index P Q)) row col ink := by
+  intro i _ j _ k _ u v w
+  rcases i with i | (⟨⟩ | (⟨⟩ | i)) <;> rcases j with j | (⟨⟩ | (⟨⟩ | j)) <;>
+    rcases k with k | (⟨⟩ | (⟨⟩ | k)) <;>
+    simp_all [Apart, row, col, ink]
+
+theorem stars_faithful [Fintype P] [Fintype Q] :
+    Faithful (univ : Finset (Index P Q)) row col ink := by
+  intro i _ j _ u v w
+  rcases i with i | (⟨⟩ | (⟨⟩ | i)) <;> rcases j with j | (⟨⟩ | (⟨⟩ | j)) <;>
+    simp_all [row, col, ink]
+
+theorem sharp (m n : ℕ) :
+    let s := (univ : Finset (Index (Fin m) (Fin n)))
+    Separates s row col ink ∧ Faithful s row col ink ∧
+    s.card + 1 = Fintype.card (Option (Fin m)) + Fintype.card (Option (Option (Fin n))) := by
+  refine ⟨stars, stars_faithful, ?_⟩
+  simp [Index, Fintype.card_sum, Fintype.card_option] <;> omega
+
+#print axioms unequal_cap
+#print axioms stars
+#print axioms stars_faithful
+#print axioms sharp
 
 #print axioms parallel
 #print axioms ternary_cap
