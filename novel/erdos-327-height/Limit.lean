@@ -39,7 +39,7 @@ theorem compare {k B L N : ℕ} {C : Finset ℕ} (h : covers k B N C) (hb : B �
       exact (h x (sub ax) y (sub ay) ne hd (hb.trans_lt lt)).elim cx cy
     refine card_le_card_sdiff_add_card.trans (Nat.add_le_add_right ?_ C.card)
     exact Finset.le_sup (b := A \ C) (mem_filter.mpr
-      ⟨mem_powerset.mpr ((sdiff_subset _ _).trans sub),ok⟩)
+      ⟨mem_powerset.mpr (fun _ hx => sub (mem_sdiff.mp hx).1),ok⟩)
 
 noncomputable def ratio (p : Finset ℕ → Prop) (N : ℕ) : ℝ := (best N p : ℝ) / N
 
@@ -52,7 +52,7 @@ theorem limit_of_covers {k : ℕ} {d : ℕ → ℝ} (tail : sparse k)
     (fixed : ∀ B, Tendsto (ratio (short k B)) atTop (𝓝 (d B))) :
     Tendsto (ratio (free k)) atTop (𝓝 (⨅ B, d B)) := by
   have nn (B) : 0 ≤ d B := by
-    apply le_of_tendsto (fixed B)
+    apply le_of_tendsto_of_tendsto tendsto_const_nhds (fixed B)
     filter_upwards with N
     unfold ratio
     positivity
@@ -89,6 +89,34 @@ theorem limit_of_covers {k : ℕ} {d : ℕ → ℝ} (tail : sparse k)
   rw [Real.dist_eq,abs_lt] at hl ⊢
   have := ciInf_le bdd L
   constructor <;> linarith
+
+/-- Any intermediate optimization, including the unrestricted smooth graph,
+converges to the same density if its fixed-cutoff limits exist. -/
+theorem intermediate {k : ℕ} {d u : ℕ → ℝ} (tail : sparse k)
+    (fixed : ∀ B, Tendsto (ratio (short k B)) atTop (𝓝 (d B)))
+    (score : ℕ → ℕ → ℝ)
+    (box : ∀ B N, ratio (free k) N ≤ score B N ∧ score B N ≤ ratio (short k B) N)
+    (lim : ∀ B, Tendsto (score B) atTop (𝓝 (u B))) :
+    Tendsto u atTop (𝓝 (⨅ B, d B)) := by
+  have exactLim := limit_of_covers tail fixed
+  apply Metric.tendsto_nhds.mpr
+  intro ε he
+  obtain ⟨B,hB⟩ := tail (ε/2) (half_pos he)
+  filter_upwards [eventually_ge_atTop B] with L hL
+  have low := le_of_tendsto_of_tendsto exactLim (lim L)
+    (Eventually.of_forall fun n => (box L n).1)
+  have high : u L ≤ (⨅ i, d i) + ε/2 := by
+    apply le_of_tendsto_of_tendsto (lim L) (exactLim.add_const (ε/2))
+    filter_upwards [hB] with N hc
+    obtain ⟨C,hc,small⟩ := hc
+    refine (box L N).2.trans (le_trans ?_ (show ratio (free k) N + (C.card : ℝ) / N ≤ ratio (free k) N + ε/2 by linarith))
+    unfold ratio
+    rw [← add_div]
+    exact div_le_div_of_nonneg_right (by exact_mod_cast (compare hc hL).2) (by positivity)
+  rw [Real.dist_eq,abs_lt]
+  constructor <;> linarith
+
+#print axioms intermediate
 
 #print axioms coordinates
 #print axioms compare

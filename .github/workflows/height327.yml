@@ -36,6 +36,7 @@ jobs:
         working-directory: source/lean
         run: |
           set -eo pipefail
+          python3 ../../novel/erdos-327-height/check.py
           cp ../../novel/erdos-327-height/*.lean .
           if grep -En '\b(sorry|admit|axiom|native_decide)\b' Edge.lean Limit.lean; then exit 1; fi
           lake env bash -ec '
