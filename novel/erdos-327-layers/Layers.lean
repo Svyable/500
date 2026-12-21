@@ -58,8 +58,8 @@ theorem demand_scaled {N m : ℕ} {A : Finset ℕ} (ha : Free A)
     obtain ⟨hi,hn⟩ := mem_sdiff.mp hx'
     obtain ⟨hl,hu⟩ := mem_Icc.mp hi
     exact mem_filter.mpr ⟨mem_sdiff.mpr ⟨mem_Icc.mpr ⟨Nat.mul_pos hq hl,
-      by rw [mul_comm]; exact (Nat.le_div_iff_mul_le hq).mp hu⟩,
-      fun hy => hn (mem_filter.mpr ⟨hi,hy⟩)⟩,s,hs,by rw [e,mul_assoc]⟩
+      by change q*x ≤ N; rw [mul_comm]; exact (Nat.le_div_iff_mul_le hq).mp hu⟩,
+      fun hy => hn (mem_filter.mpr ⟨hi,hy⟩)⟩,s,hs,by change q*x = q*m*s; rw [e,mul_assoc]⟩
   · intro x _ y _ e
     exact Nat.eq_of_mul_eq_mul_left hq e
 
@@ -107,7 +107,7 @@ theorem earn {v : ℕ} (ticket : Ticket idx q D 1 0 0 0 len pts)
           rw [he, card_empty]
           exact Nat.zero_le _
   have he : (∑ i ∈ I, 10000000000 / b i) = a.score := by
-    rw [score_keys]
+    rw [← score_keys]
     exact Fin.sum_univ_fun_getElem a.keys (fun x => 10000000000 / x)
   have hw : N * a.score * H.totient ≤
       ((∑ m ∈ R, (gaps D N (q*m) A).card) + I.card * H.totient) * (q*H*10000000000) := by
@@ -193,9 +193,9 @@ theorem splitEarn {v w : ℕ} (hbig : 1 < q) (hcop : H.Coprime q)
   rw [← add_mul, add_add_add_comm]
   exact Nat.mul_le_mul_right _ (Nat.add_le_add_right hs _)
 
-theorem finish {v : ℕ} (e : Earn D D 1 v) (hv : 2701000000000000 < v) :
+theorem finish {v : ℕ} (e : Earn D D 1 v) (hv : 2702530000000000 < v) :
     ∃ L : ℕ, ∀ N ≥ L, ∀ A : Finset ℕ, A ⊆ Icc 1 N → Free A →
-      1000000 * A.card < 729900 * N := by
+      1000000 * A.card < 729747 * N := by
   classical
   obtain ⟨C,hC⟩ := e
   refine ⟨C * 10000000000000000 + 1,?_⟩
@@ -208,7 +208,7 @@ theorem finish {v : ℕ} (e : Earn D D 1 v) (hv : 2701000000000000 < v) :
     obtain ⟨x,hx,ex⟩ := (mem_filter.mp hz).2
     obtain ⟨y,hy,ey⟩ := (mem_filter.mp hw).2
     exact hne (unique_part (mem_filter.mp hm).2 (mem_filter.mp hn').2 hx hy (ex.symm.trans ey))
-  have sub : (rough D N).biUnion G ⊆ Icc 1 N \\ A := by
+  have sub : (rough D N).biUnion G ⊆ Icc 1 N \ A := by
     intro z hz
     obtain ⟨m,_,hm⟩ := mem_biUnion.mp hz
     exact (mem_filter.mp hm).1
@@ -218,7 +218,7 @@ theorem finish {v : ℕ} (e : Earn D D 1 v) (hv : 2701000000000000 < v) :
   have h := hC N A hf
   simp only [one_mul] at h
   have size : A.card ≤ N := by simpa using card_le_card ha
-  have h' := Nat.mul_le_mul_left N (show 2701000000000000 + 1 ≤ v from hv)
+  have h' := Nat.mul_le_mul_left N (show 2702530000000000 + 1 ≤ v from hv)
   omega
 
 end SmoothTransfer.Pack

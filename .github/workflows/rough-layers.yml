@@ -5,7 +5,71 @@ on:
 permissions:
   contents: read
 jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Generate complete certificate
+        working-directory: novel/erdos-327-layers
+        run: |
+          set -euo pipefail
+          cp ../erdos-327-double-cover/{Basic.lean,Bridge.lean,packs.cpp} .
+          for mod in packs search; do g++ -O3 -Wall -Wextra -Werror -std=c++17 "$mod.cpp" -o "$mod"; done
+          ./packs 89 1 3000000 64 > stream
+          echo '7a945251ac254b4aa8c9a5dfa8cd4c8d2f4e1432ed8a8403aa28a0c7be68424c  stream' | sha256sum -c -
+          python3 layers.py
+          python3 allocate.py
+          if grep -nE '\b(sorry|admit|axiom|native_decide)\b' *.lean; then exit 1; fi
+          sha256sum *.lean leaves* joins* replay.sh > sources.sha256
+          tar --zstd -cf ../../inputs.tar.zst *.lean leaves* joins* replay.sh sources.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: inputs
+          path: inputs.tar.zst
+          compression-level: 0
+          retention-days: 1
+  reduce:
+    needs: generate
+    runs-on: ubuntu-latest
+    timeout-minutes: 115
+    strategy:
+      fail-fast: false
+      matrix:
+        batch: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: inputs
+      - name: Install Lean and check inputs
+        run: |
+          set -eo pipefail
+          curl -fsSL https://github.com/leanprover/elan/releases/download/v4.1.2/elan-x86_64-unknown-linux-gnu.tar.gz | tar xz
+          ./elan-init -y --default-toolchain leanprover/lean4:v4.34.1
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          ~/.elan/bin/lean --version
+          tar --zstd -xf inputs.tar.zst
+          sha256sum --quiet -c sources.sha256
+          { leanver=$(~/.elan/bin/lean --version); echo "$leanver"; sha256sum Basic.lean Bridge.lean LayerSlot.lean replay.sh "leaves${{ matrix.batch }}" "joins${{ matrix.batch }}"
+            cat "leaves${{ matrix.batch }}" "joins${{ matrix.batch }}" | sed 's/$/.lean/' | xargs sha256sum
+          } > batch.manifest
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: batch-${{ matrix.batch }}.tar.zst
+          key: lean327-${{ matrix.batch }}-${{ hashFiles('batch.manifest') }}
+      - name: Check every assigned reduction and join
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: bash replay.sh ${{ matrix.batch }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: receipt-${{ matrix.batch }}
+          path: batch-*.tar.zst
+          retention-days: 1
+          compression-level: 0
   proof:
+    needs: reduce
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
@@ -44,3 +108,27 @@ jobs:
               lean -DwarningAsError=true -o "receipts/$mod.olean" "$mod.lean"
             done
           '
+      - uses: actions/download-artifact@v4
+        with:
+          path: source/lean
+          merge-multiple: true
+      - name: Join certificates and audit exact statement
+        working-directory: source/lean
+        run: |
+          set -euo pipefail
+          tar --zstd -xf inputs.tar.zst
+          sha256sum --quiet -c sources.sha256
+          for i in {0..15}; do
+            tar --zstd -xf "batch-$i.tar.zst" -C receipts
+            while read -r mod; do test -s "receipts/$mod.olean"; done < <(cat "leaves$i" "joins$i")
+          done
+          ulimit -n 65536
+          lake env bash -ec '
+            export LEAN_PATH="$PWD/receipts:${LEAN_PATH}"
+            for mod in LayerSlot SuffixRoot First AuditFirst; do
+              /usr/bin/time -v lean -j1 -s 65536 -DwarningAsError=true -o "receipts/$mod.olean" "$mod.lean"
+              leanchecker -v "$mod"
+            done
+          ' | tee result
+          grep -F "'Erdos327.first_ceiling' depends on axioms: [propext, Classical.choice, Quot.sound]" result
+          grep -F "replaying AuditFirst" result
