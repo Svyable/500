@@ -115,7 +115,7 @@ among distinct stabilizing multipliers. The same kernel argument works
 for additive endomorphisms preserving D.
 
 TwoCosets.lean checks the numerical capacity implication and order-four
-witness. The subgroup and multiplier arguments are on paper. This does
+witness. The subgroup count remains on paper. [Multiplier rigidity](Multiplier.md) now proves the Sidon conclusion independently in Lean and gives two numerical exclusions. This does
 not preclude all non-prime-power orders. Compare Gordon's Theorem 1.1
 in *Some restrictions on orders of abelian planar difference sets*,
 which gives an lcm divisibility test. No priority claim is made for the

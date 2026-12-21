@@ -15,16 +15,18 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - name: Replay both certificates
+      - name: Replay the matching, cycle and difference-set proofs
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           cd novel/atlas-sharp-pair
           python3 audit.py
-          for f in *.lean; do
+          python3 audit481.py
+          export LEAN_PATH="$PWD"
+          for f in Multiplier.lean Exclusions.lean Cycle.lean Matching.lean TwoCosets.lean; do
             ! grep -Enw 'sorry|admit|axiom|native_decide' "$f" || exit 1
-            ~/.elan/bin/lean +leanprover/lean4:v4.19.0 "$f" | tee log
+            ~/.elan/bin/lean +leanprover/lean4:v4.19.0 -o "${f%.lean}.olean" "$f" | tee log
             test "$(grep -c 'depends on axioms\|does not depend on any axioms' log)" = "$(grep -c '^#print axioms' "$f")"
             python3 -c 'import re; assert all(set(re.findall(r"[\w.]+",a)) <= {"propext","Classical.choice","Quot.sound"} for a in re.findall(r"depends on axioms: \[([^]]*)\]",open("log").read()))'
           done
