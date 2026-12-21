@@ -319,6 +319,93 @@ theorem eight_cycle :
   rw [h]
   decide
 
+
+/-! Stability under arbitrary additional reports. Each layer has three
+copies of the directed triangle and one report per unordered B-pair. -/
+def layer : List Ballot :=
+  [(0,1),(1,2),(2,0),(0,1),(1,2),(2,0),(0,1),(1,2),(2,0),
+   (3,4),(3,5),(3,6),(3,7),(4,5),(4,6),(4,7),(5,6),(5,7),(6,7)]
+
+def reverseVote (v : Ballot) : Ballot := (v.2,v.1)
+
+def floorWin (s : Team) (c : Candidate) (v : Ballot) : Nat :=
+  if inside v.1 then win s c v else min (win s c v) (win s c (reverseVote v))
+
+inductive Orient : List Ballot → List Ballot → Prop
+  | nil : Orient [] []
+  | keep {v p q} : Orient p q → Orient (v::p) (v::q)
+  | swap {v : Ballot} {p q} : inside v.1 = false → inside v.2 = false →
+      Orient p q → Orient (v::p) (reverseVote v::q)
+
+private theorem orient_bound {p q : List Ballot} (h : Orient p q)
+    (s : Team) (c : Candidate) :
+    sumOn (secure s) q = sumOn (secure s) p ∧
+    sumOn (floorWin s c) p ≤ sumOn (win s c) q := by
+  induction h with
+  | nil => exact ⟨rfl,Nat.le_refl _⟩
+  | @keep v p q _ ih =>
+    refine ⟨congrArg (Nat.add _) ih.1,Nat.add_le_add ?_ ih.2⟩
+    unfold floorWin
+    split
+    · exact Nat.le_refl _
+    · exact Nat.min_le_left _ _
+  | @swap v p q a b _ ih =>
+    have e : secure s (reverseVote v) = secure s v := by
+      simp [secure, reverseVote, touch, a, b, Bool.or_comm]
+    simp only [sumOn, e, ih.1]
+    refine ⟨rfl,Nat.add_le_add ?_ ih.2⟩
+    simpa only [floorWin,a,Bool.false_eq_true,ite_false] using
+      (Nat.min_le_right (win s c v) (win s c (reverseVote v)))
+
+set_option maxHeartbeats 8000000 in
+private theorem unit_slack : ∀ s ∈ teams, 0 < weight s → ∀ c : Candidate,
+    has s c = false → inside c = false →
+    sumOn (secure s) layer + 1 ≤ sumOn (floorWin s c) layer := by decide +kernel
+
+inductive Stack : Nat → List Ballot → Prop
+  | nil : Stack 0 []
+  | add {n : Nat} {p q} : Stack n p → Orient layer q → Stack (n+1) (q ++ p)
+
+private theorem sum_append (f : Ballot → Nat) (p q : List Ballot) :
+    sumOn f (p ++ q) = sumOn f p + sumOn f q := by
+  induction p with
+  | nil => simp [sumOn]
+  | cons v p ih => simp [sumOn,ih,Nat.add_assoc]
+
+private theorem secure_card (s : Team) (p : List Ballot) : sumOn (secure s) p ≤ p.length := by
+  induction p with
+  | nil => exact Nat.le_refl _
+  | cons v p ih =>
+    have h : secure s v ≤ 1 := by unfold secure touch; split <;> split <;> decide
+    simp only [sumOn, List.length_cons]
+    omega
+
+/-- Every 19-ballot layer can pay for an arbitrary extra top-two ballot.
+The ten B orientations are independent within and across layers. -/
+theorem robust {n : Nat} {p : List Ballot} (base : Stack n p)
+    (extra : List Ballot) (size : extra.length ≤ n)
+    (valid : ∀ v ∈ p ++ extra, v.1 ≠ v.2) :
+    ∃ s ∈ teams, 0 < weight s ∧ ∀ c, has s c = false →
+      10*(p ++ extra).length ≤ 19*sumOn (win s c) (p ++ extra) := by
+  apply pooled (p ++ extra) valid (fun _ => 0)
+  · intro s hs hw c hc hB
+    have margin : ∀ {m : Nat} {l : List Ballot}, Stack m l →
+        sumOn (secure s) l + m ≤ sumOn (win s c) l := by
+      intro m l h
+      induction h with
+      | nil => exact Nat.le_refl _
+      | add _ ho ih =>
+        have z := orient_bound ho s c
+        have t := unit_slack s hs hw c hc hB
+        rw [sum_append,sum_append]
+        omega
+    have := margin base
+    have := secure_card s extra
+    rw [sum_append,sum_append]
+    omega
+  · change 0 ≤ _
+    exact Nat.zero_le _
+
 end TopTwoExposure
 #print axioms TopTwoExposure.guarantee
 #print axioms TopTwoExposure.mixed
@@ -326,3 +413,4 @@ end TopTwoExposure
 #print axioms TopTwoExposure.universal
 #print axioms TopTwoExposure.rounded
 #print axioms TopTwoExposure.eight_cycle
+#print axioms TopTwoExposure.robust
