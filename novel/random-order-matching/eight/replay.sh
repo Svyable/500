@@ -7,8 +7,9 @@ trap 'rm -rf "$tmp"' EXIT
 cc -std=c99 -O2 Ordered.c -o "$tmp/ordered"
 "$tmp/ordered"
 node compile.mjs > Table.lean
-if grep -En '\b(sorry|admit|native_decide|sorryAx|axiom)\b' Core.lean Game.lean Table.lean Solution.lean PolicyBridge.lean QuotientBridge.lean; then exit 1; fi
-for f in Core Game Table Solution PolicyBridge QuotientBridge; do
+node compile.mjs --quotient-flow > QuotientFlow.lean
+if grep -En '\b(sorry|admit|native_decide|sorryAx|axiom)\b' Core.lean Game.lean Table.lean Solution.lean PolicyBridge.lean QuotientBridge.lean FlowLedger.lean QuotientFlow.lean; then exit 1; fi
+for f in Core Game Table Solution PolicyBridge QuotientBridge FlowLedger QuotientFlow; do
   lean -j1 -DwarningAsError=true -o "$f.olean" "$f.lean" | tee "$f.log"
 done
 python3 - <<'PY'
@@ -27,7 +28,14 @@ assert {n for n,_ in quotient} == {
     "policy_claim_of_covers", "checked_swap", "rejected_wrong_mask", "table_of_inverse",
     "swap_computed", "EdgeOK.row_perm", "checked_terminal_edge", "rejected_terminal_edge",
     "checkEdge_sound", "policy_claim_of_saturated_cover", "worlds_weight",
+    "world_mem_of_relabel", "policy_claim_of_distinct_saturated_paths",
 }, quotient
 for _,s in quotient:
     assert set(s.replace(' ','').split(',')) <= {'','propext','Classical.choice','Quot.sound'},s
+for file, expected, prefix in [("FlowLedger.log", {"checkFlow_sound", "terminals_from_actual_graphs"}, r"MatchingBridge\."),
+                               ("QuotientFlow.log", {"exactTerminalRows", "verifiedFlow", "rootCount"}, "")]:
+    found = re.findall(r"'" + prefix + r"(\w+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",open(file).read())
+    assert {n for n,_ in found} == expected, found
+    for _,s in found:
+        assert set(s.replace(' ','').split(',')) <= {'','propext','Classical.choice','Quot.sound'},s
 PY
