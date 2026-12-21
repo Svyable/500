@@ -37,3 +37,28 @@ assert audit(tight)[0] == 10
 primitive = cycle*5 + cycle[:2]
 assert audit(primitive) == (26,-95,-30)
 print(len(primitive),audit(primitive))
+
+# The conditioned distribution uses exactly 15 mixed triples, with
+# every B first choice c appearing in all of them. Test each ballot.
+A = frozenset(range(3))
+B = V - A
+mixed = [s for s in teams if s & A and s & B]
+checks = 0
+for c in B:
+    block = [s for s in mixed if c in s]
+    assert len(block) == 15
+    counts = []
+    for x in V:
+        for y in V - {x}:
+            count = sum(x in s or (x in B and y in s) for s in block)
+            assert count >= 6 + 9*(x == c)
+            counts.append(count)
+            checks += 1
+    assert min(counts) == 6
+# Exercise the two branches at the 19-for-5 boundary.
+for extra in ([ (3,0) ]*19, [(i%8,(i+1)%8) for i in range(19)]):
+    p = tight*5 + extra
+    assert len(p) == 114
+    assert max(min(sum(x in s or (y in s and x != c) for x,y in p)
+                   for c in V-s) for s in mixed) >= 60
+print("Conditioned ballot checks", checks)
