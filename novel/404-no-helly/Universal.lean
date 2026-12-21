@@ -72,7 +72,7 @@ theorem rows {n : Nat} (per : PerX C (2*(n:Int)+1))
     have h := unitMass pos t u y b
     unfold row mass E at *
     omega
-  apply oddStep (n:=n) (f:=fun u => row C u y i) (a:=a) _ _ x
+  refine oddStep (n:=n) (f:=fun u => row C u y i) (a:=a) ?_ ?_ x
   · intro u
     simp only [row,mass,per]
   · intro u
@@ -92,13 +92,14 @@ theorem constant {f : Int → Int} (h : ∀ y, f (y+1) = f y) (y : Int) : f y = 
   rw [Int.toNat_of_nonneg (by omega : 0 ≤ -y), Int.add_right_neg] at g
   exact g.symm
 
+/-- If the horizontal shifts generate, every common cover repeats along an axis. -/
 theorem obstruction {n : Nat} {S : Int → Prop}
     (per : PerX C (2*(n:Int)+1)) (pos : ∀ x y i j, 0 ≤ C x y i j)
     (ne : ∃ a, S a) (gen : Generates (2*(n:Int)+1) S)
     (tiles : ∀ a, S a → Exact C a) : PerY C 1 ∨ PerX C 1 := by
   obtain ⟨b,hb⟩ := ne
   have flat (x y : Int) (i : Fin 2) : row C x y i = row C 0 y i := by
-    apply gen (fun u => row C u y i) _ _ x
+    refine gen (fun u => row C u y i) ?_ ?_ x
     · intro u
       simp only [row,mass,per]
     · intro a ha u
@@ -157,9 +158,9 @@ theorem obstruction {n : Nat} {S : Int → Prop}
     rcases (show k = i ∨ k = 1-i from (by decide : ∀ b c : Fin 2, b = c ∨ b = 1-c) k i) with rfl|rfl <;> omega
   obtain ⟨z,hz⟩ := ex
   have rigid (u : Int) : C u y i j = C 0 y i j := by
-    apply gen (fun w => C w y i j) (fun w => per w y i j) _ u
+    refine gen (fun w => C w y i j) (fun w => per w y i j) ?_ u
     intro a ha w
-    apply oddStep (f:=fun t => C t y i j) (n:=n) (a:=a) (fun t => per t y i j) _ w
+    refine oddStep (f:=fun t => C t y i j) (n:=n) (a:=a) (fun t => per t y i j) ?_ w
     intro t
     have h := fixed a ha t y z i j
     have k := fixed a ha (t+a) z y (1-i) j
