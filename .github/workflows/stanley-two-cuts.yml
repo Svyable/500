@@ -29,5 +29,7 @@ jobs:
           for t in TwoCuts.recover TwoCuts.reconstruct TwoCuts.small_order Small.collision Fringe.capacity Fringe.recover; do
             grep -h "'$t' " *.log | grep -Eq "(does not depend on any axioms|depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\])$"
           done
+          python3 generate_singleton.py > "$RUNNER_TEMP/generated"
+          sed -n '/^theorem solve5 /,/^\/-- With branch/{ /^\/-- With branch/!p; }' Singleton.lean | cmp - "$RUNNER_TEMP/generated"
           python3 check.py
           python3 singleton.py

@@ -2,7 +2,7 @@
 
 **Result.** For a tree with a unique centroid and every branch at that centroid of order at most eight, the one-edge and complete two-edge decks determine all strict nesting counts by subtree order. No arithmetic separation condition or restriction on repeated orders is needed for this conclusion. It covers all unique-centroid trees through order 18. Under the repeated-star hypothesis of the [previous result](README.md), its child-table argument then identifies the entire tree among all trees.
 
-The one-edge deck detects the hypotheses. This is a partial result on Stanley's question. It does not claim that a two-edge deck always determines a tree or that order seven is a sharp cutoff.
+The one-edge deck detects the hypotheses. This is a partial result on Stanley's question. It does not claim that a two-edge deck always determines a tree or that order eight is a sharp cutoff.
 
 ## From the cut data to the Lean hypotheses
 
