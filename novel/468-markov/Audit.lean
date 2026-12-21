@@ -389,3 +389,23 @@ theorem band_example {a b : Nat} (h : Triple a b 4434764269) (l : Band 443476426
 #print axioms Markov.collision_fourth
 #print axioms Markov.unique_band
 #print axioms band_example
+
+#print axioms Markov.score_sign
+#print axioms Markov.entry_separates
+#print axioms Markov.entry_mod
+#print axioms Markov.entry_test
+#print axioms Markov.shell_iff
+#print axioms Markov.unique_entry
+#print axioms Markov.unique_shell
+
+example {a b : Nat} (h : Triple a b 51641) (l : Shell 51641 a 5) :
+    a=13 ∧ b=1325 :=
+  unique_shell (by decide) h (by unfold Triple; decide) l (by unfold Shell score; decide)
+
+example : ¬ Band 51641 13 := by unfold Band; decide
+
+example {a b : Nat} (h : Triple a b 1405695061) (l : Shell 1405695061 a 13) :
+    a=34 ∧ b=13782649 :=
+  unique_shell (by decide) h (by unfold Triple; decide) l (by unfold Shell score; decide)
+
+example : ¬ Band 1405695061 34 := by unfold Band; decide

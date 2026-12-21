@@ -266,4 +266,128 @@ theorem unique_band {a b c d m : Nat} (hm : 2 ≤ m)
   · subst c; exact ⟨rfl,sameLeft h g⟩
   · exact False.elim (no _ _ _ _ g h r l gt)
 
+
+/-- The smaller root of this quadratic in t is the fourth entry.
+The test uses only the maximum and the first coordinate. -/
+def score (m x t : Int) : Int :=
+  (m+t)*(m+t)+9*x*x*((9*x-2)*(9*x-2))-m*t*((9*x-2)*(9*x-2))
+
+theorem score_sign {m x h t : Int} (hm : 0 < m) (hx : 1 ≤ x)
+    (hb : h ≤ m) (ht : t ≤ 3*m)
+    (e : m*fourth m x h=h*h+9*x*x) :
+    (0 < score m x t ↔ t < fourth m x h) ∧
+    (score m x t < 0 ↔ fourth m x h < t) := by
+  let A := 9*x-2
+  let n := fourth m x h
+  have hn : m+n=A*h := by unfold n fourth A; omega
+  have bound : n ≤ A*m-m := by
+    have := Int.mul_le_mul_of_nonneg_left hb (show 0 ≤ A by unfold A; omega)
+    omega
+  have pos : 0 < m*(A*A)-2*m-t-n := by
+    have ha : 7 ≤ A := by unfold A; omega
+    have := Int.mul_le_mul_of_nonneg_right ha (show 0 ≤ A by omega)
+    have := Int.mul_le_mul_of_nonneg_left (show A+5 ≤ A*A by omega) (Int.le_of_lt hm)
+    rw [Int.mul_add,Int.mul_comm m A] at this
+    omega
+  have id : score m x t = (n-t)*(m*(A*A)-2*m-t-n) := by
+    change m*n=h*h+9*x*x at e
+    change (m+t)*(m+t)+9*x*x*(A*A)-m*t*(A*A) = _
+    have := congrArg (fun z => z*(A*A)) e
+    have := congrArg (fun z => z*z) hn
+    grind
+  rw [id]
+  unfold n at *
+  constructor
+  · constructor
+    · intro hp
+      have := Int.pos_of_mul_pos_left hp pos
+      omega
+    · intro lt
+      exact Int.mul_pos (by omega) pos
+  · rw [← Int.neg_pos, ← Int.neg_mul]
+    constructor
+    · intro hp
+      have := Int.pos_of_mul_pos_left hp pos
+      omega
+    · intro lt
+      exact Int.mul_pos (by omega) pos
+
+def entry (a b m : Nat) : Int := fourth m ((a:Int)*a) (3*((a:Int)*b)-m)
+
+theorem entry_separates {a b c d m : Nat} (hm : 2 ≤ m)
+    (h : Triple a b m) (g : Triple c d m) (ac : a < c) :
+    entry a b m ≠ entry c d m := by
+  have rp := (collision_fourth hm h g ac).2.2
+  obtain ⟨ha,ba,bm,e⟩ := h
+  obtain ⟨hc,dc,dm,f⟩ := g
+  have he := congrArg Int.ofNat e
+  have hf := congrArg Int.ofNat f
+  simp only [Int.ofNat_eq_natCast,Int.natCast_add,Int.natCast_mul] at he hf
+  have cap := half (by omega) (by omega) (by omega) (by omega) he
+  have cap' := half (by omega) (by omega) (by omega) (by omega) hf
+  have hx : 1 ≤ (a:Int)*a := Int.mul_pos (by omega) (by omega)
+  have xy := Int.mul_self_lt_mul_self (show 0 ≤ (a:Int) by omega) (show (a:Int)<c by omega)
+  have aux : ∀ i j n : Int, i*i+j*j+n*n=3*n*i*j →
+      i*j*(i*j)=(3*n*(i*j)-i*i-n*n)*(i*i) := by
+    intro i j n eq
+    rw [show 3*n*(i*j)-i*i-n*n=j*j by grind]
+    grind
+  have ep := aux _ _ _ he
+  have er := aux _ _ _ hf
+  have hf' : 0 < 3*((c:Int)*d)-m := by
+    have lo : 0 < (c:Int)*d := Int.mul_pos (by omega) (by omega)
+    have := Int.mul_pos lo lo
+    have t := Int.pos_of_mul_pos_left (show 0 < (3*(m:Int)*(c*d)-c*c-m*m)*(c*c) by
+      rw [← er]; exact this) (show 0 < (c:Int)*c by omega)
+    apply Int.pos_of_mul_pos_right _ (show 0 < (m:Int) by omega)
+    grind
+  unfold entry
+  rcases fourth_order (show 0 < (m:Int) by omega) hx xy (by omega) (by omega) (by omega)
+      (fourth_identity ep) (fourth_identity er) with ⟨_,gt⟩|⟨_,lt⟩ <;> omega
+
+theorem entry_mod (a b m : Nat) : entry a b m % 3 = (m:Int) % 3 := by
+  unfold entry fourth
+  rw [Int.sub_mul, Int.mul_assoc 9, Int.mul_sub 2]
+  omega
+
+theorem entry_test {a b m : Nat} {t : Int} (hm : 2 ≤ m)
+    (h : Triple a b m) (ht : t ≤ 3*(m:Int)) :
+    (0 < score m ((a:Int)*a) t ↔ t < entry a b m) ∧
+    (score m ((a:Int)*a) t < 0 ↔ entry a b m < t) := by
+  obtain ⟨ha,ba,bm,e⟩ := h
+  have he := congrArg Int.ofNat e
+  simp only [Int.ofNat_eq_natCast,Int.natCast_add,Int.natCast_mul] at he
+  have cap := half (by omega) (by omega) (by omega) (by omega) he
+  have hx : 1 ≤ (a:Int)*a := Int.mul_pos (by omega) (by omega)
+  have ep : (a:Int)*b*(a*b)=(3*(m:Int)*(a*b)-a*a-m*m)*(a*a) := by
+    rw [show 3*(m:Int)*(a*b)-a*a-m*m=b*b by grind]
+    grind
+  exact score_sign (by omega) hx (by omega) ht (fourth_identity ep)
+
+/-- Open endpoints six apart, both in the residue class of m. -/
+def Shell (m a : Nat) (q : Int) : Prop :=
+  q % 3 = (m:Int) % 3 ∧ q+3 ≤ 3*(m:Int) ∧
+  0 < score m ((a:Int)*a) (q-3) ∧ score m ((a:Int)*a) (q+3) < 0
+
+theorem shell_iff {a b m : Nat} {q : Int} (hm : 2 ≤ m)
+    (h : Triple a b m) (ht : q+3 ≤ 3*(m:Int)) :
+    Shell m a q ↔ entry a b m = q := by
+  unfold Shell
+  rw [(entry_test (t:=q-3) hm h (by omega)).1, (entry_test hm h ht).2]
+  have := entry_mod a b m
+  omega
+
+theorem unique_entry {a b c d m : Nat} (hm : 2 ≤ m)
+    (h : Triple a b m) (g : Triple c d m) (eq : entry a b m = entry c d m) :
+    a=c ∧ b=d := by
+  rcases Nat.lt_trichotomy a c with lt|eq'|gt
+  · exact False.elim (entry_separates hm h g lt eq)
+  · subst c; exact ⟨rfl,sameLeft h g⟩
+  · exact False.elim (entry_separates hm g h gt eq.symm)
+
+theorem unique_shell {a b c d m : Nat} {q : Int} (hm : 2 ≤ m)
+    (h : Triple a b m) (g : Triple c d m) (l : Shell m a q) (r : Shell m c q) :
+    a=c ∧ b=d :=
+  unique_entry hm h g (((shell_iff hm h l.2.1).mp l).trans ((shell_iff hm g r.2.1).mp r).symm)
+
 end Markov
