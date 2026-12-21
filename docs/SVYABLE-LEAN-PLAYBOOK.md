@@ -19,6 +19,17 @@ Think like a beginner who questions the obvious and an engineer who ships a proo
 9. **Test the test.** Match exact statement, exact commit, exact declaration, and exact workflow that built it. Build warning-fatal, require zero admissions and standard transitive axioms, and independently replay the release theorem. Deliberately delete a required import or checkpoint and mutate one handoff. Green metadata, a Python-only check, or a sample build is not a proof of the final statement. Separate original math, donor transport, and finite evidence.
 10. **Land, don't hype.** Commit checked progress to the approved research branch; keep upstream/Palomar actions behind the user's approval. Report one verdict per lane: **THEOREM / FALSIFIER / EXACT WALL**. Give the exact statement, declaration, SHA, replay, and remaining gap. Don't equate a finite variant with the original problem.
 
+## Exact spines: one trunk, many branches
+
+Write the original target as the trunk. Draw its reduction tree, then mark each edge **equivalence**, **one-way implication**, or **heuristic**. An exact spine is a chain of equivalences that preserves the verdict. An exact decomposition can have many branches: prove the branches are disjoint and exhaustive, and state how they recombine. Do not call a useful sufficient condition an equivalence.
+
+1. **Recover both ways.** Pin the quantifiers and boundary cases; write the forward map and reverse recovery separately. If recovery fails, give two objects with the same projection and different answers, or state exactly what must be added to the state.
+2. **Keep a common witness.** If branches share an endpoint, input, or valuation, keep its identity in the Lean statement. Existence in each branch does not produce one witness for their conjunction. Check the boundary and try combining incompatible siblings.
+3. **Charge what grows.** A finite-prefix equivalence does not justify an infinite limit. Make the cutoff and its dependence on the witness explicit. Test whether an adversary can choose a new witness at every depth.
+4. **Prove the recombination.** Formalize the equivalence, the disjoint partition or the comparison inequality as separate declarations. Substitute them into the actual final statement before calling the spine closed.
+
+**Erdős #460 example.** Fix a common endpoint `n > B ≥ 2`. A rough offset `a` has no prime `p ≤ a` dividing `n − a`. For `1 ≤ a ≤ B`, all rough decisions are determined by `n` modulo the product of the primes up to `B`; the converse need not hold. In the special branch with no rough offset in `[2,B]`, the condition is *equivalent* to that entire product dividing `n`: induct through the primes, then use a prime factor of each composite offset. This pins down one branch, not all low-mass branches. The same endpoint can have a small prefix and a large tail. To prove divergence, the cutoffs must grow and the estimates must still apply to the same `n`.
+
 ## The impossible algorithm
 
 What could you compute if you had a counterexample? Try to build the algorithm and break the reduction at the same time. The model for this question is the [divisor Tate preprint, §§1.3 and 2.2](https://github.com/openai/math/blob/main/preprints/The-Tate-conjecture-for-divisors-in-positive-characteristic-December-19-2026/paper.pdf). Its exchange obstruction concerns a specific class of linear operators with a specified rank error. A new problem needs its own reduction.
