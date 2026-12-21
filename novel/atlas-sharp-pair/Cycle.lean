@@ -117,10 +117,12 @@ theorem sharp (d r : Int) (hd : 5 ≤ d) (hr : r = 0 ∨ r = 1) (par : (d-r)%2 =
   refine ⟨?_, realize d r (by omega) (by omega) par,
     realize d (r+2) (by omega) (by omega) (by omega), ?_⟩
   · unfold top
-    simp only [Int.mul_add, Int.add_mul, Int.mul_two, Int.two_mul]
+    simp only [Int.mul_add, Int.add_mul]
     omega
   · intro a b c f g h
-    exact or_iff_not_imp_left.mpr (second d r hd hr par a b c f g h)
+    by_cases e : 4 * edges a b c f g = top d r
+    · exact Or.inl e
+    · exact Or.inr (second d r hd hr par a b c f g h e)
 
 #print axioms sharp
 #print axioms second

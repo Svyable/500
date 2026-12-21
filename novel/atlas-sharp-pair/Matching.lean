@@ -53,7 +53,18 @@ theorem upper (p : Plan) (a b : Nat) (h0 : 0 < p.x0) (hb : 0 < b)
   have e1 := congrArg (fun z : Nat => b * z) (show p.x0 = p.x6 + p.x5 from legal.2)
   apply Nat.le_of_mul_le_mul_right _ h0
   clear legal win
-  simp only [Nat.mul_add, Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm] at *
+  simp only [Nat.mul_add, Nat.mul_assoc] at *
+  simp only [Nat.mul_left_comm a 108,
+    Nat.mul_left_comm a 6,
+    Nat.mul_left_comm a 2304,
+    Nat.mul_left_comm a 3456,
+    Nat.mul_left_comm b 87,
+    Nat.mul_left_comm b 3,
+    Nat.mul_left_comm b 1834,
+    Nat.mul_left_comm b 24,
+    Nat.mul_left_comm b 12,
+    Nat.mul_left_comm b 6,
+    Nat.mul_left_comm b 1839] at *
   omega
 
 #print axioms lower
@@ -739,7 +750,18 @@ theorem upper (p : Plan) (a b : Nat) (h0 : 0 < p.x0) (hb : 0 < b)
   have e2 := congrArg (fun z : Nat => b * z) (show p.x0 = p.x6 + p.x5 from legal.2.2.1)
   apply Nat.le_of_mul_le_mul_right _ h0
   clear legal win
-  simp only [Nat.mul_add, Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm] at *
+  simp only [Nat.mul_add, Nat.mul_assoc] at *
+  simp only [Nat.mul_left_comm a 108,
+    Nat.mul_left_comm a 6,
+    Nat.mul_left_comm a 2304,
+    Nat.mul_left_comm a 3456,
+    Nat.mul_left_comm b 87,
+    Nat.mul_left_comm b 3,
+    Nat.mul_left_comm b 1834,
+    Nat.mul_left_comm b 24,
+    Nat.mul_left_comm b 12,
+    Nat.mul_left_comm b 6,
+    Nat.mul_left_comm b 1839] at *
   omega
 
 #print axioms lower
