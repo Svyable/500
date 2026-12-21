@@ -273,7 +273,7 @@ def score (m x t : Int) : Int :=
   (m+t)*(m+t)+9*x*x*((9*x-2)*(9*x-2))-m*t*((9*x-2)*(9*x-2))
 
 theorem score_sign {m x h t : Int} (hm : 0 < m) (hx : 1 ≤ x)
-    (hb : h ≤ m) (ht : t ≤ 3*m)
+    (hb : h ≤ m) (ht : t ≤ 4*m)
     (e : m*fourth m x h=h*h+9*x*x) :
     (0 < score m x t ↔ t < fourth m x h) ∧
     (score m x t < 0 ↔ fourth m x h < t) := by
@@ -286,7 +286,7 @@ theorem score_sign {m x h t : Int} (hm : 0 < m) (hx : 1 ≤ x)
   have pos : 0 < m*(A*A)-2*m-t-n := by
     have ha : 7 ≤ A := by unfold A; omega
     have := Int.mul_le_mul_of_nonneg_right ha (show 0 ≤ A by omega)
-    have := Int.mul_le_mul_of_nonneg_left (show A+5 ≤ A*A by omega) (Int.le_of_lt hm)
+    have := Int.mul_le_mul_of_nonneg_left (show A+6 ≤ A*A by omega) (Int.le_of_lt hm)
     rw [Int.mul_add,Int.mul_comm m A] at this
     omega
   have id : score m x t = (n-t)*(m*(A*A)-2*m-t-n) := by
@@ -351,7 +351,7 @@ theorem entry_mod (a b m : Nat) : entry a b m % 3 = (m:Int) % 3 := by
   omega
 
 theorem entry_test {a b m : Nat} {t : Int} (hm : 2 ≤ m)
-    (h : Triple a b m) (ht : t ≤ 3*(m:Int)) :
+    (h : Triple a b m) (ht : t ≤ 4*(m:Int)) :
     (0 < score m ((a:Int)*a) t ↔ t < entry a b m) ∧
     (score m ((a:Int)*a) t < 0 ↔ entry a b m < t) := by
   obtain ⟨ha,ba,bm,e⟩ := h
@@ -366,11 +366,11 @@ theorem entry_test {a b m : Nat} {t : Int} (hm : 2 ≤ m)
 
 /-- Open endpoints six apart, both in the residue class of m. -/
 def Shell (m a : Nat) (q : Int) : Prop :=
-  q % 3 = (m:Int) % 3 ∧ q+3 ≤ 3*(m:Int) ∧
+  q % 3 = (m:Int) % 3 ∧ q+3 ≤ 4*(m:Int) ∧
   0 < score m ((a:Int)*a) (q-3) ∧ score m ((a:Int)*a) (q+3) < 0
 
 theorem shell_iff {a b m : Nat} {q : Int} (hm : 2 ≤ m)
-    (h : Triple a b m) (ht : q+3 ≤ 3*(m:Int)) :
+    (h : Triple a b m) (ht : q+3 ≤ 4*(m:Int)) :
     Shell m a q ↔ entry a b m = q := by
   unfold Shell
   rw [(entry_test (t:=q-3) hm h (by omega)).1, (entry_test hm h ht).2]
@@ -389,5 +389,50 @@ theorem unique_shell {a b c d m : Nat} {q : Int} (hm : 2 ≤ m)
     (h : Triple a b m) (g : Triple c d m) (l : Shell m a q) (r : Shell m c q) :
     a=c ∧ b=d :=
   unique_entry hm h g (((shell_iff hm h l.2.1).mp l).trans ((shell_iff hm g r.2.1).mp r).symm)
+
+theorem entry_bound {a b m : Nat} (hm : 2 ≤ m) (h : Triple a b m) :
+    0 < entry a b m ∧ 2*entry a b m ≤ 5*(m:Int) := by
+  obtain ⟨ha,ba,bm,e⟩ := h
+  have he := congrArg Int.ofNat e
+  simp only [Int.ofNat_eq_natCast,Int.natCast_add,Int.natCast_mul] at he
+  have cap := half (by omega) (by omega) (by omega) (by omega) he
+  have hx : 1 ≤ (a:Int)*a := Int.mul_pos (by omega) (by omega)
+  have ep : (a:Int)*b*(a*b)=(3*(m:Int)*(a*b)-a*a-m*m)*(a*a) := by
+    rw [show 3*(m:Int)*(a*b)-a*a-m*m=b*b by grind]
+    grind
+  have id : (m:Int)*entry a b m =
+      (3*((a:Int)*b)-m)*(3*((a:Int)*b)-m)+9*((a:Int)*a)*(a*a) := fourth_identity ep
+  have mp : 0 < (m:Int) := by omega
+  have sq : ∀ z : Int, 0 ≤ z*z := by
+    intro z
+    rcases Int.le_total 0 z with l|l
+    · exact Int.mul_nonneg l l
+    · have := Int.mul_nonneg (show 0 ≤ -z by omega) (show 0 ≤ -z by omega)
+      grind
+  have hp : 0 < 3*((a:Int)*b)-m := by
+    apply Int.pos_of_mul_pos_right _ mp
+    have := sq b
+    grind
+  have xp := Int.mul_le_mul_of_nonneg_left (show (a:Int) ≤ b by omega) (show 0 ≤ (a:Int) by omega)
+  have ub := Int.mul_self_le_mul_self (show 0 ≤ 2*((a:Int)*a) by omega)
+    (show 2*((a:Int)*a) ≤ m by omega)
+  have hb := Int.mul_self_le_mul_self (show 0 ≤ 2*(3*((a:Int)*b)-m) by omega)
+    (show 2*(3*((a:Int)*b)-m) ≤ m by omega)
+  constructor
+  · apply Int.pos_of_mul_pos_right _ mp
+    have := Int.mul_pos hp hp
+    have := sq ((a:Int)*a)
+    grind
+  · apply Int.le_of_mul_le_mul_left _ mp
+    grind
+
+theorem shell_complete {a b m : Nat} {q : Int} (hm : 2 ≤ m)
+    (h : Triple a b m) : Shell m a q ↔ entry a b m = q := by
+  constructor
+  · intro l
+    exact (shell_iff hm h l.2.1).mp l
+  · intro eq
+    have := entry_bound hm h
+    exact (shell_iff hm h (by omega)).mpr eq
 
 end Markov

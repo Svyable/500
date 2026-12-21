@@ -409,3 +409,6 @@ example {a b : Nat} (h : Triple a b 1405695061) (l : Shell 1405695061 a 13) :
   unique_shell (by decide) h (by unfold Triple; decide) l (by unfold Shell score; decide)
 
 example : ¬ Band 1405695061 34 := by unfold Band; decide
+
+#print axioms Markov.entry_bound
+#print axioms Markov.shell_complete
