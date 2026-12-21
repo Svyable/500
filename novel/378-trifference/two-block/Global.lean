@@ -24,6 +24,11 @@ private theorem tangent (k d : ℕ) : 6*k*d ≤ 9*(d*d) + k*k := by
 noncomputable def singles (s : Finset W) (a : W → A) :=
   s.filter fun x => ¬ Shared s a x
 
+private theorem scaleNat (n x : ℕ) : n • x = n*x := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [succ_nsmul, ih, Nat.succ_mul]
+
 private theorem account [Fintype A] (s t : Finset W) (a : W → A)
     (ht : ∀ x ∈ t, x ∈ s ∧ Shared s a x) (L R P D : ℕ) (hp : R ≤ P)
     (hd : ∀ d, L*d ≤ D*(d*d) + P) :
@@ -44,7 +49,7 @@ private theorem account [Fintype A] (s t : Finset W) (a : W → A)
       rw [(mem_filter.mp hx).2]
     change (∑ _x ∈ u, L) + (∑ _x ∈ v, R) ≤ (∑ x ∈ u, D*(fiber t a x).card) + P
     rw [E]
-    simp only [sum_const, smul_eq_mul]
+    simp only [sum_const, scaleNat]
     by_cases hv : v.Nonempty
     · obtain ⟨x,hx⟩ := hv
       obtain ⟨xp,hi⟩ := mem_filter.mp hx
@@ -64,14 +69,15 @@ private theorem account [Fintype A] (s t : Finset W) (a : W → A)
       have vc := card_le_card vv
       rw [card_singleton] at vc
       simp only [uv,card_empty,zero_mul,zero_add]
-      exact (Nat.mul_le_mul_right R vc).trans (by rw [one_mul]; exact hp)
+      exact (Nat.mul_le_mul_right R vc).trans (by simpa only [Nat.one_mul] using hp)
     · rw [not_nonempty_iff_eq_empty.mp hv, card_empty,zero_mul,add_zero,
           Nat.mul_comm u.card (L), Nat.mul_left_comm u.card D u.card]
       exact hd _
   have H := sum_le_sum (s := univ) (fun i _ => localBound i)
-  rw [sum_add_distrib, sum_add_distrib, sum_fiberwise, sum_fiberwise, sum_fiberwise,
+  rw [sum_add_distrib, sum_add_distrib, sum_fiberwise t a (fun _ => L),
+      sum_fiberwise p a (fun _ => R), sum_fiberwise t a (fun x => D*(fiber t a x).card),
       ← Finset.mul_sum t (fun x => (fiber t a x).card) D] at H
-  simp only [sum_const,smul_eq_mul,card_univ] at H
+  simp only [sum_const,scaleNat,card_univ] at H
   rw [Nat.mul_comm (L), Nat.mul_comm (R)]
   exact H
 
@@ -134,7 +140,7 @@ private theorem budget {s : Finset W} {a : W → A} {b : W → B} {c : W → C}
       (fun y hy => ⟨(pack y hy).1,(pack y hy).2.2⟩) x xs xa
     omega
   have total := sum_le_sum bound
-  rw [sum_add_distrib,sum_add_distrib,sum_const,smul_eq_mul,Nat.mul_comm t.card k] at total
+  rw [sum_add_distrib,sum_add_distrib,sum_const,scaleNat,Nat.mul_comm t.card k] at total
   have cost := Nat.mul_le_mul_left R count
   have supply := Nat.mul_le_mul_right t.card he
   have energy := Nat.mul_le_mul_left D total
