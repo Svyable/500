@@ -13,13 +13,16 @@ build() {
 }
 for m in Alpha Positions Path Blocks; do build ../477-rofa "$m"; done
 for m in Model Obstruction Arbitrary Unequal; do build ../477-mixed "$m"; done
-for m in Insert TwoLeg Center Transfer LongSeed Longer Main Seam Return Turn Pairing Capacity Cross Fusion Relocate Doubled Reserve Seeds AllDoubled Barrier Exchange DenseThree Frontier Hook; do build . "$m"; done
+for m in Insert TwoLeg Center Transfer LongSeed Longer Main Seam Return Turn Pairing Tripled Capacity Cross Fusion Relocate Doubled Reserve Seeds AllDoubled Barrier Exchange DenseThree Frontier Hook; do build . "$m"; done
 lean -DwarningAsError=true --stdin <<'EOF' | tee "$work/audit"
 import Exchange
 import Turn
 import Hook
 import DenseThree
 import Frontier
+import Tripled
+#print axioms Patterson.tripleSeam
+#print axioms Patterson.tripledHub
 open Mixed Patterson
 example (a k n : Nat) (ha : 0<a) (hn : 0<n) (hk : 2≤k)
     (ne : a≠n) (le : a≤n+1) :
@@ -92,6 +95,8 @@ EOF
 for name in insert fromPath shorter longer oneOutlier belowDouble belowDoubleSplice belowDoubleReturn allBelowDouble fuse doubled reserve allDoubled allDoubledCapacity allDoubledFree allDoubledLog allDoubledBalanced hasPairs_iff surplusBound allDoubledSurplus allDoubledThree exchangeIff crossed422; do
   grep -Fxq "'Patterson.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$work/audit"
 done
+grep -Fxq "'Patterson.tripleSeam' depends on axioms: [propext, Quot.sound]" "$work/audit"
+grep -Fxq "'Patterson.tripledHub' depends on axioms: [propext, Classical.choice, Quot.sound]" "$work/audit"
 grep -Fxq "'Patterson.noCenterSeed' depends on axioms: [propext, Quot.sound]" "$work/audit"
 grep -Fxq "'Patterson.noSingleCut' depends on axioms: [propext, Quot.sound]" "$work/audit"
 # Induce a duplicate on the exceptional two-leg construction.
