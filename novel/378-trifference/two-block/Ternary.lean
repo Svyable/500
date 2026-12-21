@@ -471,6 +471,34 @@ theorem exact_maximum (m n : ℕ) (hm : 2 ≤ m) (hn : m ≤ n) :
           omega
     · split <;> omega
 
+
+/-- Swapping the first two coordinates preserves every attainable size. -/
+theorem spectrum_swap (m n : ℕ) : spectrum m n = spectrum n m := by
+  have forward (i j k : ℕ) (h : k ∈ spectrum i j) : k ∈ spectrum j i := by
+    rcases h with ⟨A, B, W, ia, ib, s, a, b, c, ha, hb, hs, hf, hk⟩
+    exact ⟨B, A, W, ib, ia, s, b, a, c, hb, ha, flipSep hs,
+      fun x hx y hy u v w => hf x hx y hy v u w, hk⟩
+  exact Set.ext (fun k => ⟨forward m n k, forward n m k⟩)
+
+/-- Exact maximum for all pairs of sizes at least two, without choosing an order. -/
+theorem exact_maximum_symmetric (m n : ℕ) (hm : 2 ≤ m) (hn : 2 ≤ n) :
+    IsGreatest (spectrum m n) (if m = n ∧ 3 ∣ m then m + n else m + n - 1) := by
+  rcases le_total m n with h | h
+  · exact exact_maximum m n hm h
+  · rw [spectrum_swap m n]
+    have value :
+        (if m = n ∧ 3 ∣ m then m + n else m + n - 1) =
+          (if n = m ∧ 3 ∣ n then n + m else n + m - 1) := by
+      by_cases e : m = n
+      · subst n
+        rfl
+      · simp [e, Ne.symm e, Nat.add_comm]
+    rw [value]
+    exact exact_maximum n m hn h
+
+#print axioms spectrum_swap
+#print axioms exact_maximum_symmetric
+
 #print axioms exact_maximum
 
 #print axioms unequal_cap
