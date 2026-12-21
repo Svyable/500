@@ -3,7 +3,7 @@ on:
   pull_request:
     paths: ['novel/stanley-two-cuts/**', '.github/workflows/stanley-two-cuts.yml']
   push:
-    branches: [research/stanley-singletons]
+    branches: [research/stanley-singletons, research/stanley-matching]
 permissions:
   contents: read
 jobs:
@@ -23,10 +23,14 @@ jobs:
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           export PATH="$HOME/.elan/bin:$PATH"
-          for f in Recover Small Singleton; do
+          for f in Recover Small; do
             lean "$f.lean" | tee "$f.log"
           done
-          for t in TwoCuts.recover TwoCuts.reconstruct TwoCuts.small_order Small.collision Fringe.capacity Fringe.recover; do
+          export LEAN_PATH=.
+          lean -o Base.olean Base.lean
+          lean Matching.lean | tee Matching.log
+          lean -o Singleton.olean Singleton.lean | tee Singleton.log
+          for t in Fringe.recoverMatching Fringe.recoverSpectrum TwoCuts.recover TwoCuts.reconstruct TwoCuts.small_order Small.collision Fringe.capacity Fringe.recover; do
             grep -h "'$t' " *.log | grep -Eq "(does not depend on any axioms|depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\])$"
           done
           python3 generate_singleton.py > "$RUNNER_TEMP/generated"
