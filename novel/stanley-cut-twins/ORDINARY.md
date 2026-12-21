@@ -5,8 +5,8 @@ on 8,191 vertices with the same restricted U-polynomial through 30 edge
 deletions. This is below the 196,606 vertices predicted at that truncation
 by Conjecture 15 in [Aliste-Prieto, de Mier and Zamora, arXiv:2002.08186](https://arxiv.org/abs/2002.08186).
 The theorem does not determine the true minimum or address Stanley's
-unrestricted conjecture. It is distinct from the sharper three-vertex-seed
-determinant construction.
+unrestricted conjecture. This formalization uses the seven-vertex seed at 30
+cuts; it does not formalize the sharper determinant proof at 14 cuts.
 
 ## Why the coefficient transfer works
 
