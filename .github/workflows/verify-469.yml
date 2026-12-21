@@ -34,7 +34,7 @@ jobs:
           lake env lean -DwarningAsError=true JetHierarchy.lean | tee -a lean-audit.log
           lake env lean -DwarningAsError=true SpectralShell.lean | tee -a lean-audit.log
           lake env lean -DwarningAsError=true LegendreSymbol.lean | tee -a lean-audit.log
-          test "$(grep -c 'depends on axioms:' lean-audit.log)" -eq 25
+          test "$(grep -c 'depends on axioms:' lean-audit.log)" -eq 26
           if grep 'depends on axioms:' lean-audit.log |
               grep -Ev 'depends on axioms: \[((propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*)?\]$'; then
             exit 1

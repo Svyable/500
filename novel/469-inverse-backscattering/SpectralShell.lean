@@ -62,6 +62,21 @@ theorem record_energy (M low tail G gap ε : ℝ)
 #print axioms shell_escape
 #print axioms record_energy
 
+/-- The adjacent inequality follows from optimality across the selected
+points, including ties. S is minus log amplitude up to a constant. -/
+theorem compare_minimizers (S D h lam : ℕ → ℝ)
+    (pos : ∀ n, 0 < lam n)
+    (doubling : ∀ n, lam (n+1) = 2 * lam n)
+    (norm : ∀ n, S n = lam n * D n)
+    (opt : ∀ n i, S n + lam n * h n ≤ S i + lam n * h i)
+    (n : ℕ) : D (n+1) + h (n+1) ≤ D n / 2 + h n := by
+  have ht := opt (n+1) n
+  rw [norm (n+1), norm n, doubling n] at ht
+  apply le_of_mul_le_mul_left _ (pos n)
+  linarith only [ht]
+
+#print axioms compare_minimizers
+
 /-- At scale n, D is log inverse amplitude divided by the radial penalty,
 h is depth. Testing the preceding maximizer after doubling the penalty gives
 the comparison below. The charge can be any proposed lower bound on D. -/
@@ -126,7 +141,11 @@ theorem harmonic_block (N : ℕ) (pos : 0 < N) :
         unfold w
         rw [← mul_div_assoc, mul_one, le_div_iff₀ denom, one_mul, Nat.cast_add]
         linarith
-      rw [Nat.add_succ, partialCharge, Nat.cast_succ]
+      have step : partialCharge w (N + k.succ) =
+          partialCharge w (N + k) + w (N + k) := by
+        change partialCharge w ((N + k) + 1) = _
+        rw [partialCharge]
+      rw [step, Nat.cast_succ]
       linarith only [ih (Nat.le_of_succ_le hk), cost]
   change partialCharge w N + 1 / 2 ≤ partialCharge w (N + N)
   apply le_of_mul_le_mul_left _ (show 0 < 2 * (N : ℝ) by linarith)

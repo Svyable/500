@@ -9,6 +9,14 @@ See https://www.proofatlas.ai/open-problems/ and
 Rakesh–Uhlmann, Inverse Problems 30 (2014), 065005,
 https://arxiv.org/abs/1307.0877 (v2, Proposition 1, section 4).
 
+## Series criterion at weighted maxima
+
+[WeightedRecords.md](WeightedRecords.md) keeps the exponential weight and
+compares its maximizers after doubling the penalty. The resulting series
+test excludes the disjoint bumps from SpectralShell.md as candidates for
+equal data. A second smooth construction passes the weighted projection
+test on the convergent side. It has no demonstrated scattering equality.
+
 ## Stronger spectral conclusion
 
 [Angular mass near the outer support sphere](SpectralShell.md) gives a written
@@ -339,7 +347,7 @@ imports. Run `lake env lean CriticalShell.lean` in a Mathlib project.
 SpectralShell.lean adds the scalar cutoff and energy estimates detailed in
 [the proof](SpectralShell.md). Run the same Lean command on JetHierarchy.lean
 and SpectralShell.lean. LegendreSymbol.lean uses Std alone and proves the rational inverse identity
-from the coefficient recurrence. The workflow checks twenty printed axiom
+from the coefficient recurrence. The workflow checks twenty-six printed axiom
 sets against the allowlist propext, Classical.choice, Quot.sound. No full scattering formalization or comparator claim is
 made.
 
