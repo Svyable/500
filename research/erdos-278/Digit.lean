@@ -93,11 +93,181 @@ theorem transition (hp : p.Prime) (hL : 0 < L) (n : ι → ℕ)
   rw [Fintype.sum_prod_type (f := fun z : β × Fin p =>
     ∑ x : Fin L, if ∃ i, split p n B c z i ∧ x.val ≡ (a i).val [MOD lower p n i] then 1 else 0)]
   refine sum_congr rfl fun b _ => ?_
-  rw [← Fintype.sum_prod_type]
+  rw [← Fintype.sum_prod_type']
   symm
   apply Fintype.sum_equiv E
   intro z
   simp only [he, split, and_assoc]
 
+/-- Edges that can still collide after this digit. Ignore pairs that have
+already been separated in every row, and indices that do not use this digit. -/
+def edges (p : ℕ) (n : ι → ℕ) (B : β → ι → Prop) (c : ι → Fin p) : Finset (ι × ι) :=
+  univ.filter fun e => e.1 ≠ e.2 ∧ p ∣ n e.1 ∧ p ∣ n e.2 ∧
+    (∃ b, B b e.1 ∧ B b e.2) ∧ c e.1 = c e.2
+
+def frontier (p : ℕ) (n : ι → ℕ) (B : β → ι → Prop) : Finset (ι → Fin p) :=
+  univ.filter fun c => ∀ d, edges p n B d ⊆ edges p n B c →
+    edges p n B c ⊆ edges p n B d
+
+theorem refine_digit (n : ι → ℕ) (B : β → ι → Prop) (c : ι → Fin p) :
+    ∃ d ∈ frontier p n B, edges p n B d ⊆ edges p n B c := by
+  let E := edges p n B
+  let t := univ.filter fun d => E d ⊆ E c
+  have ht : c ∈ t := mem_filter.mpr ⟨mem_univ _, Subset.rfl⟩
+  obtain ⟨d, hd, hmin⟩ := exists_min_image t (fun d => (E d).card) ⟨_, ht⟩
+  have hdc : E d ⊆ E c := (mem_filter.mp hd).2
+  refine ⟨d, mem_filter.mpr ⟨mem_univ _, fun e he => ?_⟩, hdc⟩
+  exact (eq_of_subset_of_card_le he
+    (hmin e (mem_filter.mpr ⟨mem_univ _, Subset.trans he hdc⟩))).symm.subset
+
+lemma row_le (n : ι → ℕ) (B : β → ι → Prop) {c d : ι → Fin p}
+    (h : edges p n B d ⊆ edges p n B c) (b : β) (P : ι → Prop) :
+    (∑ r : Fin p, if ∃ i, split p n B c (b,r) i ∧ P i then 1 else 0 : ℕ) ≤
+    (∑ r : Fin p, if ∃ i, split p n B d (b,r) i ∧ P i then 1 else 0 : ℕ) := by
+  let S := univ.filter fun i => B b i ∧ P i
+  by_cases free : ∃ i ∈ S, ¬ p ∣ n i
+  · obtain ⟨i, hi, hn⟩ := free
+    obtain ⟨hb, hp⟩ := (mem_filter.mp hi).2
+    apply sum_le_sum
+    intro r _
+    rw [if_pos (show ∃ j, split p n B d (b,r) j ∧ P j from
+      ⟨i, ⟨hb, fun e => (hn e).elim⟩, hp⟩)]
+    split <;> simp
+  have active (i : ι) (hi : i ∈ S) : p ∣ n i := by
+    by_contra hn
+    exact free ⟨i, hi, hn⟩
+  have count (u : ι → Fin p) :
+      (∑ r : Fin p, if ∃ i, split p n B u (b,r) i ∧ P i then 1 else 0 : ℕ) =
+      (S.image u).card := by
+    rw [← sum_filter, sum_const, smul_eq_mul, mul_one]
+    congr 1
+    ext r
+    rw [mem_filter, mem_image, and_iff_right (mem_univ r)]
+    constructor
+    · rintro ⟨i, ⟨hb, hr⟩, hi⟩
+      have hs : i ∈ S := mem_filter.mpr ⟨mem_univ _, hb, hi⟩
+      exact ⟨i, hs, hr (active i hs)⟩
+    · rintro ⟨i, hi, hr⟩
+      exact ⟨i, ⟨(mem_filter.mp hi).2.1, fun _ => hr⟩, (mem_filter.mp hi).2.2⟩
+  rw [count, count]
+  let f : Fin p → Fin p := fun r =>
+    if hr : ∃ i ∈ S, d i = r then c hr.choose else r
+  apply card_le_card_of_surjOn f
+  intro r hr
+  obtain ⟨i, hi, rfl⟩ := mem_image.mp hr
+  refine ⟨d i, mem_image_of_mem _ hi, ?_⟩
+  have hx : ∃ j ∈ S, d j = d i := ⟨i, hi, rfl⟩
+  unfold f
+  rw [dif_pos hx]
+  obtain ⟨hj, he⟩ := hx.choose_spec
+  by_cases eq : hx.choose = i
+  · rw [eq]
+  have e : (hx.choose, i) ∈ edges p n B d :=
+    mem_filter.mpr ⟨mem_univ _, eq, active _ hj, active _ hi,
+      ⟨b, (mem_filter.mp hj).2.1, (mem_filter.mp hi).2.1⟩, he⟩
+  exact (mem_filter.mp (h e)).2.2.2.2.2
+
+theorem dominance (n : ι → ℕ) (B : β → ι → Prop) {c d : ι → Fin p}
+    (h : edges p n B d ⊆ edges p n B c) (a : ι → Fin L) :
+    score L (lower p n) (split p n B c) a ≤ score L (lower p n) (split p n B d) a := by
+  simp only [score, Fintype.sum_prod_type]
+  apply sum_le_sum
+  intro b _
+  conv_lhs => rw [sum_comm]
+  conv_rhs => rw [sum_comm]
+  exact sum_le_sum fun x _ => row_le n B h b (fun i => x.val ≡ (a i).val [MOD lower p n i])
+
+/-- Keep just one representative of each inclusion-minimal edge set. -/
+def options (p : ℕ) (n : ι → ℕ) (B : β → ι → Prop) : Finset (ι → Fin p) :=
+  (frontier p n B).image fun c =>
+    (show ∃ d, edges p n B d = edges p n B c from ⟨c, rfl⟩).choose
+
+lemma cofinal (n : ι → ℕ) (B : β → ι → Prop) (c : ι → Fin p) :
+    ∃ d ∈ options p n B, edges p n B d ⊆ edges p n B c := by
+  obtain ⟨d, hd, he⟩ := refine_digit n B c
+  have e : ∃ u, edges p n B u = edges p n B d := ⟨d, rfl⟩
+  exact ⟨e.choose, mem_image_of_mem _ hd, e.choose_spec.symm ▸ he⟩
+
+def solve (ps : List ℕ) (n : ι → ℕ) {γ : Type} [Fintype γ] (B : γ → ι → Prop) : ℕ :=
+  match ps with
+  | [] => ∑ b, if ∃ i, B b i then 1 else 0
+  | p :: qs => (options p n B).sup fun c => solve qs (lower p n) (split p n B c)
+
+lemma lower_dvd (hp : p.Prime) (n : ι → ℕ) (hd : ∀ i, n i ∣ p * L) :
+    ∀ i, lower p n i ∣ L := by
+  intro i
+  unfold lower
+  split
+  next h => exact Nat.dvd_of_mul_dvd_mul_left hp.pos (by rw [Nat.mul_div_cancel' h]; exact hd i)
+  next h => exact (hp.coprime_iff_not_dvd.mpr h).symm.dvd_of_dvd_mul_left (hd i)
+
+theorem optimal (ps : List ℕ) (prime : ∀ p ∈ ps, Nat.Prime p)
+    (hL : 0 < L) (eq : ps.prod = L) (n : ι → ℕ) (hd : ∀ i, n i ∣ L)
+    (B : β → ι → Prop) :
+    (∃ a, score L n B a = solve ps n B) ∧
+    ∀ a, score L n B a ≤ solve ps n B := by
+  induction ps generalizing β L n with
+  | nil =>
+    subst L
+    have e (a : ι → Fin 1) : score 1 n B a = solve [] n B := by
+      have hn (i : ι) : n i = 1 := Nat.eq_one_of_dvd_one (hd i)
+      simp [score, solve, hn, Nat.ModEq]
+    exact ⟨⟨fun _ => 0, e _⟩, fun a => (e a).le⟩
+  | cons p qs ih =>
+    rw [List.prod_cons] at eq
+    subst L
+    have hp := prime p (by simp)
+    have hq : 0 < qs.prod := Nat.pos_of_ne_zero fun h => by simp [h] at hL
+    obtain ⟨E, he⟩ := transition hp hq n hd B
+    have recu (c : ι → Fin p) := ih (fun r hr => prime r (by simp [hr])) hq rfl
+      (lower p n) (lower_dvd hp n hd) (split p n B c)
+    rw [solve]
+    constructor
+    · obtain ⟨d, hd', _⟩ := cofinal n B (fun _ => (⟨0, hp.pos⟩ : Fin p))
+      obtain ⟨c, _, hc⟩ := exists_mem_eq_sup (options p n B) ⟨d, hd'⟩
+        (fun c => solve qs (lower p n) (split p n B c))
+      obtain ⟨a, ha⟩ := (recu c).1
+      exact ⟨_, (he c a).trans (ha.trans hc.symm)⟩
+    · intro a
+      let c := fun i => (E.symm (a i)).1
+      let v := fun i => (E.symm (a i)).2
+      obtain ⟨d, hd', h⟩ := cofinal n B c
+      have e : score (p * qs.prod) n B a = score qs.prod (lower p n) (split p n B c) v := by
+        simpa [c, v] using he c v
+      rw [e]
+      exact (dominance n B h v).trans (((recu d).2 v).trans (Finset.le_sup
+        (f := fun u => solve qs (lower p n) (split p n B u)) hd'))
+
+def rootMask (_ : Unit) (_ : ι) : Prop := True
+
+lemma count_score (n : ι → ℕ) (a : ι → Fin L) :
+    coverCount L n (fun i => (a i).val) = score L n rootMask a := by
+  unfold score
+  rw [Fintype.sum_unique, Fin.sum_univ_eq_sum_range
+    (fun x => if ∃ i, rootMask () i ∧ x ≡ (a i).val [MOD n i] then 1 else 0)]
+  simp only [rootMask, true_and, ← sum_filter, sum_const, smul_eq_mul, mul_one,
+    coverCount, Covered, Int.natCast_modEq_iff]
+
+theorem structural_max (ps : List ℕ) (prime : ∀ p ∈ ps, Nat.Prime p)
+    (hL : 0 < L) (eq : ps.prod = L) (n : ι → ℕ) (hd : ∀ i, n i ∣ L) :
+    IsGreatest {δ : ℝ | ∃ a : ι → ℤ, HasNatDensity {x : ℕ | Covered n a x} δ}
+      ((solve ps n rootMask : ℝ) / L) := by
+  obtain ⟨⟨a, ha⟩, upper⟩ := optimal ps prime hL eq n hd rootMask
+  constructor
+  · refine ⟨fun i => (a i).val, ?_⟩
+    rw [← ha, ← count_score]
+    exact hasNatDensity_covered hL n hd _
+  · rintro δ ⟨b, hb⟩
+    have he : δ = (coverCount L n b : ℝ) / L :=
+      tendsto_nhds_unique hb (hasNatDensity_covered hL n hd b)
+    obtain ⟨v, hv⟩ := Erdos278.normalize n (fun i => Nat.pos_of_dvd_of_pos (hd i) hL) L b
+    let w : ι → Fin L := fun i => ⟨(v i).val, lt_of_lt_of_le (v i).isLt
+      (Nat.le_of_dvd hL (hd i))⟩
+    have hc : coverCount L n b = score L n rootMask w := hv.trans (count_score n w)
+    rw [he, hc]
+    exact div_le_div_of_nonneg_right (by exact_mod_cast upper w) (by positivity)
+
+#print axioms dominance
+#print axioms structural_max
 end
 end Erdos278.Digit
