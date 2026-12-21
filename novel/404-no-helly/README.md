@@ -125,6 +125,10 @@ uses a restricted class. The result here concerns arbitrary integer tiles
 and an exact prescribed least period. It makes no new claim for the
 Coven–Meyerowitz T2 theorem.
 
+## Which smaller periods survive?
+
+The same families satisfy a stronger uniform statement: any common complement with period $P$ also has period $P/7$ or $P/5$. Both shorter periods are attained as exact least periods, by two different common complements. Thus they are precisely the two maximal least periods under divisibility among common complements with period $P$. The binary and ternary labels force the split. If the binary label is unchanged by a step of $55R$, both labels have that period. Otherwise one binary change forces ternary periodicity at $154R$; combining it with $5R$ gives $77R$, a period of the binary label as well. Here $P=6\cdot385R$.
+
 ## Verification
 
 Run **bash check.sh** in this directory with Lean 4.36.0 and bubblewrap.

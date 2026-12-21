@@ -535,3 +535,64 @@ Substituting these bounds into (9x−2)mh=m²+h²+9x² and subtracting
 The fourth entries need not be smaller maxima of sorted triples.
 The comparison proves an exclusion interval. Collisions outside that
 interval still require a contradiction or a separate descent.
+
+## Recovering the fourth entry from the two outer coordinates
+
+For a sorted triple (a,b,m), write x=a², A=9x−2, h=3ab−m and
+n=Ah−m. The fourth-order comparison above proves that n determines
+the triple when m is fixed. Also n ≡ m (mod 3). To locate n without
+using b, evaluate
+
+    F(t) = (m+t)² + (9x²−mt) A².
+
+The relation mn=h²+9x² gives the exact factorization
+
+    F(t) = (n−t)(mA²−2m−t−n).
+
+For t ≤ 4m the second factor is positive since A ≥ 7 and n ≤ Am−m.
+Also 0 < n ≤ 5m/2 since 0 < h ≤ m/2 and x ≤ ab ≤ m/2. Thus n+3 ≤ 4m
+for m ≥ 2. For any integer q, the following test is equivalent to n=q
+on sorted triples (`shell_complete`).
+
+* q ≡ m (mod 3) and q+3 ≤ 4m.
+* F(q−3) > 0 and F(q+3) < 0.
+
+Every sorted triple passes exactly one such test. For fixed m and q,
+at most one sorted triple passes (`unique_shell`). The tests apply
+on both sides of the earlier band. For example, (13,1325,51641)
+passes at q=5 and (34,13782649,1405695061) passes at q=13.
+The remaining uniqueness question is whether two different levels
+can both contain a triple at the same maximum.
+
+## Separating different fourth entries
+
+`Levels.lean` follows both directions of the recurrence. Write n for
+the fourth entry and j for the third. Mutations give a positive Markov
+triple (a,j,n). Keep n fixed and mutate the larger of the other two
+entries until both are at most n. This proves `entry_realized`.
+For n < 29 the resulting sorted triple (i,j,n) has i ≤ 3 and j ≤ 14
+by 2ij ≤ n when n ≥ 2. Checking the reduced equation leaves 1, 2, 5, 13.
+
+From an endpoint z with adjacent coordinates x,y, the opposite endpoint
+w satisfies
+
+    w − z ≡ −3(2xy + 3x²z)  (mod 27).
+
+Thus only x,y,z modulo 9 are needed. The Markov equation modulo 9
+leaves at most two possible shifts for each z modulo 9. The theorem
+`shifts` applies this table in both directions for every sorted triple.
+Starting at the fourth entry gives the following disjoint sets.
+
+| Fourth entry | Possible m modulo 27 |
+| --- | --- |
+| 1 | 7, 13 |
+| 2 | 5, 8 |
+| 5 | 2, 17 |
+| 13 | 1, 16 |
+
+Consequently triples at a common maximum whose fourth entries are both
+below 29 coincide (`unique_below29`). For m ≥ 8, `unique_score29`
+uses only the sign of F(29) for each first coordinate. There is no
+upper limit on m. The modulus alone cannot extend this classification
+through 29 since 29 and 2 agree modulo 27. Unrestricted uniqueness
+remains open.

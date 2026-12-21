@@ -13,7 +13,7 @@ build() {
 }
 for m in Alpha Positions Path Blocks; do build ../477-rofa "$m"; done
 for m in Model Obstruction Arbitrary Unequal; do build ../477-mixed "$m"; done
-for m in Insert TwoLeg Center Transfer LongSeed Longer Main Seam Return Turn Pairing Tripled Capacity Cross Fusion Relocate Doubled Reserve Seeds AllDoubled Barrier Exchange DenseThree Frontier Hook Mirror Branch Bouquet; do build . "$m"; done
+for m in Insert TwoLeg Center Transfer LongSeed Longer Main Seam Return Turn Pairing Dilation Tripled Capacity Cross Fusion Relocate Doubled Reserve Seeds AllDoubled Barrier Exchange DenseThree Frontier Hook Tripod Mirror Branch Bouquet; do build . "$m"; done
 lean -DwarningAsError=true --stdin <<'EOF' | tee "$work/audit"
 import Exchange
 import Turn
@@ -21,10 +21,20 @@ import Hook
 import DenseThree
 import Frontier
 import Tripled
+import Tripod
 import Bouquet
 #print axioms Patterson.Mirror.criterion
 #print axioms Patterson.Mirror.localCriterion
 #print axioms Patterson.Mirror.rescue
+import Dilation
+#print axioms Patterson.Dilation.lift
+#print axioms Patterson.Dilation.layer
+#print axioms Patterson.Dilation.twoLengths
+#print axioms Patterson.tripodFit
+#print axioms Patterson.tripod
+#print axioms Patterson.beyondDouble
+#print axioms Patterson.beyondLong
+#print axioms Patterson.beyondInner
 #print axioms Patterson.tripleSeam
 #print axioms Patterson.tripledHub
 open Mixed Patterson
@@ -96,7 +106,7 @@ example (n : Nat) (hn : 0<n) :
 #print axioms Patterson.longer
 #print axioms Patterson.oneOutlier
 EOF
-for name in insert fromPath shorter longer oneOutlier belowDouble belowDoubleSplice belowDoubleReturn allBelowDouble fuse doubled reserve allDoubled allDoubledCapacity allDoubledFree allDoubledLog allDoubledBalanced hasPairs_iff surplusBound allDoubledSurplus allDoubledThree exchangeIff crossed422; do
+for name in insert fromPath shorter longer oneOutlier belowDouble belowDoubleSplice belowDoubleReturn allBelowDouble tripodFit tripod beyondDouble beyondLong beyondInner fuse doubled reserve allDoubled allDoubledCapacity allDoubledFree allDoubledLog allDoubledBalanced hasPairs_iff surplusBound allDoubledSurplus allDoubledThree exchangeIff crossed422; do
   grep -Fxq "'Patterson.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$work/audit"
 done
 grep -Fxq "'Patterson.tripleSeam' depends on axioms: [propext, Quot.sound]" "$work/audit"

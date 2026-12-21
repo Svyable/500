@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-if grep -Enw 'sorry|admit|axiom|native_decide|unsafe' Markov.lean Norm.lean Coupled.lean Cross.lean Realize.lean Slope.lean First.lean Gap.lean Glue.lean Decode.lean Reverse.lean Mixed.lean Fourth.lean Audit.lean; then exit 1; fi
+if grep -Enw 'sorry|admit|axiom|native_decide|unsafe' Markov.lean Norm.lean Coupled.lean Cross.lean Realize.lean Slope.lean First.lean Gap.lean Glue.lean Decode.lean Reverse.lean Mixed.lean Fourth.lean Levels.lean Audit.lean; then exit 1; fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export LEAN_PATH="$tmp"
@@ -18,6 +18,7 @@ lean -DwarningAsError=true -o "$tmp/Decode.olean" Decode.lean
 lean -DwarningAsError=true -o "$tmp/Reverse.olean" Reverse.lean
 lean -DwarningAsError=true -o "$tmp/Mixed.olean" Mixed.lean
 lean -DwarningAsError=true -o "$tmp/Fourth.olean" Fourth.lean
+lean -DwarningAsError=true -o "$tmp/Levels.olean" Levels.lean
 lean -DwarningAsError=true -o "$tmp/Audit.olean" Audit.lean | tee "$tmp/log"
 decls=(
   Markov.unique Markov.unique_scaled instanceFive
@@ -40,8 +41,12 @@ decls=(
   Markov.fourth_identity Markov.fourth_steps Markov.fourth_order Markov.fourth_gap
   Markov.product_gap Markov.scaled_gap Markov.packet_bounds Markov.collision_fourth
   Markov.unique_band band_example
+  Markov.score_sign Markov.entry_separates Markov.entry_test
+  Markov.shell_iff Markov.unique_entry Markov.unique_shell Markov.entry_bound Markov.shell_complete
+  Markov.entry_realized Markov.small_entry Markov.shifts Markov.unique_below29 Markov.unique_score29
 )
 grep -Fxq "'diagonal_control' depends on axioms: [propext]" "$tmp/log"
+grep -Fxq "'Markov.entry_mod' depends on axioms: [propext, Quot.sound]" "$tmp/log"
 for decl in "${decls[@]}"; do
   grep -Fxq "'$decl' depends on axioms: [propext, Classical.choice, Quot.sound]" "$tmp/log"
 done
@@ -58,6 +63,7 @@ leanchecker -v Decode
 leanchecker -v Reverse
 leanchecker -v Mixed
 leanchecker -v Fourth
+leanchecker -v Levels
 leanchecker -v Audit
 printf '%s\n' 'import Audit' 'example {a b : Nat} (h : Markov.Triple a b 13782649) : b = 135138 := (instanceFive h).2' > "$tmp/Bad.lean"
 if lean "$tmp/Bad.lean" > "$tmp/badlog" 2>&1; then exit 1; fi
@@ -99,3 +105,7 @@ printf '%s\n' 'import Audit' 'example {a b : Nat} (h : Markov.Triple a b 4434764
 if lean "$tmp/Bad.lean" > "$tmp/badlog" 2>&1; then exit 1; fi
 grep -qi 'type mismatch' "$tmp/badlog"
 echo "Missing band hypothesis rejected."
+printf '%s\n' 'import Audit' 'example {a b c d m : Nat} (hm : 2 ≤ m) (h : Markov.Triple a b m) (g : Markov.Triple c d m) (l : Markov.entry a b m < 29) : a=c ∧ b=d := Markov.unique_below29 hm h g l' > "$tmp/Bad.lean"
+if lean "$tmp/Bad.lean" > "$tmp/badlog" 2>&1; then exit 1; fi
+grep -qi 'type mismatch' "$tmp/badlog"
+echo "Missing second level bound rejected."
