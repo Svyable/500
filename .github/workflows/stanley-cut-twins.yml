@@ -21,7 +21,13 @@ jobs:
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           export PATH="$HOME/.elan/bin:$PATH"
-          lean Twins.lean | tee proof.log
+          out="$(mktemp -d)"
+          export LEAN_PATH="$out"
+          lean -DwarningAsError=true -o "$out/Twins.olean" Twins.lean | tee proof.log
+          lean -DwarningAsError=true GraphCuts.lean | tee graph.log
+          for name in reach_iff_representative_eq up_iff_kept component_colour_iff adj_restrictEdges ofKeep_parentKept vertex_numbering full_connected lighter_neighbor_unique; do
+            grep -F "'CutTwins.Graph.$name' " graph.log | grep -Eq "(does not depend on any axioms|depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\])$"
+          done
           for name in twinsNear twinsSize twinsApart witness30 exponential; do
             grep -F "'CutTwins.$name' " proof.log | grep -Eq "(does not depend on any axioms|depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\])$"
           done
