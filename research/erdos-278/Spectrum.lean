@@ -125,6 +125,7 @@ theorem hasNatDensity_of_periodic (s : Set ℕ) {L : ℕ} (hL : 0 < L)
     rw [this]
     linarith
 
+omit [Fintype ι] in
 theorem hasNatDensity_covered {L : ℕ} (hL : 0 < L) (n : ι → ℕ) (hn : ∀ i, n i ∣ L)
     (a : ι → ℤ) :
     HasNatDensity {x : ℕ | Covered n a x} ((coverCount L n a : ℝ) / L) := by
@@ -212,6 +213,7 @@ lemma occurs (L k : ℕ) :
   rw [histogram, Nat.cast_ne_zero, ← Nat.pos_iff_ne_zero, card_pos]
   simp [Finset.Nonempty]
 
+omit [Fintype ι] in
 lemma normalize (hn : ∀ i, 0 < n i) (L : ℕ) (b : ι → ℤ) :
     ∃ a : ∀ i, Fin (n i), coverCount L n b = coverCount L n (liftResidues n a) := by
   have hp (i : ι) : (0 : ℤ) < n i := by exact_mod_cast hn i
@@ -268,3 +270,12 @@ theorem erdos_278.parts.i (A : Finset ℕ) (hA : ∀ n ∈ A, 0 < n) :
 #print axioms erdos_278.parts.i
 end
 end Erdos278
+
+-- Re-check the client-facing statement with the answer unfolded.
+example (A : Finset ℕ) (hA : ∀ n ∈ A, 0 < n) :
+    let L := (Finset.univ : Finset ↥A).lcm Subtype.val
+    IsGreatest {δ : ℝ | ∃ a : ↥A → ℤ,
+      CongruenceCovering.HasNatDensity
+        {x : ℕ | CongruenceCovering.Covered (fun n : ↥A => n.val) a x} δ}
+      (((Erdos278.spectrum (fun n : ↥A => n.val) L).natDegree : ℝ) / L) :=
+  Erdos278.erdos_278.parts.i A hA
