@@ -13,6 +13,26 @@ model-assisted repos are outside this inventory. All external entries remain CLA
 Run `python index.py > releases.tsv` with PyYAML, or pass a local copy of
 the pinned YAML as the first argument. Run `python check.py` separately.
 
+## Changes since the 12 December board baseline
+
+[12 December](https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/formalization.yaml) has 291 main-result declarations.
+
+[14 December](https://github.com/openai/math/blob/d8a83e95f2784780115951f4e26343f0de305676/lean/formalization.yaml) has 293 main-result declarations.
+
+- [`BealConjecture.beal_conjecture`](https://github.com/openai/math/blob/d8a83e95f2784780115951f4e26343f0de305676/lean/OAI/NumberTheory/Beal/GCD.lean)
+- [`OAI.NumberTheory.Beal.fermatLastTheorem`](https://github.com/openai/math/blob/d8a83e95f2784780115951f4e26343f0de305676/lean/OAI/NumberTheory/Beal/FermatLastTheorem.lean)
+
+[19 December](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/formalization.yaml) has 299 main-result declarations.
+
+- [`WeierstrassCurve.Affine.Rat.weakBSD`](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/BSD/WeakBSD.lean)
+- [`OAI.ArithmeticGeometry.FunctionField.Comparator.birch_swinnerton_dyer`](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/AlgebraicGeometry/FunctionFieldBSD/Comparator.lean)
+- [`SAV.AbVar.finite_tateShafarevich`](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/ShaAV/Comparator.lean)
+- [`WeierstrassCurve.Affine.Rat.finite_tateShafarevich`](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/ShaFiniteness/Comparator.lean)
+- [`OAI.ArithmeticGeometry.FunctionField.Comparator.tate_divisors_surface`](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/AlgebraicGeometry/FunctionFieldBSD/Comparator.lean)
+- [`OAI.ArithmeticGeometry.FunctionField.Comparator.tate_divisors_surface_integral`](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/AlgebraicGeometry/FunctionFieldBSD/Comparator.lean)
+
+Anthropic’s latest main commit in this snapshot was [2 December](https://github.com/anthropics/formal-math/commit/6bb031d7ecd6f25331359cd20e5d4333f389da9b). Its six projects predate the baseline.
+
 ## Attack order
 
 Ranked by proximity to an existing Lean interface, measurable improvement,

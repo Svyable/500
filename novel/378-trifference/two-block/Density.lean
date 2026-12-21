@@ -103,7 +103,7 @@ theorem center_surplus (s : Finset (A × B))
   · have k := Nat.mul_le_mul_right c hr
     rw [one_mul] at k
     by_cases hz : r = 0
-    · rw [hz, zero_mul] at area
+    · rw [hz, Nat.zero_mul] at area
       have empty : centers s = ∅ := card_eq_zero.mp (by omega)
       have nc : NoCorner s := by
         intro a a' b b' ha hb hab hab' ha'b
@@ -115,6 +115,9 @@ theorem center_surplus (s : Finset (A × B))
   by_cases hc : c ≤ 1
   · have k := Nat.mul_le_mul_left r hc
     rw [mul_one] at k
+    by_cases hz : c = 0
+    · rw [hz, Nat.mul_zero] at area
+      omega
     omega
   omega
 
