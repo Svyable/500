@@ -116,3 +116,7 @@ natural numbers. The finite surplus fraction rises to
 1,018/43,725. A fixed 1/43 tolerance in these intervals would force
 arbitrarily many disjoint violations of #391 by at least two primes.
 That tolerance is an open hypothesis.
+
+## License
+
+Original contributions to this repository are licensed under the [Apache License, Version 2.0](LICENSE), unless otherwise indicated. Existing third-party material retains its own license and attribution. See individual source headers and project directories for specific notices.
