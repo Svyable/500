@@ -37,8 +37,8 @@ theorem actual_subtree_cover :
     Covers actualSubtree.game [1,2,3,4,5,6,7] [(1569,[253]),(1569,[254])] := by
   intro p s
   change Plays (.see (.see .done (.choose .done (.gain 1569 .done))) .done)
-    (pathScore p s [1,2,3,4,5,6,7] ([(1569,[253])] ++ [(1569,[254])]))
-  rw [score_append]
+    (pathScore p s [1,2,3,4,5,6,7] [(1569,[253])] +
+      pathScore p s [1,2,3,4,5,6,7] [(1569,[254])])
   simpa only [Nat.zero_add] using Plays.see (Plays.see Plays.done (at253 p s)) (at254 p s)
 
 theorem actual_subtree_optimum (p : MatchingSpec.Policy) (s : List Nat) :
