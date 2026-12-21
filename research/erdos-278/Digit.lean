@@ -274,6 +274,7 @@ def gain (p : ℕ) (n : ι → ℕ) (B : β → ι → Prop) (u : ι → Fin p)
     (b : β) (P : ι → Prop) : ℕ :=
   ∑ r : Fin p, if ∃ i, split p n B u (b,r) i ∧ P i then 1 else 0
 
+omit [Fintype β] in
 lemma pair_gain (n : ι → ℕ) (B : β → ι → Prop) (u : ι → Fin p)
     {b : β} {i j : ι} (hi : B b i) (hj : B b j) (pi : p ∣ n i) (pj : p ∣ n j) :
     gain p n B u b (fun k => k = i ∨ k = j) = if u i = u j then 1 else 2 := by
