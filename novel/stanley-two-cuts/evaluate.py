@@ -14,7 +14,7 @@ def grow(a,b):
 def order(t):
     return 1 + sum(map(order,t))
 
-def evaluate(weight,limit=15):
+def evaluate(name,weight,limit=15):
     @cache
     def visit(t):
         d = {(0,1):1}
@@ -43,11 +43,13 @@ def evaluate(weight,limit=15):
         assert all(2*order(x)<N for t in (a,b) for x in t)
         x,y = unroot(a),unroot(b)
         assert x[:m+1] == y[:m+1]
-        if weight(2)==1:
+        if name == 'constant':
             assert x == y == [comb(N-1,i) for i in range(limit+1)]
-        if weight(2) == 2:
+        if name == 'order':
             assert x[m+1]-y[m+1] == {15:-18,63:-648,255:-839808}[N]
-        print(N, m, x[m+1]-y[m+1],flush=True)
+        print(name, N, m, x[m+1]-y[m+1],flush=True)
 
-for w in [lambda i:1, lambda i:i, lambda i:i*i+3*i+1,lambda i:int(i==2)+1]:
-    evaluate(w)
+evaluate('constant', lambda i:1)
+evaluate('order', lambda i:i)
+evaluate('quadratic', lambda i:i*i+3*i+1)
+evaluate('twos', lambda i:int(i==2)+1)
