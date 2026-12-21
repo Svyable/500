@@ -1,7 +1,7 @@
 name: Verify ternary core cap
 on:
   push:
-    branches: [research/ternary-core-cap-cap]
+    branches: [research/ternary-core-cap]
     paths:
       - 'novel/378-trifference/two-block/**'
       - '.github/workflows/verify-ternary-core-cap.yml'
