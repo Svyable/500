@@ -3,7 +3,7 @@ on:
   pull_request:
     paths: ['novel/stanley-two-cuts/**', '.github/workflows/stanley-two-cuts.yml']
   push:
-    branches: [research/stanley-singletons]
+    branches: [research/stanley-singletons, research/stanley-two-chains]
 permissions:
   contents: read
 jobs:
@@ -26,7 +26,11 @@ jobs:
           for f in Recover Small Singleton; do
             lean "$f.lean" | tee "$f.log"
           done
-          for t in TwoCuts.recover TwoCuts.reconstruct TwoCuts.small_order Small.collision Fringe.capacity Fringe.recover; do
+          lean -o Singleton.olean Singleton.lean
+          LEAN_PATH=. lean Ten.lean | tee Ten.log
+          python3 generate_singleton.py --ten > "$RUNNER_TEMP/ten"
+          sed -n '/^theorem ten19 /,/^theorem tailTen /{ /^theorem tailTen /!p; }' Ten.lean | cmp - "$RUNNER_TEMP/ten"
+          for t in Fringe.recoverTen TwoCuts.recover TwoCuts.reconstruct TwoCuts.small_order Small.collision Fringe.capacity Fringe.recover; do
             grep -h "'$t' " *.log | grep -Eq "(does not depend on any axioms|depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\])$"
           done
           python3 generate_singleton.py > "$RUNNER_TEMP/generated"

@@ -1,9 +1,10 @@
 """Emit the solve5 through solve21 block of Singleton.lean to stdout."""
 from itertools import combinations,combinations_with_replacement
-def cert(n):
- B=min(8,(n-1)//2)
+def cert(n, limit=8, prefix="solve"):
+ B=min(limit,(n-1)//2)
  P=list(combinations(range(1,B+1),2))
- print(f'theorem solve{n} {{d : Table}} (h : Kernel {n} {B} d)')
+ print(f'theorem {prefix}{n} {{d : Table}} (h : Kernel {n} {B} d)')
+ if limit == 10 and n in (19,20,21): print(f"    (g : Geometry {n} d)")
  if n==15:
   print('    {t u : Table} {m r : Int} (ht : Packing t m r) (hu : Packing u m r)')
   print('    (diff : ∀ i j, i < j → d i j = t i j - u i j)')
@@ -47,6 +48,18 @@ def cert(n):
   print('    by_cases neg : d 7 8 < 0')
   print(f'    · exact False.elim (positive{n} hu ht (-d 7 8) (by omega)'+' (by omega)'*(5 if n==17 else 2)+')')
   print('    omega')
+ if limit == 10:
+  if n==19:
+   print("  have cap := g.bound 7 9 (by decide) (by decide) (by decide)")
+   print("  have kill : d 7 9 = 0 := by omega")
+  if n==20:
+   print("  have tri := triangle g 7 8 9 (by decide) (by decide) (by decide)")
+   print("  have kill : d 8 9 = 0 := by omega")
+  if n==21:
+   print("  have kill : d 3 7 = 0 ∧ d 2 7 = 0 ∧ d 2 6 = 0 ∧ d 2 5 = 0 := by")
+   print("    apply obstruction g")
+   for i,j,r in [(9,10,"-d 3 7 - d 2 7 + d 2 5"),(8,10,"d 2 6"),(7,10,"d 3 7 + d 2 6 - d 2 5"),(8,9,"d 3 7 - d 2 5"),(7,9,"-d 3 7 + d 2 7"),(7,8,"d 2 7 - d 2 6 + d 2 5"),(6,7,"d 2 6 - 2*d 2 5")]:
+    print(f"    · show d {i} {j} = {r}; omega")
  for a,b in P:print(f'  have z{a}{b} : d {a} {b} = 0 := by omega')
 
  for v,ns in [('i',range(1,B)),('j',range(2,B+1))]:
@@ -54,4 +67,9 @@ def cert(n):
  print('  rcases ivals with '+' | '.join(['rfl']*(B-1)))
  print('  all_goals rcases jvals with '+' | '.join(['rfl']*(B-1)))
  print('  all_goals first | assumption | contradiction | omega')
-for n in range(5,22): cert(n)
+if __name__ == '__main__':
+ import sys
+ if sys.argv[1:] == ['--ten']:
+  for n in range(19,28): cert(n, 10, 'ten')
+ else:
+  for n in range(5,22): cert(n)
