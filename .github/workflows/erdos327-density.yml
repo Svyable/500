@@ -32,6 +32,11 @@ jobs:
       - name: Restore mathlib
         working-directory: source/lean
         run: |
+          mkdir -p .lake/packages
+          git init .lake/packages/mathlib
+          git -C .lake/packages/mathlib remote add origin https://github.com/teorth/mathlib4.git
+          git -C .lake/packages/mathlib fetch --depth=1 origin da1f94df976c7cd38117281c57d6ee3046c8d104
+          git -C .lake/packages/mathlib checkout --detach da1f94df976c7cd38117281c57d6ee3046c8d104
           lake exe cache get
           df -h .
       - name: Compile Della Pietra's proof
