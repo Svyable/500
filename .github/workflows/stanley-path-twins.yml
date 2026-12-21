@@ -1,0 +1,25 @@
+name: Restricted U counterexample
+on:
+  push:
+    branches: [research/stanley-path-twins]
+  pull_request:
+    paths: ['novel/stanley-two-cuts/**', '.github/workflows/stanley-path-twins.yml']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Replay the tower and independent controls
+        working-directory: novel/stanley-two-cuts
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          bash check-path-twins.sh
