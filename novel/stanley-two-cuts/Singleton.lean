@@ -1298,13 +1298,13 @@ private theorem sourceTriple (h : Kernel n B d) (hs : Supported n s d)
       · exact (hs k i hk l v).1
     exact ⟨k,i,j,⟨hk,l,ij,hj,by omega,sk,si,sj⟩,jm,.inr (.inr ⟨rfl,rfl⟩)⟩
   by_cases u : k < j
-  · have r := h.rim i k j hi (by omega) u.le (by omega) (by omega)
+  · have r := h.rim i k j hi (by omega) (Nat.le_of_lt u) (by omega) (by omega)
     have sk : s k := by
       by_cases v : d i k = 0
       · exact (hs k j hk u (by omega)).1
       · exact (hs i k hi (by omega) v).2.1
     exact ⟨i,k,j,⟨hi,by omega,u,hj,by omega,si,sk,sj⟩,jm,.inr (.inl ⟨rfl,rfl⟩)⟩
-  have r := h.rim i j k hi ij.le (by omega) small (by omega)
+  have r := h.rim i j k hi (Nat.le_of_lt ij) (by omega) small (by omega)
   have aux : ∀ p, 1 ≤ p → p < k → d p k ≠ 0 → s k ∧ 2*k < n ∧ k ≤ m := by
     intro p hp pk v
     exact ⟨(hs p k hp pk v).2.1,(hs p k hp pk v).2.2,bound p k hp pk v⟩
@@ -1338,7 +1338,7 @@ private theorem sparseCol (j a b : Nat) (ha : 1 ≤ a) (ab : a < b) (bj : b < j)
         intro ne
         have := onlyTwo (k+1) (by omega) hj ne
         omega
-      rw [z, Int.add_zero, show (a ≤ k+1) = (a ≤ k) from propext (by omega),
+      simp only [z, Int.add_zero, show (a ≤ k+1) = (a ≤ k) from propext (by omega),
         show (b ≤ k+1) = (b ≤ k) from propext (by omega)]
   rw [part (j-1) (by omega), if_pos (by omega), if_pos (by omega)]
 
@@ -1364,7 +1364,7 @@ theorem recoverIsolated (h : Kernel n B d) (hs : Supported n s d) (sep : Isolate
       have edge : n ≤ 2*(p+q) := by
         apply Classical.byContradiction
         intro small
-        have eq := h.split p q hp pq.le (by omega)
+        have eq := h.split p q hp (Nat.le_of_lt pq) (by omega)
         by_cases z : d p (p+q) = 0
         · have := bound q (p+q) (by omega) (by omega) (by omega)
           omega
@@ -1389,7 +1389,7 @@ theorem recoverIsolated (h : Kernel n B d) (hs : Supported n s d) (sep : Isolate
             have rim : n ≤ 2*(x+y) := by
               apply Classical.byContradiction
               intro low
-              have eq := h.split x y hx xy.le (by omega)
+              have eq := h.split x y hx (Nat.le_of_lt xy) (by omega)
               by_cases z : d x (x+y) = 0
               · have := bound y (x+y) (by omega) (by omega) (by omega)
                 omega
@@ -1406,7 +1406,7 @@ theorem recoverIsolated (h : Kernel n B d) (hs : Supported n s d) (sep : Isolate
               have vw := tr.2.2.1
               obtain ⟨e1,e2,e3⟩ := sep a b c u v w t tr (by omega) (by omega)
               omega
-            have eq := h.split x y hx xy.le (by omega)
+            have eq := h.split x y hx (Nat.le_of_lt xy) (by omega)
             by_cases z : d x (x+y) = 0
             · have := prev y (x+y) (by omega) (by omega) (by omega) (by omega) (by omega)
               omega
@@ -1416,10 +1416,10 @@ theorem recoverIsolated (h : Kernel n B d) (hs : Supported n s d) (sep : Isolate
         exact descend c x y (by omega) hx xy by' nz
       have sc := sparseCol (d := d) c a b ha ab bc (by
         intro x hx lt nz
-        have := zone x c hx lt bc.le nz
+        have := zone x c hx lt (Nat.le_of_lt bc) nz
         omega)
       have mc := h.mass c
-      have r := h.rim a b c ha ab.le bc.le (by omega) total
+      have r := h.rim a b c ha (Nat.le_of_lt ab) (Nat.le_of_lt bc) (by omega) total
       have dab : d a b = 0 := by omega
       have sb := sparseCol (d := d) b (c-b) a (by omega) (by omega) ab (by
         intro x hx lt nz
@@ -1427,11 +1427,11 @@ theorem recoverIsolated (h : Kernel n B d) (hs : Supported n s d) (sep : Isolate
         omega)
       have mb := h.mass b
       have cut := h.split (c-b) b (by omega) (by omega) (by omega)
-      rw [Nat.sub_add_cancel bc.le] at cut
+      rw [Nat.sub_add_cancel (Nat.le_of_lt bc)] at cut
       have z : d (c-b) c = 0 := by
         apply Classical.byContradiction
         intro nz
-        have := zone (c-b) c (by omega) (by omega) bc.le nz
+        have := zone (c-b) c (by omega) (by omega) (Nat.le_of_lt bc) nz
         omega
       have da : d a c = 0 := by omega
       have db : d b c = 0 := by omega
