@@ -636,6 +636,7 @@ theorem uniform_private_root
       ∀ B ∈ blocks, ∀ u : Int, B.y ≤ u → u ≤ B.Y → a * u ≠ B.b * t := by
   obtain ⟨ps, size, primes, nd, cover⟩ :=
     prime_cover (a := a) blocks (fun B h => (hslopes B h).1)
+  have len : 0 < (X - x + 1).toNat := Nat.lt_of_le_of_lt (Nat.zero_le _) hL
   exact arbitrary_blocks_private_root ha (by omega) blocks hslopes hdisj ps primes nd cover
     (Nat.lt_of_le_of_lt (Nat.pow_le_pow_right (by decide : 0 < 4) size) hL)
 
