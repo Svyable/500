@@ -26,7 +26,8 @@ jobs:
           lean -DwarningAsError=true -o "$out/Twins.olean" Twins.lean | tee proof.log
           lean -DwarningAsError=true -o "$out/GraphCuts.olean" GraphCuts.lean | tee graph.log
           lean -DwarningAsError=true -o "$out/WeightedCuts.olean" WeightedCuts.lean | tee weighted.log
-          lean -DwarningAsError=true RootedGraph.lean | tee rooted.log
+          lean -DwarningAsError=true -o "$out/RootedGraph.olean" RootedGraph.lean | tee rooted.log
+          lean -DwarningAsError=true PartitionSupport.lean | tee support.log
           for name in reach_iff_representative_eq up_iff_kept component_colour_iff adj_restrictEdges ofKeep_parentKept vertex_numbering full_connected lighter_neighbor_unique; do
             grep -F "'CutTwins.Graph.$name' " graph.log | grep -Eq "(does not depend on any axioms|depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\])$"
           done
@@ -38,5 +39,8 @@ jobs:
           done
           for name in twins_unrooted_noniso UnrootedIso.to_tree_iso UnrootedIso.root_preserved degree_two_iff_root mem_neighbours neighbours_nodup; do
             grep -F "'CutTwins.Graph.$name' " rooted.log | grep -Eq "(does not depend on any axioms|depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\])$"
+          done
+          for name in sizeProfile_support_twins witness30_support; do
+            grep -F "'CutTwins.Graph.Painted.$name' " support.log | grep -Eq "(does not depend on any axioms|depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\])$"
           done
           python3 audit.py
