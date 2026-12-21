@@ -35,21 +35,28 @@ jobs:
       - name: Verify clique transfer and negative controls
         working-directory: source/lean
         run: |
-          cp ../../novel/erdos-327-double-cover/{Transfer.lean,Pack.lean,packs.cpp,pack.py} .
+          cp ../../novel/erdos-327-double-cover/{Transfer.lean,Pack.lean,Audit.lean,replay-cliques.sh,packs.cpp,pack.py} .
+          mkdir -p receipts
           lake env bash -ec '
-            export LEAN_PATH="${LEAN_PATH}:."
-            lean -DwarningAsError=true -o Transfer.olean Transfer.lean
-            lean -DwarningAsError=true -o Pack.olean Pack.lean
+            export LEAN_PATH="${LEAN_PATH}:$PWD/receipts"
+            lean -DwarningAsError=true -o receipts/Transfer.olean Transfer.lean
+            lean -DwarningAsError=true -o receipts/Pack.olean Pack.lean
           '
           g++ -Wall -Wextra -Werror -O3 -std=c++17 packs.cpp -o packs
-      - name: Verify both density bounds
+      - name: Verify the original condition
+        working-directory: source/lean
+        run: lake env bash replay-cliques.sh 1
+      - name: Verify the doubled condition
+        working-directory: source/lean
+        run: lake env bash replay-cliques.sh 2
+      - name: Check a common threshold and replay the release theorem
         working-directory: source/lean
         run: |
           set -eo pipefail
-          for k in 1 2; do
-            p=43; x=100000; bound=749923
-            if [ "$k" = 2 ]; then bound=737265; fi
-            ./packs "$p" "$k" "$x" 128 | python3 pack.py "$p" "$k" "$bound" > Run.lean
-            lake env bash -ec 'export LEAN_PATH="${LEAN_PATH}:."; /usr/bin/time -v lean -j1 -s 65536 -DwarningAsError=true Run.lean' | tee result
-            grep -F "'SmoothTransfer.Clique$k.density' depends on axioms: [propext, Classical.choice, Quot.sound]" result
-          done
+          lake env bash -ec '
+            export LEAN_PATH="${LEAN_PATH}:$PWD/receipts"
+            lean -DwarningAsError=true -o receipts/Audit.olean Audit.lean
+            leanchecker -v Audit
+          ' | tee audit-log
+          grep -F "'Erdos327.density_ceilings' depends on axioms: [propext, Classical.choice, Quot.sound]" audit-log
+          grep -F 'replaying Audit' audit-log

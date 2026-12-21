@@ -1,6 +1,7 @@
 """Convert disjoint clique updates to a Lean term. No trust in the input or this script."""
 import sys
 from math import prod
+from contextlib import redirect_stdout
 
 def generate(p, k, cutoff):
     primes = [a for a in range(2,p+1) if all(a%i for i in range(2,a))]
@@ -42,9 +43,16 @@ def generate(p, k, cutoff):
     val = sum(10**10//b for b in bs)
     print(k,n,1-phi*val/(d*10**10),file=sys.stderr)
     assert (10**6-cutoff)*(d*10**10) < 10**6*phi*val
-    print('import Pack\nnamespace SmoothTransfer\nnamespace Clique%d\nopen Pack\nset_option maxRecDepth 100000\nset_option maxHeartbeats 0' % k)
-    print(f'def table : Nat := 0x{offsets:x}')
-    print('def slot (x : Nat) := x / 1024 + ((table >>> (16 * (x % 1024))) % 65536)')
+    name = 'C327Single' if k == 1 else 'C327Double'
+    shards = []
+    header = f'namespace SmoothTransfer\nnamespace Clique{k}\nopen Pack\nset_option maxRecDepth 100000\nset_option maxHeartbeats 0'
+    footer = f'end Clique{k}\nend SmoothTransfer'
+    with open(name+'Slot.lean','w') as out, redirect_stdout(out):
+        print('import Pack')
+        print(header)
+        print(f'def table : Nat := 0x{offsets:x}')
+        print('def slot (x : Nat) := x / 1024 + ((table >>> (16 * (x % 1024))) % 65536)')
+        print(footer)
     defs = 0
     def save(t):
         nonlocal defs
@@ -71,21 +79,40 @@ def generate(p, k, cutoff):
             if len(t)>800: t=save(t)
             t = f'(put {xs} {t})'
         return save(t) if len(t)>400 else t
-    def split(lo,hi,depth):
+    def split(lo, hi, depth):
+        mid = (lo+hi)//2
+        low = bs[lo-1] if lo else 1
         if depth == 0:
-            t = save(build(lo,hi,[row for row in spans if row[0]<hi and row[1]>lo]))
-            proof = "by decide +kernel"
-        else:
-            mid=(lo+hi)//2
-            l = split(lo,mid,depth-1)
-            r = split(mid,hi,depth-1)
-            t=save(f'(cut {bs[mid-1]} {l} {r})')
-            proof = f'combine (by decide) ok{l} (by decide +kernel) ok{r}'
-        print(f'theorem ok{t} : check slot {k} {d} {t} {bs[lo-1] if lo else 1} 0 0 {lo} = true := {proof}')
+            mod = f'{name}Part{len(shards):02}'
+            shards.append(mod)
+            with open(mod+'.lean','w') as out, redirect_stdout(out):
+                print('import '+name+'Slot')
+                print(header)
+                t = save(build(lo,hi,[row for row in spans if row[0]<hi and row[1]>lo]))
+                print(f'theorem ok{t} : check slot {k} {d} {t} {low} 0 0 {lo} = true := by decide +kernel')
+                print(f'theorem len{t} : size {t} = {hi-lo-1} := by decide +kernel')
+                w = sum(10**10//b for b in bs[lo:hi-1])
+                print(f'theorem pts{t} : score {t} = {w} := by decide +kernel')
+                print(footer)
+            return t
+        l = split(lo, mid, depth-1)
+        r = split(mid, hi, depth-1)
+        t = save(f'(cut {bs[mid-1]} {l} {r})')
+        print(f'theorem ok{t} : check slot {k} {d} {t} {low} 0 0 {lo} = true :=')
+        print(f'  combine (by decide) ok{l} (by rw [len{l}]) ok{r}')
+        print(f'theorem len{t} : size {t} = {hi-lo-1} := by rw [{t}, size, len{l}, len{r}]')
+        w = sum(10**10//b for b in bs[lo:hi-1])
+        print(f'theorem pts{t} : score {t} = {w} := by rw [{t}, score, pts{l}, pts{r}]')
         return t
-    t = split(0,n+1,4 if n>3000 else 3)
+
+    depth = 4
+    assert n+1 >= 2**depth
+    for j in range(2**depth):
+        print(f'import {name}Part{j:02}')
+    print(header)
+    t = split(0,n+1,depth)
     print(f'theorem checked : check slot {k} {d} {t} 1 0 0 0 = true := ok{t}')
-    print(f'theorem value : score {t} = {val} := by decide +kernel')
+    print(f'theorem value : score {t} = {val} := pts{t}')
     print('#print axioms checked')
     m = 1
     print('theorem phi1 : Nat.totient 1 = 1 := Nat.totient_one')

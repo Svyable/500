@@ -1,4 +1,5 @@
-// Untrusted generator for the P-smooth prefixes. Emits the same path format as match.cpp.
+// Untrusted search for clique packings on smooth prefixes. Each output line
+// gives a threshold, then zero-delimited replacement groups (id, vertices).
 #include <algorithm>
 #include <cstdlib>
 #include <iostream>
@@ -9,7 +10,7 @@ int main(int argc,char**argv) {
   if(argc!=5)return 1;
   ios::sync_with_stdio(false);
   int p=atoi(argv[1]),k=atoi(argv[2]),X=atoi(argv[3]),cap=atoi(argv[4]);
-  if(p<5||p>5000||k<1||k>2||X<10||X>600000000||cap<1)return 1;
+  if(p<5||p>5000||k<1||k>2||X<10||X>100000000||cap<1)return 1;
   vector<int> s{1};
   double D=1;
   for(int i=2;i<=p;i++){
@@ -64,6 +65,8 @@ int main(int argc,char**argv) {
     for(int i=0;i<len[b];i++){
       int a=adj[start[b]+i]; adj[start[a]+len[a]++]=b;
     }
+    // Follow replacements until the displaced vertex can join a whole group.
+    // A path may visit each group at most once.
     q.clear();q.push_back(b);seen[b]=b;
     bool ok=false;
     for(int j=0;j<(int)q.size()&&!ok;j++){
