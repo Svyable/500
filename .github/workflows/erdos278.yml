@@ -43,6 +43,6 @@ jobs:
           cp ../research/erdos-278/{Spectrum,Digit}.lean .
           lake env lean -o Spectrum.olean Spectrum.lean | tee audit.log
           LEAN_PATH=. lake env lean Digit.lean | tee -a audit.log
-          for name in Erdos278.histogram Erdos278.erdos_278.parts.i; do
+          for name in Erdos278.histogram Erdos278.erdos_278.parts.i Erdos278.Digit.dominance Erdos278.Digit.mixture_iff Erdos278.Digit.universal_iff Erdos278.Digit.maximum; do
             grep -Fx "'$name' depends on axioms: [propext, Classical.choice, Quot.sound]" audit.log
           done

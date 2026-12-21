@@ -121,7 +121,7 @@ theorem refine_digit (n : ι → ℕ) (B : β → ι → Prop) (c : ι → Fin p
     (hmin e (mem_filter.mpr ⟨mem_univ _, Subset.trans he hdc⟩))).symm.subset
 
 lemma row_le (n : ι → ℕ) (B : β → ι → Prop) {c d : ι → Fin p}
-    (h : edges p n B d ⊆ edges p n B c) (b : β) (P : ι → Prop) :
+    (h : edges p n B d ⊆ edges p n B c) (b : β) (P : ι → Prop) [DecidablePred P] :
     (∑ r : Fin p, if ∃ i, split p n B c (b,r) i ∧ P i then 1 else 0 : ℕ) ≤
     (∑ r : Fin p, if ∃ i, split p n B d (b,r) i ∧ P i then 1 else 0 : ℕ) := by
   let S := univ.filter fun i => B b i ∧ P i
@@ -193,6 +193,7 @@ def solve (ps : List ℕ) (n : ι → ℕ) {γ : Type} [Fintype γ] (B : γ → 
   | [] => ∑ b, if ∃ i, B b i then 1 else 0
   | p :: qs => (options p n B).sup fun c => solve qs (lower p n) (split p n B c)
 
+omit [Fintype ι] in
 lemma lower_dvd (hp : p.Prime) (n : ι → ℕ) (hd : ∀ i, n i ∣ p * L) :
     ∀ i, lower p n i ∣ L := by
   intro i
@@ -212,7 +213,7 @@ theorem optimal (ps : List ℕ) (prime : ∀ p ∈ ps, Nat.Prime p)
     have e (a : ι → Fin 1) : score 1 n B a = solve [] n B := by
       have hn (i : ι) : n i = 1 := Nat.eq_one_of_dvd_one (hd i)
       simp [score, solve, hn, Nat.ModEq]
-    exact ⟨⟨fun _ => 0, e _⟩, fun a => (e a).le⟩
+    exact ⟨⟨fun _ => (0 : Fin 1), e _⟩, fun a => (e a).le⟩
   | cons p qs ih =>
     rw [List.prod_cons] at eq
     subst L
@@ -266,6 +267,105 @@ theorem structural_max (ps : List ℕ) (prime : ∀ p ∈ ps, Nat.Prime p)
     have hc : coverCount L n b = score L n rootMask w := hv.trans (count_score n w)
     rw [he, hc]
     exact div_le_div_of_nonneg_right (by exact_mod_cast upper w) (by positivity)
+
+
+/-- The payoff of a single digit against a row and an arbitrary residual hit mask. -/
+def gain (p : ℕ) (n : ι → ℕ) (B : β → ι → Prop) (u : ι → Fin p)
+    (b : β) (P : ι → Prop) : ℕ :=
+  ∑ r : Fin p, if ∃ i, split p n B u (b,r) i ∧ P i then 1 else 0
+
+lemma pair_gain (n : ι → ℕ) (B : β → ι → Prop) (u : ι → Fin p)
+    {b : β} {i j : ι} (hi : B b i) (hj : B b j) (pi : p ∣ n i) (pj : p ∣ n j) :
+    gain p n B u b (fun k => k = i ∨ k = j) = if u i = u j then 1 else 2 := by
+  have e (r : Fin p) : (∃ k, split p n B u (b,r) k ∧ (k = i ∨ k = j)) ↔
+      r ∈ ({u i, u j} : Finset (Fin p)) := by
+    simp only [mem_insert, mem_singleton]
+    constructor
+    · rintro ⟨k, ⟨_, h⟩, rfl | rfl⟩
+      · exact Or.inl (h pi).symm
+      · exact Or.inr (h pj).symm
+    · rintro (rfl | rfl)
+      · exact ⟨i, ⟨hi, fun _ => rfl⟩, Or.inl rfl⟩
+      · exact ⟨j, ⟨hj, fun _ => rfl⟩, Or.inr rfl⟩
+  unfold gain
+  simp_rw [e]
+  rw [← sum_filter, sum_const, smul_eq_mul, mul_one]
+  by_cases h : u i = u j <;> simp [h]
+
+/-- For one digit, convex domination over all live row tests collapses to
+pure domination by every positive-weight member. Pair tests force this. -/
+theorem mixture_iff (n : ι → ℕ) (B : β → ι → Prop) (c : ι → Fin p)
+    (w : (ι → Fin p) → ℝ) (hw : ∀ d, 0 ≤ w d) (mass : ∑ d, w d = 1) :
+    (∀ b P, (gain p n B c b P : ℝ) ≤ ∑ d, w d * gain p n B d b P) ↔
+    ∀ d, 0 < w d → edges p n B d ⊆ edges p n B c := by
+  constructor
+  · intro h d hd
+    rintro ⟨i,j⟩ he
+    obtain ⟨_, hij, pi, pj, ⟨b, hi, hj⟩, eq⟩ := mem_filter.mp he
+    refine mem_filter.mpr ⟨mem_univ _, hij, pi, pj, ⟨b, hi, hj⟩, ?_⟩
+    change c i = c j
+    change d i = d j at eq
+    by_contra ne
+    specialize h b (fun k => k = i ∨ k = j)
+    simp_rw [pair_gain n B _ hi hj pi pj] at h
+    rw [if_neg ne] at h
+    have strict : (∑ u, w u * (↑(if u i = u j then 1 else 2 : ℕ) : ℝ)) <
+        ∑ u, w u * 2 := by
+      apply sum_lt_sum
+      · intro u _
+        apply mul_le_mul_of_nonneg_left _ (hw u)
+        split <;> norm_num
+      · exact ⟨d, mem_univ _, by rw [if_pos eq]; norm_num; linarith⟩
+    rw [← sum_mul, mass] at strict
+    exact (not_lt_of_ge h) (by simpa using strict)
+  · intro h b P
+    calc
+      _ = ∑ d, w d * (gain p n B c b P : ℝ) := by rw [← sum_mul, mass, one_mul]
+      _ ≤ _ := by
+        apply sum_le_sum
+        intro d _
+        rcases (hw d).eq_or_lt with he | he
+        · rw [← he, zero_mul, zero_mul]
+        exact mul_le_mul_of_nonneg_left (Nat.cast_le.mpr (row_le n B (h d he) b P)) (hw d)
+
+/-- A digit can be fixed before seeing any residual mask exactly when the
+graph of co-occurring active indices admits a proper p-coloring. -/
+theorem universal_iff (hp : p.Prime) (n : ι → ℕ) (B : β → ι → Prop) (c : ι → Fin p) :
+    (∀ (u : ι → Fin p) b P, gain p n B u b P ≤ gain p n B c b P) ↔
+    edges p n B c = ∅ := by
+  constructor
+  · intro h
+    apply eq_empty_iff_forall_notMem.mpr
+    rintro ⟨i,j⟩ he
+    obtain ⟨_, hij, pi, pj, ⟨b, hi, hj⟩, eq⟩ := mem_filter.mp he
+    change i ≠ j at hij
+    change c i = c j at eq
+    let u : ι → Fin p := fun k => if k = j then ⟨1, hp.one_lt⟩ else ⟨0, hp.pos⟩
+    have ne : u i ≠ u j := by simp [u, hij, Fin.ext_iff]
+    specialize h u b (fun k => k = i ∨ k = j)
+    rw [pair_gain n B u hi hj pi pj, pair_gain n B c hi hj pi pj, if_neg ne, if_pos eq] at h
+    omega
+  · intro e u b P
+    exact row_le n B (c := u) (d := c) (by rw [e]; exact empty_subset _) b P
+
+/-- Only positivity is required. Any order of the period's prime factors works. -/
+theorem maximum (A : Finset ℕ) (hA : ∀ i ∈ A, 0 < i) :
+    let L := (univ : Finset ↥A).lcm Subtype.val
+    IsGreatest {δ : ℝ | ∃ a : ↥A → ℤ,
+      HasNatDensity {x : ℕ | Covered (fun n : ↥A => n.val) a x} δ}
+      ((solve L.primeFactorsList (fun n : ↥A => n.val) rootMask : ℝ) / L) := by
+  let L := (univ : Finset ↥A).lcm Subtype.val
+  have hL : L ≠ 0 := by
+    intro h
+    obtain ⟨i, _, hi⟩ := Finset.lcm_eq_zero_iff.mp h
+    exact (hA i i.property).ne' hi
+  exact structural_max L.primeFactorsList (fun _ hp => Nat.prime_of_mem_primeFactorsList hp)
+    (Nat.pos_of_ne_zero hL) (Nat.prod_primeFactorsList hL) (fun n : ↥A => n.val)
+    (fun i => Finset.dvd_lcm (mem_univ i))
+
+#print axioms mixture_iff
+#print axioms universal_iff
+#print axioms maximum
 
 #print axioms dominance
 #print axioms structural_max
