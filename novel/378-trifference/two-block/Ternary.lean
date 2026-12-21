@@ -116,10 +116,11 @@ private theorem account [Fintype A] (h : Separates s a b c) (f : Faithful s a b 
       omega
     · rw [not_nonempty_iff_eq_empty.mp e, card_empty, mul_zero, zero_add]
       exact local_cap h f hs r
+  have count (T : Finset W) : (∑ r : A, (T.filter fun x => a x = r).card) = T.card := by
+    simpa using (sum_card_fiberwise_eq_card_filter T (univ : Finset A) a)
   have total := sum_le_sum (s := (univ : Finset A)) (fun r _ => key r)
   constructor
-  · rw [sum_add_distrib, ← mul_sum, sum_card_fiberwise_eq_card_filter,
-      sum_card_fiberwise_eq_card_filter] at total
+  · rw [sum_add_distrib, ← mul_sum, count U, count V] at total
     simpa [U, V, Nat.mul_comm] using total
   intro tight z hz sh
   have no : (U.filter fun x => a x = a z) = ∅ := by
@@ -138,8 +139,7 @@ private theorem account [Fintype A] (h : Separates s a b c) (f : Faithful s a b 
     refine ⟨a z, mem_univ _, ?_⟩
     rw [no, card_empty, mul_zero, zero_add]
     exact lt_of_not_ge bad
-  rw [sum_add_distrib, ← mul_sum, sum_card_fiberwise_eq_card_filter,
-    sum_card_fiberwise_eq_card_filter] at lt
+  rw [sum_add_distrib, ← mul_sum, count U, count V] at lt
   have contra : 2 * (leaves s a).card + (core s a b).card < 2 * Fintype.card A := by
     simpa [U, V, Nat.mul_comm] using lt
   exact contra.ne tight
@@ -234,7 +234,7 @@ theorem unequal_cap [Fintype A] [Fintype B] (h : Separates s a b c)
       by_cases ty : t = y
       · exact mem_union_right _ (ty.symm ▸ Y)
       have ct := same t ht tx ty
-      have sep := h x xs z zs t ht (nz x X) tx.symm (by
+      have sep := h x xs z zs t ht (nz x X) (Ne.symm tx) (by
         intro e
         subst t
         exact zb sh)
@@ -284,7 +284,8 @@ theorem sharp (m n : ℕ) :
     Separates s row col ink ∧ Faithful s row col ink ∧
     s.card + 1 = Fintype.card (Option (Fin m)) + Fintype.card (Option (Option (Fin n))) := by
   refine ⟨stars, stars_faithful, ?_⟩
-  simp [Index, Fintype.card_sum, Fintype.card_option] <;> omega
+  simp [Index, Fintype.card_sum, Fintype.card_option]
+  omega
 
 #print axioms unequal_cap
 #print axioms stars
