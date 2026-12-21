@@ -1,0 +1,33 @@
+name: Verify trifference cycle core
+on:
+  push:
+    branches: [research/trifference-extremizer-census]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify exact head and audit cycle declarations
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          pin=leanprover/lean4:v4.36.0
+          w=$(mktemp -d)
+          cp novel/378-trifference/two-block/CycleCore.lean "$w"
+          cd "$w"
+          export LEAN_PATH="$w"
+          elan run "$pin" lean -DwarningAsError=true -o CycleCore.olean CycleCore.lean | tee audit.log
+          for decl in separates_iff_rainbow_paths rainbow_window_forces_period_three cycle_length_dvd_three; do
+            grep -F "'TriffCycleCore.$decl' " audit.log | grep -Eq '(does not depend on any axioms|depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\])$'
+          done
+          elan run "$pin" leanchecker --fresh CycleCore
