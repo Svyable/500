@@ -455,3 +455,63 @@ theorem worlds_weight : weight worlds = 6140277964800 := by
 
 #print axioms worlds_weight
 end MatchingBridge
+
+namespace MatchingBridge
+open Matching
+
+private theorem mem_inserts_erase {x : Nat} {xs : List Nat} (h : x ∈ xs) :
+    xs ∈ MatchingSpec.inserts x (xs.erase x) := by
+  induction xs with
+  | nil => simp at h
+  | cons y ys ih =>
+    by_cases e : y = x
+    · subst y
+      rw [List.erase_cons_head]
+      cases ys <;> simp [MatchingSpec.inserts]
+    · have mem : x ∈ ys := (List.mem_cons.mp h).resolve_left (Ne.symm e)
+      rw [List.erase_cons_tail (by simpa using e)]
+      exact List.mem_cons_of_mem _ (List.mem_map.mpr ⟨ys, ih mem, rfl⟩)
+
+theorem mem_orders_of_perm {rows orig : List Nat} (h : rows.Perm orig) :
+    rows ∈ MatchingSpec.orders orig := by
+  induction orig generalizing rows with
+  | nil => have e := h.symm.nil_eq; simp [e, MatchingSpec.orders]
+  | cons x xs ih =>
+    have mem : x ∈ rows := h.mem_iff.mpr (by simp)
+    have tails : (rows.erase x).Perm xs := by simpa using h.erase x
+    exact List.mem_flatMap.mpr ⟨rows.erase x, ih tails, mem_inserts_erase mem⟩
+
+/-- A concrete completed trace lies in the original prior if its whole row list
+is a permutation of the rows of an actual graph with admissible offline labels. -/
+theorem world_mem_of_relabel {g : Nat × List Nat} {labels rows : List Nat}
+    (mg : g ∈ MatchingSpec.instances) (ml : labels.Perm [1,2,4,8,16,32,64,128])
+    (mr : rows.Perm (g.2.map (MatchingSpec.rename labels))) : (g.1, rows) ∈ worlds := by
+  exact List.mem_flatMap.mpr ⟨g, mg, List.mem_flatMap.mpr ⟨labels, mem_orders_of_perm ml,
+    List.mem_map.mpr ⟨rows, mem_orders_of_perm mr, rfl⟩⟩⟩
+
+private theorem exists_complement_of_nodup_subset {α : Type} [DecidableEq α]
+    {xs ys : List α} (hs : xs.Nodup) (sub : ∀ x ∈ xs, x ∈ ys) :
+    ∃ rest, ys.Perm (xs ++ rest) := by
+  induction xs generalizing ys with
+  | nil => exact ⟨ys, List.Perm.refl _⟩
+  | cons x xs ih =>
+    obtain ⟨hnot, hxs⟩ := List.nodup_cons.mp hs
+    have hx := sub x (by simp)
+    obtain ⟨rest, hr⟩ := ih hxs (ys := ys.erase x) (fun y hy =>
+      (List.mem_erase_of_ne (fun e : y = x => hnot (e ▸ hy))).mpr
+        (sub y (List.mem_cons_of_mem _ hy)))
+    exact ⟨rest, (List.perm_cons_erase hx).trans (hr.cons x)⟩
+
+/-- Only distinct complete paths and their individual valid-world witnesses are
+needed for the saturation criterion. Multiplicities in the original world list
+are permitted; the cover uses at most one occurrence of each reported path. -/
+theorem policy_claim_of_distinct_saturated_paths {g : Game} {xs : List Path}
+    (h : Covers g [] xs) (distinct : xs.Nodup) (sub : ∀ x ∈ xs, x ∈ worlds)
+    (saturated : weight xs = 6140277964800) (bound : value g ≤ 39929274737248) :
+    MatchingSpec.Claim := by
+  obtain ⟨rest, hr⟩ := exists_complement_of_nodup_subset distinct sub
+  exact policy_claim_of_saturated_cover h hr (saturated.trans worlds_weight.symm) bound
+
+#print axioms world_mem_of_relabel
+#print axioms policy_claim_of_distinct_saturated_paths
+end MatchingBridge
