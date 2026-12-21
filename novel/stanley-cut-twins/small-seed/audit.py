@@ -63,3 +63,41 @@ assert set(g[0]) == set(h[0]) == {(42,)}
 assert {tuple(sorted(x)) for x in (aa,bb)}.isdisjoint({tuple(sorted(ab))})
 print("42 vertices: all multiplicities agree through 6 cuts; grade 7 differs.")
 print("Seed direct check: all 56 cut sets through grade 2 on each tree agree as decks.")
+
+# Mixed 11+6 seeds: arbitrary root identification is concatenation of children.
+C = (L, L, ((L,),))
+D = ((L,), (L, L))
+assert rooted(C, 2)[:2] == rooted(D, 2)[:2]
+assert rooted(C, 2)[2] != rooted(D, 2)[2]
+g, h = bridge(A+C, B+D, 6), bridge(A+D, B+C, 6)
+assert g[:6] == h[:6] and set(g[0]) == {(32,)}
+assert sum(sum(row.values()) for row in g[:6]) == 206368
+assert sum(g[6].values()) == sum(h[6].values()) == 736281
+assert sum(g[6][p] != h[6][p] for p in g[6].keys() | h[6].keys()) == 29
+assert (g[6][(1,1,2,3,3,6,16)], h[6][(1,1,2,3,3,6,16)]) == (94, 93)
+
+
+def degree_six_signature(left, right):
+    adj = [[], []]
+
+    def join(u, v):
+        adj[u].append(v)
+        adj[v].append(u)
+
+    def attach(root, children):
+        for child in children:
+            v = len(adj)
+            adj.append([])
+            join(root, v)
+            attach(v, child)
+
+    join(0, 1)
+    attach(0, left)
+    attach(1, right)
+    return [sum(len(adj[v]) == 5 for v in nbrs)
+            for nbrs in adj if len(nbrs) == 6]
+
+
+assert degree_six_signature(A+C, B+D) == [2]
+assert degree_six_signature(A+D, B+C) == [1]
+print("32 vertices: all multiplicities agree through 5 cuts; grade 6 differs.")
