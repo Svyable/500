@@ -25,7 +25,7 @@ theorem twinBalance (h : Nat) (hh : 3≤h) : Balanced (twins h) := by
       (d.val+1≤2*h ∧ b=a+(d.val+1)) ∨
       (2*h<d.val+1 ∧ a+2*h=b+(d.val+1)) := by
     simp only [twins]
-    (repeat' split) <;> omega
+    (repeat' split) <;> simp only <;> omega
   constructor
   · intro d e
     have := signed d

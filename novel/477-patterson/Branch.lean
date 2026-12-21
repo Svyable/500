@@ -22,19 +22,19 @@ theorem localCriterion (m : Nat) (hm : 5≤m) :
     have top := h m (by omega) (by omega)
     have cases' : x=m ∨ y=m := by
       rcases top with e|e|⟨a,ha,_,_,_,e⟩ <;> omega
+    clear top
     rcases cases' with hxm|hym
     · subst m
-      have p := h (x-y) (by omega) (by omega)
-      have q := h (x-z) (by omega) (by omega)
       have u : x-y=y ∨ x-y=y-z+(z-y) := by
-        rcases p with e|e|⟨a,ha,_,_,ne,e⟩ <;> omega
+        rcases h (x-y) (by omega) (by omega) with e|e|⟨a,ha,_,_,ne,e⟩ <;> omega
       have v : x-z=y ∨ x-z=y-z+(z-y) := by
-        rcases q with e|e|⟨a,ha,_,_,ne,e⟩ <;> omega
+        rcases h (x-z) (by omega) (by omega) with e|e|⟨a,ha,_,_,ne,e⟩ <;> omega
       omega
     · subst m
       have p := h (y-1) (by omega) (by omega)
       have u : x=y-1 ∨ z=1 := by
         rcases p with e|e|⟨a,ha,_,_,_,e⟩ <;> omega
+      clear p
       have v : y-2≤x := by
         by_cases b : x=y-1
         · omega
