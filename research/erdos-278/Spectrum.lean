@@ -146,12 +146,125 @@ theorem hasNatDensity_covered {L : ℕ} (hL : 0 < L) (n : ι → ℕ) (hn : ∀ 
 
 end CongruenceCovering
 
-#check Finset.prod_add
-#check Fintype.prod_sum
-#check Finset.prod_ite_zero
-#check Polynomial.coeff_sum
-#check Polynomial.coeff_X_pow
-#check Finset.prod_ite
-#check Finset.prod_filter
-#check Finset.card_filter_add_card_filter_not
-#check Polynomial.le_natDegree_of_ne_zero
+namespace Erdos278
+open CongruenceCovering Polynomial Finset
+open scoped Classical
+noncomputable section
+
+variable {ι : Type*} [Fintype ι] (n : ι → ℕ)
+
+def liftResidues (a : ∀ i, Fin (n i)) : ι → ℤ := fun i => (a i).val
+
+/-- One local sum per modulus. Each summand tests whether that residue misses S. -/
+def misses (S : Finset ℕ) (m : ℕ) (r : Fin m) : ℤ[X] :=
+  if ∀ x ∈ S, ¬ (x : ℤ) ≡ (r.val : ℤ) [ZMOD m] then 1 else 0
+
+/-- Subset formula. The only residue loops are over one modulus at a time. -/
+def spectrum (L : ℕ) : ℤ[X] :=
+  ∑ S ∈ (range L).powerset,
+    (∏ i, ∑ r : Fin (n i), misses S (n i) r) *
+      (1 - X) ^ S.card * X ^ ((range L) \ S).card
+
+lemma avoid (S : Finset ℕ) (a : ∀ i, Fin (n i)) :
+    (∏ i, misses S (n i) (a i)) =
+      if ∀ x ∈ S, ¬ Covered n (liftResidues n a) x then 1 else 0 := by
+  unfold misses
+  rw [Fintype.prod_boole]
+  simp only [Covered, liftResidues, not_exists]
+  congr 1
+  exact propext ⟨fun h x hx i => h i x hx, fun h i x hx => h x hx i⟩
+
+lemma single (L : ℕ) (a : ∀ i, Fin (n i)) :
+    (∑ S ∈ (range L).powerset, (∏ i, misses S (n i) (a i)) *
+      (1 - X) ^ S.card * X ^ ((range L) \ S).card) =
+    X ^ coverCount L n (liftResidues n a) := by
+  let p := fun x : ℕ => Covered n (liftResidues n a) x
+  let f := fun x => if ¬ p x then (1 - X : ℤ[X]) else 0
+  calc
+    _ = ∏ x ∈ range L, (f x + X) := by
+      rw [Finset.prod_add f (fun _ => X)]
+      refine sum_congr rfl fun S _ => ?_
+      rw [avoid]
+      change (if ∀ x ∈ S, ¬ p x then (1 : ℤ[X]) else 0) * _ * _ = _
+      unfold f
+      rw [Finset.prod_ite_zero, prod_const, prod_const]
+      split <;> simp
+    _ = ∏ x ∈ range L, (if p x then X else 1) := by
+      refine prod_congr rfl fun x _ => ?_
+      by_cases h : p x <;> simp [f, h]
+    _ = _ := by rw [← prod_filter, prod_const]; rfl
+
+theorem spectrum_eq (L : ℕ) :
+    spectrum n L = ∑ a : ∀ i, Fin (n i), (X : ℤ[X]) ^ coverCount L n (liftResidues n a) := by
+  unfold spectrum
+  simp_rw [Fintype.prod_sum, sum_mul]
+  rw [sum_comm]
+  exact sum_congr rfl fun a _ => single n L a
+
+theorem histogram (L k : ℕ) :
+    (spectrum n L).coeff k =
+      ((univ.filter (fun a : ∀ i, Fin (n i) => k = coverCount L n (liftResidues n a))).card : ℤ) := by
+  rw [spectrum_eq, finsetSum_coeff]
+  simp only [coeff_X_pow, ← sum_filter, sum_const, nsmul_eq_mul, mul_one]
+
+lemma occurs (L k : ℕ) :
+    (spectrum n L).coeff k ≠ 0 ↔ ∃ a : ∀ i, Fin (n i), k = coverCount L n (liftResidues n a) := by
+  rw [histogram, Nat.cast_ne_zero, ← Nat.pos_iff_ne_zero, card_pos]
+  simp [Finset.Nonempty]
+
+lemma normalize (hn : ∀ i, 0 < n i) (L : ℕ) (b : ι → ℤ) :
+    ∃ a : ∀ i, Fin (n i), coverCount L n b = coverCount L n (liftResidues n a) := by
+  have hp (i : ι) : (0 : ℤ) < n i := by exact_mod_cast hn i
+  let a : ∀ i, Fin (n i) := fun i =>
+    ⟨(b i % (n i : ℤ)).toNat, by
+      have := Int.emod_lt_of_pos (b i) (hp i)
+      have := hn i
+      omega⟩
+  have ha (i : ι) : b i ≡ liftResidues n a i [ZMOD n i] := by
+    change b i % (n i : ℤ) = ((b i % (n i : ℤ)).toNat : ℤ) % (n i : ℤ)
+    rw [Int.toNat_of_nonneg (Int.emod_nonneg _ (hp i).ne'), Int.emod_emod]
+  refine ⟨a, congrArg Finset.card (filter_congr ?_)⟩
+  intro x _
+  exact exists_congr fun i => ⟨fun h => h.trans (ha i), fun h => h.trans (ha i).symm⟩
+
+theorem greatest (hn : ∀ i, 0 < n i) {L : ℕ} (hL : 0 < L) (hd : ∀ i, n i ∣ L) :
+    IsGreatest {δ : ℝ | ∃ a : ι → ℤ, HasNatDensity {x : ℕ | Covered n a x} δ}
+      ((spectrum n L).natDegree / (L : ℝ)) := by
+  have bound (b : ι → ℤ) : (spectrum n L).coeff (coverCount L n b) ≠ 0 :=
+    (occurs n L _).2 (normalize n hn L b)
+  have hp : spectrum n L ≠ 0 := by
+    intro h
+    exact bound 0 (by rw [h, coeff_zero])
+  obtain ⟨a, ha⟩ := (occurs n L (spectrum n L).natDegree).1
+    (by rw [coeff_natDegree]; exact leadingCoeff_ne_zero.mpr hp)
+  constructor
+  · refine ⟨liftResidues n a, ?_⟩
+    rw [ha]
+    exact hasNatDensity_covered hL n hd _
+  · rintro δ ⟨b, hb⟩
+    have he : δ = (coverCount L n b : ℝ) / L :=
+      tendsto_nhds_unique hb (hasNatDensity_covered hL n hd b)
+    rw [he]
+    exact div_le_div_of_nonneg_right
+      (by exact_mod_cast le_natDegree_of_ne_zero (bound b)) (by positivity)
+
+def erdos_278.parts.i.answer (A : Finset ℕ) : ℝ :=
+  let L := (univ : Finset ↥A).lcm Subtype.val
+  ((spectrum (fun n : ↥A => n.val) L).natDegree : ℝ) / L
+
+theorem erdos_278.parts.i (A : Finset ℕ) (hA : ∀ n ∈ A, 0 < n) :
+    IsGreatest {δ : ℝ | ∃ a : ↥A → ℤ,
+      HasNatDensity {x : ℕ | Covered (fun n : ↥A => n.val) a x} δ}
+      (erdos_278.parts.i.answer A) := by
+  apply greatest (fun n : ↥A => n.val) (fun i => hA i i.property)
+    (L := (univ : Finset ↥A).lcm Subtype.val)
+  · apply Nat.pos_of_ne_zero
+    intro h
+    obtain ⟨i, _, hi⟩ := Finset.lcm_eq_zero_iff.mp h
+    exact (hA i i.property).ne' hi
+  · exact fun i => Finset.dvd_lcm (mem_univ i)
+
+#print axioms histogram
+#print axioms erdos_278.parts.i
+end
+end Erdos278
