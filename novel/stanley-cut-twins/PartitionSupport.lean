@@ -84,7 +84,7 @@ theorem sizeProfile_of_palette (p : Painted t) (h : Valid (cuts p) p)
   rw [List.map_congr_left em]
   simpa only [List.map_map,Function.comp_def] using (roots_colours_perm p h surj).map (fun c => p.colourWord.count c)
 
-private theorem root_paint_valid (m : Mask t) :
+theorem root_paint_valid (m : Mask t) :
     Valid (cutCount m) (fromGraph m (canonicalColour m)) := by
   apply (valid_iff _ _).mpr
   simp only [fromGraph_colour,fromGraph_mask]
