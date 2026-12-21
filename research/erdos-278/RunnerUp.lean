@@ -28,7 +28,7 @@ theorem runner_up_of_masks {A E : Type*} [DecidableEq E]
   obtain ⟨e, he, hmax⟩ := Finset.exists_max_image edges (fun e => score {e}) hne
   obtain ⟨a₀, ha₀⟩ := hempty
   obtain ⟨a₁, ha₁⟩ := hsingle e he
-  refine ⟨e, he, hstrict e he, ⟨a₀, by rw [ha₀]⟩, ⟨a₁, by rw [ha₁]⟩, ?_⟩
+  refine ⟨e, he, hstrict e he, ⟨a₀, congrArg score ha₀⟩, ⟨a₁, congrArg score ha₁⟩, ?_⟩
   intro a
   refine ⟨hanti (Finset.empty_subset _) (hmask a), ?_⟩
   intro h
@@ -55,7 +55,10 @@ theorem gap_of_singleton_losses {A E : Type*} [DecidableEq E]
   obtain ⟨a₁, ha₁⟩ := hsingle e he
   have heq := hloss e he
   have hep := hpos e he
-  refine ⟨e, he, hmin, by omega, ⟨a₀, by rw [ha₀]⟩, ⟨a₁, by rw [ha₁]; omega⟩, ?_⟩
+  refine ⟨e, he, hmin, by omega, ⟨a₀, congrArg score ha₀⟩, ⟨a₁, by
+      change score (mask a₁) = _
+      rw [ha₁]
+      omega⟩, ?_⟩
   intro a
   refine ⟨hanti (Finset.empty_subset _) (hmask a), ?_⟩
   intro h
@@ -67,6 +70,7 @@ theorem gap_of_singleton_losses {A E : Type*} [DecidableEq E]
   have hle := hanti (Finset.singleton_subset_iff.mpr hf) (hmask a)
   have hfe := hloss f hf'
   have hfm := hmin f hf'
+  change score (mask a) ≤ score ∅ - loss e
   omega
 
 /-- One actual 36-point period, not a synthetic overlap mask. -/
