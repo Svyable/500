@@ -44,8 +44,10 @@ with tempfile.TemporaryDirectory() as tmp:
         if mod == "Release":
             rows = re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", result.stdout)
             names = {"CutTwins.Release.fourteen", "CutTwins.Release.thirty",
+                     "CutTwins.Release.thirteen", "CutTwins.Release.seventeen",
+                     "CutTwins.Release.quadratic", "CutTwins.Release.eventual",
                      "CutTwins.Graph.Painted.book_tower"}
-            if len(rows) != 3 or {n for n,_ in rows} != names:
+            if len(rows) != len(names) or {n for n,_ in rows} != names:
                 raise SystemExit("missing target audit")
             for name, ax in rows:
                 if not set(ax.split(", ")) <= {"propext", "Classical.choice", "Quot.sound"}:
