@@ -7,8 +7,8 @@ trap 'rm -rf "$tmp"' EXIT
 cc -std=c99 -O2 Ordered.c -o "$tmp/ordered"
 "$tmp/ordered"
 node compile.mjs > Table.lean
-if grep -En '\b(sorry|admit|native_decide|sorryAx|axiom)\b' Core.lean Game.lean Table.lean Solution.lean PolicyBridge.lean; then exit 1; fi
-for f in Core Game Table Solution PolicyBridge; do
+if grep -En '\b(sorry|admit|native_decide|sorryAx|axiom)\b' Core.lean Game.lean Table.lean Solution.lean PolicyBridge.lean QuotientBridge.lean; then exit 1; fi
+for f in Core Game Table Solution PolicyBridge QuotientBridge; do
   lean -j1 -DwarningAsError=true -o "$f.olean" "$f.lean" | tee "$f.log"
 done
 python3 - <<'PY'
@@ -20,5 +20,14 @@ for _,s in rows:
 bridge = re.findall(r"'MatchingBridge\.(\w+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",open("PolicyBridge.log").read())
 assert {n for n,_ in bridge} == {"pathScore_plays","policy_bound","actual_policy_bound"}, bridge
 for _,s in bridge:
+    assert set(s.replace(' ','').split(',')) <= {'','propext','Classical.choice','Quot.sound'},s
+quotient = re.findall(r"'MatchingBridge\.([\w.]+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",open("QuotientBridge.log").read())
+assert {n for n,_ in quotient} == {
+    "Relabel.play_eq", "Covers.relabel", "Covers.split", "Covers.copies", "Covers.observe",
+    "policy_claim_of_covers", "checked_swap", "rejected_wrong_mask", "table_of_inverse",
+    "swap_computed", "EdgeOK.row_perm", "checked_terminal_edge", "rejected_terminal_edge",
+    "checkEdge_sound",
+}, quotient
+for _,s in quotient:
     assert set(s.replace(' ','').split(',')) <= {'','propext','Classical.choice','Quot.sound'},s
 PY
