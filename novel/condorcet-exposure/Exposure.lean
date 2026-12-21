@@ -458,8 +458,8 @@ theorem give_seat (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2)
     (fun _ => 0) (10*p.length) (by intro e; rw [e] at z; contradiction)
     (by rw [none_sum,z]; omega)
   have h := List.mem_filter.mp hs
-  have u := Bool.and_eq_true.mp h.2
-  exact ⟨s,h.1,of_decide_eq_true u.1,u.2,by omega⟩
+  have u : 0 < weight s ∧ has s c = true := by simpa using h.2
+  exact ⟨s,h.1,u.1,u.2,by omega⟩
 
 private theorem kept (s : Team) (c d : Candidate) (p : List Ballot) (h : has s c = true) :
     sumOn (leads c) p ≤ sumOn (win s d) p := by
@@ -482,7 +482,7 @@ private theorem exposed (s : Team) (c : Candidate) (p : List Ballot) :
         rw [leads,ite_eq_left e]
         omega
       · by_cases b : inside v.1 = true
-        · cases has s v.1 <;> simp [secure,win,leads,e,b]
+        · cases u : has s v.1 <;> simp [secure,win,leads,e,b,u]
         · simp [secure,touch,win,leads,e,b]
     simp only [sumOn]
     omega
@@ -529,7 +529,7 @@ private theorem stack_counts {n : Nat} {p : List Ballot} (base : Stack n p)
     refine ⟨by omega,by omega,?_⟩
     intro c hc hb
     have x := ih.2.2 c hc hb
-    have y := (unit_slack s hs hw c hc hb).trans (orient_bound ho s c).2
+    have y := Nat.le_trans (unit_slack s hs hw c hc hb) (orient_bound ho s c).2
     rw [layer_secure s hs hw] at y
     rw [sum_append]
     omega
