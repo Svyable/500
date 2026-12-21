@@ -125,11 +125,12 @@ private theorem liftEdge (hb : Graceful xs b) (z : b 0=0)
   have link := start xs (u:=u) hd
   cases d with
   | zero =>
+    rw [show depth xs n u 0=0 by simp [depth]]
     change _ = wt (blocks xs.sum n 0 0 g (slot xs b true u)) 0
     rw [first (show 0+1+g 0=0+n by omega)]
     have pay : slot xs b true u+1=edge xs b (u+1) := by
       have t := rangeSlot hb z true hu
-      simp only [slot,Bool.false_eq_true,↓reduceIte] at t ⊢
+      simp only [slot,↓reduceIte] at t ⊢
       omega
     rw [pay]
     by_cases h : begins xs (u+1)=true
@@ -241,5 +242,90 @@ theorem lift (hb : Graceful xs b) (z : b 0=0) (n : Nat) (hn : 0<n) :
     (repeat' split at hh) <;> omega
 
 
+
+def Hub (ys : List Nat) := ∃ f, Graceful ys f ∧ f 0=0
+
+private theorem oldStart (ys : List Nat) (x : Nat) (hx : x≤ys.sum) :
+    begins (ys ++ [1]) x = begins ys x := by
+  induction ys generalizing x with
+  | nil => simp at hx; simp [hx,begins]
+  | cons a ys ih =>
+    simp only [List.cons_append,begins]
+    split
+    · rfl
+    · exact ih _ (by simp only [List.sum_cons] at hx; omega)
+
+private theorem newStart (ys : List Nat) : begins (ys ++ [1]) (ys.sum+1)=true := by
+  induction ys with
+  | nil => rfl
+  | cons a ys ih =>
+    simp only [List.cons_append,List.sum_cons,begins,
+      show ¬a+ys.sum+1≤a by omega,↓reduceIte,show a+ys.sum+1-a=ys.sum+1 by omega]
+    exact ih
+
+theorem leaf (h : Hub xs) : Hub (xs ++ [1]) := by
+  obtain ⟨f,hf,z⟩ := h
+  let g := fun x => if x≤xs.sum then f x else x
+  have old (x : Nat) (hx : x≤xs.sum) : g x=f x := if_pos hx
+  have bound (x : Nat) (hx : x≤xs.sum) : g x≤xs.sum := by
+    rw [old x hx]; exact hf.1 x hx
+  have top : g (xs.sum+1)=xs.sum+1 := if_neg (by omega)
+  have zero : g 0=0 := (old 0 (by omega)).trans z
+  have oe (x : Nat) (hx : x≤xs.sum) : edge (xs ++ [1]) g x=edge xs f x := by
+    rw [edge,oldStart xs x hx,old x hx,old _ (by split <;> omega)]
+    rfl
+  have eb (x : Nat) (hx : x≤xs.sum) : edge (xs ++ [1]) g x≤xs.sum := by
+    have := bound (if begins (xs ++ [1]) x then 0 else x-1) (by split <;> omega)
+    have := bound x hx
+    unfold edge dist; omega
+  have et : edge (xs ++ [1]) g (xs.sum+1)=xs.sum+1 := by
+    simp [edge,newStart,zero,top,dist]
+  refine ⟨g,?_,zero⟩
+  unfold Graceful
+  rw [show (xs ++ [1]).sum=xs.sum+1 by simp]
+  refine ⟨?_,?_,?_⟩
+  · intro x hx
+    rcases Nat.eq_or_lt_of_le hx with rfl | lt
+    · exact top.le
+    · exact Nat.le.step (bound x (by omega))
+  · intro x y hx hy e
+    rcases Nat.eq_or_lt_of_le hx with rfl | lx <;> rcases Nat.eq_or_lt_of_le hy with rfl | ly
+    · rfl
+    · have := bound y (by omega); omega
+    · have := bound x (by omega); omega
+    · rw [old x (by omega),old y (by omega)] at e
+      exact hf.2.1 x y (by omega) (by omega) e
+  · intro x y px py hx hy e
+    rcases Nat.eq_or_lt_of_le hx with rfl | lx <;> rcases Nat.eq_or_lt_of_le hy with rfl | ly
+    · rfl
+    · have := eb y (by omega); omega
+    · have := eb x (by omega); omega
+    · rw [oe x (by omega),oe y (by omega)] at e
+      exact hf.2.2 x y px py (by omega) (by omega) e
+
+theorem layer (h : Hub xs) (k n : Nat) (hn : 0<n) :
+    Hub (scale xs n ++ List.replicate k n) := by
+  have units (p : Nat) : Hub (xs ++ List.replicate p 1) := by
+    induction p with
+    | zero => simpa using h
+    | succ p ih =>
+      rw [List.replicate_succ',← List.append_assoc]
+      exact leaf ih
+  obtain ⟨b,hb,z⟩ := units k
+  unfold Hub
+  simpa [scale] using lift hb z n hn
+
+theorem emptyHub : Hub [] := by
+  refine ⟨id,?_,rfl⟩
+  simp [Graceful]
+
+/-- Arbitrary ratios and multiplicities, with the hub prescribed. -/
+theorem twoLengths (m n p k : Nat) (hm : 0<m) (hn : 0<n) :
+    Hub (List.replicate p (m*n) ++ List.replicate k n) := by
+  have h : Hub (List.replicate p m) := by simpa [scale] using layer emptyHub p m hm
+  simpa [scale] using layer h k n hn
+
+#print axioms layer
+#print axioms twoLengths
 #print axioms lift
 end Patterson.Dilation

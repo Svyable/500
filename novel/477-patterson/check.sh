@@ -23,6 +23,8 @@ import Frontier
 import Tripled
 import Dilation
 #print axioms Patterson.Dilation.lift
+#print axioms Patterson.Dilation.layer
+#print axioms Patterson.Dilation.twoLengths
 #print axioms Patterson.tripleSeam
 #print axioms Patterson.tripledHub
 open Mixed Patterson
