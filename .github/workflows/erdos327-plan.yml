@@ -1,0 +1,58 @@
+name: Kernel replay of Erdős 327 prefix trees
+on:
+  pull_request:
+    paths: ['novel/erdos-327-double-cover/**', '.github/workflows/erdos327-plan.yml']
+permissions:
+  contents: read
+jobs:
+  density:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: d13f23b723b8a846827a245b89c10fc7d3f11612
+          path: source/lean
+          persist-credentials: false
+      - name: Install pinned toolchain
+        run: |
+          set -eo pipefail
+          curl -fsSL https://github.com/leanprover/elan/releases/download/v4.1.2/elan-x86_64-unknown-linux-gnu.tar.gz | tar xz
+          ./elan-init -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          cd source/lean
+          test "$(git rev-parse HEAD)" = "d13f23b723b8a846827a245b89c10fc7d3f11612"
+          ~/.elan/bin/lean --version
+      - name: Restore mathlib
+        working-directory: source/lean
+        run: |
+          lake exe cache get
+          df -h .
+      - name: Verify the tree checker
+        working-directory: source/lean
+        run: |
+          cp ../../novel/erdos-327-double-cover/{Transfer.lean,Plan.lean,Control.lean,fast.cpp,plan.py} .
+          lake env bash -ec '
+            export LEAN_PATH="${LEAN_PATH}:."
+            lean -DwarningAsError=true -o Transfer.olean Transfer.lean
+            lean -DwarningAsError=true -o Plan.olean Plan.lean
+            lean -DwarningAsError=true Control.lean
+          '
+          g++ -O3 -std=c++17 fast.cpp -o fast
+      - name: Prove both bounds by kernel reduction
+        working-directory: source/lean
+        run: |
+          set -eo pipefail
+          ./fast 29 1 60 32 | python3 plan.py 29 1 999999 > Smoke.lean
+          lake env bash -ec 'export LEAN_PATH="${LEAN_PATH}:."; lean -DwarningAsError=true Smoke.lean'
+          for k in 1 2; do
+            p=766139
+            if [ "$k" = 2 ]; then p=761770; fi
+            ./fast 29 "$k" 30000 32 | python3 plan.py 29 "$k" "$p" > Run.lean
+            lake env bash -ec 'export LEAN_PATH="${LEAN_PATH}:."; /usr/bin/time -v lean -j1 -s 65536 -DwarningAsError=true Run.lean' | tee result
+            grep -F "'SmoothTransfer.Run$k.density' depends on axioms: [propext, Classical.choice, Quot.sound]" result
+          done
