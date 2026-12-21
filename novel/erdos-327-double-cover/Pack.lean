@@ -52,6 +52,7 @@ theorem combine {k D lo need mid b : Nat} {l r : Pack}
   exact ⟨⟨hb,hl⟩,hr⟩
 
 open Finset
+open scoped Classical
 
 def keys : Pack → List ℕ
   | done => []
@@ -211,7 +212,7 @@ theorem bound {a : Pack} (h : check idx k D a 1 0 0 0 = true) (hd : 0 < D)
       have eq := Fin.sum_univ_fun_getElem a.keys (fun x => if x ≤ M/m then (1 : ℕ) else 0)
       refine eq.le.trans (le_trans ?_ (card_le_card (filter_subset _ _ :
         avail idx D M m B 0 ⊆ gaps D M m B)))
-      simpa only [zero_add, demand] using hc
+      simpa only [zero_add, demand, avail] using hc
     · have he : (univ.filter fun i => b i ≤ M/m) = ∅ :=
         eq_empty_iff_forall_notMem.mpr fun i hi => ht ((hb i (mem_univ _)).trans_le (mem_filter.mp hi).2)
       rw [he,card_empty]

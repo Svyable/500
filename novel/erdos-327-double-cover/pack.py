@@ -42,7 +42,7 @@ def generate(p, k, cutoff):
     val = sum(10**10//b for b in bs)
     print(k,n,1-phi*val/(d*10**10),file=sys.stderr)
     assert (10**6-cutoff)*(d*10**10) < 10**6*phi*val
-    print('import Pack\nnamespace SmoothTransfer\nnamespace Run%d\nopen Pack\nset_option maxRecDepth 100000\nset_option maxHeartbeats 0' % k)
+    print('import Pack\nnamespace SmoothTransfer\nnamespace Clique%d\nopen Pack\nset_option maxRecDepth 100000\nset_option maxHeartbeats 0' % k)
     print(f'def table : Nat := 0x{offsets:x}')
     print('def slot (x : Nat) := x / 1024 + ((table >>> (16 * (x % 1024))) % 65536)')
     defs = 0
@@ -102,7 +102,7 @@ def generate(p, k, cutoff):
   rw [phi{d}, value]
   decide
 #print axioms density
-end Run{k}
+end Clique{k}
 end SmoothTransfer""")
 
 generate(*map(int,sys.argv[1:]))

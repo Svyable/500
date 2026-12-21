@@ -46,10 +46,10 @@ jobs:
         working-directory: source/lean
         run: |
           set -eo pipefail
-          for k in 2 1; do
-            p=43; x=100000; bound=749930
-            if [ "$k" = 2 ]; then p=29; x=30000; bound=746110; fi
+          for k in 1 2; do
+            p=43; x=100000; bound=749923
+            if [ "$k" = 2 ]; then bound=737265; fi
             ./packs "$p" "$k" "$x" 128 | python3 pack.py "$p" "$k" "$bound" > Run.lean
             lake env bash -ec 'export LEAN_PATH="${LEAN_PATH}:."; /usr/bin/time -v lean -j1 -s 65536 -DwarningAsError=true Run.lean' | tee result
-            grep -F "'SmoothTransfer.Run$k.density' depends on axioms: [propext, Classical.choice, Quot.sound]" result
+            grep -F "'SmoothTransfer.Clique$k.density' depends on axioms: [propext, Classical.choice, Quot.sound]" result
           done
