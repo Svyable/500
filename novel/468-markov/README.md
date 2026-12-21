@@ -535,3 +535,31 @@ Substituting these bounds into (9x−2)mh=m²+h²+9x² and subtracting
 The fourth entries need not be smaller maxima of sorted triples.
 The comparison proves an exclusion interval. Collisions outside that
 interval still require a contradiction or a separate descent.
+
+## Recovering the fourth entry from the two outer coordinates
+
+For a sorted triple (a,b,m), write x=a², A=9x−2, h=3ab−m and
+n=Ah−m. The fourth-order comparison above proves that n determines
+the triple when m is fixed. Also n ≡ m (mod 3). To locate n without
+using b, evaluate
+
+    F(t) = (m+t)² + (9x²−mt) A².
+
+The relation mn=h²+9x² gives the exact factorization
+
+    F(t) = (n−t)(mA²−2m−t−n).
+
+For t ≤ 4m the second factor is positive since A ≥ 7 and n ≤ Am−m.
+Also 0 < n ≤ 5m/2 since 0 < h ≤ m/2 and x ≤ ab ≤ m/2. Thus n+3 ≤ 4m
+for m ≥ 2. For any integer q, the following test is equivalent to n=q
+on sorted triples (`shell_complete`).
+
+* q ≡ m (mod 3) and q+3 ≤ 4m.
+* F(q−3) > 0 and F(q+3) < 0.
+
+Every sorted triple passes exactly one such test. For fixed m and q,
+at most one sorted triple passes (`unique_shell`). The tests apply
+on both sides of the earlier band. For example, (13,1325,51641)
+passes at q=5 and (34,13782649,1405695061) passes at q=13.
+The remaining uniqueness question is whether two different levels
+can both contain a triple at the same maximum.
