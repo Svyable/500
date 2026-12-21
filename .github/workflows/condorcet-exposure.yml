@@ -1,0 +1,25 @@
+name: Top-two exposure
+on:
+  pull_request:
+    paths: ['novel/condorcet-exposure/**', '.github/workflows/condorcet-exposure.yml']
+  push:
+    branches: [research/top-two-exposure]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - run: |
+          set -eo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          cd novel/condorcet-exposure
+          ~/.elan/bin/lean +leanprover/lean4:v4.36.0 Exposure.lean | tee audit.log
+          test "$(grep -c 'depends on axioms' audit.log)" = 7
+          python3 audit.py
+          ! grep -E 'sorryAx|native_decide|ofReduceBool' audit.log

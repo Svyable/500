@@ -1,0 +1,416 @@
+/- Eight candidates. Each ballot lists two distinct leaders.
+   A triple touches 36 of the 56 possible ordered ballot types.
+   Counting dually, each ballot touches exactly 36 triples. -/
+import Init
+namespace TopTwoExposure
+abbrev Candidate := Fin 8
+abbrev Team := Candidate × Candidate × Candidate
+abbrev Ballot := Candidate × Candidate
+
+def teams : List Team := [
+  (0,1,2),
+  (0,1,3),
+  (0,1,4),
+  (0,1,5),
+  (0,1,6),
+  (0,1,7),
+  (0,2,3),
+  (0,2,4),
+  (0,2,5),
+  (0,2,6),
+  (0,2,7),
+  (0,3,4),
+  (0,3,5),
+  (0,3,6),
+  (0,3,7),
+  (0,4,5),
+  (0,4,6),
+  (0,4,7),
+  (0,5,6),
+  (0,5,7),
+  (0,6,7),
+  (1,2,3),
+  (1,2,4),
+  (1,2,5),
+  (1,2,6),
+  (1,2,7),
+  (1,3,4),
+  (1,3,5),
+  (1,3,6),
+  (1,3,7),
+  (1,4,5),
+  (1,4,6),
+  (1,4,7),
+  (1,5,6),
+  (1,5,7),
+  (1,6,7),
+  (2,3,4),
+  (2,3,5),
+  (2,3,6),
+  (2,3,7),
+  (2,4,5),
+  (2,4,6),
+  (2,4,7),
+  (2,5,6),
+  (2,5,7),
+  (2,6,7),
+  (3,4,5),
+  (3,4,6),
+  (3,4,7),
+  (3,5,6),
+  (3,5,7),
+  (3,6,7),
+  (4,5,6),
+  (4,5,7),
+  (4,6,7),
+  (5,6,7)]
+
+def has (s : Team) (x : Candidate) : Bool := x == s.1 || x == s.2.1 || x == s.2.2
+def touch (s : Team) (v : Ballot) : Nat := if has s v.1 || has s v.2 then 1 else 0
+def loss (s : Team) (c : Candidate) (v : Ballot) : Nat :=
+  if v.1 == c && has s v.2 then 1 else 0
+def win (s : Team) (c : Candidate) (v : Ballot) : Nat :=
+  if has s v.1 || (has s v.2 && v.1 != c) then 1 else 0
+
+def sumOn {α : Type} (f : α → Nat) : List α → Nat
+  | [] => 0
+  | x::xs => f x + sumOn f xs
+
+set_option maxHeartbeats 3000000 in
+theorem exposure : ∀ x y : Candidate, x ≠ y →
+    sumOn (fun s => touch s (x,y)) teams = 36 := by decide +kernel
+
+theorem distinct : ∀ s ∈ teams, s.1 < s.2.1 ∧ s.2.1 < s.2.2 := by decide +kernel
+
+theorem split (s : Team) (c : Candidate) (v : Ballot) (h : has s c = false) :
+    win s c v + loss s c v = touch s v := by
+  by_cases e : v.1 = c
+  · simp [win, loss, touch, e, h]
+  · simp [win, loss, touch, e]
+
+theorem plus {α : Type} (f g : α → Nat) (l : List α) :
+    sumOn (fun x => f x + g x) l = sumOn f l + sumOn g l := by
+  induction l with
+  | nil => rfl
+  | cons a l ih => simp only [sumOn, ih]; omega
+
+theorem total (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2) :
+    sumOn (fun s => sumOn (touch s) p) teams = 36*p.length := by
+  induction p with
+  | nil => rfl
+  | cons v p ih =>
+    simp only [sumOn, List.length_cons]
+    rw [plus (fun s => touch s v) (fun s => sumOn (touch s) p),
+      exposure v.1 v.2 (valid v (by simp)), ih (fun w hw => valid w (by simp [hw]))]
+    omega
+
+theorem pick (l : List Team) (f g : Team → Nat) (n : Nat)
+    (hne : l ≠ []) (h : n*l.length + 19*sumOn g l ≤ 19*sumOn f l) :
+    ∃ s ∈ l, n + 19*g s ≤ 19*f s := by
+  induction l with
+  | nil => contradiction
+  | cons s l ih =>
+    simp only [List.length_cons,Nat.mul_succ,sumOn] at h
+    by_cases e : n + 19*g s ≤ 19*f s
+    · exact ⟨s,by simp,e⟩
+    by_cases z : l = []
+    · subst l; simp only [List.length_nil, sumOn,Nat.mul_zero] at h; omega
+    obtain ⟨t,ht,hb⟩ := ih z (by omega)
+    exact ⟨t,by simp [ht],hb⟩
+
+/-- Allows all 56 directed weights and arbitrary cross-block reports. -/
+theorem guarantee (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2)
+    (g : Team → Nat)
+    (cover : ∀ s ∈ teams, ∀ c, has s c = false → sumOn (loss s c) p ≤ g s)
+    (budget : 19*sumOn g teams ≤ 124*p.length) :
+    ∃ s ∈ teams, ∀ c, has s c = false → 10*p.length ≤ 19*sumOn (win s c) p := by
+  have h : 10*p.length*teams.length + 19*sumOn g teams ≤
+      19*sumOn (fun s => sumOn (touch s) p) teams := by
+    rw [total p valid, show teams.length = 56 from rfl]
+    omega
+  obtain ⟨s,hs,hb⟩ := pick teams _ g _ (by decide) h
+  refine ⟨s,hs,?_⟩
+  intro c hc
+  have z := plus (win s c) (loss s c) p
+  rw [show (fun v => win s c v + loss s c v) = touch s from
+    funext (fun v => split s c v hc)] at z
+  have := cover s hs c hc
+  omega
+
+-- Fix a distinguished triple A. No restriction on the two reported leaders.
+def inside (x : Candidate) : Bool := x.val < 3
+
+def weight (s : Team) : Nat :=
+  if !inside s.1 || inside s.2.2 then 0 else if inside s.2.1 then 11 else 4
+
+def secure (s : Team) (v : Ballot) : Nat :=
+  if inside v.1 then (if has s v.1 then 1 else 0) else touch s v
+
+def back (v : Ballot) : Nat := if !inside v.1 && inside v.2 then 1 else 0
+
+set_option maxHeartbeats 6000000 in
+theorem mixed_count : ∀ x y : Candidate, x ≠ y →
+    sumOn (fun s => weight s * secure s (x,y)) teams = 150 + 43*back (x,y) :=
+  by decide +kernel
+
+theorem mixed_total (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2) :
+    sumOn (fun s => weight s * sumOn (secure s) p) teams =
+      150*p.length + 43*sumOn back p := by
+  induction p with
+  | nil => rfl
+  | cons v p ih =>
+    simp only [sumOn,List.length_cons,Nat.mul_add]
+    rw [plus (fun s => weight s * secure s v) (fun s => weight s * sumOn (secure s) p),
+      mixed_count v.1 v.2 (valid v (by simp)), ih (fun w hw => valid w (by simp [hw]))]
+    rw [show back (v.1,v.2) = back v from rfl]
+    omega
+
+private theorem weighted_pick (l : List Team) (f : Team → Nat) (t : Nat)
+    (hp : 0 < sumOn weight l)
+    (h : t * sumOn weight l ≤ 285 * sumOn (fun s => weight s * f s) l) :
+    ∃ s ∈ l, 0 < weight s ∧ t ≤ 285*f s := by
+  induction l with
+  | nil => contradiction
+  | cons s l ih =>
+    simp only [sumOn,Nat.mul_add] at hp h
+    by_cases hw : weight s = 0
+    · simp only [hw,Nat.zero_mul,Nat.mul_zero,Nat.zero_add] at hp h
+      obtain ⟨r,hr,e⟩ := ih hp h
+      exact ⟨r,by simp [hr],e⟩
+    by_cases e : t ≤ 285*f s
+    · exact ⟨s,by simp,by omega,e⟩
+    have u := Nat.mul_lt_mul_of_pos_right (Nat.lt_of_not_ge e) (Nat.pos_of_ne_zero hw)
+    rw [Nat.mul_assoc,Nat.mul_comm (f s)] at u
+    have q : 0 < sumOn weight l := by
+      apply Nat.pos_of_ne_zero
+      intro hq
+      have zero : ∀ a : List Team, sumOn weight a = 0 →
+          sumOn (fun r => weight r * f r) a = 0 := by
+        intro a
+        induction a with
+        | nil => exact fun _ => rfl
+        | cons r a ha =>
+          simp only [sumOn]
+          intro z
+          rw [show weight r = 0 by omega, Nat.zero_mul,ha (by omega)]
+      rw [zero l hq,hq,Nat.mul_zero,Nat.mul_zero] at h
+      omega
+    obtain ⟨r,hr,z⟩ := ih q (by omega)
+    exact ⟨r,by simp [hr],z⟩
+
+theorem secure_le (s : Team) (c : Candidate) (hc : inside c = true) (p : List Ballot) :
+    sumOn (secure s) p ≤ sumOn (win s c) p := by
+  induction p with
+  | nil => exact Nat.le_refl _
+  | cons v p ih =>
+    apply Nat.add_le_add _ ih
+    unfold secure win touch
+    by_cases e : v.1 = c
+    · simp [e,hc]
+    by_cases b : inside v.1 = true
+    · cases has s v.1 <;> simp [b]
+    · simp [b,e]
+
+/-- A single mixed triple beats all A-challengers
+with an explicit bonus for ballots going from B to A. -/
+theorem mixed (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2) :
+    ∃ s ∈ teams, 0 < weight s ∧ ∀ c, inside c = true →
+      150*p.length + 43*sumOn back p ≤ 285*sumOn (win s c) p := by
+  have z : sumOn weight teams = 285 := by decide +kernel
+  obtain ⟨s,hs,hw,h⟩ := weighted_pick teams (fun s => sumOn (secure s) p)
+    (150*p.length + 43*sumOn back p) (by rw [z]; decide)
+    (by rw [mixed_total p valid,z,Nat.mul_comm]; exact Nat.le_refl _)
+  exact ⟨s,hs,hw,fun c hc => Nat.le_trans h (Nat.mul_le_mul_left _ (secure_le s c hc p))⟩
+
+
+private theorem mono_sum (l : List Team) (f g : Team → Nat)
+    (h : ∀ s, f s ≤ g s) : sumOn f l ≤ sumOn g l := by
+  induction l with
+  | nil => exact Nat.le_refl _
+  | cons s l ih => exact Nat.add_le_add (h s) ih
+
+/-- A B-challenger may cause a shortfall relative to the secure count.
+    Charge only that excess, and pool it across the mixed committees. -/
+theorem score_bound (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2)
+    (g : Team → Nat)
+    (cover : ∀ s ∈ teams, 0 < weight s → ∀ c, has s c = false → inside c = false →
+        sumOn (secure s) p ≤ sumOn (win s c) p + g s)
+    :
+    ∃ s ∈ teams, 0 < weight s ∧ ∀ c, has s c = false →
+      150*p.length + 43*sumOn back p ≤
+        285*sumOn (win s c) p + sumOn (fun r => weight r * g r) teams := by
+  let f := fun s => sumOn (secure s) p - g s
+  have z : sumOn weight teams = 285 := by decide +kernel
+  have h := mono_sum teams (fun s => weight s * sumOn (secure s) p)
+    (fun s => weight s * f s + weight s * g s) (by
+      intro s
+      rw [← Nat.mul_add]
+      exact Nat.mul_le_mul_left _ (by unfold f; omega))
+  rw [mixed_total p valid,plus (fun s => weight s * f s) (fun s => weight s * g s)] at h
+  obtain ⟨s,hs,hw,t⟩ := weighted_pick teams f
+    (150*p.length + 43*sumOn back p - sumOn (fun r => weight r * g r) teams) (by rw [z]; decide)
+    (by rw [z]; omega)
+  refine ⟨s,hs,hw,?_⟩
+  intro c hc
+  unfold f at t
+  cases e : inside c with
+  | false => have := cover s hs hw c hc e; omega
+  | true => have := secure_le s c e p; omega
+
+theorem pooled (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2)
+    (g : Team → Nat)
+    (cover : ∀ s ∈ teams, 0 < weight s → ∀ c, has s c = false → inside c = false →
+        sumOn (secure s) p ≤ sumOn (win s c) p + g s)
+    (budget : sumOn (fun s => weight s * g s) teams ≤ 43*sumOn back p) :
+    ∃ s ∈ teams, 0 < weight s ∧ ∀ c, has s c = false →
+      10*p.length ≤ 19*sumOn (win s c) p := by
+  obtain ⟨s,hs,hw,h⟩ := score_bound p valid g cover
+  exact ⟨s,hs,hw,fun c hc => by have := h c hc; omega⟩
+
+def candidates : List Candidate := [0,1,2,3,4,5,6,7]
+
+def gap (p : List Ballot) (s : Team) (c : Candidate) : Nat :=
+  if has s c || inside c then 0 else sumOn (secure s) p - sumOn (win s c) p
+
+def biggest (f : Candidate → Nat) : List Candidate → Nat
+  | [] => 0
+  | x::xs => max (f x) (biggest f xs)
+
+private theorem below (f : Candidate → Nat) (c : Candidate)
+    (l : List Candidate) (hc : c ∈ l) : f c ≤ biggest f l := by
+  induction l with
+  | nil => simp at hc
+  | cons x l ih =>
+    rw [biggest]
+    rcases List.mem_cons.mp hc with rfl | h
+    · exact Nat.le_max_left _ _
+    · exact Nat.le_trans (ih h) (Nat.le_max_right _ _)
+
+def charge (p : List Ballot) : Nat :=
+  sumOn (fun s => weight s * biggest (gap p s) candidates) teams
+
+/-- Explicit lower bound with no structural assumption on the profile. -/
+theorem universal (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2) :
+    ∃ s ∈ teams, 0 < weight s ∧ ∀ c, has s c = false →
+      150*p.length + 43*sumOn back p ≤ 285*sumOn (win s c) p + charge p := by
+  apply score_bound p valid (fun s => biggest (gap p s) candidates)
+  intro s _ _ c hc he
+  have h := below (gap p s) c candidates ((show ∀ x : Candidate, x ∈ candidates by decide) c)
+  have t : gap p s c = sumOn (secure s) p - sumOn (win s c) p := by simp [gap,hc,he]
+  rw [t] at h
+  omega
+
+theorem rounded (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2)
+    (h : 285*((10*p.length-1)/19) + charge p < 150*p.length + 43*sumOn back p) :
+    ∃ s ∈ teams, 0 < weight s ∧ ∀ c, has s c = false →
+      10*p.length ≤ 19*sumOn (win s c) p := by
+  obtain ⟨s,hs,hw,t⟩ := universal p valid
+  exact ⟨s,hs,hw,fun c hc => by have := t c hc; omega⟩
+
+def cycle : List Ballot := [(0,1),(1,2),(2,3),(3,4),(4,5),(5,6),(6,7),(7,0)]
+
+set_option maxHeartbeats 8000000 in
+theorem eight_cycle :
+    charge cycle = 68 ∧ 43*sumOn back cycle < charge cycle ∧
+    ∃ s ∈ teams, 0 < weight s ∧ ∀ c, has s c = false →
+      10*cycle.length ≤ 19*sumOn (win s c) cycle := by
+  have h : charge cycle = 68 := by decide +kernel
+  refine ⟨h, by rw [h]; decide, rounded cycle (by decide) ?_⟩
+  rw [h]
+  decide
+
+
+/-! Stability under arbitrary additional reports. Each layer has three
+copies of the directed triangle and one report per unordered B-pair. -/
+def layer : List Ballot :=
+  [(0,1),(1,2),(2,0),(0,1),(1,2),(2,0),(0,1),(1,2),(2,0),
+   (3,4),(3,5),(3,6),(3,7),(4,5),(4,6),(4,7),(5,6),(5,7),(6,7)]
+
+def reverseVote (v : Ballot) : Ballot := (v.2,v.1)
+
+def floorWin (s : Team) (c : Candidate) (v : Ballot) : Nat :=
+  if inside v.1 then win s c v else min (win s c v) (win s c (reverseVote v))
+
+inductive Orient : List Ballot → List Ballot → Prop
+  | nil : Orient [] []
+  | keep {v p q} : Orient p q → Orient (v::p) (v::q)
+  | swap {v : Ballot} {p q} : inside v.1 = false → inside v.2 = false →
+      Orient p q → Orient (v::p) (reverseVote v::q)
+
+private theorem orient_bound {p q : List Ballot} (h : Orient p q)
+    (s : Team) (c : Candidate) :
+    sumOn (secure s) q = sumOn (secure s) p ∧
+    sumOn (floorWin s c) p ≤ sumOn (win s c) q := by
+  induction h with
+  | nil => exact ⟨rfl,Nat.le_refl _⟩
+  | @keep v p q _ ih =>
+    refine ⟨congrArg (Nat.add _) ih.1,Nat.add_le_add ?_ ih.2⟩
+    unfold floorWin
+    split
+    · exact Nat.le_refl _
+    · exact Nat.min_le_left _ _
+  | @swap v p q a b _ ih =>
+    have e : secure s (reverseVote v) = secure s v := by
+      simp [secure, reverseVote, touch, a, b, Bool.or_comm]
+    simp only [sumOn, e, ih.1]
+    refine ⟨True.intro,Nat.add_le_add ?_ ih.2⟩
+    simpa only [floorWin,a,Bool.false_eq_true,ite_false] using
+      (Nat.min_le_right (win s c v) (win s c (reverseVote v)))
+
+set_option maxHeartbeats 8000000 in
+private theorem unit_slack : ∀ s ∈ teams, 0 < weight s → ∀ c : Candidate,
+    has s c = false → inside c = false →
+    sumOn (secure s) layer + 1 ≤ sumOn (floorWin s c) layer := by decide +kernel
+
+inductive Stack : Nat → List Ballot → Prop
+  | nil : Stack 0 []
+  | add {n : Nat} {p q} : Stack n p → Orient layer q → Stack (n+1) (q ++ p)
+
+private theorem sum_append (f : Ballot → Nat) (p q : List Ballot) :
+    sumOn f (p ++ q) = sumOn f p + sumOn f q := by
+  induction p with
+  | nil => simp [sumOn]
+  | cons v p ih => simp [sumOn,ih,Nat.add_assoc]
+
+private theorem secure_card (s : Team) (p : List Ballot) : sumOn (secure s) p ≤ p.length := by
+  induction p with
+  | nil => exact Nat.le_refl _
+  | cons v p ih =>
+    have h : secure s v ≤ 1 := by unfold secure touch; split <;> split <;> decide
+    simp only [sumOn, List.length_cons]
+    omega
+
+/-- Every 19-ballot layer can pay for an arbitrary extra top-two ballot.
+The ten B orientations are independent within and across layers. -/
+theorem robust {n : Nat} {p : List Ballot} (base : Stack n p)
+    (extra : List Ballot) (size : extra.length ≤ n)
+    (valid : ∀ v ∈ p ++ extra, v.1 ≠ v.2) :
+    ∃ s ∈ teams, 0 < weight s ∧ ∀ c, has s c = false →
+      10*(p ++ extra).length ≤ 19*sumOn (win s c) (p ++ extra) := by
+  apply pooled (p ++ extra) valid (fun _ => 0)
+  · intro s hs hw c hc hB
+    have margin : ∀ {m : Nat} {l : List Ballot}, Stack m l →
+        sumOn (secure s) l + m ≤ sumOn (win s c) l := by
+      intro m l h
+      induction h with
+      | nil => exact Nat.le_refl _
+      | add _ ho ih =>
+        have z := orient_bound ho s c
+        have t := unit_slack s hs hw c hc hB
+        rw [sum_append,sum_append]
+        omega
+    have := margin base
+    have := secure_card s extra
+    rw [sum_append,sum_append]
+    omega
+  · change 0 ≤ _
+    exact Nat.zero_le _
+
+end TopTwoExposure
+#print axioms TopTwoExposure.guarantee
+#print axioms TopTwoExposure.mixed
+#print axioms TopTwoExposure.pooled
+#print axioms TopTwoExposure.universal
+#print axioms TopTwoExposure.rounded
+#print axioms TopTwoExposure.eight_cycle
+#print axioms TopTwoExposure.robust
