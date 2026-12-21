@@ -1,12 +1,11 @@
-# Ordinary graph counterexample at 30 cuts
+# Ordinary graph counterexamples at every depth
 
-The seven-vertex-seed tower from #286 gives two nonisomorphic subcubic trees
-on 8,191 vertices with the same restricted U-polynomial through 30 edge
-deletions. This is below the 196,606 vertices predicted at that truncation
-by Conjecture 15 in [Aliste-Prieto, de Mier and Zamora, arXiv:2002.08186](https://arxiv.org/abs/2002.08186).
-The theorem does not determine the true minimum or address Stanley's
-unrestricted conjecture. This formalization uses the seven-vertex seed at 30
-cuts; it does not formalize the sharper determinant proof at 14 cuts.
+At depth d, the two trees have order 8·4^d−1 and equal component-size
+multiplicities for every cut count k with k+2 ≤ 2^(d+1). At depth 3 this
+gives 511 vertices through 14 cuts, below the predicted 766 in Conjecture 15
+of [Aliste-Prieto, de Mier and Zamora](https://arxiv.org/abs/2002.08186).
+At depth 4 it gives 2,047 vertices through 30 cuts. The true minima and
+Stanley's unrestricted conjecture remain separate questions.
 
 ## Why the coefficient transfer works
 
@@ -38,11 +37,15 @@ cuts; it does not formalize the sharper determinant proof at 14 cuts.
 
 ## Lean endpoints
 
+- `CutTwins.Graph.Painted.book_tower` proves the all-depth formula.
+- `CutTwins.Graph.Painted.witness14` bundles the ordinary graph properties
+  and the numerical strict inequality at depth three.
+
 - `CutTwins.Graph.Painted.conjecture15_falsifier`: ordinary connected,
   acyclic, subcubic graphs, exact order, nonisomorphism, and equality of all
   uncoloured component-size partition coefficients through 30 cuts.
 - `CutTwins.Graph.Painted.partitionCoeff_twins`: all tower depths at the
-  cut grades covered by the previously certified recurrence.
+  cut grades covered by the sharpened recurrence.
 - `CutTwins.Graph.Painted.histogram_factorization`: uncolouring identity
   with a strictly positive common assignment count.
 

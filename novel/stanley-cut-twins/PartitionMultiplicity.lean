@@ -466,7 +466,7 @@ theorem histogram_factorization (t : Tree) {u : Tree} {k : Nat} (a : Mask u)
       have hx : x ∈ paletteFiber b k sample := h.symm ▸ List.mem_cons_self
       exact False.elim (e (fibre_forces_profile ha hx))
 
-theorem partitionCoeff_twins (n k : Nat) (h : k < 2^n) (parts : List Nat) :
+theorem partitionCoeff_twins (n k : Nat) (h : k < depth n) (parts : List Nat) :
     partitionCoeff (twins n).1 k parts = partitionCoeff (twins n).2 k parts := by
   by_cases has : ∃ a : Mask (twins n).1, cutCount a = k ∧ (sizeProfile a).Perm parts
   · obtain ⟨a,ha,ep⟩ := has
@@ -502,7 +502,7 @@ theorem witness30_uncoloured :
     8191 < 6 * 2^(30/2) - 2 := by
   refine ⟨witness30_support.1,witness30_support.2.1,witness30_support.2.2.1,?_,by decide⟩
   intro k h parts
-  exact partitionCoeff_twins 5 k (by change k < 32; omega) parts
+  exact partitionCoeff_twins 5 k (by change k < 63; omega) parts
 
 private theorem maximal_on_list (f : α → Nat) (L : List α) (h : L ≠ []) :
     ∃ x ∈ L, ∀ y ∈ L, f y ≤ f x := by
@@ -577,4 +577,39 @@ theorem conjecture15_falsifier :
 #print axioms root_bijection
 #print axioms match_labels
 #print axioms ordinaryMasks_nodup
+end CutTwins.Graph.Painted
+
+
+namespace CutTwins.Graph.Painted
+open CutTwins CutTwins.Graph
+
+/-- The determinant tower read as uncoloured ordinary graph counts. -/
+theorem book_tower (n : Nat) :
+    size (twins n).1 + 1 = 8 * 4^n ∧ size (twins n).2 + 1 = 8 * 4^n ∧
+    ¬ Nonempty (UnrootedIso (twins n).1 (twins n).2) ∧
+    ∀ k, k + 2 ≤ 2^(n+1) → ∀ parts,
+      partitionCoeff (twins n).1 k parts = partitionCoeff (twins n).2 k parts := by
+  refine ⟨(twinsSize n).1,(twinsSize n).2,twins_unrooted_noniso n,?_⟩
+  intro k hk parts
+  have := depth_formula n
+  exact partitionCoeff_twins n k (by omega) parts
+
+theorem witness14 :
+    ∃ a b : Tree, size a = 511 ∧ size b = 511 ∧
+      (∀ x y, Reach (full a) x y) ∧ (∀ x y, Reach (full b) x y) ∧
+      AcyclicByPeeling a ∧ AcyclicByPeeling b ∧
+      (∀ x : V a, (neighbours x).length ≤ 3) ∧
+      (∀ x : V b, (neighbours x).length ≤ 3) ∧
+      ¬ Nonempty (UnrootedIso a b) ∧
+      (∀ k ≤ 14, ∀ parts, partitionCoeff a k parts = partitionCoeff b k parts) ∧
+      511 < 6 * 2^(14/2) - 2 := by
+  obtain ⟨sa,sb,ni,pc⟩ := book_tower 3
+  obtain ⟨ca,aa,da⟩ := ordinary_subcubic_tree (twins 3).1
+  obtain ⟨cb,ab,db⟩ := ordinary_subcubic_tree (twins 3).2
+  refine ⟨(twins 3).1,(twins 3).2,by omega,by omega,ca,cb,aa,ab,da,db,ni,?_,by decide⟩
+  intro k hk parts
+  exact pc k (by change k + 2 ≤ 16; omega) parts
+
+#print axioms book_tower
+#print axioms witness14
 end CutTwins.Graph.Painted

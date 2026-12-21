@@ -1,4 +1,5 @@
 import GraphCuts
+import Sharp
 
 namespace CutTwins.Graph
 open CutTwins
@@ -234,9 +235,9 @@ theorem orientation_size (t : Tree) : orientationFactor t = 2^(size t / 2) := by
     simp only [orientationFactor, il, ir, Nat.pow_one]
     ac_rfl
 
-theorem orderedScore_twins (n m : Nat) (w : Nat → Nat) (c k : Nat) (h : k < 2^n) :
+theorem orderedScore_twins (n m : Nat) (w : Nat → Nat) (c k : Nat) (h : k < depth n) :
     orderedScore m w (twins n).1 c k = orderedScore m w (twins n).2 c k := by
-  have en := twinsNear (m := m) (w := w) n c k h
+  have en := sharpNear (m := m) (w := w) n c k h
   rw [score_ordered, score_ordered] at en
   have eq : orientationFactor (twins n).1 = orientationFactor (twins n).2 := by
     rw [orientation_size, orientation_size]
@@ -697,7 +698,7 @@ theorem deck_ordinary (t : Tree) (m : Nat) (w : Nat → Nat) (k : Nat) :
   rw [score_ordered, enumerate_weight]
 
 /-- Equality of literal graph cut evaluations through the certified depth. -/
-theorem ordinaryDeck_twins (n m : Nat) (w : Nat → Nat) (k : Nat) (h : k < 2^n) :
+theorem ordinaryDeck_twins (n m : Nat) (w : Nat → Nat) (k : Nat) (h : k < depth n) :
     ordinaryDeck (twins n).1 m w k = ordinaryDeck (twins n).2 m w k := by
   simp only [ordinaryDeck, wsum_flatMap, wsum_range, enumerate_weight]
   apply CutTwins.mapSum
@@ -882,7 +883,7 @@ private theorem histogram_read (t : Tree) (m k d : Nat) (sample : List Nat)
 /-- Equality of individual, exact multivariate graph-colouring coefficients,
 not just equality after a weight substitution. The colour histogram may
 reference every colour, including unused colours. -/
-theorem histogramCoeff_twins (n m k : Nat) (sample : List Nat) (h : k < 2^n) :
+theorem histogramCoeff_twins (n m k : Nat) (sample : List Nat) (h : k < depth n) :
     histogramCoeff (twins n).1 m k sample = histogramCoeff (twins n).2 m k sample := by
   let d := max (size (twins n).1) (max (size (twins n).2) sample.length) + 1
   have d1 : size (twins n).1 < d := by dsimp [d]; omega

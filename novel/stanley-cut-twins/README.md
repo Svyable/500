@@ -58,10 +58,13 @@ which proves the theorem.
 
 ## Lean and the weighted interpretation
 
-Twins.lean uses an independent, slightly weaker doubling proof with
-$r=2^d$. Its witness30 gives $8191<196606$ at 30 cuts, sufficient on its
-own to contradict the proposed minimum. The sharper determinant argument
-above is on paper.
+Sharp.lean extends the doubling proof in Twins.lean by one grade.
+At degree $2r$, all convolution splits except $0,r,2r$ cancel termwise.
+The two endpoints contribute the defect of the inner midpoint identity.
+The central term supplies its opposite. The edge-cut terms only involve
+lower grades, so the same cancellation survives applying the edge operator.
+This gives $r'=2r+1$. Control.lean shows that the seed after one round
+already disagrees at grade 3 for a fixed root colour and weights 1 and 2.
 
 For each fixed cut size the formal score counts independent component
 colourings with colours $0,\ldots,M$, where a vertex of colour $i$ has
@@ -81,8 +84,9 @@ must occur, so the $k+1$ components use distinct colours. This coefficient
 is the number of cuts with the indicated unordered sizes times the product
 of the factorials of the size multiplicities, after removing the common
 factor. This proves recovery of every deck coefficient without assuming
-algebraic independence. The translation to ordinary graph decks and the
-centroid argument are on paper.
+algebraic independence. PartitionMultiplicity.lean proves the ordinary graph statement by finite
+radix recovery and cancellation. RootedGraph.lean identifies the root
+by degree. See [ORDINARY.md](ORDINARY.md) for the proof map.
 
 The theorem exponential additionally encodes every length-$l$ binary
 word by a tree on $16(l+2)4^d-1$ vertices with the same weighted scores

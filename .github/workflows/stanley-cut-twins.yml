@@ -24,6 +24,11 @@ jobs:
           out="$(mktemp -d)"
           export LEAN_PATH="$out"
           lean -DwarningAsError=true -o "$out/Twins.olean" Twins.lean | tee proof.log
+          lean -DwarningAsError=true -o "$out/Sharp.olean" Sharp.lean | tee sharp.log
+          lean -DwarningAsError=true Control.lean
+          for name in liftSharp sharpNear depth_formula; do
+            grep -F "'CutTwins.$name' " sharp.log | grep -Eq "depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\]$"
+          done
           lean -DwarningAsError=true -o "$out/GraphCuts.olean" GraphCuts.lean | tee graph.log
           lean -DwarningAsError=true -o "$out/WeightedCuts.olean" WeightedCuts.lean | tee weighted.log
           lean -DwarningAsError=true -o "$out/RootedGraph.olean" RootedGraph.lean | tee rooted.log
@@ -44,7 +49,7 @@ jobs:
           for name in sizeProfile_support_twins witness30_support; do
             grep -F "'CutTwins.Graph.Painted.$name' " support.log | grep -Eq "(does not depend on any axioms|depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\])$"
           done
-          for name in conjecture15_falsifier ordinary_subcubic_tree witness30_uncoloured partitionCoeff_twins histogram_factorization palette_fiber_uniform transport_histogram transport_inverse root_bijection match_labels ordinaryMasks_nodup; do
+          for name in witness14 book_tower conjecture15_falsifier ordinary_subcubic_tree witness30_uncoloured partitionCoeff_twins histogram_factorization palette_fiber_uniform transport_histogram transport_inverse root_bijection match_labels ordinaryMasks_nodup; do
             grep -F "'CutTwins.Graph.Painted.$name' " multiplicity.log | grep -Eq "(does not depend on any axioms|depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\])$"
           done
           python3 audit.py

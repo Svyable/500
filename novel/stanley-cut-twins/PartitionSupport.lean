@@ -130,7 +130,7 @@ private theorem profile_transfer {t u : Tree} (m : Mask t)
 
 /-- Ordinary uncoloured partition support is identical. This is not yet
 multiplicity equality. -/
-theorem sizeProfile_support_twins (n k : Nat) (h : k < 2^n) (parts : List Nat) :
+theorem sizeProfile_support_twins (n k : Nat) (h : k < depth n) (parts : List Nat) :
     (∃ m : Mask (twins n).1, cutCount m = k ∧ (sizeProfile m).Perm parts) ↔
     (∃ m : Mask (twins n).2, cutCount m = k ∧ (sizeProfile m).Perm parts) := by
   constructor
@@ -159,7 +159,7 @@ theorem witness30_support :
     change _ + 1 = 8192 at h
     omega
   · intro k h parts
-    exact sizeProfile_support_twins 5 k (by change k < 32; omega) parts
+    exact sizeProfile_support_twins 5 k (by change k < 63; omega) parts
 
 #print axioms witness30_support
 #print axioms sizeProfile_support_twins
