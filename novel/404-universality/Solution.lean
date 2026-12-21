@@ -86,7 +86,7 @@ theorem expand (hn : 0 < n) (t : Int) : op n u d f t = sum n u f t - f t + f (t+
       have h := ih (by omega)
       unfold op sum at *
       simp only [sm] at *
-      simp only [off,Nat.succ_ne_zero,if_false,Int.add_zero] at *
+      simp only [off,Nat.succ_ne_zero,ite_false,Int.add_zero] at *
       omega
 theorem commute (g h : Nat → Int) (m : Nat) (t : Int) :
     sm (fun i => sm (fun j => f (t+g i+h j)) m) n =
@@ -217,7 +217,7 @@ theorem along (hn : 2 ≤ n) (p : ∀ t, 0 ≤ f t)
     have z (i : Nat) (hi : i<n) : f (t+u*i) = if i=0 then f t else 0 := by
       by_cases e : i=0
       · simp [e]
-      rw [if_neg e]
+      rw [ite_eq_right e]
       have neg : ¬ F (t+u*i) > 0 := fun g => e (uniqS (g:=fun j => F (t+u*j)) (fun _ => non _)
         (mass t) hi (by omega : 0<n) g (by simpa using h))
       have := p (t+u*i)
@@ -228,7 +228,7 @@ theorem along (hn : 2 ≤ n) (p : ∀ t, 0 ≤ f t)
     have single (l : Nat) : sm (fun i => if i=0 then f t else 0) (l+1) = f t := by
       induction l with
       | zero => simp [sm]
-      | succ l ih => rw [sm,ih,if_neg (by omega),Int.add_zero]
+      | succ l ih => rw [sm,ih,ite_eq_right (by omega),Int.add_zero]
     cases n with
     | zero => omega
     | succ k => exact (single k).symm
@@ -270,10 +270,10 @@ theorem force (hn : 2 ≤ n) (p : ∀ t, 0 ≤ f t)
     have h := mass w
     have a := sumBound (u:=u) non (by omega : 0<n) w
     by_cases z : i=0
-    · simp only [z,if_true,Int.natCast_zero,Int.mul_zero,Int.add_zero]
+    · simp only [z,ite_true,Int.natCast_zero,Int.mul_zero,Int.add_zero]
       unfold w at h a
       omega
-    rw [if_neg z]
+    rw [ite_eq_right z]
     have neg : ¬ F (w+u*i) > 0 := fun r => z (uniqS (g:=fun j => F (w+u*j))
       (fun _ => non _) h hi (by omega : 0<n) r (by simpa [w] using g))
     have := non (w+u*i)
@@ -343,7 +343,7 @@ theorem encode (c : Int) (hc : 1 < c) (fs : List (I → Prop)) :
       exact bad ⟨F,List.mem_cons_self,fun i hi => Classical.byContradiction fun z => hn ⟨i,hi,z⟩⟩
     obtain ⟨i,hi,ni⟩ := miss
     have first := h i hi
-    simp only [b,if_neg ni] at first
+    simp only [b,ite_eq_right ni] at first
     have sq : inv f (X*M*M) := by
       have g := (first.mul M).add (big.mul (-a i))
       rwa [show X*(r*a i+M)*M+X*(M*r)* -a i=X*M*M by alg] at g
@@ -358,9 +358,9 @@ theorem encode (c : Int) (hc : 1 < c) (fs : List (I → Prop)) :
       intro j hj
       have g := h j hj
       by_cases hF : F j
-      · simp only [b,if_pos hF,Int.add_zero] at g
+      · simp only [b,ite_eq_left hF,Int.add_zero] at g
         rwa [Int.mul_assoc]
-      simp only [b,if_neg hF] at g
+      simp only [b,ite_eq_right hF] at g
       have q := g.add (left.mul (-1))
       rwa [show X*(r*a j+M)+X*M* -1=X*r*a j by alg] at q
     have g := right.add (left.mul (-c))
@@ -517,7 +517,7 @@ theorem separate {b w : Int} (e : tile n m U V X Y P a z = tile n m U V X Y P b 
   rw [e] at x
   obtain ⟨i,j,hi,hj,eq⟩ := x
   obtain ⟨rfl,rfl⟩ := coords H (by omega : 1<n) (by omega : 1<m) hi hj eq
-  simp only [pt,off,if_neg (by decide : (1:Nat) ≠ 0)] at eq
+  simp only [pt,off,ite_eq_right (by decide : (1:Nat) ≠ 0)] at eq
   have h0 : P*(z-w)=0 := by rw [Int.mul_sub]; omega
   have := H.pp
   rcases Int.mul_eq_zero.mp h0 with d|d <;> omega
@@ -590,8 +590,8 @@ variable (H : Ax n m M L U V X Y P) (hr : 1<r) (rm : r ∣ M)
 include H hr rm
 theorem leastW : Least (W n m M L r) P := by
   have w : W n m M L r U := by
-    have a : p r L U=1 := if_pos ⟨Int.dvd_trans rm H.uM,H.uL⟩
-    have b : q M U=0 := if_neg (takeOne H.hm H.uM)
+    have a : p r L U=1 := ite_eq_left ⟨Int.dvd_trans rm H.uM,H.uL⟩
+    have b : q M U=0 := ite_eq_right (takeOne H.hm H.uM)
     unfold W
     rw [a,b,Int.sub_zero]
     exact ⟨H.u1,H.uB⟩
@@ -626,8 +626,8 @@ theorem leastW : Least (W n m M L r) P := by
       rw [show X+V-1=X-1+V by omega]
       exact Int.dvd_add H.x1 H.vM
     have wx : W n m M L r (X+V) := by
-      have a : p r L (X+V)=0 := if_neg fun z => takeOne hr z.1 (Int.dvd_trans rm h)
-      have b : q M (X+V)=1 := if_pos h
+      have a : p r L (X+V)=0 := ite_eq_right fun z => takeOne hr z.1 (Int.dvd_trans rm h)
+      have b : q M (X+V)=1 := ite_eq_left h
       unfold W
       rw [a,b,Int.sub_zero,show X+V-1=V-1+X by omega]
       exact ⟨Int.dvd_add H.xA H.vA,Int.dvd_add H.v1 H.xB⟩
@@ -694,7 +694,7 @@ theorem positive (ra : r ∣ a) (z : Int) : Tiles (tile n m U V X Y P a z) (W n 
   have ex : ∃ i j, i<n ∧ j<m ∧ R i j ∧ ∀ k l, k<n → l<m → R k l → k=i ∧ l=j := by
     by_cases h : r ∣ t
     · have f (i : Nat) : q M (t+off U D i)=0 := by
-        exact if_neg fun g => takeOne hr (Int.dvd_add h (offD (Int.dvd_trans rm H.uM) (md X ra) i))
+        exact ite_eq_right fun g => takeOne hr (Int.dvd_add h (offD (Int.dvd_trans rm H.uM) (md X ra) i))
           (Int.dvd_trans rm g)
       let j := pick m t 0
       let i := pick n t (p r L (t+off V Y j))
@@ -705,7 +705,7 @@ theorem positive (ra : r ∣ a) (z : Int) : Tiles (tile n m U V X Y P a z) (W n 
       rw [red k l hk hl,f] at e
       exact ⟨e.1.trans (congrArg (fun b => pick n t (p r L (t+off V Y b))) e.2),e.2⟩
     have f (j : Nat) : p r L (t+off V Y j)=0 := by
-      exact if_neg fun e => h ((dadd (Int.dvd_trans rm (offD H.vM H.yM j)) t).mp e.1)
+      exact ite_eq_right fun e => h ((dadd (Int.dvd_trans rm (offD H.vM H.yM j)) t).mp e.1)
     let i := pick n t 0
     let j := pick m t (q M (t+off U D i))
     have hi : i<n := small H.ha _ _
@@ -736,7 +736,7 @@ theorem spans : Span n U V X Y P := by
   obtain ⟨w,hw⟩ := H.ua
   refine ⟨(r%(n:Int)).toNat,r,r,r,w*(r/n),by omega,?_⟩
   rw [Int.toNat_of_nonneg b,← Int.mul_assoc P w,← hw,Int.mul_assoc U (n:Int)]
-  have e := Int.emod_add_ediv r (n:Int)
+  have e := Int.emod_add_mul_ediv r (n:Int)
   have a : U*(r%n)+U*(n*(r/n))=U*r := by rw [← Int.mul_add,e]
   have l := congrArg (fun j : Int => j*r) H.one
   simp only [Int.add_mul,Int.one_mul] at l
@@ -826,7 +826,7 @@ theorem bez (p r : Nat) (hp : Prime p) (hn : ¬p ∣ r) : ∃ a b : Int, p*a+r*b
     · exact g
     let w := z/d
     have eq : z%d=z-d*w := by
-      have k := Int.emod_add_ediv z (d:Int)
+      have k := Int.emod_add_mul_ediv z (d:Int)
       unfold w;omega
     have m := low (z%d).toNat ⟨by omega,s-a*w,t-b*w,by
       rw [Int.toNat_of_nonneg h,eq,e]
