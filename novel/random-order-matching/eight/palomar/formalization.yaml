@@ -1,0 +1,57 @@
+version: "v0.4"
+project:
+  name: "Eight-role random-order matching"
+  description: >-
+    A five-graph prior gives a computer-assisted upper bound below
+    0.812856 on the competitive ratio in random vertex order. The formal
+    portion concerns the compiled observation game only.
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+classification:
+  arxiv: ["cs.DS", "cs.DM"]
+  msc2020: ["68W27", "05C70", "68V15"]
+sources:
+  - title: "A New Impossibility Result for Online Bipartite Matching Problems"
+    id: "https://arxiv.org/abs/2504.14251"
+    location: "https://arxiv.org/abs/2504.14251"
+    type: "preprint"
+    relationship: "background"
+    author_endorsement: "n/a"
+  - title: "A 0.8169 upper bound for online bipartite matching in random vertex order"
+    location: "https://itsdavis.com/solved-conjectures/results/random-order-online-matching/"
+    type: "web discussion"
+    relationship: "background"
+    author_endorsement: "not-contacted"
+related_formalizations: []
+status:
+  scope: "Staging only. The game value is formalized. The compiler correctness argument is written."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+automation:
+  methods:
+    - method: "agent"
+      models: ["ChatGPT"]
+      framework: "Maintainer-directed AI research"
+      tool_setup: "C search and replay, JavaScript generator, Lean 4"
+      cost:
+        wall_time: "not tracked"
+        spend_usd: "not tracked"
+        hardware: "hosted sandbox"
+      prompting_notes: "Search larger graphs and mixtures, audit and formalize the bound."
+  spend_usd: "not tracked"
+  notes: "AI generated the constructions, arguments, code and formal proof attempt."
+fidelity:
+  divergences: "The finite game is generated outside Lean. The assertion in MatchingSpec.Claim still requires the policy-to-game proof."
+review:
+  status: "self-assessed"
+  reviewers: ["none"]
+  notes: "No independent human review, historical priority certification or Comparator result."
+alignment:
+  namespace: "MatchingSpec"
+  statements:
+    - source: "Upper bound on total reward over labeled worlds for any online policy"
+      lean: "MatchingSpec.Claim"
+      module: "Challenge"
+      status: "partial"
+      note: "A target proposition only. Do not register as proved."

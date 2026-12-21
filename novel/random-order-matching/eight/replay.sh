@@ -1,10 +1,15 @@
 set -euo pipefail
 export LEAN_PATH=.
 lean --version
+lean -j1 palomar/Challenge.lean
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+cc -std=c99 -O2 Ordered.c -o "$tmp/ordered"
+"$tmp/ordered"
 node compile.mjs > Table.lean
 if grep -En '\b(sorry|admit|native_decide|sorryAx|axiom)\b' Core.lean Game.lean Table.lean Solution.lean; then exit 1; fi
 for f in Core Game Table Solution; do
-  lean -DwarningAsError=true -o "$f.olean" "$f.lean" | tee "$f.log"
+  lean -j1 -DwarningAsError=true -o "$f.olean" "$f.lean" | tee "$f.log"
 done
 python3 - <<'PY'
 import re
