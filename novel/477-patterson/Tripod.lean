@@ -222,4 +222,77 @@ theorem beyondDouble (n : Nat) (hn : 4≤n) :
   apply across _ (by omega) (by unfold cap; omega)
   unfold shift; (repeat' split) <;> omega
 
+
+/-- An alpha path with zero initial deficit has no choices. The next
+unused edge sum must meet the current endpoint. -/
+theorem forcedWale {m : Nat} {f : Seq} (h : Alpha m f) (z : f 0=0)
+    (i : Nat) (hi : i≤m) : f i=i/2 := by
+  induction i using Nat.strongRecOn with
+  | ind i ih =>
+    cases i with
+    | zero => exact z
+    | succ i =>
+      obtain ⟨j,hj,e⟩ := Mixed.onto (q:=m-1) (f:=sum f)
+        (fun x hx => by have := h.small x (by omega); omega)
+        (fun x y hx hy eq => h.diff x y (by omega) (by omega) eq) i (by omega)
+      unfold sum at e
+      have unused (x : Nat) (hx : i<x) (ux : x≤m) : i<2*f x+x%2 := by
+        by_cases t : 2*f x+x%2≤i
+        · have u := ih (2*f x+x%2) (by omega) (by omega)
+          have := h.inj x (2*f x+x%2) ux (by omega) (by omega) (by omega)
+          omega
+        omega
+      by_cases lt : j<i
+      · have := ih j (by omega) (by omega)
+        have := ih (j+1) (by omega) (by omega)
+        omega
+      by_cases gt : i<j
+      · have := unused j gt (by omega)
+        have := unused (j+1) (by omega) (by omega)
+        omega
+      rw [show j=i by omega] at e
+      have := ih i (by omega) (by omega)
+      omega
+
+/-- At the opposite endpoint, maximal deficit also forces the Walecki path. -/
+theorem endSlack {m : Nat} {f : Seq} (h : Alpha m f) (p : 0<f 0) : f m<m/2 := by
+  have b := h.bound m (by omega)
+  unfold cap at b
+  by_cases t : f m<m/2
+  · exact t
+  have w := forcedWale h.mir.revPath (by simp only [rev,mirror,cap,Nat.sub_zero]; omega) m (by omega)
+  simp only [rev,mirror,Nat.sub_self,cap] at w
+  have := h.bound 0 (by omega)
+  unfold cap at this
+  omega
+
+/-- Every nonleaf on a repeated arm can receive zero beyond doubling.
+The cut at the hub has only one unit of slack to spare. -/
+theorem beyondInner (n k j : Nat) (hn : 9≤n) (pj : 0<j) (hj : j<n) :
+    Hit (2*n+1) (1+k) n (2*n+1+(n-j)) := by
+  have seed : ∃ f, Alpha (n-1) f ∧ f j=0 ∧ 0<f 0 := by
+    by_cases one : j=1
+    · subst j
+      obtain ⟨f,h,u,_,z⟩ := reverseBlock (n:=n-1) (m:=2) (by omega)
+        (start _ _ (by omega) (by omega))
+      exact ⟨f,h,z,by omega⟩
+    obtain ⟨f,h,z⟩ := position (n-1) j (by omega) (by omega)
+    refine ⟨f,h,z,?_⟩
+    by_cases e : f 0=0
+    · have := adjacent h (by omega) (by omega : j≤n-1) (by omega : 0≤n-1) z e
+      omega
+    omega
+  obtain ⟨f,h,z,p⟩ := seed
+  have t := endSlack h p
+  obtain ⟨g,hg,e⟩ := start (2*n+1) ((n-1)/2-f (n-1)) (by omega) (by omega)
+  have y := join h hg (by omega)
+  rw [show n-1+1+(2*n+1)=2*n+1+n by omega,show n-1+1=n by omega] at y
+  apply fromPathFit (by omega) (by omega) y.revPath
+  · have eq : 2*n+1+n-pos (2*n+1) (2*n+1+(n-j))=j := by
+      unfold pos; split <;> omega
+    simp only [rev,eq,splice,hj,↓reduceIte,z]
+  · simp only [cap,rev,Nat.add_sub_cancel_left,splice,Nat.lt_irrefl,↓reduceIte,
+      Nat.sub_self,e]
+    omega
+
 end Patterson

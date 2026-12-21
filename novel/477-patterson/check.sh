@@ -25,6 +25,7 @@ import Tripod
 #print axioms Patterson.tripod
 #print axioms Patterson.beyondDouble
 #print axioms Patterson.beyondLong
+#print axioms Patterson.beyondInner
 open Mixed Patterson
 example (a k n : Nat) (ha : 0<a) (hn : 0<n) (hk : 2≤k)
     (ne : a≠n) (le : a≤n+1) :
@@ -94,7 +95,7 @@ example (n : Nat) (hn : 0<n) :
 #print axioms Patterson.longer
 #print axioms Patterson.oneOutlier
 EOF
-for name in insert fromPath shorter longer oneOutlier belowDouble belowDoubleSplice belowDoubleReturn allBelowDouble tripodFit tripod beyondDouble beyondLong fuse doubled reserve allDoubled allDoubledCapacity allDoubledFree allDoubledLog allDoubledBalanced hasPairs_iff surplusBound allDoubledSurplus allDoubledThree exchangeIff crossed422; do
+for name in insert fromPath shorter longer oneOutlier belowDouble belowDoubleSplice belowDoubleReturn allBelowDouble tripodFit tripod beyondDouble beyondLong beyondInner fuse doubled reserve allDoubled allDoubledCapacity allDoubledFree allDoubledLog allDoubledBalanced hasPairs_iff surplusBound allDoubledSurplus allDoubledThree exchangeIff crossed422; do
   grep -Fxq "'Patterson.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$work/audit"
 done
 grep -Fxq "'Patterson.noCenterSeed' depends on axioms: [propext, Quot.sound]" "$work/audit"
