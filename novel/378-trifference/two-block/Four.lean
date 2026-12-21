@@ -310,7 +310,8 @@ theorem exact_four_mixed (u v : ℕ) (h : 0 < u + v) :
     refine ⟨mixedRow ∘ e, mixedCol ∘ e, mixedInk ∘ e, ?_, ?_⟩
     · intro x _ y _ z _ hxy hxz hyz
       exact hs _ (mem_univ (e x)) _ (mem_univ (e y)) _ (mem_univ (e z))
-        (mt e.injective hxy) (mt e.injective hxz) (mt e.injective hyz)
+        (mt (fun he => e.injective he) hxy) (mt (fun he => e.injective he) hxz)
+        (mt (fun he => e.injective he) hyz)
     · intro x _ y _ hrow hcol hink
       exact e.injective (hf _ (mem_univ (e x)) _ (mem_univ (e y)) hrow hcol hink)
   · rintro k ⟨a, b, c, hs, hf⟩
