@@ -61,7 +61,8 @@ def test(n):
         known[key]=t,nested,rigid
         good+=sep and rigid
     print(n,total,good,flush=True)
-witness=[]
-for n in range(3,17): test(n)
-print('first difference',witness)
-assert witness[0]==9
+if __name__ == "__main__":
+    witness=[]
+    for n in range(3,17): test(n)
+    print('first difference',witness)
+    assert witness[0]==9
