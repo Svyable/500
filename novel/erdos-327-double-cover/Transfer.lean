@@ -89,13 +89,12 @@ theorem charge {k D N m : ℕ} {A : Finset ℕ} (hm : 0 < m)
   rw [card_image_of_injOn inj, card_product] at hh
   simpa using hh
 
-/-- For each prefix T, certify one matching with at least as many edges as
-there are thresholds at most T. The result counts omissions in [1,N]. -/
-theorem transfer {k D N : ℕ} {A : Finset ℕ} (hs : A ⊆ Icc 1 N)
+theorem transfer {f k D N : ℕ} {A : Finset ℕ} (hs : A ⊆ Icc 1 N)
     (ha : ∀ x ∈ A, ∀ y ∈ A, x ≠ y → ¬ x + y ∣ k*x*y)
     {ι : Type} (I : Finset ι) (b : ι → ℕ) (hb : ∀ i ∈ I, 0 < b i)
-    (cert : ∀ T, ∃ E, IsMatching k D T E ∧ (I.filter fun i => b i ≤ T).card ≤ E.card) :
-    ∑ i ∈ I, (N / b i / D) * D.totient ≤ 2 * (N - A.card) := by
+    (cert : ∀ M (B : Finset ℕ), (∀ x ∈ B, ∀ y ∈ B, x ≠ y → ¬ x + y ∣ k*x*y) →
+      ∀ m : ℕ, 0 < m → (I.filter fun i => b i ≤ M/m).card ≤ f * (gaps D M m B).card) :
+    ∑ i ∈ I, (N / b i / D) * D.totient ≤ f * (N - A.card) := by
   classical
   let R := rough D N
   let G (m : ℕ) := gaps D N m A
@@ -127,20 +126,20 @@ theorem transfer {k D N : ℕ} {A : Finset ℕ} (hs : A ⊆ Icc 1 N)
     _ = ∑ m ∈ R, (I.filter fun i => b i ≤ N / m).card := by
       simp only [card_filter]
       rw [sum_comm]
-    _ ≤ ∑ m ∈ R, 2 * (G m).card := by
+    _ ≤ ∑ m ∈ R, f * (G m).card := by
       refine sum_le_sum fun m hm => ?_
-      obtain ⟨E,hE,hc⟩ := cert (N/m)
-      exact hc.trans (charge (mem_Icc.mp (mem_filter.mp hm).1).1 ha hE)
+      exact cert N A ha m (mem_Icc.mp (mem_filter.mp hm).1).1
     _ ≤ _ := by rw [← mul_sum]; exact Nat.mul_le_mul_left _ bound
 
 /-- Integer rounding with an explicit, N-independent error term. -/
-theorem weighted {k D N : ℕ} {A : Finset ℕ} (hs : A ⊆ Icc 1 N)
+theorem weighted {f k D N : ℕ} {A : Finset ℕ} (hs : A ⊆ Icc 1 N)
     (ha : ∀ x ∈ A, ∀ y ∈ A, x ≠ y → ¬ x + y ∣ k*x*y)
     {ι : Type} (I : Finset ι) (b : ι → ℕ) (hb : ∀ i ∈ I, 0 < b i)
-    (cert : ∀ T, ∃ E, IsMatching k D T E ∧ (I.filter fun i => b i ≤ T).card ≤ E.card)
+    (cert : ∀ M (B : Finset ℕ), (∀ x ∈ B, ∀ y ∈ B, x ≠ y → ¬ x + y ∣ k*x*y) →
+      ∀ m : ℕ, 0 < m → (I.filter fun i => b i ≤ M/m).card ≤ f * (gaps D M m B).card)
     (hd : 0 < D) (U : ℕ) (w : ι → ℕ) (hw : ∀ i ∈ I, b i * w i ≤ U) :
     N * (∑ i ∈ I, w i) * D.totient ≤
-      (2 * (N - A.card) + I.card * D.totient) * (D * U) := by
+      (f * (N - A.card) + I.card * D.totient) * (D * U) := by
   have ht := transfer hs ha I b hb cert
   calc
     _ ≤ ∑ i ∈ I, ((N / b i / D) * D.totient + D.totient) * (D * U) := by
@@ -160,6 +159,31 @@ theorem weighted {k D N : ℕ} {A : Finset ℕ} (hs : A ⊆ Icc 1 N)
 
 /-- If the weight beats the desired cutoff by even one integer unit,
 the fixed rounding loss is absorbed for all sufficiently large N. -/
+theorem eventualOfCharges {f k D : ℕ}
+    {ι : Type} (I : Finset ι) (b : ι → ℕ) (hb : ∀ i ∈ I, 0 < b i)
+    (cert : ∀ M (B : Finset ℕ), (∀ x ∈ B, ∀ y ∈ B, x ≠ y → ¬ x + y ∣ k*x*y) →
+      ∀ m : ℕ, 0 < m → (I.filter fun i => b i ≤ M/m).card ≤ f * (gaps D M m B).card)
+    (hd : 0 < D) (U : ℕ) (w : ι → ℕ) (hw : ∀ i ∈ I, b i * w i ≤ U)
+    (p : ℕ) (hp : p ≤ 1000000)
+    (margin : f * (1000000 - p) * (D * U) < 1000000 * D.totient * (∑ i ∈ I, w i)) :
+    ∃ L : ℕ, ∀ N ≥ L, ∀ A : Finset ℕ, A ⊆ Icc 1 N →
+      (∀ x ∈ A, ∀ y ∈ A, x ≠ y → ¬ x + y ∣ k*x*y) →
+      1000000 * A.card < p * N := by
+  refine ⟨1000000 * (I.card * D.totient) * (D * U) + 1, ?_⟩
+  intro N hn A hs ha
+  have h := weighted hs ha I b hb cert hd U w hw
+  have hsize : A.card ≤ N := by simpa using card_le_card hs
+  have hx : f * (1000000 - p) * (D * U) + 1 ≤
+      1000000 * D.totient * (∑ i ∈ I, w i) := margin
+  have hN : 1000000 * (I.card * D.totient) * (D * U) < N := hn
+  by_contra! bad
+  have h₁ := Nat.mul_le_mul_left N hx
+  have h₂ := Nat.mul_le_mul_left 1000000 h
+  have h₃ := Nat.mul_le_mul_right (f * (D * U)) bad
+  have h₄ := congrArg (fun t : ℕ => t * (f * N * (D * U))) (Nat.sub_add_cancel hp)
+  have h₅ := congrArg (fun t : ℕ => t * (1000000 * f * (D * U))) (Nat.sub_add_cancel hsize)
+  linarith only [hN, h₁, h₂, h₃, h₄, h₅]
+
 theorem eventual {k D : ℕ}
     {ι : Type} (I : Finset ι) (b : ι → ℕ) (hb : ∀ i ∈ I, 0 < b i)
     (cert : ∀ T, ∃ E, IsMatching k D T E ∧ (I.filter fun i => b i ≤ T).card ≤ E.card)
@@ -169,22 +193,13 @@ theorem eventual {k D : ℕ}
     ∃ L : ℕ, ∀ N ≥ L, ∀ A : Finset ℕ, A ⊆ Icc 1 N →
       (∀ x ∈ A, ∀ y ∈ A, x ≠ y → ¬ x + y ∣ k*x*y) →
       1000000 * A.card < p * N := by
-  refine ⟨1000000 * (I.card * D.totient) * (D * U) + 1, ?_⟩
-  intro N hn A hs ha
-  have h := weighted hs ha I b hb cert hd U w hw
-  have hsize : A.card ≤ N := by simpa using card_le_card hs
-  have hx : 2 * (1000000 - p) * (D * U) + 1 ≤
-      1000000 * D.totient * (∑ i ∈ I, w i) := margin
-  have hN : 1000000 * (I.card * D.totient) * (D * U) < N := hn
-  by_contra! bad
-  have h₁ := Nat.mul_le_mul_left N hx
-  have h₂ := Nat.mul_le_mul_left 1000000 h
-  have h₃ := Nat.mul_le_mul_right (2 * (D * U)) bad
-  have h₄ := congrArg (fun t : ℕ => t * (2 * N * (D * U))) (Nat.sub_add_cancel hp)
-  have h₅ := congrArg (fun t : ℕ => t * (2000000 * (D * U))) (Nat.sub_add_cancel hsize)
-  linarith only [hN, h₁, h₂, h₃, h₄, h₅]
+  refine eventualOfCharges (f := 2) I b hb ?_ hd U w hw p hp margin
+  intro M B ha m hm
+  obtain ⟨E,hE,hc⟩ := cert (M/m)
+  exact hc.trans (charge hm ha hE)
 
 #print axioms eventual
 #print axioms weighted
 #print axioms transfer
 end SmoothTransfer
+
