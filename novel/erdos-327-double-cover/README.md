@@ -115,8 +115,8 @@ For each k and all sufficiently large N, every admissible A satisfies
 
 | k | primes through | X | increments | p | Lean declaration |
 |---|---:|---:|---:|---:|---|
-| 1 | 43 | 100000 | 8630 | 758700 | `SmoothTransfer.Run1.density` |
-| 2 | 43 | 100000 | 8681 | 753952 | `SmoothTransfer.Run2.density` |
+| 1 | 29 | 30000 | 2797 | 766139 | `SmoothTransfer.Run1.density` |
+| 2 | 29 | 30000 | 2804 | 761770 | `SmoothTransfer.Run2.density` |
 
 A matching edge can survive many consecutive updates. The generator in
 `plan.py` records its lifetime and places the edge on entire subtrees of a
@@ -131,6 +131,11 @@ vertex being used twice along a path. Every inserted edge is checked for
 distinctness, threshold, divisibility and smoothness via divisibility by
 the sixteenth power of the prime product. This last condition is sufficient,
 so a mistaken smooth-number enumeration cannot certify an invalid edge.
+
+Eight subtrees start from empty masks. Each restores the edges needed at
+its lower endpoint. `Plan.combine` checks that the right subtree requires
+exactly the previous count plus the size of the left subtree and the cut.
+This splits kernel reduction into bounded pieces without trusting coverage.
 
 The [workflow](../../.github/workflows/erdos327-plan.yml) generates Lean
 terms, proves acceptance by kernel reduction and computes the totient by

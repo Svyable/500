@@ -47,10 +47,12 @@ jobs:
         working-directory: source/lean
         run: |
           set -eo pipefail
+          ./fast 29 1 60 32 | python3 plan.py 29 1 999999 > Smoke.lean
+          lake env bash -ec 'export LEAN_PATH="${LEAN_PATH}:."; lean -DwarningAsError=true Smoke.lean'
           for k in 1 2; do
-            p=758700
-            if [ "$k" = 2 ]; then p=753952; fi
-            ./fast 43 "$k" 100000 32 | python3 plan.py 43 "$k" "$p" > Run.lean
-            lake env bash -ec 'export LEAN_PATH="${LEAN_PATH}:."; /usr/bin/time -v lean -s 65536 -DwarningAsError=true Run.lean' | tee result
+            p=766139
+            if [ "$k" = 2 ]; then p=761770; fi
+            ./fast 29 "$k" 30000 32 | python3 plan.py 29 "$k" "$p" > Run.lean
+            lake env bash -ec 'export LEAN_PATH="${LEAN_PATH}:."; /usr/bin/time -v lean -j1 -s 65536 -DwarningAsError=true Run.lean' | tee result
             grep -F "'SmoothTransfer.Run$k.density' depends on axioms: [propext, Classical.choice, Quot.sound]" result
           done

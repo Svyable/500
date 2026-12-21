@@ -31,7 +31,7 @@ def generate(p, k, cutoff):
     def save(t):
         nonlocal defs
         defs += 1
-        print(f'def a{defs} : Plan := {t}')
+        print(f'noncomputable def a{defs} : Plan := {t}')
         return f'a{defs}'
     def build(lo,hi,rows):
         common = []
@@ -53,8 +53,20 @@ def generate(p, k, cutoff):
             if len(t)>800: t=save(t)
             t = f'(put {x} {y} {t})'
         return save(t) if len(t)>400 else t
-    t = save(build(0,n+1,spans))
-    print(f'theorem checked : check {k} {d} {t} 1 0 0 0 0 = true := by decide +kernel')
+    def split(lo,hi,depth):
+        if depth == 0:
+            t = save(build(lo,hi,[row for row in spans if row[0]<hi and row[1]>lo]))
+            proof = "by decide +kernel"
+        else:
+            mid=(lo+hi)//2
+            l = split(lo,mid,depth-1)
+            r = split(mid,hi,depth-1)
+            t=save(f'(cut {bs[mid-1]} {l} {r})')
+            proof = f'combine (by decide) ok{l} (by decide +kernel) ok{r}'
+        print(f'theorem ok{t} : check {k} {d} {t} {bs[lo-1] if lo else 1} 0 0 0 {lo} = true := {proof}')
+        return t
+    t = split(0,n+1,3)
+    print(f'theorem checked : check {k} {d} {t} 1 0 0 0 0 = true := ok{t}')
     print(f'theorem value : score {t} = {val} := by decide +kernel')
     print('#print axioms checked')
     m = 1
@@ -76,3 +88,4 @@ end Run{k}
 end SmoothTransfer""")
 
 generate(*map(int,sys.argv[1:]))
+

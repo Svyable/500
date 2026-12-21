@@ -31,6 +31,14 @@ def check (k D : Nat) : Plan → Nat → Nat → Nat → Nat → Nat → Bool
     decide (lo ≤ b) && check k D l lo u v n need &&
     check k D r b u v n (need + size l + 1)
 
+
+theorem combine {k D lo need mid b : Nat} {l r : Plan}
+    (hb : lo ≤ b) (hl : check k D l lo 0 0 0 need = true)
+    (hm : need + l.size + 1 = mid) (hr : check k D r b 0 0 0 mid = true) :
+    check k D (cut b l r) lo 0 0 0 need = true := by
+  simp only [check, Bool.and_eq_true, decide_eq_true_eq, hm]
+  exact ⟨⟨hb,hl⟩,hr⟩
+
 open Finset
 
 def keys : Plan → List ℕ
