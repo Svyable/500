@@ -1,7 +1,7 @@
 name: Verify trifference two-block cap
 on:
   push:
-    branches: [research/trifference-two-block-cap]
+    branches: [research/trifference-two-block-cap, research/trifference-center-budget]
     paths:
       - 'novel/378-trifference/two-block/**'
       - '.github/workflows/verify-trifference-two-block.yml'
@@ -52,7 +52,7 @@ jobs:
           log = pathlib.Path("proof.log").read_text()
           names = (
               "card_le_of_noCorner", "card_le_of_distinguishes", "twoStars_noCorner",
-              "twoStars_card", "distinguishes_of_coordinate_separation", "exists_sharp_support", "mem_centers", "center_budget",
+              "twoStars_card", "distinguishes_of_coordinate_separation", "exists_sharp_support", "mem_centers", "center_budget", "center_surplus",
           )
           allowed = {"propext", "Classical.choice", "Quot.sound"}
           for name in names:

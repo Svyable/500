@@ -89,6 +89,36 @@ theorem center_budget (s : Finset (A × B)) :
   · rw [← card_product]
     exact card_le_card fun p hp => mem_product.mpr (mem_filter.mp hp).2
 
+/-- At least two above the sharp cap, the number of distinct corner
+centers is at least the excess plus two. The double star with its
+central edge restored shows why one above the cap is different. -/
+theorem center_surplus (s : Finset (A × B))
+    (ha2 : 2 ≤ Fintype.card A) (hb2 : 2 ≤ Fintype.card B)
+    (h : Fintype.card A + Fintype.card B ≤ s.card) :
+    s.card + 4 ≤ Fintype.card A + Fintype.card B + (centers s).card := by
+  obtain ⟨budget, area⟩ := center_budget s
+  generalize (repeated s).card = r at budget area
+  generalize (repeated (s.image Prod.swap)).card = c at budget area
+  by_cases hr : r ≤ 1
+  · have k := Nat.mul_le_mul_right c hr
+    rw [one_mul] at k
+    by_cases hz : r = 0
+    · rw [hz, zero_mul] at area
+      have empty : centers s = ∅ := card_eq_zero.mp (by omega)
+      have nc : NoCorner s := by
+        intro a a' b b' ha hb hab hab' ha'b
+        have bad := (mem_centers s a b).mpr ⟨hab,⟨b',hab',hb⟩,a',ha'b,ha⟩
+        simp [empty] at bad
+      have cap := card_le_of_noCorner s nc ha2 hb2
+      omega
+    · omega
+  by_cases hc : c ≤ 1
+  · have k := Nat.mul_le_mul_left r hc
+    rw [mul_one] at k
+    omega
+  omega
+
+#print axioms center_surplus
 #print axioms mem_centers
 #print axioms center_budget
 end Trifference.TwoBlock
