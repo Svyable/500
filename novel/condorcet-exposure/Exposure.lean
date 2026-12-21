@@ -231,13 +231,14 @@ private theorem mono_sum (l : List Team) (f g : Team → Nat)
 
 /-- A B-challenger may cause a shortfall relative to the secure count.
     Charge only that excess, and pool it across the mixed committees. -/
-theorem pooled (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2)
+theorem score_bound (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2)
     (g : Team → Nat)
     (cover : ∀ s ∈ teams, 0 < weight s → ∀ c, has s c = false → inside c = false →
         sumOn (secure s) p ≤ sumOn (win s c) p + g s)
-    (budget : sumOn (fun s => weight s * g s) teams ≤ 43*sumOn back p) :
+    :
     ∃ s ∈ teams, 0 < weight s ∧ ∀ c, has s c = false →
-      10*p.length ≤ 19*sumOn (win s c) p := by
+      150*p.length + 43*sumOn back p ≤
+        285*sumOn (win s c) p + sumOn (fun r => weight r * g r) teams := by
   let f := fun s => sumOn (secure s) p - g s
   have z : sumOn weight teams = 285 := by decide +kernel
   have h := mono_sum teams (fun s => weight s * sumOn (secure s) p)
@@ -246,7 +247,8 @@ theorem pooled (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2)
       rw [← Nat.mul_add]
       exact Nat.mul_le_mul_left _ (by unfold f; omega))
   rw [mixed_total p valid,plus (fun s => weight s * f s) (fun s => weight s * g s)] at h
-  obtain ⟨s,hs,hw,t⟩ := weighted_pick teams f (150*p.length) (by rw [z]; decide)
+  obtain ⟨s,hs,hw,t⟩ := weighted_pick teams f
+    (150*p.length + 43*sumOn back p - sumOn (fun r => weight r * g r) teams) (by rw [z]; decide)
     (by rw [z]; omega)
   refine ⟨s,hs,hw,?_⟩
   intro c hc
@@ -255,7 +257,72 @@ theorem pooled (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2)
   | false => have := cover s hs hw c hc e; omega
   | true => have := secure_le s c e p; omega
 
+theorem pooled (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2)
+    (g : Team → Nat)
+    (cover : ∀ s ∈ teams, 0 < weight s → ∀ c, has s c = false → inside c = false →
+        sumOn (secure s) p ≤ sumOn (win s c) p + g s)
+    (budget : sumOn (fun s => weight s * g s) teams ≤ 43*sumOn back p) :
+    ∃ s ∈ teams, 0 < weight s ∧ ∀ c, has s c = false →
+      10*p.length ≤ 19*sumOn (win s c) p := by
+  obtain ⟨s,hs,hw,h⟩ := score_bound p valid g cover
+  exact ⟨s,hs,hw,fun c hc => by have := h c hc; omega⟩
+
+def candidates : List Candidate := [0,1,2,3,4,5,6,7]
+
+def gap (p : List Ballot) (s : Team) (c : Candidate) : Nat :=
+  if has s c || inside c then 0 else sumOn (secure s) p - sumOn (win s c) p
+
+def biggest (f : Candidate → Nat) : List Candidate → Nat
+  | [] => 0
+  | x::xs => max (f x) (biggest f xs)
+
+private theorem below (f : Candidate → Nat) (c : Candidate)
+    (l : List Candidate) (hc : c ∈ l) : f c ≤ biggest f l := by
+  induction l with
+  | nil => simp at hc
+  | cons x l ih =>
+    rw [biggest]
+    rcases List.mem_cons.mp hc with rfl | h
+    · exact Nat.le_max_left _ _
+    · exact Nat.le_trans (ih h) (Nat.le_max_right _ _)
+
+def charge (p : List Ballot) : Nat :=
+  sumOn (fun s => weight s * biggest (gap p s) candidates) teams
+
+/-- Explicit lower bound with no structural assumption on the profile. -/
+theorem universal (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2) :
+    ∃ s ∈ teams, 0 < weight s ∧ ∀ c, has s c = false →
+      150*p.length + 43*sumOn back p ≤ 285*sumOn (win s c) p + charge p := by
+  apply score_bound p valid (fun s => biggest (gap p s) candidates)
+  intro s _ _ c hc he
+  have h := below (gap p s) c candidates ((show ∀ x : Candidate, x ∈ candidates by decide) c)
+  have t : gap p s c = sumOn (secure s) p - sumOn (win s c) p := by simp [gap,hc,he]
+  rw [t] at h
+  omega
+
+theorem rounded (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2)
+    (h : 285*((10*p.length-1)/19) + charge p < 150*p.length + 43*sumOn back p) :
+    ∃ s ∈ teams, 0 < weight s ∧ ∀ c, has s c = false →
+      10*p.length ≤ 19*sumOn (win s c) p := by
+  obtain ⟨s,hs,hw,t⟩ := universal p valid
+  exact ⟨s,hs,hw,fun c hc => by have := t c hc; omega⟩
+
+def cycle : List Ballot := [(0,1),(1,2),(2,3),(3,4),(4,5),(5,6),(6,7),(7,0)]
+
+set_option maxHeartbeats 8000000 in
+theorem eight_cycle :
+    charge cycle = 68 ∧ 43*sumOn back cycle < charge cycle ∧
+    ∃ s ∈ teams, 0 < weight s ∧ ∀ c, has s c = false →
+      10*cycle.length ≤ 19*sumOn (win s c) cycle := by
+  have h : charge cycle = 68 := by decide +kernel
+  refine ⟨h, by rw [h]; decide, rounded cycle (by decide) ?_⟩
+  rw [h]
+  decide
+
 end TopTwoExposure
 #print axioms TopTwoExposure.guarantee
 #print axioms TopTwoExposure.mixed
 #print axioms TopTwoExposure.pooled
+#print axioms TopTwoExposure.universal
+#print axioms TopTwoExposure.rounded
+#print axioms TopTwoExposure.eight_cycle
