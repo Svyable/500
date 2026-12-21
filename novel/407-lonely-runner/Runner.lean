@@ -197,4 +197,162 @@ theorem familyCounterexamples (s k : ℕ) (hk : 0 < k) (lt : 8*k < 4*s+3)
   have hn := Nat.cast_nonneg (α := ℝ) j
   exact (lt_div_iff₀ (by linarith : 0 < (8*j+30 : ℝ))).mpr (by linarith)
 
+/-- The three possible active denominators for odd parameters. -/
+def Eligible (P Q L : ℕ) : Prop :=
+  (L = 2*P+Q ∨ L = P+2*Q ∨ L = 2*P-Q) ∧ L % 4 = 1
+
+private theorem barrier (z c : ℤ) (odd : c % 2 = 1)
+    (lo : (c : ℝ)-3 < 4*z) (hi : 4*(z : ℝ) < c+1)
+    (tight : c % 4 = 1 → (c : ℝ)-1 < 4*z) : False := by
+  have a : c-3 < 4*z := by exact_mod_cast lo
+  have b : 4*z < c+1 := by exact_mod_cast hi
+  have h : c % 4 = 1 := by omega
+  have e : c-1 < 4*z := by exact_mod_cast tight h
+  omega
+
+private theorem oddTrap (P Q L : ℕ) (op : P % 2 = 1) (oq : Q % 2 = 1)
+    (lt : Q < P) (big : 2*P-Q ≤ L) (best : ∀ n, Eligible P Q n → n ≤ L)
+    (p q d x y : ℝ) (hp : p = P) (hq : q = Q)
+    (eq : (L : ℝ)*(1-4*d) = 1) (hd : 0 < 1-4*d)
+    (hx : d < x) (hy : d < y) (ux : x ≤ 1/2) (uy : y ≤ 1/2)
+    (sep : d < |x-y|) (z : ℤ)
+    (hz : (z : ℝ) = p*x+q*y ∨ (z : ℝ) = p*x-q*y) : False := by
+  have pos : 0 < q := by rw [hq]; exact_mod_cast (show 0 < Q by omega)
+  have pq : q < p := by rw [hp,hq]; exact_mod_cast lt
+  have bound (a : ℝ) (h : a ≤ L) : a*(1-4*d) ≤ 1 :=
+    (mul_le_mul_of_nonneg_right h hd.le).trans_eq eq
+  have be := bound (2*p-q) (by
+    apply sub_le_iff_le_add.mpr
+    rw [hp,hq]
+    exact_mod_cast (show 2*P ≤ L+Q by omega))
+  have pe := mul_lt_mul_of_pos_right (sub_pos.mpr pq) hd
+  have qe := mul_lt_mul_of_pos_right pos hd
+  have A : (2*p+q)*(1-4*d) ≤ 3 := by linarith
+  have B : (p+2*q)*(1-4*d) ≤ 3 := by linarith
+  have px := mul_lt_mul_of_pos_left hx (pos.trans pq)
+  have qy := mul_lt_mul_of_pos_left hy pos
+  have qu := mul_le_mul_of_nonneg_left uy pos.le
+  have pu := mul_le_mul_of_nonneg_left ux (pos.trans pq).le
+  rcases lt_or_ge x y with h | h
+  · rw [abs_of_neg (by linarith : x-y < 0)] at sep
+    have a := mul_lt_mul_of_pos_left (show x < 1/2-d by linarith) (pos.trans pq)
+    have b := mul_lt_mul_of_pos_left (show 2*d < y by linarith) pos
+    rcases hz with hz | hz
+    · apply barrier z ((P : ℤ)+2*Q) (by omega)
+      · push_cast; rw [← hp, ← hq]; linarith
+      · push_cast; rw [← hp, ← hq]; linarith
+      · intro r
+        have t := best (P+2*Q) ⟨Or.inr (Or.inl rfl), by omega⟩
+        have v := bound (p+2*q) (by rw [hp,hq]; exact_mod_cast t)
+        push_cast; rw [← hp, ← hq]; linarith
+    · have c := mul_lt_mul_of_pos_left (show x < y-d by linarith) (pos.trans pq)
+      have e := mul_le_mul_of_nonneg_left uy (sub_nonneg.mpr pq.le)
+      apply barrier z ((P : ℤ)-2*Q) (by omega)
+      · push_cast; rw [← hp, ← hq]; linarith
+      · push_cast; rw [← hp, ← hq]; linarith
+      · intro; push_cast; rw [← hp, ← hq]; linarith
+  · rw [abs_of_nonneg (sub_nonneg.mpr h)] at sep
+    have a := mul_lt_mul_of_pos_left (show 2*d < x by linarith) (pos.trans pq)
+    have b := mul_lt_mul_of_pos_left (show y < 1/2-d by linarith) pos
+    rcases hz with hz | hz
+    · apply barrier z (2*(P : ℤ)+Q) (by omega)
+      · push_cast; rw [← hp, ← hq]; linarith
+      · push_cast; rw [← hp, ← hq]; linarith
+      · intro r
+        have t := best (2*P+Q) ⟨Or.inl rfl, by omega⟩
+        have v := bound (2*p+q) (by rw [hp,hq]; exact_mod_cast t)
+        push_cast; rw [← hp, ← hq]; linarith
+    · have c := mul_lt_mul_of_pos_left (show y+d < x by linarith) (pos.trans pq)
+      have e := mul_lt_mul_of_pos_left hy (sub_pos.mpr pq)
+      apply barrier z (2*(P : ℤ)-Q) (by omega)
+      · push_cast; rw [← hp, ← hq]; linarith
+      · push_cast; rw [← hp, ← hq]; linarith
+      · intro; push_cast; rw [← hp, ← hq]; linarith
+
+private theorem liftPhases (P Q m : ℕ) (cop : Nat.Coprime P Q) (pos : 0 < (Q : ℝ))
+    (x y : ℝ) (rel : P*x-Q*y = m) :
+    ∃ (t : ℝ) (a b : ℤ), Q*t = a+x ∧ P*t = b+y := by
+  let a := -(m : ℤ) * P.gcdA Q
+  let b := (m : ℤ) * P.gcdB Q
+  let t := ((a : ℝ)+x)/Q
+  have u : (Q : ℝ)*t = a+x := mul_div_cancel₀ _ pos.ne'
+  refine ⟨t,a,b,u,?_⟩
+  have bez := Nat.gcd_eq_gcd_ab P Q
+  rw [show P.gcd Q = 1 from cop] at bez
+  have e : (P : ℤ)*a + m = Q*b := by
+    unfold a b
+    push_cast at bez
+    have h := congrArg (fun v : ℤ => (m : ℤ)*v) bez
+    linarith
+  have f : (P : ℝ)*a + m = Q*b := by exact_mod_cast e
+  apply mul_left_cancel₀ pos.ne'
+  have h := congrArg (fun v : ℝ => (P : ℝ)*v) u
+  linarith
+
+/-- The largest eligible denominator gives the exact real-time optimum. -/
+theorem oddExact (P Q L : ℕ) (op : P % 2 = 1) (oq : Q % 2 = 1)
+    (lt : Q < P) (cop : Nat.Coprime P Q) (ok : Eligible P Q L)
+    (best : ∀ n, Eligible P Q n → n ≤ L) :
+    Exact Q P (((L/4 : ℕ) : ℝ)/L) := by
+  have big : 2*P-Q ≤ L := by
+    by_cases h : (2*P-Q)%4 = 1
+    · exact best _ ⟨Or.inr (Or.inr rfl), h⟩
+    · have t := best (2*P+Q) ⟨Or.inl rfl, by omega⟩
+      omega
+  obtain ⟨choices,res⟩ := ok
+  let m := L/4
+  let d : ℝ := (m : ℝ)/L
+  have pos : 0 < (Q : ℝ) := by exact_mod_cast (show 0 < Q by omega)
+  have pl : 0 < (L : ℝ) := by exact_mod_cast (show 0 < L by omega)
+  have f : (L : ℝ) = 4*m+1 := by exact_mod_cast (show L = 4*m+1 by unfold m; omega)
+  have e : (L : ℝ)*d = m := mul_div_cancel₀ _ pl.ne'
+  have eq : (L : ℝ)*(1-4*d) = 1 := by linarith
+  have hd : 0 < 1-4*d := pos_of_mul_pos_right (show 0 < (L : ℝ)*(1-4*d) by linarith) pl.le
+  have dn : 0 ≤ d := div_nonneg (Nat.cast_nonneg _) pl.le
+  change Exact Q P d
+  constructor
+  · rcases choices with h | h | h
+    · rw [h] at e
+      push_cast at e
+      obtain ⟨t,a,b,x,y⟩ := liftPhases P Q m cop pos (2*d) (-d) (by linarith)
+      refine ⟨t, cell _ _ a ?_ ?_, cell _ _ (b-a-1) ?_ ?_,
+        cell _ _ (b-1) ?_ ?_, cell _ _ (b+a) ?_ ?_⟩ <;> push_cast <;> linarith
+    · rw [h] at e
+      push_cast at e
+      obtain ⟨t,a,b,x,y⟩ := liftPhases P Q m cop pos d (-2*d) (by linarith)
+      refine ⟨t, cell _ _ a ?_ ?_, cell _ _ (b-a-1) ?_ ?_,
+        cell _ _ (b-1) ?_ ?_, cell _ _ (b+a-1) ?_ ?_⟩ <;> push_cast <;> linarith
+    · rw [h, Nat.cast_sub (by omega : Q ≤ 2*P)] at e
+      push_cast at e
+      obtain ⟨t,a,b,x,y⟩ := liftPhases P Q m cop pos (2*d) d (by linarith)
+      refine ⟨t, cell _ _ a ?_ ?_, cell _ _ (b-a-1) ?_ ?_,
+        cell _ _ b ?_ ?_, cell _ _ (b+a) ?_ ?_⟩ <;> push_cast <;> linarith
+  · intro r t w
+    by_contra! h
+    obtain ⟨a, ha⟩ := folded (Q*t)
+    obtain ⟨b, hb⟩ := folded (P*t)
+    obtain ⟨u,g,i,j⟩ := w
+    have hm := h.trans_le (g (b-a))
+    have hu := h.trans_le (j (b+a))
+    push_cast at hm hu
+    rw [show (P-Q : ℝ)*t-(b-a : ℝ) = (P*t-b)-(Q*t-a) by ring] at hm
+    rw [show (P+Q : ℝ)*t-(b+a : ℝ) = (P*t-b)+(Q*t-a) by ring] at hu
+    obtain ⟨sep,z,hz⟩ := signs _ _ Q P d ((Q : ℤ)*b-(P : ℤ)*a)
+      (by push_cast; ring) hm hu
+    exact oddTrap P Q L op oq lt big best P Q d _ _ rfl rfl eq hd
+      (h.trans_le (u a)) (h.trans_le (i b)) ha hb sep z hz
+
+theorem oddSpectrum (P Q : ℕ) (op : P % 2 = 1) (oq : Q % 2 = 1)
+    (lt : Q < P) (cop : Nat.Coprime P Q) :
+    ∃ L, Eligible P Q L ∧ (∀ n, Eligible P Q n → n ≤ L) ∧
+      Exact Q P (((L/4 : ℕ) : ℝ)/L) := by
+  have ex : ∃ L, Eligible P Q L ∧ (∀ n, Eligible P Q n → n ≤ L) := by
+    by_cases a : (2*P+Q)%4 = 1
+    · exact ⟨2*P+Q, ⟨Or.inl rfl,a⟩, by unfold Eligible; intro n h; omega⟩
+    by_cases b : (P+2*Q)%4 = 1 ∧ 2*P-Q ≤ P+2*Q
+    · exact ⟨P+2*Q, ⟨Or.inr (Or.inl rfl),b.1⟩, by unfold Eligible; intro n h; omega⟩
+    exact ⟨2*P-Q, ⟨Or.inr (Or.inr rfl),by omega⟩, by unfold Eligible; intro n h; omega⟩
+  obtain ⟨L,h,k⟩ := ex
+  exact ⟨L,h,k,oddExact P Q L op oq lt cop h k⟩
+
 end Runner
