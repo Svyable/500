@@ -32,7 +32,7 @@ jobs:
           for name in twinsNear twinsSize twinsApart witness30 exponential; do
             grep -F "'CutTwins.$name' " proof.log | grep -Eq "(does not depend on any axioms|depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\])$"
           done
-          for name in score_ordered orderedScore_twins Painted.vertex_weight Painted.cuts_eq_count Painted.representative_fixed Painted.component_count Painted.painted_component_count Painted.ordinaryDeck_twins Painted.deck_ordinary Painted.enumerate_nodup Painted.enumerate_weight Painted.mem_enumerate Painted.valid_iff Painted.fromGraph_inverse; do
+          for name in score_ordered orderedScore_twins Painted.mem_ordinaryPaints Painted.ordinaryPaints_nodup Painted.histogramCoeff_twins Painted.vertex_weight Painted.cuts_eq_count Painted.representative_fixed Painted.component_count Painted.painted_component_count Painted.ordinaryDeck_twins Painted.deck_ordinary Painted.enumerate_nodup Painted.enumerate_weight Painted.mem_enumerate Painted.valid_iff Painted.fromGraph_inverse; do
             grep -F "'CutTwins.Graph.$name' " weighted.log | grep -Eq "(does not depend on any axioms|depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\])$"
           done
           python3 audit.py

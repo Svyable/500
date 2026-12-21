@@ -704,7 +704,204 @@ theorem ordinaryDeck_twins (n m : Nat) (w : Nat → Nat) (k : Nat) (h : k < 2^n)
   intro c _
   exact orderedScore_twins n m w c k h
 
+private def dropZero : List Nat → List Nat
+  | [] => []
+  | 0::xs => dropZero xs
+  | (n+1)::xs => n :: dropZero xs
+
+private def frequency (L : List Nat) (r : Nat) : Nat := L.countP (fun x => x == r)
+
+private theorem frequency_le (L : List Nat) (r : Nat) : frequency L r ≤ L.length := by
+  induction L with
+  | nil => exact Nat.zero_le _
+  | cons a xs ih =>
+    unfold frequency at *
+    rw [List.countP_cons, List.length_cons]
+    split <;> omega
+
+private theorem drop_length (L : List Nat) : (dropZero L).length ≤ L.length := by
+  induction L with
+  | nil => exact Nat.zero_le _
+  | cons a xs ih => cases a <;> simp only [dropZero, List.length_cons] <;> omega
+
+private theorem frequency_drop (L : List Nat) (r : Nat) :
+    frequency (dropZero L) r = frequency L (r+1) := by
+  induction L with
+  | nil => rfl
+  | cons a xs ih =>
+    cases a with
+    | zero => simp [dropZero, frequency, List.countP_cons] at *; exact ih
+    | succ a =>
+      simpa [dropZero, frequency, List.countP_cons, BEq.beq] using ih
+
+private def powerSum (b : Nat) (L : List Nat) : Nat := wsum L (b^·)
+
+private theorem powerSum_split (b : Nat) (L : List Nat) :
+    powerSum b L = frequency L 0 + b * powerSum b (dropZero L) := by
+  induction L with
+  | nil => simp [powerSum, frequency, wsum, dropZero]
+  | cons a xs ih =>
+    cases a with
+    | zero =>
+      change 1 + powerSum b xs = frequency (0::xs) 0 + b * powerSum b (dropZero xs)
+      rw [ih]
+      simp only [frequency, List.countP_cons, beq_self_eq_true, if_true]
+      omega
+    | succ a =>
+      change b^(a+1) + powerSum b xs = frequency ((a+1)::xs) 0 +
+        b * (b^a + powerSum b (dropZero xs))
+      rw [ih, Nat.pow_succ, Nat.mul_add]
+      simp only [frequency, List.countP_cons]
+      have e : ((a+1) == 0) = false := by simp
+      rw [e, Nat.mul_comm (b^a)]
+      simp
+      omega
+
+/-- With a radix larger than both sample counts, two power sums are equal
+only if all ordinary coefficient multiplicities are equal. -/
+private theorem powerSum_frequency {b : Nat} (r : Nat) (a z : List Nat)
+    (ha : a.length < b) (hz : z.length < b) (e : powerSum b a = powerSum b z) :
+    frequency a r = frequency z r := by
+  induction r generalizing a z with
+  | zero =>
+    have h := congrArg (fun x => x % b) e
+    rw [powerSum_split b a, powerSum_split b z] at h
+    simpa only [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt
+      (Nat.lt_of_le_of_lt (frequency_le a 0) ha),
+      Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt (frequency_le z 0) hz)] using h
+  | succ r ih =>
+    have h := congrArg (fun x => x % b) e
+    rw [powerSum_split b a, powerSum_split b z] at h e
+    have z0 : frequency a 0 = frequency z 0 := by
+      simpa only [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt
+        (Nat.lt_of_le_of_lt (frequency_le a 0) ha),
+        Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt (frequency_le z 0) hz)] using h
+    rw [z0] at e
+    have e' := Nat.eq_of_mul_eq_mul_left (by omega : 0 < b) (Nat.add_left_cancel e)
+    rw [← frequency_drop, ← frequency_drop]
+    exact ih _ _ (Nat.lt_of_le_of_lt (drop_length _) ha)
+      (Nat.lt_of_le_of_lt (drop_length _) hz) e'
+
+private theorem powerSum_perm (b : Nat) {a z : List Nat} (e : a.Perm z) :
+    powerSum b a = powerSum b z := by
+  induction e with
+  | nil => rfl
+  | cons x e ih =>
+    change b^x + powerSum b _ = b^x + powerSum b _
+    rw [ih]
+  | swap x y l =>
+    change b^y + (b^x + powerSum b l) = b^x + (b^y + powerSum b l)
+    omega
+  | trans _ _ a z => exact a.trans z
+
+private theorem histCode_iff_perm {b : Nat} {a z : List Nat}
+    (ha : a.length < b) (hz : z.length < b) :
+    powerSum b a = powerSum b z ↔ a.Perm z := by
+  constructor
+  · intro e
+    apply List.perm_iff_count.mpr
+    intro r
+    simp only [List.count_eq_countP]
+    exact powerSum_frequency r a z ha hz e
+  · exact powerSum_perm b
+
+/-- All accepted ordinary painted graphs for one cut size. -/
+def ordinaryPaints (t : Tree) (m k : Nat) : List (Painted t) :=
+  (List.range (m+1)).flatMap (fun c => enumerate m t c k)
+
+theorem mem_ordinaryPaints (p : Painted t) (m k : Nat) :
+    p ∈ ordinaryPaints t m k ↔ Valid m p ∧ cuts p = k := by
+  unfold ordinaryPaints
+  rw [List.mem_flatMap]
+  constructor
+  · rintro ⟨c,hc,hp⟩
+    have h : c ≤ m := by rw [List.mem_range] at hc; omega
+    obtain ⟨v,_,e⟩ := (mem_enumerate m t c k h p).mp hp
+    exact ⟨v,e⟩
+  · rintro ⟨v,e⟩
+    have h : colourRoot p ≤ m := by simpa using range_of_valid p v (root t)
+    exact ⟨colourRoot p, by rw [List.mem_range]; omega,
+      (mem_enumerate m t _ _ h _).mpr ⟨v,rfl,e⟩⟩
+
+theorem ordinaryPaints_nodup (t : Tree) (m k : Nat) : (ordinaryPaints t m k).Nodup := by
+  unfold ordinaryPaints
+  apply nd_flatMap List.nodup_range
+  · intro c hc
+    have h : c ≤ m := by rw [List.mem_range] at hc; omega
+    exact enumerate_nodup m t c k h
+  · intro x y hx hy xy p hp hq
+    have h₁ : x ≤ m := by rw [List.mem_range] at hx; omega
+    have h₂ : y ≤ m := by rw [List.mem_range] at hy; omega
+    exact xy (((mem_enumerate m t x k h₁ p).mp hp).2.1.symm.trans
+      ((mem_enumerate m t y k h₂ p).mp hq).2.1)
+
+/-- Colour seen at each numbered vertex. Its permutation class is precisely
+the exponent vector of the associated vertex monomial. -/
+def colourWord (p : Painted t) : List Nat :=
+  (addresses t).map (colour p)
+
+/-- Exact graph-colouring coefficient: the multiplicity of a colour histogram
+among the ordinary edge deletions of size k and their component colourings. -/
+def histogramCoeff (t : Tree) (m k : Nat) (sample : List Nat) : Nat :=
+  (ordinaryPaints t m k).countP (fun p => decide (p.colourWord.Perm sample))
+
+private theorem weight_word (w : Nat → Nat) (p : Painted t) :
+    weight w p = prod (colourWord p) w := by
+  rw [colourWord, prod_map, vertex_weight]
+
+private theorem prod_encoded (b d : Nat) (L : List Nat) :
+    prod L (fun j => b^(d^j)) = b^(powerSum d L) := by
+  induction L with
+  | nil => rfl
+  | cons a xs ih =>
+    change b^(d^a) * prod xs (fun j => b^(d^j)) = b^(d^a + powerSum d xs)
+    rw [ih, Nat.pow_add]
+
+private theorem deck_encoded (t : Tree) (m k b d : Nat) :
+    ordinaryDeck t m (fun j => b^(d^j)) k =
+      powerSum b ((ordinaryPaints t m k).map (fun p => powerSum d p.colourWord)) := by
+  unfold ordinaryDeck powerSum ordinaryPaints
+  rw [wsum_map]
+  apply congrArg (wsum _)
+  funext p
+  rw [weight_word, prod_encoded]
+  rfl
+
+private theorem histogram_read (t : Tree) (m k d : Nat) (sample : List Nat)
+    (ht : size t < d) (hs : sample.length < d) :
+    histogramCoeff t m k sample =
+      frequency ((ordinaryPaints t m k).map (fun p => powerSum d p.colourWord))
+        (powerSum d sample) := by
+  unfold histogramCoeff frequency
+  rw [List.countP_map]
+  apply List.countP_congr
+  intro p _
+  simp only [Function.comp_def, decide_eq_true_eq, beq_iff_eq]
+  exact (histCode_iff_perm (by simpa [colourWord,addresses_length] using ht) hs).symm
+
+/-- Equality of individual, exact multivariate graph-colouring coefficients,
+not just equality after a weight substitution. The colour histogram may
+reference every colour, including unused colours. -/
+theorem histogramCoeff_twins (n m k : Nat) (sample : List Nat) (h : k < 2^n) :
+    histogramCoeff (twins n).1 m k sample = histogramCoeff (twins n).2 m k sample := by
+  let d := max (size (twins n).1) (max (size (twins n).2) sample.length) + 1
+  have d1 : size (twins n).1 < d := by dsimp [d]; omega
+  have d2 : size (twins n).2 < d := by dsimp [d]; omega
+  have ds : sample.length < d := by dsimp [d]; omega
+  rw [histogram_read _ _ _ d _ d1 ds, histogram_read _ _ _ d _ d2 ds]
+  let a := (ordinaryPaints (twins n).1 m k).map (fun p => powerSum d p.colourWord)
+  let z := (ordinaryPaints (twins n).2 m k).map (fun p => powerSum d p.colourWord)
+  let b := max a.length z.length + 1
+  have ha : a.length < b := by dsimp [b]; omega
+  have hz : z.length < b := by dsimp [b]; omega
+  have e : powerSum b a = powerSum b z := by
+    simpa only [deck_encoded] using ordinaryDeck_twins n m (fun j => b^(d^j)) k h
+  exact powerSum_frequency _ a z ha hz e
+
 end Painted
+#print axioms Painted.mem_ordinaryPaints
+#print axioms Painted.ordinaryPaints_nodup
+#print axioms Painted.histogramCoeff_twins
 #print axioms Painted.vertex_weight
 #print axioms Painted.cuts_eq_count
 #print axioms Painted.representative_fixed
