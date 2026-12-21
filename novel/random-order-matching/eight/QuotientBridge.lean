@@ -332,3 +332,126 @@ theorem checkEdge_sound {p q parent x child} (h : checkEdge p q parent x child =
 
 #print axioms checkEdge_sound
 end MatchingBridge
+
+namespace MatchingBridge
+open Matching
+
+def weight (xs : List Path) : Nat := (xs.map Prod.fst).sum
+
+theorem weight_append (a b : List Path) : weight (a ++ b) = weight a + weight b := by
+  induction a with
+  | nil => simp [weight]
+  | cons x xs ih => simpa only [weight, List.cons_append, List.map_cons, List.sum_cons,
+      Nat.add_assoc] using congrArg (x.1 + ·) ih
+
+theorem weight_perm {a b : List Path} (h : a.Perm b) : weight a = weight b := by
+  induction h with
+  | nil => rfl
+  | cons a _ ih => simp only [weight, List.map_cons, List.sum_cons] at ih ⊢; rw [ih]
+  | swap a b as => simp [weight, Nat.add_left_comm]
+  | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+
+theorem score_zero_of_weight_zero (p : MatchingSpec.Policy) (s u : List Nat)
+    (xs : List Path) (h : weight xs = 0) : pathScore p s u xs = 0 := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    change x.1 + weight xs = 0 at h
+    have h₁ : x.1 = 0 := by omega
+    have h₂ : weight xs = 0 := by omega
+    change x.1 * MatchingSpec.play p s u x.2 + pathScore p s u xs = 0
+    rw [h₁, Nat.zero_mul, Nat.zero_add, ih h₂]
+
+/-- Compiled branches need only be an embedded submultiset of actual worlds.
+Once their total weight saturates the true prior, all remaining worlds contribute
+zero. There is no need to certify separately that each omitted reveal is impossible. -/
+theorem policy_claim_of_saturated_cover {g : Game} {xs rest : List Path}
+    (h : Covers g [] xs) (e : worlds.Perm (xs ++ rest))
+    (saturated : weight xs = weight worlds) (bound : value g ≤ 39929274737248) :
+    MatchingSpec.Claim := by
+  intro p
+  have weights := weight_perm e
+  rw [weight_append, saturated] at weights
+  have zero : weight rest = 0 := by omega
+  have scoreEq := pathScore_perm p [] [] e
+  have appendEq := score_append p [] [] xs rest
+  rw [← worlds_score, scoreEq, appendEq, score_zero_of_weight_zero p [] [] rest zero,
+    Nat.add_zero]
+  exact Nat.le_trans (sound (h p [])) bound
+
+#print axioms policy_claim_of_saturated_cover
+end MatchingBridge
+
+namespace MatchingBridge
+
+private def nFact : Nat → Nat
+  | 0 => 1
+  | n+1 => (n+1) * nFact n
+
+private theorem sum_const {α : Type} (xs : List α) (w : Nat) :
+    (xs.map (fun _ => w)).sum = xs.length * w := by
+  induction xs with
+  | nil => simp
+  | cons a xs ih => simp [ih, Nat.succ_mul, Nat.add_comm]
+
+private theorem inserts_length (x : Nat) (xs : List Nat) :
+    (MatchingSpec.inserts x xs).length = xs.length + 1 := by
+  induction xs with
+  | nil => rfl
+  | cons a xs ih => simp [MatchingSpec.inserts, ih]
+
+private theorem inserted_length {x : Nat} {xs ys : List Nat} (h : ys ∈ MatchingSpec.inserts x xs) :
+    ys.length = xs.length + 1 := by
+  induction xs generalizing ys with
+  | nil => simp [MatchingSpec.inserts] at h; simp [h]
+  | cons a xs ih =>
+    simp only [MatchingSpec.inserts, List.mem_cons, List.mem_map] at h
+    rcases h with rfl | ⟨z,hz,rfl⟩
+    · rfl
+    · simp [ih hz]
+
+private theorem ordered_length {xs ys : List Nat} (h : ys ∈ MatchingSpec.orders xs) :
+    ys.length = xs.length := by
+  induction xs generalizing ys with
+  | nil => simp [MatchingSpec.orders] at h; simp [h]
+  | cons a xs ih =>
+    rw [MatchingSpec.orders, List.mem_flatMap] at h
+    obtain ⟨z,hz,hins⟩ := h
+    simpa [ih hz] using inserted_length hins
+
+private theorem orders_length (xs : List Nat) : (MatchingSpec.orders xs).length = nFact xs.length := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    rw [MatchingSpec.orders, List.length_flatMap]
+    have e : ((MatchingSpec.orders xs).map fun a => (MatchingSpec.inserts x a).length) =
+        (MatchingSpec.orders xs).map (fun _ => xs.length + 1) :=
+      List.map_congr_left (fun a ha => by rw [inserts_length, ordered_length ha])
+    rw [e, sum_const, ih]
+    simp [nFact, Nat.mul_comm]
+
+private theorem weight_flatMap {α : Type} (xs : List α) (f : α → List Path) :
+    weight (xs.flatMap f) = (xs.map (fun a => weight (f a))).sum := by
+  induction xs with
+  | nil => rfl
+  | cons a xs ih => simp [List.flatMap_cons, weight_append, ih]
+
+private theorem fixed_graph_weight (g : Nat × List Nat) :
+    weight ((MatchingSpec.orders [1,2,4,8,16,32,64,128]).flatMap fun ls =>
+      (MatchingSpec.orders (g.2.map (MatchingSpec.rename ls))).map fun ys => (g.1, ys)) =
+      nFact 8 * (nFact g.2.length * g.1) := by
+  rw [weight_flatMap]
+  have h (ls : List Nat) :
+      weight ((MatchingSpec.orders (g.2.map (MatchingSpec.rename ls))).map fun ys => (g.1, ys)) =
+        nFact g.2.length * g.1 := by
+    simp [weight, List.map_map, Function.comp_def, sum_const, orders_length]
+  simp [h, sum_const, orders_length]
+
+/-- Counts the true prior without expanding its 6.14 trillion weighted worlds. -/
+theorem worlds_weight : weight worlds = 6140277964800 := by
+  rw [worlds, weight_flatMap]
+  simp only [fixed_graph_weight]
+  rfl
+
+#print axioms worlds_weight
+end MatchingBridge
