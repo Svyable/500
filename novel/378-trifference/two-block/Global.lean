@@ -147,4 +147,14 @@ theorem global_bound {s : Finset W} {a : W → A} {b : W → B} {c : W → C}
   omega
 
 #print axioms global_bound
+/-- For equal alphabets the parity correction is taken before multiplying by q. -/
+theorem equal_bound {q : ℕ} (hq : 5 ≤ q) {s : Finset W} {a b c : W → Fin q}
+    (h : Separates s a b c) (f : Faithful s a b c) :
+    s.card ≤ q * ((3*q+3)/2) / 3 := by
+  have H := global_bound h f
+  simp only [Fintype.card_fin] at H
+  rw [show q+q+q = 3*q by omega, max_eq_right (by omega), Nat.mul_assoc] at H
+  omega
+
+#print axioms equal_bound
 end Trifference.ThreeBlock

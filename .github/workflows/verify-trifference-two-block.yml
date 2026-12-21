@@ -59,7 +59,7 @@ jobs:
               "twoStars_card", "distinguishes_of_coordinate_separation", "exists_sharp_support", "mem_centers", "center_budget", "center_surplus",
           )
           allowed = {"propext", "Classical.choice", "Quot.sound"}
-          for name in names + ("private_of_collision", "decode", "degree_budget", "global_bound"):
+          for name in names + ("private_of_collision", "decode", "degree_budget", "global_bound", "equal_bound"):
               block = "TwoBlock" if name in names else "ThreeBlock"
               m = re.search(r"'Trifference\." + block + r"\." + name +
                             r"' depends on axioms: \[([^\]]*)\]", log)
