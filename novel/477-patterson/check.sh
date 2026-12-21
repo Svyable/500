@@ -19,10 +19,10 @@ import Exchange
 import Turn
 import Hook
 import Tripled
-#print axioms Patterson.tripleSeam
-#print axioms Patterson.tripledHub
 import DenseThree
 import Frontier
+#print axioms Patterson.tripleSeam
+#print axioms Patterson.tripledHub
 open Mixed Patterson
 example (a k n : Nat) (ha : 0<a) (hn : 0<n) (hk : 2≤k)
     (ne : a≠n) (le : a≤n+1) :
