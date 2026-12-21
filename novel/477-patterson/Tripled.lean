@@ -91,30 +91,26 @@ private theorem triEdge {n k u d : Nat} {g : Seq} (s : 1+g 0=n)
     · subst u
       have no : begins (3*n :: List.replicate k n) (1+1*n+0) ≠ true :=
         fun h => by have t := link.mp h; omega
-      rw [edge,if_neg no,show 1+1*n+0-1=1+0*n+(n-1) by omega,triAt (by omega : n-1<n),triAt hn]
-      simpa only [tripleSlot,triDepth,↓reduceIte,Nat.sub_zero,
-        show n-1+1=n by omega,dist,gap] using seams.1
+      rw [edge,ite_eq_right no,show 1+1*n+0-1=1+0*n+(n-1) by omega,triAt (by omega : n-1<n),triAt hn]
+      simpa [tripleSlot,triDepth,show n-1+1=n by omega,dist,gap] using seams.1
     by_cases l₂ : u=2
     · subst u
       have no : begins (3*n :: List.replicate k n) (1+2*n+0) ≠ true :=
         fun h => by have t := link.mp h; omega
-      rw [edge,if_neg no,show 1+2*n+0-1=1+1*n+(n-1) by omega,triAt (by omega : n-1<n),triAt hn]
-      simpa only [tripleSlot,triDepth,↓reduceIte,show n-1-(n-1)+1=1 by omega,dist,gap]
-        using seams.2
+      rw [edge,ite_eq_right no,show 1+2*n+0-1=1+1*n+(n-1) by omega,triAt (by omega : n-1<n),triAt hn]
+      simpa [tripleSlot,triDepth,dist,gap] using seams.2
     have h : u=0 ∨ 3≤u := by omega
-    rw [edge,if_pos (link.mpr ⟨rfl,h⟩),triAt hn]
+    rw [edge,ite_eq_left (link.mpr ⟨rfl,h⟩),triAt hn]
     simp [triLabel,tripleSlot,l,l₂,triDepth,wt,blocks,dist,gap,idx]
   | succ d =>
     have no : begins (3*n :: List.replicate k n) (1+u*n+(d+1)) ≠ true :=
       fun e => Nat.succ_ne_zero d (link.mp e).1
-    rw [edge,if_neg no,prev d hd,triAt hd]
+    rw [edge,ite_eq_right no,prev d hd,triAt hd]
     by_cases l : u=1
     · subst u
-      simp only [tripleSlot,triDepth,show (d+1==0)=false by simp,Nat.succ_ne_zero,not_false_eq_true,true_and,↓reduceIte]
-      unfold wt dist gap
-      rw [show n-1-d+1=n-(d+1)+1 by omega,show n-1-(d+1)+1=n-(d+1) by omega]
-      omega
-    simp [tripleSlot,triDepth,l,Nat.succ_ne_zero,wt,dist,gap]
+      simp [tripleSlot,triDepth,wt,dist,gap,
+        show n-1-d+1=n-(d+1)+1 by omega,show n-1-(d+1)+1=n-(d+1) by omega] <;> omega
+    simp [tripleSlot,triDepth,l,wt,dist,gap]
 
 /-- Any number of short legs: the hub can be labeled zero when the only
 outlying leg has length three times the common positive length. -/
@@ -176,10 +172,7 @@ theorem tripledHub (n k : Nat) (hn : 0<n) :
       have same : d=0 ↔ j=0 := by
         unfold triDepth at hh
         (repeat' split at hh) <;> omega
-      by_cases dz : d=0
-      · simp [dz,same.mp dz]
-      · have jz : j≠0 := fun z => dz (same.mpr z)
-        simp [dz,jz]
+      cases d <;> cases j <;> first | rfl | omega
     have h₁ := h.1
     rw [align] at h₁
     have := slotInjective _ h₁
