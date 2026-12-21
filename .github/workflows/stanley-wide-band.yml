@@ -1,0 +1,29 @@
+name: Stanley wide-band reconstruction
+on:
+  push:
+    branches: [research/stanley-two-sum-band]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build exact head and replay the proof
+        working-directory: novel/stanley-two-cuts
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          export PATH="$HOME/.elan/bin:$PATH" LEAN_PATH=.
+          pin=leanprover/lean4:v4.36.0
+          elan run "$pin" lean --version
+          elan run "$pin" lean -DwarningAsError=true -o OneSum.olean OneSum.lean | tee proof.log
+          for decl in Fringe.OneSum.recover Fringe.OneSum.band Fringe.OneSum.band_wide; do
+            grep -F "'$decl' " proof.log | grep -Eq '(does not depend on any axioms|depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\])$'
+          done
+          elan run "$pin" leanchecker --fresh OneSum
