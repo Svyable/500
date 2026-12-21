@@ -39,5 +39,6 @@ jobs:
           lean -DwarningAsError=true -o Six.olean Six.lean | tee log
           lean -DwarningAsError=true -o Seven.olean Seven.lean | tee -a log
           test "$(grep -Ec "^'Atlas493\.(six_bound|six_value|six_tight|fixed_label|Seven\.seven_bound|Seven\.seven_value)' (depends on axioms: \[(propext|Quot.sound|Classical.choice)(, (propext|Quot.sound|Classical.choice))*\]|does not depend on any axioms)$" log)" = 6
+          leanchecker Game
           leanchecker Six
           leanchecker Seven
