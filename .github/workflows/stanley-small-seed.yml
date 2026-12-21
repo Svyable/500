@@ -48,6 +48,6 @@ jobs:
           for decl in mixedLeft_tree mixedRight_tree mixed_pair_nonisomorphic; do
             grep -E "^'SmallCutTwins\.$decl' (does not depend on any axioms|depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\])$" MixedGraph.log
           done
-          for decl in keptGraph_deleteEdges deleted_reachable_iff_componentRep; do
+          for decl in crossed_bridge_low_side keptGraph_deleteEdges deleted_reachable_iff_componentRep; do
             grep -E "^'SmallCutTwins\.$decl' (does not depend on any axioms|depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\])$" MixedCut.log
           done

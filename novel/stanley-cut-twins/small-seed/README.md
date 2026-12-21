@@ -79,3 +79,43 @@ For $(1,1,2,3,3,6,16)$ the counts are 94 and 93, respectively.
 construction; the ordinary-graph interpretation and the mixed-seed proof
 above are written arguments. [Exact replay](audit.py) checks the 42-vertex
 cut counts through grade seven. No priority or minimality claim.
+
+## Why the five-cut equality is a bijection
+
+A cut is the bridge decision and four local masks on the seed pairs
+$A,B$ and $C,D$. Choose fixed bijections of local masks with matching
+rooted signatures through two cuts for $A,B$ and through one cut for
+$C,D$. Pair masks in increasing order within each signature bucket.
+Both bijections preserve the number of cuts and the size of the root
+component, as well as the multiset of detached component sizes.
+
+1. **Keep the bridge.** Move the $C,D$ masks with their own seeds to
+   the opposite halves. There is one joined root component in either
+   tree, so its size depends only on the sum of all four root sizes.
+2. **Cut the bridge; both $A,B$ masks use at most two cuts.** Use the
+   local $A,B$ bijection to exchange their signatures, and move both
+   $C,D$ masks with their own seeds. This swaps the two half profiles.
+3. **Cut the bridge; an $A,B$ mask uses at least three cuts.** There are
+   at most four local cuts in total, so each $C,D$ mask uses at most
+   one. Keep the $A,B$ masks and use the $C,D$ bijection to exchange
+   their signatures without moving the half. This preserves each
+   half profile.
+
+Each operation preserves the condition selecting it, so the same
+branch with inverse local bijections recovers the original cut.
+The branches handle 174,437, 26,471 and 5,460 masks, respectively,
+in the direct [replay](audit.py). Mask 35,847 (three $A$ cuts, two $C$
+cuts and the bridge, bit $j$ deleting child $j+1$) is the six-cut
+negative control: neither local-swap condition holds. The held-out
+grade-six coefficient difference above tests the polynomial result
+separately.
+
+[MixedGraph.lean](MixedGraph.lean) states treehood and nonisomorphism
+for the ordinary Mathlib graphs of the displayed parent arrays.
+[MixedCut.lean](MixedCut.lean) connects masked parent representatives
+to reachability after ordinary edge deletion and proves the cut-budget
+split. The remaining formal seam is to transport each local mask
+bijection through the crossing of the four seed embeddings, preserving
+the whole component-size multiset. The full bijection above is a
+written proof with finite independent replay, not an end-to-end Lean
+coefficient equality.

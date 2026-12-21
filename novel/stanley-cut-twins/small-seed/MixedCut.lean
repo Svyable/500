@@ -20,14 +20,12 @@ theorem parent_orient_unique (hroot : parent32 p 0 = 0)
     False := by
   have u0 : u ≠ 0 := by
     intro h
-    subst u
-    rw [hroot] at hv
-    exact hne hv.symm
+    have hv0 : v = 0 := hv.trans ((congrArg (parent32 p) h).trans hroot)
+    exact hne (h.trans hv0.symm)
   have v0 : v ≠ 0 := by
     intro h
-    subst v
-    rw [hroot] at hu
-    exact hne hu
+    have hu0 : u = 0 := hu.trans ((congrArg (parent32 p) h).trans hroot)
+    exact hne (hu0.trans h.symm)
   have h₁ := hparent u u0
   have h₂ := hparent v v0
   rw [← hv] at h₁
@@ -50,7 +48,7 @@ theorem keptGraph_deleteEdges (hroot : parent32 p 0 = 0)
   by_cases hne : u ≠ v
   · have hcontra : ¬(u = parent32 p v ∧ v = parent32 p u) :=
       fun ⟨hu, hv⟩ => parent_orient_unique p hroot hparent hne hu hv
-    cases hu : cut u <;> cases hv : cut v <;> simp [hne, hu, hv] <;> tauto
+    cases cut u <;> cases cut v <;> simp [hne] <;> tauto
   · simp [hne]
 
 def componentRepFuel : Nat → Fin 32 → Fin 32
@@ -71,7 +69,7 @@ private theorem componentRepFuel_stable
     · simp [componentRepFuel, hc]
     · have h0 : v ≠ 0 := fun e => hc (Or.inl e)
       have hp := hparent v h0
-      simp only [componentRepFuel, if_neg hc]
+      simp only [componentRepFuel, ite_eq_right hc]
       exact ih _ (by omega)
 
 private theorem componentRep_up
@@ -83,7 +81,7 @@ private theorem componentRep_up
   have h : ¬(v = 0 ∨ cut v = true) := by simp [h0, hc]
   change (if v = 0 ∨ cut v = true then v else componentRepFuel p cut 31 (parent32 p v))
       = componentRepFuel p cut 32 (parent32 p v)
-  rw [if_neg h]
+  rw [ite_eq_right h]
   exact (componentRepFuel_stable p cut hparent 31 _ (by omega)).symm
 
 private theorem componentRep_adj (hroot : parent32 p 0 = 0)
@@ -116,9 +114,9 @@ private theorem reaches_componentRep
       · have hr : componentRep p cut v = v := by
           change (if v = 0 ∨ cut v = true then v
             else componentRepFuel p cut 31 (parent32 p v)) = v
-          rw [if_pos hc]
-        rw [hr]
-        exact SimpleGraph.Reachable.rfl
+          rw [ite_eq_left hc]
+        simpa only [hr] using
+          (SimpleGraph.Reachable.rfl : (keptGraph p cut).Reachable v v)
       · have h0 : v ≠ 0 := fun e => hc (Or.inl e)
         have hcut : cut v = false := by
           cases h : cut v
@@ -150,6 +148,13 @@ theorem deleted_reachable_iff_componentRep (hroot : parent32 p 0 = 0)
     rw [e] at hu
     exact hu.trans hv.symm
 
+/-- If the bridge is deleted and the local cut budget is below the sum
+of the two agreement orders, one seed pair stays inside its checked deck. -/
+theorem crossed_bridge_low_side {a b c d r s : Nat}
+    (h : a+b+c+d < r+s) : (a < r ∧ b < r) ∨ (c < s ∧ d < s) := by
+  omega
+
+#print axioms crossed_bridge_low_side
 #print axioms keptGraph_deleteEdges
 #print axioms deleted_reachable_iff_componentRep
 
