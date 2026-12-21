@@ -48,6 +48,7 @@ theorem bound {N : ℕ} {A : Finset ℕ} (hA : A ⊆ Icc 1 N)
     · intro i hi j hj he
       have h1 := mem_Ioc.mp hi
       have h2 := mem_Ioc.mp hj
+      dsimp only at he
       split_ifs at he <;> omega
   let t (k : ℕ) := k + (k-1)/2
   have five (m : ℕ) : (miss A T (m / 16)).card + (m / 30 - (m / 120 + 1)) ≤
@@ -66,6 +67,7 @@ theorem bound {N : ℕ} {A : Finset ℕ} (hA : A ⊆ Icc 1 N)
       have h1 := mem_Ioc.mp hi
       have h2 := mem_Ioc.mp hj
       unfold t at he
+      dsimp only at he
       split_ifs at he <;> omega
   have total : (miss A R N).card + (miss A T N).card = N - A.card := by
     have e := card_filter_add_card_filter_not (s := Icc 1 N \ A) (fun x => R x = true)

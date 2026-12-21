@@ -46,7 +46,7 @@ def IsMatching (k D T : ℕ) (E : Finset (ℕ × ℕ)) : Prop :=
 
 open scoped Classical
 noncomputable def gaps (D N m : ℕ) (A : Finset ℕ) :=
-  (Icc 1 N \ A).filter fun z => ∃ s ∈ Icc 1 N, smooth D s ∧ z = m*s
+  (Icc 1 N \ A).filter fun z => ∃ s : ℕ, smooth D s ∧ z = m*s
 
 theorem charge {k D N m : ℕ} {A : Finset ℕ} (hm : 0 < m)
     (ha : ∀ x ∈ A, ∀ y ∈ A, x ≠ y → ¬ x + y ∣ k*x*y)
@@ -60,7 +60,7 @@ theorem charge {k D N m : ℕ} {A : Finset ℕ} (hm : 0 < m)
     have hle := (Nat.le_div_iff_mul_le hm).mp hu
     rw [mul_comm] at hle
     exact mem_filter.mpr ⟨mem_sdiff.mpr ⟨mem_Icc.mpr ⟨Nat.mul_pos hm hl,hle⟩,hn⟩,
-      s,mem_Icc.mpr ⟨hl,hu.trans (Nat.div_le_self _ _)⟩,hsm,rfl⟩
+      s,hsm,rfl⟩
   have sub : E.image f ⊆ (univ : Finset Bool) ×ˢ gaps D N m A := by
     intro z hz
     obtain ⟨e,he,rfl⟩ := mem_image.mp hz
@@ -103,8 +103,8 @@ theorem transfer {k D N : ℕ} {A : Finset ℕ} (hs : A ⊆ Icc 1 N)
     intro m hm n hn hne
     apply disjoint_left.mpr
     intro z hz hw
-    obtain ⟨x,_,hx,ex⟩ := (mem_filter.mp hz).2
-    obtain ⟨y,_,hy,ey⟩ := (mem_filter.mp hw).2
+    obtain ⟨x,hx,ex⟩ := (mem_filter.mp hz).2
+    obtain ⟨y,hy,ey⟩ := (mem_filter.mp hw).2
     exact hne (unique_part (mem_filter.mp hm).2 (mem_filter.mp hn).2 hx hy (ex.symm.trans ey))
   have sub : R.biUnion G ⊆ Icc 1 N \ A := by
     intro z hz
