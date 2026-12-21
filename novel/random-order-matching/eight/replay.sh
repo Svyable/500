@@ -26,7 +26,7 @@ assert {n for n,_ in quotient} == {
     "Relabel.play_eq", "Covers.relabel", "Covers.split", "Covers.copies", "Covers.observe",
     "policy_claim_of_covers", "checked_swap", "rejected_wrong_mask", "table_of_inverse",
     "swap_computed", "EdgeOK.row_perm", "checked_terminal_edge", "rejected_terminal_edge",
-    "checkEdge_sound",
+    "checkEdge_sound", "policy_claim_of_saturated_cover", "worlds_weight",
 }, quotient
 for _,s in quotient:
     assert set(s.replace(' ','').split(',')) <= {'','propext','Classical.choice','Quot.sound'},s
