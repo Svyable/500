@@ -1,0 +1,45 @@
+name: Exact periods beyond six
+on:
+  push:
+    paths: ['novel/404-grids/**', 'novel/404-no-helly/*.lean', '.github/workflows/404-grids.yml']
+  pull_request:
+    paths: ['novel/404-grids/**']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Compile and replay
+        working-directory: novel/404-grids
+        env:
+          TARGET: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$TARGET"
+          curl -fsSL --retry 4 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          export PATH="$HOME/.elan/bin:$PATH" LEAN_PATH="$PWD" ELAN_TOOLCHAIN=leanprover/lean4:v4.36.0
+          cp ../404-no-helly/{Solution,Blocks}.lean .
+          python3 specialize.py
+          if grep -En '\b(sorry|admit|axiom|sorryAx|native_decide|unsafe|implemented_by)\b' *.lean; then exit 1; fi
+          for f in Solution Blocks Grid10 Grid14 Grid15; do
+            lean -DwarningAsError=true -o "$f.olean" "$f.lean" | tee "$f.log"
+            "$(lean --print-prefix)/bin/leanchecker" --verbose "$f"
+          done
+          for m in 10 14 15; do
+            for decl in unbounded multiples; do
+              grep -Fx "'Grid$m.$decl' depends on axioms: [propext, Classical.choice, Quot.sound]" "Grid$m.log"
+            done
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: specialized-sources
+          path: |
+            novel/404-grids/Grid*.lean
+            novel/404-grids/Grid*.log

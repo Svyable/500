@@ -1,0 +1,696 @@
+import Blocks
+
+/-! Exact-period obstructions by independent CRT labels. -/
+namespace Grid@M@
+section
+variable {G : Int}
+def R (G : Int) := 1+@W@*G
+def N (G : Int) := @L@*R G
+def coef (G : Int) := -(@C@+@D@*G)
+def lift (G n i j : Int) : Int := @M@*n + @A@*N G*i + @B@*N G*j
+
+theorem pair (n i j : Int) : (lift G n i j)%@P@=i%@P@ ∧ (lift G n i j)%@Q@=j%@Q@ := by
+  rw [show lift G n i j = @M@*(n+@E@*(G*i)+@F@*(G*j)) + @H@*i + @K@*j by
+    unfold lift N R; grind only]
+  omega
+
+theorem coord (G t : Int) : lift G (coef G*t) t t=t := by
+  unfold lift coef N R; grind only
+
+def valid (i j : Int) : Prop := 0 ≤ i ∧ i < @P@ ∧ 0 ≤ j ∧ j < @Q@
+def shift (a b i j : Int) : Int := (if i = 0 then a else 0) + (if j = 0 then b else 0)
+def pt (G : Int) (a b i j : Int) := lift G (shift a b i j) i j
+def tile (G : Int) (a b : Int) (u : Int) : Prop := ∃ i j, valid i j ∧ u = pt G a b i j
+def Tiles (A C : Int → Prop) : Prop :=
+  ∀ t, ∃ u, (A u ∧ C (t-u)) ∧ ∀ v, A v ∧ C (t-v) → v = u
+def Period (C : Int → Prop) (s : Int) : Prop := ∀ t, C (t+s) ↔ C t
+def Full (G : Int) (C : Int → Prop) : Prop := ∀ s, Period C s ↔ @M@*N G ∣ s
+
+theorem inj (a b i j k l : Int) (h : valid i j) (g : valid k l)
+    (e : pt G a b i j = pt G a b k l) : i=k ∧ j=l := by
+  have h1 := pair (G:=G) (shift a b i j) i j
+  have h2 := pair (G:=G) (shift a b k l) k l
+  unfold pt at e
+  rw [e] at h1
+  unfold valid at h g
+  omega
+
+def Size (A : Int → Prop) : Prop :=
+  ∃ f : Fin @M@ → Int, (∀ x y, f x = f y → x = y) ∧ ∀ u, A u ↔ ∃ x, u = f x
+
+theorem cardinality (G : Int) (a b : Int) : Size (tile G a b) := by
+  refine ⟨fun x => pt G a b (x.val / @Q@) (x.val % @Q@), ?_, ?_⟩
+  · intro x y e
+    have r := inj (G:=G) a b (x.val / @Q@) (x.val % @Q@) (y.val / @Q@) (y.val % @Q@)
+      (by unfold valid; omega) (by unfold valid; omega) e
+    omega
+  · intro u
+    constructor
+    · rintro ⟨i,j,h,rfl⟩
+      unfold valid at h
+      refine ⟨⟨(@Q@*i+j).toNat,by omega⟩,?_⟩
+      dsimp
+      congr 1 <;> omega
+    · rintro ⟨x,rfl⟩
+      exact ⟨_,_,by unfold valid; omega,rfl⟩
+
+variable {C : Int → Prop} {a b : Int}
+
+theorem same (H : Full G C) (n i j k l : Int) (hi : i%@P@=k%@P@) (hj : j%@Q@=l%@Q@) :
+    C (lift G n i j) ↔ C (lift G n k l) := by
+  have h := (H ((@M@*N G) * (@I@*(i/@P@-k/@P@) + @J@*(j/@Q@-l/@Q@)))).mpr
+    (Int.dvd_mul_right _ _) (lift G n k l)
+  rw [show lift G n k l + (@M@*N G) * (@I@*(i/@P@-k/@P@) + @J@*(j/@Q@-l/@Q@)) = lift G n i j by
+    have a : i = k+@P@*(i/@P@-k/@P@) := by omega
+    have b : j = l+@Q@*(j/@Q@-l/@Q@) := by omega
+    unfold lift
+    grind only] at h
+  exact h
+
+theorem collide (T : Tiles (tile G a b) C) (H : Full G C)
+    {n m i j k l : Int} (x : C (lift G n i j)) (y : C (lift G m k l))
+    (u v w z : Int) (hu : valid u v) (hw : valid w z)
+    (hn : n + shift a b u v = m + shift a b w z)
+    (hp : (i+u)%@P@ = (k+w)%@P@) (hq : (j+v)%@Q@ = (l+z)%@Q@) : u=w ∧ v=z := by
+  let t := lift G n i j + pt G a b u v
+  obtain ⟨r,_,uniq⟩ := T t
+  apply inj (G:=G) a b u v w z hu hw
+  have ex : pt G a b u v = r :=
+    uniq _ ⟨⟨u,v,hu,rfl⟩,by dsimp [t]; rwa [Int.add_sub_cancel]⟩
+  have ey : pt G a b w z = r := by
+    apply uniq
+    refine ⟨⟨w,z,hw,rfl⟩,?_⟩
+    rw [show t - pt G a b w z = lift G m (i+u-w) (j+v-z) by
+      unfold t pt lift; grind only]
+    exact (same H m _ _ k l (by omega) (by omega)).mpr y
+  exact ex.trans ey.symm
+
+/-- Two choices of nonzero offset suffice to match any column difference. -/
+theorem rowMatch (T : Tiles (tile G a b) C) (H : Full G C)
+    {n i j k l : Int} (x : C (lift G n i j)) (y : C (lift G (n+a) k l)) :
+    i%@P@ = k%@P@ := by
+  apply Classical.byContradiction
+  intro h
+  let w := (i-k)%@P@
+  have hw : w ≠ 0 := by unfold w; omega
+  have bad (v z : Int) (hv : 0 < v ∧ v < @Q@) (hz : 0 < z ∧ z < @Q@)
+      (eq : (j+v)%@Q@ = (l+z)%@Q@) : False := by
+    have e := collide T H x y 0 v w z (by unfold valid; omega) (by unfold valid w; omega)
+      (by simp [shift,hw, show v ≠ 0 by omega, show z ≠ 0 by omega]) (by unfold w; omega) eq
+    exact hw e.1.symm
+  by_cases e : (j+1-l)%@Q@ = 0
+  · exact bad 2 ((j+2-l)%@Q@) (by decide) (by omega) (by omega)
+  exact bad 1 ((j+1-l)%@Q@) (by decide) (by omega) (by omega)
+
+theorem columnMatch (T : Tiles (tile G a b) C) (H : Full G C)
+    {n m i j k l : Int} (x : C (lift G n i j)) (y : C (lift G m k l))
+    (u w : Int) (hu : 0 ≤ u ∧ u < @P@) (hw : 0 ≤ w ∧ w < @P@)
+    (hn : n + (if u = 0 then a else 0) + b = m + (if w = 0 then a else 0))
+    (hp : (i+u)%@P@ = (k+w)%@P@) : j%@Q@=l%@Q@ := by
+  apply Classical.byContradiction
+  intro h
+  let z := (j-l)%@Q@
+  have hz : z ≠ 0 := by unfold z; omega
+  have r := collide T H x y u 0 w z (by unfold valid; omega) (by unfold valid z; omega)
+    (by simp [shift,hz]; omega) hp (by unfold z; omega)
+  omega
+
+theorem vertical (T : Tiles (tile G 0 b) C) (H : Full G C)
+    {n i j k l : Int} (x : C (lift G n i j)) (y : C (lift G (n+b) k l)) :
+    j%@Q@=l%@Q@ :=
+  columnMatch T H x y 0 ((i-k)%@P@) (by decide) (by omega) (by simp) (by omega)
+
+theorem fiber (T : Tiles (tile G 0 b) C) (H : Full G C)
+    (n : Int) : ∃ i j, C (lift G n i j) := by
+  apply Classical.byContradiction
+  intro h
+  have forced (l : Int) : ∃ i, C (lift G (n-b) i l) := by
+    obtain ⟨_,⟨⟨i,j,_,rfl⟩,hc⟩,_⟩ := T (lift G n 0 l)
+    by_cases e : j = 0
+    · refine ⟨-i,?_⟩
+      rw [show lift G (n-b) (-i) l = lift G n 0 l - pt G 0 b i j by
+        simp [pt,lift,shift,e] <;> grind only]
+      exact hc
+    exfalso
+    apply h
+    refine ⟨-i,l-j,?_⟩
+    rw [show lift G n (-i) (l-j) = lift G n 0 l - pt G 0 b i j by
+      simp [pt,lift,shift,e] <;> grind only]
+    exact hc
+  obtain ⟨i,x⟩ := forced 0
+  obtain ⟨k,y⟩ := forced 1
+  have hp := rowMatch T H x (by simpa using y : C (lift G (n-b+0) k 1))
+  have r := collide T H x y 1 2 1 1 (by unfold valid; decide) (by unfold valid; decide) (by simp [shift])
+    (by omega) (by decide)
+  omega
+
+def inv {α : Sort _} (f : Int → α) (d : Int) := ∀ n, f (n+d) = f n
+
+theorem walk {α : Sort _} {f : Int → α} {d : Int} (h : inv f d) (n r : Int) :
+    f (n + d*r) = f n := by
+  have pos (m : Int) (k : Nat) : f (m + d*k) = f m := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [Int.natCast_succ, Int.mul_add, Int.mul_one, ← Int.add_assoc, h _, ih]
+  by_cases e : 0 ≤ r
+  · simpa [Int.toNat_of_nonneg e] using pos n r.toNat
+  have e' : 0 ≤ -r := by omega
+  have z := pos (n+d*r) (-r).toNat
+  rw [Int.toNat_of_nonneg e',Int.mul_neg,Int.add_neg_cancel_right] at z
+  exact z.symm
+
+end
+section
+variable {G : Int} {C : Int → Prop}
+
+theorem combine {f : Int → Int} {a b c : Int} (h : inv f a) (g : inv f b)
+    (u v : Int) (e : c = a*u+b*v) : inv f c := by
+  intro n
+  rw [e,← Int.add_assoc,walk g,walk h]
+
+theorem incompatible {k : Nat} {z : Fin (k+1) → Int} (hp : 0 ≤ G)
+    (gen : ∀ f : Int → Int, inv f (@YZ@*R G) → (∀ i, inv f (z i)) → inv f @YZ@)
+    (H : Full G C) (T : Tiles (tile G (@YZ@*R G) (@XZ@*R G)) C)
+    (allB : ∀ i, Tiles (tile G (z i) 0) C) (U : Tiles (tile G 0 (@XY@*R G)) C) : False := by
+  have S := allB 0
+  let i := fun n => Classical.choose (fiber U H n)
+  let j := fun n => Classical.choose (Classical.choose_spec (fiber U H n))
+  have hit (n : Int) : C (lift G n (i n) (j n)) :=
+    Classical.choose_spec (Classical.choose_spec (fiber U H n))
+  let p := fun n => i n % @P@
+  let q := fun n => j n % @Q@
+  have graph (n r s : Int) : C (lift G n r s) ↔ r%@P@ = p n ∧ s%@Q@ = q n := by
+    constructor
+    · intro x
+      have y : C (lift G (n+0) (i n) (j n)) := by simpa using hit n
+      have e := rowMatch U H x y
+      exact ⟨e, columnMatch S H x (hit n) 1 1 (by decide) (by decide) (by simp) (by omega)⟩
+    · rintro ⟨hr,hs⟩
+      exact (same H n r s (i n) (j n) hr hs).mpr (hit n)
+  have pa : inv p (@YZ@*R G) := fun n => (rowMatch T H (hit n) (hit (n+(@YZ@*R G)))).symm
+  have pc : inv p @YZ@ := gen p pa (fun i n => (rowMatch (allB i) H (hit n) (hit (n+z i))).symm)
+  have qd : inv q (@XY@*R G) := fun n => (vertical U H (hit n) (hit (n+(@XY@*R G)))).symm
+  have qr : inv q (@L@*R G) := by
+    intro n
+    have h := (H (@M@*N G)).mpr (Int.dvd_refl _) (lift G n (i n) (j n))
+    rw [show lift G n (i n) (j n) + (@M@*N G) = lift G (n+(@L@*R G)) (i n) (j n) by
+      unfold lift N; omega] at h
+    exact ((graph _ _ _).mp (h.mpr (hit n))).2.symm
+  have flip (n : Int) (e : p (n+(@XZ@*R G)) ≠ p n) :
+      q (n+(@XZ@*R G)) = q (n+(@YZ@*R G)) ∧ q (n+(@XZ@*R G)) = q (n-(@YZ@*R G)) := by
+    have e1 : p (n+(@XZ@*R G)) ≠ p (n+(@YZ@*R G)) := by rw [pa n]; exact e
+    have e2 : p (n+(@XZ@*R G)) ≠ p (n-(@YZ@*R G)) := by
+      have g := pa (n-(@YZ@*R G))
+      rw [show n-(@YZ@*R G)+(@YZ@*R G)=n by omega] at g
+      rwa [← g]
+    unfold p at e1 e2
+    exact ⟨(columnMatch T H (hit (n+(@YZ@*R G))) (hit (n+(@XZ@*R G))) ((i (n+(@XZ@*R G))-i (n+(@YZ@*R G)))%@P@) 0 (by omega) (by decide)
+        (by simp [show (i (n+(@XZ@*R G))-i (n+(@YZ@*R G)))%@P@ ≠ 0 by omega]; omega) (by omega)).symm,
+      (columnMatch T H (hit (n-(@YZ@*R G))) (hit (n+(@XZ@*R G))) 0 ((i (n-(@YZ@*R G))-i (n+(@XZ@*R G)))%@P@) (by decide) (by omega)
+        (by simp [show (i (n-(@YZ@*R G))-i (n+(@XZ@*R G)))%@P@ ≠ 0 by omega]) (by omega)).symm⟩
+  have even (n : Int) (e : p (n+(@XZ@*R G)) ≠ p n) : q (n+(@TW@*R G)) = q n := by
+    have g := flip (n+(@YZ@*R G)) (by
+      rw [show n+(@YZ@*R G)+(@XZ@*R G)=n+(@XZ@*R G)+(@YZ@*R G) by omega,pa _,pa _]; exact e)
+    rw [show n+(@YZ@*R G)+(@YZ@*R G)=n+(@TW@*R G) by omega,show n+(@YZ@*R G)-(@YZ@*R G)=n by omega] at g
+    exact g.1.symm.trans g.2
+  have qb : inv q (@XZ@*R G) := by
+    intro n
+    by_cases e : p (n+(@XZ@*R G)) = p n
+    · exact (columnMatch T H (hit n) (hit (n+(@XZ@*R G))) 1 1 (by decide) (by decide)
+        (by simp) (by unfold p at e; omega)).symm
+    have g := qr (n-(@YZ@*R G))
+    rw [show n-(@YZ@*R G)+(@L@*R G)=n+@STEP@*R G by omega] at g
+    exact (flip n e).2.trans (g.symm.trans (by
+      @REPEAT@))
+  have shorten (d : Int) (hp : inv p d) (hq : inv q d) : (@M@*N G) ∣ @M@*d := by
+    apply (H _).mp
+    intro t
+    let n := coef G*t
+    rw [show t+@M@*d=lift G (n+d) t t by unfold lift n coef N R; grind only]
+    have g := graph n t t
+    rw [show lift G n t t=t by exact coord G t] at g
+    rw [graph,hp n,hq n,g]
+  have qc : inv q (@X@*R G) := combine qb qd @BEZ@ (by omega)
+  have pos : 0 < R G := by unfold R; omega
+  have h : inv p (@XZ@*R G) := by
+    intro n
+    apply Classical.byContradiction
+    intro e
+    have all : inv q (@TW@*R G) := by
+      intro m
+      let r := (@U@)*(m-n)
+      let j := n + @YZ@*r
+      have ek : p (j+@XZ@*R G) ≠ p j := by
+        unfold j
+        rw [show n+@YZ@*r+@XZ@*R G = n+@XZ@*R G+@YZ@*r by omega, walk pc,walk pc]
+        exact e
+      have transport (x : Int) : q (m+x) = q (j+x) := by
+        rw [show m+x = j+x+(@X@*R G)*(@V@*(m-n)) by unfold j r R; grind only, walk qc]
+      rw [transport, show q m = q j by simpa using transport 0]
+      exact even j ek
+    have bad := shorten (@TW@*R G) (fun n => by
+      rw [show n+@TW@*R G=n+@YZ@*R G+@YZ@*R G by omega,pa _,pa _]) all
+    have e' := Int.le_of_dvd (by omega : 0 < @M@*(@TW@*R G)) bad
+    unfold N at e'
+    omega
+  have bad := Int.le_of_dvd (by omega : 0 < @M@*(@XZ@*R G)) (shorten _ h qb)
+  unfold N at bad
+  omega
+
+end
+
+section
+variable {G a b : Int}
+
+def witness (G : Int) (p q : Int → Int) (t : Int) : Prop :=
+  t%@P@ = p ((coef G)*t) ∧ t%@Q@ = q ((coef G)*t)
+
+structure Labels (G : Int) (p q : Int → Int) : Prop where
+  pRange : ∀ n, 0 ≤ p n ∧ p n < @P@
+  qRange : ∀ n, 0 ≤ q n ∧ q n < @Q@
+  pPer : inv p (N G)
+  qPer : inv q (N G)
+
+variable {p q : Int → Int}
+
+theorem atLift (L : Labels G p q) (n i j : Int) :
+    witness G p q (lift G n i j) ↔ i%@P@ = p n ∧ j%@Q@ = q n := by
+  have e : coef G * lift G n i j = n+N G*(-@AB@*n+@A@*coef G*i+@B@*coef G*j) := by
+    unfold lift coef N R; grind only
+  unfold witness
+  rw [e,walk L.pPer,walk L.qPer]
+  rw [(pair (G:=G) n i j).1, (pair (G:=G) n i j).2]
+
+private theorem divSize (t k : Int) (h : (t+(N G)*k)%@P@ = t%@P@)
+    (g : (t+(N G)*k)%@Q@ = t%@Q@) : (@M@*N G) ∣ (N G)*k := by
+  rw [Int.emod_eq_emod_iff_emod_sub_eq_zero,Int.add_comm t ((N G)*k),Int.add_sub_cancel,Int.mul_emod] at h g
+  rw [show N G%@P@=@NP@ by unfold N R; omega] at h
+  rw [show N G%@Q@=@NQ@ by unfold N R; omega] at g
+  have a : k%@P@ = 0 := by simpa using h
+  have b : k%@Q@ = 0 := by simpa using g
+  have e : k = @M@*(k/@M@) := by omega
+  exact ⟨k/@M@,by grind only⟩
+
+theorem full (L : Labels G p q)
+    (rigid : ∀ s, inv p s → inv q s → (N G) ∣ s) : Full G (witness G p q) := by
+  intro s
+  constructor
+  · intro h
+    have eq (n : Int) : p (n+s) = p n ∧ q (n+s) = q n := by
+      let t := lift G n (p n) (q n)
+      have x : witness G p q t := (atLift L n _ _).mpr
+        ⟨Int.emod_eq_of_lt (L.pRange n).1 (L.pRange n).2,
+         Int.emod_eq_of_lt (L.qRange n).1 (L.qRange n).2⟩
+      have y : witness G p q (lift G (n+s) (p n) (q n)) := by
+        rw [show lift G (n+s) (p n) (q n) = t@SUM@ by unfold t lift; grind only]
+        exact @ITER@
+      have r := (atLift L _ _ _).mp y
+      have f := (atLift L _ _ _).mp x
+      omega
+    obtain ⟨k,rfl⟩ := rigid s (fun n => (eq n).1) (fun n => (eq n).2)
+    have x : witness G p q (lift G 0 (p 0) (q 0)) := (atLift L 0 _ _).mpr
+      ⟨Int.emod_eq_of_lt (L.pRange 0).1 (L.pRange 0).2,
+       Int.emod_eq_of_lt (L.qRange 0).1 (L.qRange 0).2⟩
+    have y := (h _).mpr x
+    unfold witness at x y
+    rw [show (coef G)*(lift G 0 (p 0) (q 0)+(N G)*k) =
+        (coef G)*lift G 0 (p 0) (q 0)+(N G)*((coef G)*k) by grind only, walk L.pPer,walk L.qPer] at y
+    exact divSize (G:=G) _ k (y.1.trans x.1.symm) (y.2.trans x.2.symm)
+  · rintro ⟨k,rfl⟩ t
+    unfold witness
+    rw [show (coef G)*(t+(@M@*N G)*k) = (coef G)*t+(N G)*((@M@*coef G)*k) by grind only,
+      walk L.pPer, walk L.qPer]
+    rw [show (@M@*N G)*k = @M@*(N G*k) by grind only]
+    omega
+
+theorem triangular (L : Labels G p q)
+    (pa : inv p a) (qb : inv q b)
+    (switch : ∀ n, p (n-b) = p n ∨ q (n-a) = q n) : Tiles (tile G a b) (witness G p q) := by
+  intro t
+  let n := (coef G)*t
+  let P := fun j : Int => p (n - (if j=0 then b else 0))
+  let Q := fun i : Int => q (n - (if i=0 then a else 0))
+  have lookup (i j : Int) : witness G p q (t-pt G a b i j) ↔
+      (t-i)%@P@ = P j ∧ (t-j)%@Q@ = Q i := by
+    rw [show t-pt G a b i j = lift G (n-shift a b i j) (t-i) (t-j) by
+      unfold n pt lift coef N R; grind only, atLift L]
+    have ep : p (n-shift a b i j) = P j := by
+      unfold shift P
+      split
+      · rw [← pa (n-(a+_)),show n-(a+(if j=0 then b else 0))+a =
+            n-(if j=0 then b else 0) by omega]
+      · simp
+    have eq : q (n-shift a b i j) = Q i := by
+      unfold shift Q
+      by_cases e : j=0
+      · rw [ite_eq_left e,← qb (n-(_+b)),show n-((if i=0 then a else 0)+b)+b =
+              n-(if i=0 then a else 0) by omega]
+      · simp [e]
+    rw [ep,eq]
+  have make (i j : Int) (hi : i = (t-P j)%@P@) (hj : j = (t-Q i)%@Q@)
+      (unique : ∀ u v : Int, u = (t-P v)%@P@ → v = (t-Q u)%@Q@ → u=i ∧ v=j) :
+      ∃ u, (tile G a b u ∧ witness G p q (t-u)) ∧
+        ∀ v, tile G a b v ∧ witness G p q (t-v) → v=u := by
+    have rp : 0 ≤ P j ∧ P j < @P@ := L.pRange _
+    have rq : 0 ≤ Q i ∧ Q i < @Q@ := L.qRange _
+    refine ⟨pt G a b i j, ⟨⟨i,j,by unfold valid; omega,rfl⟩,(lookup i j).mpr (by omega)⟩,?_⟩
+    rintro _ ⟨⟨u,v,h,rfl⟩,x⟩
+    have g := (lookup u v).mp x
+    unfold valid at h
+    obtain ⟨rfl,rfl⟩ := unique u v (by omega) (by omega)
+    rfl
+  rcases switch n with e|e
+  · have f (j : Int) : P j = p n := by unfold P; split <;> simp [e]
+    let i := (t-p n)%@P@
+    apply make i ((t-Q i)%@Q@) (by rw [f]) rfl
+    intro u v hu hv
+    rw [f] at hu
+    change u=i at hu
+    rw [hu] at hv
+    exact ⟨hu,hv⟩
+  · have f (i : Int) : Q i = q n := by unfold Q; split <;> simp [e]
+    let j := (t-q n)%@Q@
+    apply make ((t-P j)%@P@) j rfl (by rw [f])
+    intro u v hu hv
+    rw [f] at hv
+    change v=j at hv
+    rw [hv] at hu
+    exact ⟨hu,hv⟩
+
+end
+
+section
+
+def Bez (a b : Int) := ∃ u v : Int, a*u+b*v = 1
+variable {a b c G : Int}
+
+theorem Bez.mul (f : Bez a b) (g : Bez a c) : Bez a (b*c) := by
+  obtain ⟨i,j,h⟩ := f
+  obtain ⟨k,l,e⟩ := g
+  refine ⟨i+(b*j)*k,j*l,?_⟩
+  calc
+    _ = a*i + (b*j)*(a*k+c*l) := by grind only
+    _ = 1 := by rw [e,Int.mul_one,h]
+
+theorem Bez.symm (h : Bez a b) : Bez b a := by
+  obtain ⟨u,v,e⟩ := h
+  exact ⟨v,u,by rw [Int.add_comm,e]⟩
+
+theorem Bez.of_dvd (h : Bez a b) (d : c ∣ b) : Bez a c := by
+  obtain ⟨u,v,e⟩ := h
+  obtain ⟨k,rfl⟩ := d
+  exact ⟨u,k*v,by rw [← Int.mul_assoc,e]⟩
+
+theorem Bez.both (h : Bez a b) (d : a ∣ c) (e : b ∣ c) : a*b ∣ c := by
+  obtain ⟨u,v,eq⟩ := h
+  obtain ⟨x,hx⟩ := d
+  obtain ⟨y,hy⟩ := e
+  refine ⟨u*y+v*x,?_⟩
+  calc
+    c = (a*u+b*v)*c := by rw [eq,Int.one_mul]
+    _ = a*u*(b*y)+b*v*(a*x) := by rw [← hx,← hy,Int.add_mul]
+    _ = _ := by grind only
+
+/-- The factors for the independent binary shifts. -/
+structure Axes (G : Int) {k : Nat} (z : Fin k → Int) : Prop where
+  pos : 0 ≤ G
+  shared : ∀ i, @L@ ∣ z i
+  split : ∀ i, ∃ r l : Int, 1 < r ∧ R G = r*l ∧ Bez r (@X@*l) ∧
+    ∀ j, j ≠ i → @YZ@*r ∣ z j
+  span : ∀ (f : Int → Int) (t : Int), inv f (@YZ@*R G*t) →
+    (∀ i, inv f (z i*t)) → inv f (@YZ@*t)
+
+theorem build (k : Nat) : ∃ (G : Int) (z : Fin k → Int), Axes G z := by
+  induction k with
+  | zero =>
+    refine ⟨0,fun _ => 0,by decide,fun i => Fin.elim0 i,fun i => Fin.elim0 i,?_⟩
+    intro f t h _
+    simpa [R] using h
+  | succ k ih =>
+    obtain ⟨g,z,H⟩ := ih
+    let m := 1+@W@*R g
+    let g' := g+R g*R g
+    let z' : Fin (k+1) → Int := Fin.cases (@L@*R g) (fun i => z i*m)
+    have e : R g' = R g*m := by unfold g' m R; grind only
+    have ep := H.pos
+    have ep' : 0 < R g := by unfold R; omega
+    have nm : Bez m (@X@*R g) := ⟨1,-@WX@,by unfold m; omega⟩
+    have ze (i : Fin k) : z' i.succ = z i*m := by simp [z']
+    have z0 : z' 0 = @L@*R g := rfl
+    refine ⟨g',z',Int.add_nonneg ep (Int.le_of_lt (Int.mul_pos ep' ep')),?_,?_,?_⟩
+    · intro i
+      refine Fin.cases ?_ (fun j => ?_) i
+      · rw [z0]; exact Int.dvd_mul_right _ _
+      · rw [ze]; exact Int.dvd_mul_of_dvd_left (H.shared j)
+    · intro i
+      refine Fin.cases ?_ (fun h => ?_) i
+      · refine ⟨m,R g,by unfold m; omega,by rw [e,Int.mul_comm],nm,?_⟩
+        intro j
+        refine Fin.cases (fun h => False.elim (h rfl)) (fun l _ => ?_) j
+        rw [ze]
+        exact Int.mul_dvd_mul_right _ (Int.dvd_trans (by decide : (@YZ@:Int) ∣ @L@) (H.shared l))
+      · obtain ⟨r,l,hr,eq,cop,other⟩ := H.split h
+        have cr : Bez r m := (nm.of_dvd (show r ∣ @X@*R g from
+          ⟨@X@*l,by rw [eq]; grind only⟩)).symm
+        refine ⟨r,l*m,hr,by rw [e,eq,Int.mul_assoc],?_,?_⟩
+        · rw [← Int.mul_assoc]; exact cop.mul cr
+        intro j
+        refine Fin.cases (fun _ => ?_) (fun s hs => ?_) j
+        · rw [z0,eq]
+          exact ⟨@X@*l,by grind only⟩
+        · rw [ze]
+          exact Int.dvd_mul_of_dvd_left (other s (fun a => hs (congrArg Fin.succ a)))
+    · intro f t base step
+      have tail : inv f (@YZ@*(m*t)) := by
+        apply H.span
+        · rwa [e,← Int.mul_assoc @YZ@,Int.mul_assoc (@YZ@*R g)] at base
+        · intro i
+          have h := step i.succ
+          rwa [ze,Int.mul_assoc] at h
+      have top := step 0
+      rw [z0] at top
+      exact combine tail top 1 (-@WX@) (by unfold m; grind only)
+
+end
+
+section
+variable {G m l r a b : Int}
+
+def bit (m n : Int) := if m ∣ n then (1:Int) else 0
+def trit (l r n : Int) := if r ∣ n ∧ ¬r ∣ l then (0:Int) else bit l n
+
+theorem bitInv (h : m ∣ a) : inv (bit m) a := by
+  intro n
+  simp only [bit,Int.dvd_add_left h]
+
+theorem tritInv (h : l ∣ b) (g : r ∣ b) : inv (trit l r) b := by
+  intro n
+  simp only [trit,Int.dvd_add_left g,bitInv h n]
+
+structure Split (G m l r : Int) : Prop where
+  prod : N G = m*l
+  cop : Bez m l
+  sub : r ∣ m
+
+def cset (G m l r : Int) := witness G (bit m) (trit l r)
+
+theorem Split.labels (S : Split G m l r) : Labels G (bit m) (trit l r) := by
+  have h : m ∣ N G := ⟨l,S.prod⟩
+  exact ⟨by intro n; unfold bit; split <;> decide,
+    by intro n; unfold trit bit; split <;> first | decide | (split <;> decide),
+    bitInv h,tritInv (show l ∣ N G from ⟨m,by rw [S.prod,Int.mul_comm]⟩)
+      (Int.dvd_trans S.sub h)⟩
+
+theorem Split.least (S : Split G m l r) : Full G (cset G m l r) := by
+  apply full S.labels
+  intro s h g
+  have x := h 0
+  have y := g l
+  have hm : m ∣ s := by
+    apply Classical.byContradiction
+    intro e
+    simp [bit,e] at x
+  have hl : l ∣ s := by
+    apply Classical.byContradiction
+    intro e
+    have en : ¬l ∣ l+s := fun a => e ((Int.dvd_add_right (Int.dvd_refl l)).mp a)
+    have b : trit l r l = 1 := by simp [trit,bit]
+    have c : trit l r (l+s) = 0 := by unfold trit; split <;> simp [bit,en]
+    rw [b,c] at y
+    omega
+  rw [S.prod]
+  exact S.cop.both hm hl
+
+theorem Split.pureP (S : Split G m l r) (ha : m ∣ a) :
+    Tiles (tile G a 0) (cset G m l r) :=
+  triangular S.labels (bitInv ha) (by intro n; simp) (by intro n; simp)
+
+theorem Split.pureQ (S : Split G m l r) (hb : l ∣ b) (hr : r ∣ b) :
+    Tiles (tile G 0 b) (cset G m l r) :=
+  triangular S.labels (by intro n; simp) (tritInv hb hr) (by intro n; simp)
+
+theorem Split.cross (S : Split G m l r) (ha : m ∣ a) (hb : l ∣ b)
+    (hr : r ∣ b) (large : 1 < r) : Tiles (tile G a b) (cset G m l r) := by
+  have hn : ¬r ∣ l := by
+    intro h
+    obtain ⟨u,v,e⟩ := S.cop
+    have h1 : r ∣ m*u+l*v := Int.dvd_add (Int.dvd_mul_of_dvd_left S.sub) (Int.dvd_mul_of_dvd_left h)
+    rw [e] at h1
+    have := Int.le_of_dvd (by decide : (0:Int)<1) h1
+    omega
+  apply triangular S.labels (bitInv ha) (tritInv hb hr)
+  intro n
+  by_cases e : r ∣ n
+  · right
+    have g := Int.dvd_sub e (Int.dvd_trans S.sub ha)
+    simp [trit,e,hn,g]
+  · left
+    have g : ¬m ∣ n := fun h => e (Int.dvd_trans S.sub h)
+    have f : ¬m ∣ n-b := by
+      intro h
+      have z := Int.dvd_add (Int.dvd_trans S.sub h) hr
+      rw [Int.sub_add_cancel] at z
+      exact e z
+    simp [bit,g,f]
+
+variable {k : Nat} {z : Fin k → Int}
+
+theorem omitCross (H : Axes G z) :
+    ∃ C, Full G C ∧ Tiles (tile G 0 (@XY@*R G)) C ∧ ∀ i, Tiles (tile G (z i) 0) C := by
+  have S : Split G @Z@ (@XY@*R G) 1 := by
+    refine ⟨by unfold N; omega,⟨@OMIT@,?_⟩,by decide⟩
+    unfold R; omega
+  exact ⟨_,S.least,S.pureQ (Int.dvd_refl _) (by simp), fun i =>
+    S.pureP (Int.dvd_trans (by decide : (@Z@:Int) ∣ @L@) (H.shared i))⟩
+
+theorem omitQ (H : Axes G z) :
+    ∃ C, Full G C ∧ Tiles (tile G (@YZ@*R G) (@XZ@*R G)) C ∧ ∀ i, Tiles (tile G (z i) 0) C := by
+  have S : Split G @YZ@ (@X@*R G) @Z@ := by
+    refine ⟨by unfold N; omega,⟨@U@,@V@,?_⟩,by decide⟩
+    unfold R; omega
+  exact ⟨_,S.least,S.cross (Int.dvd_mul_right _ _) ⟨@Z@,by omega⟩
+    ⟨@X@*R G,by omega⟩ (by decide),fun i =>
+      S.pureP (Int.dvd_trans (by decide : (@YZ@:Int) ∣ @L@) (H.shared i))⟩
+
+theorem omitP (H : Axes G z) (i : Fin k) :
+    ∃ C, Full G C ∧ Tiles (tile G (@YZ@*R G) (@XZ@*R G)) C ∧ Tiles (tile G 0 (@XY@*R G)) C ∧
+      ∀ j, j ≠ i → Tiles (tile G (z j) 0) C := by
+  obtain ⟨r,l,hr,e,cop,other⟩ := H.split i
+  have cop77 : Bez @YZ@ (@X@*R G) := ⟨@U@,@V@,by unfold R; omega⟩
+  have cop' : Bez @YZ@ (@X@*l) := cop77.of_dvd ⟨r,by rw [e]; grind only⟩
+  have S : Split G (@YZ@*r) (@X@*l) r := by
+    exact ⟨by unfold N; rw [e]; grind only, (cop'.symm.mul cop.symm).symm,
+      ⟨@YZ@,by grind only⟩⟩
+  have ha : @YZ@*r ∣ @YZ@*R G := ⟨l,by rw [e]; grind only⟩
+  have hb : @X@*l ∣ @XZ@*R G := ⟨@Z@*r,by rw [e]; grind only⟩
+  have hc : r ∣ @XZ@*R G := ⟨@XZ@*l,by rw [e]; grind only⟩
+  exact ⟨_,S.least,S.cross ha hb hc hr,
+    S.pureQ ⟨@Y@*r,by rw [e]; grind only⟩ ⟨@XY@*l,by rw [e]; grind only⟩,
+    fun j h => S.pureP (other j h)⟩
+
+end
+
+/-- Every proper subfamily has a complement with the prescribed least
+period. Quantifying over deletions suffices by downward closure. -/
+theorem unbounded (k : Nat) :
+    ∃ (P : Int) (A : Fin (k+3) → Int → Prop), 0 < P ∧
+      (∀ i, Size (A i)) ∧
+      (∀ i, ∃ C, (∀ s, Period C s ↔ P ∣ s) ∧ ∀ j, j ≠ i → Tiles (A j) C) ∧
+      ¬ ∃ C, (∀ s, Period C s ↔ P ∣ s) ∧ ∀ j, Tiles (A j) C := by
+  obtain ⟨g,z,H⟩ := build (k+1)
+  let X := tile g (@YZ@*R g) (@XZ@*R g)
+  let Y := tile g 0 (@XY@*R g)
+  let B := fun i => tile g (z i) 0
+  let A : Fin (k+3) → Int → Prop := Fin.cases X (Fin.cases Y B)
+  have ax : A 0 = X := rfl
+  have ay : A (Fin.succ 0) = Y := rfl
+  have ab (i : Fin (k+1)) : A i.succ.succ = B i := by simp [A]
+  have hg := H.pos
+  refine ⟨@M@*N g,A,by unfold N R; omega,?_,?_,?_⟩
+  · intro i
+    refine Fin.cases ?_ (fun j => Fin.cases ?_ (fun h => ?_) j) i
+    · rw [ax]; exact cardinality _ _ _
+    · rw [ay]; exact cardinality _ _ _
+    · rw [ab]; exact cardinality _ _ _
+  · intro i
+    refine Fin.cases ?_ (fun j => Fin.cases ?_ (fun h => ?_) j) i
+    · obtain ⟨C,F,D,T⟩ := omitCross H
+      refine ⟨C,F,?_⟩
+      intro v
+      refine Fin.cases (fun e => False.elim (e rfl)) (fun w => Fin.cases ?_ (fun l _ => ?_) w) v
+      · rw [ay]; exact fun _ => D
+      · rw [ab]; exact T l
+    · obtain ⟨C,F,D,T⟩ := omitQ H
+      refine ⟨C,F,?_⟩
+      intro v
+      refine Fin.cases ?_ (fun w => Fin.cases (fun e => False.elim (e rfl)) (fun l _ => ?_) w) v
+      · rw [ax]; exact fun _ => D
+      · rw [ab]; exact T l
+    · obtain ⟨C,F,D,E,T⟩ := omitP H h
+      refine ⟨C,F,?_⟩
+      intro v
+      refine Fin.cases ?_ (fun w => Fin.cases ?_ (fun l ne => ?_) w) v
+      · rw [ax]; exact fun _ => D
+      · rw [ay]; exact fun _ => E
+      · rw [ab]; exact T l (fun eq => ne (congrArg (fun u => Fin.succ (Fin.succ u)) eq))
+  · rintro ⟨C,F,T⟩
+    have gen (f : Int → Int) (h : inv f (@YZ@*R g)) (e : ∀ i, inv f (z i)) : inv f @YZ@ := by
+      simpa using H.span f 1 (by simpa using h) (fun i => by simpa using e i)
+    apply incompatible H.pos gen F
+    · exact T 0
+    · intro i; simpa [ab,B] using T i.succ.succ
+    · have d := T (Fin.succ 0)
+      rw [ay] at d
+      exact d
+
+open Unbounded.Blocks
+variable {A : Int → Prop}
+
+theorem count (n : Nat) (h : Size A) : size (@M@*n) (block n A) := by
+  obtain ⟨f,inj,im⟩ := h
+  let idx (x : Fin (@M@*n)) : Fin @M@ := ⟨x.val%@M@,by omega⟩
+  let g (x : Fin (@M@*n)) : Int := (n:Int)*f (idx x) + (x.val/@M@ : Nat)
+  refine ⟨g,?_,?_⟩
+  · intro x y e
+    unfold g at e
+    obtain ⟨a,b⟩ := digits (m := (n:Int)) (r := (x.val/@M@ : Nat)) (s := (y.val/@M@ : Nat)) (by omega) (by omega) (by omega) (by omega) e
+    have z := congrArg Fin.val (inj _ _ a)
+    simp only [idx] at z
+    apply Fin.ext
+    omega
+  · intro t
+    constructor
+    · rintro ⟨a,r,ha,l,u,rfl⟩
+      obtain ⟨i,rfl⟩ := (im a).mp ha
+      let x : Fin (@M@*n) := ⟨@M@*r.toNat+i.val,by omega⟩
+      have e : idx x = i := by apply Fin.ext; simp only [idx,x]; omega
+      refine ⟨x,?_⟩
+      unfold g
+      rw [e]
+      simp only [x]
+      omega
+    · rintro ⟨x,rfl⟩
+      exact ⟨f (idx x),(x.val/@M@ : Nat),(im _).mpr ⟨_,rfl⟩,by omega,by omega,rfl⟩
+
+theorem multiples (n k : Nat) (hn : 0 < n) :
+    ∃ (P : Int) (A : Fin (k+3) → Int → Prop), 0 < P ∧
+      (∀ i, size (@M@*n) (A i)) ∧
+      (∀ i, ∃ C, (∀ s, Period C s ↔ P ∣ s) ∧ ∀ j, j ≠ i → Tiles (A j) C) ∧
+      ¬ common A P := by
+  obtain ⟨P,A,hP,H,D,F⟩ := unbounded k
+  have hm : 0 < (n:Int) := by omega
+  refine ⟨n*P,fun j => block n (A j),Int.mul_pos hm hP,fun j => count n (H j),?_,
+    fun h => F ((transfer 0 A hm P).mp h)⟩
+  intro i
+  obtain ⟨C,E,T⟩ := D i
+  have t : ∃ j : Fin (k+3), j ≠ i := by
+    by_cases h : i = 0
+    · exact ⟨⟨1,by omega⟩,by subst i; intro e; have bad : (1 : Nat) = 0 := congrArg Fin.val e; contradiction⟩
+    · exact ⟨0,Ne.symm h⟩
+  obtain ⟨j,hj⟩ := t
+  exact ⟨scaled n C,exactUp hm (T j hj) E,fun l hl => ascend hm (T l hl)⟩
+
+end Grid@M@
+#print axioms Grid@M@.multiples
+#print axioms Grid@M@.unbounded
