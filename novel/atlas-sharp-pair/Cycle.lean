@@ -26,7 +26,7 @@ private theorem gap (d r s a b c f g u v w x y : Int)
     (h : Fits d a b c f g)
     (hu : u = d-(g+b)) (hv : v = d-(a+c)) (hw : w = d-(b+f))
     (hx : x = d-(c+g)) (hy : y = d-(f+a)) (hs : s = u+v+w+x+y)
-    (low : 4 * edges a b c f g < top d r) :
+    (low : 4 * edges a b c f g ≠ top d r) :
     4 * edges a b c f g ≤ top d (r+2) := by
   unfold Fits at h
   have idn := deficit d a b c f g u v w x y s hu hv hw hx hy hs
@@ -76,7 +76,7 @@ private theorem gap (d r s a b c f g u v w x y : Int)
       omega
     have m := Int.mul_le_mul_of_nonneg_left
       (show a+b+c+f+g ≤ d+d by omega) (show 0 ≤ d by omega)
-    rw [Int.mul_add] at m
+    rw [Int.mul_add d d d] at m
     have sq := Int.mul_nonneg (show 0 ≤ d-(r+2) by omega) (show 0 ≤ d-(r+2) by omega)
     have bound : 4*(d*d) ≤ top d (r+2) := by
       generalize r+2 = t at sq ⊢
@@ -87,7 +87,7 @@ private theorem gap (d r s a b c f g u v w x y : Int)
     omega
 
 theorem second (d r : Int) (hd : 5 ≤ d) (hr : r = 0 ∨ r = 1) (par : (d-r)%2 = 0) :
-    ∀ a b c f g, Fits d a b c f g → 4 * edges a b c f g < top d r →
+    ∀ a b c f g, Fits d a b c f g → 4 * edges a b c f g ≠ top d r →
     4 * edges a b c f g ≤ top d (r+2) := by
   intro a b c f g h low
   exact gap d r _ a b c f g _ _ _ _ _ hd hr par h rfl rfl rfl rfl rfl rfl low
@@ -107,6 +107,22 @@ theorem realize (d t : Int) (ht : 0 ≤ t) (hd : t+2 ≤ d) (par : (d-t)%2 = 0) 
       (by dsimp [c,a]; omega) (by omega)
     simpa using z
 
+/-- Largest and second largest, in units of four times the edge count. -/
+theorem sharp (d r : Int) (hd : 5 ≤ d) (hr : r = 0 ∨ r = 1) (par : (d-r)%2 = 0) :
+    top d (r+2) < top d r ∧
+    (∃ a b c f g, Fits d a b c f g ∧ a+c = d ∧ 4 * edges a b c f g = top d r) ∧
+    (∃ a b c f g, Fits d a b c f g ∧ a+c = d ∧ 4 * edges a b c f g = top d (r+2)) ∧
+    ∀ a b c f g, Fits d a b c f g →
+      4 * edges a b c f g = top d r ∨ 4 * edges a b c f g ≤ top d (r+2) := by
+  refine ⟨?_, realize d r (by omega) (by omega) par,
+    realize d (r+2) (by omega) (by omega) (by omega), ?_⟩
+  · unfold top
+    simp only [Int.mul_add, Int.add_mul, Int.mul_two, Int.two_mul]
+    omega
+  · intro a b c f g h
+    exact or_iff_not_imp_left.mpr (second d r hd hr par a b c f g h)
+
+#print axioms sharp
 #print axioms second
 #print axioms realize
 end CycleGap
