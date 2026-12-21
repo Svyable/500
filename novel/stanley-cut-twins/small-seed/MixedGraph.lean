@@ -74,6 +74,7 @@ theorem mixed_pair_nonisomorphic :
   have forced (v : Fin 32) (ha : (parentGraph mixedLeft).Adj 0 v)
       (hd : (parentGraph mixedLeft).degree v = 5) : f v = 0 := by
     have ha' := f.toHom.map_adj ha
+    change (parentGraph mixedRight).Adj (f 0) (f v) at ha'
     rw [f0] at ha'
     exact uniqueFive _ ha' ((f.degree_eq v).trans hd)
   have h1 := forced 1 (by decide +kernel) (by decide +kernel)
