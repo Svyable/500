@@ -25,6 +25,7 @@ jobs:
           /tmp/replay
           python3 replay.py
           node search.js
+          node compare.js
       - name: Compile the game and kernel-check the bound
         working-directory: novel/493-six
         run: |

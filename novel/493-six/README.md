@@ -76,6 +76,10 @@ the same bound componentwise and summing preserves the ratio.
   column assignments. This is why the branch mass includes that factor.
   Every actual next observed mask is considered before merging identical
   expressions.
+* `compare.js` independently reconstructs the decisions from explicit
+  labeled residual graph pools. It checks each node against the generated
+  game, retaining separate matches and observation multiplicities. The
+  seven-label replay visits 38,013 distinct nonterminal pool keys.
 * `six_bound`, `six_tight`, `fixed_label` and `Seven.seven_bound` refer to
   the emitted games. The fixed-label lemma takes the score decomposition as
   a premise. The correspondence to raw graph histories and the arbitrary
@@ -94,11 +98,13 @@ export LEAN_PATH=.
 python3 replay.py
 g++ -O3 -std=c++17 replay.cpp -o /tmp/atlas493 && /tmp/atlas493
 node search.js
+node compare.js
 python3 compile.py > Six.lean
 node seven.js > Seven.lean
 lean -o Game.olean Game.lean
 lean -o Six.olean Six.lean
 lean -o Seven.olean Seven.lean
+leanchecker Game
 leanchecker Six
 leanchecker Seven
 ```
