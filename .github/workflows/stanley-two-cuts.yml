@@ -26,8 +26,10 @@ jobs:
           for f in Recover Small; do
             lean "$f.lean" | tee "$f.log"
           done
+          export LEAN_PATH=.
+          lean -o Base.olean Base.lean
+          lean Matching.lean | tee Matching.log
           lean -o Singleton.olean Singleton.lean | tee Singleton.log
-          LEAN_PATH=. lean Matching.lean | tee Matching.log
           LEAN_PATH=. lean Ten.lean | tee Ten.log
           python3 generate_singleton.py --ten > "$RUNNER_TEMP/ten"
           sed -n '/^theorem ten19 /,/^theorem tailTen /{ /^theorem tailTen /!p; }' Ten.lean | cmp - "$RUNNER_TEMP/ten"

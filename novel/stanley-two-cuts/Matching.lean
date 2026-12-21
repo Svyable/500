@@ -1,4 +1,4 @@
-import Singleton
+import Base
 
 namespace Fringe
 set_option maxHeartbeats 3000000
@@ -59,16 +59,16 @@ private theorem direct (h : Kernel n M d) (small : 2*M < n)
     intro x y hy hx xy by' w
     by_cases split : 2*(x+y) < n
     · have eq := h.split x y hx (by omega) split
-      have kill : ∀ z, 1 ≤ z → z ≤ y → x ≤ z → d z (x+y) = 0 := by
-        intro z l u p
+      have kill : ∀ z, 1 ≤ z → z ≤ y → x ≤ z → (z = x ∨ z = y) → d z (x+y) = 0 := by
+        intro z l u p side
         by_cases nz : d z (x+y) ≠ 0
         · obtain ⟨a,b,t,e⟩ := ih z (x+y) (by omega) l (by omega) (by omega) nz
           have le := bound a b _ t
-          unfold Live at t
+          obtain ⟨_,_,sc,half,total,_⟩ := t
           omega
         omega
-      have f := kill x hx (by omega) (by omega)
-      have g := kill y (by omega) (by omega) (by omega)
+      have f := kill x hx (by omega) (by omega) (.inl rfl)
+      have g := kill y (by omega) (by omega) (by omega) (.inr rfl)
       omega
     obtain ⟨a,b,c,t,e⟩ := terminal h small hx xy (by omega) w
     have le := bound a b c t
@@ -119,8 +119,8 @@ private theorem removeMax (h : Kernel n M d) (small : 2*M < n)
     intro i li ib nz
     by_cases s : 2*(i+b) < n
     · have eq := h.split i b li (by omega) s
-      have mid : ∀ x, 1 ≤ x → x < i+b → d x (i+b) ≠ 0 → i+b = c := by
-        intro x lx xb ne
+      have mid : ∀ x, 1 ≤ x → x < i+b → (x = i ∨ x = b) → d x (i+b) ≠ 0 → i+b = c := by
+        intro x lx xb side ne
         obtain ⟨p,q,l,e⟩ := direct h small bound lx xb (by omega) ne
         have qb := bound p q _ l
         unfold Live at l
@@ -128,9 +128,9 @@ private theorem removeMax (h : Kernel n M d) (small : 2*M < n)
         have := matchH a b c p q (i+b) t l (.inl qb')
         omega
       by_cases p : d i (i+b) ≠ 0
-      · have := mid i li (by omega) p
+      · have := mid i li (by omega) (.inl rfl) p
         omega
-      have := mid b (by omega) (by omega) (by omega)
+      have := mid b (by omega) (by omega) (.inr rfl) (by omega)
       omega
     obtain ⟨x,y,z,l,e⟩ := terminal h small li ib (by omega) nz
     have := matchH a b c x y z t l (by omega)

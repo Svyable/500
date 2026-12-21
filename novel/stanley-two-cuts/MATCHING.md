@@ -80,5 +80,5 @@ are mathematical arguments outside that theorem. No priority claim is
 made. This is a sufficient condition, leaving Stanley's general question
 open.
 
-    lean -o Singleton.olean Singleton.lean
+    lean -o Base.olean Base.lean
     LEAN_PATH=. lean Matching.lean

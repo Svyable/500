@@ -66,6 +66,7 @@ resolution of Stanley's full conjecture is made.
 
 Run from this directory with Lean 4.19.0.
 
-    lean -o Singleton.olean Singleton.lean
+    lean -o Base.olean Base.lean
+    LEAN_PATH=. lean -o Singleton.olean Singleton.lean
     LEAN_PATH=. lean Ten.lean
     python3 generate_singleton.py --ten
