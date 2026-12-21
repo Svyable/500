@@ -42,3 +42,8 @@ if len(sys.argv)==4:
     assert last<=X
     final=bound-saving(P,X)
     print('with tail',final,'approx',float(final))
+    targets={(149,1):(188772,466680459026753,739175),
+             (97,2):(120350,433030308375390,737865)}
+    if X==2400000 and (P,k) in targets:
+        count,weight,numerator=targets[P,k]
+        assert rows==count and total==weight and final<Fraction(numerator,10**6)
