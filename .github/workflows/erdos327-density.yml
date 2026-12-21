@@ -1,0 +1,47 @@
+name: Erdős 327 density answers
+on:
+  pull_request:
+    paths:
+      - 'novel/erdos-327-double-cover/**'
+      - '.github/workflows/erdos327-*.yml'
+permissions:
+  contents: read
+jobs:
+  density:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: donalddellapietra/erdos-327-proof
+          ref: a7201442f71af90a8e7b930f993c8eec69f685cf
+          path: source
+          persist-credentials: false
+      - name: Install pinned toolchain
+        run: |
+          set -eo pipefail
+          curl -fsSL https://github.com/leanprover/elan/releases/download/v4.1.2/elan-x86_64-unknown-linux-gnu.tar.gz | tar xz
+          ./elan-init -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          cd source/lean
+          test "$(git rev-parse HEAD)" = "a7201442f71af90a8e7b930f993c8eec69f685cf"
+          ~/.elan/bin/lean --version
+      - name: Restore mathlib
+        working-directory: source/lean
+        run: |
+          lake exe cache get
+          df -h .
+      - name: Compile Della Pietra's proof
+        working-directory: source/lean
+        env:
+          LEAN_NUM_THREADS: 3
+        run: lake build Erdos327.Analytic.Unconditional
+      - name: Audit exact conclusions
+        working-directory: source/lean
+        run: |
+          set -eo pipefail
+          lake env lean -DwarningAsError=true ../../novel/erdos-327-double-cover/Density.lean | tee "$RUNNER_TEMP/conclusions"
+          grep -F "'Density.answers' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/conclusions"
