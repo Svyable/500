@@ -406,6 +406,156 @@ theorem robust {n : Nat} {p : List Ballot} (base : Stack n p)
   · change 0 ≤ _
     exact Nat.zero_le _
 
+
+/-! If an outsider can erase more than the layer slack, give it a seat. -/
+def leads (c : Candidate) (v : Ballot) : Nat := if v.1 = c then 1 else 0
+
+def containing (c : Candidate) : List Team :=
+  teams.filter (fun s => decide (0 < weight s) && has s c)
+
+private theorem fifteen : ∀ c : Candidate, inside c = false →
+    (containing c).length = 15 := by decide +kernel
+
+-- A first choice in A has six seats. A ballot starting in B touches
+-- at least six triples, and all fifteen if its first choice is c.
+set_option maxHeartbeats 8000000 in
+private theorem incidence : ∀ c : Candidate, inside c = false →
+    ∀ x y : Candidate, x ≠ y →
+      6 + 9*leads c (x,y) ≤ sumOn (fun s => secure s (x,y)) (containing c) :=
+  by decide +kernel
+
+private theorem conditioned_total (c : Candidate) (hc : inside c = false)
+    (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2) :
+    6*p.length + 9*sumOn (leads c) p ≤
+      sumOn (fun s => sumOn (secure s) p) (containing c) := by
+  induction p with
+  | nil =>
+    simp only [List.length_nil,sumOn,Nat.mul_zero,Nat.zero_add]
+    exact Nat.zero_le _
+  | cons v p ih =>
+    have h := incidence c hc v.1 v.2 (valid v (by simp))
+    rw [show (v.1,v.2) = v from rfl] at h
+    have q := ih (fun w hw => valid w (by simp [hw]))
+    simp only [sumOn,List.length_cons]
+    rw [plus (fun s => secure s v) (fun s => sumOn (secure s) p)]
+    omega
+
+private theorem none_sum (l : List Team) : sumOn (fun _ => 0) l = 0 := by
+  induction l with
+  | nil => rfl
+  | cons a l ih => simp [sumOn,ih]
+
+/-- Fix a B candidate leading at least 4/19 of all ballots. One of the
+fifteen mixed triples containing it reaches 10/19 against all of A. -/
+theorem give_seat (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2)
+    (c : Candidate) (hc : inside c = false)
+    (mass : 4*p.length ≤ 19*sumOn (leads c) p) :
+    ∃ s ∈ teams, 0 < weight s ∧ has s c = true ∧
+      10*p.length ≤ 19*sumOn (secure s) p := by
+  have z := fifteen c hc
+  have total' := conditioned_total c hc p valid
+  obtain ⟨s,hs,ht⟩ := pick (containing c) (fun s => sumOn (secure s) p)
+    (fun _ => 0) (10*p.length) (by intro e; rw [e] at z; contradiction)
+    (by rw [none_sum,z]; omega)
+  have h := List.mem_filter.mp hs
+  have u := Bool.and_eq_true.mp h.2
+  exact ⟨s,h.1,of_decide_eq_true u.1,u.2,by omega⟩
+
+private theorem kept (s : Team) (c d : Candidate) (p : List Ballot) (h : has s c = true) :
+    sumOn (leads c) p ≤ sumOn (win s d) p := by
+  induction p with
+  | nil => exact Nat.le_refl _
+  | cons v p ih =>
+    apply Nat.add_le_add _ ih
+    by_cases e : v.1 = c
+    · simp [leads, win, e, h]
+    · simp [leads,e]
+
+private theorem exposed (s : Team) (c : Candidate) (p : List Ballot) :
+    sumOn (secure s) p ≤ sumOn (win s c) p + sumOn (leads c) p := by
+  induction p with
+  | nil => exact Nat.le_refl _
+  | cons v p ih =>
+    have h : secure s v ≤ win s c v + leads c v := by
+      by_cases e : v.1 = c
+      · have z : secure s v ≤ 1 := by unfold secure touch; split <;> split <;> decide
+        rw [leads,ite_eq_left e]
+        omega
+      · by_cases b : inside v.1 = true
+        · cases has s v.1 <;> simp [secure,win,leads,e,b]
+        · simp [secure,touch,win,leads,e,b]
+    simp only [sumOn]
+    omega
+
+/-- No layers or balance assumptions. The same team attains 10/19
+against A and is within the specified allowance against B. -/
+theorem allowance (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2)
+    (n : Nat) (size : 5*p.length ≤ 19*n) :
+    ∃ s ∈ teams, 0 < weight s ∧ 10*p.length ≤ 19*sumOn (secure s) p ∧
+      ∀ d, inside d = false → 10*p.length ≤ 19*(sumOn (win s d) p + n) := by
+  by_cases heavy : ∃ c, inside c = false ∧ n < sumOn (leads c) p
+  · obtain ⟨c,hc,m⟩ := heavy
+    obtain ⟨s,hs,hw,hc',t⟩ := give_seat p valid c hc (by omega)
+    exact ⟨s,hs,hw,t,fun d _ => by have := kept s c d p hc'; omega⟩
+  · have z : sumOn weight teams = 285 := by decide +kernel
+    obtain ⟨s,hs,hw,t⟩ := weighted_pick teams (fun s => sumOn (secure s) p)
+      (150*p.length + 43*sumOn back p) (by rw [z]; decide)
+      (by rw [mixed_total p valid,z,Nat.mul_comm]; exact Nat.le_refl _)
+    refine ⟨s,hs,hw,by omega,?_⟩
+    intro d hd
+    have l : sumOn (leads d) p ≤ n := Nat.le_of_not_lt (fun h => heavy ⟨d,hd,h⟩)
+    have := exposed s d p
+    omega
+
+private theorem layer_secure : ∀ s ∈ teams, 0 < weight s →
+    sumOn (secure s) layer = 10 := by decide +kernel
+
+private theorem stack_counts {n : Nat} {p : List Ballot} (base : Stack n p)
+    (s : Team) (hs : s ∈ teams) (hw : 0 < weight s) :
+    p.length = 19*n ∧ sumOn (secure s) p = 10*n ∧
+    ∀ c, has s c = false → inside c = false → 11*n ≤ sumOn (win s c) p := by
+  induction base with
+  | nil => exact ⟨rfl,rfl,fun _ _ _ => Nat.le_refl _⟩
+  | @add n p q _ ho ih =>
+    have len : ∀ {a b}, Orient a b → b.length = a.length := by
+      intro a b e
+      induction e with
+      | nil => rfl
+      | keep _ h => simp [h]
+      | swap _ _ _ h => simp [h]
+    have l : q.length = 19 := len ho
+    have sec := (orient_bound ho s 0).1.trans (layer_secure s hs hw)
+    rw [List.length_append,sum_append]
+    refine ⟨by omega,by omega,?_⟩
+    intro c hc hb
+    have x := ih.2.2 c hc hb
+    have y := (unit_slack s hs hw c hc hb).trans (orient_bound ho s c).2
+    rw [layer_secure s hs hw] at y
+    rw [sum_append]
+    omega
+
+/-- Five sharp layers now absorb nineteen arbitrary ballots. -/
+theorem robust_nineteen {n : Nat} {p : List Ballot} (base : Stack n p)
+    (extra : List Ballot) (size : 5*extra.length ≤ 19*n)
+    (valid : ∀ v ∈ p ++ extra, v.1 ≠ v.2) :
+    ∃ s ∈ teams, 0 < weight s ∧ ∀ c, has s c = false →
+      10*(p ++ extra).length ≤ 19*sumOn (win s c) (p ++ extra) := by
+  obtain ⟨s,hs,hw,t,u⟩ := allowance extra
+    (fun v hv => valid v (List.mem_append.mpr (Or.inr hv))) n size
+  obtain ⟨len,sec,b⟩ := stack_counts base s hs hw
+  refine ⟨s,hs,hw,?_⟩
+  intro c hc
+  rw [List.length_append,sum_append]
+  cases h : inside c with
+  | true =>
+    have := secure_le s c h p
+    have := secure_le s c h extra
+    omega
+  | false =>
+    have := b c hc h
+    have := u c h
+    omega
+
 end TopTwoExposure
 #print axioms TopTwoExposure.guarantee
 #print axioms TopTwoExposure.mixed
@@ -414,3 +564,6 @@ end TopTwoExposure
 #print axioms TopTwoExposure.rounded
 #print axioms TopTwoExposure.eight_cycle
 #print axioms TopTwoExposure.robust
+#print axioms TopTwoExposure.give_seat
+#print axioms TopTwoExposure.allowance
+#print axioms TopTwoExposure.robust_nineteen

@@ -31,3 +31,13 @@ The independent `audit.py` checks all 56 choices of A. On the eight-cycle with a
 ## A neighborhood of the sharp example
 
 The robustness theorem allows g layers of the 19-voter construction, each with its own ten orientations on the five side, plus up to g completely arbitrary extra top-two ballots. This allows both cross-block votes and unequal pair totals. Each mixed triple has one unit of slack per layer against every five-side outsider, even when that outsider gets its preferred orientations. An added ballot can cost at most one unit. The pooled theorem therefore applies with zero residual shortfall. The statement represents profiles in layer order, which is immaterial to the vote totals. This is an addition result, with no assertion about replacing g original ballots or optimality of the radius.
+
+## Giving a strong challenger a seat
+
+The stronger result `robust_nineteen` permits E extra ballots whenever 5E ≤ 19g. Five layers now absorb 19 arbitrary additions. The statement includes crossed ballots, and it requires no hypothesis on five-side pair totals in the additions. No optimality claim for this radius.
+
+Apply the following argument only to the E new reports. If no B candidate leads more than g of them, the original 45-team average supplies a mixed triple with at least 10E/19 secure votes. A B challenger can spoil at most g of those votes.
+
+Otherwise give such a candidate c a seat. Exactly 15 mixed teams contain c. Every ballot led by c is secure in all 15. Each other valid ballot is secure in at least six. For m ballots led by c, the average is at least (6E + 9m)/15. This reaches 10E/19 as soon as 19m ≥ 4E. Here m > g and 19g ≥ 5E. Against B the selected triple keeps at least m votes, so m + g suffices.
+
+Each underlying sharp layer contributes ten secure votes against A and at least eleven against B. This pays the allowance in both cases. The separate lemma `give_seat` uses only the 4/19 mass condition. The validity assumption matters since the six-count fails for a repeated B name.
