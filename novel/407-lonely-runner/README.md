@@ -55,3 +55,45 @@ With Lean v4.35.0-rc2 and the pinned Mathlib manifest, run from this folder
 Audit.lean restates the bound with explicit speed membership, tests two
 instances and prints dependencies. The script checks the axiom lists,
 replays Runner with leanchecker and demands rejection of 7/31.
+
+## Exact inverse spectrum for odd parameters
+
+Fix an odd centre p. Allow odd steps 0 < q < p coprime to p. Write D(q)
+for the largest simultaneous distance from the integers at speeds
+q, p−q, p, p+q. These speeds are distinct since p cannot equal 2q.
+
+**Two steps at most.** For q < r in this domain, `Runner.oddCollision` gives
+
+    D(q) = D(r)  iff  p ≡ 3 (mod 4), r ≡ 1 (mod 4), q = |2r−p|.
+
+The largest step determines its only possible partner. Thus no three
+steps tie (`noThree`). At p = 7, both 3 and 5 give 4/17 (`sharpTwo`).
+
+**Evaluation.** Take the largest L among 2p+q, p+2q, 2p−q congruent
+to 1 modulo 4. Then D(q) = floor(L/4)/L (`oddSpectrum`). Write d for
+this quotient. Bézout lifts the respective phase pairs (2d,−d),
+(d,−2d), (2d,d) to a common real time since p times the first phase
+minus q times the second is an integer.
+
+For the upper bound fold qt and pt to x,y in [0,1/2]. Beating d forces
+x,y,|x−y| > d and an integer z = px ± qy. Set e = 1−4d = 1/L.
+At the limiting corner (1/2,1/4) or (1/4,1/2), write c for four
+times the corresponding signed expression. The open bounds are
+
+| Order and sign | c | Lower bound for 4z−c | Upper bound |
+|---|---|---|---|
+| x > y, + | 2p+q | −(2p+q)e | qe |
+| x > y, − | 2p−q | −(2p−q)e | qe |
+| x < y, + | p+2q | −(p+2q)e | pe |
+| x < y, − | p−2q | −pe | pe |
+
+They follow by linear optimization on the two triangles. Since
+L ≥ 2p−q > p, all four differences lie strictly between −3 and 1.
+The only possible odd difference is −1, requiring c ≡ 1 modulo 4.
+In that case the lower bound is at least −1 by maximality, impossible.
+Recovering L from d and comparing the three branches gives the inverse law.
+
+For prior work see Yi et al., [Barely lonely runners](https://arxiv.org/abs/2610.40694),
+whose four-speed classification includes this family with x = p−q and
+y = q. We make no priority claim. The inverse statement concerns steps
+at one fixed centre within the specified primitive odd family only.
