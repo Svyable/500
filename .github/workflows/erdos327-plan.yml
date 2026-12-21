@@ -35,11 +35,12 @@ jobs:
       - name: Verify the tree checker
         working-directory: source/lean
         run: |
-          cp ../../novel/erdos-327-double-cover/{Transfer.lean,Plan.lean,fast.cpp,plan.py} .
+          cp ../../novel/erdos-327-double-cover/{Transfer.lean,Plan.lean,Control.lean,fast.cpp,plan.py} .
           lake env bash -ec '
-            export LEAN_PATH=".:${LEAN_PATH}"
+            export LEAN_PATH="${LEAN_PATH}:."
             lean -DwarningAsError=true -o Transfer.olean Transfer.lean
             lean -DwarningAsError=true -o Plan.olean Plan.lean
+            lean -DwarningAsError=true Control.lean
           '
           g++ -O3 -std=c++17 fast.cpp -o fast
       - name: Prove both bounds by kernel reduction
@@ -50,6 +51,6 @@ jobs:
             p=758700
             if [ "$k" = 2 ]; then p=753952; fi
             ./fast 43 "$k" 100000 32 | python3 plan.py 43 "$k" "$p" > Run.lean
-            lake env bash -ec 'export LEAN_PATH=".:${LEAN_PATH}"; /usr/bin/time -v lean -s 65536 -DwarningAsError=true Run.lean' | tee result
+            lake env bash -ec 'export LEAN_PATH="${LEAN_PATH}:."; /usr/bin/time -v lean -s 65536 -DwarningAsError=true Run.lean' | tee result
             grep -F "'SmoothTransfer.Run$k.density' depends on axioms: [propext, Classical.choice, Quot.sound]" result
           done
