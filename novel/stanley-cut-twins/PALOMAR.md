@@ -1,22 +1,37 @@
-# Review candidate for Palomar
+# Restricted U-polynomial collisions in subcubic trees
 
-**Restricted U-polynomial collisions in subcubic trees**  
 Sven Hardy Benson (Svyable) · Lean 4.19.0 · Apache-2.0
 
-The primary claim is Φ(14) ≤ 511 < 766. The two trees have equal multiplicities for every ordinary component-size partition after deleting k edges, for each k from 0 through 14. They are unrootedly nonisomorphic. This contradicts the proposed minimum in [Conjecture 15 of Aliste-Prieto, de Mier and Zamora](https://arxiv.org/abs/2002.08186). It leaves the exact minimum and Stanley's unrestricted conjecture open. No priority claim is made.
+For every cut budget $m$, there are two nonisomorphic trees of maximum degree three on the same number $v$ of vertices, with $v<8(m+1)^2$, whose ordinary uncoloured component-size multiplicities agree after deleting any number of edges from zero through $m$.
 
-## Targets
+In particular, the minimum $\Phi(m)$ is strictly below the value proposed in [Aliste-Prieto, de Mier and Zamora, Conjecture 15](https://arxiv.org/pdf/2002.08186#page=11) at 13, 14 and every $m\ge17$. The prediction for $m\ge2$ is $P(m)=6\cdot2^{m/2}-2$ at even budgets and $P(m)=9\cdot2^{\lfloor m/2\rfloor}-2$ at odd budgets. The latter is the paper's $18\cdot2^{\lfloor m/2\rfloor-1}-2$.
 
-| Declaration | Meaning |
+## Review targets
+
+All names below are in `CutTwins.Release` in [Release.lean](Release.lean).
+
+| Theorem | What to check |
 |---|---|
-| `CutTwins.Release.fourteen` | `Counterexample 511 14`, the primary submission candidate |
-| `CutTwins.Release.thirty` | `Counterexample 8191 30`, a second instance |
-| `CutTwins.Graph.Painted.book_tower` | Order 8·4ⁿ−1 and equality at every k with k+2 ≤ 2ⁿ⁺¹ |
+| `quadratic` | For each natural m, an ordinary pair of order below 8(m+1)² |
+| `eventual` | For each m ≥ 17, a pair meeting the quadratic bound and beating P(m) |
+| `factor_gap` | For every r ≥ 0 and m ≥ 18+4r, the same pair satisfies 2ʳv < P(m) |
+| `thirteen`, `fourteen` | 511 vertices against 574 and 766 |
+| `seventeen`, `thirty_small` | 2,047 vertices against 2,302 and 196,606 |
+| `sixtyTwo` | 8,191 vertices against 12,884,901,886 |
+| `thirty` | Original 8,191-vertex witness at 30, retained for compatibility |
 
-The two finite statements explicitly include connectedness, acyclicity by peeling, degree at most three and failure of unrooted isomorphism. The model uses a concrete tree type and edge masks. Review the dictionary in [ORDINARY.md](ORDINARY.md), especially the removal of palette multiplicities. [README.md](README.md) gives the determinant proof. The change from agreement below r to agreement below 2r+1 comes from cancellation at the central coefficient. [Control.lean](Control.lean) checks the first rooted boundary.
+## Why every budget is covered
 
-## Replay
+The existing `CutTwins.Graph.Painted.book_tower` gives order $8\cdot4^n-1$ and ordinary coefficient equality through $2^{n+1}-2$ cuts. Choose $n$ by $2^n\le m+1<2^{n+1}$. Then $m+2\le2^{n+1}$ and the order is at most $8(m+1)^2-1$. This is the step from the sparse sequence of budgets to every budget.
 
-Run `python3 release.py` from this directory with Python 3 and the pinned Lean on PATH. The script builds into an empty temporary directory, rejects warnings, audits the three declarations, runs the independent finite arithmetic checks and writes `Stanley511.zip`. Inside the extracted archive, run `sha256sum -c SHA256SUMS` and repeat the same build. The zip includes the license and source, with no cached objects. The original proof stack is [#297](https://github.com/Svyable/500/pull/297) and [#301 at bc6d59f](https://github.com/Svyable/500/tree/bc6d59f4962027a1f325532ae9838e138ae529b8/novel/stanley-cut-twins).
+At 18 and 19 the quadratic bound is at most the prediction. Advancing two budgets doubles the prediction and adds two, while the quadratic bound grows by less than a factor of two. At 17 the actual level-four order suffices. For the quantitative gap, advancing four budgets multiplies the prediction by four and adds six, while the quadratic bound grows by at most a factor of two. Induction gives the claimed factor.
 
-This package is for review. Publication Comparator, registry acceptance and any priority determination require separate evidence.
+The selected level gives 2,047 vertices at 15 and 16, above the predictions of 1,150 and 1,534. These checks prevent interpolating across a genuine gap in this construction. The proof leaves minimality, priority and Stanley's unrestricted conjecture open.
+
+## Model and independent replay
+
+`WitnessBelow` requires equal order, connectivity, acyclicity by peeling, degree at most three, unrooted nonisomorphism and agreement for every partition at every allowed cut count. Review [ORDINARY.md](ORDINARY.md) for the graph dictionary and removal of palette multiplicities. [README.md](README.md) gives the determinant proof. The underlying stack is [#297](https://github.com/Svyable/500/pull/297) and [#301](https://github.com/Svyable/500/pull/301).
+
+Run `python3 release.py` here with Python 3 and the pinned Lean on PATH. The script builds in an empty directory, rejects warnings, audits the ten named targets including the tower, runs independent controls and writes `Stanley511.zip`. In the extracted directory run `sha256sum -c SHA256SUMS` and repeat the same build. The archive contains source and license with no cached objects. The finite controls exercise both parities through 4,096. The universal claims rely on Lean.
+
+This is a review candidate. Publication Comparator, registration and external acceptance require separate evidence.
