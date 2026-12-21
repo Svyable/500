@@ -1,7 +1,7 @@
 name: Verify trifference two-block cap
 on:
   push:
-    branches: [research/trifference-two-block-cap, research/trifference-center-budget]
+    branches: [research/trifference-two-block-cap]
     paths:
       - 'novel/378-trifference/two-block/**'
       - '.github/workflows/verify-trifference-two-block.yml'
@@ -45,7 +45,7 @@ jobs:
           lake exe cache get Mathlib.Data.Fintype.Card Mathlib.Data.Fintype.Prod
           lake env lean -DwarningAsError=true -o TwoBlock.olean TwoBlock.lean | tee proof.log
           lake env bash -c 'cd .lake/build/lib/lean && cp ../../../../TwoBlock.olean . && leanchecker TwoBlock'
-          LEAN_PATH=".:$(lake env printenv LEAN_PATH)" lean -DwarningAsError=true -o Density.olean Density.lean | tee -a proof.log
+          lake env lean -DwarningAsError=true -o Density.olean Density.lean | tee -a proof.log
           lake env bash -c 'cd .lake/build/lib/lean && cp ../../../../Density.olean . && leanchecker Density'
           python3 - <<'PY'
           import pathlib, re
