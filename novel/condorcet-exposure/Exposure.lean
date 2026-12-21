@@ -208,7 +208,7 @@ theorem secure_le (s : Team) (c : Candidate) (hc : inside c = true) (p : List Ba
     by_cases e : v.1 = c
     · simp [e,hc]
     by_cases b : inside v.1 = true
-    · cases u : has s v.1 <;> simp [b,u]
+    · cases has s v.1 <;> simp [b]
     · simp [b,e]
 
 /-- A single mixed triple beats all A-challengers
@@ -222,6 +222,40 @@ theorem mixed (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2) :
     (by rw [mixed_total p valid,z,Nat.mul_comm]; exact Nat.le_refl _)
   exact ⟨s,hs,hw,fun c hc => Nat.le_trans h (Nat.mul_le_mul_left _ (secure_le s c hc p))⟩
 
+
+private theorem mono_sum (l : List Team) (f g : Team → Nat)
+    (h : ∀ s, f s ≤ g s) : sumOn f l ≤ sumOn g l := by
+  induction l with
+  | nil => exact Nat.le_refl _
+  | cons s l ih => exact Nat.add_le_add (h s) ih
+
+/-- A B-challenger may cause a shortfall relative to the secure count.
+    Charge only that excess, and pool it across the mixed committees. -/
+theorem pooled (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2)
+    (g : Team → Nat)
+    (cover : ∀ s ∈ teams, 0 < weight s → ∀ c, has s c = false → inside c = false →
+        sumOn (secure s) p ≤ sumOn (win s c) p + g s)
+    (budget : sumOn (fun s => weight s * g s) teams ≤ 43*sumOn back p) :
+    ∃ s ∈ teams, 0 < weight s ∧ ∀ c, has s c = false →
+      10*p.length ≤ 19*sumOn (win s c) p := by
+  let f := fun s => sumOn (secure s) p - g s
+  have z : sumOn weight teams = 285 := by decide +kernel
+  have h := mono_sum teams (fun s => weight s * sumOn (secure s) p)
+    (fun s => weight s * f s + weight s * g s) (by
+      intro s
+      rw [← Nat.mul_add]
+      exact Nat.mul_le_mul_left _ (by unfold f; omega))
+  rw [mixed_total p valid,plus (fun s => weight s * f s) (fun s => weight s * g s)] at h
+  obtain ⟨s,hs,hw,t⟩ := weighted_pick teams f (150*p.length) (by rw [z]; decide)
+    (by rw [z]; omega)
+  refine ⟨s,hs,hw,?_⟩
+  intro c hc
+  unfold f at t
+  cases e : inside c with
+  | false => have := cover s hs hw c hc e; omega
+  | true => have := secure_le s c e p; omega
+
 end TopTwoExposure
 #print axioms TopTwoExposure.guarantee
 #print axioms TopTwoExposure.mixed
+#print axioms TopTwoExposure.pooled
