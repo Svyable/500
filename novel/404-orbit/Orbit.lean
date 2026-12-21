@@ -60,9 +60,11 @@ theorem collapse {U V : Int} (pu : inv p U) (qv : inv q V) (cop : Bez U V)
     rw [show n+U*(u*(m-n))+B=n+B+U*(u*(m-n)) by omega,walk pu,walk pu]
     exact change
   have transport (x : Int) : q (m+x) = q (j+x) := by
-    have ident := congrArg (fun w : Int => w*(m-n)) h
-    dsimp only at ident
-    rw [show m+x=j+x+V*(v*(m-n)) by unfold j; grind only,walk qv]
+    have ident : (U*u+V*v)*(m-n) = 1*(m-n) := congrArg (fun w : Int => w*(m-n)) h
+    rw [show m+x=j+x+V*(v*(m-n)) by
+      unfold j
+      rw [Int.add_mul,Int.mul_assoc,Int.mul_assoc V,Int.one_mul] at ident
+      omega,walk qv]
   rw [transport,show q m = q j by simpa using transport 0]
   exact (switch j).resolve_left ne
 
