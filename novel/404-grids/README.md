@@ -22,3 +22,5 @@ done
 ```
 
 The generated files are included as workflow artifacts. The statements are Grid10, Grid14 and Grid15 with endpoints unbounded and multiples. This is a finite list of base sizes. A generator does not prove the universal arithmetic classification.
+
+[General classification manuscript](Classification.md) gives the separate mathematical argument for arbitrary cardinality. The universal statement is not yet formalized here.
