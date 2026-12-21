@@ -1,0 +1,62 @@
+name: Check three Erdős branches
+on:
+  pull_request:
+    paths: ['.github/workflows/check-fc-branches.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Svyable/formal-conjectures
+          ref: 1538b376a9c2fa17af310fed0e4594579b3f3798
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Install elan
+        run: |
+          curl -sSfL https://github.com/leanprover/elan/releases/download/v1.4.2/elan-x86_64-unknown-linux-gnu.tar.gz | tar xz
+          ./elan-init -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Get Mathlib
+        run: |
+          lake exe cache unpack
+          lake exe cache get
+      - name: Check 327 at 1538b376a9c2fa17af310fed0e4594579b3f3798
+        if: ${{ !cancelled() }}
+        run: |
+          set -eo pipefail
+          git fetch --depth=1 origin 1538b376a9c2fa17af310fed0e4594579b3f3798
+          git switch --detach 1538b376a9c2fa17af310fed0e4594579b3f3798
+          test "$(git rev-parse HEAD)" = "1538b376a9c2fa17af310fed0e4594579b3f3798"
+          lake --wfail build 'FormalConjectures.ErdosProblems.«327»'
+          printf 'import FormalConjectures.ErdosProblems.«327»\n#print axioms Erdos327.erdos_327.variants.three_scales\n' > "$RUNNER_TEMP/Audit.lean"
+          lake env lean "$RUNNER_TEMP/Audit.lean" | tee "$RUNNER_TEMP/axioms"
+          grep 'depends on axioms' "$RUNNER_TEMP/axioms"
+          ! grep 'sorryAx' "$RUNNER_TEMP/axioms"
+      - name: Check 635 at 4af38db99c816668089361e9efdecf6268ef8898
+        if: success() || failure()
+        run: |
+          set -eo pipefail
+          git fetch --depth=1 origin 4af38db99c816668089361e9efdecf6268ef8898
+          git switch --detach 4af38db99c816668089361e9efdecf6268ef8898
+          test "$(git rev-parse HEAD)" = "4af38db99c816668089361e9efdecf6268ef8898"
+          lake --wfail build 'FormalConjectures.ErdosProblems.«635»'
+          printf 'import FormalConjectures.ErdosProblems.«635»\n#print axioms Erdos635.admissible_odd_powers\n' > "$RUNNER_TEMP/Audit.lean"
+          lake env lean "$RUNNER_TEMP/Audit.lean" | tee "$RUNNER_TEMP/axioms"
+          grep 'depends on axioms' "$RUNNER_TEMP/axioms"
+          ! grep 'sorryAx' "$RUNNER_TEMP/axioms"
+      - name: Check 621 at e653846186862e89bf5e975ec5c6248dfc004021
+        if: success() || failure()
+        run: |
+          set -eo pipefail
+          git fetch --depth=1 origin e653846186862e89bf5e975ec5c6248dfc004021
+          git switch --detach e653846186862e89bf5e975ec5c6248dfc004021
+          test "$(git rev-parse HEAD)" = "e653846186862e89bf5e975ec5c6248dfc004021"
+          lake --wfail build 'FormalConjectures.ErdosProblems.«621»'
+          printf 'import FormalConjectures.ErdosProblems.«621»\n#print axioms Erdos621.BipartiteAfter.meets_triangle\n' > "$RUNNER_TEMP/Audit.lean"
+          lake env lean "$RUNNER_TEMP/Audit.lean" | tee "$RUNNER_TEMP/axioms"
+          grep 'depends on axioms' "$RUNNER_TEMP/axioms"
+          ! grep 'sorryAx' "$RUNNER_TEMP/axioms"
