@@ -35,6 +35,31 @@ For exact finite recovery, start with `encode : X → T`, `decode : T → X` and
 
 **Erdős #460.** At every integer `t ≥ 1`, the endpoints `30t` and `30t + 6` have identical rough decisions at offsets 1 through 4. Only 1 passes. At offset 5 the first translate is divisible by 5, while the second is `30t + 1`, coprime to 30. Thus the four decisions alone cannot predict the fifth. A decoder with extra residues sees a different input. In the opposite direction, a single endpoint can determine many correlated blocker forests. Before charging for independent messages across scales, prove joint realizability and recovery under the same endpoint constraints. This test leaves divergence open.
 
+## Formal Conjectures handoff
+
+Read upstream [CONTRIBUTING.md](https://github.com/google-deepmind/formal-conjectures/blob/main/CONTRIBUTING.md)
+and [PROOFS.md](https://github.com/google-deepmind/formal-conjectures/blob/main/PROOFS.md)
+before proposing a change. Classify the contribution before opening a PR.
+
+- **Statement correction or short proof:** keep the diff focused and the imports small.
+  Count every new helper needed by the proof in the inline proof budget. Do not
+  spread a long proof across private lemmas to satisfy the line guideline.
+- **Long proof or computation:** build and audit it off upstream. Pin the exact
+  upstream declaration, check that the external theorem implies it, and record
+  the toolchain, commit, declaration, axiom audit, and replay. Follow the current
+  Palomar policy and any maintainer request. Where an accepted registry entry is
+  required, the PR is not ready for review until there is one. A successful Lean
+  build and a Comparator configuration are not a Comparator pass.
+- **Reusable API:** put it in a library only if it has independent uses and fits
+  that library's standards, not as a place to hide a project's proof.
+- **Before review:** check the diff against the PR title and body; identify which
+  statement remains open and credit the original proof author. Link the
+  exact-head check separately from the external proof replay. Preserve existing
+  proof links and linter settings as upstream requires. Never disable a linter
+  to force through a new proof link.
+
+Track first-review acceptance and merged contributions, not the number of drafts.
+
 ## Field examples
 
 - [Erdős #650: keep coverage shards, checkpoint within a shard](https://github.com/Svyable/erdos-650/blob/c023e28c32f6222bd8d7f148e88ac007e33a6a21/research/f3-closure-instruments/SVYABLE-LEAN-PLAYBOOK.md#650-immediate-application).
