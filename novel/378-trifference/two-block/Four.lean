@@ -260,6 +260,67 @@ theorem exact_four (n : ℕ) (hn : 0 < n) :
     simp only [card_univ, Fintype.card_prod, Fintype.card_fin] at cap
     omega
 
+
+private def mixedRow {u v : ℕ} :
+    (Fin u × Fin 12) ⊕ (Fin v × Fin 12) → (Fin u × Fin 4) ⊕ (Fin v × Fin 6)
+  | .inl (i, x) => .inl (i, vertex x)
+  | .inr (i, x) => .inr (i, edge x)
+
+private def mixedCol {u v : ℕ} :
+    (Fin u × Fin 12) ⊕ (Fin v × Fin 12) → (Fin u × Fin 6) ⊕ (Fin v × Fin 4)
+  | .inl (i, x) => .inl (i, edge x)
+  | .inr (i, x) => .inr (i, vertex x)
+
+private def mixedInk {u v : ℕ} : (Fin u × Fin 12) ⊕ (Fin v × Fin 12) → Fin 4
+  | .inl (_, x) => opposite x
+  | .inr (_, x) => opposite x
+
+private theorem mixed_valid (u v : ℕ) :
+    Separates univ (mixedRow (u := u) (v := v)) mixedCol mixedInk ∧
+      Faithful univ (mixedRow (u := u) (v := v)) mixedCol mixedInk := by
+  constructor
+  · rintro (⟨i,x⟩ | ⟨i,x⟩) _ (⟨j,y⟩ | ⟨j,y⟩) _ (⟨k,z⟩ | ⟨k,z⟩) _ hxy hxz hyz
+    all_goals
+      have pxy := pair12 x y
+      have pxz := pair12 x z
+      have pyz := pair12 y z
+      have sep := twelve x y z
+      simp only [mixedRow, mixedCol, mixedInk, Apart] at *
+      grind
+  · rintro (⟨i,x⟩ | ⟨i,x⟩) _ (⟨j,y⟩ | ⟨j,y⟩) _ hrow hcol _
+    all_goals
+      have pxy := pair12 x y
+      simp only [mixedRow, mixedCol] at *
+      grind
+
+/-- The four-color bound is attained by any nonempty mixture of the two tetrahedron orientations. -/
+theorem exact_four_mixed (u v : ℕ) (h : 0 < u + v) :
+    IsGreatest {k : ℕ | ∃
+      (a : Fin k → (Fin u × Fin 4) ⊕ (Fin v × Fin 6))
+      (b : Fin k → (Fin u × Fin 6) ⊕ (Fin v × Fin 4))
+      (c : Fin k → Fin 4), Separates univ a b c ∧ Faithful univ a b c}
+      (12 * (u + v)) := by
+  constructor
+  · let e := (Fintype.equivFinOfCardEq
+      (α := (Fin u × Fin 12) ⊕ (Fin v × Fin 12))
+      (show Fintype.card ((Fin u × Fin 12) ⊕ (Fin v × Fin 12)) = 12 * (u + v) by
+        simp [Fintype.card_sum, Fintype.card_prod]
+        omega)).symm
+    obtain ⟨hs, hf⟩ := mixed_valid u v
+    refine ⟨mixedRow ∘ e, mixedCol ∘ e, mixedInk ∘ e, ?_, ?_⟩
+    · intro x _ y _ z _ hxy hxz hyz
+      exact hs _ (mem_univ (e x)) _ (mem_univ (e y)) _ (mem_univ (e z))
+        (mt e.injective hxy) (mt e.injective hxz) (mt e.injective hyz)
+    · intro x _ y _ hrow hcol hink
+      exact e.injective (hf _ (mem_univ (e x)) _ (mem_univ (e y)) hrow hcol hink)
+  · rintro k ⟨a, b, c, hs, hf⟩
+    have cap := four_cap hs hf (by simp [Fintype.card_sum, Fintype.card_prod]; omega)
+      (by simp [Fintype.card_sum, Fintype.card_prod]; omega)
+    simp only [card_univ, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin] at cap
+    omega
+
+#print axioms exact_four_mixed
+
 #print axioms simple_density
 #print axioms doubled_cell
 #print axioms four_cap
