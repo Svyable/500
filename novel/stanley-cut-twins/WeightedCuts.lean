@@ -898,7 +898,101 @@ theorem histogramCoeff_twins (n m k : Nat) (sample : List Nat) (h : k < 2^n) :
     simpa only [deck_encoded] using ordinaryDeck_twins n m (fun j => b^(d^j)) k h
   exact powerSum_frequency _ a z ha hz e
 
+/-- The canonical representatives, one per ordinary connected component. -/
+def componentRoots (m : Mask t) : List (V t) :=
+  (addresses t).filter (fun v => !parentKept m v)
+
+theorem mem_componentRoots (m : Mask t) (x : V t) :
+    x ∈ componentRoots m ↔ parentKept m x = false := by
+  simp [componentRoots, mem_addresses]
+
+theorem componentRoots_length (m : Mask t) :
+    (componentRoots m).length = componentCount m := by
+  unfold componentCount componentRoots
+  exact List.countP_eq_length_filter.symm
+
+private theorem perm_of_cover {a b : List Nat} (n : b.Nodup)
+    (h : a.length = b.length) (d : ∀ x, x ∈ b → x ∈ a) : a.Perm b := by
+  induction b generalizing a with
+  | nil =>
+    cases a with
+    | nil => exact .nil
+    | cons x xs => simp at h
+  | cons x xs ih =>
+    have hx : x ∈ a := d x (by simp)
+    have nx := List.nodup_cons.mp n
+    have l : (a.erase x).length = xs.length := by rw [List.length_erase_of_mem hx, h]; rfl
+    have c : ∀ y, y ∈ xs → y ∈ a.erase x := by
+      intro y hy
+      have ne : y ≠ x := by intro e; subst y; exact nx.1 hy
+      exact (List.mem_erase_of_ne ne).mpr (d y (by simp [hy]))
+    exact (List.perm_cons_erase hx).trans (.cons x (ih nx.2 l c))
+
+private theorem inj_on_of_nodup_map {L : List α} {f : α → β}
+    (h : (L.map f).Nodup) {x y : α} (hx : x ∈ L) (hy : y ∈ L)
+    (e : f x = f y) : x = y := by
+  induction L with
+  | nil => simp at hx
+  | cons v L ih =>
+    rw [List.map_cons, List.nodup_cons] at h
+    rcases List.mem_cons.mp hx with ex | hx' <;> rcases List.mem_cons.mp hy with ey | hy'
+    · exact ex.trans ey.symm
+    · subst x
+      exact False.elim (h.1 (List.mem_map.mpr ⟨y,hy',e.symm⟩))
+    · subst y
+      exact False.elim (h.1 (List.mem_map.mpr ⟨x,hx',e⟩))
+    · exact ih h.2 hx' hy'
+
+/-- When all k+1 colours occur, their labels on the ordinary components
+are a permutation of 0,…,k; none can be used for two components. -/
+theorem roots_colours_perm (p : Painted t) (h : Valid (cuts p) p)
+    (surj : ∀ c ≤ cuts p, ∃ x, colour p x = c) :
+    ((componentRoots (mask p)).map (colour p)).Perm (List.range (cuts p+1)) := by
+  apply perm_of_cover List.nodup_range
+  · rw [List.length_map, List.length_range, componentRoots_length, painted_component_count]
+  · intro c hc
+    rw [List.mem_range] at hc
+    obtain ⟨v,hv⟩ := surj c (by omega)
+    refine List.mem_map.mpr ⟨representative (mask p) v, ?_, ?_⟩
+    · exact (mem_componentRoots _ _).mpr (representative_is_component_root _ _)
+    · exact ((valid_iff _ _).mp h).2 v |>.symm.trans hv
+
+/-- For full use of the palette, a colour class is exactly one ordinary
+graph component, not a union of components. -/
+theorem monochromatic_iff_component (p : Painted t) (h : Valid (cuts p) p)
+    (surj : ∀ c ≤ cuts p, ∃ x, colour p x = c) (x y : V t) :
+    colour p x = colour p y ↔ Reach (mask p) x y := by
+  have v := ((valid_iff _ _).mp h).2
+  rw [reach_iff_representative_eq]
+  constructor
+  · intro e
+    have hn : ((componentRoots (mask p)).map (colour p)).Nodup :=
+      (roots_colours_perm p h surj).nodup_iff.mpr List.nodup_range
+    apply inj_on_of_nodup_map hn
+    · exact (mem_componentRoots _ _).mpr (representative_is_component_root _ _)
+    · exact (mem_componentRoots _ _).mpr (representative_is_component_root _ _)
+    · exact (v x).symm.trans (e.trans (v y))
+  · intro e
+    exact (v x).trans ((congrArg (colour p) e).trans (v y).symm)
+
+/-- The exponent of the colour of x is exactly the order of its ordinary
+connected component, once every colour is used. -/
+theorem colour_exponent_eq_component_size (p : Painted t) (h : Valid (cuts p) p)
+    (surj : ∀ c ≤ cuts p, ∃ x, colour p x = c) (x : V t) :
+    List.count (colour p x) (colourWord p) =
+      (addresses t).countP (fun y =>
+        rank (representative (mask p) y) == rank (representative (mask p) x)) := by
+  rw [List.count_eq_countP, colourWord, List.countP_map]
+  apply List.countP_congr
+  intro y _
+  simp only [Function.comp_def, beq_iff_eq]
+  rw [monochromatic_iff_component p h surj, reach_iff_representative_eq]
+  exact ⟨congrArg rank, rank_injective⟩
+
 end Painted
+#print axioms Painted.colour_exponent_eq_component_size
+#print axioms Painted.roots_colours_perm
+#print axioms Painted.monochromatic_iff_component
 #print axioms Painted.mem_ordinaryPaints
 #print axioms Painted.ordinaryPaints_nodup
 #print axioms Painted.histogramCoeff_twins
