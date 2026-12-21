@@ -136,5 +136,92 @@ theorem guarantee (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2)
     funext (fun v => split s c v hc)] at z
   have := cover s hs c hc
   omega
+
+-- Fix a distinguished triple A. No restriction on the two reported leaders.
+def inside (x : Candidate) : Bool := x.val < 3
+
+def weight (s : Team) : Nat :=
+  if !inside s.1 || inside s.2.2 then 0 else if inside s.2.1 then 11 else 4
+
+def secure (s : Team) (v : Ballot) : Nat :=
+  if inside v.1 then (if has s v.1 then 1 else 0) else touch s v
+
+def back (v : Ballot) : Nat := if !inside v.1 && inside v.2 then 1 else 0
+
+set_option maxHeartbeats 6000000 in
+theorem mixed_count : ∀ x y : Candidate, x ≠ y →
+    sumOn (fun s => weight s * secure s (x,y)) teams = 150 + 43*back (x,y) :=
+  by decide +kernel
+
+theorem mixed_total (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2) :
+    sumOn (fun s => weight s * sumOn (secure s) p) teams =
+      150*p.length + 43*sumOn back p := by
+  induction p with
+  | nil => rfl
+  | cons v p ih =>
+    simp only [sumOn,List.length_cons,Nat.mul_add]
+    rw [plus (fun s => weight s * secure s v) (fun s => weight s * sumOn (secure s) p),
+      mixed_count v.1 v.2 (valid v (by simp)), ih (fun w hw => valid w (by simp [hw]))]
+    rw [show back (v.1,v.2) = back v from rfl]
+    omega
+
+private theorem weighted_pick (l : List Team) (f : Team → Nat) (t : Nat)
+    (hp : 0 < sumOn weight l)
+    (h : t * sumOn weight l ≤ 285 * sumOn (fun s => weight s * f s) l) :
+    ∃ s ∈ l, 0 < weight s ∧ t ≤ 285*f s := by
+  induction l with
+  | nil => contradiction
+  | cons s l ih =>
+    simp only [sumOn,Nat.mul_add] at hp h
+    by_cases hw : weight s = 0
+    · simp only [hw,Nat.zero_mul,Nat.mul_zero,Nat.zero_add] at hp h
+      obtain ⟨r,hr,e⟩ := ih hp h
+      exact ⟨r,by simp [hr],e⟩
+    by_cases e : t ≤ 285*f s
+    · exact ⟨s,by simp,by omega,e⟩
+    have u := Nat.mul_lt_mul_of_pos_right (Nat.lt_of_not_ge e) (Nat.pos_of_ne_zero hw)
+    rw [Nat.mul_assoc,Nat.mul_comm (f s)] at u
+    have q : 0 < sumOn weight l := by
+      apply Nat.pos_of_ne_zero
+      intro hq
+      have zero : ∀ a : List Team, sumOn weight a = 0 →
+          sumOn (fun r => weight r * f r) a = 0 := by
+        intro a
+        induction a with
+        | nil => exact fun _ => rfl
+        | cons r a ha =>
+          simp only [sumOn]
+          intro z
+          rw [show weight r = 0 by omega, Nat.zero_mul,ha (by omega)]
+      rw [zero l hq,hq,Nat.mul_zero,Nat.mul_zero] at h
+      omega
+    obtain ⟨r,hr,z⟩ := ih q (by omega)
+    exact ⟨r,by simp [hr],z⟩
+
+theorem secure_le (s : Team) (c : Candidate) (hc : inside c = true) (p : List Ballot) :
+    sumOn (secure s) p ≤ sumOn (win s c) p := by
+  induction p with
+  | nil => exact Nat.le_refl _
+  | cons v p ih =>
+    apply Nat.add_le_add _ ih
+    unfold secure win touch
+    by_cases e : v.1 = c
+    · simp [e,hc]
+    by_cases b : inside v.1 = true
+    · cases u : has s v.1 <;> simp [b,u]
+    · simp [b,e]
+
+/-- A single mixed triple beats all A-challengers
+with an explicit bonus for ballots going from B to A. -/
+theorem mixed (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2) :
+    ∃ s ∈ teams, 0 < weight s ∧ ∀ c, inside c = true →
+      150*p.length + 43*sumOn back p ≤ 285*sumOn (win s c) p := by
+  have z : sumOn weight teams = 285 := by decide +kernel
+  obtain ⟨s,hs,hw,h⟩ := weighted_pick teams (fun s => sumOn (secure s) p)
+    (150*p.length + 43*sumOn back p) (by rw [z]; decide)
+    (by rw [mixed_total p valid,z,Nat.mul_comm]; exact Nat.le_refl _)
+  exact ⟨s,hs,hw,fun c hc => Nat.le_trans h (Nat.mul_le_mul_left _ (secure_le s c hc p))⟩
+
 end TopTwoExposure
 #print axioms TopTwoExposure.guarantee
+#print axioms TopTwoExposure.mixed
