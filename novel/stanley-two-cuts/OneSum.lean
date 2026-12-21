@@ -253,9 +253,230 @@ theorem band {m : Nat} (h : Kernel n d) (hs : Support n s d)
   have := range (a+b) (by omega) sab
   omega
 
+
+/-- Two consecutive exceptional columns are harmless in the next wider band. -/
+theorem band_wide {m : Nat} (hm : 2 ≤ m) (h : Kernel n d) (hs : Support n s d)
+    (range : ∀ a, 2 ≤ a → s a → m ≤ a ∧ a ≤ 2*m+2)
+    (i j : Nat) (hi : 1 ≤ i) (ij : i < j) : d i j = 0 := by
+  have shape : ∀ a b, 2 ≤ a → a+1 < b → d a b ≠ 0 →
+      (b = 2*m+1 ∧ (a = m ∨ a = m+1)) ∨
+      (b = 2*m+2 ∧ (a = m ∨ a = m+2)) := by
+    intro a b ha ab nz
+    obtain ⟨sa,sb,sm⟩ := hs a b (by omega) (by omega) nz
+    let c := b-a
+    have hc : 2 ≤ c := by omega
+    have eq : a+c = b := by omega
+    have split : d a b + d c b = (if a ≤ c then d a c else d c a) := by
+      split
+      next le =>
+        simpa only [eq] using h.split a c (by omega) le (by omega)
+      next gt =>
+        simpa only [Nat.add_comm c a, eq, Int.add_comm (d c b)] using
+          h.split c a (by omega) (by omega) (by omega)
+    have sc : s c := by
+      by_cases ne : d c b ≠ 0
+      · exact (hs c b (by omega) (by omega) ne).1
+      by_cases le : a ≤ c
+      · simp only [ite_eq_left le] at split
+        have lt : a < c := by
+          apply Classical.byContradiction
+          intro hn
+          have e : a = c := by omega
+          simp only [e, h.diag] at split
+          rw [e] at nz
+          omega
+        exact (hs a c (by omega) lt (by omega)).2.1
+      · simp only [ite_eq_right le] at split
+        exact (hs c a (by omega) (by omega) (by omega)).1
+    have ra := range a ha sa
+    have rc := range c hc sc
+    have rb := range b (by omega) sb
+    have ac : a ≠ c := by
+      intro e
+      simp only [e, Nat.le_refl, ite_true, h.diag] at split
+      rw [e] at nz
+      omega
+    omega
+  have anti : ∀ a b j, 2 ≤ a → 2 ≤ b → a+b=j → 2*j<n →
+      d a j + d b j = 0 := by
+    intro a b j ha hb e small
+    apply Classical.byContradiction
+    intro ne
+    have hit : d a j ≠ 0 ∨ d b j ≠ 0 := by omega
+    have near : j ≤ 2*m+2 := by
+      rcases hit with nz|nz
+      · have t := shape a j ha (by omega) nz
+        omega
+      · have t := shape b j hb (by omega) nz
+        omega
+    have z : ∀ u v, 2 ≤ u → u ≤ v → u+v=j → d u v = 0 := by
+      intro u v hu uv es
+      by_cases ee : u=v
+      · subst v
+        exact h.diag _
+      by_cases nz : d u v ≠ 0
+      · have ru := range u hu (hs u v (by omega) (by omega) nz).1
+        by_cases gap : u+1<v
+        · have t := shape u v hu gap nz
+          omega
+        · -- A near-diagonal entry might be an end; here its column is small.
+          have pair := ends h (j := v) (by omega) (by
+            intro x y hx hy ex
+            have zz : ∀ t, 2 ≤ t → t+1<v → d t v=0 := by
+              intro t ht tv
+              apply Classical.byContradiction
+              intro nn
+              have ss := shape t v ht tv nn
+              omega
+            rw [zz x hx (by omega), zz y hy (by omega)]
+            rfl)
+          have lf : d 1 v = 0 := by
+            apply leaf h hs (by omega)
+            intro _
+            have pair' := ends h (j := 1+v) (by omega) (by
+              intro x y hx hy ex
+              have zz : ∀ t, 2 ≤ t → t+1<1+v → d t (1+v)=0 := by
+                intro t ht tv
+                apply Classical.byContradiction
+                intro nn
+                have ss := shape t (1+v) ht tv nn
+                omega
+              rw [zz x hx (by omega), zz y hy (by omega)]
+              rfl)
+            simpa only [show 1+v-1=v by omega] using pair'
+          rw [show v-1=u by omega, lf] at pair
+          omega
+      · exact Classical.byContradiction nz
+    by_cases le : a ≤ b
+    · have t := h.split a b (by omega) le (by omega)
+      rw [e,z a b ha le e] at t
+      exact ne t
+    · have t := h.split b a (by omega) (by omega) (by omega)
+      rw [Nat.add_comm b a,e,z b a hb (by omega) (by omega),Int.add_comm] at t
+      exact ne t
+  have ep : ∀ j, 3 ≤ j → d 1 j + d (j-1) j = 0 := by
+    intro j hj
+    apply ends h hj
+    intro a b ha hb e
+    by_cases lt : 2*j<n
+    · exact anti a b j ha hb e lt
+    · have zz : ∀ u, 1 ≤ u → u<j → d u j=0 := by
+        intro u hu uj
+        apply Classical.byContradiction
+        intro ne
+        have := (hs u j hu uj ne).2.2
+        omega
+      rw [zz a (by omega) (by omega), zz b (by omega) (by omega)]
+      rfl
+  have lf : ∀ v, 2 ≤ v → d 1 v = 0 := by
+    intro v hv
+    apply leaf h hs hv
+    intro _
+    simpa only [show 1+v-1=v by omega] using ep (1+v) (by omega)
+  have allShape : ∀ a b, 1 ≤ a → a<b → d a b≠0 →
+      (b = 2*m+1 ∧ (a = m ∨ a = m+1)) ∨
+      (b = 2*m+2 ∧ (a = m ∨ a = m+2)) := by
+    intro a b ha ab ne
+    by_cases hf : a=1
+    · subst a
+      exact False.elim (ne (lf b (by omega)))
+    by_cases hl : a+1=b
+    · have p := ep b (by omega)
+      rw [lf b (by omega), show b-1=a by omega] at p
+      omega
+    exact shape a b (by omega) (by omega) ne
+  apply Classical.byContradiction
+  intro nz
+  have sm := (hs i j hi ij nz).2.2
+  have someTop : ∃ j, (j = 2*m+1 ∨ j = 2*m+2) ∧ d m j ≠ 0 := by
+    refine ⟨j, ?_, ?_⟩
+    · have := allShape i j hi ij nz
+      omega
+    · by_cases e : i=m
+      · rwa [e] at nz
+      · have a := allShape i j hi ij nz
+        have p := anti m i j (by omega) (by omega) (by omega) sm
+        omega
+  have transport : ∀ u v, 1 ≤ u → u<v → d u v≠0 →
+      ∃ w, 1 ≤ w ∧ u+v+w=n ∧ (d (min u w) (max u w) ≠ 0 ∨
+        d (min v w) (max v w) ≠ 0) := by
+    intro u v hu uv nn
+    have hv := (hs u v hu uv nn).2.2
+    by_cases small : 2*(u+v)<n
+    · have s := h.split u v hu (by omega) small
+      have zero : ∀ t, 1 ≤ t → t<u+v → d t (u+v)=0 := by
+        intro t ht hh
+        apply Classical.byContradiction
+        intro ne
+        have s₁ := allShape t (u+v) ht hh ne
+        have s₂ := allShape u v hu uv nn
+        omega
+      rw [zero u hu (by omega), zero v (by omega) (by omega)] at s
+      omega
+    let w := n-(u+v)
+    have sw : u+v+w=n := by omega
+    have hw : 1 ≤ w := by omega
+    refine ⟨w,hw,sw,?_⟩
+    by_cases wv : v ≤ w
+    · have p := h.rim u v w hu (by omega) wv (by omega) sw
+      simp only [Nat.min_eq_left (show u≤w by omega), Nat.max_eq_right (show u≤w by omega),
+        Nat.min_eq_left wv, Nat.max_eq_right wv]
+      omega
+    · by_cases uw : u ≤ w
+      · have p := h.rim u w v hu uw (by omega) (by omega) (by omega)
+        simp only [Nat.min_eq_left uw, Nat.max_eq_right uw,
+          Nat.min_eq_right (show w≤v by omega), Nat.max_eq_left (show w≤v by omega)]
+        omega
+      · have p := h.rim w u v hw (by omega) (by omega) (by omega) (by omega)
+        simp only [Nat.min_eq_right (show w≤u by omega), Nat.max_eq_left (show w≤u by omega),
+          Nat.min_eq_right (show w≤v by omega), Nat.max_eq_left (show w≤v by omega)]
+        omega
+  have sortedShape : ∀ u w, 1 ≤ u → 1 ≤ w → d (min u w) (max u w) ≠ 0 →
+      (max u w = 2*m+1 ∧ (min u w = m ∨ min u w = m+1)) ∨
+      (max u w = 2*m+2 ∧ (min u w = m ∨ min u w = m+2)) := by
+    intro u w hu hw ne
+    apply allShape _ _ (by omega) _ ne
+    by_cases e : u=w
+    · subst w
+      simp [h.diag] at ne
+    · omega
+  obtain ⟨v,vs,nn⟩ := someTop
+  obtain ⟨w,hw,ww,hit⟩ := transport m v (by omega) (by omega) nn
+  have smv := (hs m v (by omega) (by omega) nn).2.2
+  have unequal : w ≠ v := by
+    intro same
+    have r := h.rim m v v (by omega) (by omega) (by omega) (by omega) (by omega)
+    rw [h.diag] at r
+    omega
+  have wOther : w = 2*m+1 ∧ v = 2*m+2 ∨ w = 2*m+2 ∧ v = 2*m+1 := by
+    rcases hit with hit|hit
+    · have := sortedShape m w (by omega) hw hit
+      omega
+    · have := sortedShape v w (by omega) hw hit
+      omega
+  have nval : n=5*m+3 := by omega
+  have smlo : 2*(2*m+1)<n := by omega
+  have low : d m (2*m+1)≠0 := by
+    by_cases e : v=2*m+1
+    · rwa [e] at nn
+    · rcases hit with hit|hit
+      · have t : w=2*m+1 := by omega
+        simpa [t, Nat.min_eq_left (show m≤2*m+1 by omega),
+          Nat.max_eq_right (show m≤2*m+1 by omega)] using hit
+      · have := sortedShape v w (by omega) hw hit
+        omega
+  have next := anti m (m+1) (2*m+1) (by omega) (by omega) (by omega) smlo
+  have hnext : d (m+1) (2*m+1) ≠ 0 := by omega
+  -- The rim is now a repeated outer size, so its two entries cancel only at zero.
+  have last := h.rim (m+1) (2*m+1) (2*m+1) (by omega) (by omega)
+    (by omega) (by omega) (by omega)
+  rw [h.diag] at last
+  omega
+
 end Fringe.OneSum
 #print axioms Fringe.OneSum.recover
 #print axioms Fringe.OneSum.band
+#print axioms Fringe.OneSum.band_wide
 
 /-!
 ## Overlapping triples in the complete two-cut deck
