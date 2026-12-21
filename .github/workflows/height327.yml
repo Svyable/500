@@ -39,9 +39,10 @@ jobs:
           cp ../../novel/erdos-327-height/*.lean .
           if grep -En '\b(sorry|admit|axiom|native_decide)\b' Edge.lean Limit.lean; then exit 1; fi
           lake env bash -ec '
-            export LEAN_PATH="$PWD:$LEAN_PATH"
+            mkdir -p receipts
+            export LEAN_PATH="$PWD/receipts:$LEAN_PATH"
             for mod in Edge Limit; do
-              /usr/bin/time -v lean -DwarningAsError=true -o "$mod.olean" "$mod.lean"
+              /usr/bin/time -v lean -DwarningAsError=true -o "receipts/$mod.olean" "$mod.lean"
               leanchecker -v "$mod"
             done
           ' | tee receipt
