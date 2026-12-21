@@ -20,6 +20,6 @@ jobs:
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           cd novel/condorcet-exposure
           ~/.elan/bin/lean +leanprover/lean4:v4.36.0 Exposure.lean | tee audit.log
-          test "$(grep -c 'depends on axioms' audit.log)" = 16
+          test "$(grep -c 'depends on axioms' audit.log)" = 19
           python3 audit.py
           ! grep -E 'sorryAx|native_decide|ofReduceBool' audit.log

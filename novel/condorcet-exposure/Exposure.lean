@@ -850,7 +850,7 @@ private theorem cap_loss (c d : Candidate) (p : List Ballot)
   rw [anchor_size] at hk a b
   have z := spoil_count c d p valid
   by_cases e : k ≤ 10
-  · have u := Nat.mul_le_mul_right (10-k) ht
+  · have u := Nat.mul_le_mul_left (10-k) ht
     rw [show 21-k = 11+(10-k) by omega,Nat.add_mul] at a
     have v := Nat.add_mul k (10-k) (sumOn (leads d) p)
     rw [show k+(10-k) = 10 by omega] at v
@@ -977,6 +977,96 @@ theorem anchor_ten (p : List Ballot) (valid : ∀ v ∈ p, v.1 ≠ v.2)
   obtain ⟨s,hs,a,h⟩ := anchor_bound p valid c ((10*p.length-1)/19) (by omega)
   exact ⟨s,hs,a,fun x hx => by have := h x hx; omega⟩
 
+
+/-! Sharp boundary for one family, not a counterexample to the free-seat claim. -/
+def residual : List Ballot :=
+  [(0,1),(1,2),(2,0),(0,1),(1,2),(2,0),(0,1),(1,2),(2,0),
+   (3,4),(3,5),(3,6),(4,5),(4,6),(5,6)]
+
+def copies (l : List Ballot) : Nat → List Ballot
+  | 0 => []
+  | n+1 => l ++ copies l n
+
+def trial (g m : Nat) := copies residual g ++ copies [(7,0)] m
+
+private theorem copy_length (l : List Ballot) (n : Nat) :
+    (copies l n).length = n*l.length := by
+  induction n with
+  | zero => simp [copies]
+  | succ n ih => simp [copies,ih,Nat.succ_mul,Nat.add_comm]
+
+private theorem copy_sum (f : Ballot → Nat) (l : List Ballot) (n : Nat) :
+    sumOn f (copies l n) = n*sumOn f l := by
+  induction n with
+  | zero => simp [copies,sumOn]
+  | succ n ih => rw [copies,sum_append,ih,Nat.succ_mul,Nat.add_comm]
+
+private theorem copy_valid (l : List Ballot) (h : ∀ v ∈ l, v.1 ≠ v.2) (n : Nat) :
+    ∀ v ∈ copies l n, v.1 ≠ v.2 := by
+  induction n with
+  | zero => simp [copies]
+  | succ n ih =>
+    intro v hv
+    rw [copies,List.mem_append] at hv
+    exact Or.elim hv (h v) (ih v)
+
+theorem trial_data (g m : Nat) : (trial g m).length = 15*g+m ∧
+    sumOn (leads 7) (trial g m) = m ∧ ∀ v ∈ trial g m, v.1 ≠ v.2 := by
+  unfold trial
+  rw [List.length_append,copy_length,copy_length,sum_append,copy_sum,copy_sum]
+  refine ⟨?_,?_,?_⟩
+  · change g*15 + m*1 = _
+    omega
+  · change g*0 + m*1 = _
+    omega
+  intro v h
+  exact Or.elim (List.mem_append.mp h)
+    (copy_valid residual (by decide) g v) (copy_valid [(7,0)] (by decide) m v)
+
+private theorem veto : ∀ s ∈ teams, has s 7 = true →
+    ∃ c : Candidate, has s c = false ∧ sumOn (win s c) residual ≤ 6 := by decide +kernel
+
+def Reaches (p : List Ballot) (s : Team) :=
+  ∀ c : Candidate, has s c = false → 10*p.length ≤ 19*sumOn (win s c) p
+
+theorem prescribed_exact (g m : Nat) :
+    (∃ s ∈ teams, has s 7 = true ∧ Reaches (trial g m) s) ↔ 4*g ≤ m := by
+  constructor
+  · rintro ⟨s,hs,h7,t⟩
+    obtain ⟨c,hc,b⟩ := veto s hs h7
+    have z := t c hc
+    rw [(trial_data g m).1,trial,sum_append,copy_sum,copy_sum,
+      show sumOn (win s c) [(7,0)] = 1 by simp [sumOn,win,h7]] at z
+    have := Nat.mul_le_mul_left g b
+    omega
+  intro hm
+  refine ⟨(0,1,7),by decide,by decide,?_⟩
+  intro c hc
+  have a : ∀ x : Candidate, has (0,1,7) x = false →
+      6 ≤ sumOn (win (0,1,7) x) residual := by decide
+  have := Nat.mul_le_mul_left g (a c hc)
+  rw [(trial_data g m).1,trial,sum_append,copy_sum,copy_sum,
+    show sumOn (win (0,1,7) c) [(7,0)] = 1 from rfl]
+  omega
+
+theorem free_trial (g m : Nat) : ∃ s ∈ teams, Reaches (trial g m) s := by
+  by_cases e : 4*g ≤ m
+  · obtain ⟨s,hs,_,t⟩ := (prescribed_exact g m).mpr e
+    exact ⟨s,hs,t⟩
+  refine ⟨(0,1,3),by decide,?_⟩
+  intro c hc
+  rw [(trial_data g m).1,trial,sum_append,copy_sum,copy_sum]
+  by_cases z : c = 7
+  · subst c
+    change 10*(15*g+m) ≤ 19*(g*12 + m*0)
+    omega
+  have a : ∀ x : Candidate, has (0,1,3) x = false →
+      9 ≤ sumOn (win (0,1,3) x) residual := by decide
+  have := Nat.mul_le_mul_left g (a c hc)
+  rw [show sumOn (win (0,1,3) c) [(7,0)] = 1 by
+    simp [sumOn,win,has,Ne.symm z]]
+  omega
+
 end TopTwoExposure
 #print axioms TopTwoExposure.guarantee
 #print axioms TopTwoExposure.mixed
@@ -995,3 +1085,6 @@ end TopTwoExposure
 #print axioms TopTwoExposure.robust_four
 #print axioms TopTwoExposure.anchor_bound
 #print axioms TopTwoExposure.anchor_ten
+#print axioms TopTwoExposure.trial_data
+#print axioms TopTwoExposure.prescribed_exact
+#print axioms TopTwoExposure.free_trial

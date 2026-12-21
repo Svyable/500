@@ -41,3 +41,21 @@ Apply the following argument only to the E new reports. If no B candidate leads 
 Otherwise give such a candidate c a seat. Exactly 15 mixed teams contain c. Every ballot led by c is secure in all 15. Each other valid ballot is secure in at least six. For m ballots led by c, the average is at least (6E + 9m)/15. This reaches 10E/19 as soon as 19m ≥ 4E. Here m > g and 19g ≥ 5E. Against B the selected triple keeps at least m votes, so m + g suffices.
 
 Each underlying sharp layer contributes ten secure votes against A and at least eleven against B. This pays the allowance in both cases. The separate lemma `give_seat` uses only the 4/19 mass condition. The validity assumption matters since the six-count fails for a repeated B name.
+
+## Two guaranteed seats
+
+The new bound is 4E ≤ 19g. First work only on the E extra ballots, with a deficit allowance of g against the five-side B. The original layers pay that allowance.
+
+Take the largest B first-choice count m, held by c. If m ≤ g the original average works. Otherwise reserve c using the fifteen-team lemma. If this fails, a different B candidate d leads more than g ballots. Write q for that count. Compare the secure-count sum U over the 30 one-A two-B teams with the sum V over the three completions of c,d. Each ballot contributes at least 21 to U+11V, rising to at least 51 when it starts with c or d. Thus
+
+    U + 11V ≥ 21E + 30(m+q).
+
+If 19V ≥ 30E, a completion wins against A. Against B it keeps m+q first choices and can use the allowance. Otherwise 19U exceeds 30(10E + 19m − 19g), so a one-A team meets the goal even after the largest possible first-choice loss. The audit checks all 1,120 distinct ordered-pair and ballot combinations.
+
+## A prescribed seat on arbitrary profiles
+
+Let c lead m of N reports. The 21 teams containing c have total touched count 11N+10m+10b, where b counts second-place reports of c. For an integer k with 63k < 22N+41m, at least one of these teams scores more than k against every outsider.
+
+To see this, first check whether c and two other first-choice counts sum above k. Otherwise any two of the remaining counts sum to at most k−m. At most one other candidate d exceeds half of that remainder. With none, the mean proves the claim. With one, let r be its count and t = k−m−r. All other losses are bounded by t. Each d-led ballot spoils at most five teams unless it ends at c, when it can spoil fifteen. Charge t or the actual d loss, whichever is larger. If at most ten teams use the larger loss, the bill is at most 10r + 11t. Otherwise it is at most 5r + 10b + 10t. Both are at most 21(k−m)/2 + 10b. Subtract and average.
+
+Thus 779m ≥ 212N suffices for a 10/19 committee including c. This is a sufficient threshold. The trial family with g copies of a 15-ballot profile on the other seven names and m reports (7,0) permits seat 7 at 10/19 exactly for m ≥ 4g. An unrestricted choice of seats always succeeds on that family. It rules out universal prescribed-seat thresholds below 4/19 and leaves the interval up to 212/779 unresolved. It is not a counterexample to the unrestricted target.
