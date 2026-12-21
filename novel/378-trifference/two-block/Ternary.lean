@@ -160,12 +160,11 @@ theorem ternary_cap [Fintype A] [Fintype B] (h : Separates s a b c)
   have y := card_union_le (leaves s a ∪ leaves s b) (core s a b)
   omega
 
-/-- Equality needs equally large blocks once the smaller one has two symbols. -/
-theorem unequal_cap [Fintype A] [Fintype B] (h : Separates s a b c)
+private theorem no_leaves [Fintype A] [Fintype B] (h : Separates s a b c)
     (f : Faithful s a b c) (ha : 2 ≤ Fintype.card A)
-    (hab : Fintype.card A < Fintype.card B) :
-    s.card < Fintype.card A + Fintype.card B := by
-  by_contra! large
+    (hab : Fintype.card A ≤ Fintype.card B)
+    (large : Fintype.card A + Fintype.card B ≤ s.card) : (leaves s b).card = 0 := by
+  by_contra nonzero
   have hs : 3 < s.card := by omega
   have hf : Faithful s b a c := fun i hi j hj p q r => f i hi j hj q p r
   obtain ⟨u,sa⟩ := account h f hs
@@ -243,6 +242,154 @@ theorem unequal_cap [Fintype A] [Fintype B] (h : Separates s a b c)
     · exact mem_union_left _ (mem_filter.mpr ⟨ht,sh⟩)
   have last := (card_le_card all).trans (card_union_le _ _)
   omega
+
+/-- Equality needs equally large blocks once the smaller one has two symbols. -/
+theorem unequal_cap [Fintype A] [Fintype B] (h : Separates s a b c)
+    (f : Faithful s a b c) (ha : 2 ≤ Fintype.card A)
+    (hab : Fintype.card A < Fintype.card B) :
+    s.card < Fintype.card A + Fintype.card B := by
+  by_contra! large
+  have hs : 3 < s.card := by omega
+  have nb := no_leaves h f ha hab.le large
+  have u := (account h f hs).1
+  have cov : s ⊆ leaves s a ∪ leaves s b ∪ core s a b := by
+    intro i hi
+    simp only [leaves, core, mem_union, mem_filter]
+    grind
+  have w := (card_le_card cov).trans (card_union_le _ _)
+  have t := card_union_le (leaves s a) (leaves s b)
+  omega
+
+private theorem mates (h : Separates s a b c) (f : Faithful s a b c)
+    (hs : 3 < s.card) (all : core s a b = s) :
+    ∃ g : W → W, ∀ x ∈ s, g x ∈ s ∧ x ≠ g x ∧ a x = a (g x) ∧ g (g x) = x := by
+  have pick (x : W) : ∃ y, x ∈ s → y ∈ s ∧ x ≠ y ∧ a x = a y := by
+    by_cases hx : x ∈ s
+    · have mem : x ∈ core s a b := by rw [all]; exact hx
+      obtain ⟨y,hy,i,e⟩ := (mem_filter.mp mem).2.1
+      exact ⟨y,fun _ => ⟨hy,i,e⟩⟩
+    · exact ⟨x,fun e => (hx e).elim⟩
+  choose g hg using pick
+  refine ⟨g, ?_⟩
+  intro x hx
+  obtain ⟨hy,i,e⟩ := hg x hx
+  obtain ⟨hz,j,d⟩ := hg (g x) hy
+  refine ⟨hy,i,e,?_⟩
+  by_contra ne
+  have cap := local_cap h f hs (a x)
+  rw [all] at cap
+  exact (not_lt_of_ge cap) (two_lt_card_iff.mpr ⟨x,g x,g (g x),
+    mem_filter.mpr ⟨hx,rfl⟩,mem_filter.mpr ⟨hy,e.symm⟩,
+    mem_filter.mpr ⟨hz,(e.trans d).symm⟩,i,Ne.symm ne,j⟩)
+
+private theorem perm_sum (g : W → W) (v : W → ℕ)
+    (m : ∀ x ∈ s, g x ∈ s) (inv : ∀ x ∈ s, g (g x) = x) :
+    ∑ x ∈ s, v (g x) = ∑ x ∈ s, v x := by
+  apply sum_bij (fun x _ => g x)
+  · exact m
+  · intro x hx y hy e
+    exact (inv x hx).symm.trans ((congrArg g e).trans (inv y hy))
+  · intro x hx
+    exact ⟨g x, m x hx, inv x hx⟩
+  · intro x _
+    rfl
+
+/-- Equality in the two budgets forces the same number of words of each color. -/
+theorem balanced_divides [Fintype A] [Fintype B] (h : Separates s a b c)
+    (f : Faithful s a b c) (ha : 2 ≤ Fintype.card A)
+    (hab : Fintype.card A = Fintype.card B)
+    (tight : s.card = Fintype.card A + Fintype.card B) :
+    3 ∣ Fintype.card A := by
+  have hs : 3 < s.card := by omega
+  have hf : Faithful s b a c := fun i hi j hj p q r => f i hi j hj q p r
+  have nb := no_leaves h f ha (by omega) tight.ge
+  have na := no_leaves (flipSep h) hf (by omega) (by omega) (by omega)
+  have all : core s a b = s := by
+    apply filter_true_of_mem
+    intro x hx
+    constructor
+    · by_contra ne
+      have pos := card_pos.mpr (show (leaves s a).Nonempty from
+        ⟨x,mem_filter.mpr ⟨hx,ne⟩⟩)
+      omega
+    · by_contra ne
+      have pos := card_pos.mpr (show (leaves s b).Nonempty from
+        ⟨x,mem_filter.mpr ⟨hx,ne⟩⟩)
+      omega
+  have rev : core s b a = s := by
+    rw [show core s b a = core s a b by simp [core, and_comm], all]
+  obtain ⟨g,hg⟩ := mates h f hs all
+  obtain ⟨k,hk⟩ := mates (flipSep h) hf hs rev
+  let v : W → ℕ := fun x => if c x = 0 then 1 else 0
+  have count (x : W) (hx : x ∈ s) : v x + v (g x) + v (k x) = 1 := by
+    obtain ⟨gy,i,e,ig⟩ := hg x hx
+    obtain ⟨ky,j,d,_⟩ := hk x hx
+    have ne : g x ≠ k x := by
+      intro bad
+      have sub : s ⊆ ({x,g x} : Finset W) := by
+        intro t ht
+        simp only [mem_insert,mem_singleton]
+        by_contra! outside
+        have diff (u : W) (hu : u ∈ s) (ux : u ≠ x) (uy : u ≠ g x) : Apart c x (g x) u := by
+          have sep := h x hx (g x) gy u hu i ux.symm uy.symm
+          unfold Apart at sep ⊢
+          grind
+        obtain ⟨gu,ti,te,gi⟩ := hg t ht
+        have p := diff t ht outside.1 outside.2
+        have q := diff (g t) gu (by grind) (by grind)
+        have neq := different h f (show t ∈ core s a b by rw [all]; exact ht) gu ti te
+        exact fourth p.1 p.2.1 p.2.2 q.2.1 q.2.2 neq
+      have small := (card_le_card sub).trans card_le_two
+      omega
+    have triple := ((h x hx (g x) gy (k x) ky i j ne).resolve_left
+      (fun p => p.1 e)).resolve_left (fun p => p.2.1 d)
+    unfold Apart at triple
+    simp only [v]
+    split_ifs <;> omega
+  have total := sum_const_nat (s := s) (f := fun x => v x + v (g x) + v (k x)) count
+  rw [sum_add_distrib, sum_add_distrib,
+    perm_sum g v (fun x hx => (hg x hx).1) (fun x hx => (hg x hx).2.2.2),
+    perm_sum k v (fun x hx => (hk x hx).1) (fun x hx => (hk x hx).2.2.2)] at total
+  omega
+
+def left6 (i : Fin 6) : Fin 3 := ⟨i.val / 2, by omega⟩
+def right6 (i : Fin 6) : Fin 3 := ⟨((i.val + 1) % 6) / 2, by omega⟩
+def color6 (i : Fin 6) : Fin 3 := ⟨i.val % 3, by omega⟩
+
+private theorem six : ∀ x y z : Fin 6, x ≠ y → x ≠ z → y ≠ z →
+    Apart left6 x y z ∨ Apart right6 x y z ∨ Apart color6 x y z := by
+  unfold Apart
+  decide +kernel
+
+private theorem pair6 : ∀ x y : Fin 6, left6 x = left6 y → right6 x = right6 y → x = y := by
+  decide +kernel
+
+/-- Disjoint six-cycles attain equality whenever the side is a multiple of three. -/
+theorem six_cycles (n : ℕ) :
+    let s := (univ : Finset (Fin n × Fin 6))
+    let a := fun x : Fin n × Fin 6 => (x.1, left6 x.2)
+    let b := fun x : Fin n × Fin 6 => (x.1, right6 x.2)
+    let c := fun x : Fin n × Fin 6 => color6 x.2
+    Separates s a b c ∧ Faithful s a b c ∧
+      s.card = Fintype.card (Fin n × Fin 3) + Fintype.card (Fin n × Fin 3) := by
+  dsimp only
+  refine ⟨?_, ?_, ?_⟩
+  · rintro ⟨i,x⟩ _ ⟨j,y⟩ _ ⟨k,z⟩ _ u v w
+    have xy := pair6 x y
+    have xz := pair6 x z
+    have yz := pair6 y z
+    have sep := six x y z
+    unfold Apart at sep ⊢
+    simp only [Prod.mk.injEq] at u v w ⊢
+    grind
+  · rintro ⟨i,x⟩ _ ⟨j,y⟩ _ u v _
+    simp only [Prod.mk.injEq] at u v ⊢
+    exact ⟨u.1, pair6 x y u.2 v.2⟩
+  · simp [Fintype.card_prod]
+    omega
+
+#print axioms balanced_divides
+#print axioms six_cycles
 
 /-- The two central words have distinct ternary colors. All other
 words have color zero and form two disjoint stars. -/
