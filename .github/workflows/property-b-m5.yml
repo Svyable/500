@@ -38,6 +38,21 @@ jobs:
           assert all({x.strip() for x in ax.split(',') if x.strip()} <= allowed for _, ax in rows), rows
           print("TEMPLATE_REDUCTION_AUDIT_PASS", len(rows))
           PY
+      - name: Kernel check and axiom audit for AntipodalOptimality.lean
+        working-directory: novel/property-b-m5
+        run: |
+          set -euo pipefail
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant)[[:space:]]' AntipodalOptimality.lean; then exit 1; fi
+          lean -DwarningAsError=true AntipodalOptimality.lean | tee antipodal-audit.log
+          python3 - <<'PY'
+          import pathlib, re
+          expected = {'antipodal_hits_le_two', 'uv_block_min_16', 'transverse_shape_optimal'}
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          rows = re.findall(r"'ProofAtlas500\.PropertyB\.Antipodal\.([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path("antipodal-audit.log").read_text(), flags=re.S)
+          assert len(rows) == len(expected) and {x for x, _ in rows} == expected, rows
+          assert all({x.strip() for x in ax.split(',') if x.strip()} <= allowed for _, ax in rows), rows
+          print("ANTIPODAL_OPTIMALITY_AUDIT_PASS", len(rows))
+          PY
       - name: Replay the block search (finite evidence, not part of the Lean result)
         working-directory: novel/property-b-m5
         run: |
