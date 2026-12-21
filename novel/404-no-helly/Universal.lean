@@ -74,7 +74,7 @@ theorem rows {n : Nat} (per : PerX C (2*(n:Int)+1))
     omega
   refine oddStep (n:=n) (f:=fun u => row C u y i) (a:=a) ?_ ?_ x
   · intro u
-    simp only [row,mass,per]
+    simp only [row,mass,per u y i]
   · intro u
     have h := eq u i
     have k := eq (u+a) (1-i)
@@ -101,7 +101,7 @@ theorem obstruction {n : Nat} {S : Int → Prop}
   have flat (x y : Int) (i : Fin 2) : row C x y i = row C 0 y i := by
     refine gen (fun u => row C u y i) ?_ ?_ x
     · intro u
-      simp only [row,mass,per]
+      simp only [row,mass,per u y i]
     · intro a ha u
       exact rows per pos (tiles a ha) u y i
   have total (y : Int) (i : Fin 2) : row C 0 y i + row C 0 y (1-i) = 1 := by
