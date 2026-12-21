@@ -24,11 +24,15 @@ jobs:
           out="$(mktemp -d)"
           export LEAN_PATH="$out"
           lean -DwarningAsError=true -o "$out/Twins.olean" Twins.lean | tee proof.log
-          lean -DwarningAsError=true GraphCuts.lean | tee graph.log
+          lean -DwarningAsError=true -o "$out/GraphCuts.olean" GraphCuts.lean | tee graph.log
+          lean -DwarningAsError=true WeightedCuts.lean | tee weighted.log
           for name in reach_iff_representative_eq up_iff_kept component_colour_iff adj_restrictEdges ofKeep_parentKept vertex_numbering full_connected lighter_neighbor_unique; do
             grep -F "'CutTwins.Graph.$name' " graph.log | grep -Eq "(does not depend on any axioms|depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\])$"
           done
           for name in twinsNear twinsSize twinsApart witness30 exponential; do
             grep -F "'CutTwins.$name' " proof.log | grep -Eq "(does not depend on any axioms|depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\])$"
+          done
+          for name in score_ordered orderedScore_twins Painted.vertex_weight Painted.cuts_eq_count Painted.representative_fixed Painted.component_count Painted.painted_component_count Painted.ordinaryDeck_twins Painted.deck_ordinary Painted.enumerate_nodup Painted.enumerate_weight Painted.mem_enumerate Painted.valid_iff Painted.fromGraph_inverse; do
+            grep -F "'CutTwins.Graph.$name' " weighted.log | grep -Eq "(does not depend on any axioms|depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\])$"
           done
           python3 audit.py
