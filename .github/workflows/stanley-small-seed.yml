@@ -33,7 +33,8 @@ jobs:
           LAKE
           lake update
           lake exe cache get Mathlib.Algebra.Ring.Basic Mathlib.Tactic.Ring Mathlib.Combinatorics.SimpleGraph.Acyclic
-          for file in Seed Lift MixedGraph; do
+          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
+          for file in Seed Lift MixedGraph MixedCut; do
             if grep -nE '\b(sorry|admit|native_decide|sorryAx)\b' "$file.lean"; then exit 1; fi
             lake env lean -DwarningAsError=true -o "$file.olean" "$file.lean" | tee "$file.log"
             LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)" leanchecker "$file"
@@ -46,4 +47,7 @@ jobs:
           done
           for decl in mixedLeft_tree mixedRight_tree mixed_pair_nonisomorphic; do
             grep -E "^'SmallCutTwins\.$decl' (does not depend on any axioms|depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\])$" MixedGraph.log
+          done
+          for decl in keptGraph_deleteEdges deleted_reachable_iff_componentRep; do
+            grep -E "^'SmallCutTwins\.$decl' (does not depend on any axioms|depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\])$" MixedCut.log
           done
