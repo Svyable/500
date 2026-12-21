@@ -958,7 +958,7 @@ theorem ladder {n k : Nat} (hn : n ≤ k) (S : I k → Prop) :
     have hd := (hL _).mp hper
     apply q_not_dvd_shiftVal j.isLt
     exact Int.dvd_trans (Int.ofNat_dvd.mpr (q_dvd_Q hj))
-      (Int.dvd_trans (Int.dvd_mul_left _ 6) hd)
+      (Int.dvd_trans (Int.dvd_mul_left 6 (Q n : Int)) hd)
   · intro hv
     classical
     let σ : Fin n → Bool := fun j => decide (S (⟨j.val, by omega⟩, true))
