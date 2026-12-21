@@ -1,7 +1,7 @@
 name: Restricted U counterexample
 on:
   push:
-    branches: [research/stanley-path-twins]
+    branches: [research/stanley-path-twins, research/palomar-stanley-exact-cut]
   pull_request:
     paths: ['novel/stanley-two-cuts/**', '.github/workflows/stanley-path-twins.yml']
 permissions:
