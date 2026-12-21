@@ -13,7 +13,7 @@ build() {
 }
 for m in Alpha Positions Path Blocks; do build ../477-rofa "$m"; done
 for m in Model Obstruction Arbitrary Unequal; do build ../477-mixed "$m"; done
-for m in Insert TwoLeg Center Transfer LongSeed Longer Main Seam Return Turn Pairing Tripled Capacity Cross Fusion Relocate Doubled Reserve Seeds AllDoubled Barrier Exchange DenseThree Frontier Hook; do build . "$m"; done
+for m in Insert TwoLeg Center Transfer LongSeed Longer Main Seam Return Turn Pairing Tripled Capacity Cross Fusion Relocate Doubled Reserve Seeds AllDoubled Barrier Exchange DenseThree Frontier Hook Mirror Branch Bouquet; do build . "$m"; done
 lean -DwarningAsError=true --stdin <<'EOF' | tee "$work/audit"
 import Exchange
 import Turn
@@ -21,6 +21,10 @@ import Hook
 import DenseThree
 import Frontier
 import Tripled
+import Bouquet
+#print axioms Patterson.Mirror.criterion
+#print axioms Patterson.Mirror.localCriterion
+#print axioms Patterson.Mirror.rescue
 #print axioms Patterson.tripleSeam
 #print axioms Patterson.tripledHub
 open Mixed Patterson
@@ -125,3 +129,5 @@ if cmp -s Cross.lean "$work/BadCharge.lean"; then exit 1; fi
 if lean --root="$work" "$work/BadCharge.lean" > "$work/badcharge" 2>&1; then exit 1; fi
 grep -q 'omega could not prove' "$work/badcharge"
 echo 'PASS rejected unpermuted hub weights'
+
+python3 test_bouquet.py
