@@ -1,7 +1,14 @@
 {
   "challenge_module": "Challenge",
   "solution_module": "Solution",
-  "theorem_names": ["Unbounded.unbounded"],
+  "theorem_names": [
+    "Unbounded.unbounded",
+    "Unbounded.unbounded_period_dichotomy"
+  ],
   "definition_names": [],
-  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
 }
