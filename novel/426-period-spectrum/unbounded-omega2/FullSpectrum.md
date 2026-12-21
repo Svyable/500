@@ -56,6 +56,22 @@ nonzero Fourier coefficient of 1_C must vanish on the tile mask
 fixed by translation by P; so is the constant mode. Thus C is
 P-periodic.
 
+## Integer-only alternative for the 3-shift tile
+
+This avoids a Fourier library. Write the tile as the direct sum of
+{0,3Q} and {s,Q,2Q}; if F={s,Q,2Q}⊕C then the two-term covering
+window makes F P-periodic. Set d=c(·+P)−c. On any finite cyclic
+period of C let U be shift by Q, V shift by s, and A=I+U.
+Then Vd=−UAd. The shifts commute and preserve the energy
+E(g)=Σ g(i)², so E(Ad)=E(d) and E(A²d)=E(d). Expanding and
+reindexing gives
+```
+E(d + Ud + U⁻¹d) = E(A²d) − 2E(Ad) + E(d) = 0.
+```
+Thus d+Ud+U⁻¹d=0, and subtracting adjacent instances yields
+U³d=d. In particular d is P-periodic. Since c is bounded,
+c(x+nP)=c(x)+n·d(x) forces d(x)=0 for every x.
+
 ## Assemble the spectrum
 
 Either type of selected tile forces C to be P-periodic. If p>0 is its
@@ -66,3 +82,8 @@ existing collision and reverse-inclusion argument in `Six.lean`.
 Conversely, the witnesses of `UnboundedSix.rail_spectrum` already give
 every p satisfying these constraints while tiling with every selected
 tile (and also with the rail). Forget the rail in that conclusion.
+
+Equivalently, if M is the product of the q_j over indices that are not
+complete, the spectrum is {6d : d | M}. This uses pairwise coprimality
+of the q_j. The full selection has M=1 and therefore only period 6;
+`UnboundedSix.rigidity` further classifies all six complements.
