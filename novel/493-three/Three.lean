@@ -84,8 +84,14 @@ def fresh (q : Triple Act) : Policy :=
 
 def lottery := (orders (a,b,c)).map fresh
 
+-- Payoffs in units of 1/36 of a match.
+def target : Nat → Nat
+  | 1 => 36
+  | 2 => 63
+  | n => 30 * n
+
 def good (x y z : Row) : Bool :=
-  decide (30 * opt (x,y,z) ≤ total lottery (fun p => payoff p (x,y,z)))
+  decide (target (opt (x,y,z)) ≤ total lottery (fun p => payoff p (x,y,z)))
 
 set_option maxHeartbeats 0
 set_option maxRecDepth 4096
@@ -95,13 +101,21 @@ theorem checked (x y : Row) : rows.all (good x y) = true := by
 
 theorem member (x : Row) : x ∈ rows := by cases x <;> simp [rows]
 
-/-- Six seeds and six arrival orders. 30/36 = 5/6. -/
-theorem lower (g : Graph) : 5 * lottery.length * opt g ≤
+theorem guarantee (g : Graph) : target (opt g) ≤
     total lottery (fun p => payoff p g) := by
   obtain ⟨x,y,z⟩ := g
   have h := List.all_eq_true.mp (checked x y) z (member z)
   unfold good at h
   exact of_decide_eq_true h
+
+theorem lower (g : Graph) : 5 * lottery.length * opt g ≤
+    total lottery (fun p => payoff p g) := by
+  refine Nat.le_trans ?_ (guarantee g)
+  change 30 * opt g ≤ target (opt g)
+  generalize opt g = n
+  match n with
+  | 0 | 1 | 2 => decide
+  | n+3 => exact Nat.le_refl _
 
 #print axioms lower
 theorem mono {α} (xs : List α) {f g : α → Nat}
@@ -192,10 +206,9 @@ theorem appendSum (xs ys : List Nat) : (xs ++ ys).sum = xs.sum + ys.sum := by
   | nil => simp
   | cons x xs ih => simp only [List.cons_append, List.sum_cons, ih, Nat.add_assoc]
 
-theorem upper (p : Policy) : total hard (payoff p) ≤ 90 := by
-  have h := hidden p (hard.flatMap orders)
-  have v : cap (hard.flatMap orders) = 90 := by decide +kernel
-  rw [v] at h
+theorem from_cap (gs : List Graph) (p : Policy) :
+    total gs (payoff p) ≤ cap (gs.flatMap orders) := by
+  have h := hidden p (gs.flatMap orders)
   have e (xs : List Graph) : total (xs.flatMap orders) (play p) = total xs (payoff p) := by
     induction xs with
     | nil => rfl
@@ -206,7 +219,45 @@ theorem upper (p : Policy) : total hard (payoff p) ≤ 90 := by
       rfl
   rwa [e] at h
 
+theorem upper (p : Policy) : total hard (payoff p) ≤ 90 :=
+  Nat.le_trans (from_cap hard p) (by decide +kernel)
+
+inductive Size where
+  | one | two | three
+
+def count : Size → Nat
+  | .one => 1 | .two => 2 | .three => 3
+
+-- Six equally weighted adversarial graphs for each possible positive optimum.
+def prior : Size → List Graph
+  | .one => [(r0,r0,r1),(r0,r0,r2),(r0,r0,r4),(r0,r0,r3),(r0,r0,r5),(r0,r0,r6)]
+  | .two => [(r0,r1,r3),(r0,r2,r3),(r0,r1,r5),(r0,r4,r5),(r0,r2,r6),(r0,r4,r6)]
+  | .three => hard
+
+theorem supported (s : Size) : (prior s).length = 6 ∧
+    ∀ g ∈ prior s, opt g = count s := by
+  cases s <;> refine ⟨rfl, ?_⟩
+  all_goals
+    intro g hg
+    simp only [prior, hard, List.mem_cons, List.not_mem_nil, or_false] at hg
+    rcases hg with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+
+theorem ceiling (s : Size) (p : Policy) :
+    total (prior s) (payoff p) ≤ target (count s) := by
+  refine Nat.le_trans (from_cap (prior s) p) ?_
+  cases s <;> decide +kernel
+
+/-- A single policy attains all three conditional optima. For each class the
+six-point distribution gives the matching upper bound on every deterministic
+table. Both sides count matches over 36 equally weighted outcomes. -/
+theorem simultaneous :
+    (lottery.length = 6 ∧ ∀ g, target (opt g) ≤ total lottery (fun p => payoff p g)) ∧
+    ∀ s, ((prior s).length = 6 ∧ ∀ g ∈ prior s, opt g = count s) ∧
+         ∀ p, total (prior s) (payoff p) ≤ target (count s) :=
+  ⟨⟨rfl, guarantee⟩, fun s => ⟨supported s, ceiling s⟩⟩
+
 #print axioms upper
+#print axioms simultaneous
 /-- Every uniform seed list, allowing repetitions, has a fixed hard graph.
 Both sides are summed over all six arrival orders before comparison. -/
 theorem adversary (ps : List Policy) :

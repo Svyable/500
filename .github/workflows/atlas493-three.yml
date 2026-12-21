@@ -26,4 +26,4 @@ jobs:
           lean --version
           if grep -En '\b(sorry|admit|axiom|sorryAx|native_decide)\b' Three.lean; then exit 1; fi
           lean -j1 -o Three.olean Three.lean | tee proof.log
-          test "$(grep -Ec "^'Three\.(lower|upper|five_sixths|arbitrary_law)' (depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\]|does not depend on any axioms)$" proof.log)" = 4
+          test "$(grep -Ec "^'Three\.(lower|upper|simultaneous|five_sixths|arbitrary_law)' (depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\]|does not depend on any axioms)$" proof.log)" = 5

@@ -52,3 +52,17 @@ assert all(opt(g)==3 and total(g, True)==90 for g in hard)
 worlds = [w for g in hard for w in permutations(g)]
 assert len(worlds)==36 and bayes(worlds, labels)==90
 print("hidden score 90/108")
+
+for k, guarantee in [(1,36),(2,63),(3,90)]:
+    relevant = [g for g in graphs if opt(g)==k]
+    worst = min(total(g,True) for g in relevant)
+    if k == 1:
+        support = [(sets[0],sets[0],row) for row in sets[1:7]]
+    elif k == 2:
+        support = [(sets[0],a,b) for a,b,_ in hard]
+    else:
+        support = hard
+    assert all(opt(g)==k for g in support)
+    upper = bayes([w for g in support for w in permutations(g)], labels)
+    print(k, len(relevant), worst, upper, Fraction(upper,36*k))
+    assert worst == upper == guarantee
