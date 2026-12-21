@@ -1442,3 +1442,50 @@ theorem recoverIsolated (h : Kernel n B d) (hs : Supported n s d) (sep : Isolate
 
 end Fringe
 #print axioms Fringe.recoverIsolated
+
+/-!
+### Application to trees
+
+Use the unique centroid and both complete decks as in SINGLETON.md.
+Take s to be the common set of fringe orders, including 1. Supported
+holds because a changed entry needs both subtree orders in the census.
+Every supported triple a < b < c summing to n marks [b,c]. When these
+closed intervals are pairwise disjoint, recoverIsolated identifies the
+entire strict nesting table, with no restriction on multiplicities.
+
+Indeed, choose a largest changed column c. Its changes come from one
+triple since two triples ending at c overlap. In columns b through c
+a change either belongs to that triple or comes from splitting a larger
+changed entry. The only split that stays in the interval is (b,c)
+feeding (c-b,b), since c-b < a and c-a < b. Column c has sum zero,
+so the triple equation kills (a,b). Column b now kills (c-b,b).
+Splitting c into c-b and b forces (b,c) to vanish too.
+
+For t positive take a centroid with a single chain of nonleaf fringe
+orders 10t,9t,8t,7t,6t,2t. Fill out each size with leaf children and
+add 11t-1 leaves at the centroid. This realizes sizes21 on 21t vertices.
+The two triples (6t,7t,8t) and (2t,9t,10t) defeat separation, yet their
+intervals are disjoint. Only leaves repeat, so the earlier child-table
+argument also reconstructs these trees. The tree interpretation is on
+paper. The algebraic recovery and interval condition are formalized.
+-/
+
+namespace Fringe
+
+def sizes21 (t i : Nat) : Prop :=
+  i = 1 ∨ i = 2*t ∨ i = 6*t ∨ i = 7*t ∨ i = 8*t ∨ i = 9*t ∨ i = 10*t
+
+private theorem classify21 {t a b c : Nat} (ht : 0 < t)
+    (tr : Triple (21*t) (sizes21 t) a b c) :
+    (a = 6*t ∧ b = 7*t ∧ c = 8*t) ∨ (a = 2*t ∧ b = 9*t ∧ c = 10*t) := by
+  unfold Triple sizes21 at tr
+  omega
+
+theorem isolated21 (t : Nat) (ht : 0 < t) : Isolated (21*t) (sizes21 t) := by
+  intro a b c x y z tr tr' left right
+  have u := classify21 ht tr
+  have v := classify21 ht tr'
+  omega
+
+end Fringe
+#print axioms Fringe.isolated21
