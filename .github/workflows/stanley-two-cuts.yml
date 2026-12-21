@@ -23,14 +23,15 @@ jobs:
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           export PATH="$HOME/.elan/bin:$PATH"
-          for f in Recover Small Singleton; do
+          for f in Recover Small; do
             lean "$f.lean" | tee "$f.log"
           done
-          lean -o Singleton.olean Singleton.lean
+          lean -o Singleton.olean Singleton.lean | tee Singleton.log
+          LEAN_PATH=. lean Matching.lean | tee Matching.log
           LEAN_PATH=. lean Ten.lean | tee Ten.log
           python3 generate_singleton.py --ten > "$RUNNER_TEMP/ten"
           sed -n '/^theorem ten19 /,/^theorem tailTen /{ /^theorem tailTen /!p; }' Ten.lean | cmp - "$RUNNER_TEMP/ten"
-          for t in Fringe.recoverTen TwoCuts.recover TwoCuts.reconstruct TwoCuts.small_order Small.collision Fringe.capacity Fringe.recover; do
+          for t in Fringe.recoverMatching Fringe.recoverSpectrum Fringe.recoverTen TwoCuts.recover TwoCuts.reconstruct TwoCuts.small_order Small.collision Fringe.capacity Fringe.recover; do
             grep -h "'$t' " *.log | grep -Eq "(does not depend on any axioms|depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\])$"
           done
           python3 generate_singleton.py > "$RUNNER_TEMP/generated"
