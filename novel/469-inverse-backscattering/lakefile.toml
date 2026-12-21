@@ -1,6 +1,6 @@
 name = "atlas469"
 version = "0.1.0"
-defaultTargets = ["CriticalShell"]
+defaultTargets = ["CriticalShell", "JetHierarchy", "SpectralShell", "LegendreSymbol", "WaveTest"]
 
 [[require]]
 name = "mathlib"
@@ -10,3 +10,16 @@ rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
 [[lean_lib]]
 name = "CriticalShell"
 
+[[lean_lib]]
+name = "JetHierarchy"
+
+
+[[lean_lib]]
+name = "SpectralShell"
+
+
+[[lean_lib]]
+name = "LegendreSymbol"
+
+[[lean_lib]]
+name = "WaveTest"

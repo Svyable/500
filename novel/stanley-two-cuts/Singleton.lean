@@ -1254,3 +1254,238 @@ theorem recover {n : Nat} {d t u : Table} {m r : Int}
 end Fringe
 #print axioms Fringe.capacity
 #print axioms Fringe.recover
+
+namespace Fringe
+set_option maxHeartbeats 4000000
+
+/-- A triple of distinct fringe orders accounting for all vertices. -/
+def Triple (n : Nat) (s : Nat → Prop) (a b c : Nat) : Prop :=
+  1 ≤ a ∧ a < b ∧ b < c ∧ 2*c < n ∧ a+b+c = n ∧ s a ∧ s b ∧ s c
+
+/-- Closed intervals [middle, largest] of distinct triples are disjoint. -/
+def Isolated (n : Nat) (s : Nat → Prop) : Prop :=
+  ∀ a b c x y z, Triple n s a b c → Triple n s x y z →
+    b ≤ z → y ≤ c → a = x ∧ b = y ∧ c = z
+
+variable {n B : Nat} {d : Table} {s : Nat → Prop}
+
+def Supported (n : Nat) (s : Nat → Prop) (d : Table) : Prop :=
+  ∀ i j, 1 ≤ i → i < j → d i j ≠ 0 → s i ∧ s j ∧ 2*j < n
+
+private theorem sourceTriple (h : Kernel n B d) (hs : Supported n s d)
+    {m i j : Nat} (bound : ∀ p q, 1 ≤ p → p < q → d p q ≠ 0 → q ≤ m)
+    (hi : 1 ≤ i) (ij : i < j) (hne : d i j ≠ 0) (edge : n ≤ 2*(i+j)) :
+    ∃ x y z, Triple n s x y z ∧ z ≤ m ∧
+      ((i = x ∧ j = y) ∨ (i = x ∧ j = z) ∨ (i = y ∧ j = z)) := by
+  obtain ⟨si, sj, hj⟩ := hs i j hi ij hne
+  have jm := bound i j hi ij hne
+  let k := n - (i+j)
+  have hk : 1 ≤ k := by omega
+  have small : 2*k ≤ n := by omega
+  have di := h.diag i
+  have dj := h.diag j
+  by_cases e : k = i
+  · have r := h.rim i i j hi (by omega) (by omega) (by omega) (by omega)
+    omega
+  by_cases f : k = j
+  · have r := h.rim i j j hi (by omega) (by omega) (by omega) (by omega)
+    omega
+  by_cases l : k < i
+  · have r := h.rim k i j hk (by omega) (by omega) (by omega) (by omega)
+    have sk : s k := by
+      by_cases v : d k i = 0
+      · exact (hs k j hk (by omega) (by omega)).1
+      · exact (hs k i hk l v).1
+    exact ⟨k,i,j,⟨hk,l,ij,hj,by omega,sk,si,sj⟩,jm,.inr (.inr ⟨rfl,rfl⟩)⟩
+  by_cases u : k < j
+  · have r := h.rim i k j hi (by omega) (Nat.le_of_lt u) (by omega) (by omega)
+    have sk : s k := by
+      by_cases v : d i k = 0
+      · exact (hs k j hk u (by omega)).1
+      · exact (hs i k hi (by omega) v).2.1
+    exact ⟨i,k,j,⟨hi,by omega,u,hj,by omega,si,sk,sj⟩,jm,.inr (.inl ⟨rfl,rfl⟩)⟩
+  have r := h.rim i j k hi (Nat.le_of_lt ij) (by omega) small (by omega)
+  have aux : ∀ p, 1 ≤ p → p < k → d p k ≠ 0 → s k ∧ 2*k < n ∧ k ≤ m := by
+    intro p hp pk v
+    exact ⟨(hs p k hp pk v).2.1,(hs p k hp pk v).2.2,bound p k hp pk v⟩
+  have ok : s k ∧ 2*k < n ∧ k ≤ m := by
+    by_cases v : d i k = 0
+    · exact aux j (by omega) (by omega) (by omega)
+    · exact aux i hi (by omega) v
+  exact ⟨i,j,k,⟨hi,ij,by omega,ok.2.1,by omega,si,sj,ok.1⟩,ok.2.2,.inl ⟨rfl,rfl⟩⟩
+
+private theorem sparseCol (j a b : Nat) (ha : 1 ≤ a) (ab : a < b) (bj : b < j)
+    (onlyTwo : ∀ i, 1 ≤ i → i < j → d i j ≠ 0 → i = a ∨ i = b) :
+    col d j (j-1) = d a j + d b j := by
+  have part : ∀ k, k < j → col d j k =
+      (if a ≤ k then d a j else 0) + (if b ≤ k then d b j else 0) := by
+    intro k
+    induction k with
+    | zero => intro hj; simp [col, show ¬a ≤ 0 by omega, show ¬b ≤ 0 by omega]
+    | succ k ih =>
+      intro hj
+      rw [col, ih (by omega)]
+      by_cases x : k+1 = a
+      · subst a
+        rw [if_neg (by omega), if_neg (by omega), if_pos (by omega), if_neg (by omega)]
+        omega
+      by_cases y : k+1 = b
+      · subst b
+        rw [if_pos (by omega), if_neg (by omega), if_pos (by omega), if_pos (by omega)]
+        <;> omega
+      have z : d (k+1) j = 0 := by
+        apply Classical.byContradiction
+        intro ne
+        have := onlyTwo (k+1) (by omega) hj ne
+        omega
+      simp only [z, Int.add_zero, show (a ≤ k+1) = (a ≤ k) from propext (by omega),
+        show (b ≤ k+1) = (b ≤ k) from propext (by omega)]
+  rw [part (j-1) (by omega), if_pos (by omega), if_pos (by omega)]
+
+/-- No bound on branch size or number of triples. -/
+theorem recoverIsolated (h : Kernel n B d) (hs : Supported n s d) (sep : Isolated n s)
+    (i j : Nat) (hi : 1 ≤ i) (ij : i < j) : d i j = 0 := by
+  have drop : ∀ m, (∀ p q, 1 ≤ p → p < q → d p q ≠ 0 → q ≤ m) → d i j = 0 := by
+    intro m
+    induction m with
+    | zero =>
+      intro bound
+      apply Classical.byContradiction
+      intro ne
+      have := bound i j hi ij ne
+      omega
+    | succ m ih =>
+      intro bound
+      apply ih
+      intro p q hp pq ne
+      have qm := bound p q hp pq ne
+      apply Classical.byContradiction
+      intro high
+      have edge : n ≤ 2*(p+q) := by
+        apply Classical.byContradiction
+        intro small
+        have eq := h.split p q hp (Nat.le_of_lt pq) (by omega)
+        by_cases z : d p (p+q) = 0
+        · have := bound q (p+q) (by omega) (by omega) (by omega)
+          omega
+        · have := bound p (p+q) hp (by omega) z
+          omega
+      obtain ⟨a,b,c,t,cm,pair⟩ := sourceTriple h hs bound hp pq ne edge
+      have ha := t.1
+      have ab := t.2.1
+      have bc := t.2.2.1
+      have hc := t.2.2.2.1
+      have total := t.2.2.2.2.1
+      have top : c = m+1 := by omega
+      have zone : ∀ x y, 1 ≤ x → x < y → b ≤ y → d x y ≠ 0 →
+          (y = c ∧ (x = a ∨ x = b)) ∨ (y = b ∧ (x = a ∨ x = c-b)) := by
+        have descend : ∀ k x y, c ≤ y+k → 1 ≤ x → x < y → b ≤ y → d x y ≠ 0 →
+            (y = c ∧ (x = a ∨ x = b)) ∨ (y = b ∧ (x = a ∨ x = c-b)) := by
+          intro k
+          induction k with
+          | zero =>
+            intro x y ky hx xy by' nz
+            have ym := bound x y hx xy nz
+            have rim : n ≤ 2*(x+y) := by
+              apply Classical.byContradiction
+              intro low
+              have eq := h.split x y hx (Nat.le_of_lt xy) (by omega)
+              by_cases z : d x (x+y) = 0
+              · have := bound y (x+y) (by omega) (by omega) (by omega)
+                omega
+              · have := bound x (x+y) hx (by omega) z
+                omega
+            obtain ⟨u,v,w,tr,wm,pr⟩ := sourceTriple h hs bound hx xy nz rim
+            have vw := tr.2.2.1
+            obtain ⟨e1,e2,e3⟩ := sep a b c u v w t tr (by omega) (by omega)
+            omega
+          | succ k prev =>
+            intro x y ky hx xy by' nz
+            by_cases rim : n ≤ 2*(x+y)
+            · obtain ⟨u,v,w,tr,wm,pr⟩ := sourceTriple h hs bound hx xy nz rim
+              have vw := tr.2.2.1
+              obtain ⟨e1,e2,e3⟩ := sep a b c u v w t tr (by omega) (by omega)
+              omega
+            have eq := h.split x y hx (Nat.le_of_lt xy) (by omega)
+            by_cases z : d x (x+y) = 0
+            · have := prev y (x+y) (by omega) (by omega) (by omega) (by omega) (by omega)
+              omega
+            · have := prev x (x+y) (by omega) hx (by omega) (by omega) z
+              omega
+        intro x y hx xy by' nz
+        exact descend c x y (by omega) hx xy by' nz
+      have sc := sparseCol (d := d) c a b ha ab bc (by
+        intro x hx lt nz
+        have := zone x c hx lt (Nat.le_of_lt bc) nz
+        omega)
+      have mc := h.mass c
+      have r := h.rim a b c ha (Nat.le_of_lt ab) (Nat.le_of_lt bc) (by omega) total
+      have dab : d a b = 0 := by omega
+      have sb := sparseCol (d := d) b (c-b) a (by omega) (by omega) ab (by
+        intro x hx lt nz
+        have := zone x b hx lt (by omega) nz
+        omega)
+      have mb := h.mass b
+      have cut := h.split (c-b) b (by omega) (by omega) (by omega)
+      rw [Nat.sub_add_cancel (Nat.le_of_lt bc)] at cut
+      have z : d (c-b) c = 0 := by
+        apply Classical.byContradiction
+        intro nz
+        have := zone (c-b) c (by omega) (by omega) (Nat.le_of_lt bc) nz
+        omega
+      have da : d a c = 0 := by omega
+      have db : d b c = 0 := by omega
+      rcases pair with ⟨e,f⟩ | ⟨e,f⟩ | ⟨e,f⟩ <;> rw [e,f] at ne <;> contradiction
+  apply drop B
+  intro p q hp pq ne
+  exact Nat.le_of_not_gt (fun gt => ne (h.absent p q gt))
+
+end Fringe
+#print axioms Fringe.recoverIsolated
+
+/-!
+### Application to trees
+
+Use the unique centroid and both complete decks as in SINGLETON.md.
+Take s to be the common set of fringe orders, including 1. Supported
+holds because a changed entry needs both subtree orders in the census.
+Every supported triple a < b < c summing to n marks [b,c]. When these
+closed intervals are pairwise disjoint, recoverIsolated identifies the
+entire strict nesting table, with no restriction on multiplicities.
+
+Indeed, choose a largest changed column c. Its changes come from one
+triple since two triples ending at c overlap. In columns b through c
+a change either belongs to that triple or comes from splitting a larger
+changed entry. The only split that stays in the interval is (b,c)
+feeding (c-b,b), since c-b < a and c-a < b. Column c has sum zero,
+so the triple equation kills (a,b). Column b now kills (c-b,b).
+Splitting c into c-b and b forces (b,c) to vanish too.
+
+For t positive take a centroid with a single chain of nonleaf fringe
+orders 10t,9t,8t,7t,6t,2t. Fill out each size with leaf children and
+add 11t-1 leaves at the centroid. This realizes sizes21 on 21t vertices.
+The two triples (6t,7t,8t) and (2t,9t,10t) defeat separation, yet their
+intervals are disjoint. Only leaves repeat, so the earlier child-table
+argument also reconstructs these trees. The tree interpretation is on
+paper. The algebraic recovery and interval condition are formalized.
+-/
+
+namespace Fringe
+
+def sizes21 (t i : Nat) : Prop :=
+  i = 1 ∨ i = 2*t ∨ i = 6*t ∨ i = 7*t ∨ i = 8*t ∨ i = 9*t ∨ i = 10*t
+
+private theorem classify21 {t a b c : Nat} (ht : 0 < t)
+    (tr : Triple (21*t) (sizes21 t) a b c) :
+    (a = 6*t ∧ b = 7*t ∧ c = 8*t) ∨ (a = 2*t ∧ b = 9*t ∧ c = 10*t) := by
+  unfold Triple sizes21 at tr
+  omega
+
+theorem isolated21 (t : Nat) (ht : 0 < t) : Isolated (21*t) (sizes21 t) := by
+  intro a b c x y z tr tr' left right
+  have u := classify21 ht tr
+  have v := classify21 ht tr'
+  omega
+
+end Fringe
+#print axioms Fringe.isolated21
