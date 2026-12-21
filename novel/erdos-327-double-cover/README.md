@@ -6,11 +6,18 @@ limsup f_k(N)/N. The computation and argument below give
 
 | k | primes through | cutoff X | increments | weight numerator | upper bound before tail | upper bound with tail |
 |---|---:|---:|---:|---:|---:|---:|
-| 1 | 149 | 5,000,000 | 297275 | 469799847315388 | 0.740159 | 0.738177 |
-| 2 | 97 | 5,000,000 | 183040 | 434836736446245 | 0.738409 | 0.737257 |
+| 1 | 821 | 240,000,000 | 18,242,752 | 649673437210784 | 0.729324 | 0.726660 |
+| 2 | 307 | 100,000,000 | 4,168,122 | 560339047474259 | 0.727841 | 0.726486 |
 
-All displayed bounds round upward. These are upper estimates only. They
-do not decide whether α₁ exceeds 1/2 or whether α₂ is positive.
+Both prefix bounds alone are strictly below 0.73. All bounds round upward.
+The exact extremal densities remain undetermined.
+
+The original qualitative questions have separate answers. For all sufficiently
+large N, f₁(N) ≥ (1/2+ε)N and f₂(N) ≥ cN for some fixed ε,c > 0.
+See [Donald Della Pietra's Lean proof](https://github.com/donalddellapietra/erdos-327-proof/tree/a7201442f71af90a8e7b930f993c8eec69f685cf/lean),
+building on Will Sawin's solution to the second part. The density workflow
+rebuilds that commit and checks the precise statements in Density.lean.
+Those results are prior work and independent of the upper estimates.
 
 ## Source and scope
 
@@ -86,13 +93,36 @@ the two subtracted density sums, so it rounds both savings downward.
 
 ## Replay and trust boundary
 
-Run `bash replay.sh` here with Python 3.10+ and g++ supporting C++17.
-This regenerates the paths and verifies the two integer totals and strict
-rational bounds. A malformed self-loop must fail. The generator's decimal
-progress estimates are unused. The independently written Python checker
-uses integer arithmetic and fractions. It refuses disabled assertions.
+Run here with Python 3.10+ and g++ supporting C++17 on a 64-bit machine
+with at least 12 GiB available. Use bash with pipefail to catch generator errors.
 
-Run `lean -DwarningAsError=true Matching.lean` with Lean 4.19.0.
-The scaling and double-cover inequalities are proved in Lean. The stream
-checker, its link to the permutation hypotheses, periodic counts and
-limsup passage are outside Lean. This is not an end-to-end Lean proof.
+```bash
+set -eo pipefail
+g++ -std=c++17 -O3 -Wall -Wextra -Werror fast.cpp -o fast
+./fast 821 1 240000000 32 | python3 large.py 821 1 240000000
+./fast 307 2 100000000 32 | python3 large.py 307 2 100000000
+```
+
+The checker independently enumerates smooth numbers, verifies each update,
+and tests both strict inequalities with exact fractions. CI also rejects a
+repeated edge with an already occupied target. Generator estimates are unused.
+For a smaller regression test run `bash replay.sh` at X = 5,000,000.
+
+## What Lean checks
+
+* Density.lean checks the prior qualitative answers.
+* TwoFamilies.lean uses five scales of the 3-family and three of the
+  5-family without any cutoff. It gives 1000|A| ≤ 863N + 12000 for either
+  condition, since divisibility of xy implies divisibility of 2xy.
+* Transfer.lean takes a matching for each prefix as a **hypothesis**.
+  With Q the prime product (called D in the Lean file), U = 10¹⁴, W the
+  weight numerator, and r the number of rows, its finite estimate is
+
+      N W φ(Q) ≤ (2(N−|A|) + r φ(Q)) Q U.
+
+  Dividing by 2NQU gives the stated prefix bound up to rφ(Q)/(2N).
+  Only uniqueness of the rough part is needed for this estimate.
+
+The concrete streams, totient evaluation for the large products, passage
+to the limit and tail savings remain outside Lean. The sub-0.73 estimates
+are computer-assisted bounds, pending independent review.

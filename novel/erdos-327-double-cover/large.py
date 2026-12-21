@@ -60,3 +60,15 @@ saving = (1-D*Fraction(c3,unit))/9 + (Fraction(2,3)-D*Fraction(c5,unit))/25
 bound = prefix-saving
 print("parameters",P,k,X,"rows",rows,"last",last,"weight",weight,"tail",c3,c5)
 print("upper",bound,"decimal",float(bound),"prefix",float(prefix))
+
+# Pin both conclusions separately. The prefix alone must beat 73/100.
+targets = {
+    (821,1,240000000): (18242752,240000000,649673437210784,1176596380569783,785389915149028,729324,726660),
+    (307,2,100000000): (4168122,99999999,560339047474259,1019113437640371,680072383365165,727841,726486),
+}
+if (P,k,X) in targets:
+    *receipt, a, b = targets[P,k,X]
+    assert [rows,last,weight,c3,c5] == receipt
+    assert prefix < Fraction(a,10**6) < Fraction(73,100)
+    assert bound < Fraction(b,10**6) < prefix
+    print("checked strict bounds in millionths",a,b)

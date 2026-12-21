@@ -80,11 +80,11 @@ theorem charge {k D N m : ℕ} {A : Finset ℕ} (hm : 0 < m)
   have inj : Set.InjOn f (E : Set (ℕ × ℕ)) := by
     intro x hx y hy he
     unfold f at he
-    split_ifs at he <;> simp at he
-    · exact h.2.1 hx hy (Nat.eq_of_mul_eq_mul_left hm he)
-    · contradiction
-    · contradiction
-    · exact h.1 hx hy (Nat.eq_of_mul_eq_mul_left hm he)
+    split_ifs at he <;> simp only [Prod.mk.injEq] at he
+    · exact h.2.1 hx hy (Nat.eq_of_mul_eq_mul_left hm he.2)
+    · cases he.1
+    · cases he.1
+    · exact h.1 hx hy (Nat.eq_of_mul_eq_mul_left hm he.2)
   have hh := card_le_card sub
   rw [card_image_of_injOn inj, card_product] at hh
   simpa using hh
@@ -133,5 +133,31 @@ theorem transfer {k D N : ℕ} {A : Finset ℕ} (hs : A ⊆ Icc 1 N)
       exact hc.trans (charge (mem_Icc.mp (mem_filter.mp hm).1).1 ha hE)
     _ ≤ _ := by rw [← mul_sum]; exact Nat.mul_le_mul_left _ bound
 
+/-- Integer rounding with an explicit, N-independent error term. -/
+theorem weighted {k D N : ℕ} {A : Finset ℕ} (hs : A ⊆ Icc 1 N)
+    (ha : ∀ x ∈ A, ∀ y ∈ A, x ≠ y → ¬ x + y ∣ k*x*y)
+    {ι : Type} (I : Finset ι) (b : ι → ℕ) (hb : ∀ i ∈ I, 0 < b i)
+    (cert : ∀ T, ∃ E, IsMatching k D T E ∧ (I.filter fun i => b i ≤ T).card ≤ E.card)
+    (hd : 0 < D) (U : ℕ) (w : ι → ℕ) (hw : ∀ i ∈ I, b i * w i ≤ U) :
+    N * (∑ i ∈ I, w i) * D.totient ≤
+      (2 * (N - A.card) + I.card * D.totient) * (D * U) := by
+  have ht := transfer hs ha I b hb cert
+  calc
+    _ ≤ ∑ i ∈ I, ((N / b i / D) * D.totient + D.totient) * (D * U) := by
+      rw [mul_sum, sum_mul]
+      refine sum_le_sum fun i hi => ?_
+      rw [Nat.div_div_eq_div_mul]
+      let q := N / (b i * D)
+      calc
+        _ ≤ b i * D * (q + 1) * w i * D.totient :=
+          Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _
+            (Nat.lt_mul_div_succ N (Nat.mul_pos (hb i hi) hd)).le)
+        _ = (q * D.totient + D.totient) * (D * (b i * w i)) := by ring
+        _ ≤ _ := Nat.mul_le_mul_left _ (Nat.mul_le_mul_left D (hw i hi))
+    _ ≤ _ := by
+      rw [← sum_mul, sum_add_distrib, sum_const, smul_eq_mul]
+      exact Nat.mul_le_mul_right _ (Nat.add_le_add_right ht _)
+
+#print axioms weighted
 #print axioms transfer
 end SmoothTransfer

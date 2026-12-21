@@ -1,4 +1,4 @@
-name: Check the finite two-family bound
+name: Check finite transfer and unconditional bound
 on:
   pull_request:
     paths: ['novel/erdos-327-double-cover/TwoFamilies.lean', 'novel/erdos-327-double-cover/Transfer.lean', '.github/workflows/erdos327-transfer.yml']
@@ -37,12 +37,12 @@ jobs:
         working-directory: source/lean
         run: |
           set -eo pipefail
-          lake env lean -DwarningAsError=true ../../novel/erdos-327-double-cover/Transfer.lean | tee "$RUNNER_TEMP/Transfer"
-          grep -F "'SmoothTransfer.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/Transfer"
+          timeout 100 lake env lean -DwarningAsError=true ../../novel/erdos-327-double-cover/Transfer.lean | tee "$RUNNER_TEMP/Transfer"
+          grep -F "'SmoothTransfer.weighted' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/Transfer"
       - name: Check TwoFamilies
         if: ${{ !cancelled() }}
         working-directory: source/lean
         run: |
           set -eo pipefail
-          lake env lean -DwarningAsError=true ../../novel/erdos-327-double-cover/TwoFamilies.lean | tee "$RUNNER_TEMP/TwoFamilies"
+          timeout 100 lake env lean -DwarningAsError=true ../../novel/erdos-327-double-cover/TwoFamilies.lean | tee "$RUNNER_TEMP/TwoFamilies"
           grep -F "'TwoFamilies.bound' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/TwoFamilies"

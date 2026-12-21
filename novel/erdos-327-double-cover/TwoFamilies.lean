@@ -71,14 +71,20 @@ theorem bound {N : ℕ} {A : Finset ℕ} (hA : A ⊆ Icc 1 N)
     have e := card_filter_add_card_filter_not (s := Icc 1 N \ A) (fun x => R x = true)
     simpa [miss, T, card_sdiff_of_subset hA] using e
   have hn : A.card ≤ N := by simpa using card_le_card hA
-  have h1 := three N
-  have h2 := three (N/4)
-  have h3 := three (N/4/4)
-  have h4 := three (N/4/4/4)
-  have h5 := three (N/4/4/4/4)
-  have h6 := five N
-  have h7 := five (N/16)
-  have h8 := five (N/16/16)
+  have p (m : ℕ) : 12 * (miss A R (m/4)).card + m ≤ 12 * (miss A R m).card + 12 := by
+    have := three m
+    omega
+  have q (m : ℕ) : 120 * (miss A T (m/16)).card + 3*m ≤ 120 * (miss A T m).card + 240 := by
+    have := five m
+    omega
+  have h1 := p N
+  have h2 := p (N/4)
+  have h3 := p (N/4/4)
+  have h4 := p (N/4/4/4)
+  have h5 := p (N/4/4/4/4)
+  have h6 := q N
+  have h7 := q (N/16)
+  have h8 := q (N/16/16)
   omega
 
 #print axioms bound

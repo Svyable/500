@@ -22,4 +22,10 @@ jobs:
           set -eo pipefail
           g++ -std=c++17 -O3 -Wall -Wextra -Werror fast.cpp -o fast
           ./fast 149 1 5000000 350 | python3 check.py 149 1 5000000
+          echo '6 0 3 6' | python3 large.py 7 1 100
+          if printf '6 0 3 6\n6 0 3 6\n' | python3 large.py 7 1 100 2>rejection; then
+            exit 1
+          fi
+          grep -F 'and not right[y]' rejection
+          grep -F 'AssertionError' rejection
           ./fast ${{ matrix.args }} 32 | python3 large.py ${{ matrix.args }}
