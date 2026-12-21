@@ -33,10 +33,13 @@ assert {n for n,_ in quotient} == {
 }, quotient
 for _,s in quotient:
     assert set(s.replace(' ','').split(',')) <= {'','propext','Classical.choice','Quot.sound'},s
-for file, expected, prefix in [("FlowLedger.log", {"checkFlow_sound", "terminals_from_actual_graphs"}, r"MatchingBridge\."),
-                               ("QuotientFlow.log", {"exactTerminalRows", "verifiedFlow", "rootCount"}, ""),
-                               ("SubtreeBridge.log", {"actual_subtree_cover", "actual_subtree_optimum", "actual_subtree_attained"}, r"MatchingBridge\.")]:
-    found = re.findall(r"'" + prefix + r"(\w+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",open(file).read())
+for file, expected in [
+    ("FlowLedger.log", {"checkFlow_sound", "MatchingBridge.terminals_from_actual_graphs"}),
+    ("QuotientFlow.log", {"exactTerminalRows", "verifiedFlow", "rootCount"}),
+    ("SubtreeBridge.log", {"MatchingBridge.actual_subtree_cover", "MatchingBridge.actual_subtree_optimum",
+                          "MatchingBridge.actual_subtree_attained"}),
+]:
+    found = re.findall(r"'([\w.]+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",open(file).read())
     assert {n for n,_ in found} == expected, found
     for _,s in found:
         assert set(s.replace(' ','').split(',')) <= {'','propext','Classical.choice','Quot.sound'},s
