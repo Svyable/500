@@ -791,7 +791,9 @@ private theorem spoil_count (c d : Candidate) (p : List Ballot)
     sumOn (fun s => sumOn (spoil d s) p) (anchored c) ≤
       5*sumOn (leads d) p + 10*sumOn (seconds c) p := by
   induction p with
-  | nil => exact (none_sum (anchored c)).le
+  | nil =>
+    change sumOn (fun _ => 0) (anchored c) ≤ 0
+    simp [none_sum]
   | cons v p ih =>
     have h := spoil_row c d v.1 v.2 (valid v (by simp))
     rw [show (v.1,v.2) = v from rfl] at h
@@ -886,6 +888,18 @@ private theorem anchor_other : ∀ c d : Candidate, ∃ e : Candidate, c ≠ e �
 def Seat (p : List Ballot) (c : Candidate) (k : Nat) : Prop :=
   ∃ s ∈ teams, has s c = true ∧ ∀ x, has s x = false → k < sumOn (win s x) p
 
+private theorem strict_pick (l : List Team) (f g : Team → Nat) (k : Nat)
+    (h : k*l.length + sumOn g l < sumOn f l) :
+    ∃ s ∈ l, k + g s < f s := by
+  induction l with
+  | nil => simp [sumOn] at h
+  | cons s l ih =>
+    simp only [List.length_cons,Nat.mul_succ,sumOn] at h
+    by_cases e : k + g s < f s
+    · exact ⟨s,by simp,e⟩
+    obtain ⟨t,ht,b⟩ := ih (by omega)
+    exact ⟨t,by simp [ht],b⟩
+
 private theorem select_anchor (c : Candidate) (p : List Ballot)
     (valid : ∀ v ∈ p, v.1 ≠ v.2) (k : Nat)
     (hk : 63*k < 22*p.length + 41*sumOn (leads c) p)
@@ -894,8 +908,8 @@ private theorem select_anchor (c : Candidate) (p : List Ballot)
     (cost : 2*sumOn g (anchored c) + 21*sumOn (leads c) p ≤
       21*k + 20*sumOn (seconds c) p) : Seat p c k := by
   have z := anchor_size c
-  obtain ⟨s,hs,t⟩ := pick (anchored c) (fun s => sumOn (touch s) p)
-    g (19*k+1) (by intro e; rw [e] at z; contradiction)
+  obtain ⟨s,hs,t⟩ := strict_pick (anchored c) (fun s => sumOn (touch s) p)
+    g k
     (by rw [anchor_count c p valid,z]; omega)
   have u := List.mem_filter.mp hs
   refine ⟨s,u.1,u.2,?_⟩
