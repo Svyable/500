@@ -92,7 +92,7 @@ private theorem average (l : List (Nat × Committee)) (f g : Committee → Nat)
         have := h p (hu p (by simp))
         omega
       have b := Nat.mul_le_mul_right p.1 a
-      rw [Nat.add_mul, Nat.add_mul, Nat.mul_assoc, Nat.mul_assoc 285 (g p.2),
+      rw [Nat.add_mul, Nat.add_mul (mass l f), Nat.mul_assoc, Nat.mul_assoc 285 (g p.2),
           Nat.mul_comm (f p.2) p.1,Nat.mul_comm (g p.2) p.1] at b
       have d := ih (fun q hq => hu q (by simp [hq]))
       simp only [mass,List.map_cons,List.sum_cons,Nat.mul_one,Nat.mul_add] at b d ⊢

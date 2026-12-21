@@ -103,7 +103,9 @@ private theorem cap {P Q : Profile} {a b d u : Nat}
   | nil => exact Nat.zero_le _
   | cons x xs ih =>
     simp only [List.map_cons,List.foldr_cons]
-    exact max_le (each x (by simp)) (ih (fun c h' => each c (by simp [h'])))
+    have h1 := each x (by simp)
+    have h2 := ih (fun c h2 => each c (by simp [h2]))
+    omega
 
 private theorem weighted (l : List (Nat × Committee)) (f : Committee → Nat) (k : Nat)
     (h : ∀ p ∈ l, f p.2 ≤ k) : mass l f ≤ mass l (fun _ => 1) * k := by
