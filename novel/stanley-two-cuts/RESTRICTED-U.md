@@ -2,6 +2,8 @@
 
 **Counterexample to Conjecture 15 of [Aliste-Prieto, de Mier and Zamora](https://arxiv.org/abs/2002.08186).** There are two nonisomorphic subcubic trees on 255 vertices with the same restricted polynomial U₁₄. The conjectured minimum is 6·2⁷−2 = 766. This proves an upper bound on the minimum. Its exact value remains undetermined here.
 
+[A short determinant proof](BOOK.md) also shows exactly where each pair first separates.
+
 ## The construction
 
 Write [A,B] for a new root with two child trees. Start with the three-vertex path rooted at the middle (A) and at an endpoint (B). Replace the pair simultaneously by
