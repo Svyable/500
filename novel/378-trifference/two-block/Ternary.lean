@@ -456,8 +456,8 @@ theorem exact_maximum (m n : ℕ) (hm : 2 ≤ m) (hn : m ≤ n) :
         inferInstance, inferInstance, univ, row, col, ink, ?_, ?_, sep, faith, ?_⟩ <;>
         simp [Index] <;> omega
   · rintro k ⟨A,B,W,ia,ib,s,a,b,c,ma,nb,h,f,rfl⟩
-    letI : Fintype A := ia
-    letI : Fintype B := ib
+    let _ : Fintype A := ia
+    let _ : Fintype B := ib
     by_cases hs : 3 < s.card
     · have cap := ternary_cap h f hs
       split
