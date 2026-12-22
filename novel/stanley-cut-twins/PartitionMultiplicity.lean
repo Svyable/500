@@ -466,14 +466,15 @@ theorem histogram_factorization (t : Tree) {u : Tree} {k : Nat} (a : Mask u)
       have hx : x ∈ paletteFiber b k sample := h.symm ▸ List.mem_cons_self
       exact False.elim (e (fibre_forces_profile ha hx))
 
-theorem partitionCoeff_twins (n k : Nat) (h : k < depth n) (parts : List Nat) :
-    partitionCoeff (twins n).1 k parts = partitionCoeff (twins n).2 k parts := by
-  by_cases has : ∃ a : Mask (twins n).1, cutCount a = k ∧ (sizeProfile a).Perm parts
+theorem partitionCoeff_of_score {X Y : Tree} {r : Nat}
+    (enear : EqualScores X Y r) (k : Nat) (h : k < r) (parts : List Nat) :
+    partitionCoeff X k parts = partitionCoeff Y k parts := by
+  by_cases has : ∃ a : Mask X, cutCount a = k ∧ (sizeProfile a).Perm parts
   · obtain ⟨a,ha,ep⟩ := has
-    have f := histogram_factorization (twins n).1 a ha
-    have g := histogram_factorization (twins n).2 a ha
+    have f := histogram_factorization X a ha
+    have g := histogram_factorization Y a ha
     have hp : 0 < (paletteFiber a k (colourWord (fromGraph a (canonicalColour a)))).length := f.1
-    have eq := (f.2.symm.trans (histogramCoeff_twins n k k _ h)).trans g.2
+    have eq := (f.2.symm.trans (histogramCoeff_of_score enear k k _ h)).trans g.2
     have eq' := Nat.eq_of_mul_eq_mul_left hp eq
     have parts_eq (T : Tree) : partitionCoeff T k (sizeProfile a) = partitionCoeff T k parts := by
       unfold partitionCoeff
@@ -483,8 +484,8 @@ theorem partitionCoeff_twins (n k : Nat) (h : k < depth n) (parts : List Nat) :
       exact ⟨fun q => q.trans ep,fun q => q.trans ep.symm⟩
     rw [parts_eq,parts_eq] at eq'
     exact eq'
-  · have hr : ¬ ∃ a : Mask (twins n).2, cutCount a = k ∧ (sizeProfile a).Perm parts :=
-      fun e => has ((sizeProfile_support_twins n k h parts).mpr e)
+  · have hr : ¬ ∃ a : Mask Y, cutCount a = k ∧ (sizeProfile a).Perm parts :=
+      fun e => has ((sizeProfile_support_of_score enear k h parts).mpr e)
     have zero {T : Tree} (h' : ¬ ∃ a : Mask T, cutCount a = k ∧ (sizeProfile a).Perm parts) :
         partitionCoeff T k parts = 0 := by
       unfold partitionCoeff
@@ -492,6 +493,10 @@ theorem partitionCoeff_twins (n k : Nat) (h : k < depth n) (parts : List Nat) :
       intro a hm hh
       exact h' ⟨a,(mem_ordinaryMasks _ _).mp hm,of_decide_eq_true hh⟩
     rw [zero has,zero hr]
+
+theorem partitionCoeff_twins (n k : Nat) (h : k < depth n) (parts : List Nat) :
+    partitionCoeff (twins n).1 k parts = partitionCoeff (twins n).2 k parts :=
+  partitionCoeff_of_score (twinScores n) k h parts
 
 /-- Actual ordinary graph counterexample to the predicted minimum for the
 30-cut restricted U-polynomial. All size-partition multiplicities agree. -/
