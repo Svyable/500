@@ -8,7 +8,10 @@ done
 for name in cap nine sharpMass quartic blockDegree nineBlocks missedReturns disjointCap improved exampleCount restricted blockSupport witness; do
   grep -Fx "'FourBias.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$tmp/audit"
 done
-leanchecker -v Walsh Exact Fourth Blocks Links Equality Support Attain Classify
+# Bound peak memory by replaying three modules per process.
+leanchecker -v Walsh Exact Fourth
+leanchecker -v Blocks Links Equality
+leanchecker -v Support Attain Classify
 cat > "$tmp/Bad.lean" <<'LEAN'
 import Exact
 open FourBias
