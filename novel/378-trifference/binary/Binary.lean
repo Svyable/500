@@ -52,12 +52,34 @@ private theorem reserve {k n : Nat} {b : Fin k → Fin n}
   refine ⟨b i, fun l u e => ?_⟩
   exact ne ((u i e).symm.trans (u j (e.trans eq)))
 
-theorem upper {n q k : Nat} (hn : 2 ≤ n) (hq : 2 ≤ q) (h : Realizes n q k) :
-    k ≤ n+q-2 := by
+private theorem fills {k : Nat} (f : Fin k → Nat) (bd : ∀ i, f i < k)
+    (inj : ∀ i j, f i = f j → i = j) (t : Nat) (ht : t < k) :
+    ∃ i, f i = t := by
+  apply Classical.byContradiction
+  intro h
+  have miss (i : Fin k) : f i ≠ t := fun e => h ⟨i,e⟩
+  have := cap (n := k-1) (fun i => skip t (f i))
+    (by intro i; have := miss i; have := bd i; unfold skip; split <;> omega)
+    (by
+      intro i j e
+      apply inj
+      have := miss i
+      have := miss j
+      unfold skip at e
+      split at e <;> split at e <;> omega)
+  omega
+
+private theorem charge {n q k : Nat} (hn : 2 ≤ n) (hq : 2 ≤ q)
+    (a : Fin k → Fin 2) (b : Fin k → Fin n) (c : Fin k → Fin q)
+    (sep : ∀ i j l, Apart i j l → Apart (a i) (a j) (a l) ∨
+      Apart (b i) (b j) (b l) ∨ Apart (c i) (c j) (c l)) :
+    k ≤ n ∨ k ≤ q ∨ (k ≤ n+q-2 ∧ (k = n+q-2 →
+      (∀ i j, b i = b j → c i = c j → i = j) ∧
+      ∃ p r, ∀ x y, (∃ i, b i = x ∧ c i = y) ↔
+        (x ≠ p ∧ y = r) ∨ (x = p ∧ y ≠ r))) := by
   classical
-  obtain ⟨a,b,c,_,sep⟩ := h
   by_cases small : k ≤ 2
-  · omega
+  · exact .inl (by omega)
   have pair (i j : Fin k) (ne : i ≠ j) : b i ≠ b j ∨ c i ≠ c j := by
     have other : ∃ l : Fin k, i ≠ l ∧ j ≠ l := by
       by_cases t : i.val ≠ 0 ∧ j.val ≠ 0
@@ -87,25 +109,108 @@ theorem upper {n q k : Nat} (hn : 2 ≤ n) (hq : 2 ≤ q) (h : Realizes n q k) :
   by_cases ub : ∀ i, UniqueAt b i
   · have := cap (n := n) (fun i => (b i).val) (fun i => (b i).isLt)
       (fun i j e => ub i j (Fin.ext e))
-    omega
+    exact .inl this
   by_cases uc : ∀ i, UniqueAt c i
   · have := cap (n := q) (fun i => (c i).val) (fun i => (c i).isLt)
       (fun i j e => uc i j (Fin.ext e))
-    omega
+    exact .inr (.inl this)
   obtain ⟨p,hp⟩ := reserve ub
   obtain ⟨r,hr⟩ := reserve uc
   let f (i : Fin k) := if UniqueAt b i then skip p.val (b i).val
     else n-1 + skip r.val (c i).val
-  apply cap f
-  · intro i
+  have bd (i : Fin k) : f i < n+q-2 := by
     unfold f skip
     split
     · rename_i u; have := hp i u; split <;> omega
     · rename_i u; have := hr i (unique i u); split <;> omega
-  · intro i j e
+  have inj (i j : Fin k) (e : f i = f j) : i = j := by
     unfold f skip at e
     split at e <;> rename_i u <;> split at e
     all_goals grind [UniqueAt, Fin.ext]
+  refine .inr (.inr ⟨cap f bd inj, ?_⟩)
+  intro size
+  have hit := fills f (fun i => by have := bd i; omega) inj
+  have rows (x : Fin n) (hx : x ≠ p) : ∃ i, UniqueAt b i ∧ b i = x := by
+    obtain ⟨i,e⟩ := hit (skip p.val x.val) (by unfold skip; split <;> omega)
+    unfold f skip at e
+    split at e
+    · rename_i u
+      have := hp i u
+      exact ⟨i,u,by split at e <;> split at e <;> omega⟩
+    · split at e <;> split at e <;> omega
+  have cols (y : Fin q) (hy : y ≠ r) :
+      ∃ i, ¬ UniqueAt b i ∧ UniqueAt c i ∧ c i = y := by
+    obtain ⟨i,e⟩ := hit (n-1 + skip r.val y.val) (by unfold skip; split <;> omega)
+    unfold f skip at e
+    split at e
+    · rename_i u
+      have := hp i u
+      split at e <;> split at e <;> omega
+    · rename_i u
+      have := hr i (unique i u)
+      exact ⟨i,u,unique i u,by split at e <;> split at e <;> omega⟩
+  have left (i : Fin k) (u : UniqueAt b i) : c i = r := by
+    apply Classical.byContradiction
+    intro ne
+    obtain ⟨j,v,w,e⟩ := cols _ ne
+    exact v ((w i e).symm ▸ u)
+  have right (i : Fin k) (u : ¬ UniqueAt b i) : b i = p := by
+    apply Classical.byContradiction
+    intro ne
+    obtain ⟨j,v,e⟩ := rows _ ne
+    exact u (show UniqueAt b i from (v i e) ▸ v)
+  refine ⟨?_,p,r,?_⟩
+  · intro i j e d
+    by_cases h : i = j
+    · exact h
+    exact False.elim (((pair i j h).resolve_left (fun t => t e)) d)
+  intro x y
+  constructor
+  · rintro ⟨i,rfl,rfl⟩
+    by_cases u : UniqueAt b i
+    · exact .inl ⟨hp i u,left i u⟩
+    · exact .inr ⟨right i u,hr i (unique i u)⟩
+  · rintro (⟨hx,rfl⟩|⟨rfl,hy⟩)
+    · obtain ⟨i,u,e⟩ := rows _ hx
+      exact ⟨i,e,left i u⟩
+    · obtain ⟨i,u,_,e⟩ := cols _ hy
+      exact ⟨i,right i u,e⟩
+
+theorem upper {n q k : Nat} (hn : 2 ≤ n) (hq : 2 ≤ q) (h : Realizes n q k) :
+    k ≤ n+q-2 := by
+  obtain ⟨a,b,c,_,sep⟩ := h
+  rcases charge hn hq a b c sep with h|h|h
+  · omega
+  · omega
+  · exact h.1
+
+/-- A maximum code is exactly a punctured cross, with arbitrary bits. -/
+theorem maximum_iff_cross {n q k : Nat} (hn : 3 ≤ n) (hq : 3 ≤ q)
+    (size : k = n+q-2) (a : Fin k → Fin 2) (b : Fin k → Fin n) (c : Fin k → Fin q) :
+    (∀ i j l, Apart i j l → Apart (a i) (a j) (a l) ∨
+      Apart (b i) (b j) (b l) ∨ Apart (c i) (c j) (c l)) ↔
+    ((∀ i j, b i = b j → c i = c j → i = j) ∧
+      ∃ p r, ∀ x y, (∃ i, b i = x ∧ c i = y) ↔
+        (x ≠ p ∧ y = r) ∨ (x = p ∧ y ≠ r)) := by
+  constructor
+  · intro sep
+    rcases charge (by omega) (by omega) a b c sep with h|h|h
+    · omega
+    · omega
+    · exact h.2 size
+  · rintro ⟨inj,p,r,cover⟩ i j l h
+    have axis (t : Fin k) := (cover (b t) (c t)).mp ⟨t,rfl,rfl⟩
+    right
+    have ij := inj i j
+    have il := inj i l
+    have jl := inj j l
+    have hi := axis i
+    have hj := axis j
+    have hl := axis l
+    unfold Apart at h ⊢
+    grind
+
+#print axioms maximum_iff_cross
 
 private def row (n : Nat) (i : Nat) := if i < n-1 then i+1 else 0
 private def col (n : Nat) (i : Nat) := if i < n-1 then 0 else i-(n-1)+1
