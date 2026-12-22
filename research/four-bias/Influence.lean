@@ -121,7 +121,7 @@ theorem boundary (h : Full f) (p : Degree 4 f) (n : Fintype.card ι = 9) :
   simp only [misses,sum_add_distrib,← mul_sum,sum_const,card_univ,n,nsmul_eq_mul] at a
   unfold defects at b
   unfold pairs
-  norm_num at a
+  simp only [Nat.cast_ofNat] at a
   linarith only [a,b]
 
 #print axioms boundary
