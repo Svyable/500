@@ -77,3 +77,24 @@ that cut the 207 gap.
 
 Candidate + competitor elimination only. `e(16,5)=65116` is not
 proved; no upper bound for arbitrary families is asserted.
+
+## Partition-packet spine (Dec 22, 2026)
+
+Spine scan ranked by reflection -> exact packets -> pure-kernel
+split: (1) e(16,5) partition packets, (2) trifference T(10)
+split-flip packets (enumeration not yet packet-sized), (3) Ramsey
+a=1,b=9 cubes (solver wall, not kernel), (4) Rota floor 42 (no
+finite packet decomposition known).
+
+Attacked (1): `(4,3,3,3,3)` packets (28,028,000; through a fixed
+4-set 15,400; through a fixed triple 200,200) average to the packet
+inequality `o4 + 13*o3 >= 1820` for omitted triples/4-sets.
+`Spine.lean` (core-only, standard axioms) proves from that interface
+plus layer interfaces `s1<=4`, `p2<=54` (classical r=2 matching
+bound, named hypothesis) that omissions in layers 1-4 are >=218,
+hence `|F|<=65318`: gap **207 -> 202**. Falsifier `o3=139,o4=0`
+violates the packet inequality; `o3=140` saturates it.
+`check_spine.py` independently recomputes counts/profile (plain and
+`-O`). Residual wall exact: formalizing packet enumeration in Lean
+(the averaging interface), and layer coupling for the remaining
+202 — packet spine alone does not close e(16,5).
