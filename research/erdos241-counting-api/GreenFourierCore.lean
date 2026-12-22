@@ -98,7 +98,7 @@ theorem lemma7_lipschitz {r : ℝ → ℝ} {K : ℝ} (hK : 0 ≤ K)
     have h := intervalIntegral.sum_integral_adjacent_intervals
       (a := fun n : ℕ => (n : ℝ) / M) (n := M) (f := r) (μ := MeasureTheory.volume)
       (fun i _ => hr.intervalIntegrable _ _)
-    simp only [Nat.cast_zero, zero_div] at h
+    simp only [Nat.cast_zero, zero_div, Nat.cast_add, Nat.cast_one] at h
     rw [div_self (ne_of_gt hM')] at h
     exact h.symm
   have hpanel : ∀ n ∈ Finset.range M,
@@ -248,7 +248,7 @@ supplied; we prove it with explicit constant `36C`. -/
 
 theorem lemma10_of_bounds {H G I C N v r : ℝ}
     (hC : 0 ≤ C) (hN : 0 ≤ N) (hv : 0 < v) (hr : 0 < r)
-    (hG0 : 0 ≤ G) (hI0 : 0 ≤ I)
+    (_hG0 : 0 ≤ G) (hI0 : 0 ≤ I)
     (h20 : H = (4 / v ^ 2) * G * I ^ 2)
     (hG : G ≤ C * N) (hI : I ≤ 3 * N / r) :
     H ≤ 36 * C * N ^ 3 / (v ^ 2 * r ^ 2) := by
