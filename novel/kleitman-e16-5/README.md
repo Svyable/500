@@ -1,8 +1,29 @@
-# Kleitman s=5, n=5m+1: the e(16,5) probe
+# Kleitman s=5, n=5m+1: e(16,5) = 65116
 
-**Verdict: CANDIDATE `e(16,5) = 65116`, competitor elimination in Lean,
-upper bound open with LP gap 207.** No priority claim: the candidates
-are the classical Chi–Wang families; what is new here is the probe.
+**Verdict: THEOREM `e(16,5) = 65116`** (Lean, core-only, standard
+axioms `propext, Classical.choice, Quot.sound`, zero sorry;
+`CertFinal.lean` `KleitmanE165Cert.e16_5`). Candidate-novel: the
+construction is the classical Chi–Wang family `P`; exact maximality
+at `s=5, m=3` was open in the literature scan of Dec 22, 2026
+(priority not established, specialist confirmation owed).
+
+## Certificate
+
+Shifted + upset compression (`CertDefs.lean` `compression_exists`),
+then an exact LP-dual certificate on masks of popcount `<= 5`
+(6885 masks, target `<= 6465`; popcount `>= 6` masks number 58651;
+`6465 + 58651 = 65116`). Rows: mono shift/upset, upper, and shadow
+rows (5 pairwise disjoint shadows componentwise `<=` triggers, so
+all triggers in a shifted family would give 5 disjoint members).
+`cert.json`: 6755 rows (238 monoShift, 3 monoUpset, 554 shadow,
+5960 upper), `D = 10000`, RHS `64658518 < 64660000`, min coefficient
+exactly `D`. Found by seeded cutting plane (`gen_cert.py`: pair
+rows + sampled partition-shadow separation, float optimum
+6465.817 < 6466); exactness is by `check_cert.py` (integer-only,
+falsifiers: dropped row / overlapping shadows / empty shadow /
+`D+1`, passes plain and `python3 -O`) and by kernel `decide +kernel`
+in Lean (`CertValid.lean`, `CertCoeff0-15.lean` 4096-mask ranges,
+packed data verified against `cert.json` by `pack_cert.py --check`).
 
 ## Setup
 
@@ -75,8 +96,9 @@ that cut the 207 gap.
 
 ## Scope
 
-Candidate + competitor elimination only. `e(16,5)=65116` is not
-proved; no upper bound for arbitrary families is asserted.
+`e(16,5)=65116` proved for arbitrary families (compression to
+shifted upset, certificate bound, `P` attains). General `s=5, m>=4`
+remains open; margins at `m=4,5` are +73, +1036 for `P` over `H`.
 
 ## Partition-packet spine (Dec 22, 2026)
 
