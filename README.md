@@ -4,7 +4,8 @@ Consider a Boolean function on nine bits of **real multilinear degree at most fo
 
 * **Unconditional.** N is at least 20. Composing three-input not-all-equal with itself has exactly 27 terms. Thus the minimum lies in [20, 27].
 * **Exact restricted result.** Suppose all nine neighbors of the opposite corner have value one, and q(S) ≤ 1 for every S. The latter condition allows negative q. Then N ≥ 27, with equality precisely when the Hamming weight is 288 and every q(S) belongs to {0, 1}. The same example attains equality.
-* **Open.** The exact general minimum, realizability of 20 through 26, and an enumeration of minimizers up to coordinate permutations remain unresolved here.
+* **Four distinct examples.** Counts of inputs of sensitivity one are 29, 30, 33 and 72. These distinguish all four even allowing input and output complementation. Three examples have weight 224 and one has weight 288.
+* **External computation.** The [separate enumeration](https://github.com/Svyable/500/blob/df35cd246da2db8fc28ca99e9e7c15f1cc09db0b/research/four-bias/Classification.md) gives a minimum of 27 with four orbits. This Lean package proves the averaging step and certifies the four examples. Exhaustion remains outside the kernel.
 
 ## Why 18 fails
 
@@ -24,7 +25,7 @@ For the restricted theorem Z = 0 implies ∑ q = 27 + A. Each nonzero q contribu
 
 ## Why 19 fails
 
-The one remaining unit of slack first forces the odd Walsh spectrum to vanish. At the putative endpoint there must be eleven single and eight double quartic coefficients. Every vertex is covered by a positive even number of the eleven singles, and every triple has even coverage. Two adjacent vertices of degree four force the five faces on five vertices. Deleting those faces leaves a six-edge cycle, which is impossible by the same argument. See the [complete argument](https://github.com/Svyable/500/blob/8df15b64a5a9ebf67dd5bd6842b1c7ff46965aa3/research/four-bias/Beyond19.md).
+The one remaining unit of slack first forces the odd Walsh spectrum to vanish. At the putative endpoint there must be eleven single and eight double quartic coefficients. Every vertex is covered by a positive even number of the eleven singles, and every triple has even coverage. Two adjacent vertices of degree four force the five faces on five vertices. Deleting those faces leaves a six-edge cycle, which is impossible by the same argument. See the [complete argument](https://github.com/Svyable/500/blob/df35cd246da2db8fc28ca99e9e7c15f1cc09db0b/research/four-bias/Beyond19.md).
 
 ## Context and priority
 
@@ -32,7 +33,7 @@ The one remaining unit of slack first forces the odd Walsh spectrum to vanish. A
 
 ## Verification
 
-The [development](https://github.com/Svyable/500/tree/8df15b64a5a9ebf67dd5bd6842b1c7ff46965aa3/research/four-bias) includes a further disjoint-block corollary and negative controls. This standalone Apache-2.0 port uses Lean and Mathlib 4.35.0. The three declarations for comparison are [twenty](quartic-support/Challenge.lean#L1526), [restricted](quartic-support/Challenge.lean#L941) and [witness](quartic-support/Challenge.lean#L992). Both files contain the same proofs so that neither file needs admissions. The challenge is long for that reason. Comparator checks alignment and acceptance by the kernel. It supplies no independent mathematical assessment of novelty.
+The [development](https://github.com/Svyable/500/tree/df35cd246da2db8fc28ca99e9e7c15f1cc09db0b/research/four-bias) includes a further disjoint-block corollary and negative controls. This standalone Apache-2.0 port uses Lean and Mathlib 4.35.0. The declarations compared are `twenty`, `restricted`, `witness`, `anchor`, `fourProfiles` and `ones9_invariant`. Both files contain the same proofs so that neither file needs admissions. The challenge is long for that reason. Comparator checks alignment and acceptance by the kernel. It supplies no independent mathematical assessment of novelty.
 
     cd quartic-support
     lake exe cache get $(awk '/^public import Mathlib[.]/ {print $3}' Solution.lean)

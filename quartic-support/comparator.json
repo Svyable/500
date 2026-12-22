@@ -4,7 +4,10 @@
   "theorem_names": [
     "FourBias.twenty",
     "FourBias.restricted",
-    "FourBias.witness"
+    "FourBias.witness",
+    "FourBias.anchor",
+    "FourBias.fourProfiles",
+    "FourBias.ones9_invariant"
   ],
   "permitted_axioms": [
     "propext",
