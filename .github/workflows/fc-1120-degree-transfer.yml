@@ -29,6 +29,7 @@ jobs:
           lake --wfail build 'FormalConjectures.ErdosProblems.«1120»'
           cat > DegreeTransferAudit.lean <<'LEAN'
           import FormalConjectures.ErdosProblems.«1120»
+          /-! Audit the added lemniscate degree-transfer declarations. -/
           #print axioms Erdos1120.L_pow
           #print axioms Erdos1120.W_le_of_dvd
           LEAN
