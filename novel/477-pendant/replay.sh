@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 lean --version | grep -F 'version 4.35.0,'
+export PATH="$(lean --print-prefix)/bin:$PATH"
 for mod in Pendant Spec Solution; do
   if grep -En '\b(sorry|sorryAx|admit|axiom|native_decide|unsafe|implemented_by)\b' "$mod.lean"; then exit 1; fi
   lean -DwarningAsError=true -o "$mod.olean" "$mod.lean" | tee "$mod.log"
