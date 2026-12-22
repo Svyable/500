@@ -130,17 +130,23 @@ private theorem profile_transfer {t u : Tree} (m : Mask t)
 
 /-- Ordinary uncoloured partition support is identical. This is not yet
 multiplicity equality. -/
-theorem sizeProfile_support_twins (n k : Nat) (h : k < depth n) (parts : List Nat) :
-    (∃ m : Mask (twins n).1, cutCount m = k ∧ (sizeProfile m).Perm parts) ↔
-    (∃ m : Mask (twins n).2, cutCount m = k ∧ (sizeProfile m).Perm parts) := by
+theorem sizeProfile_support_of_score {X Y : Tree} {r : Nat}
+    (enear : EqualScores X Y r) (k : Nat) (h : k < r) (parts : List Nat) :
+    (∃ m : Mask X, cutCount m = k ∧ (sizeProfile m).Perm parts) ↔
+    (∃ m : Mask Y, cutCount m = k ∧ (sizeProfile m).Perm parts) := by
   constructor
   · rintro ⟨m,hm,hp⟩
-    obtain ⟨z,hz,e⟩ := profile_transfer (u := (twins n).2) m (by simpa [hm] using histogramCoeff_twins n k k · h)
+    obtain ⟨z,hz,e⟩ := profile_transfer (u := Y) m (by simpa [hm] using histogramCoeff_of_score enear k k · h)
     exact ⟨z,hz.trans hm,e.symm.trans hp⟩
   · rintro ⟨m,hm,hp⟩
-    obtain ⟨z,hz,e⟩ := profile_transfer (u := (twins n).1) m
-      (by intro sample; simpa [hm] using (histogramCoeff_twins n k k sample h).symm)
+    obtain ⟨z,hz,e⟩ := profile_transfer (u := X) m
+      (by intro sample; simpa [hm] using (histogramCoeff_of_score enear k k sample h).symm)
     exact ⟨z,hz.trans hm,e.symm.trans hp⟩
+
+theorem sizeProfile_support_twins (n k : Nat) (h : k < depth n) (parts : List Nat) :
+    (∃ m : Mask (twins n).1, cutCount m = k ∧ (sizeProfile m).Perm parts) ↔
+    (∃ m : Mask (twins n).2, cutCount m = k ∧ (sizeProfile m).Perm parts) :=
+  sizeProfile_support_of_score (twinScores n) k h parts
 
 /-- At the concrete counterexample candidate size, ordinary nonisomorphism
 and uncoloured support equality are unconditional. Multiplicity equality is
