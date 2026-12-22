@@ -21,7 +21,7 @@ done
 # The four holes are solely in the independent statement template.
 lean -o Challenge.olean Challenge.lean
 # Include the primitive declarations compared by Lake even if unused in a target.
-names="Nat Nat.zero Nat.succ Nat.add Nat.sub Nat.mul Nat.pow Nat.div Nat.mod Nat.beq Nat.ble Nat.land Nat.lor Nat.xor Nat.shiftLeft Nat.shiftRight String String.mk String.ofList Char Char.ofNat List List.nil List.cons eagerReduce optParam autoParam semiOutParam outParam Quot Quot.mk Quot.lift Quot.ind propext Classical.choice Quot.sound Four.sharp Four.frequency Four.half Four.matching"
+names="Nat.gcd Nat Nat.zero Nat.succ Nat.add Nat.sub Nat.mul Nat.pow Nat.div Nat.mod Nat.beq Nat.ble Nat.land Nat.lor Nat.xor Nat.shiftLeft Nat.shiftRight String String.mk String.ofList Char Char.ofNat List List.nil List.cons eagerReduce optParam autoParam semiOutParam outParam Quot Quot.mk Quot.lift Quot.ind propext Classical.choice Quot.sound Four.sharp Four.frequency Four.half Four.matching"
 for mod in Challenge Solution; do
   leanexport "$mod" -- $names > "$mod.ndjson"
 done
