@@ -31,6 +31,44 @@ private theorem wallet_degree (p x : ℕ) :
   · rw [Nat.sub_eq_zero_of_le (by omega : 2*p+1≤x), mul_zero]
     exact Nat.zero_le _
 
+/-- Shifting a wallet down by at least two units rebates more than
+the shift itself. Zero shift keeps the original capacity. -/
+def rebate (i : ℕ) : ℕ := if i=0 then 0 else i+1
+
+theorem shifted_wallet (p i x : ℕ) (hp : 2≤p) (hi : i=0 ∨ 2≤i)
+    (hb : 1+rebate i ≤ p*(p+1)) :
+    x*(2*p+1-i-x+(if x=1 then 1 else 0)) ≤ p*(p+1)-rebate i := by
+  by_cases e : x=1
+  · subst x
+    simp only [ite_true,one_mul]
+    have p3 := Nat.mul_le_mul_left p (show 3≤p+1 by omega)
+    rcases hi with rfl|hi
+    · simp [rebate]
+      omega
+    · simp only [rebate,show i≠0 by omega,ite_false] at hb ⊢
+      omega
+  have z : (if x=1 then 1 else 0)=0 := by simp [e]
+  rw [z,add_zero]
+  rcases hi with rfl|hi
+  · simpa [rebate] using wallet_degree p x
+  · by_cases hs : 2*p+1≤i+x
+    · have eq : 2*p+1-i-x=0 := by omega
+      rw [eq,mul_zero]
+      exact Nat.zero_le _
+    by_cases hx : x=0
+    · simp [hx]
+    have hx2 : 2≤x := by omega
+    have eq : x*(2*p+1-x)=x*(2*p+1-i-x)+x*i := by
+      rw [←Nat.mul_add]
+      congr 1
+      omega
+    have h := wallet_degree p x
+    rw [eq] at h
+    have h2 := Nat.mul_le_mul_right i hx2
+    have h3 : i+1≤x*i := by omega
+    simp [rebate,show i≠0 by omega]
+    omega
+
 variable {W A B C : Type*} {s : Finset W} {a : W → A} {b : W → B}
 variable {c : W → C}
 
@@ -106,6 +144,7 @@ theorem adjacent_cap [Fintype A] [Fintype B] [Fintype C]
   omega
 
 #print axioms wallet_degree
+#print axioms shifted_wallet
 #print axioms adjacent_simple_cap
 #print axioms private_collision_budget
 #print axioms adjacent_cap

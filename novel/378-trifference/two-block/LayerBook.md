@@ -1,5 +1,9 @@
 # Tilt the wallets, match the layers
 
+**Sharp follow-on:** [Private ink pays twice](Rebate.md) removes the entire
+q-word error from the adjacent-layer mixture endpoint; the earlier
+weaker result below remains valid and independently replayable.
+
 Let a trifferent code consist of distinct words with row, column, and ink
 alphabets of sizes m,n,q. Write Q=q+1.
 

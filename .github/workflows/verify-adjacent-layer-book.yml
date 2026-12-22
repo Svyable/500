@@ -36,15 +36,15 @@ jobs:
         run: |
           set -euo pipefail
           cd mathlib-pinned
-          cp ../novel/378-trifference/two-block/{TwoBlock,Density,Ternary,Four,Rectangular,Tilt,LayerBook}.lean .
-          if grep -En '\b(sorry|sorryAx|admit|native_decide)\b|^[[:space:]]*axiom[[:space:]]' TwoBlock.lean Density.lean Ternary.lean Four.lean Rectangular.lean Tilt.lean LayerBook.lean; then exit 1; fi
+          cp ../novel/378-trifference/two-block/{TwoBlock,Density,Ternary,Four,Rectangular,Tilt,LayerBook,Rebate}.lean .
+          if grep -En '\b(sorry|sorryAx|admit|native_decide)\b|^[[:space:]]*axiom[[:space:]]' TwoBlock.lean Density.lean Ternary.lean Four.lean Rectangular.lean Tilt.lean LayerBook.lean Rebate.lean; then exit 1; fi
           lake exe cache get Mathlib.Data.Fintype.BigOperators Mathlib.Data.Fintype.Pi Mathlib.Data.Fintype.Card Mathlib.Data.Fintype.Prod Mathlib.Data.Fintype.Sum Mathlib.Data.Fintype.Option Mathlib.Data.Fintype.Powerset Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.Tactic.IntervalCases Mathlib.Tactic.Linarith Mathlib.Tactic.Zify
-          for name in TwoBlock Density Ternary Four Rectangular Tilt LayerBook; do
+          for name in TwoBlock Density Ternary Four Rectangular Tilt LayerBook Rebate; do
             lake env lean -DwarningAsError=true -o ".lake/build/lib/lean/$name.olean" "$name.lean" | tee "$name.log"
           done
-          lake env bash -c 'cd .lake/build/lib/lean && leanchecker -v Tilt && leanchecker -v LayerBook'
-          cat Tilt.log LayerBook.log > audit.log
-          for name in adjacent_simple_cap private_collision_budget adjacent_cap LayerBook.partition_separates LayerBook.layer_card LayerBook.incidence_card LayerBook.incidence_valid LayerBook.col_card LayerBook.layer_realizes LayerBook.sum_valid LayerBook.copies_valid LayerBook.adjacent_layers LayerBook.adjacent_mix_pincer; do
+          lake env bash -c 'cd .lake/build/lib/lean && leanchecker -v Tilt && leanchecker -v LayerBook && leanchecker -v Rebate'
+          cat Tilt.log LayerBook.log Rebate.log > audit.log
+          for name in adjacent_simple_cap private_collision_budget adjacent_cap LayerBook.partition_separates LayerBook.layer_card LayerBook.incidence_card LayerBook.incidence_valid LayerBook.col_card LayerBook.layer_realizes LayerBook.sum_valid LayerBook.copies_valid LayerBook.adjacent_layers LayerBook.adjacent_mix_pincer shifted_wallet choose_shifts collision_rebate adjacent_exact_cap LayerBook.exact_adjacent_mixture; do
             grep -F "'Trifference.ThreeBlock.$name' depends on axioms:" audit.log
           done
           if grep 'depends on axioms:' audit.log | grep -Ev 'depends on axioms: \[((propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*)?\]$'; then exit 1; fi
@@ -56,3 +56,12 @@ jobs:
           LEAN
           if lake env lean BadTilt.lean > bad.log 2>&1; then exit 1; fi
           grep 'is false' bad.log
+          python3 ../novel/378-trifference/two-block/rebate_checks.py
+          python3 -O ../novel/378-trifference/two-block/rebate_checks.py
+          cat > BadRebate.lean <<'LEAN'
+          import Rebate
+          open Trifference.ThreeBlock
+          example : 7 ≤ 3*(3+1)-rebate 5 := by decide
+          LEAN
+          if lake env lean BadRebate.lean > bad-rebate.log 2>&1; then exit 1; fi
+          grep 'is false' bad-rebate.log
