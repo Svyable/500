@@ -23,9 +23,9 @@ import Frontier
 import Tripled
 import Tripod
 import Wide
-#print axioms Patterson.wideTripod
 import Dilation
 import Bouquet
+#print axioms Patterson.wideTripod
 #print axioms Patterson.Mirror.criterion
 #print axioms Patterson.Mirror.localCriterion
 #print axioms Patterson.Mirror.rescue
