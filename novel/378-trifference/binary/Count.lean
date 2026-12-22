@@ -107,9 +107,9 @@ theorem interior {n q : ℕ} (hn : 3 ≤ n) (hq : 3 ≤ q) :
     rcases x with ⟨u,v⟩
     have e (i) : pos (s,t) i = (u,v) ↔
         b i = Equiv.swap p s u ∧ c i = Equiv.swap r t v := by
-      simp only [pos, Prod.mk.injEq, Equiv.apply_eq_iff_eq_symm_apply, Equiv.symm_swap]
+      simp only [pos, Prod.mk.injEq, ← Equiv.eq_symm_apply, Equiv.symm_swap]
     simp only [e,cover,Axis]
-    simp [Equiv.apply_eq_iff_eq_symm_apply]
+    simp [← Equiv.eq_symm_apply]
   have unique (d e : Fin n × Fin q) (h : ∀ x, (∃ i, pos d i = x) ↔ ∃ i, pos e i = x) :
       d = e := by
     obtain ⟨u,ud,ue⟩ := spare hn d.1 e.1
