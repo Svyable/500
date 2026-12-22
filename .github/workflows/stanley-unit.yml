@@ -1,0 +1,39 @@
+name: Stanley uniform refutation
+on:
+  push:
+    branches: [research/stanley-every-budget, palomar/stanley-unit]
+  pull_request:
+    paths:
+      - novel/stanley-cut-twins/every-budget/**
+      - .github/workflows/stanley-unit.yml
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 35
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.HEAD_SHA }}
+          persist-credentials: false
+      - name: Install the pinned Lean release
+        run: |
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          echo "$HEAD_SHA"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          sudo apt-get update -qq
+          sudo apt-get install -y bubblewrap
+      - name: Build, audit, replay and compare
+        run: |
+          set -euo pipefail
+          if [ -d novel ]; then cd novel/stanley-cut-twins/every-budget; fi
+          bash verify.sh
+          lake comparator
+      - name: Replay ordinary component counts
+        run: |
+          if [ -d novel ]; then cd novel/stanley-cut-twins/every-budget; fi
+          python3 check.py
