@@ -1,6 +1,6 @@
 # A unit difference at every cut budget and every sufficiently large order
 
-**Theorem (written proof).** For every integer $m\ge2$ and every integer
+**Theorem.** For every integer $m\ge2$ and every integer
 $n\ge N(m)$ there are two trees on $n$ vertices of maximum degree at most
 seven with equal restricted $U_m$. At exactly $m+1$ cuts one component-size
 partition occurs **once more** in the first tree. Thus they are nonisomorphic
@@ -25,7 +25,7 @@ Consequently [Aliste-Prieto, de Mier and Zamora, Conjecture 15](https://arxiv.or
 fails at **every** $m\ge5$. The bridge construction follows their Theorem 12.
 The 11-vertex seed and the 32- and 42-vertex cases come from
 [Svyable/500 #307](https://github.com/Svyable/500/pull/307).
-See also the [quadratic determinant tower](../README.md).
+See also the [quadratic determinant tower](https://github.com/Svyable/500/pull/309).
 Here the new steps relative to those constructions are balanced mixing at
 every level, a surviving unit coefficient and extension to every larger order.
 No minimality, historical priority or unrestricted Stanley claim.
@@ -145,5 +145,23 @@ Run `python3 check.py` with assertions enabled. The independent tree recursion
 tracks each child edge kept and deleted and checks total counts against
 binomial coefficients. It tests complete ordinary decks through the first
 unequal grade for budgets 2–8, plus 1, 2 and 5 added vertices at budgets
-2–6, and arithmetic through 4096. The universal argument above is written,
-with no end-to-end Lean or publication verification claimed.
+2–6, and arithmetic through 4096.
+
+## Lean verification and registration files
+
+[Challenge.lean](Challenge.lean) puts the statement definitions first.
+[Solution.lean](Solution.lean) proves the result from Lean core. The formal
+representation uses the inductive presentation of ordinary trees by joining
+roots and adding edges. Each deleted edge is represented by one Boolean.
+See [AUDIT.md](AUDIT.md) for the dictionary, earlier results, priority caveats
+and the limits of the representation.
+
+* `UnitGap.uniform_refutation` supplies a smaller pair at every budget from five.
+* `UnitGap.unit_coefficient` gives the threshold formula, quadratic inequality
+  and a pair at every order above or equal to the threshold.
+* `UnitGap.once` checks that every mask occurs with multiplicity one.
+
+From this directory run `bash verify.sh`, then `lake comparator` on a Linux
+host with bubblewrap. The optional Python replay uses only the standard
+library. The metadata and Comparator configuration are for review.
+Registration and publication require separate decisions.
