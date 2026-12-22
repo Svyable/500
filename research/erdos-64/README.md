@@ -8,17 +8,62 @@ every completion of that reference matching**. The exceptional set can
 be chosen once for all completions. The reference matching itself is
 arbitrary and the exceptional set can depend on it.
 
-**Lean order reduction.** [Eight.reduction102](Fan.lean) proves that below
-**102 vertices**, every nonempty cubic bipartite graph avoiding 4, 8 and
-16 contains one of the two hexagon roots. [Eight.hexagon](Eight.lean)
-gave the strict cutoff 98. Its [standalone Comparator snapshot](https://github.com/Svyable/500/tree/84b7dde2d60d7c0c9987d53131c8c15d991bf3f5)
-covers that earlier cutoff only. Excluding both roots through order 100 still requires work.
+## The 102-vertex bound
 
-**Separate computer-assisted result.** [Two searches through 100 vertices](order/README.md)
-give a lower bound of **102** for a cubic bipartite counterexample.
-Lean proves the simple-path pruning implication. The order bound uses
-external C++ enumeration and a written coverage argument. The arguments
-are independent. Unrestricted Erdős #64 remains open.
+[Grow.order102](Order102.lean) states that a nonempty cubic bipartite graph
+without simple cycles of length 4, 8 or 16 has at least **102 vertices**.
+The [graph model](Eight.lean) numbers both sides by `Fin n` and supplies
+local neighbor enumerations. There is no connectivity assumption. This
+is a lower bound only. It supplies neither an attaining graph nor an
+answer to unrestricted Erdős #64.
+
+The two cases meet at a six-cycle. [Eight.order102](Fan.lean) handles
+graphs without one. In the other case, [BlockSeed.lean](BlockSeed.lean)
+uses cubicity and the absence of squares to label three complete blocks
+013, 124, 025. Their common prefix precedes both choices 046 and 067
+for the fourth block. [Grow.noHex50](Order102.lean) rules out the prefix
+itself through 50 vertices per side. [Grow.exhausted50](Order102.lean)
+turns that contradiction into the original `Grow.Exhausted 50` proof.
+
+### Why the smaller search covers every completion
+
+Regard each vertex on the opposite side as a triple of points.
+[Blocks.lean](Blocks.lean) records all three incidences of each exposed
+block. Every point on the chosen side has a label, even if still unused.
+Choose a point with one or two recorded incidences. There must be another
+block through it. Among all embeddings of the board and all choices of
+that block, minimize its two other labels in increasing lexicographic
+order. [Canon.lean](Canon.lean) proves that fresh labels can be taken
+in sequence. It also proves that the next block at the same pivot must
+have larger partners, since sharing a second point would make a square.
+
+Two points with identical recorded columns can be interchanged under
+the pivot and lower-limit checks in [Pair.lean](Pair.lean). If a smaller
+eligible twin already shares an old block with the proposed point, it
+cannot be the other partner. Exchanging them would contradict minimality.
+For the remaining pairs, [Trail.lean](Trail.lean) verifies explicit simple
+alternating paths through 1, 3 or 7 old blocks. Adding the proposed block
+closes a forbidden 4-, 8- or 16-cycle. The same test applies between
+partners. Every surviving pair needs a child with precisely the board
+obtained by inserting its triple.
+
+### Reproduction
+
+Run `JOBS=4 bash certify.sh` with the pinned Lean bin directory on PATH,
+Python 3 and g++ available. This is a multi-hour CPU workload.
+[blocks.cpp](blocks.cpp) generates 284,329 nodes. [shards.py](shards.py)
+writes 16,270 implications across 192 Lean modules. Each cut compares the
+entire board and cap and requires the corresponding impossibility proof.
+The generated assembly discharges the implications in dependency order.
+The generator, its digest and the partition are outside the proof's trust
+base. The kernel checks all reductions with `decide +kernel`.
+
+The [workflow](../../.github/workflows/erdos64-order.yml) replays each
+module with `leanchecker` before assembly. The last job checks the three
+public declarations' axioms and deletes both children at the initial
+pivot as a negative control. The [two earlier searches](order/README.md)
+are separate evidence. The [Comparator snapshot](https://github.com/Svyable/500/tree/84b7dde2d60d7c0c9987d53131c8c15d991bf3f5)
+covers the earlier cutoff of 98 only.
 
 ## A checked hexagon search through order 40
 
@@ -44,8 +89,7 @@ exhibits a 4-, 8- or 16-cycle or four distinct neighbors of one vertex.
 A cut reuses a proved impossibility only after comparing both side counts,
 the complete edge mask and the cap. [Seed.lean](Seed.lean) connects the
 tree to an actual six-cycle and combines it with the no-hexagon proof.
-The conditional statement for order 102 exposes the missing certificate
-as `Grow.Exhausted 50`.
+The block search above supplies the certificate for order 102.
 
 Run `bash extension.sh` with the pinned toolchain on PATH. It regenerates
 the Lean certificate with [grow.py](grow.py) in a temporary directory and
