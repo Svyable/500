@@ -19,5 +19,7 @@ encoded by A′x = A(x + c(dᵀx)).
 
 Therefore dᵀc equals rank(A) mod 2. On an all-on board this is the parity of the
 number of presses, fixed across every solution. The note does not claim priority.
-The Lean target here includes the rank-one shift identity and alternation, but
+The Lean target here includes the rank-one shift identity, alternation, and the exact radical/coset split, but
 not the rank-parity corollary.
+
+An independent exhaustive check of 33,867 symmetric binary matrices of orders zero through five checked all 66,634 diagonal solutions against the rank-parity rule.

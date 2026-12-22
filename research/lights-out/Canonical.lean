@@ -12,7 +12,7 @@ abbrev Form (V : Type*) [AddCommGroup V] [Module (ZMod 2) V] :=
   V →ₗ[ZMod 2] V →ₗ[ZMod 2] ZMod 2
 
 private theorem binary (a : ZMod 2) : a = 0 ∨ a = 1 := by
-  fin_cases a <;> decide
+  fin_cases a <;> first | exact Or.inl rfl | exact Or.inr rfl
 
 private theorem cancel_pair (a : ZMod 2) : a + a = 0 := by
   have h : (2 : ZMod 2) = 0 := by decide
@@ -52,6 +52,42 @@ theorem correction_radical_iff (B : Form V) (c y : V)
       (∀ z, B (y + B y y • c) z = 0) := by
   simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul, hc]
 
+/-- All representatives of the self-pairing have the same self-value. -/
+theorem canonical_norm_independent (B : Form V) (hB : ∀ x y, B x y = B y x)
+    (c e : V) (hc : ∀ z, B z c = B z z) (he : ∀ z, B z e = B z z) :
+    B c c = B e e :=
+  (he c).symm.trans ((hB c e).trans (hc e))
+
+/-- The corrected radical is the old one with, at most, one extra coset. -/
+theorem correction_radical_split (B : Form V) (hB : ∀ x y, B x y = B y x)
+    (c y : V) (hc : ∀ z, B c z = B z z) :
+    (∀ z, B y z + B y y * B z z = 0) ↔
+      (∀ z, B y z = 0) ∨ (B c c = 1 ∧ ∀ z, B (y + c) z = 0) := by
+  constructor
+  · intro hy
+    rcases binary (B y y) with hs | hs
+    · exact Or.inl (fun z => by simpa only [hs, zero_mul, add_zero] using hy z)
+    · refine Or.inr ⟨?_, ?_⟩
+      · rcases binary (B c c) with h | h
+        · exfalso
+          have ht := hy c
+          rw [hB y c, hc y, hs, h, mul_zero, add_zero] at ht
+          exact one_ne_zero ht
+        · exact h
+      · simpa only [hs, one_smul] using (correction_radical_iff B c y hc).mp hy
+  · rintro (hy | ⟨ht, hy⟩)
+    · intro z
+      rw [hy z, hy y, zero_mul, add_zero]
+    · have hs : B y y = 1 := by
+        have h := hy c
+        simp only [map_add, LinearMap.add_apply, hB y c, hc y, ht] at h
+        rcases binary (B y y) with hs | hs
+        · simp only [hs, zero_add] at h
+          exact (one_ne_zero h).elim
+        · exact hs
+      apply (correction_radical_iff B c y hc).mpr
+      simpa only [hs, one_smul] using hy
+
 end
 
 /-- Minevich's diagonal theorem, stated directly as a matrix-vector equation. -/
@@ -86,3 +122,5 @@ end Svyable.LightsOut
 #print axioms Svyable.LightsOut.all_on
 #print axioms Svyable.LightsOut.correction_alternates
 #print axioms Svyable.LightsOut.correction_radical_iff
+#print axioms Svyable.LightsOut.canonical_norm_independent
+#print axioms Svyable.LightsOut.correction_radical_split
