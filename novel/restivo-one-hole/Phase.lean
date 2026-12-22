@@ -313,11 +313,8 @@ def CoversAllPhases (word : Block 21) : Prop :=
 
 private theorem witness_at_start (b : Bool) (j : Fin 6) :
     OccursSix (lift21 (editCenter b)) 21 (starts j) := by
-  cases b with
-  | false =>
-    exact (show ∀ j : Fin 6, OccursSix (lift21 (editCenter false)) 21 (starts j) by decide) j
-  | true =>
-    exact (show ∀ j : Fin 6, OccursSix (lift21 (editCenter true)) 21 (starts j) by decide) j
+  revert j
+  cases b <;> unfold OccursSix lift21 editCenter <;> decide
 
 theorem alt_six_exact_two (word : Block 21) :
     CoversAllPhases word ↔ word = editCenter false ∨ word = editCenter true := by
