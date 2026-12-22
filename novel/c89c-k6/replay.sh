@@ -7,7 +7,7 @@ sed '1s/568560975872/568560975873/' hist > corrupt
 if python3 verify_directions.py < corrupt > rejected 2>&1; then exit 1; fi
 grep -F 'ValueError: (Counter' rejected
 python3 faces.py
-export LEAN_PATH=".:$LEAN_PATH"
+export LEAN_PATH="$LEAN_PATH:."
 for m in Directions Phase Loss; do
   lean -DwarningAsError=true -o "$m.olean" "$m.lean" | tee "$m.log"
   leanchecker "$m"
