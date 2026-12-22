@@ -34,6 +34,6 @@ jobs:
         run: |
           set -euo pipefail
           lake exe cache get Mathlib.Basic.Real.Basic Mathlib.Tactic.Linarith Mathlib.Tactic.Ring Mathlib.Data.Finset.Card Mathlib.Data.Fintype.Powerset Mathlib.Data.Fintype.Prod Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Algebra.BigOperators.Ring.Finset
-          cp ../novel/c89c-k6/{Directions,Phase,Loss}.lean .
+          cp ../novel/c89c-k6/{Bound,Directions,Phase,Loss}.lean .
           cp ../novel/c89c-k6/{directions.cpp,verify_directions.py,verify.py,faces.py,replay.sh} .
           lake env bash replay.sh
