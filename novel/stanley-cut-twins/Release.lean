@@ -96,7 +96,7 @@ theorem thirty_small : Counterexample 2047 30 :=
 theorem sixtyTwo : Counterexample 8191 62 :=
   at_level 62 5 (predicted 62) (by decide) (by decide)
 
-private theorem scaled_bound (r m : Nat) (hm : 18 + 4*r ≤ m) :
+theorem scaled_bound (r m : Nat) (hm : 18 + 4*r ≤ m) :
     2^r * (8 * ((m+1)*(m+1))) ≤ predicted m := by
   induction r generalizing m with
   | zero =>
@@ -141,3 +141,4 @@ theorem factor_gap (r m : Nat) (hm : 18 + 4*r ≤ m) :
 #print axioms thirty
 #print axioms CutTwins.Graph.Painted.book_tower
 end CutTwins.Release
+
