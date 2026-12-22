@@ -337,7 +337,14 @@ above, and the `r=8` 2-star (`|F|=591261`, shifted).
   literals/manifest from `cert_full.bin.gz` (mutated-row, wrong-start,
   threshold-`β` controls reject). Remaining after batch 1: 612
   chunks, 1,836,000 rows, plus kernel evaluation of `B` — batch 1
-  discharges those 79,570 rows only, no closure claim.
+  discharges those 79,570 rows only, no closure claim. **Batch 2**
+  (chunks 8-115, the next contiguous shift block): 108 chunks,
+  324,000 rows, same per-chunk kernel `decide +kernel` + census +
+  mutated-head falsifier; the CI matrix kernel-checks batch 2 while
+  provenance regenerates all discharged literals/manifest.
+  Cumulative after batch 2: 135 chunks, 403,570 rows discharged;
+  remaining 504 chunks, 1,512,000 rows, plus kernel evaluation of
+  `B` — still no closure claim.
   Controls: `B = D·591262` boundary rejects
   (`ctrl_stored_boundary`), dropped row raises bound 0→2
   (`ctrl_dropped_row`), `β(ctrlC) ≥ τ` pair row rejected by
