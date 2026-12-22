@@ -131,7 +131,7 @@ theorem lemma7_lipschitz {r : ℝ → ℝ} {K : ℝ} (hK : 0 ≤ K)
             · linarith [hx.1, ha.1]
             · have : x ≤ ((n : ℝ) + 1) / M := by
                 have h := hx.2
-                push_cast at h ⊢; linarith
+                linarith
               refine le_trans this ?_
               rw [div_le_one hM']
               have : (n : ℝ) + 1 ≤ M := by exact_mod_cast hnM
@@ -145,7 +145,7 @@ theorem lemma7_lipschitz {r : ℝ → ℝ} {K : ℝ} (hK : 0 ≤ K)
               linarith [one_div_pos.mpr hM']
             · have h2 : x ≤ ((n : ℝ) + 1) / M := by
                 have h := hx.2
-                push_cast at h ⊢; linarith
+                linarith
               have h3 : ((n : ℝ) + 1) / M = n / M + 1 / M := by
                 field_simp
               linarith
