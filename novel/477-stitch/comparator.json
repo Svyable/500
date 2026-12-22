@@ -1,0 +1,19 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Stitch.rules",
+    "Stitch.criterion",
+    "Stitch.compatible",
+    "Stitch.collection",
+    "Stitch.coordinates",
+    "Stitch.coordinated",
+    "Stitch.necessary",
+    "Stitch.displacement"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ]
+}
