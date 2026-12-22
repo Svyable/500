@@ -1,0 +1,31 @@
+name: ErdősGen spines
+on:
+  push:
+    paths:
+      - research/erdosgen/spines/**
+      - .github/workflows/erdosgen-spines.yml
+  pull_request:
+    paths:
+      - research/erdosgen/spines/**
+      - .github/workflows/erdosgen-spines.yml
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install pinned Lean
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Verify theorem spines
+        run: bash research/erdosgen/spines/replay.sh
