@@ -168,7 +168,7 @@ def PartsII : Prop :=
 
 /-- Adapter: ONE bipartite witness graph with an irrational-exponent
 asymptotic negates FC `parts.ii`. Donor interface as hypothesis,
-never as axiom. -/
+never as a postulate. -/
 theorem not_partsII_of_witness
     (q : ℕ) (G : SimpleGraph (Fin q)) (hbip : G.IsBipartite)
     (hedge : 2 ≤ G.edgeFinset.card)
