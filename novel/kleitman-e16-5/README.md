@@ -1,0 +1,79 @@
+# Kleitman s=5, n=5m+1: the e(16,5) probe
+
+**Verdict: CANDIDATE `e(16,5) = 65116`, competitor elimination in Lean,
+upper bound open with LP gap 207.** No priority claim: the candidates
+are the classical Chi–Wang families; what is new here is the probe.
+
+## Setup
+
+`e(n,s)` is the largest family of subsets of an `n`-set with no `s`
+pairwise disjoint members. With `n = 5m+1` (Chi–Kupavskii–Sokolov–Wang,
+arXiv:2612.09792 notation: `c = 1`, `ell = 4`), the candidate is
+
+```
+P = {E : |E| + |E ∩ L| ≥ m+1},  |L| = ell − 1 = 3
+```
+
+three marked points of weight 2, threshold `m+1`, total ground weight
+`5m+4 < 5(m+1)`. The two-valued competitors are
+`H^k = {E : k|E| + |E ∩ A_k| ≥ m(k+1)}`, `|A_k| = 5m−k−1`, total
+weight `5m(k+1)−1`. The `s=4` analogue is now closed in general
+(registered Dec 20, 2026, not ours); `s=5, m=3` is the first rung of
+the next ladder, and `m ≥ 3` is open in general in the literature.
+
+## Certified (Lean, core-only, `E16Five.lean`)
+
+- `Wfam_no5_of_total_lt`: any weighted family with total ground
+  weight `< 5t` has no 5 pairwise disjoint members.
+- `Pfam5_no5`, `Hfam5_no5`: `P` and every `H^k` admissible, all `m`,
+  via exact ground weights.
+- Exact counts by kernel `decide` on a DP proved equal to the
+  filtered family (`countGE_eq_filter_length`):
+
+  | m | n | \|P\| | best \|H^k\|, k≤m | margin |
+  |---|---|---|---|---|
+  | 1 | 6 | 60 | 60 | 0 |
+  | 2 | 11 | 2008 | 2008 | 0 |
+  | 3 | 16 | **65116** | 65112 | **4** |
+  | 4 | 21 | 2092585 | 2092512 | 73 |
+
+  At `m=3` margin 4 is sharp (`H^0`, `H^1` attain it) and every
+  extended two-valued competitor `k ≤ 14` is also ≥4 smaller.
+- Boundary falsifier: four marked points give 65185 > 65116 but
+  contain five explicit pairwise disjoint members
+  (`{0,1},{2,3},{4,5,6,7},{8,9,10,11},{12,13,14,15}`), total weight
+  `20 = 5t`. So `H` beats `P` exactly when the strict budget is
+  violated — the falsifier the probe had to survive, and it does.
+
+Independent audit `check_e16_5.py` (binomial sums + brute force
+`m=1,2` + exact-rational LP arithmetic) passes under `python3 -O`.
+
+## LP/compression feasibility (the wall)
+
+Size-profile LP: with `x_r` the fraction of `r`-sets in `F`, averaging
+over random partitions into 5 blocks `(4,3,3,3,3)`, `(4,4,4,2,2)`,
+`(4,4,4,3,1)`, `(4,4,4,4,0)` gives `x_3 ≤ 3/4`, `x_2 ≤ 1/2`,
+`x_1 ≤ 1/4`, `x_0 = 0`, hence
+
+```
+|F| ≤ tail(16,4) + 560·(3/4) + 120·(1/2) + 16·(1/4) = 65323,
+```
+
+gap **207** over `P`. The marked-orbit profile LP has the same optimum
+65323 (fractional optimum `x_r = r/4` for `r<4`); integer profile
+relaxation solved computationally at 65314 (gap 198, solver result,
+not certified). So profile LP alone cannot close it: a certificate
+must use shifted/upset structure. In omission terms `P` omits exactly
+420 sets; the task is forcing ≥420 omissions in a shifted upset
+extremizer. Force-out closures are large early (omitting `{0,1,2}`
+forces 697 omissions, closing that branch; omitting a late triple
+forces only 15), so a partition-query tree in the style of the
+`e(13,4)` certificate is plausible but not yet sized. Next flip:
+either that query tree with an exact checker, or trigger constraints
+on the triple layer (the LP optimum wants 420 triples; `P` has 274)
+that cut the 207 gap.
+
+## Scope
+
+Candidate + competitor elimination only. `e(16,5)=65116` is not
+proved; no upper bound for arbitrary families is asserted.
