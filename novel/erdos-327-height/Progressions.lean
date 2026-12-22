@@ -22,10 +22,10 @@ theorem conflict (k M a : ℕ) (hM : 0 < M) (ha : 0 < a) (hk : 2 ∣ k*a) :
       _ = y := by rw [ex]; dsimp [y]; ring
   refine ⟨2*a, 2*a+4*x, ?_⟩
   rw [ex, ey]
-  refine ⟨hxy, (4*M+1)*b*x, ?_⟩
+  refine ⟨hxy, (4*M+1)*b, ?_⟩
   calc
     k*x*y = ((2*M+1)*(k*a))*((4*M+1)*x) := by dsimp [x,y]; ring
-    _ = (x+y)*((4*M+1)*b*x) := by rw [hb]; dsimp [y]; ring
+    _ = (x+y)*((4*M+1)*b) := by rw [hb]; dsimp [y]; ring
 
 theorem doubled (M a : ℕ) (hM : 0 < M) (ha : 0 < a) :
     ∃ i j : ℕ, (a+M*i < a+M*j) ∧
