@@ -3028,7 +3028,7 @@ theorem storedOKChunk0001_census :
       ∧ (storedOKChunk0001.map packedRowTouches).sum = 6000 := by
   decide +kernel
 
-/-- Falsifier: mutating the head row's weight to 0 rejects the chunk. -/
+/- Falsifier: mutating the head row's weight to 0 rejects the chunk. -/
 set_option maxRecDepth 1000000 in
 theorem ctrl_storedOKChunk0001_mutated_rejected :
     ((0,151535595025,145432079400,0,0)

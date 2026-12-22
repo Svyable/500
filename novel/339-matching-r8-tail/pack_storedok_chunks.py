@@ -140,7 +140,7 @@ theorem {name}_census :
       ∧ ({name}.map packedRowTouches).sum = {touches} := by
   decide +kernel
 
-/-- Falsifier: mutating the head row's weight to 0 rejects the chunk. -/
+/- Falsifier: mutating the head row's weight to 0 rejects the chunk. -/
 set_option maxRecDepth 1000000 in
 theorem ctrl_{name}_mutated_rejected :
     ({str(mutated_head).replace(" ", "")}
