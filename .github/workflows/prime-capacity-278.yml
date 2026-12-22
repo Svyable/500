@@ -1,0 +1,44 @@
+name: Erdős 278 prime capacity
+on:
+  pull_request:
+    paths: ['research/erdos-278/PrimeCapacity.lean', '.github/workflows/prime-capacity-278.yml']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: leanprover-community/mathlib4
+          ref: d13f23b723b8a846827a245b89c10fc7d3f11612
+          path: mathlib
+          persist-credentials: false
+      - uses: leanprover/lean-action@50fcf42d2e460296f1a34b402e990d1b24f8b596
+        with:
+          lake-package-directory: mathlib
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+          use-github-cache: 'false'
+      - name: Check exact head and four declarations
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          cd mathlib
+          cp ../research/erdos-278/PrimeCapacity.lean .
+          if grep -En '\b(sorry|admit|native_decide|axiom)\b' PrimeCapacity.lean; then exit 1; fi
+          lake env lean -DwarningAsError=true -o PrimeCapacity.olean PrimeCapacity.lean | tee audit.log
+          LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)" leanchecker PrimeCapacity
+          for decl in union_le_of_equal_sizes replace_coordinate scores4689_audit maximum4689; do
+            grep -E "^'Erdos278\.PrimeCapacity\.$decl' (does not depend on any axioms|depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\])$" audit.log
+          done
