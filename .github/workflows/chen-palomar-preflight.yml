@@ -1,0 +1,40 @@
+name: Chen Palomar statement preflight
+on:
+  push:
+    branches: [palomar/chen-exponent-preflight]
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: novel/erdos16-escape/chen
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up pinned legacy proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Replay proof and endpoint wrappers (legacy toolchain only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash prepare.sh
+          lake exe cache get
+          lake build ErdosProblems.Erdos851.UniformBetaEstimates
+          LEAN_NUM_THREADS=3 lake env bash verify.sh
+          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
+          cp palomar/ChenExponentChallenge.lean palomar/ChenExponentSolution.lean .
+          lean -o ChenExponentChallenge.olean ChenExponentChallenge.lean
+          lean -DwarningAsError=true -o ChenExponentSolution.olean ChenExponentSolution.lean | tee wrapper.log
+          for d in dichotomy uniform_downward; do
+            grep -F "'ExponentThreshold.$d' depends on axioms: [propext, Classical.choice, Quot.sound]" wrapper.log
+          done

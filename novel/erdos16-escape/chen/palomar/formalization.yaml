@@ -1,0 +1,47 @@
+version: "v0.4"
+project:
+  name: "Density threshold for progression descriptions of prime-plus-power exception sets"
+  description: >-
+    For any set A of nonnegative allowed exponents, the avoided odd integers
+    agree with a finite union of infinite arithmetic progressions up to
+    density-zero errors if and only if A has natural density zero. No
+    density-existence hypothesis is imposed. We also prove a uniform
+    quantitative lower bound on downward membership transitions for any
+    fixed step, allowing the exponent set to vary from scale to scale.
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  license: Apache-2.0
+classification:
+  arxiv: ["math.NT", "math.CO"]
+  msc2020: ["11B05", "11N36"]
+sources:
+  - title: "A conjecture of Erdős on p+2^k"
+    location: "https://arxiv.org/abs/2312.04120v3"
+    type: "paper"
+    authors: ["Yong-Gao Chen"]
+    relationship: "adapts"
+    author_endorsement: "not-contacted"
+    note: "Chen proves the unrestricted case; the registered statements would concern arbitrary A."
+  - title: "Analytic estimates exposed from the Erdős 851 formalization"
+    location: "https://github.com/plby/lean-proofs/tree/8822f7ddef30fadbd92e1c6ab4ed897af356af5e/src/latest"
+    type: "other"
+    contributors:
+      - name: "Lisa Price"
+        role: "Credited contributor to the informal Erdős 851 argument"
+    relationship: "background"
+    note: "The verified source development extracts two second-moment estimates and uses the fixed-modulus PNT from the Erdős 387 development. Distribution permissions are being checked, not presumed."
+related_formalizations:
+  - id: "https://github.com/Svyable/500/tree/41e22e51837ef31d891e1e0923229416ee1e0116/novel/erdos16-escape/chen"
+    relationship: "builds-on"
+    note: "Exact Lean 4.33 proof source; this package is a preflight for a supported toolchain port."
+automation:
+  methods:
+    - method: "agent"
+      models: ["OpenAI ChatGPT Codex"]
+      framework: "Maintainer-directed Lean research"
+      tool_setup: "Lean, Mathlib, GitHub Actions, independent leanchecker replay"
+fidelity:
+  divergences: "Natural density is on the nonnegative integers. Exponent zero is included exactly when it lies in A. The second statement counts odd-to-even transitions too when d is odd and does not assert a representation at the even endpoint."
+review:
+  status: "self-assessed"
+  notes: "No independent human priority review or registry acceptance is claimed."

@@ -1,0 +1,13 @@
+{
+  "challenge_module": "ChenExponentChallenge",
+  "solution_module": "ChenExponentSolution",
+  "theorem_names": [
+    "ExponentThreshold.dichotomy",
+    "ExponentThreshold.uniform_downward"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}
