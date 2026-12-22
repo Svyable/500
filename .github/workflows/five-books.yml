@@ -25,5 +25,5 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - working-directory: mathlib
         run: |
-          lake exe cache get Mathlib/Algebra/BigOperators/Group/Finset/Sigma.lean Mathlib/Combinatorics/Hall/Basic.lean Mathlib/Algebra/Order/Chebyshev.lean Mathlib/Tactic/Linarith.lean Mathlib/Tactic/Ring.lean Mathlib/Tactic/NormNum.lean Mathlib/Algebra/BigOperators/Ring/Finset.lean Mathlib/Data/Finset/Card.lean
+          lake exe cache get Mathlib/Algebra/Order/BigOperators/Group/Finset.lean Mathlib/Algebra/BigOperators/Group/Finset/Sigma.lean Mathlib/Combinatorics/Hall/Basic.lean Mathlib/Algebra/Order/Chebyshev.lean Mathlib/Tactic/Linarith.lean Mathlib/Tactic/Ring.lean Mathlib/Tactic/NormNum.lean Mathlib/Algebra/BigOperators/Ring/Finset.lean Mathlib/Data/Finset/Card.lean
           lake env bash -c 'cd ../research/five-and-books && bash check.sh'
