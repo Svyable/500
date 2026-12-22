@@ -1,0 +1,68 @@
+name: Matching r8 StoredOK chunks
+on:
+  push:
+    paths:
+      - 'novel/339-matching-r8-tail/storedok-chunks/**'
+      - 'novel/339-matching-r8-tail/pack_storedok_chunks.py'
+      - 'novel/339-matching-r8-tail/pack_storedok_probe.py'
+      - 'novel/339-matching-r8-tail/Verifier.lean'
+      - 'novel/339-matching-r8-tail/cert_full.bin.gz'
+      - '.github/workflows/matching-r8-storedok-chunks.yml'
+  pull_request:
+    paths:
+      - 'novel/339-matching-r8-tail/storedok-chunks/**'
+      - 'novel/339-matching-r8-tail/pack_storedok_chunks.py'
+      - 'novel/339-matching-r8-tail/pack_storedok_probe.py'
+      - 'novel/339-matching-r8-tail/Verifier.lean'
+      - 'novel/339-matching-r8-tail/cert_full.bin.gz'
+      - '.github/workflows/matching-r8-storedok-chunks.yml'
+permissions:
+  contents: read
+jobs:
+  provenance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: Verify chunk literals and manifest against certificate
+        working-directory: novel/339-matching-r8-tail
+        run: |
+          python3 -O pack_storedok_chunks.py
+          python3 pack_storedok_chunks.py
+  chunk:
+    name: chunk ${{ matrix.chunk }}
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0, 1, 2, 3, 4, 5, 6, 7, 399, 400, 401, 402, 403, 404,
+                405, 406, 407, 622, 623, 624, 625, 626, 627, 628, 629,
+                630, 638]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Kernel-check StoredOK chunk ${{ matrix.chunk }}
+        working-directory: novel/339-matching-r8-tail
+        run: |
+          set -euo pipefail
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' \
+              "storedok-chunks/Chunk$(printf '%04d' ${{ matrix.chunk }}).lean"; then
+            exit 1
+          fi
+          lean +leanprover/lean4:v4.36.0 -DwarningAsError=true \
+            -o Verifier.olean Verifier.lean > verifier-audit.txt
+          chunk=$(printf '%04d' ${{ matrix.chunk }})
+          LEAN_PATH="$PWD" lean +leanprover/lean4:v4.36.0 \
+            -DwarningAsError=true "storedok-chunks/Chunk${chunk}.lean" \
+            | tee chunk-audit.txt
+          for name in "storedOKChunk${chunk}_ok" \
+                      "storedOKChunk${chunk}_census" \
+                      "ctrl_storedOKChunk${chunk}_mutated_rejected"; do
+            grep -E "'ProofAtlas500.MatchingR8Verifier.$name' (does not depend on any axioms|depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\])" \
+              chunk-audit.txt >/dev/null
+            echo "axioms ok: $name"
+          done

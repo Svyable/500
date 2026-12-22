@@ -1,0 +1,391 @@
+{
+  "certificate": "cert_full.bin.gz",
+  "canonical_order": "shift rows, then pair rows, then matching rows",
+  "chunk_size": 3000,
+  "total_rows": 1915570,
+  "total_chunks": 639,
+  "batch": 1,
+  "batch_chunks": [
+    {
+      "chunk": 0,
+      "start": 0,
+      "rows": 3000,
+      "kinds": {
+        "shift": 3000,
+        "pair": 0,
+        "matching": 0
+      },
+      "rhs": 0,
+      "touches": 6000,
+      "file": "Chunk0000.lean",
+      "sha256": "ba2f30bdf10741967f55dc5ec8c360db024aa35784d914351665c6c0f9755c04"
+    },
+    {
+      "chunk": 1,
+      "start": 3000,
+      "rows": 3000,
+      "kinds": {
+        "shift": 3000,
+        "pair": 0,
+        "matching": 0
+      },
+      "rhs": 0,
+      "touches": 6000,
+      "file": "Chunk0001.lean",
+      "sha256": "0dacc9725e9bf87b5f97293fbf5325a7a5db7926a345e876cebda2c0948f9168"
+    },
+    {
+      "chunk": 2,
+      "start": 6000,
+      "rows": 3000,
+      "kinds": {
+        "shift": 3000,
+        "pair": 0,
+        "matching": 0
+      },
+      "rhs": 0,
+      "touches": 6000,
+      "file": "Chunk0002.lean",
+      "sha256": "6198c835d983ba58495f4761cc62f5b09ce6520ea8376c831ad3cb499aeceb10"
+    },
+    {
+      "chunk": 3,
+      "start": 9000,
+      "rows": 3000,
+      "kinds": {
+        "shift": 3000,
+        "pair": 0,
+        "matching": 0
+      },
+      "rhs": 0,
+      "touches": 6000,
+      "file": "Chunk0003.lean",
+      "sha256": "55062a89e7ee4811869064c29877a1f89853828be5844144220cd4ee2c62b36b"
+    },
+    {
+      "chunk": 4,
+      "start": 12000,
+      "rows": 3000,
+      "kinds": {
+        "shift": 3000,
+        "pair": 0,
+        "matching": 0
+      },
+      "rhs": 0,
+      "touches": 6000,
+      "file": "Chunk0004.lean",
+      "sha256": "0a5250cb40b9cb9511bff2096dcbb22c47855c5afb87e9c9890199cbd9e1a40e"
+    },
+    {
+      "chunk": 5,
+      "start": 15000,
+      "rows": 3000,
+      "kinds": {
+        "shift": 3000,
+        "pair": 0,
+        "matching": 0
+      },
+      "rhs": 0,
+      "touches": 6000,
+      "file": "Chunk0005.lean",
+      "sha256": "04c2662e4127faf79c97ed291aee308d6a9e36f99fccb8fbf7ed79c9bbd8d223"
+    },
+    {
+      "chunk": 6,
+      "start": 18000,
+      "rows": 3000,
+      "kinds": {
+        "shift": 3000,
+        "pair": 0,
+        "matching": 0
+      },
+      "rhs": 0,
+      "touches": 6000,
+      "file": "Chunk0006.lean",
+      "sha256": "597958fb5824ab8c158e95d181caeff63916d5a9dc85027b6166b79df011d887"
+    },
+    {
+      "chunk": 7,
+      "start": 21000,
+      "rows": 3000,
+      "kinds": {
+        "shift": 3000,
+        "pair": 0,
+        "matching": 0
+      },
+      "rhs": 0,
+      "touches": 6000,
+      "file": "Chunk0007.lean",
+      "sha256": "02691324aa35992418982ea6b58e32e51639cd7fc254b7622dd1853e5e4201a4"
+    },
+    {
+      "chunk": 399,
+      "start": 1197000,
+      "rows": 3000,
+      "kinds": {
+        "shift": 723,
+        "pair": 2277,
+        "matching": 0
+      },
+      "rhs": 5458400,
+      "touches": 6000,
+      "file": "Chunk0399.lean",
+      "sha256": "6ea0d8664ddfd52bf4afe45b869166d42daaaf7affdac992fa1687b7923edcdb"
+    },
+    {
+      "chunk": 400,
+      "start": 1200000,
+      "rows": 3000,
+      "kinds": {
+        "shift": 0,
+        "pair": 3000,
+        "matching": 0
+      },
+      "rhs": 7773676,
+      "touches": 6000,
+      "file": "Chunk0400.lean",
+      "sha256": "0f62c2c7516aae9b9f6a1d542f9d15430082f71996c1f13fa830427070ae1df9"
+    },
+    {
+      "chunk": 401,
+      "start": 1203000,
+      "rows": 3000,
+      "kinds": {
+        "shift": 0,
+        "pair": 3000,
+        "matching": 0
+      },
+      "rhs": 3967796,
+      "touches": 6000,
+      "file": "Chunk0401.lean",
+      "sha256": "ac215469b2d5d079750ef7d0d66a09db8123fad9a6012f960d676812c7b11cc6"
+    },
+    {
+      "chunk": 402,
+      "start": 1206000,
+      "rows": 3000,
+      "kinds": {
+        "shift": 0,
+        "pair": 3000,
+        "matching": 0
+      },
+      "rhs": 4740153,
+      "touches": 6000,
+      "file": "Chunk0402.lean",
+      "sha256": "0af73c06fe7729ffe0f247d47384f835904c2385feba4dd20653efb3b32bc6f6"
+    },
+    {
+      "chunk": 403,
+      "start": 1209000,
+      "rows": 3000,
+      "kinds": {
+        "shift": 0,
+        "pair": 3000,
+        "matching": 0
+      },
+      "rhs": 6309938,
+      "touches": 6000,
+      "file": "Chunk0403.lean",
+      "sha256": "b5045a31fefbeffea71a9c88afd70ce2013139aae6ddd003c9f07a007a5e3e72"
+    },
+    {
+      "chunk": 404,
+      "start": 1212000,
+      "rows": 3000,
+      "kinds": {
+        "shift": 0,
+        "pair": 3000,
+        "matching": 0
+      },
+      "rhs": 8174322,
+      "touches": 6000,
+      "file": "Chunk0404.lean",
+      "sha256": "cdc2d2e8d440b44f9e68cecf5b3a7c954969158a190cf2ebc1a5622b6c87004a"
+    },
+    {
+      "chunk": 405,
+      "start": 1215000,
+      "rows": 3000,
+      "kinds": {
+        "shift": 0,
+        "pair": 3000,
+        "matching": 0
+      },
+      "rhs": 4489616,
+      "touches": 6000,
+      "file": "Chunk0405.lean",
+      "sha256": "9020ddb301018f7eda83d2d2348b4d917224b4c9f3bef19bd56ce136463bd039"
+    },
+    {
+      "chunk": 406,
+      "start": 1218000,
+      "rows": 3000,
+      "kinds": {
+        "shift": 0,
+        "pair": 3000,
+        "matching": 0
+      },
+      "rhs": 5196464,
+      "touches": 6000,
+      "file": "Chunk0406.lean",
+      "sha256": "e5eeaf7fc591cf17e933f0a34ee18340c0d1a3993f68f107c8313fb86624ed5e"
+    },
+    {
+      "chunk": 407,
+      "start": 1221000,
+      "rows": 3000,
+      "kinds": {
+        "shift": 0,
+        "pair": 3000,
+        "matching": 0
+      },
+      "rhs": 6969769,
+      "touches": 6000,
+      "file": "Chunk0407.lean",
+      "sha256": "ed4834d43bacac583a27199403c7efdaadddf90f474cff501314b17fde051f9d"
+    },
+    {
+      "chunk": 622,
+      "start": 1866000,
+      "rows": 3000,
+      "kinds": {
+        "shift": 0,
+        "pair": 2026,
+        "matching": 974
+      },
+      "rhs": 3192169,
+      "touches": 6974,
+      "file": "Chunk0622.lean",
+      "sha256": "e21443ae601988c0bc17ee56b3967e9c662a341befde50223162b12b94229e35"
+    },
+    {
+      "chunk": 623,
+      "start": 1869000,
+      "rows": 3000,
+      "kinds": {
+        "shift": 0,
+        "pair": 0,
+        "matching": 3000
+      },
+      "rhs": 6235664,
+      "touches": 9000,
+      "file": "Chunk0623.lean",
+      "sha256": "07799fc88a5298b9f5d50707726aeac149d19ac0994756a5775c693536b37b9c"
+    },
+    {
+      "chunk": 624,
+      "start": 1872000,
+      "rows": 3000,
+      "kinds": {
+        "shift": 0,
+        "pair": 0,
+        "matching": 3000
+      },
+      "rhs": 13351218,
+      "touches": 9000,
+      "file": "Chunk0624.lean",
+      "sha256": "a10c1a4d0bfd54f3265f470f1f752eee66bc71e97a8ce6f09d1f91d11726da7e"
+    },
+    {
+      "chunk": 625,
+      "start": 1875000,
+      "rows": 3000,
+      "kinds": {
+        "shift": 0,
+        "pair": 0,
+        "matching": 3000
+      },
+      "rhs": 26993382,
+      "touches": 9000,
+      "file": "Chunk0625.lean",
+      "sha256": "8168f4f427dd0dba610b17415ccc4723bf4a0707b9996134cf95aa11e1555153"
+    },
+    {
+      "chunk": 626,
+      "start": 1878000,
+      "rows": 3000,
+      "kinds": {
+        "shift": 0,
+        "pair": 0,
+        "matching": 3000
+      },
+      "rhs": 21416944,
+      "touches": 9000,
+      "file": "Chunk0626.lean",
+      "sha256": "28f19fa0118c5d70874dc9a19daea18551ec06aa5ac2fce048cbb5fe8ce2fac6"
+    },
+    {
+      "chunk": 627,
+      "start": 1881000,
+      "rows": 3000,
+      "kinds": {
+        "shift": 0,
+        "pair": 0,
+        "matching": 3000
+      },
+      "rhs": 11628540,
+      "touches": 9000,
+      "file": "Chunk0627.lean",
+      "sha256": "7052f1921b620dd6500e93f24b22dc6036861a509bf7bf4f4d524e814f454508"
+    },
+    {
+      "chunk": 628,
+      "start": 1884000,
+      "rows": 3000,
+      "kinds": {
+        "shift": 0,
+        "pair": 0,
+        "matching": 3000
+      },
+      "rhs": 13586760,
+      "touches": 9000,
+      "file": "Chunk0628.lean",
+      "sha256": "faca1eb25521d07a5ae2c33b2d2c28896be752095dd14c7ea710aee68529563b"
+    },
+    {
+      "chunk": 629,
+      "start": 1887000,
+      "rows": 3000,
+      "kinds": {
+        "shift": 0,
+        "pair": 0,
+        "matching": 3000
+      },
+      "rhs": 23462624,
+      "touches": 9000,
+      "file": "Chunk0629.lean",
+      "sha256": "f505bbe03de2d7190b3de26bf2a654d0889386d2d952893fec228ffc85d848e1"
+    },
+    {
+      "chunk": 630,
+      "start": 1890000,
+      "rows": 3000,
+      "kinds": {
+        "shift": 0,
+        "pair": 0,
+        "matching": 3000
+      },
+      "rhs": 34792366,
+      "touches": 9000,
+      "file": "Chunk0630.lean",
+      "sha256": "6e1c4516bd0361778482266e27f4eedcdbb03d8ef494aa11c0ef46fef9f54f9a"
+    },
+    {
+      "chunk": 638,
+      "start": 1914000,
+      "rows": 1570,
+      "kinds": {
+        "shift": 0,
+        "pair": 0,
+        "matching": 1570
+      },
+      "rhs": 39516930,
+      "touches": 4710,
+      "file": "Chunk0638.lean",
+      "sha256": "29a0957dea4da1f5022eeba97f63eb0fb7b2a3c2bde1dfd6e5ef057f0147d1fc"
+    }
+  ],
+  "batch_rows": 79570,
+  "remaining_chunks": 612,
+  "remaining_rows": 1836000
+}

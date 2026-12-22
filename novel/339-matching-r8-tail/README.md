@@ -320,6 +320,24 @@ above, and the `r=8` 2-star (`|F|=591261`, shifted).
   sequential) for kernel div/mod decode of the same rows. Tuple
   chunks + parallel CI remain the discharge route;
   `pack_single_nat_probe.py` reproduces the size audit.
+  **Batch 1 tuple chunks generated** (`storedok-chunks/`,
+  `pack_storedok_chunks.py`, manifest with per-chunk SHA-256):
+  canonical certificate order (shift, then pair, then matching rows)
+  partitioned into 639 chunks of 3,000 (final 1,570); batch 1 is
+  stratified by kind — shift chunks 0-7, mixed shift/pair boundary
+  399, pair 400-407, mixed pair/matching boundary 622, matching
+  623-630, final partial 638 — 27 chunks, 79,570 rows
+  (shift 24,723 / pair 28,303 / matching 26,544; partial RHS
+  247,256,731; 185,684 sparse touches). Each chunk file imports
+  `Verifier`, kernel-`decide +kernel` discharges `packedRowOKB` for
+  every row (hence `StoredOK` by `storedOK_chunk`), proves its exact
+  length/RHS/touches census, and carries a mutated-head falsifier;
+  `.github/workflows/matching-r8-storedok-chunks.yml` runs the 27
+  chunks as a parallel CI matrix plus a provenance job regenerating
+  literals/manifest from `cert_full.bin.gz` (mutated-row, wrong-start,
+  threshold-`β` controls reject). Remaining after batch 1: 612
+  chunks, 1,836,000 rows, plus kernel evaluation of `B` — batch 1
+  discharges those 79,570 rows only, no closure claim.
   Controls: `B = D·591262` boundary rejects
   (`ctrl_stored_boundary`), dropped row raises bound 0→2
   (`ctrl_dropped_row`), `β(ctrlC) ≥ τ` pair row rejected by
