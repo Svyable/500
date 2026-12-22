@@ -20,6 +20,6 @@ The maximum length $k^2+k-1$ occurs precisely when $w$ is unbordered. With no sh
 
 ## Scope
 
-Phase.lean formalizes the partial-block completion and phase obstruction in an abstract block model and targets the alternating example. The ordinary-string sorted-start adapter and the general gcd formula are still written arguments, not claims of Lean coverage. Independent exact enumeration matched the written formula for all 254 choices of omitted binary word through length seven.
+Phase.lean formalizes the partial-block completion and phase obstruction in an abstract block model and states the exact optimum 21 for actual occurrences of the alternating six-bit word. The general adapter from string concatenation to partial-block alignments and the gcd formula are still written arguments, not claims of Lean coverage. Independent exact enumeration matched the written formula for all 254 choices of omitted binary word through length seven.
 
-The unbordered endpoint predates this work; see [Fici–Pribavkina–Sakarovitch, Proposition 2](https://arxiv.org/abs/1002.1928) and [Chandelkar–Chadha](https://arxiv.org/abs/2609.30817). The gcd construction has an analogue in [undirected circulant paths](https://arxiv.org/abs/2506.10758). No priority claim for the arbitrary-hole formula and no claim on the general bounty.
+The unbordered endpoint predates this work; see [Fici–Pribavkina–Sakarovitch, Proposition 2.3](https://arxiv.org/abs/1002.1928) and [Chandelkar–Chadha](https://arxiv.org/abs/2609.30817). The gcd construction has an analogue in [undirected circulant paths](https://arxiv.org/abs/2506.10758). No priority claim for the arbitrary-hole formula and no claim on the general bounty.
