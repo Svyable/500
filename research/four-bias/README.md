@@ -27,6 +27,8 @@ Fix any direction i. Let m count the failed pairs containing i, plus one if the 
 
 [Influence.lean](Influence.lean) proves this on the nine-cube and for the response on the 512 subfamilies of nine disjoint sensitive blocks in any ambient cube. Influence uses a uniform random starting vertex on the selector cube. Each changing undirected edge contributes two directed swings.
 
+Summing gives a second tradeoff, proved as `boundary`. The directed edge boundary plus the weight is at least 1440 + 32A, since both endpoints pay for a failed pair.
+
 Here is the local argument. Write x_k for the sum of the scaled Walsh coefficients on level k containing i. Their sum is 8 by the single flip. If z records the omitted-neighbor miss, comparison at the antipode gives x_2 + x_4 = 8 − 4z. Each pair containing i contributes 4 to the sum over common supports, or 8 if the pair fails. Thus x_2 + 2x_3 + 3x_4 = 32 + 4(m − z). Subtract to get x_3 + x_4 = 12 + 2m. Integrality now gives
 
     64 Inf_i(f) = ∑_{S containing i} w(S)² ≥ x_3 + x_4 − x_1 − x_2 = 16 + 4m.

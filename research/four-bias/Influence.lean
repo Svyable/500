@@ -113,6 +113,18 @@ theorem blockInfluence {F : Finset ι → Bool} {B : κ → Finset ι} {x : Fins
     128 + 32 * misses (changes F x B) i ≤ swings (changes F x B) i :=
   influence (blockFull u) (blockDegree p x h) n i
 
+/-- Directed boundary versus weight. Each failed pair is charged at both ends. -/
+theorem boundary (h : Full f) (p : Degree 4 f) (n : Fintype.card ι = 9) :
+    1440 + 16 * pairs f ≤ mass f + ∑ i, swings f i := by
+  have a := sum_le_sum (s := univ) (fun i _ => influence h p n i)
+  have b := (nine h p n).2.1
+  simp only [misses,sum_add_distrib,← mul_sum,sum_const,card_univ,n,nsmul_eq_mul] at a
+  unfold defects at b
+  unfold pairs
+  norm_num at a
+  linarith only [a,b]
+
+#print axioms boundary
 #print axioms influence
 #print axioms blockInfluence
 end FourBias

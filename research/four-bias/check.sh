@@ -5,10 +5,10 @@ export LEAN_PATH=.:$LEAN_PATH
 for name in Walsh Exact Fourth Blocks Influence Witness; do
   lean -j2 -DwarningAsError=true -o "$name.olean" "$name.lean" | tee -a "$tmp/audit"
 done
-for name in cap nine sharpMass quartic blockDegree nineBlocks missedReturns disjointCap influence blockInfluence sharpInfluence; do
+for name in cap nine sharpMass quartic blockDegree nineBlocks missedReturns disjointCap boundary influence blockInfluence sharpInfluence; do
   grep -Fx "'FourBias.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$tmp/audit"
 done
-leanchecker -v Walsh Exact Fourth Blocks Influence Witness
+LEAN_NUM_THREADS=1 leanchecker -v Walsh Exact Fourth Blocks Influence Witness
 cat > "$tmp/Bad.lean" <<'LEAN'
 import Exact
 open FourBias
