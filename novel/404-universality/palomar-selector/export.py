@@ -15,6 +15,8 @@ challenge = (here / "Challenge.lean.in").read_text()
 assert challenge.count("@PROOF@") == 2
 (dst / "Challenge.lean").write_text(challenge.replace("@PROOF@", "sorry"))
 base = (src / "Solution.lean").read_text()
+assert base.startswith("import Init\n")
+base = "module\n\npublic import Init\n\npublic section\n" + base.removeprefix("import Init\n")
 proof = (src / "Selector.lean").read_text()
 assert proof.startswith("import Solution\n")
 (dst / "Solution.lean").write_text(base + "\n" + proof.removeprefix("import Solution\n"))
