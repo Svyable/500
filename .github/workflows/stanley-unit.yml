@@ -15,7 +15,7 @@ jobs:
     env:
       HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: ${{ env.HEAD_SHA }}
           persist-credentials: false
@@ -32,7 +32,7 @@ jobs:
           set -euo pipefail
           if [ -d novel ]; then cd novel/stanley-cut-twins/every-budget; fi
           bash verify.sh
-          lake comparator
+          lake comparator --paranoid
       - name: Replay ordinary component counts
         run: |
           if [ -d novel ]; then cd novel/stanley-cut-twins/every-budget; fi

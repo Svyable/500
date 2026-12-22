@@ -1,122 +1,167 @@
-# 500 — ProofAtlas Top 500 kill board
+# A unit difference at every cut budget and every sufficiently large order
 
-Alignment repo for the [ProofAtlas Top 500 Open Math Problems](https://www.proofatlas.ai/open-problems/)
-(LLM-assessed importance ranking; edition ranks fixed) against live proof claims,
-starting with the OpenAI `openai/math` Dec 12, 2026 batch (docs 382–384, commit `0a7d702`).
+**Theorem.** For every integer $m\ge2$ and every integer
+$n\ge N(m)$ there are two trees on $n$ vertices of maximum degree at most
+seven with equal restricted $U_m$. At exactly $m+1$ cuts one component-size
+partition occurs **once more** in the first tree. Thus they are nonisomorphic
+and $U_{m+1}$ separates them even modulo every integer greater than one.
 
-**Label discipline:** every *external* entry is `CLAIM` until exact-head build +
-Comparator + standard-axiom audit + kernel replay pass. A claim that would kill
-a rank is not a kill until certified. Merged in-repo results carry their own
-exact labels (below and in each folder); `PURE` is used only where stated, with
-donor/prior-art credit, and a certified sub-result is not a kill of its parent
-rank unless the statements match exactly.
+Put $k=m+2$ and take the power of two $d$ with $2d\le k<4d$. Then
+$$
+3N(m)+2=
+\begin{cases}
+9kd-10d^2 & k\le3d,\\
+15kd-28d^2 & k\ge3d.
+\end{cases}
+\qquad N(m)\le \frac{27}{40}(m+2)^2-\frac23.
+$$
 
-## Certified in-repo results (exact labels)
+| $m$ | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 14 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| $N(m)$ | 10 | 16 | 22 | 32 | 42 | 54 | 66 | 170 |
+| Proposed minimum | 10 | 16 | 22 | 34 | 46 | 70 | 94 | 766 |
 
-- **Atlas #426 / v36 #404 · Coven–Meyerowitz T2:** `PURE` as *verified
-  transport* ([novel/426-coven-meyerowitz/](novel/426-coven-meyerowitz/),
-  PRs #138/#167) — donor mathematics and priority are Jitendra Prajapati's;
-  no new proof-priority claim. The least-period classification is in
-  [novel/426-period-spectrum/](novel/426-period-spectrum/).
-- **Erdős–Kleitman `e(13,4) = 7936`:** candidate-novel exact value,
-  unconditional Lean (`E13.e13`, zero sorry/native_decide, standard axioms;
-  [novel/e13-4-kleitman/](novel/e13-4-kleitman/)). `e(14,4) = 15992` is a
-  Lean formalization of the classical Frankl–Kupavskii value, not a new
-  exact value ([novel/e14-4-kleitman/](novel/e14-4-kleitman/)).
-- **Atlas #476 · Rota rank six (vector case):** Lean proof over fields of
-  characteristic other than two and three, including characteristic five
-  ([novel/476-three-marks/](novel/476-three-marks/)); unrestricted
-  characteristics two and three and the general matroid conjecture remain
-  open here.
+Consequently [Aliste-Prieto, de Mier and Zamora, Conjecture 15](https://arxiv.org/pdf/2002.08186#page=11)
+fails at **every** $m\ge5$. The bridge construction follows their Theorem 12.
+The 11-vertex seed and the 32- and 42-vertex cases come from
+[Svyable/500 #307](https://github.com/Svyable/500/pull/307).
+See also the [quadratic determinant tower](https://github.com/Svyable/500/pull/309).
+Here the new steps relative to those constructions are balanced mixing at
+every level, a surviving unit coefficient and extension to every larger order.
+No minimality, historical priority or unrestricted Stanley claim.
 
-## OpenAI Dec 12 batch → ProofAtlas ranks it would kill if certified
+## Rooted invariant
 
-| Rank | ProofAtlas problem | OpenAI family | Status |
-|---:|---|---|---|
-| 7 | abc Conjecture (Masser–Oesterlé) | 383 Diophantine: effective abc | CLAIM, statement-faithful, not independently replayed |
-| 9 | Extended RH for Dedekind zeta functions | 384 Extended RH | CLAIM; ProofAtlas status stale (Oct partial) |
-| 22 | Schanuel's conjecture | 382 Arithmetic tensor geometry | CLAIM (complex + p-adic) |
-| 45 | Bombieri–Lang, varieties of general type | 383 strong Bombieri–Lang | CLAIM |
-| 51 | Vojta's main height conjecture | 383 effective Vojta | CLAIM |
-| 69 | Zilber–Pink unlikely intersections | 383 effective mixed Zilber–Pink | CLAIM |
-| 74 | Mumford–Tate for abelian varieties | 382 manuscript only | NOT in Lean scope — do not count |
-| 129 | Leopoldt's conjecture | 382 Leopoldt / Gross–Kuz'min | CLAIM |
+For each edge subset deleted, record $t$ per deletion, $z^{s-1}$ for
+the root component of size $s$, and $x_j$ per other component of size $j$.
+Sum over subsets. Identifying roots multiplies these polynomials.
+Closing a root applies $H(z^{s-1})=x_s$ linearly over the other variables.
+On a tree, the coefficient of $t^i$ after closing counts precisely the
+ordinary partitions into $i+1$ components with multiplicity.
 
-Also claimed, no direct top-500 rank pinned yet: odd-zeta algebraic independence,
-four exponentials, finite-order Hecke / Artin L zeros.
+For index $k\ge2$ construct a rooted pair of order $f(k)$ whose difference
+starts at degree $k-1$ in $t$. In this first nonzero coefficient let $R$
+be the largest root size. Among terms with root size $R$, take the largest
+detached monomial in lexicographic order of exponents, largest sizes first.
+It has coefficient $+1$. Write $M$ for the largest detached size anywhere
+in the first coefficient.
 
-## Why this matters to Sven's lanes
+Brackets list root children, $L=[]$ and $P=[L]$. The seeds are
 
-- **abc (#7) certified ⇒ Erdős 936 quartet unconditional** modulo imported abc
-  dependency (Tier0 `AbcAt (1/2)` discharged). Certified reduction, not novel abc.
-- **ERH (#9) certified ⇒ RH/GRH hypotheses discharged in principle** for
-  explicit-formula / 820 / 855 lanes; analytic glue still owed. 462 RH lane already taken.
-- Schanuel / Bombieri–Lang / Vojta / Zilber–Pink: definition/mechanism donors.
+| $k$ | first | second | $f$ | $R$ | $M$ | leading detached sizes |
+|---|---|---|---:|---:|---:|---|
+| 2 | $[L,L]$ | $[P]$ | 3 | 2 | 2 | 1 |
+| 3 | $[L,L,[P]]$ | $[P,[L,L]]$ | 6 | 2 | 3 | 1,3 |
+| 4 | $[[L,L,L,L],[P,P]]$ | $[[L,L,P],[L,L,P]]$ | 11 | 6 | 5 | 1,1,3 |
 
-## Kill protocol (per rank)
+These finite entries follow by enumerating subsets of at most $k-1$ edges
+as in check.py. For index 3 the entire first difference is
+$x_3(zx_1-x_2)$. At index 4 the root-size-six part is
+$z^5(x_1^2x_3-x_1x_2^2)$.
 
-1. Pin exact ProofAtlas statement + OpenAI Comparator statement; diff quantifiers.
-2. Exact-head build of the named solution module.
-3. Comparator run; `#print axioms` ⊆ {propext, Classical.choice, Quot.sound}.
-4. Independent kernel replay; license/attribution check before any import.
-5. Only then flip `CLAIM → KILLED` in `data/kills.csv` with commit + evidence links.
+## The coefficient that survives closing
 
-See `docs/ALIGNMENT.md` and `data/kills.csv`.
+Use indices $i=\lfloor k/2\rfloor,j=k-i$ for $k\ge4$.
+Let $a,b$ and $c,d'$ denote the two pairs of polynomials, with first
+differences $U,V$ (coefficients only). Put $h=f(i)+f(j)-1$.
 
-## Juiciest subfolders
+**Claim.** $H(UV)$ has a lexicographically largest monomial with coefficient
+$+1$. Its parts are the two leading detached lists together with
+$R_i+R_j-1$.
 
-20 Lean-formalization targets in [`problems/`](problems/README.md): Tier S claim-kills (#7 #9 #22 #45 #51 #69 #129), Tier A top ranks, Tier B Sven lanes. Index: `data/juiciest.csv`; checker: `scripts/check_500.py`; elementary Lean statement core: `problems/lean/ElementaryStatements.lean` (core-only v4.36.0 exit 0, standard axioms; statements OPEN).
+Indeed if $R_i+R_j-1>\max(M_i,M_j)$ this new largest part forces
+both maximal roots. Lexicographic order is multiplicative, so the two
+leading coefficients multiply. For $k=4$ the inequality holds. For
+$k=5,6$ first factor out the fixed $x_3$ from each index-3 input.
+All remaining detached sizes are at most two, below the new part three.
+For $k=7$ the new part is seven, exceeding five. For larger $k$ both
+indices are at least four and satisfy $R>M$ by the induction below.
 
-## Atlas 460 · Heilbronn triangles
+## Two ways to join the same halves
 
-[Eleven points in the unit square](novel/460-heilbronn-11/) has Lean proofs of Goldberg’s
-attained 1/27 minimum and local uniqueness, plus a separate integer search over
-neighborhoods of a 13 × 19 grid. Global optimality remains open here.
+Compare $ac\mid bd'$ with $ad'\mid bc$. Each half identifies roots.
+For the rooted step attach both halves to a fresh root by two edges.
+A child contributes $J(p)=zp+tH(p)$ according as its edge stays or goes.
+For the ordinary step join the halves directly by one edge.
 
-## Atlas 320 · Projective planes
+Here is the cancellation in detail. For bilinear $B$ the expression
+$B(ac,bd')-B(ad',bc)$ is linear in each of the four inputs and vanishes
+when $c=d'$, and also when $a=b$ if $B$ is symmetric. Thus for symmetric
+$B$ replace $a,c$ by $a-b,c-d'$ without changing it. Both edges kept
+cancel identically by commutativity. In the rooted step one edge deleted
+uses $B(p,q)=z(pH(q)+qH(p))$ and two use $H(p)H(q)$, with factors
+$t,t^2$ respectively. Hence nothing survives before grade $k-1$.
+At that grade only the one-edge term contributes, with $a,c$ replaced by
+$U,V$ and $b,d'$ by $b_0=z^{f(i)-1},d_0=z^{f(j)-1}$. This gives
+$$
+z^h H(UV)+z UV x_h
+-z U d_0 H(b_0 V)-z b_0 V H(U d_0).
+$$
+Only the first summand reaches root size $h+1$, since each of $U,V$
+has positive detached mass. All detached sizes are at most $h$.
+This proves the invariant with $R=h+1>M$ for $k\ge5$ using the claim.
+The same computation works for the fresh-root join at $k=4$, used only
+for padding. Root degrees of inputs are at most three, so a half-root
+has degree at most seven after joining. Seed internal degrees are at most five.
 
-[The ternary obstruction](novel/320-plane12/) excludes an incidence class of
-degree-three maximal arcs in order 12. Lean checks the secant argument and
-a weighted class-cover obstruction. The general existence question remains open.
+For the direct bridge, keeping it contributes $H(zabcd')$ on both sides.
+Deleting it uses $tH(p)H(q)$. At grade $k-1$ the difference is
+$$
+x_h H(UV)-H(Ud_0)H(b_0V).
+$$
+The second product has no part $h$ since both factors have detached mass
+before closing and each comes from a half of order $h$. Hence the part
+$h$ together with the claimed list has difference $+1$.
 
-## Atlas 476 · Rota’s basis conjecture
+This proves the threshold case $N(m)=2h$. For $n=2h+1+\ell$ with
+$\ell\ge0$, use the fresh root and attach a path adding $\ell$ vertices.
+Any deletion in the path leaves a lower grade on the rooted pair and
+cancels. With the path intact, closing gives a unique largest possible
+part $h+1+\ell$ from the maximal root, larger than every detached part.
+The same list with that part has difference $+1$.
 
-[Rank-six completion](novel/476-rota-six/) classifies failures on six
-two-block boards and proves a local repair theorem in Lean. Under the
-stated independence tests, three rows stay fixed and at most one swap
-in a specified fourth row suffices. The general conjecture remains open.
+## Counting
 
-[Rank-three direct sums](novel/476-direct-sums/) gives twelve transversal
-partitions with no common block for a sum of two rank-three matroids.
-The general construction works for any positive number of rank-three summands.
+For $k\ge5$, $f(k)=2f(i)+2f(j)-1$ and $N(k-2)=f(k)-1$.
+The latter also holds at four by direct count. Thus $g=3f-1$ satisfies
+$g(k)=2g(i)+2g(j)$ with initial values $8,17,32$.
+Linearly interpolate these values on $[2,4]$ and dilate the argument by
+$d$ and the values by $d^2$. This gives exactly the two formulas above.
+Indeed for $d\ge2$ the two children lie in the same closed linear interval
+at scale $d/2$ since the breakpoints are integers and the children round
+$k/2$ down and up. Their average value equals the interpolant at $k/2$,
+and multiplying by four proves the recurrence. The endpoint values agree.
 
-[Rank-six vector bases](novel/476-three-marks/) proves Rota in Lean
-over fields of characteristic other than two and three. The
-characteristic-five case uses sixteen signed counts certified on 127
-nonterminal states. Over **every** field the proof also covers four
-bases adapted to one complete flag and two arbitrary bases, placed
-one at a time. The unrestricted cases in characteristics two and
-three remain open here. The general matroid conjecture remains open.
+Dividing by $3k^2$, the two expressions are $3u-10u^2/3$ and
+$5u-28u^2/3$ for $u=d/k$. Completing squares bounds these by $27/40$
+and $75/112$ respectively. Finally the proposed minimum plus two is
+$6\cdot2^{m/2}$ for even $m$ and $9\cdot2^{(m-1)/2}$ for odd $m$.
+It exceeds $27(m+2)^2/40+4/3$ at five and six and doubles every two
+steps, while the latter grows by a factor less than two for $m\ge5$.
 
-## Atlas 15, 17, 43, 86, 391, 428 and 464 · Prime patterns
+## Replay
 
-[Prime windows and prescribed gaps](novel/015-prime-patterns/) proves
-the exact cost of adding offsets with specified residue counts and the
-sharp packing bound for translates of a 447-point admissible tuple.
-The qualitative prime tuple conjecture is equivalent to a uniform
-condition allowing a small fraction of failed primality tests.
-[Interval capacities](novel/015-prime-patterns/FRONTIER.md) gives an
-exact deletion theorem and a 12,173-point pattern with a surplus of 229.
-All seven ranked questions remain open here.
+Run `python3 check.py` with assertions enabled. The independent tree recursion
+tracks each child edge kept and deleted and checks total counts against
+binomial coefficients. It tests complete ordinary decks through the first
+unequal grade for budgets 2–8, plus 1, 2 and 5 added vertices at budgets
+2–6, and arithmetic through 4096.
 
-[Short prime packings](novel/391-prime-packing/) reduces the qualitative
-prime tuple conjecture to approximate hits on one sequence of short
-admissible sets. The same sequence works for every target set of
-natural numbers. The finite surplus fraction rises to
-1,018/43,725. A fixed 1/43 tolerance in these intervals would force
-arbitrarily many disjoint violations of #391 by at least two primes.
-That tolerance is an open hypothesis.
+## Lean verification and registration files
 
-## License
+[Challenge.lean](Challenge.lean) puts the statement definitions first.
+[Solution.lean](Solution.lean) proves the result from Lean core. The formal
+representation uses the inductive presentation of ordinary trees by joining
+roots and adding edges. Each deleted edge is represented by one Boolean.
+See [AUDIT.md](AUDIT.md) for the dictionary, earlier results, priority caveats
+and the limits of the representation.
 
-Original contributions to this repository are licensed under the [Apache License, Version 2.0](LICENSE), unless otherwise indicated. Existing third-party material retains its own license and attribution. See individual source headers and project directories for specific notices.
+* `UnitGap.uniform_refutation` supplies a smaller pair at every budget from five.
+* `UnitGap.unit_coefficient` gives the threshold formula, quadratic inequality
+  and a pair at every order above or equal to the threshold.
+* `UnitGap.once` checks that every mask occurs with multiplicity one.
+
+From this directory run `bash verify.sh`, then `lake comparator` on a Linux
+host with bubblewrap. The optional Python replay uses only the standard
+library. The metadata and Comparator configuration are for review.
+Registration and publication require separate decisions.
