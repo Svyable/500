@@ -1,0 +1,35 @@
+name: Two-sided integer pile deficits
+on:
+  push:
+    branches: [research/coin-two-sided-deficits]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      LEAN_NUM_THREADS: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Setup Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile and inspect exact endpoint
+        run: |
+          set -euo pipefail
+          lean --version
+          lake exe cache get $(awk '/^public import Mathlib/ {print $3}' Development.lean)
+          lake build Development
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b' TwoSided.lean
+          lake env lean -DwarningAsError=true -o TwoSided.olean TwoSided.lean | tee audit-two-sided.log
+          grep -F "'Piles.game_two_sided' depends on axioms:" audit-two-sided.log
+          grep -F "'Piles.short_two_sided' depends on axioms:" audit-two-sided.log
+          ! grep -E 'depends on axioms:.*(sorryAx|nativeDecide|ofReduceBool)' audit-two-sided.log
+          LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)" leanchecker --fresh TwoSided
