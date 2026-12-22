@@ -182,13 +182,12 @@ theorem classify {q : ℕ} (hq : 5 ≤ q) (f : Fin (q+2) → Cell) (g : Fin (q+2
       intro eq
       subst b
       simp [s] at le
-      <;> omega
+      omega
     refine ⟨a,b,ab,?_,fun i j l _ => h i j l⟩
     apply (Fintype.bijective_iff_injective_and_card _).mpr
     refine ⟨hi,?_⟩
     rw [Fintype.card_coe,Fintype.card_fin,card_erase_of_mem (by simp [Ne.symm ab])]
     simp
-    <;> omega
   · rintro ⟨a,b,_,bij,test⟩ i j l u e
     by_cases d : i = a ∨ i = b
     · exact test i j l d u e
