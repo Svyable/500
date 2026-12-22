@@ -1,0 +1,59 @@
+version: "v0.4"
+project:
+  name: "Four inequivalent fully sensitive Boolean quartics with 27 top terms"
+  description: >-
+    On the nine-bit cube, four Boolean functions of real multilinear degree
+    at most four vanish at the origin, equal one at every singleton, and
+    have exactly 27 nonzero fourth mixed differences. Their numbers of
+    inputs of sensitivity one are 29, 30, 33 and 72. The count is invariant
+    under bijections that transport sensitive coordinate flips. Three
+    witnesses have Hamming weight 224 and the fourth has weight 288.
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  license: "Apache-2.0"
+classification:
+  arxiv: ["cs.CC", "math.CO"]
+  msc2020: ["68Q17", "05D05"]
+sources:
+  - title: "Four explicit 27-term examples"
+    location: "https://github.com/Svyable/500/blob/df35cd246da2db8fc28ca99e9e7c15f1cc09db0b/research/four-bias/FourProfiles.lean"
+    type: other
+    relationship: adapts
+    note: "Standalone version of this repository's Lean argument. No priority claim."
+  - title: "The degree–sensitivity exponent"
+    location: "https://teorth.github.io/optimizationproblems/constants/37a.html"
+    relationship: background
+    note: "The nine-bit composed NAE construction and degree-four sensitivity ceiling are prior work."
+status:
+  scope: >-
+    Four witnesses and the invariance lemma. No minimality, exhaustion or
+    general sensitivity exponent claim is included.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+automation:
+  methods:
+    - method: agent
+      framework: "Codex"
+      models: ["OpenAI GPT-6"]
+      tool_setup: >-
+        The maintainer requested research on quartic support. Codex developed
+        the argument, search, Lean code and documentation. C++ and Python
+        including OR-Tools CP-SAT found the tables. Lean rechecks every output
+        and coefficient certificate by kernel reduction.
+  spend_usd: "not tracked"
+review:
+  status: self-assessed
+  reviewers: []
+  notes: "Agent inspection and automated testing. No independent human review claimed."
+alignment:
+  namespace: FourBias
+  statements:
+    - source: "Existence of four functions with the stated support, weights and counts"
+      lean: FourBias.fourProfiles
+      module: Solution
+      status: proved
+    - source: "Invariance of the one-sensitive count under transport of sensitive flips"
+      lean: FourBias.ones9_invariant
+      module: Solution
+      status: proved

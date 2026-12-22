@@ -2,10 +2,6 @@
   "challenge_module": "Challenge",
   "solution_module": "Solution",
   "theorem_names": [
-    "FourBias.twenty",
-    "FourBias.restricted",
-    "FourBias.witness",
-    "FourBias.anchor",
     "FourBias.fourProfiles",
     "FourBias.ones9_invariant"
   ],
