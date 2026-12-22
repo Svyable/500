@@ -1,0 +1,29 @@
+name: Scaled one-tilt square packing
+on:
+  push:
+    branches: [palomar/scaled-square-tilt]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install pinned Lean and cached imports
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          sudo apt-get update -qq
+          sudo apt-get install -y bubblewrap
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.elan/bin:$PATH"
+          lean --version | grep -F 'version 4.36.0'
+          lake exe cache get $(awk '/^public import Mathlib/ {print $3}' Solution.lean)
+      - name: Build, audit and run Comparator
+        run: lake env bash verify.sh

@@ -1,0 +1,45 @@
+version: "v0.4"
+project:
+  name: "Exact square packing with one square of a different size and angle"
+  description: "Sharp fixed-angle and free-angle packing optima with k squared aligned unit squares and one additional square of prescribed side length."
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  license: "Apache-2.0"
+classification:
+  arxiv: ["math.MG", "math.CO"]
+  msc2020: ["52C15"]
+sources:
+  - title: "Angle-resolved single-tilt square packing"
+    id: "https://github.com/Svyable/500/tree/afae665fca5c633a195ebf190eb8d517c8380a12/novel/square-packing-one-tilt"
+    type: "other"
+    relationship: "adapts"
+    note: "Earlier unit-side theorem; the present result also treats a varying positive side length."
+  - title: "Packing 11 unit squares in a square"
+    id: "https://www.proofatlas.ai/collaboration/packing-11-unit-squares/"
+    type: "web"
+    relationship: "background"
+    note: "The unrestricted problem is not claimed."
+automation:
+  methods:
+    - method: "agent"
+      models: ["ChatGPT"]
+      tool_setup: "Lean 4.36, Mathlib and GitHub Actions"
+      notes: "AI assisted with the mathematical argument, formalization and tests under maintainer direction."
+review:
+  status: "self-assessed"
+  notes: "No independent human review or priority certification."
+alignment:
+  namespace: "ScaledTilt"
+  statements:
+    - source: "Truncated lower bound at every positive side length"
+      lean: "ScaledTilt.lower_truncated"
+      module: "Challenge"
+      status: "proved"
+    - source: "Exact optimum at a prescribed angle for b at most cos θ plus sin θ"
+      lean: "ScaledTilt.optimum"
+      module: "Challenge"
+      status: "proved"
+    - source: "Exact free-angle optimum for b at most the square root of two"
+      lean: "ScaledTilt.optimum_free"
+      module: "Challenge"
+      status: "proved"
