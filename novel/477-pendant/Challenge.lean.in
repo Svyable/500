@@ -1,0 +1,13 @@
+import Spec
+namespace PendantGraph
+open SimpleGraph
+variable {V : Type} {m n : ℕ}
+theorem ordered (G : SimpleGraph V) (h : G.IsTree) (s : Label n ≃ V)
+    (hs : Earlier G s) (hm : 6*(n*n) ≤ m) :
+    ∃ (H : SimpleGraph (Label m)) (j : V ↪ Label m),
+      Graceful H ∧ Shape G (s 0) H j ∧ StrictMono (j ∘ s) ∧ Swaps H := @HOLE@
+theorem complete [Fintype V] (G : SimpleGraph V) (h : G.IsTree) (r : V)
+    (hm : 6*((Fintype.card V - 1)*(Fintype.card V - 1)) ≤ m) :
+    ∃ (H : SimpleGraph (Label m)) (j : V ↪ Label m),
+      Graceful H ∧ Shape G r H j ∧ Swaps H := @HOLE@
+end PendantGraph

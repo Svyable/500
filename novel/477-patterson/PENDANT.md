@@ -46,12 +46,12 @@ required, attained by the construction. This does not optimize m.
 
 ## Scope and replay
 
+The [SimpleGraph proof](../477-pendant/README.md) now derives this result for arbitrary finite trees.
+
 The Lean model uses integer labels as vertices and one parent edge
 per positive vertex. Rank descent gives a tree, and the weight involution
 on 1 through m gives a permutation. Arms records the distinct leaves,
-distinct middles, and exhaustion of outside nonspokes. The translation
-from an abstract tree to an ordered parent array is written above.
-There is no Mathlib SimpleGraph adapter here.
+distinct middles, and exhaustion of outside nonspokes.
 
 This is a restricted extension theorem for Atlas 477, not a proof of the
 graceful tree conjecture on the original tree. For unrestricted embedding
