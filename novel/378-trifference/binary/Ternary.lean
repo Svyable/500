@@ -173,10 +173,9 @@ theorem classify {q : ℕ} (hq : 5 ≤ q) (f : Fin (q+2) → Cell) (g : Fin (q+2
     let s := (univ.erase a).erase b
     have hi : Function.Injective (fun i : ↥s => g i.val) := by
       intro i j e
-      have u := i.property
-      have v := j.property
-      simp [s] at u v
-      exact Subtype.ext (t _ _ u.1 u.2 v.1 v.2 e)
+      have u := mem_erase.mp i.property
+      have v := mem_erase.mp j.property
+      exact Subtype.ext (t _ _ (mem_erase.mp u.2).1 u.1 (mem_erase.mp v.2).1 v.1 e)
     have le := Fintype.card_le_of_injective _ hi
     rw [Fintype.card_coe,Fintype.card_fin] at le
     have ab : a ≠ b := by
