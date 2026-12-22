@@ -1,122 +1,48 @@
-# 500 — ProofAtlas Top 500 kill board
+# Erdős 709 beyond three sevenths
 
-Alignment repo for the [ProofAtlas Top 500 Open Math Problems](https://www.proofatlas.ai/open-problems/)
-(LLM-assessed importance ranking; edition ranks fixed) against live proof claims,
-starting with the OpenAI `openai/math` Dec 12, 2026 batch (docs 382–384, commit `0a7d702`).
+For any n distinct integers at least 2 with maximum M, assign each a distinct multiple in the interval (start, start + LkM], for every natural start. The end is included. No density, coprimality or spacing restriction is imposed.
 
-**Label discipline:** every *external* entry is `CLAIM` until exact-head build +
-Comparator + standard-axiom audit + kernel replay pass. A claim that would kill
-a rank is not a kill until certified. Merged in-repo results carry their own
-exact labels (below and in each folder); `PURE` is used only where stated, with
-donor/prior-art credit, and a certified sub-result is not a kill of its parent
-rank unless the statements match exactly.
+| Declaration in Solution.lean | Sufficient condition | L |
+| --- | --- | --- |
+| Erdos709.five_twelfths | n⁵ ≤ k¹² | 11 |
+| Erdos709.seventeen_forty_firsts | n¹⁷ ≤ k⁴¹ | 121 |
+| Erdos709.vertical_limit | nᵃ ≤ kᵇ, b > 0, b² < a² + 2ab | one positive constant for each a,b |
 
-## Certified in-repo results (exact labels)
+In particular 5/12 and 17/41 are both below 3/7. The last theorem gives every rational exponent above √2−1. The power inequalities avoid rounding conventions. Take k equal to the ceiling of the corresponding power of n. The theorem includes zero, where an input with its maximum as a member is impossible. The constant in the general theorem can be very large. The endpoint and the optimal order remain open here.
 
-- **Atlas #426 / v36 #404 · Coven–Meyerowitz T2:** `PURE` as *verified
-  transport* ([novel/426-coven-meyerowitz/](novel/426-coven-meyerowitz/),
-  PRs #138/#167) — donor mathematics and priority are Jitendra Prajapati's;
-  no new proof-priority claim. The least-period classification is in
-  [novel/426-period-spectrum/](novel/426-period-spectrum/).
-- **Erdős–Kleitman `e(13,4) = 7936`:** candidate-novel exact value,
-  unconditional Lean (`E13.e13`, zero sorry/native_decide, standard axioms;
-  [novel/e13-4-kleitman/](novel/e13-4-kleitman/)). `e(14,4) = 15992` is a
-  Lean formalization of the classical Frankl–Kupavskii value, not a new
-  exact value ([novel/e14-4-kleitman/](novel/e14-4-kleitman/)).
-- **Atlas #476 · Rota rank six (vector case):** Lean proof over fields of
-  characteristic other than two and three, including characteristic five
-  ([novel/476-three-marks/](novel/476-three-marks/)); unrestricted
-  characteristics two and three and the general matroid conjecture remain
-  open here.
+## The proof
 
-## OpenAI Dec 12 batch → ProofAtlas ranks it would kill if certified
+Write SD(S,p,q) when a family of integer lines P+tx with distinct slopes x and at most N values at every t in S has size G satisfying Gᵖ ≤ Nᑫ. Two positions give (p,q)=(1,2).
 
-| Rank | ProofAtlas problem | OpenAI family | Status |
-|---:|---|---|---|
-| 7 | abc Conjecture (Masser–Oesterlé) | 383 Diophantine: effective abc | CLAIM, statement-faithful, not independently replayed |
-| 9 | Extended RH for Dedekind zeta functions | 384 Extended RH | CLAIM; ProofAtlas status stale (Oct partial) |
-| 22 | Schanuel's conjecture | 382 Arithmetic tensor geometry | CLAIM (complex + p-adic) |
-| 45 | Bombieri–Lang, varieties of general type | 383 strong Bombieri–Lang | CLAIM |
-| 51 | Vojta's main height conjecture | 383 effective Vojta | CLAIM |
-| 69 | Zilber–Pink unlikely intersections | 383 effective mixed Zilber–Pink | CLAIM |
-| 74 | Mumford–Tate for abelian varieties | 382 manuscript only | NOT in Lean scope — do not count |
-| 129 | Leopoldt's conjecture | 382 Leopoldt / Gross–Kuz'min | CLAIM |
+**Pair at a common position.** Translate the time origin to d. There are V ≥ G²/N ordered pairs of lines with a common intercept P. Group the pairs by z = P + Bx + Cy. Each group has size m ≤ N because the second line's value at C determines x and hence the first line, then y. Likewise the first slope alone identifies a pair inside a group.
 
-Also claimed, no direct top-500 rank pinned yet: odd-zeta algebraic independence,
-four exponentials, finite-order Hecke / Artin L zeros.
+**Charge the group projections.** For each old position t take i=A+t and find j with iC=(i−B)j. Then
 
-## Why this matters to Sven's lanes
+    i z = B(P + ix) + (i−B)(P + jy).
 
-- **abc (#7) certified ⇒ Erdős 936 quartet unconditional** modulo imported abc
-  dependency (Tier0 `AbcAt (1/2)` discharged). Certified reduction, not novel abc.
-- **ERH (#9) certified ⇒ RH/GRH hypotheses discharged in principle** for
-  explicit-formula / 820 / 855 lanes; analytic glue still owed. 462 RH lane already taken.
-- Schanuel / Bombieri–Lang / Vojta / Zilber–Pink: definition/mechanism donors.
+As i is nonzero, these two entries determine the group. Across all groups, the sum of the numbers of distinct first entries at i is at most N². Sum over t and average by group size. Some nonempty group has at most R distinct first entries at every i with VR ≤ m |S| N². This counts full groups directly. Apply SD to its first lines after translation by A. From mᵖ ≤ Rᑫ and m ≤ N one gets
 
-## Kill protocol (per rank)
+    Vᑫ ≤ |S|ᑫ N^(3q−p),     G^(2q) ≤ |S|ᑫ N^(4q−p).
 
-1. Pin exact ProofAtlas statement + OpenAI Comparator statement; diff quantifiers.
-2. Exact-head build of the named solution module.
-3. Comparator run; `#print axioms` ⊆ {propext, Classical.choice, Quot.sound}.
-4. Independent kernel replay; license/attribution check before any import.
-5. Only then flip `CLAIM → KILLED` in `data/kills.csv` with commit + evidence links.
+**Remove the constant.** Take tensor powers of the family. Encode pairs of integer lines using a base larger than the spread of the first set of slopes. No two encoded slopes coincide and projection counts multiply at most. A fixed constant cannot survive arbitrary powers. Thus (p,q) advances to (2q,4q−p) exactly.
 
-See `docs/ALIGNMENT.md` and `data/kills.csv`.
+**Choose integer positions.** The tuples (A,B,C,d) = (−3,−1,−2,4), (6,4,3,0), (−14,−10,6,54) give spans of 5, 11 and 121 positions. Patterns709.lean checks the complete sets. For arbitrary iteration take A=2, B=1, d=0, C=L! when all old positions are in [0,L). The partner j=C+C/(t+1) is integral. With r=q−p the new pair is (r+q,r+3q). Starting at (1,2), the defect r²+2rq−q² doubles each round while q at least doubles. The rational comparison is proved by integer arithmetic.
 
-## Juiciest subfolders
+**Match.** For a subfamily of s divisors, take the first L multiples of each after the start. These are lines with distinct steps. The union of multiples in one block of length LM therefore has size U with s^(q−r) ≤ Uᑫ. If nʳ ≤ kᑫ then s ≤ kU. Add the counts from k disjoint blocks and apply Hall. This proves the [FC Works formulation](https://github.com/google-deepmind/formal-conjectures/blob/41fb62036c6ef73383f2ab65df0fb7d22b9bf81e/FormalConjectures/ErdosProblems/709.lean) with definitions restated in Hall709.lean.
 
-20 Lean-formalization targets in [`problems/`](problems/README.md): Tier S claim-kills (#7 #9 #22 #45 #51 #69 #129), Tier A top ranks, Tier B Sven lanes. Index: `data/juiciest.csv`; checker: `scripts/check_500.py`; elementary Lean statement core: `problems/lean/ElementaryStatements.lean` (core-only v4.36.0 exit 0, standard axioms; statements OPEN).
+## Credit and scope
 
-## Atlas 460 · Heilbronn triangles
+This is a source-based result. [Katz and Tao, section 3](https://arxiv.org/pdf/math/0102135) supply the vertical iteration. Their more sophisticated corner iteration in section 4 has a better limiting exponent. Clearing rational denominators, translating into a finite interval of integer positions and using the same Hall transfer makes stronger asymptotic estimates plausible from that work. No record exponent or first discovery is claimed. The explicit integer patterns, exact finite counting implementation and end-to-end arbitrary-set Lean transfer are the focus.
 
-[Eleven points in the unit square](novel/460-heilbronn-11/) has Lean proofs of Goldberg’s
-attained 1/27 minimum and local uniqueness, plus a separate integer search over
-neighborhoods of a 13 × 19 grid. Global optimality remains open here.
+[Star Fleet Math](https://www.starfleetmath.com/) reports the 7-block three-sevenths argument. The counting and Hall code adapt [#213](https://github.com/Svyable/500/pull/213) and [#326](https://github.com/Svyable/500/pull/326). [The initial segment problem](https://arxiv.org/abs/2607.26450) and [conditional cube-root estimates](https://aixiv.online/abs/2612.00861) have different hypotheses. This package does not settle [Erdős 709](https://www.erdosproblems.com/709).
 
-## Atlas 320 · Projective planes
+## Reproduction
 
-[The ternary obstruction](novel/320-plane12/) excludes an incidence class of
-degree-three maximal arcs in order 12. Lean checks the secant argument and
-a weighted class-cover obstruction. The general existence question remains open.
+Lean 4.35.0, mathlib 56a005855ea17e0b0958f73ec801ae140b0a1679. Run the following in this project directory with elan and Python 3 installed.
 
-## Atlas 476 · Rota’s basis conjecture
+    lake exe cache get
+    bash check.sh
 
-[Rank-six completion](novel/476-rota-six/) classifies failures on six
-two-block boards and proves a local repair theorem in Lean. Under the
-stated independence tests, three rows stay fixed and at most one swap
-in a specified fourth row suffices. The general conjecture remains open.
+The script builds the modular proof and the fully proved, Mathlib-only Challenge generated by flatten.py. Check the three public statements and Works directly. Both proofs use the same argument. The comparison checks export agreement and kernel acceptance, with no claim of independent mathematical derivation. The negative control changes C=3 to C=2 in the second pattern. The finite check must fail. The publication verifier and registry decision remain separate. Use the standalone snapshot for Palomar because other files in the full atlas predate the module requirement.
 
-[Rank-three direct sums](novel/476-direct-sums/) gives twelve transversal
-partitions with no common block for a sum of two rank-three matroids.
-The general construction works for any positive number of rank-three summands.
-
-[Rank-six vector bases](novel/476-three-marks/) proves Rota in Lean
-over fields of characteristic other than two and three. The
-characteristic-five case uses sixteen signed counts certified on 127
-nonterminal states. Over **every** field the proof also covers four
-bases adapted to one complete flag and two arbitrary bases, placed
-one at a time. The unrestricted cases in characteristics two and
-three remain open here. The general matroid conjecture remains open.
-
-## Atlas 15, 17, 43, 86, 391, 428 and 464 · Prime patterns
-
-[Prime windows and prescribed gaps](novel/015-prime-patterns/) proves
-the exact cost of adding offsets with specified residue counts and the
-sharp packing bound for translates of a 447-point admissible tuple.
-The qualitative prime tuple conjecture is equivalent to a uniform
-condition allowing a small fraction of failed primality tests.
-[Interval capacities](novel/015-prime-patterns/FRONTIER.md) gives an
-exact deletion theorem and a 12,173-point pattern with a surplus of 229.
-All seven ranked questions remain open here.
-
-[Short prime packings](novel/391-prime-packing/) reduces the qualitative
-prime tuple conjecture to approximate hits on one sequence of short
-admissible sets. The same sequence works for every target set of
-natural numbers. The finite surplus fraction rises to
-1,018/43,725. A fixed 1/43 tolerance in these intervals would force
-arbitrarily many disjoint violations of #391 by at least two primes.
-That tolerance is an open hypothesis.
-
-## License
-
-Original contributions to this repository are licensed under the [Apache License, Version 2.0](LICENSE), unless otherwise indicated. Existing third-party material retains its own license and attribution. See individual source headers and project directories for specific notices.
+Sven Hardy Benson set the goal. OpenAI Codex performed research, pattern search, Lean implementation, machine checks and drafting. No independent human review claimed. Apache-2.0.
