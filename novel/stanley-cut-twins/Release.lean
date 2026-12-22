@@ -251,8 +251,7 @@ private theorem interpolate (N : Nat) (hn : 2 ≤ N) :
     · obtain ⟨j,rfl⟩ := power
       refine ⟨_,_,exchange (initial j),by have := depth_formula j; omega,?_,Or.inr ⟨j,rfl⟩⟩
       have e : 4^j = 2^j * 2^j := Nat.mul_pow 2 2 j
-      rw [Nat.pow_succ, e]
-      simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]
+      rw [Nat.pow_succ, e, Nat.mul_mul_mul_comm (2^j) 2 (2^j) 2]
       omega
     by_cases small : N < 4
     · have : N = 3 := by
@@ -314,6 +313,11 @@ theorem all_ge_thirteen (m : Nat) (hm : 13 ≤ m) :
   refine ⟨v-1,by omega,?_⟩
   exact realize p (by omega) (by omega)
 
+#print axioms fifteen
+#print axioms sixteen
+#print axioms eighteen
+#print axioms interpolated
+#print axioms all_ge_thirteen
 #print axioms factor_gap_three
 #print axioms factor_gap
 #print axioms thirty_small
