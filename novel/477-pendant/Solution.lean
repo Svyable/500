@@ -77,6 +77,14 @@ private theorem hostGraph (h : Host m u) : Graceful (graph h) ∧ Swaps (graph h
   let i : Fin m := ⟨weight u z-1,by omega⟩
   exact ⟨i,by rw [show i.succ.val = weight u z by simp [i];omega,e]⟩
 
+/-- The rank and involution certificate already implies ordinary gracefulness. -/
+theorem Swaps.graceful {H : SimpleGraph (Label m)} (sw : Swaps H) : Graceful H := by
+  obtain ⟨u,r,z,e,d,w⟩ := sw
+  have host : Host m u := ⟨z,⟨r,d⟩,w⟩
+  have eq : H = graph host := by ext x y;exact e x y
+  rw [eq]
+  exact (hostGraph host).1
+
 private theorem sorted [Fintype V] (G : SimpleGraph V) (h : G.IsTree) (r : V)
     (hn : Fintype.card V = n+1) : ∃ s : Label n ≃ V, s 0 = r ∧ Earlier G s := by
   let b := (Fintype.equivFinOfCardEq hn).symm

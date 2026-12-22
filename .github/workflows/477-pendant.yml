@@ -1,11 +1,12 @@
 name: Atlas 477 pendant completion
 on:
   push:
-    branches: [research/477-pendant-completion, main]
-    paths: ['novel/477-pendant/**', 'novel/477-patterson/Pendant.lean', 'novel/477-patterson/check-pendant.sh', '.github/workflows/477-pendant.yml']
+    branches: [research/477-pendant-completion, research/477-cycle-barrier, main]
+    paths: ['novel/477-cycles/**', 'novel/477-pendant/**', 'novel/477-patterson/Pendant.lean', 'novel/477-patterson/check-pendant.sh', '.github/workflows/477-pendant.yml']
   pull_request:
     paths:
       - 'novel/477-pendant/**'
+      - 'novel/477-cycles/**'
       - 'novel/477-patterson/Pendant.lean'
       - 'novel/477-patterson/check-pendant.sh'
       - '.github/workflows/477-pendant.yml'

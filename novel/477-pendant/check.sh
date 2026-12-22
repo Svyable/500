@@ -16,6 +16,7 @@ git = "https://github.com/leanprover-community/mathlib4"
 rev = "56a005855ea17e0b0958f73ec801ae140b0a1679"
 LAKE
 lake update
-lake exe cache get Mathlib.Combinatorics.SimpleGraph.Acyclic Mathlib.Data.Fin.Tuple.Sort Mathlib.Order.Interval.Finset.Nat
+lake exe cache get Mathlib.Combinatorics.SimpleGraph.Acyclic Mathlib.Data.Fin.Tuple.Sort Mathlib.Order.Interval.Finset.Nat Mathlib.Tactic.Linarith Mathlib.Tactic.Ring
 export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
 bash "$src/replay.sh"
+bash "$src/../477-cycles/replay.sh"
