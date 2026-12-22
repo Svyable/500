@@ -51,8 +51,8 @@ noncomputable section
 /-- Green's Fourier transform on `ZMod M`, `f̂(r) = Σ_x f(x) ω^{rx}`
 with `ω = exp(2πi/M)` (Green §2 convention, no conjugation). -/
 def fhat {M : ℕ} (f : ZMod M → ℂ) (r : ZMod M) : ℂ :=
-  ∑ x : ZMod M, f x *
-    Complex.exp (2 * Real.pi * Complex.I / M) ^ (r.val * x.val)
+  ∑ x ∈ Finset.range M, f x *
+    Complex.exp (2 * Real.pi * Complex.I / M) ^ (r.val * x)
 
 /-- Low-frequency energy `E(X) = Σ_{0<|r|≤X} |f̂(r)|⁴` over integer
 representatives.  Distinct mod `2N+v` iff `2X < 2N+v`. -/
@@ -95,12 +95,12 @@ theorem lemma7_lipschitz {r : ℝ → ℝ} {K : ℝ} (hK : 0 ≤ K)
   -- Split the integral into panels `[n/M, (n+1)/M]`.
   have hsplit : (∫ x in (0 : ℝ)..1, r x)
       = ∑ n ∈ Finset.range M, ∫ x in (n / M : ℝ)..((n + 1) / M), r x := by
-    rw [← intervalIntegral.sum_integral_adjacent_intervals]
-    · congr 1
-      · simp
-      · field_simp
-    · intro i _
-      exact hr.intervalIntegrable _ _
+    have h := intervalIntegral.sum_integral_adjacent_intervals
+      (a := fun n : ℕ => (n : ℝ) / M) (n := M) (f := r)
+      (fun i _ => hr.intervalIntegrable _ _)
+    simp only [Nat.cast_zero, zero_div] at h
+    rw [div_self (ne_of_gt hM')] at h
+    exact h.symm
   have hpanel : ∀ n ∈ Finset.range M,
       |(∫ x in (n / M : ℝ)..((n + 1) / M), r x) - (1 / M) * r (n / M)|
         ≤ K / M ^ 2 := by
@@ -113,13 +113,14 @@ theorem lemma7_lipschitz {r : ℝ → ℝ} {K : ℝ} (hK : 0 ≤ K)
     have hconst : (∫ x in (n / M : ℝ)..((n + 1) / M), r (n / M))
         = (1 / M) * r (n / M) := by
       rw [intervalIntegral.integral_const]
-      simp [smul_eq_mul]
+      simp only [smul_eq_mul]
       field_simp
       ring
     rw [← hconst, ← intervalIntegral.integral_sub (hr.intervalIntegrable _ _)
       (intervalIntegrable_const)]
     calc |∫ x in (n / M : ℝ)..((n + 1) / M), (r x - r (n / M))|
         ≤ (K / M) * |((n + 1) / M : ℝ) - n / M| := by
+          rw [← Real.norm_eq_abs]
           apply intervalIntegral.norm_integral_le_of_norm_le_const
           intro x hx
           rw [Set.uIoc_of_le (by
@@ -146,9 +147,8 @@ theorem lemma7_lipschitz {r : ℝ → ℝ} {K : ℝ} (hK : 0 ≤ K)
             · have h2 : x ≤ ((n : ℝ) + 1) / M := by
                 have h := hx.2
                 push_cast at h ⊢; linarith
-              have : x - n / M ≤ 1 / M := by
-                rw [div_add' _ _ _ (ne_of_gt hM')] at h2
-                linarith
+              have h3 : ((n : ℝ) + 1) / M = n / M + 1 / M := by
+                field_simp
               linarith
           calc K * |x - n / M| ≤ K * (1 / M) :=
                 mul_le_mul_of_nonneg_left this hK
@@ -181,8 +181,9 @@ theorem lemma7_lipschitz {r : ℝ → ℝ} {K : ℝ} (hK : 0 ≤ K)
 /-- Boundary control: constant functions have zero Lemma 7 error. -/
 theorem lemma7_const (c : ℝ) {M : ℕ} (hM : 0 < M) :
     |(∫ _x in (0 : ℝ)..1, c) - (1 / M) * ∑ _n ∈ Finset.range M, c| = 0 := by
-  simp [intervalIntegral.integral_const, Finset.sum_const, Finset.card_range]
-  field_simp
+  have hM' : (M : ℝ) ≠ 0 := by exact_mod_cast hM.ne'
+  simp [intervalIntegral.integral_const, Finset.sum_const, Finset.card_range,
+    hM']
 
 /-! ## Lemma 9 core (Green p. 374): interval Fourier bound
 
@@ -198,14 +199,14 @@ Falsifier: `r=0` gives `Î(0)=v/4`, so `r≠0` is load-bearing. -/
 theorem geom_sum_norm_le {ζ : ℂ} (hζ1 : ‖ζ‖ = 1) (hζ : ζ ≠ 1) (u : ℕ) :
     ‖∑ x ∈ Finset.range u, ζ ^ x‖ ≤ 2 / ‖ζ - 1‖ := by
   have h : (ζ - 1) * ∑ x ∈ Finset.range u, ζ ^ x = ζ ^ u - 1 := by
-    rw [geom_sum_mul]; ring
+    rw [mul_comm, geom_sum_mul]
   have hpos : 0 < ‖ζ - 1‖ := by
     rw [norm_pos_iff, sub_ne_zero]; exact hζ
   rw [le_div_iff₀ hpos]
   calc ‖∑ x ∈ Finset.range u, ζ ^ x‖ * ‖ζ - 1‖
       = ‖ζ ^ u - 1‖ := by rw [← norm_mul, mul_comm, h]
     _ ≤ ‖ζ ^ u‖ + ‖(1 : ℂ)‖ := norm_sub_le _ _
-    _ = 2 := by simp [norm_pow, hζ1]
+    _ = 2 := by rw [norm_pow, hζ1]; norm_num
 
 /-- Jordan's inequality: `2θ/π ≤ sin θ` for `θ ∈ [0, π/2]`
 (Mathlib `Real.mul_le_sin`). -/
@@ -236,7 +237,9 @@ theorem lemma9_of_sin {ζ : ℂ} (hζ1 : ‖ζ‖ = 1) (hζ : ζ ≠ 1) (u : ℕ
   have h2 : 2 * (Real.pi * r / M) / Real.pi = 2 * r / M := by
     field_simp
   rw [h2] at hj
-  nlinarith [hj, hM, hr, hsinpos]
+  have hmul := mul_le_mul_of_nonneg_left hj hM.le
+  rw [mul_div_cancel₀ _ (ne_of_gt hM)] at hmul
+  nlinarith [hmul, hM, hr, hsinpos]
 
 /-! ## Lemma 10 derivation (Green p. 374)
 
@@ -251,7 +254,7 @@ theorem lemma10_of_bounds {H G I C N v r : ℝ}
     (h20 : H = (4 / v ^ 2) * G * I ^ 2)
     (hG : G ≤ C * N) (hI : I ≤ 3 * N / r) :
     H ≤ 36 * C * N ^ 3 / (v ^ 2 * r ^ 2) := by
-  rw [h20, div_le_iff₀ (by positivity)]
+  rw [h20, le_div_iff₀ (by positivity)]
   have hI2 : I ^ 2 ≤ (3 * N / r) ^ 2 :=
     pow_le_pow_left₀ hI0 hI 2
   have step : (4 / v ^ 2) * G * I ^ 2 * (v ^ 2 * r ^ 2)
@@ -271,7 +274,7 @@ theorem tail_inv_sq_le_sub {X Y : ℕ} (hX : 0 < X) (hXY : X ≤ Y) :
   induction Y, hXY using Nat.le_induction with
   | base => simp
   | succ Y hXY ih =>
-    rw [Finset.sum_Ioc_succ_top (by omega : X < Y + 1)]
+    rw [Finset.sum_Ioc_succ_top hXY]
     have hY : (0 : ℝ) < Y := by exact_mod_cast lt_of_lt_of_le hX hXY
     have hstep : (1 : ℝ) / (Y + 1) ^ 2 ≤ 1 / Y - 1 / (Y + 1) := by
       have e : (1 : ℝ) / Y - 1 / (Y + 1) = 1 / (Y * (Y + 1)) := by
@@ -303,8 +306,8 @@ theorem holder_four {ι : Type*} (s : Finset ι) {a b : ι → ℝ}
     (ha : ∀ i ∈ s, 0 ≤ a i) (hb : ∀ i ∈ s, 0 ≤ b i) :
     (∑ i ∈ s, a i * b i) ^ 4
       ≤ (∑ i ∈ s, a i ^ 4) * (∑ i ∈ s, b i ^ ((4 : ℝ) / 3)) ^ 3 := by
-  have hpq : Real.HolderConjugate 4 (4 / 3) := by
-    constructor <;> norm_num [Real.IsConjExponent]
+  have hpq : Real.HolderConjugate 4 (4 / 3) :=
+    ⟨by norm_num, by norm_num, by norm_num⟩
   have h := Real.inner_le_Lp_mul_Lq_of_nonneg (s := s) hpq ha hb
   have hA : 0 ≤ ∑ i ∈ s, a i ^ (4 : ℝ) :=
     Finset.sum_nonneg fun i hi => Real.rpow_nonneg (ha i hi) _
@@ -316,14 +319,11 @@ theorem holder_four {ι : Type*} (s : Finset ι) {a b : ι → ℝ}
   have e1 : ((∑ i ∈ s, a i ^ (4 : ℝ)) ^ ((1 : ℝ) / 4)) ^ 4
       = ∑ i ∈ s, a i ^ 4 := by
     rw [← Real.rpow_natCast _ 4, ← Real.rpow_mul hA]
-    norm_num
-    exact Finset.sum_congr rfl fun i _ => by
-      rw [← Real.rpow_natCast (a i) 4]
+    norm_num [Real.rpow_natCast]
   have e2 : ((∑ i ∈ s, b i ^ ((4 : ℝ) / 3)) ^ ((1 : ℝ) / (4 / 3))) ^ 4
       = (∑ i ∈ s, b i ^ ((4 : ℝ) / 3)) ^ 3 := by
     rw [← Real.rpow_natCast _ 4, ← Real.rpow_mul hB]
-    norm_num
-    rw [← Real.rpow_natCast _ 3]
+    norm_num [Real.rpow_natCast]
   calc (∑ i ∈ s, a i * b i) ^ 4
       ≤ ((∑ i ∈ s, a i ^ (4 : ℝ)) ^ ((1 : ℝ) / 4)
           * (∑ i ∈ s, b i ^ ((4 : ℝ) / 3)) ^ ((1 : ℝ) / (4 / 3))) ^ 4 := h4
@@ -347,7 +347,7 @@ theorem thm6_energy_step {ι : Type*} (s : Finset ι) {a b : ι → ℝ}
     refine le_trans (holder_four s ha hb) ?_
     exact mul_le_mul_of_nonneg_left
       (pow_le_pow_left₀ hB hSle 3) hA
-  rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
+  rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
   have : (2 * ∑ i ∈ s, a i ^ 4) * S ^ 3
       = 2 * ((∑ i ∈ s, a i ^ 4) * S ^ 3) := by ring
   rw [this]
