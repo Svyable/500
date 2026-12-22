@@ -116,7 +116,7 @@ theorem weighted_sub (lengths entropies costs : List Int)
 /-- Weak entropy, unfolded: weighted rank cost is paid by weighted
 coset entropy.  This is the exact inequality a matching/Kleitman
 dual certificate must supply stage by stage in aggregate. -/
-theorem weighted_cost_le_entropy_of_surplus_nonneg
+theorem cost_le_entropy_of_surplus
     (lengths entropies costs : List Int)
     (h : 0 ≤ surplus lengths entropies costs)
     (h1 : lengths.length = entropies.length)
@@ -169,7 +169,7 @@ theorem surplus_single_exact (l e : Int) :
   simp only [surplus, List.zipWith_cons_cons, List.zipWith_nil_right, weighted]; omega
 
 #print axioms surplus_nonneg_of_stagewise
-#print axioms weighted_cost_le_entropy_of_surplus_nonneg
+#print axioms cost_le_entropy_of_surplus
 #print axioms gainSum_le_potential_drop
 #print axioms surplus_single_unpaid
 #print axioms surplus_single_exact
