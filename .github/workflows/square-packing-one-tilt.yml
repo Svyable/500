@@ -1,0 +1,42 @@
+name: Angle-resolved single-tilt square packing
+on:
+  push:
+    branches: [research/square-packing-one-tilt]
+  pull_request:
+    paths:
+      - 'novel/square-packing-one-tilt/**'
+      - '.github/workflows/square-packing-one-tilt.yml'
+permissions:
+  contents: read
+jobs:
+  exact-angle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: novel/square-packing-one-tilt
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan.sh"
+          sh "$RUNNER_TEMP/elan.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile and independently replay the exact optima
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          lake update
+          lake exe cache get Mathlib.Basic.Real.Basic Mathlib.Data.Fintype.EquivFin Mathlib.Data.Fintype.Prod Mathlib.Tactic.Choose Mathlib.Tactic.Positivity Mathlib.Tactic.Linarith Mathlib.Tactic.LinearCombination Mathlib.Tactic.NormNum Mathlib.Tactic.Ring
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant)[[:space:]]' OneTilt.lean
+          lake env lean -DwarningAsError=true -o OneTilt.olean OneTilt.lean | tee audit.log
+          LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)" leanchecker --fresh OneTilt
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'OneTilt\.(\w+)' depends on axioms: \[([^\]]*)\]", open("audit.log").read())
+          assert len(rows) == 4 and {name for name, _ in rows} == {"lower", "attainment", "optimum", "optimum_free"}, rows
+          assert all({x.strip() for x in axioms.split(",") if x.strip()} <= {"propext", "Classical.choice", "Quot.sound"} for _, axioms in rows), rows
+          PY
