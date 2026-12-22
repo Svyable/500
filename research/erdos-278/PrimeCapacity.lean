@@ -23,8 +23,8 @@ theorem union_le_of_equal_sizes {ι X : Type*} [DecidableEq X]
 has a list of eligible congruence classes on the remaining coordinate. -/
 def slices {ι X Y : Type*} [DecidableEq X]
     (outer : Finset Y) (settled : Y → Bool) (live : Y → Finset ι)
-    (capacity : ℕ) (local : ι → Finset X) : ℕ :=
-  ∑ y ∈ outer, if settled y then capacity else ((live y).biUnion local).card
+    (capacity : ℕ) (cells : ι → Finset X) : ℕ :=
+  ∑ y ∈ outer, if settled y then capacity else ((live y).biUnion cells).card
 
 /-- Simultaneous nondecrease of all slice counts, without optimizing their
 overlaps separately. This is the finite coordinate replacement step. -/
@@ -38,7 +38,7 @@ theorem replace_coordinate {ι X Y : Type*} [DecidableEq X]
   apply Finset.sum_le_sum
   intro y hy
   cases h : settled y
-  · simpa only [h, Bool.false_eq_true, if_false] using
+  · simpa [h] using
       union_le_of_equal_sizes (live y) old separated (hs y hy) (hd y hy)
   · simp [h]
 
