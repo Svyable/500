@@ -39,9 +39,10 @@ jobs:
           if grep -En '\b(sorry|admit|native_decide|axiom)\b' Canonical.lean; then exit 1; fi
           lake env lean -DwarningAsError=true -o Canonical.olean Canonical.lean | tee audit.log
           deps="$(lake env printenv LEAN_PATH)"
+          toolchain="$(cat lean-toolchain)"
           mkdir -p "$RUNNER_TEMP/lights-replay"
           cp Canonical.olean* "$RUNNER_TEMP/lights-replay/"
-          (cd "$RUNNER_TEMP/lights-replay" && LEAN_PATH="$PWD:$deps" leanchecker -v Canonical)
+          (cd "$RUNNER_TEMP/lights-replay" && LEAN_PATH="$PWD:$deps" elan run "$toolchain" leanchecker -v Canonical)
           for decl in exists_canonical diagonal_reachable all_on correction_alternates correction_radical_iff canonical_norm_independent correction_radical_split; do
             grep -E "^'Svyable\.LightsOut\.$decl' (does not depend on any axioms|depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\])$" audit.log
           done
