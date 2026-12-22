@@ -32,7 +32,12 @@ jobs:
           lake build ErdosProblems.Erdos851.UniformBetaEstimates
           LEAN_NUM_THREADS=3 lake env bash verify.sh
           export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
-          cp palomar/ChenExponentChallenge.lean palomar/ChenExponentSolution.lean .
+          cp palomar/ChenExponentChallenge.lean .
+          # The existing proof is legacy Lean. Test the same declarations and
+          # proof terms in a temporary legacy wrapper, not the module-system port.
+          sed -e '/^module$/d' -e 's/^public import /import /' \
+              -e '/^@\[expose\] public section$/d' \
+              palomar/ChenExponentSolution.lean > ChenExponentSolution.lean
           lean -o ChenExponentChallenge.olean ChenExponentChallenge.lean
           lean -DwarningAsError=true -o ChenExponentSolution.olean ChenExponentSolution.lean | tee wrapper.log
           for d in dichotomy uniform_downward; do
