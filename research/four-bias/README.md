@@ -11,6 +11,14 @@ Let f be Boolean on nine bits, of real multilinear degree at most four, zero at 
 
 The familiar construction NAE(NAE(123), NAE(456), NAE(789)) attains M = 288. Each of its pairs and antipodal neighbors has value one. The same argument proves the known impossibility of ten fully sensitive inputs without a search.
 
+## Nine disjoint blocks in an arbitrary cube
+
+[Blocks.lean](Blocks.lean) proves the following for *any* Boolean function of real degree at most four, with any starting input and any nine pairwise disjoint blocks that each change the output individually. Record whether toggling a subfamily changes the starting value. This response function satisfies all the conclusions above, with A counting pairs whose simultaneous toggle leaves the value unchanged, and Z counting blocks whose omission from the full toggle leaves the value unchanged.
+
+In particular, toggling all nine always restores the original output. At the new corner at least six of the same blocks are still sensitive. Every failed pair reduces the allowance for insensitive blocks by one. The number of changing subfamilies is exactly 288 − 32(A + Z) among the 512 possible subfamilies.
+
+The proof writes every original input bit as a constant, a selector bit, or its complement. Disjointness is what makes this possible. After multiplying the factors in each monomial, repeated selector bits collapse to one. Output complementation normalizes the base point. The argument formalizes this substitution for arbitrary degree. The upper endpoint remains sharp because the singleton blocks include the nine-bit example.
+
 ## Proof
 
 On n inputs write 8(1 − 2f) as a Walsh sum with coefficients w(S). These are integers. The multilinear coefficients are integers by induction on supports, and replacing each variable by (1 − χᵢ)/2 costs at most four powers of two. Parseval gives ∑ w² = 64. Put z = w(∅) and b = f([n]).
@@ -49,6 +57,10 @@ At n = 9 the polynomial K² − 10K + 23 + 2E is 16 at levels zero and four and 
 | FourBias.nine | [Walsh.lean](Walsh.lean) | Opposite corner, weight identity and four candidate values |
 | FourBias.sharpMass | [Exact.lean](Exact.lean) | Exact maximum and explicit attaining example |
 | FourBias.quartic | [Fourth.lean](Fourth.lean) | Signed fourth difference identity and support lower bound |
+| FourBias.blockDegree | [Blocks.lean](Blocks.lean) | Degree preservation for disjoint switches |
+| FourBias.nineBlocks | [Blocks.lean](Blocks.lean) | Joint response, full return and quartic obstruction |
+| FourBias.missedReturns | [Blocks.lean](Blocks.lean) | Tradeoff for failed pairs and insensitive returns |
+| FourBias.disjointCap | [Blocks.lean](Blocks.lean) | Known block-sensitivity ceiling |
 
 Inputs are finite supports. Degree uses real coefficients of squarefree monomials. In Lean, `pairs` counts each pair twice, `defects` is 2(A+Z), and `top` is the negative fourth difference on four-sets. The comparison is in normalized coordinates. Complementing the output changes the weight convention.
 
@@ -57,7 +69,7 @@ With Lean 4.35.0 and the pinned Mathlib revision, run
     lake exe cache get $(awk '/^import Mathlib\./{print $2}' Walsh.lean)
     lake env bash check.sh
 
-The script checks all declarations with warnings fatal, audits axioms, replays the three modules and requires the proposed weight ceiling 287 to reduce to False.
+The script checks all declarations with warnings fatal, audits axioms, replays the four modules and requires both the proposed weight ceiling 287 and a disjointness claim for repeated singleton blocks to reduce to False.
 
 ## Context and priority
 
