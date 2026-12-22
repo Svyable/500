@@ -61,17 +61,25 @@ exists by checking walks from all 19 left starts. Hex.complete proves
 that every simple cycle would be found. The negative control replaces
 8 by 2, creating the square L0, R1, L1, R2.
 
+**Noncommuting test.** On 33 labels take a(x) = x+1 and b(x) = σ(x)+14
+modulo 33, with σ = (0 2)(4 6 8). Hex.Twist.count proves exactly ten
+defects, the largest integer strictly below 33/3. Hex.Twist.nearThreshold
+applies the bound and excludes cycles of length 4 and 8. This 66-vertex
+example tests the noncommuting regime. It does not establish optimality
+of the density threshold.
+
 ## Verification and scope
 
 Run `bash check.sh` with the bin directory of the pinned Lean release on
 PATH. The script builds warning-fatal, checks transitive axioms, replays
-both modules and checks the exported declarations with leanchecker-paranoid
+all three modules and checks the exported declarations with leanchecker-paranoid
 and lean4lean. The cycle predicate uses distinct lists on each side and
 checks every edge including closure. Hit permits starting on either side.
 
 This is a structural restriction for [Erdős #64](https://www.erdosproblems.com/64).
 It does not raise the [70-vertex computational bound](https://zenodo.org/records/21981786)
 or settle unrestricted graphs. A candidate with few commuting labels still
-escapes. Related work includes [Tranquilli's configuration search](https://arxiv.org/abs/2608.02675)
+escapes. Related work includes [Tranquilli's configuration search](https://arxiv.org/abs/2608.02675),
+[Ghaffari and Mostaghim’s dihedral Cayley graph theorem 2.2](https://www.academia.edu/79233552/),
 and [power-of-two cycles in abelian lifts of cycle replacements](https://hexagonmath.org/pdf/2612.04340v1).
 No priority or prize claim. Developed with AI assistance.

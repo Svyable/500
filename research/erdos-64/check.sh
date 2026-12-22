@@ -2,15 +2,15 @@ set -euo pipefail
 export LEAN_PATH=.
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-for mod in Hex Sharp; do
+for mod in Hex Sharp Twist; do
   lean -DwarningAsError=true -o "$mod.olean" "$mod.lean" | tee -a "$tmp/audit"
 done
-targets=(Hex.patch Hex.localBound Hex.twoThirds Hex.defectBound Hex.sharp)
+targets=(Hex.patch Hex.localBound Hex.twoThirds Hex.defectBound Hex.sharp Hex.Twist.count Hex.Twist.nearThreshold)
 for t in "${targets[@]}"; do
   grep -Fx "'$t' depends on axioms: [propext, Classical.choice, Quot.sound]" "$tmp/audit"
 done
-leanchecker -v Hex Sharp
-leanexport Sharp -- "${targets[@]}" > "$tmp/proof.ndjson"
+leanchecker -v Hex Sharp Twist
+leanexport Twist -- "${targets[@]}" > "$tmp/proof.ndjson"
 leanchecker-paranoid --from-export "$tmp/proof.ndjson"
 lean4lean --import "$tmp/proof.ndjson"
 # Changing the last shift to 2 creates a square on L0,R1,L1,R2.
