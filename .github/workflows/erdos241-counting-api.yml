@@ -33,13 +33,17 @@ jobs:
         run: |
           python3 research/erdos241-counting-api/check_counting.py
           python3 -O research/erdos241-counting-api/check_counting.py
+          python3 research/erdos241-counting-api/check_green_lemma16.py
+          python3 -O research/erdos241-counting-api/check_green_lemma16.py
       - name: Lean build and axiom audit
         shell: bash
         run: |
           set -euo pipefail
           cd research/erdos241-counting-api
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' CountingAPI.lean; then exit 1; fi
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' CountingAPI.lean GreenLemma16.lean; then exit 1; fi
           lake exe cache get
+          lake build
           lake env lean -DwarningAsError=true CountingAPI.lean | tee audit.txt
+          lake env lean -DwarningAsError=true GreenLemma16.lean | tee -a audit.txt
           grep -E "depends on axioms" audit.txt
           if grep -E "depends on axioms" audit.txt | grep -vE '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]'; then exit 1; fi
