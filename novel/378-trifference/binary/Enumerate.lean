@@ -281,7 +281,7 @@ private theorem onto (hq : 5 ≤ q) : Function.Surjective (encode (q := q)) := b
 
 private theorem weighted (one : Bool) (l r n : ℕ) (ne : l ≠ r)
     (h : (bucket one l).card + (bucket one r).card = (templates one).card) :
-    (∑ t : ↥(templates one), (allowed t.val).card ^ n) =
+    (∑ t ∈ templates one, (allowed t).card ^ n) =
       (bucket one l).card * l^n + (bucket one r).card * r^n := by
   have dis : Disjoint (bucket one l) (bucket one r) := by
     apply disjoint_left.mpr
@@ -289,8 +289,8 @@ private theorem weighted (one : Bool) (l r n : ℕ) (ne : l ≠ r)
     exact ne ((mem_filter.mp u).2.symm.trans (mem_filter.mp v).2)
   have all : bucket one l ∪ bucket one r = templates one := by
     apply eq_of_subset_of_card_le (union_subset (filter_subset _ _) (filter_subset _ _))
-    rw [card_union_of_disjoint dis,h]
-  rw [sum_coe_sort,← all,sum_union dis]
+    exact (card_union_of_disjoint dis).trans h |>.symm.le
+  rw [← all,sum_union dis]
   exact congrArg₂ (· + ·)
     (sum_const_nat (fun t ht => by rw [(mem_filter.mp ht).2]))
     (sum_const_nat (fun t ht => by rw [(mem_filter.mp ht).2]))
@@ -303,7 +303,7 @@ private theorem contribution (p : Slot q) (hq : 5 ≤ q) :
     unfold outside
     rw [card_sdiff_of_subset (subset_univ _),card_fin]
     split <;> rename_i e <;> simp [e]
-  rw [k]
+  rw [k, sum_coe_sort (templates _) (fun t => (allowed t).card ^ (q - (if p.val.1 = p.val.2 then 1 else 2)))]
   by_cases e : p.val.1 = p.val.2
   · simp only [e,decide_true,ite_true]
     obtain ⟨x,y,z⟩ := single_counts
@@ -320,7 +320,7 @@ private theorem slot_sum (v : ℕ) :
   have reduce : (∑ p : Slot q, if p.val.1 = p.val.2 then 36 else 2*v) =
       ∑ i, ∑ j, w i j := by
     let s := (univ : Finset (Fin q × Fin q)).filter (fun p => p.1 ≤ p.2)
-    have t := sum_subtype (p := fun p : Fin q × Fin q => p.1 ≤ p.2) s
+    have t := sum_subtype (F := inferInstanceAs (Fintype (Slot q))) (p := fun p : Fin q × Fin q => p.1 ≤ p.2) s
       (by intro x; simp [s]) (fun p => if p.1 = p.2 then 36 else 2*v)
     unfold s at t
     rw [sum_filter,Fintype.sum_prod_type] at t
@@ -337,11 +337,13 @@ private theorem slot_sum (v : ℕ) :
       exact ite_eq_right (mem_erase.mp h).1)]
     simp [Nat.add_comm]
   have t := sum_congr (s₁ := univ) rfl (fun i _ => row i)
-  simp only [sum_add_distrib,sum_const,card_fin,smul_eq_mul] at t
+  rw [sum_const_nat (s := univ) (f := fun _ : Fin q => 72 + (q-1)*(2*v)) (m := 72 + (q-1)*(2*v)) (fun _ _ => rfl),card_fin] at t
+  simp only [sum_add_distrib] at t
   rw [sum_comm (f := fun i j => w j i)] at t
   have eq : q * (72 + (q-1)*(2*v)) = 2*(36*q + q*(q-1)*v) := by ring
   omega
 
+open scoped Classical
 /-- Number of unordered labelled codes of size q+2, represented by their layers. -/
 theorem exact_count (q : ℕ) (hq : 5 ≤ q) :
     Fintype.card {s : Layers q // Optimal s} = 36*q + q*(q-1)*(9+18*2^(q-2)) := by
@@ -396,7 +398,7 @@ private theorem dictionary (s : Layers q) : Family (flatten s) ↔ Optimal s := 
       left; unfold R at *; grind
     by_cases d : j = k
     · subst k
-      have t := between j i a.symm x hx y hy z hz (fun e => h.2.2 (by rw [e]))
+      have t := between j i (Ne.symm a) x hx y hy z hz (fun e => h.2.2 (by rw [e]))
       left; unfold R at *; grind
     exact .inr ⟨a,b,d⟩
 
