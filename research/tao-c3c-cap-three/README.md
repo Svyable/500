@@ -40,3 +40,13 @@ All four marginals have size three, and the differences are −1,−2,0,2,1.
 Prove the span/annihilation bridge in Lean; then replay the finite table
 against an independently specified exact row-span checker. This branch
 does not claim kernel replay, an axiom audit, or Palomar readiness.
+
+## Next slice: a cap-four lower witness
+
+The eight edges (0,2), (0,3), (1,2), (2,0), (2,1), (2,2), (4,0), (4,1)
+give x-support {0,1,2,4}, y-support {0,1,2,3}, sum-support {2,3,4,5},
+and x+2y-support {2,4,5,6}. Their differences are exactly the consecutive
+integers −3 through 4. A bounded search through the 14,400 pairs of
+four-element coordinate sets in [0,10] containing 0 found no larger
+witness (the search enforces all four projection caps). This is not a
+real-domain upper bound, a Lean declaration or an exponent improvement.
