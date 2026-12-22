@@ -1,122 +1,61 @@
-# 500 — ProofAtlas Top 500 kill board
+# Erdős 709 • Every rational exponent above 2/5
 
-Alignment repo for the [ProofAtlas Top 500 Open Math Problems](https://www.proofatlas.ai/open-problems/)
-(LLM-assessed importance ranking; edition ranks fixed) against live proof claims,
-starting with the OpenAI `openai/math` Dec 12, 2026 batch (docs 382–384, commit `0a7d702`).
+**Erdos709.two_fifths** proves, unconditionally, that for natural a,b with b positive and 2b < 5a there is a positive integer L such that
 
-**Label discipline:** every *external* entry is `CLAIM` until exact-head build +
-Comparator + standard-axiom audit + kernel replay pass. A claim that would kill
-a rank is not a kill until certified. Merged in-repo results carry their own
-exact labels (below and in each folder); `PURE` is used only where stated, with
-donor/prior-art credit, and a certified sub-result is not a kill of its parent
-rank unless the statements match exactly.
+    nᵃ ≤ kᵇ   ⇒   Works n (Lk).
 
-## Certified in-repo results (exact labels)
+This means every n-element set of integers at least 2, with maximum M, has distinct multiples in every (s,s+LkM] with natural start s. Taking k to be the ceiling of n^(a/b) gives the usual upper bound. Neither the exact exponent 2/5 nor the proposed cube-root bound follows here. The constants from the elementary divisor proof are large. For smaller n, [PR 332](https://github.com/Svyable/500/pull/332) has useful explicit alternatives.
 
-- **Atlas #426 / v36 #404 · Coven–Meyerowitz T2:** `PURE` as *verified
-  transport* ([novel/426-coven-meyerowitz/](novel/426-coven-meyerowitz/),
-  PRs #138/#167) — donor mathematics and priority are Jitendra Prajapati's;
-  no new proof-priority claim. The least-period classification is in
-  [novel/426-period-spectrum/](novel/426-period-spectrum/).
-- **Erdős–Kleitman `e(13,4) = 7936`:** candidate-novel exact value,
-  unconditional Lean (`E13.e13`, zero sorry/native_decide, standard axioms;
-  [novel/e13-4-kleitman/](novel/e13-4-kleitman/)). `e(14,4) = 15992` is a
-  Lean formalization of the classical Frankl–Kupavskii value, not a new
-  exact value ([novel/e14-4-kleitman/](novel/e14-4-kleitman/)).
-- **Atlas #476 · Rota rank six (vector case):** Lean proof over fields of
-  characteristic other than two and three, including characteristic five
-  ([novel/476-three-marks/](novel/476-three-marks/)); unrestricted
-  characteristics two and three and the general matroid conjecture remain
-  open here.
+## How the exponent drops
 
-## OpenAI Dec 12 batch → ProofAtlas ranks it would kill if certified
+All the steps below are in Lean, including the divisor estimate. First work inside M/2 < d ≤ M. Suppose that matching fails at length 3kM. Use the deficient subset D from the distinct-shift argument below. Put n = |D|, so the union U has size less than n. Let F(K) count the ordered equalities dx = ey for d,e in D and x,y in [1,K].
 
-| Rank | ProofAtlas problem | OpenAI family | Status |
-|---:|---|---|---|
-| 7 | abc Conjecture (Masser–Oesterlé) | 383 Diophantine: effective abc | CLAIM, statement-faithful, not independently replayed |
-| 9 | Extended RH for Dedekind zeta functions | 384 Extended RH | CLAIM; ProofAtlas status stale (Oct partial) |
-| 22 | Schanuel's conjecture | 382 Arithmetic tensor geometry | CLAIM (complex + p-adic) |
-| 45 | Bombieri–Lang, varieties of general type | 383 strong Bombieri–Lang | CLAIM |
-| 51 | Vojta's main height conjecture | 383 effective Vojta | CLAIM |
-| 69 | Zilber–Pink unlikely intersections | 383 effective mixed Zilber–Pink | CLAIM |
-| 74 | Mumford–Tate for abelian varieties | 382 manuscript only | NOT in Lean scope — do not count |
-| 129 | Leopoldt's conjecture | 382 Leopoldt / Gross–Kuz'min | CLAIM |
+1. **Two Cauchy counts.** For W the distinct short products and F = F(12k), we have (nk)² ≤ |W| F. For the off-diagonal part A of the doubled residue energy we have A² ≤ 2 |U|³ F. Indeed, after Cauchy on a pair of different points, the two divisors both divide twice their distance. Encode the distance by the two quotients (at most 12k), the first point and a direction bit. These recover both points. The diagonal costs n |U|.
+2. **Cancel.** If F ≤ Cnk with C ≥ 1, then nk ≤ C |W| and E² ≤ 6 C k n⁴. Substituting in k |W|² < n E gives k⁵ < 6 C⁵ n². Hence the reverse weak inequality suffices for matching. For an arbitrary maximum, assign the top half its own 3kM block and recurse on the lower half in a disjoint block. The geometric sum costs at most 6kM, with no logarithmic loss.
+3. **Control F uniformly.** Gcd709 gives an optional GCD-sum route. The main proof uses a separate elementary argument. Start with the list X = [1,K] and let F(X) count dx = ey with labels x,y in X. Pair two equalities sharing d. Cancelling d gives a new equality with multiplier labels in X × X, valued by their product. The outer labels recover the middle divisor. Cauchy thus gives F(X)² ≤ n F(X × X).
+4. **Iterate without bounding M.** For r = 2^t, let Δ bound divisor counts through K^r. Each product of r labels has at most Δ^(r−1) representations by recursive splitting. The terminal equality is determined up to this multiplicity by two divisors and one label. Therefore F(K)^r ≤ n^(r+1) K^r Δ^(r−1). For every fixed p, the elementary prime-factor estimate τ(z)^p ≤ Bₚ z bounds Δ with no dependence on M.
+5. **Scale.** For n ≤ m^(5r) and k a suitable constant times m^(2r+6), choose p = r(2r+6). Then Δ is at most a constant times m and one may take C of order m⁶. The constants in TwoFifths709 are chosen to satisfy 6 C⁵ n² ≤ k⁵. Rounding m upward and increasing r proves the statement above for every rational a/b > 2/5.
 
-Also claimed, no direct top-500 rank pinned yet: odd-zeta algebraic independence,
-four exponentials, finite-order Hecke / Artin L zeros.
+## Verification and attribution
 
-## Why this matters to Sven's lanes
+The midpoint path argument adapts [Chen and Korsky, v2, Lemma 2.1](https://arxiv.org/abs/2607.26450v2). Their target in Theorem 1.1 uses the initial segment. The [September discussion](https://erdosproblems.ai/wiki/problems/integer_sequences/E0709) reports a proposed stronger general bound via GCD sums. This project makes no priority or optimality claim. The product-moment argument needs no imported analytic estimate. It improves the arbitrary-set exponent checked in this repository.
 
-- **abc (#7) certified ⇒ Erdős 936 quartet unconditional** modulo imported abc
-  dependency (Tier0 `AbcAt (1/2)` discharged). Certified reduction, not novel abc.
-- **ERH (#9) certified ⇒ RH/GRH hypotheses discharged in principle** for
-  explicit-formula / 820 / 855 lanes; analytic glue still owed. 462 RH lane already taken.
-- Schanuel / Bombieri–Lang / Vojta / Zilber–Pink: definition/mechanism donors.
 
-## Kill protocol (per rank)
+This project uses the [same matching definitions](Hall709.lean) as PR 332. For a finite set A of positive integers at most M and k ≥ 1, consider (s, s+3kM] for any natural start s. The statements also apply when the inputs are all at least two and M is the maximum, as in [Formal Conjectures](https://github.com/google-deepmind/formal-conjectures/blob/41fb62036c6ef73383f2ab65df0fb7d22b9bf81e/FormalConjectures/ErdosProblems/709.lean).
 
-1. Pin exact ProofAtlas statement + OpenAI Comparator statement; diff quantifiers.
-2. Exact-head build of the named solution module.
-3. Comparator run; `#print axioms` ⊆ {propext, Classical.choice, Quot.sound}.
-4. Independent kernel replay; license/attribution check before any import.
-5. Only then flip `CLAIM → KILLED` in `data/kills.csv` with commit + evidence links.
+## A necessary condition for failure
 
-See `docs/ALIGNMENT.md` and `data/kills.csv`.
+Fix D ⊆ A. Let U be the union of the multiples in the window of the members of D. Let W be the set of distinct products dt for d in D and 1 ≤ t ≤ k. Write E for the number of ordered triples (d,x,y) in D × U × U satisfying d | 2(x−y), including the diagonal.
 
-## Juiciest subfolders
+**Erdos709.product_energy** (in namespace Erdos709) proves
 
-20 Lean-formalization targets in [`problems/`](problems/README.md): Tier S claim-kills (#7 #9 #22 #45 #51 #69 #129), Tier A top ranks, Tier B Sven lanes. Index: `data/juiciest.csv`; checker: `scripts/check_500.py`; elementary Lean statement core: `problems/lean/ElementaryStatements.lean` (core-only v4.36.0 exit 0, standard axioms; statements OPEN).
+    k |W|² ≤ |U| E.
 
-## Atlas 460 · Heilbronn triangles
+If matching fails, **obstruction** supplies one D with |U| < |D| and k |W|² < |D| E. Consequently **average_cube** gives a matching if k³ ≥ C² R |A| and every deficient D satisfies both |D| k ≤ C |W| and E ≤ R |D|². These are explicit hypotheses. Obtaining subpolynomial losses for general deficient sets, or proving a sufficient joint estimate, remains open here.
 
-[Eleven points in the unit square](novel/460-heilbronn-11/) has Lean proofs of Goldberg’s
-attained 1/27 minimum and local uniqueness, plus a separate integer search over
-neighborhoods of a 13 × 19 grid. Global optimality remains open here.
+**Erdos709.separated** proves the matching outright if 2|A| ≤ k³ and every pair of distinct inputs has lcm greater than 6kM. More generally **matching_of_cap** requires H(1+H)|A| ≤ k³ if each positive integer up to 6kM has at most H divisors from A, H ≥ 1.
 
-## Atlas 320 · Projective planes
+## Count paths using distinct shifts
 
-[The ternary obstruction](novel/320-plane12/) excludes an incidence class of
-degree-three maximal arcs in order 12. Lean checks the secant argument and
-a weighted class-cover obstruction. The general existence question remains open.
+Retain any set P of pairs (d,t), with dt taking each value at most B times. Each retained pair gives k marks, the first k multiples of d after s. Cauchy gives at least (k|P|)²/|U| ordered pairs of marks with the same value u when U is nonempty.
 
-## Atlas 476 · Rota’s basis conjecture
+For a collision with first divisor d and second shift z, record (d,x,w) = (d,u+z,u+2z). Both new points are in U and 2x ≡ w modulo d. Recover u = 2x−w and z = w−x. The first shift index costs at most k choices and the second retained pair at most B. Both mark indices are then forced. For each d the cross count between residues of 2x and w is bounded by the self count for doubled residues by Cauchy, since doubling can only merge residue classes. Thus **shift_energy** gives
 
-[Rank-six completion](novel/476-rota-six/) classifies failures on six
-two-block boards and proves a local repair theorem in Lean. Under the
-stated independence tests, three rows stay fixed and at most one swap
-in a specified fourth row suffices. The general conjecture remains open.
+    k |P|² ≤ B |U| E.
 
-[Rank-three direct sums](novel/476-direct-sums/) gives twelve transversal
-partitions with no common block for a sum of two rank-three matroids.
-The general construction works for any positive number of rank-three summands.
+Select one representative per distinct product for B=1. This removes one use of a worst-case divisor cap. **matching_of_energy** also allows a different selection and B on each potential obstruction.
 
-[Rank-six vector bases](novel/476-three-marks/) proves Rota in Lean
-over fields of characteristic other than two and three. The
-characteristic-five case uses sixteen signed counts certified on 127
-nonterminal states. Over **every** field the proof also covers four
-bases adapted to one complete flag and two arbitrary bases, placed
-one at a time. The unrestricted cases in characteristics two and
-three remain open here. The general matroid conjecture remains open.
+## Sharp failure of the pointwise shortcut
 
-## Atlas 15, 17, 43, 86, 391, 428 and 464 · Prime patterns
+For M/2 < d ≤ M and 0 < z ≤ kM, a divisor d of z gives a distinct quotient in [ceil(z/M), 2 ceil(z/M)). Thus at most k such divisors occur. Equality holds for every n ≥ k ≥ 1. Take M=(2k)! (2n+2), z=kM, include z/i for k ≤ i < 2k, and fill the band to n elements. The divisors themselves supply an immediate matching at start zero. Yet z and 2z both occur in U and their difference has k divisors from the input. In particular this defeats a uniform subpolynomial pointwise cap even when n=k³. It leaves a bound restricted to deficient sets possible. See **band_cap** and **sharp_band**.
 
-[Prime windows and prescribed gaps](novel/015-prime-patterns/) proves
-the exact cost of adding offsets with specified residue counts and the
-sharp packing bound for translates of a 447-point admissible tuple.
-The qualitative prime tuple conjecture is equivalent to a uniform
-condition allowing a small fraction of failed primality tests.
-[Interval capacities](novel/015-prime-patterns/FRONTIER.md) gives an
-exact deletion theorem and a 12,173-point pattern with a surplus of 229.
-All seven ranked questions remain open here.
+## Sources and checks
 
-[Short prime packings](novel/391-prime-packing/) reduces the qualitative
-prime tuple conjecture to approximate hits on one sequence of short
-admissible sets. The same sequence works for every target set of
-natural numbers. The finite surplus fraction rises to
-1,018/43,725. A fixed 1/43 tolerance in these intervals would force
-arbitrarily many disjoint violations of #391 by at least two primes.
-That tolerance is an open hypothesis.
+The incidence argument adapts [Chen–Korsky v2, Lemma 2.1](https://arxiv.org/abs/2607.26450v2). The distinct-product selection, explicit constants and sharp band examples are the focus of this implementation. No priority claim. The Hall and Cauchy infrastructure comes from [PR 332](https://github.com/Svyable/500/pull/332). Prepared with OpenAI Codex.
 
-## License
+Standalone snapshot of [PR 333](https://github.com/Svyable/500/pull/333) at [5d54402](https://github.com/Svyable/500/tree/5d54402fd75a8ecf27fff09ceb649327af9b0c09/research/erdos-709). Keep this branch separate from main.
 
-Original contributions to this repository are licensed under the [Apache License, Version 2.0](LICENSE), unless otherwise indicated. Existing third-party material retains its own license and attribution. See individual source headers and project directories for specific notices.
+    lake exe cache get
+    bash check.sh
+
+Challenge.lean is a self-contained extraction of the same proof with only Mathlib imports. Solution.lean imports the modular proof. Comparator checks the target and dependencies against this extraction. It does not certify novelty or independent authorship. The script also replays the modules, audits the final axioms and tests that relaxing the strict exponent inequality breaks the proof. This negative test makes no claim about the truth of the endpoint.
