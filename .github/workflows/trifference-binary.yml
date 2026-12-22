@@ -37,3 +37,28 @@ jobs:
             omega
           EOF
           lean -DwarningAsError=true Control.lean
+  enumeration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - working-directory: novel/378-trifference/binary/
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          git clone --depth 1 --branch v4.36.0 https://github.com/leanprover-community/mathlib4.git /tmp/ml
+          test "$(cat lean-toolchain)" = "$(cat /tmp/ml/lean-toolchain)"
+          cd /tmp/ml
+          git rev-parse HEAD
+          lake exe cache get Mathlib.Data.Fintype.Powerset Mathlib.Data.Fintype.BigOperators Mathlib.Data.Fintype.EquivFin Mathlib.Data.Fintype.Prod Mathlib.Data.Fintype.Sum
+          lake env printenv LEAN_PATH > /tmp/ml-path
+          cd -
+          export LEAN_PATH=".:$(cat /tmp/ml-path)"
+          lean -DwarningAsError=true -o Binary.olean Binary.lean
+          lean -DwarningAsError=true -o Count.olean Count.lean | tee count.log
+          leanchecker Count
