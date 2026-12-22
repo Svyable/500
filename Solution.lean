@@ -1,4 +1,8 @@
-import Init
+module
+
+public import Init
+
+public section
 
 /-! Fixed-size universality of integer tiles at a prescribed least period. -/
 

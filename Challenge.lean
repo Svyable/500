@@ -1,4 +1,8 @@
-import Init
+module
+
+public import Init
+
+public section
 
 /-! Integer tiles chosen before the compatibility rule. The same positive
 multiple Q works across all rules. Within one rule P is fixed across all
