@@ -2,9 +2,9 @@
 
 Consider a Boolean function on nine bits of **real multilinear degree at most four**. Normalize it to be zero on the empty input and one on every singleton. A quartic term means a size-four squarefree monomial with a nonzero real coefficient. Write N for the number of such terms. For a four-set S let q(S) be the **negative** of its coefficient, equivalently minus the alternating fourth difference at the origin.
 
-* **Unconditional.** N is at least 19. Composing three-input not-all-equal with itself has exactly 27 terms. Thus the minimum lies in [19, 27].
+* **Unconditional.** N is at least 20. The first step below excludes 18. [The second step](Beyond19.md) excludes 19. Composing three-input not-all-equal with itself has exactly 27 terms. Thus the minimum lies in [20, 27].
 * **Exact restricted result.** Suppose all nine neighbors of the opposite corner have value one, and q(S) ≤ 1 for every S. The latter condition allows negative q. Then N ≥ 27, with equality precisely when the Hamming weight is 288 and every q(S) belongs to {0, 1}. The same example attains equality.
-* **Open.** The exact general minimum, realizability of 19 through 26, and an enumeration of minimizers up to coordinate permutations remain unresolved here.
+* **Open.** The exact general minimum, realizability of 20 through 26, and an enumeration of minimizers up to coordinate permutations remain unresolved here.
 
 ## Why 18 fails
 

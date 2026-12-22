@@ -1,6 +1,6 @@
 name = "fourbias"
 version = "1.0.0"
-defaultTargets = ["Walsh", "Exact", "Fourth", "Blocks", "Links", "Equality", "Support", "Attain", "Classify"]
+defaultTargets = ["Walsh", "Exact", "Fourth", "Blocks", "Links", "Equality", "Support", "Attain", "Classify", "Eleven", "OddGap", "Rows", "Twenty"]
 
 [[require]]
 name = "mathlib"
@@ -33,3 +33,15 @@ name = "Attain"
 
 [[lean_lib]]
 name = "Classify"
+
+[[lean_lib]]
+name = "Eleven"
+
+[[lean_lib]]
+name = "OddGap"
+
+[[lean_lib]]
+name = "Rows"
+
+[[lean_lib]]
+name = "Twenty"
