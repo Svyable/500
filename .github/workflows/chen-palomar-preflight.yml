@@ -31,7 +31,7 @@ jobs:
           lake exe cache get
           lake build ErdosProblems.Erdos851.UniformBetaEstimates
           LEAN_NUM_THREADS=3 lake env bash verify.sh
-          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
+          export LEAN_PATH="$(lake env printenv LEAN_PATH):$PWD"
           cp palomar/ChenExponentChallenge.lean .
           # The existing proof is legacy Lean. Test the same declarations and
           # proof terms in a temporary legacy wrapper, not the module-system port.
