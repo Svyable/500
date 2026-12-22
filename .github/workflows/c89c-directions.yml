@@ -1,0 +1,39 @@
+name: K6 direction averaging and phase rigidity
+on:
+  push:
+    branches: [research/c89c-direction-averaging]
+  pull_request:
+    paths:
+      - 'novel/c89c-k6/**'
+      - '.github/workflows/c89c-directions.yml'
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          path: mathlib-pinned
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: mathlib-pinned
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: false
+      - working-directory: mathlib-pinned
+        run: |
+          set -euo pipefail
+          lake exe cache get Mathlib.Basic.Real.Basic Mathlib.Tactic.Linarith Mathlib.Tactic.Ring Mathlib.Data.Finset.Card Mathlib.Data.Fintype.Powerset Mathlib.Data.Fintype.Prod Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Algebra.BigOperators.Ring.Finset
+          cp ../novel/c89c-k6/{Directions,Phase,Loss}.lean .
+          cp ../novel/c89c-k6/{directions.cpp,verify_directions.py,verify.py,faces.py,replay.sh} .
+          lake env bash replay.sh
