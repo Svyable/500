@@ -25,17 +25,44 @@ White 2024 (published, not ours): `μ₂² ≥ 0.574636066`, giving
 | `fc_white_of_input` | conditional: FC White variant ≡ `GreenWhiteInput 0.574636066` |
 | `not_isB3_123`, `f_zero`, empty/singleton | falsifier + boundary controls |
 
+## Green Lemma 16 interface (`GreenLemma16.lean`)
+
+Label: **THEOREM (unconditional combinatorial core)** + **conditional
+assembly**. Prior local core (`erdos241-green-b3`, unlanded) formalised
+against this API and landed here; no `(7/2)^(1/3)`/White bound claimed.
+
+| Theorem | Statement |
+|---|---|
+| `GreenB3.tripleCount_le` | `#{a+b-c=x} ≤ 2(1+|A|·1_A(x))`, B₃ `A⊆ℤ` |
+| `GreenB3.green_lemma16` | `#{a+b-c-d=x} ≤ 2|A|(1+#{a-c=x})` — Green Lemma 16 |
+| `GreenB3.isB3_of_isBr3` | API `IsBr 3 A` (ℕ) ⇒ Green `IsB3` (cast image) |
+| `GreenB3.diffCount_cast` | API and Green `diffCount` agree after casting |
+| `GreenB3.green_lemma16_nat` | Lemma 16 against API `IsBr`/`diffCount` |
+| `GreenB3.energy_le_of_isBr3` | energy `#{a+b=c+d} ≤ 2|A|(1+|A|)` (Lemma 16 at `x=0`) |
+| `GreenB3.sum_diffCount_sq` | `Σ_x r_{A-A}(x)² = #{a+b=c+d}` |
+| `GreenB3.fc_white_of_assembly` | conditional: assembly input ⇒ FC White variant |
+
+Checker: `python3 -O check_green_lemma16.py` (67 B₃ subsets of
+`[1,8]` exhaustive, falsifiers `[1..5]`/`[1..10]` violate both bounds,
+`{1,2,3}` interface falsifier, empty/singleton boundary).
+
 ## Exact wall
 
-`GreenWhiteInput c` from `μ₂² ≥ c`: Green's Theorem 12 low-frequency
-energy + Parseval + smoothing assembly. Draft #103 square-energy
-route: uniform bound open, wall `γ < 16/25` counting lemma or `S > 1`
-falsifier. Clone inherits plan, never status.
+`GreenAssemblyInput c` (= `GreenWhiteInput c`) from `μ₂² ≥ c`:
+Green's Theorem 12 low-frequency energy (`γ(p) > 1/7`, `c = 4/7`;
+White `c = 0.574636066`) + Parseval + interval smoothing + parameter
+assembly, consuming Lemma 16. That implication is a stated
+hypothesis, not proved. Draft #103 square-energy route: uniform
+bound open, wall `γ < 16/25` counting lemma or `S > 1` falsifier.
+Clone inherits plan, never status.
 
 ## Replay
 
 ```sh
 python3 -O check_counting.py
 lake exe cache get
+lake build
 lake env lean -DwarningAsError=true CountingAPI.lean
+lake env lean -DwarningAsError=true GreenLemma16.lean
+python3 -O check_green_lemma16.py
 ```
