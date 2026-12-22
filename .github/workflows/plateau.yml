@@ -1,0 +1,34 @@
+name: Exact square-packing plateau
+on:
+  push:
+    branches: [research/scaled-square-plateau]
+permissions:
+  contents: read
+jobs:
+  plateau:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Pin Lean and Mathlib
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile and independently replay the plateau
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake exe cache get $(awk '/^public import Mathlib/ {print $3}' Solution.lean Plateau.lean)
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant)[[:space:]]' Plateau.lean
+          lake env lean -DwarningAsError=true -o Solution.olean Solution.lean
+          export LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)"
+          lean -DwarningAsError=true -o Plateau.olean Plateau.lean | tee plateau.log
+          leanchecker Plateau
+          for n in corner_attainment optimum_plateau optimum_kink sixteen_plateau; do
+            grep -Fx "'ScaledTilt.$n' depends on axioms: [propext, Classical.choice, Quot.sound]" plateau.log
+          done
