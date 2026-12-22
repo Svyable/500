@@ -15,6 +15,36 @@ At 30 cuts the fourth round needs just 2,047 vertices. The fifth round
 reaches 62 cuts on 8,191 vertices. See [the review guide](PALOMAR.md)
 for the factor bound, the gap at 15–16 and the standalone replay.
 
+## Closing the two missing budgets
+
+[Bridge.lean](Bridge.lean) proves `from_thirteen`. For **every** $m≥13$ the
+proposed minimum is too large. At 15 and 16 cuts the same pair has 1,031
+vertices, below 1,150 and 1,534 respectively. This concerns Conjecture 15
+of Aliste-Prieto, de Mier and Zamora only.
+
+The extra move is $[A,[B,L]]$ versus $[B,[A,L]]$ with a leaf $L$.
+If the rooted scores agree below grade $d>0$, they now agree through
+grade $d$. At grade $d$ a discrepancy can occur in only one copy, with
+all remaining edges intact. Its multiplier is the product of the two
+new root weights, the leaf weight and the other copy's common uncut
+score, independent of position. So the two contributions cancel.
+Equal size and different rooted types keep the results distinct,
+since the two children have different orders. [Swap.lean](Swap.lean)
+proves this cancellation even with an arbitrary common third branch.
+
+Track (order plus one, first possible disagreement). The swap sends
+$(v,d)$ to $(2v+2,d+1)$ and the determinant sends it to $(4v,2d+1)$.
+Starting after two determinants gives $(128,7)$, then $(258,8)$ by
+swapping and $(1032,17)$ by one more determinant.
+
+The theorem `mixed` gives $Φ(m)<⌊33(m+1)^2/8⌋$ for $m≥2$.
+At $m=2$ use 31 vertices. Otherwise choose the power of two $s$ with
+$4s≤m+1<8s$. For the successive half-open intervals cut at $5s,6s$,
+use the seeds $(66,4),(72,5),(128,7)$ respectively, followed by
+$\log_2 s$ determinants. This multiplies order plus one by $s^2$
+and grade plus one by $s$. The costs divided by the squared lower
+endpoints are $66/16,72/25,128/36$. The first is largest.
+
 ## The construction
 
 Write $[X,Y]$ for a new root with children $X,Y$. Let $L$ be a leaf,

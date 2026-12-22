@@ -86,7 +86,7 @@ private theorem middle (hr : 0 < r) (h : Near r x y) (c : Nat) :
     · rw [low (2*r-i) (by omega)]; omega
   have t := atTwo (f := fun i => p i+s i) (g := fun i => q i+q i) hr
     (show r ≤ 2*r by omega) (fun i _ _ => z i)
-  dsimp only at t
+  try dsimp only at t
   rw [totalAdd,totalAdd,z 0 (by omega)] at t
   have u : total (2*r) p + total (2*r) s + (q r+q r) =
       total (2*r) q + total (2*r) q + (p r+s r) := by omega

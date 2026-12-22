@@ -26,12 +26,12 @@ The existing `CutTwins.Graph.Painted.book_tower` gives order $8\cdot4^n-1$ and o
 
 At 18 and 19 the quadratic bound is at most the prediction. Advancing two budgets doubles the prediction and adds two, while the quadratic bound grows by less than a factor of two. At 17 the actual level-four order suffices. For the quantitative gap, advancing four budgets multiplies the prediction by four and adds six, while the quadratic bound grows by at most a factor of two. Induction gives the claimed factor.
 
-The selected level gives 2,047 vertices at 15 and 16, above the predictions of 1,150 and 1,534. These checks prevent interpolating across a genuine gap in this construction. The proof leaves minimality, priority and Stanley's unrestricted conjecture open.
+[Bridge.lean](Bridge.lean) closes both gaps with a swap before the last determinant and gives a smaller uniform quadratic ceiling. See the README for the proof. The original selected level gives 2,047 vertices at 15 and 16, above the predictions of 1,150 and 1,534. These checks prevent interpolating across a genuine gap in this construction. The proof leaves minimality, priority and Stanley's unrestricted conjecture open.
 
 ## Model and independent replay
 
 `WitnessBelow` requires equal order, connectivity, acyclicity by peeling, degree at most three, unrooted nonisomorphism and agreement for every partition at every allowed cut count. Review [ORDINARY.md](ORDINARY.md) for the graph dictionary and removal of palette multiplicities. [README.md](README.md) gives the determinant proof. The underlying stack is [#297](https://github.com/Svyable/500/pull/297) and [#301](https://github.com/Svyable/500/pull/301).
 
-Run `python3 release.py` here with Python 3 and the pinned Lean on PATH. The script builds in an empty directory, rejects warnings, audits the ten named targets including the tower, runs independent controls and writes `Stanley511.zip`. In the extracted directory run `sha256sum -c SHA256SUMS` and repeat the same build. The archive contains source and license with no cached objects. The finite controls exercise both parities through 4,096. The universal claims rely on Lean.
+Run `python3 release.py` here with Python 3 and the pinned Lean on PATH. The script builds in an empty directory, rejects warnings, audits the fifteen named targets including the tower, runs independent controls and writes `Stanley511.zip`. In the extracted directory run `sha256sum -c SHA256SUMS` and repeat the same build. The archive contains source and license with no cached objects. The finite controls exercise both parities through 4,096. The universal claims rely on Lean.
 
 This is a review candidate. Publication Comparator, registration and external acceptance require separate evidence.
