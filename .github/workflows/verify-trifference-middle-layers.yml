@@ -1,0 +1,53 @@
+name: Verify mixed trifference
+on:
+  push:
+    branches: [research/trifference-middle-layers]
+    paths:
+      - 'novel/378-trifference/two-block/**'
+      - '.github/workflows/verify-trifference-middle-layers.yml'
+  pull_request:
+    paths:
+      - 'novel/378-trifference/two-block/**'
+      - '.github/workflows/verify-trifference-middle-layers.yml'
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          path: mathlib-pinned
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: mathlib-pinned
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: false
+      - name: Elaborate and audit the named theorems
+        run: |
+          set -euo pipefail
+          cd mathlib-pinned
+          cp ../novel/378-trifference/two-block/{TwoBlock,Density,Global,Mixed}.lean .
+          if grep -En '\b(sorry|sorryAx|admit|native_decide)\b|^[[:space:]]*axiom[[:space:]]' TwoBlock.lean Density.lean Global.lean Mixed.lean; then exit 1; fi
+          lake exe cache get Mathlib.Data.Fintype.Card Mathlib.Data.Fintype.Prod Mathlib.Data.Fintype.BigOperators Mathlib.Data.Finset.Powerset Mathlib.Tactic.Ring Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Algebra.BigOperators.Ring.Finset
+          for name in TwoBlock Density Global Mixed; do
+            lake env lean -DwarningAsError=true -o ".lake/build/lib/lean/$name.olean" "$name.lean" | tee "$name.log"
+          done
+          lake env bash -ec 'cd .lake/build/lib/lean && for m in TwoBlock Density Global Mixed; do leanchecker "$m"; done'
+          for name in mixed_bound even_bound layers_separate layers_maximum; do
+            grep -F "'Trifference.ThreeBlock.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" Mixed.log
+          done
+          sed 's/exact recover r (e.trans ((mem_insert.mp m).resolve_right n))/exact recover r rfl/' Mixed.lean > Broken.lean
+          if lake env lean Broken.lean > broken.log 2>&1; then exit 1; fi
+          grep -Ei 'type mismatch|application type mismatch' broken.log
+          grep -F 'tint x = tint z' broken.log

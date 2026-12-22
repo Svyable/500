@@ -29,7 +29,7 @@ private theorem scaleNat (n x : ℕ) : n • x = n*x := by
   | zero => simp
   | succ n ih => rw [succ_nsmul, ih, Nat.succ_mul]
 
-private theorem account [Fintype A] (s t : Finset W) (a : W → A)
+theorem account [Fintype A] (s t : Finset W) (a : W → A)
     (ht : ∀ x ∈ t, x ∈ s ∧ Shared s a x) (L R P D : ℕ) (hp : R ≤ P)
     (hd : ∀ d, L*d ≤ D*(d*d) + P) :
     L*t.card + R*(singles s a).card ≤
