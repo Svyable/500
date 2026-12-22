@@ -1,0 +1,17 @@
+name: Periodic table arithmetic audit
+on:
+  push:
+    branches: [research/periodic-table-audit]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check arithmetic and reject the missing 97 case
+        working-directory: research/periodic-table-audit
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          bash verify.sh
