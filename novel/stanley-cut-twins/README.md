@@ -8,12 +8,13 @@ No claim of priority or of a counterexample to Stanley's full conjecture.
 **Theorem.** For every $d\ge1$ there are two nonisomorphic trees of maximum
 degree three on $8\cdot4^d-1$ vertices with equal $U_m$ for $m=2^{d+1}-2$.
 Thus $\Phi(14)\le511<766=6\cdot2^7-2$. More generally take the first such
-$d$ with $2^{d+1}\ge m+2$. For $m\ge2$ this gives $\Phi(m)<8(m+1)^2$.
-[Release.lean](Release.lean) checks the all-budget bound and beats the
-two parity branches of Conjecture 15 at 13, 14 and every budget from 17.
-At 30 cuts the fourth round needs just 2,047 vertices. The fifth round
-reaches 62 cuts on 8,191 vertices. See [the review guide](PALOMAR.md)
-for the factor bound, the gap at 15–16 and the standalone replay.
+$d$ with $2^{d+1}\ge m+2$. The interleaved construction in
+[Release.lean](Release.lean) improves this to $\Phi(m)\le4(m+1)^2+1$
+for $m\ge1$ and beats both parity branches of Conjecture 15 at every
+$m\ge13$. At 15 and 16 cuts the new orders are 1,025 and 1,031.
+The fourth original round reaches 30 cuts on 2,047 vertices.
+See [the review guide](PALOMAR.md) for the interpolation, quantitative
+gap and standalone replay.
 
 ## The construction
 
