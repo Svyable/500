@@ -147,11 +147,13 @@ private theorem predicted_three_steps (t : Nat) :
 
 private theorem quadratic_three_steps (t : Nat) (ht : 19 ≤ t) :
     3 * quadraticSize (t+3) ≤ 4 * quadraticSize t := by
-  have hn := Nat.mul_le_mul_right (t+1) (show 20 ≤ t+1 by omega)
-  unfold quadraticSize
-  rw [show t+3+1 = t+1+3 by omega]
-  simp only [Nat.add_mul, Nat.mul_add]
-  omega
+  have aux (n : Nat) (hn : 20 ≤ n) :
+      3 * (8 * ((n+3)*(n+3))) ≤ 4 * (8 * (n*n)) := by
+    have hmul := Nat.mul_le_mul_right n hn
+    simp only [Nat.add_mul, Nat.mul_add]
+    omega
+  simpa only [quadraticSize, show t+3+1 = t+1+3 by omega] using
+    aux (t+1) (by omega)
 
 private theorem scaled_bound_three (r m : Nat) (hm : 19 + 3*r ≤ m) :
     2^r * quadraticSize m ≤ predicted m := by
