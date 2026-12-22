@@ -8,8 +8,8 @@ every completion of that reference matching**. The exceptional set can
 be chosen once for all completions. The reference matching itself is
 arbitrary and the exceptional set can depend on it.
 
-**Lean order reduction.** [Eight.reduction100](Turns.lean) proves that below
-**100 vertices**, every nonempty cubic bipartite graph avoiding 4, 8 and
+**Lean order reduction.** [Eight.reduction102](Fan.lean) proves that below
+**102 vertices**, every nonempty cubic bipartite graph avoiding 4, 8 and
 16 contains one of the two hexagon roots. [Eight.hexagon](Eight.lean)
 gave the strict cutoff 98. Its [standalone Comparator snapshot](https://github.com/Svyable/500/tree/84b7dde2d60d7c0c9987d53131c8c15d991bf3f5)
 covers that earlier cutoff only. Excluding both roots still requires work.
@@ -19,6 +19,43 @@ give a lower bound of **102** for a cubic bipartite counterexample.
 Lean proves the simple-path pruning implication. The order bound uses
 external C++ enumeration and a written coverage argument. The arguments
 are independent. Unrestricted Erdős #64 remains open.
+
+## The eight missing slots at order 100
+
+Assume no hexagon, no 4-, 8- or 16-cycle and at most 50 vertices per side.
+From each vertex there are 384 nonbacktracking eight-edge walks. For
+each possible endpoint, all walks share a first edge in one orientation
+by [the fork argument](Eight.lean). In that direction the three binary
+turns after the first edge determine the midpoint and hence the walk.
+So at most 8 of the 49 × 8 slots can be empty at any starting vertex.
+
+The six vertices two steps away are distinct. If each missed two slots,
+that would lose twelve. Thus some pair y–a–x has at least seven walks,
+oriented from y to x with common first edge y–b. See [Slots](Slots.lean).
+
+1. For each exit u from b other than y, two walks via u have different
+   last edges. Indeed among the four tags choosing u at most one is
+   missing. Two agree through step three and differ at step four. If
+   they agreed at step seven, girth would force the intervening four
+   edges to coincide.
+2. Replace y on these two walks by the other exit v. They still differ
+   at the last edge. Every walk from v to x therefore starts via b.
+   Its second vertex cannot be y, since a six-edge walk from y to x
+   would compete with y–a–x. So four tags are missing. Reversing gives
+   four empty slots at x for v, and exchanging u and v gives four for u.
+3. Let z be the third neighbor of a. Neither u nor v equals z, by
+   uniqueness of short walks. All eight slots between x and z are full.
+   If oriented from z, step 2 gives a further loss at x beyond z,
+   distinct from u and v by the unique four-edge paths. If oriented
+   from x via d, choose two walks with different second vertices.
+   Some walk from x to y starts via d since both exits at x occur.
+   Prepend a at the far end of all three walks and stop at d. The walk
+   via y must share its last edge with both walks via z by the fork
+   argument, which is impossible.
+
+[Fan](Fan.lean) proves this contradiction. It eliminates the no-hexagon
+branch through order 100. The two hexagon roots remain the precise gap
+between this reduction and the external enumeration.
 
 ## Why equality at 98 fails
 
