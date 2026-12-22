@@ -59,6 +59,9 @@ struct Scan {
     }
     return res;
   }
+  // Split at one level only. All mutable path state belongs to the copy.
+  static inline long long extra, found;
+  static inline int deepest;
   void dfs(int m, int p, int low) {
     ++nodes;
     mx = std::max(mx, depth);
@@ -103,7 +106,22 @@ struct Scan {
       while (cand) {
         int r = pop(cand);
         add(p, q, r);
-        dfs(std::max(m, r + 1), p, q + 1);
+        int next = std::max(m, r + 1);
+        if (depth == 19 && keep16) {
+          Scan child = *this;
+          child.nodes = child.leaves = child.mx = 0;
+#pragma omp task firstprivate(child, next, p, q)
+          {
+            child.dfs(next, p, q + 1);
+#pragma omp critical
+            {
+              extra += child.nodes;
+              found += child.leaves;
+              deepest = std::max(deepest, child.mx);
+            }
+          }
+        } else
+          dfs(next, p, q + 1);
         undo();
       }
     }
@@ -112,23 +130,29 @@ struct Scan {
     // 0 = no hexagon. Otherwise split by the last line through 0.
     cap = v;
     kind = mode;
+    extra = found = deepest = 0;
+    int start = 7;
     if (!kind) {
       add(0, 1, 2);
       add(0, 3, 4);
       add(0, 5, 6);
-      dfs(7, 0, 0);
     } else {
       add(0, 1, 3);
       add(1, 2, 4);
       add(0, 2, 5);
       if (kind == 1) {
         add(0, 4, 6);
-        dfs(7, 0, 0);
       } else {
         add(0, 6, 7);
-        dfs(8, 0, 0);
+        start = 8;
       }
     }
+#pragma omp parallel
+#pragma omp single
+    dfs(start, 0, 0);
+    nodes += extra;
+    leaves += found;
+    mx = std::max(mx, deepest);
     printf("cap=%d case=%d nodes=%lld depth=%d solutions=%lld\n", v, kind,
            nodes, mx, leaves);
     fflush(stdout);
@@ -136,7 +160,7 @@ struct Scan {
 };
 
 int main() {
-  constexpr int cap = keep16 ? 45 : 19;
+  constexpr int cap = keep16 ? 50 : 19;
   long long total = 0;
   for (int k = 0; k < 3; ++k) {
     Scan a;

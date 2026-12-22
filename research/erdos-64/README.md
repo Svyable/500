@@ -8,11 +8,20 @@ every completion of that reference matching**. The exceptional set can
 be chosen once for all completions. The reference matching itself is
 arbitrary and the exceptional set can depend on it.
 
-**Separate computer-assisted result.** [Two searches through 90 vertices](order/README.md)
-give a lower bound of **92** for a cubic bipartite counterexample.
+**Lean order reduction.** [Eight.hexagon](Eight.lean) proves that below
+**98 vertices**, every nonempty cubic bipartite graph avoiding 4, 8 and
+16 contains a six-cycle. The 384 nonbacktracking eight-edge walks from a
+fixed vertex can occur at most eight times per endpoint without a hexagon.
+See the [short proof](palomar/README.md) and [standalone Comparator snapshot](https://github.com/Svyable/500/tree/84b7dde2d60d7c0c9987d53131c8c15d991bf3f5).
+[Eight.reduction](Roots.lean) then constructs both possible root forms
+as a disjunction by the no-square rule. The remaining
+obligation through 90 vertices is to rule out the hexagon roots.
+
+**Separate computer-assisted result.** [Two searches through 100 vertices](order/README.md)
+give a lower bound of **102** for a cubic bipartite counterexample.
 Lean proves the simple-path pruning implication. The order bound uses
-external C++ enumeration and a written coverage argument. The two results
-are independent. Neither resolves unrestricted Erdős #64.
+external C++ enumeration and a written coverage argument. The arguments
+are independent. Unrestricted Erdős #64 remains open.
 
 ## The simultaneous bound
 
@@ -137,7 +146,7 @@ of the density threshold.
 
 Run `bash check.sh` with the bin directory of the pinned Lean release on
 PATH. The script builds warning-fatal, checks transitive axioms, replays
-all five modules and checks the exported declarations with leanchecker-paranoid
+all seven modules and checks the exported declarations with leanchecker-paranoid
 and lean4lean. The cycle predicate uses distinct lists on each side and
 checks every edge including closure. Hit permits starting on either side.
 
