@@ -56,7 +56,7 @@ theorem stripe_bound (S : Finset Point) (n u v r : ℤ) (hn : 0 < n) (hu : u ≠
   let f (p : Point) : ℤ := if h : p ∈ S then Classical.choose (hstripe p h) else 0
   have hf : ∀ p ∈ S, u * p.2 - v * p.1 = r + n * f p := by
     intro p hp
-    simpa only [f, dif_pos hp] using Classical.choose_spec (hstripe p hp)
+    simpa [f, hp] using Classical.choose_spec (hstripe p hp)
   by_cases hS : S.Nonempty
   · let I := S.image f
     have hI : I.Nonempty := hS.image f
