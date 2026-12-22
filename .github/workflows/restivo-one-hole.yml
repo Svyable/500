@@ -1,0 +1,32 @@
+name: One-hole dictionary proof
+on:
+  push:
+    branches: [research/restivo-one-hole]
+    paths:
+      - 'novel/restivo-one-hole/**'
+      - '.github/workflows/restivo-one-hole.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install pinned Lean and replay the proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/v4.2.1/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          tc=leanprover/lean4:v4.34.1
+          elan toolchain install "$tc"
+          cd novel/restivo-one-hole
+          elan run "$tc" lean -DwarningAsError=true -o Phase.olean Phase.lean | tee audit.log
+          for decl in no_completion_iff_full_hole factor_blocked_iff_every_phase_hit twentyOne_has_all_phases alt_six_ordered_start_lower; do
+            grep -E "^'OneHole[.]$decl' (does not depend on any axioms|depends on axioms: \\[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\\])$" audit.log
+          done
+          LEAN_PATH=. elan run "$tc" leanchecker -v Phase
