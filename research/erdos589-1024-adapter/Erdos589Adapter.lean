@@ -79,8 +79,10 @@ theorem two_mul_degree_le {n : ℕ} {E : Finset (Finset (Fin n))}
   have hterm : ∀ e ∈ S, (e \ {v}).card = 2 := by
     intro e he
     simp only [hS, mem_filter] at he
-    have h := card_sdiff_add_card (singleton_subset_iff.mpr he.2)
-    rw [hE.1 e he.1, card_singleton] at h
+    have h := card_sdiff_add_card (s := e) (t := {v})
+    have hinter : ({v} ∩ e) = {v} :=
+      inter_eq_left.mpr (singleton_subset_iff.mpr he.2)
+    rw [hinter, hE.1 e he.1, card_singleton] at h
     omega
   rw [sum_congr rfl hterm, sum_const, smul_eq_mul] at hcard
   have hsub : S.biUnion (fun e => e \ {v}) ⊆ univ \ {v} := by
@@ -90,11 +92,13 @@ theorem two_mul_degree_le {n : ℕ} {E : Finset (Finset (Fin n))}
     exact hxe.2
   have hle := card_le_card hsub
   have huniv : (univ \ {v}).card = n - 1 := by
-    have h := card_sdiff_add_card (singleton_subset_iff.mpr (mem_univ v))
-    rw [card_univ, Fintype.card_fin, card_singleton] at h
+    have h := card_sdiff_add_card (s := (univ : Finset (Fin n))) (t := {v})
+    have hinter : ({v} ∩ (univ : Finset (Fin n))) = {v} :=
+      inter_eq_left.mpr (singleton_subset_iff.mpr (mem_univ v))
+    rw [hinter, card_univ, Fintype.card_fin, card_singleton] at h
     omega
   rw [huniv] at hle
-  unfold degree
+  have hdeg : degree E v = S.card := rfl
   omega
 
 /-- Donor interface (GurdjieffTrader `linear_indep`, classical
@@ -117,7 +121,7 @@ theorem indep_lower (hD : DonorIndep) :
       ∃ I : Finset (Fin n), IsIndep E I ∧
         c * Real.sqrt (Real.log ((n : ℝ) / 2) / ((n : ℝ) / 2)) * n ≤ I.card := by
   obtain ⟨c, D₀, hc, hdonor⟩ := hD
-  refine ⟨c, D₀, hc, fun E hE hn => ?_⟩
+  refine ⟨c, D₀, hc, fun {n} E hE hn => ?_⟩
   apply hdonor E hE ((n : ℝ) / 2) hn
   intro v
   have h := two_mul_degree_le hE v
