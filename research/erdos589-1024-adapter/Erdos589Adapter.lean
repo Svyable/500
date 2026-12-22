@@ -80,9 +80,9 @@ theorem two_mul_degree_le {n : ℕ} {E : Finset (Finset (Fin n))}
     intro e he
     simp only [hS, mem_filter] at he
     have h := card_sdiff_add_card (s := e) (t := {v})
-    have hinter : (e ∩ {v}) = {v} := by
-      rw [inter_comm]; exact inter_eq_left.mpr (singleton_subset_iff.mpr he.2)
-    rw [hinter, hE.1 e he.1, card_singleton] at h
+    have hunion : (e ∪ {v}) = e :=
+      union_eq_left.mpr (singleton_subset_iff.mpr he.2)
+    rw [hunion, hE.1 e he.1, card_singleton] at h
     omega
   rw [sum_congr rfl hterm, sum_const, smul_eq_mul] at hcard
   have hsub : S.biUnion (fun e => e \ {v}) ⊆ univ \ {v} := by
@@ -93,9 +93,9 @@ theorem two_mul_degree_le {n : ℕ} {E : Finset (Finset (Fin n))}
   have hle := card_le_card hsub
   have huniv : (univ \ {v}).card = n - 1 := by
     have h := card_sdiff_add_card (s := (univ : Finset (Fin n))) (t := {v})
-    have hinter : ((univ : Finset (Fin n)) ∩ {v}) = {v} := by
-      rw [inter_comm]; exact inter_eq_left.mpr (singleton_subset_iff.mpr (mem_univ v))
-    rw [hinter, card_univ, Fintype.card_fin, card_singleton] at h
+    have hunion : ((univ : Finset (Fin n)) ∪ {v}) = univ :=
+      union_eq_left.mpr (singleton_subset_iff.mpr (mem_univ v))
+    rw [hunion, card_univ, Fintype.card_fin, card_singleton] at h
     omega
   rw [huniv] at hle
   have hdeg : degree E v = S.card := rfl
