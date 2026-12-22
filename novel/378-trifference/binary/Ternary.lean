@@ -231,4 +231,23 @@ theorem palette {k q : ℕ} (hk : 3 ≤ k) {f : Fin k → Cell} {g : Fin k → F
 
 #print axioms forced
 #print axioms palette
+
+/-- A six-word code missing the fourth layer. This rules out extending
+the base bijection to q = 4. -/
+theorem sharp :
+    ∃ (f : Fin 6 → Cell) (g : Fin 6 → Fin 4), Code f g ∧ ¬ Shape f g := by
+  let f : Fin 6 → Cell := fun i =>
+    if i = 0 then (0,0) else if i = 1 then (1,1) else if i = 2 then (0,2)
+    else if i = 3 then (2,1) else if i = 4 then (1,2) else (2,0)
+  let g : Fin 6 → Fin 4 := fun i => if i.val < 2 then 0 else if i.val < 4 then 1 else 2
+  refine ⟨f,g,?_,?_⟩
+  · apply (valid_iff (by decide) _ _).mp
+    unfold Valid Apart f g
+    decide +kernel
+  · rintro ⟨a,b,_,bij,_⟩
+    obtain ⟨x,h⟩ := bij.2 3
+    have miss : ∀ i, g i ≠ 3 := by unfold g; decide +kernel
+    exact miss x.val h
+
+#print axioms sharp
 end Trifference.Ternary
