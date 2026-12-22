@@ -122,7 +122,27 @@ theorem alt_six_ordered_start_lower (a : Nat → Nat)
   have h3 := small 3 (by decide)
   have h4 := small 4 (by decide)
   have hcases : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 := by omega
-  rcases hcases with H | H | H | H | H <;> subst i <;> omega
+  change 2 ≤ a 1 - a 0 at h0
+  change 2 ≤ a 2 - a 1 at h1
+  change 2 ≤ a 3 - a 2 at h2
+  change 2 ≤ a 4 - a 3 at h3
+  change 2 ≤ a 5 - a 4 at h4
+  rcases hcases with H | H | H | H | H
+  · subst i
+    change 7 ≤ a 1 - a 0 at hb
+    omega
+  · subst i
+    change 7 ≤ a 2 - a 1 at hb
+    omega
+  · subst i
+    change 7 ≤ a 3 - a 2 at hb
+    omega
+  · subst i
+    change 7 ≤ a 4 - a 3 at hb
+    omega
+  · subst i
+    change 7 ≤ a 5 - a 4 at hb
+    omega
 
 def OccursSix (word : Nat → Bool) (n s : Nat) : Prop :=
   s + 6 ≤ n ∧ ∀ i : Fin 6, word (s + i.val) = altSix i
@@ -204,6 +224,20 @@ theorem actual_alt_six_lower (word : Nat → Bool) (n : Nat)
         omega
     rw [accepted] at rejected
     contradiction
+
+theorem alt_six_optimum_in_occurrence_model :
+    (∃ word : Nat → Bool, ∀ r : Fin 6, ∃ s, s % 6 = r.val ∧ OccursSix word 21 s) ∧
+    (∀ (word : Nat → Bool) n,
+      (∀ r : Fin 6, ∃ s, s % 6 = r.val ∧ OccursSix word n s) → 21 ≤ n) := by
+  constructor
+  · refine ⟨fun t => twentyOne ⟨t % 21, Nat.mod_lt _ (by decide)⟩, ?_⟩
+    intro r
+    obtain ⟨j, hr, hn, hw⟩ := twentyOne_has_all_phases r
+    exact ⟨starts j, hr, hn, hw⟩
+  · intro word n h
+    exact actual_alt_six_lower word n h
+
+#print axioms alt_six_optimum_in_occurrence_model
 
 #print axioms actual_alt_six_lower
 
