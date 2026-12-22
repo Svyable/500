@@ -184,6 +184,136 @@ theorem factor_gap_three (r m : Nat) (hm : 19 + 3*r ≤ m) :
   exact ⟨v, Nat.lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_left lt (Nat.pow_pos (by decide)))
     (scaled_bound_three r m hm), lt, w⟩
 
+open Tree
+set_option maxHeartbeats 3000000
+
+-- V counts vertices plus one. R is the first degree not guaranteed.
+private def Pair (V R : Nat) : Prop :=
+  0 < R ∧ ∃ a b : Tree, size a + 1 = V ∧ size b + 1 = V ∧ ¬ iso a b ∧
+    ∀ m w, Near R (score m w a) (score m w b)
+
+private theorem initial (n : Nat) : Pair (8 * 4^n) (depth n) := by
+  refine ⟨?_,_,_,(twinsSize n).1,(twinsSize n).2,twinsApart n,fun _ _ => sharpNear n⟩
+  cases n <;> simp only [depth] <;> omega
+
+private theorem exchange {v r : Nat} (p : Pair v r) : Pair (2*v+2) (r+1) := by
+  obtain ⟨hr,a,b,sa,sb,ni,h⟩ := p
+  refine ⟨by omega, fork a (fork leaf b), fork b (fork leaf a),
+    by simp only [size]; omega, by simp only [size]; omega, ?_, ?_⟩
+  · rw [iso]
+    rintro (⟨e,_⟩|⟨e,_⟩)
+    · exact ni e
+    · have se := isoSize e
+      simp only [size] at se
+      omega
+  · intro m w
+    simp only [score]
+    exact swapNear hr (h m w) (score m w leaf)
+
+private theorem doublePair {v r : Nat} (p : Pair v r) : Pair (4*v) (2*r+1) := by
+  obtain ⟨hr,a,b,sa,sb,ni,h⟩ := p
+  refine ⟨by omega, fork (fork a a) (fork b b), fork (fork a b) (fork a b),
+    by simp only [size]; omega, by simp only [size]; omega, ?_, ?_⟩
+  · simp [iso, ni]
+  · intro m w
+    simp only [score]
+    exact liftSharp hr (h m w)
+
+private theorem realize {v r m bound : Nat} (p : Pair v r) (d : m < r)
+    (lt : v-1 < bound) : WitnessBelow (v-1) m bound := by
+  obtain ⟨_,a,b,sa,sb,ni,h⟩ := p
+  obtain ⟨ca,aa,da⟩ := ordinary_subcubic_tree a
+  obtain ⟨cb,ab,db⟩ := ordinary_subcubic_tree b
+  refine ⟨a,b,by omega,by omega,ca,cb,aa,ab,da,db,?_,?_,lt⟩
+  · rintro ⟨e⟩
+    exact ni e.to_tree_iso
+  · intro k hk parts
+    exact partitionCoeff_of_score k (by omega) (fun w c => h k w c k (by omega)) parts
+
+theorem fifteen : Counterexample 1025 15 :=
+  realize (m := 15) (bound := predicted 15) (exchange (initial 3)) (by decide) (by decide)
+
+theorem sixteen : Counterexample 1031 16 :=
+  realize (m := 16) (bound := predicted 16) (doublePair (exchange (initial 2))) (by decide) (by decide)
+
+theorem eighteen : Counterexample 1055 18 :=
+  realize (m := 18) (bound := predicted 18)
+    (doublePair (doublePair (exchange (initial 1)))) (by decide) (by decide)
+
+-- The additive two is needed only at powers of two. At such a point
+-- restart with an exchange instead of multiplying the excess by four.
+private theorem interpolate (N : Nat) (hn : 2 ≤ N) :
+    ∃ v r, Pair v r ∧ N ≤ r ∧ v ≤ 4*(N*N)+2 ∧
+      (v ≤ 4*(N*N) ∨ ∃ j : Nat, N = 2^(j+1)) := by
+  induction N using Nat.strongRecOn with
+  | ind N ih =>
+    by_cases power : ∃ j : Nat, N = 2^(j+1)
+    · obtain ⟨j,rfl⟩ := power
+      refine ⟨_,_,exchange (initial j),by have := depth_formula j; omega,?_,Or.inr ⟨j,rfl⟩⟩
+      have e : 4^j = 2^j * 2^j := Nat.mul_pow 2 2 j
+      rw [Nat.pow_succ, e]
+      simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]
+      omega
+    by_cases small : N < 4
+    · have : N = 3 := by
+        have ne : N ≠ 2 := fun eq => power ⟨0,eq⟩
+        omega
+      subst N
+      exact ⟨_,_,initial 1,by decide,by decide,Or.inl (by decide)⟩
+    obtain ⟨v,r,p,d,ub,alt⟩ := ih (N/2) (by omega) (by omega)
+    refine ⟨_,_,doublePair p,by omega,?_⟩
+    suffices h : 4*v ≤ 4*(N*N) from ⟨by omega,Or.inl h⟩
+    apply Nat.mul_le_mul_left
+    rcases alt with h|⟨j,h⟩
+    · have t := Nat.mul_le_mul (show N/2*2 ≤ N by omega) (show N/2*2 ≤ N by omega)
+      rw [Nat.mul_mul_mul_comm] at t
+      omega
+    · have ne : N ≠ N/2*2 := by
+        intro eq
+        apply power
+        exact ⟨j+1,by rw [Nat.pow_succ 2 (j+1), ← h]; exact eq⟩
+      have t := Nat.mul_le_mul (show N/2*2+1 ≤ N by omega) (show N/2*2+1 ≤ N by omega)
+      rw [Nat.add_mul, Nat.mul_add, Nat.mul_mul_mul_comm] at t
+      simp only [Nat.mul_one, Nat.one_mul] at t
+      omega
+
+theorem interpolated (m : Nat) (hm : 1 ≤ m) :
+    ∃ v, WitnessBelow v m (4*((m+1)*(m+1))+2) := by
+  obtain ⟨v,r,p,d,h,_⟩ := interpolate (m+1) (by omega)
+  exact ⟨_,realize p (by omega) (by omega)⟩
+
+private theorem beats (m : Nat) (hm : 15 ≤ m) :
+    4 * ((m+1)*(m+1))+2 ≤ predicted m := by
+  induction m using Nat.strongRecOn with
+  | ind m ih =>
+    by_cases small : m < 17
+    · have cases : m = 15 ∨ m = 16 := by omega
+      rcases cases with rfl|rfl <;> decide
+    · obtain ⟨t,rfl⟩ : ∃ t : Nat, m = t + 2 := ⟨m-2,by omega⟩
+      have prev := ih t (by omega) (by omega)
+      have scale : predicted (t+2) = 2 * predicted t + 2 := by
+        unfold predicted at prev ⊢
+        rw [show (t+2)%2 = t%2 by omega,show (t+2)/2 = t/2+1 by omega,
+          Nat.pow_succ,← Nat.mul_assoc]
+        have := Nat.mul_le_mul (show 1 ≤ t+1 by omega) (show 1 ≤ t+1 by omega)
+        omega
+      have grow := Nat.mul_le_mul_right (t+1) (show 6 ≤ t+1 by omega)
+      rw [show t+2+1 = t+1+2 by omega,Nat.add_mul,Nat.mul_add (t+1) (t+1) 2]
+      omega
+
+/-- A single pair satisfies both bounds at every budget from thirteen on. -/
+theorem all_ge_thirteen (m : Nat) (hm : 13 ≤ m) :
+    ∃ v, v ≤ 4*((m+1)*(m+1))+1 ∧ Counterexample v m := by
+  by_cases h : m < 15
+  · have cases : m = 13 ∨ m = 14 := by omega
+    rcases cases with rfl|rfl
+    · exact ⟨511,by decide,thirteen⟩
+    · exact ⟨511,by decide,fourteen⟩
+  obtain ⟨v,r,p,d,ub,_⟩ := interpolate (m+1) (by omega)
+  have := beats m (by omega)
+  refine ⟨v-1,by omega,?_⟩
+  exact realize p (by omega) (by omega)
+
 #print axioms factor_gap_three
 #print axioms factor_gap
 #print axioms thirty_small
