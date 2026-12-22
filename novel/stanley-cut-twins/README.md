@@ -8,7 +8,13 @@ No claim of priority or of a counterexample to Stanley's full conjecture.
 **Theorem.** For every $d\ge1$ there are two nonisomorphic trees of maximum
 degree three on $8\cdot4^d-1$ vertices with equal $U_m$ for $m=2^{d+1}-2$.
 Thus $\Phi(14)\le511<766=6\cdot2^7-2$. More generally take the first such
-$d$ with $2^{d+1}\ge m+2$. For $m\ge2$ this gives $\Phi(m)<8(m+2)^2$.
+$d$ with $2^{d+1}\ge m+2$. The interleaved construction in
+[Release.lean](Release.lean) improves this to $\Phi(m)\le4(m+1)^2+1$
+for $m\ge1$ and beats both parity branches of Conjecture 15 at every
+$m\ge13$. At 15 and 16 cuts the new orders are 1,025 and 1,031.
+The fourth original round reaches 30 cuts on 2,047 vertices.
+See [the review guide](PALOMAR.md) for the interpolation, quantitative
+gap and standalone replay.
 
 ## The construction
 
@@ -95,7 +101,7 @@ of choices. The tail is always larger than either possible bit tree, so
 isomorphism decodes every bit in order. This gives exponentially many
 trees at any fixed cut budget.
 
-Run Lean 4.19.0 on Twins.lean and Python 3 on audit.py. The audit uses
+Run `python3 release.py` with Lean 4.19.0 on PATH. The audit uses
 unordered nested tuples, actual edge deletion for the first two rounds
 and modular evaluations at two palettes through round five. Those finite
 evaluations are regression tests only.

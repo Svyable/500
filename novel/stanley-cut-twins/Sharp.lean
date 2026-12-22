@@ -226,6 +226,51 @@ theorem sharpNear (n : Nat) :
     apply liftSharp _ ih
     cases n <;> simp only [depth] <;> omega
 
+/-- At the first unresolved degree, only the two endpoints of the
+convolution can see a change in the second input. -/
+private theorem linearTerm (hr : 0 < r) (h : Near r x y) (z : Sig) (c : Nat) :
+    join m w z x c r + w c * (z c 0 + z c 0) * edge m y c r =
+    join m w z y c r + w c * (z c 0 + z c 0) * edge m x c r := by
+  let a := edge m z c
+  let b := edge m x c
+  let d := edge m y c
+  have low (i) (hi : i < r) : b i = d i := edgeNear h c i hi
+  have eq := ends (f := fun i => term a b i (r-i)) (g := fun i => term a d i (r-i))
+    hr (by intro i hi bi; simp only [term]; rw [low i bi, low (r-i) (by omega)])
+  have t := congrArg (w c * ·) eq
+  change w c * total r (fun i => term a b i (r-i)) + w c * (a 0 + a 0) * d r =
+    w c * total r (fun i => term a d i (r-i)) + w c * (a 0 + a 0) * b r
+  simp only [Nat.sub_zero, Nat.sub_self, term, low 0 hr, Nat.mul_add,
+    Nat.add_mul, Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm] at t ⊢
+  omega
+
+/-- Exchanging two close branches across one fork gains a cut. -/
+theorem swapNear (hr : 0 < r) (h : Near r x y) (z : Sig) :
+    Near (r+1) (join m w x (join m w z y)) (join m w y (join m w z x)) := by
+  have inner : Near r (join m w z x) (join m w z y) := joinNear (fun _ _ _ => rfl) h
+  intro c k hk
+  by_cases lo : k < r
+  · exact joinNear h (fun i j t => (inner i j t).symm) c k lo
+  have e : k = r := by omega
+  subst k
+  have shift : edge m (join m w z x) c r + join m w z y c r =
+      edge m (join m w z y) c r + join m w z x c r := by
+    cases r with
+    | zero => omega
+    | succ k =>
+      have t := mapSum (f := fun j => join m w z x j k)
+        (g := fun j => join m w z y j k) m (fun j _ => inner j k (by omega))
+      simp only [edge]; omega
+  have a := linearTerm (m := m) (w := w) hr h (join m w z y) c
+  rw [commute m w (join m w z y) x, commute m w (join m w z y) y] at a
+  have b := linearTerm (m := m) (w := w) hr inner y c
+  have d := congrArg (w c * (y c 0 + y c 0) * ·) (linearTerm (m := m) (w := w) hr h z c)
+  have f := congrArg (w c * (y c 0 + y c 0) * ·) shift
+  have zero : join m w z y c 0 = w c * (z c 0 * y c 0 + y c 0 * z c 0) := rfl
+  rw [zero] at a
+  simp only [Nat.mul_add, Nat.add_mul, Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm] at a b d f
+  omega
+
 #print axioms liftSharp
 #print axioms sharpNear
 #print axioms depth_formula
