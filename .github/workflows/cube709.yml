@@ -1,4 +1,4 @@
-name: Erdős 709 two-fifths family
+name: Erdős 709 cube-root family
 on:
   push:
     paths: ['research/erdos-709/vertical/**', 'research/erdos-709/cube/**', '.github/workflows/cube709.yml']
