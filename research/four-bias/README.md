@@ -2,7 +2,11 @@
 
 Let f be Boolean on nine bits, of real multilinear degree at most four, zero at the origin and one on all singletons. Use the origin as the sensitive input throughout. Let A count **unordered** pairs where f vanishes, and let Z count zeros among the nine neighbors of the opposite corner. Write M for the number of ones and N for the number of nonzero degree-four coefficients.
 
-## Results
+## Exact support by finite enumeration
+
+[The classification](Classification.md) gives minimum **27** and four orbits under coordinate permutation using a computer-assisted argument. The four witnesses and their inequivalence statistic are checked in Lean. Exhaustion uses a separate C++ and Python computation. The Lean lower bound is 20.
+
+## Lean results
 
 * The opposite corner is zero and A + Z ≤ 3.
 * **M = 288 − 32(A + Z)**. Thus M belongs to {192, 224, 256, 288}. Only the upper endpoint is asserted sharp here.
@@ -66,6 +70,9 @@ At n = 9 the polynomial K² − 10K + 23 + 2E is 16 at levels zero and four and 
 | FourBias.restricted | [Classify.lean](Classify.lean) | Sharp restricted minimum and equality criterion |
 | FourBias.witness | [Classify.lean](Classify.lean) | Explicit attainment under both restrictions |
 | FourBias.blockSupport | [Classify.lean](Classify.lean) | Earlier bound for the response |
+| FourBias.anchor | [Anchor.lean](Anchor.lean) | Existence of a clean coordinate of low cost |
+| FourBias.fourProfiles | [FourProfiles.lean](FourProfiles.lean) | Four explicit 27-term examples with distinct sensitivity statistics |
+| FourBias.ones9_invariant | [FourProfiles.lean](FourProfiles.lean) | Invariance under transport of sensitive flips |
 | FourBias.twenty | [Twenty.lean](Twenty.lean) | At least 20 nonzero quartics |
 | FourBias.blockTwenty | [Twenty.lean](Twenty.lean) | Same bound on nine disjoint sensitive blocks |
 
@@ -76,8 +83,8 @@ With Lean 4.35.0 and the pinned Mathlib revision, run
     lake exe cache get $(awk '/^import Mathlib\./{print $2}' Walsh.lean)
     lake env bash check.sh
 
-The script checks all declarations with warnings fatal, audits axioms, replays all thirteen modules and rejects a weight ceiling of 287, repeated singleton blocks as disjoint, a lower bound of 28 for the example, and the assertion that the five-edge boundary fails triple parity.
+The script checks all declarations with warnings fatal, audits axioms, replays all fifteen modules and rejects a weight ceiling of 287, repeated singleton blocks as disjoint, a lower bound of 28 for the example, and the assertion that the five-edge boundary fails triple parity.
 
 ## Context and priority
 
-[Catalogue 37a](https://teorth.github.io/optimizationproblems/constants/37a.html) records the degree–sensitivity problem. The degree-four ceiling is prior work, including [Koshta's certificate](https://github.com/DennisKoshta/c37-degree-sensitivity-certificate), and the composed NAE example is classical. The integral Walsh method is related to the [degree-six energy approach](https://github.com/YCTS-otree/boolean-degree-six-bound) and [Correia's work](https://github.com/Toolbloxindex/solved-problems/tree/main/research/boolean-degree-block-sensitivity-b6). The candidate contributions here are the two-layer identities, sharp normalized weight bound and quartic sparsity obstruction. No claim of priority, classification of all extremizers, or improvement of the asymptotic exponent.
+[Catalogue 37a](https://teorth.github.io/optimizationproblems/constants/37a.html) records the degree–sensitivity problem. The degree-four ceiling is prior work, including [Koshta's certificate](https://github.com/DennisKoshta/c37-degree-sensitivity-certificate), and the composed NAE example is classical. The integral Walsh method is related to the [degree-six energy approach](https://github.com/YCTS-otree/boolean-degree-six-bound) and [Correia's work](https://github.com/Toolbloxindex/solved-problems/tree/main/research/boolean-degree-block-sensitivity-b6). The candidate contributions here are the two-layer identities, sharp normalized weight bound and quartic sparsity obstruction. The computer-assisted classification of minimum quartic support is separate from the Lean lower bound. No claim of priority or improvement of the asymptotic exponent.

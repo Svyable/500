@@ -9,7 +9,7 @@ permissions:
 jobs:
   proof:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: research/four-bias
@@ -32,3 +32,22 @@ jobs:
         run: |
           export PATH="$(dirname "$(elan which lean)"):$PATH"
           lake env /usr/bin/time -v bash check.sh
+
+  classification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: research/four-bias/classification
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Reproduce the finite enumeration outside Lean
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          python3 -m venv "$RUNNER_TEMP/enumeration"
+          . "$RUNNER_TEMP/enumeration/bin/activate"
+          python -m pip install -r requirements.txt
+          /usr/bin/time -v bash run.sh 3
