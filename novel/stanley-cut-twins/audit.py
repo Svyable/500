@@ -53,6 +53,22 @@ for n in range(6):
     assert A != B and size(A) == size(B) == 8*4**n-1
     if n:
         assert size(A[0]) == size(A[1]) == size(B[0]) == size(B[1])
+    if n <= 3:
+        X, Y = fork(A, fork(L, B)), fork(B, fork(L, A))
+        for j in range(4-n):
+            v = (16*4**n + 2)*4**j - 1
+            r = (2**(n+1)+1)*2**j - 1
+            assert X != Y and size(X) == size(Y) == v
+            if n == j == 0:
+                assert direct(X, 1) == direct(Y, 1)
+                assert direct(X, 2) != direct(Y, 2)
+            for palette in [(2,3,5), (7,11,13,17)]:
+                u, w = poly(X, palette), poly(Y, palette)
+                first_diff = next(k for k in range(K+1)
+                                  if sum(a[k]-b[k] for a,b in zip(u,w)) % P)
+                assert first_diff == r
+            print("exchange", n, j, v, "first mismatch", r)
+            X,Y = fork(fork(X,X),fork(Y,Y)), fork(fork(X,Y),fork(X,Y))
     if n <= 1:
         for k in range(2**(n+1)-1):
             assert direct(A, k) == direct(B, k)
@@ -66,6 +82,15 @@ for n in range(6):
     A,B = fork(fork(A,A),fork(B,B)),fork(fork(A,B),fork(A,B))
 assert 511 < 6*2**7-2 and 8191 < 6*2**15-2
 
+def interpolated(N):
+    assert N >= 2
+    if N & (N-1) == 0:
+        return (4*N*N + 2, N)
+    if N == 3:
+        return (32, 3)
+    v,r = interpolated(N//2)
+    return (4*v, 2*r + 1)
+
 # Independent boundary checks. Use the published odd formula directly.
 for m in range(2, 4097):
     level = (m+1).bit_length()-1
@@ -74,6 +99,10 @@ for m in range(2, 4097):
     assert 2**level-2 < m <= 2**(level+1)-2
     assert order < 8*(m+1)**2
     assert (order < proposed) == (m in (13,14) or m >= 17)
+    v,r = interpolated(m+1)
+    assert m < r and v-1 <= 4*(m+1)**2+1
+    if m >= 13:
+        assert min(v-1, order) < proposed
     if m >= 18:
         r = (m-18)//4
         assert 2**r * 8*(m+1)**2 <= proposed
