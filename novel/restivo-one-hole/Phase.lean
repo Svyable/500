@@ -124,6 +124,89 @@ theorem alt_six_ordered_start_lower (a : Nat → Nat)
   have hcases : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 := by omega
   rcases hcases with H | H | H | H | H <;> subst i <;> omega
 
+def OccursSix (word : Nat → Bool) (n s : Nat) : Prop :=
+  s + 6 ≤ n ∧ ∀ i : Fin 6, word (s + i.val) = altSix i
+
+theorem gap_even_of_short_overlap {word : Nat → Bool} {n x y : Nat}
+    (hx : OccursSix word n x) (hy : OccursSix word n y)
+    (hxy : x ≤ y) (hg : y - x < 6) :
+    (y - x) % 2 = 0 := by
+  have h1 := hx.2 ⟨y - x, hg⟩
+  have h2 := hy.2 ⟨0, by decide⟩
+  change word (x + (y - x)) = ((y - x) % 2 == 1) at h1
+  change word (y + 0) = false at h2
+  rw [show x + (y - x) = y by omega] at h1
+  have h := h1.symm.trans (by simpa only [Nat.add_zero] using h2)
+  by_cases H : (y - x) % 2 = 1
+  · simp [H] at h
+  · omega
+
+def gapSafe (x y : Nat) : Bool :=
+  decide (6 ≤ y - x ∨ (y - x) % 2 = 0)
+
+def placementsSafe (xs : List Nat) : Bool :=
+  xs.all fun x => xs.all fun y => gapSafe x y
+
+theorem no_placement20 :
+    ∀ a b c : Fin 3, ∀ d e f : Fin 2,
+      placementsSafe [6*a.val, 1+6*b.val, 2+6*c.val,
+        3+6*d.val, 4+6*e.val, 5+6*f.val] = false := by
+  decide
+
+theorem actual_alt_six_lower (word : Nat → Bool) (n : Nat)
+    (cover : ∀ r : Fin 6, ∃ s, s % 6 = r.val ∧ OccursSix word n s) : 21 ≤ n := by
+  classical
+  by_cases hn : 21 ≤ n
+  · exact hn
+  · obtain ⟨s₀, hm₀, h₀⟩ := cover ⟨0, by decide⟩
+    obtain ⟨s₁, hm₁, h₁⟩ := cover ⟨1, by decide⟩
+    obtain ⟨s₂, hm₂, h₂⟩ := cover ⟨2, by decide⟩
+    obtain ⟨s₃, hm₃, h₃⟩ := cover ⟨3, by decide⟩
+    obtain ⟨s₄, hm₄, h₄⟩ := cover ⟨4, by decide⟩
+    obtain ⟨s₅, hm₅, h₅⟩ := cover ⟨5, by decide⟩
+    have b₀ := h₀.1
+    have b₁ := h₁.1
+    have b₂ := h₂.1
+    have b₃ := h₃.1
+    have b₄ := h₄.1
+    have b₅ := h₅.1
+    change s₀ % 6 = 0 at hm₀
+    change s₁ % 6 = 1 at hm₁
+    change s₂ % 6 = 2 at hm₂
+    change s₃ % 6 = 3 at hm₃
+    change s₄ % 6 = 4 at hm₄
+    change s₅ % 6 = 5 at hm₅
+    have rejected := no_placement20
+      ⟨s₀/6, by omega⟩ ⟨s₁/6, by omega⟩ ⟨s₂/6, by omega⟩
+      ⟨s₃/6, by omega⟩ ⟨s₄/6, by omega⟩ ⟨s₅/6, by omega⟩
+    change placementsSafe [6*(s₀/6), 1+6*(s₁/6), 2+6*(s₂/6),
+      3+6*(s₃/6), 4+6*(s₄/6), 5+6*(s₅/6)] = false at rejected
+    rw [show 6*(s₀/6) = s₀ by omega, show 1+6*(s₁/6) = s₁ by omega,
+      show 2+6*(s₂/6) = s₂ by omega, show 3+6*(s₃/6) = s₃ by omega,
+      show 4+6*(s₄/6) = s₄ by omega, show 5+6*(s₅/6) = s₅ by omega] at rejected
+    have occurs (s : Nat) (hs : s ∈ [s₀,s₁,s₂,s₃,s₄,s₅]) : OccursSix word n s := by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
+      rcases hs with H | H | H | H | H | H <;> subst s <;> assumption
+    have accepted : placementsSafe [s₀,s₁,s₂,s₃,s₄,s₅] = true := by
+      unfold placementsSafe
+      apply List.all_eq_true.mpr
+      intro x hx
+      apply List.all_eq_true.mpr
+      intro y hy
+      unfold gapSafe
+      apply decide_eq_true
+      by_cases g : y - x < 6
+      · right
+        by_cases hxy : x ≤ y
+        · exact gap_even_of_short_overlap (occurs x hx) (occurs y hy) hxy g
+        · omega
+      · left
+        omega
+    rw [accepted] at rejected
+    contradiction
+
+#print axioms actual_alt_six_lower
+
 #print axioms no_completion_iff_full_hole
 #print axioms factor_blocked_iff_every_phase_hit
 #print axioms twentyOne_has_all_phases
