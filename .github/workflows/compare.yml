@@ -1,7 +1,7 @@
-name: Compare Boolean quartic weight
+name: Compare Boolean quartic support
 on:
   push:
-    branches: ['palomar/four-bias']
+    branches: ['palomar/quartic-support']
 permissions:
   contents: read
 jobs:
@@ -34,7 +34,7 @@ jobs:
         run: |
           export PATH="$(dirname "$(elan which lean)"):$PATH"
           lake env lean -DwarningAsError=true -o Solution.olean Solution.lean | tee audit
-          for name in cap nine sharpMass quartic blockDegree nineBlocks missedReturns disjointCap; do
+          for name in improved restricted witness; do
             grep -Fx "'FourBias.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" audit
           done
           lake env bash -c 'export LEAN_PATH=.:$LEAN_PATH; leanchecker -v Solution'

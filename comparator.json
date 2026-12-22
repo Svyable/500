@@ -2,14 +2,9 @@
   "challenge_module": "Challenge",
   "solution_module": "Solution",
   "theorem_names": [
-    "FourBias.cap",
-    "FourBias.nine",
-    "FourBias.sharpMass",
-    "FourBias.quartic",
-    "FourBias.blockDegree",
-    "FourBias.nineBlocks",
-    "FourBias.missedReturns",
-    "FourBias.disjointCap"
+    "FourBias.improved",
+    "FourBias.restricted",
+    "FourBias.witness"
   ],
   "permitted_axioms": [
     "propext",

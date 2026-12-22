@@ -1,20 +1,15 @@
 version: "v0.4"
 project:
-  name: "Two layers determine the weight of a fully sensitive Boolean quartic"
+  name: "A lower bound on quartic support at full sensitivity"
   description: >-
-    A Boolean function on nine bits, of real multilinear degree at most four,
-    zero at the origin and one on each singleton, is zero at the opposite
-    corner. Let A and Z count zeros on inputs of weights two and eight.
-    Then A + Z is at most three. The number of ones is 288 minus 32 times
-    (A + Z), with a sharp upper bound of 288 attained by composing not-all-equal
-    gates. The negative sum of the quartic coefficients equals 27 + A − Z,
-    and at least 18 + 2A + binom(A + Z, 2) of them are nonzero. An integral
-    Walsh expansion and two elementary moment tests also recover the known
-    exclusion of fully sensitive degree-four functions on ten or more bits.
-    For any nine disjoint sensitive blocks at any input in any finite cube,
-    flipping all nine restores the output. At least six of the same blocks
-    remain sensitive there, plus one for each failed pair at the starting input.
-    The weight identity counts changing subfamilies.
+    A Boolean function of real multilinear degree at most four on nine bits,
+    zero at the origin and one on every singleton, has at least 19 nonzero
+    quartic coefficients. If all nine antipodal neighbors have value one
+    and every quartic coefficient is at least minus one, the minimum is 27.
+    Under these two additional hypotheses equality holds exactly when the
+    function takes value one on 288 inputs and all its quartic coefficients
+    are zero or minus one. The composed not-all-equal function attains 27.
+    The general minimum between 19 and 27 remains open here.
   authors: ["Sven Hardy Benson"]
   responsible_maintainers: ["Sven Hardy Benson"]
   license: "Apache-2.0"
@@ -22,16 +17,16 @@ classification:
   arxiv: ["cs.CC", "math.CO"]
   msc2020: ["68Q17", "05D05"]
 sources:
-  - title: "Two layers determine the weight of a fully sensitive quartic"
-    location: "https://github.com/Svyable/500/tree/96f60ca60292704bb76864f77fb55133d11673b5/research/four-bias"
+  - title: "How many quartic terms does full sensitivity require?"
+    location: "https://github.com/Svyable/500/blob/62956f9767459e1d91b84221243b1d476ce4494e/research/four-bias/Support.md"
     type: other
     relationship: adapts
     note: "Standalone module port of our Lean argument in Svyable/500. No priority claim."
   - title: "No Boolean function of degree 4 has sensitivity 10"
     authors: ["Dennis Koshta"]
     location: "https://github.com/DennisKoshta/c37-degree-sensitivity-certificate"
-    relationship: independently-proves
-    note: "The normalized upper bound is prior work. The argument here uses two Fourier moments."
+    relationship: background
+    note: "Prior ceiling on sensitivity. The present result concerns quartic support at nine."
   - title: "The degree–sensitivity exponent"
     location: "https://teorth.github.io/optimizationproblems/constants/37a.html"
     relationship: background
@@ -45,8 +40,8 @@ sources:
     relationship: background
 status:
   scope: >-
-    Fully sensitive inputs and disjoint sensitive blocks. The degree-four ceiling and the
-    example are known. The lower bound on quartic support is not claimed sharp.
+    The general lower bound applies to normalized fully sensitive nine-bit inputs.
+    The sharp theorem requires two additional conditions. The example is classical.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -58,8 +53,7 @@ automation:
       tool_setup: >-
         The maintainer requested research on optimization bounds. Codex selected
         the target, developed the proof, implemented it in Lean, performed checks
-        and wrote the exposition. Python was used to explore layer counts and
-        interpolate weights. No search data are trusted by the proof.
+        and wrote the exposition. Python, MILP and SAT were used for exploration. No search data are trusted by the proof.
   spend_usd: "not tracked"
 review:
   status: self-assessed
@@ -68,35 +62,15 @@ review:
 alignment:
   namespace: FourBias
   statements:
-    - source: "Normalized arity ceiling"
-      lean: FourBias.cap
+    - source: "Unconditional 19-term lower bound"
+      lean: FourBias.improved
       module: Solution
       status: proved
-    - source: "Antipode and Hamming weight identity"
-      lean: FourBias.nine
+    - source: "Restricted 27-term lower bound and equality criterion"
+      lean: FourBias.restricted
       module: Solution
       status: proved
-    - source: "Sharp upper bound"
-      lean: FourBias.sharpMass
-      module: Solution
-      status: proved
-    - source: "Fourth coefficient sum and support"
-      lean: FourBias.quartic
-      module: Solution
-      status: proved
-    - source: "Disjoint selector substitution preserves degree"
-      lean: FourBias.blockDegree
-      module: Solution
-      status: proved
-    - source: "Return and weight of changing subfamilies"
-      lean: FourBias.nineBlocks
-      module: Solution
-      status: proved
-    - source: "Failed pairs and reverse sensitivity"
-      lean: FourBias.missedReturns
-      module: Solution
-      status: proved
-    - source: "Degree-four block sensitivity ceiling"
-      lean: FourBias.disjointCap
+    - source: "Attainment with both hypotheses"
+      lean: FourBias.witness
       module: Solution
       status: proved

@@ -24,13 +24,12 @@ def Degree (d : ℕ) (f : Finset ι → Bool) : Prop :=
   ∃ p : Finset ι → ℝ, (∀ s, d < s.card → p s = 0) ∧
     ∀ x, (if f x then (1 : ℝ) else 0) = ∑ s ∈ x.powerset, p s
 
-/-- Normalization at a fully sensitive zero vertex. -/
+/-- Zero at the empty input, one on every singleton. -/
 def Full (f : Finset ι → Bool) := f ∅ = false ∧ ∀ i, f {i} = true
 
-/-- Number of positive outputs. -/
+/-- Number of inputs where the value is true. -/
 def mass (f : Finset ι → Bool) : ℤ := ∑ x, if f x then 1 else 0
 
-/-- Twice the number of zeros on the pair and penultimate layers, counted together. -/
 def defects (f : Finset ι → Bool) : ℤ :=
   (∑ i, ∑ j, if i ≠ j ∧ f {i,j} = false then 1 else 0) +
   2 * ∑ i, if f (univ.erase i) = false then 1 else 0
@@ -341,20 +340,6 @@ theorem defect_nonneg (f : Finset ι → Bool) : 0 ≤ defects f := by
   · exact sum_nonneg fun _ _ => sum_nonneg fun _ _ => by split <;> norm_num
   · exact mul_nonneg (by decide) (sum_nonneg fun _ _ => by split <;> norm_num)
 
-/-- No fully sensitive ten-cube, and no larger one either. -/
-theorem cap (h : Full f) (p : Degree 4 f) : Fintype.card ι ≤ 9 := by
-  obtain ⟨w,d,e⟩ := spectrum p
-  have u := identity h e d
-  have v := budget h e d
-  have a := defect_nonneg f
-  dsimp only at u
-  by_contra! t
-  have n : (10:ℤ) ≤ Fintype.card ι := by omega
-  have b : 0 ≤ (if f univ then (1:ℤ) else 0) := by split <;> decide
-  have l : 3 ≤ w ∅ := by
-    nlinarith only [u,a,n,mul_nonneg (show 0 ≤ (Fintype.card ι : ℤ)-5 by omega) b]
-  nlinarith only [v,l,n,b]
-
 /-- Two boundary layers determine the entire Hamming weight at dimension nine.
 The defect count uses ordered pairs and twice the number of missing neighbors
 of the antipode. -/
@@ -376,8 +361,91 @@ theorem nine (h : Full f) (p : Degree 4 f) (n : Fintype.card ι = 9) :
     nlinarith only [v,this,b]
   cases t : f univ <;> simp [t] at u ⊢ <;> omega
 
-#print axioms cap
-#print axioms nine
+end FourBias
+
+namespace FourBias
+open Finset
+variable {ι : Type} [Fintype ι] [DecidableEq ι]
+
+/-- The number of ordered pairs of different coordinates that give zero. -/
+def pairs (f : Finset ι → Bool) : ℤ :=
+  ∑ i, ∑ j, if i ≠ j ∧ f {i,j} = false then 1 else 0
+
+/-- Minus the fourth mixed difference at zero on s, for s of size four. -/
+def top (f : Finset ι → Bool) (s : Finset ι) : ℤ :=
+  -∑ x ∈ s.powerset, (-1 : ℤ)^x.card * (if f x then 1 else 0)
+
+/-- Number of sets of size four with nonzero fourth mixed difference. -/
+def count (f : Finset ι → Bool) : ℤ :=
+  ∑ s, if s.card = 4 ∧ top f s ≠ 0 then 1 else 0
+
+variable {f : Finset ι → Bool} {w : Finset ι → ℤ}
+
+omit [Fintype ι] in
+theorem alternating (s t : Finset ι) :
+    ∑ x ∈ s.powerset, (-1 : ℤ)^x.card * chi t x =
+    if s ⊆ t then (2:ℤ)^s.card else 0 := by
+  simpa only [swap t] using mono s t
+
+theorem top_eq (e : ∀ x, g f x = ∑ t, w t * chi t x)
+    (d : ∀ t, 4 < t.card → w t = 0) (s : Finset ι) (k : s.card = 4) :
+    top f s = w s := by
+  have a : ∑ x ∈ s.powerset, (-1:ℤ)^x.card * g f x = 16 * top f s := by
+    have z := alternating s ∅
+    have l : ¬ s ⊆ ∅ := by simp; intro r; simp [r] at k
+    rw [ite_eq_right l] at z
+    have eq (x : Finset ι) : (-1:ℤ)^x.card * g f x =
+        8*((-1:ℤ)^x.card * chi ∅ x) -
+          16*((-1:ℤ)^x.card * (if f x then 1 else 0)) := by
+      rw [swap,show chi x ∅ = 1 by simp [chi]]
+      unfold g
+      split <;> ring
+    simp only [eq,sum_sub_distrib,← mul_sum,z,top]
+    ring
+  have r (x : Finset ι) : (-1:ℤ)^x.card * g f x =
+      ∑ t, w t * ((-1:ℤ)^x.card * chi t x) := by
+    rw [e,mul_sum]
+    apply sum_congr rfl
+    intros
+    ring
+  simp only [r] at a
+  rw [sum_comm] at a
+  simp only [← mul_sum,alternating] at a
+  rw [sum_eq_single s] at a
+  · rw [ite_eq_left (Subset.refl _),k] at a
+    linarith
+  · intro t _ ne
+    split
+    · rename_i h
+      have lt := card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨h,Ne.symm ne⟩)
+      rw [d t (by omega),zero_mul]
+    · ring
+  · simp
+
+theorem fourthSum (h : Full f) (e : ∀ x, g f x = ∑ t, w t * chi t x)
+    (d : ∀ t, 4 < t.card → w t = 0) (n : Fintype.card ι = 9) (b : f univ = false) :
+    (∑ s, if s.card = 4 then w s else 0) = 26 - w ∅ + pairs f := by
+  have eq (s : Finset ι) :
+      w s * K s ^ 2 - 10 * (w s * K s) + 23 * w s + 2 * (w s * eps s) =
+      16 * (if s = ∅ then w ∅ else 0) + 16 * (if s.card = 4 then w s else 0) := by
+    by_cases u : s = ∅
+    · subst s
+      norm_num [K,eps,n]
+      ring
+    rw [ite_eq_right u]
+    by_cases t : 4 < s.card
+    · simp [d s t]
+    have pos := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr u)
+    have cases : s.card = 1 ∨ s.card = 2 ∨ s.card = 3 ∨ s.card = 4 := by omega
+    rcases cases with z|z|z|z <;> norm_num [K,eps,n,z] <;> ring
+  have v := sum_congr (s₁ := univ) rfl (fun s _ => eq s)
+  simp only [sum_add_distrib,sum_sub_distrib,← mul_sum,secondMoment h e,
+    firstMoment h e,atZero h e,atTop e,sum_ite_eq',mem_univ,ite_true] at v
+  rw [n,b] at v
+  norm_num at v
+  norm_num [pairs]
+  linarith only [v]
+
 end FourBias
 
 namespace FourBias
@@ -486,348 +554,545 @@ theorem exampleDegree : Degree 4 example9 :=
     (compose (coordinate 3) (coordinate 4) (coordinate 5))
     (compose (coordinate 6) (coordinate 7) (coordinate 8))
 
-theorem exampleDefects : defects example9 = 0 := by
-  have a : ∀ i j : Fin 9, i ≠ j → example9 {i,j} = true := by decide +kernel
-  have b : ∀ i : Fin 9, example9 (univ.erase i) = true := by decide +kernel
-  have t (i j : Fin 9) : ¬ (i ≠ j ∧ example9 {i,j} = false) := by
-    rintro ⟨l,r⟩
-    rw [a i j l] at r
-    contradiction
-  simp [defects,t,b]
-
-theorem sharpMass :
-    (∀ f : Finset (Fin 9) → Bool, Full f → Degree 4 f → mass f ≤ 288) ∧
-    ∃ f : Finset (Fin 9) → Bool, Full f ∧ Degree 4 f ∧ mass f = 288 := by
-  constructor
-  · intro f h p
-    have r := (nine h p (Fintype.card_fin 9)).2.1
-    have := defect_nonneg f
-    omega
-  · refine ⟨example9,exampleFull,exampleDegree,?_⟩
-    have r := (nine exampleFull exampleDegree (Fintype.card_fin 9)).2.1
-    rw [exampleDefects] at r
-    omega
-
-#print axioms sharpMass
 end FourBias
+
+namespace FourBias
+open Finset
+variable {ι : Type} [Fintype ι] [DecidableEq ι] {f : Finset ι → Bool} {w : Finset ι → ℤ}
+
+def slack (w : Finset ι → ℤ) (s : Finset ι) : ℤ :=
+  2*w s ^ 2 + 4*(if s.card = 4 ∧ w s ≠ 0 then 1 else 0) -
+  (4*w s - w s * K s - w s * eps s +
+    (if s = ∅ then 2*(w ∅ ^ 2 + 3*w ∅) else 0) +
+    4*(if s.card = 4 then w s else 0))
+
+theorem zeroShape (d : ∀ s, 4 < s.card → w s = 0) (n : Fintype.card ι = 9)
+    (s : Finset ι) :
+    0 ≤ slack w s ∧ (slack w s = 0 →
+      (s.card = 1 ∨ s.card = 2 → w s = -1 ∨ w s = 0) ∧
+      (s.card = 3 → w s = 0 ∨ w s = 1) ∧
+      (s.card = 4 → w s = 0 ∨ w s = 1 ∨ w s = 2)) := by
+  by_cases u : s = ∅
+  · subst s; norm_num [slack,K,eps,n]; linarith
+  by_cases t : 4 < s.card
+  · simp [slack,d s t,u]
+  have pos := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr u)
+  have int (a : ℤ) : 0 ≤ 2*a^2+2*a ∧ (2*a^2+2*a=0 → a = -1 ∨ a=0) := by
+    rcases le_or_gt 0 a with l|l
+    · constructor
+      · nlinarith
+      · intro eq; right; nlinarith
+    · have : a ≤ -1 := by omega
+      constructor
+      · nlinarith
+      · intro eq; left; nlinarith
+  have cases : s.card = 1 ∨ s.card = 2 ∨ s.card = 3 ∨ s.card = 4 := by omega
+  rcases cases with z|z|z|z <;> norm_num [slack,K,eps,n,z,u]
+  · obtain ⟨a,b⟩ := int (w s); exact ⟨by linarith,fun g => b (by linarith)⟩
+  · obtain ⟨a,b⟩ := int (w s); exact ⟨by linarith,fun g => b (by linarith)⟩
+  · obtain ⟨a,b⟩ := int (w s-1)
+    exact ⟨by linarith,fun h => by specialize b (by linarith); omega⟩
+  · by_cases h : w s = 0
+    · simp [h]
+    simp only [h,ite_false]
+    obtain ⟨a,b⟩ := int (w s-2)
+    exact ⟨by linarith,fun g => by specialize b (by linarith); omega⟩
+
+theorem ledger (h : Full f) (e : ∀ x, g f x = ∑ t, w t * chi t x)
+    (d : ∀ t, 4 < t.card → w t = 0) (n : Fintype.card ι = 9) (b : f univ = false) :
+    ∑ s, slack w s = 4 * count f - 72 - 4*pairs f - 2*w ∅ * (w ∅ + 1) := by
+  have c : count f = ∑ s, if s.card = 4 ∧ w s ≠ 0 then 1 else 0 := by
+    apply sum_congr rfl
+    intro s _
+    by_cases k : s.card = 4
+    · rw [top_eq e d s k]
+    · simp [k]
+  simp only [slack,sum_add_distrib,sum_sub_distrib,← mul_sum,firstMoment h e,atZero h e,atTop e,
+    sum_ite_eq',mem_univ,ite_true,energy e,fourthSum h e d n b,← c]
+  rw [n,b]
+  norm_num
+  ring
+
+def oddTerm (w : Finset ι → ℤ) (s : Finset ι) := if s.card = 3 then w s else 0
+
+theorem odds (h : Full f) (e : ∀ x, g f x = ∑ t, w t * chi t x)
+    (d : ∀ t, 4 < t.card → w t = 0) (n : Fintype.card ι = 9) (b : f univ = false) :
+    ∑ s, oddTerm w s = 2 * ∑ i, if f (univ.erase i) = false then (1:ℤ) else 0 := by
+  have eq (s : Finset ι) :
+      8*oddTerm w s = 7*w s - 7*(w s * eps s) - w s * K s + w s * (eps s * K s) := by
+    by_cases t : 4 < s.card
+    · simp [oddTerm,d s t]
+    have cases : s.card = 0 ∨ s.card = 1 ∨ s.card = 2 ∨ s.card = 3 ∨ s.card = 4 := by omega
+    rcases cases with z|z|z|z|z <;> norm_num [oddTerm,K,eps,n,z] <;> ring
+  have r := sum_congr (s₁:=univ) rfl (fun s _ => eq s)
+  simp only [sum_add_distrib,sum_sub_distrib,← mul_sum,atZero h e,atTop e,firstMoment h e,
+    oppMoment e,b,Bool.false_eq_true,ite_false] at r
+  linarith
+
+set_option maxHeartbeats 800000
+
+theorem evenSpectrum (h : Full f) (e : ∀ x, g f x = ∑ t, w t * chi t x)
+    (d : ∀ t, 4 < t.card → w t = 0) (n : Fintype.card ι = 9) (b : f univ = false)
+    (q : count f ≤ 18) :
+    pairs f = 0 ∧ w ∅ = -1 ∧
+    (∀ s, s ≠ ∅ → w s ≠ 0 → (s.card = 2 ∧ w s = -1) ∨
+      (s.card = 4 ∧ (w s = 1 ∨ w s = 2))) := by
+  have eq := ledger h e d n b
+  have pn : 0 ≤ pairs f := sum_nonneg fun _ _ => sum_nonneg fun _ _ => by split <;> decide
+  have zn : 0 ≤ w ∅ * (w ∅+1) := by
+    rcases le_or_gt 0 (w ∅) with a|a
+    · exact mul_nonneg a (by omega)
+    · exact mul_nonneg_of_nonpos_of_nonpos (by omega) (by omega)
+  have nn := fun s (_ : s ∈ (univ : Finset (Finset ι))) => (zeroShape d n s).1
+  have tot := sum_nonneg nn
+  have pf : pairs f = 0 := by linarith
+  have sz : ∑ s, slack w s = 0 := by linarith
+  have shape (s) := (zeroShape d n s).2 ((sum_eq_zero_iff_of_nonneg nn).mp sz s (mem_univ s))
+  have v := identity h e d
+  dsimp only at v
+  rw [n,b] at v
+  norm_num [defects,show (∑ i, ∑ j, if i ≠ j ∧ f {i,j} = false then (1:ℤ) else 0) = pairs f from rfl] at v
+  have pf2 := pf
+  norm_num [pairs] at pf2
+  rw [pf2] at v
+  have od := odds h e d n b
+  have bound : w ∅ ≤ 0 := by
+    by_contra! a
+    have : 1 ≤ w ∅ := by omega
+    nlinarith
+  have no (i : ι) : f (univ.erase i) = true := by
+    by_contra! a
+    have test (s : Finset ι) :
+        w s * chi s (univ.erase i) - w s * chi s {i} ≤
+        4 * oddTerm w s - (w s - w s * eps s) := by
+      rw [penult]
+      by_cases r : 4 < s.card
+      · simp [d s r,oddTerm]
+      have cases : s.card = 0 ∨ s.card = 1 ∨ s.card = 2 ∨ s.card = 3 ∨ s.card = 4 := by omega
+      have ch : chi s {i} = 1 ∨ chi s {i} = -1 := by
+        rw [chi,prod_singleton,sign]; split <;> simp
+      have a1 := shape s
+      rcases ch with c|c <;> rcases cases with z|z|z|z|z <;>
+        norm_num [c,eps,z,oddTerm] at a1 ⊢ <;> omega
+    have r := sum_le_sum (s:=univ) (fun s _ => test s)
+    simp only [sum_sub_distrib,← mul_sum,← e,atZero h e,atTop e,od] at r
+    norm_num [g,h.2,a,b] at r
+    omega
+  simp [no] at od v
+  have nonneg (s : Finset ι) (_ : s ∈ (univ : Finset (Finset ι))) : 0 ≤ oddTerm w s := by
+    unfold oddTerm
+    split
+    · have := (shape s).2.1 (by assumption); omega
+    · exact le_rfl
+  have three (s : Finset ι) (k : s.card = 3) : w s = 0 := by
+    simpa [oddTerm,k] using (sum_eq_zero_iff_of_nonneg nonneg).mp od s (mem_univ s)
+  have test (s : Finset ι) (_ : s ∈ (univ : Finset (Finset ι))) :
+      w s ≤ w s * eps s := by
+    by_cases r : 4 < s.card
+    · simp [d s r]
+    have cases : s.card = 0 ∨ s.card = 1 ∨ s.card = 2 ∨ s.card = 3 ∨ s.card = 4 := by omega
+    rcases cases with z|z|z|z|z <;> norm_num [eps,z]
+    · have := (shape s).1 (.inl z); omega
+    · rw [three s z]
+  have equal := (sum_eq_sum_iff_of_le test).mp (by rw [atZero h e,atTop e,b]; decide)
+  refine ⟨pf,by omega,?_⟩
+  intro s ne u
+  have pos := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr ne)
+  have up : s.card ≤ 4 := by by_contra! r; exact u (d s r)
+  have cases : s.card = 1 ∨ s.card = 2 ∨ s.card = 3 ∨ s.card = 4 := by omega
+  have a := equal s (mem_univ s)
+  have r := shape s
+  rcases cases with z|z|z|z <;> norm_num [eps,z] at a r ⊢ <;> omega
+end FourBias
+
 
 namespace FourBias
 open Finset
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
-/-- The number of ordered pairs of different coordinates that give zero. -/
-def pairs (f : Finset ι → Bool) : ℤ :=
-  ∑ i, ∑ j, if i ≠ j ∧ f {i,j} = false then 1 else 0
-
-/-- Minus the fourth mixed difference at zero on s, for s of size four. -/
-def top (f : Finset ι → Bool) (s : Finset ι) : ℤ :=
-  -∑ x ∈ s.powerset, (-1 : ℤ)^x.card * (if f x then 1 else 0)
-
-/-- Number of nonzero fourth mixed differences at zero. -/
-def count (f : Finset ι → Bool) : ℤ :=
-  ∑ s, if s.card = 4 ∧ top f s ≠ 0 then 1 else 0
-
-variable {f : Finset ι → Bool} {w : Finset ι → ℤ}
+def star (H : Finset (Finset ι)) (i : ι) := H.filter (i ∈ ·)
+def near (H : Finset (Finset ι)) (i : ι) := (star H i).biUnion id
 
 omit [Fintype ι] in
-theorem alternating (s t : Finset ι) :
-    ∑ x ∈ s.powerset, (-1 : ℤ)^x.card * chi t x =
-    if s ⊆ t then (2:ℤ)^s.card else 0 := by
-  simpa only [swap t] using mono s t
+theorem near_iff {H : Finset (Finset ι)} {i j : ι} :
+    j ∈ near H i ↔ ∃ s ∈ H, i ∈ s ∧ j ∈ s := by
+  simp [near,star,and_assoc]
 
-theorem top_eq (e : ∀ x, g f x = ∑ t, w t * chi t x)
-    (d : ∀ t, 4 < t.card → w t = 0) (s : Finset ι) (k : s.card = 4) :
-    top f s = w s := by
-  have a : ∑ x ∈ s.powerset, (-1:ℤ)^x.card * g f x = 16 * top f s := by
-    have z := alternating s ∅
-    have l : ¬ s ⊆ ∅ := by simp; intro r; simp [r] at k
-    rw [ite_eq_right l] at z
-    have eq (x : Finset ι) : (-1:ℤ)^x.card * g f x =
-        8*((-1:ℤ)^x.card * chi ∅ x) -
-          16*((-1:ℤ)^x.card * (if f x then 1 else 0)) := by
-      rw [swap,show chi x ∅ = 1 by simp [chi]]
-      unfold g
-      split <;> ring
-    simp only [eq,sum_sub_distrib,← mul_sum,z,top]
-    ring
-  have r (x : Finset ι) : (-1:ℤ)^x.card * g f x =
-      ∑ t, w t * ((-1:ℤ)^x.card * chi t x) := by
-    rw [e,mul_sum]
-    apply sum_congr rfl
-    intros
-    ring
-  simp only [r] at a
-  rw [sum_comm] at a
-  simp only [← mul_sum,alternating] at a
-  rw [sum_eq_single s] at a
-  · rw [ite_eq_left (Subset.refl _),k] at a
-    linarith
-  · intro t _ ne
-    split
-    · rename_i h
-      have lt := card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨h,Ne.symm ne⟩)
-      rw [d t (by omega),zero_mul]
-    · ring
-  · simp
+/- In an even triple cover every vertex in an edge meets at least four
+edges. Equality fixes its entire star. -/
+omit [Fintype ι] in
+theorem coverStar {H : Finset (Finset ι)}
+    (size : ∀ s ∈ H, s.card = 4)
+    (extend : ∀ s ∈ H, ∀ j ∈ s, ∃ t ∈ H, t ≠ s ∧ s.erase j ⊆ t)
+    (i : ι) (s : Finset ι) (hs : s ∈ H) (hi : i ∈ s) :
+    4 ≤ (star H i).card ∧ ((star H i).card = 4 →
+      ∀ t ∈ star H i, 3 ≤ (s ∩ t).card) := by
+  classical
+  have ex (j : ι) : ∃ t, j ∈ s → t ∈ H ∧ t ≠ s ∧ s.erase j ⊆ t := by
+    by_cases h : j ∈ s
+    · obtain ⟨t,r⟩ := extend s hs j h
+      exact ⟨t,fun _ => r⟩
+    exact ⟨∅,by simp [h]⟩
+  choose T spec using ex
+  have absent (j : ι) (hj : j ∈ s) : j ∉ T j := by
+    obtain ⟨a,b,c⟩ := spec j hj
+    intro r
+    have sub : s ⊆ T j := by
+      rw [← insert_erase hj]
+      exact insert_subset r c
+    exact b (eq_of_subset_of_card_le sub (by rw [size _ a,size _ hs])).symm
+  have inj : Set.InjOn T ↑(s.erase i) := by
+    intro j hj k hk eq
+    obtain ⟨_,hj⟩ := mem_erase.mp hj
+    obtain ⟨_,hk⟩ := mem_erase.mp hk
+    by_contra ne
+    exact absent j hj (eq.symm ▸ (spec k hk).2.2 (mem_erase.mpr ⟨ne,hj⟩))
+  let X := insert s ((s.erase i).image T)
+  have sub : X ⊆ star H i := by
+    refine insert_subset (mem_filter.mpr ⟨hs,hi⟩) ?_
+    intro t ht
+    obtain ⟨j,hj,rfl⟩ := mem_image.mp ht
+    obtain ⟨ne,hj⟩ := mem_erase.mp hj
+    exact mem_filter.mpr ⟨(spec j hj).1,(spec j hj).2.2 (mem_erase.mpr ⟨ne.symm,hi⟩)⟩
+  have card : X.card = 4 := by
+    have no : s ∉ (s.erase i).image T := by
+      intro h
+      obtain ⟨j,hj,r⟩ := mem_image.mp h
+      exact (spec j (mem_erase.mp hj).2).2.1 r
+    rw [show X = _ from rfl,card_insert_of_notMem no, card_image_of_injOn inj,
+      card_erase_of_mem hi,size _ hs]
+  refine ⟨card ▸ card_le_card sub,fun he t ht => ?_⟩
+  rw [← eq_of_subset_of_card_le sub (by omega)] at ht
+  rcases mem_insert.mp ht with rfl|ht
+  · simp [size _ hs]
+  obtain ⟨j,hj,rfl⟩ := mem_image.mp ht
+  have hj := (mem_erase.mp hj).2
+  have w := card_le_card (inter_subset_inter (erase_subset j s) (spec j hj).2.2)
+  simpa [card_erase_of_mem hj,size _ hs] using w
 
-theorem fourthSum (h : Full f) (e : ∀ x, g f x = ∑ t, w t * chi t x)
-    (d : ∀ t, 4 < t.card → w t = 0) (n : Fintype.card ι = 9) (b : f univ = false) :
-    (∑ s, if s.card = 4 then w s else 0) = 26 - w ∅ + pairs f := by
-  have eq (s : Finset ι) :
-      w s * K s ^ 2 - 10 * (w s * K s) + 23 * w s + 2 * (w s * eps s) =
-      16 * (if s = ∅ then w ∅ else 0) + 16 * (if s.card = 4 then w s else 0) := by
-    by_cases u : s = ∅
-    · subst s
-      norm_num [K,eps,n]
-      ring
-    rw [ite_eq_right u]
-    by_cases t : 4 < s.card
-    · simp [d s t]
-    have pos := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr u)
-    have cases : s.card = 1 ∨ s.card = 2 ∨ s.card = 3 ∨ s.card = 4 := by omega
-    rcases cases with z|z|z|z <;> norm_num [K,eps,n,z] <;> ring
-  have v := sum_congr (s₁ := univ) rfl (fun s _ => eq s)
-  simp only [sum_add_distrib,sum_sub_distrib,← mul_sum,secondMoment h e,
-    firstMoment h e,atZero h e,atTop e,sum_ite_eq',mem_univ,ite_true] at v
-  rw [n,b] at v
-  norm_num at v
-  norm_num [pairs]
-  linarith only [v]
+theorem noNine {H : Finset (Finset ι)}
+    (size : ∀ s ∈ H, s.card = 4)
+    (extend : ∀ s ∈ H, ∀ j ∈ s, ∃ t ∈ H, t ≠ s ∧ s.erase j ⊆ t)
+    (all : ∀ i, ∃ s ∈ H, i ∈ s)
+    (n : Fintype.card ι = 9) (m : H.card ≤ 9) : False := by
+  have low (i : ι) : 4 ≤ (star H i).card := by
+    obtain ⟨s,hs,hi⟩ := all i
+    exact (coverStar size extend i s hs hi).1
+  have total : ∑ i, (star H i).card = 4*H.card := by
+    simp only [star,card_filter]
+    rw [sum_comm]
+    have a (s : Finset ι) (hs : s ∈ H) : (∑ i, if i ∈ s then 1 else 0) = 4 := by
+      rw [sum_boole,show univ.filter (· ∈ s) = s by ext; simp,size s hs]; norm_num
+    rw [sum_congr rfl a]
+    simp [mul_comm]
+  have exact4 (i : ι) : (star H i).card = 4 := by
+    by_contra ne
+    have r := sum_lt_sum (s:=univ) (fun j _ => low j) ⟨i,mem_univ _,lt_of_le_of_ne (low i) (Ne.symm ne)⟩
+    simp only [sum_const,card_univ,n,smul_eq_mul,total] at r
+    omega
+  have overlap (s t : Finset ι) (hs : s ∈ H) (ht : t ∈ H)
+      (i : ι) (a : i ∈ s) (b : i ∈ t) : 3 ≤ (s ∩ t).card :=
+    (coverStar size extend i s hs a).2 (exact4 i) t (mem_filter.mpr ⟨ht,b⟩)
+  have trans (i j k : ι) (ij : j ∈ near H i) (jk : k ∈ near H j) : k ∈ near H i := by
+    obtain ⟨s,hs,a,b⟩ := near_iff.mp ij
+    obtain ⟨t,ht,c,d⟩ := near_iff.mp jk
+    by_cases u : i ∈ t
+    · exact near_iff.mpr ⟨t,ht,u,d⟩
+    by_cases v : k ∈ s
+    · exact near_iff.mpr ⟨s,hs,a,v⟩
+    obtain ⟨r,hr,ne,sub⟩ := extend s hs j b
+    have h1 := overlap s t hs ht j b c
+    have hx : (s ∩ t).erase j ⊆ r ∩ t := by
+      intro z hz
+      obtain ⟨neq,w⟩ := mem_erase.mp hz
+      exact mem_inter.mpr ⟨sub (mem_erase.mpr ⟨neq,(mem_inter.mp w).1⟩),(mem_inter.mp w).2⟩
+    have g := card_le_card hx
+    rw [card_erase_of_mem (mem_inter.mpr ⟨b,c⟩)] at g
+    obtain ⟨l,hl⟩ := card_pos.mp (show 0 < (r ∩ t).card by omega)
+    have big := overlap r t hr ht l (mem_inter.mp hl).1 (mem_inter.mp hl).2
+    have ir := sub (mem_erase.mpr ⟨show i ≠ j from fun e => u (e.symm ▸ c),a⟩)
+    have jr : j ∉ r := by
+      intro p
+      have sb : s ⊆ r := by rw [← insert_erase b]; exact insert_subset p sub
+      exact ne (eq_of_subset_of_card_le sb (by rw [size _ hr,size _ hs])).symm
+    refine near_iff.mpr ⟨r,hr,ir,?_⟩
+    by_contra kr
+    have z : r ∩ t ⊆ (t.erase j).erase k := by
+      intro x hx
+      obtain ⟨p,q⟩ := mem_inter.mp hx
+      exact mem_erase.mpr ⟨by rintro rfl; contradiction,mem_erase.mpr ⟨by rintro rfl; contradiction,q⟩⟩
+    have l := card_le_card z
+    rw [card_erase_of_mem (mem_erase.mpr ⟨show k ≠ j from fun e => v (e.symm ▸ b),d⟩),
+        card_erase_of_mem c,size t ht] at l
+    omega
+  have many (i : ι) : 5 ≤ (near H i).card := by
+    obtain ⟨s,hs,a⟩ := all i
+    obtain ⟨j,hj⟩ := card_pos.mp (show 0 < (s.erase i).card by
+      rw [card_erase_of_mem a,size s hs]; decide)
+    obtain ⟨ne,hj⟩ := mem_erase.mp hj
+    obtain ⟨t,ht,ts,sub⟩ := extend s hs j hj
+    have u : s ⊆ near H i := fun k m => near_iff.mpr ⟨s,hs,a,m⟩
+    have v : t ⊆ near H i := fun k m =>
+      near_iff.mpr ⟨t,ht,sub (mem_erase.mpr ⟨ne.symm,a⟩),m⟩
+    by_contra! lt
+    exact ts ((eq_of_subset_of_card_le v (by rw [size _ ht]; omega)).trans
+      (eq_of_subset_of_card_le u (by rw [size _ hs]; omega)).symm)
+  have any (i j : ι) : j ∈ near H i := by
+    have r := card_union_add_card_inter (near H i) (near H j)
+    have k := card_le_univ (near H i ∪ near H j)
+    obtain ⟨x,hx⟩ := card_pos.mp (show 0 < (near H i ∩ near H j).card by
+      have := many i; have := many j; omega)
+    obtain ⟨a,b⟩ := mem_inter.mp hx
+    obtain ⟨s,hs,hj,hx⟩ := near_iff.mp b
+    exact trans i x j a (near_iff.mpr ⟨s,hs,hx,hj⟩)
+  obtain ⟨i,_⟩ := card_pos.mp (show 0 < (univ : Finset ι).card by simp [n])
+  obtain ⟨s,hs,hi⟩ := all i
+  have small : (near H i).card ≤ 8 := by
+    have sub : near H i ⊆ s ∪ (star H i).biUnion (fun t => t \ s) := by
+      intro x hx
+      obtain ⟨t,ht,a,b⟩ := near_iff.mp hx
+      by_cases v : x ∈ s
+      · exact mem_union_left _ v
+      exact mem_union_right _ (mem_biUnion.mpr ⟨t,mem_filter.mpr ⟨ht,a⟩,mem_sdiff.mpr ⟨b,v⟩⟩)
+    have b (t) (ht : t ∈ star H i) : (t \ s).card ≤ 1 := by
+      obtain ⟨p,q⟩ := mem_filter.mp ht
+      have := overlap t s p hs i q hi
+      have := card_sdiff_add_card_inter t s
+      have := size t p
+      omega
+    have r := card_biUnion_le (s:=star H i) (t:=fun t => t \ s)
+    have k := sum_le_sum b
+    simp [exact4] at k
+    exact le_trans (card_le_card sub) (le_trans (card_union_le _ _) (by rw [size _ hs]; omega))
+  have w : near H i = univ := eq_univ_of_forall (any i)
+  rw [w,card_univ,n] at small
+  omega
+end FourBias
 
-theorem sparse (h : Full f) (e : ∀ x, g f x = ∑ t, w t * chi t x)
-    (d : ∀ t, 4 < t.card → w t = 0) (n : Fintype.card ι = 9) (b : f univ = false) :
-    36 + 2*pairs f + w ∅ * (w ∅ + 1) ≤ 2 * count f := by
-  have q (v : ℤ) : v ≤ v^2 ∧ -v ≤ v^2 := by
-    rcases le_or_gt 0 v with l|l
-    · by_cases a : v = 0
-      · simp [a]
-      have : 1 ≤ v := by omega
-      constructor <;> nlinarith
-    · have : v ≤ -1 := by omega
-      constructor <;> nlinarith
-  have eq (s : Finset ι) : 4*w s - w s * K s - w s * eps s +
-      (if s = ∅ then 2*(w ∅ ^ 2 + 3*w ∅) else 0) +
-      4*(if s.card = 4 then w s else 0) ≤
-      2*w s ^ 2 + 4*(if s.card = 4 ∧ top f s ≠ 0 then 1 else 0) := by
-    by_cases u : s = ∅
-    · subst s
-      norm_num [K,eps,n]
-      exact le_of_eq (by ring)
-    rw [ite_eq_right u]
-    by_cases t : 4 < s.card
-    · simp [d s t,show s.card ≠ 4 by omega]
-    by_cases k : s.card = 4
-    · rw [top_eq e d s k]
-      by_cases j : w s = 0
-      · simp [j]
-      norm_num [n,K,eps,k,j]
-      rcases le_or_gt (w s) 1 with a|a
-      · nlinarith
-      · have : 2 ≤ w s := by omega
-        nlinarith
-    have pos := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr u)
-    have cases : s.card = 1 ∨ s.card = 2 ∨ s.card = 3 := by omega
-    rcases cases with z|z|z <;> norm_num [K,eps,n,z] <;> linarith only [(q (w s)).1,(q (w s)).2]
-  have v := sum_le_sum (s := univ) (fun s _ => eq s)
-  simp only [sum_add_distrib,sum_sub_distrib,← mul_sum,firstMoment h e,atZero h e,atTop e,
-    sum_ite_eq',mem_univ,ite_true,energy e,fourthSum h e d n b] at v
-  rw [n,b] at v
-  norm_num at v
-  norm_num [count]
-  linarith only [v]
+namespace FourBias
+open Finset
+variable {ι : Type} [Fintype ι] [DecidableEq ι] {f : Finset ι → Bool} {w : Finset ι → ℤ}
 
-/-- The two defect counts determine both the Hamming weight and the signed
-quartic sum, and give an unconditional lower bound on the quartic support. -/
-theorem quartic (h : Full f) (p : Degree 4 f) (n : Fintype.card ι = 9) :
-    let z : ℤ := 8 - mass f / 32
-    (∑ s, if s.card = 4 then top f s else 0) = 26 - z + pairs f ∧
-    36 + 2*pairs f + z*(z+1) ≤ 2 * count f ∧ 18 ≤ count f := by
+/-- Walsh incidence sums at positive levels below four are even. -/
+theorem incidence (e : ∀ x, g f x = ∑ t, w t * chi t x) (s : Finset ι)
+    (l : 2 ≤ s.card) (u : s.card ≤ 3) :
+    (2:ℤ) ∣ ∑ t, if s ⊆ t then w t else 0 := by
+  have z := alternating s ∅
+  rw [ite_eq_right (show ¬ s ⊆ ∅ by simp; intro h; simp [h] at l)] at z
+  have eq (x : Finset ι) : (-1:ℤ)^x.card * g f x =
+      8*((-1:ℤ)^x.card * chi ∅ x) -
+        16*((-1:ℤ)^x.card * (if f x then 1 else 0)) := by
+    rw [swap,show chi x ∅ = 1 by simp [chi]]
+    unfold g
+    split <;> ring
+  have r := sum_congr (s₁ := s.powerset) rfl (fun x _ => eq x)
+  simp only [sum_sub_distrib,← mul_sum,z] at r
+  simp only [e,mul_sum] at r
+  have p (x t : Finset ι) : (-1:ℤ)^x.card * (w t * chi t x) =
+      w t * ((-1:ℤ)^x.card * chi t x) := by ring
+  simp only [p] at r
+  rw [sum_comm] at r
+  simp only [← mul_sum,alternating] at r
+  have j (t) : w t * (if s ⊆ t then (2:ℤ)^s.card else 0) =
+      (2:ℤ)^s.card * (if s ⊆ t then w t else 0) := by split <;> ring
+  simp only [j,← mul_sum] at r
+  rcases show s.card = 2 ∨ s.card = 3 by omega with a|a <;> rw [a] at r <;> norm_num at r <;> omega
+
+theorem lowerLevel (h : Full f) (e : ∀ x, g f x = ∑ t, w t * chi t x)
+    (n : Fintype.card ι = 9) (i : ι) :
+    ¬ ∀ s, i ∈ s → w s ≠ 0 → s.card = 4 := by
+  intro p
+  have fact (s : Finset ι) :
+      w s * K s - w s * chi s {i} * K s = w s - w s * chi s {i} := by
+    by_cases a : i ∈ s
+    · by_cases b : w s = 0
+      · simp [b]
+      norm_num [K,p s a b,n]
+    rw [chi,prod_singleton,sign,ite_eq_right a]; ring
+  have atI := sum_congr (s₁:=univ) rfl (fun s _ => fact s)
+  simp only [sum_sub_distrib,firstMoment h e,atZero h e,← e] at atI
+  have bound (j : ι) : -8 ≤ ∑ s, w s * chi s {i} * chi s {j} := by
+    have val (s : Finset ι) : chi s (two i j) = chi s {i} * chi s {j} := by
+      by_cases t : i = j
+      · subst j
+        simp only [two,ite_true,chi,prod_empty,prod_singleton,sign]
+        split <;> norm_num
+      simp only [two,ite_eq_right t,chi,prod_insert (show i ∉ ({j} : Finset ι) by simpa),
+        prod_singleton]
+    have a := e (two i j)
+    simp only [val,← mul_assoc] at a
+    rw [← a,g]; split <;> decide
+  have r := sum_le_sum (s:=univ) (fun j _ => bound j)
+  rw [sum_comm] at r
+  simp only [← mul_sum,oneSum] at r
+  norm_num [n,g,h.2] at r atI
+  linarith
+
+set_option maxHeartbeats 800000
+
+/-- Exclude equality in the energy bound using the odd quartic coefficients. -/
+theorem improved (h : Full f) (p : Degree 4 f) (n : Fintype.card ι = 9) : 19 ≤ count f := by
+  by_contra! lt
   obtain ⟨w,d,e⟩ := spectrum p
   have b := (nine h p n).1
-  have a := total e
-  rw [n] at a
-  norm_num at a
-  dsimp only
-  rw [show 8 - mass f / 32 = w ∅ by omega]
-  have t := sparse h e d n b
-  refine ⟨?_,t,?_⟩
-  · rw [← fourthSum h e d n b]
+  obtain ⟨pf,w0,shape⟩ := evenSpectrum h e d n b (by omega)
+  let H := univ.filter fun s => s.card = 4 ∧ w s = 1
+  have mem (s) : s ∈ H ↔ s.card = 4 ∧ w s = 1 := by simp [H]
+  have eq (s : Finset ι) : (if s ∈ H then (1:ℤ) else 0) =
+      2 * (if s.card = 4 ∧ top f s ≠ 0 then 1 else 0) - (if s.card = 4 then w s else 0) := by
+    simp only [mem]
+    by_cases k : s.card = 4
+    · rw [top_eq e d s k]
+      by_cases q : w s = 0
+      · simp [k,q]
+      have a := shape s (by intro z; simp [z] at k) q
+      rcases a with r|⟨_,r|r⟩
+      · omega
+      · norm_num [k,r]
+      · norm_num [k,r]
+    simp [k]
+  have m := sum_congr (s₁:=univ) rfl (fun s _ => eq s)
+  rw [sum_boole,show univ.filter (· ∈ H) = H by ext; simp,sum_sub_distrib,← mul_sum,
+    fourthSum h e d n b,pf,w0] at m
+  unfold count at lt
+  have small : H.card ≤ 9 := by omega
+  have parity (s : Finset ι) (l : 2 ≤ s.card) (u : s.card ≤ 3) :
+      (2:ℤ) ∣ ((H.filter (s ⊆ ·)).card : ℤ) + w s := by
+    have each (t : Finset ι) (_ : t ∈ (univ : Finset (Finset ι))) :
+        (2:ℤ) ∣ (if s ⊆ t then w t else 0) -
+          ((if t ∈ H ∧ s ⊆ t then 1 else 0) + if t = s then w s else 0) := by
+      simp only [mem]
+      by_cases st : s ⊆ t
+      · by_cases same : t = s
+        · subst t; simp [show s.card ≠ 4 by omega]
+        by_cases z : w t = 0
+        · simp [z,same]
+        have a := card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨st,Ne.symm same⟩)
+        rcases shape t (by intro r; simp [r] at a) z with r|⟨k,r|r⟩
+        · omega
+        · norm_num [same,st,k,r]
+        · norm_num [same,st,k,r]
+      · have ne : t ≠ s := by rintro rfl; exact st (Subset.refl _)
+        simp [st,ne]
+    have a := dvd_sum each
+    rw [sum_sub_distrib,sum_add_distrib,sum_boole,sum_ite_eq',ite_eq_left (mem_univ s),
+      show univ.filter (fun t => t ∈ H ∧ s ⊆ t) = H.filter (s ⊆ ·) by ext; simp] at a
+    have := incidence e s l u
+    omega
+  refine noNine (H:=H) (fun s hs => ((mem s).mp hs).1) ?_ ?_ n small
+  · intro s hs j hj
+    have z := card_erase_of_mem hj
+    rw [((mem s).mp hs).1] at z
+    have a := parity (s.erase j) (by omega) (by omega)
+    have zero : w (s.erase j) = 0 := by
+      by_contra ne
+      have := shape _ (by intro r; simp [r] at z) ne
+      omega
+    by_contra! no
+    have only : H.filter (s.erase j ⊆ ·) = {s} := by
+      ext t
+      simp only [mem_filter,mem_singleton]
+      exact ⟨fun h => by by_contra ne; exact no t h.1 ne h.2,
+        by rintro rfl; exact ⟨hs,erase_subset _ _⟩⟩
+    rw [only,card_singleton,zero] at a
+    norm_num at a
+  · intro i
+    by_contra! miss
+    apply lowerLevel h e n i
+    intro s hi ne
+    rcases shape s (by rintro rfl; simp at hi) ne with ⟨k,r⟩|r
+    · have v := parity s (by omega) (by omega)
+      have empty : H.filter (s ⊆ ·) = ∅ := by
+        apply filter_eq_empty_iff.mpr
+        exact fun t ht sub => miss t ht (sub hi)
+      rw [empty,card_empty,r] at v
+      norm_num at v
+    · exact r.1
+
+#print axioms improved
+end FourBias
+
+namespace FourBias
+open Finset
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 8192
+theorem exampleCount : count example9 = 27 := by
+  unfold count
+  decide +kernel
+#print axioms exampleCount
+end FourBias
+
+
+namespace FourBias
+open Finset
+variable {ι : Type} [Fintype ι] [DecidableEq ι] {f : Finset ι → Bool}
+
+/-- Fully sensitive also at the opposite corner, in the normalization of 'nine'. -/
+def Returns (f : Finset ι → Bool) : Prop := ∀ i, f (univ.erase i) = true
+
+/-- One-sided cap on the negative fourth differences. Negative values are allowed. -/
+def Capped (f : Finset ι → Bool) : Prop := ∀ s, s.card = 4 → top f s ≤ 1
+
+/-- A sharp restricted minimum, including the exact equality criterion. -/
+theorem restricted (h : Full f) (p : Degree 4 f) (n : Fintype.card ι = 9)
+    (u : Returns f) (r : Capped f) :
+    27 ≤ count f ∧
+    (count f = 27 ↔ mass f = 288 ∧ ∀ s, s.card = 4 → top f s = 0 ∨ top f s = 1) := by
+  have a := (nine h p n).2.1
+  have t : defects f = pairs f := by simp [defects,pairs,show ∀ i, f (univ.erase i) = true from u]
+  rw [t] at a
+  obtain ⟨w,d,e⟩ := spectrum p
+  have b := fourthSum h e d n (nine h p n).1
+  have link : (∑ s, if s.card = 4 then top f s else 0) = ∑ s, if s.card = 4 then w s else 0 := by
     apply sum_congr rfl
     intro s _
     split
     · exact top_eq e d s (by assumption)
     · rfl
-  · have pos : 0 ≤ pairs f := sum_nonneg fun _ _ =>
-      sum_nonneg fun _ _ => by split <;> decide
-    have u : 0 ≤ w ∅ * (w ∅ + 1) := by
-      rcases le_or_gt 0 (w ∅) with l|l
-      · exact mul_nonneg l (by omega)
-      · exact mul_nonneg_of_nonpos_of_nonpos (by omega) (by omega)
+  rw [← link] at b
+  have v := identity h e d
+  dsimp only at v
+  rw [n,t,(nine h p n).1] at v
+  norm_num at v
+  have pn : 0 ≤ pairs f := sum_nonneg fun _ _ => sum_nonneg fun _ _ => by split <;> decide
+  have l (s : Finset ι) (_ : s ∈ (univ : Finset (Finset ι))) :
+      (if s.card = 4 then top f s else 0) ≤
+      (if s.card = 4 ∧ top f s ≠ 0 then (1:ℤ) else 0) := by
+    by_cases k : s.card = 4
+    · by_cases z : top f s = 0
+      · simp [z]
+      simpa [k,z] using r s k
+    simp [k]
+  have low := sum_le_sum l
+  unfold count
+  refine ⟨by omega,?_⟩
+  constructor
+  · intro c
+    have m : mass f = 288 := by omega
+    refine ⟨m,fun s k => ?_⟩
+    have e := (sum_eq_sum_iff_of_le l).mp (by omega) s (mem_univ _)
+    by_cases z : top f s = 0
+    · exact .inl z
+    exact .inr (by simpa [k,z] using e)
+  · rintro ⟨m,v⟩
+    rw [← show (∑ s, if s.card = 4 then top f s else 0) =
+        ∑ s, if s.card = 4 ∧ top f s ≠ 0 then (1:ℤ) else 0 from by
+      apply sum_congr rfl
+      intro s _
+      by_cases k : s.card = 4
+      · rcases v s k with j|j <;> simp [j,k]
+      simp [k]]
     omega
 
-#print axioms quartic
-end FourBias
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 8192
 
+theorem witness :
+    ∃ f : Finset (Fin 9) → Bool, Full f ∧ Degree 4 f ∧ Returns f ∧ Capped f ∧ count f = 27 := by
+  refine ⟨example9,exampleFull,exampleDegree,?_,?_,exampleCount⟩
+  · unfold Returns; decide +kernel
+  · unfold Capped; decide +kernel
 
-/-! Transport the two-layer identities to disjoint block flips in any finite cube. -/
-namespace FourBias
-open Finset
-
-variable {ι κ : Type} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
-
-/-- Toggle the union of the selected blocks. -/
-def toggle (x : Finset ι) (B : κ → Finset ι) (s : Finset κ) :=
-  symmDiff x (s.biUnion B)
-
-/-- A positive output means that the simultaneous flip changes the value at x. -/
-def changes (f : Finset ι → Bool) (x : Finset ι) (B : κ → Finset ι) (s : Finset κ) :=
-  decide (f (toggle x B s) ≠ f x)
-
-def Separate (B : κ → Finset ι) : Prop := ∀ i j, i ≠ j → Disjoint (B i) (B j)
-
-variable {B : κ → Finset ι} {f : Finset ι → Bool} {x : Finset ι} {d : ℕ}
-
-omit [Fintype ι] [DecidableEq ι] in
-theorem constant (r : ℝ) (n : ℕ) : Poly n (fun _ : Finset ι => r) := by
-  classical
-  refine ⟨fun s => if s = ∅ then r else 0,?_,?_⟩
-  · intro s hs
-    dsimp only
-    split
-    · subst s; simp at hs
-    · rfl
-  · intro t
-    rw [sum_ite_eq']
-    simp
-
-omit [Fintype ι] [Fintype κ] in
-theorem affine (x : Finset ι) (h : Separate B) (i : ι) :
-    Poly 1 (fun s => if i ∈ toggle x B s then (1:ℝ) else 0) := by
-  by_cases m : ∃ j, i ∈ B j
-  · obtain ⟨j,hj⟩ := m
-    have eq (s : Finset κ) : i ∈ s.biUnion B ↔ j ∈ s := by
-      constructor
-      · intro p
-        obtain ⟨k,hk,t⟩ := mem_biUnion.mp p
-        have z : j = k := by
-          by_contra ne
-          exact disjoint_left.mp (h j k ne) hj t
-        exact z.symm ▸ hk
-      · intro p; exact mem_biUnion.mpr ⟨j,p,hj⟩
-    have v : Poly 1 (fun s : Finset κ => if j ∈ s then (1:ℝ) else 0) := by
-      have a : Poly 1 (fun s => if bit j s then (1:ℝ) else 0) := coordinate j
-      simpa [bit] using a
-    by_cases t : i ∈ x
-    · convert minus (constant 1 1) v using 1
-      funext s
-      by_cases r : j ∈ s <;> simp [toggle,mem_symmDiff,t,eq,r]
-    · simpa [toggle,mem_symmDiff,t,eq] using v
-  · have a (s : Finset κ) : i ∉ s.biUnion B := fun p => by
-      obtain ⟨j,_,r⟩ := mem_biUnion.mp p
-      exact m ⟨j,r⟩
-    simpa [toggle,mem_symmDiff,a] using
-      (constant (ι:=κ) (if i ∈ x then 1 else 0) 1)
-
-omit [Fintype ι] in
-theorem liftedTerm (x : Finset ι) (h : Separate B) (t : Finset ι) (c : ℝ) :
-    Poly t.card (fun s => c * ∏ i ∈ t, if i ∈ toggle x B s then (1:ℝ) else 0) := by
-  induction t using Finset.induction_on with
-  | empty => simpa using (constant (ι:=κ) c 0)
-  | @insert i t hi ih =>
-    rw [card_insert_of_notMem hi]
-    convert times ih (affine x h i) using 1
-    funext s
-    rw [prod_insert hi]
-    ring
-
-theorem blockDegree (p : Degree d f) (x : Finset ι) (h : Separate B) :
-    Degree d (changes f x B) := by
-  obtain ⟨a,ha,e⟩ := p
-  let term (t : Finset ι) (s : Finset κ) : ℝ :=
-    a t * ∏ i ∈ t, if i ∈ toggle x B s then (1:ℝ) else 0
-  have good (t : Finset ι) : Poly d (term t) := by
-    by_cases r : d < t.card
-    · simpa [term,ha t r] using (constant (ι:=κ) 0 d)
-    obtain ⟨u,v,k⟩ := liftedTerm x h t (a t)
-    exact ⟨u,fun s hs => v s (by omega),k⟩
-  have val (s : Finset κ) : (if f (toggle x B s) then (1:ℝ) else 0) = ∑ t, term t s := by
-    rw [e,← show univ.filter (fun t => t ⊆ toggle x B s) =
-      (toggle x B s).powerset by ext; simp, sum_filter]
-    apply sum_congr rfl
-    intro t _
-    simp only [term,prod_boole,mul_ite,mul_one,mul_zero]
-    apply if_congr (show t ⊆ toggle x B s ↔ ∀ i ∈ t, i ∈ toggle x B s from Iff.rfl) rfl rfl
-  have all (u : Finset (Finset ι)) : Poly d (fun s => ∑ t ∈ u, term t s) := by
-    induction u using Finset.induction_on with
-    | empty => simpa using (constant (ι:=κ) 0 d)
-    | @insert t ts ht ih => simpa only [sum_insert ht] using plus (good t) ih
-  have v : Poly d (fun s => if f (toggle x B s) then (1:ℝ) else 0) := by
-    simp only [val]
-    exact all univ
-  change Poly d (fun s => if changes f x B s then (1:ℝ) else 0)
-  cases u : f x with
-  | false => simpa [changes,u] using v
-  | true =>
-    convert minus (constant 1 d) v using 1
-    funext s
-    cases r : f (toggle x B s) <;> simp [changes,u,r]
-
-omit [Fintype ι] [Fintype κ] [DecidableEq κ] in
-theorem blockFull (u : ∀ i, f (symmDiff x (B i)) ≠ f x) : Full (changes f x B) := by
-  constructor
-  · have e : symmDiff x ∅ = x := by ext; simp [mem_symmDiff]
-    simp [changes,toggle,e]
-  · intro i; simpa [changes,toggle] using u i
-
-/-- The full joint response to nine disjoint sensitive blocks. -/
-theorem nineBlocks (p : Degree 4 f) (h : Separate B) (u : ∀ i, f (symmDiff x (B i)) ≠ f x)
-    (n : Fintype.card κ = 9) :
-    let r := changes f x B
-    f (toggle x B univ) = f x ∧
-    mass r + 16 * defects r = 288 ∧
-    (mass r = 192 ∨ mass r = 224 ∨ mass r = 256 ∨ mass r = 288) ∧
-    18 ≤ count r := by
-  have d' := blockDegree p x h
-  obtain ⟨op,eq,values⟩ := nine (blockFull u) d' n
-  exact ⟨by simpa [changes] using op,eq,values,(quartic (blockFull u) d' n).2.2⟩
-
-/- Removing one selector really toggles the same block at the opposite corner. -/
-omit [Fintype ι] in
-theorem returnFlip (x : Finset ι) (h : Separate B) (i : κ) :
-    symmDiff (toggle x B univ) (B i) = toggle x B (univ.erase i) := by
-  ext a
-  have iff : a ∈ (univ.erase i).biUnion B ↔ a ∈ univ.biUnion B ∧ a ∉ B i := by
-    constructor
-    · intro t
-      obtain ⟨j,hj,r⟩ := mem_biUnion.mp t
-      exact ⟨mem_biUnion.mpr ⟨j,mem_univ _,r⟩,disjoint_left.mp (h j i (mem_erase.mp hj).1) r⟩
-    · rintro ⟨t,u⟩
-      obtain ⟨j,hj,r⟩ := mem_biUnion.mp t
-      exact mem_biUnion.mpr ⟨j,mem_erase.mpr ⟨by rintro rfl; contradiction,hj⟩,r⟩
-  have sub : a ∈ B i → a ∈ univ.biUnion B := fun t => mem_biUnion.mpr ⟨i,mem_univ _,t⟩
-  simp only [toggle,mem_symmDiff,iff]
-  tauto
-
-/-- In particular the opposite corner still responds to at least six of the
-same nine blocks. A failed double flip reduces the allowance of three misses. -/
-theorem missedReturns (p : Degree 4 f) (h : Separate B) (u : ∀ i, f (symmDiff x (B i)) ≠ f x)
-    (n : Fintype.card κ = 9) :
-    pairs (changes f x B) +
-      2 * ((univ.filter fun i => f (symmDiff (toggle x B univ) (B i)) = f (toggle x B univ)).card : ℤ)
-      ≤ 6 := by
-  obtain ⟨r,t,v,_⟩ := nineBlocks p h u n
-  have l : defects (changes f x B) ≤ 6 := by omega
-  simp only [returnFlip x h, r]
-  unfold defects at l
-  unfold pairs
-  simpa only [changes,decide_eq_false_iff_not,not_not,sum_boole] using l
-
-theorem disjointCap (p : Degree 4 f) (h : Separate B) (u : ∀ i, f (symmDiff x (B i)) ≠ f x) :
-    Fintype.card κ ≤ 9 :=
-  cap (blockFull u) (blockDegree p x h)
-
-#print axioms blockDegree
-#print axioms nineBlocks
-#print axioms missedReturns
-#print axioms disjointCap
+#print axioms restricted
+#print axioms witness
 end FourBias
