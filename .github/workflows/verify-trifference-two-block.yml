@@ -66,3 +66,13 @@ jobs:
               if not m or not {x.strip() for x in m[1].split(",") if x.strip()} <= allowed:
                   raise SystemExit("missing or nonstandard audit: " + name)
           PY
+      - name: Reject a one-unit reduction in the row-pair budget
+        working-directory: mathlib-pinned
+        run: |
+          set -euo pipefail
+          cat > Reject.lean <<'LEAN'
+          -- Equality at t = k = 2 rules out a smaller universal budget.
+          example : 2 * (2*2+1-2) ≤ 2*(2+1)-1 := by decide
+          LEAN
+          if lake env lean Reject.lean > reject.log 2>&1; then exit 1; fi
+          grep -F 'is false' reject.log
