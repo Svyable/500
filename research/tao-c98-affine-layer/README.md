@@ -31,7 +31,7 @@ unconfirmed. See also [Cooper–Solymosi, Collinear Points in Permutations](http
 for the distinct problem of collinearity modulo n. Exact-head Lean CI
 is the acceptance gate for the named upper-bound declaration.
 
-## Sharper constant (written)
+## Sharper constant
 
 Instead of the one-dimensional pigeonhole, map the diamond
 D_t = {(x,y) ∈ ℤ² : |x|+|y| ≤ t} to y−ax modulo n. It has
@@ -40,8 +40,9 @@ giving a nonzero direction of L¹ norm at most 2t. The stripe argument
 then gives at most 4t points. For least such t, 2t<n when n≥3; hence a vertical collision cannot
 have zero horizontal coordinate (a nonzero vertical difference would
 be a multiple of n). Handle n≤2 by the original bound. Thus the
-written leading upper constant drops from 4 to 2√2. This diamond
-cardinality/pigeonhole refinement is not part of the Lean declaration.
+leading upper constant drops from 4 to 2√2. The declaration
+`AffineLayer.affine_layer_diamond` takes explicit integer inequalities
+`2*t < n` and `n < (t+1)^2+t^2` and concludes a bound of `4*t`.
 
 Arithmetic checks: 116,795 residue layers for moduli through 70 passed the
 square-based stripe cap. The lower construction passed 30,496 exact

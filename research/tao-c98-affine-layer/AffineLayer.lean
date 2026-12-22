@@ -1,4 +1,10 @@
-import Mathlib
+import Mathlib.Algebra.Order.Ring.Abs
+import Mathlib.Data.Finset.Max
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Int.Interval
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.NormNum
 
 namespace AffineLayer
 
@@ -70,8 +76,8 @@ theorem stripe_bound (S : Finset Point) (n u v r : ℤ) (hn : 0 < n) (hu : u ≠
       have hmin : m ≤ f p := Finset.min'_le I _ (Finset.mem_image_of_mem f hp)
       have hpbox := hbox p hp
       have hsbox := hbox s hs
-      have hx : |p.1 - s.1| ≤ n - 1 := by apply abs_le.mpr <;> omega
-      have hy : |p.2 - s.2| ≤ n - 1 := by apply abs_le.mpr <;> omega
+      have hx : |p.1 - s.1| ≤ n - 1 := abs_le.mpr ⟨by omega, by omega⟩
+      have hy : |p.2 - s.2| ≤ n - 1 := abs_le.mpr ⟨by omega, by omega⟩
       have ha : u * (p.2 - s.2) ≤ |u| * (n - 1) :=
         (le_abs_self _).trans (by
           rw [abs_mul]
@@ -130,8 +136,129 @@ theorem affine_layer_card (S : Finset Point) (n k a : ℕ) (b : ℤ)
   have hnat : (|u| + |v|).toNat ≤ 2*k := by omega
   omega
 
+
+/-- Two parity classes in the rotated lattice square form the diamond. -/
+def parityBox (t e : ℕ) : Finset Point :=
+  ((Finset.range (t+1-e)) ×ˢ (Finset.range (t+1-e))).image
+    (fun ij => ((ij.1 : ℤ) + ij.2 - t + e, (ij.1 : ℤ) - ij.2))
+
+theorem parityBox_card (t e : ℕ) :
+    (parityBox t e).card = (t+1-e)^2 := by
+  unfold parityBox
+  rw [Finset.card_image_of_injective]
+  · simp [pow_two]
+  · intro p q h
+    have h₁ := congrArg Prod.fst h
+    have h₂ := congrArg Prod.snd h
+    dsimp at h₁ h₂
+    exact Prod.ext (by omega) (by omega)
+
+def diamond (t : ℕ) : Finset Point := parityBox t 0 ∪ parityBox t 1
+
+theorem diamond_card (t : ℕ) : (diamond t).card = (t+1)^2 + t^2 := by
+  unfold diamond
+  have hdis : Disjoint (parityBox t 0) (parityBox t 1) := by
+    apply Finset.disjoint_left.mpr
+    intro p h0 h1
+    obtain ⟨ij, _, eq₀⟩ := Finset.mem_image.mp (show p ∈ parityBox t 0 from h0)
+    obtain ⟨kl, _, eq₁⟩ := Finset.mem_image.mp (show p ∈ parityBox t 1 from h1)
+    have h := congrArg (fun z : Point => z.1 + z.2) (eq₀.trans eq₁.symm)
+    dsimp at h
+    omega
+  rw [Finset.card_union_of_disjoint hdis, parityBox_card, parityBox_card]
+  simp
+
+theorem diamond_coords (t : ℕ) (p : Point) (hp : p ∈ diamond t) :
+    -(t : ℤ) ≤ p.1 + p.2 ∧ p.1 + p.2 ≤ t ∧
+    -(t : ℤ) ≤ p.1 - p.2 ∧ p.1 - p.2 ≤ t := by
+  have inside : ∀ e : ℕ, e ≤ 1 → p ∈ parityBox t e →
+      -(t : ℤ) ≤ p.1 + p.2 ∧ p.1 + p.2 ≤ t ∧
+      -(t : ℤ) ≤ p.1 - p.2 ∧ p.1 - p.2 ≤ t := by
+    intro e he hm
+    obtain ⟨ij, hij, rfl⟩ := Finset.mem_image.mp (show p ∈ parityBox t e from hm)
+    obtain ⟨hi, hj⟩ := Finset.mem_product.mp hij
+    have hi' := Finset.mem_range.mp hi
+    have hj' := Finset.mem_range.mp hj
+    dsimp
+    omega
+  rcases Finset.mem_union.mp hp with hp | hp
+  · exact inside 0 (by omega) hp
+  · exact inside 1 (by omega) hp
+
+theorem diamond_direction (n t a : ℕ) (hn : 0 < n)
+    (hn' : 2*t < n) (hsmall : n < (t+1)^2+t^2) :
+    ∃ u v : ℤ, u ≠ 0 ∧ |u| + |v| ≤ 2*(t : ℤ) ∧
+      (n : ℤ) ∣ u * (a : ℤ) - v := by
+  let key (p : Point) := (p.2 - (a : ℤ) * p.1) % (n : ℤ)
+  have hm : Set.MapsTo key (↑(diamond t) : Set Point)
+      (↑(Finset.Ico (0 : ℤ) n) : Set ℤ) := by
+    intro p _
+    apply Finset.mem_Ico.mpr
+    exact ⟨Int.emod_nonneg _ (by omega), Int.emod_lt_of_pos _ (by omega)⟩
+  have hc : (Finset.Ico (0 : ℤ) n).card < (diamond t).card := by
+    rw [diamond_card, Int.card_Ico]
+    simpa using hsmall
+  obtain ⟨p,hp,q,hq,hne,he⟩ := Finset.exists_ne_map_eq_of_card_lt_of_maps_to hc hm
+  let u := p.1-q.1
+  let v := p.2-q.2
+  have hp' := diamond_coords t p hp
+  have hq' := diamond_coords t q hq
+  have habs : |u|+|v| ≤ 2*(t : ℤ) := by
+    rcases le_total 0 u with hu | hu <;> rcases le_total 0 v with hv | hv
+    · rw [abs_of_nonneg hu, abs_of_nonneg hv]; dsimp [u,v]; omega
+    · rw [abs_of_nonneg hu, abs_of_nonpos hv]; dsimp [u,v]; omega
+    · rw [abs_of_nonpos hu, abs_of_nonneg hv]; dsimp [u,v]; omega
+    · rw [abs_of_nonpos hu, abs_of_nonpos hv]; dsimp [u,v]; omega
+  let P := p.2 - (a : ℤ) * p.1
+  let Q := q.2 - (a : ℤ) * q.1
+  have hrem : P % (n : ℤ) = Q % (n : ℤ) := he
+  have hpdiv := Int.emod_add_mul_ediv P (n : ℤ)
+  have hqdiv := Int.emod_add_mul_ediv Q (n : ℤ)
+  have hdiv : u * (a : ℤ)-v = (n : ℤ) * (Q / n - P / n) := by
+    rw [hrem] at hpdiv
+    dsimp [u,v,P,Q] at *
+    linear_combination hpdiv - hqdiv
+  refine ⟨u,v,?_,habs,⟨_,hdiv⟩⟩
+  intro hu
+  have hnr : (2 : ℤ) * t < n := by exact_mod_cast hn'
+  have hv : -(n : ℤ) < v ∧ v < n := by
+    have ha := abs_le.mp (show |v| ≤ 2*(t : ℤ) by linarith [abs_nonneg u])
+    omega
+  have he' : -v = (n : ℤ) * (Q / n - P / n) := by simpa [hu] using hdiv
+  have hv0 : v = 0 := by
+    rcases lt_trichotomy (Q / n - P / n) 0 with h | h | h
+    · have hm := mul_le_mul_of_nonneg_left (show Q / n - P / n ≤ -1 by omega)
+          (show (0 : ℤ) ≤ n by omega)
+      nlinarith
+    · simp [h] at he'; omega
+    · have hm := mul_le_mul_of_nonneg_left (show (1 : ℤ) ≤ Q / n - P / n by omega)
+          (show (0 : ℤ) ≤ n by omega)
+      nlinarith
+  exact hne (Prod.ext (by dsimp [u] at hu; omega) (by dsimp [v] at hv0; omega))
+
+/-- The rotated pigeonhole reduces the leading factor to 2√2. -/
+theorem affine_layer_diamond (S : Finset Point) (n t a : ℕ) (b : ℤ)
+    (hn : 0 < n) (hn' : 2*t < n) (hsmall : n < (t+1)^2+t^2)
+    (hbox : ∀ p ∈ S, 0 ≤ p.1 ∧ p.1 < (n : ℤ) ∧ 0 ≤ p.2 ∧ p.2 < (n : ℤ))
+    (hg : GeneralPosition S)
+    (hgraph : ∀ p ∈ S, (n : ℤ) ∣ p.2 - (a : ℤ) * p.1 - b) :
+    S.card ≤ 4*t := by
+  obtain ⟨u,v,hu,hub,c,hc⟩ := diamond_direction n t a hn hn' hsmall
+  have h := stripe_bound S (n : ℤ) u v (u*b) (by exact_mod_cast hn) hu hbox hg (by
+    intro p hp
+    obtain ⟨z,hz⟩ := hgraph p hp
+    refine ⟨u*z+c*p.1, ?_⟩
+    linear_combination u * hz + p.1 * hc)
+  omega
+
 end AffineLayer
 
 #print axioms AffineLayer.short_direction
 #print axioms AffineLayer.stripe_bound
 #print axioms AffineLayer.affine_layer_card
+
+#print axioms AffineLayer.parityBox_card
+#print axioms AffineLayer.diamond_card
+#print axioms AffineLayer.diamond_coords
+#print axioms AffineLayer.diamond_direction
+#print axioms AffineLayer.affine_layer_diamond
