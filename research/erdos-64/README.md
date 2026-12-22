@@ -12,13 +12,48 @@ arbitrary and the exceptional set can depend on it.
 **102 vertices**, every nonempty cubic bipartite graph avoiding 4, 8 and
 16 contains one of the two hexagon roots. [Eight.hexagon](Eight.lean)
 gave the strict cutoff 98. Its [standalone Comparator snapshot](https://github.com/Svyable/500/tree/84b7dde2d60d7c0c9987d53131c8c15d991bf3f5)
-covers that earlier cutoff only. Excluding both roots still requires work.
+covers that earlier cutoff only. Excluding both roots through order 100 still requires work.
 
 **Separate computer-assisted result.** [Two searches through 100 vertices](order/README.md)
 give a lower bound of **102** for a cubic bipartite counterexample.
 Lean proves the simple-path pruning implication. The order bound uses
 external C++ enumeration and a written coverage argument. The arguments
 are independent. Unrestricted Erdős #64 remains open.
+
+## A checked hexagon search through order 40
+
+[Grow.order42](Lower.lean) proves that a nonempty cubic bipartite graph
+avoiding 4, 8 and 16 has at least **42 vertices**. This is a kernel
+replay of a smaller range of the external result above. It does not
+improve the external bound.
+
+The search begins one step before either hexagon root. Label an actual
+six-cycle 0 through 5 in order. Even and odd indices count separately,
+so either side can start. A partial graph records edges and the number
+of labels introduced on each side. [Grow.Realizes](Grow.lean) is an
+injection into the target preserving those edges. Unrecorded edges are
+allowed. At a pivot, exclude at most two labels. Cubicity guarantees a
+neighbor other than those two. If already labeled, that neighbor is
+among the checked children. Otherwise the next label of its side can
+be assigned to it, and injectivity shows the side has room. This
+argument needs neither a connectedness assumption nor a canonical
+ordering of the neighbors.
+
+[Frontier.lean](Frontier.lean) checks every child. A terminal witness
+exhibits a 4-, 8- or 16-cycle or four distinct neighbors of one vertex.
+A cut reuses a proved impossibility only after comparing both side counts,
+the complete edge mask and the cap. [Seed.lean](Seed.lean) connects the
+tree to an actual six-cycle and combines it with the no-hexagon proof.
+The conditional statement for order 102 exposes the missing certificate
+as `Grow.Exhausted 50`.
+
+Run `bash extension.sh` with the pinned toolchain on PATH. It regenerates
+the Lean certificate with [grow.py](grow.py) in a temporary directory and
+checks its digest. At cap 20 there are 1,348 pivot nodes and 65 subsidiary
+proofs. The final declaration uses kernel reduction, and the replay
+rejects a cut taken from a different state. The search tree is different
+from the two C++ traversals. Their node counts cannot be imported as a
+proof of exhaustion.
 
 ## A longest path in the unrestricted problem
 
