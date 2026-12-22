@@ -8,20 +8,111 @@ every completion of that reference matching**. The exceptional set can
 be chosen once for all completions. The reference matching itself is
 arbitrary and the exceptional set can depend on it.
 
-**Lean order reduction.** [Eight.hexagon](Eight.lean) proves that below
-**98 vertices**, every nonempty cubic bipartite graph avoiding 4, 8 and
-16 contains a six-cycle. The 384 nonbacktracking eight-edge walks from a
-fixed vertex can occur at most eight times per endpoint without a hexagon.
-See the [short proof](palomar/README.md) and [standalone Comparator snapshot](https://github.com/Svyable/500/tree/84b7dde2d60d7c0c9987d53131c8c15d991bf3f5).
-[Eight.reduction](Roots.lean) then constructs both possible root forms
-as a disjunction by the no-square rule. The remaining
-obligation through 90 vertices is to rule out the hexagon roots.
+**Lean order reduction.** [Eight.reduction102](Fan.lean) proves that below
+**102 vertices**, every nonempty cubic bipartite graph avoiding 4, 8 and
+16 contains one of the two hexagon roots. [Eight.hexagon](Eight.lean)
+gave the strict cutoff 98. Its [standalone Comparator snapshot](https://github.com/Svyable/500/tree/84b7dde2d60d7c0c9987d53131c8c15d991bf3f5)
+covers that earlier cutoff only. Excluding both roots still requires work.
 
 **Separate computer-assisted result.** [Two searches through 100 vertices](order/README.md)
 give a lower bound of **102** for a cubic bipartite counterexample.
 Lean proves the simple-path pruning implication. The order bound uses
 external C++ enumeration and a written coverage argument. The arguments
 are independent. Unrestricted Erdős #64 remains open.
+
+## A longest path in the unrestricted problem
+
+[Rotation.unrestricted](Circumference.lean) proves that in any nonempty
+finite simple graph of minimum degree at least three avoiding 4 and 8,
+a prefix of a longest path closes to a simple cycle of length **at least
+14**. [Rotation.bipartite](Circumference.lean) raises this to **26** in
+bipartite graphs avoiding 4, 8 and 16, with no regularity assumption.
+[Eight.obstruction102](Bridge.lean) brings the latter conclusion back to
+the numbered cubic graph model alongside the two-root disjunction. The
+cycles need not intersect, and a long cycle need not have power-of-two
+length. Neither conclusion resolves the conjecture.
+
+Choose the greatest k over all longest paths such that the first vertex
+is adjacent to vertex k (numbered from one). Reorder these k vertices
+along any path ending at the same kth vertex. The suffix still attaches,
+so the new start has all its neighbors among the first k vertices.
+Otherwise the path extends or its new span exceeds k.
+
+[Rotation.lean](Rotation.lean) checks a branching proof for each small k.
+Each pivot exhibits such an ordering. Minimum degree supplies a neighbor
+other than the start and the two marked labels. Every such choice gets
+a child. A leaf supplies an explicit forbidden cycle. [The generator](rotations.py)
+uses Pósa rotations to find orderings, but the verifier checks each
+ordering directly. All finite cases use kernel reduction.
+
+**Limit of this argument.** [A separate exhaustive test](barriers.py)
+checks examples at 14 and 26 whose every spanning path ending at the
+designated last vertex begins at a vertex of degree three. Neither graph
+has a power-of-two cycle. Both have degree-two interior vertices. They
+show why the fixed-terminal rule alone stops there. These examples are
+Python evidence only. The proof of the lower bounds does not use them.
+
+## The eight missing slots at order 100
+
+Assume no hexagon, no 4-, 8- or 16-cycle and at most 50 vertices per side.
+From each vertex there are 384 nonbacktracking eight-edge walks. For
+each possible endpoint, all walks share a first edge in one orientation
+by [the fork argument](Eight.lean). In that direction the three binary
+turns after the first edge determine the midpoint and hence the walk.
+So at most 8 of the 49 × 8 slots can be empty at any starting vertex.
+
+The six vertices two steps away are distinct. If each missed two slots,
+that would lose twelve. Thus some pair y–a–x has at least seven walks,
+oriented from y to x with common first edge y–b. See [Slots](Slots.lean).
+
+1. For each exit u from b other than y, two walks via u have different
+   last edges. Indeed among the four tags choosing u at most one is
+   missing. Two agree through step three and differ at step four. If
+   they agreed at step seven, girth would force the intervening four
+   edges to coincide.
+2. Replace y on these two walks by the other exit v. They still differ
+   at the last edge. Every walk from v to x therefore starts via b.
+   Its second vertex cannot be y, since a six-edge walk from y to x
+   would compete with y–a–x. So four tags are missing. Reversing gives
+   four empty slots at x for v, and exchanging u and v gives four for u.
+3. Let z be the third neighbor of a. Neither u nor v equals z, by
+   uniqueness of short walks. All eight slots between x and z are full.
+   If oriented from z, step 2 gives a further loss at x beyond z,
+   distinct from u and v by the unique four-edge paths. If oriented
+   from x via d, choose two walks with different second vertices.
+   Some walk from x to y starts via d since both exits at x occur.
+   Prepend a at the far end of all three walks and stop at d. The walk
+   via y must share its last edge with both walks via z by the fork
+   argument, which is impossible.
+
+[Fan](Fan.lean) proves this contradiction. It eliminates the no-hexagon
+branch through order 100. The two hexagon roots remain the precise gap
+between this reduction and the external enumeration.
+
+## Why equality at 98 fails
+
+Assume no hexagon. The [path bound](palomar/README.md) injects the 384
+nonbacktracking eight-edge walks from each vertex into eight slots per
+other vertex on its side. At 49 vertices per side every slot is used.
+
+Fix a vertex a with neighbors x, y, z. Draw x → y if all eight walks
+from x to y have the same first edge. Each pair has an arrow in at least
+one direction by the 16-cycle obstruction. If x → y, all eight three-bit
+turn labels occur. Labels 0 and 4 agree through step three but differ at
+step four. If they shared step seven, the two four-edge walks from step
+three to seven would coincide by girth. So y → x is impossible.
+
+Now x → y forces x → z. Labels 0 and 1 give walks from x to y with
+the same first neighbor b and different second vertices. Neither these
+walks nor a walk from x to z can start via a, by girth. If a walk to z
+also started via b, reverse all three walks, prepend a and stop at b.
+These are eight-edge walks from a to b. The one via z must share its
+last edge with each of the two via y, by the same 16-cycle obstruction.
+But those two last edges differ. Thus all walks to z use the only
+remaining first neighbor.
+
+This would orient a triangle with every vertex having outdegree zero or
+two. The three outdegrees must sum to three, a contradiction.
 
 ## The simultaneous bound
 
