@@ -36,10 +36,11 @@ OMP_NUM_THREADS=4 "$work/b1cover" 1 1 2 > "$work/b1cover-pos.out" 2> "$work/b1co
 cat "$work/b1cover-pos.err" "$work/b1cover-pos.out"
 grep -qx 'd=1 pools=1 poolTot=8 poolMax=8 dfsNodes=8 found=1' "$work/b1cover-pos.out"
 grep -q '^FOUND B=2 set: 243 2257 ' "$work/b1cover-pos.out"
-OMP_NUM_THREADS=4 "$work/b1cover" 6 7 1 > "$work/b1cover.out" 2> "$work/b1cover.err"
+OMP_NUM_THREADS=4 "$work/b1cover" 6 8 1 > "$work/b1cover.out" 2> "$work/b1cover.err"
 cat "$work/b1cover.err" "$work/b1cover.out"
 grep -qx 'd=6 pools=427496 poolTot=2701556 poolMax=72 dfsNodes=15967567 found=0' "$work/b1cover.out"
 grep -qx 'd=7 pools=2116675 poolTot=17581648 poolMax=112 dfsNodes=229677146 found=0' "$work/b1cover.out"
+grep -qx 'd=8 pools=8013670 poolTot=94506771 poolMax=156 dfsNodes=3301264610 found=0' "$work/b1cover.out"
 
 g++ -std=c++17 -O3 -Wall -Wextra -Werror search.cpp -o "$work/search"
 "$work/search" 5 3 > "$work/search.out" 2> "$work/search.err"
