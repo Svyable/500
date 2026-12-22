@@ -1,0 +1,43 @@
+name: Kleitman e(16,5) probe
+on:
+  push:
+    paths:
+      - 'novel/kleitman-e16-5/**'
+      - '.github/workflows/kleitman-e16-5.yml'
+  pull_request:
+    paths:
+      - 'novel/kleitman-e16-5/**'
+      - '.github/workflows/kleitman-e16-5.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Confirm exact head
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git rev-parse HEAD
+      - name: Install pinned Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Lean kernel and axiom audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd novel/kleitman-e16-5
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' E16Five.lean; then exit 1; fi
+          lean +leanprover/lean4:v4.36.0 --version
+          lean +leanprover/lean4:v4.36.0 -DwarningAsError=true E16Five.lean | tee audit.txt
+          python3 check_e16_5.py
+          python3 -O check_e16_5.py
+          grep -E "depends on axioms|does not depend on any axioms" audit.txt
+          if grep -E "depends on axioms" audit.txt | grep -vE '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]'; then exit 1; fi

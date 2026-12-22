@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "edges": [
+    {
+      "id": "emc339_stored_shards",
+      "source": "forall decoded certificate chunks, all packedRowOKB rows",
+      "target": "forall rows in the exact concatenation, StoredOK",
+      "declaration": "ProofAtlas500.MatchingR8Verifier.storedOK_list_shards",
+      "source_revision": "7d8e09e8d12f276d8dfa27d7b5f83c46ae54db8c",
+      "source_file": "novel/339-matching-r8-tail/Verifier.lean",
+      "scope": "unconditional implication",
+      "terminal_premises": ["all 639 chunk checks"]
+    },
+    {
+      "id": "emc339_finish",
+      "source": "all leaf shard checks, NoThree, valid edges, positive D, exact dual bound for the same row list",
+      "target": "family size <= 591261",
+      "declaration": "ProofAtlas500.MatchingR8Verifier.bounded_from_list_shards",
+      "scope": "conditional",
+      "terminal_premises": ["all 639 chunk checks", "kernel computation of B on identical list"]
+    },
+    {
+      "id": "erdos713_refute",
+      "source": "ErdosGen.TuranWitness",
+      "target": "ErdosGen.Refutes713II",
+      "declaration": "ErdosGen.turanToRefutation",
+      "source_revision": "92049f96a5560a60ec802444163c06042f14969e",
+      "source_file": "research/erdos-713-adapter/Erdos713Adapter.lean",
+      "scope": "unconditional implication, not original conjecture resolution",
+      "terminal_premises": ["one graph with verified irrational-exponent positive asymptotic", "exact FC statement comparison"]
+    }
+  ]
+}

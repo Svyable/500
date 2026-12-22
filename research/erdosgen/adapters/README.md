@@ -1,0 +1,10 @@
+# Actual donor composition (Svyable #349 and #350)
+
+These are exact adapters on top of our existing merged sources, not new external theorem claims.
+
+* #713(ii): imports the actual Svyable adapter at 92049f96a5560a60ec802444163c06042f14969e. The verified port carries the graph, bipartiteness, edge count, real exponent/range/irrationality, positive coefficient and asymptotic equivalence. A complete witness suffices to negate the restated PartsII; the external graph construction/asymptotic theorem and exact FC statement comparison remain obligations. No unlicensed donor source is copied.
+* #339/EMC: imports the exact core prefix of the merged Verifier at 7d8e09e8d12f276d8dfa27d7b5f83c46ae54db8c, preserving all its declarations. A module/export wrapper is used only to package proofs. Checked shard concatenation implies StoredOK for exactly the decoded rows; the endpoint also requires NoThree, valid edges, D>0 and the explicit dual bound B on those same rows. Nothing here asserts that B has been kernel evaluated.
+
+The exporter generates 639 ordered logical chunks from the existing checked binary, with 3,000 rows each (final chunk 1,570), total 1,915,570. Each chunk uses kernel decisions on at most 250 rows and the append identity to combine the subproofs. The source binary and donor files are SHA-256 pinned; the deterministic generated manifest records all 639 source hashes. The exporter is untrusted: Lean must check each literal and each composition. A missing index/chunk fails the generated imports or the required coverage assertion. Local pilot checks targets 000, 399 and 638; **this is not full StoredOK**.
+
+Full replay can be distributed by chunk ID. Do not infer final theorem from the worker count: all 639 leaf proofs plus the exact ordered aggregate and B on that identical list are required. The dense single-Nat encoding remains a rejected throughput route. Private module artifacts for the complete assembly are still substantial; do not confuse export generation with feasibility of the all-import build.

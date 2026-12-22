@@ -1,0 +1,42 @@
+name: ErdősGen donor composition
+on:
+  push:
+    paths:
+      - research/erdosgen/adapters/**
+      - .github/workflows/erdosgen-adapters.yml
+  pull_request:
+    paths:
+      - research/erdosgen/adapters/**
+      - .github/workflows/erdosgen-adapters.yml
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/checkout@v6
+        with:
+          repository: leanprover-community/mathlib4
+          ref: fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          path: _mathlib
+          persist-credentials: false
+      - name: Install pinned Lean
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Prepare pinned imports
+        run: |
+          cd _mathlib
+          lake exe cache get Mathlib/Basic/Real/Basic.lean Mathlib/Tactic/Linarith.lean Mathlib/Analysis/Asymptotics/AsymptoticEquivalent.lean Mathlib/Analysis/SpecialFunctions/Pow/Asymptotics.lean Mathlib/NumberTheory/Real/Irrational.lean Mathlib/Combinatorics/SimpleGraph/Extremal/Turan.lean Mathlib/Combinatorics/SimpleGraph/Bipartite.lean
+          elan default leanprover/lean4:v4.36.0
+      - name: Check actual imported proofs and generated coverage pilot
+        run: bash research/erdosgen/adapters/replay-adapters.sh _mathlib
