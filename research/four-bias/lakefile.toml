@@ -1,6 +1,6 @@
 name = "fourbias"
 version = "1.0.0"
-defaultTargets = ["Walsh", "Exact", "Fourth", "Blocks"]
+defaultTargets = ["Walsh", "Exact", "Fourth", "Blocks", "Influence", "Witness"]
 
 [[require]]
 name = "mathlib"
@@ -18,3 +18,9 @@ name = "Fourth"
 
 [[lean_lib]]
 name = "Blocks"
+
+[[lean_lib]]
+name = "Influence"
+
+[[lean_lib]]
+name = "Witness"

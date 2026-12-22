@@ -2,13 +2,13 @@ set -euo pipefail
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export LEAN_PATH=.:$LEAN_PATH
-for name in Walsh Exact Fourth Blocks; do
+for name in Walsh Exact Fourth Blocks Influence Witness; do
   lean -j2 -DwarningAsError=true -o "$name.olean" "$name.lean" | tee -a "$tmp/audit"
 done
-for name in cap nine sharpMass quartic blockDegree nineBlocks missedReturns disjointCap; do
+for name in cap nine sharpMass quartic blockDegree nineBlocks missedReturns disjointCap influence blockInfluence sharpInfluence; do
   grep -Fx "'FourBias.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$tmp/audit"
 done
-leanchecker -v Walsh Exact Fourth Blocks
+leanchecker -v Walsh Exact Fourth Blocks Influence Witness
 cat > "$tmp/Bad.lean" <<'LEAN'
 import Exact
 open FourBias
@@ -32,3 +32,14 @@ LEAN
 if lean "$tmp/Overlap.lean" > "$tmp/overlap" 2>&1; then exit 1; fi
 cat "$tmp/overlap"
 grep -Fx '⊢ False' "$tmp/overlap"
+
+cat > "$tmp/TooStrong.lean" <<'LEAN'
+import Witness
+open FourBias
+example : 129 ≤ swings Witness.model 0 := by
+  rw [Witness.sharp]
+  norm_num
+LEAN
+if lean "$tmp/TooStrong.lean" > "$tmp/strong" 2>&1; then exit 1; fi
+cat "$tmp/strong"
+grep -Fx '⊢ False' "$tmp/strong"
