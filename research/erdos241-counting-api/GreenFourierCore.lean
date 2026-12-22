@@ -96,7 +96,7 @@ theorem lemma7_lipschitz {r : ℝ → ℝ} {K : ℝ} (hK : 0 ≤ K)
   have hsplit : (∫ x in (0 : ℝ)..1, r x)
       = ∑ n ∈ Finset.range M, ∫ x in (n / M : ℝ)..((n + 1) / M), r x := by
     have h := intervalIntegral.sum_integral_adjacent_intervals
-      (a := fun n : ℕ => (n : ℝ) / M) (n := M) (f := r)
+      (a := fun n : ℕ => (n : ℝ) / M) (n := M) (f := r) (μ := MeasureTheory.volume)
       (fun i _ => hr.intervalIntegrable _ _)
     simp only [Nat.cast_zero, zero_div] at h
     rw [div_self (ne_of_gt hM')] at h
@@ -125,8 +125,7 @@ theorem lemma7_lipschitz {r : ℝ → ℝ} {K : ℝ} (hK : 0 ≤ K)
           intro x hx
           rw [Set.uIoc_of_le (by
             apply div_le_div_of_nonneg_right _ hM'.le
-            · simp
-            · positivity)] at hx
+            simp)] at hx
           have hx1 : x ∈ Set.Icc (0 : ℝ) 1 := by
             constructor
             · linarith [hx.1, ha.1]
@@ -158,8 +157,7 @@ theorem lemma7_lipschitz {r : ℝ → ℝ} {K : ℝ} (hK : 0 ≤ K)
             rw [abs_of_nonneg (by
               apply sub_nonneg.mpr
               apply div_le_div_of_nonneg_right _ hM'.le
-              · simp
-              · positivity)]
+              simp)]
             field_simp
             ring
           rw [this]; ring
@@ -260,8 +258,12 @@ theorem lemma10_of_bounds {H G I C N v r : ℝ}
   have step : (4 / v ^ 2) * G * I ^ 2 * (v ^ 2 * r ^ 2)
       ≤ (4 / v ^ 2) * (C * N) * (3 * N / r) ^ 2 * (v ^ 2 * r ^ 2) := by
     apply mul_le_mul_of_nonneg_right _ (by positivity)
-    apply mul_le_mul_of_nonneg_left _ (by positivity)
-    exact mul_le_mul hG hI2 (by positivity) (by positivity)
+    have hGI : G * I ^ 2 ≤ (C * N) * (3 * N / r) ^ 2 :=
+      mul_le_mul hG hI2 (by positivity) (mul_nonneg hC hN)
+    calc (4 / v ^ 2) * G * I ^ 2 = (4 / v ^ 2) * (G * I ^ 2) := by ring
+      _ ≤ (4 / v ^ 2) * ((C * N) * (3 * N / r) ^ 2) :=
+          mul_le_mul_of_nonneg_left hGI (by positivity)
+      _ = (4 / v ^ 2) * (C * N) * (3 * N / r) ^ 2 := by ring
   refine le_trans step (le_of_eq ?_)
   field_simp
   ring
@@ -281,7 +283,6 @@ theorem tail_inv_sq_le_sub {X Y : ℕ} (hX : 0 < X) (hXY : X ≤ Y) :
         field_simp
         ring
       rw [e, div_le_div_iff₀ (by positivity) (by positivity)]
-      push_cast
       nlinarith [hY]
     have hcast : ((Y + 1 : ℕ) : ℝ) = (Y : ℝ) + 1 := by push_cast; ring
     rw [hcast] at *
@@ -347,12 +348,12 @@ theorem thm6_energy_step {ι : Type*} (s : Finset ι) {a b : ι → ℝ}
     refine le_trans (holder_four s ha hb) ?_
     exact mul_le_mul_of_nonneg_left
       (pow_le_pow_left₀ hB hSle 3) hA
-  rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
+  rw [show (2 / S ^ 3) * N ^ 4 * (1 - δ) ^ 4
+        = (2 * (N * (1 - δ)) ^ 4) / S ^ 3 by ring,
+    div_le_iff₀ (by positivity)]
   have : (2 * ∑ i ∈ s, a i ^ 4) * S ^ 3
       = 2 * ((∑ i ∈ s, a i ^ 4) * S ^ 3) := by ring
   rw [this]
-  have hN4 : N ^ 4 * (1 - δ) ^ 4 = (N * (1 - δ)) ^ 4 := by ring
-  rw [hN4]
   linarith [key]
 
 /-- Falsifier control: Hölder step is vacuous/false without (24) —
