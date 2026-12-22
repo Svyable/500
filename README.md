@@ -23,6 +23,38 @@ rank unless the statements match exactly.
   [novel/e13-4-kleitman/](novel/e13-4-kleitman/)). `e(14,4) = 15992` is a
   Lean formalization of the classical Frankl–Kupavskii value, not a new
   exact value ([novel/e14-4-kleitman/](novel/e14-4-kleitman/)).
+- **Erdős–Kleitman `e(17,4) = 128888`:** candidate-novel exact value,
+  unconditional Lean, standard axioms (PR #173;
+  [novel/e17-4-kleitman/](novel/e17-4-kleitman/)). Priority note: the general
+  `s=4, n=4k+1` theorem and maximizer classification were subsequently
+  Palomar-registered by others (2026-12-20-000087); `e(13,4)`/`e(17,4)` here
+  are the earlier independent special cases, and the `e(21,4)` chunk route is
+  superseded. `e(18,4) = 258776` is classical
+  ([novel/e18-4-kleitman/](novel/e18-4-kleitman/)).
+- **Kleitman `e(16,5)` candidate `65116`:** lower-bound construction `P`
+  beats `H^k` competitors by 4 in Lean, standard axioms (PR #351;
+  [novel/kleitman-e16-5/](novel/kleitman-e16-5/)). Upper bound open here:
+  profile-LP optimum `65323`, gap `207`. Candidate only, not an exact value.
+- **Matching `(r,n,s) = (8,25,3)`, target `591261`:** exact dual certificate
+  is computational; Lean `StoredOK` discharge in progress — batch 1 landed
+  79,570 of 1,915,570 rows (27 chunks, PR #352;
+  [novel/339-matching-r8-tail/](novel/339-matching-r8-tail/)). Not Lean
+  end-to-end yet; no closure claim.
+- **Erdős 713(ii) adapter:** exponent-uniqueness + irrational-exponent bridge
+  negating the exact Formal Conjectures `parts.ii` shape from one bipartite
+  witness, Lean standard axioms (PR #349;
+  [research/erdos-713-adapter/](research/erdos-713-adapter/)).
+  Conditional on the donor interface (Kang–Wang–Zhao construction not
+  reproved here; donor repo license unchecked) — not a standalone resolution.
+- **Erdős 738:** exact Formal Conjectures statement proved as
+  transport/composition of the Hodor–Illingworth–Micek–Steiner finite
+  Gyárfás–Sumner theorem (Palomar 2026-12-16-000053, donor credit primary;
+  [research/erdos-738/](research/erdos-738/), PRs #202/#203). Human referee
+  pending; no novelty claim.
+- **Erdős 588 mechanism note:** donor proof (tokengr1nder/Epoch) verified by
+  replay at pinned commit; mechanism extracted in
+  [research/erdos-588-mechanism.md](research/erdos-588-mechanism.md)
+  (PR #206). Donor credit; registration unconfirmed.
 - **Atlas #476 · Rota rank six (vector case):** Lean proof over fields of
   characteristic other than two and three, including characteristic five
   ([novel/476-three-marks/](novel/476-three-marks/)); unrestricted
