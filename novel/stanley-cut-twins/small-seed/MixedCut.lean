@@ -226,4 +226,71 @@ theorem maskOfEdges_recovers (hroot : parent32 p 0 = 0)
 #print axioms maskOfEdges_realizes
 #print axioms maskOfEdges_recovers
 
+/-- The cut grade counts actual undirected edges, once each. -/
+noncomputable def selectedChildrenEquivCutEdges
+    (hroot : parent32 p 0 = 0)
+    (hparent : ∀ v : Fin 32, v ≠ 0 → (parent32 p v).val < v.val) :
+    {v : Fin 32 // v ≠ 0 ∧ cut v = true} ≃ ↥(cutEdges p cut) := by
+  classical
+  let f : {v : Fin 32 // v ≠ 0 ∧ cut v = true} → ↥(cutEdges p cut) :=
+    fun v => ⟨s(parent32 p v.val, v.val),
+      (parent_pair_mem_cutEdges p cut hroot hparent v.val v.property.1).2 v.property.2⟩
+  apply Equiv.ofBijective f
+  constructor
+  · intro u v h
+    apply Subtype.ext
+    have e := congrArg Subtype.val h
+    change s(parent32 p u.val, u.val) = s(parent32 p v.val, v.val) at e
+    rcases Sym2.eq_iff.mp e with h' | h'
+    · exact h'.2
+    · by_cases huv : u.val = v.val
+      · exact huv
+      · exact (parent_orient_unique p hroot hparent huv h'.2 h'.1.symm).elim
+  · rintro ⟨e, he⟩
+    revert he
+    refine Sym2.inductionOn e ?_
+    intro u v he
+    have hv := he
+    rw [cutEdges, SimpleGraph.mem_edgeSet] at hv
+    obtain ⟨hne, h | h⟩ := hv
+    · have h0 : v ≠ 0 := by
+        intro e
+        subst v
+        exact hne (h.1.trans hroot)
+      refine ⟨⟨v,h0,h.2⟩, Subtype.ext ?_⟩
+      change s(parent32 p v, v) = s(u,v)
+      rw [← h.1]
+    · have h0 : u ≠ 0 := by
+        intro e
+        subst u
+        exact hne (h.1.trans hroot).symm
+      refine ⟨⟨u,h0,h.2⟩, Subtype.ext ?_⟩
+      change s(parent32 p u, u) = s(u,v)
+      rw [← h.1, Sym2.eq_swap]
+
+theorem cut_grade_eq_edge_count
+    (hroot : parent32 p 0 = 0)
+    (hparent : ∀ v : Fin 32, v ≠ 0 → (parent32 p v).val < v.val) :
+    Nat.card {v : Fin 32 // v ≠ 0 ∧ cut v = true} = Nat.card ↥(cutEdges p cut) :=
+  Nat.card_congr (selectedChildrenEquivCutEdges p cut hroot hparent)
+
+/-- Counting the vertices of a representative fiber counts exactly the
+ordinary undirected connected component of the corresponding vertex. -/
+theorem representative_fiber_eq_component_count
+    (hroot : parent32 p 0 = 0)
+    (hparent : ∀ v : Fin 32, v ≠ 0 → (parent32 p v).val < v.val)
+    (v : Fin 32) :
+    Nat.card {w : Fin 32 // ((parentGraph p).deleteEdges (cutEdges p cut)).Reachable v w} =
+    Nat.card {w : Fin 32 // componentRep p cut w = componentRep p cut v} := by
+  refine Nat.card_congr
+    { toFun := fun w => ⟨w.val, ((deleted_reachable_iff_componentRep p cut hroot hparent v w.val).1
+        w.property).symm⟩,
+      invFun := fun w => ⟨w.val, (deleted_reachable_iff_componentRep p cut hroot hparent v w.val).2
+        w.property.symm⟩,
+      left_inv := fun _ => rfl,
+      right_inv := fun _ => rfl }
+
+#print axioms cut_grade_eq_edge_count
+#print axioms representative_fiber_eq_component_count
+
 end SmallCutTwins
