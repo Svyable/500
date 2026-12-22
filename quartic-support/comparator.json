@@ -2,7 +2,7 @@
   "challenge_module": "Challenge",
   "solution_module": "Solution",
   "theorem_names": [
-    "FourBias.improved",
+    "FourBias.twenty",
     "FourBias.restricted",
     "FourBias.witness"
   ],

@@ -2,9 +2,9 @@
 
 Consider a Boolean function on nine bits of **real multilinear degree at most four**. Normalize it to be zero on the empty input and one on every singleton. A quartic term means a size-four squarefree monomial with a nonzero real coefficient. Write N for the number of such terms. For a four-set S let q(S) be the **negative** of its coefficient, equivalently minus the alternating fourth difference at the origin.
 
-* **Unconditional.** N is at least 19. Composing three-input not-all-equal with itself has exactly 27 terms. Thus the minimum lies in [19, 27].
+* **Unconditional.** N is at least 20. Composing three-input not-all-equal with itself has exactly 27 terms. Thus the minimum lies in [20, 27].
 * **Exact restricted result.** Suppose all nine neighbors of the opposite corner have value one, and q(S) ≤ 1 for every S. The latter condition allows negative q. Then N ≥ 27, with equality precisely when the Hamming weight is 288 and every q(S) belongs to {0, 1}. The same example attains equality.
-* **Open.** The exact general minimum, realizability of 19 through 26, and an enumeration of minimizers up to coordinate permutations remain unresolved here.
+* **Open.** The exact general minimum, realizability of 20 through 26, and an enumeration of minimizers up to coordinate permutations remain unresolved here.
 
 ## Why 18 fails
 
@@ -22,13 +22,17 @@ Finally any edge containing i has three distinct neighbors through i, one for ea
 
 For the restricted theorem Z = 0 implies ∑ q = 27 + A. Each nonzero q contributes at most one. Equality needs A = 0 and every nonzero q equal to one, and these conditions suffice.
 
+## Why 19 fails
+
+The one remaining unit of slack first forces the odd Walsh spectrum to vanish. At the putative endpoint there must be eleven single and eight double quartic coefficients. Every vertex is covered by a positive even number of the eleven singles, and every triple has even coverage. Two adjacent vertices of degree four force the five faces on five vertices. Deleting those faces leaves a six-edge cycle, which is impossible by the same argument. See the [complete argument](https://github.com/Svyable/500/blob/8df15b64a5a9ebf67dd5bd6842b1c7ff46965aa3/research/four-bias/Beyond19.md).
+
 ## Context and priority
 
 [Tao's degree–sensitivity catalogue, 37a](https://teorth.github.io/optimizationproblems/constants/37a.html) records the classical composition and the degree-four sensitivity ceiling, including [Koshta's certificate](https://github.com/DennisKoshta/c37-degree-sensitivity-certificate). These are prior results. Related integral Fourier energy arguments appear in the [degree-six project](https://github.com/YCTS-otree/boolean-degree-six-bound). This work continues the [two-layer inequalities](https://github.com/Svyable/500/tree/4358f44e6de54ed886b259f1844965dfd3710113/research/four-bias). The arithmetic of the odd quartic support excludes the former equality case. A search for prior work on fully sensitive functions, quartic support, and maxonomials did not locate the same bound. Priority is unconfirmed. The result leaves the unrestricted exponent unchanged.
 
 ## Verification
 
-The [development](https://github.com/Svyable/500/tree/62956f9767459e1d91b84221243b1d476ce4494e/research/four-bias) includes a further disjoint-block corollary and negative controls. This standalone Apache-2.0 port uses Lean and Mathlib 4.35.0. The three declarations for comparison are [improved](quartic-support/Challenge.lean#L849), [restricted](quartic-support/Challenge.lean#L941) and [witness](quartic-support/Challenge.lean#L992). Both files contain the same proofs so that neither file needs admissions. The challenge is long for that reason. Comparator checks alignment and acceptance by the kernel. It supplies no independent mathematical assessment of novelty.
+The [development](https://github.com/Svyable/500/tree/8df15b64a5a9ebf67dd5bd6842b1c7ff46965aa3/research/four-bias) includes a further disjoint-block corollary and negative controls. This standalone Apache-2.0 port uses Lean and Mathlib 4.35.0. The three declarations for comparison are [twenty](quartic-support/Challenge.lean#L1526), [restricted](quartic-support/Challenge.lean#L941) and [witness](quartic-support/Challenge.lean#L992). Both files contain the same proofs so that neither file needs admissions. The challenge is long for that reason. Comparator checks alignment and acceptance by the kernel. It supplies no independent mathematical assessment of novelty.
 
     cd quartic-support
     lake exe cache get $(awk '/^public import Mathlib[.]/ {print $3}' Solution.lean)

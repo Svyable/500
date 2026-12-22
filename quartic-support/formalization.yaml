@@ -3,13 +3,13 @@ project:
   name: "A lower bound on quartic support at full sensitivity"
   description: >-
     A Boolean function of real multilinear degree at most four on nine bits,
-    zero at the origin and one on every singleton, has at least 19 nonzero
+    zero at the origin and one on every singleton, has at least 20 nonzero
     quartic coefficients. If all nine antipodal neighbors have value one
     and every quartic coefficient is at least minus one, the minimum is 27.
     Under these two additional hypotheses equality holds exactly when the
     function takes value one on 288 inputs and all its quartic coefficients
     are zero or minus one. The composed not-all-equal function attains 27.
-    The general minimum between 19 and 27 remains open here.
+    The general minimum between 20 and 27 remains open here.
   authors: ["Sven Hardy Benson"]
   responsible_maintainers: ["Sven Hardy Benson"]
   license: "Apache-2.0"
@@ -18,7 +18,7 @@ classification:
   msc2020: ["68Q17", "05D05"]
 sources:
   - title: "How many quartic terms does full sensitivity require?"
-    location: "https://github.com/Svyable/500/blob/62956f9767459e1d91b84221243b1d476ce4494e/research/four-bias/Support.md"
+    location: "https://github.com/Svyable/500/blob/8df15b64a5a9ebf67dd5bd6842b1c7ff46965aa3/research/four-bias/Support.md"
     type: other
     relationship: adapts
     note: "Standalone module port of our Lean argument in Svyable/500. No priority claim."
@@ -62,8 +62,8 @@ review:
 alignment:
   namespace: FourBias
   statements:
-    - source: "Unconditional 19-term lower bound"
-      lean: FourBias.improved
+    - source: "Unconditional 20-term lower bound"
+      lean: FourBias.twenty
       module: Solution
       status: proved
     - source: "Restricted 27-term lower bound and equality criterion"
