@@ -29,8 +29,8 @@ identity (19) on `ZMod (2N+v)`, and the smoothing assembly
 `4 ∣ v` (uses `v/4`, `N+v/2`); any formalisation of (16)–(18) must
 pin that.
 -/
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-import Mathlib.Analysis.MeanInequalitiesPow
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.MeasureTheory.Integral.IntervalIntegral
 import Mathlib.Data.ZMod.Basic
@@ -207,23 +207,13 @@ theorem geom_sum_norm_le {ζ : ℂ} (hζ1 : ‖ζ‖ = 1) (hζ : ζ ≠ 1) (u : 
     _ ≤ ‖ζ ^ u‖ + ‖(1 : ℂ)‖ := norm_sub_le _ _
     _ = 2 := by simp [norm_pow, hζ1]
 
-/-- Jordan's inequality: `2θ/π ≤ sin θ` for `θ ∈ [0, π/2]`. -/
+/-- Jordan's inequality: `2θ/π ≤ sin θ` for `θ ∈ [0, π/2]`
+(Mathlib `Real.mul_le_sin`). -/
 theorem jordan_sin {θ : ℝ} (h0 : 0 ≤ θ) (h1 : θ ≤ Real.pi / 2) :
     2 * θ / Real.pi ≤ Real.sin θ := by
-  have hconc := Real.strictConcaveOn_sin_Icc.concaveOn
-  have ht : (0 : ℝ) ≤ 2 * θ / Real.pi := by positivity
-  have ht1 : 2 * θ / Real.pi ≤ 1 := by
-    rw [div_le_one Real.pi_pos]
-    linarith [Real.pi_pos]
-  have key := hconc (Set.left_mem_Icc.mpr Real.pi_pos.le)
-    (show Real.pi / 2 ∈ Set.Icc (0 : ℝ) Real.pi from
-      ⟨by positivity, by linarith [Real.pi_pos]⟩)
-    (sub_nonneg.mpr ht1) ht (by ring)
-  simp only [smul_eq_mul, Real.sin_zero, Real.sin_pi_div_two] at key
-  have hθ : (1 - 2 * θ / Real.pi) * 0 + (2 * θ / Real.pi) * (Real.pi / 2) = θ := by
-    field_simp
-  rw [hθ] at key
-  linarith
+  have h := Real.mul_le_sin h0 h1
+  have e : 2 * θ / Real.pi = 2 / Real.pi * θ := by ring
+  rw [e]; exact h
 
 /-- Lemma 9 shape: interval transform bound from the two cores.
 If `Î = Σ_{x<u} ζˣ` with `ζ = exp(2πir/M)`, `0<r≤M/2`, then
@@ -313,9 +303,9 @@ theorem holder_four {ι : Type*} (s : Finset ι) {a b : ι → ℝ}
     (ha : ∀ i ∈ s, 0 ≤ a i) (hb : ∀ i ∈ s, 0 ≤ b i) :
     (∑ i ∈ s, a i * b i) ^ 4
       ≤ (∑ i ∈ s, a i ^ 4) * (∑ i ∈ s, b i ^ ((4 : ℝ) / 3)) ^ 3 := by
-  have hpq : Real.IsConjExponent 4 (4 / 3) := by
-    constructor <;> norm_num
-  have h := Real.inner_le_Lp_mul_Lq s a b hpq ha hb
+  have hpq : Real.HolderConjugate 4 (4 / 3) := by
+    constructor <;> norm_num [Real.IsConjExponent]
+  have h := Real.inner_le_Lp_mul_Lq_of_nonneg (s := s) hpq ha hb
   have hA : 0 ≤ ∑ i ∈ s, a i ^ (4 : ℝ) :=
     Finset.sum_nonneg fun i hi => Real.rpow_nonneg (ha i hi) _
   have hB : 0 ≤ ∑ i ∈ s, b i ^ ((4 : ℝ) / 3) :=
