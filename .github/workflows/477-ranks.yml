@@ -27,3 +27,15 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.36.0
       - run: bash novel/477-ranks/check.sh
+  exchange:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Check finite exchange witnesses through order 20
+        run: |
+          g++ -std=c++17 -O3 -Werror novel/477-ranks/exchange.cpp -o "$RUNNER_TEMP/exchange"
+          "$RUNNER_TEMP/exchange" 20

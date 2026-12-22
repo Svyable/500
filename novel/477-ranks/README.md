@@ -74,7 +74,7 @@ by decision on a false proposition.
 ## Separate exchange experiment
 
 Compile `g++ -std=c++17 -O3 novel/477-ranks/exchange.cpp -o /tmp/exchange`
-and run `/tmp/exchange 18`. The argument is a vertex count (2 through 20).
+and run `/tmp/exchange 20`. The argument is a vertex count (2 through 20).
 Start at the singleton. Append maximum rank n−1 to zero, optionally move
 one edge to another pair of the same absolute difference preserving a
 tree, and optionally complement all labels. Old ranks need not retain
@@ -88,3 +88,11 @@ the last exchange and remove the maximum. Union-find checks each retained
 transition. A reported residual is inconclusive. This is a finite C++
 experiment, outside the Lean proof. Neither universal reachability nor a
 counterexample to the Graceful Tree Conjecture is established.
+
+Through order 20 the search found a history for every shape, including
+all 823,065 at order 20. A second ordering for difficult residuals reads
+the target directly from its parentheses code. Fixed endpoints reserve
+their remaining lengths, and an assigned vertex needs enough unused
+labels within the current length bound for its unassigned neighbors.
+The pruning and search budgets affect the ability to find witnesses.
+The transition checks do not rely on completeness of those heuristics.

@@ -31,7 +31,7 @@ pair<U, int> enc(int i, int p) {
   return {v * 2, len};
 }
 void build(U a) {
-  fill(adj, adj + n, 0);
+  fill(begin(adj), end(adj), 0);
   for (int d = 1; d < n; d++) {
     int i = x(a, d);
     adj[i] |= 1 << (i + d);
@@ -99,7 +99,7 @@ Table nextTrees(const Table &old) {
     for (int i = 0; i < n - 1; i++) {
       U z = (a << 5) + i;
       U r = z;
-      fill(adj, adj + n, 0);
+      fill(begin(adj), end(adj), 0);
       for (int j = n - 1; j >= 1; j--) {
         int p = r & 31;
         r >>= 5;
@@ -207,6 +207,29 @@ bool label(int d, U state, int used, int freeLabels) {
       if (a >= 0 && b >= 0 && abs(a - b) > d)
         return false;
     }
+  // Already fixed endpoints force a length. Reserve enough nearby
+  // labels for all still-unlabeled neighbors of each fixed vertex.
+  int forced = 0;
+  for (int i = 0; i < n; i++)
+    if (ranks[i] >= 0 && deg[i]) {
+      int a = ranks[i], need = deg[i];
+      for (int s = adj[i]; s; s &= s - 1) {
+        int j = __builtin_ctz(s);
+        if (ranks[j] >= 0 && ranks[j] > a) {
+          int b = ranks[j] - a;
+          if (b <= d && (forced >> b & 1))
+            return false;
+          if (b <= d)
+            forced |= 1 << b;
+        }
+        if (ranks[j] >= 0 && abs(a - ranks[j]) <= d)
+          need--;
+      }
+      if (need >
+          __builtin_popcount(freeLabels & (((1 << min(n, a + d + 1)) - 1) ^
+                                           ((1 << max(0, a - d)) - 1))))
+        return false;
+    }
   int touched = 0, blocked = 0;
   for (int i = 0; i < n; i++)
     if (ranks[i] >= 0)
@@ -220,6 +243,8 @@ bool label(int d, U state, int used, int freeLabels) {
     for (int i = 0; i < n - 1; i++)
       if (!(used >> i & 1)) {
         int u = edge1[i], v = edge2[i];
+        if ((forced >> d & 1) && priority < 2)
+          continue;
         if ((blocked >> u & 1) || (blocked >> v & 1))
           continue;
         if ((ranks[u] >= 0) + (ranks[v] >= 0) != priority)
@@ -254,14 +279,28 @@ bool label(int d, U state, int used, int freeLabels) {
   }
   return false;
 }
-bool solve(U tree, uint64_t code) {
+bool solve(U tree, uint64_t code, bool retry = false) {
+  if (retry) {
+    // Recover a consistent vertex order directly from the centroid code.
+    tree = 0;
+    vector<int> stack;
+    int k = 0;
+    for (int j = 2 * n - 1; j >= 0; j--) {
+      if (code >> j & 1) {
+        if (k)
+          tree = (tree << 5) + stack.back();
+        stack.push_back(k++);
+      } else
+        stack.pop_back();
+    }
+  }
   for (int j = n - 1; j >= 1; j--) {
     int p = tree & 31;
     tree >>= 5;
     edge1[j - 1] = p;
     edge2[j - 1] = j;
   }
-  fill(adj, adj + n, 0);
+  fill(begin(adj), end(adj), 0);
   for (int i = 0; i < n; i++)
     earlier[i].clear();
   for (int i = 0; i < n - 1; i++) {
@@ -274,8 +313,8 @@ bool solve(U tree, uint64_t code) {
       root = i;
   orient(root, 25);
   siblings(root, 25);
-  for (int trial = 0; trial < 8; trial++) {
-    mt19937 rng(code + trial);
+  for (int trial = 0; trial < (retry ? 400 : 8); trial++) {
+    mt19937 rng((retry ? 721931 : 0) + code + trial);
     fill(ranks, ranks + n, -1);
     fill(deg, deg + n, 0);
     for (int i = 0; i < n - 1; i++) {
@@ -289,8 +328,8 @@ bool solve(U tree, uint64_t code) {
       deg[edge1[i]]++;
       deg[edge2[i]]++;
     }
-    nodes = 10000 * (1 << trial);
-    fuel = 2000 * (1 << trial);
+    nodes = retry ? 20000 * (1 << (trial % 5)) : 10000 * (1 << trial);
+    fuel = retry ? 10000 * (1 << (trial % 5)) : 2000 * (1 << trial);
     if (label(n - 1, 0, 0, (1 << n) - 1)) {
       if (!audit())
         abort();
@@ -348,7 +387,7 @@ int main(int argc, char **argv) {
   for (n = 2; n <= N; n++) {
     int rejected = 0;
     for (auto [code, tree] : miss[n])
-      if (!solve(tree, code)) {
+      if (!solve(tree, code) && !solve(tree, code, true)) {
         cout << "residual " << n << " " << code << endl;
         rejected++;
       }
