@@ -1,11 +1,15 @@
-import Mathlib.Data.Finset.Card
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Analysis.SpecialFunctions.Sqrt
+module
+
+public import Mathlib.Data.Finset.Card
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Sqrt
+
+@[expose] public section
 
 /-!
 # Erdős 589 → 1024 lower-half adapter (conditional interface, ours)
 
-Donor (external, not ours, not replayed here): Gonzalo Olivares
+Donor (external, replayed in Erdos1024Lower): Gonzalo Olivares
 Velázquez / GurdjieffTrader, `lean-aportes` pin
 `2da8a33b0fae7b4f896e24e275fbebf557ee4403`, Apache-2.0, Lean v4.36.0.
 Their `linear_indep` (Duke–Lefmann–Rödl via Verstraete–Wilson,
@@ -27,7 +31,7 @@ Label: conditional-on-donor-interface, classical, no novelty ours.
 Duplication note: plby/lean-proofs reportedly proves Phelps–Rödl
 bounds via KMV Lemma 5 (unlicensed aux files); value here is the
 licensed donor + explicit FC-shaped bridge, not priority. The
-1024 upper half (Steiner construction) is untouched.
+1024 upper bound is proved separately in Erdos1024Upper.
 -/
 
 open Finset
@@ -113,8 +117,8 @@ def DonorIndep : Prop :=
         c * Real.sqrt (Real.log d / d) * n ≤ I.card
 
 /-- **1024 lower-half adapter.** Conditional on donor interface:
-`d = n/2` admissible by `two_mul_degree_le`; asymptotic
-`log (n/2) ~ log n` + 1024 sup-unfolding remain, named not hidden. -/
+`d = n/2` admissible by `two_mul_degree_le`; the separate
+unconditional result uses d = n directly. -/
 theorem indep_lower (hD : DonorIndep) :
     ∃ c D₀ : ℝ, 0 < c ∧ ∀ {n : ℕ} (E : Finset (Finset (Fin n))),
       IsLinear E → D₀ ≤ (n : ℝ) / 2 →

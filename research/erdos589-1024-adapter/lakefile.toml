@@ -1,6 +1,6 @@
 name = "Erdos589Adapter"
 version = "1.0.0"
-defaultTargets = ["Erdos589Adapter"]
+defaultTargets = ["Erdos1024"]
 
 [[require]]
 name = "mathlib"
@@ -9,3 +9,20 @@ rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
 
 [[lean_lib]]
 name = "Erdos589Adapter"
+
+[[lean_lib]]
+name = "LeanAportes"
+srcDir = ".lake/sources/donor"
+
+[[lean_lib]]
+name = "FormalConjecturesForMathlib"
+srcDir = ".lake/sources/fc"
+
+[[lean_lib]]
+name = "Erdos1024Lower"
+
+[[lean_lib]]
+name = "Erdos1024Upper"
+
+[[lean_lib]]
+name = "Erdos1024"
