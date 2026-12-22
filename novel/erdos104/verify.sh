@@ -5,7 +5,9 @@ export LEAN_PATH="$(lake env printenv LEAN_PATH):."
 python3 "$src/witness.py"
 cp "$src/Bounds.lean" Bounds.lean
 lean -DwarningAsError=true -o Bounds.olean Bounds.lean | tee bounds.log
-for t in gp_bound gp_le four; do
+cp "$src/GeneralPosition.lean" GeneralPosition.lean
+lean -DwarningAsError=true -o GeneralPosition.olean GeneralPosition.lean | tee -a bounds.log
+for t in gp_bound gp_le four Five.five_upper five linear_lower; do
   grep -F "'Erdos104.$t' depends on axioms: [propext, Classical.choice, Quot.sound]" bounds.log
 done
 sed 's/3 \* gpMax n ≤ n \* (n - 1)/4 * gpMax n ≤ n * (n - 1)/' Bounds.lean > Negative.lean
