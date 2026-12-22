@@ -20,6 +20,38 @@ Lean proves the simple-path pruning implication. The order bound uses
 external C++ enumeration and a written coverage argument. The arguments
 are independent. Unrestricted Erdős #64 remains open.
 
+## A longest path in the unrestricted problem
+
+[Rotation.unrestricted](Circumference.lean) proves that in any nonempty
+finite simple graph of minimum degree at least three avoiding 4 and 8,
+a prefix of a longest path closes to a simple cycle of length **at least
+14**. [Rotation.bipartite](Circumference.lean) raises this to **26** in
+bipartite graphs avoiding 4, 8 and 16, with no regularity assumption.
+[Eight.obstruction102](Bridge.lean) brings the latter conclusion back to
+the numbered cubic graph model alongside the two-root disjunction. The
+cycles need not intersect, and a long cycle need not have power-of-two
+length. Neither conclusion resolves the conjecture.
+
+Choose the greatest k over all longest paths such that the first vertex
+is adjacent to vertex k (numbered from one). Reorder these k vertices
+along any path ending at the same kth vertex. The suffix still attaches,
+so the new start has all its neighbors among the first k vertices.
+Otherwise the path extends or its new span exceeds k.
+
+[Rotation.lean](Rotation.lean) checks a branching proof for each small k.
+Each pivot exhibits such an ordering. Minimum degree supplies a neighbor
+other than the start and the two marked labels. Every such choice gets
+a child. A leaf supplies an explicit forbidden cycle. [The generator](rotations.py)
+uses Pósa rotations to find orderings, but the verifier checks each
+ordering directly. All finite cases use kernel reduction.
+
+**Limit of this argument.** [A separate exhaustive test](barriers.py)
+checks examples at 14 and 26 whose every spanning path ending at the
+designated last vertex begins at a vertex of degree three. Neither graph
+has a power-of-two cycle. Both have degree-two interior vertices. They
+show why the fixed-terminal rule alone stops there. These examples are
+Python evidence only. The proof of the lower bounds does not use them.
+
 ## The eight missing slots at order 100
 
 Assume no hexagon, no 4-, 8- or 16-cycle and at most 50 vertices per side.
