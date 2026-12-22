@@ -1,0 +1,23 @@
+set -euo pipefail
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+export LEAN_PATH=.:$LEAN_PATH
+for name in Walsh Exact Fourth; do
+  lean -j2 -DwarningAsError=true -o "$name.olean" "$name.lean" | tee -a "$tmp/audit"
+done
+for name in cap nine sharpMass quartic; do
+  grep -Fx "'FourBias.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$tmp/audit"
+done
+leanchecker -v Walsh Exact Fourth
+cat > "$tmp/Bad.lean" <<'LEAN'
+import Exact
+open FourBias
+example : mass example9 ≤ 287 := by
+  have v := (nine exampleFull exampleDegree (Fintype.card_fin 9)).2.1
+  rw [exampleDefects] at v
+  rw [show mass example9 = 288 by omega]
+  norm_num
+LEAN
+if lean "$tmp/Bad.lean" > "$tmp/rejection" 2>&1; then exit 1; fi
+cat "$tmp/rejection"
+grep -Fx '⊢ False' "$tmp/rejection"
