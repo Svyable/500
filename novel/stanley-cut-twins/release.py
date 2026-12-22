@@ -48,6 +48,11 @@ with tempfile.TemporaryDirectory() as tmp:
                      "CutTwins.Release.quadratic", "CutTwins.Release.eventual",
                      "CutTwins.Release.thirty_small", "CutTwins.Release.sixtyTwo",
                      "CutTwins.Release.factor_gap", "CutTwins.Release.factor_gap_three",
+                     "CutTwins.Release.fifteen",
+                     "CutTwins.Release.sixteen",
+                     "CutTwins.Release.eighteen",
+                     "CutTwins.Release.interpolated",
+                     "CutTwins.Release.all_ge_thirteen",
                      "CutTwins.Graph.Painted.book_tower"}
             if len(rows) != len(names) or {n for n,_ in rows} != names:
                 raise SystemExit("missing target audit")
