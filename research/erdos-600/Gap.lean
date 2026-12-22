@@ -175,6 +175,7 @@ theorem jump_recovery {p q n r s t : Nat} (hn : 0 < n) (hq : 4*p ≤ q)
   exact Nat.le_trans (c.2.2 (r+2) (by omega) (two_step_density hn low hq a.2.1)) jump
 
 #print axioms two_step_density
+#print axioms even_density
 #print axioms jump_recovery
 #print axioms inverse_step
 end Erdos600
