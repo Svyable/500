@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 export LEAN_PATH="$PWD:${LEAN_PATH:-}"
-modules=(Residue709 Paths709 Cube709 Product709 Sharp709)
+modules=(Residue709 Paths709 Cube709 Product709 Sharp709 Collision709 Fifth709 Gcd709 Divisor709 Moment709 TwoFifths709)
 if grep -nE '\b(sorry|admit|native_decide|axiom|sorryAx)\b' "${modules[@]/%/.lean}"; then exit 1; fi
 : > cube.log
 for m in "${modules[@]}"; do
@@ -9,7 +9,7 @@ for m in "${modules[@]}"; do
   leanchecker "$m"
   echo "Kernel replay passed for $m"
 done
-for t in shift_energy matching_of_energy matching_of_cap separated product_energy obstruction average_cube band_cap sharp_band; do
+for t in shift_energy matching_of_energy matching_of_cap separated product_energy obstruction average_cube band_cap sharp_band off_sq band_matching collision_bound collision_matching works_of_gcd_sums divisor_power collision_moment moment_scale two_fifths; do
   grep -Fx "'Erdos709.$t' depends on axioms: [propext, Classical.choice, Quot.sound]" cube.log
 done
 cat > Negative.lean <<'LEAN'
@@ -22,3 +22,7 @@ LEAN
 if lean Negative.lean > negative.log 2>&1; then exit 1; fi
 grep -F 'decide` proved that the proposition' negative.log
 grep -F 'is false' negative.log
+# Weakening the strict exponent comparison must break the slope step.
+sed 's/2\*b < 5\*a/2*b ≤ 5*a/' TwoFifths709.lean > Endpoint.lean
+if lean Endpoint.lean > endpoint.log 2>&1; then exit 1; fi
+grep -Ei "type mismatch" endpoint.log

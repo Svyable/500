@@ -1,4 +1,25 @@
-# Erdős 709 • Distinct shifts and residue energy
+# Erdős 709 • Every rational exponent above 2/5
+
+**Erdos709.two_fifths** proves, unconditionally, that for natural a,b with b positive and 2b < 5a there is a positive integer L such that
+
+    nᵃ ≤ kᵇ   ⇒   Works n (Lk).
+
+This means every n-element set of integers at least 2, with maximum M, has distinct multiples in every (s,s+LkM] with natural start s. Taking k to be the ceiling of n^(a/b) gives the usual upper bound. Neither the exact exponent 2/5 nor the proposed cube-root bound follows here. The constants from the elementary divisor proof are large. For smaller n, [PR 332](https://github.com/Svyable/500/pull/332) has useful explicit alternatives.
+
+## How the exponent drops
+
+All the steps below are in Lean, including the divisor estimate. First work inside M/2 < d ≤ M. Suppose that matching fails at length 3kM. Use the deficient subset D from the distinct-shift argument below. Put n = |D|, so the union U has size less than n. Let F(K) count the ordered equalities dx = ey for d,e in D and x,y in [1,K].
+
+1. **Two Cauchy counts.** For W the distinct short products and F = F(12k), we have (nk)² ≤ |W| F. For the off-diagonal part A of the doubled residue energy we have A² ≤ 2 |U|³ F. Indeed, after Cauchy on a pair of different points, the two divisors both divide twice their distance. Encode the distance by the two quotients (at most 12k), the first point and a direction bit. These recover both points. The diagonal costs n |U|.
+2. **Cancel.** If F ≤ Cnk with C ≥ 1, then nk ≤ C |W| and E² ≤ 6 C k n⁴. Substituting in k |W|² < n E gives k⁵ < 6 C⁵ n². Hence the reverse weak inequality suffices for matching. For an arbitrary maximum, assign the top half its own 3kM block and recurse on the lower half in a disjoint block. The geometric sum costs at most 6kM, with no logarithmic loss.
+3. **Control F uniformly.** Gcd709 gives an optional GCD-sum route. The main proof uses a separate elementary argument. Start with the list X = [1,K] and let F(X) count dx = ey with labels x,y in X. Pair two equalities sharing d. Cancelling d gives a new equality with multiplier labels in X × X, valued by their product. The outer labels recover the middle divisor. Cauchy thus gives F(X)² ≤ n F(X × X).
+4. **Iterate without bounding M.** For r = 2^t, let Δ bound divisor counts through K^r. Each product of r labels has at most Δ^(r−1) representations by recursive splitting. The terminal equality is determined up to this multiplicity by two divisors and one label. Therefore F(K)^r ≤ n^(r+1) K^r Δ^(r−1). For every fixed p, the elementary prime-factor estimate τ(z)^p ≤ Bₚ z bounds Δ with no dependence on M.
+5. **Scale.** For n ≤ m^(5r) and k a suitable constant times m^(2r+6), choose p = r(2r+6). Then Δ is at most a constant times m and one may take C of order m⁶. The constants in TwoFifths709 are chosen to satisfy 6 C⁵ n² ≤ k⁵. Rounding m upward and increasing r proves the statement above for every rational a/b > 2/5.
+
+## Verification and attribution
+
+The midpoint path argument adapts [Chen and Korsky, v2, Lemma 2.1](https://arxiv.org/abs/2607.26450v2). Their published target in Theorem 1.1 uses the initial segment. The [September discussion](https://erdosproblems.ai/wiki/problems/integer_sequences/E0709) reports a proposed stronger general bound via GCD sums. This project makes no priority or optimality claim. The product-moment argument needs no imported analytic estimate. It improves the arbitrary-set exponent checked in this repository.
+
 
 This project uses the [same matching definitions](../vertical/Hall709.lean) as PR 332. For a finite set A of positive integers at most M and k ≥ 1, consider (s, s+3kM] for any natural start s. The statements also apply when the inputs are all at least two and M is the maximum, as in [Formal Conjectures](https://github.com/google-deepmind/formal-conjectures/blob/41fb62036c6ef73383f2ab65df0fb7d22b9bf81e/FormalConjectures/ErdosProblems/709.lean).
 
@@ -38,4 +59,4 @@ Run from the adjacent vertical project under its pinned Lake environment.
     lake --wfail build Solution
     lake env bash -c 'cd ../cube && bash cube-check.sh'
 
-The script checks all five modules with warnings fatal, replays their kernels and audits nine declarations. Closing the lower endpoint of the band must fail at M=6, k=2, z=12. This is a separate research project and does not change the earlier Palomar snapshot.
+The script checks all eleven modules with warnings fatal, replays their kernels and audits eighteen declarations. Closing the lower endpoint of the band must fail at M=6, k=2, z=12. This is a separate research project and does not change the earlier Palomar snapshot.

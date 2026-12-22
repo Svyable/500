@@ -1,4 +1,4 @@
-name: Erdős 709 shift and residue estimates
+name: Erdős 709 two-fifths family
 on:
   push:
     paths: ['research/erdos-709/vertical/**', 'research/erdos-709/cube/**', '.github/workflows/cube709.yml']
