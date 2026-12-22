@@ -9,7 +9,7 @@ import zipfile
 
 root = Path(__file__).resolve().parent
 os.chdir(root)
-modules = "Twins Sharp Control GraphCuts WeightedCuts RootedGraph PartitionSupport PartitionMultiplicity Release".split()
+modules = "Twins Sharp Control GraphCuts WeightedCuts RootedGraph PartitionSupport PartitionMultiplicity Release Families".split()
 sources = [name + ".lean" for name in modules]
 files = sources + ["audit.py", "lean-toolchain", "README.md", "ORDINARY.md",
                    "PALOMAR.md", "release.py"]
@@ -41,7 +41,7 @@ with tempfile.TemporaryDirectory() as tmp:
                                 env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         print(result.stdout, end="", flush=True)
         result.check_returncode()
-        if mod == "Release":
+        if mod in {"Release", "Families"}:
             rows = re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", result.stdout)
             names = {"CutTwins.Release.fourteen", "CutTwins.Release.thirty",
                      "CutTwins.Release.thirteen", "CutTwins.Release.seventeen",
@@ -49,6 +49,9 @@ with tempfile.TemporaryDirectory() as tmp:
                      "CutTwins.Release.thirty_small", "CutTwins.Release.sixtyTwo",
                      "CutTwins.Release.factor_gap",
                      "CutTwins.Graph.Painted.book_tower"}
+            if mod == "Families":
+                names = {"CutTwins.Families.everyOdd", "CutTwins.Families.belowPrediction",
+                         "CutTwins.Families.ninetyFourBits"}
             if len(rows) != len(names) or {n for n,_ in rows} != names:
                 raise SystemExit("missing target audit")
             for name, ax in rows:
