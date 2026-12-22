@@ -344,7 +344,20 @@ above, and the `r=8` 2-star (`|F|=591261`, shifted).
   provenance regenerates all discharged literals/manifest.
   Cumulative after batch 2: 135 chunks, 403,570 rows discharged;
   remaining 504 chunks, 1,512,000 rows, plus kernel evaluation of
-  `B` — still no closure claim.
+  `B` — still no closure claim. **Batch 3** (chunks 116-223, next
+  shift block): 108 chunks, 324,000 rows, same kernel/census/
+  falsifier discipline; cumulative 243 chunks, 727,570 rows;
+  remaining 396 chunks, 1,188,000 rows. **B-evaluation probe**
+  (`b_eval_probe.py`, computational exact): sparse-touch aggregation
+  (3,878,684 touches over 961,400 edges, 308 untouched) recomputes
+  `Rhs = 955,159,593`, positive part `255,743,429`,
+  `B = 1,210,903,022`; design shards the Acoef array into 321
+  contiguous 3,000-edge shards, Nat-biased (`A+30000`, contribution
+  `32048-a` truncated subtraction; Int literals elaborated too
+  slowly). Shard 0 (`b-eval/BEvalShard0000.lean`) kernel-checks its
+  positive-part sum 4,041,831 with no axioms. Wall exact: the
+  Acoef-assembly bridge (aggregated touches = `Acoef rows e`) plus
+  Rhs census assembly are not proved, so `B` is not Lean-closed.
   Controls: `B = D·591262` boundary rejects
   (`ctrl_stored_boundary`), dropped row raises bound 0→2
   (`ctrl_dropped_row`), `β(ctrlC) ≥ τ` pair row rejected by

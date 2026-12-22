@@ -15,9 +15,10 @@ row kind plus both mixed-kind boundaries and the final partial chunk:
   final    chunk  638 (1,570 rows)
 
 27 chunks, 79,570 rows.  Batch 2 is the next contiguous shift block,
-chunks 8-115: 108 chunks, 324,000 rows.  Cumulative discharged after
-batch 2: 135 chunks, 403,570 rows; remaining 504 chunks, 1,512,000
-rows.  The CI matrix kernel-checks the newest batch; provenance
+chunks 8-115: 108 chunks, 324,000 rows.  Batch 3 continues the shift
+block, chunks 116-223: 108 chunks, 324,000 rows.  Cumulative
+discharged after batch 3: 243 chunks, 727,570 rows; remaining
+396 chunks, 1,188,000 rows.  The CI matrix kernel-checks the newest batch; provenance
 verification regenerates every discharged chunk literal + manifest.
 Each chunk is a standalone Lean file under
 storedok-chunks/ importing Verifier (compiled to an olean first in CI);
@@ -51,8 +52,9 @@ TOTAL_CHUNKS = 639
 BATCH1 = (list(range(0, 8)) + [399] + list(range(400, 408))
           + [622] + list(range(623, 631)) + [638])
 BATCH2 = list(range(8, 116))
-BATCHES = {1: BATCH1, 2: BATCH2}
-DISCHARGED = sorted(BATCH1 + BATCH2)
+BATCH3 = list(range(116, 224))
+BATCHES = {1: BATCH1, 2: BATCH2, 3: BATCH3}
+DISCHARGED = sorted(BATCH1 + BATCH2 + BATCH3)
 
 
 def batch_of(idx):
@@ -193,11 +195,13 @@ def manifest(vars_, S, P, M):
     total = sum(e["rows"] for e in entries)
     check(len(BATCH1) == 27, "batch1 chunk count mismatch")
     check(len(BATCH2) == 108, "batch2 chunk count mismatch")
-    check(len(DISCHARGED) == 135 and total == 403570,
+    check(len(BATCH3) == 108, "batch3 chunk count mismatch")
+    check(len(DISCHARGED) == 243 and total == 727570,
           "cumulative census mismatch")
     check(len(set(DISCHARGED)) == len(DISCHARGED),
           "duplicate chunk index")
-    check(not set(BATCH1) & set(BATCH2), "batches overlap")
+    check(not (set(BATCH1) & set(BATCH2)) and not (set(BATCH1) & set(BATCH3))
+          and not (set(BATCH2) & set(BATCH3)), "batches overlap")
     return {
         "certificate": "cert_full.bin.gz",
         "canonical_order": "shift rows, then pair rows, then matching rows",
@@ -258,10 +262,15 @@ def main():
     check(all(by_idx[i]["kinds"]["shift"] == CHUNK_N
               and by_idx[i]["batch"] == 2 for i in BATCH2),
           "batch2 chunks not pure shift / mislabelled")
+    check(all(by_idx[i]["kinds"]["shift"] == CHUNK_N
+              and by_idx[i]["batch"] == 3 for i in BATCH3),
+          "batch3 chunks not pure shift / mislabelled")
     check(sum(by_idx[i]["rows"] for i in BATCH1) == 79570,
           "batch1 rows mismatch")
     check(sum(by_idx[i]["rows"] for i in BATCH2) == 324000,
           "batch2 rows mismatch")
+    check(sum(by_idx[i]["rows"] for i in BATCH3) == 324000,
+          "batch3 rows mismatch")
     # Falsifier controls: each mutated variant must reject / differ.
     _, chunk0 = chunk_rows(vars_, S, P, M, 0)
     mutated = [(chunk0[0][0], chunk0[0][1], chunk0[0][2],
@@ -273,7 +282,7 @@ def main():
           "wrong-start chunk accepted")
     ctrl_c = (0, 2, 4, 6, 8, 10, 12, 14)
     check(not nonthr(beta(ctrl_c)), "threshold-beta control not threshold")
-    print(f"pack_storedok_chunks: batches 1+2 {len(DISCHARGED)} chunks "
+    print(f"pack_storedok_chunks: batches 1+2+3 {len(DISCHARGED)} chunks "
           f"{man['discharged_rows']} rows provenance + StoredOK facts + "
           f"literal/manifest match PASS; falsifiers rejected; "
           f"remaining {man['remaining_chunks']} chunks "
