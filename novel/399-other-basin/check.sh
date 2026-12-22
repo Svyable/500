@@ -34,13 +34,26 @@ grep -qx 'NO B<=1 32-set within deletion radius 6 of code32' "$work/b1.out"
 g++ -std=c++17 -O3 -fopenmp -Wall -Wextra -Werror b1_cover.cpp -o "$work/b1cover"
 OMP_NUM_THREADS=4 "$work/b1cover" 1 1 2 > "$work/b1cover-pos.out" 2> "$work/b1cover-pos.err"
 cat "$work/b1cover-pos.err" "$work/b1cover-pos.out"
-grep -qx 'd=1 pools=1 poolTot=8 poolMax=8 dfsNodes=8 found=1' "$work/b1cover-pos.out"
+grep -qx 'd=1 shard=0/1 pools=1 poolTot=8 poolMax=8 dfsNodes=8 found=1' "$work/b1cover-pos.out"
 grep -q '^FOUND B=2 set: 243 2257 ' "$work/b1cover-pos.out"
 OMP_NUM_THREADS=4 "$work/b1cover" 6 8 1 > "$work/b1cover.out" 2> "$work/b1cover.err"
 cat "$work/b1cover.err" "$work/b1cover.out"
-grep -qx 'd=6 pools=427496 poolTot=2701556 poolMax=72 dfsNodes=15967567 found=0' "$work/b1cover.out"
-grep -qx 'd=7 pools=2116675 poolTot=17581648 poolMax=112 dfsNodes=229677146 found=0' "$work/b1cover.out"
-grep -qx 'd=8 pools=8013670 poolTot=94506771 poolMax=156 dfsNodes=3301264610 found=0' "$work/b1cover.out"
+grep -qx 'd=6 shard=0/1 pools=427496 poolTot=2701556 poolMax=72 dfsNodes=15967567 found=0' "$work/b1cover.out"
+grep -qx 'd=7 shard=0/1 pools=2116675 poolTot=17581648 poolMax=112 dfsNodes=229677146 found=0' "$work/b1cover.out"
+grep -qx 'd=8 shard=0/1 pools=8013670 poolTot=94506771 poolMax=156 dfsNodes=3301264610 found=0' "$work/b1cover.out"
+
+# Spine-clone shard partition: 4 hash shards at d=6 sum exactly to the
+# unsharded totals above; sizing checker guards the radius-nine plan.
+for s in 0 1 2 3; do
+  OMP_NUM_THREADS=4 "$work/b1cover" 6 6 1 "$s" 4 > "$work/shard$s.out" 2>/dev/null
+  cat "$work/shard$s.out"
+done
+grep -qx 'd=6 shard=0/4 pools=107147 poolTot=674945 poolMax=72 dfsNodes=3881247 found=0' "$work/shard0.out"
+grep -qx 'd=6 shard=1/4 pools=106716 poolTot=674315 poolMax=67 dfsNodes=4056660 found=0' "$work/shard1.out"
+grep -qx 'd=6 shard=2/4 pools=107088 poolTot=678697 poolMax=69 dfsNodes=4040724 found=0' "$work/shard2.out"
+grep -qx 'd=6 shard=3/4 pools=106545 poolTot=673599 poolMax=70 dfsNodes=3988936 found=0' "$work/shard3.out"
+python3 check_radius9_sizing.py
+python3 -O check_radius9_sizing.py
 
 g++ -std=c++17 -O3 -Wall -Wextra -Werror search.cpp -o "$work/search"
 "$work/search" 5 3 > "$work/search.out" 2> "$work/search.err"
