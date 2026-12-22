@@ -15,3 +15,13 @@ The parent packing bound excludes monotone chains longer than k. The two ranks f
 Row i contributes at most min(k aᵢ, s) ≤ s aᵢ. For integer aᵢ ≤ 0 use the first term, and for aᵢ ≥ 1 use the second. Equality requires aᵢ in {0,1}. Since the total is s², all rows attain equality and the edge sums to s. The same holds for columns. Monotonicity puts the ones in the last s rows and first s columns. Every cell satisfies yᵢⱼ ≤ aᵢ bⱼ and the two sides sum to s², forcing equality everywhere.
 
 Run lake exe cache get followed by lake env bash check-rigidity.sh. Negative.lean deliberately tests a false inclusive boundary. This finite integer variant makes no claim of resolving the real-valued Formal Conjectures problem or of historical priority.
+
+## All optimal orders
+
+Piles.tableau_bijection identifies the entire set of optimal sequences with standard Young tableaux of square shape. Choose a bijective numbering increasing down each column and along each row, then read the grid in that order. Any increasing subsequence uses each first coordinate at most once, and similarly for decreasing subsequences and the second coordinate. The two edge budgets suffice. Conversely the rank numbering increases in product order. If two numberings give the same word, moving from one to the other along each column gives a strictly increasing self-map of the first coordinate, hence the identity. The rows recover the second coordinate. Ties therefore cause no overcount.
+
+Applying the classical [hook-length formula](https://mathworld.wolfram.com/HookLengthFormula.html) gives the following written corollary, independent of B and s within the stated range.
+
+$$\#\text{optimal sequences}=\frac{(k^2)!}{\prod_{i,j=0}^{k-1}(2k-1-i-j)}.$$
+
+For k = 2, 3, 4, 5 the counts are 2, 42, 24024 and 701149020. The Lean endpoint proves injectivity and exact range. The hook-length evaluation is external.
