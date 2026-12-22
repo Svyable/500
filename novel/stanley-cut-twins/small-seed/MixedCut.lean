@@ -158,4 +158,72 @@ theorem crossed_bridge_low_side {a b c d r s : Nat}
 #print axioms keptGraph_deleteEdges
 #print axioms deleted_reachable_iff_componentRep
 
+/-- Encode an ordinary edge subset as a mask at the child endpoints. The root
+has no parent edge and is never selected. -/
+noncomputable def maskOfEdges (E : Set (Sym2 (Fin 32))) : Fin 32 → Bool := by
+  classical
+  exact fun v => decide (v ≠ 0 ∧ s(parent32 p v, v) ∈ E)
+
+theorem parent_pair_mem_cutEdges (hroot : parent32 p 0 = 0)
+    (hparent : ∀ v : Fin 32, v ≠ 0 → (parent32 p v).val < v.val)
+    (v : Fin 32) (hv : v ≠ 0) :
+    s(parent32 p v, v) ∈ cutEdges p cut ↔ cut v = true := by
+  have hne : parent32 p v ≠ v := fun h =>
+    (Nat.ne_of_lt (hparent v hv)) (congrArg Fin.val h)
+  have hb : v ≠ parent32 p (parent32 p v) := fun h =>
+    parent_orient_unique p hroot hparent hne rfl h
+  rw [cutEdges, SimpleGraph.mem_edgeSet]
+  change (parent32 p v ≠ v ∧
+    ((parent32 p v = parent32 p v ∧ cut v = true) ∨
+     (v = parent32 p (parent32 p v) ∧ cut (parent32 p v) = true))) ↔
+    cut v = true
+  simp [hne, hb]
+
+/-- Every ordinary deleted-edge subset is realized by a parent mask. -/
+theorem maskOfEdges_realizes (hroot : parent32 p 0 = 0)
+    (hparent : ∀ v : Fin 32, v ≠ 0 → (parent32 p v).val < v.val)
+    (E : Set (Sym2 (Fin 32))) (hE : E ⊆ (parentGraph p).edgeSet) :
+    cutEdges p (maskOfEdges p E) = E := by
+  classical
+  ext e
+  refine Sym2.inductionOn e ?_
+  intro u v
+  constructor
+  · intro he
+    rw [cutEdges, SimpleGraph.mem_edgeSet] at he
+    obtain ⟨_, h | h⟩ := he
+    · have hh : v ≠ 0 ∧ s(parent32 p v, v) ∈ E := by simpa [maskOfEdges] using h.2
+      simpa only [← h.1] using hh.2
+    · have hh : u ≠ 0 ∧ s(parent32 p u, u) ∈ E := by simpa [maskOfEdges] using h.2
+      rw [← h.1, Sym2.eq_swap] at hh
+      exact hh.2
+  · intro he
+    have ha := hE he
+    rw [SimpleGraph.mem_edgeSet] at ha
+    obtain ⟨hne, h | h⟩ := ha
+    · have h0 : v ≠ 0 := fun hv => hne (h.trans ((congrArg (parent32 p) hv).trans hroot) |>.trans hv.symm)
+      rw [h]
+      apply (parent_pair_mem_cutEdges p (maskOfEdges p E) hroot hparent v h0).2
+      simpa [maskOfEdges, h0, ← h] using he
+    · have h0 : u ≠ 0 := fun hu => hne (h.trans ((congrArg (parent32 p) hu).trans hroot) |>.trans hu.symm).symm
+      rw [h, Sym2.eq_swap]
+      apply (parent_pair_mem_cutEdges p (maskOfEdges p E) hroot hparent u h0).2
+      have he' : s(v, u) ∈ E := by rw [Sym2.eq_swap]; exact he
+      simpa [maskOfEdges, h0, ← h] using he'
+
+/-- With the root bit fixed, the encoding also recovers the original mask. -/
+theorem maskOfEdges_recovers (hroot : parent32 p 0 = 0)
+    (hparent : ∀ v : Fin 32, v ≠ 0 → (parent32 p v).val < v.val)
+    (hcut : cut 0 = false) : maskOfEdges p (cutEdges p cut) = cut := by
+  classical
+  funext v
+  by_cases hv : v = 0
+  · subst v
+    simp [maskOfEdges, hcut]
+  · have hmem := parent_pair_mem_cutEdges p cut hroot hparent v hv
+    cases hc : cut v <;> simp [maskOfEdges, hv, hmem, hc]
+
+#print axioms maskOfEdges_realizes
+#print axioms maskOfEdges_recovers
+
 end SmallCutTwins
