@@ -3,7 +3,9 @@
   "solution_module": "Solution",
   "theorem_names": [
     "FourBias.fourProfiles",
-    "FourBias.ones9_invariant"
+    "FourBias.ones9_invariant",
+    "FourBias.extraCosts",
+    "FourBias.listed_rigid"
   ],
   "permitted_axioms": [
     "propext",

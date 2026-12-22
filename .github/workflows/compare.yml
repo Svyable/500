@@ -37,7 +37,7 @@ jobs:
         run: |
           export PATH="$(dirname "$(elan which lean)"):$PATH"
           lake env lean -DwarningAsError=true -o Solution.olean Solution.lean | tee audit
-          for name in fourProfiles ones9_invariant; do
+          for name in fourProfiles ones9_invariant extraCosts listed_rigid; do
             grep -Fx "'FourBias.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" audit
           done
           lake env bash -c 'export LEAN_PATH=.:$LEAN_PATH; leanchecker -v Solution'

@@ -1,12 +1,13 @@
 version: "v0.4"
 project:
-  name: "Four inequivalent fully sensitive Boolean quartics with 27 top terms"
+  name: "Rigidity of four fully sensitive Boolean quartics with 27 top terms"
   description: >-
     On the nine-bit cube, four Boolean functions of real multilinear degree
     at most four vanish at the origin, equal one at every singleton, and
     have exactly 27 nonzero fourth mixed differences. Their numbers of
     inputs of sensitivity one are 29, 30, 33 and 72. The count is invariant
-    under bijections that transport sensitive coordinate flips. Three
+    under bijections that transport sensitive coordinate flips. Every extension of degree at most four
+    that depends on any new variable needs at least 28 quartic terms. Three
     witnesses have Hamming weight 224 and the fourth has weight 288.
   authors: ["Sven Hardy Benson"]
   responsible_maintainers: ["Sven Hardy Benson"]
@@ -15,8 +16,8 @@ classification:
   arxiv: ["cs.CC", "math.CO"]
   msc2020: ["68Q17", "05D05"]
 sources:
-  - title: "Four explicit 27-term examples"
-    location: "https://github.com/Svyable/500/blob/df35cd246da2db8fc28ca99e9e7c15f1cc09db0b/research/four-bias/FourProfiles.lean"
+  - title: "Four explicit 27-term examples and quadratic rigidity"
+    location: "https://github.com/Svyable/500/blob/a249d2e83aed3dc325f5e4bc62269b5e782e7417/research/four-bias/Rigidity.lean"
     type: other
     relationship: adapts
     note: "Standalone version of this repository's Lean argument. No priority claim."
@@ -26,7 +27,7 @@ sources:
     note: "The nine-bit composed NAE construction and degree-four sensitivity ceiling are prior work."
 status:
   scope: >-
-    Four witnesses and the invariance lemma. No minimality, exhaustion or
+    Four witnesses, an invariance lemma and quadratic rigidity. No minimality, exhaustion or
     general sensitivity exponent claim is included.
   sorry_count: 0
   sorry_in_definitions: 0
@@ -40,7 +41,8 @@ automation:
         The maintainer requested research on quartic support. Codex developed
         the argument, search, Lean code and documentation. C++ and Python
         including OR-Tools CP-SAT found the tables. Lean rechecks every output
-        and coefficient certificate by kernel reduction.
+        and coefficient certificate by kernel reduction. Linear programming and
+        rounding supplied signed weights. Lean checks their signs and moments.
   spend_usd: "not tracked"
 review:
   status: self-assessed
@@ -55,5 +57,13 @@ alignment:
       status: proved
     - source: "Invariance of the one-sensitive count under transport of sensitive flips"
       lean: FourBias.ones9_invariant
+      module: Solution
+      status: proved
+    - source: "The four listed tables admit no nonzero Boolean-preserving quadratic perturbation"
+      lean: FourBias.listed_rigid
+      module: Solution
+      status: proved
+    - source: "Any genuine extension of the four tables at degree at most four needs 28 or more quartics"
+      lean: FourBias.extraCosts
       module: Solution
       status: proved
