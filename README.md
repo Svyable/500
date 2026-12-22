@@ -1,122 +1,106 @@
-# 500 — ProofAtlas Top 500 kill board
+# Four colors on an arbitrary rectangle
 
-Alignment repo for the [ProofAtlas Top 500 Open Math Problems](https://www.proofatlas.ai/open-problems/)
-(LLM-assessed importance ranking; edition ranks fixed) against live proof claims,
-starting with the OpenAI `openai/math` Dec 12, 2026 batch (docs 382–384, commit `0a7d702`).
+Let F(m,n,4) be the largest number of distinct words in an m × n × 4
+box for which every three distinct words have three different entries
+in some coordinate. Equivalently, this is a perfect heterogeneous hash
+family of strength three with three functions.
 
-**Label discipline:** every *external* entry is `CLAIM` until exact-head build +
-Comparator + standard-axiom audit + kernel replay pass. A claim that would kill
-a rank is not a kill until certified. Merged in-repo results carry their own
-exact labels (below and in each folder); `PURE` is used only where stated, with
-donor/prior-art credit, and a certified sub-result is not a kill of its parent
-rank unless the statements match exactly.
+[AllFour.lean](AllFour.lean) proves the following formula as
+`Trifference.ThreeBlock.Profile.exact_four_all`. Its IsGreatest statement
+includes existence. Both dimensions range over all natural numbers.
 
-## Certified in-repo results (exact labels)
+| Dimensions | F(m,n,4) |
+| --- | --- |
+| Either dimension zero | 0 |
+| Both dimensions one | 4 |
+| Exactly one dimension one and the other at least two | m+n+1 |
+| Both dimensions at least two | max(m+n,V(m,n)) |
 
-- **Atlas #426 / v36 #404 · Coven–Meyerowitz T2:** `PURE` as *verified
-  transport* ([novel/426-coven-meyerowitz/](novel/426-coven-meyerowitz/),
-  PRs #138/#167) — donor mathematics and priority are Jitendra Prajapati's;
-  no new proof-priority claim. The least-period classification is in
-  [novel/426-period-spectrum/](novel/426-period-spectrum/).
-- **Erdős–Kleitman `e(13,4) = 7936`:** candidate-novel exact value,
-  unconditional Lean (`E13.e13`, zero sorry/native_decide, standard axioms;
-  [novel/e13-4-kleitman/](novel/e13-4-kleitman/)). `e(14,4) = 15992` is a
-  Lean formalization of the classical Frankl–Kupavskii value, not a new
-  exact value ([novel/e14-4-kleitman/](novel/e14-4-kleitman/)).
-- **Atlas #476 · Rota rank six (vector case):** Lean proof over fields of
-  characteristic other than two and three, including characteristic five
-  ([novel/476-three-marks/](novel/476-three-marks/)); unrestricted
-  characteristics two and three and the general matroid conjecture remain
-  open here.
+Here V is a fixed-dimensional integer optimization defined below.
+The [wide-rectangle theorem](Strip.md) gives the simpler exact value
+12k+t−1 at (4k,6k+t) for k,t positive. At t=0 it is 12k.
+For example the 4 × 100 × 4 box has maximum 105.
 
-## OpenAI Dec 12 batch → ProofAtlas ranks it would kill if certified
+## Computing V with counts
 
-| Rank | ProofAtlas problem | OpenAI family | Status |
-|---:|---|---|---|
-| 7 | abc Conjecture (Masser–Oesterlé) | 383 Diophantine: effective abc | CLAIM, statement-faithful, not independently replayed |
-| 9 | Extended RH for Dedekind zeta functions | 384 Extended RH | CLAIM; ProofAtlas status stale (Oct partial) |
-| 22 | Schanuel's conjecture | 382 Arithmetic tensor geometry | CLAIM (complex + p-adic) |
-| 45 | Bombieri–Lang, varieties of general type | 383 strong Bombieri–Lang | CLAIM |
-| 51 | Vojta's main height conjecture | 383 effective Vojta | CLAIM |
-| 69 | Zilber–Pink unlikely intersections | 383 effective mixed Zilber–Pink | CLAIM |
-| 74 | Mumford–Tate for abelian varieties | 382 manuscript only | NOT in Lean scope — do not count |
-| 129 | Leopoldt's conjecture | 382 Leopoldt / Gross–Kuz'min | CLAIM |
+A profile is a string of four digits from {0,1,2}. Its support is
+the set of nonzero positions. Each possible word type consists of a
+row profile p, column profile q and color i. Keep it precisely when
 
-Also claimed, no direct top-500 rank pinned yet: odd-zeta algebraic independence,
-four exponentials, finite-order Hecke / Artin L zeros.
+1. The two supports intersect in exactly {i}.
+2. If pᵢ=2 then q has a single 1 at i and zeros elsewhere.
+3. The same rule holds with p and q exchanged.
 
-## Why this matters to Sven's lanes
+Give each legal type an integer count from 0 through mn. Illegal types
+have count zero. For a row profile p and color i, sum the counts with
+these two entries. If pᵢ=2 truncate this sum to at most one. The maximum
+of the four resulting numbers is the row requirement for p. Sum those
+requirements over p and require at most m. Apply the same rule to columns
+with budget n. **V is the largest sum of counts passing these two tests.**
 
-- **abc (#7) certified ⇒ Erdős 936 quartet unconditional** modulo imported abc
-  dependency (Tier0 `AbcAt (1/2)` discharged). Certified reduction, not novel abc.
-- **ERH (#9) certified ⇒ RH/GRH hypotheses discharged in principle** for
-  explicit-formula / 820 / 855 lanes; analytic glue still owed. 462 RH lane already taken.
-- Schanuel / Bombieri–Lang / Vojta / Zilber–Pink: definition/mechanism donors.
+The [definition](Profile.lean) ranges over 81²·4 positions, of which
+716 can be nonzero by direct enumeration. This fixed number is independent
+of the rectangle. One can implement the formula with 716 count variables
+and 162 capacity variables. Require each ordinary load to be at most
+its profile capacity and each repeatable load to be at most mn times
+that capacity. The budget sums and individual count bounds are unchanged.
+The equivalence follows because a positive repeatable load needs only
+one unit and the opposite side charges every occurrence to an ordinary
+slot. Thus any feasible repeatable load is at most the opposite budget
+for positive dimensions. The sparse implementation and variable count
+are computational details outside the Lean theorem.
 
-## Kill protocol (per rank)
+## Why it works
 
-1. Pin exact ProofAtlas statement + OpenAI Comparator statement; diff quantifiers.
-2. Exact-head build of the named solution module.
-3. Comparator run; `#print axioms` ⊆ {propext, Classical.choice, Quot.sound}.
-4. Independent kernel replay; license/attribution check before any import.
-5. Only then flip `CLAIM → KILLED` in `data/kills.csv` with commit + evidence links.
+**Compression.** In a family without repeated cells, record each color
+at each endpoint as absent, used once or repeated. If a different color
+occurs at both endpoints of an edge, its two witnesses and the edge fail
+separation. If the edge color repeats at its row, its column must be
+private, since a third word in the column would fail with the repeated
+pair. These give exactly the local rules. Every ordinary load requires
+different symbols. This proves the two budgets in [Compress.lean](Compress.lean).
 
-See `docs/ALIGNMENT.md` and `data/kills.csv`.
+**Reconstruction.** Create the required number of symbols of each profile.
+For each ordinary color assign its occurrences injectively to these symbols.
+Reuse the same symbols independently for other colors. For each repeatable
+color assign all its occurrences to one symbol. A same-color pair sharing
+an endpoint now has two private opposite endpoints. If the pair shares
+neither endpoint, a third word failing to separate the pair by rows or
+columns must cross them. Its endpoint profiles both contain their color,
+so the intersection rule forces that color on the crossing word. This
+contradicts privacy. These tests also prevent duplicate words.
+[Realize.lean](Realize.lean) proves this construction for every feasible
+table, even if the assigned profiles overstate actual usage.
 
-## Juiciest subfolders
+**Repeated cells.** A doubled cell consumes two colors privately.
+The remainder must separate by rows or columns alone. The two-block
+bound gives at most m+n−2 remaining words when both dimensions are at
+least two. Conversely put two colors in the corner, the third down
+its column and the fourth along its row. This gives m+n words. The
+one-dimensional cases use the sharp two-block theorem directly.
 
-20 Lean-formalization targets in [`problems/`](problems/README.md): Tier S claim-kills (#7 #9 #22 #45 #51 #69 #129), Tier A top ranks, Tier B Sven lanes. Index: `data/juiciest.csv`; checker: `scripts/check_500.py`; elementary Lean statement core: `problems/lean/ElementaryStatements.lean` (core-only v4.36.0 exit 0, standard axioms; statements OPEN).
+## Prior work and scope
 
-## Atlas 460 · Heilbronn triangles
+The [heterogeneous hashing literature](https://arxiv.org/abs/2101.02343)
+includes constructions for few functions. Quinn and Benjamin's subset
+graph coloring supplies the classical incidence example discussed in
+[Four.md](Four.md). The distinction here is the exact optimization for
+arbitrary rectangles, including repeated colors at a vertex and parallel
+words, together with reconstruction from aggregate counts. Searches under
+heterogeneous perfect hash families, three-function hashing, mixed
+trifference and strong edge coloring did not locate this formulation.
+Priority remains unconfirmed. Neither theorem resolves the unrestricted
+asymptotic trifference question.
 
-[Eleven points in the unit square](novel/460-heilbronn-11/) has Lean proofs of Goldberg’s
-attained 1/27 minimum and local uniqueness, plus a separate integer search over
-neighborhoods of a 13 × 19 grid. Global optimality remains open here.
+## Verification
 
-## Atlas 320 · Projective planes
+The Lean proofs use no numerical oracle. In Svyable/500, run
+`python profiles.py 4 100 --show` with SciPy installed to obtain an
+example. The program checks the actual triples after solving. Solver
+optimality reports are numerical evidence only. The separate
+`profile_checks.py` enumerates small boxes directly.
 
-[The ternary obstruction](novel/320-plane12/) excludes an incidence class of
-degree-three maximal arcs in order 12. Lean checks the secant argument and
-a weighted class-cover obstruction. The general existence question remains open.
-
-## Atlas 476 · Rota’s basis conjecture
-
-[Rank-six completion](novel/476-rota-six/) classifies failures on six
-two-block boards and proves a local repair theorem in Lean. Under the
-stated independence tests, three rows stay fixed and at most one swap
-in a specified fourth row suffices. The general conjecture remains open.
-
-[Rank-three direct sums](novel/476-direct-sums/) gives twelve transversal
-partitions with no common block for a sum of two rank-three matroids.
-The general construction works for any positive number of rank-three summands.
-
-[Rank-six vector bases](novel/476-three-marks/) proves Rota in Lean
-over fields of characteristic other than two and three. The
-characteristic-five case uses sixteen signed counts certified on 127
-nonterminal states. Over **every** field the proof also covers four
-bases adapted to one complete flag and two arbitrary bases, placed
-one at a time. The unrestricted cases in characteristics two and
-three remain open here. The general matroid conjecture remains open.
-
-## Atlas 15, 17, 43, 86, 391, 428 and 464 · Prime patterns
-
-[Prime windows and prescribed gaps](novel/015-prime-patterns/) proves
-the exact cost of adding offsets with specified residue counts and the
-sharp packing bound for translates of a 447-point admissible tuple.
-The qualitative prime tuple conjecture is equivalent to a uniform
-condition allowing a small fraction of failed primality tests.
-[Interval capacities](novel/015-prime-patterns/FRONTIER.md) gives an
-exact deletion theorem and a 12,173-point pattern with a surplus of 229.
-All seven ranked questions remain open here.
-
-[Short prime packings](novel/391-prime-packing/) reduces the qualitative
-prime tuple conjecture to approximate hits on one sequence of short
-admissible sets. The same sequence works for every target set of
-natural numbers. The finite surplus fraction rises to
-1,018/43,725. A fixed 1/43 tolerance in these intervals would force
-arbitrarily many disjoint violations of #391 by at least two primes.
-That tolerance is an open hypothesis.
-
-## License
-
-Original contributions to this repository are licensed under the [Apache License, Version 2.0](LICENSE), unless otherwise indicated. Existing third-party material retains its own license and attribution. See individual source headers and project directories for specific notices.
+In the standalone Palomar tree run `bash verify.sh` with the pinned
+Lean toolchain. Only the independent statement file Challenge.lean
+uses deliberate theorem holes for Comparator. The solution imports
+the full proofs. The optional Python evaluator is independent of Lake.
