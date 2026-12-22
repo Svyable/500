@@ -1,10 +1,12 @@
-# Candidate: a 57-element ten-mark-ruler-free set
+# THEOREM certified: Y(1,10) ≥ 58 (57-element ten-mark-ruler-free set)
 
 Target: every positive universal threshold for a ten-mark Golomb ruler is at least 58. In the notation of Xiu–Fan–Liang (2014, arXiv:1405.4535) and Hughes (2026, [2612.04458v1](https://hexagonmath.org/2612.04458v1)), this strengthens the published lower bound Y(1,10) ≥ 57 to ≥ 58.
 
 Witness: [1,61] minus {2,3,59,60}. An independent outside-in exact integer enumeration, using only the elementary distinct-distance lower bound on the length of any subruler, found 36 normalized ten-mark rulers of span at most 60 and 54 translated rulers within [1,61]. Every translated ruler hits a deleted mark. Priority for the improvement is not established.
 
-**Current scope:** the witness cardinality, conditional no-ruler implication, reflection reduction to seven packets, exact threshold transport and known-ruler negative control compile locally in warning-fatal Lean with standard transitive axioms. Several packets and a previously memory-exhausting 38-leaf packet have also been checked. The public workflow must discharge **all** 60 generated leaf-group modules, all seven aggregate packets and the named final declarations; no pure-kernel absence or new lower bound is asserted until that succeeds.
+**Certified scope (Dec 22, 2026):** full certification run [51078777812](https://github.com/Svyable/500/actions/runs/51078777812) completed success 62/62 at exact head `bd0e261` (base + 60 pure-kernel leaves + final), merged as #361 (`36adb45`). Witness cardinality, reflection reduction to seven packets, exact threshold transport and the known-ruler negative control are Lean-checked with standard transitive axioms only. Label exact: **candidate-novel, priority not established, no human referee**; exact value of Y(1,10) remains open.
+
+**Priority audit (Dec 22, 2026):** prior best found is Hughes (2026, Hexagon 2612.04458v1, PALOMAR-2026-12-12-000069): H(1,10)=56 and {1..58}\{3,56} (56 marks) ruler-free, giving Y(1,10) ≥ 57, exact value explicitly undetermined there. Xiu–Fan–Liang (2014, arXiv:1405.4535) pose the conjecture; the aiXiv problem page lists the ≥57 refutation as newest result. Searches for a 57-element ruler-free set / Y(1,10) ≥ 58 found no prior claim. Caveats: search is not exhaustive (MathSciNet/zbMATH/paywalled sources unchecked); specialist confirmation owed before any priority claim. Donor Hughes definitions/checker pinned `81aca25`, Apache-2.0, credited below; the 57-mark witness and ≥58 bound are the new part.
 
 ## Reuse and provenance
 

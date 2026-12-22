@@ -9,7 +9,12 @@
 // Cross-checks: poolTot/dfsNodes for d=1..6 agree exactly with the
 // independent subcube enumeration in b1_neighborhood.cpp; positive
 // control Bmax=2, d=1 finds the 9061->2257 neighbour with B=2.
-// Usage: b1_cover [dmin] [dmax] [Bmax]   (OpenMP if compiled in)
+// Usage: b1_cover [dmin] [dmax] [Bmax] [shard] [shards]  (OpenMP if compiled in)
+// Sharding (Golomb spine clone): pool for deletion mask D belongs to shard
+// splitmix32(D) % shards (raw D%shards is 83% imbalanced at d=6: low mask
+// bits correlate with the bad triples); shards partition pools exactly, so
+// dfsNodes sum to the unsharded totals (checked in check.sh at d=6,7).
+// Radius nine is sized in RADIUS9-SIZING.md; run it as parallel leaves.
 #include <bits/stdc++.h>
 using namespace std;
 const int N=10,W=59049;
@@ -24,6 +29,9 @@ int main(int argc,char**argv){
   int dmin=argc>1?atoi(argv[1]):1;
   int dmax=argc>2?atoi(argv[2]):7;
   int Bmax=argc>3?atoi(argv[3]):1;
+  int shard=argc>4?atoi(argv[4]):0;
+  int shards=argc>5?atoi(argv[5]):1;
+  if(shards<1||shard<0||shard>=shards) fail("bad shard");
   for(int w=0;w<W;w++){int x=w;for(int i=0;i<N;i++){dig_[w][i]=x%3;x/=3;mask_[w][dig_[w][i]]|=1<<i;}}
   vector<int> code={243,4237,4424,5522,6795,9061,10385,13725,17206,18328,21770,21990,25561,27044,27654,28920,32490,33639,34559,35472,38458,40405,41690,42472,44466,47920,49186,50667,54085,54120,56063,56868};
   int M=code.size();
@@ -122,7 +130,8 @@ int main(int argc,char**argv){
         for(uint32_t D:exact){
           int br=badR(D); if(br>Bmax) continue;
           int unc=0; for(uint32_t ed:c.edges) if(!(ed&D)) unc++;
-          if(unc<=Bmax-br) local.push_back({D,c.x});
+          uint32_t h=D+0x9e3779b9u; h=(h^(h>>16))*0x85ebca6bu; h=(h^(h>>13))*0xc2b2ae35u; h^=h>>16;
+          if(unc<=Bmax-br&&(int)(h%(uint32_t)shards)==shard) local.push_back({D,c.x});
         }
       }
 #pragma omp critical
@@ -136,6 +145,8 @@ int main(int argc,char**argv){
     for(size_t pi=0;pi<pairs.size();){
       size_t pj=pi;
       while(pj<pairs.size()&&pairs[pj].first==pairs[pi].first)pj++;
+      uint32_t h=pairs[pi].first+0x9e3779b9u; h=(h^(h>>16))*0x85ebca6bu; h=(h^(h>>13))*0xc2b2ae35u; h^=h>>16;
+      if((int)(h%(uint32_t)shards)!=shard){pi=pj;continue;}
       groups.push_back({pi,pj});
       poolTot+=(long long)(pj-pi);
       poolMax=max(poolMax,(long long)(pj-pi));
@@ -168,7 +179,7 @@ int main(int argc,char**argv){
       };
       dfs(0,badR(D));
     }
-    cout<<"d="<<d<<" pools="<<poolCount<<" poolTot="<<poolTot<<" poolMax="<<poolMax
+    cout<<"d="<<d<<" shard="<<shard<<"/"<<shards<<" pools="<<poolCount<<" poolTot="<<poolTot<<" poolMax="<<poolMax
         <<" dfsNodes="<<nodes.load()<<" found="<<found.load()<<"\n"; cout.flush();
     if(found.load()){
       sort(foundSet.begin(),foundSet.end());
