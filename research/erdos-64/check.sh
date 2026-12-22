@@ -11,7 +11,9 @@ for t in "${targets[@]}"; do
 done
 grep -Fx "'Hex.prune' depends on axioms: [propext, Quot.sound]" "$tmp/audit"
 targets+=(Hex.prune)
-leanchecker -v Hex Sharp Twist Union Pruning
+for mod in Hex Sharp Twist Union Pruning; do
+  leanchecker -v "$mod"
+done
 leanexport Twist Union Pruning -- "${targets[@]}" > "$tmp/proof.ndjson"
 leanchecker-paranoid --from-export "$tmp/proof.ndjson"
 lean4lean --import "$tmp/proof.ndjson"
