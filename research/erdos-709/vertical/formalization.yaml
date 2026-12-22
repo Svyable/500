@@ -1,0 +1,42 @@
+version: v0.4
+project:
+  name: "Distinct multiples for arbitrary finite sets via integer vertical pairs"
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  license: Apache-2.0
+  description: >-
+    For every positive rational a/b above sqrt(2)-1, a constant L depending only on
+    a and b suffices for Erdős 709. Every set of n distinct integers at least two
+    with maximum M admits a matching to distinct multiples in every block of LkM
+    consecutive positive integers whenever n^a is at most k^b. Explicit pairs
+    (a/b,L) include (5/12,11) and (17/41,121). The proof adapts the Katz–Tao
+    vertical-pair argument with a finite incidence count and tensor powers.
+    This upper bound leaves the optimal growth open.
+classification:
+  arxiv: [math.CO, math.NT]
+  msc2020: [11B30, 05D15]
+sources:
+  - title: "New bounds for Kakeya problems"
+    authors: ["Nets Hawk Katz", "Terence Tao"]
+    type: paper
+    url: "https://arxiv.org/abs/math/0102135"
+    relationship: adapts
+  - title: "Erdős Problem 709, Star Fleet Math three-sevenths argument"
+    type: other
+    url: "https://www.starfleetmath.com/"
+    relationship: adapts
+  - title: "Svyable/500 four-projection and five-position proofs"
+    type: other
+    url: "https://github.com/Svyable/500/pull/326"
+    relationship: adapts
+  - title: "Formal Conjectures, Erdős 709"
+    url: "https://github.com/google-deepmind/formal-conjectures/blob/41fb62036c6ef73383f2ab65df0fb7d22b9bf81e/FormalConjectures/ErdosProblems/709.lean"
+    relationship: background
+automation:
+  methods:
+    - method: agent
+      tool_setup: "OpenAI Codex in ChatGPT, Lean 4.35.0, Mathlib, Python, GitHub Actions"
+      notes: "The user set the research target. Codex found the integer patterns, adapted the proof, wrote the Lean and prepared the checks and documentation."
+review:
+  status: self-assessed
+  notes: "Machine checks are described in README.md. No independent human review or registry acceptance claimed."
