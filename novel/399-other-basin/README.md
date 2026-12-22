@@ -19,6 +19,25 @@ The next flip is a `B ≤ 1` (ideally `B = 0`) other-basin set, a
 radius-nine exchange replay, or a structural argument using the
 disjoint-bad-triple shape.
 
+## Update (Dec 22): no `B ≤ 1` set within deletion radius seven
+
+**Verdict: EXACT WALL shrunk again, not a solution.** A second,
+independent exhaustive method (`b1_cover.cpp`: near-cover branching
+per candidate word, minimal covers, expansion to exact deletion sets,
+pooling, DFS with exact bad-triple accounting) reproduces the
+radius-≤6 table below exactly (`poolTot` and DFS node counts agree
+for every `d = 1..6`) and extends it: at `d = 7`, 2,116,675 pools,
+17,581,648 pool words, max pool 112, 229,677,146 DFS nodes, no
+`B ≤ 1` set. So a `B ≤ 1` other-basin set must differ from `code32`
+in at least **eight** words (a `B = 0` code in at least nine, by the
+radius-eight exchange exclusion). Positive control: the same program
+with `Bmax = 2, d = 1` finds the `9061 -> 2257` neighbour, so the
+search can say yes. Label: **computational** (exhaustive C++,
+replayed in `check.sh`, not kernel-checked); pool necessity remains
+the Lean-proved step. `T(10) ∈ [31, 40]` unchanged, no rate or
+priority claim. Next flip: radius eight for `B ≤ 1`, a `B ≤ 1` set
+found by search at distance ≥ 8, or structural argument.
+
 ## Update (Dec 16): no `B ≤ 1` set within deletion radius six
 
 **Verdict: EXACT WALL shrunk, not a solution.** Exhaustively, no
@@ -59,10 +78,9 @@ Sharpness at radius one is Lean-certified: replacing `9061` by
 to `B ≤ 2` there. Labels: pool-necessity lemmas and the neighbour
 are **PURE** (Lean); the radius-six exclusion is **computational**
 (exhaustive C++, replayed in `check.sh`, not kernel-checked); no
-priority claim. Next flip: radius seven for `B ≤ 1` (same method,
-roughly an order of magnitude more deletion sets), a `B ≤ 1` set
-found by search at distance ≥ 7 from `code32`, or a structural
-argument from the disjoint-bad-triple shape.
+priority claim. Next flip: radius seven for `B ≤ 1` (done Dec 22, see above), a
+`B ≤ 1` set found by search at distance ≥ 8 from `code32`, or a
+structural argument from the disjoint-bad-triple shape.
 
 ## The witness
 
