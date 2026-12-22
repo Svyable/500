@@ -1,0 +1,26 @@
+c89c-ramsey-multiplicity-k6 (Apache-2.0 Derivative Work)
+
+This repository is an Apache-2.0 derivative work building on:
+  - avp1598/c89c-ramsey-k6 (commit cd0b303, licensed under Apache-2.0,
+    copyright Aditya Veer Parmar).
+
+Modifications by G. Du:
+  - Refined the balanced sign-split edge-weight parameter on the 2,048-block
+    non-Cayley VO^-(10,2) step graphon from x = 49/113 (p = 81/113, delta = 32/113)
+    to x = 366/844 = 183/422 (p = 605/844, delta = 239/844).
+  - Recomputed all 70 Walsh-orbit base graph certificates, all 26 orbit sums,
+    and all C_4 / C_6 / K_{2,4} frustrated sign-split perturbation certificates,
+    upgrading the Lean toolchain to leanprover/lean4:v4.36.0 and removing all
+    maxRecDepth / maxHeartbeats overrides.
+  - Certified the strictly improved exact upper bound:
+      C_89c <= 164822746211390042296618987193 / 3645876183002948623203822745944064
+            = 0.7406877629352644... * 2^(-14).
+
+Svyable/500 modifications to G. Du's Apache-2.0 adaptation
+(math-optimization-problems/c89c-ramsey-multiplicity-k6 at
+834b98b2b97ec83816a40ba15d0d753ff7e23a72, upper-bound-lean/QuenchCerts):
+  - Use the lower endpoint of the Svyable stationary point bracket.
+  - Recompute Walsh transforms, graph evaluations, orbit sums and
+    perturbation values and derive a finite and asymptotic upper bound.
+  - Preserve the donor's definition of the limsup and averaging proof.
+See the Apache License, Version 2.0 in the repository root.

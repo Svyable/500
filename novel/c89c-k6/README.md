@@ -1,3 +1,5 @@
+See [Refined.md](Refined.md) for the later end-to-end bound and [UPhase.md](UPhase.md) for the separate phase comparison.
+
 # C89c · Optimizing the sign-split family for monochromatic K₆
 
 A small parameter improvement for [Tao’s C89c](https://teorth.github.io/optimizationproblems/constants/89c.html) gives
