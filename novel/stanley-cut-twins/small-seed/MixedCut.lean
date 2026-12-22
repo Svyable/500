@@ -312,13 +312,16 @@ theorem representative_of_embedded_block
     by_cases h0 : v = 0
     · simp [component, h0]
     · cases hmem : localCuts.contains v with
-      | true => simp [component, h0, hmem]
+      | true =>
+        have hm : v ∈ localCuts := by simpa using hmem
+        simp [component, h0, hm]
       | false =>
+        have hm : v ∉ localCuts := by simpa using hmem
         have hp := desc v hv h0
         obtain ⟨hglobal, he, hcut⟩ := embed_parent v hv h0
         have hc : cut (emb v) = false := hcut.trans hmem
         rw [componentRep_up p cut hparent _ hglobal hc, he]
-        simpa [component, h0, hmem] using ih q[v]! (by omega) (by omega)
+        simpa [component, h0, hm] using ih q[v]! (by omega) (by omega)
 
 #print axioms representative_of_embedded_block
 
