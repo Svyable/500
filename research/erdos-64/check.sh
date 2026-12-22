@@ -1,0 +1,32 @@
+set -euo pipefail
+export LEAN_PATH=.
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+for mod in Hex Union Sharp Twist Pruning; do
+  lean -DwarningAsError=true -o "$mod.olean" "$mod.lean" | tee -a "$tmp/audit"
+done
+targets=(Hex.patch Hex.localBound Hex.twoThirds Hex.defectBound Hex.sharp Hex.Twist.count Hex.Twist.nearThreshold Hex.unionBound Hex.simultaneous Hex.everyMatching)
+for t in "${targets[@]}"; do
+  grep -Fx "'$t' depends on axioms: [propext, Classical.choice, Quot.sound]" "$tmp/audit"
+done
+grep -Fx "'Hex.prune' depends on axioms: [propext, Quot.sound]" "$tmp/audit"
+targets+=(Hex.prune)
+for mod in Hex Sharp Twist Union Pruning; do
+  leanchecker -v "$mod"
+done
+leanexport Twist Union Pruning -- "${targets[@]}" > "$tmp/proof.ndjson"
+leanchecker-paranoid --from-export "$tmp/proof.ndjson"
+lean4lean --import "$tmp/proof.ndjson"
+# Changing the last shift to 2 creates a square on L0,R1,L1,R2.
+cat > "$tmp/Bad.lean" <<'LEAN'
+import Sharp
+open Hex
+example : search (fun x : P => [x,x+1,x+2]) (fun x => [x,x-1,x-2])
+    0 1 0 [] [] = false := by decide
+LEAN
+if lean "$tmp/Bad.lean" > "$tmp/rejection" 2>&1; then
+  echo 'Wrongly accepted a square-free claim for shifts 0,1,2'
+  exit 1
+fi
+cat "$tmp/rejection"
+grep -Fx 'is false' "$tmp/rejection"
