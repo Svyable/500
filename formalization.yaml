@@ -1,0 +1,61 @@
+version: "v0.4"
+project:
+  name: "Sharp sensitivity bounds for one quadratic Boolean derivative"
+  description: >-
+    Consider a Boolean function that is zero at the origin and one at every singleton. If the first difference in one distinguished bit is quadratic, at most six other bits are possible. This is sharp. At equality the pair corrections are binary, give degree two at each vertex and are transitive on distinct indices, so the graph consists of two disjoint triangles. With seven other bits even a single cubic correction is insufficient.
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  license: "Apache-2.0"
+classification:
+  arxiv: [cs.CC, math.CO]
+  msc2020: ["68Q17", "05D05"]
+sources:
+  - title: "Sharp sensitivity bounds for one quadratic Boolean derivative"
+    type: other
+    relationship: adapts
+    location: "https://github.com/Svyable/500/tree/6684c8f53e36f6622f917fe4b653724b8205326a/research/quadratic-pivot"
+    note: >-
+      Standalone module port of our original Lean development in Svyable/500.
+      Both statement and proof modules carry proofs. They share the same argument.
+  - title: "Not-all-equal gates and Boolean composition"
+    type: folklore
+    relationship: background
+    note: "The sharp example uses not-all-equal gates on disjoint triples and a third such gate on the outputs and the distinguished bit."
+  - title: "Optimization Constants in Mathematics, 37a"
+    location: "https://teorth.github.io/optimizationproblems/constants/37a.html"
+    relationship: background
+status:
+  scope: >-
+    The degree hypothesis is an explicit integer expansion of one minus a first difference on distinct supports. The global sensitivity exponent and unrestricted degree maxima are outside the formal claim.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+automation:
+  methods:
+    - method: agent
+      models: ["OpenAI GPT-6"]
+      framework: "Codex"
+      tool_setup: >-
+        Codex selected this target under a general research request from the repository maintainer,
+        developed the mathematical argument, wrote the Lean code and explanatory material,
+        and ran checks. Python assisted with exploring weighted functions and expanding finite sums.
+  spend_usd: "not tracked"
+review:
+  status: self-assessed
+  reviewers: []
+  notes: "Automated checks and agent inspection only. No claim of human review or priority."
+alignment:
+  namespace: QuadraticPivot
+  statements:
+    - source: "exactArity"
+      lean: QuadraticPivot.exactArity
+      module: Solution
+      status: proved
+    - source: "rigidity"
+      lean: QuadraticPivot.rigidity
+      module: Solution
+      status: proved
+    - source: "noOneCubic"
+      lean: QuadraticPivot.noOneCubic
+      module: Solution
+      status: proved

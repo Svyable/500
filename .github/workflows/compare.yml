@@ -1,0 +1,33 @@
+name: Compare QuadraticPivot
+on:
+  push:
+    branches: ['palomar/quadratic-pivot']
+permissions:
+  contents: read
+jobs:
+  comparator:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Prepare Lean and Bubblewrap
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          if ! command -v bwrap; then
+            sudo apt-get update -qq
+            sudo apt-get install -y bubblewrap
+          fi
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain "$(cat lean-toolchain)"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compare from source and replay
+        run: |
+          export PATH="$(dirname "$(elan which lean)"):$PATH"
+          /usr/bin/time -v lake comparator
+          lake build
+          export LEAN_PATH=.lake/build/lib/lean
+          leanexport Solution -- QuadraticPivot.exactArity QuadraticPivot.rigidity QuadraticPivot.noOneCubic > "$RUNNER_TEMP/solution.ndjson"
+          leanchecker-paranoid --from-export "$RUNNER_TEMP/solution.ndjson"
+          lean4lean --import "$RUNNER_TEMP/solution.ndjson"
