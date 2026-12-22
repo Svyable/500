@@ -1,0 +1,29 @@
+name: Five projections and book deletion
+on:
+  push:
+    paths: ['research/five-and-books/**', '.github/workflows/five-books.yml']
+  pull_request:
+    paths: ['research/five-and-books/**', '.github/workflows/five-books.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - run: test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: 56a005855ea17e0b0958f73ec801ae140b0a1679
+          path: mathlib
+      - run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - working-directory: mathlib
+        run: |
+          lake exe cache get Mathlib/Algebra/BigOperators/Group/Finset/Sigma.lean Mathlib/Combinatorics/Hall/Basic.lean Mathlib/Algebra/Order/Chebyshev.lean Mathlib/Tactic/Linarith.lean Mathlib/Tactic/Ring.lean Mathlib/Tactic/NormNum.lean Mathlib/Algebra/BigOperators/Ring/Finset.lean Mathlib/Data/Finset/Card.lean
+          lake env bash -c 'cd ../research/five-and-books && bash check.sh'
