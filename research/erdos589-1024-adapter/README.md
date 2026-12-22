@@ -1,4 +1,4 @@
-# Erdős 589 and 1024
+# Phelps–Rödl for Erdős 1024 and the comparison with 589
 
 Write L(n) for the minimum independence number of a linear triple system
 on n vertices, and g(n) for the guaranteed general-position subset size
@@ -32,11 +32,36 @@ the named declarations, runs leanchecker and exercises the finite controls.
 * [Formal Conjectures](https://github.com/google-deepmind/formal-conjectures/blob/51d7a0b5e7a2eb5d4bfdccd1d7600adb05382079/FormalConjecturesForMathlib/Combinatorics/Hypergraph/Extremal.lean)
   supplies the actual linearIndependenceNumber definition and its dependencies.
 
-`erdos_1024_iff` makes the remaining construction precise. One constant
-must bound all independent sets in the chosen system for each sufficiently
-large n. The system may depend on n.
+## Upper bound by counting linear packings
 
-The lower estimate is classical. No priority claim. The upper estimate
-in the Phelps–Rödl Θ statement requires constructing a linear triple
-system of small independence number for each sufficiently large n.
-The comparison alone gives no matching upper estimate for g(n).
+`Erdos1024.erdos_1024` proves L(n) = Θ(√(n log n)). Both estimates are
+classical. The upper estimate concerns L(n) only. The exact order of
+g(n) remains open.
+
+For n positive put x = 1/(3n). For a set A of allowed triples, let Z(A)
+sum x raised to the number of edges over all linear subfamilies of A.
+The empty family contributes 1. On adding a fresh triple e,
+
+    Z(A ∪ {e}) = Z(A) + x Z(B),
+
+where B deletes the triples meeting e in at least two vertices. There
+are at most 3n deletions, by choosing a pair from e and a third vertex.
+Each insertion increases Z by at most a factor 1+x. Thus Z(A) ≤
+(1+x)^(3n) Z(B) ≤ 3 Z(B). The same identity now gives a lower factor
+1+1/(9n) for every insertion.
+
+A fixed k-set is independent exactly when all its triples are absent.
+Consequently some linear family has independence number below k whenever
+
+    choose(n,k) < (1+1/(9n))^choose(k,3).
+
+Otherwise the sum of the weights of the avoiding families over all
+k-sets would be both at least and strictly below the total weight.
+For n ≥ 3 take k = floor(32 √(n log n)) + 1. Use choose(k,3) ≥ k³/48,
+log(1+1/(9n)) ≥ 1/(10n), and choose(n,k) ≤ n^k. This yields the
+explicit bound in `small_independence` without divisibility restrictions.
+
+The answer and theorem statement in Erdos1024.lean are copied from
+the pinned FC problem modulo metadata. The upper argument is independent
+of the existing [plby formalization](https://github.com/plby/lean-proofs/blob/main/ErdosProblems/Erdos1024.md).
+No priority claim.

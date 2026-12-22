@@ -16,3 +16,24 @@ for r in range(4):
         if linear(E):
             assert all(2*deg(E,v)<=5 for v in range(6))
 print("PASS fano sharp, nonlinear falsifier, exhaustive <=3 edges n=6")
+
+# On four points distinct triples always conflict. Ignoring the deletion
+# of neighbors would add an impossible two-edge packing.
+from fractions import Fraction
+
+def partition(edges, x):
+    return sum(x**r for r in range(len(edges) + 1)
+               for H in combinations(edges, r) if linear(H))
+
+edges = [set(t) for t in combinations(range(4), 3)]
+x = Fraction(1, 12)
+for r in range(4):
+    for A in combinations(edges[1:], r):
+        B = tuple(f for f in A if len(edges[0] & f) <= 1)
+        old = partition(A, x)
+        new = partition(A + (edges[0],), x)
+        if new != old + x * partition(B, x) or new < (1 + x/3) * old:
+            raise RuntimeError("packing recurrence or growth bound failed")
+        if r and new == (1+x) * old:
+            raise RuntimeError("omitting the conflict filter went undetected")
+print("PASS exact four-point packing recurrence and conflict mutation")

@@ -31,7 +31,7 @@ Label: conditional-on-donor-interface, classical, no novelty ours.
 Duplication note: plby/lean-proofs reportedly proves Phelps–Rödl
 bounds via KMV Lemma 5 (unlicensed aux files); value here is the
 licensed donor + explicit FC-shaped bridge, not priority. The
-1024 upper half (Steiner construction) is untouched.
+1024 upper bound is proved separately in Erdos1024Upper.
 -/
 
 open Finset

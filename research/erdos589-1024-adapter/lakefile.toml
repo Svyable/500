@@ -1,6 +1,6 @@
 name = "Erdos589Adapter"
 version = "1.0.0"
-defaultTargets = ["Erdos589Adapter"]
+defaultTargets = ["Erdos1024"]
 
 [[require]]
 name = "mathlib"
@@ -20,3 +20,9 @@ srcDir = ".lake/sources/fc"
 
 [[lean_lib]]
 name = "Erdos1024Lower"
+
+[[lean_lib]]
+name = "Erdos1024Upper"
+
+[[lean_lib]]
+name = "Erdos1024"
