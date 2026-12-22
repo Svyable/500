@@ -307,8 +307,19 @@ above, and the `r=8` 2-star (`|F|=591261`, shifted).
   core: shift ~8 s, pair ~16 s, matching ~39 s at the pre-optimization
   check form. Extrapolated full discharge: 639 chunks of 3,000,
   ~5 h single-thread kernel+parse, embarrassingly parallel across
-  chunk files/CI jobs — feasible, not yet done; single-Nat row
-  packing (Kleitman #207 style) is the named parse-cost cut.
+  chunk files/CI jobs — feasible, not yet done. Single-Nat row
+  packing (Kleitman #207 style) was then probed and **killed**:
+  mixed-radix encode/decode + soundness landed
+  (`decodeSingleNat_encodePackedRow`, `storedOK_singleNat_chunk`,
+  same 3,000 rows pass `storedOKProbeChunkSingle_ok`, census
+  identical, mutated/zero-weight/kind-wrap/edge-wrap controls
+  reject), but literal text grows 94,163 → 114,018 chars (+21%;
+  digits 76,163 → 111,018, max 40-digit rows) because base-25
+  edges are sparse in the tuple form, and the single-Nat section
+  adds ~43 s wall locally (full file 60 s → 103 s, same machine,
+  sequential) for kernel div/mod decode of the same rows. Tuple
+  chunks + parallel CI remain the discharge route;
+  `pack_single_nat_probe.py` reproduces the size audit.
   Controls: `B = D·591262` boundary rejects
   (`ctrl_stored_boundary`), dropped row raises bound 0→2
   (`ctrl_dropped_row`), `β(ctrlC) ≥ τ` pair row rejected by
