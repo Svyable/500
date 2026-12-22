@@ -69,6 +69,14 @@ private theorem fills {k : Nat} (f : Fin k → Nat) (bd : ∀ i, f i < k)
       split at e <;> split at e <;> omega)
   omega
 
+private theorem third {k : Nat} (hk : 3 ≤ k) (i j : Fin k) :
+    ∃ l : Fin k, i ≠ l ∧ j ≠ l := by
+  by_cases t : i.val ≠ 0 ∧ j.val ≠ 0
+  · exact ⟨⟨0,by omega⟩,by simp [Fin.ext_iff]; omega⟩
+  by_cases u : i.val ≠ 1 ∧ j.val ≠ 1
+  · exact ⟨⟨1,by omega⟩,by simp [Fin.ext_iff]; omega⟩
+  exact ⟨⟨2,by omega⟩,by simp [Fin.ext_iff]; omega⟩
+
 private theorem charge {n q k : Nat} (hn : 2 ≤ n) (hq : 2 ≤ q)
     (a : Fin k → Fin 2) (b : Fin k → Fin n) (c : Fin k → Fin q)
     (sep : ∀ i j l, Apart i j l → Apart (a i) (a j) (a l) ∨
@@ -81,13 +89,7 @@ private theorem charge {n q k : Nat} (hn : 2 ≤ n) (hq : 2 ≤ q)
   by_cases small : k ≤ 2
   · exact .inl (by omega)
   have pair (i j : Fin k) (ne : i ≠ j) : b i ≠ b j ∨ c i ≠ c j := by
-    have other : ∃ l : Fin k, i ≠ l ∧ j ≠ l := by
-      by_cases t : i.val ≠ 0 ∧ j.val ≠ 0
-      · exact ⟨⟨0,by omega⟩,by simp [Fin.ext_iff]; omega⟩
-      by_cases u : i.val ≠ 1 ∧ j.val ≠ 1
-      · exact ⟨⟨1,by omega⟩,by simp [Fin.ext_iff]; omega⟩
-      exact ⟨⟨2,by omega⟩,by simp [Fin.ext_iff]; omega⟩
-    obtain ⟨l,s,t⟩ := other
+    obtain ⟨l,s,t⟩ := third (by omega) i j
     rcases sep i j l ⟨ne,s,t⟩ with d|d|d
     · unfold Apart at d; omega
     · exact .inl d.1
@@ -211,6 +213,33 @@ theorem maximum_iff_cross {n q k : Nat} (hn : 3 ≤ n) (hq : 3 ≤ q)
     grind
 
 #print axioms maximum_iff_cross
+
+/-- With two binary coordinates only the last coordinate can separate a triple.
+At size two the entire condition is vacuous on distinct words. -/
+theorem two_binary_iff {q : Nat} (hq : 2 ≤ q)
+    (a b : Fin q → Fin 2) (c : Fin q → Fin q) :
+    (∀ i j l, Apart i j l → Apart (a i) (a j) (a l) ∨
+      Apart (b i) (b j) (b l) ∨ Apart (c i) (c j) (c l)) ↔
+    (q = 2 ∨ ∀ i j, c i = c j → i = j) := by
+  constructor
+  · intro sep
+    by_cases h : q = 2
+    · exact .inl h
+    right
+    intro i j e
+    apply Classical.byContradiction
+    intro ne
+    obtain ⟨l,s,t⟩ := third (by omega) i j
+    rcases sep i j l ⟨ne,s,t⟩ with d|d|d
+    · unfold Apart at d; omega
+    · unfold Apart at d; omega
+    · exact d.1 e
+  · rintro (small|inj) i j l ⟨ij,il,jl⟩
+    · omega
+    · exact .inr (.inr ⟨fun e => ij (inj i j e), fun e => il (inj i l e),
+        fun e => jl (inj j l e)⟩)
+
+#print axioms two_binary_iff
 
 /-- At n = 2 a full row is optimal and is not a punctured cross. -/
 theorem boundary_row :
