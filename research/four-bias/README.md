@@ -7,7 +7,7 @@ Let f be Boolean on nine bits, of real multilinear degree at most four, zero at 
 * The opposite corner is zero and A + Z ≤ 3.
 * **M = 288 − 32(A + Z)**. Thus M belongs to {192, 224, 256, 288}. Only the upper endpoint is asserted sharp here.
 * The negative sum of the degree-four coefficients is **27 + A − Z**.
-* **N ≥ max(19, 18 + 2A + binom(A + Z, 2))**. See the [support proof and restricted equality criterion](Support.md).
+* **N ≥ max(20, 18 + 2A + binom(A + Z, 2))**. See the [eleven-edge obstruction](Beyond19.md) and [support proof and restricted equality criterion](Support.md).
 
 The familiar construction NAE(NAE(123), NAE(456), NAE(789)) attains M = 288. Each of its pairs and antipodal neighbors has value one. The same argument proves the known impossibility of ten fully sensitive inputs without a search.
 
@@ -65,7 +65,9 @@ At n = 9 the polynomial K² − 10K + 23 + 2E is 16 at levels zero and four and 
 | FourBias.exampleCount | [Attain.lean](Attain.lean) | Kernel evaluation of the 27-term example |
 | FourBias.restricted | [Classify.lean](Classify.lean) | Sharp restricted minimum and equality criterion |
 | FourBias.witness | [Classify.lean](Classify.lean) | Explicit attainment under both restrictions |
-| FourBias.blockSupport | [Classify.lean](Classify.lean) | Lower bound of 19 for each nine-block response |
+| FourBias.blockSupport | [Classify.lean](Classify.lean) | Earlier bound for the response |
+| FourBias.twenty | [Twenty.lean](Twenty.lean) | At least 20 nonzero quartics |
+| FourBias.blockTwenty | [Twenty.lean](Twenty.lean) | Same bound on nine disjoint sensitive blocks |
 
 Inputs are finite supports. Degree uses real coefficients of squarefree monomials. In Lean, `pairs` counts each pair twice, `defects` is 2(A+Z), and `top` is the negative fourth difference on four-sets. The comparison is in normalized coordinates. Complementing the output changes the weight convention.
 
@@ -74,7 +76,7 @@ With Lean 4.35.0 and the pinned Mathlib revision, run
     lake exe cache get $(awk '/^import Mathlib\./{print $2}' Walsh.lean)
     lake env bash check.sh
 
-The script checks all declarations with warnings fatal, audits axioms, replays all nine modules and rejects a weight ceiling of 287, repeated singleton blocks as disjoint, and a lower bound of 28 for the example.
+The script checks all declarations with warnings fatal, audits axioms, replays all thirteen modules and rejects a weight ceiling of 287, repeated singleton blocks as disjoint, a lower bound of 28 for the example, and the assertion that the five-edge boundary fails triple parity.
 
 ## Context and priority
 

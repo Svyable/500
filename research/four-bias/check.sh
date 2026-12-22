@@ -2,16 +2,16 @@ set -euo pipefail
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export LEAN_PATH=.:$LEAN_PATH
-for name in Walsh Exact Fourth Blocks Links Equality Support Attain Classify; do
+for name in Walsh Exact Fourth Blocks Links Equality Support Attain Classify Eleven OddGap Rows Twenty; do
   lean -j2 -DwarningAsError=true -o "$name.olean" "$name.lean" | tee -a "$tmp/audit"
 done
-for name in cap nine sharpMass quartic blockDegree nineBlocks missedReturns disjointCap improved exampleCount restricted blockSupport witness; do
+for name in cap nine sharpMass quartic blockDegree nineBlocks missedReturns disjointCap improved exampleCount restricted blockSupport witness noEleven nineteenSpectrum twenty blockTwenty; do
   grep -Fx "'FourBias.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$tmp/audit"
 done
-# Bound peak memory by replaying three modules per process.
-leanchecker -v Walsh Exact Fourth
-leanchecker -v Blocks Links Equality
-leanchecker -v Support Attain Classify
+# Bound peak memory by replaying one module per process.
+for name in Walsh Exact Fourth Blocks Links Equality Support Attain Classify Eleven OddGap Rows Twenty; do
+  leanchecker -v "$name"
+done
 cat > "$tmp/Bad.lean" <<'LEAN'
 import Exact
 open FourBias
@@ -45,3 +45,16 @@ LEAN
 if lean "$tmp/TooMany.lean" > "$tmp/tooMany" 2>&1; then exit 1; fi
 cat "$tmp/tooMany"
 grep -Fx '⊢ False' "$tmp/tooMany"
+cat > "$tmp/FalseCases.lean" <<'LEAN'
+import Eleven
+open Finset FourBias
+-- All four-subsets of five points really do cover every triple evenly.
+example : ¬ Cycle4 ((univ : Finset (Fin 5)).powersetCard 4) := by
+  have h : Cycle4 ((univ : Finset (Fin 5)).powersetCard 4) := by
+    unfold Cycle4
+    decide +kernel
+  simp only [h,not_true_eq_false]
+LEAN
+if lean "$tmp/FalseCases.lean" > "$tmp/cycle" 2>&1; then exit 1; fi
+cat "$tmp/cycle"
+grep -Fx '⊢ False' "$tmp/cycle"
