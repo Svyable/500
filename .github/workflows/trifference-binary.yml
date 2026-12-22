@@ -55,7 +55,7 @@ jobs:
           test "$(cat lean-toolchain)" = "$(cat /tmp/ml/lean-toolchain)"
           cd /tmp/ml
           test "$(git rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
-          lake exe cache get Mathlib.Data.Fintype.Pigeonhole Mathlib.Data.Fintype.Powerset Mathlib.Data.Fintype.BigOperators Mathlib.Data.Fintype.EquivFin Mathlib.Data.Fintype.Prod Mathlib.Data.Fintype.Sum
+          lake exe cache get Mathlib.Tactic.Ring Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Data.Fintype.Pigeonhole Mathlib.Data.Fintype.Powerset Mathlib.Data.Fintype.BigOperators Mathlib.Data.Fintype.EquivFin Mathlib.Data.Fintype.Prod Mathlib.Data.Fintype.Sum
           lake env printenv LEAN_PATH > /tmp/ml-path
           cd -
           export LEAN_PATH=".:$(cat /tmp/ml-path)"
@@ -80,3 +80,15 @@ jobs:
           sed 's/(hq : 5 ≤ q)/(hq : 4 ≤ q)/' Ternary.lean > Weak.lean
           if lean Weak.lean > weak.log 2>&1; then exit 1; fi
           grep -F 'omega could not prove' weak.log
+          lean -DwarningAsError=true -o Enumerate.olean Enumerate.lean | tee enumerate.log
+          grep -Fx "'Trifference.Ternary.labelled_count' depends on axioms: [propext, Classical.choice, Quot.sound]" enumerate.log
+          leanchecker Enumerate
+          cat > Bad.lean <<'EOF'
+          import Enumerate
+          open Trifference.Ternary
+          example : Fintype.card {S : Finset (Word 5) // Family S} = 3239 := by
+            rw [labelled_count 5 (by decide)]
+            decide
+          EOF
+          if lean Bad.lean > bad.log 2>&1; then exit 1; fi
+          grep -F 'is false' bad.log
