@@ -6,14 +6,14 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 /-- Not all equal. -/
 def gate (a b c : Bool) := !((a == b) && (b == c))
 
-private def Poly (d : ℕ) (f : Finset ι → ℝ) : Prop :=
+def Poly (d : ℕ) (f : Finset ι → ℝ) : Prop :=
   ∃ p : Finset ι → ℝ, (∀ s, d < s.card → p s = 0) ∧
     ∀ x, f x = ∑ s ∈ x.powerset, p s
 
 variable {a b : Finset ι → ℝ} {d e : ℕ}
 
 omit [Fintype ι] [DecidableEq ι] in
-private theorem plus (ha : Poly d a) (hb : Poly d b) :
+theorem plus (ha : Poly d a) (hb : Poly d b) :
     Poly d (fun x => a x + b x) := by
   obtain ⟨p,hp,u⟩ := ha
   obtain ⟨q,hq,v⟩ := hb
@@ -21,7 +21,7 @@ private theorem plus (ha : Poly d a) (hb : Poly d b) :
     fun x => by simp only [sum_add_distrib,u,v]⟩
 
 omit [Fintype ι] [DecidableEq ι] in
-private theorem minus (ha : Poly d a) (hb : Poly d b) :
+theorem minus (ha : Poly d a) (hb : Poly d b) :
     Poly d (fun x => a x - b x) := by
   obtain ⟨p,hp,u⟩ := ha
   obtain ⟨q,hq,v⟩ := hb
@@ -33,7 +33,7 @@ private theorem twice (ha : Poly d a) : Poly (d+d) a := by
   obtain ⟨p,hp,u⟩ := ha
   exact ⟨p,fun s h => hp s (by omega),u⟩
 
-private theorem times (ha : Poly d a) (hb : Poly e b) :
+theorem times (ha : Poly d a) (hb : Poly e b) :
     Poly (d+e) (fun x => a x * b x) := by
   obtain ⟨p,hp,u⟩ := ha
   obtain ⟨q,hq,v⟩ := hb
