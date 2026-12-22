@@ -10,11 +10,11 @@ trap 'rm -rf "$tmp"' EXIT
 cat > "$tmp/Drop.lean" <<'LEAN'
 import Extremal
 open DistinctSums
-example : candidates 13 5 = [[6,9,11,12,13]] := by decide +kernel
+example : candidates 13 5 = [[6,9,11,12,13]] := by rw [five]; decide
 LEAN
 if LEAN_PATH=. lean "$tmp/Drop.lean" > "$tmp/out" 2>&1; then
   echo "Missing extremizer was accepted"
   exit 1
 fi
 cat "$tmp/out"
-grep -qi 'false' "$tmp/out"
+grep -Fx "is false" "$tmp/out"
