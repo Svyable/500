@@ -2,14 +2,14 @@ set -euo pipefail
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export LEAN_PATH=.:$LEAN_PATH
-for name in Walsh Exact Fourth Blocks Links Equality Support Attain Classify Eleven OddGap Rows Twenty; do
+for name in Walsh Exact Fourth Blocks Links Equality Support Attain Classify Eleven OddGap Rows Twenty Anchor FourProfiles; do
   lean -j2 -DwarningAsError=true -o "$name.olean" "$name.lean" | tee -a "$tmp/audit"
 done
-for name in cap nine sharpMass quartic blockDegree nineBlocks missedReturns disjointCap improved exampleCount restricted blockSupport witness noEleven nineteenSpectrum twenty blockTwenty; do
+for name in cap nine sharpMass quartic blockDegree nineBlocks missedReturns disjointCap improved exampleCount restricted blockSupport witness noEleven nineteenSpectrum twenty blockTwenty anchor fourProfiles ones9_invariant; do
   grep -Fx "'FourBias.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$tmp/audit"
 done
 # Bound peak memory by replaying one module per process.
-for name in Walsh Exact Fourth Blocks Links Equality Support Attain Classify Eleven OddGap Rows Twenty; do
+for name in Walsh Exact Fourth Blocks Links Equality Support Attain Classify Eleven OddGap Rows Twenty Anchor FourProfiles; do
   leanchecker -v "$name"
 done
 cat > "$tmp/Bad.lean" <<'LEAN'
@@ -58,3 +58,13 @@ LEAN
 if lean "$tmp/FalseCases.lean" > "$tmp/cycle" 2>&1; then exit 1; fi
 cat "$tmp/cycle"
 grep -Fx '⊢ False' "$tmp/cycle"
+cat > "$tmp/Mistake.lean" <<'LEAN'
+import FourProfiles
+open FourBias
+example : ones9 (tableFn table0) = ones9 (tableFn table1) := by
+  rw [profile0.2.2.2.2,profile1.2.2.2.2]
+  norm_num
+LEAN
+if lean "$tmp/Mistake.lean" > "$tmp/profile" 2>&1; then exit 1; fi
+cat "$tmp/profile"
+grep -Fx '⊢ False' "$tmp/profile"
