@@ -31,6 +31,8 @@ python3 -O pack_single_nat_probe.py
 python3 pack_single_nat_probe.py >/dev/null && echo "plain python3 single-nat pack check ok"
 python3 -O pack_storedok_probe.py
 python3 pack_storedok_probe.py >/dev/null && echo "plain python3 storedok-probe pack check ok"
+python3 -O pack_storedok_chunks.py
+python3 pack_storedok_chunks.py >/dev/null && echo "plain python3 storedok-chunks pack check ok"
 python3 -O check_beta.py
 python3 check_beta.py >/dev/null && echo "plain python3 beta check ok"
 python3 -O check.py
