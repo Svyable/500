@@ -1,0 +1,47 @@
+name: Kleitman e16 s5 local stability
+on:
+  pull_request:
+    paths:
+      - 'novel/kleitman-e16-5/**'
+      - '.github/workflows/kleitman-e16-stability.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  stability:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          curl -fsSL --retry 3 https://github.com/leanprover/lean4/releases/download/v4.36.0/lean-4.36.0-linux.tar.zst -o "$RUNNER_TEMP/lean.tar.zst"
+          tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/lean-4.36.0-linux/bin" >> "$GITHUB_PATH"
+      - name: Build and replay
+        working-directory: novel/kleitman-e16-5
+        run: |
+          set -euo pipefail
+          export LEAN_PATH=.
+          for m in CertDefs LocalStability Relabel Transport Outside StabilityBridge Sharpness Attainment; do
+            lean -DwarningAsError=true -o "$m.olean" "$m.lean"
+          done
+          for m in LocalStability Relabel Transport Outside StabilityBridge Sharpness Attainment; do
+            leanchecker -v "$m"
+          done
+          python3 audit_stability.py
+          python3 -O audit_stability.py
+          cat > NegativeStability.lean <<'EOF'
+          import Attainment
+          open KleitmanE165Cert
+          example : 48 ≤ (missing (repair 56 0)).length := by
+            rw [sharp_ordinary.2.2]
+            decide
+          EOF
+          if lean -DwarningAsError=true NegativeStability.lean >negative.log 2>&1; then
+            cat negative.log
+            exit 1
+          fi
+          grep -q 'is false' negative.log
