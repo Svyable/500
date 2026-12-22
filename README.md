@@ -28,8 +28,9 @@ For the restricted theorem Z = 0 implies ∑ q = 27 + A. Each nonzero q contribu
 
 ## Verification
 
-The [development](https://github.com/Svyable/500/tree/62956f9767459e1d91b84221243b1d476ce4494e/research/four-bias) includes a further disjoint-block corollary and negative controls. This standalone Apache-2.0 port uses Lean and Mathlib 4.35.0. The three declarations for comparison are [improved](Challenge.lean#L849), [restricted](Challenge.lean#L941) and [witness](Challenge.lean#L992). Both files contain the same proofs so that neither file needs admissions. The challenge is long for that reason. Comparator checks alignment and acceptance by the kernel. It supplies no independent mathematical assessment of novelty.
+The [development](https://github.com/Svyable/500/tree/62956f9767459e1d91b84221243b1d476ce4494e/research/four-bias) includes a further disjoint-block corollary and negative controls. This standalone Apache-2.0 port uses Lean and Mathlib 4.35.0. The three declarations for comparison are [improved](quartic-support/Challenge.lean#L849), [restricted](quartic-support/Challenge.lean#L941) and [witness](quartic-support/Challenge.lean#L992). Both files contain the same proofs so that neither file needs admissions. The challenge is long for that reason. Comparator checks alignment and acceptance by the kernel. It supplies no independent mathematical assessment of novelty.
 
+    cd quartic-support
     lake exe cache get $(awk '/^public import Mathlib[.]/ {print $3}' Solution.lean)
     lake comparator
 
