@@ -1,0 +1,22 @@
+Individual solver runs. Seconds and branch counts follow each status.
+('positive', 22, 0, 0, 0) INFEASIBLE 37.7623362649997 46824
+('positive', 22, 0, 1, 0, 0) INFEASIBLE 0.041 0
+('positive', 22, 0, 1, 0, 1) INFEASIBLE 0.076 0
+('positive', 22, 0, 1, 0, 2) INFEASIBLE 16.965 35487
+('positive', 22, 0, 1, 0, 3) INFEASIBLE 150.657 110022
+('positive', 22, 0, 1, 0, 4) INFEASIBLE 52.557 79821
+('positive', 22, 0, 1, 1) INFEASIBLE 64.89219245899994 130468
+('positive', 22, 0, 2, 0) INFEASIBLE 77.32 54119
+('positive', 22, 0, 2, 1) INFEASIBLE 12.565 21001
+('positive', 22, 0, 2, 2) INFEASIBLE 2.072 8680
+('positive', 22, 0, 3, 0) INFEASIBLE 0.421 3619
+('positive', 22, 0, 3, 1) INFEASIBLE 0.614 4018
+('positive', 22, 0, 3, 2) INFEASIBLE 0.1 0
+('positive', 22, 0, 3, 3) INFEASIBLE 0.055 0
+('positive', 22, 1, 0, 0) INFEASIBLE 13.317 22025
+('positive', 22, 1, 1, 0) INFEASIBLE 0.035 0
+('positive', 22, 1, 1, 1) INFEASIBLE 0.039 0
+('negative', 22, 0) INFEASIBLE 0.097 1325
+('negative', 22, 1) INFEASIBLE 4.317 7238
+('negative', 22, 2) INFEASIBLE 10.888 11666
+('negative', 22, 3) INFEASIBLE 23.872 30068

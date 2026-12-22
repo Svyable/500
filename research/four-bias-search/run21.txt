@@ -1,0 +1,19 @@
+('positive', 27, 0, 0, 0) OPTIMAL 0.018 0
+('positive', 21, 0, 0, 0) INFEASIBLE 1.99 14648
+('positive', 21, 0, 1, 0) INFEASIBLE 5.491 17743
+('positive', 21, 0, 1, 1) INFEASIBLE 2.436 16009
+('positive', 21, 0, 2, 0) INFEASIBLE 1.038 12810
+('positive', 21, 0, 2, 1) INFEASIBLE 0.471 6072
+('positive', 21, 0, 2, 2) INFEASIBLE 0.365 5233
+('positive', 21, 0, 3, 0) INFEASIBLE 0.013 0
+('positive', 21, 0, 3, 1) INFEASIBLE 0.026 0
+('positive', 21, 0, 3, 2) INFEASIBLE 0.02 0
+('positive', 21, 0, 3, 3) INFEASIBLE 0.016 0
+('positive', 21, 1, 0, 0) INFEASIBLE 15.916 20292
+('positive', 21, 1, 1, 0) INFEASIBLE 0.014 0
+('positive', 21, 1, 1, 1) INFEASIBLE 0.012 0
+('negative', 21, 0) INFEASIBLE 0.067 1325
+('negative', 21, 1) INFEASIBLE 1.837 5420
+('negative', 21, 2) INFEASIBLE 2.917 6272
+('negative', 21, 3) INFEASIBLE 23.979 22712
+All enumerated cases excluded.
