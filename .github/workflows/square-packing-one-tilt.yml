@@ -40,3 +40,21 @@ jobs:
           assert len(rows) == 4 and {name for name, _ in rows} == {"lower", "attainment", "optimum", "optimum_free"}, rows
           assert all({x.strip() for x in axioms.split(",") if x.strip()} <= {"propext", "Classical.choice", "Quot.sound"} for _, axioms in rows), rows
           PY
+
+      - name: Reject a deliberately lowered optimum
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          src = Path("OneTilt.lean").read_text()
+          old = "    IsLeast {L : ℝ | Nonempty (Packing k c s L)} ((k : ℝ)+1/(c+s)) :="
+          new = old.replace("1/(c+s)) :=", "1/(c+s)-1/100) :=")
+          assert old != new and src.count(old) == 1
+          Path("OneTiltBad.lean").write_text(src.replace(old,new))
+          PY
+          if lake env lean -DwarningAsError=true OneTiltBad.lean > negative.log 2>&1; then
+            cat negative.log
+            exit 1
+          fi
+          grep -E 'error: (Application type mismatch|Type mismatch)' negative.log
