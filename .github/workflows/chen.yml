@@ -29,7 +29,8 @@ jobs:
           bash prepare.sh
       - name: Install mathlib
         run: lake exe cache get
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
+        id: donor
         with:
           path: novel/erdos16-escape/chen/.lake/build
           key: chen-433-v1-${{ hashFiles('novel/erdos16-escape/chen/prepare.sh', 'novel/erdos16-escape/chen/lakefile.toml') }}
@@ -37,5 +38,10 @@ jobs:
         run: |
           set -eo pipefail
           LEAN_NUM_THREADS=3 lake build ErdosProblems.Erdos851.UniformBetaEstimates 2>&1 | tee "$RUNNER_TEMP/build.log" | tail -100
+      - uses: actions/cache/save@v4
+        if: steps.donor.outputs.cache-hit != 'true'
+        with:
+          path: novel/erdos16-escape/chen/.lake/build
+          key: ${{ steps.donor.outputs.cache-primary-key }}
       - name: Check the interface
         run: lake env bash verify.sh
