@@ -1,0 +1,44 @@
+name: Erdős 104 general position
+on:
+  pull_request:
+    paths:
+      - 'novel/erdos104/**'
+      - '.github/workflows/erdos104.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      FC_SHA: 41fb62036c6ef73383f2ab65df0fb7d22b9bf81e
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.HEAD_SHA }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Svyable/formal-conjectures
+          ref: ${{ env.FC_SHA }}
+          path: fc
+          persist-credentials: false
+      - name: Verify inputs and install pinned Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          test "$(git -C fc rev-parse HEAD)" = "$FC_SHA"
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat fc/lean-toolchain)"
+      - name: Build the full FC module and all its dependencies
+        working-directory: fc
+        run: |
+          lake exe cache get
+          lake --wfail build 'FormalConjectures.ErdosProblems.«104»'
+      - name: Check proof and negative control
+        working-directory: fc
+        run: bash ../novel/erdos104/verify.sh
