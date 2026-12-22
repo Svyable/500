@@ -23,3 +23,16 @@ jobs:
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           export PATH="$HOME/.elan/bin:$PATH"
           bash check.sh
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          python3 package.py
+          unzip -q EvenDensity.zip -d "$RUNNER_TEMP/even"
+          cd "$RUNNER_TEMP/even"
+          sha256sum -c SHA256SUMS
+          bash check.sh
+          python3 package.py
+          cmp EvenDensity.zip "$GITHUB_WORKSPACE/research/erdos-600/EvenDensity.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EvenDensity-${{ github.event.pull_request.head.sha || github.sha }}
+          path: research/erdos-600/EvenDensity.zip
+          if-no-files-found: error
