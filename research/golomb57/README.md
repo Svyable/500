@@ -1,0 +1,13 @@
+# Candidate: a 57-element ten-mark-ruler-free set
+
+Target: every positive universal threshold for a ten-mark Golomb ruler is at least 58. In the notation of Xiu–Fan–Liang (2014, arXiv:1405.4535) and Hughes (2026, [2612.04458v1](https://hexagonmath.org/2612.04458v1)), this strengthens the published lower bound Y(1,10) ≥ 57 to ≥ 58.
+
+Witness: [1,61] minus {2,3,59,60}. An independent outside-in exact integer enumeration, using only the elementary distinct-distance lower bound on the length of any subruler, found 36 normalized ten-mark rulers of span at most 60 and 54 translated rulers within [1,61]. Every translated ruler hits a deleted mark. Priority for the improvement is not established.
+
+**Current scope:** the witness cardinality, conditional no-ruler implication, reflection reduction to seven packets, exact threshold transport and known-ruler negative control compile locally in warning-fatal Lean with standard transitive axioms. Several packets and a previously memory-exhausting 38-leaf packet have also been checked. The public workflow must discharge **all** 60 generated leaf-group modules, all seven aggregate packets and the named final declarations; no pure-kernel absence or new lower bound is asserted until that succeeds.
+
+## Reuse and provenance
+
+Pinned donor: Tyler B. Hughes, [disjoint-golomb-rulers-refutation](https://github.com/mathdiscoveries/disjoint-golomb-rulers-refutation/tree/81aca251f1565b8f14d278031ca46970a0d6de3b), Apache-2.0. We reuse the donor's definitions (adapted by its author from Formal Conjectures with notices) and sound outside-in checker proof. The build verifies the donor SHA and SHA-256 of source files; exact deterministic changes extend the forbidden-mark mode to four absolute deleted positions and extract the standalone soundness and reflection lemmas with attribution. The donor license is retained in the build. The new witness, mirror wrapper, conditional threshold and shard generator are separate.
+
+Lean proves that a candidate increasing ruler has span 52–60 using the donor's proven distance-sum bounds. Only seven normalized packets need testing: L=52,53,54 without forbidden marks; L=55,56,57 with left endpoint 1 (the other endpoint configurations reflect to these); and L=60 with left endpoint 1 and increasing ordered outer gaps after reflection. Lengths 58 and 59 are excluded by the exact endpoint holes. Every g1/g9/g2 branch is covered by the donor's sound range checks; the Python generator is untrusted. Individual kernel decisions are split before assembly (a monolithic pair exceeded local memory). A known actual 55-span ruler is a negative control for exhaustive rejection.
