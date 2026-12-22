@@ -1,0 +1,40 @@
+name: Compare Boolean quartic weight
+on:
+  push:
+    branches: ['palomar/four-bias']
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Prepare Lean and Bubblewrap
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          if ! command -v bwrap; then
+            sudo apt-get update -qq
+            sudo apt-get install -y bubblewrap
+          fi
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain "$(cat lean-toolchain)"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch Mathlib imports
+        run: |
+          lake exe cache get $(awk '/^public import Mathlib[.]/ {print $3}' Solution.lean)
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 56a005855ea17e0b0958f73ec801ae140b0a1679
+      - name: Run Comparator from source
+        run: |
+          export PATH="$(dirname "$(elan which lean)"):$PATH"
+          /usr/bin/time -v lake comparator
+      - name: Audit and replay
+        run: |
+          export PATH="$(dirname "$(elan which lean)"):$PATH"
+          lake env lean -DwarningAsError=true -o Solution.olean Solution.lean | tee audit
+          for name in cap nine sharpMass quartic; do
+            grep -Fx "'FourBias.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" audit
+          done
+          lake env bash -c 'export LEAN_PATH=.:$LEAN_PATH; leanchecker -v Solution'

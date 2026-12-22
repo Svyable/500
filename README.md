@@ -1,122 +1,66 @@
-# 500 — ProofAtlas Top 500 kill board
+# Two layers determine the weight of a fully sensitive quartic
 
-Alignment repo for the [ProofAtlas Top 500 Open Math Problems](https://www.proofatlas.ai/open-problems/)
-(LLM-assessed importance ranking; edition ranks fixed) against live proof claims,
-starting with the OpenAI `openai/math` Dec 12, 2026 batch (docs 382–384, commit `0a7d702`).
+Let f be Boolean on nine bits, of real multilinear degree at most four, zero at the origin and one on all singletons. Use the origin as the sensitive input throughout. Let A count **unordered** pairs where f vanishes, and let Z count zeros among the nine neighbors of the opposite corner. Write M for the number of ones and N for the number of nonzero degree-four coefficients.
 
-**Label discipline:** every *external* entry is `CLAIM` until exact-head build +
-Comparator + standard-axiom audit + kernel replay pass. A claim that would kill
-a rank is not a kill until certified. Merged in-repo results carry their own
-exact labels (below and in each folder); `PURE` is used only where stated, with
-donor/prior-art credit, and a certified sub-result is not a kill of its parent
-rank unless the statements match exactly.
+## Results
 
-## Certified in-repo results (exact labels)
+* The opposite corner is zero and A + Z ≤ 3.
+* **M = 288 − 32(A + Z)**. Thus M belongs to {192, 224, 256, 288}. Only the upper endpoint is asserted sharp here.
+* The negative sum of the degree-four coefficients is **27 + A − Z**.
+* **N ≥ 18 + 2A + binom(A + Z, 2)**. No sharpness claim for this inequality.
 
-- **Atlas #426 / v36 #404 · Coven–Meyerowitz T2:** `PURE` as *verified
-  transport* ([novel/426-coven-meyerowitz/](novel/426-coven-meyerowitz/),
-  PRs #138/#167) — donor mathematics and priority are Jitendra Prajapati's;
-  no new proof-priority claim. The least-period classification is in
-  [novel/426-period-spectrum/](novel/426-period-spectrum/).
-- **Erdős–Kleitman `e(13,4) = 7936`:** candidate-novel exact value,
-  unconditional Lean (`E13.e13`, zero sorry/native_decide, standard axioms;
-  [novel/e13-4-kleitman/](novel/e13-4-kleitman/)). `e(14,4) = 15992` is a
-  Lean formalization of the classical Frankl–Kupavskii value, not a new
-  exact value ([novel/e14-4-kleitman/](novel/e14-4-kleitman/)).
-- **Atlas #476 · Rota rank six (vector case):** Lean proof over fields of
-  characteristic other than two and three, including characteristic five
-  ([novel/476-three-marks/](novel/476-three-marks/)); unrestricted
-  characteristics two and three and the general matroid conjecture remain
-  open here.
+The familiar construction NAE(NAE(123), NAE(456), NAE(789)) attains M = 288. Each of its pairs and antipodal neighbors has value one. The same argument proves the known impossibility of ten fully sensitive inputs without a search.
 
-## OpenAI Dec 12 batch → ProofAtlas ranks it would kill if certified
+## Proof
 
-| Rank | ProofAtlas problem | OpenAI family | Status |
-|---:|---|---|---|
-| 7 | abc Conjecture (Masser–Oesterlé) | 383 Diophantine: effective abc | CLAIM, statement-faithful, not independently replayed |
-| 9 | Extended RH for Dedekind zeta functions | 384 Extended RH | CLAIM; ProofAtlas status stale (Oct partial) |
-| 22 | Schanuel's conjecture | 382 Arithmetic tensor geometry | CLAIM (complex + p-adic) |
-| 45 | Bombieri–Lang, varieties of general type | 383 strong Bombieri–Lang | CLAIM |
-| 51 | Vojta's main height conjecture | 383 effective Vojta | CLAIM |
-| 69 | Zilber–Pink unlikely intersections | 383 effective mixed Zilber–Pink | CLAIM |
-| 74 | Mumford–Tate for abelian varieties | 382 manuscript only | NOT in Lean scope — do not count |
-| 129 | Leopoldt's conjecture | 382 Leopoldt / Gross–Kuz'min | CLAIM |
+On n inputs write 8(1 − 2f) as a Walsh sum with coefficients w(S). These are integers. The multilinear coefficients are integers by induction on supports, and replacing each variable by (1 − χᵢ)/2 costs at most four powers of two. Parseval gives ∑ w² = 64. Put z = w(∅) and b = f([n]).
 
-Also claimed, no direct top-500 rank pinned yet: odd-zeta algebraic independence,
-four exponentials, finite-order Hecke / Artin L zeros.
+For level k put K = n − 2k and E = (−1)ᵏ. Summing the expansion over the two corners, their neighbors and ordered pairs of flips gives the following moments. Each sum in the left column runs over all S with k = |S|.
 
-## Why this matters to Sven's lanes
+| Moment | Value |
+| --- | --- |
+| ∑ w | 8 |
+| ∑ Kw | −8n |
+| ∑ Ew | 8 − 16b |
+| ∑ EKw | −8n + 16Z |
+| ∑ K²w | 16n − 8n² + 32A |
 
-- **abc (#7) certified ⇒ Erdős 936 quartet unconditional** modulo imported abc
-  dependency (Tier0 `AbcAt (1/2)` discharged). Certified reduction, not novel abc.
-- **ERH (#9) certified ⇒ RH/GRH hypotheses discharged in principle** for
-  explicit-formula / 820 / 855 lanes; analytic glue still owed. 462 RH lane already taken.
-- Schanuel / Bombieri–Lang / Vojta / Zilber–Pink: definition/mechanism donors.
+The diagonal in the last line returns to the origin. On levels zero through four the expression
 
-## Kill protocol (per rank)
+    K² + 2EK + (10−2n)K + n²−10n+22 + (10−2n)E
 
-1. Pin exact ProofAtlas statement + OpenAI Comparator statement; diff quantifiers.
-2. Exact-head build of the named solution module.
-3. Comparator run; `#print axioms` ⊆ {propext, Classical.choice, Quot.sound}.
-4. Independent kernel replay; license/attribution check before any import.
-5. Only then flip `CLAIM → KILLED` in `data/kills.csv` with commit + evidence links.
+is 32 at zero and vanishes elsewhere. Taking moments gives
 
-See `docs/ALIGNMENT.md` and `data/kills.csv`.
+    2z = n² − 11n + 16 + 2(n−5)b + 2(A+Z).
 
-## Juiciest subfolders
+Now (n−5−K−E)/2 takes values −3, −1, −1, 1, 1 on those five levels. Keep z² exactly and use w² ≥ ±w for every other integer coefficient. This gives
 
-20 Lean-formalization targets in [`problems/`](problems/README.md): Tier S claim-kills (#7 #9 #22 #45 #51 #69 #129), Tier A top ranks, Tier B Sven lanes. Index: `data/juiciest.csv`; checker: `scripts/check_500.py`; elementary Lean statement core: `problems/lean/ElementaryStatements.lean` (core-only v4.36.0 exit 0, standard axioms; statements OPEN).
+    z² + 3z + 8n + 8b ≤ 88.
 
-## Atlas 460 · Heilbronn triangles
+For n ≥ 10 the first equation forces z ≥ 3, contradicting the inequality. For n = 9 we get z ≤ 2 and z = −1 + 4b + A + Z. Hence b = 0. The mean gives M = 32(8−z).
 
-[Eleven points in the unit square](novel/460-heilbronn-11/) has Lean proofs of Goldberg’s
-attained 1/27 minimum and local uniqueness, plus a separate integer search over
-neighborhoods of a 13 × 19 grid. Global optimality remains open here.
+At n = 9 the polynomial K² − 10K + 23 + 2E is 16 at levels zero and four and zero elsewhere. Therefore the fourth-level sum is 26 − z + 2A. Fourth differences show that these Walsh coefficients equal the negatives of the quartic coefficients. Finally use the tighter integer inequality w² ≥ 3w − 2·1[w ≠ 0] at level four. This adds twice the fourth-level sum minus 2N to the left side of the energy bound. Substitution yields the stated support bound.
 
-## Atlas 320 · Projective planes
+## Lean and scope
 
-[The ternary obstruction](novel/320-plane12/) excludes an incidence class of
-degree-three maximal arcs in order 12. Lean checks the secant argument and
-a weighted class-cover obstruction. The general existence question remains open.
+| Declaration | Location | Conclusion |
+| --- | --- | --- |
+| FourBias.cap | [Solution.lean](Solution.lean) | At most nine inputs under full sensitivity |
+| FourBias.nine | [Solution.lean](Solution.lean) | Opposite corner, weight identity and four candidate values |
+| FourBias.sharpMass | [Solution.lean](Solution.lean) | Exact maximum and explicit attaining example |
+| FourBias.quartic | [Solution.lean](Solution.lean) | Signed fourth difference identity and support lower bound |
 
-## Atlas 476 · Rota’s basis conjecture
+Inputs are finite supports. Degree uses real coefficients of squarefree monomials. In Lean, `pairs` counts each pair twice, `defects` is 2(A+Z), and `top` is the negative fourth difference on four-sets. The comparison is in normalized coordinates. Complementing the output changes the weight convention.
 
-[Rank-six completion](novel/476-rota-six/) classifies failures on six
-two-block boards and proves a local repair theorem in Lean. Under the
-stated independence tests, three rows stay fixed and at most one swap
-in a specified fourth row suffices. The general conjecture remains open.
 
-[Rank-three direct sums](novel/476-direct-sums/) gives twelve transversal
-partitions with no common block for a sum of two rank-three matroids.
-The general construction works for any positive number of rank-three summands.
+This [standalone port of the merged development](https://github.com/Svyable/500/tree/04f8cd96b0c7a1b6bd0b5cd998622ada25ad7bc0/research/four-bias) targets Lean and Mathlib 4.35.0. The original directory contains the rejection test for the proposed weight ceiling 287. Here the final section of Challenge.lean states the four claims for comparison. Both modules include full proofs to keep the snapshot free of admissions. They share a mathematical argument. Run the following commands in a clean checkout with Bubblewrap available.
 
-[Rank-six vector bases](novel/476-three-marks/) proves Rota in Lean
-over fields of characteristic other than two and three. The
-characteristic-five case uses sixteen signed counts certified on 127
-nonterminal states. Over **every** field the proof also covers four
-bases adapted to one complete flag and two arbitrary bases, placed
-one at a time. The unrestricted cases in characteristics two and
-three remain open here. The general matroid conjecture remains open.
+    lake exe cache get $(awk '/^public import Mathlib[.]/ {print $3}' Solution.lean)
+    lake comparator
 
-## Atlas 15, 17, 43, 86, 391, 428 and 464 · Prime patterns
+Codex developed the argument, code and exposition under the repository maintainer’s research request. This snapshot is prepared for review. No registry acceptance or independent human review is claimed.
 
-[Prime windows and prescribed gaps](novel/015-prime-patterns/) proves
-the exact cost of adding offsets with specified residue counts and the
-sharp packing bound for translates of a 447-point admissible tuple.
-The qualitative prime tuple conjecture is equivalent to a uniform
-condition allowing a small fraction of failed primality tests.
-[Interval capacities](novel/015-prime-patterns/FRONTIER.md) gives an
-exact deletion theorem and a 12,173-point pattern with a surplus of 229.
-All seven ranked questions remain open here.
+## Context and priority
 
-[Short prime packings](novel/391-prime-packing/) reduces the qualitative
-prime tuple conjecture to approximate hits on one sequence of short
-admissible sets. The same sequence works for every target set of
-natural numbers. The finite surplus fraction rises to
-1,018/43,725. A fixed 1/43 tolerance in these intervals would force
-arbitrarily many disjoint violations of #391 by at least two primes.
-That tolerance is an open hypothesis.
 
-## License
-
-Original contributions to this repository are licensed under the [Apache License, Version 2.0](LICENSE), unless otherwise indicated. Existing third-party material retains its own license and attribution. See individual source headers and project directories for specific notices.
+[Catalogue 37a](https://teorth.github.io/optimizationproblems/constants/37a.html) records the degree–sensitivity problem. The degree-four ceiling is prior work, including [Koshta's certificate](https://github.com/DennisKoshta/c37-degree-sensitivity-certificate), and the composed NAE example is classical. The integral Walsh method is related to the [degree-six energy approach](https://github.com/YCTS-otree/boolean-degree-six-bound) and [Correia's work](https://github.com/Toolbloxindex/solved-problems/tree/main/research/boolean-degree-block-sensitivity-b6). The candidate contributions here are the two-layer identities, sharp normalized weight bound and quartic sparsity obstruction. No claim of priority, classification of all extremizers, or improvement of the asymptotic exponent.

@@ -1,0 +1,82 @@
+version: "v0.4"
+project:
+  name: "Two layers determine the weight of a fully sensitive Boolean quartic"
+  description: >-
+    A Boolean function on nine bits, of real multilinear degree at most four,
+    zero at the origin and one on each singleton, is zero at the opposite
+    corner. Let A and Z count zeros on inputs of weights two and eight.
+    Then A + Z is at most three. The number of ones is 288 minus 32 times
+    (A + Z), with a sharp upper bound of 288 attained by composing not-all-equal
+    gates. The negative sum of the quartic coefficients equals 27 + A − Z,
+    and at least 18 + 2A + binom(A + Z, 2) of them are nonzero. An integral
+    Walsh expansion and two elementary moment tests also recover the known
+    exclusion of fully sensitive degree-four functions on ten or more bits.
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  license: "Apache-2.0"
+classification:
+  arxiv: ["cs.CC", "math.CO"]
+  msc2020: ["68Q17", "05D05"]
+sources:
+  - title: "Two layers determine the weight of a fully sensitive quartic"
+    location: "https://github.com/Svyable/500/tree/04f8cd96b0c7a1b6bd0b5cd998622ada25ad7bc0/research/four-bias"
+    type: other
+    relationship: adapts
+    note: "Standalone module port of our Lean argument in Svyable/500. No priority claim."
+  - title: "No Boolean function of degree 4 has sensitivity 10"
+    authors: ["Dennis Koshta"]
+    location: "https://github.com/DennisKoshta/c37-degree-sensitivity-certificate"
+    relationship: independently-proves
+    note: "The normalized upper bound is prior work. The argument here uses two Fourier moments."
+  - title: "The degree–sensitivity exponent"
+    location: "https://teorth.github.io/optimizationproblems/constants/37a.html"
+    relationship: background
+    note: "Includes the classical composed NAE construction used here."
+  - title: "An Improved Block Sensitivity Bound for Boolean Functions of Degree Six"
+    location: "https://github.com/YCTS-otree/boolean-degree-six-bound"
+    relationship: background
+    note: "Related use of integral Fourier energy in a different degree."
+  - title: "Sharp Bounds for Block Sensitivity versus Exact and Approximate Degree of Boolean Functions"
+    location: "https://github.com/Toolbloxindex/solved-problems/tree/main/research/boolean-degree-block-sensitivity-b6"
+    relationship: background
+status:
+  scope: >-
+    Normalized fully sensitive inputs only. The degree-four ceiling and the
+    example are known. The lower bound on quartic support is not claimed sharp.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+automation:
+  methods:
+    - method: agent
+      framework: "Codex"
+      models: ["OpenAI GPT-6"]
+      tool_setup: >-
+        The maintainer requested research on optimization bounds. Codex selected
+        the target, developed the proof, implemented it in Lean, performed checks
+        and wrote the exposition. Python was used to explore layer counts and
+        interpolate weights. No search data are trusted by the proof.
+  spend_usd: "not tracked"
+review:
+  status: self-assessed
+  reviewers: []
+  notes: "Agent inspection and automated checks. No independent human review claimed."
+alignment:
+  namespace: FourBias
+  statements:
+    - source: "Normalized arity ceiling"
+      lean: FourBias.cap
+      module: Solution
+      status: proved
+    - source: "Antipode and Hamming weight identity"
+      lean: FourBias.nine
+      module: Solution
+      status: proved
+    - source: "Sharp upper bound"
+      lean: FourBias.sharpMass
+      module: Solution
+      status: proved
+    - source: "Fourth coefficient sum and support"
+      lean: FourBias.quartic
+      module: Solution
+      status: proved
