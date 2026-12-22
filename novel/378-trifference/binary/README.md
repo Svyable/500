@@ -38,7 +38,7 @@ occurs once and the other two bits are arbitrary (`two_binary_iff`).
 For 2 × q × 2 interchange the last coordinates. In the binary cube
 any two distinct words attain the maximum.
 
-### Counting consequence (written)
+### Counting labelled subsets in Lean
 
 For fixed, labelled alphabets, the numbers of maximum subsets are
 
@@ -51,3 +51,26 @@ For fixed, labelled alphabets, the numbers of maximum subsets are
 In the first case the unique repeated row and column recover the centre,
 so no two choices count the same subset. In the second case choose one
 bit pair per last symbol. The cube gives eight choose two.
+
+[Count.lean](Count.lean) proves `Trifference.Binary.exact_count` for
+all n,q ≥ 2. `total` counts finite sets of words admitting an injective
+separating enumeration of the optimal size from `exact_maximum`.
+The enumeration is a proposition, so reordering it cannot affect the count.
+The helper `countGraphs` constructs a bijection with a choice of centre
+and a function on its occupied cells. The two thin cases use a single
+support and a pair of bits. The cube uses the cardinality of two-element
+subsets. The workflow pins Mathlib to fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+for this file. The original classification still uses only Init.
+
+### Prior work and scope
+
+Deleting a binary coordinate preserves separation of triples. In the
+language of heterogeneous perfect hash families the two remaining rows
+have strength three. The unique-row-or-column argument is already a
+special case of the singleton-array method of Colbourn, Dougherty and
+Horsley, [Lemma 6](https://arxiv.org/pdf/2101.02343#page=5), adapting
+Blackburn. Our equality and labelled-count arguments are short consequences.
+We found no explicit statement of this mixed-alphabet labelled count in
+the sources checked. This is not a priority claim.
+[Kurz, Table 1](https://arxiv.org/pdf/2310.13563#page=3) counts equivalence
+classes of ternary codes, a different enumeration.
