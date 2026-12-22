@@ -1,0 +1,28 @@
+name: Erdős 1 finite extremizers
+on:
+  push:
+    paths: ['research/erdos-1/**', '.github/workflows/erdos1-extremal.yml']
+  pull_request:
+    paths: ['research/erdos-1/**', '.github/workflows/erdos1-extremal.yml']
+permissions:
+  contents: read
+jobs:
+  extremal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install Lean
+        working-directory: research/erdos-1
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain "$(cat lean-toolchain)"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check classifications, replay and reject missing witness
+        working-directory: research/erdos-1
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          /usr/bin/time -v bash check.sh
