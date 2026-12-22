@@ -1,0 +1,40 @@
+version: v0.4
+project:
+  name: "Distinct multiples for arbitrary sets above the cube-root exponent"
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  license: Apache-2.0
+  description: >-
+    For each rational a/b above 1/3 there is a positive integer L such that
+    any n distinct integers at least two with maximum M admit distinct multiples
+    in every block of LkM consecutive positive integers whenever n^a ≤ k^b.
+    The proof centers equal differences of popular marks and uses product moments
+    and an elementary divisor estimate. Optimal growth remains open.
+classification:
+  arxiv: [math.NT, math.CO]
+  msc2020: [11B30, 05D15]
+sources:
+  - title: "Improved Bounds for Distinct Multiples in Intervals"
+    authors: ["Kaizhe Chen", "Samuel Korsky"]
+    type: paper
+    url: "https://arxiv.org/abs/2607.26450v2"
+    relationship: adapts
+  - title: "Svyable/500 product moments and Hall transfer"
+    type: other
+    url: "https://github.com/Svyable/500/pull/333"
+    relationship: adapts
+  - title: "Problem 709 and discussion of the proposed cube-root exponent"
+    type: other
+    url: "https://www.erdosproblems.com/709"
+    relationship: background
+  - title: "Formal Conjectures, Erdős 709"
+    url: "https://github.com/google-deepmind/formal-conjectures/blob/41fb62036c6ef73383f2ab65df0fb7d22b9bf81e/FormalConjectures/ErdosProblems/709.lean"
+    relationship: background
+automation:
+  methods:
+    - method: agent
+      tool_setup: "OpenAI Codex in ChatGPT, Lean 4.35.0, Mathlib, Python, GitHub Actions"
+      notes: "The user set the research target. Codex developed the centered fourth-moment proof using the cited argument, wrote the Lean and prepared the checks and documentation."
+review:
+  status: self-assessed
+  notes: "Machine checks are described in README.md. No independent human review or registry acceptance claimed."

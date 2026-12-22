@@ -1,0 +1,15 @@
+name = "multiples709"
+version = "1.0.0"
+defaultTargets = ["Solution"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.35.0"
+
+[[lean_lib]]
+name = "Solution"
+roots = ["Core709", "Fiber709", "Lift709", "Patterns709", "Hall709", "Residue709", "Paths709", "Cube709", "Product709", "Sharp709", "Collision709", "Fifth709", "Gcd709", "Divisor709", "Moment709", "TwoFifths709", "Counts709", "Center709", "Aggregate709", "Prune709", "ThirdBand709", "OneThird709", "Solution"]
+
+[[lean_lib]]
+name = "Challenge"
