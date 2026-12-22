@@ -32,7 +32,7 @@ cells allowed by the first two layers. The finite lemmas `triple` and
 `colors` check these restrictions on the nine cells by kernel reduction.
 At size q+2 the surviving injection is a bijection.
 
-## Labelled count (written deduction, q ≥ 5)
+## Labelled count in Lean (q ≥ 5)
 
 The number of unordered maximum subsets on labelled alphabets is
 
@@ -60,5 +60,12 @@ Count by the actual repeated layers to avoid counting choices of deletions.
    0 and 1 gives the other case. The singleton layers choose independently.
 
 Multiplying the last two contributions by q choose 2 gives the formula.
-The first three values are 3,240, 9,126 and 24,822. Only the binary
-enumeration in [Count.lean](Count.lean) is formalized here.
+The first three values are 3,240, 9,126 and 24,822. 
+[Enumerate.lean](Enumerate.lean) proves `Trifference.Ternary.labelled_count`
+for actual finite subsets of labelled words. The layer representation is
+bijective with these subsets. Each layer is occupied by `classify`, so
+the two excess words give a unique weakly increasing pair of layer labels.
+A finite kernel check counts the nine-cell templates by the number of
+allowed singleton cells. It includes 12 internally separating triples
+with no possible outside cell. These contribute zero. The unbounded
+step counts all independent choices on the remaining layers.
