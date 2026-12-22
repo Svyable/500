@@ -266,7 +266,7 @@ theorem count_all (a : W → A) (b : W → B) :
     obtain ⟨c,hc⟩ := h
     exact count hc
   · rename_i h
-    letI : IsEmpty {d : W → Fin 3 // Separates univ a b d} :=
+    let _ : IsEmpty {d : W → Fin 3 // Separates univ a b d} :=
       ⟨fun d => h ⟨d.val,d.property⟩⟩
     exact Fintype.card_eq_zero
 
