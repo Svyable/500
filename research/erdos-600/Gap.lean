@@ -129,11 +129,38 @@ theorem two_step_density {p q n r : Nat} (hn : 0 < n) (hr : 2 ≤ r)
   rw [Nat.mul_add, Nat.mul_left_comm q 2 d] at b
   rw [Nat.mul_add, Nat.mul_left_comm q 2 e] at c
   rw [Nat.mul_left_comm q (n+1) e] at f
+  change q*A (r+1) (n+1) + 2*(q*e) ≤ q*A (r+2) (n+2) at c
   have gain := rounded_pair hn (by omega : 2*(2*p) ≤ q) h
     (show 2*p*n*n + 2*(q*d) ≤ (n+1)*(q*e) by omega)
   rw [Nat.mul_add (2*p) n 2, Nat.add_mul, Nat.mul_add (2*p*n) n 2,
     Nat.mul_add (2*p*2) n 2, Nat.mul_right_comm (2*p) 2 n]
   omega
+
+/-- Preserve density up to the quarter threshold at every even offset.
+This cross-product formulation does not require a density parameter. -/
+theorem even_density {n r : Nat} (hn : 0 < n) (hr : 2 ≤ r) (k : Nat) :
+    min (2*A r n) (n*n) * (n+2*k) * (n+2*k) ≤
+      2*(n*n)*A (r+2*k) (n+2*k) := by
+  let p := min (2*A r n) (n*n)
+  have base : 2*p*n*n ≤ 4*(n*n)*A r n := by
+    calc
+      _ ≤ 2*(2*A r n)*n*n := by
+        exact Nat.mul_le_mul_right n (Nat.mul_le_mul_right n
+          (Nat.mul_le_mul_left 2 (Nat.min_le_left _ _)))
+      _ = (2*2)*(n*n)*A r n := by ac_rfl
+      _ = _ := rfl
+  have iter (j : Nat) :
+      2*p*(n+2*j)*(n+2*j) ≤ 4*(n*n)*A (r+2*j) (n+2*j) := by
+    induction j with
+    | zero => simpa using base
+    | succ j ih =>
+      rw [Nat.mul_succ, ← Nat.add_assoc n, ← Nat.add_assoc r]
+      exact two_step_density (by omega) (by omega)
+        (Nat.mul_le_mul_left 4 (Nat.min_le_right _ _)) ih
+  have res := iter k
+  rw [Nat.mul_assoc 2 p, Nat.mul_assoc 2 (p * (n+2*k)),
+    show 4 = 2*2 from rfl, Nat.mul_assoc 2 2, Nat.mul_assoc 2 (2*(n*n))] at res
+  exact Nat.le_of_mul_le_mul_left res (by decide : 0 < 2)
 
 /-- Least feasible level, offset by one from the minimum book size. -/
 def LeastLevel (p q n r : Nat) : Prop :=
