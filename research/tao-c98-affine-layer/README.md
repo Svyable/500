@@ -17,14 +17,29 @@ lines. Count at most two points per line. A union of L layers has at most
 negative slopes one can first reduce a modulo n; the Lean declaration
 uses a natural slope representative and an arbitrary signed intercept.
 
-The square-root order is attained along a subsequence, on paper. For
-an odd prime p put m=4p and n=m². The non-singular integer map
-(i,j) ↦ (i+mj,(m+1)i+mj) sends [0,p)² into [0,n)² and lands on the
-single affine congruence y≡(m+1)x (mod n). Apply it to the p standard lifts
-(i,i² mod p). These have no real collinear triple: an integer zero
-determinant would be zero modulo p, contrary to the Vandermonde product
-on three distinct inputs. It gives √n/4 points. The lower example is
-not claimed as a Lean declaration.
+## Exact unrolling and sharp order
+
+For any positive integers s,t the entire layer y ≡ tx (mod st) in
+[0,st)² is the affine image of [0,s) × [0,t) under
+(i,j) ↦ (i+s j, t i). Its determinant is −st. The inverse is ordinary
+division with remainder on the first grid coordinate. Thus the two
+geometries have exactly the same attainable cardinalities, including
+both directions and every degenerate rectangle of positive side length.
+Lean declaration: `AffineLayer.rectangle_spectrum_eq_layer`.
+
+For prime p, lift the p points (i,i² mod p) of the classical modular
+parabola, whose nonzero Vandermonde determinant mod p excludes any
+integer collinear triple. The exact unrolling puts p such points in
+one affine layer in the p²-square. For every m≥2, Bertrand's postulate
+gives a prime p with ⌊m/2⌋ < p ≤ m; embed the p-square in the m-square
+before unrolling. This gives at least m/2 points in a **single** affine
+layer of the m²-square. Therefore the earlier square-root order cannot
+be improved uniformly. Lean declarations: `prime_square_layer_lower`
+and `square_layer_lower`. The modular parabola and Bertrand's
+postulate are classical inputs; priority is not claimed for the transport.
+
+Independent arithmetic controls for the transport reproduced 6,084
+points and 5,959,954 triple determinant identities with s,t≤12.
 
 The obstruction arose in a construction audit; literature priority is
 unconfirmed. See also [Cooper–Solymosi, Collinear Points in Permutations](https://personal.math.ubc.ca/~solymosi/sajatcikkek/permutations.pdf)

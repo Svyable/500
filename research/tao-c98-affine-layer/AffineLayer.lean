@@ -1,3 +1,5 @@
+import Mathlib.Algebra.Field.ZMod
+import Mathlib.NumberTheory.Bertrand
 import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Data.Finset.Max
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -251,6 +253,187 @@ theorem affine_layer_diamond (S : Finset Point) (n t a : ℕ) (b : ℤ)
     linear_combination u * hz + p.1 * hc)
   omega
 
+
+/-- Mixed-radix coordinates straighten the entire residue layer. -/
+def unroll (s t : ℤ) (p : Point) : Point := (p.1 + s * p.2, t * p.1)
+
+def InBox (s t : ℤ) (p : Point) : Prop :=
+  0 ≤ p.1 ∧ p.1 < s ∧ 0 ≤ p.2 ∧ p.2 < t
+
+def InLayer (s t : ℤ) (p : Point) : Prop :=
+  InBox (s*t) (s*t) p ∧ (s*t) ∣ p.2 - t*p.1
+
+theorem unroll_injective {s t : ℤ} (hs : 0 < s) (ht : 0 < t) :
+    Function.Injective (unroll s t) := by
+  intro p q h
+  have h₁ := congrArg Prod.fst h
+  have h₂ := congrArg Prod.snd h
+  change p.1 + s*p.2 = q.1 + s*q.2 at h₁
+  change t*p.1 = t*q.1 at h₂
+  have e := mul_left_cancel₀ ht.ne' h₂
+  rw [e] at h₁
+  exact Prod.ext e (mul_left_cancel₀ hs.ne' (add_left_cancel h₁))
+
+theorem unroll_area (s t : ℤ) (p q r : Point) :
+    area (unroll s t p) (unroll s t q) (unroll s t r) = -(s*t) * area p q r := by
+  unfold area unroll
+  dsimp
+  ring
+
+theorem unroll_mem {s t : ℤ} (hs : 0 < s) (ht : 0 < t) (p : Point)
+    (hp : InBox s t p) : InLayer s t (unroll s t p) := by
+  obtain ⟨hx₀,hx₁,hy₀,hy₁⟩ := hp
+  refine ⟨⟨?_, ?_, ?_, ?_⟩, ⟨-p.2, ?_⟩⟩
+  · change 0 ≤ p.1+s*p.2
+    exact add_nonneg hx₀ (mul_nonneg hs.le hy₀)
+  · change p.1+s*p.2 < s*t
+    have hy := mul_le_mul_of_nonneg_left (show p.2 ≤ t-1 by omega) hs.le
+    nlinarith
+  · exact mul_nonneg ht.le hx₀
+  · simpa [unroll, mul_comm t s] using mul_lt_mul_of_pos_left hx₁ ht
+  · change t*p.1-t*(p.1+s*p.2)=s*t*(-p.2)
+    ring
+
+theorem unroll_surjective_on {s t : ℤ} (hs : 0 < s) (ht : 0 < t) (p : Point)
+    (hp : InLayer s t p) : ∃ q : Point, InBox s t q ∧ unroll s t q = p := by
+  obtain ⟨⟨hx₀,hx₁,hy₀,hy₁⟩,k,hk⟩ := hp
+  let i := p.1+s*k
+  let j := -k
+  have hi : t*i=p.2 := by dsimp [i]; linear_combination -hk
+  have hj : i+s*j=p.1 := by dsimp [i,j]; ring
+  have hi₀ : 0 ≤ i := by
+    by_contra h
+    have hl := mul_lt_mul_of_pos_left (show i < 0 by omega) ht
+    linarith
+  have hi₁ : i < s := by
+    by_contra h
+    have hl := mul_le_mul_of_nonneg_left (show s ≤ i by omega) ht.le
+    nlinarith
+  have hj₀ : 0 ≤ j := by
+    by_contra h
+    have hl := mul_le_mul_of_nonneg_left (show j ≤ -1 by omega) hs.le
+    linarith
+  have hj₁ : j < t := by
+    by_contra h
+    have hl := mul_le_mul_of_nonneg_left (show t ≤ j by omega) hs.le
+    linarith
+  exact ⟨(i,j), ⟨hi₀,hi₁,hj₀,hj₁⟩, Prod.ext hj hi⟩
+
+theorem unroll_general_position_iff {s t : ℤ} (hs : 0 < s) (ht : 0 < t)
+    (S : Finset Point) : GeneralPosition (S.image (unroll s t)) ↔ GeneralPosition S := by
+  constructor
+  · intro h p hp q hq r hr hpq hpr hqr hbad
+    have inj := unroll_injective hs ht
+    apply h (unroll s t p) (Finset.mem_image_of_mem _ hp)
+      (unroll s t q) (Finset.mem_image_of_mem _ hq)
+      (unroll s t r) (Finset.mem_image_of_mem _ hr)
+      (fun e => hpq (inj e)) (fun e => hpr (inj e)) (fun e => hqr (inj e))
+    rw [unroll_area, hbad, mul_zero]
+  · intro h x hx y hy z hz hxy hxz hyz hbad
+    obtain ⟨p,hp,rfl⟩ := Finset.mem_image.mp hx
+    obtain ⟨q,hq,rfl⟩ := Finset.mem_image.mp hy
+    obtain ⟨r,hr,rfl⟩ := Finset.mem_image.mp hz
+    apply h p hp q hq r hr (fun e => hxy (congrArg _ e))
+      (fun e => hxz (congrArg _ e)) (fun e => hyz (congrArg _ e))
+    rw [unroll_area] at hbad
+    exact (mul_eq_zero.mp hbad).resolve_left (neg_ne_zero.mpr (mul_ne_zero hs.ne' ht.ne'))
+
+/-- Every feasible cardinality agrees, not merely the extremal cardinality. -/
+theorem rectangle_spectrum_eq_layer (s t : ℤ) (hs : 0 < s) (ht : 0 < t) (N : ℕ) :
+    (∃ S : Finset Point, (∀ p ∈ S, InBox s t p) ∧ GeneralPosition S ∧ S.card = N) ↔
+    (∃ T : Finset Point, (∀ p ∈ T, InLayer s t p) ∧ GeneralPosition T ∧ T.card = N) := by
+  classical
+  constructor
+  · rintro ⟨S,hbox,hg,hcard⟩
+    refine ⟨S.image (unroll s t), ?_, (unroll_general_position_iff hs ht S).2 hg, ?_⟩
+    · intro p hp
+      obtain ⟨q,hq,rfl⟩ := Finset.mem_image.mp hp
+      exact unroll_mem hs ht q (hbox q hq)
+    · rw [Finset.card_image_of_injective _ (unroll_injective hs ht), hcard]
+  · rintro ⟨T,hbox,hg,hcard⟩
+    let U := (Finset.Ico 0 s) ×ˢ (Finset.Ico 0 t)
+    let S := U.filter (fun p => unroll s t p ∈ T)
+    have hU : ∀ p : Point, p ∈ U ↔ InBox s t p := by
+      intro p
+      simp [U, InBox, Finset.mem_product, Finset.mem_Ico, and_assoc]
+    have hEq : S.image (unroll s t) = T := by
+      ext p
+      constructor
+      · intro hp
+        obtain ⟨q,hq,rfl⟩ := Finset.mem_image.mp hp
+        exact (Finset.mem_filter.mp hq).2
+      · intro hp
+        obtain ⟨q,hq,hqp⟩ := unroll_surjective_on hs ht p (hbox p hp)
+        exact Finset.mem_image.mpr ⟨q,Finset.mem_filter.mpr ⟨(hU q).2 hq, by simpa only [hqp] using hp⟩,hqp⟩
+    refine ⟨S,fun p hp => (hU p).1 (Finset.mem_filter.mp hp).1,
+      (unroll_general_position_iff hs ht S).1 (hEq.symm ▸ hg), ?_⟩
+    rw [← Finset.card_image_of_injective _ (unroll_injective hs ht), hEq, hcard]
+
+
+def liftParabola (p : ℕ) (x : ZMod p) : Point :=
+  ((x.val : ℤ), ((x^2).val : ℤ))
+
+/-- The classical modular parabola, on a prime by prime integer grid. -/
+theorem prime_box_lower (p : ℕ) (hp : Nat.Prime p) :
+    ∃ T : Finset Point, (∀ x ∈ T, InBox (p : ℤ) (p : ℤ) x) ∧
+      GeneralPosition T ∧ T.card = p := by
+  classical
+  letI : Fact p.Prime := ⟨hp⟩
+  letI : NeZero p := ⟨hp.ne_zero⟩
+  let S := (Finset.univ : Finset (ZMod p)).image (liftParabola p)
+  refine ⟨S, ?_, ?_, ?_⟩
+  · intro x hx
+    obtain ⟨a,_,rfl⟩ := Finset.mem_image.mp hx
+    refine ⟨by exact_mod_cast Nat.zero_le a.val, ?_, by exact_mod_cast Nat.zero_le (a^2).val, ?_⟩
+    · exact_mod_cast ZMod.val_lt a
+    · exact_mod_cast ZMod.val_lt (a^2)
+  · intro x hx y hy z hz hxy hxz hyz hbad
+    obtain ⟨a,_,rfl⟩ := Finset.mem_image.mp hx
+    obtain ⟨b,_,rfl⟩ := Finset.mem_image.mp hy
+    obtain ⟨c,_,rfl⟩ := Finset.mem_image.mp hz
+    have hab : a ≠ b := fun e => hxy (congrArg _ e)
+    have hac : a ≠ c := fun e => hxz (congrArg _ e)
+    have hbc : b ≠ c := fun e => hyz (congrArg _ e)
+    have H := congrArg (fun z : ℤ => (z : ZMod p)) hbad
+    simp only [area, liftParabola, Int.cast_sub, Int.cast_mul, Int.cast_natCast,
+      ZMod.natCast_zmod_val, Int.cast_zero] at H
+    have H' : (b-a)*(c-a)*(c-b) = 0 := by linear_combination H
+    exact (mul_ne_zero (mul_ne_zero (sub_ne_zero.mpr hab.symm)
+      (sub_ne_zero.mpr hac.symm)) (sub_ne_zero.mpr hbc.symm)) H'
+  · unfold S
+    rw [Finset.card_image_of_injective]
+    · exact (Finset.card_univ).trans (ZMod.card p)
+    · intro a b e
+      apply ZMod.val_injective p
+      have he : (a.val : ℤ) = (b.val : ℤ) := congrArg Prod.fst e
+      exact_mod_cast he
+
+
+/-- Explicit attainment of at least √n/2 in one affine layer for every
+square n=m² with m≥2, not just along a subsequence. -/
+theorem square_layer_lower (m : ℕ) (hm : 2 ≤ m) :
+    ∃ T : Finset Point, (∀ x ∈ T, InLayer (m : ℤ) (m : ℤ) x) ∧
+      GeneralPosition T ∧ m ≤ 2*T.card := by
+  obtain ⟨p,hpprime,hpl,hpu⟩ :=
+    Nat.exists_prime_lt_and_le_two_mul (m/2) (by omega)
+  have hpm : p ≤ m := by omega
+  obtain ⟨S,hS,hg,hcard⟩ := prime_box_lower p hpprime
+  have hb : ∀ x ∈ S, InBox (m : ℤ) (m : ℤ) x := by
+    intro x hx
+    obtain ⟨hx₀,hx₁,hy₀,hy₁⟩ := hS x hx
+    have hp' : (p : ℤ) ≤ (m : ℤ) := by exact_mod_cast hpm
+    exact ⟨hx₀,hx₁.trans_le hp',hy₀,hy₁.trans_le hp'⟩
+  have hm' : (0 : ℤ) < (m : ℤ) := by omega
+  obtain ⟨T,hT,hTg,hTp⟩ :=
+    (rectangle_spectrum_eq_layer (m : ℤ) m hm' hm' p).1 ⟨S,hb,hg,hcard⟩
+  exact ⟨T,hT,hTg,by omega⟩
+
+theorem prime_square_layer_lower (p : ℕ) (hp : Nat.Prime p) :
+    ∃ T : Finset Point, (∀ x ∈ T, InLayer (p : ℤ) (p : ℤ) x) ∧
+      GeneralPosition T ∧ T.card = p :=
+  (rectangle_spectrum_eq_layer (p : ℤ) p (by exact_mod_cast hp.pos)
+    (by exact_mod_cast hp.pos) p).1 (prime_box_lower p hp)
+
 end AffineLayer
 
 #print axioms AffineLayer.short_direction
@@ -262,3 +445,9 @@ end AffineLayer
 #print axioms AffineLayer.diamond_coords
 #print axioms AffineLayer.diamond_direction
 #print axioms AffineLayer.affine_layer_diamond
+
+#print axioms AffineLayer.rectangle_spectrum_eq_layer
+#print axioms AffineLayer.prime_square_layer_lower
+
+#print axioms AffineLayer.prime_box_lower
+#print axioms AffineLayer.square_layer_lower
