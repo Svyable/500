@@ -120,3 +120,16 @@ violates the packet inequality; `o3=140` saturates it.
 `-O`). Residual wall exact: formalizing packet enumeration in Lean
 (the averaging interface), and layer coupling for the remaining
 202 — packet spine alone does not close e(16,5).
+
+## Palomar package (22 Dec 2026, not submitted)
+
+`package/` is the Palomar-ready standalone package for
+`KleitmanE165Cert.e16_5`: `Challenge.lean` (verbatim definitions/statement,
+comparator `sorry`), generated `Solution.lean` (concatenation of the
+certified modules, checked by `package/gen_solution.py --check`),
+`formalization.yaml`, `comparator.json`, `verify.sh`. Label unchanged:
+candidate-novel maximality, construction classical Chi–Wang `P`, priority
+not established (specialist/OEIS owed). Duplicate re-scan 22 Dec 2026 found
+no Palomar entry for `e(16,5)=65116` (nearest: PALOMAR-2026-12-20-000087,
+the distinct `s=4` general-`k` result); method in `package/README.md`.
+Submission is Sven's click.

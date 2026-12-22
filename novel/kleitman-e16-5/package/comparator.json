@@ -1,0 +1,7 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": ["KleitmanE165Cert.e16_5"],
+  "definition_names": ["KleitmanE165Cert.Disj", "KleitmanE165Cert.No5"],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+}
