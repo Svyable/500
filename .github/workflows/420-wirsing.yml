@@ -1,0 +1,30 @@
+name: Wirsing cubic local estimates
+on:
+  push:
+    paths:
+      - 'novel/420-wirsing/**'
+      - '.github/workflows/420-wirsing.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      LEAN_NUM_THREADS: 2
+    defaults:
+      run:
+        working-directory: novel/420-wirsing
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: lake exe cache get
+      - run: bash audit.sh
+      - run: |
+          for mod in TaylorShadow ThreePlusOneSplice HankelCube IntervalCover QuadraticResultant MixedResultant CubicDiscriminantFold; do
+            lake env leanchecker "$mod"
+          done
