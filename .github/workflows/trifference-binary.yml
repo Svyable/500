@@ -54,11 +54,21 @@ jobs:
           git clone --depth 1 --branch v4.36.0 https://github.com/leanprover-community/mathlib4.git /tmp/ml
           test "$(cat lean-toolchain)" = "$(cat /tmp/ml/lean-toolchain)"
           cd /tmp/ml
-          git rev-parse HEAD
+          test "$(git rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
           lake exe cache get Mathlib.Data.Fintype.Powerset Mathlib.Data.Fintype.BigOperators Mathlib.Data.Fintype.EquivFin Mathlib.Data.Fintype.Prod Mathlib.Data.Fintype.Sum
           lake env printenv LEAN_PATH > /tmp/ml-path
           cd -
           export LEAN_PATH=".:$(cat /tmp/ml-path)"
           lean -DwarningAsError=true -o Binary.olean Binary.lean
           lean -DwarningAsError=true -o Count.olean Count.lean | tee count.log
+          grep -Fx "'Trifference.Binary.exact_count' depends on axioms: [propext, Classical.choice, Quot.sound]" count.log
           leanchecker Count
+          cat > WrongCount.lean <<'EOF'
+          import Count
+          open Trifference.Binary
+          example : total 2 2 = 16 := by
+            rw [exact_count 2 2 (by decide) (by decide)]
+            decide
+          EOF
+          if lean WrongCount.lean > wrong.log 2>&1; then exit 1; fi
+          grep -F 'evaluated that the proposition' wrong.log || grep -F 'is false' wrong.log
