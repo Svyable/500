@@ -1,0 +1,52 @@
+version: "v0.4"
+project:
+  name: "Eight-edge paths force a hexagon below order 98"
+  description: "A nonempty cubic bipartite graph of order below 98 without 4-, 8- or 16-cycles has a 6-cycle."
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  license: "Apache-2.0"
+classification:
+  arxiv: ["math.CO"]
+  msc2020: ["05C38", "05C35"]
+sources:
+  - title: "Eight-edge paths force a hexagon below order 98"
+    id: "https://github.com/Svyable/500/tree/research/erdos-64-order/research/erdos-64/palomar"
+    type: "other"
+    relationship: "formalizes"
+    note: "Project argument using the first or last edge shared by every path in a fiber."
+  - title: "A 60-Vertex Lower Bound for Cubic Bipartite Counterexamples to the Erdős-Gyárfás Conjecture"
+    id: "https://arxiv.org/abs/2608.02675"
+    type: "paper"
+    relationship: "background"
+    note: "Tranquilli uses the Moore bound for the hexagon reduction below order 62."
+related_formalizations:
+  - id: "https://github.com/Svyable/500/pull/324"
+    relationship: "builds-on"
+    note: "Earlier independent matching obstruction and formal path pruning in the same project."
+status:
+  scope: "All positive side sizes n with 2n below 98. No conclusion excluding graphs containing hexagons."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+automation:
+  methods:
+    - method: "agent"
+      models: ["ChatGPT"]
+      framework: "Maintainer-directed research and Lean development"
+      tool_setup: "Codex and Lean 4 with Init"
+      prompting_notes: "Derive and verify a structural order bound for the cubic bipartite case."
+  notes: "AI proposed the proof, formalized it, ran checks and prepared the package under maintainer direction."
+fidelity:
+  divergences: "The graph includes arbitrary local numberings of neighbors and exits. The proof is independent of the choices. Only the hexagon reduction is compared."
+review:
+  status: "self-assessed"
+  reviewers: ["none"]
+  notes: "No independent human review or priority certification."
+alignment:
+  namespace: "Eight"
+  statements:
+    - source: "Eight-edge paths force a hexagon below order 98"
+      lean: "Eight.hexagon"
+      module: "Challenge"
+      status: "proved"
+      note: "Strict order threshold, with simple cycles defined by distinct vertices."
