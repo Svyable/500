@@ -1,4 +1,69 @@
-# Erdős–Gyárfás · A one-third obstruction for three matchings
+# Erdős–Gyárfás · Simultaneous matching obstruction
+
+**Lean theorem.** Fix any one perfect matching in a cubic bipartite graph
+presented by three disjoint perfect matchings. Label the columns by their
+partners in that reference matching. If there is no simple cycle of length
+4, 8 or 16, then **at least one third of the labels fail to commute in
+every completion of that reference matching**. The exceptional set can
+be chosen once for all completions. The reference matching itself is
+arbitrary and the exceptional set can depend on it.
+
+**Separate computer-assisted result.** [Two searches through 90 vertices](order/README.md)
+give a lower bound of **92** for a cubic bipartite counterexample.
+Lean proves the simple-path pruning implication. The order bound uses
+external C++ enumeration and a written coverage argument. The two results
+are independent. Neither resolves unrestricted Erdős #64.
+
+## The simultaneous bound
+
+Delete the reference matching and write D for the directed relation of
+remaining edges on labels. Row x points to ax and bx. Call x active if
+these two successors have a common successor. This is a directed diamond.
+Write g for its indicator, and h for the corresponding indicator after
+reversing all arrows. If a completion commutes at x then x is active,
+since abx = bax. Activity ignores which outgoing edge got which color.
+
+For each arc x → y charge (1−g(x))(2−g(y)−h(y)). Sum these charges over
+all arcs to obtain P. Write U for the union of the commuting sets over
+all completions. [Union.lean](Union.lean) proves
+
+**6 |U| + P ≤ 4n**, equivalently **6 (n−|U|) ≥ 2n + P**.
+
+In fact the same bound holds with all active labels replacing U.
+In Lean, Hex.unionBound handles activity, Hex.simultaneous folds in
+all colorings, and Hex.everyMatching transports the result to the
+original relation for any reference matching. Its input includes a
+presentation. The edge-coloring theorem is outside its scope.
+
+### Proof
+
+1. A diamond has a unique tip, since two tips give a square. Reversing
+   it pairs active labels with reverse-active labels. Hence ∑g = ∑h.
+2. At x with successors r,y consider the four indicators g(r), g(y),
+   h(r), h(y). If g(x)=1, at most two can hold. Indeed, two forward
+   and one backward give four diamonds forming the hexagon patch below.
+   The proof in Hex.rim checks boundary identifications using degrees
+   and squares, without consistency of colors. Two backward and one
+   forward give the same patch in reverse at the tip of x.
+3. Thus twice g(x) plus those four indicators is at most four. At an
+   inactive x the two outgoing charges exactly fill the gap. Sum and
+   use indegree two. This gives 6∑g + P ≤ 4n.
+
+### Why the quantifier change matters
+
+Here is a written example. Index each part by (j,t) in Z/3 × Z/5.
+Alongside the identity use the two edges from (j,t) to
+(j+1, εⱼt+s) for s = 0,1, where ε₀ = ε₁ = 1 and ε₂ = −1.
+Each consecutive layer pair forms one alternating 10-cycle. Every
+completion therefore chooses a constant bit sⱼ per layer for the first
+color, with the opposite bit for the second. Commutation in layer j
+requires equal bits at j and j+1 when εⱼ₊₁ = 1, opposite bits otherwise.
+Each constraint can hold separately. All three cannot hold together.
+Every single completion passes the old one-third test, yet U is the
+whole set, violating the simultaneous bound. This example concerns
+the strength of the obstruction, not sharpness of its constant.
+
+## Original one-presentation bound
 
 Let the two parts be disjoint copies of a set of n labels. Connect each left
 label x to the right labels x, a(x), b(x), where a and b are permutations
@@ -17,7 +82,7 @@ The Lean input is the permutation presentation with explicit inverses.
 Obtaining a decomposition from an abstract cubic bipartite graph and
 transport to Mathlib SimpleGraph are outside this formalization.
 
-## Short proof
+### Short proof
 
 One good label x closes the hexagon with successive vertices
 Lx, R(ax), L(ax), R(abx), L(bx), R(bx). Composition is read right to left.
@@ -72,14 +137,14 @@ of the density threshold.
 
 Run `bash check.sh` with the bin directory of the pinned Lean release on
 PATH. The script builds warning-fatal, checks transitive axioms, replays
-all three modules and checks the exported declarations with leanchecker-paranoid
+all five modules and checks the exported declarations with leanchecker-paranoid
 and lean4lean. The cycle predicate uses distinct lists on each side and
 checks every edge including closure. Hit permits starting on either side.
 
 This is a structural restriction for [Erdős #64](https://www.erdosproblems.com/64).
-It does not raise the [70-vertex computational bound](https://zenodo.org/records/21981786)
-or settle unrestricted graphs. A candidate with few commuting labels still
-escapes. Related work includes [Tranquilli's configuration search](https://arxiv.org/abs/2608.02675),
+The Lean theorems concern matching presentations and path rejection.
+The finite order result has a separate verification record.
+Related work includes [Tranquilli's configuration search](https://arxiv.org/abs/2608.02675),
 [Ghaffari and Mostaghim’s dihedral Cayley graph theorem 2.2](https://www.academia.edu/79233552/),
 and [power-of-two cycles in abelian lifts of cycle replacements](https://hexagonmath.org/pdf/2612.04340v1).
 No priority or prize claim. Developed with AI assistance.
