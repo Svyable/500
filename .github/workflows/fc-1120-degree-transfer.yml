@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: Svyable/formal-conjectures
-          ref: 06e455caf5d122a4dd463861c37141eb19ed54f4
+          ref: 6de3acf04611a4eb0e009b5103a921ae7ac687a2
           persist-credentials: false
       - uses: leanprover/lean-action@50fcf42d2e460296f1a34b402e990d1b24f8b596
         with:
@@ -25,7 +25,7 @@ jobs:
       - name: Build exact FC module and audit both added declarations
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "06e455caf5d122a4dd463861c37141eb19ed54f4"
+          test "$(git rev-parse HEAD)" = "6de3acf04611a4eb0e009b5103a921ae7ac687a2"
           lake --wfail build 'FormalConjectures.ErdosProblems.«1120»'
           cat > DegreeTransferAudit.lean <<'LEAN'
           import FormalConjectures.ErdosProblems.«1120»
@@ -34,5 +34,5 @@ jobs:
           LEAN
           lake env lean -DwarningAsError=true DegreeTransferAudit.lean | tee audit.log
           for decl in L_pow W_le_of_dvd; do
-            grep -E "^'Erdos1120[.]$decl' (does not depend on any axioms|depends on axioms: [\[](propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*[]])$" audit.log
+            grep -E "^'Erdos1120[.]$decl' (does not depend on any axioms|depends on axioms: \\[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\\])$" audit.log
           done
