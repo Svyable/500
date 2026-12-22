@@ -1,0 +1,9 @@
+name = "wirsing"
+defaultTargets = ["Wirsing"]
+[[lean_lib]]
+name = "Wirsing"
+roots = ["Wirsing", "HankelCube", "TaylorShadow", "ThreePlusOneSplice", "IntervalCover", "QuadraticResultant", "CubicDiscriminantFold", "MixedResultant"]
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.35.0"
