@@ -1,0 +1,56 @@
+name: Verify rectangular four-color maximum
+on:
+  push:
+    branches: [research/atlas378-rectangular]
+    paths:
+      - 'novel/378-trifference/two-block/**'
+      - '.github/workflows/verify-rectangular.yml'
+  pull_request:
+    paths:
+      - 'novel/378-trifference/two-block/**'
+      - '.github/workflows/verify-rectangular.yml'
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: 56a005855ea17e0b0958f73ec801ae140b0a1679
+          path: mathlib-pinned
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: mathlib-pinned
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: false
+      - name: Elaborate and audit the named theorems
+        run: |
+          set -euo pipefail
+          cd mathlib-pinned
+          cp ../novel/378-trifference/two-block/{TwoBlock,Density,Ternary,Four,Rectangular,Strip}.lean .
+          if grep -En '\b(sorry|sorryAx|admit|native_decide)\b|^[[:space:]]*axiom[[:space:]]' TwoBlock.lean Density.lean Ternary.lean Four.lean Rectangular.lean Strip.lean; then exit 1; fi
+          lake exe cache get Mathlib.Data.Fintype.Card Mathlib.Data.Fintype.Prod Mathlib.Data.Fintype.Sum Mathlib.Data.Fintype.Option Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Algebra.BigOperators.Ring.Finset
+          for name in TwoBlock Density Ternary Four Rectangular Strip; do
+            lake env lean -DwarningAsError=true -o ".lake/build/lib/lean/$name.olean" "$name.lean" | tee "$name.log"
+          done
+          lake env bash -c 'cd .lake/build/lib/lean && leanchecker Rectangular && leanchecker Strip'
+          cat Rectangular.log Strip.log > audit.log
+          for name in rectangular long_side Wide.exact_wide; do
+            grep -F "'Trifference.ThreeBlock.$name' depends on axioms:" audit.log
+          done
+          if grep 'depends on axioms:' audit.log | grep -Ev 'depends on axioms: \[((propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*)?\]$'; then exit 1; fi
+          echo 'import Four' > Bad.lean
+          echo 'open Trifference.ThreeBlock' >> Bad.lean
+          echo 'example : opposite 2 ≠ 2 := by decide' >> Bad.lean
+          if lake env lean Bad.lean > bad.log 2>&1; then exit 1; fi
+          grep 'is false' bad.log
