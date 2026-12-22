@@ -106,163 +106,6 @@ theorem variance {k : ℕ} (n : Fintype.card ι = k*k) (f : ι → ℝ) (b : ℝ
   ring
 end Piles
 
-/- Packing -/
-open Finset
-namespace Piles
-variable {ι : Type} [Fintype ι] {k : ℕ}
-
-theorem shift {R : ι → ι → Prop} {w : ι → ℝ} {b t : ℝ}
-    (cap : ∀ s, Chain R s → ∑ i ∈ s, w i ≤ k*b)
-    (ht : 0 ≤ t) (ex : ∀ u : Finset ι, u.card = k+1 → k*b < ∑ i ∈ u, w i)
-    (he : (k:ℝ)*(∑ i, (w i-b)^2) ≤ t^2)
-    (s : Finset ι) (hs : Chain R s) : ∑ i ∈ s, (w i-b+t) ≤ k*t := by
-  have bound (u : Finset ι) (hu : u.card ≤ k) :
-      |∑ i ∈ u, (w i-b)| ≤ t := by
-    have h := cauchy (fun i => w i-b) u
-    have hc : (u.card : ℝ) ≤ k := by exact_mod_cast hu
-    have h' := h.trans ((mul_le_mul_of_nonneg_right hc (by positivity)).trans he)
-    exact le_of_sq_le_sq (by simpa [sq_abs] using h') ht
-  rcases lt_trichotomy s.card k with h | h | h
-  · have hl : (s.card : ℝ)+1 ≤ k := by exact_mod_cast h
-    have hh := (abs_le.mp (bound s (by omega))).2
-    rw [sum_add_distrib, sum_const, nsmul_eq_mul]
-    nlinarith
-  · rw [sum_add_distrib, sum_sub_distrib, sum_const, sum_const, h, nsmul_eq_mul, nsmul_eq_mul]
-    linarith [cap s hs]
-  · obtain ⟨u,hu,hm⟩ := exists_subset_card_eq (show k+1 ≤ s.card by omega)
-    exact ((ex u hm).not_ge (cap u (hs.sub hu))).elim
-
-theorem exclude_long (hk : 0 < k) (n : Fintype.card ι = k*k)
-    (w : ι → ℝ) (b t : ℝ) (ht : 0 ≤ t) (htb : t < b)
-    (he : (k:ℝ)*(∑ i, (w i-b)^2) = t^2)
-    (bad : 4*(k:ℝ)*(k*(k*b)-∑ i, w i)^2 < ∑ i, (w i-b)^2)
-    (u : Finset ι) (hm : u.card = k+1) : k*b < ∑ i ∈ u, w i := by
-  classical
-  let E := ∑ i, (w i-b)^2
-  let δ := k*(k*b)-∑ i, w i
-  let g (i : ι) : ℝ := (if i ∈ u then (k:ℝ) else 0)-1
-  have hg : (∑ i, g i^2) = (k:ℝ)^3-2*k := by
-    have eq (i : ι) : g i^2 = (if i ∈ u then (k:ℝ)^2-2*k else 0)+1 := by
-      unfold g; split <;> ring
-    simp_rw [eq,sum_add_distrib,← sum_filter]
-    simp [hm,n]
-    ring
-  have hf : (∑ i, g i*(w i-b)) = k*((∑ i ∈ u, w i)-(k+1:ℝ)*b)+δ := by
-    simp only [g,sub_mul,ite_mul,zero_mul,one_mul,sum_sub_distrib,← sum_filter,
-      filter_mem_eq_inter,univ_inter,← mul_sum,sum_const,nsmul_eq_mul,card_univ,n,hm,
-      Nat.cast_add,Nat.cast_one,Nat.cast_mul,δ]
-    ring
-  have hc := sum_mul_sq_le_sq_mul_sq univ g (fun i => w i-b)
-  rw [hg,hf] at hc
-  change 4*(k:ℝ)*δ^2 < E at bad
-  change (k:ℝ)*E = t^2 at he
-  have kp : (1:ℝ) ≤ k := by exact_mod_cast hk
-  have h1 := mul_lt_mul_of_pos_left bad (show (0:ℝ) < k by positivity)
-  have hd : 2*k*δ < t := by nlinarith
-  have ht' : δ ≤ t := by
-    by_cases h : 0 ≤ δ
-    · nlinarith
-    · linarith
-  by_contra! h
-  have h2 : (k*t-δ)^2 ≤ (k*((∑ i ∈ u, w i)-(k+1:ℝ)*b)+δ)^2 := by
-    rw [← neg_sq (k*((∑ i ∈ u, w i)-(k+1:ℝ)*b)+δ)]
-    apply pow_le_pow_left₀
-    · nlinarith
-    · nlinarith
-  have hh := h2.trans hc
-  change _ ≤ _ * E at hh
-  nlinarith [congrArg (fun z : ℝ => (k:ℝ)^2*z) he, sq_nonneg (t-2*k*δ)]
-
-theorem order_stability (hk : 0 < k) {R T : ι → ι → Prop} (o : OrderData R) (p : OrderData T)
-    (cover : ∀ i j, i ≠ j → R i j ∨ R j i ∨ T i j ∨ T j i)
-    (n : Fintype.card ι = k*k) (w : ι → ℝ) (b : ℝ) (hw : ∀ i, 0 ≤ w i) (hb : 0 ≤ b)
-    (a : ∀ s, Chain R s → ∑ i ∈ s, w i ≤ k*b)
-    (c : ∀ s, Chain T s → ∑ i ∈ s, w i ≤ k*b) :
-    ∑ i, (w i-b)^2 ≤ 4*(k:ℝ)*(k*(k*b)-∑ i, w i)^2 := by
-  classical
-  let E := ∑ i, (w i-b)^2
-  let δ := k*(k*b)-∑ i, w i
-  let t := Real.sqrt ((k:ℝ)*E)
-  have hE : 0 ≤ E := by unfold E; positivity
-  have ht : 0 ≤ t := Real.sqrt_nonneg _
-  have ht2 : t^2 = (k:ℝ)*E := Real.sq_sqrt (by positivity)
-  by_contra! bad
-  have est : E ≤ 2*t*δ := by
-    by_cases h : t < b
-    · let f := fun i => w i-b+t
-      have hf (i) : 0 ≤ f i := by
-        have hi : (w i-b)^2 ≤ E := single_le_sum (fun j _ => sq_nonneg (w j-b)) (mem_univ i)
-        have hh : (w i-b)^2 ≤ t^2 := by nlinarith [(show (1:ℝ) ≤ k by exact_mod_cast hk)]
-        unfold f
-        nlinarith
-      have ex := exclude_long hk n w b t ht h ht2.symm bad
-      have ha := area o p cover f (k*t) hf (by positivity)
-        (shift a ht ex ht2.ge) (shift c ht ex ht2.ge)
-      have hv := variance n f t
-      have heq : ∑ i, (f i-t)^2 = E := by simp [f, E]
-      rw [heq, show ∑ i, f i = (∑ i, w i) - k*(k:ℝ)*b + k*(k:ℝ)*t by
-        simp [f, sum_add_distrib, sum_sub_distrib, n]] at hv
-      unfold δ
-      nlinarith
-    · have ha := area o p cover w (k*b) hw (by positivity) a c
-      have he : E ≤ 2*b*δ := by unfold E δ; nlinarith [variance n w b]
-      by_cases hd : 0 ≤ δ
-      · exact he.trans (mul_le_mul_of_nonneg_right (by linarith) hd)
-      · have hz : b = 0 := by nlinarith
-        have hz' : E = 0 := by nlinarith
-        have : t = 0 := by simp [t, hz']
-        simp [this, hz']
-  apply bad.not_ge
-  change E ≤ 4*(k:ℝ)*δ^2
-  rcases hE.eq_or_lt with h | h
-  · rw [← h]; positivity
-  have hsq := pow_le_pow_left₀ hE est 2
-  apply le_of_mul_le_mul_left _ h
-  nlinarith [congrArg (fun z : ℝ => 4*z*δ^2) ht2]
-
-def sep (w x : ι → ℝ) (i j : ι) := x i+w i ≤ x j
-
-omit [Fintype ι] in
-theorem coord {w x : ι → ℝ} (hw : ∀ i, 0 < w i) (hx : ∀ i, 0 ≤ x i) :
-    OrderData (sep w x) ∧ ∀ s, Chain (sep w x) s → ∀ D : ℝ,
-      (∀ i ∈ s, x i+w i ≤ D) → 0 ≤ D → ∑ i ∈ s, w i ≤ D := by
-  classical
-  constructor
-  · constructor
-    · intro i; unfold sep; linarith [hw i]
-    · intro i j l h g; unfold sep at *; linarith [hw j]
-  intro s
-  induction s using Finset.strongInductionOn with
-  | _ s ih =>
-    intro hs D hd hD
-    rcases s.eq_empty_or_nonempty with h | h
-    · simpa [h]
-    obtain ⟨i,hi,hm⟩ := exists_max_image s x h
-    have hb : ∀ j ∈ s.erase i, x j+w j ≤ x i := by
-      intro j hj
-      obtain ⟨ne,hj'⟩ := mem_erase.mp hj
-      rcases hs j hj' i hi ne with g | g
-      · exact g
-      · unfold sep at g; linarith [hw i,hm j hj']
-    have hh := ih _ (erase_ssubset hi) (hs.sub (erase_subset _ _)) (x i) hb (hx i)
-    rw [← add_sum_erase s w hi]
-    linarith [hd i hi]
-
-theorem square_packing_stability (hk : 0 < k) (n : Fintype.card ι = k*k)
-    (w x y : ι → ℝ) (D : ℝ) (hd : 0 ≤ D) (hw : ∀ i, 0 < w i)
-    (hx : ∀ i, 0 ≤ x i ∧ x i+w i ≤ D) (hy : ∀ i, 0 ≤ y i ∧ y i+w i ≤ D)
-    (dis : ∀ i j, i ≠ j → x i+w i ≤ x j ∨ x j+w j ≤ x i ∨
-      y i+w i ≤ y j ∨ y j+w j ≤ y i) :
-    ∑ i, (w i-D/k)^2 ≤ 4*(k:ℝ)*(k*D-∑ i, w i)^2 := by
-  obtain ⟨o,h⟩ := coord hw (fun i => (hx i).1)
-  obtain ⟨p,g⟩ := coord hw (fun i => (hy i).1)
-  have he : (k:ℝ)*(D/k) = D := mul_div_cancel₀ _ (by positivity)
-  have hh := order_stability hk o p dis n w (D/k) (fun i => (hw i).le) (by positivity)
-    (fun s hs => he.symm ▸ h s hs D (fun i _ => (hx i).2) hd)
-    (fun s hs => he.symm ▸ g s hs D (fun i _ => (hy i).2) hd)
-  rwa [he] at hh
-end Piles
-
 /- Rank -/
 open Finset
 namespace Piles
@@ -397,13 +240,6 @@ theorem cap (k Q t : Int) (hk : 0 < k) (ht : 0 ≤ t) (hu : t < k)
     have := Int.mul_self_le_mul_self hs (show s ≤ t by omega)
     omega
 
-theorem remainder (k Q t r : Int) (hk : 0 < k) (ht : 0 ≤ t) (hu : t < k)
-    (a b : List Int) (ha : ∀ x ∈ a, 0 ≤ x ∧ x ≤ k) (hb : ∀ x ∈ b, 0 ≤ x ∧ x ≤ k)
-    (ca : a.sum ≤ Q*k+t) (cb : b.sum ≤ Q*k+t)
-    (cover : 2*(Q*k*k+r) ≤ squares a + squares b) : r ≤ t*t := by
-  have := cap k Q t hk ht hu a ha ca
-  have := cap k Q t hk ht hu b hb cb
-  omega
 end CoinSquare
 
 open Finset
@@ -829,3 +665,242 @@ theorem game (k r : ℕ) (B : ℤ) (hk : 0 < k) (hr : r < k*k)
   · rintro S ⟨x,hx,hm,hc⟩
     exact lower hk hx hm (fun u h => hc u (h.imp (up_iff x u).mp (down_iff x u).mp)) hs least big
 end Piles
+
+/- Four piles -/
+open Finset
+namespace Four
+
+def M (a b c : ℤ) := a ≤ b ∧ b ≤ c ∨ c ≤ b ∧ b ≤ a
+
+def Fits (x : Fin 4 → ℤ) (S : ℤ) :=
+  ∀ u : Finset (Fin 4), MonotoneOn x ↑u ∨ AntitoneOn x ↑u → ∑ i ∈ u, x i ≤ S
+
+def Has (x : Fin 4 → ℤ) :=
+  M (x 0) (x 1) (x 2) ∨ M (x 0) (x 1) (x 3) ∨
+  M (x 0) (x 2) (x 3) ∨ M (x 1) (x 2) (x 3)
+
+variable {x : Fin 4 → ℤ} {S : ℤ}
+
+theorem pair (h : Fits x S) (i j : Fin 4) (hij : i < j) : x i + x j ≤ S := by
+  have hh : MonotoneOn x (↑({i,j} : Finset (Fin 4))) ∨
+      AntitoneOn x (↑({i,j} : Finset (Fin 4))) := by
+    rcases le_total (x i) (x j) with he | he
+    · left; simp [MonotoneOn, hij.le, hij.not_ge, he]
+    · right; simp [AntitoneOn, hij.le, hij.not_ge, he]
+  simpa [hij.ne] using h _ hh
+
+theorem triple (h : Fits x S) (i j k : Fin 4) (hij : i < j) (hjk : j < k)
+    (hm : M (x i) (x j) (x k)) : x i+x j+x k ≤ S := by
+  have hik := hij.trans hjk
+  have hh : MonotoneOn x (↑({i,j,k} : Finset (Fin 4))) ∨
+      AntitoneOn x (↑({i,j,k} : Finset (Fin 4))) := by
+    rcases hm with ⟨a,b⟩ | ⟨a,b⟩
+    · left; simp [MonotoneOn, hij.le, hij.not_ge, hjk.le, hjk.not_ge, hik.le, hik.not_ge, a,b,a.trans b]
+    · right; simp [AntitoneOn, hij.le, hij.not_ge, hjk.le, hjk.not_ge, hik.le, hik.not_ge, a,b,a.trans b]
+  simpa [hij.ne,hjk.ne,hik.ne,add_assoc] using h _ hh
+
+set_option maxHeartbeats 1200000 in
+theorem sharp (h : Fits x S) (hs : 0 < S) (ht : Has x) :
+    3*(∑ i, x i)+2 ≤ 5*S := by
+  rw [Fin.sum_univ_four]
+  have p01 := pair h 0 1 (by decide)
+  have p02 := pair h 0 2 (by decide)
+  have p03 := pair h 0 3 (by decide)
+  have p12 := pair h 1 2 (by decide)
+  have p13 := pair h 1 3 (by decide)
+  have p23 := pair h 2 3 (by decide)
+  have t0 := triple h 1 2 3 (by decide) (by decide)
+  have t1 := triple h 0 2 3 (by decide) (by decide)
+  have t2 := triple h 0 1 3 (by decide) (by decide)
+  have t3 := triple h 0 1 2 (by decide) (by decide)
+  rcases ht with a|a|a|a
+  · specialize t3 a; unfold M at *; omega
+  · specialize t2 a; unfold M at *; omega
+  · specialize t1 a; unfold M at *; omega
+  · specialize t0 a; unfold M at *; omega
+
+theorem cut (h : Fits x S) (ht : ¬Has x) :
+    (∑ i, x i) ≤ 2*S-2 ∧ ((∑ i, x i) = 2*S-2 → S%2 = 1) := by
+  rw [Fin.sum_univ_four]
+  have p01 := pair h 0 1 (by decide)
+  have p02 := pair h 0 2 (by decide)
+  have p03 := pair h 0 3 (by decide)
+  have p12 := pair h 1 2 (by decide)
+  have p13 := pair h 1 3 (by decide)
+  have p23 := pair h 2 3 (by decide)
+  unfold Has M at ht
+  omega
+
+theorem enough (hx : ∀ i, 0 ≤ x i)
+    (p01 : x 0+x 1 ≤ S) (p02 : x 0+x 2 ≤ S) (p03 : x 0+x 3 ≤ S)
+    (p12 : x 1+x 2 ≤ S) (p13 : x 1+x 3 ≤ S) (p23 : x 2+x 3 ≤ S)
+    (t0 : M (x 1) (x 2) (x 3) → x 1+x 2+x 3 ≤ S)
+    (t1 : M (x 0) (x 2) (x 3) → x 0+x 2+x 3 ≤ S)
+    (t2 : M (x 0) (x 1) (x 3) → x 0+x 1+x 3 ≤ S)
+    (t3 : M (x 0) (x 1) (x 2) → x 0+x 1+x 2 ≤ S)
+    (q : M (x 0) (x 1) (x 2) → M (x 0) (x 2) (x 3) → x 0+x 1+x 2+x 3 ≤ S) :
+    Fits x S := by
+  intro u hu
+  have h (i j k : Fin 4) (a : i < j) (b : j < k)
+      (hi : i ∈ u) (hj : j ∈ u) (hk : k ∈ u) : M (x i) (x j) (x k) :=
+    hu.elim (fun g => .inl ⟨g hi hj a.le,g hj hk b.le⟩)
+      (fun g => .inr ⟨g hj hk b.le,g hi hj a.le⟩)
+  have a := h 1 2 3 (by decide) (by decide)
+  have b := h 0 2 3 (by decide) (by decide)
+  have c := h 0 1 3 (by decide) (by decide)
+  have d := h 0 1 2 (by decide) (by decide)
+  have h0 := hx 0
+  have h1 := hx 1
+  have h2 := hx 2
+  have h3 := hx 3
+  rw [← univ_inter u, ← sum_ite_mem, Fin.sum_univ_four]
+  split_ifs <;> grind
+
+theorem flat (a b c d : ℤ) (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) (hd : 0 ≤ d)
+    (h : a+b+c+d ≤ S) : Fits ![a,b,c,d] S := by
+  apply enough <;> simp [Fin.forall_fin_succ] <;> omega
+
+def capacity (S : ℤ) := {N : ℤ | ∃ x : Fin 4 → ℤ, (∀ i, 0 ≤ x i) ∧
+    ∑ i, x i = N ∧ Has x ∧ Fits x S}
+
+theorem family (a b c d : ℤ) (ha : 0 ≤ a) (hab : a ≤ c) (hcd : c < d)
+    (hdb : d < b) (hp : b+d ≤ S) (ht : a+c+d ≤ S) :
+    a+b+c+d ∈ capacity S := by
+  refine ⟨![a,b,c,d],?_,?_,?_,?_⟩
+  · simp [Fin.forall_fin_succ]; omega
+  · simp [Fin.sum_univ_four]
+  · exact Or.inr (Or.inr (Or.inl (Or.inl ⟨hab,hcd.le⟩)))
+  · apply enough <;> simp [Fin.forall_fin_succ,M] <;> omega
+
+theorem tight (hs : 0 < S) :
+    IsGreatest (capacity S) ((5*S-2)/3) := by
+  constructor
+  · by_cases h : 7 ≤ S
+    · let q := S/3
+      have h1 := family (S := S) ((5*S-2)/3-S-q) (S-q-1) q (q+1)
+        (by unfold q; omega) (by unfold q; omega) (by omega) (by unfold q; omega)
+        (by omega) (by unfold q; omega)
+      convert h1 using 1
+      omega
+    have sm : S = 1 ∨ S = 2 ∨ S = 3 ∨ S = 4 ∨ S = 5 ∨ S = 6 := by omega
+    rcases sm with rfl | rfl | rfl | rfl | rfl | rfl
+    · exact ⟨![0,0,0,1],by simp [Fin.forall_fin_succ],by simp [Fin.sum_univ_four],
+        by simp [Has,M],flat _ _ _ _ (by decide) (by decide) (by decide) (by decide) (by decide)⟩
+    · exact ⟨![0,0,0,2],by simp [Fin.forall_fin_succ],by simp [Fin.sum_univ_four],
+        by simp [Has,M],flat _ _ _ _ (by decide) (by decide) (by decide) (by decide) (by decide)⟩
+    · refine ⟨![0,1,2,1],?_,?_,?_,?_⟩
+      · simp [Fin.forall_fin_succ]
+      · norm_num [Fin.sum_univ_four]
+      · norm_num [Has,M]
+      · apply enough <;> norm_num [M,Fin.forall_fin_succ]
+    · refine ⟨![2,1,1,2],?_,?_,?_,?_⟩
+      · simp [Fin.forall_fin_succ]
+      · norm_num [Fin.sum_univ_four]
+      · norm_num [Has,M]
+      · apply enough <;> norm_num [M,Fin.forall_fin_succ]
+    · exact family 1 3 1 2 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    · refine ⟨![3,1,2,3],?_,?_,?_,?_⟩
+      · simp [Fin.forall_fin_succ]
+      · norm_num [Fin.sum_univ_four]
+      · norm_num [Has,M]
+      · apply enough <;> norm_num [M,Fin.forall_fin_succ]
+  · rintro N ⟨x,_,rfl,ht,h⟩
+    have := sharp h hs ht
+    omega
+
+def payouts (N : ℤ) := {S : ℤ | ∃ x : Fin 4 → ℤ, (∀ i, 0 ≤ x i) ∧ ∑ i, x i = N ∧ Fits x S}
+def pred4 (N : ℤ) := 2*(N/4)+1+(if N%4 = 0 then 0 else if N%4 = 1 then 1 else 2)
+def exact4 (N : ℤ) := if N ≤ 2 then N else if N = 6 then 4 else pred4 N
+
+theorem lower4 (N : ℤ) (hn : 0 ≤ N) (h : S ∈ payouts N) : exact4 N ≤ S := by
+  obtain ⟨x,_,hm,hc⟩ := h
+  have ha := pair hc 0 1 (by decide)
+  have hb := pair hc 2 3 (by decide)
+  have hh : N ≤ 2*S := by rw [Fin.sum_univ_four] at hm; omega
+  by_cases ht : Has x
+  · by_cases hp : 0 < S
+    · have h1 := sharp hc hp ht
+      unfold exact4 pred4
+      split_ifs <;> omega
+    · unfold exact4; split <;> omega
+  · have h1 := cut hc ht
+    rw [hm] at h1
+    unfold exact4 pred4
+    split_ifs <;> omega
+
+theorem fromTriple (hs : 0 < S) : S ∈ payouts ((5*S-2)/3) := by
+  obtain ⟨x,hx,hm,_,hc⟩ := (tight hs).1
+  exact ⟨x,hx,hm,hc⟩
+
+theorem upper4 (N : ℤ) (hn : 0 ≤ N) : exact4 N ∈ payouts N := by
+  by_cases small : N < 8
+  · have h : N ≤ 3 ∨ N = 4 ∨ N = 5 ∨ N = 6 ∨ N = 7 := by omega
+    rcases h with h|rfl|rfl|rfl|rfl
+    · have he : exact4 N = N := by unfold exact4 pred4; split_ifs <;> omega
+      rw [he]
+      exact ⟨![0,0,0,N],by simp [Fin.forall_fin_succ,hn],by simp [Fin.sum_univ_four],
+        flat _ _ _ _ (by decide) (by decide) (by decide) hn (by omega)⟩
+    · exact fromTriple (S := 3) (by decide)
+    · refine ⟨![1,0,3,1],?_,?_,?_⟩
+      · simp [Fin.forall_fin_succ]
+      · norm_num [Fin.sum_univ_four]
+      · change Fits _ 4
+        apply enough <;> norm_num [M,Fin.forall_fin_succ]
+    · exact fromTriple (S := 4) (by decide)
+    · exact fromTriple (S := 5) (by decide)
+  let r := (N%4).toNat
+  let s : ℕ := if r = 0 then 0 else if r = 1 then 1 else 2
+  have hs : s ≤ 2 := by unfold s; split_ifs <;> omega
+  have hr : r ≤ s*s := by unfold s r; split_ifs <;> omega
+  obtain ⟨x,hx,hm,hc⟩ := Piles.attain (k := 2) (B := N/4) (by omega) hs hr
+  have he : exact4 N = (↑(2:ℕ):ℤ)*(N/4)+Piles.tri 2+s := by
+    rw [Piles.tri_eq]
+    unfold exact4 pred4 s r
+    split_ifs <;> omega
+  rw [he]
+  refine ⟨x,hx,?_,fun u h => hc u (h.imp (Piles.up_iff x u).mpr (Piles.down_iff x u).mpr)⟩
+  rw [hm]
+  unfold r; omega
+
+theorem all4 (N : ℤ) (hn : 0 ≤ N) : IsLeast (payouts N) (exact4 N) :=
+  ⟨upper4 N hn,fun _ => lower4 N hn⟩
+
+theorem exceptions (N : ℤ) (hn : 0 ≤ N) :
+    IsLeast (payouts N) (pred4 N) ↔ N ≠ 0 ∧ N ≠ 1 ∧ N ≠ 2 ∧ N ≠ 6 := by
+  have h := all4 N hn
+  constructor
+  · intro hp
+    have e := h.unique hp
+    unfold exact4 pred4 at e
+    split_ifs at e <;> omega
+  · intro ok
+    have e : exact4 N = pred4 N := by unfold exact4; split_ifs <;> omega
+    rwa [e] at h
+
+theorem threshold (B : ℤ) (hb : 0 ≤ B) :
+    (∀ N : ℤ, 4*B ≤ N → IsLeast (payouts N) (pred4 N)) ↔ 2 ≤ B := by
+  constructor
+  · intro h
+    by_contra! bad
+    have := (exceptions 6 (by decide)).mp (h 6 (by omega))
+    omega
+  · intro h N hn
+    exact (exceptions N (by omega)).mpr (by omega)
+
+theorem has_iff (x : Fin 4 → ℤ) : Has x ↔ ∃ i j l : Fin 4, i < j ∧ j < l ∧
+    (x i ≤ x j ∧ x j ≤ x l ∨ x l ≤ x j ∧ x j ≤ x i) := by
+  constructor
+  · rintro (h|h|h|h)
+    · exact ⟨0,1,2,by decide,by decide,h⟩
+    · exact ⟨0,1,3,by decide,by decide,h⟩
+    · exact ⟨0,2,3,by decide,by decide,h⟩
+    · exact ⟨1,2,3,by decide,by decide,h⟩
+  · rintro ⟨i,j,l,h1,h2,hm⟩
+    have cases : i = 0 ∧ j = 1 ∧ l = 2 ∨ i = 0 ∧ j = 1 ∧ l = 3 ∨
+        i = 0 ∧ j = 2 ∧ l = 3 ∨ i = 1 ∧ j = 2 ∧ l = 3 := by omega
+    rcases cases with ⟨rfl,rfl,rfl⟩|⟨rfl,rfl,rfl⟩|⟨rfl,rfl,rfl⟩|⟨rfl,rfl,rfl⟩
+    · exact .inl hm
+    · exact .inr (.inl hm)
+    · exact .inr (.inr (.inl hm))
+    · exact .inr (.inr (.inr hm))
+end Four

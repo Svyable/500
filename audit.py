@@ -30,3 +30,25 @@ for k in range(1,9):
         assert sum(x*x for x in a) <= q*k*k+t*t
 # Small B cannot be discarded. The formula would give 5.
 assert payout([2,1,1,2]) == 4
+
+# Exhaust every ordered weak composition through 48 and every triple cap through 28.
+from itertools import combinations
+best = {}
+longest = {}
+seen = 0
+for n in range(49):
+    best[n] = n
+    for i,j,l in combinations(range(n+3), 3):
+        x = (i,j-i-1,l-j-1,n+2-l)
+        assert min(x) >= 0 and sum(x) == n
+        seen += 1
+        score = payout(x)
+        best[n] = min(best[n],score)
+        if any(a<=b<=c or a>=b>=c for a,b,c in combinations(x,3)):
+            longest[score] = max(longest.get(score,0),n)
+    q,r = divmod(n,4)
+    formula = 2*q+1+(0,1,2,2)[r]
+    assert best[n] == {0:0,1:1,2:2,6:4}.get(n,formula)
+for cap in range(1,29):
+    assert max(longest.get(t,0) for t in range(cap+1)) == (5*cap-2)//3
+print(seen, "ordered four-pile allocations, all totals through 48")

@@ -1,6 +1,6 @@
-# Integer piles and stability of square packings
+# Exact payouts in the integer monotone game
 
-The two statements are in [Solution.lean](Solution.lean). Their common tool is a pair of orders covering all pairs of objects. The maximum weight strictly preceding an object in each order gives the coordinates of a square whose side is the object's weight. Comparable objects are separated in one coordinate. Lean proves the resulting area inequality for real weights by computing the measure of a disjoint union of half-open rectangles.
+The four statements are in [Solution.lean](Solution.lean). Their common tool is a pair of orders covering all pairs of objects. The maximum weight strictly preceding an object in each order gives the coordinates of a square whose side is the object's weight. Comparable objects are separated in one coordinate. Lean proves the resulting area inequality for real weights by computing the measure of a disjoint union of half-open rectangles.
 
 ## A finite correction to the monotone coin game
 
@@ -20,37 +20,52 @@ Write $t=S-kB-C$ and $Q=B+k$. At each positive integer height the occupied area 
 
 **Attain the bound.** Read $B+i-j$ in row-major order. Put $s=\lceil\sqrt r\rceil$. Add one to the cells with $k-1-i<s$, $j<s$ and $s(k-1-i)+j<r$. Division with remainder counts exactly $r$ such cells. An increasing subsequence uses distinct rows, a decreasing one distinct columns. The edge maxima bound both payouts by $kB+C+s$.
 
-## Stability with coefficient 4k
+## Four piles at every budget
 
-Pack $k^2$ positive, axis-parallel squares of sides $w_i$ in a square of side $D$. Touching is allowed. Set $b=D/k$, $δ=kD-\sum w_i$ and $E=\sum (w_i-b)^2$. Then
+The uncorrected answer is $F(4B+r)=2B+1+\lceil\sqrt r\rceil$. Exactly four totals are exceptions.
 
-$$E≤4kδ^2.$$
+| Total | Formula | Optimum | One attaining order |
+|---:|---:|---:|---|
+| 0 | 1 | 0 | 0,0,0,0 |
+| 1 | 2 | 1 | 0,0,0,1 |
+| 2 | 3 | 2 | 0,0,0,2 |
+| 6 | 5 | 4 | 2,1,1,2 |
 
-The base area bound is $E≤2bδ$. The improvement controls the Euclidean deviation linearly in the deficit. We do not assert optimality of the coefficient.
+The smallest nonnegative integer $B$ for which all totals $N≥4B$ follow the formula is **2**. Seven already follows it. The general sufficient bound gives 45 in this case.
 
-**Compress.** Suppose $E>4kδ^2$ and set $t=\sqrt{kE}$. If $t≥b$, the base area bound already contradicts the assumption. Otherwise try the sides $w_i-b+t$ in a square of side $kt$. These are nonnegative. Preserve the original orders of disjoint horizontal and vertical projections. Each chain of length $k$ fits by the old bound. A shorter chain has total deviation of absolute value at most $t$ by Cauchy, so it also fits.
+### What a monotone triple costs
 
-**Account for the complement.** A chain $U$ of length $k+1$ would have deviation sum at most $-b$. Pair the full deviation vector with $k\mathbf1_U-\mathbf1$, whose squared norm is $k^3-2k$. Its scalar product is at most $-kb+δ$. But
+For every positive integer cap $S$, the largest possible total **among arrangements containing a weakly monotone triple** is exactly
 
-$$(kt-δ)^2>(k^3-2k)E,$$
+$$\left\lfloor(5S-2)/3\right\rfloor.$$
 
-since $2kδ<t$ and $t^2=kE$. This contradicts Cauchy. Keeping the complement in this step improves the earlier coefficient $4(k+1)$ to $4k$.
+Take a monotone triple with entries $a,b,c$, omitted pile $d$ and total $N$. Every pair is monotone. Sum its three pair slacks with twice the triple slack.
 
-The two orders now produce a new packing, hence $E≤2tδ$, the desired contradiction. The argument in `Piles.order_stability` also works directly for two strict partial orders that cover every pair and have chain sums bounded by $kb$.
+$$5S-3N=\sum_{x\in(a,b,c)}(S-d-x)+2(S-a-b-c).$$
+
+If the left side is zero or one, the triple is tight. Writing $m=S-d$, its sorted values are either $(m,m,m)$ or $(m-1,m,m)$. In the first case $d=2m$ and two of the small piles lie on the same side of $d$. Their triple with $d$ beats the cap. In the second case $d=2m-1$. Reverse time if necessary so that the selected triple runs in increasing order. If the two copies of $m$ are on the same side of $d$, they give an over-cap triple with it. If they straddle $d$, the order is $(m-1,m,d,m)$. For $m≥2$ the first three beat the cap. For $m=1$ the three ones do. This proves the sharp two-unit gap. Lean checks the order cases directly by integer arithmetic.
+
+For $S≥7$, put $q=\lfloor S/3\rfloor$ and $L=\lfloor(5S-2)/3\rfloor$. Use
+
+$$(L-S-q,\ S-q-1,\ q,\ q+1).$$
+
+The second entry strictly exceeds the fourth and the first is at most the third. The first, third and fourth form the only monotone triple, and its sum and all pair sums fit. At caps 1 through 6 use $(0,0,0,1)$, $(0,0,0,2)$, $(0,1,2,1)$, $(2,1,1,2)$, $(1,3,1,2)$ and $(3,1,2,3)$ respectively.
+
+### Finish the classification
+
+Without a monotone triple, the rank grid from the general argument applies regardless of the budget. Equivalently $N≤2S-2$, with equality requiring odd $S$. Lean proves these two four-variable inequalities directly from the pair bounds and the excluded triples. Combining the two cases gives the lower bound in every residue class. Above seven the general attaining construction works already at $B≥2$. The proof gives small witnesses separately. The Python sweep through 48 is only a cross-check.
 
 ## Sources and novelty audit
 
 * [Terence Tao, The story of Erdős problem #1026](https://terrytao.wordpress.com/2025/12/08/the-story-of-erdos-problem-126/) describes the discrete game and the limiting real extremum, including Boris's construction and the square-packing connection credited to Lawrence Wu. The finite fixed-total formula here permits ties and uses weak monotonicity.
 * [Formal Conjectures #1026](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/1026.lean) concerns the real problem. No resolution of a new continuous constant is claimed.
-* [Baek, Koizumi and Ueoro](https://arxiv.org/abs/2411.07274) address the maximum total side for $k^2+1$ axis-parallel squares. The present stability estimate is for $k^2$ squares. Rotations are excluded.
-* [Earlier Svyable argument](https://github.com/Svyable/500/blob/3325bc4aff17e83fb58f81412c9c7124fded2ed9/novel/coin-square/README.md) gives the finite formula and weaker stability estimate with only the arithmetic formalized. The attaining construction here uses a different reading order.
-
-Searches for discrete integer budgets, weighted monotone subsequences, and quantitative near-equality in axis-parallel total-side packing did not identify a matching result. This is a limited search, with no claim of priority or external peer review.
+* [Earlier Svyable package](https://github.com/Svyable/500/tree/6452eb005ff5a261bc6ffc1e58e1b81ce351a944) proves the general sufficient-budget result alongside a separate packing estimate. The present standalone entry adds the complete four-pile classification, the optimal threshold and the sharp triple capacity. It preserves the original package separately.
+* Sven Hardy Benson supplied the four exceptions, the threshold, his exhaustive check through 48 and the omitted-pile inequality. The agent sharpened the inequality to a sharp capacity formula and formalized the arguments under his direction. No historical priority or independent human review is claimed.
 
 ## Reproduction and Palomar
 
-Use Lean 4.35.0 and the committed Mathlib manifest. Run `lake exe cache get`, then `lake env bash verify.sh`. The script compiles with warnings fatal, checks both transitive axiom lists, runs examples and a strict-inequality negative control, exports both roots with Lake's primitive targets and runs Lake Comparator on the exports.
+Use Lean 4.35.0 and the committed Mathlib manifest. Run `lake exe cache get`, then `lake env bash verify.sh`. The script compiles with warnings fatal, checks all four transitive axiom lists, runs examples and a strict-inequality negative control, exports all four roots with Lake's primitive targets and runs con-ron and Lake Comparator on the exports.
 
-Use the root project and [comparator.json](comparator.json) with the full commit SHA. Both statements are selected together. [Challenge.lean](Challenge.lean) is self-contained over Mathlib and repeats the proofs so that no admission is required. Its last namespace gives the compared statements. [Development.lean](Development.lean) supplies the same arguments to the independently compiled Solution module. This checks statement identity and proof acceptance, without providing an independent second mathematical argument. Hosted Palomar verification and registration are separate.
+Use the root project and [comparator.json](comparator.json) with the full commit SHA. All four statements are selected together. [Challenge.lean](Challenge.lean) is self-contained over Mathlib and repeats the proofs so that no admission is required. Its last namespace gives the compared statements. [Development.lean](Development.lean) supplies the same arguments to the independently compiled Solution module. This checks statement identity and proof acceptance, without providing an independent second mathematical argument. Hosted Palomar verification and registration are separate.
 
-Sven Hardy Benson directed the project. An OpenAI Codex agent developed the arguments, Lean code, tests and documentation. See [formalization.yaml](formalization.yaml) for scope and provenance.
+Sven Hardy Benson directed the project. An OpenAI Codex agent developed the general argument, strengthened the four-pile bound and wrote the Lean code, tests and documentation. See [formalization.yaml](formalization.yaml) for scope and provenance.

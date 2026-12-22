@@ -1,7 +1,7 @@
-name: Coin and packing theorems
+name: Exact integer pile theorems
 on:
   push:
-    branches: [palomar/coin-stability]
+    branches: [palomar/integer-piles]
   workflow_dispatch:
 permissions:
   contents: read

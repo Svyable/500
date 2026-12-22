@@ -15,18 +15,38 @@ theorem integer_piles (k r : ℕ) (B : ℤ) (hk : 0 < k) (hr : r < k*k)
       (k*B+↑(k*(k-1)/2 : ℕ)+↑(if r = 0 then 0 else Nat.sqrt (r-1)+1 : ℕ)) :=
   Piles.game k r B hk hr big
 
-/-- The sum of squared deviations of the sides of k² axis-parallel squares
-from the uniform side is bounded by 4k times the squared perimeter deficit
-in side-length units. The coordinates give lower left corners. Touching is allowed. -/
-theorem axis_parallel (k : ℕ) (hk : 0 < k)
-    (w x y : Fin (k*k) → ℝ) (D : ℝ) (hd : 0 ≤ D) (hw : ∀ i, 0 < w i)
-    (hx : ∀ i, 0 ≤ x i ∧ x i+w i ≤ D) (hy : ∀ i, 0 ≤ y i ∧ y i+w i ≤ D)
-    (dis : ∀ i j, i ≠ j → x i+w i ≤ x j ∨ x j+w j ≤ x i ∨
-      y i+w i ≤ y j ∨ y j+w j ≤ y i) :
-    ∑ i, (w i-D/k)^2 ≤ 4*(k:ℝ)*(k*D-∑ i, w i)^2 :=
-  Piles.square_packing_stability hk (Fintype.card_fin _) w x y D hd hw hx hy dis
+/-- Exact optimum for every total, including the four exceptional totals. -/
+theorem four_piles (N : ℤ) (hn : 0 ≤ N) :
+    IsLeast {S : ℤ | ∃ x : Fin 4 → ℤ, (∀ i, 0 ≤ x i) ∧
+      (∑ i, x i) = N ∧ ∀ u : Finset (Fin 4),
+        MonotoneOn x ↑u ∨ AntitoneOn x ↑u → ∑ i ∈ u, x i ≤ S}
+      (if N ≤ 2 then N else if N = 6 then 4 else
+        2*(N/4)+1+(if N%4 = 0 then 0 else if N%4 = 1 then 1 else 2)) :=
+  Four.all4 N hn
+
+/-- The uncorrected formula holds for all totals from 4B onward exactly when B ≥ 2. -/
+theorem uniform_threshold (B : ℤ) (hb : 0 ≤ B) :
+    (∀ N : ℤ, 4*B ≤ N →
+      IsLeast {S : ℤ | ∃ x : Fin 4 → ℤ, (∀ i, 0 ≤ x i) ∧
+        (∑ i, x i) = N ∧ ∀ u : Finset (Fin 4),
+          MonotoneOn x ↑u ∨ AntitoneOn x ↑u → ∑ i ∈ u, x i ≤ S}
+        (2*(N/4)+1+(if N%4 = 0 then 0 else if N%4 = 1 then 1 else 2))) ↔ 2 ≤ B :=
+  Four.threshold B hb
+
+/-- Maximum total when some weakly monotone triple is present and all weakly
+monotone subsequences have sum at most the positive integer S. -/
+theorem triple_capacity (S : ℤ) (hs : 0 < S) :
+    IsGreatest {N : ℤ | ∃ x : Fin 4 → ℤ, (∀ i, 0 ≤ x i) ∧ (∑ i, x i) = N ∧
+      (∃ i j l : Fin 4, i < j ∧ j < l ∧
+        (x i ≤ x j ∧ x j ≤ x l ∨ x l ≤ x j ∧ x j ≤ x i)) ∧
+      ∀ u : Finset (Fin 4), MonotoneOn x ↑u ∨ AntitoneOn x ↑u → ∑ i ∈ u, x i ≤ S}
+      ((5*S-2)/3) := by
+  simp_rw [← Four.has_iff]
+  exact Four.tight hs
 
 end CoinStability
 
 #print axioms CoinStability.integer_piles
-#print axioms CoinStability.axis_parallel
+#print axioms CoinStability.four_piles
+#print axioms CoinStability.uniform_threshold
+#print axioms CoinStability.triple_capacity
