@@ -23,6 +23,7 @@ jobs:
           lean -DwarningAsError=true -o Binary.olean Binary.lean | tee proof.log
           grep -Fx "'Trifference.Binary.exact_maximum' depends on axioms: [propext, Classical.choice, Quot.sound]" proof.log
           grep -Fx "'Trifference.Binary.maximum_iff_cross' depends on axioms: [propext, Classical.choice, Quot.sound]" proof.log
+          grep -Fx "'Trifference.Binary.two_binary_iff' depends on axioms: [propext, Classical.choice, Quot.sound]" proof.log
           leanchecker Binary
           sed 's/(hn : 3 ≤ n) (hq : 3 ≤ q)/(hn : 2 ≤ n) (hq : 3 ≤ q)/' Binary.lean > TooStrong.lean
           if lean TooStrong.lean > negative.log 2>&1; then exit 1; fi
