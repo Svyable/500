@@ -73,7 +73,7 @@ jobs:
           if lean WrongCount.lean > wrong.log 2>&1; then exit 1; fi
           grep -F 'evaluated that the proposition' wrong.log || grep -F 'is false' wrong.log
           lean -DwarningAsError=true -o Ternary.olean Ternary.lean | tee ternary.log
-          for target in classify forced palette; do
+          for target in classify forced palette sharp; do
             grep -Fx "'Trifference.Ternary.$target' depends on axioms: [propext, Classical.choice, Quot.sound]" ternary.log
           done
           leanchecker Ternary
