@@ -79,8 +79,9 @@ theorem two_mul_degree_le {n : ℕ} {E : Finset (Finset (Fin n))}
   have hterm : ∀ e ∈ S, (e \ {v}).card = 2 := by
     intro e he
     simp only [hS, mem_filter] at he
-    rw [card_sdiff (singleton_subset_iff.mpr he.2), hE.1 e he.1]
-    rfl
+    have h := card_sdiff_add_card (singleton_subset_iff.mpr he.2)
+    rw [hE.1 e he.1, card_singleton] at h
+    omega
   rw [sum_congr rfl hterm, sum_const, smul_eq_mul] at hcard
   have hsub : S.biUnion (fun e => e \ {v}) ⊆ univ \ {v} := by
     intro x hx
@@ -88,8 +89,11 @@ theorem two_mul_degree_le {n : ℕ} {E : Finset (Finset (Fin n))}
     obtain ⟨e, -, hxe⟩ := hx
     exact hxe.2
   have hle := card_le_card hsub
-  rw [card_sdiff (singleton_subset_iff.mpr (mem_univ v)),
-    card_univ, Fintype.card_fin, card_singleton] at hle
+  have huniv : (univ \ {v}).card = n - 1 := by
+    have h := card_sdiff_add_card (singleton_subset_iff.mpr (mem_univ v))
+    rw [card_univ, Fintype.card_fin, card_singleton] at h
+    omega
+  rw [huniv] at hle
   unfold degree
   omega
 
@@ -109,12 +113,12 @@ def DonorIndep : Prop :=
 `log (n/2) ~ log n` + 1024 sup-unfolding remain, named not hidden. -/
 theorem indep_lower (hD : DonorIndep) :
     ∃ c D₀ : ℝ, 0 < c ∧ ∀ {n : ℕ} (E : Finset (Finset (Fin n))),
-      IsLinear E → D₀ ≤ n / 2 →
+      IsLinear E → D₀ ≤ (n : ℝ) / 2 →
       ∃ I : Finset (Fin n), IsIndep E I ∧
-        c * Real.sqrt (Real.log (n / 2) / (n / 2)) * n ≤ I.card := by
+        c * Real.sqrt (Real.log ((n : ℝ) / 2) / ((n : ℝ) / 2)) * n ≤ I.card := by
   obtain ⟨c, D₀, hc, hdonor⟩ := hD
   refine ⟨c, D₀, hc, fun E hE hn => ?_⟩
-  apply hdonor E hE (n / 2) hn
+  apply hdonor E hE ((n : ℝ) / 2) hn
   intro v
   have h := two_mul_degree_le hE v
   have h' : (2 * degree E v : ℝ) ≤ n := by
@@ -130,7 +134,9 @@ example :
       Finset (Finset (Fin 4))) := by
   intro h
   have hdeg := two_mul_degree_le h 0
-  norm_num [degree] at hdeg
+  have hd : degree ({({0, 1, 2} : Finset (Fin 4)), {0, 1, 3}, {0, 2, 3}} :
+      Finset (Finset (Fin 4))) 0 = 3 := by decide
+  omega
 
 /-- Boundary control: empty system is linear, degree 0. -/
 example : IsLinear (∅ : Finset (Finset (Fin 5))) := by
