@@ -1,0 +1,194 @@
+import Twist
+import Changes
+
+open Nat Finset Filter
+open scoped Classical Topology
+namespace Escape
+
+def express (K : Finset ℕ) (n : ℕ) : Prop :=
+  ∃ k ∈ K, ∃ p : ℕ, p.Prime ∧ n = 2^k+p
+
+noncomputable def targets (d L X : ℕ) (K : Finset ℕ) :=
+  (Ioc X (2*X)).filter fun n => express K n ∧ ∃ m t, t < L ∧ U m ∧ n = m+d*t
+
+private lemma uniformPrimes (ps : Supply) {d : ℕ} (hd : 0 < d) (D : Finset ℕ) :
+    ∃ c : ℝ, 0 < c ∧ ∀ᶠ X : ℕ in atTop, ∀ a ∈ D, a.Coprime d →
+      c*X ≤ (Nat.log 2 X:ℝ) * (primeWindow d a X).card := by
+  induction D using Finset.induction_on with
+  | empty => exact ⟨1,by norm_num,Eventually.of_forall (by simp)⟩
+  | @insert a D _ ih =>
+    obtain ⟨c,hc,hh⟩ := ih
+    by_cases co : a.Coprime d
+    · obtain ⟨b,hb,h⟩ := ps d a hd co
+      refine ⟨min b c,lt_min hb hc,?_⟩
+      filter_upwards [hh,h] with X hx he
+      intro j hj cop
+      rcases mem_insert.mp hj with rfl | hj
+      · exact (mul_le_mul_of_nonneg_right (min_le_left _ _) (Nat.cast_nonneg _)).trans he
+      · exact (mul_le_mul_of_nonneg_right (min_le_right _ _) (Nat.cast_nonneg _)).trans (hx j hj cop)
+    · refine ⟨c,hc,?_⟩
+      filter_upwards [hh] with X hx
+      intro j hj cop
+      rcases mem_insert.mp hj with rfl | hj
+      · contradiction
+      · exact hx j hj cop
+
+private lemma rectangle {d L X k a : ℕ} {K : Finset ℕ} (_hd : 0 < d) (hL : L ≤ X)
+    (hk : k ∈ K) (hk' : k < Nat.log 2 X) (ha : a < d)
+    (h : ∀ p : ℕ, L ≤ p → p % d = a →
+        ∃ m t : ℕ, t < L ∧ U m ∧ 2^k+p = m+d*t) :
+    (primeWindow d a X).card ≤
+      ((targets d L X K).filter fun n => k ∈ powers X n).card := by
+  apply card_le_card_of_injOn (fun p => 2^k+p)
+  · intro p hp
+    obtain ⟨hw,hpr,he⟩ := mem_filter.mp hp
+    obtain ⟨lo,up⟩ := mem_Ioc.mp hw
+    have hx : X ≠ 0 := by rintro rfl; simp at hk'
+    have hb := Nat.pow_le_of_le_log hx (show k+1 ≤ Nat.log 2 X from hk')
+    rw [pow_succ] at hb
+    rw [Nat.mod_eq_of_lt ha] at he
+    refine mem_filter.mpr ⟨mem_filter.mpr ⟨mem_Ioc.mpr ⟨by dsimp; omega,by dsimp; omega⟩,
+      ⟨k,hk,p,hpr,rfl⟩,h p (hL.trans lo.le) he⟩,?_⟩
+    exact mem_filter.mpr ⟨mem_range.mpr hk',by simpa only [Nat.add_sub_cancel_left] using And.intro lo hpr⟩
+  · intro p _ q _ he
+    exact Nat.add_left_cancel he
+
+theorem manyThin (E : Energy) (ps : Supply) (d : ℕ) (hd : 0 < d) :
+    ∃ L : ℕ, 0 < L ∧ ∃ c : ℝ, 0 < c ∧ ∀ᶠ X : ℕ in atTop,
+      ∀ K : Finset ℕ, K ⊆ Ico 1 (Nat.log 2 X) → ∀ η : ℝ, 0 ≤ η →
+        η * Nat.log 2 X ≤ K.card →
+        c * η^2 * X ≤ ((targets d L X K).card : ℝ) := by
+  obtain ⟨L,hL,h⟩ := anchors d hd
+  obtain ⟨b,hb,H⟩ := uniformPrimes ps hd (range d)
+  obtain ⟨C,hC,hE⟩ := E
+  refine ⟨L,hL,b^2/C,by positivity,?_⟩
+  filter_upwards [H,hE,eventually_ge_atTop L,eventually_ge_atTop 2] with X hx he hl hx2
+  intro K hK η hη hsize
+  let J := Nat.log 2 X
+  let F := targets d L X K
+  let w := fun n => ((powers X n).card : ℝ)
+  have hj : 0 < (J:ℝ) := by
+    exact_mod_cast (show 1 ≤ J from Nat.le_log_of_pow_le (by decide) (by simpa))
+  have h₁ : (K.card:ℝ)*(b*X) ≤ (J:ℝ) * ∑ n ∈ F, w n := by
+    calc
+      _ = ∑ _k ∈ K, b*X := by simp
+      _ ≤ ∑ k ∈ K, (J:ℝ)*((F.filter fun n => k ∈ powers X n).card : ℝ) := by
+        apply sum_le_sum
+        intro k hk
+        obtain ⟨hkp,hkj⟩ := mem_Ico.mp (hK hk)
+        obtain ⟨a,ha,co,ap⟩ := h k hkp
+        exact (hx a (mem_range.mpr ha) co).trans (mul_le_mul_of_nonneg_left
+          (by exact_mod_cast rectangle hd hl hk hkj ha ap) hj.le)
+      _ ≤ _ := by
+        rw [← Finset.mul_sum]
+        apply mul_le_mul_of_nonneg_left _ hj.le
+        unfold w
+        norm_cast
+        simp only [Finset.card_filter]
+        rw [Finset.sum_comm]
+        apply Finset.sum_le_sum
+        intro n _
+        rw [← Finset.card_filter]
+        exact Finset.card_le_card (fun i hi => (Finset.mem_filter.mp hi).2)
+  have hfirst : b * η * X ≤ ∑ n ∈ F, w n := by
+    apply le_of_mul_le_mul_left _ hj
+    apply le_trans _ h₁
+    calc
+      _ = (η * J) * (b*X) := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_right hsize (by positivity)
+  have hsecond : (∑ n ∈ F, w n ^ 2) ≤ C * X :=
+    le_trans (sum_le_sum_of_subset_of_nonneg (filter_subset _ _) (by intros; positivity)) he
+  have cs := sum_mul_sq_le_sq_mul_sq F (fun _ => (1:ℝ)) w
+  simp only [one_mul, one_pow, sum_const, nsmul_eq_mul, mul_one] at cs
+  have sq := (pow_le_pow_left₀ (by positivity) hfirst 2).trans
+    (cs.trans (mul_le_mul_of_nonneg_left hsecond (Nat.cast_nonneg _)))
+  rw [div_mul_eq_mul_div,div_mul_eq_mul_div, div_le_iff₀ hC]
+  apply le_of_mul_le_mul_right _ (by positivity : 0 < (X:ℝ))
+  change _ ≤ (F.card:ℝ) * C * X
+  linarith only [sq]
+
+def localError (d : ℕ) (K : Finset ℕ) (P : ℕ → Prop) (n : ℕ) : Prop :=
+  (U n ∧ ¬ P n) ∨ (express K n ∧ P n) ∨ (P n ∧ ¬ P (n+d))
+
+noncomputable def failures (d X : ℕ) (K : Finset ℕ) (P : ℕ → Prop) :=
+  (Ioc (X/2) (2*X)).filter (localError d K P)
+
+private lemma broken {P : ℕ → Prop} {d m : ℕ} (K : Finset ℕ)
+    (hu : U m) (t : ℕ) (h : ¬ P (m+d*t)) :
+    ∃ j ≤ t, localError d K P (m+d*j) := by
+  induction t with
+  | zero =>
+    simp only [mul_zero, add_zero] at h
+    exact ⟨0,le_rfl,by rw [mul_zero,add_zero]; exact Or.inl ⟨hu,h⟩⟩
+  | succ t ih =>
+    by_cases hp : P (m+d*t)
+    · rw [mul_succ, ← add_assoc] at h
+      exact ⟨t,by omega,Or.inr (Or.inr ⟨hp,h⟩)⟩
+    · obtain ⟨j,hj,hbad⟩ := ih hp
+      exact ⟨j,by omega,hbad⟩
+
+private theorem charge {d L X : ℕ} (hl : 0 < L) (hs : 2*(d*L) ≤ X)
+    (K : Finset ℕ) (P : ℕ → Prop) :
+    (targets d L X K).card ≤ (failures d X K P).card * L := by
+  let f : ℕ × ℕ → ℕ := fun a => a.1+d*a.2
+  have sub : targets d L X K ⊆ ((failures d X K P) ×ˢ range L).image f := by
+    intro n hn
+    obtain ⟨hw,hex,m,t,ht,hu,eq⟩ := mem_filter.mp hn
+    obtain ⟨lo,up⟩ := mem_Ioc.mp hw
+    by_cases hp : P n
+    · exact mem_image.mpr ⟨(n,0),mem_product.mpr ⟨mem_filter.mpr
+        ⟨mem_Ioc.mpr ⟨by omega,up⟩,Or.inr (Or.inl ⟨hex,hp⟩)⟩,
+        mem_range.mpr hl⟩,by simp [f]⟩
+    rw [eq] at hp
+    obtain ⟨j,hj,hbad⟩ := broken K hu t hp
+    have hdt := Nat.mul_le_mul_left d ht.le
+    have hdj := Nat.mul_le_mul_left d hj
+    refine mem_image.mpr ⟨(m+d*j,t-j),mem_product.mpr ⟨?_,mem_range.mpr ?_⟩,?_⟩
+    · exact mem_filter.mpr ⟨mem_Ioc.mpr ⟨by dsimp; omega,by dsimp; omega⟩,hbad⟩
+    · dsimp; omega
+    · change m+d*j+d*(t-j) = n
+      rw [add_assoc, ← mul_add, Nat.add_sub_of_le hj, ← eq]
+  simpa using (card_le_card sub).trans card_image_le
+
+theorem adaptive (E : Energy) (ps : Supply) (d : ℕ) (hd : 0 < d) :
+    ∃ c : ℝ, 0 < c ∧ ∀ᶠ X : ℕ in atTop,
+      ∀ K : Finset ℕ, K ⊆ Ico 1 (Nat.log 2 X) → ∀ η : ℝ, 0 ≤ η →
+        η * Nat.log 2 X ≤ K.card → ∀ P : ℕ → Prop,
+        c * η^2 * X ≤ ((failures d X K P).card : ℝ) := by
+  obtain ⟨L,hl,b,hb,H⟩ := manyThin E ps d hd
+  refine ⟨b/L,by positivity,?_⟩
+  filter_upwards [H,eventually_ge_atTop (2*(d*L))] with X hx hs
+  intro K hK η hη hsize P
+  rw [div_mul_eq_mul_div, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
+  exact (hx K hK η hη hsize).trans (by exact_mod_cast charge hl hs K P)
+
+def avoids (A : Set ℕ) (n : ℕ) := Odd n ∧ ¬ ∃ k ∈ A, ∃ p : ℕ, p.Prime ∧ n = 2^k+p
+
+noncomputable def changes (d X : ℕ) (A : Set ℕ) :=
+  (Ioc (X/2) (2*X)).filter fun n => avoids A n ∧ ¬ avoids A (n+d)
+
+theorem masked (E : Energy) (ps : Supply) (d : ℕ) (hd : 0 < d) :
+    ∃ c : ℝ, 0 < c ∧ ∀ᶠ X : ℕ in atTop,
+      ∀ A : Set ℕ, ∀ η : ℝ, 0 ≤ η →
+        η * Nat.log 2 X ≤ ((Ico 1 (Nat.log 2 X)).filter (· ∈ A)).card →
+        c * η^2 * X ≤ ((changes d X A).card : ℝ) := by
+  obtain ⟨c,hc,H⟩ := adaptive E ps d hd
+  refine ⟨c,hc,?_⟩
+  filter_upwards [H] with X hx
+  intro A η hη hsize
+  apply (hx _ (filter_subset _ _) η hη hsize (avoids A)).trans
+  norm_cast
+  apply card_le_card
+  intro n hn
+  obtain ⟨hw,hb⟩ := mem_filter.mp hn
+  refine mem_filter.mpr ⟨hw,?_⟩
+  rcases hb with ⟨hu,hn⟩ | ⟨⟨k,hk,p,hp,eq⟩,ha⟩ | last
+  · exfalso
+    apply hn
+    refine ⟨hu.1,?_⟩
+    rintro ⟨k,_,p,hp,eq⟩
+    exact hu.2 ⟨k,p,hp,eq⟩
+  · exact (ha.2 ⟨k,(mem_filter.mp hk).2,p,hp,eq⟩).elim
+  · exact last
+
+end Escape

@@ -1,5 +1,7 @@
 # Erdős 16 via one missing residue
 
+See [the exponent-set dichotomy](chen/README.md) for the full perturbation theorem, the extension, and its separate replay.
+
 Let U consist of odd natural numbers with no representation as a prime plus
 2^k, including k = 0. All progressions below start at a natural number
 and have positive step. Their indices start at zero.
@@ -52,8 +54,8 @@ exceptions. The construction alone uses no prime distribution theorem.
 This is a Lean proof of known mathematics. See Yong-Gao Chen,
 [A conjecture of Erdős on p + 2^k](https://arxiv.org/abs/2312.04120),
 especially §2, Corollary 1.2 and the power-of-two refinement in §5.
-Chen's Theorem 1.1 also permits adding a density-zero set to U on the
-left. We do not formalize that additional allowance. FC credits
+The [perturbation and classification project](chen/README.md) proves
+Chen's full Theorem 1.1 and classifies arbitrary restrictions of the exponent set. FC credits
 [Chin using Aristotle](https://github.com/danielchin/proofs/blob/main/Proofs/ErdosProblems/Erdos16.lean)
 for the one-progression theorem and
 [Horodnyk](https://github.com/anatoliiohorodnyk/lean-fc-proofs/blob/5da9642575b26c2c816a49bcb56b33fed5456619/Proofs/T_Erdos16_erdos_16_variant_erdos.lean)

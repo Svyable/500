@@ -11,13 +11,22 @@ import ErdosProblems.Erdos851.UniformBetaEstimates
 LEAN
 lean Inputs.lean
 python3 extract.py
-for mod in Bridge Supply Changes Moments Analytic Chen; do
-  lean -o "$mod.olean" "$mod.lean" | tee "$mod.log"
+if grep -En '\b(sorry|axiom|admit|native_decide)\b' ./*.lean; then exit 1; fi
+for mod in Bridge Supply Changes Moments Analytic Chen Twist Thin Dichotomy Classification; do
+  lean -DwarningAsError=true -o "$mod.olean" "$mod.lean" | tee "$mod.log"
 done
-for decl in energy supply chen chenZero uniformDefect directedChanges; do
-  grep -F "'Escape.$decl' depends on axioms:" Chen.log |
+for decl in energy supply chen chenZero uniformDefect directedChanges \
+    rotate anchors exponentDichotomy uniformThinning oscillation; do
+  grep -F "'Escape.$decl' depends on axioms:" Chen.log Classification.log |
     grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]$'
 done
-for mod in Escape Finite Bridge Supply Changes Moments Analytic Chen; do
+for mod in Escape Finite Bridge Supply Changes Moments Analytic Chen Twist Thin Dichotomy Classification; do
   leanchecker --verbose "$mod"
 done
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+sed 's/(h : n ≡ 2\^k\*r \[MOD q\])/(h : n ≡ 2^(k+1)*r [MOD q])/' Twist.lean > "$tmp/BadRotation.lean"
+if lean "$tmp/BadRotation.lean" > "$tmp/negative" 2>&1; then exit 1; fi
+grep -Fi 'type mismatch' "$tmp/negative"
+grep -F '2 ^ (k + 1) * r' "$tmp/negative"
+grep -F '2 ^ k * r' "$tmp/negative"
