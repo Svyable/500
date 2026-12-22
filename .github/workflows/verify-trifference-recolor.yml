@@ -1,0 +1,51 @@
+name: Verify ternary completions
+on:
+  pull_request:
+    paths:
+      - 'novel/378-trifference/two-block/Recolor.lean'
+      - 'novel/378-trifference/two-block/Density.lean'
+      - 'novel/378-trifference/two-block/TwoBlock.lean'
+      - '.github/workflows/verify-trifference-recolor.yml'
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          path: mathlib-pinned
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: mathlib-pinned
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: false
+      - name: Elaborate and audit the named theorems
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          cd mathlib-pinned
+          cp ../novel/378-trifference/two-block/{TwoBlock,Density,Recolor}.lean .
+          if grep -En '\b(sorry|sorryAx|admit|native_decide)\b|^[[:space:]]*axiom[[:space:]]' TwoBlock.lean Density.lean Recolor.lean; then exit 1; fi
+          lake exe cache get Mathlib.Data.Fintype.Card Mathlib.Data.Fintype.Prod Mathlib.Data.Fintype.Perm Mathlib.Data.Fintype.BigOperators Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Algebra.BigOperators.Ring.Finset
+          for name in TwoBlock Density Recolor; do
+            lake env lean -DwarningAsError=true -o ".lake/build/lib/lean/$name.olean" "$name.lean" | tee "$name.log"
+          done
+          lake env bash -c 'cd .lake/build/lib/lean && leanchecker Recolor'
+          for name in feasible exact_count classification count count_all closure_needed; do
+            grep -Fx "'Trifference.ThreeBlock.Recolor.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" Recolor.log
+          done
+          grep -Fx "'Trifference.ThreeBlock.Recolor.four_block_failure' depends on axioms: [propext, Quot.sound]" Recolor.log
+          sed 's/6 \^ (blocks/5 ^ (blocks/g' Recolor.lean > Wrong.lean
+          if lake env lean Wrong.lean > wrong.log 2>&1; then exit 1; fi
+          grep -E 'rfl.*failed|not definitionally equal' wrong.log
