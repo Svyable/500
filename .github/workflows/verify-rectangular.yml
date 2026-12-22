@@ -1,7 +1,7 @@
-name: Atlas 378 exact four-color maximum
+name: Atlas 378 exact rectangular maxima
 on:
   push:
-    branches: [research/atlas378-all, main]
+    branches: [research/atlas378-all, research/atlas378-five-wide, main]
     paths:
       - 'novel/378-trifference/two-block/**'
       - '.github/workflows/verify-rectangular.yml'
@@ -37,15 +37,15 @@ jobs:
         run: |
           set -euo pipefail
           cd mathlib-pinned
-          cp ../novel/378-trifference/two-block/{TwoBlock,Density,Ternary,Four,Rectangular,Strip,Profile,Compress,Realize,AllFour}.lean .
-          if grep -En '\b(sorry|sorryAx|admit|native_decide)\b|^[[:space:]]*axiom[[:space:]]' TwoBlock.lean Density.lean Ternary.lean Four.lean Rectangular.lean Strip.lean Profile.lean Compress.lean Realize.lean AllFour.lean; then exit 1; fi
-          lake exe cache get Mathlib.Data.Fintype.BigOperators Mathlib.Data.Fintype.Pi Mathlib.Data.Fintype.Card Mathlib.Data.Fintype.Prod Mathlib.Data.Fintype.Sum Mathlib.Data.Fintype.Option Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Algebra.BigOperators.Ring.Finset
-          for name in TwoBlock Density Ternary Four Rectangular Strip Profile Compress Realize AllFour; do
+          cp ../novel/378-trifference/two-block/{TwoBlock,Density,Ternary,Four,Rectangular,Strip,Profile,Compress,Realize,AllFour,FiveWide,TariffSlope}.lean .
+          if grep -En '\b(sorry|sorryAx|admit|native_decide)\b|^[[:space:]]*axiom[[:space:]]' TwoBlock.lean Density.lean Ternary.lean Four.lean Rectangular.lean Strip.lean Profile.lean Compress.lean Realize.lean AllFour.lean FiveWide.lean TariffSlope.lean; then exit 1; fi
+          lake exe cache get Mathlib.Data.Fintype.BigOperators Mathlib.Data.Fintype.Pi Mathlib.Data.Fintype.Card Mathlib.Data.Fintype.Prod Mathlib.Data.Fintype.Sum Mathlib.Data.Fintype.Option Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.Tactic.IntervalCases Mathlib.Algebra.Order.Field.Rat Mathlib.Tactic.NormNum Mathlib.Tactic.Linarith Mathlib.Tactic.FieldSimp Mathlib.Tactic.Positivity Mathlib.Tactic.Ring
+          for name in TwoBlock Density Ternary Four Rectangular Strip Profile Compress Realize AllFour FiveWide TariffSlope; do
             lake env lean -DwarningAsError=true -o ".lake/build/lib/lean/$name.olean" "$name.lean" | tee "$name.log"
           done
-          lake env bash -c 'cd .lake/build/lib/lean && leanchecker Rectangular && leanchecker Strip && leanchecker Profile && leanchecker Compress && leanchecker Realize && leanchecker AllFour'
-          cat Rectangular.log Strip.log AllFour.log > audit.log
-          for name in rectangular long_side Wide.exact_wide Profile.realize Profile.compress Profile.exact_four_all; do
+          lake env bash -c 'cd .lake/build/lib/lean && leanchecker Rectangular && leanchecker Strip && leanchecker Profile && leanchecker Compress && leanchecker Realize && leanchecker AllFour && leanchecker FiveWide && leanchecker TariffSlope'
+          cat Rectangular.log Strip.log AllFour.log FiveWide.log TariffSlope.log > audit.log
+          for name in rectangular long_side Wide.exact_wide Profile.realize Profile.compress Profile.exact_four_all retained_degree tariff_cap no_private_column_bound doubled_five five_cap five_wide_upper FiveWide.clone_valid FiveWide.clone_without_delete_fails FiveWide.exact_five_base FiveWide.exact_five_wide optimal_degree optimal_surplus; do
             grep -F "'Trifference.ThreeBlock.$name' depends on axioms:" audit.log
           done
           if grep 'depends on axioms:' audit.log | grep -Ev 'depends on axioms: \[((propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*)?\]$'; then exit 1; fi
@@ -58,3 +58,16 @@ jobs:
           grep -F 'then min 0' Mutant.lean
           if lake env lean Mutant.lean > mutant.log 2>&1; then exit 1; fi
           grep -E 'omega could not prove|omega failed' mutant.log
+
+          python3 ../novel/378-trifference/two-block/five_wide_checks.py
+          python3 -O ../novel/378-trifference/two-block/five_wide_checks.py
+          cat > BadFive.lean <<'LEAN'
+          import FiveWide
+          open Trifference.ThreeBlock Trifference.ThreeBlock.FiveWide
+          example : Separates (Finset.univ : Finset (Fin 20 ⊕ Fin 1))
+              (cloneRow vertex5 0 1) (cloneCol edge5 1) (cloneInk opposite5 0 1) := by
+            exact clone_without_delete_fails vertex5 edge5 opposite5 0 1 (by decide)
+              (y := 1) (by decide) (by decide)
+          LEAN
+          if lake env lean BadFive.lean > bad-five.log 2>&1; then exit 1; fi
+          grep -qi 'type mismatch' bad-five.log
