@@ -1,0 +1,30 @@
+name: Stanley bridge optimum
+on:
+  push:
+    branches: [research/stanley-optimal-mixing]
+  pull_request:
+    paths: ['novel/stanley-cut-twins/every-budget/**', '.github/workflows/stanley-optimal.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - working-directory: novel/stanley-cut-twins/every-budget
+        run: |
+          set -euo pipefail
+          curl -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          "$HOME/.elan/bin/lean" +leanprover/lean4:v4.35.0 -DwarningAsError=true Optimal.lean | tee result
+          grep -Fx "'BridgeCost.optimal' depends on axioms: [propext, Classical.choice, Quot.sound]" result
+          python3 verify.py
+          g++ -O3 -std=c++17 search.cpp
+          ./a.out 2> counts
+          cat counts
+          grep -Fx '17 634847 hits 1' counts
+          grep -Fx '18 1721159 hits 0' counts
+          test "$(grep -Ec ' hits [1-9]' counts)" = 1
