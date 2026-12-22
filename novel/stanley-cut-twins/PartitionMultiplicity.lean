@@ -466,14 +466,17 @@ theorem histogram_factorization (t : Tree) {u : Tree} {k : Nat} (a : Mask u)
       have hx : x ∈ paletteFiber b k sample := h.symm ▸ List.mem_cons_self
       exact False.elim (e (fibre_forces_profile ha hx))
 
-theorem partitionCoeff_twins (n k : Nat) (h : k < depth n) (parts : List Nat) :
-    partitionCoeff (twins n).1 k parts = partitionCoeff (twins n).2 k parts := by
-  by_cases has : ∃ a : Mask (twins n).1, cutCount a = k ∧ (sizeProfile a).Perm parts
-  · obtain ⟨a,ha,ep⟩ := has
-    have f := histogram_factorization (twins n).1 a ha
-    have g := histogram_factorization (twins n).2 a ha
+/-- Recover ordinary coefficients from a single palette size. A mask
+from either tree supplies the positive common factor. -/
+theorem partitionCoeff_of_score {A B : Tree} (k : Nat) (sz : size A = size B)
+    (h : ∀ w c, score k w A c k = score k w B c k) (parts : List Nat) :
+    partitionCoeff A k parts = partitionCoeff B k parts := by
+  have fromMask {U : Tree} (a : Mask U) (ha : cutCount a = k)
+      (ep : (sizeProfile a).Perm parts) : partitionCoeff A k parts = partitionCoeff B k parts := by
+    have f := histogram_factorization A a ha
+    have g := histogram_factorization B a ha
     have hp : 0 < (paletteFiber a k (colourWord (fromGraph a (canonicalColour a)))).length := f.1
-    have eq := (f.2.symm.trans (histogramCoeff_twins n k k _ h)).trans g.2
+    have eq := (f.2.symm.trans (histogramCoeff_of_score k k _ sz h)).trans g.2
     have eq' := Nat.eq_of_mul_eq_mul_left hp eq
     have parts_eq (T : Tree) : partitionCoeff T k (sizeProfile a) = partitionCoeff T k parts := by
       unfold partitionCoeff
@@ -483,15 +486,24 @@ theorem partitionCoeff_twins (n k : Nat) (h : k < depth n) (parts : List Nat) :
       exact ⟨fun q => q.trans ep,fun q => q.trans ep.symm⟩
     rw [parts_eq,parts_eq] at eq'
     exact eq'
-  · have hr : ¬ ∃ a : Mask (twins n).2, cutCount a = k ∧ (sizeProfile a).Perm parts :=
-      fun e => has ((sizeProfile_support_twins n k h parts).mpr e)
-    have zero {T : Tree} (h' : ¬ ∃ a : Mask T, cutCount a = k ∧ (sizeProfile a).Perm parts) :
-        partitionCoeff T k parts = 0 := by
-      unfold partitionCoeff
-      apply List.countP_eq_zero.mpr
-      intro a hm hh
-      exact h' ⟨a,(mem_ordinaryMasks _ _).mp hm,of_decide_eq_true hh⟩
-    rw [zero has,zero hr]
+  by_cases has : ∃ a : Mask A, cutCount a = k ∧ (sizeProfile a).Perm parts
+  · obtain ⟨a,ha,ep⟩ := has
+    exact fromMask a ha ep
+  by_cases hr : ∃ a : Mask B, cutCount a = k ∧ (sizeProfile a).Perm parts
+  · obtain ⟨a,ha,ep⟩ := hr
+    exact fromMask a ha ep
+  have zero {T : Tree} (h' : ¬ ∃ a : Mask T, cutCount a = k ∧ (sizeProfile a).Perm parts) :
+      partitionCoeff T k parts = 0 := by
+    unfold partitionCoeff
+    apply List.countP_eq_zero.mpr
+    intro a hm hh
+    exact h' ⟨a,(mem_ordinaryMasks _ _).mp hm,of_decide_eq_true hh⟩
+  rw [zero has,zero hr]
+
+theorem partitionCoeff_twins (n k : Nat) (h : k < depth n) (parts : List Nat) :
+    partitionCoeff (twins n).1 k parts = partitionCoeff (twins n).2 k parts := by
+  have sz := Nat.add_right_cancel ((twinsSize n).1.trans (twinsSize n).2.symm)
+  exact partitionCoeff_of_score k sz (fun _ c => sharpNear n c k h) parts
 
 /-- Actual ordinary graph counterexample to the predicted minimum for the
 30-cut restricted U-polynomial. All size-partition multiplicities agree. -/
