@@ -141,6 +141,18 @@ constraints and `--zcount/--deg0/--deg1` cubes are in
 `goodman_sat.py`), or exhibit a (5,5)-good coloring.  Until then
 the published window `43 ≤ R(5,5) ≤ 46` is unchanged.
 
+## Deg-23/24 DRAT wall (Dec 22 2026)
+
+Internal-13 deg0=23/24 each split into exactly four row-type
+cubes; six are UNSAT at <=1,697 conflicts, leaving exactly the
+a=1, b=9 types (1,9,0,4) and (1,9,1,3) UNKNOWN at 30,000
+conflicts. Calibration DRUP proof (deg0=20): 46,333 lines,
+1,995,594 bytes, ~710 bytes/conflict -- storage is not the wall,
+independent verification is. A bound=0 `CardEnc` top-regression
+bug was caught and fixed in `goodman_sat.py`. No branch closed.
+Detail: `DRAT-WALL.md`, `cert_drat_wall.json`, `drat_probe.py`,
+`check_drat_wall.py`.
+
 ## Replay
 
 ```sh
@@ -148,6 +160,8 @@ python3 novel/498-ramsey-r55/check_ramsey498.py
 python3 -O novel/498-ramsey-r55/check_ramsey498.py
 python3 novel/498-ramsey-r55/check_goodman.py
 python3 -O novel/498-ramsey-r55/check_goodman.py
+python3 novel/498-ramsey-r55/check_drat_wall.py
+python3 -O novel/498-ramsey-r55/check_drat_wall.py
 cd novel/498-ramsey-r55
 lean +leanprover/lean4:v4.36.0 -DwarningAsError=true -o Ramsey498.olean Ramsey498.lean
 ls Chunk*.lean | xargs -P 4 -I{} sh -c \
