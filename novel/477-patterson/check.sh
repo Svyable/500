@@ -13,7 +13,7 @@ build() {
 }
 for m in Alpha Positions Path Blocks; do build ../477-rofa "$m"; done
 for m in Model Obstruction Arbitrary Unequal; do build ../477-mixed "$m"; done
-for m in Insert TwoLeg Center Transfer LongSeed Longer Main Seam Return Turn Pairing Dilation Tripled Capacity Cross Fusion Relocate Doubled Reserve Seeds AllDoubled Barrier Exchange DenseThree Frontier Hook Tripod Mirror Branch Bouquet; do build . "$m"; done
+for m in Insert TwoLeg Center Transfer LongSeed Longer Main Seam Return Turn Pairing Dilation Tripled Capacity Cross Fusion Relocate Doubled Reserve Seeds AllDoubled Barrier Exchange DenseThree Frontier Hook Tripod Mirror Branch Bouquet Spectrum TransportSpectrum; do build . "$m"; done
 lean -DwarningAsError=true --stdin <<'EOF' | tee "$work/audit"
 import Exchange
 import Turn
@@ -24,6 +24,13 @@ import Tripled
 import Tripod
 import Dilation
 import Bouquet
+import TransportSpectrum
+#print axioms Patterson.Mirror.rigidity
+#print axioms Patterson.Mirror.classification
+#print axioms Patterson.Mirror.rescueIff
+example (m k : Nat) (hm : 5≤m) (hk : 0<k) :
+    (¬ Patterson.Mirror.Rooted m ∧ Patterson.Mirror.Realized m k) ↔
+      m=5 ∨ m%12=2 ∨ m%12=10 := Patterson.Mirror.rescueIff m k hm hk
 #print axioms Patterson.Mirror.criterion
 #print axioms Patterson.Mirror.localCriterion
 #print axioms Patterson.Mirror.rescue
@@ -106,7 +113,7 @@ example (n : Nat) (hn : 0<n) :
 #print axioms Patterson.longer
 #print axioms Patterson.oneOutlier
 EOF
-for name in Dilation.lift Dilation.layer Dilation.twoLengths Mirror.criterion Mirror.rescue insert fromPath shorter longer oneOutlier belowDouble belowDoubleSplice belowDoubleReturn allBelowDouble tripodFit tripod beyondDouble beyondLong beyondInner fuse doubled reserve allDoubled allDoubledCapacity allDoubledFree allDoubledLog allDoubledBalanced hasPairs_iff surplusBound allDoubledSurplus allDoubledThree exchangeIff crossed422; do
+for name in Dilation.lift Dilation.layer Dilation.twoLengths Mirror.criterion Mirror.rescue Mirror.rigidity Mirror.classification Mirror.rescueIff insert fromPath shorter longer oneOutlier belowDouble belowDoubleSplice belowDoubleReturn allBelowDouble tripodFit tripod beyondDouble beyondLong beyondInner fuse doubled reserve allDoubled allDoubledCapacity allDoubledFree allDoubledLog allDoubledBalanced hasPairs_iff surplusBound allDoubledSurplus allDoubledThree exchangeIff crossed422; do
   grep -Fxq "'Patterson.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$work/audit"
 done
 grep -Fxq "'Patterson.Mirror.localCriterion' depends on axioms: [propext, Quot.sound]" "$work/audit"
@@ -142,3 +149,12 @@ grep -q 'omega could not prove' "$work/badcharge"
 echo 'PASS rejected unpermuted hub weights'
 
 python3 test_bouquet.py
+
+# Deleting the isolated exception must invalidate the claimed equivalence.
+echo 'import TransportSpectrum
+open Patterson.Mirror
+example : (¬ Rooted 5 ∧ Realized 5 1) ↔ 5%12=2 ∨ 5%12=10 :=
+  rescueIff 5 1 (by decide) (by decide)' > "$work/BadFive.lean"
+if lean --root="$work" "$work/BadFive.lean" > "$work/five" 2>&1; then exit 1; fi
+grep -qi 'type mismatch' "$work/five"
+echo 'PASS rejected loss of the five-edge exception'

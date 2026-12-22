@@ -67,3 +67,50 @@ The paired proof uses complementary signed differences across two copies.
 The local classification is a diameter-four question, so compare
 [Van Bussel](https://doi.org/10.1016/S0012-365X(03)00152-3) before
 making any priority claim.
+
+## Exact limits of the paired construction
+
+For m ≥ 5 and k ≥ 1, the mirrored construction with 2k copies works
+exactly when m = 5, 2 divides m, or 3 divides m. Pairing succeeds
+despite failure of the individual root test exactly at **5** and
+**m congruent to 2 or 10 modulo 12**.
+
+The precise model in [TransportSpectrum.lean](TransportSpectrum.lean)
+fixes both roots in the final slots, uses opposite bipartition classes
+in each block, and repeats one edge table across the k pairs.
+The first block contains center A, elbow A and tip B in slots a,u,t.
+The second has center B, elbow B and tip A in slots b,w,v. All other
+non-root slots hold leaves of the opposite center. The predicate
+`Exact` requires both inclusions between these edges and the table.
+The theorem concerns this labeling scheme. It gives no obstruction
+to other graceful labelings of the tree.
+
+Here is the rigidity argument behind [Spectrum.lean](Spectrum.lean).
+The two extreme offsets force a or u to vanish and b or w to vanish.
+Suppose a is positive, so u is zero.
+
+* If b is zero, the offsets m−1 and m−2 force a ≤ 2. Avoiding a
+  zero edge forces a to equal v or w. The missing negative offsets
+  −a and −t require a = m−w or a+w = t, and t = m−w or t < a.
+  Checking the missing positive offset from a to the other occupied
+  slot leaves no solution for m ≥ 6.
+* Otherwise w vanishes. The offsets ±(m−1) imply a = 1 or v = m−1,
+  and b = 1 or t = m−1. If a and b differ, avoiding zero forces
+  a = v and b = t, and the offset b−a cannot be supplied under
+  these conditions. If a = b, the hole v−a rules out a = 1.
+  Then v = t = m−1, and the offsets m−2 and v−a are incompatible.
+
+Exchange the blocks to get a = b = 0. The two stars leave holes
++w, +v, −u, −t. The four remaining edges have offsets m−u, v−u,
+w−m, w−t. Matching gives exactly two rows, with distinct positive
+slots in each block.
+
+* u = w = m/2 and t+v = u.
+* u = w = m/3 and t = v = 2u.
+
+At m = 5 take (a,u,t) = (0,2,1) and (b,w,v) = (1,0,3).
+The proof constructs a table by selecting one edge per signed offset
+and proving uniqueness. Conversely, injectivity fills the signed range
+by finite cardinality. The existing mirror criterion then applies.
+The endpoints are `Patterson.Mirror.classification` and
+`Patterson.Mirror.rescueIff`. No priority claim is made.
