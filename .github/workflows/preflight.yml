@@ -1,0 +1,21 @@
+name: Rectangular trifference Palomar preflight
+on:
+  push:
+    branches: [palomar/atlas378-rectangular-cb96b84]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - run: sudo apt-get update && sudo apt-get install -y bubblewrap
+      - run: curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+      - run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          lake exe cache get Mathlib.Data.Fintype.Card Mathlib.Data.Fintype.Prod Mathlib.Data.Fintype.Sum Mathlib.Data.Fintype.Option Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Algebra.BigOperators.Ring.Finset
+          bash check.sh
