@@ -11,6 +11,14 @@ Let f be Boolean on nine bits, of real multilinear degree at most four, zero at 
 
 The familiar construction NAE(NAE(123), NAE(456), NAE(789)) attains M = 288. Each of its pairs and antipodal neighbors has value one. The same argument proves the known impossibility of ten fully sensitive inputs without a search.
 
+## Nine disjoint blocks in an arbitrary cube
+
+[Solution.lean](Solution.lean) proves the following for *any* Boolean function of real degree at most four, with any starting input and any nine pairwise disjoint blocks that each change the output individually. Record whether toggling a subfamily changes the starting value. This response function satisfies all the conclusions above, with A counting pairs whose simultaneous toggle leaves the value unchanged, and Z counting blocks whose omission from the full toggle leaves the value unchanged.
+
+In particular, toggling all nine always restores the original output. At the new corner at least six of the same blocks are still sensitive. Every failed pair reduces the allowance for insensitive blocks by one. The number of changing subfamilies is exactly 288 − 32(A + Z) among the 512 possible subfamilies.
+
+The proof writes every original input bit as a constant, a selector bit, or its complement. Disjointness is what makes this possible. After multiplying the factors in each monomial, repeated selector bits collapse to one. Output complementation normalizes the base point. The argument formalizes this substitution for arbitrary degree. The upper endpoint remains sharp because the singleton blocks include the nine-bit example.
+
 ## Proof
 
 On n inputs write 8(1 − 2f) as a Walsh sum with coefficients w(S). These are integers. The multilinear coefficients are integers by induction on supports, and replacing each variable by (1 − χᵢ)/2 costs at most four powers of two. Parseval gives ∑ w² = 64. Put z = w(∅) and b = f([n]).
@@ -49,11 +57,15 @@ At n = 9 the polynomial K² − 10K + 23 + 2E is 16 at levels zero and four and 
 | FourBias.nine | [Solution.lean](Solution.lean) | Opposite corner, weight identity and four candidate values |
 | FourBias.sharpMass | [Solution.lean](Solution.lean) | Exact maximum and explicit attaining example |
 | FourBias.quartic | [Solution.lean](Solution.lean) | Signed fourth difference identity and support lower bound |
+| FourBias.blockDegree | [Solution.lean](Solution.lean) | Degree preservation for disjoint switches |
+| FourBias.nineBlocks | [Solution.lean](Solution.lean) | Joint response, full return and quartic obstruction |
+| FourBias.missedReturns | [Solution.lean](Solution.lean) | Tradeoff for failed pairs and insensitive returns |
+| FourBias.disjointCap | [Solution.lean](Solution.lean) | Known block-sensitivity ceiling |
 
 Inputs are finite supports. Degree uses real coefficients of squarefree monomials. In Lean, `pairs` counts each pair twice, `defects` is 2(A+Z), and `top` is the negative fourth difference on four-sets. The comparison is in normalized coordinates. Complementing the output changes the weight convention.
 
 
-This [standalone port of the merged development](https://github.com/Svyable/500/tree/04f8cd96b0c7a1b6bd0b5cd998622ada25ad7bc0/research/four-bias) targets Lean and Mathlib 4.35.0. The original directory contains the rejection test for the proposed weight ceiling 287. Here the final section of Challenge.lean states the four claims for comparison. Both modules include full proofs to keep the snapshot free of admissions. They share a mathematical argument. Run the following commands in a clean checkout with Bubblewrap available.
+This [standalone port of the development](https://github.com/Svyable/500/tree/96f60ca60292704bb76864f77fb55133d11673b5/research/four-bias) targets Lean and Mathlib 4.35.0. The original directory contains rejection tests for a proposed weight ceiling of 287 and for repeated singleton blocks. Challenge.lean states the eight claims for comparison. Both modules include full proofs to keep the snapshot free of admissions. They share a mathematical argument. Run the following commands in a clean checkout with Bubblewrap available.
 
     lake exe cache get $(awk '/^public import Mathlib[.]/ {print $3}' Solution.lean)
     lake comparator
@@ -63,4 +75,4 @@ Codex developed the argument, code and exposition under the repository maintaine
 ## Context and priority
 
 
-[Catalogue 37a](https://teorth.github.io/optimizationproblems/constants/37a.html) records the degree–sensitivity problem. The degree-four ceiling is prior work, including [Koshta's certificate](https://github.com/DennisKoshta/c37-degree-sensitivity-certificate), and the composed NAE example is classical. The integral Walsh method is related to the [degree-six energy approach](https://github.com/YCTS-otree/boolean-degree-six-bound) and [Correia's work](https://github.com/Toolbloxindex/solved-problems/tree/main/research/boolean-degree-block-sensitivity-b6). The candidate contributions here are the two-layer identities, sharp normalized weight bound and quartic sparsity obstruction. No claim of priority, classification of all extremizers, or improvement of the asymptotic exponent.
+[Catalogue 37a](https://teorth.github.io/optimizationproblems/constants/37a.html) records the degree–sensitivity problem. The degree-four ceiling is prior work, including [Koshta's certificate](https://github.com/DennisKoshta/c37-degree-sensitivity-certificate), and the composed NAE example is classical. The integral Walsh method is related to the [degree-six energy approach](https://github.com/YCTS-otree/boolean-degree-six-bound) and [Correia's work](https://github.com/Toolbloxindex/solved-problems/tree/main/research/boolean-degree-block-sensitivity-b6). The candidate contributions here are the two-layer identities, sharp normalized weight bound, quartic sparsity obstruction and reverse sensitivity tradeoff. No claim of priority, classification of all extremizers, or improvement of the asymptotic exponent.

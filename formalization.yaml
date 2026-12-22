@@ -11,6 +11,10 @@ project:
     and at least 18 + 2A + binom(A + Z, 2) of them are nonzero. An integral
     Walsh expansion and two elementary moment tests also recover the known
     exclusion of fully sensitive degree-four functions on ten or more bits.
+    For any nine disjoint sensitive blocks at any input in any finite cube,
+    flipping all nine restores the output. At least six of the same blocks
+    remain sensitive there, plus one for each failed pair at the starting input.
+    The weight identity counts changing subfamilies.
   authors: ["Sven Hardy Benson"]
   responsible_maintainers: ["Sven Hardy Benson"]
   license: "Apache-2.0"
@@ -19,7 +23,7 @@ classification:
   msc2020: ["68Q17", "05D05"]
 sources:
   - title: "Two layers determine the weight of a fully sensitive quartic"
-    location: "https://github.com/Svyable/500/tree/04f8cd96b0c7a1b6bd0b5cd998622ada25ad7bc0/research/four-bias"
+    location: "https://github.com/Svyable/500/tree/96f60ca60292704bb76864f77fb55133d11673b5/research/four-bias"
     type: other
     relationship: adapts
     note: "Standalone module port of our Lean argument in Svyable/500. No priority claim."
@@ -41,7 +45,7 @@ sources:
     relationship: background
 status:
   scope: >-
-    Normalized fully sensitive inputs only. The degree-four ceiling and the
+    Fully sensitive inputs and disjoint sensitive blocks. The degree-four ceiling and the
     example are known. The lower bound on quartic support is not claimed sharp.
   sorry_count: 0
   sorry_in_definitions: 0
@@ -78,5 +82,21 @@ alignment:
       status: proved
     - source: "Fourth coefficient sum and support"
       lean: FourBias.quartic
+      module: Solution
+      status: proved
+    - source: "Disjoint selector substitution preserves degree"
+      lean: FourBias.blockDegree
+      module: Solution
+      status: proved
+    - source: "Return and weight of changing subfamilies"
+      lean: FourBias.nineBlocks
+      module: Solution
+      status: proved
+    - source: "Failed pairs and reverse sensitivity"
+      lean: FourBias.missedReturns
+      module: Solution
+      status: proved
+    - source: "Degree-four block sensitivity ceiling"
+      lean: FourBias.disjointCap
       module: Solution
       status: proved

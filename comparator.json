@@ -5,7 +5,11 @@
     "FourBias.cap",
     "FourBias.nine",
     "FourBias.sharpMass",
-    "FourBias.quartic"
+    "FourBias.quartic",
+    "FourBias.blockDegree",
+    "FourBias.nineBlocks",
+    "FourBias.missedReturns",
+    "FourBias.disjointCap"
   ],
   "permitted_axioms": [
     "propext",
