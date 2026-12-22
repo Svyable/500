@@ -58,3 +58,29 @@ For N = 22, A = 0, Z = 1 and k = 0, further split by the number of active points
 Any negative coefficient costs at least three credits. Hence there is exactly one, of weight −1, and A = 0. Z = 3 is impossible by cost. At Z = 1 the remaining odd budget gives L ≤ 6, impossible. At Z = 2 no slack remains for the lower levels. The four positive triples and four negative singletons must all contribute −1 to O at each of the two marked singletons. All four triples then contain both marked coordinates. A pair formed from one marked coordinate and the third point of one such triple has v_ij = 1, contradicting evenness.
 
 This leaves Z = 0. The odd part vanishes, so both pair arrays are zero and both triple arrays agree. The first four-set inequality gives q ≤ 2. Some positive coefficient must be 2. Fix the negative edge and one double, splitting by their intersection size 0 through 3. The signed search retains the eight-set identity, the first four-set inequality, q_T = 2t(T) and q_i = 12. Dropping the other constraints can only enlarge its feasible set.
+
+## A converse for arbitrary support sizes
+
+[General.py](General.py) is a separate model without the low-budget case split. It allows **both signs**. For fixed A, Z and an upper support limit N it suffices to retain the binary layer data, the fourth inequalities, the two triple equations defining v and q_T, the v_ij and q_i equations, and the totals for a, b, z, q. The bound −3 ≤ q ≤ 2+A is immediate from the first fourth inequality. Within the two z classes, sorting by a fixed key combining the incident a, b and support counts is harmless. The following is a written proof of sufficiency.
+
+Construct a multilinear polynomial F by assigning coefficients in increasing order of size
+
+    0,  1,  −1−a(ij),  t(T)+a[T],  −q(D).
+
+Then F has the requested values on the first four layers (sizes 0 through 3). On layer four the value is t[D]+a[D]−q(D)−2 and belongs to {0,1}.
+
+To check the other half, expand G(x) = F(1−x). Each coefficient on a set S is the sum of coefficients of F over supersets of S, multiplied by (−1)^|S|. Write Q = 27+A−Z. Summing v_ij gives 3 times the sum of v, so the sum of v is 2Z. Consequently the cubic coefficients of F sum to Z+2Q, since twice each equals v(T)+q_T. Thus G has constant term
+
+    9−36−A+Z+2Q−Q = 0.
+
+At a singleton i the coefficient is
+
+    7 + a_i − (v_i+3q_i)/2 + q_i = 1−z_i,
+
+using v_i = a_i−b_i+7z_i+Z and the q_i equation. At a pair ij it is
+
+    −1−a(ij) + (v_ij+2q_ij)/2 − q_ij = −1−b(ij)+z_i+z_j.
+
+At T it is q_T−t(T)−a[T] = r(T)+b[T]−z[T]. The quartics are unchanged. Evaluating G now gives the opposite singleton, pair and triple data exactly, and its fourth values are r[D]+b[D]−z[D]−q(D)−2. The radius-four balls about opposite corners partition the nine-cube. This proves F is Boolean everywhere. The polynomial has the specified quartic support. No implicit higher-layer completion is required.
+
+Run `python General.py 26 0 0 60` for one case with a 60-second limit. The arguments are N, A, Z and seconds. UNKNOWN exits with code 2 and carries no mathematical information. A feasible output is reconstructed and evaluated on all 512 inputs before printing the nonzero monomials. Use `python TestLift.py` for the composed NAE test, including rejection at 26 and after removing one quartic. This converse and these experiments are separate from the Lean theorem.
