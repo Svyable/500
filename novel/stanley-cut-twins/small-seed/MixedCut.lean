@@ -1,6 +1,7 @@
 /- Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE. -/
 import MixedGraph
+import Seed
 
 namespace SmallCutTwins
 
@@ -292,5 +293,33 @@ theorem representative_fiber_eq_component_count
 
 #print axioms cut_grade_eq_edge_count
 #print axioms representative_fiber_eq_component_count
+
+/-- Local parent steps commute with the embedding into the ordinary tree.
+The local root is not forced to stay a global root: the global representative
+of its image is used, so this covers both settings of the bridge edge. -/
+theorem representative_of_embedded_block
+    (hparent : ∀ v : Fin 32, v ≠ 0 → (parent32 p v).val < v.val)
+    (q : Array Nat) (localCuts : List Nat) (emb : Nat → Fin 32)
+    (desc : ∀ v, v < q.size → v ≠ 0 → q[v]! < v)
+    (embed_parent : ∀ v, v < q.size → v ≠ 0 →
+      emb v ≠ 0 ∧ parent32 p (emb v) = emb q[v]! ∧ cut (emb v) = localCuts.contains v)
+    (fuel v : Nat) (hv : v < q.size) (hf : v < fuel) :
+    componentRep p cut (emb v) =
+      componentRep p cut (emb (component q localCuts fuel v)) := by
+  induction fuel generalizing v with
+  | zero => omega
+  | succ fuel ih =>
+    by_cases h0 : v = 0
+    · simp [component, h0]
+    · cases hmem : localCuts.contains v with
+      | true => simp [component, h0, hmem]
+      | false =>
+        have hp := desc v hv h0
+        obtain ⟨hglobal, he, hcut⟩ := embed_parent v hv h0
+        have hc : cut (emb v) = false := hcut.trans hmem
+        rw [componentRep_up p cut hparent _ hglobal hc, he]
+        simpa [component, h0, hmem] using ih q[v]! (by omega) (by omega)
+
+#print axioms representative_of_embedded_block
 
 end SmallCutTwins
