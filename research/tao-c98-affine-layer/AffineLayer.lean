@@ -378,15 +378,16 @@ theorem prime_box_lower (p : ℕ) (hp : Nat.Prime p) :
     ∃ T : Finset Point, (∀ x ∈ T, InBox (p : ℤ) (p : ℤ) x) ∧
       GeneralPosition T ∧ T.card = p := by
   classical
-  letI : Fact p.Prime := ⟨hp⟩
-  letI : NeZero p := ⟨hp.ne_zero⟩
+  let _ : Fact p.Prime := ⟨hp⟩
+  let _ : NeZero p := ⟨hp.ne_zero⟩
   let S := (Finset.univ : Finset (ZMod p)).image (liftParabola p)
   refine ⟨S, ?_, ?_, ?_⟩
   · intro x hx
     obtain ⟨a,_,rfl⟩ := Finset.mem_image.mp hx
-    refine ⟨by exact_mod_cast Nat.zero_le a.val, ?_, by exact_mod_cast Nat.zero_le (a^2).val, ?_⟩
-    · exact_mod_cast ZMod.val_lt a
-    · exact_mod_cast ZMod.val_lt (a^2)
+    change 0 ≤ (a.val : ℤ) ∧ (a.val : ℤ) < (p : ℤ) ∧
+      0 ≤ ((a ^ (2 : ℕ)).val : ℤ) ∧ ((a ^ (2 : ℕ)).val : ℤ) < (p : ℤ)
+    exact ⟨by omega, by exact_mod_cast ZMod.val_lt a,
+      by omega, by exact_mod_cast ZMod.val_lt (a ^ (2 : ℕ))⟩
   · intro x hx y hy z hz hxy hxz hyz hbad
     obtain ⟨a,_,rfl⟩ := Finset.mem_image.mp hx
     obtain ⟨b,_,rfl⟩ := Finset.mem_image.mp hy
