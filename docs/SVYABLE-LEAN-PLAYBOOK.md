@@ -19,6 +19,28 @@ Think like a beginner who questions the obvious and an engineer who ships a proo
 9. **Test the test.** Match exact statement, exact commit, exact declaration, and exact workflow that built it. Build warning-fatal, require zero admissions and standard transitive axioms, and independently replay the release theorem. Deliberately delete a required import or checkpoint and mutate one handoff. Green metadata, a Python-only check, or a sample build is not a proof of the final statement. Separate original math, donor transport, and finite evidence.
 10. **Land, don't hype.** Commit checked progress to the approved research branch; keep upstream/Palomar actions behind the user's approval. Report one verdict per lane: **THEOREM / FALSIFIER / EXACT WALL**. Give the exact statement, declaration, SHA, replay, and remaining gap. Don't equate a finite variant with the original problem.
 
+## Pincer: two jaws, one neck
+
+A pincer is not two related bounds. It is two logically sufficient routes approaching **the same exact missing statement**, with the same object, parameters, quantifier order, and constants. Work out from the middle; turn the surviving gap into a measurable invariant.
+
+1. **Pin the neck.** Write the target declaration and its negation; specify the witness, domains, endpoints, and uniformity. Name the smallest missing implication that would close it.
+2. **Lower jaw.** Start with a real construction, unavoidable payment, injection, monotonicity, or growth law. Prove attainment or a lower bound with a reusable witness. Charge objects at the same scale; establish disjointness or bounded multiplicity before adding their weights.
+3. **Upper jaw.** Assume a counterexample or extremizer. Derive its forced shape and an upper budget, conservation law, entropy/rank restriction, or exact obstruction. Look for slack, equality conditions, and a small falsifier of the proposed budget.
+4. **Meet at the seam.** Use one carrier (e.g. mass, rank, capacity, defect, or expiry), with explicit conversion inequalities. Prove the strict incompatible inequality or match the extremizer to the bound. For weighted problems, count and reciprocal mass are different carriers; for asymptotic problems, infinitely often and eventually at every endpoint are different quantifiers.
+5. **Cut again if the jaws miss.** Test equality and the first failing instance; identify the uncharged degree of freedom, change the invariant, and repeat. Never label a gap as closure. Publish the tightest proven implication and a falsifier of an attractive false shortcut when useful.
+
+## Book-proof compression: trunk, branches, mycelium
+
+Seek the short *mathematical explanation*, not artificially short source code. The final Lean theorem is the trunk, its independent lemmas are branches, and links to sound results in other fields are the mycelium. Any new name must correspond to a definition that makes a genuine implication easier.
+
+1. **Reverse the stack.** Begin at the exact final theorem. Peel away infrastructure, duplicated cases, and search artifacts until reaching the irreducible structural lemma. Write the shortest human proof spine (hypotheses → invariant → decisive identity or inequality → conclusion).
+2. **Find the hidden invariant.** Compare a witness, nearest counterexample, equality case, and a representative generic case. Inspect computations for repeated low-dimensional patterns; propose the definition that explains them, then actively seek two same-shadow/opposite-outcome examples.
+3. **Replace enumeration only with proof.** Identify each replay branch the new invariant discharges; prove exhaustive coverage and the transfer back to the original object. Leave a sound checker as fallback for any residual case. Measure replay removed, not theorem names added.
+4. **Audit the book page and kernel in both directions.** Each line in the exposition must match a lemma or an explicitly cited input; each necessary hypothesis in the final Lean proof must appear on the page. Reprove the key identity independently, mutate the sharp claim, and check both bounds and equality/attainment.
+5. **Release honestly.** A short final declaration with an unproved premise is not a short proof. A 50-line FC requirement is not a loophole for a long proof split into helpers: check current upstream guidance and use independently verified external proof plus the prescribed registry link when required.
+
+**Example (#460):** a rejected centre can force proper reciprocal mass when only finitely many exceptional primes occur in a prefix. The upper jaw bounds rough mass using the prime factors of the shifted rough offsets. The next neck is a weighted lower or upper budget valid at the *same endpoint*, across all necessary scales. A recurring CRT block is not a pointwise lower bound. The result remains open until that uniform seam is proved.
+
 ## The impossible algorithm
 
 What could you compute if you had a counterexample? Try to build the algorithm and break the reduction at the same time. The model for this question is the [divisor Tate preprint, §§1.3 and 2.2](https://github.com/openai/math/blob/main/preprints/The-Tate-conjecture-for-divisors-in-positive-characteristic-December-19-2026/paper.pdf). Its exchange obstruction concerns a specific class of linear operators with a specified rank error. A new problem needs its own reduction.
