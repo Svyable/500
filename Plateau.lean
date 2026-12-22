@@ -2,6 +2,7 @@ module
 
 public import Solution
 public import Mathlib.Data.Finset.Card
+public import Mathlib.Data.Nat.Sqrt
 
 @[expose] public section
 namespace ScaledTilt
@@ -36,7 +37,7 @@ private theorem choose_cells {k q : ℕ} (hq : q ≤ k+1)
 
 /-- If the integer q-cell corner fits, an aligned extra square of side b ≤ q
 fits in a square of side k+1 together with k² aligned unit squares. -/
-theorem corner_attainment {k q : ℕ} {b : ℝ} (hb : 0 < b) (hbq : b ≤ q)
+theorem corner_attainment {k q : ℕ} {b : ℝ} (_hb : 0 < b) (hbq : b ≤ q)
     (hq : q ≤ k+1) (budget : q*q ≤ 2*k+1) :
     Nonempty (Packing k b 1 0 ((k : ℝ)+1)) := by
   obtain ⟨f,hf⟩ := choose_cells hq budget
@@ -114,18 +115,31 @@ theorem optimum_kink {k q : ℕ} {b r : ℝ} (hk : 2 ≤ k) (hr : 0 < r)
     have le : 1 ≤ b*r := by nlinarith [mul_le_mul_of_nonneg_right h' hr.le]
     simpa only [min_eq_left le] using optimum_plateau hk hr hr₂ h' hbq hq budget
 
+/-- Direct form: the plateau construction works through floor √(2k+1). -/
+theorem optimum_floor {k : ℕ} {b r : ℝ} (hk : 2 ≤ k) (hr : 0 < r)
+    (hr₂ : 2*r^2=1) (hb : 0 < b) (hbq : b ≤ (Nat.sqrt (2*k+1) : ℝ)) :
+    IsLeast {L : ℝ | ∃ c s : ℝ, 0 ≤ c ∧ 0 ≤ s ∧ c^2+s^2=1 ∧
+      Nonempty (Packing k b c s L)} ((k : ℝ)+min 1 (b*r)) := by
+  have hsq : 2*k+1 < (k+2)*(k+2) := by nlinarith [Nat.zero_le (k*k)]
+  have h := Nat.sqrt_lt.mpr hsq
+  exact optimum_kink hk hr hr₂ hb hbq (by omega) (Nat.sqrt_le _)
+
 /-- Sixteen unit squares and one square of any side from √2 through 3
 have exact free-angle container side 5. -/
 theorem sixteen_plateau {b r : ℝ} (hr : 0 < r) (hr₂ : 2*r^2=1)
     (hbr : r+r ≤ b) (hb : b ≤ 3) :
     IsLeast {L : ℝ | ∃ c s : ℝ, 0 ≤ c ∧ 0 ≤ s ∧ c^2+s^2=1 ∧
       Nonempty (Packing 4 b c s L)} 5 := by
-  simpa using (optimum_plateau (k:=4) (q:=3) (by decide) hr hr₂ hbr
-    (by simpa using hb) (by decide) (by decide))
+  have hfive : ((4 : ℕ) : ℝ) + 1 = 5 := by norm_num
+  rw [← hfive]
+  exact optimum_plateau (k:=4) (q:=3) (by decide) hr hr₂ hbr
+    (by simpa using hb) (by decide) (by decide)
 
 #print axioms ScaledTilt.corner_attainment
 #print axioms ScaledTilt.optimum_plateau
 #print axioms ScaledTilt.optimum_kink
+#print axioms ScaledTilt.optimum_floor
 #print axioms ScaledTilt.sixteen_plateau
 end ScaledTilt
 end
+
