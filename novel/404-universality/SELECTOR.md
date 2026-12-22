@@ -19,3 +19,10 @@ Then d agrees with a modulo M and with b modulo R. Divisibility and the generati
 Build the four coordinate shifts just once over the product. In each quotient the same shifts satisfy the old coordinate identities. In particular the horizontal shift X times the selected modulus D vanishes there because X is already divisible by each of the other three factors. The old positive and negative tiling proofs now apply literally to the same integer sets with zero translation. Testing the rule allowing just one specified singleton distinguishes every two tiles by their possible least periods, so even translates cannot coincide.
 
 Run `bash selector.sh` for warning-fatal builds, axiom reports, kernel replay and a reversed-sign control. The original Comparator challenge covers only the earlier theorem.
+
+## Standalone Palomar package
+
+See the [literature comparison](palomar-selector/AUDIT.md). From this directory run
+`python3 palomar-selector/export.py /tmp/period-selector` with a fresh destination,
+then `bash /tmp/period-selector/verify.sh`. The standalone Challenge covers both
+declarations. The original fixed-size package remains separate.

@@ -1,7 +1,8 @@
 name: Integer tile period selector
 on:
   push:
-    branches: ['research/404-period-selector']
+    branches: ['research/404-period-selector', 'main']
+    paths: ['novel/404-universality/**', '.github/workflows/404-selector.yml']
 permissions:
   contents: read
 jobs:
@@ -22,3 +23,7 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           bash novel/404-universality/selector.sh
+      - name: Judge the standalone Palomar package
+        run: |
+          python3 novel/404-universality/palomar-selector/export.py "$RUNNER_TEMP/selector"
+          bash "$RUNNER_TEMP/selector/verify.sh"
