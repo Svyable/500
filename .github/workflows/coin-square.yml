@@ -1,0 +1,25 @@
+name: Coin and square bounds
+on:
+  push:
+    branches: [research/coin-square-defect]
+    paths: ['novel/coin-square/**', '.github/workflows/coin-square.yml']
+  pull_request:
+    paths: ['novel/coin-square/**', '.github/workflows/coin-square.yml']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - working-directory: novel/coin-square
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          bash verify.sh
