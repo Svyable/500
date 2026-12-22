@@ -68,14 +68,35 @@ Checker: `python3 -O check_gamma.py` (exact `Fraction` certificate,
 mpmath cross-check `γ≈0.1429630`, quadratic-`p` and `R=12` truncation
 falsifiers, positivity boundary controls).
 
+
+## Green Theorem 12 pinning + Lemmas 7–10 (`GreenFourierCore.lean`)
+
+Label: **THEOREM (classical Fourier core)** + **conditional
+interface**. Theorem 12 pinned exactly on `ZMod (2N+v)`
+(`lowEnergy`, `Thm12_statement` hypothesis, `≤X` representatives;
+Green prints `<X` in Thm 12 vs `≤X` in Thm 6). Note Green silently
+assumes `4 ∣ v`.
+
+| Theorem | Statement |
+|---|---|
+| `lemma7_lipschitz` | Riemann-sum error `≤ K/M` (Green Lemma 7, Lipschitz form) |
+| `geom_sum_norm_le`, `jordan_sin`, `lemma9_of_sin` | Lemma 9 core: `|Î| ≤ M/(2r)` shape |
+| `lemma10_of_bounds` | Lemma 10 derivation, explicit `36C N³/(v²r²)` |
+| `tail_inv_sq_le` | `Σ_{X<r≤Y} 1/r² ≤ 1/X` |
+| `holder_four`, `thm6_energy_step` | (24) ⇒ `γN⁴(1-δ)⁴ ≤ 2Σa⁴` exact |
+| `lowEnergy_zero`, `thm6_step_needs_24` | falsifier/boundary controls |
+
+Checker: `python3 -O check_fourier_core.py`.
+
 ## Exact wall
 
 `GreenAssemblyInput c` (= `GreenWhiteInput c`) from `μ₂² ≥ c`:
-Green's Theorem 12 low-frequency energy on `Z_{2N+v}` + Parseval +
-interval smoothing + parameter assembly, consuming Lemma 16 and now
-the landed `γ(p) > 1/7` (`c = 4/7`; White `c = 0.574636066`). The
-γ piece is proved; the Theorem 12 implication remains a stated
-hypothesis, not proved. Draft #103 square-energy route: uniform
+Lemma 8 (discretisation (16)–(18) + Lemma 7 applied to
+`p(x)e^{πirx}`), Parseval (19) on `ZMod (2N+v)`, smoothing assembly
+(19)–(24), then parameter assembly consuming Lemma 16 and
+`γ(p) > 1/7` (`c = 4/7`; White `c = 0.574636066`). Lemmas 7/9/10
+cores, tail and Hölder step are proved (`GreenFourierCore.lean`);
+Theorem 12 remains a stated hypothesis, not proved. Draft #103 square-energy route: uniform
 bound open, wall `γ < 16/25` counting lemma or `S > 1` falsifier.
 Clone inherits plan, never status.
 
@@ -88,6 +109,8 @@ lake build
 lake env lean -DwarningAsError=true CountingAPI.lean
 lake env lean -DwarningAsError=true GreenLemma16.lean
 lake env lean -DwarningAsError=true GreenGamma.lean
+lake env lean -DwarningAsError=true GreenFourierCore.lean
+python3 -O check_fourier_core.py
 python3 -O check_gamma.py
 python3 -O check_green_lemma16.py
 ```
