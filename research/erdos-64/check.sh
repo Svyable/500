@@ -2,19 +2,19 @@ set -euo pipefail
 export LEAN_PATH=.
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-for mod in Hex Union Sharp Twist Pruning Eight Roots; do
+for mod in Hex Union Sharp Twist Pruning Eight Roots Turns; do
   lean -DwarningAsError=true -o "$mod.olean" "$mod.lean" | tee -a "$tmp/audit"
 done
-targets=(Hex.patch Hex.localBound Hex.twoThirds Hex.defectBound Hex.sharp Hex.Twist.count Hex.Twist.nearThreshold Hex.unionBound Hex.simultaneous Hex.everyMatching Eight.hexagon Eight.reduction)
+targets=(Hex.patch Hex.localBound Hex.twoThirds Hex.defectBound Hex.sharp Hex.Twist.count Hex.Twist.nearThreshold Hex.unionBound Hex.simultaneous Hex.everyMatching Eight.hexagon Eight.reduction Eight.order100 Eight.reduction100)
 for t in "${targets[@]}"; do
   grep -Fx "'$t' depends on axioms: [propext, Classical.choice, Quot.sound]" "$tmp/audit"
 done
 grep -Fx "'Hex.prune' depends on axioms: [propext, Quot.sound]" "$tmp/audit"
 targets+=(Hex.prune)
-for mod in Hex Sharp Twist Union Pruning Eight Roots; do
+for mod in Hex Sharp Twist Union Pruning Eight Roots Turns; do
   leanchecker -v "$mod"
 done
-leanexport Twist Union Pruning Eight Roots -- "${targets[@]}" > "$tmp/proof.ndjson"
+leanexport Twist Union Pruning Eight Roots Turns -- "${targets[@]}" > "$tmp/proof.ndjson"
 leanchecker-paranoid --from-export "$tmp/proof.ndjson"
 lean4lean --import "$tmp/proof.ndjson"
 # Changing the last shift to 2 creates a square on L0,R1,L1,R2.
@@ -37,3 +37,10 @@ if lean "$tmp/Collision.lean" > "$tmp/collision" 2>&1; then
   exit 1
 fi
 grep -F 'omega could not prove the goal' "$tmp/collision"
+# At 50 vertices per side there are 392 slots for 384 paths.
+sed '0,/small : n ≤ 49/s//small : n ≤ 50/' Turns.lean > "$tmp/Over.lean"
+if lean "$tmp/Over.lean" > "$tmp/over" 2>&1; then
+  echo 'Wrongly accepted the relaxed saturation argument'
+  exit 1
+fi
+grep -F 'omega could not prove the goal' "$tmp/over"
