@@ -103,3 +103,4 @@ for key, co in sorted(reps.items()):
         362880 // aut,
     )
 require(set(reps) == {(27, 224, 29), (27, 224, 30), (27, 224, 33), (27, 288, 72)})
+require(len(stars) == 1753 and count == 29)
