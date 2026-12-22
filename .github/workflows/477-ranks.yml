@@ -1,0 +1,41 @@
+name: Atlas 477 unbounded relabeling
+on:
+  push:
+    branches: [research/477-ranks, main]
+    paths: ['novel/477-stitch/*.lean', 'novel/477-ranks/**', '.github/workflows/477-ranks.yml']
+  pull_request:
+    paths: ['novel/477-stitch/*.lean', 'novel/477-ranks/**', '.github/workflows/477-ranks.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.HEAD_SHA }}
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+      - name: Install Lean
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.36.0
+      - run: bash novel/477-ranks/check.sh
+  exchange:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Check finite exchange witnesses through order 20
+        run: |
+          g++ -std=c++17 -O3 -Werror novel/477-ranks/exchange.cpp -o "$RUNNER_TEMP/exchange"
+          "$RUNNER_TEMP/exchange" 20

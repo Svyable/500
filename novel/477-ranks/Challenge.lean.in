@@ -1,0 +1,4 @@
+import Target
+namespace Stitch
+theorem unbounded : Unbounded := @HOLE@
+end Stitch
