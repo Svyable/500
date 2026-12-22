@@ -1,0 +1,42 @@
+name: ErdosGen proof composition
+on:
+  push:
+    paths:
+      - research/erdosgen/**
+      - .github/workflows/erdosgen.yml
+  pull_request:
+    paths:
+      - research/erdosgen/**
+      - .github/workflows/erdosgen.yml
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/checkout@v6
+        with:
+          repository: leanprover-community/mathlib4
+          ref: fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          path: _mathlib
+          persist-credentials: false
+      - name: Check exact head and install toolchain
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Prepare pinned imports
+        run: |
+          set -euo pipefail
+          cd _mathlib
+          lake exe cache get Mathlib/Basic/Real/Basic.lean Mathlib/Tactic/Linarith.lean Mathlib/Data/Fintype/Card.lean
+      - name: Verify Lean, replay, and reject false controls
+        run: bash research/erdosgen/replay.sh _mathlib

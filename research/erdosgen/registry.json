@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "scope": "Parameterized bounded-error divergence reductions; no #460 closure asserted",
+  "source": "https://www.erdosproblems.com/460",
+  "ports": {
+    "lower": "claimPort (Diverges lower)",
+    "core": "claimPort (Diverges G)",
+    "full": "claimPort (Diverges F)"
+  },
+  "edges": [
+    {"id":"lower_core","source":"lower","target":"core","decl":"lowerToCore G lower dom","premises":["dom"],"scope":"conditional"},
+    {"id":"core_full","source":"core","target":"full","decl":"coreToFull F G C gap","premises":["gap"],"scope":"conditional"},
+    {"id":"full_core","source":"full","target":"core","decl":"fullToCore F G C gap","premises":["gap"],"scope":"conditional"}
+  ]
+}
