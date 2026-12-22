@@ -46,12 +46,35 @@ Checker: `python3 -O check_green_lemma16.py` (67 B₃ subsets of
 `[1,8]` exhaustive, falsifiers `[1..5]`/`[1..10]` violate both bounds,
 `{1,2,3}` interface falsifier, empty/singleton boundary).
 
+## Green γ(p) > 1/7 (`GreenGamma.lean`)
+
+Label: **PURE (Lean-certified analytic core piece)** + conditional
+interface. Prior local core (`erdos241-green-gamma`, unlanded) landed
+here against the Lemma 16 interface; independent certification of
+Green's constant route (Acta Arith. 2001, §5), not a priority claim
+and not a complete B₃ bound. Duplicate note: `nil-commits/Arithmetica4`
+claims a stronger bound, not independently verified by us.
+
+| Theorem | Statement |
+|---|---|
+| `Green241.integral_p` | `p(x)=5/2-40(x-1/2)^4`, `∫₀¹ p = 2` (fourth power; quadratic falsifier integral `-5/6`) |
+| `Green241.norm_ptilde_even/odd` | `|p̃(πr)|` exact formulas, Green eq. (26) |
+| `Green241.gamma_gt` | `γ(p) = 2(Σ_{r≥1}|p̃(πr)|^{4/3})^{-3} > 1/7` (60 exact-rational terms + paired tail, `S³ ≤ 13.9956 < 14`) |
+| `Green241.const_M/B3/B4` | `(1+γ)/2 > 4/7`, `4/(1+γ) < 7/2`, `8/(1+γ) < 7` |
+| `Green241.thm12_of_thm6` | conditional: Thm 6 ledger + `γ>1/7` ⇒ Thm 12 shape |
+| `Green241.thm17_of_ledger` | conditional: supplied `m³ ≤ (4/(1+γ))N(1+δ)` ⇒ `m³ ≤ (7/2)N(1+δ)` |
+
+Checker: `python3 -O check_gamma.py` (exact `Fraction` certificate,
+mpmath cross-check `γ≈0.1429630`, quadratic-`p` and `R=12` truncation
+falsifiers, positivity boundary controls).
+
 ## Exact wall
 
 `GreenAssemblyInput c` (= `GreenWhiteInput c`) from `μ₂² ≥ c`:
-Green's Theorem 12 low-frequency energy (`γ(p) > 1/7`, `c = 4/7`;
-White `c = 0.574636066`) + Parseval + interval smoothing + parameter
-assembly, consuming Lemma 16. That implication is a stated
+Green's Theorem 12 low-frequency energy on `Z_{2N+v}` + Parseval +
+interval smoothing + parameter assembly, consuming Lemma 16 and now
+the landed `γ(p) > 1/7` (`c = 4/7`; White `c = 0.574636066`). The
+γ piece is proved; the Theorem 12 implication remains a stated
 hypothesis, not proved. Draft #103 square-energy route: uniform
 bound open, wall `γ < 16/25` counting lemma or `S > 1` falsifier.
 Clone inherits plan, never status.
@@ -64,5 +87,7 @@ lake exe cache get
 lake build
 lake env lean -DwarningAsError=true CountingAPI.lean
 lake env lean -DwarningAsError=true GreenLemma16.lean
+lake env lean -DwarningAsError=true GreenGamma.lean
+python3 -O check_gamma.py
 python3 -O check_green_lemma16.py
 ```
