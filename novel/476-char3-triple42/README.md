@@ -80,14 +80,73 @@ flag, block, tensor, Singer frames over `F₃⁶`) never killed `H`;
 the flag/identical score 360/625 nonzero basis quadruples was the
 observed floor. No general witness is claimed.
 
-Labels: **PURE** Lean flag core (`Triple42.lean`, pinned Mathlib,
-zero sorry, standard axioms); **computational** hill-climb +
-certificate + controls (`check.cpp`, `check.py`, exact, both
-python modes); **written** scope/falsifier analysis above.
+## Floor-42 attack: exact classes, annealing, SAT wall
+
+Write `total` for the valid count including the 6 constant
+repartitions; floor 42 nonconstant is `total ≥ 48`, i.e. at least
+7 nonconstant label-orbits. `Floor42.lean` certifies the orbit
+arithmetic (total = 6 × representatives with `π₀ = id`; below-floor
+iff at most 7 representatives). No example below 48 was found, and
+the floor is now exact in the following classes
+(`check_floor42.cpp`, orbit enumeration under simultaneous
+conjugation by colour/coordinate permutations — which preserves the
+count, spot-checked against direct counting — with extra-entry
+values normalised by column scaling; coverage of every orbit
+system asserted):
+
+- **Both monomial, exhaustive** (518,400 pairs via 11 cycle-type
+  representatives × all `γ`, matching formula
+  `Σ_M 2^{components(complement)}`): min total **48**, histogram
+  `48:27720, 72:43200, 96:171360, 144:760, 192:171360, 216:2592,
+  288:29040, 576:59922, 864:1800, 1728:9675, 2592:40, 5184:885,
+  15552:45, 46656:1`. Every monomial total is a multiple of 24.
+- **`A` monomial, `supp(C) = 7`:** 22,332 orbit configs, min 48.
+- **`A` monomial, `supp(C) = 8`:** 350,752 orbit configs, min 48
+  (two extra entries; same-column ratio cases included).
+- **`supp(A) = supp(C) = 7`:** 655,656 orbit configs, min 48.
+  Lower supports are covered by the monomial / one-side classes;
+  by `A ↔ C` symmetry the one-side results also hold with roles
+  swapped. A support-`k` invertible matrix is a permutation
+  transversal plus `k − 6` extra entries, which is what is
+  enumerated.
+- **Certificate neighbourhood:** all 6,260 invertible matrices
+  within Hamming distance ≤ 2 entries of the extremal certificate
+  have total ≥ 48.
+- **Search:** deterministic simulated annealing (24 restarts ×
+  6,000 single-entry steps, incremental determinant updates,
+  invertibility asserted) floors at 48 in 15 restarts; elite
+  crossover (1,333 invertible trials) best 48. Nothing below.
+
+**SAT/ILP wall (exact encoding, solver unknown).** `gen_cnf.py`
+encodes "at most 6 nonconstant orbits" as CNF: 81,518 variables,
+383,620 clauses (entry variables, shared Laplace minor circuits
+over `F₃`, 729 selection-determinant booleans, 7,775 valid-orbit
+booleans, sequential-counter cardinality, column-scaling symmetry
+breaking). `check_floor42.py` validates the encoding by clause
+evaluation: the certificate-induced assignment (7 nonconstant
+orbits) satisfies every non-cardinality clause and fails exactly
+the bound; a singular assignment violates the encoding
+(falsifier). CaDiCaL 1.7.4 returned **unknown** after 110 s
+unrestricted and 70 s with `A` fixed monomial (prototyping);
+Z3 unknown after 110 s. No SAT/UNSAT claim. Next flip: prove
+total ≥ 48 in general (e.g. a weighted signed-count argument
+forcing 7 nonconstant orbits, or a support/structure dichotomy
+extending the exact classes), exhibit a triple below 48, or close
+the CNF with a stronger encoding / case split (support pattern,
+diagonal-pair type) plus a DRAT certificate.
+
+Labels: **PURE** Lean flag core + orbit arithmetic
+(`Triple42.lean`, `Floor42.lean`, pinned Mathlib, zero sorry,
+standard axioms); **computational** hill-climb, exact restricted
+classes, neighbourhood, annealing/crossover, CNF encoding +
+clause-evaluation validation (`check.cpp`, `check_floor42.cpp`,
+`check.py`, `check_floor42.py`, `gen_cnf.py`, exact, both python
+modes); **written** scope/falsifier analysis above.
 Candidate-novel mechanism; priority audit not performed, no
 novelty claim. Vector and matroid statuses separate; neither
-solved here.
+solved here. The general floor-42 statement remains a conjecture
+from search plus exact restricted classes, not a theorem.
 
 ```bash
-bash check.sh   # Lean exit 0 + axiom audit + C++ hill-climb + python both modes
+bash check.sh   # Lean exit 0 + axiom audit + C++ checkers + python both modes
 ```
