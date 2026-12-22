@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 src="$(cd "$(dirname "$0")" && pwd)"
-export LEAN_PATH=".:$(lake env printenv LEAN_PATH)"
+export LEAN_PATH="$(lake env printenv LEAN_PATH):."
 cp "$src/Bounds.lean" Bounds.lean
 lean -DwarningAsError=true -o Bounds.olean Bounds.lean | tee bounds.log
 for t in gp_bound gp_le; do
