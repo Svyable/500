@@ -15,6 +15,31 @@ At 30 cuts the fourth round needs just 2,047 vertices. The fifth round
 reaches 62 cuts on 8,191 vertices. See [the review guide](PALOMAR.md)
 for the factor bound, the gap at 15–16 and the standalone replay.
 
+## Entire classes below the proposed minimum
+
+[Families.lean](Families.lean) indexes one common ordinary cut deck by **all**
+binary words of length $l$. Different words give nonisomorphic unrooted
+subcubic trees. Theorems in `CutTwins.Families` give three ways to use it.
+
+* `everyOdd` works at each odd order $v$ with $8(l+1)(m+1)^2\le v$.
+* `belowPrediction` uses $l=2^r$ at exactly $P(m)-1$ vertices for
+  $m\ge26+4r$, where $P$ is the proposed value in Conjecture 15.
+* `ninetyFourBits` gives at least $2^{94}$ trees on 194,561 vertices with
+  equal multiplicities through 30 cuts. The proposed minimum for a pair
+  was 196,606. The cardinalities here use the elementary count of words.
+  Lean proves the injection and equality of all partition counts.
+
+**Proof.** Choose $2^n\le m+1<2^{n+1}$ and set $B=8\cdot4^n$.
+Each twin has $B-1$ vertices. End a chain in a fixed comb of odd order
+$v-lB>B-1$. Working backwards along the word, add one fork with a twin
+on one side and the chain so far on the other. Each letter costs $B$
+vertices. The unique degree-two vertex identifies the root. The smaller
+child always identifies the letter, so an unrooted isomorphism reads off
+the whole word. At every fork the two choices have equal rooted scores
+through grade $m$, and joining preserves this equality. The generalized
+`partitionCoeff_of_score` converts that equality into ordinary uncoloured
+multiplicities. The comb absorbs every even increment in order.
+
 ## The construction
 
 Write $[X,Y]$ for a new root with children $X,Y$. Let $L$ be a leaf,
