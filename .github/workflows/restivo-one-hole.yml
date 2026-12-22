@@ -26,7 +26,7 @@ jobs:
           elan toolchain install "$tc"
           cd novel/restivo-one-hole
           elan run "$tc" lean -DwarningAsError=true -o Phase.olean Phase.lean | tee audit.log
-          for decl in no_completion_iff_full_hole factor_blocked_iff_every_phase_hit twentyOne_has_all_phases alt_six_ordered_start_lower; do
+          for decl in no_completion_iff_full_hole factor_blocked_iff_every_phase_hit twentyOne_has_all_phases alt_six_ordered_start_lower actual_alt_six_lower alt_six_optimum_in_occurrence_model; do
             grep -E "^'OneHole[.]$decl' (does not depend on any axioms|depends on axioms: \\[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\\])$" audit.log
           done
           LEAN_PATH=. elan run "$tc" leanchecker -v Phase
