@@ -144,3 +144,14 @@ grep -q 'omega could not prove' "$work/badcharge"
 echo 'PASS rejected unpermuted hub weights'
 
 python3 test_bouquet.py
+
+# At j=c the requested zero contradicts the protected lower bound.
+if lean --stdin > "$work/hub" 2>&1 <<'LEAN'
+import Buffer
+example : Patterson.Buffered 40 2 2 2 :=
+  Patterson.pathBuffer (by decide) (by decide) (by decide) (by decide)
+LEAN
+then exit 1; fi
+grep -Fq '2 < 2' "$work/hub"
+grep -Fq 'is false' "$work/hub"
+echo 'PASS rejected target at protected hub'
