@@ -40,7 +40,7 @@ theorem replace_coordinate {ι X Y : Type*} [DecidableEq X]
   cases h : settled y
   · simpa [h] using
       union_le_of_equal_sizes (live y) old separated (hs y hy) (hd y hy)
-  · simp [h]
+  · simp
 
 /-- Exact coverage in one full period, not a synthetic mask model. -/
 def cover4689 (a b c d : ℕ) : ℕ :=

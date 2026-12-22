@@ -38,7 +38,10 @@ jobs:
           cp ../research/erdos-278/PrimeCapacity.lean .
           if grep -En '\b(sorry|admit|native_decide|axiom)\b' PrimeCapacity.lean; then exit 1; fi
           lake env lean -DwarningAsError=true -o PrimeCapacity.olean PrimeCapacity.lean | tee audit.log
-          LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)" leanchecker PrimeCapacity
+          deps="$(lake env printenv LEAN_PATH)"
+          mkdir -p "$RUNNER_TEMP/prime-replay"
+          cp PrimeCapacity.olean* "$RUNNER_TEMP/prime-replay/"
+          (cd "$RUNNER_TEMP/prime-replay" && LEAN_PATH="$PWD:$deps" leanchecker -v PrimeCapacity)
           for decl in union_le_of_equal_sizes replace_coordinate scores4689_audit maximum4689; do
             grep -E "^'Erdos278\.PrimeCapacity\.$decl' (does not depend on any axioms|depends on axioms: \[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\])$" audit.log
           done
