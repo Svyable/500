@@ -1,0 +1,55 @@
+version: "v0.4"
+project:
+  name: "Exact ring discrepancy for alternating stretches of the Däubel block"
+  description: >-
+    In the ring loading sequence problem, replace the three full demands in each six-demand block independently by arbitrary odd runs alternating a split and its reverse. For any positive number of these blocks the optimal maximum absolute cut difference is 9/8 for an even number of blocks and 7/8 for an odd number, in units of the maximum demand. The proof compares the endpoints of bounded walks and uses a decreasing rank at block boundaries.
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  license: "Apache-2.0"
+classification:
+  arxiv: [math.OC, math.CO]
+  msc2020: ["90C35", "05D05"]
+sources:
+  - title: "Exact ring discrepancy for alternating stretches of the Däubel block"
+    type: other
+    relationship: adapts
+    location: "https://github.com/Svyable/500/tree/e60bb537260943387605fbe5ad4312b869f65f4e/research/ring-parity"
+    note: >-
+      Standalone module port of our original Lean development in Svyable/500.
+      Both statement and proof modules carry proofs. They share the same argument.
+  - title: "Däubel's twelve-demand example in the discussion of the 9/8 bound"
+    authors: ["Karl Däubel"]
+    type: web discussion
+    relationship: adapts
+    location: "https://github.com/google-deepmind/alphaevolve_repository_of_problems/issues/12#issuecomment-6147523981"
+    note: "The seed, the two-copy obstruction and single-copy value predate this work. The thread records the earlier 9/8 example from Maks23."
+  - title: "Optimization Constants in Mathematics, 95a"
+    location: "https://teorth.github.io/optimizationproblems/constants/95a.html"
+    relationship: background
+status:
+  scope: >-
+    The theorem uses integer units of one sixteenth. The global constant and reduction to network routing are outside the formal claim.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+automation:
+  methods:
+    - method: agent
+      models: ["OpenAI GPT-6"]
+      framework: "Codex"
+      tool_setup: >-
+        Codex selected this target under a general research request from the repository maintainer,
+        developed the mathematical argument, wrote the Lean code and explanatory material,
+        and ran checks. Python assisted with enumerating small walk relations.
+  spend_usd: "not tracked"
+review:
+  status: self-assessed
+  reviewers: []
+  notes: "Automated checks and agent inspection only. No claim of human review or priority."
+alignment:
+  namespace: RingParity
+  statements:
+    - source: "exactParity"
+      lean: RingParity.exactParity
+      module: Solution
+      status: proved

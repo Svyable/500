@@ -1,122 +1,28 @@
-# 500 — ProofAtlas Top 500 kill board
+# Alternating stretches of the six-demand block
 
-Alignment repo for the [ProofAtlas Top 500 Open Math Problems](https://www.proofatlas.ai/open-problems/)
-(LLM-assessed importance ranking; edition ranks fixed) against live proof claims,
-starting with the OpenAI `openai/math` Dec 12, 2026 batch (docs 382–384, commit `0a7d702`).
+[Catalogue 95a](https://teorth.github.io/optimizationproblems/constants/95a.html) asks for a bound uniform in the split sequence. This result classifies a family, leaving that universal problem open. The 9/8 bound is prior work of Maks23 and others. [Karl Däubel's comment](https://github.com/google-deepmind/alphaevolve_repository_of_problems/issues/12#issuecomment-6147523981) supplies two copies of the seed block and the one-copy optimum.
 
-**Label discipline:** every *external* entry is `CLAIM` until exact-head build +
-Comparator + standard-axiom audit + kernel replay pass. A claim that would kill
-a rank is not a kill until certified. Merged in-repo results carry their own
-exact labels (below and in each folder); `PURE` is used only where stated, with
-donor/prior-art credit, and a certified sub-result is not a kill of its parent
-rank unless the statements match exactly.
+## Statement
 
-## Certified in-repo results (exact labels)
+Use units of 1/16. In each copy of
 
-- **Atlas #426 / v36 #404 · Coven–Meyerowitz T2:** `PURE` as *verified
-  transport* ([novel/426-coven-meyerowitz/](novel/426-coven-meyerowitz/),
-  PRs #138/#167) — donor mathematics and priority are Jitendra Prajapati's;
-  no new proof-priority claim. The least-period classification is in
-  [novel/426-period-spectrum/](novel/426-period-spectrum/).
-- **Erdős–Kleitman `e(13,4) = 7936`:** candidate-novel exact value,
-  unconditional Lean (`E13.e13`, zero sorry/native_decide, standard axioms;
-  [novel/e13-4-kleitman/](novel/e13-4-kleitman/)). `e(14,4) = 15992` is a
-  Lean formalization of the classical Frankl–Kupavskii value, not a new
-  exact value ([novel/e14-4-kleitman/](novel/e14-4-kleitman/)).
-- **Atlas #476 · Rota rank six (vector case):** Lean proof over fields of
-  characteristic other than two and three, including characteristic five
-  ([novel/476-three-marks/](novel/476-three-marks/)); unrestricted
-  characteristics two and three and the general matroid conjecture remain
-  open here.
+    (4,4) (5,11) (12,2) (8,8) (2,12) (11,5)
 
-## OpenAI Dec 12 batch → ProofAtlas ranks it would kill if certified
+replace each of positions 2, 4 and 6 independently by any odd alternating run of the pair and its swap, starting with the original pair. For any positive number of copies, even with different stretches in each copy, the least possible maximum absolute prefix sum minus suffix sum is **18 for even copy count, 14 for odd**. Thus every even length at least 12 admits a 9/8 example with all splits strictly positive, by stretching just one position of two copies.
 
-| Rank | ProofAtlas problem | OpenAI family | Status |
-|---:|---|---|---|
-| 7 | abc Conjecture (Masser–Oesterlé) | 383 Diophantine: effective abc | CLAIM, statement-faithful, not independently replayed |
-| 9 | Extended RH for Dedekind zeta functions | 384 Extended RH | CLAIM; ProofAtlas status stale (Oct partial) |
-| 22 | Schanuel's conjecture | 382 Arithmetic tensor geometry | CLAIM (complex + p-adic) |
-| 45 | Bombieri–Lang, varieties of general type | 383 strong Bombieri–Lang | CLAIM |
-| 51 | Vojta's main height conjecture | 383 effective Vojta | CLAIM |
-| 69 | Zilber–Pink unlikely intersections | 383 effective mixed Zilber–Pink | CLAIM |
-| 74 | Mumford–Tate for abelian varieties | 382 manuscript only | NOT in Lean scope — do not count |
-| 129 | Leopoldt's conjecture | 382 Leopoldt / Gross–Kuz'min | CLAIM |
+[Solution.lean](Solution.lean) proves this as `RingParity.exactParity`. Each entry chooses either −u or v. Every cut is included. The cuts outside the list repeat the last cut. Integrality loses nothing for these inputs since every discrepancy is an integer in the chosen units. The result concerns the sequence formulation only.
 
-Also claimed, no direct top-500 rank pinned yet: odd-zeta algebraic independence,
-four exponentials, finite-order Hecke / Artin L zeros.
+## Proof
 
-## Why this matters to Sven's lanes
+Start at the negative of the total chosen sum and take steps twice the chosen entries. The ordinates are exactly the cut differences, and the endpoints are negatives. Every stretched run has the original two possible displacements modulo 32. The next possibilities have magnitude at least 42, too large in a strip of width 36. Conversely retracing any step realizes the longer run.
 
-- **abc (#7) certified ⇒ Erdős 936 quartet unconditional** modulo imported abc
-  dependency (Tier0 `AbcAt (1/2)` discharged). Certified reduction, not novel abc.
-- **ERH (#9) certified ⇒ RH/GRH hypotheses discharged in principle** for
-  explicit-formula / 820 / 855 lanes; analytic glue still owed. 462 RH lane already taken.
-- Schanuel / Bombieri–Lang / Vojta / Zilber–Pink: definition/mechanism donors.
+Below 18, each block preserves residue modulo 4. Opposite endpoints therefore force even ordinates at block boundaries. Give absolute ordinates 4, 8, {0,16}, {2,6}, {10,12,14} ranks 4 through 0 respectively. The six-step check proves that a block either drops rank or reverses a nonzero sign. Negating preserves rank, so an even positive number of blocks cannot work. Below 14 the only even transitions start at absolute value 2 and end at 10. These cannot close or concatenate.
 
-## Kill protocol (per rank)
+At width bound 14 one can alternate 12 and −12. At 18 start with 12 → 16 → −12, then insert any number of two-block returns. This proves attainment on both sides.
 
-1. Pin exact ProofAtlas statement + OpenAI Comparator statement; diff quantifiers.
-2. Exact-head build of the named solution module.
-3. Comparator run; `#print axioms` ⊆ {propext, Classical.choice, Quot.sound}.
-4. Independent kernel replay; license/attribution check before any import.
-5. Only then flip `CLAIM → KILLED` in `data/kills.csv` with commit + evidence links.
 
-See `docs/ALIGNMENT.md` and `data/kills.csv`.
+## Snapshot and replay
 
-## Juiciest subfolders
+The [original development](https://github.com/Svyable/500/tree/e60bb537260943387605fbe5ad4312b869f65f4e/research/ring-parity) includes an axiom audit and a negative test. This stand-alone snapshot uses Lean 4.36.0 with no external dependencies. Run `lake build` and `lake comparator` with Bubblewrap available. The compared statements are at the end of Challenge.lean. To keep both modules free of admissions, the Challenge includes the same proof argument under helper names. Comparator checks the statement match and the Solution proof. These are two presentations of one argument.
 
-20 Lean-formalization targets in [`problems/`](problems/README.md): Tier S claim-kills (#7 #9 #22 #45 #51 #69 #129), Tier A top ranks, Tier B Sven lanes. Index: `data/juiciest.csv`; checker: `scripts/check_500.py`; elementary Lean statement core: `problems/lean/ElementaryStatements.lean` (core-only v4.36.0 exit 0, standard axioms; statements OPEN).
-
-## Atlas 460 · Heilbronn triangles
-
-[Eleven points in the unit square](novel/460-heilbronn-11/) has Lean proofs of Goldberg’s
-attained 1/27 minimum and local uniqueness, plus a separate integer search over
-neighborhoods of a 13 × 19 grid. Global optimality remains open here.
-
-## Atlas 320 · Projective planes
-
-[The ternary obstruction](novel/320-plane12/) excludes an incidence class of
-degree-three maximal arcs in order 12. Lean checks the secant argument and
-a weighted class-cover obstruction. The general existence question remains open.
-
-## Atlas 476 · Rota’s basis conjecture
-
-[Rank-six completion](novel/476-rota-six/) classifies failures on six
-two-block boards and proves a local repair theorem in Lean. Under the
-stated independence tests, three rows stay fixed and at most one swap
-in a specified fourth row suffices. The general conjecture remains open.
-
-[Rank-three direct sums](novel/476-direct-sums/) gives twelve transversal
-partitions with no common block for a sum of two rank-three matroids.
-The general construction works for any positive number of rank-three summands.
-
-[Rank-six vector bases](novel/476-three-marks/) proves Rota in Lean
-over fields of characteristic other than two and three. The
-characteristic-five case uses sixteen signed counts certified on 127
-nonterminal states. Over **every** field the proof also covers four
-bases adapted to one complete flag and two arbitrary bases, placed
-one at a time. The unrestricted cases in characteristics two and
-three remain open here. The general matroid conjecture remains open.
-
-## Atlas 15, 17, 43, 86, 391, 428 and 464 · Prime patterns
-
-[Prime windows and prescribed gaps](novel/015-prime-patterns/) proves
-the exact cost of adding offsets with specified residue counts and the
-sharp packing bound for translates of a 447-point admissible tuple.
-The qualitative prime tuple conjecture is equivalent to a uniform
-condition allowing a small fraction of failed primality tests.
-[Interval capacities](novel/015-prime-patterns/FRONTIER.md) gives an
-exact deletion theorem and a 12,173-point pattern with a surplus of 229.
-All seven ranked questions remain open here.
-
-[Short prime packings](novel/391-prime-packing/) reduces the qualitative
-prime tuple conjecture to approximate hits on one sequence of short
-admissible sets. The same sequence works for every target set of
-natural numbers. The finite surplus fraction rises to
-1,018/43,725. A fixed 1/43 tolerance in these intervals would force
-arbitrarily many disjoint violations of #391 by at least two primes.
-That tolerance is an open hypothesis.
-
-## License
-
-Original contributions to this repository are licensed under the [Apache License, Version 2.0](LICENSE), unless otherwise indicated. Existing third-party material retains its own license and attribution. See individual source headers and project directories for specific notices.
+The snapshot is intended for review. It carries no claim of registry acceptance or priority. Codex developed the proof and Lean implementation at the request of the repository maintainer. See formalization.yaml for provenance.
