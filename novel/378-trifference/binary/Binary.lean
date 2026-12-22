@@ -212,6 +212,20 @@ theorem maximum_iff_cross {n q k : Nat} (hn : 3 ≤ n) (hq : 3 ≤ q)
 
 #print axioms maximum_iff_cross
 
+/-- At n = 2 a full row is optimal and is not a punctured cross. -/
+theorem boundary_row :
+    (∀ i j l : Fin 3, Apart i j l → Apart (0 : Fin 2) 0 0 ∨
+      Apart (0 : Fin 2) 0 0 ∨ Apart i j l) ∧
+    ¬ ∃ (p : Fin 2) (r : Fin 3), ∀ (x : Fin 2) (y : Fin 3),
+      (∃ i : Fin 3, (0 : Fin 2) = x ∧ i = y) ↔
+        (x ≠ p ∧ y = r) ∨ (x = p ∧ y ≠ r) := by
+  refine ⟨fun _ _ _ h => .inr (.inr h), ?_⟩
+  rintro ⟨p,r,h⟩
+  have h₀ := (h 0 0).mp ⟨0,rfl,rfl⟩
+  have h₁ := (h 0 1).mp ⟨1,rfl,rfl⟩
+  have hr := (h 0 r).mp ⟨r,rfl,rfl⟩
+  omega
+
 private def row (n : Nat) (i : Nat) := if i < n-1 then i+1 else 0
 private def col (n : Nat) (i : Nat) := if i < n-1 then 0 else i-(n-1)+1
 
