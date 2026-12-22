@@ -42,9 +42,10 @@ jobs:
             lake env lean -DwarningAsError=true -o ".lake/build/lib/lean/$name.olean" "$name.lean" | tee "$name.log"
           done
           lake env bash -c 'cd .lake/build/lib/lean && leanchecker Recolor'
-          for name in classification count count_all four_block_failure; do
+          for name in classification count count_all; do
             grep -Fx "'Trifference.ThreeBlock.Recolor.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" Recolor.log
           done
+          grep -Fx "'Trifference.ThreeBlock.Recolor.four_block_failure' depends on axioms: [propext, Quot.sound]" Recolor.log
           sed 's/6 \^ (blocks/5 ^ (blocks/g' Recolor.lean > Wrong.lean
           if lake env lean Wrong.lean > wrong.log 2>&1; then exit 1; fi
           grep -E 'rfl.*failed|not definitionally equal' wrong.log
