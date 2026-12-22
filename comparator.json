@@ -1,0 +1,6 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": ["CoinStability.integer_piles", "CoinStability.axis_parallel"],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+}

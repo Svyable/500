@@ -1,0 +1,30 @@
+name: Coin and packing theorems
+on:
+  push:
+    branches: [palomar/coin-stability]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      LEAN_NUM_THREADS: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Pin the source and toolchain
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch pinned Mathlib imports
+        run: |
+          lean --version
+          lake exe cache get $(awk '/^public import Mathlib/ {print $3}' Development.lean)
+      - name: Build, audit, mutate and compare
+        run: lake env bash verify.sh

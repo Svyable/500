@@ -1,122 +1,56 @@
-# 500 — ProofAtlas Top 500 kill board
+# Integer piles and stability of square packings
 
-Alignment repo for the [ProofAtlas Top 500 Open Math Problems](https://www.proofatlas.ai/open-problems/)
-(LLM-assessed importance ranking; edition ranks fixed) against live proof claims,
-starting with the OpenAI `openai/math` Dec 12, 2026 batch (docs 382–384, commit `0a7d702`).
+The two statements are in [Solution.lean](Solution.lean). Their common tool is a pair of orders covering all pairs of objects. The maximum weight strictly preceding an object in each order gives the coordinates of a square whose side is the object's weight. Comparable objects are separated in one coordinate. Lean proves the resulting area inequality for real weights by computing the measure of a disjoint union of half-open rectangles.
 
-**Label discipline:** every *external* entry is `CLAIM` until exact-head build +
-Comparator + standard-axiom audit + kernel replay pass. A claim that would kill
-a rank is not a kill until certified. Merged in-repo results carry their own
-exact labels (below and in each folder); `PURE` is used only where stated, with
-donor/prior-art credit, and a certified sub-result is not a kill of its parent
-rank unless the statements match exactly.
+## A finite correction to the monotone coin game
 
-## Certified in-repo results (exact labels)
+Arrange $N=k^2 B+r$ coins in $k^2$ ordered piles, allowing empty piles and ties. Take $k≥1$, $0≤r<k^2$, $C=k(k-1)/2$ and $B≥(2k(k+1)+3)(C+k)$. If Bob takes a weakly increasing or weakly decreasing subsequence, the smallest possible value of his best payout is
 
-- **Atlas #426 / v36 #404 · Coven–Meyerowitz T2:** `PURE` as *verified
-  transport* ([novel/426-coven-meyerowitz/](novel/426-coven-meyerowitz/),
-  PRs #138/#167) — donor mathematics and priority are Jitendra Prajapati's;
-  no new proof-priority claim. The least-period classification is in
-  [novel/426-period-spectrum/](novel/426-period-spectrum/).
-- **Erdős–Kleitman `e(13,4) = 7936`:** candidate-novel exact value,
-  unconditional Lean (`E13.e13`, zero sorry/native_decide, standard axioms;
-  [novel/e13-4-kleitman/](novel/e13-4-kleitman/)). `e(14,4) = 15992` is a
-  Lean formalization of the classical Frankl–Kupavskii value, not a new
-  exact value ([novel/e14-4-kleitman/](novel/e14-4-kleitman/)).
-- **Atlas #476 · Rota rank six (vector case):** Lean proof over fields of
-  characteristic other than two and three, including characteristic five
-  ([novel/476-three-marks/](novel/476-three-marks/)); unrestricted
-  characteristics two and three and the general matroid conjecture remain
-  open here.
+$$kB+C+\lceil\sqrt r\rceil.$$
 
-## OpenAI Dec 12 batch → ProofAtlas ranks it would kill if certified
+The theorem uses the least attainable cap over integer-valued sequences with nonnegative entries. The formula for the last term is zero at zero and one plus the integer square root of $r-1$ otherwise. The threshold is sufficient. Four piles $(2,1,1,2)$ would give 5 under unrestricted extrapolation, but pay at most 4.
 
-| Rank | ProofAtlas problem | OpenAI family | Status |
-|---:|---|---|---|
-| 7 | abc Conjecture (Masser–Oesterlé) | 383 Diophantine: effective abc | CLAIM, statement-faithful, not independently replayed |
-| 9 | Extended RH for Dedekind zeta functions | 384 Extended RH | CLAIM; ProofAtlas status stale (Oct partial) |
-| 22 | Schanuel's conjecture | 382 Arithmetic tensor geometry | CLAIM (complex + p-adic) |
-| 45 | Bombieri–Lang, varieties of general type | 383 strong Bombieri–Lang | CLAIM |
-| 51 | Vojta's main height conjecture | 383 effective Vojta | CLAIM |
-| 69 | Zilber–Pink unlikely intersections | 383 effective mixed Zilber–Pink | CLAIM |
-| 74 | Mumford–Tate for abelian varieties | 382 manuscript only | NOT in Lean scope — do not count |
-| 129 | Leopoldt's conjecture | 382 Leopoldt / Gross–Kuz'min | CLAIM |
+**Force a grid.** Suppose a cap $S$ beats the formula. Put $A=C+k$. The square construction with the two monotonicity orders gives $\sum x_i^2≤S^2$. Thus $\sum(B-x_i)^2≤2kBA+A^2$. Any monotone subsequence of length $k+1$ has total deficit at least $B-A$. Cauchy would imply $(B-A)^2≤(k+1)(2kBA+A^2)$, contrary to the threshold.
 
-Also claimed, no direct top-500 rank pinned yet: odd-zeta algebraic independence,
-four exponentials, finite-order Hecke / Artin L zeros.
+Index each pile by the numbers of predecessors on its longest increasing and decreasing subsequences. Both are below $k$. No pair repeats, so the resulting grid is full. With coordinates $i,j$ starting at zero, entries increase strictly with $i$ and decrease strictly with $j$.
 
-## Why this matters to Sven's lanes
+**Read two edges.** Put $y_{ij}=x_{ij}-i+j+k$. Integrality makes these nonnegative and monotone in both preferred directions. Write $a_i=y_{i0}$ and $b_j=y_{k-1,j}$. The two edge sums are each at most $S-C+k^2$ and $y_{ij}≤\min(a_i,b_j)$. Summing just the first bound on cells gives $S≥kB+C$.
 
-- **abc (#7) certified ⇒ Erdős 936 quartet unconditional** modulo imported abc
-  dependency (Tier0 `AbcAt (1/2)` discharged). Certified reduction, not novel abc.
-- **ERH (#9) certified ⇒ RH/GRH hypotheses discharged in principle** for
-  explicit-formula / 820 / 855 lanes; analytic glue still owed. 462 RH lane already taken.
-- Schanuel / Bombieri–Lang / Vojta / Zilber–Pink: definition/mechanism donors.
+Write $t=S-kB-C$ and $Q=B+k$. At each positive integer height the occupied area is at most the product of the two edge counts, hence at most half their sum of squares. Each edge has total count at most $Qk+t$. Concentrating these counts into full layers of size $k$ and a last partial layer gives squared sum at most $Qk^2+t^2$. Consequently $Qk^2+r=\sum y_{ij}≤Qk^2+t^2$, contradicting $t<\lceil\sqrt r\rceil$. This last grid argument works at any budget when the length restriction holds.
 
-## Kill protocol (per rank)
+**Attain the bound.** Read $B+i-j$ in row-major order. Put $s=\lceil\sqrt r\rceil$. Add one to the cells with $k-1-i<s$, $j<s$ and $s(k-1-i)+j<r$. Division with remainder counts exactly $r$ such cells. An increasing subsequence uses distinct rows, a decreasing one distinct columns. The edge maxima bound both payouts by $kB+C+s$.
 
-1. Pin exact ProofAtlas statement + OpenAI Comparator statement; diff quantifiers.
-2. Exact-head build of the named solution module.
-3. Comparator run; `#print axioms` ⊆ {propext, Classical.choice, Quot.sound}.
-4. Independent kernel replay; license/attribution check before any import.
-5. Only then flip `CLAIM → KILLED` in `data/kills.csv` with commit + evidence links.
+## Stability with coefficient 4k
 
-See `docs/ALIGNMENT.md` and `data/kills.csv`.
+Pack $k^2$ positive, axis-parallel squares of sides $w_i$ in a square of side $D$. Touching is allowed. Set $b=D/k$, $δ=kD-\sum w_i$ and $E=\sum (w_i-b)^2$. Then
 
-## Juiciest subfolders
+$$E≤4kδ^2.$$
 
-20 Lean-formalization targets in [`problems/`](problems/README.md): Tier S claim-kills (#7 #9 #22 #45 #51 #69 #129), Tier A top ranks, Tier B Sven lanes. Index: `data/juiciest.csv`; checker: `scripts/check_500.py`; elementary Lean statement core: `problems/lean/ElementaryStatements.lean` (core-only v4.36.0 exit 0, standard axioms; statements OPEN).
+The base area bound is $E≤2bδ$. The improvement controls the Euclidean deviation linearly in the deficit. We do not assert optimality of the coefficient.
 
-## Atlas 460 · Heilbronn triangles
+**Compress.** Suppose $E>4kδ^2$ and set $t=\sqrt{kE}$. If $t≥b$, the base area bound already contradicts the assumption. Otherwise try the sides $w_i-b+t$ in a square of side $kt$. These are nonnegative. Preserve the original orders of disjoint horizontal and vertical projections. Each chain of length $k$ fits by the old bound. A shorter chain has total deviation of absolute value at most $t$ by Cauchy, so it also fits.
 
-[Eleven points in the unit square](novel/460-heilbronn-11/) has Lean proofs of Goldberg’s
-attained 1/27 minimum and local uniqueness, plus a separate integer search over
-neighborhoods of a 13 × 19 grid. Global optimality remains open here.
+**Account for the complement.** A chain $U$ of length $k+1$ would have deviation sum at most $-b$. Pair the full deviation vector with $k\mathbf1_U-\mathbf1$, whose squared norm is $k^3-2k$. Its scalar product is at most $-kb+δ$. But
 
-## Atlas 320 · Projective planes
+$$(kt-δ)^2>(k^3-2k)E,$$
 
-[The ternary obstruction](novel/320-plane12/) excludes an incidence class of
-degree-three maximal arcs in order 12. Lean checks the secant argument and
-a weighted class-cover obstruction. The general existence question remains open.
+since $2kδ<t$ and $t^2=kE$. This contradicts Cauchy. Keeping the complement in this step improves the earlier coefficient $4(k+1)$ to $4k$.
 
-## Atlas 476 · Rota’s basis conjecture
+The two orders now produce a new packing, hence $E≤2tδ$, the desired contradiction. The argument in `Piles.order_stability` also works directly for two strict partial orders that cover every pair and have chain sums bounded by $kb$.
 
-[Rank-six completion](novel/476-rota-six/) classifies failures on six
-two-block boards and proves a local repair theorem in Lean. Under the
-stated independence tests, three rows stay fixed and at most one swap
-in a specified fourth row suffices. The general conjecture remains open.
+## Sources and novelty audit
 
-[Rank-three direct sums](novel/476-direct-sums/) gives twelve transversal
-partitions with no common block for a sum of two rank-three matroids.
-The general construction works for any positive number of rank-three summands.
+* [Terence Tao, The story of Erdős problem #1026](https://terrytao.wordpress.com/2025/12/08/the-story-of-erdos-problem-126/) describes the discrete game and the limiting real extremum, including Boris's construction and the square-packing connection credited to Lawrence Wu. The finite fixed-total formula here permits ties and uses weak monotonicity.
+* [Formal Conjectures #1026](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/1026.lean) concerns the real problem. No resolution of a new continuous constant is claimed.
+* [Baek, Koizumi and Ueoro](https://arxiv.org/abs/2411.07274) address the maximum total side for $k^2+1$ axis-parallel squares. The present stability estimate is for $k^2$ squares. Rotations are excluded.
+* [Earlier Svyable argument](https://github.com/Svyable/500/blob/3325bc4aff17e83fb58f81412c9c7124fded2ed9/novel/coin-square/README.md) gives the finite formula and weaker stability estimate with only the arithmetic formalized. The attaining construction here uses a different reading order.
 
-[Rank-six vector bases](novel/476-three-marks/) proves Rota in Lean
-over fields of characteristic other than two and three. The
-characteristic-five case uses sixteen signed counts certified on 127
-nonterminal states. Over **every** field the proof also covers four
-bases adapted to one complete flag and two arbitrary bases, placed
-one at a time. The unrestricted cases in characteristics two and
-three remain open here. The general matroid conjecture remains open.
+Searches for discrete integer budgets, weighted monotone subsequences, and quantitative near-equality in axis-parallel total-side packing did not identify a matching result. This is a limited search, with no claim of priority or external peer review.
 
-## Atlas 15, 17, 43, 86, 391, 428 and 464 · Prime patterns
+## Reproduction and Palomar
 
-[Prime windows and prescribed gaps](novel/015-prime-patterns/) proves
-the exact cost of adding offsets with specified residue counts and the
-sharp packing bound for translates of a 447-point admissible tuple.
-The qualitative prime tuple conjecture is equivalent to a uniform
-condition allowing a small fraction of failed primality tests.
-[Interval capacities](novel/015-prime-patterns/FRONTIER.md) gives an
-exact deletion theorem and a 12,173-point pattern with a surplus of 229.
-All seven ranked questions remain open here.
+Use Lean 4.35.0 and the committed Mathlib manifest. Run `lake exe cache get`, then `lake env bash verify.sh`. The script compiles with warnings fatal, checks both transitive axiom lists, runs examples and a strict-inequality negative control, exports both roots with Lake's primitive targets and runs Lake Comparator on the exports.
 
-[Short prime packings](novel/391-prime-packing/) reduces the qualitative
-prime tuple conjecture to approximate hits on one sequence of short
-admissible sets. The same sequence works for every target set of
-natural numbers. The finite surplus fraction rises to
-1,018/43,725. A fixed 1/43 tolerance in these intervals would force
-arbitrarily many disjoint violations of #391 by at least two primes.
-That tolerance is an open hypothesis.
+Use the root project and [comparator.json](comparator.json) with the full commit SHA. Both statements are selected together. [Challenge.lean](Challenge.lean) is self-contained over Mathlib and repeats the proofs so that no admission is required. Its last namespace gives the compared statements. [Development.lean](Development.lean) supplies the same arguments to the independently compiled Solution module. This checks statement identity and proof acceptance, without providing an independent second mathematical argument. Hosted Palomar verification and registration are separate.
 
-## License
-
-Original contributions to this repository are licensed under the [Apache License, Version 2.0](LICENSE), unless otherwise indicated. Existing third-party material retains its own license and attribution. See individual source headers and project directories for specific notices.
+Sven Hardy Benson directed the project. An OpenAI Codex agent developed the arguments, Lean code, tests and documentation. See [formalization.yaml](formalization.yaml) for scope and provenance.

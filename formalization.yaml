@@ -1,0 +1,69 @@
+version: "v0.4"
+project:
+  name: "Integer monotone subsequences and stability of axis-parallel square packings"
+  description: >-
+    For k squared nonnegative integer piles with total k squared times B plus r,
+    we determine the minimum over all arrangements of the largest sum on a weakly
+    monotone subsequence when B meets an explicit sufficient bound. The correction
+    to kB is k choose two plus the ceiling of the square root of r. For k squared
+    axis-parallel squares in a square of side D, the sum of squared deviations
+    from D/k is at most 4k times the square of the shortfall in total side length
+    from kD.
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  license: Apache-2.0
+classification:
+  arxiv: ["math.CO", "math.MG"]
+  msc2020: ["05D05", "52C15"]
+sources:
+  - title: "Integer piles and stability of square packings"
+    location: "https://github.com/Svyable/500/blob/3325bc4aff17e83fb58f81412c9c7124fded2ed9/novel/coin-square/README.md"
+    type: "other"
+    relationship: "adapts"
+    author_endorsement: "n/a"
+  - title: "The story of Erdős problem #1026"
+    location: "https://terrytao.wordpress.com/2025/12/08/the-story-of-erdos-problem-126/"
+    type: "web discussion"
+    relationship: "background"
+    author_endorsement: "not-contacted"
+  - title: "A note on the Erdős conjecture about square packing"
+    location: "https://arxiv.org/abs/2411.07274"
+    type: "paper"
+    relationship: "background"
+    author_endorsement: "not-contacted"
+related_formalizations: []
+status:
+  scope: "Both stated theorems, including attainment, for the specified variants."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+automation:
+  methods:
+    - method: "agent"
+      models: ["OpenAI ChatGPT Codex"]
+      framework: "Maintainer-directed mathematical research"
+      tool_setup: "Lean 4.35, Mathlib, Python and GitHub Actions"
+      prompting_notes: "Complete the coin and packing proofs and seek a stronger estimate."
+  notes: >-
+    Sven Hardy Benson directed the project and selected the follow-up targets.
+    The AI agent developed the arguments, wrote the Lean proofs, prepared the tests
+    and documentation, and performed the literature search. No human review is claimed.
+fidelity:
+  divergences: >-
+    The earlier packing estimate had coefficient 4(k+1). This version strengthens
+    it to 4k. The integer game allows equal piles and zero piles. Its sufficient
+    threshold is not asserted to be necessary.
+review:
+  status: "self-assessed"
+  notes: "No independent human review, priority certification or registry acceptance claimed."
+alignment:
+  namespace: "CoinStability"
+  statements:
+    - source: "Minimum attainable cap in the integer game"
+      lean: "CoinStability.integer_piles"
+      module: "Solution"
+      status: "proved"
+    - source: "Stability of k squared axis-parallel squares"
+      lean: "CoinStability.axis_parallel"
+      module: "Solution"
+      status: "proved"
