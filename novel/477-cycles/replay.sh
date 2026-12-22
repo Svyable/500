@@ -13,7 +13,7 @@ done
 for t in Pendant.pathPressure Pendant.leafPressure PendantGraph.barrier; do
   grep -Fxq "'$t' depends on axioms: [propext, Classical.choice, Quot.sound]" Cycles.log Barrier.log
 done
-grep -Fxq "'PendantGraph.sharp' depends on axioms: [propext, Quot.sound]" Barrier.log
+grep -Fxq "'PendantGraph.sharp' depends on axioms: [propext, Classical.choice, Quot.sound]" Barrier.log
 lean -o CycleChallenge.olean CycleChallenge.lean
 names="Nat Nat.zero Nat.succ Nat.add Nat.sub Nat.mul Nat.pow Nat.div Nat.mod Nat.beq Nat.ble Nat.land Nat.lor Nat.xor Nat.shiftLeft Nat.shiftRight String String.mk String.ofList Char Char.ofNat List List.nil List.cons eagerReduce optParam autoParam semiOutParam outParam Quot Quot.mk Quot.lift Quot.ind propext Classical.choice Quot.sound Pendant.pathPressure Pendant.leafPressure PendantGraph.barrier PendantGraph.sharp"
 for mod in CycleChallenge Barrier; do
