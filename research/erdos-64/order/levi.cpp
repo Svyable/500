@@ -53,6 +53,9 @@ struct Verify {
     extend<1>(x, t);
     return t;
   }
+  // At depth 19 copy the entire incidence state. Each worker owns its
+  // adjacency arrays and visited marks. The parent counts the prefix once.
+  static inline long long extra, found;
   void run(int point = -1, int start = 0) {
     visited++;
     if (point < 0 || degree[point] == 3) {
@@ -79,32 +82,50 @@ struct Verify {
           continue;
         m = std::max(old, j + 1);
         add(point, i, j);
-        run(point, i + 1);
+        if (n == 19 && keep16) {
+          Verify child = *this;
+          child.visited = child.solutions = 0;
+
+#pragma omp task firstprivate(child, point, i)
+          {
+            child.run(point, i + 1);
+#pragma omp atomic update
+            extra += child.visited;
+#pragma omp atomic update
+            found += child.solutions;
+          }
+        } else
+          run(point, i + 1);
         undo();
         m = old;
       }
     }
   }
   void test(int v, int k) {
+    extra = found = 0;
     cap = v;
     mode = k;
     if (k) {
       m = 6;
       add(0, 1, 3);
-      add(0, 2, 4);
-      add(1, 2, 5);
+      add(1, 2, 4);
+      add(0, 2, 5);
     } else {
       m = 3;
       add(0, 1, 2);
     }
+#pragma omp parallel
+#pragma omp single
     run();
+    visited += extra;
+    solutions += found;
     printf("check %d %d %lld %lld\n", v, k, visited, solutions);
     fflush(stdout);
   }
 };
 
 int main() {
-  constexpr int cap = keep16 ? 45 : 19;
+  constexpr int cap = keep16 ? 50 : 19;
   long long total = 0;
   for (int k = 0; k < 2; ++k) {
     Verify a;
