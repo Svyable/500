@@ -89,3 +89,18 @@ All cases must finish with INFEASIBLE or exhaustive OPTIMAL under all-solutions 
 Run `python -m pip install -r classification/requirements.txt` in a fresh Python 3.12 environment and then `bash classification/run.sh`. The run needs a C++17 compiler. The expected counts are 177276 marked matrices, 3839 completed links before quotienting, 1753 after quotienting, and 29 labeled completions before the final orbit comparison. The check depends on the enumeration code, graph canonization, and OR-Tools CP-SAT. The counts are from external computation. Neither a timeout nor a feasible partial enumeration counts as a proof of exhaustion.
 
 The sensitivity ceiling and composed NAE construction are known. See [Tao's 37a catalogue](https://teorth.github.io/optimizationproblems/constants/37a.html), [Koshta](https://github.com/DennisKoshta/c37-degree-sensitivity-certificate) and [Wei](https://delphi.science/r/palomar/PALOMAR-2026-11-26-000003). The support minimum and classification concern the nine-bit endpoint. They leave the general exponent unchanged. No claim of priority or independent review is made.
+
+## 5. Arbitrary ambient dimension
+
+Suppose a degree-at-most-four Boolean function has nine sensitive coordinates at some input. Move that input to zero by flipping bits, complement the output if needed and put those nine coordinates first. These changes preserve the quartic support up to relabeling. Indeed a flip substitutes 1−x for x, and at degree four only the monomial itself contributes to its own transformed coefficient, with a sign. Restricting all extra variables to zero retains precisely the quartics on the nine marked coordinates. Thus the nine-bit search gives a lower bound of 27 in every dimension.
+
+At equality, the restriction is one of the four listed tables up to permutation and no quartic uses any extra coordinate. Compare the table f with any parallel slice h. All terms containing only marked variables cancel. Each remaining term contains an extra variable and has total degree at most three, so h−f has degree at most two.
+
+For each table we found an integer function w on the nine-cube satisfying
+
+* w is strictly positive on zeros of f and strictly negative on ones.
+* For every set S of size at most two, the sum of w over inputs containing S is zero.
+
+Hence the scalar product of w with h−f is zero, but each summand is nonnegative and is strictly positive wherever the Boolean outputs differ. This proves h = f on every slice. In particular, all additional variables are irrelevant. Conversely any of the four tables with irrelevant variables appended attains 27. The four orbits remain distinct after removing irrelevant coordinates.
+
+[First-principles Lean proof](Rigidity.lean). The integers were found by linear programming, rounding and correcting the moments in decreasing degree. The four packed tables use ten bits per input, with 512 added to each entry. Lean checks all signs and all 46 moments per table directly. The theorem FourBias.extraCosts proves the bound 28 for a degree-at-most-four extension of any listed table that changes on some parallel slice. It does not use the external enumeration. The assertion that every minimizing restriction is listed still depends on Sections 1–4.
