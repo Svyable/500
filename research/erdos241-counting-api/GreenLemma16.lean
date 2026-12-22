@@ -554,6 +554,7 @@ theorem diffCount_cast (A : Finset ℕ) (x : ℤ) :
   refine card_nbij' (fun p => (p.1.toNat, p.2.toNat))
     (fun p => ((p.1 : ℤ), (p.2 : ℤ))) ?_ ?_ ?_ ?_
   · intro p hp
+    obtain ⟨u, v⟩ := p
     simp only [mem_coe, mem_filter, mem_product, mem_image] at hp ⊢
     obtain ⟨⟨⟨a, ha, rfl⟩, ⟨b, hb, rfl⟩⟩, heq⟩ := hp
     exact ⟨⟨by simpa using ha, by simpa using hb⟩, by simpa using heq⟩
@@ -562,6 +563,7 @@ theorem diffCount_cast (A : Finset ℕ) (x : ℤ) :
     obtain ⟨⟨ha, hb⟩, heq⟩ := hp
     exact ⟨⟨⟨p.1, ha, rfl⟩, ⟨p.2, hb, rfl⟩⟩, heq⟩
   · intro p hp
+    obtain ⟨u, v⟩ := p
     simp only [mem_coe, mem_filter, mem_product, mem_image] at hp
     obtain ⟨⟨⟨a, -, rfl⟩, ⟨b, -, rfl⟩⟩, -⟩ := hp
     simp
@@ -598,7 +600,8 @@ theorem diffCount_zero (A : Finset ℕ) :
       have h := heq
       simp only [sub_eq_zero] at h
       exact_mod_cast h
-    exact Prod.ext rfl this.symm
+    show (p.1, p.1) = p
+    exact Prod.ext rfl this
   · intro a _
     rfl
 
