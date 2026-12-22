@@ -53,16 +53,6 @@ private theorem agree {x y z : W} (hc : Apart c x y z) (hd : Apart d x y z) :
   unfold f
   grind
 
-private theorem force (hc : Valid a b c) (hd : Valid a b d) (p : Equiv.Perm (Fin 3))
-    {x y z : W} (t : Need a b x y z) (u : p (c x) = d x) (v : p (c y) = d y) :
-    p (c z) = d z := by
-  have h := hc _ _ _ t
-  have k := hd _ _ _ t
-  have i := p.injective.ne h.2.1
-  have j := p.injective.ne h.2.2
-  unfold Apart at k
-  omega
-
 /-- A word sharing a coordinate with a vertex of a constrained triple
 forms another constrained triple with two of its vertices. -/
 private theorem bridge {x y z w : W} (t : Need a b x y z)
@@ -70,6 +60,92 @@ private theorem bridge {x y z w : W} (t : Need a b x y z)
     Need a b x y w ∨ Need a b x z w ∨ Need a b y z w := by
   unfold Need Apart at *
   grind
+
+
+/-- Two tips opposite the same pair must have equal colours. -/
+def Tips (a : W → A) (b : W → B) (u v : W) :=
+  ∃ x y, Need a b x y u ∧ Need a b x y v
+
+def tag (a : W → A) (b : W → B) (x : W) : Set W :=
+  {y | Relation.EqvGen (Tips a b) x y}
+
+/-- Check only the two fixed coordinates. No linked indices may be merged. -/
+def Clean (a : W → A) (b : W → B) :=
+  ∀ x y, Link a b x y → tag a b x ≠ tag a b y
+
+private theorem mergeTips {x y u v : W} (t : Need a b x y u) (s : Need a b x y v) :
+    tag a b u = tag a b v := by
+  apply Set.ext
+  intro w
+  have r := Relation.EqvGen.rel (r := Tips a b) u v ⟨x,y,t,s⟩
+  exact ⟨fun h => .trans v u w (.symm u v r) h, fun h => .trans u v w r h⟩
+
+private theorem fixed (hc : Valid a b c) {i j : W} (e : tag a b i = tag a b j) :
+    c i = c j := by
+    have p : j ∈ tag a b i := by rw [e]; exact Relation.EqvGen.refl j
+    change Relation.EqvGen (Tips a b) i j at p
+    clear e
+    induction p with
+    | rel u v r =>
+      obtain ⟨l,m,h,k⟩ := r
+      have a₁ := hc _ _ _ h
+      have a₂ := hc _ _ _ k
+      unfold Apart at a₁ a₂
+      omega
+    | refl => rfl
+    | symm _ _ _ ih => exact ih.symm
+    | trans _ _ _ _ _ ih jh => exact ih.trans jh
+
+private theorem necessary (hc : Valid a b c) : Clean a b := by
+  rintro x y ⟨z,t⟩ eq
+  exact (hc _ _ _ t).1 (fixed hc eq)
+
+/-- Sharing even a single index preserves the three classes. -/
+private theorem overlap (ok : Clean a b) {x y z u v : W}
+    (t : Need a b x y z) (e : Need a b x u v) :
+    tag a b u = tag a b y ∨ tag a b u = tag a b z := by
+  have close {i j : W} (d : Need a b x i j) (near : a x = a i ∨ b x = b i) :
+      (tag a b i = tag a b y ∧ tag a b j = tag a b z) ∨
+      (tag a b i = tag a b z ∧ tag a b j = tag a b y) := by
+    by_cases p : y = i
+    · subst i; exact .inl ⟨rfl,mergeTips d t⟩
+    by_cases q : z = i
+    · subst i; exact .inr ⟨rfl,mergeTips d (turn t)⟩
+    rcases bridge t near d.1 p q with h|h|h
+    · exact .inr ⟨mergeTips h t,mergeTips d (turn h)⟩
+    · exact .inl ⟨mergeTips h (turn t),mergeTips d (turn h)⟩
+    · exact False.elim (ok x i ⟨j,d⟩ (mergeTips (turn (flip t)) h))
+  by_cases hu : a x = a u ∨ b x = b u
+  · exact (close e hu).imp And.left And.left
+  by_cases hv : a x = a v ∨ b x = b v
+  · exact (close (turn e) hv).symm.imp And.right And.right
+  by_cases yu : y = u
+  · subst u; exact .inl rfl
+  by_cases yv : y = v
+  · subst v; exact .inr (mergeTips (turn e) t)
+  have other : Need a b u v y := by unfold Need Apart at e ⊢; grind
+  exact False.elim (ok x y ⟨z,t⟩ (mergeTips (turn (flip e)) other))
+
+private theorem spread (ok : Clean a b) {x y z : W} (t : Need a b x y z)
+    (w : W) (p : w ∈ block a b x) :
+    tag a b w = tag a b x ∨ tag a b w = tag a b y ∨ tag a b w = tag a b z := by
+  let good (i : W) := tag a b i = tag a b x ∨ tag a b i = tag a b y ∨ tag a b i = tag a b z
+  let ready (i : W) := good i ∧ ∃ j k, Need a b i j k ∧ good j ∧ good k
+  have step (i j : W) (l : Link a b i j) (h : ready i) : ready j := by
+    obtain ⟨k,e⟩ := l
+    obtain ⟨gi,u,v,d,gu,gv⟩ := h
+    have gj := overlap ok d e
+    have gk := overlap ok d (turn e)
+    refine ⟨?_,i,k,flip e,gi,?_⟩ <;> unfold good at * <;> grind
+  have walk (i j : W) (r : Relation.EqvGen (Link a b) i j) : ready i ↔ ready j := by
+    induction r with
+    | rel u v l =>
+      obtain ⟨k,h⟩ := l
+      exact ⟨step u v ⟨k,h⟩,step v u ⟨k,flip h⟩⟩
+    | refl => rfl
+    | symm _ _ _ ih => exact ih.symm
+    | trans _ _ _ _ _ ih jh => exact ih.trans jh
+  exact ((walk x w p).mp ⟨.inl rfl,y,z,t,.inr (.inl rfl),.inr (.inr rfl)⟩).1
 
 private theorem localPerm (hc : Valid a b c) (hd : Valid a b d) (x : W) :
     ∃ p : Equiv.Perm (Fin 3), ∀ y z, Need a b x y z →
@@ -79,34 +155,11 @@ private theorem localPerm (hc : Valid a b c) (hd : Valid a b d) (x : W) :
   · exact ⟨Equiv.refl _,fun y z t => (hx ⟨y,z,t⟩).elim⟩
   obtain ⟨y,z,t⟩ := hx
   obtain ⟨p,px,py,pz⟩ := agree (hc _ _ _ t) (hd _ _ _ t)
-  have near (w : W) (h : a x = a w ∨ b x = b w) : p (c w) = d w := by
-    by_cases i : x = w
-    · exact i ▸ px
-    by_cases j : y = w
-    · exact j ▸ py
-    by_cases k : z = w
-    · exact k ▸ pz
-    rcases bridge t h i j k with e|e|e
-    · exact force hc hd p e px py
-    · exact force hc hd p e px pz
-    · exact force hc hd p e py pz
-  refine ⟨p,?_⟩
-  intro u v e
-  by_cases hu : p (c u) = d u
-  · exact ⟨px,hu,force hc hd p e px hu⟩
-  by_cases hv : p (c v) = d v
-  · exact ⟨px,force hc hd p (turn e) px hv,hv⟩
-  have nu : ¬ (a x = a u ∨ b x = b u) := fun h => hu (near u h)
-  have nv : ¬ (a x = a v ∨ b x = b v) := fun h => hv (near v h)
-  have par : a u = a v ∧ b u = b v := by unfold Need Apart at e; grind
-  have yu : y ≠ u := by intro h; subst u; exact hu py
-  have yv : y ≠ v := by intro h; subst v; exact hv py
-  have other : Need a b y u v := by unfold Need Apart at e ⊢; grind
-  have h := hc _ _ _ t
-  have i := hc _ _ _ e
-  have j := hc _ _ _ other
-  unfold Apart at h i j
-  omega
+  have carry {u v : W} (e : Need a b x u v) : p (c u) = d u := by
+    rcases overlap (necessary hc) t e with h|h
+    · rw [fixed hc h,py,fixed hd h]
+    · rw [fixed hc h,pz,fixed hd h]
+  exact ⟨p,fun _ _ e => ⟨px,carry e,carry (turn e)⟩⟩
 
 private theorem coherent (hc : Valid a b c) (hd : Valid a b d) :
     ∃ p : W → Equiv.Perm (Fin 3),
@@ -269,6 +322,79 @@ theorem count_all (a : W → A) (b : W → B) :
     let _ : IsEmpty {d : W → Fin 3 // Separates univ a b d} :=
       ⟨fun d => h ⟨d.val,d.property⟩⟩
     exact Fintype.card_eq_zero
+
+
+/-- Every active component has exactly the three classes of any seed triple. -/
+private theorem palette (ok : Clean a b) (u : ↥(blocks a b)) :
+    ∃ f : W → Fin 3, ∀ x ∈ u.val, ∀ y ∈ u.val, f x = f y → tag a b x = tag a b y := by
+  obtain ⟨i,hi,rfl⟩ := rep u
+  obtain ⟨j,k,t⟩ := hi
+  let f (x : W) : Fin 3 := if tag a b x = tag a b i then 0
+    else if tag a b x = tag a b j then 1 else 2
+  refine ⟨f,?_⟩
+  intro x hx y hy e
+  have m := spread ok t x hx
+  have n := spread ok t y hy
+  unfold f at e
+  grind
+
+private theorem sufficient (ok : Clean a b) : ∃ c : W → Fin 3, Valid a b c := by
+  choose f hf using palette ok
+  let c (x : W) : Fin 3 := if h : Active a b x then f (key x h) x else 0
+  have diff {x y : W} (l : Link a b x y) : c x ≠ c y := by
+    obtain ⟨z,t⟩ := l
+    have hx : Active a b x := ⟨y,z,t⟩
+    have hy : Active a b y := ⟨x,z,flip t⟩
+    intro e
+    simp only [c,dite_eq_left hx,dite_eq_left hy,← same hx hy ⟨z,t⟩] at e
+    exact ok x y ⟨z,t⟩ (hf (key x hx) x (Relation.EqvGen.refl x)
+      y (Relation.EqvGen.rel x y ⟨z,t⟩) e)
+  exact ⟨c,fun _ _ _ t => ⟨diff ⟨_,t⟩,diff ⟨_,turn t⟩,diff ⟨_,turn (flip t)⟩⟩⟩
+
+/-- Projection-only feasibility. Merge opposite tips transitively, then
+check that no constrained pair lies inside one class. -/
+theorem feasible (a : W → A) (b : W → B) :
+    (∃ c : W → Fin 3, Separates univ a b c) ↔ Clean a b := by
+  constructor
+  · rintro ⟨c,h⟩
+    exact necessary (valid_iff.mpr h)
+  · intro ok
+    obtain ⟨c,h⟩ := sufficient ok
+    exact ⟨c,valid_iff.mp h⟩
+
+/-- The zero case and the nonzero count now use only the projection. -/
+theorem exact_count (a : W → A) (b : W → B) :
+    Fintype.card {d : W → Fin 3 // Separates univ a b d} =
+      if Clean a b then 6 ^ (blocks a b).card * 3 ^ (free a b).card else 0 := by
+  rw [count_all]
+  simp only [feasible]
+
+set_option synthInstance.maxSize 5000 in
+/-- An eight-cycle passes every direct tip test but fails after two merges. -/
+theorem closure_needed :
+    ∃ a b : Fin 8 → Fin 4,
+      (∀ i j, Link a b i j → ¬ Tips a b i j) ∧
+      ¬ ∃ c : Fin 8 → Fin 3, Separates univ a b c := by
+  let a (i : Fin 8) : Fin 4 := ⟨i.val / 2, by omega⟩
+  let b (i : Fin 8) : Fin 4 := ⟨((i.val + 1) % 8) / 2, by omega⟩
+  refine ⟨a,b,?_,?_⟩
+  · simp only [Link,Tips,not_exists,exists_imp]
+    unfold Need Apart a b
+    decide +kernel
+  · rw [feasible]
+    intro ok
+    have edge : Link a b 0 6 := ⟨7,by unfold Need Apart a b; decide⟩
+    have u : tag a b 0 = tag a b 3 :=
+      mergeTips (x := 1) (y := 2) (by unfold Need Apart a b; decide)
+        (by unfold Need Apart a b; decide)
+    have v : tag a b 3 = tag a b 6 :=
+      mergeTips (x := 4) (y := 5) (by unfold Need Apart a b; decide)
+        (by unfold Need Apart a b; decide)
+    exact ok 0 6 edge (u.trans v)
+
+#print axioms closure_needed
+#print axioms feasible
+#print axioms exact_count
 
 #print axioms count_all
 
