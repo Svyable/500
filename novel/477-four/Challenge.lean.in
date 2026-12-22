@@ -1,0 +1,11 @@
+import Model
+namespace Four
+theorem sharp : PathTarget := @HOLE@
+theorem frequency {n : Nat} {u : Seq} (t : Tree n u) (k m : Nat) (hm : 0 < m) :
+    2*(m:Int)^2*((fast n u k).length - (3*m*2^(k+1):Nat) : Int) + (n:Int)*n ≤
+      3*(n:Int) + (leaves n u).length * (n:Int)^2 := @HOLE@
+theorem half {n u} (t : Chain n u) (k : Nat)
+    (big : 576 * (2^(k+1))^2 ≤ n) : 2*(fast n u k).length ≤ n := @HOLE@
+theorem matching (k : Nat) : ∃ u, Chain (2^k) u ∧
+    ∀ x ∈ labels (2^k), step u (k+1) x = x := @HOLE@
+end Four

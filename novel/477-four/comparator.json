@@ -1,0 +1,6 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": ["Four.sharp", "Four.frequency", "Four.half", "Four.matching"],
+  "permitted_axioms": ["propext", "Classical.choice", "Quot.sound"]
+}
