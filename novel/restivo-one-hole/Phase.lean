@@ -41,7 +41,7 @@ theorem no_completion_iff_full_hole {k : Nat} (p : PartialBlock k) (w : Block k)
         · simp [b, E, hj]
     | some c =>
       by_cases hc : c = w i
-      · simpa [hc] using hi
+      · simp [hc]
       · exfalso
         apply h
         let b : Block k := fun j => (p j).getD (w j)
@@ -64,11 +64,14 @@ theorem factor_blocked_iff_every_phase_hit {k : Nat} (w : Block k)
   classical
   constructor
   · intro h r
-    by_contra hn
-    apply h
-    refine ⟨r, fun j => ?_⟩
-    by_contra hb
-    exact hn ⟨j, (no_completion_iff_full_hole (blocks r j) w).mp hb⟩
+    by_cases hn : ∃ j, ∀ i, blocks r j i = some (w i)
+    · exact hn
+    · exfalso
+      apply h
+      refine ⟨r, fun j => ?_⟩
+      by_cases hb : ∃ b, b ≠ w ∧ Agrees (blocks r j) b
+      · exact hb
+      · exact False.elim (hn ⟨j, (no_completion_iff_full_hole (blocks r j) w).mp hb⟩)
   · intro h ⟨r, hr⟩
     obtain ⟨j, hj⟩ := h r
     exact (no_completion_iff_full_hole (blocks r j) w).mpr hj (hr j)
@@ -97,17 +100,20 @@ theorem alt_six_ordered_start_lower (a : Nat → Nat)
     21 ≤ a 5 + 6 := by
   have small (i : Nat) (hi : i < 5) : 2 ≤ a (i + 1) - a i := by
     have hp := inc i hi
-    by_contra h
-    have he := overlap i hi (by omega)
-    omega
+    by_cases h : 2 ≤ a (i + 1) - a i
+    · exact h
+    · have he := overlap i hi (by omega)
+      omega
   have big (i : Nat) (hi : i < 5) (ho : (a (i + 1) - a i) % 2 = 1) :
       7 ≤ a (i + 1) - a i := by
     have hp := inc i hi
-    by_contra h
-    by_cases hs : a (i + 1) - a i < 6
-    · have he := overlap i hi hs
-      omega
-    · omega
+    by_cases h : 7 ≤ a (i + 1) - a i
+    · exact h
+    · by_cases hs : a (i + 1) - a i < 6
+      · have he := overlap i hi hs
+        omega
+      · have hd := diff i hi
+        omega
   obtain ⟨i, hi, ho⟩ := oddGap
   have hb := big i hi ho
   have h0 := small 0 (by decide)
@@ -116,7 +122,7 @@ theorem alt_six_ordered_start_lower (a : Nat → Nat)
   have h3 := small 3 (by decide)
   have h4 := small 4 (by decide)
   have hcases : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 := by omega
-  rcases hcases with H | H | H | H | H <;> subst i <;> simp at hb <;> omega
+  rcases hcases with H | H | H | H | H <;> subst i <;> omega
 
 #print axioms no_completion_iff_full_hole
 #print axioms factor_blocked_iff_every_phase_hit
