@@ -1,42 +1,60 @@
-# How many ternary completions does a fixed projection admit?
+# Three colours or a contradiction
 
-Fix two maps a,b on a finite labelled index set W. The alphabets are
-arbitrary and repeated cells are allowed. We count functions c from W to
-{0,1,2} for which every triple of different indices is separated by a, b
-or c. For fewer than three indices this condition is vacuous. For three
-or more it automatically excludes identical full words.
+Fix two coordinates a,b on finitely many labelled indices. A triple
+of distinct indices is **constrained** if neither coordinate takes
+three different values on it. The third coordinate must give that
+triple all three colours. Repeated projected cells are allowed.
 
-Call a triple constrained when neither a nor b separates it. Join two
-indices when they occur in a common constrained triple. Let r be the
-number of connected components containing a triple, and f the number
-of isolated indices.
+## The test
 
-**The number of completions is zero or 6^r · 3^f.** Given one completion,
-all others arise uniquely by permuting its colours separately in each
-active component and choosing arbitrary colours on the isolated indices.
-This counts labelled assignments, without quotienting by permutations.
-It does not decide feasibility from r and f alone.
+1. For each pair, collect the indices completing it to a constrained
+   triple. Merge that list into one class. Keep all merges transitively.
+2. Reject if any constrained triple now repeats a class. Otherwise accept.
 
-## Why one shared index suffices
+That is the entire feasibility test. It uses only a and b. A union-find
+implementation can process triples as they are found, storing one previous
+tip per pair, then scan the triples again. Lean proves the criterion
+with equivalence closure. It does not require a particular implementation.
 
-Compare two valid completions. On a constrained triple xyz they differ by
-a unique permutation. If w shares a coordinate with x, the permutation
-also works at w. For example, suppose the shared coordinate is a. Pick a
-pair among xyz with equal b. If it includes x, add w. Otherwise the pair
-is yz. Either y and z have equal a, or one shares a with x and hence w.
-In each case we have another constrained triple with two known colours.
-The third is forced.
+## The proof
 
-Now let xuv be constrained. If u or v shares a coordinate with x, the
-previous argument gives a second known colour and forces the third.
-Otherwise u and v coincide in both fixed coordinates. If either is in
-xyz we are done. If both are outside, pairing them with x and then y
-would force x and y to have the same colour, impossible.
+Two triples sharing a pair must give their opposite tips the same colour.
+This proves necessity. For sufficiency, assume no triple collapsed.
 
-Thus permutations propagate through a chain of overlaps. Conversely each
-constrained triple lies in one component, so every independent choice
-works. Each active component contains all three colours, making its
-permutation recoverable.
+**Even triples sharing just one index use the same three classes.**
+Write them as xyz and xuv. If they share a second index we are done.
+Otherwise suppose x and u agree in a. Pick a pair of xyz agreeing in b.
+If that pair contains x, adding u gives another constrained triple.
+If it is yz, adding u still works. Indeed y and z either agree in a,
+or one agrees with x and hence u.
+
+So u has the class of the remaining member of xyz. It cannot have the
+class of x, since xuv survived. The new triple therefore shares the
+pair xu with xuv, forcing the last class too.
+
+The same proof works with either coordinate or either tip. The only
+case left is that neither u nor v agrees with x in either coordinate.
+Then u and v agree in both, so uvx and uvy merge x with y, a contradiction.
+
+## Count
+
+Join indices occurring in a common constrained triple. In each nontrivial
+component the first triple supplies exactly three classes, and the lemma
+propagates them throughout. Assign the colours to these classes in any
+order. Every isolated index is free.
+
+For r nontrivial components and f isolated indices the number of labelled
+completions is **0 on rejection and 6^r · 3^f on acceptance**. This includes
+empty inputs and sets of fewer than three indices. With at least three
+indices, repeated full words automatically violate separation.
+
+## Why transitivity matters
+
+Take the eight edges of a bipartite eight-cycle in cyclic order as the
+indices, with endpoints as coordinates. Constrained triples are three
+consecutive edges. A single merge joins edges three steps apart and
+never conflicts directly. But 0 merges with 3 and 3 with 6. Now the
+triple 6,7,0 collapses. Lean checks this example in `closure_needed`.
 
 ## The boundary
 
@@ -56,8 +74,11 @@ agree on 012 but swap colours 1 and 2 on 034. Two distinct triples on
 four or fewer indices share at least two indices, so five is minimal
 for this failure (the minimality observation is written only).
 
-[Recolor.lean](Recolor.lean) proves `classification`, `count`, `count_all`
-and `four_block_failure` in `Trifference.ThreeBlock.Recolor`. The
-separation predicate is the one in [Density.lean](Density.lean).
-This is a fixed-projection result, with no claim of historical priority
-or resolution of unrestricted trifference.
+## Lean targets
+
+[Recolor.lean](Recolor.lean) uses the original `Separates` predicate from
+[Density.lean](Density.lean). In `Trifference.ThreeBlock.Recolor`,
+`feasible` and `exact_count` are the projection-only results.
+`classification` gives the unique permutation description relative to
+any valid completion. `four_block_failure` verifies the five-index example.
+No historical priority or unrestricted asymptotic claim is made.
