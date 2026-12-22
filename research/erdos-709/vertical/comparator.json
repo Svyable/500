@@ -1,0 +1,6 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": ["Erdos709.five_twelfths", "Erdos709.seventeen_forty_firsts", "Erdos709.vertical_limit"],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+}
