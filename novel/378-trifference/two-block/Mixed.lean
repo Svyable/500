@@ -1,4 +1,5 @@
 import Global
+import Mathlib.Data.Fintype.Sum
 import Mathlib.Data.Finset.Powerset
 import Mathlib.Data.Fintype.BigOperators
 
@@ -40,13 +41,13 @@ private theorem squareCost (u d : ℕ) : (2*u)*d ≤ 1*(d*d) + u*u := by
     have E : (2*(d+r))*d + r*r = 1*(d*d) + (d+r)*(d+r) := by ring
     omega
 
-private theorem weighted {s : Finset W} {a : W → A} {b : W → B} {c : W → C}
+private theorem scaled {s : Finset W} {a : W → A} {b : W → B} {c : W → C}
     (h : Separates s a b c) (f : Faithful s a b c)
-    (K L M P Q : ℕ) (hk : K = Fintype.card C + 1) (balance : L + M = K + K)
-    (hp : K ≤ P) (hq : K ≤ Q)
-    (lp : ∀ d, L*d ≤ 1*(d*d)+P) (mq : ∀ d, M*d ≤ 1*(d*d)+Q)
+    (K D L M P Q : ℕ) (hk : K = Fintype.card C + 1) (balance : L + M = D*K + D*K)
+    (hp : D*K ≤ P) (hq : D*K ≤ Q)
+    (lp : ∀ d, L*d ≤ D*(d*d)+P) (mq : ∀ d, M*d ≤ D*(d*d)+Q)
     (large : Fintype.card A + Fintype.card B + 2*Fintype.card C < s.card) :
-    K*s.card ≤ Fintype.card A*P + Fintype.card B*Q := by
+    D*K*s.card ≤ Fintype.card A*P + Fintype.card B*Q := by
   let t := s.filter fun x => Shared s a x ∧ Shared s b x ∧ Shared s c x
   have pack (x : W) (hx : x ∈ t) :
       x ∈ s ∧ Shared s a x ∧ Shared s b x ∧ Shared s c x := mem_filter.mp hx
@@ -71,9 +72,9 @@ private theorem weighted {s : Finset W} {a : W → A} {b : W → B} {c : W → C
   have tc := private_count (s := s) c
   have ht : K ≤ t.card := by omega
   have ha := account s t a (fun x hx => ⟨(pack x hx).1,(pack x hx).2.1⟩)
-    L K P 1 hp lp
+    L (D*K) P D hp lp
   have hb := account s t b (fun x hx => ⟨(pack x hx).1,(pack x hx).2.2.1⟩)
-    M K Q 1 hq mq
+    M (D*K) Q D hq mq
   have localCost (x : W) (hx : x ∈ t) :
       (fiber t a x).card + (fiber t b x).card + (singles s c).card ≤ K := by
     let X := fiber t a x
@@ -101,12 +102,26 @@ private theorem weighted {s : Finset W} {a : W → A} {b : W → B} {c : W → C
   rw [sum_add_distrib,sum_add_distrib,sum_const,sum_const,scaleNat,scaleNat,
     Nat.mul_comm t.card K] at E
   have pay := Nat.mul_le_mul_right (singles s c).card ht
-  have cost := Nat.mul_le_mul_left K count
+  have energy := Nat.mul_le_mul_left D E
+  have credit := Nat.mul_le_mul_left D pay
+  rw [Nat.mul_add,Nat.mul_add,← Nat.mul_assoc D K] at energy
+  rw [← Nat.mul_assoc D K] at credit
+  have cost := Nat.mul_le_mul_left (D*K) count
   rw [Nat.mul_add,Nat.mul_add,Nat.mul_add] at cost
-  rw [one_mul] at ha hb
+
   have bal := congrArg (fun j => j*t.card) balance
   simp only [Nat.add_mul] at bal
   omega
+
+private theorem weighted {s : Finset W} {a : W → A} {b : W → B} {c : W → C}
+    (h : Separates s a b c) (f : Faithful s a b c)
+    (K L M P Q : ℕ) (hk : K = Fintype.card C + 1) (balance : L + M = K + K)
+    (hp : K ≤ P) (hq : K ≤ Q)
+    (lp : ∀ d, L*d ≤ 1*(d*d)+P) (mq : ∀ d, M*d ≤ 1*(d*d)+Q)
+    (large : Fintype.card A + Fintype.card B + 2*Fintype.card C < s.card) :
+    K*s.card ≤ Fintype.card A*P + Fintype.card B*Q := by
+  simpa only [one_mul] using scaled h f K 1 L M P Q hk (by simpa only [one_mul] using balance)
+    (by simpa only [one_mul] using hp) (by simpa only [one_mul] using hq) lp mq large
 
 /-- A family of supporting lines for arbitrary mixed alphabets. -/
 theorem mixed_bound {s : Finset W} {a : W → A} {b : W → B} {c : W → C}
@@ -118,6 +133,84 @@ theorem mixed_bound {s : Finset W} {a : W → A} {b : W → B} {c : W → C}
   exact weighted h f (u+v) (2*u) (2*v) (u*u) (v*v) hk (by omega)
     hu hv (squareCost u) (squareCost v) large
 
+private theorem integerCost (r d : ℕ) : (2*r+1)*d ≤ 1*(d*d)+r*(r+1) := by
+    by_cases lo : d ≤ r
+    · obtain ⟨j,rfl⟩ := Nat.exists_eq_add_of_le lo
+      have E : (2*(d+j)+1)*d + j*(j+1) = 1*(d*d)+(d+j)*(d+j+1) := by ring
+      omega
+    · obtain ⟨j,rfl⟩ := Nat.exists_eq_add_of_le (show r+1 ≤ d by omega)
+      have E : (2*r+1)*(r+1+j) + j*(j+1) = 1*((r+1+j)*(r+1+j))+r*(r+1) := by ring
+      omega
+
+/-- One inequality is simultaneously tight on two neighboring degree pairs. -/
+theorem adjacent_bound {s : Finset W} {a : W → A} {b : W → B} {c : W → C}
+    (h : Separates s a b c) (f : Faithful s a b c)
+    (r v : ℕ) (hc : Fintype.card C = r+v)
+    (hr : r+v+1 ≤ r*(r+1)) (hv : r+v+1 ≤ v*(v+1))
+    (large : Fintype.card A + Fintype.card B + 2*Fintype.card C < s.card) :
+    (r+v+1)*s.card ≤ Fintype.card A*(r*(r+1)) + Fintype.card B*(v*(v+1)) := by
+  exact weighted h f (r+v+1) (2*r+1) (2*v+1) _ _ (by omega) (by omega)
+    hr hv (integerCost r) (integerCost v) large
+
+#print axioms adjacent_bound
+private theorem support (v a b : ℕ) (lo : v*a ≤ b+v) (hi : b ≤ v*(a+1))
+    (d : ℕ) : (v*a+b)*d ≤ v*(d*d)+b*a := by
+  rcases lt_trichotomy d a with h|h|h
+  · have hd := Nat.mul_le_mul_left v h
+    rw [Nat.mul_succ] at hd
+    obtain ⟨x,hx⟩ := Nat.exists_eq_add_of_le h.le
+    obtain ⟨y,hy⟩ := Nat.exists_eq_add_of_le (show v*d ≤ b by omega)
+    rw [hx,hy]
+    have E : (v*(d+x)+(v*d+y))*d + x*y = v*(d*d)+(v*d+y)*(d+x) := by ring
+    omega
+  · subst d
+    exact le_of_eq (by ring)
+  · have hd := hi.trans (Nat.mul_le_mul_left v h)
+    obtain ⟨x,hx⟩ := Nat.exists_eq_add_of_le h.le
+    obtain ⟨y,hy⟩ := Nat.exists_eq_add_of_le hd
+    have E : (v*a+b)*d + x*y = v*(d*d)+b*a := by
+      calc
+        _ = v*a*d + b*(a+x) + x*y := by rw [hx]; ring
+        _ = v*a*d + b*a + x*(b+y) := by ring
+        _ = _ := by rw [← hy,hx]; ring
+    omega
+
+/-- The outer supporting line when columns are plentiful. The other orientation
+follows by interchanging the alphabets. Every rectangle is allowed. -/
+theorem outer_bound {s : Finset W} {a : W → A} {b : W → B} {c : W → C}
+    (h : Separates s a b c) (f : Faithful s a b c)
+    (u w : ℕ) (hc : Fintype.card C = u+w)
+    (lo : (w+1)*w ≤ u+w+1) (hi : u+w+1 ≤ (w+1)*(w+2))
+    (pay : w+1 ≤ u*w) :
+    s.card ≤ Fintype.card A + Fintype.card B + 2*Fintype.card C ∨
+    (w+1)*s.card ≤ (u*w)*Fintype.card A + (w+1)*Fintype.card B := by
+  by_cases small : s.card ≤ Fintype.card A + Fintype.card B + 2*Fintype.card C
+  · exact .inl small
+  right
+  let K := u+w+1
+  let v := w+1
+  have e : v*u + v*v = v*K := by unfold K v; ring
+  have t : K*w + K = v*K := by unfold v; ring
+  have g : v*v = (w+1)*w + v := by unfold v; ring
+  have g' : (w+1)*(w+2) = v*v + v := by unfold v; ring
+  change (w+1)*w ≤ K at lo
+  change K ≤ (w+1)*(w+2) at hi
+  have l : v*u ≤ K*w + v := by omega
+  have r : K*w ≤ v*(u+1) := by rw [Nat.mul_succ]; omega
+  have p : v*K ≤ K*w*u := by
+    calc
+      _ ≤ u*w*K := Nat.mul_le_mul_right K pay
+      _ = _ := by ring
+  have H := scaled h f K v (v*u+K*w) (v*v+K) (K*w*u) (K*v)
+    (by unfold K; omega) (by omega) p (le_of_eq (Nat.mul_comm _ _))
+    (support v u (K*w) l r) (support v v K (by omega) hi) (by omega)
+  apply Nat.le_of_mul_le_mul_left _ (show 0 < K by unfold K; omega)
+  change K*(v*s.card) ≤ K*(u*w*Fintype.card A + v*Fintype.card B)
+  rw [show K*(v*s.card) = v*K*s.card by ring]
+  exact H.trans (le_of_eq (by ring))
+
+#print axioms outer_bound
+
 /-- Adjacent integer roots give a sharp common coefficient even when q is even. -/
 theorem even_bound {s : Finset W} {a : W → A} {b : W → B} {c : W → C}
     (h : Separates s a b c) (f : Faithful s a b c)
@@ -127,16 +220,8 @@ theorem even_bound {s : Finset W} {a : W → A} {b : W → B} {c : W → C}
   have hp : 2*r+1 ≤ r*(r+1) := by
     have := Nat.mul_le_mul_right (r+1) hr
     omega
-  have cost (d : ℕ) : (2*r+1)*d ≤ 1*(d*d)+r*(r+1) := by
-    by_cases lo : d ≤ r
-    · obtain ⟨j,rfl⟩ := Nat.exists_eq_add_of_le lo
-      have E : (2*(d+j)+1)*d + j*(j+1) = 1*(d*d)+(d+j)*(d+j+1) := by ring
-      omega
-    · obtain ⟨j,rfl⟩ := Nat.exists_eq_add_of_le (show r+1 ≤ d by omega)
-      have E : (2*r+1)*(r+1+j) + j*(j+1) = 1*((r+1+j)*(r+1+j))+r*(r+1) := by ring
-      omega
   rw [Nat.add_mul (Fintype.card A)]
-  exact weighted h f (2*r+1) (2*r+1) (2*r+1) (r*(r+1)) (r*(r+1)) (by omega) rfl hp hp cost cost large
+  exact weighted h f (2*r+1) (2*r+1) (2*r+1) (r*(r+1)) (r*(r+1)) (by omega) rfl hp hp (integerCost r) (integerCost r) large
 
 #print axioms even_bound
 #print axioms mixed_bound
@@ -186,7 +271,15 @@ private theorem cross {x y z : Fin l × Edge q k} (e : tint x = tint y)
     exact mem_compl.mp x.2.2.property
   exact recover r (e.trans ((mem_insert.mp m).resolve_right n))
 
-private theorem splitColor {x y z : Fin l × Edge q k} (xy : x ≠ y) (xz : x ≠ z)
+section
+variable {X Y Z T : Type} [Fintype X] {row : X → Y} {col : X → Z} {tint : X → T}
+    (recover : ∀ {x y}, row x = row y → tint x = tint y → x = y)
+    (upper : ∀ {x y}, col x = col y → tint x = tint y → x = y)
+    (cross : ∀ {x y z}, tint x = tint y → row x = row z → col y = col z → x = z)
+include recover upper cross
+
+omit [Fintype X] in
+private theorem splitColor {x y z : X} (xy : x ≠ y) (xz : x ≠ z)
     (yz : y ≠ z) (e : tint x = tint y) : Apart row x y z ∨ Apart col x y z := by
   have r : row x ≠ row y := fun h => xy (recover h e)
   have d : col x ≠ col y := fun h => xy (upper h e)
@@ -196,23 +289,29 @@ private theorem splitColor {x y z : Fin l × Edge q k} (xy : x ≠ y) (xz : x �
   · exact .inr ⟨d, fun h => yz (cross e.symm t h), fun h => yz (cross rfl t h)⟩
   exact .inl ⟨r,p,t⟩
 
-theorem layers_separate (l q k : ℕ) :
-    Separates (univ : Finset (Fin l × Edge q k)) row col tint := by
+private theorem separates_of_cross :
+    Separates (univ : Finset X) row col tint := by
   intro x _ y _ z _ xy xz yz
   by_cases i : tint x = tint y
-  · exact (splitColor xy xz yz i).imp_right Or.inl
+  · exact (splitColor recover upper cross xy xz yz i).imp_right Or.inl
   by_cases j : tint x = tint z
-  · have swap {D : Type} {g : Fin l × Edge q k → D} (h : Apart g x z y) :
+  · have swap {D : Type} {g : X → D} (h : Apart g x z y) :
         Apart g x y z := ⟨h.2.1,h.1,h.2.2.symm⟩
-    exact (splitColor xz xy yz.symm j).elim (fun h => .inl (swap h))
+    exact (splitColor recover upper cross xz xy yz.symm j).elim (fun h => .inl (swap h))
       (fun h => .inr (.inl (swap h)))
   by_cases d : tint y = tint z
-  · have rot {D : Type} {g : Fin l × Edge q k → D} (h : Apart g y z x) :
+  · have rot {D : Type} {g : X → D} (h : Apart g y z x) :
         Apart g x y z := ⟨h.2.1.symm,h.2.2.symm,h.1⟩
-    exact (splitColor yz xy.symm xz.symm d |>.elim
+    exact (splitColor recover upper cross yz xy.symm xz.symm d |>.elim
       (fun h => Or.inl (rot h))
       (fun h => Or.inr (Or.inl (rot h))))
   exact .inr (.inr ⟨i,j,d⟩)
+
+end
+
+theorem layers_separate (l q k : ℕ) :
+    Separates (univ : Finset (Fin l × Edge q k)) row col tint :=
+  separates_of_cross recover upper cross
 
 private theorem layer_card (q k : ℕ) : Fintype.card (Layer q k) = q.choose k := by
   unfold Layer
@@ -275,4 +374,95 @@ theorem layers_maximum (q k l : ℕ) (hk : k ≤ q)
 
 #print axioms layers_separate
 #print axioms layers_maximum
+
+namespace Blend
+variable {i j : ℕ}
+
+abbrev Rows (q k i j : ℕ) := (Fin i × Layer q k) ⊕ (Fin j × Layer q (k+1))
+abbrev Words (q k i j : ℕ) := (Fin i × Edge q k) ⊕ (Fin j × Edge q (k+1))
+
+private def left : Words q k i j → Rows q k i j :=
+  Sum.elim (fun x => .inl (row x)) (fun y => .inr (row y))
+private def right : Words q k i j → Rows q (k+1) i j :=
+  Sum.elim (fun x => .inl (col x)) (fun y => .inr (col y))
+private def color : Words q k i j → Fin q := Sum.elim tint tint
+
+private theorem sameRow {x y : Words q k i j} (r : left x = left y)
+    (e : color x = color y) : x = y := by
+  cases x <;> cases y <;> simp only [left, color, Sum.elim_inl, Sum.elim_inr,
+    Sum.inl.injEq, Sum.inr.injEq, reduceCtorEq] at * <;> exact recover r e
+
+private theorem sameCol {x y : Words q k i j} (r : right x = right y)
+    (e : color x = color y) : x = y := by
+  cases x <;> cases y <;> simp only [right, color, Sum.elim_inl, Sum.elim_inr,
+    Sum.inl.injEq, Sum.inr.injEq, reduceCtorEq] at * <;> exact upper r e
+
+private theorem across {x y z : Words q k i j} (e : color x = color y)
+    (r : left x = left z) (d : right y = right z) : x = z := by
+  cases x <;> cases y <;> cases z <;>
+    simp only [left, right, color, Sum.elim_inl, Sum.elim_inr,
+      Sum.inl.injEq, Sum.inr.injEq, reduceCtorEq] at * <;>
+    exact cross e r d
+
+def count (q k i j : ℕ) := i * q.choose k + j * q.choose (k+1)
+def total (q k i j : ℕ) :=
+  i * (q.choose k * (q-k)) + j * (q.choose (k+1) * (q-(k+1)))
+
+private theorem sizes (q k i j : ℕ) : Fintype.card (Rows q k i j) = count q k i j := by
+  simp only [Rows, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin, layer_card, count]
+
+private theorem tight (r k i j : ℕ) (eq : q = r + (k+1)) :
+    count q k i j * (r*(r+1)) + count q (k+1) i j * ((k+1)*(k+1+1)) =
+      (r+(k+1)+1)*total q k i j := by
+  have h := Nat.choose_succ_right_eq q k
+  have g := Nat.choose_succ_right_eq q (k+1)
+  have e : q-k = r+1 := by omega
+  have d : q-(k+1) = r := by omega
+  rw [e] at h
+  rw [d] at g
+  unfold count total
+  rw [e,d]
+  calc
+    _ = i*(q.choose k*(r+1))*r + j*(q.choose (k+1)*r)*(r+1) +
+        i*(q.choose (k+1)*(k+1))*(k+1+1) + j*(q.choose (k+1+1)*(k+1+1))*(k+1) := by ring
+    _ = _ := by rw [h,g]; ring
+
+/-- Two independent multiplicities. Competitors may use any cross-component cells. -/
+theorem maximum (q k i j : ℕ) (hk : k+1 ≤ q)
+    (hr : q+1 ≤ (q-(k+1))*(q-k)) (hv : q+1 ≤ (k+1)*(k+2))
+    (size : count q k i j + count q (k+1) i j + 2*q ≤ total q k i j) :
+    IsGreatest {n : ℕ | ∃ s : Finset (Rows q k i j × Rows q (k+1) i j × Fin q),
+      s.card = n ∧ Separates s Prod.fst (fun x => x.2.1) (fun x => x.2.2)}
+      (total q k i j) := by
+  classical
+  constructor
+  · let g (x : Words q k i j) := (left x, right x, color x)
+    have sep : Separates (univ : Finset (Words q k i j)) left right color :=
+      separates_of_cross sameRow sameCol across
+    refine ⟨univ.image g, ?_, ?_⟩
+    · rw [card_image_of_injective _ (show Function.Injective g by
+        intro x y e
+        exact sameRow (congrArg Prod.fst e) (congrArg (fun z => z.2.2) e)),card_univ]
+      simp only [Words,Fintype.card_sum,Fintype.card_prod,Fintype.card_fin,edge_card,total]
+    · intro x hx y hy z hz xy xz yz
+      obtain ⟨a,ha,rfl⟩ := mem_image.mp hx
+      obtain ⟨b,hb,rfl⟩ := mem_image.mp hy
+      obtain ⟨c,hc,rfl⟩ := mem_image.mp hz
+      exact sep a ha b hb c hc (mt (congrArg g) xy) (mt (congrArg g) xz) (mt (congrArg g) yz)
+  · rintro n ⟨s,rfl,h⟩
+    by_cases small : s.card ≤ total q k i j
+    · exact small
+    have F : Faithful s Prod.fst (fun x => x.2.1) (fun x => x.2.2) :=
+      fun _ _ _ _ r t z => Prod.ext r (Prod.ext t z)
+    let r := q-(k+1)
+    have e : q = r+(k+1) := by omega
+    have d : q-k = r+1 := by omega
+    rw [d] at hr
+    have H := adjacent_bound h F r (k+1) (by rw [Fintype.card_fin]; exact e)
+      (by rw [← e]; exact hr) (by rw [← e]; exact hv) (by rw [sizes,sizes,Fintype.card_fin]; omega)
+    rw [sizes,sizes,tight r k i j e] at H
+    exact Nat.le_of_mul_le_mul_left H (by omega)
+
+#print axioms maximum
+end Blend
 end Trifference.ThreeBlock

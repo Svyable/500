@@ -1,4 +1,6 @@
 # Exact mixed perfect hashing on adjacent layer sizes
+See [Frontier.md](Frontier.md) for the two-parameter extension and exact long-side recurrence.
+
 
 For three finite alphabets of sizes m,n,q write F(m,n,q) for the largest
 number of distinct triples such that every three different triples have
