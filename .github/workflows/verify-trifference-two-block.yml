@@ -1,7 +1,7 @@
 name: Verify trifference two-block cap
 on:
   push:
-    branches: [research/trifference-two-block-cap, research/trifference-global-count]
+    branches: [research/trifference-cycle-bound, research/trifference-two-block-cap, research/trifference-global-count]
     paths:
       - 'novel/378-trifference/two-block/**'
       - '.github/workflows/verify-trifference-two-block.yml'
@@ -44,7 +44,7 @@ jobs:
           cp "${work%/*}/Global.lean" mathlib-pinned/
           if grep -En '\b(sorry|sorryAx|admit|native_decide)\b|^[[:space:]]*axiom[[:space:]]' mathlib-pinned/Global.lean; then exit 1; fi
           cd mathlib-pinned
-          lake exe cache get Mathlib.Data.Fintype.Card Mathlib.Data.Fintype.Prod Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Tactic.Ring Mathlib.Algebra.BigOperators.Ring.Finset
+          lake exe cache get Mathlib.Data.Fintype.Card Mathlib.Data.Fintype.Prod Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Tactic.Ring Mathlib.Tactic.Linarith Mathlib.Algebra.BigOperators.Ring.Finset
           lake env lean -DwarningAsError=true -o TwoBlock.olean TwoBlock.lean | tee proof.log
           lake env bash -c 'cd .lake/build/lib/lean && cp ../../../../TwoBlock.olean . && leanchecker TwoBlock'
           lake env lean -DwarningAsError=true -o Density.olean Density.lean | tee -a proof.log
@@ -59,9 +59,9 @@ jobs:
               "twoStars_card", "distinguishes_of_coordinate_separation", "exists_sharp_support", "mem_centers", "center_budget", "center_surplus",
           )
           allowed = {"propext", "Classical.choice", "Quot.sound"}
-          for name in names + ("private_of_collision", "decode", "degree_budget", "global_bound", "equal_bound", "ten_bound"):
+          for name in names + ("private_of_collision", "decode", "degree_budget", "global_bound", "equal_bound", "ten_bound", "Cycles.cycle_bound", "Cycles.ten_cycles", "Cycles.twentyseven_cycles", "Cycles.dozen", "Cycles.all_sizes"):
               block = "TwoBlock" if name in names else "ThreeBlock"
-              m = re.search(r"'Trifference\." + block + r"\." + name +
+              m = re.search(r"'Trifference\." + block + r"\." + re.escape(name) +
                             r"' depends on axioms: \[([^\]]*)\]", log)
               if not m or not {x.strip() for x in m[1].split(",") if x.strip()} <= allowed:
                   raise SystemExit("missing or nonstandard audit: " + name)
