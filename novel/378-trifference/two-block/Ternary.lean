@@ -84,6 +84,40 @@ private theorem local_cap (h : Separates s a b c) (f : Faithful s a b c)
 noncomputable def leaves (s : Finset W) (a : W → A) :=
   s.filter fun x => ¬ Shared s a x
 
+/-- A private occurrence pays two units. Every core occurrence pays one. -/
+noncomputable def load (s : Finset W) (a : W → A) (b : W → B) (r : A) :=
+  2 * ((leaves s a).filter fun x => a x = r).card +
+    ((core s a b).filter fun x => a x = r).card
+
+theorem layer_load (h : Separates s a b c) (f : Faithful s a b c)
+    (hs : 3 < s.card) (r : A) : load s a b r ≤ 2 := by
+  let U := leaves s a
+  let V := core s a b
+  change 2 * (U.filter fun x => a x = r).card + (V.filter fun x => a x = r).card ≤ 2
+  by_cases e : (U.filter fun x => a x = r).Nonempty
+  · obtain ⟨x,hx⟩ := e
+    obtain ⟨ux,ex⟩ := mem_filter.mp hx
+    have only (y : W) (hy : y ∈ s) (ey : a y = r) : x = y := by
+      by_contra ne
+      exact (mem_filter.mp ux).2 ⟨y,hy,ne,ex.trans ey.symm⟩
+    have sub : (U.filter fun x => a x = r) ⊆ {x} := by
+      intro y hy
+      obtain ⟨uy,ey⟩ := mem_filter.mp hy
+      exact mem_singleton.mpr (only y (mem_filter.mp uy).1 ey).symm
+    have nil : (V.filter fun x => a x = r) = ∅ := by
+      apply eq_empty_iff_forall_notMem.mpr
+      intro y hy
+      obtain ⟨vy,ey⟩ := mem_filter.mp hy
+      have eq := only y (mem_filter.mp vy).1 ey
+      subst y
+      exact (mem_filter.mp ux).2 (mem_filter.mp vy).2.1
+    have bound := card_le_card sub
+    rw [card_singleton] at bound
+    rw [nil, card_empty]
+    omega
+  · rw [not_nonempty_iff_eq_empty.mp e, card_empty, mul_zero, zero_add]
+    exact local_cap h f hs r
+
 private theorem account [Fintype A] (h : Separates s a b c) (f : Faithful s a b c)
     (hs : 3 < s.card) :
     2 * (leaves s a).card + (core s a b).card ≤ 2 * Fintype.card A ∧
@@ -92,30 +126,8 @@ private theorem account [Fintype A] (h : Separates s a b c) (f : Faithful s a b 
   let U := leaves s a
   let V := core s a b
   have key (r : A) :
-      2 * (U.filter fun x => a x = r).card + (V.filter fun x => a x = r).card ≤ 2 := by
-    by_cases e : (U.filter fun x => a x = r).Nonempty
-    · obtain ⟨x,hx⟩ := e
-      obtain ⟨ux,ex⟩ := mem_filter.mp hx
-      have only (y : W) (hy : y ∈ s) (ey : a y = r) : x = y := by
-        by_contra ne
-        exact (mem_filter.mp ux).2 ⟨y,hy,ne,ex.trans ey.symm⟩
-      have sub : (U.filter fun x => a x = r) ⊆ {x} := by
-        intro y hy
-        obtain ⟨uy,ey⟩ := mem_filter.mp hy
-        exact mem_singleton.mpr (only y (mem_filter.mp uy).1 ey).symm
-      have nil : (V.filter fun x => a x = r) = ∅ := by
-        apply eq_empty_iff_forall_notMem.mpr
-        intro y hy
-        obtain ⟨vy,ey⟩ := mem_filter.mp hy
-        have eq := only y (mem_filter.mp vy).1 ey
-        subst y
-        exact (mem_filter.mp ux).2 (mem_filter.mp vy).2.1
-      have bound := card_le_card sub
-      rw [card_singleton] at bound
-      rw [nil, card_empty]
-      omega
-    · rw [not_nonempty_iff_eq_empty.mp e, card_empty, mul_zero, zero_add]
-      exact local_cap h f hs r
+      2 * (U.filter fun x => a x = r).card + (V.filter fun x => a x = r).card ≤ 2 :=
+    layer_load h f hs r
   have count (T : Finset W) : (∑ r : A, (T.filter fun x => a x = r).card) = T.card := by
     simpa using (sum_card_fiberwise_eq_card_filter T (univ : Finset A) a)
   have total := sum_le_sum (s := (univ : Finset A)) (fun r _ => key r)
