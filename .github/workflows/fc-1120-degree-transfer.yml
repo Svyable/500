@@ -1,0 +1,38 @@
+name: FC 1120 exact fork proof
+on:
+  push:
+    branches: ['research/fc-1120-ci']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: Svyable/formal-conjectures
+          ref: 06e455caf5d122a4dd463861c37141eb19ed54f4
+          persist-credentials: false
+      - uses: leanprover/lean-action@50fcf42d2e460296f1a34b402e990d1b24f8b596
+        with:
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+          use-github-cache: 'false'
+      - name: Build exact FC module and audit both added declarations
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "06e455caf5d122a4dd463861c37141eb19ed54f4"
+          lake --wfail build 'FormalConjectures.ErdosProblems.«1120»'
+          cat > DegreeTransferAudit.lean <<'LEAN'
+          import FormalConjectures.ErdosProblems.«1120»
+          #print axioms Erdos1120.L_pow
+          #print axioms Erdos1120.W_le_of_dvd
+          LEAN
+          lake env lean -DwarningAsError=true DegreeTransferAudit.lean | tee audit.log
+          for decl in L_pow W_le_of_dvd; do
+            grep -E "^'Erdos1120[.]$decl' (does not depend on any axioms|depends on axioms: [\[](propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*[]])$" audit.log
+          done
