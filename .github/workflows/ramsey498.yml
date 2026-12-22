@@ -32,6 +32,8 @@ jobs:
           python3 -O novel/498-ramsey-r55/check_ramsey498.py
           python3 novel/498-ramsey-r55/check_goodman.py
           python3 -O novel/498-ramsey-r55/check_goodman.py
+          python3 novel/498-ramsey-r55/check_drat_wall.py
+          python3 -O novel/498-ramsey-r55/check_drat_wall.py
       - name: Install pinned Lean
         run: |
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none

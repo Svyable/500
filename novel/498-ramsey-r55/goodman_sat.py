@@ -101,7 +101,10 @@ class Enc:
                 continue
             enc = fn(lits=lits, bound=bound, top_id=self.top,
                      encoding=EncType.seqcounter)
-            self.top = enc.nv
+            # bound=0 encodings report nv=0; never let top regress,
+            # or later auxiliary variables collide with existing ones
+            # (caught by the row-type cube probe, Dec 22 2026).
+            self.top = max(self.top, enc.nv)
             if cond is None:
                 self.clauses += enc.clauses
             else:
