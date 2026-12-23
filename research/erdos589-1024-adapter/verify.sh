@@ -148,7 +148,7 @@ example : ¬ Dense ({0} : Finset Pt) (1/2) := by
     have h := Set.ncard_le_ncard ha (Finset.finite_toSet _)
     rw [Set.ncard_coe_finset, Finset.card_singleton, hc] at h
     omega
-  have h := hh.cap (by norm_num) (show ({0} : Finset Pt) ⊆ {0} from Subset.rfl) h3
+  have h := hh.cap (by norm_num) (show ({0} : Finset Pt) ⊆ {0} from fun _ h => h) h3
   norm_num at h
 LEAN
 lake env lean -DwarningAsError=true "$tmp/Singleton.lean"
