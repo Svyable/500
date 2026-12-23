@@ -334,3 +334,48 @@ determines its parent by reinserting that triple. Double counting
 these transitions j times gives the bound. No independence between
 successive deletions is needed. At k³ ≥ n^(3/2), t ≤ n^(5/6−δ),
 taking j = floor(n/12) makes the upper bound exp(−Ωδ(n log n)).
+
+## Erdős 589 via linear closure
+
+For every n ≥ 4 and real b, `Linear.certificate_iff` proves that g(n) ≤ b
+exactly when there are n distinct real abscissae x and at most n−3 rows
+
+    (x_b − x_a)(y_c − y_a) = (x_c − x_a)(y_b − y_a)
+
+whose common solutions force no four points onto a line, and whose
+forced triples hit every index set larger than b. The variables are the
+heights y. We test all implications of the rows, including triples absent
+from the input. This applies to arbitrary planar sets.
+
+* To encode a set, separate the points by a linear coordinate x. Both
+  original coordinates satisfy all the rows coming from actual lines.
+  Thus a forced row gives the same affine ratio in both coordinates.
+  Each essential row removes a dimension. The constant heights and x
+  supply two dimensions. If there were only two, all points would be
+  collinear.
+* For the converse, choose a violating height vector for each unforced
+  row. Project the tuple of all these vectors by one linear functional
+  avoiding the finitely many nonzero residuals. All violations survive
+  simultaneously. This is why separate tests of implication suffice.
+
+### A counting target equivalent to an upper bound
+
+For any real scale f eventually at least one, `Linear.profile_iff` proves
+that g = O(f) iff for every sufficiently large n one can choose the
+abscissae and rows above with no forced four, and an integer 2 ≤ t ≤ C f(n)
+for one fixed C, satisfying this test on every m-point restriction, m ≥ 4t.
+
+After erasing any m unordered triples, at least m³/(16t²) forced triples
+remain. Erasure is performed **after** taking closure. At m = n this
+includes erasing all input triples.
+
+Indeed, if every t-set contains a triple, a uniform 2t-subset of the
+restriction must contain at least t triples by one-point deletion.
+Each triple occurs with probability at most (2t/m)³. This gives m³/(8t²)
+before erasure, at least 2m. Conversely the test precludes a triple-free
+4t-set. The constant loss is absorbed by Big O.
+
+`Linear.below_five_sixths_iff` specializes the test to powers below 5/6.
+`Linear.matching_iff` combines the finite reduction with the imported
+Füredi lower bound at √(n log n). The requisite families of rows at
+either scale remain to be constructed.

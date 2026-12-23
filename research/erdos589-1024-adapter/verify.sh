@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 bash prepare.sh
-lake build Erdos1024 Erdos589Sublinear Erdos589Midpoint Erdos589Ratio Erdos589Cubic Erdos589Sample Erdos589Grid Erdos589Escape
-for m in Erdos589Adapter Erdos1024Lower Erdos1024Upper Erdos1024 Erdos589Sublinear Erdos589Midpoint Erdos589Ratio Erdos589Cubic Erdos589Sample Erdos589Grid Erdos589Escape; do
+lake build Erdos1024 Erdos589Sublinear Erdos589Midpoint Erdos589Ratio Erdos589Cubic Erdos589Sample Erdos589Grid Erdos589Escape Erdos589Linear
+for m in Erdos589Adapter Erdos1024Lower Erdos1024Upper Erdos1024 Erdos589Sublinear Erdos589Midpoint Erdos589Ratio Erdos589Cubic Erdos589Sample Erdos589Grid Erdos589Escape Erdos589Linear; do
   lake env lean -DwarningAsError=true "$m.lean"
 done | tee build.log
 python3 - <<'PY'
@@ -25,6 +25,9 @@ expected.update("Erdos589.Grid." + t for t in (
     "reverse_sample", "Cap.sparse", "escape_many", "grid_log_barrier",
     "grid_barrier_five_sixths", "cover_barrier", "thinning_tail", "thinning_barrier",
     "thinning_power"))
+expected.update("Erdos589.Linear." + t for t in (
+    "simultaneous", "certificate_iff", "bigO_iff", "matching_iff", "pressure",
+    "robust_of_cap", "profile_iff", "below_five_sixths_iff"))
 expected.add("Erdos1024.erdos_1024")
 expected.add("Erdos589.erdos_589.variants.furedi_lower_bound")
 found = re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]+)\]", Path("build.log").read_text())
@@ -34,7 +37,7 @@ for name, axioms in found:
     if not set(map(str.strip, axioms.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}:
         raise SystemExit(f"{name}: {axioms}")
 PY
-for m in Erdos589Adapter Erdos1024Lower Erdos1024Upper Erdos1024 Erdos589Sublinear Erdos589Midpoint Erdos589Ratio Erdos589Cubic Erdos589Sample Erdos589Grid Erdos589Escape; do
+for m in Erdos589Adapter Erdos1024Lower Erdos1024Upper Erdos1024 Erdos589Sublinear Erdos589Midpoint Erdos589Ratio Erdos589Cubic Erdos589Sample Erdos589Grid Erdos589Escape Erdos589Linear; do
   lake env leanchecker -v "$m"
 done
 python3 check_adapter.py
@@ -105,3 +108,27 @@ if lake env lean "$tmp/BadResidual.lean" >"$tmp/residual" 2>&1; then
 fi
 cat "$tmp/residual"
 grep -q 'is false' "$tmp/residual"
+# At x = (0,1,2,3), rows 012 and 123 force 013. Removing 123
+# leaves the height (0,0,0,1) as a counterexample to this implication.
+cat >"$tmp/Row.lean" <<'LEAN'
+import Erdos589Linear
+open Erdos589.Linear
+example (y : Height 4) (h : rule ![0,1,2,3] y (0,1,2))
+    (g : rule ![0,1,2,3] y (1,2,3)) : rule ![0,1,2,3] y (0,1,3) := by
+  norm_num [rule] at *
+  linarith
+LEAN
+lake env lean -DwarningAsError=true "$tmp/Row.lean"
+cat >"$tmp/DropRow.lean" <<'LEAN'
+import Erdos589Linear
+open Erdos589.Linear
+example : rule (n := 4) ![0,1,2,3] ![0,0,0,1] (0,1,2) →
+    rule (n := 4) ![0,1,2,3] ![0,0,0,1] (0,1,3) := by
+  norm_num [rule]
+LEAN
+if lake env lean "$tmp/DropRow.lean" >"$tmp/drop" 2>&1; then
+  echo "missing row accepted" >&2
+  exit 1
+fi
+cat "$tmp/drop"
+grep -q '⊢ False' "$tmp/drop"
