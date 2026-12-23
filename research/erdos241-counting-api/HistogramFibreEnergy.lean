@@ -490,7 +490,7 @@ theorem b3_local_diff_sqrt {A : Finset ℤ} (hA : GreenB3.IsB3 A)
       exact_mod_cast local_diff_sum_le A S u
     _ = ∑ a∈A,((A.filter (fun b=> |b-a|≤2*(u:ℤ))).card:ℝ) := by norm_cast
     _ ≤ ∑ a∈A,(1+Real.sqrt (8*(u:ℝ))) := Finset.sum_le_sum (fun a _=>hneigh a)
-    _ = _ := by simp
+    _ = _ := by simp [mul_add]
 
 /-- Actual discrete correlation upper bound, specialized to a smoothing
 set of cardinality u contained in [0,u]. -/
