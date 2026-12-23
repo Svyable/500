@@ -642,9 +642,10 @@ private theorem factor (G : V → V → Prop) (L : List V) (a : Nat) (f : V → 
       a*(if G x y then f x y else 0) := by split <;> simp
   simp only [mass,h,scale]
 
-private theorem budget (L : List V) (sym : ∀ {x y}, G x y → G y x)
-    (dense : L.length*L.length ≤ 2*arcs G L) (hn : 0 < L.length) :
-    mass G L (slack G L) ≤ mass G L (pg G L) := by
+private theorem moment (L : List V) (sym : ∀ {x y}, G x y → G y x)
+    : let d := deg G L
+      2*total L (fun x => d x*d x) + mass G L (slack G L) ≤
+        L.length*total L d + mass G L (pg G L) := by
   let d := deg G L
   have a := bound (G := G) (f := fun x y => d x+d y+slack G L x y)
     (g := fun x y => L.length+pg G L x y) L
@@ -660,6 +661,17 @@ private theorem budget (L : List V) (sym : ∀ {x y}, G x y → G y x)
   have h (f : V → Nat) : mass G L (fun x _ => f x) =
       total L (fun x => f x*d x) := by simp only [mass,countWeight,d]
   rw [h,h,scale] at a
+  dsimp only
+  unfold d at a
+  omega
+
+private theorem budget (L : List V) (sym : ∀ {x y}, G x y → G y x)
+    (dense : L.length*L.length ≤ 2*arcs G L) (hn : 0 < L.length) :
+    mass G L (slack G L) ≤ mass G L (pg G L) := by
+  let d := deg G L
+  have a := moment (G := G) L sym
+  change 2*total L (fun x => d x*d x) + mass G L (slack G L) ≤
+    L.length*total L d + mass G L (pg G L) at a
   have t := squares L d
   have u := Nat.mul_le_mul_right (total L d) dense
   change L.length*L.length*total L d ≤ 2*total L d*total L d at u
@@ -871,6 +883,71 @@ theorem uniform_pages {L : List V} {b : Nat} (sym : ∀ {x y}, G x y → G y x)
     have no := List.countP_eq_zero.mp (show L.countP (fun t => decide (Page G x y t)) = 0 from he)
     simpa [hw] using no w (all w)
   rcases Nat.mul_eq_zero.mp (Nat.eq_zero_of_le_zero k) with a | a <;> omega
+
+
+private theorem strictSquare (a b : Nat) (ne : a ≠ b) : 2*(b*a) < a*a + b*b := by
+  rcases Nat.lt_or_gt_of_ne ne with h | h
+  · have u := Nat.mul_lt_mul_of_pos_left h (show 0 < b-a by omega)
+    rw [Nat.sub_mul,Nat.sub_mul,Nat.mul_comm a b] at u
+    have v := Nat.mul_le_mul_right a (Nat.le_of_lt h)
+    omega
+  have u := Nat.mul_lt_mul_of_pos_left h (show 0 < a-b by omega)
+  rw [Nat.sub_mul,Nat.sub_mul,Nat.mul_comm a b] at u
+  have v := Nat.mul_le_mul_left b (Nat.le_of_lt h)
+  omega
+
+private theorem flat (d : V → Nat) (c : Nat) (L : List V)
+    (avg : L.length*c ≤ total L d) (sq : total L (fun x => d x*d x) ≤ c*total L d)
+    (x : V) (hx : x ∈ L) : d x = c := by
+  have aux (l : List V) :
+      2*(c*total l d) + (if ∃ y ∈ l, d y ≠ c then 1 else 0) ≤
+        total l (fun y => d y*d y) + c*(l.length*c) := by
+    induction l with
+    | nil => simp [total]
+    | cons y l ih =>
+      change 2*(c*(d y + total l d)) + _ ≤
+        d y*d y + total l (fun z => d z*d z) + c*((l.length+1)*c)
+      rw [Nat.add_mul,Nat.one_mul,Nat.mul_add c (d y),Nat.mul_add c (l.length*c)]
+      by_cases ne : d y = c
+      · have eq : (∃ z ∈ y::l, d z ≠ c) ↔ (∃ z ∈ l, d z ≠ c) := by simp [ne]
+        simp only [eq,ne]
+        omega
+      have := strictSquare (d y) c ne
+      split <;> omega
+  apply Classical.byContradiction
+  intro no
+  have a := aux L
+  rw [if_pos (show ∃ y ∈ L, d y ≠ c from ⟨x,hx,no⟩)] at a
+  have := Nat.mul_le_mul_left c avg
+  omega
+
+theorem regular {L : List V} {b : Nat} (sym : ∀ {x y}, G x y → G y x)
+    (nd : L.Nodup) (all : ∀ x, x ∈ L) (hn : 0 < L.length)
+    (den : L.length*L.length ≤ 2*arcs G L) (eq : L.length = 6*b)
+    (old : ∀ x y, G x y → Book G b x y) (x : V) :
+    deg G L x = 3*b := by
+  have cap (i j : V) (e : G i j) : pg G L i j ≤ b :=
+    Nat.le_of_eq (uniform_pages (G := G) sym nd all hn den eq old i j e)
+  have t := triangle_sum G L b cap
+  rw [weight_eq (G := G) L sym,weight_eq (G := G) L sym,weight_eq (G := G) L sym,
+    factor,factor,eq,Nat.mul_assoc 6] at t
+  have h := bound (G := G) (f := fun i j => slack G L i j * pg G L i j)
+    (g := fun i j => b * slack G L i j) L
+    (fun i j e => by dsimp only; rw [Nat.mul_comm]; exact Nat.mul_le_mul_right _ (cap i j e))
+  rw [factor] at h
+  have rev : mass G L (pg G L) ≤ mass G L (slack G L) :=
+    Nat.le_of_mul_le_mul_left (by omega : b*mass G L (pg G L) ≤ b*mass G L (slack G L))
+      (by omega)
+  have a := moment (G := G) L sym
+  dsimp only at a
+  have en : L.length = 2*(3*b) := by omega
+  rw [en,Nat.mul_assoc 2 (3*b)] at a
+  apply flat (deg G L) (3*b) L _ _ x (all x)
+  · change L.length*(3*b) ≤ arcs G L
+    rw [← show L.length*(2*(3*b)) = L.length*L.length from congrArg (L.length*·) en.symm,
+      Nat.mul_left_comm L.length 2] at den
+    omega
+  omega
 
 end
 end Lower

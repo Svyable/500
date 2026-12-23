@@ -424,7 +424,7 @@ theorem edit_failure : ¬ Targets.EditTarget := by
     exact grid_exact _ (by omega)
   have close : j*a ≤ j*(4*u+1-1)+L.length := by
     have h := Nat.mul_le_mul_left j (show a ≤ 4*u+4*x by unfold a; unfold s at bs ⊢; omega)
-    rw [Nat.mul_add,Nat.mul_left_comm j 4 x] at h
+    rw [Nat.mul_add j (4*u) (4*x),Nat.mul_left_comm j 4 x] at h
     have z : j*x ≤ u := Nat.mul_le_mul_right x hj
     rw [Nat.add_sub_cancel]
     omega
@@ -434,9 +434,10 @@ theorem edit_failure : ¬ Targets.EditTarget := by
   rw [Nat.add_sub_cancel] at ph
   have faraway := far ha hb H (by
     intro y z e
-    have h := uniform_pages (G := H) (fun {_ _} => sh _ _) nd all (by omega) hd
+    have h := uniform_pages (G := H) (L := L) (b := 4*u) (fun {_ _} => sh _ _) nd all (by omega) hd
       (show L.length = 6*(4*u) by omega) ph y z e
     change 2*u ≤ pg H L y z
+    rw [h]
     omega)
   change u*u ≤ arcs (Delta rel H) L at faraway
   change 1153*arcs (Delta rel H) L ≤ 2*L.length*L.length at dist
@@ -454,3 +455,4 @@ end Erdos600
 #print axioms Erdos600.Lower.rectangle
 #print axioms Erdos600.Prism.far
 #print axioms Erdos600.edit_failure
+#print axioms Erdos600.Lower.regular
