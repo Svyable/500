@@ -456,3 +456,4 @@ end Erdos600
 #print axioms Erdos600.Prism.far
 #print axioms Erdos600.edit_failure
 #print axioms Erdos600.Lower.regular
+#print axioms Erdos600.Lower.classify

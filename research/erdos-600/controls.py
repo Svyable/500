@@ -82,3 +82,47 @@ for n in range(57,10001):
                      and tuple(sorted((j,k))) in edges]
             check(len(pages)==1 and weights[pages[0]]<=a,n)
 print("Quarter witnesses passed through 10000")
+
+# Edges are formed from distinct rows and columns. Use integer products of
+# class sizes for every realized edge and independently enumerate all pages.
+def weighted(w, edges):
+    links = [set() for _ in w]
+    for i,j in edges:
+        links[i].add(j)
+        links[j].add(i)
+    m = sum(w[i]*w[j] for i,j in edges)
+    pages = {(i,j): sum(w[k] for k in links[i]&links[j])
+             for i,j in edges if w[i]*w[j]}
+    check(4*m >= sum(w)**2 and min(pages.values()) >= 1, w)
+    return pages
+
+rows = [[1,1,1,1,1,1,1,1,1,1,1,1],[0,2,1,1,2,1,1,1,1,1,1,1],[2,1,1,1,1,2,1,1,1,1,1,1],[2,1,1,1,1,2,1,1,1,1,2,1],[2,2,1,1,2,1,1,1,1,1,2,1],[2,2,1,1,2,1,2,1,1,1,1,2],[2,2,2,1,2,2,1,1,1,1,1,2],[2,2,2,1,2,2,1,1,1,1,2,2],[2,2,2,2,2,2,1,1,1,1,2,2],[2,2,2,1,2,2,1,2,2,1,2,2],[2,2,2,2,2,2,2,1,2,2,1,2],[3,1,2,2,1,2,2,2,2,2,2,2]]
+grid_edges = [(i,j) for i,j in combinations(range(12),2)
+              if i//4 != j//4 and i%4 != j%4]
+for n in range(12,10001):
+    k,r = divmod(n-12,12)
+    w = [c+k for c in rows[r]]
+    check(sum(w)==n,n)
+    pages = weighted(w,grid_edges)
+    check(n <= 6*max(pages.values()) <= n+11,n)
+    if r in (0,1,2,3,7,8,9,10):
+        check(6*max(pages.values()) <= n+5,n)
+    if r == 0:
+        check(set(pages.values())=={n//6},n)
+        for t in combinations(range(12),3):
+            if not all(e in pages for e in combinations(t,2)):
+                continue
+            patterns = {}
+            for i in range(12):
+                key = tuple(tuple(sorted((i,j))) in pages for j in t)
+                check(1<=sum(key)<=2,(n,t,i))
+                patterns[key] = patterns.get(key,0)+w[i]
+            check(len(patterns)==6 and set(patterns.values())=={n//6},(n,t))
+for x in range(4,101):
+    u=x*x
+    a,b=4*u-1+4*x,4*u-1-4*x
+    w=[a]*3+[b]*3+[4,1,1]
+    pages=weighted(w,edges)
+    check(sum(w)==24*u and max(pages.values())==a,(x,w))
+    check(a>=u and b>=2*u and pages[1,4]==1,(x,w))
+print("Grid rounding, equality patterns and edit obstruction controls passed")

@@ -593,7 +593,7 @@ theorem cover {p : V → Prop} (L T : List V) (nd : L.Nodup)
     simpa [cnt,List.countP_cons,h] using a
 
 def pg (G : V → V → Prop) (L : List V) (x y : V) := cnt L (Page G x y)
-private def slack (G : V → V → Prop) (L : List V) (x y : V) :=
+def slack (G : V → V → Prop) (L : List V) (x y : V) :=
   cnt L (fun z => ¬ G x z ∧ ¬ G y z)
 
 private theorem identity (G : V → V → Prop) (L : List V) (x y : V) :
@@ -947,6 +947,102 @@ theorem regular {L : List V} {b : Nat} (sym : ∀ {x y}, G x y → G y x)
     rw [← show L.length*(2*(3*b)) = L.length*L.length from congrArg (L.length*·) en.symm,
       Nat.mul_left_comm L.length 2] at den
     omega
+  omega
+
+
+private theorem strictTriangle (G : V → V → Prop) (L : List V) (x y z t : V)
+    (ht : t ∈ L) (one : G x t ↔ G y t) (two : G y t ↔ G z t) :
+    L.length < slack G L x y + slack G L y z + slack G L z x +
+      pg G L x y + pg G L y z + pg G L z x := by
+  induction L with
+  | nil => contradiction
+  | cons u L ih =>
+    have low := triangle G L x y z
+    rcases List.mem_cons.mp ht with same | h
+    · subst u
+      simp only [slack,pg,cnt,Page,List.countP_cons,decide_eq_true_eq,
+        List.length_cons] at low ⊢
+      by_cases a : G x t
+      · have b := one.mp a
+        have c := two.mp b
+        simp [a,b,c] at low ⊢ <;> omega
+      have b : ¬ G y t := fun p => a (one.mpr p)
+      have c : ¬ G z t := fun p => b (two.mpr p)
+      simp [a,b,c] at low ⊢ <;> omega
+    have prev := ih h
+    simp only [slack,pg,cnt,Page,List.countP_cons,decide_eq_true_eq,
+      List.length_cons] at prev ⊢
+    by_cases a : G x u <;> by_cases b : G y u <;> by_cases c : G z u <;>
+      simp [a,b,c] at prev ⊢ <;> omega
+
+private theorem counted (L : List V) (p : V → Prop) :
+    ∃ T : List V, T.length = cnt L p ∧ ∀ x ∈ L, p x → x ∈ T := by
+  induction L with
+  | nil => exact ⟨[],rfl,by simp⟩
+  | cons x L ih =>
+    obtain ⟨T,e,h⟩ := ih
+    by_cases a : p x
+    · refine ⟨x::T,by simp [cnt,List.countP_cons,a] at e ⊢; omega,?_⟩
+      intro y hy py
+      rcases List.mem_cons.mp hy with rfl | b
+      · simp
+      exact List.mem_cons_of_mem _ (h y b py)
+    refine ⟨T,by simpa [cnt,List.countP_cons,a] using e,?_⟩
+    intro y hy py
+    rcases List.mem_cons.mp hy with rfl | b
+    · contradiction
+    exact h y b py
+
+/-- Around any triangle only the six nonconstant adjacency patterns occur.
+The two equal-bit classes of each of its three pairs have size b. -/
+def Balanced (G : V → V → Prop) (L : List V) (b : Nat) : Prop :=
+  (∀ x, deg G L x = 3*b) ∧
+  (∀ x y, G x y → pg G L x y = b ∧ slack G L x y = b) ∧
+  ∀ x y z, G x y → G y z → G z x → ∀ t, (G x t ↔ G y t) → (G y t ↔ G z t) → False
+
+theorem classify {L : List V} {b : Nat} (sym : ∀ {x y}, G x y → G y x)
+    (nd : L.Nodup) (all : ∀ x, x ∈ L) (hn : 0 < L.length) (eq : L.length = 6*b) :
+    (L.length*L.length ≤ 2*arcs G L ∧ (∀ x y, G x y → Book G b x y)) ↔
+      Balanced G L b := by
+  constructor
+  · rintro ⟨den,old⟩
+    have d := regular (G := G) sym nd all hn den eq old
+    have pair (x y : V) (e : G x y) : pg G L x y = b ∧ slack G L x y = b := by
+      have p := uniform_pages (G := G) sym nd all hn den eq old x y e
+      have v := identity G L x y
+      rw [d,d,p,eq] at v
+      exact ⟨p,by omega⟩
+    refine ⟨d,pair,?_⟩
+    intro x y z a c e t i j
+    have bad := strictTriangle G L x y z t (all t) i j
+    rw [(pair x y a).1,(pair x y a).2,(pair y z c).1,(pair y z c).2,
+      (pair z x e).1,(pair z x e).2,eq] at bad
+    omega
+  rintro ⟨d,pair,_⟩
+  constructor
+  · have h (l : List V) : (l.map (deg G L)).sum = l.length*(3*b) := by
+      induction l with
+      | nil => simp
+      | cons x l ih =>
+        rw [List.map_cons,List.sum_cons,ih,d,List.length_cons,Nat.add_mul,Nat.one_mul,Nat.add_comm]
+    unfold arcs
+    rw [h]
+    have he : L.length*L.length = 2*(L.length*(3*b)) := by
+      calc
+        _ = L.length*(2*(3*b)) := congrArg (L.length*·) (by omega)
+        _ = _ := Nat.mul_left_comm _ _ _
+    exact Nat.le_of_eq he
+  intro x y e
+  have p := (pair x y e).1
+  obtain ⟨T,l,c⟩ := counted L (Page G x y)
+  change T.length = pg G L x y at l
+  refine ⟨?_,T,by omega,fun z => c z (all z)⟩
+  apply Classical.byContradiction
+  intro bad
+  have zero : pg G L x y = 0 := List.countP_eq_zero.mpr (by
+    intro z _
+    have no : ¬ Page G x y z := fun a => bad ⟨z,a⟩
+    simp [no])
   omega
 
 end
