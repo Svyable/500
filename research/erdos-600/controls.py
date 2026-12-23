@@ -65,6 +65,45 @@ for r in range(2,30):
         check(t <= r+2 and t-(r+2) <= 0,(r,t))
 print("Clone controls passed")
 
+# Above-quarter gain classification: boundary window around the tight
+# first gain, including the quarter q=2P and densities just above it.
+# Falsifier control: the sharp family misses the gain target by one,
+# so the gain inequalities alone cannot extend past the quarter.
+gain_cases = gain_equalities = gain_deficits = 0
+for P in range(1, 13):
+    for q in range(P+1, 2*P+1):
+        for n in range(1, 31):
+            d0 = ceil(F(P*n, q))
+            for d in range(max(0, d0-1), d0+7):
+                if P*n > q*d:
+                    continue
+                for e in range(max(0, d-3), d+5):
+                    if P*n*n + 2*q*d > (n+1)*q*e:
+                        continue
+                    gain_cases += 1
+                    target = 2*(P*n+P)
+                    total = q*d + q*e
+                    check(total > target or e == d+1, (P, q, n, d, e))
+                    check(target <= total + max(0, 2*P-q), (P, q, n, d, e))
+                    check((total == target) ==
+                          (e == d+1 and 2*q*d+q == target), (P, q, n, d, e))
+                    if q == 2*P:
+                        check((total == target) ==
+                              (e == d+1 and q*d == P*n), (P, q, n, d, e))
+                    gain_equalities += total == target
+                    gain_deficits += total < target
+check((gain_cases, gain_equalities, gain_deficits) == (104274, 258, 454),
+      (gain_cases, gain_equalities, gain_deficits))
+for s in range(1, 51):
+    P, q, n, d, e = 2*s, 4*s-1, 4*s-1, 2*s, 2*s+1
+    check(P*n == q*d and P*n*n + 2*q*d <= (n+1)*q*e, s)
+    check(q*d + q*e + 1 == 2*(P*n+P), s)
+# Exact small equality cases above the quarter: cost rises by exactly
+# two over two extra vertices at densities 1/3 and 3/8.
+check(level(3, F(1, 3)) == 1 and level(5, F(1, 3)) == 3, "third equality")
+check(level(4, F(3, 8)) == 2 and level(6, F(3, 8)) == 4, "three-eighths equality")
+print("Above-quarter gain controls passed")
+
 from math import isqrt
 for n in range(57,10001):
     t,h = divmod(n-3,6)
