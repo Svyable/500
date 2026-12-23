@@ -110,9 +110,10 @@ theorem normalized_autoconv {ι : Type*} [Fintype ι] (a : ι → ℤ) (H : ι �
   simp only [pairLoc,pairWeight,Int.cast_add,Int.cast_one]
   have he : t-((a i:ℝ)/L-1/2+((a j:ℝ)/L-1/2)+1/L) =
       (L*t+L-((a i:ℝ)+(a j:ℝ)+1))/L := by
-    field_simp [ne_of_gt hL] <;> ring
+    field_simp [ne_of_gt hL]
+    ring
   rw [he, scaled_hat _ _ hL]
-  field_simp [ne_of_gt hL,ne_of_gt hM] <;> ring
+  field_simp [ne_of_gt hL,ne_of_gt hM]
 
 /-- The unit-support histogram energy is L/M⁴ times the original
 hat energy over its full grid interval. -/
@@ -128,8 +129,10 @@ theorem normalized_histogram_energy {ι : Type*} [Fintype ι] (a : ι → ℤ)
     intro t _
     dsimp only
     rw [normalized_autoconv a H hL hM, mul_pow]
-  rw [he, intervalIntegral.integral_const_mul,
-    intervalIntegral.integral_comp_mul_add _ (ne_of_gt hL) L]
+  have hscale := intervalIntegral.integral_comp_mul_add
+    (fun x : ℝ => (hatSum (pairLoc a) (pairWeight H) x)^2)
+    (a := (-1:ℝ)) (b := (1:ℝ)) (ne_of_gt hL) L
+  rw [he, intervalIntegral.integral_const_mul, hscale]
   simp only [mul_neg, mul_one, neg_add_cancel, smul_eq_mul,
     show L+L=2*L by ring]
   field_simp
