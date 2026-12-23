@@ -51,6 +51,7 @@ theorem erdos539_sqrtlog_upper_three_halves {n : ℕ}
     rintro rfl
     rw [hLdef] at hL
     simp at hL
+    norm_num at hL
   have hnRpos : (0 : ℝ) < n := by
     exact_mod_cast Nat.pos_of_ne_zero hn0
   have hv2 : v ^ 2 = L := by
@@ -101,7 +102,6 @@ theorem erdos539_sqrtlog_upper_three_halves {n : ℕ}
     have h1 : (W : ℝ) ≤ Real.exp y + 1 :=
       (Nat.ceil_lt_add_one hexp_pos.le).le
     have h2 : Real.exp y + 1 ≤ Real.exp (y + 1 / v) := by
-      rw [Real.exp_add]
       have h3 : (1 : ℝ) + 1 / v ≤ Real.exp (1 / v) := by
         have h := Real.add_one_le_exp (1 / v)
         linarith
@@ -118,6 +118,8 @@ theorem erdos539_sqrtlog_upper_three_halves {n : ℕ}
         _ = Real.exp y * (1 + 1 / v) := by ring
         _ ≤ Real.exp y * Real.exp (1 / v) :=
             mul_le_mul_of_nonneg_left h3 hexp_pos.le
+        _ = Real.exp (y + 1 / v) := by
+            rw [Real.exp_add]
     linarith
   -- the gadget has at least `n` points
   have hm_ge : (n : ℝ) ≤ (gadget s W).card := by
