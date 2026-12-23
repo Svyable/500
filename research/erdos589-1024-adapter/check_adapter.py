@@ -132,3 +132,20 @@ for four in combinations(cube, 4):
 if count4 != 76:
     raise RuntimeError("wrong three-dimensional cube count")
 print("PASS 76 collinear four-sets, all anchors and ordered partners")
+
+# Exhaust every direction on small finite-field surfaces. The same test
+# must detect full lines as soon as the coefficient becomes a square.
+for p, d in [(3, 2), (5, 2), (7, 3)]:
+    def level(point, coeff):
+        x, y, z = point
+        return (x*x - coeff*y*y - z) % p
+    def hits(a, u, coeff):
+        return sum(level(tuple(x + m*y for x,y in zip(a,u)), coeff) == level(a, coeff)
+                   for m in range(p))
+    for a in product(range(p), repeat=3):
+        for u in product(range(p), repeat=3):
+            if any(u) and hits(a, u, d) > 2:
+                raise RuntimeError("third parameter residue survived")
+    if hits((0,0,0), (1,1,0), 1) != p:
+        raise RuntimeError("square-coefficient mutation undetected")
+print("PASS all affine directions modulo 3, 5 and 7, square-coefficient mutation")

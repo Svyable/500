@@ -256,3 +256,81 @@ t-set lies in one of at most 2ᵗ containers of size at most c, with
 2ᵗ binom(c,t) ≤ rᵗ. Here m ≥ 2, h ≥ 1 and 1 ≤ t ≤ 2n. This leaves
 an explicit combinatorial cover to construct. The estimates above
 do not establish a new exponent for g.
+
+## Why the cube count stops at five sixths
+
+Write E(k,t) for the number of general-position t-subsets of [0,k)³.
+`Grid.grid_barrier_five_sixths` proves that the numerical hypotheses of
+`grid_sample`, including E(k,t) ≤ rᵗ, force n⁵ < 50,000,000 t⁶.
+For 4t ≤ n, `Grid.grid_log_barrier` gives the stronger inequality
+
+    (1 + floor(log₂ k)) n⁵ < 50,000,000 t⁶.
+
+`Grid.cover_barrier` applies this directly to the cover and binomial
+budget in `cube_cover_upper`. A better enumeration of the same escaping
+sets cannot give an exponent below 5/6 through that criterion.
+
+**Proof.** Use the modular paraboloid construction from the
+supersaturation problem in [Oliver Roche-Newton, A general-position
+problem for planar line arrangements](https://arxiv.org/abs/2607.25742).
+For every odd prime p, take a nonsquare d and color each point by
+x²−dy²−z modulo p. Every subset S of one color has at most
+
+    25000 |S| floor(k/p)³
+
+collinear triples. Indeed, use an integer line direction u with a
+nonzero component modulo p. Substituting a+mu into the color equation
+gives m(Am+B) = 0. If A vanishes, the nonsquare condition makes u
+vertical modulo p, so B is nonzero. There are at most two possible
+residues of m. A triple forces two equal residues, hence
+max |uᵢ| ≤ k/p. For directions at scale s there are O(s³) choices
+and O((k/(ps))²) choices of the two step numbers after fixing an
+anchor. Summing powers of two costs a geometric series.
+
+If p(2rt) ≤ k³, take 2rt points from a single color. When
+50000 floor(k/p)³ < r², sampling 2t points and charging one deletion
+per triple would leave t independent points even after also charging
+one deletion per escaping t-set, provided E(k,t) ≤ rᵗ. This is
+impossible. Bertrand's postulate supplies p on the required scale.
+The numerical four-set budget forces r² > 13500(1+floor(log₂ k))n.
+Combining these inequalities gives the obstruction.
+
+### After arbitrary deletions
+
+Draw a uniform 2n-subset U of the k³ words without replacement. Call
+it successful if **some** n-subset T of U contains no escaping t-set.
+This lets the selection of T depend on the entire sample and even
+drops the no-four constraint. For 1 ≤ t, 8t ≤ n and 2n ≤ k³,
+`Grid.thinning_tail` proves the exact counting form of
+
+    Pr[success] ≤ 25,600,000 t³ / (n k³).
+
+Take n/(4t) < p ≤ n/(2t) prime and use every color at once. Remove
+one word from each monochromatic triple in T. Each remaining color
+class is independent and therefore has fewer than t words. At least
+n/2 monochromatic triples must have appeared in U. Sum this cost
+over the successful U and bound it by the count over all samples.
+A fixed triple appears in at most a (2n/k³)³ fraction of them.
+The bound on triples in each color gives the result.
+
+In particular if k³ ≥ n^(3/2), then for t ≤ n^(5/6−δ) and δ > 0
+the success probability is at most 25,600,000 n^(−3δ) for large n.
+`Grid.thinning_barrier` gives the squared integer inequality. This
+obstruction applies to uniform sampling followed by arbitrary thinning
+and survives projections that reflect collinearities. It leaves open
+exceptional samples, other distributions and the general planar problem.
+No priority claim is made.
+
+**Disjoint deletions.** In fact `Grid.thinning_power` gives, for every
+integer j ≥ 0 with 12j ≤ n, assuming also 4n ≤ k³,
+
+    Pr[success] ≤ (409,600,000 t³ / (n k³))ʲ.
+
+At step i, keep samples of size 2n−3i still containing a witness
+of size at least n−3i. That witness forces at least n−3i−pt ≥ n/4
+monochromatic triples. Removing any one of them leaves a sample at
+step i+1. For a fixed removed triple, the remaining sample uniquely
+determines its parent by reinserting that triple. Double counting
+these transitions j times gives the bound. No independence between
+successive deletions is needed. At k³ ≥ n^(3/2), t ≤ n^(5/6−δ),
+taking j = floor(n/12) makes the upper bound exp(−Ωδ(n log n)).
