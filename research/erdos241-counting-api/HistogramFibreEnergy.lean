@@ -542,7 +542,7 @@ theorem knot_mass_grid {ι : Type*} [Fintype ι] (loc : ι → ℤ) (n : ℕ)
       rw [Finset.sum_eq_single j]
       · simp [hj]
       · intro k _ hk
-        apply if_neg
+        apply ite_eq_right
         intro he
         apply hk
         omega
@@ -597,7 +597,8 @@ theorem b3_actual_knot_budget {A I : Finset ℤ} (hA : GreenB3.IsB3 A)
   change (∑ i∈Finset.range (n-1),(knot loc (fun _=>1) ((i+1:ℕ):ℤ))^2)≤_
   calc
     _ = ∑ x∈R,(fibreCount loc x:ℝ)^2 := by
-      rw [R,Finset.sum_image]
+      change _ = ∑ x ∈ (Finset.range (n-1)).image (fun i => ((i+1:ℕ):ℤ)), (fibreCount loc x:ℝ)^2
+      rw [Finset.sum_image]
       · simp only [knot_one_eq_fibreCount]
       · intro x _ y _ he
         omega
@@ -667,7 +668,7 @@ theorem b3_finite_actual_histogram {A I : Finset ℤ} (hA : GreenB3.IsB3 A)
     unfold b knot
     apply Finset.sum_eq_zero
     intro p _
-    simp [ne_of_lt (hloc p).2]
+    exact ite_eq_right (ne_of_lt (hloc p).2)
   have hmass : (∑ i∈Finset.range (2*L), b (i+1))=M^2 := by
     calc
       _ = (Fintype.card (({x // x∈A} × {x // x∈I}) ×
@@ -679,7 +680,7 @@ theorem b3_finite_actual_histogram {A I : Finset ℤ} (hA : GreenB3.IsB3 A)
   have henergy : (∫ t in (0:ℝ)..2*(L:ℝ),(hatSum loc (fun _=>1) t)^2)=E-D/6 := by
     calc
       _ = ∑ i∈Finset.range (2*L),(b i^2+b i*b (i+1)+b (i+1)^2)/3 := by
-        simpa only [b, Nat.cast_mul, Nat.cast_ofNat] using hat_grid_energy loc (fun _=>1) (2*L)
+        simpa only [b, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_add, Nat.cast_one] using hat_grid_energy loc (fun _=>1) (2*L)
       _ = _ := hseg
   change c≤(∫ t in (-1:ℝ)..1,(∫ y,normalizedHistogram a (fun _=>1) (L:ℝ) M y *
     normalizedHistogram a (fun _=>1) (L:ℝ) M (t-y))^2) at hlo
