@@ -120,18 +120,41 @@ Checker: `python3 -O check_smoothing.py` (exact plateau;
 left-edge falsifier `H(11)≈0.428≠1` at `N=20,v=40`, so Green's
 `v/N` error is real and the plateau range is load-bearing).
 
+## Green Theorem 12 assembly (`GreenTheorem12Assembly.lean`)
+
+Label: **THEOREM** for the smoothing assembly (19)–(24) and Green
+Theorem 12, with explicit support `{1,…,N}`, mass `∑ f = N`, and
+`4 ∣ v`. **EXACT WALL** for Green's `(7/2)^{1/3}` counting bound:
+the remaining implication is the named §6 interval assembly
+`GreenB3IntervalAssembly`. Not a priority claim.
+
+The landed `greenH` uses standard circular convolution, so the
+plateau covering `{1,…,N}` is the shift by `v/2`. The paper's
+`v/4` shift is recorded together with a left-edge falsifier at
+`N=20`, `v=40`, `x=1`.
+
+| Theorem | Statement |
+|---|---|
+| `H_eq_one_on_Icc`, `sum_f_mul_H_eq_N` | `H(x+v/2)=1` on `{1,…,N}`; `∑ f H_shift = N` under `SupportedMass` |
+| `polarised_parseval_fhat`, `eq19_mass`, `eq19_triangle` | polarised Parseval and equation (19) |
+| `lemma9_greenI`, `lemma8_green`, `lemma10_greenH` | Lemmas 8–10 on the landed smoother |
+| `fhat_greenH_zero_le`, `tail_bound` | equation (21) and the high-frequency tail |
+| `eq23_ptilde`, `eq24_of_smoothing` | equations (23)–(24) |
+| `thm6_of_smoothing`, `thm12_fourth`, `thm12_unconditional` | Theorem 6/12 with explicit constants `512` and `2048` |
+| `supportedMass_zero_fails`, `thm12_needs_mass` | `f=0` fails the mass hypothesis and the positive lower bound |
+| `green_b3_upper_bound_of_assembly` | conditional: Theorem 12 + `GreenB3IntervalAssembly` ⇒ `GreenWhiteInput (4/7)` |
+
 ## Exact wall
 
-`GreenAssemblyInput c` (= `GreenWhiteInput c`) from `μ₂² ≥ c`:
-quantitative inputs to `energy_of_assembly` (plateau error δ,
-`r=0` term (21), tail/low-frequency comparison via Lemma 8 +
-Lemma 9/10 with `|f̂(r)|≤N`), then parameter assembly consuming Lemma 16 and
-`γ(p) > 1/7` (`c = 4/7`; White `c = 0.574636066`). Parseval, the
-4th-moment identity, no-wraparound energy, and Lemma 8 are proved
-(`GreenParsevalLemma8.lean`). Theorem 12 remains a stated hypothesis,
-not proved. Draft #103 square-energy route: uniform
-bound open, wall `γ < 16/25` counting lemma or `S > 1` falsifier.
-Clone inherits plan, never status.
+The remaining implication from Theorem 12 to Green's
+`(7/2)^{1/3}` bound is `GreenB3IntervalAssembly`: the §6 interval
+argument that consumes Lemma 16, an auxiliary interval length `u`,
+and the parameter choice `u,v,X`. Energy plus Theorem 12 alone
+does not give `GreenWhiteInput (4/7)`. White's constant
+`c = 0.574636066` remains a separate ledger. Draft #103
+square-energy route: uniform bound open, wall `γ < 16/25`
+counting lemma or `S > 1` falsifier. Clone inherits plan, never
+status.
 
 ## Replay
 
@@ -145,6 +168,7 @@ lake env lean -DwarningAsError=true GreenGamma.lean
 lake env lean -DwarningAsError=true GreenFourierCore.lean
 lake env lean -DwarningAsError=true GreenParsevalLemma8.lean
 lake env lean -DwarningAsError=true GreenSmoothing.lean
+lake env lean -DwarningAsError=true GreenTheorem12Assembly.lean
 python3 -O check_smoothing.py
 python3 -O check_fourier_core.py
 python3 -O check_gamma.py
