@@ -198,12 +198,15 @@ theorem ten_bound {s : Finset W} {a b c : W → Fin 10}
 
 variable {X : Type} {s t : Finset W} {a b c : W → X}
 
-/-- Integer tangent bound summed over the occupied symbols. -/
-private theorem energy (u : Finset W) (g : W → X) (k : ℕ) :
-    (2*k+1)*u.card ≤ (∑ x ∈ u, (fiber u g x).card) + (u.image g).card*(k*(k+1)) := by
+/-- A marked column of degree below k saves two units of integer slack. -/
+private theorem marked_energy (u : Finset W) (g : W → X) (k : ℕ) (p : Finset X)
+    (sub : p ⊆ u.image g)
+    (low : ∀ i ∈ p, (u.filter fun x => g x = i).card < k) :
+    (2*k+1)*u.card + 2*p.card ≤
+      (∑ x ∈ u, (fiber u g x).card) + (u.image g).card*(k*(k+1)) := by
   classical
   have loc (i : X) :
-      (∑ _x ∈ u.filter (fun x => g x = i), (2*k+1)) ≤
+      (∑ _x ∈ u.filter (fun x => g x = i), (2*k+1)) + (if i ∈ p then 2 else 0) ≤
       (∑ x ∈ u.filter (fun x => g x = i), (fiber u g x).card) + k*(k+1) := by
     let v := u.filter fun x => g x = i
     have e : (∑ x ∈ v, (fiber u g x).card) = ∑ _x ∈ v, v.card := by
@@ -211,9 +214,15 @@ private theorem energy (u : Finset W) (g : W → X) (k : ℕ) :
       intro x hx
       unfold fiber
       rw [(mem_filter.mp hx).2]
-    change (∑ _x ∈ v, (2*k+1)) ≤ (∑ x ∈ v, (fiber u g x).card) + _
+    change (∑ _x ∈ v, (2*k+1)) + _ ≤ (∑ x ∈ v, (fiber u g x).card) + _
     rw [e]
     simp only [sum_const,scaleNat]
+    split
+    · rename_i hi
+      obtain ⟨r,hr⟩ := Nat.exists_eq_add_of_le (show v.card+1 ≤ k from low i hi)
+      rw [hr]
+      exact Nat.le.intro (k := r*(r+3)) (by ring)
+    rw [add_zero]
     rcases le_or_gt v.card k with h|h
     · obtain ⟨r,hr⟩ := Nat.exists_eq_add_of_le h
       rw [hr]
@@ -223,16 +232,24 @@ private theorem energy (u : Finset W) (g : W → X) (k : ℕ) :
       exact Nat.le.intro (k := r*(r+1)) (by ring)
   have H := sum_le_sum (s := u.image g) (fun i _ => loc i)
   have maps : ∀ x ∈ u, g x ∈ u.image g := fun _ hx => mem_image_of_mem _ hx
-  rw [sum_add_distrib, sum_fiberwise_of_maps_to maps, sum_fiberwise_of_maps_to maps] at H
-  simpa only [sum_const,scaleNat,Nat.mul_comm u.card] using H
+  have eq : (u.image g).filter (fun i => i ∈ p) = p := by
+    ext i
+    exact mem_filter.trans ⟨fun h => h.2, fun h => ⟨sub h,h⟩⟩
+  rw [sum_add_distrib,sum_add_distrib, sum_fiberwise_of_maps_to maps,
+    sum_fiberwise_of_maps_to maps, ← sum_filter,eq] at H
+  simpa only [sum_const,scaleNat,Nat.mul_comm u.card,Nat.mul_comm p.card] using H
 
-/-- The columns occupied by one row contain at most 19 words outside it. -/
+private theorem energy (u : Finset W) (g : W → X) (k : ℕ) :
+    (2*k+1)*u.card ≤ (∑ x ∈ u, (fiber u g x).card) + (u.image g).card*(k*(k+1)) := by
+  simpa using marked_energy u g k ∅ (empty_subset _) (by simp)
+
+/-- The columns occupied by one row contain at most 18 words outside it. -/
 private theorem second_row [Fintype X] (q : Fintype.card X = 10)
     (h : Separates s a b c) (f : Faithful s a b c)
     (ht : ∀ x ∈ t, x ∈ s ∧ Shared s a x ∧ Shared s b x ∧ Shared s c x)
     (i : X) :
     let r := t.filter fun x => a x = i
-    (∑ x ∈ r, (fiber t b x).card) ≤ r.card + 19 := by
+    (∑ x ∈ r, (fiber t b x).card) ≤ r.card + 18 := by
   classical
   intro r
   let u := t.filter fun x => b x ∈ r.image b ∧ a x ≠ i
@@ -304,12 +321,62 @@ private theorem second_row [Fintype X] (q : Fintype.card X = 10)
     omega
   have total := sum_le_sum bound
   rw [sum_add_distrib,sum_add_distrib,sum_const,sum_const,scaleNat,scaleNat] at total
-  have U : u.card ≤ 19 := by
+  have U : u.card ≤ 18 := by
     by_contra bad
-    have := Nat.mul_le_mul_right r.card (show 20 ≤ u.card by omega)
-    have ea := energy u a 1
+    have ea := energy u a 2
     have eb := energy u b 4
-    omega
+    have size : u.card = 19 := by
+      by_contra ne
+      have := Nat.mul_le_mul_right r.card (show 20 ≤ u.card by omega)
+      have := energy u a 1
+      omega
+    rw [size] at ea eb total
+    have e₂ := energy u b 2
+    have e₅ := energy u b 5
+    rw [size] at e₂ e₅
+    have d : r.card = 4 ∨ r.card = 5 := by omega
+    have heavy : ∃ x ∈ u, 3 ≤ (fiber u a x).card := by
+      by_contra no
+      have H := sum_le_sum (s := u) (f := fun x => (fiber u a x).card)
+        (g := fun _ => 2) (fun x hx => show (fiber u a x).card ≤ 2 by
+          by_contra big
+          exact no ⟨x,hx,by omega⟩)
+      rw [sum_const,scaleNat,size] at H
+      omega
+    obtain ⟨x,_,big⟩ := heavy
+    let p := (fiber u a x).image b
+    have pinj : Set.InjOn b ↑(fiber u a x) := by
+      intro y hy z hz e
+      obtain ⟨yu,ey⟩ := mem_filter.mp hy
+      obtain ⟨zu,ez⟩ := mem_filter.mp hz
+      have yt := (mem_filter.mp yu).1
+      have zt := (mem_filter.mp zu).1
+      by_contra ne
+      exact private_of_collision h f (ht y yt).1 (ht z zt).1 ne (ey.trans ez.symm) e
+        (ht y yt).2.2.2
+    have pc : 3 ≤ p.card := by
+      unfold p
+      rwa [card_image_of_injOn pinj]
+    have ps : p ⊆ u.image b := image_mono b (filter_subset _ _)
+    have mark (k : ℕ) (hk : k + r.card = 9) :
+        (2*k+1)*u.card + 2*p.card ≤
+        (∑ y ∈ u, (fiber u b y).card) + (u.image b).card*(k*(k+1)) := by
+      apply marked_energy u b k p ps
+      intro j hj
+      obtain ⟨y,hy,rfl⟩ := mem_image.mp hj
+      obtain ⟨yu,ey⟩ := mem_filter.mp hy
+      have H := bound y yu
+      have ee : fiber u a y = fiber u a x := by unfold fiber; rw [ey]
+      rw [ee] at H
+      change (fiber u b y).card < k
+      omega
+    rcases d with d|d
+    · have m := mark 5 (by omega)
+      rw [size] at m
+      omega
+    · have m := mark 4 (by omega)
+      rw [size] at m
+      omega
   have eq : t.filter (fun x => b x ∈ r.image b) = r ∪ u := by
     ext x
     simp only [u,mem_union,mem_filter]
@@ -328,12 +395,12 @@ private theorem second_row [Fintype X] (q : Fintype.card X = 10)
 private theorem second_budget [Fintype X] (q : Fintype.card X = 10)
     (h : Separates s a b c) (f : Faithful s a b c)
     (ht : ∀ x ∈ t, x ∈ s ∧ Shared s a x ∧ Shared s b x ∧ Shared s c x) :
-    8*t.card + 19*(singles s a).card + 20*(singles s b).card ≤ 390 := by
+    8*t.card + 18*(singles s a).card + 20*(singles s b).card ≤ 380 := by
   classical
   have loc (i : X) :
       (∑ x ∈ t.filter (fun x => a x = i), (fiber t b x).card) +
-      (∑ _x ∈ (singles s a).filter (fun x => a x = i), 19) ≤
-      (∑ _x ∈ t.filter (fun x => a x = i), 1) + 19 := by
+      (∑ _x ∈ (singles s a).filter (fun x => a x = i), 18) ≤
+      (∑ _x ∈ t.filter (fun x => a x = i), 1) + 18 := by
     let v := (singles s a).filter fun x => a x = i
     by_cases hv : v.Nonempty
     · obtain ⟨x,hx⟩ := hv
@@ -373,10 +440,117 @@ private theorem second_budget [Fintype X] (q : Fintype.card X = 10)
   rw [q] at K
   omega
 
+/-- Use the tangent at 3 on the rows touched by a column and at 5 elsewhere. -/
+private theorem split_energy [Fintype X] (q : Fintype.card X = 10)
+    (t r : Finset W) (a : W → X) (inj : Set.InjOn a ↑r) :
+    11*t.card + 18*r.card ≤ (∑ x ∈ t, (fiber t a x).card) +
+      4*(∑ x ∈ r, (fiber t a x).card) + 300 := by
+  classical
+  have tangent (d k : ℕ) : (2*k+1)*d ≤ d*d + k*(k+1) := by
+    rcases le_or_gt d k with h|h
+    · obtain ⟨z,e⟩ := Nat.exists_eq_add_of_le h
+      rw [e]
+      exact Nat.le.intro (k := z*(z+1)) (by ring)
+    · obtain ⟨z,e⟩ := Nat.exists_eq_add_of_le (show k+1 ≤ d by omega)
+      rw [e]
+      exact Nat.le.intro (k := z*(z+1)) (by ring)
+  have loc (i : X) :
+      (∑ _x ∈ t.filter (fun x => a x = i), 11) +
+      (∑ _x ∈ r.filter (fun x => a x = i), 18) ≤
+      (∑ x ∈ t.filter (fun x => a x = i), (fiber t a x).card) +
+      (∑ x ∈ r.filter (fun x => a x = i), 4*(fiber t a x).card) + 30 := by
+    let v := t.filter fun x => a x = i
+    let w := r.filter fun x => a x = i
+    have E : (∑ x ∈ v, (fiber t a x).card) = ∑ _x ∈ v, v.card := by
+      apply sum_congr rfl
+      intro x hx
+      unfold fiber
+      rw [(mem_filter.mp hx).2]
+    have F : (∑ x ∈ w, 4*(fiber t a x).card) = ∑ _x ∈ w, 4*v.card := by
+      apply sum_congr rfl
+      intro x hx
+      unfold fiber
+      rw [(mem_filter.mp hx).2]
+    have small : w.card ≤ 1 := by
+      apply card_le_one.mpr
+      intro x hx y hy
+      obtain ⟨xr,xi⟩ := mem_filter.mp hx
+      obtain ⟨yr,yi⟩ := mem_filter.mp hy
+      exact inj xr yr (xi.trans yi.symm)
+    rw [E,F]
+    change (∑ _x ∈ v, 11) + (∑ _x ∈ w, 18) ≤ _
+    simp only [sum_const,scaleNat]
+    rcases Nat.eq_zero_or_pos w.card with e|e
+    · rw [e,zero_mul]
+      have := tangent v.card 5
+      omega
+    · rw [show w.card = 1 by omega,one_mul,one_mul]
+      have := tangent v.card 3
+      omega
+  have H := sum_le_sum (s := univ) (fun i _ => loc i)
+  rw [sum_add_distrib,sum_add_distrib,sum_add_distrib,sum_fiberwise t a,
+    sum_fiberwise r a,sum_fiberwise t a,sum_fiberwise r a,
+    ← Finset.mul_sum r (fun x => (fiber t a x).card) 4] at H
+  simp only [sum_const,scaleNat,card_univ,q] at H
+  omega
+
+private theorem cap_core [Fintype X] (q : Fintype.card X = 10)
+    (h : Separates s a b c) (f : Faithful s a b c)
+    (ht : ∀ x ∈ t, x ∈ s ∧ Shared s a x ∧ Shared s b x ∧ Shared s c x) :
+    t.card ≤ 46 := by
+  classical
+  by_contra large
+  have h' : Separates s b a c := by
+    intro x hx y hy z hz i j k
+    rcases h x hx y hy z hz i j k with l|l|l
+    · exact .inr (.inl l)
+    · exact .inl l
+    · exact .inr (.inr l)
+  have rev := second_row q h' (fun x hx y hy i j k => f x hx y hy j i k)
+    (t := t) (by
+      intro x hx
+      obtain ⟨xs,xa,xb,xc⟩ := ht x hx
+      exact ⟨xs,xb,xa,xc⟩)
+  have total : (∑ x ∈ t, (fiber t a x).card) ≤ t.card + 180 := by
+    have loc (i : X) : (∑ x ∈ t.filter (fun x => b x = i), (fiber t a x).card) ≤
+        (∑ _x ∈ t.filter (fun x => b x = i), 1) + 18 := by
+      simpa only [sum_const,scaleNat,mul_one] using rev i
+    have H := sum_le_sum (s := univ) (fun i _ => loc i)
+    rw [sum_add_distrib,sum_fiberwise t b,sum_fiberwise t b] at H
+    simpa only [sum_const,scaleNat,mul_one,card_univ,q] using H
+  have deg (x : W) : (fiber t b x).card ≤ 5 := by
+    have inj : Set.InjOn a ↑(fiber t b x) := by
+      intro y hy z hz e
+      obtain ⟨yt,ey⟩ := mem_filter.mp hy
+      obtain ⟨zt,ez⟩ := mem_filter.mp hz
+      by_contra ne
+      exact private_of_collision h f (ht y yt).1 (ht z zt).1 ne e
+        (ey.trans ez.symm) (ht y yt).2.2.2
+    have lower := split_energy q t _ a inj
+    have upper : (∑ y ∈ fiber t b x, (fiber t a y).card) ≤
+        (fiber t b x).card + 18 := rev (b x)
+    omega
+  have loc (i : X) :
+      (∑ x ∈ t.filter (fun x => a x = i), (fiber t b x).card) ≤
+      (∑ _x ∈ t.filter (fun x => a x = i), 3) + 8 := by
+    let r := t.filter fun x => a x = i
+    have hi : (∑ x ∈ r, (fiber t b x).card) ≤ r.card + 18 := second_row q h f ht i
+    have lo := sum_le_sum (s := r) (g := fun _ => 5) (fun x _ => deg x)
+    change (∑ x ∈ r, (fiber t b x).card) ≤ (∑ _x ∈ r, 3) + 8
+    rw [sum_const,scaleNat] at lo ⊢
+    omega
+  have H := sum_le_sum (s := univ) (fun i _ => loc i)
+  rw [sum_add_distrib,sum_fiberwise t a,sum_fiberwise t a] at H
+  simp only [sum_const,scaleNat,card_univ,q] at H
+  have K := energy t b 4
+  have M := card_le_univ (t.image b)
+  rw [q] at M
+  omega
+
 /-- Every triple-separated family of distinct words on three ten-symbol
-alphabets has at most 48 words, even with repeated two-coordinate projections. -/
-theorem ten_bound_48 {s : Finset W} {a b c : W → Fin 10}
-    (h : Separates s a b c) (f : Faithful s a b c) : s.card ≤ 48 := by
+alphabets has at most 46 words, even with repeated two-coordinate projections. -/
+theorem ten_bound_46 {s : Finset W} {a b c : W → Fin 10}
+    (h : Separates s a b c) (f : Faithful s a b c) : s.card ≤ 46 := by
   classical
   let t := s.filter fun x => Shared s a x ∧ Shared s b x ∧ Shared s c x
   have pack (x : W) (hx : x ∈ t) :
@@ -414,7 +588,59 @@ theorem ten_bound_48 {s : Finset W} {a b c : W → Fin 10}
       intro x hx
       obtain ⟨xs,xa,xb,xc⟩ := pack x hx
       exact ⟨xs,xc,xa,xb⟩)
+  have := cap_core (Fintype.card_fin 10) h f pack
   omega
 
+#print axioms ten_bound_46
+
+theorem ten_bound_47 {s : Finset W} {a b c : W → Fin 10}
+    (h : Separates s a b c) (f : Faithful s a b c) : s.card ≤ 47 :=
+  (ten_bound_46 h f).trans (by decide)
+
+#print axioms ten_bound_47
+
+theorem ten_bound_48 {s : Finset W} {a b c : W → Fin 10}
+    (h : Separates s a b c) (f : Faithful s a b c) : s.card ≤ 48 :=
+  (ten_bound_47 h f).trans (by decide)
+
 #print axioms ten_bound_48
+
+private def step10 (i : Fin 4) : ℕ := i.val + i.val / 2
+
+/-- Four progression-free steps in the cyclic group of order ten. -/
+theorem ten_lower_40 :
+    ∃ (s : Finset (Fin 10 × Fin 4)) (a b c : Fin 10 × Fin 4 → Fin 10),
+      s.card = 40 ∧ Separates s a b c ∧ Faithful s a b c := by
+  let a : Fin 10 × Fin 4 → Fin 10 := Prod.fst
+  let b : Fin 10 × Fin 4 → Fin 10 := fun x =>
+    ⟨(x.1.val + step10 x.2) % 10, Nat.mod_lt _ (by decide)⟩
+  let c : Fin 10 × Fin 4 → Fin 10 := fun x =>
+    ⟨(x.1.val + 2*step10 x.2) % 10, Nat.mod_lt _ (by decide)⟩
+  have ap : ∀ i j k : Fin 4, (step10 i + step10 j) % 10 = (2*step10 k) % 10 →
+      i = k ∧ j = k := by decide
+  have triangle (x y z : Fin 10 × Fin 4) (xy : a x = a y) (yz : b y = b z)
+      (zx : c z = c x) : x = y ∧ y = z := by
+    have h₁ := congrArg Fin.val xy
+    have h₂ := congrArg Fin.val yz
+    have h₃ := congrArg Fin.val zx
+    simp only [a,b,c] at h₁ h₂ h₃
+    obtain ⟨ex,ez⟩ := ap y.2 z.2 x.2 (by omega)
+    rw [ex,ez] at h₂
+    exact ⟨Prod.ext xy ex.symm,Prod.ext (Fin.ext (by omega)) (ex.trans ez.symm)⟩
+  refine ⟨univ,a,b,c,by simp [Fintype.card_prod],?_,?_⟩
+  · intro x _ y _ z _ h₁ h₂ h₃
+    have link (p q : Fin 10 × Fin 4) (ne : p ≠ q) :
+        (a p = a q → b p ≠ b q ∧ c p ≠ c q) ∧ (b p = b q → c p ≠ c q) :=
+      ⟨fun A => ⟨fun B => ne (triangle p q p A B.symm rfl).1,
+        fun C => ne (triangle p q q A rfl C.symm).1⟩,
+        fun B C => ne (triangle p p q rfl B C.symm).2⟩
+    have := link x y h₁
+    have := link x z h₂
+    have := link y z h₃
+    unfold Apart
+    grind
+  · intro x _ y _ h₁ h₂ _
+    exact (triangle x y x h₁ h₂.symm rfl).1
+
+#print axioms ten_lower_40
 end Trifference.ThreeBlock
