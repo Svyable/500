@@ -7,6 +7,20 @@ order, degree at most seven and a coefficient difference of one.
 
 ## Prior work
 
+* [Ali Romman, aliromman/math #7](https://github.com/aliromman/math/pull/7),
+  merged 26 November 2026 (commit
+  [8ac612a](https://github.com/aliromman/math/commit/8ac612a6ed771a5a0fc99384f7d038431a96f6c8),
+  `conjectures/RestrictedUMinimum/`), is earlier and must be credited first for the
+  refutation at every m >= 5. It proves in Lean, against Mathlib `SimpleGraph`
+  isomorphism and with the standard axioms, a 32-vertex pair at m = 5, a nonisomorphic
+  pair below the conjectured minimum for every m >= 5 (`pointwise_counterexample`) and
+  Phi(m) <= 3(m+1)^2 (`quadratic_bound`). It uses the same two-exchange determinant
+  argument, and its tabulated pairs for m = 5, 6, 7, 8 are isomorphic to the pairs built
+  here. Relative to it, this package adds only the balanced construction carried to every
+  m (orders strictly smaller for every m >= 10, e.g. 90 against 171 at m = 10 and 194
+  against 683 at m = 15), the unit coefficient gap at m + 1, maximum degree at most seven,
+  and every order from the threshold onward. It has a graph-library bridge that this
+  package lacks. Unreviewed.
 * [Aliste-Prieto, de Mier and Zamora, Discrete Mathematics 344 (2021),
   112255](https://doi.org/10.1016/j.disc.2020.112255),
   [preprint](https://arxiv.org/pdf/2002.08186#page=9). Theorem 12 already
@@ -42,10 +56,9 @@ order, degree at most seven and a coefficient difference of one.
   combination above, and even that remains subject to Allen's earlier
   large-k priority if his argument verifies.
 
-A web and arXiv search for restricted U-polynomials, smallest trees,
-Conjecture 15, coefficient separation and counterexamples found no other
-external source establishing this combined explicit result. The search is
-neither an exhaustive citation census nor evidence of historical priority.
+An earlier version of this audit said that a web search found no other external
+source. That was wrong: Romman's refutation above was public four weeks before this
+package. Further sources may exist; the search is not a citation census.
 No human review or endorsement by the conjecture's authors is implied.
 
 ## Reconciliation: one lead package (22 December 2026)
@@ -59,6 +72,7 @@ of it.
 |---|---|---|---|---|---|
 | **#317 (lead)** | every m >= 5 refuted; theorem for m >= 2 | every n >= N(m), N(m) <= 27/40 (m+2)^2 - 2/3 | <= 7 | unit gap at m + 1 | inductive rooted-tree model, Lean 4.36.0, base `main`, self-contained |
 | #309 (specialization, retained draft) | every m >= 13 refuted | Phi(m) <= v <= 4(m+1)^2 + 1 for m >= 1 (511-vertex pair covers m = 13, 14; the quadratic bound alone beats the prediction from m = 15) | <= 3 (subcubic) | agreement through m only in the headline | ordinary unrooted model, Lean 4.19.0, stacked on #297/#301, distribution snapshot only |
+| Romman (earlier, external) | every m >= 5 refuted | pairs of order 32, 42, 54, 66, 78 at m = 5..9 (same as #317 for m = 5..8), 171 for m = 10..14, Phi(m) <= 3(m+1)^2 | not stated | agreement through m | Lean + Mathlib SimpleGraph, merged 26 Nov 2026, unreviewed |
 | Allen (earlier, external) | k = 30 explicit; all large enough k | 189,905 at k = 30; Phi(k) = O(k^4 (log k)^2) | not stated here | agreement through k | unreviewed, not replayed, no Lean certificate |
 
 Why #317 leads: it is the only package that simultaneously gives the

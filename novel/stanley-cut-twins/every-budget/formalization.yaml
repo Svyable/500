@@ -35,6 +35,17 @@ sources:
     type: other
     relationship: formalizes
     url: https://github.com/Svyable/500/blob/9f398e05d404d46e99c4a1c24834c189aaa92626/novel/stanley-cut-twins/every-budget/README.md
+  - title: "Disproof of the Aliste-Prieto–de Mier–Zamora conjecture on the smallest trees with the same restricted U-polynomial"
+    type: other
+    authors: ["Ali Romman"]
+    url: https://github.com/aliromman/math/pull/7
+    relationship: prior_work
+    note: >-
+      Merged 26 November 2026 (commit 8ac612a6ed771a5a0fc99384f7d038431a96f6c8). Lean proof,
+      against Mathlib SimpleGraph isomorphism, of a pair below the conjectured minimum for
+      every m >= 5 and Phi(m) <= 3(m+1)^2. Earlier than this package, with the same pairs at
+      m = 5 to 8. This package adds the explicit threshold for every m, the unit gap, degree
+      at most seven and every larger order.
   - title: "Minimal trees with equal restricted U-polynomials"
     type: other
     authors: ["Ashton William Allen"]
