@@ -201,3 +201,82 @@ end B3Histogram
 #print axioms B3Histogram.fibre_quadCount_eq
 #print axioms B3Histogram.quadCount_le_cube
 #print axioms B3Histogram.b3_smoothed_correlation_le
+
+namespace B3Histogram
+
+/-- The mass of any subcollection of distinct quadruple fibres is bounded
+by the fourth power of the smoothing set cardinality. -/
+theorem sum_quadCount_neg_le (I S : Finset ℤ) :
+    (∑ h∈S,GreenB3.quadCount I (-h))≤I.card^4 := by
+  classical
+  let P := I ×ˢ I ×ˢ I ×ˢ I
+  let f (p : Quad ℤ) := -(p.1+p.2.1-p.2.2.1-p.2.2.2)
+  let T := P.filter (fun p => f p∈S)
+  have hmap : Set.MapsTo f ↑T ↑S := fun p hp => (Finset.mem_filter.mp hp).2
+  have he : T.card=(∑ h∈S,GreenB3.quadCount I (-h)) := by
+    rw [Finset.card_eq_sum_card_fiberwise hmap]
+    apply Finset.sum_congr rfl
+    intro h hh
+    congr 1
+    ext p
+    simp only [T,P,GreenB3.quadCount,Finset.mem_filter]
+    constructor
+    · rintro ⟨⟨hm,_⟩,hf⟩
+      exact ⟨hm,by dsimp [f] at hf; omega⟩
+    · rintro ⟨hm,hf⟩
+      have h' : f p=h := by dsimp [f]; omega
+      exact ⟨⟨hm,h' ▸ hh⟩,h'⟩
+  rw [←he]
+  have hc := Finset.card_le_card (Finset.filter_subset (fun p => f p∈S) P)
+  simpa [T,P,Finset.card_product,pow_succ,mul_assoc] using hc
+
+/-- A four-index difference outside twice the interval length has no
+representations; no assumptions about the original B3 set are used. -/
+theorem quadCount_neg_zero_outside {I : Finset ℤ} {u h : ℤ}
+    (hI : ∀ a∈I, 0≤a ∧ a≤u) (hh : ¬ |h|≤2*u) :
+    GreenB3.quadCount I (-h)=0 := by
+  classical
+  by_contra hn
+  have hp : 0<GreenB3.quadCount I (-h) := Nat.pos_of_ne_zero hn
+  unfold GreenB3.quadCount at hp
+  obtain ⟨p,hp⟩ := Finset.card_pos.mp hp
+  obtain ⟨hm,he⟩ := Finset.mem_filter.mp hp
+  simp only [Finset.mem_product] at hm
+  have ha := hI _ hm.1
+  have hb := hI _ hm.2.1
+  have hc := hI _ hm.2.2.1
+  have hd := hI _ hm.2.2.2
+  exact hh (abs_le.mpr ⟨by omega,by omega⟩)
+
+/-- The full discrete B3 correlation is bounded by a local difference
+ledger.  The next estimate on that ledger uses Sidon spacing. -/
+theorem b3_correlation_local_budget {A I : Finset ℤ} (hA : GreenB3.IsB3 A)
+    (u : ℤ) (hI : ∀ a∈I, 0≤a ∧ a≤u) (S : Finset ℤ) :
+    (∑ h∈S,GreenB3.quadCount A h*GreenB3.quadCount I (-h))≤
+      2*A.card*(I.card^4+I.card^3*
+        (∑ h∈S.filter (fun h => |h|≤2*u),GreenB3.diffCount A h)) := by
+  classical
+  have hw : (∑ h∈S,GreenB3.diffCount A h*GreenB3.quadCount I (-h))≤
+      I.card^3*(∑ h∈S.filter (fun h => |h|≤2*u),GreenB3.diffCount A h) := by
+    rw [←Finset.sum_filter,Finset.mul_sum]
+    apply Finset.sum_le_sum
+    intro h _
+    by_cases hh : |h|≤2*u
+    · rw [ite_eq_left hh]
+      rw [mul_comm (I.card^3) (GreenB3.diffCount A h)]
+      exact Nat.mul_le_mul_left _ (quadCount_le_cube I (-h))
+    · rw [ite_eq_right hh,quadCount_neg_zero_outside hI hh]
+      simp
+  calc
+    _ ≤ 2*A.card*(∑ h∈S,(1+GreenB3.diffCount A h)*GreenB3.quadCount I (-h)) :=
+      b3_smoothed_correlation_le hA S
+    _ = 2*A.card*((∑ h∈S,GreenB3.quadCount I (-h))+
+        ∑ h∈S,GreenB3.diffCount A h*GreenB3.quadCount I (-h)) := by
+      simp only [add_mul,one_mul,Finset.sum_add_distrib]
+    _ ≤ _ := Nat.mul_le_mul_left _ (Nat.add_le_add (sum_quadCount_neg_le I S) hw)
+
+end B3Histogram
+
+#print axioms B3Histogram.sum_quadCount_neg_le
+#print axioms B3Histogram.quadCount_neg_zero_outside
+#print axioms B3Histogram.b3_correlation_local_budget
