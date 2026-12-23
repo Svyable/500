@@ -38,7 +38,10 @@ inductive presentation into Mathlib `SimpleGraph` language.
 Item 1 of the original three bridge hypotheses is now proved
 (`graph_degree_le_peak`). The precise remaining implication is two items:
 2. isomorphism reflection: a `SimpleGraph` isomorphism `graph a ≃g graph b`
-   implies the inductive `Iso a b` (the converse direction is not needed);
+   implies the inductive `Iso a b` (the converse direction is not needed)
+   — proved below for `edges a ≤ 1` (`iso_reflection_of_edges_le_one`),
+   with the general invariants `edges_eq_of_graph_iso` /
+   `peak_eq_of_graph_iso` proved; edges ≥ 2 remains open;
 3. coefficient agreement: the graph-side deletion coefficient `F` (any
    isomorphism-invariant function on `SimpleGraph`s) agrees with #317's
    `maskCoeff` on `graph a`.
@@ -811,9 +814,220 @@ theorem twins_graph_isTree
   exact ⟨a, b, ea, eb, ca, cb, graph_isTree a, graph_isTree b, da, db, ni,
     agree, gap⟩
 
+/-! ## Isomorphism reflection: invariants, attainment, and base cases
+
+First steps toward bridge item 2 (iso reflection), by rooted-tree
+reconstruction. A graph isomorphism preserves every vertex degree, hence
+preserves `edges` (degree-sum formula) and `peak` — the latter needs the
+peak to be *attained* at some vertex (`exists_nbrCount_eq_peak`), proved by
+simultaneous induction over the `stem`/`glue` neighbour-count recursions.
+Reflection itself is proved for presentations with at most one edge:
+there the classification of `RootIso` normal forms (`dot`, `stem dot`) is
+complete. The explicit slide `iso_slide_root_edge` is the reconstruction
+seed in general: the path `stem (stem dot)` and the star
+`glue (stem dot) (stem dot)` are the same unrooted tree, and `Iso`'s slide
+across the root edge — precomposed with the `RootIso` unit/comm
+normalisation of `bridge dot (stem dot)` — connects them, even though
+their root degrees differ (1 vs 2), so no `RootIso` can. The remaining
+wall is stated exactly after `iso_reflection_of_edges_le_one`. -/
+
+/-- The peak is attained at some vertex. -/
+theorem exists_nbrCount_eq_peak (a : T) :
+    ∃ i : Nat, i < edges a + 1 ∧ nbrCount a i = peak a := by
+  induction a with
+  | dot => exact ⟨0, by decide, by simp [nbrCount, edges, adjB, peak, degree, interior]⟩
+  | glue a b iha ihb =>
+      obtain ⟨i, hi, hia⟩ := iha
+      obtain ⟨j, hj, hjb⟩ := ihb
+      have hpeak : peak (glue a b) =
+          max (degree a + degree b) (max (peak a) (peak b)) := by
+        simp only [peak, interior, degree]; omega
+      by_cases hdeg : max (peak a) (peak b) ≤ degree a + degree b
+      · refine ⟨0, by simp only [edges]; omega, ?_⟩
+        rw [nbrCount_glue_root, nbrCount_root, nbrCount_root, hpeak,
+          Nat.max_eq_left hdeg]
+      · have hpk : peak (glue a b) = max (peak a) (peak b) := by
+          rw [hpeak]; exact Nat.max_eq_right (le_of_lt (lt_of_not_ge hdeg))
+        by_cases hab : peak b ≤ peak a
+        · rw [hpk, Nat.max_eq_left hab]
+          by_cases hi0 : i = 0
+          · -- vacuous unless `degree b = 0`; the root attains either way
+            refine ⟨0, by simp only [edges]; omega, ?_⟩
+            rw [nbrCount_glue_root, nbrCount_root, nbrCount_root]
+            have hda : degree a = peak a := by
+              rw [← hia, hi0]; exact (nbrCount_root a).symm
+            have hdb : degree b = 0 := by
+              have hb1 : degree b ≤ peak b := by simp only [peak]; omega
+              omega
+            omega
+          · refine ⟨i, by simp only [edges]; omega, ?_⟩
+            rw [nbrCount_glue_left a b (by omega) (by omega)]; exact hia
+        · have hba : peak a ≤ peak b := le_of_not_ge hab
+          rw [hpk, Nat.max_eq_right hba]
+          by_cases hj0 : j = 0
+          · refine ⟨0, by simp only [edges]; omega, ?_⟩
+            rw [nbrCount_glue_root, nbrCount_root, nbrCount_root]
+            have hdb : degree b = peak b := by
+              rw [← hjb, hj0]; exact (nbrCount_root b).symm
+            have hda : degree a = 0 := by
+              have ha1 : degree a ≤ peak a := by simp only [peak]; omega
+              omega
+            omega
+          · refine ⟨edges a + j, by simp only [edges]; omega, ?_⟩
+            rw [nbrCount_glue_right a b (by omega),
+              show edges a + j - edges a = j by omega]; exact hjb
+  | stem a ih =>
+      obtain ⟨i, hi, hia⟩ := ih
+      have hpeak : peak (stem a) = max (degree a + 1) (peak a) := by
+        simp only [peak, interior, degree]; omega
+      by_cases h : peak a ≤ degree a + 1
+      · refine ⟨1, by simp only [edges]; omega, ?_⟩
+        rw [hpeak, Nat.max_eq_left h, nbrCount_stem_succ a (by omega : 0 < 1)]
+        simp [nbrCount_root]
+      · have hpk : peak (stem a) = peak a := by
+          rw [hpeak]; exact Nat.max_eq_right (le_of_lt (lt_of_not_ge h))
+        rw [hpk]
+        by_cases hi0 : i = 0
+        · exfalso
+          have hda : degree a = peak a := by
+            rw [← hia, hi0]; exact (nbrCount_root a).symm
+          omega
+        · refine ⟨i + 1, by simp only [edges]; omega, ?_⟩
+          rw [nbrCount_stem_succ a (by omega : 0 < i + 1),
+            show i + 1 - 1 = i by omega,
+            ite_eq_right (show ¬ (i + 1 = 1) by omega), Nat.add_zero]; exact hia
+
+/-- A graph isomorphism preserves the edge count of the presentation. -/
+theorem edges_eq_of_graph_iso {a b : T} (e : graph a ≃g graph b) :
+    edges a = edges b := by
+  have hsum : ∀ x : T, ∑ v, (graph x).degree v = 2 * edges x := by
+    intro x
+    simp_rw [graph_degree_eq_nbrCount]
+    rw [Fin.sum_univ_eq_sum_range (fun i => nbrCount x i) (edges x + 1)]
+    exact totalNbr_eq_two_mul_edges x
+  have hdeg : ∀ v : Fin (edges a + 1),
+      (graph b).degree (e v) = (graph a).degree v := fun v => e.degree_eq v
+  have hcomp : ∑ v, (graph b).degree v = ∑ v, (graph a).degree v := by
+    rw [← Equiv.sum_comp e.toEquiv (fun v => (graph b).degree v)]
+    exact Finset.sum_congr rfl (fun v _ => hdeg v)
+  rw [hsum a, hsum b] at hcomp; omega
+
+/-- A graph isomorphism preserves the peak (maximum degree). One inequality
+is the proved degree bound `graph_degree_le_peak`; the other is attainment
+`exists_nbrCount_eq_peak` transported along the isomorphism. -/
+theorem peak_eq_of_graph_iso {a b : T} (e : graph a ≃g graph b) :
+    peak a = peak b := by
+  apply le_antisymm
+  · obtain ⟨i, hi, hia⟩ := exists_nbrCount_eq_peak a
+    have h1 : (graph a).degree ⟨i, hi⟩ = peak a := by
+      rw [graph_degree_eq_nbrCount]; exact hia
+    have h2 : (graph b).degree (e ⟨i, hi⟩) = peak a := by
+      rw [e.degree_eq]; exact h1
+    rw [← h2]; exact graph_degree_le_peak b _
+  · obtain ⟨i, hi, hib⟩ := exists_nbrCount_eq_peak b
+    have h1 : (graph b).degree ⟨i, hi⟩ = peak b := by
+      rw [graph_degree_eq_nbrCount]; exact hib
+    have h2 : (graph a).degree (e.symm ⟨i, hi⟩) = peak b := by
+      rw [e.symm.degree_eq]; exact h1
+    rw [← h2]; exact graph_degree_le_peak a _
+
+-- controls for attainment: positive (star centre attains peak 2),
+-- falsifier (centre count is not 1), boundary (dot attains peak 0)
+example : nbrCount (glue (stem dot) (stem dot)) 0 =
+    peak (glue (stem dot) (stem dot)) := by decide
+example : nbrCount (glue (stem dot) (stem dot)) 0 ≠ 1 := by decide
+example : nbrCount dot 0 = peak dot := by decide
+-- controls for the invariants: positive (identity iso preserves edges/peak)
+example : edges (stem (stem dot)) = edges (stem (stem dot)) :=
+  edges_eq_of_graph_iso (SimpleGraph.Iso.refl)
+example : peak (glue (stem dot) (stem dot)) = peak (glue (stem dot) (stem dot)) :=
+  peak_eq_of_graph_iso (SimpleGraph.Iso.refl)
+
+/-- Classification at zero edges: only `dot`, up to rooted isomorphism. -/
+theorem rootIso_of_edges_eq_zero : ∀ b : T, edges b = 0 → RootIso b dot
+  | .dot, _ => RootIso.refl _
+  | .glue a b, h =>
+      (RootIso.glueIso (rootIso_of_edges_eq_zero a (by simp only [edges] at h; omega))
+        (rootIso_of_edges_eq_zero b (by simp only [edges] at h; omega))).trans
+        (RootIso.unit dot)
+  | .stem a, h => by simp only [edges] at h; omega
+
+/-- Classification at one edge: only `stem dot`, up to rooted isomorphism. -/
+theorem rootIso_of_edges_eq_one : ∀ b : T, edges b = 1 → RootIso b (stem dot)
+  | .dot, h => by simp only [edges] at h; omega
+  | .stem a, h =>
+      RootIso.child (rootIso_of_edges_eq_zero a (by simp only [edges] at h; omega))
+  | .glue a b, h => by
+      by_cases ha : edges a = 1
+      · have hb : edges b = 0 := by simp only [edges] at h; omega
+        exact (RootIso.glueIso (rootIso_of_edges_eq_one a ha)
+          (rootIso_of_edges_eq_zero b hb)).trans (RootIso.unit _)
+      · have ha0 : edges a = 0 := by simp only [edges] at h; omega
+        have hb1 : edges b = 1 := by simp only [edges] at h; omega
+        exact ((RootIso.glueIso (rootIso_of_edges_eq_zero a ha0)
+          (rootIso_of_edges_eq_one b hb1)).trans
+          (RootIso.comm dot (stem dot))).trans (RootIso.unit _)
+
+/-- **Isomorphism reflection, base case (edges ≤ 1):** a `SimpleGraph`
+isomorphism between presentations with at most one edge already gives the
+inductive `Iso`. Rooted-tree reconstruction in miniature: classify both
+sides by edge count (preserved, `edges_eq_of_graph_iso`) and match the
+`RootIso` normal forms. -/
+theorem iso_reflection_of_edges_le_one {a b : T} (ha : edges a ≤ 1)
+    (e : Nonempty (graph a ≃g graph b)) : Iso a b := by
+  obtain ⟨e⟩ := e
+  have hb : edges b = edges a := (edges_eq_of_graph_iso e).symm
+  by_cases h0 : edges a = 0
+  · exact Iso.rooted (RootIso.trans (rootIso_of_edges_eq_zero a h0)
+      (RootIso.sym (rootIso_of_edges_eq_zero b (by omega))))
+  · have h1 : edges a = 1 := by omega
+    exact Iso.rooted (RootIso.trans (rootIso_of_edges_eq_one a h1)
+      (RootIso.sym (rootIso_of_edges_eq_one b (by omega))))
+
+/-- **Re-rooting across the root edge (the slide, concretely):** the path
+`stem (stem dot)` and the star `glue (stem dot) (stem dot)` are `Iso`,
+via `bridge dot (stem dot)` — `RootIso`-normalised to the path by
+comm/unit — and one slide. Their root degrees are 1 and 2, so this pair
+is a falsifier for any strengthening of reflection to `RootIso`. -/
+theorem iso_slide_root_edge :
+    Iso (stem (stem dot)) (glue (stem dot) (stem dot)) := by
+  have h1 : RootIso (bridge dot (stem dot)) (stem (stem dot)) :=
+    (RootIso.comm dot (stem (stem dot))).trans (RootIso.unit _)
+  exact (Iso.rooted (RootIso.sym h1)).trans (Iso.slide dot (stem dot))
+
+-- controls: positive (both one-edge glue orders classify to `stem dot`),
+-- falsifier (root degrees of the slide pair differ: 1 ≠ 2, so the slide
+-- is not a `RootIso` artefact), boundary (zero-edge glue classifies to `dot`)
+example : RootIso (glue dot (stem dot)) (stem dot) :=
+  rootIso_of_edges_eq_one _ (by decide)
+example : RootIso (glue (stem dot) dot) (stem dot) :=
+  rootIso_of_edges_eq_one _ (by decide)
+example : degree (stem (stem dot)) = 1 := by decide
+example : degree (glue (stem dot) (stem dot)) = 2 := by decide
+example : degree (stem (stem dot)) ≠ degree (glue (stem dot) (stem dot)) := by decide
+example : RootIso (glue dot dot) dot := rootIso_of_edges_eq_zero _ (by decide)
+
+/-! Exact remaining wall for bridge item 2 (iso reflection in general):
+rooted reflection at edges ≥ 2 — given a graph isomorphism fixing the
+root, decompose both graphs at the root (components of `graph a` after
+deleting vertex `0` are the child subtrees), match the components by a
+degree/peak-sorted bijection, and recurse; plus re-rooting: an arbitrary
+graph isomorphism sends the root to some vertex `v`, and iterated slides
+along the path from the root to `v` (each slide is one root-edge crossing,
+`iso_slide_root_edge` is the first instance) reduce to the rooted case.
+Neither the root-deletion component decomposition nor the slide iteration
+is formalised yet; item 3 (coefficient agreement) is untouched. -/
+
 #print axioms graph_connected
 #print axioms graph_degree_le_peak
 #print axioms graph_isTree
+#print axioms exists_nbrCount_eq_peak
+#print axioms edges_eq_of_graph_iso
+#print axioms peak_eq_of_graph_iso
+#print axioms rootIso_of_edges_eq_zero
+#print axioms rootIso_of_edges_eq_one
+#print axioms iso_reflection_of_edges_le_one
+#print axioms iso_slide_root_edge
 #print axioms twins_graph
 #print axioms twins_graph_of_iso_coeff
 #print axioms twins_graph_isTree

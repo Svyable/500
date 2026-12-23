@@ -37,10 +37,29 @@ of that package).
   (out-of-range indices nonadjacent, `dot` edgeless, dot count 0, dot edge
   count 0, dot is a tree) — `by decide` / proved.
 
+- **Iso reflection, first steps (Dec 23 11:57 CST cook):**
+  `exists_nbrCount_eq_peak` (the peak is attained at some vertex, by the
+  stem/glue neighbour-count recursions); `edges_eq_of_graph_iso` and
+  `peak_eq_of_graph_iso` (a graph isomorphism preserves edge count and
+  peak, via degree preservation + degree-sum + attainment);
+  `rootIso_of_edges_eq_zero` / `rootIso_of_edges_eq_one` (complete
+  `RootIso` classification at 0 and 1 edges); **`iso_reflection_of_edges_le_one`
+  THEOREM**: reflection holds for presentations with at most one edge;
+  `iso_slide_root_edge` (the path `stem (stem dot)` and the star
+  `glue (stem dot) (stem dot)` are `Iso` via one slide — root degrees
+  1 vs 2, a falsifier for strengthening reflection to `RootIso`).
+  Controls in-file: attainment positive/falsifier/boundary, identity-iso
+  invariant controls, classification positive/boundary, slide root-degree
+  falsifier. Remaining wall for item 2: rooted reflection at edges >= 2
+  (root-deletion component decomposition + component matching) and
+  re-rooting by iterated slides along the root-to-image path.
+
 ## CONDITIONAL interface (exact wall pinned)
 Original `BridgeHypotheses F` had three items; item 1 (degree bound) is now
 proved. Remaining, unproved:
-2. isomorphism reflection `Nonempty (graph a ≃g graph b) → Iso a b`;
+2. isomorphism reflection `Nonempty (graph a ≃g graph b) → Iso a b`
+   (proved for `edges a ≤ 1`; invariants `edges`/`peak` proved in
+   general; edges >= 2 remains open — see above);
 3. coefficient agreement `F (graph a) k p = maskCoeff a k p` for a
    graph-side deletion coefficient `F`.
 `twins_graph_of_iso_coeff` / `twins_graph_isTree`: `Twins n m` (#317) +
@@ -58,7 +77,10 @@ presentation into Mathlib `SimpleGraph` language. Palomar submit remains
 Sven's click.
 
 ## Next flip
-Isomorphism reflection (item 2) via rooted-tree reconstruction: a graph
-isomorphism must send some vertex to the root, and `Iso`'s slide move is
-exactly re-rooting across a bridge edge. Coefficient agreement (item 3)
-last — needs a graph-side edge-deletion partition definition.
+Isomorphism reflection (item 2) at edges >= 2 via rooted-tree
+reconstruction: root-deletion component decomposition (components of
+`graph a` minus vertex 0 are the child subtrees), component matching by
+the proved `edges`/`peak` invariants, recursion; then re-rooting by
+iterated slides along the path from the root to its image
+(`iso_slide_root_edge` is the one-edge instance). Coefficient agreement
+(item 3) last — needs a graph-side edge-deletion partition definition.
