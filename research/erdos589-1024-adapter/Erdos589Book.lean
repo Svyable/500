@@ -128,7 +128,7 @@ theorem extract :
   have he : ((colSys U).edges.card : ℝ) - U.card ≤
       (((colSys U).edges.card - U.card : ℕ) : ℝ) := by
     rw [sub_le_iff_le_add]
-    exact_mod_cast Nat.le_sub_add _ _
+    exact_mod_cast (show (colSys U).edges.card ≤ (colSys U).edges.card - U.card + U.card by omega)
   obtain ⟨d,hd,hdeg,hs⟩ := tune ht hm hD hl
     ((mul_le_mul_of_nonneg_left he (sq_nonneg t)).trans h.le)
   obtain ⟨L,hsL,hL,hb⟩ := trim (colSys U) (hD'.trans_le hd) hdeg
