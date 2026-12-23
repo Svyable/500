@@ -1,6 +1,6 @@
 name = "Erdos589Adapter"
 version = "1.0.0"
-defaultTargets = ["Erdos1024", "Erdos589Sublinear", "Erdos589Midpoint", "Erdos589Ratio", "Erdos589Cubic", "Erdos589Sample", "Erdos589Grid", "Erdos589Escape", "Erdos589Linear"]
+defaultTargets = ["Erdos1024", "Erdos589Sublinear", "Erdos589Midpoint", "Erdos589Ratio", "Erdos589Cubic", "Erdos589Sample", "Erdos589Grid", "Erdos589Escape", "Erdos589Linear", "Erdos589Book", "Erdos589Gap"]
 
 [[require]]
 name = "mathlib"
@@ -58,3 +58,9 @@ name = "Erdos589Escape"
 
 [[lean_lib]]
 name = "Erdos589Linear"
+
+[[lean_lib]]
+name = "Erdos589Book"
+
+[[lean_lib]]
+name = "Erdos589Gap"
