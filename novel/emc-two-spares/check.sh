@@ -17,5 +17,7 @@ for name in recovery blocked_lower small_cover excess two_spares intersecting_bo
   grep -Fxq "'TwoSpares.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$build/log"
 done
 checker="$(lean --print-prefix)/bin/leanchecker"
+export PATH="$(dirname "$checker"):$PATH"
+cp lean-toolchain "$build/"
 (cd "$build" && "$checker" -v Spares)
 echo 'Seven axiom reports and module replay passed.'
