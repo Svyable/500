@@ -75,21 +75,96 @@ energy exactly `H²|A|`. The uniform-split ghost `F/q` has curvature
 (`ghost_energy_gap` is the `q=H=3` instance: energy 9 vs 1). The `q ≥ 2`
 hypothesis is sharp (`q_one_boundary`).
 
+## 4. Poincare transfer of curvature into deviation energy
+
+The discrete second-difference operator on a zero-padded window satisfies
+the sharp comparison
+
+    ||Δ² u||₂² ≤ 16 ||u||₂²,
+
+proved as `PoincareTransfer.delta2_energy_le` by factoring `Δ² = Δ∘Δ` and
+`||Δ u||₂² ≤ 4 ||u||₂²`. The constant 16 is sharp among integers:
+the length-13 Nyquist window has curvature energy 196 > 15·13
+(`sixteen_sharp`). Equivalently,
+
+    ||u||₂² ≥ (1/16) ||Δ² u||₂².
+
+This is the only unconditional inverse-Laplacian lower bound available
+from curvature alone. A windowed Poincare inequality in the opposite
+direction, `||u||₂ ≤ C ||Δ² u||₂`, upper-bounds the field; it cannot
+improve a lower bound. Support restriction can only decrease the operator
+norm, which strengthens the lower bound by a constant, not by a power of `H`.
+
+At an own-residue start of a duplicate-free mark set, the `q`-scaled
+deviation `q F_r - F` has curvature at least `H(q-1)-1`
+(`start_dev_curvature_ge`). Summing those start squares and applying the
+operator bound gives the transfer
+
+    [H(q-1)-1]² · |A_r|  ≤  16 · ||q F_r - F||₂²
+
+(`deviation_energy_ge_start`). Unscaled, this is an `Ω(H² |A_r| / q²)`
+lower bound on `||F_r - F/q||₂²`. In particular `(1/16) H² |A|` is a
+genuine, if lossy, lower bound on the total deviation energy after the
+`q`-scaling is restored. The comparison is checked on Singer and Ruzsa
+Sidon profiles in `controls.py`.
+
+## Falsifier: the Poincare route loses a factor of H
+
+A single triangular ramp has field energy `∑_{k=1}^H k² = H(H+1)(2H+1)/6`
+and full curvature energy `H²+(H+1)²+1`. For every `H ≥ 1`,
+
+    H · (H²+(H+1)²+1)  <  16 · ∑_{k=1}^H k²
+
+(`ramp_poincare_lossy`). The Poincare lower bound recovered from
+curvature is therefore `Θ(H²)`, while the ramp mass is `Θ(H³)`. The same
+gap appears for deviation energy: one mark at width 12 and modulus 3 has
+`q`-scaled residue-0 deviation energy `4·650`, while the start-curvature
+energy is only `24²` (`one_mark_deviation_H12`). Singer and Ruzsa
+profiles show the same scaling: start-time deviation curvature stays
+`Θ(H² |A|)`, actual `||F_r - F/q||₂²` stays `Θ(H³ |A|)`, and the ratio
+of actual deviation energy to the Poincare lower bound grows with `H`.
+
+High-frequency impulse localization is exactly why the constant 16 is
+sharp and why it is lossy on ramps. The start impulse saturates a
+Nyquist-scale comparison, which can only see `Θ(H²)` of `L²` mass. The
+remaining `Θ(H³)` is low-frequency ramp content, invisible to `Δ²`.
+
+## Scaling ledger versus 2√2/3
+
+The smoothing argument that attains the coefficient `2√2/3` works with a
+normalized kernel at width `H ~ N^{3/4}` and cardinality `k ~ N^{1/2}`.
+Unnormalized triangular energy is `Θ(H³ k)`. The Poincare transfer
+produces only `Ω(H² k)` of deviation energy. After normalization by the
+ramp mass `Θ(H²)`, that deficit is `O(k / H²) = O(N^{-1})`. The
+second-order Sidon term is driven by corrections of size `N^{-1/4}` in
+the normalized energy. An `N^{-1}` deficit cannot move the coefficient
+below `2√2/3`. Even the true deviation energy `Θ(H³ k)` is visible at
+the critical scale after normalization, but converting that mass into a
+coefficient improvement needs a covering comparison, not a curvature-to-
+`L²` operator-norm bound.
+
+No improvement of `2√2/3` is claimed.
+
 ## Exact wall
 
-No improvement of 2√2/3 or resolution of #30. The next quantitative target
-is an energy loss lower bound combining these residue curvature constraints
-with Sidon difference uniqueness; at W ~ N^(3/4), a loss of order N^(1/2) in the field energy (equivalently N^(3/4) in the squared-cardinality inequality) would move the second-order coefficient. Curvature energy alone is not that bound: converting the `H²|A|`
-own-residue curvature energy into a field-energy deficit needs an
-inverse-Laplacian (Poincare) comparison on the ramp window, and that
-comparison is exactly where the smoothing loss may re-enter.
+The naive chain
+
+    H² |A| curvature  →  Poincare / inverse Laplacian  →  ||F_r - F/q||²
+
+is now a theorem, and it is quantitatively insufficient. The remaining
+gap is a single missing implication: a low-frequency comparison that
+recovers the `Θ(H³)` ramp mass from residue imbalance, or a covering
+argument that charges that imbalance against the Sidon energy ledger.
+Local curvature-to-`L²` Poincare alone cannot close it.
+
 The relaxed profiles live on a refined space; the finite nonnegative lift
 is not a counterexample to the original Sidon problem.
 
 ## Replay
 
 Lean 4.36.0 core only. Run `bash verify.sh` with the pinned Lean and
-leanchecker on PATH. All three modules compile with fatal warnings, named
+leanchecker on PATH. All four modules compile with fatal warnings, named
 declarations have standard axioms only, independent kernel replay and
 exact arithmetic controls are required. The negative control changes the
-coefficient W+1 in the recurrence and must fail to compile.
+coefficient W+1 in the recurrence and must fail to compile. The constant
+15 is rejected by the Nyquist window.
