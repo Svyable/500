@@ -163,13 +163,16 @@ theorem quadCount_le_cube (A : Finset ℤ) (h : ℤ) :
       (fun p => (p.1,p.2.1,p.2.2.1)) ?_ ?_
     · intro p hp
       have hm := (Finset.mem_filter.mp hp).1
-      simp only [Finset.mem_product] at hm ⊢
-      exact ⟨hm.1,hm.2.1,hm.2.2.1⟩
+      simp only [Finset.mem_product] at hm
+      change (p.1,p.2.1,p.2.2.1) ∈ A ×ˢ A ×ˢ A
+      exact Finset.mem_product.mpr ⟨hm.1,Finset.mem_product.mpr ⟨hm.2.1,hm.2.2.1⟩⟩
     · intro p hp q hq hEq
       obtain ⟨a,b,c,d⟩ := p
       obtain ⟨a',b',c',d'⟩ := q
       have h1 := (Finset.mem_filter.mp hp).2
       have h2 := (Finset.mem_filter.mp hq).2
+      change a+b-c-d=h at h1
+      change a'+b'-c'-d'=h at h2
       simp only [Prod.mk.injEq] at hEq
       obtain ⟨rfl,rfl,rfl⟩ := hEq
       have hd : d=d' := by omega
