@@ -53,3 +53,18 @@ not exclude an unrestricted counterexample. No priority claim.
 Run `bash check.sh` for pinned dependencies, elaboration, transitive
 axiom checks and leanchecker replay. With the pinned Mathlib artifacts
 already on an absolute LEAN_PATH use `bash check.sh --prepared`.
+
+## Recovering the cost of exchanges
+
+Let B count distinct (r−2)-sets outside the centres disjoint from
+some disjoint pair in E. Every one of these sets rules out an edge
+containing both centres. These losses are separate from the missing
+single-centre links. For any subfamily U of E, **recovery** proves
+
+    2(|F| + B) ≤ 2 S + 2|E ∖ U| + M(U).
+
+The blocked sets are computed before taking U. A single disjoint
+pair leaves r−1 unused vertices outside the centres, giving B ≥ r−1.
+Hence if deleting at most r−1 outside edges destroys all exchanges,
+the sharp bound |F| ≤ S follows (**small_cover**). This includes
+families with disjoint outside edges and exchanges.

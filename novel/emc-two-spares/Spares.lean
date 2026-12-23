@@ -240,19 +240,27 @@ private theorem avoid {a : α} (ha : a ∉ V) (X : Finset ↥V) : a ∉ liftSet 
   obtain ⟨z,_,rfl⟩ := mem_map.mp h
   exact ha z.property
 
-/-- Rank k+1 on 3(k+1)+1 vertices. Both centres are arbitrary. -/
-theorem two_spares {k : ℕ} (hk : 0 < k) (hn : V.card = 3*k+2)
+/- All (k−1)-tails ruled out by two disjoint outside edges, counted once. -/
+open Classical in
+noncomputable def blocked (k : ℕ) :=
+  (layer ↥V (k-1)).filter fun T =>
+    ∃ e ∈ outside V F k, ∃ f ∈ outside V F k, Disjoint e f ∧ Disjoint e T ∧ Disjoint f T
+
+/-- We can discard arbitrary exceptions before measuring exchange endpoints,
+while still charging every blocked double-centre edge of the original family. -/
+theorem recovery {k : ℕ} (hk : 0 < k) (hn : V.card = 3*k+2)
     (hp : p ∉ V) (hq : q ∉ V) (ne : p ≠ q)
-    (uniform : F ⊆ (insert p (insert q V)).powersetCard (k+1)) (free : NoThree F) :
-    2 * F.card ≤ 2 * (2 * V.card.choose k + V.card.choose (k-1)) +
-      (markedEdges (outside V F k)).card := by
+    (uniform : F ⊆ (insert p (insert q V)).powersetCard (k+1)) (free : NoThree F)
+    (U : Finset (Finset ↥V)) (hu : U ⊆ outside V F k) :
+    2 * (F.card + (blocked V F k).card) ≤ 2 * (2 * V.card.choose k + V.card.choose (k-1)) +
+      2 * ((outside V F k) \ U).card + (markedEdges U).card := by
   let L := layer ↥V k
   let P := fun X => insert p (liftSet V X)
   let Q := fun X => insert q (liftSet V X)
   let A := L.filter (fun X => P X ∈ F)
   let B := L.filter (fun X => Q X ∈ F)
   let E := outside V F k
-  let D := layer ↥V (k-1)
+  let D := layer ↥V (k-1) \ blocked V F k
   let R := fun X => insert p (Q X)
   have comp : Compatible A B E := by
     intro e he X hx Y hy a b c
@@ -261,8 +269,17 @@ theorem two_spares {k : ℕ} (hk : 0 < k) (hn : V.card = 3*k+2)
     · exact disjoint_insert_right.mpr ⟨avoid V hq e, (disjoint_map _).mpr b⟩
     · exact disjoint_insert_left.mpr ⟨by simp [Q,ne,avoid V hp Y],
         disjoint_insert_right.mpr ⟨avoid V hq X, (disjoint_map _).mpr c⟩⟩
-  have bound := excess A B E (k := k) (by simpa using hn) comp
-    (filter_subset _ _) (filter_subset _ _) (filter_subset _ _)
+  have bound := excess A B U (k := k) (by simpa using hn) (fun e he => comp e (hu he))
+    (filter_subset _ _) (filter_subset _ _) (hu.trans (filter_subset _ _))
+  have available (T : Finset ↥V) (ht : T ∈ layer ↥V (k-1)) (et : R T ∈ F) : T ∈ D := by
+    classical
+    refine mem_sdiff.mpr ⟨ht,fun hb => ?_⟩
+    obtain ⟨_,a,ha,b,hb,d,da,db⟩ := mem_filter.mp hb
+    have sep (W : Finset ↥V) (dw : Disjoint W T) : Disjoint (liftSet V W) (R T) :=
+      disjoint_insert_right.mpr ⟨avoid V hp W,disjoint_insert_right.mpr
+        ⟨avoid V hq W,(disjoint_map _).mpr dw⟩⟩
+    exact free _ (mem_filter.mp ha).2 _ (mem_filter.mp hb).2 _ et
+      ((disjoint_map _).mpr d) (sep a da) (sep b db)
   have cover : F ⊆ ((A.image P ∪ B.image Q) ∪ E.image (liftSet V)) ∪ D.image R := by
     intro e he
     obtain ⟨sub,ce⟩ := mem_powersetCard.mp (uniform he)
@@ -276,7 +293,8 @@ theorem two_spares {k : ℕ} (hk : 0 < k) (hn : V.card = 3*k+2)
         obtain ⟨T,ht,eq⟩ := represent V (X := (e.erase p).erase q) (k := k-1)
           (by intro z hz; simp only [mem_erase] at hz; exact ((mem z hz.2.2).resolve_left hz.2.1).resolve_left hz.1)
           (by rw [card_erase_of_mem b',card_erase_of_mem a,ce]; omega)
-        exact .inr (mem_image.mpr ⟨T,ht,by simp only [R,Q,eq,insert_erase b',insert_erase a]⟩)
+        have et : R T = e := by simp only [R,Q,eq,insert_erase b',insert_erase a]
+        exact .inr (mem_image.mpr ⟨T,available T ht (et.symm ▸ he),et⟩)
       obtain ⟨T,ht,eq⟩ := represent V (X := e.erase p) (k := k)
         (by intro z hz; obtain ⟨n,m⟩ := mem_erase.mp hz
             exact ((mem z m).resolve_left n).resolve_left (by rintro rfl; contradiction))
@@ -297,9 +315,23 @@ theorem two_spares {k : ℕ} (hk : 0 < k) (hn : V.card = 3*k+2)
     (card_le_card cover).trans ((card_union_le _ _).trans (Nat.add_le_add
       ((card_union_le _ _).trans (Nat.add_le_add ((card_union_le _ _).trans
         (Nat.add_le_add card_image_le card_image_le)) card_image_le)) card_image_le))
-  have cd : D.card = V.card.choose (k-1) := by simp [D,layer]
+  have cd : D.card + (blocked V F k).card = V.card.choose (k-1) := by
+    unfold D
+    rw [card_sdiff_add_card_eq_card (show blocked V F k ⊆ layer ↥V (k-1) from filter_subset _ _)]
+    simp [layer]
+  have ce : (E \ U).card + U.card = E.card := card_sdiff_add_card_eq_card hu
   rw [← hn] at bound
-  change 2 * F.card ≤ _ + (markedEdges E).card
+  change 2 * (F.card + _) ≤ _ + 2 * (E \ U).card + _
+  omega
+
+/-- Rank k+1 on 3(k+1)+1 vertices. Both centres are arbitrary. -/
+theorem two_spares {k : ℕ} (hk : 0 < k) (hn : V.card = 3*k+2)
+    (hp : p ∉ V) (hq : q ∉ V) (ne : p ≠ q)
+    (uniform : F ⊆ (insert p (insert q V)).powersetCard (k+1)) (free : NoThree F) :
+    2 * F.card ≤ 2 * (2 * V.card.choose k + V.card.choose (k-1)) +
+      (markedEdges (outside V F k)).card := by
+  have b := recovery V p q F hk hn hp hq ne uniform free (outside V F k) (Subset.refl _)
+  simp at b
   omega
 
 def IntersectingOutside : Prop :=
@@ -363,9 +395,52 @@ theorem sharp {k : ℕ} (hk : 0 < k) (hp : p ∉ V) (hq : q ∉ V) (ne : p ≠ q
       simp only [Nat.succ_sub_one, Nat.succ_eq_add_one]
       omega
 
+theorem blocked_lower {k : ℕ} (hk : 0 < k) (hn : V.card = 3*k+2)
+    {e f : Finset ↥V} (he : e ∈ outside V F k) (hf : f ∈ outside V F k)
+    (d : Disjoint e f) : k ≤ (blocked V F k).card := by
+  classical
+  let Z := (univ : Finset ↥V) \ (e ∪ f)
+  have cz : Z.card = k := by
+    have ce := (mem_powersetCard.mp (mem_filter.mp he).1).2
+    have cf := (mem_powersetCard.mp (mem_filter.mp hf).1).2
+    unfold Z
+    rw [card_sdiff_of_subset (subset_univ _),card_union_of_disjoint d,
+      card_univ,Fintype.card_coe,hn,ce,cf]
+    omega
+  have sub : Z.powersetCard (k-1) ⊆ blocked V F k := by
+    intro T ht
+    obtain ⟨s,c⟩ := mem_powersetCard.mp ht
+    exact mem_filter.mpr ⟨mem_powersetCard.mpr ⟨subset_univ _,c⟩,e,he,f,hf,d,
+      disjoint_left.mpr (fun _ a b => (mem_sdiff.mp (s b)).2 (mem_union_left _ a)),
+      disjoint_left.mpr (fun _ a b => (mem_sdiff.mp (s b)).2 (mem_union_right _ a))⟩
+  have b := card_le_card sub
+  rw [card_powersetCard,cz,Nat.choose_symm hk,Nat.choose_one_right] at b
+  exact b
+
+/-- A cover of the exchanges by at most r−1 exceptional outside edges suffices. -/
+theorem small_cover {k : ℕ} (hk : 0 < k) (hn : V.card = 3*k+2)
+    (hp : p ∉ V) (hq : q ∉ V) (ne : p ≠ q)
+    (uniform : F ⊆ (insert p (insert q V)).powersetCard (k+1)) (free : NoThree F)
+    (U : Finset (Finset ↥V)) (hu : U ⊆ outside V F k)
+    (small : ((outside V F k) \ U).card ≤ k) (clean : markedEdges U = ∅) :
+    F.card ≤ 2 * V.card.choose k + V.card.choose (k-1) := by
+  classical
+  by_cases h : markedEdges (outside V F k) = ∅
+  · have b := two_spares V p q F hk hn hp hq ne uniform free
+    rw [h,card_empty] at b
+    omega
+  obtain ⟨e,he⟩ := nonempty_iff_ne_empty.mpr h
+  obtain ⟨ee,_,Y,_,y,_,_,_,d,g,_⟩ := mem_filter.mp he
+  have lb := blocked_lower V F hk hn ee g d
+  have b := recovery V p q F hk hn hp hq ne uniform free U hu
+  rw [clean,card_empty] at b
+  omega
 end Ground
 end TwoSpares
 
+#print axioms TwoSpares.recovery
+#print axioms TwoSpares.blocked_lower
+#print axioms TwoSpares.small_cover
 #print axioms TwoSpares.excess
 #print axioms TwoSpares.two_spares
 #print axioms TwoSpares.intersecting_bound
