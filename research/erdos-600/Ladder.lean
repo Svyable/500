@@ -344,10 +344,16 @@ def adj (i j : I) : Bool :=
     (i.val < 6 && i.val / 3 == j.val / 3))
 
 set_option maxHeartbeats 4000000 in
-private theorem design : ∀ i j : I, adj i j = true →
+private theorem checkDesign : ∀ i j : I, adj i j = true →
+    i ≠ j ∧ adj j i = true ∧
+    ¬ ∀ z : I, ¬ ∀ t : I, (adj i t = true ∧ adj j t = true) ↔ t = z := by
+  decide
+
+private theorem design (i j : I) (h : adj i j = true) :
     i ≠ j ∧ adj j i = true ∧
     ∃ z : I, ∀ t : I, (adj i t = true ∧ adj j t = true) ↔ t = z := by
-  decide
+  obtain ⟨a,b,c⟩ := checkDesign i j h
+  exact ⟨a,b,Classical.byContradiction (fun no => c (fun z hz => no ⟨z,hz⟩))⟩
 
 def rel {w : I → Nat} (x y : X w) : Prop := adj x.1 y.1 = true
 
@@ -479,6 +485,73 @@ theorem prism_graph {a b h : Nat} (hb : 0 < b) (ba : b ≤ a) (ha : h+1 ≤ a) :
 end
 end Prism
 
+private theorem first_square (m : Nat) :
+    ∃ s : Nat, m ≤ s*s ∧ ∀ j, j < s → j*j < m := by
+  have choose (k : Nat) (ok : m ≤ k*k) :
+      ∃ s : Nat, m ≤ s*s ∧ ∀ j, j < s → j*j < m := by
+    induction k with
+    | zero => exact ⟨0,ok,by omega⟩
+    | succ k ih =>
+      by_cases h : m ≤ k*k
+      · exact ih h
+      refine ⟨k+1,ok,fun j hj => ?_⟩
+      have a : j ≤ k := by omega
+      exact Nat.lt_of_le_of_lt (Nat.mul_le_mul a a) (by omega)
+  exact choose (m+1) (by rw [Nat.mul_add,Nat.mul_one]; omega)
+
+private theorem room {t : Nat} (ht : 9 ≤ t) :
+    ∃ s, 3*t+6 ≤ s*s ∧ s*s ≤ 6*t ∧ s < t := by
+  obtain ⟨s,h,prev⟩ := first_square (3*t+6)
+  have small : s*s ≤ 6*t := by
+    cases s with
+    | zero => simp
+    | succ x =>
+      have p := prev x (by omega)
+      rw [Nat.add_mul,Nat.mul_add,Nat.mul_one,Nat.one_mul] at h ⊢
+      by_cases a : x ≤ 4
+      · have := Nat.mul_le_mul a a
+        omega
+      have := Nat.mul_le_mul_right x (show 5 ≤ x by omega)
+      omega
+  refine ⟨s,h,small,?_⟩
+  by_cases a : t ≤ s
+  · have := Nat.mul_le_mul (Nat.le_trans ht a) a
+    omega
+  omega
+
+private theorem prism_arith {b s h : Nat} (hh : h ≤ 5) (hs : 3*(b+s)+6 ≤ s*s) :
+    let a := b+s+s
+    (3*a+3*b+h+3)*(3*a+3*b+h+3) ≤ 4*(3*(a*a+b*b+a*b)+(h+3)*(a+b)) := by
+  have x := Nat.mul_le_mul_right b hh
+  have y := Nat.mul_le_mul_right s hh
+  have z := Nat.mul_le_mul hh hh
+  simp only [Nat.mul_add,Nat.add_mul,Nat.mul_assoc,Nat.mul_comm b s,
+    Nat.mul_comm b h,Nat.mul_comm s h,Nat.mul_comm b 3,Nat.mul_comm s 3,
+    Nat.mul_comm h 3] at *
+  omega
+
+/-- A fully triangle-covered graph for every order, with square-root overhead. -/
+theorem quarter_upper (n : Nat) (hn : 57 ≤ n) :
+    ∃ a s m, Realized n (a+1) m ∧ n*n ≤ 2*m ∧ s*s ≤ n ∧ 6*a ≤ n+6*s := by
+  let t := (n-3)/6
+  let h := (n-3)%6
+  have ht : 9 ≤ t := by unfold t; omega
+  have hh : h ≤ 5 := by unfold h; omega
+  have eq : n = 6*t+h+3 := by unfold t h; omega
+  obtain ⟨s,low,high,lt⟩ := room ht
+  let b := t-s
+  have eb : b+s = t := by unfold b; omega
+  let a := b+s+s
+  have en : 3*a+3*b+h+3 = n := by unfold a; omega
+  have gr := Prism.prism_graph (a := a) (b := b) (h := h)
+    (by omega) (by unfold a; omega) (by unfold a; omega)
+  rw [en] at gr
+  refine ⟨a,s,_,gr,?_,by omega,by unfold a; omega⟩
+  have ar := prism_arith hh (show 3*(b+s)+6 ≤ s*s by omega)
+  change (3*a+3*b+h+3)*(3*a+3*b+h+3) ≤ 4*(3*(a*a+b*b+a*b)+(h+3)*(a+b)) at ar
+  rw [en] at ar
+  omega
+
 #print axioms three_density
 #print axioms offset_density
 #print axioms jump_shadow
@@ -486,4 +559,5 @@ end Prism
 #print axioms heavy_edge
 #print axioms half_cost
 #print axioms Prism.prism_graph
+#print axioms quarter_upper
 end Erdos600
