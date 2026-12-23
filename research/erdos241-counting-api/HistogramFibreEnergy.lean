@@ -63,6 +63,7 @@ def swapQuad {α β : Type*} (p : Quad α × Quad β) :
 
 /-- Exact eight-index regrouping of smoothed histogram energy into
 four-index differences on the original set and smoothing interval. -/
+set_option maxHeartbeats 2000000 in
 theorem smoothed_fibre_energy {α β : Type*} [Fintype α] [Fintype β]
     (a : α → ℤ) (b : β → ℤ) (R S : Finset ℤ)
     (hR : ∀ p, pairLoc (smoothLoc a b) p ∈ R)
