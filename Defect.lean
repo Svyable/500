@@ -151,7 +151,7 @@ theorem pad {j k : ℕ} (hjk : j ≤ k) {N S : ℤ}
   classical
   obtain ⟨x,hx,hm,hcap⟩ := h
   let e : Idx j → Idx k := fun i => Fin.castLE (Nat.mul_le_mul hjk hjk) i
-  have he : Function.Injective e := fun i l hil => Fin.ext (congrArg Fin.val hil)
+  have he : Function.Injective e := fun i l hil => Fin.ext (congrArg (fun a : Idx k => a.val) hil)
   let y : Idx k → ℤ := fun a => ∑ i, if e i = a then x i else 0
   have hy (i : Idx j) : y (e i) = x i := by simp [y, he.eq_iff]
   have hyu (u : Finset (Idx k)) : ∑ a ∈ u, y a = ∑ i ∈ univ.filter (fun i => e i ∈ u), x i := by
