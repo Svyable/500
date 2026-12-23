@@ -178,6 +178,7 @@ theorem greenH_eq_one_of_mem {N v : ℕ} [NeZero (2 * N + v)]
     simpa using h2
   rw [hdiv]
   have hvC : (v : ℂ) ≠ 0 := by exact_mod_cast hv.ne'
+  push_cast
   field_simp
 
 /-- Shifted plateau: `H (x + v/4) = 1` for `v/4 ≤ x ≤ N + v/4`,
