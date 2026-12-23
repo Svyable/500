@@ -15,7 +15,7 @@ ulimit -c 0
 if ./wrong > negative.log 2>&1; then exit 1; fi
 grep -F 'what():  blue' negative.log
 export LEAN_PATH="$LEAN_PATH:."
-for m in Directions Phase Loss Bound Witness UPhase USaving; do
+for m in Directions Phase Loss Bound Witness UPhase USaving Regular; do
   lean -DwarningAsError=true -o "$m.olean" "$m.lean" | tee "$m.log"
   leanchecker "$m"
 done
@@ -25,6 +25,7 @@ for n in ['unit_interval','reproduce_listed','beats_listed','beats_uint32','uppe
     if "'K6."+n+"' does not depend on any axioms" not in pathlib.Path('Witness.log').read_text():
         raise SystemExit('unexpected witness audit: '+n)
 for module,names in [('Directions',['K6Directions.average','K6Directions.equality']),
+                     ('Regular',['Regular.moments','Regular.triple','Regular.binary_min','Regular.dominates']),
                      ('Phase',['CubePhase.flat_iff_switch']),
                      ('Loss',['CubePhase.optimal','CubePhase.rigidity']),
                      ('UPhase',['UPhase.matching','UPhase.reflection','UPhase.face_bound']),

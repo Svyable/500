@@ -55,6 +55,8 @@ std::map<Tuple, int> representatives() {
 int main() {
     static Count hist[2][65536]{}; // blue, red
     Count tuples = 0;
+    std::map<int,Count> cycles[2];
+    std::array<Count,10> raw[2]{};
     for (auto [w, mult] : representatives()) {
         Edge same[15], diff[15];
         int s = 0, t = 0;
@@ -116,6 +118,25 @@ int main() {
             if (!ok[rhs]) colors &= 2;
             if (!ok[rhs ^ ((1u << t)-1)]) colors &= 1;
             if (!colors) continue;
+            // Count unsplit terms and the cyclic soft components, before
+            // averaging the split bits. The sorted degree list identifies
+            // the component type once a four-cycle is present.
+            bool square = false;
+            for(int i=0;i<soft;i++) for(int j=0;j<i;j++)
+                for(int k=0;k<j;k++) for(int l=0;l<k;l++)
+                    if(!(mask[i]^mask[j]^mask[k]^mask[l])) square = true;
+            int key=0;
+            if(square) {
+                int deg[6]{};
+                for(int j=0;j<soft;j++) for(int i=0;i<6;i++)
+                    deg[i]+=(mask[j]>>i)&1;
+                std::sort(deg,deg+6);
+                for(int n:deg) key=10*key+n;
+            }
+            for(int c=0;c<2;c++) if((colors>>c)&1) {
+                raw[c].at(soft)+=32*scale;
+                if(square) cycles[c][key]+=32*scale;
+            }
             if (!soft) {
                 for (int c = 0; c < 2; ++c)
                     if ((colors >> c) & 1) hist[c][0] += 32 * scale;
@@ -130,6 +151,14 @@ int main() {
             }
         }
     }
+    if (cycles[0]!=std::map<int,Count>{{2222,9625927680},{112222,1038090240},
+        {22233,1384120320},{222244,62914560},{333333,41943040}} ||
+        cycles[1]!=std::map<int,Count>{{2222,13872660480}})
+        throw std::logic_error("cyclic counts");
+    if (raw[0]!=std::array<Count,10>{568560975872,642672230400,232595128320,
+        35295068160,13778288640,1063256064,1384120320,0,62914560,41943040} ||
+        raw[1]!=std::array<Count,10>{458458398720,362010378240,241780654080,
+        33030144000,16515072000}) throw std::logic_error("unsplit counts");
     if (tuples != (Count(1) << 55)) throw std::logic_error("bad total");
     for (int c = 0; c < 2; ++c)
         for (int k = 0; k < 65536; ++k)
