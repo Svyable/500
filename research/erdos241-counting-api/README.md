@@ -233,7 +233,9 @@ lake env lean -DwarningAsError=true WhiteGammaAssembly.lean
 lake env lean -DwarningAsError=true WhiteGammaLedger.lean
 lake env lean -DwarningAsError=true WhiteGammaCap.lean
 lake env lean -DwarningAsError=true WhiteMu2FirstStep.lean
+lake env lean -DwarningAsError=true WhiteMu2Upper.lean
 python3 -O check_white_mu2.py
+python3 -O check_white_mu2_upper.py
 python3 -O check_white_cap.py
 python3 -O check_white_ledger.py
 python3 -O check_white_gamma.py
@@ -278,3 +280,28 @@ constant-optimality — computational, Lean formalization is the next
 flip; cap `a=-6` and boundary `a=12` controls).  No White/Green
 constant claimed; wall is `E(f) ≥ 0.574636066` for all admissible
 `f` (White's Fourier convex program) plus infimum identification.
+
+## White `inf ‖f*f‖₂²` quartic upper bound (`WhiteMu2Upper.lean`)
+
+Label: **THEOREM** (upper-bound improvement, unconditional) +
+**EXACT WALL** (White's lower bound / infimum identification,
+unchanged).  Quartic test function `f(x)=3/4-(9/2)x²+50x⁴` on
+`[-1/2,1/2]` (numeric optimization over even polynomials: quadratic
+optimum `≈0.59977`, quartic `≈0.58608`, rounded to clean rationals),
+admissible in exactly `WhiteMu2FirstStep`'s bounded class (mass `1`,
+`f=50(x²-9/200)²+519/800≥519/800>0`, `f(±1/2)=11/4`):
+
+| Theorem | Statement |
+|---|---|
+| `admissible_quarticF` | quartic `f` admissible (same class as #430) |
+| `autoconv_quarticF_nonneg/nonpos` | `f*f(t)=gPoly t` on `[0,1]`, `gPoly (-t)` on `[-1,0]`, degree-9 `gPoly` |
+| `energy_quarticF` | `E(f)=3821180009/6518191680≈0.5862331451` exact |
+| `mu2sqBounded_bracket_quartic` | `1/2 ≤ mu2sqBounded ≤ 3821180009/6518191680 < 3/5` |
+| `quartic_energy_direction` | `1/2<4/7<0.574636066<E(f)<14975/24948<2/3`: no undershoot of White's lower bound |
+
+Checker: `python3 -O check_white_mu2_upper.py` (exact rationals, two
+independent routes; falsifiers `E≤0.586`, `E≤` White lower bound;
+boundary `g(±1)=0`, autoconvolution mass `1`).  Bracket improves
+`[1/2,2/3]` → `[1/2,3821180009/6518191680]`; remaining upper gap to
+White's `0.574642912` is `≈0.01159` (sextic optimum `≈0.58110`
+computational, not formalized).  No White/Green constant claimed.
