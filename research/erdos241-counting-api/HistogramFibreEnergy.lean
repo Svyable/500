@@ -281,3 +281,118 @@ end B3Histogram
 #print axioms B3Histogram.sum_quadCount_neg_le
 #print axioms B3Histogram.quadCount_neg_zero_outside
 #print axioms B3Histogram.b3_correlation_local_budget
+
+namespace B3Histogram
+
+/-- Equal positive differences in a B3 set have identical endpoints.
+Padding the two-term sum equality by an old mark is sufficient. -/
+theorem b3_pos_diff_inj {A : Finset ℤ} (hA : GreenB3.IsB3 A)
+    {a b c d : ℤ} (ha : a∈A) (hb : b∈A) (hc : c∈A) (hd : d∈A)
+    (hab : a<b) (hcd : c<d) (he : b-a=d-c) : a=c ∧ b=d := by
+  have h := GreenB3.multiset_triple_eq_iff_perm.mp
+    (hA b hb c hc a ha d hd a ha a ha (by omega))
+  rcases h with h | h | h | h | h | h <;> omega
+
+/-- Ordered increasingly oriented pairs account for exactly half the
+off-diagonal pairs. -/
+theorem positive_pair_count (B : Finset ℤ) :
+    2*((B×ˢB).filter (fun p => p.1<p.2)).card+B.card=B.card^2 := by
+  classical
+  let P := (B×ˢB).filter (fun p => p.1<p.2)
+  let Q := (B×ˢB).filter (fun p => p.2<p.1)
+  let D := (B×ˢB).filter (fun p => p.1=p.2)
+  have hPQ : P.card=Q.card := by
+    refine Finset.card_nbij' Prod.swap Prod.swap ?_ ?_ ?_ ?_
+    · intro p hp
+      simp only [P,Finset.mem_filter,Finset.mem_product] at hp
+      simp only [Q,Finset.mem_filter,Finset.mem_product,Prod.fst_swap,Prod.snd_swap]
+      exact ⟨⟨hp.1.2,hp.1.1⟩,hp.2⟩
+    · intro p hp
+      simp only [Q,Finset.mem_filter,Finset.mem_product] at hp
+      simp only [P,Finset.mem_filter,Finset.mem_product,Prod.fst_swap,Prod.snd_swap]
+      exact ⟨⟨hp.1.2,hp.1.1⟩,hp.2⟩
+    · intro p _; cases p; rfl
+    · intro p _; cases p; rfl
+  have hD : D.card=B.card := by
+    refine Finset.card_nbij' Prod.fst (fun a => (a,a)) ?_ ?_ ?_ ?_
+    · intro p hp
+      exact (Finset.mem_product.mp (Finset.mem_filter.mp hp).1).1
+    · intro a ha
+      exact Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨ha,ha⟩,rfl⟩
+    · intro p hp
+      exact Prod.ext rfl (Finset.mem_filter.mp hp).2
+    · intro a _; rfl
+  have hdPQ : Disjoint P Q := by
+    apply Finset.disjoint_left.mpr
+    intro p hp hq
+    have h1 := (Finset.mem_filter.mp hp).2
+    have h2 := (Finset.mem_filter.mp hq).2
+    omega
+  have hdD : Disjoint (P∪Q) D := by
+    apply Finset.disjoint_left.mpr
+    intro p hp hd
+    have h := (Finset.mem_filter.mp hd).2
+    rcases Finset.mem_union.mp hp with hp | hq
+    · have h1 := (Finset.mem_filter.mp hp).2
+      omega
+    · have h1 := (Finset.mem_filter.mp hq).2
+      omega
+  have hu : P∪Q∪D=B×ˢB := by
+    ext p
+    simp only [P,Q,D,Finset.mem_union,Finset.mem_filter]
+    constructor
+    · rintro ((h | h) | h) <;> exact h.1
+    · intro hp
+      rcases lt_trichotomy p.1 p.2 with h | h | h
+      · exact Or.inl (Or.inl ⟨hp,h⟩)
+      · exact Or.inr ⟨hp,h⟩
+      · exact Or.inl (Or.inr ⟨hp,h⟩)
+  have hcard := congrArg Finset.card hu
+  rw [Finset.card_union_of_disjoint hdD,Finset.card_union_of_disjoint hdPQ,
+    Finset.card_product,hD,←hPQ] at hcard
+  change 2*P.card+B.card=B.card^2
+  nlinarith
+
+/-- Sidon spacing in an interval of width 4u: the number of ordered
+positive differences is at most 4u. -/
+theorem local_positive_pair_cap {A B : Finset ℤ} (hA : GreenB3.IsB3 A)
+    (hB : B⊆A) (a : ℤ) (u : ℕ)
+    (hwin : ∀ b∈B, a-2*(u:ℤ)≤b ∧ b≤a+2*(u:ℤ)) :
+    ((B×ˢB).filter (fun p => p.1<p.2)).card≤4*u := by
+  classical
+  let P := (B×ˢB).filter (fun p => p.1<p.2)
+  have hc : P.card≤(Finset.range (4*u)).card := by
+    refine Finset.card_le_card_of_injOn
+      (fun p => (p.2-p.1-1).toNat) ?_ ?_
+    · intro p hp
+      obtain ⟨hm,hl⟩ := Finset.mem_filter.mp hp
+      obtain ⟨ha,hb⟩ := Finset.mem_product.mp hm
+      have h1 := hwin _ ha
+      have h2 := hwin _ hb
+      exact Finset.mem_range.mpr (by omega)
+    · intro p hp q hq he
+      obtain ⟨hm,hl⟩ := Finset.mem_filter.mp hp
+      obtain ⟨hn,hk⟩ := Finset.mem_filter.mp hq
+      obtain ⟨ha,hb⟩ := Finset.mem_product.mp hm
+      obtain ⟨hc,hd⟩ := Finset.mem_product.mp hn
+      have he' : p.2-p.1=q.2-q.1 := by omega
+      have h := b3_pos_diff_inj hA (hB ha) (hB hb) (hB hc) (hB hd) hl hk he'
+      exact Prod.ext h.1 h.2
+  simpa [P] using hc
+
+/-- A local Sidon neighborhood has a quadratic cardinality budget.
+This is the load-bearing improvement over a trivial interval count. -/
+theorem local_card_quadratic {A B : Finset ℤ} (hA : GreenB3.IsB3 A)
+    (hB : B⊆A) (a : ℤ) (u : ℕ)
+    (hwin : ∀ b∈B, a-2*(u:ℤ)≤b ∧ b≤a+2*(u:ℤ)) :
+    B.card^2≤8*u+B.card := by
+  have h1 := positive_pair_count B
+  have h2 := local_positive_pair_cap hA hB a u hwin
+  omega
+
+end B3Histogram
+
+#print axioms B3Histogram.b3_pos_diff_inj
+#print axioms B3Histogram.positive_pair_count
+#print axioms B3Histogram.local_positive_pair_cap
+#print axioms B3Histogram.local_card_quadratic
