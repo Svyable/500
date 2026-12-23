@@ -46,3 +46,21 @@ if lean -DwarningAsError=true BadTree.lean > bad-tree.log 2>&1; then
   echo 'Missing root children unexpectedly accepted'; exit 1
 fi
 grep -E 'is false|decide.*failed|tactic.*decide|Tactic.*decide' bad-tree.log
+
+# Exact ten-point sequel and conditional eleven-point spine.
+: > ten-eleven-audit.log
+for mod in TenExact DeletionResilience ElevenSpine ElevenSearch ElevenActual ElevenCertBase ElevenFinish; do
+  lean -DwarningAsError=true -o "$mod.olean" "$mod.lean" | tee -a ten-eleven-audit.log
+  leanchecker "$mod"
+done
+python3 - <<'PY'
+import re
+rows=[line for line in open("ten-eleven-audit.log") if "depends on axioms" in line]
+if len(rows)<16:
+    raise RuntimeError("Incomplete named theorem audit")
+for row in rows:
+    axioms=set(re.search(r'\[([^\]]*)\]',row).group(1).split(', '))
+    if not axioms <= {'propext','choice','Classical.choice','Quot.sound'}:
+        raise RuntimeError(row)
+print(f"{len(rows)} ten/eleven spine transitive audits accepted")
+PY
