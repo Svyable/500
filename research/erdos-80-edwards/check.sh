@@ -3,10 +3,13 @@ set -euo pipefail
 cd "$(dirname "$0")"
 python3 controls.py
 python3 -O controls.py
+python3 equality_controls.py
+python3 -O equality_controls.py
 export PATH="$HOME/.elan/bin:$PATH"
 lean --version | grep -F 'version 4.36.0'
-if grep -En '\b(sorry|sorryAx|admit|native_decide|axiom)\b' Edwards.lean; then exit 1; fi
+if grep -En '\b(sorry|sorryAx|admit|native_decide|axiom)\b' Edwards.lean Equality.lean; then exit 1; fi
 lean -DwarningAsError=true Edwards.lean | tee audit.log
+lean -DwarningAsError=true Equality.lean | tee -a audit.log
 python3 - <<'PY'
 import re, pathlib
 log = pathlib.Path('audit.log').read_text()
@@ -19,6 +22,12 @@ for name in ('neighbourhood_pages_eq neighbourhood_pages_le pageSum_le '
              'edwards_stability edwards_stability_bounds '
              'edwards_equality_structure complete3Partite_arithmetic').split():
     match = re.search(r"'Erdos80Edwards\." + name + r"' depends on axioms: \[([^\]]*)\]", log)
+    if not match or set(match[1].split(', ')) - {'propext', 'Quot.sound', 'Classical.choice'}:
+        raise SystemExit('Missing or unexpected dependencies for ' + name)
+for name in ('triangle_only_add exists_triangle nonPages_eq a_even '
+             'equality_params a_zero_classification '
+             'small_n_params').split():
+    match = re.search(r"'Erdos80Equality\." + name + r"' depends on axioms: \[([^\]]*)\]", log)
     if not match or set(match[1].split(', ')) - {'propext', 'Quot.sound', 'Classical.choice'}:
         raise SystemExit('Missing or unexpected dependencies for ' + name)
 print('axiom audit PASS (standard three only)')
