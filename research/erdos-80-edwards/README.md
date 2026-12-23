@@ -181,13 +181,27 @@ to this step) and residual k=2 / k=bk allowed; falsifiers:
 bounds), `H_{s,2}` (a=4) and `K_{t,t,t}` (a=0) fail the
 `d = 2bk+2` hypothesis, toggled `H_{8,1}` irregular/pages broken.
 
-Residual in this layer: `λ = bk + 2` (k=2), `λ ∈ {2bk+1, 2bk+2}`
-(r ∈ {1, 0}, near-twins), and `bk ≤ 5` are not excluded.
-Next flip: the local distribution of `λ` over one
-non-neighbourhood (sum `Σ_{u∈R_v} λ_{vu} = 2(bk+1)²`, at most
-two `λ = bk+1` vertices since `R_v` is triangle-free in `G`),
-which should kill the residual cases for `bk ≥ 6` and leave
-exactly the row/column dichotomy `λ ∈ {bk+1, 2bk}`.
+Residual of that step: `λ = bk + 2` (k=2), `λ ∈ {2bk+1, 2bk+2}`
+(r ∈ {1, 0}, near-twins), and `bk ≤ 5`.
+
+- **`a2_lambda_dichotomy`** (`bk ≥ 6`): `λ ∈ {bk+1, 2bk}` exactly
+  — `λ = bk + 2` and `λ ∈ {2bk+1, 2bk+2}` never occur — and the
+  local distribution over `R_v` is exactly two vertices at
+  `bk + 1` and `bk + 1` at `2bk`, as in `H_{bk+2,1}`. Proof:
+  `Σ_{u∈R_v} λ_u = 2(bk+1)²` (each `x ∈ N(v)` has `bk + 1`
+  neighbours in `R_v`); low vertices (`λ ≤ bk+2`) form an
+  independent set in `R_v` (adjacent lows have disjoint
+  `R_v`-neighbourhoods since `R_v` is triangle-free, but each has
+  `deg_{R_v} ≥ bk` and `2bk > bk+3 = |R_v|`), so with `s` lows,
+  `s·bk ≤ cross(low,R_v) ≤ cross(high,R_v)`, `2·cross(low,R_v) ≤
+  cross(R_v,R_v) = 4bk+4`, hence `s ≤ 2`; the sum lower bound
+  `s(bk+1) + (bk+3-s)·2bk ≤ 2(bk+1)²` forces `s ≥ 2`; tightness
+  gives the exact values. Controls
+  (`a2_dichotomy_controls.py`, `python3 -O`): `H_{s,1}` s=8..12
+  full mechanism at every vertex, arithmetic bk=6..60 (only s=2
+  feasible; s=3 fits the sum alone, so independence is essential),
+  bk=5 conclusion/proof-route boundary, bk=3 tightness boundary,
+  toggle/`H_{s,2}`/`K_{t,t,t}`/triangle-hit falsifiers.
 
 ## Residual / next flip
 
@@ -198,7 +212,8 @@ forces the blow-up `H_{s,t}`), plus edit-distance stability, is
 the next flip — now reduced to the remaining adjacencies in the
 six-part partition (only-internal edges, pair-`yz` to
 only-`y`/`z` split, pair-to-pair completeness) and, in the
-non-edge layer, to `λ = bk + 2`, `λ ∈ {2bk+1, 2bk+2}` and
-`bk ≤ 5` — not a stronger general lower bound (none exists
+non-edge layer, to `bk ≤ 5` and the row/column assembly from
+the `bk ≥ 6` dichotomy `λ ∈ {bk+1, 2bk}` — not a stronger
+general lower bound (none exists
 at `c_s`, by #421). The `a = 0` endpoint (`K_{t,t,t}`) is now
 classified, and `a` odd is excluded.
