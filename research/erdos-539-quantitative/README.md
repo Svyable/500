@@ -1,13 +1,15 @@
-# A quantitative logarithmic lower bound for Erdős #539
+# An alternative DRC logarithmic lower bound for Erdős #539
 
-**Theorem (end-to-end Lean checked locally; hosted exact-head audit pending):** For a nonempty set of n positive integers,
+**Scope correction (Dec 23):** Jaime Nistal's earlier [logarithmic-scale theorem](https://conjectures.nist.al/results/erdos539-logarithmic-scale/) proves the substantially stronger lower bound `sqrt(n) exp(sqrt(log n)/64000)` for sufficiently large zero-inclusive n. Public Lean source: [09e61b4](https://github.com/n1stal/conjecture-lab/tree/09e61b4b3c04bb09bb98bdc924eae7365747fcda/research/erdos539-logarithmic-scale). This alternative DRC argument is not a record or a resolution of the exact order.
+
+**Theorem (end-to-end Lean checked; proof-source commit a68bde7 passed hosted CI and independent replay):** For a nonempty set of n positive integers,
 let q be the number of distinct values a/gcd(a,b). Then
 
     n^140 log n ≤ 210000 q^280.
 
 In particular h(n) ≫ sqrt(n)(log n)^(1/280), also under the zero-inclusive
-convention (apply the positive result to A minus zero). This strengthens
-the qualitative result h(n)/sqrt(n) → ∞; it does not determine the exact
+convention (apply the positive result to A minus zero). This refines Kitamura's
+qualitative result h(n)/sqrt(n) → ∞; it does not determine the exact
 order. The fixed-dimension and arithmetic proof below is a new refinement
 of Kenta Kitamura's argument, not a claim of priority for the earlier
 negative answers or the power exponent 1/2.
