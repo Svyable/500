@@ -39,3 +39,16 @@ assert rows == sorted(H)
 assert len({x%403 for x in H}) == len(H)
 assert table == sum((x//403+1) << (11*(x%403)) for x in H)
 assert all(a==b or b==1 or (a+v+1-b)%v not in H for a in H for b in H)
+
+# Sanity checks for the joint and reflection examples.
+n = 229*2927*83
+v = n*n+n+1
+assert n == 55633489 and v % 361 and v % 19 == 0
+assert (gcd(v,228), gcd(v,2926), gcd(v,228,2926)) == (57,133,19)
+assert gcd(v,229*2927-1) == 19
+assert (8*7+1,12*11+1) == (57,133)
+assert [i for i in range(7) if (i*i+i+1)%7 == 0] == [2,4]
+assert 13%7 == 223%7 == 293%7 == 6
+assert gcd(222,292) == 2
+assert all((i*i+i+1)%9 for i in range(9))
+print("Joint and reflection arithmetic checks passed.")
