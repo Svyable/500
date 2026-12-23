@@ -34,11 +34,9 @@ jobs:
           lint: 'false'
           use-mathlib-cache: 'true'
           use-github-cache: 'false'
-      - name: Warning-fatal proof and independent replay
+      - name: Warning-fatal proofs, exact certificates, independent replays
         run: |
           set -euo pipefail
-          cp research/erdos-539-small/Erdos539.lean mathlib/
+          cp -r research/erdos-539-small mathlib/proof539
           cd mathlib
-          lake env bash -c 'export LEAN_PATH="$LEAN_PATH:$PWD"; lean -DwarningAsError=true -o Erdos539.olean Erdos539.lean | tee audit.log; leanchecker Erdos539'
-          test "$(grep -c 'depends on axioms' audit.log)" -eq 3
-          if grep -E 'sorryAx|ofReduceBool|native_decide' audit.log; then exit 1; fi
+          lake env bash -c 'cd proof539 && bash kernel.sh'
