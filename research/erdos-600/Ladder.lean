@@ -759,6 +759,68 @@ theorem quarter_lower {n b m : Nat} (hn : 0 < n) (gr : Realized n (b+1) m)
 
 end Lower
 
+private theorem least {p q n a : Nat} (ha : 2 ≤ a) (dense : 2*p*n*n ≤ q*A a n) :
+    ∃ r, LeastLevel p q n r := by
+  induction a using Nat.strongRecOn with
+  | ind a ih =>
+    by_cases h : ∀ j, 2 ≤ j → 2*p*n*n ≤ q*A j n → a ≤ j
+    · exact ⟨a,ha,dense,h⟩
+    apply Classical.byContradiction
+    intro bad
+    exact h (fun j hj dj => Nat.le_of_not_lt (fun lt => bad (ih j lt hj dj)))
+
+/-- For each d, beyond the explicit cutoff the relative error is at most 1/d. -/
+theorem quarter_limit (d n : Nat) (hn : 57 ≤ n) (hd : (6*d)*(6*d) ≤ n) :
+    ∃ r, LeastLevel 1 4 n r ∧ n ≤ 6*(r-1) ∧ d*(6*(r-1)-n) ≤ n := by
+  obtain ⟨a,s,m,gr,den,ss,up⟩ := quarter_upper n hn
+  have low := Lower.quarter_lower (by omega : 0 < n) gr den
+  have h := (maximum_A _ _).2 _ gr
+  have dense : 2*1*n*n ≤ 4*A (a+1) n := by rw [Nat.mul_assoc (2*1)]; omega
+  obtain ⟨r,hr⟩ := least (by omega : 2 ≤ a+1) dense
+  have ma := hr.2.2 _ (by omega : 2 ≤ a+1) dense
+  have rr := hr.1
+  have dr := hr.2.1
+  rw [Nat.mul_assoc (2*1)] at dr
+  have g : Realized n (r-1+1) (A r n) := by
+    rw [show r-1+1 = r by omega]
+    exact (maximum_A r n).1
+  refine ⟨r,hr,Lower.quarter_lower (by omega) g (by omega),?_⟩
+  have ds : 6*d*s ≤ n := by
+    rcases Nat.le_total (6*d) s with h₁ | h₁
+    · exact Nat.le_trans (Nat.mul_le_mul_right s h₁) ss
+    exact Nat.le_trans (Nat.mul_le_mul_left _ h₁) hd
+  rw [Nat.mul_comm 6 d,Nat.mul_assoc] at ds
+  exact Nat.le_trans (Nat.mul_le_mul_left d (show 6*(r-1)-n ≤ 6*s by omega)) ds
+
+/-- Every feasible graph before a jump of two has very small degree deficit.
+The sum of deficits from any attained degree is strictly less than n/4. -/
+theorem jump_deficit {p q r s : Nat} {G : V → V → Prop} {L : List V}
+    (hq : 4*p ≤ q) (hp : 0 < p) (hn : 0 < L.length)
+    (nd : L.Nodup) (all : ∀ x, x ∈ L)
+    (irr : ∀ x, ¬ G x x) (sym : ∀ {x y}, G x y → G y x)
+    (old : ∀ x y, G x y → Book G (r-1) x y)
+    (dense : 2*p*L.length*L.length ≤ q*arcs G L)
+    (a : LeastLevel p q L.length r) (b : LeastLevel p q (L.length+1) s)
+    (jump : r+2 ≤ s) (x : V) :
+    4*(L.length*deg G L x) < 4*arcs G L + L.length := by
+  have hr := a.1
+  have no : q*A (r+1) (L.length+1) < 2*p*(L.length+1)*(L.length+1) := by
+    apply Nat.lt_of_not_ge
+    intro h
+    have := b.2.2 (r+1) (by omega) h
+    omega
+  have cl := Nat.mul_le_mul_left q (clone_budget (G := G) hr nd all irr sym old
+    (maximum_A (r+1) (L.length+1)) x)
+  rw [Nat.mul_add,Nat.mul_left_comm q 2] at cl
+  rw [Nat.mul_add (2*p),Nat.mul_one,Nat.mul_add,Nat.mul_one,Nat.add_mul] at no
+  have u : 4*(q*deg G L x) < 4*(2*p*L.length) + q := by omega
+  have v := Nat.mul_lt_mul_of_pos_right u hn
+  rw [Nat.add_mul,Nat.mul_assoc 4,Nat.mul_assoc 4 (2*p*L.length),
+    Nat.mul_right_comm q (deg G L x) L.length,Nat.mul_comm (deg G L x) L.length] at v
+  suffices z : q*(4*(L.length*deg G L x)) < q*(4*arcs G L + L.length) from Nat.lt_of_mul_lt_mul_left z
+  rw [Nat.mul_add q,Nat.mul_left_comm q 4,Nat.mul_left_comm q 4 (arcs G L)]
+  omega
+
 #print axioms three_density
 #print axioms offset_density
 #print axioms jump_shadow
@@ -768,4 +830,6 @@ end Lower
 #print axioms Prism.prism_graph
 #print axioms quarter_upper
 #print axioms Lower.quarter_lower
+#print axioms quarter_limit
+#print axioms jump_deficit
 end Erdos600

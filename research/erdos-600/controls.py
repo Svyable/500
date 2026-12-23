@@ -64,3 +64,21 @@ for r in range(2,30):
     for t in range(2,r+3):
         check(t <= r+2 and t-(r+2) <= 0,(r,t))
 print("Clone controls passed")
+
+from math import isqrt
+for n in range(57,10001):
+    t,h = divmod(n-3,6)
+    s = isqrt(3*t+5)+1
+    a,b = t+s,t-s
+    weights = [a]*3+[b]*3+[h+1,1,1]
+    tri = [(0,1,2),(3,4,5),(0,3,6),(1,4,7),(2,5,8)]
+    edges = [e for tr in tri for e in combinations(tr,2)]
+    m = sum(weights[i]*weights[j] for i,j in edges)
+    check(sum(weights)==n and min(weights)>0 and max(weights)==a,n)
+    check(4*m>=n*n and 6*a<=n+6*s and s*s<=n,n)
+    if n < 100 or n % 1000 == 0:
+        for i,j in edges:
+            pages = [k for k in range(9) if tuple(sorted((i,k))) in edges
+                     and tuple(sorted((j,k))) in edges]
+            check(len(pages)==1 and weights[pages[0]]<=a,n)
+print("Quarter witnesses passed through 10000")

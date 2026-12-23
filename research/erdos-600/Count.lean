@@ -73,7 +73,7 @@ def Realized (n r m : Nat) : Prop :=
 def Maximum (n r m : Nat) : Prop :=
   Realized n r m ∧ ∀ k, Realized n r k → k ≤ m
 
-private theorem clone_budget {V : Type} {L : List V} {G : V → V → Prop}
+theorem clone_budget {V : Type} {L : List V} {G : V → V → Prop}
     {r b : Nat} (hr : 2 ≤ r) (nd : L.Nodup) (all : ∀ x, x ∈ L)
     (irr : ∀ x, ¬ G x x) (sym : ∀ {x y}, G x y → G y x)
     (old : ∀ x y, G x y → Book G (r-1) x y)
