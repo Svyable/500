@@ -305,38 +305,8 @@ def coeffG2 : ℕ → ℝ
   | 26 => 14690167209/16032016
   | _ => 0
 
-/-- Coefficients of `(gPoly (-t))^2`, by power of `t`. -/
-def coeffG2Neg : ℕ → ℝ
-  | 0 => 5085297168611760409/2606328688803840000
-  | 1 => 359777200945789867/9113037373440000
-  | 2 => 101458185907960863253/200486822215680000
-  | 3 => 886726413182191/204374016000
-  | 4 => 7803393087865508213/286409746022400
-  | 5 => 27668351408562809753/216977080320000
-  | 6 => 35823751119656670607/81366405120000
-  | 7 => 43286840466932369/38944604160
-  | 8 => 23800271090629432909/11683381248000
-  | 9 => 345515019488298221/129153024000
-  | 10 => 1239481532029617487/505774080000
-  | 11 => 103355880817032037/69060992000
-  | 12 => 20770580283785369/34771968000
-  | 13 => 79550417683067337/359117158400
-  | 14 => 29052063110698967/263687424000
-  | 15 => -3984517840041/98658560
-  | 16 => -58423602468227/482944000
-  | 17 => -129048833799/4484480
-  | 18 => 77481670337933/1255654400
-  | 19 => 73085409/2002
-  | 20 => -37985775759/6036800
-  | 21 => 0
-  | 22 => 150658601481/15415400
-  | 23 => 0
-  | 24 => -1680964407/385385
-  | 25 => 0
-  | 26 => 14690167209/16032016
-  | _ => 0
-
 /-- Exact energy of the sextic test function. -/
+set_option maxHeartbeats 800000 in
 theorem energy_sexticF : energy sexticF = 231417857351469731/398239733219328000 := by
   have hIntNeg : IntervalIntegrable (fun t => (autoconv sexticF t) ^ 2)
       volume (-1) 0 :=
@@ -384,18 +354,20 @@ theorem energy_sexticF : energy sexticF = 231417857351469731/398239733219328000 
       rw [Set.uIcc_of_le (by norm_num)] at ht
       show (autoconv sexticF t) ^ 2 = (gPoly (-t)) ^ 2
       rw [autoconv_sexticF_nonpos ht]
-    rw [hcongr]
-    have hexp : (∫ t in (-1 : ℝ)..0, (gPoly (-t)) ^ 2)
-        = ∫ t in (-1 : ℝ)..0,
-            ∑ i ∈ Finset.range 27, coeffG2Neg i * t ^ i := by
+    have hsymm : (∫ t in (-1 : ℝ)..0, (gPoly (-t)) ^ 2)
+        = ∫ t in (0 : ℝ)..1, (gPoly t) ^ 2 := by
+      have h := intervalIntegral.integral_comp_neg
+        (a := (-1 : ℝ)) (b := (0 : ℝ)) (f := fun t => (gPoly t) ^ 2)
+      simpa using h
+    have hcongr' : (∫ t in (0 : ℝ)..1, (autoconv sexticF t) ^ 2)
+        = ∫ t in (0 : ℝ)..1, (gPoly t) ^ 2 := by
       apply intervalIntegral.integral_congr
-      intro t _
-      simp only [coeffG2Neg, Finset.sum_range_succ]
-      unfold gPoly
-      ring
-    rw [hexp, integral_sum_monomial]
-    simp only [coeffG2Neg, Finset.sum_range_succ]
-    norm_num
+      intro t ht
+      rw [Set.uIcc_of_le (by norm_num)] at ht
+      show (autoconv sexticF t) ^ 2 = (gPoly t) ^ 2
+      rw [autoconv_sexticF_nonneg ht]
+    rw [hcongr, hsymm, ← hcongr']
+    exact hpos
   rw [hsplit, hneg, hpos]
   norm_num
 
