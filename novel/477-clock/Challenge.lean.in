@@ -1,0 +1,4 @@
+import Target
+namespace Clock
+theorem obstruction : Bound := @HOLE@
+end Clock

@@ -1,0 +1,50 @@
+# A last reflection bound for one-edge growth
+
+[Clock.obstruction](Solution.lean) proves [Bound](Target.lean). Finish with
+a path of n edges plus k leaves at one arbitrary vertex, m = n+k.
+Let q be the number of edges at the last complement, or zero if none.
+Then
+
+    m(m+1) ≤ (6k+12)m + 2q².
+
+In particular the [rooted construction](../477-growth) cannot dispense
+with extra leaves while retaining its no-complement rule. It needs
+n ≤ 5k+11 even with the root freely chosen. For k=0 the last complement
+must satisfy 2q² ≥ m(m−11). A final complement can always be dropped
+when only the shape matters.
+
+## Proof
+
+The initial q-edge state needs only the weight sum q(q+1)/2 and ranks
+bounded by q. Each further step appends (0,t) at size t and replaces one
+edge by one of equal length, possibly itself. Thus even the no-move case
+is included. Tail ignores connectivity and allows repeated lengths at
+the start. Every genuine history after its last reflection qualifies.
+
+Charge an edge away from zero its larger rank. Edges touching zero are
+free. Initial charge is at most q². Each step increases charge by at most
+t, as the new spoke is free. Hence twice the final charge is at most
+m(m+1)+q². The weight sum is exactly m(m+1)/2.
+
+Twice the larger rank equals the endpoint sum plus the edge length.
+Sum on the path. Losing the two endpoint contributions costs at most
+2m, and making both edges at zero free costs at most 4m. Deleting the
+extra leaves from the vertex sum counted twice and from the weight sum
+costs at most 3km. Comparing gives the displayed bound. The formal
+statement directly quantifies over the final path ordering, leaf ranks
+and parent. It requires no translation from a tree recognition algorithm.
+
+## Sharp cutoff without reflection
+
+[paths.py](paths.py) exhausts orders up to the Lean cutoff. It stores
+the lower endpoint for each length in increasing order. Try every
+replacement and reject cycles. The number of zero endpoints cannot
+decrease, so more than two excludes a final path. Exactly the positive
+edge counts 1 through 6 succeed. This short finite part uses Python.
+With reflection every path grows by repeatedly making the new endpoint
+zero. [Control](Control.lean) checks a graceful 12-edge path excluded
+by the unreflected inequality.
+
+Run `bash novel/477-clock/check.sh` with Lean 4.36.0 and
+`python3 novel/477-clock/paths.py`. The statement comparison uses a
+generated challenge template. No unrestricted counterexample follows.
