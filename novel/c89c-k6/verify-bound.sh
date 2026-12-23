@@ -16,11 +16,16 @@ build_module BaseGraphs1
 wait "$pid"
 build_module BaseEval89c
 build_module Constant_89c
+build_module Mirror
+build_module ULabels
+build_module TwoLabelBound
 python3 - <<'PY'
 import re
 from pathlib import Path
-text = Path('Constant_89c.log').read_text()
-for name in ('finite_refined','c89c_le_exact','beats_arifuddin','refined_normalized'):
+text = ''.join(Path(n+'.log').read_text() for n in ('Constant_89c','Mirror','ULabels','TwoLabelBound'))
+for name in ('finite_refined','c89c_le_exact','beats_arifuddin','refined_normalized',
+             'mirrorDensity','tilted_symm','tilted_bound','genuine','family_improves',
+             'family_beats_arifuddin','twoLabel_improves','twoLabel_ramsey','twoLabel_finite'):
     m = re.search(r"'QuenchCerts\."+name+r"' depends on axioms: \[([^\]]*)\]",text)
     if not m or set(m[1].split(', ')) - {'propext','Classical.choice','Quot.sound'}:
         raise SystemExit('bad audit: '+name)
@@ -44,5 +49,5 @@ replay_modules() {
 }
 replay_modules "${prereqs[@]}" BaseGraphs0 BaseGraphs1 BaseGraphs2 &
 pid=$!
-replay_modules DeltaEval89c BaseGraphs3 BaseEval89c Constant_89c
+replay_modules DeltaEval89c BaseGraphs3 BaseEval89c Constant_89c Mirror ULabels TwoLabelBound
 wait "$pid"

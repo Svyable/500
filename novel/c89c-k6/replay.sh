@@ -7,6 +7,12 @@ sed '1s/568560975872/568560975873/' hist > corrupt
 if python3 verify_directions.py < corrupt > rejected 2>&1; then exit 1; fi
 grep -F 'ValueError: (Counter' rejected
 python3 faces.py
+g++ -std=c++17 -O3 curvature.cpp -o curvature
+./curvature > marks
+python3 curvature.py < marks
+sed "1s/3406068449280/0/" marks > undercount
+if python3 curvature.py < undercount > curvature.log 2>&1; then exit 1; fi
+grep -F "ValueError: insufficient curvature" curvature.log
 g++ -std=c++17 -O3 extensions.cpp -o extensions
 ./extensions
 sed 's/119 : 29/118 : 29/' extensions.cpp > wrong.cpp

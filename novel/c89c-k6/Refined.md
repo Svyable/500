@@ -16,8 +16,8 @@ No claim of a new construction, priority or exact value is intended.
 
 The twelve Lean modules adapt G. Du's [Apache-licensed proof](https://github.com/math-optimization-problems/c89c-ramsey-multiplicity-k6/tree/834b98b2b97ec83816a40ba15d0d753ff7e23a72/upper-bound-lean)
 based on Aditya Veer Parmar's split of Jacob's construction. See [NOTICE](NOTICE).
-We use the lower endpoint of the stationary interval already computed by
-verify.py, with numerator 43365011308756315294660538927963841758465082378509
+We use the upper endpoint of the stationary interval already computed by
+verify.py, with numerator 43365011308756315294660538927963841758465082378510
 and denominator 10⁵⁰. The proof does not require optimality of this choice.
 
 1. [GraphonDef](QuenchCerts/GraphonDef.lean) takes the minimum over actual
@@ -47,5 +47,5 @@ Use the workflow [c89c-directions.yml](../../.github/workflows/c89c-directions.y
 job ramsey-bound. With Lean 4.36.0 and Mathlib
 fc4f59e577feb1a4956671bc04ac18aaaf8cd842 on LEAN_PATH, run
 `bash verify-bound.sh` from this directory. It builds the modules, checks
-the four axiom reports, requires a one-unit mutation of a Walsh sum to fail
+the axiom reports, requires a one-unit mutation of a Walsh sum to fail
 and replays each module with leanchecker.
