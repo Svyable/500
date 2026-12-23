@@ -79,14 +79,21 @@ theorem smoothed_fibre_energy {α β : Type*} [Fintype α] [Fintype β]
       Q.card := by
     refine Finset.card_nbij' unswapQuad swapQuad ?_ ?_ ?_ ?_
     · intro p hp
-      simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_product,
-        Finset.mem_univ, true_and, Q, pairLoc, smoothLoc,
-        unswapQuad, quadDifference] at hp ⊢
+      have h := (Finset.mem_filter.mp (show p ∈
+        (((univ : Finset ((α×β)×(α×β))) ×ˢ univ).filter
+          (fun pq => pairLoc (smoothLoc a b) pq.1 = pairLoc (smoothLoc a b) pq.2)) from hp)).2
+      change unswapQuad p ∈ Q
+      apply Finset.mem_filter.mpr
+      refine ⟨Finset.mem_univ _,?_⟩
+      dsimp only [pairLoc, smoothLoc, unswapQuad, quadDifference] at h ⊢
       omega
     · intro p hp
-      simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_product,
-        Finset.mem_univ, and_self, true_and, Q, pairLoc, smoothLoc,
-        swapQuad, quadDifference] at hp ⊢
+      have h := (Finset.mem_filter.mp (show p ∈ Q from hp)).2
+      change swapQuad p ∈ (((univ : Finset ((α×β)×(α×β))) ×ˢ univ).filter
+        (fun pq => pairLoc (smoothLoc a b) pq.1 = pairLoc (smoothLoc a b) pq.2))
+      apply Finset.mem_filter.mpr
+      refine ⟨Finset.mem_product.mpr ⟨Finset.mem_univ _,Finset.mem_univ _⟩,?_⟩
+      dsimp only [pairLoc, smoothLoc, swapQuad, quadDifference] at h ⊢
       omega
     · intro p _
       obtain ⟨⟨⟨a₁,b₁⟩,⟨a₂,b₂⟩⟩,⟨⟨a₃,b₃⟩,⟨a₄,b₄⟩⟩⟩ := p
