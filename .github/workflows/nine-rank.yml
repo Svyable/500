@@ -1,0 +1,167 @@
+name: Nine-pile rank coverage
+on:
+  push:
+    branches: [research/coin-nine-rank-coverage]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Generate finite packet assignments (untrusted)
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          cp NineRankComplete.lean /tmp/expected-aggregator.lean
+          cd rank-certificates
+          g++ -O3 -std=c++17 assign_rank_from_templates.cpp -o assign_rank
+          ./assign_rank
+          python3 gen_rank_groups.py ..
+          python3 gen_numeric.py ..
+          cmp ../NineRankComplete.lean /tmp/expected-aggregator.lean
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rank-generated-source
+          path: |
+            NineRankGroup*.lean
+            NineNumericData.lean
+          if-no-files-found: error
+      - name: Pinned Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile and independently replay soundness core
+        run: |
+          set -euo pipefail
+          lake exe cache get Mathlib.Tactic Mathlib.Data.Fintype.Powerset Mathlib.Data.Fin.Tuple.Sort Mathlib.Data.List.Permutation $(awk '/^public import Mathlib/ {print $3}' Development.lean NineDual.lean)
+          lake env bash -c '
+            set -euo pipefail
+            export LEAN_PATH="$LEAN_PATH:$PWD"
+            for m in Development TwoSided NineWitness NineDual NineRank NineThreshold NineNumeric NineSorting NineRankCoverageCore; do
+              lean -j2 -DwarningAsError=true -o "$m.olean" "$m.lean"
+              leanchecker "$m"
+            done
+            printf "import NineNumeric\nopen NinePiles\nexample : goodRank [(340,1)] := by decide\n" > NegativeRank.lean
+            if lean -DwarningAsError=true NegativeRank.lean; then exit 1; fi
+          '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rank-core
+          path: |
+            *.olean
+            *.olean.private
+            *.olean.server
+            *.ir
+            *.ir.sig
+          if-no-files-found: error
+  shard:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        group: ["00","01","02","03","04","05","06","07","08","09","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28","29","30","31","32","33","34","35"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: rank-generated-source
+      - uses: actions/download-artifact@v4
+        with:
+          name: rank-core
+      - name: Pinned Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check all fourteen prefix shards for this group
+        env:
+          GROUP: ${{ matrix.group }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          lake exe cache get Mathlib.Tactic Mathlib.Data.Fintype.Powerset Mathlib.Data.Fin.Tuple.Sort Mathlib.Data.List.Permutation $(awk '/^public import Mathlib/ {print $3}' Development.lean NineDual.lean)
+          lake env bash -c '
+            set -euo pipefail
+            export LEAN_PATH="$LEAN_PATH:$PWD"
+            m=NineRankGroup$GROUP
+            lean -j2 -DwarningAsError=true -o "$m.olean" "$m.lean" | tee "$m.log"
+            leanchecker "$m"
+            test "$(grep -Ec "depends on axioms: \[propext, Classical.choice, Quot.sound\]" "$m.log")" = 2
+          '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rank-compiled-${{ matrix.group }}
+          path: NineRankGroup${{ matrix.group }}.*
+          if-no-files-found: error
+  assemble:
+    needs: shard
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: rank-core
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: rank-compiled-*
+          merge-multiple: true
+      - name: Pinned Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Assemble the rank coverage theorem and exact B>=19
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          lake exe cache get Mathlib.Tactic Mathlib.Data.Fintype.Powerset Mathlib.Data.Fin.Tuple.Sort Mathlib.Data.List.Permutation $(awk '/^public import Mathlib/ {print $3}' Development.lean NineDual.lean)
+          lake env bash -c '
+            set -euo pipefail
+            export LEAN_PATH="$LEAN_PATH:$PWD"
+            lean -j2 -DwarningAsError=true -o NineRankComplete.olean NineRankComplete.lean | tee NineRankComplete.log
+            leanchecker NineRankComplete
+            test "$(grep -Ec "depends on axioms: \[propext, Classical.choice, Quot.sound\]" NineRankComplete.log)" = 3
+          '
+  numeric:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: rank-core
+      - uses: actions/download-artifact@v4
+        with:
+          name: rank-generated-source
+      - name: Pinned Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Replay all rank and weak numerical implications
+        run: |
+          set -euo pipefail
+          lake exe cache get Mathlib.Tactic Mathlib.Data.Fintype.Powerset Mathlib.Data.Fin.Tuple.Sort Mathlib.Data.List.Permutation $(awk '/^public import Mathlib/ {print $3}' Development.lean NineDual.lean)
+          lake env bash -c '
+            set -euo pipefail
+            export LEAN_PATH="$LEAN_PATH:$PWD"
+            lean -j2 -DwarningAsError=true -o NineNumericData.olean NineNumericData.lean
+            leanchecker NineNumericData
+          '
