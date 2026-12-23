@@ -41,6 +41,26 @@ Seek the short *mathematical explanation*, not artificially short source code. T
 
 **Example (#460):** a rejected centre can force proper reciprocal mass when only finitely many exceptional primes occur in a prefix. The upper jaw bounds rough mass using the prime factors of the shifted rough offsets. The next neck is a weighted lower or upper budget valid at the *same endpoint*, across all necessary scales. A recurring CRT block is not a pointwise lower bound. The result remains open until that uniform seam is proved.
 
+## Named moves: two wallets, private ink, mirror cut, book fold
+
+These names are retrieval cues from the Svyable Math Dream vocabulary, not proof status. A move earns its name only when its exact hypotheses, transformation, and Lean declaration are pinned; resemblance to a past success is a search heuristic, never a lemma. The clone inherits the proof plan, never the proof status.
+
+### Two wallets, one decoder
+
+Two competing resources (the wallets) pay for the same objects, and a single injective decoder reads the combined payment back without collision. Formally: exhibit two budgets or encodings of each object and one decoder `decode` with a proved left-inverse or injectivity on the exact domain claimed, so distinct objects cannot spend the same combined receipt. The five-colour collapse is the exemplar shape: two resource constraints that each look lossy jointly determine the object once the decoder is proved injective. Falsifier: two distinct objects with identical combined receipts, or a decoder that works only on the sampled family. Lean obligation: state both wallets, the decoder, and injectivity/left-inverse as declarations; counting from the wallets alone, without the decoder theorem, is not this move.
+
+### Private ink
+
+Exceptional objects pay for their own removal out of a limited, explicitly bounded resource (the ink), instead of being charged to the main budget. Formally: name the exceptional set, the resource, and a proved bound showing total ink spent on all exceptions stays within the resource, uniformly over the claimed family. Falsifier: an exceptional family whose removal cost grows past the ink supply, or ink quietly replenished from the main budget. Lean obligation: the exceptional set, the per-object cost, and the uniform total bound as declarations; a per-case payment with no uniform cap is bookkeeping, not private ink.
+
+### Mirror cut
+
+Negate, flip the symmetry, and test the boundary: apply the involution or sign/order reversal to the whole statement, transport the witness under it, and check the equality and degenerate cases where the mirror fixes points. This sharpens "Mirror, flip, meet" (move 3) into a cut: the mirrored statement must either prove the original, refute it by a transported counterexample, or expose the exact seam where the two sides disagree. Falsifier: a fixed point of the involution where transport fails, or a boundary case the mirror maps outside the domain. Lean obligation: prove the involution and the transport lemma before counting one side for both; a picture that looks symmetric is not a mirror cut.
+
+### Book fold
+
+Fold a sprawling certificate down to an invariant plus its equality case, retaining the original certificate as a negative control. Formally: name the invariant the certificate was secretly computing, prove the certificate's verdict equals the invariant's verdict on the exact domain, and characterize equality/attainment separately. The unfolded certificate stays in the repo as the falsifier harness: mutate the invariant and require the certificate to catch it. Falsifier: an input where invariant and certificate disagree, or an equality case the invariant cannot see. Lean obligation: the invariant, the agreement theorem, and the equality-case classification as declarations; deleting the certificate after folding destroys the control and is not a book fold.
+
 ## The impossible algorithm
 
 What could you compute if you had a counterexample? Try to build the algorithm and break the reduction at the same time. The model for this question is the [divisor Tate preprint, §§1.3 and 2.2](https://github.com/openai/math/blob/main/preprints/The-Tate-conjecture-for-divisors-in-positive-characteristic-December-19-2026/paper.pdf). Its exchange obstruction concerns a specific class of linear operators with a specified rank error. A new problem needs its own reduction.
