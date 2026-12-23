@@ -581,7 +581,7 @@ private theorem cover {p : V → Prop} (L T : List V) (nd : L.Nodup)
       omega
     simpa [cnt,List.countP_cons,h] using a
 
-private def pg (G : V → V → Prop) (L : List V) (x y : V) := cnt L (Page G x y)
+def pg (G : V → V → Prop) (L : List V) (x y : V) := cnt L (Page G x y)
 private def slack (G : V → V → Prop) (L : List V) (x y : V) :=
   cnt L (fun z => ¬ G x z ∧ ¬ G y z)
 
@@ -605,7 +605,7 @@ private theorem triangle (G : V → V → Prop) (L : List V) (x y z : V) :
     by_cases a : G x t <;> by_cases b : G y t <;> by_cases c : G z t <;>
       simp [a,b,c] at ih ⊢ <;> omega
 
-private def mass (G : V → V → Prop) (L : List V) (f : V → V → Nat) :=
+def mass (G : V → V → Prop) (L : List V) (f : V → V → Nat) :=
   total L (fun x => total L (fun y => if G x y then f x y else 0))
 
 private theorem add (G : V → V → Prop) (L : List V) (f g : V → V → Nat) :
@@ -764,10 +764,106 @@ theorem quarter_lower {n b m : Nat} (hn : 0 < n) (gr : Realized n (b+1) m)
   rw [Nat.mul_assoc 6]
   omega
 
+private theorem triangle_exact (G : V → V → Prop) (L : List V) :
+    cube L (wt G (fun _ _ => L.length)) ≤
+      3*cube L (wt G (slack G L)) + 3*cube L (wt G (pg G L)) := by
+  let w := wt G (slack G L)
+  let v := wt G (pg G L)
+  let f := fun x y z => w x y z + w y z x + w z x y + v x y z + v y z x + v z x y
+  have t : cube L (wt G (fun _ _ => L.length)) ≤ cube L f := by
+    apply monoTotal
+    intro x
+    apply monoTotal
+    intro y
+    apply monoTotal
+    intro z
+    unfold wt
+    split
+    · rename_i h
+      obtain ⟨a,c,d⟩ := h
+      have := triangle G L x y z
+      simp only [f,w,v,wt,a,c,d,and_self,if_true]
+      omega
+    exact Nat.zero_le _
+  have rot (g : V → V → V → Nat) :
+      cube L (fun x y z => g z x y) = cube L g :=
+    Eq.trans (rotate L (fun x y z => g y z x)) (rotate L g)
+  have sum (g k : V → V → V → Nat) :
+      cube L (fun x y z => g x y z + k x y z) = cube L g + cube L k := by
+    simp only [cube,plus]
+  unfold f at t
+  rw [sum,sum,sum,sum,sum,rot w,rotate L w,rot v,rotate L v] at t
+  change _ ≤ 3*cube L w + 3*cube L v
+  omega
+
+
+/-- Oriented triangle incidences lost to edges below the book cap. -/
+def loss (G : V → V → Prop) (L : List V) (b : Nat) :=
+  mass G L (fun x y => (b - pg G L x y)*pg G L x y)
+
+theorem retained {L : List V} {b : Nat} (sym : ∀ {x y}, G x y → G y x)
+    (nd : L.Nodup) (hn : 0 < L.length) (den : L.length*L.length ≤ 2*arcs G L)
+    (old : ∀ x y, G x y → Book G b x y) :
+    L.length*mass G L (pg G L) + 3*loss G L b ≤ 6*b*mass G L (pg G L) := by
+  have cap (x y : V) (e : G x y) : pg G L x y ≤ b := by
+    obtain ⟨_,T,h,c⟩ := old x y e
+    exact Nat.le_trans (cover L T nd (fun z _ => c z)) h
+  have t := triangle_exact G L
+  rw [weight_eq (G := G) L sym,weight_eq (G := G) L sym,weight_eq (G := G) L sym,factor] at t
+  have h := bound (G := G) (f := fun x y => slack G L x y * pg G L x y)
+    (g := fun x y => b * slack G L x y) L
+    (fun x y e => by dsimp only; rw [Nat.mul_comm]; exact Nat.mul_le_mul_right _ (cap x y e))
+  rw [factor] at h
+  have lim := Nat.mul_le_mul_left b (budget (G := G) L sym den hn)
+  have extra := bound (G := G)
+    (f := fun x y => pg G L x y * pg G L x y + (b - pg G L x y)*pg G L x y)
+    (g := fun x y => b * pg G L x y) L (by
+      intro x y e
+      dsimp only
+      rw [← Nat.add_mul,Nat.add_sub_of_le (cap x y e)])
+  rw [add,factor] at extra
+  unfold loss
+  rw [Nat.mul_assoc 6]
+  omega
+
+private theorem part_le {f : V → Nat} {x : V} {l : List V} (h : x ∈ l) : f x ≤ total l f := by
+  induction l with
+  | nil => contradiction
+  | cons y l ih =>
+    change f x ≤ f y + total l f
+    rcases List.mem_cons.mp h with rfl | a
+    · omega
+    have := ih a
+    omega
+
+theorem uniform_pages {L : List V} {b : Nat} (sym : ∀ {x y}, G x y → G y x)
+    (nd : L.Nodup) (all : ∀ x, x ∈ L) (hn : 0 < L.length)
+    (den : L.length*L.length ≤ 2*arcs G L) (eq : L.length = 6*b)
+    (old : ∀ x y, G x y → Book G b x y) (x y : V) (e : G x y) :
+    pg G L x y = b := by
+  have t := retained (G := G) sym nd hn den old
+  rw [eq] at t
+  have z : loss G L b = 0 := by omega
+  let f := fun i j => if G i j then (b-pg G L i j)*pg G L i j else 0
+  have k := Nat.le_trans (part_le (f := f x) (all y))
+    (part_le (f := fun i => total L (f i)) (all x))
+  change f x y ≤ mass G L (fun i j => (b-pg G L i j)*pg G L i j) at k
+  change f x y ≤ loss G L b at k
+  rw [z] at k
+  unfold f at k
+  rw [if_pos e] at k
+  obtain ⟨⟨w,hw⟩,T,h,c⟩ := old x y e
+  have cap : pg G L x y ≤ b := Nat.le_trans (cover L T nd (fun i _ => c i)) h
+  have pos : pg G L x y ≠ 0 := by
+    intro he
+    have no := List.countP_eq_zero.mp (show L.countP (fun t => decide (Page G x y t)) = 0 from he)
+    simpa [hw] using no w (all w)
+  rcases Nat.mul_eq_zero.mp (Nat.eq_zero_of_le_zero k) with a | a <;> omega
+
 end
 end Lower
 
-private theorem least {p q n a : Nat} (ha : 2 ≤ a) (dense : 2*p*n*n ≤ q*A a n) :
+theorem least {p q n a : Nat} (ha : 2 ≤ a) (dense : 2*p*n*n ≤ q*A a n) :
     ∃ r, LeastLevel p q n r := by
   induction a using Nat.strongRecOn with
   | ind a ih =>

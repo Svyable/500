@@ -16,7 +16,7 @@ done
 python3 - <<'PY'
 import re, pathlib
 log = pathlib.Path('audit').read_text()
-for name in 'simultaneous clone_books window unbounded_gaps clone_count recurrence tensor_step graph_gaps gap_or_density gap_of_sparse inverse_step degree_step two_step_density even_density jump_recovery three_density offset_density jump_shadow pair_growth heavy_edge half_cost Prism.prism_graph quarter_upper Lower.quarter_lower quarter_limit jump_deficit small_exact Grid.grid'.split():
+for name in 'simultaneous clone_books window unbounded_gaps clone_count recurrence tensor_step graph_gaps gap_or_density gap_of_sparse inverse_step degree_step two_step_density even_density jump_recovery three_density offset_density jump_shadow pair_growth heavy_edge half_cost Prism.prism_graph quarter_upper Lower.quarter_lower quarter_limit jump_deficit small_exact Grid.grid Lower.retained Lower.uniform_pages'.split():
     match = re.search(r"'Erdos600\." + name + r"' depends on axioms: \[([^\]]*)\]", log)
     if not match or set(match[1].split(', ')) - {'propext', 'Quot.sound', 'Classical.choice'}:
         raise SystemExit('Missing or unexpected dependencies for ' + name)

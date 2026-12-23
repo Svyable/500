@@ -180,8 +180,7 @@ private theorem degree_shift (r : I) (k : Nat) (i : I) :
     | nil => simp [degree]
     | cons j l ih =>
       simp only [degree,List.map_cons,List.sum_cons,Nat.add_mul] at ih ⊢
-      by_cases a : adj i j = true <;> simp only [a,weights,if_true,if_false,
-        Nat.one_mul,Nat.zero_mul] at ih ⊢ <;> omega
+      by_cases a : adj i j = true <;> simp [a,weights] at ih ⊢ <;> omega
   rw [aux,(by decide : ∀ j : I, degree (fun _ => 1) j labels = 6) i]
 
 private theorem score_shift (r : I) (k : Nat) :
@@ -196,7 +195,7 @@ private theorem score_shift (r : I) (k : Nat) :
     | nil => simp [amount]
     | cons i l ih =>
       simp only [List.map_cons,List.sum_cons,List.length_cons,amount] at ih ⊢
-      rw [degree_shift,ih,weights r k i]
+      rw [degree_shift,ih,show weights r k i = k + base r i from rfl]
       simp only [Nat.add_mul,Nat.mul_add,Nat.one_mul,Nat.mul_comm (base r i) (6*k),
         Nat.mul_comm k (6*k)]
       omega
@@ -230,4 +229,7 @@ theorem grid (r : I) (k : Nat) :
 end
 end Erdos600.Grid
 
+
 #print axioms Erdos600.Grid.grid
+#print axioms Erdos600.Lower.retained
+#print axioms Erdos600.Lower.uniform_pages
