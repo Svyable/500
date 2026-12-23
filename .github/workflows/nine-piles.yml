@@ -25,14 +25,14 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
           lean --version
-          lake exe cache get Mathlib/Tactic.lean Mathlib/Data/Fintype/Powerset.lean $(awk '/^public import Mathlib/ {print $3}' Development.lean NineDual.lean)
+          lake exe cache get Mathlib.Tactic Mathlib.Data.Fintype.Powerset $(awk '/^public import Mathlib/ {print $3}' Development.lean NineDual.lean)
       - name: Kernel compilation and replay
         run: |
           set -euo pipefail
           lake env bash -c '
           set -euo pipefail
           export LEAN_PATH="$LEAN_PATH:$PWD"
-          for mod in Development TwoSided NineWitness NineDual NineRank NineThreshold; do
+          for mod in Development TwoSided NineWitness NineDual NineRank NineThreshold NineArea; do
             lean -j2 -DwarningAsError=true -o "$mod.olean" "$mod.lean" | tee "$mod.log"
             leanchecker "$mod"
           done
@@ -47,5 +47,8 @@ jobs:
           done
           for name in rankChain_cap rankRatio; do
             grep -Fx "'\''NinePiles.$name'\'' depends on axioms: [propext, Classical.choice, Quot.sound]" NineRank.log
+          done
+          for name in three_chain long_area_ratio exact37 exact_from333; do
+            grep -Fx "'\''NinePiles.$name'\'' depends on axioms: [propext, Classical.choice, Quot.sound]" NineArea.log
           done
           '
