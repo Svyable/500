@@ -68,3 +68,37 @@ def ratio_hits(base):
 if (1,2,4,2,1) not in ratio_hits(2) or ratio_hits(6):
     raise RuntimeError("carry mutation failed")
 print("PASS rational ratio control, base 2 creates 2*1+4=3*2, base 6 avoids it")
+
+# The third label must be exactly the negative sum of the first two.
+# The determinant checks incidence independently of the algebraic formula.
+def cubic_area(a, b, c):
+    return (b-a)*(c**3-a**3) - (c-a)*(b**3-a**3)
+
+for m in range(1, 7):
+    for H in (0, 1, 37, 10**9):
+        B = 2*m*H + 1
+        X = list(range(B, B+2*m)) + [-2*B-m-k for k in range(2*m)]
+        triples = set()
+        for i in range(m):
+            for j in range(m):
+                a, b, c = X[i], X[m+j], X[2*m+i+j]
+                if cubic_area(a, b, c) or a-c <= H*(b-a):
+                    raise RuntimeError("lost cubic incidence or strict gap")
+                if not cubic_area(a, b, c-1):
+                    raise RuntimeError("shifted third label passed")
+                triples.add(frozenset((a, b, c)))
+        if len(triples) != m*m:
+            raise RuntimeError("duplicate triple")
+        if any(cubic_area(a,b,c) == cubic_area(a,b,d) == 0
+               for a,b,c,d in combinations(X, 4)):
+            raise RuntimeError("four collinear cubic points")
+print("PASS cubic count, strict gaps, four-point exclusion and shifted-label mutation")
+
+# Four collinear points, sample all four, request all four. No free
+# triples. A non-strict test would accept an impossible sample.
+from math import comb
+cost = comb(0, 0) + 0 * comb(1, 1)
+budget = comb(4, 4) * (4+1-4)
+if cost != budget:
+    raise RuntimeError("sample boundary case no longer tests equality")
+print("PASS equality counterexample to non-strict sampling criterion")

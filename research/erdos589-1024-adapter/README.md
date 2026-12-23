@@ -165,3 +165,60 @@ The carry control uses the three unit vectors in dimension three.
 Encoding them in base two creates the spurious relation 2·1+4 = 3·2.
 Base six eliminates it. The transfer and sphere arguments use classical
 ideas. No priority claim is made.
+
+## A growing alphabet with quadratic triple count
+
+Write α(S) for the largest size of a general-position subset of S. Fix
+an integer H ≥ 0. A long triple has the form {a,b,c} with three distinct
+points and c = a + t(b−a) for t < −H. Thus one gap is more than H times
+the other. Each unordered triple counts once.
+
+**Cubic product.** Given any finite planar S with no four on a line,
+`cubic_product` produces T with no four on a line and
+
+* |T| = 4m|S| and at least m²|S| long triples,
+* 2m α(S) ≤ α(T) ≤ 4m α(S).
+
+Take B = 2mH+1. The 4m labels are B+i and −2B−m−i for 0 ≤ i < 2m.
+Use the points (x,x³) at these labels. For 0 ≤ i,j < m take
+x = B+i, y = B+m+j and z = −x−y. The three labels are in disjoint
+blocks and recover i,j. The secant of x,y meets the cubic again at z
+because the cubic equation for the intersection has no quadratic term.
+The gap x−z exceeds H(y−x). No secant contains four distinct points.
+
+Form the Cartesian product with S, then project by the linear map
+from `project`, which reflects all affine incidences on these points.
+On a line, a varying coordinate is injective. Thus either the cubic
+or the seed rules out four points. Counting by cubic label proves
+the upper bound. For the lower bound, use only the 2m positive labels
+and a general-position subset of S. Three distinct positive labels
+cannot sum to zero. This identifies the loss in trying to iterate the
+construction. At most a factor of two in independent-set density can
+be saved per application, however large m and H are.
+
+**All sizes.** For each ε > 0, `dense_long_triples` gives C > 0 such
+that for every sufficiently large n and every H the same n-point
+configuration has no four on a line, α < εn and ≥ n²/C long triples.
+Choose a 2d-point density Hales–Jewett seed at density ε/4. Put
+m = ⌊n/(8d)⌋+1 and retain the entire product on d of the seed points.
+Pad to n within the full product. The retained part alone gives
+m²d ≥ n²/(64d) witnesses. The dependence of d on ε precludes
+deducing a fixed power saving from this argument.
+
+## A sufficient count for an upper bound on g
+
+For N ambient planar points let Q count collinear four-sets and I_t
+count general-position t-sets. For t > 0 and n ≤ l ≤ N,
+`sample_upper` proves g(n) < t if
+
+    Q binom(N−4,l−4) + I_t binom(N−t,l−t) < binom(N,l) (l+1−n).
+
+Subtractions in this formula are natural-number subtractions. When
+l < k the corresponding term with k = 4 or k = t is a safe overcount.
+Sum the cost over all l-point samples, charging one deletion per
+contained forbidden set. Some sample costs at most l−n. Hitting
+each forbidden set leaves at least n points, and thinning preserves
+both exclusions. Equality fails for four collinear points with
+n = l = 4 and t = 3. The remaining task for this route is to bound
+I_t and Q simultaneously at an improving scale. A global count of
+triples does not supply that estimate. No priority claim is made.
