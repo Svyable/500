@@ -83,7 +83,8 @@ theorem replace_corner {j t q : ℕ} (ht : 2*t ≤ j) (hj : 0 < j)
     have hval (p : Cell t) : stair D (f p) = value (D-j+t) 0 0 p := by
       unfold stair
       rw [hf]
-      simp [emb,value,extra,Nat.cast_sub htj] <;> ring
+      simp [emb,value,extra,Nat.cast_sub htj]
+      ring
     simp_rw [hval]
     simpa using mass_value (D-j+t) (Nat.zero_le t) (by decide : 0 ≤ 0*0)
   obtain ⟨hx,mx,cx⟩ := stair_game hd
