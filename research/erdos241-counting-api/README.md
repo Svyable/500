@@ -103,11 +103,29 @@ Theorem 12 is not claimed.
 | `lemma8_discretization` | `\|Ĥ\| ≤ \|Ĝ\| ≤ (N+v)\|p̃(π\|r\|)\| + C\|r\|`, with `4∣v` and Lipschitz/bound hypotheses on `p` |
 | `parseval_M2`, `parseval_zero`, `wraparound_fails_of_M_le_two_mul_N` | negative controls |
 
+## Green smoothing assembly (19)–(24) (`GreenSmoothing.lean`)
+
+Label: **THEOREM (classical assembly steps)** + **conditional
+interface**. Theorem 12 is not claimed.
+
+| Theorem | Statement |
+|---|---|
+| `greenH_eq_one_of_mem` | plateau `H z = 1` for `v/2 ≤ z.val ≤ N+v/2`; shifted `H(x+v/4)=1` for `v/4 ≤ x ≤ N+v/4` |
+| `eq19` | polarised Parseval rearranged (19) |
+| `norm_fhat_shift` | shifting `H` by `v/4` is a unit phase; Lemma 8 applies verbatim |
+| `tail_assembly` | pointwise `K/r²` bounds sum to `≤ K/X` over `X<r≤Y` |
+| `energy_of_assembly` | conditional (24) ⇒ `γN⁴(1-δ)⁴ ≤ 2Σ_{r≤X}|f̂(r)|⁴` |
+
+Checker: `python3 -O check_smoothing.py` (exact plateau;
+left-edge falsifier `H(11)≈0.428≠1` at `N=20,v=40`, so Green's
+`v/N` error is real and the plateau range is load-bearing).
+
 ## Exact wall
 
 `GreenAssemblyInput c` (= `GreenWhiteInput c`) from `μ₂² ≥ c`:
-smoothing assembly (19)–(24) from Parseval + Lemma 8 + Lemma 9/10
-into Theorem 6/12, then parameter assembly consuming Lemma 16 and
+quantitative inputs to `energy_of_assembly` (plateau error δ,
+`r=0` term (21), tail/low-frequency comparison via Lemma 8 +
+Lemma 9/10 with `|f̂(r)|≤N`), then parameter assembly consuming Lemma 16 and
 `γ(p) > 1/7` (`c = 4/7`; White `c = 0.574636066`). Parseval, the
 4th-moment identity, no-wraparound energy, and Lemma 8 are proved
 (`GreenParsevalLemma8.lean`). Theorem 12 remains a stated hypothesis,
@@ -126,6 +144,8 @@ lake env lean -DwarningAsError=true GreenLemma16.lean
 lake env lean -DwarningAsError=true GreenGamma.lean
 lake env lean -DwarningAsError=true GreenFourierCore.lean
 lake env lean -DwarningAsError=true GreenParsevalLemma8.lean
+lake env lean -DwarningAsError=true GreenSmoothing.lean
+python3 -O check_smoothing.py
 python3 -O check_fourier_core.py
 python3 -O check_gamma.py
 python3 -O check_green_lemma16.py
