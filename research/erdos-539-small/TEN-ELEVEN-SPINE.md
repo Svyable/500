@@ -42,3 +42,7 @@ The explicit upper witness {2,4,6,9,12,18,27,36,54,81,162} has nine
 cofactors and is Lean-checked. Thus this stage gives 8<=h(11)<=9,
 and an exact finite verification target. There is no bounded-prime or
 bounded-magnitude premise, and no historical priority claim.
+
+**Follow-up:** the conditional graph boundary of this module is discharged
+by the separately checked ElevenComplete module. See ELEVEN-BOOK.md for
+the exact eleven-point result and complete finite certificate.
