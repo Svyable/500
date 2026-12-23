@@ -25,7 +25,7 @@ jobs:
           lake env bash -c '
             set -euo pipefail
             export LEAN_PATH="$LEAN_PATH:$PWD"
-            for m in Development Defect Insert Growth Corner; do
+            for m in Development Defect Insert Growth Corner Replace Cubic; do
               lean -j2 -DwarningAsError=true -o "$m.olean" "$m.lean" | tee "$m.log"
               leanchecker "$m"
             done
@@ -33,4 +33,7 @@ jobs:
             test "$(grep -Ec "depends on axioms: \[propext, Classical.choice, Quot.sound\]" Insert.log)" = 3
             test "$(grep -Ec "depends on axioms: \[propext, Classical.choice, Quot.sound\]" Growth.log)" = 1
             test "$(grep -Ec "depends on axioms: \[propext, Classical.choice, Quot.sound\]" Corner.log)" = 1
+            for mod in Replace Cubic; do
+              test "$(grep -Ec "depends on axioms: \[propext, Classical.choice, Quot.sound\]" "$mod.log")" = 1
+            done
           '
