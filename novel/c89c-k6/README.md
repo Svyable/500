@@ -1,3 +1,5 @@
+See [EdgeMeans.md](EdgeMeans.md) for the joint comparison with 256 probabilities and arbitrary u-dependent phases.
+
 See [Refined.md](Refined.md) for the later end-to-end bound and [UPhase.md](UPhase.md) for the separate phase comparison.
 
 # C89c · Optimizing the sign-split family for monochromatic K₆

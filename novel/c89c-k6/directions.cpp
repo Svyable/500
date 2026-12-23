@@ -55,7 +55,7 @@ std::map<Tuple, int> representatives() {
 int main() {
     static Count hist[2][65536]{}; // blue, red
     Count tuples = 0;
-    std::map<int,Count> cycles[2];
+    std::map<int,Count> cycles[2], groups[2];
     std::array<Count,10> raw[2]{};
     for (auto [w, mult] : representatives()) {
         Edge same[15], diff[15];
@@ -99,12 +99,14 @@ int main() {
         // be compensated by a linear correction to the split bits.
         for (int m = 0; m < (1 << 20); ++m) {
             const Tuple v{0,m&15,(m>>4)&15,(m>>8)&15,(m>>12)&15,m>>16};
-            int weight[15], mask[15], sign[15], soft = 0, colors = 3;
+            int layer[15], code[15], weight[15], mask[15], sign[15], soft = 0, colors = 3;
             for (int j = 0; j < s; ++j) {
                 auto [a,b] = same[j];
                 int d = v[a] ^ v[b], z = phase(v[a], d);
                 if (z < 0) colors &= 1 << Q(d);
                 else {
+                    layer[soft] = w[a];
+                    code[soft] = 16*std::min(v[a],v[b])+std::max(v[a],v[b]);
                     mask[soft] = (1 << a) | (1 << b);
                     weight[soft] = d==1?1:d==3?16:d==6?256:4096; sign[soft++] = z;
                 }
@@ -143,14 +145,48 @@ int main() {
                 continue;
             }
             for (int bits = 0; bits < 64; bits += 2) {
-                int k = 0, hit=0;
-                for (int j = 0; j < soft; ++j)
-                    if(sign[j] ^ parity(bits & mask[j])) {k+=weight[j]; ++hit;}
+                int k = 0, hit=0, first=-1;
+                int freq[8]{}, ids[8]{};
+                bool mixed=false, parallel=true, adjacent=false;
+                for (int j = 0; j < soft; ++j) {
+                    if (!(sign[j] ^ parity(bits & mask[j]))) continue;
+                    k+=weight[j]; ++hit;
+                    int wj=layer[j], a=code[j]/16, b=code[j]%16;
+                    if (first<0) first=weight[j];
+                    if (weight[j]!=first) parallel=false;
+                    if (freq[wj] && ids[wj]!=code[j]) {
+                        mixed=true;
+                        int c=ids[wj]/16, d=ids[wj]%16;
+                        adjacent |= (a==c || a==d || b==c || b==d);
+                    }
+                    ids[wj]=code[j];
+                    ++freq[wj];
+                }
+                if (!hit) { if (colors&2) hist[1][0]+=scale; continue; }
+                std::sort(freq,freq+8);
+                int pattern=0;
+                for (int n:freq) if (n) pattern=10*pattern+n;
+                if (freq[6] && (!parallel || mixed))
+                    throw std::logic_error("cross-layer geometry");
+                if (colors&2) {
+                    if (pattern==2 && !adjacent) throw std::logic_error("red wedge");
+                    groups[1][pattern]+=scale;
+                }
+                if ((colors&1) && hit==soft) groups[0][mixed?-pattern:pattern]+=scale;
                 if (colors & 2) hist[1][k] += scale;
                 if ((colors & 1) && hit == soft) hist[0][k] += scale;
             }
         }
     }
+    // Sorted nonempty layer sizes. Negative blue keys mark distinct
+    // fractional edges inside one layer.
+    if (groups[1]!=std::map<int,Count>{{1,321878753280},{2,60445163520},
+        {3,11560550400},{4,165150720},{11,13377208320},{111,165150720}} ||
+        groups[0]!=std::map<int,Count>{{1,321336115200},{2,41964011520},
+        {3,1604321280},{4,1246494720},{5,786432},{6,86507520},{8,1966080},
+        {9,1310720},{-2,2312110080},{-3,660602880},{-4,78643200},{-5,23592960},
+        {11,13872660480},{12,1981808640},{13,55050240},{14,41287680},
+        {22,82575360},{111,165150720}}) throw std::logic_error("edge groups");
     if (cycles[0]!=std::map<int,Count>{{2222,9625927680},{112222,1038090240},
         {22233,1384120320},{222244,62914560},{333333,41943040}} ||
         cycles[1]!=std::map<int,Count>{{2222,13872660480}})

@@ -12,10 +12,14 @@ g++ -std=c++17 -O3 extensions.cpp -o extensions
 sed 's/119 : 29/118 : 29/' extensions.cpp > wrong.cpp
 g++ -std=c++17 -O3 wrong.cpp -o wrong
 ulimit -c 0
+sed "s/41964011520/41964011521/" directions.cpp > badcount.cpp
+g++ -std=c++17 -O3 badcount.cpp -o badcount
+if ./badcount > badcount.log 2>&1; then exit 1; fi
+grep -F "what():  edge groups" badcount.log
 if ./wrong > negative.log 2>&1; then exit 1; fi
 grep -F 'what():  blue' negative.log
 export LEAN_PATH="$LEAN_PATH:."
-for m in Directions Phase Loss Bound Witness UPhase USaving Regular; do
+for m in Directions Phase Loss Bound Witness UPhase USaving Regular EdgeMeans; do
   lean -DwarningAsError=true -o "$m.olean" "$m.lean" | tee "$m.log"
   leanchecker "$m"
 done
@@ -25,6 +29,7 @@ for n in ['unit_interval','reproduce_listed','beats_listed','beats_uint32','uppe
     if "'K6."+n+"' does not depend on any axioms" not in pathlib.Path('Witness.log').read_text():
         raise SystemExit('unexpected witness audit: '+n)
 for module,names in [('Directions',['K6Directions.average','K6Directions.equality']),
+                     ("EdgeMeans",["EdgeMeans."+n for n in "triple repeated powers pair_cost margin quartic fourth_upper face_linear rect_bound combine".split()]),
                      ('Regular',['Regular.moments','Regular.triple','Regular.binary_min','Regular.dominates']),
                      ('Phase',['CubePhase.flat_iff_switch']),
                      ('Loss',['CubePhase.optimal','CubePhase.rigidity']),
