@@ -1,3 +1,5 @@
+See [Freedom.md](Freedom.md) for the extension to arbitrary probabilities on both parity branches.
+
 See [Joint.md](Joint.md) for the combined comparison with arbitrary position-dependent probabilities and phases.
 
 See [TwoLabels.md](TwoLabels.md) for the two-label Lean bound and the separate four-table comparison.

@@ -41,9 +41,10 @@ int main() {
     int blue=0,red=0;
     // Translation sets the first u,v,w to zero. Coordinates are permutable.
     for(int a=0;a<8;++a) for(int b=0;b<8;++b) for(int c=0;c<8;++c) {
-        if(a && b!=c) {
+        { // Independent parity choices can fail even on repeated labels.
             int v=count(0,a,8+b,8+c,0);
-            if(v!=256*((a^b^c)==0 ? 119 : 29)) throw std::logic_error("blue");
+            int r = (a==0), s = (b==c);
+            if(v!=256*(29+90*((a^b^c)==0)+90*(r+s)+192*r*s)) throw std::logic_error("blue");
             ++blue;
         }
         int v=count(0,8+a,16+b,24+c,1);

@@ -17,7 +17,7 @@ def T (f g h l : Side) := total f.y g.y h.y l.y - total f.x g.x h.x l.x
 def A (f g h l : Side) := aligned f.y g.y h.y l.y - aligned f.x g.x h.x l.x
 def bill (f : Side) := 29*T f f f f + 90*A f f f f
 
-private theorem bilinear (a b : U → ℝ) (p : Equiv.Perm U) :
+theorem bilinear (a b : U → ℝ) (p : Equiv.Perm U) :
     (∑ i, a i)*(∑ i, b i) - 4*∑ i, a i*b (p i) ≤ 2*∑ i, ((a i)^2+(b i)^2) := by
   let u := ∑ i, a i
   let v := ∑ i, b i

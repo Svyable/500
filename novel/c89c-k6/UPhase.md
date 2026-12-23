@@ -56,7 +56,8 @@ the remaining two labels, in units of 1/16384.
 | Blue rectangle completion, upper bound | 119 | 29 |
 
 [extensions.cpp](extensions.cpp) checks all 512 normalized red anchors
-and all 392 blue ones with distinct labels on each side. Translate the
+and all 512 blue anchors including the 392 with distinct labels on both sides.
+The table here concerns these 392. See [Freedom.md](Freedom.md) for repeated rows and columns. Translate the
 first u,v,w to zero and permute cube coordinates. These operations
 preserve the hard conditions, since Q is one on Hamming weights 1 and 2
 in the F basis. For blue the count uses only the reference parity.
