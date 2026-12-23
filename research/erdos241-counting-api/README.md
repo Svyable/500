@@ -1,8 +1,10 @@
 # Erdős #241 — counting API
 
-Label: **THEOREM (classical counting core)** + **conditional interface**.
-No upper bound with constant `(7/2)^(1/3)` or White's `1.5155…` is
-claimed; the analytic input is an explicit hypothesis.
+Label: **THEOREM (classical Green 2001 formalization)** + **conditional
+White interface**. Green's `(7/2)^(1/3)` bound is proved unconditionally
+(`GreenB3IntervalAssembly.green_b3_counting_bound`, §6 assembly landed);
+White's `1.5155…` constant is NOT claimed — it is reduced exactly to a
+γ-ledger hypothesis at `γ ≥ 0.149272132` (`WhiteGammaAssembly`).
 
 FC statement (live main, research open): `f(N) ~ N^(1/3)` for `B₃`
 sets `A ⊆ [1,N]`; generalization `|A| ~ N^(1/r)` open for `r ≥ 3`,
@@ -184,7 +186,13 @@ Parameters are `v = 4⌊N^{7/8}⌋`, `X = max 1 ⌊N^{2/7}⌋`,
 | `wrap_collision_of_large_u` | `u = v+3` produces a modular collision |
 | `interval_zero_fhat` | `u = 0` kills the interval transform |
 
-White's constant `c = 0.574636066` remains a separate ledger.
+White's constant `c = 0.574636066` remains a separate ledger:
+`WhiteGammaAssembly.gammaAssembly` parameterizes the §6 assembly by the
+smoothing constant `γ` (Green-specific `1/7` enters only via the ledger;
+error shape `2048·thm12Error` is Green's test-function shape), and
+`white_of_gammaLedger` shows a ledger at `γ ≥ 0.149272132` — White's
+smoothing certificate, assumed not proved — yields White's constant.
+Checker: `python3 -O check_white_gamma.py`.
 Draft #103 square-energy route: uniform bound open, wall
 `γ < 16/25` counting lemma or `S > 1` falsifier. Clone inherits
 plan, never status.
@@ -204,6 +212,8 @@ lake env lean -DwarningAsError=true GreenSmoothing.lean
 lake env lean -DwarningAsError=true GreenTheorem12Assembly.lean
 lake env lean -DwarningAsError=true GreenSection6L4.lean
 lake env lean -DwarningAsError=true GreenB3IntervalAssembly.lean
+lake env lean -DwarningAsError=true WhiteGammaAssembly.lean
+python3 -O check_white_gamma.py
 python3 -O check_green_section6_l4.py
 python3 -O check_smoothing.py
 python3 -O check_fourier_core.py
