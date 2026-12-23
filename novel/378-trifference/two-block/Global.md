@@ -5,7 +5,7 @@ words have three different symbols in some coordinate. Put
 $N=|A|+|B|+|C|$ and $K=\max(9,\lfloor(N+3)/2\rfloor)$.
 
 **Theorem.** $9|S|\le NK$. If each alphabet has size ten, then
-$|S|\le46$ in Lean. The final section gives a computer-assisted proof of 44.
+the exact maximum is **44**. See [the exact proof](#the-exact-value).
 
 ## Proof
 
@@ -113,12 +113,12 @@ Each full row sees 18 other words and each short row sees 15. The same
 holds for columns. Thus the final degree inequalities allow 46. This
 example only tests the degree count. It does not certify a coloring.
 
-## The exact value with a finite computation
+## The exact value
 
-**The maximum is 44 by the computer-assisted argument below.** The unconditional
-Lean bounds are 44 and 46. The upper bound 44 uses an external Python
-enumeration and the mathematical transfer to `LocalCaps`. The Lean theorem
-`ten_bound_44_of_local` takes this transfer as a hypothesis.
+[ExactTen.lean](ExactTen.lean) proves `Trifference.ThreeBlock.exact_ten`.
+The statement is an `IsGreatest` theorem covering existence and optimality.
+The proof below uses the private-symbol count from the first section.
+It does not need the intermediate upper bound of 46.
 
 ### Construction
 
@@ -165,34 +165,79 @@ Within the tag, W colors are distinct. Thus the number of matrix columns
 disjoint from the marked rows bounds the W contribution of that tag.
 An unused tag gets the full 10−d allowance.
 
-### Six finite checks
+### A short certificate for each matrix
 
-Run `python3 check44.py`. Sort the column masks, then identify matrices
-under permutations of their d indices. For each remaining matrix pick
-the first uncovered cell. Try every induced matching containing it and
-consisting of uncovered cells. Test cross cells against the **original**
-matrix. Subtract the matching and one tag, and maximize the sum of
-allowances. Induction on the remaining cells proves coverage because the
-first cell belongs to exactly one matching in any partition.
+The book argument is to **price the occupied cells**. For each matrix,
+give the cells nonnegative integer weights. If each tag collects at most
+P units including one unit per available outside color, then
 
-| d | Cells | Shapes | Maximum allowance for W |
-|---|---|---|---|
-| 2 | 15 | 1 | Infeasible |
-| 3 | 16 | 18 | Infeasible |
-| 4 | 17 | 100 | Infeasible |
-| 5 | 18 | 130 | 0 |
-| 5 | 17 | 234 | 5 |
-| 4 | 16 | 180 | 8 |
+$$\text{total cell weight}+|W|\le 9P.$$
 
-Infeasibility persists for more cells since deletion preserves a partition
-into induced matchings. It is symmetric under transpose. Only apply the
-allowance bounds in the displayed orientation. Exchange columns and colors
-of the original family to repeat the argument for V.
+Only nine tags are possible. Each occupied cell contributes once, and
+for each tag its W words use distinct available colors. The price
+inequality follows without guessing a partition into matchings.
+
+Here is how to check a price. Encode each matrix column by its set S
+of occupied indices. For one tag let T be the set of indices it uses.
+An edge of this tag at index i can use only columns with
+$S\cap T=\{i\}$. Otherwise a cross cell is occupied. At each index
+take the largest weight among these columns, using zero for the empty
+maximum. Add the number of columns with $S\cap T=\varnothing$.
+Check that the sum is at most P for **every** T. There are at most 32
+subsets to check. The independent maxima may overestimate what the
+tag can collect, which is safe in this direction.
+
+Most shapes admit a still shorter impossibility certificate. For every
+pair of indices i and j choose at least one direction. Select a cell
+at i if its column contains every out-neighbor of i. Two selected cells
+cannot have the same tag. At distinct indices the chosen direction
+forces an occupied cross cell, and at equal indices the matching
+condition applies. Ten selected cells suffice for a contradiction.
+
+### What Lean checks
+
+For a matrix with D indices and 10−D columns write M for the number of
+occupied cells. The following bounds hold for **all** matrices admitting
+the nine tags.
+
+| D | M at most | Extra allowance bound |
+|---|---|---|
+| 2 | 14 | |
+| 3 | 15 | |
+| 4 | 16 | At 16, at most 8 W words |
+| 5 | 18 | At 17, at most 5 W words. At 18, none |
+
+For d from two to five use D=d. For d from six to eight transpose,
+use D=10−d, and use only the bound on M. Transposition preserves
+induced matchings. For d outside this range use the area d(10−d).
+Exchange columns and colors of the original family to bound V as well.
+
+The kernel checks the following chain.
+
+1. [Matrix.lean](Matrix.lean) checks both kinds of certificates.
+   [M2](M2.lean), [M3](M3.lean), [M4](M4.lean) and [M5](M5.lean)
+   supply hints and prove the checks by kernel reduction. The integer
+   tables only select candidate weights and directions. No property
+   of their hash functions is assumed.
+2. [Sound.lean](Sound.lean) proves coverage. List columns in decreasing
+   mask order and prepend them one at a time. The next mask cannot
+   exceed its predecessor. Branches are discarded only when the
+   remaining columns cannot supply enough cells. Equal masks are allowed.
+   The four sizes check 3, 153, 5,578 and 24,188 sorted lists respectively.
+3. [Board.lean](Board.lean) proves the price inequalities including the
+   contribution of unused tags. [Pivot.lean](Pivot.lean) constructs the
+   matrix on the actual survivors and derives the local bounds.
+4. [Assembly.lean](Assembly.lean) proves that survivors meet the required
+   noncollision conditions. [ExactTen.lean](ExactTen.lean) joins the
+   four coverage proofs, the counting argument, and the witness.
+
+The separate [Python check](check44.py) uses a different search. It
+enumerates matchings directly up to row and column permutations.
+Its result is not an input to the Lean theorem.
 
 ### From the table to the Lean hypothesis
 
-* If $m\ge42$, then $|U|,|V|\le17$. Indeed the Lean neighborhood bound
-  gives 18. Only d=5 permits 18 by infeasibility and rectangle area, and
+* If $m\ge42$, then $|U|,|V|\le17$. Indeed the table gives 18. Only d=5 permits 18 by infeasibility and rectangle area, and
   then W is empty, giving at most 41 words.
 * If $m\ge45$, then both are at most 16. Only d=5 can reach 17 and
   $5+17+17+5=44$. We also have $|U|+|V|\le d+27$.
