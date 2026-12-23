@@ -1,0 +1,85 @@
+name: Erdos 278 exact fixed-excess kernel
+on:
+  pull_request:
+    paths:
+      - 'research/erdos-278/Overload*.lean'
+      - 'research/erdos-278/OVERLOAD-BOOK.md'
+      - 'research/erdos-278/audit_overload.py'
+      - '.github/workflows/278-overload-kernel.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.EXPECTED_SHA }}
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: leanprover-community/mathlib4
+          ref: fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          path: mathlib
+          persist-credentials: false
+      - uses: leanprover/lean-action@50fcf42d2e460296f1a34b402e990d1b24f8b596
+        with:
+          lake-package-directory: mathlib
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+          use-github-cache: 'false'
+      - name: Warning-fatal kernel build and independent replay
+        run: |
+          set -euo pipefail
+          cp research/erdos-278/{KraftPacking,ProductOptimizer,CapacityCRT,CapacityFormula,UnorderedCapacity,BareCapacity,Spectrum,CapacityNaturalDensity,OverloadCore,OverloadTwo,OverloadExact,OverloadCRT,OverloadNaturalDensity,OverloadUnordered,OverloadKernel,OverloadReduction,OverloadGeneralCRT}.lean mathlib/
+          cd mathlib
+          if grep -En '\b(sorry|admit|native_decide|axiom)\b' OverloadCore.lean OverloadTwo.lean OverloadExact.lean OverloadCRT.lean OverloadNaturalDensity.lean OverloadUnordered.lean OverloadKernel.lean OverloadReduction.lean OverloadGeneralCRT.lean; then exit 1; fi
+          lake env bash -c '
+            set -euo pipefail
+            export LEAN_PATH="$LEAN_PATH:$PWD"
+            for m in KraftPacking ProductOptimizer CapacityCRT CapacityFormula UnorderedCapacity BareCapacity Spectrum CapacityNaturalDensity OverloadCore OverloadTwo OverloadExact OverloadCRT OverloadNaturalDensity OverloadUnordered OverloadKernel OverloadReduction OverloadGeneralCRT; do
+              lean -DwarningAsError=true -o "$m.olean" "$m.lean" | tee "$m.log"
+              leanchecker "$m"
+            done
+          '
+          python3 - <<'PY'
+          import re
+          expected = {'OverloadCore': ['loss_mono', 'triple_mono', 'outside_in'], 'OverloadTwo': ['two_excess_shape', 'two_excess_lower', 'pairs_lower', 'triple_lower'], 'OverloadExact': ['exact_two_excess', 'exact_two_excess_density', 'collision_choice', 'collision_tie'], 'OverloadCRT': ['fiber_miss_count', 'integerDensity_eq', 'exact_common_prime_two_excess'], 'OverloadNaturalDensity': ['integerDensity_count', 'integerDensity_actual', 'exact_natural_two_excess'], 'OverloadUnordered': ['sort_weights', 'exact_unordered_two_excess', 'triple_example', 'pairs_example'], 'OverloadKernel': ['crowded_bound', 'optimal_surjective', 'swap_singleton_strict', 'optimum_collision_kernel', 'optimum_collision_score', 'optimum_kernel_fibers', 'exists_optimum_collision_kernel'], 'OverloadReduction': ['compress_optimum', 'extend_kernel', 'exact_collision_reduction'], 'OverloadGeneralCRT': ['exact_general_overload_density', 'exact_unordered_general_overload', 'kernel_search_size']}
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          for module, names in expected.items():
+              observed = dict(re.findall(r"'Erdos278\.Overload\.([^']+)' depends on axioms:\s*\[([^\]]*)\]", open(module + ".log").read()))
+              if set(observed) != set(names):
+                  raise SystemExit(f"{module}: missing/unexpected declarations: {set(names)^set(observed)}")
+              for name, axioms in observed.items():
+                  if not set(re.split(r",\s*", axioms)).issubset(allowed):
+                      raise SystemExit(f"{name}: unexpected axioms: {axioms}")
+          print(f"{sum(map(len, expected.values()))} new named endpoints: standard axioms only")
+          PY
+      - name: Reject the wrong collision phase
+        run: |
+          set -euo pipefail
+          cd mathlib
+          cat > OverloadNegative.lean <<'LEAN'
+          import OverloadUnordered
+          open Erdos278.Overload
+          example : triple (1/13:ℚ) (1/11) (1/7) ≤ (1/13:ℚ)*(1/5)+(1/11)*(1/7) := by
+            norm_num [triple]
+          LEAN
+          if lake env bash -c 'export LEAN_PATH="$LEAN_PATH:$PWD"; lean OverloadNegative.lean' > negative.log 2>&1; then
+            echo "False phase unexpectedly accepted"; exit 1
+          fi
+          cat negative.log
+          grep -q "unsolved goals" negative.log
+          grep -q "False" negative.log
+      - name: Independent exact enumeration
+        run: |
+          python3 research/erdos-278/audit_overload.py
+          python3 -O research/erdos-278/audit_overload.py
