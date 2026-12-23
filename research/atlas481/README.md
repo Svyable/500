@@ -161,3 +161,59 @@ These are necessary conditions. In particular if v is prime, a scalar
 equalizer is either trivial or the whole group, and the intersection
 counts alone cannot detect failure. The unrestricted problem is open.
 No priority claim is made for the criteria or applications.
+
+## Prime group order
+
+Let n ≥ 2, suppose v = n²+n+1 is prime, and let t be the multiple of
+three among n and n+1. If the odd part of t is at most 15, then
+
+**n is prime or n = 8.**
+
+This is [Sharp.lean](Sharp.lean), theorem `Bridge.smallOddPart`.
+In particular it applies to n+1 = 3·2^e, 9·2^e or 15·2^e when v is
+prime, with no upper bound on e. The exception is attained. In Z/73,
+the nine points 1,2,4,8,16,32,64,55,37 form one orbit of doubling.
+[Eight.lean](Eight.lean) checks existence and uniqueness for every
+nonzero difference by kernel reduction. This establishes the need for
+the exception. It does not establish optimality of the cutoff 15.
+
+### Orbit and difference constraints
+
+[Orbits.lean](Orbits.lean) transports any group of prime order to the
+additive field, using a single centered translate. For every scalar a
+preserving the set, collect all (a−1)x with x a nonzero point and a ≠ 1.
+The pair (ax,x) can be recovered from the difference, so all these copies
+of the punctured set are disjoint (`disjointCopies`).
+
+Write t for the number of nonzero points. Every generated scalar a
+permutes those points. Multiplying them and cancelling gives a^t = 1.
+The scalar n has order three, so 3 divides t, selecting exactly one
+of n,n+1. Moreover no power of a can be −1. Negation would have to
+interchange the endpoints of every pair of distinct points, impossible
+for three points. Hence if t divides m·2^e then a^m = 1.
+The exponent proof uses the negation argument from unique differences
+directly. It does not require a count of the disjoint copies.
+
+### A size-dependent criterion beyond the cutoff
+
+[Gap.lean](Gap.lean), theorem `Bridge.powerGap`, works for **every**
+k ≥ 1 with t dividing 3k·2^e, and every divisor q ≥ 2 of n. It gives
+
+    q^k ≤ (q−1)v   implies   n divides q^k.
+
+Indeed q^k is a cube root of unity modulo v. Write q^k = r+cv with
+r in {1,n,n²}. The bound gives c < q−1. Since v is 1 modulo q,
+q divides r+c. Thus r cannot be 1, and c must vanish.
+
+For composite n take its least prime factor q. Unless n = q², we have
+n ≥ q(q+1). Now (q−1)q²(q+1)² − q^5 = q²(q²−q−1) ≥ 0. Consequently
+k ≤ 5 forces n = q^j for some j ≤ 5. Exponents 2,4,5 make v divisible
+by the proper factor q²+q+1. For j = 3 and t = n, divisibility by 3
+forces q = 3 and the odd part is 27. For t = n+1, the odd divisor
+q²−q+1 is at most 15. Thus q is 2 or 3, and 3 does not work since
+28 is not divisible by 3. This leaves n = 8.
+
+For unrestricted prime v, any counterexample must therefore have odd
+part of t at least 21, and its least prime divisor q must satisfy
+q^k > (q−1)v for k equal to that odd part divided by three. These are
+necessary conditions only. No claim of novelty is made.

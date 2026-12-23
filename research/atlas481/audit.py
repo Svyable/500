@@ -52,3 +52,17 @@ assert 13%7 == 223%7 == 293%7 == 6
 assert gcd(222,292) == 2
 assert all((i*i+i+1)%9 for i in range(9))
 print("Joint and reflection arithmetic checks passed.")
+
+points = [pow(2,i,73) for i in range(9)]
+assert points == [1,2,4,8,16,32,64,55,37]
+assert sorted((a-b)%73 for a,b in permutations(points,2)) == list(range(1,73))
+from math import isqrt
+for n, q in [(119,7),(143,11),(287,7)]:
+    v = n*n+n+1
+    assert all(v%i for i in range(2,isqrt(v)+1))
+    t = n+1
+    while t%2 == 0:
+        t //= 2
+    assert t in (3,9,15) and n%q == 0
+    assert q**(t//3) <= (q-1)*v and pow(q,t,v) != 1
+print("Order eight and prime-group exclusions passed.")
