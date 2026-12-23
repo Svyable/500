@@ -1,7 +1,9 @@
 # Erdős 80 — Edwards / Khadzhiivanov–Nikiforov book bound
 
-**Verdict: THEOREM (classical formalization, full bound) + FALSIFIER
-(unconditional form is false).** Erdős 80 growth remains OPEN;
+**Verdict: THEOREM (classical formalization, full bound) + THEOREM
+(exact stability identity + equality structure) + FALSIFIERS
+(unconditional form is false; `H_{s,t}`-only equality classification
+is false).** Erdős 80 growth remains OPEN;
 nothing here is new mathematics or a submission-ready resolution.
 Classical credit: Edwards (unpublished) / Khadzhiivanov–Nikiforov
 (1979), as recorded by Bollobás–Nikiforov, *Books in graphs*,
@@ -38,6 +40,26 @@ booksize `bk` (every edge in at most `bk` triangles):
   `bk > 0` from the #423 counting core `Σd² ≤ e(n+bk)`
   (copied in, same encoding).
 
+- **`edwards_stability` / `edwards_stability_bounds` /
+  `edwards_equality_structure`**: exact deficit accounting. With
+  slacks `A = 3U − nS₁` (triangle-agreement excess,
+  `triangleExcess_add`), `B = bk·Q − U`, `C = 2·bk·e − S₁` (page
+  deficit, `pageDeficitSum_add`), `P = nD − 4e²` (Cauchy slack, half
+  the degree variance, `degreeVariance_add`), `k = 6·bk − n > 0` and
+  deficit `Δ = n² + 3n·bk − 6e`:
+  **`4·bk·e·Δ = 6·bk·P + n·(A + 3B + kC)`**.
+  Hence near-equality forces near-regularity, near-constant pages
+  and near-1-or-2 triangle hits quantitatively, and **equality
+  (`Δ = 0`, e.g. at every `c_s`, `s ≥ 5`) forces**: regular; every
+  edge has exactly `bk` pages; every vertex is adjacent to exactly
+  one or two vertices of every triangle (never all three, never
+  none). Necessary conditions only — full classification OPEN.
+- **`complete3Partite222_equality` (FALSIFIER)**: `K_{2,2,2}`
+  (`n=6, e=12, bk=2`, kernel `decide`) meets `4e > n²` with equality
+  in Edwards but is not an `H_{s,t}` (`s > 3`); the family
+  `K_{t,t,t}` (`c = 1/3`, `complete3Partite_arithmetic`) is a second
+  equality family beyond `H_{s,t}`.
+
 Encoding reuses #423 (`research/erdos-80-counting/Counting.lean`)
 verbatim: adjacency `G : V → V → Prop`, symmetric; `deg`/`pages`
 over an explicit list `L`; handshaking `2e = Σd` as interface
@@ -51,19 +73,29 @@ warning-fatal, axioms ⊆ {propext, Classical.choice, Quot.sound}
 positive exhaustive over **all graphs on n ≤ 6** (33,868 graphs,
 5,128 under the hypothesis `4e > n²`), checking the `Q` identity,
 `3U ≥ nS₁`, `U ≤ bk·Q`, `S₁ ≤ 2·bk·e`, neighbourhood counts, and
-conditional Edwards on every graph; `H_{s,t}` (s=4..7, t=1..3)
-equality in Edwards; `K_n`, empty, star (Δ=n−1, bk=0), bipartite,
-bipartite+edge (book jumps to n/2); falsifiers `K_{7,8}` and
-`K_{2,3}` (unconditional Edwards), `bk−1` on `H_{s,t}` s≥5 and
-`U ≤ (bk−1)Q` on `K_n`; 400 seeded random graphs.
-Total 34,356 graphs, 5,246 under hypothesis.
+conditional Edwards, the signed stability identity
+`4·bk·e·Δ = 6·bk·P + n·(A + 3B + kC)` with `A` recomputed as
+triangle-agreement excess, `C` as page deficit, `2P` as degree
+variance, stability bounds and equality structure (regular,
+constant pages, 1-or-2 triangle hits) on every graph; `H_{s,t}`
+(s=4..7, t=1..3) and `K_{t,t,t}` (t=1..4) equality families;
+`K_n`, empty, star (Δ=n−1, bk=0), bipartite, bipartite+edge (book
+jumps to n/2); falsifiers `K_{7,8}` and `K_{2,3}` (unconditional
+Edwards), `bk−1` on `H_{s,t}` s≥5, `U ≤ (bk−1)Q` on `K_n`, wrong
+coefficient `2B` in the stability identity, `K_{2,2,2}` not
+`H_{s,t}`; boundary `H_{4,1}` (`4e = n²`, `k = 0`, deficit 0, jump
+fails — hypothesis sharp); 400 seeded random graphs.
+Total 34,402 graphs, 5,251 under hypothesis, 35 equality graphs
+under hypothesis, all with the forced structure.
 
 Replay: `bash check.sh` (checker both modes + Lean + axiom audit).
 
 ## Residual / next flip
 
-Wall: Erdős 80 growth for general `c` (equality classification,
-`c > 1/4` falsifier/equality cases beyond `H_{s,t}`) remains OPEN.
-This lands the classical matching lower bound; next flips are the
-equality classification at `c_s` and the `c>1/4` structure, not a
-stronger general lower bound (none exists at `c_s`, by #421).
+Wall: Erdős 80 growth for general `c` remains OPEN, and full
+equality classification remains OPEN: equality now forces
+regular + constant pages + 1-or-2 triangle hits, with at least two
+families (`H_{s,t}` at `c_s`, `K_{t,t,t}` at `c = 1/3`); whether
+these exhaust equality (and stability in edit distance) is the next
+flip, not a stronger general lower bound (none exists at `c_s`, by
+#421).
