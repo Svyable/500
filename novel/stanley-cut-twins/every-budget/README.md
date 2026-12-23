@@ -22,7 +22,11 @@ $$
 | Proposed minimum | 10 | 16 | 22 | 34 | 46 | 70 | 94 | 766 |
 
 Consequently [Aliste-Prieto, de Mier and Zamora, Conjecture 15](https://arxiv.org/pdf/2002.08186#page=11)
-fails at **every** $m\ge5$. The bridge construction follows their Theorem 12.
+fails at **every** $m\ge5$. This consequence is not new:
+[Ali Romman](https://github.com/aliromman/math/pull/7) proved it in Lean on 26 November
+2026, with the same pairs at $m=5,6,7,8$ and $\Phi(m)\le3(m+1)^2$. What is added here is
+the explicit threshold for every $m$, the unit gap, degree at most seven and every larger
+order. The bridge construction follows their Theorem 12.
 The 11-vertex seed and the 32- and 42-vertex cases come from
 [Svyable/500 #307](https://github.com/Svyable/500/pull/307).
 See also the [quadratic determinant tower](https://github.com/Svyable/500/pull/309).
