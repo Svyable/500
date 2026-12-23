@@ -57,18 +57,39 @@ At t=0 the r=1 field must have zero curvature; one-third of the scalar ramp
 has nonzero curvature there. The impossible equality is kernel-checked in
 `RampLaw.uniform_split_not_liftable`, even allowing repeated marks.
 
+## 3. Exact own-residue curvature energy
+
+The start identity sums with no cancellation. For a duplicate-free mark
+set in one residue class modulo `q ≥ 2`, with width `H` divisible by `q`,
+`CurvatureEnergy.curvature_energy_marks` proves
+
+    sum over marks a of (Δ²F_r(a))² = H² · |marks|,
+
+because at a start time `a` the curvature is exactly `H` (successor and
+expiry impulses live on residue `r+1`, so nothing cancels the start
+impulse). With repeated marks the energy is at least `H²` per listed mark
+(`curvature_energy_ge`). Summing over residues, any genuine residue
+decomposition of a binary mark set `A` carries total own-residue curvature
+energy exactly `H²|A|`. The uniform-split ghost `F/q` has curvature
+`Δ²F/q` at start times, a factor `q²` below in energy
+(`ghost_energy_gap` is the `q=H=3` instance: energy 9 vs 1). The `q ≥ 2`
+hypothesis is sharp (`q_one_boundary`).
+
 ## Exact wall
 
 No improvement of 2√2/3 or resolution of #30. The next quantitative target
 is an energy loss lower bound combining these residue curvature constraints
-with Sidon difference uniqueness; at W ~ N^(3/4), a loss of order N^(1/2) in the field energy (equivalently N^(3/4) in the squared-cardinality inequality) would move the second-order coefficient. Curvature alone is not that bound.
+with Sidon difference uniqueness; at W ~ N^(3/4), a loss of order N^(1/2) in the field energy (equivalently N^(3/4) in the squared-cardinality inequality) would move the second-order coefficient. Curvature energy alone is not that bound: converting the `H²|A|`
+own-residue curvature energy into a field-energy deficit needs an
+inverse-Laplacian (Poincare) comparison on the ramp window, and that
+comparison is exactly where the smoothing loss may re-enter.
 The relaxed profiles live on a refined space; the finite nonnegative lift
 is not a counterexample to the original Sidon problem.
 
 ## Replay
 
 Lean 4.36.0 core only. Run `bash verify.sh` with the pinned Lean and
-leanchecker on PATH. Both modules compile with fatal warnings, named
+leanchecker on PATH. All three modules compile with fatal warnings, named
 declarations have standard axioms only, independent kernel replay and
 exact arithmetic controls are required. The negative control changes the
 coefficient W+1 in the recurrence and must fail to compile.
