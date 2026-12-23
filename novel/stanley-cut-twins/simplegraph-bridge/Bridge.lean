@@ -1,5 +1,7 @@
+import Mathlib.Combinatorics.SimpleGraph.Acyclic
 import Mathlib.Combinatorics.SimpleGraph.Basic
 import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 
 /-!
 # Stanley Conjecture 15: SimpleGraph bridge for the #317 inductive tree model
@@ -26,6 +28,11 @@ inductive presentation into Mathlib `SimpleGraph` language.
 * Adjacency recursion equations at the root for `stem`/`glue`.
 * `graph_degree_le_peak`: `(graph a).degree v ≤ peak a` for every vertex
   (bridge hypothesis 1, discharged); root degree is exactly `degree a`.
+* `graph_isTree`: `graph a` is a tree (connected, proved above, plus
+  `Nat.card (graph a).edgeSet = edges a` via the degree-sum formula and
+  `totalNbr_eq_two_mul_edges`), hence acyclic. Acyclicity was the third
+  pinned gap next to items 2-3 below; it is now discharged, leaving exactly
+  items 2-3.
 
 ## Exact wall (pinned, not proved)
 Item 1 of the original three bridge hypotheses is now proved
@@ -35,7 +42,7 @@ Item 1 of the original three bridge hypotheses is now proved
 3. coefficient agreement: the graph-side deletion coefficient `F` (any
    isomorphism-invariant function on `SimpleGraph`s) agrees with #317's
    `maskCoeff` on `graph a`.
-Acyclicity (`SimpleGraph.IsTree`) is also not proved here; connectedness is.
+Acyclicity (`SimpleGraph.IsTree`) IS proved here (`graph_isTree`).
 `twins_graph_of_iso_coeff` shows items 2-3 are *sufficient* (with item 1
 proved) to transport #317's `Twins n m` into `SimpleGraph` language.
 Nothing here claims items 2-3, and `Twins` itself is #317's theorem, not
@@ -620,6 +627,116 @@ example : nbrCount dot 0 = 0 := by decide
 example : (graph (glue (stem dot) (stem dot))).degree ⟨0, by decide⟩ = 2 := by
   rw [graph_root_degree]; decide
 
+/-! ## Tree property: acyclicity discharged
+
+`totalNbr a` sums the raw neighbour counts over all vertices. Induction on
+the presentation (root counts add under `glue`; `stem` adds the fresh root
+and its one extra incidence at the old root) gives `totalNbr a = 2 * edges a`.
+The degree-sum formula then gives `(graph a).edgeFinset.card = edges a`, and
+connectedness plus `edges a + 1` vertices gives `IsTree` by
+`SimpleGraph.isTree_iff_connected_and_card`. -/
+
+/-- Sum of raw neighbour counts over all vertices of `graph a`. -/
+def totalNbr (a : T) : Nat :=
+  ∑ i ∈ Finset.range (edges a + 1), nbrCount a i
+
+theorem totalNbr_eq_two_mul_edges (a : T) : totalNbr a = 2 * edges a := by
+  induction a with
+  | dot => simp [totalNbr, edges, nbrCount, adjB]
+  | glue a b iha ihb =>
+      have hleft : (∑ i ∈ Finset.range (edges a + 1), nbrCount (glue a b) i) =
+          totalNbr a + nbrCount b 0 := by
+        rw [Finset.sum_range_succ']
+        have hterm : ∀ x ∈ Finset.range (edges a),
+            nbrCount (glue a b) (x + 1) = nbrCount a (x + 1) := by
+          intro x hx
+          rw [Finset.mem_range] at hx
+          exact nbrCount_glue_left a b (by omega) (by omega)
+        rw [Finset.sum_congr rfl hterm, nbrCount_glue_root]
+        unfold totalNbr
+        rw [Finset.sum_range_succ']
+        omega
+      have hright : (∑ x ∈ Finset.range (edges b),
+            nbrCount (glue a b) (edges a + 1 + x)) + nbrCount b 0 =
+          totalNbr b := by
+        have hterm : ∀ x ∈ Finset.range (edges b),
+            nbrCount (glue a b) (edges a + 1 + x) = nbrCount b (x + 1) := by
+          intro x _
+          rw [nbrCount_glue_right a b (by omega)]
+          congr 1
+          omega
+        rw [Finset.sum_congr rfl hterm]
+        unfold totalNbr
+        rw [Finset.sum_range_succ']
+      have hsplit : edges (glue a b) + 1 = (edges a + 1) + edges b := by
+        simp only [edges]; omega
+      unfold totalNbr
+      rw [hsplit, Finset.sum_range_add, hleft]
+      have he : edges (glue a b) = edges a + edges b := rfl
+      omega
+  | stem a ih =>
+      have hsplit : edges (stem a) + 1 = (edges a + 1) + 1 := rfl
+      unfold totalNbr
+      rw [hsplit, Finset.sum_range_succ']
+      have hterm : ∀ x ∈ Finset.range (edges a + 1),
+          nbrCount (stem a) (x + 1) = nbrCount a x + if x = 0 then 1 else 0 := by
+        intro x _
+        rw [nbrCount_stem_succ a (by omega)]
+        by_cases hx : x = 0 <;> simp [hx]
+      rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib]
+      have hone : (∑ x ∈ Finset.range (edges a + 1),
+          if x = 0 then 1 else 0) = 1 := by
+        rw [Finset.sum_eq_single 0]
+        · simp
+        · intro b _ hb; simp [hb]
+        · simp
+      rw [hone, nbrCount_stem_root]
+      unfold totalNbr at ih
+      have he : edges (stem a) = edges a + 1 := rfl
+      omega
+
+/-- Edge count of `graph a` is exactly `edges a` (degree-sum formula). -/
+theorem graph_card_edgeFinset (a : T) : (graph a).edgeFinset.card = edges a := by
+  have hsum : ∑ v, (graph a).degree v = 2 * edges a := by
+    simp_rw [graph_degree_eq_nbrCount]
+    rw [Fin.sum_univ_eq_sum_range (fun i => nbrCount a i) (edges a + 1)]
+    exact totalNbr_eq_two_mul_edges a
+  have h := (graph a).sum_degrees_eq_twice_card_edges
+  omega
+
+theorem graph_natCard_edgeSet (a : T) :
+    Nat.card (graph a).edgeSet = edges a := by
+  rw [Nat.card_eq_fintype_card, ← SimpleGraph.edgeFinset_card,
+    graph_card_edgeFinset]
+
+/-- **`graph a` is a tree**, unconditionally: connected (proved above) with
+`edges a` edges on `edges a + 1` vertices. This discharges the acyclicity
+gap pinned next to bridge items 2-3; items 2-3 themselves remain open. -/
+theorem graph_isTree (a : T) : (graph a).IsTree := by
+  rw [SimpleGraph.isTree_iff_connected_and_card]
+  refine ⟨graph_connected a, ?_⟩
+  rw [graph_natCard_edgeSet]
+  simp
+
+theorem graph_isAcyclic (a : T) : (graph a).IsAcyclic :=
+  (graph_isTree a).isAcyclic
+
+-- controls: positive (star has 2 edges, is a tree; stem dot is a tree),
+-- falsifier (star edge count is not 3, totalNbr is not 6),
+-- boundary (dot has 0 edges and is a tree)
+example : (graph (glue (stem dot) (stem dot))).edgeFinset.card = 2 := by
+  rw [graph_card_edgeFinset]; decide
+example : (graph (glue (stem dot) (stem dot))).IsTree :=
+  graph_isTree _
+example : (graph (stem dot)).IsTree := graph_isTree _
+example : (graph (glue (stem dot) (stem dot))).edgeFinset.card ≠ 3 := by
+  rw [graph_card_edgeFinset]; decide
+example : totalNbr (glue (stem dot) (stem dot)) = 4 := by decide
+example : totalNbr (glue (stem dot) (stem dot)) ≠ 6 := by decide
+example : (graph dot).edgeFinset.card = 0 := by
+  rw [graph_card_edgeFinset]; decide
+example : (graph dot).IsTree := graph_isTree _
+
 /-! ## The exact remaining implication, pinned as an interface -/
 
 /-- The original three bridge facts; item 1 is now proved
@@ -673,9 +790,32 @@ theorem twins_graph_of_iso_coeff
       ∃ p : H, F (graph a) (m + 1) p = F (graph b) (m + 1) p + 1 :=
   twins_graph F h ⟨fun a v => graph_degree_le_peak a v, hiso, hcoeff⟩
 
+/-- Conditional transport, tree-strengthened: as `twins_graph_of_iso_coeff`
+but both graphs are additionally certified trees (`graph_isTree`,
+unconditional). Still CONDITIONAL on items 2-3 (iso reflection, coefficient
+agreement); `Twins` is #317's theorem. -/
+theorem twins_graph_isTree
+    (F : ∀ {V : Type} [Fintype V] [DecidableEq V], SimpleGraph V → Nat → H → Int)
+    {n m : Nat} (h : Twins n m)
+    (hiso : ∀ a b : T, Nonempty (graph a ≃g graph b) → Iso a b)
+    (hcoeff : ∀ (a : T) (k : Nat) (p : H), F (graph a) k p = maskCoeff a k p) :
+    ∃ a b : T, edges a + 1 = n ∧ edges b + 1 = n ∧
+      (graph a).Connected ∧ (graph b).Connected ∧
+      (graph a).IsTree ∧ (graph b).IsTree ∧
+      (∀ v, (graph a).degree v ≤ 7) ∧ (∀ v, (graph b).degree v ≤ 7) ∧
+      ¬ Nonempty (graph a ≃g graph b) ∧
+      (∀ k ≤ m, ∀ p : H, F (graph a) k p = F (graph b) k p) ∧
+      ∃ p : H, F (graph a) (m + 1) p = F (graph b) (m + 1) p + 1 := by
+  obtain ⟨a, b, ea, eb, ca, cb, da, db, ni, agree, gap⟩ :=
+    twins_graph_of_iso_coeff F h hiso hcoeff
+  exact ⟨a, b, ea, eb, ca, cb, graph_isTree a, graph_isTree b, da, db, ni,
+    agree, gap⟩
+
 #print axioms graph_connected
 #print axioms graph_degree_le_peak
+#print axioms graph_isTree
 #print axioms twins_graph
 #print axioms twins_graph_of_iso_coeff
+#print axioms twins_graph_isTree
 
 end UnitGap
