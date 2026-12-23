@@ -174,7 +174,13 @@ theorem initial_bound (x : Rank → ℤ) (hx : ∀ i, 0 ≤ x i) (j : Rank) :
     have hlt : j-1 < j := by fin_cases j <;> first | decide | exact (hj rfl).elim
     have hne : (x ∘ Tuple.sort x) (j-1) ≠ (x ∘ Tuple.sort x) j :=
       fun eq => (not_lt_of_ge (h.2 _ _ hlt eq).le) ht
-    simp [gaps,hj] at hn ⊢
+    have heq : gaps (x ∘ Tuple.sort x) j =
+        (x ∘ Tuple.sort x) j - (x ∘ Tuple.sort x) (j-1) := by
+      unfold gaps
+      split
+      · contradiction
+      · rfl
+    rw [heq] at hn ⊢
     omega
   next => exact hn
 

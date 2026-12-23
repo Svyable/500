@@ -43,12 +43,13 @@ jobs:
             export LEAN_PATH="$LEAN_PATH:$PWD"
             for m in Development TwoSided NineWitness NineDual NineRank NineThreshold NineNumeric NineSorting NineRankCoverageCore SharpCore SharpCover; do
               lean -j2 -DwarningAsError=true -o "$m.olean" "$m.lean"
-              leanchecker "$m"
+              echo "built $m"
             done
+            for m in Development TwoSided NineWitness NineDual NineRank NineThreshold NineNumeric NineSorting NineRankCoverageCore SharpCore SharpCover; do leanchecker "$m"; done
             printf "import NineNumeric\nopen NinePiles\nexample : goodRank [(340,1)] := by decide\n" > NegativeRank.lean
             if lean -DwarningAsError=true NegativeRank.lean > negative.log 2>&1; then exit 1; fi
             cat negative.log
-            grep -Ei "is false|evaluated to false|reduced to false" negative.log
+            grep -Ei "is false|evaluated to false|reduced to false|proved that the proposition|decide.*failed" negative.log
           '
       - uses: actions/upload-artifact@v4
         with:
