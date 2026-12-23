@@ -402,3 +402,117 @@ end B3Histogram
 #print axioms B3Histogram.positive_pair_count
 #print axioms B3Histogram.local_positive_pair_cap
 #print axioms B3Histogram.local_card_quadratic
+
+namespace B3Histogram
+
+/-- Local difference mass over any subset of a width-4u band is bounded
+by the sum of the local neighborhood cardinalities. -/
+theorem local_diff_sum_le (A S : Finset ℤ) (u : ℕ) :
+    (∑ h∈S.filter (fun h=> |h|≤2*(u:ℤ)),GreenB3.diffCount A h) ≤
+    ∑ a∈A, (A.filter (fun b=> |b-a|≤2*(u:ℤ))).card := by
+  classical
+  let R := S.filter (fun h=> |h|≤2*(u:ℤ))
+  let T := (A×ˢA).filter (fun p=>p.1-p.2∈R)
+  let U := (A×ˢA).filter (fun p=>|p.1-p.2|≤2*(u:ℤ))
+  have hm : Set.MapsTo (fun p : ℤ×ℤ => p.1-p.2) ↑T ↑R :=
+    fun p hp => (Finset.mem_filter.mp hp).2
+  have hT : T.card=(∑ h∈R,GreenB3.diffCount A h) := by
+    rw [Finset.card_eq_sum_card_fiberwise hm]
+    apply Finset.sum_congr rfl
+    intro h hh
+    unfold GreenB3.diffCount
+    congr 1
+    ext p
+    simp only [T,Finset.mem_filter]
+    constructor
+    · rintro ⟨⟨hp,_⟩,he⟩
+      exact ⟨hp,he⟩
+    · rintro ⟨hp,he⟩
+      exact ⟨⟨hp,he.symm ▸ hh⟩,he⟩
+  have hTU : T⊆U := by
+    intro p hp
+    obtain ⟨hm,hr⟩ := Finset.mem_filter.mp hp
+    exact Finset.mem_filter.mpr ⟨hm,(Finset.mem_filter.mp hr).2⟩
+  have hmU : Set.MapsTo (fun p : ℤ×ℤ=>p.2) ↑U ↑A :=
+    fun _ hp => (Finset.mem_product.mp (Finset.mem_filter.mp hp).1).2
+  have hU : U.card=(∑ a∈A, (A.filter (fun b=> |b-a|≤2*(u:ℤ))).card) := by
+    rw [Finset.card_eq_sum_card_fiberwise hmU]
+    apply Finset.sum_congr rfl
+    intro a ha
+    refine Finset.card_nbij' Prod.fst (fun b => (b,a)) ?_ ?_ ?_ ?_
+    · intro p hp
+      obtain ⟨hu,he⟩ := Finset.mem_filter.mp hp
+      obtain ⟨hm,hl⟩ := Finset.mem_filter.mp hu
+      have h1 := (Finset.mem_product.mp hm).1
+      change p.2=a at he
+      exact Finset.mem_filter.mpr ⟨h1,by rwa [he] at hl⟩
+    · intro b hb
+      obtain ⟨hm,hl⟩ := Finset.mem_filter.mp hb
+      exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr
+        ⟨Finset.mem_product.mpr ⟨hm,ha⟩,hl⟩,rfl⟩
+    · intro p hp
+      have he := (Finset.mem_filter.mp hp).2
+      exact Prod.ext rfl he.symm
+    · intro b _; rfl
+  change (∑ h∈R,GreenB3.diffCount A h) ≤ _
+  rw [←hT,←hU]
+  exact Finset.card_le_card hTU
+
+/-- The local quadratic budget implies the desired square-root bound
+for total B3 difference mass. -/
+theorem b3_local_diff_sqrt {A : Finset ℤ} (hA : GreenB3.IsB3 A)
+    (S : Finset ℤ) (u : ℕ) :
+    ((∑ h∈S.filter (fun h=> |h|≤2*(u:ℤ)),GreenB3.diffCount A h):ℝ)≤
+      A.card*(1+Real.sqrt (8*(u:ℝ))) := by
+  classical
+  have hneigh (a : ℤ) :
+      ((A.filter (fun b=> |b-a|≤2*(u:ℤ))).card:ℝ)≤
+        1+Real.sqrt (8*(u:ℝ)) := by
+    let B := A.filter (fun b=> |b-a|≤2*(u:ℤ))
+    have hB : B⊆A := Finset.filter_subset _ _
+    have hwin : ∀ b∈B, a-2*(u:ℤ)≤b ∧ b≤a+2*(u:ℤ) := by
+      intro b hb
+      have he := abs_le.mp (Finset.mem_filter.mp hb).2
+      exact ⟨by omega,by omega⟩
+    have hn := local_card_quadratic hA hB a u hwin
+    have hq : (B.card:ℝ)^2≤8*(u:ℝ)+B.card := by exact_mod_cast hn
+    have hs := Real.sq_sqrt (show 0≤8*(u:ℝ) by positivity)
+    have hs0 := Real.sqrt_nonneg (8*(u:ℝ))
+    change (B.card:ℝ)≤1+Real.sqrt (8*(u:ℝ))
+    by_contra h
+    have hh : 1+Real.sqrt (8*(u:ℝ))<(B.card:ℝ) := lt_of_not_ge h
+    have hm := mul_pos
+      (show 0<(B.card:ℝ)-1-Real.sqrt (8*(u:ℝ)) by linarith)
+      (show 0<(B.card:ℝ)-1+Real.sqrt (8*(u:ℝ)) by linarith)
+    nlinarith
+  calc
+    _ ≤ ((∑ a∈A,(A.filter (fun b=> |b-a|≤2*(u:ℤ))).card):ℝ) := by
+      exact_mod_cast local_diff_sum_le A S u
+    _ = ∑ a∈A,((A.filter (fun b=> |b-a|≤2*(u:ℤ))).card:ℝ) := by norm_cast
+    _ ≤ ∑ a∈A,(1+Real.sqrt (8*(u:ℝ))) := Finset.sum_le_sum (fun a _=>hneigh a)
+    _ = _ := by simp
+
+/-- Actual discrete correlation upper bound, specialized to a smoothing
+set of cardinality u contained in [0,u]. -/
+theorem b3_smoothed_sharp_upper {A I : Finset ℤ} (hA : GreenB3.IsB3 A)
+    (u : ℕ) (hcard : I.card=u) (hI : ∀ a∈I,0≤a ∧ a≤(u:ℤ)) (S : Finset ℤ) :
+    ((∑ h∈S,GreenB3.quadCount A h*GreenB3.quadCount I (-h)):ℝ) ≤
+      2*(A.card:ℝ)*(u:ℝ)^4+2*(A.card:ℝ)^2*(1+Real.sqrt (8*(u:ℝ)))*(u:ℝ)^3 := by
+  have h := b3_correlation_local_budget hA (u:ℤ) hI S
+  rw [hcard] at h
+  have h' : ((∑ h∈S,GreenB3.quadCount A h*GreenB3.quadCount I (-h)):ℝ)≤
+      2*(A.card:ℝ)*((u:ℝ)^4+(u:ℝ)^3*
+        ((∑ h∈S.filter (fun h=> |h|≤2*(u:ℤ)),GreenB3.diffCount A h):ℝ)) := by
+    exact_mod_cast h
+  calc
+    _ ≤ _ := h'
+    _ ≤ 2*A.card*((u:ℝ)^4+(u:ℝ)^3*((A.card:ℝ)*(1+Real.sqrt (8*(u:ℝ))))) := by
+      gcongr
+      exact b3_local_diff_sqrt hA S u
+    _ = _ := by ring
+
+end B3Histogram
+
+#print axioms B3Histogram.local_diff_sum_le
+#print axioms B3Histogram.b3_local_diff_sqrt
+#print axioms B3Histogram.b3_smoothed_sharp_upper
