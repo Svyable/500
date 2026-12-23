@@ -83,3 +83,23 @@ integer vectors, `posDiff F = {(x − y)⁺}` and `diffSet F = {x − y}`.
 
 AI-assisted. No Palomar submission or upstream Formal Conjectures
 change is made or implied.
+
+## Sharpened constant `3 / 2` (`Sharp.lean`)
+
+The gadget estimate supports a better scalar optimization than the
+`C = 9` choice above.  With depth `t = 2^s` in `(√L/8, √L/4]`
+(`L = log n`) and adaptive scale
+`W = ⌈exp (L/(4t) + L/(16t²) + 1/5)⌉` — the middle term cancels the
+`−L/(4t)` size defect exactly — `Sharp.lean` proves
+
+    h(n) ≤ √n · exp ((3/2)·√(log n))   for log n ≥ 262144,
+
+endpoint `Erdos539Upper.erdos539_sqrtlog_upper_three_halves`, plus the
+existential form `erdos539_sqrtlog_upper_three_halves_exists`.  The
+key quadratic `(8t − √L)(39t − 10√L) ≤ 0` bounds the excess by
+`119√L/80 + 1/2 ≤ (3/2)√L` on the dyadic window.  Same attribution
+and caveats as above: Schmitt et al.'s construction, no novelty or
+priority claimed, best constant still open.  Controls:
+`check_sharp_controls.py` (positive grid, boundary `L = 262144`,
+falsifiers: `C = 7/5` fails this chain at the left endpoint, dropping
+the adaptive term breaks size, crude depth breaks the excess).

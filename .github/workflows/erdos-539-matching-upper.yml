@@ -33,15 +33,17 @@ jobs:
         run: |
           python3 research/erdos-539-matching-upper/check_controls.py
           python3 -O research/erdos-539-matching-upper/check_controls.py
+          python3 research/erdos-539-matching-upper/check_sharp_controls.py
+          python3 -O research/erdos-539-matching-upper/check_sharp_controls.py
       - name: Lean build and axiom audit
         shell: bash
         run: |
           set -euo pipefail
           cd research/erdos-539-matching-upper
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' Gadget.lean Bounds.lean Bridge.lean Upper.lean Controls.lean; then exit 1; fi
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' Gadget.lean Bounds.lean Bridge.lean Upper.lean Sharp.lean Controls.lean; then exit 1; fi
           lake exe cache get
-          lake build Gadget Bounds Bridge Upper
-          for f in Gadget Bounds Bridge Upper Controls; do
+          lake build Gadget Bounds Bridge Upper Sharp
+          for f in Gadget Bounds Bridge Upper Sharp Controls; do
             lake env lean -DwarningAsError=true "$f.lean" | tee -a audit.txt
           done
           grep -E "depends on axioms" audit.txt
