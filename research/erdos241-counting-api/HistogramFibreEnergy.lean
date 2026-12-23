@@ -601,6 +601,7 @@ theorem b3_actual_knot_budget {A I : Finset ℤ} (hA : GreenB3.IsB3 A)
       rw [Finset.sum_image]
       · simp only [knot_one_eq_fibreCount]
       · intro x _ y _ he
+        change ((x+1:ℕ):ℤ)=((y+1:ℕ):ℤ) at he
         omega
     _ = _ := hf
     _ ≤ _ := b3_smoothed_sharp_upper hA u hcard hI S
@@ -673,7 +674,7 @@ theorem b3_finite_actual_histogram {A I : Finset ℤ} (hA : GreenB3.IsB3 A)
     calc
       _ = (Fintype.card (({x // x∈A} × {x // x∈I}) ×
           ({x // x∈A} × {x // x∈I})):ℝ) := knot_mass_grid loc (2*L) hloc
-      _ = _ := by simp [M,Fintype.card_prod,hcard,pow_two] <;> ring
+      _ = _ := by simp [M,Fintype.card_prod,hcard,pow_two]
   have hseg := finite_segment_correction (2*L-1) b h0
     (by rw [show 2*L-1+1=2*L by omega]; exact hn)
   rw [show 2*L-1+1=2*L by omega] at hseg
