@@ -1,0 +1,55 @@
+# Two spare vertices and the Erdős matching problem
+
+Let F be any family of r-sets on 3r+1 vertices, r ≥ 2, with no three
+pairwise disjoint members. Choose **any** two centres p,q. Call the edges
+avoiding both centres outside edges. Mark both endpoints of a disjoint
+outside pair if replacing a vertex of either edge by a vertex of the other
+produces another outside edge. Count each marked edge once, giving M.
+
+**TwoSpares.two_spares** proves
+
+    2 |F| ≤ 2 S + M,       S = 2 C(3r−1,r−1) + C(3r−1,r−2).
+
+Thus every unit of excess over the two-star forces two distinct marked
+edges for every choice of centres. This also bounds families where
+disjoint outside pairs exist but none permits an exchange.
+**intersecting_bound** and **sharp** give the exact maximum S when
+the outside family is intersecting. The two-star consists of all sets
+meeting the centres. For instance, at rank eight on 25 vertices the
+restricted maximum is 591261.
+
+## Proof
+
+Set k = r−1. A k-set has two possible links, obtained by adjoining p
+or q. Write D for the total number of missing links, and E for the
+outside family. It suffices to prove 2|E|−M ≤ 2D.
+
+Partition the noncentres into three k-sets and two spare vertices.
+Each row is a k-set. Each column adjoins one of the spares. Give each
+present outside edge weight two, reduced to one if marked.
+
+* Two rows together weigh at most four. With at most two hits this is
+  immediate. With three or four, each occupied diagonal has a third
+  corner witnessing an exchange. Its endpoints together weigh two.
+* A row with a hit forces two missing links among the other two rows.
+  Each of the two ways of assigning distinct centres to those rows
+  must fail, since the hit is disjoint from both links.
+* With one or two active rows the weight is at most four and at least
+  two links are missing. With three, sum the three pair inequalities.
+  The weight is at most six and at least three links are missing.
+
+Average over permutations. Each of the six cells is a uniform r-set,
+each of the three rows a uniform k-set. There are exactly twice as
+many r-sets as k-sets on 3k+2 vertices, so the common factor cancels.
+The Lean proof uses finite sums throughout. In fact **excess** needs
+only the conflicts involving one outside edge and two links.
+
+## Scope and verification
+
+This is a partial result for the [Erdős matching conjecture](https://arxiv.org/abs/2404.12971).
+The estimate leaves a positive allowance for marked edges. It does
+not exclude an unrestricted counterexample. No priority claim.
+
+Run `bash check.sh` for pinned dependencies, elaboration, transitive
+axiom checks and leanchecker replay. With the pinned Mathlib artifacts
+already on an absolute LEAN_PATH use `bash check.sh --prepared`.

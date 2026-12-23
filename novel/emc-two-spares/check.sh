@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+git rev-parse HEAD
+lean --version
+if grep -nE '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe)\b' Spares.lean; then exit 1; fi
+if [[ "${1:-}" != "--prepared" ]]; then
+  MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
+  lake exe cache get $(awk '/^import / {print $2}' Spares.lean)
+  export LEAN_PATH="$(lake env printenv LEAN_PATH)"
+fi
+build=$(mktemp -d)
+trap 'rm -rf "$build"' EXIT
+export LEAN_PATH="$build:$LEAN_PATH"
+lean -j2 -DwarningAsError=true -o "$build/Spares.olean" Spares.lean | tee "$build/log"
+for name in excess two_spares intersecting_bound sharp; do
+  grep -Fxq "'TwoSpares.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$build/log"
+done
+(cd "$build" && leanchecker -v Spares)
+echo 'Four axiom reports and module replay passed.'
