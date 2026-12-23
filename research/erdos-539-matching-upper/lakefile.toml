@@ -12,4 +12,4 @@ rev = "v4.36.0"
 
 [[lean_lib]]
 name = "Upper"
-roots = ["Gadget", "Bounds", "Bridge", "Upper", "Controls"]
+roots = ["Gadget", "Bounds", "Bridge", "Upper", "Tighten", "Controls"]
