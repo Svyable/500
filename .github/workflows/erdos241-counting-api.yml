@@ -51,12 +51,14 @@ jobs:
           python3 -O research/erdos241-counting-api/check_white_cap.py
           python3 research/erdos241-counting-api/check_white_mu2.py
           python3 -O research/erdos241-counting-api/check_white_mu2.py
+          python3 research/erdos241-counting-api/check_white_mu2_upper.py
+          python3 -O research/erdos241-counting-api/check_white_mu2_upper.py
       - name: Lean build and axiom audit
         shell: bash
         run: |
           set -euo pipefail
           cd research/erdos241-counting-api
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' CountingAPI.lean GreenLemma16.lean GreenGamma.lean GreenFourierCore.lean GreenParsevalLemma8.lean GreenSmoothing.lean GreenTheorem12Assembly.lean GreenSection6L4.lean GreenB3IntervalAssembly.lean WhiteGammaAssembly.lean WhiteGammaLedger.lean WhiteGammaCap.lean WhiteMu2FirstStep.lean; then exit 1; fi
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' CountingAPI.lean GreenLemma16.lean GreenGamma.lean GreenFourierCore.lean GreenParsevalLemma8.lean GreenSmoothing.lean GreenTheorem12Assembly.lean GreenSection6L4.lean GreenB3IntervalAssembly.lean WhiteGammaAssembly.lean WhiteGammaLedger.lean WhiteGammaCap.lean WhiteMu2FirstStep.lean WhiteMu2Upper.lean; then exit 1; fi
           lake exe cache get
           lake build
           lake env lean -DwarningAsError=true CountingAPI.lean | tee audit.txt
@@ -72,5 +74,6 @@ jobs:
           lake env lean -DwarningAsError=true WhiteGammaLedger.lean | tee -a audit.txt
           lake env lean -DwarningAsError=true WhiteGammaCap.lean | tee -a audit.txt
           lake env lean -DwarningAsError=true WhiteMu2FirstStep.lean | tee -a audit.txt
+          lake env lean -DwarningAsError=true WhiteMu2Upper.lean | tee -a audit.txt
           grep -E "depends on axioms" audit.txt
           if grep -E "depends on axioms" audit.txt | grep -vE '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]'; then exit 1; fi
