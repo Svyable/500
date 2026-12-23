@@ -527,7 +527,8 @@ private theorem prism_arith {b s h : Nat} (hh : h ≤ 5) (hs : 3*(b+s)+6 ≤ s*s
   have z := Nat.mul_le_mul hh hh
   simp only [Nat.mul_add,Nat.add_mul,Nat.mul_assoc,Nat.mul_comm b s,
     Nat.mul_comm b h,Nat.mul_comm s h,Nat.mul_comm b 3,Nat.mul_comm s 3,
-    Nat.mul_comm h 3] at *
+    Nat.mul_comm h 3,Nat.mul_left_comm b 3,Nat.mul_left_comm s 3,
+    Nat.mul_left_comm h 3] at *
   omega
 
 /-- A fully triangle-covered graph for every order, with square-root overhead. -/
@@ -552,6 +553,212 @@ theorem quarter_upper (n : Nat) (hn : 57 ≤ n) :
   rw [en] at ar
   omega
 
+/- The slack proof of the classical quarter-density book bound. -/
+namespace Lower
+open Classical
+variable {G : V → V → Prop}
+
+private def cnt (L : List V) (p : V → Prop) := L.countP (fun x => decide (p x))
+
+private theorem cover {p : V → Prop} (L T : List V) (nd : L.Nodup)
+    (sub : ∀ x ∈ L, p x → x ∈ T) : cnt L p ≤ T.length := by
+  induction L generalizing T with
+  | nil => simp [cnt]
+  | cons x L ih =>
+    obtain ⟨ne,d⟩ := List.nodup_cons.mp nd
+    have a := ih T d (fun y hy => sub y (by simp [hy]))
+    by_cases h : p x
+    · obtain ⟨s,t,eq⟩ := List.append_of_mem (sub x (by simp) h)
+      subst T
+      have b := ih (s++t) d (by
+        intro y hy py
+        have e := sub y (by simp [hy]) py
+        have z : y ≠ x := by intro u; subst y; contradiction
+        simpa [z] using e)
+      simp only [cnt,List.countP_cons,decide_eq_true_eq,h,if_true,List.length_append,
+        List.length_cons] at b ⊢
+      omega
+    simpa [cnt,List.countP_cons,h] using a
+
+private def pg (G : V → V → Prop) (L : List V) (x y : V) := cnt L (Page G x y)
+private def slack (G : V → V → Prop) (L : List V) (x y : V) :=
+  cnt L (fun z => ¬ G x z ∧ ¬ G y z)
+
+private theorem identity (G : V → V → Prop) (L : List V) (x y : V) :
+    deg G L x + deg G L y + slack G L x y = L.length + pg G L x y := by
+  induction L with
+  | nil => rfl
+  | cons z L ih =>
+    simp only [slack,pg,cnt,deg,Page,List.countP_cons,decide_eq_true_eq,
+      List.length_cons] at ih ⊢
+    by_cases a : G x z <;> by_cases b : G y z <;> simp [a,b] <;> omega
+
+private theorem triangle (G : V → V → Prop) (L : List V) (x y z : V) :
+    L.length ≤ slack G L x y + slack G L y z + slack G L z x +
+      pg G L x y + pg G L y z + pg G L z x := by
+  induction L with
+  | nil => exact Nat.zero_le _
+  | cons t L ih =>
+    simp only [slack,pg,cnt,Page,List.countP_cons,decide_eq_true_eq,
+      List.length_cons] at ih ⊢
+    by_cases a : G x t <;> by_cases b : G y t <;> by_cases c : G z t <;>
+      simp [a,b,c] <;> omega
+
+private def mass (G : V → V → Prop) (L : List V) (f : V → V → Nat) :=
+  total L (fun x => total L (fun y => if G x y then f x y else 0))
+
+private theorem add (G : V → V → Prop) (L : List V) (f g : V → V → Nat) :
+    mass G L (fun x y => f x y + g x y) = mass G L f + mass G L g := by
+  have a (x y : V) : (if G x y then f x y + g x y else 0) =
+      (if G x y then f x y else 0) + (if G x y then g x y else 0) := by
+    split <;> simp
+  simp only [mass,a,plus]
+
+private theorem bound {f g : V → V → Nat} (L : List V)
+    (h : ∀ x y, G x y → f x y ≤ g x y) : mass G L f ≤ mass G L g := by
+  apply monoTotal
+  intro x
+  apply monoTotal
+  intro y
+  split
+  · apply h; assumption
+  exact Nat.le_refl _
+
+private theorem factor (G : V → V → Prop) (L : List V) (a : Nat) (f : V → V → Nat) :
+    mass G L (fun x y => a*f x y) = a*mass G L f := by
+  have h (x y : V) : (if G x y then a*f x y else 0) =
+      a*(if G x y then f x y else 0) := by split <;> simp
+  simp only [mass,h,scale]
+
+private theorem budget (L : List V) (sym : ∀ {x y}, G x y → G y x)
+    (dense : L.length*L.length ≤ 2*arcs G L) (hn : 0 < L.length) :
+    mass G L (slack G L) ≤ mass G L (pg G L) := by
+  let d := deg G L
+  have a := bound (G := G) (f := fun x y => d x+d y+slack G L x y)
+    (g := fun x y => L.length+pg G L x y) L
+    (fun x y _ => Nat.le_of_eq (identity G L x y))
+  rw [add,add,add] at a
+  have flip : mass G L (fun _ y => d y) = mass G L (fun x _ => d x) := by
+    unfold mass
+    rw [swap]
+    have s (x y : V) : G x y ↔ G y x := ⟨sym,sym⟩
+    exact congrArg (total L) (funext (fun x => congrArg (total L)
+      (funext (fun y => by rw [s y x]))))
+  rw [flip] at a
+  have h (f : V → Nat) : mass G L (fun x _ => f x) =
+      total L (fun x => f x*d x) := by simp only [mass,countWeight,d]
+  rw [h,h,scale] at a
+  have t := squares L d
+  have u := Nat.mul_le_mul_right (total L d) dense
+  change L.length*L.length*total L d ≤ 2*total L d*total L d at u
+  rw [Nat.mul_assoc,Nat.mul_assoc 2] at u
+  have v : L.length*total L d ≤ 2*total L (fun x => d x*d x) := by
+    apply Nat.le_of_mul_le_mul_left _ hn
+    rw [Nat.mul_left_comm L.length 2]
+    omega
+  omega
+
+private def cube (L : List V) (f : V → V → V → Nat) :=
+  total L (fun x => total L (fun y => total L (f x y)))
+
+private theorem rotate (L : List V) (f : V → V → V → Nat) :
+    cube L (fun x y z => f y z x) = cube L f := by
+  unfold cube
+  rw [swap]
+  exact congrArg (total L) (funext (fun y => swap L L (fun x z => f y z x)))
+
+private def wt (G : V → V → Prop) (f : V → V → Nat) (x y z : V) :=
+  if G x y ∧ G y z ∧ G z x then f x y else 0
+
+private theorem weight_eq (L : List V) (sym : ∀ {x y}, G x y → G y x)
+    (f : V → V → Nat) :
+    cube L (wt G f) = mass G L (fun x y => f x y * pg G L x y) := by
+  unfold cube mass
+  apply congrArg (total L)
+  funext x
+  apply congrArg (total L)
+  funext y
+  by_cases h : G x y
+  · rw [if_pos h]
+    have a : wt G f x y = fun z => if Page G x y z then f x y else 0 := by
+      funext z
+      have s : G z x ↔ G x z := ⟨sym,sym⟩
+      simp [wt,h,Page,s,and_comm]
+    rw [a]
+    exact countWeight (fun _ z => Page G x y z) x L (f x y)
+  rw [if_neg h]
+  simp [total,wt,h]
+
+private theorem triangle_sum (G : V → V → Prop) (L : List V) (b : Nat)
+    (cap : ∀ x y, G x y → pg G L x y ≤ b) :
+    cube L (wt G (fun _ _ => L.length)) ≤
+      3*cube L (wt G (slack G L)) + 3*cube L (wt G (fun _ _ => b)) := by
+  let w := wt G (slack G L)
+  let v := wt G (fun _ _ => b)
+  let f := fun x y z => w x y z + w y z x + w z x y + v x y z + v y z x + v z x y
+  have t : cube L (wt G (fun _ _ => L.length)) ≤ cube L f := by
+    apply monoTotal
+    intro x
+    apply monoTotal
+    intro y
+    apply monoTotal
+    intro z
+    unfold wt
+    split
+    · rename_i h
+      obtain ⟨a,c,d⟩ := h
+      have := triangle G L x y z
+      have := cap x y a
+      have := cap y z c
+      have := cap z x d
+      simp only [f,w,v,wt,a,c,d,and_self,if_true]
+      omega
+    exact Nat.zero_le _
+  have rot (g : V → V → V → Nat) :
+      cube L (fun x y z => g z x y) = cube L g :=
+    Eq.trans (rotate L (fun x y z => g y z x)) (rotate L g)
+  have sum (g k : V → V → V → Nat) :
+      cube L (fun x y z => g x y z + k x y z) = cube L g + cube L k := by
+    simp only [cube,plus]
+  unfold f at t
+  rw [sum,sum,sum,sum,sum,rot,rotate L w,rot,rotate L v] at t
+  change _ ≤ 3*cube L w + 3*cube L v
+  omega
+
+theorem quarter_lower {n b m : Nat} (hn : 0 < n) (gr : Realized n (b+1) m)
+    (den : n*n ≤ 2*m) : n ≤ 6*b := by
+  obtain ⟨V,L,G,rfl,nd,all,_,sym,old,rfl⟩ := gr
+  rw [Nat.add_sub_cancel] at old
+  have cap (x y : V) (e : G x y) : pg G L x y ≤ b := by
+    obtain ⟨_,T,h,c⟩ := old x y e
+    exact Nat.le_trans (cover L T nd (fun z _ => c z)) h
+  have pos : 0 < mass G L (pg G L) := by
+    have a := bound (G := G) (f := fun _ _ => 1) (g := pg G L) L (by
+      intro x y e
+      obtain ⟨z,h⟩ := (old x y e).1
+      have u : pg G L x y ≠ 0 := by
+        intro he
+        have no := List.countP_eq_zero.mp (show L.countP (fun t => decide (Page G x y t)) = 0 from he)
+        simpa [h] using no z (all z)
+      omega)
+    have eq : mass G L (fun _ _ => 1) = arcs G L := by
+      simp only [mass,countWeight,Nat.one_mul,total,arcs]
+    rw [eq] at a
+    have := Nat.mul_pos hn hn
+    omega
+  have t := triangle_sum G L b cap
+  rw [weight_eq L sym,weight_eq L sym,weight_eq L sym,factor,factor] at t
+  have h := bound (G := G) (f := fun x y => slack G L x y * pg G L x y)
+    (g := fun x y => b * slack G L x y) L
+    (fun x y e => by rw [Nat.mul_comm]; exact Nat.mul_le_mul_right _ (cap x y e))
+  rw [factor] at h
+  have lim := Nat.mul_le_mul_left b (budget (G := G) L sym den hn)
+  apply Nat.le_of_mul_le_mul_right _ pos
+  rw [Nat.mul_assoc 6]
+  omega
+
+end Lower
+
 #print axioms three_density
 #print axioms offset_density
 #print axioms jump_shadow
@@ -560,4 +767,5 @@ theorem quarter_upper (n : Nat) (hn : 57 ≤ n) :
 #print axioms half_cost
 #print axioms Prism.prism_graph
 #print axioms quarter_upper
+#print axioms Lower.quarter_lower
 end Erdos600
