@@ -68,3 +68,33 @@ pair leaves r−1 unused vertices outside the centres, giving B ≥ r−1.
 Hence if deleting at most r−1 outside edges destroys all exchanges,
 the sharp bound |F| ≤ S follows (**small_cover**). This includes
 families with disjoint outside edges and exchanges.
+
+## Counting exchange pairs instead of endpoints
+
+Let P count ordered disjoint pairs of outside edges that admit an
+exchange in at least one direction. Each ordered pair counts only
+once, irrespective of the number of possible exchanges. Put
+C = binom(2r−1,r). The theorem **pair_pressure** gives
+
+    C (|F| + B) ≤ C S + P.
+
+To see this, give every hit weight one. Two rows together have at
+most two hits plus the number of occupied diagonals admitting an
+exchange. Indeed, with three hits one diagonal has an exchange and
+with four both do. For up to two active rows apply this inequality
+once, using the two forced missing links if there is any hit. For
+three active rows sum the three inequalities and divide by two.
+Thus the number of hits is at most the number of missing links plus
+the number of exchange diagonals.
+
+Each of the six diagonals, oriented cyclically by its rows, is a
+uniform ordered disjoint pair. Fix its first cell. Permuting the
+complement moves the opposite cell through the C possible partners.
+Averaging as above now gives exactly the displayed coefficient.
+
+In particular a violation by t ≥ 1 forces P ≥ C(r−1+t) for every
+choice of centres (**obstruction**). At r = 8, a choice with fewer
+than 51480 ordered exchange pairs suffices to prove the sharp upper
+bound 591261 (**rank_eight**). The remaining case has many exchange
+pairs for every choice of centres. None of these estimates proves
+that this case is impossible.

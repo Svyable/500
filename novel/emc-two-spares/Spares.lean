@@ -215,6 +215,245 @@ theorem excess {k : ℕ} (hn : Fintype.card α = 3*k+2) (h : Compatible A B E)
   have := weighted A B E hn h
   omega
 
+
+/- Condition on one cell of the frame. Its opposite cell ranges uniformly
+over the disjoint layer. We only pay when both cells are present. -/
+def partners (r : ℕ) (X : Finset α) := ((univ : Finset α) \ X).powersetCard r
+
+def hit (X : Finset α) : ℕ := if X ∈ E then 1 else 0
+
+/-- An ordered disjoint pair supporting an exchange in at least one direction. -/
+def Exchange (e f : Finset α) : Prop :=
+  e ∈ E ∧ f ∈ E ∧ Disjoint e f ∧ ∃ (X Y : Finset α) (x y : α),
+    e = insert x X ∧ f = insert y Y ∧ x ∉ X ∧ y ∉ Y ∧
+      (insert y X ∈ E ∨ insert x Y ∈ E)
+
+open Classical in
+noncomputable def joint (X Y : Finset α) : ℕ := if Exchange E X Y then 1 else 0
+
+noncomputable def degree (r : ℕ) (X : Finset α) := ∑ Y ∈ partners r X, joint E X Y
+
+noncomputable def ordered (r : ℕ) := ∑ X ∈ layer α r, degree E r X
+
+private theorem fixMove {X Y Z : Finset α} (a : Disjoint X Y) (b : Disjoint X Z)
+    (c : Y.card = Z.card) :
+    ∃ τ : Equiv.Perm α, X.map τ.toEmbedding = X ∧ Y.map τ.toEmbedding = Z := by
+  let p := fun x => x ∉ X
+  let i := Function.Embedding.subtype p
+  have yy : (Y.subtype p).map i = Y := subtype_map_of_mem (fun _ h => disjoint_left.mp a.symm h)
+  have zz : (Z.subtype p).map i = Z := subtype_map_of_mem (fun _ h => disjoint_left.mp b.symm h)
+  have ce := congrArg Finset.card yy
+  have cf := congrArg Finset.card zz
+  rw [card_map] at ce cf
+  obtain ⟨σ,hσ⟩ := move (Y.subtype p) (Z.subtype p) (ce.trans (c.trans cf.symm))
+  let τ := Equiv.Perm.ofSubtype σ
+  refine ⟨τ,eq_of_subset_of_card_le ?_ (by simp),?_⟩
+  · intro z hz
+    obtain ⟨x,hx,rfl⟩ := mem_map.mp hz
+    change Equiv.Perm.ofSubtype σ x ∈ X
+    rw [Equiv.Perm.ofSubtype_apply_of_not_mem _ (show ¬p x from fun n => n hx)]
+    exact hx
+  · have eq : i.trans τ.toEmbedding = σ.toEmbedding.trans i := by
+      ext z
+      exact Equiv.Perm.ofSubtype_apply_coe σ z
+    calc
+      _ = ((Y.subtype p).map i).map τ.toEmbedding := by rw [yy]
+      _ = Z := by rw [map_map,eq,← map_map,hσ,zz]
+
+private theorem condition {X Y : Finset α} {r : ℕ} (cx : X.card = r)
+    (cy : Y.card = r) (d : Disjoint X Y) :
+    (Fintype.card α).choose r * (((Fintype.card α - r).choose r) *
+      ∑ σ : Equiv.Perm α, joint E (X.map σ.toEmbedding) (Y.map σ.toEmbedding)) =
+      Fintype.card (Equiv.Perm α) * ordered E r := by
+  have same (W) (hw : W ∈ partners r X) :
+      (∑ σ : Equiv.Perm α, joint E (X.map σ.toEmbedding) (W.map σ.toEmbedding)) =
+      ∑ σ : Equiv.Perm α, joint E (X.map σ.toEmbedding) (Y.map σ.toEmbedding) := by
+    obtain ⟨s,c⟩ := mem_powersetCard.mp hw
+    obtain ⟨τ,a,b⟩ := fixMove d (Y := Y) (Z := W)
+      (disjoint_left.mpr (fun _ h m => (mem_sdiff.mp (s m)).2 h)) (cy.trans c.symm)
+    have h := Equiv.sum_comp (Equiv.mulRight τ) (fun σ : Equiv.Perm α =>
+      joint E (X.map σ.toEmbedding) (Y.map σ.toEmbedding))
+    conv => lhs; rw [← a,← b]; simp only [map_map]
+    exact h
+  have perm (σ : Equiv.Perm α) :
+      (∑ W ∈ partners r X, joint E (X.map σ.toEmbedding) (W.map σ.toEmbedding)) =
+      degree E r (X.map σ.toEmbedding) := by
+    have hi : (partners r X).image (fun W => W.map σ.toEmbedding) =
+        partners r (X.map σ.toEmbedding) := by
+      refine eq_of_subset_of_card_le ?_ ?_
+      · intro Z hz
+        obtain ⟨W,hw,rfl⟩ := mem_image.mp hz
+        obtain ⟨s,c⟩ := mem_powersetCard.mp hw
+        have dd : Disjoint X W := disjoint_left.mpr (fun _ h m => (mem_sdiff.mp (s m)).2 h)
+        exact mem_powersetCard.mpr ⟨fun z m => mem_sdiff.mpr ⟨mem_univ _,
+          disjoint_left.mp ((disjoint_map σ.toEmbedding).mpr dd).symm m⟩,by rw [card_map,c]⟩
+      · rw [card_image_of_injective _ (map_injective σ.toEmbedding)]
+        simp [partners,card_sdiff_of_subset (subset_univ _)]
+    unfold degree
+    rw [← hi,sum_image (map_injective σ.toEmbedding).injOn]
+  have hh := sum_congr (s₁ := partners r X) rfl same
+  rw [sum_comm,sum_congr rfl (fun σ _ => perm σ),sum_const,nsmul_eq_mul] at hh
+  have cp : (partners r X).card = (Fintype.card α - r).choose r := by
+    rw [partners,card_powersetCard,card_sdiff_of_subset (subset_univ _),card_univ,cx]
+  rw [cp,Nat.cast_id] at hh
+  rw [← hh]
+  exact average (degree E r) cx
+
+section
+omit [Fintype α]
+private theorem diagonalCount {X Y : Finset α} {x y : α}
+    (hx : x ∉ X) (hy : y ∉ Y) (hd : Disjoint (insert x X) (insert y Y))
+    (hs : insert y X ∈ E ∨ insert x Y ∈ E) :
+    hit E (insert x X) + hit E (insert y Y) ≤ 1 + joint E (insert x X) (insert y Y) := by
+  classical
+  by_cases h : insert x X ∈ E ∧ insert y Y ∈ E
+  · have a : Exchange E (insert x X) (insert y Y) :=
+      ⟨h.1,h.2,hd,X,Y,x,y,rfl,rfl,hx,hy,hs⟩
+    simp [joint,hit,h.1,h.2,a]
+  unfold hit
+  split_ifs <;> first | omega | tauto
+
+private theorem pairCount {X Y : Finset α} {x y : α} (hne : x ≠ y)
+    (hx : Clean x y X) (hy : Clean x y Y) (hd : Disjoint X Y) :
+    hit E (insert x X) + hit E (insert y X) +
+    (hit E (insert x Y) + hit E (insert y Y)) ≤ 2 +
+      joint E (insert x X) (insert y Y) +
+      joint E (insert y X) (insert x Y) := by
+  by_cases h : (insert x X ∈ E ∧ insert y X ∈ E) ∨ (insert x Y ∈ E ∧ insert y Y ∈ E)
+  · have a := diagonalCount E hx.1 hy.2 (by
+      simp [disjoint_insert_left, disjoint_insert_right, hne.symm, hy.1, hx.2, hd])
+      (by tauto)
+    have b := diagonalCount E hx.2 hy.1 (by
+      simp [disjoint_insert_left, disjoint_insert_right, hne, hy.2, hx.1, hd])
+      (by tauto)
+    omega
+  have single (X : Finset α) (h : ¬(insert x X ∈ E ∧ insert y X ∈ E)) :
+      hit E (insert x X) + hit E (insert y X) ≤ 1 := by
+    unfold hit
+    split_ifs <;> first | omega | tauto
+  have a := single X (fun t => h (.inl t))
+  have b := single Y (fun t => h (.inr t))
+  omega
+end
+
+omit [Fintype α] in
+private theorem pairFrame (h : Compatible A B E) {X Y Z : Finset α} {x y : α}
+    (hne : x ≠ y) (hx : Clean x y X) (hy : Clean x y Y) (hz : Clean x y Z)
+    (hxy : Disjoint X Y) (hyz : Disjoint Y Z) (hzx : Disjoint Z X) :
+    hit E (insert x X) + hit E (insert y X) +
+    (hit E (insert x Y) + hit E (insert y Y)) +
+    (hit E (insert x Z) + hit E (insert y Z)) ≤
+    loss A B X + loss A B Y + loss A B Z +
+    joint E (insert x X) (insert y Y) + joint E (insert y X) (insert x Y) +
+    joint E (insert x Y) (insert y Z) + joint E (insert y Y) (insert x Z) +
+    joint E (insert x Z) (insert y X) + joint E (insert y Z) (insert x X) := by
+  have force (U V W : Finset α) (hv : Clean x y V) (hw : Clean x y W)
+      (a : Disjoint U V) (b : Disjoint U W) (c : Disjoint V W) :
+      hit E (insert x U) + hit E (insert y U) = 0 ∨ 2 ≤ loss A B V + loss A B W := by
+    by_cases ex : insert x U ∈ E
+    · exact .inr (cross A B E h ex (disjoint_insert_left.mpr ⟨hv.1,a⟩)
+        (disjoint_insert_left.mpr ⟨hw.1,b⟩) c)
+    by_cases ey : insert y U ∈ E
+    · exact .inr (cross A B E h ey (disjoint_insert_left.mpr ⟨hv.2,a⟩)
+        (disjoint_insert_left.mpr ⟨hw.2,b⟩) c)
+    exact .inl (by simp [hit, ex, ey])
+  have d := force X Y Z hy hz hxy hzx.symm hyz
+  have e := force Y Z X hz hx hyz hxy.symm hzx
+  have f := force Z X Y hx hy hzx hyz.symm hxy
+  have a := pairCount E hne hx hy hxy
+  have b := pairCount E hne hy hz hyz
+  have c := pairCount E hne hz hx hzx
+  omega
+
+private theorem mass {k : ℕ} (hn : Fintype.card α = 3*k+2) (h : Compatible A B E) :
+    (2*k+1).choose (k+1) * (∑ e ∈ layer α (k+1), hit E e) ≤
+    (2*k+1).choose (k+1) * (∑ X ∈ layer α k, loss A B X) + ordered E (k+1) := by
+  obtain ⟨X,S,_,_,cx,cs,dx⟩ := cut (univ : Finset α) k (2*k+2) (by rw [card_univ,hn]; omega)
+  obtain ⟨Y,T,ys,ts,cy,ct,dy⟩ := cut S k (k+2) (by omega)
+  obtain ⟨Z,U,zt,ut,cz,cu,dz⟩ := cut T k 2 ct
+  obtain ⟨x,y,ne,rfl⟩ := card_eq_two.mp cu
+  have clean (W : Finset α) (d : Disjoint W {x,y}) : Clean x y W := by
+    simpa [Clean,disjoint_insert_left] using d.symm
+  have hx := clean X (dx.mono_right (ut.trans ts))
+  have hy := clean Y (dy.mono_right ut)
+  have hz := clean Z dz
+  have localSum (σ : Equiv.Perm α) :=
+    pairFrame A B E h (σ.injective.ne ne)
+      (X := X.map σ.toEmbedding) (Y := Y.map σ.toEmbedding) (Z := Z.map σ.toEmbedding)
+      (by simpa [Clean] using hx) (by simpa [Clean] using hy) (by simpa [Clean] using hz)
+      ((disjoint_map _).mpr (dx.mono_right ys))
+      ((disjoint_map _).mpr (dy.mono_right zt))
+      ((disjoint_map _).mpr (dx.mono_right (zt.trans ts)).symm)
+  have hh := sum_le_sum (s := univ) (fun σ _ => localSum σ)
+  simp only [sum_add_distrib] at hh
+  have calcRow (W : Finset α) (cw : W.card = k) (z : α) (hw : z ∉ W) :
+      (2 * (Fintype.card α).choose k) *
+        (∑ σ : Equiv.Perm α, hit E (insert (σ z) (W.map σ.toEmbedding))) =
+      Fintype.card (Equiv.Perm α) * ∑ e ∈ layer α (k+1), hit E e := by
+    simpa [hn, ratio] using average (hit E) (X := insert z W) (k := k+1)
+      (by rw [card_insert_of_notMem hw,cw])
+  let C := (2*k+1).choose (k+1)
+  let N := (Fintype.card α).choose (k+1)
+  let P := Fintype.card (Equiv.Perm α)
+  have atom (U W : Finset α) (cu : U.card = k) (cw : W.card = k)
+      (a b : α) (na : a ∉ U) (nb : b ∉ W) (du : Disjoint (insert a U) (insert b W)) :
+      N * (C * ∑ σ : Equiv.Perm α, joint E (insert (σ a) (U.map σ.toEmbedding))
+        (insert (σ b) (W.map σ.toEmbedding))) = P * ordered E (k+1) := by
+    have eq : Fintype.card α - (k+1) = 2*k+1 := by omega
+    simpa only [eq,map_insert,Equiv.coe_toEmbedding,N,C,P] using condition E
+      (r := k+1) (by rw [card_insert_of_notMem na,cu]) (by rw [card_insert_of_notMem nb,cw]) du
+  have single (W : Finset α) (cw : W.card = k) (z : α) (hw : z ∉ W) :
+      N * (C * ∑ σ : Equiv.Perm α, hit E (insert (σ z) (W.map σ.toEmbedding))) =
+      P * (C * ∑ e ∈ layer α (k+1), hit E e) := by
+    rw [Nat.mul_left_comm,show N = 2 * (Fintype.card α).choose k by unfold N; rw [hn,ratio],
+      calcRow W cw z hw,Nat.mul_left_comm]
+  have links (W : Finset α) (cw : W.card = k) :
+      N * (C * ∑ σ : Equiv.Perm α, loss A B (W.map σ.toEmbedding)) =
+      2 * (P * (C * ∑ t ∈ layer α k, loss A B t)) := by
+    unfold N P
+    rw [Nat.mul_left_comm,hn,ratio,← hn,Nat.mul_assoc, average (loss A B) cw]
+    ring
+  have total := Nat.mul_le_mul_left N (Nat.mul_le_mul_left C hh)
+  simp only [Nat.mul_add] at total
+  rw [single X cx x hx.1,single X cx y hx.2,links X cx] at total
+  rw [atom X Y cx cy x y hx.1 hy.2 (by
+    simp [disjoint_insert_left,disjoint_insert_right,ne.symm,hy.1,hx.2,dx.mono_right ys])] at total
+  rw [atom X Y cx cy y x hx.2 hy.1 (by
+    simp [disjoint_insert_left,disjoint_insert_right,ne,hy.2,hx.1,dx.mono_right ys])] at total
+  rw [single Y cy x hy.1,single Y cy y hy.2,links Y cy] at total
+  rw [atom Y Z cy cz x y hy.1 hz.2 (by
+    simp [disjoint_insert_left,disjoint_insert_right,ne.symm,hz.1,hy.2,dy.mono_right zt])] at total
+  rw [atom Y Z cy cz y x hy.2 hz.1 (by
+    simp [disjoint_insert_left,disjoint_insert_right,ne,hz.2,hy.1,dy.mono_right zt])] at total
+  rw [single Z cz x hz.1,single Z cz y hz.2,links Z cz] at total
+  rw [atom Z X cz cx x y hz.1 hx.2 (by
+    simp [disjoint_insert_left,disjoint_insert_right,ne.symm,hx.1,hz.2,(dx.mono_right (zt.trans ts)).symm])] at total
+  rw [atom Z X cz cx y x hz.2 hx.1 (by
+    simp [disjoint_insert_left,disjoint_insert_right,ne,hx.2,hz.1,(dx.mono_right (zt.trans ts)).symm])] at total
+  apply Nat.le_of_mul_le_mul_left (c := P) _ Fintype.card_pos
+  rw [Nat.mul_add]
+  unfold C at total
+  omega
+
+private theorem degree_bound {k : ℕ} (hn : Fintype.card α = 3*k+2) (h : Compatible A B E)
+    (a : A ⊆ layer α k) (b : B ⊆ layer α k) (e : E ⊆ layer α (k+1)) :
+    (2*k+1).choose (k+1) * (A.card + B.card + E.card) ≤
+      (2*k+1).choose (k+1) * (2 * (3*k+2).choose k) + ordered E (k+1) := by
+  classical
+  have count (S L : Finset (Finset α)) (hs : S ⊆ L) :
+      (∑ X ∈ L, if X ∈ S then 1 else 0 : ℕ) = S.card := by
+    rw [sum_boole, filter_mem_eq_inter, inter_eq_right.mpr hs, Nat.cast_id]
+  have cost : (∑ X ∈ layer α k, loss A B X) + A.card + B.card = 2 * (3*k+2).choose k := by
+    rw [← count A _ a, ← count B _ b, ← sum_add_distrib, ← sum_add_distrib]
+    have aux (X : Finset α) : loss A B X + (if X ∈ A then 1 else 0) +
+        (if X ∈ B then 1 else 0) = 2 := by unfold loss; split_ifs <;> decide
+    simp [aux,layer,hn,Nat.mul_comm]
+  have m := mass A B E hn h
+  rw [show (∑ X ∈ layer α (k+1), hit E X) = E.card from count E _ e] at m
+  rw [← cost]
+  simp only [Nat.mul_add]
+  omega
+
 section Ground
 omit [Fintype α]
 variable (V : Finset α) (p q : α) (F : Finset (Finset α))
@@ -248,12 +487,15 @@ noncomputable def blocked (k : ℕ) :=
 
 /-- We can discard arbitrary exceptions before measuring exchange endpoints,
 while still charging every blocked double-centre edge of the original family. -/
-theorem recovery {k : ℕ} (hk : 0 < k) (hn : V.card = 3*k+2)
+private theorem both_bounds {k : ℕ} (hk : 0 < k) (hn : V.card = 3*k+2)
     (hp : p ∉ V) (hq : q ∉ V) (ne : p ≠ q)
     (uniform : F ⊆ (insert p (insert q V)).powersetCard (k+1)) (free : NoThree F)
     (U : Finset (Finset ↥V)) (hu : U ⊆ outside V F k) :
-    2 * (F.card + (blocked V F k).card) ≤ 2 * (2 * V.card.choose k + V.card.choose (k-1)) +
-      2 * ((outside V F k) \ U).card + (markedEdges U).card := by
+    (2 * (F.card + (blocked V F k).card) ≤ 2 * (2 * V.card.choose k + V.card.choose (k-1)) +
+      2 * ((outside V F k) \ U).card + (markedEdges U).card) ∧
+    (2*k+1).choose (k+1) * (F.card + (blocked V F k).card) ≤
+      (2*k+1).choose (k+1) * (2 * V.card.choose k + V.card.choose (k-1) +
+        ((outside V F k) \ U).card) + ordered U (k+1) := by
   let L := layer ↥V k
   let P := fun X => insert p (liftSet V X)
   let Q := fun X => insert q (liftSet V X)
@@ -321,8 +563,38 @@ theorem recovery {k : ℕ} (hk : 0 < k) (hn : V.card = 3*k+2)
     simp [layer]
   have ce : (E \ U).card + U.card = E.card := card_sdiff_add_card_eq_card hu
   rw [← hn] at bound
-  change 2 * (F.card + _) ≤ _ + 2 * (E \ U).card + _
+  constructor
+  · change 2 * (F.card + _) ≤ _ + 2 * (E \ U).card + _
+    omega
+  have db := degree_bound A B U (k := k) (by simpa using hn) (fun e he => comp e (hu he))
+    (filter_subset _ _) (filter_subset _ _) (hu.trans (filter_subset _ _))
+  rw [← hn] at db
+  let C := (2*k+1).choose (k+1)
+  have aux : F.card + (blocked V F k).card ≤
+      A.card + B.card + U.card + V.card.choose (k-1) + (E \ U).card := by omega
+  apply (Nat.mul_le_mul_left C aux).trans
+  rw [Nat.mul_add, Nat.mul_add C (A.card + B.card + U.card),
+    Nat.mul_add _ (2 * V.card.choose k + _), Nat.mul_add _ (2 * V.card.choose k)]
+  unfold C E
   omega
+
+theorem recovery {k : ℕ} (hk : 0 < k) (hn : V.card = 3*k+2)
+    (hp : p ∉ V) (hq : q ∉ V) (ne : p ≠ q)
+    (uniform : F ⊆ (insert p (insert q V)).powersetCard (k+1)) (free : NoThree F)
+    (U : Finset (Finset ↥V)) (hu : U ⊆ outside V F k) :
+    2 * (F.card + (blocked V F k).card) ≤ 2 * (2 * V.card.choose k + V.card.choose (k-1)) +
+      2 * ((outside V F k) \ U).card + (markedEdges U).card := by
+  exact (both_bounds V p q F hk hn hp hq ne uniform free U hu).1
+
+/-- Each unit of excess, including blocked tails, forces an entire layer
+of ordered disjoint outside pairs admitting an exchange. -/
+theorem pair_pressure {k : ℕ} (hk : 0 < k) (hn : V.card = 3*k+2)
+    (hp : p ∉ V) (hq : q ∉ V) (ne : p ≠ q)
+    (uniform : F ⊆ (insert p (insert q V)).powersetCard (k+1)) (free : NoThree F) :
+    (2*k+1).choose (k+1) * (F.card + (blocked V F k).card) ≤
+      (2*k+1).choose (k+1) * (2 * V.card.choose k + V.card.choose (k-1)) +
+        ordered (outside V F k) (k+1) := by
+  simpa using (both_bounds V p q F hk hn hp hq ne uniform free (outside V F k) (Subset.refl _)).2
 
 /-- Rank k+1 on 3(k+1)+1 vertices. Both centres are arbitrary. -/
 theorem two_spares {k : ℕ} (hk : 0 < k) (hn : V.card = 3*k+2)
@@ -435,9 +707,42 @@ theorem small_cover {k : ℕ} (hk : 0 < k) (hn : V.card = 3*k+2)
   have b := recovery V p q F hk hn hp hq ne uniform free U hu
   rw [clean,card_empty] at b
   omega
+/-- A strict violation forces many exchange pairs for *every* centre pair. -/
+theorem obstruction {k t : ℕ} (hk : 0 < k) (hn : V.card = 3*k+2)
+    (hp : p ∉ V) (hq : q ∉ V) (ne : p ≠ q)
+    (uniform : F ⊆ (insert p (insert q V)).powersetCard (k+1)) (free : NoThree F)
+    (ht : 0 < t) (big : 2 * V.card.choose k + V.card.choose (k-1) + t ≤ F.card) :
+    (2*k+1).choose (k+1) * (k+t) ≤ ordered (outside V F k) (k+1) := by
+  classical
+  have m := two_spares V p q F hk hn hp hq ne uniform free
+  have pos : 0 < (markedEdges (outside V F k)).card := by omega
+  obtain ⟨e,he⟩ := card_pos.mp pos
+  obtain ⟨ee,_,Y,_,y,_,_,_,d,g,_⟩ := mem_filter.mp he
+  have lb := blocked_lower V F hk hn ee g d
+  have b := pair_pressure V p q F hk hn hp hq ne uniform free
+  have aux : 2 * V.card.choose k + V.card.choose (k-1) + (k+t) ≤
+      F.card + (blocked V F k).card := by omega
+  have h := (Nat.mul_le_mul_left _ aux).trans b
+  rw [Nat.mul_add] at h
+  exact Nat.le_of_add_le_add_left h
+
+theorem rank_eight (hn : V.card = 23) (hp : p ∉ V) (hq : q ∉ V) (ne : p ≠ q)
+    (uniform : F ⊆ (insert p (insert q V)).powersetCard 8) (free : NoThree F)
+    (few : ordered (outside V F 7) 8 < 51480) : F.card ≤ 591261 := by
+  by_contra h
+  have big : 2 * V.card.choose 7 + V.card.choose (7-1) + 1 ≤ F.card := by
+    rw [hn]
+    change 591261 + 1 ≤ F.card
+    omega
+  exact Nat.not_le_of_lt few (obstruction V p q F (k := 7) (t := 1)
+    (by decide) hn hp hq ne uniform free (by decide) big)
+
 end Ground
 end TwoSpares
 
+#print axioms TwoSpares.pair_pressure
+#print axioms TwoSpares.obstruction
+#print axioms TwoSpares.rank_eight
 #print axioms TwoSpares.recovery
 #print axioms TwoSpares.blocked_lower
 #print axioms TwoSpares.small_cover
