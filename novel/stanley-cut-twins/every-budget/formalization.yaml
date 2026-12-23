@@ -35,8 +35,19 @@ sources:
     type: other
     relationship: formalizes
     url: https://github.com/Svyable/500/blob/9f398e05d404d46e99c4a1c24834c189aaa92626/novel/stanley-cut-twins/every-budget/README.md
+  - title: "Minimal trees with equal restricted U-polynomials"
+    type: other
+    authors: ["Ashton William Allen"]
+    url: https://www.ashtonwilliamallen.com/research
+    relationship: prior_work
+    note: >-
+      Unreviewed November 2026 large-k refutation, earlier than this
+      package: 189905 vertices at k = 30 and Phi(k) = O(k^4 (log k)^2).
+      Not replayed here. This package claims no first-refutation
+      priority; its contribution is the explicit m >= 5 threshold,
+      unit coefficient gap, every larger order and Lean certification.
 related_formalizations:
   - id: https://github.com/Svyable/500/pull/307
     note: "Earlier small seeds and bridge algebra."
   - id: https://github.com/Svyable/500/pull/309
-    note: "Earlier subcubic quadratic tower using a different tree representation."
+    note: "Retained subcubic specialization (degree at most three, m >= 13), not the lead package; see AUDIT.md reconciliation."
