@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 bash prepare.sh
-lake build Erdos1024 Erdos589Sublinear Erdos589Midpoint Erdos589Ratio
-for m in Erdos589Adapter Erdos1024Lower Erdos1024Upper Erdos1024 Erdos589Sublinear Erdos589Midpoint Erdos589Ratio; do
+lake build Erdos1024 Erdos589Sublinear Erdos589Midpoint Erdos589Ratio Erdos589Cubic Erdos589Sample
+for m in Erdos589Adapter Erdos1024Lower Erdos1024Upper Erdos1024 Erdos589Sublinear Erdos589Midpoint Erdos589Ratio Erdos589Cubic Erdos589Sample; do
   lake env lean -DwarningAsError=true "$m.lean"
 done | tee build.log
 python3 - <<'PY'
@@ -18,7 +18,8 @@ expected.update("Erdos589." + t for t in (
 expected.update("Erdos589." + t for t in (
     "transfer", "midpoint_extraction", "skew_pressure", "skew_exponent",
     "exists_reflecting", "ternary_no_skew", "ternary_barrier",
-    "ratio_extraction", "ratio_growth", "ratio_pressure", "grid_barrier"))
+    "ratio_extraction", "ratio_growth", "ratio_pressure", "grid_barrier",
+    "cubic_product", "dense_long_triples", "sample_upper"))
 expected.add("Erdos1024.erdos_1024")
 expected.add("Erdos589.erdos_589.variants.furedi_lower_bound")
 found = re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]+)\]", Path("build.log").read_text())
@@ -28,7 +29,7 @@ for name, axioms in found:
     if not set(map(str.strip, axioms.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}:
         raise SystemExit(f"{name}: {axioms}")
 PY
-for m in Erdos589Adapter Erdos1024Lower Erdos1024Upper Erdos1024 Erdos589Sublinear Erdos589Midpoint Erdos589Ratio; do
+for m in Erdos589Adapter Erdos1024Lower Erdos1024Upper Erdos1024 Erdos589Sublinear Erdos589Midpoint Erdos589Ratio Erdos589Cubic Erdos589Sample; do
   lake env leanchecker -v "$m"
 done
 python3 check_adapter.py
@@ -48,3 +49,17 @@ if lake env lean "$tmp/TooStrong.lean" >"$tmp/result" 2>&1; then
 fi
 cat "$tmp/result"
 grep -q 'proved that the proposition.*is false\|is false\|evaluated to false' "$tmp/result"
+# Moving the third cubic label down by one must destroy the secant.
+cat >"$tmp/Shift.lean" <<'LEAN'
+import Erdos589Cubic
+open Erdos589.Cubic
+example : label 1 (back (0 : Fin 1) 0) - 1 =
+    -label 1 (left (0 : Fin 1)) - label 1 (right (0 : Fin 1)) := by
+  decide
+LEAN
+if lake env lean "$tmp/Shift.lean" >"$tmp/shift" 2>&1; then
+  echo "shifted cubic label accepted" >&2
+  exit 1
+fi
+cat "$tmp/shift"
+grep -q 'is false' "$tmp/shift"
