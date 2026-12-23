@@ -4,6 +4,8 @@ on:
     paths:
       - 'research/erdos241-counting-api/HistogramBridge.lean'
       - 'research/erdos241-counting-api/HistogramInterpolation.lean'
+      - 'research/erdos241-counting-api/HistogramMeshEnergy.lean'
+      - 'research/erdos241-counting-api/check_mesh_energy.py'
       - 'research/erdos241-counting-api/HISTOGRAM-BRIDGE.md'
       - 'research/erdos241-counting-api/check_histogram_bridge.py'
       - '.github/workflows/erdos241-histogram-bridge.yml'
@@ -11,6 +13,8 @@ on:
     paths:
       - 'research/erdos241-counting-api/HistogramBridge.lean'
       - 'research/erdos241-counting-api/HistogramInterpolation.lean'
+      - 'research/erdos241-counting-api/HistogramMeshEnergy.lean'
+      - 'research/erdos241-counting-api/check_mesh_energy.py'
       - 'research/erdos241-counting-api/HISTOGRAM-BRIDGE.md'
       - 'research/erdos241-counting-api/check_histogram_bridge.py'
       - '.github/workflows/erdos241-histogram-bridge.yml'
@@ -46,10 +50,13 @@ jobs:
           if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' HistogramInterpolation.lean; then exit 1; fi
           lake env lean -DwarningAsError=true -o .lake/build/lib/lean/HistogramInterpolation.olean HistogramInterpolation.lean | tee -a audit.log
           lake env leanchecker -v HistogramInterpolation
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' HistogramMeshEnergy.lean; then exit 1; fi
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/HistogramMeshEnergy.olean HistogramMeshEnergy.lean | tee -a audit.log
+          lake env leanchecker -v HistogramMeshEnergy
           python3 - <<'PY'
           import re
           s=open('audit.log').read()
-          expected={'integral_box_product','linear_segment_energy','finite_segment_correction','finite_histogram_b3_bound','histogram_autoconv','hat_interpolation','sum_hats_interpolation'}
+          expected={'integral_box_product','linear_segment_energy','finite_segment_correction','finite_histogram_b3_bound','histogram_autoconv','hat_interpolation','sum_hats_interpolation','centered_mesh_moment','centered_diff_mass','sharp_mesh_derivative','parabolic_mesh_attains','finite_histogram_corrected_bound'}
           for n in expected:
               name='B3Histogram.'+n
               m=re.search(re.escape("'"+name+"'")+" depends on axioms: \\[([^\\]]*)\\]",s)
@@ -60,3 +67,6 @@ jobs:
           PY
           python3 check_histogram_bridge.py
           python3 -O check_histogram_bridge.py
+
+          python3 check_mesh_energy.py
+          python3 -O check_mesh_energy.py
