@@ -294,6 +294,34 @@ theorem exact_adjacent_mixture [Fintype C] (r d u v : ℕ)
     exact Nat.le_of_mul_le_mul_right cap (by omega)
 
 #print axioms exact_adjacent_mixture
+
+/-- The adjacent-layer maximum in closed form: with `q = Fintype.card C` and
+`r + d = q + 1`, the mixture of `u` copies of the `(r,d)` layer and `v` copies of the
+`(r-1,d+1)` layer has exactly `u·r·C(q,d-1) + v·(r-1)·C(q,d)` words at the maximum. -/
+theorem mixWords_card [Fintype C] (r d u v : ℕ) (hd : 1≤d)
+    (hs : r+d=Fintype.card C+1) :
+    Fintype.card (MixWords C d u v) =
+      u*(r*(Fintype.card C).choose (d-1))+
+        v*((r-1)*(Fintype.card C).choose d) := by
+  simp only [Fintype.card_sum,Fintype.card_prod,Fintype.card_fin,incidence_card]
+  have e1 : Fintype.card C-(d-1) = r := by omega
+  have e2 : d+1-1 = d := by omega
+  have e3 : Fintype.card C-d = r-1 := by omega
+  rw [e1,e2,e3,Nat.mul_comm _ r,Nat.mul_comm _ (r-1)]
+
+theorem exact_adjacent_mixture_closed [Fintype C] (r d u v : ℕ)
+    (hr : 2≤r) (hd : 2≤d) (hs : r+d=Fintype.card C+1)
+    (wr : r+d≤r*(r-1)) (wd : r+d≤d*(d+1)) (mix : 0<u+v) :
+    IsGreatest {N : ℕ | ∃ (a : Fin N → MixRows C d u v)
+      (b : Fin N → MixCols C r u v) (c : Fin N → C),
+      Separates univ a b c ∧ Faithful univ a b c}
+      (u*(r*(Fintype.card C).choose (d-1))+
+        v*((r-1)*(Fintype.card C).choose d)) := by
+  rw [← mixWords_card r d u v (by omega) hs]
+  exact exact_adjacent_mixture r d u v hr hd hs wr wd mix
+
+#print axioms mixWords_card
+#print axioms exact_adjacent_mixture_closed
 end LayerBook
 
 #print axioms choose_shifts
