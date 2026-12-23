@@ -1,0 +1,65 @@
+name: Erdős 539 unit-slack checker
+on:
+  pull_request:
+    paths:
+      - 'research/erdos-539-twelve-fast/**'
+      - '.github/workflows/539-twelve-fast.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.EXPECTED_SHA }}
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: leanprover-community/mathlib4
+          ref: fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          path: mathlib
+          persist-credentials: false
+      - uses: leanprover/lean-action@50fcf42d2e460296f1a34b402e990d1b24f8b596
+        with:
+          lake-package-directory: mathlib
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+          use-github-cache: 'false'
+      - name: Exact old and new checker comparison
+        working-directory: mathlib
+        run: |
+          set -euo pipefail
+          lake exe cache get Mathlib.Tactic Mathlib.Combinatorics.Additive.CauchyDavenport
+          D="$(cd ../research/erdos-539-twelve-fast && pwd)"
+          B="$(cd ../research/erdos-539-twelve && pwd)"
+          export D B
+          lake env bash -c '
+            set -euo pipefail
+            export LEAN_PATH="$D:$B:${LEAN_PATH:-}"
+            cd "$B"
+            lean -j 1 -DwarningAsError=true -o TwelveKernel.olean TwelveKernel.lean
+            lean -j 1 -DwarningAsError=true -o TwelveRData.olean TwelveRData.lean
+            echo OLD_NODE
+            time lean -j 1 -DwarningAsError=true -o TwelveRNode21.olean TwelveRNode21.lean | tee "$D/old.log"
+            leanchecker TwelveRNode21
+            cd "$D"
+            lean -j 1 -DwarningAsError=true -o TwelveSlack.olean TwelveSlack.lean | tee slack.log
+            leanchecker TwelveSlack
+            echo FAST_NODE
+            time lean -j 1 -DwarningAsError=true -o FastNode21.olean FastNode21.lean | tee fast.log
+            leanchecker FastNode21
+            python3 audit_slack.py
+            python3 -O audit_slack.py
+            grep -F "Erdos539Twelve.checkBlockFast_sound" slack.log
+            grep -F "Erdos539Twelve.rn21_ok" fast.log
+            python3 -c '"'"'import re,pathlib; rows=[a for p in map(pathlib.Path,["old.log","slack.log","fast.log"]) for a in re.findall(r"depends on axioms:\s*\[([^\]]*)\]",p.read_text())]; assert len(rows)>=5 and all(set(s.strip() for s in r.split(","))<={"propext","Classical.choice","choice","Quot.sound"} for r in rows)'"'"'
+          '
