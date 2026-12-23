@@ -36,6 +36,7 @@ theorem hat_cell_energy {ι : Type*} [Fintype ι] (loc : ι → ℤ)
       have hθ' : θ ∈ Icc (0:ℝ) 1 := by
         simpa only [uIcc_of_le (by norm_num : (0:ℝ) ≤ 1)] using hθ
       have h := sum_hats_interpolation loc weight (i:ℤ) θ hθ'.1 hθ'.2
+      dsimp only
       rw [add_comm θ (i:ℝ), hatSum]
       exact congrArg (fun x : ℝ => x^2) (by simpa only [Int.cast_natCast] using h)
     _ = _ := linear_segment_energy _ _
