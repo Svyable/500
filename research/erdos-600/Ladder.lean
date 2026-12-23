@@ -293,7 +293,7 @@ theorem half_cost {G : V → V → Prop} {r p q : Nat} {L : List V}
     (old : ∀ x y, G x y → Book G (r-1) x y)
     (hq : 4*p ≤ q) (dense : 2*p*L.length*L.length ≤ q*arcs G L) (k : Nat) :
     2*p*(L.length+2*k)*(L.length+2*k) ≤ q*A (r+k) (L.length+2*k) := by
-  obtain ⟨u,v,e,ds⟩ := heavy_edge sym hn hm
+  obtain ⟨u,v,e,ds⟩ := heavy_edge (G := G) sym hn hm
   have h := pair_growth hr free e nd all irr sym old k
   apply Nat.le_trans _ (Nat.mul_le_mul_left q ((maximum_A _ _).2 _ h))
   let n := L.length
@@ -314,8 +314,8 @@ theorem half_cost {G : V → V → Prop} {r p q : Nat} {L : List V}
   rw [Nat.mul_add q, Nat.mul_left_comm q (2*k), Nat.mul_add q D,
     Nat.mul_add (2*p) n, Nat.add_mul, Nat.mul_add (2*p*n),
     Nat.mul_add (2*p*(2*k)), Nat.mul_right_comm (2*p) (2*k) n]
-  rw [Nat.mul_add (2*k),Nat.mul_comm (2*k) (2*_),
-    Nat.mul_comm (2*k) (2*p*(2*k)), Nat.mul_right_comm 2 (2*p*n)] at f
+  rw [Nat.mul_add (2*k),Nat.mul_comm (2*k) (2*(2*p*n)),
+    Nat.mul_comm (2*k) (2*p*(2*k)), Nat.mul_assoc 2 (2*p*n)] at f
   change 2*p*n*n ≤ q*arcs G L at dense
   omega
 
@@ -326,3 +326,16 @@ theorem half_cost {G : V → V → Prop} {r p q : Nat} {L : List V}
 #print axioms heavy_edge
 #print axioms half_cost
 end Erdos600
+
+#check List.finRange
+#check List.nodup_finRange
+#check List.mem_finRange
+#check List.length_finRange
+#check List.nodup_append
+#check List.Nodup.map
+#check List.countP_append
+#check List.sum_append
+#check List.pairwise_append
+#check Nat.sqrt
+#check Nat.sqrt_le
+#check Nat.lt_succ_sqrt
