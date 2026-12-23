@@ -309,7 +309,7 @@ theorem mixWords_card [Fintype C] (r d u v : ℕ) (hd : 1≤d)
   have e3 : Fintype.card C-d = r-1 := by omega
   rw [e1,e2,e3,Nat.mul_comm _ r,Nat.mul_comm _ (r-1)]
 
-theorem exact_adjacent_mixture_closed [Fintype C] (r d u v : ℕ)
+theorem exact_mixture_closed [Fintype C] (r d u v : ℕ)
     (hr : 2≤r) (hd : 2≤d) (hs : r+d=Fintype.card C+1)
     (wr : r+d≤r*(r-1)) (wd : r+d≤d*(d+1)) (mix : 0<u+v) :
     IsGreatest {N : ℕ | ∃ (a : Fin N → MixRows C d u v)
@@ -321,7 +321,7 @@ theorem exact_adjacent_mixture_closed [Fintype C] (r d u v : ℕ)
   exact exact_adjacent_mixture r d u v hr hd hs wr wd mix
 
 #print axioms mixWords_card
-#print axioms exact_adjacent_mixture_closed
+#print axioms exact_mixture_closed
 end LayerBook
 
 #print axioms choose_shifts

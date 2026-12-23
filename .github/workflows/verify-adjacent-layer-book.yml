@@ -44,7 +44,7 @@ jobs:
           done
           lake env bash -c 'cd .lake/build/lib/lean && leanchecker -v Tilt && leanchecker -v LayerBook && leanchecker -v Rebate'
           cat Tilt.log LayerBook.log Rebate.log > audit.log
-          for name in adjacent_simple_cap private_collision_budget adjacent_cap LayerBook.partition_separates LayerBook.layer_card LayerBook.incidence_card LayerBook.incidence_valid LayerBook.col_card LayerBook.layer_realizes LayerBook.sum_valid LayerBook.copies_valid LayerBook.adjacent_layers LayerBook.adjacent_mix_pincer shifted_wallet choose_shifts collision_rebate adjacent_exact_cap LayerBook.exact_adjacent_mixture LayerBook.mixWords_card LayerBook.exact_adjacent_mixture_closed; do
+          for name in adjacent_simple_cap private_collision_budget adjacent_cap LayerBook.partition_separates LayerBook.layer_card LayerBook.incidence_card LayerBook.incidence_valid LayerBook.col_card LayerBook.layer_realizes LayerBook.sum_valid LayerBook.copies_valid LayerBook.adjacent_layers LayerBook.adjacent_mix_pincer shifted_wallet choose_shifts collision_rebate adjacent_exact_cap LayerBook.exact_adjacent_mixture LayerBook.mixWords_card LayerBook.exact_mixture_closed; do
             grep -F "'Trifference.ThreeBlock.$name' depends on axioms:" audit.log
           done
           if grep 'depends on axioms:' audit.log | grep -Ev 'depends on axioms: \[((propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*)?\]$'; then exit 1; fi
