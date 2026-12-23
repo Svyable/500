@@ -49,12 +49,20 @@ jobs:
           python3 - <<'PY'
           import re
           expected = ['graph_connected', 'graph_degree_le_peak', 'graph_isTree',
+                      'exists_nbrCount_eq_peak', 'edges_eq_of_graph_iso',
+                      'peak_eq_of_graph_iso', 'rootIso_of_edges_eq_zero',
+                      'rootIso_of_edges_eq_one',
+                      'iso_reflection_of_edges_le_one', 'iso_slide_root_edge',
                       'twins_graph', 'twins_graph_of_iso_coeff',
                       'twins_graph_isTree']
           allowed = {"propext", "Classical.choice", "Quot.sound"}
+          log = open("Bridge.log").read()
           observed = dict(re.findall(
               r"'UnitGap\.([^']+)' depends on axioms:\s*\[([^\]]*)\]",
-              open("Bridge.log").read()))
+              log))
+          for name in re.findall(
+              r"'UnitGap\.([^']+)' does not depend on any axioms", log):
+              observed[name] = ""
           if set(observed) != set(expected):
               raise SystemExit(f"missing/unexpected declarations: {set(expected)^set(observed)}")
           for name, axioms in observed.items():
