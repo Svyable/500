@@ -555,6 +555,7 @@ theorem quarter_upper (n : Nat) (hn : 57 ≤ n) :
 
 /- The slack proof of the classical quarter-density book bound. -/
 namespace Lower
+noncomputable section
 open Classical
 variable {G : V → V → Prop}
 
@@ -591,7 +592,7 @@ private theorem identity (G : V → V → Prop) (L : List V) (x y : V) :
   | cons z L ih =>
     simp only [slack,pg,cnt,deg,Page,List.countP_cons,decide_eq_true_eq,
       List.length_cons] at ih ⊢
-    by_cases a : G x z <;> by_cases b : G y z <;> simp [a,b] <;> omega
+    by_cases a : G x z <;> by_cases b : G y z <;> simp [a,b] at ih ⊢ <;> omega
 
 private theorem triangle (G : V → V → Prop) (L : List V) (x y z : V) :
     L.length ≤ slack G L x y + slack G L y z + slack G L z x +
@@ -602,7 +603,7 @@ private theorem triangle (G : V → V → Prop) (L : List V) (x y z : V) :
     simp only [slack,pg,cnt,Page,List.countP_cons,decide_eq_true_eq,
       List.length_cons] at ih ⊢
     by_cases a : G x t <;> by_cases b : G y t <;> by_cases c : G z t <;>
-      simp [a,b,c] <;> omega
+      simp [a,b,c] at ih ⊢ <;> omega
 
 private def mass (G : V → V → Prop) (L : List V) (f : V → V → Nat) :=
   total L (fun x => total L (fun y => if G x y then f x y else 0))
@@ -687,7 +688,12 @@ private theorem weight_eq (L : List V) (sym : ∀ {x y}, G x y → G y x)
     rw [a]
     exact countWeight (fun _ z => Page G x y z) x L (f x y)
   rw [if_neg h]
-  simp [total,wt,h]
+  have zero : wt G f x y = fun _ => 0 := by funext z; simp [wt,h]
+  rw [zero]
+  clear h
+  induction L with
+  | nil => rfl
+  | cons z L ih => simp [total] at * <;> assumption
 
 private theorem triangle_sum (G : V → V → Prop) (L : List V) (b : Nat)
     (cap : ∀ x y, G x y → pg G L x y ≤ b) :
@@ -721,7 +727,7 @@ private theorem triangle_sum (G : V → V → Prop) (L : List V) (b : Nat)
       cube L (fun x y z => g x y z + k x y z) = cube L g + cube L k := by
     simp only [cube,plus]
   unfold f at t
-  rw [sum,sum,sum,sum,sum,rot,rotate L w,rot,rotate L v] at t
+  rw [sum,sum,sum,sum,sum,rot w,rotate L w,rot v,rotate L v] at t
   change _ ≤ 3*cube L w + 3*cube L v
   omega
 
@@ -740,23 +746,25 @@ theorem quarter_lower {n b m : Nat} (hn : 0 < n) (gr : Realized n (b+1) m)
         intro he
         have no := List.countP_eq_zero.mp (show L.countP (fun t => decide (Page G x y t)) = 0 from he)
         simpa [h] using no z (all z)
+      change 1 ≤ pg G L x y
       omega)
     have eq : mass G L (fun _ _ => 1) = arcs G L := by
-      simp only [mass,countWeight,Nat.one_mul,total,arcs]
+      simp only [mass,countWeight,Nat.one_mul] <;> rfl
     rw [eq] at a
     have := Nat.mul_pos hn hn
     omega
   have t := triangle_sum G L b cap
-  rw [weight_eq L sym,weight_eq L sym,weight_eq L sym,factor,factor] at t
+  rw [weight_eq (G := G) L sym,weight_eq (G := G) L sym,weight_eq (G := G) L sym,factor,factor] at t
   have h := bound (G := G) (f := fun x y => slack G L x y * pg G L x y)
     (g := fun x y => b * slack G L x y) L
-    (fun x y e => by rw [Nat.mul_comm]; exact Nat.mul_le_mul_right _ (cap x y e))
+    (fun x y e => by dsimp only; rw [Nat.mul_comm]; exact Nat.mul_le_mul_right _ (cap x y e))
   rw [factor] at h
   have lim := Nat.mul_le_mul_left b (budget (G := G) L sym den hn)
   apply Nat.le_of_mul_le_mul_right _ pos
   rw [Nat.mul_assoc 6]
   omega
 
+end
 end Lower
 
 private theorem least {p q n a : Nat} (ha : 2 ≤ a) (dense : 2*p*n*n ≤ q*A a n) :
@@ -793,7 +801,7 @@ theorem quarter_limit (d n : Nat) (hn : 57 ≤ n) (hd : (6*d)*(6*d) ≤ n) :
   exact Nat.le_trans (Nat.mul_le_mul_left d (show 6*(r-1)-n ≤ 6*s by omega)) ds
 
 /-- Every feasible graph before a jump of two has very small degree deficit.
-The sum of deficits from any attained degree is strictly less than n/4. -/
+The sum of deficits from the maximum degree is strictly less than n/4. -/
 theorem jump_deficit {p q r s : Nat} {G : V → V → Prop} {L : List V}
     (hq : 4*p ≤ q) (hp : 0 < p) (hn : 0 < L.length)
     (nd : L.Nodup) (all : ∀ x, x ∈ L)
@@ -820,6 +828,53 @@ theorem jump_deficit {p q r s : Nat} {G : V → V → Prop} {L : List V}
   suffices z : q*(4*(L.length*deg G L x)) < q*(4*arcs G L + L.length) from Nat.lt_of_mul_lt_mul_left z
   rw [Nat.mul_add q,Nat.mul_left_comm q 4,Nat.mul_left_comm q 4 (arcs G L)]
   omega
+
+/- Contracts only. Each proposition is a target, never a proof assumption. -/
+namespace Targets
+
+def Cost (p q n t u : Nat) : Prop :=
+  ∀ r s, LeastLevel p q n r → LeastLevel p q (n+t) s → s ≤ r+u
+
+def Optimal (k u : Nat) : Prop :=
+  (∀ p q n, 0 < p → 4*p ≤ q → 0 < n → Cost p q n (2*k) u) ∧
+  ∀ v, v < u → ∃ p q n, 0 < p ∧ 4*p ≤ q ∧ 0 < n ∧ ¬ Cost p q n (2*k) v
+
+def Above (p q : Nat) : Prop :=
+  2*p < q ∧ q < 4*p ∧ ∀ n k, 0 < n → Cost p q n (2*k) (2*k)
+
+def Odd (p q k : Nat) : Prop :=
+  ∀ n, 0 < n → Cost p q n (2*k+1) (2*k+1)
+
+def Pattern (p q n len : Nat) (inc : Nat → Int) : Prop :=
+  ∃ levels : Nat → Nat, (∀ i, i ≤ len → LeastLevel p q (n+i) (levels i)) ∧
+    ∀ i, i < len → (levels (i+1) : Int) - levels i = inc i
+
+def Vanish (p q : Nat) : Prop :=
+  ∀ d : Nat, ∃ N, ∀ n, N ≤ n → ∃ r, LeastLevel p q n r ∧ d*(r-1) ≤ n
+
+def ExactRow (n : Nat) (row : Nat → Nat) : Prop :=
+  ∀ b, 1 ≤ b → b+2 ≤ n → A (b+1) n = 2*row b
+
+def Valid {W : Type} (G : W → W → Prop) (b : Nat) : Prop :=
+  (∀ x, ¬ G x x) ∧ (∀ x y, G x y → G y x) ∧ ∀ x y, G x y → Book G b x y
+
+def EditTarget : Prop :=
+  ∀ d : Nat, 0 < d → ∃ j N : Nat, 0 < j ∧ ∀ (W : Type) (L : List W)
+    (G : W → W → Prop) (b r : Nat), L.Nodup → (∀ x, x ∈ L) → N ≤ L.length →
+    LeastLevel 1 4 L.length r → Valid G b → L.length*L.length ≤ 2*arcs G L →
+    j*b ≤ j*(r-1)+L.length → ∃ H : W → W → Prop,
+      Valid H (r-1) ∧ L.length*L.length ≤ 2*arcs H L ∧
+      d*arcs (fun x y => ¬ (G x y ↔ H x y)) L ≤ 2*L.length*L.length
+
+-- Planning interface for #600 only. Both inequalities concern the same order.
+def GapPlan (r : Nat) : Prop :=
+  ∀ C : Nat, ∃ N, ∀ n, N ≤ n → A r n + 2*C ≤ A (r+1) n
+
+def RatioPlan (r : Nat) : Prop :=
+  ∀ d : Nat, ∃ N, ∀ n, N ≤ n →
+    d*(A (r+1) n + 2) ≤ (d+1)*(A r n + 2)
+
+end Targets
 
 #print axioms three_density
 #print axioms offset_density
