@@ -337,9 +337,120 @@ theorem rectangle {V : Type} (G H : V → V → Prop) (L : List V)
 end Lower
 end Erdos600
 
+namespace Erdos600.Prism
+open Lower Classical
+
+private theorem many (w : I → Nat) (i : I) :
+    w i ≤ cnt (verts w labels) (fun x => x.1 = i) := by
+  have e : cnt (block w i) (fun x => x.1 = i) = w i := by
+    have aux (t : List (U (w i))) :
+        cnt (t.map (fun z => (⟨i,z⟩ : X w))) (fun x => x.1 = i) = t.length := by
+      induction t with
+      | nil => rfl
+      | cons z t h =>
+        simp only [cnt,List.map_cons,List.countP_cons,decide_eq_true_eq,
+          if_true,List.length_cons] at h ⊢
+        omega
+    simpa [block,size] using aux (elems (w i))
+  obtain ⟨s,t,h⟩ := List.append_of_mem ((by decide : ∀ j : I, j ∈ labels) i)
+  rw [h]
+  simp only [cnt,verts,List.flatMap_append,List.flatMap_cons,List.countP_append] at e ⊢
+  omega
+
+theorem far {a b u : Nat} (ha : u ≤ a) (hb : 2*u ≤ b)
+    (H : X (weight a b 3) → X (weight a b 3) → Prop)
+    (thick : ∀ x y, H x y → 2*u ≤ pg H (verts (weight a b 3) labels) x y) :
+    u*u ≤ arcs (Delta rel H) (verts (weight a b 3) labels) := by
+  let w := weight a b 3
+  let L := verts w labels
+  apply rectangle rel H L (fun x => x.1 = 1) (fun x => x.1 = 4) u
+    (Nat.le_trans ha (many w 1)) (Nat.le_trans hb (many w 4)) _ thick
+  intro x y hx hy
+  change x.1 = 1 at hx
+  change y.1 = 4 at hy
+  have nd := distinct w labels (by decide)
+  constructor
+  · unfold rel
+    rw [hx,hy]
+    decide
+  apply Nat.le_trans (cover (p := Page rel x y) L (block w 7) nd _)
+  · simp only [block,List.length_map,size]
+    exact Nat.le_refl 1
+  intro z _ hz
+  apply (mem 7 z).mpr
+  unfold Page rel at hz
+  rw [hx,hy] at hz
+  exact (by decide : ∀ i : I, adj 1 i = true ∧ adj 4 i = true → i = 7) z.1 hz
+
+end Erdos600.Prism
+
+namespace Erdos600
+open Prism Lower
+
+theorem edit_failure : ¬ Targets.EditTarget := by
+  intro stability
+  obtain ⟨j,N,_,near⟩ := stability 1153 (by decide)
+  let x := N+j+4
+  let u := x*x
+  let s := 4*x
+  let b := 4*u-1-s
+  let a := b+s+s
+  have hx : 4 ≤ x := by unfold x; omega
+  have hj : j ≤ x := by unfold x; omega
+  have hN : N ≤ x := by unfold x; omega
+  have hu : 4*x ≤ u := Nat.mul_le_mul_right x hx
+  have bs : b+s+1 = 4*u := by unfold b s; omega
+  have hb : 2*u ≤ b := by unfold s at bs; omega
+  have ha : u ≤ a := by unfold a; omega
+  have na : 3*a+3*b+3+3 = 24*u := by unfold a; omega
+  let w := weight a b 3
+  let L := verts w labels
+  obtain ⟨len,nd,all,irr,sym,books,edges⟩ := witness (a := a) (b := b) (h := 3)
+    (by omega) (by unfold a; omega) (by omega)
+  change L.length = 3*a+3*b+3+3 at len
+  have n : L.length = 24*u := by omega
+  have dense : L.length*L.length ≤ 2*arcs rel L := by
+    have hs : 3*(b+s)+6 ≤ s*s := by
+      have sq : s*s = 16*u := by
+        unfold s u
+        rw [Nat.mul_assoc,Nat.mul_left_comm x 4,← Nat.mul_assoc]
+      omega
+    have h := prism_arith (by decide : 3 ≤ 5) hs
+    change (3*a+3*b+3+3)*(3*a+3*b+3+3) ≤ 4*(3*(a*a+b*b+a*b)+(3+3)*(a+b)) at h
+    rw [len,edges]
+    omega
+  have exactLevel : LeastLevel 1 4 L.length (4*u+1) := by
+    rw [show L.length = 12*(2*u) by omega,show 4*u+1 = 2*(2*u)+1 by omega]
+    exact grid_exact _ (by omega)
+  have close : j*a ≤ j*(4*u+1-1)+L.length := by
+    have h := Nat.mul_le_mul_left j (show a ≤ 4*u+4*x by unfold a; unfold s at bs ⊢; omega)
+    rw [Nat.mul_add,Nat.mul_left_comm j 4 x] at h
+    have z : j*x ≤ u := Nat.mul_le_mul_right x hj
+    rw [Nat.add_sub_cancel]
+    omega
+  obtain ⟨H,valid,hd,dist⟩ := near (X w) L rel a (4*u+1) nd all (by omega) exactLevel
+    ⟨irr,sym,books⟩ dense close
+  obtain ⟨_,sh,ph⟩ := valid
+  rw [Nat.add_sub_cancel] at ph
+  have faraway := far ha hb H (by
+    intro y z e
+    have h := uniform_pages (G := H) (fun {_ _} => sh _ _) nd all (by omega) hd
+      (show L.length = 6*(4*u) by omega) ph y z e
+    change 2*u ≤ pg H L y z
+    omega)
+  change u*u ≤ arcs (Delta rel H) L at faraway
+  change 1153*arcs (Delta rel H) L ≤ 2*L.length*L.length at dist
+  rw [n,Nat.mul_assoc 2,Nat.mul_assoc 24,Nat.mul_left_comm u 24] at dist
+  have := Nat.mul_pos (by omega : 0 < u) (by omega : 0 < u)
+  omega
+
+end Erdos600
+
 #print axioms Erdos600.Grid.grid
 #print axioms Erdos600.Lower.retained
 #print axioms Erdos600.Lower.uniform_pages
 #print axioms Erdos600.grid_upper
 #print axioms Erdos600.grid_exact
 #print axioms Erdos600.Lower.rectangle
+#print axioms Erdos600.Prism.far
+#print axioms Erdos600.edit_failure

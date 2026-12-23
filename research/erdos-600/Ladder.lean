@@ -360,7 +360,7 @@ def rel {w : I → Nat} (x y : X w) : Prop := adj x.1 y.1 = true
 def block (w : I → Nat) (i : I) : List (X w) :=
   (elems (w i)).map (fun x => ⟨i,x⟩)
 
-private theorem mem {w : I → Nat} (i : I) (x : X w) : x ∈ block w i ↔ x.1 = i := by
+theorem mem {w : I → Nat} (i : I) (x : X w) : x ∈ block w i ↔ x.1 = i := by
   rcases x with ⟨j,x⟩
   constructor
   · intro h
@@ -385,7 +385,7 @@ private theorem has {w : I → Nat} (x : X w) (l : List I) :
     x ∈ verts w l ↔ x.1 ∈ l := by
   simp [verts,mem]
 
-private theorem distinct (w : I → Nat) (l : List I) (h : l.Nodup) :
+theorem distinct (w : I → Nat) (l : List I) (h : l.Nodup) :
     (verts w l).Nodup := by
   induction l with
   | nil => exact .nil
@@ -456,13 +456,18 @@ def weight (a b h : Nat) (i : I) : Nat :=
   if i.val < 3 then a else if i.val < 6 then b else if i.val = 6 then h+1 else 1
 
 set_option maxHeartbeats 2000000 in
-theorem prism_graph {a b h : Nat} (hb : 0 < b) (ba : b ≤ a) (ha : h+1 ≤ a) :
-    Realized (3*a+3*b+h+3) (a+1)
-      (2*(3*(a*a+b*b+a*b)+(h+3)*(a+b))) := by
+theorem witness {a b h : Nat} (hb : 0 < b) (ba : b ≤ a) (ha : h+1 ≤ a) :
+    let w := weight a b h
+    let L := verts w labels
+    L.length = 3*a+3*b+h+3 ∧ L.Nodup ∧ (∀ x, x ∈ L) ∧
+    (∀ x : X w, ¬ rel x x) ∧ (∀ x y : X w, rel x y → rel y x) ∧
+    (∀ x y : X w, rel x y → Book rel a x y) ∧
+    arcs rel L = 2*(3*(a*a+b*b+a*b)+(h+3)*(a+b)) := by
+  dsimp only
   let w := weight a b h
   have pos : ∀ i, 0 < w i := by intro i; unfold w weight; split <;> first | omega | (split <;> first | omega | (split <;> omega))
   have cap : ∀ i, w i ≤ a := by intro i; unfold w weight; split <;> first | omega | (split <;> first | omega | (split <;> omega))
-  refine ⟨X w,verts w labels,rel,?_,distinct w labels (by decide),?_,?_,?_,?_,?_⟩
+  refine ⟨?_,distinct w labels (by decide),?_,?_,?_,?_,?_⟩
   · simp only [verts,labels,List.flatMap_cons,List.flatMap_nil,List.length_append,
       block,List.length_map,size,List.length_nil]
     change a+(a+(a+(b+(b+(b+((h+1)+(1+(1+0)))))))) = _
@@ -473,14 +478,20 @@ theorem prism_graph {a b h : Nat} (hb : 0 < b) (ba : b ≤ a) (ha : h+1 ≤ a) :
     exact (design _ _ e).1 rfl
   · intro x y e
     exact (design _ _ e).2.1
-  · rw [Nat.add_sub_cancel]
-    exact books pos cap
+  · exact books pos cap
   unfold arcs
   rw [arcsFormula]
   change (a*(0+(a+(a+(b+(0+(0+((h+1)+(0+(0+0))))))))) + (a*(a+(0+(a+(0+(b+(0+(0+(1+(0+0))))))))) + (a*(a+(a+(0+(0+(0+(b+(0+(0+(1+0))))))))) + (b*(a+(0+(0+(0+(b+(b+((h+1)+(0+(0+0))))))))) + (b*(0+(a+(0+(b+(0+(b+(0+(1+(0+0))))))))) + (b*(0+(0+(a+(b+(b+(0+(0+(0+(1+0))))))))) + ((h+1)*(a+(0+(0+(b+(0+(0+(0+(0+(0+0))))))))) + (1*(0+(a+(0+(0+(b+(0+(0+(0+(0+0))))))))) + (1*(0+(0+(a+(0+(0+(b+(0+(0+(0+0))))))))) + 0))))))))) = _
   simp only [Nat.mul_add,Nat.add_mul,Nat.zero_mul,Nat.mul_zero,Nat.one_mul,Nat.mul_one,
     Nat.mul_comm b a,Nat.mul_comm a h,Nat.mul_comm b h]
   omega
+
+
+theorem prism_graph {a b h : Nat} (hb : 0 < b) (ba : b ≤ a) (ha : h+1 ≤ a) :
+    Realized (3*a+3*b+h+3) (a+1)
+      (2*(3*(a*a+b*b+a*b)+(h+3)*(a+b))) := by
+  obtain ⟨len,nd,all,i,s,p,m⟩ := witness hb ba ha
+  exact ⟨_,_,_,len,nd,all,i,fun {_ _} => s _ _,by rw [Nat.add_sub_cancel]; exact p,m⟩
 
 end
 end Prism
