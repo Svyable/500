@@ -20,7 +20,8 @@ theorem threshold_test {k : ℕ} (hk : 0 < k) {b N S : ℤ} (h : Uniform k b)
   have eq : (k:ℤ)*k*B+r = N := by
     dsimp [B,r]
     rw [Int.toNat_of_nonneg hm]
-    exact Int.ediv_add_emod N d
+    rw [add_comm]
+    exact Int.emod_add_mul_ediv N d
   have hb : b ≤ B := by
     apply le_of_mul_le_mul_left _ hd
     by_contra! bad
