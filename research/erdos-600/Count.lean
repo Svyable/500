@@ -10,7 +10,7 @@ noncomputable def deg (G : V → V → Prop) (L : List V) (x : V) :=
 noncomputable def arcs (G : V → V → Prop) (L : List V) :=
   (L.map (deg G L)).sum
 
-private theorem cloneDegree (G : V → V → Prop) (v : V) (L : List V) (x : Option V) :
+theorem cloneDegree (G : V → V → Prop) (v : V) (L : List V) (x : Option V) :
     deg (Clone G v) (none :: L.map some) x =
       deg G L (x.getD v) + if G (x.getD v) v then 1 else 0 := by
   unfold deg
