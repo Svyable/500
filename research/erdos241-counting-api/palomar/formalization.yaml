@@ -1,0 +1,95 @@
+version: "v0.4"
+project:
+  name: "Erdős 241: Green's upper bound f(N) ≤ ((7/2)^{1/3} + o(1)) N^{1/3}"
+  description: >-
+    Classical formalization of Ben Green's 2001 upper bound for the
+    Erdős 241 / Bose–Chowla B₃ problem: the maximum size f(N) of a B₃
+    subset of {1, …, N} satisfies f(N) ≤ ((7/2)^{1/3} + o(1)) N^{1/3}.
+    The Lean statement is Formal Conjectures'
+    `erdos_241.variants.upper_bound`, matched verbatim (definition
+    `Erdos241.f` and theorem statement) and proved by the §6 interval
+    assembly `Green241B3Interval.green_b3_counting_bound` in the parent
+    project `research/erdos241-counting-api`. No novelty is claimed:
+    the mathematics is Green's; the contribution is the machine-checked
+    formalization. White's improved constant is out of scope and open.
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  license: "Apache-2.0"
+repository:
+  role: "substantive-development"
+classification:
+  arxiv: ["math.NT", "math.CO"]
+  msc2020: ["11B13", "11B75", "05D05"]
+sources:
+  - title: "Erdős Problem 241"
+    id: "https://www.erdosproblems.com/241"
+    type: "web post"
+    relationship: "formalizes"
+    contributors:
+      - name: "Paul Erdős"
+        role: "problem proposer"
+      - name: "Thomas Bloom"
+        role: "database editor"
+  - title: "The number of squares and B_h[g] sets"
+    authors: ["Ben Green"]
+    id: "Acta Arithmetica 100 (2001), 365–390"
+    type: "article"
+    relationship: "formalizes"
+    note: "Source of the proved bound: Theorem 12 and the §6 assembly, using μ₂² ≥ 4/7."
+  - title: "Formal Conjectures, Erdős Problem 241"
+    id: "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/241.lean"
+    type: "formalization"
+    relationship: "adapts"
+    license: "Apache-2.0"
+    author_endorsement: "not-contacted"
+    note: "Definition `Erdos241.f` and the statement of `erdos_241.variants.upper_bound` are taken verbatim; imports adapted for the standalone package."
+  - title: "An optimal L² autoconvolution inequality"
+    authors: ["Ethan Patrick White"]
+    id: "https://doi.org/10.4153/S0008439523000565"
+    type: "article"
+    relationship: "background"
+    note: "White (2024) improves Green's constant to (2/0.574636066)^{1/3} ≈ 1.5155. NOT formalized here; FC `erdos_241.variants.upper_bound_white` remains open in this repository."
+related_formalizations:
+  - id: "https://github.com/Svyable/500/tree/main/research/erdos241-counting-api"
+    relationship: "builds-on"
+    note: "The parent project containing the full proof (PRs #387, #398, #406, #413, #422, #424, #425); this package wraps its `green_b3_counting_bound` against the FC statement."
+status:
+  scope: >-
+    Green's upper bound only, exactly as FC states
+    `erdos_241.variants.upper_bound`. The FC main question
+    `erdos_241` (f(N) ~ N^{1/3}), the Bose–Chowla lower-bound variant,
+    White's variant, and the general-r variants are NOT included and
+    remain open / untouched. The bridge between the FC definition
+    `Erdos241.f` and the counting-api `Erdos241Counting.f` is
+    definitional (the latter unfolds through `IsBr` to the FC filter
+    predicate). Challenge.lean carries the single comparator `sorry`
+    by design; the solution path is sorry-free.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+automation:
+  methods:
+    - method: "agent"
+      framework: "Maintainer-directed Lean research"
+      tool_setup: "Lean 4.36.0, Mathlib v4.36.0, Comparator with nanoda/con-ron external kernels"
+      prompting_notes: "Package the certified Green bound from Svyable/500 research/erdos241-counting-api against the exact FC statement."
+  notes: "AI-assisted formalization and packaging under Sven Hardy Benson's direction."
+fidelity:
+  divergences: >-
+    None in the statement: definition and theorem are verbatim from
+    Formal Conjectures main (retrieved 2026-12-23). The challenge file
+    replaces the FC file's `FormalConjecturesUtil` import with the
+    Mathlib modules the statement needs and omits the sibling
+    statements of the FC file, which are out of scope.
+review:
+  status: "self-assessed"
+  reviewers: ["none"]
+  notes: "No independent human review claimed. Registry status: NOT submitted to Palomar."
+alignment:
+  namespace: "Erdos241"
+  statements:
+    - source: "Green (2001): f(N) ≤ ((7/2)^{1/3} + o(1)) N^{1/3}"
+      lean: "Erdos241.erdos_241.variants.upper_bound"
+      module: "Challenge"
+      status: "proved"
+      note: "Solution.lean discharges it by `Green241B3Interval.green_b3_counting_bound` (parent project, Svyable/500)."
