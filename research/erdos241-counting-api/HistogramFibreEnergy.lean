@@ -217,15 +217,16 @@ theorem sum_quadCount_neg_le (I S : Finset ℤ) :
     rw [Finset.card_eq_sum_card_fiberwise hmap]
     apply Finset.sum_congr rfl
     intro h hh
+    unfold GreenB3.quadCount
     congr 1
     ext p
-    simp only [T,P,GreenB3.quadCount,Finset.mem_filter]
+    simp only [T,P,Finset.mem_filter]
     constructor
     · rintro ⟨⟨hm,_⟩,hf⟩
       exact ⟨hm,by dsimp [f] at hf; omega⟩
     · rintro ⟨hm,hf⟩
       have h' : f p=h := by dsimp [f]; omega
-      exact ⟨⟨hm,h' ▸ hh⟩,h'⟩
+      exact ⟨⟨hm,h'.symm ▸ hh⟩,h'⟩
   rw [←he]
   have hc := Finset.card_le_card (Finset.filter_subset (fun p => f p∈S) P)
   simpa [T,P,Finset.card_product,pow_succ,mul_assoc] using hc
@@ -258,7 +259,7 @@ theorem b3_correlation_local_budget {A I : Finset ℤ} (hA : GreenB3.IsB3 A)
   classical
   have hw : (∑ h∈S,GreenB3.diffCount A h*GreenB3.quadCount I (-h))≤
       I.card^3*(∑ h∈S.filter (fun h => |h|≤2*u),GreenB3.diffCount A h) := by
-    rw [←Finset.sum_filter,Finset.mul_sum]
+    rw [Finset.sum_filter,Finset.mul_sum]
     apply Finset.sum_le_sum
     intro h _
     by_cases hh : |h|≤2*u
