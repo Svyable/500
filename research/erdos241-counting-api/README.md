@@ -186,6 +186,23 @@ Parameters are `v = 4⌊N^{7/8}⌋`, `X = max 1 ⌊N^{2/7}⌋`,
 | `wrap_collision_of_large_u` | `u = v+3` produces a modular collision |
 | `interval_zero_fhat` | `u = 0` kills the interval transform |
 
+## White γ-ledger attack (`WhiteGammaLedger.lean`)
+
+Label: **THEOREM (classical Green 2001, unconditional)** + **EXACT WALL**.
+The `1/7` in Theorem 12 is a weakening: `thm6_of_smoothing` proves the
+ledger at Green's actual `γ(p) = 2/S³`, and landed `Green241.S_le`
+certifies `γ(p) ≥ 1429/10000 = 0.1429 > 1/7` exactly (`143/1000` not
+certified by `S_le`, falsifier).  Hence `GammaLedger (1429/10000)`
+unconditionally (linearization case split is load-bearing: ledger
+monotonicity in `γ` fails when `1 - 2048·thm12Error < 0`), and through
+`gammaAssembly`, `GreenWhiteInput (11429/20000)` with `11429/20000 > 4/7`,
+cube constant `40000/11429 < 7/2`.  White's constant is NOT claimed:
+exact gap `0.149272132 - 1429/10000 = 0.006372132`; numerically
+`γ(p) ≈ 0.1429633` (checker, computational), so Green's `p` cannot
+supply `WhiteCertificate` (`∃ γ ≥ 0.149272132, GammaLedger γ`) — a
+different smoothing certificate (White 2024) is the wall.
+Checker: `python3 -O check_white_ledger.py`.
+
 White's constant `c = 0.574636066` remains a separate ledger:
 `WhiteGammaAssembly.gammaAssembly` parameterizes the §6 assembly by the
 smoothing constant `γ` (Green-specific `1/7` enters only via the ledger;
@@ -213,6 +230,8 @@ lake env lean -DwarningAsError=true GreenTheorem12Assembly.lean
 lake env lean -DwarningAsError=true GreenSection6L4.lean
 lake env lean -DwarningAsError=true GreenB3IntervalAssembly.lean
 lake env lean -DwarningAsError=true WhiteGammaAssembly.lean
+lake env lean -DwarningAsError=true WhiteGammaLedger.lean
+python3 -O check_white_ledger.py
 python3 -O check_white_gamma.py
 python3 -O check_green_section6_l4.py
 python3 -O check_smoothing.py
