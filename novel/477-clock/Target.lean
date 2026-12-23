@@ -45,3 +45,17 @@ inductive Blocks : Nat → Nat → Nat → Prop where
 
 def Limit : Prop := ∀ c m s, Blocks c m s → m+s+1 ≤ 13*7^c*(s+1)
 end Clock
+
+namespace Clock
+def flip (m : Nat) (e : E) : E := (m-e.2,m-e.1)
+-- Edge lists may be reordered. Allow even disconnected intermediate states.
+inductive History : Nat → Nat → List E → Prop where
+| start : History 0 0 []
+| step {c n es rest out} {a b : E} : History c n es →
+    ((0,n+1)::es).Perm (a::rest) → b.1 ≤ b.2 → b.2 ≤ n+1 → wt a = wt b →
+    (b::rest).Perm out → History c (n+1) out
+| reflect {c n es} : History c n es → History (c+1) n (es.map (flip n))
+
+def Actual : Prop := ∀ c m p es, History c m es → List.Perm p (List.range (m+1)) →
+  es.Perm (chain p) → Blocks c m 0 ∧ m+1 ≤ 13*7^c
+end Clock

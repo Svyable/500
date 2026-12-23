@@ -78,7 +78,8 @@ For a path with m edges grown using c complements,
 
     m+1 ≤ 13 · 7^c.
 
-Here is the written bridge to the Lean statement. Track the identities
+[Clock.actual](Solution.lean) proves this for History by applying
+[Clock.transport](Bridge.lean). Track the identities
 of old vertices across reflections. At a prefix with s steps remaining,
 erase the s new vertices from the final path order. The resulting order
 of old vertices is a path on the prefix labels. At most s edges in it
@@ -89,7 +90,9 @@ does not change incidence. This gives the permutation and common edges
 of Near, with at most 2s missing edges. Take prefixes just before each
 complement and at the finish. Each intervening segment starts from a
 graceful labeling and hence satisfies Tail, giving Blocks c m 0.
-This transport from an actual sequence is a paper argument.
+The history even permits disconnected intermediates. Each step appends
+the maximum at zero and moves at most one edge of the same weight.
+Choosing the new edge itself unchanged accounts for an idle move.
 
 [Clock.limit](Solution.lean) proves the full inequality for Blocks c m s
 with the additional factor s+1 on the right. The high-rank score loses

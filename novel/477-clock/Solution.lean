@@ -1,3 +1,4 @@
+import Bridge
 import Target
 namespace Clock
 def cost (e : E) := if e.1 = 0 then 0 else e.2
@@ -338,4 +339,12 @@ theorem limit : Limit := by
         omega)
       omega
 #print axioms limit
+end Clock
+
+namespace Clock
+theorem actual : Actual := by
+  intro c m p es g hp he
+  have b : Blocks c m 0 := transport g ⟨p,chain p,[],[],hp,by simp,by simpa using he,by simp⟩
+  exact ⟨b, by simpa using limit c m 0 b⟩
+#print axioms actual
 end Clock
