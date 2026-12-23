@@ -21,6 +21,7 @@ for ep in ['nine_shadow_bound','nine_exact_positive','nine_exact']:
 print(f"{len(lines)} transitive axiom audits accepted")
 PY
 for mod in Erdos539 EightSpine NineCatalog NineSearch NineActual NineCertBase NineFinish $(seq -f 'NineCert%g' 0 23) NineComplete; do
+  echo "Independent replay: $mod"
   leanchecker "$mod"
 done
 python3 audit_nine.py
@@ -51,6 +52,7 @@ grep -E 'is false|decide.*failed|tactic.*decide|Tactic.*decide' bad-tree.log
 : > ten-eleven-audit.log
 for mod in TenExact DeletionResilience ElevenSpine ElevenSearch ElevenActual ElevenCertBase ElevenFinish TransversalResilience ElevenDeletionCode DefectResilience; do
   lean -DwarningAsError=true -o "$mod.olean" "$mod.lean" | tee -a ten-eleven-audit.log
+  echo "Independent replay: $mod"
   leanchecker "$mod"
 done
 python3 - <<'PY'
@@ -80,6 +82,7 @@ for row in rows:
 print("27 eleven-point certificate and endpoint axiom audits accepted")
 PY
 for mod in $(seq -f 'ElevenCert%g' 0 23) ElevenComplete; do
+  echo "Independent replay: $mod"
   leanchecker "$mod"
 done
 python3 audit_eleven.py
