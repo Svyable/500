@@ -231,6 +231,8 @@ lake env lean -DwarningAsError=true GreenSection6L4.lean
 lake env lean -DwarningAsError=true GreenB3IntervalAssembly.lean
 lake env lean -DwarningAsError=true WhiteGammaAssembly.lean
 lake env lean -DwarningAsError=true WhiteGammaLedger.lean
+lake env lean -DwarningAsError=true WhiteGammaCap.lean
+python3 -O check_white_cap.py
 python3 -O check_white_ledger.py
 python3 -O check_white_gamma.py
 python3 -O check_green_section6_l4.py
@@ -239,3 +241,11 @@ python3 -O check_fourier_core.py
 python3 -O check_gamma.py
 python3 -O check_green_lemma16.py
 ```
+
+Green γ(p) bracket (`WhiteGammaCap.lean`): exact term bounds give
+`14293/100000 ≤ γ(p) ≤ 1434/10000`, improving #424's ledger to
+`GammaLedger (14293/100000)` / `GreenWhiteInput (114293/200000)` and
+proving Green's `p` cannot reach White's `γ ≥ 0.149272132` (cap gap
+`0.005872132`; `γ = 0.15` falsified for Green). White's certificate
+(White 2024, via `inf ‖f*f‖₂²`) remains the wall. Checker:
+`python3 -O check_white_cap.py`.
