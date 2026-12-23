@@ -307,8 +307,57 @@ above, and the `r=8` 2-star (`|F|=591261`, shifted).
   core: shift ~8 s, pair ~16 s, matching ~39 s at the pre-optimization
   check form. Extrapolated full discharge: 639 chunks of 3,000,
   ~5 h single-thread kernel+parse, embarrassingly parallel across
-  chunk files/CI jobs — feasible, not yet done; single-Nat row
-  packing (Kleitman #207 style) is the named parse-cost cut.
+  chunk files/CI jobs — feasible, not yet done. Single-Nat row
+  packing (Kleitman #207 style) was then probed and **killed**:
+  mixed-radix encode/decode + soundness landed
+  (`decodeSingleNat_encodePackedRow`, `storedOK_singleNat_chunk`,
+  same 3,000 rows pass `storedOKProbeChunkSingle_ok`, census
+  identical, mutated/zero-weight/kind-wrap/edge-wrap controls
+  reject), but literal text grows 94,163 → 114,018 chars (+21%;
+  digits 76,163 → 111,018, max 40-digit rows) because base-25
+  edges are sparse in the tuple form, and the single-Nat section
+  adds ~43 s wall locally (full file 60 s → 103 s, same machine,
+  sequential) for kernel div/mod decode of the same rows. Tuple
+  chunks + parallel CI remain the discharge route;
+  `pack_single_nat_probe.py` reproduces the size audit.
+  **Batch 1 tuple chunks generated** (`storedok-chunks/`,
+  `pack_storedok_chunks.py`, manifest with per-chunk SHA-256):
+  canonical certificate order (shift, then pair, then matching rows)
+  partitioned into 639 chunks of 3,000 (final 1,570); batch 1 is
+  stratified by kind — shift chunks 0-7, mixed shift/pair boundary
+  399, pair 400-407, mixed pair/matching boundary 622, matching
+  623-630, final partial 638 — 27 chunks, 79,570 rows
+  (shift 24,723 / pair 28,303 / matching 26,544; partial RHS
+  247,256,731; 185,684 sparse touches). Each chunk file imports
+  `Verifier`, kernel-`decide +kernel` discharges `packedRowOKB` for
+  every row (hence `StoredOK` by `storedOK_chunk`), proves its exact
+  length/RHS/touches census, and carries a mutated-head falsifier;
+  `.github/workflows/matching-r8-storedok-chunks.yml` runs the 27
+  chunks as a parallel CI matrix plus a provenance job regenerating
+  literals/manifest from `cert_full.bin.gz` (mutated-row, wrong-start,
+  threshold-`β` controls reject). Remaining after batch 1: 612
+  chunks, 1,836,000 rows, plus kernel evaluation of `B` — batch 1
+  discharges those 79,570 rows only, no closure claim. **Batch 2**
+  (chunks 8-115, the next contiguous shift block): 108 chunks,
+  324,000 rows, same per-chunk kernel `decide +kernel` + census +
+  mutated-head falsifier; the CI matrix kernel-checks batch 2 while
+  provenance regenerates all discharged literals/manifest.
+  Cumulative after batch 2: 135 chunks, 403,570 rows discharged;
+  remaining 504 chunks, 1,512,000 rows, plus kernel evaluation of
+  `B` — still no closure claim. **Batch 3** (chunks 116-223, next
+  shift block): 108 chunks, 324,000 rows, same kernel/census/
+  falsifier discipline; cumulative 243 chunks, 727,570 rows;
+  remaining 396 chunks, 1,188,000 rows. **B-evaluation probe**
+  (`b_eval_probe.py`, computational exact): sparse-touch aggregation
+  (3,878,684 touches over 961,400 edges, 308 untouched) recomputes
+  `Rhs = 955,159,593`, positive part `255,743,429`,
+  `B = 1,210,903,022`; design shards the Acoef array into 321
+  contiguous 3,000-edge shards, Nat-biased (`A+30000`, contribution
+  `32048-a` truncated subtraction; Int literals elaborated too
+  slowly). Shard 0 (`b-eval/BEvalShard0000.lean`) kernel-checks its
+  positive-part sum 4,041,831 with no axioms. Wall exact: the
+  Acoef-assembly bridge (aggregated touches = `Acoef rows e`) plus
+  Rhs census assembly are not proved, so `B` is not Lean-closed.
   Controls: `B = D·591262` boundary rejects
   (`ctrl_stored_boundary`), dropped row raises bound 0→2
   (`ctrl_dropped_row`), `β(ctrlC) ≥ τ` pair row rejected by

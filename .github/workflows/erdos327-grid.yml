@@ -1,0 +1,64 @@
+name: Erdős 327 shared clique certificates
+on:
+  pull_request:
+    paths: ['novel/erdos-327-double-cover/**', '.github/workflows/erdos327-grid.yml']
+permissions:
+  contents: read
+jobs:
+  grid:
+    strategy:
+      fail-fast: false
+      matrix:
+        k: [2, 1]
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: d13f23b723b8a846827a245b89c10fc7d3f11612
+          path: source/lean
+          persist-credentials: false
+      - name: Install pinned toolchain
+        run: |
+          set -eo pipefail
+          curl -fsSL https://github.com/leanprover/elan/releases/download/v4.1.2/elan-x86_64-unknown-linux-gnu.tar.gz | tar xz
+          ./elan-init -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          cd source/lean
+          test "$(git rev-parse HEAD)" = "d13f23b723b8a846827a245b89c10fc7d3f11612"
+          ~/.elan/bin/lean --version
+      - name: Restore mathlib
+        working-directory: source/lean
+        run: |
+          lake exe cache get
+          df -h .
+      - name: Build the generic theorem
+        working-directory: source/lean
+        run: |
+          cp ../../novel/erdos-327-double-cover/{Basic.lean,Pack.lean,Bridge.lean,Transfer.lean,Shared.lean,verify-grid.sh,grid.py,packs.cpp} .
+          mkdir -p receipts
+          lake env bash -ec '
+            export LEAN_PATH="${LEAN_PATH}:$PWD/receipts"
+            for mod in Basic Bridge Transfer Pack Shared; do
+              lean -DwarningAsError=true -o "receipts/$mod.olean" "$mod.lean"
+            done
+          '
+      - name: Check occupied slots, increments and each join
+        working-directory: source/lean
+        run: lake env bash verify-grid.sh ${{ matrix.k }}
+      - name: Transfer and replay the final declaration
+        working-directory: source/lean
+        run: |
+          set -eo pipefail
+          export mod=Grid${{ matrix.k }}
+          lake env bash -ec '
+            export LEAN_PATH="${LEAN_PATH}:$PWD/receipts"
+            lean -DwarningAsError=true -o "receipts/$mod.olean" "$mod.lean"
+            leanchecker -v "$mod"
+          ' | tee result
+          grep -F "'SmoothTransfer.$mod.density' depends on axioms: [propext, Classical.choice, Quot.sound]" result
+          grep -F "replaying $mod" result

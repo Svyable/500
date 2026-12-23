@@ -1,0 +1,56 @@
+name: Check finite transfer and unconditional bound
+on:
+  pull_request:
+    paths: ['novel/erdos-327-double-cover/TwoFamilies.lean', 'novel/erdos-327-double-cover/Transfer.lean', 'novel/erdos-327-double-cover/CheckTotals.lean', '.github/workflows/erdos327-transfer.yml']
+permissions:
+  contents: read
+jobs:
+  density:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: d13f23b723b8a846827a245b89c10fc7d3f11612
+          path: source/lean
+          persist-credentials: false
+      - name: Install pinned toolchain
+        run: |
+          set -eo pipefail
+          curl -fsSL https://github.com/leanprover/elan/releases/download/v4.1.2/elan-x86_64-unknown-linux-gnu.tar.gz | tar xz
+          ./elan-init -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          cd source/lean
+          test "$(git rev-parse HEAD)" = "d13f23b723b8a846827a245b89c10fc7d3f11612"
+          ~/.elan/bin/lean --version
+      - name: Restore mathlib
+        working-directory: source/lean
+        run: |
+          lake exe cache get
+          df -h .
+      - name: Check Transfer
+        if: ${{ !cancelled() }}
+        working-directory: source/lean
+        run: |
+          set -eo pipefail
+          timeout 100 lake env lean -DwarningAsError=true ../../novel/erdos-327-double-cover/Transfer.lean | tee "$RUNNER_TEMP/Transfer"
+          grep -F "'SmoothTransfer.eventual' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/Transfer"
+      - name: Check TwoFamilies
+        if: ${{ !cancelled() }}
+        working-directory: source/lean
+        run: |
+          set -eo pipefail
+          timeout 100 lake env lean -DwarningAsError=true ../../novel/erdos-327-double-cover/TwoFamilies.lean | tee "$RUNNER_TEMP/TwoFamilies"
+          grep -F "'TwoFamilies.bound' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/TwoFamilies"
+      - name: Verify integer inequalities in the kernel
+        if: ${{ !cancelled() }}
+        working-directory: source/lean
+        run: |
+          set -eo pipefail
+          lake env lean -DwarningAsError=true ../../novel/erdos-327-double-cover/CheckTotals.lean | tee "$RUNNER_TEMP/totals"
+          grep -F "'Receipt.upper1' does not depend on any axioms" "$RUNNER_TEMP/totals"
+          grep -F "'Receipt.upper2' does not depend on any axioms" "$RUNNER_TEMP/totals"

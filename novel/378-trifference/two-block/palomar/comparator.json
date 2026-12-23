@@ -1,0 +1,6 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": ["Trifference.ThreeBlock.Profile.exact_four_all", "Trifference.ThreeBlock.Wide.exact_wide"],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+}

@@ -11,3 +11,21 @@ Proof both directions: a deletion cover assigns each certificate to its first de
 Exact negative control: A={0,2}, x=1 has zero mixed collisions yet needs one deletion. The standalone checker exhausts every Sidon subset of [0,10], all outside candidates in that interval, every deletion subset, and independently computes maximum matchings.
 
 Primary theorem declarations: cover_budget_iff, mixed_budget_iff, insertion_iff_covers, no_midpoint_budget_iff, midpoint_budget_iff. Parent Erdős #156/#340 remain open or independently assessed; no main problem resolution claimed. No Palomar submission. Research proof AI-assisted. 
+
+## Two distinct holes
+
+For distinct natural labels x,y outside A, any single-insertion deletion lists
+D,E can be combined at cost at most |D| + |E| + 2 (TwoHole.lean, two_hole).
+Taking optimal lists gives the same inequality for minimum costs.
+
+After both lists are removed, every obstruction uses both holes. There is at
+most one unordered old pair summing to x+y and at most one oriented old pair
+with x+c=y+e. If that difference pair exists, an old a with 2x=y+a
+would give x+e=a+c, contradicting feasibility of x. The reverse argument
+excludes 2y=x+b. Delete one endpoint per pair. Without a difference pair,
+pay for the special points a,b first. If both exist they already form the
+unique sum pair. Otherwise one deletion remains for that pair.
+
+For A={0,3}, each of 1 and 2 goes in free. Keeping 0 gives 1+1=0+2,
+and keeping 3 gives 2+2=1+3. TwoHoleControl.lean refutes the universal
+bound with extra cost one.

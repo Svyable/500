@@ -1,0 +1,53 @@
+name = "fourbias"
+version = "1.0.0"
+defaultTargets = ["Walsh", "Exact", "Fourth", "Blocks", "Links", "Equality", "Support", "Attain", "Classify", "Eleven", "OddGap", "Rows", "Twenty", "Anchor", "FourProfiles"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.35.0"
+
+[[lean_lib]]
+name = "Walsh"
+
+[[lean_lib]]
+name = "Exact"
+
+[[lean_lib]]
+name = "Fourth"
+
+[[lean_lib]]
+name = "Blocks"
+
+[[lean_lib]]
+name = "Links"
+
+[[lean_lib]]
+name = "Equality"
+
+[[lean_lib]]
+name = "Support"
+
+[[lean_lib]]
+name = "Attain"
+
+[[lean_lib]]
+name = "Classify"
+
+[[lean_lib]]
+name = "Eleven"
+
+[[lean_lib]]
+name = "OddGap"
+
+[[lean_lib]]
+name = "Rows"
+
+[[lean_lib]]
+name = "Twenty"
+
+[[lean_lib]]
+name = "Anchor"
+
+[[lean_lib]]
+name = "FourProfiles"

@@ -1,0 +1,15 @@
+name = "vertical709"
+version = "1.0.0"
+defaultTargets = ["Solution"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.35.0"
+
+[[lean_lib]]
+name = "Solution"
+roots = ["Core709", "Fiber709", "Lift709", "Patterns709", "Hall709", "Solution"]
+
+[[lean_lib]]
+name = "Challenge"

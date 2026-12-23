@@ -1,0 +1,64 @@
+project:
+  name: "Restricted U-polynomials of trees with a unit coefficient difference"
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  license: Apache-2.0
+  description: >-
+    For each m at least two we give an explicit quadratic threshold N.
+    At every order n at least N two nonisomorphic trees of maximum degree
+    at most seven have identical component-size multiplicities through m
+    edge deletions. At m+1 deletions one partition has multiplicities
+    differing by one. The threshold contradicts Conjecture 15 of
+    Aliste-Prieto, de Mier and Zamora for every m at least five.
+    This result leaves the exact minimum and unrestricted Stanley question open.
+classification:
+  arxiv: [math.CO]
+  msc2020: [05C05, 05C31]
+automation:
+  methods:
+    - method: agent
+      tool_setup: "OpenAI Codex in ChatGPT with Lean 4"
+  notes: >-
+    Under Sven Benson's direction the agent developed the mixed construction
+    and coefficient proof, implemented the Lean development and ran checks.
+review:
+  status: unchecked
+  notes: "Automated proof checks only. No independent human review claimed."
+sources:
+  - title: "On the smallest trees with the same restricted U-polynomial and the rooted U-polynomial"
+    type: paper
+    authors: ["José Aliste-Prieto", "Anna de Mier", "José Zamora"]
+    url: https://arxiv.org/abs/2002.08186
+    relationship: adapts
+    note: "Theorem 12 and Conjecture 15. The construction changes the rooted inputs and recursively mixes indices."
+  - title: "A unit difference at every cut budget and every sufficiently large order"
+    type: other
+    relationship: formalizes
+    url: https://github.com/Svyable/500/blob/9f398e05d404d46e99c4a1c24834c189aaa92626/novel/stanley-cut-twins/every-budget/README.md
+  - title: "Disproof of the Aliste-Prieto–de Mier–Zamora conjecture on the smallest trees with the same restricted U-polynomial"
+    type: other
+    authors: ["Ali Romman"]
+    url: https://github.com/aliromman/math/pull/7
+    relationship: prior_work
+    note: >-
+      Merged 26 November 2026 (commit 8ac612a6ed771a5a0fc99384f7d038431a96f6c8). Lean proof,
+      against Mathlib SimpleGraph isomorphism, of a pair below the conjectured minimum for
+      every m >= 5 and Phi(m) <= 3(m+1)^2. Earlier than this package, with the same pairs at
+      m = 5 to 8. This package adds the explicit threshold for every m, the unit gap, degree
+      at most seven and every larger order.
+  - title: "Minimal trees with equal restricted U-polynomials"
+    type: other
+    authors: ["Ashton William Allen"]
+    url: https://www.ashtonwilliamallen.com/research
+    relationship: prior_work
+    note: >-
+      Unreviewed November 2026 large-k refutation, earlier than this
+      package: 189905 vertices at k = 30 and Phi(k) = O(k^4 (log k)^2).
+      Not replayed here. This package claims no first-refutation
+      priority; its contribution is the explicit m >= 5 threshold,
+      unit coefficient gap, every larger order and Lean certification.
+related_formalizations:
+  - id: https://github.com/Svyable/500/pull/307
+    note: "Earlier small seeds and bridge algebra."
+  - id: https://github.com/Svyable/500/pull/309
+    note: "Retained subcubic specialization (degree at most three, m >= 13), not the lead package; see AUDIT.md reconciliation."

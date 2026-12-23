@@ -1,0 +1,68 @@
+name: Erdős 64 order 102
+on:
+  push:
+    paths: ['research/erdos-64/**', '.github/workflows/erdos64-order.yml']
+  pull_request:
+    paths: ['research/erdos-64/**', '.github/workflows/erdos64-order.yml']
+permissions:
+  contents: read
+jobs:
+  parts:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        batch: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install pinned Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain "$(cat research/erdos-64/lean-toolchain)"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Prove and replay twelve batches of board implications
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          export PATH="$(dirname "$(elan which lean)"):$PATH"
+          mkdir work
+          cd work
+          bash ../research/erdos-64/certify.sh prepare
+          /usr/bin/time -v bash ../research/erdos-64/certify.sh batch "${{ matrix.batch }}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: blocks-${{ matrix.batch }}
+          path: work/Shard*.olean
+          if-no-files-found: error
+          retention-days: 1
+  assemble:
+    needs: parts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install pinned Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain "$(cat research/erdos-64/lean-toolchain)"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: blocks-*
+          path: work
+          merge-multiple: true
+      - name: Assemble the complete proof, audit axioms and reject a missing branch
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          export PATH="$(dirname "$(elan which lean)"):$PATH"
+          cd work
+          test "$(ls Shard*.olean | wc -l)" -eq 192
+          bash ../research/erdos-64/certify.sh prepare
+          /usr/bin/time -v bash ../research/erdos-64/certify.sh finish

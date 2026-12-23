@@ -1,0 +1,31 @@
+name: Erdős 327 double cover
+on:
+  push:
+    branches: [research/erdos-327-double-cover]
+  pull_request:
+    paths:
+      - 'novel/erdos-327-double-cover/**'
+      - '.github/workflows/erdos327-double-cover.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: novel/erdos-327-double-cover
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the two density estimates
+        run: bash replay.sh
+      - name: Check the two finite lemmas
+        run: |
+          set -eo pipefail
+          curl --fail --location --retry 3 https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst | tar --zstd -x -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/lean-4.19.0-linux/bin/lean" -DwarningAsError=true Matching.lean | tee "$RUNNER_TEMP/axioms"
+          for t in scale double_cover; do
+            grep -Fx "'ReciprocalMatching.$t' depends on axioms: [propext, Quot.sound]" "$RUNNER_TEMP/axioms"
+          done

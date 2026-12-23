@@ -1,7 +1,7 @@
 name: Verify trifference two-block cap
 on:
   push:
-    branches: [research/trifference-two-block-cap, research/trifference-global-count]
+    branches: [research/trifference-two-block-cap, research/trifference-global-count, research/378-second-neighborhood]
     paths:
       - 'novel/378-trifference/two-block/**'
       - '.github/workflows/verify-trifference-two-block.yml'
@@ -14,7 +14,7 @@ permissions:
 jobs:
   kernel:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,12 +37,18 @@ jobs:
         run: |
           set -euo pipefail
           work=novel/378-trifference/two-block/TwoBlock.lean
+          python3 "${work%/*}/check44.py"
           ! grep -En '\b(sorry|sorryAx|admit|native_decide)\b|^[[:space:]]*axiom[[:space:]]' "$work"
           cp "$work" mathlib-pinned/TwoBlock.lean
           cp "${work%/*}/Density.lean" mathlib-pinned/
           if grep -En '\b(sorry|sorryAx|admit|native_decide)\b|^[[:space:]]*axiom[[:space:]]' mathlib-pinned/Density.lean; then exit 1; fi
           cp "${work%/*}/Global.lean" mathlib-pinned/
           if grep -En '\b(sorry|sorryAx|admit|native_decide)\b|^[[:space:]]*axiom[[:space:]]' mathlib-pinned/Global.lean; then exit 1; fi
+          for mod in Matrix M2 M3 M4 M5 Sound Board Pivot Assembly ExactTen; do
+            src="${work%/*}/$mod.lean"
+            if grep -En '\b(sorry|sorryAx|admit|native_decide)\b|^[[:space:]]*axiom[[:space:]]' "$src"; then exit 1; fi
+            cp "$src" mathlib-pinned/
+          done
           cd mathlib-pinned
           lake exe cache get Mathlib.Data.Fintype.Card Mathlib.Data.Fintype.Prod Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Tactic.Ring Mathlib.Algebra.BigOperators.Ring.Finset
           lake env lean -DwarningAsError=true -o TwoBlock.olean TwoBlock.lean | tee proof.log
@@ -51,6 +57,12 @@ jobs:
           lake env bash -c 'cd .lake/build/lib/lean && cp ../../../../Density.olean . && leanchecker Density'
           lake env lean -DwarningAsError=true -o Global.olean Global.lean | tee -a proof.log
           lake env bash -c 'cd .lake/build/lib/lean && cp ../../../../Global.olean . && leanchecker Global'
+          export LEAN_NUM_THREADS=1
+          for mod in Matrix M2 M3 M4 M5 Sound Board Pivot Assembly ExactTen; do
+            echo "Checking $mod"
+            lake env lean -j1 -DElab.async=false -DwarningAsError=true -o ".lake/build/lib/lean/$mod.olean" "$mod.lean" | tee -a proof.log
+            lake env bash -c 'cd .lake/build/lib/lean && leanchecker -v "$1"' _ "$mod"
+          done
           python3 - <<'PY'
           import pathlib, re
           log = pathlib.Path("proof.log").read_text()
@@ -59,7 +71,7 @@ jobs:
               "twoStars_card", "distinguishes_of_coordinate_separation", "exists_sharp_support", "mem_centers", "center_budget", "center_surplus",
           )
           allowed = {"propext", "Classical.choice", "Quot.sound"}
-          for name in names + ("private_of_collision", "decode", "degree_budget", "global_bound", "equal_bound", "ten_bound"):
+          for name in names + ("private_of_collision", "decode", "degree_budget", "global_bound", "equal_bound", "ten_bound", "ten_bound_48", "ten_bound_47", "ten_bound_46", "ten_bound_44_of_local", "ten_lower_44", "ten_bound_44", "exact_ten"):
               block = "TwoBlock" if name in names else "ThreeBlock"
               m = re.search(r"'Trifference\." + block + r"\." + name +
                             r"' depends on axioms: \[([^\]]*)\]", log)

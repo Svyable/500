@@ -1,0 +1,17 @@
+name: Atlas 477 rooted growth
+on:
+  push:
+    paths: ['novel/477-growth/**', '.github/workflows/477-growth.yml']
+  pull_request:
+    paths: ['novel/477-growth/**', '.github/workflows/477-growth.yml']
+permissions:
+  contents: read
+jobs:
+  histories:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - run: python3 novel/477-growth/growth.py

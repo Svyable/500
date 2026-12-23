@@ -22,3 +22,10 @@ print('PASS seven matching and insertion axiom reports')
 PY
 python3 -I matching_crosscheck.py
 echo 'BUILD EXIT 0; MATCHING AUDIT PASS'
+
+lean -DwarningAsError=true -o TwoHole.olean TwoHole.lean | tee two-hole-axioms.txt
+for name in two_hole two_hole_sharp; do
+  grep -Fx "'SidonInsertionRepair.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" two-hole-axioms.txt
+done
+leanchecker TwoHole
+lean -DwarningAsError=true TwoHoleControl.lean

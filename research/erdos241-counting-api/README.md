@@ -25,17 +25,174 @@ White 2024 (published, not ours): `μ₂² ≥ 0.574636066`, giving
 | `fc_white_of_input` | conditional: FC White variant ≡ `GreenWhiteInput 0.574636066` |
 | `not_isB3_123`, `f_zero`, empty/singleton | falsifier + boundary controls |
 
+## Green Lemma 16 interface (`GreenLemma16.lean`)
+
+Label: **THEOREM (unconditional combinatorial core)** + **conditional
+assembly**. Prior local core (`erdos241-green-b3`, unlanded) formalised
+against this API and landed here; no `(7/2)^(1/3)`/White bound claimed.
+
+| Theorem | Statement |
+|---|---|
+| `GreenB3.tripleCount_le` | `#{a+b-c=x} ≤ 2(1+|A|·1_A(x))`, B₃ `A⊆ℤ` |
+| `GreenB3.green_lemma16` | `#{a+b-c-d=x} ≤ 2|A|(1+#{a-c=x})` — Green Lemma 16 |
+| `GreenB3.isB3_of_isBr3` | API `IsBr 3 A` (ℕ) ⇒ Green `IsB3` (cast image) |
+| `GreenB3.diffCount_cast` | API and Green `diffCount` agree after casting |
+| `GreenB3.green_lemma16_nat` | Lemma 16 against API `IsBr`/`diffCount` |
+| `GreenB3.energy_le_of_isBr3` | energy `#{a+b=c+d} ≤ 2|A|(1+|A|)` (Lemma 16 at `x=0`) |
+| `GreenB3.sum_diffCount_sq` | `Σ_x r_{A-A}(x)² = #{a+b=c+d}` |
+| `GreenB3.fc_white_of_assembly` | conditional: assembly input ⇒ FC White variant |
+
+Checker: `python3 -O check_green_lemma16.py` (67 B₃ subsets of
+`[1,8]` exhaustive, falsifiers `[1..5]`/`[1..10]` violate both bounds,
+`{1,2,3}` interface falsifier, empty/singleton boundary).
+
+## Green γ(p) > 1/7 (`GreenGamma.lean`)
+
+Label: **PURE (Lean-certified analytic core piece)** + conditional
+interface. Prior local core (`erdos241-green-gamma`, unlanded) landed
+here against the Lemma 16 interface; independent certification of
+Green's constant route (Acta Arith. 2001, §5), not a priority claim
+and not a complete B₃ bound. Duplicate note: `nil-commits/Arithmetica4`
+claims a stronger bound, not independently verified by us.
+
+| Theorem | Statement |
+|---|---|
+| `Green241.integral_p` | `p(x)=5/2-40(x-1/2)^4`, `∫₀¹ p = 2` (fourth power; quadratic falsifier integral `-5/6`) |
+| `Green241.norm_ptilde_even/odd` | `|p̃(πr)|` exact formulas, Green eq. (26) |
+| `Green241.gamma_gt` | `γ(p) = 2(Σ_{r≥1}|p̃(πr)|^{4/3})^{-3} > 1/7` (60 exact-rational terms + paired tail, `S³ ≤ 13.9956 < 14`) |
+| `Green241.const_M/B3/B4` | `(1+γ)/2 > 4/7`, `4/(1+γ) < 7/2`, `8/(1+γ) < 7` |
+| `Green241.thm12_of_thm6` | conditional: Thm 6 ledger + `γ>1/7` ⇒ Thm 12 shape |
+| `Green241.thm17_of_ledger` | conditional: supplied `m³ ≤ (4/(1+γ))N(1+δ)` ⇒ `m³ ≤ (7/2)N(1+δ)` |
+
+Checker: `python3 -O check_gamma.py` (exact `Fraction` certificate,
+mpmath cross-check `γ≈0.1429630`, quadratic-`p` and `R=12` truncation
+falsifiers, positivity boundary controls).
+
+
+## Green Theorem 12 pinning + Lemmas 7–10 (`GreenFourierCore.lean`)
+
+Label: **THEOREM (classical Fourier core)** + **conditional
+interface**. Theorem 12 pinned exactly on `ZMod (2N+v)`
+(`lowEnergy`, `Thm12_statement` hypothesis, `≤X` representatives;
+Green prints `<X` in Thm 12 vs `≤X` in Thm 6). Note Green silently
+assumes `4 ∣ v`.
+
+| Theorem | Statement |
+|---|---|
+| `lemma7_lipschitz` | Riemann-sum error `≤ K/M` (Green Lemma 7, Lipschitz form) |
+| `geom_sum_norm_le`, `jordan_sin`, `lemma9_of_sin` | Lemma 9 core: `|Î| ≤ M/(2r)` shape |
+| `lemma10_of_bounds` | Lemma 10 derivation, explicit `36C N³/(v²r²)` |
+| `tail_inv_sq_le` | `Σ_{X<r≤Y} 1/r² ≤ 1/X` |
+| `holder_four`, `thm6_energy_step` | (24) ⇒ `γN⁴(1-δ)⁴ ≤ 2Σa⁴` exact |
+| `lowEnergy_zero`, `thm6_step_needs_24` | falsifier/boundary controls |
+
+Checker: `python3 -O check_fourier_core.py`.
+
+## Green Parseval + Lemma 8 (`GreenParsevalLemma8.lean`)
+
+Label: **THEOREM (classical Fourier identities + Lemma 8)** +
+remaining assembly wall. Definitions match `GreenFourierCore.fhat`.
+Theorem 12 is not claimed.
+
+| Theorem | Statement |
+|---|---|
+| `ortho_root_unity` | exact root-of-unity sum matching `fhat` |
+| `parseval_fhat` | `Σ_r \|f̂(r)\|² = M Σ_x \|f(x)\|²` |
+| `fhat_conv`, `parseval_fourth_moment` | `f̂(f⋆g)=f̂(f)f̂(g)` and `Σ \|f̂\|⁴ = M Σ \|(f⋆f)(z)\|²` |
+| `circular_energy_eq_energyCount` | no wraparound for `A ⊆ {1,…,N}` in `ZMod (2N+v)`, `v>0` |
+| `lemma8_discretization` | `\|Ĥ\| ≤ \|Ĝ\| ≤ (N+v)\|p̃(π\|r\|)\| + C\|r\|`, with `4∣v` and Lipschitz/bound hypotheses on `p` |
+| `parseval_M2`, `parseval_zero`, `wraparound_fails_of_M_le_two_mul_N` | negative controls |
+
+## Green smoothing assembly (19)–(24) (`GreenSmoothing.lean`)
+
+Label: **THEOREM (classical assembly steps)** + **conditional
+interface**. Theorem 12 is not claimed.
+
+| Theorem | Statement |
+|---|---|
+| `greenH_eq_one_of_mem` | plateau `H z = 1` for `v/2 ≤ z.val ≤ N+v/2`; shifted `H(x+v/4)=1` for `v/4 ≤ x ≤ N+v/4` |
+| `eq19` | polarised Parseval rearranged (19) |
+| `norm_fhat_shift` | shifting `H` by `v/4` is a unit phase; Lemma 8 applies verbatim |
+| `tail_assembly` | pointwise `K/r²` bounds sum to `≤ K/X` over `X<r≤Y` |
+| `energy_of_assembly` | conditional (24) ⇒ `γN⁴(1-δ)⁴ ≤ 2Σ_{r≤X}|f̂(r)|⁴` |
+
+Checker: `python3 -O check_smoothing.py` (exact plateau;
+left-edge falsifier `H(11)≈0.428≠1` at `N=20,v=40`, so Green's
+`v/N` error is real and the plateau range is load-bearing).
+
+## Green Theorem 12 assembly (`GreenTheorem12Assembly.lean`)
+
+Label: **THEOREM** for the smoothing assembly (19)–(24) and Green
+Theorem 12, with explicit support `{1,…,N}`, mass `∑ f = N`, and
+`4 ∣ v`. **EXACT WALL** for Green's `(7/2)^{1/3}` counting bound:
+the remaining implication is the named §6 interval assembly
+`GreenB3IntervalAssembly`. Not a priority claim.
+
+The landed `greenH` uses standard circular convolution, so the
+plateau covering `{1,…,N}` is the shift by `v/2`. The paper's
+`v/4` shift is recorded together with a left-edge falsifier at
+`N=20`, `v=40`, `x=1`.
+
+| Theorem | Statement |
+|---|---|
+| `H_eq_one_on_Icc`, `sum_f_mul_H_eq_N` | `H(x+v/2)=1` on `{1,…,N}`; `∑ f H_shift = N` under `SupportedMass` |
+| `polarised_parseval_fhat`, `eq19_mass`, `eq19_triangle` | polarised Parseval and equation (19) |
+| `lemma9_greenI`, `lemma8_green`, `lemma10_greenH` | Lemmas 8–10 on the landed smoother |
+| `fhat_greenH_zero_le`, `tail_bound` | equation (21) and the high-frequency tail |
+| `eq23_ptilde`, `eq24_of_smoothing` | equations (23)–(24) |
+| `thm6_of_smoothing`, `thm12_fourth`, `thm12_unconditional` | Theorem 6/12 with explicit constants `512` and `2048` |
+| `supportedMass_zero_fails`, `thm12_needs_mass` | `f=0` fails the mass hypothesis and the positive lower bound |
+| `green_b3_upper_bound_of_assembly` | conditional: Theorem 12 + `GreenB3IntervalAssembly` ⇒ `GreenWhiteInput (4/7)` |
+
+## Green §6 step L4 (`GreenSection6L4.lean`)
+
+Label: **THEOREM (classical counting identity)**. With
+`R(d) = tripleCount A d = #{a+b-c=d}`, `K(h) = diffCount A h`,
+`quadCount A h = #{a+b-c-d=h}` (Green 2001 §6 notation):
+
+| Theorem | Statement |
+|---|---|
+| `sum_tripleCount_sq_eq_sum_diffCount_mul_quadCount` / `section6_l4` | `Σ_d R(d)² = Σ_h K(h)·quadCount(h)` for every finite `A ⊆ ℤ`, no `B₃` needed (equal-triples bijection) |
+| `sum_diffCount` | `Σ_h K(h) = \|A\|²` |
+| `diffCount_zero_int` | `K(0) = \|A\|` |
+| `sum_tripleCount_sq_le_of_isB3` | `B₃`: `Σ_d R(d)² ≤ 2\|A\| Σ_h K(h)(1+K(h))` (L4 + Lemma 16) |
+| `sum_tripleCount_sq_le_closed_of_isB3` | `B₃`: `Σ_d R(d)² ≤ 2\|A\|(\|A\|² + 2\|A\|(1+\|A\|))` |
+| `section6_l4_truncated_fails` | falsifier: truncating to `d ∈ A` fails at `{0,1}` (`18 ≠ 20`) |
+
+Checker-first: `python3 -O check_green_section6_l4.py` (all 128
+subsets of `{-2,…,4}`, bijection verified, 7 falsifiers rejected,
+empty/singleton/`{0,1}=20` boundary, translation invariance).
+This is the upper jaw only; it gives no lower bound for `Σ_d R(d)²`.
+
 ## Exact wall
 
-`GreenWhiteInput c` from `μ₂² ≥ c`: Green's Theorem 12 low-frequency
-energy + Parseval + smoothing assembly. Draft #103 square-energy
-route: uniform bound open, wall `γ < 16/25` counting lemma or `S > 1`
-falsifier. Clone inherits plan, never status.
+The remaining implication from Theorem 12 to Green's
+`(7/2)^{1/3}` bound is `GreenB3IntervalAssembly`: the §6 interval
+argument that consumes Lemma 16, an auxiliary interval length `u`,
+and the parameter choice `u,v,X`. Energy plus Theorem 12 alone
+does not give `GreenWhiteInput (4/7)`. White's constant
+`c = 0.574636066` remains a separate ledger. Draft #103
+square-energy route: uniform bound open, wall `γ < 16/25`
+counting lemma or `S > 1` falsifier. Clone inherits plan, never
+status.
 
 ## Replay
 
 ```sh
 python3 -O check_counting.py
 lake exe cache get
+lake build
 lake env lean -DwarningAsError=true CountingAPI.lean
+lake env lean -DwarningAsError=true GreenLemma16.lean
+lake env lean -DwarningAsError=true GreenGamma.lean
+lake env lean -DwarningAsError=true GreenFourierCore.lean
+lake env lean -DwarningAsError=true GreenParsevalLemma8.lean
+lake env lean -DwarningAsError=true GreenSmoothing.lean
+lake env lean -DwarningAsError=true GreenTheorem12Assembly.lean
+lake env lean -DwarningAsError=true GreenSection6L4.lean
+python3 -O check_green_section6_l4.py
+python3 -O check_smoothing.py
+python3 -O check_fourier_core.py
+python3 -O check_gamma.py
+python3 -O check_green_lemma16.py
 ```

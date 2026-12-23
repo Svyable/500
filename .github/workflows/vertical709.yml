@@ -1,0 +1,26 @@
+name: Vertical iteration for Erdős 709
+on:
+  push:
+    paths: ['research/erdos-709/vertical/**', '.github/workflows/vertical709.yml']
+  pull_request:
+    paths: ['research/erdos-709/vertical/**', '.github/workflows/vertical709.yml']
+permissions:
+  contents: read
+jobs:
+  prove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: research/erdos-709/vertical
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+      - run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: lake exe cache get $(awk '/^public import Mathlib\./ {print $3}' Challenge.lean)
+      - run: bash check.sh

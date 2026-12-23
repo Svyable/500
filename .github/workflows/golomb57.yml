@@ -1,0 +1,105 @@
+name: Golomb 57 candidate exact proof
+on:
+  push:
+    paths:
+      - research/golomb57/**
+      - .github/workflows/golomb57.yml
+  pull_request:
+    paths:
+      - research/golomb57/**
+      - .github/workflows/golomb57.yml
+permissions:
+  contents: read
+jobs:
+  base:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      leaves: ${{ steps.set-matrix.outputs.leaves }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: ./.github/actions/golomb57-setup
+      - uses: actions/checkout@v6
+        with:
+          repository: mathdiscoveries/disjoint-golomb-rulers-refutation
+          ref: 81aca251f1565b8f14d278031ca46970a0d6de3b
+          path: _donor
+          persist-credentials: false
+      - name: Build sound checker, exact wrapper and negative control
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          mkdir -p work
+          bash research/golomb57/replay.sh base work _mathlib _donor
+      - name: Enumerate all generated leaves
+        id: set-matrix
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          from pathlib import Path
+          leaves=sorted(p.stem for p in Path("work/DisjointGolombRulersRefutation/CertifiedHalf").glob("*G*.lean"))
+          assert len(leaves)==60 and len(set(leaves))==60
+          print("leaves="+json.dumps(leaves))
+          PY
+      - run: tar -C work -czf base.tar.gz .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: golomb-base
+          path: base.tar.gz
+          if-no-files-found: error
+  leaves:
+    needs: base
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        leaf: ${{ fromJSON(needs.base.outputs.leaves) }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: ./.github/actions/golomb57-setup
+      - uses: actions/download-artifact@v4
+        with:
+          name: golomb-base
+      - run: |
+          mkdir -p work
+          tar -C work -xzf base.tar.gz
+          bash research/golomb57/replay.sh leaf work _mathlib "${{ matrix.leaf }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: golomb-leaf-${{ matrix.leaf }}
+          path: work/DisjointGolombRulersRefutation/CertifiedHalf/${{ matrix.leaf }}.olean*
+          if-no-files-found: error
+  final:
+    needs: [base, leaves]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: ./.github/actions/golomb57-setup
+      - uses: actions/download-artifact@v4
+        with:
+          name: golomb-base
+      - run: mkdir -p work && tar -C work -xzf base.tar.gz
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: golomb-leaf-*
+          merge-multiple: true
+          path: work/DisjointGolombRulersRefutation/CertifiedHalf
+      - name: Prove exact endpoint with all leaves and audit
+        run: |
+          set -euo pipefail
+          test "$(find work/DisjointGolombRulersRefutation/CertifiedHalf -name '*G*.olean' | wc -l)" -eq 60
+          bash research/golomb57/replay.sh final work _mathlib

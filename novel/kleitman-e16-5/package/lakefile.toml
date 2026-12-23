@@ -1,0 +1,8 @@
+name = "KleitmanE165"
+defaultTargets = ["Solution"]
+
+[[lean_lib]]
+name = "Solution"
+
+[[lean_lib]]
+name = "Challenge"
