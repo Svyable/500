@@ -51,16 +51,16 @@ theorem hat_interpolation (m n : ℤ) (θ : ℝ) (h₀ : 0 ≤ θ) (h₁ : θ �
       if m=n then 1-θ else if m=n+1 then θ else 0 := by
   by_cases h : m=n
   · subst m
-    rw [if_pos rfl, show (n:ℝ)+θ-(n:ℝ)=θ by ring, abs_of_nonneg h₀,
+    rw [ite_eq_left rfl, show (n:ℝ)+θ-(n:ℝ)=θ by ring, abs_of_nonneg h₀,
       max_eq_right (by linarith)]
-  · rw [if_neg h]
+  · rw [ite_eq_right h]
     by_cases h' : m=n+1
-    · rw [if_pos h', h', Int.cast_add, Int.cast_one,
+    · rw [ite_eq_left h', h', Int.cast_add, Int.cast_one,
         show (n:ℝ)+θ-((n:ℝ)+1)=θ-1 by ring, abs_of_nonpos (by linarith)]
       have hmax : 0 ≤ 1-( -(θ-1)) := by linarith
       rw [max_eq_right hmax]
       ring
-    · rw [if_neg h']
+    · rw [ite_eq_right h']
       rcases (show m+1 ≤ n ∨ n+2 ≤ m by omega) with hleft | hright
       · have hc : (m:ℝ)+1 ≤ n := by exact_mod_cast hleft
         rw [abs_of_nonneg (by linarith), max_eq_left (by linarith)]
@@ -86,9 +86,9 @@ theorem sum_hats_interpolation {ι : Type*} [Fintype ι] (loc : ι → ℤ)
       rw [hat_interpolation _ _ _ h₀ h₁]
       by_cases h : loc i=n
       · have h' : loc i ≠ n+1 := by omega
-        simp [h,h',mul_comm]
+        simp [h,mul_comm]
       · by_cases h' : loc i=n+1
-        · simp [h,h',mul_comm]
+        · simp [h',mul_comm]
         · simp [h,h']
     _ = _ := by rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]; rfl
 
