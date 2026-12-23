@@ -39,11 +39,12 @@ For `3 ≤ k ≤ bk - 1` and `bk ≥ 6` these counts contradict each
 other (the deficit is `(k-1)(bk+1-k) - (bk+1) > 0`).
 
 Residual wall (exact): `λ = bk + 2` (`k = 2`), `λ ∈ {2bk+1, 2bk+2}`
-(`r ∈ {1, 0}`, near-twins), and `bk ≤ 5` are not excluded here;
-killing them is the next flip (local distribution of `λ` over the
-non-neighbourhood of one vertex), after which the row/column
-classification `H_{bk+2,1}` would follow.  Lean core only, same
-list encoding as `Equality.lean`.
+(`r ∈ {1, 0}`, near-twins), and `bk ≤ 5` are not excluded by the
+intermediate step alone; the dichotomy section at the end of this
+file kills `λ = bk + 2` and `λ ∈ {2bk+1, 2bk+2}` for `bk ≥ 6` via
+the local distribution of `λ` over one non-neighbourhood, leaving
+`bk ≤ 5` and the row/column assembly.  Lean core only, same list
+encoding as `Equality.lean`.
 -/
 
 namespace Erdos80A2
@@ -768,7 +769,446 @@ theorem a2_intermediate_excluded (sym : ∀ x y : V, G x y → G y x)
     hb (by omega) (by omega) (by omega) (by omega) hd
     (by omega) hcrossAB_le (by omega) (by omega) (by omega)
 
+/-! ## The `a = 2` dichotomy (`bk ≥ 6`): `λ ∈ {bk+1, 2bk}`
+
+Fix `v` and let `R_v` be its non-neighbourhood (`|R_v| = bk + 3`),
+`λ_u = pages v u` for `u ∈ R_v`.  Summing over `R_v`:
+`Σ λ_u = 2(bk+1)²`, since each `x ∈ N(v)` has exactly `bk + 1`
+neighbours in `R_v` (degree `2bk+2`, one neighbour `v`, `bk`
+neighbours in `N(v)` by the book on `vx`).  Call `u` *low* if
+`λ_u ≤ bk + 2` and *high* if `λ_u ≥ 2bk`; by
+`a2_intermediate_excluded` every `u ∈ R_v` is one or the other.
+Low vertices form an independent set in `R_v`: two adjacent lows
+have disjoint `R_v`-neighbourhoods (a common `R_v`-neighbour is a
+triangle hit zero times by `v`), but each has `deg_{R_v} ≥ bk`
+and `2bk > bk + 3 = |R_v|`.  Hence low `R_v`-edges all land in
+the high set, so with `s` lows, `s·bk ≤ cross(low,R_v) ≤
+cross(high,R_v)` and `2·cross(low,R_v) ≤ cross(R_v,R_v) =
+4bk + 4`, giving `s ≤ 2`.  The sum lower bound
+`s(bk+1) + (bk+3-s)·2bk ≤ 2(bk+1)²` forces `s ≥ 2`.  Thus
+`s = 2`, every bound is tight, lows have `λ = bk + 1` exactly and
+highs `λ = 2bk` exactly: the residual cases `λ = bk + 2` and
+`λ ∈ {2bk+1, 2bk+2}` of the intermediate exclusion do not occur
+for `bk ≥ 6`, and the local distribution is exactly
+`[bk+1, bk+1, 2bk × (bk+1)]`, as in `H_{bk+2,1}`.  Residual:
+`bk ≤ 5`, and the row/column assembly from the dichotomy. -/
+
+/-- `N(v)`, the neighbourhood of `v`. -/
+def inN (G : V → V → Prop) (v x : V) : Prop := G v x
+
+/-- `R_v`, the non-neighbourhood of `v` (excluding `v`). -/
+def inRv (G : V → V → Prop) (v x : V) : Prop := ¬ G v x ∧ x ≠ v
+
+/-- Low vertices of `R_v`: `λ ≤ bk + 2`. -/
+def inLow (L : List V) (G : V → V → Prop) [DecidableRel G]
+    (bk : Nat) (v x : V) : Prop :=
+  inRv G v x ∧ pages L G v x ≤ bk + 2
+
+/-- High vertices of `R_v`: `2bk ≤ λ`. -/
+def inHigh (L : List V) (G : V → V → Prop) [DecidableRel G]
+    (bk : Nat) (v x : V) : Prop :=
+  inRv G v x ∧ 2 * bk ≤ pages L G v x
+
+instance : DecidablePred (inN G v) :=
+  fun x => inferInstanceAs (Decidable (G v x))
+
+instance : DecidablePred (inRv G v) :=
+  fun x => inferInstanceAs (Decidable (¬ G v x ∧ x ≠ v))
+
+instance : DecidablePred (inLow L G bk v) :=
+  fun x => inferInstanceAs
+    (Decidable (inRv G v x ∧ pages L G v x ≤ bk + 2))
+
+instance : DecidablePred (inHigh L G bk v) :=
+  fun x => inferInstanceAs
+    (Decidable (inRv G v x ∧ 2 * bk ≤ pages L G v x))
+
+omit [DecidableEq V] in
+private theorem cross_ge_count_mul {t : Nat}
+    (h : ∀ x ∈ L, P x → t ≤ degIn L G Q x) :
+    count L P * t ≤ cross L G P Q := by
+  calc count L P * t = (L.map fun x => ind (P x) * t).sum :=
+        (sum_map_mul_right L _ _).symm
+    _ ≤ cross L G P Q :=
+        sum_map_le (fun x hx => by
+          by_cases hp : P x
+          · exact Nat.mul_le_mul_left _ (h x hx hp)
+          · simp [ind, hp])
+
+omit [DecidableEq V] in
+private theorem cross_le_of_degIn_le {S : V → Prop} [DecidablePred S]
+    (h : ∀ x ∈ L, P x → degIn L G Q x ≤ degIn L G S x) :
+    cross L G P Q ≤ cross L G P S :=
+  sum_map_le (fun x hx => by
+    by_cases hp : P x
+    · exact Nat.mul_le_mul_left _ (h x hx hp)
+    · simp [ind, hp])
+
+omit [DecidableEq V] in
+private theorem cross_eq_of_degIn_eq {S : V → Prop} [DecidablePred S]
+    (h : ∀ x ∈ L, P x → degIn L G Q x = degIn L G S x) :
+    cross L G P Q = cross L G P S :=
+  sum_map_congr (fun x hx => by
+    by_cases hp : P x
+    · rw [h x hx hp]
+    · simp [ind, hp])
+
+omit [DecidableEq V] in
+private theorem degIn_le_of_subset {S : V → Prop} [DecidablePred S]
+    (h : ∀ y ∈ L, Q y → S y) (x : V) :
+    degIn L G Q x ≤ degIn L G S x :=
+  sum_map_le (fun y hy => by
+    by_cases hq : Q y
+    · by_cases hg : G x y <;> simp [ind, hq, hg, h y hy hq]
+    · by_cases hg : G x y <;> simp [ind, hq, hg])
+
+omit [DecidableEq V] in
+private theorem count_add_of_ind {S : V → Prop} [DecidablePred S]
+    (h : ∀ x ∈ L, ind (P x) = ind (Q x) + ind (S x)) :
+    count L P = count L Q + count L S := by
+  show (L.map fun x => ind (P x)).sum = _
+  rw [sum_map_congr h, sum_map_add]
+  rfl
+
+omit [DecidableEq V] in
+private theorem cross_add_source_of_ind {S T : V → Prop}
+    [DecidablePred S] [DecidablePred T]
+    (h : ∀ x ∈ L, ind (P x) = ind (S x) + ind (T x)) :
+    cross L G P Q = cross L G S Q + cross L G T Q := by
+  show (L.map fun x => ind (P x) * degIn L G Q x).sum = _
+  rw [sum_map_congr (fun x hx => by rw [h x hx, Nat.add_mul]),
+    sum_map_add]
+  rfl
+
+omit [DecidableEq V] in
+private theorem degIn_add_target_of_ind {S T : V → Prop}
+    [DecidablePred S] [DecidablePred T]
+    (h : ∀ y ∈ L, ind (Q y) = ind (S y) + ind (T y)) (x : V) :
+    degIn L G Q x = degIn L G S x + degIn L G T x := by
+  show (L.map fun y => ind (Q y ∧ G x y)).sum = _
+  rw [show (L.map fun y => ind (Q y ∧ G x y)).sum
+      = (L.map fun y => ind (S y ∧ G x y)
+          + ind (T y ∧ G x y)).sum from
+    sum_map_congr (fun y hy => by
+      by_cases hg : G x y
+      · have h1 : ind (Q y ∧ G x y) = ind (Q y) := by
+          by_cases hq : Q y <;> simp [ind, hq, hg]
+        have h2 : ind (S y ∧ G x y) = ind (S y) := by
+          by_cases hs : S y <;> simp [ind, hs, hg]
+        have h3 : ind (T y ∧ G x y) = ind (T y) := by
+          by_cases ht : T y <;> simp [ind, ht, hg]
+        rw [h1, h2, h3, h y hy]
+      · simp [ind, hg]), sum_map_add]
+  rfl
+
+private theorem sum_ind_eq_one {l : List V} (hnd : l.Nodup)
+    {u : V} (hu : u ∈ l) : (l.map fun x => ind (x = u)).sum = 1 := by
+  have h := sum_ind_eq_and hnd hu (fun _ => True)
+  have hcong : (l.map fun x => ind (x = u)).sum
+      = (l.map fun x => ind (x = u ∧ True)).sum :=
+    sum_map_congr (fun x _ => by by_cases hx : x = u <;> simp [ind, hx])
+  rw [hcong, h]
+  simp [ind]
+
+/-- Distinguished-element lower bound: if every `P`-vertex has
+`degIn Q ≥ t` and `u` has `≥ t + 1`, the cross count exceeds
+`count P * t` by at least one. -/
+private theorem cross_ge_distinguished {t : Nat} {w : V}
+    (hnd : L.Nodup)
+    (h : ∀ x ∈ L, P x → t ≤ degIn L G Q x)
+    (hw : w ∈ L) (hPw : P w) (hgt : t + 1 ≤ degIn L G Q w) :
+    count L P * t + 1 ≤ cross L G P Q := by
+  have hpoint : ∀ x ∈ L, ind (P x) * t + ind (x = w)
+      ≤ ind (P x) * degIn L G Q x := by
+    intro x hx
+    by_cases hxw : x = w
+    · subst hxw
+      have h1 : ind (P x) = 1 := by simp [ind, hPw]
+      rw [h1]
+      simp [ind]
+      omega
+    · have h1 : ind (x = w) = 0 := by simp [ind, hxw]
+      rw [h1, Nat.add_zero]
+      by_cases hp : P x
+      · have h2 : ind (P x) = 1 := by simp [ind, hp]
+        rw [h2]
+        simp only [Nat.one_mul]
+        exact h x hx hp
+      · simp [ind, hp]
+  calc count L P * t + 1
+      = (L.map fun x => ind (P x) * t + ind (x = w)).sum := by
+        rw [sum_map_add, sum_map_mul_right,
+          sum_ind_eq_one hnd hw]
+        rfl
+    _ ≤ cross L G P Q := sum_map_le hpoint
+
+
+/-- **`a = 2` dichotomy (`bk ≥ 6`).**  For a non-edge `vu` in an
+Edwards-equality graph with `d = 2·bk + 2`, `n = 3·bk + 6`, the
+common-neighbour count is exactly `bk + 1` or `2·bk` — the
+residual values `bk + 2`, `2bk + 1`, `2bk + 2` never occur — and
+the local distribution over `R_v` is exactly two vertices at
+`bk + 1` and `bk + 1` vertices at `2bk`, as in `H_{bk+2,1}`. -/
+theorem a2_lambda_dichotomy (sym : ∀ x y : V, G x y → G y x)
+    (irrefl : ∀ x : V, ¬ G x x) (hnd : L.Nodup)
+    (hreg : ∀ x ∈ L, deg L G x = d)
+    (hpages : ∀ x ∈ L, ∀ y ∈ L, G x y → pages L G x y = bk)
+    (hhit : ∀ w ∈ L, ∀ x ∈ L, ∀ y ∈ L, ∀ z ∈ L,
+      G x y → G x z → G y z →
+      ¬ (G x w ∧ G y w ∧ G z w) ∧ ¬ (¬ G x w ∧ ¬ G y w ∧ ¬ G z w))
+    (hd : d = 2 * bk + 2) (hn : L.length = 3 * bk + 6) (hb : 6 ≤ bk)
+    (hv : v ∈ L) (hu : u ∈ L) (hne : v ≠ u) (huv : ¬ G v u) :
+    (pages L G v u = bk + 1 ∨ pages L G v u = 2 * bk)
+      ∧ count L (inLow L G bk v) = 2
+      ∧ count L (inHigh L G bk v) = bk + 1 := by
+  have hbpos : 0 < bk := by omega
+  -- degree partition at the single vertex `v`
+  have deg_part_v : ∀ x : V, deg L G x
+      = degIn L G (inN G v) x + degIn L G (inRv G v) x
+        + ind (G x v) := by
+    intro x
+    have hpoint : deg L G x
+        = (L.map fun y => ind (inN G v y ∧ G x y)
+            + ind (inRv G v y ∧ G x y) + ind (y = v ∧ G x y)).sum :=
+      sum_map_congr (fun y _ => by
+        by_cases hyv : y = v
+        · simp [ind, inN, inRv, hyv, irrefl v]
+        · by_cases hvy : G v y <;> by_cases hxy : G x y <;>
+            simp [ind, inN, inRv, hvy, hxy, hyv])
+    rw [hpoint, sum_map_add, sum_map_add, sum_ind_eq_and hnd hv]
+    rfl
+  have degInN_eq : ∀ x : V, degIn L G (inN G v) x = pages L G v x :=
+    fun x => rfl
+  have hcountN : count L (inN G v) = d := by
+    have h1 : count L (inN G v) = deg L G v := rfl
+    rw [h1, hreg v hv]
+  have hcountR : count L (inRv G v) = bk + 3 := by
+    have hpart : count L (fun x => x ≠ v)
+        = count L (inN G v) + count L (inRv G v) :=
+      count_add_of_ind (fun x _ => by
+        by_cases hxv : x = v
+        · simp [ind, inN, inRv, hxv, irrefl v]
+        · by_cases hxv2 : G v x <;> simp [ind, inN, inRv, hxv, hxv2])
+    have hsum : count L (fun x => x ≠ v) + 1 = L.length :=
+      sum_ind_ne hnd hv
+    omega
+  -- class degrees
+  have hdegR_of_N : ∀ x ∈ L, inN G v x → degIn L G (inRv G v) x = bk + 1 := by
+    intro x hx hxN
+    have h1 := deg_part_v x
+    rw [hreg x hx, degInN_eq x, hpages v hv x hx hxN] at h1
+    have h2 : ind (G x v) = 1 := by simp [ind, sym v x hxN]
+    rw [h2] at h1
+    omega
+  have hdegR_add_pages : ∀ x ∈ L, inRv G v x →
+      degIn L G (inRv G v) x + pages L G v x = d := by
+    intro x hx hxR
+    have h1 := deg_part_v x
+    rw [hreg x hx, degInN_eq x] at h1
+    have h2 : ind (G x v) = 0 := by
+      have hnx : ¬ G x v := fun hh => hxR.1 (sym x v hh)
+      simp [ind, hnx]
+    rw [h2] at h1
+    omega
+  -- the lambda sum over `R_v` and the `R_v`--`R_v` cross count
+  have hcrossRN : cross L G (inRv G v) (inN G v) = (2 * bk + 2) * (bk + 1) := by
+    have h1 : cross L G (inRv G v) (inN G v)
+        = cross L G (inN G v) (inRv G v) := cross_swap sym
+    have h2 : cross L G (inN G v) (inRv G v)
+        = count L (inN G v) * (bk + 1) := cross_eq_count_mul hdegR_of_N
+    rw [h1, h2, hcountN, hd]
+  have hcrossRR : cross L G (inRv G v) (inRv G v) = 4 * bk + 4 := by
+    have h1 : cross L G (inRv G v) (inRv G v)
+          + cross L G (inRv G v) (inN G v)
+        = count L (inRv G v) * d :=
+      cross_add_eq_count_mul (fun x hx hxR => by
+        rw [degInN_eq x]
+        exact hdegR_add_pages x hx hxR)
+    rw [hcrossRN, hcountR, hd] at h1
+    have hprod : (bk + 3) * (2 * bk + 2)
+        = (2 * bk + 2) * (bk + 1) + (4 * bk + 4) := by grind
+    omega
+  -- low/high partition of `R_v`
+  have hpart_ind : ∀ x ∈ L, ind (inRv G v x)
+      = ind (inLow L G bk v x) + ind (inHigh L G bk v x) := by
+    intro x hx
+    by_cases hxR : inRv G v x
+    · have hcases := a2_intermediate_excluded sym irrefl hnd hreg
+        hpages hhit hd hn hb hv hx (fun h => hxR.2 h.symm) hxR.1
+      rcases hcases with hlow | hhigh
+      · have hL : inLow L G bk v x := ⟨hxR, hlow⟩
+        have hH : ¬ inHigh L G bk v x := by
+          intro h2
+          have h3 : 2 * bk ≤ pages L G v x := h2.2
+          omega
+        simp [ind, hxR, hL, hH]
+      · have hH : inHigh L G bk v x := ⟨hxR, hhigh⟩
+        by_cases hL : inLow L G bk v x
+        · exfalso
+          have h2 := hL.2
+          omega
+        · simp [ind, hxR, hL, hH]
+    · have hL : ¬ inLow L G bk v x := fun h => hxR h.1
+      have hH : ¬ inHigh L G bk v x := fun h => hxR h.1
+      simp [ind, hxR, hL, hH]
+  have hcountLH : count L (inLow L G bk v) + count L (inHigh L G bk v)
+      = bk + 3 := by
+    have h1 := count_add_of_ind (P := inRv G v)
+      (Q := inLow L G bk v) (S := inHigh L G bk v) hpart_ind
+    omega
+  -- low vertices: degree in `R_v` at least `bk`, lambda at least `bk + 1`
+  have hlow_degR : ∀ x ∈ L, inLow L G bk v x →
+      bk ≤ degIn L G (inRv G v) x := by
+    intro x hx hxL
+    have h1 := hdegR_add_pages x hx hxL.1
+    have h2 : pages L G v x ≤ bk + 2 := hxL.2
+    omega
+  have hlow_pages : ∀ x ∈ L, inLow L G bk v x →
+      bk + 1 ≤ pages L G v x := by
+    intro x hx hxL
+    exact (a2_nonedge_lambda_bounds sym irrefl hnd hreg hpages hhit
+      hd hn hbpos hv hx (fun h => hxL.1.2 h.symm) hxL.1.1).1
+  -- low set is independent in `R_v`
+  have hdegInLow_zero : ∀ x ∈ L, inLow L G bk v x →
+      degIn L G (inLow L G bk v) x = 0 := by
+    intro x hx hxL
+    have h1 : degIn L G (inLow L G bk v) x = (L.map fun _ => 0).sum :=
+      sum_map_congr (fun y hy => by
+        by_cases h : inLow L G bk v y ∧ G x y
+        · exfalso
+          -- adjacent lows have disjoint `R_v`-neighbourhoods
+          have hdisj : degIn L G (inRv G v) x + degIn L G (inRv G v) y
+              ≤ count L (inRv G v) := by
+            calc degIn L G (inRv G v) x + degIn L G (inRv G v) y
+                = (L.map fun z => ind (inRv G v z ∧ G x z)
+                    + ind (inRv G v z ∧ G y z)).sum := by
+                  rw [sum_map_add]; rfl
+              _ ≤ (L.map fun z => ind (inRv G v z)).sum :=
+                  sum_map_le (fun z hz => by
+                    by_cases hzR : inRv G v z <;>
+                      by_cases hxz : G x z <;>
+                      by_cases hyz : G y z <;>
+                      first
+                        | (exfalso
+                           exact (hhit v hv x hx y hy z hz
+                             h.2 hxz hyz).2
+                             ⟨fun hh => hxL.1.1 (sym x v hh),
+                              fun hh => h.1.1.1 (sym y v hh),
+                              fun hh => hzR.1 (sym z v hh)⟩)
+                        | simp [ind, hzR, hxz, hyz])
+              _ = count L (inRv G v) := rfl
+          have hdx := hlow_degR x hx hxL
+          have hdy := hlow_degR y hy h.1
+          omega
+        · simp [ind, h])
+    rw [h1, sum_map_zero]
+  -- cross(low, R_v) ≤ cross(high, R_v), hence `s ≤ 2`
+  have hcrossLowR_le : cross L G (inLow L G bk v) (inRv G v)
+      ≤ cross L G (inHigh L G bk v) (inRv G v) := by
+    calc cross L G (inLow L G bk v) (inRv G v)
+        = cross L G (inLow L G bk v) (inHigh L G bk v) :=
+          cross_eq_of_degIn_eq (fun x hx hxL => by
+            rw [degIn_add_target_of_ind hpart_ind x,
+              hdegInLow_zero x hx hxL, Nat.zero_add])
+      _ = cross L G (inHigh L G bk v) (inLow L G bk v) :=
+          cross_swap sym
+      _ ≤ cross L G (inHigh L G bk v) (inRv G v) :=
+          cross_le_of_degIn_le (fun x _ _ =>
+            degIn_le_of_subset (fun y _ hyL => hyL.1) x)
+  have hcrossLowR_bound : cross L G (inLow L G bk v) (inRv G v)
+      ≤ 2 * bk + 2 := by
+    have h1 : cross L G (inRv G v) (inRv G v)
+        = cross L G (inLow L G bk v) (inRv G v)
+          + cross L G (inHigh L G bk v) (inRv G v) :=
+      cross_add_source_of_ind hpart_ind
+    omega
+  have hs_le_two : count L (inLow L G bk v) ≤ 2 := by
+    have h1 : count L (inLow L G bk v) * bk
+        ≤ cross L G (inLow L G bk v) (inRv G v) :=
+      cross_ge_count_mul hlow_degR
+    by_cases hcon : count L (inLow L G bk v) ≤ 2
+    · exact hcon
+    · exfalso
+      have h3 : 3 * bk ≤ count L (inLow L G bk v) * bk :=
+        Nat.mul_le_mul_right bk (by omega)
+      omega
+  -- lambda-sum lower bounds, hence `s ≥ 2`
+  have hcrossLowN_ge : count L (inLow L G bk v) * (bk + 1)
+      ≤ cross L G (inLow L G bk v) (inN G v) :=
+    cross_ge_count_mul (fun x hx hxL => by
+      rw [degInN_eq x]; exact hlow_pages x hx hxL)
+  have hcrossHighN_ge : count L (inHigh L G bk v) * (2 * bk)
+      ≤ cross L G (inHigh L G bk v) (inN G v) :=
+    cross_ge_count_mul (fun x _ hxH => by
+      rw [degInN_eq x]; exact hxH.2)
+  have hcrossRN_split : cross L G (inRv G v) (inN G v)
+      = cross L G (inLow L G bk v) (inN G v)
+        + cross L G (inHigh L G bk v) (inN G v) :=
+    cross_add_source_of_ind hpart_ind
+  have hs_eq_two : count L (inLow L G bk v) = 2 := by
+    have hprod0 : (2 * bk + 2) * (bk + 1) < (bk + 3) * (2 * bk) := by
+      obtain ⟨i, rfl⟩ : ∃ i, bk = 6 + i := ⟨bk - 6, by omega⟩
+      grind
+    have hprod1 : (2 * bk + 2) * (bk + 1)
+        < (bk + 1) + (bk + 2) * (2 * bk) := by
+      obtain ⟨i, rfl⟩ : ∃ i, bk = 6 + i := ⟨bk - 6, by omega⟩
+      grind
+    by_cases hs0 : count L (inLow L G bk v) = 0
+    · have ht : count L (inHigh L G bk v) = bk + 3 := by omega
+      rw [hs0] at hcrossLowN_ge
+      rw [ht] at hcrossHighN_ge
+      simp at hcrossLowN_ge
+      omega
+    · by_cases hs1 : count L (inLow L G bk v) = 1
+      · have ht : count L (inHigh L G bk v) = bk + 2 := by omega
+        rw [hs1] at hcrossLowN_ge
+        rw [ht] at hcrossHighN_ge
+        simp at hcrossLowN_ge
+        omega
+      · omega
+  have ht_eq : count L (inHigh L G bk v) = bk + 1 := by omega
+  -- tightness: the distinguished vertex `u`
+  have huR : inRv G v u := ⟨huv, Ne.symm hne⟩
+  have hprod_tight : 2 * (bk + 1) + (bk + 1) * (2 * bk)
+      = (2 * bk + 2) * (bk + 1) := by grind
+  have hcases := a2_intermediate_excluded sym irrefl hnd hreg
+    hpages hhit hd hn hb hv hu hne huv
+  refine ⟨?_, hs_eq_two, ht_eq⟩
+  rcases hcases with hlow | hhigh
+  · left
+    have huL : inLow L G bk v u := ⟨huR, hlow⟩
+    have hge := hlow_pages u hu huL
+    by_cases hgoal : pages L G v u = bk + 1
+    · exact hgoal
+    · exfalso
+      have hne2 := hgoal
+      have hgt : (bk + 1) + 1 ≤ degIn L G (inN G v) u := by
+        rw [degInN_eq u]; omega
+      have hdist := cross_ge_distinguished hnd
+        (P := inLow L G bk v) (Q := inN G v) (t := bk + 1)
+        (fun x hx hxL => by rw [degInN_eq x]; exact hlow_pages x hx hxL)
+        hu huL hgt
+      rw [hs_eq_two] at hdist
+      rw [ht_eq] at hcrossHighN_ge
+      omega
+  · right
+    have huH : inHigh L G bk v u := ⟨huR, hhigh⟩
+    by_cases hgoal : pages L G v u = 2 * bk
+    · exact hgoal
+    · exfalso
+      have hne2 := hgoal
+      have hgt : 2 * bk + 1 ≤ degIn L G (inN G v) u := by
+        rw [degInN_eq u]; omega
+      have hdist := cross_ge_distinguished hnd
+        (P := inHigh L G bk v) (Q := inN G v) (t := 2 * bk)
+        (fun x _ hxH => by rw [degInN_eq x]; exact hxH.2)
+        hu huH hgt
+      rw [ht_eq] at hdist
+      rw [hs_eq_two] at hcrossLowN_ge
+      omega
+
 #print axioms a2_nonedge_lambda_bounds
 #print axioms a2_intermediate_excluded
+#print axioms a2_lambda_dichotomy
 
 end Erdos80A2
