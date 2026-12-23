@@ -147,6 +147,48 @@ only-`x`↔pair-`yz` edge in `H_{5,1}` breaks complete
 bipartiteness; boundary `H_{4,1}` (`a = bk = 2`, so `bk > 2` is
 exactly the strict jump).
 
+## The `a = 2` non-edge layer (`A2.lean`)
+
+For a non-edge `vu` in the `a = 2` case (`d = 2·bk + 2`,
+`n = 3·bk + 6`), let `λ = pages v u` be the common-neighbour
+count. In `H_{bk+2,1}` the only values are `λ = bk + 1` (same
+column) and `λ = 2·bk` (same row). Taking the equality structure
+as interface hypotheses (plus irreflexivity and `L.Nodup`):
+
+- **`a2_nonedge_lambda_bounds`** (`bk > 0`): `bk + 1 ≤ λ ≤ 2·bk + 2`.
+- **`a2_intermediate_excluded`** (`bk ≥ 6`): `λ ≤ bk + 2` or
+  `2·bk ≤ λ` — intermediate counts `bk + 3 ≤ λ ≤ 2·bk - 1`
+  never occur.
+
+Proof: partition by adjacency to `v, u` into `A = N(v)\N(u)`,
+`B = N(u)\N(v)`, `C = N(v)∩N(u)` (size `λ`), `D` = neither
+(size `k = λ - bk`), `|A| = |B| = r = bk + 2 - k`. Triangle-hit
+makes `A, B` independent, so each `a ∈ A` has exactly `bk`
+neighbours in `C` and `bk + 1` in `B ∪ D` (symmetrically `B`);
+`A`--`C` counting gives `r ≤ λ`. Edges from `D` to `A, B, C`
+are forced to at least `2r(bk+1-r) + (λ-r)·bk` in total
+(`A`--`B ≤ r²`), but the degree sum over `D` is `k(2bk+2)`;
+for `3 ≤ k ≤ bk - 1`, `bk ≥ 6` this contradicts itself
+(deficit `(k-1)(bk+1-k) - (bk+1) > 0`).
+
+Controls (`a2_controls.py`, explicit raises, `python3 -O`):
+`H_{s,1}` (s=5..10) full partition mechanism on every non-edge,
+`λ` values exactly `{bk+1, 2bk}`, local distribution
+`[bk+1, bk+1, 2bk ×(bk+1)]`; arithmetic core bk=6..30;
+boundary bk=5, k=3 arithmetic equality (so `bk ≥ 6` is essential
+to this step) and residual k=2 / k=bk allowed; falsifiers:
+`C₆` (bk=0, opposite `λ=0`, so `bk > 0` is essential for the
+bounds), `H_{s,2}` (a=4) and `K_{t,t,t}` (a=0) fail the
+`d = 2bk+2` hypothesis, toggled `H_{8,1}` irregular/pages broken.
+
+Residual in this layer: `λ = bk + 2` (k=2), `λ ∈ {2bk+1, 2bk+2}`
+(r ∈ {1, 0}, near-twins), and `bk ≤ 5` are not excluded.
+Next flip: the local distribution of `λ` over one
+non-neighbourhood (sum `Σ_{u∈R_v} λ_{vu} = 2(bk+1)²`, at most
+two `λ = bk+1` vertices since `R_v` is triangle-free in `G`),
+which should kill the residual cases for `bk ≥ 6` and leave
+exactly the row/column dichotomy `λ ∈ {bk+1, 2bk}`.
+
 ## Residual / next flip
 
 Wall: Erdős 80 growth for general `c` remains OPEN, and full
@@ -155,6 +197,8 @@ whether `a = 2` forces `H_{bk+2,1}` (and general even `a = 2t`
 forces the blow-up `H_{s,t}`), plus edit-distance stability, is
 the next flip — now reduced to the remaining adjacencies in the
 six-part partition (only-internal edges, pair-`yz` to
-only-`y`/`z` split, pair-to-pair completeness) — not a stronger general lower bound (none exists
+only-`y`/`z` split, pair-to-pair completeness) and, in the
+non-edge layer, to `λ = bk + 2`, `λ ∈ {2bk+1, 2bk+2}` and
+`bk ≤ 5` — not a stronger general lower bound (none exists
 at `c_s`, by #421). The `a = 0` endpoint (`K_{t,t,t}`) is now
 classified, and `a` odd is excluded.
