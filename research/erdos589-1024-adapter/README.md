@@ -222,3 +222,37 @@ both exclusions. Equality fails for four collinear points with
 n = l = 4 and t = 3. The remaining task for this route is to bound
 I_t and Q simultaneously at an improving scale. A global count of
 triples does not supply that estimate. No priority claim is made.
+
+## Three-dimensional sampling
+
+`Erdos589.projected_counts` uses a single incidence-reflecting projection of
+the integer cube [0,k)³ for both terms in the sampling test. For k ≥ 1,
+
+    N = k³,    Q ≤ 3375 k⁶ (1 + floor(log₂ k)),    I_t ≤ |escapes k t|.
+
+Here `escapes k t` consists of t-subsets of the original cube containing
+no three distinct collinear points. An escaping subset of the projected
+points pulls back to such a subset because the projection is linear.
+
+For a collinear four-set choose an anchor a and a second point b. Among
+the integer vectors parallel to b−a, project onto one nonconstant
+coordinate. The result is a subgroup of the integers, so lifting its
+generator gives an integer vector u generating every displacement.
+Using b−a itself can skip intermediate points. Pick s a power of two
+with s ≤ max |uᵢ| < 2s. The three remaining points are a+rᵢu with
+|rᵢ| ≤ k/s. Per scale there are at most k³ anchors, (5s)³ direction
+codes and (3k/s)³ step codes. Decoding covers all four-sets, including
+those on lines longer than four. Overcounting is harmless.
+
+`Erdos589.grid_sample` takes 2n points without replacement. When
+2nr ≤ k³, each required point reduces the number of candidate samples
+by a factor of at least r. If Q < nr⁴ and |escapes k t| ≤ rᵗ, the
+mean number of deletions is strictly below n+1. Hence g(n) < t
+for n ≥ 2, 1 ≤ t ≤ 2n and r ≥ 1 under the stated grid budget.
+
+`Erdos589.cube_cover_upper` takes k = 2mh, n = m²h and r = 4mh².
+It suffices that 3375(1 + floor(log₂ k)) < 4h³ and that every escaping
+t-set lies in one of at most 2ᵗ containers of size at most c, with
+2ᵗ binom(c,t) ≤ rᵗ. Here m ≥ 2, h ≥ 1 and 1 ≤ t ≤ 2n. This leaves
+an explicit combinatorial cover to construct. The estimates above
+do not establish a new exponent for g.
