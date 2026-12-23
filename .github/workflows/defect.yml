@@ -29,5 +29,5 @@ jobs:
               lean -j2 -DwarningAsError=true -o "$m.olean" "$m.lean" | tee "$m.log"
               leanchecker "$m"
             done
-            test "$(grep -Ec "depends on axioms: \[propext, Classical.choice, Quot.sound\]" Defect.log)" = 4
+            test "$(grep -Ec "depends on axioms: \[propext, Classical.choice, Quot.sound\]" Defect.log)" = 7
           '

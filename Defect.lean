@@ -144,4 +144,105 @@ theorem defect_window (k r : ℕ) (B : ℤ) (hk : 0 < k) (hr : r < k*k)
 
 #print axioms defect_window
 
+
+/-- Appending empty piles cannot increase the minimum payout. -/
+theorem pad {j k : ℕ} (hjk : j ≤ k) {N S : ℤ}
+    (h : S ∈ budgets j N) : S ∈ budgets k N := by
+  classical
+  obtain ⟨x,hx,hm,hcap⟩ := h
+  let e : Idx j → Idx k := fun i => Fin.castLE (Nat.mul_le_mul hjk hjk) i
+  have he : Function.Injective e := fun i l hil => Fin.ext (congrArg Fin.val hil)
+  let y : Idx k → ℤ := fun a => ∑ i, if e i = a then x i else 0
+  have hy (i : Idx j) : y (e i) = x i := by simp [y, he.eq_iff]
+  have hyu (u : Finset (Idx k)) : ∑ a ∈ u, y a = ∑ i ∈ univ.filter (fun i => e i ∈ u), x i := by
+    unfold y
+    rw [sum_comm, sum_filter]
+    simp
+  refine ⟨y,?_,?_,?_⟩
+  · intro a
+    exact sum_nonneg fun i _ => by split <;> simp [hx]
+  · simpa [hm] using hyu univ
+  intro u hu
+  rw [hyu]
+  apply hcap
+  rcases hu with h|h
+  · left
+    intro i hi l hl ne
+    have hc := h (e i) (mem_filter.mp hi).2 (e l) (mem_filter.mp hl).2 (he.ne ne)
+    simp only [up,hy] at hc
+    exact hc
+  · right
+    intro i hi l hl ne
+    have hc := h (e i) (mem_filter.mp hi).2 (e l) (mem_filter.mp hl).2 (he.ne ne)
+    simp only [down,hy] at hc
+    exact hc
+
+/-- A smaller square at base k produces a failure in block k-2 of
+the larger game, at remainder k. -/
+theorem padded_failure (k : ℕ) (hk : 2 ≤ k) :
+    ¬ IsLeast (budgets k ((k:ℤ)*k*(k-2)+k)) ((k:ℤ)*(k-2)+tri k+rootCeil k) := by
+  let j := k-1
+  have hj : (j:ℤ) = (k:ℤ)-1 := by unfold j; omega
+  have ht : tri k = tri j + j := by
+    have h : k = j+1 := by unfold j; omega
+    rw [h,tri,tri,Fin.sum_univ_castSucc]
+    simp
+  have hroot : 2 ≤ rootCeil k := by
+    have hh : ¬ Nat.sqrt (k-1) < 1 := fun h => by have := Nat.sqrt_lt.mp h; omega
+    unfold rootCeil
+    split <;> omega
+  have hm : (j:ℤ)*j*k+↑(0:ℕ) = (k:ℤ)*k*(k-2)+k := by rw [hj]; push_cast; ring
+  have hmem : (j:ℤ)*k + tri j + ↑(0:ℕ) ∈ budgets j ((j:ℤ)*j*k+↑(0:ℕ)) :=
+    attain (by omega) (by omega) (by decide)
+  rw [hm] at hmem
+  intro bad
+  have hh := bad.2 (pad (show j ≤ k by unfold j; omega) hmem)
+  change (k:ℤ)*(k-2)+tri k+rootCeil k ≤ (j:ℤ)*k+tri j+↑(0:ℕ) at hh
+  rw [ht,hj] at hh
+  push_cast at hh
+  linarith only [hh,show (2:ℤ) ≤ rootCeil k by omega]
+
+#print axioms padded_failure
+
+def Uniform (k : ℕ) (b : ℤ) : Prop :=
+  ∀ (B : ℤ), b ≤ B → ∀ r : ℕ, r < k*k →
+    IsLeast (budgets k ((k:ℤ)*k*B+r)) (k*B+tri k+rootCeil r)
+
+theorem uniform_lower (k : ℕ) (hk : 2 ≤ k) {b : ℤ} (h : Uniform k b) :
+    (k:ℤ)-1 ≤ b := by
+  by_contra! bad
+  exact padded_failure k hk (h (k-2) (by omega) k (by nlinarith))
+
+def window (k : ℕ) : ℤ := 2*(k:ℤ)*(k+1)*(k*tri k+(k:ℤ)^2/4-1)
+
+/-- For thresholds at least k, a finite family of long-chain tests is exact.
+The cap is fixed to one below the proposed value. -/
+theorem uniform_iff (k : ℕ) (hk : 0 < k) (b : ℤ) (hb : (k:ℤ) ≤ b) :
+    Uniform k b ↔ ∀ (B : ℤ), b ≤ B → ∀ r : ℕ, r < k*k →
+      (k:ℤ)*B+tri k+rootCeil r-1 ≤ window k →
+      ∀ x : Idx k → ℤ, (∀ i, 0 ≤ x i) → (∑ i, x i) = (k:ℤ)*k*B+r →
+        LongWord x → ¬ Cap x (k*B+tri k+rootCeil r-1) := by
+  constructor
+  · intro h B hB r hr _ x hx hm _ hc
+    have hl := (h B hB r hr).2 (show (k:ℤ)*B+tri k+rootCeil r-1 ∈
+      budgets k ((k:ℤ)*k*B+r) from ⟨x,hx,hm,hc⟩)
+    change (k:ℤ)*B+tri k+rootCeil r ≤ k*B+tri k+rootCeil r-1 at hl
+    omega
+  intro h B hB r hr
+  by_contra bad
+  have cut := defect_window k r B hk hr (hb.trans hB) bad
+  rw [defect_iff k r B hk hr (hb.trans hB)] at bad
+  push Not at bad
+  obtain ⟨x,S,hx,hm,hcap,hl,hlt⟩ := bad
+  apply h B hB r hr cut x hx hm hl
+  intro u hu
+  apply (hcap u hu).trans
+  rw [hm] at hlt
+  have hp : 0 < (k:ℤ) := by omega
+  have hs : (k:ℤ)*S < k*(k*B+tri k+rootCeil r) := by linarith only [hlt]
+  have := lt_of_mul_lt_mul_left hs hp.le
+  omega
+
+#print axioms uniform_lower
+#print axioms uniform_iff
 end Piles
