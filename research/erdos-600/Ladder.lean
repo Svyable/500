@@ -1045,6 +1045,61 @@ theorem classify {L : List V} {b : Nat} (sym : ∀ {x y}, G x y → G y x)
     simp [no])
   omega
 
+
+private theorem evenArcs (F : V → V → Prop) (L : List V)
+    (irr : ∀ x, ¬ F x x) (sym : ∀ {x y}, F x y → F y x) :
+    arcs F L % 2 = 0 := by
+  induction L with
+  | nil => rfl
+  | cons x L ih =>
+    have step (y : V) : deg F (x::L) y = deg F L y + if F x y then 1 else 0 := by
+      have a : F y x ↔ F x y := ⟨sym,sym⟩
+      simp only [deg,List.countP_cons,decide_eq_true_eq,a]
+    have row : deg F (x::L) x = deg F L x := by simp [step,irr]
+    have e : arcs F (x::L) = deg F (x::L) x + total L (deg F (x::L)) := rfl
+    rw [e,row,show deg F (x::L) = fun y => deg F L y + if F x y then 1 else 0
+      from funext step,plus,countWeight,Nat.one_mul]
+    change total L (deg F L) % 2 = 0 at ih
+    omega
+
+/-- At equality the open neighborhood of each vertex is b-regular on 3b vertices. -/
+theorem even_cap {L : List V} {b : Nat} (irr : ∀ x, ¬ G x x)
+    (sym : ∀ {x y}, G x y → G y x)
+    (nd : L.Nodup) (all : ∀ x, x ∈ L) (hn : 0 < L.length)
+    (den : L.length*L.length ≤ 2*arcs G L) (eq : L.length = 6*b)
+    (old : ∀ x y, G x y → Book G b x y) : b%2 = 0 := by
+  obtain ⟨x,_⟩ := List.exists_mem_of_ne_nil L (by intro h; simp [h] at hn)
+  let F := fun y z => G x y ∧ G x z ∧ G y z
+  have ev := evenArcs F L (fun y e => irr y e.2.2)
+    (fun {_ _} e => ⟨e.2.1,e.1,sym e.2.2⟩)
+  have d : deg F L = fun y => if G x y then b else 0 := by
+    funext y
+    by_cases a : G x y
+    · rw [if_pos a,← uniform_pages (G := G) sym nd all hn den eq old x y a]
+      unfold deg pg cnt
+      apply congrArg (fun f : V → Bool => L.countP f)
+      funext z
+      apply Bool.eq_iff_iff.mpr
+      simp only [decide_eq_true_eq,F,Page,a,true_and]
+    rw [if_neg a]
+    exact List.countP_eq_zero.mpr (by simp [F,a])
+  change total L (deg F L) % 2 = 0 at ev
+  rw [d,countWeight,regular (G := G) sym nd all hn den eq old x,
+    Nat.mul_mod b,Nat.mul_mod 3 b] at ev
+  by_cases h : b%2 = 0
+  · exact h
+  rw [show b%2 = 1 by omega] at ev
+  contradiction
+
+theorem strict_odd {n b m : Nat} (hn : 0 < n) (eq : n = 6*b) (odd : b%2 = 1)
+    (gr : Realized n (b+1) m) : 2*m < n*n := by
+  obtain ⟨V,L,G,rfl,nd,all,irr,sym,old,rfl⟩ := gr
+  rw [Nat.add_sub_cancel] at old
+  apply Nat.lt_of_not_ge
+  intro den
+  have := even_cap (G := G) irr sym nd all hn den eq old
+  omega
+
 end
 end Lower
 

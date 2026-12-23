@@ -447,6 +447,25 @@ theorem edit_failure : ¬ Targets.EditTarget := by
 
 end Erdos600
 
+namespace Erdos600
+
+/-- The unit error over the rounded lower bound occurs infinitely often. -/
+theorem sharp_six (t : Nat) (ht : 0 < t) :
+    LeastLevel 1 4 (12*t+6) (2*t+3) := by
+  obtain ⟨r,h,lo,up,_⟩ := grid_upper (12*t+6) (by omega)
+  have hr := h.1
+  have bad := Lower.strict_odd (n := 12*t+6) (b := 2*t+1) (by omega) (by omega)
+    (by omega) (maximum_A (2*t+1+1) (12*t+6)).1
+  have dr := h.2.1
+  rw [Nat.mul_assoc (2*1)] at dr
+  have ne : r ≠ 2*t+1+1 := by
+    intro e
+    rw [e] at dr
+    omega
+  rwa [show 2*t+3 = r by omega]
+
+end Erdos600
+
 #print axioms Erdos600.Grid.grid
 #print axioms Erdos600.Lower.retained
 #print axioms Erdos600.Lower.uniform_pages
@@ -457,3 +476,6 @@ end Erdos600
 #print axioms Erdos600.edit_failure
 #print axioms Erdos600.Lower.regular
 #print axioms Erdos600.Lower.classify
+#print axioms Erdos600.Lower.even_cap
+#print axioms Erdos600.Lower.strict_odd
+#print axioms Erdos600.sharp_six
