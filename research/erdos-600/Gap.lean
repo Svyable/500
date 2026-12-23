@@ -2,7 +2,7 @@ import Tensor
 
 namespace Erdos600
 
-private theorem enumeration (n : Nat) :
+theorem enumeration (n : Nat) :
     ∃ (V : Type) (L : List V), L.length = n ∧ L.Nodup ∧ ∀ x, x ∈ L := by
   induction n with
   | zero => exact ⟨Empty,[],rfl,.nil,fun x => nomatch x⟩

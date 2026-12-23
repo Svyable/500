@@ -10,7 +10,7 @@ noncomputable def deg (G : V → V → Prop) (L : List V) (x : V) :=
 noncomputable def arcs (G : V → V → Prop) (L : List V) :=
   (L.map (deg G L)).sum
 
-private theorem cloneDegree (G : V → V → Prop) (v : V) (L : List V) (x : Option V) :
+theorem cloneDegree (G : V → V → Prop) (v : V) (L : List V) (x : Option V) :
     deg (Clone G v) (none :: L.map some) x =
       deg G L (x.getD v) + if G (x.getD v) v then 1 else 0 := by
   unfold deg
@@ -73,7 +73,7 @@ def Realized (n r m : Nat) : Prop :=
 def Maximum (n r m : Nat) : Prop :=
   Realized n r m ∧ ∀ k, Realized n r k → k ≤ m
 
-private theorem clone_budget {V : Type} {L : List V} {G : V → V → Prop}
+theorem clone_budget {V : Type} {L : List V} {G : V → V → Prop}
     {r b : Nat} (hr : 2 ≤ r) (nd : L.Nodup) (all : ∀ x, x ∈ L)
     (irr : ∀ x, ¬ G x x) (sym : ∀ {x y}, G x y → G y x)
     (old : ∀ x y, G x y → Book G (r-1) x y)
