@@ -1,0 +1,6 @@
+import Target
+namespace Cross
+theorem universal : Lift := @HOLE@
+theorem cross : Join := @HOLE@
+theorem minimum : Threshold := @HOLE@
+end Cross
