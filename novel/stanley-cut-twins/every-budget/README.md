@@ -30,6 +30,14 @@ Here the new steps relative to those constructions are balanced mixing at
 every level, a surviving unit coefficient and extension to every larger order.
 No minimality, historical priority or unrestricted Stanley claim.
 
+This is the lead Conjecture 15 package in this repository; the subcubic
+quadratic tower in #309 is a retained specialization (degree at most
+three, m >= 13), not a competing lead. Ashton William Allen's unreviewed
+November 2026 large-k refutation (189,905 vertices at k = 30, and
+Phi(k) = O(k^4 (log k)^2)) is earlier for large k and is credited in
+[AUDIT.md](AUDIT.md), which records the full reconciliation matrix and
+the exact wall (no Mathlib `SimpleGraph` equivalence theorem).
+
 ## Rooted invariant
 
 For each edge subset deleted, record $t$ per deletion, $z^{s-1}$ for
