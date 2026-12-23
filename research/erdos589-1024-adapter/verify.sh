@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 bash prepare.sh
-lake build Erdos1024 Erdos589Sublinear Erdos589Midpoint Erdos589Ratio Erdos589Cubic Erdos589Sample Erdos589Grid Erdos589Escape Erdos589Linear Erdos589Book
-for m in Erdos589Adapter Erdos1024Lower Erdos1024Upper Erdos1024 Erdos589Sublinear Erdos589Midpoint Erdos589Ratio Erdos589Cubic Erdos589Sample Erdos589Grid Erdos589Escape Erdos589Linear Erdos589Book; do
+lake build Erdos1024 Erdos589Sublinear Erdos589Midpoint Erdos589Ratio Erdos589Cubic Erdos589Sample Erdos589Grid Erdos589Escape Erdos589Linear Erdos589Book Erdos589Gap
+for m in Erdos589Adapter Erdos1024Lower Erdos1024Upper Erdos1024 Erdos589Sublinear Erdos589Midpoint Erdos589Ratio Erdos589Cubic Erdos589Sample Erdos589Grid Erdos589Escape Erdos589Linear Erdos589Book Erdos589Gap; do
   lake env lean -DwarningAsError=true "$m.lean"
 done | tee build.log
 python3 - <<'PY'
@@ -31,6 +31,8 @@ expected.update("Erdos589.Linear." + t for t in (
 expected.update("Erdos589.Book." + t for t in (
     "Dense.cap", "extract", "sandwich", "upper_iff", "order_iff",
     "matching_iff", "large_restrictions"))
+expected.update("Erdos589.Book." + t for t in (
+    "phase_cap", "obstruction", "sparse_gain", "vanishing", "no_fit", "strict_lower", "construct"))
 expected.add("Erdos1024.erdos_1024")
 expected.add("Erdos589.erdos_589.variants.furedi_lower_bound")
 found = re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]+)\]", Path("build.log").read_text())
@@ -40,7 +42,7 @@ for name, axioms in found:
     if not set(map(str.strip, axioms.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}:
         raise SystemExit(f"{name}: {axioms}")
 PY
-for m in Erdos589Adapter Erdos1024Lower Erdos1024Upper Erdos1024 Erdos589Sublinear Erdos589Midpoint Erdos589Ratio Erdos589Cubic Erdos589Sample Erdos589Grid Erdos589Escape Erdos589Linear Erdos589Book; do
+for m in Erdos589Adapter Erdos1024Lower Erdos1024Upper Erdos1024 Erdos589Sublinear Erdos589Midpoint Erdos589Ratio Erdos589Cubic Erdos589Sample Erdos589Grid Erdos589Escape Erdos589Linear Erdos589Book Erdos589Gap; do
   lake env leanchecker -v "$m"
 done
 python3 check_adapter.py
@@ -152,3 +154,16 @@ example : ¬ Dense ({0} : Finset Pt) (1/2) := by
   norm_num at h
 LEAN
 lake env lean -DwarningAsError=true "$tmp/Singleton.lean"
+# Without the nonconstant-label condition, three zero labels in
+# one bucket pass the sum test and need not give a proper coloring.
+cat >"$tmp/ConstantPhase.lean" <<'LEAN'
+import Erdos589Gap
+example : ∀ a b c : Fin 3, a.val + b.val + c.val = 0 →
+    ¬ (a = b ∧ b = c) := by decide
+LEAN
+if lake env lean "$tmp/ConstantPhase.lean" >"$tmp/phase" 2>&1; then
+  echo "constant labels excluded by the sum alone" >&2
+  exit 1
+fi
+cat "$tmp/phase"
+grep -q 'is false' "$tmp/phase"

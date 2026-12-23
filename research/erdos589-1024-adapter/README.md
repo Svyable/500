@@ -421,3 +421,73 @@ must retain at least δ m³/(B n) triples after m erasures on every subset
 of size m ≥ n^(1/2+δ), for an absolute B independent of δ. The test
 down to the proposed cap remains open. Global quadratic counts alone
 do not verify it.
+
+## A strict gap above the root-log scale
+
+**Status.** The lower bound below is a paper deduction using two external
+geometric results. Lean checks the deduction from `Book.Concentration`
+and leaves that geometric statement as an explicit hypothesis.
+`Book.construct`, `Book.phase_cap` and `Book.obstruction` are unconditional.
+
+### Why quadratic density is incompatible with a sublinear cap
+
+Fix d > 0. Suppose S has n points, no four collinear, and at least d n²
+unordered collinear triples. Their supporting lines are all different.
+Apply [Neel Sarkar, Theorem 1.1 and the ambient-size observation following it](https://arxiv.org/html/2612.21250v1#S1)
+with k = 3. For large n this gives at least β n² triples on a single
+irreducible cubic, with β depending only on d. If their union U has m
+points then 3β n² ≤ m(m−1)/2 by pair counting. Every vertex of U is
+smooth. A line through a singular point would already spend at least
+two of its three intersections there, leaving no room for two other
+distinct points. Irreducibility excludes a line component.
+
+Use the group law with a flex as origin, as in
+[Green and Tao, §2 and Theorem 2.5](https://arxiv.org/pdf/1208.4714#page=15).
+Every distinct collinear triple on the smooth locus sums to zero. Its
+real group is a circle or a real line, possibly times a group of order
+two. Project away the latter factor. In the real-line case multiply
+by a positive constant small enough that the finite image has diameter
+less than one, then reduce modulo one. In either case the circle map
+has fibers of size at most two on U. Take representatives in [0,1)
+and multiply by three. These are exactly the labels required by
+`Book.Phases`, for **all** collinear triples of U, including any absent
+from the selected subfamily. This proves the paper input
+`Book.Concentration`.
+
+Color the labels by [0,1), [1,2), [2,3). If three in the same interval
+sum to a multiple of three, all must equal the left endpoint. Three
+distinct points cannot have the same label. Hence the largest class
+gives at least m/3 points in general position (`Book.phase_cap`).
+
+### Consequence for the original extremum
+
+At t = C √(n log n), any successful logarithmic test forces at least
+n²/(4C²) triples for large n by testing S itself. But every phase-labelled
+subset then has at most 3t points (`Book.obstruction`). Concentration
+contradicts this for every fixed C > 0 and every sufficiently large n.
+By `Book.sandwich` this gives √(n log n) = o(g(n)), not just failure of
+a uniform upper bound on some subsequence. The Lean declarations
+`Book.no_fit` and `Book.strict_lower` both take the geometric input above.
+The correct order beyond this separation remains open.
+
+### How close to quadratic can constructions get?
+
+For **any** natural-valued L(n) tending to infinity, `Book.construct`
+provides a single r(n) tending to infinity such that for every sufficiently
+large n and every integer gap parameter H ≥ 0, there exists an n-point
+configuration with no four collinear, satisfying the logarithmic test
+on every subset at t = n/(r(n)+1) and containing at least n²/L(n)
+triples of the prescribed long-ratio type. For each fixed k, apply
+`dense_long_triples` with cap fraction 1/((k+1)K), where K is the
+absolute extraction constant. A failed test would violate this cap.
+Eventually L pays the fixed density loss for k. Maximize over successful
+k ≤ n to obtain the diagonal sequence. No power saving in t is claimed.
+
+The unconditional inverse `Book.sparse_gain` fixes κ > 0 once. For every
+A > 0 and all sufficiently large n, fewer than κ n²/A² collinear triples
+in an admissible set force more than A √(n log n) points in general
+position. In the other direction, `Book.vanishing` uses Concentration
+to exclude every fixed positive triple density at sublinear thresholds.
+The diagonal construction therefore approaches the quadratic scale
+with arbitrarily slow loss, while saying nothing about a specific power
+saving in the cap.
