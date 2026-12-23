@@ -522,9 +522,9 @@ noncomputable def successes (k n t : ℕ) :=
 lemma color_charge (f : Word k → ZMod p) [Fact p.Prime] {B : Finset (Finset (Word k))}
     (hB : ∀ e ∈ B, e.Nonempty)
     (hcover : ∀ y : ZMod p, triples (univ.filter fun w => f w = y) ⊆ B)
-    {U : Finset (Word k)} (hu : U ∈ successes k n t) :
+    {U : Finset (Word k)} (hu : ∃ T ⊆ U, T.card = n ∧ ∀ W ∈ escapes k t, ¬ W ⊆ T) :
     n ≤ p*t + (Sample.inside B U).card := by
-  obtain ⟨T,hT,hc,hno⟩ := (mem_filter.mp hu).2
+  obtain ⟨T,hT,hc,hno⟩ := hu
   obtain ⟨V,hv,hlen,hclean⟩ := Sample.clean hB T
   have small (y : ZMod p) : (V.filter fun w => f w = y).card ≤ t := by
     by_contra! h
@@ -574,18 +574,17 @@ lemma fraction {N l a : ℕ} (hl : l ≤ N) (ha : a ≤ l) :
       _ = (l+1)^a * l^a * ((N+1)*N.choose l) := by ring
       _ = _ := by rw [Nat.add_one_mul_choose_eq]; ring
 
-lemma success_prime [Fact p.Prime] (hp : 2 < p) (hn : 2 ≤ n)
-    (hl : 2*n ≤ k^3) (hpt : 2*p*t ≤ n) :
-    (successes k n t).card * (k^3*p^3) ≤ 400000*n^2*(k^3).choose (2*n) := by
+lemma charge_family [Fact p.Prime] (hp : 2 < p) (hpt : 2*p*t ≤ n) :
+    ∃ B : Finset (Finset (Word k)), B ⊆ (univ : Finset (Word k)).powersetCard 3 ∧
+      B.card ≤ k^3*(25000*(k/p)^3) ∧
+      ∀ T : Finset (Word k), (∀ W ∈ escapes k t, ¬ W ⊆ T) →
+        2*T.card ≤ n + 2*(Sample.inside B T).card := by
   obtain ⟨d,hd⟩ := FiniteField.exists_nonsquare (F := ZMod p)
     (by rw [ringChar.eq (ZMod p) p]; omega)
   let f := Cap.level (k := k) d
   let W := (univ : Finset (Word k))
   let A := fun y => W.filter fun w => f w = y
   let B := (univ : Finset (ZMod p)).biUnion fun y => triples (A y)
-  let L := W.powersetCard (2*n)
-  let D := successes k n t
-  let cost := fun U => (Sample.inside B U).card
   have hw : W.card = k^3 := by simp [W,Word]
   have hB : B ⊆ W.powersetCard 3 := by
     intro e he
@@ -608,17 +607,36 @@ lemma success_prime [Fact p.Prime] (hp : 2 < p) (hn : 2 ≤ n)
         rw [← sum_mul,← hw]
         exact congrArg (fun z => z*(25000*(k/p)^3))
           (card_eq_sum_card_fiberwise (s := W) (t := univ) (f := f) (fun _ _ => mem_univ _)).symm
+  refine ⟨B,hB,hsize,?_⟩
+  intro T hno
+  have h := color_charge (n := T.card) (U := T) f hb hcover ⟨T,Subset.rfl,rfl,hno⟩
+  rw [mul_assoc] at hpt
+  omega
+
+lemma success_prime [Fact p.Prime] (hp : 2 < p) (hn : 2 ≤ n)
+    (hl : 2*n ≤ k^3) (hpt : 2*p*t ≤ n) :
+    (successes k n t).card * (k^3*p^3) ≤ 400000*n^2*(k^3).choose (2*n) := by
+  obtain ⟨B,hB,hsize,hcharge⟩ := charge_family (k := k) hp hpt
+  let W := (univ : Finset (Word k))
+  let L := W.powersetCard (2*n)
+  let D := successes k n t
+  let cost := fun U => (Sample.inside B U).card
+  have hw : W.card = k^3 := by simp [W,Word]
   have hcost : D.card*n ≤ 2 * (B.card * (k^3-3).choose (2*n-3)) := by
     have hsum : ∑ U ∈ L, cost U ≤ B.card * (k^3-3).choose (2*n-3) := by
-      simpa only [hw] using Sample.count B hB (2*n)
+      rw [← hw]
+      exact Sample.count B hB (2*n)
     calc
       _ = ∑ _U ∈ D, n := by simp
       _ ≤ ∑ U ∈ D, 2 * cost U := by
         apply sum_le_sum
         intro U hu
-        have h := color_charge f hb hcover hu
+        obtain ⟨T,hT,hc,hno⟩ := (mem_filter.mp hu).2
+        have h := hcharge T hno
+        have hle : Sample.inside B T ⊆ Sample.inside B U := fun _ he =>
+          mem_filter.mpr ⟨(mem_filter.mp he).1,(mem_filter.mp he).2.trans hT⟩
+        have := card_le_card hle
         unfold cost
-        rw [mul_assoc] at hpt
         omega
       _ ≤ ∑ U ∈ L, 2 * cost U :=
         sum_le_sum_of_subset (show D ⊆ L from filter_subset _ _)
@@ -633,7 +651,7 @@ lemma success_prime [Fact p.Prime] (hp : 2 < p) (hn : 2 ≤ n)
     _ = 2 * B.card * p^3 * ((k^3)^3 * (k^3-3).choose (2*n-3)) := by ring
     _ ≤ 2 * (k^3*(25000*(k/p)^3)) * p^3 * ((2*n)^3 * (k^3).choose (2*n)) :=
       Nat.mul_le_mul (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ hsize))
-        (fraction hl (by omega))
+        (fraction (a := 3) hl (by omega))
     _ = ((k^3)*400000*n^3*(k^3).choose (2*n)) * (p*(k/p))^3 := by ring
     _ ≤ ((k^3)*400000*n^3*(k^3).choose (2*n)) * k^3 :=
       Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (Nat.mul_div_le _ _) _)
@@ -700,5 +718,159 @@ theorem thinning_barrier {k n t : ℕ} (ht : 1 ≤ t) (hn : 8*t ≤ n)
 
 #print axioms cover_barrier
 #print axioms thinning_barrier
+
+end Erdos589.Grid
+
+namespace Erdos589.Grid
+
+variable {k n t j : ℕ}
+
+/-- After i disjoint triples are discarded, the witness loses at most 3i points. -/
+noncomputable def layer (k n t i : ℕ) :=
+  ((univ : Finset (Word k)).powersetCard (2*n-3*i)).filter fun U =>
+    ∃ T ⊆ U, n ≤ T.card + 3*i ∧ ∀ W ∈ escapes k t, ¬ W ⊆ T
+
+lemma layer_step {B : Finset (Finset (Word k))}
+    (hB : B ⊆ (univ : Finset (Word k)).powersetCard 3)
+    (hcharge : ∀ T : Finset (Word k), (∀ W ∈ escapes k t, ¬ W ⊆ T) →
+      2*T.card ≤ n + 2*(Sample.inside B T).card)
+    (hj : 12*j ≤ n) :
+    (layer k n t j).card*n ≤ (4*B.card)*(layer k n t (j+1)).card := by
+  let L := layer k n t j
+  let R := layer k n t (j+1)
+  have enough (U) (hu : U ∈ L) : n ≤ 4*(Sample.inside B U).card := by
+    obtain ⟨T,hT,hc,hno⟩ := (mem_filter.mp hu).2
+    have hle : Sample.inside B T ⊆ Sample.inside B U := fun _ he =>
+      mem_filter.mpr ⟨(mem_filter.mp he).1, (mem_filter.mp he).2.trans hT⟩
+    have := card_le_card hle
+    have := hcharge T hno
+    omega
+  have step (e) (he : e ∈ B) : (L.filter fun U => e ⊆ U).card ≤ R.card := by
+    have he3 := (mem_powersetCard.mp (hB he)).2
+    apply card_le_card_of_injOn (fun U => U \ e)
+    · intro U hu
+      obtain ⟨hu',heU⟩ := mem_filter.mp hu
+      obtain ⟨hc,T,hT,ht,hno⟩ := mem_filter.mp hu'
+      have huj := (mem_powersetCard.mp hc).2
+      refine mem_filter.mpr ⟨mem_powersetCard.mpr ⟨subset_univ _,?_⟩,
+        T \ e,sdiff_subset_sdiff hT Subset.rfl,?_,fun W hw hs => hno W hw (hs.trans sdiff_subset)⟩
+      · rw [card_sdiff_of_subset heU]; omega
+      · have hsub : T ⊆ T \ e ∪ e := by
+          intro a ha
+          by_cases h : a ∈ e
+          · exact mem_union_right _ h
+          exact mem_union_left _ (mem_sdiff.mpr ⟨ha,h⟩)
+        have := (card_le_card hsub).trans (card_union_le _ _)
+        omega
+    · intro U hu V hv heq
+      exact (sdiff_union_of_subset (mem_filter.mp hu).2).symm.trans
+        ((congrArg (fun W => W ∪ e) heq).trans (sdiff_union_of_subset (mem_filter.mp hv).2))
+  calc
+    _ = ∑ _U ∈ L, n := by simp [L]
+    _ ≤ ∑ U ∈ L, 4*(Sample.inside B U).card := sum_le_sum enough
+    _ = 4 * ∑ e ∈ B, (L.filter fun U => e ⊆ U).card := by
+      rw [← mul_sum]
+      simp only [Sample.inside, card_filter]
+      rw [sum_comm]
+    _ ≤ 4 * (B.card * R.card) := by
+      apply Nat.mul_le_mul_left
+      simpa using sum_le_card_nsmul B _ _ step
+    _ = _ := by rw [mul_assoc]
+
+lemma histories {B : Finset (Finset (Word k))}
+    (hB : B ⊆ (univ : Finset (Word k)).powersetCard 3)
+    (hcharge : ∀ T : Finset (Word k), (∀ W ∈ escapes k t, ¬ W ⊆ T) →
+      2*T.card ≤ n + 2*(Sample.inside B T).card)
+    (hj : 12*j ≤ n) :
+    (successes k n t).card*n^j ≤ (4*B.card)^j * (layer k n t j).card := by
+  induction j with
+  | zero =>
+    simp only [pow_zero,mul_one,one_mul]
+    apply card_le_card
+    intro U hu
+    obtain ⟨hc,T,hT,ht,hno⟩ := mem_filter.mp hu
+    exact mem_filter.mpr ⟨by simpa using hc,T,hT,by omega,hno⟩
+  | succ j ih =>
+    have h := layer_step hB hcharge (show 12*j ≤ n by omega)
+    rw [pow_succ, ← mul_assoc, pow_succ]
+    exact (Nat.mul_le_mul_right n (ih (by omega))).trans (by
+      rw [mul_assoc, mul_assoc _ (4*B.card)]
+      exact Nat.mul_le_mul_left _ h)
+
+/-- A residual set can use the entire grid. Compare consecutive
+binomial coefficients with the ambient size held fixed. -/
+lemma residual {N l a : ℕ} (hl : 2*l ≤ N) (ha : a ≤ l) :
+    N^a * N.choose (l-a) ≤ (2*l)^a * N.choose l := by
+  induction a with
+  | zero => simp
+  | succ a ih =>
+    let b := l - (a+1)
+    have h : b+1 = l-a := by unfold b; omega
+    have hstep : N * N.choose b ≤ 2*l * N.choose (l-a) := by
+      calc
+        _ ≤ (2*(N-b))*N.choose b := Nat.mul_le_mul_right _ (by unfold b; omega)
+        _ = 2*(N.choose b * (N-b)) := by ring
+        _ = 2*(N.choose (l-a)*(b+1)) := by rw [← Nat.choose_succ_right_eq,← h]
+        _ ≤ 2*(N.choose (l-a)*l) := by gcongr; omega
+        _ = _ := by ring
+    calc
+      _ = N^a * (N * N.choose b) := by rw [pow_succ,mul_assoc]
+      _ ≤ N^a * (2*l * N.choose (l-a)) := Nat.mul_le_mul_left _ hstep
+      _ = 2*l * (N^a * N.choose (l-a)) := by ring
+      _ ≤ 2*l * ((2*l)^a * N.choose l) := Nat.mul_le_mul_left _ (ih (by omega))
+      _ = _ := by rw [pow_succ]; ring
+
+/-- The cost of a whole ordered history, without any independence
+assumption on successive choices of triples. -/
+theorem thinning_power (ht : 1 ≤ t) (hn : 8*t ≤ n) (hl : 4*n ≤ k^3) (hj : 12*j ≤ n) :
+    (successes k n t).card * (n*k^3)^j ≤ (409600000*t^3)^j*(k^3).choose (2*n) := by
+  have h4 : 0 < 4*t := by omega
+  have h2 : 2 ≤ n/(4*t) := (Nat.le_div_iff_mul_le h4).mpr (by omega)
+  obtain ⟨p,hp,hle,hpL⟩ := Nat.exists_prime_lt_and_le_two_mul (n/(4*t)) (by omega)
+  let : Fact p.Prime := ⟨hp⟩
+  have hpt : 2*p*t ≤ n := by
+    calc
+      _ ≤ 2*(2*(n/(4*t)))*t := by gcongr
+      _ = (4*t)*(n/(4*t)) := by ring
+      _ ≤ _ := Nat.mul_div_le _ _
+  obtain ⟨B,hB,hsize,hcharge⟩ := charge_family (k := k) (by omega : 2 < p) hpt
+  have hcount := histories hB hcharge hj
+  have hsub : layer k n t j ⊆ (univ : Finset (Word k)).powersetCard (2*n-3*j) :=
+    filter_subset _ _
+  have hcard : (layer k n t j).card ≤ (k^3).choose (2*n-3*j) := by
+    simpa [Word,card_powersetCard] using card_le_card hsub
+  have hnp : n ≤ p*(4*t) := ((Nat.div_lt_iff_lt_mul h4).mp hle).le
+  have hq : n*(k/p) ≤ 4*t*k := by
+    calc
+      _ ≤ p*(4*t)*(k/p) := Nat.mul_le_mul_right _ hnp
+      _ = 4*t*(p*(k/p)) := by ring
+      _ ≤ _ := Nat.mul_le_mul_left _ (Nat.mul_div_le _ _)
+  have hcost : 4*B.card*(4*n)^3 ≤ 409600000*t^3*(k^3)^2 := by
+    calc
+      _ ≤ 4*(k^3*(25000*(k/p)^3))*(4*n)^3 := by gcongr
+      _ = 6400000*k^3*(n*(k/p))^3 := by ring
+      _ ≤ 6400000*k^3*(4*t*k)^3 := by gcongr
+      _ = _ := by ring
+  have hk : 0 < k := Nat.pos_of_ne_zero (by rintro rfl; norm_num at hl; omega)
+  apply Nat.le_of_mul_le_mul_right _ (show 0 < ((k^3)^2)^j by positivity)
+  calc
+    _ = (successes k n t).card*n^j * (k^3)^(3*j) := by
+      rw [mul_assoc, ← mul_pow, show n*k^3*(k^3)^2 = n*(k^3)^3 by ring, mul_pow, pow_mul (k^3)]
+      ring
+    _ ≤ ((4*B.card)^j * (k^3).choose (2*n-3*j)) * (k^3)^(3*j) :=
+      Nat.mul_le_mul_right _ (hcount.trans (Nat.mul_le_mul_left _ hcard))
+    _ = (4*B.card)^j * ((k^3)^(3*j) * (k^3).choose (2*n-3*j)) := by ring
+    _ ≤ (4*B.card)^j * ((4*n)^(3*j) * (k^3).choose (2*n)) :=
+      by
+        have h := residual (N := k^3) (l := 2*n) (a := 3*j) (by omega) (by omega)
+        rw [show 2*(2*n) = 4*n by ring] at h
+        exact Nat.mul_le_mul_left _ h
+    _ = (4*B.card*(4*n)^3)^j * (k^3).choose (2*n) := by
+      rw [pow_mul (4*n),mul_pow (4*B.card),mul_assoc]
+    _ ≤ (409600000*t^3*(k^3)^2)^j * (k^3).choose (2*n) :=
+      Nat.mul_le_mul_right _ (Nat.pow_le_pow_left hcost _)
+    _ = _ := by rw [mul_pow (409600000*t^3)]; ring
+
+#print axioms thinning_power
 
 end Erdos589.Grid

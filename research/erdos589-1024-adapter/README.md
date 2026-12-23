@@ -320,3 +320,17 @@ obstruction applies to uniform sampling followed by arbitrary thinning
 and survives projections that reflect collinearities. It leaves open
 exceptional samples, other distributions and the general planar problem.
 No priority claim is made.
+
+**Disjoint deletions.** In fact `Grid.thinning_power` gives, for every
+integer j ≥ 0 with 12j ≤ n, assuming also 4n ≤ k³,
+
+    Pr[success] ≤ (409,600,000 t³ / (n k³))ʲ.
+
+At step i, keep samples of size 2n−3i still containing a witness
+of size at least n−3i. That witness forces at least n−3i−pt ≥ n/4
+monochromatic triples. Removing any one of them leaves a sample at
+step i+1. For a fixed removed triple, the remaining sample uniquely
+determines its parent by reinserting that triple. Double counting
+these transitions j times gives the bound. No independence between
+successive deletions is needed. At k³ ≥ n^(3/2), t ≤ n^(5/6−δ),
+taking j = floor(n/12) makes the upper bound exp(−Ωδ(n log n)).

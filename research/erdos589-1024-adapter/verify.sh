@@ -23,7 +23,8 @@ expected.update("Erdos589." + t for t in (
     "projected_counts", "grid_sample", "cube_cover_upper"))
 expected.update("Erdos589.Grid." + t for t in (
     "reverse_sample", "Cap.sparse", "escape_many", "grid_log_barrier",
-    "grid_barrier_five_sixths", "cover_barrier", "thinning_tail", "thinning_barrier"))
+    "grid_barrier_five_sixths", "cover_barrier", "thinning_tail", "thinning_barrier",
+    "thinning_power"))
 expected.add("Erdos1024.erdos_1024")
 expected.add("Erdos589.erdos_589.variants.furedi_lower_bound")
 found = re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]+)\]", Path("build.log").read_text())
@@ -92,3 +93,15 @@ if lake env lean "$tmp/BadCap.lean" >"$tmp/cap" 2>&1; then
 fi
 cat "$tmp/cap"
 grep -q 'is false' "$tmp/cap"
+# Residual sets can use all four vertices. Dropping the factor two
+# from the comparison with the next binomial coefficient fails.
+cat >"$tmp/BadResidual.lean" <<'LEAN'
+import Erdos589Escape
+example : 4 * Nat.choose 4 1 ≤ 2 * Nat.choose 4 2 := by decide
+LEAN
+if lake env lean "$tmp/BadResidual.lean" >"$tmp/residual" 2>&1; then
+  echo "false residual comparison accepted" >&2
+  exit 1
+fi
+cat "$tmp/residual"
+grep -q 'is false' "$tmp/residual"
