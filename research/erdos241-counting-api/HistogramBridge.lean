@@ -108,7 +108,7 @@ theorem finite_segment_correction (L : ℕ) (b : ℕ → ℝ)
     _ = ∑ i ∈ Finset.range (L+1), ((b i^2+b (i+1)^2)/2 - (b (i+1)-b i)^2/6) :=
       Finset.sum_congr rfl (fun i _ => segment_correction _ _)
     _ = _ := by
-      simp only [Finset.sum_sub_distrib, Finset.sum_div, Finset.sum_add_distrib,hl,hr]
+      rw [Finset.sum_sub_distrib, ← Finset.sum_div, ← Finset.sum_div, Finset.sum_add_distrib, hl, hr]
       ring
 
 /-- Scalar cancellation at the end of the direct histogram proof.
@@ -125,7 +125,7 @@ theorem finite_histogram_b3_bound {c k N u E : ℝ}
     calc
       _ = c*(k*u)^4 := by ring
       _ ≤ (N+u-1)*(2*k*u^4+2*k^2*(1+Real.sqrt (8*u))*u^3) := h
-      _ = _ := by field_simp [ne_of_gt hu]; ring
+      _ = _ := by field_simp [ne_of_gt hu]
   apply (le_div_iff₀ hc).2
   exact (by simpa [mul_comm] using (le_of_mul_le_mul_right h' hku))
 
