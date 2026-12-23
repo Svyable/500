@@ -3,12 +3,14 @@ on:
   push:
     paths:
       - 'research/erdos241-counting-api/HistogramBridge.lean'
+      - 'research/erdos241-counting-api/HistogramInterpolation.lean'
       - 'research/erdos241-counting-api/HISTOGRAM-BRIDGE.md'
       - 'research/erdos241-counting-api/check_histogram_bridge.py'
       - '.github/workflows/erdos241-histogram-bridge.yml'
   pull_request:
     paths:
       - 'research/erdos241-counting-api/HistogramBridge.lean'
+      - 'research/erdos241-counting-api/HistogramInterpolation.lean'
       - 'research/erdos241-counting-api/HISTOGRAM-BRIDGE.md'
       - 'research/erdos241-counting-api/check_histogram_bridge.py'
       - '.github/workflows/erdos241-histogram-bridge.yml'
@@ -41,10 +43,13 @@ jobs:
           mkdir -p .lake/build/lib/lean
           lake env lean -DwarningAsError=true -o .lake/build/lib/lean/HistogramBridge.olean HistogramBridge.lean | tee audit.log
           lake env leanchecker -v HistogramBridge
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' HistogramInterpolation.lean; then exit 1; fi
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/HistogramInterpolation.olean HistogramInterpolation.lean | tee -a audit.log
+          lake env leanchecker -v HistogramInterpolation
           python3 - <<'PY'
           import re
           s=open('audit.log').read()
-          expected={'integral_box_product','linear_segment_energy','finite_segment_correction','finite_histogram_b3_bound'}
+          expected={'integral_box_product','linear_segment_energy','finite_segment_correction','finite_histogram_b3_bound','histogram_autoconv','hat_interpolation','sum_hats_interpolation'}
           for n in expected:
               name='B3Histogram.'+n
               m=re.search(re.escape("'"+name+"'")+" depends on axioms: \\[([^\\]]*)\\]",s)
