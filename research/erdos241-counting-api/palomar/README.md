@@ -19,11 +19,23 @@ exactly as Formal Conjectures states it:
 retrieved 2026-12-23, Apache-2.0).
 
 `Solution.lean` discharges the FC statement with
-`Green241B3Interval.green_b3_counting_bound` from the parent project
-[`research/erdos241-counting-api`](../) (Svyable/500 PRs #387, #398,
-#406, #413). The bridge is definitional: `Erdos241Counting.f` unfolds
-through `Erdos241Counting.IsBr` to exactly the FC filter predicate, so
-the two extremal functions are definitionally equal.
+`Green241B3Interval.green_b3_counting_bound` from
+`research/erdos241-counting-api` (Svyable/500 PRs #387, #398, #406,
+#413), vendored into `proof/` (see below). The bridge is definitional:
+`Erdos241Counting.f` unfolds through `Erdos241Counting.IsBr` to exactly
+the FC filter predicate, so the two extremal functions are
+definitionally equal.
+
+## Vendoring
+
+The 17 modules under `proof/` are byte-identical copies of
+`research/erdos241-counting-api/*.lean` at Svyable/500 main
+`68a90e3dd53020131ee6f9f17f2c5aae27958c7c`, so this package is fully
+self-contained for registry submission (no path dependencies outside
+the package). The development home of the proof remains the parent
+project; this package is a frozen snapshot of it. The package CI
+includes a drift check that fails if `proof/` and the parent project
+ever diverge in-repo.
 
 ## Scope and residual
 
@@ -47,8 +59,9 @@ the two extremal functions are definitionally equal.
 | `Solution.lean` | Restates the FC definition and proves the statement via the parent project |
 | `comparator.json` | Comparator config: modules, names, permitted axioms (standard three), nanoda enabled |
 | `formalization.yaml` | Registry metadata (labels: self-assessed, no human referee) |
+| `proof/*.lean` | The counting-api proof, vendored byte-identically (see Vendoring) |
 | `verify.sh` | Full local verification (below) |
-| `lakefile.toml` | Pins Lean/Mathlib v4.36.0; parent project as path dependency |
+| `lakefile.toml` | Pins Lean/Mathlib v4.36.0; self-contained (Mathlib is the only dependency) |
 
 ## Verify
 

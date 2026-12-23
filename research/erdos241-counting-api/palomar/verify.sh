@@ -32,8 +32,15 @@ for name, row in rows:
 print("axiom audit: OK", target)
 PY
 
-# Independent kernel replay of the solution module.
-lake env bash -c 'LEAN_PATH="'"$tmp"':$LEAN_PATH" leanchecker Solution'
+# Independent kernel replay of the solution module. The olean checked
+# is the one `lake build` produced in this package's own build dir,
+# which `lake env` puts on LEAN_PATH. (Fix for the f52359f CI failure:
+# the previous invocation, run while the proof was a path dependency
+# on the parent project, died at this stage with "Erdos241Counting:
+# configuration file not found: …/erdos241-counting-api/lakefile.toml".
+# The proof is now vendored under `proof/`, so no path outside this
+# package is consulted at any stage.)
+lake env leanchecker Solution
 
 # Comparator: challenge vs solution, with nanoda + con-ron kernels.
 prefix=$(lean --print-prefix)
