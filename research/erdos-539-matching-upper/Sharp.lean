@@ -119,8 +119,7 @@ theorem erdos539_sqrtlog_upper_three_halves {n : ℕ}
             rw [mul_add, mul_one, mul_one_div]
         _ ≤ Real.exp y * Real.exp (1 / v) :=
             mul_le_mul_of_nonneg_left h3 hexp_pos.le
-        _ = Real.exp (y + 1 / v) := by
-            rw [Real.exp_add]
+        _ = Real.exp (y + 1 / v) := (Real.exp_add y (1 / v)).symm
     linarith
   -- the gadget has at least `n` points
   have hm_ge : (n : ℝ) ≤ (gadget s W).card := by
