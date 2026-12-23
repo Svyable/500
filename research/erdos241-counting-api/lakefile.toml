@@ -12,4 +12,4 @@ rev = "v4.36.0"
 
 [[lean_lib]]
 name = "CountingAPI"
-roots = ["CountingAPI", "GreenLemma16", "GreenGamma", "GreenFourierCore", "GreenParsevalLemma8", "GreenSmoothing", "GreenTheorem12Assembly", "GreenSection6L4"]
+roots = ["CountingAPI", "GreenLemma16", "GreenGamma", "GreenFourierCore", "GreenParsevalLemma8", "GreenSmoothing", "GreenTheorem12Assembly", "GreenSection6L4", "GreenB3IntervalAssembly"]
