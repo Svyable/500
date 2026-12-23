@@ -1,3 +1,5 @@
+See [Joint.md](Joint.md) for the combined comparison with arbitrary position-dependent probabilities and phases.
+
 See [TwoLabels.md](TwoLabels.md) for the two-label Lean bound and the separate four-table comparison.
 
 See [EdgeMeans.md](EdgeMeans.md) for the joint comparison with 256 probabilities and arbitrary u-dependent phases.
