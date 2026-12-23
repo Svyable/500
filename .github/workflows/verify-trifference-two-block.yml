@@ -1,7 +1,7 @@
 name: Verify trifference two-block cap
 on:
   push:
-    branches: [research/trifference-two-block-cap, research/trifference-global-count]
+    branches: [research/trifference-two-block-cap, research/trifference-global-count, research/378-second-neighborhood]
     paths:
       - 'novel/378-trifference/two-block/**'
       - '.github/workflows/verify-trifference-two-block.yml'
@@ -59,7 +59,7 @@ jobs:
               "twoStars_card", "distinguishes_of_coordinate_separation", "exists_sharp_support", "mem_centers", "center_budget", "center_surplus",
           )
           allowed = {"propext", "Classical.choice", "Quot.sound"}
-          for name in names + ("private_of_collision", "decode", "degree_budget", "global_bound", "equal_bound", "ten_bound"):
+          for name in names + ("private_of_collision", "decode", "degree_budget", "global_bound", "equal_bound", "ten_bound", "ten_bound_48"):
               block = "TwoBlock" if name in names else "ThreeBlock"
               m = re.search(r"'Trifference\." + block + r"\." + name +
                             r"' depends on axioms: \[([^\]]*)\]", log)
