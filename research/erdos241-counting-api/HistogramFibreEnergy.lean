@@ -1,4 +1,5 @@
 import HistogramGlobalEnergy
+import GreenLemma16
 
 open Finset
 open scoped BigOperators
@@ -121,3 +122,79 @@ end B3Histogram
 #print axioms B3Histogram.knot_one_eq_fibreCount
 #print axioms B3Histogram.fibre_square_over_cover
 #print axioms B3Histogram.smoothed_fibre_energy
+
+namespace B3Histogram
+
+/-- The repeated-location fibre count, specialized to marks in a finite
+integer set, is exactly Green's ordered quadruple count. -/
+theorem fibre_quadCount_eq (A : Finset ℤ) (h : ℤ) :
+    fibreCount (quadDifference (fun a : {x // x ∈ A} => a.val)) h =
+      GreenB3.quadCount A h := by
+  classical
+  unfold fibreCount GreenB3.quadCount
+  refine Finset.card_bij
+    (fun p _ => (p.1.val,p.2.1.val,p.2.2.1.val,p.2.2.2.val)) ?_ ?_ ?_
+  · intro p hp
+    have he := (Finset.mem_filter.mp hp).2
+    exact Finset.mem_filter.mpr
+      ⟨by simp [p.1.property,p.2.1.property,p.2.2.1.property,p.2.2.2.property], he⟩
+  · intro p _ q _ he
+    obtain ⟨a,b,c,d⟩ := p
+    obtain ⟨a',b',c',d'⟩ := q
+    simp only [Prod.mk.injEq] at he
+    exact Prod.ext (Subtype.ext he.1)
+      (Prod.ext (Subtype.ext he.2.1)
+        (Prod.ext (Subtype.ext he.2.2.1) (Subtype.ext he.2.2.2)))
+  · intro p hp
+    obtain ⟨hp,he⟩ := Finset.mem_filter.mp hp
+    simp only [Finset.mem_product] at hp
+    refine ⟨(⟨p.1,hp.1⟩,⟨p.2.1,hp.2.1⟩,⟨p.2.2.1,hp.2.2.1⟩,
+      ⟨p.2.2.2,hp.2.2.2⟩),Finset.mem_filter.mpr ⟨Finset.mem_univ _,he⟩,rfl⟩
+
+/-- Fixing three of the four ordered entries determines the last one. -/
+theorem quadCount_le_cube (A : Finset ℤ) (h : ℤ) :
+    GreenB3.quadCount A h ≤ A.card^3 := by
+  classical
+  unfold GreenB3.quadCount
+  have he : ((A ×ˢ A ×ˢ A ×ˢ A).filter
+      (fun p => p.1+p.2.1-p.2.2.1-p.2.2.2=h)).card ≤
+      (A ×ˢ A ×ˢ A).card := by
+    refine Finset.card_le_card_of_injOn
+      (fun p => (p.1,p.2.1,p.2.2.1)) ?_ ?_
+    · intro p hp
+      have hm := (Finset.mem_filter.mp hp).1
+      simp only [Finset.mem_product] at hm ⊢
+      exact ⟨hm.1,hm.2.1,hm.2.2.1⟩
+    · intro p hp q hq hEq
+      obtain ⟨a,b,c,d⟩ := p
+      obtain ⟨a',b',c',d'⟩ := q
+      have h1 := (Finset.mem_filter.mp hp).2
+      have h2 := (Finset.mem_filter.mp hq).2
+      simp only [Prod.mk.injEq] at hEq
+      obtain ⟨rfl,rfl,rfl⟩ := hEq
+      have hd : d=d' := by omega
+      subst d'
+      rfl
+  simpa [Finset.card_product,pow_succ,mul_assoc] using he
+
+/-- The actual finite correlation of a B3 set and a smoothing set is
+bounded by Green's Lemma 16, not by a hypothesis about an unspecified
+histogram. -/
+theorem b3_smoothed_correlation_le {A I : Finset ℤ} (hA : GreenB3.IsB3 A)
+    (S : Finset ℤ) :
+    (∑ h ∈ S, GreenB3.quadCount A h * GreenB3.quadCount I (-h)) ≤
+      2*A.card*(∑ h ∈ S, (1+GreenB3.diffCount A h)*GreenB3.quadCount I (-h)) := by
+  rw [Finset.mul_sum]
+  apply Finset.sum_le_sum
+  intro h _
+  calc
+    GreenB3.quadCount A h * GreenB3.quadCount I (-h) ≤
+        (2*A.card*(1+GreenB3.diffCount A h))*GreenB3.quadCount I (-h) :=
+      Nat.mul_le_mul_right _ (GreenB3.green_lemma16 hA h)
+    _ = _ := by ring
+
+end B3Histogram
+
+#print axioms B3Histogram.fibre_quadCount_eq
+#print axioms B3Histogram.quadCount_le_cube
+#print axioms B3Histogram.b3_smoothed_correlation_le
