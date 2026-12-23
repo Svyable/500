@@ -184,7 +184,31 @@ bounds), `H_{s,2}` (a=4) and `K_{t,t,t}` (a=0) fail the
 Residual of that step: `λ = bk + 2` (k=2), `λ ∈ {2bk+1, 2bk+2}`
 (r ∈ {1, 0}, near-twins), and `bk ≤ 5`.
 
-- **`a2_lambda_dichotomy`** (`bk ≥ 6`): `λ ∈ {bk+1, 2bk}` exactly
+- **`a2_intermediate_excluded_small`** (`bk ∈ {4, 5}`) and
+  **`a2_intermediate_excluded_of_ge_four`** (`bk ≥ 4`): the
+  `D`-count is exactly tight at `bk = 5` (`λ ∈ {8, 9}`) and
+  short by one at `bk = 4` (`λ = 7`), so the small cases use
+  the `C`-cover inequality: `N_C(a)` is independent for `a ∈ A`,
+  hence `M_a = C \ N_C(a)` covers the graph on `C`, and summing
+  over `a ∈ A` with `t_c = deg_A(c) = deg_B(c)` gives
+  `Σ_c t_c² ≥ r·bk·(r-1)`. At `bk = 5, λ = 8`: `Σt_c² ≥ 60`
+  but `2 ≤ t_c ≤ 4`, `Σt_c = 20` forces `Σt_c² ≤ 56`. At
+  `bk = 5, λ = 9`: `Σt_c² ≥ 30` and
+  `Σ_{x∈D} deg_A(x)deg_B(x) ≥ 18` contradict the `A`--`B` page
+  sum `45`. At `bk = 4, λ = 7`: the `D`-count forces
+  `cross(A,B) ∈ {8, 9}`; `9` gives a `D`-edge with at least
+  five common neighbours against `pages = 4`; `8` is an
+  equality case (`Σt_c² = 24`, `Σα_xβ_x = 15`, page sum `39`)
+  killed at the unique missing `A`--`B` pair, which forces
+  `α_x = β_x` on `D` but `Σα_x² ≥ 17 > 15`. Controls
+  (`a2_small_controls.py`, `python3 -O`): `H_{6,1}`/`H_{7,1}`
+  full partition, cover and dichotomy mechanism on every
+  non-edge; arithmetic cores above; boundary `bk = 3`
+  (`2bk = bk+3`, low-independence step fails); falsifiers
+  `λ = 7 ∉ H_{6,1}`, `λ = 8, 9 ∉ H_{7,1}`, `H_{6,2}` (a=4),
+  toggled `H_{6,1}`.
+
+- **`a2_lambda_dichotomy`** (`bk ≥ 4`): `λ ∈ {bk+1, 2bk}` exactly
   — `λ = bk + 2` and `λ ∈ {2bk+1, 2bk+2}` never occur — and the
   local distribution over `R_v` is exactly two vertices at
   `bk + 1` and `bk + 1` at `2bk`, as in `H_{bk+2,1}`. Proof:
@@ -212,8 +236,8 @@ forces the blow-up `H_{s,t}`), plus edit-distance stability, is
 the next flip — now reduced to the remaining adjacencies in the
 six-part partition (only-internal edges, pair-`yz` to
 only-`y`/`z` split, pair-to-pair completeness) and, in the
-non-edge layer, to `bk ≤ 5` and the row/column assembly from
-the `bk ≥ 6` dichotomy `λ ∈ {bk+1, 2bk}` — not a stronger
+non-edge layer, to `bk ≤ 3` and the row/column assembly from
+the `bk ≥ 4` dichotomy `λ ∈ {bk+1, 2bk}` — not a stronger
 general lower bound (none exists
 at `c_s`, by #421). The `a = 0` endpoint (`K_{t,t,t}`) is now
 classified, and `a` odd is excluded.

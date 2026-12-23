@@ -9,6 +9,8 @@ python3 a2_controls.py
 python3 -O a2_controls.py
 python3 a2_dichotomy_controls.py
 python3 -O a2_dichotomy_controls.py
+python3 a2_small_controls.py
+python3 -O a2_small_controls.py
 export PATH="$HOME/.elan/bin:$PATH"
 lean --version | grep -F 'version 4.36.0'
 if grep -En '\b(sorry|sorryAx|admit|native_decide|axiom)\b' Edwards.lean Equality.lean A2.lean; then exit 1; fi
@@ -41,7 +43,10 @@ for name in ('triangle_only_add exists_triangle nonPages_eq a_even '
         continue
     if not match or set(match[1].split(', ')) - {'propext', 'Quot.sound', 'Classical.choice'}:
         raise SystemExit('Missing or unexpected dependencies for ' + name)
-for name in ('a2_nonedge_lambda_bounds a2_intermediate_excluded a2_lambda_dichotomy').split():
+for name in ('a2_nonedge_lambda_bounds a2_intermediate_excluded '
+             'a2_intermediate_excluded_small '
+             'a2_intermediate_excluded_of_ge_four '
+             'a2_lambda_dichotomy').split():
     match = re.search(r"'Erdos80A2\." + name + r"' depends on axioms: \[([^\]]*)\]", log)
     if ("'Erdos80A2." + name + "' does not depend on any axioms") in log:
         continue
