@@ -25,7 +25,7 @@ print(trials, "rounding controls,", ties, "equalities")
 
 names = "Packing Clone Count Tensor Gap Ladder Replay".split()
 files = [n+".lean" for n in names] + [
-    "lean-toolchain", "check.sh", "package.py", "README.md", "PALOMAR.md"]
+    "lean-toolchain", "check.sh", "controls.py", "package.py", "README.md", "PALOMAR.md"]
 data = {name: (root/name).read_bytes() for name in files}
 license_path = root/"LICENSE"
 if not license_path.is_file():

@@ -285,9 +285,44 @@ theorem heavy_edge {G : V → V → Prop} {L : List V}
   change L.length*M*total L d < 2*(total L d * total L d) at z
   omega
 
+
+theorem half_cost {G : V → V → Prop} {r p q : Nat} {L : List V}
+    (hr : 2 ≤ r) (free : Free G) (hn : 0 < L.length) (hm : 0 < arcs G L)
+    (nd : L.Nodup) (all : ∀ x, x ∈ L)
+    (irr : ∀ x, ¬ G x x) (sym : ∀ {x y}, G x y → G y x)
+    (old : ∀ x y, G x y → Book G (r-1) x y)
+    (hq : 4*p ≤ q) (dense : 2*p*L.length*L.length ≤ q*arcs G L) (k : Nat) :
+    2*p*(L.length+2*k)*(L.length+2*k) ≤ q*A (r+k) (L.length+2*k) := by
+  obtain ⟨u,v,e,ds⟩ := heavy_edge sym hn hm
+  have h := pair_growth hr free e nd all irr sym old k
+  apply Nat.le_trans _ (Nat.mul_le_mul_left q ((maximum_A _ _).2 _ h))
+  let n := L.length
+  let D := deg G L u + deg G L v
+  have a := Nat.mul_le_mul_left q ds
+  rw [Nat.mul_left_comm q 2, Nat.mul_left_comm q L.length,
+    Nat.mul_comm L.length (q*_)] at a
+  have b : 2*(2*p*n) ≤ q*D := by
+    apply Nat.le_of_mul_le_mul_right _ hn
+    rw [Nat.mul_assoc 2 (2*p*n)]
+    unfold n D
+    omega
+  have c : 2*p*(2*k) ≤ q*k := by
+    rw [← Nat.mul_assoc]
+    exact Nat.mul_le_mul_right k (by omega)
+  have f := Nat.mul_le_mul_left (2*k) (Nat.add_le_add b c)
+  change 2*p*(n+2*k)*(n+2*k) ≤ q*(arcs G L + 2*k*(D+k))
+  rw [Nat.mul_add q, Nat.mul_left_comm q (2*k), Nat.mul_add q D,
+    Nat.mul_add (2*p) n, Nat.add_mul, Nat.mul_add (2*p*n),
+    Nat.mul_add (2*p*(2*k)), Nat.mul_right_comm (2*p) (2*k) n]
+  rw [Nat.mul_add (2*k),Nat.mul_comm (2*k) (2*_),
+    Nat.mul_comm (2*k) (2*p*(2*k)), Nat.mul_right_comm 2 (2*p*n)] at f
+  change 2*p*n*n ≤ q*arcs G L at dense
+  omega
+
 #print axioms three_density
 #print axioms offset_density
 #print axioms jump_shadow
 #print axioms pair_growth
 #print axioms heavy_edge
+#print axioms half_cost
 end Erdos600
