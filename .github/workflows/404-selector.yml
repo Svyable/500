@@ -1,5 +1,7 @@
 name: Integer tile period selector
 on:
+  pull_request:
+    paths: ['novel/404-universality/**', '.github/workflows/404-selector.yml']
   push:
     branches: ['research/404-period-selector', 'main']
     paths: ['novel/404-universality/**', '.github/workflows/404-selector.yml']
