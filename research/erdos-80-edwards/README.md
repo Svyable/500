@@ -90,12 +90,47 @@ under hypothesis, all with the forced structure.
 
 Replay: `bash check.sh` (checker both modes + Lean + axiom audit).
 
+## Equality classification, next layer (`Equality.lean`)
+
+Taking the equality structure above as interface hypotheses (plus
+irreflexivity), with `d` the common degree and `a := d - 2·bk`:
+
+- **`triangle_only_add`**: vertices adjacent to one vertex of a
+  triangle but neither other number exactly `a`; so `2·bk ≤ d`.
+- **`equality_params`**: `d = a + 2·bk`, `n = 3·(a + bk)`,
+  `a < bk`, and **`a` is even** — `a = 1` is impossible (no
+  equality graph has `d = 2·bk + 1`); first positive case `a = 2`
+  (`H_{s,1}`). Parity: non-edges between `N(v)` and its complement
+  count to `d·a` from the `N(v)` side (each neighbour has exactly
+  `a` common non-neighbours with `v`, `nonPages_eq`) and to the
+  complement-internal degree sum (even) from the other side.
+- **`nonPages_eq`**: every edge has exactly `a` common
+  non-neighbours.
+- **`a_zero_classification`**: `a = 0` forces non-adjacency to be
+  an equivalence relation with classes of size `bk`, every vertex
+  non-adjacent to exactly one vertex of any fixed triangle,
+  `n = 3·bk` — the graph is `K_{bk,bk,bk}`. The `c = 1/3`
+  endpoint is fully classified.
+- **`small_n_params`**: `n ≤ 15` forces `a = 0` or
+  `(n, a, bk) = (15, 2, 3)` (the `H_{5,1}` parameters).
+
+Controls (`equality_controls.py`, explicit raises, `python3 -O`):
+`H_{s,t}` (s=5..8, t=1..3, `a=2t`) and `K_{t,t,t}` (t=1..5,
+`a=0`) full conclusion checks; exhaustive all graphs `n ≤ 6`
+(16 equality graphs, all `a=0`); backtracking exhaustion: no
+`a=1` graph at `(n,d,bk)=(9,5,2)` or `(15,9,4)`, `a=0` exists at
+`n=6,9,12`, `a=2` exists at `(15,8,3)`; falsifiers/boundary:
+`H_{4,1}` (`a=bk` at `4e=n²`, jump essential), Petersen (`a=3`
+odd, parameter equation fails), complement Petersen (`a=0`
+arithmetic but common non-neighbours `=1`, non-adjacency not
+transitive), toggled `H_{5,1}` (irregular, equality broken).
+
 ## Residual / next flip
 
 Wall: Erdős 80 growth for general `c` remains OPEN, and full
-equality classification remains OPEN: equality now forces
-regular + constant pages + 1-or-2 triangle hits, with at least two
-families (`H_{s,t}` at `c_s`, `K_{t,t,t}` at `c = 1/3`); whether
-these exhaust equality (and stability in edit distance) is the next
-flip, not a stronger general lower bound (none exists at `c_s`, by
-#421).
+equality classification remains OPEN for even `a ≥ 2`, `a < bk`:
+whether `a = 2` forces `H_{bk+2,1}` (and general even `a = 2t`
+forces the blow-up `H_{s,t}`), plus edit-distance stability, is
+the next flip — not a stronger general lower bound (none exists
+at `c_s`, by #421). The `a = 0` endpoint (`K_{t,t,t}`) is now
+classified, and `a` odd is excluded.
