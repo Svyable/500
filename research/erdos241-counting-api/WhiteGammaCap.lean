@@ -58,14 +58,14 @@ theorem tail50_le : ∑' k, pair (k + 50) ≤ (105 / 100) * (3 / 5) / 656 := by
     · exact ((summable_nat_rpow.mpr (by norm_num : (-(8/3) : ℝ) < -1)).mul_left _).comp_injective
         (add_left_injective 50)
   have h2 : ∑' k, ((k + 50 : ℕ) : ℝ) ^ (-(8 / 3) : ℝ) ≤ (3 / 5) / 656 := by
-    have hanti : AntitoneOn (fun x : ℝ => x ^ (-(8 / 3) : ℝ)) (Ici (49 : ℝ)) := by
+    have hanti : AntitoneOn (fun x : ℝ => x ^ (-(8 / 3) : ℝ)) (Set.Ici (49 : ℝ)) := by
       intro x hx y hy hxy
       simp only [Set.mem_Ici] at hx hy
       exact Real.rpow_le_rpow_of_nonpos (by linarith) hxy (by norm_num)
     have hint := hanti.tsum_comp_add_le_integral 49
       (integrableOn_Ioi_rpow_of_lt (by norm_num) (by norm_num : (0:ℝ) < 49))
       (fun t ht => Real.rpow_nonneg (by simp only [Set.mem_Ioi] at ht; linarith) _)
-    have hinteq : ∫ x in Ioi (49 : ℝ), x ^ (-(8 / 3) : ℝ)
+    have hinteq : ∫ x in Set.Ioi (49 : ℝ), x ^ (-(8 / 3) : ℝ)
         = (3 / 5) * (49 : ℝ) ^ (-(5 / 3) : ℝ) := by
       rw [integral_Ioi_rpow_of_lt (by norm_num) (by norm_num : (0:ℝ) < 49)]
       norm_num
@@ -84,7 +84,7 @@ theorem tail50_le : ∑' k, pair (k + 50) ≤ (105 / 100) * (3 / 5) / 656 := by
     calc ∑' k, ((k + 50 : ℕ) : ℝ) ^ (-(8 / 3) : ℝ)
         = ∑' k, (fun x : ℝ => x ^ (-(8 / 3) : ℝ)) ((k + 49 + 1 : ℕ) : ℝ) := by
           congr 1
-      _ ≤ ∫ x in Ioi (49 : ℝ), x ^ (-(8 / 3) : ℝ) := hint
+      _ ≤ ∫ x in Set.Ioi (49 : ℝ), x ^ (-(8 / 3) : ℝ) := hint
       _ = (3 / 5) * (49 : ℝ) ^ (-(5 / 3) : ℝ) := hinteq
       _ ≤ (3 / 5) / 656 := by
           have := mul_le_mul_of_nonneg_left h49 (by norm_num : (0:ℝ) ≤ 3 / 5)
@@ -138,7 +138,8 @@ theorem finite_mid_le : ∑ k ∈ Finset.Ico 30 50, pair k ≤ 11761 / 10000000 
   have hu98 : T 97 ≤ 317/10000000 := term_bound 98 (317/10000000) (by norm_num) (by norm_num) (by norm_num [Aupper])
   have hu99 : T 98 ≤ 2/10000000 := term_bound 99 (2/10000000) (by norm_num) (by norm_num) (by norm_num [Aupper])
   have hu100 : T 99 ≤ 300/10000000 := term_bound 100 (300/10000000) (by norm_num) (by norm_num) (by norm_num [Aupper])
-  norm_num [Finset.sum_Ico_eq_sum_range, pair]
+  rw [Finset.sum_Ico_eq_sum_range]
+  norm_num [Finset.sum_range_succ, pair]
   linarith [hu61, hu62, hu63, hu64, hu65, hu66, hu67, hu68, hu69, hu70, hu71, hu72, hu73, hu74, hu75, hu76, hu77, hu78, hu79, hu80, hu81, hu82, hu83, hu84, hu85, hu86, hu87, hu88, hu89, hu90, hu91, hu92, hu93, hu94, hu95, hu96, hu97, hu98, hu99, hu100]
 
 /-- Tightened upper bound for Green's series. -/
@@ -252,7 +253,7 @@ theorem Alower_le_abs_amp {r : ℕ} (hr : 1 ≤ r) : Alower r ≤ |amp r| := by
     linarith
 
 /-- `q ≤ a^(4/3)` from `q^3 ≤ A^4 ≤ a^4`, all nonnegative. -/
-theorem rpow43_ge {a A q : ℝ} (hA : 0 ≤ A) (hAa : A ≤ a) (hq : 0 ≤ q)
+theorem rpow43_ge {a A q : ℝ} (hA : 0 ≤ A) (hAa : A ≤ a) (_hq : 0 ≤ q)
     (h : q ^ 3 ≤ A ^ 4) : q ≤ a ^ (4 / 3 : ℝ) := by
   have h3 : q ^ 3 ≤ (a ^ (4 / 3 : ℝ)) ^ 3 := by
     have he : (a ^ (4 / 3 : ℝ)) ^ 3 = a ^ 4 := by
