@@ -115,7 +115,8 @@ theorem erdos539_sqrtlog_upper_three_halves {n : ℕ}
               rw [le_div_iff₀ hvpos]
               linarith [h4]
             linarith
-        _ = Real.exp y * (1 + 1 / v) := by ring
+        _ = Real.exp y * (1 + 1 / v) := by
+            rw [mul_add, mul_one, mul_one_div]
         _ ≤ Real.exp y * Real.exp (1 / v) :=
             mul_le_mul_of_nonneg_left h3 hexp_pos.le
         _ = Real.exp (y + 1 / v) := by
