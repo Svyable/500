@@ -305,8 +305,8 @@ def coeffG2 : ℕ → ℝ
   | 26 => 14690167209/16032016
   | _ => 0
 
-/-- Exact energy of the sextic test function. -/
 set_option maxHeartbeats 800000 in
+/-- Exact energy of the sextic test function. -/
 theorem energy_sexticF : energy sexticF = 231417857351469731/398239733219328000 := by
   have hIntNeg : IntervalIntegrable (fun t => (autoconv sexticF t) ^ 2)
       volume (-1) 0 :=
