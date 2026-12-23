@@ -27,3 +27,15 @@ print(len(H), "multipliers,", len(diffs), "distinct differences")
 assert gcd(2**10-1,v) == 93
 assert not any(t*(t-1)+1 == 93 for t in range(n+2))
 print("The multiplier 1024 would have 93 fixed elements in the cyclic group.")
+
+# Replay the exact object carried by the kernel certificate.
+from ast import literal_eval
+from pathlib import Path
+import re
+source = Path("Normalized.lean").read_text()
+rows = literal_eval(re.search(r"def H : List Nat := (\[.*\])", source)[1])
+table = int(re.search(r"def table : Nat := (0x[0-9a-f]+)", source)[1], 16)
+assert rows == sorted(H)
+assert len({x%403 for x in H}) == len(H)
+assert table == sum((x//403+1) << (11*(x%403)) for x in H)
+assert all(a==b or b==1 or (a+v+1-b)%v not in H for a in H for b in H)

@@ -65,3 +65,49 @@ Run `python3 audit.py`, obtain the pinned Mathlib cache with
 `lake exe cache get`, then run `lake env bash verify.sh`. The workflow
 builds the local modules, audits the printed axioms and replays them
 with leanchecker.
+
+## A second test catches 718
+
+[Normalized.lean](Normalized.lean) records a closed list containing 1
+and checks all 180² normalized pairs by kernel reduction. A compact lookup
+table uses the residue modulo 403 as an address and stores the quotient
+plus one in an 11-bit field. Only the implication from membership to a
+positive lookup is needed and this implication is separately verified.
+To regenerate the integer in the file use the H from audit.py and sum
+`(x//403+1) << (11*(x%403))` over H. There is no trusted search oracle.
+
+[Collision.lean](Collision.lean) proves that every word in 2 and 359 acts
+bijectively on the list's underlying set. Divide a putative a−b = c−d
+by d to obtain u−v = w−1. The certificate forces u=v or v=1. In the
+nonzero case the representations coincide. This test concerns the
+subgroup forced by the prime factors, without any hypothesis that D exists.
+
+[Fixed.lean](Fixed.lean) proves that a multiplier's fixed points form a
+perfect difference set on its fixed subgroup. Indeed the unique ordered
+representation of a fixed nonzero difference must itself be fixed.
+Consequently for a fixed subgroup of size h and t fixed points, we have
+h−1 = t(t−1). This argument works for any finite abelian group.
+
+At 718 take the multiplier 2^10 = 1024, whose fixed subgroup is killed
+by 1023 = 3·11·31. By Cauchy and Lagrange its size divides 516243, is
+divisible by 3 and 31, and is not divisible by 7. No t from 0 through
+719 satisfies these restrictions. In the cyclic presentation the
+contradiction is particularly short. The kernel has size
+gcd(1023,516243) = 93, and 9·10 < 92 < 10·11.
+
+The theorem `Bridge.no718` assumes just an injectively indexed perfect
+difference set of size 719 on an abelian group of size 516243. The
+positive and negative results together separate the collision test
+from the planar difference-set problem.
+
+## A necessary condition at every order
+
+The general theorem `Bridge.fixedSpectrum` applies to **every product r
+of divisors of n**, with repetitions allowed. Write m = r−1. Then for
+some integer t between 0 and n+1 the number h = t(t−1)+1 divides v
+and has exactly the prime factors of gcd(m,v). The formal theorem uses
+truncated subtraction t²−t and identifies h with the size of the actual
+kernel, so the witnesses at different multipliers concern the same group.
+It follows by restricting differences to fixed points and applying
+Cauchy's theorem in both directions. The case r = 1024 above is a direct
+corollary. This necessary condition does not assert sufficiency.
