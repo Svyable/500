@@ -84,19 +84,20 @@ for da in (F(1,100),F(-1,100)):
             if p%2==0: c[p//2]+=a[k]*cp
     check(energy(c)[0]>E,"perturbation a5 did not worsen")
     print(f"falsifier control a5{float(da):+.2f}: E={float(energy(c)[0]):.12f} > E")
-# independent numeric route: Gauss-Legendre convolution + energy
-import numpy as np
-xg,wg=np.polynomial.legendre.leggauss(120)
+# independent numeric route: Simpson on exact g coefficients (pure python,
+# no numpy -- CI runner has none) + direct convolution spot checks
+gf=[float(x) for x in g]
+def gnum(t): return sum(gf[k]*t**k for k in range(22))
+N=20000; h=1.0/N
+Enum=2*(h/3)*(gnum(0.0)**2+gnum(1.0)**2
+  +sum((4 if k%2 else 2)*gnum(k*h)**2 for k in range(1,N)))
+check(abs(Enum-float(E))<1e-9,f"numeric Simpson route {Enum} vs {float(E)}")
+print(f"numeric Simpson E={Enum:.12f} (agrees <1e-9)")
 def fv(x): return sum(float(C[i])*x**(2*i) for i in range(6))
-def autoconv_num(t):
-    lo,hi=max(-0.5,t-0.5),min(0.5,t+0.5)
-    if hi<=lo: return 0.0
-    y=0.5*(hi-lo)*xg+0.5*(hi+lo)
-    return 0.5*(hi-lo)*float(np.sum(wg*fv(y)*fv(t-y)))
-Enum=0.0
-for a,b in [(-1,0),(0,1)]:
-    ts=0.5*(b-a)*xg+0.5*(b+a)
-    Enum+=0.5*(b-a)*float(np.sum(wg*np.array([autoconv_num(t) for t in ts])**2))
-check(abs(Enum-float(E))<1e-9,f"numeric route {Enum} vs {float(E)}")
-print(f"numeric Gauss-Legendre E={Enum:.12f} (agrees <1e-9)")
+for t in (0.0,0.3,0.7,0.95):
+    lo,hi=max(-0.5,t-0.5),min(0.5,t+0.5); M=4000; hh=(hi-lo)/M
+    conv=(hh/3)*(fv(lo)*fv(t-lo)+fv(hi)*fv(t-hi)
+      +sum((4 if k%2 else 2)*fv(lo+k*hh)*fv(t-lo-k*hh) for k in range(1,M)))
+    check(abs(conv-gnum(t))<1e-7,f"convolution spot check t={t}: {conv} vs {gnum(t)}")
+print("convolution spot checks t=0,0.3,0.7,0.95 agree <1e-7")
 print("ALL CHECKS PASS")

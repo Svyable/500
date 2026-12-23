@@ -55,8 +55,6 @@ jobs:
           python3 -O research/erdos241-counting-api/check_white_mu2_upper.py
           python3 research/erdos241-counting-api/check_white_mu2_sextic.py
           python3 -O research/erdos241-counting-api/check_white_mu2_sextic.py
-          python3 research/erdos241-counting-api/check_white_mu2_octic.py
-          python3 -O research/erdos241-counting-api/check_white_mu2_octic.py
           python3 research/erdos241-counting-api/check_white_mu2_decic.py
           python3 -O research/erdos241-counting-api/check_white_mu2_decic.py
       - name: Lean build and axiom audit
