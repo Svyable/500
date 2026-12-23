@@ -71,3 +71,31 @@ edges touch zero. Hence its charge alone is at least 3(m−r−k)−6.
 
 The initial state in both statements stores each edge in increasing
 order. The ledger uses only the bound on its larger endpoint.
+
+## No fixed number of reflections suffices
+
+For a path with m edges grown using c complements,
+
+    m+1 ≤ 13 · 7^c.
+
+Here is the written bridge to the Lean statement. Track the identities
+of old vertices across reflections. At a prefix with s steps remaining,
+erase the s new vertices from the final path order. The resulting order
+of old vertices is a path on the prefix labels. At most s edges in it
+bridge erased intervals. Of the other edges, at most s were absent at
+the prefix, because each growth step can install at most one new edge
+between old vertices. Complementation transports both endpoints and
+does not change incidence. This gives the permutation and common edges
+of Near, with at most 2s missing edges. Take prefixes just before each
+complement and at the finish. Each intervening segment starts from a
+graceful labeling and hence satisfies Tail, giving Blocks c m 0.
+This transport from an actual sequence is a paper argument.
+
+[Clock.limit](Solution.lean) proves the full inequality for Blocks c m s
+with the additional factor s+1 on the right. The high-rank score loses
+at most two per missing edge, and the count of high lengths loses at
+most one. Thus a block ending at m with s steps remaining has at most
+6(s+1) steps in the last half. If it begins before the midpoint,
+m ≤ 12(s+1). Otherwise moving back across it multiplies s+1 by at most
+seven. This proves the recurrence for arbitrarily many complements.
+It does not preclude paths, which can use a complement at each step.

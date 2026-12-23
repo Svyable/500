@@ -29,3 +29,19 @@ def Late : Prop := ∀ (q r m : Nat) (es : List E) (path leaves : List Nat) (roo
   es.Perm (chain path ++ leaves.map (edge root)) →
   m ≤ r + 3*leaves.length + 6
 end Clock
+
+namespace Clock
+def Near (m s : Nat) (es : List E) : Prop :=
+  ∃ (p : List Nat) (common drop extra : List E),
+    p.Perm (List.range (m+1)) ∧ (chain p).Perm (common ++ drop) ∧
+    es.Perm (common ++ extra) ∧ drop.length ≤ 2*s
+
+-- Each block is a prefix ending immediately before a reflection or at the finish.
+-- Suffix of s growth steps can erase at most 2*s path edges on the old vertices.
+inductive Blocks : Nat → Nat → Nat → Prop where
+| base {m s es} : Tail 0 m es → Near m s es → Blocks 0 m s
+| more {c q m s es} : q ≤ m → Tail q m es → Near m s es →
+    Blocks c q (s + (m-q)) → Blocks (c+1) m s
+
+def Limit : Prop := ∀ c m s, Blocks c m s → m+s+1 ≤ 13*7^c*(s+1)
+end Clock

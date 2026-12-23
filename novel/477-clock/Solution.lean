@@ -235,3 +235,107 @@ theorem late : Late := by
 
 #print axioms late
 end Clock
+
+namespace Clock
+theorem block {m q r s es} (qr : q ≤ r) (rm : r ≤ m) (mr : m ≤ 2*r+1)
+    (g : Tail q m es) (near : Near m s es) : m ≤ r + 6*(s+1) := by
+  obtain ⟨p,common,drop,extra,hp,hc,he,hd⟩ := near
+  obtain ⟨l,w,last⟩ := window g r qr mr
+  have a := same (hi r) hp
+  have b := same (zeroFee 1) hp
+  have c := same (long r) hc
+  have d := same (score r) hc
+  have e := same (long r) he
+  have f := same (score r) he
+  simp only [List.map_append,List.sum_append] at c d e f
+  have x : ∀ n, ((List.range (n+1)).map (hi r)).sum = n-r := by
+    intro n
+    induction n with
+    | zero => simp [List.range_succ,hi]
+    | succ n ih =>
+      rw [List.range_succ,List.map_append,List.sum_append,ih]
+      simp [hi]; split <;> omega
+  have y : ∀ n, ((List.range (n+1)).map (zeroFee 1)).sum = 2 := by
+    intro n
+    induction n with
+    | zero => simp [List.range_succ,zeroFee]
+    | succ n ih =>
+      rw [List.range_succ,List.map_append,List.sum_append,ih]
+      simp [zeroFee]
+  rw [x] at a
+  rw [y] at b
+  have length : ∀ t : List Nat, (chain t).length = t.length - 1 := by
+    intro t
+    induction t with
+    | nil => rfl
+    | cons u us ih =>
+      cases us with
+      | nil => rfl
+      | cons v vs => rw [chain,List.length_cons,ih]; simp
+  have size : ∀ {i j edges}, Tail i j edges → edges.length = j := by
+    intro i j edges t
+    induction t with
+    | start h => exact h
+    | step _ h _ _ _ ih =>
+      have z := h.length_eq
+      simp only [List.length_cons] at z ⊢
+      omega
+  have k := hc.length_eq
+  have j := he.length_eq
+  rw [size g,List.length_append] at j
+  rw [length,hp.length_eq,List.length_range,List.length_append] at k
+  have lo := cap 1 (extra.map (long r)) (by
+    intro i hi'
+    obtain ⟨u,_,rfl⟩ := List.mem_map.mp hi'
+    unfold long hi; split <;> omega)
+  rw [List.length_map,Nat.mul_one] at lo
+  have up := cap 2 (drop.map (score r)) (by
+    intro i hi'
+    obtain ⟨u,hu,rfl⟩ := List.mem_map.mp hi'
+    have h : u.2 ≤ m := by
+      have mem := hc.mem_iff.mpr (List.mem_append_right common hu)
+      have bd (v) (hv : v ∈ p) := Nat.le_of_lt_succ (List.mem_range.mp (hp.mem_iff.mp hv))
+      clear hp hc a b c d
+      induction p with
+      | nil => simp [chain] at mem
+      | cons v vs ih =>
+        cases vs with
+        | nil => simp [chain] at mem
+        | cons z zs =>
+          rw [chain] at mem
+          rcases List.mem_cons.mp mem with rfl|mem
+          · have h1 := bd v (by simp)
+            have h2 := bd z (by simp)
+            simp only [edge]; omega
+          · exact ih mem (fun i hi' => bd i (List.mem_cons_of_mem _ hi'))
+    unfold score hits long wt hi
+    repeat' first | split | omega)
+  rw [List.length_map] at up
+  have h : 2*(p.map (hi r)).sum + ((chain p).map (long r)).sum ≤
+      ((chain p).map (score r)).sum + 6 := by
+    cases p with
+    | nil => simp [chain]
+    | cons u us =>
+      have := walkHi r u us
+      have hu : hi r u ≤ 1 := by unfold hi; split <;> omega
+      omega
+  omega
+
+theorem limit : Limit := by
+  intro c m s g
+  induction g with
+  | @base m s es t n =>
+    have := block (r := m/2) (Nat.zero_le _) (by omega) (by omega) t n
+    simp; omega
+  | @more c q m s es qm t n _ ih =>
+    have := block (r := max q (m/2)) (by omega) (by omega) (by omega) t n
+    rw [Nat.pow_succ,← Nat.mul_assoc,Nat.mul_assoc _ 7]
+    by_cases h : m ≤ q+6*(s+1)
+    · have u := Nat.mul_le_mul_left (13*7^c) (show s+(m-q)+1 ≤ 7*(s+1) by omega)
+      omega
+    · have u := Nat.mul_le_mul_right (7*(s+1)) (show 13 ≤ 13*7^c by
+        have : 0 < 7^c := Nat.pow_pos (by decide)
+        omega)
+      omega
+#print axioms limit
+end Clock

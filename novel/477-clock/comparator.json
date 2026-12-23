@@ -1,6 +1,6 @@
 {
   "challenge_module": "Challenge",
   "solution_module": "Solution",
-  "theorem_names": ["Clock.obstruction", "Clock.late"],
+  "theorem_names": ["Clock.obstruction", "Clock.late", "Clock.limit"],
   "permitted_axioms": ["propext", "Classical.choice", "Quot.sound"]
 }
