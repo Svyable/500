@@ -208,7 +208,7 @@ private theorem countWeight (G : V → V → Prop) (x : V) (L : List V) (a : Nat
       decide_eq_true_eq,Nat.mul_add] at *
     by_cases h : G x y <;> simp [h,ih,Nat.add_comm]
 
-private theorem cross (a b : Nat) : a*b + b*a ≤ a*a + b*b := by
+private theorem cross_le (a b : Nat) : a*b + b*a ≤ a*a + b*b := by
   rcases Nat.le_total a b with h | h
   · have s := Nat.mul_le_mul_left (b-a) h
     rw [Nat.sub_mul,Nat.sub_mul] at s
@@ -232,7 +232,7 @@ private theorem squares (L : List V) (d : V → Nat) :
       omega
   have h := monoTotal (f := fun x => total L (fun y => d x*d y + d y*d x))
     (g := fun x => total L (fun y => s x + s y)) L
-    (fun x => monoTotal L (fun y => cross (d x) (d y)))
+    (fun x => monoTotal L (fun y => cross_le (d x) (d y)))
   have row (x : V) : total L (fun y => d x*d y + d y*d x) =
       total L d * d x + total L d * d x := by
     simp only [Nat.mul_comm (d x)]

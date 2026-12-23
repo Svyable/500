@@ -101,12 +101,24 @@ both replays and compares the two archives byte for byte.
    requires m=n²/4 and D=n, by subtracting the density target.
    Equality in the degree-square lower bound requires regularity when D is maximal.
    The unrestricted optimum needs control of saturated edges opposite the chosen pair.
-2. **Targets.Above p q.** The triangle at 1/3 is the smallest positive covered graph.
-   Two false-twin insertions give at most eight edges on five vertices, short of nine.
-   K5 still meets the three-page cap. For an arbitrarily close obstruction take
-   K(t,t) with a perfect matching in each side for even t. It is (t+1)-regular,
-   all edges are covered and c=1/4+1/(4t). Two clones add at most 2(t+1)+1,
-   strictly less than the required 2(t+1)+4c. A change of old edges is needed.
+2. **Targets.Above p q.** The graph statement above 1/4 remains open; the
+   gain mechanism is now classified exactly (Above.lean, stacked on Grid).
+   With P=2p and successive integral gains d,e, for P<q either the gains
+   strictly clear the two-step target 2(Pn+P), or e=d+1
+   (gain_classification). Equality holds exactly in the second case with
+   2qd+q=2(Pn+P) (gain_equality); at the quarter q=2P this is e=d+1 with
+   qd=Pn tight (gain_quarter_equality). Above the quarter the target is
+   missed by at most 2P-q in gain units, i.e. density p/q at order n and
+   level r gives level r+2 at n+2 up to a miss of 2(4p-q) in q*A units
+   (gain_deficit, above_quarter_deficit; at q=4p-1 the miss is at most 2).
+   The deficit is sharp for gains alone: at density s/(4s-1), order 4s-1,
+   gains d=2s, e=2s+1 satisfy both degree-step inequalities, the first
+   tight, yet miss the target by exactly one (gain_sharp). That falsifies
+   any gain-only extension past 1/4, not the graph statement. Conversely
+   any graph failure above 1/4 must have e=d+1 with gain sum below target
+   (above_quarter_wall): a rewiring gain beyond cloning is the exact wall.
+   Small exact equality cases: cost rises by exactly two over two vertices
+   at c=1/3 from n=3 and at c=3/8 from n=4 (controls.py).
 3. **Targets.Odd p q k.** three_density and offset_density give every offset j≥2
    for 9p≤2q. With P=2p and successive gains d,e,f, if f≤min(d,e) the last
    average forces qf≥P(n+2). Otherwise either both e,f exceed d, or d≥e
