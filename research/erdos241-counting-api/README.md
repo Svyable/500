@@ -234,8 +234,10 @@ lake env lean -DwarningAsError=true WhiteGammaLedger.lean
 lake env lean -DwarningAsError=true WhiteGammaCap.lean
 lake env lean -DwarningAsError=true WhiteMu2FirstStep.lean
 lake env lean -DwarningAsError=true WhiteMu2Upper.lean
+lake env lean -DwarningAsError=true WhiteMu2Sextic.lean
 python3 -O check_white_mu2.py
 python3 -O check_white_mu2_upper.py
+python3 -O check_white_mu2_sextic.py
 python3 -O check_white_cap.py
 python3 -O check_white_ledger.py
 python3 -O check_white_gamma.py
@@ -305,3 +307,30 @@ boundary `g(±1)=0`, autoconvolution mass `1`).  Bracket improves
 `[1/2,2/3]` → `[1/2,3821180009/6518191680]`; remaining upper gap to
 White's `0.574642912` is `≈0.01159` (sextic optimum `≈0.58110`
 computational, not formalized).  No White/Green constant claimed.
+
+## White `inf ‖f*f‖₂²` sextic upper bound (`WhiteMu2Sextic.lean`)
+
+Label: **THEOREM** (upper-bound improvement, unconditional) +
+**EXACT WALL** (White's lower bound / infimum identification,
+unchanged).  Sextic test function
+`f(x)=3947/6720+(19/2)x²-138x⁴+603x⁶` on `[-1/2,1/2]` (numeric
+sextic optimum `E≈0.581101798`, rounded to clean rationals, mass
+exactly `1`; positivity by the exact SOS
+`603x²(x²-3/20)²+(429/10)(x²-1627/34320)²+94354297/192192000`),
+admissible in exactly `WhiteMu2FirstStep`'s bounded class:
+
+| Theorem | Statement |
+|---|---|
+| `admissible_sexticF` | sextic `f` admissible (same class as #430/#437) |
+| `autoconv_sexticF_nonneg/nonpos` | `f*f(t)=gPoly t` on `[0,1]`, `gPoly (-t)` on `[-1,0]`, degree-13 `gPoly` |
+| `energy_sexticF` | `E(f)=231417857351469731/398239733219328000≈0.5811018792` exact |
+| `mu2sqBounded_bracket_sextic` | `1/2 ≤ mu2sqBounded ≤ 231417857351469731/398239733219328000 < 3821180009/6518191680` |
+| `sextic_energy_direction` | `1/2<4/7<0.574636066<0.574642912<E(f)<3821180009/6518191680<3/5`: no undershoot |
+
+Checker: `python3 -O check_white_mu2_sextic.py` (exact rationals,
+two independent routes; falsifiers `E≤0.581`, `E≤` White upper
+end, `c₆±10` perturbations worsen; boundary `g(1)=0`, mass `1`,
+SOS).  Bracket improves `[1/2,3821180009/6518191680]` →
+`[1/2,231417857351469731/398239733219328000]`; remaining upper gap
+to White's `0.574642912` is `≈0.00646`.  No White/Green constant
+claimed; lower-bound certificate remains the wall.
