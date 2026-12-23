@@ -1,0 +1,20 @@
+# Eight points, seven cofactors: a square-count obstruction
+
+For an arbitrary finite set F of integer-valued vectors let D(F) consist of the coordinatewise positive parts of all ordered differences. **If |F|=8, then |D(F)|≥7.** This is dimension-free, and does not enumerate vector magnitudes, dimensions, or rank certificates.
+
+For integer A this gives the exact cofactor minimum h(8)=7, attained by {2,3,4,6,9,12,18,27} (cofactors {1,2,3,4,6,9,27}). Both positive and zero-inclusive conventions are proved. Combined with the earlier seven values, the exact table is 1,2,3,4,5,6,6,7.
+
+## Book proof
+
+Suppose |D|≤6. In a nonconstant coordinate write r for the number of levels of F and b for the zero-coordinate fiber of D. The earlier fiber inequality, together with the previously proved small-shadow bounds, leaves exactly (r,b)=(2,4),(3,3),(4,2),(4,3).
+
+1. From the largest coordinate level the gaps to all lower levels are distinct. For (3,3) the fibers must have sizes 3,3,2; every cross pair needs at least two positive-gap shadows. The two gaps would require four shadows in a budget of three. For (4,2) four double fibers similarly require six shadows in a budget of four.
+2. For (4,3), the pairwise bound forces four double fibers. Every positive gap has exactly one shadow, so every cross ordinary-difference set has at most three elements (positive and negative parts determine the difference). A coordinate varying in one double fiber must therefore vary in every double fiber: otherwise one cross difference set has four distinct elements, separated by that coordinate in one direction and by the other fiber's two distinct points in the other. The unique cross-positive shadow forces all values of the varying coordinate in an upper fiber to be no greater than all its values in each lower fiber. Four strictly nonconstant stacked intervals require at least five levels in that coordinate. But the profile inequality permits at most four.
+3. Hence every nonconstant coordinate is binary, with four points at each level. Fix one binary coordinate, splitting F into lower A and upper B, each of size four. The 16 pairs B×A have at most two distinct positive shadows, since four shadows already have first-coordinate value zero.
+4. For any coordinate j varying inside A, its low subset A_l and high subset B_h have the same size m∈{1,2,3}, by global balance. The pairs with strictly positive j-component are precisely B_h×A_l, a nonempty proper rectangle with m²∈{1,4,9} pairs. It is a union of shadow classes, so exactly one of the two available classes. Two such events cannot be complementary because no two of 1,4,9 sum to16. Consequently every coordinate varying inside A selects the same class. Projecting the nonempty rectangles onto A gives identical low subsets for all varying coordinates. A point of A is now determined by its one binary membership bit, leaving at most two points, contrary to four.
+
+Thus seven shadows are necessary. The witness gives attainment. This proof uses Cauchy-Davenport only in the existing fiber/difference-count lemma, elementary finite cardinalities thereafter. No SAT or computational oracle is used for the eight-point lower bound.
+
+## Receipts and scope
+
+Lean 4.36.0 / Mathlib fc4f59e5. Nine named axiom audits (standard three only), warning-fatal local compile and independent leanchecker passed. The independent Python controls verify the four profiles, witness, square classes and 27 balanced two-coordinate projections in ordinary and optimized mode. Neither those controls nor the earlier h(6) LRAT proof are used by the h(8) lower bound. Source: EightSpine.lean, endpoints `eight_shadow_bound`, `eight_exact_positive`, `eight_exact`. Granville–Roesler (1999) credited for the vector reformulation; see the existing README for the related asymptotic work. No matching unrestricted h(8) result found in the focused search, but priority remains unconfirmed and the unrestricted asymptotic problem is not resolved. AI-assisted under Sven Hardy Benson's direction.
