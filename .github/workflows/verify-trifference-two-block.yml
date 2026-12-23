@@ -37,6 +37,7 @@ jobs:
         run: |
           set -euo pipefail
           work=novel/378-trifference/two-block/TwoBlock.lean
+          python3 "${work%/*}/check44.py"
           ! grep -En '\b(sorry|sorryAx|admit|native_decide)\b|^[[:space:]]*axiom[[:space:]]' "$work"
           cp "$work" mathlib-pinned/TwoBlock.lean
           cp "${work%/*}/Density.lean" mathlib-pinned/
@@ -59,7 +60,7 @@ jobs:
               "twoStars_card", "distinguishes_of_coordinate_separation", "exists_sharp_support", "mem_centers", "center_budget", "center_surplus",
           )
           allowed = {"propext", "Classical.choice", "Quot.sound"}
-          for name in names + ("private_of_collision", "decode", "degree_budget", "global_bound", "equal_bound", "ten_bound", "ten_bound_48", "ten_bound_47", "ten_bound_46", "ten_lower_40"):
+          for name in names + ("private_of_collision", "decode", "degree_budget", "global_bound", "equal_bound", "ten_bound", "ten_bound_48", "ten_bound_47", "ten_bound_46", "ten_bound_44_of_local", "ten_lower_44"):
               block = "TwoBlock" if name in names else "ThreeBlock"
               m = re.search(r"'Trifference\." + block + r"\." + name +
                             r"' depends on axioms: \[([^\]]*)\]", log)

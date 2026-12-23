@@ -392,15 +392,18 @@ private theorem second_row [Fintype X] (q : Fintype.card X = 10)
   rw [sum_image I,eq] at E
   exact E.le.trans ((card_union_le _ _).trans (Nat.add_le_add_left U _))
 
-private theorem second_budget [Fintype X] (q : Fintype.card X = 10)
-    (h : Separates s a b c) (f : Faithful s a b c)
+private theorem count_budget [Fintype X] (q : Fintype.card X = 10)
+    (k : ℕ)
+    (localCap : ∀ i : X,
+      let r := t.filter fun x => a x = i
+      (∑ x ∈ r, (fiber t b x).card) ≤ r.card + k)
     (ht : ∀ x ∈ t, x ∈ s ∧ Shared s a x ∧ Shared s b x ∧ Shared s c x) :
-    8*t.card + 18*(singles s a).card + 20*(singles s b).card ≤ 380 := by
+    8*t.card + k*(singles s a).card + 20*(singles s b).card ≤ 200 + 10*k := by
   classical
   have loc (i : X) :
       (∑ x ∈ t.filter (fun x => a x = i), (fiber t b x).card) +
-      (∑ _x ∈ (singles s a).filter (fun x => a x = i), 18) ≤
-      (∑ _x ∈ t.filter (fun x => a x = i), 1) + 18 := by
+      (∑ _x ∈ (singles s a).filter (fun x => a x = i), k) ≤
+      (∑ _x ∈ t.filter (fun x => a x = i), 1) + k := by
     let v := (singles s a).filter fun x => a x = i
     by_cases hv : v.Nonempty
     · obtain ⟨x,hx⟩ := hv
@@ -424,7 +427,7 @@ private theorem second_budget [Fintype X] (q : Fintype.card X = 10)
     · have ev := not_nonempty_iff_eq_empty.mp hv
       unfold v at ev
       simpa only [ev,card_empty,zero_mul,add_zero,sum_const,scaleNat,mul_one] using
-        second_row q h f ht i
+        localCap i
   have H := sum_le_sum (s := univ) (fun i _ => loc i)
   rw [sum_add_distrib,sum_add_distrib,sum_fiberwise t a,
     sum_fiberwise (singles s a) a,sum_fiberwise t a] at H
@@ -438,7 +441,14 @@ private theorem second_budget [Fintype X] (q : Fintype.card X = 10)
   have K := account s t b (fun x hx => ⟨(ht x hx).1,(ht x hx).2.2.1⟩)
     9 20 20 1 le_rfl hd
   rw [q] at K
+  rw [Nat.mul_comm k (singles s a).card]
   omega
+
+private theorem second_budget [Fintype X] (q : Fintype.card X = 10)
+    (h : Separates s a b c) (f : Faithful s a b c)
+    (ht : ∀ x ∈ t, x ∈ s ∧ Shared s a x ∧ Shared s b x ∧ Shared s c x) :
+    8*t.card + 18*(singles s a).card + 20*(singles s b).card ≤ 380 := by
+  exact count_budget q 18 (second_row q h f ht) ht
 
 /-- Use the tangent at 3 on the rows touched by a column and at 5 elsewhere. -/
 private theorem split_energy [Fintype X] (q : Fintype.card X = 10)
@@ -605,31 +615,148 @@ theorem ten_bound_48 {s : Finset W} {a b c : W → Fin 10}
 
 #print axioms ten_bound_48
 
-private def step10 (i : Fin 4) : ℕ := i.val + i.val / 2
+/-- Local obligations for the computer-assisted upper bound.
+The two sums include the pivot once per incident word. -/
+def LocalCaps (t : Finset W) (a b c : W → X) : Prop :=
+  ∀ i : X,
+    let r := t.filter fun x => a x = i
+    let L := ∑ x ∈ r, (fiber t b x).card
+    let R := ∑ x ∈ r, (fiber t c x).card
+    (42 ≤ t.card → L ≤ r.card + 17) ∧
+    (45 ≤ t.card → L + R ≤ 3*r.card + 27)
 
-/-- Four progression-free steps in the cyclic group of order ten. -/
-theorem ten_lower_40 :
-    ∃ (s : Finset (Fin 10 × Fin 4)) (a b c : Fin 10 × Fin 4 → Fin 10),
-      s.card = 40 ∧ Separates s a b c ∧ Faithful s a b c := by
-  let a : Fin 10 × Fin 4 → Fin 10 := Prod.fst
-  let b : Fin 10 × Fin 4 → Fin 10 := fun x =>
-    ⟨(x.1.val + step10 x.2) % 10, Nat.mod_lt _ (by decide)⟩
-  let c : Fin 10 × Fin 4 → Fin 10 := fun x =>
-    ⟨(x.1.val + 2*step10 x.2) % 10, Nat.mod_lt _ (by decide)⟩
-  have ap : ∀ i j k : Fin 4, (step10 i + step10 j) % 10 = (2*step10 k) % 10 →
-      i = k ∧ j = k := by decide
-  have triangle (x y z : Fin 10 × Fin 4) (xy : a x = a y) (yz : b y = b z)
+/-- Conditional reduction only. The matrix enumeration in check44.py
+is external and is not an axiom of the unconditional bounds. -/
+theorem ten_bound_44_of_local [Fintype X] (q : Fintype.card X = 10) {s : Finset W} {a b c : W → X}
+    (h : Separates s a b c) (f : Faithful s a b c)
+    (caps : ∀ t : Finset W,
+      (∀ x ∈ t, x ∈ s ∧ Shared s a x ∧ Shared s b x ∧ Shared s c x) →
+      LocalCaps t a b c ∧ LocalCaps t b c a ∧ LocalCaps t c a b) : s.card ≤ 44 := by
+  classical
+  let t := s.filter fun x => Shared s a x ∧ Shared s b x ∧ Shared s c x
+  have pack (x : W) (hx : x ∈ t) :
+      x ∈ s ∧ Shared s a x ∧ Shared s b x ∧ Shared s c x := mem_filter.mp hx
+  have cover : s ⊆ t ∪ singles s a ∪ singles s b ∪ singles s c := by
+    intro x hx
+    simp only [mem_union,singles,t,mem_filter,hx,true_and]
+    by_cases ha : Shared s a x
+    · by_cases hb : Shared s b x
+      · by_cases hc : Shared s c x
+        · exact .inl (.inl (.inl ⟨ha,hb,hc⟩))
+        · exact .inr hc
+      · exact .inl (.inr hb)
+    · exact .inl (.inl (.inr ha))
+  have count : s.card ≤ t.card + (singles s a).card + (singles s b).card +
+      (singles s c).card := by
+    have h₁ := card_union_le t (singles s a)
+    have h₂ := card_union_le (t ∪ singles s a) (singles s b)
+    exact (card_le_card cover).trans ((card_union_le _ _).trans
+      (Nat.add_le_add (h₂.trans (Nat.add_le_add h₁ (Nat.le_refl _))) (Nat.le_refl _)))
+  have rotate {a b c : W → X} (H : Separates s a b c) : Separates s b c a := by
+    intro x hx y hy z hz i j k
+    rcases H x hx y hy z hz i j k with l|l|l
+    · exact .inr (.inr l)
+    · exact .inl l
+    · exact .inr (.inl l)
+  have ab := second_budget q h f pack
+  have bc := second_budget (t := t) q (rotate h)
+    (fun x hx y hy i j k => f x hx y hy k i j) (by
+      intro x hx
+      obtain ⟨xs,xa,xb,xc⟩ := pack x hx
+      exact ⟨xs,xb,xc,xa⟩)
+  have ca := second_budget (t := t) q (rotate (rotate h))
+    (fun x hx y hy i j k => f x hx y hy j k i) (by
+      intro x hx
+      obtain ⟨xs,xa,xb,xc⟩ := pack x hx
+      exact ⟨xs,xc,xa,xb⟩)
+  by_contra bad
+  have large : 42 ≤ t.card := by
+    have floor : 41 ≤ t.card := by omega
+    by_contra small
+    have z : t.card = 41 := by omega
+    rw [z] at ab bc ca count
+    by_cases ha : 2 ≤ (singles s a).card
+    · by_cases hb : 1 ≤ (singles s b).card <;> omega
+    by_cases hb : 2 ≤ (singles s b).card
+    · by_cases hc : 1 ≤ (singles s c).card <;> omega
+    omega
+  obtain ⟨A,B,C⟩ := caps t pack
+  have ab' := count_budget q 17
+    (a := a) (b := b) (t := t) (fun i => (A i).1 large) pack
+  have bc' := count_budget q 17
+    (a := b) (b := c) (c := a) (t := t) (fun i => (B i).1 large) (by
+      intro x hx
+      obtain ⟨xs,xa,xb,xc⟩ := pack x hx
+      exact ⟨xs,xb,xc,xa⟩)
+  have ca' := count_budget q 17
+    (a := c) (b := a) (c := b) (t := t) (fun i => (C i).1 large) (by
+      intro x hx
+      obtain ⟨xs,xa,xb,xc⟩ := pack x hx
+      exact ⟨xs,xc,xa,xb⟩)
+  have big : 45 ≤ t.card := by
+    by_contra small
+    have cases : t.card = 42 ∨ t.card = 43 ∨ t.card = 44 := by omega
+    rcases cases with e|e|e
+    · rw [e] at ab' bc' ca' count
+      omega
+    · rw [e] at ab' bc' ca' count
+      by_cases ha : 1 ≤ (singles s a).card <;> omega
+    · rw [e] at ab' bc' ca' count
+      omega
+  have loc (i : X) :
+      (∑ x ∈ t.filter (fun x => a x = i), (fiber t b x).card) +
+      (∑ x ∈ t.filter (fun x => a x = i), (fiber t c x).card) ≤
+      (∑ _x ∈ t.filter (fun x => a x = i), 3) + 27 := by
+    simpa only [sum_const,scaleNat,Nat.mul_comm _ 3] using (A i).2 big
+  have H := sum_le_sum (s := univ) (fun i _ => loc i)
+  rw [sum_add_distrib,sum_add_distrib,sum_fiberwise t a,sum_fiberwise t a,
+    sum_fiberwise t a] at H
+  simp only [sum_const,scaleNat,card_univ,q] at H
+  have low (g : W → X) : 9*t.card ≤ (∑ x ∈ t, (fiber t g x).card) + 200 := by
+    have F := energy t g 4
+    have M := card_le_univ (t.image g)
+    rw [q] at M
+    omega
+  have := low b
+  have := low c
+  omega
+
+#print axioms ten_bound_44_of_local
+
+private def digit (n : ℕ) (i : Fin 44) : Fin 10 :=
+  ⟨n / 10^i.val % 10, Nat.mod_lt _ (by decide)⟩
+
+private def wordA := digit 99999888877776666555544443333222221111100000
+private def wordB := digit 65210853286427531764195309640987439876543210
+private def wordC := digit 43987407630754296329541863185210659876543210
+
+private def occupied (b c : Fin 10) : Prop :=
+  (668828719026112805962154084577 / 2^(10*b.val+c.val)) % 2 = 1
+
+set_option maxHeartbeats 4000000 in
+private theorem check44 : ∀ i j : Fin 44,
+    (wordB i = wordB j → wordC i = wordC j → i = j) ∧
+    (wordA i = wordA j → occupied (wordB j) (wordC i) → i = j) ∧
+    occupied (wordB i) (wordC i) := by
+  unfold occupied
+  decide +kernel
+
+theorem ten_lower_44 :
+    ∃ a b c : Fin 44 → Fin 10, Separates univ a b c ∧ Faithful univ a b c := by
+  let a := wordA
+  let b := wordB
+  let c := wordC
+  have triangle (x y z : Fin 44) (xy : a x = a y) (yz : b y = b z)
       (zx : c z = c x) : x = y ∧ y = z := by
-    have h₁ := congrArg Fin.val xy
-    have h₂ := congrArg Fin.val yz
-    have h₃ := congrArg Fin.val zx
-    simp only [a,b,c] at h₁ h₂ h₃
-    obtain ⟨ex,ez⟩ := ap y.2 z.2 x.2 (by omega)
-    rw [ex,ez] at h₂
-    exact ⟨Prod.ext xy ex.symm,Prod.ext (Fin.ext (by omega)) (ex.trans ez.symm)⟩
-  refine ⟨univ,a,b,c,by simp [Fintype.card_prod],?_,?_⟩
+    have occ : occupied (b y) (c x) := by
+      rw [yz,← zx]
+      exact (check44 z z).2.2
+    have e := (check44 x y).2.1 xy occ
+    subst y
+    exact ⟨rfl,(check44 x z).1 yz zx.symm⟩
+  refine ⟨a,b,c,?_,?_⟩
   · intro x _ y _ z _ h₁ h₂ h₃
-    have link (p q : Fin 10 × Fin 4) (ne : p ≠ q) :
+    have link (p q : Fin 44) (ne : p ≠ q) :
         (a p = a q → b p ≠ b q ∧ c p ≠ c q) ∧ (b p = b q → c p ≠ c q) :=
       ⟨fun A => ⟨fun B => ne (triangle p q p A B.symm rfl).1,
         fun C => ne (triangle p q q A rfl C.symm).1⟩,
@@ -642,5 +769,5 @@ theorem ten_lower_40 :
   · intro x _ y _ h₁ h₂ _
     exact (triangle x y x h₁ h₂.symm rfl).1
 
-#print axioms ten_lower_40
+#print axioms ten_lower_44
 end Trifference.ThreeBlock

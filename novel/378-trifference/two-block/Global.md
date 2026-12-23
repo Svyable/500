@@ -5,7 +5,7 @@ words have three different symbols in some coordinate. Put
 $N=|A|+|B|+|C|$ and $K=\max(9,\lfloor(N+3)/2\rfloor)$.
 
 **Theorem.** $9|S|\le NK$. If each alphabet has size ten, then
-$|S|\le46$ by the second count below.
+$|S|\le46$ in Lean. The final section gives a computer-assisted proof of 44.
 
 ## Proof
 
@@ -113,13 +113,108 @@ Each full row sees 18 other words and each short row sees 15. The same
 holds for columns. Thus the final degree inequalities allow 46. This
 example only tests the degree count. It does not certify a coloring.
 
-### A family of 40
+## The exact value with a finite computation
 
-The companion theorem `ten_lower_40` takes all triples
-$(x,x+i,x+2i)$ modulo ten for $i\in\{0,1,3,4\}$.
-If the first coordinates agree for words X and Y, the second for Y and Z,
-and the third for Z and X, then $i_Y+i_Z=2i_X$ modulo ten.
-Both sides lie between zero and eight. The four steps have no nonconstant
-three-term progression, so the words coincide. This also rules out any
-pair agreeing twice by repeating a word. Thus every triple of distinct
-words separates in some coordinate. The certified interval is **40 to 46**.
+**The maximum is 44 by the computer-assisted argument below.** The unconditional
+Lean bounds are 44 and 46. The upper bound 44 uses an external Python
+enumeration and the mathematical transfer to `LocalCaps`. The Lean theorem
+`ten_bound_44_of_local` takes this transfer as a hypothesis.
+
+### Construction
+
+The entries are column-color pairs, one line per row. The first two rows
+are disjoint diagonal halves. All remaining pairs cross between halves.
+
+| Row | Pairs |
+|---|---|
+| 0 | (0,0), (1,1), (2,2), (3,3), (4,4) |
+| 1 | (5,5), (6,6), (7,7), (8,8), (9,9) |
+| 2 | (3,5), (4,6), (7,0), (8,1), (9,2) |
+| 3 | (0,5), (4,8), (6,1), (9,3) |
+| 4 | (0,6), (3,8), (5,1), (9,4) |
+| 5 | (1,5), (4,9), (6,2), (7,3) |
+| 6 | (1,6), (3,9), (5,2), (7,4) |
+| 7 | (2,5), (4,7), (6,0), (8,3) |
+| 8 | (2,6), (3,7), (5,0), (8,4) |
+| 9 | (0,7), (1,8), (2,9), (5,3), (6,4) |
+
+`ten_lower_44` reads the three coordinate strings from right to left.
+The pair (b,c) occupies bit 10b+c of the mask. The kernel checks that
+column-color pairs are unique and that for distinct words in the same
+row neither cross pair is occupied. This excludes both repeated pairs
+and an unseparated triangle.
+
+### The missing colors pay for the outside words
+
+Fix a row of degree d among the m survivors. Partition the other words
+by whether they use one of its columns or one of its colors. None uses
+both, by the decoder. Let U use its columns, V use its colors, and W
+use neither. Thus $m=d+|U|+|V|+|W|$.
+
+Draw U as a binary matrix with d rows (pivot columns) and 10−d columns
+(outside colors). A cell holds at most one word. Tag it by the original
+row of the word. The cells with any one tag form an **induced matching**.
+They have distinct endpoints, and either occupied cross cell would make
+an unseparated triple with the tagged words.
+
+For each of the nine possible tags, mark every matrix row touched by its
+matching. A W word with this tag can use only a color absent from **all**
+these marked rows. Otherwise this W word, the tagged word in a marked
+row and the word supplying that color there would fail separation.
+Within the tag, W colors are distinct. Thus the number of matrix columns
+disjoint from the marked rows bounds the W contribution of that tag.
+An unused tag gets the full 10−d allowance.
+
+### Six finite checks
+
+Run `python3 check44.py`. Sort the column masks, then identify matrices
+under permutations of their d indices. For each remaining matrix pick
+the first uncovered cell. Try every induced matching containing it and
+consisting of uncovered cells. Test cross cells against the **original**
+matrix. Subtract the matching and one tag, and maximize the sum of
+allowances. Induction on the remaining cells proves coverage because the
+first cell belongs to exactly one matching in any partition.
+
+| d | Cells | Shapes | Maximum allowance for W |
+|---|---|---|---|
+| 2 | 15 | 1 | Infeasible |
+| 3 | 16 | 18 | Infeasible |
+| 4 | 17 | 100 | Infeasible |
+| 5 | 18 | 130 | 0 |
+| 5 | 17 | 234 | 5 |
+| 4 | 16 | 180 | 8 |
+
+Infeasibility persists for more cells since deletion preserves a partition
+into induced matchings. It is symmetric under transpose. Only apply the
+allowance bounds in the displayed orientation. Exchange columns and colors
+of the original family to repeat the argument for V.
+
+### From the table to the Lean hypothesis
+
+* If $m\ge42$, then $|U|,|V|\le17$. Indeed the Lean neighborhood bound
+  gives 18. Only d=5 permits 18 by infeasibility and rectangle area, and
+  then W is empty, giving at most 41 words.
+* If $m\ge45$, then both are at most 16. Only d=5 can reach 17 and
+  $5+17+17+5=44$. We also have $|U|+|V|\le d+27$.
+  For $d\ge5$ this follows from 32. For d=4, two 16s would give
+  at most $4+16+16+8=44$. For d=3 each is at most 15, for d=2 at
+  most 14, and for smaller d the rectangle area suffices.
+
+These are precisely the bounds needed for `LocalCaps`, since its L and R
+are $d+|U|$ and $d+|V|$. They apply after every rotation.
+
+### The final count
+
+Suppose there are at least 45 words. Write A, B, C for the private
+symbol counts in the three blocks. Then $m+A+B+C\ge45$.
+From the neighborhood bound k we have the three rotations of
+$8m+kA+20B\le200+10k$. With k=18 their sum gives $m\ge41$.
+At 41 every pair of private counts sums to at most two, impossible
+since their total is at least four. Now take k=17. At 42 every pair
+sums to at most two and a pair of ones already costs 37, exceeding 34.
+At 43 every pair sums to at most one. At 44 a single private symbol
+costs 20 in one rotation, exceeding 18. Thus $m\ge45$.
+
+Finally sum $|U|+|V|\le d+27$ over the ten pivots and count the two
+types of ordered pairs by the other two coordinates. This gives
+$16m-400\le m+270$, contradicting $m\ge45$.
