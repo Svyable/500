@@ -98,3 +98,27 @@ than 51480 ordered exchange pairs suffices to prove the sharp upper
 bound 591261 (**rank_eight**). The remaining case has many exchange
 pairs for every choice of centres. None of these estimates proves
 that this case is impossible.
+
+## Packing the blocked faces
+
+There is a stronger threshold. Write k = r−1 ≥ 2. Call a k-set a
+candidate remainder if all its (k−1)-subsets are blocked, and let R
+count these candidates. A disjoint outside pair leaves such a remainder.
+For each remainder its first edge determines its second. Consequently
+
+    P ≤ C(2r,r) R = 2 C R.
+
+Here C(2r,r) denotes the binomial coefficient and the unadorned C
+is binom(2r−1,r). Now two distinct faces of one candidate recover it
+by taking their union. Counting ordered pairs of faces gives
+
+    R k(k−1) ≤ B(B−1).
+
+If |F| ≥ S+t for t ≥ 1, the earlier bound implies B+t ≤ 2R.
+Combining gives B ≥ binom(k,2)+2. Thus **quadratic_obstruction** forces
+
+    P ≥ binom(2r−1,r) (binom(r−1,2) + 2 + t).
+
+At rank eight **rank_eight_packing** raises the sufficient threshold
+from 51480 to 154440. The conclusion holds if even one centre pair
+has fewer than 154440 ordered exchange pairs.

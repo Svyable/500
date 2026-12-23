@@ -13,11 +13,11 @@ build=$(mktemp -d)
 trap 'rm -rf "$build"' EXIT
 export LEAN_PATH="$build:$LEAN_PATH"
 lean -j2 -DwarningAsError=true -o "$build/Spares.olean" Spares.lean | tee "$build/log"
-for name in pair_pressure obstruction rank_eight recovery blocked_lower small_cover excess two_spares intersecting_bound sharp; do
+for name in quadratic_obstruction rank_eight_packing pair_capacity packing pair_pressure obstruction rank_eight recovery blocked_lower small_cover excess two_spares intersecting_bound sharp; do
   grep -Fxq "'TwoSpares.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$build/log"
 done
 checker="$(lean --print-prefix)/bin/leanchecker"
 export PATH="$(dirname "$checker"):$PATH"
 cp lean-toolchain "$build/"
 (cd "$build" && "$checker" -v Spares)
-echo 'Ten axiom reports and module replay passed.'
+echo 'Fourteen axiom reports and module replay passed.'

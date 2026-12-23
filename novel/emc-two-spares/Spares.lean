@@ -737,9 +737,157 @@ theorem rank_eight (hn : V.card = 23) (hp : p ∉ V) (hq : q ∉ V) (ne : p ≠ 
   exact Nat.not_le_of_lt few (obstruction V p q F (k := 7) (t := 1)
     (by decide) hn hp hq ne uniform free (by decide) big)
 
+
+/-- Candidate remainders of a disjoint pair. Every codimension-one face
+is blocked, even if the remainder itself is never realised. -/
+noncomputable def remainders (k : ℕ) :=
+  (layer ↥V k).filter fun Z => Z.powersetCard (k-1) ⊆ blocked V F k
+
+theorem pair_capacity {k : ℕ} (hn : V.card = 3*k+2) :
+    ordered (outside V F k) (k+1) ≤
+      (remainders V F k).card * (2*k+2).choose (k+1) := by
+  classical
+  let E := outside V F k
+  let L := layer ↥V (k+1)
+  let Q := fun e => (partners (k+1) e).filter (Exchange E e)
+  let rest := fun (e f : Finset ↥V) => univ \ (e ∪ f)
+  have recover (e f : Finset ↥V) (d : Disjoint e f) :
+      univ \ (rest e f ∪ e) = f := by
+    ext z
+    have a : z ∈ f → z ∉ e := fun h => disjoint_left.mp d.symm h
+    simp [rest]
+    tauto
+  have cap : (L.sigma Q).card ≤
+      ((remainders V F k).sigma (fun Z => partners (k+1) Z)).card := by
+    apply card_le_card_of_injOn (fun u => ⟨rest u.1 u.2,u.1⟩)
+    · rintro ⟨e,f⟩ h
+      obtain ⟨a,b⟩ := mem_sigma.mp h
+      obtain ⟨m,he,hf,d,_⟩ := mem_filter.mp b
+      have ce := (mem_powersetCard.mp a).2
+      have cf := (mem_powersetCard.mp m).2
+      refine mem_sigma.mpr ⟨mem_filter.mpr ⟨mem_powersetCard.mpr ⟨subset_univ _,?_⟩,?_⟩,
+        mem_powersetCard.mpr ⟨?_,ce⟩⟩
+      · change (rest e f).card = k
+        unfold rest
+        rw [card_sdiff_of_subset (subset_univ _),card_univ,Fintype.card_coe,hn,
+          card_union_of_disjoint d,ce,cf]
+        omega
+      · intro T ht
+        obtain ⟨s,c⟩ := mem_powersetCard.mp ht
+        exact mem_filter.mpr ⟨mem_powersetCard.mpr ⟨subset_univ _,c⟩,e,he,f,hf,d,
+          disjoint_left.mpr (fun _ x y => (mem_sdiff.mp (s y)).2 (mem_union_left _ x)),
+          disjoint_left.mpr (fun _ x y => (mem_sdiff.mp (s y)).2 (mem_union_right _ x))⟩
+      · exact fun _ a => mem_sdiff.mpr ⟨mem_univ _,fun b =>
+          (mem_sdiff.mp b).2 (mem_union_left _ a)⟩
+    · rintro ⟨a,b⟩ hab ⟨c,d⟩ hcd eq
+      have h₁ : rest a b = rest c d := congrArg Sigma.fst eq
+      have h₂ : a = c := congrArg (fun u => u.2) eq
+      have ab := (mem_filter.mp (mem_sigma.mp hab).2).2.2.2.1
+      have cd := (mem_filter.mp (mem_sigma.mp hcd).2).2.2.2.1
+      have h₃ : b = d := by rw [← recover a b ab, ← recover c d cd,h₁,h₂]
+      rw [h₂,h₃]
+  rw [card_sigma,card_sigma] at cap
+  have num (Z) (hz : Z ∈ remainders V F k) :
+      (partners (k+1) Z).card = (2*k+2).choose (k+1) := by
+    rw [partners,card_powersetCard,card_sdiff_of_subset (subset_univ _),
+      card_univ,Fintype.card_coe,hn,(mem_powersetCard.mp (mem_filter.mp hz).1).2,
+      show 3*k+2-k = 2*k+2 by omega]
+  rw [sum_congr rfl num,sum_const,nsmul_eq_mul,Nat.cast_id] at cap
+  simpa [ordered,degree,joint,sum_boole,L,Q,E] using cap
+
+theorem packing {k : ℕ} (hk : 0 < k) :
+    (remainders V F k).card * (k*k-k) ≤
+      (blocked V F k).card * (blocked V F k).card - (blocked V F k).card := by
+  let faces := fun (Z : Finset ↥V) => (Z.powersetCard (k-1)).offDiag
+  have recover (Z : Finset ↥V) (c : Z.card = k) (p) (h : p ∈ faces Z) :
+      p.1 ∪ p.2 = Z := by
+    obtain ⟨a,b,n⟩ := mem_offDiag.mp h
+    obtain ⟨x,i⟩ := mem_powersetCard.mp a
+    obtain ⟨y,j⟩ := mem_powersetCard.mp b
+    have lt : p.1 ⊂ p.1 ∪ p.2 := by
+      refine ⟨subset_union_left,fun sub => n ?_⟩
+      exact (eq_of_subset_of_card_le (subset_union_right.trans sub) (by omega)).symm
+    have := card_lt_card lt
+    exact eq_of_subset_of_card_le (union_subset x y) (by omega)
+  have sub : (remainders V F k).biUnion faces ⊆ (blocked V F k).offDiag := by
+    intro p hp
+    obtain ⟨Z,hz,h⟩ := mem_biUnion.mp hp
+    have s := (mem_filter.mp hz).2
+    obtain ⟨a,b,n⟩ := mem_offDiag.mp h
+    exact mem_offDiag.mpr ⟨s a,s b,n⟩
+  have dis : (↑(remainders V F k) : Set _).PairwiseDisjoint faces := by
+    intro X hx Y hy ne
+    exact disjoint_left.mpr fun p a b => ne
+      ((recover X (mem_powersetCard.mp (mem_filter.mp hx).1).2 p a).symm.trans
+        (recover Y (mem_powersetCard.mp (mem_filter.mp hy).1).2 p b))
+  have num (Z) (hz : Z ∈ remainders V F k) : (faces Z).card = k*k-k := by
+    unfold faces
+    rw [offDiag_card,card_powersetCard,(mem_powersetCard.mp (mem_filter.mp hz).1).2,
+      Nat.choose_symm hk,Nat.choose_one_right]
+  have b := card_le_card sub
+  rw [card_biUnion dis,sum_congr rfl num,sum_const,nsmul_eq_mul,Nat.cast_id,offDiag_card] at b
+  exact b
+
+private theorem middle (k : ℕ) :
+    (2*k+2).choose (k+1) = 2 * (2*k+1).choose (k+1) := by
+  have eq : (2*k+1).choose (k+1) = (2*k+1).choose k := by
+    simpa [show 2*k+1-k = k+1 by omega] using Nat.choose_symm (n := 2*k+1) (k := k) (by omega)
+  rw [Nat.choose_succ_succ,eq,← two_mul]
+
+/-- Two distinct faces determine their common remainder. A violation
+therefore requires quadratically many blocked double-centre edges. -/
+theorem quadratic_obstruction {k t : ℕ} (hk : 2 ≤ k) (hn : V.card = 3*k+2)
+    (hp : p ∉ V) (hq : q ∉ V) (ne : p ≠ q)
+    (uniform : F ⊆ (insert p (insert q V)).powersetCard (k+1)) (free : NoThree F)
+    (ht : 0 < t) (big : 2 * V.card.choose k + V.card.choose (k-1) + t ≤ F.card) :
+    (k*k-k)/2 + 2 ≤ (blocked V F k).card ∧
+    (2*k+1).choose (k+1) * ((k*k-k)/2 + 2 + t) ≤ ordered (outside V F k) (k+1) := by
+  let B := (blocked V F k).card
+  let R := (remainders V F k).card
+  let C := (2*k+1).choose (k+1)
+  let S := 2 * V.card.choose k + V.card.choose (k-1)
+  have lb : C * (B+t) ≤ ordered (outside V F k) (k+1) := by
+    have aux : S + (B+t) ≤ F.card + B := by unfold S; omega
+    have m := (Nat.mul_le_mul_left C aux).trans (pair_pressure V p q F (by omega) hn hp hq ne uniform free)
+    rw [Nat.mul_add] at m
+    exact Nat.le_of_add_le_add_left m
+  have cap := pair_capacity V F hn
+  rw [middle] at cap
+  have upper : C * (B+t) ≤ C * (2*R) := by
+    apply (lb.trans cap).trans
+    unfold C R
+    exact le_of_eq (by ring)
+  have lt : B+t ≤ 2*R := Nat.le_of_mul_le_mul_left upper (Nat.choose_pos (by omega))
+  have pack : R * (k*k-k) ≤ B*B-B := packing V F (by omega)
+  have pos : 0 < k*k-k := by
+    have := Nat.mul_le_mul_right k hk
+    omega
+  have bound : (k*k-k)/2 + 2 ≤ B := by
+    by_contra h
+    have x := Nat.mul_le_mul_left B (show 2*B ≤ k*k-k+2 by omega)
+    rw [Nat.mul_add,← Nat.mul_assoc, Nat.mul_comm B 2, Nat.mul_assoc] at x
+    have y := Nat.mul_lt_mul_of_pos_right (show B < 2*R by omega) pos
+    rw [Nat.mul_assoc] at y
+    omega
+  exact ⟨bound,(Nat.mul_le_mul_left C (Nat.add_le_add_right bound t)).trans lb⟩
+
+theorem rank_eight_packing (hn : V.card = 23) (hp : p ∉ V) (hq : q ∉ V) (ne : p ≠ q)
+    (uniform : F ⊆ (insert p (insert q V)).powersetCard 8) (free : NoThree F)
+    (few : ordered (outside V F 7) 8 < 154440) : F.card ≤ 591261 := by
+  by_contra h
+  have big : 2 * V.card.choose 7 + V.card.choose (7-1) + 1 ≤ F.card := by
+    rw [hn]
+    change 591261 + 1 ≤ F.card
+    omega
+  exact Nat.not_le_of_lt few (quadratic_obstruction V p q F (k := 7) (t := 1)
+    (by decide) hn hp hq ne uniform free (by decide) big).2
 end Ground
 end TwoSpares
 
+#print axioms TwoSpares.quadratic_obstruction
+#print axioms TwoSpares.rank_eight_packing
+#print axioms TwoSpares.pair_capacity
+#print axioms TwoSpares.packing
 #print axioms TwoSpares.pair_pressure
 #print axioms TwoSpares.obstruction
 #print axioms TwoSpares.rank_eight
