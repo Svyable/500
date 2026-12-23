@@ -232,6 +232,8 @@ lake env lean -DwarningAsError=true GreenB3IntervalAssembly.lean
 lake env lean -DwarningAsError=true WhiteGammaAssembly.lean
 lake env lean -DwarningAsError=true WhiteGammaLedger.lean
 lake env lean -DwarningAsError=true WhiteGammaCap.lean
+lake env lean -DwarningAsError=true WhiteMu2FirstStep.lean
+python3 -O check_white_mu2.py
 python3 -O check_white_cap.py
 python3 -O check_white_ledger.py
 python3 -O check_white_gamma.py
@@ -249,3 +251,30 @@ proving Green's `p` cannot reach White's `γ ≥ 0.149272132` (cap gap
 `0.005872132`; `γ = 0.15` falsified for Green). White's certificate
 (White 2024, via `inf ‖f*f‖₂²`) remains the wall. Checker:
 `python3 -O check_white_cap.py`.
+
+## White `inf ‖f*f‖₂²` first step (`WhiteMu2FirstStep.lean`)
+
+Label: **THEOREM** (variational setup + floor + constant upper bound) +
+**FALSIFIER** (naive mass/support route) + **EXACT WALL** (White's
+lower bound).  White 2024 (Canad. Math. Bull. 67, published, not
+ours): `μ₂² = inf ‖f*f‖₂² ∈ [0.574636066, 0.574642912]` over
+`f : [-1/2,1/2] → ℝ≥0`, `∫f = 1`.  For the bounded-measurable
+subclass (integrable, nonnegative, supported in `[-1/2,1/2]`,
+bounded, mass 1; equality with White's infimum by approximation is
+part of the wall, not proved):
+
+| Theorem | Statement |
+|---|---|
+| `autoconv_nonneg/eq_zero_of_notMem/one_eq_zero` | `f*f ≥ 0`, supported in `[-1,1]`, `(f*f)(1)=0` |
+| `integral_autoconv`, `setIntegral_autoconv` | mass of `f*f` is `1` |
+| `half_le_energy` | `E(f) = ∫_{[-1,1]} (f*f)² ≥ 1/2` (Cauchy–Schwarz) |
+| `admissible_constF`, `autoconv_constF`, `energy_constF` | constant `f₀` admissible, tent `1-\|t\|`, `E(f₀)=2/3` |
+| `mu2sqBounded_mem` | bounded-class infimum in `[1/2, 2/3]` |
+| `cs_floor_below_green_white` | `1/2 < 4/7 < 0.574636066 < 2/3`, gap `1/14`: mass+support alone reaches neither Green nor White |
+
+Checker: `python3 -O check_white_mu2.py` (exact rationals; quadratic
+`f(x)=7/12+5x²` has `E=14975/24948≈0.600249<2/3`, falsifying
+constant-optimality — computational, Lean formalization is the next
+flip; cap `a=-6` and boundary `a=12` controls).  No White/Green
+constant claimed; wall is `E(f) ≥ 0.574636066` for all admissible
+`f` (White's Fourier convex program) plus infimum identification.
