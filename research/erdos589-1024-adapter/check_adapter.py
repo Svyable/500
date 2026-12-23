@@ -102,3 +102,33 @@ budget = comb(4, 4) * (4+1-4)
 if cost != budget:
     raise RuntimeError("sample boundary case no longer tests equality")
 print("PASS equality counterexample to non-strict sampling criterion")
+
+# Independently enumerate collinear four-sets in a grid of side 4
+# in three dimensions. Encode with every choice of anchor and partner.
+from itertools import product
+from math import gcd
+
+cube = list(product(range(4), repeat=3))
+count4 = 0
+for four in combinations(cube, 4):
+    a, b, c, d = four
+    delta = tuple(y-x for x,y in zip(a,b))
+    j = next(i for i,v in enumerate(delta) if v)
+    if any((w[i]-a[i])*delta[j] != (w[j]-a[j])*delta[i]
+           for w in (c,d) for i in range(3)):
+        continue
+    count4 += 1
+    for a, b in product(four, repeat=2):
+        if a == b:
+            continue
+        diff = tuple(y-x for x,y in zip(a,b))
+        u = tuple(z//gcd(*diff) for z in diff)
+        j = max(range(3), key=lambda i: abs(u[i]))
+        s = 1 << (abs(u[j]).bit_length()-1)
+        for w in four:
+            r = (w[j]-a[j])//u[j]
+            if abs(r) > 4//s or tuple(x+r*y for x,y in zip(a,u)) != w:
+                raise RuntimeError("direction code loses a point")
+if count4 != 76:
+    raise RuntimeError("wrong three-dimensional cube count")
+print("PASS 76 collinear four-sets, all anchors and ordered partners")
