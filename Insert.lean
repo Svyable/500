@@ -24,7 +24,7 @@ theorem splice {j t k : ℕ} (e : Idx j → Idx k) (f : Idx t → Idx k)
     (x : Idx j → ℤ) (y : Idx t → ℤ) (hx : ∀ i, 0 ≤ x i) (hy : ∀ l, 0 ≤ y l)
     (sep : ∀ i l, y l < x i) (S T : ℤ) (cx : Cap x S) (cy : Cap y T)
     (suffix : ∀ u, Chain (up x) u → (∀ i ∈ u, ∀ l, f l < e i) → (∑ i ∈ u, x i) + T ≤ S)
-    (prefix : ∀ u, Chain (down x) u → (∀ i ∈ u, ∀ l, e i < f l) → (∑ i ∈ u, x i) + T ≤ S)
+    (early : ∀ u, Chain (down x) u → (∀ i ∈ u, ∀ l, e i < f l) → (∑ i ∈ u, x i) + T ≤ S)
     (block : ∀ i l a, f l < e i → f a < e i) :
     S ∈ budgets k ((∑ i, x i)+(∑ l, y l)) := by
   let z := fun a => (∑ i, if e i = a then x i else 0) + (∑ l, if f l = a then y l else 0)
@@ -58,7 +58,7 @@ theorem splice {j t k : ℕ} (e : Idx j → Idx k) (f : Idx t → Idx k)
     rcases h (e i) (mem_filter.mp hi).2 (f l) hfl (dis i l) with h'|h'
     · exact False.elim ((not_le_of_gt (sep i l)) (by rw [← ze i,← zf l]; exact h'.2))
     · exact h'.1
-  · apply prefix _ (px.2 h)
+  · apply early _ (px.2 h)
     intro i hi a
     have hlt : e i < f l := by
       rcases h (e i) (mem_filter.mp hi).2 (f l) hfl (dis i l) with h'|h'
@@ -77,7 +77,7 @@ theorem stair_game {j : ℕ} {D : ℤ} (hd : (j:ℤ) ≤ D) :
   have ne (i l : Idx j) (h : i < l) : cell i ≠ cell l := finProdFinEquiv.symm.injective.ne h.ne
   refine ⟨fun i => by unfold stair; omega,?_,?_⟩
   · rw [e]
-    simpa using (Equiv.sum_comp finProdFinEquiv.symm (value D 0 0 : Cell j → ℤ)).trans
+    simpa [cell] using (Equiv.sum_comp finProdFinEquiv.symm (value D 0 0 : Cell j → ℤ)).trans
       (mass_value D (Nat.zero_le j) (by decide : 0 ≤ 0*0))
   intro u hu
   rcases hu with h|h
@@ -117,9 +117,14 @@ theorem inserted {j t k h : ℕ} (space : j*j+t*t ≤ k*k) (hh : h ≤ j)
   let f : Idx t → Idx k := fun l => ⟨j*h+l.val,by omega⟩
   have he : StrictMono e := by
     intro i l hil
+    have hilv : i.val < l.val := hil
     simp only [e,Fin.lt_def]
     split_ifs <;> omega
-  have hf : StrictMono f := by intro i l hil; simp only [f,Fin.lt_def]; omega
+  have hf : StrictMono f := by
+    intro i l hil
+    have hilv : i.val < l.val := hil
+    simp only [f,Fin.lt_def]
+    omega
   have edge (i : Idx j) : i.val < j*h ↔ (cell i).1.val < h := by
     have hx : i.val = (cell i).2.val + j*(cell i).1.val := by
       rw [← finProdFinEquiv_apply_val]; exact congrArg Fin.val (finProdFinEquiv.apply_symm_apply i).symm
