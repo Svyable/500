@@ -88,15 +88,30 @@ assumes `4 ∣ v`.
 
 Checker: `python3 -O check_fourier_core.py`.
 
+## Green Parseval + Lemma 8 (`GreenParsevalLemma8.lean`)
+
+Label: **THEOREM (classical Fourier identities + Lemma 8)** +
+remaining assembly wall. Definitions match `GreenFourierCore.fhat`.
+Theorem 12 is not claimed.
+
+| Theorem | Statement |
+|---|---|
+| `ortho_root_unity` | exact root-of-unity sum matching `fhat` |
+| `parseval_fhat` | `Σ_r \|f̂(r)\|² = M Σ_x \|f(x)\|²` |
+| `fhat_conv`, `parseval_fourth_moment` | `f̂(f⋆g)=f̂(f)f̂(g)` and `Σ \|f̂\|⁴ = M Σ \|(f⋆f)(z)\|²` |
+| `circular_energy_eq_energyCount` | no wraparound for `A ⊆ {1,…,N}` in `ZMod (2N+v)`, `v>0` |
+| `lemma8_discretization` | `\|Ĥ\| ≤ \|Ĝ\| ≤ (N+v)\|p̃(π\|r\|)\| + C\|r\|`, with `4∣v` and Lipschitz/bound hypotheses on `p` |
+| `parseval_M2`, `parseval_zero`, `wraparound_fails_of_M_le_two_mul_N` | negative controls |
+
 ## Exact wall
 
 `GreenAssemblyInput c` (= `GreenWhiteInput c`) from `μ₂² ≥ c`:
-Lemma 8 (discretisation (16)–(18) + Lemma 7 applied to
-`p(x)e^{πirx}`), Parseval (19) on `ZMod (2N+v)`, smoothing assembly
-(19)–(24), then parameter assembly consuming Lemma 16 and
-`γ(p) > 1/7` (`c = 4/7`; White `c = 0.574636066`). Lemmas 7/9/10
-cores, tail and Hölder step are proved (`GreenFourierCore.lean`);
-Theorem 12 remains a stated hypothesis, not proved. Draft #103 square-energy route: uniform
+smoothing assembly (19)–(24) from Parseval + Lemma 8 + Lemma 9/10
+into Theorem 6/12, then parameter assembly consuming Lemma 16 and
+`γ(p) > 1/7` (`c = 4/7`; White `c = 0.574636066`). Parseval, the
+4th-moment identity, no-wraparound energy, and Lemma 8 are proved
+(`GreenParsevalLemma8.lean`). Theorem 12 remains a stated hypothesis,
+not proved. Draft #103 square-energy route: uniform
 bound open, wall `γ < 16/25` counting lemma or `S > 1` falsifier.
 Clone inherits plan, never status.
 
@@ -110,6 +125,7 @@ lake env lean -DwarningAsError=true CountingAPI.lean
 lake env lean -DwarningAsError=true GreenLemma16.lean
 lake env lean -DwarningAsError=true GreenGamma.lean
 lake env lean -DwarningAsError=true GreenFourierCore.lean
+lake env lean -DwarningAsError=true GreenParsevalLemma8.lean
 python3 -O check_fourier_core.py
 python3 -O check_gamma.py
 python3 -O check_green_lemma16.py
