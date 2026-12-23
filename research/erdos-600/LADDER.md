@@ -1,43 +1,97 @@
-# Clones and the quarter-density boundary
+# The quarter-density book problem
 
-All targets use Svyable/500, branch research/erdos80-clone-ladder, research/erdos-600/Ladder.lean.
-The module imports Gap from #316 (base 0f5c2cae2dee44e6490b7a1566d7611542f72c2c).
-The source chain is Gap → Tensor → Count → Clone → Packing → Std, Lean 4.19.0.
-Read A as twice the maximum edge count and r as one plus the book budget.
-LeastLevel p q n r includes feasibility, so every difference below compares feasible orders.
-Use positive p,q throughout. The propositions in Targets state questions only.
+Work in Svyable/500, research/erdos80-grid-stability, on top of #316 at
+835fd2593adf245e77433418152cfbf046a4c11f. Grid imports Ladder, then Gap,
+Tensor, Count, Clone, Packing and Std on Lean 4.19.0. All counts A are oriented.
+LeastLevel 1 4 n r means that r−1 is the minimum book size at density 1/4.
+Every edge must belong to at least one triangle.
 
-## Start with the quarter
+## Main statements
 
-For every n ≥ 57, the minimum book at density 1/4 lies between n/6 and n/6 + √n.
-The theorem quarter_limit states the integer version. Whenever n ≥ max(57,36d²)
-it produces the least level r with 0 ≤ 6(r−1)−n and d(6(r−1)−n) ≤ n.
-Taking arbitrarily large d proves convergence. The arithmetic uses oriented counts.
+For all n ≥ 3, write B = ⌈n/6⌉. Then B ≤ f(n) ≤ B+1.
+This is sharp even for arbitrarily large n. The statements below are for the
+triangle-covered problem. The ordinary book problem allows uncovered edges.
 
-**Upper bound.** Take two triangles, match their vertices, and put a separate
-third vertex on each matching edge. Every template edge has a unique page.
-Replace the top three vertices by independent sets of size a and the bottom
-three by sets of size b. Use connector sizes h+1, 1, 1. Join classes completely
-along template edges. The page count of each edge is the size of its third class.
-For n=6t+3+h with 0≤h≤5 set a=t+s, b=t−s and choose the least s with s²≥3t+6.
-Then 0<b≤a, h+1≤a and s²≤6t. The edge count is
+| Residue mod 12 | Book size | Declaration |
+| --- | --- | --- |
+| 0,1,2,3,7,8,9,10 | B | grid_upper, grid_exact |
+| 6 | B+1 | sharp_six |
+| 4,5,11 | B or B+1 | grid_upper |
 
-    m = 3(a²+b²+ab)+(h+3)(a+b)
-    4m−n² = 12s²−4t(h+3)−(h+3)² ≥ 0.
+The reference lower bound is the classical book inequality. The equality
+argument, weighted construction and distance obstruction are proved here
+from the list model. No novelty or priority claim.
 
-**Lower bound.** This is the classical book bound in the triangle-covered case.
-For an edge e, let c count common neighbors and z count common nonneighbors.
-Then z−c=n−d(x)−d(y). Sum over edges and use the degree square inequality
-to get Σz≤Σc. For each triangle and each vertex, two adjacency bits agree.
-Thus the sum of z+c over its three edges is at least n. Summing over triangles,
+## Geometry of the upper bound
 
-    n Σc ≤ 3 Σ c(z+c) ≤ 3B Σ(z+c) ≤ 6B Σc.
+The twelve vertices of the template are a 3 by 4 array. Join two cells if
+they differ in both coordinates. Each cell sees six cells. Each edge sees
+two common cells in the remaining row. Replace a cell by an independent
+set and join adjacent sets completely.
 
-Here B is the book cap and Σc is positive. Lower.quarter_lower formalizes the count.
-The inference at the boundary uses triangle coverage. Balanced complete bipartite
-graphs show why that matters.
+For n from 3 to 14 the rows of Grid.base, indexed by n mod 12, give the
+starting multiplicities in row-major order. For every additional twelve
+vertices add one to every cell. If the current order is m, the increment
+in edges is 6m+36, exactly the increment of m²/4. The sum on each pair of
+common cells grows by two. A formerly empty endpoint can now become active,
+so the finite check bounds the page count even for pairs with an empty
+endpoint. Positivity is required for active edges only. At k>0 both common
+cells are occupied. These details are in Grid.valid, Grid.score_shift and
+Grid.grid. The finite reduction uses kernel evaluation.
 
-## Contracts and next lemmas by leverage
+The underlying twelve-vertex graph is known as the unique ER(12,6,2) graph.
+See [Glorioso, section 3.2](https://etd.auburn.edu/bitstream/handle/10415/6860/Glorioso%20Dissertation.pdf).
+The argument does not assume uniqueness of its larger blow-ups.
+
+## What equality forces
+
+For an oriented edge e write c(e) for its number of pages, z(e) for the
+number of vertices adjacent to neither endpoint, and T = Σ c(e).
+The proof of Lower.retained keeps a term discarded by the ordinary bound.
+
+    3 Σ c(e)(b−c(e)) ≤ (6b−n) T
+
+Indeed the number of agreeing pairs of bits among three adjacency bits
+is one or three. Sum this over all vertices and triangles to get
+nT ≤ 3Σ c(e)(z(e)+c(e)). The degree second moment gives Σ z(e) ≤ T.
+
+At equality n=6b all edges have c(e)=b because c(e)>0. The degree second
+moment forces d=3b everywhere and m=n²/4. Now z(e)=b for every edge.
+No vertex can see all three or none of any triangle. Otherwise the agreeing
+pair count would be strict. Consequently the six nonconstant patterns each
+occur b times around each triangle. Lower.classify states an equivalence
+with these local conditions on a loopless symmetric graph. It characterizes
+exact equality, without enumerating isomorphism types of minimizers for
+orders where the lower bound is strict.
+
+In a neighborhood the degree sum is 3b². By parity b is even. This gives
+the obstruction for n=12t+6, and the grid realizes the next integer.
+
+## Why edit stability fails
+
+The original quantified Targets.EditTarget is contradicted by edit_failure.
+Take x≥4, u=x² and n=24u. In the older prism construction use top and bottom
+sizes a=4u−1+4x and b=4u−1−4x, with connector sizes 4,1,1. These meet
+quarter density, with cap a. The optimum is 4u, so the normalized error
+tends to zero. Across one matched pair of cells every edge has one page.
+
+If the number of changed oriented edges were less than u², some vertex
+in the first cell would have fewer than u changes. The other cell has
+at least 2u vertices. At least u edges to that cell survive, each requiring
+at least u changes at its other endpoint to raise its book to 4u. This
+contradicts the total budget. Thus every exact minimizer differs by at least
+u²/2 = n²/1152 unordered edits. The comparison allows any graph on the
+same vertices and so includes every relabeling.
+
+## Reproduction
+
+Run bash check.sh. Both Python modes check the weighted examples and the
+earlier census. Lean then builds all modules with warnings as errors and
+audits dependencies before fresh kernel replay. Run python3 package.py,
+unpack EvenDensity.zip and repeat the check. The PR workflow performs
+both replays and compares the two archives byte for byte.
+
+## Earlier clone results and targets
 
 1. **Targets.Optimal k u.** pair_growth and heavy_edge imply half_cost.
    An edge has endpoint degree sum D≥4m/n. Cloning each endpoint k times
@@ -66,7 +120,7 @@ graphs show why that matters.
    No periodic realization follows from inequalities alone.
 5. **Targets.Vanish p q.** Below 1/4 the normalized limit zero follows from
    Fox–Loh for each fixed positive density. Monotonicity extends that limit
-   to sequences tending to zero at feasible orders. quarter_limit handles the
+   to sequences tending to zero at feasible orders. grid_upper supersedes quarter_limit at the
    endpoint. The logarithmic lower bound below the endpoint needs a different argument.
 6. **Targets.ExactRow n row.** small_exact proves book one at five feasible inputs.
    controls.py independently derives page counts via triangle incidence and
@@ -77,7 +131,7 @@ graphs show why that matters.
    Test whether strict drops recur infinitely often at that density.
 7. **Targets.EditTarget.** The degree deficit controls jumps. For quarter stability,
    retain the slack in the last displayed lower-bound chain and classify edges
-   with intermediate c. Passing to edit distance to an exact minimizer remains separate.
+   with intermediate c. The exact-minimizer edit target is refuted above.
 8. **Targets.GapPlan r and RatioPlan r, r≥2.** Plan only. Compare a heavy clone
    at order n−1 with a deletion loss at n using the same level r. A useful
    uniform estimate has to leave a growing surplus after deletion. For the

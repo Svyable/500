@@ -236,7 +236,7 @@ theorem grid (r : I) (k : Nat) :
     exact arcsFormula w labels
   rw [score_shift]
   have := (checks r).2.1
-  generalize 12 + r.val = t at *
+  generalize order r = t at *
   simp only [Nat.mul_add,Nat.add_mul,Nat.mul_assoc,Nat.mul_left_comm k 12,
     Nat.mul_left_comm k 6,Nat.mul_left_comm t 12,Nat.mul_comm t k]
   omega
@@ -255,7 +255,7 @@ theorem grid_upper (n : Nat) (hn : 3 ≤ n) :
   have en : 12*k+Grid.order i = n := by
     have hi : i.val = n%12 := rfl
     unfold Grid.order k
-    split <;> split <;> omega
+    split <;> omega
   obtain ⟨g,d⟩ := Grid.grid i k
   rw [en] at g d
   have a := (maximum_A _ _).2 _ g
