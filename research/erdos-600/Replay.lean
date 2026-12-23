@@ -3,11 +3,11 @@ open Lean
 def main : IO Unit := do
   initSearchPath (← findSysroot)
   let base ← importModules #[{module := `Std}] {}
-  let full ← importModules #[{module := `Ladder}] {}
+  let full ← importModules #[{module := `Grid}] {}
   let mut decls := ({} : Std.HashMap Name ConstantInfo)
   for (n,ci) in full.constants do
     if let some idx := full.getModuleIdxFor? n then
-      unless [`Packing, `Count, `Clone, `Tensor, `Gap, `Ladder].contains full.header.moduleNames[idx.toNat]! do continue
+      unless [`Packing, `Count, `Clone, `Tensor, `Gap, `Ladder, `Grid].contains full.header.moduleNames[idx.toNat]! do continue
       if ci.isUnsafe || ci.isPartial then continue
       if let .axiomInfo _ := ci then throw <| IO.userError s!"unexpected axiom {n}"
       decls := decls.insert n ci

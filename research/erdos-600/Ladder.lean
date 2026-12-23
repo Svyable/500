@@ -331,7 +331,7 @@ theorem size (n : Nat) : (elems n).length = n := (spec n).1
 private theorem point {n : Nat} (h : 0 < n) : Nonempty (U n) := by
   obtain ⟨x,_⟩ := List.exists_mem_of_ne_nil (elems n) (by intro e; have := size n; simp [e] at this; omega)
   exact ⟨x⟩
-private theorem cat (l t : List Nat) : (l++t).sum = l.sum + t.sum := by
+theorem cat (l t : List Nat) : (l++t).sum = l.sum + t.sum := by
   induction l with
   | nil => simp
   | cons a l ih => simp [ih,Nat.add_assoc]
