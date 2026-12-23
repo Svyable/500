@@ -41,6 +41,76 @@ Seek the short *mathematical explanation*, not artificially short source code. T
 
 **Example (#460):** a rejected centre can force proper reciprocal mass when only finitely many exceptional primes occur in a prefix. The upper jaw bounds rough mass using the prime factors of the shifted rough offsets. The next neck is a weighted lower or upper budget valid at the *same endpoint*, across all necessary scales. A recurring CRT block is not a pointwise lower bound. The result remains open until that uniform seam is proved.
 
+
+## Height-filtered ladder and helix
+
+Use this abstraction when many local arguments repeat at different scales.
+It is a proof-search vocabulary, not a general theorem that topology
+settles arithmetic.
+
+- **Incidence complex.** Specify the objects, witnesses, admissible incidences,
+  chronological or filtration parameter, an additive payment (mass, rank,
+  cost or deficit), and the exact realizability constraints. A *shadow* is an
+  explicit map to a smaller object; prove both the forward implication and
+  any required witness lift.
+- **Rails and rungs.** A rail is a common constraint that persists through
+  multiple levels. A rung is an actual simultaneous incidence, not a
+  diagrammatic connection. A *ladder* transports a certificate between
+  levels along these constraints. A *helix* is a repeated ladder move with a
+  changing scale or phase: specify the return map, how parameters transform,
+  and which original object remains fixed. Neither repeated phase nor a
+  periodic drawing supplies a new independent payment.
+- **Height ledger.** Carry a size or realization budget alongside the
+  incidence graph. For Erdős #460 a rail is a prime residue class:
+  \(a\equiv n\pmod q\). If distinct primes \(Q\) meet at a rung \(a<n\),
+  \(\prod_{q\in Q}q\mid n-a\), so the log-product costs at most
+  \(\log(n-a)\). If they meet again at a distinct rung \(b\), the product
+  divides \(|a-b|\), so the inter-rung distance is at least the product.
+  These are per-rung or per-pair constraints, not a license to bound a
+  product across unrelated rungs by \(n\). The unique selected owner of a
+  prime separates its earlier and later hits. CRT realizes many finite
+  shadows at very large endpoints; it does not provide a height-uniform
+  lift.
+- **Cycle compression.** In a finite bipartite fractional payment graph,
+  a positive support cycle can be removed without changing any row or
+  column sums: add and subtract the minimum of the four-or-more alternate
+  edge weights, alternating around the even cycle. At least one edge
+  disappears; none is created. Iterate to obtain a forest support, at most
+  \(v-c\) positive edges for \(v\) participating vertices and \(c\)
+  components. This classical observation compresses a *feasible* certificate.
+  It cannot create feasibility, nor can a forest on its own bound a
+  many-to-one integer charge. Test the complete-neighborhood weighted Hall
+  cut before optimizing or compressing a flow.
+- **One global payment per turn.** Define a ledger of unspent capacities
+  on actual objects, not copies of them in separate shadows. Either a
+  rung pays from an unspent capacity, or it transports a precise
+  residual to a different level. A valid recurrence
+  \(V_{j+1}\le V_j-c_j\), with \(V_j\ge0\) and a uniformly bounded initial
+  budget, contradicts \(\sum_j c_j=\infty\) on the *same* witness.
+  Prove disjointness, bounded reuse, or a potential-drop inequality for
+  the whole chain. A pairwise-disjoint successive pair is not pairwise
+  disjointness of all levels.
+- **Speed gate.** Cut repeated computations only when the quotient keeps
+  every crossing constraint. Estimate the size of the reduced certificate,
+  prove the transfer once, and reuse the exact compiled theorem. A
+  same-shadow/opposite-outcome witness kills the compression, not necessarily
+  the original target.
+
+**Live #460 example.** A wallet of primes owned strictly after a shell can
+be reflected into earlier hits; every surviving hit must have an actual
+earlier blocker outside the entire wallet. The finite direction
+\(\texttt{late_pool_reflection}\) in
+[erdos-460 at dc39e97](https://github.com/Svyable/erdos-460/blob/dc39e970df1a41300dc6b8b6885d188b03474a56/research/VirtualCentreGreedy.lean)
+was independently kernel-replayed. Written one- and two-label sieve bounds
+give a lower bound on reflected hits and a disjoint earlier label budget,
+but they do **not** prove a global drop in reciprocal owner cost.
+The essential helix test is whether the next shell reuses an earlier
+wallet or actually spends new capacity. The original (i) and (iii)
+remain open. For #650 Hall obstructions, packet matching or economic
+allocation certificates, reuse the graph and payment abstractions only
+after matching the exact domains and capacities; do not transfer #460's
+prime-height constraints to those objects.
+
 ## The impossible algorithm
 
 What could you compute if you had a counterexample? Try to build the algorithm and break the reduction at the same time. The model for this question is the [divisor Tate preprint, §§1.3 and 2.2](https://github.com/openai/math/blob/main/preprints/The-Tate-conjecture-for-divisors-in-positive-characteristic-December-19-2026/paper.pdf). Its exchange obstruction concerns a specific class of linear operators with a specified rank error. A new problem needs its own reduction.
