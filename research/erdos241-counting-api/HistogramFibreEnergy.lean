@@ -288,7 +288,7 @@ namespace B3Histogram
 Padding the two-term sum equality by an old mark is sufficient. -/
 theorem b3_pos_diff_inj {A : Finset ℤ} (hA : GreenB3.IsB3 A)
     {a b c d : ℤ} (ha : a∈A) (hb : b∈A) (hc : c∈A) (hd : d∈A)
-    (hab : a<b) (hcd : c<d) (he : b-a=d-c) : a=c ∧ b=d := by
+    (hab : a<b) (_hcd : c<d) (he : b-a=d-c) : a=c ∧ b=d := by
   have h := GreenB3.multiset_triple_eq_iff_perm.mp
     (hA b hb c hc a ha d hd a ha a ha (by omega))
   rcases h with h | h | h | h | h | h <;> omega
@@ -304,13 +304,17 @@ theorem positive_pair_count (B : Finset ℤ) :
   have hPQ : P.card=Q.card := by
     refine Finset.card_nbij' Prod.swap Prod.swap ?_ ?_ ?_ ?_
     · intro p hp
-      simp only [P,Finset.mem_filter,Finset.mem_product] at hp
-      simp only [Q,Finset.mem_filter,Finset.mem_product,Prod.fst_swap,Prod.snd_swap]
-      exact ⟨⟨hp.1.2,hp.1.1⟩,hp.2⟩
+      change p∈P at hp
+      change p.swap∈Q
+      obtain ⟨hm,hl⟩ := Finset.mem_filter.mp hp
+      obtain ⟨ha,hb⟩ := Finset.mem_product.mp hm
+      exact Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hb,ha⟩,hl⟩
     · intro p hp
-      simp only [Q,Finset.mem_filter,Finset.mem_product] at hp
-      simp only [P,Finset.mem_filter,Finset.mem_product,Prod.fst_swap,Prod.snd_swap]
-      exact ⟨⟨hp.1.2,hp.1.1⟩,hp.2⟩
+      change p∈Q at hp
+      change p.swap∈P
+      obtain ⟨hm,hl⟩ := Finset.mem_filter.mp hp
+      obtain ⟨ha,hb⟩ := Finset.mem_product.mp hm
+      exact Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hb,ha⟩,hl⟩
     · intro p _; cases p; rfl
     · intro p _; cases p; rfl
   have hD : D.card=B.card := by
@@ -369,12 +373,14 @@ theorem local_positive_pair_cap {A B : Finset ℤ} (hA : GreenB3.IsB3 A)
       obtain ⟨ha,hb⟩ := Finset.mem_product.mp hm
       have h1 := hwin _ ha
       have h2 := hwin _ hb
+      change (p.2-p.1-1).toNat ∈ Finset.range (4*u)
       exact Finset.mem_range.mpr (by omega)
     · intro p hp q hq he
       obtain ⟨hm,hl⟩ := Finset.mem_filter.mp hp
       obtain ⟨hn,hk⟩ := Finset.mem_filter.mp hq
       obtain ⟨ha,hb⟩ := Finset.mem_product.mp hm
       obtain ⟨hc,hd⟩ := Finset.mem_product.mp hn
+      change (p.2-p.1-1).toNat=(q.2-q.1-1).toNat at he
       have he' : p.2-p.1=q.2-q.1 := by omega
       have h := b3_pos_diff_inj hA (hB ha) (hB hb) (hB hc) (hB hd) hl hk he'
       exact Prod.ext h.1 h.2
