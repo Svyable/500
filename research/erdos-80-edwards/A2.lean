@@ -44,8 +44,11 @@ intermediate step alone; the dichotomy section at the end of this
 file kills `λ = bk + 2` and `λ ∈ {2bk+1, 2bk+2}` for `bk ≥ 4` via
 the local distribution of `λ` over one non-neighbourhood (the
 small cases `bk ∈ {4, 5}` need the `C`-cover inequality below),
-leaving `bk ≤ 3` and the row/column assembly.  Lean core only,
-same list encoding as `Equality.lean`.
+leaving `bk ≤ 3` and the row/column assembly; the near-twin
+section at the end of this file further excludes `λ = 2bk + 1`
+for `bk ≥ 2` (so `bk = 2`: `λ ∈ {3, 4, 6}`; `bk = 3`:
+`λ ∈ {4, 5, 6, 8}`).  Lean core only, same list encoding as
+`Equality.lean`.
 -/
 
 namespace Erdos80A2
@@ -3093,10 +3096,292 @@ theorem a2_lambda_dichotomy (sym : ∀ x y : V, G x y → G y x)
       rw [hs_eq_two] at hcrossLowN_ge
       omega
 
+/-! ## The near-twin value `λ = 2bk + 1` never occurs (`bk ≥ 2`)
+
+For a non-edge `vu` with `λ = pages v u = 2bk + 1` the partition
+sizes are `r = |A| = |B| = 1`, `k = |D| = bk + 1`.  Write
+`A = {a}`, `B = {b}`.  The common neighbours of `a` and `u` are
+exactly `N_C(a)` (size `bk`) plus `b` if `ab` is an edge, so
+`pages a u = bk + ind (G a b)`; the lower bound `bk + 1 ≤ pages a u`
+(`a2_nonedge_lambda_bounds`, `a` non-adjacent to `u`) forces the
+edge `ab`.  But then `pages a b ≥ 2bk - 1`: every `c ∈ N_C(a)` is
+adjacent to `b` too, because `deg_A(c) = deg_B(c)` and `A, B` are
+singletons (`bk` common neighbours in `C`), and `a, b` each have
+exactly `bk` neighbours in the `(bk + 1)`-set `D`, hence at least
+`bk - 1` common neighbours in `D`.  For `bk ≥ 2` this exceeds
+`pages a b = bk`, a contradiction.  In particular `λ = 5` does not
+occur at `bk = 2` and `λ = 7` does not occur at `bk = 3`.
+Residual wall: `bk = 1, λ ∈ {3, 4}`; `bk = 2, λ = 6`;
+`bk = 3, λ ∈ {5, 8}` (all excluded computationally, see README;
+not yet in Lean), plus row/column assembly and growth OPEN. -/
+
+/-- **`a = 2` near-twin exclusion (`bk ≥ 2`).**  For a non-edge
+`vu` in an Edwards-equality graph with `d = 2·bk + 2`,
+`n = 3·bk + 6` and `bk ≥ 2`, `pages v u ≠ 2·bk + 1`. -/
+theorem a2_lambda_ne_two_bk_add_one
+    (sym : ∀ x y : V, G x y → G y x)
+    (irrefl : ∀ x : V, ¬ G x x) (hnd : L.Nodup)
+    (hreg : ∀ x ∈ L, deg L G x = d)
+    (hpages : ∀ x ∈ L, ∀ y ∈ L, G x y → pages L G x y = bk)
+    (hhit : ∀ w ∈ L, ∀ x ∈ L, ∀ y ∈ L, ∀ z ∈ L,
+      G x y → G x z → G y z →
+      ¬ (G x w ∧ G y w ∧ G z w) ∧ ¬ (¬ G x w ∧ ¬ G y w ∧ ¬ G z w))
+    (hd : d = 2 * bk + 2) (hn : L.length = 3 * bk + 6) (hb : 2 ≤ bk)
+    (hv : v ∈ L) (hu : u ∈ L) (hne : v ≠ u) (huv : ¬ G v u) :
+    pages L G v u ≠ 2 * bk + 1 := by
+  intro hlam
+  have hbpos : 0 < bk := by omega
+  -- class sizes: r = 1, k = bk + 1
+  have hcountC : count L (inC G v u) = pages L G v u := rfl
+  have hAcount : count L (inA G v u) + pages L G v u = d := by
+    have h := countA_add_countC (L := L) (G := G) (v := v) (u := u)
+    rw [hcountC, hreg v hv] at h
+    exact h
+  have hBcount : count L (inB G v u) + pages L G v u = d := by
+    have h := countB_add_countC (L := L) (G := G) (v := v) (u := u)
+    rw [hcountC, hreg u hu] at h
+    exact h
+  have hpart := count_partition sym irrefl hnd hv hu hne huv
+  rw [hcountC, hn] at hpart
+  have hrA : count L (inA G v u) = 1 := by omega
+  have hrB : count L (inB G v u) = 1 := by omega
+  have hkD : count L (inD G v u) = bk + 1 := by omega
+  -- sole elements of A and B, with uniqueness
+  obtain ⟨a, ha, haA⟩ : ∃ a ∈ L, inA G v u a := by
+    have hpos : 0 < (L.map fun x => ind (inA G v u x)).sum := by
+      show 0 < count L (inA G v u); omega
+    obtain ⟨a, ha, hposa⟩ := exists_pos_of_sum_pos hpos
+    refine ⟨a, ha, ?_⟩
+    by_cases hna : inA G v u a
+    · exact hna
+    · simp [ind, hna] at hposa
+  obtain ⟨b, hbmem, hbB⟩ : ∃ b ∈ L, inB G v u b := by
+    have hpos : 0 < (L.map fun x => ind (inB G v u x)).sum := by
+      show 0 < count L (inB G v u); omega
+    obtain ⟨b, hbmem, hposb⟩ := exists_pos_of_sum_pos hpos
+    refine ⟨b, hbmem, ?_⟩
+    by_cases hnb : inB G v u b
+    · exact hnb
+    · simp [ind, hnb] at hposb
+  have _huniqA : ∀ z ∈ L, inA G v u z → z = a := by
+    intro z hz hzA
+    by_cases hza : z = a
+    · exact hza
+    have hsum := sum_ge_two_at hnd hz ha hza
+      (f := fun x => ind (inA G v u x))
+    simp [ind, hzA, haA] at hsum
+    have hsum' : (1 : Nat) + 1 ≤ count L (inA G v u) := hsum
+    omega
+  have huniqB : ∀ z ∈ L, inB G v u z → z = b := by
+    intro z hz hzB
+    by_cases hzb : z = b
+    · exact hzb
+    have hsum := sum_ge_two_at hnd hz hbmem hzb
+      (f := fun x => ind (inB G v u x))
+    simp [ind, hzB, hbB] at hsum
+    have hsum' : (1 : Nat) + 1 ≤ count L (inB G v u) := hsum
+    omega
+  -- per-vertex class degrees (as in the small-cases proof)
+  have hA_degC : degIn L G (inC G v u) a = bk := by
+    have h1 : pages L G v a = bk := hpages v hv a ha haA.1
+    rw [pages_partition_v (u := u) a,
+      degInA_self_zero sym hhit hv hu huv ha haA] at h1
+    omega
+  have hB_degC : degIn L G (inC G v u) b = bk := by
+    have h1 : pages L G u b = bk := hpages u hu b hbmem hbB.2
+    rw [pages_partition_u (v := v) b,
+      degInB_self_zero sym hhit hv hu huv hbmem hbB] at h1
+    omega
+  have hC_degAB : ∀ c ∈ L, inC G v u c →
+      degIn L G (inA G v u) c = degIn L G (inB G v u) c := by
+    intro c hc hcC
+    have hpv : pages L G v c = bk := hpages v hv c hc hcC.1
+    rw [pages_partition_v (u := u) c] at hpv
+    have hpu : pages L G u c = bk := hpages u hu c hc hcC.2
+    rw [pages_partition_u (v := v) c] at hpu
+    omega
+  -- `pages a u = bk + ind (G a b)`, hence `ab` is an edge
+  have hpages_au : pages L G a u = bk + ind (G a b) := by
+    have hpoint : ∀ z ∈ L, ind (G a z ∧ G u z)
+        = ind (inC G v u z ∧ G a z) + ind (z = b ∧ G a b) := by
+      intro z hz
+      by_cases hzb : z = b
+      · rw [hzb]
+        have hnbC : ¬ inC G v u b := fun h => hbB.1 h.1
+        simp [ind, hnbC, hbB.2]
+      · by_cases hvz : G v z <;> by_cases huz : G u z <;>
+          by_cases haz : G a z <;>
+          simp [ind, inC, hvz, huz, haz, hzb]
+        · -- `z ∈ B`, `z ≠ b`: impossible by uniqueness
+          exfalso
+          exact hzb (huniqB z hz ⟨hvz, huz⟩)
+    show (L.map fun z => ind (G a z ∧ G u z)).sum = _
+    rw [sum_map_congr hpoint, sum_map_add, sum_ind_eq_and hnd hbmem]
+    show degIn L G (inC G v u) a + ind (G a b) = bk + ind (G a b)
+    rw [hA_degC]
+  have hau : ¬ G a u := fun h => haA.2 (sym a u h)
+  have hbound := (a2_nonedge_lambda_bounds sym irrefl hnd hreg hpages
+    hhit hd hn hbpos ha hu (by intro h; subst h; exact huv haA.1) hau).1
+  rw [hpages_au] at hbound
+  have hab : G a b := by
+    by_cases hnab : G a b
+    · exact hnab
+    · simp [ind, hnab] at hbound
+      omega
+  -- every `c ∈ N_C(a)` is adjacent to `b`
+  have hC_adj_b : ∀ c ∈ L, inC G v u c → G a c → G b c := by
+    intro c hc hcC hac
+    have hdegA1 : degIn L G (inA G v u) c = 1 := by
+      have hge : 1 ≤ degIn L G (inA G v u) c := by
+        have hterm := le_sum_of_mem ha
+          (f := fun z => ind (inA G v u z ∧ G c z))
+        have hca : G c a := sym a c hac
+        simp [ind, haA, hca] at hterm
+        exact hterm
+      have hle : degIn L G (inA G v u) c ≤ 1 := by
+        have h := degIn_le_count (L := L) (G := G)
+          (Q := inA G v u) c
+        omega
+      omega
+    have hdegB1 : degIn L G (inB G v u) c = 1 := by
+      rw [← hC_degAB c hc hcC]; exact hdegA1
+    by_cases hnbc : G b c
+    · exact hnbc
+    have hzero : degIn L G (inB G v u) c = 0 := by
+      have h1 : degIn L G (inB G v u) c
+          = (L.map fun _ => 0).sum :=
+        sum_map_congr (fun z hz => by
+          by_cases h : inB G v u z ∧ G c z
+          · exfalso
+            have hzb : z = b := huniqB z hz h.1
+            rw [hzb] at h
+            exact hnbc (sym c b h.2)
+          · simp [ind, h])
+      rw [h1, sum_map_zero]
+    omega
+  -- `a, b` each have exactly `bk` neighbours in `D`
+  have hdegInB_a : degIn L G (inB G v u) a = 1 := by
+    have hge : 1 ≤ degIn L G (inB G v u) a := by
+      have hterm := le_sum_of_mem hbmem
+        (f := fun z => ind (inB G v u z ∧ G a z))
+      simp [ind, hbB, hab] at hterm
+      exact hterm
+    have hle : degIn L G (inB G v u) a ≤ 1 := by
+      have h := degIn_le_count (L := L) (G := G) (Q := inB G v u) a
+      omega
+    omega
+  have hdegInA_b : degIn L G (inA G v u) b = 1 := by
+    have hge : 1 ≤ degIn L G (inA G v u) b := by
+      have hterm := le_sum_of_mem ha
+        (f := fun z => ind (inA G v u z ∧ G b z))
+      have hba : G b a := sym a b hab
+      simp [ind, haA, hba] at hterm
+      exact hterm
+    have hle : degIn L G (inA G v u) b ≤ 1 := by
+      have h := degIn_le_count (L := L) (G := G) (Q := inA G v u) b
+      omega
+    omega
+  have ha_degD : degIn L G (inD G v u) a = bk := by
+    have hdeg := deg_partition sym irrefl hnd hv hu hne huv a
+    rw [hreg a ha, degInA_self_zero sym hhit hv hu huv ha haA,
+      hdegInB_a, hA_degC] at hdeg
+    have hgv : ind (G a v) = 1 := by simp [ind, sym v a haA.1]
+    have hgu : ind (G a u) = 0 := by simp [ind, hau]
+    rw [hgv, hgu] at hdeg
+    omega
+  have hb_degD : degIn L G (inD G v u) b = bk := by
+    have hdeg := deg_partition sym irrefl hnd hv hu hne huv b
+    rw [hreg b hbmem, hdegInA_b,
+      degInB_self_zero sym hhit hv hu huv hbmem hbB, hB_degC] at hdeg
+    have hbv : ¬ G b v := fun h => hbB.1 (sym b v h)
+    have hgv : ind (G b v) = 0 := by simp [ind, hbv]
+    have hgu : ind (G b u) = 1 := by simp [ind, sym u b hbB.2]
+    rw [hgv, hgu] at hdeg
+    omega
+  -- common neighbours of `a, b` in `D`: at least `bk - 1`
+  have hpairD : bk - 1 ≤ pairCommon L G (inD G v u) a b := by
+    have hpoint : ∀ z ∈ L, ind (inD G v u z ∧ G a z)
+          + ind (inD G v u z ∧ G b z)
+        ≤ ind (inD G v u z ∧ G a z ∧ G b z) + ind (inD G v u z) := by
+      intro z _
+      by_cases hzD : inD G v u z <;> by_cases haz : G a z <;>
+        by_cases hbz : G b z <;> simp [ind, hzD, haz, hbz]
+    have hsum := sum_map_le hpoint
+    rw [sum_map_add, sum_map_add] at hsum
+    have hsum' : degIn L G (inD G v u) a + degIn L G (inD G v u) b
+        ≤ pairCommon L G (inD G v u) a b + count L (inD G v u) := hsum
+    omega
+  -- `pages a b ≥ bk + (bk - 1) > bk`, contradiction
+  have hpages_ab_ge : bk + (bk - 1) ≤ pages L G a b := by
+    have hpoint : ∀ z ∈ L, ind (inC G v u z ∧ G a z)
+          + ind (inD G v u z ∧ G a z ∧ G b z)
+        ≤ ind (G a z ∧ G b z) := by
+      intro z hz
+      by_cases h1 : inC G v u z ∧ G a z
+      · have hbz : G b z := hC_adj_b z hz h1.1 h1.2
+        have hnD : ¬ inD G v u z := fun hD => hD.1 h1.1.1
+        simp [ind, h1, hbz, hnD]
+      · by_cases h2 : inD G v u z ∧ G a z ∧ G b z
+        · have hnC : ¬ inC G v u z := fun hC => h2.1.1 hC.1
+          simp [ind, h2, hnC]
+        · simp [ind, h1, h2]
+    have hsum := sum_map_le hpoint
+    rw [sum_map_add] at hsum
+    have hsum' : degIn L G (inC G v u) a
+        + pairCommon L G (inD G v u) a b ≤ pages L G a b := hsum
+    omega
+  have hpages_ab : pages L G a b = bk := hpages a ha b hbmem hab
+  omega
+
+/-- **`a = 2`, `bk = 2`:** `λ ∈ {3, 4, 6}` — the value `5 = 2bk + 1`
+is excluded; `λ = 6 = 2bk + 2` is the remaining wall. -/
+theorem a2_bk_two_lambda
+    (sym : ∀ x y : V, G x y → G y x)
+    (irrefl : ∀ x : V, ¬ G x x) (hnd : L.Nodup)
+    (hreg : ∀ x ∈ L, deg L G x = d)
+    (hpages : ∀ x ∈ L, ∀ y ∈ L, G x y → pages L G x y = bk)
+    (hhit : ∀ w ∈ L, ∀ x ∈ L, ∀ y ∈ L, ∀ z ∈ L,
+      G x y → G x z → G y z →
+      ¬ (G x w ∧ G y w ∧ G z w) ∧ ¬ (¬ G x w ∧ ¬ G y w ∧ ¬ G z w))
+    (hd : d = 2 * bk + 2) (hn : L.length = 3 * bk + 6) (hb : bk = 2)
+    (hv : v ∈ L) (hu : u ∈ L) (hne : v ≠ u) (huv : ¬ G v u) :
+    pages L G v u = 3 ∨ pages L G v u = 4 ∨ pages L G v u = 6 := by
+  subst hb
+  have hbounds := a2_nonedge_lambda_bounds sym irrefl hnd hreg hpages
+    hhit hd hn (by omega) hv hu hne huv
+  have hne5 := a2_lambda_ne_two_bk_add_one sym irrefl hnd hreg hpages
+    hhit hd hn (by omega) hv hu hne huv
+  omega
+
+/-- **`a = 2`, `bk = 3`:** `λ ∈ {4, 5, 6, 8}` — the value
+`7 = 2bk + 1` is excluded; `λ ∈ {5, 8}` is the remaining wall
+(`5 = bk + 2`, `8 = 2bk + 2`). -/
+theorem a2_bk_three_lambda
+    (sym : ∀ x y : V, G x y → G y x)
+    (irrefl : ∀ x : V, ¬ G x x) (hnd : L.Nodup)
+    (hreg : ∀ x ∈ L, deg L G x = d)
+    (hpages : ∀ x ∈ L, ∀ y ∈ L, G x y → pages L G x y = bk)
+    (hhit : ∀ w ∈ L, ∀ x ∈ L, ∀ y ∈ L, ∀ z ∈ L,
+      G x y → G x z → G y z →
+      ¬ (G x w ∧ G y w ∧ G z w) ∧ ¬ (¬ G x w ∧ ¬ G y w ∧ ¬ G z w))
+    (hd : d = 2 * bk + 2) (hn : L.length = 3 * bk + 6) (hb : bk = 3)
+    (hv : v ∈ L) (hu : u ∈ L) (hne : v ≠ u) (huv : ¬ G v u) :
+    pages L G v u = 4 ∨ pages L G v u = 5 ∨ pages L G v u = 6
+      ∨ pages L G v u = 8 := by
+  subst hb
+  have hbounds := a2_nonedge_lambda_bounds sym irrefl hnd hreg hpages
+    hhit hd hn (by omega) hv hu hne huv
+  have hne7 := a2_lambda_ne_two_bk_add_one sym irrefl hnd hreg hpages
+    hhit hd hn (by omega) hv hu hne huv
+  omega
+
 #print axioms a2_nonedge_lambda_bounds
 #print axioms a2_intermediate_excluded
 #print axioms a2_intermediate_excluded_small
 #print axioms a2_intermediate_excluded_of_ge_four
 #print axioms a2_lambda_dichotomy
+#print axioms a2_lambda_ne_two_bk_add_one
+#print axioms a2_bk_two_lambda
+#print axioms a2_bk_three_lambda
 
 end Erdos80A2

@@ -227,6 +227,27 @@ Residual of that step: `λ = bk + 2` (k=2), `λ ∈ {2bk+1, 2bk+2}`
   bk=5 conclusion/proof-route boundary, bk=3 tightness boundary,
   toggle/`H_{s,2}`/`K_{t,t,t}`/triangle-hit falsifiers.
 
+- **`a2_lambda_ne_two_bk_add_one`** (`bk ≥ 2`): the near-twin
+  value `λ = 2bk + 1` never occurs. Here `r = |A| = |B| = 1`,
+  `A = {a}`, `B = {b}`, `|D| = bk + 1`; `pages a u = bk + ind(G a b)`
+  and the lower bound `bk + 1` force the edge `ab`, but then
+  `pages a b ≥ bk + (bk - 1) = 2bk - 1 > bk` (`bk` common neighbours
+  in `C` since `deg_A = deg_B` on `C` with `A, B` singletons, at
+  least `bk - 1` in `D` since each of `a, b` has `bk` neighbours in
+  the `(bk + 1)`-set `D`). Corollaries: **`a2_bk_two_lambda`**
+  (`bk = 2`: `λ ∈ {3, 4, 6}`, `5` excluded) and
+  **`a2_bk_three_lambda`** (`bk = 3`: `λ ∈ {4, 5, 6, 8}`, `7`
+  excluded). Boundary `bk = 1` is exactly tight (`2bk - 1 = bk`),
+  so `λ = 3` there is not excluded by this argument. Controls
+  (`a2_bk3_controls.py`, `python3 -O`): `H_{4,1}`/`H_{5,1}`
+  dichotomy values, arithmetic core `bk = 2..60`, `bk = 1`
+  boundary, residual-set checks, `H_{5,2}`/toggle/`λ = 7`
+  falsifiers. Computational note (not Lean): a partition-fixed
+  z3 search (2026-12-23) returned UNSAT for every remaining bad
+  value (`bk = 1, λ ∈ {3, 4}`; `bk = 2, λ = 6`; `bk = 3,
+  λ ∈ {5, 8}`), so the dichotomy is expected to hold for
+  `bk ≤ 3` too, but those values are not yet excluded in Lean.
+
 ## Residual / next flip
 
 Wall: Erdős 80 growth for general `c` remains OPEN, and full
@@ -236,8 +257,10 @@ forces the blow-up `H_{s,t}`), plus edit-distance stability, is
 the next flip — now reduced to the remaining adjacencies in the
 six-part partition (only-internal edges, pair-`yz` to
 only-`y`/`z` split, pair-to-pair completeness) and, in the
-non-edge layer, to `bk ≤ 3` and the row/column assembly from
-the `bk ≥ 4` dichotomy `λ ∈ {bk+1, 2bk}` — not a stronger
+non-edge layer, to `bk = 1, λ ∈ {3, 4}`, `bk = 2, λ = 6`,
+`bk = 3, λ ∈ {5, 8}` (computationally UNSAT, not yet Lean) and
+the row/column assembly from the `bk ≥ 4` dichotomy
+`λ ∈ {bk+1, 2bk}` — not a stronger
 general lower bound (none exists
 at `c_s`, by #421). The `a = 0` endpoint (`K_{t,t,t}`) is now
 classified, and `a` odd is excluded.
