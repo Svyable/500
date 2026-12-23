@@ -93,7 +93,11 @@ theorem peak_defect (k r : ℕ) (hk : 0 < k) :
   · push_cast
     have h : (Nat.sqrt (r-1) : ℤ)^2 < r := by
       have hlt : (r-1 : ℕ) < r := by omega
-      exact_mod_cast (Nat.sq_sqrt (r-1)).trans_lt hlt
+      have hl : Nat.sqrt (r-1) * Nat.sqrt (r-1) ≤ r-1 := by
+        by_contra! bad
+        exact (lt_irrefl _) (Nat.sqrt_lt.mpr bad)
+      rw [sq]
+      exact_mod_cast hl.trans_lt hlt
     have ht := sq_nonneg ((k:ℤ)-2*Nat.sqrt (r-1))
     have hh : 4*((k:ℤ)*((Nat.sqrt (r-1):ℤ)+1-1)-r) ≤ (k:ℤ)^2 - 4 := by
       have h1 : (Nat.sqrt (r-1) : ℤ)^2 + 1 ≤ r := by omega
@@ -103,4 +107,41 @@ theorem peak_defect (k r : ℕ) (hk : 0 < k) :
 #print axioms long_scale
 #print axioms defect_iff
 #print axioms peak_defect
+
+/-- No residue can fail beyond this uniform cap cutoff. -/
+theorem defect_window (k r : ℕ) (B : ℤ) (hk : 0 < k) (hr : r < k*k)
+    (hb : (k:ℤ) ≤ B) (bad : ¬ IsLeast (budgets k ((k:ℤ)*k*B+r)) (k*B+tri k+rootCeil r)) :
+    (k:ℤ)*B+tri k+rootCeil r-1 ≤
+      2*(k:ℤ)*(k+1)*(k*tri k+(k:ℤ)^2/4-1) := by
+  rw [defect_iff k r B hk hr hb] at bad
+  push Not at bad
+  obtain ⟨x,S,hx,hm,hcap,hl,hlt⟩ := bad
+  let A : ℤ := k*B+tri k+rootCeil r-1
+  have kp : 0 < (k:ℤ) := by omega
+  have hsa : S ≤ A := by
+    rw [hm] at hlt
+    have h : (k:ℤ)*S < k*(k*B+tri k+rootCeil r) := by linarith only [hlt]
+    have := lt_of_mul_lt_mul_left h kp.le
+    unfold A
+    omega
+  have hp : 0 < A := by
+    have hs : 0 < S := by
+      by_contra! h
+      have hz : ∑ i, x i ≤ 0 := sum_nonpos fun i _ => by
+        have ht := hcap {i} (Or.inl (by simp [Chain]))
+        simpa using ht.trans h
+      rw [hm] at hz
+      have bp : 0 < B := by omega
+      exact (not_le_of_gt (by positivity)) hz
+    omega
+  have hc : Cap x A := fun u hu => (hcap u hu).trans hsa
+  have hlower := long_scale x hx hp hc hl
+  rw [hm] at hlower
+  apply hlower.trans
+  apply mul_le_mul_of_nonneg_left _ (by positivity)
+  dsimp [A]
+  linarith only [peak_defect k r hk]
+
+#print axioms defect_window
+
 end Piles
