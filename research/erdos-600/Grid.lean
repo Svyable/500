@@ -230,6 +230,116 @@ end
 end Erdos600.Grid
 
 
+namespace Erdos600
+
+theorem grid_upper (n : Nat) (hn : 12 ≤ n) :
+    ∃ r, LeastLevel 1 4 n r ∧ n ≤ 6*(r-1) ∧ 6*(r-1) ≤ n+11 ∧
+    ((n%12 ≤ 3 ∨ (7 ≤ n%12 ∧ n%12 ≤ 10)) → 6*(r-1) ≤ n+5) := by
+  let k := n/12-1
+  let i : Grid.I := ⟨n%12,by omega⟩
+  have en : 12*k+(12+i.val) = n := by change 12*(n/12-1)+(12+n%12) = n; omega
+  obtain ⟨g,d⟩ := Grid.grid i k
+  rw [en] at g d
+  have a := (maximum_A _ _).2 _ g
+  have h : 2*1*n*n ≤ 4*A (2*k+Grid.cap i+1) n := by rw [Nat.mul_assoc (2*1)]; omega
+  have cap : 2 ≤ 2*k+Grid.cap i+1 := by unfold Grid.cap; split <;> first | omega | (split <;> first | omega | (split <;> omega))
+  obtain ⟨r,hr⟩ := least cap h
+  have ma := hr.2.2 _ cap h
+  have rr := hr.1
+  have dr := hr.2.1
+  rw [Nat.mul_assoc (2*1)] at dr
+  have gr : Realized n (r-1+1) (A r n) := by
+    rw [show r-1+1 = r by omega]
+    exact (maximum_A r n).1
+  have hc : 6*Grid.cap i ≤ 12+i.val+11 := (by decide :
+    ∀ t : Grid.I, 6*Grid.cap t ≤ 12+t.val+11) i
+  refine ⟨r,hr,Lower.quarter_lower (by omega) gr (by omega),by omega,?_⟩
+  intro good
+  have hi : i.val = n%12 := rfl
+  have last := (by decide : ∀ t : Grid.I, (t.val ≤ 3 ∨ (7 ≤ t.val ∧ t.val ≤ 10)) →
+    6*Grid.cap t ≤ 12+t.val+5) i (by omega)
+  omega
+
+theorem grid_exact (t : Nat) (ht : 0 < t) : LeastLevel 1 4 (12*t) (2*t+1) := by
+  obtain ⟨r,h,lo,_,up⟩ := grid_upper (12*t) (by omega)
+  have u := up (by omega)
+  rwa [show 2*t+1 = r by omega]
+
+end Erdos600
+
+namespace Erdos600
+namespace Lower
+open Classical
+
+def Delta {V : Type} (G H : V → V → Prop) (x y : V) := ¬ (G x y ↔ H x y)
+
+private theorem comparePages {V : Type} (G H : V → V → Prop) (L : List V) (x y : V) :
+    pg H L x y ≤ pg G L x y + deg (Delta G H) L x + deg (Delta G H) L y := by
+  induction L with
+  | nil => exact Nat.zero_le _
+  | cons z L ih =>
+    simp only [pg,cnt,deg,List.countP_cons,decide_eq_true_eq] at ih ⊢
+    by_cases a : Page H x y z
+    · by_cases c : Delta G H x z
+      · simp only [if_pos a,if_pos c]; omega
+      by_cases d : Delta G H y z
+      · simp only [if_pos a,if_pos d]; omega
+      have p : Page G x y z := ⟨(Classical.byContradiction c).mpr a.1,
+        (Classical.byContradiction d).mpr a.2⟩
+      simp only [if_pos a,if_pos p]; omega
+    simp only [if_neg a]; omega
+
+private theorem charge {V : Type} (P : V → Prop) (u : Nat) (d : V → Nat)
+    (E : V → Prop) (L : List V) (h : ∀ x, P x → ¬ E x → u ≤ d x) :
+    u * cnt L P ≤ (L.map d).sum + u * cnt L E := by
+  induction L with
+  | nil => simp [cnt]
+  | cons x L ih =>
+    simp only [cnt,List.countP_cons,decide_eq_true_eq,List.map_cons,List.sum_cons,
+      Nat.mul_add] at ih ⊢
+    by_cases a : P x
+    · by_cases b : E x
+      · simp only [if_pos a,if_pos b,Nat.mul_one]; omega
+      have := h x a b
+      simp only [if_pos a,Nat.mul_one]; omega
+    simp only [if_neg a,Nat.mul_zero]; omega
+
+/-- A rectangle of thin edges separates a graph from every uniform-page target. -/
+theorem rectangle {V : Type} (G H : V → V → Prop) (L : List V)
+    (P Q : V → Prop) (u : Nat) (hp : u ≤ cnt L P) (hq : 2*u ≤ cnt L Q)
+    (thin : ∀ x y, P x → Q y → G x y ∧ pg G L x y ≤ 1)
+    (thick : ∀ x y, H x y → 2*u ≤ pg H L x y) :
+    u*u ≤ arcs (Delta G H) L := by
+  let D := Delta G H
+  by_cases a : ∀ x, P x → u ≤ deg D L x
+  · have h := charge P u (deg D L) (fun _ => False) L (fun x hx _ => a x hx)
+    have z : cnt L (fun _ => False) = 0 := List.countP_eq_zero.mpr (by simp)
+    rw [z,Nat.mul_zero,Nat.add_zero] at h
+    exact Nat.le_trans (Nat.mul_le_mul_left u hp) h
+  obtain ⟨x,hx⟩ : ∃ x, ¬ (P x → u ≤ deg D L x) :=
+    Classical.byContradiction (fun no => a (fun x => Classical.byContradiction (fun v => no ⟨x,v⟩)))
+  have px : P x := Classical.byContradiction (fun h => hx (fun p => (h p).elim))
+  have small : deg D L x < u := Nat.lt_of_not_ge (fun h => hx (fun _ => h))
+  have h := charge Q u (deg D L) (D x) L (by
+    intro y hy ne
+    obtain ⟨e,b⟩ := thin x y px hy
+    have f : H x y := (Classical.byContradiction ne).mp e
+    have t := thick x y f
+    have v := comparePages G H L x y
+    change pg H L x y ≤ pg G L x y + deg D L x + deg D L y at v
+    omega)
+  change u*cnt L Q ≤ arcs D L + u*deg D L x at h
+  have j := Nat.mul_le_mul_left u hq
+  rw [Nat.mul_left_comm u 2] at j
+  have := Nat.mul_le_mul_left u (Nat.le_of_lt small)
+  change u*u ≤ arcs D L
+  omega
+end Lower
+end Erdos600
+
 #print axioms Erdos600.Grid.grid
 #print axioms Erdos600.Lower.retained
 #print axioms Erdos600.Lower.uniform_pages
+#print axioms Erdos600.grid_upper
+#print axioms Erdos600.grid_exact
+#print axioms Erdos600.Lower.rectangle

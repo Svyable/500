@@ -519,7 +519,7 @@ private theorem room {t : Nat} (ht : 9 ≤ t) :
     omega
   omega
 
-private theorem prism_arith {b s h : Nat} (hh : h ≤ 5) (hs : 3*(b+s)+6 ≤ s*s) :
+theorem prism_arith {b s h : Nat} (hh : h ≤ 5) (hs : 3*(b+s)+6 ≤ s*s) :
     let a := b+s+s
     (3*a+3*b+h+3)*(3*a+3*b+h+3) ≤ 4*(3*(a*a+b*b+a*b)+(h+3)*(a+b)) := by
   have x := Nat.mul_le_mul_right b hh
@@ -559,9 +559,9 @@ noncomputable section
 open Classical
 variable {G : V → V → Prop}
 
-private def cnt (L : List V) (p : V → Prop) := L.countP (fun x => decide (p x))
+def cnt (L : List V) (p : V → Prop) := L.countP (fun x => decide (p x))
 
-private theorem cover {p : V → Prop} (L T : List V) (nd : L.Nodup)
+theorem cover {p : V → Prop} (L T : List V) (nd : L.Nodup)
     (sub : ∀ x ∈ L, p x → x ∈ T) : cnt L p ≤ T.length := by
   induction L generalizing T with
   | nil => simp [cnt]
@@ -820,7 +820,8 @@ theorem retained {L : List V} {b : Nat} (sym : ∀ {x y}, G x y → G y x)
     (g := fun x y => b * pg G L x y) L (by
       intro x y e
       dsimp only
-      rw [← Nat.add_mul,Nat.add_sub_of_le (cap x y e)])
+      rw [← Nat.add_mul,Nat.add_sub_of_le (cap x y e)]
+      exact Nat.le_refl _)
   rw [add,factor] at extra
   unfold loss
   rw [Nat.mul_assoc 6]
