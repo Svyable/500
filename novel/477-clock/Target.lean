@@ -59,3 +59,20 @@ inductive History : Nat → Nat → List E → Prop where
 def Actual : Prop := ∀ c m p es, History c m es → List.Perm p (List.range (m+1)) →
   es.Perm (chain p) → Blocks c m 0 ∧ m+1 ≤ 13*7^c
 end Clock
+
+namespace Clock
+def Quadratic : Prop := ∀ c m p es, History c m es → List.Perm p (List.range (m+1)) →
+  es.Perm (chain p) → m ≤ (c+1)*(8*(c+1)+2)
+end Clock
+
+namespace Clock
+-- A vertex occurs at most D times in the endpoint list.
+def DegreeCap (D : Nat) (es : List E) :=
+  ∀ i, ((es.map Prod.fst).count i) + ((es.map Prod.snd).count i) ≤ D
+def General : Prop := ∀ c m es D K, History c m es → DegreeCap D es →
+  2*(m*K) ≤ D*((c+1)*(2*m+K*(K+1)))
+end Clock
+namespace Clock
+def DegreeLimit : Prop := ∀ c m es D, History c m es → 0 < D → DegreeCap D es →
+  m ≤ D*(c+1)*(2*(D*(c+1))+1)
+end Clock

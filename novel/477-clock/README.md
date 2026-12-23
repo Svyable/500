@@ -1,4 +1,38 @@
-# A last reflection bound for one-edge growth
+# Reflection costs in one-edge graceful growth
+
+**Theorem.** If a history ending with m edges uses c reflections and
+has final maximum degree at most D ≥ 1, put a = D(c+1). Then
+
+    m ≤ a(2a+1).
+
+In particular a path requires at least (√(1+8m)−1)/8 − 1 reflections.
+Both [degreeBudget and pathBudget](Solution.lean) start from the
+[actual operations](Target.lean) and allow even disconnected intermediate
+graphs. The degree hypothesis counts endpoint occurrences directly.
+There is no assumption on earlier degrees. This lower bound concerns the
+growth rule. It leaves the unrestricted Graceful Tree Conjecture open.
+
+## Proof by charging endpoints
+
+Fix K. At the start and after each reflection assign rank i an additional
+credit (K−i)₊, and give zero another m. Reserve these credits even for
+future ranks through m. A reflection transports existing credits with
+their vertices and leaves future ranks fixed. Thus the total is at most
+(c+1)(m+K(K+1)/2). Write F for the accumulated credit at a vertex.
+
+An edge uv of length d contributes (d+K−F(u)−F(v))₊. Reflections cannot
+increase this sum. In step t the new spoke contributes zero. Any exchanged
+edge with lower endpoint i contributes at most d+i ≤ t because its
+credit is at least K−i. So the final sum is at most m(m+1)/2. The
+lengths alone already sum to that value. Consequently
+
+    mK ≤ D(c+1)(m+K(K+1)/2).
+
+Taking K = 2a proves the theorem. [Tax.lean](Tax.lean) implements
+the argument. The independent path proof counts the credit at each
+path vertex at most twice without assuming a degree certificate.
+
+## The last reflection
 
 [Clock.obstruction](Solution.lean) proves [Bound](Target.lean). Finish with
 a path of n edges plus k leaves at one arbitrary vertex, m = n+k.

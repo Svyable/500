@@ -1,3 +1,4 @@
+import Tax
 import Bridge
 import Target
 namespace Clock
@@ -347,4 +348,11 @@ theorem actual : Actual := by
   have b : Blocks c m 0 := transport g ⟨p,chain p,[],[],hp,by simp,by simpa using he,by simp⟩
   exact ⟨b, by simpa using limit c m 0 b⟩
 #print axioms actual
+end Clock
+
+namespace Clock
+theorem pathBudget : Quadratic := quadratic
+theorem degreeBudget : DegreeLimit := degreeLimit
+#print axioms pathBudget
+#print axioms degreeBudget
 end Clock

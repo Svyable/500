@@ -4,4 +4,6 @@ theorem obstruction : Bound := @HOLE@
 theorem late : Late := @HOLE@
 theorem limit : Limit := @HOLE@
 theorem actual : Actual := @HOLE@
+theorem pathBudget : Quadratic := @HOLE@
+theorem degreeBudget : DegreeLimit := @HOLE@
 end Clock
