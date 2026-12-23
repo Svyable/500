@@ -51,4 +51,23 @@ for k in range(5):
                             require(x==0,(B,H,t))
                         checks+=1
 require(curvature([0],3,0)==3, 'ghost control')
-print(f'{modes} nonnegative lift parameter cases; {checks} exact residue-curvature checks')
+
+energy_checks = 0
+for k in range(6):
+    for A in combinations(range(-6,10),k):
+        for q in range(2,7):
+            for H in range(q,19,q):
+                for r in range(q):
+                    B=[a for a in A if a%q==r]
+                    e=sum(curvature(B,H,a)**2 for a in B)
+                    require(e==H*H*len(B),(B,H,q,r,e))
+                    # repeated marks: energy with multiplicity >= H^2 per mark
+                    C=B+B[:1]
+                    e2=sum(curvature(C,H,a)**2 for a in C)
+                    require(e2>=H*H*len(C),(C,H,q,r,e2))
+                    energy_checks+=1
+# falsifiers: q=1 boundary and a corrupted energy identity must fail
+require(curvature([0,1],3,1)!=3*[0,1].count(1),'q=1 boundary')
+require(sum(curvature([0],3,a)**2 for a in [0])!=2*2*1,'corrupt H rejected')
+print(f'{modes} nonnegative lift parameter cases; {checks} exact residue-curvature checks; '
+      f'{energy_checks} exact curvature-energy checks')
