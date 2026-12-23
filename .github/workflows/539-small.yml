@@ -1,0 +1,44 @@
+name: Erdos 539 exact small cofactor thresholds
+on:
+  pull_request:
+    paths:
+      - 'research/erdos-539-small/**'
+      - '.github/workflows/539-small.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.EXPECTED_SHA }}
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: leanprover-community/mathlib4
+          ref: fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          path: mathlib
+          persist-credentials: false
+      - uses: leanprover/lean-action@50fcf42d2e460296f1a34b402e990d1b24f8b596
+        with:
+          lake-package-directory: mathlib
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+          use-github-cache: 'false'
+      - name: Warning-fatal proof and independent replay
+        run: |
+          set -euo pipefail
+          cp research/erdos-539-small/Erdos539.lean mathlib/
+          cd mathlib
+          lake env bash -c 'export LEAN_PATH="$LEAN_PATH:$PWD"; lean -DwarningAsError=true -o Erdos539.olean Erdos539.lean | tee audit.log; leanchecker Erdos539'
+          test "$(grep -c 'depends on axioms' audit.log)" -eq 3
+          if grep -E 'sorryAx|ofReduceBool|native_decide' audit.log; then exit 1; fi
