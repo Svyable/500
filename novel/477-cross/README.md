@@ -1,5 +1,35 @@
 # Crossing an earlier branch in one-edge growth
 
+## Unbounded family with just one earlier leaf
+
+[Cross.staircase](Solution.lean) takes any reachable prefix, then gives
+three consecutive spine vertices arms of lengths
+
+    1, 2k, 2k+2 or 2k+3    (every k ≥ 2).
+
+The arm lengths are unbounded and the last two half-lengths
+differ by exactly one. This operation can be repeated, with a single
+ordinary spine step between triples. No spare vertices are introduced.
+
+Here is the induction in [Stair.lean](Stair.lean). Form the first two
+spokes L0 R1 and L0 R2, where R2 is the leaf. The remaining path starts
+at R1 and ends at R(k+1), using left indices 1 through k and right
+indices 3 through k+2. [Family.lean](Family.lean) lists the bases
+k=2,3 and the following recursion. To increase k by two, append at
+the right, left, right, left extremes. At the last step replace
+
+    Lk R(k+3)   by   L(k+2) R(k+1).
+
+The index sum stays 2k+3. The four fresh vertices now form the
+continuation from R(k+1) through L(k+2), R(k+4), L(k+1) to R(k+3).
+The proof checks all four intermediate steps. At size n=q+2k+2
+the middle spine vertex R1 has rank q+k+1, or k+1 after reflection.
+Apply [the earlier relocation](../477-pivot) with the corresponding
+orientation to attach the final arm. Its root finishes at zero.
+
+
+## Exact threshold for the smaller mismatch
+
 The two adjacent arms 2,4 fail the [single relocation test](../477-pivot).
 Rebuild from the preceding branch instead. In the two-row model below,
 the **smallest preceding arm is exactly five**, for both 2,4 and 4,2.

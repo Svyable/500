@@ -4,7 +4,8 @@
   "theorem_names": [
     "Cross.universal",
     "Cross.cross",
-    "Cross.minimum"
+    "Cross.minimum",
+    "Cross.staircase"
   ],
   "permitted_axioms": [
     "propext",

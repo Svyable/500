@@ -1,3 +1,4 @@
+import Stair
 import PivotProof
 import Minimum
 import Lift
@@ -145,3 +146,5 @@ namespace Cross
 theorem minimum : Threshold := sharp
 #print axioms minimum
 end Cross
+theorem Cross.staircase : Cross.Stair := Cross.family
+#print axioms Cross.staircase
