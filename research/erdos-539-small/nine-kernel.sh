@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export LEAN_PATH="$LEAN_PATH:$PWD"
+: > nine-audit.log
+for mod in Erdos539 EightSpine NineCatalog NineSearch NineActual NineCertBase NineFinish; do
+  lean -DwarningAsError=true -o "$mod.olean" "$PWD/$mod.lean" | tee -a nine-audit.log
+done
+# Each shard kernel-checks that its stored successor lists cover every computed child.
+seq 0 23 | xargs -P3 -I{} bash -c 'set -e; lean -DwarningAsError=true -o "NineCert{}.olean" "NineCert{}.lean" > "NineCert{}.log" 2>&1; cat "NineCert{}.log"'
+cat NineCert[0-9]*.log >> nine-audit.log
+lean -DwarningAsError=true -o NineComplete.olean NineComplete.lean | tee -a nine-audit.log
+python3 - <<'PY'
+import re
+lines=[line for line in open("nine-audit.log") if "depends on axioms" in line]
+assert len(lines)>=27
+for line in lines:
+    axioms=set(re.search(r'\[([^\]]*)\]',line).group(1).split(', '))
+    assert axioms <= {'propext','choice','Classical.choice','Quot.sound'}, line
+for ep in ['nine_shadow_bound','nine_exact_positive','nine_exact']:
+    assert any('.'+ep+"' depends" in line for line in lines)
+print(f"{len(lines)} transitive axiom audits accepted")
+PY
+for mod in Erdos539 EightSpine NineCatalog NineSearch NineActual NineCertBase NineFinish $(seq -f 'NineCert%g' 0 23) NineComplete; do
+  leanchecker "$mod"
+done
+python3 audit_nine.py
+python3 -O audit_nine.py
+cat > BadNine.lean <<'BAD'
+import NineComplete
+open Erdos539Small Erdos539Nine
+set_option maxRecDepth 10000 in
+example : 9 ≤ (cofactorSet ({2,3,4,6,9,12,18,27,81}:Finset ℕ)).card := by decide
+BAD
+if lean -DwarningAsError=true BadNine.lean > bad-nine.log 2>&1; then
+  echo 'False nine-point bound unexpectedly accepted'; exit 1
+fi
+grep -E 'is false|decide.*failed|tactic.*decide|Tactic.*decide' bad-nine.log
+cat > BadTree.lean <<'BAD'
+import NineCertBase
+open Erdos539Nine
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 1000000 in
+example : checkNode ⟨0,initial,[]⟩ = true := by decide +kernel
+BAD
+if lean -DwarningAsError=true BadTree.lean > bad-tree.log 2>&1; then
+  echo 'Missing root children unexpectedly accepted'; exit 1
+fi
+grep -E 'is false|decide.*failed|tactic.*decide|Tactic.*decide' bad-tree.log
