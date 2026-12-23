@@ -803,7 +803,7 @@ theorem quarter_limit (d n : Nat) (hn : 57 ≤ n) (hd : (6*d)*(6*d) ≤ n) :
 /-- Every feasible graph before a jump of two has very small degree deficit.
 The sum of deficits from the maximum degree is strictly less than n/4. -/
 theorem jump_deficit {p q r s : Nat} {G : V → V → Prop} {L : List V}
-    (hq : 4*p ≤ q) (hp : 0 < p) (hn : 0 < L.length)
+    (hq : 4*p ≤ q) (hn : 0 < L.length)
     (nd : L.Nodup) (all : ∀ x, x ∈ L)
     (irr : ∀ x, ¬ G x x) (sym : ∀ {x y}, G x y → G y x)
     (old : ∀ x y, G x y → Book G (r-1) x y)
@@ -890,12 +890,14 @@ private theorem one_page {n p q : Nat} (L : List (Fin n)) (G : Fin n → Fin n �
     have z : ∃ z, ∀ t, (G x t = true ∧ G y t = true) ↔ t = z :=
       Classical.byContradiction (fun no => (ok x y e).2.2 (fun z h => no ⟨z,h⟩))
     obtain ⟨u,hu⟩ := z
-    exact ⟨⟨u,(hu u).mpr rfl⟩,[u],by decide,fun t ht => by simp [(hu t).mp ht]⟩
+    exact ⟨⟨u,(hu u).mpr rfl⟩,[u],Nat.le_refl 1,fun t ht => by simp [(hu t).mp ht]⟩
   have eq : deg H L = fun x => L.countP (G x) := by
     funext x
-    have he : (fun y => decide (H x y)) = G x := by funext y; simp [H]
     unfold deg
-    rw [he]
+    apply congrArg (fun f : Fin n → Bool => L.countP f)
+    funext y
+    apply Bool.eq_iff_iff.mpr
+    simp only [decide_eq_true_eq,H]
   have h := (maximum_A 2 n).2 _ gr
   unfold arcs at h
   rw [eq] at h
