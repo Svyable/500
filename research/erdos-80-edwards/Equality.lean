@@ -45,7 +45,10 @@ the common degree and
 
 Residual wall: `a ≥ 2` even, `a < bk` — whether `a = 2` forces
 `H_{bk+2,1}` (and blow-ups `H_{s,t}` for general even `a = 2t`)
-is the next flip.  Lean core only, same list encoding as
+is the next flip.  The six-part triangle partition layer below
+(pair parts independent, complete bipartite only↔pair,
+only-vertex other-only count `= a`) is proved; the remaining
+adjacencies are the wall.  Lean core only, same list encoding as
 `Edwards.lean`.
 -/
 
@@ -508,6 +511,373 @@ theorem small_n_params {n a bk : Nat} (hn : n = 3 * (a + bk))
   obtain ⟨k, hk⟩ := heven
   omega
 
+
+/-! ## Triangle six-part partition (next layer, `a ≥ 2` step)
+
+Fix a triangle `xyz`.  By `hhit` every vertex has pattern
+only-`x`, only-`y`, only-`z` (size `a` each, `triangle_only_add`)
+or pair-`yz`, pair-`xz`, pair-`xy` (size `bk` each,
+`pairCount_eq`): six parts, `3a + 3bk = n`.  The new structure:
+pair parts are independent (`pair_part_independent`, from
+`common_nbr_independent`: the pages of a book form an independent
+set), a pair-`yz` vertex is adjacent to **all** `a` only-`x`
+vertices (`nbr_only_eq`, `only_vertex_adj_pair` — complete
+bipartite between corresponding only/pair parts, as in
+`H_{s,t}`), and an only-`x` vertex has exactly `a` neighbours in
+the other two only parts (`nbr_other_only_eq`).  For `a = 2`
+(`a_two_triangle_partition`): only parts have exactly 2 vertices,
+pair parts `bk > 2`, complete bipartite only-`x`↔pair-`yz` etc.,
+and each only-vertex meets the other only parts in exactly 2
+neighbours.  Residual wall unchanged: whether this forces
+`H_{bk+2,1}` (adjacency inside/between the remaining parts:
+only-`x` internal edge, pair-`yz` to only-`y`/`z` split
+`β + γ`, pair-to-pair completeness) is still OPEN. -/
+
+/-- Pair part of a triangle: vertices adjacent to `y` and `z` but
+not to `x` (contains `x` itself when `x` is in the triangle). -/
+def pairCount (L : List V) (G : V → V → Prop) [DecidableRel G]
+    (x y z : V) : Nat :=
+  (L.map fun w => ind (¬ G x w ∧ G y w ∧ G z w)).sum
+
+/-- Neighbours of `v` inside the only-`x` part of triangle `xyz`. -/
+def nbrOnlyCount (L : List V) (G : V → V → Prop) [DecidableRel G]
+    (v x y z : V) : Nat :=
+  (L.map fun w => ind (G v w ∧ G x w ∧ ¬ G y w ∧ ¬ G z w)).sum
+
+/-- Neighbours of `u` in the only-`y` and only-`z` parts. -/
+def nbrOtherOnlyCount (L : List V) (G : V → V → Prop) [DecidableRel G]
+    (u x y z : V) : Nat :=
+  (L.map fun w => ind (G u w ∧ ((¬ G x w ∧ G y w ∧ ¬ G z w)
+    ∨ (¬ G x w ∧ ¬ G y w ∧ G z w)))).sum
+
+private theorem sum_map_le_of_le {α : Type} {l : List α}
+    {f g : α → Nat} (hle : ∀ x ∈ l, f x ≤ g x) :
+    (l.map f).sum ≤ (l.map g).sum := by
+  induction l with
+  | nil => simp
+  | cons b t ih =>
+    simp only [List.map_cons, List.sum_cons]
+    have h1 := hle b (by simp)
+    have h2 := ih (fun y hy => hle y (List.mem_cons_of_mem b hy))
+    omega
+
+private theorem eq_of_sum_eq_of_le {α : Type} {l : List α}
+    {f g : α → Nat} (hle : ∀ x ∈ l, f x ≤ g x)
+    (hsum : (l.map f).sum = (l.map g).sum) :
+    ∀ x ∈ l, f x = g x := by
+  induction l with
+  | nil => intro x hx; simp at hx
+  | cons b t ih =>
+    intro x hx
+    simp only [List.map_cons, List.sum_cons] at hsum
+    have hbt := sum_map_le_of_le
+      (fun y hy => hle y (List.mem_cons_of_mem b hy))
+    have hb := hle b (by simp)
+    rcases List.mem_cons.mp hx with rfl | hxt
+    · omega
+    · exact ih (fun y hy => hle y (List.mem_cons_of_mem b hy))
+        (by omega) x hxt
+
+omit [DecidableRel G] in
+/-- **Book pages are independent.** Two common neighbours of an
+edge are non-adjacent: otherwise one is adjacent to all three
+vertices of the triangle formed by the edge and the other. -/
+theorem common_nbr_independent
+    (hhit : ∀ w ∈ L, ∀ x ∈ L, ∀ y ∈ L, ∀ z ∈ L,
+      G x y → G x z → G y z →
+      ¬ (G x w ∧ G y w ∧ G z w) ∧ ¬ (¬ G x w ∧ ¬ G y w ∧ ¬ G z w))
+    {x y z w : V} (hx : x ∈ L) (hy : y ∈ L) (hz : z ∈ L) (hw : w ∈ L)
+    (hxy : G x y) (hxz : G x z) (hyz : G y z)
+    (hxw : G x w) (hyw : G y w) : ¬ G z w := by
+  intro hzw
+  exact (hhit w hw x hx y hy z hz hxy hxz hyz).1 ⟨hxw, hyw, hzw⟩
+
+/-- **Pair parts have size `bk`**: the pair-`yz` part is exactly
+the set of common neighbours of `y` and `z` (all-three pattern
+excluded by `hhit`), so `pairCount = pages y z = bk`. -/
+theorem pairCount_eq
+    (hpages : ∀ x ∈ L, ∀ y ∈ L, G x y → pages L G x y = bk)
+    (hhit : ∀ w ∈ L, ∀ x ∈ L, ∀ y ∈ L, ∀ z ∈ L,
+      G x y → G x z → G y z →
+      ¬ (G x w ∧ G y w ∧ G z w) ∧ ¬ (¬ G x w ∧ ¬ G y w ∧ ¬ G z w))
+    {x y z : V} (hx : x ∈ L) (hy : y ∈ L) (hz : z ∈ L)
+    (hxy : G x y) (hxz : G x z) (hyz : G y z) :
+    pairCount L G x y z = bk := by
+  have h : pages L G y z = pairCount L G x y z := by
+    apply sum_map_congr
+    intro w hw
+    by_cases hxw : G x w
+    · by_cases hyw : G y w <;> by_cases hzw : G z w
+      · exact absurd ⟨hxw, hyw, hzw⟩
+          (hhit w hw x hx y hy z hz hxy hxz hyz).1
+      · simp [ind, hxw, hyw, hzw]
+      · simp [ind, hxw, hyw, hzw]
+      · simp [ind, hxw, hyw, hzw]
+    · by_cases hyw : G y w <;> by_cases hzw : G z w <;>
+        simp [ind, hxw, hyw, hzw]
+  rw [hpages y hy z hz hyz] at h
+  exact h.symm
+
+omit [DecidableRel G] in
+/-- **Pair parts are independent**: two pair-`yz` vertices are
+non-adjacent (common neighbours of the edge `yz`). -/
+theorem pair_part_independent
+    (hhit : ∀ w ∈ L, ∀ x ∈ L, ∀ y ∈ L, ∀ z ∈ L,
+      G x y → G x z → G y z →
+      ¬ (G x w ∧ G y w ∧ G z w) ∧ ¬ (¬ G x w ∧ ¬ G y w ∧ ¬ G z w))
+    {x y z v w : V} (_hx : x ∈ L) (hy : y ∈ L) (hz : z ∈ L)
+    (hv : v ∈ L) (hw : w ∈ L)
+    (_hxy : G x y) (_hxz : G x z) (hyz : G y z)
+    (hyv : G y v) (hzv : G z v) (hyw : G y w) (hzw : G z w) :
+    ¬ G v w :=
+  common_nbr_independent hhit hy hz hv hw hyz hyv hzv hyw hzw
+
+/-- **Pair vertex meets only part completely (count).** If
+`v` is in the pair-`yz` part and `d = a + 2·bk`, then `v` has
+exactly `a` neighbours in the only-`x` part — i.e. all of it,
+since that part has size `a`.  Proof: neighbours of `v` split
+into only-`x` neighbours and neighbours adjacent to `y` or `z`;
+the latter count is `pages v y + pages v z = 2·bk`, because a
+common neighbour of `v, y, z` would lie in the pair-`yz` part
+(or the excluded all-three pattern) and pair parts are
+independent. -/
+theorem nbr_only_eq (sym : ∀ x y : V, G x y → G y x)
+    (hreg : ∀ x ∈ L, deg L G x = d)
+    (hpages : ∀ x ∈ L, ∀ y ∈ L, G x y → pages L G x y = bk)
+    (hhit : ∀ w ∈ L, ∀ x ∈ L, ∀ y ∈ L, ∀ z ∈ L,
+      G x y → G x z → G y z →
+      ¬ (G x w ∧ G y w ∧ G z w) ∧ ¬ (¬ G x w ∧ ¬ G y w ∧ ¬ G z w))
+    {a : Nat} (ha : d = a + 2 * bk)
+    {x y z v : V} (hx : x ∈ L) (hy : y ∈ L) (hz : z ∈ L) (hv : v ∈ L)
+    (hxy : G x y) (hxz : G x z) (hyz : G y z)
+    (_hxv : ¬ G x v) (hyv : G y v) (hzv : G z v) :
+    nbrOnlyCount L G v x y z = a := by
+  have hdeg_decomp : deg L G v = nbrOnlyCount L G v x y z
+      + (L.map fun w => ind (G v w ∧ (G y w ∨ G z w))).sum := by
+    simp only [deg, nbrOnlyCount]
+    rw [← sum_map_add]
+    apply sum_map_congr
+    intro w hw
+    by_cases hvw : G v w <;> by_cases hxw : G x w <;>
+      by_cases hyw : G y w <;> by_cases hzw : G z w
+    · simp [ind, hvw, hxw, hyw, hzw]
+    · simp [ind, hvw, hxw, hyw, hzw]
+    · simp [ind, hvw, hxw, hyw, hzw]
+    · simp [ind, hvw, hxw, hyw, hzw]
+    · simp [ind, hvw, hxw, hyw, hzw]
+    · simp [ind, hvw, hxw, hyw, hzw]
+    · simp [ind, hvw, hxw, hyw, hzw]
+    · exact absurd ⟨hxw, hyw, hzw⟩
+        (hhit w hw x hx y hy z hz hxy hxz hyz).2
+    · simp [ind, hvw, hxw, hyw, hzw]
+    · simp [ind, hvw, hxw, hyw, hzw]
+    · simp [ind, hvw, hxw, hyw, hzw]
+    · simp [ind, hvw, hxw, hyw, hzw]
+    · simp [ind, hvw, hxw, hyw, hzw]
+    · simp [ind, hvw, hxw, hyw, hzw]
+    · simp [ind, hvw, hxw, hyw, hzw]
+    · simp [ind, hvw, hxw, hyw, hzw]
+  have hpages_decomp : pages L G v y + pages L G v z
+      = (L.map fun w => ind (G v w ∧ (G y w ∨ G z w))).sum := by
+    have htriple : (L.map fun w =>
+        ind (G v w ∧ G y w ∧ G z w)).sum = 0 := by
+      have h0 : (L.map fun w => ind (G v w ∧ G y w ∧ G z w)).sum
+          = (L.map fun _ => 0).sum := by
+        apply sum_map_congr
+        intro w hw
+        by_cases hvw : G v w <;> by_cases hyw : G y w <;>
+          by_cases hzw : G z w
+        · by_cases hxw : G x w
+          · exact absurd ⟨hxw, hyw, hzw⟩
+              (hhit w hw x hx y hy z hz hxy hxz hyz).1
+          · exact absurd hvw
+              (pair_part_independent hhit hx hy hz hv hw
+                hxy hxz hyz hyv hzv hyw hzw)
+        · simp [ind, hvw, hyw, hzw]
+        · simp [ind, hvw, hyw, hzw]
+        · simp [ind, hvw, hyw, hzw]
+        · simp [ind, hvw, hyw, hzw]
+        · simp [ind, hvw, hyw, hzw]
+        · simp [ind, hvw, hyw, hzw]
+        · simp [ind, hvw, hyw, hzw]
+      rw [h0, sum_map_zero]
+    have hpoint : ∀ w ∈ L,
+        ind (G v w ∧ G y w) + ind (G v w ∧ G z w)
+          = ind (G v w ∧ (G y w ∨ G z w))
+            + ind (G v w ∧ G y w ∧ G z w) := by
+      intro w _
+      by_cases hvw : G v w <;> by_cases hyw : G y w <;>
+        by_cases hzw : G z w <;> simp [ind, hvw, hyw, hzw]
+    calc pages L G v y + pages L G v z
+        = (L.map fun w => ind (G v w ∧ G y w)
+            + ind (G v w ∧ G z w)).sum := by
+          rw [sum_map_add]; rfl
+      _ = (L.map fun w => ind (G v w ∧ (G y w ∨ G z w))
+            + ind (G v w ∧ G y w ∧ G z w)).sum :=
+          sum_map_congr hpoint
+      _ = (L.map fun w => ind (G v w ∧ (G y w ∨ G z w))).sum := by
+          rw [sum_map_add, htriple, Nat.add_zero]
+  rw [hpages v hv y hy (sym y v hyv), hpages v hv z hz (sym z v hzv)] at hpages_decomp
+  rw [hreg v hv] at hdeg_decomp
+  omega
+
+/-- **Complete bipartite only-`x` ↔ pair-`yz`.** Every only-`x`
+vertex is adjacent to every pair-`yz` vertex: the neighbour
+count `nbr_only_eq` exhausts the only-`x` part. -/
+theorem only_vertex_adj_pair (sym : ∀ x y : V, G x y → G y x)
+    (hreg : ∀ x ∈ L, deg L G x = d)
+    (hpages : ∀ x ∈ L, ∀ y ∈ L, G x y → pages L G x y = bk)
+    (hhit : ∀ w ∈ L, ∀ x ∈ L, ∀ y ∈ L, ∀ z ∈ L,
+      G x y → G x z → G y z →
+      ¬ (G x w ∧ G y w ∧ G z w) ∧ ¬ (¬ G x w ∧ ¬ G y w ∧ ¬ G z w))
+    {a : Nat} (ha : d = a + 2 * bk)
+    {x y z v u : V} (hx : x ∈ L) (hy : y ∈ L) (hz : z ∈ L)
+    (hv : v ∈ L) (hu : u ∈ L)
+    (hxy : G x y) (hxz : G x z) (hyz : G y z)
+    (hxv : ¬ G x v) (hyv : G y v) (hzv : G z v)
+    (hxu : G x u) (hyu : ¬ G y u) (hzu : ¬ G z u) :
+    G v u := by
+  have honly : onlyCount L G x y z = a := by
+    have h := triangle_only_add hreg hpages hhit hx hy hz hxy hxz hyz
+    omega
+  have hnbr := nbr_only_eq sym hreg hpages hhit ha hx hy hz hv
+    hxy hxz hyz hxv hyv hzv
+  have hsum : (L.map fun w =>
+        ind (G v w ∧ G x w ∧ ¬ G y w ∧ ¬ G z w)).sum
+      = (L.map fun w => ind (G x w ∧ ¬ G y w ∧ ¬ G z w)).sum := by
+    show nbrOnlyCount L G v x y z = onlyCount L G x y z
+    rw [hnbr, honly]
+  have hterm := eq_of_sum_eq_of_le
+    (f := fun w => ind (G v w ∧ G x w ∧ ¬ G y w ∧ ¬ G z w))
+    (g := fun w => ind (G x w ∧ ¬ G y w ∧ ¬ G z w))
+    (fun w _ => by
+      by_cases h2 : G x w ∧ ¬ G y w ∧ ¬ G z w
+      · have hle1 : ind (G v w ∧ G x w ∧ ¬ G y w ∧ ¬ G z w) ≤ 1 := by
+          unfold ind
+          by_cases h1 : G v w ∧ G x w ∧ ¬ G y w ∧ ¬ G z w <;> simp [h1]
+        have hrw : ind (G x w ∧ ¬ G y w ∧ ¬ G z w) = 1 := by
+          simp [ind, h2]
+        omega
+      · simp [ind, h2])
+    hsum u hu
+  by_cases hvu : G v u
+  · exact hvu
+  · simp [ind, hvu, hxu, hyu, hzu] at hterm
+
+/-- **Only-vertex meets other only parts in exactly `a`
+neighbours.** For `u` in the only-`x` part, neighbours split
+into: adjacent to `x` (`pages x u = bk`), in the pair-`yz` part
+(all `bk` of them, by `only_vertex_adj_pair`), and in the
+only-`y`/`only-`z` parts; degree `a + 2·bk` leaves exactly `a`
+in the last class. -/
+theorem nbr_other_only_eq (sym : ∀ x y : V, G x y → G y x)
+    (hreg : ∀ x ∈ L, deg L G x = d)
+    (hpages : ∀ x ∈ L, ∀ y ∈ L, G x y → pages L G x y = bk)
+    (hhit : ∀ w ∈ L, ∀ x ∈ L, ∀ y ∈ L, ∀ z ∈ L,
+      G x y → G x z → G y z →
+      ¬ (G x w ∧ G y w ∧ G z w) ∧ ¬ (¬ G x w ∧ ¬ G y w ∧ ¬ G z w))
+    {a : Nat} (ha : d = a + 2 * bk)
+    {x y z u : V} (hx : x ∈ L) (hy : y ∈ L) (hz : z ∈ L) (hu : u ∈ L)
+    (hxy : G x y) (hxz : G x z) (hyz : G y z)
+    (hxu : G x u) (hyu : ¬ G y u) (hzu : ¬ G z u) :
+    nbrOtherOnlyCount L G u x y z = a := by
+  have hpair_nbr : (L.map fun w =>
+        ind (G u w ∧ ¬ G x w ∧ G y w ∧ G z w)).sum = bk := by
+    have hsum : (L.map fun w =>
+          ind (G u w ∧ ¬ G x w ∧ G y w ∧ G z w)).sum
+        = (L.map fun w => ind (¬ G x w ∧ G y w ∧ G z w)).sum := by
+      apply sum_map_congr
+      intro w hw
+      by_cases hpat : ¬ G x w ∧ G y w ∧ G z w
+      · have hwu : G w u := only_vertex_adj_pair sym hreg hpages hhit ha
+          hx hy hz hw hu hxy hxz hyz hpat.1 hpat.2.1 hpat.2.2
+          hxu hyu hzu
+        have huw : G u w := sym w u hwu
+        simp [ind, huw, hpat]
+      · by_cases huw : G u w <;> simp [ind, huw, hpat]
+    rw [hsum]
+    show pairCount L G x y z = bk
+    exact pairCount_eq hpages hhit hx hy hz hxy hxz hyz
+  have hdeg_decomp : deg L G u
+      = (L.map fun w => ind (G u w ∧ G x w)).sum
+        + (L.map fun w => ind (G u w ∧ ¬ G x w ∧ G y w ∧ G z w)).sum
+        + nbrOtherOnlyCount L G u x y z := by
+    simp only [deg, nbrOtherOnlyCount]
+    rw [← sum_map_add, ← sum_map_add]
+    apply sum_map_congr
+    intro w hw
+    by_cases huw : G u w <;> by_cases hxw : G x w <;>
+      by_cases hyw : G y w <;> by_cases hzw : G z w
+    · exact absurd ⟨hxw, hyw, hzw⟩
+        (hhit w hw x hx y hy z hz hxy hxz hyz).1
+    · simp [ind, huw, hxw, hyw, hzw]
+    · simp [ind, huw, hxw, hyw, hzw]
+    · simp [ind, huw, hxw, hyw, hzw]
+    · simp [ind, huw, hxw, hyw, hzw]
+    · simp [ind, huw, hxw, hyw, hzw]
+    · simp [ind, huw, hxw, hyw, hzw]
+    · exact absurd ⟨hxw, hyw, hzw⟩
+        (hhit w hw x hx y hy z hz hxy hxz hyz).2
+    · simp [ind, huw, hxw, hyw, hzw]
+    · simp [ind, huw, hxw, hyw, hzw]
+    · simp [ind, huw, hxw, hyw, hzw]
+    · simp [ind, huw, hxw, hyw, hzw]
+    · simp [ind, huw, hxw, hyw, hzw]
+    · simp [ind, huw, hxw, hyw, hzw]
+    · simp [ind, huw, hxw, hyw, hzw]
+    · simp [ind, huw, hxw, hyw, hzw]
+  have hadjx : (L.map fun w => ind (G u w ∧ G x w)).sum = bk := by
+    have h : (L.map fun w => ind (G u w ∧ G x w)).sum
+        = pages L G x u := by
+      apply sum_map_congr
+      intro w _
+      by_cases h1 : G u w <;> by_cases h2 : G x w <;>
+        simp [ind, h1, h2]
+    rw [h, hpages x hx u hu hxu]
+  rw [hreg u hu, hadjx, hpair_nbr] at hdeg_decomp
+  omega
+
+/-- **`a = 2` triangle partition.** With `d = 2 + 2·bk` and the
+jump/parameter equations (so `bk > 2`): only parts have exactly
+2 vertices, pair parts exactly `bk`, pair parts are independent,
+only-`x` is completely joined to pair-`yz`, and each only-`x`
+vertex has exactly 2 neighbours in the other only parts.  This
+is the `H_{bk+2,1}` shape; forcing the remaining adjacencies
+(only-internal, pair-to-other-only split, pair-to-pair) is the
+open next flip. -/
+theorem a_two_triangle_partition (sym : ∀ x y : V, G x y → G y x)
+    (hreg : ∀ x ∈ L, deg L G x = d)
+    (hpages : ∀ x ∈ L, ∀ y ∈ L, G x y → pages L G x y = bk)
+    (hhit : ∀ w ∈ L, ∀ x ∈ L, ∀ y ∈ L, ∀ z ∈ L,
+      G x y → G x z → G y z →
+      ¬ (G x w ∧ G y w ∧ G z w) ∧ ¬ (¬ G x w ∧ ¬ G y w ∧ ¬ G z w))
+    (hparam : 3 * d = L.length + 3 * bk) (hjump : L.length < 6 * bk)
+    (hd : d = 2 + 2 * bk)
+    {x y z : V} (hx : x ∈ L) (hy : y ∈ L) (hz : z ∈ L)
+    (hxy : G x y) (hxz : G x z) (hyz : G y z) :
+    2 < bk
+      ∧ onlyCount L G x y z = 2
+      ∧ pairCount L G x y z = bk
+      ∧ (∀ v ∈ L, ∀ w ∈ L, G y v → G z v → G y w → G z w → ¬ G v w)
+      ∧ (∀ v ∈ L, ∀ u ∈ L, ¬ G x v → G y v → G z v →
+          G x u → ¬ G y u → ¬ G z u → G v u)
+      ∧ (∀ u ∈ L, G x u → ¬ G y u → ¬ G z u →
+          nbrOtherOnlyCount L G u x y z = 2) := by
+  refine ⟨by omega, ?_, pairCount_eq hpages hhit hx hy hz hxy hxz hyz,
+    ?_, ?_, ?_⟩
+  · have h := triangle_only_add hreg hpages hhit hx hy hz hxy hxz hyz
+    omega
+  · intro v hv w hw hyv hzv hyw hzw
+    exact pair_part_independent hhit hx hy hz hv hw hxy hxz hyz
+      hyv hzv hyw hzw
+  · intro v hv u hu hxv hyv hzv hxu hyu hzu
+    exact only_vertex_adj_pair sym hreg hpages hhit hd hx hy hz hv hu
+      hxy hxz hyz hxv hyv hzv hxu hyu hzu
+  · intro u hu hxu hyu hzu
+    exact nbr_other_only_eq sym hreg hpages hhit hd hx hy hz hu
+      hxy hxz hyz hxu hyu hzu
+
+
 #print axioms triangle_only_add
 #print axioms exists_triangle
 #print axioms nonPages_eq
@@ -515,5 +885,12 @@ theorem small_n_params {n a bk : Nat} (hn : n = 3 * (a + bk))
 #print axioms equality_params
 #print axioms a_zero_classification
 #print axioms small_n_params
+#print axioms common_nbr_independent
+#print axioms pairCount_eq
+#print axioms pair_part_independent
+#print axioms nbr_only_eq
+#print axioms only_vertex_adj_pair
+#print axioms nbr_other_only_eq
+#print axioms a_two_triangle_partition
 
 end Erdos80Equality

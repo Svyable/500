@@ -64,6 +64,44 @@ def check_equality_graph(n, adj, label):
         for w in range(n):
             hits = (w in adj[x]) + (w in adj[y]) + (w in adj[z])
             check(hits in (1, 2), f"{label}: triangle hit 1 or 2")
+        # six-part partition: only parts size a, pair parts size bk,
+        # pair parts independent, complete bipartite only-x <-> pair-yz,
+        # only-x vertex has exactly a neighbours in other only parts
+        tri = (x, y, z)
+        parts = {}
+        for w in range(n):
+            pat = tuple(w in adj[t] for t in tri)
+            parts.setdefault(pat, []).append(w)
+        check(set(parts) <= {(1,0,0),(0,1,0),(0,0,1),
+                             (0,1,1),(1,0,1),(1,1,0)},
+              f"{label}: at most six patterns")
+        for pat in [(1,0,0),(0,1,0),(0,0,1)]:
+            check(len(parts.get(pat, [])) == a,
+                  f"{label}: only part size a")
+            parts.setdefault(pat, [])
+        for pat in [(0,1,1),(1,0,1),(1,1,0)]:
+            check(len(parts.get(pat, [])) == bk,
+                  f"{label}: pair part size bk")
+            parts.setdefault(pat, [])
+            for v, w in itertools.combinations(parts[pat], 2):
+                check(w not in adj[v], f"{label}: pair part independent")
+        for only_pat, pair_pat in [((1,0,0),(0,1,1)), ((0,1,0),(1,0,1)),
+                                   ((0,0,1),(1,1,0))]:
+            for v in parts[pair_pat]:
+                check(all(u in adj[v] for u in parts[only_pat]),
+                      f"{label}: complete bipartite only<->pair")
+        for i, only_pat in enumerate([(1,0,0),(0,1,0),(0,0,1)]):
+            others = [p for j, p in enumerate([(1,0,0),(0,1,0),(0,0,1)])
+                      if j != i]
+            for u in parts[only_pat]:
+                cnt = sum(1 for pat in others for w in parts[pat]
+                          if w in adj[u])
+                check(cnt == a, f"{label}: other-only neighbours = a")
+        # book pages independent: common neighbours of an edge
+        for u in adj[x]:
+            common = adj[x] & adj[u]
+            for v, w in itertools.combinations(sorted(common), 2):
+                check(w not in adj[v], f"{label}: pages independent")
     # cross count parity mechanism at v=0: d*a = sum of complement degrees
     v = 0
     comp = [u for u in range(n) if u not in adj[v]]  # includes v
@@ -269,5 +307,30 @@ small = [(n, a, bk) for bk in range(1, 8) for a in range(0, bk)
          if a % 2 == 0 and (n := 3 * (a + bk)) <= 15]
 check(all(a == 0 or (n, a, bk) == (15, 2, 3) for n, a, bk in small),
       "small-n params: a=0 or (15,2,3)")
+
+# Partition falsifier: deleting one only-x<->pair-yz edge in H_{5,1}
+# breaks complete bipartiteness (and regularity); the a=2, bk=3
+# shape alone does not force it -- equality hypotheses do.
+n, adj = h_graph(5, 1)
+# vertices (r,c,0) index r*5+c; triangle (0,0),(1,1),(2,2) = 0,6,12
+tri = (0, 6, 12)
+only_x = [w for w in range(n)
+          if w in adj[0] and w not in adj[6] and w not in adj[12]]
+pair_yz = [w for w in range(n)
+           if w not in adj[0] and w in adj[6] and w in adj[12]]
+check(len(only_x) == 2 and len(pair_yz) == 3, "H_{5,1}: a=2 pair=3")
+check(all(u in adj[v] for v in pair_yz for u in only_x),
+      "H_{5,1}: complete bipartite before toggle")
+u0, v0 = only_x[0], pair_yz[0]
+adj[u0].discard(v0); adj[v0].discard(u0)
+check(not all(u in adj[v] for v in pair_yz for u in only_x),
+      "toggled H_{5,1}: complete bipartite fails")
+deg, e, pages, bk = analyze(n, adj)
+check(len(set(deg)) > 1, "toggled H_{5,1}: irregular after deletion")
+# Boundary: H_{4,1} has a=bk=2, so bk>2 in a_two_triangle_partition
+# is exactly the strict jump hypothesis.
+n, adj = h_graph(4, 1)
+deg, e, pages, bk = analyze(n, adj)
+check(deg[0] - 2 * bk == 2 and bk == 2, "boundary H_{4,1}: a=2 bk=2")
 
 print(f"equality controls PASS (exhaustive n<=6 equality graphs: {eq_count})")

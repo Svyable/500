@@ -114,6 +114,22 @@ irreflexivity), with `d` the common degree and `a := d - 2·bk`:
 - **`small_n_params`**: `n ≤ 15` forces `a = 0` or
   `(n, a, bk) = (15, 2, 3)` (the `H_{5,1}` parameters).
 
+- **Six-part triangle partition** (`common_nbr_independent`,
+  `pairCount_eq`, `pair_part_independent`, `nbr_only_eq`,
+  `only_vertex_adj_pair`, `nbr_other_only_eq`,
+  `a_two_triangle_partition`): fixing a triangle, vertices split
+  into only-parts (size `a` each) and pair-parts (size `bk` each);
+  book pages form an independent set, so pair parts are
+  independent; a pair-`yz` vertex is adjacent to **all** `a`
+  only-`x` vertices (complete bipartite only↔pair, as in
+  `H_{s,t}` — proof: neighbours of a pair vertex split into
+  only-`x` neighbours plus `pages v y + pages v z = 2·bk`, the
+  triple-overlap term vanishing by pair independence); an only-`x`
+  vertex has exactly `a` neighbours in the other two only parts.
+  For `a = 2`: only parts have exactly 2 vertices, `bk > 2`,
+  complete bipartite only-`x`↔pair-`yz`, exactly 2 other-only
+  neighbours — the `H_{bk+2,1}` shape, not yet the classification.
+
 Controls (`equality_controls.py`, explicit raises, `python3 -O`):
 `H_{s,t}` (s=5..8, t=1..3, `a=2t`) and `K_{t,t,t}` (t=1..5,
 `a=0`) full conclusion checks; exhaustive all graphs `n ≤ 6`
@@ -123,7 +139,13 @@ Controls (`equality_controls.py`, explicit raises, `python3 -O`):
 `H_{4,1}` (`a=bk` at `4e=n²`, jump essential), Petersen (`a=3`
 odd, parameter equation fails), complement Petersen (`a=0`
 arithmetic but common non-neighbours `=1`, non-adjacency not
-transitive), toggled `H_{5,1}` (irregular, equality broken).
+transitive), toggled `H_{5,1}` (irregular, equality broken); partition checks
+(six parts, pair independence, complete bipartite only↔pair,
+other-only count `= a`, pages independent) on every triangle of
+every equality graph above; falsifier: deleting one
+only-`x`↔pair-`yz` edge in `H_{5,1}` breaks complete
+bipartiteness; boundary `H_{4,1}` (`a = bk = 2`, so `bk > 2` is
+exactly the strict jump).
 
 ## Residual / next flip
 
@@ -131,6 +153,8 @@ Wall: Erdős 80 growth for general `c` remains OPEN, and full
 equality classification remains OPEN for even `a ≥ 2`, `a < bk`:
 whether `a = 2` forces `H_{bk+2,1}` (and general even `a = 2t`
 forces the blow-up `H_{s,t}`), plus edit-distance stability, is
-the next flip — not a stronger general lower bound (none exists
+the next flip — now reduced to the remaining adjacencies in the
+six-part partition (only-internal edges, pair-`yz` to
+only-`y`/`z` split, pair-to-pair completeness) — not a stronger general lower bound (none exists
 at `c_s`, by #421). The `a = 0` endpoint (`K_{t,t,t}`) is now
 classified, and `a` odd is excluded.

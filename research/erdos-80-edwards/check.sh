@@ -26,7 +26,9 @@ for name in ('neighbourhood_pages_eq neighbourhood_pages_le pageSum_le '
         raise SystemExit('Missing or unexpected dependencies for ' + name)
 for name in ('triangle_only_add exists_triangle nonPages_eq a_even '
              'equality_params a_zero_classification '
-             'small_n_params').split():
+             'small_n_params common_nbr_independent pairCount_eq '
+             'pair_part_independent nbr_only_eq only_vertex_adj_pair '
+             'nbr_other_only_eq a_two_triangle_partition').split():
     match = re.search(r"'Erdos80Equality\." + name + r"' depends on axioms: \[([^\]]*)\]", log)
     if not match or set(match[1].split(', ')) - {'propext', 'Quot.sound', 'Classical.choice'}:
         raise SystemExit('Missing or unexpected dependencies for ' + name)
