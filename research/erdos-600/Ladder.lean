@@ -319,23 +319,171 @@ theorem half_cost {G : V → V → Prop} {r p q : Nat} {L : List V}
   change 2*p*n*n ≤ q*arcs G L at dense
   omega
 
+
+namespace Prism
+noncomputable section
+
+def U (n : Nat) := Classical.choose (enumeration n)
+def elems (n : Nat) : List (U n) := Classical.choose (Classical.choose_spec (enumeration n))
+theorem spec (n : Nat) : (elems n).length = n ∧ (elems n).Nodup ∧ ∀ x, x ∈ elems n :=
+  Classical.choose_spec (Classical.choose_spec (enumeration n))
+theorem size (n : Nat) : (elems n).length = n := (spec n).1
+private theorem point {n : Nat} (h : 0 < n) : Nonempty (U n) := by
+  obtain ⟨x,_⟩ := List.exists_mem_of_ne_nil (elems n) (by intro e; have := size n; simp [e] at this; omega)
+  exact ⟨x⟩
+private theorem cat (l t : List Nat) : (l++t).sum = l.sum + t.sum := by
+  induction l with
+  | nil => simp
+  | cons a l ih => simp [ih,Nat.add_assoc]
+
+abbrev I := Fin 9
+abbrev X (w : I → Nat) := (i : I) × U (w i)
+
+def adj (i j : I) : Bool :=
+  i != j && ((i.val % 3 == j.val % 3) ||
+    (i.val < 6 && i.val / 3 == j.val / 3))
+
+set_option maxHeartbeats 4000000 in
+private theorem design : ∀ i j : I, adj i j = true →
+    i ≠ j ∧ adj j i = true ∧
+    ∃ z : I, ∀ t : I, (adj i t = true ∧ adj j t = true) ↔ t = z := by
+  decide
+
+def rel {w : I → Nat} (x y : X w) : Prop := adj x.1 y.1 = true
+
+def block (w : I → Nat) (i : I) : List (X w) :=
+  (elems (w i)).map (fun x => ⟨i,x⟩)
+
+private theorem mem {w : I → Nat} (i : I) (x : X w) : x ∈ block w i ↔ x.1 = i := by
+  rcases x with ⟨j,x⟩
+  constructor
+  · intro h
+    obtain ⟨z,_,e⟩ := List.mem_map.mp h
+    exact congrArg Sigma.fst e.symm
+  intro h
+  change j = i at h
+  subst j
+  exact List.mem_map.mpr ⟨x,(spec _).2.2 x,rfl⟩
+
+private theorem nd (w : I → Nat) (i : I) : (block w i).Nodup := by
+  apply List.pairwise_map.mpr
+  apply List.Pairwise.imp _ (spec _).2.1
+  intro a b ne h
+  cases h
+  exact ne rfl
+
+def verts (w : I → Nat) (l : List I) : List (X w) :=
+  l.flatMap (block w)
+
+private theorem has {w : I → Nat} (x : X w) (l : List I) :
+    x ∈ verts w l ↔ x.1 ∈ l := by
+  simp [verts,mem]
+
+private theorem distinct (w : I → Nat) (l : List I) (h : l.Nodup) :
+    (verts w l).Nodup := by
+  induction l with
+  | nil => exact .nil
+  | cons i l ih =>
+    obtain ⟨a,b⟩ := List.nodup_cons.mp h
+    change (block w i ++ verts w l).Nodup
+    apply List.pairwise_append.mpr
+    refine ⟨nd w i,ih b,?_⟩
+    intro x hx y hy e
+    subst y
+    exact a ((mem i x).mp hx ▸ (has x l).mp hy)
+
+private theorem books {w : I → Nat} {a : Nat} (pos : ∀ i, 0 < w i)
+    (cap : ∀ i, w i ≤ a) (x y : X w) (e : rel x y) : Book rel a x y := by
+  obtain ⟨_,_,z,h⟩ := design x.1 y.1 e
+  refine ⟨⟨⟨z,Classical.choice (point (pos z))⟩,(h z).mpr rfl⟩,block w z,?_,?_⟩
+  · simpa [block,size] using cap z
+  exact fun t ht => (mem z t).mpr ((h t.1).mp ht)
+
+def labels : List I := [0,1,2,3,4,5,6,7,8]
+
+def degree (w : I → Nat) (i : I) (l : List I) :=
+  (l.map (fun j => if adj i j then w j else 0)).sum
+
+private theorem row {w : I → Nat} (x : X w) (l : List I) :
+    deg rel (verts w l) x = degree w x.1 l := by
+  have part (i : I) : deg rel (block w i) x = if adj x.1 i then w i else 0 := by
+    have aux (t : List (U (w i))) :
+        deg rel (t.map (fun z => (⟨i,z⟩ : X w))) x =
+          if adj x.1 i then t.length else 0 := by
+      induction t with
+      | nil => simp [deg]
+      | cons z t ih =>
+        simp only [deg,List.map_cons,List.countP_cons,decide_eq_true_eq,
+          List.length_cons,rel] at ih ⊢
+        rw [ih]
+        split <;> simp
+    simpa [block,size] using aux (elems (w i))
+  induction l with
+  | nil => rfl
+  | cons i l ih =>
+    change deg rel (block w i ++ verts w l) x =
+      (if adj x.1 i then w i else 0) + degree w x.1 l
+    rw [← part,← ih]
+    exact List.countP_append
+
+private theorem arcsFormula (w : I → Nat) (l : List I) :
+    (verts w l |>.map (deg rel (verts w labels))).sum =
+      (l.map (fun i => w i * degree w i labels)).sum := by
+  induction l with
+  | nil => rfl
+  | cons i l ih =>
+    have aux (t : List (U (w i))) :
+        ((t.map (fun z => (⟨i,z⟩ : X w))).map (deg rel (verts w labels))).sum =
+          t.length * degree w i labels := by
+      induction t with
+      | nil => simp
+      | cons z t h =>
+        simp only [List.map_cons,List.sum_cons,row,List.length_cons,Nat.add_mul,Nat.one_mul]
+        rw [h,Nat.add_comm]
+    simp only [verts,List.flatMap_cons,List.map_append,cat,List.map_cons,
+      List.sum_cons] at ih ⊢
+    rw [ih]
+    simpa [block,size] using congrArg (fun z => z + (l.map (fun j => w j * degree w j labels)).sum)
+      (aux (elems (w i)))
+
+def weight (a b h : Nat) (i : I) : Nat :=
+  if i.val < 3 then a else if i.val < 6 then b else if i.val = 6 then h+1 else 1
+
+set_option maxHeartbeats 2000000 in
+theorem prism_graph {a b h : Nat} (hb : 0 < b) (ba : b ≤ a) (ha : h+1 ≤ a) :
+    Realized (3*a+3*b+h+3) (a+1)
+      (2*(3*(a*a+b*b+a*b)+(h+3)*(a+b))) := by
+  let w := weight a b h
+  have pos : ∀ i, 0 < w i := by intro i; unfold w weight; split <;> first | omega | (split <;> first | omega | (split <;> omega))
+  have cap : ∀ i, w i ≤ a := by intro i; unfold w weight; split <;> first | omega | (split <;> first | omega | (split <;> omega))
+  refine ⟨X w,verts w labels,rel,?_,distinct w labels (by decide),?_,?_,?_,?_,?_⟩
+  · simp only [verts,labels,List.flatMap_cons,List.flatMap_nil,List.length_append,
+      block,List.length_map,size,List.length_nil]
+    change a+(a+(a+(b+(b+(b+((h+1)+(1+(1+0)))))))) = _
+    omega
+  · intro x
+    exact (has x labels).mpr ((by decide : ∀ i : I, i ∈ labels) x.1)
+  · intro x e
+    exact (design _ _ e).1 rfl
+  · intro x y e
+    exact (design _ _ e).2.1
+  · rw [Nat.add_sub_cancel]
+    exact books pos cap
+  unfold arcs
+  rw [arcsFormula]
+  change (a*(0+(a+(a+(b+(0+(0+((h+1)+(0+(0+0))))))))) + (a*(a+(0+(a+(0+(b+(0+(0+(1+(0+0))))))))) + (a*(a+(a+(0+(0+(0+(b+(0+(0+(1+0))))))))) + (b*(a+(0+(0+(0+(b+(b+((h+1)+(0+(0+0))))))))) + (b*(0+(a+(0+(b+(0+(b+(0+(1+(0+0))))))))) + (b*(0+(0+(a+(b+(b+(0+(0+(0+(1+0))))))))) + ((h+1)*(a+(0+(0+(b+(0+(0+(0+(0+(0+0))))))))) + (1*(0+(a+(0+(0+(b+(0+(0+(0+(0+0))))))))) + (1*(0+(0+(a+(0+(0+(b+(0+(0+(0+0))))))))) + 0))))))))) = _
+  simp only [Nat.mul_add,Nat.add_mul,Nat.zero_mul,Nat.mul_zero,Nat.one_mul,Nat.mul_one,
+    Nat.mul_comm b a,Nat.mul_comm a h,Nat.mul_comm b h]
+  omega
+
+end
+end Prism
+
 #print axioms three_density
 #print axioms offset_density
 #print axioms jump_shadow
 #print axioms pair_growth
 #print axioms heavy_edge
 #print axioms half_cost
+#print axioms Prism.prism_graph
 end Erdos600
-
-#check List.finRange
-#check List.nodup_finRange
-#check List.mem_finRange
-#check List.length_finRange
-#check List.nodup_append
-#check List.Nodup.map
-#check List.countP_append
-#check List.sum_append
-#check List.pairwise_append
-#check Nat.sqrt
-#check Nat.sqrt_le
-#check Nat.lt_succ_sqrt
