@@ -143,6 +143,26 @@ plateau covering `{1,…,N}` is the shift by `v/2`. The paper's
 | `supportedMass_zero_fails`, `thm12_needs_mass` | `f=0` fails the mass hypothesis and the positive lower bound |
 | `green_b3_upper_bound_of_assembly` | conditional: Theorem 12 + `GreenB3IntervalAssembly` ⇒ `GreenWhiteInput (4/7)` |
 
+## Green §6 step L4 (`GreenSection6L4.lean`)
+
+Label: **THEOREM (classical counting identity)**. With
+`R(d) = tripleCount A d = #{a+b-c=d}`, `K(h) = diffCount A h`,
+`quadCount A h = #{a+b-c-d=h}` (Green 2001 §6 notation):
+
+| Theorem | Statement |
+|---|---|
+| `sum_tripleCount_sq_eq_sum_diffCount_mul_quadCount` / `section6_l4` | `Σ_d R(d)² = Σ_h K(h)·quadCount(h)` for every finite `A ⊆ ℤ`, no `B₃` needed (equal-triples bijection) |
+| `sum_diffCount` | `Σ_h K(h) = \|A\|²` |
+| `diffCount_zero_int` | `K(0) = \|A\|` |
+| `sum_tripleCount_sq_le_of_isB3` | `B₃`: `Σ_d R(d)² ≤ 2\|A\| Σ_h K(h)(1+K(h))` (L4 + Lemma 16) |
+| `sum_tripleCount_sq_le_closed_of_isB3` | `B₃`: `Σ_d R(d)² ≤ 2\|A\|(\|A\|² + 2\|A\|(1+\|A\|))` |
+| `section6_l4_truncated_fails` | falsifier: truncating to `d ∈ A` fails at `{0,1}` (`18 ≠ 20`) |
+
+Checker-first: `python3 -O check_green_section6_l4.py` (all 128
+subsets of `{-2,…,4}`, bijection verified, 7 falsifiers rejected,
+empty/singleton/`{0,1}=20` boundary, translation invariance).
+This is the upper jaw only; it gives no lower bound for `Σ_d R(d)²`.
+
 ## Green §6 interval assembly (`GreenB3IntervalAssembly.lean`)
 
 Label: **THEOREM** (classical formalisation of Green, *Acta Arith.*
@@ -182,7 +202,9 @@ lake env lean -DwarningAsError=true GreenFourierCore.lean
 lake env lean -DwarningAsError=true GreenParsevalLemma8.lean
 lake env lean -DwarningAsError=true GreenSmoothing.lean
 lake env lean -DwarningAsError=true GreenTheorem12Assembly.lean
+lake env lean -DwarningAsError=true GreenSection6L4.lean
 lake env lean -DwarningAsError=true GreenB3IntervalAssembly.lean
+python3 -O check_green_section6_l4.py
 python3 -O check_smoothing.py
 python3 -O check_fourier_core.py
 python3 -O check_gamma.py
