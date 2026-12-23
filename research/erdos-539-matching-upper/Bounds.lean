@@ -42,9 +42,11 @@ theorem baseSet_card_ge (W : ℕ) (hW : 1 ≤ W) :
     simp [ht, hi]
 
 /-- Base strip positive differences: on an axis, or both coordinates
-positive with sum at most `W - 1`. -/
+positive with sum at most `W - 1`.  The counting bound is
+`(W² + 1) + (W² + 1) + W² = 3W² + 2` (sharpened from the crude
+`16W²` used for the first `C = 9` bound; see `Tighten.lean`). -/
 theorem baseSet_posDiff_card_le (W : ℕ) (hW : 1 ≤ W) :
-    (posDiff (baseSet W)).card ≤ 16 * W ^ 2 := by
+    (posDiff (baseSet W)).card ≤ 3 * W ^ 2 + 2 := by
   set A₁ := (Finset.Icc 0 ((W : ℤ) ^ 2)).image (fun a => pt2 a 0) with hA₁
   set A₂ := (Finset.Icc 0 ((W : ℤ) ^ 2)).image (fun a => pt2 0 a) with hA₂
   set A₃ := (Finset.range W ×ˢ Finset.range W).image
@@ -113,16 +115,17 @@ theorem baseSet_posDiff_card_le (W : ℕ) (hW : 1 ≤ W) :
             exact Int.toNat_natCast _
           exact this
         · exact Finset.card_image_le.trans_eq (by simp [Finset.card_product])
-    _ ≤ 16 * W ^ 2 := by
-        have h1 : 1 ≤ W ^ 2 := Nat.one_le_pow 2 W hW
-        nlinarith [h1]
+    _ = 3 * W ^ 2 + 2 := by ring
 
 /-- Base strip ordinary differences, parametrized by first coordinate
-and coordinate sum. -/
+and coordinate sum.  The coordinate-sum difference ranges over
+`[-(W-1), W-1]`, so the count is at most `(2W² + 1)(2W - 1) ≤ 4W³`
+(sharpened from the crude `16W³`; see `Tighten.lean`). -/
 theorem baseSet_diffSet_card_le (W : ℕ) (hW : 1 ≤ W) :
-    (diffSet (baseSet W)).card ≤ 16 * W ^ 3 := by
+    ((diffSet (baseSet W)).card : ℝ) ≤ 4 * (W : ℝ) ^ 3 := by
   set T := (Finset.Icc (-((W : ℤ) ^ 2)) ((W : ℤ) ^ 2) ×ˢ
-      Finset.Icc (-(W : ℤ)) (W : ℤ)).image (fun p => pt2 p.1 (p.2 - p.1)) with hT
+      Finset.Icc (-((W : ℤ) - 1)) ((W : ℤ) - 1)).image
+        (fun p => pt2 p.1 (p.2 - p.1)) with hT
   have hsub : diffSet (baseSet W) ⊆ T := by
     intro u hu
     rw [mem_diffSet] at hu
@@ -140,23 +143,31 @@ theorem baseSet_diffSet_card_le (W : ℕ) (hW : 1 ≤ W) :
     simp only [Finset.mem_product, Finset.mem_Icc]
     have hW' : (1 : ℤ) ≤ W := by exact_mod_cast hW
     refine ⟨⟨by linarith, by linarith⟩, by linarith, by linarith⟩
-  calc (diffSet (baseSet W)).card ≤ T.card := Finset.card_le_card hsub
-    _ ≤ (2 * W ^ 2 + 1) * (2 * W + 1) := by
-        refine Finset.card_image_le.trans ?_
-        rw [Finset.card_product, Int.card_Icc, Int.card_Icc]
-        have h1 : ((W : ℤ) ^ 2 + 1 - -((W : ℤ) ^ 2)).toNat = 2 * W ^ 2 + 1 := by
-          rw [show (W : ℤ) ^ 2 + 1 - -((W : ℤ) ^ 2) = ((2 * W ^ 2 + 1 : ℕ) : ℤ) by
-            push_cast; ring]
-          exact Int.toNat_natCast _
-        have h2 : ((W : ℤ) + 1 - -(W : ℤ)).toNat = 2 * W + 1 := by
-          rw [show (W : ℤ) + 1 - -(W : ℤ) = ((2 * W + 1 : ℕ) : ℤ) by push_cast; ring]
-          exact Int.toNat_natCast _
-        rw [h1, h2]
-    _ ≤ 16 * W ^ 3 := by
-        have hW2 : W ^ 2 ≤ W ^ 3 := by
-          apply Nat.pow_le_pow_right hW
-          omega
-        nlinarith [hW, hW2, Nat.one_le_pow 3 W hW]
+  have hnat : (diffSet (baseSet W)).card ≤ (2 * W ^ 2 + 1) * (2 * W - 1) := by
+    calc (diffSet (baseSet W)).card ≤ T.card := Finset.card_le_card hsub
+      _ ≤ (2 * W ^ 2 + 1) * (2 * W - 1) := by
+          refine Finset.card_image_le.trans ?_
+          rw [Finset.card_product, Int.card_Icc, Int.card_Icc]
+          have h1 : ((W : ℤ) ^ 2 + 1 - -((W : ℤ) ^ 2)).toNat = 2 * W ^ 2 + 1 := by
+            rw [show (W : ℤ) ^ 2 + 1 - -((W : ℤ) ^ 2) = ((2 * W ^ 2 + 1 : ℕ) : ℤ) by
+              push_cast; ring]
+            exact Int.toNat_natCast _
+          have h2 : (((W : ℤ) - 1) + 1 - -((W : ℤ) - 1)).toNat = 2 * W - 1 := by
+            rw [show ((W : ℤ) - 1) + 1 - -((W : ℤ) - 1) = ((2 * W - 1 : ℕ) : ℤ) by
+              rw [Nat.cast_sub (by omega : 1 ≤ 2 * W)]
+              push_cast
+              ring]
+            exact Int.toNat_natCast _
+          rw [h1, h2]
+  calc ((diffSet (baseSet W)).card : ℝ)
+      ≤ (((2 * W ^ 2 + 1) * (2 * W - 1) : ℕ) : ℝ) := by exact_mod_cast hnat
+    _ ≤ 4 * (W : ℝ) ^ 3 := by
+        have hsub' : ((2 * W - 1 : ℕ) : ℝ) = 2 * (W : ℝ) - 1 := by
+          rw [Nat.cast_sub (by omega : 1 ≤ 2 * W)]
+          push_cast
+          ring
+        push_cast [hsub']
+        nlinarith [sq_nonneg ((W : ℝ) - 1), sq_nonneg (W : ℝ)]
 
 /-- The iterated gadget estimate, with `t = 2 ^ s`. -/
 theorem gadget_bounds (s W : ℕ) (hW : 1 ≤ W) :
@@ -185,14 +196,17 @@ theorem gadget_bounds (s W : ℕ) (hW : 1 ≤ W) :
         exact le_trans hpoly hcast
       · have h := baseSet_posDiff_card_le W hW
         have hcast : ((posDiff (baseSet W)).card : ℝ) ≤ 16 * (W : ℝ) ^ 2 := by
-          exact_mod_cast h
+          have h2 : ((posDiff (baseSet W)).card : ℝ) ≤ 3 * (W : ℝ) ^ 2 + 2 := by
+            exact_mod_cast h
+          nlinarith [hW']
         have heq : (1 / 2 : ℝ) * 32 ^ (2 ^ 0) * (W : ℝ) ^ (2 * 2 ^ 0) =
             16 * (W : ℝ) ^ 2 := by norm_num
         rw [heq]
         exact hcast
       · have h := baseSet_diffSet_card_le W hW
         have hcast : ((diffSet (baseSet W)).card : ℝ) ≤ 16 * (W : ℝ) ^ 3 := by
-          exact_mod_cast h
+          have hnn : (0 : ℝ) ≤ (W : ℝ) ^ 3 := by positivity
+          linarith
         have heq : (1 / 2 : ℝ) * 32 ^ (2 ^ 0) * (W : ℝ) ^ (4 * 2 ^ 0 - 1) =
             16 * (W : ℝ) ^ 3 := by norm_num
         rw [heq]

@@ -38,11 +38,20 @@ jobs:
         run: |
           set -euo pipefail
           cd research/erdos-539-matching-upper
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' Gadget.lean Bounds.lean Bridge.lean Upper.lean Controls.lean; then exit 1; fi
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' Gadget.lean Bounds.lean Bridge.lean Upper.lean Tighten.lean Controls.lean; then exit 1; fi
           lake exe cache get
-          lake build Gadget Bounds Bridge Upper
-          for f in Gadget Bounds Bridge Upper Controls; do
+          lake build Gadget Bounds Bridge Upper Tighten
+          for f in Gadget Bounds Bridge Upper Tighten Controls; do
             lake env lean -DwarningAsError=true "$f.lean" | tee -a audit.txt
           done
           grep -E "depends on axioms" audit.txt
-          if grep -E "depends on axioms" audit.txt | grep -vE '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]'; then exit 1; fi
+          python3 - <<'PYEOF'
+          import re, sys
+          text = open('audit.txt').read()
+          lists = re.findall(r'depends on axioms: \[([^\]]*)\]', text, re.S)
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          bad = [x for x in lists
+                 if {a.strip() for a in x.split(',') if a.strip()} - allowed]
+          print(f'axiom audit: {len(lists)} endpoints, {len(bad)} nonstandard')
+          sys.exit(1 if not lists or bad else 0)
+          PYEOF

@@ -11,6 +11,9 @@ threshold log n = 1.
 Scalar control: the C = 9 optimization inequalities hold on a grid, and
 the cruder C = 5 analogue of the same chain fails (the chain, not the
 theorem, is what is falsified there).
+Tightened controls (Tighten.lean): base counts q <= 3W^2+2, r <= 4W^3,
+the coefficient-8 gadget estimate at s = 1, and the C = 7/5 scalar
+chain on a grid, with the C = 1 analogue of that chain failing.
 """
 import math
 
@@ -54,6 +57,25 @@ def main():
         check(len(diff(F)) <= 16 * W ** 3, f"base r W={W}")
     check(len(base(1)) == 2 and len(pos_diff(base(1))) == 3, "W=1 exact")
 
+    # Tightened base counts (Bounds.lean / Tighten.lean): q <= 3W^2+2
+    # (hence <= 4W^2 for W >= 2), r <= 4W^3.  Falsifier: q <= 2W^2 is
+    # false already at W = 3 (exact q is ~2.5W^2).
+    for W in range(1, 7):
+        F = base(W)
+        check(len(pos_diff(F)) <= 3 * W * W + 2, f"tight base q W={W}")
+        check(len(diff(F)) <= 4 * W ** 3, f"tight base r W={W}")
+        if W >= 2:
+            check(len(pos_diff(F)) <= 4 * W * W, f"tight base q4 W={W}")
+    check(len(pos_diff(base(3))) > 2 * 3 * 3, "q <= 2W^2 falsifier W=3")
+
+    # Tightened gadget estimate at s = 1 (coefficient 8^t, t = 2):
+    # m >= (1/2)^2 W^7, q <= (1/2) 8^2 W^4, r <= (1/2) 8^2 W^7.
+    for W in (2, 3):
+        S = susp(base(W), W)
+        check(len(S) >= 0.25 * W ** 7, f"tight gadget m W={W}")
+        check(len(pos_diff(S)) <= 0.5 * 64 * W ** 4, f"tight gadget q W={W}")
+        check(len(diff(S)) <= 0.5 * 64 * W ** 7, f"tight gadget r W={W}")
+
     # Positive: one suspension, exact formulas from the Lean proof.
     for W in (1, 2, 3):
         F = base(W)
@@ -91,6 +113,28 @@ def main():
     t = 64
     check(5 * t + 2 * t * (math.log(2) + L / (4 * t) + 1)
           > L / 2 + 5 * math.sqrt(L), "C=5 chain should fail")
+
+    # Tightened scalar chain (Tighten.lean): depth 3t <= sqrt(L) < 6t,
+    # exact scale x = (L+t)/(4t-1); excess 23t/10 + 2t*x <= L/2 + (7/5)sqrt(L)
+    # for L >= 144.  Boundary L = 144, t = 4 included.
+    for L in [144.0, 200.0, 500.0, 1000.0, 10000.0, 100000.0, 1000000.0]:
+        u = math.sqrt(L)
+        t = 1
+        while 6 * t <= u:
+            t *= 2
+        check(3 * t <= u < 6 * t, f"tight depth L={L}")
+        x = (L + t) / (4 * t - 1)
+        check(x >= 4, f"tight scale x>=4 L={L}")
+        # size: -t + (4t-1) x = L exactly (log 2 <= 1 absorbed)
+        check(abs(-t + (4 * t - 1) * x - L) < 1e-9, f"tight size L={L}")
+        check(23 * t / 10 + 2 * t * x <= L / 2 + 7 * u / 5 + 1e-9,
+              f"tight q scalar L={L}")
+
+    # The same tightened chain with C = 1 fails at the boundary
+    # L = 144, t = 4 (chain falsifier only).
+    L, t, u = 144.0, 4, 12.0
+    check(23 * t / 10 + 2 * t * (L + t) / (4 * t - 1) > L / 2 + u,
+          "C=1 tight chain should fail")
 
     print("all controls passed")
 
