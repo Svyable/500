@@ -23,7 +23,7 @@ if (trials,ties) != (98200,100):
     raise ValueError((trials,ties))
 print(trials, "rounding controls,", ties, "equalities")
 
-names = "Packing Clone Count Tensor Gap Ladder Replay".split()
+names = "Packing Clone Count Tensor Gap Ladder Grid Replay".split()
 files = [n+".lean" for n in names] + [
     "lean-toolchain", "check.sh", "controls.py", "LADDER.md", "package.py", "README.md", "PALOMAR.md"]
 data = {name: (root/name).read_bytes() for name in files}
