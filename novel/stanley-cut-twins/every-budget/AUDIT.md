@@ -1,6 +1,6 @@
 # Scope and priority audit
 
-Checked 21 December 2026; reconciliation and Allen credit added 22 December 2026. The two Lean claims are in the namespace UnitGap.
+Checked 21 December 2026; reconciliation and Allen credit added 22 December 2026; status updated 23 December 2026 after #317 merged. The two Lean claims are in the namespace UnitGap.
 The contribution to assess for priority is the **combination** of a strict
 improvement at every budget from five, explicit quadratic order, every larger
 order, degree at most seven and a coefficient difference of one.
@@ -64,24 +64,34 @@ No human review or endorsement by the conjecture's authors is implied.
 ## Reconciliation: one lead package (22 December 2026)
 
 This every-budget package (#317) is the single lead package for
-Conjecture 15 in this repository. No third variant is to be opened; new
-work either strengthens this package or is recorded as a specialization
-of it.
+Conjecture 15 in this repository. It merged to `main` on 23 December 2026
+04:34 UTC (merge commit `183b7c8053c77f793c565248782849fcc79b8745`, head
+`2995cb6`). No third variant is to be opened; new work either strengthens
+this package or is recorded as a specialization of it. The retained
+drafts #307 (seed/bridge input), #297/#301 (ordinary-model stack) and
+#309 (subcubic specialization) carry matching reconciliation banners in
+their PR descriptions (23 December 2026) and are not competing leads.
 
 | Package | Range | Order bound | Degree | Separation | Model / status |
 |---|---|---|---|---|---|
-| **#317 (lead)** | every m >= 5 refuted; theorem for m >= 2 | every n >= N(m), N(m) <= 27/40 (m+2)^2 - 2/3 | <= 7 | unit gap at m + 1 | inductive rooted-tree model, Lean 4.36.0, base `main`, self-contained |
+| **#317 (lead, merged)** | every m >= 5 refuted; theorem for m >= 2 | every n >= N(m), N(m) <= 27/40 (m+2)^2 - 2/3 | <= 7 | unit gap at m + 1 | inductive rooted-tree model, Lean 4.36.0, merged to `main` `183b7c8`, self-contained |
 | #309 (specialization, retained draft) | every m >= 13 refuted | Phi(m) <= v <= 4(m+1)^2 + 1 for m >= 1 (511-vertex pair covers m = 13, 14; the quadratic bound alone beats the prediction from m = 15) | <= 3 (subcubic) | agreement through m only in the headline | ordinary unrooted model, Lean 4.19.0, stacked on #297/#301, distribution snapshot only |
 | Romman (earlier, external) | every m >= 5 refuted | pairs of order 32, 42, 54, 66, 78 at m = 5..9 (same as #317 for m = 5..8), 171 for m = 10..14, Phi(m) <= 3(m+1)^2 | not stated | agreement through m | Lean + Mathlib SimpleGraph, merged 26 Nov 2026, unreviewed |
 | Allen (earlier, external) | k = 30 explicit; all large enough k | 189,905 at k = 30; Phi(k) = O(k^4 (log k)^2) | not stated here | agreement through k | unreviewed, not replayed, no Lean certificate |
 
 Why #317 leads: it is the only package that simultaneously gives the
 explicit threshold m >= 5, every larger order, and the unit gap, and it
-lands on `main` without the #297/#301 stack. What #309 still owns, and
+landed on `main` without the #297/#301 stack. Range-wise m >= 5 subsumes
+#309's m >= 13; degree/model-wise it does not. What #309 still owns, and
 #317 does not claim: subcubic (degree <= 3) ordinary unrooted trees.
 Merging #317 therefore does not supersede #309's subcubic theorem; #309
 stays a retained draft specialization and is not merged as a competing
 lead, and its Palomar snapshot is not submitted from this reconciliation.
+Priority label: **no first-refutation claim for either package** — Romman
+(26 November 2026) is earlier for the m >= 5 statement itself and Allen
+(November 2026, unreviewed, not replayed) is earlier for large k; the
+assessable contribution is only the explicit/unit-gap/every-order/
+degree-bounded Lean combination, subject to human review.
 
 Exact wall: neither package has a Lean equivalence theorem to Mathlib
 `SimpleGraph`; the graph interpretation is the prose dictionary below
