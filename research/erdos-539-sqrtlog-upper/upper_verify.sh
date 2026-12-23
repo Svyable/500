@@ -4,7 +4,7 @@ ROOT="$(cd "$1" && pwd)"
 LOWER="$(cd "$2" && pwd)"
 DONOR="$(cd "$3" && pwd)"
 bash "$LOWER/verify.sh" "$LOWER" "$DONOR"
-export LEAN_PATH="$ROOT:$LOWER:$ROOT/proofcouncil:$DONOR/research/erdos539-logarithmic-scale/lean:${LEAN_PATH:-}"
+export LEAN_PATH="$ROOT/proofcouncil:$ROOT:$LOWER:$DONOR/research/erdos539-logarithmic-scale/lean:${LEAN_PATH:-}"
 cd "$ROOT/proofcouncil"
 for m in Basic DifferenceLower Bridge Base Suspension Iteration NumberBridge NumberLower Main; do
   lean -j 1 -DwarningAsError=true -o "Erdos539/$m.olean" "Erdos539/$m.lean"
