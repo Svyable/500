@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 bash prepare.sh
-lake build Erdos1024 Erdos589Sublinear Erdos589Midpoint Erdos589Ratio Erdos589Cubic Erdos589Sample Erdos589Grid Erdos589Escape Erdos589Linear
-for m in Erdos589Adapter Erdos1024Lower Erdos1024Upper Erdos1024 Erdos589Sublinear Erdos589Midpoint Erdos589Ratio Erdos589Cubic Erdos589Sample Erdos589Grid Erdos589Escape Erdos589Linear; do
+lake build Erdos1024 Erdos589Sublinear Erdos589Midpoint Erdos589Ratio Erdos589Cubic Erdos589Sample Erdos589Grid Erdos589Escape Erdos589Linear Erdos589Book
+for m in Erdos589Adapter Erdos1024Lower Erdos1024Upper Erdos1024 Erdos589Sublinear Erdos589Midpoint Erdos589Ratio Erdos589Cubic Erdos589Sample Erdos589Grid Erdos589Escape Erdos589Linear Erdos589Book; do
   lake env lean -DwarningAsError=true "$m.lean"
 done | tee build.log
 python3 - <<'PY'
@@ -28,6 +28,9 @@ expected.update("Erdos589.Grid." + t for t in (
 expected.update("Erdos589.Linear." + t for t in (
     "simultaneous", "certificate_iff", "bigO_iff", "matching_iff", "pressure",
     "robust_of_cap", "profile_iff", "below_five_sixths_iff"))
+expected.update("Erdos589.Book." + t for t in (
+    "Dense.cap", "extract", "sandwich", "upper_iff", "order_iff",
+    "matching_iff", "large_restrictions"))
 expected.add("Erdos1024.erdos_1024")
 expected.add("Erdos589.erdos_589.variants.furedi_lower_bound")
 found = re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]+)\]", Path("build.log").read_text())
@@ -37,7 +40,7 @@ for name, axioms in found:
     if not set(map(str.strip, axioms.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}:
         raise SystemExit(f"{name}: {axioms}")
 PY
-for m in Erdos589Adapter Erdos1024Lower Erdos1024Upper Erdos1024 Erdos589Sublinear Erdos589Midpoint Erdos589Ratio Erdos589Cubic Erdos589Sample Erdos589Grid Erdos589Escape Erdos589Linear; do
+for m in Erdos589Adapter Erdos1024Lower Erdos1024Upper Erdos1024 Erdos589Sublinear Erdos589Midpoint Erdos589Ratio Erdos589Cubic Erdos589Sample Erdos589Grid Erdos589Escape Erdos589Linear Erdos589Book; do
   lake env leanchecker -v "$m"
 done
 python3 check_adapter.py
@@ -132,3 +135,20 @@ if lake env lean "$tmp/DropRow.lean" >"$tmp/drop" 2>&1; then
 fi
 cat "$tmp/drop"
 grep -q '⊢ False' "$tmp/drop"
+# At t = 1 the log term vanishes on a singleton. Halving t forces
+# the impossible inequality 1 ≤ 1/2 by Dense.cap.
+cat >"$tmp/Singleton.lean" <<'LEAN'
+import Erdos589Book
+open Erdos589.Book LeanAportes.Furedi589 EuclideanGeometry
+open scoped Classical
+example : ¬ Dense ({0} : Finset Pt) (1/2) := by
+  intro hh
+  have h3 : NonCollinearFor 3 (({0} : Finset Pt) : Set Pt) := by
+    intro A ha _ hc
+    have h := Set.ncard_le_ncard ha (Finset.finite_toSet _)
+    rw [Set.ncard_coe_finset, Finset.card_singleton, hc] at h
+    omega
+  have h := hh.cap (by norm_num) (show ({0} : Finset Pt) ⊆ {0} from Subset.rfl) h3
+  norm_num at h
+LEAN
+lake env lean -DwarningAsError=true "$tmp/Singleton.lean"

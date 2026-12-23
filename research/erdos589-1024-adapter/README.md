@@ -379,3 +379,45 @@ before erasure, at least 2m. Conversely the test precludes a triple-free
 `Linear.matching_iff` combines the finite reduction with the imported
 Füredi lower bound at √(n log n). The requisite families of rows at
 either scale remain to be constructed.
+
+## A logarithmic test for the order of g
+
+Let e(U) count the unordered collinear triples inside U. For a positive real
+t, write `Book.Fits n t` if some n-point planar set with no four collinear
+satisfies the following inequality for **every** subset U of size m.
+
+    m³ log(m/t) ≤ t² max(e(U) − m, 0).
+
+The logarithm is natural. At m = 0 Lean uses log 0 = 0. For m ≤ t the
+inequality is automatic. Subtraction discards up to m triples after counting.
+No unspecified constants occur in the test.
+
+`Book.sandwich` gives a single absolute K for every n ≥ 4 and t > 0.
+
+    K g(n) ≤ t   ⇒   Fits n t   ⇒   g(n) ≤ t.
+
+The right implication tests a general-position subset. For the left one,
+take a configuration attaining g(n) and suppose the test fails on U.
+Put r = m/t > 1 and d = D r²(1 + log r), with D a sufficiently large
+absolute constant. The failure gives 6e(U) ≤ dm. The degree sum is
+3e(U), so at least half the points have degree at most d. Restriction
+to those points preserves linearity and cannot increase their degrees.
+Apply the imported Duke–Lefmann–Rödl bound to get at least
+
+    (c/2) m √(log d / d) ≥ c t / (2√D)
+
+points in general position inside U, since log d ≥ 1 + log r.
+This contradicts the chosen cap for K = 1 + 2√D/c.
+
+`Book.order_iff` gives the two-sided criterion at any eventually positive
+scale f. For some fixed positive c and C, eventually the test succeeds
+at C f(n) and fails at c f(n). Failure quantifies over **every** admissible
+configuration. At √(n log n), the imported lower bound already supplies
+that side, leaving just the existence test in `Book.matching_iff`.
+
+`Book.large_restrictions` records a consequence if that order holds.
+For every fixed δ > 0 and all sufficiently large n, a single configuration
+must retain at least δ m³/(B n) triples after m erasures on every subset
+of size m ≥ n^(1/2+δ), for an absolute B independent of δ. The test
+down to the proposed cap remains open. Global quadratic counts alone
+do not verify it.
