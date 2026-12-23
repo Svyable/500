@@ -57,10 +57,7 @@ theorem sum_greenI {N v : ℕ} [NeZero (2 * N + v)]
     ∑ x : ZMod (2 * N + v), greenI N v x = ((v / 4 : ℕ) : ℂ) := by
   have hcard := card_greenI_support (N := N) hv hv4
   simp only [greenI]
-  rw [← Finset.sum_boole]
-  congr 1
-  rw [Finset.sum_boole] at *
-  exact_mod_cast hcard.symm
+  rw [Finset.sum_boole, hcard]
 
 /-! ## Eq. (19): polarised Parseval, rearranged -/
 
@@ -138,7 +135,8 @@ theorem greenH_eq_one_of_mem {N v : ℕ} [NeZero (2 * N + v)]
   have hM : 2 * halfMod N v = 2 * N + v := two_mul_halfMod hv4
   have hconv : conv (greenG N v p) (conv (greenI N v) (greenI N v)) z =
       ∑ x : ZMod (2 * N + v), conv (greenI N v) (greenI N v) (z - x) := by
-    simp only [conv]
+    show (∑ x : ZMod (2 * N + v),
+        greenG N v p x * conv (greenI N v) (greenI N v) (z - x)) = _
     refine Finset.sum_congr rfl fun x _ => ?_
     by_cases hw : conv (greenI N v) (greenI N v) (z - x) = 0
     · simp [hw]
@@ -154,7 +152,7 @@ theorem greenH_eq_one_of_mem {N v : ℕ} [NeZero (2 * N + v)]
         · exfalso
           have hsub : (x.val + (z - x).val) % (2 * N + v) =
               x.val + (z - x).val - (2 * N + v) := by
-            rw [Nat.mod_eq_sub_mod hs]
+            rw [Nat.mod_eq_sub_mod (le_of_not_gt hs)]
             apply Nat.mod_eq_of_lt
             omega
           rw [hsub] at hmod
@@ -176,9 +174,10 @@ theorem greenH_eq_one_of_mem {N v : ℕ} [NeZero (2 * N + v)]
   have hdiv : ((v / 4 : ℕ) : ℂ) = (v : ℂ) / 4 := by
     have h : ((v / 4 : ℕ) : ℝ) = (v : ℝ) / 4 :=
       Nat.cast_div hv4 (by norm_num)
-    exact_mod_cast congrArg (fun t : ℝ => (t : ℂ)) h
+    have h2 := congrArg (fun t : ℝ => (t : ℂ)) h
+    simpa using h2
   rw [hdiv]
-  push_cast
+  have hvC : (v : ℂ) ≠ 0 := by exact_mod_cast hv.ne'
   field_simp
 
 /-- Shifted plateau: `H (x + v/4) = 1` for `v/4 ≤ x ≤ N + v/4`,
