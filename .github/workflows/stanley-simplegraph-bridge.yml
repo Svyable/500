@@ -66,7 +66,7 @@ jobs:
           if set(observed) != set(expected):
               raise SystemExit(f"missing/unexpected declarations: {set(expected)^set(observed)}")
           for name, axioms in observed.items():
-              if not set(re.split(r",\s*", axioms)).issubset(allowed):
+              if not {x for x in re.split(r",\s*", axioms) if x}.issubset(allowed):
                   raise SystemExit(f"{name}: unexpected axioms: {axioms}")
           print(f"{len(expected)} headline endpoints: standard axioms only")
           PY
