@@ -104,19 +104,21 @@ def base (r i : I) : Nat :=
     [1,1,1,1,1,1,1,1,1,1,1,1],
     [0,2,1,1,2,1,1,1,1,1,1,1],
     [2,1,1,1,1,2,1,1,1,1,1,1],
-    [2,1,1,1,1,2,1,1,1,1,2,1],
-    [2,2,1,1,2,1,1,1,1,1,2,1],
-    [2,2,1,1,2,1,2,1,1,1,1,2],
-    [2,2,2,1,2,2,1,1,1,1,1,2],
-    [2,2,2,1,2,2,1,1,1,1,2,2],
-    [2,2,2,2,2,2,1,1,1,1,2,2],
-    [2,2,2,1,2,2,1,2,2,1,2,2],
-    [2,2,2,2,2,2,2,1,2,2,1,2],
-    [3,1,2,2,1,2,2,2,2,2,2,2]]
+    [1,0,0,0,0,1,0,0,0,0,1,0],
+    [1,1,0,0,0,0,1,0,0,0,0,1],
+    [1,1,0,0,1,0,1,0,0,0,0,1],
+    [1,1,1,0,1,1,0,0,0,0,0,1],
+    [1,1,1,0,1,1,0,0,0,0,1,1],
+    [1,1,1,1,1,1,0,0,0,0,1,1],
+    [1,1,1,0,1,1,0,1,1,0,1,1],
+    [1,1,1,1,1,1,1,0,1,1,0,1],
+    [2,0,1,1,0,1,1,1,1,1,1,1]]
   ((rows[r.val]?).getD [])[i.val]?.getD 0
 
+def order (r : I) := if r.val < 3 then 12+r.val else r.val
+
 def cap (r : I) : Nat :=
-  if r.val = 0 then 2 else if r.val ≤ 3 then 3 else if r.val = 11 then 5 else 4
+  if r.val = 3 then 1 else if r.val = 1 ∨ r.val = 2 ∨ r.val = 11 then 3 else 2
 
 def cells (i j : I) := labels.filter (fun t => adj i t && adj j t)
 def amount (w : I → Nat) (l : List I) := (l.map w).sum
@@ -125,12 +127,12 @@ def score (w : I → Nat) := (labels.map (fun i => w i * degree w i labels)).sum
 set_option maxHeartbeats 12000000 in
 set_option maxRecDepth 8000 in
 private theorem checks : ∀ r : I,
-    amount (base r) labels = 12+r.val ∧
-    (12+r.val)*(12+r.val) ≤ 2*score (base r) ∧
-    (labels.map (fun i => degree (base r) i labels)).sum = 6*(12+r.val) ∧
-    6*cap r ≤ 12+r.val+11 ∧
+    amount (base r) labels = order r ∧
+    (order r)*(order r) ≤ 2*score (base r) ∧
+    (labels.map (fun i => degree (base r) i labels)).sum = 6*(order r) ∧
+    6*cap r ≤ order r+11 ∧
     ∀ i j : I, adj i j = true →
-      0 < amount (base r) (cells i j) ∧ amount (base r) (cells i j) ≤ cap r := by
+      (0 < base r i → 0 < base r j → 0 < amount (base r) (cells i j)) ∧ amount (base r) (cells i j) ≤ cap r := by
   decide
 
 private theorem shape : ∀ i j : I, adj i j = true →
@@ -166,7 +168,20 @@ private theorem valid (r : I) (k : Nat) (x y : X (weights r k)) (e : rel x y) :
     have a := (by decide : ∀ i : I, i ∈ labels) z.1
     simp [l,cells,a,Page,rel]
   obtain ⟨p,b⟩ := (checks r).2.2.2.2 x.1 y.1 e
-  change 0 < amount (base r) l at p
+  have pos (z : X (weights r k)) : 0 < k+base r z.1 := by
+    have v := (spec (weights r k z.1)).2.2 z.2
+    have e := size (weights r k z.1)
+    change 0 < weights r k z.1
+    cases h : elems (weights r k z.1) with
+    | nil => rw [h] at v; contradiction
+    | cons a t => rw [h,List.length_cons] at e; omega
+  have positive : 0 < 2*k+amount (base r) l := by
+    by_cases hk : k = 0
+    · have px := pos x
+      have py := pos y
+      have q : 0 < amount (base r) l := p (by omega) (by omega)
+      omega
+    omega
   change amount (base r) l ≤ cap r at b
   obtain ⟨z,hz⟩ := List.exists_mem_of_ne_nil (verts (weights r k) l)
     (by intro h; rw [h,List.length_nil] at eq; omega)
@@ -184,8 +199,8 @@ private theorem degree_shift (r : I) (k : Nat) (i : I) :
   rw [aux,(by decide : ∀ j : I, degree (fun _ => 1) j labels = 6) i]
 
 private theorem score_shift (r : I) (k : Nat) :
-    score (weights r k) = 12*(6*k*k) + 6*k*(12+r.val) +
-      k*(6*(12+r.val)) + score (base r) := by
+    score (weights r k) = 12*(6*k*k) + 6*k*(order r) +
+      k*(6*(order r)) + score (base r) := by
   have aux (l : List I) :
       (l.map (fun i => weights r k i * degree (weights r k) i labels)).sum =
       l.length*(6*k*k) + 6*k*amount (base r) l +
@@ -204,8 +219,8 @@ private theorem score_shift (r : I) (k : Nat) :
   rfl
 
 theorem grid (r : I) (k : Nat) :
-    Realized (12*k+(12+r.val)) (2*k+cap r+1) (score (weights r k)) ∧
-    (12*k+(12+r.val))*(12*k+(12+r.val)) ≤ 2*score (weights r k) := by
+    Realized (12*k+(order r)) (2*k+cap r+1) (score (weights r k)) ∧
+    (12*k+(order r))*(12*k+(order r)) ≤ 2*score (weights r k) := by
   constructor
   · let w := weights r k
     refine ⟨X w,verts w labels,rel,?_,distinct w labels (by decide),?_,?_,?_,?_,?_⟩
@@ -232,12 +247,15 @@ end Erdos600.Grid
 
 namespace Erdos600
 
-theorem grid_upper (n : Nat) (hn : 12 ≤ n) :
+theorem grid_upper (n : Nat) (hn : 3 ≤ n) :
     ∃ r, LeastLevel 1 4 n r ∧ n ≤ 6*(r-1) ∧ 6*(r-1) ≤ n+11 ∧
     ((n%12 ≤ 3 ∨ (7 ≤ n%12 ∧ n%12 ≤ 10)) → 6*(r-1) ≤ n+5) := by
-  let k := n/12-1
   let i : Grid.I := ⟨n%12,by omega⟩
-  have en : 12*k+(12+i.val) = n := by change 12*(n/12-1)+(12+n%12) = n; omega
+  let k := if n%12 < 3 then n/12-1 else n/12
+  have en : 12*k+Grid.order i = n := by
+    have hi : i.val = n%12 := rfl
+    unfold Grid.order k
+    split <;> split <;> omega
   obtain ⟨g,d⟩ := Grid.grid i k
   rw [en] at g d
   have a := (maximum_A _ _).2 _ g
@@ -251,13 +269,13 @@ theorem grid_upper (n : Nat) (hn : 12 ≤ n) :
   have gr : Realized n (r-1+1) (A r n) := by
     rw [show r-1+1 = r by omega]
     exact (maximum_A r n).1
-  have hc : 6*Grid.cap i ≤ 12+i.val+11 := (by decide :
-    ∀ t : Grid.I, 6*Grid.cap t ≤ 12+t.val+11) i
+  have hc : 6*Grid.cap i ≤ Grid.order i+11 := (by decide :
+    ∀ t : Grid.I, 6*Grid.cap t ≤ Grid.order t+11) i
   refine ⟨r,hr,Lower.quarter_lower (by omega) gr (by omega),by omega,?_⟩
   intro good
   have hi : i.val = n%12 := rfl
   have last := (by decide : ∀ t : Grid.I, (t.val ≤ 3 ∨ (7 ≤ t.val ∧ t.val ≤ 10)) →
-    6*Grid.cap t ≤ 12+t.val+5) i (by omega)
+    6*Grid.cap t ≤ Grid.order t+5) i (by omega)
   omega
 
 theorem grid_exact (t : Nat) (ht : 0 < t) : LeastLevel 1 4 (12*t) (2*t+1) := by
@@ -450,7 +468,7 @@ end Erdos600
 namespace Erdos600
 
 /-- The unit error over the rounded lower bound occurs infinitely often. -/
-theorem sharp_six (t : Nat) (ht : 0 < t) :
+theorem sharp_six (t : Nat) :
     LeastLevel 1 4 (12*t+6) (2*t+3) := by
   obtain ⟨r,h,lo,up,_⟩ := grid_upper (12*t+6) (by omega)
   have hr := h.1
