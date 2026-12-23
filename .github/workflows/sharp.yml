@@ -1,0 +1,32 @@
+name: Sharp threshold kernel
+on:
+  push:
+    branches: [research/coin-nine-sharp]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Pinned Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile and independently replay soundness core
+        run: |
+          set -euo pipefail
+          lake exe cache get Mathlib.Tactic Mathlib.Data.Fintype.Powerset Mathlib.Data.Fin.Tuple.Sort Mathlib.Data.List.Permutation $(awk '/^public import Mathlib/ {print $3}' Development.lean NineDual.lean)
+          lake env bash -c '
+            set -euo pipefail
+            export LEAN_PATH="$LEAN_PATH:$PWD"
+            for m in Development TwoSided NineWitness NineDual NineRank NineThreshold NineNumeric NineSorting NineRankCoverageCore SharpCore; do
+              lean -j2 -DwarningAsError=true -o "$m.olean" "$m.lean"
+              leanchecker "$m"
+            done
+          '
