@@ -61,15 +61,27 @@ theorem integral_sum_monomial (c : ℕ → ℝ) :
             c i * ((b ^ (i + 1) - a ^ (i + 1)) / ((i : ℝ) + 1))
   | 0, a, b => by simp
   | n + 1, a, b => by
-      rw [Finset.sum_range_succ, Finset.sum_range_succ,
-        intervalIntegral.integral_add
-          (IntervalIntegrable.sum (Finset.range n) fun i _ =>
-            (continuous_const.mul (continuous_pow i)).intervalIntegrable a b)
-          ((continuous_const.mul (continuous_pow n)).intervalIntegrable a b),
-        integral_sum_monomial c n a b,
-        intervalIntegral.integral_const_mul, integral_pow]
-      push_cast
-      ring
+      have h1 : (∫ y in a..b, ∑ i ∈ Finset.range (n + 1), c i * y ^ i)
+          = ∫ y in a..b, ((∑ i ∈ Finset.range n, c i * y ^ i) + c n * y ^ n) :=
+        intervalIntegral.integral_congr fun y _ =>
+          Finset.sum_range_succ (fun i => c i * y ^ i) n
+      have hsum : IntervalIntegrable
+          (fun y => ∑ i ∈ Finset.range n, c i * y ^ i) volume a b :=
+        (by fun_prop :
+          Continuous fun y => ∑ i ∈ Finset.range n, c i * y ^ i).intervalIntegrable a b
+      have hlast : IntervalIntegrable (fun y => c n * y ^ n) volume a b :=
+        (continuous_const.mul (continuous_pow n)).intervalIntegrable a b
+      calc (∫ y in a..b, ∑ i ∈ Finset.range (n + 1), c i * y ^ i)
+          = ∫ y in a..b, ((∑ i ∈ Finset.range n, c i * y ^ i) + c n * y ^ n) :=
+            h1
+        _ = (∫ y in a..b, ∑ i ∈ Finset.range n, c i * y ^ i)
+            + ∫ y in a..b, c n * y ^ n :=
+            intervalIntegral.integral_add hsum hlast
+        _ = ∑ i ∈ Finset.range (n + 1),
+              c i * ((b ^ (i + 1) - a ^ (i + 1)) / ((i : ℝ) + 1)) := by
+            rw [integral_sum_monomial c n a b,
+              intervalIntegral.integral_const_mul, integral_pow,
+              Finset.sum_range_succ]
 
 /-- Quartic test function `3/4 - (9/2)x² + 50x⁴` on `[-1/2,1/2]`. -/
 def quarticF : ℝ → ℝ :=
@@ -79,6 +91,15 @@ def quarticF : ℝ → ℝ :=
 def gPoly (t : ℝ) : ℝ :=
   6407 / 5040 - 121 / 16 * t + 216 / 7 * t ^ 2 - 1421 / 24 * t ^ 3
     + 50 * t ^ 4 - 627 / 40 * t ^ 5 + 30 / 7 * t ^ 7 - 250 / 63 * t ^ 9
+
+/-- Coefficients of `quarticF`'s polynomial part, by power. -/
+def coeffF : ℕ → ℝ
+  | 0 => 3 / 4
+  | 1 => 0
+  | 2 => -9 / 2
+  | 3 => 0
+  | 4 => 50
+  | _ => 0
 
 theorem admissible_quarticF : Admissible quarticF := by
   refine ⟨?_, ?_, ?_, ⟨31 / 8, ?_⟩, ?_⟩
@@ -113,28 +134,28 @@ theorem admissible_quarticF : Admissible quarticF := by
     show (∫ x in (-1 / 2 : ℝ)..(1 / 2), (3 / 4 - 9 / 2 * x ^ 2 + 50 * x ^ 4)) = 1
     have hexp : (∫ x in (-1 / 2 : ℝ)..(1 / 2), (3 / 4 - 9 / 2 * x ^ 2 + 50 * x ^ 4))
         = ∫ x in (-1 / 2 : ℝ)..(1 / 2),
-            ∑ i ∈ Finset.range 5, ![3 / 4, 0, -9 / 2, 0, 50] i * x ^ i := by
+            ∑ i ∈ Finset.range 5, coeffF i * x ^ i := by
       apply intervalIntegral.integral_congr
       intro x _
-      simp [Finset.sum_range_succ]
+      simp only [coeffF, Finset.sum_range_succ]
       ring
     rw [hexp, integral_sum_monomial]
-    simp [Finset.sum_range_succ]
+    simp only [coeffF, Finset.sum_range_succ]
     norm_num
 
 /-- Expansion coefficients of `f(y) f(t-y)` as a polynomial in `y`:
 `f(y) f(t-y) = ∑ i ∈ range 9, coeffA t i * y ^ i` (checker-verified). -/
-def coeffA (t : ℝ) : ℕ → ℝ :=
-  ![
-      (9/16 - 27/8 * t^2 + 75/2 * t^4),
-      (27/4 * t - 150 * t^3),
-      (-27/4 + 981/4 * t^2 - 225 * t^4),
-      (-381/2 * t + 900 * t^3),
-      (381/4 - 1575 * t^2 + 2500 * t^4),
-      (1350 * t - 10000 * t^3),
-      (-450 + 15000 * t^2),
-      (-10000 * t),
-      (2500)]
+def coeffA (t : ℝ) : ℕ → ℝ
+  | 0 => 9 / 16 - 27 / 8 * t ^ 2 + 75 / 2 * t ^ 4
+  | 1 => 27 / 4 * t - 150 * t ^ 3
+  | 2 => -27 / 4 + 981 / 4 * t ^ 2 - 225 * t ^ 4
+  | 3 => -381 / 2 * t + 900 * t ^ 3
+  | 4 => 381 / 4 - 1575 * t ^ 2 + 2500 * t ^ 4
+  | 5 => 1350 * t - 10000 * t ^ 3
+  | 6 => -450 + 15000 * t ^ 2
+  | 7 => -10000 * t
+  | 8 => 2500
+  | _ => 0
 
 /-- Autoconvolution formula on `[0,1]`: `f*f (t) = gPoly t`. -/
 theorem autoconv_quarticF_nonneg {t : ℝ} (ht : t ∈ Icc 0 1) :
@@ -146,17 +167,15 @@ theorem autoconv_quarticF_nonneg {t : ℝ} (ht : t ∈ Icc 0 1) :
     rcases hy with hy | hy
     · -- y < t - 1/2, so t - y > 1/2
       have h1 : t - y ∉ Icc (-1 / 2) (1 / 2) := by
-        rw [mem_Icc, not_and_or]
-        right
-        push_neg
-        linarith [not_le.mp hy]
+        intro h
+        have hy' := not_le.mp hy
+        linarith [h.2]
       rw [quarticF, Set.indicator_of_notMem h1, mul_zero]
     · -- y > 1/2
       have h1 : y ∉ Icc (-1 / 2) (1 / 2) := by
-        rw [mem_Icc, not_and_or]
-        right
-        push_neg
-        linarith [not_le.mp hy]
+        intro h
+        have hy' := not_le.mp hy
+        linarith [h.2]
       rw [quarticF, Set.indicator_of_notMem h1, zero_mul]
   rw [autoconv_apply,
     ← setIntegral_eq_integral_of_forall_compl_eq_zero hcompl]
@@ -169,6 +188,9 @@ theorem autoconv_quarticF_nonneg {t : ℝ} (ht : t ∈ Icc 0 1) :
     have hy1 : y ∈ Icc (-1 / 2) (1 / 2) := ⟨by linarith [ht.1, hy.1], hy.2⟩
     have hy2 : t - y ∈ Icc (-1 / 2) (1 / 2) :=
       ⟨by linarith [ht.1, hy.2], by linarith [hy.1]⟩
+    show quarticF y * quarticF (t - y)
+        = (3 / 4 - 9 / 2 * y ^ 2 + 50 * y ^ 4)
+          * (3 / 4 - 9 / 2 * (t - y) ^ 2 + 50 * (t - y) ^ 4)
     rw [quarticF, Set.indicator_of_mem hy1, Set.indicator_of_mem hy2]
   rw [hcongr, integral_Icc_eq_integral_Ioc,
     ← intervalIntegral.integral_of_le (by linarith [ht.2] : t - 1 / 2 ≤ 1 / 2)]
@@ -196,17 +218,15 @@ theorem autoconv_quarticF_nonpos {t : ℝ} (ht : t ∈ Icc (-1) 0) :
     rcases hy with hy | hy
     · -- y < -1/2
       have h1 : y ∉ Icc (-1 / 2) (1 / 2) := by
-        rw [mem_Icc, not_and_or]
-        left
-        push_neg
-        linarith [not_le.mp hy]
+        intro h
+        have hy' := not_le.mp hy
+        linarith [h.1]
       rw [quarticF, Set.indicator_of_notMem h1, zero_mul]
     · -- y > t + 1/2, so t - y < -1/2
       have h1 : t - y ∉ Icc (-1 / 2) (1 / 2) := by
-        rw [mem_Icc, not_and_or]
-        left
-        push_neg
-        linarith [not_le.mp hy]
+        intro h
+        have hy' := not_le.mp hy
+        linarith [h.1]
       rw [quarticF, Set.indicator_of_notMem h1, mul_zero]
   rw [autoconv_apply,
     ← setIntegral_eq_integral_of_forall_compl_eq_zero hcompl]
@@ -219,6 +239,9 @@ theorem autoconv_quarticF_nonpos {t : ℝ} (ht : t ∈ Icc (-1) 0) :
     have hy1 : y ∈ Icc (-1 / 2) (1 / 2) := ⟨hy.1, by linarith [ht.2, hy.2]⟩
     have hy2 : t - y ∈ Icc (-1 / 2) (1 / 2) :=
       ⟨by linarith [hy.2], by linarith [ht.2, hy.1]⟩
+    show quarticF y * quarticF (t - y)
+        = (3 / 4 - 9 / 2 * y ^ 2 + 50 * y ^ 4)
+          * (3 / 4 - 9 / 2 * (t - y) ^ 2 + 50 * (t - y) ^ 4)
     rw [quarticF, Set.indicator_of_mem hy1, Set.indicator_of_mem hy2]
   rw [hcongr, integral_Icc_eq_integral_Ioc,
     ← intervalIntegral.integral_of_le (by linarith [ht.1] : (-1 / 2 : ℝ) ≤ t + 1 / 2)]
@@ -235,6 +258,52 @@ theorem autoconv_quarticF_nonpos {t : ℝ} (ht : t ∈ Icc (-1) 0) :
   simp only [coeffA, Finset.sum_range_succ]
   unfold gPoly
   ring
+
+/-- Coefficients of `(gPoly t)^2`, by power of `t`. -/
+def coeffG2 : ℕ → ℝ
+  | 0 => 41049649/25401600
+  | 1 => -775247/40320
+  | 2 => 8507621/62720
+  | 3 => -37331227/60480
+  | 4 => 55737103/28224
+  | 5 => -149523463/33600
+  | 6 => 2150954/315
+  | 7 => -20219287/2940
+  | 8 => 4806323/1120
+  | 9 => -20846765/15876
+  | 10 => -20338873/100800
+  | 11 => 9000/49
+  | 12 => 63419/189
+  | 13 => -25000/63
+  | 14 => 41975/294
+  | 15 => 0
+  | 16 => -5000/147
+  | 17 => 0
+  | 18 => 62500/3969
+  | _ => 0
+
+/-- Coefficients of `(gPoly (-t))^2`, by power of `t`. -/
+def coeffG2Neg : ℕ → ℝ
+  | 0 => 41049649/25401600
+  | 1 => 775247/40320
+  | 2 => 8507621/62720
+  | 3 => 37331227/60480
+  | 4 => 55737103/28224
+  | 5 => 149523463/33600
+  | 6 => 2150954/315
+  | 7 => 20219287/2940
+  | 8 => 4806323/1120
+  | 9 => 20846765/15876
+  | 10 => -20338873/100800
+  | 11 => -9000/49
+  | 12 => 63419/189
+  | 13 => 25000/63
+  | 14 => 41975/294
+  | 15 => 0
+  | 16 => -5000/147
+  | 17 => 0
+  | 18 => 62500/3969
+  | _ => 0
 
 /-- Exact energy of the quartic test function. -/
 theorem energy_quarticF : energy quarticF = 3821180009 / 6518191680 := by
@@ -261,38 +330,19 @@ theorem energy_quarticF : energy quarticF = 3821180009 / 6518191680 := by
       apply intervalIntegral.integral_congr
       intro t ht
       rw [Set.uIcc_of_le (by norm_num)] at ht
+      show (autoconv quarticF t) ^ 2 = (gPoly t) ^ 2
       rw [autoconv_quarticF_nonneg ht]
     rw [hcongr]
     have hexp : (∫ t in (0 : ℝ)..1, (gPoly t) ^ 2)
         = ∫ t in (0 : ℝ)..1,
-            ∑ i ∈ Finset.range 19,
-              ![
-      (41049649/25401600 : ℝ),
-      (-775247/40320 : ℝ),
-      (8507621/62720 : ℝ),
-      (-37331227/60480 : ℝ),
-      (55737103/28224 : ℝ),
-      (-149523463/33600 : ℝ),
-      (2150954/315 : ℝ),
-      (-20219287/2940 : ℝ),
-      (4806323/1120 : ℝ),
-      (-20846765/15876 : ℝ),
-      (-20338873/100800 : ℝ),
-      (9000/49 : ℝ),
-      (63419/189 : ℝ),
-      (-25000/63 : ℝ),
-      (41975/294 : ℝ),
-      (0 : ℝ),
-      (-5000/147 : ℝ),
-      (0 : ℝ),
-      (62500/3969 : ℝ)] i * t ^ i := by
+            ∑ i ∈ Finset.range 19, coeffG2 i * t ^ i := by
       apply intervalIntegral.integral_congr
       intro t _
-      simp only [Finset.sum_range_succ]
+      simp only [coeffG2, Finset.sum_range_succ]
       unfold gPoly
       ring
     rw [hexp, integral_sum_monomial]
-    simp only [Finset.sum_range_succ]
+    simp only [coeffG2, Finset.sum_range_succ]
     norm_num
   have hneg : (∫ t in (-1 : ℝ)..0, (autoconv quarticF t) ^ 2)
       = 3821180009 / 13036383360 := by
@@ -301,38 +351,19 @@ theorem energy_quarticF : energy quarticF = 3821180009 / 6518191680 := by
       apply intervalIntegral.integral_congr
       intro t ht
       rw [Set.uIcc_of_le (by norm_num)] at ht
+      show (autoconv quarticF t) ^ 2 = (gPoly (-t)) ^ 2
       rw [autoconv_quarticF_nonpos ht]
     rw [hcongr]
     have hexp : (∫ t in (-1 : ℝ)..0, (gPoly (-t)) ^ 2)
         = ∫ t in (-1 : ℝ)..0,
-            ∑ i ∈ Finset.range 19,
-              ![
-      (41049649/25401600 : ℝ),
-      (775247/40320 : ℝ),
-      (8507621/62720 : ℝ),
-      (37331227/60480 : ℝ),
-      (55737103/28224 : ℝ),
-      (149523463/33600 : ℝ),
-      (2150954/315 : ℝ),
-      (20219287/2940 : ℝ),
-      (4806323/1120 : ℝ),
-      (20846765/15876 : ℝ),
-      (-20338873/100800 : ℝ),
-      (-9000/49 : ℝ),
-      (63419/189 : ℝ),
-      (25000/63 : ℝ),
-      (41975/294 : ℝ),
-      (0 : ℝ),
-      (-5000/147 : ℝ),
-      (0 : ℝ),
-      (62500/3969 : ℝ)] i * t ^ i := by
+            ∑ i ∈ Finset.range 19, coeffG2Neg i * t ^ i := by
       apply intervalIntegral.integral_congr
       intro t _
-      simp only [Finset.sum_range_succ]
+      simp only [coeffG2Neg, Finset.sum_range_succ]
       unfold gPoly
       ring
     rw [hexp, integral_sum_monomial]
-    simp only [Finset.sum_range_succ]
+    simp only [coeffG2Neg, Finset.sum_range_succ]
     norm_num
   rw [hsplit, hneg, hpos]
   norm_num
