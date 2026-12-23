@@ -1,3 +1,4 @@
+import DoubleTarget
 import Family
 import Target
 namespace Cross
@@ -5,4 +6,5 @@ theorem universal : Lift := @HOLE@
 theorem cross : Join := @HOLE@
 theorem minimum : Threshold := @HOLE@
 theorem staircase : Stair := @HOLE@
+theorem largeGap : Double := @HOLE@
 end Cross

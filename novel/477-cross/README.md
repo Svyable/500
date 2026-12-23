@@ -1,5 +1,35 @@
 # Crossing an earlier branch in one-edge growth
 
+## Arbitrarily large mismatch
+
+[Cross.largeGap](Solution.lean) gives the following independent choices
+after every reachable prefix. For d ≥ 1 take three consecutive arms
+
+    r = 2d−1 or 2d,   a = 2d+1 or 2d+2,   b = 2a−2 or 2a−1.
+
+In particular (2d−1, 2d+1, 4d) realizes a gap of exactly d between
+the last two half-lengths. Only the requested vertices are used.
+This changes the growth order. It rebuilds the earlier arm instead of
+assuming that an already finished prefix can always be repaired.
+
+**Proof.** First reserve the middle vertex y by adding a new maximum
+to the active vertex x. Keep x at zero and grow the r-arm there by
+ordinary append-and-reflect steps. Now y lies exactly d ranks from
+one end. The [two relocations](Double.lean) both use y.
+
+1. Choose the orientation and apply Pivot.attach with h=a−1. It
+   attaches a path of h+1 edges to y, leaving y at rank n+1 where n
+   is the size in edges just before this operation.
+2. The new size is n+h+1, so y is now h ranks from the high end.
+   Apply the same rule with b=2h or 2h+1. Its first edge is the new
+   spine edge yz and the remaining b edges form the arm at z.
+   The endpoint z is active at zero.
+
+The exact invariant is that the new distance from the high end equals
+the length parameter of the last relocation. [DoubleTarget.lean](DoubleTarget.lean)
+states it using the old and new ranks. The shape interpretation uses
+the path profile and cut proof from [477-pivot](../477-pivot).
+
 ## Unbounded family with just one earlier leaf
 
 [Cross.staircase](Solution.lean) takes any reachable prefix, then gives

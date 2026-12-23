@@ -1,3 +1,4 @@
+import Double
 import Stair
 import PivotProof
 import Minimum
@@ -148,3 +149,5 @@ theorem minimum : Threshold := sharp
 end Cross
 theorem Cross.staircase : Cross.Stair := Cross.family
 #print axioms Cross.staircase
+theorem Cross.largeGap : Cross.Double := Cross.doubling
+#print axioms Cross.largeGap

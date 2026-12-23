@@ -5,7 +5,8 @@
     "Cross.universal",
     "Cross.cross",
     "Cross.minimum",
-    "Cross.staircase"
+    "Cross.staircase",
+    "Cross.largeGap"
   ],
   "permitted_axioms": [
     "propext",
