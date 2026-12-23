@@ -1,6 +1,6 @@
 name = "Erdos589Adapter"
 version = "1.0.0"
-defaultTargets = ["Erdos1024", "Erdos589Sublinear"]
+defaultTargets = ["Erdos1024", "Erdos589Sublinear", "Erdos589Midpoint", "Erdos589Ratio"]
 
 [[require]]
 name = "mathlib"
@@ -37,3 +37,9 @@ srcDir = ".lake/sources/shelah"
 
 [[lean_lib]]
 name = "Erdos589Sublinear"
+
+[[lean_lib]]
+name = "Erdos589Midpoint"
+
+[[lean_lib]]
+name = "Erdos589Ratio"

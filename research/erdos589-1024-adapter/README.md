@@ -105,3 +105,63 @@ The density input comes from Gabriel Dahia's Apache-2.0 repositories
 [DensityHalesJewett](https://github.com/gdahia/DensityHalesJewett/tree/3c6da9d0aadb653d44410ead321f86ca1e2b5b57)
 and [ShelahHalesJewett](https://github.com/gdahia/ShelahHalesJewett/tree/ff6a03d77a4933514d47e7dac3f5a631493508e3).
 The build imports DensityHalesJewett.Main directly.
+
+## Why the ternary construction cannot give a power saving
+
+The following results restrict candidate upper-bound constructions for
+Erdős 589. They do not improve the known bounds on g itself.
+
+Write α(S) for the largest size of a general-position subset of S.
+A collinear triple has height at most H if it can be ordered as x,y,z
+with p x + q z = (p+q) y for positive integers p,q with p+q ≤ H.
+Triples with irrational gap ratio have infinite height.
+
+* `ternary_barrier` gives α(S) ≥ (3/16)n exp(−4√(log n)) for every
+  n-point restriction of a ternary projection satisfying the affine
+  reflection property of `project`. All its triples have height two.
+* `grid_barrier` allows a growing alphabet. For every η > 0 there is
+  δ > 0 such that, for all sufficiently large n, every n-point
+  restriction of a faithful projection of a k-letter digit grid,
+  k ≤ n^δ, has α(S) ≥ n^(1−η). The dimension is unrestricted.
+* `ratio_pressure` applies to arbitrary planar sets. Fix 0 ≤ a < 1
+  and ε > 0. For some δ > 0 and all sufficiently large n, if
+  α(S) ≤ n^a then S contains a subset T with at least n^(1−ε) points,
+  no triples of height ≤ floor(n^δ), and more than n^(3−2a−ε)
+  collinear triples. No assumption on four-point lines is needed.
+
+### Counting argument
+
+1. Separate the real coordinates by a linear functional. To compress n
+   distinct real labels, choose a scale by summing one term per ordered
+   pair of different labels. Each term is an independent digit modulo
+   4n divided by the corresponding difference. For a fixed pair, varying
+   its digit makes the floor of the scaled difference uniform modulo 4n.
+   At most n/4 directed differences hit zero for a suitable choice.
+   Delete their first endpoints. Any bucket collision would have caused
+   a hit in at least one direction.
+2. Average translates of a doubled progression-free set of integers.
+   Common parity removes the one-unit rounding error of a midpoint.
+   This gives a Komlós–Sulyok–Szemerédi type transfer with factor 3/16
+   for arbitrary real labels. Mathlib supplies Behrend's Roth bound.
+3. For all ratios of height ≤ H at once, encode a d-dimensional digit
+   sphere with digits below k in base Hk. No carries occur in weighted
+   sums. Strict convexity forces all three digits to agree at every
+   coordinate. Space the labels by H to absorb rounding. When
+   H²(Hk)^d ≤ n, the extracted subset has size at least
+   3 k^d / (16 d k²). Choosing d large and then H as a small power of n
+   gives `ratio_growth`.
+4. Color the points with r colors. A triple is monochromatic with
+   probability 1/r². On a midpoint-free subset, remove one point for
+   each monochromatic triple. Each remaining class has size at most
+   α(S). Optimizing r gives the exponent in `skew_exponent`.
+   Apply this inside the high-ratio subset to obtain `ratio_pressure`.
+5. In a faithful digit projection any three collinear points can be
+   parameterized by three distinct digits of a single coordinate.
+   Sorting those digits bounds the height by k. This proves the grid
+   obstruction. In particular the previous sublinear construction is
+   compatible with the obstruction because it gives no fixed power saving.
+
+The carry control uses the three unit vectors in dimension three.
+Encoding them in base two creates the spurious relation 2·1+4 = 3·2.
+Base six eliminates it. The transfer and sphere arguments use classical
+ideas. No priority claim is made.
