@@ -41,12 +41,14 @@ jobs:
           python3 -O research/erdos241-counting-api/check_fourier_core.py
           python3 research/erdos241-counting-api/check_smoothing.py
           python3 -O research/erdos241-counting-api/check_smoothing.py
+          python3 research/erdos241-counting-api/check_green_section6_l4.py
+          python3 -O research/erdos241-counting-api/check_green_section6_l4.py
       - name: Lean build and axiom audit
         shell: bash
         run: |
           set -euo pipefail
           cd research/erdos241-counting-api
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' CountingAPI.lean GreenLemma16.lean GreenGamma.lean GreenFourierCore.lean GreenParsevalLemma8.lean GreenSmoothing.lean; then exit 1; fi
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' CountingAPI.lean GreenLemma16.lean GreenGamma.lean GreenFourierCore.lean GreenParsevalLemma8.lean GreenSmoothing.lean GreenTheorem12Assembly.lean GreenSection6L4.lean; then exit 1; fi
           lake exe cache get
           lake build
           lake env lean -DwarningAsError=true CountingAPI.lean | tee audit.txt
@@ -55,5 +57,7 @@ jobs:
           lake env lean -DwarningAsError=true GreenFourierCore.lean | tee -a audit.txt
           lake env lean -DwarningAsError=true GreenParsevalLemma8.lean | tee -a audit.txt
           lake env lean -DwarningAsError=true GreenSmoothing.lean | tee -a audit.txt
+          lake env lean -DwarningAsError=true GreenTheorem12Assembly.lean | tee -a audit.txt
+          lake env lean -DwarningAsError=true GreenSection6L4.lean | tee -a audit.txt
           grep -E "depends on axioms" audit.txt
           if grep -E "depends on axioms" audit.txt | grep -vE '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]'; then exit 1; fi
