@@ -48,3 +48,26 @@ by the unreflected inequality.
 Run `bash novel/477-clock/check.sh` with Lean 4.36.0 and
 `python3 novel/477-clock/paths.py`. The statement comparison uses a
 generated challenge template. No unrestricted counterexample follows.
+
+## Stronger bound in the final half
+
+[Clock.late](Solution.lean) proves that for every r ≥ q with r ≤ m ≤ 2r+1,
+
+    m − r ≤ 3k + 6.
+
+Take r = max(q,⌊m/2⌋). For an unpadded path of at least 13 edges
+the last complement must occur at size at least m−6.
+
+Call a rank or length high if it exceeds r. Charge an edge its number
+of high endpoints, plus one for high length, minus two for a spoke to
+a high vertex. This is always nonnegative. A high length forces the
+lower endpoint to be at most r, so the charge is at most two. An
+appended spoke costs zero. At most m−r exchanges can add positive
+charge, giving a total at most 2(m−r). There are at least m−r high
+lengths, since every step above r contributes one and preserves the rest.
+The path contains at least m−r−k high vertices and at least m−r−k high
+lengths. Its two ends cost at most two incidences and at most two path
+edges touch zero. Hence its charge alone is at least 3(m−r−k)−6.
+
+The initial state in both statements stores each edge in increasing
+order. The ledger uses only the bound on its larger endpoint.

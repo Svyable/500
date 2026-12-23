@@ -1,4 +1,5 @@
 import Target
 namespace Clock
 theorem obstruction : Bound := @HOLE@
+theorem late : Late := @HOLE@
 end Clock
