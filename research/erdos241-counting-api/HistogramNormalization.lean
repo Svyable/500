@@ -136,7 +136,6 @@ theorem normalized_histogram_energy {ι : Type*} [Fintype ι] (a : ι → ℤ)
   simp only [mul_neg, mul_one, neg_add_cancel, smul_eq_mul,
     show L+L=2*L by ring]
   field_simp
-  ring
 
 end
 end B3Histogram
