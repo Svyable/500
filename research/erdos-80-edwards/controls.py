@@ -21,13 +21,23 @@ Identities/inequalities checked on every test graph:
   S1 <= 2*bk*e
   neighbourhood: sum_{u in N(v)} pages(v,u) = 2*e(N(v)) <= d(v)*bk
   Edwards conditional, and equality on H_{s,t}.
+Stability/equality (this lane): with signed slacks
+  A = 3U - nS1 (triangle-agreement excess), B = bk*Q - U,
+  C = 2*bk*e - S1 (page deficit), P = nD - 4e^2 (Cauchy/variance),
+  k = 6*bk - n, Delta = n^2 + 3*n*bk - 6e (Edwards deficit),
+the EXACT identity 4*bk*e*Delta = 6*bk*P + n*(A + 3B + k*C) holds
+(signed, every graph).  Under 4e > n^2 every slack is >= 0, so
+Delta = 0 forces A = B = C = P = 0: regular, every edge has exactly
+bk pages, and every vertex is adjacent to exactly 1 or 2 vertices of
+every triangle.  Equality families: H_{s,t} (s >= 5) AND the complete
+3-partite K_{t,t,t} (c = 1/3) -- so "equality => H_{s,t}" is FALSE.
 Explicit raises only; must pass under python3 -O.
 """
 import itertools
 import random
 from fractions import Fraction as F
 
-counts = {"graphs": 0, "edwards_hyp": 0, "hst": 0}
+counts = {"graphs": 0, "edwards_hyp": 0, "hst": 0, "equality": 0, "kttt": 0}
 
 
 def check(cond, msg):
@@ -67,15 +77,64 @@ def analyze(n, adj, label):
         eN = sum(1 for u in adj[v] for z in adj[v] if z in adj[u]) // 2
         check(lhs == 2 * eN, (label, "nbrhood pages = 2e(N(v))", v, lhs, eN))
         check(lhs <= deg[v] * bk, (label, "nbrhood <= d(v) bk", v, lhs, deg[v], bk))
+    # ---- stability identity (signed, unconditional) + slack structure ----
+    A = 3 * U - n * S1
+    B = bk * Q - U
+    C = 2 * bk * e - S1
+    P = n * D - 4 * e * e
+    k = 6 * bk - n
+    Delta = n * n + 3 * n * bk - 6 * e
+    check(A >= 0 and B >= 0 and C >= 0 and P >= 0,
+          (label, "slacks A,B,C,P >= 0", A, B, C, P))
+    check(4 * bk * e * Delta == 6 * bk * P + n * (A + 3 * B + k * C),
+          (label, "stability identity", n, e, bk, A, B, C, P, k, Delta))
+    # A as triangle-agreement excess; C as page deficit; 2P as variance
+    excess = 0
+    for x in range(n):
+        for y in range(n):
+            for z in range(n):
+                if y in adj[x] and z in adj[x] and z in adj[y]:
+                    for w in range(n):
+                        agree = ((w in adj[x]) == (w in adj[y])) + \
+                                ((w in adj[y]) == (w in adj[z])) + \
+                                ((w in adj[z]) == (w in adj[x]))
+                        check(agree in (1, 3), (label, "agree count 1 or 3", x, y, z, w, agree))
+                        excess += agree - 1
+    check(excess == A, (label, "A = triangle excess", excess, A))
+    check(sum(bk - p for p in pages.values()) == C,
+          (label, "C = page deficit", C))
+    check(sum((deg[x] - deg[y]) ** 2 for x in range(n) for y in range(n)) == 2 * P,
+          (label, "2P = degree variance", P))
     # Edwards, conditional
     if 4 * e > n * n:
         counts["edwards_hyp"] += 1
         check(6 * e <= n * n + 3 * n * bk,
               (label, "Edwards conditional", n, e, bk))
         check(bk >= 1 and 6 * bk > n, (label, "6bk>n under hyp", n, bk))
+        check(k > 0 and Delta >= 0, (label, "k,Delta >/= 0 under hyp", k, Delta))
+        # stability bounds: each slack paid for by the deficit
+        check(6 * bk * P <= 4 * bk * e * Delta, (label, "P bound", P, Delta))
+        check(n * A <= 4 * bk * e * Delta, (label, "A bound", A, Delta))
+        check(n * k * C <= 4 * bk * e * Delta, (label, "C bound", C, Delta))
+        if Delta == 0:
+            counts["equality"] += 1
+            check(A == 0 and B == 0 and C == 0 and P == 0,
+                  (label, "equality forces all slacks 0", A, B, C, P))
+            check(len(set(deg)) <= 1, (label, "equality => regular", deg))
+            check(all(p == bk for p in pages.values()),
+                  (label, "equality => every edge bk pages", bk))
+            for x in range(n):
+                for y in range(n):
+                    for z in range(n):
+                        if y in adj[x] and z in adj[x] and z in adj[y]:
+                            for w in range(n):
+                                hits = (w in adj[x]) + (w in adj[y]) + (w in adj[z])
+                                check(hits in (1, 2),
+                                      (label, "equality => 1-or-2 hits", x, y, z, w, hits))
     counts["graphs"] += 1
     return {"n": n, "e": e, "bk": bk, "S1": S1, "Q": Q, "U": U, "D": D,
-            "Delta": max(deg) if n else 0}
+            "Delta": max(deg) if n else 0, "A": A, "B": B, "C": C,
+            "P": P, "k": k, "deficit": Delta, "deg": deg}
 
 
 def from_edges(n, edges):
@@ -160,6 +219,49 @@ for a in range(3, 9):
     check(4 * r["e"] > n * n and r["bk"] == a, ("bip+edge", a, r))
     check(6 * r["bk"] > n, ("bip+edge 6bk>n", a, r))
 
+# ---- second equality family K_{t,t,t}: "equality => H_{s,t}" is FALSE ----
+for t in range(1, 5):
+    n = 3 * t
+    edges = [(i, j) for i in range(n) for j in range(i + 1, n)
+             if i // t != j // t]
+    r = analyze(n, from_edges(n, edges), f"K{t},{t},{t}")
+    counts["kttt"] += 1
+    check((r["n"], r["e"], r["bk"]) == (3 * t, 3 * t * t, t), ("Kttt params", t, r))
+    check(4 * r["e"] > n * n and r["deficit"] == 0, ("Kttt equality above quarter", t, r))
+    check(r["A"] == r["B"] == r["C"] == r["P"] == 0, ("Kttt slacks 0", t, r))
+# K_{2,2,2} (n=6) cannot be H_{s,t} with s>3: 3*s*t=6 has no such s,t
+check(all(3 * s * t != 6 for s in range(4, 10) for t in range(1, 10)),
+      "K222 is not H_{s,t}, s>3 (parameter falsifier)")
+# boundary: H_{4,t} has deficit 0 but 4e = n^2 exactly and k = 0 --
+# equality structure still holds, the jump 6bk>n does NOT (hypothesis sharp)
+verts = [(i, j) for i in range(3) for j in range(4)]
+idx = {v: i for i, v in enumerate(verts)}
+r = analyze(12, from_edges(12, [(idx[x], idx[y]) for x, y in
+            itertools.combinations(verts, 2) if x[0] != y[0] and x[1] != y[1]]), "H4,1 boundary")
+check(4 * r["e"] == r["n"] ** 2 and r["k"] == 0 and r["deficit"] == 0,
+      ("H4 boundary k=0, 4e=n^2", r))
+# falsifier: wrong coefficient 2B (not 3B) breaks the identity where B>0.
+# K_5: pages constant = bk so B=0 -- use a graph with B>0 found by search.
+found = None
+for mask in range(1 << 15):
+    pairs = [(i, j) for i in range(6) for j in range(i + 1, 6)]
+    rr = analyze(6, from_edges(6, [pairs[i] for i in range(15) if mask >> i & 1]),
+                 f"coeff search {mask}")
+    if rr["B"] > 0 and rr["n"] > 0:
+        found = rr
+        break
+check(found is not None and found["B"] > 0, "found B>0 witness")
+check(4 * found["bk"] * found["e"] * found["deficit"]
+      != 6 * found["bk"] * found["P"]
+      + found["n"] * (found["A"] + 2 * found["B"] + found["k"] * found["C"]),
+      ("2B coefficient falsifier", found))
+# falsifier: near-equality need not be regular / constant-pages.
+# K_{2,2,2} plus one inside-part edge: deficit > 0, degrees split.
+edges = [(i, j) for i in range(6) for j in range(i + 1, 6) if i // 2 != j // 2] + [(0, 1)]
+r = analyze(6, from_edges(6, edges), "K222+edge")
+check(r["deficit"] > 0 and len(set(r["deg"])) > 1 and r["P"] > 0,
+      ("perturbed equality: P>0 pays", r))
+
 # ---- seeded random graphs, varied density ----
 rng = random.Random(20261223)
 for trial in range(400):
@@ -171,4 +273,7 @@ for trial in range(400):
 
 print(f"ALL CONTROLS PASS: {counts['graphs']} graphs checked, "
       f"{counts['edwards_hyp']} under Edwards hypothesis 4e>n^2, "
-      f"{counts['hst']} H_{{s,t}} equality cases")
+      f"{counts['hst']} H_{{s,t}} equality cases, "
+      f"{counts['kttt']} K_{{t,t,t}} equality cases, "
+      f"{counts['equality']} equality graphs under hypothesis "
+      f"(all regular, constant pages, 1-or-2 triangle hits)")

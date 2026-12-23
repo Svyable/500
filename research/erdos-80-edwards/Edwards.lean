@@ -782,6 +782,507 @@ theorem edwards_unconditional_false :
     (by decide) (by decide)
   simp [List.length_finRange] at hle
 
+
+/-! ## Stability identity and equality structure
+
+Exact deficit accounting for the proof above.  With slacks
+`A = 3U - nS₁` (triangle-agreement excess), `B = bk·Q - U`,
+`C = 2·bk·e - S₁` (page deficit), `P = nD - 4e²` (Cauchy slack,
+half the degree variance), `k = 6·bk - n` and Edwards deficit
+`Δ = n² + 3n·bk - 6e`, the identity
+`4·bk·e·Δ = 6·bk·P + n·(A + 3B + kC)` holds; under `e > n²/4` every
+slack is nonnegative, so equality `Δ = 0` forces `A = C = P = 0`:
+the graph is regular, every edge has exactly `bk` pages, and every
+vertex is adjacent to exactly one or two vertices of every triangle
+(never all three, never none).  Equality is attained by `H_{s,t}`
+(`s ≥ 5`, #421) and by the complete 3-partite `K_{t,t,t}` (`c = 1/3`;
+`K_{2,2,2}` below), so an `H_{s,t}`-only classification is false.
+Full classification of equality graphs remains OPEN. -/
+
+/-- Squared difference of naturals (one truncated term is zero). -/
+def sqDiff (a b : Nat) : Nat := (a - b) * (a - b) + (b - a) * (b - a)
+
+/-- Degree variance, unnormalised: `Σ_{x,y} (d(x) - d(y))²`. -/
+def degreeVariance (L : List V) (G : V → V → Prop) [DecidableRel G] : Nat :=
+  (L.map fun x => (L.map fun y => sqDiff (deg L G x) (deg L G y)).sum).sum
+
+/-- Page deficit: `Σ_{directed edge xy} (bk - pages(x,y))`. -/
+def pageDeficitSum (L : List V) (G : V → V → Prop) [DecidableRel G]
+    (bk : Nat) : Nat :=
+  (L.map fun x =>
+    (L.map fun y => ind (G x y) * (bk - pages L G x y)).sum).sum
+
+/-- Triangle-agreement excess `A = 3U - nS₁` as a quadruple count:
+for each ordered triangle `xyz` and vertex `w`, the number of the
+three edges whose endpoints agree on adjacency to `w`, minus one
+(always `0` or `2`, since the agreement count is `1` or `3`). -/
+def triangleExcess (L : List V) (G : V → V → Prop) [DecidableRel G] : Nat :=
+  quadSum L (fun w x y z =>
+    ind (G x y ∧ G x z ∧ G y z)
+      * ((ind (G x w ↔ G y w) + ind (G y w ↔ G z w)
+          + ind (G z w ↔ G x w)) - 1))
+
+private theorem sum_eq_zero_of_mem {α : Type} {l : List α} {f : α → Nat}
+    (h : (l.map f).sum = 0) {x : α} (hx : x ∈ l) : f x = 0 := by
+  induction l with
+  | nil => simp at hx
+  | cons a t ih =>
+    simp only [List.map_cons, List.sum_cons] at h
+    cases List.mem_cons.mp hx with
+    | inl he => subst he; omega
+    | inr hm => exact ih (by omega) hm
+
+private theorem quadSum_congr {f g : V → V → V → V → Nat}
+    (h : ∀ w x y z : V, f w x y z = g w x y z) :
+    quadSum L f = quadSum L g :=
+  sum_map_congr (fun w _ => sum_map_congr (fun x _ =>
+    sum_map_congr (fun y _ => sum_map_congr (fun z _ => h w x y z))))
+
+theorem sqDiff_add_two_mul (a b : Nat) :
+    sqDiff a b + 2 * (a * b) = a * a + b * b := by
+  rcases Nat.le_total a b with h | h
+  · obtain ⟨k, rfl⟩ := Nat.le.dest h; unfold sqDiff; grind
+  · obtain ⟨k, rfl⟩ := Nat.le.dest h; unfold sqDiff; grind
+
+theorem sqDiff_eq_zero {a b : Nat} (h : sqDiff a b = 0) : a = b := by
+  unfold sqDiff at h
+  rcases Nat.le_total a b with hle | hle
+  · obtain ⟨k, rfl⟩ := Nat.le.dest hle
+    have e1 : a - (a + k) = 0 := Nat.sub_eq_zero_of_le (Nat.le_add_right a k)
+    have e2 : a + k - a = k := Nat.add_sub_cancel_left a k
+    rw [e1, e2] at h
+    have hk : k = 0 := by
+      by_cases hc : k = 0
+      · exact hc
+      · have hpos : 0 < k * k :=
+          Nat.mul_pos (Nat.pos_of_ne_zero hc) (Nat.pos_of_ne_zero hc)
+        omega
+    omega
+  · obtain ⟨k, rfl⟩ := Nat.le.dest hle
+    have e1 : b + k - b = k := Nat.add_sub_cancel_left b k
+    have e2 : b - (b + k) = 0 := Nat.sub_eq_zero_of_le (Nat.le_add_right b k)
+    rw [e1, e2] at h
+    have hk : k = 0 := by
+      by_cases hc : k = 0
+      · exact hc
+      · have hpos : 0 < k * k :=
+          Nat.mul_pos (Nat.pos_of_ne_zero hc) (Nat.pos_of_ne_zero hc)
+        omega
+    omega
+
+/-- **Variance identity.** `Σ_{x,y}(d(x)-d(y))² + 2(Σd)² = 2n·Σd²`,
+so the Cauchy slack `P = nD - 4e²` is half the degree variance. -/
+theorem degreeVariance_add :
+    degreeVariance L G
+        + 2 * ((L.map fun v => deg L G v).sum
+            * (L.map fun v => deg L G v).sum)
+      = 2 * L.length * (L.map fun v => deg L G v * deg L G v).sum := by
+  have hsum : degreeVariance L G
+        + (L.map fun x =>
+            (L.map fun y => 2 * (deg L G x * deg L G y)).sum).sum
+      = (L.map fun x =>
+            (L.map fun y => deg L G x * deg L G x).sum).sum
+        + (L.map fun x =>
+            (L.map fun y => deg L G y * deg L G y).sum).sum := by
+    unfold degreeVariance
+    rw [← sum_map_add, ← sum_map_add]
+    apply sum_map_congr
+    intro x _
+    rw [← sum_map_add, ← sum_map_add]
+    exact sum_map_congr (fun y _ => sqDiff_add_two_mul _ _)
+  have hmid : (L.map fun x =>
+        (L.map fun y => 2 * (deg L G x * deg L G y)).sum).sum
+      = 2 * ((L.map fun v => deg L G v).sum
+          * (L.map fun v => deg L G v).sum) := by
+    calc (L.map fun x =>
+            (L.map fun y => 2 * (deg L G x * deg L G y)).sum).sum
+        = 2 * (L.map fun x =>
+            (L.map fun y => deg L G x * deg L G y).sum).sum := by
+          rw [← sum_map_mul_left]
+          apply sum_map_congr
+          intro x _
+          rw [← sum_map_mul_left]
+      _ = 2 * ((L.map fun v => deg L G v).sum
+            * (L.map fun v => deg L G v).sum) := by
+          rw [mul_sum_sum]
+  have hleft : (L.map fun x =>
+        (L.map fun y => deg L G x * deg L G x).sum).sum
+      = L.length * (L.map fun v => deg L G v * deg L G v).sum := by
+    rw [← sum_map_mul_left]
+    exact sum_map_congr (fun x _ => sum_const L _)
+  have hright : (L.map fun x =>
+        (L.map fun y => deg L G y * deg L G y).sum).sum
+      = L.length * (L.map fun v => deg L G v * deg L G v).sum :=
+    sum_const L _
+  have hexp : 2 * L.length * (L.map fun v => deg L G v * deg L G v).sum
+      = L.length * (L.map fun v => deg L G v * deg L G v).sum
+        + L.length * (L.map fun v => deg L G v * deg L G v).sum := by grind
+  omega
+
+/-- **Page-deficit identity.** `C + S₁ = 2·bk·e`. -/
+theorem pageDeficitSum_add {bk e : Nat}
+    (hbk : ∀ x y : V, G x y → pages L G x y ≤ bk)
+    (he : 2 * e = (L.map fun v => deg L G v).sum) :
+    pageDeficitSum L G bk + pageSum L G = 2 * bk * e := by
+  have hpoint : ∀ x y : V,
+      ind (G x y) * (bk - pages L G x y) + ind (G x y) * pages L G x y
+        = ind (G x y) * bk := by
+    intro x y
+    by_cases h : G x y
+    · have hind : ind (G x y) = 1 := by simp [ind, h]
+      rw [hind]; simp only [Nat.one_mul]
+      have := hbk x y h; omega
+    · have hind : ind (G x y) = 0 := by simp [ind, h]
+      rw [hind]; simp
+  have hsum : pageDeficitSum L G bk + pageSum L G
+      = (L.map fun x => (L.map fun y => ind (G x y) * bk).sum).sum := by
+    unfold pageDeficitSum pageSum
+    rw [← sum_map_add]
+    apply sum_map_congr
+    intro x _
+    rw [← sum_map_add]
+    exact sum_map_congr (fun y _ => hpoint x y)
+  rw [hsum]
+  calc (L.map fun x => (L.map fun y => ind (G x y) * bk).sum).sum
+      = (L.map fun x => deg L G x * bk).sum :=
+        sum_map_congr (fun x _ => sum_map_mul_right L _ bk)
+    _ = (L.map fun v => deg L G v).sum * bk := sum_map_mul_right L _ bk
+    _ = 2 * bk * e := by rw [← he]; grind
+
+/-- **Triangle-excess identity.** `A + n·S₁ = 3U`: the pigeonhole
+slack is exactly the agreement excess over ordered triangles. -/
+theorem triangleExcess_add (sym : ∀ {x y : V}, G x y → G y x) :
+    triangleExcess L G + L.length * pageSum L G
+      = 3 * weightedSum L G := by
+  have hpoint : ∀ w x y z : V,
+      ind (G x y ∧ G x z ∧ G y z)
+          * ((ind (G x w ↔ G y w) + ind (G y w ↔ G z w)
+              + ind (G z w ↔ G x w)) - 1)
+        + ind (G x y ∧ G x z ∧ G y z)
+      = ind ((G x y ∧ G x z ∧ G y z) ∧ (G x w ↔ G y w))
+        + ind ((G x y ∧ G x z ∧ G y z) ∧ (G y w ↔ G z w))
+        + ind ((G x y ∧ G x z ∧ G y z) ∧ (G z w ↔ G x w)) := by
+    intro w x y z
+    by_cases htri : G x y ∧ G x z ∧ G y z <;>
+      by_cases hx : G x w <;> by_cases hy : G y w <;> by_cases hz : G z w <;>
+      simp [ind, htri, hx, hy, hz]
+  have hsplit : triangleExcess L G
+        + quadSum L (fun _ x y z => ind (G x y ∧ G x z ∧ G y z))
+      = quadSum L (fun w x y z =>
+            ind ((G x y ∧ G x z ∧ G y z) ∧ (G x w ↔ G y w)))
+        + quadSum L (fun w x y z =>
+            ind ((G x y ∧ G x z ∧ G y z) ∧ (G y w ↔ G z w)))
+        + quadSum L (fun w x y z =>
+            ind ((G x y ∧ G x z ∧ G y z) ∧ (G z w ↔ G x w))) := by
+    calc triangleExcess L G
+          + quadSum L (fun _ x y z => ind (G x y ∧ G x z ∧ G y z))
+        = quadSum L (fun w x y z =>
+            ind (G x y ∧ G x z ∧ G y z)
+              * ((ind (G x w ↔ G y w) + ind (G y w ↔ G z w)
+                  + ind (G z w ↔ G x w)) - 1)
+            + ind (G x y ∧ G x z ∧ G y z)) :=
+          (quadSum_add _ _).symm
+      _ = quadSum L (fun w x y z =>
+            ind ((G x y ∧ G x z ∧ G y z) ∧ (G x w ↔ G y w))
+            + ind ((G x y ∧ G x z ∧ G y z) ∧ (G y w ↔ G z w))
+            + ind ((G x y ∧ G x z ∧ G y z) ∧ (G z w ↔ G x w))) :=
+          quadSum_congr hpoint
+      _ = quadSum L (fun w x y z =>
+              ind ((G x y ∧ G x z ∧ G y z) ∧ (G x w ↔ G y w)))
+          + quadSum L (fun w x y z =>
+              ind ((G x y ∧ G x z ∧ G y z) ∧ (G y w ↔ G z w)))
+          + quadSum L (fun w x y z =>
+              ind ((G x y ∧ G x z ∧ G y z) ∧ (G z w ↔ G x w))) := by
+          rw [quadSum_add, quadSum_add]
+  have hxy : quadSum L (fun w x y z =>
+        ind ((G x y ∧ G x z ∧ G y z) ∧ (G x w ↔ G y w)))
+      = weightedSum L G := by
+    rw [weightedSum_eq_quad]
+    apply quadSum_congr
+    intro w x y z
+    by_cases h1 : G x y <;> by_cases h2 : G x z <;> by_cases h3 : G y z <;>
+      by_cases h4 : (G x w ↔ G y w) <;> simp [ind, h1, h2, h3, h4]
+  have hyz : quadSum L (fun w x y z =>
+        ind ((G x y ∧ G x z ∧ G y z) ∧ (G y w ↔ G z w)))
+      = weightedSum L G := by
+    calc quadSum L (fun w x y z =>
+            ind ((G x y ∧ G x z ∧ G y z) ∧ (G y w ↔ G z w)))
+        = quadSum L (fun w x y z =>
+            ind (G y z ∧ G y x ∧ G z x ∧ (G y w ↔ G z w))) := by
+          apply quadSum_congr
+          intro w x y z
+          have sxy : G y x ↔ G x y := ⟨fun h => sym h, fun h => sym h⟩
+          have sxz : G z x ↔ G x z := ⟨fun h => sym h, fun h => sym h⟩
+          by_cases h1 : G x y <;> by_cases h2 : G x z <;>
+            by_cases h3 : G y z <;> by_cases h4 : (G y w ↔ G z w) <;>
+            simp [ind, h1, h2, h3, h4, sxy, sxz]
+      _ = weightedSum L G := by
+          rw [weightedSum_eq_quad, quadSum_cyclic1]
+  have hzx : quadSum L (fun w x y z =>
+        ind ((G x y ∧ G x z ∧ G y z) ∧ (G z w ↔ G x w)))
+      = weightedSum L G := by
+    calc quadSum L (fun w x y z =>
+            ind ((G x y ∧ G x z ∧ G y z) ∧ (G z w ↔ G x w)))
+        = quadSum L (fun w x y z =>
+            ind (G z x ∧ G z y ∧ G x y ∧ (G z w ↔ G x w))) := by
+          apply quadSum_congr
+          intro w x y z
+          have sxz : G z x ↔ G x z := ⟨fun h => sym h, fun h => sym h⟩
+          have syz : G z y ↔ G y z := ⟨fun h => sym h, fun h => sym h⟩
+          by_cases h1 : G x y <;> by_cases h2 : G x z <;>
+            by_cases h3 : G y z <;> by_cases h4 : (G z w ↔ G x w) <;>
+            simp [ind, h1, h2, h3, h4, sxz, syz]
+      _ = weightedSum L G := by
+          rw [weightedSum_eq_quad, quadSum_cyclic2]
+  have htri := length_mul_pageSum_eq_quad (L := L) (G := G)
+  omega
+
+/-- Arithmetic core of the stability identity (exact deficit
+accounting; every hypothesis is one slack definition). -/
+private theorem stability_algebra (n e bk S Q U D A B C P k Delta : Nat)
+    (hA : n * S + A = 3 * U) (hB : U + B = bk * Q) (hC : S + C = 2 * bk * e)
+    (hP : 4 * e * e + P = n * D) (hk : n + k = 6 * bk)
+    (hQ : Q + 2 * D = 2 * n * e + 2 * S)
+    (hDelta : 6 * e + Delta = n * n + 3 * n * bk) :
+    4 * bk * e * Delta = 6 * bk * P + n * (A + 3 * B + k * C) := by
+  have h1 : A + 3 * B + 6 * (bk * D) = k * S + 6 * (bk * (n * e)) := by
+    have e1 : 3 * (bk * Q) + 6 * (bk * D)
+        = 6 * (bk * (n * e)) + 6 * (bk * S) := by
+      have h := congrArg (fun x => 3 * bk * x) hQ
+      grind
+    have e2 : 6 * (bk * S) = n * S + k * S := by
+      have h := congrArg (fun x => x * S) hk; grind
+    have e3 : 3 * (bk * Q) = n * S + A + 3 * B := by omega
+    omega
+  have h2 : A + 3 * B + k * C + 6 * (bk * D)
+      = 12 * (bk * (bk * e)) + 4 * (bk * (n * e)) := by
+    have e1 : k * S + k * C = k * (2 * bk * e) := by
+      have h := congrArg (fun x => k * x) hC; grind
+    have e2 : k * (2 * bk * e) + 6 * (bk * (n * e))
+        = 12 * (bk * (bk * e)) + 4 * (bk * (n * e)) := by
+      have h := congrArg (fun x => x * (bk * e)) hk; grind
+    omega
+  have h3 : n * (A + 3 * B + k * C) + 6 * (bk * (n * D))
+      = 12 * (n * (bk * (bk * e))) + 4 * (n * (bk * (n * e))) := by
+    have h := congrArg (fun x => n * x) h2; grind
+  have h4 : 6 * (bk * (4 * e * e)) + 6 * (bk * P) = 6 * (bk * (n * D)) := by
+    have h := congrArg (fun x => 6 * bk * x) hP; grind
+  have h5 : 4 * bk * e * (6 * e) + 4 * bk * e * Delta
+      = 4 * bk * e * (n * n) + 4 * bk * e * (3 * n * bk) := by
+    have h := congrArg (fun x => 4 * bk * e * x) hDelta; grind
+  have e1 : 12 * (n * (bk * (bk * e))) = 4 * bk * e * (3 * n * bk) := by grind
+  have e2 : 4 * (n * (bk * (n * e))) = 4 * bk * e * (n * n) := by grind
+  have e3 : 6 * (bk * (4 * e * e)) = 4 * bk * e * (6 * e) := by grind
+  have e5 : 6 * bk * P = 6 * (bk * P) := by grind
+  omega
+
+/-- **Stability identity (THEOREM).** Above the bipartite threshold,
+the Edwards deficit `Δ = n² + 3n·bk - 6e` pays exactly for every
+slack in the proof:
+`4·bk·e·Δ = 6·bk·P + n·(A + 3B + kC)` with `P` the Cauchy slack
+(half the degree variance), `A` the triangle-agreement excess,
+`B = bk·Q - U`, `C` the page deficit, `k = 6·bk - n > 0`.
+Near-equality therefore forces near-regularity, near-constant
+pages, and near-`1`-or-`2` triangle hits, quantitatively. -/
+theorem edwards_stability (sym : ∀ {x y : V}, G x y → G y x)
+    {bk e : Nat} (hbk : ∀ x y : V, G x y → pages L G x y ≤ bk)
+    (he : 2 * e = (L.map fun v => deg L G v).sum)
+    (hhyp : L.length * L.length < 4 * e) :
+    4 * bk * e * (L.length * L.length + 3 * L.length * bk - 6 * e)
+      = 6 * bk * (L.length
+            * (L.map fun v => deg L G v * deg L G v).sum - 4 * e * e)
+        + L.length * (triangleExcess L G
+            + 3 * (bk * eqSum L G - weightedSum L G)
+            + (6 * bk - L.length) * pageDeficitSum L G bk) := by
+  obtain ⟨Delta, hDelta⟩ :=
+    Nat.le.dest (edwards (L := L) (G := G) sym hbk he hhyp)
+  obtain ⟨B, hB⟩ := Nat.le.dest (weightedSum_le (L := L) (G := G) hbk)
+  obtain ⟨k, hk⟩ := Nat.le.dest
+    (Nat.le_of_lt (edwards_six_mul_bk_gt (L := L) (G := G) sym hbk he hhyp))
+  have hA : L.length * pageSum L G + triangleExcess L G
+      = 3 * weightedSum L G := by
+    have h := triangleExcess_add (L := L) (G := G) sym; omega
+  have hC : pageSum L G + pageDeficitSum L G bk = 2 * bk * e := by
+    have h := pageDeficitSum_add (L := L) (G := G) hbk he; omega
+  have hcau := cauchy L (fun v => deg L G v)
+  rw [← he] at hcau
+  obtain ⟨P, hP⟩ := Nat.le.dest hcau
+  have hP' : 4 * e * e + P
+      = L.length * (L.map fun v => deg L G v * deg L G v).sum := by
+    have hexp : (2 * e) * (2 * e) = 4 * e * e := by grind
+    omega
+  have hid := stability_algebra L.length e bk (pageSum L G) (eqSum L G)
+    (weightedSum L G) (L.map fun v => deg L G v * deg L G v).sum
+    (triangleExcess L G) B (pageDeficitSum L G bk) P k Delta
+    hA hB hC hP' hk
+    (eqSum_add_two_mul_deg_sq (L := L) (G := G) sym he) hDelta
+  have eDelta : L.length * L.length + 3 * L.length * bk - 6 * e = Delta := by
+    omega
+  have eP : L.length * (L.map fun v => deg L G v * deg L G v).sum
+      - 4 * e * e = P := by omega
+  have eB : bk * eqSum L G - weightedSum L G = B := by omega
+  have ek : 6 * bk - L.length = k := by omega
+  rw [eDelta, eP, eB, ek]
+  exact hid
+
+/-- **Stability bounds.** Each slack is paid for by the deficit. -/
+theorem edwards_stability_bounds (sym : ∀ {x y : V}, G x y → G y x)
+    {bk e : Nat} (hbk : ∀ x y : V, G x y → pages L G x y ≤ bk)
+    (he : 2 * e = (L.map fun v => deg L G v).sum)
+    (hhyp : L.length * L.length < 4 * e) :
+    6 * bk * (L.length
+          * (L.map fun v => deg L G v * deg L G v).sum - 4 * e * e)
+        ≤ 4 * bk * e
+          * (L.length * L.length + 3 * L.length * bk - 6 * e)
+      ∧ L.length * triangleExcess L G
+        ≤ 4 * bk * e
+          * (L.length * L.length + 3 * L.length * bk - 6 * e)
+      ∧ L.length * (6 * bk - L.length) * pageDeficitSum L G bk
+        ≤ 4 * bk * e
+          * (L.length * L.length + 3 * L.length * bk - 6 * e) := by
+  have hid := edwards_stability (L := L) (G := G) sym hbk he hhyp
+  have hexp : L.length * (triangleExcess L G
+        + 3 * (bk * eqSum L G - weightedSum L G)
+        + (6 * bk - L.length) * pageDeficitSum L G bk)
+      = L.length * triangleExcess L G
+        + 3 * (L.length * (bk * eqSum L G - weightedSum L G))
+        + L.length * (6 * bk - L.length) * pageDeficitSum L G bk := by grind
+  omega
+
+/-- **Equality structure (THEOREM).** If `e > n²/4` and equality
+holds in Edwards (`6e = n² + 3n·bk`, as at every `c_s`, `s ≥ 5`, for
+`H_{s,t}`, and at `c = 1/3` for `K_{t,t,t}`), then: the graph is
+regular on `L`; every edge with endpoints in `L` has exactly `bk`
+pages; and every vertex of `L` is adjacent to exactly one or two
+vertices of every triangle in `L` (never all three, never none).
+These are necessary conditions; full classification is OPEN. -/
+theorem edwards_equality_structure (sym : ∀ {x y : V}, G x y → G y x)
+    {bk e : Nat} (hbk : ∀ x y : V, G x y → pages L G x y ≤ bk)
+    (he : 2 * e = (L.map fun v => deg L G v).sum)
+    (hhyp : L.length * L.length < 4 * e)
+    (heq : 6 * e = L.length * L.length + 3 * L.length * bk) :
+    (∀ x ∈ L, ∀ y ∈ L, deg L G x = deg L G y)
+      ∧ (∀ x ∈ L, ∀ y ∈ L, G x y → pages L G x y = bk)
+      ∧ (∀ w ∈ L, ∀ x ∈ L, ∀ y ∈ L, ∀ z ∈ L,
+          G x y → G x z → G y z →
+          ¬ (G x w ∧ G y w ∧ G z w)
+            ∧ ¬ (¬ G x w ∧ ¬ G y w ∧ ¬ G z w)) := by
+  have hb : 0 < bk := bk_pos_of_gt_quarter (L := L) (G := G) sym hbk he hhyp
+  have hjump := edwards_six_mul_bk_gt (L := L) (G := G) sym hbk he hhyp
+  have hn : 0 < L.length := by
+    by_cases h0 : L.length = 0
+    · rw [h0] at heq hhyp; simp at heq; omega
+    · omega
+  have hid := edwards_stability (L := L) (G := G) sym hbk he hhyp
+  have hz : L.length * L.length + 3 * L.length * bk - 6 * e = 0 := by omega
+  rw [hz] at hid
+  simp only [Nat.mul_zero] at hid
+  -- hid : 0 = 6*bk*P + n*(A + 3B + kC); every summand vanishes
+  have hP0 : L.length * (L.map fun v => deg L G v * deg L G v).sum
+      - 4 * e * e = 0 := by
+    have h1 : 6 * bk * (L.length
+        * (L.map fun v => deg L G v * deg L G v).sum - 4 * e * e) = 0 := by
+      omega
+    rcases Nat.mul_eq_zero.mp h1 with h | h
+    · omega
+    · exact h
+  have hBracket : triangleExcess L G
+      + 3 * (bk * eqSum L G - weightedSum L G)
+      + (6 * bk - L.length) * pageDeficitSum L G bk = 0 := by
+    have h1 : L.length * (triangleExcess L G
+        + 3 * (bk * eqSum L G - weightedSum L G)
+        + (6 * bk - L.length) * pageDeficitSum L G bk) = 0 := by omega
+    rcases Nat.mul_eq_zero.mp h1 with h | h
+    · omega
+    · exact h
+  have hA0 : triangleExcess L G = 0 := by omega
+  have hC0 : pageDeficitSum L G bk = 0 := by
+    have h1 : (6 * bk - L.length) * pageDeficitSum L G bk = 0 := by omega
+    rcases Nat.mul_eq_zero.mp h1 with h | h
+    · omega
+    · exact h
+  -- regularity from vanishing variance
+  have hvar0 : degreeVariance L G = 0 := by
+    have hcau := cauchy L (fun v => deg L G v)
+    rw [← he] at hcau
+    have hexp : (2 * e) * (2 * e) = 4 * e * e := by grind
+    have hDeq : L.length * (L.map fun v => deg L G v * deg L G v).sum
+        = 4 * e * e := by omega
+    have hvar := degreeVariance_add (L := L) (G := G)
+    have e1 : (L.map fun v => deg L G v).sum
+        * (L.map fun v => deg L G v).sum = 4 * e * e := by
+      rw [← he]; grind
+    have e2 : 2 * L.length
+        * (L.map fun v => deg L G v * deg L G v).sum
+        = 2 * (L.length
+            * (L.map fun v => deg L G v * deg L G v).sum) := by grind
+    omega
+  refine ⟨?_, ?_, ?_⟩
+  · intro x hx y hy
+    have hterm : sqDiff (deg L G x) (deg L G y) = 0 :=
+      sum_eq_zero_of_mem
+        (sum_eq_zero_of_mem hvar0 hx) hy
+    exact sqDiff_eq_zero hterm
+  · intro x hx y hy hxy
+    have hterm : ind (G x y) * (bk - pages L G x y) = 0 :=
+      sum_eq_zero_of_mem
+        (sum_eq_zero_of_mem hC0 hx) hy
+    have hind : ind (G x y) = 1 := by simp [ind, hxy]
+    rw [hind] at hterm
+    simp only [Nat.one_mul] at hterm
+    have := hbk x y hxy
+    omega
+  · intro w hw x hx y hy z hz hxy hxz hyz
+    have hterm : ind (G x y ∧ G x z ∧ G y z)
+        * ((ind (G x w ↔ G y w) + ind (G y w ↔ G z w)
+            + ind (G z w ↔ G x w)) - 1) = 0 :=
+      sum_eq_zero_of_mem
+        (sum_eq_zero_of_mem
+          (sum_eq_zero_of_mem
+            (sum_eq_zero_of_mem hA0 hw) hx) hy) hz
+    have hind : ind (G x y ∧ G x z ∧ G y z) = 1 := by
+      simp [ind, hxy, hxz, hyz]
+    rw [hind] at hterm
+    simp only [Nat.one_mul] at hterm
+    constructor
+    · rintro ⟨h1, h2, h3⟩
+      simp [ind, h1, h2, h3] at hterm
+    · rintro ⟨h1, h2, h3⟩
+      simp [ind, h1, h2, h3] at hterm
+
+/-! ## A second equality family: `K_{t,t,t}` (falsifier to
+"`H_{s,t}`-only" classification) -/
+
+/-- Complete 3-partite graph `K_{2,2,2}` on `Fin 6`. -/
+def complete3Partite222 (x y : Fin 6) : Prop := x.val / 2 ≠ y.val / 2
+
+instance : DecidableRel complete3Partite222 := fun x y => by
+  unfold complete3Partite222; infer_instance
+
+/-- **FALSIFIER (`H_{s,t}`-only equality classification is false).**
+`K_{2,2,2}` (`n = 6`, `e = 12`, every edge in exactly `2` triangles)
+meets `4e = 48 > 36 = n²` and equality `6e = 72 = n² + 3n·bk` with
+`bk = 2`, but `n = 6 = 3st` has no solution with `s > 3`, so it is
+not an `H_{s,t}`.  Kernel `decide`.  (General family `K_{t,t,t}`:
+`n = 3t`, `e = 3t²`, `bk = t`, `c = 1/3`; arithmetic below, graph
+counts in `controls.py`.) -/
+theorem complete3Partite222_equality :
+    (∀ x y : Fin 6, complete3Partite222 x y →
+        pages (List.finRange 6) complete3Partite222 x y = 2)
+      ∧ 2 * 12 = ((List.finRange 6).map
+          fun v => deg (List.finRange 6) complete3Partite222 v).sum
+      ∧ 6 * 12 = 6 * 6 + 3 * 6 * 2
+      ∧ 6 * 6 < 4 * 12 := by
+  refine ⟨by decide, by decide, by decide, by decide⟩
+
+/-- `K_{t,t,t}` parameters satisfy Edwards equality at `c = 1/3`
+for every `t ≥ 1` (arithmetic; `n = 3t`, `e = 3t²`, `bk = t`). -/
+theorem complete3Partite_arithmetic (t : Nat) (ht : 0 < t) :
+    6 * (3 * t * t) = (3 * t) * (3 * t) + 3 * (3 * t) * t
+      ∧ (3 * t) * (3 * t) < 4 * (3 * t * t) := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.pos_iff_ne_zero.mp ht)
+  constructor <;> grind
+
 #print axioms neighbourhood_pages_eq
 #print axioms neighbourhood_pages_le
 #print axioms pageSum_le
@@ -795,5 +1296,13 @@ theorem edwards_unconditional_false :
 #print axioms edwards
 #print axioms edwards_six_mul_bk_gt
 #print axioms edwards_unconditional_false
+#print axioms degreeVariance_add
+#print axioms pageDeficitSum_add
+#print axioms triangleExcess_add
+#print axioms edwards_stability
+#print axioms edwards_stability_bounds
+#print axioms edwards_equality_structure
+#print axioms complete3Partite222_equality
+#print axioms complete3Partite_arithmetic
 
 end Erdos80Edwards
