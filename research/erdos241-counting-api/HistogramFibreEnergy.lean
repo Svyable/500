@@ -516,3 +516,94 @@ end B3Histogram
 #print axioms B3Histogram.local_diff_sum_le
 #print axioms B3Histogram.b3_local_diff_sqrt
 #print axioms B3Histogram.b3_smoothed_sharp_upper
+
+
+namespace B3Histogram
+
+open MeasureTheory
+
+/-- Every occupied positive knot contributes once to the grid mass. -/
+theorem knot_mass_grid {ι : Type*} [Fintype ι] (loc : ι → ℤ) (n : ℕ)
+    (hloc : ∀ i, 0 < loc i ∧ loc i < (n:ℤ)) :
+    (∑ i ∈ Finset.range n, knot loc (fun _ => 1) ((i+1:ℕ):ℤ)) =
+      (Fintype.card ι:ℝ) := by
+  classical
+  unfold knot
+  rw [Finset.sum_comm]
+  calc
+    _ = ∑ _ : ι, (1:ℝ) := by
+      apply Finset.sum_congr rfl
+      intro i _
+      let j := (loc i).toNat-1
+      have hp := hloc i
+      have hj : ((j+1:ℕ):ℤ)=loc i := by dsimp [j]; omega
+      have hjr : j ∈ Finset.range n := Finset.mem_range.mpr (by omega)
+      rw [Finset.sum_eq_single j]
+      · simp [hj]
+      · intro k _ hk
+        apply if_neg
+        intro he
+        apply hk
+        omega
+      · intro h
+        exact (h hjr).elim
+    _ = _ := by simp
+
+/-- The actual smoothed grid's discrete energy obeys the local Sidon
+budget. Its covering sets of knots and differences are constructed,
+rather than assumed. -/
+theorem b3_actual_knot_budget {A I : Finset ℤ} (hA : GreenB3.IsB3 A)
+    (u n : ℕ) (hcard : I.card=u) (hI : ∀ a∈I, 0≤a ∧ a≤(u:ℤ))
+    (hloc : ∀ p : ({x // x ∈ A} × {x // x ∈ I}) ×
+        ({x // x ∈ A} × {x // x ∈ I}),
+      0 < pairLoc (smoothLoc (fun x : {x // x ∈ A} => x.val)
+        (fun x : {x // x ∈ I} => x.val)) p ∧
+      pairLoc (smoothLoc (fun x : {x // x ∈ A} => x.val)
+        (fun x : {x // x ∈ I} => x.val)) p < (n:ℤ)) :
+    (∑ i ∈ Finset.range (n-1), (knot
+      (pairLoc (smoothLoc (fun x : {x // x ∈ A} => x.val)
+        (fun x : {x // x ∈ I} => x.val))) (fun _ => 1) ((i+1:ℕ):ℤ))^2) ≤
+      2*(A.card:ℝ)*(u:ℝ)^4+2*(A.card:ℝ)^2*(1+Real.sqrt (8*(u:ℝ)))*(u:ℝ)^3 := by
+  classical
+  let a : {x // x ∈ A} → ℤ := fun x => x.val
+  let b : {x // x ∈ I} → ℤ := fun x => x.val
+  let loc := pairLoc (smoothLoc a b)
+  let R : Finset ℤ := (Finset.range (n-1)).image (fun i => ((i+1:ℕ):ℤ))
+  let S : Finset ℤ := Finset.univ.image (quadDifference a)
+  have hR : ∀ p, loc p ∈ R := by
+    intro p
+    have hp := hloc p
+    change 0<loc p ∧ loc p < (n:ℤ) at hp
+    refine Finset.mem_image.mpr ⟨(loc p).toNat-1,Finset.mem_range.mpr (by omega),?_⟩
+    omega
+  have hS : ∀ p, quadDifference a p ∈ S :=
+    fun p => Finset.mem_image.mpr ⟨p,Finset.mem_univ _,rfl⟩
+  have heq := smoothed_fibre_energy a b R S hR hS
+  have hf : (∑ x∈R,(fibreCount loc x:ℝ)^2) =
+      ((∑ h∈S,GreenB3.quadCount A h*GreenB3.quadCount I (-h)):ℝ) := by
+    have heq' : (∑ x∈R,(fibreCount loc x)^2) =
+        ∑ h∈S,GreenB3.quadCount A h*GreenB3.quadCount I (-h) := by
+      calc
+        _ = _ := heq
+        _ = _ := by
+          apply Finset.sum_congr rfl
+          intro h _
+          rw [show fibreCount (quadDifference a) h=GreenB3.quadCount A h
+            from fibre_quadCount_eq A h,
+            show fibreCount (quadDifference b) (-h)=GreenB3.quadCount I (-h)
+            from fibre_quadCount_eq I (-h)]
+    exact_mod_cast heq'
+  change (∑ i∈Finset.range (n-1),(knot loc (fun _=>1) ((i+1:ℕ):ℤ))^2)≤_
+  calc
+    _ = ∑ x∈R,(fibreCount loc x:ℝ)^2 := by
+      rw [R,Finset.sum_image]
+      · simp only [knot_one_eq_fibreCount]
+      · intro x _ y _ he
+        omega
+    _ = _ := hf
+    _ ≤ _ := b3_smoothed_sharp_upper hA u hcard hI S
+
+end B3Histogram
+
+#print axioms B3Histogram.knot_mass_grid
+#print axioms B3Histogram.b3_actual_knot_budget
