@@ -824,7 +824,7 @@ theorem jump_deficit {p q r s : Nat} {G : V → V → Prop} {L : List V}
   have u : 4*(q*deg G L x) < 4*(2*p*L.length) + q := by omega
   have v := Nat.mul_lt_mul_of_pos_right u hn
   rw [Nat.add_mul,Nat.mul_assoc 4,Nat.mul_assoc 4 (2*p*L.length),
-    Nat.mul_right_comm q (deg G L x) L.length,Nat.mul_comm (deg G L x) L.length] at v
+    Nat.mul_right_comm q (deg G L x) L.length,Nat.mul_assoc q L.length (deg G L x)] at v
   suffices z : q*(4*(L.length*deg G L x)) < q*(4*arcs G L + L.length) from Nat.lt_of_mul_lt_mul_left z
   rw [Nat.mul_add q,Nat.mul_left_comm q 4,Nat.mul_left_comm q 4 (arcs G L)]
   omega
@@ -876,6 +876,49 @@ def RatioPlan (r : Nat) : Prop :=
 
 end Targets
 
+private theorem one_page {n p q : Nat} (L : List (Fin n)) (G : Fin n → Fin n → Bool)
+    (len : L.length = n) (nd : L.Nodup) (all : ∀ x, x ∈ L)
+    (ok : ∀ x y, G x y = true → x ≠ y ∧ G y x = true ∧
+      ¬ ∀ z, ¬ ∀ t, (G x t = true ∧ G y t = true) ↔ t = z)
+    (dense : 2*p*n*n ≤ q*(L.map (fun x => L.countP (G x))).sum) :
+    LeastLevel p q n 2 := by
+  let H := fun x y => G x y = true
+  have gr : Realized n 2 (arcs H L) := by
+    refine ⟨Fin n,L,H,len,nd,all,fun x h => (ok x x h).1 rfl,
+      fun {x y} h => (ok x y h).2.1,?_,rfl⟩
+    intro x y e
+    have z : ∃ z, ∀ t, (G x t = true ∧ G y t = true) ↔ t = z :=
+      Classical.byContradiction (fun no => (ok x y e).2.2 (fun z h => no ⟨z,h⟩))
+    obtain ⟨u,hu⟩ := z
+    exact ⟨⟨u,(hu u).mpr rfl⟩,[u],by decide,fun t ht => by simp [(hu t).mp ht]⟩
+  have eq : deg H L = fun x => L.countP (G x) := by
+    funext x
+    have he : (fun y => decide (H x y)) = G x := by funext y; simp [H]
+    unfold deg
+    rw [he]
+  have h := (maximum_A 2 n).2 _ gr
+  unfold arcs at h
+  rw [eq] at h
+  exact ⟨by decide,Nat.le_trans dense (Nat.mul_le_mul_left q h),fun _ hs _ => hs⟩
+
+set_option maxHeartbeats 2000000 in
+theorem small_exact :
+    LeastLevel 1 3 3 2 ∧ LeastLevel 3 16 4 2 ∧ LeastLevel 6 25 5 2 ∧
+    LeastLevel 1 6 6 2 ∧ LeastLevel 5 27 9 2 := by
+  refine ⟨one_page [0,1,2] (fun x y => x != y) rfl (by decide) (by decide)
+    (by decide) (by decide),?_,?_,?_,?_⟩
+  · exact one_page [0,1,2,3] (fun x y => x != y && x.val < 3 && y.val < 3)
+      rfl (by decide) (by decide) (by decide) (by decide)
+  · exact one_page [0,1,2,3,4] (fun x y => x != y &&
+      (x == 0 || y == 0 || (x.val-1)/2 == (y.val-1)/2))
+      rfl (by decide) (by decide) (by decide) (by decide)
+  · exact one_page [0,1,2,3,4,5] (fun x y => x != y && x.val/3 == y.val/3)
+      rfl (by decide) (by decide) (by decide) (by decide)
+  have g : Realized 9 2 30 := Prism.prism_graph (a := 1) (b := 1) (h := 0)
+    (by decide) (by decide) (by decide)
+  have := (maximum_A _ _).2 _ g
+  exact ⟨by decide,by omega,fun _ hs _ => hs⟩
+
 #print axioms three_density
 #print axioms offset_density
 #print axioms jump_shadow
@@ -887,4 +930,5 @@ end Targets
 #print axioms Lower.quarter_lower
 #print axioms quarter_limit
 #print axioms jump_deficit
+#print axioms small_exact
 end Erdos600
