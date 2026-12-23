@@ -235,9 +235,11 @@ lake env lean -DwarningAsError=true WhiteGammaCap.lean
 lake env lean -DwarningAsError=true WhiteMu2FirstStep.lean
 lake env lean -DwarningAsError=true WhiteMu2Upper.lean
 lake env lean -DwarningAsError=true WhiteMu2Sextic.lean
+lake env lean -DwarningAsError=true WhiteMu2Octic.lean
 python3 -O check_white_mu2.py
 python3 -O check_white_mu2_upper.py
 python3 -O check_white_mu2_sextic.py
+python3 -O check_white_mu2_octic.py
 python3 -O check_white_cap.py
 python3 -O check_white_ledger.py
 python3 -O check_white_gamma.py
@@ -334,3 +336,33 @@ SOS).  Bracket improves `[1/2,3821180009/6518191680]` →
 `[1/2,231417857351469731/398239733219328000]`; remaining upper gap
 to White's `0.574642912` is `≈0.00646`.  No White/Green constant
 claimed; lower-bound certificate remains the wall.
+
+## White `inf ‖f*f‖₂²` octic upper bound (`WhiteMu2Octic.lean`)
+
+Label: **THEOREM** (upper-bound improvement only, unconditional) +
+**EXACT WALL** (White's lower bound / infimum identification,
+unchanged).  Octic test function
+`f(x)=56797/80640-(19/2)x²+316x⁴-2776x⁶+7681x⁸` on `[-1/2,1/2]`
+(numeric octic optimum `E≈0.578769293`, rounded to clean rationals,
+mass exactly `1`; positivity by the exact SOS
+`7681x⁴(x²-1388/7681)²+(500652/7681)(x²-145939/2002608)²+133892713/373820160`),
+admissible in exactly `WhiteMu2FirstStep`'s bounded class:
+
+| Theorem | Statement |
+|---|---|
+| `admissible_octicF` | octic `f` admissible (same class as #430/#437/#445) |
+| `autoconv_octicF_nonneg/nonpos` | `f*f(t)=gPoly t` on `[0,1]`, `gPoly (-t)` on `[-1,0]`, degree-17 `gPoly` |
+| `energy_octicF` | `E(f)=106861964042014278654886933/184636539772268663439360000≈0.578769317134` exact |
+| `mu2sqBounded_bracket_octic` | `1/2 ≤ mu2sqBounded ≤ 106861964042014278654886933/184636539772268663439360000 < 231417857351469731/398239733219328000` (sextic #445) |
+| `octic_energy_direction` | `1/2<4/7<0.574636066<0.574642912<E(f)<231417857351469731/398239733219328000<3821180009/6518191680<3/5`: no undershoot |
+
+Checker: `python3 -O check_white_mu2_octic.py` (exact rationals,
+two independent routes + Gauss–Legendre numeric; falsifiers
+`E≤0.5787`, `E≤` White upper end, `c₈±10` perturbations worsen;
+boundary `g(1)=0`, `f(1/2)≈4.708<5`, mass `1`, SOS).  Bracket
+improves `[1/2,231417857351469731/398239733219328000]` →
+`[1/2,106861964042014278654886933/184636539772268663439360000]`;
+remaining upper gap to White's `0.574642912` is `≈0.00413`
+(was `≈0.00646` sextic).  Classical credit Green 2001 / White 2024;
+no White/Green constant claimed, no priority claim; White lower
+bound `0.574636066` / `γ ≥ 0.149272132` certificate remains the wall.
