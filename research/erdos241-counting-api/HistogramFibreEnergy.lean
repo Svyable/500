@@ -1,4 +1,5 @@
 import HistogramGlobalEnergy
+import HistogramNormalization
 import GreenLemma16
 
 open Finset
@@ -607,3 +608,108 @@ end B3Histogram
 
 #print axioms B3Histogram.knot_mass_grid
 #print axioms B3Histogram.b3_actual_knot_budget
+
+
+namespace B3Histogram
+
+open MeasureTheory
+
+noncomputable section
+
+/-- End-to-end finite histogram transfer for actual finite integer B3 sets.
+The only analytic input is the lower energy of this normalized histogram.
+All knot locations, mass, local spacing, and derivative correction are
+derived from the finite data. -/
+theorem b3_finite_actual_histogram {A I : Finset ℤ} (hA : GreenB3.IsB3 A)
+    (hAn : A.Nonempty) (N u L : ℕ) (hN : 0<N) (hu : 0<u)
+    (hL : L+1=N+u) (hcard : I.card=u)
+    (hAb : ∀ x∈A,0≤x ∧ x<(N:ℤ))
+    (hIb : ∀ x∈I,0≤x ∧ x<(u:ℤ))
+    (c : ℝ) (hc : 0<c) :
+    let a := smoothLoc (fun x : {x // x∈A} => x.val) (fun x : {x // x∈I} => x.val)
+    let M := (A.card:ℝ)*(u:ℝ)
+    c ≤ (∫ t in (-1:ℝ)..1,
+      (∫ y, normalizedHistogram a (fun _=>1) (L:ℝ) M y *
+        normalizedHistogram a (fun _=>1) (L:ℝ) M (t-y))^2) →
+    (A.card:ℝ)^3 ≤ (((N:ℝ)+u-1)*(2+2*(A.card:ℝ)*(1+Real.sqrt (8*(u:ℝ)))/u))/
+      (c+1/(4*((N:ℝ)+u-1)^2-1)) := by
+  classical
+  dsimp only
+  intro hlo
+  let a := smoothLoc (fun x : {x // x∈A} => x.val) (fun x : {x // x∈I} => x.val)
+  let M := (A.card:ℝ)*(u:ℝ)
+  let loc := pairLoc a
+  let b : ℕ → ℝ := fun i => knot loc (fun _=>1) (i:ℤ)
+  let E := ∑ i∈Finset.range (2*L-1), (b (i+1))^2
+  let D := ∑ i∈Finset.range (2*L), (b (i+1)-b i)^2
+  have hLp : 0<L := by omega
+  have hLR : (L:ℝ)=(N:ℝ)+u-1 := by
+    have hh : (L:ℝ)+1=(N:ℝ)+u := by exact_mod_cast hL
+    linarith
+  have hk : 0<(A.card:ℝ) := by exact_mod_cast Finset.card_pos.mpr hAn
+  have huR : 0<(u:ℝ) := by exact_mod_cast hu
+  have hL1 : 1≤(L:ℝ) := by exact_mod_cast (show 1≤L by omega)
+  have hM : 0<M := mul_pos hk huR
+  have hloc : ∀ p, 0<loc p ∧ loc p < ((2*L:ℕ):ℤ) := by
+    intro p
+    have h₁ := hAb p.1.1.val p.1.1.property
+    have h₂ := hIb p.1.2.val p.1.2.property
+    have h₃ := hAb p.2.1.val p.2.1.property
+    have h₄ := hIb p.2.2.val p.2.2.property
+    dsimp only [loc,a,pairLoc,smoothLoc]
+    omega
+  have h0 : b 0=0 := by
+    unfold b knot
+    apply Finset.sum_eq_zero
+    intro p _
+    simp [ne_of_gt (hloc p).1]
+  have hn : b (2*L)=0 := by
+    unfold b knot
+    apply Finset.sum_eq_zero
+    intro p _
+    simp [ne_of_lt (hloc p).2]
+  have hmass : (∑ i∈Finset.range (2*L), b (i+1))=M^2 := by
+    calc
+      _ = (Fintype.card (({x // x∈A} × {x // x∈I}) ×
+          ({x // x∈A} × {x // x∈I})):ℝ) := knot_mass_grid loc (2*L) hloc
+      _ = _ := by simp [M,Fintype.card_prod,hcard,pow_two] <;> ring
+  have hseg := finite_segment_correction (2*L-1) b h0
+    (by rw [show 2*L-1+1=2*L by omega]; exact hn)
+  rw [show 2*L-1+1=2*L by omega] at hseg
+  have henergy : (∫ t in (0:ℝ)..2*(L:ℝ),(hatSum loc (fun _=>1) t)^2)=E-D/6 := by
+    calc
+      _ = ∑ i∈Finset.range (2*L),(b i^2+b i*b (i+1)+b (i+1)^2)/3 := by
+        simpa only [b, Nat.cast_mul, Nat.cast_ofNat] using hat_grid_energy loc (fun _=>1) (2*L)
+      _ = _ := hseg
+  change c≤(∫ t in (-1:ℝ)..1,(∫ y,normalizedHistogram a (fun _=>1) (L:ℝ) M y *
+    normalizedHistogram a (fun _=>1) (L:ℝ) M (t-y))^2) at hlo
+  have hnorm := normalized_histogram_energy a (fun _=>1) (by linarith : 0<(L:ℝ)) hM
+  have hw : pairWeight (fun _ => (1:ℝ) : {x // x∈A} × {x // x∈I} → ℝ) =
+      fun _=>1 := by funext p; simp [pairWeight]
+  rw [hw] at hnorm
+  change _ = (L:ℝ)/M^4*(∫ t in (0:ℝ)..2*(L:ℝ),(hatSum loc (fun _=>1) t)^2) at hnorm
+  rw [henergy] at hnorm
+  rw [hnorm] at hlo
+  have hlo' : c*M^4≤(L:ℝ)*(E-D/6) := by
+    apply (le_div_iff₀ (pow_pos hM 4)).mp
+    simpa only [div_mul_eq_mul_div] using hlo
+  have hd := sharp_mesh_derivative (2*L) b h0 hn
+  rw [hmass] at hd
+  change 12*(M^2)^2≤(((2*L:ℕ):ℝ)^3-((2*L:ℕ):ℝ))*D at hd
+  push_cast at hd
+  have hd' : 12*M^4≤(2*(L:ℝ)*(4*(L:ℝ)^2-1))*D := by nlinarith only [hd]
+  have hhi : E≤2*(A.card:ℝ)*(u:ℝ)^4+
+      2*(A.card:ℝ)^2*(1+Real.sqrt (8*(u:ℝ)))*(u:ℝ)^3 :=
+    b3_actual_knot_budget hA u (2*L) hcard
+      (fun x hx => ⟨(hIb x hx).1,(hIb x hx).2.le⟩) hloc
+  apply finite_histogram_corrected_bound hc hk huR (by rw [←hLR]; exact hL1)
+  · rw [←hLR]
+    exact hlo'
+  · rw [←hLR]
+    exact hd'
+  · exact hhi
+
+end
+end B3Histogram
+
+#print axioms B3Histogram.b3_finite_actual_histogram
