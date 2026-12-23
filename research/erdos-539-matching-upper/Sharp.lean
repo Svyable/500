@@ -47,16 +47,18 @@ theorem erdos539_sqrtlog_upper_three_halves {n : ℕ}
   set v := Real.sqrt L with hvdef
   have hL : (262144 : ℝ) ≤ L := hn
   have hLpos : (0 : ℝ) < L := by linarith
-  have hnRpos : (0 : ℝ) < n := by
-    by_contra h
-    push_neg at h
-    have : (n : ℝ) = 0 := le_antisymm h (Nat.cast_nonneg n)
-    rw [hLdef, this] at hL
+  have hn0 : n ≠ 0 := by
+    rintro rfl
+    rw [hLdef] at hL
     simp at hL
-    linarith
-  have hv2 : v ^ 2 = L := Real.sq_sqrt hLpos.le
+  have hnRpos : (0 : ℝ) < n := by
+    exact_mod_cast Nat.pos_of_ne_zero hn0
+  have hv2 : v ^ 2 = L := by
+    rw [hvdef]
+    exact Real.sq_sqrt hLpos.le
   have hv : (512 : ℝ) ≤ v := by
-    rw [hvdef, Real.le_sqrt (by norm_num)]
+    rw [hvdef]
+    apply Real.le_sqrt_of_sq_le
     nlinarith [hL]
   have hvpos : (0 : ℝ) < v := by linarith
   -- depth: `t = 2 ^ s` with `v / 8 < t ≤ v / 4`
@@ -70,6 +72,9 @@ theorem erdos539_sqrtlog_upper_three_halves {n : ℕ}
   have ht_le' : (t : ℝ) ≤ v / 4 := by rw [htcast]; exact ht_le
   have ht_gt' : v / 8 < (t : ℝ) := by rw [htcast]; linarith [ht_lt]
   have ht64 : (64 : ℝ) < t := by linarith
+  have ht1 : 1 ≤ t := by
+    rw [htdef]
+    exact Nat.one_le_two_pow
   have htpos : (0 : ℝ) < t := by linarith
   have hlog2 : Real.log 2 ≤ 7 / 10 := by
     have h := Real.log_two_lt_d9
@@ -97,7 +102,9 @@ theorem erdos539_sqrtlog_upper_three_halves {n : ℕ}
       (Nat.ceil_lt_add_one hexp_pos.le).le
     have h2 : Real.exp y + 1 ≤ Real.exp (y + 1 / v) := by
       rw [Real.exp_add]
-      have h3 : (1 : ℝ) + 1 / v ≤ Real.exp (1 / v) := Real.add_one_le_exp _
+      have h3 : (1 : ℝ) + 1 / v ≤ Real.exp (1 / v) := by
+        have h := Real.add_one_le_exp (1 / v)
+        linarith
       have h4 : v ≤ Real.exp y := by
         calc v ≤ y := hy_ge
           _ ≤ Real.exp y := by
@@ -204,7 +211,6 @@ theorem erdos539_sqrtlog_upper_three_halves {n : ℕ}
           have heq2 : 2 * (t : ℝ) * (y + 1 / v) =
               2 * t * y + 2 * t / v := by
             field_simp
-            ring
           rw [heq2, heq]
           linarith [hkey, htv, hv]
   -- assemble
@@ -221,8 +227,6 @@ theorem erdos539_sqrtlog_upper_three_halves {n : ℕ}
     _ ≤ Real.exp (L / 2 + (3 / 2) * v) := hq_le
     _ = Real.sqrt n * Real.exp ((3 / 2) * Real.sqrt (Real.log n)) := by
         rw [Real.exp_add, Real.exp_half, hLdef, Real.exp_log hnRpos]
-        congr 1
-        rw [hvdef, hLdef]
 
 /-- Existential form: the exponent constant `3 / 2` holds for all
 sufficiently large `n`. -/
@@ -236,7 +240,8 @@ theorem erdos539_sqrtlog_upper_three_halves_exists :
   have hnR : Real.exp 262144 < (n : ℝ) :=
     lt_of_lt_of_le hN (by exact_mod_cast hn)
   have hnRpos : (0 : ℝ) < n := lt_trans (Real.exp_pos _) hnR
-  rw [Real.lt_log_iff_exp_lt hnRpos] at hnR
+  have hlog : (262144 : ℝ) < Real.log (n : ℝ) :=
+    (Real.lt_log_iff_exp_lt hnRpos).mpr hnR
   linarith
 
 #print axioms erdos539_sqrtlog_upper_three_halves
