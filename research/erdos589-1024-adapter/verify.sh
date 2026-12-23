@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 bash prepare.sh
-lake build Erdos1024 Erdos589Sublinear Erdos589Midpoint Erdos589Ratio Erdos589Cubic Erdos589Sample Erdos589Grid
-for m in Erdos589Adapter Erdos1024Lower Erdos1024Upper Erdos1024 Erdos589Sublinear Erdos589Midpoint Erdos589Ratio Erdos589Cubic Erdos589Sample Erdos589Grid; do
+lake build Erdos1024 Erdos589Sublinear Erdos589Midpoint Erdos589Ratio Erdos589Cubic Erdos589Sample Erdos589Grid Erdos589Escape
+for m in Erdos589Adapter Erdos1024Lower Erdos1024Upper Erdos1024 Erdos589Sublinear Erdos589Midpoint Erdos589Ratio Erdos589Cubic Erdos589Sample Erdos589Grid Erdos589Escape; do
   lake env lean -DwarningAsError=true "$m.lean"
 done | tee build.log
 python3 - <<'PY'
@@ -21,6 +21,9 @@ expected.update("Erdos589." + t for t in (
     "ratio_extraction", "ratio_growth", "ratio_pressure", "grid_barrier",
     "cubic_product", "dense_long_triples", "sample_upper",
     "projected_counts", "grid_sample", "cube_cover_upper"))
+expected.update("Erdos589.Grid." + t for t in (
+    "reverse_sample", "Cap.sparse", "escape_many", "grid_log_barrier",
+    "grid_barrier_five_sixths", "cover_barrier", "thinning_tail", "thinning_barrier"))
 expected.add("Erdos1024.erdos_1024")
 expected.add("Erdos589.erdos_589.variants.furedi_lower_bound")
 found = re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]+)\]", Path("build.log").read_text())
@@ -30,7 +33,7 @@ for name, axioms in found:
     if not set(map(str.strip, axioms.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}:
         raise SystemExit(f"{name}: {axioms}")
 PY
-for m in Erdos589Adapter Erdos1024Lower Erdos1024Upper Erdos1024 Erdos589Sublinear Erdos589Midpoint Erdos589Ratio Erdos589Cubic Erdos589Sample Erdos589Grid; do
+for m in Erdos589Adapter Erdos1024Lower Erdos1024Upper Erdos1024 Erdos589Sublinear Erdos589Midpoint Erdos589Ratio Erdos589Cubic Erdos589Sample Erdos589Grid Erdos589Escape; do
   lake env leanchecker -v "$m"
 done
 python3 check_adapter.py
@@ -77,3 +80,15 @@ if lake env lean "$tmp/GridSkip.lean" >"$tmp/grid" 2>&1; then
 fi
 cat "$tmp/grid"
 grep -q 'is false' "$tmp/grid"
+# Replacing the nonsquare by one admits a third parameter residue.
+cat >"$tmp/BadCap.lean" <<'LEAN'
+import Erdos589Escape
+-- With d = 1 the direction (1,1,0) is contained in the level zero surface.
+example : ∀ m : Fin 3, m^2 - 1*m^2 = 0 → m = 0 ∨ m = 1 := by decide
+LEAN
+if lake env lean "$tmp/BadCap.lean" >"$tmp/cap" 2>&1; then
+  echo "square coefficient accepted" >&2
+  exit 1
+fi
+cat "$tmp/cap"
+grep -q 'is false' "$tmp/cap"
