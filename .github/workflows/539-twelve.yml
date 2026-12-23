@@ -1,0 +1,121 @@
+name: Erdős 539 exact twelve-point candidate
+on:
+  pull_request:
+    paths:
+      - 'research/erdos-539-twelve/**'
+      - '.github/workflows/539-twelve.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+jobs:
+  shard:
+    strategy:
+      fail-fast: false
+      matrix:
+        i: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.EXPECTED_SHA }}
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: leanprover-community/mathlib4
+          ref: fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          path: mathlib
+          persist-credentials: false
+      - uses: leanprover/lean-action@50fcf42d2e460296f1a34b402e990d1b24f8b596
+        with:
+          lake-package-directory: mathlib
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+          use-github-cache: 'false'
+      - name: Kernel-check restricted node shard
+        working-directory: mathlib
+        run: |
+          lake exe cache get Mathlib.Tactic Mathlib.Combinatorics.Additive.CauchyDavenport
+          lake env python3 ../research/erdos-539-twelve/twelve_verify.py shard ${{ matrix.i }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: twelve-shard-${{ matrix.i }}
+          path: research/erdos-539-twelve/build/*.olean
+          if-no-files-found: error
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.EXPECTED_SHA }}
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: leanprover-community/mathlib4
+          ref: fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          path: mathlib
+          persist-credentials: false
+      - uses: leanprover/lean-action@50fcf42d2e460296f1a34b402e990d1b24f8b596
+        with:
+          lake-package-directory: mathlib
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+          use-github-cache: 'false'
+      - name: Rebuild actual model and soundness from all pinned source
+        working-directory: mathlib
+        run: |
+          lake exe cache get Mathlib.Tactic Mathlib.Combinatorics.Additive.CauchyDavenport Mathlib.Data.Nat.Factorization.Basic
+          lake env python3 ../research/erdos-539-twelve/twelve_verify.py core
+          python3 ../research/erdos-539-twelve/audit_twelve_restricted.py
+          python3 -O ../research/erdos-539-twelve/audit_twelve_restricted.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: twelve-core
+          path: research/erdos-539-twelve/build/*.olean
+          if-no-files-found: error
+  final:
+    needs: [shard,core]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.EXPECTED_SHA }}
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: leanprover-community/mathlib4
+          ref: fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          path: mathlib
+          persist-credentials: false
+      - uses: leanprover/lean-action@50fcf42d2e460296f1a34b402e990d1b24f8b596
+        with:
+          lake-package-directory: mathlib
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+          use-github-cache: 'false'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: twelve-*
+          merge-multiple: true
+          path: research/erdos-539-twelve/build
+      - name: Prove final endpoints and independently replay from the kernel
+        working-directory: mathlib
+        run: |
+          lake exe cache get Mathlib.Tactic Mathlib.Combinatorics.Additive.CauchyDavenport Mathlib.Data.Nat.Factorization.Basic
+          lake env python3 ../research/erdos-539-twelve/twelve_verify.py final
