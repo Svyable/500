@@ -124,9 +124,8 @@ left-edge falsifier `H(11)≈0.428≠1` at `N=20,v=40`, so Green's
 
 Label: **THEOREM** for the smoothing assembly (19)–(24) and Green
 Theorem 12, with explicit support `{1,…,N}`, mass `∑ f = N`, and
-`4 ∣ v`. **EXACT WALL** for Green's `(7/2)^{1/3}` counting bound:
-the remaining implication is the named §6 interval assembly
-`GreenB3IntervalAssembly`. Not a priority claim.
+`4 ∣ v`. The §6 interval assembly that consumes this ledger is
+proved in `GreenB3IntervalAssembly.lean`. Not a priority claim.
 
 The landed `greenH` uses standard circular convolution, so the
 plateau covering `{1,…,N}` is the shift by `v/2`. The paper's
@@ -144,17 +143,31 @@ plateau covering `{1,…,N}` is the shift by `v/2`. The paper's
 | `supportedMass_zero_fails`, `thm12_needs_mass` | `f=0` fails the mass hypothesis and the positive lower bound |
 | `green_b3_upper_bound_of_assembly` | conditional: Theorem 12 + `GreenB3IntervalAssembly` ⇒ `GreenWhiteInput (4/7)` |
 
-## Exact wall
+## Green §6 interval assembly (`GreenB3IntervalAssembly.lean`)
 
-The remaining implication from Theorem 12 to Green's
-`(7/2)^{1/3}` bound is `GreenB3IntervalAssembly`: the §6 interval
-argument that consumes Lemma 16, an auxiliary interval length `u`,
-and the parameter choice `u,v,X`. Energy plus Theorem 12 alone
-does not give `GreenWhiteInput (4/7)`. White's constant
-`c = 0.574636066` remains a separate ledger. Draft #103
-square-energy route: uniform bound open, wall `γ < 16/25`
-counting lemma or `S > 1` falsifier. Clone inherits plan, never
-status.
+Label: **THEOREM** (classical formalisation of Green, *Acta Arith.*
+100 (2001) §6). Not a priority claim. The named implication
+`GreenB3IntervalAssembly` is proved as stated: a Theorem 12 ledger
+on `SupportedMass` functions yields `GreenWhiteInput (4/7)`.
+Parameters are `v = 4⌊N^{7/8}⌋`, `X = max 1 ⌊N^{2/7}⌋`,
+`u = max 1 ⌊N^{7/10}⌋`, with the strict no-wrap condition `u < v`.
+
+| Theorem | Statement |
+|---|---|
+| `greenB3IntervalAssembly` | exact `Green241Assembly.GreenB3IntervalAssembly` |
+| `greenWhiteInput_four_sevenths` | `GreenWhiteInput (4/7)` via `green_b3_upper_bound_of_assembly` |
+| `green_b3_counting_bound` | `f(N,3) ≤ ((7/2)^{1/3}+o(1)) N^{1/3}` |
+| `mixedMoment_eq_M_mixedInt` | `Σ \|Â\|⁴\|Î\|² = (2N+v) #{a+b+i=c+d+j}` for `u < v` |
+| `mixedInt_le_of_isBr3` | Lemma 16 mixed-count upper bound |
+| `not_isBr3_Icc_one_five`, `lemma16_fails_without_b3` | `B₃` is load-bearing for Lemma 16 |
+| `counting_bound_needs_b3` | `{1,…,8}` violates the `(7/2)N` cube bound |
+| `wrap_collision_of_large_u` | `u = v+3` produces a modular collision |
+| `interval_zero_fhat` | `u = 0` kills the interval transform |
+
+White's constant `c = 0.574636066` remains a separate ledger.
+Draft #103 square-energy route: uniform bound open, wall
+`γ < 16/25` counting lemma or `S > 1` falsifier. Clone inherits
+plan, never status.
 
 ## Replay
 
@@ -169,6 +182,7 @@ lake env lean -DwarningAsError=true GreenFourierCore.lean
 lake env lean -DwarningAsError=true GreenParsevalLemma8.lean
 lake env lean -DwarningAsError=true GreenSmoothing.lean
 lake env lean -DwarningAsError=true GreenTheorem12Assembly.lean
+lake env lean -DwarningAsError=true GreenB3IntervalAssembly.lean
 python3 -O check_smoothing.py
 python3 -O check_fourier_core.py
 python3 -O check_gamma.py
