@@ -16,3 +16,5 @@ checkout_source() {
 }
 checkout_source donor GurdjieffTrader/lean-aportes 2da8a33b0fae7b4f896e24e275fbebf557ee4403
 checkout_source fc google-deepmind/formal-conjectures 51d7a0b5e7a2eb5d4bfdccd1d7600adb05382079
+checkout_source dhj gdahia/DensityHalesJewett 3c6da9d0aadb653d44410ead321f86ca1e2b5b57
+checkout_source shelah gdahia/ShelahHalesJewett ff6a03d77a4933514d47e7dac3f5a631493508e3
