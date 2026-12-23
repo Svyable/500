@@ -160,8 +160,134 @@ theorem pair_growth {G : V → V → Prop} {u v : V} {r : Nat} {L : List V}
     simp only [Nat.mul_add,Nat.add_mul,Nat.mul_one,Nat.one_mul]
     <;> omega
 
+
+open Classical
+
+private def total (L : List V) (f : V → Nat) := (L.map f).sum
+
+private theorem plus (L : List V) (f g : V → Nat) :
+    total L (fun x => f x + g x) = total L f + total L g := by
+  induction L with
+  | nil => rfl
+  | cons x L ih =>
+    simp only [total,List.map_cons,List.sum_cons] at *
+    omega
+
+private theorem swap (L T : List V) (f : V → V → Nat) :
+    total L (fun x => total T (f x)) = total T (fun y => total L (fun x => f x y)) := by
+  induction L with
+  | nil =>
+    induction T with
+    | nil => rfl
+    | cons y T ih => simp [total] at * <;> assumption
+  | cons x L ih =>
+    change total T (f x) + total L (fun a => total T (f a)) =
+      total T (fun y => f x y + total L (fun a => f a y))
+    rw [plus,ih]
+
+private theorem scale (L : List V) (f : V → Nat) (a : Nat) :
+    total L (fun x => a*f x) = a*total L f := by
+  induction L with
+  | nil => simp [total]
+  | cons x L ih =>
+    simp only [total,List.map_cons,List.sum_cons,Nat.mul_add] at *
+    rw [ih]
+
+private theorem monoTotal {f g : V → Nat} (L : List V) (h : ∀ x, f x ≤ g x) :
+    total L f ≤ total L g := by
+  induction L with
+  | nil => exact Nat.le_refl _
+  | cons x L ih => exact Nat.add_le_add (h x) ih
+
+private theorem countWeight (G : V → V → Prop) (x : V) (L : List V) (a : Nat) :
+    total L (fun y => if G x y then a else 0) = a * deg G L x := by
+  induction L with
+  | nil => simp [total,deg]
+  | cons y L ih =>
+    simp only [total,deg,List.map_cons,List.sum_cons,List.countP_cons,
+      decide_eq_true_eq,Nat.mul_add] at *
+    by_cases h : G x y <;> simp [h,ih,Nat.add_comm]
+
+private theorem cross (a b : Nat) : a*b + b*a ≤ a*a + b*b := by
+  rcases Nat.le_total a b with h | h
+  · have s := Nat.mul_le_mul_left (b-a) h
+    rw [Nat.sub_mul,Nat.sub_mul] at s
+    have := Nat.mul_le_mul_right a h
+    have := Nat.mul_le_mul_right b h
+    omega
+  have s := Nat.mul_le_mul_left (a-b) h
+  rw [Nat.sub_mul,Nat.sub_mul] at s
+  have := Nat.mul_le_mul_right a h
+  have := Nat.mul_le_mul_right b h
+  omega
+
+private theorem squares (L : List V) (d : V → Nat) :
+    total L d * total L d ≤ L.length * total L (fun x => d x * d x) := by
+  let s := fun x => d x*d x
+  have c (a : Nat) : total L (fun _ => a) = L.length*a := by
+    induction L with
+    | nil => simp [total]
+    | cons x L ih =>
+      simp only [total,List.map_cons,List.sum_cons,List.length_cons,Nat.add_mul,Nat.one_mul] at ih ⊢
+      omega
+  have h := monoTotal (f := fun x => total L (fun y => d x*d y + d y*d x))
+    (g := fun x => total L (fun y => s x + s y)) L
+    (fun x => monoTotal L (fun y => cross (d x) (d y)))
+  have row (x : V) : total L (fun y => d x*d y + d y*d x) =
+      total L d * d x + total L d * d x := by
+    simp only [Nat.mul_comm (d x)]
+    rw [plus]
+    have e : total L (fun y => d y*d x) = total L d*d x := by
+      simp only [Nat.mul_comm _ (d x)]
+      exact scale L d (d x)
+    rw [e]
+  have row' (x : V) : total L (fun y => s x + s y) = L.length*s x + total L s := by
+    rw [plus,c]
+  simp only [row,row'] at h
+  rw [plus,plus,scale,scale,c] at h
+  change total L d * total L d ≤ L.length * total L s
+  omega
+
+theorem heavy_edge {G : V → V → Prop} {L : List V}
+    (sym : ∀ {x y}, G x y → G y x) (hn : 0 < L.length) (hm : 0 < arcs G L) :
+    ∃ u v, G u v ∧ 2*arcs G L ≤ L.length*(deg G L u + deg G L v) := by
+  let d := deg G L
+  let m := arcs G L
+  let M := (2*m-1)/L.length
+  apply Classical.byContradiction
+  intro bad
+  have cap (x y : V) (h : G x y) : d x + d y ≤ M := by
+    apply (Nat.le_div_iff_mul_le hn).mpr
+    rw [Nat.mul_comm]
+    have a : ¬ 2*m ≤ L.length*(d x+d y) := fun z => bad ⟨x,y,h,z⟩
+    omega
+  let w := fun x y => if G x y then d x else 0
+  have row (x : V) : total L (w x) = d x*d x := countWeight G x L (d x)
+  have h (x : V) : total L (w x) + total L (fun y => w y x) ≤ M*d x := by
+    rw [← plus,← show total L (fun y => if G x y then M else 0) = M*d x from
+      countWeight G x L M]
+    apply monoTotal
+    intro y
+    by_cases e : G x y
+    · simpa [w,e,sym e] using cap x y e
+    have a : ¬ G y x := fun z => e (sym z)
+    simp [w,e,a]
+  have b := monoTotal L h
+  rw [plus,scale,← swap L L w] at b
+  simp only [row] at b
+  have s := squares L d
+  have t := Nat.mul_le_mul_left L.length b
+  rw [Nat.mul_add,← Nat.mul_assoc L.length M] at t
+  have lim := Nat.mul_div_le (2*m-1) L.length
+  change L.length*M ≤ 2*m-1 at lim
+  have z := Nat.mul_lt_mul_of_pos_right (show L.length*M < 2*m by omega) hm
+  rw [Nat.mul_assoc 2] at z
+  change L.length*M*total L d < 2*(total L d * total L d) at z
+  omega
+
 #print axioms three_density
 #print axioms offset_density
 #print axioms jump_shadow
 #print axioms pair_growth
+#print axioms heavy_edge
 end Erdos600
