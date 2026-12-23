@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 bash prepare.sh
-lake build Erdos1024
-for m in Erdos589Adapter Erdos1024Lower Erdos1024Upper Erdos1024; do
+lake build Erdos1024 Erdos589Sublinear
+for m in Erdos589Adapter Erdos1024Lower Erdos1024Upper Erdos1024 Erdos589Sublinear; do
   lake env lean -DwarningAsError=true "$m.lean"
 done | tee build.log
 python3 - <<'PY'
@@ -12,6 +12,9 @@ expected = {"Erdos589Adapter." + t for t in (
     "two_mul_degree_le", "indep_lower", "donorIndep", "worst_case",
     "guaranteed", "linear_le_planar", "erdos_1024_lower", "erdos_1024_iff",
     "finite_upper", "small_independence")}
+expected.update("Erdos589." + t for t in (
+    "project", "planar_grid", "grid_transfer", "density_configuration",
+    "sublinear_bound", "erdos_589.variants.sublinear"))
 expected.add("Erdos1024.erdos_1024")
 expected.add("Erdos589.erdos_589.variants.furedi_lower_bound")
 found = re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]+)\]", Path("build.log").read_text())
@@ -21,7 +24,7 @@ for name, axioms in found:
     if not set(map(str.strip, axioms.split(","))) <= {"propext", "Classical.choice", "Quot.sound"}:
         raise SystemExit(f"{name}: {axioms}")
 PY
-for m in Erdos589Adapter Erdos1024Lower Erdos1024Upper Erdos1024; do
+for m in Erdos589Adapter Erdos1024Lower Erdos1024Upper Erdos1024 Erdos589Sublinear; do
   lake env leanchecker -v "$m"
 done
 python3 check_adapter.py

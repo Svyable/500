@@ -22,7 +22,7 @@ in Erdos589Adapter.lean is still available separately.
 ## Reproduction
 
 Run `lake exe cache get` and `bash verify.sh` in this directory with
-Lean v4.36.0. The script fetches two pinned Apache-2.0 sources into
+Lean v4.36.0. The script fetches four pinned Apache-2.0 sources into
 .lake/sources, checks the bridge files with warnings as errors, audits
 the named declarations, runs leanchecker and exercises the finite controls.
 
@@ -65,3 +65,43 @@ The answer and theorem statement in Erdos1024.lean are copied from
 the pinned FC problem modulo metadata. The upper argument is independent
 of the existing [plby formalization](https://github.com/plby/lean-proofs/blob/main/ErdosProblems/Erdos1024.md).
 No priority claim.
+
+## Füredi’s sublinear upper bound for Erdős 589
+
+`Erdos589.erdos_589.variants.sublinear` proves g(n) = o(n). This is the
+classical Füredi variant. The sharper Balogh–Solymosi exponent and the
+exact order are outside this result.
+
+### The projection argument
+
+Take the words of length d over the digits 0 through k−1. Choose a linear
+coordinate x that separates the words. For each ordered triple a,b,c of
+distinct words, x determines the only possible affine parameter t for
+c to lie on the line through a and b. Choose y to detect every nonzero
+residual t(b−a)+a−c. Hence a projected triple is collinear only when its
+original words are. On a line through two different words, any digit on
+which they differ determines the parameter uniquely. There are at most k
+points on that line. Combinatorial lines survive by linearity.
+
+Both coordinates can be chosen integral. To keep a functional nonzero
+on a list of M nonzero vectors, add one coordinate at a time. Each test
+with a nonzero entry rules out one coefficient, so one of 0 through M
+works. Previously detected vectors with zero entry stay detected.
+For N = k^d words, at most N³ tests suffice per coordinate. The resulting
+points lie in the integer square with coordinates from 0 through d k N³.
+
+### The density argument
+
+For k ≥ 2 and ε > 0, `density_configuration` works for every integer
+
+    n ≥ k ^ ack(4 k, k + ceil(k / ε)).
+
+Use d = floor(log base k of n) + 1, so n < N ≤ k n. Restrict the
+projected grid to any n words. Every subset of size at least ε n has
+density at least ε/k in the whole grid. Density Hales–Jewett supplies
+k collinear points. Taking k = 3 proves the sublinear variant.
+
+The density input comes from Gabriel Dahia's Apache-2.0 repositories
+[DensityHalesJewett](https://github.com/gdahia/DensityHalesJewett/tree/3c6da9d0aadb653d44410ead321f86ca1e2b5b57)
+and [ShelahHalesJewett](https://github.com/gdahia/ShelahHalesJewett/tree/ff6a03d77a4933514d47e7dac3f5a631493508e3).
+The build imports DensityHalesJewett.Main directly.

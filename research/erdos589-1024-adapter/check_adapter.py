@@ -37,3 +37,20 @@ for r in range(4):
         if r and new == (1+x) * old:
             raise RuntimeError("omitting the conflict filter went undetected")
 print("PASS exact four-point packing recurrence and conflict mutation")
+
+# On the ternary square, an injective scalar coordinate alone flattens
+# all nine points. A second coordinate preserves exactly eight triples.
+from itertools import product
+
+square = list(product(range(3), repeat=2))
+def aligned(a, b, c):
+    return (b[0]-a[0])*(c[1]-a[1]) == (c[0]-a[0])*(b[1]-a[1])
+
+def lines(project):
+    return {t for t in combinations(square, 3) if aligned(*map(project, t))}
+
+good = lines(lambda p: (p[0]+3*p[1], p[1]))
+flat = lines(lambda p: (p[0]+3*p[1], 0))
+if good != lines(lambda p: p) or len(good) != 8 or len(flat) != 84:
+    raise RuntimeError("projection control failed")
+print("PASS ternary square, 8 genuine triples and 76 spurious after flattening")
