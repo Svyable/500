@@ -48,8 +48,9 @@ jobs:
           '
           python3 - <<'PY'
           import re
-          expected = ['graph_connected', 'graph_degree_le_peak', 'twins_graph',
-                      'twins_graph_of_iso_coeff']
+          expected = ['graph_connected', 'graph_degree_le_peak', 'graph_isTree',
+                      'twins_graph', 'twins_graph_of_iso_coeff',
+                      'twins_graph_isTree']
           allowed = {"propext", "Classical.choice", "Quot.sound"}
           observed = dict(re.findall(
               r"'UnitGap\.([^']+)' depends on axioms:\s*\[([^\]]*)\]",
