@@ -78,7 +78,6 @@ theorem supply :
     exact ⟨⟨hp.1.1, hp.1.2.trans (by dsimp [Y]; omega)⟩, hp.2⟩
   have hQ : B \ A = Q := by
     ext p
-    change p ∈ B \ A ↔ p ∈ Q
     constructor
     · intro hp
       obtain ⟨hb, ha⟩ := Finset.mem_sdiff.mp hp

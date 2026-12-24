@@ -12,10 +12,11 @@ Do not merge it into that moving branch or claim the complete port yet.
 - LicensedRow.lean uses the exact Romanoff uniform tail to bound every fixed exponent row,
   gives a finite row-cost lemma, and pins the Mathlib PNT signature.
 
-Remaining: bound diagonal by the ordinary PNT, choose fixed W and b, z=floor(X^(1/t)) with t large;
-Mertens II gives J V=O(1) and J² rem=O(X), J=floor(log₂X). Compose into the exact
-Escape.RowEnergy and derive Energy by summing rows. Derive Escape.Supply directly from
-fixed-modulus PNT at x and 4x/3 inside (x,x+floor(x/2)]. Port existing pure local #470
-modules with module headers; then Compare exact dichotomy and linear endpoints.
-All dependencies above are licensed, but this first stage is NOT a certified replacement
-of #470 until the build and final statement audit pass. No priority claim.
+The full candidate assembly is now present:
+- LicensedSupply uses weighted Mathlib PNT directly at X and X+floor(X/2), hence avoids the old #387 donor.
+- LicensedCost uses the one-dimensional upper sieve on the diagonal and the two-dimensional upper sieve off-diagonal; the row's singular-factor sum is uniformly bounded.
+- LicensedCutoff sets J=floor(log₂ X), t=32(b+2), z=2^(J/t), with fixed W,b, and proves the requisite JV=O(1) and J² remainder≤X.
+- LicensedEnergy performs exact finite incidence double-counting and combines these modules into the original RowEnergy and Energy interfaces.
+- The original #470 pure modules are ported at this Mathlib revision. Analytic imports only the licensed replacement; the original #470 branch is untouched.
+
+The final gate is the dedicated exact-head CI's warning-fatal compilation, kernel replay of each module, and standard-axiom checks on the original exponentDichotomy, uniformThinningLinear and oscillationLinear statements. No priority claim; no publication or Palomar submission from this branch.

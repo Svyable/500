@@ -58,7 +58,6 @@ theorem volume_upper {W z : ℕ} (hW : 2 ≤ W) (hz : W ≤ z) :
     _ = _ := by
       rw [Real.exp_sub, Real.exp_log (by positivity)]
       field_simp
-      <;> ring
 
 /-- An elementary finite threshold for quadratic growth relative to 2^m. -/
 theorem polynomial_le_exponential (m : ℕ) (hm : 16 ≤ m) :

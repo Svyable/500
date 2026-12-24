@@ -74,7 +74,7 @@ theorem rowEnergy : RowEnergy := by
   have hb : 12 ≤ b := by dsimp [b]; omega
   have hbpow : 8 * Real.exp 8 ≤ (2 : ℝ)^b := by
     have h : b₀ ≤ 2^b := (show b₀ ≤ b by dsimp [b]; omega).trans
-      (Nat.lt_two_pow_self b).le
+      (show b < 2^b from Nat.lt_two_pow_self).le
     exact hb₀.le.trans (by exact_mod_cast h)
   have hsmall : 4 * Real.exp 8 * (2 : ℝ)^(-(b : ℤ)) ≤ 1/2 := by
     rw [zpow_neg, zpow_natCast, ← div_eq_mul_inv, div_le_iff₀ (by positivity)]
@@ -99,7 +99,7 @@ theorem rowEnergy : RowEnergy := by
   have hJW : W*t ≤ J := (le_max_right _ _).trans ((le_max_right _ _).trans hJ₀)
   have hWX : W ≤ z := by
     have hdiv : W ≤ J/t := (Nat.le_div_iff_mul_le ht).mpr hJW
-    exact hdiv.trans (Nat.lt_two_pow_self _).le
+    exact hdiv.trans (show J/t < 2^(J/t) from Nat.lt_two_pow_self).le
   have hXP : 0 < X := by
     have : 0 < 2^J₀ := by positivity
     omega
