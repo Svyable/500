@@ -24,16 +24,21 @@ sources:
     relationship: "formalizes"
     note: "This snapshot exports the already developed Svyable proof and its closed binomial corollary. No claim of historical priority."
   - title: "Strong Chromatic Index of Subset Graphs"
+    authors: ["Jennifer J. Quinn", "Arthur T. Benjamin"]
     type: "paper"
     id: "https://math.hmc.edu/benjamin/wp-content/uploads/sites/5/2019/06/Strong-Chromatic-Index-of-Subset-Graphs.pdf"
     relationship: "adapts"
-    note: "Quinn and Benjamin's subset-graph colouring supplies the matching lower-bound construction."
+    note: "Quinn and Benjamin, J. Graph Theory 24 (1997), 267–273, Theorem 1: the subset-graph strong edge colouring supplies the classical matching lower-bound construction. The simple-cell degree-sum inequality is standard."
   - title: "Distributing hash families with few rows"
+    authors: ["Charles J. Colbourn", "Ryan E. Dougherty", "Daniel Horsley"]
     type: "paper"
     id: "https://arxiv.org/abs/2101.02343"
     relationship: "background"
     note: "Background on heterogeneous hash families."
 related_formalizations:
+  - id: "PALOMAR-2026-12-18-000073"
+    relationship: "builds-on"
+    note: "Earlier Svyable trifference bound package, not the present exact optimization or adjacent-layer endpoint."
   - id: "https://github.com/Svyable/500/tree/17de8a354c2ca85cc5e660e994c17e15c7386847/novel/378-trifference/two-block/palomar"
     relationship: "builds-on"
     note: "Same definitions of separation and faithfulness as the four-colour package."
@@ -66,7 +71,7 @@ fidelity:
 review:
   status: "self-assessed"
   reviewers: ["none"]
-  notes: "Machine replay, Comparator and project checks only. No independent human review claimed."
+  notes: "Machine replay, Comparator and project checks only. No independent human review claimed. The novel exact scope is candidate-new; historical priority is not established."
 alignment:
   namespace: "Trifference.ThreeBlock.LayerBook"
   statements:

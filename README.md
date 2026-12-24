@@ -22,3 +22,5 @@ The tree is generated from `novel/378-trifference/two-block/palomar-layer`
 in Svyable/500 with `python3 export.py <dir>`.
 
 This unique Comparator filename establishes a separate Palomar registration identity; all Lean source blobs are unchanged. The immutable snapshot must not be merged into main.
+
+Credit: Quinn–Benjamin, J. Graph Theory 24 (1997), 267–273, supplies the subset-graph colouring; the simple-cell degree-sum bound is standard. Colbourn–Dougherty–Horsley provides the heterogeneous hash-family notation. The candidate-new scope is the repeated-cell collision rebate and exact adjacent-mixture formula, not the classical construction or the asymptotic rate.
