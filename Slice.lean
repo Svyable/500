@@ -77,6 +77,7 @@ theorem occupied (L : Sweep X Y w S) {y} {u : Finset (Idx k)} (hu : u ⊆ line Y
     rw [length _ _ (by have := L.pos i; omega)]
     ring
   · intro i hi j hj ne
+    change Disjoint (seg X w i) (seg X w j)
     rw [disjoint_left]
     intro a ha hb
     simp only [seg,mem_Ico] at ha hb
@@ -132,7 +133,7 @@ theorem near {u : Finset (Idx k)} {y} (hg : Good Y w S B T y) (hu : u ⊆ line Y
   omega
 
 theorem good_size (L : Sweep X Y w S) (hs : 0 ≤ S)
-    (hS : k*B ≤ S ∧ S ≤ k*B+T) (ht : 6*T < B) (ht0 : 0 ≤ T)
+    (hS : k*B ≤ S ∧ S ≤ k*B+T) (ht : 6*T < B) (_ht0 : 0 ≤ T)
     {y} (hg : Good Y w S B T y) : (line Y w y).card = k := by
   have h := near hg (Subset.refl _)
   have h1 := hg.1
@@ -204,10 +205,10 @@ theorem gap_step (hk : 0 < k) (L : Sweep X Y w S) (M : Sweep Y X w S) (hs : 0 �
   have pair (i : Idx k) (hi : i ∈ line Y w z) :
       ∃ j ∈ line Y w y, rk (line Y w y) X j = rk (line Y w z) X i := by
     apply mem_image.mp
-    rw [ranks_all L,ny,← nz]
+    rw [ranks_all L,ny.trans nz.symm]
     exact mem_range.mpr (rank_lt hi)
   classical
-  haveI : Nonempty (Idx k) := ⟨⟨0,Nat.mul_pos hk hk⟩⟩
+  have : Nonempty (Idx k) := ⟨⟨0,Nat.mul_pos hk hk⟩⟩
   choose! f hf he using pair
   have hin : Set.InjOn f ↑(line Y w z) := by
     intro i hi j hj eq
@@ -221,7 +222,7 @@ theorem gap_step (hk : 0 < k) (L : Sweep X Y w S) (M : Sweep Y X w S) (hs : 0 �
     have hj := hf i hi
     let a := (rk (line Y w z) X i:ℤ)*B+2*T
     have h1 : a ∈ seg X w i := tile_core L hz hi le_rfl (by dsimp [a]; omega)
-    have h2 : a ∈ seg X w (f i) := tile_core L hy hj (by rw [he i hi]; exact le_rfl)
+    have h2 : a ∈ seg X w (f i) := tile_core L hy hj (by rw [he i hi])
       (by rw [he i hi]; dsimp [a]; omega)
     have h3 := (mem_filter.mp hi).2
     have h4 := (mem_filter.mp hj).2
