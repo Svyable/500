@@ -159,7 +159,6 @@ theorem invsq_prefix_le (k : ℕ) :
   | zero => norm_num
   | succ k ih =>
     rw [sum_range_succ, Nat.cast_succ]
-    push_cast
     have h1 : 0 < (k:ℝ)+1 := by positivity
     have h2 : 0 < (k:ℝ)+1+1 := by positivity
     have hstep : 1/((k:ℝ)+1+1)^2 ≤
@@ -205,7 +204,6 @@ theorem rank_layer_row_le (m : ℝ) (hm : 0 < m) (i : ℕ)
         rw [Real.sqrt_mul (by positivity : 0 ≤ (j:ℝ)+1)]
         have hsj : 0 < Real.sqrt ((j:ℝ)+1) := Real.sqrt_pos.2 (by positivity)
         field_simp [hsi.ne',hsm.ne',hsj.ne']
-        ring
       _ ≤ (1/(2*((i:ℝ)+1)*Real.sqrt m))* (2*Real.sqrt ((k:ℝ)+1)) := by
         apply mul_le_mul_of_nonneg_left _ (by positivity)
         simpa only [Nat.cast_succ] using invsqrt_prefix_le (k+1)
@@ -214,7 +212,6 @@ theorem rank_layer_row_le (m : ℝ) (hm : 0 < m) (i : ℕ)
         calc
           _ = (2*((i:ℝ)+1)*Real.sqrt ((k:ℝ)+1))/Real.sqrt m := by
             field_simp [hsm.ne',hsi.ne']
-            ring
           _ ≤ 1 := (div_le_iff₀ hsm).2 (by simpa using hroot)
   · have he : T = ∅ := Finset.not_nonempty_iff_eq_empty.mp hT
     simpa [he] using (show 0 ≤ 1/(2*((i:ℝ)+1)^2) by positivity)
@@ -236,7 +233,7 @@ theorem rank_layer_collapse (m : ℝ) (hm : 0 < m) (K : ℕ)
       rw [mul_sum]
       apply sum_congr rfl
       intro i _
-      ring
+      rw [div_mul_div_comm, one_mul]
     _ ≤ 1 := by
       cases K with
       | zero => simp
