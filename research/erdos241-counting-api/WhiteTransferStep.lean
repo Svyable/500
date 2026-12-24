@@ -32,6 +32,7 @@ import Mathlib.Analysis.Convolution
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 
 open MeasureTheory Set Finset
+open scoped Convolution
 open White241Mu2
 
 namespace White241Transfer
@@ -87,7 +88,7 @@ theorem integral_tent_shift {h : ℝ} (hh : 0 ≤ h) (a : ℝ) :
 
 theorem integrable_box_mul_box (h a b t : ℝ) :
     Integrable (fun y => box h (y + a) * box h (t - y + b)) := by
-  refine ((box_integrable h).comp_add_right a).mul_bdd ?_ ?_
+  refine ((box_integrable h).comp_add_right a).mul_bdd (c := 1) ?_ ?_
   · exact ((box_measurable h).comp
       ((measurable_const.sub measurable_id).add_const b)).aestronglyMeasurable
   · exact Filter.Eventually.of_forall fun y => norm_box_le h _
@@ -98,16 +99,15 @@ theorem integral_box_mul_box (h a b t : ℝ) :
   rw [tent, ← integral_add_right_eq_self (fun z => box h z * box h (t + a + b - z)) a]
   congr 1
   funext y
-  simp only
   congr 2
   ring
 
 /-- Disjoint grid cells: `Σ_{n<M} 1_{[0,h)}(x - n h) ≤ 1`. -/
 theorem sum_box_shift_le_one {h : ℝ} (hh : 0 < h) (x : ℝ) (M : ℕ) :
-    ∑ n ∈ range M, box h (x - n * h) ≤ 1 := by
+    ∑ n ∈ Finset.range M, box h (x - n * h) ≤ 1 := by
   simp_rw [box_apply]
   rw [Finset.sum_boole]
-  have hcard : (#{n ∈ range M | x - n * h ∈ Ico (0 : ℝ) h}) ≤ 1 := by
+  have hcard : (#{n ∈ Finset.range M | x - n * h ∈ Ico (0 : ℝ) h}) ≤ 1 := by
     rw [Finset.card_le_one]
     intro n hn n' hn'
     simp only [Finset.mem_filter, mem_Ico] at hn hn'
@@ -124,26 +124,27 @@ theorem sum_box_shift_le_one {h : ℝ} (hh : 0 < h) (x : ℝ) (M : ℕ) :
 
 /-- `Σ_{n<M} T(s - n h) ≤ h`. -/
 theorem sum_tent_shift_le {h : ℝ} (hh : 0 < h) (s : ℝ) (M : ℕ) :
-    ∑ n ∈ range M, tent h (s - n * h) ≤ h := by
-  have hint : ∀ n ∈ range M,
+    ∑ n ∈ Finset.range M, tent h (s - n * h) ≤ h := by
+  have hint : ∀ n ∈ Finset.range M,
       Integrable (fun z => box h z * box h (s - n * h - z)) := by
     intro n _
     have := integrable_box_mul_box h 0 (-(n * h)) s
     refine this.congr (Filter.Eventually.of_forall fun z => ?_)
     simp only [add_zero]
     congr 2; ring
-  calc ∑ n ∈ range M, tent h (s - n * h)
-      = ∫ z, ∑ n ∈ range M, box h z * box h (s - n * h - z) := by
+  calc ∑ n ∈ Finset.range M, tent h (s - n * h)
+      = ∫ z, ∑ n ∈ Finset.range M, box h z * box h (s - n * h - z) := by
         rw [integral_finsetSum _ hint]; rfl
     _ ≤ ∫ z, box h z := by
         refine integral_mono (integrable_finsetSum _ hint) (box_integrable h) ?_
         intro z
+        dsimp only
         rw [← Finset.mul_sum]
-        have hsum : ∑ n ∈ range M, box h (s - n * h - z) ≤ 1 := by
+        have hsum : ∑ n ∈ Finset.range M, box h (s - n * h - z) ≤ 1 := by
           have := sum_box_shift_le_one hh (s - z) M
           refine le_trans (le_of_eq (Finset.sum_congr rfl fun n _ => ?_)) this
           congr 1; ring
-        calc box h z * ∑ n ∈ range M, box h (s - n * h - z) ≤ box h z * 1 :=
+        calc box h z * ∑ n ∈ Finset.range M, box h (s - n * h - z) ≤ box h z * 1 :=
               mul_le_mul_of_nonneg_left hsum (box_nonneg h z)
           _ = box h z := mul_one _
     _ = h := integral_box hh.le
@@ -188,7 +189,8 @@ theorem stepF_admissible {P : Finset ι} {σ : ι → ℕ} {L : ℕ} (hL : 0 < L
     calc ∑ p ∈ P, box (1 / (L : ℝ)) (x + (1 / 2 - σ p * (1 / (L : ℝ))))
         ≤ ∑ _p ∈ P, (1 : ℝ) := Finset.sum_le_sum fun p _ => box_le_one _ _
       _ = P.card := by simp
-  · rw [stepF, integral_const_mul,
+  · unfold stepF
+    rw [integral_const_mul,
       integral_finsetSum _ fun p _ => (box_integrable _).comp_add_right _]
     simp_rw [integral_add_right_eq_self (fun x => box (1 / (L : ℝ)) x),
       integral_box (by positivity : (0 : ℝ) ≤ 1 / (L : ℝ))]
@@ -233,9 +235,9 @@ theorem pairCnt_nonneg (P : Finset ι) (σ : ι → ℕ) (n : ℕ) : 0 ≤ pairC
 /-- Grouping by the position sum. -/
 theorem sum_pairs_eq (P : Finset ι) (σ : ι → ℕ) (M : ℕ)
     (hM : ∀ p ∈ P, ∀ q ∈ P, σ p + σ q < M) (F : ℕ → ℝ) :
-    ∑ p ∈ P, ∑ q ∈ P, F (σ p + σ q) = ∑ n ∈ range M, pairCnt P σ n * F n := by
+    ∑ p ∈ P, ∑ q ∈ P, F (σ p + σ q) = ∑ n ∈ Finset.range M, pairCnt P σ n * F n := by
   have h1 : ∀ p ∈ P, ∀ q ∈ P, F (σ p + σ q) =
-      ∑ n ∈ range M, (if σ p + σ q = n then 1 else 0) * F n := by
+      ∑ n ∈ Finset.range M, (if σ p + σ q = n then 1 else 0) * F n := by
     intro p hp q hq
     simp_rw [ite_mul, one_mul, zero_mul]
     rw [Finset.sum_ite_eq, if_pos (Finset.mem_range.2 (hM p hp q hq))]
@@ -252,7 +254,7 @@ noncomputable def quadEnergy (P : Finset ι) (σ : ι → ℕ) : ℝ :=
 
 theorem sum_pairCnt_sq (P : Finset ι) (σ : ι → ℕ) (M : ℕ)
     (hM : ∀ p ∈ P, ∀ q ∈ P, σ p + σ q < M) :
-    ∑ n ∈ range M, pairCnt P σ n ^ 2 = quadEnergy P σ := by
+    ∑ n ∈ Finset.range M, pairCnt P σ n ^ 2 = quadEnergy P σ := by
   have hsq : ∀ n, pairCnt P σ n ^ 2 = ∑ p ∈ P, ∑ q ∈ P, ∑ p' ∈ P, ∑ q' ∈ P,
       (if σ p + σ q = n then (1 : ℝ) else 0) * (if σ p' + σ q' = n then 1 else 0) := by
     intro n
@@ -281,8 +283,8 @@ theorem sum_pairCnt_sq (P : Finset ι) (σ : ι → ℕ) (M : ℕ)
 /-- Weighted Cauchy–Schwarz for nonnegative weights. -/
 theorem sq_sum_le_weighted {s : Finset ℕ} (c T : ℕ → ℝ) (hT : ∀ n ∈ s, 0 ≤ T n) :
     (∑ n ∈ s, c n * T n) ^ 2 ≤ (∑ n ∈ s, c n ^ 2 * T n) * ∑ n ∈ s, T n :=
-  Finset.sum_sq_le_sum_mul_sum_of_sq_eq_mul s
-    (fun n hn => mul_nonneg (sq_nonneg _) (hT n hn)) hT (fun n _ => by ring)
+  Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul s
+    (fun n hn => mul_nonneg (sq_nonneg _) (hT n hn)) hT (fun n _ => le_of_eq (by ring))
 
 /-- **Step-profile discretization bound** (classical, White Cor. 3
 direction): `energy (stepF) ≤ L · Q / |P|⁴`. -/
@@ -300,40 +302,40 @@ theorem energy_stepF_le {P : Finset ι} {σ : ι → ℕ} {L : ℕ} (hL : 0 < L)
     intro p hp q hq; have := hσ p hp; have := hσ q hq; omega
   set Tn : ℕ → ℝ → ℝ := fun n t => tent h (t + 1 - (n : ℝ) * h)
   have hconv : ∀ t, autoconv (stepF P σ L) t =
-      K ^ 2 * ∑ n ∈ range M, pairCnt P σ n * Tn n t := by
+      K ^ 2 * ∑ n ∈ Finset.range M, pairCnt P σ n * Tn n t := by
     intro t
     rw [autoconv_stepF]
     congr 1
     exact sum_pairs_eq P σ M hM (fun n => tent h (t + 1 - (n : ℝ) * h))
-  set G : ℝ → ℝ := fun t => K ^ 4 * h * ∑ n ∈ range M, pairCnt P σ n ^ 2 * Tn n t
+  set G : ℝ → ℝ := fun t => K ^ 4 * h * ∑ n ∈ Finset.range M, pairCnt P σ n ^ 2 * Tn n t
   have hptw : ∀ t, (autoconv (stepF P σ L) t) ^ 2 ≤ G t := by
     intro t
     rw [hconv, mul_pow]
-    have hT0 : ∀ n ∈ range M, 0 ≤ Tn n t := fun n _ => tent_nonneg _ _
-    have hCS := sq_sum_le_weighted (s := range M) (pairCnt P σ) (fun n => Tn n t) hT0
-    have hsumT : ∑ n ∈ range M, Tn n t ≤ h := by
+    have hT0 : ∀ n ∈ Finset.range M, 0 ≤ Tn n t := fun n _ => tent_nonneg _ _
+    have hCS := sq_sum_le_weighted (s := Finset.range M) (pairCnt P σ) (fun n => Tn n t) hT0
+    have hsumT : ∑ n ∈ Finset.range M, Tn n t ≤ h := by
       have := sum_tent_shift_le hh (t + 1) M
       simpa [Tn, sub_eq_add_neg, add_assoc] using this
-    have hA : 0 ≤ ∑ n ∈ range M, pairCnt P σ n ^ 2 * Tn n t :=
+    have hA : 0 ≤ ∑ n ∈ Finset.range M, pairCnt P σ n ^ 2 * Tn n t :=
       Finset.sum_nonneg fun n hn => mul_nonneg (sq_nonneg _) (hT0 n hn)
-    calc (K ^ 2) ^ 2 * (∑ n ∈ range M, pairCnt P σ n * Tn n t) ^ 2
-        ≤ (K ^ 2) ^ 2 * ((∑ n ∈ range M, pairCnt P σ n ^ 2 * Tn n t) * h) := by
+    calc (K ^ 2) ^ 2 * (∑ n ∈ Finset.range M, pairCnt P σ n * Tn n t) ^ 2
+        ≤ (K ^ 2) ^ 2 * ((∑ n ∈ Finset.range M, pairCnt P σ n ^ 2 * Tn n t) * h) := by
           refine mul_le_mul_of_nonneg_left (hCS.trans ?_) (by positivity)
           exact mul_le_mul_of_nonneg_left hsumT hA
       _ = G t := by simp only [G]; ring
-  have hTint : ∀ n ∈ range M, Integrable (fun t => pairCnt P σ n ^ 2 * Tn n t) := by
+  have hTint : ∀ n ∈ Finset.range M, Integrable (fun t => pairCnt P σ n ^ 2 * Tn n t) := by
     intro n _
     exact ((tent_integrable h).comp_add_right (1 - (n : ℝ) * h)).const_mul _ |>.congr
-      (Filter.Eventually.of_forall fun t => by simp [Tn, add_sub_assoc])
+      (Filter.Eventually.of_forall fun t => by simp only [Tn, add_sub_assoc])
   have hGint : Integrable G :=
     (integrable_finsetSum _ hTint).const_mul _
   have hG0 : ∀ t, 0 ≤ G t := fun t =>
     mul_nonneg (by positivity) (Finset.sum_nonneg fun n _ =>
       mul_nonneg (sq_nonneg _) (tent_nonneg _ _))
-  have hIG : ∫ t, G t = K ^ 4 * h * (∑ n ∈ range M, pairCnt P σ n ^ 2) * h ^ 2 := by
+  have hIG : ∫ t, G t = K ^ 4 * h * (∑ n ∈ Finset.range M, pairCnt P σ n ^ 2) * h ^ 2 := by
     simp only [G]
     rw [integral_const_mul, integral_finsetSum _ hTint]
-    have : ∀ n ∈ range M, ∫ t, pairCnt P σ n ^ 2 * Tn n t = pairCnt P σ n ^ 2 * h ^ 2 := by
+    have : ∀ n ∈ Finset.range M, ∫ t, pairCnt P σ n ^ 2 * Tn n t = pairCnt P σ n ^ 2 * h ^ 2 := by
       intro n _
       rw [integral_const_mul]
       congr 1
@@ -347,7 +349,7 @@ theorem energy_stepF_le {P : Finset ι} {σ : ι → ℕ} {L : ℕ} (hL : 0 < L)
         setIntegral_mono_on (integrableOn_autoconv_sq hadm) hGint.integrableOn
           measurableSet_Icc (fun t _ => hptw t)
     _ ≤ ∫ t, G t := setIntegral_le_integral hGint (Filter.Eventually.of_forall hG0)
-    _ = K ^ 4 * h * (∑ n ∈ range M, pairCnt P σ n ^ 2) * h ^ 2 := hIG
+    _ = K ^ 4 * h * (∑ n ∈ Finset.range M, pairCnt P σ n ^ 2) * h ^ 2 := hIG
     _ = (L : ℝ) * quadEnergy P σ / (P.card : ℝ) ^ 4 := by
         rw [sum_pairCnt_sq P σ M hM, hK, hh_def]
         field_simp
