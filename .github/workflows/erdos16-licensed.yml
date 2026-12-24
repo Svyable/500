@@ -1,0 +1,61 @@
+name: Licensed Romanoff row
+on:
+  push:
+    paths: ['research/erdos16-licensed/**', '.github/workflows/erdos16-licensed.yml']
+  pull_request:
+    paths: ['research/erdos16-licensed/**', '.github/workflows/erdos16-licensed.yml']
+permissions:
+  contents: read
+jobs:
+  licensed-row:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: research/erdos16-licensed
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Pin
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Cache and build licensed sources
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          lake build LicensedRow LicensedSupply LicensedCost LicensedCutoff LicensedEnergy Classification SparseRomanoff
+      - name: Warning-fatal proof checks and axiom audit
+        run: |
+          set -euo pipefail
+          for mod in JSP000704.Mertens JSP000704.Romanoff JSP000704.BrunSieve JSP000704.Sifted LicensedRow LicensedSupply LicensedCost LicensedCutoff LicensedEnergy Escape Finite Bridge Changes OverlapBudget Chen Twist Thin Dichotomy Classification SparseRomanoff Analytic; do
+            file="${mod//./\/}.lean"
+            lake env lean -DwarningAsError=true "$file" | tee "${mod}.log"
+            lake env leanchecker --verbose "$mod"
+          done
+          for decl in JSP000704.card_sifted_2d_upper JSP000704.exists_romanoff_tail_cutoff Nat.tendsto_card_prime_modEq_mul_log_div_atTop LicensedRomanoff.exists_uniform_row_bound LicensedRomanoff.row_cost; do
+            grep -F "'$decl' depends on axioms:" LicensedRow.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]$'
+          done
+          grep -F "'LicensedRomanoff.supply' depends on axioms:" LicensedSupply.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]$'
+          grep -F "'LicensedRomanoff.actual_row_cost' depends on axioms:" LicensedCost.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]$'
+          for decl in LicensedRomanoff.volume_upper LicensedRomanoff.cutoff_remainder LicensedRomanoff.cutoff_volume; do
+            grep -F "'$decl' depends on axioms:" LicensedCutoff.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]$'
+          done
+          for decl in LicensedRomanoff.rowEnergy LicensedRomanoff.energy; do
+            grep -F "'$decl' depends on axioms:" LicensedEnergy.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]$'
+          done
+          for decl in Escape.exponentDichotomy Escape.uniformThinningLinear Escape.oscillationLinear; do
+            grep -F "'$decl' depends on axioms:" Classification.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]$'
+          done
+          for decl in Escape.sparseRomanoff Escape.sparseDensity Escape.lowerDensity_pos_of_count Escape.rootPowerRomanoff; do
+            grep -F "'$decl' depends on axioms:" SparseRomanoff.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]$'
+          done
+          for decl in Escape.energy Escape.rowEnergy Escape.supply; do
+            grep -F "'$decl' depends on axioms:" Analytic.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]$'
+          done
+      - name: Compare independent statements and reject false mutation
+        run: bash verify-comparator.sh
