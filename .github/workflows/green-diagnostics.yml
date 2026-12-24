@@ -1,0 +1,25 @@
+name: Green module port diagnostics
+on:
+  push:
+    branches: ['palomar/erdos241-green-intake']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Lean toolchain
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          lake build Solution
+          lake env lean -DwarningAsError=true Solution.lean
+          lake env leanchecker Solution
