@@ -26,12 +26,12 @@ theorem err_pos (L : Sweep X Y w S) (hs : 0 ≤ S) (bp : 0 < B) (y) :
 
 def polarity (a : ℤ) : ℤ := if 0 ≤ a then 1 else -1
 
-theorem directed {a b d : ℤ} (hd : a ≤ b+d) :
+theorem directed {a b d : ℤ} (dp : 0 ≤ d) (hd : a ≤ b+d) :
     |a| ≤ polarity a*b + (b-a) + 2*d := by
   unfold polarity
   split <;> rw [abs_le] <;> omega
 
-theorem reverse_directed {a b d : ℤ} (hd : b ≤ a+d) :
+theorem reverse_directed {a b d : ℤ} (dp : 0 ≤ d) (hd : b ≤ a+d) :
     |a| ≤ polarity a*b + (a-b) + 2*d := by
   unfold polarity
   split <;> rw [abs_le] <;> omega
@@ -46,6 +46,9 @@ theorem compare_row (L : Sweep X Y w S) (M : Sweep Y X w S) (hs : 0 ≤ S)
       + 12*err S B Y w y + 12*B*gap S Y w z := by
   let f := fieldAt X Y w B
   let d := fun x => miss X Y w S B x y + miss X Y w S B x z
+  have dp (x) : 0 ≤ d x := by
+    unfold d miss
+    split_ifs <;> omega
   have dm : ∑ x ∈ board S, d x = gap S Y w y*B + gap S Y w z*B := by
     unfold d
     rw [sum_add_distrib,miss_sum L hs,miss_sum L hs]
@@ -88,13 +91,13 @@ theorem compare_row (L : Sweep X Y w S) (M : Sweep Y X w S) (hs : 0 ≤ S)
   change _ ≤ (∑ x ∈ board S, f x y)-B*A ∧ (∑ x ∈ board S, f x y)-B*A ≤ _ at tar
   rcases le_total y z with h|h
   · have p (x) (hx : x ∈ board S) : |f x z| ≤ polarity (f x z)*f x y +
-        (f x y-f x z) + 2*d x := directed (transport bp L M sz hx h)
+        (f x y-f x z) + 2*d x := directed (dp x) (transport bp L M sz hx h)
     have t := sum_le_sum p
     rw [sum_add_distrib,sum_add_distrib,sum_sub_distrib,← mul_sum,dm] at t
     linarith only [t,mass,tar,ref,tv,gy,gn,uv,mul_nonneg bp.le vp]
   · have p (x) (hx : x ∈ board S) : |f x z| ≤ polarity (f x z)*f x y +
         (f x z-f x y) + 2*d x := by
-      apply reverse_directed
+      apply reverse_directed (dp x)
       unfold d
       rw [add_comm (miss _ _ _ _ _ _ _)]
       exact transport bp L M sz hx h
