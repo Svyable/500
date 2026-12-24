@@ -130,3 +130,11 @@ The verification script audits the final declarations, replays the
 new modules with leanchecker and requires a displaced rotation exponent
 to fail with a type mismatch. This is separate from a publication
 Comparator run or registry acceptance.
+
+### Sparse exponent sets (`SparseRomanoff.lean`)
+
+- `sparseRomanoff`: for any set `K` of exponents below `log₂ X`, at least `c·(|K|/log₂ X)·X` integers in `(X, 2X]` are `2^k + p` with `k ∈ K` and `p` prime. `c` does not depend on `K`.
+- `sparseDensity`: if the exponent set `A` has lower density at least `δ`, then `{2^k + p : k ∈ A}` has lower density at least `c₀·δ`.
+- `rootPowerRomanoff`: Erdős Problem 244 for `C = 2^(r/m)`. It is stated with the Formal Conjectures lower density, copied into the file.
+
+The substance is classical: it is Romanoff's restricted second moment, and for `C = 2^(r/m)` the result already follows from Romanoff in base `2^r`. What is new here is the Lean proof, built on the row bound above.
