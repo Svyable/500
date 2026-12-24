@@ -366,3 +366,53 @@ remaining upper gap to White's `0.574642912` is `≈0.00413`
 (was `≈0.00646` sextic).  Classical credit Green 2001 / White 2024;
 no White/Green constant claimed, no priority claim; White lower
 bound `0.574636066` / `γ ≥ 0.149272132` certificate remains the wall.
+
+## Transfer certificate: energy lower bound → `B₃` cube constant (`WhiteTransferStep.lean`, `WhiteTransfer.lean`)
+
+Label: **THEOREM** (unconditional transfer, Fourier-free, no γ-ledger)
++ **EXACT WALL** for this route (limit `2/ν₂²`, see below).
+
+Exact statement (`greenWhiteInput_of_energy_lower`): for every `c > 0`,
+if `c ≤ energy f` for every bounded admissible `f`
+(`White241Mu2.Admissible`, the class of `WhiteMu2FirstStep`), then
+`GreenWhiteInput c`, i.e. `f(N,3) ≤ ((2/c)^{1/3} + o(1)) N^{1/3}`.
+
+Classical ingredients, credited by name (not ours): the discretization
+in White's Corollary 3 and the cube-root step of his Corollary 2
+(E. P. White, Canad. Math. Bull. 67 (2024) 108–121); Green's Lemma 16
+(Acta Arith. 100 (2001), landed here as `GreenB3.green_lemma16_nat`);
+the Sidon window bound (`k` Sidon points in a window of length `ℓ`
+give `k(k−1) ≤ 2ℓ`).
+
+| Theorem | Statement |
+|---|---|
+| `stepF_admissible` | step profile `(L/|P|)Σ_p 1_{[0,1/L)}(x+1/2−σp/L)` is admissible when `σp+1 ≤ L` |
+| `energy_stepF_le` | `energy(stepF) ≤ L·Q/|P|⁴`, `Q` = additive quadruples of the positions |
+| `Qnat_eq_sum` | quadruples of the cells `A×[0,u)` = `Σ_{t∈[0,u)⁴} quadCount(A, j+j'−i−i')` |
+| `Qnat_le` | for `B₃` `A`: `Q ≤ 2m(u⁴ + u³D)`, `D = #{(a,c): |a−c| ≤ 2u}` |
+| `window_card`, `nearPairs_sq` | `k² − k ≤ 8u` per window; `D² ≤ 16 m² u` |
+| `transfer_bound` | finite form: `c m³ u ≤ 2(N+u+1)(u+D)` |
+| `eventually_cube` | `u = ⌊δN/8⌋+1`: eventually `c m³ ≤ 2(1+δ)N` for all `B₃` `A ⊆ [1,N]` |
+| `greenWhiteInput_of_energy_lower` | the transfer certificate (above) |
+| `greenWhiteInput_half` | consumer 1, unconditional: `GreenWhiteInput (1/2)` (cube constant `4`, independent of Green's Fourier route) |
+| `fc_white_of_energy_lower` | consumer 2: White's lower bound `0.574636066` on the bounded class ⇒ FC White variant directly, no γ-ledger |
+| `greenWhiteInput_of_ultra_lower`, `ultra_constant_lt_white`, `ultra_constant_cube_lt` | consumer 3: the 128-digit enclosure `ν₂² = 0.5746396071515…` (A. Rechnitzer, arXiv:2602.07292, Feb 2026), rounded down to `0.574639607151`, ⇒ cube root `(2/0.574639607151)^{1/3} < (2/0.574636066)^{1/3}`; cube `< 1.51547³` |
+| `transfer_ceiling`, `transfer_ceiling_cube` | certified ceiling: any usable `c` is `≤` the decic witness energy, so this route never certifies a cube constant `≤ 3.4631` |
+| `b3_load_bearing`, `b3_load_bearing_not_b3` | falsifier: for `A = {1,2,3}` (not `B₃`) the cube conclusion fails at `N = 3` |
+
+Consumers 2 and 3 take the published lower bound as a hypothesis; the
+lower bound itself is not proved in Lean (that is the wall).
+
+Route limit (EXACT WALL, numerical + KKT, not in Lean): within the
+class of large-scale Fourier/variance profiles of smoothed `B₃` sets,
+the best constant is exactly `2/ν₂²`.  The minimizer's
+`F*F*F̃` is flat at `ν₂²` on its support and smaller outside
+(numerics), so it is `B₃`-feasible: the extremal certificate is
+accepted, not rejected, and no improvement exists inside the class.
+Beating `(2/ν₂²)^{1/3} ≈ 1.5154612` needs small-scale `B₃` structure
+that the profile does not see.
+
+Checker: `python3 check_white_transfer.py` (and `-O`): exact-rational
+step energies vs `L·Q/|P|⁴` and the `1/2` floor; `Q ≤ 2m(u⁴+u³D)` and
+`D² ≤ 16m²u` on all 236 `B₃` subsets of `[1,12]`, `u ≤ 4`; falsifier
+(`[1..12]`, `u = 2` violates the `Q` bound); constants.
