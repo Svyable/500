@@ -1,0 +1,33 @@
+name: Adjacent-layer Comparator
+on:
+  push:
+    branches: [palomar/atlas378-adjacent-layer-current]
+permissions:
+  contents: read
+jobs:
+  judge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Set up Lean
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain leanprover/lean4:v4.35.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compare the independent statement with the solution
+        run: bash verify.sh
+  official-preflight:
+    uses: PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml@063828e4d5a13cb3a5f7a5f853b3c320e2d980dc
+    with:
+      repository: ${{ github.repository }}
+      commit: ${{ github.sha }}
+      pipeline_commit: 063828e4d5a13cb3a5f7a5f853b3c320e2d980dc
+      request_id: atlas378layr
+      mode: full
+      execution_profile: palomar-standard-v1
+      options: '{"comparator_config_path":"comparator.json","authorization_relationship":"I am a responsible author or maintainer"}'
