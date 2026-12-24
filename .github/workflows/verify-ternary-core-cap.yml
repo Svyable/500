@@ -45,7 +45,7 @@ jobs:
             lake env lean -DwarningAsError=true -o ".lake/build/lib/lean/$name.olean" "$name.lean" | tee "$name.log"
           done
           lake env bash -c 'cd .lake/build/lib/lean && leanchecker Ternary'
-          test "$(grep -c 'depends on axioms:' Ternary.log)" -eq 9
+          test "$(grep -c 'depends on axioms:' Ternary.log)" -eq 11
           if grep 'depends on axioms:' Ternary.log | grep -Ev 'depends on axioms: \[((propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*)?\]$'; then exit 1; fi
           lake env bash -c 'cd .lake/build/lib/lean && leanchecker Equality'
           for name in defect equality_iff classify unused_row isolated_word; do
