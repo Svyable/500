@@ -3,6 +3,10 @@ const masks = Array.from({length:256},(_,i)=>i);
 const pop = masks.map(i=>i.toString(2).split('1').length-1);
 const factorial = [1,1,2,6,24,120,720,5040,40320];
 const layers = factorial.map(()=>new Map());
+const emitFlow = process.argv.includes('--quotient-flow');
+const emitSubtree = process.argv.includes('--subtree-fixture');
+if(emitFlow&&emitSubtree)throw Error('choose just one export');
+const flowReceipts = new Map();
 const bits = masks.filter(i=>pop[i]===1);
 function canonical(rows) {
   const order = rows.slice().sort((a,b)=>pop[a]-pop[b]);
@@ -58,12 +62,15 @@ for(let depth=8;depth>=0;depth--)for(const state of layers[depth].values()){
   if(depth===8){state.ids=masks.map(()=>0);continue;}
   const branches=masks.map(()=>[]);
   let total=0;
+  const flowEdges=[];
+  if(emitFlow)flowReceipts.set(state,flowEdges);
   for(const x of masks){
     if(![1,2,3,7,8].includes(pop[x])||rows.includes(x))continue;
     const {key,rename}=canonical([...rows,x]);
     const child=layers[depth+1].get(key);
     if(!child)continue;
     total+=child.mass;
+    if(emitFlow)flowEdges.push([x,child]);
     const perm=[0];
     for(let m=1;m<256;m++)perm[m]=perm[m&(m-1)]|rename[m&-m];
     for(const u of masks){
@@ -96,9 +103,12 @@ function mark(i){
   if(tag==='a')data.slice(1).forEach(mark);
   if(tag==='s')for(let j=0;j<data.length;j+=2)mark(data[j]);
 }
-mark(root.ids[0]);
+const fixture = emitSubtree ? [...layers[7].values()].find(s=>s.rows.join(',')==='128,192,160,80,104,148,255') : undefined;
+if(emitSubtree&&!fixture)throw Error('missing known depth-seven fixture');
+const endpoint=emitSubtree ? fixture.ids[254] : root.ids[0];
+mark(endpoint);
 const ids=[...live].sort((a,b)=>a-b);
-const score=scores[root.ids[0]];
+const score=scores[endpoint];
 const ref=new Map(ids.map((id,i)=>[id,i]));
 const data=ids.map(i=>{
   const [tag,d]=table[i];
@@ -107,4 +117,29 @@ const data=ids.map(i=>{
   return [2,...d.map((j,k)=>k%2?j:ref.get(j))].join(' ');
 }).join('\n');
 const source='import Game\nnamespace Matching\nset_option maxHeartbeats 0\nset_option maxRecDepth 8192\nnoncomputable def cert : Cert '+score+' := readGame "\n'+data+'\n"\nend Matching\n';
-process.stdout.write(source);
+if(emitSubtree)process.stdout.write('import Game\nnamespace MatchingBridge\nopen Matching\nnoncomputable def actualSubtree : Cert '+score+' := readGame "\n'+data+'\n"\nend MatchingBridge\n');
+else if(!emitFlow)process.stdout.write(source);
+else {
+  const shapes = layers.map(layer=>[...layer.values()]);
+  const indices = shapes.map(layer=>new Map(layer.map((state,id)=>[state,id])));
+  const last = shapes.length - 1;
+  const out = ['import FlowLedger','open MatchingBridge','set_option maxHeartbeats 0','set_option maxRecDepth 32768'];
+  for(let d=0;d<last;d++){
+    const rows=shapes[d].map(state=>{
+      const es=flowReceipts.get(state).map(([x,c])=>'('+x+','+indices[d+1].get(c)+')');
+      return '⟨'+state.mass+',['+es+']⟩';
+    });
+    out.push('def layer'+d+' : List FlowRow := [\n'+rows.join(',\n')+'\n]');
+  }
+  const terminal=shapes[last].map(s=>'('+s.mass+',['+s.rows+'])');
+  out.push('theorem exactTerminalRows : terminalRows = ['+terminal+'] := rfl');
+  for(let d=0;d<last;d++){
+    const next = d+1===last ? '(terminalRows.map Prod.fst)' : '(layer'+(d+1)+'.map FlowRow.mass)';
+    out.push('theorem checkedLayer'+d+' : (∀ r ∈ layer'+d+', r.Valid '+next+') := by decide');
+  }
+  const ds=Array.from({length:last},(_,i)=>i);
+  out.push('theorem verifiedFlow : FlowOK ['+ds.map(i=>'layer'+i)+'] (terminalRows.map Prod.fst) :=\n  ⟨'+ds.map(i=>'checkedLayer'+i)+', trivial⟩');
+  out.push('theorem rootCount : layer0.map FlowRow.mass = [weight worlds] := by rw [worlds_weight]; rfl');
+  for (const n of ['exactTerminalRows','verifiedFlow','rootCount']) out.push('#print axioms '+n);
+  process.stdout.write(out.join('\n')+'\n');
+}
