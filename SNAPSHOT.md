@@ -1,0 +1,1 @@
+Submission-only root export. Source pin: 7233e521eca9ead490c7251b083c28adc401c0cd. Green's mathematical proof and statement unchanged; Lean module header/visibility changes only, plus metadata normalization and removal of out-of-scope White modules. Not a registry submission or a merge candidate.

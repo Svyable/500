@@ -1,154 +1,77 @@
-# 500 — ProofAtlas Top 500 kill board
+# Erdős 241 — Green's upper bound (Palomar package)
 
-Alignment repo for the [ProofAtlas Top 500 Open Math Problems](https://www.proofatlas.ai/open-problems/)
-(LLM-assessed importance ranking; edition ranks fixed) against live proof claims,
-starting with the OpenAI `openai/math` Dec 12, 2026 batch (docs 382–384, commit `0a7d702`).
+**Label: classical formalization (Green 2001), self-assessed, no human
+referee. Registry status: NOT submitted to Palomar — this package is
+a submission candidate awaiting official mechanical preflight; submission is Sven Hardy Benson's click.**
 
-**Label discipline:** every *external* entry is `CLAIM` until exact-head build +
-Comparator + standard-axiom audit + kernel replay pass. A claim that would kill
-a rank is not a kill until certified. Merged in-repo results carry their own
-exact labels (below and in each folder); `PURE` is used only where stated, with
-donor/prior-art credit, and a certified sub-result is not a kill of its parent
-rank unless the statements match exactly.
+## What is proved
 
-## Certified in-repo results (exact labels)
+For `f(N)` the maximum size of a `B₃` subset of `{1, …, N}` (all
+threefold sums distinct up to order), Green's bound
 
-- **Atlas #426 / v36 #404 · Coven–Meyerowitz T2:** `PURE` as *verified
-  transport* ([novel/426-coven-meyerowitz/](novel/426-coven-meyerowitz/),
-  PRs #138/#167) — donor mathematics and priority are Jitendra Prajapati's;
-  no new proof-priority claim. The least-period classification is in
-  [novel/426-period-spectrum/](novel/426-period-spectrum/).
-- **Erdős–Kleitman `e(13,4) = 7936`:** candidate-novel exact value,
-  unconditional Lean (`E13.e13`, zero sorry/native_decide, standard axioms;
-  [novel/e13-4-kleitman/](novel/e13-4-kleitman/)). `e(14,4) = 15992` is a
-  Lean formalization of the classical Frankl–Kupavskii value, not a new
-  exact value ([novel/e14-4-kleitman/](novel/e14-4-kleitman/)).
-- **Erdős–Kleitman `e(17,4) = 128888`:** candidate-novel exact value,
-  unconditional Lean, standard axioms (PR #173;
-  [novel/e17-4-kleitman/](novel/e17-4-kleitman/)). Priority note: the general
-  `s=4, n=4k+1` theorem and maximizer classification were subsequently
-  Palomar-registered by others (2026-12-20-000087); `e(13,4)`/`e(17,4)` here
-  are the earlier independent special cases, and the `e(21,4)` chunk route is
-  superseded. `e(18,4) = 258776` is classical
-  ([novel/e18-4-kleitman/](novel/e18-4-kleitman/)).
-- **Kleitman `e(16,5)` candidate `65116`:** lower-bound construction `P`
-  beats `H^k` competitors by 4 in Lean, standard axioms (PR #351;
-  [novel/kleitman-e16-5/](novel/kleitman-e16-5/)). Upper bound open here:
-  profile-LP optimum `65323`, gap `207`. Candidate only, not an exact value.
-- **Matching `(r,n,s) = (8,25,3)`, target `591261`:** exact dual certificate
-  is computational; Lean `StoredOK` discharge in progress — batch 1 landed
-  79,570 of 1,915,570 rows (27 chunks, PR #352;
-  [novel/339-matching-r8-tail/](novel/339-matching-r8-tail/)). Not Lean
-  end-to-end yet; no closure claim.
-- **Erdős 713(ii) adapter:** exponent-uniqueness + irrational-exponent bridge
-  negating the exact Formal Conjectures `parts.ii` shape from one bipartite
-  witness, Lean standard axioms (PR #349;
-  [research/erdos-713-adapter/](research/erdos-713-adapter/)).
-  Conditional on the donor interface (Kang–Wang–Zhao construction not
-  reproved here; donor repo license unchecked) — not a standalone resolution.
-- **Erdős 738:** exact Formal Conjectures statement proved as
-  transport/composition of the Hodor–Illingworth–Micek–Steiner finite
-  Gyárfás–Sumner theorem (Palomar 2026-12-16-000053, donor credit primary;
-  [research/erdos-738/](research/erdos-738/), PRs #202/#203). Human referee
-  pending; no novelty claim.
-- **Erdős 588 mechanism note:** donor proof (tokengr1nder/Epoch) verified by
-  replay at pinned commit; mechanism extracted in
-  [research/erdos-588-mechanism.md](research/erdos-588-mechanism.md)
-  (PR #206). Donor credit; registration unconfirmed.
-- **Atlas #476 · Rota rank six (vector case):** Lean proof over fields of
-  characteristic other than two and three, including characteristic five
-  ([novel/476-three-marks/](novel/476-three-marks/)); unrestricted
-  characteristics two and three and the general matroid conjecture remain
-  open here.
+```
+f(N) ≤ ((7/2)^{1/3} + o(1)) · N^{1/3}
+```
 
-## OpenAI Dec 12 batch → ProofAtlas ranks it would kill if certified
+exactly as Formal Conjectures states it:
+`Erdos241.erdos_241.variants.upper_bound` over the FC definition
+`Erdos241.f` (`FormalConjectures/ErdosProblems/241.lean`, FC main
+retrieved 2026-12-23, Apache-2.0).
 
-| Rank | ProofAtlas problem | OpenAI family | Status |
-|---:|---|---|---|
-| 7 | abc Conjecture (Masser–Oesterlé) | 383 Diophantine: effective abc | CLAIM, statement-faithful, not independently replayed |
-| 9 | Extended RH for Dedekind zeta functions | 384 Extended RH | CLAIM; ProofAtlas status stale (Oct partial) |
-| 22 | Schanuel's conjecture | 382 Arithmetic tensor geometry | CLAIM (complex + p-adic) |
-| 45 | Bombieri–Lang, varieties of general type | 383 strong Bombieri–Lang | CLAIM |
-| 51 | Vojta's main height conjecture | 383 effective Vojta | CLAIM |
-| 69 | Zilber–Pink unlikely intersections | 383 effective mixed Zilber–Pink | CLAIM |
-| 74 | Mumford–Tate for abelian varieties | 382 manuscript only | NOT in Lean scope — do not count |
-| 129 | Leopoldt's conjecture | 382 Leopoldt / Gross–Kuz'min | CLAIM |
+`Solution.lean` discharges the FC statement with
+`Green241B3Interval.green_b3_counting_bound` from
+`research/erdos241-counting-api` (Svyable/500 PRs #387, #398, #406,
+#413), vendored into `proof/` (see below). The bridge is definitional:
+`Erdos241Counting.f` unfolds through `Erdos241Counting.IsBr` to exactly
+the FC filter predicate, so the two extremal functions are
+definitionally equal.
 
-Also claimed, no direct top-500 rank pinned yet: odd-zeta algebraic independence,
-four exponentials, finite-order Hecke / Artin L zeros.
+## Vendoring
 
-## Why this matters to Sven's lanes
+This root-only snapshot packages the Green endpoint’s eight-module proof closure from Svyable/500 commit `7233e521eca9ead490c7251b083c28adc401c0cd` (the previous vendored package). Proof bodies are unchanged, with module-system headers and public visibility supplied for current Palomar acceptance; White modules are omitted. The development home remains `research/erdos241-counting-api`. This is a submission-only branch, never to be merged into main.
 
-- **abc (#7) certified ⇒ Erdős 936 quartet unconditional** modulo imported abc
-  dependency (Tier0 `AbcAt (1/2)` discharged). Certified reduction, not novel abc.
-- **ERH (#9) certified ⇒ RH/GRH hypotheses discharged in principle** for
-  explicit-formula / 820 / 855 lanes; analytic glue still owed. 462 RH lane already taken.
-- Schanuel / Bombieri–Lang / Vojta / Zilber–Pink: definition/mechanism donors.
+## Scope and residual
 
-## Kill protocol (per rank)
+- **In scope:** Green's `(7/2)^{1/3}` upper bound only.
+- **Residual (open):** White's improved constant
+  `(2/0.574636066)^{1/3} ≈ 1.5155` (White 2024) — FC
+  `erdos_241.variants.upper_bound_white` — is NOT in this package; in
+  the parent project it is reduced exactly to a smoothing-certificate
+  ledger at `γ ≥ 0.149272132`, and Green's own test function is proved
+  capped below it (`γ(p) ≤ 0.1434`). The FC main question
+  `f(N) ~ N^{1/3}` also remains open.
+- **No novelty claim.** The mathematics is Green's (Acta Arith. 100
+  (2001), Theorem 12 and §6); this package is a machine-checked
+  formalization of it.
 
-1. Pin exact ProofAtlas statement + OpenAI Comparator statement; diff quantifiers.
-2. Exact-head build of the named solution module.
-3. Comparator run; `#print axioms` ⊆ {propext, Classical.choice, Quot.sound}.
-4. Independent kernel replay; license/attribution check before any import.
-5. Only then flip `CLAIM → KILLED` in `data/kills.csv` with commit + evidence links.
+## Files
 
-See `docs/ALIGNMENT.md` and `data/kills.csv`.
+| File | Role |
+|---|---|
+| `Challenge.lean` | FC definition + statement verbatim, `sorry` placeholder by design |
+| `Solution.lean` | Restates the FC definition and proves the statement via the parent project |
+| `comparator.json` | Comparator config: modules, names, permitted axioms (standard three), nanoda enabled |
+| `formalization.yaml` | Registry metadata (labels: self-assessed, no human referee) |
+| `proof/*.lean` | The counting-api proof, module-system port of the vendored Green closure (see Vendoring) |
+| `verify.sh` | Full local verification (below) |
+| `lakefile.toml` | Pins Lean/Mathlib v4.36.0; self-contained (Mathlib is the only dependency) |
 
-## Juiciest subfolders
+## Verify
 
-20 Lean-formalization targets in [`problems/`](problems/README.md): Tier S claim-kills (#7 #9 #22 #45 #51 #69 #129), Tier A top ranks, Tier B Sven lanes. Index: `data/juiciest.csv`; checker: `scripts/check_500.py`; elementary Lean statement core: `problems/lean/ElementaryStatements.lean` (core-only v4.36.0 exit 0, standard axioms; statements OPEN).
+```sh
+bash verify.sh
+```
 
-## Atlas 460 · Heilbronn triangles
-
-[Eleven points in the unit square](novel/460-heilbronn-11/) has Lean proofs of Goldberg’s
-attained 1/27 minimum and local uniqueness, plus a separate integer search over
-neighborhoods of a 13 × 19 grid. Global optimality remains open here.
-
-## Atlas 320 · Projective planes
-
-[The ternary obstruction](novel/320-plane12/) excludes an incidence class of
-degree-three maximal arcs in order 12. Lean checks the secant argument and
-a weighted class-cover obstruction. The general existence question remains open.
-
-## Atlas 476 · Rota’s basis conjecture
-
-[Rank-six completion](novel/476-rota-six/) classifies failures on six
-two-block boards and proves a local repair theorem in Lean. Under the
-stated independence tests, three rows stay fixed and at most one swap
-in a specified fourth row suffices. The general conjecture remains open.
-
-[Rank-three direct sums](novel/476-direct-sums/) gives twelve transversal
-partitions with no common block for a sum of two rank-three matroids.
-The general construction works for any positive number of rank-three summands.
-
-[Rank-six vector bases](novel/476-three-marks/) proves Rota in Lean
-over fields of characteristic other than two and three. The
-characteristic-five case uses sixteen signed counts certified on 127
-nonterminal states. Over **every** field the proof also covers four
-bases adapted to one complete flag and two arbitrary bases, placed
-one at a time. The unrestricted cases in characteristics two and
-three remain open here. The general matroid conjecture remains open.
-
-## Atlas 15, 17, 43, 86, 391, 428 and 464 · Prime patterns
-
-[Prime windows and prescribed gaps](novel/015-prime-patterns/) proves
-the exact cost of adding offsets with specified residue counts and the
-sharp packing bound for translates of a 447-point admissible tuple.
-The qualitative prime tuple conjecture is equivalent to a uniform
-condition allowing a small fraction of failed primality tests.
-[Interval capacities](novel/015-prime-patterns/FRONTIER.md) gives an
-exact deletion theorem and a 12,173-point pattern with a surplus of 229.
-All seven ranked questions remain open here.
-
-[Short prime packings](novel/391-prime-packing/) reduces the qualitative
-prime tuple conjecture to approximate hits on one sequence of short
-admissible sets. The same sequence works for every target set of
-natural numbers. The finite surplus fraction rises to
-1,018/43,725. A fixed 1/43 tolerance in these intervals would force
-arbitrarily many disjoint violations of #391 by at least two primes.
-That tolerance is an open hypothesis.
+This checks: toolchain pin, no `sorry`/`admit`/`native_decide`/`axiom`
+in `Solution.lean`, exactly one `sorry` in `Challenge.lean` (the
+placeholder), proof-only build with `-DwarningAsError`, axiom audit of
+`Erdos241.erdos_241.variants.upper_bound` (subset of
+`propext, Classical.choice, Quot.sound`), `leanchecker` kernel replay,
+and the Comparator run with nanoda + con-ron external kernels.
 
 ## License
 
-Original contributions to this repository are licensed under the [Apache License, Version 2.0](LICENSE), unless otherwise indicated. Existing third-party material retains its own license and attribution. See individual source headers and project directories for specific notices.
+Apache-2.0 for this package's code. The FC definition/statement in
+`Challenge.lean` and `Solution.lean` are adapted from
+google-deepmind/formal-conjectures (Apache-2.0, © The Formal
+Conjectures Authors).
