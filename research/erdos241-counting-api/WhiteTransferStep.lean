@@ -107,10 +107,10 @@ theorem sum_box_shift_le_one {h : ℝ} (hh : 0 < h) (x : ℝ) (M : ℕ) :
     ∑ n ∈ Finset.range M, box h (x - n * h) ≤ 1 := by
   simp_rw [box_apply]
   rw [Finset.sum_boole]
-  have hcard : (#{n ∈ Finset.range M | x - n * h ∈ Ico (0 : ℝ) h}) ≤ 1 := by
+  have hcard : (#{n ∈ Finset.range M | x - (n : ℝ) * h ∈ Ico (0 : ℝ) h}) ≤ 1 := by
     rw [Finset.card_le_one]
     intro n hn n' hn'
-    simp only [Finset.mem_filter, mem_Ico] at hn hn'
+    simp only [Finset.mem_filter, Set.mem_Ico] at hn hn'
     have h1 : (n : ℝ) < n' + 1 := by
       have : (n : ℝ) * h < ((n' : ℝ) + 1) * h := by nlinarith [hn.2.1, hn'.2.2]
       exact lt_of_mul_lt_mul_right this hh.le
@@ -325,7 +325,7 @@ theorem energy_stepF_le {P : Finset ι} {σ : ι → ℕ} {L : ℕ} (hL : 0 < L)
       _ = G t := by simp only [G]; ring
   have hTint : ∀ n ∈ Finset.range M, Integrable (fun t => pairCnt P σ n ^ 2 * Tn n t) := by
     intro n _
-    exact ((tent_integrable h).comp_add_right (1 - (n : ℝ) * h)).const_mul _ |>.congr
+    exact ((tent_integrable h).comp_add_right (1 - (n : ℝ) * h)).const_mul (pairCnt P σ n ^ 2) |>.congr
       (Filter.Eventually.of_forall fun t => by simp only [Tn, add_sub_assoc])
   have hGint : Integrable G :=
     (integrable_finsetSum _ hTint).const_mul _
