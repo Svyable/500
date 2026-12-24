@@ -106,3 +106,5 @@ uses deliberate theorem holes for Comparator. The solution imports
 the full proofs. The optional Python evaluator is independent of Lake.
 
 This unique Comparator filename establishes a separate Palomar registration identity; all Lean source blobs are unchanged. The immutable snapshot must not be merged into main.
+
+Credit: Quinn–Benjamin (1997), S_4(1,2), supplies the classical tetrahedral building block. The simple-cell degree-sum bound is standard. Candidate-new profile optimization and sharp wide formula; priority audit remains preliminary and no historical first is claimed.
