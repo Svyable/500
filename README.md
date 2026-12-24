@@ -50,7 +50,7 @@ This root-only snapshot packages the Green endpoint’s eight-module proof closu
 |---|---|
 | `Challenge.lean` | FC definition + statement verbatim, `sorry` placeholder by design |
 | `Solution.lean` | Restates the FC definition and proves the statement via the parent project |
-| `comparator.json` | Comparator config: modules, names, permitted axioms (standard three), nanoda enabled |
+| `comparator-erdos241-green.json` | Comparator config: modules, names, permitted axioms (standard three), nanoda enabled |
 | `formalization.yaml` | Registry metadata (labels: self-assessed, no human referee) |
 | `proof/*.lean` | The counting-api proof, module-system port of the vendored Green closure (see Vendoring) |
 | `verify.sh` | Full local verification (below) |
@@ -75,3 +75,5 @@ Apache-2.0 for this package's code. The FC definition/statement in
 `Challenge.lean` and `Solution.lean` are adapted from
 google-deepmind/formal-conjectures (Apache-2.0, © The Formal
 Conjectures Authors).
+
+This unique Comparator filename establishes a separate Palomar registration identity; all Lean source blobs are unchanged. The immutable snapshot must not be merged into main.

@@ -47,7 +47,7 @@ prefix=$(lean --print-prefix)
 python3 - "$prefix" "$tmp/config.json" <<'PY'
 import json, sys
 from pathlib import Path
-cfg = json.loads(Path("comparator.json").read_text())
+cfg = json.loads(Path("comparator-erdos241-green.json").read_text())
 cfg.pop("enable_nanoda", None)
 assert cfg["theorem_names"] == ["Erdos241.erdos_241.variants.upper_bound"], cfg
 assert cfg["definition_names"] == ["Erdos241.f"], cfg
