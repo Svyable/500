@@ -1,5 +1,6 @@
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Data.Real.Basic
+import Mathlib.Tactic.Linarith
 
 /-!
 # A per-index overlap budget for a finite union
@@ -92,7 +93,7 @@ theorem scaledCoverage (K : Finset ι) (E : ι → Finset α) {s a B : ℝ}
     (mul_nonneg (Nat.cast_nonneg ((K.biUnion E).card)) hs)
   have h6 : (K.card : ℝ) * ((K.card : ℝ) * a ^ 2) ≤
       (K.card : ℝ) * (((K.biUnion E).card : ℝ) * (s * B)) := by
-    nlinarith [h1, h3, h5]
+    linarith [h1, h3, h5]
   exact le_of_mul_le_mul_left h6 hK
 
 /-- Row budget: with mass at least `μ` and overlap rows at most `C`, the

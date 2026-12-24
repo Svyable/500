@@ -53,6 +53,7 @@ theorem oscillationLinear (d : ℕ) (hd : 0 < d) :
 #print axioms rowEnergy
 #print axioms uniformThinningLinear
 #print axioms oscillationLinear
+#print axioms targetsUpper
 #print axioms OverlapBudget.certificate
 #print axioms OverlapBudget.identical_attains
 #print axioms OverlapBudget.additive_fails

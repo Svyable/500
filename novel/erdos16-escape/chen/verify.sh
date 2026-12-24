@@ -17,7 +17,7 @@ for mod in Bridge Supply Changes OverlapBudget Row Moments Analytic Chen Twist T
 done
 for decl in energy supply chen chenZero uniformDefect directedChanges \
     rotate anchors exponentDichotomy uniformThinning oscillation \
-    rowEnergy uniformThinningLinear oscillationLinear; do
+    rowEnergy uniformThinningLinear oscillationLinear targetsUpper; do
   grep -F "'Escape.$decl' depends on axioms:" Chen.log Classification.log |
     grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]$'
 done
