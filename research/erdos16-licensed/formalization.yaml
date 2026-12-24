@@ -1,0 +1,100 @@
+version: "v0.4"
+project:
+  name: "Density threshold for prime-plus-power exception sets and linear transition bound"
+  description: >-
+    For any set A of nonnegative allowed exponents, the odd integers not expressible
+    as a prime plus 2^k with k in A agree with a finite union of infinite arithmetic
+    progressions up to two density-zero error sets if and only if A has natural
+    density zero. No density-existence hypothesis is imposed. For any fixed positive
+    integer step d and every sufficiently large X, if A contains at least eta floor(log2 X)
+    positive exponents below floor(log2 X), the number of downward membership
+    transitions starting in (X/2,2X] is at least c(d) eta X. The exponent set and eta
+    may depend on X. The nontrivial transition statement concerns even d; for odd d
+    the second endpoint is even, hence automatically outside the avoided odd set.
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  license: "Apache-2.0"
+repository:
+  role: "substantive-development"
+classification:
+  arxiv: ["math.NT", "math.CO"]
+  msc2020: ["11B05", "11N36"]
+sources:
+  - title: "A conjecture of Erdős on p+2^k"
+    location: "https://arxiv.org/abs/2312.04120"
+    type: "paper"
+    authors: ["Yong-Gao Chen"]
+    relationship: "adapts"
+    author_endorsement: "not-contacted"
+    note: "The 2023 preprint proves the unrestricted exponent case. Rotation of residue classes and the retained-row bound extend the argument to arbitrary A."
+  - title: "Romanoff theorem in a sparse set"
+    location: "https://doi.org/10.1007/s11425-010-3084-x"
+    type: "paper"
+    authors: ["Yong-Gao Chen"]
+    relationship: "background"
+    author_endorsement: "not-contacted"
+    note: "Sci. China Math. 53 (2010), 2195–2202. Linear dependence on the exponent count for unrestricted representation supply is prior art; it is not claimed here as new."
+  - title: "Über einige Sätze der additiven Zahlentheorie"
+    type: "paper"
+    authors: ["N. P. Romanoff"]
+    relationship: "background"
+    note: "Math. Ann. 109 (1934), 668–678. Classical second moment and multiplicative-order estimate."
+  - title: "Sieve Methods lecture notes, Spring 2023"
+    location: "https://ford126.web.illinois.edu/sieve2023.pdf"
+    type: "other"
+    authors: ["Kevin Ford"]
+    relationship: "background"
+    note: "Theorem 2.8 and equations (2.12)–(2.14) motivate retaining a single exponent's row of the classical pair-sieve estimate. The implemented Lean bound uses the separately credited licensed Brun sieve."
+  - title: "JSP-000704: clean-room Lean verification of Erdős problem 851"
+    location: "https://github.com/haoruilee/jsp-000704-lean/tree/ea1ba3311843322db540d2aba40043a5561d8115"
+    type: "other"
+    relationship: "background"
+    contributors:
+      - name: "haoruilee"
+        role: "Author of the Apache-2.0 Lean Mertens, Romanoff and BrunSieve donor modules and original CRT/sifted-count proofs"
+      - name: "D. Price"
+        role: "Credited author of the mathematical Erdős 851 source in the donor's own notice"
+    note: "The exact pinned donor files and their Apache-2.0 headers are preserved. Sifted.lean extracts the CRT and upper-sieve statements, adding an analogous one-dimensional wrapper. No plby donor or #387 proof library is imported."
+  - title: "Mathlib fixed-modulus prime number theorem"
+    location: "https://github.com/leanprover-community/mathlib4/tree/fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+    type: "other"
+    relationship: "background"
+    note: "Weighted prime sums in coprime residue classes provide the fixed-modulus dyadic-window supply."
+related_formalizations:
+  - id: "https://github.com/Svyable/500/tree/95508fe9e9b162394536cbb167a2fe36cf6b8a01/novel/erdos16-escape/chen"
+    relationship: "builds-on"
+    note: "Original Svyable #470 pure theorem chain. Its analytic library has been replaced; this package is buildable under the supported toolchain without that library."
+  - id: "https://github.com/Svyable/500/tree/54d085485dd7c7a6c5f9e52b5d2b4ccc25fc7344/research/erdos16-licensed"
+    relationship: "builds-on"
+    note: "Exact licensed Lean 4.36 source receipt, independently replayed in 21 modules and audited on 37 declarations."
+automation:
+  methods:
+    - method: "agent"
+      models: ["OpenAI ChatGPT Codex", "Anthropic Claude"]
+      framework: "Maintainer-directed Lean research"
+      tool_setup: "Lean 4.36.0, Mathlib, leanchecker, Comparator, GitHub Actions"
+      prompting_notes: "Arbitrary-exponent classification, uniform retained-row energy, licensed port and independent statement replay."
+  notes: "Sven Hardy Benson directed development. AI assistance was used for mathematical exploration, formalization, donor adaptation and packaging. Original donor authorship is retained in source headers and the third-party notice."
+fidelity:
+  divergences: >-
+    Natural density uses [0,N) in the nonnegative integers. Exponent zero is included
+    exactly when it lies in A. The ray step is positive. The approximation permits
+    two separate sparse sets to be added to opposite sides. The transition count
+    is for starts in (floor(X/2),2X] and the exponent count is among positive exponents
+    below floor(log2 X). Odd steps count odd-to-even exits, not representable odd
+    endpoints; even steps carry the representability content. No effective value
+    or optimality of c(d) is claimed.
+review:
+  status: "self-assessed"
+  notes: "Kernel replays and mechanical verification only; independent human review and a comprehensive priority audit remain outstanding. No claim of historical priority or registry acceptance."
+alignment:
+  namespace: "ExponentThreshold"
+  statements:
+    - source: "Arbitrary-exponent density dichotomy"
+      lean: "ExponentThreshold.dichotomy"
+      module: "Challenge"
+      status: "proved"
+    - source: "Uniform linear downward-transition bound"
+      lean: "ExponentThreshold.uniform_downward_linear"
+      module: "Challenge"
+      status: "proved"

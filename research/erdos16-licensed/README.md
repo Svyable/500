@@ -20,3 +20,34 @@ The full candidate assembly is now present:
 - The original #470 pure modules are ported at this Mathlib revision. Analytic imports only the licensed replacement; the original #470 branch is untouched.
 
 The final gate is the dedicated exact-head CI's warning-fatal compilation, kernel replay of each module, and standard-axiom checks on the original exponentDichotomy, uniformThinningLinear and oscillationLinear statements. No priority claim; no publication or Palomar submission from this branch.
+
+## Independent statement package (mechanical preflight only)
+
+This directory is a standalone Lake project. Its receipt before the statement
+wrappers was [54d0854 / run 51607213607](https://github.com/Svyable/500/actions/runs/51607213607/job/159510235638):
+7,736 build jobs, 21 module replays, 37 standard-only declaration audits.
+
+- `Challenge.lean` defines the set of avoided odd integers, sparse sets, rays,
+  approximation, and downward transitions independently using only Mathlib.
+  Its two theorem placeholders are intentional comparator challenge statements.
+- `Solution.lean` repeats those definitions and proves both exact statements by
+  the certified `Escape.exponentDichotomy` and `Escape.oscillationLinear`.
+  No additional hypotheses are introduced. For even d the transitions are between
+  odd integers and are nontrivial; odd d makes the second condition automatic.
+- `comparator.json` selects both endpoints and only the three standard axioms.
+- `formalization.yaml` records mathematical and formalization credit. Chen's
+  2010 linear unrestricted supply and 2023 unrestricted classification are
+  prior results. Romanoff's moment method and Ford's explanation are background.
+  The arbitrary-exponent and directed-transition formulations are the scope of
+  this package, not claims of historical priority.
+- Run `bash verify-comparator.sh` from this directory for an independent
+  statement comparison, standard-axiom checks, and a mandatory negative
+  control changing the dichotomy to the false negation. The official pinned
+  Palomar reusable workflow is additionally run as a mechanical preflight.
+  Neither CI path submits or registers the work.
+
+This package is under Apache-2.0. The vendored `THIRD_PARTY.md` contains the
+original donor's own mathematical and library credits; it describes its donor
+repository, not an authorship claim for this adaptation. The actual donor is
+haoruilee/jsp-000704-lean at the immutable pin above. The package no longer
+depends on the old plby proof library with ambiguous distribution permissions.
