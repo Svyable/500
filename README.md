@@ -1,8 +1,14 @@
 # Exact payouts in the integer monotone game
 
+## Cubic order of the least uniform threshold
+
+This research branch builds [Order.lean](Order.lean) separately from the four package exports. For $k\ge131$, the least uniform block threshold satisfies $k^3/1728 < B_k \le 2^{30}k^3$. See the [proof and dependency guide](CUBIC-ORDER.md) and [replay workflow](.github/workflows/slice.yml). The calculation uses weak monotonicity with ties and empty piles.
+
+## Original package
+
 The four statements are in [Solution.lean](Solution.lean). Their common tool is a pair of orders covering all pairs of objects. The maximum weight strictly preceding an object in each order gives the coordinates of a square whose side is the object's weight. Comparable objects are separated in one coordinate. Lean proves the resulting area inequality for real weights by computing the measure of a disjoint union of half-open rectangles.
 
-## A finite correction to the monotone coin game
+## An exact finite form of the monotone coin game
 
 Arrange $N=k^2 B+r$ coins in $k^2$ ordered piles, allowing empty piles and ties. Take $k≥1$, $0≤r<k^2$, $C=k(k-1)/2$ and $B≥(2k(k+1)+3)(C+k)$. If Bob takes a weakly increasing or weakly decreasing subsequence, the smallest possible value of his best payout is
 

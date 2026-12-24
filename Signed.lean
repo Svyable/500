@@ -143,7 +143,7 @@ theorem signed_sum (L : Sweep X Y w S) (hs : 0 ≤ S)
       rw [sum_const,nsmul_eq_mul,← mul_sum] at h
       apply le_of_mul_le_mul_right _ bp
       unfold gap at gn
-      linarith only [h,gn,hS,hb,mul_le_mul_of_nonneg_right kp bp.le]
+      linarith only [h,gn,hS,hb,bp,mul_le_mul_of_nonneg_right kp bp.le]
     have hv := sq_sum_le_card_mul_sum_sq (s := line Y w y) (f := fun i => |w i-B|)
     simp only [sq_abs] at hv
     have vv : variation Y w B y ^ 2 ≤ 4*(k:ℤ)*variance Y w B y :=

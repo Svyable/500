@@ -35,6 +35,11 @@ jobs:
             for th in cubic_uniform ten_thirds; do
               grep -F "Piles.$th" Order.log | grep -F "depends on axioms: [propext, Classical.choice, Quot.sound]"
             done
+            # directed at a=1, b=0, d=1. Halving the missing-point cost breaks it.
+            printf "import Collective\nopen Piles.Slice\nexample : |(1 : ℤ)| ≤ polarity 1 * 0 + (0-1) + 1 := by\n  unfold polarity\n  decide\n" > RejectHalfCost.lean
+            if lean RejectHalfCost.lean > reject-cost.log 2>&1; then exit 1; fi
+            cat reject-cost.log
+            grep -F "is false" reject-cost.log
             printf "import Slice\nopen Piles.Slice\nexample : Good (k := 1) (fun _ => 0) (fun _ => 8) 10 8 1 0 := by\n  unfold Good gap line seg\n  decide\n" > RejectGap.lean
             if lean RejectGap.lean > reject.log 2>&1; then exit 1; fi
             cat reject.log
