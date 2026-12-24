@@ -391,3 +391,135 @@ end Svyable.SquareShear
 #print axioms Svyable.SquareShear.rank_layer_sparse_row_le
 #print axioms Svyable.SquareShear.invsq_shifted_tail_le
 #print axioms Svyable.SquareShear.rank_layer_sparse_collapse
+
+
+namespace Svyable.SquareShear
+
+def actualLayer (m u : ℕ) : ℕ := u^2/(m-u)
+
+def actualOffset (m u : ℕ) : ℕ := m^2%(m-u)
+
+/-- The rank counts only genuine earlier retained points of the same layer. -/
+def actualRank (m : ℕ) (U : Finset ℕ) (u : ℕ) : ℕ :=
+  (U.filter (fun v => actualLayer m v = actualLayer m u ∧ v < u)).card
+
+theorem actualOffset_eq_shear {m u : ℕ} (hu : u < m) :
+    (actualOffset m u : ℝ) = shear m (actualLayer m u) u := by
+  have he : m-u+u=m := by omega
+  have h := remainder_eq_shear (m-u) u
+  rw [he] at h
+  exact h
+
+/-- The shear gap grows linearly in the actual distance, not only for
+consecutive retained points. -/
+theorem shear_distance_gap {m j u v : ℝ} (hj : 0 ≤ j) (hu : 0 ≤ u)
+    (hd : 0 ≤ shear m j u) (huv : u ≤ v) :
+    2*(v-u)*Real.sqrt (j*m) ≤ shear m j v - shear m j u := by
+  unfold shear at hd ⊢
+  have hroot : Real.sqrt (j*m) ≤ u+j/2 := by
+    apply Real.sqrt_le_iff.mpr
+    exact ⟨by positivity, by nlinarith [sq_nonneg j]⟩
+  have hp := mul_nonneg (sub_nonneg.mpr huv)
+    (show 0 ≤ v+u+j-2*Real.sqrt (j*m) by linarith)
+  nlinarith only [hp]
+
+/-- Rank is a genuine geometric charge: its cardinality is bounded by
+the distance to the first earlier retained point of that layer. -/
+theorem actual_rank_gap (m : ℕ) (U : Finset ℕ) (u : ℕ)
+    (hu : u < m) (hU : ∀ v ∈ U, v < m) :
+    2*(actualRank m U u : ℝ)*Real.sqrt ((actualLayer m u:ℝ)*m) ≤ actualOffset m u := by
+  classical
+  let E := U.filter (fun v => actualLayer m v = actualLayer m u ∧ v < u)
+  by_cases hE : E.Nonempty
+  · let v := E.min' hE
+    have hv : v ∈ E := Finset.min'_mem _ _
+    have hvU := (Finset.mem_filter.mp hv).1
+    have hvl := (Finset.mem_filter.mp hv).2.1
+    have hvu := (Finset.mem_filter.mp hv).2.2
+    have hsub : E ⊆ Finset.Ico v u := by
+      intro x hx
+      exact Finset.mem_Ico.mpr ⟨Finset.min'_le _ _ hx,(Finset.mem_filter.mp hx).2.2⟩
+    have hcard : actualRank m U u ≤ u-v := by
+      have h := Finset.card_le_card hsub
+      simpa [actualRank,E] using h
+    have hvR : (v:ℝ) ≤ (u:ℝ) := by exact_mod_cast hvu.le
+    have hrank : (actualRank m U u:ℝ) ≤ (u:ℝ)-(v:ℝ) := by
+      have hnat : actualRank m U u + v ≤ u := by omega
+      have hcast : (actualRank m U u:ℝ)+(v:ℝ) ≤ (u:ℝ) := by exact_mod_cast hnat
+      linarith only [hcast]
+    have hs := actualOffset_eq_shear (hU v hvU)
+    rw [hvl] at hs
+    have hnon : 0 ≤ shear (m:ℝ) (actualLayer m u) v := by rw [←hs]; positivity
+    have hg := shear_distance_gap (m := (m:ℝ)) (j := (actualLayer m u:ℝ))
+      (u := (v:ℝ)) (v := (u:ℝ)) (by positivity) (by positivity) hnon hvR
+    have ha := actualOffset_eq_shear hu
+    rw [←ha,←hs] at hg
+    have hmul := mul_le_mul_of_nonneg_right hrank
+      (Real.sqrt_nonneg ((actualLayer m u:ℝ)*m))
+    nlinarith only [hg,hmul,show 0 ≤ (actualOffset m v:ℝ) by positivity]
+  · have he : E = ∅ := Finset.not_nonempty_iff_eq_empty.mp hE
+    have hz : actualRank m U u=0 := by
+      change E.card = 0
+      simp [he]
+    simp [hz]
+
+/-- The actual smaller prime determines its shear layer uniquely.
+For each rank, distinct active layers inject into the prime population. -/
+theorem actual_prime_layer_card (m : ℕ) (T : Finset ℕ) (u : ℕ → ℕ)
+    (hu : ∀ j ∈ T, u j < m)
+    (hp : ∀ j ∈ T, (m-u j).Prime)
+    (hl : ∀ j ∈ T, actualLayer m (u j) = j+1) :
+    T.card ≤ ((Finset.range (m+1)).filter Nat.Prime).card := by
+  classical
+  let f := fun j => m-u j
+  have hi : Set.InjOn f T := by
+    intro j hj k hk he
+    have hju := hu j hj
+    have hku := hu k hk
+    change m-u j=m-u k at he
+    have heu : u j=u k := by omega
+    have h1 := hl j hj
+    have h2 := hl k hk
+    rw [heu,h2] at h1
+    omega
+  have hs : T.image f ⊆ (Finset.range (m+1)).filter Nat.Prime := by
+    intro p h
+    obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp h
+    exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by dsimp [f]; omega),hp j hj⟩
+  have hc := Finset.card_le_card hs
+  rwa [Finset.card_image_of_injOn hi] at hc
+
+/-- Actual prime-row consumer of the sparse rank/layer tariff. Only the
+indexing of the retained points remains a separate finite-sum adapter. -/
+theorem actual_nonfirst_prime_tariff (m K R H : ℕ) (hm : 0 < m)
+    (hR : 0 < R) (hH : 0 < H)
+    (hpop : ((Finset.range (m+1)).filter Nat.Prime).card ≤ H)
+    (U : Finset ℕ) (hU : ∀ v ∈ U, v < m)
+    (T : ℕ → Finset ℕ) (u : ℕ → ℕ → ℕ)
+    (hmem : ∀ i < K, ∀ j ∈ T i, u i j ∈ U)
+    (hp : ∀ i < K, ∀ j ∈ T i, (m-u i j).Prime)
+    (hl : ∀ i < K, ∀ j ∈ T i, actualLayer m (u i j) = j+1)
+    (hr : ∀ i < K, ∀ j ∈ T i, actualRank m U (u i j) = i+1) :
+    ∑ i ∈ range K, ∑ j ∈ T i, 1/(actualOffset m (u i j):ℝ) ≤
+      (R:ℝ)*((2*Real.sqrt (H:ℝ)+(H:ℝ)/Real.sqrt (H:ℝ))/(2*Real.sqrt (m:ℝ))) +
+      1/(2*(R:ℝ)) := by
+  apply rank_layer_sparse_collapse (m:ℝ) (by exact_mod_cast hm) K R H hR hH T
+    (fun i j => (actualOffset m (u i j):ℝ))
+  · intro i hi
+    exact (actual_prime_layer_card m (T i) (u i)
+      (fun j hj => hU _ (hmem i hi j hj)) (hp i hi) (hl i hi)).trans hpop
+  · intro i hi j hj
+    have h := actual_rank_gap m U (u i j) (hU _ (hmem i hi j hj)) hU
+    rw [hl i hi j hj,hr i hi j hj] at h
+    simpa only [Nat.cast_add,Nat.cast_one] using h
+  · intro i hi j hj
+    have huu := hU _ (hmem i hi j hj)
+    have hmod := Nat.mod_lt (m^2) (show 0 < m-u i j by omega)
+    exact_mod_cast (show actualOffset m (u i j) ≤ m by unfold actualOffset; omega)
+
+end Svyable.SquareShear
+#print axioms Svyable.SquareShear.actualOffset_eq_shear
+#print axioms Svyable.SquareShear.shear_distance_gap
+#print axioms Svyable.SquareShear.actual_rank_gap
+#print axioms Svyable.SquareShear.actual_prime_layer_card
+#print axioms Svyable.SquareShear.actual_nonfirst_prime_tariff
