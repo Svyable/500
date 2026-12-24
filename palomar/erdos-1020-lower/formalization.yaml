@@ -1,0 +1,35 @@
+version: v0.4
+project:
+  name: Classical lower-bound constructions for the Erdos matching conjecture
+  description: >
+    Formalizes the two traditional finite hypergraph constructions for the
+    lower bound in Erdos Problem 1020. On n labeled vertices, for positive
+    edge size r and matching size k with rk-1 at most n, these constructions
+    exclude a matching of size k and yield the maximum of the two binomial
+    lower bounds. No conjectured upper bound or new extremal result is claimed.
+  authors: [Sven Hardy Benson]
+  responsible_maintainers: [Sven Hardy Benson]
+  license: Apache-2.0
+classification:
+  arxiv: [math.CO]
+  msc2020: ["05C65", "05C70"]
+sources:
+  - title: Erdos Problem 1020
+    type: web discussion
+    url: https://www.erdosproblems.com/1020
+    relationship: formalizes
+    contributors:
+      - name: Paul Erdős
+        role: problem proposer
+    note: Only the classical constructions giving the lower bound are formalized.
+related_formalizations:
+  - id: https://github.com/google-deepmind/formal-conjectures/pull/10639
+    relationship: adapts
+    note: The proof is extracted from the source fork at cf3676124b22b0bf945745c5365e96d6577fc53d.
+automation:
+  methods:
+    - method: agent
+      tool_setup: OpenAI assisted with the standalone extraction and packaging.
+review:
+  status: unchecked
+  notes: Standalone revision requires fresh public replay and Comparator.
