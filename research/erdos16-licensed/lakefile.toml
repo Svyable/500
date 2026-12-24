@@ -1,6 +1,6 @@
 name = "erdos16-licensed"
 version = "0.1.0"
-defaultTargets = ["LicensedRow", "LicensedSupply", "LicensedCost"]
+defaultTargets = ["LicensedRow", "LicensedSupply", "LicensedCost", "LicensedCutoff"]
 
 [leanOptions]
 pp.unicode.fun = true
@@ -25,3 +25,6 @@ name = "LicensedSupply"
 
 [[lean_lib]]
 name = "LicensedCost"
+
+[[lean_lib]]
+name = "LicensedCutoff"
