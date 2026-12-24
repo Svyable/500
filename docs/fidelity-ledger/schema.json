@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "svyable-fidelity-ledger/v1",
+  "title": "Svyable fidelity ledger",
+  "description": "Per-definition and per-theorem fidelity records. Checked by fidelity_ledger.py against the Lean extract written by LedgerExtract.lean. Method after Anthropic and David Jordan's Golden Library.",
+  "type": "object",
+  "required": ["schema", "project", "sources", "frozen_tests", "definitions", "theorems"],
+  "properties": {
+    "schema": {"const": "svyable-fidelity-ledger/v1"},
+    "project": {"type": "string", "description": "owner/repo"},
+    "subject": {"type": "string"},
+    "toolchain": {"type": "string"},
+    "method_credit": {"type": "string"},
+    "honesty": {"type": "array", "items": {"type": "string"}, "description": "limits of this ledger, stated plainly (e.g. cataloger not blind)"},
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "cite"],
+        "properties": {
+          "id": {"type": "string"},
+          "cite": {"type": "string", "description": "full URL or bibliographic reference"},
+          "passage": {"type": "string", "description": "the source wording the definition must match, verbatim where possible"},
+          "local_copy": {"type": "string"},
+          "def_block_sha256": {"type": "string"}
+        }
+      }
+    },
+    "frozen_tests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "file", "sha256"],
+        "properties": {
+          "id": {"type": "string"},
+          "file": {"type": "string"},
+          "sha256": {"type": "string", "description": "sha256 of the file; any change fails the check until re-frozen"},
+          "generator": {"type": "string"},
+          "oracle": {"type": "string", "description": "source-only program that produced the rows; reads no Lean"},
+          "content": {"type": "string"},
+          "decls": {"type": "array", "items": {"$ref": "#/$defs/fingerprinted"}}
+        }
+      }
+    },
+    "definitions": {"type": "array", "items": {"$ref": "#/$defs/definition"}},
+    "walls": {
+      "type": "array",
+      "description": "unproved hypothesis predicates; allowed only in theorem hypotheses",
+      "items": {
+        "allOf": [{"$ref": "#/$defs/fingerprinted"}],
+        "properties": {"witness": {"type": "array", "items": {"$ref": "#/$defs/check"}}, "note": {"type": "string"}}
+      }
+    },
+    "theorems": {"type": "array", "items": {"$ref": "#/$defs/theorem"}},
+    "targets": {"type": "array", "description": "open statements (e.g. FC) and the trust they would inherit; informational"}
+  },
+  "$defs": {
+    "fingerprinted": {
+      "type": "object",
+      "required": ["decl", "fingerprint"],
+      "properties": {"decl": {"type": "string"}, "fingerprint": {"type": "string", "pattern": "^0x[0-9a-f]{16}$"}}
+    },
+    "check": {
+      "type": "object",
+      "required": ["decl"],
+      "properties": {
+        "decl": {"type": "string", "description": "Lean theorem; must exist and use only propext, Classical.choice, Quot.sound"},
+        "kind": {"enum": ["frozen", "bridge"]},
+        "note": {"type": "string"}
+      }
+    },
+    "planted": {
+      "type": "object",
+      "required": ["decl", "misreading", "result"],
+      "properties": {
+        "decl": {"type": "string", "description": "Lean theorem proving the wrong definition fails a frozen test"},
+        "misreading": {"type": "string"},
+        "caught_at": {"type": "string"},
+        "result": {"enum": ["rejected", "survived"]}
+      }
+    },
+    "definition": {
+      "type": "object",
+      "required": ["decl", "fingerprint", "level"],
+      "properties": {
+        "decl": {"type": "string"},
+        "role": {"const": "source"},
+        "fingerprint": {"type": "string"},
+        "source": {"type": "array", "items": {"type": "string"}, "description": "source ids"},
+        "reading": {"type": "string", "description": "what the definition must mean, in words"},
+        "frozen_tests": {"type": "array", "items": {"type": "string"}},
+        "verified_by": {"type": "array", "items": {"$ref": "#/$defs/check"}},
+        "planted": {"type": "array", "items": {"$ref": "#/$defs/planted"}},
+        "witness": {"type": "array", "items": {"$ref": "#/$defs/check"}},
+        "agreement": {"type": "array", "items": {"$ref": "#/$defs/check"}, "description": "all-inputs equivalence with an independently written source-shaped definition"},
+        "consumer_blind_spots": {"type": "array", "items": {"$ref": "#/$defs/check"}},
+        "level": {"type": "integer", "minimum": -1, "maximum": 4, "description": "-1 FALSIFIED, 0 STALE, 1 READ, 2 TESTED, 3 WITNESSED, 4 AGREED"}
+      }
+    },
+    "theorem": {
+      "type": "object",
+      "required": ["decl", "conclusion_closure", "hypothesis_closure", "trust", "conditional"],
+      "properties": {
+        "decl": {"type": "string"},
+        "claim": {"type": "string"},
+        "landed": {"type": "string"},
+        "conclusion_closure": {"type": "array", "items": {"type": "string"}},
+        "hypothesis_closure": {"type": "array", "items": {"type": "string"}},
+        "trust": {"type": ["integer", "null"], "description": "min effective level over source definitions in the statement; null when only Mathlib appears"},
+        "conditional": {"type": "boolean"}
+      }
+    }
+  }
+}
