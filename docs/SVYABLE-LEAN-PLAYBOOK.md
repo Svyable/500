@@ -41,11 +41,11 @@ Seek the short *mathematical explanation*, not artificially short source code. T
 
 **Example (#460):** a rejected centre can force proper reciprocal mass when only finitely many exceptional primes occur in a prefix. The upper jaw bounds rough mass using the prime factors of the shifted rough offsets. The next neck is a weighted lower or upper budget valid at the *same endpoint*, across all necessary scales. A recurring CRT block is not a pointwise lower bound. The result remains open until that uniform seam is proved.
 
-## Named moves: two wallets, private ink, mirror cut, book fold
+## Named moves: two wallets, private ink, mirror cut, book fold, certificate scissors
 
 These names are retrieval cues from the Svyable Math Dream vocabulary, not proof status. A move earns its name only when its exact hypotheses, transformation, and Lean declaration are pinned; resemblance to a past success is a search heuristic, never a lemma. The clone inherits the proof plan, never the proof status.
 
-**Where each name lives.** *Shadow*: move 2, "Look at the shadow". *Pincer*: "Pincer: two jaws, one neck". *Spine*: the "shortest human proof spine" of Book-proof compression, step 1. *Trunk* and *mycelium*: "Book-proof compression: trunk, branches, mycelium". *Mirror cut*: below, sharpening move 3. *Two wallets*, *private ink*, *book fold*: below.
+**Where each name lives.** *Shadow*: move 2, "Look at the shadow". *Pincer*: "Pincer: two jaws, one neck". *Spine*: the "shortest human proof spine" of Book-proof compression, step 1. *Trunk* and *mycelium*: "Book-proof compression: trunk, branches, mycelium". *Mirror cut*: below, sharpening move 3. *Two wallets*, *private ink*, *book fold*, *certificate scissors*: below.
 
 ### Two wallets, one decoder
 
@@ -66,6 +66,10 @@ Negate, flip the symmetry, and test the boundary: apply the involution or sign/o
 ### Book fold
 
 Fold a sprawling certificate down to an invariant plus its equality case, retaining the original certificate as a negative control. Formally: name the invariant the certificate was secretly computing, prove the certificate's verdict equals the invariant's verdict on the exact domain, and characterize equality/attainment separately. The unfolded certificate stays in the repo as the falsifier harness: mutate the invariant and require the certificate to catch it. Falsifier: an input where invariant and certificate disagree, or an equality case the invariant cannot see. Lean obligation: the invariant, the agreement theorem, and the equality-case classification as declarations; deleting the certificate after folding destroys the control and is not a book fold.
+
+### Certificate scissors
+
+Cut the derivation at a verified interface, retain its exact contract, and discard the search history. The picture is the power tower: a 1 anywhere in a tower truncates everything above it, and the value is decided entirely below the lowest 1. Applied to derivations: once a layer's interface is verified — exact statement plus standard-axiom audit — downstream work consumes only the contract; the search history that produced the proof (failed attempts, dead ends, agent churn) is discarded, so height above the cut costs nothing and claims cannot compound faster than the evidence. Every new layer must still prove its own interface to the base. Falsifier: a cut at an interface that is merely asserted, or whose contract was weakened to fit the proof, is not a certificate cut; and if a consumer needs anything from the discarded history beyond the contract, the cut was made at the wrong place. Lean obligation: consumers depend on the interface declaration and its axiom audit only, never on the proof term or its provenance.
 
 ## 10x Sven
 
