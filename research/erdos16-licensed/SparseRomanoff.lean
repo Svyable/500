@@ -118,7 +118,10 @@ theorem lowerDensity_pos_of_count (S : Set ℕ) (c : ℝ) (hc : 0 < c)
     intro b
     have e1 : (S ∩ Set.univ) ∩ Set.Iio b = ↑((range b).filter (· ∈ S)) := by
       ext n; simp [and_comm]
-    rw [partialDensity, e1, Set.ncard_coe_finset, Set.univ_inter, Set.ncard_Iio_nat]
+    have e2 : Set.Iio b = (↑(range b) : Set ℕ) := by
+      ext n; simp
+    rw [partialDensity, e1, Set.ncard_coe_finset, Set.univ_inter, e2,
+      Set.ncard_coe_finset, card_range]
   have hb : ∀ b, partialDensity S b ≤ 1 := by
     intro b
     rw [e]

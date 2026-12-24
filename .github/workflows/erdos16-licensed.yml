@@ -51,3 +51,9 @@ jobs:
           for decl in Escape.exponentDichotomy Escape.uniformThinningLinear Escape.oscillationLinear; do
             grep -F "'$decl' depends on axioms:" Classification.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]$'
           done
+          for decl in Escape.sparseRomanoff Escape.sparseDensity Escape.lowerDensity_pos_of_count Escape.rootPowerRomanoff; do
+            grep -F "'$decl' depends on axioms:" SparseRomanoff.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]$'
+          done
+          for decl in Escape.energy Escape.rowEnergy Escape.supply; do
+            grep -F "'$decl' depends on axioms:" Analytic.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]$'
+          done
