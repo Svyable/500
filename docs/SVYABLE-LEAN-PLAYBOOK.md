@@ -19,6 +19,12 @@ Think like a beginner who questions the obvious and an engineer who ships a proo
 9. **Test the test.** Match exact statement, exact commit, exact declaration, and exact workflow that built it. Build warning-fatal, require zero admissions and standard transitive axioms, and independently replay the release theorem. Deliberately delete a required import or checkpoint and mutate one handoff. Green metadata, a Python-only check, or a sample build is not a proof of the final statement. Separate original math, donor transport, and finite evidence.
 10. **Land, don't hype.** Commit checked progress to the approved research branch; keep upstream/Palomar actions behind the user's approval. Report one verdict per lane: **THEOREM / FALSIFIER / EXACT WALL**. Give the exact statement, declaration, SHA, replay, and remaining gap. Don't equate a finite variant with the original problem.
 
+## Opportunity preflight: an FC sorry is not an open theorem
+
+Before dispatching a proof lane, inspect the exact statement, its current category and all `formal_proof` links in the file. Search the registry by problem number, statement and author, including earlier versions; search open and closed upstream PRs and external proof repositories for the exact variant. Record the actual proof statement and verification scope, license and source pin. An unmerged proof-link PR, an archived result or an editorial rejection does not imply an unresolved theorem. Retire duplicate targets before computing; keep independently useful transport lemmas as infrastructure with attribution.
+
+**Negative control (Dec 23, 2026):** the #751/#739/#110 join scout found four local sorries and missed four earlier closures. [Niedzielski's registered 751 package](https://palomar-registry.org/entry?id=PALOMAR-2026-12-13-000005&version=1) covers 751(i)/(ii); 739's aleph-zero variant has its own registry entry; [FC #7755](https://github.com/google-deepmind/formal-conjectures/pull/7755) links Janoski's exact 110 de Bruijn–Erdős variant, already reviewed and Comparator-checked. The latter was withdrawn from Palomar as a routine corollary; only the FC link policy remains. None is a new proof target.
+
 ## Pincer: two jaws, one neck
 
 A pincer is not two related bounds. It is two logically sufficient routes approaching **the same exact missing statement**, with the same object, parameters, quantifier order, and constants. Work out from the middle; turn the surviving gap into a measurable invariant.
