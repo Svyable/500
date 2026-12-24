@@ -31,7 +31,9 @@ sources:
     relationship: "adapts"
     type: "other"
 related_formalizations:
-  - "https://github.com/Svyable/500/tree/6452eb005ff5a261bc6ffc1e58e1b81ce351a944"
+  - id: "https://github.com/Svyable/500/tree/6452eb005ff5a261bc6ffc1e58e1b81ce351a944"
+    relationship: "builds-on"
+    note: "Earlier sufficient-budget coin package; the current snapshot adds the exact four-pile and triple-capacity results."
 status:
   scope: "All four theorems, including attainment, for the specified variants."
   sorry_count: 0
