@@ -39,7 +39,7 @@ theorem remainder_eq_shear (p u : ℕ) :
 
 /-- In the nonnegative part of a fixed positive shear layer, moving one
 unit to the right creates a gap of at least twice the geometric scale. -/
-theorem shear_gap {m j u v : ℝ} (hm : 0 ≤ m) (hj : 0 ≤ j) (hu : 0 ≤ u)
+theorem shear_gap {m j u v : ℝ} (_hm : 0 ≤ m) (hj : 0 ≤ j) (hu : 0 ≤ u)
     (hd : 0 ≤ shear m j u) (huv : u+1 ≤ v) :
     2 * Real.sqrt (j*m) ≤ shear m j v - shear m j u := by
   unfold shear at hd ⊢
