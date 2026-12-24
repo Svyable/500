@@ -75,3 +75,40 @@ inequality is not asserted.
 
 No copied donor proofs, no imported source licensing risk, no statement or status
 changes to FC, no Palomar submission.
+
+
+## Actual Sidon client (follow-up)
+
+This project now directly composes the generalized tariff with the exact local
+positive-lag vocabulary of [Svyable/erdos-30 #103](https://github.com/Svyable/erdos-30/pull/103),
+revision `77d6d20523c38dead9fc68c2f4779188ca44952a`. Its public source
+`research/sidon-lag-rigidity/SignedLagRigidity.lean` is fetched only into the
+build directory, verbatim, under SHA-256
+`2adb02f5fb61c251ef0104ccd4da10d51e4013df8f278c400627962560bf6a16`;
+the original repo and source attribution remain intact. No changes are
+made to that draft or Muse's separate packet. Run `bash fetch-sidon.sh`
+before the local Lake build.
+
+For a finite population O of pairs (integer location, positive lag triple)
+that genuinely realize a finite integer Sidon set, the new Lean client proves:
+
+- Every signature fiber has at most four records,
+  using `SidonLagSplit.finset_rigidity` itself.
+- Every repeated signature is a quartet triple, so two distinct repeated
+  signatures cannot contain the same lag pair by `SidonLagSplit.hpair`.
+- If V is any finite pool containing every recorded lag, each repeated
+  signature contributes three distinct pairs; therefore
+  3 * (# repeated signatures) <= choose(|V|,2).
+- Only repeated records have collision cost above one. Their number is
+  at most four times the repeated-signature count. Consequently ordered
+  collision energy <= |O| + 4 * choose(|V|,2), as well as <= 4|O|.
+- The final multiscale tariff pays
+  B * min(4|O|, |O| + 4*choose(|V|,2)).
+  This is an actual "choose your tariff" composition, not an assumed
+  multiplicity or a missing geometry premise.
+
+Eight named new client declarations, including the pair budget and both
+tariffs, passed the exact combined source typed Lean test. The separate
+source-module replay at the final branch head is the release gate. The
+statement is finite positive-lag vocabulary, not the private globally
+unspent ledger of Muse and not a new asymptotic result for Erdős #30.
