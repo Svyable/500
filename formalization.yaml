@@ -1,0 +1,69 @@
+version: "v0.4"
+project:
+  name: "Golomb rulers — Y(1,10) ≥ 58"
+  description: >-
+    Every cardinality that guarantees a ten-mark Golomb ruler in every
+    positive integer set of that size is at least 58. The interval from
+    1 through 61 with 2, 3, 59 and 60 removed is ruler-free. Reflection
+    reduces the search to seven packets. Any smaller size is covered by
+    taking a subset. Candidate improvement over Hughes's 57 lower bound.
+    Priority has not been established.
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  license: "Apache-2.0"
+repository:
+  role: "substantive-development"
+classification:
+  arxiv: ["math.CO"]
+  msc2020: ["05B10", "11B13"]
+sources:
+  - title: "On Disjoint Golomb Rulers"
+    authors: ["Xiu Baoxin", "Changjun Fan", "Meilian Liang"]
+    id: "https://arxiv.org/abs/1405.4535"
+    type: "paper"
+    relationship: "background"
+    note: "Conjecture 1 motivates the universal question."
+  - title: "Golomb: Y(1,10) ≥ 58, sharded kernel proof of the 57-mark witness"
+    authors: ["Sven Hardy Benson"]
+    id: "https://github.com/Svyable/500/tree/bd0e261902fb6c14ac2552fd977e9a9bcbb2d02c/research/golomb57"
+    type: "other"
+    relationship: "formalizes"
+    note: "Svyable/500 #361 supplies the substantive proof; this snapshot repackages its exact certified endpoint, not a new mathematical result."
+  - title: "Disjoint Golomb rulers refutation, checker and prior 57 lower bound"
+    authors: ["Tyler B. Hughes"]
+    id: "https://github.com/mathdiscoveries/disjoint-golomb-rulers-refutation/tree/81aca251f1565b8f14d278031ca46970a0d6de3b"
+    type: "other"
+    relationship: "adapts"
+    note: "Apache-2.0; checker and soundness, core adapted definitions, and prior lower bound 57. Formal Conjectures definitions retain their notices."
+related_formalizations:
+  - id: "https://github.com/mathdiscoveries/disjoint-golomb-rulers-refutation/tree/81aca251f1565b8f14d278031ca46970a0d6de3b"
+    relationship: "builds-on"
+    note: "Tyler B. Hughes, Apache-2.0. Adapted definitions, checker and soundness proof. Prior bound 57."
+  - id: "https://github.com/Svyable/500/pull/361"
+    relationship: "builds-on"
+    note: "Original sharded proof of the 58 lower bound."
+status:
+  scope: "Universal lower bound only. No existence, exact value or priority claim."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+automation:
+  methods:
+    - method: "agent"
+      framework: "Maintainer-directed Lean research"
+      tool_setup: "Lean 4.36.0, Mathlib, Python packet generation and kernel decisions"
+      prompting_notes: "Package the certified lower bound from Svyable/500 #361."
+  notes: "AI-assisted formalization and packaging under Sven Hardy Benson's direction."
+fidelity:
+  divergences: "Quantifies over every natural N satisfying the universal property, avoiding any assumption that a minimum exists."
+review:
+  status: "self-assessed"
+  notes: "No independent human review claimed."
+alignment:
+  namespace: "DisjointGolombRulersRefutation"
+  statements:
+    - source: "Y(1,10) ≥ 58"
+      lean: "DisjointGolombRulersRefutation.universal_golomb_ten_ge58"
+      module: "Challenge"
+      status: "proved"
+      note: "Solution.lean combines the full proof from #361."

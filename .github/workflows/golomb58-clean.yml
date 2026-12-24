@@ -1,0 +1,44 @@
+name: Golomb 58 root snapshot
+on:
+  push:
+    branches: ['palomar/golomb58-clean']
+permissions:
+  contents: read
+jobs:
+  standalone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify source identity and module headers
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          test "$(git hash-object Challenge.lean)" = "860181af8ef073b3d20b947648951eb34a96c22a"
+          test "$(git hash-object Solution.lean)" = "067c2ed84f962863acbc3993659706092e175b2b"
+          test "$(git hash-object comparator.json)" = "082427ea3406b028e0f58c39b9d50a263b439cb8"
+          for p in Challenge.lean Solution.lean; do
+            test "$(head -n 1 "$p")" = module
+            test "$(wc -l < "$p")" -le 10000
+          done
+          test "$(wc -l < Challenge.lean)" -le 1000
+          if grep -nE '\b(sorry|admit|sorryAx|axiom|unsafe|native_decide)\b' Solution.lean; then exit 1; fi
+      - name: Install elan
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Independent kernel verification and audit
+        run: bash verify.sh
+  palomar-mechanical-preflight:
+    uses: PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml@063828e4d5a13cb3a5f7a5f853b3c320e2d980dc
+    with:
+      repository: ${{ github.repository }}
+      commit: ${{ github.sha }}
+      pipeline_commit: 063828e4d5a13cb3a5f7a5f853b3c320e2d980dc
+      request_id: golomb58clean2026
+      mode: full
+      execution_profile: palomar-standard-v1
+      options: '{"comparator_config_path":"comparator.json","authorization_relationship":"I am a responsible author or maintainer"}'
