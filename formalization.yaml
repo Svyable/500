@@ -17,17 +17,17 @@ classification:
   msc2020: ["05D05"]
 sources:
   - title: "Integer piles and stability of square packings"
-    location: "https://github.com/Svyable/500/blob/3325bc4aff17e83fb58f81412c9c7124fded2ed9/novel/coin-square/README.md"
+    id: "https://github.com/Svyable/500/blob/3325bc4aff17e83fb58f81412c9c7124fded2ed9/novel/coin-square/README.md"
     type: "other"
     relationship: "adapts"
     author_endorsement: "n/a"
   - title: "The story of Erdős problem #1026"
-    location: "https://terrytao.wordpress.com/2025/12/08/the-story-of-erdos-problem-126/"
+    id: "https://terrytao.wordpress.com/2025/12/08/the-story-of-erdos-problem-126/"
     type: "web discussion"
     relationship: "background"
     author_endorsement: "not-contacted"
   - title: "Earlier sufficient-budget coin theorem"
-    location: "https://github.com/Svyable/500/tree/6452eb005ff5a261bc6ffc1e58e1b81ce351a944"
+    id: "https://github.com/Svyable/500/tree/6452eb005ff5a261bc6ffc1e58e1b81ce351a944"
     relationship: "adapts"
     type: "other"
 related_formalizations:
