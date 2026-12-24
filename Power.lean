@@ -12,13 +12,12 @@ theorem short {k : ℕ} {m B A : ℤ} (hk : 0 < k) (hm : 8 ≤ m)
     (cap : Cap w (k*B+A)) : ¬ LongWord w := by
   intro hl
   let T := B/m
-  let S := k*B+A
+  let S : ℤ := k*B+A
   have kp : (1:ℤ) ≤ k := by omega
   obtain ⟨bp,bscale,kT,ht,tlow,tm,thigh⟩ := scales kp hm big
   have h1 : 1 ≤ (k:ℤ)^2 := by nlinarith
   have h2 : (k:ℤ)^2 ≤ (k:ℤ)^3 := by linarith only [mul_le_mul_of_nonneg_right kp (sq_nonneg (k:ℤ))]
-  have ha2 : A ≤ (k:ℤ)^2 := by linarith only [ha',twice hk,h1,kp,
-    show (k:ℤ) ≤ (k:ℤ)^2 by nlinarith]
+  have ha2 : A ≤ (k:ℤ)^2 := by nlinarith [twice hk]
   have hs : 0 ≤ S := by unfold S; positivity
   have hS : k*B ≤ S ∧ S ≤ k*B+T := by unfold S T; omega
   have total := total_budget hk (by omega) ha ha' (show S = k*B+A from rfl) mass
@@ -31,7 +30,7 @@ theorem short {k : ℕ} {m B A : ℤ} (hk : 0 < k) (hm : 8 ≤ m)
   have pos (i) : 0 < w i := by have := sz i; omega
   obtain ⟨X,Y,L,M⟩ := packing w pos cap
   have cost := two_axis hk L M hs sz hS ht (by dsimp [T]; omega) tm
-  have long := long_energy hk (by omega : 2*A ≤ B) bp.le rfl cap hl
+  have long := long_energy (S := S) hk (by omega : 2*A ≤ B) bp.le rfl cap hl
   exact absorb kp hm root big bp (show 0 < T by dsimp [T]; omega)
     tlow thigh hE total cost long
 
