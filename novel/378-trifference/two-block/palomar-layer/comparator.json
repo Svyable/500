@@ -1,0 +1,6 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": ["Trifference.ThreeBlock.LayerBook.exact_mixture_closed"],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+}
