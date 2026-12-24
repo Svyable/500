@@ -56,4 +56,4 @@ jobs:
       request_id: kleitman0016
       mode: full
       execution_profile: palomar-standard-v1
-      options: '{"comparator_config_path":"comparator.json","authorization_relationship":"I have approval from a responsible author or maintainer","authorization_evidence":"Maintainer-directed CI preflight only; no registry submission or registration."}'
+      options: '{"comparator_config_path":"comparator-kleitman-e16-5.json","authorization_relationship":"I have approval from a responsible author or maintainer","authorization_evidence":"Maintainer-directed CI preflight only; no registry submission or registration."}'

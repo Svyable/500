@@ -10,7 +10,7 @@ trap 'rm -f "$config"' EXIT
 python3 - "$config" "$prefix" <<'PY'
 import json,sys
 from pathlib import Path
-config=json.loads(Path("comparator.json").read_text())
+config=json.loads(Path("comparator-kleitman-e16-5.json").read_text())
 if "external_kernels" in config:
     raise RuntimeError("external_kernels is not a submitter config field")
 config.pop("enable_nanoda",None)

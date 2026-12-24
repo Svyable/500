@@ -34,7 +34,9 @@ warning-fatal proof build, standard axioms and independent leanchecker;
 it runs mandatory Comparator with both bundled kernels and independently
 calls the official pinned PalomarSubmission workflow
 063828e4d5a13cb3a5f7a5f853b3c320e2d980dc in full mode using the selected
-root comparator.json. No registry action is executed by this workflow.
+root comparator-kleitman-e16-5.json. No registry action is executed by this workflow.
 An exact-head successful receipt is required before describing the package
 as mechanically preflighted. External human review and priority remain
 outstanding.
+
+This unique Comparator filename establishes a separate Palomar registration identity; all Lean source blobs are unchanged. The immutable snapshot must not be merged into main.
