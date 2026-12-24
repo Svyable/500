@@ -634,3 +634,78 @@ theorem actual_nonfirst_sum_le (m R H : ℕ) (hm : 0 < m)
 end Svyable.SquareShear
 #print axioms Svyable.SquareShear.actualRank_strict
 #print axioms Svyable.SquareShear.actual_nonfirst_sum_le
+
+
+namespace Svyable.SquareShear
+open Filter
+open scoped Topology
+
+/-- The prime population is sparse. Use the actual Chebyshev bound at the
+pinned Mathlib version, not an assumed prime-density limit. -/
+theorem prime_population_ratio_tendsto_zero :
+    Tendsto (fun m : ℕ => (Nat.primeCounting m:ℝ)/(m:ℝ)) atTop (𝓝 0) := by
+  have hcast : Tendsto (fun m : ℕ => (m:ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
+  have hb : ∀ᶠ m : ℕ in atTop,
+      (Nat.primeCounting m:ℝ) ≤ (Real.log 4+1)*(m:ℝ)/Real.log (m:ℝ) := by
+    filter_upwards [hcast.eventually (Chebyshev.eventually_primeCounting_le (ε := 1) (by norm_num))] with m h
+    simpa using h
+  have hlog : Tendsto (fun m : ℕ => Real.log (m:ℝ)) atTop atTop :=
+    Real.tendsto_log_atTop.comp hcast
+  have hlim : Tendsto (fun m : ℕ => (Real.log 4+1)/Real.log (m:ℝ)) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop hlog
+  apply squeeze_zero' (Eventually.of_forall fun _ => by positivity) _ hlim
+  filter_upwards [hb,eventually_ge_atTop (2:ℕ)] with m h hm
+  apply (div_le_iff₀ (by exact_mod_cast (show 0 < m by omega) : 0 < (m:ℝ))).2
+  exact h.trans_eq (by ring)
+
+/-- For every family of retained smaller-prime positions at square
+endpoints, all nonfirst positive-layer mass vanishes. No claim about
+the first survivors or other factor depths follows. -/
+theorem actual_nonfirst_sum_tendsto_zero (U : ℕ → Finset ℕ)
+    (hU : ∀ m u, u ∈ U m → u < m)
+    (hp : ∀ m u, u ∈ U m → (m-u).Prime) :
+    Tendsto (fun m : ℕ => ∑ u ∈ actualNonfirst m (U m),1/(actualOffset m u:ℝ))
+      atTop (𝓝 0) := by
+  have hsqrt : Tendsto (fun m : ℕ => Real.sqrt ((Nat.primeCounting m:ℝ)/(m:ℝ))) atTop (𝓝 0) := by
+    simpa using Real.continuous_sqrt.continuousAt (x := (0:ℝ)).tendsto.comp prime_population_ratio_tendsto_zero
+  apply tendsto_order.2
+  constructor
+  · intro a ha
+    exact Eventually.of_forall fun m => ha.trans_le (Finset.sum_nonneg fun _ _ => by positivity)
+  · intro ε hε
+    obtain ⟨R,hR⟩ := exists_nat_gt (1/ε)
+    have hRp : 0<R := by
+      have hp' : 0 < (R:ℝ) := (by positivity : (0:ℝ)<1/ε).trans hR
+      exact_mod_cast hp'
+    have ht : 1/(2*(R:ℝ)) < ε/2 := by
+      have hrp : 0 < (R:ℝ) := by exact_mod_cast hRp
+      have h := (div_lt_iff₀ hε).1 hR
+      apply (div_lt_iff₀ (show 0 < 2*(R:ℝ) by positivity)).2
+      nlinarith only [h]
+    filter_upwards [(tendsto_order.1 hsqrt).2 (ε/(3*(R:ℝ))) (by positivity),
+      eventually_ge_atTop (2:ℕ)] with m hm h2
+    let H := ((Finset.range (m+1)).filter Nat.Prime).card
+    have hH : 0<H := by
+      apply Finset.card_pos.mpr
+      exact ⟨2,Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega),Nat.prime_two⟩⟩
+    have hHe : H=Nat.primeCounting m := by
+      change ((Finset.range (m+1)).filter Nat.Prime).card=_
+      rw [←Nat.primesLE_eq_filter_range,Nat.primesLE_card_eq_primeCounting]
+    have h := actual_nonfirst_sum_le m R H (by omega) hRp hH (by rfl)
+      (U m) (hU m) (hp m)
+    have hHs : 0 < Real.sqrt (H:ℝ) := Real.sqrt_pos.2 (by exact_mod_cast hH)
+    have hratio : (H:ℝ)/Real.sqrt (H:ℝ) = Real.sqrt (H:ℝ) := by
+      apply (div_eq_iff hHs.ne').2
+      nlinarith [Real.sq_sqrt (show 0 ≤ (H:ℝ) by positivity)]
+    rw [hratio] at h
+    have he : (R:ℝ)*((2*Real.sqrt (H:ℝ)+Real.sqrt (H:ℝ))/(2*Real.sqrt (m:ℝ))) =
+        (3*(R:ℝ)/2)*Real.sqrt ((H:ℝ)/(m:ℝ)) := by
+      rw [Real.sqrt_div (by positivity : 0 ≤ (H:ℝ))]
+      ring
+    rw [he,hHe] at h
+    have hsmall := (lt_div_iff₀ (show 0 < 3*(R:ℝ) by positivity)).1 hm
+    linarith only [h,hsmall,ht]
+
+end Svyable.SquareShear
+#print axioms Svyable.SquareShear.prime_population_ratio_tendsto_zero
+#print axioms Svyable.SquareShear.actual_nonfirst_sum_tendsto_zero
