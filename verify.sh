@@ -19,7 +19,7 @@ LEAN_PATH="$tmp" leanchecker Solution
 python3 - "$(lean --print-prefix)" "$tmp/config.json" <<'PY'
 import json, sys
 from pathlib import Path
-cfg = json.loads(Path("comparator.json").read_text())
+cfg = json.loads(Path("comparator-period-selector.json").read_text())
 assert cfg["theorem_names"] == ["Fixed.period_selector", "Fixed.six_selector", "Fixed.period_selector_translates"]
 assert "external_kernels" not in cfg
 cfg["external_kernels"] = {name: [sys.argv[1] + "/bin/" + binary]

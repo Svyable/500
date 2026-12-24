@@ -34,3 +34,5 @@ On Dec 24 we compared [Hu–Li–Wang–Wang–Wu–Zhu, arXiv:2609.14026v2](htt
 Use Linux with bubblewrap and the pinned Lean toolchain. Run `bash verify.sh` from the standalone package. It audits the proof, replays the kernel and compares all three statements with NanoDa and con-ron enabled. Only the three statement slots in Challenge contain deliberate placeholders. Solution imports Init alone.
 
 [Source and proof note](https://github.com/Svyable/500/tree/10e2ee3ee634760011e3f598e3a3d77fca379f2f/novel/404-universality). Sven Hardy Benson directed the research. ChatGPT contributed the construction, proof, tests and documentation. Apache-2.0.
+
+This unique Comparator filename establishes a separate Palomar registration identity; all Lean source blobs are unchanged. The immutable snapshot must not be merged into main.
