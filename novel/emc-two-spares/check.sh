@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 export LEAN_NUM_THREADS=2
 git rev-parse HEAD
 lean --version
-if grep -nE '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe)\b' Spares.lean Rainbow.lean; then exit 1; fi
+if grep -nE '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe)\b' Spares.lean Rainbow.lean Partition.lean Far.lean Middle.lean; then exit 1; fi
 if [[ "${1:-}" != "--prepared" ]]; then
   MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
   lake exe cache get $(awk '/^import / {print $2}' Spares.lean)
@@ -21,8 +21,21 @@ lean -j2 -DwarningAsError=true -o "$build/Rainbow.olean" Rainbow.lean | tee "$bu
 for name in lower stability binary_variation exact_deletions attain minority rounding forced matching_repair model_sharp tight_column; do
   grep -Fxq "'Rainbow.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$build/rainbow"
 done
+for module in Partition Far Middle; do
+  lean -j2 -DwarningAsError=true -o "$build/$module.olean" "$module.lean" | tee "$build/$module.log"
+  case "$module" in
+    Partition) names="partition_bound rigid diagonal maximum strict_above" ;;
+    Far) names="gap sharp large_range maximum" ;;
+    Middle) names="shrink escape separation" ;;
+  esac
+  for name in $names; do
+    grep -Fxq "'${module}EMC.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$build/$module.log"
+  done
+done
 checker="$(lean --print-prefix)/bin/leanchecker"
 export PATH="$(dirname "$checker"):$PATH"
 cp lean-toolchain "$build/"
-(cd "$build" && "$checker" -v Spares && "$checker" -v Rainbow)
-echo 'Twenty-five axiom reports and module replay passed.'
+for module in Spares Rainbow Partition Far Middle; do
+  (cd "$build" && "$checker" -v "$module")
+done
+echo 'Thirty-seven axiom reports and five module replays passed.'
