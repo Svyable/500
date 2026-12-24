@@ -6,7 +6,7 @@ namespace Piles.Slice
 variable {k : ℕ} {w X Y : Idx k → ℤ} {S B A U : ℤ}
 
 theorem err_bound (L : Sweep X Y w S) (hs : 0 ≤ S)
-    (sz : ∀ i, B ≤ 2*w i ∧ w i ≤ 2*B) (bp : 0 < B) :
+    (sz : ∀ i, B ≤ 2*w i ∧ w i ≤ 2*B) (_bp : 0 < B) :
     ∑ y ∈ board S, err S B Y w y ≤
       1024*(B*holes w S + 8*(k:ℤ)*B*energy w B) := by
   unfold err variance
@@ -54,7 +54,6 @@ theorem compare_row (L : Sweep X Y w S) (M : Sweep Y X w S) (hs : 0 ≤ S)
     rw [integrate L (fun t => |t|) (abs_zero) B z,mul_sum,mul_sum]
     apply sum_le_sum
     intro i _
-    dsimp only
     linarith only [mul_le_mul_of_nonneg_right (sz i).1 (abs_nonneg (w i-B))]
   have gn := mul_nonneg bp.le (gap_nonneg L hs z)
   have ref : |(∑ x ∈ board S, f x z)-B*A| ≤ B*gap S Y w z + U*variation Y w B z := by

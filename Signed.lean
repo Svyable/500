@@ -19,9 +19,9 @@ theorem swap_field (X Y w : Idx k → ℤ) (B x y : ℤ) :
 theorem at_tile (L : Sweep X Y w S) {x y i} (hi : i ∈ line Y w y)
     (hx : x ∈ seg X w i) : fieldAt X Y w B x y = w i-B := by
   unfold fieldAt
-  rw [sum_eq_single_of_mem i hi,if_pos hx]
+  rw [sum_eq_single_of_mem i hi,ite_eq_left hx]
   intro j hj ne
-  apply if_neg
+  apply ite_eq_right
   intro h
   have := apart L hj hi ne
   simp only [seg,mem_Ico] at h hx
@@ -45,15 +45,15 @@ theorem transport (bp : 0 < B) (L : Sweep X Y w S) (M : Sweep Y X w S)
   have aux (t : ℤ) (ht : x ∉ filled X Y w t) : fieldAt X Y w B x t = 0 := by
     apply sum_eq_zero
     intro i hi
-    exact if_neg fun h => ht (mem_biUnion.mpr ⟨i,hi,h⟩)
+    exact ite_eq_right fun h => ht (mem_biUnion.mpr ⟨i,hi,h⟩)
   unfold miss free
   simp only [mem_sdiff,hx,true_and]
   by_cases a : x ∈ filled X Y w y
-  · rw [if_neg (not_not.mpr a)]
+  · rw [ite_eq_right (not_not.mpr a)]
     obtain ⟨i,hi,xi⟩ := mem_biUnion.mp a
     rw [at_tile L hi xi]
     by_cases b : x ∈ filled X Y w z
-    · rw [if_neg (not_not.mpr b)]
+    · rw [ite_eq_right (not_not.mpr b)]
       obtain ⟨j,hj,xj⟩ := mem_biUnion.mp b
       rw [at_tile L hj xj]
       by_cases e : i = j
@@ -63,17 +63,17 @@ theorem transport (bp : 0 < B) (L : Sweep X Y w S) (M : Sweep Y X w S)
       have v := (mem_filter.mp hj).2
       simp only [seg,mem_Ico] at u v
       omega
-    · rw [if_pos b,aux z b]
+    · rw [ite_eq_left b,aux z b]
       have := L.pos i
       omega
-  · rw [if_pos a,aux y a]
+  · rw [ite_eq_left a,aux y a]
     by_cases b : x ∈ filled X Y w z
-    · rw [if_neg (not_not.mpr b)]
+    · rw [ite_eq_right (not_not.mpr b)]
       obtain ⟨j,hj,xj⟩ := mem_biUnion.mp b
       rw [at_tile L hj xj]
       have := sz j
       omega
-    · rw [if_pos b,aux z b]
+    · rw [ite_eq_left b,aux z b]
       omega
 
 def variation (Y w : Idx k → ℤ) (B y : ℤ) := ∑ i ∈ line Y w y, |w i-B|
@@ -86,9 +86,9 @@ theorem integrate (L : Sweep X Y w S) (F : ℤ → ℤ) (hf : F 0 = 0) (B y : �
       ∑ i ∈ line Y w y, if x ∈ seg X w i then F (w i-B) else 0 := by
     by_cases h : x ∈ filled X Y w y
     · obtain ⟨i,hi,xi⟩ := mem_biUnion.mp h
-      rw [at_tile L hi xi,sum_eq_single_of_mem i hi,if_pos xi]
+      rw [at_tile L hi xi,sum_eq_single_of_mem i hi,ite_eq_left xi]
       intro j hj ne
-      apply if_neg
+      apply ite_eq_right
       intro h
       have := apart L hj hi ne
       simp only [seg,mem_Ico] at h xi
@@ -96,8 +96,8 @@ theorem integrate (L : Sweep X Y w S) (F : ℤ → ℤ) (hf : F 0 = 0) (B y : �
     · have hn (i) (hi : i ∈ line Y w y) : x ∉ seg X w i :=
         fun hx => h (mem_biUnion.mpr ⟨i,hi,hx⟩)
       unfold fieldAt
-      rw [sum_eq_zero (fun i hi => if_neg (hn i hi)),hf,
-        sum_eq_zero (fun i hi => if_neg (hn i hi))]
+      rw [sum_eq_zero (fun i hi => ite_eq_right (hn i hi)),hf,
+        sum_eq_zero (fun i hi => ite_eq_right (hn i hi))]
   simp_rw [pt]
   rw [sum_comm]
   apply sum_congr rfl
@@ -124,7 +124,6 @@ theorem signed_sum (L : Sweep X Y w S) (hs : 0 ≤ S)
   have he := mul_le_mul_of_nonneg_right kp vp
   have bg := mul_nonneg bp.le gn
   have hi := integrate L (fun x => x) rfl B y
-  dsimp only at hi
   rw [hi]
   unfold err
   by_cases good : Good Y w S B U y
