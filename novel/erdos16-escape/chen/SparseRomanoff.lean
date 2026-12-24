@@ -99,7 +99,7 @@ theorem sparseDensity :
   have hfin := le_of_mul_le_mul_right hq hj
   have hN4 : (N : ℝ) ≤ 4 * X := by exact_mod_cast (show N ≤ 4 * X by omega)
   have q4 := mul_le_mul_of_nonneg_left hN4 (by positivity : (0 : ℝ) ≤ c / 4 * δ)
-  linarith [q4, hfin]
+  exact (show c / 4 * δ * N ≤ c * δ * X by linarith [q4]).trans hfin
 
 /-- A set whose initial counts are eventually at least `c N` has positive
 lower density, in the Formal Conjectures sense. -/
