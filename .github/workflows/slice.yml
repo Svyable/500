@@ -26,12 +26,15 @@ jobs:
             set -euo pipefail
             export LEAN_PATH="$LEAN_PATH:$PWD"
             failed=0
-            for m in Development Defect Slice Ledger Count Energy Loss Balance Power Insert Growth Corner Replace Cubic Bracket Eleven Half Scale Signed Collective; do
+            for m in Development Defect Slice Ledger Count Energy Loss Balance Power Insert Growth Corner Replace Cubic Bracket Eleven Half Scale Signed Collective Order; do
               lean -j2 -DwarningAsError=true -o "$m.olean" "$m.lean" | tee "$m.log" || failed=1
             done
             test $failed = 0
-            for m in Development Defect Slice Ledger Count Energy Loss Balance Power Insert Growth Corner Replace Cubic Bracket Eleven Half Scale Signed Collective; do leanchecker "$m"; done
-            grep -F "Piles.Slice.collective" Collective.log | grep -F "depends on axioms: [propext, Classical.choice, Quot.sound]"
+            for m in Development Defect Slice Ledger Count Energy Loss Balance Power Insert Growth Corner Replace Cubic Bracket Eleven Half Scale Signed Collective Order; do leanchecker "$m"; done
+            grep -F "Piles.cubic_order" Order.log | grep -F "depends on axioms: [propext, Classical.choice, Quot.sound]"
+            for th in cubic_uniform ten_thirds; do
+              grep -F "Piles.$th" Order.log | grep -F "depends on axioms: [propext, Classical.choice, Quot.sound]"
+            done
             printf "import Slice\nopen Piles.Slice\nexample : Good (k := 1) (fun _ => 0) (fun _ => 8) 10 8 1 0 := by\n  unfold Good gap line seg\n  decide\n" > RejectGap.lean
             if lean RejectGap.lean > reject.log 2>&1; then exit 1; fi
             cat reject.log

@@ -113,7 +113,7 @@ theorem collective (L : Sweep X Y w S) (M : Sweep Y X w S) (hs : 0 ≤ S)
       16384*(B*holes w S + 8*(k:ℤ)*B*energy w B) := by
   have row := sum_le_sum (s := board S) fun y _ =>
     compare_row L M hs sz hS ha hb bp hk ht hu good y
-  rw [sum_add_distrib,sum_add_distrib,← mul_sum,← mul_sum,sum_const,sum_const,
+  rw [sum_add_distrib,sum_add_distrib,sum_const,sum_const,← mul_sum,← mul_sum,
     nsmul_eq_mul,nsmul_eq_mul,board_size hs,sum_comm] at row
   have p (x) (_ : x ∈ board S) :
       (∑ y ∈ board S, polarity (fieldAt X Y w B x z)*fieldAt X Y w B x y)
