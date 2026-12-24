@@ -88,6 +88,32 @@ Sven's arithmetic mnemonic: a right-associated tower of positive natural numbers
 
 **Field example (#460):** `proper_mean_26` and the exact `properSum_eq` bridge cut through the earlier 42-bound bookkeeping, certifying both finite conventions and dyadic returns without duplicating the original charging proof. See [#344, exact audited head](https://github.com/Svyable/erdos-460/tree/bdb86017fa221f52818acf0f25da667a13f252f8) and the [kernel replay](https://github.com/Svyable/erdos-460/actions/runs/51513068101). The 1.8262 limiting majorant is a different, still-unverified interface; do not import its numerical evidence as a theorem. **Field example (#30):** `restrictedSteiner_all_k` composes with `tripleGraph_sharp_witness` to obtain the actual integer witness `repair_keep_one_cap_sharp` ([#102, exact audited head](https://github.com/Svyable/erdos-30/tree/c6ebfa9ebc9a2a406777cd18bbb812ec5036c49c)); the clients consume degree and linearity, not the details of the Bose/Skolem construction.
 
+### Cap the cake, then switch the slope
+
+When a layer-cake tail counts a subset of a fixed population, cap each individual layer by the population before summation. Do not pay for impossible excess. Then keep the original cutoff variable symbolic; compute its one-step cost difference and locate the sign change instead of guessing the cutoff.
+
+**Exact field mechanism (#460(ii)).** With population N, first three layer tails cost at most N each, later geometric remainder at most N and period correction at most 8N. Thus `minFac_level_sum_le_12` gives ≤12N, near charge ≤24N, far charge ≤2N, and `proper_mean_26` gives ≤26N. `proper_dyadic_52` and both FC conventions follow; all eight named declarations are audited at [bdb8601](https://github.com/Svyable/erdos-460/tree/bdb86017fa221f52818acf0f25da667a13f252f8), [replay](https://github.com/Svyable/erdos-460/actions/runs/51513068101). The original registered 42N remains true.
+
+For row density x and integer p≤L, the cost is 1/L + x Σ_{p≤d<L}1/d. The difference at L+1 is (x−1/(L+1))/L. Under x=c/N, c,N>0 and pc≤N, `finite_cutoff_minimum` proves the global optimum at floor(N/c), including ties; [4c91914](https://github.com/Svyable/erdos-460/tree/4c9191473de5112696231ab26b623d9e804c0073), [five audited declarations and replay](https://github.com/Svyable/erdos-460/actions/runs/51515033247). Grouping actual least-prime rows into the sharper finite majorant is a separate ongoing interface. The limiting 1.8262 majorant is written evidence, not this Lean theorem or the true greedy mean.
+
+**Negative controls:** a bound 4N on a subset of N exposes the wasted first-layer charge; a cutoff smaller than p is outside the domain, and a cutoff past the sign change need not improve the cost. **Transfer:** use population probability ≤1 before summing event tails in finite-distribution and policy-loss certificates; optimize the actual statewise cost not a guessed global threshold. Prove the new cost difference and domain before cloning. No claim that this solves rough pointwise divergence.
+
+### Borrow a design, return its missing vertices
+
+Sometimes the sharp object is easier to construct in a nearby admissible size. Prove a controlled deletion loss, construct at the admissible size, then restrict and transport back to the exact target. The deletion budget must be in the same units as the obstruction.
+
+**Exact field mechanism (#30).** A Steiner triple system of order n≡1 or 3 mod 6 exists by explicit odd cyclic Bose or even cyclic Skolem construction. Deleting R vertices removes at most |R| incident blocks per surviving vertex, because each pair occurs at most once. The next admissible order n≥k costs at most three deletions, yielding degree at least `tripleDegreeCap k`. Composing `restrictedSteiner_all_k` with `tripleGraph_sharp_witness` gives real integer Sidon witnesses in `repair_keep_one_cap_sharp` for k≥5: exact extra deletion cost for keeping one selected mark is max(0, floor((k−1)/2)−1−1_{k mod 6∈{4,5}}), matching the earlier upper bound. [c6ebfa9](https://github.com/Svyable/erdos-30/tree/c6ebfa9ebc9a2a406777cd18bbb812ec5036c49c), [13 module replays](https://github.com/Svyable/erdos-30/actions/runs/51513156182).
+
+**Negative control:** demanding a regular triple system on an inadmissible order violates parity/divisibility; the false Fano-degree test is rejected. A restriction of a non-linear family can lose more than one block per deleted vertex. **Transfer:** finite graph/hypergraph coloring, extremal packing, or matching witnesses near an admissible design order. Require pair-uniqueness or the corresponding bounded-incidence deletion lemma before reusing the budget. This exact repair model is not the unrestricted #30 asymptotic coefficient.
+
+### Omit a row, then count by rank
+
+An almost extremal union that remains large after deleting any component cannot pay with private elements. Push equality through the incidence count, then use a second invariant per rank to rule out configurations that global counting allows.
+
+**Exact field mechanism (#650):** given the five-row ≥13 theorem on the common-window four-hit model, six rows on thirteen marks would have no private marks, requiring ≥26 incidences despite only 24. Seven rows on fourteen marks likewise force every mark to have degree two: each rank's seven incidences would need to pair, impossible under the proved same-rank bridge. `six_four_window` and `seven_four_window` give sharp 14 and 15 marks, with actual lattice witnesses. [8a8d5e9](https://github.com/Svyable/erdos-650/tree/8a8d5e98c1909e2e5d866b0afd1982a864e98007), [five replays and 44 audited declarations](https://github.com/Svyable/erdos-650/actions/runs/51498752584).
+
+**Negative control:** without deletion stability one can have private marks; without rank preservation an even total of incidences does not force an even tally in each rank. **Transfer:** degree-two extremizers in Sidon hypergraph repair or Boolean support classification; prove the per-class conservation law rather than assuming global equality implies local equality. The mixed four/five/six-hit double-contact cut is written only; full ≤6-hit #650 assembly remains open.
+
 ## 10x Sven
 
 Sven's own compressed checklist, kept in his words. Each line points to the move above that carries it out; nothing here adds a new rule.
