@@ -1,0 +1,40 @@
+name: Multi-scale fiber tariff
+on:
+  push:
+    branches: ['research/multiscale-fiber-tariff']
+  pull_request:
+    paths:
+      - 'research/multiscale-fiber-tariff/**'
+      - '.github/workflows/multiscale-fiber-tariff.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  certify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Pin source and Lean
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Exact source proof, replay and audits
+        working-directory: research/multiscale-fiber-tariff
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash fetch-sidon.sh
+          lake exe cache get
+          lake build FiberTariff SidonFiberClient
+          lake env lean -DwarningAsError=true FiberTariff.lean | tee audit.log
+          lake env lean -DwarningAsError=true SignedLagRigidity.lean | tee -a audit.log
+          lake env lean -DwarningAsError=true SidonFiberClient.lean | tee -a audit.log
+          lake env leanchecker --verbose FiberTariff
+          lake env leanchecker --verbose SignedLagRigidity
+          lake env leanchecker --verbose SidonFiberClient
+          python3 audit.py
