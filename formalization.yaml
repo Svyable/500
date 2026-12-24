@@ -3,8 +3,7 @@ project:
   name: "e(16,5) = 65116: exact Erdős–Kleitman maximum for five disjoint members on 16 points"
   description: >-
     Exact finite maximality, with historical priority not established. The
-    attaining construction is due to the classical Frankl–Kupavskii and
-    Chi–Wang weighted-family program. Let e(n,s)
+    attaining construction is Frankl–Kupavskii's 2017 family P(5,3,4), Definition 3. Let e(n,s)
     be the largest size of a family of subsets of an n-set with no s pairwise
     disjoint members. This package proves e(16,5) = 65116, the s = 5, m = 3
     case of n = 5m+1, in the exact mask-list form of the certified theorem
@@ -13,7 +12,7 @@ project:
     F.Nodup and (forall m in F, m < 65536) and No5 F and F.length = 65116),
     where masks m < 65536 encode subsets of a 16-set and No5 F forbids five
     pairwise disjoint distinct members. The bound is attained by the
-    classical Frankl–Kupavskii / Chi–Wang weighted family P = {E : |E| + |E cap L| >= 4} with
+    Frankl–Kupavskii weighted family P(5,3,4) = {E : |E| + |E cap L| >= 4} with
     |L| = 3 (three points of weight two, thirteen of weight one, threshold
     four, total ground weight 19 < 20). Proof: shifting/upset compression to
     a shifted upset extremizer, then an exact LP-dual certificate (6755 rows,
@@ -40,36 +39,28 @@ sources:
     note: >-
       Defines e(n,s), records that for m >= 3 the problem remains open in
       general and determines e(n,s) for s sufficiently large in terms of
-      n/s; the weighted candidate families including P are classical
-      (Chi-Wang). The case n = 16, s = 5 (m = 3) is not in the large-s
-      range. Priority of the exact value 65116 is not established by this
-      package; specialist/OEIS confirmation is owed.
+      n/s; the family P(5,3,4) originates in Frankl–Kupavskii (2017), Definition 3. The case n = 16, s = 5, m = 3, ell = 4 is not established by the cited asymptotic large-s result. Priority of the exact value 65116 is not established by this
+      package; MathSciNet, zbMATH and OEIS were not checked; complete priority confirmation remains owed.
   - title: "Families with no s pairwise disjoint sets"
     authors: ["Peter Frankl", "Andrey Kupavskii"]
     location: "https://arxiv.org/abs/1607.06122"
     type: "paper"
-    relationship: "background"
+    relationship: "adapts"
+    author_endorsement: "not-contacted"
     note: >-
-      Frankl-Kupavskii meta-conjecture and weighted-family program;
-      mathematical background to the Chi-Wang attaining family.
+      Definition 3 gives exactly P(s,m,ell), specialized here to P(5,3,4). The attaining family is their construction. Its ell = 4 is outside Conjecture 1's ell <= ceil(s/2) range at s = 5, and outside Theorem 1's proven cases. The separate 65116 upper certificate is the contribution here.
   - title: "A solution to the Frankl–Kupavskii conjecture on the Erdős–Kleitman matching problem"
     authors: ["Cheng Chi", "Yan Wang"]
     location: "https://arxiv.org/abs/2605.06389"
     type: "paper"
-    relationship: "adapts"
-    author_endorsement: "not-contacted"
+    relationship: "background"
     note: >-
-      The attaining family P(3,5,4;L) is the weighted construction
-      defined in this work (|L| = 3). This package adapts that classical
-      construction to the exact finite 16-point instance. The separate
-      upper-bound LP certificate is independently constructed; the
-      cited large-s theorem is not claimed to prove this s=5 case.
-      Historical priority of the finite endpoint remains unestablished.
-  - title: "On a combinatorial conjecture of Erdős"
+      Chi–Wang restate the earlier Frankl–Kupavskii construction in their notation P(3,5,4;L), with |L| = 3. Their large-s theorem does not establish this exact case. Historical priority of the finite endpoint remains unestablished.
+  - title: "Maximal number of subsets of a finite set no k of which are pairwise disjoint"
     authors: ["Daniel J. Kleitman"]
     type: "paper"
     relationship: "background"
-    note: "Kleitman 1966/1968: e(sm-1,s) and e(sm,s); origin of e(n,s)."
+    note: "Journal of Combinatorial Theory 5 (1968), 157–163. Determines e(sm-1,s) and e(sm,s)."
 related_formalizations:
   - id: "https://github.com/Svyable/500/tree/95226594146e0dac7b5b2ea4dd5b5f61422977cf/novel/kleitman-e16-5"
     relationship: "builds-on"
@@ -140,5 +131,5 @@ alignment:
       status: "proved"
       note: >-
         Proved in Solution.lean by the concatenated certified modules;
-        comparator.json covers this declaration and the Disj/No5
+        comparator-kleitman-e16-5.json covers this declaration and the Disj/No5
         definitions.

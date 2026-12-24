@@ -4,9 +4,7 @@ The exact theorem `KleitmanE165Cert.e16_5` states both the upper bound
 and attainment for duplicate-free 16-bit-mask families with no five
 pairwise disjoint distinct members. It is the finite s=5, m=3 instance
 of the Erdős–Kleitman problem. No uniqueness or general-m claim is made.
-The construction P(3,5,4;L), |L|=3, belongs to the Frankl–Kupavskii
-weighted-family program and is explicitly described by Chi–Wang
-([arXiv:2605.06389](https://arxiv.org/abs/2605.06389)). The separate exact
+The attaining family P(5,3,4) is Frankl–Kupavskii's Definition 3 ([arXiv:1607.06122v2](https://arxiv.org/html/1607.06122v2), J. London Math. Soc., 2017). Chi–Wang restate it as P(3,5,4;L), |L|=3 ([arXiv:2605.06389](https://arxiv.org/abs/2605.06389)). The ell=4 case at s=5 is outside Frankl–Kupavskii Conjecture 1's ell≤ceil(s/2) scope and not covered by the cited large-s results. The separate exact
 LP-dual upper certificate is the contribution here; historical priority of
 the finite endpoint remains unestablished. The larger-s results
 ([arXiv:2612.09792](https://arxiv.org/abs/2612.09792)) provide background,
