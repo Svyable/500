@@ -26,9 +26,9 @@ jobs:
             set -euo pipefail
             export LEAN_PATH="$LEAN_PATH:$PWD"
             failed=0
-            for m in Development Defect Slice Ledger Count Energy Loss; do
+            for m in Development Defect Slice Ledger Count Energy Loss Balance Power; do
               lean -j2 -DwarningAsError=true -o "$m.olean" "$m.lean" | tee "$m.log" || failed=1
             done
             test $failed = 0
-            for m in Development Defect Slice Ledger Count Energy Loss; do leanchecker "$m"; done
+            for m in Development Defect Slice Ledger Count Energy Loss Balance Power; do leanchecker "$m"; done
           '

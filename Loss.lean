@@ -22,7 +22,7 @@ theorem bad_price (hk : 0 < k) (L : Sweep X Y w S) (hs : 0 ≤ S)
     apply le_of_mul_le_mul_right _ bp
     unfold gap at gn
     have kp : (1:ℤ) ≤ k := by omega
-    linarith only [h,gn,hS.2,ht,mul_le_mul_of_nonneg_right kp bp.le]
+    linarith only [h,gn,hS.2,ht,ht0,mul_le_mul_of_nonneg_right kp bp.le]
   unfold price
   by_cases hg : gap S Y w y ≤ T
   · have h : T < ∑ i ∈ line Y w y, |w i-B| := lt_of_not_ge fun h => bad ⟨hg,h⟩
