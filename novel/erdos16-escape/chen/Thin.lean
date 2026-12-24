@@ -1,5 +1,7 @@
 import Twist
 import Changes
+import OverlapBudget
+import Mathlib.NumberTheory.Chebyshev
 
 open Nat Finset Filter
 open scoped Classical Topology
@@ -107,6 +109,128 @@ theorem manyThin (E : Energy) (ps : Supply) (d : ℕ) (hd : 0 < d) :
   change _ ≤ (F.card:ℝ) * C * X
   linarith only [sq]
 
+/-- The linear form of `manyThin`. The global second moment only gives
+`η²`; bounding each exponent's overlap row separately and applying the
+classical second-moment (Cauchy–Schwarz) inequality per row gives `η`. -/
+theorem manyThinLinear (E : RowEnergy) (ps : Supply) (d : ℕ) (hd : 0 < d) :
+    ∃ L : ℕ, 0 < L ∧ ∃ c : ℝ, 0 < c ∧ ∀ᶠ X : ℕ in atTop,
+      ∀ K : Finset ℕ, K ⊆ Ico 1 (Nat.log 2 X) → ∀ η : ℝ, 0 ≤ η →
+        η * Nat.log 2 X ≤ K.card →
+        c * η * X ≤ ((targets d L X K).card : ℝ) := by
+  obtain ⟨L,hL,h⟩ := anchors d hd
+  obtain ⟨b,hb,H⟩ := uniformPrimes ps hd (range d)
+  obtain ⟨C,hC,hE⟩ := E
+  refine ⟨L,hL,b^2/C,by positivity,?_⟩
+  filter_upwards [H,hE,eventually_ge_atTop L,eventually_ge_atTop 2] with X hx he hl hx2
+  intro K hK η hη hsize
+  have hj : 0 < (Nat.log 2 X:ℝ) := by
+    exact_mod_cast (show 1 ≤ Nat.log 2 X from Nat.le_log_of_pow_le (by decide) (by simpa))
+  have hX : 0 < (X:ℝ) := by exact_mod_cast (show 0 < X by omega)
+  have hE' : ∀ k ∈ K, b * X ≤ (Nat.log 2 X:ℝ) *
+      (((targets d L X K).filter fun n => k ∈ powers X n).card : ℝ) := by
+    intro k hk
+    obtain ⟨hkp,hkj⟩ := mem_Ico.mp (hK hk)
+    obtain ⟨a,ha,co,ap⟩ := h k hkp
+    exact (hx a (mem_range.mpr ha) co).trans (mul_le_mul_of_nonneg_left
+      (by exact_mod_cast rectangle hd hl hk hkj ha ap) hj.le)
+  have hrow : ∀ k ∈ K, (Nat.log 2 X:ℝ) * ∑ l ∈ K,
+      ((((targets d L X K).filter fun n => k ∈ powers X n) ∩
+        ((targets d L X K).filter fun n => l ∈ powers X n)).card : ℝ) ≤ C * X := by
+    intro k hk
+    have hkj := (mem_Ico.mp (hK hk)).2
+    have hnat : ∑ l ∈ K,
+        (((targets d L X K).filter fun n => k ∈ powers X n) ∩
+          ((targets d L X K).filter fun n => l ∈ powers X n)).card ≤
+        ∑ n ∈ (Ioc X (2*X)).filter (fun n => k ∈ powers X n), (powers X n).card := by
+      calc
+        _ = ∑ n ∈ (targets d L X K).filter (fun n => k ∈ powers X n),
+            (K.filter fun l => n ∈ (targets d L X K).filter fun n => l ∈ powers X n).card := by
+          simp only [card_filter]
+          rw [sum_comm]
+          apply sum_congr rfl
+          intro l _
+          rw [← card_filter]
+          congr 1
+        _ ≤ ∑ n ∈ (targets d L X K).filter (fun n => k ∈ powers X n), (powers X n).card :=
+          sum_le_sum fun n _ => card_le_card fun l hl =>
+            (mem_filter.mp (mem_filter.mp hl).2).2
+        _ ≤ _ := sum_le_sum_of_subset fun n hn =>
+            mem_filter.mpr ⟨(mem_filter.mp (mem_filter.mp hn).1).1, (mem_filter.mp hn).2⟩
+    have hreal : (∑ l ∈ K,
+        ((((targets d L X K).filter fun n => k ∈ powers X n) ∩
+          ((targets d L X K).filter fun n => l ∈ powers X n)).card : ℝ)) ≤
+        ∑ n ∈ (Ioc X (2*X)).filter (fun n => k ∈ powers X n), ((powers X n).card : ℝ) := by
+      exact_mod_cast hnat
+    exact (mul_le_mul_of_nonneg_left hreal hj.le).trans (he k hkj)
+  have cov := OverlapBudget.scaledCoverage K
+    (fun k => (targets d L X K).filter fun n => k ∈ powers X n)
+    (s := (Nat.log 2 X:ℝ)) (a := b * X) (B := C * X) hj.le (by positivity) hE' hrow
+  have hsub : (K.biUnion fun k => (targets d L X K).filter fun n => k ∈ powers X n) ⊆
+      targets d L X K :=
+    biUnion_subset.mpr fun _ _ => filter_subset _ _
+  have hcard : ((K.biUnion fun k => (targets d L X K).filter fun n => k ∈ powers X n).card : ℝ)
+      ≤ (targets d L X K).card := by exact_mod_cast card_le_card hsub
+  have f1 := mul_le_mul_of_nonneg_right hsize (sq_nonneg (b * X))
+  have f3 := mul_le_mul_of_nonneg_right hcard
+    (by positivity : (0:ℝ) ≤ (Nat.log 2 X:ℝ) * (C * X))
+  rw [div_mul_eq_mul_div, div_mul_eq_mul_div, div_le_iff₀ hC]
+  apply le_of_mul_le_mul_left _ (mul_pos hj hX)
+  linarith only [f1, cov, f3]
+
+/-- The linear order in `manyThinLinear` is the true order of the target
+count: a scale with `η log₂ X` exponents has at most `C η X` targets,
+by Chebyshev's upper bound and a union bound over the exponents. -/
+theorem targetsUpper :
+    ∃ C : ℝ, 0 < C ∧ ∀ᶠ X : ℕ in atTop, ∀ d L : ℕ, ∀ K : Finset ℕ, ∀ η : ℝ, 0 ≤ η →
+      (K.card : ℝ) ≤ η * Nat.log 2 X → ((targets d L X K).card : ℝ) ≤ C * η * X := by
+  have hlog : 0 < Real.log 2 := Real.log_pos (by norm_num)
+  let B := Real.log 4 + 1
+  have hb : 0 < B := by unfold B; positivity
+  refine ⟨2 * B / Real.log 2, by positivity, ?_⟩
+  have h2 : Tendsto (fun X : ℕ => ((2 * X : ℕ) : ℝ)) atTop atTop :=
+    tendsto_natCast_atTop_atTop.comp
+      (tendsto_atTop_mono (fun n => Nat.le_mul_of_pos_left n two_pos) tendsto_id)
+  filter_upwards [h2.eventually (Chebyshev.eventually_primeCounting_le
+      (by norm_num : (0:ℝ) < 1)), eventually_ge_atTop 2] with X hpi hx2
+  intro d L K η hη hK
+  rw [Nat.floor_natCast] at hpi
+  have hnat : (targets d L X K).card ≤ K.card * Nat.primeCounting (2 * X) := by
+    unfold Nat.primeCounting Nat.primeCounting'
+    rw [count_eq_card_filter_range, ← card_product]
+    apply le_trans _ (card_image_le (f := fun a : ℕ × ℕ => 2^a.1 + a.2))
+    apply card_le_card
+    intro n hn
+    obtain ⟨hw,⟨k,hk,p,hp,e⟩,_⟩ := mem_filter.mp hn
+    have hup := (mem_Ioc.mp hw).2
+    exact mem_image.mpr ⟨(k,p), mem_product.mpr ⟨hk, mem_filter.mpr
+      ⟨mem_range.mpr (Nat.lt_succ_of_le ((Nat.le_add_left p (2^k)).trans (e ▸ hup))), hp⟩⟩,
+      e.symm⟩
+  have a : ((targets d L X K).card : ℝ) ≤ (K.card : ℝ) * ((2 * X).primeCounting : ℝ) := by
+    exact_mod_cast hnat
+  have hL : 0 < Real.log ((2 * X : ℕ) : ℝ) :=
+    Real.log_pos (by exact_mod_cast (show 1 < 2 * X by omega))
+  have c : ((2 * X).primeCounting : ℝ) * Real.log ((2 * X : ℕ) : ℝ) ≤
+      B * ((2 * X : ℕ) : ℝ) := (le_div_iff₀ hL).mp hpi
+  have d' : (Nat.log 2 X : ℝ) * Real.log 2 ≤ Real.log ((2 * X : ℕ) : ℝ) := by
+    have hh := Real.log_le_log (by positivity : (0:ℝ) < 2 ^ Nat.log 2 X)
+      (show (2:ℝ) ^ Nat.log 2 X ≤ ((2 * X : ℕ) : ℝ) by
+        exact_mod_cast (Nat.pow_log_le_self 2 (by omega : X ≠ 0)).trans
+          (Nat.le_mul_of_pos_left X two_pos))
+    rwa [Real.log_pow] at hh
+  have hpi0 : (0:ℝ) ≤ ((2 * X).primeCounting : ℝ) := Nat.cast_nonneg _
+  have hJ0 : (0:ℝ) ≤ Nat.log 2 X := Nat.cast_nonneg _
+  have hX0 : (0:ℝ) ≤ ((2 * X : ℕ) : ℝ) := Nat.cast_nonneg _
+  have p1 := mul_le_mul_of_nonneg_right a (mul_nonneg hlog.le hL.le)
+  have p2 := mul_le_mul_of_nonneg_right hK (mul_nonneg hpi0 (mul_nonneg hlog.le hL.le))
+  have p3 := mul_le_mul_of_nonneg_left c (mul_nonneg (mul_nonneg hη hJ0) hlog.le)
+  have p4 := mul_le_mul_of_nonneg_right d' (mul_nonneg hη (mul_nonneg hb.le hX0))
+  rw [div_mul_eq_mul_div, div_mul_eq_mul_div, le_div_iff₀ hlog]
+  apply le_of_mul_le_mul_right _ hL
+  set Lg := Real.log ((2 * X : ℕ) : ℝ) with hLg
+  have e2 : ((2 * X : ℕ) : ℝ) = 2 * (X : ℝ) := by push_cast; ring
+  rw [e2] at p3 p4
+  linarith only [p1, p2, p3, p4]
+
 def localError (d : ℕ) (K : Finset ℕ) (P : ℕ → Prop) (n : ℕ) : Prop :=
   (U n ∧ ¬ P n) ∨ (express K n ∧ P n) ∨ (P n ∧ ¬ P (n+d))
 
@@ -162,6 +286,18 @@ theorem adaptive (E : Energy) (ps : Supply) (d : ℕ) (hd : 0 < d) :
   rw [div_mul_eq_mul_div, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
   exact (hx K hK η hη hsize).trans (by exact_mod_cast charge hl hs K P)
 
+theorem adaptiveLinear (E : RowEnergy) (ps : Supply) (d : ℕ) (hd : 0 < d) :
+    ∃ c : ℝ, 0 < c ∧ ∀ᶠ X : ℕ in atTop,
+      ∀ K : Finset ℕ, K ⊆ Ico 1 (Nat.log 2 X) → ∀ η : ℝ, 0 ≤ η →
+        η * Nat.log 2 X ≤ K.card → ∀ P : ℕ → Prop,
+        c * η * X ≤ ((failures d X K P).card : ℝ) := by
+  obtain ⟨L,hl,b,hb,H⟩ := manyThinLinear E ps d hd
+  refine ⟨b/L,by positivity,?_⟩
+  filter_upwards [H,eventually_ge_atTop (2*(d*L))] with X hx hs
+  intro K hK η hη hsize P
+  rw [div_mul_eq_mul_div, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
+  exact (hx K hK η hη hsize).trans (by exact_mod_cast charge hl hs K P)
+
 def avoids (A : Set ℕ) (n : ℕ) := Odd n ∧ ¬ ∃ k ∈ A, ∃ p : ℕ, p.Prime ∧ n = 2^k+p
 
 noncomputable def changes (d X : ℕ) (A : Set ℕ) :=
@@ -173,6 +309,30 @@ theorem masked (E : Energy) (ps : Supply) (d : ℕ) (hd : 0 < d) :
         η * Nat.log 2 X ≤ ((Ico 1 (Nat.log 2 X)).filter (· ∈ A)).card →
         c * η^2 * X ≤ ((changes d X A).card : ℝ) := by
   obtain ⟨c,hc,H⟩ := adaptive E ps d hd
+  refine ⟨c,hc,?_⟩
+  filter_upwards [H] with X hx
+  intro A η hη hsize
+  apply (hx _ (filter_subset _ _) η hη hsize (avoids A)).trans
+  norm_cast
+  apply card_le_card
+  intro n hn
+  obtain ⟨hw,hb⟩ := mem_filter.mp hn
+  refine mem_filter.mpr ⟨hw,?_⟩
+  rcases hb with ⟨hu,hn⟩ | ⟨⟨k,hk,p,hp,eq⟩,ha⟩ | last
+  · exfalso
+    apply hn
+    refine ⟨hu.1,?_⟩
+    rintro ⟨k,_,p,hp,eq⟩
+    exact hu.2 ⟨k,p,hp,eq⟩
+  · exact (ha.2 ⟨k,(mem_filter.mp hk).2,p,hp,eq⟩).elim
+  · exact last
+
+theorem maskedLinear (E : RowEnergy) (ps : Supply) (d : ℕ) (hd : 0 < d) :
+    ∃ c : ℝ, 0 < c ∧ ∀ᶠ X : ℕ in atTop,
+      ∀ A : Set ℕ, ∀ η : ℝ, 0 ≤ η →
+        η * Nat.log 2 X ≤ ((Ico 1 (Nat.log 2 X)).filter (· ∈ A)).card →
+        c * η * X ≤ ((changes d X A).card : ℝ) := by
+  obtain ⟨c,hc,H⟩ := adaptiveLinear E ps d hd
   refine ⟨c,hc,?_⟩
   filter_upwards [H] with X hx
   intro A η hη hsize

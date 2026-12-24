@@ -14,6 +14,12 @@ def primeWindow (d r X : ℕ) : Finset ℕ :=
 def Energy : Prop := ∃ C : ℝ, 0 < C ∧ ∀ᶠ X : ℕ in atTop,
   (∑ n ∈ Ioc X (2*X), ((powers X n).card : ℝ)^2) ≤ C * X
 
+/-- Each fixed exponent carries at most a `1/log X` share of the second
+moment: the overlap row of `k` is bounded uniformly in `k`. -/
+def RowEnergy : Prop := ∃ C : ℝ, 0 < C ∧ ∀ᶠ X : ℕ in atTop, ∀ k < Nat.log 2 X,
+  (Nat.log 2 X : ℝ) * ∑ n ∈ (Ioc X (2*X)).filter (fun n => k ∈ powers X n),
+    ((powers X n).card : ℝ) ≤ C * X
+
 def Supply : Prop := ∀ d r : ℕ, 0 < d → r.Coprime d →
   ∃ c : ℝ, 0 < c ∧ ∀ᶠ X : ℕ in atTop,
     c * X ≤ (Nat.log 2 X : ℝ) * (primeWindow d r X).card
