@@ -101,7 +101,7 @@ theorem oddPartTwentyOne {G I : Type} [AddCommGroup G] [Fintype G] [Fintype I]
       have s21 : s = 21 := by omega
       have c := F 3 g 21 0 (by rw [s21]; norm_num)
       have c' : ((3^21 : ℕ) : ZMod (n*n+n+1)) = ((1 : ℕ) : ZMod (n*n+n+1)) := by
-        push_cast; exact c
+        rw [Nat.cast_pow,Nat.cast_one]; exact c
       have m := (ZMod.natCast_eq_natCast_iff _ _ _).mp c'
       rw [form] at m
       exact absurd m (by decide)
@@ -145,7 +145,7 @@ theorem oddPartTwentyOne {G I : Type} [AddCommGroup G] [Fintype G] [Fintype I]
       · rw [a,pow_zero] at eq; omega
       · rw [a,pow_one] at eq; exact hp (eq ▸ pr)
       · exact noPower j a hj eq
-    push_neg at small
+    rw [not_le] at small
     obtain ⟨m,hm⟩ := dv
     have m1 : m ≠ 1 := by
       rintro rfl; rw [mul_one] at hm; exact hp (hm ▸ pr)
@@ -187,4 +187,31 @@ theorem oddPartTwentyOne {G I : Type} [AddCommGroup G] [Fintype G] [Fintype I]
 #print axioms tripleFactor
 #print axioms cubeTwentyOne
 #print axioms oddPartTwentyOne
+
+/-- The two smallest members of the residual family whose group order is
+prime, n = 671 = 11·61 and n = 1343 = 17·79, fail the common exponent:
+the multiplier q = 11, respectively 17, has q^21 ≢ 1 modulo n²+n+1. -/
+theorem residualFirst {G I : Type} [AddCommGroup G] [Fintype G] [Fintype I]
+    {d : I → G} {n : ℕ} (P : Perfect d) (size : Fintype.card I = n+1)
+    (order : Fintype.card G = n*n+n+1) (prime : (n*n+n+1).Prime)
+    (hn : n = 671 ∨ n = 1343) : False := by
+  have : Fact (n*n+n+1).Prime := ⟨prime⟩
+  obtain ⟨s,hs,sd,F⟩ := commonExponent (v := n*n+n+1) P size order rfl
+    (by rcases hn with h|h <;> omega)
+  have test (q e : ℕ) (dq : q ∣ n) (cover : s ∣ 21*2^e)
+      (bad : ¬ q^21 ≡ 1 [MOD n*n+n+1]) : False := by
+    have g : Generated n q := by simpa using Generated.power dq 1
+    have c := F q g 21 e cover
+    have c' : ((q^21 : ℕ) : ZMod (n*n+n+1)) = ((1 : ℕ) : ZMod (n*n+n+1)) := by
+      rw [Nat.cast_pow,Nat.cast_one]; exact c
+    exact bad ((ZMod.natCast_eq_natCast_iff _ _ _).mp c')
+  rcases hn with h|h
+  · have s672 : s = 672 := by omega
+    exact test 11 5 (by rw [h]; norm_num) (by rw [s672]; norm_num)
+      (by rw [h]; decide)
+  · have s1344 : s = 1344 := by omega
+    exact test 17 6 (by rw [h]; norm_num) (by rw [s1344]; norm_num)
+      (by rw [h]; decide)
+
+#print axioms residualFirst
 end Bridge
