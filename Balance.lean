@@ -60,11 +60,9 @@ theorem scales {K m B : ℤ} (hk : 1 ≤ K) (hm : 8 ≤ m)
   have u := Int.emod_add_mul_ediv B m
   have v := Int.emod_lt_of_pos B mp
   have z := Int.emod_nonneg B mp.ne'
-  have hi := mul_le_mul_of_nonneg_right hm (show 0 ≤ B/m by omega)
-  have hh := mul_le_mul_of_nonneg_left (show 1 ≤ B/m by omega) mp.le
-  constructor
-  · omega
-  refine ⟨by omega,by omega,?_,low,?_,by omega⟩ <;> linarith
+  have hi := mul_le_mul_of_nonneg_right hm (show 0 ≤ B/m by linarith)
+  have hh := mul_le_mul_of_nonneg_left (show 1 ≤ B/m by linarith) mp.le
+  refine ⟨?_,?_,?_,?_,low,?_,?_⟩ <;> linarith
 
 theorem absorb {K m B T H E : ℤ} (hk : 1 ≤ K) (hm : 8 ≤ m) (root : K ≤ m^3)
     (big : 4096*K^3*m^2 ≤ B) (bp : 0 < B) (tp : 0 < T)

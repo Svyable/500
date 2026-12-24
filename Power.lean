@@ -59,9 +59,7 @@ theorem slice_uniform (k : ℕ) (hk : 2 ≤ k) (m : ℤ) (hm : 8 ≤ m)
     omega
   let A : ℤ := tri k+rootCeil r-1
   have hcap : Cap w (k*B+A) := by
-    unfold A
-    convert cap using 1
-    ring
+    simpa [A,sub_eq_add_neg,add_assoc] using cap
   exact Slice.short (by omega) hm root big (by unfold A; omega) (by unfold A; omega)
     w hw (by rw [hwN]; omega) hcap long
 
