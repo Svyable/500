@@ -1,0 +1,76 @@
+name: SpringSense 751 donor audit
+on:
+  push:
+    branches:
+      - claude/springsense-751-audit
+    paths:
+      - research/springsense-751-audit/**
+      - .github/workflows/springsense-751-audit.yml
+  pull_request:
+    paths:
+      - research/springsense-751-audit/**
+      - .github/workflows/springsense-751-audit.yml
+permissions:
+  contents: read
+env:
+  DONOR_REPO: https://github.com/SpringSense-Innovation-Institute/ai-for-math-lean.git
+  DONOR_SHA: ae3ead960a494cf81b28541c477e50997cb03999
+jobs:
+  replay:
+    name: Replay donor at fixed commit and audit axioms
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Exact head
+        run: git rev-parse HEAD
+      - name: Clone donor at fixed commit
+        run: |
+          set -euo pipefail
+          git clone --quiet "$DONOR_REPO" "$RUNNER_TEMP/donor"
+          cd "$RUNNER_TEMP/donor"
+          git checkout --quiet "$DONOR_SHA"
+          test "$(git rev-parse HEAD)" = "$DONOR_SHA"
+          git log -1 --format='%H %an %ad'
+          cat erdos-problems/erdos751/lean-toolchain
+      - name: Static scan of donor sources
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/donor/erdos-problems/erdos751"
+          if grep -rnE '\b(sorry|admit|native_decide|implemented_by|extern|unsafe|opaque|axiom|ofReduceBool|decide := true)\b' --include=*.lean .; then
+            echo "risky token found"; exit 1
+          fi
+          grep -rn 'set_option' --include=*.lean . || true
+      - name: Build donor and run audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          cd "$RUNNER_TEMP/donor/erdos-problems/erdos751"
+          cp "$GITHUB_WORKSPACE/research/springsense-751-audit/Audit.lean" Audit.lean
+          lake exe cache get
+          lake build Erdos751 2>&1 | tee build.log
+          if grep -n "declaration uses 'sorry'" build.log; then exit 1; fi
+          lake env lean -DwarningAsError=true Audit.lean 2>&1 | tee audit.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          log = Path("audit.log").read_text()
+          names = re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)
+          free = re.findall(r"'([^']+)' does not depend on any axioms", log)
+          print("declarations audited:", len(names) + len(free))
+          assert len(names) + len(free) == 9, "expected 9 #print axioms lines"
+          for n, ax in names:
+              s = {a.strip() for a in ax.split(",")}
+              print(n, sorted(s))
+              assert s <= {"propext", "Classical.choice", "Quot.sound"}, (n, s)
+          print("all axioms standard")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: springsense-751-audit-logs
+          path: |
+            ${{ runner.temp }}/donor/erdos-problems/erdos751/build.log
+            ${{ runner.temp }}/donor/erdos-problems/erdos751/audit.log
