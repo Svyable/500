@@ -523,3 +523,114 @@ end Svyable.SquareShear
 #print axioms Svyable.SquareShear.actual_rank_gap
 #print axioms Svyable.SquareShear.actual_prime_layer_card
 #print axioms Svyable.SquareShear.actual_nonfirst_prime_tariff
+
+
+namespace Svyable.SquareShear
+
+/-- In a single shear layer, distinct retained positions have strictly
+ordered ranks. This proves the injectivity needed for the finite ledger. -/
+theorem actualRank_strict {m u v : ℕ} {U : Finset ℕ} (hu : u ∈ U)
+    (huv : u < v) (hl : actualLayer m u = actualLayer m v) :
+    actualRank m U u < actualRank m U v := by
+  classical
+  unfold actualRank
+  apply Finset.card_lt_card
+  apply Finset.ssubset_iff_subset_ne.mpr
+  constructor
+  · intro x hx
+    have h := Finset.mem_filter.mp hx
+    exact Finset.mem_filter.mpr ⟨h.1,h.2.1.trans hl,h.2.2.trans huv⟩
+  · intro he
+    have hv : u ∈ U.filter (fun x => actualLayer m x = actualLayer m v ∧ x < v) :=
+      Finset.mem_filter.mpr ⟨hu,hl,huv⟩
+    rw [←he] at hv
+    exact (lt_irrefl u) (Finset.mem_filter.mp hv).2.2
+
+def actualNonfirst (m : ℕ) (U : Finset ℕ) : Finset ℕ :=
+  U.filter (fun u => 0 < actualRank m U u ∧ 0 < actualLayer m u)
+
+/-- Full unordered finite-family form of the nonfirst positive-layer bound.
+All indexing is computed from the finite set, not supplied as a premise. -/
+theorem actual_nonfirst_sum_le (m R H : ℕ) (hm : 0 < m)
+    (hR : 0 < R) (hH : 0 < H)
+    (hpop : ((Finset.range (m+1)).filter Nat.Prime).card ≤ H)
+    (U : Finset ℕ) (hU : ∀ u ∈ U, u < m)
+    (hp : ∀ u ∈ U, (m-u).Prime) :
+    ∑ u ∈ actualNonfirst m U, 1/(actualOffset m u:ℝ) ≤
+      (R:ℝ)*((2*Real.sqrt (H:ℝ)+(H:ℝ)/Real.sqrt (H:ℝ))/(2*Real.sqrt (m:ℝ))) +
+      1/(2*(R:ℝ)) := by
+  classical
+  let V := actualNonfirst m U
+  let K := U.card
+  let S := fun i : ℕ => V.filter (fun u => actualRank m U u = i+1)
+  let key := fun u : ℕ => actualLayer m u-1
+  let T := fun i : ℕ => (S i).image key
+  let a := fun i j : ℕ => if h : ∃ u ∈ S i, key u=j then Classical.choose h else 0
+  have hV (u : ℕ) (hu : u ∈ V) :
+      u ∈ U ∧ 0 < actualRank m U u ∧ 0 < actualLayer m u :=
+    Finset.mem_filter.mp hu
+  have hainj (i : ℕ) : Set.InjOn key (S i) := by
+    intro u hu v hv he
+    have hu' := Finset.mem_filter.mp hu
+    have hv' := Finset.mem_filter.mp hv
+    have h1 := hV _ hu'.1
+    have h2 := hV _ hv'.1
+    have hl : actualLayer m u=actualLayer m v := by dsimp [key] at he; omega
+    rcases lt_trichotomy u v with hlt|hEq|hgt
+    · have h := actualRank_strict h1.1 hlt hl
+      omega
+    · exact hEq
+    · have h := actualRank_strict h2.1 hgt hl.symm
+      omega
+  have ha (i j : ℕ) (hj : j ∈ T i) : a i j ∈ S i ∧ key (a i j)=j := by
+    have he : ∃ u ∈ S i, key u=j := Finset.mem_image.mp hj
+    dsimp [a]
+    rw [dif_pos he]
+    exact Classical.choose_spec he
+  have hrows (i : ℕ) :
+      (∑ j ∈ T i, 1/(actualOffset m (a i j):ℝ)) =
+        ∑ u ∈ S i, 1/(actualOffset m u:ℝ) := by
+    change (∑ j ∈ (S i).image key, 1/(actualOffset m (a i j):ℝ)) = _
+    rw [Finset.sum_image (hainj i)]
+    apply Finset.sum_congr rfl
+    intro u hu
+    have hj : key u ∈ T i := Finset.mem_image.mpr ⟨u,hu,rfl⟩
+    have h := ha i (key u) hj
+    rw [hainj i h.1 hu h.2]
+  have hindex : (∑ i ∈ range K, ∑ u ∈ S i, 1/(actualOffset m u:ℝ)) =
+      ∑ u ∈ V, 1/(actualOffset m u:ℝ) := by
+    dsimp [S]
+    simp_rw [Finset.sum_filter]
+    rw [Finset.sum_comm]
+    apply Finset.sum_congr rfl
+    intro u hu
+    have hpos := (hV u hu).2.1
+    have hle : actualRank m U u ≤ K := Finset.card_le_card (Finset.filter_subset _ _)
+    rw [Finset.sum_eq_single (actualRank m U u-1)]
+    · rw [if_pos (by omega)]
+    · intro b _ hb
+      rw [if_neg (by omega)]
+    · intro h
+      exact (h (Finset.mem_range.mpr (by omega))).elim
+  have hsum :
+      (∑ i ∈ range K, ∑ j ∈ T i, 1/(actualOffset m (a i j):ℝ)) =
+      ∑ u ∈ V, 1/(actualOffset m u:ℝ) := by
+    simp_rw [hrows]
+    exact hindex
+  rw [←hsum]
+  apply actual_nonfirst_prime_tariff m K R H hm hR hH hpop U hU T a
+  · intro i _ j hj
+    exact (hV _ (Finset.mem_filter.mp (ha i j hj).1).1).1
+  · intro i _ j hj
+    exact hp _ (hV _ (Finset.mem_filter.mp (ha i j hj).1).1).1
+  · intro i _ j hj
+    have h := (ha i j hj).2
+    have hpos := (hV _ (Finset.mem_filter.mp (ha i j hj).1).1).2.2
+    dsimp [key] at h
+    omega
+  · intro i _ j hj
+    exact (Finset.mem_filter.mp (ha i j hj).1).2
+
+end Svyable.SquareShear
+#print axioms Svyable.SquareShear.actualRank_strict
+#print axioms Svyable.SquareShear.actual_nonfirst_sum_le
