@@ -51,6 +51,7 @@ fails already at `A = {1,2,3}`.
 import WhiteTransferStep
 import GreenLemma16
 import WhiteMu2Decic
+import Mathlib.Algebra.Order.Chebyshev
 
 open Finset Filter Asymptotics
 open scoped Topology
@@ -101,16 +102,20 @@ theorem Qnat_eq_card (A : Finset ℕ) (u : ℕ) :
     (fun z => ((z.2.1.toNat, z.1.1), (z.2.2.1.toNat, z.1.2.1),
       (z.2.2.2.1.toNat, z.1.2.2.1), (z.2.2.2.2.toNat, z.1.2.2.2))) ?_ ?_ ?_ ?_
   · intro x hx
+    rw [Finset.mem_coe, Finset.mem_filter] at hx
+    rw [Finset.mem_coe, Finset.mem_filter]
     obtain ⟨⟨a, i⟩, ⟨b, i'⟩, ⟨c, j⟩, ⟨d, j'⟩⟩ := x
-    simp only [mem_coe, mem_filter, mem_product, cells, shifts, castSet, mem_image,
-      mem_range, pos, shiftOf] at hx ⊢
+    simp only [Finset.mem_product, cells, shifts, castSet, Finset.mem_image,
+      Finset.mem_range, pos, shiftOf] at hx ⊢
     obtain ⟨⟨⟨ha, hi⟩, ⟨hb, hi'⟩, ⟨hc, hj⟩, ⟨hd, hj'⟩⟩, heq⟩ := hx
     refine ⟨⟨⟨hi, hi', hj, hj'⟩, ⟨a, ha, rfl⟩, ⟨b, hb, rfl⟩, ⟨c, hc, rfl⟩, ⟨d, hd, rfl⟩⟩, ?_⟩
     omega
   · intro z hz
+    rw [Finset.mem_coe, Finset.mem_filter] at hz
+    rw [Finset.mem_coe, Finset.mem_filter]
     obtain ⟨⟨i, i', j, j'⟩, ⟨w1, w2, w3, w4⟩⟩ := z
-    simp only [mem_coe, mem_filter, mem_product, cells, shifts, castSet, mem_image,
-      mem_range, pos, shiftOf] at hz ⊢
+    simp only [Finset.mem_product, cells, shifts, castSet, Finset.mem_image,
+      Finset.mem_range, pos, shiftOf] at hz ⊢
     obtain ⟨⟨⟨hi, hi', hj, hj'⟩, ⟨a, ha, rfl⟩, ⟨b, hb, rfl⟩, ⟨c, hc, rfl⟩, ⟨d, hd, rfl⟩⟩,
       heq⟩ := hz
     simp only [Int.toNat_natCast]
@@ -120,8 +125,9 @@ theorem Qnat_eq_card (A : Finset ℕ) (u : ℕ) :
     obtain ⟨⟨a, i⟩, ⟨b, i'⟩, ⟨c, j⟩, ⟨d, j'⟩⟩ := x
     simp
   · intro z hz
+    rw [Finset.mem_coe, Finset.mem_filter] at hz
     obtain ⟨⟨i, i', j, j'⟩, ⟨w1, w2, w3, w4⟩⟩ := z
-    simp only [mem_coe, mem_filter, mem_product, castSet, mem_image] at hz
+    simp only [Finset.mem_product, castSet, Finset.mem_image] at hz
     obtain ⟨⟨-, ⟨a, -, rfl⟩, ⟨b, -, rfl⟩, ⟨c, -, rfl⟩, ⟨d, -, rfl⟩⟩, -⟩ := hz
     simp
 
@@ -154,10 +160,15 @@ theorem fibre_card_le (u : ℕ) (x : ℤ) :
     rw [← this]
     refine card_le_card_of_injOn (fun t => (t.1, t.2.1, t.2.2.1)) ?_ ?_
     · intro t ht
-      simp only [mem_coe, mem_filter, shifts, mem_product] at ht ⊢
+      rw [Finset.mem_coe, Finset.mem_filter] at ht
+      rw [Finset.mem_coe]
+      simp only [shifts, Finset.mem_product] at ht ⊢
       exact ⟨ht.1.1, ht.1.2.1, ht.1.2.2.1⟩
     · intro t ht t' ht' heq
-      simp only [mem_coe, mem_filter, shiftOf] at ht ht'
+      rw [Finset.mem_coe, Finset.mem_filter] at ht ht'
+      obtain ⟨_, ht⟩ := ht
+      obtain ⟨_, ht'⟩ := ht'
+      simp only [shiftOf] at ht ht'
       simp only [Prod.mk.injEq] at heq
       obtain ⟨e1, e2, e3⟩ := heq
       obtain ⟨t1, t2, t3, t4⟩ := t
@@ -200,12 +211,12 @@ theorem Qnat_le {A : Finset ℕ} (hB : IsBr 3 A) (u : ℕ) :
 /-! ## Sidon window bound -/
 
 theorem window_card {A : Finset ℕ} (hB : IsBr 3 A) (u : ℕ) (a : ℕ) (ha : a ∈ A) :
-    let k := #{c ∈ A | |(a : ℤ) - c| ≤ 2 * u}
+    let k := #{c ∈ A | |(a : ℤ) - ((c : ℕ) : ℤ)| ≤ 2 * u}
     k * k - k ≤ 8 * u := by
   classical
   intro k
   have hB2 : IsBr 2 A := isBr_of_succ ⟨a, ha⟩ hB
-  set B := A.filter (fun c => |(a : ℤ) - c| ≤ 2 * u) with hBdef
+  set B := A.filter (fun c => |(a : ℤ) - ((c : ℕ) : ℤ)| ≤ 2 * u) with hBdef
   have hoff : B.offDiag.card = k * k - k := Finset.offDiag_card B
   have hT : #((Icc (-(4 * u : ℤ)) (4 * u)).erase 0) = 8 * u := by
     rw [Finset.card_erase_of_mem (by simp), Int.card_Icc]
@@ -213,16 +224,18 @@ theorem window_card {A : Finset ℕ} (hB : IsBr 3 A) (u : ℕ) (a : ℕ) (ha : a
   rw [← hoff, ← hT]
   refine card_le_card_of_injOn (fun q => (q.1 : ℤ) - q.2) ?_ ?_
   · intro q hq
-    simp only [mem_coe, mem_offDiag, hBdef, mem_filter] at hq
+    rw [Finset.mem_coe, Finset.mem_offDiag, hBdef, Finset.mem_filter,
+      Finset.mem_filter] at hq
     obtain ⟨⟨_, h1⟩, ⟨_, h2⟩, hne⟩ := hq
-    simp only [mem_coe, mem_erase, mem_Icc]
+    rw [Finset.mem_coe, Finset.mem_erase, Finset.mem_Icc]
     rw [abs_le] at h1 h2
     refine ⟨?_, ?_, ?_⟩
     · intro h; apply hne; omega
     · omega
     · omega
   · intro q hq r hr heq
-    simp only [mem_coe, mem_offDiag, hBdef, mem_filter] at hq hr
+    rw [Finset.mem_coe, Finset.mem_offDiag, hBdef, Finset.mem_filter,
+      Finset.mem_filter] at hq hr
     simp only at heq
     have hx : (q.1 : ℤ) - q.2 ≠ 0 := by
       intro h; apply hq.2.2; omega
@@ -231,9 +244,9 @@ theorem window_card {A : Finset ℕ} (hB : IsBr 3 A) (u : ℕ) (a : ℕ) (ha : a
     exact h1 q (by simp [hq.1.1, hq.2.1.1]) r (by simp [hr.1.1, hr.2.1.1, heq])
 
 theorem window_sq {A : Finset ℕ} (hB : IsBr 3 A) {u : ℕ} (hu : 1 ≤ u) (a : ℕ) (ha : a ∈ A) :
-    #{c ∈ A | |(a : ℤ) - c| ≤ 2 * u} ^ 2 ≤ 16 * u := by
+    #{c ∈ A | |(a : ℤ) - ((c : ℕ) : ℤ)| ≤ 2 * u} ^ 2 ≤ 16 * u := by
   have h := window_card hB u a ha
-  set k := #{c ∈ A | |(a : ℤ) - c| ≤ 2 * u}
+  set k := #{c ∈ A | |(a : ℤ) - ((c : ℕ) : ℤ)| ≤ 2 * u}
   have hk : k ≤ k * k := Nat.le_mul_self k
   have h' : k * k - k + k = k * k := Nat.sub_add_cancel hk
   rcases Nat.lt_or_ge k 2 with hk2 | hk2
@@ -241,7 +254,7 @@ theorem window_sq {A : Finset ℕ} (hB : IsBr 3 A) {u : ℕ} (hu : 1 ≤ u) (a :
   · nlinarith
 
 theorem nearPairs_eq_sum (A : Finset ℕ) (u : ℕ) :
-    nearPairs A u = ∑ a ∈ A, #{c ∈ A | |(a : ℤ) - c| ≤ 2 * u} := by
+    nearPairs A u = ∑ a ∈ A, #{c ∈ A | |(a : ℤ) - ((c : ℕ) : ℤ)| ≤ 2 * u} := by
   classical
   rw [nearPairs, Finset.card_filter, Finset.sum_product]
   refine Finset.sum_congr rfl fun a _ => ?_
@@ -250,8 +263,8 @@ theorem nearPairs_eq_sum (A : Finset ℕ) (u : ℕ) :
 theorem nearPairs_sq {A : Finset ℕ} (hB : IsBr 3 A) {u : ℕ} (hu : 1 ≤ u) :
     nearPairs A u ^ 2 ≤ 16 * A.card ^ 2 * u := by
   rw [nearPairs_eq_sum]
-  calc (∑ a ∈ A, #{c ∈ A | |(a : ℤ) - c| ≤ 2 * u}) ^ 2
-      ≤ #A * ∑ a ∈ A, #{c ∈ A | |(a : ℤ) - c| ≤ 2 * u} ^ 2 := sq_sum_le_card_mul_sum_sq
+  calc (∑ a ∈ A, #{c ∈ A | |(a : ℤ) - ((c : ℕ) : ℤ)| ≤ 2 * u}) ^ 2
+      ≤ #A * ∑ a ∈ A, #{c ∈ A | |(a : ℤ) - ((c : ℕ) : ℤ)| ≤ 2 * u} ^ 2 := sq_sum_le_card_mul_sum_sq
     _ ≤ #A * ∑ _a ∈ A, 16 * u := by
         gcongr with a ha; exact window_sq hB hu a ha
     _ = 16 * A.card ^ 2 * u := by rw [Finset.sum_const, smul_eq_mul]; ring
@@ -327,7 +340,7 @@ theorem eventually_cube {c : ℝ} (hE : ∀ f, Admissible f → c ≤ energy f)
   have hu_le : (u : ℝ) ≤ θ * N + 1 := by
     rw [hu_def]; push_cast; linarith [Nat.floor_le hθN]
   have hT := transfer_bound hE hA hB hu hm
-  set m : ℝ := A.card
+  set m : ℝ := (A.card : ℝ)
   set D : ℝ := nearPairs A u
   have hm0 : 0 ≤ m := Nat.cast_nonneg _
   have hcube : m ^ 3 ≤ 18 * N := by
@@ -426,7 +439,6 @@ theorem greenWhiteInput_of_eventually {c : ℝ} (hc : 0 < c)
               Real.rpow_le_rpow_of_exponent_le (by linarith) (by norm_num)
           _ = 1 + δ := Real.rpow_one _
       have hratio : F / (N : ℝ) ^ ((1 : ℝ) / 3) - K ≤ K * δ := by
-        rw [div_le_iff₀ hr] at *
         have : F ≤ K * (1 + δ) * (N : ℝ) ^ ((1 : ℝ) / 3) := by
           calc F ≤ K * ((1 + δ) ^ ((1 : ℝ) / 3) * (N : ℝ) ^ ((1 : ℝ) / 3)) := hFle
             _ ≤ K * ((1 + δ) * (N : ℝ) ^ ((1 : ℝ) / 3)) := by gcongr
