@@ -17,9 +17,10 @@ classification:
   msc2020: ["05B40", "94B65"]
 sources:
   - title: "Profile compression and independent realization for four-color perfect hashing"
-    type: "original-proof"
-    relationship: "other"
-    note: "Developed in the Svyable project. No claim of historical priority."
+    type: "other"
+    id: "https://github.com/Svyable/500/tree/45030f4176ed641a2960620367a2c5c0818231de"
+    relationship: "formalizes"
+    note: "Earlier public Svyable proof snapshot. This submission repackages that substantive development; no claim of historical priority."
   - title: "Distributing hash families with few rows"
     type: "paper"
     id: "https://arxiv.org/abs/2101.02343"
@@ -61,7 +62,6 @@ fidelity:
     Fin n. No assumption excludes repeated cells.
 review:
   status: "self-assessed"
-  reviewers: ["none"]
   notes: "Machine replay and project checks only. No independent human review claimed."
 alignment:
   namespace: "Trifference.ThreeBlock"
