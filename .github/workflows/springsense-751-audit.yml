@@ -74,3 +74,60 @@ jobs:
           path: |
             ${{ runner.temp }}/donor/erdos-problems/erdos751/build.log
             ${{ runner.temp }}/donor/erdos-problems/erdos751/audit.log
+
+  registered:
+    name: Replay the registered 751 proof (PALOMAR-2026-12-13-000005) and audit axioms
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      REG_REPO: https://github.com/ChironTheCentaur/formal-conjectures-proofs.git
+      REG_SHA: f3043aeea679b12dae5f447c0b11adab07bbde77
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clone registered proof at fixed commit
+        run: |
+          set -euo pipefail
+          git clone --quiet --filter=blob:none "$REG_REPO" "$RUNNER_TEMP/reg"
+          cd "$RUNNER_TEMP/reg"
+          git checkout --quiet "$REG_SHA"
+          test "$(git rev-parse HEAD)" = "$REG_SHA"
+          git log -1 --format='%H %an %ad'
+          cat lean-toolchain
+          head -3 LICENSE
+          f=FormalConjecturesProofs/Erdos751BondyVinceFC.lean
+          g=FormalConjecturesProofs/BondyLongestCyclesFC.lean
+          if grep -nE '\b(sorry|admit|native_decide|implemented_by|extern|unsafe|opaque|axiom|ofReduceBool)\b' "$f" "$g"; then
+            echo "risky token found"; exit 1
+          fi
+          grep -n 'springsense\|SpringSense' "$f" "$g" || echo "no SpringSense reference"
+      - name: Build and audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          cd "$RUNNER_TEMP/reg"
+          cp "$GITHUB_WORKSPACE/research/springsense-751-audit/RegisteredAudit.lean" RegisteredAudit.lean
+          lake exe cache get
+          lake build FormalConjecturesProofs.Erdos751BondyVinceFC 2>&1 | tee build.log
+          if grep -n "declaration uses 'sorry'" build.log; then exit 1; fi
+          lake env lean RegisteredAudit.lean 2>&1 | tee audit.log
+          python3 - <<'PY2'
+          import re
+          from pathlib import Path
+          log = Path("audit.log").read_text()
+          names = re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)
+          assert len(names) == 3, log
+          for n, ax in names:
+              s = {a.strip() for a in ax.split(",")}
+              print(n, sorted(s))
+              assert s <= {"propext", "Classical.choice", "Quot.sound"}, (n, s)
+          print("all axioms standard")
+          PY2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: registered-751-audit-logs
+          path: |
+            ${{ runner.temp }}/reg/build.log
+            ${{ runner.temp }}/reg/audit.log
