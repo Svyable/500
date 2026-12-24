@@ -22,7 +22,7 @@ private theorem move (X Y : Finset α) (h : X.card = Y.card) :
 
 abbrev layer (α : Type*) [Fintype α] (k : ℕ) := (univ : Finset α).powersetCard k
 
-private theorem average (w : Finset α → ℕ) {k : ℕ} {X : Finset α} (hx : X.card = k) :
+theorem average (w : Finset α → ℕ) {k : ℕ} {X : Finset α} (hx : X.card = k) :
     (Fintype.card α).choose k * (∑ σ : Equiv.Perm α, w (X.map σ.toEmbedding)) =
     Fintype.card (Equiv.Perm α) * ∑ Y ∈ layer α k, w Y := by
   have same : ∀ Y ∈ layer α k, (∑ σ : Equiv.Perm α, w (Y.map σ.toEmbedding)) =
