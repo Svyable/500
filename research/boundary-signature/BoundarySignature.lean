@@ -23,7 +23,7 @@ theorem sameSignature_iff_exists_perm [Finite V] (f g : V → C) :
   classical
   constructor
   · intro h
-    haveI : Finite (Set.range f) :=
+    have : Finite (Set.range f) :=
       Finite.of_surjective _ (Set.codRestrict_range_surjective f)
     let rep (x : Set.range f) : V := Classical.choose x.property
     have hrep (x : Set.range f) : f (rep x) = x.val :=
