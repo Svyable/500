@@ -104,3 +104,5 @@ In the standalone Palomar tree run `bash verify.sh` with the pinned
 Lean toolchain. Only the independent statement file Challenge.lean
 uses deliberate theorem holes for Comparator. The solution imports
 the full proofs. The optional Python evaluator is independent of Lake.
+
+This unique Comparator filename establishes a separate Palomar registration identity; all Lean source blobs are unchanged. The immutable snapshot must not be merged into main.
