@@ -59,13 +59,3 @@ jobs:
           done
       - name: Compare independent statements and reject false mutation
         run: bash verify-comparator.sh
-  palomar-mechanical-preflight:
-    uses: PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml@063828e4d5a13cb3a5f7a5f853b3c320e2d980dc
-    with:
-      repository: ${{ github.repository }}
-      commit: ${{ github.event.pull_request.head.sha || github.sha }}
-      pipeline_commit: 063828e4d5a13cb3a5f7a5f853b3c320e2d980dc
-      request_id: erdos16l2026
-      mode: full
-      execution_profile: palomar-standard-v1
-      options: '{"project_path":"research/erdos16-licensed","comparator_config_path":"research/erdos16-licensed/comparator.json","formalization_metadata_path":"research/erdos16-licensed/formalization.yaml","authorization_relationship":"I am a responsible author or maintainer"}'

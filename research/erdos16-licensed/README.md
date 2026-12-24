@@ -43,8 +43,9 @@ wrappers was [54d0854 / run 51607213607](https://github.com/Svyable/500/actions/
 - Run `bash verify-comparator.sh` from this directory for an independent
   statement comparison, standard-axiom checks, and a mandatory negative
   control changing the dichotomy to the false negation. The official pinned
-  Palomar reusable workflow is additionally run as a mechanical preflight.
-  Neither CI path submits or registers the work.
+  Palomar reusable workflow runs on the separate root-only snapshot branch,
+  because the service validates module headers repository-wide. Neither path
+  submits or registers the work.
 
 This package is under Apache-2.0. The vendored `THIRD_PARTY.md` contains the
 original donor's own mathematical and library credits; it describes its donor

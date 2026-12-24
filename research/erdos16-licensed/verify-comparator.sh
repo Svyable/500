@@ -30,8 +30,7 @@ if lake comparator >comparator-negative.log 2>&1; then
 fi
 cat comparator-negative.log
 # The failure must concern the mutated theorem, not setup or infrastructure.
-grep -F 'ExponentThreshold.dichotomy' comparator-negative.log
-grep -Ei 'type|mismatch|definitional|not equal|different' comparator-negative.log
+grep -F "Challenge and solution theorem statement do not match: 'ExponentThreshold.dichotomy'" comparator-negative.log
 echo 'NEGATIVE CONTROL REJECTED'
 cp "$backup" Challenge.lean
 lake comparator | tee comparator-restored.log
