@@ -227,6 +227,9 @@ theorem targetsUpper :
   have p4 := mul_le_mul_of_nonneg_right d' (mul_nonneg hη (mul_nonneg hb.le hX0))
   rw [div_mul_eq_mul_div, div_mul_eq_mul_div, le_div_iff₀ hlog]
   apply le_of_mul_le_mul_right _ hL
+  set Lg := Real.log ((2 * X : ℕ) : ℝ) with hLg
+  have e2 : ((2 * X : ℕ) : ℝ) = 2 * (X : ℝ) := by push_cast; ring
+  rw [e2] at p3 p4
   linarith only [p1, p2, p3, p4]
 
 def localError (d : ℕ) (K : Finset ℕ) (P : ℕ → Prop) (n : ℕ) : Prop :=
