@@ -107,7 +107,7 @@ theorem sum_box_shift_le_one {h : ℝ} (hh : 0 < h) (x : ℝ) (M : ℕ) :
     ∑ n ∈ Finset.range M, box h (x - n * h) ≤ 1 := by
   simp_rw [box_apply]
   rw [Finset.sum_boole]
-  have hcard : (#{n ∈ Finset.range M | x - (n : ℝ) * h ∈ Ico (0 : ℝ) h}) ≤ 1 := by
+  have hcard : (#{n ∈ Finset.range M | x - ((n : ℕ) : ℝ) * h ∈ Ico (0 : ℝ) h}) ≤ 1 := by
     rw [Finset.card_le_one]
     intro n hn n' hn'
     simp only [Finset.mem_filter, Set.mem_Ico] at hn hn'
