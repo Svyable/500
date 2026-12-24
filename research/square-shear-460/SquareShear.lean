@@ -319,6 +319,7 @@ theorem invsq_shifted_tail_le (r k : ℕ) (hr : 0 < r) :
         1/((r:ℝ)+(k:ℝ))-1/((r:ℝ)+(k:ℝ)+1) := by
       field_simp [h1.ne',h2.ne']
       nlinarith
+    simp only [←add_assoc]
     linarith only [ih,hstep]
 
 /-- The height tariff controls all late ranks and the cardinal tariff
@@ -345,7 +346,8 @@ theorem rank_layer_sparse_collapse (m : ℝ) (hm : 0 < m) (K R H : ℕ)
         apply mul_le_mul
         · apply one_div_le_one_div_of_le (by positivity)
           nlinarith [show 0 ≤ (i:ℝ) by positivity]
-        · exact add_le_add_left (div_le_div_of_nonneg_right (by exact_mod_cast hcard i hi) hsh.le) _
+        · have hcast : ((T i).card:ℝ) ≤ (H:ℝ) := by exact_mod_cast hcard i hi
+          exact add_le_add_left (div_le_div_of_nonneg_right hcast hsh.le) _
         · positivity
         · positivity
       _ = C := by dsimp [C]; ring
@@ -360,7 +362,7 @@ theorem rank_layer_sparse_collapse (m : ℝ) (hm : 0 < m) (K R H : ℕ)
     rw [hK,sum_range_add]
     have hf : (∑ i ∈ range R, ∑ j ∈ T i, 1/d i j) ≤ (R:ℝ)*C := by
       calc
-        _ ≤ ∑ _i ∈ range R, C := sum_le_sum (fun i hi => hrow i (by omega))
+        _ ≤ ∑ _i ∈ range R, C := sum_le_sum (fun i hi => hrow i (by have := mem_range.mp hi; omega))
         _ = _ := by simp [sum_const,nsmul_eq_mul]
     have ht : (∑ i ∈ range L, ∑ j ∈ T (R+i), 1/d (R+i) j) ≤ 1/(2*(R:ℝ)) := by
       calc
