@@ -151,8 +151,6 @@ theorem manyThinLinear (E : RowEnergy) (ps : Supply) (d : ℕ) (hd : 0 < d) :
           intro l _
           rw [← card_filter]
           congr 1
-          ext n
-          simp only [mem_inter, mem_filter]
         _ ≤ ∑ n ∈ (targets d L X K).filter (fun n => k ∈ powers X n), (powers X n).card :=
           sum_le_sum fun n _ => card_le_card fun l hl =>
             (mem_filter.mp (mem_filter.mp hl).2).2
@@ -227,8 +225,6 @@ theorem targetsUpper :
   have p2 := mul_le_mul_of_nonneg_right hK (mul_nonneg hpi0 (mul_nonneg hlog.le hL.le))
   have p3 := mul_le_mul_of_nonneg_left c (mul_nonneg (mul_nonneg hη hJ0) hlog.le)
   have p4 := mul_le_mul_of_nonneg_right d' (mul_nonneg hη (mul_nonneg hb.le hX0))
-  have e2 : ((2 * X : ℕ) : ℝ) = 2 * X := by norm_num
-  rw [e2] at p3 p4
   rw [div_mul_eq_mul_div, div_mul_eq_mul_div, le_div_iff₀ hlog]
   apply le_of_mul_le_mul_right _ hL
   linarith only [p1, p2, p3, p4]
