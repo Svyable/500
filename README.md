@@ -4,7 +4,7 @@ Fix a finite number of vertices. Choose the integer tiles once, one per vertex, 
 
 For instance, keep the same three tiles. One period permits every pair and forbids the triple. Another permits only singletons. A third permits precisely the nonempty subsets of {1,2} and {2,3}. Choosing all proper subsets on arbitrarily many vertices gives unbounded minimal obstructions.
 
-[Solution.lean](Solution.lean) proves this as Fixed.six_selector. Fixed.period_selector works for every size N > 1 that is not a prime power. The earlier theorem Fixed.universality chose tiles after receiving the rule. This strengthens the least-period variant of the Atlas 404/426 work. It does not settle the general integer tiling conjectures. No priority claim.
+[Solution.lean](Solution.lean) proves this as Fixed.six_selector. Fixed.period_selector works for every size N > 1 that is not a prime power. The earlier theorem Fixed.universality chose tiles after receiving the rule. This strengthens the least-period variant of the Atlas 404/426 work. `Fixed.period_selector_translates` now also certifies distinctness up to translation, as already proved in [PR #384](https://github.com/Svyable/500/pull/384). It does not settle the general integer tiling conjectures. No priority claim.
 
 ## Proof
 
@@ -27,10 +27,10 @@ The search covered arXiv and general web results for common tiling complements, 
 * [Kolountzakis and Matolcsi](https://arxiv.org/abs/math/0406127) ask about a common Fourier spectrum for tiling complements. Our predicate named Spectrum records existence of a common complement at a given least period. It has no Fourier condition.
 * The closest construction located is the [earlier fixed-size proof](https://github.com/Svyable/500/blob/56b12e578647aabd9c1009f68633f4960a549388/novel/404-universality/Solution.lean). It already supplies the difficult tiling obstruction. The additional argument combines all encodings by congruences and projects a single coordinate system to each divisor. Listing all rules and taking a common multiple are elementary once that simultaneous construction works.
 
-No external match for these quantifiers was located in this search. The contribution may be a short consequence of other constructions. Priority and external review remain open.
+On Dec 24 we compared [Hu–Li–Wang–Wang–Wu–Zhu, arXiv:2609.14026v2](https://arxiv.org/abs/2609.14026v2): Theorem 1.1 settles T2, and Corollary 1.4 bounds the least attainable period of a single tile by twice its diameter. Neither asserts the fixed-family, every-downward-rule common-least-period selector stated here. This is a distinction of mathematical scope, not a priority claim. No external match for these quantifiers was located in this search. The contribution may be a short consequence of other constructions. Priority and external review remain open.
 
 ## Reproduce
 
-Use Linux with bubblewrap and the pinned Lean toolchain. Run `bash verify.sh` from the standalone package. It audits the proof, replays the kernel and compares both statements with NanoDa and con-ron enabled. Only the two statement slots in Challenge contain deliberate placeholders. Solution imports Init alone.
+Use Linux with bubblewrap and the pinned Lean toolchain. Run `bash verify.sh` from the standalone package. It audits the proof, replays the kernel and compares all three statements with NanoDa and con-ron enabled. Only the three statement slots in Challenge contain deliberate placeholders. Solution imports Init alone.
 
 [Source and proof note](https://github.com/Svyable/500/tree/10e2ee3ee634760011e3f598e3a3d77fca379f2f/novel/404-universality). Sven Hardy Benson directed the research. ChatGPT contributed the construction, proof, tests and documentation. Apache-2.0.

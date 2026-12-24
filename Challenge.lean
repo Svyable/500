@@ -46,4 +46,12 @@ theorem period_selector {N : Nat} (h : 1 < N) (bad : ¬PrimePower N) (v : Nat) :
 
 theorem six_selector (v : Nat) : Selector 6 v := by sorry
 
+/-- The selector family is distinct even after translating its tiles. -/
+theorem period_selector_translates {N : Nat} (h : 1 < N) (bad : ¬PrimePower N) (v : Nat) :
+    ∃ (Q : Int) (T : Fin v → Int → Prop), 0 < Q ∧ (∀ i, Cardinality N (T i)) ∧
+      (∀ i j (x : Int), (∀ w, T i w ↔ T j (w + x)) → i = j) ∧
+      (∀ i, Tiles (T i) (fun x => (N:Int) ∣ x)) ∧
+      ∀ K : (Fin v → Prop) → Prop, Down K →
+        ∃ P : Int, 0 < P ∧ P ∣ Q ∧ ∀ S, (∃ i, S i) → (K S ↔ Spectrum T P S) := by sorry
+
 end Fixed

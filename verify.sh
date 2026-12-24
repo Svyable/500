@@ -12,7 +12,7 @@ if grep -En '\b(sorry|admit|sorryAx|native_decide|axiom|unsafe)\b' Solution.lean
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 lean -DwarningAsError=true -o "$tmp/Solution.olean" Solution.lean | tee "$tmp/report"
-for t in period_selector six_selector; do
+for t in period_selector six_selector period_selector_translates; do
   grep -Fx "'Fixed.$t' depends on axioms: [propext, Classical.choice, Quot.sound]" "$tmp/report"
 done
 LEAN_PATH="$tmp" leanchecker Solution
@@ -20,7 +20,7 @@ python3 - "$(lean --print-prefix)" "$tmp/config.json" <<'PY'
 import json, sys
 from pathlib import Path
 cfg = json.loads(Path("comparator.json").read_text())
-assert cfg["theorem_names"] == ["Fixed.period_selector", "Fixed.six_selector"]
+assert cfg["theorem_names"] == ["Fixed.period_selector", "Fixed.six_selector", "Fixed.period_selector_translates"]
 assert "external_kernels" not in cfg
 cfg["external_kernels"] = {name: [sys.argv[1] + "/bin/" + binary]
                            for name, binary in [("nanoda", "nanoda_bin"), ("con-ron", "con-ron")]}

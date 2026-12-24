@@ -3,7 +3,7 @@ project:
   name: "Every downward compatibility rule on one family of integer tiles"
   description: >-
     For every non-prime-power size N greater than one and every finite
-    vertex set, a fixed family of distinct N-element tiles realizes all
+    vertex set, a fixed family of N-element tiles distinct up to translation realizes all
     downward-closed compatibility rules on nonempty selections by varying
     the least period of a common complement. All selected periods divide
     one positive integer. The theorem includes a separate size-six result.
@@ -31,6 +31,11 @@ sources:
     id: "https://arxiv.org/abs/2611.22849"
     relationship: "background"
     note: "Hu, Wang, Wang and Zhu study the excluded prime-power regime."
+  - title: "Integer tiles are spectral sets: a proof of the Coven–Meyerowitz conjecture"
+    type: "paper"
+    id: "https://arxiv.org/abs/2609.14026v2"
+    relationship: "background"
+    note: "Theorem 1.1 and Corollary 1.4 concern single-tile existence and least attainable period, not the selector quantifiers."
 related_formalizations:
   - id: "https://github.com/Svyable/500/blob/56b12e578647aabd9c1009f68633f4960a549388/novel/404-universality/Solution.lean"
     relationship: "builds-on"
@@ -57,7 +62,7 @@ fidelity:
   divergences: >-
     The rule is defined on every subset and tested on nonempty subsets only.
     A downward rule on nonempty subsets extends by admitting the empty subset.
-    Distinctness is literal set inequality. Least periods use all signed shifts.
+    The two original statements use literal set inequality; the strengthened third statement excludes translations. Least periods use all signed shifts.
 review:
   status: "self-assessed"
   reviewers: ["none"]
@@ -75,3 +80,8 @@ alignment:
       module: "Challenge"
       status: "proved"
       note: "No number-theoretic assumption remains."
+    - source: "Translation-distinct family strengthening, from Svyable/500 PR #384"
+      lean: "Fixed.period_selector_translates"
+      module: "Challenge"
+      status: "proved"
+      note: "Singleton rule tests separate tiles even modulo translations."
