@@ -2,7 +2,7 @@
 
 Think like a beginner who questions the obvious and an engineer who ships a proof. Optimize for a real closure, a decisive falsifier, or a reduction that exposes the exact wall. Don't optimize for lemma count.
 
-**Target card:** exact conjecture and source; original problem versus variant; quantifiers, domains and boundary conventions; repo, branch, base SHA, Lean pin; expected final declaration; accepted status and criteria for claiming closure.
+**Target card:** exact conjecture and source; original problem versus variant; quantifiers, domains and boundary conventions; repo, branch, base SHA, Lean pin; expected final declaration; the definitions beneath its statement and their ledger levels (see "Specification ledger"); accepted status and criteria for claiming closure.
 
 1. **Start where we finish.** Draw the dependency graph backward from the final Lean declaration. Match the statement to the source. Make every unproved implication an explicit premise. Name the first missing implication that would change the verdict, and the cheapest test that could kill it.
 2. **Look at the shadow.** Draw the object before naming it. Project onto ranks, residues, distances, endpoints, or a boundary state. Name what was forgotten. Search for two different objects with the same shadow and opposite outcomes. Reuse a certificate only after Lean proves that it lifts to every full object it claims to cover.
@@ -16,7 +16,7 @@ Think like a beginner who questions the obvious and an engineer who ships a proo
    - A plan identifies work; a receipt binds it to the exact ordered module list, source/inputs, checker and prerequisite builds, Lean version, and artifact digests. On recovery reject stale, duplicate, missing, foreign, or corrupt pieces. Join requires exact module coverage before the usual Root/All (or equivalent) replay. No artifact is a substitute for proof.
    - Distinguish runner death, dependency/toolchain failure, elaboration failure, incomplete target coverage, and independent checker/comparator failure. Retry only failed infrastructure work. Fix actual Lean errors; add dedicated replay for checks that never built the target. Keep healthy siblings running.
    - Measure peak RAM, wall time to the slowest piece, and verified work lost on retry. Start heavy recovery at one process; raise concurrency only on measured headroom. Before new infrastructure, prove checkpoint recovery on a real slice, and test both the recovered and clean paths. For shared proof reuse, require one timed comparison on two real profiles.
-9. **Test the test.** Match exact statement, exact commit, exact declaration, and exact workflow that built it. Build warning-fatal, require zero admissions and standard transitive axioms, and independently replay the release theorem. Deliberately delete a required import or checkpoint and mutate one handoff. Green metadata, a Python-only check, or a sample build is not a proof of the final statement. Separate original math, donor transport, and finite evidence.
+9. **Test the test.** Match exact statement, exact commit, exact declaration, and exact workflow that built it. Build warning-fatal, require zero admissions and standard transitive axioms, and independently replay the release theorem. Deliberately delete a required import or checkpoint and mutate one handoff. Green metadata, a Python-only check, or a sample build is not a proof of the final statement. Separate original math, donor transport, and finite evidence. A proof checks the statement, not that the statement means what the source means: that is the specification ledger's job.
 10. **Land, don't hype.** Commit checked progress to the approved research branch; keep upstream/Palomar actions behind the user's approval. Report one verdict per lane: **THEOREM / FALSIFIER / EXACT WALL**. Give the exact statement, declaration, SHA, replay, and remaining gap. Don't equate a finite variant with the original problem.
 
 ## Pincer: two jaws, one neck
@@ -40,6 +40,50 @@ Seek the short *mathematical explanation*, not artificially short source code. T
 5. **Release honestly.** A short final declaration with an unproved premise is not a short proof. A 50-line FC requirement is not a loophole for a long proof split into helpers: check current upstream guidance and use independently verified external proof plus the prescribed registry link when required.
 
 **Example (#460):** a rejected centre can force proper reciprocal mass when only finitely many exceptional primes occur in a prefix. The upper jaw bounds rough mass using the prime factors of the shifted rough offsets. The next neck is a weighted lower or upper budget valid at the *same endpoint*, across all necessary scales. A recurring CRT block is not a pointwise lower bound. The result remains open until that uniform seam is proved.
+
+## Specification ledger: trust capped by the weakest definition
+
+A kernel-checked theorem about a wrong definition is a correct proof of the wrong thing. Typed goal-state checking, exact-head replay and certificate scissors check the proof. The ledger checks the statement: every definition beneath it is tested against the source, and every theorem's trust is capped by the weakest of those definitions.
+
+**Credit.** This method is taken from Anthropic and David Jordan's Golden Library ([announcement, Dec 23 2026](https://www.anthropic.com/research/tools-for-a-golden-library); repository [formal-math-library/quantum-topology at 4934c65](https://github.com/formal-math-library/quantum-topology/tree/4934c65), whose README reports 380 fully proved landmark results). What they actually do, from the post and the repository's `STANDARD.md`, `docs/` and `audit/`:
+
+- **Separate roles.** A *cataloger* records source passages, test facts and kernel-backed tests and never sees the authored definitions. An *author* writes the definitions and statements, which are locked once proof work starts. A *referee* reads them back against the source, runs the tests, plants deliberate errors, and answers the author only in one-word verdicts. An *auditor* looks for failed tests, planted errors that went undetected, and known Lean traps such as junk values and vacuous instances.
+- **Freeze tests first.** Added tests are drafted outside the working tree until frozen; the draft standard asks for tests frozen before the definition is written.
+- **Plant wrong definitions.** Each deliberately wrong definition must demonstrably fail at least one test. Degenerate examples that any definition would satisfy are ruled out.
+- **Cap by the weakest dependency.** A *conductor* scores each result's faithfulness from 0 to 100% (tests proved, planted errors caught, independent readings that agree), capped by the lowest score among its dependencies. Unfreezing a definition marks everything built on it as draft.
+- **Their outside audits are flags, not verdicts.** The thousands of critical and major flags they report in other libraries are described as suspected discrepancies from the literature, not yet confirmed by human inspection. Cite them that way.
+
+**Our version.** We keep their rules and make them machine-checked per repository. Roles map onto our agents: the cataloger writes a *source-only oracle* (a program that reads the source wording and no Lean) and freezes its output; the referee writes the Lean checks; the auditor is CI. When the same agent has already seen the definitions, say so in the ledger: the cataloger was not blind, and the oracle is the mitigation.
+
+1. **Enumerate.** List every repository definition reached from the statement of each target theorem: conclusion and hypotheses separately, Mathlib excluded. Definitions used only inside proofs do not cap trust. Use the extractor; do not list by hand.
+2. **Cite.** For each definition give the source passage verbatim and a one-line reading of what it must mean. Settle loose source wording explicitly (conventions, truncations) and record the choice.
+3. **Freeze.** Generate test rows from the source-only oracle into a Lean file, record its sha256, and have CI regenerate and diff it. Prove the definitions pass every row by kernel evaluation.
+4. **Plant.** Write one plausible misreading per clause (wrong inequality, wrong object of the gcd, wrong polarity, wrong range, wrong weight). Prove each one fails a frozen row. A misreading no row can catch is either an *equivalent mutant* (prove it equivalent for all inputs and record that the clause is harmless) or a hole in the tests (add rows).
+5. **Witness.** Prove an exact nondegenerate value: nonempty sets, both sides of a split populated, two conventions that differ, a conclusion that fails for some input.
+6. **Grade and cap.** Levels: −1 FALSIFIED, 0 STALE, 1 READ (source and reading recorded), 2 TESTED (frozen tests pass and every planted definition is rejected), 3 WITNESSED (adds a nondegenerate witness), 4 AGREED (adds an all-inputs agreement theorem with an independently written, source-shaped definition). The effective level of a definition is the minimum of its own level and those of the repository definitions it uses. **A theorem's trust is the minimum effective level over the source definitions in its statement.**
+7. **Walls are hypotheses.** An unproved predicate (a wall) may appear only in a theorem's hypotheses; the theorem is then marked conditional. Give each wall a control (for example a parameter range where it is vacuous) so nobody mistakes it for content.
+8. **Invalidate on change.** The extractor fingerprints each definition (type, value, and the compiler-generated auxiliaries it uses). A fingerprint that differs from the ledger makes that definition STALE (0), and the cap drags every dependent definition and theorem to 0 until it is re-verified and re-recorded. The checker's self-test proves this on every run.
+
+A FALSIFIER for this move is a definition that fails its fidelity check: a frozen row it does not pass, or a source reading it does not match. Report it like any falsifier, with the smallest failing row.
+
+**Two lessons from #460.** (a) The prescribed clause a_1 = 1 is an equivalent mutant: without it the scan selects the same values for every n, so no test can catch its removal, and that is now a theorem rather than a gap. (b) In the main convention, "prime p ≤ a" and "prime p < a" give the same part (ii) sum for every n, because a selected a already has gcd(n − a, n) = 1. Tests on the sum alone are blind to that boundary; only definition-level rows and the [ErGr80] rows see it. **Test each definition directly, not only through its consumer.**
+
+**Format.** One JSON file per repository (`svyable-fidelity-ledger/v1`; [schema](fidelity-ledger/schema.json)), checked by [fidelity_ledger.py](fidelity-ledger/fidelity_ledger.py) against the output of [LedgerExtract.lean](fidelity-ledger/LedgerExtract.lean). Matheconlib and every other repository use the same format. The core of a record:
+
+```json
+{"decl": "FCReference.Erdos460.Proper", "fingerprint": "0x…", "level": 3,
+ "source": ["EP460", "FC460"], "reading": "some prime p ≤ a divides n - a",
+ "frozen_tests": ["rows460"],
+ "verified_by": [{"decl": "Fidelity460.fc_passes_frozen", "kind": "frozen"},
+                 {"decl": "Fidelity460.fcProperB_iff", "kind": "bridge"}],
+ "planted": [{"decl": "Fidelity460.Mutant.properLt_rejected",
+              "misreading": "prime p < a instead of p ≤ a", "result": "rejected"}],
+ "witness": [{"decl": "Fidelity460.witness_proper_30"}]}
+```
+
+and of a theorem: `{"decl", "conclusion_closure", "hypothesis_closure", "trust", "conditional"}`. The checker refuses a ledger when a named declaration is missing or uses non-standard axioms, a closure contains an unrecorded definition, a fingerprint or frozen-file hash has changed, a claimed level lacks its evidence, or a recorded trust differs from the recomputed minimum.
+
+**Pilot:** [Erdős #460 fidelity ledger](https://github.com/Svyable/erdos-460/pull/351): eight definitions (the scan, the selected set, the part (ii) condition and its complement, the three sums, and the density counting function), eight planted wrong definitions all rejected, exact witnesses at n = 30, and capped trust for 460(ii), #301 and the #300 bridge.
 
 ## Named moves: two wallets, private ink, mirror cut, book fold, certificate scissors, choose your tariff
 
