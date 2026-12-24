@@ -1,7 +1,7 @@
-name: Two-axis slice loss
+name: Collective slice comparison
 on:
   push:
-    branches: [research/coin-slice-loss]
+    branches: [research/coin-cubic-order]
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,11 +26,11 @@ jobs:
             set -euo pipefail
             export LEAN_PATH="$LEAN_PATH:$PWD"
             failed=0
-            for m in Development Defect Slice Ledger Count Energy Loss Balance Power Insert Growth Corner Replace Cubic Bracket Eleven; do
+            for m in Development Defect Slice Ledger Count Energy Loss Balance Power Insert Growth Corner Replace Cubic Bracket Eleven Signed; do
               lean -j2 -DwarningAsError=true -o "$m.olean" "$m.lean" | tee "$m.log" || failed=1
             done
             test $failed = 0
-            for m in Development Defect Slice Ledger Count Energy Loss Balance Power Insert Growth Corner Replace Cubic Bracket Eleven; do leanchecker "$m"; done
+            for m in Development Defect Slice Ledger Count Energy Loss Balance Power Insert Growth Corner Replace Cubic Bracket Eleven Signed; do leanchecker "$m"; done
             grep -F "Piles.eleven_thirds" Eleven.log | grep -F "depends on axioms: [propext, Classical.choice, Quot.sound]"
             printf "import Slice\nopen Piles.Slice\nexample : Good (k := 1) (fun _ => 0) (fun _ => 8) 10 8 1 0 := by\n  unfold Good gap line seg\n  decide\n" > RejectGap.lean
             if lean RejectGap.lean > reject.log 2>&1; then exit 1; fi
