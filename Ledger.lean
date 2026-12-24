@@ -27,7 +27,7 @@ theorem core_size (hS : k*B ≤ S ∧ S ≤ k*B+T) (ht : 6*T < B) (ht0 : 0 ≤ T
           intro r _
           rw [length _ _ (by omega)]
           ring
-        _ = _ := by simp
+        _ = _ := by simp [mul_sub]
     · intro r _ s _ ne
       apply disjoint_left.mpr
       intro a ha hb

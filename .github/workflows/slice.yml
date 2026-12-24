@@ -25,8 +25,10 @@ jobs:
           lake env bash -c '
             set -euo pipefail
             export LEAN_PATH="$LEAN_PATH:$PWD"
-            for m in Development Defect Slice Ledger Count; do
-              lean -j2 -DwarningAsError=true -o "$m.olean" "$m.lean" | tee "$m.log"
+            failed=0
+            for m in Development Defect Slice Ledger Count Energy Loss; do
+              lean -j2 -DwarningAsError=true -o "$m.olean" "$m.lean" | tee "$m.log" || failed=1
             done
-            for m in Development Defect Slice Ledger Count; do leanchecker "$m"; done
+            test $failed = 0
+            for m in Development Defect Slice Ledger Count Energy Loss; do leanchecker "$m"; done
           '
