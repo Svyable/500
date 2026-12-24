@@ -347,7 +347,7 @@ theorem rank_layer_sparse_collapse (m : ℝ) (hm : 0 < m) (K R H : ℕ)
         · apply one_div_le_one_div_of_le (by positivity)
           nlinarith [show 0 ≤ (i:ℝ) by positivity]
         · have hcast : ((T i).card:ℝ) ≤ (H:ℝ) := by exact_mod_cast hcard i hi
-          exact add_le_add_left (div_le_div_of_nonneg_right hcast hsh.le) _
+          exact add_le_add_right (div_le_div_of_nonneg_right hcast hsh.le) _
         · positivity
         · positivity
       _ = C := by dsimp [C]; ring
