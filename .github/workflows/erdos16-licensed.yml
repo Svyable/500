@@ -28,15 +28,23 @@ jobs:
         run: |
           set -euo pipefail
           lake exe cache get
-          lake build LicensedRow
+          lake build LicensedRow LicensedSupply LicensedCost
       - name: Warning-fatal proof checks and axiom audit
         run: |
           set -euo pipefail
-          for mod in JSP000704.Mertens JSP000704.Romanoff JSP000704.BrunSieve JSP000704.Sifted LicensedRow; do
+          for mod in JSP000704.Mertens JSP000704.Romanoff JSP000704.BrunSieve JSP000704.Sifted LicensedRow LicensedSupply LicensedCost; do
             file="${mod//./\/}.lean"
             lake env lean -DwarningAsError=true "$file" | tee "${mod}.log"
             lake env leanchecker --verbose "$mod"
           done
+          grep -F "'LicensedRomanoff.supply' depends on axioms:" LicensedSupply.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\] in JSP000704.card_sifted_2d_upper JSP000704.exists_romanoff_tail_cutoff Nat.tendsto_card_prime_modEq_mul_log_div_atTop LicensedRomanoff.exists_uniform_row_bound LicensedRomanoff.row_cost; do
+            grep -F "'$decl' depends on axioms:" LicensedRow.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]$'
+          done
+
+          grep -F "'LicensedRomanoff.actual_row_cost' depends on axioms:" LicensedCost.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\] in JSP000704.card_sifted_2d_upper JSP000704.exists_romanoff_tail_cutoff Nat.tendsto_card_prime_modEq_mul_log_div_atTop LicensedRomanoff.exists_uniform_row_bound LicensedRomanoff.row_cost; do
+            grep -F "'$decl' depends on axioms:" LicensedRow.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]$'
+          done
+
           for decl in JSP000704.card_sifted_2d_upper JSP000704.exists_romanoff_tail_cutoff Nat.tendsto_card_prime_modEq_mul_log_div_atTop LicensedRomanoff.exists_uniform_row_bound LicensedRomanoff.row_cost; do
             grep -F "'$decl' depends on axioms:" LicensedRow.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]$'
           done

@@ -1,6 +1,6 @@
 name = "erdos16-licensed"
 version = "0.1.0"
-defaultTargets = ["LicensedRow"]
+defaultTargets = ["LicensedRow", "LicensedSupply", "LicensedCost"]
 
 [leanOptions]
 pp.unicode.fun = true
@@ -19,3 +19,9 @@ name = "JSP000704"
 
 [[lean_lib]]
 name = "LicensedRow"
+
+[[lean_lib]]
+name = "LicensedSupply"
+
+[[lean_lib]]
+name = "LicensedCost"

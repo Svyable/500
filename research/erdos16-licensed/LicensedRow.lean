@@ -35,7 +35,7 @@ theorem singular_nonneg (W z h : ℕ) : 0 ≤ singular W z h := by
   intro p hp
   have hp2 : 2 ≤ p := (Finset.mem_filter.mp hp).2.1.two_le
   have hpR : (2 : ℝ) ≤ p := by exact_mod_cast hp2
-  positivity
+  exact add_nonneg zero_le_one (div_nonneg zero_le_one (by linarith))
 
 /-- Split the two sides of the fixed exponent: the partner gap occurs at
 most once on each side. -/

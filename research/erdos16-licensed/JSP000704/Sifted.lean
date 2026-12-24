@@ -26,9 +26,10 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Base
 # Licensed finite residue and pair-sieve interface
 
 Adapted from haoruilee/jsp-000704-lean at ea1ba3311843322db540d2aba40043a5561d8115.
-Only the residue and one-/two-shift lemmas are retained. The two-shift upper
-bound is exposed for the restricted Romanoff row proof. Original authorship and
-Apache-2.0 licence retained. No proof body changed.
+Only the residue and one- and two-shift lemmas are retained. The two-shift upper
+bound is exposed unchanged. A one-shift upper wrapper is added using the same
+CRT hypotheses and the upper projection of brun_sieve_bounds. Original authorship
+and Apache-2.0 licence retained.
 -/
 
 @[expose] public section
@@ -322,6 +323,46 @@ private lemma card_sifted_1d_lower {W z b N k : ℕ}
     simpa [R] using card_Ioc_crt_sub_le (N / 2) N (Nat.div_le_self N 2) s hpr R hR
   have hbrun := (brun_sieve_bounds (A := Finset.Ioc (N / 2) N) (f := fun m => m - 2 ^ k)
     (ν := fun _ => 1) hW_log hWz hb (fun _ _ => by norm_num) hrem hη_small).2
+  simpa [P, V₁, err, rem, hcardA] using hbrun
+
+theorem card_sifted_1d_upper {W z b N k : ℕ}
+    (hW_log : 40 ≤ Real.log (W : ℝ)) (hWz : W ≤ z) (hb : 12 ≤ b)
+    (hη_small : 4 * Real.exp 8 * (2 : ℝ) ^ (-(b : ℤ)) ≤ 1 / 2)
+    (hk_lt : 2 ^ k ≤ N / 2) :
+    let P := (Finset.Ioc W z).filter Nat.Prime
+    let V₁ : ℝ := ∏ p ∈ P, (1 - (1 : ℝ) / (p : ℝ))
+    let err : ℝ := 8 * Real.exp 8 * (2 : ℝ) ^ (-(b : ℤ))
+    let rem : ℝ := ((z : ℝ) + 1) * (z : ℝ) ^ (8 * b + 16)
+    (((Finset.Ioc (N / 2) N).filter (fun m => ∀ p ∈ P, ¬ p ∣ m - 2 ^ k)).card : ℝ) ≤
+      ((N - N / 2 : ℕ) : ℝ) * V₁ * (1 + err) + rem := by
+  intro P V₁ err rem
+  have hcardA : (Finset.Ioc (N / 2) N).card = N - N / 2 := Nat.card_Ioc _ _
+  have hrem : ∀ s : Finset ℕ, s ⊆ P →
+      |(((Finset.Ioc (N / 2) N).filter (fun m => (∏ p ∈ s, p) ∣ m - 2 ^ k)).card : ℝ) -
+        ((Finset.Ioc (N / 2) N).card : ℝ) * (∏ p ∈ s, ((1 : ℕ) : ℝ) / (p : ℝ))| ≤
+      ∏ p ∈ s, ((1 : ℕ) : ℝ) := by
+    intro s hs
+    have hpr : ∀ p ∈ s, p.Prime := fun p hp => (Finset.mem_filter.mp (hs hp)).2
+    let R (p : ℕ) : Finset ℕ := {(2 ^ k) % p}
+    have hR : ∀ p ∈ s, R p ⊆ Finset.range p := fun p hp => by
+      intro x hx; rw [Finset.mem_singleton.mp hx]; exact Finset.mem_range.mpr (Nat.mod_lt _ (hpr p hp).pos)
+    have hfilt : (Finset.Ioc (N / 2) N).filter (fun m => (∏ p ∈ s, p) ∣ m - 2 ^ k) =
+        (Finset.Ioc (N / 2) N).filter (fun m => ∀ p ∈ s, m % p ∈ R p) := by
+      ext m
+      simp only [Finset.mem_filter, R, Finset.mem_singleton]
+      refine and_congr_right fun hm => ?_
+      have hle : 2 ^ k ≤ m := by have := (Finset.mem_Ioc.mp hm).1; omega
+      constructor
+      · intro hdvd p hp
+        have hp_dvd : p ∣ m - 2 ^ k := dvd_trans (Finset.dvd_prod_of_mem _ hp) hdvd
+        exact ((Nat.modEq_iff_dvd' hle).mpr hp_dvd).symm
+      · intro hall
+        refine Finset.prod_primes_dvd (m - 2 ^ k) (fun p hp => (hpr p hp).prime) fun p hp => ?_
+        exact (Nat.modEq_iff_dvd' hle).mp (hall p hp).symm
+    rw [hfilt]
+    simpa [R] using card_Ioc_crt_sub_le (N / 2) N (Nat.div_le_self N 2) s hpr R hR
+  have hbrun := (brun_sieve_bounds (A := Finset.Ioc (N / 2) N) (f := fun m => m - 2 ^ k)
+    (ν := fun _ => 1) hW_log hWz hb (fun _ _ => by norm_num) hrem hη_small).1
   simpa [P, V₁, err, rem, hcardA] using hbrun
 
 theorem card_sifted_2d_upper {W z b N k₁ k₂ : ℕ}
