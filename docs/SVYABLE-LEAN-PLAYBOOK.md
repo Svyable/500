@@ -41,6 +41,44 @@ Seek the short *mathematical explanation*, not artificially short source code. T
 
 **Example (#460):** a rejected centre can force proper reciprocal mass when only finitely many exceptional primes occur in a prefix. The upper jaw bounds rough mass using the prime factors of the shifted rough offsets. The next neck is a weighted lower or upper budget valid at the *same endpoint*, across all necessary scales. A recurring CRT block is not a pointwise lower bound. The result remains open until that uniform seam is proved.
 
+## Named moves: two wallets, private ink, mirror cut, book fold
+
+These names are retrieval cues from the Svyable Math Dream vocabulary, not proof status. A move earns its name only when its exact hypotheses, transformation, and Lean declaration are pinned; resemblance to a past success is a search heuristic, never a lemma. The clone inherits the proof plan, never the proof status.
+
+**Where each name lives.** *Shadow*: move 2, "Look at the shadow". *Pincer*: "Pincer: two jaws, one neck". *Spine*: the "shortest human proof spine" of Book-proof compression, step 1. *Trunk* and *mycelium*: "Book-proof compression: trunk, branches, mycelium". *Mirror cut*: below, sharpening move 3. *Two wallets*, *private ink*, *book fold*: below.
+
+### Two wallets, one decoder
+
+Two competing resources (the wallets) pay for the same objects, and a single injective decoder reads the combined payment back without collision. Formally: exhibit two budgets or encodings of each object and one decoder `decode` with a proved left-inverse or injectivity on the exact domain claimed, so distinct objects cannot spend the same combined receipt. The five-colour collapse is the exemplar shape: two resource constraints that each look lossy jointly determine the object once the decoder is proved injective. Falsifier: two distinct objects with identical combined receipts, or a decoder that works only on the sampled family. Lean obligation: state both wallets, the decoder, and injectivity/left-inverse as declarations; counting from the wallets alone, without the decoder theorem, is not this move.
+
+*Field use (#378, five-wide strip).* Each word gets two wallets: twelve units from its column and twenty-four from its row. The decoder forces retained degrees r+d ≤ 6, and floor(24/r)+floor(12/d) ≥ 12+[d=1] pays every retained word. In the adjacent-layer version the whole row pays r(r−1) and the whole column d(d+1), because consecutive integer roots trap a quadratic: p(p+1) − x(2p+1−x) = (x−p)(x−p−1) ≥ 0. The reusable Lean abstraction is `tariff_cap` ([Rectangular.lean](https://github.com/Svyable/500/blob/a4d3e56b14a56d1d72ef29c62e1b31cf31ca7795/novel/378-trifference/two-block/Rectangular.lean#L272)); see [FiveWide.md](https://github.com/Svyable/500/blob/a4d3e56b14a56d1d72ef29c62e1b31cf31ca7795/novel/378-trifference/two-block/FiveWide.md) and [LayerBook.md, "Two wallets"](https://github.com/Svyable/500/blob/a4d3e56b14a56d1d72ef29c62e1b31cf31ca7795/novel/378-trifference/two-block/LayerBook.md#two-wallets).
+
+### Private ink
+
+Exceptional objects pay for their own removal out of a limited, explicitly bounded resource (the ink), instead of being charged to the main budget. Formally: name the exceptional set, the resource, and a proved bound showing total ink spent on all exceptions stays within the resource, uniformly over the claimed family. Falsifier: an exceptional family whose removal cost grows past the ink supply, or ink quietly replenished from the main budget. Lean obligation: the exceptional set, the per-object cost, and the uniform total bound as declarations; a per-case payment with no uniform cap is bookkeeping, not private ink.
+
+*Sharper form: private ink pays twice.* Deleting a globally private symbol both removes an object and reduces the resource alphabet required by the remaining decoder. Lower the wallet intercepts by the saved palette count; the quadratic capacity then drops more than the number of deletions. This is stronger than a plain bounded-exception argument. The second payment must be justified by the actual reduced-palette theorem, not counted as free slack. In #378 it removes the whole additive q-word error at every nonempty adjacent-layer mixture: `collision_rebate` and `exact_adjacent_mixture` in [Rebate.lean](https://github.com/Svyable/500/blob/a4d3e56b14a56d1d72ef29c62e1b31cf31ca7795/novel/378-trifference/two-block/Rebate.lean), written up in [Rebate.md](https://github.com/Svyable/500/blob/a4d3e56b14a56d1d72ef29c62e1b31cf31ca7795/novel/378-trifference/two-block/Rebate.md#svyable-reusable-move-private-ink-pays-twice).
+
+### Mirror cut
+
+Negate, flip the symmetry, and test the boundary: apply the involution or sign/order reversal to the whole statement, transport the witness under it, and check the equality and degenerate cases where the mirror fixes points. This sharpens "Mirror, flip, meet" (move 3) into a cut: the mirrored statement must either prove the original, refute it by a transported counterexample, or expose the exact seam where the two sides disagree. Falsifier: a fixed point of the involution where transport fails, or a boundary case the mirror maps outside the domain. Lean obligation: prove the involution and the transport lemma before counting one side for both; a picture that looks symmetric is not a mirror cut.
+
+### Book fold
+
+Fold a sprawling certificate down to an invariant plus its equality case, retaining the original certificate as a negative control. Formally: name the invariant the certificate was secretly computing, prove the certificate's verdict equals the invariant's verdict on the exact domain, and characterize equality/attainment separately. The unfolded certificate stays in the repo as the falsifier harness: mutate the invariant and require the certificate to catch it. Falsifier: an input where invariant and certificate disagree, or an equality case the invariant cannot see. Lean obligation: the invariant, the agreement theorem, and the equality-case classification as declarations; deleting the certificate after folding destroys the control and is not a book fold.
+
+## 10x Sven
+
+Sven's own compressed checklist, kept in his words. Each line points to the move above that carries it out; nothing here adds a new rule.
+
+- **Upstairs Platonic object shadows downstairs; spot shape before vocabulary.** The full object lives upstairs, the computation sees its shadow. Draw it before naming it. See move 2, "Look at the shadow".
+- **Pyramid: base lemmas, apex theorem.** Build from the final declaration down to the irreducible lemmas. See move 1, "Start where we finish", and "Book-proof compression".
+- **Bridge exact lemma.** The bridge is one exact missing statement, not a family of related bounds. See "Pincer: two jaws, one neck", step 1, and mycelium.
+- **Clone structure.** Transfer the proof plan to a new instance; the clone inherits the plan, never the status. See "Named moves" and move 7 ("Transport across a family only by a proved semantic bridge").
+- **Reflect move log, reconstruct stronger bridge.** Record which moves worked and which missed, then rebuild the bridge with the invariant that the miss exposed. See "Pincer", step 5, "Cut again if the jaws miss".
+- **Adversary weighted constraints expose deficit: certificate win, failure constraint.** Let the adversary choose weights on the constraints. Either every weighting leaves a deficit, and that is the certificate (the win), or one weighting fails, and that failing constraint is the next target. See move 6, "Grow traps", and the upper jaw of "Pincer".
+- **Uniformity gap eliminated, not shrunk.** A smaller gap at more scales is still a gap. See "Pincer", step 5 ("Never label a gap as closure"), and the #460 example.
+
 ## The impossible algorithm
 
 What could you compute if you had a counterexample? Try to build the algorithm and break the reduction at the same time. The model for this question is the [divisor Tate preprint, §§1.3 and 2.2](https://github.com/openai/math/blob/main/preprints/The-Tate-conjecture-for-divisors-in-positive-characteristic-December-19-2026/paper.pdf). Its exchange obstruction concerns a specific class of linear operators with a specified rank error. A new problem needs its own reduction.

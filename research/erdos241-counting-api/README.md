@@ -1,8 +1,10 @@
 # Erdős #241 — counting API
 
-Label: **THEOREM (classical counting core)** + **conditional interface**.
-No upper bound with constant `(7/2)^(1/3)` or White's `1.5155…` is
-claimed; the analytic input is an explicit hypothesis.
+Label: **THEOREM (classical Green 2001 formalization)** + **conditional
+White interface**. Green's `(7/2)^(1/3)` bound is proved unconditionally
+(`GreenB3IntervalAssembly.green_b3_counting_bound`, §6 assembly landed);
+White's `1.5155…` constant is NOT claimed — it is reduced exactly to a
+γ-ledger hypothesis at `γ ≥ 0.149272132` (`WhiteGammaAssembly`).
 
 FC statement (live main, research open): `f(N) ~ N^(1/3)` for `B₃`
 sets `A ⊆ [1,N]`; generalization `|A| ~ N^(1/r)` open for `r ≥ 3`,
@@ -88,17 +90,129 @@ assumes `4 ∣ v`.
 
 Checker: `python3 -O check_fourier_core.py`.
 
-## Exact wall
+## Green Parseval + Lemma 8 (`GreenParsevalLemma8.lean`)
 
-`GreenAssemblyInput c` (= `GreenWhiteInput c`) from `μ₂² ≥ c`:
-Lemma 8 (discretisation (16)–(18) + Lemma 7 applied to
-`p(x)e^{πirx}`), Parseval (19) on `ZMod (2N+v)`, smoothing assembly
-(19)–(24), then parameter assembly consuming Lemma 16 and
-`γ(p) > 1/7` (`c = 4/7`; White `c = 0.574636066`). Lemmas 7/9/10
-cores, tail and Hölder step are proved (`GreenFourierCore.lean`);
-Theorem 12 remains a stated hypothesis, not proved. Draft #103 square-energy route: uniform
-bound open, wall `γ < 16/25` counting lemma or `S > 1` falsifier.
-Clone inherits plan, never status.
+Label: **THEOREM (classical Fourier identities + Lemma 8)** +
+remaining assembly wall. Definitions match `GreenFourierCore.fhat`.
+Theorem 12 is not claimed.
+
+| Theorem | Statement |
+|---|---|
+| `ortho_root_unity` | exact root-of-unity sum matching `fhat` |
+| `parseval_fhat` | `Σ_r \|f̂(r)\|² = M Σ_x \|f(x)\|²` |
+| `fhat_conv`, `parseval_fourth_moment` | `f̂(f⋆g)=f̂(f)f̂(g)` and `Σ \|f̂\|⁴ = M Σ \|(f⋆f)(z)\|²` |
+| `circular_energy_eq_energyCount` | no wraparound for `A ⊆ {1,…,N}` in `ZMod (2N+v)`, `v>0` |
+| `lemma8_discretization` | `\|Ĥ\| ≤ \|Ĝ\| ≤ (N+v)\|p̃(π\|r\|)\| + C\|r\|`, with `4∣v` and Lipschitz/bound hypotheses on `p` |
+| `parseval_M2`, `parseval_zero`, `wraparound_fails_of_M_le_two_mul_N` | negative controls |
+
+## Green smoothing assembly (19)–(24) (`GreenSmoothing.lean`)
+
+Label: **THEOREM (classical assembly steps)** + **conditional
+interface**. Theorem 12 is not claimed.
+
+| Theorem | Statement |
+|---|---|
+| `greenH_eq_one_of_mem` | plateau `H z = 1` for `v/2 ≤ z.val ≤ N+v/2`; shifted `H(x+v/4)=1` for `v/4 ≤ x ≤ N+v/4` |
+| `eq19` | polarised Parseval rearranged (19) |
+| `norm_fhat_shift` | shifting `H` by `v/4` is a unit phase; Lemma 8 applies verbatim |
+| `tail_assembly` | pointwise `K/r²` bounds sum to `≤ K/X` over `X<r≤Y` |
+| `energy_of_assembly` | conditional (24) ⇒ `γN⁴(1-δ)⁴ ≤ 2Σ_{r≤X}|f̂(r)|⁴` |
+
+Checker: `python3 -O check_smoothing.py` (exact plateau;
+left-edge falsifier `H(11)≈0.428≠1` at `N=20,v=40`, so Green's
+`v/N` error is real and the plateau range is load-bearing).
+
+## Green Theorem 12 assembly (`GreenTheorem12Assembly.lean`)
+
+Label: **THEOREM** for the smoothing assembly (19)–(24) and Green
+Theorem 12, with explicit support `{1,…,N}`, mass `∑ f = N`, and
+`4 ∣ v`. The §6 interval assembly that consumes this ledger is
+proved in `GreenB3IntervalAssembly.lean`. Not a priority claim.
+
+The landed `greenH` uses standard circular convolution, so the
+plateau covering `{1,…,N}` is the shift by `v/2`. The paper's
+`v/4` shift is recorded together with a left-edge falsifier at
+`N=20`, `v=40`, `x=1`.
+
+| Theorem | Statement |
+|---|---|
+| `H_eq_one_on_Icc`, `sum_f_mul_H_eq_N` | `H(x+v/2)=1` on `{1,…,N}`; `∑ f H_shift = N` under `SupportedMass` |
+| `polarised_parseval_fhat`, `eq19_mass`, `eq19_triangle` | polarised Parseval and equation (19) |
+| `lemma9_greenI`, `lemma8_green`, `lemma10_greenH` | Lemmas 8–10 on the landed smoother |
+| `fhat_greenH_zero_le`, `tail_bound` | equation (21) and the high-frequency tail |
+| `eq23_ptilde`, `eq24_of_smoothing` | equations (23)–(24) |
+| `thm6_of_smoothing`, `thm12_fourth`, `thm12_unconditional` | Theorem 6/12 with explicit constants `512` and `2048` |
+| `supportedMass_zero_fails`, `thm12_needs_mass` | `f=0` fails the mass hypothesis and the positive lower bound |
+| `green_b3_upper_bound_of_assembly` | conditional: Theorem 12 + `GreenB3IntervalAssembly` ⇒ `GreenWhiteInput (4/7)` |
+
+## Green §6 step L4 (`GreenSection6L4.lean`)
+
+Label: **THEOREM (classical counting identity)**. With
+`R(d) = tripleCount A d = #{a+b-c=d}`, `K(h) = diffCount A h`,
+`quadCount A h = #{a+b-c-d=h}` (Green 2001 §6 notation):
+
+| Theorem | Statement |
+|---|---|
+| `sum_tripleCount_sq_eq_sum_diffCount_mul_quadCount` / `section6_l4` | `Σ_d R(d)² = Σ_h K(h)·quadCount(h)` for every finite `A ⊆ ℤ`, no `B₃` needed (equal-triples bijection) |
+| `sum_diffCount` | `Σ_h K(h) = \|A\|²` |
+| `diffCount_zero_int` | `K(0) = \|A\|` |
+| `sum_tripleCount_sq_le_of_isB3` | `B₃`: `Σ_d R(d)² ≤ 2\|A\| Σ_h K(h)(1+K(h))` (L4 + Lemma 16) |
+| `sum_tripleCount_sq_le_closed_of_isB3` | `B₃`: `Σ_d R(d)² ≤ 2\|A\|(\|A\|² + 2\|A\|(1+\|A\|))` |
+| `section6_l4_truncated_fails` | falsifier: truncating to `d ∈ A` fails at `{0,1}` (`18 ≠ 20`) |
+
+Checker-first: `python3 -O check_green_section6_l4.py` (all 128
+subsets of `{-2,…,4}`, bijection verified, 7 falsifiers rejected,
+empty/singleton/`{0,1}=20` boundary, translation invariance).
+This is the upper jaw only; it gives no lower bound for `Σ_d R(d)²`.
+
+## Green §6 interval assembly (`GreenB3IntervalAssembly.lean`)
+
+Label: **THEOREM** (classical formalisation of Green, *Acta Arith.*
+100 (2001) §6). Not a priority claim. The named implication
+`GreenB3IntervalAssembly` is proved as stated: a Theorem 12 ledger
+on `SupportedMass` functions yields `GreenWhiteInput (4/7)`.
+Parameters are `v = 4⌊N^{7/8}⌋`, `X = max 1 ⌊N^{2/7}⌋`,
+`u = max 1 ⌊N^{7/10}⌋`, with the strict no-wrap condition `u < v`.
+
+| Theorem | Statement |
+|---|---|
+| `greenB3IntervalAssembly` | exact `Green241Assembly.GreenB3IntervalAssembly` |
+| `greenWhiteInput_four_sevenths` | `GreenWhiteInput (4/7)` via `green_b3_upper_bound_of_assembly` |
+| `green_b3_counting_bound` | `f(N,3) ≤ ((7/2)^{1/3}+o(1)) N^{1/3}` |
+| `mixedMoment_eq_M_mixedInt` | `Σ \|Â\|⁴\|Î\|² = (2N+v) #{a+b+i=c+d+j}` for `u < v` |
+| `mixedInt_le_of_isBr3` | Lemma 16 mixed-count upper bound |
+| `not_isBr3_Icc_one_five`, `lemma16_fails_without_b3` | `B₃` is load-bearing for Lemma 16 |
+| `counting_bound_needs_b3` | `{1,…,8}` violates the `(7/2)N` cube bound |
+| `wrap_collision_of_large_u` | `u = v+3` produces a modular collision |
+| `interval_zero_fhat` | `u = 0` kills the interval transform |
+
+## White γ-ledger attack (`WhiteGammaLedger.lean`)
+
+Label: **THEOREM (classical Green 2001, unconditional)** + **EXACT WALL**.
+The `1/7` in Theorem 12 is a weakening: `thm6_of_smoothing` proves the
+ledger at Green's actual `γ(p) = 2/S³`, and landed `Green241.S_le`
+certifies `γ(p) ≥ 1429/10000 = 0.1429 > 1/7` exactly (`143/1000` not
+certified by `S_le`, falsifier).  Hence `GammaLedger (1429/10000)`
+unconditionally (linearization case split is load-bearing: ledger
+monotonicity in `γ` fails when `1 - 2048·thm12Error < 0`), and through
+`gammaAssembly`, `GreenWhiteInput (11429/20000)` with `11429/20000 > 4/7`,
+cube constant `40000/11429 < 7/2`.  White's constant is NOT claimed:
+exact gap `0.149272132 - 1429/10000 = 0.006372132`; numerically
+`γ(p) ≈ 0.1429633` (checker, computational), so Green's `p` cannot
+supply `WhiteCertificate` (`∃ γ ≥ 0.149272132, GammaLedger γ`) — a
+different smoothing certificate (White 2024) is the wall.
+Checker: `python3 -O check_white_ledger.py`.
+
+White's constant `c = 0.574636066` remains a separate ledger:
+`WhiteGammaAssembly.gammaAssembly` parameterizes the §6 assembly by the
+smoothing constant `γ` (Green-specific `1/7` enters only via the ledger;
+error shape `2048·thm12Error` is Green's test-function shape), and
+`white_of_gammaLedger` shows a ledger at `γ ≥ 0.149272132` — White's
+smoothing certificate, assumed not proved — yields White's constant.
+Checker: `python3 -O check_white_gamma.py`.
+Draft #103 square-energy route: uniform bound open, wall
+`γ < 16/25` counting lemma or `S > 1` falsifier. Clone inherits
+plan, never status.
 
 ## Replay
 
@@ -110,7 +224,145 @@ lake env lean -DwarningAsError=true CountingAPI.lean
 lake env lean -DwarningAsError=true GreenLemma16.lean
 lake env lean -DwarningAsError=true GreenGamma.lean
 lake env lean -DwarningAsError=true GreenFourierCore.lean
+lake env lean -DwarningAsError=true GreenParsevalLemma8.lean
+lake env lean -DwarningAsError=true GreenSmoothing.lean
+lake env lean -DwarningAsError=true GreenTheorem12Assembly.lean
+lake env lean -DwarningAsError=true GreenSection6L4.lean
+lake env lean -DwarningAsError=true GreenB3IntervalAssembly.lean
+lake env lean -DwarningAsError=true WhiteGammaAssembly.lean
+lake env lean -DwarningAsError=true WhiteGammaLedger.lean
+lake env lean -DwarningAsError=true WhiteGammaCap.lean
+lake env lean -DwarningAsError=true WhiteMu2FirstStep.lean
+lake env lean -DwarningAsError=true WhiteMu2Upper.lean
+lake env lean -DwarningAsError=true WhiteMu2Sextic.lean
+lake env lean -DwarningAsError=true WhiteMu2Octic.lean
+python3 -O check_white_mu2.py
+python3 -O check_white_mu2_upper.py
+python3 -O check_white_mu2_sextic.py
+python3 -O check_white_mu2_octic.py
+python3 -O check_white_cap.py
+python3 -O check_white_ledger.py
+python3 -O check_white_gamma.py
+python3 -O check_green_section6_l4.py
+python3 -O check_smoothing.py
 python3 -O check_fourier_core.py
 python3 -O check_gamma.py
 python3 -O check_green_lemma16.py
 ```
+
+Green γ(p) bracket (`WhiteGammaCap.lean`): exact term bounds give
+`14293/100000 ≤ γ(p) ≤ 1434/10000`, improving #424's ledger to
+`GammaLedger (14293/100000)` / `GreenWhiteInput (114293/200000)` and
+proving Green's `p` cannot reach White's `γ ≥ 0.149272132` (cap gap
+`0.005872132`; `γ = 0.15` falsified for Green). White's certificate
+(White 2024, via `inf ‖f*f‖₂²`) remains the wall. Checker:
+`python3 -O check_white_cap.py`.
+
+## White `inf ‖f*f‖₂²` first step (`WhiteMu2FirstStep.lean`)
+
+Label: **THEOREM** (variational setup + floor + constant upper bound) +
+**FALSIFIER** (naive mass/support route) + **EXACT WALL** (White's
+lower bound).  White 2024 (Canad. Math. Bull. 67, published, not
+ours): `μ₂² = inf ‖f*f‖₂² ∈ [0.574636066, 0.574642912]` over
+`f : [-1/2,1/2] → ℝ≥0`, `∫f = 1`.  For the bounded-measurable
+subclass (integrable, nonnegative, supported in `[-1/2,1/2]`,
+bounded, mass 1; equality with White's infimum by approximation is
+part of the wall, not proved):
+
+| Theorem | Statement |
+|---|---|
+| `autoconv_nonneg/eq_zero_of_notMem/one_eq_zero` | `f*f ≥ 0`, supported in `[-1,1]`, `(f*f)(1)=0` |
+| `integral_autoconv`, `setIntegral_autoconv` | mass of `f*f` is `1` |
+| `half_le_energy` | `E(f) = ∫_{[-1,1]} (f*f)² ≥ 1/2` (Cauchy–Schwarz) |
+| `admissible_constF`, `autoconv_constF`, `energy_constF` | constant `f₀` admissible, tent `1-\|t\|`, `E(f₀)=2/3` |
+| `mu2sqBounded_mem` | bounded-class infimum in `[1/2, 2/3]` |
+| `cs_floor_below_green_white` | `1/2 < 4/7 < 0.574636066 < 2/3`, gap `1/14`: mass+support alone reaches neither Green nor White |
+
+Checker: `python3 -O check_white_mu2.py` (exact rationals; quadratic
+`f(x)=7/12+5x²` has `E=14975/24948≈0.600249<2/3`, falsifying
+constant-optimality — computational, Lean formalization is the next
+flip; cap `a=-6` and boundary `a=12` controls).  No White/Green
+constant claimed; wall is `E(f) ≥ 0.574636066` for all admissible
+`f` (White's Fourier convex program) plus infimum identification.
+
+## White `inf ‖f*f‖₂²` quartic upper bound (`WhiteMu2Upper.lean`)
+
+Label: **THEOREM** (upper-bound improvement, unconditional) +
+**EXACT WALL** (White's lower bound / infimum identification,
+unchanged).  Quartic test function `f(x)=3/4-(9/2)x²+50x⁴` on
+`[-1/2,1/2]` (numeric optimization over even polynomials: quadratic
+optimum `≈0.59977`, quartic `≈0.58608`, rounded to clean rationals),
+admissible in exactly `WhiteMu2FirstStep`'s bounded class (mass `1`,
+`f=50(x²-9/200)²+519/800≥519/800>0`, `f(±1/2)=11/4`):
+
+| Theorem | Statement |
+|---|---|
+| `admissible_quarticF` | quartic `f` admissible (same class as #430) |
+| `autoconv_quarticF_nonneg/nonpos` | `f*f(t)=gPoly t` on `[0,1]`, `gPoly (-t)` on `[-1,0]`, degree-9 `gPoly` |
+| `energy_quarticF` | `E(f)=3821180009/6518191680≈0.5862331451` exact |
+| `mu2sqBounded_bracket_quartic` | `1/2 ≤ mu2sqBounded ≤ 3821180009/6518191680 < 3/5` |
+| `quartic_energy_direction` | `1/2<4/7<0.574636066<E(f)<14975/24948<2/3`: no undershoot of White's lower bound |
+
+Checker: `python3 -O check_white_mu2_upper.py` (exact rationals, two
+independent routes; falsifiers `E≤0.586`, `E≤` White lower bound;
+boundary `g(±1)=0`, autoconvolution mass `1`).  Bracket improves
+`[1/2,2/3]` → `[1/2,3821180009/6518191680]`; remaining upper gap to
+White's `0.574642912` is `≈0.01159` (sextic optimum `≈0.58110`
+computational, not formalized).  No White/Green constant claimed.
+
+## White `inf ‖f*f‖₂²` sextic upper bound (`WhiteMu2Sextic.lean`)
+
+Label: **THEOREM** (upper-bound improvement, unconditional) +
+**EXACT WALL** (White's lower bound / infimum identification,
+unchanged).  Sextic test function
+`f(x)=3947/6720+(19/2)x²-138x⁴+603x⁶` on `[-1/2,1/2]` (numeric
+sextic optimum `E≈0.581101798`, rounded to clean rationals, mass
+exactly `1`; positivity by the exact SOS
+`603x²(x²-3/20)²+(429/10)(x²-1627/34320)²+94354297/192192000`),
+admissible in exactly `WhiteMu2FirstStep`'s bounded class:
+
+| Theorem | Statement |
+|---|---|
+| `admissible_sexticF` | sextic `f` admissible (same class as #430/#437) |
+| `autoconv_sexticF_nonneg/nonpos` | `f*f(t)=gPoly t` on `[0,1]`, `gPoly (-t)` on `[-1,0]`, degree-13 `gPoly` |
+| `energy_sexticF` | `E(f)=231417857351469731/398239733219328000≈0.5811018792` exact |
+| `mu2sqBounded_bracket_sextic` | `1/2 ≤ mu2sqBounded ≤ 231417857351469731/398239733219328000 < 3821180009/6518191680` |
+| `sextic_energy_direction` | `1/2<4/7<0.574636066<0.574642912<E(f)<3821180009/6518191680<3/5`: no undershoot |
+
+Checker: `python3 -O check_white_mu2_sextic.py` (exact rationals,
+two independent routes; falsifiers `E≤0.581`, `E≤` White upper
+end, `c₆±10` perturbations worsen; boundary `g(1)=0`, mass `1`,
+SOS).  Bracket improves `[1/2,3821180009/6518191680]` →
+`[1/2,231417857351469731/398239733219328000]`; remaining upper gap
+to White's `0.574642912` is `≈0.00646`.  No White/Green constant
+claimed; lower-bound certificate remains the wall.
+
+## White `inf ‖f*f‖₂²` octic upper bound (`WhiteMu2Octic.lean`)
+
+Label: **THEOREM** (upper-bound improvement only, unconditional) +
+**EXACT WALL** (White's lower bound / infimum identification,
+unchanged).  Octic test function
+`f(x)=56797/80640-(19/2)x²+316x⁴-2776x⁶+7681x⁸` on `[-1/2,1/2]`
+(numeric octic optimum `E≈0.578769293`, rounded to clean rationals,
+mass exactly `1`; positivity by the exact SOS
+`7681x⁴(x²-1388/7681)²+(500652/7681)(x²-145939/2002608)²+133892713/373820160`),
+admissible in exactly `WhiteMu2FirstStep`'s bounded class:
+
+| Theorem | Statement |
+|---|---|
+| `admissible_octicF` | octic `f` admissible (same class as #430/#437/#445) |
+| `autoconv_octicF_nonneg/nonpos` | `f*f(t)=gPoly t` on `[0,1]`, `gPoly (-t)` on `[-1,0]`, degree-17 `gPoly` |
+| `energy_octicF` | `E(f)=106861964042014278654886933/184636539772268663439360000≈0.578769317134` exact |
+| `mu2sqBounded_bracket_octic` | `1/2 ≤ mu2sqBounded ≤ 106861964042014278654886933/184636539772268663439360000 < 231417857351469731/398239733219328000` (sextic #445) |
+| `octic_energy_direction` | `1/2<4/7<0.574636066<0.574642912<E(f)<231417857351469731/398239733219328000<3821180009/6518191680<3/5`: no undershoot |
+
+Checker: `python3 -O check_white_mu2_octic.py` (exact rationals,
+two independent routes + Gauss–Legendre numeric; falsifiers
+`E≤0.5787`, `E≤` White upper end, `c₈±10` perturbations worsen;
+boundary `g(1)=0`, `f(1/2)≈4.708<5`, mass `1`, SOS).  Bracket
+improves `[1/2,231417857351469731/398239733219328000]` →
+`[1/2,106861964042014278654886933/184636539772268663439360000]`;
+remaining upper gap to White's `0.574642912` is `≈0.00413`
+(was `≈0.00646` sextic).  Classical credit Green 2001 / White 2024;
+no White/Green constant claimed, no priority claim; White lower
+bound `0.574636066` / `γ ≥ 0.149272132` certificate remains the wall.

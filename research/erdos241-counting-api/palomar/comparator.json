@@ -1,0 +1,1 @@
+{"challenge_module":"Challenge","definition_names":["Erdos241.f"],"enable_nanoda":true,"permitted_axioms":["propext","Classical.choice","Quot.sound"],"solution_module":"Solution","theorem_names":["Erdos241.erdos_241.variants.upper_bound"]}

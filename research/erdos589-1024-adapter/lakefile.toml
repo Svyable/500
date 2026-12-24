@@ -1,6 +1,6 @@
 name = "Erdos589Adapter"
 version = "1.0.0"
-defaultTargets = ["Erdos589Adapter"]
+defaultTargets = ["Erdos1024", "Erdos589Sublinear", "Erdos589Midpoint", "Erdos589Ratio", "Erdos589Cubic", "Erdos589Sample", "Erdos589Grid", "Erdos589Escape", "Erdos589Linear", "Erdos589Book", "Erdos589Gap"]
 
 [[require]]
 name = "mathlib"
@@ -9,3 +9,58 @@ rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
 
 [[lean_lib]]
 name = "Erdos589Adapter"
+
+[[lean_lib]]
+name = "LeanAportes"
+srcDir = ".lake/sources/donor"
+
+[[lean_lib]]
+name = "FormalConjecturesForMathlib"
+srcDir = ".lake/sources/fc"
+
+[[lean_lib]]
+name = "Erdos1024Lower"
+
+[[lean_lib]]
+name = "Erdos1024Upper"
+
+[[lean_lib]]
+name = "Erdos1024"
+
+[[lean_lib]]
+name = "DensityHalesJewett"
+srcDir = ".lake/sources/dhj"
+
+[[lean_lib]]
+name = "ShelahHalesJewett"
+srcDir = ".lake/sources/shelah"
+
+[[lean_lib]]
+name = "Erdos589Sublinear"
+
+[[lean_lib]]
+name = "Erdos589Midpoint"
+
+[[lean_lib]]
+name = "Erdos589Ratio"
+
+[[lean_lib]]
+name = "Erdos589Cubic"
+
+[[lean_lib]]
+name = "Erdos589Sample"
+
+[[lean_lib]]
+name = "Erdos589Grid"
+
+[[lean_lib]]
+name = "Erdos589Escape"
+
+[[lean_lib]]
+name = "Erdos589Linear"
+
+[[lean_lib]]
+name = "Erdos589Book"
+
+[[lean_lib]]
+name = "Erdos589Gap"

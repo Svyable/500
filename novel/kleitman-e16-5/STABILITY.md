@@ -22,7 +22,7 @@ The two weighted arguments admit integer packet packings: 47 and 67 partitions w
 
 In the weighted proof, a minimum deletion set must avoid ordinary blocks and each partition must meet it in exactly one block. For three heavies, fix the singleton heavy in a (2,1,0,0) partition. The mixed-block deletion indicator is the complement of the indicator for the double-heavy block, independent of the ordinary pair (every such pair extends to a partition). A (1,1,1,0) partition forces exactly one of the three constant indicators to be one. For two heavies, (2,0,0,0) forces the double-heavy block to be deleted. For disjoint ordinary pairs X,Y, (1,1,0,0) gives a sum of one for the two mixed-block indicators. For any X,X' choose a common disjoint Y, so the first indicator is constant and the second complementary. Thus the only minimum deletion sets at either weight-three boundary are stars through a remaining heavy point. This classification is a written proof, not a named Lean result yet.
 
-The construction P and exact-value proof retain the attribution in the parent branch, including Chi–Kupavskii–Sokolov–Wang (arXiv:2612.09792). Priority of this local stability sequel is not certified. The standalone Palomar exact-value package and Comparator are separate work.
+The construction P and exact-value proof retain the attribution in the parent branch, including Chi–Kupavskii–Sokolov–Wang (arXiv:2612.09792). Priority of this local stability sequel is not certified. The standalone Palomar exact-value package and Comparator are in `package/` (exact value only; this stability sequel is not included).
 
 ## Replay
 

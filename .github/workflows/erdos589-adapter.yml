@@ -24,7 +24,7 @@ jobs:
       - name: No admissions
         run: |
           set -euo pipefail
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' research/erdos589-1024-adapter/Erdos589Adapter.lean; then exit 1; fi
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' research/erdos589-1024-adapter/*.lean; then exit 1; fi
       - name: Install elan
         run: |
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
@@ -32,7 +32,7 @@ jobs:
       - name: Cache lake build
         uses: actions/cache@v4
         with:
-          path: research/erdos589-1024-adapter/.lake
+          path: research/erdos589-1024-adapter/.lake/packages
           key: erdos589-${{ hashFiles('research/erdos589-1024-adapter/lake-manifest.json', 'research/erdos589-1024-adapter/lean-toolchain') }}
       - name: Build and audit axioms
         shell: bash
@@ -40,17 +40,4 @@ jobs:
           set -euo pipefail
           cd research/erdos589-1024-adapter
           lake exe cache get
-          lake build Erdos589Adapter 2>&1 | tee build.log
-          lake env lean -DwarningAsError=true Erdos589Adapter.lean 2>&1 | tee -a build.log
-          python3 - <<'PY'
-          import re
-          from pathlib import Path
-          log = Path("build.log").read_text()
-          found = re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]+)\]", log)
-          assert len(found) >= 4, found
-          for name, axioms in found:
-              assert {a.strip() for a in axioms.split(",")} <= {"propext", "Classical.choice", "Quot.sound"}, (name, axioms)
-          print("axiom audit ok:", [n for n, _ in found])
-          PY
-          python3 check_adapter.py
-          python3 -O check_adapter.py
+          bash verify.sh

@@ -1,0 +1,31 @@
+name: Matching number two - all ranks
+on:
+  push:
+    paths:
+      - 'novel/emc-resolution/**'
+      - 'novel/emc-two-spares/Spares.lean'
+      - '.github/workflows/emc-resolution.yml'
+  pull_request:
+    paths:
+      - 'novel/emc-resolution/**'
+      - 'novel/emc-two-spares/Spares.lean'
+      - '.github/workflows/emc-resolution.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Exact-head proof
+        working-directory: novel/emc-resolution
+        run: bash check.sh

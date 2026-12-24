@@ -41,9 +41,25 @@ jobs:
           echo "$GITHUB_SHA"
           python3 ../research/erdos-278/check.py
           python3 ../research/erdos-278/digit.py
-          cp ../research/erdos-278/{Spectrum,Digit}.lean .
+          cp ../research/erdos-278/{Spectrum,Digit,RunnerUp}.lean .
           lake env lean -o Spectrum.olean Spectrum.lean | tee audit.log
           LEAN_PATH=. lake env lean Digit.lean | tee -a audit.log
           for name in Erdos278.histogram Erdos278.erdos_278.parts.i Erdos278.Digit.dominance Erdos278.Digit.mixture_iff Erdos278.Digit.universal_iff Erdos278.Digit.maximum; do
             grep -Fx "'$name' depends on axioms: [propext, Classical.choice, Quot.sound]" audit.log
           done
+          lake env lean -DwarningAsError=true RunnerUp.lean | tee runner-up-audit.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          log = Path("runner-up-audit.log").read_text()
+          for name in ("runner_up_of_masks", "gap_of_singleton_losses", "spectrum469"):
+              lines = [s for s in log.splitlines() if s.startswith(f"'{name}'")
+                       or s.startswith(f"'Erdos278.RunnerUp.{name}'")]
+              assert len(lines) == 1, (name, log)
+              line = lines[0]
+              if "does not depend on any axioms" not in line:
+                  match = re.fullmatch(r"'.+' depends on axioms: \[(.*)\]", line)
+                  assert match and set(match[1].split(", ")) <= {
+                      "propext", "Classical.choice", "Quot.sound"
+                  }, line
+          PY

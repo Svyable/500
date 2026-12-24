@@ -1,0 +1,70 @@
+name: Erdos 278 bare capacity natural density
+on:
+  pull_request:
+    paths: ['research/erdos-278/CapacityNaturalDensity.lean', 'research/erdos-278/BareCapacity.lean', 'research/erdos-278/UnorderedCapacity.lean', 'research/erdos-278/Spectrum.lean', 'research/erdos-278/BARE-BOOK.md', 'research/erdos-278/audit_bare.py', 'research/erdos-278/CapacityFormula.lean', 'research/erdos-278/CapacityCRT.lean', 'research/erdos-278/ProductOptimizer.lean', 'research/erdos-278/KraftPacking.lean', 'research/erdos-278/FORMULA-BOOK.md', 'research/erdos-278/audit_formula.py', '.github/workflows/bare-capacity-278.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.EXPECTED_SHA }}
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: leanprover-community/mathlib4
+          ref: fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          path: mathlib
+          persist-credentials: false
+      - uses: leanprover/lean-action@50fcf42d2e460296f1a34b402e990d1b24f8b596
+        with:
+          lake-package-directory: mathlib
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+          use-github-cache: 'false'
+      - name: Kernel and eleven new endpoint audits
+        run: |
+          set -euo pipefail
+          cp research/erdos-278/{KraftPacking,ProductOptimizer,CapacityCRT,CapacityFormula,UnorderedCapacity,BareCapacity,Spectrum,CapacityNaturalDensity}.lean mathlib/
+          cd mathlib
+          if grep -En '\b(sorry|admit|native_decide|axiom)\b' KraftPacking.lean ProductOptimizer.lean CapacityCRT.lean CapacityFormula.lean UnorderedCapacity.lean BareCapacity.lean CapacityNaturalDensity.lean; then exit 1; fi
+          lake env bash -c '
+            set -euo pipefail
+            export LEAN_PATH="$LEAN_PATH:$PWD"
+            for m in KraftPacking ProductOptimizer CapacityCRT CapacityFormula UnorderedCapacity BareCapacity Spectrum CapacityNaturalDensity; do
+              lean -DwarningAsError=true -o "$m.olean" "$m.lean" | tee "$m.log"
+              leanchecker "$m"
+            done
+          '
+          python3 - <<'PY'
+          import re
+          expected = {
+              "UnorderedCapacity": "rank_exponents unordered_capacity_density_formula",
+              "BareCapacity": "exact_maximum_for_positive_moduli capacity_iff_reciprocal exact_maximum_of_reciprocal_capacity reconstruct_modulus exact_maximum_of_prime_capacity",
+              "CapacityNaturalDensity": "covered_eq_coverCount normalize_to_period exact_natural_density_of_capacity erdos_278_capacity_class",
+          }
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          for module, names in expected.items():
+              log = open(module + ".log").read()
+              observed = dict(re.findall(r"'Erdos278\." + module + r"\.([^']+)' depends on axioms:\s*\[([^\]]+)\]", log))
+              if set(observed) != set(names.split()):
+                  raise SystemExit(f"{module}: missing/unexpected declarations: {set(names.split())^set(observed)}")
+              for name, axioms in observed.items():
+                  if set(re.split(r",\s*", axioms)) != allowed:
+                      raise SystemExit(f"{name}: unexpected axioms: {axioms}")
+          print("11 new named endpoints: standard axioms only")
+          PY
+      - name: Independent exact enumeration
+        run: |
+          python3 research/erdos-278/audit_bare.py
+          python3 -O research/erdos-278/audit_bare.py
