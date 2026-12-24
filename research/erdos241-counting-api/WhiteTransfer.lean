@@ -341,13 +341,13 @@ theorem eventually_cube {c : ℝ} (hE : ∀ f, Admissible f → c ≤ energy f)
   have hu_le : (u : ℝ) ≤ θ * N + 1 := by
     rw [hu_def]; push_cast; linarith [Nat.floor_le hθN]
   have hT := transfer_bound hE hA hB hu hm
+  have hcube : ((A.card : ℕ) : ℝ) ^ 3 ≤ 18 * (N : ℝ) := by
+    exact_mod_cast cube_le hA hB
+  have hDsq : ((nearPairs A u : ℕ) : ℝ) ^ 2 ≤ 16 * ((A.card : ℕ) : ℝ) ^ 2 * (u : ℝ) := by
+    exact_mod_cast nearPairs_sq hB hu
   set m : ℝ := (A.card : ℝ)
   set D : ℝ := (nearPairs A u : ℝ)
   have hm0 : 0 ≤ m := Nat.cast_nonneg _
-  have hcube : m ^ 3 ≤ 18 * N := by
-    have := cube_le hA hB; exact_mod_cast this
-  have hDsq : D ^ 2 ≤ 16 * m ^ 2 * u := by
-    have := nearPairs_sq hB hu; exact_mod_cast this
   have hD0 : 0 ≤ D := Nat.cast_nonneg _
   have hur : (0 : ℝ) < u := by exact_mod_cast hu
   -- `D ≤ η u`
@@ -396,7 +396,7 @@ theorem eventually_cube {c : ℝ} (hE : ∀ f, Admissible f → c ≤ energy f)
     _ ≤ 2 * (1 + δ) * N := by
         rw [hθ, hη]
         have hN0' : 0 ≤ (N : ℝ) := by linarith
-        nlinarith [sq_nonneg δ]
+        nlinarith [mul_nonneg hN0' (mul_nonneg hδ.le (by linarith : (0 : ℝ) ≤ 8 - δ))]
 
 /-- Packaging: eventual cube bounds for every `δ` give `GreenWhiteInput c`. -/
 theorem greenWhiteInput_of_eventually {c : ℝ} (hc : 0 < c)
