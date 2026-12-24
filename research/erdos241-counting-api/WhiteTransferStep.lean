@@ -160,11 +160,11 @@ noncomputable def stepF (P : Finset ι) (σ : ι → ℕ) (L : ℕ) (x : ℝ) : 
 theorem stepF_nonneg (P : Finset ι) (σ : ι → ℕ) (L : ℕ) (x : ℝ) :
     0 ≤ stepF P σ L x :=
   mul_nonneg (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
-    (Finset.sum_nonneg fun p _ => box_nonneg _ _)
+    (Finset.sum_nonneg fun _ _ => box_nonneg _ _)
 
 theorem stepF_integrable (P : Finset ι) (σ : ι → ℕ) (L : ℕ) :
     Integrable (stepF P σ L) :=
-  (integrable_finsetSum _ fun p _ => (box_integrable _).comp_add_right _).const_mul _
+  (integrable_finsetSum _ fun _ _ => (box_integrable _).comp_add_right _).const_mul _
 
 theorem stepF_admissible {P : Finset ι} {σ : ι → ℕ} {L : ℕ} (hL : 0 < L)
     (hP : P.Nonempty) (hσ : ∀ p ∈ P, σ p + 1 ≤ L) : Admissible (stepF P σ L) := by
@@ -174,7 +174,7 @@ theorem stepF_admissible {P : Finset ι} {σ : ι → ℕ} {L : ℕ} (hL : 0 < L
   · intro x hx
     rw [stepF]
     refine mul_eq_zero_of_right _ (Finset.sum_eq_zero fun p hp => ?_)
-    rw [box_apply, if_neg]
+    rw [box_apply, ite_eq_right]
     rintro ⟨h0, h1⟩
     apply hx
     have hσp : ((σ p : ℝ) + 1) ≤ L := by exact_mod_cast hσ p hp
@@ -187,11 +187,11 @@ theorem stepF_admissible {P : Finset ι} {σ : ι → ℕ} {L : ℕ} (hL : 0 < L
     rw [stepF]
     refine mul_le_mul_of_nonneg_left ?_ (div_nonneg hLr.le hPr.le)
     calc ∑ p ∈ P, box (1 / (L : ℝ)) (x + (1 / 2 - σ p * (1 / (L : ℝ))))
-        ≤ ∑ _p ∈ P, (1 : ℝ) := Finset.sum_le_sum fun p _ => box_le_one _ _
+        ≤ ∑ _p ∈ P, (1 : ℝ) := Finset.sum_le_sum fun _ _ => box_le_one _ _
       _ = P.card := by simp
   · unfold stepF
     rw [integral_const_mul,
-      integral_finsetSum _ fun p _ => (box_integrable _).comp_add_right _]
+      integral_finsetSum _ fun _ _ => (box_integrable _).comp_add_right _]
     simp_rw [integral_add_right_eq_self (fun x => box (1 / (L : ℝ)) x),
       integral_box (by positivity : (0 : ℝ) ≤ 1 / (L : ℝ))]
     simp only [Finset.sum_const, nsmul_eq_mul]
@@ -215,10 +215,10 @@ theorem autoconv_stepF (P : Finset ι) (σ : ι → ℕ) (L : ℕ) (t : ℝ) :
   simp_rw [hpt]
   rw [integral_const_mul]
   congr 1
-  rw [integral_finsetSum _ fun p _ =>
-    integrable_finsetSum _ fun q _ => integrable_box_mul_box _ _ _ _]
+  rw [integral_finsetSum _ fun _ _ =>
+    integrable_finsetSum _ fun _ _ => integrable_box_mul_box _ _ _ _]
   refine Finset.sum_congr rfl fun p _ => ?_
-  rw [integral_finsetSum _ fun q _ => integrable_box_mul_box _ _ _ _]
+  rw [integral_finsetSum _ fun _ _ => integrable_box_mul_box _ _ _ _]
   refine Finset.sum_congr rfl fun q _ => ?_
   rw [integral_box_mul_box]
   congr 1
@@ -240,7 +240,7 @@ theorem sum_pairs_eq (P : Finset ι) (σ : ι → ℕ) (M : ℕ)
       ∑ n ∈ Finset.range M, (if σ p + σ q = n then 1 else 0) * F n := by
     intro p hp q hq
     simp_rw [ite_mul, one_mul, zero_mul]
-    rw [Finset.sum_ite_eq, if_pos (Finset.mem_range.2 (hM p hp q hq))]
+    rw [Finset.sum_ite_eq, ite_eq_left (Finset.mem_range.2 (hM p hp q hq))]
   rw [Finset.sum_congr rfl fun p hp => Finset.sum_congr rfl fun q hq => h1 p hp q hq]
   rw [Finset.sum_congr rfl fun p _ => Finset.sum_comm, Finset.sum_comm]
   refine Finset.sum_congr rfl fun n _ => ?_
@@ -275,10 +275,10 @@ theorem sum_pairCnt_sq (P : Finset ι) (σ : ι → ℕ) (M : ℕ)
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun q' _ => ?_
   simp_rw [ite_mul, one_mul, zero_mul]
-  rw [Finset.sum_ite_eq, if_pos (Finset.mem_range.2 (hM p hp q hq))]
+  rw [Finset.sum_ite_eq, ite_eq_left (Finset.mem_range.2 (hM p hp q hq))]
   by_cases h : σ p + σ q = σ p' + σ q'
-  · rw [if_pos h.symm, if_pos h]
-  · rw [if_neg (Ne.symm h), if_neg h]
+  · rw [ite_eq_left h.symm, ite_eq_left h]
+  · rw [ite_eq_right (Ne.symm h), ite_eq_right h]
 
 /-- Weighted Cauchy–Schwarz for nonnegative weights. -/
 theorem sq_sum_le_weighted {s : Finset ℕ} (c T : ℕ → ℝ) (hT : ∀ n ∈ s, 0 ≤ T n) :
@@ -311,7 +311,7 @@ theorem energy_stepF_le {P : Finset ι} {σ : ι → ℕ} {L : ℕ} (hL : 0 < L)
   have hptw : ∀ t, (autoconv (stepF P σ L) t) ^ 2 ≤ G t := by
     intro t
     rw [hconv, mul_pow]
-    have hT0 : ∀ n ∈ Finset.range M, 0 ≤ Tn n t := fun n _ => tent_nonneg _ _
+    have hT0 : ∀ n ∈ Finset.range M, 0 ≤ Tn n t := fun _ _ => tent_nonneg _ _
     have hCS := sq_sum_le_weighted (s := Finset.range M) (pairCnt P σ) (fun n => Tn n t) hT0
     have hsumT : ∑ n ∈ Finset.range M, Tn n t ≤ h := by
       have := sum_tent_shift_le hh (t + 1) M
@@ -330,7 +330,7 @@ theorem energy_stepF_le {P : Finset ι} {σ : ι → ℕ} {L : ℕ} (hL : 0 < L)
   have hGint : Integrable G :=
     (integrable_finsetSum _ hTint).const_mul _
   have hG0 : ∀ t, 0 ≤ G t := fun t =>
-    mul_nonneg (by positivity) (Finset.sum_nonneg fun n _ =>
+    mul_nonneg (by positivity) (Finset.sum_nonneg fun _ _ =>
       mul_nonneg (sq_nonneg _) (tent_nonneg _ _))
   have hIG : ∫ t, G t = K ^ 4 * h * (∑ n ∈ Finset.range M, pairCnt P σ n ^ 2) * h ^ 2 := by
     simp only [G]

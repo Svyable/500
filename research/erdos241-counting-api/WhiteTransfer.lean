@@ -191,7 +191,7 @@ theorem sum_diffCount_le (A : Finset ℕ) (u : ℕ) :
   rw [h1]
   calc ∑ q ∈ A ×ˢ A, #{t ∈ shifts u | ((q.1 : ℤ) - q.2) = shiftOf t}
       ≤ ∑ q ∈ A ×ˢ A, (if |(q.1 : ℤ) - q.2| ≤ 2 * u then u ^ 3 else 0) :=
-        Finset.sum_le_sum fun q _ => fibre_card_le u _
+        Finset.sum_le_sum fun _ _ => fibre_card_le u _
     _ = u ^ 3 * nearPairs A u := by
         rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, smul_eq_mul,
           nearPairs, mul_comm]
@@ -201,7 +201,7 @@ theorem Qnat_le {A : Finset ℕ} (hB : IsBr 3 A) (u : ℕ) :
   rw [Qnat_eq_sum]
   calc ∑ t ∈ shifts u, GreenB3.quadCount (castSet A) (shiftOf t)
       ≤ ∑ t ∈ shifts u, 2 * A.card * (1 + diffCount A (shiftOf t)) :=
-        Finset.sum_le_sum fun t _ => GreenB3.green_lemma16_nat hB _
+        Finset.sum_le_sum fun _ _ => GreenB3.green_lemma16_nat hB _
     _ = 2 * A.card * (u ^ 4 + ∑ t ∈ shifts u, diffCount A (shiftOf t)) := by
         rw [← Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_const, card_shifts,
           smul_eq_mul, mul_one]
@@ -353,7 +353,7 @@ theorem eventually_cube {c : ℝ} (hE : ∀ f, Admissible f → c ≤ energy f)
   -- `D ≤ η u`
   have hDle : D ≤ η * u := by
     by_contra hcon
-    push_neg at hcon
+    rw [not_le] at hcon
     have h1 : (η * u) ^ 2 < D ^ 2 := by
       exact pow_lt_pow_left₀ hcon (by positivity) (by norm_num)
     have h2 : η ^ 2 * u < 16 * m ^ 2 := by
