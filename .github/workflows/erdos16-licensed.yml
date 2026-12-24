@@ -28,11 +28,11 @@ jobs:
         run: |
           set -euo pipefail
           lake exe cache get
-          lake build LicensedRow LicensedSupply LicensedCost LicensedCutoff
+          lake build LicensedRow LicensedSupply LicensedCost LicensedCutoff LicensedEnergy Classification SparseRomanoff
       - name: Warning-fatal proof checks and axiom audit
         run: |
           set -euo pipefail
-          for mod in JSP000704.Mertens JSP000704.Romanoff JSP000704.BrunSieve JSP000704.Sifted LicensedRow LicensedSupply LicensedCost LicensedCutoff; do
+          for mod in JSP000704.Mertens JSP000704.Romanoff JSP000704.BrunSieve JSP000704.Sifted LicensedRow LicensedSupply LicensedCost LicensedCutoff LicensedEnergy Escape Finite Bridge Changes OverlapBudget Chen Twist Thin Dichotomy Classification SparseRomanoff Analytic; do
             file="${mod//./\/}.lean"
             lake env lean -DwarningAsError=true "$file" | tee "${mod}.log"
             lake env leanchecker --verbose "$mod"
@@ -44,4 +44,10 @@ jobs:
           grep -F "'LicensedRomanoff.actual_row_cost' depends on axioms:" LicensedCost.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]$'
           for decl in LicensedRomanoff.volume_upper LicensedRomanoff.cutoff_remainder LicensedRomanoff.cutoff_volume; do
             grep -F "'$decl' depends on axioms:" LicensedCutoff.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]$'
+          done
+          for decl in LicensedRomanoff.rowEnergy LicensedRomanoff.energy; do
+            grep -F "'$decl' depends on axioms:" LicensedEnergy.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]$'
+          done
+          for decl in Escape.exponentDichotomy Escape.uniformThinningLinear Escape.oscillationLinear; do
+            grep -F "'$decl' depends on axioms:" Classification.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]$'
           done

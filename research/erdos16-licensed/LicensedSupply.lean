@@ -78,18 +78,31 @@ theorem supply :
     exact ⟨⟨hp.1.1, hp.1.2.trans (by dsimp [Y]; omega)⟩, hp.2⟩
   have hQ : B \ A = Q := by
     ext p
-    simp only [B, A, Q, classPrimes, primeWindow, Finset.mem_sdiff, Finset.mem_filter,
-      Finset.mem_Ioc, Nat.ModEq]
-    dsimp only [Y]
+    change p ∈ B \ A ↔ p ∈ Q
     constructor
-    · rintro ⟨⟨⟨hp0, hpY⟩, hp, hm⟩, hn⟩
-      refine ⟨⟨?_, hpY⟩, hp, hm⟩
-      by_contra! hle
-      exact hn ⟨⟨hp0, hle⟩, hp, hm⟩
-    · rintro ⟨⟨hpX, hpY⟩, hp, hm⟩
-      refine ⟨⟨⟨by omega, hpY⟩, hp, hm⟩, ?_⟩
-      rintro ⟨⟨_, hle⟩, _, _⟩
-      omega
+    · intro hp
+      obtain ⟨hb, ha⟩ := Finset.mem_sdiff.mp hp
+      have hb' : p ∈ classPrimes q a Y := hb
+      obtain ⟨hI, hP, hm⟩ := Finset.mem_filter.mp hb'
+      have hpY := (Finset.mem_Ioc.mp hI).2
+      have hpX : X < p := by
+        by_contra! hle
+        apply ha
+        change p ∈ classPrimes q a X
+        exact Finset.mem_filter.mpr ⟨Finset.mem_Ioc.mpr ⟨(Finset.mem_Ioc.mp hI).1, hle⟩, hP, hm⟩
+      exact Finset.mem_filter.mpr ⟨Finset.mem_Ioc.mpr ⟨hpX, hpY⟩, hP, hm⟩
+    · intro hp
+      have hp' : p ∈ primeWindow q a X := hp
+      obtain ⟨hI, hP, hm⟩ := Finset.mem_filter.mp hp'
+      obtain ⟨hpX, hpY⟩ := Finset.mem_Ioc.mp hI
+      apply Finset.mem_sdiff.mpr
+      refine ⟨?_, ?_⟩
+      · change p ∈ classPrimes q a Y
+        exact Finset.mem_filter.mpr ⟨Finset.mem_Ioc.mpr ⟨by omega, hpY⟩, hP, hm⟩
+      · intro ha
+        have ha' : p ∈ classPrimes q a X := ha
+        have hle := (Finset.mem_Ioc.mp (Finset.mem_filter.mp ha').1).2
+        omega
   have hsplit : (∑ p ∈ B \ A, Real.log (p : ℝ)) +
       (∑ p ∈ A, Real.log (p : ℝ)) = ∑ p ∈ B, Real.log (p : ℝ) :=
     Finset.sum_sdiff hAB

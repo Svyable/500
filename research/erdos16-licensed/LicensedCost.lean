@@ -120,7 +120,7 @@ theorem pair_bound {W z b X k l : ℕ}
 /-- The precise finite analytic interface; all dependence on the cutoff
 is now the scalar pair of inequalities J*volume ≤ B and J²*remainder ≤ X. -/
 theorem actual_row_cost {W z b X J k : ℕ} {B : ℝ} (hk : k < J)
-    (hB : 0 ≤ B) (hW_log : 40 ≤ Real.log (W : ℝ)) (hWz : W ≤ z) (hz : z ≤ X)
+    (_hB : 0 ≤ B) (hW_log : 40 ≤ Real.log (W : ℝ)) (hWz : W ≤ z) (hz : z ≤ X)
     (hb : 12 ≤ b)
     (hsmall : 4 * Real.exp 8 * (2 : ℝ) ^ (-(b : ℤ)) ≤ 1 / 2)
     (hpow : ∀ l < J, 2^l ≤ X)

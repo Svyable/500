@@ -1,6 +1,6 @@
 name = "erdos16-licensed"
 version = "0.1.0"
-defaultTargets = ["LicensedRow", "LicensedSupply", "LicensedCost", "LicensedCutoff"]
+defaultTargets = ["LicensedRow", "LicensedSupply", "LicensedCost", "LicensedCutoff", "LicensedEnergy", "Classification", "SparseRomanoff"]
 
 [leanOptions]
 pp.unicode.fun = true
@@ -28,3 +28,42 @@ name = "LicensedCost"
 
 [[lean_lib]]
 name = "LicensedCutoff"
+
+[[lean_lib]]
+name = "LicensedEnergy"
+
+[[lean_lib]]
+name = "Escape"
+
+[[lean_lib]]
+name = "Finite"
+
+[[lean_lib]]
+name = "Bridge"
+
+[[lean_lib]]
+name = "Changes"
+
+[[lean_lib]]
+name = "OverlapBudget"
+
+[[lean_lib]]
+name = "Chen"
+
+[[lean_lib]]
+name = "Twist"
+
+[[lean_lib]]
+name = "Thin"
+
+[[lean_lib]]
+name = "Dichotomy"
+
+[[lean_lib]]
+name = "Classification"
+
+[[lean_lib]]
+name = "SparseRomanoff"
+
+[[lean_lib]]
+name = "Analytic"

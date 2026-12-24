@@ -36,8 +36,9 @@ theorem volume_upper {W z : ℕ} (hW : 2 ≤ W) (hz : W ≤ z) :
       have hi : (1 : ℝ) / p ≤ 1 := (div_le_one (by positivity)).mpr (by linarith)
       linarith
     · intro p _
-      have h := Real.add_one_le_exp (-(1 : ℝ) / p)
-      linarith
+      calc
+        1 - 1/(p : ℝ) = -(1 : ℝ)/p + 1 := by ring
+        _ ≤ _ := Real.add_one_le_exp _
   have hsum : Real.log (Real.log z / Real.log W) - 40 / Real.log W ≤
       ∑ p ∈ P, (1 : ℝ) / p := by
     have h := JSP000704.abs_mertens_second_Ioc_le hW hz
@@ -65,9 +66,11 @@ theorem polynomial_le_exponential (m : ℕ) (hm : 16 ≤ m) :
   induction m, hm using Nat.le_induction with
   | base => norm_num
   | succ m hm ih =>
-    rw [pow_succ]
     have hstep : 18*(m+1)^2 ≤ 2*(18*m^2) := by nlinarith
-    exact hstep.trans (by simpa [Nat.mul_comm] using Nat.mul_le_mul_left 2 ih)
+    calc
+      _ ≤ 2*(18*m^2) := hstep
+      _ ≤ 2*2^m := Nat.mul_le_mul_left 2 ih
+      _ = 2^(m+1) := by rw [pow_succ]; omega
 
 theorem cutoff_remainder {J t b : ℕ} (hJ : 32 ≤ J)
     (ht : 32*(b+2) ≤ t) :
@@ -76,7 +79,9 @@ theorem cutoff_remainder {J t b : ℕ} (hJ : 32 ≤ J)
   let z := 2^(J/t)
   have hm : 16 ≤ m := by dsimp [m]; omega
   have hJm : J ≤ 3*m := by dsimp [m]; omega
-  have hz : 1 ≤ z := by dsimp [z]; positivity
+  have hz : 1 ≤ z := by
+    have hzpos : 0 < z := by dsimp [z]; positivity
+    omega
   have hdiv := Nat.div_mul_le_self J t
   have h2div : 2*((J/t)*(8*b+17)) ≤ J := by
     have hT : 2*(8*b+17) ≤ t := by omega
