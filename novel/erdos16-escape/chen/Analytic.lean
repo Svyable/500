@@ -1,7 +1,7 @@
 import Moments
 import Supply
 
-open Filter Erdos851
+open Filter Erdos851 Erdos851.ShiftSieve
 open scoped Classical Topology
 namespace Escape
 
@@ -143,8 +143,9 @@ theorem rowEnergy : RowEnergy := by
         ((siftedShiftCandidates {2^k, 2^l} X z (roughCutoff S (logIndex X)+1)).card : ℝ) :=
       mul_le_mul_of_nonneg_left key' (Nat.cast_nonneg _)
     _ ≤ _ := h k hkJ
-    _ ≤ (2*B^2+2*B+2) * X :=
-      mul_le_mul_of_nonneg_right (by linarith) (Nat.cast_nonneg _)
+    _ ≤ (2*B^2+2*B+2) * X := by
+      apply mul_le_mul_of_nonneg_right _ (Nat.cast_nonneg _)
+      linarith
 
 theorem supply : Supply := supply_of_pnt Erdos387.PNT_fixed_modulus
 
