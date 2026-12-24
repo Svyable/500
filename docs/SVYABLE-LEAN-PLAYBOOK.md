@@ -83,7 +83,7 @@ A FALSIFIER for this move is a definition that fails its fidelity check: a froze
 
 and of a theorem: `{"decl", "conclusion_closure", "hypothesis_closure", "trust", "conditional"}`. The checker refuses a ledger when a named declaration is missing or uses non-standard axioms, a closure contains an unrecorded definition, a fingerprint or frozen-file hash has changed, a claimed level lacks its evidence, or a recorded trust differs from the recomputed minimum.
 
-**Pilot:** [Erdős #460 fidelity ledger](https://github.com/Svyable/erdos-460/pull/351): eight definitions (the scan, the selected set, the part (ii) condition and its complement, the three sums, and the density counting function), eight planted wrong definitions all rejected, exact witnesses at n = 30, and capped trust for 460(ii), #301 and the #300 bridge.
+**Pilot:** [Erdős #460 fidelity ledger](https://github.com/Svyable/erdos-460/pull/351): eight definitions (the scan, the selected set, the part (ii) condition and its complement, the three sums, and the density counting function), eight planted wrong definitions all rejected, exact witnesses at n = 30, and capped trust for 460(ii), #301 and the #300 bridge. Result on CI: all nine recorded theorems sit at trust 3 (WITNESSED), the two #300 bridges are marked conditional on their walls, and no definition has reached level 4 yet.
 
 ## Named moves: two wallets, private ink, mirror cut, book fold, certificate scissors, choose your tariff
 
