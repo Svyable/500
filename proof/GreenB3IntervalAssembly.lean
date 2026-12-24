@@ -1779,8 +1779,9 @@ theorem greenB3IntervalAssembly : Green241Assembly.GreenB3IntervalAssembly := by
       simpa using hratio'.div_const (7 / 2)
     have hsub : Tendsto (fun N => ratio N / (7 / 2) - 1) atTop (𝓝 0) := by
       simpa using hdiv.sub_const 1
-    have hmax : Tendsto (fun N => max (ratio N / (7 / 2) - 1) 0) atTop (𝓝 0) :=
-      hsub.max tendsto_const_nhds
+    have hmax : Tendsto (fun N => max (ratio N / (7 / 2) - 1) 0) atTop (𝓝 0) := by
+      simpa only [max_self] using
+        hsub.max (tendsto_const_nhds : Tendsto (fun _ : ℕ => (0 : ℝ)) atTop (𝓝 0))
     simpa [η] using hmax
   let ε : ℕ → ℝ := fun N =>
     (7 / 2 : ℝ) ^ ((1 : ℝ) / 3) * ((1 + η N) ^ ((1 : ℝ) / 3) - 1)

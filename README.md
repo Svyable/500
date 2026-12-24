@@ -28,7 +28,7 @@ definitionally equal.
 
 ## Vendoring
 
-This root-only snapshot packages the Green endpoint’s eight-module proof closure from Svyable/500 commit `7233e521eca9ead490c7251b083c28adc401c0cd` (the previous vendored package). Proof bodies are unchanged, with module-system headers and public visibility supplied for current Palomar acceptance; White modules are omitted. The development home remains `research/erdos241-counting-api`. This is a submission-only branch, never to be merged into main.
+This root-only snapshot packages the Green endpoint’s eight-module proof closure from Svyable/500 commit `7233e521eca9ead490c7251b083c28adc401c0cd` (the previous vendored package). The mathematical proof is unchanged, with module-system headers, public visibility and an explicit type annotation at the final `Tendsto.max` step supplied for current Palomar acceptance; White modules are omitted. The development home remains `research/erdos241-counting-api`. This is a submission-only branch, never to be merged into main.
 
 ## Scope and residual
 

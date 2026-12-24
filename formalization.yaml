@@ -52,7 +52,7 @@ sources:
 related_formalizations:
   - id: "https://github.com/Svyable/500/tree/main/research/erdos241-counting-api"
     relationship: "builds-on"
-    note: "The parent project containing the full proof (PRs #387, #398, #406, #413, #422, #424, #425); this package wraps its `green_b3_counting_bound` against the FC statement. The Green proof modules under `proof/` are drawn from the earlier vendored snapshot at Svyable/500 7233e521eca9ead490c7251b083c28adc401c0cd, with module-system header and visibility adaptations only. This root package is self-contained; White modules are excluded."
+    note: "The parent project containing the full proof (PRs #387, #398, #406, #413, #422, #424, #425); this package wraps its `green_b3_counting_bound` against the FC statement. The Green proof modules under `proof/` are drawn from the earlier vendored snapshot at Svyable/500 7233e521eca9ead490c7251b083c28adc401c0cd, with module-system header and visibility adaptations and an explicit type annotation for the final limit of a maximum. This root package is self-contained; White modules are excluded."
 status:
   scope: >-
     Green's upper bound only, exactly as FC states
