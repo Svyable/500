@@ -90,6 +90,62 @@ theorem energy : Energy := by
     _ ≤ 2*u^2*X + u*X := h
     _ ≤ _ := by rw [add_mul]; gcongr
 
+/-- A prime `n - 2^k` above `X` has no prime factor below the rough cutoff. -/
+private theorem rough {S z X n k : ℕ} (hx : 0 < X) (hk : k ∈ powers X n) :
+    Nat.Coprime (n - 2^k) (mediumPrimeProduct z (roughCutoff S (logIndex X)+1)) := by
+  have le : roughCutoff S (logIndex X) ≤ X :=
+    (Nat.pow_le_pow_right (by decide : 0 < 2) (Nat.div_le_self (logIndex X) (8*S))).trans
+      (pow_logIndex_le hx)
+  obtain ⟨_,hgt,hp⟩ := Finset.mem_filter.mp hk
+  refine hp.coprime_iff_not_dvd.mpr ?_
+  intro dv
+  obtain ⟨q,hq,hq'⟩ := (hp.prime.dvd_finsetProd_iff id).mp dv
+  obtain ⟨hq1,hq2⟩ := Finset.mem_filter.mp hq
+  have hi := (Finset.mem_Ioo.mp hq1).2
+  have hlo : n-2^k ≤ q := Nat.le_of_dvd hq2.pos hq'
+  omega
+
+/-- The row form of the second moment: each exponent `k` carries a
+`1/log X` share, uniformly in `k`. -/
+theorem rowEnergy : RowEnergy := by
+  obtain ⟨S,z,hs,hz,hm⟩ := chooseRow
+  obtain ⟨B,hb,hcap⟩ := cap hs hz
+  refine ⟨2*B^2+2*B+2,by positivity,?_⟩
+  filter_upwards [hm,tendsto_logIndex_atTop.eventually hcap,eventually_gt_atTop 0]
+    with X h hle hx
+  intro k hk
+  have hkJ : k ∈ powIndices (logIndex X) := Finset.mem_range.mpr hk
+  have key : (∑ n ∈ (Finset.Ioc X (2*X)).filter (fun n => k ∈ powers X n),
+      (powers X n).card) ≤
+      ∑ l ∈ powIndices (logIndex X),
+        (siftedShiftCandidates {2^k, 2^l} X z (roughCutoff S (logIndex X)+1)).card := by
+    rw [← sum_rough_mul_roughCount, dyadicInterval, Finset.sum_filter]
+    apply Finset.sum_le_sum
+    intro n _
+    by_cases h1 : k ∈ powers X n
+    · rw [if_pos h1, if_pos (rough (S := S) (z := z) hx h1)]
+      exact domination hx n
+    · rw [if_neg h1]
+      exact Nat.zero_le _
+  have key' : (∑ n ∈ (Finset.Ioc X (2*X)).filter (fun n => k ∈ powers X n),
+      ((powers X n).card : ℝ)) ≤
+      ∑ l ∈ powIndices (logIndex X),
+        ((siftedShiftCandidates {2^k, 2^l} X z (roughCutoff S (logIndex X)+1)).card : ℝ) := by
+    exact_mod_cast key
+  have hu : 0 ≤ (logIndex X : ℝ) * localEulerProduct oneShiftDensity z
+      (roughCutoff S (logIndex X)) :=
+    mul_nonneg (Nat.cast_nonneg _) oneShift_localEulerProduct_pos.le
+  have hi : (logIndex X : ℝ) * localEulerProduct oneShiftDensity z
+      (roughCutoff S (logIndex X)) ≤ B := hle
+  have h2 := pow_le_pow_left₀ hu hi 2
+  calc
+    _ ≤ (Nat.log 2 X : ℝ) * ∑ l ∈ powIndices (logIndex X),
+        ((siftedShiftCandidates {2^k, 2^l} X z (roughCutoff S (logIndex X)+1)).card : ℝ) :=
+      mul_le_mul_of_nonneg_left key' (Nat.cast_nonneg _)
+    _ ≤ _ := h k hkJ
+    _ ≤ (2*B^2+2*B+2) * X :=
+      mul_le_mul_of_nonneg_right (by linarith) (Nat.cast_nonneg _)
+
 theorem supply : Supply := supply_of_pnt Erdos387.PNT_fixed_modulus
 
 end Escape

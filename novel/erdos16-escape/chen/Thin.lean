@@ -1,5 +1,6 @@
 import Twist
 import Changes
+import OverlapBudget
 
 open Nat Finset Filter
 open scoped Classical Topology
@@ -107,6 +108,76 @@ theorem manyThin (E : Energy) (ps : Supply) (d : ℕ) (hd : 0 < d) :
   change _ ≤ (F.card:ℝ) * C * X
   linarith only [sq]
 
+/-- The linear form of `manyThin`. The global second moment only gives
+`η²`; bounding each exponent's overlap row separately and applying the
+classical second-moment (Cauchy–Schwarz) inequality per row gives `η`. -/
+theorem manyThinLinear (E : RowEnergy) (ps : Supply) (d : ℕ) (hd : 0 < d) :
+    ∃ L : ℕ, 0 < L ∧ ∃ c : ℝ, 0 < c ∧ ∀ᶠ X : ℕ in atTop,
+      ∀ K : Finset ℕ, K ⊆ Ico 1 (Nat.log 2 X) → ∀ η : ℝ, 0 ≤ η →
+        η * Nat.log 2 X ≤ K.card →
+        c * η * X ≤ ((targets d L X K).card : ℝ) := by
+  obtain ⟨L,hL,h⟩ := anchors d hd
+  obtain ⟨b,hb,H⟩ := uniformPrimes ps hd (range d)
+  obtain ⟨C,hC,hE⟩ := E
+  refine ⟨L,hL,b^2/C,by positivity,?_⟩
+  filter_upwards [H,hE,eventually_ge_atTop L,eventually_ge_atTop 2] with X hx he hl hx2
+  intro K hK η hη hsize
+  have hj : 0 < (Nat.log 2 X:ℝ) := by
+    exact_mod_cast (show 1 ≤ Nat.log 2 X from Nat.le_log_of_pow_le (by decide) (by simpa))
+  have hX : 0 < (X:ℝ) := by exact_mod_cast (show 0 < X by omega)
+  have hE' : ∀ k ∈ K, b * X ≤ (Nat.log 2 X:ℝ) *
+      (((targets d L X K).filter fun n => k ∈ powers X n).card : ℝ) := by
+    intro k hk
+    obtain ⟨hkp,hkj⟩ := mem_Ico.mp (hK hk)
+    obtain ⟨a,ha,co,ap⟩ := h k hkp
+    exact (hx a (mem_range.mpr ha) co).trans (mul_le_mul_of_nonneg_left
+      (by exact_mod_cast rectangle hd hl hk hkj ha ap) hj.le)
+  have hrow : ∀ k ∈ K, (Nat.log 2 X:ℝ) * ∑ l ∈ K,
+      ((((targets d L X K).filter fun n => k ∈ powers X n) ∩
+        ((targets d L X K).filter fun n => l ∈ powers X n)).card : ℝ) ≤ C * X := by
+    intro k hk
+    have hkj := (mem_Ico.mp (hK hk)).2
+    have hnat : ∑ l ∈ K,
+        (((targets d L X K).filter fun n => k ∈ powers X n) ∩
+          ((targets d L X K).filter fun n => l ∈ powers X n)).card ≤
+        ∑ n ∈ (Ioc X (2*X)).filter (fun n => k ∈ powers X n), (powers X n).card := by
+      calc
+        _ = ∑ n ∈ (targets d L X K).filter (fun n => k ∈ powers X n),
+            (K.filter fun l => n ∈ (targets d L X K).filter fun n => l ∈ powers X n).card := by
+          simp only [card_filter]
+          rw [sum_comm]
+          apply sum_congr rfl
+          intro l _
+          rw [← card_filter]
+          congr 1
+          ext n
+          simp only [mem_inter, mem_filter]
+        _ ≤ ∑ n ∈ (targets d L X K).filter (fun n => k ∈ powers X n), (powers X n).card :=
+          sum_le_sum fun n _ => card_le_card fun l hl =>
+            (mem_filter.mp (mem_filter.mp hl).2).2
+        _ ≤ _ := sum_le_sum_of_subset fun n hn =>
+            mem_filter.mpr ⟨(mem_filter.mp (mem_filter.mp hn).1).1, (mem_filter.mp hn).2⟩
+    have hreal : (∑ l ∈ K,
+        ((((targets d L X K).filter fun n => k ∈ powers X n) ∩
+          ((targets d L X K).filter fun n => l ∈ powers X n)).card : ℝ)) ≤
+        ∑ n ∈ (Ioc X (2*X)).filter (fun n => k ∈ powers X n), ((powers X n).card : ℝ) := by
+      exact_mod_cast hnat
+    exact (mul_le_mul_of_nonneg_left hreal hj.le).trans (he k hkj)
+  have cov := OverlapBudget.scaledCoverage K
+    (fun k => (targets d L X K).filter fun n => k ∈ powers X n)
+    (s := (Nat.log 2 X:ℝ)) (a := b * X) (B := C * X) hj.le (by positivity) hE' hrow
+  have hsub : (K.biUnion fun k => (targets d L X K).filter fun n => k ∈ powers X n) ⊆
+      targets d L X K :=
+    biUnion_subset.mpr fun _ _ => filter_subset _ _
+  have hcard : ((K.biUnion fun k => (targets d L X K).filter fun n => k ∈ powers X n).card : ℝ)
+      ≤ (targets d L X K).card := by exact_mod_cast card_le_card hsub
+  have f1 := mul_le_mul_of_nonneg_right hsize (sq_nonneg (b * X))
+  have f3 := mul_le_mul_of_nonneg_right hcard
+    (by positivity : (0:ℝ) ≤ (Nat.log 2 X:ℝ) * (C * X))
+  rw [div_mul_eq_mul_div, div_mul_eq_mul_div, div_le_iff₀ hC]
+  apply le_of_mul_le_mul_left _ (mul_pos hj hX)
+  linarith only [f1, cov, f3]
+
 def localError (d : ℕ) (K : Finset ℕ) (P : ℕ → Prop) (n : ℕ) : Prop :=
   (U n ∧ ¬ P n) ∨ (express K n ∧ P n) ∨ (P n ∧ ¬ P (n+d))
 
@@ -162,6 +233,18 @@ theorem adaptive (E : Energy) (ps : Supply) (d : ℕ) (hd : 0 < d) :
   rw [div_mul_eq_mul_div, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
   exact (hx K hK η hη hsize).trans (by exact_mod_cast charge hl hs K P)
 
+theorem adaptiveLinear (E : RowEnergy) (ps : Supply) (d : ℕ) (hd : 0 < d) :
+    ∃ c : ℝ, 0 < c ∧ ∀ᶠ X : ℕ in atTop,
+      ∀ K : Finset ℕ, K ⊆ Ico 1 (Nat.log 2 X) → ∀ η : ℝ, 0 ≤ η →
+        η * Nat.log 2 X ≤ K.card → ∀ P : ℕ → Prop,
+        c * η * X ≤ ((failures d X K P).card : ℝ) := by
+  obtain ⟨L,hl,b,hb,H⟩ := manyThinLinear E ps d hd
+  refine ⟨b/L,by positivity,?_⟩
+  filter_upwards [H,eventually_ge_atTop (2*(d*L))] with X hx hs
+  intro K hK η hη hsize P
+  rw [div_mul_eq_mul_div, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
+  exact (hx K hK η hη hsize).trans (by exact_mod_cast charge hl hs K P)
+
 def avoids (A : Set ℕ) (n : ℕ) := Odd n ∧ ¬ ∃ k ∈ A, ∃ p : ℕ, p.Prime ∧ n = 2^k+p
 
 noncomputable def changes (d X : ℕ) (A : Set ℕ) :=
@@ -173,6 +256,30 @@ theorem masked (E : Energy) (ps : Supply) (d : ℕ) (hd : 0 < d) :
         η * Nat.log 2 X ≤ ((Ico 1 (Nat.log 2 X)).filter (· ∈ A)).card →
         c * η^2 * X ≤ ((changes d X A).card : ℝ) := by
   obtain ⟨c,hc,H⟩ := adaptive E ps d hd
+  refine ⟨c,hc,?_⟩
+  filter_upwards [H] with X hx
+  intro A η hη hsize
+  apply (hx _ (filter_subset _ _) η hη hsize (avoids A)).trans
+  norm_cast
+  apply card_le_card
+  intro n hn
+  obtain ⟨hw,hb⟩ := mem_filter.mp hn
+  refine mem_filter.mpr ⟨hw,?_⟩
+  rcases hb with ⟨hu,hn⟩ | ⟨⟨k,hk,p,hp,eq⟩,ha⟩ | last
+  · exfalso
+    apply hn
+    refine ⟨hu.1,?_⟩
+    rintro ⟨k,_,p,hp,eq⟩
+    exact hu.2 ⟨k,p,hp,eq⟩
+  · exact (ha.2 ⟨k,(mem_filter.mp hk).2,p,hp,eq⟩).elim
+  · exact last
+
+theorem maskedLinear (E : RowEnergy) (ps : Supply) (d : ℕ) (hd : 0 < d) :
+    ∃ c : ℝ, 0 < c ∧ ∀ᶠ X : ℕ in atTop,
+      ∀ A : Set ℕ, ∀ η : ℝ, 0 ≤ η →
+        η * Nat.log 2 X ≤ ((Ico 1 (Nat.log 2 X)).filter (· ∈ A)).card →
+        c * η * X ≤ ((changes d X A).card : ℝ) := by
+  obtain ⟨c,hc,H⟩ := adaptiveLinear E ps d hd
   refine ⟨c,hc,?_⟩
   filter_upwards [H] with X hx
   intro A η hη hsize

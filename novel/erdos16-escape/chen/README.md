@@ -44,6 +44,30 @@ is rejected, a retained representation is accepted, or the label drops
 from true to false over step d. The same quadratic lower bound holds.
 No effectiveness or sharpness claim is made for c(d).
 
+### Linear in η
+
+`uniformThinningLinear` and `oscillationLinear` improve η² to η:
+
+$$
+\#\{X/2 < n \le 2X : n\in U(A),\ n+d\notin U(A)\} \ge c'(d)\,\eta X.
+$$
+
+The η² came from Cauchy–Schwarz against the *global* second moment.
+Here each exponent k gets its own overlap row. Fixing k in the #851
+second moment and summing the two-shift sieve counts over the partner
+exponent costs a factor J less, because Romanoff's average of the
+singular factor of 2^k − 2^l over the gaps is bounded (Romanoff;
+Erdős–Turán). This is `rowEnergy`: uniformly in k < J,
+J · Σ_{k ∈ powers(n)} |powers(n)| ≤ C X. The classical second-moment
+(Cauchy–Schwarz) inequality for a finite union, applied with these row
+budgets, then gives |K|·(bX)² ≤ |targets|·J·C X, linear in |K|.
+[OverlapBudget.lean](OverlapBudget.lean) states that inequality in
+row form and adds two controls: identical events attain equality, and
+two copies of one event defeat additive (independence-style) coverage.
+No new probability inequality is claimed; the row budget is the
+classical second moment restricted to one index. [Row.lean](Row.lean)
+holds the row estimate from the #851 one- and two-shift bounds.
+
 ## Proof in brief
 
 1. **Start with a complete progression of exceptions.** For each d the
@@ -88,7 +112,8 @@ informal argument and Codex and GPT-5.6 Sol for formalization.
 The #387 development supplies the fixed-modulus PNT through
 PrimeNumberTheoremAnd. [extract.py](extract.py) selects two proof
 prefixes from #851 FinalAssembly, changes the conclusions and leaves
-Lean to check both proofs. No donor binary is copied from the source tree.
+Lean to check every proof. The row estimate reuses the same prefix
+with a new conclusion. No donor binary is copied from the source tree.
 
 Use a clean checkout with elan, Git, Bash and Python 3. From this directory run
 
