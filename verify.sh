@@ -8,4 +8,4 @@ lake build Solution
 lake env lean -DwarningAsError=true Rebate.lean | tee audit.log
 lake env leanchecker --verbose Rebate
 grep -F "'Trifference.ThreeBlock.LayerBook.exact_mixture_closed' depends on axioms: [propext, Classical.choice, Quot.sound]" audit.log
-lake comparator
+lake comparator --config comparator-atlas378-adjacent-layer.json

@@ -12,7 +12,7 @@ bash verify.sh
 ```
 
 `verify.sh` scans the solution files for `sorry`, `admit`, `native_decide`,
-`axiom` and `unsafe`, builds the solution and runs `lake comparator`, which
+`axiom` and `unsafe`, builds the solution and runs `lake comparator --config comparator-atlas378-adjacent-layer.json`, which
 checks the challenge statement against the solution theorem and allows only
 `propext`, `Quot.sound` and `Classical.choice`.
 
@@ -20,3 +20,5 @@ This clean root snapshot preserves the source proof and independent statement ex
 
 The tree is generated from `novel/378-trifference/two-block/palomar-layer`
 in Svyable/500 with `python3 export.py <dir>`.
+
+This unique Comparator filename establishes a separate Palomar registration identity; all Lean source blobs are unchanged. The immutable snapshot must not be merged into main.
