@@ -1,0 +1,38 @@
+name: Square shear certificate
+on:
+  push:
+    branches: ['research/square-shear-460']
+    paths:
+      - 'research/square-shear-460/**'
+      - '.github/workflows/square-shear-460.yml'
+  pull_request:
+    paths:
+      - 'research/square-shear-460/**'
+      - '.github/workflows/square-shear-460.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  certify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Install pinned toolchain
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile replay and audit
+        working-directory: research/square-shear-460
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          lake build SquareShear
+          lake env lean -DwarningAsError=true SquareShear.lean | tee audit.log
+          lake env leanchecker --verbose SquareShear
+          python3 audit.py
