@@ -1,0 +1,42 @@
+name: Licensed Romanoff row
+on:
+  push:
+    paths: ['research/erdos16-licensed/**', '.github/workflows/erdos16-licensed.yml']
+  pull_request:
+    paths: ['research/erdos16-licensed/**', '.github/workflows/erdos16-licensed.yml']
+permissions:
+  contents: read
+jobs:
+  licensed-row:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: research/erdos16-licensed
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Pin
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Cache and build licensed sources
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          lake build LicensedRow
+      - name: Warning-fatal proof checks and axiom audit
+        run: |
+          set -euo pipefail
+          for mod in JSP000704.Mertens JSP000704.Romanoff JSP000704.BrunSieve JSP000704.Sifted LicensedRow; do
+            file="${mod//./\/}.lean"
+            lake env lean -DwarningAsError=true "$file" | tee "${mod}.log"
+            lake env leanchecker --verbose "$mod"
+          done
+          for decl in JSP000704.card_sifted_2d_upper JSP000704.exists_romanoff_tail_cutoff Nat.tendsto_card_prime_modEq_mul_log_div_atTop LicensedRomanoff.exists_uniform_row_bound LicensedRomanoff.row_cost; do
+            grep -F "'$decl' depends on axioms:" LicensedRow.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]$'
+          done
