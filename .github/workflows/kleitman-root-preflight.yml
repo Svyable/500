@@ -1,0 +1,59 @@
+name: Kleitman e16,5 root-only Palomar preflight
+on:
+  push:
+    branches: ['palomar/kleitman-e16-5-root']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  strict-and-independent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify exact head and original blobs
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          test "$(git hash-object Challenge.lean)" = dd614a8d1645dd46ac6ec2a08b4137738e91dc33
+          test "$(git hash-object Solution.lean)" = 5cdc86f0845f935f6889dd413880090ede0ecd1e
+          for f in Challenge.lean Solution.lean; do
+            test "$(head -n1 "$f")" = module
+            test "$(wc -l < "$f")" -le 10000
+          done
+          test "$(wc -l < Challenge.lean)" -le 1000
+          test "$(wc -c < Challenge.lean)" -le 102400
+          if grep -En '\b(sorry|admit|sorryAx|native_decide|axiom|unsafe)\b' Solution.lean; then exit 1; fi
+          wc -lc Challenge.lean Solution.lean
+      - name: Install exact Lean and sandbox
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          sudo apt-get update -qq
+          sudo apt-get install -y bubblewrap
+          if test -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+      - name: Strict source proof and axiom audit
+        run: |
+          set -euo pipefail
+          lean --version | grep -F "version 4.36.0"
+          mkdir -p .lake/build/lib/lean
+          lean -DwarningAsError=true -o .lake/build/lib/lean/Solution.olean Solution.lean | tee audit.txt
+          grep -Fx "'KleitmanE165Cert.e16_5' depends on axioms: [propext, Classical.choice, Quot.sound]" audit.txt
+          LEAN_PATH=.lake/build/lib/lean leanchecker Solution
+      - name: Mandatory Comparator with Lean, NanoDa and con-ron
+        run: bash verify-comparator.sh
+  palomar-mechanical-preflight:
+    uses: PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml@063828e4d5a13cb3a5f7a5f853b3c320e2d980dc
+    with:
+      repository: ${{ github.repository }}
+      commit: ${{ github.sha }}
+      pipeline_commit: 063828e4d5a13cb3a5f7a5f853b3c320e2d980dc
+      request_id: kleitman0016
+      mode: full
+      execution_profile: palomar-standard-v1
+      options: '{"comparator_config_path":"comparator.json","authorization_relationship":"I have approval from a responsible author or maintainer","authorization_evidence":"Maintainer-directed CI preflight only; no registry submission or registration."}'
