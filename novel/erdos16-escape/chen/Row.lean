@@ -132,12 +132,14 @@ theorem sum_rough_mul_roughCount (z Y J X k : ℕ) :
     · rw [if_pos h]
       apply Finset.sum_congr rfl
       intro l _
-      by_cases hl : Nat.Coprime (a - 2 ^ l) (mediumPrimeProduct z Y) <;> simp [h, hl]
+      by_cases hl : Nat.Coprime (a - 2 ^ l) (mediumPrimeProduct z Y)
+      · rw [if_pos hl, if_pos ⟨h, hl⟩]
+      · rw [if_neg hl, if_neg (fun hh => hl hh.2)]
     · rw [if_neg h]
       symm
       apply Finset.sum_eq_zero
       intro l _
-      simp [h]
+      rw [if_neg (fun hh => h hh.1)]
   rw [Finset.sum_congr rfl (fun a _ => hexp a), Finset.sum_comm]
   apply Finset.sum_congr rfl
   intro l hl
@@ -211,7 +213,8 @@ theorem rowBound {theta V E1 E2 : ℝ} {z y Y J X k : ℕ}
       ∑ l ∈ (powIndices J).erase k,
         ((siftedShiftCandidates {2 ^ k, 2 ^ l} X z Y).card : ℝ) =
       ∑ l ∈ powIndices J, ((siftedShiftCandidates {2 ^ k, 2 ^ l} X z Y).card : ℝ) :=
-    Finset.add_sum_erase _ _ hk
+    Finset.add_sum_erase (powIndices J)
+      (fun l => ((siftedShiftCandidates {2 ^ k, 2 ^ l} X z Y).card : ℝ)) hk
   have hp : (1 + theta) * (1 + romanoffTail z) ≤ 2 := by
     nlinarith [mul_le_mul_of_nonneg_left htail (by linarith : (0:ℝ) ≤ 1 + theta),
       mul_le_mul_of_nonneg_left hθs hθ]
