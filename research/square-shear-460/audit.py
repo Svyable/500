@@ -5,7 +5,7 @@ if re.search(r"\b(sorry|admit|native_decide)\b|^\s*axiom\s+", source, re.M):
     raise SystemExit("admission or custom axiom")
 log = Path("audit.log").read_text()
 allowed = {"propext", "Classical.choice", "Quot.sound"}
-for name in ("square_mod_shear", "square_div_shear", "remainder_eq_shear", "shear_gap", "layer_charge", "shear_layer_charge", "wheel_forces_offset_gt", "quotient_control", "zero_shear"):
+for name in ("square_mod_shear", "square_div_shear", "remainder_eq_shear", "shear_gap", "layer_charge", "shear_layer_charge", "wheel_forces_offset_gt", "quotient_control", "zero_shear", "invsqrt_prefix_le", "invsq_prefix_le", "rank_layer_row_le", "rank_layer_collapse", "sparse_invsqrt_le", "rank_layer_sparse_row_le", "invsq_shifted_tail_le", "rank_layer_sparse_collapse", "actualOffset_eq_shear", "shear_distance_gap", "actual_rank_gap", "actual_prime_layer_card", "actual_nonfirst_prime_tariff"):
     full = "Svyable.SquareShear." + name
     hits = re.findall(r"'" + re.escape(full) + r"' depends on axioms:\s*\[([^\]]*)\]", log)
     none = ("'" + full + "' does not depend on any axioms") in log
