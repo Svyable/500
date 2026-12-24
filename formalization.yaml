@@ -9,7 +9,7 @@ project:
     any n distinct integers at least two with maximum M admit distinct multiples
     in every block of LkM consecutive positive integers whenever n^a ≤ k^b.
     The proof centers equal differences of popular marks and uses product moments
-    and an elementary divisor estimate. Optimal growth remains open.
+    and an elementary divisor estimate. Lasu Shin previously proved the same asymptotic scale using GCD estimates; this is an independent unconditional Lean proof by a different argument, not a first mathematical discovery. Optimal growth remains open.
 classification:
   arxiv: [math.NT, math.CO]
   msc2020: [11B30, 05D15]
@@ -17,18 +17,34 @@ sources:
   - title: "Improved Bounds for Distinct Multiples in Intervals"
     authors: ["Kaizhe Chen", "Samuel Korsky"]
     type: paper
-    url: "https://arxiv.org/abs/2607.26450v2"
+    id: "https://arxiv.org/abs/2607.26450v2"
     relationship: adapts
+  - title: "Distinct multiples in intervals and arithmetic Kakeya"
+    authors: ["Lasu Shin"]
+    type: other
+    id: "https://github.com/La5u/erdos-709/blob/1761232efe2d719034192ec4b3cbfb6000850285/paper/erdos709.tex"
+    relationship: independently-proves
+    note: "Same n^(1/3+o(1)) upper-bound scale, Theorem 1, predates this package. His finite Lean bound assumes a GCD majorant; the asymptotic GCD estimate is outside that formalization."
+  - title: "September 14, 2026 announcement by Samuel Korsky of the GPT Astra claim"
+    type: web discussion
+    id: "https://www.erdosproblems.com/forum/thread/709"
+    relationship: background
+    note: "Announced the same exponent with no posted proof; attribution recorded in Shin's paper."
   - title: "Svyable/500 product moments and Hall transfer"
     type: other
-    url: "https://github.com/Svyable/500/pull/333"
+    id: "https://github.com/Svyable/500/pull/333"
     relationship: adapts
   - title: "Problem 709 and discussion of the proposed cube-root exponent"
     type: other
-    url: "https://www.erdosproblems.com/709"
+    id: "https://www.erdosproblems.com/709"
+    relationship: background
+  - title: "Erdős Problem 709: A Cube-Root Multiplier Under a Slope-Concentration Condition"
+    authors: ["Yi Yu"]
+    type: paper
+    id: "https://aixiv.online/abs/2612.00861"
     relationship: background
   - title: "Formal Conjectures, Erdős 709"
-    url: "https://github.com/google-deepmind/formal-conjectures/blob/41fb62036c6ef73383f2ab65df0fb7d22b9bf81e/FormalConjectures/ErdosProblems/709.lean"
+    id: "https://github.com/google-deepmind/formal-conjectures/blob/41fb62036c6ef73383f2ab65df0fb7d22b9bf81e/FormalConjectures/ErdosProblems/709.lean"
     relationship: background
 automation:
   methods:
