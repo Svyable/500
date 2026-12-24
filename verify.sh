@@ -10,7 +10,7 @@ prefix=$(lean --print-prefix)
 python3 - "$prefix" "$tmp/replay.json" <<'PY'
 import json, sys
 from pathlib import Path
-cfg = json.loads(Path("comparator.json").read_text())
+cfg = json.loads(Path("comparator-golomb58.json").read_text())
 cfg["external_kernels"] = {name: [sys.argv[1] + "/bin/" + binary]
                            for name, binary in [("nanoda", "nanoda_bin"), ("con-ron", "con-ron")]}
 Path(sys.argv[2]).write_text(json.dumps(cfg))

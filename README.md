@@ -20,6 +20,8 @@ Formal Conjectures definitions. The combined source preserves their notices.
 See the [Apache-2.0 license](LICENSE). Priority remains open.
 
 This root-only Palomar snapshot deliberately omits unrelated Svyable/500
-files. `Challenge.lean`, `Solution.lean`, and `comparator.json` are byte-identical
+files. `Challenge.lean`, `Solution.lean`, and `comparator-golomb58.json` are byte-identical
 to the original package. The local Lake manifest fixes the same Mathlib revision.
 **Do not merge this isolated submission-snapshot branch into main.**
+
+This unique Comparator filename establishes a separate Palomar registration identity; all Lean source blobs are unchanged. The immutable snapshot must not be merged into main.
