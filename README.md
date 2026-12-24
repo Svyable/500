@@ -25,4 +25,6 @@ Clean submission-only continuation of [the original snapshot](https://github.com
     lake exe cache get
     bash check.sh
 
-Challenge.lean is a short independent statement-only module with only Mathlib imports; its one deliberate hole is exactly the theorem selected by comparator.json. Solution.lean imports the unchanged modular proof. Palomar's mechanical preflight compares the exact target with the solution and runs its mandatory Lean and con-ron checks, with NanoDa advisory. It does not certify novelty or independent authorship. The script also replays the modules, audits the final axioms and tests that relaxing the strict exponent inequality breaks the proof. This negative test makes no claim about the truth of the endpoint.
+Challenge.lean is a short independent statement-only module with only Mathlib imports; its one deliberate hole is exactly the theorem selected by comparator-erdos709.json. Solution.lean imports the unchanged modular proof. Palomar's mechanical preflight compares the exact target with the solution and runs its mandatory Lean and con-ron checks, with NanoDa advisory. It does not certify novelty or independent authorship. The script also replays the modules, audits the final axioms and tests that relaxing the strict exponent inequality breaks the proof. This negative test makes no claim about the truth of the endpoint.
+
+This unique Comparator filename establishes a separate Palomar registration identity; all Lean source blobs are unchanged. The immutable snapshot must not be merged into main.
