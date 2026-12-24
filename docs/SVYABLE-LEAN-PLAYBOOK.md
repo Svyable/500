@@ -67,6 +67,21 @@ Negate, flip the symmetry, and test the boundary: apply the involution or sign/o
 
 Fold a sprawling certificate down to an invariant plus its equality case, retaining the original certificate as a negative control. Formally: name the invariant the certificate was secretly computing, prove the certificate's verdict equals the invariant's verdict on the exact domain, and characterize equality/attainment separately. The unfolded certificate stays in the repo as the falsifier harness: mutate the invariant and require the certificate to catch it. Falsifier: an input where invariant and certificate disagree, or an equality case the invariant cannot see. Lean obligation: the invariant, the agreement theorem, and the equality-case classification as declarations; deleting the certificate after folding destroys the control and is not a book fold.
 
+### Certificate scissors (the Fibonacci tower cut)
+
+Sven's arithmetic mnemonic: a right-associated tower of positive natural numbers such as `1^2^3^5^8` equals 1. A 1 anywhere in the tower makes its suffix equal 1, so replacing the suffix *above that 1* changes nothing. It does not license deleting a necessary layer below the cut.
+
+**Research move.** Find a certified intermediate statement that every downstream argument can consume as a complete, explicit interface. Separate discovery (which may be enormous, parallel, and disposable) from proof (which must remain replayable). Give the interface a mechanism name and freeze its definition, parameters, input hypotheses, conclusion, imports and transitive axioms at a pinned revision. A downstream lane may replace the old construction history by the certified declaration, but may not replace any premise or strengthen its meaning.
+
+1. Trace backward from the clients to the first common verified declaration. State the contract and the exact transport into each client.
+2. Cut away independent search history, duplicate derivations and agent ownership from the downstream proof. Preserve the actual proof source, required artifacts, pins, checks and provenance.
+3. Replay the clients against the cut. Require a dropped-premise control or a deliberately incompatible replacement to fail. Under an equivalent implementation, require the same client endpoints. If a proof still reaches across the cut for a hidden assumption, the interface is incomplete.
+4. Treat a lost worker as a restart from the last verified contract, not permission to trust an unfinished assertion. Fair replacement restores progress only when the needed work and inputs are available; a valid base alone does not prove every extension.
+
+**Lean obligation:** an exact contract theorem, explicit client composition lemmas, an audited dependency closure and an interface-mutation negative control. If a proposed compression removes a necessary proof input, it is a falsifier, not a certificate scissors move. Height is free only in the mnemonic; actual proofs still require checked interfaces.
+
+**Field example (#460):** `proper_mean_26` and the exact `properSum_eq` bridge cut through the earlier 42-bound bookkeeping, certifying both finite conventions and dyadic returns without duplicating the original charging proof. See [#344, exact audited head](https://github.com/Svyable/erdos-460/tree/bdb86017fa221f52818acf0f25da667a13f252f8) and the [kernel replay](https://github.com/Svyable/erdos-460/actions/runs/51513068101). The 1.8262 limiting majorant is a different, still-unverified interface; do not import its numerical evidence as a theorem. **Field example (#30):** `restrictedSteiner_all_k` composes with `tripleGraph_sharp_witness` to obtain the actual integer witness `repair_keep_one_cap_sharp` ([#102, exact audited head](https://github.com/Svyable/erdos-30/tree/c6ebfa9ebc9a2a406777cd18bbb812ec5036c49c)); the clients consume degree and linearity, not the details of the Bose/Skolem construction.
+
 ## 10x Sven
 
 Sven's own compressed checklist, kept in his words. Each line points to the move above that carries it out; nothing here adds a new rule.
