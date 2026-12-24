@@ -1,9 +1,7 @@
 name: Licensed Romanoff row
 on:
   push:
-    paths: ['research/erdos16-licensed/**', '.github/workflows/erdos16-licensed.yml']
-  pull_request:
-    paths: ['research/erdos16-licensed/**', '.github/workflows/erdos16-licensed.yml']
+    branches: ['palomar/erdos16-licensed-linear']
 permissions:
   contents: read
 jobs:
@@ -12,7 +10,7 @@ jobs:
     timeout-minutes: 90
     defaults:
       run:
-        working-directory: research/erdos16-licensed
+        working-directory: .
         shell: bash
     steps:
       - uses: actions/checkout@v4
@@ -68,4 +66,4 @@ jobs:
       request_id: erdos16l2026
       mode: full
       execution_profile: palomar-standard-v1
-      options: '{"project_path":"research/erdos16-licensed","comparator_config_path":"research/erdos16-licensed/comparator.json","formalization_metadata_path":"research/erdos16-licensed/formalization.yaml","authorization_relationship":"I am a responsible author or maintainer"}'
+      options: '{"comparator_config_path":"comparator.json","authorization_relationship":"I am a responsible author or maintainer"}'
