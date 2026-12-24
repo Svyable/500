@@ -38,3 +38,23 @@ then
   exit 1
 fi
 echo "ALL CHECKS PASSED (including leanchecker replay, axiom audit, and negative control)"
+
+python3 six_check.py
+python3 spectrum_check.py
+if grep -nE '\b(sorry|admit|axiom|native_decide|sorryAx|unsafe|implemented_by)\b' Six.lean; then
+  exit 1
+fi
+lean -DwarningAsError=true -o "$work/Six.olean" Six.lean
+LEAN_PATH="$work" leanchecker --verbose Six
+LEAN_PATH="$work" lean --stdin <<'EOF2' | tee "$work/six.log"
+import Six
+#print axioms UnboundedSix.unbounded_facets
+#print axioms UnboundedSix.ladder
+#print axioms UnboundedSix.rail_spectrum
+#print axioms UnboundedSix.paired_spectrum
+#print axioms UnboundedSix.rigidity
+#print axioms UnboundedSix.reverse_inclusion
+EOF2
+for n in unbounded_facets ladder rail_spectrum paired_spectrum rigidity reverse_inclusion; do
+  grep -Exq "'UnboundedSix.$n' depends on axioms: \[propext, (Classical.choice, )?Quot.sound\]" "$work/six.log"
+done
