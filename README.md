@@ -62,3 +62,6 @@ research package. Only standalone workflow paths and this note differ. CI is a
 preflight, not registration.
 
 The unique Comparator path distinguishes this result from the already registered trifference package at the root `comparator.json` identity.
+
+### Credit update
+The exact Apache-2.0 donor pin ea1ba3311843322db540d2aba40043a5561d8115 is registered for the distinct Erdős #851 theorem as [PALOMAR-2026-12-24-000114, version 1](https://palomar-registry.org/entry?id=PALOMAR-2026-12-24-000114&version=1). For even d the linear eta dependence is order-sharp as a written observation: let A contain only the counted exponents, and take eta=|A|/floor(log2 X). Each counted exit has a prime-plus-power representation, so there are at most |A| π(2X+d)=O(eta X) exits. This elementary upper observation is not a third Comparator endpoint.

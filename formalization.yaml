@@ -54,13 +54,16 @@ sources:
         role: "Author of the Apache-2.0 Lean Mertens, Romanoff and BrunSieve donor modules and original CRT/sifted-count proofs"
       - name: "D. Price"
         role: "Credited author of the mathematical Erdős 851 source in the donor's own notice"
-    note: "The exact pinned donor files and their Apache-2.0 headers are preserved. Sifted.lean extracts the CRT and upper-sieve statements, adding an analogous one-dimensional wrapper. No plby donor or #387 proof library is imported."
+    note: "The exact pinned donor files and their Apache-2.0 headers are preserved. Sifted.lean extracts the CRT and upper-sieve statements, adding an analogous one-dimensional wrapper. This exact donor pin is registered as PALOMAR-2026-12-24-000114, version 1. No plby donor or #387 proof library is imported."
   - title: "Mathlib fixed-modulus prime number theorem"
     location: "https://github.com/leanprover-community/mathlib4/tree/fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
     type: "other"
     relationship: "background"
     note: "Weighted prime sums in coprime residue classes provide the fixed-modulus dyadic-window supply."
 related_formalizations:
+  - id: "PALOMAR-2026-12-24-000114"
+    relationship: "builds-on"
+    note: "haoruilee's exact donor pin ea1ba3311843322db540d2aba40043a5561d8115, registered for the distinct Erdős #851 theorem. Only the credited analytic modules are used here."
   - id: "https://github.com/Svyable/500/tree/95508fe9e9b162394536cbb167a2fe36cf6b8a01/novel/erdos16-escape/chen"
     relationship: "builds-on"
     note: "Original Svyable #470 pure theorem chain. Its analytic library has been replaced; this package is buildable under the supported toolchain without that library."
@@ -82,8 +85,7 @@ fidelity:
     two separate sparse sets to be added to opposite sides. The transition count
     is for starts in (floor(X/2),2X] and the exponent count is among positive exponents
     below floor(log2 X). Odd steps count odd-to-even exits, not representable odd
-    endpoints; even steps carry the representability content. No effective value
-    or optimality of c(d) is claimed.
+    endpoints; even steps carry the representability content. No explicit value or optimality of c(d) is claimed. For even d the linear dependence on eta is order-sharp as a written observation: take A only among the counted exponents and eta = |A|/floor(log2 X); every exit has a representation by one of those powers, so the prime-counting union bound is O(eta X). This upper bound is not a third Comparator endpoint.
 review:
   status: "self-assessed"
   notes: "Kernel replays and mechanical verification only; independent human review and a comprehensive priority audit remain outstanding. No claim of historical priority or registry acceptance."
