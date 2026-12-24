@@ -193,7 +193,6 @@ theorem targetsUpper :
   filter_upwards [h2.eventually (Chebyshev.eventually_primeCounting_le
       (by norm_num : (0:ℝ) < 1)), eventually_ge_atTop 2] with X hpi hx2
   intro d L K η hη hK
-  beta_reduce at hpi
   rw [Nat.floor_natCast] at hpi
   have hnat : (targets d L X K).card ≤ K.card * Nat.primeCounting (2 * X) := by
     unfold Nat.primeCounting Nat.primeCounting'
