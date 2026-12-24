@@ -9,7 +9,7 @@ lake env leanchecker --verbose Solution
 for decl in ExponentThreshold.dichotomy ExponentThreshold.uniform_downward_linear; do
   grep -F "'$decl' depends on axioms:" solution-axioms.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]$'
 done
-lake comparator | tee comparator-positive.log
+lake comparator --config comparator-erdos16-linear.json | tee comparator-positive.log
 backup="$(mktemp)"
 cp Challenge.lean "$backup"
 trap 'cp "$backup" Challenge.lean; rm -f "$backup"' EXIT
@@ -23,7 +23,7 @@ if s.count(old) != 1:
     raise RuntimeError("negative-control target must occur exactly once")
 p.write_text(s.replace(old, new))
 PY
-if lake comparator >comparator-negative.log 2>&1; then
+if lake comparator --config comparator-erdos16-linear.json >comparator-negative.log 2>&1; then
   cat comparator-negative.log
   echo 'ERROR: Comparator accepted a deliberately false dichotomy.'
   exit 1
@@ -33,5 +33,5 @@ cat comparator-negative.log
 grep -F "Challenge and solution theorem statement do not match: 'ExponentThreshold.dichotomy'" comparator-negative.log
 echo 'NEGATIVE CONTROL REJECTED'
 cp "$backup" Challenge.lean
-lake comparator | tee comparator-restored.log
+lake comparator --config comparator-erdos16-linear.json | tee comparator-restored.log
 echo 'EXACT DICHOTOMY AND LINEAR TRANSITION COMPARATOR PASS'

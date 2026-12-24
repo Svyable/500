@@ -34,7 +34,7 @@ wrappers was [54d0854 / run 51607213607](https://github.com/Svyable/500/actions/
   the certified `Escape.exponentDichotomy` and `Escape.oscillationLinear`.
   No additional hypotheses are introduced. For even d the transitions are between
   odd integers and are nontrivial; odd d makes the second condition automatic.
-- `comparator.json` selects both endpoints and only the three standard axioms.
+- `comparator-erdos16-linear.json` selects both endpoints and only the three standard axioms.
 - `formalization.yaml` records mathematical and formalization credit. Chen's
   2010 linear unrestricted supply and 2023 unrestricted classification are
   prior results. Romanoff's moment method and Ford's explanation are background.
@@ -60,3 +60,5 @@ branch intentionally contains only the standalone package. It must **never be
 merged into main**. Its tracked source modules are byte-identical to the nested
 research package. Only standalone workflow paths and this note differ. CI is a
 preflight, not registration.
+
+The unique Comparator path distinguishes this result from the already registered trifference package at the root `comparator.json` identity.
