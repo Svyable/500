@@ -28,13 +28,13 @@ sources:
     author_endorsement: "n/a"
   - title: "Erdős Problem 1015"
     id: "https://www.erdosproblems.com/1015"
-    type: "web"
+    type: "web discussion"
     relationship: "formalizes"
     author_endorsement: "n/a"
   - title: "Formal Conjectures, ErdosProblems/1015.lean"
     authors: ["The Formal Conjectures Authors"]
     id: "https://github.com/google-deepmind/formal-conjectures/blob/3bc39c3ca064f803f3c959ece04039846e6b3b33/FormalConjectures/ErdosProblems/1015.lean"
-    type: "formalization"
+    type: "other"
     location: "erdos_1015 and its variants linear, root, upper; definitions CanLeave, f, erdos_1015.answer"
     relationship: "adapts"
     license: "Apache-2.0"
@@ -71,7 +71,6 @@ fidelity:
     statements as sInf {n | ∀ m ≥ n, f t m = erdos_1015.answer t m}.
 review:
   status: "self-assessed"
-  reviewers: ["none"]
   notes: >-
     Exact-head build and Comparator replay run in CI. Prior-art check
     (Burr–Erdős–Spencer 1975, Bucić–Sudakov 2021, and the tiling survey
