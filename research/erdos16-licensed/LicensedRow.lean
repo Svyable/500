@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import JSP000704.Sifted
+public import Mathlib.Data.Nat.Dist
 public import Mathlib.NumberTheory.LSeries.WeakPNT
 
 /-!

@@ -36,7 +36,7 @@ theorem supply :
       ∃ c : ℝ, 0 < c ∧ ∀ᶠ X : ℕ in atTop,
         c * X ≤ (Nat.log 2 X : ℝ) * (primeWindow q a X).card := by
   intro q a hq ha
-  letI : NeZero q := ⟨hq.ne'⟩
+  let : NeZero q := ⟨hq.ne'⟩
   let F : ℝ := (q.totient : ℝ)⁻¹
   have hF : 0 < F := by
     unfold F
@@ -81,7 +81,15 @@ theorem supply :
     simp only [B, A, Q, classPrimes, primeWindow, Finset.mem_sdiff, Finset.mem_filter,
       Finset.mem_Ioc, Nat.ModEq]
     dsimp only [Y]
-    omega
+    constructor
+    · rintro ⟨⟨⟨hp0, hpY⟩, hp, hm⟩, hn⟩
+      refine ⟨⟨?_, hpY⟩, hp, hm⟩
+      by_contra! hle
+      exact hn ⟨⟨hp0, hle⟩, hp, hm⟩
+    · rintro ⟨⟨hpX, hpY⟩, hp, hm⟩
+      refine ⟨⟨⟨by omega, hpY⟩, hp, hm⟩, ?_⟩
+      rintro ⟨⟨_, hle⟩, _, _⟩
+      omega
   have hsplit : (∑ p ∈ B \ A, Real.log (p : ℝ)) +
       (∑ p ∈ A, Real.log (p : ℝ)) = ∑ p ∈ B, Real.log (p : ℝ) :=
     Finset.sum_sdiff hAB
