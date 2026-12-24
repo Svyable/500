@@ -22,4 +22,4 @@ for module in Solution Challenge; do
   leanexport "$module" -- "${targets[@]}" > "$module.ndjson"
 done
 "$(lean --print-prefix)/bin/con-ron" Solution.ndjson
-lake comparator --challenge-from-export Challenge.ndjson --solution-from-export Solution.ndjson
+lake comparator --config comparator-integer-four-piles.json --challenge-from-export Challenge.ndjson --solution-from-export Solution.ndjson
