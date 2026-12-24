@@ -247,3 +247,145 @@ end Svyable.SquareShear
 #print axioms Svyable.SquareShear.invsq_prefix_le
 #print axioms Svyable.SquareShear.rank_layer_row_le
 #print axioms Svyable.SquareShear.rank_layer_collapse
+
+
+namespace Svyable.SquareShear
+
+/-- A sparse set of layer indices can only buy the reciprocal-root tariff
+of its small-index part plus one bounded charge per remaining index. -/
+theorem sparse_invsqrt_le (T : Finset ℕ) (Q : ℕ) (hQ : 0 < Q) :
+    (∑ j ∈ T, 1/Real.sqrt ((j:ℝ)+1)) ≤
+      2*Real.sqrt (Q:ℝ) + (T.card:ℝ)/Real.sqrt (Q:ℝ) := by
+  let A := T.filter (fun j => j < Q)
+  let B := T.filter (fun j => ¬j < Q)
+  have hA : A ⊆ range Q := fun j hj => mem_range.mpr (mem_filter.mp hj).2
+  have ha : (∑ j ∈ A, 1/Real.sqrt ((j:ℝ)+1)) ≤ 2*Real.sqrt (Q:ℝ) :=
+    (sum_le_sum_of_subset_of_nonneg hA (fun _ _ _ => by positivity)).trans
+      (invsqrt_prefix_le Q)
+  have hp : 0 < Real.sqrt (Q:ℝ) := Real.sqrt_pos.2 (by exact_mod_cast hQ)
+  have hb : (∑ j ∈ B, 1/Real.sqrt ((j:ℝ)+1)) ≤ (T.card:ℝ)/Real.sqrt (Q:ℝ) := by
+    calc
+      _ ≤ ∑ _j ∈ B, 1/Real.sqrt (Q:ℝ) := by
+        apply sum_le_sum
+        intro j hj
+        have h := Nat.le_of_not_gt (mem_filter.mp hj).2
+        exact one_div_le_one_div_of_le hp (Real.sqrt_le_sqrt (by exact_mod_cast (show Q ≤ j+1 by omega)))
+      _ = (B.card:ℝ)/Real.sqrt (Q:ℝ) := by
+        simp [sum_const,nsmul_eq_mul,div_eq_mul_inv]
+      _ ≤ _ := div_le_div_of_nonneg_right
+        (by exact_mod_cast card_le_card (filter_subset _ _ : B ⊆ T)) hp.le
+  have he : (∑ j ∈ T, 1/Real.sqrt ((j:ℝ)+1)) =
+      (∑ j ∈ A, 1/Real.sqrt ((j:ℝ)+1)) + ∑ j ∈ B, 1/Real.sqrt ((j:ℝ)+1) :=
+    (sum_filter_add_sum_filter_not T (fun j => j < Q)
+      (fun j => 1/Real.sqrt ((j:ℝ)+1))).symm
+  linarith only [he,ha,hb]
+
+/-- Complementing height-based charging by the actual number of active layers.
+In square semiprime rows, one prime factor per layer bounds this cardinality. -/
+theorem rank_layer_sparse_row_le (m : ℝ) (hm : 0 < m) (i : ℕ)
+    (T : Finset ℕ) (d : ℕ → ℝ) (Q : ℕ) (hQ : 0 < Q)
+    (hsep : ∀ j ∈ T, 2*((i:ℝ)+1)*Real.sqrt (((j:ℝ)+1)*m) ≤ d j) :
+    ∑ j ∈ T, 1/d j ≤
+      (1/(2*((i:ℝ)+1)*Real.sqrt m)) *
+        (2*Real.sqrt (Q:ℝ) + (T.card:ℝ)/Real.sqrt (Q:ℝ)) := by
+  have hsm : 0 < Real.sqrt m := Real.sqrt_pos.2 hm
+  have hsi : 0 < (i:ℝ)+1 := by positivity
+  calc
+    _ ≤ ∑ j ∈ T, 1/(2*((i:ℝ)+1)*Real.sqrt (((j:ℝ)+1)*m)) := by
+      apply sum_le_sum
+      intro j hj
+      exact one_div_le_one_div_of_le (by positivity) (hsep j hj)
+    _ = (1/(2*((i:ℝ)+1)*Real.sqrt m)) *
+        ∑ j ∈ T, 1/Real.sqrt ((j:ℝ)+1) := by
+      rw [mul_sum]
+      apply sum_congr rfl
+      intro j _
+      rw [Real.sqrt_mul (by positivity : 0 ≤ (j:ℝ)+1)]
+      have hj : 0 < Real.sqrt ((j:ℝ)+1) := Real.sqrt_pos.2 (by positivity)
+      field_simp [hsm.ne',hsi.ne',hj.ne']
+    _ ≤ _ := mul_le_mul_of_nonneg_left (sparse_invsqrt_le T Q hQ) (by positivity)
+
+/-- Positive ranks past a cutoff have an elementary uniform reciprocal-square tail. -/
+theorem invsq_shifted_tail_le (r k : ℕ) (hr : 0 < r) :
+    (∑ i ∈ range k, 1/((r:ℝ)+(i:ℝ)+1)^2) ≤
+      1/(r:ℝ)-1/((r:ℝ)+(k:ℝ)) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [sum_range_succ,Nat.cast_succ]
+    have h1 : 0 < (r:ℝ)+(k:ℝ) := by positivity
+    have h2 : 0 < (r:ℝ)+(k:ℝ)+1 := by positivity
+    have hstep : 1/((r:ℝ)+(k:ℝ)+1)^2 ≤
+        1/((r:ℝ)+(k:ℝ))-1/((r:ℝ)+(k:ℝ)+1) := by
+      field_simp [h1.ne',h2.ne']
+      nlinarith
+    linarith only [ih,hstep]
+
+/-- The height tariff controls all late ranks and the cardinal tariff
+controls the first R ranks. For H/m tending to zero, this bound tends
+to zero after choosing R large and then m large. -/
+theorem rank_layer_sparse_collapse (m : ℝ) (hm : 0 < m) (K R H : ℕ)
+    (hR : 0 < R) (hH : 0 < H) (T : ℕ → Finset ℕ) (d : ℕ → ℕ → ℝ)
+    (hcard : ∀ i < K, (T i).card ≤ H)
+    (hsep : ∀ i < K, ∀ j ∈ T i, 2*((i:ℝ)+1)*Real.sqrt (((j:ℝ)+1)*m) ≤ d i j)
+    (hupper : ∀ i < K, ∀ j ∈ T i, d i j ≤ m) :
+    ∑ i ∈ range K, ∑ j ∈ T i, 1/d i j ≤
+      (R:ℝ)*((2*Real.sqrt (H:ℝ)+(H:ℝ)/Real.sqrt (H:ℝ))/(2*Real.sqrt m)) +
+      1/(2*(R:ℝ)) := by
+  let C := (2*Real.sqrt (H:ℝ)+(H:ℝ)/Real.sqrt (H:ℝ))/(2*Real.sqrt m)
+  have hC : 0 ≤ C := by dsimp [C]; positivity
+  have hrow (i : ℕ) (hi : i < K) : (∑ j ∈ T i, 1/d i j) ≤ C := by
+    have hsm : 0 < Real.sqrt m := Real.sqrt_pos.2 hm
+    have hsh : 0 < Real.sqrt (H:ℝ) := Real.sqrt_pos.2 (by exact_mod_cast hH)
+    calc
+      _ ≤ (1/(2*((i:ℝ)+1)*Real.sqrt m))*
+          (2*Real.sqrt (H:ℝ)+((T i).card:ℝ)/Real.sqrt (H:ℝ)) :=
+        rank_layer_sparse_row_le m hm i (T i) (d i) H hH (hsep i hi)
+      _ ≤ (1/(2*Real.sqrt m))*(2*Real.sqrt (H:ℝ)+(H:ℝ)/Real.sqrt (H:ℝ)) := by
+        apply mul_le_mul
+        · apply one_div_le_one_div_of_le (by positivity)
+          nlinarith [show 0 ≤ (i:ℝ) by positivity]
+        · exact add_le_add_left (div_le_div_of_nonneg_right (by exact_mod_cast hcard i hi) hsh.le) _
+        · positivity
+        · positivity
+      _ = C := by dsimp [C]; ring
+  by_cases hKR : K ≤ R
+  · calc
+      _ ≤ ∑ _i ∈ range K, C := sum_le_sum (fun i hi => hrow i (mem_range.mp hi))
+      _ = (K:ℝ)*C := by simp [sum_const,nsmul_eq_mul]
+      _ ≤ (R:ℝ)*C := mul_le_mul_of_nonneg_right (by exact_mod_cast hKR) hC
+      _ ≤ _ := le_add_of_nonneg_right (by positivity)
+  · let L := K-R
+    have hK : K=R+L := by dsimp [L]; omega
+    rw [hK,sum_range_add]
+    have hf : (∑ i ∈ range R, ∑ j ∈ T i, 1/d i j) ≤ (R:ℝ)*C := by
+      calc
+        _ ≤ ∑ _i ∈ range R, C := sum_le_sum (fun i hi => hrow i (by omega))
+        _ = _ := by simp [sum_const,nsmul_eq_mul]
+    have ht : (∑ i ∈ range L, ∑ j ∈ T (R+i), 1/d (R+i) j) ≤ 1/(2*(R:ℝ)) := by
+      calc
+        _ ≤ ∑ i ∈ range L, 1/(2*((R:ℝ)+(i:ℝ)+1)^2) := by
+          apply sum_le_sum
+          intro i hi
+          have hh : R+i<K := by have := mem_range.mp hi; omega
+          simpa only [Nat.cast_add] using
+            rank_layer_row_le m hm (R+i) (T (R+i)) (d (R+i)) (hsep _ hh) (hupper _ hh)
+        _ = (1/2:ℝ)*∑ i ∈ range L, 1/((R:ℝ)+(i:ℝ)+1)^2 := by
+          rw [mul_sum]
+          apply sum_congr rfl
+          intro i _
+          rw [div_mul_div_comm,one_mul]
+        _ ≤ _ := by
+          have h := invsq_shifted_tail_le R L hR
+          have hpos : 0 ≤ 1/((R:ℝ)+(L:ℝ)) := by positivity
+          have he : 1/(2*(R:ℝ)) = (1/2)*(1/(R:ℝ)) := by
+            rw [div_mul_div_comm,one_mul]
+          rw [he]
+          linarith only [h,hpos]
+    exact add_le_add hf ht
+
+end Svyable.SquareShear
+#print axioms Svyable.SquareShear.sparse_invsqrt_le
+#print axioms Svyable.SquareShear.rank_layer_sparse_row_le
+#print axioms Svyable.SquareShear.invsq_shifted_tail_le
+#print axioms Svyable.SquareShear.rank_layer_sparse_collapse
