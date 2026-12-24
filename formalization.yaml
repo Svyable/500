@@ -17,12 +17,12 @@ classification:
   msc2020: ["11B13", "05B45"]
 sources:
   - title: "One family of six-element tiles realizes every compatibility rule"
-    type: "formalization"
+    type: "other"
     relationship: "formalizes"
     id: "https://github.com/Svyable/500/blob/10e2ee3ee634760011e3f598e3a3d77fca379f2f/novel/404-universality/SELECTOR.md"
     note: "Research result developed with the formalization. Historical priority remains unconfirmed."
   - title: "Fixed-size universality for integer tilings"
-    type: "formalization"
+    type: "other"
     relationship: "adapts"
     id: "https://github.com/Svyable/500/blob/56b12e578647aabd9c1009f68633f4960a549388/novel/404-universality/Solution.lean"
     note: "The simultaneous construction reuses the one-pattern encoding and both tiling implications."
