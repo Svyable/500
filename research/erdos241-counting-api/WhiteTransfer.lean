@@ -228,6 +228,7 @@ theorem window_card {A : Finset ℕ} (hB : IsBr 3 A) (u : ℕ) (a : ℕ) (ha : a
       Finset.mem_filter] at hq
     obtain ⟨⟨_, h1⟩, ⟨_, h2⟩, hne⟩ := hq
     rw [Finset.mem_coe, Finset.mem_erase, Finset.mem_Icc]
+    dsimp only
     rw [abs_le] at h1 h2
     refine ⟨?_, ?_, ?_⟩
     · intro h; apply hne; omega
@@ -341,7 +342,7 @@ theorem eventually_cube {c : ℝ} (hE : ∀ f, Admissible f → c ≤ energy f)
     rw [hu_def]; push_cast; linarith [Nat.floor_le hθN]
   have hT := transfer_bound hE hA hB hu hm
   set m : ℝ := (A.card : ℝ)
-  set D : ℝ := nearPairs A u
+  set D : ℝ := (nearPairs A u : ℝ)
   have hm0 : 0 ≤ m := Nat.cast_nonneg _
   have hcube : m ^ 3 ≤ 18 * N := by
     have := cube_le hA hB; exact_mod_cast this
