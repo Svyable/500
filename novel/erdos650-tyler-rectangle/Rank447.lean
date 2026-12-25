@@ -13,9 +13,61 @@ def fits (xs : List ℕ) (n k : ℕ) : Bool :=
   (List.range n).all fun i =>
     decide (atRank xs i≠7 → (i/4=n/4 ∨ i%4=n%4) → atRank xs i < k)
 
+
+def suffixRow (h p : ℕ) : Finset ℕ :=
+  (range 16).filter fun q => p<q ∧ q≠h ∧ p/4=q/4
+
+def suffixCol (h p : ℕ) : Finset ℕ :=
+  (range 16).filter fun q => p<q ∧ q≠h ∧ p%4=q%4
+
+def suffixFits (h p k : ℕ) : Bool :=
+  decide (k+(suffixRow h p).card<7 ∧ k+(suffixCol h p).card<7)
+
+theorem suffix_bound (h p : ℕ) (f : ℕ→ℕ) (hp : p<16) (hp' : p≠h)
+    (rangeF : ∀ q<16, q≠h → f q<7)
+    (mono : ∀ a b : ℕ, a<b → b<16 → a≠h → b≠h →
+      (a/4=b/4 ∨ a%4=b%4) → f a<f b) :
+    f p+(suffixRow h p).card<7 ∧ f p+(suffixCol h p).card<7 := by
+  have hf := rangeF p hp hp'
+  have bound (A : Finset ℕ)
+      (hA : ∀ q∈A, p<q ∧ q<16 ∧ q≠h ∧ (p/4=q/4 ∨ p%4=q%4))
+      (hSame : ∀ a∈A, ∀ b∈A, a/4=b/4 ∨ a%4=b%4) :
+      f p+A.card<7 := by
+    have hsub : A.image f⊆Ioo (f p) 7 := by
+      intro v hv
+      obtain ⟨q,hq,rfl⟩ := mem_image.mp hv
+      obtain ⟨h1,h2,h3,h4⟩ := hA q hq
+      exact mem_Ioo.mpr ⟨mono p q h1 h2 hp' h3 h4,rangeF q h2 h3⟩
+    have hinj : Set.InjOn f A := by
+      intro a ha b hb he
+      have ha' := hA a (mem_coe.mp ha)
+      have hb' := hA b (mem_coe.mp hb)
+      by_contra! hn
+      rcases lt_or_gt_of_ne hn with hab|hab
+      · have h := mono a b hab hb'.2.1 ha'.2.2.1 hb'.2.2.1 (hSame a (mem_coe.mp ha) b (mem_coe.mp hb))
+        omega
+      · have h := mono b a hab ha'.2.1 hb'.2.2.1 ha'.2.2.1 (hSame b (mem_coe.mp hb) a (mem_coe.mp ha))
+        omega
+    have hc := card_le_card hsub
+    rw [card_image_of_injOn hinj,Nat.card_Ioo] at hc
+    omega
+  constructor
+  · apply bound
+    · intro q hq
+      obtain ⟨hq,h1,h2,h3⟩ := mem_filter.mp hq
+      exact ⟨h1,mem_range.mp hq,h2,Or.inl h3⟩
+    · intro a ha b hb
+      exact Or.inl ((mem_filter.mp ha).2.2.2.symm.trans (mem_filter.mp hb).2.2.2)
+  · apply bound
+    · intro q hq
+      obtain ⟨hq,h1,h2,h3⟩ := mem_filter.mp hq
+      exact ⟨h1,mem_range.mp hq,h2,Or.inr h3⟩
+    · intro a ha b hb
+      exact Or.inr ((mem_filter.mp ha).2.2.2.symm.trans (mem_filter.mp hb).2.2.2)
+
 def next (h n : ℕ) (xs : List ℕ) : List (List ℕ) :=
   if n=h then [xs++[7]]
-  else ((List.range 7).filter (fits xs n)).map fun k => xs++[k]
+  else ((List.range 7).filter (fun k => fits xs n k && suffixFits h n k)).map fun k => xs++[k]
 
 def enumerate (h : ℕ) : ℕ → List (List ℕ)
   | 0 => [[]]
@@ -224,11 +276,17 @@ instance (c : Cert) : Decidable c.Valid := by
   unfold Cert.Valid
   infer_instance
 
-set_option maxHeartbeats 2000000 in
-theorem table_coverage : allRanks=certificates.map Cert.ranks := by decide +kernel
+
+def certsFor (h : ℕ) : List Cert := certificates.filter fun c => atRank c.ranks h=7
 
 set_option maxHeartbeats 2000000 in
-theorem table_valid : certificates.all (fun c => decide c.Valid)=true := by decide +kernel
+theorem table_coverage (h : Fin 16) : enumerate h.val 16=(certsFor h.val).map Cert.ranks := by
+  fin_cases h <;> decide +kernel
+
+set_option maxHeartbeats 2000000 in
+theorem table_valid (h : Fin 16) : (certsFor h.val).all (fun c => decide c.Valid)=true := by
+  fin_cases h <;> decide +kernel
+
 
 theorem prefix_at (f : ℕ→ℕ) {i n : ℕ} (hi : i<n) :
     atRank ((List.range n).map f) i=f i := by
@@ -251,14 +309,15 @@ theorem enumerate_complete (h : ℕ) (f : ℕ→ℕ)
     by_cases he : n=h
     · simp [next,he,hole n (by omega) he]
     · simp only [next,if_neg he,List.mem_map,List.mem_filter,List.mem_range]
-      refine ⟨f n,⟨rangeF n (by omega) he,?_⟩,rfl⟩
-      unfold fits
-      apply List.all_eq_true.mpr
-      intro p hp
-      have hp' := List.mem_range.mp hp
-      rw [prefix_at f hp']
-      exact decide_eq_true (fun h7 hm =>
-        mono p n hp' (by omega) (by intro hh; exact h7 (hole p (by omega) hh)) he hm)
+      refine ⟨f n,⟨rangeF n (by omega) he,Bool.and_eq_true.mpr ⟨?_,?_⟩⟩,rfl⟩
+      · unfold fits
+        apply List.all_eq_true.mpr
+        intro p hp
+        have hp' := List.mem_range.mp hp
+        rw [prefix_at f hp']
+        exact decide_eq_true (fun h7 hm =>
+          mono p n hp' (by omega) (by intro hh; exact h7 (hole p (by omega) hh)) he hm)
+      · exact decide_eq_true (suffix_bound h n f (by omega) he rangeF mono)
 
 /-- Each tested integer row identity yields the corresponding scalar
 identity for arbitrary coordinates in any realization. -/
@@ -354,11 +413,10 @@ theorem rank_exclusion (h : ℕ) (hh : h<16) (f : ℕ→ℕ) (x : ℕ→ℝ)
     (hMark : ∀ i<15, ∀ j<15, x i=x j → i=j)
     (hStep : ∀ p<16, ∀ q<16, p≠h → q≠h →
       x (4+p%4)-x (p/4)=x (4+q%4)-x (q/4) → p=q) : False := by
-  have hmem : (List.range 16).map f∈allRanks :=
-    List.mem_flatMap.mpr ⟨h,List.mem_range.mpr hh,enumerate_complete h f hole rangeF mono 16 le_rfl⟩
-  rw [table_coverage] at hmem
+  have hmem := enumerate_complete h f hole rangeF mono 16 le_rfl
+  rw [table_coverage ⟨h,hh⟩] at hmem
   obtain ⟨c,hc,heq⟩ := List.mem_map.mp hmem
-  have hcV : c.Valid := of_decide_eq_true (List.all_eq_true.mp table_valid c hc)
+  have hcV : c.Valid := of_decide_eq_true (List.all_eq_true.mp (table_valid ⟨h,hh⟩) c hc)
   have hf (p : ℕ) (hp : p<16) : atRank c.ranks p=f p := by rw [heq]; exact prefix_at f hp
   apply certificate_sound c x hcV
   · intro p hp
