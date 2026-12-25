@@ -295,13 +295,13 @@ theorem centered_rank_zone_bound {S : Finset ℕ} {N : ℕ} {k L : ℤ}
     · omega
     · exact h6.2
 
-  let NB := B.image (fun d => 2*(d:ℤ))
-  let NC := C.image (fun d => (d:ℤ))
-  let NE := E.image (fun d => (d:ℤ))
-  let FA := A.image (fun d => 2*(d:ℤ))
-  let FB := B.image (fun d => 4*(d:ℤ))
-  let FC := C.image (fun d => 3*(d:ℤ))
-  let FE := E.image (fun d => 5*(d:ℤ))
+  let NB := B.image (fun d : ℕ => 2*(d:ℤ))
+  let NC := C.image (fun d : ℕ => (d:ℤ))
+  let NE := E.image (fun d : ℕ => (d:ℤ))
+  let FA := A.image (fun d : ℕ => 2*(d:ℤ))
+  let FB := B.image (fun d : ℕ => 4*(d:ℤ))
+  let FC := C.image (fun d : ℕ => 3*(d:ℤ))
+  let FE := E.image (fun d : ℕ => 5*(d:ℤ))
   let U := (NB∪NC)∪NE
   let V := ((FA∪FB)∪FC)∪FE
   have boundsNB (g : ℤ) (hg : g∈NB) : L ≤ 3*g ∧ 2*g < L ∧ 0 < g ∧ g∈R ∧ -g∈R := by
@@ -423,17 +423,17 @@ theorem centered_rank_zone_bound {S : Finset ℕ} {N : ℕ} {k L : ℤ}
     rw [←cardFA]
     apply card_le_card
     intro g hg
-    exact mem_union.mpr (Or.inl mem_union.mpr (Or.inl mem_union.mpr (Or.inl hg)))
+    exact mem_union.mpr (Or.inl (mem_union.mpr (Or.inl (mem_union.mpr (Or.inl hg)))))
   have leB : B.card ≤ V.card := by
     rw [←cardFB]
     apply card_le_card
     intro g hg
-    exact mem_union.mpr (Or.inl mem_union.mpr (Or.inl mem_union.mpr (Or.inr hg)))
+    exact mem_union.mpr (Or.inl (mem_union.mpr (Or.inl (mem_union.mpr (Or.inr hg)))))
   have leC : C.card ≤ V.card := by
     rw [←cardFC]
     apply card_le_card
     intro g hg
-    exact mem_union.mpr (Or.inl mem_union.mpr (Or.inr hg))
+    exact mem_union.mpr (Or.inl (mem_union.mpr (Or.inr hg)))
   have leE : E.card ≤ V.card := by
     rw [←cardFE]
     apply card_le_card
@@ -552,11 +552,11 @@ theorem actual_deficient_rank_profile {S M : Finset ℕ} {N : ℕ} {x : ℝ} {k 
   have hbound := centered_rank_zone_bound (S:=S) (k:=k) (L:=L) (phaseLength_ge N t) steps
   rw [←actual_pool_card hx hphase marks] at hbound
   change 2*(b+c+e+m)+(if 0 < a+b then 1 else 0) ≤ M.card at hbound
-  have ha : a≤m := le_max_left _ _
-  have hb : b≤m := (le_max_left b _).trans (le_max_right _ _)
-  have hc : c≤m := (le_max_left c e).trans ((le_max_right b _).trans (le_max_right _ _))
-  have he : e≤m := (le_max_right c e).trans ((le_max_right b _).trans (le_max_right _ _))
-  change b+c+e≤5 ∧ (a+b+c+e=7 → 2≤a ∧
+  have ha : a ≤ m := le_max_left _ _
+  have hb : b ≤ m := (le_max_left b _).trans (le_max_right _ _)
+  have hc : c ≤ m := (le_max_left c e).trans ((le_max_right b _).trans (le_max_right _ _))
+  have he : e ≤ m := (le_max_right c e).trans ((le_max_right b _).trans (le_max_right _ _))
+  change b+c+e ≤ 5 ∧ (a+b+c+e=7 → 2 ≤ a ∧
     (a=2 → (b=1 ∧ c=2 ∧ e=2) ∨ (b=2 ∧ c=1 ∧ e=2) ∨ (b=2 ∧ c=2 ∧ e=1)))
   constructor
   · omega
