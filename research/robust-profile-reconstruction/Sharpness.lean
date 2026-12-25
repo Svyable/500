@@ -128,7 +128,7 @@ def pairCandidate : (ℕ × ℕ) →+ ℝ where
     intro a b
     change -((a.1 + b.1 : ℕ) : ℝ) - ((a.2 + b.2 : ℕ) : ℝ) =
       (-(a.1 : ℝ) - (a.2 : ℝ)) + (-(b.1 : ℝ) - (b.2 : ℝ))
-    push_cast
+    simp only [Nat.cast_add]
     ring
 
 theorem margin_three_sharp :
