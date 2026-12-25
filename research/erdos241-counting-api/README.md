@@ -416,3 +416,67 @@ Checker: `python3 check_white_transfer.py` (and `-O`): exact-rational
 step energies vs `L·Q/|P|⁴` and the `1/2` floor; `Q ≤ 2m(u⁴+u³D)` and
 `D² ≤ 16m²u` on all 236 `B₃` subsets of `[1,12]`, `u ≤ 4`; falsifier
 (`[1..12]`, `u = 2` violates the `Q` bound); constants.
+
+## First-moment deficit (`DeficitMoment.lean`)
+
+Label: **THEOREM** (finite, unconditional) + **EXACT WALL** for beating White
+with it (see below).
+
+Notation: `Q(x) = #{a+b-c-d = x}` (`GreenB3.quadCount`),
+`T(y) = #{u+v-w = y}` (`GreenB3.tripleCount`), `k = |A|`.
+
+| Declaration | Statement |
+|---|---|
+| `White241Deficit.quadCount_eq_sum_tripleCount_first` | `Q(x) = Σ_{a∈A} T(a-x)` (any finite `A`) |
+| `White241Deficit.first_moment` | `Q(x)·x = 2(Σ_a a·T(a-x) − Σ_a a·T(x+a))` (any finite `A`) |
+| `White241Deficit.deficit_le` | B₃, `x ∉ A−A`, `A ⊆ [lo,hi]` ⇒ `Q(x)(2(hi−lo)+x) ≤ 4k(hi−lo)` |
+| `White241Deficit.deficit_le_abs` | same with `|x|` |
+| `White241Deficit.quadCount_lt_two_card` | nonempty B₃, `x ∉ A−A` ⇒ `Q(x) < 2k` (strict Lemma 16) |
+| `White241Deficit.diameter_ge_of_deficit` | `Q(x)|x| ≤ 2(hi−lo)(2k−Q(x))` |
+| `White241Deficit.deficit_sharp_family` | `{0,1,D−3,D}`, `D ≥ 13`: B₃, `x = 2D−4 ∉ A−A`, `16(D−1) ≤ Q(x)(2D+x)` vs `4kD = 16D` |
+| `White241Deficit.deficit_constant_optimal` | for every `c < 4` the inequality with `c` in place of `4` fails for some B₃ set |
+| `White241Deficit.b3_load_bearing`, `b3_load_bearing_not_b3` | fails for non-B₃ `{0,1,2}` at `x = 3 ∉ A−A` |
+| `White241Deficit.offDiff_load_bearing`, `isB3_014` | fails for B₃ `{0,1,4}` at `x = 4 ∈ A−A` |
+
+All warning-fatal, standard axioms only (`propext`, `Classical.choice`,
+`Quot.sound`), no `sorry`.
+
+**Mechanism.** The first-moment identity holds for every finite set. Off
+`A − A`, Green's threefold bound `GreenB3.tripleCount_le` makes both weights
+`a ↦ T(a−x)` and `a ↦ T(x+a)` take values in `{0,1,2}`; both have mass `Q(x)`.
+Two such weights on `[lo,hi]` differ in first moment by at most
+`(hi−lo)(2k−Q(x))`, which is the deficit inequality. So the inequality is the
+first moment of Green's threefold multiplicity bound, and the constant `4` is
+optimal (`deficit_constant_optimal`).
+
+**Wall for beating White.** In the profile limit (`k³/N → κ`, density `f` on
+`[0,1]`) the threefold bound reads `κ·(f*f*f̃) ≤ 2` pointwise, and the deficit
+inequality reads `κ g(t) ≤ 4/(2+|t|)` for the fourfold density `g`; the second
+follows from the first by the same first-moment argument. The first variation
+of `‖f*f‖₂²` is `4·f*f*f̃`, so at the minimizer of White's problem
+`f*f*f̃ ≡ ν₂²` on the support (Lagrange condition). Hence the optimal profile
+already satisfies the threefold bound with equality on `[0,1]` at
+`κ = 2/ν₂²`, and with it the deficit envelope and its quantile form. Numerically
+(`diagnose_deficit_profile.py`, step profiles `n = 100…800`) `f*f*f̃` is flat to
+machine precision on the interior, stays below `ν₂²` outside `[0,1]`, and the
+envelope ratio `sup g(t)(2+|t|)/(2g(0))` is `1 + O(1/n)` with the excess inside
+the first step. So every bound that uses only `T(s) ≤ 2` off `A` caps at
+`2/ν₂²`, the White–Rechnitzer value. The tangency recorded in #501 is this
+identity, not a numerical coincidence.
+
+**What remains.** At `κ = 2/ν₂²` the bound is tight only if `T(s) = 2` for
+almost every `s ∈ [0,N]`: `A + A − A` would cover almost all of `[0,N]`, each
+point exactly once as `c + d − b` with `c ≠ d`. A strict improvement on White
+needs an argument that rules out this near-perfect unique covering at the
+optimal profile; the pointwise bound `T(s) ≤ 2` and its moments cannot do it.
+
+Credit: B. Green, Acta Arith. 100 (2001), §6 (Lemma 16 and the threefold
+bound); E. P. White, Canad. Math. Bull. 67 (2024); A. Rechnitzer,
+arXiv:2602.07292. The deficit inequality was first written (not formalized)
+in the description of #501.
+
+Checker: `check_deficit_moment.py` (exact integers, normal and `-O`): 788 B₃
+sets with `max ≤ 22`, 79,350 off-difference shifts (identity, weights `≤ 2`,
+deficit, strict Lemma 16, diameter form), identity on 400 random non-B₃ sets,
+both falsifiers, sharpness family `D = 13…80`. Largest observed ratio
+`336/352`, at `{0,1,19,22}`, `x = −40`.
