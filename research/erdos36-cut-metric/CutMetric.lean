@@ -333,3 +333,121 @@ end Svyable.Erdos36
 #print axioms Svyable.Erdos36.fake_suffix_pairs_uniform
 #print axioms Svyable.Erdos36.fake_prefix_even
 #print axioms Svyable.Erdos36.fake_suffix_odd
+
+
+namespace Svyable.Erdos36
+
+/-- Grishukhin's classical seven-point non-hypermetric cut inequality
+(Deza and Laurent, Geometry of Cuts and Metrics, §30.5). We only use
+validity on cuts, not a claim about facets. -/
+def sevenScore (D : Fin 7 → Fin 7 → ℚ) : ℚ :=
+  D 0 1 + D 0 2 + D 0 3 + D 1 2 + D 1 3 + D 2 3 +
+  D 4 5 + D 4 6 - D 5 6 - D 0 5 - D 2 5 - D 1 6 - D 3 6 -
+  2*(D 0 4 + D 1 4 + D 2 4 + D 3 4)
+
+theorem seven_cut_bound (a b c d e f g : Bool) :
+    sevenScore (fun i j => (disagree (![a,b,c,d,e,f,g] i)
+      (![a,b,c,d,e,f,g] j):ℚ)) ≤ 0 := by
+  cases a <;> cases b <;> cases c <;> cases d <;>
+    cases e <;> cases f <;> cases g <;> decide
+
+def negativeSeven : Finset (Fin 7 × Fin 7) :=
+  {(0,1),(0,3),(0,6),(1,2),(1,5),(2,3),(2,6),(3,5),(4,5),(4,6)}
+
+def sevenWitness (i j : Fin 7) : ℚ :=
+  if i=j then 0 else if (i,j) ∈ negativeSeven ∨ (j,i) ∈ negativeSeven then 2/3 else 1/3
+
+/-- The explicitly rational seven-point witness violates a valid cut
+inequality by exactly one third. -/
+theorem seven_witness_violates : sevenScore sevenWitness = 1/3 := by decide
+
+/-- Three times the Gram quadratic form of the witness. -/
+def sevenGram (a b c d e f g : ℝ) : ℝ :=
+  3*(a^2+b^2+c^2+d^2+e^2+f^2+g^2) +
+  2*(a*c+a*e+a*f+b*d+b*e+b*g+c*e+c*f+d*e+d*g+f*g -
+    (a*b+a*d+a*g+b*c+b*f+c*d+c*g+d*f+e*f+e*g))
+
+/-- Exact LDL square certificate: positive semidefinite, no floating
+eigenvalue premise. -/
+theorem seven_gram_nonneg (a b c d e f g : ℝ) : 0 ≤ sevenGram a b c d e f g := by
+  have h : sevenGram a b c d e f g =
+      3*(a-b/3+c/3-d/3+e/3+f/3-g/3)^2 +
+      (8/3)*(b-c/4+d/4+e/2-f/4+g/4)^2 +
+      (5/2)*(c-d/5+2*e/5+f/5-g/5)^2 +
+      (12/5)*(d+e/2-f/6+g/6)^2 + (e-f-g)^2 +
+      (4/3)*(f+g/2)^2 + g^2 := by unfold sevenGram; ring
+  rw [h]
+  positivity
+
+def sevenGramInt (a b c d e f g : ℤ) : ℤ :=
+  3*(a^2+b^2+c^2+d^2+e^2+f^2+g^2) +
+  2*(a*c+a*e+a*f+b*d+b*e+b*g+c*e+c*f+d*e+d*g+f*g -
+    (a*b+a*d+a*g+b*c+b*f+c*d+c*g+d*f+e*f+e*g))
+
+theorem seven_gram_int_nonneg (a b c d e f g : ℤ) :
+    0 ≤ sevenGramInt a b c d e f g := by
+  have h := seven_gram_nonneg (a:ℝ) (b:ℝ) (c:ℝ) (d:ℝ) (e:ℝ) (f:ℝ) (g:ℝ)
+  unfold sevenGram at h
+  unfold sevenGramInt
+  exact_mod_cast h
+
+theorem square_sub_self_even (z : ℤ) : ∃ k : ℤ, z^2-z=2*k := by
+  by_cases h : z%2=0
+  · have hz : z=2*(z/2) := by omega
+    refine ⟨2*(z/2)^2-z/2,?_⟩
+    calc
+      z^2-z = (2*(z/2))^2-2*(z/2) := by
+        conv_lhs => rw [hz]
+      _ = _ := by ring
+  · have hz : z=2*(z/2)+1 := by omega
+    refine ⟨2*(z/2)^2+z/2,?_⟩
+    calc
+      z^2-z = (2*(z/2)+1)^2-(2*(z/2)+1) := by
+        conv_lhs => rw [hz]
+      _ = _ := by ring
+
+/-- All integer odd-weight hypermetric guards hold, not only a finite
+sample. The positive Gram polynomial is 3 modulo 4 because the net
+weight is odd. Thus nonnegativity forces the exact floor 3. -/
+theorem seven_all_odd_guards (a b c d e f g : ℤ)
+    (hodd : Odd (a+b+c+d+e+f+g)) : 3 ≤ sevenGramInt a b c d e f g := by
+  obtain ⟨k,hk⟩ := hodd
+  obtain ⟨ka,ha⟩ := square_sub_self_even a
+  obtain ⟨kb,hb⟩ := square_sub_self_even b
+  obtain ⟨kc,hc⟩ := square_sub_self_even c
+  obtain ⟨kd,hd⟩ := square_sub_self_even d
+  obtain ⟨ke,he⟩ := square_sub_self_even e
+  obtain ⟨kf,hf⟩ := square_sub_self_even f
+  obtain ⟨kg,hg⟩ := square_sub_self_even g
+  have hsum : a^2+b^2+c^2+d^2+e^2+f^2+g^2 =
+      (a+b+c+d+e+f+g)+2*(ka+kb+kc+kd+ke+kf+kg) := by
+    linarith only [ha,hb,hc,hd,he,hf,hg]
+  have hq : sevenGramInt a b c d e f g =
+      (a+b+c+d+e+f+g)^2+2*(a^2+b^2+c^2+d^2+e^2+f^2+g^2) -
+      4*(a*b+a*d+a*g+b*c+b*f+c*d+c*g+d*f+e*f+e*g) := by
+    unfold sevenGramInt; ring
+  rw [hsum,hk] at hq
+  have hform : sevenGramInt a b c d e f g =
+      4*(k^2+2*k+ka+kb+kc+kd+ke+kf+kg -
+        (a*b+a*d+a*g+b*c+b*f+c*d+c*g+d*f+e*f+e*g))+3 := by
+    rw [hq]; ring
+  have hpos := seven_gram_int_nonneg a b c d e f g
+  rw [hform] at hpos ⊢
+  omega
+
+/-- Connect the explicit Gram polynomial to the pair metric. -/
+theorem seven_witness_gram (a b c d e f g : ℝ) :
+    (∑ i : Fin 7, ∑ j : Fin 7, (![a,b,c,d,e,f,g]:Fin 7 → ℝ) i *
+      (![a,b,c,d,e,f,g]:Fin 7 → ℝ) j * (1-2*(sevenWitness i j:ℝ))) =
+      sevenGram a b c d e f g / 3 := by
+  norm_num [Fin.sum_univ_succ,sevenWitness,negativeSeven,sevenGram]
+  <;> ring
+
+end Svyable.Erdos36
+#print axioms Svyable.Erdos36.seven_cut_bound
+#print axioms Svyable.Erdos36.seven_witness_violates
+#print axioms Svyable.Erdos36.seven_gram_nonneg
+#print axioms Svyable.Erdos36.seven_gram_int_nonneg
+#print axioms Svyable.Erdos36.square_sub_self_even
+#print axioms Svyable.Erdos36.seven_all_odd_guards
+#print axioms Svyable.Erdos36.seven_witness_gram
