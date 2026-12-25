@@ -60,7 +60,7 @@ jobs:
               assert len(lines)==1,(name,lines)
               if 'does not depend on any axioms' not in lines[0]:
                   assert set(lines[0].split('[',1)[1].split(']',1)[0].split(', '))-{''} <= {'propext','Classical.choice','Quot.sound'},lines
-          bounds=['internal_cycle','cycle_dichotomy','clear_if_sumset','order_cut','cut22','cut34','cut52','odd_sumset','residue_cut34','closure_root','small_side_has_power']
+          bounds=['internal_cycle','cycle_dichotomy','clear_if_sumset','order_cut','cut22','cut34','cut52','odd_sumset','residue_cut34','closure_root','small_side_has_power','root_even','root_ge4','root_ge6','root_ge10','lift_root','lift_open_cycle','small_two_cut']
           for name in bounds:
               lines=[l for l in open('bounds.log') if "'Eight.Ring."+name+"'" in l and ('depends on axioms:' in l or 'does not depend on any axioms' in l)]
               assert len(lines)==1,(name,lines)
