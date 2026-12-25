@@ -174,3 +174,9 @@ name = "CycleNineR1Ledger"
 
 [[lean_lib]]
 name = "CycleNineT1Ledger"
+
+[[lean_lib]]
+name = "CycleNineR1Blank"
+
+[[lean_lib]]
+name = "CycleNineR1Closure"

@@ -73,14 +73,13 @@ theorem degLZ_R1 (z : V) : T.dL1 z+T.dZ1 z=T.dR1 z := by
     rw [Finset.disjoint_left]
     intro x hx hy
     exact (Finset.disjoint_left.mp T.outer_disjoint_R1) (mem_inter.mp hx).2 (mem_inter.mp hy).2
-  unfold degIn
+  change (G.neighborFinset z∩T.L9s).card+(G.neighborFinset z∩T.Z9s).card=(G.neighborFinset z∩T.O9s).card
   rw [h,card_union_of_disjoint hdis]
-  rfl
 
 theorem Z_q0_R1 {z : V} (hz : z∈T.Z9s) : T.qR1 z=0 := by
   obtain ⟨ho,hn⟩ := mem_sdiff.mp hz
   by_contra! h
-  exact hn (mem_filter.mpr ⟨ho,by omega⟩)
+  exact hn (mem_filter.mpr ⟨ho,by change 0<T.qR1 z; omega⟩)
 theorem Z_l0_R1 {z : V} (hz : z∈T.Z9s) : T.lR1 z=0 :=
   T.raw_label_zero_of_no_spoke9 (T.Z_q0_R1 hz)
 theorem L_qpos_R1 {z : V} (hz : z∈T.L9s) : 0<T.qR1 z := (mem_filter.mp hz).2
@@ -175,7 +174,7 @@ theorem q1_raw_fiber {z : V} (hq : T.qR1 z=1) :
   have hxm : x∈G.neighborFinset z∩T.X9s := by rw [hx]; simp
   refine ⟨x,(mem_inter.mp hxm).2,?_⟩
   ext i
-  rw [T.mem_directLabels9,rawFiber9,mem_filter,mem_univ,true_and]
+  simp only [T.mem_directLabels9,rawFiber9,mem_filter,mem_univ,true_and]
   constructor
   · intro he
     have hm : T.X i∈G.neighborFinset z∩T.X9s :=
@@ -206,9 +205,12 @@ theorem qd3 {z : V} (hz : z∈T.O9s) : T.qR1 z+T.dR1 z=3 := by
 theorem p0 (z : V) : (T.spokePathLabels9 z).card=0 := by
   have he : T.spokePathLabels9 z=∅ := by
     ext i
-    simp only [T.mem_spokePathLabels9,mem_empty,iff_false]
-    rintro ⟨r,h,_⟩
-    exact F.noDirect i r h
+    rw [T.mem_spokePathLabels9]
+    constructor
+    · rintro ⟨r,h,_⟩
+      exact (F.noDirect i r h).elim
+    · intro h
+      simp at h
   rw [he]
   rfl
 
@@ -275,9 +277,12 @@ theorem marked_budget :
     · rename_i hm
       have he : G.neighborFinset u∩T.markedR1=∅ := by
         ext v
-        simp only [mem_inter,mem_empty,iff_false,G.mem_neighborFinset]
-        rintro ⟨he',hm'⟩
-        exact F.no_marked_edge hm hm' he'
+        simp only [mem_inter,G.mem_neighborFinset]
+        constructor
+        · rintro ⟨he',hm'⟩
+          exact (F.no_marked_edge hm hm' he').elim
+        · intro h
+          simp at h
       have hz : degIn G T.markedR1 u=0 := by unfold degIn; rw [he]; rfl
       rw [hz,add_zero]
     · simpa only [zero_add] using degIn_le G _ _ _ T.marked_subset_R1
@@ -306,8 +311,10 @@ theorem strong_budget :
   rw [sum_congr rfl hdeg,sum_const,nsmul_eq_mul,mul_one] at h2
   have hsub : T.strongR1⊆T.L9s := T.strong_subset_R1.trans T.marked_subset_R1
   have hle := sum_le_sum (fun x (_ : x∈T.highR1)=>degIn_le G _ _ x hsub)
+  change (∑ x∈T.highR1,degIn G T.strongR1 x)≤∑ x∈T.highR1,T.dL1 x at hle
   change (∑ z∈T.Z9s,degIn G T.strongR1 z)≤∑ x∈T.highR1,T.dL1 x
-  omega
+  rw [h1,←h2]
+  exact hle
 
 theorem card_counts : T.O9s.card=16 ∧ T.L9s.card=11 ∧ T.Z9s.card=5 := by
   have h := T.seven_spoke_counts9 F.cubic F.girth F.edges F.noFar F.spokes
@@ -345,6 +352,7 @@ theorem sum_d_Z : (∑ z∈T.Z9s,T.dR1 z)=15 := by
     rw [T.Z_q0_R1 hz,zero_add] at hq
     exact hq
   rw [sum_congr rfl h,sum_const,nsmul_eq_mul,F.card_counts.2.2]
+  norm_num
 
 theorem E_ZZ_relation : T.E_R1=T.ZZ_R1+6 := by
   have h1 : (∑ z∈T.L9s,T.dL1 z)+(∑ z∈T.L9s,T.dZ1 z)=21 := by
@@ -363,13 +371,13 @@ theorem sum_multi_weight_L : (∑ z∈T.L9s,(T.qR1 z-1)*T.lR1 z)=2 := by
   obtain ⟨w,hw⟩ := card_eq_one.mp F.oneQ2
   have hwm : w∈T.O9s.filter fun z=>T.qR1 z=2 := by rw [hw]; simp
   obtain ⟨hwO,hw2⟩ := mem_filter.mp hwm
-  have hwL : w∈T.L9s := mem_filter.mpr ⟨hwO,by omega⟩
+  have hwL : w∈T.L9s := mem_filter.mpr ⟨hwO,by change 0<T.qR1 w; omega⟩
   have hloc : ∀ z∈T.L9s,(T.qR1 z-1)*T.lR1 z=if z=w then 2 else 0 := by
     intro z hz
     by_cases he : z=w
     · subst z
-      rw [if_pos rfl,hw2,F.q2_l2 hwO hw2]
-    · rw [if_neg he]
+      rw [ite_eq_left rfl,hw2,F.q2_l2 hwO hw2]
+    · rw [ite_eq_right he]
       have hpos := T.L_qpos_R1 hz
       have hcap := F.qcap (T.L_outer_R1 hz)
       have hn : T.qR1 z≠2 := by
@@ -407,13 +415,13 @@ theorem sum_L_weight_inside : (∑ z∈T.L9s,T.dL1 z*T.lR1 z)=T.E_R1+T.H_R1 := b
     intro z hz
     by_cases hl : T.lR1 z=2
     · have hm : z∈T.highR1 := mem_filter.mpr ⟨hz,hl⟩
-      rw [if_pos hm,hl]
+      rw [ite_eq_left hm,hl]
       omega
     · have hm : z∉T.highR1 := fun hm=>hl (mem_filter.mp hm).2
       have hpos := T.L_lpos_R1 hz
       have hcap := F.lcap (T.L_outer_R1 hz)
       have h1 : T.lR1 z=1 := by omega
-      rw [if_neg hm,h1,mul_one,add_zero]
+      rw [ite_eq_right hm,h1,mul_one,add_zero]
   rw [sum_congr rfl he,sum_add_distrib,←sum_filter]
   have hset : T.L9s.filter (fun z=>z∈T.highR1)=T.highR1 := by
     ext z
