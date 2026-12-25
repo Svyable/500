@@ -404,23 +404,23 @@ theorem cycle_3_ball_bound (hc : CubicOnSupport G)
   let S := (univ : Finset (Fin 3)).image (fun i => s(v i,v (i+1)))
   let Cover := S ∪ cone G 3 (v 0) o0 ∪ cone G 3 (v 1) o1 ∪ cone G 2 (v 2) o2
   have hSc : S.card ≤ 3 := card_image_le.trans (by simp)
-  have hSsub : S ⊆ Cover := by intro e he; simp only [Cover,mem_union]; tauto
+  have hSsub : S ⊆ Cover := by intro e he; exact mem_union.mpr (Or.inl (mem_union.mpr (Or.inl (mem_union.mpr (Or.inl (he))))))
   have he0 : s(v 0,v 1) ∈ Cover :=
     hSsub (mem_image.mpr ⟨0,mem_univ _,rfl⟩)
   have he0' : s(v 1,v 0) ∈ Cover := by rw [Sym2.eq_swap]; exact he0
-  have hsub0 : cone G 3 (v 0) o0 ⊆ Cover := by intro e he; simp only [Cover,mem_union]; tauto
+  have hsub0 : cone G 3 (v 0) o0 ⊆ Cover := by intro e he; exact mem_union.mpr (Or.inl (mem_union.mpr (Or.inl (mem_union.mpr (Or.inr he)))))
   have hC0 := cone_card_le G hdeg 3 (v 0) o0 ho0
   norm_num [binaryBound] at hC0
   have he1 : s(v 1,v 2) ∈ Cover :=
     hSsub (mem_image.mpr ⟨1,mem_univ _,rfl⟩)
   have he1' : s(v 2,v 1) ∈ Cover := by rw [Sym2.eq_swap]; exact he1
-  have hsub1 : cone G 3 (v 1) o1 ⊆ Cover := by intro e he; simp only [Cover,mem_union]; tauto
+  have hsub1 : cone G 3 (v 1) o1 ⊆ Cover := by intro e he; exact mem_union.mpr (Or.inl (mem_union.mpr (Or.inr he)))
   have hC1 := cone_card_le G hdeg 3 (v 1) o1 ho1
   norm_num [binaryBound] at hC1
   have he2 : s(v 2,v 0) ∈ Cover :=
     hSsub (mem_image.mpr ⟨2,mem_univ _,rfl⟩)
   have he2' : s(v 0,v 2) ∈ Cover := by rw [Sym2.eq_swap]; exact he2
-  have hsub2 : cone G 2 (v 2) o2 ⊆ Cover := by intro e he; simp only [Cover,mem_union]; tauto
+  have hsub2 : cone G 2 (v 2) o2 ⊆ Cover := by intro e he; exact mem_union.mpr (Or.inr he)
   have hC2 := cone_card_le G hdeg 2 (v 2) o2 ho2
   norm_num [binaryBound] at hC2
   have hsub : ball G 4 (v 0) (v 1) ⊆ Cover := by
@@ -501,29 +501,29 @@ theorem cycle_4_ball_bound (hc : CubicOnSupport G)
   let S := (univ : Finset (Fin 4)).image (fun i => s(v i,v (i+1)))
   let Cover := S ∪ cone G 3 (v 0) o0 ∪ cone G 3 (v 1) o1 ∪ cone G 2 (v 2) o2 ∪ cone G 2 (v 3) o3
   have hSc : S.card ≤ 4 := card_image_le.trans (by simp)
-  have hSsub : S ⊆ Cover := by intro e he; simp only [Cover,mem_union]; tauto
+  have hSsub : S ⊆ Cover := by intro e he; exact mem_union.mpr (Or.inl (mem_union.mpr (Or.inl (mem_union.mpr (Or.inl (mem_union.mpr (Or.inl (he))))))))
   have he0 : s(v 0,v 1) ∈ Cover :=
     hSsub (mem_image.mpr ⟨0,mem_univ _,rfl⟩)
   have he0' : s(v 1,v 0) ∈ Cover := by rw [Sym2.eq_swap]; exact he0
-  have hsub0 : cone G 3 (v 0) o0 ⊆ Cover := by intro e he; simp only [Cover,mem_union]; tauto
+  have hsub0 : cone G 3 (v 0) o0 ⊆ Cover := by intro e he; exact mem_union.mpr (Or.inl (mem_union.mpr (Or.inl (mem_union.mpr (Or.inl (mem_union.mpr (Or.inr he)))))))
   have hC0 := cone_card_le G hdeg 3 (v 0) o0 ho0
   norm_num [binaryBound] at hC0
   have he1 : s(v 1,v 2) ∈ Cover :=
     hSsub (mem_image.mpr ⟨1,mem_univ _,rfl⟩)
   have he1' : s(v 2,v 1) ∈ Cover := by rw [Sym2.eq_swap]; exact he1
-  have hsub1 : cone G 3 (v 1) o1 ⊆ Cover := by intro e he; simp only [Cover,mem_union]; tauto
+  have hsub1 : cone G 3 (v 1) o1 ⊆ Cover := by intro e he; exact mem_union.mpr (Or.inl (mem_union.mpr (Or.inl (mem_union.mpr (Or.inr he)))))
   have hC1 := cone_card_le G hdeg 3 (v 1) o1 ho1
   norm_num [binaryBound] at hC1
   have he2 : s(v 2,v 3) ∈ Cover :=
     hSsub (mem_image.mpr ⟨2,mem_univ _,rfl⟩)
   have he2' : s(v 3,v 2) ∈ Cover := by rw [Sym2.eq_swap]; exact he2
-  have hsub2 : cone G 2 (v 2) o2 ⊆ Cover := by intro e he; simp only [Cover,mem_union]; tauto
+  have hsub2 : cone G 2 (v 2) o2 ⊆ Cover := by intro e he; exact mem_union.mpr (Or.inl (mem_union.mpr (Or.inr he)))
   have hC2 := cone_card_le G hdeg 2 (v 2) o2 ho2
   norm_num [binaryBound] at hC2
   have he3 : s(v 3,v 0) ∈ Cover :=
     hSsub (mem_image.mpr ⟨3,mem_univ _,rfl⟩)
   have he3' : s(v 0,v 3) ∈ Cover := by rw [Sym2.eq_swap]; exact he3
-  have hsub3 : cone G 2 (v 3) o3 ⊆ Cover := by intro e he; simp only [Cover,mem_union]; tauto
+  have hsub3 : cone G 2 (v 3) o3 ⊆ Cover := by intro e he; exact mem_union.mpr (Or.inr he)
   have hC3 := cone_card_le G hdeg 2 (v 3) o3 ho3
   norm_num [binaryBound] at hC3
   have hsub : ball G 4 (v 0) (v 1) ⊆ Cover := by
@@ -613,35 +613,35 @@ theorem cycle_5_ball_bound (hc : CubicOnSupport G)
   let S := (univ : Finset (Fin 5)).image (fun i => s(v i,v (i+1)))
   let Cover := S ∪ cone G 3 (v 0) o0 ∪ cone G 3 (v 1) o1 ∪ cone G 2 (v 2) o2 ∪ cone G 1 (v 3) o3 ∪ cone G 2 (v 4) o4
   have hSc : S.card ≤ 5 := card_image_le.trans (by simp)
-  have hSsub : S ⊆ Cover := by intro e he; simp only [Cover,mem_union]; tauto
+  have hSsub : S ⊆ Cover := by intro e he; exact mem_union.mpr (Or.inl (mem_union.mpr (Or.inl (mem_union.mpr (Or.inl (mem_union.mpr (Or.inl (mem_union.mpr (Or.inl (he))))))))))
   have he0 : s(v 0,v 1) ∈ Cover :=
     hSsub (mem_image.mpr ⟨0,mem_univ _,rfl⟩)
   have he0' : s(v 1,v 0) ∈ Cover := by rw [Sym2.eq_swap]; exact he0
-  have hsub0 : cone G 3 (v 0) o0 ⊆ Cover := by intro e he; simp only [Cover,mem_union]; tauto
+  have hsub0 : cone G 3 (v 0) o0 ⊆ Cover := by intro e he; exact mem_union.mpr (Or.inl (mem_union.mpr (Or.inl (mem_union.mpr (Or.inl (mem_union.mpr (Or.inl (mem_union.mpr (Or.inr he)))))))))
   have hC0 := cone_card_le G hdeg 3 (v 0) o0 ho0
   norm_num [binaryBound] at hC0
   have he1 : s(v 1,v 2) ∈ Cover :=
     hSsub (mem_image.mpr ⟨1,mem_univ _,rfl⟩)
   have he1' : s(v 2,v 1) ∈ Cover := by rw [Sym2.eq_swap]; exact he1
-  have hsub1 : cone G 3 (v 1) o1 ⊆ Cover := by intro e he; simp only [Cover,mem_union]; tauto
+  have hsub1 : cone G 3 (v 1) o1 ⊆ Cover := by intro e he; exact mem_union.mpr (Or.inl (mem_union.mpr (Or.inl (mem_union.mpr (Or.inl (mem_union.mpr (Or.inr he)))))))
   have hC1 := cone_card_le G hdeg 3 (v 1) o1 ho1
   norm_num [binaryBound] at hC1
   have he2 : s(v 2,v 3) ∈ Cover :=
     hSsub (mem_image.mpr ⟨2,mem_univ _,rfl⟩)
   have he2' : s(v 3,v 2) ∈ Cover := by rw [Sym2.eq_swap]; exact he2
-  have hsub2 : cone G 2 (v 2) o2 ⊆ Cover := by intro e he; simp only [Cover,mem_union]; tauto
+  have hsub2 : cone G 2 (v 2) o2 ⊆ Cover := by intro e he; exact mem_union.mpr (Or.inl (mem_union.mpr (Or.inl (mem_union.mpr (Or.inr he)))))
   have hC2 := cone_card_le G hdeg 2 (v 2) o2 ho2
   norm_num [binaryBound] at hC2
   have he3 : s(v 3,v 4) ∈ Cover :=
     hSsub (mem_image.mpr ⟨3,mem_univ _,rfl⟩)
   have he3' : s(v 4,v 3) ∈ Cover := by rw [Sym2.eq_swap]; exact he3
-  have hsub3 : cone G 1 (v 3) o3 ⊆ Cover := by intro e he; simp only [Cover,mem_union]; tauto
+  have hsub3 : cone G 1 (v 3) o3 ⊆ Cover := by intro e he; exact mem_union.mpr (Or.inl (mem_union.mpr (Or.inr he)))
   have hC3 := cone_card_le G hdeg 1 (v 3) o3 ho3
   norm_num [binaryBound] at hC3
   have he4 : s(v 4,v 0) ∈ Cover :=
     hSsub (mem_image.mpr ⟨4,mem_univ _,rfl⟩)
   have he4' : s(v 0,v 4) ∈ Cover := by rw [Sym2.eq_swap]; exact he4
-  have hsub4 : cone G 2 (v 4) o4 ⊆ Cover := by intro e he; simp only [Cover,mem_union]; tauto
+  have hsub4 : cone G 2 (v 4) o4 ⊆ Cover := by intro e he; exact mem_union.mpr (Or.inr he)
   have hC4 := cone_card_le G hdeg 2 (v 4) o4 ho4
   norm_num [binaryBound] at hC4
   have hsub : ball G 4 (v 0) (v 1) ⊆ Cover := by
@@ -796,6 +796,114 @@ theorem root_not_tip_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
         change e=a at he
         subst e
         exact no_cycle4_of_54 G hc hfar hm hab hbc hcd hde hca.symm hdb.symm
+
+
+
+/-- Equality in the 54-edge fiber ledger: every active vertex other than
+the root is reached in at most four steps and no tip has all three labels. -/
+theorem root_tip_cover_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
+    (hm : G.edgeFinset.card=54) {a b c d : V} (hab : G.Adj a b) (hac : G.Adj a c)
+    (had : G.Adj a d) (hbc : b≠c) (hbd : b≠d) (hcd : c≠d) :
+    tipSet G a b ∪ tipSet G a c ∪ tipSet G a d = (active G).erase a ∧
+    tipSet G a b ∩ tipSet G a c ∩ tipSet G a d = ∅ := by
+  classical
+  let A := tipSet G a b
+  let B := tipSet G a c
+  let C := tipSet G a d
+  have hA := root_fiber_deficit G hc hfar hab hac had hbc hbd hcd
+  have hB := root_fiber_deficit G hc hfar hac hab had hbc.symm hcd hbd
+  have hC := root_fiber_deficit G hc hfar had hab hac hbd.symm hcd.symm hbc
+  change G.edgeFinset.card+2*(15-A.card)+(A∩B).card+(A∩C).card≤61 at hA
+  change G.edgeFinset.card+2*(15-B.card)+(B∩A).card+(B∩C).card≤61 at hB
+  change G.edgeFinset.card+2*(15-C.card)+(C∩A).card+(C∩B).card≤61 at hC
+  rw [inter_comm B A] at hB
+  rw [inter_comm C A,inter_comm C B] at hC
+  have hA15 : A.card≤15 := by
+    unfold A tipSet
+    exact card_image_le.trans (by rw [words_card_eq G hc 3 a b hab]; decide)
+  have hB15 : B.card≤15 := by
+    unfold B tipSet
+    exact card_image_le.trans (by rw [words_card_eq G hc 3 a c hac]; decide)
+  have hC15 : C.card≤15 := by
+    unfold C tipSet
+    exact card_image_le.trans (by rw [words_card_eq G hc 3 a d had]; decide)
+  have h1 := card_union_add_card_inter A B
+  have h2 := card_union_add_card_inter (A∪B) C
+  have h3 := card_union_add_card_inter (A∩C) (B∩C)
+  have he1 : (A∪B)∩C=(A∩C)∪(B∩C) := by
+    ext x
+    simp only [mem_inter,mem_union]
+    tauto
+  have he2 : (A∩C)∩(B∩C)=A∩B∩C := by
+    ext x
+    simp only [mem_inter]
+    tauto
+  rw [he1] at h2
+  rw [he2] at h3
+  have hAs : A⊆(active G).erase a := by
+    intro x hx
+    have hne : x≠a := fun he => root_not_tip_of_54 G hc hfar hm hab (he ▸ hx)
+    exact mem_erase.mpr ⟨hne,tipSet_subset_active G hab hx⟩
+  have hBs : B⊆(active G).erase a := by
+    intro x hx
+    have hne : x≠a := fun he => root_not_tip_of_54 G hc hfar hm hac (he ▸ hx)
+    exact mem_erase.mpr ⟨hne,tipSet_subset_active G hac hx⟩
+  have hCs : C⊆(active G).erase a := by
+    intro x hx
+    have hne : x≠a := fun he => root_not_tip_of_54 G hc hfar hm had (he ▸ hx)
+    exact mem_erase.mpr ⟨hne,tipSet_subset_active G had hx⟩
+  have hsub := union_subset (union_subset hAs hBs) hCs
+  have hle := card_le_card hsub
+  have ha : a ∈ active G := mem_filter.mpr ⟨mem_univ _,card_pos.mpr ⟨b,by simpa using hab⟩⟩
+  rw [card_erase_of_mem ha] at hle
+  have hcount := active_degree_sum G hc
+  have hfull : (A∪B∪C).card = ((active G).erase a).card := by
+    rw [card_erase_of_mem ha]
+    omega
+  have hno : (A∩B∩C).card=0 := by omega
+  exact ⟨eq_of_subset_of_card_le hsub hfull.ge,card_eq_zero.mp hno⟩
+
+theorem word_walk {k : ℕ} {a b : V} {l : List V}
+    (hab : G.Adj a b) (hl : l ∈ words G k a b) :
+    ∃ p : G.Walk a (tipPair a b l).2, p.length≤k+1 := by
+  induction k generalizing a b l with
+  | zero =>
+    have he : l=[] := by simpa [words] using hl
+    subst l
+    exact ⟨hab.toWalk,by simp⟩
+  | succ k ih =>
+    cases l with
+    | nil => exact ⟨hab.toWalk,by simp⟩
+    | cons c cs =>
+      obtain ⟨_,hbc,hcs⟩ := (cons_mem_words G).mp hl
+      obtain ⟨p,hp⟩ := ih hbc hcs
+      exact ⟨Walk.cons hab p,by simp only [Walk.length_cons]; omega⟩
+
+/-- The hypothetical 54-edge cubic obstruction has active vertex diameter
+at most four. This is forced, not an additional diameter hypothesis. -/
+theorem active_edist_four_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
+    (hm : G.edgeFinset.card=54) {a x : V} (ha : a∈active G) (hx : x∈active G) :
+    G.edist a x≤4 := by
+  by_cases hax : x=a
+  · subst x; simp
+  obtain ⟨u,hu⟩ := card_pos.mp (mem_filter.mp ha).2
+  have hua : G.Adj u a := ((G.mem_neighborFinset a u).mp hu).symm
+  obtain ⟨b,c,d,hbc,hbd,hcd,he⟩ := card_eq_three.mp (hc u a hua)
+  have hab : G.Adj a b := by apply (G.mem_neighborFinset _ _).mp; rw [he]; simp
+  have hac : G.Adj a c := by apply (G.mem_neighborFinset _ _).mp; rw [he]; simp
+  have had : G.Adj a d := by apply (G.mem_neighborFinset _ _).mp; rw [he]; simp
+  have hmem : x ∈ tipSet G a b ∪ tipSet G a c ∪ tipSet G a d := by
+    rw [(root_tip_cover_of_54 G hc hfar hm hab hac had hbc hbd hcd).1]
+    exact mem_erase.mpr ⟨hax,hx⟩
+  have hbnd (y : V) (hay : G.Adj a y) (h : x∈tipSet G a y) : G.edist a x≤4 := by
+    obtain ⟨l,hl,rfl⟩ := mem_image.mp h
+    obtain ⟨p,hp⟩ := word_walk G hay hl
+    exact p.edist_le.trans (by exact_mod_cast hp)
+  simp only [mem_union] at hmem
+  rcases hmem with (h|h)|h
+  · exact hbnd b hab h
+  · exact hbnd c hac h
+  · exact hbnd d had h
 
 
 end Erdos934Subcubic
