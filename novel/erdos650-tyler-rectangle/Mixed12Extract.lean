@@ -27,7 +27,7 @@ theorem extract_pattern {E : Finset Cell} (D : Cell→ℝ)
     (hEcard : E.card=12) (hEInj : Set.InjOn D E)
     (hcomp : ∀ a b, D a=D b → comparable a b=true) :
     ∃ (h : Holes) (q : GroupCode) (p : Partners),
-      StrictMono h ∧ (∀ i, q i≤i ∧ q(q i)=q i) ∧ groupOK h q=true ∧
+      StrictMono h ∧ (∀ i, q i ≤ i ∧ q (q i)=q i) ∧ groupOK h q=true ∧
       (∀ i, p i∈choices h q i) ∧ partnerOK p=true ∧
       (∀ a, a∈occupied (makePattern h q p) ↔ a∈E) ∧
       (∀ a b, same (makePattern h q p) a b=true ↔ D a=D b) := by
@@ -55,7 +55,7 @@ theorem extract_pattern {E : Finset Cell} (D : Cell→ℝ)
   let q : GroupCode := fun i => (Q i).min' (hQnon i)
   have hqMem (i : Fin 4) : q i∈Q i := min'_mem _ _
   have hqD (i : Fin 4) : D (h (q i))=D (h i) := (mem_filter.mp (hqMem i)).2
-  have hqLe (i : Fin 4) : q i≤i := min'_le _ _ (by simp [Q])
+  have hqLe (i : Fin 4) : q i ≤ i := min'_le _ _ (by simp [Q])
   have hqEq (i j : Fin 4) : q i=q j ↔ D (h i)=D (h j) := by
     constructor
     · intro he
@@ -64,7 +64,7 @@ theorem extract_pattern {E : Finset Cell} (D : Cell→ℝ)
       apply le_antisymm
       · exact min'_le _ _ (mem_filter.mpr ⟨mem_univ _,(hqD j).trans he.symm⟩)
       · exact min'_le _ _ (mem_filter.mpr ⟨mem_univ _,(hqD i).trans he⟩)
-  have hqId (i : Fin 4) : q(q i)=q i := (hqEq (q i) i).mpr (hqD i)
+  have hqId (i : Fin 4) : q (q i)=q i := (hqEq (q i) i).mpr (hqD i)
   let P (i : Fin 4) : Finset Cell := E.filter fun a => D a=D (h i)
   let p : Partners := fun i => if hi : q i=i ∧ (P i).Nonempty then some ((P i).min' hi.2) else none
   have hpSome (i : Fin 4) (a : Cell) : p i=some a ↔ q i=i ∧ a∈E ∧ D a=D (h i) := by
