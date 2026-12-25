@@ -52,7 +52,8 @@ theorem attained : Nat.Prime 24793 ∧ 24793 % 24 = 1 ∧
     23*(24793+1-2*12320)^2 = 22*(24793+1) := by
   constructor
   · norm_num
-  · decide
+  · unfold Solution
+    decide
 
 private theorem small {p x : ℕ} (hp : 25 ≤ p) (hx : 5*x ≤ 2*p) :
     2*x ≤ p ∧ 22*(p+1) ≤ 23*(p+1-2*x)^2 := by
