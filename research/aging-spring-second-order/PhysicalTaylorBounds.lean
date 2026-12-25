@@ -59,7 +59,7 @@ theorem physical_taylor_tail_envelope {p : ℝ} (hp : 0 < p) :
   obtain ⟨N,hN⟩ := exists_nat_ge (p-4)
   let A0 := |2*(p-1)/p|
   let B0 := |(4/3)*(p-1)*(p-2)/p^2|
-  let R0 := |(2/3)*(p-1)*(p-2)*(p-3)/p^3|*(1+2/p)^N
+  let R0 := |(2/3)*(p-1)*(p-2)*(p-3)/p^3| * (1+2/p)^N
   let D := A0+B0+R0
   let k := N+4
   have hA0 : 0 ≤ A0 := abs_nonneg _
@@ -228,8 +228,8 @@ theorem physical_taylor_weighted {p : ℝ} (hp : 0<p) (a : ℝ) :
         rayTail (momentDensity (physicalRemainder p h) a) a ≤ C*h^3 := by
   obtain ⟨H,hH,hH1,C0,hC0,hcompact⟩ := physical_taylor_compact_envelope hp a
   obtain ⟨C1,hC1,N,htail⟩ := physical_taylor_tail_envelope hp
-  let g0 : ℝ → ℝ := (Icc a 1).indicator (fun u => |u-a|*C0)
-  let g1 : ℝ → ℝ := fun u => |u-a|*C1*|u|^N*Real.exp (-tailCoef p*|u|^(tailPower p))
+  let g0 : ℝ → ℝ := (Icc a 1).indicator (fun u => |u-a| * C0)
+  let g1 : ℝ → ℝ := fun u => |u-a| * C1*|u|^N*Real.exp (-tailCoef p*|u|^(tailPower p))
   let g : ℝ → ℝ := fun u => g0 u+g1 u
   have hg0 : Integrable g0 := by
     rw [g0,integrable_indicator_iff measurableSet_Icc]

@@ -39,7 +39,7 @@ theorem polynomial_exponential_moment (c a : ℝ) (n : Nat) :
       rw [Real.norm_eq_abs,abs_mul,abs_abs,abs_of_nonneg (sub_nonneg.mpr hua),
         abs_mul,abs_mul,abs_of_nonneg (pow_nonneg hu0 _),abs_of_nonneg (Real.exp_pos _).le]
       calc
-        _ ≤ ((1+|a|)*u)*(|c|*u^n*Real.exp (-2*u)) :=
+        _ ≤ ((1+|a|)*u)*(|c| * u^n*Real.exp (-2*u)) :=
           mul_le_mul_of_nonneg_right hwt (by positivity)
         _ = _ := by rw [pow_succ]; ring)
   exact integrable_ray_all hMcont htail a
@@ -171,7 +171,7 @@ theorem physical_response_expansion {p : ℝ} (hp : 0<p) (a : ℝ) :
     hC0 hC1 hC2 hby0 hby1 hby2 hu
   change ‖physicalResponseApprox h y0 y1 y2 u-terminalSolution Q u‖ ≤
     (|h|^3*(C2*M1+C1*M2)+|h|^4*C2*M2+
-      (C0+|h|*C1+|h|^2*C2)*rayMoment D a a)*Real.exp (rayMoment Q a u) at hErr
+      (C0+|h| * C1+|h|^2*C2)*rayMoment D a a)*Real.exp (rayMoment Q a u) at hErr
   rw [Real.norm_eq_abs,abs_of_nonneg hh.le] at hErr
   have hMDpos : 0≤rayMoment D a a := setIntegral_nonneg measurableSet_Ioi (fun s hs => mul_nonneg (sub_nonneg.mpr hs.le) (abs_nonneg _))
   have hprice : C0+h*C1+h^2*C2≤C0+C1+C2 := by nlinarith [mul_le_mul_of_nonneg_right hh1 hC1,mul_le_mul_of_nonneg_right hh2 hC2]
