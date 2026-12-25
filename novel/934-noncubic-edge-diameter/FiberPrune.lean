@@ -921,8 +921,8 @@ theorem active_edist_four_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 
 
 
 /-- Every actual cycle in a hypothetical obstruction has length at least six. -/
-theorem cycle_len_ge_six_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
-    (hm : G.edgeFinset.card=54) {a : V} (w : G.Walk a a) (hw : w.IsCycle) :
+theorem cycle_len_ge_six_of_53 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
+    (hm : 53≤G.edgeFinset.card) {a : V} (w : G.Walk a a) (hw : w.IsCycle) :
     6≤w.length := by
   by_contra! h
   have hmin := hw.three_le_length
@@ -995,6 +995,29 @@ theorem cycle_len_ge_six_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4
     have hcard := card_le_card (edge_subset_ball_four G hfar (v 0) (v 1) ha0)
     omega
 
+theorem cycle_len_ge_six_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
+    (hm : G.edgeFinset.card=54) {a : V} (w : G.Walk a a) (hw : w.IsCycle) :
+    6≤w.length := cycle_len_ge_six_of_53 G hc hfar (by omega) w hw
+
+/-- In the short-cycle class, 52 edges already force a far pair. The
+remaining 54-edge obstruction must be cubic and have girth at least six. -/
+theorem far_edges_of_52_short_cycle
+    (hdeg : ∀ v, (G.neighborFinset v).card≤3)
+    (hm : 52≤G.edgeFinset.card) {a : V} (w : G.Walk a a)
+    (hw : w.IsCycle) (hlen : w.length≤5) : HasFarEdges G 4 := by
+  by_contra hfar
+  have hc : CubicOnSupport G := by
+    intro x y hxy
+    have hh := hdeg y
+    by_contra hne
+    have hlo : (G.neighborFinset y).card≤2 := by omega
+    have hbad := edge_card_four_low_le G hdeg hfar x y hxy hlo
+    omega
+  have hcount := active_degree_sum G hc
+  have hm53 : 53≤G.edgeFinset.card := by omega
+  have hcycle := cycle_len_ge_six_of_53 G hc hfar hm53 w hw
+  omega
+
 /-- Short path uniqueness, now stated for the actual graph instead of a
 separate geometric premise. -/
 theorem short_paths_unique_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
@@ -1017,7 +1040,7 @@ theorem word_tail_walk {k : ℕ} {a b : V} {l : List V}
     have he : l=[] := by simpa [words] using hl
     subst l
     change ∃ p : G.Walk b b, p.length=0 ∧ p.length≤0
-    exact ⟨Walk.nil,rfl,by decide⟩
+    exact ⟨Walk.nil,rfl,by change 0≤0; omega⟩
   | succ k ih =>
     cases l with
     | nil =>
