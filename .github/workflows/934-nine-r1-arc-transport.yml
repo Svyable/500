@@ -49,7 +49,7 @@ jobs:
           lake env leanchecker --fresh "${{ matrix.target }}"
           python3 - "${{ matrix.target }}" <<'PY'
           import re,sys,pathlib
-          expected={"Cycle9Frame.raw_singleton_alphabet9","Cycle9Frame.raw_double_single_parent_four9","Cycle9Frame.raw_onlyPair9","Cycle9Frame.no_three_single_partners9","Cycle9Frame.no_two_unmarked_four9","Cycle9Frame.tightArc9_of_outer_edge","Cycle9Frame.tightArc9_marked_single","Cycle9Frame.tightArc9_unmarked_single"}
+          expected={"Cycle9Frame.childLabels9_card_eq_q9","Cycle9Frame.unique_q2_onlyPair9","Cycle9Frame.raw_singleton_alphabet9","Cycle9Frame.raw_double_single_parent_four9","Cycle9Frame.raw_onlyPair9","Cycle9Frame.no_three_single_partners9","Cycle9Frame.no_two_unmarked_four9","Cycle9Frame.tightArc9_of_outer_edge","Cycle9Frame.tightArc9_marked_single","Cycle9Frame.tightArc9_unmarked_single"}
           rows=re.findall(r"'Erdos934Subcubic\.([\w.]+)' depends on axioms: \[([^\]]*)\]",pathlib.Path("exact-audit.log").read_text())
           if {n for n,_ in rows}!=expected or len(rows)!=len(expected): raise ValueError(rows)
           if not all({a.strip() for a in ax.split(",") if a.strip()} <= {"propext","Classical.choice","Quot.sound"} for _,ax in rows): raise ValueError(rows)

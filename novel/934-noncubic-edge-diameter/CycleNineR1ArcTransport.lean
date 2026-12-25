@@ -16,6 +16,64 @@ variable {G : SimpleGraph V} [DecidableRel G.Adj]
 namespace Cycle9Frame
 variable (T : Cycle9Frame G)
 
+/-- Representative labels count distinct actual spoke neighbors,
+not raw cycle-label occurrences. -/
+theorem childLabels9_card_eq_q9 (hc : CubicOnSupport G) (hg : GirthSix G) (y : V) :
+    (T.childLabels9 y).card=degIn G T.X9s y := by
+  have he : (T.childLabels9 y).image T.X=G.neighborFinset y∩T.X9s := by
+    ext x
+    constructor
+    · intro hx
+      obtain ⟨r,hr,rfl⟩ := mem_image.mp hx
+      exact mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr (mem_filter.mp hr).2.symm,T.X9s_mem r⟩
+    · intro hx
+      obtain ⟨ha,hx⟩ := mem_inter.mp hx
+      obtain ⟨i,_,rfl⟩ := mem_image.mp hx
+      let r := spokeRep9 T.DoubleSet i
+      have hrX : T.X r=T.X i := T.actual_spoke_rep hc hg i
+      have hr : r∈T.childLabels9 y := mem_filter.mpr
+        ⟨mem_filter.mpr ⟨mem_univ _,spokeRep9_idem T.DoubleSet (T.doubleSet_sparse hc hg) i⟩,
+          hrX.symm ▸ ((G.mem_neighborFinset _ _).mp ha).symm⟩
+      exact mem_image.mpr ⟨r,hr,hrX⟩
+  have hcard : ((T.childLabels9 y).image T.X).card=(T.childLabels9 y).card := by
+    apply card_image_iff.mpr
+    intro i hi j hj hij
+    exact T.actual_spoke_reps_inj hc hg (mem_filter.mp hi).1 (mem_filter.mp hj).1 hij
+  unfold degIn
+  rw [←he,hcard]
+
+/-- Exactly one actual q=2 child and no q>2 child gives the
+single-pair contract, with its genuine distinct representative
+labels. Every outside child with two labels must be that child. -/
+theorem unique_q2_onlyPair9 (hc : CubicOnSupport G) (hg : GirthSix G)
+    (hcap : ∀ y∈T.O9s,degIn G T.X9s y≤2)
+    (hcard : (T.O9s.filter fun y=>degIn G T.X9s y=2).card=1) :
+    ∃ y∈T.O9s,∃ r s : Fin 9,r≠s ∧ T.childLabels9 y={r,s} ∧ T.OnlyPair9 r s := by
+  obtain ⟨y,hy⟩ := card_eq_one.mp hcard
+  have hym : y∈T.O9s.filter fun y=>degIn G T.X9s y=2 := by rw [hy]; simp
+  obtain ⟨hyO,hy2⟩ := mem_filter.mp hym
+  have hyCard : (T.childLabels9 y).card=2 := (T.childLabels9_card_eq_q9 hc hg y).trans hy2
+  obtain ⟨r,s,hrs,hpair⟩ := card_eq_two.mp hyCard
+  refine ⟨y,hyO,r,s,hrs,hpair,?_⟩
+  intro z a b hz hab ha hb
+  have hzO : z∈T.O9s := mem_sdiff.mpr ⟨adj_active G (mem_filter.mp ha).2,hz⟩
+  have hsub : ({a,b}:Finset (Fin 9))⊆T.childLabels9 z := by
+    intro i hi
+    simp only [mem_insert,mem_singleton] at hi
+    rcases hi with rfl|rfl <;> assumption
+  have hle := card_le_card hsub
+  have htwo : ({a,b}:Finset (Fin 9)).card=2 := by simp [hab]
+  rw [htwo,T.childLabels9_card_eq_q9 hc hg z] at hle
+  have hz2 : degIn G T.X9s z=2 := by have h := hcap z hzO; omega
+  have hzm : z∈T.O9s.filter fun w=>degIn G T.X9s w=2 := mem_filter.mpr ⟨hzO,hz2⟩
+  rw [hy,mem_singleton] at hzm
+  rw [hzm,hpair,mem_insert,mem_singleton] at ha hb
+  rcases ha with rfl|rfl <;> rcases hb with rfl|rfl
+  · exact (hab rfl).elim
+  · exact Or.inl ⟨rfl,rfl⟩
+  · exact Or.inr ⟨rfl,rfl⟩
+  · exact (hab rfl).elim
+
 /-- An actual singleton raw label belongs to the singleton
 spoke alphabet. All labels of the same representative would
 otherwise be present at this child. -/
@@ -228,6 +286,8 @@ theorem no_two_unmarked_four9 (hf : ¬HasFarEdges G 4)
   rw [hsep] at h
   omega
 
+#print axioms childLabels9_card_eq_q9
+#print axioms unique_q2_onlyPair9
 #print axioms raw_singleton_alphabet9
 #print axioms raw_double_single_parent_four9
 #print axioms raw_onlyPair9
