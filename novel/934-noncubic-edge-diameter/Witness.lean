@@ -23,10 +23,10 @@ def witnessGraph : SimpleGraph (Fin 31) where
   Adj := witnessAdj
   symm := by
     have h : ∀ u v : Fin 31, witnessAdj u v → witnessAdj v u := by decide
-    exact h
+    exact ⟨fun {u v} huv => h u v huv⟩
   loopless := by
     have h : ∀ u : Fin 31, ¬ witnessAdj u u := by decide
-    exact h
+    exact ⟨h⟩
 
 instance : DecidableRel witnessGraph.Adj := fun u v =>
   inferInstanceAs (Decidable (witnessAdj u v))
