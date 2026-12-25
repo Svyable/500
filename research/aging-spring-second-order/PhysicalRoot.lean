@@ -179,6 +179,8 @@ theorem physical_coefficient_derivatives (p : ℝ) :
   constructor
   · have hd := (rayVolterra_derivative hq0 hy1 hm0 hb1 u).neg.sub
       (rayVolterra_derivative hq1 hy0 hm1 hb0 u)
+    change HasDerivAt (fun x => -rayVolterra q0 y1 x-rayVolterra q1 y0 x)
+      (-(-rayTail (fun s => q0 s*y1 s) u)-(-rayTail (fun s => q1 s*y0 s) u)) u at hd
     rw [← e1] at hd
     simpa only [neg_neg,sub_neg_eq_add] using hd
   constructor
@@ -189,6 +191,8 @@ theorem physical_coefficient_derivatives (p : ℝ) :
   · have hd := ((rayVolterra_derivative hq0 hy2 hm0 hb2 u).neg.sub
       (rayVolterra_derivative hq1 hy1 hm1 hb1 u)).sub
       (rayVolterra_derivative hq2 hy0 hm2 hb0 u)
+    change HasDerivAt (fun x => -rayVolterra q0 y2 x-rayVolterra q1 y1 x-rayVolterra q2 y0 x)
+      (-(-rayTail (fun s => q0 s*y2 s) u)-(-rayTail (fun s => q1 s*y1 s) u)-(-rayTail (fun s => q2 s*y0 s) u)) u at hd
     rw [← e2] at hd
     simpa only [neg_neg,sub_neg_eq_add] using hd
 
