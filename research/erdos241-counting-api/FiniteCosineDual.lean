@@ -33,7 +33,7 @@ theorem grid_sum (L : ℕ) (a : ℝ) :
     apply sum_congr rfl
     intro i _
     unfold C
-    congr 1 <;> ring
+    congr 1; ring
   rw [he, show a*(2*(L:ℝ))-a*L-a/2 = a*L-a/2 by ring,
     show -(a*L)-a/2 = -(a*L+a/2) by ring,
     Real.sin_neg, Real.sin_sub, Real.sin_add] at h
@@ -107,7 +107,7 @@ theorem grid_orth (L j k : ℕ) (hL : 1000 ≤ L) (hj : j < 60) (hk : k < 60) :
   · subst k
     simp only [sub_self, C, zero_mul, Real.cos_zero, sum_const, card_range,
       nsmul_eq_mul, Nat.cast_mul, Nat.cast_ofNat, mul_one] at hprod
-    simp only [if_pos rfl]
+    simp [C]
     linarith
   · have hdiff : Real.sin ((freq L j-freq L k)*L) = 0 := by
       rw [sub_mul, freq_mul L j hl, freq_mul L k hl,
@@ -154,7 +154,7 @@ theorem cot_lower (x : ℝ) (hx : 0 < x) (h1 : x < 1) :
     nlinarith
   rw [le_div_iff₀ hs]
   calc (1/x-x/2)*Real.sin x ≤ (1/x-x/2)*x := mul_le_mul_of_nonneg_left hsl hcoef
-    _ = 1-x^2/2 := by field_simp; ring
+    _ = 1-x^2/2 := by field_simp
     _ ≤ Real.cos x := hcos
 
 theorem grid_mean_bound (L j : ℕ) (hL : 1000 ≤ L) (hj : j<60) :
@@ -178,7 +178,7 @@ theorem grid_mean_bound (L j : ℕ) (hL : 1000 ≤ L) (hj : j<60) :
   change Real.sin x * _ = -1 * Real.cos x at h
   have hmean : (∑ i ∈ range (2*L), C L (freq L j) i) =
       -(Real.cos x / Real.sin x) := by
-    rw [neg_div, eq_div_iff (ne_of_gt hs)]
+    rw [← neg_div, eq_div_iff (ne_of_gt hs)]
     nlinarith
   rw [hmean]
   have hc := cot_lower x hx hx1
@@ -195,6 +195,7 @@ theorem grid_mean_bound (L j : ℕ) (hL : 1000 ≤ L) (hj : j<60) :
     exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hp.le rpos.le) (by positivity)
   have h3 := (div_le_div_iff_of_pos_right hlr).2 hc
   rw [sub_div] at h3
+  rw [neg_div]
   linarith
 
 /-- Generic finite scalar product. -/
@@ -241,7 +242,7 @@ theorem test_norm (L : ℕ) (hL : 1000 ≤ L) :
         if j=k then (L:ℝ) else 0 := by intro k hk; exact grid_orth L j k hL (mem_range.1 hj) (mem_range.1 hk)
     rw [sum_congr rfl fun k hk => by rw [hh k hk]]
     simp_rw [mul_ite, mul_zero]
-    rw [sum_ite_eq, if_pos hj]
+    rw [sum_ite_eq, ite_eq_left hj]
     ring
   rw [hconst, sum_congr rfl fun j hj => by rw [hmode j hj]]
   simp_rw [hmean]
@@ -339,7 +340,7 @@ theorem dot_diffCnt {P : Finset ι} {σ : ι → ℕ} {L : ℕ}
   apply sum_congr rfl
   intro q hq
   simp_rw [ite_mul, one_mul, zero_mul]
-  rw [sum_ite_eq, if_pos (mem_range.2 (dIdx_lt hσ hp hq))]
+  rw [sum_ite_eq, ite_eq_left (mem_range.2 (dIdx_lt hσ hp hq))]
 
 theorem diff_mass {P : Finset ι} {σ : ι → ℕ} {L : ℕ}
     (hσ : ∀ p ∈ P, σ p + 1 ≤ L) :
