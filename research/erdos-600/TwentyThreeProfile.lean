@@ -422,12 +422,16 @@ theorem high_thirteen_low_bill {G : V → V → Prop} {L : List V}
     change A.length≤sumOn A (Lower.pg G K u)+err at a
     have c : A.length=deg G H12 u := by
       change (part L (fun x=>G u x ∧ d x=12)).length=deg G H12 u
-      rw [←filter_degree_length G H12 u]
-      change (part L (fun x=>G u x ∧ d x=12)).length=(part (part L (fun x=>d x=12)) (G u)).length
-      induction L with
-      | nil => rfl
-      | cons x L ih =>
-        by_cases p : G u x <;> by_cases r : d x=12 <;> simp [part,List.filter_cons,p,r] at ih ⊢ <;> omega
+      calc
+        _ = sumOn (part L (fun x=>G u x ∧ d x=12)) (fun _=>1) := by rw [sumOn_const,Nat.mul_one]
+        _ = sumOn L (fun x=>if G u x ∧ d x=12 then 1 else 0) := sumOn_filter L _ _
+        _ = sumOn H12 (fun x=>if G u x then 1 else 0) := by
+          change sumOn L (fun x=>if G u x ∧ d x=12 then 1 else 0)=sumOn (part L (fun x=>d x=12)) _
+          rw [sumOn_filter]
+          apply sumOn_congr
+          intro x _
+          by_cases p : G u x <;> by_cases r : d x=12 <;> simp [p,r]
+        _ = _ := (deg_sumOn G H12 u).symm
     have se : sumOn A (Lower.pg G K u)=q u := by
       change sumOn A (Lower.pg G K u)=sumOn H12 (fun v=>if G u v then Lower.pg G K u v else 0)
       rw [sumOn_filter,sumOn_filter]
@@ -443,11 +447,17 @@ theorem high_thirteen_low_bill {G : V → V → Prop} {L : List V}
   have kprice : sumOn K (fun u=>if d u≤10 then H12.length else 0)≤
       (part L (fun z=>d z≤10)).length*H12.length := by
     have a := sumOn_part_le L (fun z=>d z≤11) (fun u=>if d u≤10 then H12.length else 0)
-    have b := countWeight L (fun z=>d z≤10) H12.length
+    have b : sumOn L (fun u=>if d u≤10 then H12.length else 0)=
+        H12.length*(part L (fun z=>d z≤10)).length := by
+      rw [←countWeight L (fun z=>d z≤10) H12.length]
+      apply sumOn_congr
+      intro u _
+      by_cases h : d u≤10 <;> simp [h]
     change sumOn K (fun u=>if d u≤10 then H12.length else 0)≤_ at a
     rw [Nat.mul_comm]
     omega
   change C12≤sumOn K q+K.length*err+sumOn K (fun u=>if d u≤10 then H12.length else 0) at Q
+  rw [Nat.mul_comm K.length err] at Q
   have mass := sumOn_congr K d (fun u=>deg G K u+deg G H12 u+deg G H13 u)
     (fun u _=>degree_three_classes G L d (fun z _=>range z) u)
   rw [sumOn_add,sumOn_add] at mass
@@ -624,6 +634,8 @@ theorem high_thirteen_cross_counts {G : V → V → Prop} {L : List V}
   exact ⟨c13,c12,mant,s⟩
 
 
+end
+
 def scalarH (b c e : Nat) := 13+2*b+c-2*e
 def scalarK (b c e : Nat) := 23-scalarH b c e-e
 def scalarD (b c e : Nat) := 6*b+2*c+2*e
@@ -640,6 +652,9 @@ theorem low_only_scalar : ∀ (b : Fin 2) (c : Fin 4) (e : Fin 8),
     scalarH b.val c.val e.val≤7 →
     156*e.val+108*scalarH b.val c.val e.val≤scalarBill b.val c.val e.val →
     b.val=0 ∧ c.val=0 ∧ e.val=6 := by decide
+
+noncomputable section
+open Classical
 
 /-- The actual high13-only-low tariff eliminates every small lower pool
 except the single e=6 rounding case. The zero-lower regime uses the
@@ -684,9 +699,18 @@ theorem small_pool_exception {G : V → V → Prop} {L : List V}
   have c8 : (part L (fun x=>d x≤8)).length=0 := by omega
   have c9 : (part L (fun x=>d x≤9)).length=b := by omega
   have c10 : (part L (fun x=>d x≤10)).length=m := by omega
-  have no13 (x y : V) (hx : 13≤d x) (hy : 12≤d y) : ¬G x y :=
-    high_thirteen_no_high_small_pool (G := G) len nd all sym old
-      (fun z=>by have h:=gate.2.2 z; omega) (by omega) (by omega) (by omega) hx hy
+  have r8 (z : V) : 8≤deg G L z := by
+    change 8≤d z
+    have q := gate.2.2 z
+    omega
+  have no13 (x y : V) (hx : 13≤d x) (hy : 12≤d y) : ¬G x y := by
+    apply high_thirteen_no_high_small_pool (G := G) len nd all sym old r8 _ _ _ hx hy
+    · change (part L (fun z=>d z≤10)).length≤3
+      omega
+    · change (part L (fun z=>d z≤9)).length≤2
+      omega
+    · change (part L (fun z=>d z≤8)).length≤1
+      omega
   have aeq : A.length=e := degree_part_count L d 13
   have beq : B.length=h := degree_part_count L d 12
   have vpos : 0<A.length := by omega
@@ -706,6 +730,8 @@ theorem small_pool_exception {G : V → V → Prop} {L : List V}
   have k13 : 13≤K.length := by omega
   have bc := broad_profile_counts L d r
   have plen := part_lengths L (fun z=>12≤d z)
+  have keq := part_length_congr L (p := fun z=>¬12≤d z) (q := fun z=>d z≤11) (by intro z _; omega)
+  rw [keq] at plen
   change (part L (fun z=>12≤d z)).length+K.length=L.length at plen
   have heq : (part L (fun z=>12≤d z)).length=h+e := bc.2.2.2.1
   have dd : OddPage.degreeLoss G L 11=6*b+2*c+2*e := by
