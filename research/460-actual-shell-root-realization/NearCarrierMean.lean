@@ -50,10 +50,9 @@ theorem near_hit_count (N b p : ℕ) (hp : 0 < p) :
         have hnN := (Finset.mem_Icc.mp hnI).2
         have hmul := Nat.div_mul_cancel hd
         have hpos : 0 < (n-b)/p := by
-          by_contra h
-          have he : (n-b)/p = 0 := by omega
-          rw [he,zero_mul] at hmul
-          omega
+          exact Nat.pos_of_ne_zero (fun he => by
+            rw [he,zero_mul] at hmul
+            omega)
         exact ⟨hnb,hd,Finset.mem_Icc.mpr
           ⟨hpos,Nat.div_le_div_right (show n-b ≤ N by omega)⟩⟩)
       _ = _ := by simp
@@ -71,10 +70,9 @@ theorem rough_hit_count (N b p : ℕ) :
   have hnN := (Finset.mem_Icc.mp hnI).2
   have hmul := Nat.div_mul_cancel hd
   have hpos : 0 < (n-b)/p := by
-    by_contra h
-    have he : (n-b)/p = 0 := by omega
-    rw [he,zero_mul] at hmul
-    omega
+    exact Nat.pos_of_ne_zero (fun he => by
+      rw [he,zero_mul] at hmul
+      omega)
   refine ⟨hnb,hd,Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr
     ⟨hpos,Nat.div_le_div_right (show n-b ≤ N by omega)⟩,?_⟩⟩
   intro q hq hqb hqt
@@ -100,8 +98,8 @@ theorem rough_hit_budget (N b p : ℕ) (hb : 0<b) (hp : 0<p) (C : ℝ)
   have hb1 : (1:ℝ)≤(b:ℝ) := by exact_mod_cast (show 1≤b by omega)
   have hlog : 0≤ Real.log (2*(b:ℝ)) := Real.log_nonneg (by linarith)
   exact (Nat.cast_le.mpr h).trans ((hrough (N/p) b hb).trans
-    (add_le_add_left (div_le_div_of_nonneg_right
-      (mul_le_mul_of_nonneg_left hdiv hC) hlog) _))
+    (add_le_add le_rfl (div_le_div_of_nonneg_right
+      (mul_le_mul_of_nonneg_left hdiv hC) hlog)))
 
 /-- Unrestricted ordered pair collision count, without a selected-owner premise. -/
 theorem pair_hit_budget (N b p q : ℕ) (hp : p.Prime) (hq : q.Prime) (hne : p ≠ q) :
@@ -161,9 +159,9 @@ theorem row_decomposition (n b : ℕ) :
       properRow n b + roughRow n b + pairRow n b := by
   classical
   by_cases h : ShellRough n b
-  · simp only [h,if_true,properRow,roughRow,zero_add]
+  · simp only [h,ite_true,properRow,roughRow,zero_add]
     exact le_add_of_nonneg_right (by unfold pairRow; positivity)
-  · simp only [h,if_false,properRow,roughRow,add_zero,pairRow,← add_div]
+  · simp only [h,ite_false,properRow,roughRow,add_zero,pairRow,← add_div]
     exact div_le_div_of_nonneg_right (by
       exact_mod_cast card_le_one_add_pairs (nearLabels n b)) (Nat.cast_nonneg b)
 
@@ -195,11 +193,11 @@ private theorem roughRow_sum (n b : ℕ) :
   classical
   unfold roughIndicator
   by_cases h : ShellRough n b
-  · simp only [roughRow,h,if_true]
+  · simp only [roughRow,h,ite_true]
     congr 1
     calc
       _ = ∑ p ∈ nearLabels n b, (1:ℝ) := by simp
-      _ = _ := by simp [nearLabels, Finset.sum_filter,h]
+      _ = _ := by simp [nearLabels]
   · simp [roughRow,h]
 
 private theorem pairRow_sum (n b : ℕ) :
@@ -219,9 +217,12 @@ private theorem pairRow_sum (n b : ℕ) :
       intro p _
       by_cases hb : b<n <;> by_cases hp : p∣n-b <;> simp [hb,hp]
       all_goals
-        apply Finset.sum_congr rfl
-        intro q _
-        by_cases hq : q∣n-b <;> simp [hq]
+        calc
+          _ = ∑ q ∈ nearPrimes b, if (¬p=q ∧ q∣n-b) then (1:ℝ) else 0 := by
+            apply Finset.sum_congr rfl
+            intro q _
+            by_cases hq : q∣n-b <;> by_cases he : p=q <;> simp [hq,he]
+          _ = _ := by rw [← Finset.sum_filter]; simp
 
 theorem rough_row_mean_budget (N b : ℕ) (hb : 0<b) (C : ℝ) (hC : 0≤C)
     (hrough : ∀ T b, 0<b →
@@ -254,11 +255,10 @@ theorem pair_row_mean_budget (N b : ℕ) :
   apply Finset.sum_le_sum
   intro q hq
   by_cases hne : p≠q
-  · simp only [hne,true_and]
-    calc
+  · calc
       _ = (((Icc 1 N).filter (fun n => b<n ∧ p∣n-b ∧ q∣n-b)).card:ℝ) := by
         rw [← Finset.sum_filter]
-        simp
+        simp_all
       _ ≤ _ := pair_hit_budget N b p q (Finset.mem_filter.mp hp).2
         (Finset.mem_filter.mp hq).2 hne
   · simp [hne]
@@ -294,7 +294,7 @@ theorem rough_budget_scalar (N b : ℕ) (hb : 0<b) (C B : ℝ) (hC : 0≤C)
   calc
     _ ≤ 6*(b:ℝ) + (C*(N:ℝ)/Real.log (2*(b:ℝ)))*(B/Real.log (2*(b:ℝ))) :=
       add_le_add hc (mul_le_mul_of_nonneg_left hBand (by positivity))
-    _ = _ := by field_simp [ne_of_gt hb',ne_of_gt hl]; ring
+    _ = _ := by field_simp [ne_of_gt hb',ne_of_gt hl]
 
 theorem pair_budget_scalar (N b : ℕ) (hb : 0<b) (B : ℝ)
     (hB : 0≤B)
@@ -327,7 +327,7 @@ theorem pair_budget_scalar (N b : ℕ) (hb : 0<b) (B : ℝ)
   calc
     _ ≤ (N:ℝ)*(B/Real.log (2*(b:ℝ)))^2 :=
       mul_le_mul_of_nonneg_left hs (Nat.cast_nonneg N)
-    _ = _ := by field_simp [ne_of_gt hb',ne_of_gt hl]; ring
+    _ = _ := by field_simp [ne_of_gt hb',ne_of_gt hl]
 
 /-- The hypotheses below are the precise analytic seams, not new axioms.
 The upper rough count is the #273 interval sieve with the unit case added;
@@ -361,7 +361,8 @@ theorem near_joint_mean_explicit (N : ℕ) (A : ℕ → Finset ℕ)
       _ = 6*(N:ℝ) + (C*(N:ℝ)*B)*(∑ b ∈ I, 1/(b:ℝ)/(Real.log (2*(b:ℝ)))^2) := by
         rw [Finset.sum_add_distrib,← Finset.mul_sum]
         simp [I,mul_comm]
-      _ ≤ _ := add_le_add_left (mul_le_mul_of_nonneg_left hSeries (by positivity)) _
+      _ ≤ _ := add_le_add le_rfl (mul_le_mul_of_nonneg_left hSeries
+        (show 0≤C*(N:ℝ)*B by positivity))
   have hpairsum : (∑ n ∈ I, ∑ b ∈ I, pairRow n b) ≤ (N:ℝ)*B^2*S := by
     rw [Finset.sum_comm]
     calc
@@ -416,7 +417,7 @@ theorem cofinal_of_uniform_mean (f : ℕ → ℝ) (M : ℝ)
     exact Finset.mem_Icc.mpr ⟨hL.trans hnL,hnN⟩
   have hlow : ((Icc L N).card:ℝ)*(M+1) ≤ ∑ n ∈ Icc L N, f n := by
     calc
-      _ = ∑ _n ∈ Icc L N, (M+1) := by simp
+      _ = ∑ _n ∈ Icc L N, (M+1) := by simp [mul_add]
       _ ≤ _ := Finset.sum_le_sum fun n hn =>
         le_of_lt (h n (hK.trans (Finset.mem_Icc.mp hn).1))
   have hup : (∑ n ∈ Icc L N, f n) ≤ M*(N:ℝ) :=
