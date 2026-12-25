@@ -116,6 +116,7 @@ theorem actual_roster {G : V → V → Prop} {L : List V}
   have nX : X.length=6 := by have := px.length_eq; omega
   have nS : S.length=6 := by have := ps.length_eq; omega
   have singH := singleton_part_length (part_nodup nd (fun z=>12≤d z)) hv
+  change (part H (fun z=>z=v)).length=1 at singH
   have singK : (part K (fun z=>z=v)).length=0 := by
     cases eq : part K (fun z=>z=v) with
     | nil => rfl
@@ -137,6 +138,7 @@ theorem actual_roster {G : V → V → Prop} {L : List V}
     · have m : x∈part L (fun z=>d z=9) := part_mem.mpr ⟨all x,e⟩
       have pos := member_length_pos m
       have count := degree_part_count L d 9
+      change (part L (fun z=>d z=9)).length=num ds 9 at count
       omega
     omega
   refine ⟨⟨v,X,S,R,T,k,hvhigh,dv,six,px,ps,rfl,rfl,nX,nS,hc,?_,highdeg,lowdeg,hsat⟩⟩
