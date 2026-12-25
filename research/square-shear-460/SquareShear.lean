@@ -715,6 +715,8 @@ end Svyable.SquareShear
 
 
 namespace Svyable.SquareShear
+open Filter
+open scoped Topology
 
 /-- Keep the geometric rank pool distinct from the points whose prime
 rows actually enter the reciprocal sum. -/
