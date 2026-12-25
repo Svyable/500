@@ -1,3 +1,7 @@
+module
+
+@[expose] public section
+
 /-! Generated finite mathematical data. Every certificate records signed cube vertices and supporting edges. -/
 namespace Slice8Local
 abbrev Edge := Nat × Nat

@@ -1,5 +1,8 @@
-import Mathlib
-import Data110
+module
+public import Mathlib
+public import Data110
+
+@[expose] public section
 
 /-! A local strict-edge-slicing obstruction for the six published Soiffer et al. planes.
 The finite checker uses only natural arithmetic, and the real-affine implication is
@@ -93,9 +96,9 @@ theorem edge_difference (w : Weights) (b : ℝ) (e : Edge) (h : validEdge e) :
       (coord e.1 i : ℝ) + (if i = axis e then 1 else 0) := by
     have t := h.2.2.2 i
     by_cases hi : i = axis e
-    · simp only [hi, if_pos rfl] at t ⊢
+    · simp only [hi] at t ⊢
       exact_mod_cast t
-    · simp only [hi, if_false] at t ⊢
+    · simp only [hi, ite_false] at t ⊢
       exact_mod_cast t
   calc
     _ = ∑ i : Axis, w i * (if i = axis e then 1 else 0) := by
@@ -164,7 +167,7 @@ theorem conflict_impossible (w : Weights) (b : ℝ) (c : Conflict)
     cases h : c.pos with
     | nil => exact (hne h).elim
     | cons x xs =>
-      simp only [h, List.map_cons, List.sum_cons]
+      simp only [List.map_cons, List.sum_cons]
       have hx : 0 < affine w b x.v := hp x (by simp [h])
       have ht : 0 ≤ (xs.map (fun x => affine w b x.v)).sum :=
         sum_nonneg xs _ (fun y hy => le_of_lt (hp y (by simp [h,hy])))
