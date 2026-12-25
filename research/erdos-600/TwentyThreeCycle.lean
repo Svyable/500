@@ -7,10 +7,13 @@ def rowPairs : List Nat := [3,5,6,9,10,12,17,18,20,24,33,34,36,40,48]
 def canonical : List (List Nat) := [[3,6,12,24,48,33],[3,6,12,9,48,48],[3,6,5,24,48,40],[3,3,12,12,48,48]]
 def bit (m i : Nat) : Nat := m / 2^i % 2
 
+def within (rs : List Nat) : Bool :=
+  (List.range 6).all fun j => decide ((rs.map fun r => bit r j).sum ≤ 2)
+
 def chooseRows : Nat → List Nat → List (List Nat)
   | 0, _ => [[]]
   | n+1, allowed => allowed.flatMap fun r =>
-      (chooseRows n (allowed.filter fun x => decide (r≤x))).map (r::·)
+      ((chooseRows n (allowed.filter fun x => decide (r≤x))).map (r::·)).filter within
 
 def legal (rs : List Nat) : Bool :=
   (List.range 6).all fun j => ((rs.map fun r => bit r j).sum == 2)
@@ -173,24 +176,6 @@ def certificateOK (rs : List Nat) (c : List Nat × List Nat × Nat) : Bool :=
 
 def hasCertificate (rs : List Nat) : Bool := certificates.any (certificateOK rs)
 
-theorem choose_complete (rs allowed : List Nat)
-    (sorted : rs.Pairwise (fun a b => a≤b))
-    (each : ∀ r ∈ rs, r ∈ allowed) : rs ∈ chooseRows rs.length allowed := by
-  induction rs generalizing allowed with
-  | nil => simp [chooseRows]
-  | cons r rs ih =>
-    change r::rs ∈ chooseRows (rs.length+1) allowed
-    rw [chooseRows]
-    apply List.mem_flatMap.mpr
-    refine ⟨r,each r (by simp),?_⟩
-    apply List.mem_map.mpr
-    have tail := List.pairwise_cons.mp sorted
-    refine ⟨rs,?_,rfl⟩
-    apply ih _ tail.2
-    intro z hz
-    apply List.mem_filter.mpr
-    exact ⟨each z (by simp [hz]), by simpa using tail.1 z hz⟩
-
 private theorem all_member {A : Type} (l : List A) (f : A → Bool)
     (h : l.all f=true) {x : A} (hx : x ∈ l) : f x=true := by
   induction l with
@@ -201,6 +186,54 @@ private theorem all_member {A : Type} (l : List A) (f : A → Bool)
     · subst x
       exact h.1
     exact ih h.2 e
+
+private theorem all_of_point {A : Type} (l : List A) (f : A → Bool)
+    (h : ∀ x∈l, f x=true) : l.all f=true := by
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+    simp only [List.all_cons,Bool.and_eq_true]
+    exact ⟨h a (by simp),ih (fun x hx => h x (by simp [hx]))⟩
+
+private theorem within_tail (r : Nat) (rs : List Nat) (h : within (r::rs)=true) :
+    within rs=true := by
+  unfold within at h ⊢
+  apply all_of_point
+  intro j hj
+  have a := all_member (List.range 6)
+    (fun j => decide ((((r::rs).map fun q => bit q j)).sum≤2)) h hj
+  have b := decide_eq_true_eq.mp a
+  simp only [List.map_cons,List.sum_cons] at b
+  exact decide_eq_true_eq.mpr (by omega)
+
+private theorem legal_within (rs : List Nat) (h : legal rs=true) : within rs=true := by
+  unfold within
+  apply all_of_point
+  intro j hj
+  have a := all_member (List.range 6) (fun j => ((rs.map fun r => bit r j).sum==2)) h hj
+  have b : (rs.map fun r => bit r j).sum=2 := by simpa using a
+  exact decide_eq_true_eq.mpr (by omega)
+
+theorem choose_complete (rs allowed : List Nat)
+    (sorted : rs.Pairwise (fun a b => a≤b))
+    (each : ∀ r ∈ rs, r ∈ allowed) (fits : within rs=true) :
+    rs ∈ chooseRows rs.length allowed := by
+  induction rs generalizing allowed with
+  | nil => simp [chooseRows]
+  | cons r rs ih =>
+    change r::rs ∈ chooseRows (rs.length+1) allowed
+    rw [chooseRows]
+    apply List.mem_flatMap.mpr
+    refine ⟨r,each r (by simp),?_⟩
+    apply List.mem_filter.mpr
+    refine ⟨?_,fits⟩
+    apply List.mem_map.mpr
+    have tail := List.pairwise_cons.mp sorted
+    refine ⟨rs,?_,rfl⟩
+    apply ih _ tail.2 _ (within_tail r rs fits)
+    intro z hz
+    apply List.mem_filter.mpr
+    exact ⟨each z (by simp [hz]), by simpa using tail.1 z hz⟩
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
@@ -216,7 +249,7 @@ theorem normalized_missing_matrix (rs : List Nat) (len : rs.length=6)
     (sorted : rs.Pairwise (fun a b => a≤b))
     (each : ∀ r ∈ rs, r ∈ rowPairs) (cols : legal rs=true) :
     hasCertificate rs=true := by
-  have mem := choose_complete rs rowPairs sorted each
+  have mem := choose_complete rs rowPairs sorted each (legal_within rs cols)
   rw [len] at mem
   have valid : rs ∈ validMatrices := List.mem_filter.mpr ⟨mem,cols⟩
   exact all_member validMatrices hasCertificate normalization_table valid
