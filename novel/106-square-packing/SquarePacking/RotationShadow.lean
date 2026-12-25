@@ -65,7 +65,8 @@ theorem abs_x_closed (q : Sq) (p : ℝ × ℝ) (hp : p ∈ q.closed) :
     _ ≤ |q.c*q.u p|+|q.s*q.v p| := by simpa only [sub_eq_add_neg, abs_neg] using abs_add_le (q.c*q.u p) (-(q.s*q.v p))
     _ ≤ |q.c|*(q.d/2)+|q.s|*(q.d/2) := by
       simp only [abs_mul]
-      gcongr
+      exact add_le_add (mul_le_mul_of_nonneg_left hp.1 (abs_nonneg _))
+        (mul_le_mul_of_nonneg_left hp.2 (abs_nonneg _))
     _ = _ := by unfold span; ring
 
 theorem abs_y_closed (q : Sq) (p : ℝ × ℝ) (hp : p ∈ q.closed) :
@@ -87,7 +88,9 @@ noncomputable def negLocal (r d : ℝ) : ℝ := if 0 ≤ r then -d/2 else d/2
 
 theorem abs_negLocal {r d : ℝ} (hd : 0 ≤ d) : |negLocal r d| = d/2 := by
   unfold negLocal
-  split_ifs <;> simp [abs_of_nonneg (show 0 ≤ d/2 by positivity)]
+  split_ifs
+  · rw [show -d/2 = -(d/2) by ring, abs_neg, abs_of_nonneg (by positivity)]
+  · exact abs_of_nonneg (by positivity)
 
 theorem mul_negLocal (r d : ℝ) : r*negLocal r d = -|r|*d/2 := by
   unfold negLocal
