@@ -42,8 +42,7 @@ def pairBlocks : List (List Nat) := [[0,64,128,256,512,1024,2048,192],[320,384,5
 
 theorem optBlocks_cover : optBlocks.flatten=List.range 4096 := by
   unfold optBlocks
-  rw [blocks_cover]
-  rfl
+  rw [blocks_cover,List.range_eq_range']
 #print axioms optBlocks_cover
 theorem pairBlocks_cover : pairBlocks.flatten=s.options.flatten := by decide
 theorem opt0 : (List.range' 0 64).all (optionGood s)=true := by decide
@@ -133,21 +132,109 @@ theorem pair19 : [62,63].all (fun m=>s.options.flatten.all (pairGood s m))=true 
 
 theorem table_checked : matchingTables s=true := by
   unfold matchingTables
-  rw [←optBlocks_cover,←pairBlocks_cover]
   have ho : optBlocks.all (fun b=>b.all (optionGood s))=true := by
     simp [optBlocks,blocks,opt0,opt1,opt2,opt3,opt4,opt5,opt6,opt7,opt8,opt9,opt10,opt11,opt12,opt13,opt14,opt15,opt16,opt17,opt18,opt19,opt20,opt21,opt22,opt23,opt24,opt25,opt26,opt27,opt28,opt29,opt30,opt31,opt32,opt33,opt34,opt35,opt36,opt37,opt38,opt39,opt40,opt41,opt42,opt43,opt44,opt45,opt46,opt47,opt48,opt49,opt50,opt51,opt52,opt53,opt54,opt55,opt56,opt57,opt58,opt59,opt60,opt61,opt62,opt63]
   have hp : pairBlocks.all (fun b=>b.all (fun m=>s.options.flatten.all (pairGood s m)))=true := by
-    simp [pairBlocks,pair0,pair1,pair2,pair3,pair4,pair5,pair6,pair7,pair8,pair9,pair10,pair11,pair12,pair13,pair14,pair15,pair16,pair17,pair18,pair19]
+    apply List.all_eq_true.mpr
+    intro b hb
+    simp only [pairBlocks,List.mem_cons,List.not_mem_nil,or_false] at hb
+    rcases hb with hb0|hb1|hb2|hb3|hb4|hb5|hb6|hb7|hb8|hb9|hb10|hb11|hb12|hb13|hb14|hb15|hb16|hb17|hb18|hb19
+    · subst b
+      exact pair0
+    · subst b
+      exact pair1
+    · subst b
+      exact pair2
+    · subst b
+      exact pair3
+    · subst b
+      exact pair4
+    · subst b
+      exact pair5
+    · subst b
+      exact pair6
+    · subst b
+      exact pair7
+    · subst b
+      exact pair8
+    · subst b
+      exact pair9
+    · subst b
+      exact pair10
+    · subst b
+      exact pair11
+    · subst b
+      exact pair12
+    · subst b
+      exact pair13
+    · subst b
+      exact pair14
+    · subst b
+      exact pair15
+    · subst b
+      exact pair16
+    · subst b
+      exact pair17
+    · subst b
+      exact pair18
+    · subst b
+      exact pair19
   have a := all_flatten_true optBlocks (optionGood s) ho
   have b := all_flatten_true pairBlocks (fun m=>s.options.flatten.all (pairGood s m)) hp
+  rw [optBlocks_cover] at a
   rw [pairBlocks_cover] at b
-  rw [pairBlocks_cover]
-  simp [a,b]
-
+  exact Bool.and_eq_true.mpr ⟨a,b⟩
 
 #print axioms table_checked
 
-theorem all_profiles_covered : (profiles s).all (fun p=>candidates.contains p)=true := by decide
+def highHead (t : Nat) : List (List Nat) :=
+  if 0≤t ∧ t/10≤18 ∧ t%10≤yTotal s then
+     (chooseTypes s.highTypes 5 t (18-t/10) (yTotal s-t%10)).map (fun l=>t::l)
+  else []
+
+def appendLow (h : List Nat) : List (List Nat) :=
+  if 6*(s.R-5)≤xsum h then
+      (lowCandidates s (18-xsum h) (yTotal s-ysum h)).map (fun l=>h++l)
+    else []
+
+def branch (t : Nat) : Bool :=
+  (((highHead t).flatMap appendLow).filter (profileOK s)).all (fun p=>candidates.contains p)
+
+theorem branch0 : branch 0=true := by decide
+theorem branch1 : branch 4=true := by decide
+theorem branch2 : branch 12=true := by decide
+theorem branch3 : branch 21=true := by decide
+theorem branch4 : branch 22=true := by decide
+theorem branch5 : branch 40=true := by decide
+theorem branch6 : branch 50=true := by decide
+theorem branch7 : branch 60=true := by decide
+
+theorem all_profiles_covered : (profiles s).all (fun p=>candidates.contains p)=true := by
+  change (((s.highTypes.flatMap highHead).flatMap appendLow).filter (profileOK s)).all
+    (fun p=>candidates.contains p)=true
+  rw [List.flatMap_assoc,List.filter_flatMap,List.all_flatMap]
+  change s.highTypes.all branch=true
+  apply List.all_eq_true.mpr
+  intro a ha
+  simp only [s,List.mem_cons,List.not_mem_nil,or_false] at ha
+  rcases ha with ha0|ha1|ha2|ha3|ha4|ha5|ha6|ha7
+  · subst a
+    exact branch0
+  · subst a
+    exact branch1
+  · subst a
+    exact branch2
+  · subst a
+    exact branch3
+  · subst a
+    exact branch4
+  · subst a
+    exact branch5
+  · subst a
+    exact branch6
+  · subst a
+    exact branch7
+
 
 #print axioms all_profiles_covered
 
