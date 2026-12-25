@@ -144,3 +144,6 @@ name = "CycleNineOuterParity"
 
 [[lean_lib]]
 name = "CycleNineSpokeBudget"
+
+[[lean_lib]]
+name = "CycleNineArcTight"
