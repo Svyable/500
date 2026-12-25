@@ -45,7 +45,7 @@ def emptyChildren9 : Finset V :=
   T.Outside9.filter fun y=>T.childLabels9 y=∅
 
 theorem multi_label_injective9 (hc : CubicOnSupport G) (hg : GirthSix G)
-    {y z : V} (hy : y∈T.multiChildren9) (hz : z∈T.multiChildren9)
+    {y z : V} (hy : y∈T.multiChildren9) (_hz : z∈T.multiChildren9)
     (he : T.childLabels9 y=T.childLabels9 z) : y=z := by
   have hh := (mem_filter.mp hy).2
   obtain ⟨r,hr⟩ := card_pos.mp (by omega : 0<(T.childLabels9 y).card)
