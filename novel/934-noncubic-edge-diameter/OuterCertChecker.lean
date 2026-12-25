@@ -68,13 +68,13 @@ theorem checkCert_sound (S : State V) (c : Cert V) (hc : checkCert S c=true) :
   | farDel u v x y c =>
     change (decide ((x,y)∈S.known ∧ u∉reach S.possible {x,y} 3 ∧
       v∉reach S.possible {x,y} 3) && checkCert (erasePair S u v) c)=true at hc
-    obtain ⟨hh,ht⟩ := Bool.and_eq_true.mp hc
+    obtain ⟨hh,ht⟩ := Bool.and_eq_true_iff.mp hc
     obtain ⟨h1,h2,h3⟩ := of_decide_eq_true hh
     exact far_delete h1 h2 h3 (checkCert_sound _ c ht)
   | girth2 u a v c =>
     change (decide ((knownGraph S).Adj u a ∧ (knownGraph S).Adj a v ∧ [u,a,v].Nodup) &&
       checkCert (erasePair S u v) c)=true at hc
-    obtain ⟨hh,ht⟩ := Bool.and_eq_true.mp hc
+    obtain ⟨hh,ht⟩ := Bool.and_eq_true_iff.mp hc
     obtain ⟨h1,h2,hn⟩ := of_decide_eq_true hh
     let p := Walk.cons h1 (Walk.cons h2 Walk.nil)
     have hp : p.IsPath := by simpa [p,Walk.isPath_def] using hn
@@ -83,7 +83,7 @@ theorem checkCert_sound (S : State V) (c : Cert V) (hc : checkCert S c=true) :
     change (decide ((knownGraph S).Adj u a ∧ (knownGraph S).Adj a b ∧
       (knownGraph S).Adj b v ∧ [u,a,b,v].Nodup) &&
       checkCert (erasePair S u v) c)=true at hc
-    obtain ⟨hh,ht⟩ := Bool.and_eq_true.mp hc
+    obtain ⟨hh,ht⟩ := Bool.and_eq_true_iff.mp hc
     obtain ⟨h1,h2,h3,hn⟩ := of_decide_eq_true hh
     let p := Walk.cons h1 (Walk.cons h2 (Walk.cons h3 Walk.nil))
     have hp : p.IsPath := by simpa [p,Walk.isPath_def] using hn
@@ -92,7 +92,7 @@ theorem checkCert_sound (S : State V) (c : Cert V) (hc : checkCert S c=true) :
     change (decide ((knownGraph S).Adj u a ∧ (knownGraph S).Adj a b ∧
       (knownGraph S).Adj b c ∧ (knownGraph S).Adj c v ∧ [u,a,b,c,v].Nodup) &&
       checkCert (erasePair S u v) rest)=true at hc
-    obtain ⟨hh,ht⟩ := Bool.and_eq_true.mp hc
+    obtain ⟨hh,ht⟩ := Bool.and_eq_true_iff.mp hc
     obtain ⟨h1,h2,h3,h4,hn⟩ := of_decide_eq_true hh
     let p := Walk.cons h1 (Walk.cons h2 (Walk.cons h3 (Walk.cons h4 Walk.nil)))
     have hp : p.IsPath := by simpa [p,Walk.isPath_def] using hn
@@ -100,7 +100,7 @@ theorem checkCert_sound (S : State V) (c : Cert V) (hc : checkCert S c=true) :
   | branch u f =>
     change (decide (f.choices=(pendingNbr S u).powersetCard (3-(knownNbr S u).card)) &&
       checkForest S u f)=true at hc
-    obtain ⟨he,hf⟩ := Bool.and_eq_true.mp hc
+    obtain ⟨he,hf⟩ := Bool.and_eq_true_iff.mp hc
     have he' := of_decide_eq_true he
     apply branch_complete u
     intro N hN
@@ -111,7 +111,7 @@ theorem checkForest_sound (S : State V) (u : V) (f : Forest V) (hf : checkForest
   | nil => simp [Forest.choices] at hN
   | cons M c f =>
     change (checkCert (branchState S u M) c && checkForest S u f)=true at hf
-    obtain ⟨hc,hf⟩ := Bool.and_eq_true.mp hf
+    obtain ⟨hc,hf⟩ := Bool.and_eq_true_iff.mp hf
     change N∈insert M f.choices at hN
     rcases mem_insert.mp hN with rfl|hN
     · exact checkCert_sound _ c hc
