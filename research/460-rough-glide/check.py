@@ -27,3 +27,33 @@ for A in (8,16,32,64,128,256,512,1024):
                 raise ValueError((A,n,m))
             checks+=1
 print(f"PASS: {count} exact fixed-shell lifts and {checks} joint-phase controls")
+
+from math import lcm
+def order2(p):
+    q, k = 2 % p, 1
+    while q!=1:
+        q=(q*2)%p
+        k+=1
+    return k
+periods=[]
+for j in range(2,9):
+    A=2**j
+    ps=[p for p in range(5,2*A) if prime(p)]
+    P=prod(ps)
+    L=lcm(*map(order2,ps))
+    if pow(2,L,P)!=1:
+        raise ValueError((A,P,L))
+    for r in range(1,200):
+        if (pow(2,r,P)==1)!=(r%L==0):
+            raise ValueError((A,r,L))
+    periods.append(L)
+if periods[:4]!=[12,60,27720,240360120]:
+    raise ValueError(periods)
+print("PASS: joint-phase order controls:",periods)
+# Reverse-lift control: one rough mark does not force the fixed phase.
+A=8
+n=30037
+ps=[p for p in range(2,2*A) if prime(p)]
+rough=[d for d in range(A,2*A) if all((n-d)%p for p in ps if p<=d)]
+if rough!=[8] or all((2*n-(3*A-1))%p==0 for p in ps if p!=2):
+    raise ValueError("nonfixed unique shell control")

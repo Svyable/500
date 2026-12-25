@@ -206,7 +206,7 @@ theorem gluePeriod_dvd_iff (A z : ℕ) :
     have hpT : p ∈ gluePrimes A := by simp [gluePrimes, hp, hp2, hp3, hpa]
     exact (Finset.dvd_prod_of_mem (fun x : ℕ => x) hpT).trans h
   · intro h
-    have hcop : (↑(gluePrimes A) : Set ℕ).Pairwise (fun p q : ℕ => IsCoprime p q) := by
+    have hcop : (↑(gluePrimes A) : Set ℕ).Pairwise (fun p q : ℕ => IsCoprime (p : ℤ) (q : ℤ)) := by
       intro p hp q hq hne
       have hpp : p.Prime := by
         have hh := (Finset.mem_filter.mp (show p ∈ gluePrimes A from hp)).2
@@ -221,10 +221,12 @@ theorem gluePeriod_dvd_iff (A z : ℕ) :
       · have hle := hpp.two_le
         omega
       · exact hne h2
-    exact Finset.prod_dvd_of_coprime (s := id) hcop (by
-      intro p hp
-      have hh := Finset.mem_filter.mp hp
-      exact h p hh.2.1 hh.2.2.1 hh.2.2.2 (Finset.mem_range.mp hh.1))
+    have hdiv : (∏ p ∈ gluePrimes A, (p : ℤ)) ∣ (z : ℤ) :=
+      Finset.prod_dvd_of_coprime (s := fun p : ℕ => (p : ℤ)) hcop (by
+        intro p hp
+        have hh := Finset.mem_filter.mp hp
+        exact Int.natCast_dvd_natCast.mpr (h p hh.2.1 hh.2.2.1 hh.2.2.2 (Finset.mem_range.mp hh.1)))
+    exact Int.natCast_dvd_natCast.mp (by simpa [gluePeriod] using hdiv)
 
 /-- Exact same-endpoint compatibility criterion for two nested odd wheels. -/
 theorem phase_sync_iff (n A B : ℕ) (hA : 1 ≤ A) (hAB : A ≤ B) (hn : 2*B ≤ n)
@@ -260,8 +262,10 @@ rather than a separate phase choice for each shell. -/
 theorem dyadic_sync_iff (n j r : ℕ) (hn : 2*((2:ℕ)^j * 2^r) ≤ n)
     (hB : OddWheelPhase n ((2:ℕ)^j * 2^r)) :
     OddWheelPhase n ((2:ℕ)^j) ↔ gluePeriod ((2:ℕ)^j) ∣ 2^r-1 := by
-  have hj : 1 ≤ (2:ℕ)^j := by positivity
-  have hr : 1 ≤ (2:ℕ)^r := by positivity
+  have hjpos : 0 < (2:ℕ)^j := by positivity
+  have hrpos : 0 < (2:ℕ)^r := by positivity
+  have hj : 1 ≤ (2:ℕ)^j := by omega
+  have hr : 1 ≤ (2:ℕ)^r := by omega
   have hAB : (2:ℕ)^j ≤ 2^j * 2^r := by
     simpa only [mul_one] using Nat.mul_le_mul_left ((2:ℕ)^j) hr
   rw [phase_sync_iff n _ _ hj hAB hn hB, gluePeriod_dvd_iff, gluePeriod_dvd_iff]
