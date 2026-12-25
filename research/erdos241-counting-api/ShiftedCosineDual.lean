@@ -423,7 +423,7 @@ theorem shifted_norm_upper (L : ℕ) (hL : 1000000 ≤ L) :
           (L:ℝ)*(cosLo*K*pHi/(8*(L:ℝ)^2))*300) +
           ((L:ℝ)*K^2*S1-(L:ℝ)*(2*sinLo*K^2/pHi)*S2+
           (L:ℝ)*(sinLo*K^2*pHi/(16*(L:ℝ)^2))*(2*300^2/3)) := by linarith [hm1,hm2,htail']
-      _ = _ := by field_simp [ne_of_gt hl]; ring
+      _ = _ := by field_simp [ne_of_gt hl, ne_of_gt pHi_pos]; ring
   have hfinal := shifted_scalar_certificate (L:ℝ) S1 S2 hl hl2 S1_lower S2_lower
   calc _ ≤ _ := hcombined
     _ ≤ (L:ℝ)*(1/(5743/10000:ℝ)) := mul_le_mul_of_nonneg_left hfinal hl.le
