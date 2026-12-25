@@ -55,7 +55,10 @@ theorem test_povm {Γ : Fin n → Matrix d d ℂ} (hΓ : IsClifford Γ) (i : Fin
   · simp only [test, ← Finset.smul_sum]
     rw [sum_bloch (v := fun c => Pi.single i (sgn c)) (by
       intro j
-      by_cases e : j=i <;> simp [Pi.single_apply,e,Fintype.sum_bool])]
+      rw [Fintype.sum_bool]
+      by_cases e : j=i
+      · subst e; simp
+      · simp [e])]
     simp [smul_smul]
 
 theorem test_probability {Γ : Fin n → Matrix d d ℂ} (hΓ : IsClifford Γ)
@@ -64,9 +67,9 @@ theorem test_probability {Γ : Fin n → Matrix d d ℂ} (hΓ : IsClifford Γ)
   have hD' : (Fintype.card d : ℝ) ≠ 0 := by exact_mod_cast hD.ne'
   rw [test,state,smul_mul_smul_comm,trace_smul,Complex.smul_re,trace_bloch_mul hΓ,
     Complex.ofReal_re]
-  have h : ∑ j, (Pi.single i (sgn c)) j * (b j * sgn (x j)) =
+  have h : ∑ j, (Pi.single i (sgn c) : Fin n → ℝ) j * (b j * sgn (x j)) =
       sgn c * (b i * sgn (x i)) := by
-    simp [Pi.single_apply,ite_mul]
+    simp [Pi.single_apply]
   rw [h]
   field_simp
 
@@ -180,11 +183,11 @@ theorem converse {Γ : Fin n → Matrix d d ℂ} (hΓ : IsClifford Γ)
     (hD : 0 < Fintype.card d) {b t : Fin n → ℝ} (hb0 : ∀ i,0≤b i)
     (hb : ∑ i, b i ^ 2 ≤ 1) (ht : ∀ i,0≤t i)
     {Q : (Fin n → Bool) → Matrix d d ℂ} (hQ : IsPOVM Q)
-    (hQt : ∀ x i,t i≤bias Q (state Γ b) x i) :
+    (hQt : ∀ x i,t i ≤ bias Q (state Γ b) x i) :
     (∀ i,b i=0 → t i=0) ∧ ∑ i,(t i / b i)^2≤1 := by
   have avg (i : Fin n) : t i≤b i * moment Γ Q i := by
     have h := Finset.sum_le_sum (fun x (_ : x∈Finset.univ) => hQt x i)
-    simp [card_words] at h
+    simp at h
     have p : (0 : ℝ)<2^n := by positivity
     have k := (le_div_iff₀ p).2 (show t i*(2^n:ℝ)≤∑ x,bias Q (state Γ b) x i by
       simpa [mul_comm] using h)
@@ -199,7 +202,7 @@ theorem converse {Γ : Fin n → Matrix d d ℂ} (hΓ : IsClifford Γ)
         by_cases z : b i=0
         · simp [z,sq_nonneg]
         have pos : 0<b i := lt_of_le_of_ne (hb0 i) (Ne.symm z)
-        have k : t i / b i≤moment Γ Q i := (div_le_iff₀ pos).2 (by simpa [mul_comm] using avg i)
+        have k : t i / b i ≤  moment Γ Q i := (div_le_iff₀ pos).2 (by simpa [mul_comm] using avg i)
         exact sq_le_sq' (by linarith [div_nonneg (ht i) (hb0 i)]) k
       _ ≤ 1 := moment_ball hΓ hD hQ
 
@@ -263,6 +266,46 @@ theorem guaranteed_half_qubits {n : ℕ} (hn : 2≤n) {b t : Fin n → ℝ}
     exact ((region t ht).1 (h ρ hρ)).2
   · exact guaranteedOn_of_sum_le hb ht
 
+/-- The universal guarantee, including inactive coordinates where b=0.
+The support clause is necessary independently of Lean's total division. -/
+theorem guaranteed_half_qubits_with_zeros {n : ℕ} (hn : 2≤n)
+    {b t : Fin n → ℝ} (hb0 : ∀ i,0≤b i) (hnorm : ∑ i,b i^2≤1) (ht : ∀ i,0≤t i) :
+    GuaranteedOn n (n/2) b t ↔
+      (∀ i,b i=0 → t i=0) ∧ ∑ i,(t i/b i)^2≤1 := by
+  constructor
+  · intro h
+    obtain ⟨ρ,hρ,region⟩ := half_qubit_encoder hn hb0 hnorm
+    exact (region t ht).1 (h ρ hρ)
+  · rintro ⟨hz,hS⟩ ρ hρ
+    choose M hM hMb using hρ.decodable
+    obtain ⟨Q,hQ,heq⟩ := sufficiency (fun x=>(hρ.density x).2) hM hS
+    refine ⟨Q,hQ,fun x i=>?_⟩
+    rw [heq]
+    by_cases z : b i=0
+    · simp [z,hz i z]
+    calc
+      t i = (t i/b i)*b i := by field_simp
+      _ ≤ (t i/b i)*((M i (x i)*ρ x).trace.re-(M i (!x i)*ρ x).trace.re) :=
+        mul_le_mul_of_nonneg_left (hMb i x) (div_nonneg (ht i) (hb0 i))
+
+/-- On one qubit, a unit-length encoding Bloch vector is a pure density
+operator in the algebraic sense: trace one and matrix idempotence. -/
+theorem one_qubit_pure {Γ : Fin n → Matrix d d ℂ} (hΓ : IsClifford Γ)
+    (hD : Fintype.card d=2) {b : Fin n → ℝ} (hb : ∑ i,b i^2=1)
+    (x : Fin n → Bool) :
+    state Γ b x * state Γ b x = state Γ b x := by
+  let H := ∑ i, (b i * sgn (x i)) • Γ i
+  have hsq : H*H=1 := by
+    change (∑ i, (b i*sgn (x i)) • Γ i)*(∑ i, (b i*sgn (x i)) • Γ i)=1
+    rw [hΓ.sq]
+    simp only [mul_pow,sgn_sq,mul_one,hb,one_smul]
+  change (1/(Fintype.card d:ℝ)) • (1+H) *
+    ((1/(Fintype.card d:ℝ)) • (1+H)) =
+    (1/(Fintype.card d:ℝ)) • (1+H)
+  rw [hD, smul_mul_smul_comm,add_mul,mul_add,mul_add,
+    Matrix.one_mul,Matrix.mul_one,Matrix.one_mul,hsq]
+  module
+
 /-- The exact one-qubit anisotropic two-bit client lies outside both
 the donor's small-bias box and the pairwise-sum-at-most-one domain. -/
 theorem two_bit_anisotropic :
@@ -292,4 +335,6 @@ end Svyable.Quantum.Direct
 #print axioms Svyable.Quantum.Direct.exact_region
 #print axioms Svyable.Quantum.Direct.half_qubit_encoder
 #print axioms Svyable.Quantum.Direct.guaranteed_half_qubits
+#print axioms Svyable.Quantum.Direct.guaranteed_half_qubits_with_zeros
+#print axioms Svyable.Quantum.Direct.one_qubit_pure
 #print axioms Svyable.Quantum.Direct.two_bit_anisotropic
