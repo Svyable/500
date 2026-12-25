@@ -162,3 +162,6 @@ name = "AdjacentRoot48"
 
 [[lean_lib]]
 name = "CycleNineLabelHistogram"
+
+[[lean_lib]]
+name = "CycleNineR1ArcTransport"

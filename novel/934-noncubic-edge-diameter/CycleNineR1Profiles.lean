@@ -165,7 +165,7 @@ theorem localCoreWalk9 (hc : CubicOnSupport G) (hg : GirthSix G)
     | cons e p => simp only [Walk.length_cons] at hp; omega
   | succ n ih =>
     cases p with
-    | nil => exact ⟨a,ha,rfl,T.localBall9_self _ _ (n+1)⟩
+    | nil => exact ⟨a,ha,rfl,localBall9_self _ _ (n+1)⟩
     | @cons _ y _ e p =>
       have hy := hcore y (by simp [Walk.support_cons])
       obtain ⟨b,hb,hby,hAdj⟩ := T.localCoreStep9 hc hg hn ha hy e
@@ -201,8 +201,9 @@ theorem actual_farDemand9 (hc : CubicOnSupport G) (hg : GirthSix G)
   intro a ha k hk hnear
   simp only [Set.mem_insert_iff,Set.mem_singleton_iff] at ha hk
   obtain ⟨p,hp,hcore⟩ := hnear
+  have hp' : p.length≤3 := by omega
   obtain ⟨b,hb,hba,hball⟩ := T.localCoreWalk9 hc hg hn 3
-    (a:=.inl k) True.intro p (by omega) hcore
+    (a:=.inl k) True.intro p hp' hcore
   rcases ha with rfl|rfl
   · have he := T.localPoint_cycle9 hc hg hba
     rw [he] at hball
