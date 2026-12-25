@@ -185,7 +185,7 @@ theorem ball_card_four_low (hdeg : ∀ v, (G.neighborFinset v).card ≤ 3)
     refine mem_inter.mpr ⟨root_mem_cone G _ _ _, ?_⟩
     rw [Sym2.eq_swap]
     exact root_mem_cone G _ _ _
-  have hpos := card_pos.mpr (Nonempty.of_mem hmem)
+  have hpos := card_pos.mpr (⟨s(a,b),hmem⟩)
   have he := card_union_add_card_inter (cone G 4 a b) (cone G 4 b a)
   unfold ball
   omega
@@ -216,9 +216,9 @@ theorem edge_subset_ball_four (h : ¬ HasFarEdges G 4) (a b : V) (hab : G.Adj a 
       omega
     simp only [Set.mem_insert_iff,Set.mem_singleton_iff] at hp hq
     rcases hp with rfl | rfl <;> rcases hq with rfl | rfl
-    · rw [ball_comm G 4 a b]
+    · rw [ball_comm G 4]
       exact ball_mono G hlen _ _ (walk_mem_ball G w hxy)
-    · rw [ball_comm G 4 a b,Sym2.eq_swap]
+    · rw [ball_comm G 4,Sym2.eq_swap]
       exact ball_mono G hlen _ _ (walk_mem_ball G w hxy.symm)
     · exact ball_mono G hlen _ _ (walk_mem_ball G w hxy)
     · rw [Sym2.eq_swap]
