@@ -51,7 +51,7 @@ jobs:
           lake env leanchecker -v Mixed13CoreReplay
           python3 - <<'PY'
           import pathlib,re
-          expected = {'Tyler650.Mixed13.'+n for n in ['proportional_zero','cross_parallel','sat_pruned','sat_cross_ray','pairBad_no_sat','no_ordered_pair_sat','translated_no_two_double','collision_lower','saturated_thirteen_cells']}
+          expected = {'Tyler650.Mixed13.'+n for n in ['proportional_zero','cross_parallel','sat_pruned','sat_cross_ray','pairBad_no_sat','no_ordered_pair_sat','translated_no_two_double','collision_lower','saturated_thirteen_cells','saturated_profile_no_two_double','actual_13_single_two_double_no_profile','nat_cast_filter_card','nat_window_13_single_two_double_no_profile']}
           allowed = {'propext','Classical.choice','Quot.sound'}
           rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path("mixed-audit.log").read_text())
           assert len(rows) == len(expected) and {x for x,_ in rows} == expected, rows
@@ -69,7 +69,7 @@ jobs:
           lake env leanchecker -v Mixed13TableReplay
           python3 - <<'PY'
           import pathlib,re
-          expected = {'Tyler650.Mixed13.'+n for n in ['pruned_counts','pair_bad_table','pair_table_closed','translated_no_two_double_closed']}
+          expected = {'Tyler650.Mixed13.'+n for n in ['pruned_counts','pair_bad_table','pair_table_closed','translated_no_two_double_closed','nat_window_13_single_two_double_no_profile_closed']}
           allowed = {'propext','Classical.choice','Quot.sound'}
           rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path("mixed-table-audit.log").read_text())
           assert len(rows) == len(expected) and {x for x,_ in rows} == expected, rows
