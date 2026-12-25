@@ -38,15 +38,15 @@ jobs:
           lake env lean -DwarningAsError=true Tokens.lean
           lake env lean -DwarningAsError=true CubicPrune.lean
           lake env lean -DwarningAsError=true FiberPrune.lean
-          printf 'import Witness\nimport CubicPrune\nimport FiberPrune\n#print axioms Erdos934Subcubic.edge_card_four_le\n#print axioms Erdos934Subcubic.edge_card_four_low_le\n#print axioms Erdos934Subcubic.sharp_noncubic\n#print axioms Erdos934Subcubic.unique_collision_pair\n#print axioms Erdos934Subcubic.edge_card_four_le_57\n#print axioms Erdos934Subcubic.root_fiber_deficit\n#print axioms Erdos934Subcubic.edge_card_four_le_54\n' > /tmp/934-audit.lean
+          printf 'import Witness\nimport CubicPrune\nimport FiberPrune\n#print axioms Erdos934Subcubic.edge_card_four_le\n#print axioms Erdos934Subcubic.edge_card_four_low_le\n#print axioms Erdos934Subcubic.sharp_noncubic\n#print axioms Erdos934Subcubic.unique_collision_pair\n#print axioms Erdos934Subcubic.edge_card_four_le_57\n#print axioms Erdos934Subcubic.root_fiber_deficit\n#print axioms Erdos934Subcubic.edge_card_four_le_54\n#print axioms Erdos934Subcubic.far_edges_of_55\n' > /tmp/934-audit.lean
           lake env lean /tmp/934-audit.lean | tee audit.log
           lake env leanchecker --fresh Witness
           lake env leanchecker --fresh FiberPrune
           python3 - <<'PY'
           import re
           rows=re.findall(r"'Erdos934Subcubic\.([\w.]+)' depends on axioms: \[([^\]]*)\]",open('audit.log').read())
-          assert {n for n,a in rows}=={'edge_card_four_le','edge_card_four_low_le','sharp_noncubic','unique_collision_pair','edge_card_four_le_57','root_fiber_deficit','edge_card_four_le_54'},rows
-          assert len(rows)==7
+          assert {n for n,a in rows}=={'edge_card_four_le','edge_card_four_low_le','sharp_noncubic','unique_collision_pair','edge_card_four_le_57','root_fiber_deficit','edge_card_four_le_54','far_edges_of_55'},rows
+          assert len(rows)==8
           assert all({p.strip() for p in a.split(',') if p.strip()} <= {'propext','Classical.choice','Quot.sound'} for n,a in rows)
           print("audited",len(rows),"declarations")
           PY
