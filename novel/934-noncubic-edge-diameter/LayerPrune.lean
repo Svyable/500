@@ -313,6 +313,7 @@ theorem third_parent_incidence_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdg
   omega
 
 
+omit [DecidableEq V] in
 theorem label_nonempty {a x : V} (hx : 0<G.dist a x) : (labels G a x).Nonempty := by
   have hh : 0<G.dist x a := by rw [G.dist_comm]; exact hx
   obtain ⟨b,hab,hb⟩ := predecessor G hh
@@ -613,9 +614,9 @@ theorem fourth_parent_weight_ge_label {a x : V} (hx : x∈layer G a 4) :
   rw [fourth_label_union G hx]
   exact card_biUnion_le
 
-theorem fourth_single_weight_eq_parents_of_54 (hc : CubicOnSupport G)
-    (hfar : ¬HasFarEdges G 4) (hm : G.edgeFinset.card=54) {a x : V}
-    (ha : a∈active G) (hx : x∈singles G a 4) :
+theorem fourth_single_weight_eq_parents_of_54 (_hc : CubicOnSupport G)
+    (_hfar : ¬HasFarEdges G 4) (_hm : G.edgeFinset.card=54) {a x : V}
+    (_ha : a∈active G) (hx : x∈singles G a 4) :
     ∑ y∈parents G a x 3,(labels G a y).card=(parents G a x 3).card := by
   obtain ⟨hx,hx1⟩ := (mem_singles G).mp hx
   have he : ∀ y∈parents G a x 3,(labels G a y).card=1 := by
@@ -767,6 +768,7 @@ theorem three_path_geodesic_of_54 (hc : CubicOnSupport G)
   have hlen' := congrArg Walk.length he
   omega
 
+omit [DecidableEq V] in
 theorem first_label_of_geodesic {a x : V} (p : G.Walk a x)
     (hp : p.length=G.dist a x) (hn : 0<p.length) :
     p.getVert 1∈labels G a x := by
@@ -795,8 +797,8 @@ theorem cycle_len_ge_eight_of_54 (hc : CubicOnSupport G)
     let q := (w.drop 3).reverse
     have hp : p.IsPath := hw.isPath_take (by omega : 3<w.length)
     have hq : q.IsPath := (hw.isPath_drop (by decide : 0<3)).reverse
-    have hpl : p.length=3 := by dsimp [p]; rw [Walk.take_length,hlen] <;> decide
-    have hql : q.length=3 := by dsimp [q]; rw [Walk.length_reverse,Walk.drop_length,hlen] <;> decide
+    have hpl : p.length=3 := by dsimp [p]; rw [Walk.take_length,hlen]; decide
+    have hql : q.length=3 := by dsimp [q]; rw [Walk.length_reverse,Walk.drop_length,hlen]
     have hx3 := three_path_geodesic_of_54 G hc hfar hm p hp hpl
     have hx : x∈layer G a 3 := (mem_layer G).mpr ⟨adj_active G (w.adj_getVert_succ (by omega : 2<w.length)),hx3⟩
     have hb := first_label_of_geodesic G p (hpl.trans hx3.symm) (by omega)
