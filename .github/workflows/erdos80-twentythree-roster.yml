@@ -7,6 +7,8 @@ on:
       - 'research/erdos-600/TwentyThreeRosterLedger.lean'
       - 'research/erdos-600/TwentyThreeRosterAllowed.lean'
       - 'research/erdos-600/TwentyThreeRosterOverlap.lean'
+      - 'research/erdos-600/TwentyThreeMaskTransport.lean'
+      - 'research/erdos-600/TwentyThreeFiniteSound.lean'
       - '.github/workflows/erdos80-twentythree-roster.yml'
 permissions:
   contents: read
@@ -27,10 +29,10 @@ jobs:
           set -euo pipefail
           cd research/erdos-600
           export LEAN_PATH=.
-          for part in Packing Clone Count Tensor Gap Ladder Grid Above ResidueFour OddPage Seventeen TwentyThree TwentyThreeCycle TwentyThreeMasks TwentyThreeOutside TwentyThreeRelabel TwentyThreeProfile TwentyThreeRoster TwentyThreeRosterLedger TwentyThreeRosterAllowed TwentyThreeRosterOverlap; do
+          for part in Packing Clone Count Tensor Gap Ladder Grid Above ResidueFour OddPage Seventeen TwentyThree TwentyThreeCycle TwentyThreeMasks TwentyThreeOutside TwentyThreeRelabel TwentyThreeProfile TwentyThreeRoster TwentyThreeRosterLedger TwentyThreeRosterAllowed TwentyThreeRosterOverlap TwentyThreeFinite TwentyThreeFiniteSound TwentyThreeMaskTransport; do
             lean -DwarningAsError=true -o "$part.olean" "$part.lean" | tee -a audit.log
           done
-          ! grep -En '\b(sorry|sorryAx|admit|native_decide|axiom)\b' TwentyThreeRoster.lean TwentyThreeRosterLedger.lean TwentyThreeRosterAllowed.lean TwentyThreeRosterOverlap.lean
+          ! grep -En '\b(sorry|sorryAx|admit|native_decide|axiom)\b' TwentyThreeRoster.lean TwentyThreeRosterLedger.lean TwentyThreeRosterAllowed.lean TwentyThreeRosterOverlap.lean TwentyThreeMaskTransport.lean
           python3 - <<'PY'
           import re
           s=open('audit.log').read()
@@ -38,20 +40,24 @@ jobs:
           assert len(rows)==19,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(',')))) <= {'propext','Classical.choice','Quot.sound'},(n,a)
-          print("19 standard-only actual roster audits")
+          rows2=re.findall(r"'Erdos600\\.TwentyThreeMaskTransport\\.([^']+)' (?:depends on axioms: \\[([^\\]]*)\\]|does not depend on any axioms)",s)
+          assert len(rows2)==7,rows2
+          for n,a in rows2:
+              assert set(filter(None,map(str.strip,a.split(',')))) <= {'propext','Classical.choice','Quot.sound'},(n,a)
+          print("26 standard-only actual roster/mask audits")
           PY
           cat > ReplayRoster.lean <<'LEAN'
           import Lean
-          import TwentyThreeRosterOverlap
+          import TwentyThreeMaskTransport
           open Lean
           def main : IO Unit := do
             initSearchPath (← findSysroot)
             let base ← importModules #[{module := `Std},{module := `Init.Data.List.Sort.Lemmas}] {}
-            let full ← importModules #[{module := `TwentyThreeRosterOverlap}] {}
+            let full ← importModules #[{module := `TwentyThreeMaskTransport}] {}
             let mut decls := ({} : Std.HashMap Name ConstantInfo)
             for (n,ci) in full.constants do
               if let some idx := full.getModuleIdxFor? n then
-                unless [`Packing,`Clone,`Count,`Tensor,`Gap,`Ladder,`Grid,`Above,`ResidueFour,`OddPage,`Seventeen,`TwentyThree,`TwentyThreeCycle,`TwentyThreeMasks,`TwentyThreeOutside,`TwentyThreeRelabel,`TwentyThreeProfile,`TwentyThreeRoster,`TwentyThreeRosterLedger,`TwentyThreeRosterAllowed,`TwentyThreeRosterOverlap].contains full.header.moduleNames[idx.toNat]! do continue
+                unless [`Packing,`Clone,`Count,`Tensor,`Gap,`Ladder,`Grid,`Above,`ResidueFour,`OddPage,`Seventeen,`TwentyThree,`TwentyThreeCycle,`TwentyThreeMasks,`TwentyThreeOutside,`TwentyThreeRelabel,`TwentyThreeProfile,`TwentyThreeRoster,`TwentyThreeRosterLedger,`TwentyThreeRosterAllowed,`TwentyThreeRosterOverlap,`TwentyThreeFinite,`TwentyThreeFiniteSound,`TwentyThreeMaskTransport].contains full.header.moduleNames[idx.toNat]! do continue
                 if ci.isUnsafe || ci.isPartial then continue
                 if let .axiomInfo _ := ci then throw <| IO.userError s!"unexpected axiom {n}"
                 decls := decls.insert n ci

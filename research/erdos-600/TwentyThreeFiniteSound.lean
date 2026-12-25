@@ -13,9 +13,13 @@ private theorem all_member {A : Type} (l : List A) (f : A→Bool)
     exact ih h.2 e
 
 theorem xsum_append (a b : List Nat) : xsum (a++b)=xsum a+xsum b := by
-  simp [xsum,List.map_append,List.sum_append]
+  induction a with
+  | nil => simp [xsum]
+  | cons t ts ih => simp [xsum] at ih ⊢; omega
 theorem ysum_append (a b : List Nat) : ysum (a++b)=ysum a+ysum b := by
-  simp [ysum,List.map_append,List.sum_append]
+  induction a with
+  | nil => simp [ysum]
+  | cons t ts ih => simp [ysum] at ih ⊢; omega
 
 /-- The finite option table may be a relaxation, but it contains every
 bounded mask satisfying the actual ordinary-column exclusions. -/
