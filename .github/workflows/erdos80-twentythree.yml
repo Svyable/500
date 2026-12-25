@@ -200,7 +200,7 @@ jobs:
           import re
           from pathlib import Path
           s=Path("audit.log").read_text()
-          for ns,names in {"TwentyThree":["high_thirteen_rounding","small_pool_no_thirteen","thirteen_local_tariff","thirteen_high_degree_bound","large_pool_no_thirteen_no9","common_low_bill","large_pool_no_thirteen_one9","no_degree_thirteen","final_actual_degree_range","low_only_scalar","small_pool_exception","high_thirteen_no_high_small_pool","broad_low_counts","low_degree_gate","low_eleven_page_tariff","high_thirteen_low_bill","high_thirteen_cross_gap","high_thirteen_cross_counts"]}.items():
+          for ns,names in {"TwentyThree":["actual_high_core","high_thirteen_rounding","small_pool_no_thirteen","thirteen_local_tariff","thirteen_high_degree_bound","large_pool_no_thirteen_no9","common_low_bill","large_pool_no_thirteen_one9","no_degree_thirteen","final_actual_degree_range","low_only_scalar","small_pool_exception","high_thirteen_no_high_small_pool","broad_low_counts","low_degree_gate","low_eleven_page_tariff","high_thirteen_low_bill","high_thirteen_cross_gap","high_thirteen_cross_counts"]}.items():
               for name in names:
                   match=re.search(r"'Erdos600\."+ns+r"\."+name+r"' depends on axioms: \[([^\]]*)\]",s)
                   no_axioms = ("\'Erdos600."+ns+"."+name+"\' does not depend on any axioms") in s
@@ -223,7 +223,7 @@ jobs:
                 if let .axiomInfo _ := ci then throw <| IO.userError s!"unexpected axiom {n}"
                 decls := decls.insert n ci
             let checked ← base.replay decls
-            for n in [`Erdos600.TwentyThree.high_thirteen_rounding,`Erdos600.TwentyThree.small_pool_no_thirteen,`Erdos600.TwentyThree.thirteen_local_tariff,`Erdos600.TwentyThree.thirteen_high_degree_bound,`Erdos600.TwentyThree.large_pool_no_thirteen_no9,`Erdos600.TwentyThree.common_low_bill,`Erdos600.TwentyThree.large_pool_no_thirteen_one9,`Erdos600.TwentyThree.no_degree_thirteen,`Erdos600.TwentyThree.final_actual_degree_range,`Erdos600.TwentyThree.low_only_scalar,`Erdos600.TwentyThree.small_pool_exception,`Erdos600.TwentyThree.high_thirteen_no_high_small_pool,`Erdos600.TwentyThree.broad_low_counts,`Erdos600.TwentyThree.low_degree_gate,`Erdos600.TwentyThree.low_eleven_page_tariff,`Erdos600.TwentyThree.high_thirteen_low_bill,`Erdos600.TwentyThree.high_thirteen_cross_gap,`Erdos600.TwentyThree.high_thirteen_cross_counts] do
+            for n in [`Erdos600.TwentyThree.actual_high_core,`Erdos600.TwentyThree.high_thirteen_rounding,`Erdos600.TwentyThree.small_pool_no_thirteen,`Erdos600.TwentyThree.thirteen_local_tariff,`Erdos600.TwentyThree.thirteen_high_degree_bound,`Erdos600.TwentyThree.large_pool_no_thirteen_no9,`Erdos600.TwentyThree.common_low_bill,`Erdos600.TwentyThree.large_pool_no_thirteen_one9,`Erdos600.TwentyThree.no_degree_thirteen,`Erdos600.TwentyThree.final_actual_degree_range,`Erdos600.TwentyThree.low_only_scalar,`Erdos600.TwentyThree.small_pool_exception,`Erdos600.TwentyThree.high_thirteen_no_high_small_pool,`Erdos600.TwentyThree.broad_low_counts,`Erdos600.TwentyThree.low_degree_gate,`Erdos600.TwentyThree.low_eleven_page_tariff,`Erdos600.TwentyThree.high_thirteen_low_bill,`Erdos600.TwentyThree.high_thirteen_cross_gap,`Erdos600.TwentyThree.high_thirteen_cross_counts] do
               unless checked.contains n do throw <| IO.userError s!"missing {n}"
             IO.println "Kernel replay passed"
           LEAN
