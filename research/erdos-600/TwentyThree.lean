@@ -25,7 +25,7 @@ theorem deficit_budget {G : V → V → Prop} {L : List V}
     (edges : arcs G L=266) :
     24*OddPage.degreeLoss G L 11+4*(1064-Lower.mass G L (Lower.pg G L))+
       2*Lower.fourSlack G L ≤ 512 := by
-  have h := retained_budget len sym nd old edges
+  have h := retained_budget (G := G) len sym nd old edges
   have m := Lower.loss_covers_missing (G := G) nd all old
   have cap := (Lower.retained_with_degree (G := G) (L := L) (b := 4) sym nd old).2
   rw [edges] at m cap
@@ -54,7 +54,7 @@ reduces the eligible degree of every one of its actual pages. -/
 theorem page_third_limit {G : V → V → Prop} {L : List V}
     (len : L.length=23) (nd : L.Nodup)
     (sym : ∀ {x y}, G x y → G y x) (old : ∀ x y, G x y → Book G 4 x y)
-    {x y z : V} {m : Nat} (e : G x y) (p : Page G x y z)
+    {x y z : V} {m : Nat} (_e : G x y) (p : Page G x y z)
     (small : Lower.pg G L x y≤m) :
     deg G L x+deg G L y+deg G L z≤31+m := by
   have h := triangle_degree_eq G L x y z
@@ -91,7 +91,8 @@ theorem high_edge_saturated_small {G : V → V → Prop} {L : List V}
     {x y : V} (hx : 12≤deg G L x) (hy : 12≤deg G L y) (e : G x y) :
     Lower.pg G L x y=4 := by
   have cap := page_cap (G := G) nd old e
-  by_contra h
+  apply Classical.byContradiction
+  intro h
   have small : Lower.pg G L x y≤3 := by omega
   have cs := page_class_bound (G := G) (L := L) (fun z => deg G L z≤10) x y
     (by
@@ -194,6 +195,95 @@ theorem high_pair_intersection {G : V → V → Prop} {L : List V}
   change 24≤deg G H x+deg G H y+K.length+4
   omega
 
+/-- Multiplication by a fixed scalar commutes with the list sum. -/
+private theorem sumOn_scale (L : List V) (f : V → Nat) (a : Nat) :
+    sumOn L (fun x => a*f x)=a*sumOn L f := by
+  induction L with
+  | nil => simp [sumOn]
+  | cons x L ih =>
+    simp [sumOn,Nat.mul_add] at ih ⊢
+    omega
+
+/-- High-core mass ledger before any degree profile is selected.
+The exact same graph supplies the page deficit and the high degrees. -/
+theorem high_sum_tariff {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (nd : L.Nodup) (all : ∀ x, x ∈ L)
+    (sym : ∀ {x y}, G x y → G y x) (old : ∀ x y, G x y → Book G 4 x y)
+    (edges : arcs G L=266) :
+    2*sumOn (part L (fun x => 12≤deg G L x)) (deg G L)+
+      OddPage.degreeLoss G L 11≤376 := by
+  let H := part L (fun x => 12≤deg G L x)
+  let K := part L (fun x => ¬12≤deg G L x)
+  let g := fun x y => if G x y then 4-Lower.pg G L x y else 0
+  let p := fun x y => if G x y then Lower.pg G L x y else 0
+  let M := fun A => sumOn A (fun x => sumOn A (g x))
+  let T := fun A => sumOn A (fun x => sumOn A (p x))
+  have identity (A : List V) : M A+T A=4*arcs G A := by
+    change sumOn A (fun x => sumOn A (g x))+sumOn A (fun x => sumOn A (p x))=4*arcs G A
+    rw [←sumOn_add]
+    calc
+      _ = sumOn A (fun x => 4*deg G A x) := by
+        apply sumOn_congr
+        intro x _
+        rw [←sumOn_add,←indicator_sum G A x 4]
+        apply sumOn_congr
+        intro y _
+        by_cases e : G x y
+        · have cap := page_cap (G := G) nd old e
+          simp only [g,p,if_pos e]
+          omega
+        simp [g,p,e]
+      _ = _ := by
+        rw [sumOn_scale]
+        rfl
+  have hm : M H≤M L := by
+    change sumOn H (fun x => sumOn H (g x))≤sumOn L (fun x => sumOn L (g x))
+    calc
+      _ ≤ sumOn H (fun x => sumOn L (g x)) := by
+        apply sumOn_mono
+        intro x _
+        exact sumOn_part_le L (fun z => 12≤deg G L z) (g x)
+      _ ≤ _ := sumOn_part_le L (fun z => 12≤deg G L z) _
+  have tH : T H≤4*sumOn H (deg G K) := by
+    change sumOn H (fun v => sumOn H (p v))≤4*sumOn H (deg G K)
+    rw [←sumOn_scale]
+    apply sumOn_mono
+    intro v hv
+    have eq : sumOn H (p v)=sumOn H (fun w => if G v w then Lower.pg G K v w else 0) := by
+      apply sumOn_congr
+      intro w hw
+      by_cases e : G v w
+      · have a := high_pages_low len nd sym old (part_mem.mp hv).2 (part_mem.mp hw).2 e
+        have s := page_partition G L (fun z => 12≤deg G L z) v w
+        change Lower.pg G H v w=0 at a
+        change Lower.pg G H v w+Lower.pg G K v w=Lower.pg G L v w at s
+        simp only [p,if_pos e]
+        omega
+      simp [p,e]
+    rw [eq,local_cross_pages G H K v sym,←indicator_sum G K v 4]
+    apply sumOn_mono
+    intro u _
+    by_cases e : G v u
+    · have a := page_cap (G := G) nd old e
+      have s := page_partition G L (fun z => 12≤deg G L z) v u
+      change Lower.pg G H v u+Lower.pg G K v u=Lower.pg G L v u at s
+      rw [if_pos e,if_pos e]
+      omega
+    simp [e]
+  have bal := cut_balance G L (fun x => 12≤deg G L x) sym
+  change sumOn H (deg G L)=arcs G H+sumOn H (deg G K) ∧
+    sumOn K (deg G L)=arcs G K+sumOn H (deg G K) ∧
+    2*sumOn H (deg G L)≤arcs G L+arcs G H at bal
+  have il := identity L
+  have ih := identity H
+  have mass : T L=Lower.mass G L (Lower.pg G L) := rfl
+  have bd := deficit_budget (G := G) len sym nd all old edges
+  rw [edges] at il
+  rw [←mass] at bd
+  change 2*sumOn H (deg G L)+OddPage.degreeLoss G L 11≤376
+  omega
+
+#print axioms high_sum_tariff
 #print axioms retained_budget
 #print axioms deficit_budget
 #print axioms triangle_cap23
