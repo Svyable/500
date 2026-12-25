@@ -147,7 +147,7 @@ theorem actual_legal_mask_matrix {G : V → V → Prop}
           change bit (missingMask G S x) j=(if ¬G x s then 1 else 0) at b
           rw [b,show G x s ↔ G s x from ⟨sym,sym⟩]
         _ = (part X (fun x => ¬G s x)).length := by
-          rw [←filter_degree_length (fun (_ : V) z => ¬G s z) X s]
+          rw [filter_degree_length (fun (_ : V) z => ¬G s z) X s]
           exact (deg_sumOn (fun (_ : V) z => ¬G s z) X s).symm
         _ = 2 := by
           have q := part_lengths X (G s)
