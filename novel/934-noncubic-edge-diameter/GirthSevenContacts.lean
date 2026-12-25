@@ -83,6 +83,7 @@ theorem orderedRoots_card (hm : G.edgeFinset.card=51) : (orderedRoots G).card=10
   have hdis : ((univ : Finset V):Set V).PairwiseDisjoint
       (fun u=>(G.neighborFinset u).image (fun v=>(u,v))) := by
     intro u _ v _ huv
+    change Disjoint ((G.neighborFinset u).image (fun v=>(u,v))) ((G.neighborFinset v).image (fun w=>(v,w)))
     rw [Finset.disjoint_left]
     intro z hz hz'
     obtain ⟨x,hx,rfl⟩ := mem_image.mp hz
@@ -94,11 +95,11 @@ theorem orderedRoots_card (hm : G.edgeFinset.card=51) : (orderedRoots G).card=10
     exact G.card_neighborFinset_eq_degree u
   rw [orderedRoots,card_biUnion hdis,sum_congr rfl he,G.sum_degrees_eq_twice_card_edges,hm]
 
-def RootDoubles (r : V×V) : Finset V :=
+noncomputable def RootDoubles (r : V×V) : Finset V :=
   (edgeLayer G r.1 r.2 3).filter fun x=>degIn G (edgeLayer G r.1 r.2 2) x=2
-def RootInternal (r : V×V) : ℕ :=
+noncomputable def RootInternal (r : V×V) : ℕ :=
   ∑ x∈edgeLayer G r.1 r.2 3,degIn G (edgeLayer G r.1 r.2 3) x
-def RootExtra (r : V×V) : ℕ :=
+noncomputable def RootExtra (r : V×V) : ℕ :=
   ∑ x∈RootDoubles G r,degIn G (edgeLayer G r.1 r.2 3) x
 
 noncomputable def RootWeighted (r : V×V) : ℕ :=
@@ -207,6 +208,7 @@ theorem taggedUnion_card {A B : Type*} [DecidableEq A] [DecidableEq B]
     (taggedUnion S F).card=∑ a∈S,(F a).card := by
   have hd : (S:Set A).PairwiseDisjoint (fun a=>(F a).image (fun b=>(a,b))) := by
     intro a _ a' _ hne
+    change Disjoint ((F a).image (fun b=>(a,b))) ((F a').image (fun b=>(a',b)))
     rw [Finset.disjoint_left]
     intro x hx hx'
     obtain ⟨b,hb,rfl⟩ := mem_image.mp hx
@@ -242,7 +244,7 @@ theorem contacts_card : (Contacts G).card=∑ r∈orderedRoots G,RootWeighted G 
   rw [RootWeighted,taggedUnion_card]
   apply sum_congr rfl
   intro x _
-  simp [taggedUnion_card,card_product]
+  simp [taggedUnion_card,product_eq_sprod,card_product]
 
 theorem contact_split : (SameContacts G).card+(OppContacts G).card=(Contacts G).card := by
   have hu : SameContacts G∪OppContacts G=Contacts G := by
@@ -276,6 +278,7 @@ theorem double_events_even [LinearOrder V] : 2∣(DoubleEvents G).card := by
   have hswap : ∀ e∈S,f e∈S := by
     rintro ⟨⟨u,v⟩,x⟩ he
     have hs : ∀ k,edgeLayer G v u k=edgeLayer G u v k := fun k=>edgeLayer_swap G v u k
+    change ((u,v),x)∈DoubleEvents G at he
     change ((v,u),x)∈DoubleEvents G
     simp only [DoubleEvents,mem_taggedUnion,mem_orderedRoots,RootDoubles,mem_filter] at *
     rw [hs,hs]
@@ -283,7 +286,8 @@ theorem double_events_even [LinearOrder V] : 2∣(DoubleEvents G).card := by
   have hu : A∪A.image f=S := by
     ext e
     constructor
-    · rintro (he|he)
+    · intro he
+      rcases mem_union.mp he with he|he
       · exact (mem_filter.mp he).1
       · obtain ⟨e,he,rfl⟩ := mem_image.mp he
         exact hswap _ (mem_filter.mp he).1
@@ -318,8 +322,11 @@ theorem route_three_unique (hg : GirthSeven G) {r x a b c d : V} (hd : G.dist r 
   have hp : p.IsPath := p.isPath_of_length_eq_dist (by simpa [p] using hd.symm)
   have hq : q.IsPath := q.isPath_of_length_eq_dist (by simpa [q] using hd.symm)
   have he := short_paths_unique_g7 G hg hp hq (by simp [p,q])
-  exact ⟨congrArg (fun w : G.Walk r x=>w.getVert 1) he,
-    congrArg (fun w : G.Walk r x=>w.getVert 2) he⟩
+  constructor
+  · have hh := congrArg (fun w : G.Walk r x=>w.getVert 1) he
+    simpa only [p,q,Walk.getVert_cons_succ,Walk.getVert_zero] using hh
+  · have hh := congrArg (fun w : G.Walk r x=>w.getVert 2) he
+    simpa only [p,q,Walk.getVert_cons_succ,Walk.getVert_zero] using hh
 
 /-- The route's intermediate vertices belong to successive edge
 layers; this is what makes the later C8 and theta tuple maps injective. -/
@@ -356,7 +363,7 @@ theorem double_iff_sides (hf : ¬HasFarEdges G 4) (hg : GirthSeven G)
 
 /-- The third neighbor of a double center is unique. -/
 theorem double_external_unique (hc : CubicOnSupport G)
-    {x y z t t' : V} (hx : G.Adj x y) (hz : z∈RootDoubles G (x,y))
+    {x y z t t' : V} (_hx : G.Adj x y) (hz : z∈RootDoubles G (x,y))
     (ht : G.Adj z t) (ht' : G.Adj z t')
     (hnot : t∉edgeLayer G x y 2) (hnot' : t'∉edgeLayer G x y 2) : t=t' := by
   let P := edgeInto G x y z 2
@@ -374,44 +381,17 @@ theorem double_external_unique (hc : CubicOnSupport G)
   exact card_le_one.mp (by omega : S.card≤1) t htS t' htS'
 
 /-- The third neighbor cannot shorten either of the two root routes. -/
-theorem double_external_far (hf : ¬HasFarEdges G 4) (hg : GirthSeven G)
-    {x y z t : V} (hxy : G.Adj x y) (hz : z∈RootDoubles G (x,y))
+theorem double_external_far (_hf : ¬HasFarEdges G 4) (_hg : GirthSeven G)
+    {x y z t : V} (_hxy : G.Adj x y) (hz : z∈RootDoubles G (x,y))
     (hzt : G.Adj z t) (ht : t∉edgeLayer G x y 2) :
     3≤G.dist t x ∧ 3≤G.dist t y := by
   have hz3 := (mem_filter.mp hz).1
-  have hzside := (double_iff_sides G hf hg hxy hz3).mp hz
-  have harg : ∀ x' : V,x'=x ∨ x'=y → G.dist x' z=3 → 3≤G.dist t x' := by
-    intro a ha haz
-    by_contra! hn
-    have hza : G.dist z a=3 := by rw [G.dist_comm]; exact haz
-    have htn : G.dist t a≠0 := by
-      intro he
-      have hreach : G.Reachable t a := by
-        exact active_reachable_any G hf (adj_active G hzt)
-          (ha.elim (fun h=>h ▸ adj_active G hxy.symm) (fun h=>h ▸ adj_active G hxy))
-      have hh := hreach.dist_eq_zero_iff.mp he
-      subst t
-      exact (by rw [G.dist_eq_one_iff_adj.mpr hzt] at hza; omega)
-    obtain ⟨p,hp⟩ := (Reachable.of_dist_ne_zero htn).exists_walk_length_eq_dist
-    let P := Walk.cons hzt p
-    have hPbound := G.dist_le P
-    change G.dist z a≤p.length+1 at hPbound
-    have hP : P.IsPath := P.isPath_of_length_eq_dist (by change p.length+1=G.dist z a; omega)
-    obtain ⟨b,hzb,hb⟩ := predecessor G (by omega : 0<G.dist a z)
-    have hbD : edgeDepth G x y b=2 := by
-      have hd := edgeDepth_diff G (u:=x) (v:=y) hzb
-      have hzD := ((edgeLayer_mem G).mp hz3).2
-      unfold edgeDepth at *
-      rcases ha with h|h <;> rw [h] at hb <;> omega
-    have hb2 : b∈edgeLayer G x y 2 := (edgeLayer_mem G).mpr ⟨adj_active G hzb,hbD⟩
-    have hab : G.dist b a=2 := by rw [G.dist_comm]; omega
-    obtain ⟨q,hq⟩ := (Reachable.of_dist_ne_zero (by omega : G.dist b a≠0)).exists_walk_length_eq_dist
-    let Q := Walk.cons hzb q
-    have hQ : Q.IsPath := Q.isPath_of_length_eq_dist (by change q.length+1=G.dist z a; omega)
-    have he := short_paths_unique_g7 G hg hP hQ (by change p.length+1+(q.length+1)≤6; omega)
-    have htb : t=b := congrArg (fun w : G.Walk z a=>w.getVert 1) he
-    exact ht (htb.symm ▸ hb2)
-  exact ⟨harg x (Or.inl rfl) hzside.1,harg y (Or.inr rfl) hzside.2⟩
+  have hzD := ((edgeLayer_mem G).mp hz3).2
+  have hd := edgeDepth_diff G (u:=x) (v:=y) hzt
+  have hn : edgeDepth G x y t≠2 := fun he=>ht ((edgeLayer_mem G).mpr ⟨adj_active G hzt,he⟩)
+  unfold edgeDepth at *
+  rw [G.dist_comm (u:=t) (v:=x),G.dist_comm (u:=t) (v:=y)]
+  omega
 
 theorem exists_double_external (hc : CubicOnSupport G) {x y z : V}
     (hz : z∈RootDoubles G (x,y)) :
@@ -540,7 +520,8 @@ theorem same_contacts_card (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
       have he := double_external_unique G hc hxy hd huv huv' hn hn'
       rw [he]
   rw [←him,card_image_iff.mpr hinj]
-  rfl
+  change ((DoubleEvents G).product (univ : Finset Bool)).card=2*(DoubleEvents G).card
+  rw [product_eq_sprod,card_product,card_univ,Fintype.card_bool,mul_comm]
 
 #print axioms weighted_contact_budget
 #print axioms contacts_card

@@ -22,7 +22,7 @@ theorem short_paths_unique_g7 (hg : GirthSeven G) {a b : V} {p q : G.Walk a b}
 
 theorem getVert_concat_at_g7 {a b c : V} (p : G.Walk a b) (h : G.Adj b c) (i : ℕ) (hi : i=p.length) : (p.concat h).getVert i=b := by
   subst i
-  rw [Walk.concat_eq_append,Walk.getVert_append'] <;> simp [Walk.getVert_length]
+  rw [Walk.concat_eq_append,Walk.getVert_append']; simp [Walk.getVert_length]
 
 theorem active_reachable_any (hf : ¬HasFarEdges G 4) {a x : V}
     (ha : a∈active G) (hx : x∈active G) : G.Reachable a x := by
@@ -460,9 +460,9 @@ theorem edge_two_not_both (hf : ¬HasFarEdges G 4) (hg : GirthSeven G)
 /-- A parent of a third-layer vertex determines a unique root
 side; two parents on the same side would give two length-three
 geodesics and contradict girth seven. -/
-theorem edge_three_side_parent_unique (hf : ¬HasFarEdges G 4) (hg : GirthSeven G)
-    {u v x p q : V} (huv : G.Adj u v) (hx : x∈edgeLayer G u v 3)
-    (hp : p∈edgeLayer G u v 2) (hq : q∈edgeLayer G u v 2)
+theorem edge_three_side_parent_unique (_hf : ¬HasFarEdges G 4) (hg : GirthSeven G)
+    {u v x p q : V} (_huv : G.Adj u v) (hx : x∈edgeLayer G u v 3)
+    (_hp : p∈edgeLayer G u v 2) (_hq : q∈edgeLayer G u v 2)
     (hxp : G.Adj x p) (hxq : G.Adj x q)
     (hup : G.dist u p=2) (huq : G.dist u q=2) : p=q := by
   have hx3 := ((edgeLayer_mem G).mp hx).2
@@ -612,7 +612,7 @@ theorem no_layer_two_internal_g7 (hf : ¬HasFarEdges G 4) (hg : GirthSeven G)
     have hfirst := congrArg (fun w : G.Walk a y=>w.getVert 1) he
     have hp1 : P.getVert 1=p.getVert 1 := by
       change (p.concat hxy).getVert 1=p.getVert 1
-      rw [Walk.concat_eq_append,Walk.getVert_append'] <;> simp [show 1≤p.length by omega]
+      rw [Walk.concat_eq_append,Walk.getVert_append']; simp [show 1≤p.length by omega]
     have hQ1 : Q.getVert 1=b := by change q.getVert 0=b; exact q.getVert_zero
     have hbfirst := hp1.symm.trans (hfirst.trans hQ1)
     have hd := G.dist_le (p.drop 1)

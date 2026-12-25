@@ -86,7 +86,7 @@ theorem cycle8_words_divisible [LinearOrder V] :
     exact Prod.ext hwv rfl
   rw [←him,card_image_iff.mpr hinj]
   change 8∣(N.product (univ : Finset (Fin 8))).card
-  rw [card_product,card_univ,Fintype.card_fin]
+  rw [Finset.product_eq_sprod,card_product,card_univ,Fintype.card_fin]
   exact ⟨N.card,by omega⟩
 
 abbrev ThetaTuple (V : Type*) := (Fin 4→V)×(Fin 5→V)×(Fin 5→V)

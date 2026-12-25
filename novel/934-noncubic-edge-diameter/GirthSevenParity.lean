@@ -229,7 +229,9 @@ theorem opp_contacts_card (hf : ¬HasFarEdges G 4) (hg : GirthSeven G) :
     cases b <;> cases c <;> simp [f] at he ⊢
     · exact cycle8_contact_unique G hg hw' hz' he.1.1 he.1.2 he.2.1 he.2.2
     · exact cycle8_contact_unique G hg hw' hz' he.1.1 he.1.2 he.2.2 he.2.1
-  rw [←him,card_image_iff.mpr hinj,card_product,card_univ,Fintype.card_bool,mul_comm]
+  rw [←him,card_image_iff.mpr hinj]
+  change ((cycle8Words G).product (univ : Finset Bool)).card=2*(cycle8Words G).card
+  rw [product_eq_sprod,card_product,card_univ,Fintype.card_bool,mul_comm]
 
 theorem mem_extra_event {u v x y : V} :
     ((u,v),(x,y))∈ExtraEvents G ↔
@@ -239,8 +241,8 @@ theorem mem_extra_event {u v x y : V} :
 
 /-- A double-to-single inner contact is exactly a (3,4,4) theta
 with the root at one long-arm edge. -/
-theorem theta_contact (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
-    (hg : GirthSeven G) (hm : G.edgeFinset.card=51) {w : ThetaTuple V}
+theorem theta_contact (_hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
+    (hg : GirthSeven G) (_hm : G.edgeFinset.card=51) {w : ThetaTuple V}
     (hw : ThetaWord G w) :
     ((w.1 0,w.2.1 1),(w.1 3,w.2.2 3))∈ExtraEvents G ∧
     ((w.2.1 1,w.1 0),(w.1 3,w.2.2 3))∈ExtraEvents G := by
@@ -280,8 +282,8 @@ theorem theta_contact (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
 /-- Every actual extra event chooses its singleton side uniquely.
 The other two paths form its two longer arms, and no vertex
 coincidences are possible. -/
-theorem extra_event_theta (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
-    (hg : GirthSeven G) (hm : G.edgeFinset.card=51)
+theorem extra_event_theta (_hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
+    (hg : GirthSeven G) (_hm : G.edgeFinset.card=51)
     {r t x y : V} (hrt : G.Adj r t) (hx : x∈RootDoubles G (r,t))
     (hy : y∈edgeLayer G r t 3) (hxy : G.Adj x y) (hry : G.dist r y=3) :
     ∃ w,ThetaWord G w ∧ w.1 0=r ∧ w.2.1 1=t ∧ w.1 3=x ∧ w.2.2 3=y := by
@@ -542,7 +544,9 @@ theorem extra_contacts_card (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
     · exact (hW.2 (by rw [he.1.1,he.2.2]; exact hZ.1)).elim
     · exact (hW.2 (by rw [he.1.2,he.2.2]; exact hZ.1)).elim
     · exact theta_contact_unique G hg hw' hz' he.1.1 he.1.2 he.2.1 he.2.2
-  rw [←him,card_image_iff.mpr hinj,card_product,card_univ,Fintype.card_bool,mul_comm]
+  rw [←him,card_image_iff.mpr hinj]
+  change ((thetaWords G).product (univ : Finset Bool)).card=2*(thetaWords G).card
+  rw [product_eq_sprod,card_product,card_univ,Fintype.card_bool,mul_comm]
 
 /-- Exact actual graph parity contradiction. All contact terms
 are charged by bijections on original graph walks and edges. -/
