@@ -368,6 +368,83 @@ theorem translate_b3 {A:Finset ℤ} (t:ℤ) (hB:GreenB3.IsB3 A) :
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega,by omega,by omega⟩))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega,by omega,by omega⟩))))
 
+/-- Use actual min/max to remove a common translation; no external
+    origin or diameter label remains. -/
+def normalize (A:Finset ℤ) (hA:A.Nonempty) : Finset ℤ :=
+  translate (-(A.min' hA)) A
+
+def span (A:Finset ℤ) (hA:A.Nonempty) : ℤ := A.max' hA-A.min' hA
+
+theorem normalize_normalized (A:Finset ℤ) (hA:A.Nonempty) :
+    Normalized (span A hA) (normalize A hA) := by
+  unfold Normalized normalize span
+  refine ⟨?_,?_,?_⟩
+  · rw [mem_translate]
+    have hm := min'_mem A hA
+    convert hm using 1; ring
+  · rw [mem_translate]
+    have hm := max'_mem A hA
+    convert hm using 1; ring
+  · intro x hx
+    rw [mem_translate] at hx
+    have hmin := min'_le A _ hx
+    have hmax := le_max' A _ hx
+    omega
+
+/-- The full exact positive-histogram quotient is precisely common
+    translation and global reflection for nonempty B₃ sets. -/
+theorem translation_reflection_unique {A B:Finset ℤ}
+    (hA:A.Nonempty) (hB:B.Nonempty)
+    (ha:GreenB3.IsB3 A) (hb:GreenB3.IsB3 B)
+    (hP:positiveDiff A=positiveDiff B) :
+    (∃ t, B=translate t A) ∨ (∃ t, B=reflect t A) := by
+  let a := A.min' hA
+  let b := B.min' hB
+  let D := span A hA
+  have hnA := normalize_normalized A hA
+  have hnB := normalize_normalized B hB
+  have hba : GreenB3.IsB3 (normalize A hA) := translate_b3 _ ha
+  have hbb : GreenB3.IsB3 (normalize B hB) := translate_b3 _ hb
+  have hpn : positiveDiff (normalize A hA)=positiveDiff (normalize B hB) := by
+    unfold normalize
+    rw [translate_positiveDiff,translate_positiveDiff,hP]
+  have hD := normalized_support_diameter hnA hnB hpn
+  rw [← hD] at hnB
+  have hd := normalized_unique hnA hnB hba hbb hpn
+  have memA (x:ℤ) : x∈normalize A hA ↔ x+a∈A := by
+    unfold normalize a
+    rw [mem_translate,show x-(-A.min' hA)=x+A.min' hA by omega]
+  have memB (x:ℤ) : x∈normalize B hB ↔ x+b∈B := by
+    unfold normalize b
+    rw [mem_translate,show x-(-B.min' hB)=x+B.min' hB by omega]
+  rcases hd with hd|hd
+  · left
+    refine ⟨b-a,?_⟩
+    ext x
+    have hx := memB (x-b)
+    rw [hd,memA,show x-b+b=x by omega] at hx
+    rw [mem_translate,show x-(b-a)=x-b+a by ring]
+    exact hx.symm
+  · right
+    refine ⟨a+b+D,?_⟩
+    ext x
+    have hx := memB (x-b)
+    rw [hd,mem_reflect,memA,show x-b+b=x by omega] at hx
+    rw [mem_reflect,show a+b+D-x=span A hA-(x-b)+a by unfold D; ring]
+    exact hx.symm
+
+/-- The claimed quotient directions really preserve the histogram. -/
+theorem orbit_histogram_iff {A B:Finset ℤ}
+    (hA:A.Nonempty) (hB:B.Nonempty)
+    (ha:GreenB3.IsB3 A) (hb:GreenB3.IsB3 B) :
+    positiveDiff A=positiveDiff B ↔
+    (∃ t, B=translate t A) ∨ (∃ t, B=reflect t A) := by
+  constructor
+  · exact translation_reflection_unique hA hB ha hb
+  · rintro (⟨t,rfl⟩|⟨t,rfl⟩)
+    · exact (translate_positiveDiff A t).symm
+    · exact (reflect_positiveDiff A t).symm
+
 /-- The empty support alone cannot distinguish an empty set from a
     singleton. The normalized theorem explicitly requires endpoints. -/
 theorem empty_singleton_control :
@@ -422,6 +499,9 @@ end B3DifferencePhase
 #print axioms B3DifferencePhase.empty_candidate_realizability
 #print axioms B3DifferencePhase.translate_positiveDiff
 #print axioms B3DifferencePhase.translate_b3
+#print axioms B3DifferencePhase.normalize_normalized
+#print axioms B3DifferencePhase.translation_reflection_unique
+#print axioms B3DifferencePhase.orbit_histogram_iff
 #print axioms B3DifferencePhase.empty_singleton_control
 #print axioms B3DifferencePhase.singleton_boundary
 #print axioms B3DifferencePhase.bloom_same_support
