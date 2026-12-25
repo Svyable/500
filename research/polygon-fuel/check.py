@@ -53,3 +53,20 @@ f=lambda x: 1 if x==3 else x
 if clipped(2,lambda x:min(2,f(x)),0,3)==min(2,tower(f,0,3)):
     raise SystemExit("nonextensive mutation failed")
 print("EXTENSIVE FINITE MAP CONTROLS",checks,"POLYGON THRESHOLDS PASS")
+
+# Sharp iff, exhaustive over every map on a finite universe of five points.
+# Restrict to capped implementations with absorbing cap, then compare
+# the barrier test against exactness itself, including nonmonotone maps.
+barrier_cases=0
+for values in product(range(5),repeat=5):
+    f=lambda x: values[x]
+    for c in range(5):
+        if f(c)<c: continue
+        g=lambda x:min(c,f(x))
+        barrier=all(f(x)>=c for x in range(c,5))
+        exact=all(clipped(c,g,k,n)==min(c,tower(f,k,n))
+                  for k in range(3) for n in range(5))
+        if exact!=barrier:
+            raise SystemExit("sharp barrier equivalence failed")
+        barrier_cases+=1
+print("CAP BARRIER IFF",barrier_cases,"FINITE MAP/CAP CASES")
