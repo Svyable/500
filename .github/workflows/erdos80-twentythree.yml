@@ -38,7 +38,7 @@ jobs:
           import re
           from pathlib import Path
           s=Path("audit.log").read_text()
-          for ns,names in {"TwentyThree":["high_thirteen_cross_gap","high_thirteen_cross_counts","high_thirteen_low_bill","low_eleven_page_tariff","high_thirteen_no_high_small_pool","broad_low_counts","low_degree_gate","broad_profile_counts","broad_profile_gate","maximum_degree_le_thirteen","cumulative_low_budget","high_neighbors_need_low","fourteen_forces_minimum_nine","separate_defect_count","maximum_degree_le_fourteen","member_degree_loss","initial_degree_range","actual_defect_cap","neighbor_class_tariff","high_six_neighborhood","uniform_fourth_one","outside_miss_degree","outside_pair_union","saturated_inside_forbids_outside_page","final_range_counts","lower_profile_gate","terminal_profiles_of_range","high_six_exists","high_six_low_pages","high_sum_tariff","retained_budget","deficit_budget","triangle_cap23","page_third_limit","page_class_bound","high_edge_saturated_small","high_pages_low","high_degree_cap","high_pair_intersection"]}.items():
+          for ns,names in {"TwentyThree":["broad_profile_counts","broad_profile_gate","maximum_degree_le_thirteen","cumulative_low_budget","high_neighbors_need_low","fourteen_forces_minimum_nine","separate_defect_count","maximum_degree_le_fourteen","member_degree_loss","initial_degree_range","actual_defect_cap","neighbor_class_tariff","high_six_neighborhood","uniform_fourth_one","outside_miss_degree","outside_pair_union","saturated_inside_forbids_outside_page","final_range_counts","lower_profile_gate","terminal_profiles_of_range","high_six_exists","high_six_low_pages","high_sum_tariff","retained_budget","deficit_budget","triangle_cap23","page_third_limit","page_class_bound","high_edge_saturated_small","high_pages_low","high_degree_cap","high_pair_intersection"]}.items():
               for name in names:
                   match=re.search(r"'Erdos600\."+ns+r"\."+name+r"' depends on axioms: \[([^\]]*)\]",s)
                   no_axioms = ("\'Erdos600."+ns+"."+name+"\' does not depend on any axioms") in s
@@ -61,7 +61,7 @@ jobs:
                 if let .axiomInfo _ := ci then throw <| IO.userError s!"unexpected axiom {n}"
                 decls := decls.insert n ci
             let checked ← base.replay decls
-            for n in [`Erdos600.TwentyThree.high_thirteen_cross_gap,`Erdos600.TwentyThree.high_thirteen_cross_counts,`Erdos600.TwentyThree.high_thirteen_low_bill,`Erdos600.TwentyThree.low_eleven_page_tariff,`Erdos600.TwentyThree.high_thirteen_no_high_small_pool,`Erdos600.TwentyThree.broad_low_counts,`Erdos600.TwentyThree.low_degree_gate,`Erdos600.TwentyThree.broad_profile_counts,`Erdos600.TwentyThree.broad_profile_gate,`Erdos600.TwentyThree.maximum_degree_le_thirteen,`Erdos600.TwentyThree.cumulative_low_budget,`Erdos600.TwentyThree.high_neighbors_need_low,`Erdos600.TwentyThree.fourteen_forces_minimum_nine,`Erdos600.TwentyThree.separate_defect_count,`Erdos600.TwentyThree.maximum_degree_le_fourteen,`Erdos600.TwentyThree.member_degree_loss,`Erdos600.TwentyThree.initial_degree_range,`Erdos600.TwentyThree.actual_defect_cap,`Erdos600.TwentyThree.neighbor_class_tariff,`Erdos600.TwentyThree.high_six_neighborhood,`Erdos600.TwentyThree.uniform_fourth_one,`Erdos600.TwentyThree.outside_miss_degree,`Erdos600.TwentyThree.outside_pair_union,`Erdos600.TwentyThree.saturated_inside_forbids_outside_page,`Erdos600.TwentyThree.final_range_counts,`Erdos600.TwentyThree.lower_profile_gate,`Erdos600.TwentyThree.terminal_profiles_of_range,`Erdos600.TwentyThree.high_six_exists,`Erdos600.TwentyThree.high_six_low_pages,`Erdos600.TwentyThree.high_sum_tariff,`Erdos600.TwentyThree.retained_budget,`Erdos600.TwentyThree.deficit_budget,`Erdos600.TwentyThree.triangle_cap23,`Erdos600.TwentyThree.page_third_limit,`Erdos600.TwentyThree.page_class_bound,`Erdos600.TwentyThree.high_edge_saturated_small,`Erdos600.TwentyThree.high_pages_low,`Erdos600.TwentyThree.high_degree_cap,`Erdos600.TwentyThree.high_pair_intersection] do
+            for n in [`Erdos600.TwentyThree.broad_profile_counts,`Erdos600.TwentyThree.broad_profile_gate,`Erdos600.TwentyThree.maximum_degree_le_thirteen,`Erdos600.TwentyThree.cumulative_low_budget,`Erdos600.TwentyThree.high_neighbors_need_low,`Erdos600.TwentyThree.fourteen_forces_minimum_nine,`Erdos600.TwentyThree.separate_defect_count,`Erdos600.TwentyThree.maximum_degree_le_fourteen,`Erdos600.TwentyThree.member_degree_loss,`Erdos600.TwentyThree.initial_degree_range,`Erdos600.TwentyThree.actual_defect_cap,`Erdos600.TwentyThree.neighbor_class_tariff,`Erdos600.TwentyThree.high_six_neighborhood,`Erdos600.TwentyThree.uniform_fourth_one,`Erdos600.TwentyThree.outside_miss_degree,`Erdos600.TwentyThree.outside_pair_union,`Erdos600.TwentyThree.saturated_inside_forbids_outside_page,`Erdos600.TwentyThree.final_range_counts,`Erdos600.TwentyThree.lower_profile_gate,`Erdos600.TwentyThree.terminal_profiles_of_range,`Erdos600.TwentyThree.high_six_exists,`Erdos600.TwentyThree.high_six_low_pages,`Erdos600.TwentyThree.high_sum_tariff,`Erdos600.TwentyThree.retained_budget,`Erdos600.TwentyThree.deficit_budget,`Erdos600.TwentyThree.triangle_cap23,`Erdos600.TwentyThree.page_third_limit,`Erdos600.TwentyThree.page_class_bound,`Erdos600.TwentyThree.high_edge_saturated_small,`Erdos600.TwentyThree.high_pages_low,`Erdos600.TwentyThree.high_degree_cap,`Erdos600.TwentyThree.high_pair_intersection] do
               unless checked.contains n do throw <| IO.userError s!"missing {n}"
             IO.println "Kernel replay passed"
           LEAN
@@ -169,6 +169,60 @@ jobs:
                 decls := decls.insert n ci
             let checked ← base.replay decls
             for n in [`Erdos600.TwentyThreeMasks.six_bit_values,`Erdos600.TwentyThreeMasks.six_bit_pairs,`Erdos600.TwentyThreeMasks.missing_bit,`Erdos600.TwentyThreeMasks.missing_row_pair,`Erdos600.TwentyThreeMasks.actual_legal_mask_matrix,`Erdos600.TwentyThreeMasks.actual_normalized_mask_matrix] do
+              unless checked.contains n do throw <| IO.userError s!"missing {n}"
+            IO.println "Kernel replay passed"
+          LEAN
+          lean -DwarningAsError=true --run Replay23.lean
+  profile:
+    needs: [graph]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          curl --retry 5 --retry-all-errors --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Remaining profile tariff warning-fatal build and independent replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd research/erdos-600
+          export LEAN_PATH=.
+          lean --version
+          if grep -En '\b(sorry|sorryAx|admit|native_decide|axiom)\b' TwentyThreeProfile.lean; then exit 1; fi
+          for part in Packing Clone Count Tensor Gap Ladder Grid Above ResidueFour OddPage Seventeen TwentyThree TwentyThreeProfile; do
+            lean -DwarningAsError=true -o "$part.olean" "$part.lean" | tee -a audit.log
+          done
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          s=Path("audit.log").read_text()
+          for ns,names in {"TwentyThree":["high_thirteen_no_high_small_pool","broad_low_counts","low_degree_gate","low_eleven_page_tariff","high_thirteen_low_bill","high_thirteen_cross_gap","high_thirteen_cross_counts"]}.items():
+              for name in names:
+                  match=re.search(r"'Erdos600\."+ns+r"\."+name+r"' depends on axioms: \[([^\]]*)\]",s)
+                  no_axioms = ("\'Erdos600."+ns+"."+name+"\' does not depend on any axioms") in s
+                  if not no_axioms and (not match or set(filter(None,match[1].split(", ")))-{"propext","Classical.choice","Quot.sound"}):
+                      raise SystemExit("Missing or unexpected dependencies for "+ns+"."+name)
+          PY
+          cat > Replay23.lean <<'LEAN'
+          import Lean
+          import TwentyThreeProfile
+          open Lean
+          def main : IO Unit := do
+            initSearchPath (← findSysroot)
+            let base ← importModules #[{module := `Std},{module := `Init.Data.List.Sort.Lemmas}] {}
+            let full ← importModules #[{module := `TwentyThreeProfile}] {}
+            let mut decls := ({} : Std.HashMap Name ConstantInfo)
+            for (n,ci) in full.constants do
+              if let some idx := full.getModuleIdxFor? n then
+                unless [`Packing,`Clone,`Count,`Tensor,`Gap,`Ladder,`Grid,`Above,`ResidueFour,`OddPage,`Seventeen,`TwentyThree,`TwentyThreeProfile].contains full.header.moduleNames[idx.toNat]! do continue
+                if ci.isUnsafe || ci.isPartial then continue
+                if let .axiomInfo _ := ci then throw <| IO.userError s!"unexpected axiom {n}"
+                decls := decls.insert n ci
+            let checked ← base.replay decls
+            for n in [`Erdos600.TwentyThree.high_thirteen_no_high_small_pool,`Erdos600.TwentyThree.broad_low_counts,`Erdos600.TwentyThree.low_degree_gate,`Erdos600.TwentyThree.low_eleven_page_tariff,`Erdos600.TwentyThree.high_thirteen_low_bill,`Erdos600.TwentyThree.high_thirteen_cross_gap,`Erdos600.TwentyThree.high_thirteen_cross_counts] do
               unless checked.contains n do throw <| IO.userError s!"missing {n}"
             IO.println "Kernel replay passed"
           LEAN
