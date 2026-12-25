@@ -19,9 +19,10 @@ certified modules of the parent directory (Svyable/500 PR #371, merge
 by design; `Solution.lean` is sorry-free.
 
 Label: candidate-novel maximality at `s = 5, m = 3` (`n = 5m+1`); the
-attaining construction `P` is the classical Chi–Wang weighted family.
-Priority is not established; specialist/OEIS confirmation is owed. See
-`README.md` and `formalization.yaml`. Not submitted to Palomar.
+attaining construction `P` is Frankl–Kupavskii's family `P(5,3,4)`
+(Definition 3 of arXiv:1607.06122, J. London Math. Soc. 2017), restated
+by Chi–Wang as `P(3,5,4;L)`. Priority of the upper bound is not
+established; see `README.md` and `formalization.yaml`.
 -/
 
 namespace KleitmanE165Cert
