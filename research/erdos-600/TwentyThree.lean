@@ -97,17 +97,17 @@ theorem high_edge_saturated_small {G : V → V → Prop} {L : List V}
   have cs := page_class_bound (G := G) (L := L) (fun z => deg G L z≤10) x y
     (by
       intro z _ hp
-      have t := page_third_limit len nd sym old e hp small
+      have t := page_third_limit (G := G) len nd sym old e hp small
       omega)
   obtain ⟨⟨z,hz⟩,_,_,_⟩ := old x y e
   rcases bad with one|⟨two,range10⟩
   · have d := range z (all z)
     have q : Lower.pg G L x y≤1 := by omega
-    have t := page_third_limit len nd sym old e hz q
+    have t := page_third_limit (G := G) len nd sym old e hz q
     omega
   · have d := range10 z (all z)
     have q : Lower.pg G L x y≤2 := by omega
-    have t := page_third_limit len nd sym old e hz q
+    have t := page_third_limit (G := G) len nd sym old e hz q
     omega
 
 /-- In the cap-four model every actual page of an edge between two
@@ -283,6 +283,140 @@ theorem high_sum_tariff {G : V → V → Prop} {L : List V}
   change 2*sumOn H (deg G L)+OddPage.degreeLoss G L 11≤376
   omega
 
+/-- A high vertex of internal degree six exists in either of the two
+terminal degree profiles. The odd thirteen-vertex alternative uses
+the actual high-core arc parity, not an assumed graph configuration. -/
+theorem high_six_exists {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (nd : L.Nodup) (irr : ∀ x, ¬G x x)
+    (sym : ∀ {x y}, G x y → G y x) (old : ∀ x y, G x y → Book G 4 x y)
+    (hdegree : ∀ x ∈ part L (fun z => 12≤deg G L z), deg G L x=12)
+    (hsat : ∀ x y, 12≤deg G L x → 12≤deg G L y → G x y → Lower.pg G L x y=4)
+    (sizes : ((part L (fun z => 12≤deg G L z)).length=13 ∧
+      (part L (fun z => ¬12≤deg G L z)).length=10) ∨
+      ((part L (fun z => 12≤deg G L z)).length=14 ∧
+      (part L (fun z => ¬12≤deg G L z)).length=9)) :
+    ∃ v ∈ part L (fun z => 12≤deg G L z),
+      deg G (part L (fun z => 12≤deg G L z)) v=6 := by
+  let H := part L (fun z => 12≤deg G L z)
+  let K := part L (fun z => ¬12≤deg G L z)
+  change (H.length=13 ∧ K.length=10) ∨ (H.length=14 ∧ K.length=9) at sizes
+  change ∃ v ∈ H, deg G H v=6
+  apply Classical.byContradiction
+  intro no
+  have max5 (x : V) (hx : x ∈ H) : deg G H x≤5 := by
+    have a := high_degree_cap (G := G) len nd sym old hsat x (hdegree x hx)
+    change deg G H x≤6 at a
+    by_cases e : deg G H x=6
+    · exact False.elim (no ⟨x,hx,e⟩)
+    omega
+  have neighbor (x : V) (hx : x ∈ H) : ∃ y ∈ H, G x y := by
+    apply Classical.byContradiction
+    intro e
+    have z := deg_zero_on H x (fun y hy g => e ⟨y,hy,g⟩)
+    have s := deg_partition G L (fun z => 12≤deg G L z) x
+    have b := degree_le_length G K x
+    have d := hdegree x hx
+    change deg G H x+deg G K x=deg G L x at s
+    rcases sizes with t|t <;> omega
+  have sumPair (x y : V) (hx : x ∈ H) (hy : y ∈ H) (e : G x y) :
+      24≤deg G H x+deg G H y+K.length+4 := by
+    have p := hsat x y (part_mem.mp hx).2 (part_mem.mp hy).2 e
+    exact high_pair_intersection (G := G) len nd sym old (hdegree x hx) (hdegree y hy) e p
+  rcases sizes with t|t
+  · have exact5 (x : V) (hx : x ∈ H) : deg G H x=5 := by
+      obtain ⟨y,hy,e⟩ := neighbor x hx
+      have a := max5 x hx
+      have b := max5 y hy
+      have p := sumPair x y hx hy e
+      omega
+    have arcs65 : arcs G H=65 := by
+      change sumOn H (deg G H)=65
+      have a := sumOn_congr H (deg G H) (fun _ => 5) exact5
+      rw [a,sumOn_const,t.1]
+    have parity := Lower.arcs_even G H irr sym
+    omega
+  · obtain ⟨x,hx⟩ := List.exists_mem_of_ne_nil H (by intro h; rw [h] at t; simp at t)
+    obtain ⟨y,hy,e⟩ := neighbor x hx
+    have a := max5 x hx
+    have b := max5 y hy
+    have p := sumPair x y hx hy e
+    omega
+
+private theorem summand_eq (A : List V) (f g : V → Nat)
+    (le : ∀ x ∈ A, f x≤g x) (eq : sumOn A f=sumOn A g) {y : V} (hy : y ∈ A) :
+    f y=g y := by
+  induction A with
+  | nil => simp at hy
+  | cons x A ih =>
+    have h := le x (by simp)
+    have tail (z : V) (hz : z ∈ A) := le z (by simp [hz])
+    have l := sumOn_mono A f g tail
+    change f x+sumOn A f=g x+sumOn A g at eq
+    rcases List.mem_cons.mp hy with e|e
+    · subst y
+      omega
+    have q : sumOn A f=sumOn A g := by omega
+    exact ih tail q e
+
+/-- At a high-six center the cross incidence count saturates every one
+of its low-neighbor edges, and leaves no low pages on those edges. -/
+theorem high_six_low_pages {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (nd : L.Nodup)
+    (sym : ∀ {x y}, G x y → G y x) (old : ∀ x y, G x y → Book G 4 x y)
+    (hsat : ∀ x y, 12≤deg G L x → 12≤deg G L y → G x y → Lower.pg G L x y=4)
+    (v : V) (dv : deg G L v=12) (six : deg G (part L (fun x => 12≤deg G L x)) v=6)
+    (u : V) (hu : u ∈ part L (fun x => ¬12≤deg G L x)) (e : G v u) :
+    Lower.pg G (part L (fun x => 12≤deg G L x)) v u=4 ∧
+      Lower.pg G (part L (fun x => ¬12≤deg G L x)) v u=0 := by
+  let H := part L (fun x => 12≤deg G L x)
+  let K := part L (fun x => ¬12≤deg G L x)
+  change deg G H v=6 at six
+  change u ∈ K at hu
+  change Lower.pg G H v u=4 ∧ Lower.pg G K v u=0
+  have high : 12≤deg G L v := by omega
+  have p4 (w : V) (hw : w ∈ H) (e : G v w) : Lower.pg G K v w=4 := by
+    have a := hsat v w high (part_mem.mp hw).2 e
+    have b := high_pages_low (G := G) len nd sym old high (part_mem.mp hw).2 e
+    have s := page_partition G L (fun x => 12≤deg G L x) v w
+    change Lower.pg G H v w+Lower.pg G K v w=Lower.pg G L v w at s
+    change Lower.pg G H v w=0 at b
+    omega
+  have a : sumOn H (fun w => if G v w then Lower.pg G K v w else 0)=24 := by
+    calc
+      _ = sumOn H (fun w => if G v w then 4 else 0) := by
+        apply sumOn_congr
+        intro w hw
+        by_cases e : G v w
+        · rw [if_pos e,if_pos e,p4 w hw e]
+        simp [e]
+      _ = _ := by rw [indicator_sum,six]
+  have split := deg_partition G L (fun x => 12≤deg G L x) v
+  change deg G H v+deg G K v=deg G L v at split
+  have k6 : deg G K v=6 := by omega
+  have b : sumOn K (fun w => if G v w then 4 else 0)=24 := by
+    rw [indicator_sum,k6]
+  have swap := local_cross_pages G H K v sym
+  have eq : sumOn K (fun w => if G v w then Lower.pg G H v w else 0)=
+      sumOn K (fun w => if G v w then 4 else 0) := by omega
+  have le (w : V) (_ : w ∈ K) :
+      (if G v w then Lower.pg G H v w else 0)≤(if G v w then 4 else 0) := by
+    by_cases e : G v w
+    · have cap := page_cap (G := G) nd old e
+      have s := page_partition G L (fun x => 12≤deg G L x) v w
+      change Lower.pg G H v w+Lower.pg G K v w=Lower.pg G L v w at s
+      rw [if_pos e,if_pos e]
+      omega
+    simp [e]
+  have t := summand_eq K (fun w => if G v w then Lower.pg G H v w else 0)
+    (fun w => if G v w then 4 else 0) le eq hu
+  rw [if_pos e,if_pos e] at t
+  have cap := page_cap (G := G) nd old e
+  have s := page_partition G L (fun x => 12≤deg G L x) v u
+  change Lower.pg G H v u+Lower.pg G K v u=Lower.pg G L v u at s
+  omega
+
+#print axioms high_six_exists
+#print axioms high_six_low_pages
 #print axioms high_sum_tariff
 #print axioms retained_budget
 #print axioms deficit_budget
