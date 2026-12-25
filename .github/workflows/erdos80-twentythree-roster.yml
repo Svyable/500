@@ -9,6 +9,7 @@ on:
       - 'research/erdos-600/TwentyThreeRosterOverlap.lean'
       - 'research/erdos-600/TwentyThreeMaskTransport.lean'
       - 'research/erdos-600/TwentyThreeMaskLedger.lean'
+      - 'research/erdos-600/TwentyThreeMaskCoreAdj.lean'
       - 'research/erdos-600/TwentyThreeFiniteSound.lean'
       - '.github/workflows/erdos80-twentythree-roster.yml'
 permissions:
