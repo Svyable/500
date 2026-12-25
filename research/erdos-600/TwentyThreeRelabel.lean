@@ -49,9 +49,19 @@ theorem weighted_column_transport {V : Type}
       permuteMask (encodeBits (S.map g)) p := by
   obtain ⟨a,b,c,d,e,f,rfl⟩ := length_six_shape S ns
   obtain ⟨i,j,k,l,m,n,rfl⟩ := length_six_shape p np
-  cases ha : g a <;> cases hb : g b <;> cases hc : g c <;> cases hd : g d <;>
-    cases he : g e <;> cases hf : g f <;>
-    simp [ha,hb,hc,hd,he,hf,boolNum,permuteMask,permuteMaskAux,encodeBits,bit]
+  have h0 := six_bit_values (g a) (g b) (g c) (g d) (g e) (g f) ⟨0,by decide⟩
+  change bit (encodeBits [g a,g b,g c,g d,g e,g f]) 0=boolNum (g a) at h0
+  have h1 := six_bit_values (g a) (g b) (g c) (g d) (g e) (g f) ⟨1,by decide⟩
+  change bit (encodeBits [g a,g b,g c,g d,g e,g f]) 1=boolNum (g b) at h1
+  have h2 := six_bit_values (g a) (g b) (g c) (g d) (g e) (g f) ⟨2,by decide⟩
+  change bit (encodeBits [g a,g b,g c,g d,g e,g f]) 2=boolNum (g c) at h2
+  have h3 := six_bit_values (g a) (g b) (g c) (g d) (g e) (g f) ⟨3,by decide⟩
+  change bit (encodeBits [g a,g b,g c,g d,g e,g f]) 3=boolNum (g d) at h3
+  have h4 := six_bit_values (g a) (g b) (g c) (g d) (g e) (g f) ⟨4,by decide⟩
+  change bit (encodeBits [g a,g b,g c,g d,g e,g f]) 4=boolNum (g e) at h4
+  have h5 := six_bit_values (g a) (g b) (g c) (g d) (g e) (g f) ⟨5,by decide⟩
+  change bit (encodeBits [g a,g b,g c,g d,g e,g f]) 5=boolNum (g f) at h5
+  simp [permuteMask,permuteMaskAux,h0,h1,h2,h3,h4,h5]
 
 private theorem encoded_zip_range {V : Type} (S : List V) (ns : S.length=6) (g : V→Bool) :
     (((List.range 6).zip S).map (fun z=>boolNum (g z.2)*2^z.1)).sum =
@@ -93,7 +103,7 @@ theorem actual_columns {V : Type} (G : V→V→Prop) (S : List V) (ns : S.length
       (by intro a b; simp; omega) T
     change U.Pairwise (fun a b=>decide (a.1≤b.1)=true) at a
     exact List.Pairwise.map Prod.fst (fun a b h=>by simpa using h) a
-  have rangeSorted : (List.range 6).Pairwise (fun a b:Nat=>a≤b) := by decide
+  have rangeSorted : (List.range 6).Pairwise (fun a b:Nat=>a≤b) := List.pairwise_le_range
   have keys : U.map Prod.fst=List.range 6 :=
     List.Perm.eq_of_sorted (by intro a b _ _ ab ba; omega) keySorted rangeSorted (keyPerm.trans hp)
   have zipEq := zip_maps U
