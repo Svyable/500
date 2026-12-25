@@ -13,6 +13,10 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+      - name: Exact rational input and mutation controls
+        run: |
+          python3 research/quantum-clifford/controls.py
+          python3 -O research/quantum-clifford/controls.py
       - name: Fetch pinned licensed donor
         run: |
           set -euo pipefail
