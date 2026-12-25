@@ -270,7 +270,7 @@ theorem column_degree_all (f : Roster G L) (lay : Layout f)
     rw [d,hs]
     by_cases e : j.val=6+lay.special
     · have he : j.val-6=lay.special := by omega
-      rw [if_pos he,if_pos e]
+      rw [if_pos he,if_pos e] <;> decide
     · have ne : j.val-6≠lay.special := by omega
       simp [e,ne]
 

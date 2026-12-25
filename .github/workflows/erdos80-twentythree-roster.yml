@@ -14,10 +14,15 @@ on:
       - 'research/erdos-600/TwentyThreeMarker.lean'
       - 'research/erdos-600/TwentyThreeOrdered.lean'
       - 'research/erdos-600/TwentyThreeLayout.lean'
+      - 'research/erdos-600/TwentyThreeTypeFit.lean'
+      - 'research/erdos-600/TwentyThreeFiniteFit.lean'
       - 'research/erdos-600/TwentyThreeFiniteSound.lean'
       - '.github/workflows/erdos80-twentythree-roster.yml'
 permissions:
   contents: read
+concurrency:
+  group: n23-actual-roster-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   roster-core:
     runs-on: ubuntu-latest
@@ -84,10 +89,10 @@ jobs:
           set -euo pipefail
           cd research/erdos-600
           export LEAN_PATH=.
-          for part in Packing Clone Count Tensor Gap Ladder Grid Above ResidueFour OddPage Seventeen TwentyThree TwentyThreeCycle TwentyThreeMasks TwentyThreeOutside TwentyThreeRelabel TwentyThreeProfile TwentyThreeRoster TwentyThreeRosterLedger TwentyThreeRosterAllowed TwentyThreeRosterOverlap TwentyThreeFinite TwentyThreeFiniteSound TwentyThreeMaskTransport TwentyThreeMaskLedger TwentyThreeMaskCoreAdj TwentyThreeMarker TwentyThreeOrdered TwentyThreeLayout; do
+          for part in Packing Clone Count Tensor Gap Ladder Grid Above ResidueFour OddPage Seventeen TwentyThree TwentyThreeCycle TwentyThreeMasks TwentyThreeOutside TwentyThreeRelabel TwentyThreeProfile TwentyThreeRoster TwentyThreeRosterLedger TwentyThreeRosterAllowed TwentyThreeRosterOverlap TwentyThreeFinite TwentyThreeFiniteSound TwentyThreeMaskTransport TwentyThreeMaskLedger TwentyThreeMaskCoreAdj TwentyThreeMarker TwentyThreeOrdered TwentyThreeLayout TwentyThreeFiniteFit TwentyThreeTypeFit; do
             lean -DwarningAsError=true -o "$part.olean" "$part.lean" | tee -a audit.log
           done
-          ! grep -En '\b(sorry|sorryAx|admit|native_decide|axiom)\b' TwentyThreeRoster.lean TwentyThreeRosterLedger.lean TwentyThreeRosterAllowed.lean TwentyThreeRosterOverlap.lean TwentyThreeMaskTransport.lean TwentyThreeMaskLedger.lean TwentyThreeMaskCoreAdj.lean TwentyThreeMarker.lean TwentyThreeOrdered.lean TwentyThreeLayout.lean
+          ! grep -En '\b(sorry|sorryAx|admit|native_decide|axiom)\b' TwentyThreeRoster.lean TwentyThreeRosterLedger.lean TwentyThreeRosterAllowed.lean TwentyThreeRosterOverlap.lean TwentyThreeMaskTransport.lean TwentyThreeMaskLedger.lean TwentyThreeMaskCoreAdj.lean TwentyThreeMarker.lean TwentyThreeOrdered.lean TwentyThreeLayout.lean TwentyThreeTypeFit.lean TwentyThreeFiniteFit.lean
           python3 - <<'PY'
           import re
           s=open('audit.log').read()
@@ -111,20 +116,24 @@ jobs:
           assert len(rows5)==13,rows5
           for n,a in rows5:
               assert set(filter(None,map(str.strip,a.split(',')))) <= {'propext','Classical.choice','Quot.sound'},(n,a)
-          print("76 standard-only actual roster/mask/marker/order/layout audits")
+          rows6=re.findall(r"'Erdos600\.TwentyThreeTypeFit\.([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s)
+          assert len(rows6)==6,rows6
+          for n,a in rows6:
+              assert set(filter(None,map(str.strip,a.split(',')))) <= {'propext','Classical.choice','Quot.sound'},(n,a)
+          print("82 standard-only actual roster/mask/marker/order/layout/type-fit audits")
           PY
           cat > ReplayRoster.lean <<'LEAN'
           import Lean
-          import TwentyThreeLayout
+          import TwentyThreeTypeFit
           open Lean
           def main : IO Unit := do
             initSearchPath (← findSysroot)
             let base ← importModules #[{module := `Std},{module := `Init.Data.List.Sort.Lemmas}] {}
-            let full ← importModules #[{module := `TwentyThreeLayout}] {}
+            let full ← importModules #[{module := `TwentyThreeTypeFit}] {}
             let mut decls := ({} : Std.HashMap Name ConstantInfo)
             for (n,ci) in full.constants do
               if let some idx := full.getModuleIdxFor? n then
-                unless [`Packing,`Clone,`Count,`Tensor,`Gap,`Ladder,`Grid,`Above,`ResidueFour,`OddPage,`Seventeen,`TwentyThree,`TwentyThreeCycle,`TwentyThreeMasks,`TwentyThreeOutside,`TwentyThreeRelabel,`TwentyThreeProfile,`TwentyThreeRoster,`TwentyThreeRosterLedger,`TwentyThreeRosterAllowed,`TwentyThreeRosterOverlap,`TwentyThreeFinite,`TwentyThreeFiniteSound,`TwentyThreeMaskTransport,`TwentyThreeMaskLedger,`TwentyThreeMaskCoreAdj,`TwentyThreeMarker,`TwentyThreeOrdered,`TwentyThreeLayout].contains full.header.moduleNames[idx.toNat]! do continue
+                unless [`Packing,`Clone,`Count,`Tensor,`Gap,`Ladder,`Grid,`Above,`ResidueFour,`OddPage,`Seventeen,`TwentyThree,`TwentyThreeCycle,`TwentyThreeMasks,`TwentyThreeOutside,`TwentyThreeRelabel,`TwentyThreeProfile,`TwentyThreeRoster,`TwentyThreeRosterLedger,`TwentyThreeRosterAllowed,`TwentyThreeRosterOverlap,`TwentyThreeFinite,`TwentyThreeFiniteSound,`TwentyThreeMaskTransport,`TwentyThreeMaskLedger,`TwentyThreeMaskCoreAdj,`TwentyThreeMarker,`TwentyThreeOrdered,`TwentyThreeLayout,`TwentyThreeFiniteFit,`TwentyThreeTypeFit].contains full.header.moduleNames[idx.toNat]! do continue
                 if ci.isUnsafe || ci.isPartial then continue
                 if let .axiomInfo _ := ci then throw <| IO.userError s!"unexpected axiom {n}"
                 decls := decls.insert n ci
