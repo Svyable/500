@@ -35,7 +35,7 @@ jobs:
           source=open("PolygonFuel.lean").read()
           log=open("audit.log").read()
           names=re.findall(r"^#print axioms (.+)$",source,re.M)
-          if len(names)!=32 or len(set(names))!=len(names): raise SystemExit("audit cardinality")
+          if len(names)!=39 or len(set(names))!=len(names): raise SystemExit("audit cardinality")
           for n in names:
               h=re.findall(r"'"+re.escape(n)+r"' depends on axioms:\s*\[([^\]]*)\]",log)
               z="'"+n+"' does not depend on any axioms" in log
