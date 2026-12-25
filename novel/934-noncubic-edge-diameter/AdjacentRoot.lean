@@ -732,6 +732,7 @@ theorem adjacent_root_budget
       omega
     have hh := sum_le_sum h
     rw [sum_const,nsmul_eq_mul] at hh
+    change (∑ x∈E,degIn G C x) ≤ E.card*2 at hh
     omega
   have hI : ∑ x∈I,degIn G C x≤z2 := by
     have hh : ∀ x∈I,degIn G C x≤degIn G B x := by
@@ -798,14 +799,15 @@ theorem adjacent_root_budget
       split <;> split <;> omega
     rw [sum_congr rfl he,sum_add_distrib,sum_add_distrib,sum_const,nsmul_eq_mul,mul_one,
       ←sum_filter,←sum_filter,sum_const,sum_const,nsmul_eq_mul,nsmul_eq_mul,mul_one]
-    change _=B.card+b+2*c
+    change B.card+b+c*2=B.card+b+2*c
     omega
   have hdegree : (∑ x∈B,degIn G A x)+z2+3*f=3*B.card := by
     have hh := sum_congr rfl h3
     rw [sum_add_distrib,sum_add_distrib,sum_const,nsmul_eq_mul,degIn_symm G B C] at hh
     have hc := sum_congr rfl h4
     rw [sum_const,nsmul_eq_mul] at hc
-    change _+z2+_=_ at hh
+    change (∑ x∈C,degIn G B x)=C.card*3 at hc
+    change (∑ x∈B,degIn G A x)+z2+(∑ x∈C,degIn G B x)=B.card*3 at hh
     omega
   change 5*a2+6*b+16*c≤12
   omega
@@ -837,7 +839,8 @@ theorem root_two_branches {u v : V} (hc : CubicOnSupport G)
   let S := (G.neighborFinset u).erase v
   have hv : v∈G.neighborFinset u := (G.mem_neighborFinset u v).mpr huv
   have hs : S.card=2 := by
-    rw [S,card_erase_of_mem hv,hc v u huv.symm]
+    dsimp [S]
+    rw [card_erase_of_mem hv,hc v u huv.symm]
   obtain ⟨b,c,hbc,he⟩ := card_eq_two.mp hs
   have hb : b∈S := by rw [he]; simp
   have hc' : c∈S := by rw [he]; simp
@@ -992,7 +995,7 @@ theorem outside_ordinary_card {u v y : V} (hc : CubicOnSupport G)
   have hdiff := hopposite w hw z hzS hn.symm
   let T := (S.erase w).erase z
   have hzm : z∈S.erase w := mem_erase.mpr ⟨hn.symm,hzS⟩
-  have hT : T.card=1 := by rw [T,card_erase_of_mem hzm,card_erase_of_mem hwS,hS]
+  have hT : T.card=1 := by dsimp [T]; rw [card_erase_of_mem hzm,card_erase_of_mem hwS,hS]
   obtain ⟨x,hx⟩ := card_pos.mp (by omega : 0<T.card)
   obtain ⟨hxz,hx'⟩ := mem_erase.mp hx
   obtain ⟨hxw,hxS⟩ := mem_erase.mp hx'
@@ -1013,11 +1016,11 @@ theorem actual_edge_root_bound_51 {u v : V} (hc : CubicOnSupport G)
   have hA := edge_layer_two_card G hc hfar hg huv
   have hBC := edgeLayer_partition_51 G hc hfar hm huv
   rw [edge_layer_one_card G hc hfar hg huv,hA] at hBC
-  apply adjacent_root_budget G _ _ _ hA (by omega)
+  apply adjacent_root_budget G (edgeLayer G u v 2) (edgeLayer G u v 3) (edgeLayer G u v 4) hA (by omega)
   · intro x hx
     have h := edgeInto_partition G hc (by decide : 0<2) hx
     have h1 := edgeInto_two_parent_count G hfar hg huv hx
-    change (edgeInto G u v x 1).card+_+_=3 at h
+    change (edgeInto G u v x 1).card+(edgeInto G u v x 2).card+(edgeInto G u v x 3).card=3 at h
     change (edgeInto G u v x 2).card+(edgeInto G u v x 3).card=2
     omega
   · intro x hx
@@ -1111,7 +1114,10 @@ theorem root_internal_profile_51 {u v x y : V}
   rw [sum_add_distrib,sum_add_distrib,sum_const,nsmul_eq_mul,degIn_symm G B C,
     sum_congr rfl hsingle,sum_congr rfl h4deg,sum_const,sum_const,nsmul_eq_mul,nsmul_eq_mul,
     mul_one,h_B,h_C] at h3sum
-  exact ⟨ht,hsingle,h_B,h_C,by omega⟩
+  change 14+(∑ w∈B,degIn G B w)+6*3=14*3 at h3sum
+  refine ⟨ht,hsingle,h_B,h_C,?_⟩
+  change (∑ w∈B,degIn G B w)=10
+  omega
 
 /-- Any path of length at most three is geodesic in girth at least six. -/
 theorem short_path_geodesic_g6 (hg : GirthSix G) {x y : V}
