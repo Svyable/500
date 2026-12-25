@@ -67,7 +67,7 @@ private theorem seven_of_segment {x N d p a : ℝ} {U : Finset ℝ}
         have hr' : a+((k:ℝ)+(i:ℝ))*d < x+3*N := by
           have := mul_le_mul_of_nonneg_right h6 W.positive.le
           nlinarith
-        have hcast : ((k+(i:ℤ):ℤ):ℝ) = (k:ℝ)+(i:ℝ) := by push_cast
+        have hcast : ((k+(i:ℤ):ℤ):ℝ) = (k:ℝ)+(i:ℝ) := by push_cast; rfl
         have hm := W.shift ha (k+(i:ℤ)) (by rw [hcast]; exact hl')
           (by rw [hcast]; exact hr')
         rw [hcast] at hm
