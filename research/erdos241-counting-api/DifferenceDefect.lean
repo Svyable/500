@@ -1,5 +1,6 @@
 import DifferencePhase
 import Mathlib.Tactic
+set_option maxHeartbeats 1000000
 
 open Finset
 open B3DifferencePhase
@@ -15,7 +16,7 @@ theorem owner {A : Finset ℤ} (hB : IsB2 A)
     (hxy:y<x) (huv:v<u) (he:x-y=u-v) : x=u ∧ y=v := by
   have h1 : (x,y)∈positivePairs A := by simp [positivePairs,hx,hy,hxy]
   have h2 : (u,v)∈positivePairs A := by simp [positivePairs,hu,hv,huv]
-  exact Prod.mk.inj_iff.mp (hB h1 h2 he)
+  exact Prod.mk.inj (hB h1 h2 he)
 
 theorem isB2_of_isB3 {A : Finset ℤ} (h : GreenB3.IsB3 A) : IsB2 A :=
   positivePairs_inj h
@@ -101,6 +102,8 @@ theorem ledger_card (A:Finset ℤ) :
     intro q _
     exact card_image_of_injective _ (fun x y h => (Prod.mk.inj h).2)
   · intro q _ r _ hne
+    change Disjoint ((localBad A q.2 q.1).image fun p=>(q,p))
+      ((localBad A r.2 r.1).image fun p=>(r,p))
     rw [Finset.disjoint_left]
     intro t ht hu
     rw [mem_image] at ht hu
@@ -262,13 +265,12 @@ theorem rotate_mem {A:Finset ℤ} (t:PairTriple) :
 theorem flip_mem {A:Finset ℤ} (t:PairTriple) :
     flip t∈collisions A ↔ t∈collisions A := by
   rcases t with ⟨⟨⟨x,y⟩,⟨u,v⟩⟩,⟨b,a⟩⟩
-  simp only [flip,collisions,mem_filter,mem_product,ne_eq,
-    GreenB3.multiset_triple_eq_iff_perm]
+  simp only [flip,collisions,mem_filter,mem_product]
   constructor
   · rintro ⟨⟨⟨⟨hy,hx⟩,⟨hv,hu⟩⟩,⟨ha,hb⟩⟩,hs,hn⟩
-    exact ⟨⟨⟨⟨hx,hy⟩,⟨hu,hv⟩⟩,⟨hb,ha⟩⟩,by omega,by omega⟩
+    exact ⟨⟨⟨⟨hx,hy⟩,⟨hu,hv⟩⟩,⟨hb,ha⟩⟩,hs.symm,Ne.symm hn⟩
   · rintro ⟨⟨⟨⟨hx,hy⟩,⟨hu,hv⟩⟩,⟨hb,ha⟩⟩,hs,hn⟩
-    exact ⟨⟨⟨⟨hy,hx⟩,⟨hv,hu⟩⟩,⟨ha,hb⟩⟩,by omega,by omega⟩
+    exact ⟨⟨⟨⟨hy,hx⟩,⟨hv,hu⟩⟩,⟨ha,hb⟩⟩,hs.symm,Ne.symm hn⟩
 
 theorem collision_ne {A:Finset ℤ} (hB:IsB2 A) {t:PairTriple}
     (ht:t∈collisions A) :
@@ -276,6 +278,7 @@ theorem collision_ne {A:Finset ℤ} (hB:IsB2 A) {t:PairTriple}
   rcases t with ⟨⟨⟨x,y⟩,⟨u,v⟩⟩,⟨b,a⟩⟩
   simp only [collisions,mem_filter,mem_product] at ht
   obtain ⟨⟨⟨⟨hx,hy⟩,⟨hu,hv⟩⟩,⟨hb,ha⟩⟩,hs,hn⟩ := ht
+  change x≠y ∧ u≠v ∧ b≠a
   refine ⟨?_,?_,?_⟩
   · intro he
     have h := pair_perm hB hu hb hv ha (by omega)
@@ -321,8 +324,10 @@ theorem orbit_image {A:Finset ℤ} (hB:IsB2 A) :
         r∈normal A := mem_filter.mpr ⟨hr,h1,h2,h3⟩
     by_cases hx : y<x
     · by_cases hu : v<u
-      · exact ⟨⟨(( (x,y),(u,v)),(b,a)),(0,false)⟩,
-          by simp [memN _ ht hx hu (by omega)],by simp [orbitMap,turn]⟩
+      · have hN : (((x,y),(u,v)),(b,a))∈normal A :=
+          memN _ ht hx hu (by change b<a; omega)
+        exact ⟨⟨(((x,y),(u,v)),(b,a)),(0,false)⟩,
+          by simp [hN],by simp [orbitMap,turn]⟩
       · by_cases hb : a<b
         · have hr := (rotate_mem (A:=A) (((x,y),(u,v)),(b,a))).mpr ht
           have hr' := (rotate_mem (A:=A) (rotate (((x,y),(u,v)),(b,a)))).mpr hr
@@ -379,10 +384,11 @@ theorem defect_zero_iff {A:Finset ℤ} (hB:IsB2 A) :
   · intro hz a ha b hb c hc d hd e he f hf hsum
     by_contra h
     have hc' : (((a,d),(b,e)),(c,f))∈collisions A := by
-      simp [collisions,ha,hb,hc,hd,he,hf,hsum,h]
+      simp [collisions,ha,hb,hc,hd,he,hf,hsum]
+      simpa only [Multiset.insert_eq_cons] using h
     have hcard := collision_count hB
     rw [hz,mul_zero] at hcard
-    simpa [card_eq_zero.mp hcard] using hc'
+    simp [card_eq_zero.mp hcard] at hc'
   · intro h
     unfold defect splitCount
     rw [positiveDiff_ordered_triples h]
@@ -579,6 +585,77 @@ theorem diameter_balanced_cliques {A:Finset ℤ} {D:ℤ}
 #print axioms diameter_genuine
 #print axioms observable_extras
 #print axioms diameter_balanced_cliques
+
+
+/-- Unordered support-only candidate graph edges, as actual two-element
+    subsets. No reconstruction is used in computing this finset. -/
+def graphEdges (P C:Finset ℤ) : Finset (Finset ℤ) :=
+  (C.powersetCard 2).filter fun S =>
+    ((S×ˢS).filter fun q=>q.1<q.2 ∧ q.2-q.1∈P).Nonempty
+
+theorem clique_edges_subset {P C X:Finset ℤ} (hX:X⊆C)
+    (hclique:∀ x∈X,∀ y∈X,x<y → y-x∈P) :
+    X.powersetCard 2⊆graphEdges P C := by
+  intro S hS
+  obtain ⟨hSX,h2⟩ := mem_powersetCard.mp hS
+  refine mem_filter.mpr ⟨mem_powersetCard.mpr ⟨hSX.trans hX,h2⟩,?_⟩
+  obtain ⟨x,y,hne,rfl⟩ := card_eq_two.mp h2
+  have hx : x∈X := hSX (by simp)
+  have hy : y∈X := hSX (by simp)
+  by_cases h : x<y
+  · exact ⟨(x,y),mem_filter.mpr ⟨mem_product.mpr ⟨by simp,by simp⟩,
+        h,hclique x hx y hy h⟩⟩
+  · have h' : y<x := by omega
+    exact ⟨(y,x),mem_filter.mpr ⟨mem_product.mpr ⟨by simp,by simp⟩,
+        h',hclique y hy x hx h'⟩⟩
+
+theorem diameter_edge_lower {A:Finset ℤ} {D:ℤ}
+    (hN:Normalized D A) (hB:IsB2 A) (hD:0<D) :
+    2*(A.card-2).choose 2≤
+      (graphEdges (positiveDiff A) (candidate D (positiveDiff A))).card := by
+  let X:=interior D A
+  let Y:=reflect D X
+  have h := diameter_balanced_cliques hN hB hD
+  change X⊆candidate D (positiveDiff A) ∧ Y⊆candidate D (positiveDiff A) ∧
+    Disjoint X Y ∧ X.card=A.card-2 ∧ Y.card=A.card-2 ∧
+    (∀ x∈X,∀ y∈X,x<y → y-x∈positiveDiff A) ∧
+    (∀ x∈Y,∀ y∈Y,x<y → y-x∈positiveDiff A) at h
+  obtain ⟨hx,hy,hd,hcx,hcy,hclx,hcly⟩ := h
+  have hdx : Disjoint (X.powersetCard 2) (Y.powersetCard 2) := by
+    rw [Finset.disjoint_left]
+    intro S hS hT
+    obtain ⟨hS,h2⟩ := mem_powersetCard.mp hS
+    obtain ⟨hT,_⟩ := mem_powersetCard.mp hT
+    obtain ⟨x,hx⟩ := card_pos.mp (by omega : 0<S.card)
+    exact Finset.disjoint_left.mp hd (hS hx) (hT hx)
+  calc
+    _ = (X.powersetCard 2∪Y.powersetCard 2).card := by
+      rw [card_union_of_disjoint hdx,card_powersetCard,card_powersetCard,hcx,hcy]
+      omega
+    _ ≤ _ := card_le_card (union_subset (clique_edges_subset hx hclx)
+      (clique_edges_subset hy hcly))
+
+def badSupport : Finset ℤ := {1,3,5,6,7,8}
+
+/-- A proposed support passes raw size and defect checks, but not the
+    balanced two-clique lower edge test. -/
+theorem bad_support_control :
+    badSupport.card=6 ∧ splitCount badSupport=9 ∧
+    (candidate 8 badSupport).card=4 ∧
+    (graphEdges badSupport (candidate 8 badSupport)).card=1 := by decide +kernel
+
+theorem bad_support_no_realization {A:Finset ℤ}
+    (hN:Normalized 8 A) (hB:IsB2 A) (hn:A.card=4) :
+    positiveDiff A≠badSupport := by
+  intro hP
+  have h := diameter_edge_lower hN hB (by norm_num)
+  rw [hn,hP,bad_support_control.2.2.2] at h
+  norm_num at h
+
+#print axioms clique_edges_subset
+#print axioms diameter_edge_lower
+#print axioms bad_support_control
+#print axioms bad_support_no_realization
 
 end B3DifferenceDefect
 
