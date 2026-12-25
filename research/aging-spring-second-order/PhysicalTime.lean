@@ -17,10 +17,9 @@ theorem physicalQ_eq_normalized {p z u : ℝ} (hp : 0<p) (hz : 0<z) :
     physicalQ p (1/z) u = normalizedStiffness p z u := by
   simp only [physicalQ,div_ne_zero one_ne_zero hz.ne',ite_false,normalizedStiffness,physicalExponent]
   congr 1
-  have he : 1+2*(1/z)*u/p=1+2*u/(p*z) := by field_simp; ring
+  have he : 1+2*(1/z)*u/p=1+2*u/(p*z) := by field_simp
   rw [he]
   field_simp
-  ring
 
 noncomputable def physicalTerminal (p h t ℓ : ℝ) (s : ℝ) : ℝ :=
   terminalSolution (physicalQ p h) ((s-t)/ℓ)
@@ -70,7 +69,9 @@ theorem physicalTerminal_solves {ε p t ℓ : ℝ}
   constructor
   · have hd := (hod.1 u).1
     have hc := hd.scomp_of_eq s hinner rfl
-    simpa only [physicalTerminal,physicalTerminalVelocity,Function.comp_def,smul_eq_mul,mul_comm,one_div,mul_inv_eq_div] using hc
+    change HasDerivAt (fun s => terminalSolution (physicalQ p h) ((s-t)/ℓ))
+      (terminalVelocity (physicalQ p h) u/ℓ) s
+    simpa only [Function.comp_def,smul_eq_mul,div_eq_mul_inv,mul_comm] using hc
   · have hd := (hod.1 u).2
     have hc := (hd.scomp_of_eq s hinner rfl).div_const ℓ
     convert hc using 1
@@ -79,7 +80,6 @@ theorem physicalTerminal_solves {ε p t ℓ : ℝ}
         ((1/ℓ)*(-physicalQ p h u*terminalSolution (physicalQ p h) u))/ℓ
       rw [←hQ]
       field_simp
-      ring
 
 /-- Terminal limits in physical time follow from the affine positive
 scale, not a separate assumed boundary condition. -/
@@ -94,7 +94,8 @@ theorem physicalTerminal_limits {p h t ℓ : ℝ} (hp : 0<p) (hh0 : 0 ≤ h) (hh
       exact (le_div_iff₀ hℓ).mpr (by linarith)
   obtain ⟨_,hpos,hvel⟩ := physical_terminal_solution hp hh0 hh1
   exact ⟨hpos.comp hinner,by
-    simpa [physicalTerminalVelocity,Function.comp_def] using (hvel.comp hinner).div_const ℓ⟩
+    change Tendsto (fun s => terminalVelocity (physicalQ p h) ((s-t)/ℓ)/ℓ) atTop (𝓝 0)
+    simpa only [Function.comp_def,zero_div] using (hvel.comp hinner).div_const ℓ⟩
 
 #print axioms physicalQ_eq_normalized
 #print axioms physicalTerminal_solves
@@ -146,7 +147,6 @@ theorem physical_time_last_zero_expansion {p : ℝ} (hp : 0<p) :
       dsimp only [T,h]
       rw [he]
       field_simp
-      ring
     rw [hratio]
     exact mul_pos ht hbase
   have huT : (T-t)/ℓ=u := by dsimp [T]; field_simp; ring
