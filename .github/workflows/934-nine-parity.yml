@@ -50,6 +50,7 @@ jobs:
           expected={"CycleNineOuterParity":{"edge_stat_reversal9"}|{"Cycle9Frame."+n for n in ["outer9_edge_price","outer9_even_charge","outer9_global_even_charge","outer9_raw_degree_cap","outer9_path_degree_cap","even_charge_controls"]},"CycleNineSpokeBudget":{"Cycle9Frame."+n for n in ["active_degree_partition9","weighted_spoke_sum9","raw_label_total9","raw_budget9","direct_spoke_path_pair_cap9","spoke_path_budget9","outer9_degree_total","outer9_parity_spoke_budget","seven_spokes_of_48"]}}
           for m,names in expected.items():
               rows=re.findall(r"'Erdos934Subcubic\.([\w.]+)' depends on axioms: \[([^\]]*)\]",Path(m+"-audit.log").read_text())
+              rows += [(n,"") for n in re.findall(r"\x27Erdos934Subcubic\.([\w.]+)\x27 does not depend on any axioms",Path(m+"-audit.log").read_text())]
               if len(rows)!=len(names) or {n for n,_ in rows}!=names: raise ValueError((m,rows))
               for n,a in rows:
                   if not {x.strip() for x in a.split(",") if x.strip()}<={"propext","Classical.choice","Quot.sound"}: raise ValueError((n,a))

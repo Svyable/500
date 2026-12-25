@@ -14,7 +14,7 @@ variable {G : SimpleGraph V} [DecidableRel G.Adj]
 namespace Cycle9Frame
 variable (T : Cycle9Frame G)
 
-theorem active_partition9 (hc : CubicOnSupport G) (hg : GirthSix G) :
+theorem active_partition9 (_hc : CubicOnSupport G) (_hg : GirthSix G) :
     T.C9s∪T.X9s∪T.O9s=active G := by
   change T.CX9∪T.O9s=_
   ext x

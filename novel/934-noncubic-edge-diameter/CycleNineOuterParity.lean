@@ -120,14 +120,16 @@ theorem outer9_global_even_charge (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 
     intro u hu
     have h := sum_le_sum (fun v hv=>T.outer9_edge_price hf hu
       (mem_inter.mp hv).2 ((G.mem_neighborFinset _ _).mp (mem_inter.mp hv).1))
-    simpa [d,B,Nat.mul_comm] using h
+    simpa [d,B,degIn,b,Nat.mul_comm] using h
   have hs := sum_le_sum hloc
   have he : ∀ u : V,(∑ v∈G.neighborFinset u∩B,(b u+b v))=
       d u*b u+∑ v∈G.neighborFinset u∩B,b v := by
     intro u
     rw [sum_add_distrib,sum_const,nsmul_eq_mul]
+    rfl
   simp_rw [he] at hs
   rw [←mul_sum,sum_add_distrib,weighted_incidence9 (G:=G) B B b] at hs
+  change 5*(∑ u∈B,d u)≤(∑ u∈B,d u*b u)+(∑ u∈B,d u*b u) at hs
   have hdecomp : ∀ u : V,d u*b u=d u*l u+d u*M u+d u*p u := by
     intro u
     change d u*(l u+M u+p u)=_
