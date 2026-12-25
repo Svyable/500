@@ -52,7 +52,7 @@ jobs:
           lake env leanchecker -v CenteredRankZoneReplay
           python3 - <<'PY'
           import pathlib,re
-          expected = {'Tyler650.WindowSymmetry.'+n for n in ['row_coeff_exact','centered_zone','centered_rank_zone_bound','actual_deficient_rank_profile','packed_asymmetric_pair','seven_centered_saturated_labels','actual_seven_centered_saturated_labels']}
+          expected = {'Tyler650.WindowSymmetry.'+n for n in ['row_coeff_exact','centered_zone','centered_rank_zone_bound','actual_deficient_rank_profile','packed_asymmetric_pair','seven_centered_saturated_labels','actual_seven_centered_saturated_labels','sharp_seven_centered_control']}
           allowed = {'propext','Classical.choice','Quot.sound'}
           rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path("cap-audit.log").read_text())
           assert len(rows) == len(expected) and {x for x,_ in rows} == expected, rows
