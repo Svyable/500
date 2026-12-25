@@ -2,7 +2,7 @@ name: Tyler open 3N middle rectangle
 on:
   push:
     branches: [research/650-tyler-rectangle]
-    paths: ['novel/erdos650-tyler-rectangle/**', '.github/workflows/erdos650-tyler-rectangle.yml']
+    paths: ['novel/erdos650-tyler-rectangle/Tyler.lean', 'novel/erdos650-tyler-rectangle/WindowAdapter.lean', 'novel/erdos650-tyler-rectangle/FiniteTable.lean', 'novel/erdos650-tyler-rectangle/WindowClosed.lean', '.github/workflows/erdos650-tyler-rectangle.yml']
   workflow_dispatch:
 concurrency:
   group: tyler650-rectangle-${{ github.ref }}
