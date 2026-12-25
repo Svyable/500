@@ -16,7 +16,13 @@ A state space need not be finite. If an integer rank increases strictly whenever
 
 For an inflationary operator on finite fact sets, the exact guaranteed budget is the carrier cardinality minus the number of facts already present (`finset_budget_stabilizes`). `finset_polygon_fuel` substitutes the corresponding clipped polygon fuel in the actual iteration. This counts missing facts rather than the number of possible subsets and does not require order monotonicity of the transition. A least closure claim would additionally require monotonicity or an appropriate soundness/fairness contract; this package only asserts stabilization.
 
+## Cyclic fuel and minimal support
+
+For a witnessed periodic orbit, one equality at indices μ and μ+p gives exact reduction of every later index N to μ+((N−μ) mod p). A Boolean two-cycle certifies the need to retain phase rather than only clipping a magnitude. The finite graph consumer decides arbitrary multi-source reachability at the remaining vertex budget, including cycles and disconnected vertices.
+
+The deterministic pruning step tests actual endpoint preservation after each proposed fact deletion. A monotone derivability predicate remains true and, after at most the initial fact count, no strict subset of the resulting set derives it. The explicit three-root control produces a two-root minimal support even though a different one-root support suffices. Minimal is not minimum, and failure of derivability is not proof of falsity. See the [playbook](https://github.com/Svyable/500/pull/469).
+
 ## Verification
-Standalone Lean 4.36.0, pinned Mathlib. `PolygonFuel.lean` has 32 named audit targets and no admissions. Source pin `cedfa2154bdc090b2f3d4b2a2db768159b9c0282` passed [dedicated CI](https://github.com/Svyable/500/actions/runs/51710907330/job/159854594076): 18,252 build jobs, warning-fatal direct elaboration, leanchecker, and all 32 standard-only axiom audits. Both Python modes passed 24,375 independently enumerated controls. No changes to existing problem endpoints or upstream APIs.
+Standalone Lean 4.36.0, pinned Mathlib. `PolygonFuel.lean` has Certified source pin `df63f7e1aa3c3aad3f00aa8f0bc3262b8a95be28` passed [dedicated CI](https://github.com/Svyable/500/actions/runs/51715503380/job/159869458036): warning-fatal direct elaboration, leanchecker, all 51 standard-only axiom audits, 24,375 finite-map controls, 244,664 periodic controls, and 80 minimal-root controls in both Python modes. The new decimal orbit extension (63 named audits) is a candidate until the new exact-head replay passes. No changes to existing problem endpoints or upstream APIs.
 
 References: Hugo Steinhaus, *Mathematical Snapshots*, third American edition (1969), chapter 1; Leo Moser's polygon extension. This package credits the notation and isolates the elementary saturation and fixed-point mechanism rather than claiming discovery of the notation or a new mathematical priority.
