@@ -97,7 +97,7 @@ def chains : List (List ℕ) := [
 ]
 
 
-def chainIndex (c : List ℕ) (i : ℕ) : ℕ := (c[i]?).getD 20
+def chainIndex (ch : List ℕ) (i : ℕ) : ℕ := (ch[i]?).getD 20
 def chainValid (c : List ℕ) : Prop :=
   (∀ i : Fin 7, chainIndex c i.val < 20) ∧
   ∀ i : Fin 6, chainIndex c i.val < chainIndex c (i.val+1) ∧
@@ -115,22 +115,22 @@ theorem maskOK_sound (H : Finset ℕ) (f : ℕ→ℕ)
     (mono : ∀ p q : ℕ, p < q → q < 20 → p∉H → q∉H →
       comparable p q → f p < f q) : maskOK H=true := by
   apply List.all_eq_true.mpr
-  intro c hc
-  have hv := of_decide_eq_true (List.all_eq_true.mp chains_valid c hc)
+  intro ch hc
+  have hv := of_decide_eq_true (List.all_eq_true.mp chains_valid ch hc)
   apply List.any_eq_true.mpr
   by_contra hn
-  have noHole (i : ℕ) (hi : i < 7) : chainIndex c i∉H := by
+  have noHole (i : ℕ) (hi : i < 7) : chainIndex ch i∉H := by
     intro h
-    have hIdx : c[i]?=some (chainIndex c i) := by
-      cases he : c[i]? with
+    have hIdx : ch[i]?=some (chainIndex ch i) := by
+      cases he : ch[i]? with
       | none =>
         have hh := hv.1 ⟨i,hi⟩
         simp [chainIndex,he] at hh
       | some v => simp [chainIndex,he]
-    have hMem : chainIndex c i∈c := List.mem_of_getElem? hIdx
+    have hMem : chainIndex ch i∈ch := List.mem_of_getElem? hIdx
     exact hn ⟨_,hMem,decide_eq_true h⟩
   have hstep (i : ℕ) (hi : i < 6) :
-      f (chainIndex c i) < f (chainIndex c (i+1)) := by
+      f (chainIndex ch i) < f (chainIndex ch (i+1)) := by
     have hv' := hv.2 ⟨i,hi⟩
     exact mono _ _ hv'.1 (hv.1 ⟨i+1,by omega⟩)
       (noHole i (by omega)) (noHole (i+1) (by omega)) hv'.2
@@ -140,7 +140,7 @@ theorem maskOK_sound (H : Finset ℕ) (f : ℕ→ℕ)
   have h3 := hstep 3 (by decide)
   have h4 := hstep 4 (by decide)
   have h5 := hstep 5 (by decide)
-  have h6 := rangeF (chainIndex c 6) (hv.1 ⟨6,by decide⟩) (noHole 6 (by decide))
+  have h6 := rangeF (chainIndex ch 6) (hv.1 ⟨6,by decide⟩) (noHole 6 (by decide))
   omega
 
 def getLow (xs : List ℕ) (p : ℕ) : ℕ := (xs[p]?).getD 0
@@ -195,7 +195,7 @@ theorem lows_sound (H : Finset ℕ) (f : ℕ→ℕ)
       subst p
       have hlen : (lows H n).length ≤ n := by rw [lows_length]
       simp only [lows,if_neg hH,getLow,List.getElem?_append_right hlen,lows_length,Nat.sub_self,
-        List.getElem?_singleton,if_pos rfl,Option.getD_some]
+        List.getElem?_singleton]
       exact lowStep_le H n (lows H n) f (fun q hq hqH => ih (by omega) q hq hqH)
         (fun q hq hqH hcomp => mono q n hq (by omega) hqH hH hcomp)
 
@@ -311,7 +311,8 @@ theorem safe_prefix (f : ℕ→ℕ) (x : ℕ→ℝ)
   let xs := (List.range 20).map f
   have hlist : List.range 20=List.range (p+1)++List.range' (p+1) (20-(p+1)) := by
     have h := (List.range'_append_1 (s:=0) (m:=p+1) (n:=20-(p+1))).symm
-    simpa [←List.range_eq_range',show p+1+(20-(p+1))=20 by omega] using h
+    rw [show p+1+(20-(p+1))=20 by omega] at h
+    simpa [←List.range_eq_range'] using h
   have heq : xs=(List.range (p+1)).map f++(List.range' (p+1) (20-(p+1))).map f := by
     rw [←List.map_append,←hlist]
   have hmFull : matchPrefix c xs=true := by
