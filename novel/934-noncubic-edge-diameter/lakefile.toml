@@ -138,3 +138,9 @@ name = "CycleNineBlankLedger"
 
 [[lean_lib]]
 name = "CycleNineOuterCharge"
+
+[[lean_lib]]
+name = "CycleNineOuterParity"
+
+[[lean_lib]]
+name = "CycleNineSpokeBudget"

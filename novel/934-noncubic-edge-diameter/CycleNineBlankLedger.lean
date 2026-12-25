@@ -52,8 +52,10 @@ theorem blank9_edge_charge (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4) :
       d z*D z+∑ y∈G.neighborFinset z∩T.Z9s,D y := by
     intro z
     rw [sum_add_distrib,sum_const,nsmul_eq_mul]
+    rfl
   simp_rw [hsplit] at hcharge
   rw [←mul_sum,sum_add_distrib,weighted_incidence9 (G:=G) T.Z9s T.Z9s D] at hcharge
+  change 5*(∑ z∈T.Z9s,d z)≤(∑ z∈T.Z9s,d z*D z)+(∑ z∈T.Z9s,d z*D z) at hcharge
   have hcap : ∀ z∈T.Z9s,d z*D z≤2*D z := by
     intro z hz
     by_cases h : D z=0
