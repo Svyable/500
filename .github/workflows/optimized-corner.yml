@@ -1,0 +1,46 @@
+name: Exact terminal glide reduction
+on:
+  push:
+    branches: [research/coin-corner-optimized]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  corner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: |
+          set -euo pipefail
+          lake exe cache get Mathlib.Tactic Mathlib.Data.Fin.Rev $(awk '/^public import Mathlib/ {print $3}' Development.lean)
+          lake env bash -c '
+            set -euo pipefail
+            export LEAN_PATH="$LEAN_PATH:$PWD"
+            for m in Development Defect Slice Ledger Count Energy Loss Balance Power Insert Growth Corner Replace Cubic Bracket Eleven Half Scale Signed Collective Order OptimizedCorner TightUpper Glide; do
+              lean -j2 -DwarningAsError=true -o "$m.olean" "$m.lean" | tee "$m.log"
+            done
+            for m in Development Defect Slice Ledger Count Energy Loss Balance Power Insert Growth Corner Replace Cubic Bracket Eleven Half Scale Signed Collective Order OptimizedCorner TightUpper Glide; do leanchecker "$m"; done
+            for th in Slice.tight_signed_sum Slice.tight_line_card Slice.tight_bad_budget Slice.tight_half_loss Slice.tight_collective Slice.tight_cubic_short tight_cubic_uniform tight_cubic_bracket; do
+              grep -F "Piles.$th" TightUpper.log | tee "$th.audit"
+              if grep -E "sorryAx|Lean.ofReduceBool|native_decide" "$th.audit"; then exit 1; fi
+              grep -E "depends on axioms: \\[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\\]|does not depend on any axioms" "$th.audit"
+            done
+            for th in shift_cap_iff glide_cap_iff glide_inverse glide_fixed_iff shift_interval terminal_step_iff terminal_no_future terminal_shift uniform_terminal_iff; do
+              grep -F "Piles.$th" Glide.log | tee "$th.audit"
+              if grep -E "sorryAx|Lean.ofReduceBool|native_decide" "$th.audit"; then exit 1; fi
+              grep -E "depends on axioms: \\[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\\]|does not depend on any axioms" "$th.audit"
+            done
+          '
+          python3 check-optimized-corner.py
+          python3 -O check-optimized-corner.py
+          python3 check-tight-upper.py
+          python3 -O check-tight-upper.py
+          python3 check-glide.py
+          python3 -O check-glide.py
