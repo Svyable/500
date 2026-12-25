@@ -339,25 +339,25 @@ theorem normalized_overlap_patterns (v w : ℝ) (hv : 0<v) (hw : 0<w)
     have n2 : v+w≠1 := by linarith
     have n3 : v≠4 := by linarith
     by_cases h4 : w=4
-    · exact ⟨1,4,by simpa using h1,by simpa using h4,by decide +kernel⟩
+    · exact ⟨1,4,by simpa using h1,by simpa using h4,by norm_num [SpacingPattern]⟩
     by_cases h5 : v+w=4
-    · exact ⟨1,3,by simpa using h1,by norm_num; linarith,by decide +kernel⟩
+    · exact ⟨1,3,by simpa using h1,by norm_num; linarith,by norm_num [SpacingPattern]⟩
     simp only [overlapCount,if_pos h1,if_neg n1,if_neg n2,if_neg n3,if_neg h4,if_neg h5] at he
     omega
   · by_cases h4 : v=4
     · have n1 : v+w≠1 := by linarith
       have n2 : v+w≠4 := by linarith
       by_cases hw1 : w=1
-      · exact ⟨4,1,by simpa using h4,by simpa using hw1,by decide +kernel⟩
+      · exact ⟨4,1,by simpa using h4,by simpa using hw1,by norm_num [SpacingPattern]⟩
       by_cases hw4 : w=4
-      · exact ⟨4,4,by simpa using h4,by simpa using hw4,by decide +kernel⟩
+      · exact ⟨4,4,by simpa using h4,by simpa using hw4,by norm_num [SpacingPattern]⟩
       simp only [overlapCount,if_neg h1,if_neg hw1,if_neg n1,if_pos h4,if_neg hw4,if_neg n2] at he
       omega
     · by_cases hw1 : w=1
       · have n1 : w≠4 := by linarith
         have n2 : v+w≠1 := by linarith
         by_cases h5 : v+w=4
-        · exact ⟨3,1,by norm_num; linarith,by simpa using hw1,by decide +kernel⟩
+        · exact ⟨3,1,by norm_num; linarith,by simpa using hw1,by norm_num [SpacingPattern]⟩
         simp only [overlapCount,if_neg h1,if_pos hw1,if_neg n2,if_neg h4,if_neg n1,if_neg h5] at he
         omega
       · by_cases hw4 : w=4
@@ -382,6 +382,7 @@ end Tyler650
 
 namespace Tyler650
 open Finset
+set_option maxHeartbeats 1000000
 
 /-- Exact collision count for the union of a three-mark set and its translate. -/
 theorem shifted_triple_union (c v w : ℝ) (hc : 0<c) (hv : 0<v) (hw : 0<w) :
@@ -429,7 +430,8 @@ theorem shifted_triple_union (c v w : ℝ) (hc : 0<c) (hv : 0<v) (hw : 0<w) :
           simp
   have hu : A∪B = ({0,v,v+w,c,v+c,v+w+c}:Finset ℝ) := by
     ext x
-    simp [A,B] <;> tauto
+    simp only [A,B,mem_union,mem_insert,mem_singleton]
+    tauto
   have H := card_union_add_card_inter A B
   rw [hA,hB,hu,hcount] at H
   exact H
