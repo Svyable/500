@@ -29,7 +29,7 @@ jobs:
         run: |
           set -euxo pipefail
           lake exe cache get
-          lake build AgingSpring VolterraResponse VolterraIntegral VolterraRay VolterraSolution VolterraCertificate UniversalProfile AgingProfile VolterraSensitivity
+          lake build AgingSpring VolterraResponse VolterraIntegral VolterraRay VolterraSolution VolterraCertificate UniversalProfile AgingProfile VolterraSensitivity UniversalRoot
           lake env lean -DwarningAsError=true AgingSpring.lean | tee audit-1.log
           lake env lean -DwarningAsError=true VolterraResponse.lean | tee audit-2.log
           lake env lean -DwarningAsError=true VolterraIntegral.lean | tee audit-3.log
@@ -39,15 +39,16 @@ jobs:
           lake env lean -DwarningAsError=true UniversalProfile.lean | tee audit-7.log
           lake env lean -DwarningAsError=true AgingProfile.lean | tee audit-8.log
           lake env lean -DwarningAsError=true VolterraSensitivity.lean | tee audit-9.log
-          ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' AgingSpring.lean VolterraResponse.lean VolterraIntegral.lean VolterraRay.lean VolterraSolution.lean VolterraCertificate.lean UniversalProfile.lean AgingProfile.lean VolterraSensitivity.lean
+          lake env lean -DwarningAsError=true UniversalRoot.lean | tee audit-10.log
+          ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' AgingSpring.lean VolterraResponse.lean VolterraIntegral.lean VolterraRay.lean VolterraSolution.lean VolterraCertificate.lean UniversalProfile.lean AgingProfile.lean VolterraSensitivity.lean UniversalRoot.lean
           python3 - <<'PY'
           import re
-          s = open('audit-1.log').read() + open('audit-2.log').read() + open('audit-3.log').read() + open('audit-4.log').read() + open('audit-5.log').read() + open('audit-6.log').read() + open('audit-7.log').read() + open('audit-8.log').read() + open('audit-9.log').read()
+          s = open('audit-1.log').read() + open('audit-2.log').read() + open('audit-3.log').read() + open('audit-4.log').read() + open('audit-5.log').read() + open('audit-6.log').read() + open('audit-7.log').read() + open('audit-8.log').read() + open('audit-9.log').read() + open('audit-10.log').read()
           rows = re.findall(r"'(Svyable\.AgingSpring\.[^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", s)
-          assert len(rows) == 78, rows
+          assert len(rows) == 84, rows
           for name, ax in rows:
               assert set(filter(None, map(str.strip, ax.split(',')))) <= {'propext','Classical.choice','Quot.sound'}, (name,ax)
-          print("78 named standard-only audits")
+          print("84 named standard-only audits")
           PY
       - name: Independent Lean kernel replay
         working-directory: research/aging-spring-second-order
@@ -62,6 +63,7 @@ jobs:
           lake env leanchecker --verbose UniversalProfile
           lake env leanchecker --verbose AgingProfile
           lake env leanchecker --verbose VolterraSensitivity
+          lake env leanchecker --verbose UniversalRoot
       - name: Independent finite controls
         working-directory: research/aging-spring-second-order
         run: |
