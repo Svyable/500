@@ -34,7 +34,7 @@ count same-parity incidences.  Every row is an actual per-branch
 degree budget.  This is the exact unique integer ledger. -/
 theorem unique_label_ledger
     (a0 a1 a2 x0 x1 x2 s0 s1 s2 s3 s4 s5 t0 t1 : ℕ)
-    (he : a0+a1+a2≤2)
+    (_he : a0+a1+a2≤2)
     (ht : t0+t1+2*(a0+a1+a2)=4)
     (h0 : a0+x0+s0+t0=4) (h1 : a1+x1+s1+t1=4)
     (h2 : a2+x2+s2+t0=4) (h3 : a0+x0+s3+t1=4)

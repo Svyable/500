@@ -75,7 +75,6 @@ theorem card_Zs (hc : CubicOnSupport G) (hm : G.edgeFinset.card=51) : T.Zs.card=
   have hsub : T.Cs∪T.Xs∪T.Ys⊆active G := union_subset (union_subset T.Cs_active T.Xs_active) T.Ys_active
   rw [Zs,card_sdiff_of_subset hsub,card_union_of_disjoint T.CXY_disjoint,
     card_union_of_disjoint T.CX_disjoint,hactive,hC,hX,hY]
-  decide
 
 theorem outside_no_core {z x : V} (hz : z∈T.Zs) (hx : T.core x) : ¬G.Adj z x := by
   intro h
@@ -100,9 +99,11 @@ theorem child_core_only_parent {i : Fin 6} {a : Fin 2} {x : V}
   · rcases T.X_next h.symm with h|h|h
     · exact (T.YCne i a _ h).elim
     · have hh : (i,a)=(j,0) := T.Yinj h
-      rw [congrArg Prod.fst hh]
+      have he : i=j := congrArg Prod.fst hh
+      exact congrArg T.X he.symm
     · have hh : (i,a)=(j,1) := T.Yinj h
-      rw [congrArg Prod.fst hh]
+      have he : i=j := congrArg Prod.fst hh
+      exact congrArg T.X he.symm
 
 theorem YZ_disjoint : Disjoint T.Ys T.Zs := by
   rw [Finset.disjoint_left]
@@ -177,7 +178,7 @@ theorem outside_neighbor_partition {z : V} (hz : z∈T.Zs) :
     · exact Or.inl ⟨h,T.mem_Ys.mpr hy⟩
     · have hcore : ¬T.core x := fun hh=>T.outside_no_core hz hh h
       exact Or.inr ⟨h,T.mem_Zs.mpr ⟨adj_active G h,hcore,hy⟩⟩
-  · tauto
+  · rintro (⟨h,_⟩|⟨h,_⟩) <;> exact h
 
 theorem outside_degree_budget (hc : CubicOnSupport G) {z : V} (hz : z∈T.Zs) :
     degIn G T.Ys z+degIn G T.Zs z=3 := by
@@ -215,7 +216,7 @@ theorem label_card_eq (hg : GirthSix G) {z : V} (hz : z∈T.Zs) :
     have hzX : ∀ i,z≠T.X i := fun _ h=>(T.mem_Zs.mp hz).2.1 (Or.inr ⟨_,h⟩)
     have hh := Cycle6.outside_single_child (G:=G) hg T.X T.Y T.XY T.YXne T.children_two_distinct hzX
       (mem_filter.mp hp).2.symm (mem_filter.mp hq).2.symm
-    rw [hh]
+    exact Prod.ext rfl hh
   have hQ : P.image (fun p : Fin 6×Fin 2=>T.Y p.1 p.2)=G.neighborFinset z∩T.Ys := by
     ext x
     simp only [mem_image,mem_inter,G.mem_neighborFinset,T.mem_Ys,child]
@@ -322,6 +323,7 @@ theorem outside_label_count_total (hc : CubicOnSupport G) (hfar : ¬HasFarEdges 
   have h3 : ∀ z∈T.Threes,(T.labels z).card=3 := fun z hz=>(mem_filter.mp hz).2
   rw [sum_congr rfl h1,sum_congr rfl h2,sum_congr rfl h3,sum_const,sum_const,sum_const,
     nsmul_eq_mul,nsmul_eq_mul,nsmul_eq_mul,mul_one]
+  change T.Ones.card+T.Twos.card*2+T.Threes.card*3=_
   omega
 
 theorem total_child_slots (hc : CubicOnSupport G) (hg : GirthSix G) :
@@ -402,7 +404,8 @@ theorem one_center_charge (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
   rw [sum_congr rfl h1,sum_const,nsmul_eq_mul] at he
   have hh := sum_le_sum h2
   rw [sum_const,nsmul_eq_mul,mul_one] at hh
-  change T.Ones.card*2=_ at he
+  change T.Ones.card*2=(∑ x∈T.SameTwos,degIn G T.Ones x) at he
+  change (∑ x∈T.SameTwos,degIn G T.Ones x)≤T.SameTwos.card at hh
   omega
 
 /-- All labels on a one-label center or a same-parity two-label
@@ -463,6 +466,67 @@ theorem exceptional_charge (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
   change T.Ones.card+T.SameTwos.card*2≤T.Ms.card at hh
   omega
 
+/-- The matched set has even cardinality by the actual unique
+neighbor involution. This parity is load-bearing in the next
+integer cut: without it, five matched slots and one center are not
+excluded by the aggregate inequalities. -/
+theorem matched_card_even (hg : GirthSix G) : 2∣T.Ms.card := by
+  classical
+  have hex : ∀ y : V,∃ z,y∈T.Ms →
+      z∈T.Ms ∧ G.Adj y z ∧ ∀ x∈T.Ys,G.Adj y x→x=z := by
+    intro y
+    by_cases hy : y∈T.Ms
+    · obtain ⟨hy0,hypos⟩ := mem_filter.mp hy
+      obtain ⟨z,hz⟩ := card_pos.mp hypos
+      obtain ⟨hyz,hz0⟩ := mem_inter.mp hz
+      have he := (G.mem_neighborFinset _ _).mp hyz
+      have hzpos : 0<degIn G T.Ys z := card_pos.mpr ⟨y,mem_inter.mpr
+        ⟨(G.mem_neighborFinset _ _).mpr he.symm,hy0⟩⟩
+      refine ⟨z,fun _=>⟨mem_filter.mpr ⟨hz0,hzpos⟩,he,?_⟩⟩
+      intro x hx h
+      have hxm : x∈G.neighborFinset y∩T.Ys := mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr h,hx⟩
+      obtain ⟨i,a,hy'⟩ := T.mem_Ys.mp hy0
+      have hh : degIn G T.Ys y≤1 := by rw [hy']; exact T.child_degree_le_one hg
+      exact card_le_one.mp hh x hxm z (mem_inter.mpr ⟨hyz,hz0⟩)
+    · exact ⟨y,fun h=>(hy h).elim⟩
+  choose f hf using hex
+  have hinv : ∀ y∈T.Ms,f (f y)=y := by
+    intro y hy
+    have h := hf y hy
+    exact ((hf (f y) h.1).2.2 y (mem_filter.mp hy).1 h.2.1.symm).symm
+  let R := Fintype.equivFin V
+  let A := T.Ms.filter fun y=>R y<R (f y)
+  have hu : A∪A.image f=T.Ms := by
+    ext y
+    constructor
+    · rintro (h|h)
+      · exact (mem_filter.mp h).1
+      · obtain ⟨x,hx,rfl⟩ := mem_image.mp h
+        exact (hf x (mem_filter.mp hx).1).1
+    · intro hy
+      have hn : R y≠R (f y) := fun h=>(hf y hy).2.1.ne (R.injective h)
+      rcases lt_or_gt_of_ne hn with h|h
+      · exact mem_union.mpr (Or.inl (mem_filter.mpr ⟨hy,h⟩))
+      · have hh : f y∈A := mem_filter.mpr ⟨(hf y hy).1,by rw [hinv y hy]; exact h⟩
+        exact mem_union.mpr (Or.inr (mem_image.mpr ⟨f y,hh,hinv y hy⟩))
+  have hd : Disjoint A (A.image f) := by
+    rw [Finset.disjoint_left]
+    intro y hy hy'
+    obtain ⟨x,hx,rfl⟩ := mem_image.mp hy'
+    have h1 := (mem_filter.mp hx).2
+    have h2 := (mem_filter.mp hy).2
+    rw [hinv x (mem_filter.mp hx).1] at h2
+    exact lt_asymm h1 h2
+  have hi : Set.InjOn f (A:Set V) := by
+    intro y hy z hz he
+    have h1 := hinv y (mem_filter.mp hy).1
+    have h2 := hinv z (mem_filter.mp hz).1
+    rw [he] at h1
+    exact h1.symm.trans h2
+  have hh := congrArg Finset.card hu
+  rw [card_union_of_disjoint hd,card_image_iff.mpr hi] at hh
+  exact ⟨A.card,by omega⟩
+
 /-- The actual graph's complement consists exclusively of two- and
 three-label vertices, and the matched-child set has at most four slots. -/
 theorem actual_outer_profile (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
@@ -472,6 +536,7 @@ theorem actual_outer_profile (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
   have hslots := T.total_child_slots hc hg
   have h1 := T.one_center_charge hc hfar hg
   have h2 := T.exceptional_charge hc hfar hg
+  obtain ⟨e,he⟩ := T.matched_card_even hg
   have hz : T.Ones.card=0 := by omega
   exact ⟨by omega,card_eq_zero.mp hz,by omega,by omega⟩
 
@@ -480,5 +545,6 @@ end TubeFrame
 #print axioms TubeFrame.card_Zs
 #print axioms TubeFrame.label_card_eq
 #print axioms TubeFrame.outside_labels_nonempty
+#print axioms TubeFrame.matched_card_even
 #print axioms TubeFrame.actual_outer_profile
 end Erdos934Subcubic
