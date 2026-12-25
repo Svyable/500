@@ -145,7 +145,7 @@ jobs:
           import re
           from pathlib import Path
           s=Path("audit.log").read_text()
-          for ns,names in {"TwentyThreeMasks":["actual_normalized_permutations","six_bit_values","six_bit_pairs","missing_bit","missing_row_pair","actual_legal_mask_matrix","actual_normalized_mask_matrix"],"TwentyThreeRelabel":["inverse_column_table","actual_columns","actual_normalized_lists"],"TwentyThreeOutside":["outside_degree_split","outside_column_miss","simultaneous_outside_misses","outside_overlap_cap","outside_high_degree_miss","high_column_degree_miss"]}.items():
+          for ns,names in {"TwentyThreeMasks":["actual_normalized_permutations","six_bit_values","six_bit_pairs","missing_bit","missing_row_pair","actual_legal_mask_matrix","actual_normalized_mask_matrix"],"TwentyThreeRelabel":["weighted_column_transport","actual_columns","actual_normalized_lists"],"TwentyThreeOutside":["outside_degree_split","outside_column_miss","simultaneous_outside_misses","outside_overlap_cap","outside_high_degree_miss","high_column_degree_miss"]}.items():
               for name in names:
                   match=re.search(r"'Erdos600\."+ns+r"\."+name+r"' depends on axioms: \[([^\]]*)\]",s)
                   no_axioms = ("\'Erdos600."+ns+"."+name+"\' does not depend on any axioms") in s
@@ -169,7 +169,7 @@ jobs:
                 if let .axiomInfo _ := ci then throw <| IO.userError s!"unexpected axiom {n}"
                 decls := decls.insert n ci
             let checked ← base.replay decls
-            for n in [`Erdos600.TwentyThreeRelabel.inverse_column_table,`Erdos600.TwentyThreeRelabel.actual_columns,`Erdos600.TwentyThreeRelabel.actual_normalized_lists,`Erdos600.TwentyThreeMasks.actual_normalized_permutations,`Erdos600.TwentyThreeMasks.six_bit_values,`Erdos600.TwentyThreeMasks.six_bit_pairs,`Erdos600.TwentyThreeMasks.missing_bit,`Erdos600.TwentyThreeMasks.missing_row_pair,`Erdos600.TwentyThreeMasks.actual_legal_mask_matrix,`Erdos600.TwentyThreeMasks.actual_normalized_mask_matrix,`Erdos600.TwentyThreeOutside.outside_degree_split,`Erdos600.TwentyThreeOutside.outside_column_miss,`Erdos600.TwentyThreeOutside.simultaneous_outside_misses,`Erdos600.TwentyThreeOutside.outside_overlap_cap,`Erdos600.TwentyThreeOutside.outside_high_degree_miss,`Erdos600.TwentyThreeOutside.high_column_degree_miss] do
+            for n in [`Erdos600.TwentyThreeRelabel.weighted_column_transport,`Erdos600.TwentyThreeRelabel.actual_columns,`Erdos600.TwentyThreeRelabel.actual_normalized_lists,`Erdos600.TwentyThreeMasks.actual_normalized_permutations,`Erdos600.TwentyThreeMasks.six_bit_values,`Erdos600.TwentyThreeMasks.six_bit_pairs,`Erdos600.TwentyThreeMasks.missing_bit,`Erdos600.TwentyThreeMasks.missing_row_pair,`Erdos600.TwentyThreeMasks.actual_legal_mask_matrix,`Erdos600.TwentyThreeMasks.actual_normalized_mask_matrix,`Erdos600.TwentyThreeOutside.outside_degree_split,`Erdos600.TwentyThreeOutside.outside_column_miss,`Erdos600.TwentyThreeOutside.simultaneous_outside_misses,`Erdos600.TwentyThreeOutside.outside_overlap_cap,`Erdos600.TwentyThreeOutside.outside_high_degree_miss,`Erdos600.TwentyThreeOutside.high_column_degree_miss] do
               unless checked.contains n do throw <| IO.userError s!"missing {n}"
             IO.println "Kernel replay passed"
           LEAN
