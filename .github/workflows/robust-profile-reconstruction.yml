@@ -1,0 +1,55 @@
+name: Robust profile reconstruction
+on:
+  push:
+    branches: ['research/robust-max-profile-reconstruction']
+  pull_request:
+    paths:
+      - 'research/robust-profile-reconstruction/**'
+      - '.github/workflows/robust-profile-reconstruction.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact head and pinned toolchain
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Independent integer controls
+        working-directory: research/robust-profile-reconstruction
+        run: |
+          python3 check.py
+          python3 -O check.py
+      - name: Build and audit exact source
+        working-directory: research/robust-profile-reconstruction
+        run: |
+          set -euxo pipefail
+          lake exe cache get
+          lake build RobustProfile
+          lake env lean -DwarningAsError=true RobustProfile.lean | tee audit.log
+          ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' RobustProfile.lean
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          rows = re.findall(r"'(Svyable\.RobustProfile\.[^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", Path("audit.log").read_text())
+          expected = {"envelope_add_eq", "distinct_witness", "robust_match", "anchor_gap", "countScore_decode", "conditioned_error", "robust_count_identification"}
+          if {name.rsplit(".",1)[1] for name, _ in rows} != expected: raise RuntimeError(rows)
+          for name, ax in rows:
+              if not set(filter(None,map(str.strip,ax.split(",")))) <= {"propext","Classical.choice","Quot.sound"}:
+                  raise RuntimeError((name,ax))
+          print("7 named standard-only declarations audited")
+          PY
+      - name: Independent fresh kernel replay
+        working-directory: research/robust-profile-reconstruction
+        run: |
+          set -euxo pipefail
+          lake env leanchecker --fresh RobustProfile
