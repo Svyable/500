@@ -103,6 +103,7 @@ theorem lowered_rows_iff (g : ι → Finset ℕ) :
     choose f hf hb hB using hlow
     refine ⟨fun p => f p.1 p.2, ?_, ?_⟩
     · rintro ⟨i, x⟩ ⟨j, y⟩ h
+      change f i x = f j y at h
       by_cases hij : i = j
       · subst j
         have hxy : x = y := hf i h
