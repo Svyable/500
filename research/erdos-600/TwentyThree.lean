@@ -1218,6 +1218,304 @@ theorem broad_profile_gate {G : V → V → Prop} {L : List V}
     num ds 12+2*num ds 13=13+3*num ds 8+2*num ds 9+num ds 10
   omega
 
+/-- The bounded-support iteration pays for the entire 13–high seam:
+three possible pages first reduce to degree nine, two to degree eight,
+one to degree seven, which is absent. -/
+theorem high_thirteen_no_high_small_pool {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (nd : L.Nodup) (all : ∀ x, x∈L)
+    (sym : ∀ {x y}, G x y → G y x) (old : ∀ x y, G x y → Book G 4 x y)
+    (range : ∀ z, 8≤deg G L z)
+    (c10 : (part L (fun z=>deg G L z≤10)).length≤3)
+    (c9 : (part L (fun z=>deg G L z≤9)).length≤2)
+    (c8 : (part L (fun z=>deg G L z≤8)).length≤1)
+    {x y : V} (hx : 13≤deg G L x) (hy : 12≤deg G L y) : ¬G x y := by
+  intro e
+  have cap := page_cap (G := G) nd old e
+  have count10 := page_class_bound (G := G) (L := L) (fun z=>deg G L z≤10) x y (by
+    intro z _ p
+    have t := page_third_limit (G := G) len nd sym old e p cap
+    omega)
+  have p3 : Lower.pg G L x y≤3 := by omega
+  have count9 := page_class_bound (G := G) (L := L) (fun z=>deg G L z≤9) x y (by
+    intro z _ p
+    have t := page_third_limit (G := G) len nd sym old e p p3
+    omega)
+  have p2 : Lower.pg G L x y≤2 := by omega
+  have count8 := page_class_bound (G := G) (L := L) (fun z=>deg G L z≤8) x y (by
+    intro z _ p
+    have t := page_third_limit (G := G) len nd sym old e p p2
+    omega)
+  have p1 : Lower.pg G L x y≤1 := by omega
+  obtain ⟨⟨z,p⟩,_,_,_⟩ := old x y e
+  have t := page_third_limit (G := G) len nd sym old e p p1
+  have r := range z
+  omega
+
+theorem broad_low_counts (L : List V) (f : V → Nat)
+    (range : ∀ x∈L,7≤f x ∧ f x≤13) :
+    let ds := L.map f
+    (part L (fun x=>f x≤8)).length=num ds 7+num ds 8 ∧
+    (part L (fun x=>f x≤9)).length=num ds 7+num ds 8+num ds 9 ∧
+    (part L (fun x=>f x≤10)).length=num ds 7+num ds 8+num ds 9+num ds 10 := by
+  induction L with
+  | nil => simp [part,num]
+  | cons x L ih =>
+    have r := range x (by simp)
+    have i := ih (fun y hy=>range y (by simp [hy]))
+    have c : f x=7 ∨ f x=8 ∨ f x=9 ∨ f x=10 ∨ f x=11 ∨ f x=12 ∨ f x=13 := by omega
+    rcases c with h|h|h|h|h|h|h <;>
+      simp [part,num,List.filter_cons,List.countP_cons,h] at i ⊢ <;> omega
+
+/-- The same graph's profile gate and iterative page cutoff eliminate
+all degree-eight vertices and all but at most one degree-nine vertex. -/
+theorem low_degree_gate {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (nd : L.Nodup) (all : ∀ x, x∈L)
+    (sym : ∀ {x y}, G x y → G y x) (old : ∀ x y, G x y → Book G 4 x y)
+    (edges : arcs G L=266) :
+    let ds := L.map (deg G L)
+    num ds 8=0 ∧ num ds 9≤1 ∧ (∀ z,9≤deg G L z) := by
+  let d := deg G L
+  let ds := L.map d
+  let H := part L (fun z=>12≤d z)
+  let K := part L (fun z=>¬12≤d z)
+  have r (z : V) (hz : z∈L) : 7≤d z ∧ d z≤13 :=
+    ⟨(initial_degree_range (G := G) len nd sym old edges z hz).1,
+      maximum_degree_le_thirteen (G := G) len nd all sym old edges z⟩
+  have gate := broad_profile_gate (G := G) len nd all sym old edges
+  change num ds 7=0 ∧
+    12*num ds 8+6*num ds 9+2*num ds 10+2*num ds 13≤20 ∧
+    42*num ds 8+27*num ds 9+13*num ds 10≤32+10*num ds 13 ∧
+    num ds 12+2*num ds 13=13+3*num ds 8+2*num ds 9+num ds 10 at gate
+  have low := broad_low_counts L d r
+  change (part L (fun x=>d x≤8)).length=num ds 7+num ds 8 ∧
+    (part L (fun x=>d x≤9)).length=num ds 7+num ds 8+num ds 9 ∧
+    (part L (fun x=>d x≤10)).length=num ds 7+num ds 8+num ds 9+num ds 10 at low
+  have bc := broad_profile_counts L d r
+  have hcount : H.length=num ds 12+num ds 13 := bc.2.2.2.1
+  have plen := part_lengths L (fun z=>12≤d z)
+  change H.length+K.length=L.length at plen
+  have min8 (z : V) : 8≤d z := by
+    have rr := r z (all z)
+    by_cases h : 8≤d z
+    · exact h
+    have eq : d z=7 := by omega
+    have zmem : z∈part L (fun x=>d x=7) := part_mem.mpr ⟨all z,eq⟩
+    have pos := member_length_pos zmem
+    have cc := degree_part_count L d 7
+    change (part L (fun x=>d x=7)).length=num ds 7 at cc
+    omega
+  have prune : num ds 8=0 ∧ num ds 9≤1 := by
+    by_cases good : num ds 8=0 ∧ num ds 9≤1
+    · exact good
+    have a10 : (part L (fun z=>d z≤10)).length≤3 := by omega
+    have a9 : (part L (fun z=>d z≤9)).length≤2 := by omega
+    have a8 : (part L (fun z=>d z≤8)).length≤1 := by omega
+    have pos : 0<num ds 13 := by omega
+    have eq := degree_part_count L d 13
+    change (part L (fun z=>d z=13)).length=num ds 13 at eq
+    have positive : 0<(part L (fun z=>d z=13)).length := by omega
+    obtain ⟨v,hv⟩ := member_of_length_pos positive
+    have dv := (part_mem.mp hv).2
+    have dv13 : 13≤deg G L v := by change 13≤d v; omega
+    have sub : ∀ z∈part L (G v), z∈K := by
+      intro z hz
+      have hh := part_mem.mp hz
+      apply part_mem.mpr
+      refine ⟨hh.1,?_⟩
+      intro high
+      exact high_thirteen_no_high_small_pool (G := G) len nd all sym old min8 a10 a9 a8 dv13 high hh.2
+    have bound := subset_length (part_nodup nd (G v)) sub
+    rw [filter_degree_length] at bound
+    change d v≤K.length at bound
+    omega
+  refine ⟨prune.1,prune.2,?_⟩
+  intro z
+  change 9≤d z
+  have rr := min8 z
+  by_cases h : 9≤d z
+  · exact h
+  have eq : d z=8 := by omega
+  have m : z∈part L (fun x=>d x=8) := part_mem.mpr ⟨all z,eq⟩
+  have p := member_length_pos m
+  have c := degree_part_count L d 8
+  change (part L (fun x=>d x=8)).length=num ds 8 at c
+  omega
+
+/-- A page count splits over two disjoint support classes which cover
+every page; this is an exact local incidence identity. -/
+private theorem split_page_support {G : V → V → Prop} (L : List V)
+    (v w : V) (p q : V → Prop)
+    (dis : ∀ z∈L, ¬(p z ∧ q z))
+    (cover : ∀ z∈L, Page G v w z → p z ∨ q z) :
+    Lower.pg G (part L p) v w+Lower.pg G (part L q) v w=Lower.pg G L v w := by
+  induction L with
+  | nil => rfl
+  | cons z L ih =>
+    have d := dis z (by simp)
+    have c := cover z (by simp)
+    have a := ih (fun x hx=>dis x (by simp [hx])) (fun x hx h=>cover x (by simp [hx]) h)
+    by_cases hp : p z <;> by_cases hq : q z <;> by_cases he : Page G v w z
+    all_goals first
+      | exact False.elim (d ⟨hp,hq⟩)
+      | exact False.elim ((c he).elim hp hq)
+      | simp [part,Lower.pg,Lower.cnt,List.filter_cons,List.countP_cons,hp,hq,he] at a ⊢ <;> omega
+
+/-- Removing isolated vertices of a list leaves its oriented arc count
+unchanged. This retains the nonisolated support size in the page tariff. -/
+private theorem isolated_arc_trim {G : V → V → Prop} (A : List V)
+    (sym : ∀ {x y}, G x y → G y x) :
+    arcs G (part A (fun x=>0<deg G A x))=arcs G A := by
+  let R := part A (fun x=>0<deg G A x)
+  let Z := part A (fun x=>¬0<deg G A x)
+  have noZ (x : V) (hx : x∈A) : deg G Z x=0 := by
+    apply deg_zero_on
+    intro z hz e
+    have zm := part_mem.mp hz
+    have zero : deg G A z=0 := by omega
+    have h := List.countP_eq_zero.mp (show A.countP (fun w=>decide (G z w))=0 from zero)
+    simpa [sym e] using h x hx
+  have hdeg (x : V) (hx : x∈R) : deg G R x=deg G A x := by
+    have p := deg_partition G A (fun x=>0<deg G A x) x
+    change deg G R x+deg G Z x=deg G A x at p
+    have z := noZ x (part_mem.mp hx).1
+    omega
+  change sumOn R (deg G R)=sumOn A (deg G A)
+  have e := sumOn_congr R (deg G R) (deg G A) hdeg
+  have s := sumOn_partition A (fun x=>0<deg G A x) (deg G A)
+  change sumOn R (deg G A)+sumOn Z (deg G A)=sumOn A (deg G A) at s
+  have z : sumOn Z (deg G A)=0 := by
+    calc
+      _ = sumOn Z (fun _=>0) := by
+        apply sumOn_congr
+        intro x hx
+        have h := (part_mem.mp hx).2
+        omega
+      _ = _ := sumOn_zero Z
+  omega
+
+/-- The exact individual low-eleven page tariff. A degree-eleven vertex's
+degree-twelve neighbors which are nonisolated among themselves require
+four pages from saturation. Each isolated neighbor requires one.
+When there are at most six such neighbors, the low-page demand is at
+least their count; with at most seven it loses at most three. -/
+theorem low_eleven_page_tariff {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (nd : L.Nodup) (all : ∀ x, x∈L)
+    (sym : ∀ {x y}, G x y → G y x) (old : ∀ x y, G x y → Book G 4 x y)
+    (range : ∀ z, deg G L z≤13)
+    (no13 : ∀ x y, 13≤deg G L x → 12≤deg G L y → ¬G x y)
+    (u : V) (du : deg G L u=11)
+    (hcap : (part L (fun z=>deg G L z=12)).length≤7) :
+    let A := part L (fun x=>G u x ∧ deg G L x=12)
+    let K := part L (fun z=>deg G L z≤11)
+    A.length≤sumOn A (Lower.pg G K u)+
+      (if (part L (fun z=>deg G L z=12)).length≤6 then 0 else 3) := by
+  let d := deg G L
+  let A := part L (fun x=>G u x ∧ d x=12)
+  let K := part L (fun z=>d z≤11)
+  let R := part A (fun x=>0<deg G A x)
+  let H12 := part L (fun z=>d z=12)
+  change H12.length≤7 at hcap
+  change A.length≤sumOn A (Lower.pg G K u)+(if H12.length≤6 then 0 else 3)
+  have Acap : A.length≤H12.length :=
+    count_part_subset nd (fun x=>G u x ∧ d x=12) (fun x=>d x=12) (fun x _ h=>h.2)
+  have Rcap : R.length≤A.length :=
+    subset_length (part_nodup (part_nodup nd _) _) (fun x hx=>(part_mem.mp hx).1)
+  have charge (x : V) (hx : x∈A) :
+      1+(if 0<deg G A x then 3 else 0)≤Lower.pg G K u x+deg G A x := by
+    have mh := (part_mem.mp hx).2
+    change G u x ∧ d x=12 at mh
+    have split := split_page_support L u x (fun z=>G u z ∧ d z=12) (fun z=>d z≤11)
+      (by intro z _ h; have a:=h.1.2; have b:=h.2; omega)
+      (by
+        intro z _ p
+        have h := range z
+        change d z≤13 at h
+        by_cases low : d z≤11
+        · exact Or.inr low
+        by_cases eq : d z=12
+        · exact Or.inl ⟨p.1,eq⟩
+        have z13 : 13≤deg G L z := by change 13≤d z; omega
+        have x12 : 12≤deg G L x := by change 12≤d x; omega
+        exact False.elim (no13 z x z13 x12 (sym p.2)))
+    change Lower.pg G A u x+Lower.pg G K u x=Lower.pg G L u x at split
+    have eq : Lower.pg G A u x=deg G A x := by
+      rw [page_sumOn,deg_sumOn]
+      apply sumOn_congr
+      intro z hz
+      simp [Page,(part_mem.mp hz).2.1]
+    rw [eq] at split
+    by_cases non : 0<deg G A x
+    · have w : ∃ z∈A, G x z := by
+        apply Classical.byContradiction
+        intro no
+        have z := deg_zero_on A x (fun z hz e=>no ⟨z,hz,e⟩)
+        omega
+      obtain ⟨z,hz,e⟩ := w
+      have mz := (part_mem.mp hz).2
+      change G u z ∧ d z=12 at mz
+      have sum : deg G L u+deg G L x+deg G L z=35 := by
+        change d u+d x+d z=35
+        have t : d u=11 := du
+        omega
+      have sat := ((triangle_cap23 (G := G) len nd old mh.1 e (sym mz.1)).2 sum).1
+      rw [if_pos non]
+      omega
+    rw [if_neg non]
+    have pos := page_positive (G := G) all (old u x mh.1)
+    omega
+  have sums := sumOn_mono A (fun x=>1+(if 0<deg G A x then 3 else 0))
+    (fun x=>Lower.pg G K u x+deg G A x) charge
+  have cw : sumOn A (fun x=>if 0<deg G A x then 3 else 0)=3*R.length := by
+    change sumOn A (fun x=>if 0<deg G A x then 3 else 0)=3*(part A (fun x=>0<deg G A x)).length
+    rw [←countWeight A (fun x=>0<deg G A x) 3]
+    apply sumOn_congr
+    intro x _
+    by_cases h : 0<deg G A x <;> simp [h]
+  rw [sumOn_add,sumOn_const,cw,sumOn_add] at sums
+  change A.length*1+3*R.length≤sumOn A (Lower.pg G K u)+arcs G A at sums
+  have trim := isolated_arc_trim A sym
+  change arcs G R=arcs G A at trim
+  have free : ∀ x y z, (G x y ∧ d x=12 ∧ d y=12) →
+      ¬Page (fun a b=>G a b ∧ d a=12 ∧ d b=12) x y z := by
+    intro x y z e p
+    have t := (triangle_cap23 (G := G) len nd old e.1 p.2.1 (sym p.1.1)).1
+    change d x+d y+d z≤35 at t
+    have a := e.2.1
+    have b := e.2.2
+    have c := p.1.2.2
+    omega
+  let F := fun x y => G x y ∧ d x=12 ∧ d y=12
+  have sF {x y : V} (e : F x y) : F y x := ⟨sym e.1,e.2.2,e.2.1⟩
+  have ae : arcs F R=arcs G R := by
+    apply sumOn_congr
+    intro x hx
+    apply deg_congr
+    intro y hy
+    have mx := (part_mem.mp (part_mem.mp hx).1).2.2
+    have my := (part_mem.mp (part_mem.mp hy).1).2.2
+    simp [F,mx,my]
+  have mantelR : 2*arcs G R≤R.length*R.length := by
+    by_cases hn : 0<R.length
+    · have t := mantel (G := F) sF free hn
+      rwa [ae] at t
+    have h : R=[] := by cases R <;> simp at hn ⊢
+    simp [h,arcs]
+  by_cases small : H12.length≤6
+  · rw [if_pos small]
+    have mul := Nat.mul_le_mul_left R.length (show R.length≤6 by omega)
+    omega
+  rw [if_neg small]
+  by_cases r6 : R.length≤6
+  · have mul := Nat.mul_le_mul_left R.length r6
+    omega
+  have r7 : R.length=7 := by omega
+  rw [r7] at mantelR sums
+  omega
+
+#print axioms low_eleven_page_tariff
+#print axioms high_thirteen_no_high_small_pool
+#print axioms broad_low_counts
+#print axioms low_degree_gate
 #print axioms broad_profile_counts
 #print axioms broad_profile_gate
 #print axioms maximum_degree_le_thirteen
