@@ -11,7 +11,7 @@ def Block (r : ℕ) (A : Finset (Finset α)) : Prop :=
   (∀ e ∈ A, e.card = r) ∧ ∀ e ∈ A, ∀ f ∈ A, e ≠ f → Disjoint e f
 
 omit [Fintype α] in
-private theorem extend (hr : 0 < r) {A : Finset (Finset α)} (ha : Block r A)
+theorem extend (hr : 0 < r) {A : Finset (Finset α)} (ha : Block r A)
     (U : Finset α) (dis : ∀ e ∈ A, Disjoint e U) (l : ℕ) (room : l*r ≤ U.card) :
     ∃ B : Finset (Finset α), Block r B ∧ B.card = l ∧ (∀ e ∈ B, e ⊆ U) ∧
       A ∩ B = ∅ ∧ Block r (A ∪ B) := by

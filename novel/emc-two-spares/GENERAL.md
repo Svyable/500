@@ -59,7 +59,7 @@ These proofs treat classical regimes of the Erdős matching problem
 independently. No priority claim. The intermediate case with many
 exceptions and no small cover still needs an upper bound by
 max(T, binom(mr−1,r)). No external certificate is assumed.
-Run `bash check.sh` for all six modules.
+Run `bash check.sh` for all eight modules.
 
 ## Charging many escapes at once
 
