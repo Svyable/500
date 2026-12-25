@@ -109,3 +109,76 @@ end Svyable.Erdos36
 #print axioms Svyable.Erdos36.fractional_perimeter
 #print axioms Svyable.Erdos36.fractional_gram_nonneg
 #print axioms Svyable.Erdos36.fractional_five_cut_fails
+
+
+namespace Svyable.Erdos36
+
+/-- The actual integer interval partition corresponding to a finite word.
+The one-based coordinates match the Formal Conjectures problem. -/
+def colourClass (x : ℕ → Bool) (W : ℕ) (b : Bool) : Finset ℤ :=
+  ((range W).filter (fun i => x i = b)).image (fun i => (i:ℤ)+1)
+
+/-- This is the overlap definition in Formal Conjectures' 36.lean. -/
+def overlap (A B : Finset ℤ) (k : ℤ) : ℕ :=
+  ((A.product B).filter (fun p => p.1-p.2=k)).card
+
+/-- Exact bridge: the full windowed directed count is literally the FC
+integer-difference overlap. No cyclic completion or boundary assumption. -/
+theorem shiftDirected_eq_overlap (x : ℕ → Bool) (W d : ℕ) :
+    shiftDirected x (W-d) 0 d =
+      overlap (colourClass x W true) (colourClass x W false) (-(d:ℤ)) := by
+  classical
+  let I := (range (W-d)).filter (fun i => x i = true ∧ x (i+d) = false)
+  let f : ℕ → ℤ × ℤ := fun i => ((i:ℤ)+1, ((i+d:ℕ):ℤ)+1)
+  have hc : shiftDirected x (W-d) 0 d = I.card := by
+    unfold shiftDirected directed I
+    simp only [Nat.add_zero]
+    rw [← Finset.sum_filter]
+    simp
+  have hset : ((colourClass x W true).product (colourClass x W false)).filter
+      (fun p => p.1-p.2= -(d:ℤ)) = I.image f := by
+    ext z
+    rcases z with ⟨a,b⟩
+    constructor
+    · intro hz
+      obtain ⟨hab,hd⟩ := Finset.mem_filter.mp hz
+      obtain ⟨ha,hb⟩ := Finset.mem_product.mp hab
+      obtain ⟨u,hu,he⟩ := Finset.mem_image.mp ha
+      obtain ⟨v,hv,he'⟩ := Finset.mem_image.mp hb
+      have hu' := Finset.mem_filter.mp hu
+      have hv' := Finset.mem_filter.mp hv
+      have hvu : v=u+d := by
+        simp only [Prod.fst,Prod.snd] at hd
+        omega
+      have huW : u < W-d := by
+        have hvW := Finset.mem_range.mp hv'.1
+        omega
+      apply Finset.mem_image.mpr
+      refine ⟨u,Finset.mem_filter.mpr ⟨Finset.mem_range.mpr huW,hu'.2,?_⟩,?_⟩
+      · rw [←hvu]
+        exact hv'.2
+      · dsimp [f]
+        rw [←hvu,he,he']
+    · intro hz
+      obtain ⟨u,hu,rfl⟩ := Finset.mem_image.mp hz
+      obtain ⟨huW,hcol,hcol'⟩ := Finset.mem_filter.mp hu
+      have hw := Finset.mem_range.mp huW
+      apply Finset.mem_filter.mpr
+      constructor
+      · apply Finset.mem_product.mpr
+        exact ⟨Finset.mem_image.mpr ⟨u,Finset.mem_filter.mpr
+          ⟨Finset.mem_range.mpr (by omega),hcol⟩,rfl⟩,
+          Finset.mem_image.mpr ⟨u+d,Finset.mem_filter.mpr
+          ⟨Finset.mem_range.mpr (by omega),hcol'⟩,rfl⟩⟩
+      · dsimp [f]
+        push_cast
+        ring
+  have hi : Set.InjOn f I := by
+    intro a _ b _ he
+    have h := congrArg Prod.fst he
+    dsimp [f] at h
+    omega
+  rw [hc,overlap,hset,Finset.card_image_of_injOn hi]
+
+end Svyable.Erdos36
+#print axioms Svyable.Erdos36.shiftDirected_eq_overlap
