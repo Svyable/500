@@ -192,7 +192,7 @@ theorem goodGroup_small (P : Pattern) (a : Cell) (b : Option Cell) :
   have he : goodGroup P L =
       ((pairs L).filter (fun p => decide (p.1<p.2))).filter
         (fun p => (occupied P).contains (cross p.1 p.2) && (occupied P).contains (cross p.2 p.1)) := by
-    simp [goodGroup,List.filter_filter,Bool.and_assoc,Bool.and_left_comm,Bool.and_comm]
+    simp [goodGroup,List.filter_filter,Bool.and_assoc,Bool.and_comm]
   rw [show [a]++b.toList=L from rfl,he]
   apply le_trans (List.length_filter_le _ _)
   cases b with
@@ -200,7 +200,7 @@ theorem goodGroup_small (P : Pattern) (a : Cell) (b : Option Cell) :
   | some b =>
     rcases lt_trichotomy a b with h|h|h
     · have hn : ¬b<a := not_lt_of_ge h.le
-      simp [L,pairs,List.filter_cons,h,hn]
+      simp [L,pairs,h,hn]
     · subst b
       simp [L,pairs]
     · have hn : ¬a<b := not_lt_of_ge h.le
