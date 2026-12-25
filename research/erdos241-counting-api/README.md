@@ -468,7 +468,7 @@ identity, not a numerical coincidence.
 almost every `s ∈ [0,N]`: `A + A − A` would cover almost all of `[0,N]`, each
 point exactly once as `c + d − b` with `c ≠ d`. A strict improvement on White
 needs an argument that rules out this near-perfect unique covering at the
-optimal profile; it cannot come from any linear functional of `T`.
+optimal profile; the pointwise bound `T(s) ≤ 2` and its moments cannot do it.
 
 Credit: B. Green, Acta Arith. 100 (2001), §6 (Lemma 16 and the threefold
 bound); E. P. White, Canad. Math. Bull. 67 (2024); A. Rechnitzer,
