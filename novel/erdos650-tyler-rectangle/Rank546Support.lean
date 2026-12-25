@@ -426,7 +426,8 @@ theorem matches_append (c : SupportCert) (hc : c.Valid) {xs ys : List ℕ}
   have hp' : p < xs.length := by
     by_contra! hnot
     have hn : xs[p]?=none := List.getElem?_eq_none hnot
-    simp [atRank,hn] at h
+    have h6 : atRank xs p=6 := by simp [atRank,hn]
+    rw [h6] at h
     omega
   apply decide_eq_true
   rw [atRank,List.getElem?_append_left hp']
