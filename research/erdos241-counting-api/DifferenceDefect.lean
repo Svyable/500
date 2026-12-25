@@ -478,9 +478,15 @@ theorem edgeMap_not_diameter {A:Finset ℤ} {D:ℤ} {q:ℤ×ℤ}
   have hxD := hq.1.1.2.2
   have hy0 := hq.1.2.2.1
   by_cases h : y<x
-  · simp only [edgeMap,ite_eq_left h,Prod.mk.injEq,not_and]
+  · rw [edgeMap,ite_eq_left h]
+    intro he
+    have h' := congrArg Prod.fst he
+    change x=D at h'
     omega
-  · simp only [edgeMap,ite_eq_right h,Prod.mk.injEq,not_and]
+  · rw [edgeMap,ite_eq_right h]
+    intro he
+    have h' := congrArg Prod.snd he
+    change D-y=0 at h'
     omega
 
 /-- Price the entire diameter decoder failure by distinct actual local
@@ -489,7 +495,7 @@ theorem edgeMap_not_diameter {A:Finset ℤ} {D:ℤ} {q:ℤ×ℤ}
 theorem diameter_repair_budget {A:Finset ℤ} {D:ℤ}
     (hN:Normalized D A) (hB:IsB2 A) (hD:0<D) :
     (localBad A 0 D).card+(crossEdges A D).card≤defect A := by
-  let E := (localBad A 0 D).image fun p=>((D,0),p)
+  let E := (localBad A 0 D).image fun p=>((D,(0:ℤ)),p)
   let C := (crossEdges A D).image (edgeMap D)
   have hE : E⊆ledger A := by
     intro t ht
@@ -519,7 +525,7 @@ theorem interior_card {A:Finset ℤ} {D:ℤ}
     (interior D A).card=A.card-2 := by
   have hset : interior D A=A\{0,D} := by
     ext x
-    simp only [interior,mem_filter,mem_sdiff,mem_insert,mem_singleton]
+    simp only [mem_interior,mem_sdiff,mem_insert,mem_singleton]
     constructor
     · rintro ⟨hx,h0,hD'⟩
       exact ⟨hx,by omega⟩
@@ -532,24 +538,24 @@ theorem interior_card {A:Finset ℤ} {D:ℤ}
     rcases hx with rfl|rfl
     · exact hN.1
     · exact hN.2.1
-  rw [hset,card_sdiff hsub]
+  rw [hset,card_sdiff_of_subset hsub]
   simp [show (0:ℤ)≠D by omega]
 
 theorem diameter_genuine {A:Finset ℤ} {D:ℤ} :
     genuine A 0 D=interior D A∪reflect D (interior D A) := by
   ext x
   rw [mem_genuine,mem_union,mem_reflect]
-  simp [intervalInterior,interior]
+  simp [intervalInterior,mem_interior]
+  tauto
 
 theorem observable_extras {A:Finset ℤ} {D:ℤ}
     (hN:Normalized D A) (hB:IsB2 A) (hD:0<D) :
     (localBad A 0 D).card=(candidate D (positiveDiff A)).card-2*(A.card-2) := by
-  rw [localBad,card_sdiff (genuine_subset hN.2.1 hN.1)]
-  have hg := genuine_card hB hN.2.1 hN.1
-  simp only [sub_zero] at *
-  rw [hg]
-  exact congrArg (fun n=> (candidate D (positiveDiff A)).card-2*n)
-    (by simpa [intervalInterior,interior] using interior_card hN hD)
+  rw [localBad,card_sdiff_of_subset (genuine_subset hN.2.1 hN.1),
+    genuine_card hB hN.2.1 hN.1,sub_zero]
+  change (candidate D (positiveDiff A)).card-2*(B3DifferencePhase.interior D A).card =
+    (candidate D (positiveDiff A)).card-2*(A.card-2)
+  rw [interior_card hN hD]
 
 /-- A support-only lower bound on all true within-phase edges: both
     cliques have exactly n−2 vertices and their union lies in C_D. -/
