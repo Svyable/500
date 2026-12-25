@@ -138,7 +138,7 @@ theorem local_slide_to_envelope {X : Type} (T : X → X) (g : X → ℝ)
     rw [heq]
     exact hB _ _
   exact (SarnakBlocks.slide_bound a ha H L).trans
-    (add_le_add_right (Finset.sum_le_sum fun j _ => hv j) _)
+    (add_le_add (Finset.sum_le_sum fun j _ => hv j) le_rfl)
 
 /-- Strong uniform short-interval cancellation, for bounded real observables.
 The eventual threshold is outside the quantifier over all independently
@@ -221,7 +221,7 @@ theorem strong_usic_of_even
     exact (Complex.abs_im_le_norm _).trans (hfK y)
   let θ : ℝ := ε/(2*K)
   have hθ : 0 < θ := by dsimp [θ]; positivity
-  have hscale : K*θ = ε/2 := by dsimp [θ]; field_simp; ring
+  have hscale : K*θ = ε/2 := by dsimp [θ]; field_simp
   have hconc := SarnakBlocks.concentration_of_even hc
   have h1 := strong_usic_real hconc X T hT ht g₁ hg₁ hb₁ H hH hle θ hθ
   have h2 := strong_usic_real hconc X T hT ht g₂ hg₂ hb₂ H hH hle θ hθ
