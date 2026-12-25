@@ -697,14 +697,14 @@ theorem sum_range_residue {M : Type*} [AddCommMonoid M]
     apply Finset.sum_congr rfl
     intro r hr
     have h := mem_range.mp hr
-    rw [if_pos h,Finset.sum_range_succ]]
+    rw [ite_eq_left h,Finset.sum_range_succ]]
   rw [Finset.sum_add_distrib]
   have he : (∑ r ∈ (range s).filter (fun r => ¬r<t),
       ∑ i ∈ range (q+if r<t then 1 else 0), f (i*s+r)) =
       ∑ r ∈ (range s).filter (fun r => ¬r<t), ∑ i ∈ range q, f (i*s+r) := by
     apply Finset.sum_congr rfl
     intro r hr
-    rw [if_neg (mem_filter.mp hr).2,Nat.add_zero]
+    rw [ite_eq_right (mem_filter.mp hr).2,Nat.add_zero]
   rw [he]
   ac_rfl
 
