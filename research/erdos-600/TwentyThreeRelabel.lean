@@ -3,187 +3,6 @@ import TwentyThreeMasks
 namespace Erdos600
 namespace TwentyThreeRelabel
 open Seventeen TwentyThree TwentyThreeCycle TwentyThreeMasks
-def columnIndex (j : Nat) : List Nat → Nat
-  | [] => 0
-  | a::l => if a==j then 0 else 1+columnIndex j l
-
-def inverseColumns (p : List Nat) : List Nat :=
-  (List.range 6).map (fun j=>columnIndex j p)
-
-def allSixBits : List (List Bool) :=
-  [false,true].flatMap fun a=>[false,true].flatMap fun b=>
-  [false,true].flatMap fun c=>[false,true].flatMap fun d=>
-  [false,true].flatMap fun e=>[false,true].map fun f=>[a,b,c,d,e,f]
-
-def movedBits (p : List Nat) (bs : List Bool) : List Bool :=
-  (inverseColumns p).map (fun j=>(bs[j]?).getD (bs.headD false))
-
-def pureEncode : List Bool → Nat
-  | [] => 0
-  | a::l => (match a with | true=>1 | false=>0)+2*pureEncode l
-
-private theorem pure_encode_eq (bs : List Bool) : pureEncode bs=encodeBits bs := by
-  induction bs with
-  | nil => rfl
-  | cons a bs ih => cases a <;> simp [pureEncode,encodeBits,ih]
-
-def columnOK (p : List Nat) : Bool :=
-  ((inverseColumns p).mergeSort (fun a b=>decide (a≤b))==List.range 6) &&
-    allSixBits.all (fun bs=>pureEncode (movedBits p bs)==permuteMask (pureEncode bs) p)
-
-private theorem all_member {A : Type} (l : List A) (f : A → Bool)
-    (h : l.all f=true) {x : A} (hx : x ∈ l) : f x=true := by
-  induction l with
-  | nil => simp at hx
-  | cons a l ih =>
-    simp only [List.all_cons,Bool.and_eq_true] at h
-    rcases List.mem_cons.mp hx with e|e
-    · subst x
-      exact h.1
-    exact ih h.2 e
-
-#reduce inverseColumns [0,1,2,3,4,5]
-#reduce movedBits [0,1,2,3,4,5] [true,false,true,false,true,false]
-#reduce columnOK [0,1,2,3,4,5]
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-theorem inverse_column_table :
-    certificates.all (fun c=>columnOK c.2.1)=true := by
-  simp only [certificates,List.all_cons,Bool.and_eq_true,List.all_nil]
-  exact ⟨by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl,
-    by rfl⟩
-
-theorem all_six_mem : ∀ a b c d e f : Bool, [a,b,c,d,e,f]∈allSixBits := by decide
-
 noncomputable section
 open Classical
 
@@ -213,59 +32,90 @@ private theorem length_six_shape {V : Type} (l : List V) (len : l.length=6) :
                 simp only [List.length_cons] at len
                 omega
 
-/-- A checked column permutation can be applied to the actual vertex list,
-not just to its encoded row numbers. -/
+
+private theorem sum_perm_nat {a b : List Nat} (p : List.Perm a b) : a.sum=b.sum := by
+  induction p with
+  | nil => rfl
+  | cons x p ih => simp [ih]
+  | swap x y l => simp [Nat.add_assoc,Nat.add_comm,Nat.add_left_comm]
+  | trans p q ih1 ih2 => exact ih1.trans ih2
+
+/-- An encoded six-bit row weighted by its original-to-new column
+permutation is exactly the weighted sum of zipped labels and vertices. -/
+theorem weighted_column_transport {V : Type}
+    (S : List V) (ns : S.length=6) (p : List Nat) (np : p.length=6)
+    (g : V→Bool) :
+    ((p.zip S).map (fun z=>boolNum (g z.2)*2^z.1)).sum =
+      permuteMask (encodeBits (S.map g)) p := by
+  obtain ⟨a,b,c,d,e,f,rfl⟩ := length_six_shape S ns
+  obtain ⟨i,j,k,l,m,n,rfl⟩ := length_six_shape p np
+  cases ha : g a <;> cases hb : g b <;> cases hc : g c <;> cases hd : g d <;>
+    cases he : g e <;> cases hf : g f <;>
+    simp [ha,hb,hc,hd,he,hf,boolNum,permuteMask,permuteMaskAux,encodeBits,bit]
+
+private theorem encoded_zip_range {V : Type} (S : List V) (ns : S.length=6) (g : V→Bool) :
+    (((List.range 6).zip S).map (fun z=>boolNum (g z.2)*2^z.1)).sum =
+      encodeBits (S.map g) := by
+  obtain ⟨a,b,c,d,e,f,rfl⟩ := length_six_shape S ns
+  cases ha : g a <;> cases hb : g b <;> cases hc : g c <;> cases hd : g d <;>
+    cases he : g e <;> cases hf : g f <;>
+    simp [ha,hb,hc,hd,he,hf,boolNum,encodeBits,List.range_succ]
+
+private theorem zip_maps {α β : Type} (l : List (α×β)) :
+    (l.map Prod.fst).zip (l.map Prod.snd)=l := by
+  induction l with
+  | nil => rfl
+  | cons a l ih => cases a; simp [ih]
+
+/-- Actual column relabeling is a weighted-sum permutation, not another
+table. Sorting zipped original labels by their destination indices
+preserves every mask's weighted total. -/
 theorem actual_columns {V : Type} (G : V→V→Prop) (S : List V) (ns : S.length=6)
-    (p : List Nat) (hp : ∃ c∈certificates,p=c.2.1) :
+    (p : List Nat) (hp : List.Perm p (List.range 6)) :
     ∃ S' : List V, List.Perm S' S ∧
       ∀ x, missingMask G S' x=permuteMask (missingMask G S x) p := by
-  obtain ⟨c,hc,rfl⟩ := hp
-  let p := c.2.1
-  have table := all_member certificates (fun c=>columnOK c.2.1) inverse_column_table hc
-  change columnOK p=true at table
-  unfold columnOK at table
-  simp only [Bool.and_eq_true] at table
-  have eq : (inverseColumns p).mergeSort (fun a b=>decide (a≤b))=List.range 6 := by simpa using table.1
-  have sortp := List.mergeSort_perm (inverseColumns p) (fun a b=>decide (a≤b))
-  have ip : List.Perm (inverseColumns p) (List.range 6) := by rw [←eq]; exact sortp.symm
-  obtain ⟨a,b,c',d,e,f,rfl⟩ := length_six_shape S ns
-  let base := [a,b,c',d,e,f]
-  let S' := (inverseColumns p).map (fun j=>(base[j]?).getD a)
-  have mp := ip.map (fun j=>(base[j]?).getD a)
-  have dst : (List.range 6).map (fun j=>(base[j]?).getD a)=base := rfl
-  rw [dst] at mp
-  refine ⟨S',mp,fun x=>?_⟩
+  have np : p.length=6 := by simpa using hp.length_eq
+  let T := p.zip S
+  let U := T.mergeSort (fun a b=>decide (a.1≤b.1))
+  let S' := U.map Prod.snd
+  have pt : T.map Prod.fst=p := List.map_fst_zip (by omega)
+  have st : T.map Prod.snd=S := List.map_snd_zip (by omega)
+  have pu : List.Perm U T := List.mergeSort_perm T (fun a b=>decide (a.1≤b.1))
+  have su := pu.map Prod.snd
+  change List.Perm S' (T.map Prod.snd) at su
+  rw [st] at su
+  have ulen : S'.length=6 := by simpa [ns] using su.length_eq
+  have keyPerm := pu.map Prod.fst
+  rw [pt] at keyPerm
+  have keySorted : (U.map Prod.fst).Pairwise (fun a b=>a≤b) := by
+    have a := List.sorted_mergeSort (le := fun (a b : Nat×V)=>decide (a.1≤b.1))
+      (by intro a b c h1 h2; simp at *; omega)
+      (by intro a b; simp; omega) T
+    change U.Pairwise (fun a b=>decide (a.1≤b.1)=true) at a
+    induction a with
+    | nil => simp
+    | @cons z l h t ih =>
+      simp only [List.map_cons,List.pairwise_cons] at *
+      refine ⟨?_,ih⟩
+      intro b hb
+      obtain ⟨w,hw,rfl⟩ := List.mem_map.mp hb
+      simpa using h w hw
+  have rangeSorted : (List.range 6).Pairwise (fun a b:Nat=>a≤b) := by decide
+  have keys : U.map Prod.fst=List.range 6 :=
+    List.Perm.eq_of_sorted (by intro a b _ _ ab ba; omega) keySorted rangeSorted (keyPerm.trans hp)
+  have zipEq := zip_maps U
+  rw [keys] at zipEq
+  change (List.range 6).zip S'=U at zipEq
+  refine ⟨S',su,fun x=>?_⟩
   let g := fun w : V=>decide (¬G x w)
-  let bs := base.map g
-  have mem : bs∈allSixBits := all_six_mem (g a) (g b) (g c') (g d) (g e) (g f)
-  have transport := all_member allSixBits (fun bs=>pureEncode (movedBits p bs)==permuteMask (pureEncode bs) p) table.2 mem
-  have tr : encodeBits (movedBits p bs)=permuteMask (encodeBits bs) p := by
-    simpa [pure_encode_eq] using transport
-  have getEq (j : Nat) : g ((base[j]?).getD a)=((bs[j]?).getD (bs.headD false)) := by
-    cases j with
-    | zero => rfl
-    | succ j =>
-      cases j with
-      | zero => rfl
-      | succ j =>
-        cases j with
-        | zero => rfl
-        | succ j =>
-          cases j with
-          | zero => rfl
-          | succ j =>
-            cases j with
-            | zero => rfl
-            | succ j =>
-              cases j with
-              | zero => rfl
-              | succ j => rfl
-  have mEq : S'.map g=movedBits p bs := by
-    unfold S' movedBits
-    rw [List.map_map]
-    exact congrArg (List.map · (inverseColumns p)) (funext getEq)
-  change encodeBits (S'.map g)=permuteMask (encodeBits bs) p
-  rw [mEq,tr]
+  have permSum := sum_perm_nat (pu.map (fun z=>boolNum (g z.2)*2^z.1))
+  change encodeBits (S'.map g)=permuteMask (encodeBits (S.map g)) p
+  calc
+    _ = (((List.range 6).zip S').map (fun z=>boolNum (g z.2)*2^z.1)).sum :=
+      (encoded_zip_range S' ulen g).symm
+    _ = (U.map (fun z=>boolNum (g z.2)*2^z.1)).sum := by rw [zipEq]
+    _ = (T.map (fun z=>boolNum (g z.2)*2^z.1)).sum := permSum
+    _ = _ := weighted_column_transport S ns p np g
 
 /-- Lift a permutation of mapped values to a real permutation of their
 preimages. This handles repeated row masks without choosing unique labels. -/
@@ -312,8 +162,8 @@ theorem actual_normalized_lists {V : Type} {G : V→V→Prop}
   let sorted := rows.mergeSort (fun a b=>decide (a≤b))
   have norm := actual_normalized_mask_matrix (G := G) X S nx ns sym rx cs
   change hasCertificate sorted=true at norm
-  obtain ⟨p,k,pc,_,rp⟩ := certificate_witness_permutations sorted norm
-  obtain ⟨S',ps,hm⟩ := actual_columns G S ns p pc
+  obtain ⟨p,k,pp,rp⟩ := certificate_permutations sorted norm
+  obtain ⟨S',ps,hm⟩ := actual_columns G S ns p pp
   have eq := List.mergeSort_perm rows (fun a b=>decide (a≤b))
   have mapped := eq.map (fun m=>permuteMask m p)
   change List.Perm (sorted.map (fun m=>permuteMask m p)) (rows.map (fun m=>permuteMask m p)) at mapped
@@ -326,7 +176,7 @@ theorem actual_normalized_lists {V : Type} {G : V→V→Prop}
   obtain ⟨X',px,hx⟩ := perm_map_lift (missingMask G S') rr X rfl
   exact ⟨X',S',k,px,ps,hx⟩
 
-#print axioms inverse_column_table
+#print axioms weighted_column_transport
 #print axioms actual_columns
 #print axioms actual_normalized_lists
 end
