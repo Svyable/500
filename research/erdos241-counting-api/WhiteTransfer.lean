@@ -273,30 +273,18 @@ theorem nearPairs_sq {A : Finset ℕ} (hB : IsBr 3 A) {u : ℕ} (hu : 1 ≤ u) :
 /-! ## The finite transfer bound -/
 
 /-- **Transfer certificate, finite form.** -/
-theorem transfer_bound {c : ℝ} (hE : ∀ f, Admissible f → c ≤ energy f)
-    {N u : ℕ} {A : Finset ℕ} (hA : A ⊆ Icc 1 N) (hB : IsBr 3 A) (hu : 1 ≤ u)
-    (hm : A.Nonempty) :
+theorem transfer_bound_of_quad_lower {c : ℝ}
+    {N u : ℕ} {A : Finset ℕ} (hB : IsBr 3 A) (hu : 1 ≤ u)
+    (hm : A.Nonempty)
+    (h1 : c * ((cells A u).card:ℝ)^4 ≤ ((N:ℝ)+u+1)*quadEnergy (cells A u) pos) :
     c * (A.card : ℝ) ^ 3 * u ≤ 2 * ((N : ℝ) + u + 1) * (u + nearPairs A u) := by
-  set L : ℕ := N + u + 1
-  have hL : 0 < L := by omega
-  have hP : (cells A u).Nonempty := hm.product ⟨0, by simp; omega⟩
-  have hσ : ∀ p ∈ cells A u, pos p + 1 ≤ L := by
-    intro p hp
-    simp only [cells, mem_product, mem_range] at hp
-    have := (mem_Icc.1 (hA hp.1)).2
-    simp only [pos, L]; omega
   have hcard : (cells A u).card = A.card * u := by simp [cells, card_product]
-  have h1 := (hE _ (stepF_admissible hL hP hσ)).trans (energy_stepF_le hL hP hσ)
   rw [quadEnergy_cells, hcard] at h1
+  push_cast at h1
   have hQ : (Qnat A u : ℝ) ≤ 2 * A.card * (u ^ 4 + u ^ 3 * nearPairs A u) := by
     exact_mod_cast Qnat_le hB u
   have hmr : (0 : ℝ) < A.card := by exact_mod_cast hm.card_pos
   have hur : (0 : ℝ) < u := by exact_mod_cast hu
-  have hLr : ((L : ℕ) : ℝ) = (N : ℝ) + u + 1 := by push_cast [L]; ring
-  rw [hLr] at h1
-  push_cast at h1
-  have hpos : (0 : ℝ) < ((A.card : ℝ) * u) ^ 4 := by positivity
-  rw [le_div_iff₀ hpos] at h1
   have h2 : c * ((A.card : ℝ) * u) ^ 4 ≤
       ((N : ℝ) + u + 1) * (2 * A.card * (u ^ 4 + u ^ 3 * nearPairs A u)) :=
     h1.trans (mul_le_mul_of_nonneg_left hQ (by positivity))
@@ -309,9 +297,31 @@ theorem transfer_bound {c : ℝ} (hE : ∀ f, Admissible f → c ≤ energy f)
         ring
   exact le_of_mul_le_mul_right key (by positivity)
 
+theorem transfer_bound {c : ℝ} (hE : ∀ f, Admissible f → c ≤ energy f)
+    {N u : ℕ} {A : Finset ℕ} (hA : A ⊆ Icc 1 N) (hB : IsBr 3 A) (hu : 1 ≤ u)
+    (hm : A.Nonempty) :
+    c * (A.card : ℝ) ^ 3 * u ≤ 2 * ((N : ℝ) + u + 1) * (u + nearPairs A u) := by
+  set L : ℕ := N + u + 1
+  have hL : 0 < L := by omega
+  have hP : (cells A u).Nonempty := hm.product ⟨0, by simp; omega⟩
+  have hσ : ∀ p ∈ cells A u, pos p + 1 ≤ L := by
+    intro p hp
+    simp only [cells, mem_product, mem_range] at hp
+    have := (mem_Icc.1 (hA hp.1)).2
+    simp only [pos, L]; omega
+  have h1 := (hE _ (stepF_admissible hL hP hσ)).trans (energy_stepF_le hL hP hσ)
+  have hpos : (0:ℝ) < ((cells A u).card:ℝ)^4 := by positivity
+  rw [le_div_iff₀ hpos] at h1
+  exact transfer_bound_of_quad_lower hB hu hm (by simpa [L, Nat.cast_add] using h1)
+
 /-! ## Asymptotics -/
 
-theorem eventually_cube {c : ℝ} (hE : ∀ f, Admissible f → c ≤ energy f)
+/-- The asymptotic packaging only needs the finite counting transfer for
+    sufficiently large N. The analytic consumer below remains unchanged. -/
+theorem eventually_cube_of_transfer_at {c : ℝ} (Nmin : ℕ)
+    (hTransfer : ∀ {N u : ℕ} {A : Finset ℕ}, Nmin ≤ N →
+      A ⊆ Icc 1 N → IsBr 3 A → 1 ≤ u → A.Nonempty →
+      c * (A.card : ℝ) ^ 3 * u ≤ 2 * ((N : ℝ) + u + 1) * (u + nearPairs A u))
     {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
     ∀ᶠ N : ℕ in atTop, ∀ A ⊆ Icc 1 N, IsBr 3 A →
       c * (A.card : ℝ) ^ 3 ≤ 2 * (1 + δ) * N := by
@@ -321,8 +331,10 @@ theorem eventually_cube {c : ℝ} (hE : ∀ f, Admissible f → c ≤ energy f)
   have hη0 : 0 < η := by positivity
   obtain ⟨N0, hN0⟩ := exists_nat_ge (max (2 / θ) (4096 * 324 / (η ^ 6 * θ ^ 3)) + 1)
   rw [eventually_atTop]
-  refine ⟨N0, fun N hN A hA hB => ?_⟩
-  have hNr : (N0 : ℝ) ≤ N := by exact_mod_cast hN
+  refine ⟨max N0 Nmin, fun N hN A hA hB => ?_⟩
+  have hNr : (N0 : ℝ) ≤ N := by
+    exact_mod_cast (le_trans (le_max_left N0 Nmin) hN)
+  have hNmin : Nmin ≤ N := le_trans (le_max_right N0 Nmin) hN
   have hN1 : (1 : ℝ) ≤ N := by
     have := le_max_left (2 / θ) (4096 * 324 / (η ^ 6 * θ ^ 3))
     have : 0 < 2 / θ := by positivity
@@ -340,7 +352,7 @@ theorem eventually_cube {c : ℝ} (hE : ∀ f, Admissible f → c ≤ energy f)
     rw [hu_def]; push_cast; exact (Nat.lt_floor_add_one _).le
   have hu_le : (u : ℝ) ≤ θ * N + 1 := by
     rw [hu_def]; push_cast; linarith [Nat.floor_le hθN]
-  have hT := transfer_bound hE hA hB hu hm
+  have hT := hTransfer hNmin hA hB hu hm
   have hcube : ((A.card : ℕ) : ℝ) ^ 3 ≤ 18 * (N : ℝ) := by
     exact_mod_cast cube_le hA hB
   have hDsq : ((nearPairs A u : ℕ) : ℝ) ^ 2 ≤ 16 * ((A.card : ℕ) : ℝ) ^ 2 * (u : ℝ) := by
@@ -397,6 +409,21 @@ theorem eventually_cube {c : ℝ} (hE : ∀ f, Admissible f → c ≤ energy f)
         rw [hθ, hη]
         have hN0' : 0 ≤ (N : ℝ) := by linarith
         nlinarith [mul_nonneg hN0' (mul_nonneg hδ.le (by linarith : (0 : ℝ) ≤ 8 - δ))]
+
+theorem eventually_cube_of_transfer {c : ℝ}
+    (hTransfer : ∀ {N u : ℕ} {A : Finset ℕ}, 1000 ≤ N →
+      A ⊆ Icc 1 N → IsBr 3 A → 1 ≤ u → A.Nonempty →
+      c * (A.card : ℝ) ^ 3 * u ≤ 2 * ((N : ℝ) + u + 1) * (u + nearPairs A u))
+    {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
+    ∀ᶠ N : ℕ in atTop, ∀ A ⊆ Icc 1 N, IsBr 3 A →
+      c * (A.card : ℝ) ^ 3 ≤ 2 * (1 + δ) * N :=
+  eventually_cube_of_transfer_at 1000 hTransfer hδ hδ1
+
+theorem eventually_cube {c : ℝ} (hE : ∀ f, Admissible f → c ≤ energy f)
+    {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
+    ∀ᶠ N : ℕ in atTop, ∀ A ⊆ Icc 1 N, IsBr 3 A →
+      c * (A.card : ℝ) ^ 3 ≤ 2 * (1 + δ) * N :=
+  eventually_cube_of_transfer (fun _ hA hB hu hm => transfer_bound hE hA hB hu hm) hδ hδ1
 
 /-- Packaging: eventual cube bounds for every `δ` give `GreenWhiteInput c`. -/
 theorem greenWhiteInput_of_eventually {c : ℝ} (hc : 0 < c)

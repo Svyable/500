@@ -1,0 +1,72 @@
+name: Erdős 241 finite cosine dual
+on:
+  push:
+    paths:
+      - 'research/erdos241-counting-api/FiniteCosineDual.lean'
+      - 'research/erdos241-counting-api/ShiftedCosineDual.lean'
+      - 'research/erdos241-counting-api/DifferencePhase.lean'
+      - 'research/erdos241-counting-api/DifferenceDefect.lean'
+      - 'research/erdos241-counting-api/check_difference_defect.py'
+      - 'research/erdos241-counting-api/check_difference_phase.py'
+      - 'research/erdos241-counting-api/check_finite_cosine.py'
+      - 'research/erdos241-counting-api/WhiteTransfer.lean'
+      - '.github/workflows/erdos241-finite-cosine.yml'
+  pull_request:
+    paths:
+      - 'research/erdos241-counting-api/FiniteCosineDual.lean'
+      - 'research/erdos241-counting-api/ShiftedCosineDual.lean'
+      - 'research/erdos241-counting-api/DifferencePhase.lean'
+      - 'research/erdos241-counting-api/DifferenceDefect.lean'
+      - 'research/erdos241-counting-api/check_difference_defect.py'
+      - 'research/erdos241-counting-api/check_difference_phase.py'
+      - 'research/erdos241-counting-api/check_finite_cosine.py'
+      - '.github/workflows/erdos241-finite-cosine.yml'
+permissions:
+  contents: read
+jobs:
+  cosine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact head and pinned Lean
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git rev-parse HEAD
+          curl --retry 5 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build, audit and replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd research/erdos241-counting-api
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' FiniteCosineDual.lean ShiftedCosineDual.lean DifferencePhase.lean DifferenceDefect.lean; then exit 1; fi
+          python3 check_finite_cosine.py
+          python3 -O check_finite_cosine.py
+          python3 check_difference_phase.py
+          python3 -O check_difference_phase.py
+          python3 check_difference_defect.py
+          python3 -O check_difference_defect.py
+          lake exe cache get
+          lake build WhiteTransfer
+          lake env lean -DwarningAsError=true --root=. -o .lake/build/lib/lean/FiniteCosineDual.olean FiniteCosineDual.lean | tee audit.txt
+          test "$(grep -c 'depends on axioms' audit.txt)" = 11
+          if grep -E 'depends on axioms' audit.txt | grep -vE '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]'; then exit 1; fi
+          lake env leanchecker FiniteCosineDual
+          lake env lean -DwarningAsError=true --root=. -o .lake/build/lib/lean/ShiftedCosineDual.olean ShiftedCosineDual.lean | tee shifted-audit.txt
+          test "$(grep -c 'depends on axioms' shifted-audit.txt)" = 10
+          if grep -E 'depends on axioms' shifted-audit.txt | grep -vE '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]'; then exit 1; fi
+          lake env leanchecker ShiftedCosineDual
+          lake env lean -DwarningAsError=true --root=. -o .lake/build/lib/lean/DifferencePhase.olean DifferencePhase.lean | tee phase-audit.txt
+          test "$(grep -Ec 'depends on axioms|does not depend on any axioms' phase-audit.txt)" = 29
+          if grep -E 'depends on axioms' phase-audit.txt | grep -vE '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]'; then exit 1; fi
+          lake env leanchecker DifferencePhase
+          lake env lean -DwarningAsError=true --root=. -o .lake/build/lib/lean/DifferenceDefect.olean DifferenceDefect.lean | tee defect-audit.txt
+          test "$(grep -Ec 'depends on axioms|does not depend on any axioms' defect-audit.txt)" = 36
+          if grep -E 'depends on axioms' defect-audit.txt | grep -vE '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]'; then exit 1; fi
+          lake env leanchecker DifferenceDefect
