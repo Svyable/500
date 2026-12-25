@@ -54,3 +54,19 @@ jobs:
           assert all({x.strip() for x in ax.split(',') if x.strip()} <= allowed for _,ax in rows), rows
           print("MIXED12_LINEAR_AXIOM_AUDIT_PASS", len(rows))
           PY
+      - name: Replay compositional rank-pattern certificate
+        run: |
+          set -euo pipefail
+          cp novel/erdos650-tyler-rectangle/Mixed12Pattern.lean mathlib-pinned/Mixed12PatternReplay.lean
+          cd mathlib-pinned
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/Mixed12PatternReplay.olean Mixed12PatternReplay.lean | tee pattern-audit.log
+          lake env leanchecker -v Mixed12PatternReplay
+          python3 - <<'PY'
+          import pathlib,re
+          expected = {'Tyler650.Mixed12.'+n for n in ['join_sat','pair_mem','no_three_double']}
+          allowed = {'propext','Classical.choice','Quot.sound'}
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path("pattern-audit.log").read_text())
+          assert len(rows) == len(expected) and {x for x,_ in rows} == expected, rows
+          assert all({x.strip() for x in ax.split(',') if x.strip()} <= allowed for _,ax in rows), rows
+          print("MIXED12_PATTERN_AXIOM_AUDIT_PASS", len(rows))
+          PY
