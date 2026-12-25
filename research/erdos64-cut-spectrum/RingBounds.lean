@@ -295,7 +295,7 @@ theorem lift_open_cycle {n k : Nat} {G : Graph n} {side : V n → Bool} {b : Boo
 
 /-- A genuine two-side closure model in an ambient counterexample of
 order at most 110. Both sides must have at least 22 vertices, and one
-must admit a virtual root cycle of length 4 or 8. To use this on an
+must contain a virtual root cycle of length 4 or 8. To use this on an
 abstract two-edge cut, the side closures and their embeddings must be
 supplied (in particular, adjacency/parallel-edge issues cannot be ignored). -/
 theorem small_two_cut {n m₁ m₂ : Nat} {G : Graph n} {H₁ : Graph m₁} {H₂ : Graph m₂}
