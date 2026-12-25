@@ -106,27 +106,27 @@ theorem rep_zero_energy (x : Fin 6 → ℝ) (hzero : ∑ i, x i = 0)
     rep_energy01 1 (by decide) x,rep_energy2] at h
   have h01 : x 0=x 1 := by
     apply sub_eq_zero.mp
-    apply pow_eq_zero (n := 2)
+    apply sq_eq_zero_iff.mp
     nlinarith [sq_nonneg (x 0-x 1),sq_nonneg (x 2-x 3),
     sq_nonneg (x 4-x 5),sq_nonneg (x 1-x 2),sq_nonneg (x 3-x 4)]
   have h23 : x 2=x 3 := by
     apply sub_eq_zero.mp
-    apply pow_eq_zero (n := 2)
+    apply sq_eq_zero_iff.mp
     nlinarith [sq_nonneg (x 0-x 1),sq_nonneg (x 2-x 3),
     sq_nonneg (x 4-x 5),sq_nonneg (x 1-x 2),sq_nonneg (x 3-x 4)]
   have h45 : x 4=x 5 := by
     apply sub_eq_zero.mp
-    apply pow_eq_zero (n := 2)
+    apply sq_eq_zero_iff.mp
     nlinarith [sq_nonneg (x 0-x 1),sq_nonneg (x 2-x 3),
     sq_nonneg (x 4-x 5),sq_nonneg (x 1-x 2),sq_nonneg (x 3-x 4)]
   have h12 : x 1=x 2 := by
     apply sub_eq_zero.mp
-    apply pow_eq_zero (n := 2)
+    apply sq_eq_zero_iff.mp
     nlinarith [sq_nonneg (x 0-x 1),sq_nonneg (x 2-x 3),
     sq_nonneg (x 4-x 5),sq_nonneg (x 1-x 2),sq_nonneg (x 3-x 4)]
   have h34 : x 3=x 4 := by
     apply sub_eq_zero.mp
-    apply pow_eq_zero (n := 2)
+    apply sq_eq_zero_iff.mp
     nlinarith [sq_nonneg (x 0-x 1),sq_nonneg (x 2-x 3),
     sq_nonneg (x 4-x 5),sq_nonneg (x 1-x 2),sq_nonneg (x 3-x 4)]
   simp [Fin.sum_univ_succ] at hzero
