@@ -66,10 +66,33 @@ jobs:
             echo 'incorrect witness cardinality accepted'; exit 1
           fi
           grep -E 'decide.*proved|false|failed' false-witness.log
+      - name: Replay actual-window normalization adapter
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "Source HEAD $GITHUB_SHA"
+          src="$PWD/novel/erdos650-tyler-rectangle/WindowAdapter.lean"
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$src"; then exit 1; fi
+          cp "$src" mathlib-pinned/WindowAdapterReplay.lean
+          sha256sum "$src" mathlib-pinned/WindowAdapterReplay.lean
+          cd mathlib-pinned
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/WindowAdapterReplay.olean WindowAdapterReplay.lean | tee adapter-audit.log
+          lake env leanchecker -v WindowAdapterReplay
+          python3 - <<'PY'
+          import pathlib,re
+          expected = {'Tyler650.'+n for n in ['FullRow.three_of_lt','rectangle23_corners_card_label_bound','window_corners','window_step_triples','rectangle23_window_pair_bound_of_normalized','reflectMark_injective','FullRow.reflect','rectangle32_window_pair_bound_of_normalized','castNatRow_full','castNatRow_card','castNatRow_subset','nat_rectangle_cast','nat_window_rows_cast','nat_window_rectangle23_no_deficit_of_normalized','nat_window_rectangle32_no_deficit_of_normalized','six_witness_rows','six_witness_card']}
+          allowed = {'propext','Classical.choice','Quot.sound'}
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path("adapter-audit.log").read_text())
+          assert len(rows) == len(expected) and {x for x,_ in rows} == expected, rows
+          assert all({x.strip() for x in ax.split(',') if x.strip()} <= allowed for _,ax in rows), rows
+          print("ADAPTER_AXIOM_AUDIT_PASS", len(rows))
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: normalized-geometry-olean
-          path: mathlib-pinned/.lake/build/lib/lean/Tyler650Replay.*
+          path: |
+            mathlib-pinned/.lake/build/lib/lean/Tyler650Replay.*
+            mathlib-pinned/.lake/build/lib/lean/WindowAdapterReplay.*
           if-no-files-found: error
   finite-table:
     needs: replay
@@ -120,24 +143,24 @@ jobs:
           assert all({x.strip() for x in ax.split(',') if x.strip()} <= allowed for _,ax in rows), rows
           print("FINITE_AXIOM_AUDIT_PASS", len(rows))
           PY
-      - name: Replay actual-window normalization adapter
+      - name: Discharge normalized cap in both actual-window orientations
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           echo "Source HEAD $GITHUB_SHA"
-          src="$PWD/novel/erdos650-tyler-rectangle/WindowAdapter.lean"
+          src="$PWD/novel/erdos650-tyler-rectangle/WindowClosed.lean"
           if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$src"; then exit 1; fi
-          cp "$src" mathlib-pinned/WindowAdapterReplay.lean
-          sha256sum "$src" mathlib-pinned/WindowAdapterReplay.lean
+          cp "$src" mathlib-pinned/WindowClosedReplay.lean
+          sha256sum "$src" mathlib-pinned/WindowClosedReplay.lean
           cd mathlib-pinned
-          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/WindowAdapterReplay.olean WindowAdapterReplay.lean | tee adapter-audit.log
-          lake env leanchecker -v WindowAdapterReplay
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/WindowClosedReplay.olean WindowClosedReplay.lean | tee closed-audit.log
+          lake env leanchecker -v WindowClosedReplay
           python3 - <<'PY'
           import pathlib,re
-          expected = {'Tyler650.'+n for n in ['FullRow.three_of_lt','rectangle23_window_label_bound','six_witness_rows','six_witness_card']}
+          expected = {'Tyler650.'+n for n in ['normalized_cap_closed','rectangle23_window_label_bound','rectangle32_window_pair_bound','nat_window_rectangle23_no_deficit','nat_window_rectangle32_no_deficit']}
           allowed = {'propext','Classical.choice','Quot.sound'}
-          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path("adapter-audit.log").read_text())
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path("closed-audit.log").read_text())
           assert len(rows) == len(expected) and {x for x,_ in rows} == expected, rows
           assert all({x.strip() for x in ax.split(',') if x.strip()} <= allowed for _,ax in rows), rows
-          print("ADAPTER_AXIOM_AUDIT_PASS", len(rows))
+          print("CLOSED_AXIOM_AUDIT_PASS", len(rows))
           PY
