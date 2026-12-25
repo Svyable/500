@@ -2,7 +2,7 @@ name: Tyler mixed twelve profile
 on:
   push:
     branches: [research/650-tyler-rectangle]
-    paths: ['novel/erdos650-tyler-rectangle/Mixed12*.lean','.github/workflows/erdos650-mixed12.yml']
+    paths: ['novel/erdos650-tyler-rectangle/Mixed12Linear.lean','novel/erdos650-tyler-rectangle/Mixed12Pattern.lean','novel/erdos650-tyler-rectangle/Mixed12Catalog.lean','.github/workflows/erdos650-mixed12.yml']
   workflow_dispatch:
 concurrency:
   group: tyler650-mixed12-${{ github.ref }}
