@@ -275,7 +275,7 @@ theorem lift_root {n k : Nat} {G : Graph n} {side : V n → Bool} {b : Bool}
     (e : OpenEmbedding H u v G side b) (h : rootLen H u v k) :
     Cut.Spectrum G side b (e.emb u) (e.emb v) k := by
   obtain ⟨hk,p,h0,hl,hp,ha⟩ := h
-  refine ⟨hk,fun i => e.emb (p i),by rw [h0],by rw [hl],⟨?_,?_⟩,?_⟩
+  refine ⟨hk,fun i => e.emb (p i),congrArg e.emb h0,congrArg e.emb hl,⟨?_,?_⟩,?_⟩
   · intro i hi
     exact e.edge _ _ (hp.adj i hi) (ha i hi).1 (ha i hi).2
   · intro i j ij hj eq
@@ -328,6 +328,66 @@ theorem small_two_cut {n m₁ m₂ : Nat} {G : Graph n} {H₁ : Graph m₁} {H�
   · exact .inr (.inr (.inr hR))
   exact False.elim (h32 (Cut.spectrum_sum (lift_root L hL) (lift_root R hR) cross₁ cross₂))
 
+
+/-- Exact sumset improves the crude minimum tariff: if 4 and 8 are absent
+and at least one of 6 and 10 is absent, a two-copy ring is clean. -/
+theorem complementary_cut52 {hm : 0<m} {hne : u≠v}
+    (ord : Order102) (uv : H.E u v)
+    (h4 : ¬ openCycle H u v 4) (h8 : ¬ openCycle H u v 8)
+    (h16 : ¬ openCycle H u v 16)
+    (no4 : ¬ rootLen H u v 4) (no8 : ¬ rootLen H u v 8)
+    (missing : ¬ rootLen H u v 6 ∨ ¬ rootLen H u v 10) : 52≤2*m := by
+  have min6 : ∀ a, rootLen H u v a → 6≤a := fun _ h => root_ge6 uv no4 h
+  have h16ring : ¬ Cycle (graph (t:=2) hm H u v hne) 16 := by
+    apply clear_if_sumset (by decide) (by decide) h16
+    intro l len hr sum
+    cases l with
+    | nil => simp at len
+    | cons a l =>
+      cases l with
+      | nil => simp at len
+      | cons b tail =>
+        cases tail with
+        | cons c tail => simp at len
+        | nil =>
+          have ha := hr a (by simp)
+          have hb := hr b (by simp)
+          have ea := root_even uv ha
+          have eb := root_even uv hb
+          have la := min6 a ha
+          have lb := min6 b hb
+          have na : a≠8 := fun e => no8 (e ▸ ha)
+          have nb : b≠8 := fun e => no8 (e ▸ hb)
+          simp at sum
+          rcases missing with no6|no10
+          · have na' : a≠6 := fun e => no6 (e ▸ ha)
+            have nb' : b≠6 := fun e => no6 (e ▸ hb)
+            omega
+          · have na' : a≠10 := fun e => no10 (e ▸ ha)
+            have nb' : b≠10 := fun e => no10 (e ▸ hb)
+            omega
+  have b := ord (graph (t:=2) hm H u v hne) (Nat.mul_pos (by decide) hm)
+    (clear_if_min (by decide) (by decide) h4 min6 (by decide))
+    (clear_if_min (by decide) (by decide) h8 min6 (by decide))
+    h16ring
+  omega
+
+theorem small_side_complementary_roots {hm : 0<m} {hne : u≠v}
+    (ord : Order102) (uv : H.E u v)
+    (h4 : ¬ openCycle H u v 4) (h8 : ¬ openCycle H u v 8)
+    (h16 : ¬ openCycle H u v 16)
+    (small : 2*m<52) (no4 : ¬ rootLen H u v 4) (no8 : ¬ rootLen H u v 8) :
+    rootLen H u v 6 ∧ rootLen H u v 10 := by
+  constructor
+  · apply Classical.byContradiction
+    intro hn
+    have b := complementary_cut52 (hm:=hm) (hne:=hne) ord uv h4 h8 h16 no4 no8 (.inl hn)
+    omega
+  · apply Classical.byContradiction
+    intro hn
+    have b := complementary_cut52 (hm:=hm) (hne:=hne) ord uv h4 h8 h16 no4 no8 (.inr hn)
+    omega
+
 end Eight.Ring
 
 #print axioms Eight.Ring.internal_cycle
@@ -348,3 +408,5 @@ end Eight.Ring
 #print axioms Eight.Ring.lift_root
 #print axioms Eight.Ring.lift_open_cycle
 #print axioms Eight.Ring.small_two_cut
+#print axioms Eight.Ring.complementary_cut52
+#print axioms Eight.Ring.small_side_complementary_roots
