@@ -61,11 +61,11 @@ This is the stronger form of *Reverse the stack*, *Shadow*, and *Book fold*, not
 
 **Example (#460):** a rejected centre can force proper reciprocal mass when only finitely many exceptional primes occur in a prefix. The upper jaw bounds rough mass using the prime factors of the shifted rough offsets. The next neck is a weighted lower or upper budget valid at the *same endpoint*, across all necessary scales. A recurring CRT block is not a pointwise lower bound. The result remains open until that uniform seam is proved.
 
-## Named moves: two wallets, private ink, mirror cut, book fold, certificate scissors, choose your tariff, cap the cake, borrow a design, omit a row, attack the naïve, prune to the last root
+## Named moves: two wallets, private ink, mirror cut, translation symmetry attack, glide symmetry attack, book fold, certificate scissors, choose your tariff, cap the cake, borrow a design, omit a row, attack the naïve, prune to the last root
 
 These names are retrieval cues from the Svyable Math Dream vocabulary, not proof status. A move earns its name only when its exact hypotheses, transformation, and Lean declaration are pinned; resemblance to a past success is a search heuristic, never a lemma. The clone inherits the proof plan, never the proof status.
 
-**Where each name lives.** *Shadow*: move 2, "Look at the shadow". *Pincer*: "Pincer: two jaws, one neck". *Spine*: the "shortest human proof spine" of Book-proof compression, step 1. *Trunk* and *mycelium*: "Book-proof compression: trunk, branches, mycelium". *Reverse cooking*: the reconstruction upgrade under Book-proof compression. *Mirror cut*: below, sharpening move 3. *Two wallets*, *private ink*, *book fold*, *certificate scissors*, *choose your tariff*, *cap the cake*, *borrow a design*, *omit a row*, *attack the naïve*, *prune to the last root*: below.
+**Where each name lives.** *Shadow*: move 2, "Look at the shadow". *Pincer*: "Pincer: two jaws, one neck". *Spine*: the "shortest human proof spine" of Book-proof compression, step 1. *Trunk* and *mycelium*: "Book-proof compression: trunk, branches, mycelium". *Reverse cooking*: the reconstruction upgrade under Book-proof compression. *Mirror cut*, *translation symmetry attack* and *glide symmetry attack*: below, sharpening move 3. *Two wallets*, *private ink*, *book fold*, *certificate scissors*, *choose your tariff*, *cap the cake*, *borrow a design*, *omit a row*, *attack the naïve*, *prune to the last root*: below.
 
 ### Two wallets, one decoder
 
@@ -82,6 +82,30 @@ Exceptional objects pay for their own removal out of a limited, explicitly bound
 ### Mirror cut
 
 Negate, flip the symmetry, and test the boundary: apply the involution or sign/order reversal to the whole statement, transport the witness under it, and check the equality and degenerate cases where the mirror fixes points. This sharpens "Mirror, flip, meet" (move 3) into a cut: the mirrored statement must either prove the original, refute it by a transported counterexample, or expose the exact seam where the two sides disagree. Falsifier: a fixed point of the involution where transport fails, or a boundary case the mirror maps outside the domain. Lean obligation: prove the involution and the transport lemma before counting one side for both; a picture that looks symmetric is not a mirror cut.
+
+### Translation symmetry attack: move the origin, not the problem
+
+Separate absolute coordinates from relative structure. Choose the smallest translation group acting on the exact objects; prove that admissibility, the measured quantity, and the relevant endpoint or witness are transported under the action. When the objective is equivariant rather than invariant, keep its exact change as a boundary or normalization term. Then choose a canonical origin, a fundamental period, or an orbit representative and solve only that reduced problem. A reverse lift must recover every original case, not merely produce some translated witness.
+
+1. **Pin the action:** identify what moves together (marks, endpoints, phases, domain, and anchor) and what stays fixed. Prove composition, inverse, and exact transport of the predicate and budget.
+2. **Prune the origin:** choose a canonical representative, prove every admissible orbit has one, and retain stabilizers or a multiplicity ledger when counting. For a finite window, explicitly transport its endpoints or charge the boundary strip; do not assume a translation preserves a fixed bounded window.
+3. **Exploit the seam:** compare representatives with a common origin; translate witnesses or normalize a periodic relation. For parameter-changing translations, prove the parameter transport rather than conflating distinct instances.
+
+**Controls.** Integer Sidon differences are unchanged by a common translation, and pair sums shift uniformly by twice the translation; this does not preserve containment in a fixed interval: translating `{0,1,3} ⊆ [0,3]` by 1 leaves the domain. In #460, shifting endpoint and offsets together preserves their differences but changes reciprocal weights and the distinguished zero anchor. In #650, independent translations of individual rows can destroy the common-origin coupling. These are transport failures, not counterexamples to the original conjectures.
+
+**Lean obligation:** define the action or explicit equivalence and prove forward/backward witness transport, invariance or exact defect, and orbit coverage with the correct boundary conventions. Quotienting is allowed only for information that the result genuinely forgets.
+
+### Glide symmetry attack: reflect, shift, then square
+
+A mirror may not preserve the object until it is followed by a parallel translation. Let `R` be a reflection with `R² = id`, let `T` be a translation along its fixed direction, and let `G = T ∘ R`. The commuting relation `R ∘ T = T ∘ R` gives the exact square law `G² = T²`. The gain is a twisted period: prove one strip and recover the next reflected-and-shifted strip; two applications recover the straight double period.
+
+1. **Find the glide:** look for alternating ranks, sign, orientation, residue or phase in neighboring cells. Record the action on every label and weight, not just the reflected picture. Prove the square law and the transport of all constraints under G.
+2. **Cut the double period:** where the action is legal, quotient by the subgroup generated by T²; G then acts as an involution on that quotient. Prove that the quotient is well-defined, classify its fixed classes and stabilizers, and lift a representative to the full orbit. Only divide a count by two when the induced involution is free on the counted objects.
+3. **Pay for boundaries:** on a finite strip, prove the seam matching under G, including the oriented boundary data, or count unmatched cells separately. An equivariant sign or phase must be transported on each glide, rather than discarded by squaring.
+
+**Controls.** On the integer plane, `G(x,y)=(x+1,−y)` squares to `(x+2,y)`, not the identity; the full-plane orbit is not a two-element mirror pair. Modulo x-period 2 it becomes a free involution, but in a period-1 quotient its classes on y=0 are fixed. If the translation is perpendicular to the reflection axis, the reflection reverses it: `(x,y)↦(−x+1,y)` squares to the identity and is not a nontrivial glide. For a clipped strip, a glide can move an endpoint out of the domain. These controls catch the false factor-of-two argument before it enters a ledger.
+
+**Lean obligation:** prove the actual group-action relations, exact constraint equivariance, the induced quotient involution, correct orbit/fixed-point cardinality, and seam lift. A genuine glide is not an ordinary mirror cut or a generic periodicity assertion. Use it as a candidate attack in alternating-rank window problems, reflection repair and periodic tilings; no new problem closure is claimed here.
 
 ### Book fold
 
