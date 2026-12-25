@@ -45,7 +45,7 @@ theorem C_eq_F : C=3/4-t/4+t^2/4 := by
 /-- If one lower packing ratio reaches the critical value, the four
 upper certificates force all ratios to that value. -/
 private theorem high_side {a b c d : ℝ}
-    (ha0 : 0≤a) (hab : a≤b) (hb1 : b≤1)
+    (ha0 : 0≤a) (hab : a≤b) (_hb1 : b≤1)
     (hc0 : 0≤c) (hcd : c≤d) (hd1 : d≤1)
     (ha : t≤a) (hH : H a d≤C) (hF : F c d a b≤C) :
     a=t ∧ b=t ∧ c=t ∧ d=t := by
@@ -94,7 +94,7 @@ private theorem high_side {a b c d : ℝ}
 
 /-- The product bound retains a quadratic slack term, rather than
 throwing away the gap in a normalized two-coordinate inequality. -/
-private theorem H_product {a d : ℝ} (ha : 0≤a) (hd : 0≤d) (hd1 : d≤1)
+private theorem H_product {a d : ℝ} (_ha : 0≤a) (hd : 0≤d) (hd1 : d≤1)
     (hH : H a d≤C) : a*d≤t^2 := by
   obtain ⟨ht0,hth⟩ := t_bounds
   have hc1 : C<1 := by
@@ -176,7 +176,7 @@ theorem sublevel_iff {a b c d : ℝ}
         · exact (low_side hc0 hcd hd1 ha0 hab hb1
             (lt_of_not_ge hc) (lt_of_not_ge ha) (le_of_not_ge hbd) h2 h1 h4 h3).elim
   · rintro ⟨rfl,rfl,rfl,rfl⟩
-    obtain ⟨ht0,hth⟩ := t_bounds
+    obtain ⟨_,hth⟩ := t_bounds
     have hH : H t t=C := by rw [C_eq_H]; unfold H; ring
     have hF : F t t t t=C := by
       unfold F
@@ -189,7 +189,6 @@ theorem exact_scalar_lower {a b c d : ℝ}
     (hc0 : 0≤c) (hcd : c≤d) (hd1 : d≤1) : C≤score a b c d := by
   by_contra hn
   obtain ⟨rfl,rfl,rfl,rfl⟩ := (sublevel_iff ha0 hab hb1 hc0 hcd hd1).mp (le_of_not_ge hn)
-  obtain ⟨_,hth⟩ := t_bounds
   have hH : H t t=C := by rw [C_eq_H]; unfold H; ring
   exact hn (le_trans hH.ge (le_trans (le_max_left _ _) (le_max_left _ _)))
 
@@ -273,7 +272,7 @@ theorem domination_at_least_three {α : Type*} [Fintype α] [Nonempty α] [Decid
   · have hs : S=∅ := Finset.card_eq_zero.mp he
     obtain ⟨a,ha,_⟩ := hS (Classical.choice (inferInstance : Nonempty α))
     rw [hs] at ha
-    exact Finset.notMem_empty a ha
+    simpa using ha
   · obtain ⟨a,rfl⟩ := Finset.card_eq_one.mp he
     obtain ⟨w,hw,_⟩ := hpair a a
     obtain ⟨z,hz,hR⟩ := hS w
@@ -293,7 +292,9 @@ instance : DecidableRel fourClosed := by intro a b; unfold fourClosed; infer_ins
 
 theorem four_common_three : ∀ a b c : Fin 4, ∃ w, fourClosed w a ∧ fourClosed w b ∧ fourClosed w c := by decide
 
-theorem four_dom_two : Dominates fourClosed ({0,1}:Finset (Fin 4)) := by decide
+theorem four_dom_two : Dominates fourClosed ({0,1}:Finset (Fin 4)) := by
+  unfold Dominates
+  decide
 
 theorem four_no_single : ∀ a : Fin 4, ∃ w, ¬fourClosed a w := by decide
 
@@ -317,6 +318,7 @@ theorem binary_no_dom_pair :
   decide +kernel
 
 theorem binary_dom_three : Dominates binaryClosed ({0,1,2}:Finset (Fin 15)) := by
+  unfold Dominates
   decide +kernel
 
 theorem binary_dom_minimum (S : Finset (Fin 15)) (hS : Dominates binaryClosed S) :
