@@ -66,10 +66,12 @@ theorem level_zero_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
     exact ((active_reachable_of_54 G hc hfar hm ha hx.1).dist_eq_zero_iff.mp hx.2).symm
   · rintro rfl
     exact ⟨ha,by simp⟩
+omit [DecidableEq V] in
 theorem level_one (a : V) : layer G a 1=G.neighborFinset a := by
   ext x
   rw [mem_layer,SimpleGraph.dist_eq_one_iff_adj,G.mem_neighborFinset]
   exact ⟨fun h=>h.2,fun h=>⟨adj_active G h,h⟩⟩
+omit [DecidableEq V] in
 theorem layer_disjoint (a : V) {j k : ℕ} (h : j≠k) :
     Disjoint (layer G a j) (layer G a k) := by
   rw [Finset.disjoint_left]
@@ -122,6 +124,7 @@ theorem layer_five_empty_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4
   have hh := active_dist_four_of_54 G hc hfar hm ha hx
   omega
 
+omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
 theorem predecessor {a x : V} (hx : 0<G.dist a x) :
     ∃ y : V, G.Adj x y ∧ G.dist a y+1=G.dist a x := by
   have hne : G.dist x a≠0 := by rw [G.dist_comm]; omega
@@ -179,6 +182,7 @@ theorem parent_card_partition (hc : CubicOnSupport G)
     active_degree G hc ((mem_layer G).mp hx).1] at hh
   exact hh
 
+omit [Fintype V] [DecidableRel G.Adj] in
 theorem same_layer_edge_forces_cycle
     {a x y : V} {k : ℕ} (hk : 0<k) (hx : G.dist a x=k)
     (hy : G.dist a y=k) (hxy : G.Adj x y) :
@@ -254,7 +258,8 @@ theorem weighted_incidence (A B : Finset V) (w : V→ℕ) :
   have he : A.filter (fun x=>G.Adj x y)=G.neighborFinset y∩A := by
     ext x
     simp [G.adj_comm, and_comm]
-  rw [he,sum_const,nsmul_eq_mul,mul_comm] <;> simp
+  rw [he,sum_const,nsmul_eq_mul,mul_comm]
+  simp
 theorem incidence_symm (A B : Finset V) :
     ∑ x∈A,(G.neighborFinset x∩B).card =
       ∑ y∈B,(G.neighborFinset y∩A).card := by
@@ -577,7 +582,7 @@ theorem fourth_single_internal_le_double_of_54 (hc : CubicOnSupport G)
 
 theorem fourth_parent_weight_of_54 (hc : CubicOnSupport G)
     (hfar : ¬HasFarEdges G 4) (hm : G.edgeFinset.card=54) {a x : V}
-    (ha : a∈active G) (hx : x∈layer G a 4) :
+    (ha : a∈active G) (_hx : x∈layer G a 4) :
     ∑ y∈parents G a x 3,(labels G a y).card =
       (parents G a x 3).card+(G.neighborFinset x∩doubles G a 3).card := by
   classical
@@ -600,7 +605,8 @@ theorem fourth_parent_weight_of_54 (hc : CubicOnSupport G)
     · intro hy
       exact ⟨⟨hy.1,((mem_doubles G).mp hy.2).1⟩,hy.2⟩
   rw [sum_congr rfl he,sum_add_distrib,sum_const,nsmul_eq_mul,mul_one,← sum_filter,hfilter,
-    sum_const,nsmul_eq_mul,mul_one] <;> simp
+    sum_const,nsmul_eq_mul,mul_one]
+  simp
 
 theorem fourth_parent_weight_ge_label {a x : V} (hx : x∈layer G a 4) :
     (labels G a x).card≤∑ y∈parents G a x 3,(labels G a y).card := by
@@ -623,6 +629,7 @@ theorem fourth_single_weight_eq_parents_of_54 (hc : CubicOnSupport G)
     have hp := card_pos.mpr (label_nonempty G (by omega : 0<G.dist a y))
     omega
   rw [sum_congr rfl he,sum_const,nsmul_eq_mul,mul_one]
+  simp
 
 theorem fourth_double_degree_le_of_54 (hc : CubicOnSupport G)
     (hfar : ¬HasFarEdges G 4) (hm : G.edgeFinset.card=54) {a x : V}
@@ -672,9 +679,12 @@ theorem third_layer_rigidity_of_54 (hc : CubicOnSupport G)
       obtain ⟨hx,hx2⟩ := (mem_doubles G).mp hx
       have h2 := third_label_card_eq_parents_of_54 G hc hfar hm hx
       have hh := parent_card_partition G hc (by decide : 0<3) hx
+      norm_num at hh
       omega
     exact (sum_le_sum hsub).trans (by simp)
   obtain ⟨hu,hdis⟩ := label_partition_of_54 G hc hfar hm ha (by decide : 0<4)
+  change S4∪D4=L4 at hu
+  change Disjoint S4 D4 at hdis
   have hS4 : S4.card+D4.card=L4.card := by
     change S4∪D4=L4 at hu
     change Disjoint S4 D4 at hdis
@@ -701,9 +711,11 @@ theorem third_layer_rigidity_of_54 (hc : CubicOnSupport G)
       intro x hx
       obtain ⟨hx,hx2⟩ := (mem_doubles G).mp hx
       have hh := fourth_parent_weight_ge_label G hx
-      omega
+      change (labels G a x).card≤W x at hh
+      rwa [hx2] at hh
     have h := sum_le_sum hh
     rw [sum_const,nsmul_eq_mul] at h
+    simp at h
     omega
   have hSdeg : (∑ x∈S4,(parents G a x 4).card)+(∑ x∈S4,W x)=3*S4.card := by
     have he : ∀ x∈S4,(parents G a x 4).card+W x=3 := by
@@ -714,6 +726,7 @@ theorem third_layer_rigidity_of_54 (hc : CubicOnSupport G)
       omega
     have hh := sum_congr rfl he
     rw [sum_add_distrib,sum_const,nsmul_eq_mul] at hh
+    simp at hh
     omega
   have hsplitU : U=(∑ x∈S4,W x)+(∑ x∈D4,W x) := by
     unfold U
@@ -723,6 +736,7 @@ theorem third_layer_rigidity_of_54 (hc : CubicOnSupport G)
       fun x hx=>fourth_double_degree_le_of_54 G hc hfar hm ha hx
     have h := sum_le_sum hh
     rw [sum_add_distrib,sum_const,nsmul_eq_mul,mul_one] at h
+    simp at h
     have hsub : ∑ x∈D4,(G.neighborFinset x∩D3).card ≤ ∑ x∈L4,(G.neighborFinset x∩D3).card := by
       apply sum_le_sum_of_subset_of_nonneg
       · intro x hx; exact ((mem_doubles G).mp hx).1
@@ -736,7 +750,9 @@ theorem third_layer_rigidity_of_54 (hc : CubicOnSupport G)
     omega
   refine ⟨card_eq_zero.mp hzero.1,?_⟩
   intro x hx
-  have hle : (parents G a x 3).card≤I := single_le_sum (fun _ _=>Nat.zero_le _) hx
+  have hle : (parents G a x 3).card≤I := by
+    change (parents G a x 3).card≤∑ z∈L3,(parents G a z 3).card
+    exact single_le_sum (f:=fun z : V => (parents G a z 3).card) (fun _ _=>Nat.zero_le _) hx
   exact card_eq_zero.mp (by omega)
 
 
@@ -761,8 +777,8 @@ theorem first_label_of_geodesic {a x : V} (p : G.Walk a x)
     have h := hab.diff_dist_adj (u:=x)
     rw [G.dist_comm (u:=x) (v:=a),G.dist_comm (u:=x) (v:=b)] at h
     change p.length+1=G.dist a x at hp
-    change b∈labels G a x
-    exact (mem_labels G).mpr ⟨hab,by omega⟩
+    have hh : b∈labels G a x := (mem_labels G).mpr ⟨hab,by omega⟩
+    simpa only [Walk.getVert_cons_succ,Walk.getVert_zero] using hh
 
 /-- The rigidity certificate forbids real cycles of length six and seven. -/
 theorem cycle_len_ge_eight_of_54 (hc : CubicOnSupport G)
@@ -813,7 +829,7 @@ theorem cycle_len_ge_eight_of_54 (hc : CubicOnSupport G)
     have hp : p.IsPath := hw.isPath_take (by omega : 3<w.length)
     have hq : q.IsPath := (hw.isPath_drop (by decide : 0<4)).reverse
     have hpl : p.length=3 := by dsimp [p]; rw [Walk.take_length,hlen]; decide
-    have hql : q.length=3 := by dsimp [q]; rw [Walk.length_reverse,Walk.drop_length,hlen]; decide
+    have hql : q.length=3 := by dsimp [q]; rw [Walk.length_reverse,Walk.drop_length,hlen]
     have hx3 := three_path_geodesic_of_54 G hc hfar hm p hp hpl
     have hy3 := three_path_geodesic_of_54 G hc hfar hm q hq hql
     have hxy : G.Adj x y := w.adj_getVert_succ (by omega : 3<w.length)
@@ -853,8 +869,7 @@ theorem fourth_parents_labels_disjoint_of_54 (hc : CubicOnSupport G)
   have hPQ : P≠Q := by
     intro he
     have h' := congrArg (fun w:G.Walk x b=>w.getVert 1) he
-    change y=z at h'
-    exact hne h'
+    exact hne (by simpa only [P,Q,Walk.getVert_cons_succ,Walk.getVert_zero] using h')
   obtain ⟨v,_,_,w,hw,hwl⟩ := hP.exists_isCycle_length_le_add_of_ne hQ hPQ
   have h8 := cycle_len_ge_eight_of_54 G hc hfar hm w hw
   omega
@@ -872,6 +887,7 @@ theorem fourth_label_card_eq_parents_of_54 (hc : CubicOnSupport G)
     rw [← hpart] at hy3
     exact ((mem_singles G).mp hy3).2
   rw [sum_congr rfl he,sum_const,nsmul_eq_mul,mul_one]
+  simp
 
 theorem fourth_edge_disjoint_labels_of_54 (hc : CubicOnSupport G)
     (hfar : ¬HasFarEdges G 4) (hm : G.edgeFinset.card=54) {a x y : V}
