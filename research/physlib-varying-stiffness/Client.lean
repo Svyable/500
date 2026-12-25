@@ -18,7 +18,7 @@ example (e : ℝ) (he : 0 ≤ e) (x : Time → EuclideanSpace ℝ (Fin 1))
   · intro t
     have hd : HasDerivAt (fun s : ℝ => Real.exp (-e * s))
         (-e * Real.exp (-e * t.val)) t.val := by
-      convert ((hasDerivAt_id t.val).const_mul (-e)).exp using 1 <;> simp <;> ring
+      convert ((hasDerivAt_id t.val).const_mul (-e)).exp using 1 <;> (simp; ring)
     have h := Time.deriv_eq_of_hasDerivAt
       (f := fun t => Real.exp (-e * t.val)) (t := t) hd
     rw [h]
