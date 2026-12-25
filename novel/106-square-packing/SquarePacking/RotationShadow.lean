@@ -81,7 +81,8 @@ theorem abs_y_closed (q : Sq) (p : ℝ × ℝ) (hp : p ∈ q.closed) :
     _ ≤ |q.s*q.u p| + |q.c*q.v p| := abs_add_le _ _
     _ ≤ |q.s| * (q.d/2)+|q.c| * (q.d/2) := by
       simp only [abs_mul]
-      gcongr
+      exact add_le_add (mul_le_mul_of_nonneg_left hp.1 (abs_nonneg _))
+        (mul_le_mul_of_nonneg_left hp.2 (abs_nonneg _))
     _ = _ := by unfold span; ring
 
 noncomputable def negLocal (r d : ℝ) : ℝ := if 0 ≤ r then -d/2 else d/2
