@@ -188,7 +188,7 @@ theorem physical_taylor_compact_envelope {p : ℝ} (hp : 0 < p) (a : ℝ) :
     apply max_le
     · unfold universalQ Q0
       exact Real.exp_le_exp.mpr (by linarith [neg_le_abs u])
-    · simp only [physicalQ,hh.ne',if_false,Q0]
+    · simp only [physicalQ,hh.ne',ite_false,Q0]
       apply Real.exp_le_exp.mpr
       rw [he]
       have ha : -(h*exponentA p u)≤|exponentA p u| := by

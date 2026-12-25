@@ -37,7 +37,8 @@ theorem rpow_taylor_three (p x : ℝ) (hx : 0 < x) (hne : x ≠ 1) :
       1+p*(x-1)+p*(p-1)*(x-1)^2/2+p*(p-1)*(p-2)*(x-1)^3/6 := by
     rw [taylor_within_apply]
     simp_rw [hk,smul_eq_mul]
-    norm_num [Finset.sum_range_succ,descPochhammer_succ_right] <;> ring
+    norm_num [Finset.sum_range_succ,descPochhammer_succ_right]
+    ring
   obtain ⟨ξ,hξ,he⟩ := taylor_mean_remainder_lagrange_iteratedDeriv (n:=3) hne' hcd
   refine ⟨ξ,hξ,?_⟩
   rw [hpoly,iteratedDeriv_eq_iterate,Real.iter_deriv_rpow_const] at he
@@ -104,7 +105,8 @@ theorem exponent_taylor_exact {p h u : ℝ} (hp : 0 < p) (hh : 0 < h)
   refine ⟨ξ,⟨hξ.1.le,hξ.2.le⟩,?_⟩
   unfold physicalExponent exponentA exponentB exponentR
   rw [he]
-  field_simp <;> ring
+  field_simp
+  ring
 
 /-- Exact coefficient and remainder composition at the physical
 stiffness itself. No local asymptotic equivalence is assumed. -/
@@ -121,7 +123,7 @@ theorem physical_taylor_exact {p h u : ℝ} (hp : 0 < p) (hh : 0 < h)
   obtain ⟨η,hη,he⟩ := exp_taylor_two (-d)
   refine ⟨ξ,hξ,η,hη,?_⟩
   have hq : physicalQ p h u = universalQ u * Real.exp (-d) := by
-    simp only [physicalQ,hh.ne',if_false,universalQ]
+    simp only [physicalQ,hh.ne',ite_false,universalQ]
     rw [← Real.exp_add]
     congr 1
     dsimp only [d]
@@ -177,7 +179,7 @@ theorem physical_taylor_pointwise {p h u : ℝ} (hp : 0 < p) (hh : 0 < h)
     rw [hd]
     calc
       _ ≤ |h*A+h^2*B|+|h^3*R| := abs_add_le _ _
-      _ ≤ |h*A|+|h^2*B|+|h^3*R| := add_le_add_right (abs_add_le _ _) _
+      _ ≤ |h*A|+|h^2*B|+|h^3*R| := add_le_add (abs_add_le _ _) le_rfl
       _ = h*|A|+h^2*|B|+h^3*|R| := by rw [abs_mul,abs_mul,abs_mul,abs_of_nonneg hh.le,abs_of_nonneg (by positivity : 0≤h^2),abs_of_nonneg (by positivity : 0≤h^3)]
       _ ≤ _ := by dsimp only [S]; nlinarith [mul_le_mul_of_nonneg_right hh2 (abs_nonneg B),mul_le_mul_of_nonneg_right (hh3.trans hh2) (abs_nonneg R)]
   have h3 : |d+h*A| ≤ 2*h*S := by
@@ -194,7 +196,7 @@ theorem physical_taylor_pointwise {p h u : ℝ} (hp : 0 < p) (hh : 0 < h)
     convert pow_le_pow_left₀ (abs_nonneg d) h2 3 using 1 <;> ring
   obtain ⟨η,hη,he⟩ := exp_taylor_two (-d)
   have hq : physicalQ p h u = universalQ u * Real.exp (-d) := by
-    simp only [physicalQ,hh.ne',if_false,universalQ]
+    simp only [physicalQ,hh.ne',ite_false,universalQ]
     rw [← Real.exp_add]
     congr 1
     dsimp only [d]
