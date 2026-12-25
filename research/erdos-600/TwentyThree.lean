@@ -409,12 +409,127 @@ theorem high_six_low_pages {G : V → V → Prop} {L : List V}
     simp [e]
   have t := summand_eq K (fun w => if G v w then Lower.pg G H v w else 0)
     (fun w => if G v w then 4 else 0) le eq hu
+  change (if G v u then Lower.pg G H v u else 0) = (if G v u then 4 else 0) at t
   rw [if_pos e,if_pos e] at t
   have cap := page_cap (G := G) nd old e
   have s := page_partition G L (fun x => 12≤deg G L x) v u
   change Lower.pg G H v u+Lower.pg G K v u=Lower.pg G L v u at s
   omega
 
+/-- List counts in the final degree range, with the high class and defect
+computed from the same actual degree function. -/
+theorem final_range_counts (L : List V) (f : V → Nat)
+    (range : ∀ x ∈ L, 9≤f x ∧ f x≤12) :
+    let ds := L.map f
+    L.length=num ds 9+num ds 10+num ds 11+num ds 12 ∧
+    sumOn L f=9*num ds 9+10*num ds 10+11*num ds 11+12*num ds 12 ∧
+    sumOn L (fun x => OddPage.degreeDefect (f x) 11)=6*num ds 9+2*num ds 10 ∧
+    (part L (fun x => 12≤f x)).length=num ds 12 ∧
+    sumOn (part L (fun x => 12≤f x)) f=12*num ds 12 ∧
+    (part L (fun x => f x≤10)).length=num ds 9+num ds 10 := by
+  induction L with
+  | nil => decide
+  | cons x L ih =>
+    have r := range x (by simp)
+    have i := ih (fun y hy => range y (by simp [hy]))
+    have cases : f x=9 ∨ f x=10 ∨ f x=11 ∨ f x=12 := by omega
+    rcases cases with q|q|q|q <;>
+      simp [part,num,sumOn,List.filter_cons,List.countP_cons,OddPage.degreeDefect,q] at i ⊢ <;> omega
+
+/-- Once all degrees lie from nine through twelve, actual graph counts
+restrict the lower outliers to at most two tens or a single nine. -/
+theorem lower_profile_gate {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (nd : L.Nodup) (all : ∀ x, x ∈ L)
+    (sym : ∀ {x y}, G x y → G y x) (old : ∀ x y, G x y → Book G 4 x y)
+    (edges : arcs G L=266)
+    (range : ∀ x ∈ L, 9≤deg G L x ∧ deg G L x≤12) :
+    let ds := L.map (deg G L)
+    (num ds 9=0 ∧ num ds 10≤2) ∨ (num ds 9=1 ∧ num ds 10=0) := by
+  let d := deg G L
+  let ds := L.map d
+  have c := final_range_counts L d range
+  change L.length=num ds 9+num ds 10+num ds 11+num ds 12 ∧
+    sumOn L d=9*num ds 9+10*num ds 10+11*num ds 11+12*num ds 12 ∧
+    sumOn L (fun x => OddPage.degreeDefect (d x) 11)=6*num ds 9+2*num ds 10 ∧
+    (part L (fun x => 12≤d x)).length=num ds 12 ∧
+    sumOn (part L (fun x => 12≤d x)) d=12*num ds 12 ∧
+    (part L (fun x => d x≤10)).length=num ds 9+num ds 10 at c
+  have h := high_sum_tariff (G := G) len nd all sym old edges
+  change 2*sumOn (part L (fun x => 12≤d x)) d+
+      sumOn L (fun x => OddPage.degreeDefect (d x) 11)≤376 at h
+  have a : sumOn L d=266 := edges
+  rw [c.2.2.1,c.2.2.2.2.1] at h
+  change (num ds 9=0 ∧ num ds 10≤2) ∨ (num ds 9=1 ∧ num ds 10=0)
+  omega
+
+/-- Actual high arcs rule out the other two low-degree profiles, so the
+local incidence terminal proof needs only the degree-perfect graph and
+the one-degree-ten graph, conditional on the range nine through twelve. -/
+theorem terminal_profiles_of_range {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (nd : L.Nodup) (all : ∀ x, x ∈ L)
+    (sym : ∀ {x y}, G x y → G y x) (old : ∀ x y, G x y → Book G 4 x y)
+    (edges : arcs G L=266)
+    (range : ∀ x ∈ L, 9≤deg G L x ∧ deg G L x≤12) :
+    let ds := L.map (deg G L)
+    num ds 9=0 ∧ num ds 10≤1 ∧
+      ((part L (fun x => 12≤deg G L x)).length=13 ∧
+        (part L (fun x => ¬12≤deg G L x)).length=10 ∨
+       (part L (fun x => 12≤deg G L x)).length=14 ∧
+        (part L (fun x => ¬12≤deg G L x)).length=9) ∧
+      (∀ x y, 12≤deg G L x → 12≤deg G L y → G x y → Lower.pg G L x y=4) := by
+  let d := deg G L
+  let ds := L.map d
+  let H := part L (fun x => 12≤d x)
+  let K := part L (fun x => ¬12≤d x)
+  have cc := final_range_counts L d range
+  change L.length=num ds 9+num ds 10+num ds 11+num ds 12 ∧
+    sumOn L d=9*num ds 9+10*num ds 10+11*num ds 11+12*num ds 12 ∧
+    sumOn L (fun x => OddPage.degreeDefect (d x) 11)=6*num ds 9+2*num ds 10 ∧
+    H.length=num ds 12 ∧ sumOn H d=12*num ds 12 ∧
+    (part L (fun x => d x≤10)).length=num ds 9+num ds 10 at cc
+  have gate := lower_profile_gate (G := G) len nd all sym old edges range
+  change (num ds 9=0 ∧ num ds 10≤2) ∨ (num ds 9=1 ∧ num ds 10=0) at gate
+  have sat : ∀ x y, 12≤d x → 12≤d y → G x y → Lower.pg G L x y=4 := by
+    intro x y hx hy e
+    apply high_edge_saturated_small (G := G) len nd all sym old (fun z hz => (range z hz).1) _ hx hy e
+    rw [cc.2.2.2.2.2]
+    rcases gate with a|a
+    · right
+      refine ⟨by omega,?_⟩
+      intro z hz
+      have r := range z hz
+      by_cases q : 10≤d z
+      · exact q
+      have dz : d z=9 := by omega
+      have m : z ∈ part L (fun x => d x=9) := part_mem.mpr ⟨hz,dz⟩
+      have n := member_length_pos m
+      have k := degree_part_count L d 9
+      omega
+    left
+    omega
+  have hh (x : V) (hx : x ∈ H) : d x=12 := by
+    have a := (part_mem.mp hx).2
+    have b := (range x (part_mem.mp hx).1).2
+    omega
+  have hcap : arcs G H≤6*H.length := by
+    change sumOn H (deg G H)≤6*H.length
+    rw [Nat.mul_comm 6 H.length,←sumOn_const]
+    apply sumOn_mono
+    intro x hx
+    exact high_degree_cap (G := G) len nd sym old sat x (hh x hx)
+  have cut := cut_balance G L (fun x => 12≤d x) sym
+  have bal := cut.2.2
+  change 2*sumOn H d≤arcs G L+arcs G H at bal
+  have a : sumOn L d=266 := edges
+  have plen := part_lengths L (fun x => 12≤d x)
+  change H.length+K.length=L.length at plen
+  change num ds 9=0 ∧ num ds 10≤1 ∧
+    (H.length=13 ∧ K.length=10 ∨ H.length=14 ∧ K.length=9) ∧ _
+  refine ⟨by omega,by omega,by omega,sat⟩
+
+#print axioms final_range_counts
+#print axioms lower_profile_gate
+#print axioms terminal_profiles_of_range
 #print axioms high_six_exists
 #print axioms high_six_low_pages
 #print axioms high_sum_tariff
