@@ -75,3 +75,26 @@ jobs:
               assert set(a.strip() for a in axs.split(",") if a.strip()) <= {"propext","Classical.choice","Quot.sound"},(n,axs)
           print("Donor dynamics source replay PASS")
           PY
+      - name: Strict transport compilation and independent replay
+        run: |
+          set -euo pipefail
+          cp research/chowla-usic/StrongUSIC.lean mathlib/
+          cd mathlib
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' StrongUSIC.lean; then exit 1; fi
+          lake env bash -c '
+            set -euo pipefail
+            export LEAN_PATH="$LEAN_PATH:$PWD"
+            lean -DwarningAsError=true -o StrongUSIC.olean StrongUSIC.lean | tee transport.log
+            leanchecker StrongUSIC
+          '
+          python3 - <<'PY'
+          import re
+          s=open("transport.log").read()
+          expected={"unrestricted_sign_weights", "block_close", "common_envelope", "diagonal_sum_bound", "local_slide_to_envelope", "strong_usic_real", "strong_usic_of_even"}
+          observed=dict(re.findall(r"'Svyable\.StrongUSIC\.([^']+)' depends on axioms:\s*\[([^\]]*)\]",s))
+          noaxs=set(re.findall(r"'Svyable\.StrongUSIC\.([^']+)' does not depend on any axioms",s))
+          assert set(observed)|noaxs==expected,(expected,set(observed)|noaxs)
+          for n,axs in observed.items():
+              assert set(a.strip() for a in axs.split(",") if a.strip()) <= {"propext","Classical.choice","Quot.sound"},(n,axs)
+          print("Strong USIC transport audit PASS")
+          PY
