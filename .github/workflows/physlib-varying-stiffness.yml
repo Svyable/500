@@ -22,10 +22,10 @@ jobs:
         run: |
           set -euxo pipefail
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
-          git clone --no-checkout --filter=blob:none https://github.com/leanprover-community/physlib.git "$RUNNER_TEMP/physlib"
+          git clone --no-checkout --filter=blob:none https://github.com/Svyable/physlib.git "$RUNNER_TEMP/physlib"
           cd "$RUNNER_TEMP/physlib"
-          git checkout d577e9393539346decbdec8d38553ed9aa9fdd24
-          test "$(git rev-parse HEAD)" = d577e9393539346decbdec8d38553ed9aa9fdd24
+          git checkout e52c23d4d65c089ff8893f499bd8b37c135ef481
+          test "$(git rev-parse HEAD)" = e52c23d4d65c089ff8893f499bd8b37c135ef481
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Build, client, and independent replay
@@ -35,10 +35,13 @@ jobs:
           cd "$RUNNER_TEMP/physlib"
           cat lean-toolchain
           lake exe cache get
-          cp "$project/VaryingStiffness.lean" Physlib/ClassicalMechanics/HarmonicOscillator/VaryingStiffness.lean
+          # Replay the exact fork source, not the staging copy.
+          grep -Fx "public import Physlib.ClassicalMechanics.HarmonicOscillator.VaryingStiffness" Physlib.lean
           cp "$project/Client.lean" Client.lean
           ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' Physlib/ClassicalMechanics/HarmonicOscillator/VaryingStiffness.lean Client.lean
           lake build Physlib.ClassicalMechanics.HarmonicOscillator.VaryingStiffness
+          lake exe check_file_imports
+          lake exe module_doc_lint
           lake env lean -DwarningAsError=true Physlib/ClassicalMechanics/HarmonicOscillator/VaryingStiffness.lean
           lake env lean -DwarningAsError=true Client.lean | tee audit.log
           python3 - <<'PY'
