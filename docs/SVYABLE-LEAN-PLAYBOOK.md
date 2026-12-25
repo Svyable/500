@@ -225,6 +225,27 @@ A one-sided gap often only bounds a tail. Two adjacent cuts can identify the sam
 
 **Prior-art boundary:** general holonomic zero sets have a known periodic-plus-density-zero description (Bézivin and Methfessel, discussed by [Bell–Burris–Yeats](https://arxiv.org/abs/1105.6078)); this may give a stronger asymptotic density by a classical roots-of-unity argument. The attack's intended value is explicit positional and finite-defect control, not a historical first claim about support density and not unrestricted Fabry gaps. Lean obligation: actual recurrence, exact isolation of every contributing term, nonzero elimination polynomial, finite exceptional-position count, then the actual finite-window bound. If any donor premise is only written, retain it explicitly.
 
+
+### Saturate the entire ledger
+
+A sharp witness for one charge is not a sharp witness for a sum of charges. To rule out a whole family of improvements, build one admissible object that simultaneously saturates every relevant fiber; keep the actual coupling constraints, not independent hypothetical maxima.
+
+**Mechanism (#30):** the unspent-lag translation ledger charges repeated triples to actual disjoint old-difference pairs or actual saturated center pairs. Take the smaller certified price. For a Sidon set of n old marks, each displacement admits at most `choose(n-2,2)` admissible complementary center pairs. The doubled base-five set `A={2*5^i : 0≤i<n}` attains this bound for every old positive displacement simultaneously. Thus the aggregate fiber count `6*choose(n,4)` is sharp in the unrestricted Sidon class, not just separately sharp in each fiber. Any uniform improvement needs a new premise such as density or diameter; no numerical optimization of this ledger alone can supply it.
+
+**Receipt:** [erdos-30 #106](https://github.com/Svyable/erdos-30/pull/106), exact head `6b5287779f1e03027ee3b84bba95ddec3a07d2bd`, [warning-fatal build, six kernel replays and 62 standard-only audits](https://github.com/Svyable/erdos-30/actions/runs/51818712804/job/160200385684). `simultaneous_translation_fibers_sharp` and `lag_triple_actual_choose_tariff`. This is a finite theorem, not an asymptotic #30 closure or first-priority claim.
+
+**Controls:** A={2,10,50,250} has 16 triple incidences on 13 distinct triples, with the actual owner tariff 3 attained. Replacing the whole pool by a singleton makes the saturated-center charge zero even when old-difference owners still exist. The exact min is valid because both prices bound the same excess. Consumer: cross-scale #460 blocker charging, #650 profile cuts and #311 competing deletion tariffs. For each, build the simultaneous witness before alleging that the sum of local caps is wasteful; if the witness violates the actual model, the violated premise is the next attack.
+
+### Copy the conditional law, not the random variable
+
+When a probability inequality will not close using the original joint law, extend the probability space by a fresh conditional sample with the same relevant joint marginal. This may create a conditional independence identity without changing any of the original observables. Iterate the extension only as far as its certificate earns back its cost.
+
+**Mechanism:** for a finite law d on X, key k:X→K and value v:X→V, draw X from d; given X=x draw V' from the pushforward of d conditional on k(X)=k(x) through v. The new record (X,V') must have original X marginal d, the joint marginal (k(X),V') equal to (k(X),v(X)), and V' conditionally independent of the old record given the key. Null fibers contribute zero, not an invented conditional law. This is a written reusable finite-law contract, not yet a certified new FinDist theorem.
+
+**Donor:** [Hoogendijk's reverse Freiman–Pigarev package](https://github.com/TomaszHoogendijk/palomar-proofs/tree/898b76d8698a9e448d2ada4ca0aa257382d52847/freiman-pigarev-reverse-palomar), Apache-2.0, [PALOMAR-2026-12-25-000186](https://palomar-registry.org/entry?id=PALOMAR-2026-12-25-000186). The inspected fixed-size copy constructions and Shannon certificates support the improved exponent 29518/22165 < 4/3 for the finite sumset versus difference-set bound. Registry acceptance and author replay reported; no independent donor rebuild claimed. The arbitrary-depth copy interface and adaptive choice of depth are separate research targets, not consequences already in the donor.
+
+**Control:** let a fair bit K be the common hidden state, and v(X)=K deterministically. Two reports drawn independently conditional on K always equal K. They are perfectly dependent unconditionally. Any alleged independent-copy lemma that loses the conditioning key fails immediately. Consumers: additive sum/difference inequalities, Bayesian repeated signals and information-constrained policy control. Lean obligations: actual extended law, marginal equality, conditional factorization, null-fiber handling, exact entropy/CMI identities if used, and a certified final inequality. Reuse the existing FinDist compProd and conditionalOnOrSelf vocabulary; do not invent a parallel probability API.
+
 ## 10x Sven
 
 Sven's own compressed checklist, kept in his words. Each line points to the move above that carries it out; nothing here adds a new rule.
