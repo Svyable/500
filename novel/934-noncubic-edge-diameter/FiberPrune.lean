@@ -237,6 +237,8 @@ theorem root_fiber_deficit (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
         exact mem_image.mpr ⟨u,hu,hu'.symm⟩
     · exact mem_image.mpr ⟨z,mem_sdiff.mpr ⟨hz,hn⟩,rfl⟩
   have hTcard : T.card=61 := tokens_card_eq G hc hab
+  have hDle := card_le_card hDsub
+  rw [hTcard,hDcard,hLcard,hN] at hDle
   have hcard : ((T\D).image f).card ≤ (T\D).card := card_image_le
   rw [him,show T.image f=ball G 4 a b from tokens_image_ball G a b,
     card_sdiff_of_subset hDsub,hTcard,hDcard,hLcard,hN] at hcard
