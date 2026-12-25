@@ -1592,6 +1592,7 @@ theorem common_low_bill {G : V → V → Prop} {L : List V}
       change G u w ∧ Lower.pg G L u w=3 at p
       have k := sumOn_one_le L (m w) (all u)
       have eq : m w u=3 := by simp [m,sym p.1,page_comm G L w u,p.2]
+      change 3≤sumOn L (m w)
       omega)
     rw [sumOn_const,Nat.mul_comm] at t
     have a := sumOn_part_le H (fun w=>G u w ∧ Lower.pg G L u w=3) (fun w=>sumOn L (m w))
@@ -1599,6 +1600,7 @@ theorem common_low_bill {G : V → V → Prop} {L : List V}
     omega
   have uk : u∈part L k := part_mem.mpr ⟨all u,ku⟩
   have rowC := sumOn_one_le (part L k) (fun w=>sumOn L (m w)) uk
+  change sumOn L (m u)≤sumOn (part L k) (fun w=>sumOn L (m w)) at rowC
   have loss := sumOn_disjoint L k h (fun w=>sumOn L (m w)) disKH
   change sumOn (part L k) (fun w=>sumOn L (m w))+sumOn H (fun w=>sumOn L (m w))≤Lower.loss G L 4 at loss
   have lossBound : 2*sumOn R (deg G A)≤Lower.loss G L 4 := by omega
