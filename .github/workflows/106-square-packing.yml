@@ -27,7 +27,7 @@ jobs:
         run: |
           set -euo pipefail
           lake update
-          lake exe cache get Mathlib.Algebra.Order.Archimedean.Real.Basic Mathlib.Data.Int.Interval Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Data.Fintype.Prod Mathlib.Data.Fintype.BigOperators Mathlib.Tactic.Linarith Mathlib.Tactic.Positivity Mathlib.Tactic.NormNum Mathlib.Tactic.Ring Mathlib.Tactic.GCongr Mathlib.Tactic.FieldSimp Mathlib.Tactic.Push Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar Mathlib.Algebra.Order.Chebyshev
+          lake exe cache get Mathlib.Algebra.Order.Archimedean.Real.Basic Mathlib.Data.Int.Interval Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Data.Fintype.Prod Mathlib.Data.Fintype.BigOperators Mathlib.Tactic.Linarith Mathlib.Tactic.LinearCombination Mathlib.Tactic.Positivity Mathlib.Tactic.NormNum Mathlib.Tactic.Ring Mathlib.Tactic.GCongr Mathlib.Tactic.FieldSimp Mathlib.Tactic.Push Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar Mathlib.Algebra.Order.Chebyshev
           ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' SquarePacking.lean SquarePacking/*.lean
           lake build SquarePacking SquarePacking.TenBound
           for f in Deps AxisParallel Square Grid Area RotationShadow BoundaryRigidity TenBound; do
