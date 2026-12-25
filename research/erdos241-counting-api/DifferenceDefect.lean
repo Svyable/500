@@ -388,6 +388,198 @@ theorem defect_zero_iff {A:Finset ℤ} (hB:IsB2 A) :
     rw [positiveDiff_ordered_triples h]
     omega
 
+
+def crossEdges (A:Finset ℤ) (D:ℤ) : Finset (ℤ×ℤ) :=
+  ((interior D A)×ˢ(reflect D (interior D A))).filter fun q =>
+    |q.1-q.2|∈positiveDiff A
+
+def edgeMap (D:ℤ) (q:ℤ×ℤ) : (ℤ×ℤ)×ℤ :=
+  if q.2<q.1 then ((q.1,0),q.2) else ((D,D-q.2),q.1)
+
+theorem phase_disjoint {A:Finset ℤ} {D:ℤ}
+    (hN:Normalized D A) (hB:IsB2 A) :
+    Disjoint (interior D A) (reflect D (interior D A)) := by
+  rw [Finset.disjoint_left]
+  intro x hx hy
+  rw [mem_reflect,mem_interior] at hy
+  rw [mem_interior] at hx
+  have he := owner hB hx.1 hN.1 hN.2.1 hy.1 hx.2.1 (by omega) (by omega)
+  omega
+
+theorem edgeMap_mem {A:Finset ℤ} {D:ℤ} (hN:Normalized D A) (hB:IsB2 A)
+    {q:ℤ×ℤ} (hq:q∈crossEdges A D) : edgeMap D q∈ledger A := by
+  rcases q with ⟨x,y⟩
+  simp only [crossEdges,mem_filter,mem_product,mem_reflect,mem_interior] at hq
+  obtain ⟨⟨⟨hx,hx0,hxD⟩,⟨hy,hy0,hyD⟩⟩,he⟩ := hq
+  have hxy : x≠y := by
+    intro h
+    have he := owner hB hx hN.1 hN.2.1 hy hx0 (by omega) (by omega)
+    omega
+  by_cases hlt : y<x
+  · rw [edgeMap,ite_eq_left hlt,mem_ledger]
+    refine ⟨by simp [positivePairs,hx,hN.1,hx0],mem_sdiff.mpr ⟨?_,?_⟩⟩
+    · rw [candidate,mem_filter]
+      refine ⟨?_,by omega,by omega,?_⟩
+      · exact mem_positiveDiff.mpr ⟨by omega,D,hN.2.1,D-y,hy,by omega⟩
+      · simpa [abs_of_pos (show 0<x-y by omega)] using he
+    · intro hg
+      rw [mem_genuine] at hg
+      simp only [intervalInterior,mem_filter,add_zero] at hg
+      rcases hg with ⟨hh,h1,h2⟩|⟨hh,h1,h2⟩
+      · have ho := owner hB hh hN.1 hN.2.1 hy h1 (by omega) (by omega)
+        omega
+      · have ho := owner hB hx hh hN.2.1 hy (by omega) (by omega) (by omega)
+        omega
+  · have hgt : x<y := by omega
+    rw [edgeMap,ite_eq_right hlt,mem_ledger]
+    refine ⟨by simp [positivePairs,hN.2.1,hy,show D-y<D by omega],
+      mem_sdiff.mpr ⟨?_,?_⟩⟩
+    · rw [candidate,mem_filter]
+      refine ⟨mem_positiveDiff.mpr ⟨hx0,x,hx,0,hN.1,by omega⟩,by omega,by omega,?_⟩
+      have heq : D-(D-y)-x=|x-y| := by rw [abs_of_neg (show x-y<0 by omega)]; omega
+      rwa [heq]
+    · intro hg
+      rw [mem_genuine] at hg
+      simp only [intervalInterior,mem_filter] at hg
+      rcases hg with ⟨hh,h1,h2⟩|⟨hh,h1,h2⟩
+      · have ho := owner hB hh hy hx hN.1 (by omega) hx0 (by omega)
+        omega
+      · have ho := owner hB hN.2.1 hh hx hN.1 (by omega) hx0 (by omega)
+        omega
+
+theorem edgeMap_inj {A:Finset ℤ} {D:ℤ} :
+    Set.InjOn (edgeMap D) ↑(crossEdges A D) := by
+  intro q hq r hr he
+  rcases q with ⟨x,y⟩
+  rcases r with ⟨u,v⟩
+  simp only [mem_coe,crossEdges,mem_filter,mem_product,mem_reflect,mem_interior] at hq hr
+  have hxD := hq.1.1.2.2
+  have huD := hr.1.1.2.2
+  by_cases h1 : y<x <;> by_cases h2 : v<u
+  · simp only [edgeMap,ite_eq_left h1,ite_eq_left h2,Prod.mk.injEq] at he
+    exact Prod.ext he.1.1 he.2
+  · simp only [edgeMap,ite_eq_left h1,ite_eq_right h2,Prod.mk.injEq] at he
+    omega
+  · simp only [edgeMap,ite_eq_right h1,ite_eq_left h2,Prod.mk.injEq] at he
+    omega
+  · simp only [edgeMap,ite_eq_right h1,ite_eq_right h2,Prod.mk.injEq] at he
+    exact Prod.ext he.2 (by omega)
+
+theorem edgeMap_not_diameter {A:Finset ℤ} {D:ℤ} {q:ℤ×ℤ}
+    (hq:q∈crossEdges A D) : (edgeMap D q).1≠(D,0) := by
+  rcases q with ⟨x,y⟩
+  simp only [crossEdges,mem_filter,mem_product,mem_reflect,mem_interior] at hq
+  have hxD := hq.1.1.2.2
+  have hy0 := hq.1.2.2.1
+  by_cases h : y<x
+  · simp only [edgeMap,ite_eq_left h,Prod.mk.injEq,not_and]
+    omega
+  · simp only [edgeMap,ite_eq_right h,Prod.mk.injEq,not_and]
+    omega
+
+/-- Price the entire diameter decoder failure by distinct actual local
+    split defects. Extra candidates use the diameter fiber; cross edges
+    inject into strictly different fibers. -/
+theorem diameter_repair_budget {A:Finset ℤ} {D:ℤ}
+    (hN:Normalized D A) (hB:IsB2 A) (hD:0<D) :
+    (localBad A 0 D).card+(crossEdges A D).card≤defect A := by
+  let E := (localBad A 0 D).image fun p=>((D,0),p)
+  let C := (crossEdges A D).image (edgeMap D)
+  have hE : E⊆ledger A := by
+    intro t ht
+    obtain ⟨p,hp,rfl⟩ := mem_image.mp ht
+    exact mem_ledger.mpr ⟨by simp [positivePairs,hN.1,hN.2.1,hD],hp⟩
+  have hC : C⊆ledger A := by
+    intro t ht
+    obtain ⟨q,hq,rfl⟩ := mem_image.mp ht
+    exact edgeMap_mem hN hB hq
+  have hdisj : Disjoint E C := by
+    rw [Finset.disjoint_left]
+    intro t ht hu
+    obtain ⟨p,hp,rfl⟩ := mem_image.mp ht
+    obtain ⟨q,hq,he⟩ := mem_image.mp hu
+    exact edgeMap_not_diameter hq (congrArg Prod.fst he)
+  have hcardE : E.card=(localBad A 0 D).card :=
+    card_image_of_injective _ (fun x y h=> (Prod.mk.inj h).2)
+  have hcardC : C.card=(crossEdges A D).card :=
+    card_image_of_injOn edgeMap_inj
+  calc
+    _ = (E∪C).card := by rw [card_union_of_disjoint hdisj,hcardE,hcardC]
+    _ ≤ (ledger A).card := card_le_card (union_subset hE hC)
+    _ = _ := ledger_eq_defect hB
+
+theorem interior_card {A:Finset ℤ} {D:ℤ}
+    (hN:Normalized D A) (hD:0<D) :
+    (interior D A).card=A.card-2 := by
+  have hset : interior D A=A\{0,D} := by
+    ext x
+    simp only [interior,mem_filter,mem_sdiff,mem_insert,mem_singleton]
+    constructor
+    · rintro ⟨hx,h0,hD'⟩
+      exact ⟨hx,by omega⟩
+    · rintro ⟨hx,hne⟩
+      have h := hN.2.2 x hx
+      exact ⟨hx,by omega,by omega⟩
+  have hsub : ({0,D}:Finset ℤ)⊆A := by
+    intro x hx
+    simp only [mem_insert,mem_singleton] at hx
+    rcases hx with rfl|rfl
+    · exact hN.1
+    · exact hN.2.1
+  rw [hset,card_sdiff hsub]
+  simp [show (0:ℤ)≠D by omega]
+
+theorem diameter_genuine {A:Finset ℤ} {D:ℤ} :
+    genuine A 0 D=interior D A∪reflect D (interior D A) := by
+  ext x
+  rw [mem_genuine,mem_union,mem_reflect]
+  simp [intervalInterior,interior]
+
+theorem observable_extras {A:Finset ℤ} {D:ℤ}
+    (hN:Normalized D A) (hB:IsB2 A) (hD:0<D) :
+    (localBad A 0 D).card=(candidate D (positiveDiff A)).card-2*(A.card-2) := by
+  rw [localBad,card_sdiff (genuine_subset hN.2.1 hN.1)]
+  have hg := genuine_card hB hN.2.1 hN.1
+  simp only [sub_zero] at *
+  rw [hg]
+  exact congrArg (fun n=> (candidate D (positiveDiff A)).card-2*n)
+    (by simpa [intervalInterior,interior] using interior_card hN hD)
+
+/-- A support-only lower bound on all true within-phase edges: both
+    cliques have exactly n−2 vertices and their union lies in C_D. -/
+theorem diameter_balanced_cliques {A:Finset ℤ} {D:ℤ}
+    (hN:Normalized D A) (hB:IsB2 A) (hD:0<D) :
+    let X:=interior D A
+    let Y:=reflect D X
+    X⊆candidate D (positiveDiff A) ∧ Y⊆candidate D (positiveDiff A) ∧
+    Disjoint X Y ∧ X.card=A.card-2 ∧ Y.card=A.card-2 ∧
+    (∀ x∈X,∀ y∈X,x<y → y-x∈positiveDiff A) ∧
+    (∀ x∈Y,∀ y∈Y,x<y → y-x∈positiveDiff A) := by
+  dsimp
+  have hsub := genuine_subset hN.2.1 hN.1
+  rw [diameter_genuine,sub_zero] at hsub
+  refine ⟨fun x hx=>hsub (mem_union_left _ hx),
+    fun x hx=>hsub (mem_union_right _ hx),phase_disjoint hN hB,
+    interior_card hN hD,?_,?_,?_⟩
+  · rw [reflect,card_image_of_injective _ (fun x y h=>by omega)]
+    exact interior_card hN hD
+  · intro x hx y hy hxy
+    exact mem_positiveDiff.mpr ⟨by omega,y,(mem_interior.mp hy).1,
+      x,(mem_interior.mp hx).1,rfl⟩
+  · intro x hx y hy hxy
+    rw [mem_reflect,mem_interior] at hx hy
+    exact mem_positiveDiff.mpr ⟨by omega,D-x,hx.1,D-y,hy.1,by omega⟩
+
+#print axioms phase_disjoint
+#print axioms edgeMap_mem
+#print axioms edgeMap_inj
+#print axioms edgeMap_not_diameter
+#print axioms diameter_repair_budget
+#print axioms interior_card
+#print axioms diameter_genuine
+#print axioms observable_extras
+#print axioms diameter_balanced_cliques
+
 end B3DifferenceDefect
 
 #print axioms B3DifferenceDefect.owner
