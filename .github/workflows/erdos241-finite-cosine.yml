@@ -5,6 +5,7 @@ on:
       - 'research/erdos241-counting-api/FiniteCosineDual.lean'
       - 'research/erdos241-counting-api/ShiftedCosineDual.lean'
       - 'research/erdos241-counting-api/DifferencePhase.lean'
+      - 'research/erdos241-counting-api/DifferenceDefect.lean'
       - 'research/erdos241-counting-api/check_difference_phase.py'
       - 'research/erdos241-counting-api/check_finite_cosine.py'
       - 'research/erdos241-counting-api/WhiteTransfer.lean'
@@ -14,6 +15,7 @@ on:
       - 'research/erdos241-counting-api/FiniteCosineDual.lean'
       - 'research/erdos241-counting-api/ShiftedCosineDual.lean'
       - 'research/erdos241-counting-api/DifferencePhase.lean'
+      - 'research/erdos241-counting-api/DifferenceDefect.lean'
       - 'research/erdos241-counting-api/check_difference_phase.py'
       - 'research/erdos241-counting-api/check_finite_cosine.py'
       - '.github/workflows/erdos241-finite-cosine.yml'
@@ -41,7 +43,7 @@ jobs:
         run: |
           set -euo pipefail
           cd research/erdos241-counting-api
-          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' FiniteCosineDual.lean ShiftedCosineDual.lean DifferencePhase.lean; then exit 1; fi
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' FiniteCosineDual.lean ShiftedCosineDual.lean DifferencePhase.lean DifferenceDefect.lean; then exit 1; fi
           python3 check_finite_cosine.py
           python3 -O check_finite_cosine.py
           python3 check_difference_phase.py
@@ -60,3 +62,7 @@ jobs:
           test "$(grep -Ec 'depends on axioms|does not depend on any axioms' phase-audit.txt)" = 29
           if grep -E 'depends on axioms' phase-audit.txt | grep -vE '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]'; then exit 1; fi
           lake env leanchecker DifferencePhase
+          lake env lean -DwarningAsError=true --root=. -o .lake/build/lib/lean/DifferenceDefect.olean DifferenceDefect.lean | tee defect-audit.txt
+          test "$(grep -Ec 'depends on axioms|does not depend on any axioms' defect-audit.txt)" = 20
+          if grep -E 'depends on axioms' defect-audit.txt | grep -vE '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]'; then exit 1; fi
+          lake env leanchecker DifferenceDefect
