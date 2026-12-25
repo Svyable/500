@@ -1,0 +1,43 @@
+# Aging spring: exact normalization, mechanical invariants, second-order response seam
+
+Scope: held research draft. No Physlib change or Palomar registration. The exact
+identities credit Krisner–Troy, *Oscillations of an aging spring*, DOI
+[10.3934/dcds.2025102](https://www.aimsciences.org/article/doi/10.3934/dcds.2025102),
+and Long, [Paper I](https://hexagonmath.org/2612.07724v1), which already treats
+the sharp threshold, first Bessel correction, and connection matrix.
+The scaling is inspired by Chen, Goldenfeld and Oono (1996),
+[10.1103/PhysRevE.54.376](https://doi.org/10.1103/PhysRevE.54.376).
+No priority claim for classical ODE identities.
+
+## Certified target scope (candidate pending exact-head CI)
+
+* `AgingSpring.lean`: exact freeze normalization for any positive solution of
+  the freeze rule; exact normalized stiffness on the physical domain; exact
+  p=1 exponential profile; positive-time derivative (does not require
+  differentiability at t=0); energy derivative and antitonicity; Wronskian
+  constancy, terminal velocity and crossing identity with explicit terminal
+  limit premises.
+* `VolterraResponse.lean`: the abstract operator norm residual bound,
+  exact second-order response defect, finite-h solution error certificate,
+  algebraic root-jet cancellation, p=1 zero jet, and the tail-shoulder area
+  control.
+* `check.py`: exact rational finite tests of the response factorization and
+  root-jet coefficients. No floating point approximate proof.
+
+The exact weighted Volterra contraction is **not** established for the
+physical family in this slice; neither existence of the terminal solution,
+the Bessel last-zero selection, weighted Taylor remainder for physical
+coefficients, nor the asymptotic threshold is claimed as a theorem here.
+The second-order conjectured new contribution is the actual profile's
+explicit second-order and all-finite-order weighted expansion; these are
+written mathematics with specialist priority audit outstanding. The operator
+certificate is a reusable seam for the next Lean transport. The shoulder
+control is continuous, not a smooth-tail Sturm theorem. It establishes
+that exact agreement before M alone permits an unchanged unit of tail mass.
+
+Mathlib pin fc4f59e577feb1a4956671bc04ac18aaaf8cd842, Lean 4.36.0.
+A future Bessel ODE donor candidate is documented in
+[CSLib Frontier](https://www.cslib.io/cslib-frontier/CslibFrontier/Foundations/Analysis/SpecialFunctions/BesselIntegrals.html)
+at 57deffba5aa1438aa6968467c097315681bf5033, but its Lean 4.38.0-rc2 pin
+is different and license was not established; cite only, no code copied.
+Pinned Mathlib's Bessel definitions do not yet prove the differential equation.

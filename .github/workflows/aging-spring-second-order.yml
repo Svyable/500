@@ -1,0 +1,55 @@
+name: Aging spring second order
+on:
+  push:
+    branches: ['research/aging-spring-second-order']
+  pull_request:
+    paths:
+      - 'research/aging-spring-second-order/**'
+      - '.github/workflows/aging-spring-second-order.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-and-kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact head and Lean toolchain
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Source and warning-fatal audit
+        working-directory: research/aging-spring-second-order
+        run: |
+          set -euxo pipefail
+          lake exe cache get
+          lake build AgingSpring VolterraResponse
+          lake env lean -DwarningAsError=true AgingSpring.lean | tee audit-1.log
+          lake env lean -DwarningAsError=true VolterraResponse.lean | tee audit-2.log
+          ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' AgingSpring.lean VolterraResponse.lean
+          python3 - <<'PY'
+          import re
+          s = open('audit-1.log').read() + open('audit-2.log').read()
+          rows = re.findall(r"'(Svyable\.AgingSpring\.[^']+)' depends on axioms: \[([^\]]*)\]", s)
+          assert len(rows) == 17, rows
+          for name, ax in rows:
+              assert set(filter(None, map(str.strip, ax.split(',')))) <= {'propext','Classical.choice','Quot.sound'}, (name,ax)
+          print("17 named standard-only audits")
+          PY
+      - name: Independent Lean kernel replay
+        working-directory: research/aging-spring-second-order
+        run: |
+          set -euxo pipefail
+          lake env leanchecker --verbose AgingSpring
+          lake env leanchecker --verbose VolterraResponse
+      - name: Independent finite controls
+        working-directory: research/aging-spring-second-order
+        run: |
+          python3 check.py
+          python3 -O check.py
