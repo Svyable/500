@@ -3,6 +3,7 @@ Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import CubicPrune
+import Mathlib.Tactic.FinCases
 
 namespace Erdos934Subcubic
 
@@ -352,7 +353,9 @@ theorem cone_split (a b c d : V) (h : G.neighborFinset b = {a,c,d})
     by_cases hh : x=a
     · subst x; simp [hac,had]
     · simp [hh]
-  simp only [cone,h,hh,biUnion_insert,biUnion_singleton]
+  simp only [cone,h,hh]
+  ext e
+  simp
 
 theorem cone_zero (a b : V) : cone G 0 a b = {s(a,b)} := rfl
 
@@ -360,6 +363,7 @@ theorem cone_mono {k l : ℕ} (h : k≤l) (a b : V) :
     cone G k a b ⊆ cone G l a b :=
   monotone_nat_of_le_succ (fun m => cone_mono_succ G m a b) h
 
+set_option maxHeartbeats 2000000 in
 theorem cycle_3_ball_bound (hc : CubicOnSupport G)
     (v : Fin 3 → V) (hv : Function.Injective v)
     (h0 : G.Adj (v 0) (v 1))
@@ -448,6 +452,7 @@ theorem cycle_3_ball_bound (hc : CubicOnSupport G)
   dsimp [Cover] at h
   omega
 
+set_option maxHeartbeats 2000000 in
 theorem cycle_4_ball_bound (hc : CubicOnSupport G)
     (v : Fin 4 → V) (hv : Function.Injective v)
     (h0 : G.Adj (v 0) (v 1))
@@ -551,6 +556,7 @@ theorem cycle_4_ball_bound (hc : CubicOnSupport G)
   dsimp [Cover] at h
   omega
 
+set_option maxHeartbeats 2000000 in
 theorem cycle_5_ball_bound (hc : CubicOnSupport G)
     (v : Fin 5 → V) (hv : Function.Injective v)
     (h0 : G.Adj (v 0) (v 1))
@@ -668,6 +674,128 @@ theorem cycle_5_ball_bound (hc : CubicOnSupport G)
   have hU4 := card_union_le (S ∪ cone G 3 (v 0) o0 ∪ cone G 3 (v 1) o1 ∪ cone G 2 (v 2) o2 ∪ cone G 1 (v 3) o3) (cone G 2 (v 4) o4)
   dsimp [Cover] at h
   omega
+
+
+
+theorem no_cycle3_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
+    (hm : G.edgeFinset.card=54) {a b c : V}
+    (hab : G.Adj a b) (hbc : G.Adj b c) (hca : G.Adj c a)
+     : False := by
+  classical
+  let v : Fin 3 → V := fun i => if i=0 then a else if i=1 then b else c
+  have hab' := hab.ne
+  have hab'' := hab'.symm
+  have hac' := hca.ne.symm
+  have hac'' := hac'.symm
+  have hbc' := hbc.ne
+  have hbc'' := hbc'.symm
+  have hv : Function.Injective v := by
+    intro i j he
+    fin_cases i <;> fin_cases j <;> simp_all [v]
+  have hball := cycle_3_ball_bound G hc v hv
+    (by simpa [v] using hab)
+    (by simpa [v] using hbc)
+    (by simpa [v] using hca)
+  have hcard := card_le_card (edge_subset_ball_four G hfar (v 0) (v 1)
+    (by simpa [v] using hab))
+  omega
+
+theorem no_cycle4_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
+    (hm : G.edgeFinset.card=54) {a b c d : V}
+    (hab : G.Adj a b) (hbc : G.Adj b c) (hcd : G.Adj c d) (hda : G.Adj d a)
+    (hac : a≠c) (hbd : b≠d) : False := by
+  classical
+  let v : Fin 4 → V := fun i => if i=0 then a else if i=1 then b else if i=2 then c else d
+  have hab' := hab.ne
+  have hab'' := hab'.symm
+  have hac' := hac
+  have hac'' := hac'.symm
+  have had' := hda.ne.symm
+  have had'' := had'.symm
+  have hbc' := hbc.ne
+  have hbc'' := hbc'.symm
+  have hbd' := hbd
+  have hbd'' := hbd'.symm
+  have hcd' := hcd.ne
+  have hcd'' := hcd'.symm
+  have hv : Function.Injective v := by
+    intro i j he
+    fin_cases i <;> fin_cases j <;> simp_all [v]
+  have hball := cycle_4_ball_bound G hc v hv
+    (by simpa [v] using hab)
+    (by simpa [v] using hbc)
+    (by simpa [v] using hcd)
+    (by simpa [v] using hda)
+  have hcard := card_le_card (edge_subset_ball_four G hfar (v 0) (v 1)
+    (by simpa [v] using hab))
+  omega
+
+theorem no_cycle5_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
+    (hm : G.edgeFinset.card=54) {a b c d e : V}
+    (hab : G.Adj a b) (hbc : G.Adj b c) (hcd : G.Adj c d) (hde : G.Adj d e) (hea : G.Adj e a)
+    (hac : a≠c) (had : a≠d) (hbd : b≠d) (hbe : b≠e) (hce : c≠e) : False := by
+  classical
+  let v : Fin 5 → V := fun i => if i=0 then a else if i=1 then b else if i=2 then c else if i=3 then d else e
+  have hab' := hab.ne
+  have hab'' := hab'.symm
+  have hac' := hac
+  have hac'' := hac'.symm
+  have had' := had
+  have had'' := had'.symm
+  have hae' := hea.ne.symm
+  have hae'' := hae'.symm
+  have hbc' := hbc.ne
+  have hbc'' := hbc'.symm
+  have hbd' := hbd
+  have hbd'' := hbd'.symm
+  have hbe' := hbe
+  have hbe'' := hbe'.symm
+  have hcd' := hcd.ne
+  have hcd'' := hcd'.symm
+  have hce' := hce
+  have hce'' := hce'.symm
+  have hde' := hde.ne
+  have hde'' := hde'.symm
+  have hv : Function.Injective v := by
+    intro i j he
+    fin_cases i <;> fin_cases j <;> simp_all [v]
+  have hball := cycle_5_ball_bound G hc v hv
+    (by simpa [v] using hab)
+    (by simpa [v] using hbc)
+    (by simpa [v] using hcd)
+    (by simpa [v] using hde)
+    (by simpa [v] using hea)
+  have hcard := card_le_card (edge_subset_ball_four G hfar (v 0) (v 1)
+    (by simpa [v] using hab))
+  omega
+
+/-- There is no return to the root in a first-neighbor word of length at most
+four, in a hypothetical 54-edge diameter-four cubic graph. -/
+theorem root_not_tip_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
+    (hm : G.edgeFinset.card=54) {a b : V} (hab : G.Adj a b) :
+    a∉tipSet G a b := by
+  intro h
+  obtain ⟨l,hl,he⟩ := mem_image.mp h
+  cases l with
+  | nil => exact hab.ne he.symm
+  | cons c l =>
+    obtain ⟨hca,hbc,hl⟩ := (cons_mem_words G).mp hl
+    cases l with
+    | nil => exact hca he
+    | cons d l =>
+      obtain ⟨hdb,hcd,hl⟩ := (cons_mem_words G).mp hl
+      cases l with
+      | nil =>
+        change d=a at he
+        subst d
+        exact no_cycle3_of_54 G hc hfar hm hab hbc hcd
+      | cons e l =>
+        obtain ⟨hec,hde,hl⟩ := (cons_mem_words G).mp hl
+        have hnil : l=[] := by simpa [words] using hl
+        subst l
+        change e=a at he
+        subst e
+        exact no_cycle4_of_54 G hc hfar hm hab hbc hcd hde hca.symm hdb.symm
 
 
 end Erdos934Subcubic
