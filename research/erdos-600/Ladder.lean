@@ -1010,6 +1010,7 @@ theorem loss_covers_missing {L : List V} {b : Nat}
         simpa [hw] using no w (all w)
       have m := Nat.mul_le_mul_left (b-pg G L x y) (show 1 ≤ pg G L x y by omega)
       rw [Nat.mul_one] at m
+      change b ≤ pg G L x y + (b-pg G L x y)*pg G L x y
       omega)
   rw [add] at t
   have fac := factor G L b (fun _ _ => 1)
