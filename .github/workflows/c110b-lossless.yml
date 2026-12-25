@@ -25,20 +25,24 @@ jobs:
       - run: lake exe cache get Mathlib
       - run: |
           set -euo pipefail
-          lake --wfail build Local110 Weighted110 | tee audit.log
+          lake --wfail build Local110 Weighted110 PairRepair110 | tee audit.log
           lake env leanchecker Data110
           lake env leanchecker Local110
           lake env leanchecker WeightedData110
           lake env leanchecker Weighted110
+          lake env leanchecker SignedFarkas110
+          lake env leanchecker PairData110
+          lake env leanchecker PairRepair110
           python3 - <<'PY'
           import pathlib, re
           log=pathlib.Path("audit.log").read_text()
           allowed={"propext","Classical.choice","Quot.sound"}
-          for item in ("checked","unique_exact","misses_exact","covered_count","lossless_replacement","Weighted.checked_weighted","Weighted.weighted_replacement","Weighted.no_net_single_plane_improvement"):
-              line=next(x for x in log.splitlines() if f"'Slice8Local.{item}'" in x)
+          names=["Slice8Local."+item for item in ("checked","unique_exact","misses_exact","covered_count","lossless_replacement","Weighted.checked_weighted","Weighted.weighted_replacement","Weighted.no_net_single_plane_improvement","PairRepair.checked_pairs","PairRepair.original_pair_baseline","PairRepair.fixed_orientation_pair_bound","PairRepair.fixed_orientation_total_bound","PairRepair.affine_pair_bound")]+["SignedFarkas110.sound"]
+          for item in names:
+              line=next(x for x in log.splitlines() if f"'{item}'" in x)
               if "depends on axioms:" in line:
                   assert set(re.search(r"\[(.*)\]",line).group(1).split(", ")) <= allowed, line
               else:
                   assert "does not depend on any axioms" in line, line
           PY
-          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b' Data110.lean Local110.lean WeightedData110.lean Weighted110.lean
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b' Data110.lean Local110.lean WeightedData110.lean Weighted110.lean SignedFarkas110.lean PairData110.lean PairRepair110.lean

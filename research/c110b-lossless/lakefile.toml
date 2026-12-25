@@ -14,3 +14,7 @@ roots = ["Local110", "Data110"]
 [[lean_lib]]
 name = "Weighted110"
 roots = ["Weighted110", "WeightedData110"]
+
+[[lean_lib]]
+name = "PairRepair110"
+roots = ["PairRepair110", "PairData110", "SignedFarkas110"]
