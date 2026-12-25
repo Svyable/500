@@ -397,9 +397,37 @@ theorem discrete_energy_bound {P : Finset ι} {σ : ι → ℕ} {L : ℕ}
   rw [diff_energy hσ] at h
   convert h using 1 <;> ring
 
+open Erdos241Counting
+
+theorem cosine_transfer {N u : ℕ} {A : Finset ℕ} (hN : 1000 ≤ N)
+    (hA : A ⊆ Icc 1 N) (hB : IsBr 3 A) (hu : 1 ≤ u) (hm : A.Nonempty) :
+    (573/1000:ℝ) * (A.card:ℝ)^3*u ≤
+      2*((N:ℝ)+u+1)*(u+nearPairs A u) := by
+  apply transfer_bound_of_quad_lower hB hu hm
+  have hσ : ∀ p ∈ cells A u, pos p + 1 ≤ N+u+1 := by
+    intro p hp
+    simp only [cells, mem_product, mem_range] at hp
+    have := (mem_Icc.1 (hA hp.1)).2
+    simp only [pos]; omega
+  have h := discrete_energy_bound (show 1000 ≤ N+u+1 by omega) hσ
+  simpa only [Nat.cast_add, Nat.cast_one] using h
+
+/-- Unconditional strictly stronger than Green's cube coefficient. The
+    finite cosine projection is not claimed to match White's sharper bound. -/
+theorem greenWhiteInput_cosine : GreenWhiteInput (573/1000) :=
+  greenWhiteInput_of_eventually (by norm_num) fun _ hδ hδ1 =>
+    eventually_cube_of_transfer (@cosine_transfer) hδ hδ1
+
+theorem cosine_coefficient_lt_green :
+    (2/(573/1000):ℝ)^((1:ℝ)/3) < ((7/2):ℝ)^((1:ℝ)/3) :=
+  Real.rpow_lt_rpow (by norm_num) (by norm_num) (by norm_num)
+
 end
 end White241Cosine
 
+#print axioms White241Cosine.cosine_transfer
+#print axioms White241Cosine.greenWhiteInput_cosine
+#print axioms White241Cosine.cosine_coefficient_lt_green
 #print axioms White241Cosine.grid_orth
 #print axioms White241Cosine.grid_mean_bound
 #print axioms White241Cosine.norm_upper
