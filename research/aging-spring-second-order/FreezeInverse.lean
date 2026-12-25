@@ -19,15 +19,15 @@ noncomputable def inverseFreeze (p z : ℝ) : ℝ :=
 noncomputable def inverseFreezeTime (p z : ℝ) : ℝ :=
   (p/2)*z*Real.exp (z/2)
 
-theorem inverseFreeze_pos {p z : ℝ} (hp : 0<p) (hz : 0<z) :
-    0<inverseFreeze p z := by
+theorem inverseFreeze_pos {p z : ℝ} (hp : 0 < p) (hz : 0 < z) :
+    0 < inverseFreeze p z := by
   unfold inverseFreeze
   exact mul_pos (mul_pos (Real.rpow_pos_of_pos (by positivity) _) (Real.rpow_pos_of_pos hz _)) (Real.exp_pos _)
 
-theorem inverseFreezeTime_pos {p z : ℝ} (hp : 0<p) (hz : 0<z) :
-    0<inverseFreezeTime p z := by unfold inverseFreezeTime; positivity
+theorem inverseFreezeTime_pos {p z : ℝ} (hp : 0 < p) (hz : 0 < z) :
+    0 < inverseFreezeTime p z := by unfold inverseFreezeTime; positivity
 
-theorem inverseFreeze_product {p z : ℝ} (hp : 0<p) (hz : 0<z) :
+theorem inverseFreeze_product {p z : ℝ} (hp : 0 < p) (hz : 0 < z) :
     inverseFreeze p z*(inverseFreezeTime p z)^p=z := by
   unfold inverseFreeze inverseFreezeTime
   rw [Real.mul_rpow (by positivity) (Real.exp_pos _).le,
@@ -36,26 +36,26 @@ theorem inverseFreeze_product {p z : ℝ} (hp : 0<p) (hz : 0<z) :
     _ = ((p/2)^(-p)*(p/2)^p)*(z^(1-p)*z^p)*
       (Real.exp (-(p/2)*z)*Real.exp (z/2*p)) := by ring
     _ = z := by
-      rw [← Real.rpow_add (by positivity : 0<p/2),← Real.rpow_add hz,
+      rw [← Real.rpow_add (by positivity : 0 < p/2),← Real.rpow_add hz,
         ← Real.exp_add,show -p+p=0 by ring,show 1-p+p=1 by ring,
         show -(p/2)*z+z/2*p=0 by ring,Real.rpow_zero,Real.rpow_one,Real.exp_zero,one_mul,mul_one]
 
 /-- Every positive freeze parameter z yields an exact physical freeze
 solution at ε=inverseFreeze(p,z). -/
-theorem inverseFreeze_realizes {p z : ℝ} (hp : 0<p) (hz : 0<z) :
+theorem inverseFreeze_realizes {p z : ℝ} (hp : 0 < p) (hz : 0 < z) :
     let ε := inverseFreeze p z
     let t := inverseFreezeTime p z
     ε*t^p=z ∧ frequency ε p t=decayRate ε p t := by
   dsimp only
   let ε := inverseFreeze p z
   let t := inverseFreezeTime p z
-  have ht : 0<t := inverseFreezeTime_pos hp hz
+  have ht : 0 < t := inverseFreezeTime_pos hp hz
   have hpz : ε*t^p=z := inverseFreeze_product hp hz
   have hpow : t^(p-1)*t=t^p := by
     rw [←Real.rpow_add_one ht.ne',sub_add_cancel]
   refine ⟨hpz,?_⟩
-  unfold frequency decayRate
-  rw [hpz]
+  change Real.exp (-ε*t^p/2)=ε*p/2*t^(p-1)
+  rw [show -ε*t^p/2 = -z/2 by rw [←hpz]; ring]
   have hmul : (ε*p/2*t^(p-1))*t = p*z/2 := by
     calc
       _ = p/2*(ε*(t^(p-1)*t)) := by ring
@@ -68,13 +68,14 @@ theorem inverseFreeze_realizes {p z : ℝ} (hp : 0<p) (hz : 0<z) :
 
 /-- Conversely, a positive physical freeze satisfies the exact inverse
 relation, with no discarded branch. -/
-theorem freeze_inverse {ε p t : ℝ} (hε : 0<ε) (hp : 0<p) (ht : 0<t)
+theorem freeze_inverse {ε p t : ℝ} (hε : 0 < ε) (hp : 0 < p) (ht : 0 < t)
     (hf : frequency ε p t=decayRate ε p t) :
     t=inverseFreezeTime p (ε*t^p) ∧ ε=inverseFreeze p (ε*t^p) := by
   let z := ε*t^p
-  have hz : 0<z := mul_pos hε (Real.rpow_pos_of_pos ht _)
+  have hz : 0 < z := mul_pos hε (Real.rpow_pos_of_pos ht _)
   have hpow : t^(p-1)*t=t^p := by rw [←Real.rpow_add_one ht.ne',sub_add_cancel]
-  change Real.exp (-z/2)=ε*p/2*t^(p-1) at hf
+  unfold frequency decayRate at hf
+  rw [show -ε*t^p/2 = -z/2 by dsimp [z]; ring] at hf
   have he : Real.exp (-z/2)*t=p*z/2 := by
     rw [hf]
     calc
@@ -93,13 +94,13 @@ theorem freeze_inverse {ε p t : ℝ} (hε : 0<ε) (hp : 0<p) (ht : 0<t)
   apply (mul_right_cancel₀ (Real.rpow_pos_of_pos ht p).ne')
   exact he'.symm
 
-theorem inverseFreeze_tendsto_zero {p : ℝ} (hp : 0<p) :
+theorem inverseFreeze_tendsto_zero {p : ℝ} (hp : 0 < p) :
     Tendsto (inverseFreeze p) atTop (𝓝 0) := by
   unfold inverseFreeze
-  have h := (Real.tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero (1-p) (p/2) (by positivity)).const_mul ((p/2)^(-p))
+  have h := (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero (1-p) (p/2) (by positivity)).const_mul ((p/2)^(-p))
   simpa only [mul_zero,mul_assoc] using h
 
-theorem inverseFreeze_continuousOn {p : ℝ} (_hp : 0<p) :
+theorem inverseFreeze_continuousOn {p : ℝ} (_hp : 0 < p) :
     ContinuousOn (inverseFreeze p) (Ioi 0) := by
   unfold inverseFreeze
   intro z hz
@@ -109,12 +110,12 @@ theorem inverseFreeze_continuousOn {p : ℝ} (_hp : 0<p) :
 /-- A large (late) freeze exists for every sufficiently small positive
 ε, and its z-parameter exceeds any prescribed threshold Z.
 This is the missing quantifier bridge to h=1/z small. -/
-theorem late_freeze_exists {p Z : ℝ} (hp : 0<p) (hZ : 0<Z) :
-    ∃ ε0>0, ∀ ε : ℝ, 0<ε → ε<ε0 →
-      ∃ t>0, frequency ε p t=decayRate ε p t ∧ Z ≤ ε*t^p := by
+theorem late_freeze_exists {p Z : ℝ} (hp : 0 < p) (hZ : 0 < Z) :
+    ∃ ε0 > 0, ∀ ε : ℝ, 0 < ε → ε < ε0 →
+      ∃ t > 0, frequency ε p t=decayRate ε p t ∧ Z ≤ ε*t^p := by
   refine ⟨inverseFreeze p Z,inverseFreeze_pos hp hZ,?_⟩
   intro ε hε hε0
-  have hevent : ∀ᶠ z : ℝ in atTop, inverseFreeze p z<ε :=
+  have hevent : ∀ᶠ z : ℝ in atTop, inverseFreeze p z < ε :=
     (inverseFreeze_tendsto_zero hp).eventually (gt_mem_nhds hε)
   obtain ⟨R,hR,hRε⟩ := ((eventually_ge_atTop (Z+1)).and hevent).exists
   have hZR : Z ≤ R := by linarith
@@ -130,9 +131,9 @@ theorem late_freeze_exists {p Z : ℝ} (hp : 0<p) (hZ : 0<Z) :
 
 /-- Uniform exclusion of bounded late-freeze parameters as ε→0.
 Compactness is enough; no branch-monotonicity assumption is hidden. -/
-theorem late_freeze_parameter_diverges {p L M : ℝ} (hp : 0<p) (hL : 0<L) :
-    ∃ ε0>0, ∀ ε t : ℝ, 0<ε → ε<ε0 → 0<t →
-      frequency ε p t=decayRate ε p t → L ≤ ε*t^p → M<ε*t^p := by
+theorem late_freeze_parameter_diverges {p L M : ℝ} (hp : 0 < p) (hL : 0 < L) :
+    ∃ ε0 > 0, ∀ ε t : ℝ, 0 < ε → ε < ε0 → 0 < t →
+      frequency ε p t=decayRate ε p t → L ≤ ε*t^p → M < ε*t^p := by
   by_cases hLM : L ≤ M
   · have hcont : ContinuousOn (inverseFreeze p) (Icc L M) :=
       (inverseFreeze_continuousOn hp).mono (fun z hz => hL.trans_le hz.1)
@@ -142,15 +143,15 @@ theorem late_freeze_parameter_diverges {p L M : ℝ} (hp : 0<p) (hL : 0<L) :
     intro ε t hε hε0 ht hf htL
     by_contra! htM
     have hi := (freeze_inverse hε hp ht hf).2
-    have hle := hmin (show ε*t^p∈Icc L M from ⟨htL,htM⟩)
+    have hle : inverseFreeze p z ≤ inverseFreeze p (ε*t^p) := hmin (show ε*t^p∈Icc L M from ⟨htL,htM⟩)
     linarith
   · refine ⟨1,zero_lt_one,?_⟩
     intro ε t hε hε0 ht hf htL
     exact (lt_of_not_ge hLM).trans_le htL
 
-/-- When 0<p<1, the early inverse-freeze branch also tends to ε=0.
+/-- When 0 < p < 1, the early inverse-freeze branch also tends to ε=0.
 Thus small ε by itself cannot select the large-z branch. -/
-theorem early_freeze_inverse_tendsto_zero {p : ℝ} (_hp : 0<p) (hp1 : p<1) :
+theorem early_freeze_inverse_tendsto_zero {p : ℝ} (_hp : 0 < p) (hp1 : p < 1) :
     Tendsto (inverseFreeze p) (𝓝 0) (𝓝 0) := by
   have hcont : Continuous (inverseFreeze p) := by
     unfold inverseFreeze
@@ -159,7 +160,7 @@ theorem early_freeze_inverse_tendsto_zero {p : ℝ} (_hp : 0<p) (hp1 : p<1) :
   have hz : inverseFreeze p 0=0 := by
     unfold inverseFreeze
     rw [Real.zero_rpow (by linarith : 1-p≠0),mul_zero,zero_mul]
-  simpa only [hz] using hcont.continuousAt.tendsto
+  simpa only [hz] using (hcont.continuousAt (x:=0)).tendsto
 
 #print axioms inverseFreeze_product
 #print axioms inverseFreeze_realizes
@@ -172,16 +173,16 @@ theorem early_freeze_inverse_tendsto_zero {p : ℝ} (_hp : 0<p) (hp1 : p<1) :
 /-- For every prescribed small-h threshold the actual late freeze
 conditions are met for all sufficiently small ε. In particular this
 discharges the h≤H hypothesis of physical_time_last_zero_expansion. -/
-theorem late_freeze_small_h {p H : ℝ} (hp : 0<p) (hH : 0<H) :
-    ∃ ε0>0, ∀ ε : ℝ, 0<ε → ε<ε0 →
-      ∃ t>0, ∃ ℓ>0, frequency ε p t=decayRate ε p t ∧
+theorem late_freeze_small_h {p H : ℝ} (hp : 0 < p) (hH : 0 < H) :
+    ∃ ε0 > 0, ∀ ε : ℝ, 0 < ε → ε < ε0 →
+      ∃ t > 0, ∃ ℓ > 0, frequency ε p t=decayRate ε p t ∧
         ℓ*frequency ε p t=1 ∧ 1/(ε*t^p) ≤ H := by
-  obtain ⟨ε0,hε0,he⟩ := late_freeze_exists hp (show 0<1/H by positivity)
+  obtain ⟨ε0,hε0,he⟩ := late_freeze_exists hp (show 0 < 1/H by positivity)
   refine ⟨ε0,hε0,?_⟩
   intro ε hε hε'
   obtain ⟨t,ht,hf,hZ⟩ := he ε hε hε'
-  have hz : 0<ε*t^p := mul_pos hε (Real.rpow_pos_of_pos ht _)
-  have hfreq : 0<frequency ε p t := by unfold frequency; positivity
+  have hz : 0 < ε*t^p := mul_pos hε (Real.rpow_pos_of_pos ht _)
+  have hfreq : 0 < frequency ε p t := by unfold frequency; positivity
   refine ⟨t,ht,1/frequency ε p t,by positivity,hf,?_,?_⟩
   · field_simp
   · apply (div_le_iff₀ hz).mpr
