@@ -22,7 +22,7 @@ theorem rename_noCompletion {S : State V} (σ : Equiv.Perm V)
   intro G inst hG
   letI := inst
   let H := G.comap σ.symm
-  letI : DecidableRel H.Adj := fun u v=>inferInstanceAs (Decidable (G.Adj (σ.symm u) (σ.symm v)))
+  letI : DecidableRel H.Adj := fun u v=>Classical.propDecidable (H.Adj u v)
   let e : G ≃g H := ⟨σ,by
     intro u v
     change G.Adj (σ.symm (σ u)) (σ.symm (σ v)) ↔ G.Adj u v
@@ -34,7 +34,8 @@ theorem rename_noCompletion {S : State V} (σ : Equiv.Perm V)
     have hu' : σ p.1=u := congrArg Prod.fst he
     have hv' : σ p.2=v := congrArg Prod.snd he
     subst u; subst v
-    exact e.map_adj (hG.1 p.1 p.2 hp)
+    change G.Adj (σ.symm (σ p.1)) (σ.symm (σ p.2))
+    simpa only [Equiv.symm_apply_apply] using hG.1 p.1 p.2 hp
   · intro u v hu
     have hu' : G.Adj (σ.symm u) (σ.symm v) := hu
     exact mem_image.mpr ⟨(σ.symm u,σ.symm v),hG.2.1 _ _ hu',by simp⟩
