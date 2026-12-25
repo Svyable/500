@@ -207,3 +207,23 @@ for b in range(1,100):
     check((upper<lower)==(b<=2),(b,lower,upper))
     if b in (3,4):check(upper==lower,(b,lower,upper))
 print("Odd degree-defect controls passed (20,000 integer pairs, cutoff b=2)")
+
+# The dropped local triangle slack is exactly the ordered induced-four-set count.
+for n in range(3,6):
+    ed = list(combinations(range(n),2));triangles=list(combinations(range(n),3))
+    for mask in range(1<<len(ed)):
+        links=[set() for _ in range(n)]
+        es=[e for i,e in enumerate(ed) if mask>>i&1]
+        for i,j in es:links[i].add(j);links[j].add(i)
+        ts=[t for t in triangles if all(j in links[i] for i,j in combinations(t,2))]
+        four=sum(6*sum(all((w in links[a])==(w in links[t[0]]) for a in t) for w in range(n)) for t in ts)
+        k4=k3iso=0
+        for q in combinations(range(n),4):
+            qe=[(i,j) for i,j in combinations(q,2) if j in links[i]]
+            k4+=len(qe)==6
+            k3iso+=len(qe)==3 and sorted(sum(x in e for e in qe) for x in q)==[0,2,2,2]
+        check(four==24*k4+6*k3iso,(n,mask,four,k4,k3iso))
+        ps=[len(links[i]&links[j]) for i,j in es];b=max(ps,default=0)
+        A=2*len(es);Q=sum(len(v)**2 for v in links);T=2*sum(ps);P=2*sum((b-p)*p for p in ps)
+        check(n*T+2*four+3*P+6*b*Q<=6*b*T+3*b*n*A,(n,mask))
+print("Induced-four-set slack checked on all labelled n=3,4,5 graphs")

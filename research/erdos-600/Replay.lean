@@ -15,6 +15,6 @@ def main : IO Unit := do
       if let .axiomInfo _ := ci then throw <| IO.userError s!"unexpected axiom {n}"
       decls := decls.insert n ci
   let checked ← base.replay decls
-  for n in [`Erdos600.offset_density, `Erdos600.simultaneous, `Erdos600.gap_or_density, `Erdos600.gap_of_sparse, `Erdos600.gain_classification, `Erdos600.gain_sharp, `Erdos600.above_quarter_deficit, `Erdos600.above_quarter_wall, `Erdos600.residue_four_exact, `Erdos600.OddPage.odd_degree_page_budget, `Erdos600.OddPage.odd_arc_envelope, `Erdos600.quarter_eleven_exact] do
+  for n in [`Erdos600.offset_density, `Erdos600.simultaneous, `Erdos600.gap_or_density, `Erdos600.gap_of_sparse, `Erdos600.gain_classification, `Erdos600.gain_sharp, `Erdos600.above_quarter_deficit, `Erdos600.above_quarter_wall, `Erdos600.residue_four_exact, `Erdos600.OddPage.odd_degree_four_budget, `Erdos600.OddPage.seventeen_four_variance, `Erdos600.OddPage.odd_degree_page_budget, `Erdos600.OddPage.odd_arc_envelope, `Erdos600.quarter_eleven_exact] do
     unless checked.contains n do throw <| IO.userError s!"missing {n}"
   IO.println "Kernel replay passed"

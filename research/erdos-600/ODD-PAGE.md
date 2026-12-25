@@ -38,3 +38,28 @@ The original residue-four theorem and proof file are unchanged.
 Classical Edwards/Khadzhiivanov–Nikiforov/Bollobás–Nikiforov counting
 mechanism credited; the new ingredient is keeping the integer degree
 slack, not reasserting the classical book bound. No priority claim.
+
+## Induced-four-set refinement
+
+The elementary local identity is exact: for a fixed triangle its
+three page counts plus its three neither-endpoint counts equal n plus
+twice the number of vertices seeing all three or none of that triangle.
+Let M count ordered triangles together with such a vertex. For an
+undirected loopless list graph, each K4 contributes 24 and each induced
+triangle-plus-isolated vertex contributes 6. The local identity yields
+
+    n*T+2*M+3*P+6*b*Q ≤ 6*b*T+3*b*n*A.
+
+The 8·K4+2·K3-isolated terms after dividing by six are the classical
+Bollobás–Nikiforov slack (Theorem 1, arXiv:math/0405080). The new odd
+integer combination is
+
+    3*b*n*A+6*b*D+3*P+2*M ≤ 6*b*n*h*(h+1)+T.
+
+Consequently a candidate at n=17 must satisfy 18D+3P+2M≤132, and
+at n=23 must satisfy 24D+3P+2M≤512. The plain envelope and exact n=5
+and n=11 theorems are recovered by discarding nonnegative M. These
+are graph-wide constraints, not a solver claim about n=17 or n=23.
+Python independently checks the induced-four-set count and inequality
+for every labelled graph on 3–5 vertices; the Lean theorem keeps the
+ordered incidences directly rather than relying on that enumeration.

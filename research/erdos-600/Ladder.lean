@@ -787,6 +787,63 @@ theorem quarter_lower {n b m : Nat} (hn : 0 < n) (gr : Realized n (b+1) m)
   rw [Nat.mul_assoc 6]
   omega
 
+/-- Ordered triangle incidences with a fourth vertex seeing all three
+triangle vertices or none. This is the undivided induced-four-set slack. -/
+def uniformBits (G : V → V → Prop) (x y z t : V) : Prop :=
+  (G x t ↔ G y t) ∧ (G y t ↔ G z t)
+
+def fourRows (G : V → V → Prop) (L : List V) (x y z : V) :=
+  cnt L (uniformBits G x y z)
+
+def fourSlack (G : V → V → Prop) (L : List V) :=
+  cube L (fun x y z => if G x y ∧ G y z ∧ G z x then fourRows G L x y z else 0)
+
+theorem triangle_slack_eq (G : V → V → Prop) (L : List V) (x y z : V) :
+    L.length+2*fourRows G L x y z =
+      slack G L x y + slack G L y z + slack G L z x +
+      pg G L x y + pg G L y z + pg G L z x := by
+  induction L with
+  | nil => rfl
+  | cons t L ih =>
+    simp only [fourRows,uniformBits,slack,pg,cnt,Page,List.countP_cons,
+      decide_eq_true_eq,List.length_cons] at ih ⊢
+    by_cases a : G x t <;> by_cases b : G y t <;> by_cases c : G z t <;>
+      simp [a,b,c] at ih ⊢ <;> omega
+
+private theorem triangle_four_exact (G : V → V → Prop) (L : List V) :
+    cube L (wt G (fun _ _ => L.length)) + 2*fourSlack G L =
+      3*cube L (wt G (slack G L)) + 3*cube L (wt G (pg G L)) := by
+  let w := wt G (slack G L)
+  let v := wt G (pg G L)
+  let u := fun x y z => if G x y ∧ G y z ∧ G z x then fourRows G L x y z else 0
+  let f := fun x y z => w x y z + w y z x + w z x y + v x y z + v y z x + v z x y
+  have t : cube L (fun x y z => wt G (fun _ _ => L.length) x y z + 2*u x y z) =
+      cube L f := by
+    unfold cube
+    apply congrArg (total L)
+    funext x
+    apply congrArg (total L)
+    funext y
+    apply congrArg (total L)
+    funext z
+    have h := triangle_slack_eq G L x y z
+    by_cases a : G x y <;> by_cases b : G y z <;> by_cases c : G z x <;>
+      simp [f,w,v,u,wt,a,b,c] <;> omega
+  have rot (g : V → V → V → Nat) :
+      cube L (fun x y z => g z x y) = cube L g :=
+    Eq.trans (rotate L (fun x y z => g y z x)) (rotate L g)
+  have sum (g k : V → V → V → Nat) :
+      cube L (fun x y z => g x y z + k x y z) = cube L g + cube L k := by
+    simp only [cube,plus]
+  have fac (g : V → V → V → Nat) : cube L (fun x y z => 2*g x y z) = 2*cube L g := by
+    simp only [cube,scale]
+  rw [sum,fac] at t
+  unfold f at t
+  rw [sum,sum,sum,sum,sum,rot w,rotate L w,rot v,rotate L v] at t
+  change cube L (wt G (fun _ _ => L.length)) + 2*fourSlack G L =
+    _ at t
+  omega
+
 private theorem triangle_exact (G : V → V → Prop) (L : List V) :
     cube L (wt G (fun _ _ => L.length)) ≤
       3*cube L (wt G (slack G L)) + 3*cube L (wt G (pg G L)) := by
@@ -862,10 +919,10 @@ private theorem part_le {f : V → Nat} {x : V} {l : List V} (h : x ∈ l) : f x
 
 /-- Keep the degree-second-moment slack as well as the page deficit.
 The earlier retained bound follows by discarding this extra slack. -/
-theorem retained_with_degree {L : List V} {b : Nat}
+theorem retained_with_four_degree {L : List V} {b : Nat}
     (sym : ∀ {x y}, G x y → G y x) (nd : L.Nodup)
     (old : ∀ x y, G x y → Book G b x y) :
-    L.length * mass G L (pg G L) + 3*loss G L b +
+    L.length * mass G L (pg G L) + 2*fourSlack G L + 3*loss G L b +
         6*b*(L.map (fun x => deg G L x * deg G L x)).sum ≤
       6*b*mass G L (pg G L) + 3*b*(L.length*arcs G L) ∧
       mass G L (pg G L) ≤ b*arcs G L := by
@@ -878,10 +935,10 @@ theorem retained_with_degree {L : List V} {b : Nat}
   let Z := mass G L (slack G L)
   let Q := (L.map (fun x => deg G L x * deg G L x)).sum
   let P := loss G L b
-  have t := triangle_exact G L
+  have t := triangle_four_exact G L
   rw [weight_eq (G := G) L sym,weight_eq (G := G) L sym,
     weight_eq (G := G) L sym,factor] at t
-  change n*T ≤ 3*mass G L (fun x y => slack G L x y*pg G L x y) +
+  change n*T + 2*fourSlack G L = 3*mass G L (fun x y => slack G L x y*pg G L x y) +
     3*mass G L (fun x y => pg G L x y*pg G L x y) at t
   have h := bound (G := G) (f := fun x y => slack G L x y * pg G L x y)
     (g := fun x y => b * slack G L x y) L
@@ -922,6 +979,18 @@ theorem retained_with_degree {L : List V} {b : Nat}
       simp only [mass,countWeight,Nat.one_mul] <;> rfl
     rw [one] at fac
     rwa [fac] at h0
+
+/-- The degree and page bound alone, obtained by discarding the
+nonnegative ordered induced-four-set slack. -/
+theorem retained_with_degree {L : List V} {b : Nat}
+    (sym : ∀ {x y}, G x y → G y x) (nd : L.Nodup)
+    (old : ∀ x y, G x y → Book G b x y) :
+    L.length * mass G L (pg G L) + 3*loss G L b +
+        6*b*(L.map (fun x => deg G L x * deg G L x)).sum ≤
+      6*b*mass G L (pg G L) + 3*b*(L.length*arcs G L) ∧
+      mass G L (pg G L) ≤ b*arcs G L := by
+  obtain ⟨h,cap⟩ := retained_with_four_degree (G := G) sym nd old
+  exact ⟨by omega,cap⟩
 
 theorem uniform_pages {L : List V} {b : Nat} (sym : ∀ {x y}, G x y → G y x)
     (nd : L.Nodup) (all : ∀ x, x ∈ L) (hn : 0 < L.length)
@@ -1334,6 +1403,8 @@ theorem small_exact :
 #print axioms Prism.prism_graph
 #print axioms quarter_upper
 #print axioms Lower.quarter_lower
+#print axioms Lower.triangle_slack_eq
+#print axioms Lower.retained_with_four_degree
 #print axioms Lower.retained_with_degree
 #print axioms Lower.arcs_even
 #print axioms quarter_limit

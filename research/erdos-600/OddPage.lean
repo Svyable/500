@@ -54,11 +54,11 @@ theorem degree_loss_identity (G : V → V → Prop) (L : List V) (h : Nat) :
 
 /-- For an odd order one short of 6b, both the integral degree deficit
 and page deficit are charged to the same retained triangle budget. -/
-theorem odd_degree_page_budget {G : V → V → Prop} {L : List V} {b h : Nat}
+theorem odd_degree_four_budget {G : V → V → Prop} {L : List V} {b h : Nat}
     (sym : ∀ {x y}, G x y → G y x) (nd : L.Nodup)
     (old : ∀ x y, G x y → Book G b x y)
     (odd : L.length=2*h+1) (near : L.length+1=6*b) :
-    3*b*(L.length*arcs G L) + 6*b*degreeLoss G L h + 3*Lower.loss G L b ≤
+    3*b*(L.length*arcs G L) + 6*b*degreeLoss G L h + 3*Lower.loss G L b + 2*Lower.fourSlack G L ≤
       6*b*(L.length*(h*(h+1))) + Lower.mass G L (Lower.pg G L) := by
   let n := L.length
   let A := arcs G L
@@ -66,8 +66,8 @@ theorem odd_degree_page_budget {G : V → V → Prop} {L : List V} {b h : Nat}
   let Q := (L.map (fun x => deg G L x * deg G L x)).sum
   let D := degreeLoss G L h
   let P := Lower.loss G L b
-  have mo := (Lower.retained_with_degree (G := G) (L := L) (b := b) sym nd old).1
-  change n*T+3*P+6*b*Q ≤ 6*b*T+3*b*(n*A) at mo
+  have mo := (Lower.retained_with_four_degree (G := G) (L := L) (b := b) sym nd old).1
+  change n*T+2*Lower.fourSlack G L+3*P+6*b*Q ≤ 6*b*T+3*b*(n*A) at mo
   have ide := degree_loss_identity G L h
   rw [← odd] at ide
   change Q+n*(h*(h+1)) = n*A+D at ide
@@ -81,7 +81,16 @@ theorem odd_degree_page_budget {G : V → V → Prop} {L : List V} {b h : Nat}
   have twice : 6*b*(n*A) = 3*b*(n*A)+3*b*(n*A) := by
     rw [show 6*b=3*b+3*b by omega,Nat.add_mul]
   rw [twice] at scaled
-  change 3*b*(n*A)+6*b*D+3*P ≤ 6*b*(n*(h*(h+1)))+T
+  change 3*b*(n*A)+6*b*D+3*P+2*Lower.fourSlack G L ≤ 6*b*(n*(h*(h+1)))+T
+  omega
+
+theorem odd_degree_page_budget {G : V → V → Prop} {L : List V} {b h : Nat}
+    (sym : ∀ {x y}, G x y → G y x) (nd : L.Nodup)
+    (old : ∀ x y, G x y → Book G b x y)
+    (odd : L.length=2*h+1) (near : L.length+1=6*b) :
+    3*b*(L.length*arcs G L) + 6*b*degreeLoss G L h + 3*Lower.loss G L b ≤
+      6*b*(L.length*(h*(h+1))) + Lower.mass G L (Lower.pg G L) := by
+  have a := odd_degree_four_budget (G := G) sym nd old odd near
   omega
 
 /-- The exact integer arc envelope implied by the retained budget at n=6b−1. -/
@@ -156,6 +165,30 @@ theorem seventeen_variance {G : V → V → Prop} {L : List V}
   rw [edges] at cap
   omega
 
+
+/-- The induced-four-set slack spends the same small n=17 budget. -/
+theorem seventeen_four_variance {G : V → V → Prop} {L : List V}
+    (len : L.length=17) (sym : ∀ {x y}, G x y → G y x) (nd : L.Nodup)
+    (old : ∀ x y, G x y → Book G 3 x y) (edges : arcs G L=146) :
+    18*degreeLoss G L 8+3*Lower.loss G L 3+2*Lower.fourSlack G L ≤ 132 := by
+  have mo := odd_degree_four_budget (G := G) sym nd old
+    (h := 8) (by omega) (by omega)
+  have cap := (Lower.retained_with_degree (G := G) (L := L) (b := 3) sym nd old).2
+  rw [len,edges] at mo
+  rw [edges] at cap
+  omega
+
+theorem twentythree_four_variance {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (sym : ∀ {x y}, G x y → G y x) (nd : L.Nodup)
+    (old : ∀ x y, G x y → Book G 4 x y) (edges : arcs G L=266) :
+    24*degreeLoss G L 11+3*Lower.loss G L 4+2*Lower.fourSlack G L ≤ 512 := by
+  have mo := odd_degree_four_budget (G := G) sym nd old
+    (h := 11) (by omega) (by omega)
+  have cap := (Lower.retained_with_degree (G := G) (L := L) (b := 4) sym nd old).2
+  rw [len,edges] at mo
+  rw [edges] at cap
+  omega
+
 end
 end OddPage
 
@@ -183,6 +216,7 @@ theorem quarter_eleven_exact : LeastLevel 1 4 11 4 := by
   rwa [hr] at h
 
 #print axioms OddPage.degree_defect_identity
+#print axioms OddPage.odd_degree_four_budget
 #print axioms OddPage.odd_degree_page_budget
 #print axioms OddPage.odd_arc_envelope
 #print axioms OddPage.eleven_cap_two
@@ -190,6 +224,8 @@ theorem quarter_eleven_exact : LeastLevel 1 4 11 4 := by
 #print axioms OddPage.seventeen_edges
 #print axioms OddPage.twentythree_edges
 #print axioms OddPage.seventeen_variance
+#print axioms OddPage.seventeen_four_variance
+#print axioms OddPage.twentythree_four_variance
 #print axioms quarter_five_exact
 #print axioms quarter_eleven_exact
 end Erdos600
