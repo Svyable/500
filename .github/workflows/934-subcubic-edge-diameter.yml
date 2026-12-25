@@ -1,0 +1,47 @@
+name: Erdős 934 subcubic edge diameter
+on:
+  push:
+    branches: [research/934-subcubic-edge-diameter]
+  pull_request:
+    paths: [novel/934-noncubic-edge-diameter/**, .github/workflows/934-subcubic-edge-diameter.yml]
+concurrency:
+  group: erdos934-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: novel/934-noncubic-edge-diameter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          curl --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build, audit, independently replay
+        run: |
+          set -euo pipefail
+          lake update
+          lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' *.lean
+          lake build
+          lake env lean -DwarningAsError=true EdgeDiameter.lean
+          lake env lean -DwarningAsError=true Witness.lean
+          printf 'import Witness\n#print axioms Erdos934Subcubic.edge_card_four_le\n#print axioms Erdos934Subcubic.edge_card_four_low_le\n#print axioms Erdos934Subcubic.sharp_noncubic\n' > /tmp/934-audit.lean
+          lake env lean /tmp/934-audit.lean | tee audit.log
+          lake env leanchecker --fresh Witness
+          python3 - <<'PY'
+          import re
+          rows=re.findall(r"'Erdos934Subcubic\.([\w.]+)' depends on axioms: \[([^\]]*)\]",open('audit.log').read())
+          assert {n for n,a in rows}=={'edge_card_four_le','edge_card_four_low_le','sharp_noncubic'},rows
+          assert len(rows)==3
+          assert all({p.strip() for p in a.split(',') if p.strip()} <= {'propext','Classical.choice','Quot.sound'} for n,a in rows)
+          print("audited",len(rows),"declarations")
+          PY
