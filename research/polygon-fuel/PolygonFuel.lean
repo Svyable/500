@@ -718,33 +718,40 @@ theorem moser_decimal_phase (k : ℕ) :
     apply decimalOrbit_congr
     exact ((Nat.mod_modEq (6^(k+1)) 25).symm.add_left _).trans (Nat.mod_modEq _ _).symm
 
-theorem circle_last_four : moser 2 2%10000=2656 :=
-  (moser_decimal_phase 1).trans (by decide : decimalOrbit ((phaseAdvance^[1]) (0,6)).1=2656)
+private theorem moser_decimal_at_index (a k v : ℕ) (ha : a=k+1)
+    (hv : decimalOrbit ((phaseAdvance^[k]) (0,6)).1=v) :
+    moser a 2%10000=v := by
+  subst a
+  exact Eq.trans (moser_decimal_phase k) hv
 
-/-- Moser's number is 2 in a megagon, i.e. in a polygon whose side
-count is circle(2). The index is side count minus three. -/
-theorem moser_number_last_four : moser (moser 2 2-3) 2%10000=1056 := by
-  let m := moser 2 2
-  have hm : 4 ≤ m := by exact (show 4≤1000000 by decide).trans circle_million
-  have hm25 : m%25=6 := by
-    have h := Nat.mod_mod_of_dvd m (by decide : 25∣10000)
-    change m%10000%25=m%25 at h
-    have h4 : m%10000=2656 := circle_last_four
-    rw [h4] at h
-    exact h.symm
+theorem circle_last_four : moser 2 2%10000=2656 :=
+  moser_decimal_at_index 2 1 2656 (by decide) (by decide)
+
+private theorem phase25_of_digits (m : ℕ) (h : m%10000=2656) : m%25=6 := by
+  have hh := Nat.mod_mod_of_dvd m (by decide : 25∣10000)
+  rw [h] at hh
+  exact hh.symm
+
+private theorem moser_number_of_phase (m : ℕ) (hm : 4 ≤ m)
+    (hm25 : m%25=6) : moser (m-3) 2%10000=1056 := by
   have hphase : (m-4)%25=2 := by omega
   have hp := iterate_phase phaseAdvance (0,6) 0 25 (m-4)
     (by simpa using phaseAdvance_repeat) (Nat.zero_le _)
   simp only [Nat.zero_add,Nat.sub_zero] at hp
   rw [hphase] at hp
-  change moser (m-3) 2%10000=1056
+  apply moser_decimal_at_index (m-3) (m-4) 1056 (by omega)
   calc
-    moser (m-3) 2%10000 = moser ((m-4)+1) 2%10000 :=
-      congrArg (fun k : ℕ => moser k 2%10000) (by omega)
-    _ = decimalOrbit ((phaseAdvance^[m-4]) (0,6)).1 := moser_decimal_phase (m-4)
-    _ = decimalOrbit ((phaseAdvance^[2]) (0,6)).1 :=
+    decimalOrbit ((phaseAdvance^[m-4]) (0,6)).1 =
+      decimalOrbit ((phaseAdvance^[2]) (0,6)).1 :=
       congrArg (fun z : ℕ×ℕ => decimalOrbit z.1) hp
     _ = 1056 := by decide
+
+/-- Moser's number is 2 in a megagon, i.e. in a polygon whose side
+count is circle(2). The index is side count minus three. -/
+theorem moser_number_last_four : moser (moser 2 2-3) 2%10000=1056 :=
+  moser_number_of_phase (moser 2 2)
+    ((show 4≤1000000 by decide).trans circle_million)
+    (phase25_of_digits (moser 2 2) circle_last_four)
 
 end Svyable.PolygonFuel
 
