@@ -185,7 +185,7 @@ private theorem sat_positive_ray {L : Ledger} {g : G} {r : V}
     have hh : 0<g.1*(iz p r:ℝ) := by
       rw [←hidentity]
       exact mul_pos hr' (h.2.1 p hp)
-    have hn : (0:ℝ)<iz p r := pos_of_mul_pos_left hh hg.1.le
+    have hn : (0:ℝ) < (iz p r : ℝ) := pos_of_mul_pos_right hh hg.1.le
     exact_mod_cast hn
   · intro n hn hz
     have hz' : (iz n r:ℝ)=0 := by exact_mod_cast hz
@@ -519,8 +519,12 @@ theorem saturated_thirteen_cells {L R : Finset ℝ} {E : Finset Cell}
         mem_product.mpr ⟨hm2.1,hm1.2⟩,?_⟩,?_⟩)
       · intro he
         apply hn.2.2
-        have hfst : p.1.1=p.2.1 := congrArg (fun z : Cell => z.1) he
-        have hsnd : p.2.2=p.1.2 := congrArg (fun z : Cell => z.2) he
+        have hfst : p.1.1=p.2.1 := by
+          have hh := congrArg (fun z : Cell => z.1) he
+          exact hh
+        have hsnd : p.2.2=p.1.2 := by
+          have hh := congrArg (fun z : Cell => z.2) he
+          exact hh
         exact Prod.ext hfst hsnd.symm
       · simp only [crossCell,cdiff,csum] at h ⊢
         linarith [h.2]
@@ -683,9 +687,8 @@ theorem mV_cases (k : Fin 4) (s : Fin 7) :
 
 theorem mV_pair (k i j : Fin 4) (h : i≠j) :
     ∃ s : Fin 7, mV k s=va (uV i) (uV j) := by
-  fin_cases i <;> fin_cases j <;> try contradiction <;>
-    first | exact ⟨0,rfl⟩ | exact ⟨1,rfl⟩ | exact ⟨2,rfl⟩ |
-      exact ⟨3,rfl⟩ | exact ⟨4,rfl⟩ | exact ⟨5,rfl⟩
+  have H : ∀ k i j : Fin 4, i≠j → ∃ s : Fin 7, mV k s=va (uV i) (uV j) := by decide
+  exact H k i j h
 
 /-- The actual saturated three-band profile cannot contain two distinct
 four-term rows in addition to the thirteen distinct single-step triples.
@@ -735,7 +738,7 @@ theorem saturated_profile_no_two_double (HT : PairTable)
   have cell_mem (i j : Fin 4) (hs : i≠j ∨ i=k) : (u i,u j+C)∈E := by
     apply (hchar _ (mem_product.mpr ⟨hu i,hRmem j⟩)).mpr
     by_cases h : i=j
-    · have h' := hs.resolve_left h
+    · have h' := hs.resolve_left (not_not_intro h)
       have hj : j=k := h.symm.trans h'
       rw [h',hj]
       exact Or.inr hke
@@ -769,7 +772,7 @@ theorem saturated_profile_no_two_double (HT : PairTable)
   have center_index (i j : Fin 4) (hs : i≠j ∨ i=k) :
       ∃ s : Fin 7, mid s=(u i+u j+C)/2 := by
     by_cases h : i=j
-    · have h' := hs.resolve_left h
+    · have h' := hs.resolve_left (not_not_intro h)
       refine ⟨6,?_⟩
       dsimp [mid]
       have hj : j=k := h.symm.trans h'
@@ -808,8 +811,10 @@ theorem saturated_profile_no_two_double (HT : PairTable)
     rw [←hTeq] at hz
     obtain ⟨s,_,hs⟩ := mem_image.mp hz
     exact ⟨s,hs⟩
-  have hC : 0<C := by linarith [hleft (u 0) (hu 0) (mid 0) (hmid 0),
-    hright (mid 0) (hmid 0) (u 0+C) (hRmem 0)]
+  have hC : 0 < C := by
+    have hl := hleft (u 0) (hu 0) (mid 0) (hmid 0)
+    have hr := hright (mid 0) (hmid 0) (u 0+C) (hRmem 0)
+    linarith
   have htrans : TranslatedData k g C := by
     refine ⟨hC,?_,?_⟩
     · intro s
@@ -819,7 +824,7 @@ theorem saturated_profile_no_two_double (HT : PairTable)
       rw [evu]
       constructor <;> linarith
     · intro i j i' j' hs hs' hne hEq
-      rw [ev_sub,evu,evu,ev_sub,evu,evu] at hEq
+      simp only [ev_sub,evu] at hEq
       have heq := hdiff _ (cell_mem i j hs) _ (cell_mem i' j' hs') (by unfold cdiff; dsimp; linarith)
       apply hne
       refine Prod.ext (huinj (congrArg Prod.fst heq)) (huinj ?_)
