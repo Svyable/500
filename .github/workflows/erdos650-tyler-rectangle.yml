@@ -80,7 +80,7 @@ jobs:
           lake env leanchecker -v WindowAdapterReplay
           python3 - <<'PY'
           import pathlib,re
-          expected = {'Tyler650.'+n for n in ['FullRow.three_of_lt','rectangle23_corners_card_label_bound','window_corners','window_step_triples','rectangle23_window_pair_bound_of_normalized','reflectMark_injective','FullRow.reflect','rectangle32_window_pair_bound_of_normalized','castNatRow_full','castNatRow_card','castNatRow_subset','nat_rectangle_cast','nat_window_rows_cast','nat_window_rectangle23_no_deficit_of_normalized','nat_window_rectangle32_no_deficit_of_normalized','six_witness_rows','six_witness_card']}
+          expected = {'Tyler650.'+n for n in ['FullRow.three_of_lt','rectangle23_corners_card_label_bound','window_corners','window_step_triples','rectangle23_window_pair_bound_of_normalized','reflectMark_injective','FullRow.reflect','rectangle32_window_pair_bound_of_normalized','castNatRow_full','castNatRow_card','castNatRow_subset','nat_rectangle_cast','nat_window_rows_cast','nat_window_rectangle23_no_deficit_of_normalized','nat_window_rectangle32_no_deficit_of_normalized','six_witness_rows','six_witness_card','reflection_middle_boundary_control']}
           allowed = {'propext','Classical.choice','Quot.sound'}
           rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path("adapter-audit.log").read_text())
           assert len(rows) == len(expected) and {x for x,_ in rows} == expected, rows
