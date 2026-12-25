@@ -499,7 +499,8 @@ theorem matched_card_even (hg : GirthSix G) : 2∣T.Ms.card := by
   have hu : A∪A.image f=T.Ms := by
     ext y
     constructor
-    · rintro (h|h)
+    · intro hy
+      rcases mem_union.mp hy with h|h
       · exact (mem_filter.mp h).1
       · obtain ⟨x,hx,rfl⟩ := mem_image.mp h
         exact (hf x (mem_filter.mp hx).1).1
