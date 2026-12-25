@@ -11,14 +11,22 @@ def prev {t : Nat} (i : Fin t) : Fin t :=
   else ⟨i.val-1,by have := i.isLt; omega⟩
 
 theorem next_prev {t : Nat} (i : Fin t) : next (prev i) = i := by
+  have hi := i.isLt
   apply Fin.ext
-  unfold next prev
-  split <;> split <;> simp_all <;> omega
+  by_cases hz : i.val=0
+  · have hnot : ¬ t-1+1<t := by omega
+    simp [prev,hz,next,hnot]
+  · have hlt : i.val-1+1<t := by omega
+    simp [prev,hz,next,hlt]
+    omega
 
 theorem prev_next {t : Nat} (i : Fin t) : prev (next i) = i := by
+  have hi := i.isLt
   apply Fin.ext
-  unfold next prev
-  split <;> split <;> simp_all <;> omega
+  by_cases hlt : i.val+1<t
+  · simp [next,hlt,prev]
+  · simp [next,hlt,prev]
+    omega
 
 theorem next_ne {t : Nat} (ht : 2 ≤ t) (i : Fin t) : next i ≠ i := by
   intro h
@@ -104,12 +112,11 @@ theorem edge_same {t m : Nat} (ht : 2≤t) {H : Graph m} {u v : V m} (hne : u≠
   constructor
   · intro h
     change y.1 = (step u v x y.2).1 at q
-    simp only [step,h,if_true] at q
+    simp [step,h.1,h.2] at q
     exact prev_ne ht x.1 (q.symm.trans same.symm)
   · intro h
-    have h' : ¬ (x.2=u ∧ y.2=v) := fun h' => hne (h'.1.symm.trans h.1)
     change y.1 = (step u v x y.2).1 at q
-    simp only [step,h',if_false,h,if_true] at q
+    simp [step,h.1,h.2,hne,Ne.symm hne] at q
     exact next_ne ht x.1 (q.symm.trans same.symm)
 
 -- The original near-cubic graph is the closed cubic graph with a specified
