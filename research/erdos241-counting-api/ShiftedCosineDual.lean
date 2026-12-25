@@ -222,5 +222,209 @@ theorem shifted_gram (L j k : ℕ) (hL : 1000000 ≤ L)
     simp [he]
     linarith
 
+def S1 : ℝ := ∑ j ∈ range 300, 1/(r j)^2
+def S2 : ℝ := ∑ j ∈ range 300, ∑ k ∈ range 300, 1/(r j*r k*(r j+r k))
+
+def i1 (j : ℕ) : ℕ := 400*10^12/(80*j+61)^2
+def i2 (j k : ℕ) : ℕ := 8000*10^12/((80*j+61)*(80*k+61)*(80*(j+k)+122))
+
+theorem i1_le (j : ℕ) : (i1 j:ℝ) ≤ (10:ℝ)^12*(1/(r j)^2) := by
+  have h := (Nat.cast_div_le (α:=ℝ) (m:=400*10^12) (n:=(80*j+61)^2))
+  change (i1 j:ℝ) ≤ _ at h
+  convert h using 1
+  push_cast
+  unfold r
+  field_simp
+  ring
+
+theorem i2_le (j k : ℕ) : (i2 j k:ℝ) ≤ (10:ℝ)^12*(1/(r j*r k*(r j+r k))) := by
+  have h := (Nat.cast_div_le (α:=ℝ) (m:=8000*10^12)
+    (n:=(80*j+61)*(80*k+61)*(80*(j+k)+122)))
+  change (i2 j k:ℝ) ≤ _ at h
+  convert h using 1
+  push_cast
+  unfold r
+  field_simp
+  ring
+
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 3000000 in
+theorem i1_total : (∑ j ∈ range 300, i1 j) = 154611095997 := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 10000000 in
+theorem i2_total : (∑ j ∈ range 300, ∑ k ∈ range 300, i2 j k) = 58170045758 := by decide +kernel
+
+theorem S1_lower : (154611095997/10^12:ℝ) ≤ S1 := by
+  have h := sum_le_sum (s:=range 300) (fun j _ => i1_le j)
+  rw [← Nat.cast_sum, i1_total, ← mul_sum] at h
+  unfold S1
+  rw [div_le_iff₀ (by norm_num)]
+  linarith
+
+theorem S2_lower : (58170045758/10^12:ℝ) ≤ S2 := by
+  have h := sum_le_sum (s:=range 300) (fun j _ =>
+    sum_le_sum (s:=range 300) (fun k _ => i2_le j k))
+  simp_rw [← Nat.cast_sum, ← mul_sum] at h
+  rw [i2_total] at h
+  unfold S2
+  rw [div_le_iff₀ (by norm_num)]
+  linarith
+
+/-- Terms of the orthogonality correction grouped into the two exact
+    reciprocal ledgers, with the finite-height error retained explicitly. -/
+theorem shifted_norm_upper (L : ℕ) (hL : 1000000 ≤ L) :
+    dot L (testModes L 300 shiftW (shiftFreq L)) (testModes L 300 shiftW (shiftFreq L)) ≤
+      (L:ℝ)/(5743/10000) := by
+  have hl : 0 < (L:ℝ) := by exact_mod_cast (show 0<L by omega)
+  have hl' : (1000000:ℝ) ≤ L := by exact_mod_cast hL
+  have hl2 : (10^12:ℝ) ≤ (L:ℝ)^2 := by nlinarith
+  have hm1 : (∑ j ∈ range 300, shiftW j*dot L one (C L (shiftFreq L j))) ≤
+      ∑ j ∈ range 300, shiftW j*(-(L:ℝ)*cosLo*cotB L (r j)) :=
+    sum_le_sum fun j hj => mul_le_mul_of_nonneg_left (shifted_mean L j hL (mem_range.1 hj)) (shiftW_nonneg j)
+  have hm2 : (∑ j ∈ range 300, ∑ k ∈ range 300,
+      shiftW j*shiftW k*dot L (C L (shiftFreq L j)) (C L (shiftFreq L k))) ≤
+      ∑ j ∈ range 300, ∑ k ∈ range 300,
+        shiftW j*shiftW k*((L:ℝ)*((if j=k then 1 else 0)-sinLo/2*cotB L (r j+r k))) :=
+    sum_le_sum fun j hj => sum_le_sum fun k hk =>
+      mul_le_mul_of_nonneg_left (shifted_gram L j k hL (mem_range.1 hj) (mem_range.1 hk))
+        (mul_nonneg (shiftW_nonneg j) (shiftW_nonneg k))
+  have he1 : ∑ j ∈ range 300, shiftW j*(-(L:ℝ)*cosLo*cotB L (r j)) =
+      -(L:ℝ)*(4*cosLo*K/pHi)*S1+(L:ℝ)*(cosLo*K*pHi/(8*(L:ℝ)^2))*300 := by
+    unfold S1
+    have hterm (j:ℕ) : shiftW j*(-(L:ℝ)*cosLo*cotB L (r j)) =
+        -(L:ℝ)*(4*cosLo*K/pHi)*(1/(r j)^2)+(L:ℝ)*(cosLo*K*pHi/(8*(L:ℝ)^2)) := by
+      unfold shiftW cotB
+      field_simp
+      ring
+    simp_rw [hterm,sum_add_distrib,← mul_sum,sum_const,card_range,nsmul_eq_mul,Nat.cast_ofNat]
+    ring
+  have hdiag : ∑ j ∈ range 300, ∑ k ∈ range 300,
+      shiftW j*shiftW k*((L:ℝ)*(if j=k then 1 else 0)) = (L:ℝ)*K^2*S1 := by
+    have hterm (j:ℕ) (hj:j∈range 300) :
+        (∑ k ∈ range 300, shiftW j*shiftW k*((L:ℝ)*(if j=k then 1 else 0))) =
+          (L:ℝ)*K^2*(1/(r j)^2) := by
+      simp_rw [mul_ite,mul_one,mul_zero]
+      rw [sum_ite_eq,ite_eq_left hj]
+      unfold shiftW
+      ring
+    rw [sum_congr rfl fun j hj => hterm j hj, ← mul_sum]
+    rfl
+  have htail : (∑ j ∈ range 300, ∑ k ∈ range 300, (1/r j+1/r k)) ≤ (2:ℝ)*300^2/3 := by
+    have hper (j k:ℕ) : 1/r j+1/r k ≤ (2:ℝ)/3 := by
+      have h1 := one_div_le_one_div_of_le (by norm_num : (0:ℝ)<3) (r_ge j)
+      have h2 := one_div_le_one_div_of_le (by norm_num : (0:ℝ)<3) (r_ge k)
+      linarith
+    calc _ ≤ ∑ j ∈ range 300, ∑ k ∈ range 300, (2:ℝ)/3 :=
+      sum_le_sum fun j _ => sum_le_sum fun k _ => hper j k
+    _ = _ := by norm_num
+  have hnegterm (j k:ℕ) :
+      - (shiftW j*shiftW k*((L:ℝ)*(sinLo/2*cotB L (r j+r k)))) =
+      -(L:ℝ)*(2*sinLo*K^2/pHi)*(1/(r j*r k*(r j+r k))) +
+        (L:ℝ)*(sinLo*K^2*pHi/(16*(L:ℝ)^2))*(1/r j+1/r k) := by
+    unfold shiftW cotB
+    field_simp
+    ring
+  have hgram : (∑ j ∈ range 300, ∑ k ∈ range 300,
+        shiftW j*shiftW k*((L:ℝ)*((if j=k then 1 else 0)-sinLo/2*cotB L (r j+r k)))) =
+      (L:ℝ)*K^2*S1-(L:ℝ)*(2*sinLo*K^2/pHi)*S2+
+      (L:ℝ)*(sinLo*K^2*pHi/(16*(L:ℝ)^2))*
+        (∑ j ∈ range 300, ∑ k ∈ range 300, (1/r j+1/r k)) := by
+    have hterm (j k:ℕ) :
+        shiftW j*shiftW k*((L:ℝ)*((if j=k then 1 else 0)-sinLo/2*cotB L (r j+r k))) =
+        shiftW j*shiftW k*((L:ℝ)*(if j=k then 1 else 0)) +
+        (-(L:ℝ)*(2*sinLo*K^2/pHi)*(1/(r j*r k*(r j+r k))) +
+        (L:ℝ)*(sinLo*K^2*pHi/(16*(L:ℝ)^2))*(1/r j+1/r k)) := by
+      rw [← hnegterm]
+      ring
+    simp_rw [hterm,sum_add_distrib,← mul_sum]
+    rw [hdiag]
+    unfold S2
+    ring
+  -- The mean and Gram upper sides are now grouped into reciprocal ledgers.
+  rw [he1] at hm1
+  rw [hgram] at hm2
+  have htail' := mul_le_mul_of_nonneg_left htail
+    (show 0 ≤ (L:ℝ)*(sinLo*K^2*pHi/(16*(L:ℝ)^2)) by positivity [sinLo_mem.1,pHi_pos])
+  have hcombined : dot L (testModes L 300 shiftW (shiftFreq L))
+      (testModes L 300 shiftW (shiftFreq L)) ≤
+      (L:ℝ)*(2+(K^2-8*cosLo*K/pHi)*S1-(2*sinLo*K^2/pHi)*S2+
+        cosLo*K*pHi*300/(4*(L:ℝ)^2)+sinLo*K^2*pHi*300^2/(24*(L:ℝ)^2)) := by
+    rw [modes_norm]
+    nlinarith
+  have hc1 : K^2-8*cosLo*K/pHi ≤ 0 := by norm_num [K,cosLo,pHi]
+  have hc2 : 0 ≤ 2*sinLo*K^2/pHi := by norm_num [K,sinLo,pHi,pLo]
+  have hS1 := mul_le_mul_of_nonpos_left S1_lower hc1
+  have hS2 := mul_le_mul_of_nonneg_left S2_lower hc2
+  have hE1 : cosLo*K*pHi*300/(4*(L:ℝ)^2) ≤ K*pHi*300/(4*10^12) := by
+    calc
+      _ ≤ K*pHi*300/(4*(L:ℝ)^2) := by
+        apply div_le_div_of_nonneg_right _ (by positivity)
+        have h := mul_le_mul_of_nonneg_right cosLo_mem.2 (show 0≤K*pHi*300 by norm_num [K,pHi])
+        nlinarith
+      _ ≤ _ := div_le_div_of_nonneg_left (by norm_num [K,pHi]) (by norm_num) (by nlinarith)
+  have hE2 : sinLo*K^2*pHi*300^2/(24*(L:ℝ)^2) ≤
+      K^2*pHi*300^2/(24*10^12) := by
+    calc
+      _ ≤ K^2*pHi*300^2/(24*(L:ℝ)^2) := by
+        apply div_le_div_of_nonneg_right _ (by positivity)
+        have h := mul_le_mul_of_nonneg_right sinLo_mem.2
+          (show 0≤K^2*pHi*300^2 by norm_num [K,pHi])
+        nlinarith
+      _ ≤ _ := div_le_div_of_nonneg_left (by norm_num [K,pHi]) (by norm_num) (by nlinarith)
+  have hcert : 2+(K^2-8*cosLo*K/pHi)*(154611095997/10^12)-
+      (2*sinLo*K^2/pHi)*(58170045758/10^12)+K*pHi*300/(4*10^12)+
+      K^2*pHi*300^2/(24*10^12) ≤ 1/(5743/10000:ℝ) := by
+    norm_num [K,cosLo,sinLo,pHi,pLo]
+  have hfinal : 2+(K^2-8*cosLo*K/pHi)*S1-(2*sinLo*K^2/pHi)*S2+
+        cosLo*K*pHi*300/(4*(L:ℝ)^2)+sinLo*K^2*pHi*300^2/(24*(L:ℝ)^2) ≤
+        1/(5743/10000:ℝ) := by linarith
+  calc _ ≤ _ := hcombined
+    _ ≤ (L:ℝ)*(1/(5743/10000:ℝ)) := mul_le_mul_of_nonneg_left hfinal hl.le
+    _ = _ := by ring
+
+open White241Transfer Erdos241Counting
+
+theorem shifted_energy {ι:Type*} {P:Finset ι} {σ:ι→ℕ} {L:ℕ}
+    (hL : 1000000 ≤ L) (hσ : ∀ p∈P, σ p+1≤L) :
+    (5743/10000:ℝ)*(P.card:ℝ)^4 ≤ (L:ℝ)*quadEnergy P σ := by
+  have h := projectionModes L 300 shiftW (shiftFreq L) (diffCnt P σ L)
+    (5743/10000) ((P.card:ℝ)^2) (by norm_num) (by positivity)
+    (fun j _ => shiftW_nonneg j) (diff_mass hσ)
+    (fun j _ => diff_positive hσ _) (shifted_norm_upper L hL)
+  rw [diff_energy hσ] at h
+  convert h using 1; ring
+
+theorem shifted_transfer {N u : ℕ} {A : Finset ℕ} (hN : 1000000 ≤ N)
+    (hA : A ⊆ Icc 1 N) (hB : IsBr 3 A) (hu : 1 ≤ u) (hm : A.Nonempty) :
+    (5743/10000:ℝ)*(A.card:ℝ)^3*u ≤ 2*((N:ℝ)+u+1)*(u+nearPairs A u) := by
+  apply transfer_bound_of_quad_lower hB hu hm
+  have hσ : ∀ p∈cells A u, pos p+1≤N+u+1 := by
+    intro p hp
+    simp only [cells, mem_product, mem_range] at hp
+    have := (mem_Icc.1 (hA hp.1)).2
+    simp only [pos]; omega
+  have h := shifted_energy (show 1000000 ≤ N+u+1 by omega) hσ
+  simpa only [Nat.cast_add, Nat.cast_one] using h
+
+theorem greenWhiteInput_shifted : GreenWhiteInput (5743/10000) :=
+  greenWhiteInput_of_eventually (by norm_num) fun _ hδ hδ1 =>
+    eventually_cube_of_transfer_at 1000000 (@shifted_transfer) hδ hδ1
+
+theorem shifted_coefficient_lt_cosine :
+    (2/(5743/10000):ℝ)^((1:ℝ)/3) < (2/(573/1000):ℝ)^((1:ℝ)/3) :=
+  Real.rpow_lt_rpow (by norm_num) (by norm_num) (by norm_num)
+
 end
 end White241Cosine
+
+#print axioms White241Cosine.neg_grid
+#print axioms White241Cosine.shifted_mean
+#print axioms White241Cosine.shifted_gram
+#print axioms White241Cosine.S1_lower
+#print axioms White241Cosine.S2_lower
+#print axioms White241Cosine.shifted_norm_upper
+#print axioms White241Cosine.shifted_energy
+#print axioms White241Cosine.shifted_transfer
+#print axioms White241Cosine.greenWhiteInput_shifted
+#print axioms White241Cosine.shifted_coefficient_lt_cosine
