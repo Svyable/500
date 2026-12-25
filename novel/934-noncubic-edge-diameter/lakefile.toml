@@ -24,3 +24,54 @@ name = "FiberPrune"
 
 [[lean_lib]]
 name = "LayerPrune"
+
+[[lean_lib]]
+name = "SixCycleTube"
+
+[[lean_lib]]
+name = "AdjacentRoot"
+
+[[lean_lib]]
+name = "CycleDetour"
+
+[[lean_lib]]
+name = "TubeGeometry"
+
+[[lean_lib]]
+name = "TubeLedger"
+
+[[lean_lib]]
+name = "TubeCoverage"
+
+[[lean_lib]]
+name = "TubeCounts"
+
+[[lean_lib]]
+name = "TubeLabelTransport"
+
+[[lean_lib]]
+name = "TubeClosure"
+
+[[lean_lib]]
+name = "GirthSevenShell"
+
+[[lean_lib]]
+name = "GirthSevenWords"
+
+[[lean_lib]]
+name = "GirthSevenContacts"
+
+[[lean_lib]]
+name = "GirthSevenParity"
+
+[[lean_lib]]
+name = "CycleFiveTokens"
+
+[[lean_lib]]
+name = "FullEndpoint"
+
+[[lean_lib]]
+name = "TubeLabelCounts"
+
+[[lean_lib]]
+name = "TubeOppositeCap"
