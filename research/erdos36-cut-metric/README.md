@@ -41,3 +41,30 @@ relaxation. A genuine improvement must beat the live lower record,
 not merely the 2022 White bound. Sharp five-mark constraint and
 fractional control are candidates pending dedicated Lean replay.
 No claim of a new numerical bound or resolution yet.
+
+## Deeper prior-art reconciliation and stronger next seam
+
+Samar [Sam2026d] already used signed K5 cut hypermetrics (Nov 2026);
+[Sam2026e] added K7/K9 and boundary RLT constraints. These are in Tao's
+live ledger and predate this packet. The initial cut files are
+therefore an adapter, not a new constraint claim against those donors.
+
+We next lift to exact whole-word conservation, not separate pairwise
+constraints. For length-r words sampled along step s, every function
+g on the full word space satisfies the exact sliding-window identity
+sum_{i<L}g(prefix_i) + sum_{j<s}g(word_{L+j})
+= sum_{i<L}g(suffix_i) + sum_{j<s}g(word_j).
+Choosing indicators gives all joint-marginal conservation rows; the
+boundary term is pinned, not dropped. This is the word-flow relaxation
+(de Bruijn graph viewpoint). Full distribution conservation is a
+stronger condition than matching pair marginals.
+
+Falsifier: sample the four words (a,b,a XOR b,NOT a), a,b uniform.
+Both length-three marginals have uniform pair distributions for
+every distinct pair of coordinates, but the prefix always has even
+parity and the suffix always odd parity. They cannot agree as joint
+distributions in a repeatable stationary local-word model. This
+control is not a counterexample to the conjecture, nor evidence that
+an optimum of the existing global SDP violates the stronger rows.
+The next gate is to match the precise donor variables and test
+strict improvement on the actual relaxation; no duplicate record.
