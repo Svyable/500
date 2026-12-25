@@ -178,7 +178,7 @@ theorem bad_sound {L : Ledger} {g : G} (h : Sat L g) : bad L=true → False := b
     obtain ⟨t,ht,hte⟩ := reduce_eval (v:=v) hB
     rw [hz',ev_zero] at hte
     exact h.2.2 v hv ((mul_eq_zero.mp hte.symm).resolve_left ht.ne')
-  · apply fmBad_sound _ hb
+  · apply fmBad_sound (g:=g) _ hb
     intro v hv
     obtain ⟨a,ha,rfl⟩ := List.mem_map.mp hv
     obtain ⟨t,ht,hte⟩ := reduce_eval (v:=a) hB
