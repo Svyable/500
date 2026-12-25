@@ -142,7 +142,8 @@ theorem actual_high_fit (f : Roster G L) (lay : Layout f)
   change highFit s t=true
   unfold highFit
   change active s t=true at act
-  simp [act,total,hyl,totalPartner,highPartner]
+  rw [act,show decide (t/10+t%10≤9)=true by simp [total],
+    show decide (t%10≤10-s.R)=true by simp [hyl],totalPartner,highPartner] <;> decide
 
 /-- Every low outside vertex has the exact degree-offset type used
 by the ordinary or distinguished degree-ten roster. -/
@@ -208,10 +209,12 @@ theorem exact_y_total (f : Roster G L) (lay : Layout f) (s : Scenario)
   · have e := lay.high6_noSpecial p.1
     rw [e]
     rw [if_neg (by intro h;omega)] at t
+    simp only [if_pos rfl]
     omega
   · by_cases e : lay.special=6
     · rw [e]
       rw [if_pos ⟨p.1,e⟩] at t
+      simp only [if_pos rfl]
       omega
     · rw [if_neg e]
       rw [if_neg (fun p=>e p.2)] at t
@@ -230,7 +233,7 @@ theorem actual_profile_member (f : Roster G L) (lay : Layout f)
   let ty := fun w=>rowType (rowMask f w)
   let hi := (R' f).map ty
   let lo' := (T' f).map ty
-  have eq : types f=hi++lo' := by simp [types,rows,O',List.map_map,List.map_append,hi,lo',ty]
+  have eq : types f=hi++lo' := by simp [types,rows,O',List.map_map,List.map_append,hi,lo',ty,Function.comp_def]
   have hr : hi.length=s.R := by simp [hi,hsR,r_len]
   have tl : (T' f).length=10-s.R := by
     rw [show (T' f).length=f.T.length from (t_perm f).length_eq,hsR]
@@ -239,6 +242,7 @@ theorem actual_profile_member (f : Roster G L) (lay : Layout f)
   have y := exact_y_total f lay s hsR hsS len nd all irr sym old
   rw [eq] at x y
   have hmin := high_row_sum_min f len nd all irr sym old
+  rw [List.map_map] at hmin
   change 6*(f.R.length-5)≤xsum hi at hmin
   rw [←hsR] at hmin
   have cap := actual_profileOK f lay s hsR hsS hsN hsM ht len nd all irr sym old
