@@ -1,0 +1,260 @@
+/-
+Copyright 2026 Sven Hardy Benson
+Licensed under Apache-2.0.
+-/
+module
+
+public import Mathlib
+@[expose] public section
+
+namespace Svyable.PolygonFuel
+
+/-- A polygon level iterates the preceding operator a number of times
+equal to the input. Level zero is the supplied base operator. -/
+def tower (f : ℕ → ℕ) : ℕ → ℕ → ℕ
+  | 0, n => f n
+  | k+1, n => (tower f k)^[n] n
+
+def triangle (n : ℕ) : ℕ := n^n
+
+/-- Level 0 is triangle, level 1 square, level 2 the original circle. -/
+def moser (k n : ℕ) : ℕ := tower triangle k n
+
+theorem iterate_extensive (f : ℕ → ℕ) (hf : ∀ x, x ≤ f x) (n x : ℕ) :
+    x ≤ (f^[n]) x := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply']
+    exact ih.trans (hf _)
+
+theorem tower_extensive (f : ℕ → ℕ) (hf : ∀ x, x ≤ f x) (k n : ℕ) :
+    n ≤ tower f k n := by
+  induction k generalizing n with
+  | zero => exact hf n
+  | succ k ih => exact iterate_extensive (tower f k) ih n n
+
+theorem triangle_extensive (n : ℕ) : n ≤ triangle n := by
+  by_cases h : n=0
+  · subst n
+    simp [triangle]
+  · have hp : 1 ≤ n := by omega
+    simpa [triangle] using (pow_le_pow_right' hp hp : n^1 ≤ n^n)
+
+/-- Execute at most the requested number of updates, stopping immediately
+at a specified absorbing value. -/
+def capIter {α : Type*} [DecidableEq α] (c : α) (g : α → α) : ℕ → α → α
+  | 0, x => x
+  | n+1, x => if x=c then c else capIter c g n (g x)
+
+theorem iterate_fixed_constant {α : Type*} (f : α → α) (x : α)
+    (hx : f x=x) (n : ℕ) : (f^[n]) x=x := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [Function.iterate_succ_apply',ih,hx]
+
+theorem capIter_at_cap {α : Type*} [DecidableEq α] (c : α) (g : α → α) (n : ℕ) :
+    capIter c g n c=c := by
+  cases n <;> simp [capIter]
+
+theorem capIter_eq_iterate {α : Type*} [DecidableEq α] (c : α) (g : α → α)
+    (h : g c=c) (n : ℕ) (x : α) : capIter c g n x=(g^[n]) x := by
+  induction n generalizing x with
+  | zero => rfl
+  | succ n ih =>
+    by_cases hx : x=c
+    · subst x
+      rw [capIter_at_cap,iterate_fixed_constant g c h]
+    · rw [capIter,ite_eq_right hx,ih,Function.iterate_succ_apply]
+
+/-- If every local step commutes with clipping, an arbitrary number
+of steps also commutes with clipping. -/
+theorem iterate_clip (c : ℕ) (f g : ℕ → ℕ)
+    (h : ∀ a, g (min c a)=min c (f a)) (n a : ℕ) :
+    (g^[n]) (min c a)=min c ((f^[n]) a) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [Function.iterate_succ_apply',Function.iterate_succ_apply',ih,h]
+
+/-- Evaluate only within a finite cap. Both the input and the number
+of nested updates are clipped; the evaluation stops at saturation. -/
+def clippedTower (c : ℕ) (g : ℕ → ℕ) : ℕ → ℕ → ℕ
+  | 0, n => g (min c n)
+  | k+1, n => capIter c (clippedTower c g k) (min c n) (min c n)
+
+theorem clippedTower_clip (c : ℕ) (g : ℕ → ℕ) (k n : ℕ) :
+    clippedTower c g k (min c n)=clippedTower c g k n := by
+  cases k <;> simp [clippedTower,←min_assoc]
+
+/-- Exact saturation, for every depth and every finite cap. It is not an
+approximation: the clipped computation agrees with the true tower up to
+the cap. Only extensivity of the base map is required. -/
+theorem clippedTower_correct (c : ℕ) (f g : ℕ → ℕ)
+    (hf : ∀ a, a ≤ f a)
+    (hg : ∀ a ≤ c, g a=min c (f a)) (k n : ℕ) :
+    clippedTower c g k n=min c (tower f k n) := by
+  induction k generalizing n with
+  | zero =>
+    change g (min c n)=min c (f n)
+    by_cases h : n ≤ c
+    · rw [min_eq_right h]
+      exact hg n h
+    · have hc : c ≤ n := by omega
+      rw [min_eq_left hc,hg c le_rfl,min_eq_left (hf c),
+        min_eq_left (hc.trans (hf n))]
+  | succ k ih =>
+    change capIter c (clippedTower c g k) (min c n) (min c n)=
+      min c ((tower f k)^[n] n)
+    have hfix : clippedTower c g k c=c :=
+      (ih c).trans (min_eq_left (tower_extensive f hf k c))
+    by_cases h : n ≤ c
+    · rw [capIter_eq_iterate c _ hfix, min_eq_right h]
+      have hcomm (a : ℕ) :
+          clippedTower c g k (min c a)=min c (tower f k a) :=
+        (clippedTower_clip c g k a).trans (ih a)
+      simpa only [min_eq_right h] using
+        iterate_clip c (tower f k) (clippedTower c g k) hcomm n n
+    · have hc : c ≤ n := by omega
+      rw [min_eq_left hc,capIter_at_cap,
+        min_eq_left (hc.trans (iterate_extensive _ (tower_extensive f hf k) n n))]
+
+/-- Multiplication by a positive input is compatible with clipping. -/
+theorem capMul_commutes (c n x : ℕ) (hn : 0 < n) :
+    min c (min c x*n)=min c (x*n) := by
+  by_cases h : x ≤ c
+  · rw [min_eq_right h]
+  · have hc : c ≤ x := by omega
+    have hmul : c ≤ c*n := by
+      simpa using Nat.mul_le_mul_left c (show 1 ≤ n by omega)
+    rw [min_eq_left hc,min_eq_left hmul,
+      min_eq_left (hmul.trans (Nat.mul_le_mul_right n hc))]
+
+def capPow (c n e : ℕ) : ℕ :=
+  capIter c (fun x => min c (x*n)) e (min c 1)
+
+theorem capPow_correct (c n e : ℕ) (hn : 0 < n) :
+    capPow c n e=min c (n^e) := by
+  have hfix : min c (c*n)=c := by
+    apply min_eq_left
+    simpa using Nat.mul_le_mul_left c (show 1 ≤ n by omega)
+  have hcomm (x : ℕ) : min c (min c x*n)=min c (x*n) :=
+    capMul_commutes c n x hn
+  unfold capPow
+  rw [capIter_eq_iterate c _ hfix]
+  rw [iterate_clip c (fun x => x*n) _ hcomm]
+  have he : ((fun x : ℕ => x*n)^[e]) 1=n^e := by
+    induction e with
+    | zero => rfl
+    | succ e ih =>
+      rw [Function.iterate_succ_apply',ih,pow_succ]
+  rw [he]
+
+/-- Handle the conventional 0^0=1 separately; positive bases use only
+clipped multiplication and stop at the cap. -/
+def cappedTriangle (c n : ℕ) : ℕ :=
+  if n=0 then min c 1 else capPow c n n
+
+theorem cappedTriangle_correct (c n : ℕ) :
+    cappedTriangle c n=min c (triangle n) := by
+  by_cases h : n=0
+  · subst n
+    simp [cappedTriangle,triangle]
+  · rw [cappedTriangle,ite_eq_right h,capPow_correct c n n (by omega)]
+    rfl
+
+def moserCapped (c k n : ℕ) : ℕ := clippedTower c (cappedTriangle c) k n
+
+theorem moserCapped_correct (c k n : ℕ) :
+    moserCapped c k n=min c (moser k n) :=
+  clippedTower_correct c triangle (cappedTriangle c) triangle_extensive
+    (fun a _ => cappedTriangle_correct c a) k n
+
+/-- The cap is met exactly when the true enormous expression reaches it.
+Consequently an independent threshold verifier need never materialize
+the actual tower. -/
+theorem moserCapped_eq_cap_iff (c k n : ℕ) :
+    moserCapped c k n=c ↔ c ≤ moser k n := by
+  rw [moserCapped_correct]
+  exact min_eq_left_iff
+
+/-- Once a finite proof state has stabilized, any amount of further
+iteration can be discarded without changing its value. -/
+theorem iterate_min_eq_of_fixed {α : Type*} (F : α → α) (x : α) (c n : ℕ)
+    (hfix : F ((F^[c]) x)=(F^[c]) x) :
+    (F^[min c n]) x=(F^[n]) x := by
+  by_cases h : n ≤ c
+  · rw [min_eq_right h]
+  · have hc : c ≤ n := by omega
+    rw [min_eq_left hc,show n=n-c+c by omega,Function.iterate_add_apply]
+    exact (iterate_fixed_constant F ((F^[c]) x) hfix (n-c)).symm
+
+/-- Transfer the clipped number directly to a stabilized computation.
+The enormous fuel value appears in the statement, not in the trusted
+computational work. -/
+theorem moserCapped_fuel {α : Type*} (F : α → α) (x : α)
+    (c k n : ℕ) (hfix : F ((F^[c]) x)=(F^[c]) x) :
+    (F^[moserCapped c k n]) x=(F^[moser k n]) x := by
+  rw [moserCapped_correct]
+  exact iterate_min_eq_of_fixed F x c (moser k n) hfix
+
+theorem triangle_two : moser 0 2=4 := by decide
+theorem square_two : moser 1 2=256 := by decide
+
+/-- Exact upper and lower threshold controls on the square. -/
+theorem square_threshold_controls :
+    moserCapped 255 1 2=255 ∧ moserCapped 256 1 2=256 ∧
+      moserCapped 257 1 2=256 := by decide
+
+/-- A large lower bound for the circle; no huge integer evaluation. -/
+theorem circle_million : 1000000 ≤ moser 2 2 :=
+  (moserCapped_eq_cap_iff 1000000 2 2).mp (by decide)
+
+/-- For the supplied extensive numerical base, one remains one at all
+polygon levels. The exponent tower joke has a general invariant. -/
+theorem moser_one (k : ℕ) : moser k 1=1 := by
+  induction k with
+  | zero => decide
+  | succ k ih =>
+    change ((tower triangle k)^[1]) 1=1
+    simpa [moser] using ih
+
+/-- Extensivity is not cosmetic. Dropping it allows an above-cap input
+to fall back below the cap, so the clipped computation is wrong. -/
+theorem nonextensive_control :
+    let f := fun n : ℕ => if n=3 then 1 else n
+    clippedTower 2 (fun n => min 2 (f n)) 0 3 ≠ min 2 (tower f 0 3) := by decide
+
+/-- A five-stage finite adoption process is unchanged even when supplied
+with the full circle fuel. The verified cap handles the whole run. -/
+theorem five_stage_circle_fuel :
+    ((fun x : ℕ => min 5 (x+1))^[moser 2 2]) 0=5 := by
+  have he := moserCapped_fuel (fun x : ℕ => min 5 (x+1)) 0 5 2 2 (by decide)
+  rw [←he]
+  decide
+
+end Svyable.PolygonFuel
+
+#print axioms Svyable.PolygonFuel.iterate_extensive
+#print axioms Svyable.PolygonFuel.tower_extensive
+#print axioms Svyable.PolygonFuel.triangle_extensive
+#print axioms Svyable.PolygonFuel.iterate_fixed_constant
+#print axioms Svyable.PolygonFuel.capIter_at_cap
+#print axioms Svyable.PolygonFuel.capIter_eq_iterate
+#print axioms Svyable.PolygonFuel.iterate_clip
+#print axioms Svyable.PolygonFuel.clippedTower_clip
+#print axioms Svyable.PolygonFuel.clippedTower_correct
+#print axioms Svyable.PolygonFuel.capMul_commutes
+#print axioms Svyable.PolygonFuel.capPow_correct
+#print axioms Svyable.PolygonFuel.cappedTriangle_correct
+#print axioms Svyable.PolygonFuel.moserCapped_correct
+#print axioms Svyable.PolygonFuel.moserCapped_eq_cap_iff
+#print axioms Svyable.PolygonFuel.iterate_min_eq_of_fixed
+#print axioms Svyable.PolygonFuel.moserCapped_fuel
+#print axioms Svyable.PolygonFuel.triangle_two
+#print axioms Svyable.PolygonFuel.square_two
+#print axioms Svyable.PolygonFuel.square_threshold_controls
+#print axioms Svyable.PolygonFuel.circle_million
+#print axioms Svyable.PolygonFuel.moser_one
+#print axioms Svyable.PolygonFuel.nonextensive_control
+#print axioms Svyable.PolygonFuel.five_stage_circle_fuel
