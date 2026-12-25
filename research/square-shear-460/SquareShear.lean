@@ -712,3 +712,248 @@ theorem actual_nonfirst_sum_tendsto_zero (U : ℕ → Finset ℕ)
 end Svyable.SquareShear
 #print axioms Svyable.SquareShear.prime_population_ratio_tendsto_zero
 #print axioms Svyable.SquareShear.actual_nonfirst_sum_tendsto_zero
+
+
+namespace Svyable.SquareShear
+
+/-- Keep the geometric rank pool distinct from the points whose prime
+rows actually enter the reciprocal sum. -/
+def actualNonfirstInPool (m : ℕ) (U W : Finset ℕ) : Finset ℕ :=
+  U.filter (fun u => 0 < actualRank m W u ∧ 0 < actualLayer m u)
+
+/-- The same sparse tariff holds with arbitrary extra integer points
+in the rank pool. Only the charged points must be prime positions. -/
+theorem actual_nonfirst_pool_sum_le (m R H : ℕ) (hm : 0 < m)
+    (hR : 0 < R) (hH : 0 < H)
+    (hpop : ((Finset.range (m+1)).filter Nat.Prime).card ≤ H)
+    (U W : Finset ℕ) (hUW : U ⊆ W) (hW : ∀ u ∈ W, u < m)
+    (hp : ∀ u ∈ U, (m-u).Prime) :
+    ∑ u ∈ actualNonfirstInPool m U W, 1/(actualOffset m u:ℝ) ≤
+      (R:ℝ)*((2*Real.sqrt (H:ℝ)+(H:ℝ)/Real.sqrt (H:ℝ))/(2*Real.sqrt (m:ℝ))) +
+      1/(2*(R:ℝ)) := by
+  classical
+  let V := actualNonfirstInPool m U W
+  let K := W.card
+  let S := fun i : ℕ => V.filter (fun u => actualRank m W u = i+1)
+  let key := fun u : ℕ => actualLayer m u-1
+  let T := fun i : ℕ => (S i).image key
+  let a := fun i j : ℕ => if h : ∃ u ∈ S i, key u=j then Classical.choose h else 0
+  have hV (u : ℕ) (hu : u ∈ V) :
+      u ∈ U ∧ 0 < actualRank m W u ∧ 0 < actualLayer m u :=
+    Finset.mem_filter.mp hu
+  have hainj (i : ℕ) : Set.InjOn key (S i) := by
+    intro u hu v hv he
+    have hu' := Finset.mem_filter.mp hu
+    have hv' := Finset.mem_filter.mp hv
+    have h1 := hV _ hu'.1
+    have h2 := hV _ hv'.1
+    have hl : actualLayer m u=actualLayer m v := by dsimp [key] at he; omega
+    rcases lt_trichotomy u v with hlt|hEq|hgt
+    · have h := actualRank_strict (hUW h1.1) hlt hl
+      omega
+    · exact hEq
+    · have h := actualRank_strict (hUW h2.1) hgt hl.symm
+      omega
+  have ha (i j : ℕ) (hj : j ∈ T i) : a i j ∈ S i ∧ key (a i j)=j := by
+    have he : ∃ u ∈ S i, key u=j := Finset.mem_image.mp hj
+    dsimp [a]
+    rw [dite_eq_left he]
+    exact Classical.choose_spec he
+  have hrows (i : ℕ) :
+      (∑ j ∈ T i, 1/(actualOffset m (a i j):ℝ)) =
+        ∑ u ∈ S i, 1/(actualOffset m u:ℝ) := by
+    change (∑ j ∈ (S i).image key, 1/(actualOffset m (a i j):ℝ)) = _
+    rw [Finset.sum_image (hainj i)]
+    apply Finset.sum_congr rfl
+    intro u hu
+    have hj : key u ∈ T i := Finset.mem_image.mpr ⟨u,hu,rfl⟩
+    have h := ha i (key u) hj
+    rw [hainj i h.1 hu h.2]
+  have hindex : (∑ i ∈ range K, ∑ u ∈ S i, 1/(actualOffset m u:ℝ)) =
+      ∑ u ∈ V, 1/(actualOffset m u:ℝ) := by
+    dsimp [S]
+    simp_rw [Finset.sum_filter]
+    rw [Finset.sum_comm]
+    apply Finset.sum_congr rfl
+    intro u hu
+    have hpos := (hV u hu).2.1
+    have hle : actualRank m W u ≤ K := Finset.card_le_card (Finset.filter_subset _ _)
+    rw [Finset.sum_eq_single (actualRank m W u-1)]
+    · rw [ite_eq_left (by omega)]
+    · intro b _ hb
+      rw [ite_eq_right (by omega)]
+    · intro h
+      exact (h (Finset.mem_range.mpr (by omega))).elim
+  have hsum :
+      (∑ i ∈ range K, ∑ j ∈ T i, 1/(actualOffset m (a i j):ℝ)) =
+      ∑ u ∈ V, 1/(actualOffset m u:ℝ) := by
+    simp_rw [hrows]
+    exact hindex
+  rw [←hsum]
+  apply actual_nonfirst_prime_tariff m K R H hm hR hH hpop W hW T a
+  · intro i _ j hj
+    exact hUW (hV _ (Finset.mem_filter.mp (ha i j hj).1).1).1
+  · intro i _ j hj
+    exact hp _ (hV _ (Finset.mem_filter.mp (ha i j hj).1).1).1
+  · intro i _ j hj
+    have h := (ha i j hj).2
+    have hpos := (hV _ (Finset.mem_filter.mp (ha i j hj).1).1).2.2
+    dsimp [key] at h
+    omega
+  · intro i _ j hj
+    exact (Finset.mem_filter.mp (ha i j hj).1).2
+
+
+theorem actual_nonfirst_pool_sum_tendsto_zero (U W : ℕ → Finset ℕ)
+    (hUW : ∀ m, U m ⊆ W m) (hW : ∀ m u, u ∈ W m → u < m)
+    (hp : ∀ m u, u ∈ U m → (m-u).Prime) :
+    Tendsto (fun m : ℕ => ∑ u ∈ actualNonfirstInPool m (U m) (W m),1/(actualOffset m u:ℝ))
+      atTop (𝓝 0) := by
+  have hsqrt : Tendsto (fun m : ℕ => Real.sqrt ((Nat.primeCounting m:ℝ)/(m:ℝ))) atTop (𝓝 0) := by
+    have ht := Real.continuous_sqrt.continuousAt (x := (0:ℝ)).tendsto.comp
+      prime_population_ratio_tendsto_zero
+    rw [Real.sqrt_zero] at ht
+    exact ht
+  apply tendsto_order.2
+  constructor
+  · intro a ha
+    exact Eventually.of_forall fun m => ha.trans_le (Finset.sum_nonneg fun _ _ => by positivity)
+  · intro ε hε
+    obtain ⟨R,hR⟩ := exists_nat_gt (1/ε)
+    have hRp : 0<R := by
+      have hp' : 0 < (R:ℝ) := (by positivity : (0:ℝ)<1/ε).trans hR
+      exact_mod_cast hp'
+    have ht : 1/(2*(R:ℝ)) < ε/2 := by
+      have hrp : 0 < (R:ℝ) := by exact_mod_cast hRp
+      have h := (div_lt_iff₀ hε).1 hR
+      apply (div_lt_iff₀ (show 0 < 2*(R:ℝ) by positivity)).2
+      nlinarith only [h]
+    filter_upwards [(tendsto_order.1 hsqrt).2 (ε/(3*(R:ℝ))) (by positivity),
+      eventually_ge_atTop (2:ℕ)] with m hm h2
+    let H := ((Finset.range (m+1)).filter Nat.Prime).card
+    have hH : 0<H := by
+      apply Finset.card_pos.mpr
+      exact ⟨2,Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega),Nat.prime_two⟩⟩
+    have hHe : H=Nat.primeCounting m := by
+      change ((Finset.range (m+1)).filter Nat.Prime).card=_
+      rw [←Nat.primesLE_eq_filter_range,Nat.primesLE_card_eq_primeCounting]
+    have h := actual_nonfirst_pool_sum_le m R H (by omega) hRp hH (by rfl)
+      (U m) (W m) (hUW m) (hW m) (hp m)
+    have hHs : 0 < Real.sqrt (H:ℝ) := Real.sqrt_pos.2 (by exact_mod_cast hH)
+    have hratio : (H:ℝ)/Real.sqrt (H:ℝ) = Real.sqrt (H:ℝ) := by
+      apply (div_eq_iff hHs.ne').2
+      nlinarith [Real.sq_sqrt (show 0 ≤ (H:ℝ) by positivity)]
+    rw [hratio] at h
+    have he : (R:ℝ)*((2*Real.sqrt (H:ℝ)+Real.sqrt (H:ℝ))/(2*Real.sqrt (m:ℝ))) =
+        (3*(R:ℝ)/2)*Real.sqrt ((H:ℝ)/(m:ℝ)) := by
+      rw [Real.sqrt_div (by positivity : 0 ≤ (H:ℝ))]
+      ring
+    rw [he,hHe] at h
+    have hsmall := (lt_div_iff₀ (show 0 < 3*(R:ℝ) by positivity)).1 hm
+    linarith only [h,hsmall,ht]
+
+
+/-- Take the whole integer interval as the rank pool. -/
+theorem integer_nonfirst_sum_tendsto_zero (U : ℕ → Finset ℕ)
+    (hU : ∀ m u, u ∈ U m → u < m)
+    (hp : ∀ m u, u ∈ U m → (m-u).Prime) :
+    Tendsto (fun m : ℕ => ∑ u ∈ actualNonfirstInPool m (U m) (range m),
+      1/(actualOffset m u:ℝ)) atTop (𝓝 0) := by
+  apply actual_nonfirst_pool_sum_tendsto_zero U range
+  · intro m u hu
+    exact mem_range.mpr (hU m u hu)
+  · intro m u hu
+    exact mem_range.mp hu
+  · exact hp
+
+/-- Integer quotient layers increase as the position moves right. -/
+theorem actualLayer_mono {m u v : ℕ} (huv : u ≤ v) (hv : v < m) :
+    actualLayer m u ≤ actualLayer m v := by
+  unfold actualLayer
+  apply (Nat.le_div_iff_mul_le (by omega : 0 < m-v)).2
+  calc
+    u^2/(m-u)*(m-v) ≤ u^2/(m-u)*(m-u) :=
+      Nat.mul_le_mul_left _ (by omega)
+    _ ≤ u^2 := Nat.div_mul_le_self _ _
+    _ ≤ v^2 := by gcongr
+
+/-- A preceding integer in the layer exists exactly when the immediate
+predecessor is in the layer. This includes zero-remainder predecessors. -/
+theorem integerRank_pos_iff_predecessor {m u : ℕ} (hu : u < m) :
+    0 < actualRank m (range m) u ↔
+      0 < u ∧ actualLayer m (u-1) = actualLayer m u := by
+  unfold actualRank
+  rw [Finset.card_pos]
+  constructor
+  · rintro ⟨v,hv⟩
+    have h := Finset.mem_filter.mp hv
+    have hvu := h.2.2
+    refine ⟨by omega,le_antisymm (actualLayer_mono (by omega) hu) ?_⟩
+    rw [←h.2.1]
+    exact actualLayer_mono (by omega) (by omega)
+  · rintro ⟨hpos,hl⟩
+    exact ⟨u-1,Finset.mem_filter.mpr
+      ⟨Finset.mem_range.mpr (by omega),hl,by omega⟩⟩
+
+/-- The predecessor test is a sign test on the actual quadratic,
+not a primality or greedy-selection test. -/
+theorem predecessor_layer_iff_shear {m u : ℕ} (hu : u < m) (hpos : 0 < u) :
+    actualLayer m (u-1) = actualLayer m u ↔
+      0 ≤ shear (m:ℝ) (actualLayer m u:ℝ) ((u-1:ℕ):ℝ) := by
+  have hv : u-1 < m := by omega
+  constructor
+  · intro h
+    have he := actualOffset_eq_shear hv
+    rw [h] at he
+    rw [←he]
+    positivity
+  · intro hs
+    apply le_antisymm (actualLayer_mono (by omega) hu)
+    change actualLayer m u ≤ (u-1)^2/(m-(u-1))
+    apply (Nat.le_div_iff_mul_le (by omega : 0 < m-(u-1))).2
+    have hcast : ((m-(u-1):ℕ):ℝ) = (m:ℝ)-((u-1:ℕ):ℝ) :=
+      Nat.cast_sub (by omega)
+    have hreal : (actualLayer m u:ℝ)*((m-(u-1):ℕ):ℝ) ≤ ((u-1:ℕ):ℝ)^2 := by
+      rw [hcast]
+      unfold shear at hs
+      nlinarith only [hs]
+    exact_mod_cast hreal
+
+/-- The remaining first integer in a positive layer is the unique
+integer crossing of the quadratic's nonnegative branch. The predecessor
+must have strictly negative shear; zero has already been priced. -/
+theorem first_integer_root_condition {m u : ℕ} (hu : u < m)
+    (hj : 0 < actualLayer m u) :
+    actualRank m (range m) u = 0 ↔
+      shear (m:ℝ) (actualLayer m u:ℝ) ((u-1:ℕ):ℝ) < 0 := by
+  have hpos : 0 < u := by
+    by_contra h
+    have he : u=0 := by omega
+    simp [he,actualLayer] at hj
+  have h := integerRank_pos_iff_predecessor hu
+  have h' := predecessor_layer_iff_shear hu hpos
+  constructor
+  · intro hz
+    by_contra he
+    have hp := h.2 ⟨hpos,h'.2 (le_of_not_gt he)⟩
+    omega
+  · intro hs
+    by_contra hz
+    have hp := h.1 (by omega)
+    exact (not_le_of_gt hs) (h'.1 hp.2)
+
+/-- A zero remainder at the first integer still counts in the rank
+pool; treating the first positive offset as free would lose this case. -/
+theorem zero_root_control :
+    actualLayer 20 4 = 1 ∧ actualOffset 20 4 = 0 ∧
+    actualLayer 20 5 = 1 ∧ actualOffset 20 5 = 10 := by decide
+
+end Svyable.SquareShear
+#print axioms Svyable.SquareShear.actual_nonfirst_pool_sum_le
+#print axioms Svyable.SquareShear.actual_nonfirst_pool_sum_tendsto_zero
+#print axioms Svyable.SquareShear.integer_nonfirst_sum_tendsto_zero
+#print axioms Svyable.SquareShear.actualLayer_mono
+#print axioms Svyable.SquareShear.integerRank_pos_iff_predecessor
+#print axioms Svyable.SquareShear.predecessor_layer_iff_shear
+#print axioms Svyable.SquareShear.first_integer_root_condition
+#print axioms Svyable.SquareShear.zero_root_control
