@@ -177,6 +177,35 @@ theorem actual_deficient_sixteen_asymmetric_nine {S M : Finset ℕ} {N : ℕ} {x
   change (S\centered S k (phaseLength N t)).card+(centered S k (phaseLength N t)).card=S.card at hc
   omega
 
+
+/-- A concrete collision of nearest pairs and its secondary repair:
+N=4, start 4, steps 2 and 4. Relative nearest pair {4,8} is
+available in both rows, but {2,10} belongs to step 2. -/
+theorem secondary_payment_control :
+    row 4 4 12={4,8} ∧ 4∈row 2 4 12 ∧ 8∈row 2 4 12 ∧
+      2∈row 2 4 12 ∧ 10∈row 2 4 12 := by
+  refine ⟨?_,?_,?_,?_,?_⟩
+  · ext j
+    simp only [mem_row,mem_insert,mem_singleton]
+    omega
+  · norm_num [mem_row]
+  · norm_num [mem_row]
+  · norm_num [mem_row]
+  · norm_num [mem_row]
+
+/-- The coefficient two is sharp for the single aligned step. -/
+theorem centered_sharp_control :
+    (centered ({4}:Finset ℕ) 4 12).card=1 ∧ (pool ({4}:Finset ℕ) 4 12).card=2 := by
+  have h : pool ({4}:Finset ℕ) 4 12={4,8} := by
+    ext j
+    simp only [mem_pool,mem_singleton,exists_eq_left,mem_insert]
+    omega
+  rw [h]
+  norm_num [centered]
+
+#print axioms secondary_payment_control
+#print axioms centered_sharp_control
+
 #print axioms centered_two_marks
 #print axioms actual_centered_two_marks
 #print axioms actual_deficient_asymmetric_majority
