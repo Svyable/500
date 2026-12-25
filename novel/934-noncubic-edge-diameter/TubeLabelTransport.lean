@@ -94,12 +94,12 @@ theorem AM_total : (∑ i : Fin 6,(T.AM i).card)=T.Ms.card := by
     · intro h
       exact ⟨⟨T.Branch_subset i h.1,h.2⟩,h.1⟩
     · exact fun h=>⟨h.2,h.1.2⟩
-  have he' : ∀ i : Fin 6,(T.AM i).card=∑ y∈T.Ms,if y∈T.Branch i then 1 else 0 := by
+  have he' : ∀ i : Fin 6,(T.AM i).card=∑ y∈T.Ms,if y∈T.Branch i then (1:ℕ) else 0 := by
     intro i
     rw [he,←sum_filter,sum_const,nsmul_eq_mul,mul_one]
   simp_rw [he']
   rw [sum_comm]
-  have hh : ∀ y∈T.Ms,(∑ i : Fin 6,if y∈T.Branch i then 1 else 0)=1 := by
+  have hh : ∀ y∈T.Ms,(∑ i : Fin 6,if y∈T.Branch i then (1:ℕ) else 0)=1 := by
     intro y hy
     obtain ⟨i,a,rfl⟩ := T.mem_Ys.mp (mem_filter.mp hy).1
     have hS : (univ.filter fun j : Fin 6=>T.Y i a∈T.Branch j)={i} := by
@@ -107,7 +107,8 @@ theorem AM_total : (∑ i : Fin 6,(T.AM i).card)=T.Ms.card := by
       simp only [mem_filter,mem_univ,true_and,mem_singleton,T.mem_Branch]
       constructor
       · rintro ⟨b,hb⟩
-        exact (congrArg Prod.fst (T.Yinj hb)).symm
+        have hh : (i,a)=(j,b) := T.Yinj hb
+        exact (congrArg Prod.fst hh).symm
       · rintro rfl
         exact ⟨a,rfl⟩
     rw [←sum_filter,hS,sum_singleton]
@@ -234,7 +235,8 @@ theorem parity_count_total (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
   have hdis : Disjoint (T.ParitySet 0) (T.ParitySet 1) := by
     rw [Finset.disjoint_left]
     intro z hz hz'
-    obtain ⟨⟨hz0,h3⟩,ha⟩ := mem_filter.mp hz
+    obtain ⟨hz3,ha⟩ := mem_filter.mp hz
+    obtain ⟨hz0,h3⟩ := mem_filter.mp hz3
     have hb := (mem_filter.mp hz').2
     exact (qthree_split _ (T.outside_labels_independent hc hfar hg hm hz0) h3).2 ⟨ha,hb⟩
   have hh := congrArg Finset.card hu
@@ -265,7 +267,7 @@ theorem same_count_matched (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
   have hSsub : T.SameSet i⊆T.Zs := fun z hz=>(mem_filter.mp (mem_filter.mp (mem_filter.mp hz).1).1).1
   have h1 : ∀ z∈T.SameSet i,degIn G (T.Branch i) z=1 := by
     intro z hz
-    rw [T.label_branch_degree hg (hSsub hz),if_pos (mem_filter.mp hz).2]
+    rw [T.label_branch_degree hg (hSsub hz),ite_eq_left (mem_filter.mp hz).2]
   have h2 : ∀ y∈T.Branch i,degIn G (T.SameSet i) y ≤ (if 0<degIn G T.Ys y then 1 else 0) := by
     intro y hy
     obtain ⟨a,rfl⟩ := T.mem_Branch.mp hy
@@ -307,7 +309,9 @@ theorem opp_pair_avoids_match (hg : GirthSix G)
   intro he
   subst c
   have hzY : ∀ i a,z≠T.Y i a := fun i a h=>(T.mem_Zs.mp hz).2.2 ⟨i,a,h⟩
-  have hYY : T.Y i a≠T.Y j d := fun h=>hij (congrArg Prod.fst (T.Yinj h))
+  have hYY : T.Y i a≠T.Y j d := fun h=>by
+    have hh : (i,a)=(j,d) := T.Yinj h
+    exact hij (congrArg Prod.fst hh)
   let p := Walk.cons h1 (Walk.cons h2.symm Walk.nil)
   have hp : p.IsPath := by simp [p,Walk.isPath_def,(hzY i a).symm,hzY j d,hYY]
   by_cases hdb : d=b
@@ -355,7 +359,9 @@ theorem opposite_count_cap (hg : GirthSix G) (i : Fin 6) :
   obtain ⟨hz'a,hz'b⟩ := hattach z' hz'
   let p := Walk.cons hza (Walk.cons hzb.symm Walk.nil)
   let q := Walk.cons hz'a (Walk.cons hz'b.symm Walk.nil)
-  have hYY : T.Y i a.rev≠T.Y (i+3) b.rev := fun h=>hne (congrArg Prod.fst (T.Yinj h))
+  have hYY : T.Y i a.rev≠T.Y (i+3) b.rev := fun h=>by
+    have hh : (i,a.rev)=(i+3,b.rev) := T.Yinj h
+    exact hne (congrArg Prod.fst hh)
   have hp : p.IsPath := by simp [p,Walk.isPath_def,hza.ne,hzb.ne.symm,hYY]
   have hq : q.IsPath := by simp [q,Walk.isPath_def,hz'a.ne,hz'b.ne.symm,hYY]
   exact congrArg (fun w : G.Walk (T.Y i a.rev) (T.Y (i+3) b.rev)=>w.getVert 1)
@@ -383,7 +389,14 @@ theorem actual_label_ledger (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
   change (T.OppSet 0).card=(T.OppSet 3).card at hx0
   change (T.OppSet 1).card=(T.OppSet 4).card at hx1
   change (T.OppSet 2).card=(T.OppSet 5).card at hx2
-  simp [Fin.sum_univ_succ] at ha
+  have hU : (univ : Finset (Fin 6))={0,1,2,3,4,5} := by decide
+  rw [hU] at ha
+  simp [sum_insert,show (0:Fin 6)≠1 by decide,show (0:Fin 6)≠2 by decide,
+    show (0:Fin 6)≠3 by decide,show (0:Fin 6)≠4 by decide,show (0:Fin 6)≠5 by decide,
+    show (1:Fin 6)≠2 by decide,show (1:Fin 6)≠3 by decide,show (1:Fin 6)≠4 by decide,
+    show (1:Fin 6)≠5 by decide,show (2:Fin 6)≠3 by decide,show (2:Fin 6)≠4 by decide,
+    show (2:Fin 6)≠5 by decide,show (3:Fin 6)≠4 by decide,show (3:Fin 6)≠5 by decide,
+    show (4:Fin 6)≠5 by decide] at ha
   have hat : 2*((T.AM 0).card+(T.AM 1).card+(T.AM 2).card)=T.Ms.card := by omega
   have ht := T.parity_count_total hc hfar hg hm
   have hrow : ∀ i,(T.AM i).card+(T.OppSet i).card+
