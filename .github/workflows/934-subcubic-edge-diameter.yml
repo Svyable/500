@@ -29,19 +29,22 @@ jobs:
         run: |
           set -euo pipefail
           lake update
-          lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases
+          lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Combinatorics.SimpleGraph.DegreeSum Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases
           ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' *.lean
           lake build
           lake env lean -DwarningAsError=true EdgeDiameter.lean
           lake env lean -DwarningAsError=true Witness.lean
-          printf 'import Witness\n#print axioms Erdos934Subcubic.edge_card_four_le\n#print axioms Erdos934Subcubic.edge_card_four_low_le\n#print axioms Erdos934Subcubic.sharp_noncubic\n' > /tmp/934-audit.lean
+          lake env lean -DwarningAsError=true Tokens.lean
+          lake env lean -DwarningAsError=true CubicPrune.lean
+          printf 'import Witness\nimport CubicPrune\n#print axioms Erdos934Subcubic.edge_card_four_le\n#print axioms Erdos934Subcubic.edge_card_four_low_le\n#print axioms Erdos934Subcubic.sharp_noncubic\n#print axioms Erdos934Subcubic.unique_collision_pair\n#print axioms Erdos934Subcubic.edge_card_four_le_57\n' > /tmp/934-audit.lean
           lake env lean /tmp/934-audit.lean | tee audit.log
           lake env leanchecker --fresh Witness
+          lake env leanchecker --fresh CubicPrune
           python3 - <<'PY'
           import re
           rows=re.findall(r"'Erdos934Subcubic\.([\w.]+)' depends on axioms: \[([^\]]*)\]",open('audit.log').read())
-          assert {n for n,a in rows}=={'edge_card_four_le','edge_card_four_low_le','sharp_noncubic'},rows
-          assert len(rows)==3
+          assert {n for n,a in rows}=={'edge_card_four_le','edge_card_four_low_le','sharp_noncubic','unique_collision_pair','edge_card_four_le_57'},rows
+          assert len(rows)==5
           assert all({p.strip() for p in a.split(',') if p.strip()} <= {'propext','Classical.choice','Quot.sound'} for n,a in rows)
           print("audited",len(rows),"declarations")
           PY
