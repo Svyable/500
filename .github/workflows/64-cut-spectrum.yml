@@ -27,18 +27,26 @@ jobs:
           lean --version
           export PATH="$(dirname "$(elan which lean)"):$PATH"
           mkdir work-cut
-          cp research/erdos-64/Eight.lean research/erdos64-cut-spectrum/CutSpectrum.lean work-cut/
+          cp research/erdos-64/Eight.lean research/erdos64-cut-spectrum/CutSpectrum.lean research/erdos64-cut-spectrum/RingGraph.lean work-cut/
           cd work-cut
           export LEAN_PATH="$PWD:${LEAN_PATH:-}"
-          if grep -nE '\b(sorry|admit|native_decide|sorryAx)\b' CutSpectrum.lean; then exit 1; fi
+          if grep -nE '\b(sorry|admit|native_decide|sorryAx)\b' CutSpectrum.lean RingGraph.lean; then exit 1; fi
           lean -DwarningAsError=true -o Eight.olean Eight.lean
           lean -DwarningAsError=true -o CutSpectrum.olean CutSpectrum.lean | tee check.log
+          lean -DwarningAsError=true -o RingGraph.olean RingGraph.lean | tee ring.log
+          leanchecker RingGraph
           leanchecker Eight
           leanchecker CutSpectrum
           python3 - <<'PY'
           names=['reverse_path','reverse_spectrum','splice','spectrum_sum','reflected_sum','forbidden_sum','disjoint_power_signature','full_signature_excludes','two_cut_color_balance','bridge_impossible','length_controls']
           for name in names:
               lines=[l for l in open('check.log') if "'Eight.Cut."+name+"'" in l and ('depends on axioms:' in l or 'does not depend on any axioms' in l)]
+              assert len(lines)==1,(name,lines)
+              if 'does not depend on any axioms' not in lines[0]:
+                  assert set(lines[0].split('[',1)[1].split(']',1)[0].split(', '))-{''} <= {'propext','Classical.choice','Quot.sound'},lines
+          ring=['next_prev','prev_next','unpack_pack','pack_unpack','step_back','graph']
+          for name in ring:
+              lines=[l for l in open('ring.log') if "'Eight.Ring."+name+"'" in l and ('depends on axioms:' in l or 'does not depend on any axioms' in l)]
               assert len(lines)==1,(name,lines)
               if 'does not depend on any axioms' not in lines[0]:
                   assert set(lines[0].split('[',1)[1].split(']',1)[0].split(', '))-{''} <= {'propext','Classical.choice','Quot.sound'},lines
