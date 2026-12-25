@@ -163,7 +163,7 @@ theorem core_common_x_zero (f : Roster G L) (x y : V)
   intro j
   rw [show (64:Nat)=2^6 by decide,Nat.testBit_mod_two_pow]
   by_cases hj : j<6
-  · simp only [show decide (j<6)=true by simp [hj],Bool.and_true,Nat.testBit_zero]
+  · simp only [show decide (j<6)=true by simp [hj],Bool.and_true,Bool.true_and,Nat.testBit_zero]
     have hx := rowMask_bit f x j (by omega)
     have hy := rowMask_bit f y j (by omega)
     let i : Fin 12 := ⟨j,by omega⟩
@@ -175,15 +175,15 @@ theorem core_common_x_zero (f : Roster G L) (x y : V)
     rw [Nat.testBit_xor,Nat.testBit_or,b1,b2]
     have c' : Nat.testBit 4095 j=true := by
       have ht := Nat.testBit_two_pow_sub_one 12 j
-      rw [show (2:Nat)^12-1=4095 by decide,show decide (j<12)=true by omega] at ht
+      rw [show (2:Nat)^12-1=4095 by decide,show decide (j<12)=true by simp [show j<12 by omega]] at ht
       exact ht
     rw [c']
     have no := List.countP_eq_zero.mp
       (show f.X.countP (fun w=>decide (Page G x y w))=0 from h)
     have z := no _ (List.get_mem f.X ⟨j,by rw [f.nx];exact hj⟩)
     let w := f.X.get ⟨j,by rw [f.nx];exact hj⟩
-    change decide (Page G x y w)=false at z
-    change (true ^^^ (decide (¬G x w) || decide (¬G y w))) = false
+    change ¬(decide (Page G x y w)=true) at z
+    change (Bool.xor true (decide (¬G x w) || decide (¬G y w))) = false
     by_cases e1 : G x w <;> by_cases e2 : G y w <;> simp [Page,e1,e2] at z ⊢
   · simp [hj]
 
@@ -224,7 +224,7 @@ theorem actual_allowedEdge (f : Roster G L) (len : L.length=23) (nd : L.Nodup)
       have b2 := boolNum_inj _ _ hy
       have c : Nat.testBit 4095 j=true := by
         have ht := Nat.testBit_two_pow_sub_one 12 j
-        rw [show (2:Nat)^12-1=4095 by decide,show decide (j<12)=true by omega] at ht
+        rw [show (2:Nat)^12-1=4095 by decide,show decide (j<12)=true by simp [show j<12 by omega]] at ht
         exact ht
       have zero : bit (4095 ^^^ (rowMask f x ||| rowMask f y)) j=0 := by
         rw [bit_bool,Nat.testBit_xor,Nat.testBit_or,c,b1,b2]
@@ -260,10 +260,12 @@ theorem actual_ordinaryOK (f : Roster G L) (len : L.length=23) (nd : L.Nodup)
   rw [xx] at b
   change bit (rowMask f w) i=boolNum (decide (¬G w x)) at b
   have cz : coreVertex f ⟨6+j,by omega⟩=z := by
-    rw [coreVertex_s f _ (by omega)]
+    have hh : 6≤(⟨6+j,by omega⟩ : Fin 12).val := by simp
+    rw [coreVertex_s f _ hh]
     congr 1
     apply Fin.ext
     simp
+    omega
   have c := rowMask_bit f w (6+j) (by omega)
   change bit (rowMask f w) (6+j)=boolNum (decide (¬G w (coreVertex f ⟨6+j,by omega⟩))) at c
   rw [cz] at c
@@ -276,6 +278,7 @@ theorem actual_ordinaryOK (f : Roster G L) (len : L.length=23) (nd : L.Nodup)
     by_cases ez : G w z
     · simp [eq,e,ex,ez,boolNum]
     exfalso
+    change (part f.O (fun u=>¬G x u ∧ ¬G z u)).length=0 at q
     have hm : w∈part f.O (fun u=>¬G x u ∧ ¬G z u) :=
       part_mem.mpr ⟨hw,fun h=>ex (sym h),fun h=>ez (sym h)⟩
     have hne : (part f.O (fun u=>¬G x u ∧ ¬G z u)).length>0 := by
