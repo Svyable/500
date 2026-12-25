@@ -31,11 +31,11 @@ theorem cross {x y : R t m} (e : edge H u v x y) (ne : x.1≠y.1) :
   by_cases h' : x.2=v ∧ y.2=u
   · exact .inl ⟨h'.1,h'.2,by
       unfold step at q
-      rw [if_neg h,if_pos h'] at q
+      rw [ite_eq_right h,ite_eq_left h'] at q
       exact q⟩
   have ee : y.1=x.1 := by
     unfold step at q
-    rw [if_neg h,if_neg h'] at q
+    rw [ite_eq_right h,ite_eq_right h'] at q
     exact q
   exact False.elim (ne ee.symm)
 
@@ -132,7 +132,8 @@ theorem leastIndex (P : Nat → Prop) (b : Nat) (hex : ∃ i, i≤b ∧ P i) :
       exact ⟨i,by omega,hp,hm⟩
     obtain ⟨i,hi,hp⟩ := hex
     have eq : i=b+1 := by
-      by_contra hn
+      apply Classical.byContradiction
+      intro hn
       exact h ⟨i,by omega,hp⟩
     exact ⟨i,hi,hp,fun j hj hjp => h ⟨j,by omega,hjp⟩⟩
 
@@ -147,7 +148,8 @@ theorem last_exists {p : Nat → R t m} {k i : Nat}
       rw [hl]
       exact (next_ne ht _).symm
     have hk : 0<k-1 := by
-      by_contra hn
+      apply Classical.byContradiction
+      intro hn
       have eq : k-1=0 := by omega
       exact ne (congrArg Prod.fst (congrArg p eq))
     exact ⟨k-1,by omega,hk,ne⟩
@@ -216,7 +218,8 @@ theorem first_block {p : Nat → R t m} {k i : Nat}
   have same (l : Nat) (lo : i≤l) (up : l<j) : (p l).1=(p i).1 := by
     by_cases hz : l=i
     · rw [hz]
-    by_contra hn
+    apply Classical.byContradiction
+    intro hn
     exact hmin l up ⟨by omega,hn⟩
   have s₀ := same (j-1) (by have := hj.1; omega) (by have := hj.1; omega)
   have e : edge H u v (p (j-1)) (p j) := by
@@ -228,7 +231,8 @@ theorem first_block {p : Nat → R t m} {k i : Nat}
     · exact fw
     · have eqv : p i=p (j-1) := Prod.ext s₀.symm (hu.trans bw.1.symm)
       have eqj : j=i+1 := by
-        by_contra hn
+        apply Classical.byContradiction
+        intro hn
         exact h.inj i (j-1) (by have := hj.1;omega) (by have := hj.1;omega) eqv
       have hcopy : (p j).1=(p (predIndex i k)).1 := by
         rw [bw.2.2,s₀,he,prev_next]
@@ -295,7 +299,7 @@ theorem blocks {p : Nat → R t m} {k : Nat}
   have hpred : predIndex j k=j-1 := by simp [predIndex,show j≠0 by omega]
   obtain ⟨lens,hs,hroot,hlens,hidx⟩ :=
     blocks hk ht hne h h0 hl j hjk' hju (by rwa [hpred]) (by rwa [hpred])
-  refine ⟨(j-i)::lens,?_,?_,?,?_⟩
+  refine ⟨(j-i)::lens,?_,?_,?_,?_⟩
   · simp only [List.sum_cons,hs]; omega
   · intro a ha
     simp only [List.mem_cons] at ha
@@ -329,10 +333,12 @@ theorem exact_cross_sum {p : Nat → R t m} {k : Nat}
     | nil => simp at hs; omega
     | cons => simp
   have ge : t≤lens.length := by
-    by_contra hn
+    apply Classical.byContradiction
+    intro hn
     exact no_short_return (q 0).1 hpos (by omega) hlens
   have le : lens.length≤t := by
-    by_contra hn
+    apply Classical.byContradiction
+    intro hn
     obtain ⟨x,hx,hxk,hxc,hxu⟩ := hidx t (by omega)
     rw [advance_period] at hxc
     exact hq.inj 0 x (by omega) hxk (Prod.ext hxc.symm (h0.trans hxu.symm))
