@@ -154,7 +154,7 @@ theorem prefix_clash_persists (a c n : ℕ) (hn : n≤3*a) (f : ℕ→ℕ)
       atRank c ((List.range (3*a)).map f) p=atRank c ((List.range n).map f) p := by
     have hpn : p<n := by
       by_contra! hpn
-      simp [atRank,List.getElem?_map,List.getElem?_range,not_lt_of_ge hpn] at hp
+      simp [atRank,not_lt_of_ge hpn] at hp
     rw [prefix_at c f hpn,prefix_at c f (by omega : p<3*a)]
   rcases h with hd|⟨P,hP,hM⟩
   · obtain ⟨i,hi,j,hj,hij,h1,h2,h3,h4,h5,h6⟩ := hd
@@ -234,7 +234,7 @@ theorem clash_sound (N c : ℕ) (f : ℕ→ℕ) (left mid right : ℕ→ℝ) {P 
     have h2 := ap v hv hfv
     rw [he] at h1
     linarith
-  simp only [clashes,List.mem_cons,List.mem_singleton] at hP
+  simp only [clashes,List.mem_cons,List.not_mem_nil,or_false] at hP
   rcases hP with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
   · have e0 := pairEq 4 9 (by decide)
     have e1 := pairEq 5 7 (by decide)
@@ -354,10 +354,10 @@ def sharpSteps : Finset ℕ := {61,62,63,64,65,67,69,71,73,74,75,76,77}
 def sharpMarks : Finset ℤ := {32,34,36,44,46,48,103,108,109,170,172,174,182,184,186}
 def sharpStart : ℤ := 112312947446030556116
 
-def sharpRow (d : ℕ) : Finset ℤ :=
+noncomputable def sharpRow (d : ℕ) : Finset ℤ :=
   (Ioo 0 (231:ℤ)).filter fun t => (d:ℤ)∣sharpStart+t
 
-def sharpPool : Finset ℤ :=
+noncomputable def sharpPool : Finset ℤ :=
   sharpSteps.biUnion sharpRow
 
 set_option maxRecDepth 4096 in
@@ -379,7 +379,7 @@ theorem sharp_centered :
 
 theorem sharpRow_eq (d : ℕ) : sharpRow d = row d sharpStart (phaseLength 77 false) := by
   ext t
-  simp [sharpRow,mem_row,phaseLength]
+  simp [sharpRow,mem_row,phaseLength,and_assoc]
 
 theorem sharpPool_eq : sharpPool = pool sharpSteps sharpStart (phaseLength 77 false) := by
   ext t
