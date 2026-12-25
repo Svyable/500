@@ -433,12 +433,12 @@ def missing (F : Finset (Finset β)) (b : α ↪ β) (k : ℕ) (j : β) :=
 
 variable {C : Finset β} {F G : Finset (Finset β)} {b : α ↪ β}
 
-/-- The outside matching G consumes |G| slots of every frame. -/
-theorem forced (lim : MatchingBound F C.card) (sub : G ⊆ F)
+/-- The outside matching G may use d slots beyond the selected rows. -/
+theorem forced_partial {d : ℕ} (lim : MatchingBound F (C.card+d)) (sub : G ⊆ F)
     (pair : ∀ e ∈ G, ∀ f ∈ G, e ≠ f → Disjoint e f)
     (out : ∀ e ∈ G, Disjoint e C) (pool : ∀ x, b x ∉ C)
     (away : ∀ e ∈ G, ∀ x, b x ∉ e) (k : ℕ) :
-    Covers C k G.card (loss (missing F b k)) := by
+    Covers C k (G.card-d) (loss (missing F b k)) := by
   intro X frame
   let edge := fun j => insert j ((X j).map b)
   let A := C.filter (fun j => edge j ∈ F)
@@ -459,7 +459,7 @@ theorem forced (lim : MatchingBound F C.card) (sub : G ⊆ F)
   have cross (e) (he : e ∈ G) (f) (hf : f ∈ A.image edge) : Disjoint e f := by
     obtain ⟨j,hj,rfl⟩ := mem_image.mp hf
     exact sep e he j hj
-  have bound : (G ∪ A.image edge).card ≤ C.card := by
+  have bound : (G ∪ A.image edge).card ≤ C.card+d := by
     apply lim
     · refine union_subset sub ?_
       intro e he
@@ -489,6 +489,14 @@ theorem forced (lim : MatchingBound F C.card) (sub : G ⊆ F)
   have cp := card_filter_add_card_filter_not (s := C) (fun j => edge j ∈ F)
   unfold A at bound
   omega
+
+/-- The outside matching G consumes |G| slots of every frame. -/
+theorem forced (lim : MatchingBound F C.card) (sub : G ⊆ F)
+    (pair : ∀ e ∈ G, ∀ f ∈ G, e ≠ f → Disjoint e f)
+    (out : ∀ e ∈ G, Disjoint e C) (pool : ∀ x, b x ∉ C)
+    (away : ∀ e ∈ G, ∀ x, b x ∉ e) (k : ℕ) :
+    Covers C k G.card (loss (missing F b k)) := by
+  simpa using forced_partial (d := 0) lim sub pair out pool away k
 
 theorem matching_repair (lim : MatchingBound F C.card) (sub : G ⊆ F)
     (pair : ∀ e ∈ G, ∀ f ∈ G, e ≠ f → Disjoint e f)
@@ -573,6 +581,7 @@ end Rainbow
 #print axioms Rainbow.attain
 #print axioms Rainbow.minority
 #print axioms Rainbow.rounding
+#print axioms Rainbow.forced_partial
 #print axioms Rainbow.forced
 #print axioms Rainbow.matching_repair
 #print axioms Rainbow.model_sharp

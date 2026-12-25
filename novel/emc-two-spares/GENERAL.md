@@ -59,4 +59,65 @@ These proofs treat classical regimes of the Erdős matching problem
 independently. No priority claim. The intermediate case with many
 exceptions and no small cover still needs an upper bound by
 max(T, binom(mr−1,r)). No external certificate is assumed.
-Run `bash check.sh` for all five modules.
+Run `bash check.sh` for all six modules.
+
+## Charging many escapes at once
+
+[Overlap.lean](Overlap.lean) counts single-centre holes as ordered pairs
+of a centre and a tail. Fix s centres. For each test i choose a subset
+Iᵢ of the centres, a tail pool Wᵢ avoiding all centres, and a matching
+Gᵢ in F avoiding both Iᵢ and Wᵢ. Assume |Wᵢ| ≥ k|Iᵢ|. Then at least
+
+    Bᵢ = binom(|Wᵢ|, k) max(0, |Gᵢ| + |Iᵢ| − s)
+
+holes occur there. Indeed, a frame on those rows can keep at most
+s − |Gᵢ| edges. Average over permutations of Wᵢ.
+
+If H is the total number of missing star edges, **simultaneous** proves
+for every nonnegative integer q
+
+    2q Σ Bᵢ ≤ q(q+1) H + Σ_{i≠j} |Iᵢ ∩ Iⱼ| binom(|Wᵢ ∩ Wⱼ|, k).
+
+The pairs are ordered. A hole counted d times contributes d(d−1) ordered
+overlaps. The inequality follows from (d−q)(d−q−1) ≥ 0. This handles
+arbitrary multiplicity, including holes common to all the tests.
+
+For one outside edge per test, use all s rows and the entire remaining
+pool. Then each pair costs at most s binom(n−s−|e ∪ f|, k).
+**amplify** picks separated witnesses automatically. At most
+binom(r,i) binom(n−s−r+i,i) outside edges f have |e ∪ f| ≤ r+i,
+by choosing an (r−i)-face of e in f and completing it. Repeatedly remove
+such a ball. Apply the preceding bound to the selected edges and use
+H ≤ E + δ to iterate, where E counts escapes from these s centres.
+
+| n | r | s | Star size | Single edge | Amplified | Allowed misses of an (s+1)-set |
+|---|---|---|---|---|---|---|
+| 25 | 8 | 2 | 591261 | 6435 | 16335 | 742 |
+| 33 | 8 | 3 | 8031231 | 170544 | 245616 | 8469 |
+| 51 | 10 | 4 | 7599645119 | 124403620 | 136612040 | 2969826 |
+
+The middle two bounds on escapes apply at or above star size whenever
+the s centres fail to cover F. The last column has a different meaning.
+If *some* (s+1)-set misses at most that many edges, **sharp_25**,
+**sharp_33** and **sharp_51** prove the star bound and characterize
+equality by deleting a single centre from that set. This uses **shrink**.
+These are sufficient conditions. No optimality of the thresholds is claimed.
+
+## What the fixed centres cannot see
+
+**blindSpot** works for every triple C on 33 points. Omit two of its
+points and take the complete rank-eight layer on the remaining 31.
+It has 7888725 edges and matching number at most three. Add all 736281
+edges containing both omitted points. Every edge meeting C at most once
+has unchanged status. The new family has 8625006 edges, exceeds both
+EMC candidates and contains four disjoint edges. This refutes the
+relaxation based only on that fixed projection. It is no counterexample
+to EMC.
+
+**cliqueCharge** detects the violation. Each added edge leaves 25 of the
+31 points available. Matching number at most three would force at least
+binom(25,8)/3 missing edges there, but none is missing. More generally
+**cliquePressure** adds these charges across arbitrary edges, discounting
+pairs by the size of the common tail layer. The remaining problem is
+to control families far from both constructions when the projections
+for different centre sets must all come from the same family.
