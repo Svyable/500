@@ -1,0 +1,104 @@
+name: erdos80 n23 roster and kernel checker
+on:
+  push:
+    branches: [research/erdos80-twentythree]
+    paths:
+      - 'research/erdos-600/TwentyThreeRoster.lean'
+      - 'research/erdos-600/TwentyThreeKernelBV.lean'
+      - '.github/workflows/erdos80-twentythree-roster.yml'
+permissions:
+  contents: read
+jobs:
+  roster:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          curl --retry 5 --retry-all-errors --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Actual normalized outer roster
+        run: |
+          set -euo pipefail
+          cd research/erdos-600
+          export LEAN_PATH=.
+          for part in Packing Clone Count Tensor Gap Ladder Grid Above ResidueFour OddPage Seventeen TwentyThree TwentyThreeCycle TwentyThreeMasks TwentyThreeOutside TwentyThreeRelabel TwentyThreeProfile TwentyThreeRoster; do
+            lean -DwarningAsError=true -o "$part.olean" "$part.lean" | tee -a audit.log
+          done
+          ! grep -En '\b(sorry|sorryAx|admit|native_decide|axiom)\b' TwentyThreeRoster.lean
+          python3 - <<'PY'
+          import re
+          s=open('audit.log').read()
+          rows=re.findall(r"'Erdos600\.TwentyThreeRoster\.([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s)
+          assert len(rows)==4,rows
+          for n,a in rows:
+              assert set(filter(None,map(str.strip,a.split(',')))) <= {'propext','Classical.choice','Quot.sound'},(n,a)
+          print("4 standard-only actual roster audits")
+          PY
+          cat > ReplayRoster.lean <<'LEAN'
+          import Lean
+          import TwentyThreeRoster
+          open Lean
+          def main : IO Unit := do
+            initSearchPath (← findSysroot)
+            let base ← importModules #[{module := `Std},{module := `Init.Data.List.Sort.Lemmas}] {}
+            let full ← importModules #[{module := `TwentyThreeRoster}] {}
+            let mut decls := ({} : Std.HashMap Name ConstantInfo)
+            for (n,ci) in full.constants do
+              if let some idx := full.getModuleIdxFor? n then
+                unless [`Packing,`Clone,`Count,`Tensor,`Gap,`Ladder,`Grid,`Above,`ResidueFour,`OddPage,`Seventeen,`TwentyThree,`TwentyThreeCycle,`TwentyThreeMasks,`TwentyThreeOutside,`TwentyThreeRelabel,`TwentyThreeProfile,`TwentyThreeRoster].contains full.header.moduleNames[idx.toNat]! do continue
+                if ci.isUnsafe || ci.isPartial then continue
+                if let .axiomInfo _ := ci then throw <| IO.userError s!"unexpected axiom {n}"
+                decls := decls.insert n ci
+            let checked ← base.replay decls
+            unless checked.contains `Erdos600.TwentyThreeRoster.actual_roster do throw <| IO.userError "missing actual roster"
+            IO.println "Kernel replay passed"
+          LEAN
+          lean -DwarningAsError=true --run ReplayRoster.lean
+  kernel-bv-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          curl --retry 5 --retry-all-errors --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Actual kernel verification probe
+        run: |
+          set -euo pipefail
+          cd research/erdos-600
+          export LEAN_PATH=.
+          lean -DwarningAsError=true -o TwentyThreeKernelBV.olean TwentyThreeKernelBV.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          s=open('audit.log').read()
+          m=re.search(r"'Erdos600.KernelBV.kernel_example' depends on axioms: \[([^\]]*)\]",s)
+          assert m and set(filter(None,map(str.strip,m[1].split(',')))) <= {'propext','Classical.choice','Quot.sound'} or "kernel_example' does not depend on any axioms" in s,s
+          print("Kernel bitvector proof audit passed")
+          PY
+          cat > ReplayKernelBV.lean <<'LEAN'
+          import Lean
+          import TwentyThreeKernelBV
+          open Lean
+          def main : IO Unit := do
+            initSearchPath (← findSysroot)
+            let base ← importModules #[{module := `Lean.Elab.Tactic.BVDecide.Frontend.BVDecide}] {}
+            let full ← importModules #[{module := `TwentyThreeKernelBV}] {}
+            let mut decls := ({} : Std.HashMap Name ConstantInfo)
+            for (n,ci) in full.constants do
+              if let some idx := full.getModuleIdxFor? n then
+                unless full.header.moduleNames[idx.toNat]! = `TwentyThreeKernelBV do continue
+                if ci.isUnsafe || ci.isPartial then continue
+                if let .axiomInfo _ := ci then throw <| IO.userError s!"unexpected axiom {n}"
+                decls := decls.insert n ci
+            let checked ← base.replay decls
+            unless checked.contains `Erdos600.KernelBV.kernel_example do throw <| IO.userError "missing checked proof"
+            IO.println "Kernel replay passed"
+          LEAN
+          lean -DwarningAsError=true --run ReplayKernelBV.lean
