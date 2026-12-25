@@ -94,7 +94,8 @@ jobs:
           for ns,names in {"TwentyThreeCycle":["choose_complete","matrix_count","normalization_table","normalized_missing_matrix"]}.items():
               for name in names:
                   match=re.search(r"'Erdos600\."+ns+r"\."+name+r"' depends on axioms: \[([^\]]*)\]",s)
-                  if not match or set(filter(None,match[1].split(", ")))-{"propext","Classical.choice","Quot.sound"}:
+                  no_axioms = ("\'Erdos600."+ns+"."+name+"\' does not depend on any axioms") in s
+                  if not no_axioms and (not match or set(filter(None,match[1].split(", ")))-{"propext","Classical.choice","Quot.sound"}):
                       raise SystemExit("Missing or unexpected dependencies for "+ns+"."+name)
           PY
           cat > Replay23.lean <<'LEAN'
@@ -147,7 +148,8 @@ jobs:
           for ns,names in {"TwentyThreeMasks":["six_bit_values","six_bit_pairs","missing_bit","missing_row_pair","actual_legal_mask_matrix","actual_normalized_mask_matrix"]}.items():
               for name in names:
                   match=re.search(r"'Erdos600\."+ns+r"\."+name+r"' depends on axioms: \[([^\]]*)\]",s)
-                  if not match or set(filter(None,match[1].split(", ")))-{"propext","Classical.choice","Quot.sound"}:
+                  no_axioms = ("\'Erdos600."+ns+"."+name+"\' does not depend on any axioms") in s
+                  if not no_axioms and (not match or set(filter(None,match[1].split(", ")))-{"propext","Classical.choice","Quot.sound"}):
                       raise SystemExit("Missing or unexpected dependencies for "+ns+"."+name)
           PY
           cat > Replay23.lean <<'LEAN'
