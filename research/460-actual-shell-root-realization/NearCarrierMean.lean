@@ -216,13 +216,12 @@ private theorem pairRow_sum (n b : ℕ) :
       apply Finset.sum_congr rfl
       intro p _
       by_cases hb : b<n <;> by_cases hp : p∣n-b <;> simp [hb,hp]
-      all_goals
-        calc
-          _ = ∑ q ∈ nearPrimes b, if (¬p=q ∧ q∣n-b) then (1:ℝ) else 0 := by
-            apply Finset.sum_congr rfl
-            intro q _
-            by_cases hq : q∣n-b <;> by_cases he : p=q <;> simp [hq,he]
-          _ = _ := by rw [← Finset.sum_filter]; simp
+      calc
+        _ = ∑ q ∈ nearPrimes b, if (¬p=q ∧ q∣n-b) then (1:ℝ) else 0 := by
+          apply Finset.sum_congr rfl
+          intro q _
+          by_cases hq : q∣n-b <;> by_cases he : p=q <;> simp [hq,he]
+        _ = _ := by rw [← Finset.sum_filter]; simp
 
 theorem rough_row_mean_budget (N b : ℕ) (hb : 0<b) (C : ℝ) (hC : 0≤C)
     (hrough : ∀ T b, 0<b →
