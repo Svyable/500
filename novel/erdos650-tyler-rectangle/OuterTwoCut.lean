@@ -40,7 +40,7 @@ theorem first_middle_le {S : Finset ℕ} {N d : ℕ} {k L y : ℤ}
     (hL : 3*(N:ℤ)≤L) (hd : d∈S) (dp : 0<d) (du : d≤N)
     (hy : y∈middlePool S N k L) (hyR : y∈row d k L) :
     firstMiddle N d k≤y := by
-  have hs := first_middle_spec hL hd dp du
+  have hs := first_middle_spec (k:=k) hL hd dp du
   let b := firstMiddle N d k
   have hb := (mem_filter.mp hs.2.2.1).2
   have hyN := (mem_filter.mp hy).2.1
@@ -50,6 +50,7 @@ theorem first_middle_le {S : Finset ℕ} {N d : ℕ} {k L y : ℤ}
       _=(k+y)-(k+b) := by ring
       _=_ := hq
   have dn : 0<(d:ℤ) := by exact_mod_cast dp
+  change b≤y
   by_contra! hh
   have hqneg : q≤ -1 := by
     by_contra! hn
@@ -66,9 +67,10 @@ theorem first_middle_second {S : Finset ℕ} {N d : ℕ} {k L : ℤ}
     (hm : MultiMiddle S N d k L) :
     firstMiddle N d k+(d:ℤ)∈middlePool S N k L := by
   let b := firstMiddle N d k
-  have hb := first_middle_spec hL hd dp du
+  have hb := first_middle_spec (k:=k) hL hd dp du
   obtain ⟨a,ha,c,hc,hac,haR,hcR⟩ := hm
   have hle := first_middle_le hL hd dp du ha haR
+  change b≤a at hle
   have hcl := (mem_filter.mp hc).2.2
   have hcL := (mem_row.mp hcR).2.1
   obtain ⟨q,hq⟩ := dvd_sub (mem_row.mp hcR).2.2 (mem_row.mp hb.2.1).2.2
@@ -207,11 +209,11 @@ theorem long_left_charges {S : Finset ℕ} {N : ℕ} {k L : ℤ}
     rcases mem_union.mp hp with hf|hg
     · obtain ⟨d,hd,rfl⟩ := mem_image.mp hf
       have hdS := (mem_filter.mp hd).1
-      have h := first_middle_spec hL hdS (steps d hdS).1 (steps d hdS).2
+      have h := first_middle_spec (k:=k) hL hdS (steps d hdS).1 (steps d hdS).2
       exact mem_product.mpr ⟨h.2.2.1,h.1⟩
     · obtain ⟨d,hd,rfl⟩ := mem_image.mp hg
       have hdS := (mem_filter.mp (mem_filter.mp hd).1).1
-      have h := first_middle_spec hL hdS (steps d hdS).1 (steps d hdS).2
+      have h := first_middle_spec (k:=k) hL hdS (steps d hdS).1 (steps d hdS).2
       have h2 := first_middle_second hL hdS (steps d hdS).1 (steps d hdS).2
         (mem_filter.mp hd).2
       exact mem_product.mpr ⟨h.2.2.1,h2⟩
@@ -311,13 +313,14 @@ theorem normalized_two_left_at_most14 {S : Finset ℕ} {N : ℕ} {k : ℤ} {t : 
     (card_le_card hS).trans (card_union_le T U)
   have hsum := split_pool_card (S:=S) (N:=N) (k:=k) (L:=L) hN
   change LP.card+MP.card+RP.card=(pool S k L).card at hsum
+  change (pool S k L).card≤15 at hPool
   change LP.card≤2 at hleft
   by_contra! hn
   have hLP : LP.card≥1 := by
     have hTpos : 0<T.card := by omega
     obtain ⟨d,hd⟩ := card_pos.mp hTpos
     have hdS := (mem_filter.mp hd).1
-    have h := first_middle_spec hL hdS (steps d hdS).1 (steps d hdS).2
+    have h := first_middle_spec (k:=k) hL hdS (steps d hdS).1 (steps d hdS).2
     exact card_pos.mpr ⟨_,h.2.2.1⟩
   have hCases : LP.card=1 ∨ LP.card=2 := by omega
   rcases hCases with h|h
