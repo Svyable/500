@@ -36,10 +36,10 @@ jobs:
           python3 - <<'PY'
           import re
           rows = re.findall(r"'(Svyable\.SwitchingConsensus\.[^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", open('audit.log').read() + open('client.log').read())
-          assert len(rows) == 27, rows
+          assert len(rows) == 29, rows
           for name, ax in rows:
               assert set(filter(None, map(str.strip, ax.split(',')))) <= {'propext','Classical.choice','Quot.sound'}, (name,ax)
-          print("27 named standard-only audits")
+          print("29 named standard-only audits")
           PY
       - name: Independent Lean kernel replay
         working-directory: research/switching-spectral-consensus
@@ -47,3 +47,8 @@ jobs:
           set -euo pipefail
           lake env leanchecker --verbose SwitchingConsensus
           lake env leanchecker --verbose AlternatingPath
+      - name: Independent exact-integer controls
+        working-directory: research/switching-spectral-consensus
+        run: |
+          python3 check.py
+          python3 -O check.py

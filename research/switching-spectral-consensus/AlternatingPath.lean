@@ -50,7 +50,7 @@ theorem alt_lap1 (x : Fin 3 → ℝ) :
   funext i
   fin_cases i <;> simp [lap, grad, altInc, altW, edgeInc, Fin.sum_univ_succ] <;> ring
 
-theorem alt_cap_energy (t : ℕ) (ht : t<2) (x : Fin 3 → ℝ) :
+theorem alt_cap_energy (t : ℕ) (ht : t < 2) (x : Fin 3 → ℝ) :
     energy (altInc t) (altW t) x ≤ 2 * sqNorm x := by
   interval_cases t
   · rw [alt_energy0, norm3]
@@ -58,7 +58,7 @@ theorem alt_cap_energy (t : ℕ) (ht : t<2) (x : Fin 3 → ℝ) :
   · rw [alt_energy1, norm3]
     nlinarith [sq_nonneg (x 1+x 2), sq_nonneg (x 0)]
 
-theorem alt_cap_lap (t : ℕ) (ht : t<2) (x : Fin 3 → ℝ) :
+theorem alt_cap_lap (t : ℕ) (ht : t < 2) (x : Fin 3 → ℝ) :
     sqNorm (lap (altInc t) (altW t) x) ≤ 2 * energy (altInc t) (altW t) x := by
   interval_cases t
   · rw [alt_energy0, alt_lap0, norm3]

@@ -24,6 +24,8 @@ gap is required. For m>1 and ηM>0 the optimal s=ηM√B_m gives
 C_s=(1+ηM√B_m)². The proof keeps s symbolic rather than assuming this
 optimizer. Candidate until warning-fatal source and independent replay pass.
 
-Future control: alternating the two edges of a three-vertex path at η=1/2:
+Exact client candidate: alternating the two edges of a three-vertex path at η=1/2:
 each graph disconnected, aggregate gap 1, exact sharp squared energy factor
 1/4 over two steps, versus the portable general bound 7/8.
+
+The graph theorem discharges both spectral upper caps from the total edge weight via Cauchy–Schwarz. The optimum tariff is a separate theorem. Historical context: Olshevsky–Tsitsiklis (2009), https://doi.org/10.1137/060678324; Nedić et al., On distributed averaging algorithms and quantization effects, https://arxiv.org/abs/0711.4179. The finite-block certificate is not claimed novel.

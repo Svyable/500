@@ -272,7 +272,7 @@ theorem switching_block_contraction (b : ℕ → E → V → ℝ) (w : ℕ → E
   calc
     _ = (η*(2-η*M))*(gap*sqNorm x0) := by ring
     _ ≤ (η*(2-η*M))*(((1+s)+(1+s⁻¹)*η^2*M^2*triangular m) *
-          (∑ t ∈ range m, energy (b t) (w t) (trace b w η x0 t)) :=
+          (∑ t ∈ range m, energy (b t) (w t) (trace b w η x0 t))) :=
       mul_le_mul_of_nonneg_left h ha
     _ = ((1+s)+(1+s⁻¹)*η^2*M^2*triangular m) *
           (η*(2-η*M)*(∑ t ∈ range m, energy (b t) (w t) (trace b w η x0 t))) := by ring
@@ -350,7 +350,7 @@ theorem edgeInc_norm_le [DecidableEq V] (a b : V) : sqNorm (edgeInc a b) ≤ 2 :
         (if i=a then (1:ℝ) else 0) + (if i=b then 1 else 0) := by
       intro i
       by_cases ha : i=a <;> by_cases hb : i=b <;> simp_all [edgeInc]
-    simp [hs,Finset.sum_add_distrib]
+    simp [hs,Finset.sum_add_distrib] <;> norm_num
 
 theorem graph_weightCap_le [DecidableEq V] (a b : E → V) (w : E → ℝ)
     (hw : ∀ e, 0 ≤ w e) :
@@ -367,8 +367,8 @@ theorem graph_weightCap_le [DecidableEq V] (a b : E → V) (w : E → ℝ)
 theorem graph_switching_contraction [DecidableEq V] (a b : ℕ → E → V)
     (w : ℕ → E → ℝ) (η M s gap : ℝ) (x0 : V → ℝ) (m : ℕ)
     (hM : 0 ≤ M) (hη : 0 ≤ η) (hstep : η*M ≤ 1) (hs : 0 < s)
-    (hw : ∀ t e, t<m → 0 ≤ w t e)
-    (hweight : ∀ t<m, 2 * ∑ e, w t e ≤ M)
+    (hw : ∀ t e, t < m → 0 ≤ w t e)
+    (hweight : ∀ t < m, 2 * ∑ e, w t e ≤ M)
     (hzero : ∑ i, x0 i = 0)
     (hgap : ∀ x : V → ℝ, (∑ i, x i) = 0 →
       gap*sqNorm x ≤ ∑ t ∈ range m, ∑ e, w t e * (x (a t e)-x (b t e))^2) :
@@ -376,7 +376,7 @@ theorem graph_switching_contraction [DecidableEq V] (a b : ℕ → E → V)
       ((1+s)+(1+s⁻¹)*η^2*M^2*triangular m) *
       (sqNorm x0-sqNorm (trace (fun t e => edgeInc (a t e) (b t e)) w η x0 m)) := by
   let B := fun t e => edgeInc (a t e) (b t e)
-  have hC : ∀ t<m, weightCap (B t) (w t) ≤ M := fun t ht =>
+  have hC : ∀ t < m, weightCap (B t) (w t) ≤ M := fun t ht =>
     (graph_weightCap_le (a t) (b t) (w t) (fun e => hw t e ht)).trans (hweight t ht)
   apply switching_block_contraction B w η M s gap x0 m hM hη hstep hs hw
   · intro t ht x
@@ -388,6 +388,50 @@ theorem graph_switching_contraction [DecidableEq V] (a b : ℕ → E → V)
   · exact hzero
   · intro x hx
     simpa only [B, graph_energy] using hgap x hx
+
+/-- The optimal continuous tariff gives the squared Minkowski-style constant. -/
+theorem optimal_tariff (η M B : ℝ) (hη : 0 < η) (hM : 0 < M) (hB : 0 < B) :
+    let s := η*M*Real.sqrt B
+    0 < s ∧ (1+s)+(1+s⁻¹)*η^2*M^2*B = (1+η*M*Real.sqrt B)^2 := by
+  dsimp
+  let v := η*M*Real.sqrt B
+  have hv : 0 < v := mul_pos (mul_pos hη hM) (Real.sqrt_pos.2 hB)
+  have hv2 : η^2*M^2*B = v^2 := by
+    unfold v
+    rw [mul_pow, mul_pow, Real.sq_sqrt hB.le]
+    ring
+  refine ⟨hv, ?_⟩
+  change (1+v)+(1+v⁻¹)*η^2*M^2*B = (1+v)^2
+  have h0 : v⁻¹ * v = 1 := inv_mul_cancel₀ hv.ne'
+  rw [show (1+v⁻¹)*η^2*M^2*B = (1+v⁻¹)*(η^2*M^2*B) by ring, hv2]
+  calc
+    _ = 1+v+v^2+(v⁻¹*v)*v := by ring
+    _ = _ := by rw [h0]; ring
+
+/-- Two or more steps, positive gain and cap: optimized contraction with the
+explicit constant from the triangular prefix ledger. -/
+theorem graph_switching_optimized [DecidableEq V] (a b : ℕ → E → V)
+    (w : ℕ → E → ℝ) (η M gap : ℝ) (x0 : V → ℝ) (m : ℕ)
+    (hm : 2 ≤ m) (hM : 0 < M) (hη : 0 < η) (hstep : η*M ≤ 1)
+    (hw : ∀ t e, t < m → 0 ≤ w t e)
+    (hweight : ∀ t < m, 2 * ∑ e, w t e ≤ M)
+    (hzero : ∑ i, x0 i = 0)
+    (hgap : ∀ x : V → ℝ, (∑ i, x i) = 0 →
+      gap*sqNorm x ≤ ∑ t ∈ range m, ∑ e, w t e * (x (a t e)-x (b t e))^2) :
+    η*(2-η*M)*gap*sqNorm x0 ≤
+      (1+η*M*Real.sqrt (triangular m))^2 *
+      (sqNorm x0-sqNorm (trace (fun t e => edgeInc (a t e) (b t e)) w η x0 m)) := by
+  have hB : 0 < triangular m := by
+    have h := triangular_eq m
+    have hn : (2:ℝ) ≤ m := by exact_mod_cast hm
+    nlinarith
+  obtain ⟨hs, heq⟩ := optimal_tariff η M (triangular m) hη hM hB
+  have h := graph_switching_contraction a b w η M (η*M*Real.sqrt (triangular m)) gap x0 m
+    hM.le hη.le hstep hs hw hweight hzero hgap
+  rwa [heq] at h
+
+#print axioms optimal_tariff
+#print axioms graph_switching_optimized
 
 #print axioms energy_le_weightCap
 #print axioms lap_le_weightCap
