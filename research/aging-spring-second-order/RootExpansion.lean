@@ -9,6 +9,7 @@ public import PhysicalRoot
 @[expose] public section
 set_option autoImplicit false
 set_option warningAsError true
+set_option maxHeartbeats 2000000
 namespace Svyable.AgingSpring
 open Set MeasureTheory
 
@@ -139,7 +140,6 @@ theorem compact_abs_price {f : ℝ → ℝ} (hf : Continuous f) (a : ℝ) :
 values of the constructed, actual Volterra responses and their
 derivative at the universal simple zero. The error is genuinely
 uniform O(h³), and the selected zero is the last one on the physical ray. -/
-set_option maxHeartbeats 2000000 in
 theorem physical_last_zero_expansion {p : ℝ} (hp : 0<p) :
     ∃ u0 : ℝ, terminalSolution universalQ u0=0 ∧
       0<terminalVelocity universalQ u0 ∧
