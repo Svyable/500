@@ -221,14 +221,23 @@ theorem pair_edges_disjoint (hc : CubicOnSupport G) (hg : GirthSix G)
       · exact (Finset.disjoint_left.mp (T.pair_class_disjoint htv)) hz hy
       · exact (Finset.disjoint_left.mp (T.pair_class_disjoint huv)) hw hy
     · exact (Finset.disjoint_left.mp T.YZ_disjoint) he (mem_filter.mp (T.pair_class_twos _ hy)).1
+  have hzy : z≠y := by
+    intro h
+    exact (Finset.disjoint_left.mp (T.pair_class_disjoint htv)) hz (by rwa [h])
+  have hwx : w≠x := by
+    intro h
+    exact (Finset.disjoint_left.mp (T.pair_class_disjoint htu.symm)) hw (by rwa [h])
+  have hwy : w≠y := by
+    intro h
+    exact (Finset.disjoint_left.mp (T.pair_class_disjoint huv)) hw (by rwa [h])
   rw [Set.disjoint_left]
   intro k hk hk'
   simp only [Set.mem_insert_iff,Set.mem_singleton_iff] at hk hk'
   rcases hk with h|h <;> rcases hk' with h'|h'
   · exact hzx (h.symm.trans h')
-  · exact (Finset.disjoint_left.mp (T.pair_class_disjoint htv)) hz (h.symm.trans h' ▸ hy)
-  · exact (Finset.disjoint_left.mp (T.pair_class_disjoint htu)) hx (h'.symm.trans h ▸ hw)
-  · exact (Finset.disjoint_left.mp (T.pair_class_disjoint huv)) hw (h.symm.trans h' ▸ hy)
+  · exact hzy (h.symm.trans h')
+  · exact hwx (h.symm.trans h')
+  · exact hwy (h.symm.trans h')
 
 /-- Comparing two matching edges incident to one pair type forces
 a common child and hence a block of that type. -/

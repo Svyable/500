@@ -166,7 +166,8 @@ theorem short_walk_to_unmatched {i j : Fin 6} {a : Fin 2}
     · exact (T.YCne j a k hk).elim
     · exact (T.YXne j a k hk).elim
   · have he' : (j,a)=(k,b) := T.Yinj he
-    rw [congrArg Prod.fst he']
+    have he'' : j=k := congrArg Prod.fst he'
+    rw [he'']
     exact hk
   · exact (hu i b hb.symm).elim
 
