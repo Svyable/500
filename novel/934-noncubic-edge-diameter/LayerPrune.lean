@@ -300,4 +300,186 @@ theorem third_parent_incidence_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdg
   rw [sum_congr rfl h2,sum_const,nsmul_eq_mul,second_layer_card_of_54 G hc hfar hm ha] at h
   omega
 
+
+theorem label_nonempty {a x : V} (hx : 0<G.dist a x) : (labels G a x).Nonempty := by
+  have hh : 0<G.dist x a := by rw [G.dist_comm]; exact hx
+  obtain ⟨b,hab,hb⟩ := predecessor G hh
+  refine ⟨b,(mem_labels G).mpr ⟨hab,?_⟩⟩
+  rwa [G.dist_comm b x,G.dist_comm a x]
+
+theorem label_in_tip_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
+    (hm : G.edgeFinset.card=54) {a b x : V}
+    (hx : x∈active G) (hb : b∈labels G a x) (hle : G.dist a x≤4) :
+    x∈tipSet G a b := by
+  obtain ⟨hab,hb⟩ := (mem_labels G).mp hb
+  obtain ⟨p,hp⟩ := (active_reachable_of_54 G hc hfar hm (adj_active G hab) hx).exists_walk_length_eq_dist
+  have hpath : (Walk.cons hab p).IsPath :=
+    (Walk.cons hab p).isPath_of_length_eq_dist (by change p.length+1=G.dist a x; omega)
+  obtain ⟨hmem,he⟩ := path_word G hab p hpath (by omega : p.length≤3)
+  exact mem_image.mpr ⟨p.support.tail,hmem,he⟩
+
+theorem label_card_two_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
+    (hm : G.edgeFinset.card=54) {a x : V} (ha : a∈active G) (hx : x∈active G) :
+    (labels G a x).card≤2 := by
+  have hsub : labels G a x⊆G.neighborFinset a := by
+    intro b hb
+    exact (G.mem_neighborFinset a b).mpr ((mem_labels G).mp hb).1
+  by_contra! hh
+  have he := eq_of_subset_of_card_le hsub (by rw [active_degree G hc ha]; omega)
+  obtain ⟨b,c,d,hbc,hbd,hcd,hn⟩ := card_eq_three.mp (active_degree G hc ha)
+  have hb : b∈labels G a x := by rw [he,hn]; simp
+  have hcl : c∈labels G a x := by rw [he,hn]; simp
+  have hd : d∈labels G a x := by rw [he,hn]; simp
+  have h4 := active_dist_four_of_54 G hc hfar hm ha hx
+  have hbt := label_in_tip_of_54 G hc hfar hm hx hb h4
+  have hct := label_in_tip_of_54 G hc hfar hm hx hcl h4
+  have hdt := label_in_tip_of_54 G hc hfar hm hx hd h4
+  have hno := (root_tip_cover_of_54 G hc hfar hm ((mem_labels G).mp hb).1
+    ((mem_labels G).mp hcl).1 ((mem_labels G).mp hd).1 hbc hbd hcd).2
+  have hmem : x∈tipSet G a b∩tipSet G a c∩tipSet G a d :=
+    mem_inter.mpr ⟨mem_inter.mpr ⟨hbt,hct⟩,hdt⟩
+  rw [hno] at hmem
+  simp at hmem
+
+theorem third_label_card_eq_parents_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
+    (hm : G.edgeFinset.card=54) {a x : V} (hx : x∈layer G a 3) :
+    (labels G a x).card=(parents G a x 2).card := by
+  classical
+  let P := parents G a x 2
+  let L := labels G a x
+  have hchoose : ∀ y : V, ∃ b, y∈P → b∈parents G a y 1 := by
+    intro y
+    by_cases hy : y∈P
+    · obtain ⟨b,hb⟩ := parent_nonempty G (k:=1) ((mem_parents G).mp hy).2
+      exact ⟨b,fun _=>hb⟩
+    · exact ⟨a,fun hy' => False.elim (hy hy')⟩
+  choose f hf using hchoose
+  have hdx := ((mem_layer G).mp hx).2
+  have hforward (y : V) (hy : y∈P) : f y∈L := by
+    obtain ⟨hxy,hy2⟩ := (mem_parents G).mp hy
+    obtain ⟨hyb,hb1⟩ := (mem_parents G).mp (hf y hy)
+    have hab := G.dist_eq_one_iff_adj.mp ((mem_layer G).mp hb1).2
+    have hpath : G.dist (f y) x≤2 := G.dist_le (Walk.cons hyb.symm (Walk.cons hxy.symm Walk.nil))
+    have hh := hab.diff_dist_adj (u:=x)
+    rw [G.dist_comm x a,G.dist_comm x (f y),hdx] at hh
+    exact (mem_labels G).mpr ⟨hab,by omega⟩
+  have him : P.image f=L := by
+    ext b
+    constructor
+    · intro hb
+      obtain ⟨y,hy,rfl⟩ := mem_image.mp hb
+      exact hforward y hy
+    · intro hb
+      obtain ⟨hab,hb2⟩ := (mem_labels G).mp hb
+      obtain ⟨y,hxy,hy⟩ := predecessor G (by omega : 0<G.dist b x)
+      have hby : G.Adj b y := G.dist_eq_one_iff_adj.mp (by omega)
+      have h1 := hxy.diff_dist_adj (u:=a)
+      have h2 := hby.diff_dist_adj (u:=a)
+      have hab1 := G.dist_eq_one_iff_adj.mpr hab
+      rw [hdx] at h1
+      rw [hab1] at h2
+      have hyP : y∈P := (mem_parents G).mpr ⟨hxy,(mem_layer G).mpr
+        ⟨adj_active G hxy,by omega⟩⟩
+      have hb' : b∈parents G a y 1 := (mem_parents G).mpr ⟨hby.symm,
+        (mem_layer G).mpr ⟨adj_active G hab,hab1⟩⟩
+      have hcard := second_parent_unique_of_54 G hc hfar hm ((mem_parents G).mp hyP).2
+      have hun := card_le_one.mp (by omega : (parents G a y 1).card≤1)
+      exact mem_image.mpr ⟨y,hyP,hun (f y) (hf y hyP) b hb'⟩
+  have hinj : Set.InjOn f (P:Set V) := by
+    intro y hy z hz he
+    have hy' := (mem_parents G).mp hy
+    have hz' := (mem_parents G).mp hz
+    obtain ⟨hyf,_⟩ := (mem_parents G).mp (hf y hy)
+    obtain ⟨hzf,_⟩ := (mem_parents G).mp (hf z hz)
+    have hh := ((mem_labels G).mp (hforward y hy)).2
+    rw [← he] at hzf
+    exact two_hop_unique_of_54 G hc hfar hm (by omega : G.dist (f y) x=2)
+      hyf.symm hy'.1.symm hzf.symm hz'.1.symm
+  change L.card=P.card
+  rw [← him,card_image_iff.mpr hinj]
+
+theorem fourth_label_union {a x : V} (hx : x∈layer G a 4) :
+    labels G a x=(parents G a x 3).biUnion (labels G a) := by
+  ext b
+  have hdx := ((mem_layer G).mp hx).2
+  constructor
+  · intro hb
+    obtain ⟨hab,hb3⟩ := (mem_labels G).mp hb
+    obtain ⟨y,hxy,hy⟩ := predecessor G (by omega : 0<G.dist b x)
+    have h1 := hxy.diff_dist_adj (u:=a)
+    have h2 := hab.diff_dist_adj (u:=y)
+    rw [hdx] at h1
+    rw [G.dist_comm y b,G.dist_comm y a] at h2
+    have hy3 : G.dist a y=3 := by omega
+    exact mem_biUnion.mpr ⟨y,(mem_parents G).mpr ⟨hxy,(mem_layer G).mpr
+      ⟨adj_active G hxy,hy3⟩⟩,(mem_labels G).mpr ⟨hab,by omega⟩⟩
+  · intro hb
+    obtain ⟨y,hy,hl⟩ := mem_biUnion.mp hb
+    obtain ⟨hxy,hy⟩ := (mem_parents G).mp hy
+    have hy3 := ((mem_layer G).mp hy).2
+    obtain ⟨hab,hb2⟩ := (mem_labels G).mp hl
+    have h1 := hxy.diff_dist_adj (u:=b)
+    have h2 := hab.diff_dist_adj (u:=x)
+    rw [G.dist_comm x a,G.dist_comm x b,hdx] at h2
+    exact (mem_labels G).mpr ⟨hab,by omega⟩
+
+noncomputable def singles (a : V) (k : ℕ) : Finset V := by
+  classical
+  exact (layer G a k).filter fun x => (labels G a x).card=1
+noncomputable def doubles (a : V) (k : ℕ) : Finset V := by
+  classical
+  exact (layer G a k).filter fun x => (labels G a x).card=2
+theorem mem_singles {a x : V} {k : ℕ} :
+    x∈singles G a k ↔ x∈layer G a k ∧ (labels G a x).card=1 := by
+  classical
+  simp [singles]
+theorem mem_doubles {a x : V} {k : ℕ} :
+    x∈doubles G a k ↔ x∈layer G a k ∧ (labels G a x).card=2 := by
+  classical
+  simp [doubles]
+
+theorem label_partition_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
+    (hm : G.edgeFinset.card=54) {a : V} (ha : a∈active G) {k : ℕ} (hk : 0<k) :
+    singles G a k ∪ doubles G a k=layer G a k ∧
+    Disjoint (singles G a k) (doubles G a k) := by
+  constructor
+  · ext x
+    simp only [mem_union,mem_singles,mem_doubles]
+    constructor
+    · tauto
+    · intro hx
+      have hpos := card_pos.mpr (label_nonempty G (by have hh := ((mem_layer G).mp hx).2; omega : 0<G.dist a x))
+      have hle := label_card_two_of_54 G hc hfar hm ha ((mem_layer G).mp hx).1
+      have h : (labels G a x).card=1 ∨ (labels G a x).card=2 := by omega
+      tauto
+  · rw [Finset.disjoint_left]
+    intro x hx hy
+    have h1 := ((mem_singles G).mp hx).2
+    have h2 := ((mem_doubles G).mp hy).2
+    omega
+
+theorem label_sum_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
+    (hm : G.edgeFinset.card=54) {a : V} (ha : a∈active G) {k : ℕ} (hk : 0<k) :
+    ∑ x∈layer G a k,(labels G a x).card =
+      (singles G a k).card+2*(doubles G a k).card := by
+  obtain ⟨he,hdis⟩ := label_partition_of_54 G hc hfar hm ha hk
+  rw [← he,sum_union hdis]
+  have h1 : ∀ x∈singles G a k,(labels G a x).card=1 := fun x hx=>((mem_singles G).mp hx).2
+  have h2 : ∀ x∈doubles G a k,(labels G a x).card=2 := fun x hx=>((mem_doubles G).mp hx).2
+  rw [sum_congr rfl h1,sum_congr rfl h2,sum_const,sum_const,nsmul_eq_mul,nsmul_eq_mul]
+  omega
+
+theorem third_layer_split_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
+    (hm : G.edgeFinset.card=54) {a : V} (ha : a∈active G) :
+    (layer G a 3).card+(doubles G a 3).card=12 := by
+  have h := third_parent_incidence_of_54 G hc hfar hm ha
+  have he : ∀ x∈layer G a 3,(labels G a x).card=(parents G a x 2).card :=
+    fun x hx => third_label_card_eq_parents_of_54 G hc hfar hm hx
+  rw [← sum_congr rfl he,label_sum_of_54 G hc hfar hm ha (by decide : 0<3)] at h
+  obtain ⟨hu,hd⟩ := label_partition_of_54 G hc hfar hm ha (by decide : 0<3)
+  have hh := congrArg card hu
+  rw [card_union_of_disjoint hd] at hh
+  omega
+
+
 end Erdos934Subcubic
