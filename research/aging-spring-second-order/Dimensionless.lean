@@ -234,7 +234,10 @@ theorem physical_root_coefficient_form (p u : ℝ) (hd : terminalVelocity univer
     exact ((responseU_differentiable u).hasDerivAt.const_mul (curvature p)).deriv
   rw [hder,dimensionless_response_one,dimensionless_response_two]
   simp only [Kroot2,Kroot3,Croot]
-  constructor <;> (field_simp [hd]; ring)
+  constructor
+  · ring
+  · field_simp [hd]
+    ring
 
 theorem actual_p_one_root_coefficients (u : ℝ) (hd : terminalVelocity universalQ u≠0) :
     -coefficientOne universalQ (firstPotential 1) u/terminalVelocity universalQ u=0 ∧
@@ -441,7 +444,8 @@ theorem root_integral_coefficients (p u : ℝ) (hz : terminalSolution universalQ
   obtain ⟨h1,h2⟩ := response_values_at_root p u hz hd
   have hr1 : -coefficientOne universalQ (firstPotential p) u/terminalVelocity universalQ u =
       rayTail (fun s => firstPotential p s*(coefficientZero universalQ s)^2) u /
-        (terminalVelocity universalQ u)^2 := by linarith
+        (terminalVelocity universalQ u)^2 := by
+    simpa only [neg_div,neg_neg] using congrArg Neg.neg h1
   refine ⟨hr1,?_⟩
   rw [hr1]
   simp only [neg_add,add_div,neg_div]
