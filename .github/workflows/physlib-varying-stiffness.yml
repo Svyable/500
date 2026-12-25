@@ -1,0 +1,51 @@
+name: Physlib varying stiffness port
+on:
+  push:
+    branches: ['research/physlib-varying-stiffness']
+  pull_request:
+    paths:
+      - 'research/physlib-varying-stiffness/**'
+      - '.github/workflows/physlib-varying-stiffness.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  physlib-source-replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact head and Physlib pin
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          git clone --no-checkout --filter=blob:none https://github.com/leanprover-community/physlib.git "$RUNNER_TEMP/physlib"
+          cd "$RUNNER_TEMP/physlib"
+          git checkout d577e9393539346decbdec8d38553ed9aa9fdd24
+          test "$(git rev-parse HEAD)" = d577e9393539346decbdec8d38553ed9aa9fdd24
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build, client, and independent replay
+        run: |
+          set -euxo pipefail
+          project="$GITHUB_WORKSPACE/research/physlib-varying-stiffness"
+          cd "$RUNNER_TEMP/physlib"
+          cat lean-toolchain
+          lake exe cache get
+          cp "$project/VaryingStiffness.lean" Physlib/ClassicalMechanics/HarmonicOscillator/VaryingStiffness.lean
+          cp "$project/Client.lean" Client.lean
+          ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' Physlib/ClassicalMechanics/HarmonicOscillator/VaryingStiffness.lean Client.lean
+          lake build Physlib.ClassicalMechanics.HarmonicOscillator.VaryingStiffness
+          lake env lean -DwarningAsError=true Physlib/ClassicalMechanics/HarmonicOscillator/VaryingStiffness.lean
+          lake env lean -DwarningAsError=true Client.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"depends on axioms: \[([^\]]*)\]", open('audit.log').read())
+          assert len(rows) == 3, rows
+          for xs in rows:
+            assert set(xs.split(', ')) <= {'propext','Classical.choice','Quot.sound'}, xs
+          PY
+          lake env leanchecker Physlib.ClassicalMechanics.HarmonicOscillator.VaryingStiffness
