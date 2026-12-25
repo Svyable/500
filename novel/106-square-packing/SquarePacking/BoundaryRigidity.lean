@@ -139,7 +139,7 @@ theorem shadow_measure_bound (P : Packing n) {h δ : ℝ} (hh : 0 ≤ h) (hδ : 
   all_goals try simp only [measure_empty, zero_le]
   · rw [Real.volume_Icc, ENNReal.ofReal_le_ofReal_iff (by positivity)]
     linarith
-  · rw [Real.volume_Icc, ENNReal.ofReal_le_ofReal_iff hcost]
+  · rw [Real.volume_Icc, zero_add, ENNReal.ofReal_le_ofReal_iff hcost]
     ring_nf
     exact le_rfl
 
@@ -182,8 +182,9 @@ theorem boundary_deficit (P : Packing n) {h δ γ dmin : ℝ}
     calc
       _ ≤ ∑ i, volume (P.shadow h δ i) := by
         dsimp [U]
-        rw [← tsum_fintype]
-        exact measure_iUnion_le _
+        calc
+          _ ≤ ∑' i : Fin n, volume (P.shadow h δ i) := measure_iUnion_le _
+          _ = _ := tsum_fintype _
       _ ≤ ∑ i : Fin n, ENNReal.ofReal ((if i ∈ P.near h δ then (P.sq i).d*(P.sq i).span else 0)+4*h/δ) :=
         sum_le_sum fun i _ => P.shadow_measure_bound hh hδ i
       _ = ENNReal.ofReal (∑ i : Fin n, ((if i ∈ P.near h δ then (P.sq i).d*(P.sq i).span else 0)+4*h/δ)) := by
@@ -193,14 +194,14 @@ theorem boundary_deficit (P : Packing n) {h δ γ dmin : ℝ}
         simp only [sum_add_distrib, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
         rw [← sum_filter]
         dsimp [B]
-        linarith
+        convert add_le_add_right hs ((n:ℝ)*(4*h/δ)) using 1 <;> ring
   have hUm : MeasurableSet U := MeasurableSet.iUnion (P.shadow_measurable h δ)
   have hCm : MeasurableSet C := measurableSet_Icc.diff hUm
   have hRm : MeasurableSet R := hCm.prod measurableSet_Icc
   have hVm : MeasurableSet V := MeasurableSet.iUnion fun i => (P.sq i).isOpen_inner.measurableSet
-  have hCt : volume C ≠ ∞ := ne_top_of_le_ne_top (by simp : volume (Set.Icc (0:ℝ) 1) ≠ ∞)
+  have hCt : volume C ≠ ⊤ := ne_top_of_le_ne_top (by simp : volume (Set.Icc (0:ℝ) 1) ≠ ⊤)
     (measure_mono Set.diff_subset)
-  have hUt : volume U ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hU_le
+  have hUt : volume U ≠ ⊤ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hU_le
   have hcover : Set.Icc (0:ℝ) 1 ⊆ C ∪ U := by
     intro x hx
     by_cases hu : x ∈ U
@@ -235,7 +236,7 @@ theorem boundary_deficit (P : Packing n) {h δ γ dmin : ℝ}
     rw [Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Icc, sub_zero]
   have hle := measure_mono (μ := volume) hsubset
   rw [measure_union hVR hRm, hV, hR, volume_unitSquare] at hle
-  have hle' := ENNReal.toReal_mono (by simp : (1:ℝ≥0∞) ≠ ∞) hle
+  have hle' := ENNReal.toReal_mono (by simp : (1:ENNReal) ≠ ⊤) hle
   rw [ENNReal.toReal_add ENNReal.ofReal_ne_top (ENNReal.mul_ne_top hCt ENNReal.ofReal_ne_top),
     ENNReal.toReal_ofReal (sum_nonneg fun i _ => sq_nonneg _),
     ENNReal.toReal_mul, ENNReal.toReal_ofReal hh, ENNReal.toReal_one] at hle'
