@@ -77,7 +77,7 @@ theorem tip_adj {k : ℕ} {a b : V} {l : List V} (hab : G.Adj a b)
     | nil => exact hab
     | cons c cs =>
       obtain ⟨_,hbc,hcs⟩ := (cons_mem_words G).mp hl
-      exact ih hbc hcs
+      exact ih (a:=b) (b:=c) (l:=cs) hbc hcs
 
 theorem append_mem_words {k : ℕ} {a b c : V} {l : List V}
     (hl : l ∈ words G k a b) (hc : G.Adj (tipPair a b l).2 c)
@@ -123,6 +123,7 @@ theorem words_card_eq (hcubic : ∀ a b, G.Adj a b → (G.neighborFinset b).card
     let F := fun c : V => (words G k b c).image (List.cons c)
     have hdis : (S : Set V).PairwiseDisjoint F := by
       intro i hi j hj hij
+      change Disjoint (F i) (F j)
       rw [Finset.disjoint_left]
       intro l hl hr
       obtain ⟨p,hp,hpl⟩ := mem_image.mp hl
@@ -139,7 +140,7 @@ theorem words_card_eq (hcubic : ∀ a b, G.Adj a b → (G.neighborFinset b).card
       intro c hc
       have hbc : G.Adj b c := by simpa using (mem_erase.mp hc).2
       dsimp [F]
-      rw [card_image_of_injective _ (List.cons.inj_right)]
+      rw [card_image_of_injective _ (fun _ _ h => (List.cons.inj h).2)]
       exact ih b c hbc
     rw [sum_congr rfl hF, sum_const, hs,nsmul_eq_mul]
     simp [binaryBound,add_comm]
