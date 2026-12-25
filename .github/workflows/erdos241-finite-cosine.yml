@@ -3,11 +3,13 @@ on:
   push:
     paths:
       - 'research/erdos241-counting-api/FiniteCosineDual.lean'
+      - 'research/erdos241-counting-api/check_finite_cosine.py'
       - 'research/erdos241-counting-api/WhiteTransfer.lean'
       - '.github/workflows/erdos241-finite-cosine.yml'
   pull_request:
     paths:
       - 'research/erdos241-counting-api/FiniteCosineDual.lean'
+      - 'research/erdos241-counting-api/check_finite_cosine.py'
       - '.github/workflows/erdos241-finite-cosine.yml'
 permissions:
   contents: read
@@ -33,7 +35,12 @@ jobs:
         run: |
           set -euo pipefail
           cd research/erdos241-counting-api
+          if grep -nE '\b(sorry|admit|native_decide|axiom)\b' FiniteCosineDual.lean; then exit 1; fi
+          python3 check_finite_cosine.py
+          python3 -O check_finite_cosine.py
           lake exe cache get
           lake build WhiteTransfer
           lake env lean -DwarningAsError=true --root=. -o .lake/build/lib/lean/FiniteCosineDual.olean FiniteCosineDual.lean | tee audit.txt
+          test "$(grep -c 'depends on axioms' audit.txt)" = 11
+          if grep -E 'depends on axioms' audit.txt | grep -vE '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]'; then exit 1; fi
           lake env leanchecker FiniteCosineDual
