@@ -61,61 +61,43 @@ noncomputable def outerEquiv9 (hc : CubicOnSupport G) (hg : GirthSix G)
     (hm : G.edgeFinset.card=48) : ↥(T.outerSet9 hc hg) ≃ Fin (14+T.DoubleSet.card) :=
   Fintype.equivFinOfCardEq (by rw [Fintype.card_coe,T.card_outer9 hc hg hm])
 
-/-- Generic disjoint-image partition. Opaque proof only sees
-the two injection functions, not the large graph-dependent embeddings. -/
-private noncomputable def partitionEquiv9 {A B W : Type*} (f : A→W) (g : B→W)
-    (hf : Function.Injective f) (hg : Function.Injective g)
-    (hdis : ∀ a b, f a≠g b)
-    (hcover : ∀ w, (∃ a,f a=w) ∨ (∃ b,g b=w)) : A⊕B ≃ W :=
-  Equiv.ofBijective (Sum.elim f g) ⟨by
-    intro u v h
-    rcases u with a|b <;> rcases v with c|d
-    · exact congrArg Sum.inl (hf h)
-    · exact (hdis a d h).elim
-    · exact (hdis c b h.symm).elim
-    · exact congrArg Sum.inr (hg h),by
-    intro w
-    rcases hcover w with ⟨a,ha⟩|⟨b,hb⟩
-    · exact ⟨.inl a,ha⟩
-    · exact ⟨.inr b,hb⟩⟩
+/-- The embedding is equivalent to its finite image. -/
+private noncomputable def coreImageEquiv9 (hc : CubicOnSupport G) (hg : GirthSix G) :
+    T.CoreCoord9 ≃ ↥(T.coreSet9 hc hg) :=
+  (Equiv.ofInjective (T.coreEmbed9 hc hg) (T.coreEmbed9 hc hg).injective).trans
+    (Set.equivOfEq (by
+      ext x
+      change (∃ a : T.CoreCoord9,T.coreEmbed9 hc hg a=x) ↔
+        x∈univ.image (T.coreEmbed9 hc hg)
+      simp))
 
-private noncomputable def coreInActive9 (hc : CubicOnSupport G) (hg : GirthSix G)
-    (c : T.CoreCoord9) : ↥(active G) :=
-  ⟨T.coreEmbed9 hc hg c,T.core9_active hc hg (mem_image.mpr ⟨c,mem_univ _,rfl⟩)⟩
+private theorem core_outer_disjoint9 (hc : CubicOnSupport G) (hg : GirthSix G) :
+    Disjoint (T.coreSet9 hc hg) (T.outerSet9 hc hg) := by
+  rw [Finset.disjoint_left]
+  intro x hx hy
+  exact (mem_sdiff.mp hy).2 hx
 
-private noncomputable def outerInActive9 (hc : CubicOnSupport G) (hg : GirthSix G)
-    (hm : G.edgeFinset.card=48) (j : Fin (14+T.DoubleSet.card)) : ↥(active G) :=
-  ⟨(T.outerEquiv9 hc hg hm).symm j,
-    (mem_sdiff.mp ((T.outerEquiv9 hc hg hm).symm j).property).1⟩
+private theorem core_outer_union9 (hc : CubicOnSupport G) (hg : GirthSix G) :
+    T.coreSet9 hc hg∪T.outerSet9 hc hg=active G := by
+  ext x
+  constructor
+  · intro hx
+    rcases mem_union.mp hx with hx|hx
+    · exact T.core9_active hc hg hx
+    · exact (mem_sdiff.mp hx).1
+  · intro hx
+    by_cases h : x∈T.coreSet9 hc hg
+    · exact mem_union.mpr (Or.inl h)
+    · exact mem_union.mpr (Or.inr (mem_sdiff.mpr ⟨hx,h⟩))
 
-/-- Coordinate renaming of every active vertex, with the actual
-C9 and spoke representatives first and arbitrary outer labels last. -/
+/-- Coordinate renaming is a disjoint-union equivalence, not a
+dependent ad hoc injectivity proof on graph-labelled subtypes. -/
 noncomputable def allCoords9 (hc : CubicOnSupport G) (hg : GirthSix G)
-    (hm : G.edgeFinset.card=48) : T.AllCoord9 ≃ ↥(active G) := by
-  classical
-  refine partitionEquiv9 (T.coreInActive9 hc hg) (T.outerInActive9 hc hg hm)
-    ?_ ?_ ?_ ?_
-  · intro a b h
-    apply (T.coreEmbed9 hc hg).injective
-    exact congrArg (fun z : ↥(active G)=>z.val) h
-  · intro a b h
-    apply (T.outerEquiv9 hc hg hm).symm.injective
-    apply Subtype.ext
-    exact congrArg (fun z : ↥(active G)=>z.val) h
-  · intro a b h
-    have hEq : T.coreEmbed9 hc hg a=((T.outerEquiv9 hc hg hm).symm b).val :=
-      congrArg (fun z : ↥(active G)=>z.val) h
-    exact ((mem_sdiff.mp ((T.outerEquiv9 hc hg hm).symm b).property).2
-      (hEq ▸ mem_image.mpr ⟨a,mem_univ _,rfl⟩))
-  · rintro ⟨v,hv⟩
-    by_cases h : v∈T.coreSet9 hc hg
-    · obtain ⟨c,_,rfl⟩ := mem_image.mp h
-      exact Or.inl ⟨c,Subtype.ext rfl⟩
-    · let z : ↥(T.outerSet9 hc hg) := ⟨v,mem_sdiff.mpr ⟨hv,h⟩⟩
-      refine Or.inr ⟨T.outerEquiv9 hc hg hm z,Subtype.ext ?_⟩
-      change ((T.outerEquiv9 hc hg hm).symm (T.outerEquiv9 hc hg hm z)).val=v
-      rw [Equiv.symm_apply_apply]
-      rfl
+    (hm : G.edgeFinset.card=48) : T.AllCoord9 ≃ ↥(active G) :=
+  (Equiv.sumCongr (T.coreImageEquiv9 hc hg) (T.outerEquiv9 hc hg hm).symm).trans
+    ((Equiv.Finset.union (T.coreSet9 hc hg) (T.outerSet9 hc hg)
+      (T.core_outer_disjoint9 hc hg)).trans
+      (Finset.equivOfEq (T.core_outer_union9 hc hg)))
 
 theorem allCoords9_core (hc : CubicOnSupport G) (hg : GirthSix G)
     (hm : G.edgeFinset.card=48) (c : T.CoreCoord9) :

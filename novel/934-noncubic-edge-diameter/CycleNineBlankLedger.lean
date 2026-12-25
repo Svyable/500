@@ -48,12 +48,12 @@ theorem blank9_edge_charge (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4) :
     change d z*5≤_ at hsum
     simpa [Nat.mul_comm] using hsum
   have hcharge := sum_le_sum hloc
-  have hsplit : ∀ z : V,(∑ y∈G.neighborFinset z∩T.Z9s,D z+D y)=
+  have hsplit : ∀ z : V,(∑ y∈G.neighborFinset z∩T.Z9s,(D z+D y))=
       d z*D z+∑ y∈G.neighborFinset z∩T.Z9s,D y := by
     intro z
     rw [sum_add_distrib,sum_const,nsmul_eq_mul]
   simp_rw [hsplit] at hcharge
-  rw [←mul_sum,sum_add_distrib,weighted_incidence9 T.Z9s T.Z9s D] at hcharge
+  rw [←mul_sum,sum_add_distrib,weighted_incidence9 (G:=G) T.Z9s T.Z9s D] at hcharge
   have hcap : ∀ z∈T.Z9s,d z*D z≤2*D z := by
     intro z hz
     by_cases h : D z=0
@@ -144,14 +144,16 @@ theorem spoke9_budget (hc : CubicOnSupport G) {x : V} (hx : x∈T.X9s) :
 theorem outside9_slot_budget (hc : CubicOnSupport G) (hg : GirthSix G) :
     (∑ x∈T.X9s,degIn G T.O9s x)+9≤3*T.X9s.card := by
   have h := sum_le_sum (fun x hx=>T.spoke9_budget hc hx)
-  rw [sum_add_distrib,T.cycle9_spoke_incidence hc hg,sum_const,nsmul_eq_mul] at h
+  have h' : (∑ x∈T.X9s,(degIn G T.C9s x+degIn G T.O9s x))≤3*T.X9s.card := by
+    simpa [Nat.mul_comm] using h
+  rw [sum_add_distrib,T.cycle9_spoke_incidence hc hg] at h'
   omega
 
 theorem outside9_weight_budget (hc : CubicOnSupport G) (hg : GirthSix G) :
     ∑ i : Fin 9,degIn G T.O9s (T.X i)≤2*T.X9s.card := by
   classical
   let f := fun x : V=>degIn G T.O9s x
-  have he := weighted_incidence9 T.C9s T.X9s f
+  have he := weighted_incidence9 (G:=G) T.C9s T.X9s f
   have hleft : ∑ c∈T.C9s,∑ y∈G.neighborFinset c∩T.X9s,f y=
       ∑ i : Fin 9,f (T.X i) := by
     change (∑ c∈univ.image T.C,∑ y∈G.neighborFinset c∩T.X9s,f y)=_
@@ -174,15 +176,17 @@ theorem outside9_weight_budget (hc : CubicOnSupport G) (hg : GirthSix G) :
     · rw [h2]; omega
     · rw [h3]; omega
   have hb := sum_le_sum hh
-  rw [sum_const,nsmul_eq_mul] at hb
+  have hb' : (∑ x∈T.X9s,degIn G T.C9s x*f x)≤2*T.X9s.card := by
+    simpa [Nat.mul_comm] using hb
   change (∑ i : Fin 9,f (T.X i))≤_
-  omega
+  rw [he]
+  exact hb'
 
 theorem L9_card_budget (hc : CubicOnSupport G) (hg : GirthSix G) :
     T.L9s.card+9≤3*T.X9s.card := by
   have h1 : ∀ y∈T.L9s,1≤degIn G T.X9s y := fun y hy=>(mem_filter.mp hy).2
   have hh := sum_le_sum h1
-  rw [sum_const,nsmul_eq_mul,mul_one] at hh
+  have hh' : T.L9s.card≤∑ y∈T.L9s,degIn G T.X9s y := by simpa using hh
   have hle : (∑ y∈T.L9s,degIn G T.X9s y)≤∑ y∈T.O9s,degIn G T.X9s y :=
     sum_le_sum_of_subset_of_nonneg (filter_subset _ _) (fun _ _ _=>Nat.zero_le _)
   rw [degIn_symm G T.O9s T.X9s] at hle
@@ -202,13 +206,19 @@ theorem blank9_degree_budget (hc : CubicOnSupport G) :
       apply inter_eq_left.mpr
       intro y hy
       exact T.blank9_neighbor_outside hz ((G.mem_neighborFinset _ _).mp hy)
-    have hdis : Disjoint T.Z9s T.L9s := disjoint_sdiff_left
+    have hdis : Disjoint T.Z9s T.L9s := by
+      rw [Finset.disjoint_left]
+      intro x hx hx'
+      exact (mem_sdiff.mp hx).2 hx'
     have hu : T.Z9s∪T.L9s=T.O9s := sdiff_union_of_subset (filter_subset _ _)
     rw [←degIn_partition G _ _ _ hdis,hu]
     unfold degIn
     rw [he,hd]
-  have hs := sum_congr (s₁:=T.Z9s) rfl hsplit
-  rw [sum_add_distrib,sum_const,nsmul_eq_mul,degIn_symm G T.Z9s T.L9s] at hs
+  have hs : (∑ z∈T.Z9s,(degIn G T.Z9s z+degIn G T.L9s z))=3*T.Z9s.card := by
+    calc
+      _ = ∑ z∈T.Z9s,(3:ℕ) := sum_congr rfl hsplit
+      _ = _ := by simp [Nat.mul_comm]
+  rw [sum_add_distrib,degIn_symm G T.Z9s T.L9s] at hs
   have hl : ∀ y∈T.L9s,degIn G T.Z9s y≤2 := by
     intro y hy
     obtain ⟨x,hx⟩ := card_pos.mp (mem_filter.mp hy).2
@@ -216,7 +226,8 @@ theorem blank9_degree_budget (hc : CubicOnSupport G) :
     have hn : x∉T.Z9s := fun hz=>(mem_sdiff.mp (mem_sdiff.mp hz).1).2 (mem_union.mpr (Or.inr hx0))
     exact T.blank9_deg_cap hc ((G.mem_neighborFinset _ _).mp he) hn
   have hle := sum_le_sum hl
-  rw [sum_const,nsmul_eq_mul] at hle
+  have hle' : (∑ y∈T.L9s,degIn G T.Z9s y)≤2*T.L9s.card := by
+    simpa [Nat.mul_comm] using hle
   omega
 
 /-- Actual graph theorem: any cubic 48-edge, girth-six, no-far
