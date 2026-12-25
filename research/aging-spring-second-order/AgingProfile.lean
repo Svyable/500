@@ -99,7 +99,7 @@ theorem physicalQ_tail_bound {p h u : ℝ} (hp : 0 < p) (hh0 : 0 ≤ h)
           2*u = (2*u)*1 := by ring
           _ ≤ _ := mul_le_mul_of_nonneg_left hξpow (by positivity)
       simp [physicalQ,hz]
-      exact Real.exp_le_exp.mpr (by linarith)
+      linarith
   · have hple : p ≤ 1 := le_of_not_ge hp1
     have hpow : tailPower p = p := min_eq_right hple
     have hc : tailCoef p = 2*(1+2/p)^(p-1) := by simp [tailCoef,hp1]
@@ -117,7 +117,7 @@ theorem physicalQ_tail_bound {p h u : ℝ} (hp : 0 < p) (hh0 : 0 ≤ h)
             (mul_le_mul_of_nonneg_left hx (by norm_num)) (Real.rpow_nonneg hu0.le _)
           _ ≤ 2*u := by simpa only [mul_one] using mul_le_mul_of_nonneg_left hy (by norm_num : (0:ℝ)≤2)
       simp [physicalQ,hz]
-      exact Real.exp_le_exp.mpr (by linarith)
+      linarith
     · obtain ⟨ξ,hξ,he⟩ := physicalExponent_mvt hp (lt_of_le_of_ne hh0 (Ne.symm hz)) hu0
       have ht : 2*h*u/p ≤ 2*u/p := div_le_div_of_nonneg_right
         (mul_le_mul_of_nonneg_right (show 2*h ≤ 2 by linarith) hu0.le) hp.le
@@ -140,7 +140,7 @@ theorem physicalQ_tail_bound {p h u : ℝ} (hp : 0 < p) (hh0 : 0 ≤ h)
         rw [← hmul,he]
         exact mul_le_mul_of_nonneg_left hξpow (by positivity)
       simp [physicalQ,hz]
-      exact Real.exp_le_exp.mpr (by linarith)
+      linarith
 
 /-- The actual normalized profile has the weighted half-line moment
 needed by the certified Volterra construction, for every fixed positive
