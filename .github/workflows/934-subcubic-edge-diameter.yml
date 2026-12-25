@@ -31,7 +31,8 @@ jobs:
           lake update
           lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Combinatorics.SimpleGraph.DegreeSum Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases
           ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' *.lean
-          lake build
+          lake build EdgeDiameter Tokens CubicPrune
+          lake build Witness
           lake env lean -DwarningAsError=true EdgeDiameter.lean
           lake env lean -DwarningAsError=true Witness.lean
           lake env lean -DwarningAsError=true Tokens.lean
