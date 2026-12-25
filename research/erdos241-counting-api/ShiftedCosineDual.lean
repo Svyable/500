@@ -40,8 +40,8 @@ def sinLo : ℝ := pLo/20-(pHi/20)^3/6
 def K : ℝ := 33/25
 
 theorem pHi_pos : 0 < pHi := by norm_num [pHi]
-theorem pi_hi : Real.pi ≤ pHi := Real.pi_lt_d6.le
-theorem pi_lo : pLo ≤ Real.pi := Real.pi_gt_d6.le
+theorem pi_hi : Real.pi ≤ pHi := by unfold pHi; linarith [Real.pi_lt_d6]
+theorem pi_lo : pLo ≤ Real.pi := by unfold pLo; linarith [Real.pi_gt_d6]
 theorem cosLo_mem : 0 ≤ cosLo ∧ cosLo ≤ 1 := by norm_num [cosLo,pHi]
 theorem sinLo_mem : 0 ≤ sinLo ∧ sinLo ≤ 1 := by norm_num [sinLo,pHi,pLo]
 
@@ -122,7 +122,7 @@ theorem neg_grid (L : ℕ) (u b : ℝ) (hL : 1000000 ≤ L)
     ⟨by linarith [Real.pi_pos], by linarith [Real.pi_gt_three]⟩
   have hsum := grid_sum L (Real.pi*u/(2*L))
   have hhalf : Real.pi*u/(2*L)/2=x := by dsimp [x]; ring
-  have hscale : Real.pi*u/(2*L)*L=Real.pi*u/2 := by field_simp; ring
+  have hscale : Real.pi*u/(2*L)*L=Real.pi*u/2 := by field_simp
   rw [hhalf,hscale] at hsum
   have heq : (∑ i ∈ range (2*L), C L (Real.pi*u/(2*L)) i) =
       Real.sin (Real.pi*u/2)*(Real.cos x/Real.sin x) := by
@@ -130,13 +130,13 @@ theorem neg_grid (L : ℕ) (u b : ℝ) (hL : 1000000 ≤ L)
     linarith
   have hcot := cot_lower x hx hx1
   have h1 : (L:ℝ)*(4/(pHi*u)) ≤ 1/x := by
-    rw [show 1/x = (L:ℝ)*(4/(Real.pi*u)) by dsimp [x]; field_simp; ring]
+    rw [show 1/x = (L:ℝ)*(4/(Real.pi*u)) by dsimp [x]; field_simp]
     apply mul_le_mul_of_nonneg_left _ hl.le
     exact div_le_div_of_nonneg_left (by norm_num) (by positivity)
       (mul_le_mul_of_nonneg_right pi_hi hu.le)
   have h2 : x/2 ≤ (L:ℝ)*(pHi*u/(8*(L:ℝ)^2)) := by
     rw [show x/2=Real.pi*u/(8*L) by dsimp [x]; ring,
-      show (L:ℝ)*(pHi*u/(8*(L:ℝ)^2))=pHi*u/(8*L) by field_simp; ring]
+      show (L:ℝ)*(pHi*u/(8*(L:ℝ)^2))=pHi*u/(8*L) by field_simp]
     exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right pi_hi hu.le) (by positivity)
   have hB : (L:ℝ)*cotB L u ≤ Real.cos x/Real.sin x := by
     unfold cotB
@@ -154,7 +154,7 @@ theorem shifted_mean (L j : ℕ) (hL : 1000000 ≤ L) (hj : j<300) :
   have hs := shift_sin L j hl
   have hs' : Real.sin (Real.pi*r j/2) ≤ -cosLo := by
     rw [← show shiftFreq L j*L = Real.pi*r j/2 by
-      unfold shiftFreq; field_simp; ring, hs]
+      unfold shiftFreq; field_simp, hs]
     linarith [coslo_le]
   simpa [dot, one, shiftFreq] using
     neg_grid L (r j) cosLo hL (r_pos j) (by linarith [r_lt j hj]) cosLo_mem.1 hs'
@@ -176,7 +176,7 @@ theorem shifted_gram (L j k : ℕ) (hL : 1000000 ≤ L)
       -(L:ℝ)*sinLo*cotB L (r j+r k) := by
     have hs : Real.sin (Real.pi*(r j+r k)/2) ≤ -sinLo := by
       rw [← show (shiftFreq L j+shiftFreq L k)*L=Real.pi*(r j+r k)/2 by
-        unfold shiftFreq; field_simp; ring, shift_pair_sin L j k hl]
+        unfold shiftFreq; field_simp, shift_pair_sin L j k hl]
       linarith [sinlo_le]
     have h := neg_grid L (r j+r k) sinLo hL (by positivity [r_pos j,r_pos k])
       (by linarith [r_lt j hj,r_lt k hk]) sinLo_mem.1 hs
@@ -273,6 +273,8 @@ theorem S2_lower : (58170045758/10^12:ℝ) ≤ S2 := by
 
 /-- Terms of the orthogonality correction grouped into the two exact
     reciprocal ledgers, with the finite-height error retained explicitly. -/
+set_option maxHeartbeats 5000000 in
+set_option maxRecDepth 6000 in
 theorem shifted_norm_upper (L : ℕ) (hL : 1000000 ≤ L) :
     dot L (testModes L 300 shiftW (shiftFreq L)) (testModes L 300 shiftW (shiftFreq L)) ≤
       (L:ℝ)/(5743/10000) := by
@@ -295,7 +297,7 @@ theorem shifted_norm_upper (L : ℕ) (hL : 1000000 ≤ L) :
     have hterm (j:ℕ) : shiftW j*(-(L:ℝ)*cosLo*cotB L (r j)) =
         -(L:ℝ)*(4*cosLo*K/pHi)*(1/(r j)^2)+(L:ℝ)*(cosLo*K*pHi/(8*(L:ℝ)^2)) := by
       unfold shiftW cotB
-      field_simp
+      field_simp [ne_of_gt (r_pos j), ne_of_gt pHi_pos, ne_of_gt hl]
       ring
     simp_rw [hterm,sum_add_distrib,← mul_sum,sum_const,card_range,nsmul_eq_mul,Nat.cast_ofNat]
     ring
@@ -317,13 +319,14 @@ theorem shifted_norm_upper (L : ℕ) (hL : 1000000 ≤ L) :
       linarith
     calc _ ≤ ∑ j ∈ range 300, ∑ k ∈ range 300, (2:ℝ)/3 :=
       sum_le_sum fun j _ => sum_le_sum fun k _ => hper j k
-    _ = _ := by norm_num
+    _ = _ := by simp only [sum_const,card_range,nsmul_eq_mul,Nat.cast_ofNat]; norm_num
   have hnegterm (j k:ℕ) :
       - (shiftW j*shiftW k*((L:ℝ)*(sinLo/2*cotB L (r j+r k)))) =
       -(L:ℝ)*(2*sinLo*K^2/pHi)*(1/(r j*r k*(r j+r k))) +
         (L:ℝ)*(sinLo*K^2*pHi/(16*(L:ℝ)^2))*(1/r j+1/r k) := by
     unfold shiftW cotB
-    field_simp
+    field_simp [ne_of_gt (r_pos j), ne_of_gt (r_pos k), ne_of_gt pHi_pos,
+      ne_of_gt hl, ne_of_gt (add_pos (r_pos j) (r_pos k))]
     ring
   have hgram : (∑ j ∈ range 300, ∑ k ∈ range 300,
         shiftW j*shiftW k*((L:ℝ)*((if j=k then 1 else 0)-sinLo/2*cotB L (r j+r k)))) =
