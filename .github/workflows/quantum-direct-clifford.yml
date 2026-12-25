@@ -1,0 +1,55 @@
+name: quantum-direct-clifford
+on:
+  push:
+    branches: [research/quantum-direct-clifford]
+    paths:
+      - research/quantum-clifford/**
+      - .github/workflows/quantum-direct-clifford.yml
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch pinned licensed donor
+        run: |
+          set -euo pipefail
+          git clone https://github.com/Kuprel/oqm-c24.git "$RUNNER_TEMP/c24"
+          git -C "$RUNNER_TEMP/c24" checkout --detach d1830acbfd0310c01cd5891875596ade60c889b3
+          test "$(git -C "$RUNNER_TEMP/c24" rev-parse HEAD)" = d1830acbfd0310c01cd5891875596ade60c889b3
+          grep -q 'Apache License' "$RUNNER_TEMP/c24/LICENSE"
+          cp research/quantum-clifford/Direct.lean "$RUNNER_TEMP/c24/lean/Direct.lean"
+          if grep -En '\b(sorry|sorryAx|admit|native_decide|axiom)\b' research/quantum-clifford/Direct.lean; then exit 1; fi
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          curl --retry 5 --retry-all-errors --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Cached Mathlib and source donor
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/c24/lean"
+          lean --version
+          lake exe cache get
+          lake build C24.MoreAssembly
+      - name: Actual direct encoder warning-fatal build and kernel replay
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/c24/lean"
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/Direct.olean Direct.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          s=Path("audit.log").read_text()
+          allowed={"propext","Classical.choice","Quot.sound"}
+          names=["state_density","test_povm","test_bias","moment_ball","average_bias","converse","attainable","exact_region","half_qubit_encoder","guaranteed_half_qubits","two_bit_anisotropic"]
+          for n in names:
+              m=re.search(r"'Svyable\.Quantum\.Direct\."+n+r"' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
+              assert m,n
+              assert not set(filter(None, re.split(r"[,\s]+",m.group(1) or "")))-allowed,n
+          PY
+          for m in C24.Defs C24.Clifford C24.Blocks C24.MoreSigns C24.MoreSuff C24.MoreOrdinary C24.MoreClifford C24.MoreCode C24.MoreConverse C24.MoreAssembly Direct; do
+            lake env leanchecker "$m"
+          done
