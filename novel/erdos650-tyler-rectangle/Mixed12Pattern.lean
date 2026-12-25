@@ -59,6 +59,7 @@ theorem fastBad_sound {P : Pattern} {g : G} (h : Sat (basic P) g) : fastBad P=tr
   have hB := basis_sound h.1
   obtain ⟨t,ht,hte⟩ := reduce_eval (v:=v) hB
   have hz' : reduce (basis (baseEq P)) v=vz := of_decide_eq_true hz
+  change ev (reduce (basis (baseEq P)) v) g=t*ev v g at hte
   rw [hz',ev_zero] at hte
   exact h.2.2 v hv ((mul_eq_zero.mp hte.symm).resolve_left ht.ne')
 
