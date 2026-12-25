@@ -31,16 +31,19 @@ jobs:
           lake exe cache get
           lake build
           lake env lean -DwarningAsError=true SwitchingConsensus.lean | tee audit.log
-          ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' SwitchingConsensus.lean
+          lake env lean -DwarningAsError=true AlternatingPath.lean | tee client.log
+          ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' SwitchingConsensus.lean AlternatingPath.lean
           python3 - <<'PY'
           import re
-          rows = re.findall(r"'(Svyable\.SwitchingConsensus\.[^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", open('audit.log').read())
-          assert len(rows) == 13, rows
+          rows = re.findall(r"'(Svyable\.SwitchingConsensus\.[^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", open('audit.log').read() + open('client.log').read())
+          assert len(rows) == 27, rows
           for name, ax in rows:
               assert set(filter(None, map(str.strip, ax.split(',')))) <= {'propext','Classical.choice','Quot.sound'}, (name,ax)
-          print("13 named standard-only audits")
+          print("27 named standard-only audits")
           PY
       - name: Independent Lean kernel replay
         working-directory: research/switching-spectral-consensus
         run: |
+          set -euo pipefail
           lake env leanchecker --verbose SwitchingConsensus
+          lake env leanchecker --verbose AlternatingPath

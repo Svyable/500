@@ -1,4 +1,10 @@
-import Mathlib
+module
+
+public import Mathlib
+
+@[expose] public section
+
+set_option maxHeartbeats 1000000
 
 open scoped BigOperators
 open Finset
@@ -156,7 +162,7 @@ theorem frozen_energy_le (b : E → V → ℝ) (w : E → ℝ)
   have h0 : 0 ≤ (s * grad b y e - grad b (fun i => x i - y i) e)^2 := sq_nonneg _
   have h1 : (grad b y e + grad b (fun i => x i-y i) e)^2 ≤
       (1+s)*grad b y e^2 + (1+s⁻¹)*grad b (fun i => x i-y i) e^2 := by
-    apply (mul_le_mul_left hs).mp
+    apply (mul_le_mul_iff_right₀ hs).mp
     have hi : s * s⁻¹ = 1 := mul_inv_cancel₀ hs.ne'
     calc
       s * (grad b y e + grad b (fun i => x i-y i) e)^2 ≤
@@ -219,7 +225,7 @@ theorem frozen_block_bound (b : ℕ → E → V → ℝ) (w : ℕ → E → ℝ)
       _ ≤ (1+s)*A t + (1+s⁻¹)*energy (b t) (w t) (fun i => x0 i - trace b w η x0 t i) :=
         frozen_energy_le _ _ (fun e => hw t e ht) _ _ s hs
       _ ≤ (1+s)*A t + (1+s⁻¹)*(M*((t:ℝ)*η^2*M*S)) :=
-        add_le_add_left (mul_le_mul_of_nonneg_left hq hi) _
+        add_le_add (le_refl _) (mul_le_mul_of_nonneg_left hq hi)
       _ = _ := by ring
   calc
     _ ≤ ∑ t ∈ range m, ((1+s)*A t + ((1+s⁻¹)*η^2*M^2*S)*(t:ℝ)) :=
@@ -248,14 +254,14 @@ theorem block_loss (b : ℕ → E → V → ℝ) (w : ℕ → E → ℝ)
 only the aggregate Rayleigh inequality at mean zero and spectral upper caps.
 The output is cross-multiplied so no hidden denominator positivity is needed. -/
 theorem switching_block_contraction (b : ℕ → E → V → ℝ) (w : ℕ → E → ℝ)
-    (η M s λ : ℝ) (x0 : V → ℝ) (m : ℕ)
+    (η M s gap : ℝ) (x0 : V → ℝ) (m : ℕ)
     (hM : 0 ≤ M) (hη : 0 ≤ η) (hstep : η*M ≤ 1) (hs : 0 < s)
     (hw : ∀ t e, t < m → 0 ≤ w t e)
     (hn : ∀ t < m, ∀ x, energy (b t) (w t) x ≤ M * sqNorm x)
     (hl : ∀ t < m, ∀ x, sqNorm (lap (b t) (w t) x) ≤ M * energy (b t) (w t) x)
     (hzero : ∑ i, x0 i = 0)
-    (hgap : ∀ x : V → ℝ, (∑ i, x i) = 0 → λ*sqNorm x ≤ ∑ t ∈ range m, energy (b t) (w t) x) :
-    η*(2-η*M)*λ*sqNorm x0 ≤
+    (hgap : ∀ x : V → ℝ, (∑ i, x i) = 0 → gap*sqNorm x ≤ ∑ t ∈ range m, energy (b t) (w t) x) :
+    η*(2-η*M)*gap*sqNorm x0 ≤
       ((1+s)+(1+s⁻¹)*η^2*M^2*triangular m) *
       (sqNorm x0-sqNorm (trace b w η x0 m)) := by
   have h := (hgap x0 hzero).trans (frozen_block_bound b w η M s x0 m hM hs hw hn hl)
@@ -264,7 +270,7 @@ theorem switching_block_contraction (b : ℕ → E → V → ℝ) (w : ℕ → E
     unfold triangular
     positivity
   calc
-    _ = (η*(2-η*M))*(λ*sqNorm x0) := by ring
+    _ = (η*(2-η*M))*(gap*sqNorm x0) := by ring
     _ ≤ (η*(2-η*M))*(((1+s)+(1+s⁻¹)*η^2*M^2*triangular m) *
           (∑ t ∈ range m, energy (b t) (w t) (trace b w η x0 t)) :=
       mul_le_mul_of_nonneg_left h ha
@@ -279,6 +285,7 @@ def edgeInc [DecidableEq V] (a b : V) (i : V) : ℝ :=
 theorem edgeInc_sum [DecidableEq V] (a b : V) : ∑ i, edgeInc a b i = 0 := by
   simp [edgeInc, Finset.sum_sub_distrib]
 
+omit [Fintype E] in
 theorem grad_edgeInc [DecidableEq V] (a b : E → V) (x : V → ℝ) (e : E) :
     grad (fun f => edgeInc (a f) (b f)) x e = x (a e) - x (b e) := by
   simp [grad, edgeInc, sub_mul, Finset.sum_sub_distrib]
@@ -286,6 +293,107 @@ theorem grad_edgeInc [DecidableEq V] (a b : E → V) (x : V → ℝ) (e : E) :
 theorem graph_energy [DecidableEq V] (a b : E → V) (w : E → ℝ) (x : V → ℝ) :
     energy (fun f => edgeInc (a f) (b f)) w x = ∑ e, w e * (x (a e) - x (b e))^2 := by
   simp [energy, grad_edgeInc]
+
+/-- An explicit static cap requiring only the weighted incidence row norms.
+This discharges both caps of the dynamical theorem without a spectral library. -/
+def weightCap (b : E → V → ℝ) (w : E → ℝ) : ℝ :=
+  ∑ e, w e * sqNorm (b e)
+
+theorem energy_le_weightCap (b : E → V → ℝ) (w : E → ℝ)
+    (hw : ∀ e, 0 ≤ w e) (x : V → ℝ) :
+    energy b w x ≤ weightCap b w * sqNorm x := by
+  unfold energy weightCap
+  rw [Finset.sum_mul]
+  apply Finset.sum_le_sum
+  intro e _
+  have h : grad b x e ^ 2 ≤ sqNorm (b e) * sqNorm x :=
+    Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (b e) x
+  calc
+    _ ≤ w e * (sqNorm (b e) * sqNorm x) := mul_le_mul_of_nonneg_left h (hw e)
+    _ = _ := by ring
+
+theorem lap_le_weightCap (b : E → V → ℝ) (w : E → ℝ)
+    (hw : ∀ e, 0 ≤ w e) (x : V → ℝ) :
+    sqNorm (lap b w x) ≤ weightCap b w * energy b w x := by
+  have hr : ∀ e, (Real.sqrt (w e))^2 = w e := fun e => Real.sq_sqrt (hw e)
+  unfold sqNorm weightCap
+  rw [Finset.sum_mul]
+  calc
+    _ ≤ ∑ i : V, (∑ e, w e * (b e i)^2) * energy b w x := by
+      apply Finset.sum_le_sum
+      intro i _
+      have hc := Finset.sum_mul_sq_le_sq_mul_sq (R := ℝ) Finset.univ
+        (fun e => Real.sqrt (w e) * b e i) (fun e => Real.sqrt (w e) * grad b x e)
+      have hleft : (∑ e, (Real.sqrt (w e) * b e i) *
+            (Real.sqrt (w e) * grad b x e)) = lap b w x i := by
+        unfold lap
+        apply Finset.sum_congr rfl
+        intro e _
+        calc
+          _ = (Real.sqrt (w e))^2 * (b e i * grad b x e) := by ring
+          _ = _ := by rw [hr]; ring
+      rw [hleft] at hc
+      simpa only [mul_pow, hr, energy] using hc
+    _ = _ := by
+      simp only [← Finset.sum_mul]
+      congr 1
+      rw [Finset.sum_comm]
+      simp only [← Finset.mul_sum, sqNorm]
+
+/-- Ordinary graph edges have row norm at most two; loops contribute zero. -/
+theorem edgeInc_norm_le [DecidableEq V] (a b : V) : sqNorm (edgeInc a b) ≤ 2 := by
+  by_cases h : a = b
+  · subst b
+    simp [sqNorm,edgeInc]
+  · unfold sqNorm
+    have hs : ∀ i : V, edgeInc a b i ^ 2 =
+        (if i=a then (1:ℝ) else 0) + (if i=b then 1 else 0) := by
+      intro i
+      by_cases ha : i=a <;> by_cases hb : i=b <;> simp_all [edgeInc]
+    simp [hs,Finset.sum_add_distrib]
+
+theorem graph_weightCap_le [DecidableEq V] (a b : E → V) (w : E → ℝ)
+    (hw : ∀ e, 0 ≤ w e) :
+    weightCap (fun e => edgeInc (a e) (b e)) w ≤ 2 * ∑ e, w e := by
+  unfold weightCap
+  rw [Finset.mul_sum]
+  apply Finset.sum_le_sum
+  intro e _
+  calc
+    _ ≤ w e * 2 := mul_le_mul_of_nonneg_left (edgeInc_norm_le (a e) (b e)) (hw e)
+    _ = _ := by ring
+
+/-- Graph-only client: the upper cap is discharged by total edge weight. -/
+theorem graph_switching_contraction [DecidableEq V] (a b : ℕ → E → V)
+    (w : ℕ → E → ℝ) (η M s gap : ℝ) (x0 : V → ℝ) (m : ℕ)
+    (hM : 0 ≤ M) (hη : 0 ≤ η) (hstep : η*M ≤ 1) (hs : 0 < s)
+    (hw : ∀ t e, t<m → 0 ≤ w t e)
+    (hweight : ∀ t<m, 2 * ∑ e, w t e ≤ M)
+    (hzero : ∑ i, x0 i = 0)
+    (hgap : ∀ x : V → ℝ, (∑ i, x i) = 0 →
+      gap*sqNorm x ≤ ∑ t ∈ range m, ∑ e, w t e * (x (a t e)-x (b t e))^2) :
+    η*(2-η*M)*gap*sqNorm x0 ≤
+      ((1+s)+(1+s⁻¹)*η^2*M^2*triangular m) *
+      (sqNorm x0-sqNorm (trace (fun t e => edgeInc (a t e) (b t e)) w η x0 m)) := by
+  let B := fun t e => edgeInc (a t e) (b t e)
+  have hC : ∀ t<m, weightCap (B t) (w t) ≤ M := fun t ht =>
+    (graph_weightCap_le (a t) (b t) (w t) (fun e => hw t e ht)).trans (hweight t ht)
+  apply switching_block_contraction B w η M s gap x0 m hM hη hstep hs hw
+  · intro t ht x
+    exact (energy_le_weightCap (B t) (w t) (fun e => hw t e ht) x).trans
+      (mul_le_mul_of_nonneg_right (hC t ht) (sqNorm_nonneg x))
+  · intro t ht x
+    exact (lap_le_weightCap (B t) (w t) (fun e => hw t e ht) x).trans
+      (mul_le_mul_of_nonneg_right (hC t ht) (energy_nonneg _ _ (fun e => hw t e ht) x))
+  · exact hzero
+  · intro x hx
+    simpa only [B, graph_energy] using hgap x hx
+
+#print axioms energy_le_weightCap
+#print axioms lap_le_weightCap
+#print axioms edgeInc_norm_le
+#print axioms graph_weightCap_le
+#print axioms graph_switching_contraction
 
 #print axioms dot_lap
 #print axioms step_sum
