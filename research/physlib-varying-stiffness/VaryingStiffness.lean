@@ -38,7 +38,8 @@ noncomputable def varyingEnergy (m : ℝ) (k : Time → ℝ)
 lemma varyingEnergy_const (S : HarmonicOscillator)
     (x : Time → EuclideanSpace ℝ (Fin 1)) (t : Time) :
     varyingEnergy S.m (fun _ => S.k) x t = S.energy x t := by
-  simp [varyingEnergy, energy, kineticEnergy, potentialEnergy, smul_eq_mul]
+  rw [S.energy_eq_norm_sq]
+  simp only [varyingEnergy, real_inner_self_eq_norm_sq]
   ring
 
 /-- The exact power delivered by changing stiffness, without a damping force. -/
@@ -63,9 +64,13 @@ lemma varyingEnergy_hasDerivAt (m : ℝ) (k : Time → ℝ)
   simp only [inner_add_right, inner_smul_right] at hz
   convert h using 1
   · rfl
-  · rw [← real_inner_self_eq_norm_sq, real_inner_comm (∂ₜ (∂ₜ x) t),
-      real_inner_comm (x t) (∂ₜ x t)]
-    linarith
+  · change (1 / 2 : ℝ) * ∂ₜ k t * ‖x t‖ ^ 2 =
+        (m / 2) * (⟪∂ₜ (∂ₜ x) t, ∂ₜ x t⟫_ℝ + ⟪∂ₜ x t, ∂ₜ (∂ₜ x) t⟫_ℝ) +
+          (1 / 2 : ℝ) * (∂ₜ k t * ⟪x t, x t⟫_ℝ +
+            k t * (⟪∂ₜ x t, x t⟫_ℝ + ⟪x t, ∂ₜ x t⟫_ℝ))
+    rw [← real_inner_self_eq_norm_sq, real_inner_comm (∂ₜ x t) (∂ₜ (∂ₜ x) t),
+      real_inner_comm (∂ₜ x t) (x t)]
+    linear_combination -hz
 
 /-- Monotonically softening a spring cannot increase mechanical energy. -/
 lemma varyingEnergy_antitone (m : ℝ) (k : Time → ℝ)
