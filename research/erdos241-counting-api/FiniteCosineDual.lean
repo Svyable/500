@@ -203,7 +203,10 @@ def dot (L : ℕ) (f g : ℕ → ℝ) : ℝ := ∑ i ∈ range (2*L), f i*g i
 
 def one : ℕ → ℝ := fun _ => 1
 
-def test (L : ℕ) (i : ℕ) : ℝ := 1 + ∑ j ∈ range 60, w j*C L (freq L j) i
+def testModes (L n : ℕ) (weights frequencies : ℕ → ℝ) (i : ℕ) : ℝ :=
+  1 + ∑ j ∈ range n, weights j*C L (frequencies j) i
+
+def test (L : ℕ) : ℕ → ℝ := testModes L 60 w (freq L)
 
 theorem dot_comm (L : ℕ) (f g : ℕ → ℝ) : dot L f g = dot L g f := by
   unfold dot
@@ -211,20 +214,20 @@ theorem dot_comm (L : ℕ) (f g : ℕ → ℝ) : dot L f g = dot L g f := by
   intro i _
   ring
 
-theorem dot_test (L : ℕ) (f : ℕ → ℝ) :
-    dot L f (test L) = dot L f one +
-      ∑ j ∈ range 60, w j*dot L f (C L (freq L j)) := by
-  unfold dot test one
+theorem dot_testModes (L n : ℕ) (weights frequencies f : ℕ → ℝ) :
+    dot L f (testModes L n weights frequencies) = dot L f one +
+      ∑ j ∈ range n, weights j*dot L f (C L (frequencies j)) := by
+  unfold dot testModes one
   simp only [mul_one, mul_add]
   rw [sum_add_distrib]
   congr 1
   calc
-    (∑ i ∈ range (2*L), f i*(∑ j ∈ range 60, w j*C L (freq L j) i)) =
-        ∑ i ∈ range (2*L), ∑ j ∈ range 60, f i*(w j*C L (freq L j) i) := by
+    (∑ i ∈ range (2*L), f i*(∑ j ∈ range n, weights j*C L (frequencies j) i)) =
+        ∑ i ∈ range (2*L), ∑ j ∈ range n, f i*(weights j*C L (frequencies j) i) := by
       apply sum_congr rfl
       intro i _
       rw [mul_sum]
-    _ = ∑ j ∈ range 60, ∑ i ∈ range (2*L), f i*(w j*C L (freq L j) i) := sum_comm
+    _ = ∑ j ∈ range n, ∑ i ∈ range (2*L), f i*(weights j*C L (frequencies j) i) := sum_comm
     _ = _ := by
       apply sum_congr rfl
       intro j _
@@ -232,6 +235,11 @@ theorem dot_test (L : ℕ) (f : ℕ → ℝ) :
       apply sum_congr rfl
       intro i _
       ring
+
+theorem dot_test (L : ℕ) (f : ℕ → ℝ) :
+    dot L f (test L) = dot L f one +
+      ∑ j ∈ range 60, w j*dot L f (C L (freq L j)) :=
+  dot_testModes L 60 w (freq L) f
 
 theorem test_norm (L : ℕ) (hL : 1000 ≤ L) :
     dot L (test L) (test L) =
@@ -303,20 +311,35 @@ theorem norm_upper (L : ℕ) (hL : 1000 ≤ L) :
       apply mul_le_mul_of_nonneg_left _ hlr.le
       norm_num [sum_range_succ]
 
+theorem projectionModes (L n : ℕ) (weights frequencies f : ℕ → ℝ)
+    (c M : ℝ) (hc : 0 < c) (hM : 0 ≤ M)
+    (hw : ∀ j ∈ range n, 0 ≤ weights j)
+    (hmass : dot L f one = M)
+    (hpositive : ∀ j ∈ range n, 0 ≤ dot L f (C L (frequencies j)))
+    (hnorm : dot L (testModes L n weights frequencies) (testModes L n weights frequencies) ≤ (L:ℝ)/c) :
+    c*M^2 ≤ (L:ℝ)*dot L f f := by
+  have hC : M ≤ dot L f (testModes L n weights frequencies) := by
+    rw [dot_testModes, hmass]
+    exact le_add_of_nonneg_right (sum_nonneg fun j hj => mul_nonneg (hw j hj) (hpositive j hj))
+  have hCS : (dot L f (testModes L n weights frequencies))^2 ≤ dot L f f * dot L (testModes L n weights frequencies) (testModes L n weights frequencies) := by
+    unfold dot
+    simpa only [pow_two] using Finset.sum_mul_sq_le_sq_mul_sq (range (2*L)) f (testModes L n weights frequencies)
+  have h0 : 0 ≤ dot L f f := by unfold dot; exact sum_nonneg fun i _ => mul_self_nonneg _
+  have h := (pow_le_pow_left₀ hM hC 2).trans
+    (hCS.trans (mul_le_mul_of_nonneg_left hnorm h0))
+  have hh := mul_le_mul_of_nonneg_right h hc.le
+  rw [show dot L f f*((L:ℝ)/c)*c = (L:ℝ)*dot L f f by
+    rw [mul_assoc, div_mul_cancel₀ _ (ne_of_gt hc), mul_comm]] at hh
+  simpa [mul_comm] using hh
+
 theorem projection (L : ℕ) (f : ℕ → ℝ) (M : ℝ) (hM : 0 ≤ M)
     (hL : 1000 ≤ L) (hmass : dot L f one = M)
     (hpositive : ∀ j ∈ range 60, 0 ≤ dot L f (C L (freq L j))) :
-    (573/1000:ℝ)*M^2 ≤ (L:ℝ)*dot L f f := by
-  have hC : M ≤ dot L f (test L) := by
-    rw [dot_test, hmass]
-    exact le_add_of_nonneg_right (sum_nonneg fun j hj => mul_nonneg (w_nonneg j) (hpositive j hj))
-  have hCS : (dot L f (test L))^2 ≤ dot L f f * dot L (test L) (test L) := by
-    unfold dot
-    simpa only [pow_two] using Finset.sum_mul_sq_le_sq_mul_sq (range (2*L)) f (test L)
-  have h0 : 0 ≤ dot L f f := by unfold dot; exact sum_nonneg fun i _ => mul_self_nonneg _
-  have h := (pow_le_pow_left₀ hM hC 2).trans
-    (hCS.trans (mul_le_mul_of_nonneg_left (norm_upper L hL) h0))
-  nlinarith
+    (573/1000:ℝ)*M^2 ≤ (L:ℝ)*dot L f f :=
+  projectionModes L 60 w (freq L) f (573/1000) M (by norm_num)
+    hM (fun j _ => w_nonneg j) hmass hpositive (by
+      have h := norm_upper L hL
+      convert h using 1; ring)
 
 open White241Transfer
 
