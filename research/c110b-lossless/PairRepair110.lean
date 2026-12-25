@@ -242,7 +242,10 @@ theorem affine_label_mono (s : Fin 256) (w : Weights) (b : ℝ)
   by_cases h : 0 < affine w b (negativeEndpoint s (edgeAt i))
   · have h' := lt_of_lt_of_le h hord
     simp [label,affineLabel,h,h']
-  · simp [label,affineLabel,h]
+  · have hz : label (affineLabel w b) (negativeEndpoint s (edgeAt i)) = 0 := by
+      simp [label,affineLabel,h]
+    rw [hz]
+    exact (label_bounds _ _).1
 
 theorem slice_cut (s : Fin 256) (w : Weights) (b : ℝ)
     (hs : Weighted.Compatible w s) (i : Nat) (hi : i < 1024)
@@ -264,8 +267,9 @@ private theorem filter_length_mono (l : List Nat) (f g : Nat → Bool)
       simp [hg] at hbad
     · simpa [List.filter,hf,hg] using ht
 
-noncomputable def actualTarget (p : Fin 15) (w₁ w₂ : Weights) (b₁ b₂ : ℝ) : Nat :=
-  ((spec p).targetIds.filter (fun i =>
+noncomputable def actualTarget (p : Fin 15) (w₁ w₂ : Weights) (b₁ b₂ : ℝ) : Nat := by
+  classical
+  exact ((spec p).targetIds.filter (fun i =>
     decide (slices w₁ b₁ (edgeAt i) ∨ slices w₂ b₂ (edgeAt i)))).length
 
 /-- Real-affine corollary: with original coefficient orientations retained, even
