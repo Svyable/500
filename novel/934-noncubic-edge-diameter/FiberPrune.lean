@@ -942,8 +942,8 @@ theorem cycle_len_ge_six_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4
       exact w.adj_getVert_succ (by omega : 1<w.length)
     have ha2 : G.Adj (v 2) (v 0) := by
       change G.Adj (w.getVert 2) (w.getVert 0)
-      rw [w.getVert_zero,←w.getVert_length,hlen]
-      exact w.adj_getVert_succ (by omega : 2<w.length)
+      have ha : w.getVert 3=a := w.getVert_of_length_le (by omega)
+      simpa only [ha,Walk.getVert_zero] using w.adj_getVert_succ (by omega : 2<w.length)
     have hball := cycle_3_ball_bound G hc v hv ha0 ha1 ha2
     have hcard := card_le_card (edge_subset_ball_four G hfar (v 0) (v 1) ha0)
     omega
@@ -964,8 +964,8 @@ theorem cycle_len_ge_six_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4
       exact w.adj_getVert_succ (by omega : 2<w.length)
     have ha3 : G.Adj (v 3) (v 0) := by
       change G.Adj (w.getVert 3) (w.getVert 0)
-      rw [w.getVert_zero,←w.getVert_length,hlen]
-      exact w.adj_getVert_succ (by omega : 3<w.length)
+      have ha : w.getVert 4=a := w.getVert_of_length_le (by omega)
+      simpa only [ha,Walk.getVert_zero] using w.adj_getVert_succ (by omega : 3<w.length)
     have hball := cycle_4_ball_bound G hc v hv ha0 ha1 ha2 ha3
     have hcard := card_le_card (edge_subset_ball_four G hfar (v 0) (v 1) ha0)
     omega
@@ -989,8 +989,8 @@ theorem cycle_len_ge_six_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4
       exact w.adj_getVert_succ (by omega : 3<w.length)
     have ha4 : G.Adj (v 4) (v 0) := by
       change G.Adj (w.getVert 4) (w.getVert 0)
-      rw [w.getVert_zero,←w.getVert_length,hlen]
-      exact w.adj_getVert_succ (by omega : 4<w.length)
+      have ha : w.getVert 5=a := w.getVert_of_length_le (by omega)
+      simpa only [ha,Walk.getVert_zero] using w.adj_getVert_succ (by omega : 4<w.length)
     have hball := cycle_5_ball_bound G hc v hv ha0 ha1 ha2 ha3 ha4
     have hcard := card_le_card (edge_subset_ball_four G hfar (v 0) (v 1) ha0)
     omega
@@ -1004,6 +1004,117 @@ theorem short_paths_unique_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G
   obtain ⟨v,_,_,w,hw,hwlen⟩ := hp.exists_isCycle_length_le_add_of_ne hq h
   have hh := cycle_len_ge_six_of_54 G hc hfar hm w hw
   omega
+
+
+
+/-- A walk tail encoded as a nonbacktracking word has exactly its recorded
+length. This version keeps the first-neighbor endpoint rather than the root. -/
+theorem word_tail_walk {k : ℕ} {a b : V} {l : List V}
+    (hl : l ∈ words G k a b) :
+    ∃ p : G.Walk b (tipPair a b l).2, p.length=l.length ∧ p.length≤k := by
+  induction k generalizing a b l with
+  | zero =>
+    have he : l=[] := by simpa [words] using hl
+    subst l
+    change ∃ p : G.Walk b b, p.length=0 ∧ p.length≤0
+    exact ⟨Walk.nil,rfl,by decide⟩
+  | succ k ih =>
+    cases l with
+    | nil =>
+      change ∃ p : G.Walk b b, p.length=0 ∧ p.length≤k+1
+      exact ⟨Walk.nil,rfl,by change 0≤k+1; omega⟩
+    | cons c cs =>
+      obtain ⟨_,hbc,hcs⟩ := (cons_mem_words G).mp hl
+      obtain ⟨p,he,hp⟩ := ih (a:=b) (b:=c) (l:=cs) hcs
+      change ∃ q : G.Walk b (tipPair b c cs).2, q.length=(c::cs).length ∧ q.length≤k+1
+      exact ⟨Walk.cons hbc p,by change p.length+1=cs.length+1; omega,
+        by change p.length+1≤k+1; omega⟩
+
+/-- A simple path through a first neighbor supplies the corresponding word. -/
+theorem path_word {a b x : V} (hab : G.Adj a b) (p : G.Walk b x)
+    (hp : (Walk.cons hab p).IsPath) {k : ℕ} (hlen : p.length≤k) :
+    p.support.tail∈words G k a b ∧ (tipPair a b p.support.tail).2=x := by
+  induction p generalizing a k with
+  | nil => exact ⟨nil_mem_words G k a _,rfl⟩
+  | @cons b c x hbc q ih =>
+    have hpa := (Walk.cons_isPath_iff hab (Walk.cons hbc q)).mp hp
+    have hca : c≠a := by
+      intro he
+      subst c
+      exact hpa.2 (by simp [Walk.support_cons])
+    cases k with
+    | zero => simp [Walk.length_cons] at hlen
+    | succ k =>
+      have hq : q.length≤k := by
+        change q.length+1≤k+1 at hlen
+        omega
+      obtain ⟨hm,he⟩ := ih hbc hpa.1 hq
+      change q.support∈words G (k+1) a b ∧ (tipPair a b q.support).2=x
+      rw [← q.cons_tail_support]
+      exact ⟨(cons_mem_words G).mpr ⟨hca,hbc,hm⟩,he⟩
+
+/-- At distance four from the root, a tip label is exactly being within
+three of the labeled first neighbor. This makes the metric semantics of
+the ledger explicit and does not assume girth. -/
+theorem layer_four_label_iff {a b x : V} (hab : G.Adj a b)
+    (hx : G.edist a x=4) :
+    x∈tipSet G a b ↔ G.edist b x≤3 := by
+  constructor
+  · intro h
+    obtain ⟨l,hl,rfl⟩ := mem_image.mp h
+    obtain ⟨p,_,hp⟩ := word_tail_walk G hl
+    exact p.edist_le.trans (by exact_mod_cast hp)
+  · intro h
+    have htop : G.edist b x≠⊤ := by intro he; rw [he] at h; simp at h
+    obtain ⟨p,hp⟩ := G.exists_walk_of_edist_ne_top htop
+    have hplen : p.length≤3 := by rw [← hp] at h; exact_mod_cast h
+    let q := Walk.cons hab p
+    have hqge := q.edist_le
+    rw [hx] at hqge
+    have hqle : q.length≤4 := by change p.length+1≤4; omega
+    have hq4 : q.length=4 := by
+      have hh : 4≤q.length := by exact_mod_cast hqge
+      omega
+    have hdist := q.reachable.coe_dist_eq_edist
+    rw [hx] at hdist
+    have hdist4 : G.dist a x=4 := by exact_mod_cast hdist
+    have hpath : q.IsPath := q.isPath_of_length_eq_dist (hq4.trans hdist4.symm)
+    obtain ⟨hm,he⟩ := path_word G hab p hpath hplen
+    exact mem_image.mpr ⟨p.support.tail,hm,he⟩
+
+/-- Every edge at the fourth layer is covered by every first-neighbor
+label, at one of its two endpoints. This is the actual edge-diameter
+hypothesis in the new ledger, not a graph coloring abstraction. -/
+theorem layer_four_edge_cover (hfar : ¬HasFarEdges G 4)
+    {a b x y : V} (hab : G.Adj a b) (hxy : G.Adj x y)
+    (hx : G.edist a x=4) (hy : G.edist a y=4) :
+    x∈tipSet G a b ∨ y∈tipSet G a b := by
+  by_contra! h
+  have hbX : (4:ℕ∞) ≤ G.edist b x := by
+    by_contra! hl
+    have ht : G.edist b x≠⊤ := by intro he; rw [he] at hl; simp at hl
+    obtain ⟨p,hp⟩ := G.exists_walk_of_edist_ne_top ht
+    have hn : p.length<4 := by rw [← hp] at hl; exact_mod_cast hl
+    have hle : p.length≤3 := by omega
+    apply h.1
+    exact (layer_four_label_iff G hab hx).2 (p.edist_le.trans (by exact_mod_cast hle))
+  have hbY : (4:ℕ∞) ≤ G.edist b y := by
+    by_contra! hl
+    have ht : G.edist b y≠⊤ := by intro he; rw [he] at hl; simp at hl
+    obtain ⟨p,hp⟩ := G.exists_walk_of_edist_ne_top ht
+    have hn : p.length<4 := by rw [← hp] at hl; exact_mod_cast hl
+    have hle : p.length≤3 := by omega
+    apply h.2
+    exact (layer_four_label_iff G hab hy).2 (p.edist_le.trans (by exact_mod_cast hle))
+  apply hfar
+  refine ⟨a,b,x,y,hab,hxy,?_⟩
+  intro u hu v hv
+  simp only [Set.mem_insert_iff,Set.mem_singleton_iff] at hu hv
+  rcases hu with rfl|rfl <;> rcases hv with rfl|rfl
+  · exact hx.ge
+  · exact hy.ge
+  · exact hbX
+  · exact hbY
 
 
 end Erdos934Subcubic
