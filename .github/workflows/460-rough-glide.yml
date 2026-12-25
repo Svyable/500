@@ -1,0 +1,49 @@
+name: Rough glide fixed shells
+on:
+  pull_request:
+    paths:
+      - 'research/460-rough-glide/**'
+      - '.github/workflows/460-rough-glide.yml'
+  push:
+    branches: ['research/460-rough-glide']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact head and toolchain
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Warning-fatal Lean and named audit
+        working-directory: research/460-rough-glide
+        run: |
+          set -euxo pipefail
+          lake exe cache get
+          lake build RoughGlide
+          lake env lean -DwarningAsError=true RoughGlide.lean | tee audit.log
+          ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' RoughGlide.lean
+          python3 - <<'PY'
+          import re
+          s = open('audit.log').read()
+          rows = re.findall(r"'(Svyable\.RoughGlide\.[^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", s)
+          assert len(rows) == 10, rows
+          for name, ax in rows:
+              assert set(filter(None, map(str.strip, ax.split(',')))) <= {'propext','Classical.choice','Quot.sound'}, (name,ax)
+          print("10 named standard-only audits")
+          PY
+      - name: Independent kernel replay and controls
+        working-directory: research/460-rough-glide
+        run: |
+          set -euxo pipefail
+          lake env leanchecker --verbose RoughGlide
+          python3 check.py
+          python3 -O check.py
