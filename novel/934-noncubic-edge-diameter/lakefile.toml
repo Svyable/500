@@ -84,3 +84,6 @@ name = "CycleFiveDeficit"
 
 [[lean_lib]]
 name = "CycleFiveWiring"
+
+[[lean_lib]]
+name = "CycleFiveChildren"

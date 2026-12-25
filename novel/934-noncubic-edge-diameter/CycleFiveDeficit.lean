@@ -50,10 +50,12 @@ theorem chargeCost_sum_eq {I : Type*} [DecidableEq I] (S : Finset I)
   have hs : ∀ r : Fin 5,(S.filter (P r)).card=∑ a∈S,if P r a then (1:ℕ) else 0 := by
     intro r
     rw [←sum_filter,sum_const,nsmul_eq_mul,mul_one]
+    rfl
   have hc : ∀ a∈S,chargeCost P a=(∑ r : Fin 5,if P r a then (1:ℕ) else 0) := by
     intro a _
     unfold chargeCost
     rw [←sum_filter,sum_const,nsmul_eq_mul,mul_one]
+    rfl
   rw [sum_congr rfl hc,sum_comm]
   exact (sum_congr rfl fun r _=>hs r).symm
 
@@ -196,7 +198,7 @@ theorem spoke_not_cycle (hc : CubicOnSupport G) (hg : GirthFive G) (i j : Fin 5)
   have hc3 := hc _ _ (T.CX i).symm
   rw [T.nbr i] at hc3
   have hprev : T.X i≠T.C (i-1) := by intro h; simp [h,hn,hn.symm] at hc3
-  have hnext : T.X i≠T.C (i+1) := by intro h; simp [h,hn,hn.symm] at hc3
+  have hnext : T.X i≠T.C (i+1) := by intro h; simp [h,hn] at hc3
   intro h
   have hj := (by decide +kernel : ∀ i j : Fin 5,j=i ∨ j=i-1 ∨ j=i+1 ∨ j=i+2 ∨ j=i-2) i j
   rcases hj with hj|hj|hj|hj|hj
@@ -279,7 +281,7 @@ theorem no_spoke_edges_48 (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
   have hiD : T.C (i-1)≠T.C (i+1) := fun he=>(by decide : ∀ i : Fin 5,i-1≠i+1) i (T.C.injective he)
   have hjD : T.C (j-1)≠T.C (j+1) := fun he=>(by decide : ∀ i : Fin 5,i-1≠i+1) j (T.C.injective he)
   let P := fun r k=>spokeChargeDepth k≤cap r (spokeChargeBranch i j k)
-  letI : ∀ r k,Decidable (P r k) := fun r k=>inferInstanceAs (Decidable (spokeChargeDepth k≤cap r (spokeChargeBranch i j k)))
+  let _ : ∀ r k,Decidable (P r k) := fun r k=>inferInstanceAs (Decidable (spokeChargeDepth k≤cap r (spokeChargeBranch i j k)))
   have hinj : Set.InjOn (T.spokeChargeTag i j) ((univ : Finset (Fin 7)):Set (Fin 7)) := by
     intro a _ b _ he
     fin_cases a <;> fin_cases b <;> simp [spokeChargeTag,hne,hne.symm,hiD,hiD.symm,hjD,hjD.symm] at he ⊢
@@ -312,7 +314,7 @@ theorem no_spoke_edges_48 (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
     intro r k _ _
     fin_cases k
     · refine ⟨.inr (j,[T.X i]),keep0 r,?_,?_⟩
-      · intro b _ _; fin_cases b <;> simp [spokeChargeTag,hne,hne.symm]
+      · intro b _ _; fin_cases b <;> simp [spokeChargeTag,hne]
       · exact Sym2.eq_swap
     · refine ⟨.inr (j,[]),T.tagIn (nil_mem_words G _ _ _),?_,?_⟩
       · intro b _ _; fin_cases b <;> simp [spokeChargeTag]
