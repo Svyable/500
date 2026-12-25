@@ -7,6 +7,7 @@ import FiberPrune
 
 namespace Erdos934Subcubic
 open Finset SimpleGraph
+set_option maxHeartbeats 5000000
 variable {V : Type*} [Fintype V] [DecidableEq V]
 variable (G : SimpleGraph V) [DecidableRel G.Adj]
 
@@ -19,6 +20,7 @@ noncomputable def labels (a x : V) : Finset V := by
   classical
   exact (G.neighborFinset a).filter fun b => G.dist b x+1=G.dist a x
 
+omit [DecidableEq V] in
 theorem mem_layer {a x : V} {k : ℕ} :
     x∈layer G a k ↔ x∈active G ∧ G.dist a x=k := by
   classical
@@ -26,10 +28,12 @@ theorem mem_layer {a x : V} {k : ℕ} :
 theorem mem_parents {a x y : V} {k : ℕ} :
     y∈parents G a x k ↔ G.Adj x y ∧ y∈layer G a k := by
   simp [parents]
+omit [DecidableEq V] in
 theorem mem_labels {a x b : V} :
     b∈labels G a x ↔ G.Adj a b ∧ G.dist b x+1=G.dist a x := by
   classical
   simp [labels]
+omit [DecidableEq V] in
 theorem adj_active {x y : V} (h : G.Adj x y) : y∈active G :=
   mem_filter.mpr ⟨mem_univ _,card_pos.mpr ⟨x,by simpa using h.symm⟩⟩
 
@@ -46,6 +50,7 @@ theorem active_reachable_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4
   intro he
   rw [he] at hh
   simp at hh
+omit [DecidableEq V] in
 theorem active_degree (hc : CubicOnSupport G) {a : V} (ha : a∈active G) :
     (G.neighborFinset a).card=3 := by
   obtain ⟨b,hb⟩ := card_pos.mp (mem_filter.mp ha).2
@@ -126,9 +131,9 @@ theorem predecessor {a x : V} (hx : 0<G.dist a x) :
   | @cons x y a hxy p =>
     refine ⟨y,hxy,?_⟩
     have hq := G.dist_le p
-    rw [G.dist_comm y a] at hq
+    rw [G.dist_comm (u:=y) (v:=a)] at hq
     have hh := hxy.diff_dist_adj (u:=a)
-    rw [G.dist_comm x a] at hp
+    rw [G.dist_comm (u:=x) (v:=a)] at hp
     change p.length+1=G.dist a x at hp
     omega
 theorem parent_nonempty {a x : V} {k : ℕ} (hx : x∈layer G a (k+1)) :
@@ -177,7 +182,7 @@ theorem parent_card_partition (hc : CubicOnSupport G)
 theorem same_layer_edge_forces_cycle
     {a x y : V} {k : ℕ} (hk : 0<k) (hx : G.dist a x=k)
     (hy : G.dist a y=k) (hxy : G.Adj x y) :
-    ∃ z (w : G.Walk z z), w.IsCycle ∧ w.length≤2*k+1 := by
+    ∃ (z : V) (w : G.Walk z z), w.IsCycle ∧ w.length≤2*k+1 := by
   obtain ⟨p,hp,hpl⟩ := (Reachable.of_dist_ne_zero (by omega : G.dist a x≠0)).exists_path_of_dist
   obtain ⟨q,hq,hql⟩ := (Reachable.of_dist_ne_zero (by omega : G.dist a y≠0)).exists_path_of_dist
   have hnot : y∉p.support := by
@@ -249,7 +254,7 @@ theorem weighted_incidence (A B : Finset V) (w : V→ℕ) :
   have he : A.filter (fun x=>G.Adj x y)=G.neighborFinset y∩A := by
     ext x
     simp [G.adj_comm, and_comm]
-  rw [he,sum_const,nsmul_eq_mul,mul_comm]
+  rw [he,sum_const,nsmul_eq_mul,mul_comm] <;> simp
 theorem incidence_symm (A B : Finset V) :
     ∑ x∈A,(G.neighborFinset x∩B).card =
       ∑ y∈B,(G.neighborFinset y∩A).card := by
@@ -283,6 +288,7 @@ theorem second_layer_card_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 
     fun x hx=>second_parent_unique_of_54 G hc hfar hm hx
   rw [sum_congr rfl h1,sum_congr rfl h2,sum_const,sum_const,nsmul_eq_mul,nsmul_eq_mul,
     level_one G,active_degree G hc ha] at h
+  norm_num at h
   omega
 theorem third_parent_incidence_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
     (hm : G.edgeFinset.card=54) {a : V} (ha : a∈active G) :
@@ -298,6 +304,7 @@ theorem third_parent_incidence_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdg
     norm_num [h0,h1] at hh
     omega
   rw [sum_congr rfl h2,sum_const,nsmul_eq_mul,second_layer_card_of_54 G hc hfar hm ha] at h
+  norm_num at h
   omega
 
 
@@ -305,7 +312,7 @@ theorem label_nonempty {a x : V} (hx : 0<G.dist a x) : (labels G a x).Nonempty :
   have hh : 0<G.dist x a := by rw [G.dist_comm]; exact hx
   obtain ⟨b,hab,hb⟩ := predecessor G hh
   refine ⟨b,(mem_labels G).mpr ⟨hab,?_⟩⟩
-  rwa [G.dist_comm b x,G.dist_comm a x]
+  rwa [G.dist_comm (u:=b) (v:=x),G.dist_comm (u:=a) (v:=x)]
 
 theorem label_in_tip_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
     (hm : G.edgeFinset.card=54) {a b x : V}
@@ -361,7 +368,7 @@ theorem third_label_card_eq_parents_of_54 (hc : CubicOnSupport G) (hfar : ¬HasF
     have hab := G.dist_eq_one_iff_adj.mp ((mem_layer G).mp hb1).2
     have hpath : G.dist (f y) x≤2 := G.dist_le (Walk.cons hyb.symm (Walk.cons hxy.symm Walk.nil))
     have hh := hab.diff_dist_adj (u:=x)
-    rw [G.dist_comm x a,G.dist_comm x (f y),hdx] at hh
+    rw [G.dist_comm (u:=x) (v:=a),G.dist_comm (u:=x) (v:=(f y)),hdx] at hh
     exact (mem_labels G).mpr ⟨hab,by omega⟩
   have him : P.image f=L := by
     ext b
@@ -409,7 +416,7 @@ theorem fourth_label_union {a x : V} (hx : x∈layer G a 4) :
     have h1 := hxy.diff_dist_adj (u:=a)
     have h2 := hab.diff_dist_adj (u:=y)
     rw [hdx] at h1
-    rw [G.dist_comm y b,G.dist_comm y a] at h2
+    rw [G.dist_comm (u:=y) (v:=b),G.dist_comm (u:=y) (v:=a)] at h2
     have hy3 : G.dist a y=3 := by omega
     exact mem_biUnion.mpr ⟨y,(mem_parents G).mpr ⟨hxy,(mem_layer G).mpr
       ⟨adj_active G hxy,hy3⟩⟩,(mem_labels G).mpr ⟨hab,by omega⟩⟩
@@ -420,7 +427,7 @@ theorem fourth_label_union {a x : V} (hx : x∈layer G a 4) :
     obtain ⟨hab,hb2⟩ := (mem_labels G).mp hl
     have h1 := hxy.diff_dist_adj (u:=b)
     have h2 := hab.diff_dist_adj (u:=x)
-    rw [G.dist_comm x a,G.dist_comm x b,hdx] at h2
+    rw [G.dist_comm (u:=x) (v:=a),G.dist_comm (u:=x) (v:=b),hdx] at h2
     exact (mem_labels G).mpr ⟨hab,by omega⟩
 
 noncomputable def singles (a : V) (k : ℕ) : Finset V := by
@@ -429,10 +436,12 @@ noncomputable def singles (a : V) (k : ℕ) : Finset V := by
 noncomputable def doubles (a : V) (k : ℕ) : Finset V := by
   classical
   exact (layer G a k).filter fun x => (labels G a x).card=2
+omit [DecidableEq V] in
 theorem mem_singles {a x : V} {k : ℕ} :
     x∈singles G a k ↔ x∈layer G a k ∧ (labels G a x).card=1 := by
   classical
   simp [singles]
+omit [DecidableEq V] in
 theorem mem_doubles {a x : V} {k : ℕ} :
     x∈doubles G a k ↔ x∈layer G a k ∧ (labels G a x).card=2 := by
   classical
@@ -467,6 +476,7 @@ theorem label_sum_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
   have h1 : ∀ x∈singles G a k,(labels G a x).card=1 := fun x hx=>((mem_singles G).mp hx).2
   have h2 : ∀ x∈doubles G a k,(labels G a x).card=2 := fun x hx=>((mem_doubles G).mp hx).2
   rw [sum_congr rfl h1,sum_congr rfl h2,sum_const,sum_const,nsmul_eq_mul,nsmul_eq_mul]
+  norm_num
   omega
 
 theorem third_layer_split_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
@@ -506,7 +516,7 @@ theorem layer_four_tip_iff_label_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarE
     have hle : G.dist b x≤3 := ENat.natCast_le_natCast.mp
       ((G.natCast_dist_le_edist).trans hd)
     have hh := hab.diff_dist_adj (u:=x)
-    rw [G.dist_comm x a,G.dist_comm x b,hx'.2] at hh
+    rw [G.dist_comm (u:=x) (v:=a),G.dist_comm (u:=x) (v:=b),hx'.2] at hh
     exact (mem_labels G).mpr ⟨hab,by omega⟩
   · intro h
     exact label_in_tip_of_54 G hc hfar hm hx'.1 h (by omega)
@@ -590,7 +600,7 @@ theorem fourth_parent_weight_of_54 (hc : CubicOnSupport G)
     · intro hy
       exact ⟨⟨hy.1,((mem_doubles G).mp hy.2).1⟩,hy.2⟩
   rw [sum_congr rfl he,sum_add_distrib,sum_const,nsmul_eq_mul,mul_one,← sum_filter,hfilter,
-    sum_const,nsmul_eq_mul,mul_one]
+    sum_const,nsmul_eq_mul,mul_one] <;> simp
 
 theorem fourth_parent_weight_ge_label {a x : V} (hx : x∈layer G a 4) :
     (labels G a x).card≤∑ y∈parents G a x 3,(labels G a y).card := by
@@ -645,6 +655,7 @@ theorem third_layer_rigidity_of_54 (hc : CubicOnSupport G)
     have h := layer_partition_of_54 G hc hfar hm ha
     rw [level_zero_of_54 G hc hfar hm ha,card_singleton,level_one G,active_degree G hc ha,
       second_layer_card_of_54 G hc hfar hm ha] at h
+    change 1+3+6+L3.card+L4.card=36 at h
     omega
   have hB : B+I+12=3*L3.card := by
     have he : ∀ x∈L3,(parents G a x 2).card+(parents G a x 3).card+
@@ -748,7 +759,7 @@ theorem first_label_of_geodesic {a x : V} (p : G.Walk a x)
   | @cons a b x hab p =>
     have hle := G.dist_le p
     have h := hab.diff_dist_adj (u:=x)
-    rw [G.dist_comm x a,G.dist_comm x b] at h
+    rw [G.dist_comm (u:=x) (v:=a),G.dist_comm (u:=x) (v:=b)] at h
     change p.length+1=G.dist a x at hp
     change b∈labels G a x
     exact (mem_labels G).mpr ⟨hab,by omega⟩
@@ -768,8 +779,8 @@ theorem cycle_len_ge_eight_of_54 (hc : CubicOnSupport G)
     let q := (w.drop 3).reverse
     have hp : p.IsPath := hw.isPath_take (by omega : 3<w.length)
     have hq : q.IsPath := (hw.isPath_drop (by decide : 0<3)).reverse
-    have hpl : p.length=3 := by dsimp [p]; rw [Walk.take_length,hlen]; decide
-    have hql : q.length=3 := by dsimp [q]; rw [Walk.length_reverse,Walk.drop_length,hlen]; decide
+    have hpl : p.length=3 := by dsimp [p]; rw [Walk.take_length,hlen] <;> decide
+    have hql : q.length=3 := by dsimp [q]; rw [Walk.length_reverse,Walk.drop_length,hlen] <;> decide
     have hx3 := three_path_geodesic_of_54 G hc hfar hm p hp hpl
     have hx : x∈layer G a 3 := (mem_layer G).mpr ⟨adj_active G (w.adj_getVert_succ (by omega : 2<w.length)),hx3⟩
     have hb := first_label_of_geodesic G p (hpl.trans hx3.symm) (by omega)
@@ -829,17 +840,21 @@ theorem fourth_parents_labels_disjoint_of_54 (hc : CubicOnSupport G)
   have hbx : G.dist b x=3 := by
     have h1 := hxy.diff_dist_adj (u:=b)
     have h2 := hab.diff_dist_adj (u:=x)
-    rw [G.dist_comm x a,G.dist_comm x b,hdx] at h2
+    rw [G.dist_comm (u:=x) (v:=a),G.dist_comm (u:=x) (v:=b),hdx] at h2
     omega
-  obtain ⟨p,hp⟩ := G.exists_walk_of_dist_ne_zero (by rw [G.dist_comm y b]; omega : G.dist y b≠0)
-  obtain ⟨q,hq⟩ := G.exists_walk_of_dist_ne_zero (by rw [G.dist_comm z b]; omega : G.dist z b≠0)
+  obtain ⟨p,hp⟩ := G.exists_walk_of_dist_ne_zero (by rw [G.dist_comm (u:=y) (v:=b)]; omega : G.dist y b≠0)
+  obtain ⟨q,hq⟩ := G.exists_walk_of_dist_ne_zero (by rw [G.dist_comm (u:=z) (v:=b)]; omega : G.dist z b≠0)
   let P := Walk.cons hxy p
   let Q := Walk.cons hxz q
-  have hp3 : P.length=3 := by change p.length+1=3; rw [G.dist_comm y b] at hp; omega
-  have hq3 : Q.length=3 := by change q.length+1=3; rw [G.dist_comm z b] at hq; omega
-  have hP : P.IsPath := P.isPath_of_length_eq_dist (by rw [hp3,G.dist_comm x b,hbx])
-  have hQ : Q.IsPath := Q.isPath_of_length_eq_dist (by rw [hq3,G.dist_comm x b,hbx])
-  have hPQ : P≠Q := by intro he; exact hne (congrArg (fun w:G.Walk x b=>w.getVert 1) he)
+  have hp3 : P.length=3 := by change p.length+1=3; rw [G.dist_comm (u:=y) (v:=b)] at hp; omega
+  have hq3 : Q.length=3 := by change q.length+1=3; rw [G.dist_comm (u:=z) (v:=b)] at hq; omega
+  have hP : P.IsPath := P.isPath_of_length_eq_dist (by rw [hp3,G.dist_comm (u:=x) (v:=b),hbx])
+  have hQ : Q.IsPath := Q.isPath_of_length_eq_dist (by rw [hq3,G.dist_comm (u:=x) (v:=b),hbx])
+  have hPQ : P≠Q := by
+    intro he
+    have h' := congrArg (fun w:G.Walk x b=>w.getVert 1) he
+    change y=z at h'
+    exact hne h'
   obtain ⟨v,_,_,w,hw,hwl⟩ := hP.exists_isCycle_length_le_add_of_ne hQ hPQ
   have h8 := cycle_len_ge_eight_of_54 G hc hfar hm w hw
   omega
@@ -913,8 +928,10 @@ theorem cubic_fiftyfour_impossible (hc : CubicOnSupport G)
     have h2 := third_label_card_eq_parents_of_54 G hc hfar hm hx
     have hpart := (label_partition_of_54 G hc hfar hm ha (by decide : 0<3)).1
     rw [hd3,union_empty] at hpart
-    have h1 := ((mem_singles G).mp (hpart ▸ hx)).2
+    have hxS : x∈singles G a 3 := by rw [hpart]; exact hx
+    have h1 := ((mem_singles G).mp hxS).2
     rw [hi3 x hx,card_empty] at h
+    norm_num at h
     omega
   rw [sum_congr rfl hcnt,sum_const,nsmul_eq_mul,hL3] at hinc
   have hlabel : ∀ x∈layer G a 4,(labels G a x).card=(parents G a x 3).card :=
