@@ -46,7 +46,7 @@ jobs:
           lake env leanchecker -v Tyler650Replay
           python3 - <<'PY'
           import pathlib,re
-          expected = {'Tyler650.'+n for n in ['FullRow.shift','FullRow.gap_ge_step','middle_double_straddles','middle_double_exact','middle_double_outer','rectangle_outer_union_ge_seven','rectangle_window_ge_eleven','witness_rows','witness_card','witness_middle_pairs']}
+          expected = {'Tyler650.'+n for n in ['FullRow.shift','FullRow.gap_ge_step','middle_double_straddles','middle_double_exact','middle_double_outer','rectangle_outer_union_ge_seven','rectangle_window_ge_eleven','witness_rows','witness_card','witness_middle_pairs','generic_table','exceptional_table','normalized_gap_bound','normalized_overlap_le_two','normalized_overlap_patterns']}
           allowed = {'propext','Classical.choice','Quot.sound'}
           rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path("audit.log").read_text())
           assert len(rows) == len(expected) and {x for x,_ in rows} == expected, rows
