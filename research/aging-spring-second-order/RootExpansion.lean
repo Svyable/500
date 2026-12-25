@@ -59,7 +59,8 @@ theorem zero_ode_taylor {y dy Q : ℝ → ℝ} {a R L M : ℝ}
   have hf (t : ℝ) : HasDerivAt f (dy t-dy a) t := by
     unfold f
     convert (hder t).sub (((hasDerivAt_id t).sub_const a).const_mul (dy a)) using 1
-    simp
+    · funext z; rfl
+    · simp
   have h := radial_mvt hf (a:=a) (x:=x) (C:=M*L*|x-a|^2) (fun t ht =>
     (hsecond t (ht.trans hx)).trans
       (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (abs_nonneg _) ht _) (mul_nonneg hM hL)))
@@ -78,20 +79,21 @@ theorem first_order_response_taylor {y dy ddy : ℝ → ℝ} {a R M : ℝ}
   have hf (t : ℝ) : HasDerivAt f (dy t-dy a) t := by
     unfold f
     convert (hder t).sub (((hasDerivAt_id t).sub_const a).const_mul (dy a)) using 1
-    simp
+    · funext z; rfl
+    · simp
   have hfirst (t : ℝ) (ht : |t-a| ≤ R) : |dy t-dy a| ≤ M*|t-a| :=
     radial_mvt hder2 (a:=a) (x:=t) (C:=M) (fun s hs => hb s (hs.trans ht))
   have h := radial_mvt hf (a:=a) (x:=x) (C:=M*|x-a|)
     (fun t ht => (hfirst t (ht.trans hx)).trans (mul_le_mul_of_nonneg_left ht hM))
   unfold f at h
   simp only [sub_self,mul_zero,sub_zero] at h
-  convert h using 1
-  all_goals ring
+  rw [show y x-y a-dy a*(x-a)=(y x-dy a*(x-a))-y a by ring]
+  exact h.trans_eq (by ring)
 
 /-- Root residual is converted to displacement with the exact
 second-order coefficients; no implicit function theorem is presumed. -/
 theorem root_price {h δ d b c0 c2 E : ℝ} (hh : 0 < h) (hd : 0 < d)
-    (hE : 0 ≤ E) (hsmall : |h*b| ≤ d/2)
+    (_hE : 0 ≤ E) (hsmall : |h*b| ≤ d/2)
     (hres : |d*δ+h*c0+h*b*δ+h^2*c2| ≤ E*h^3) :
     |δ-(h*(-c0/d)+h^2*(-(b*(-c0/d)+c2)/d))| ≤ (2*(E+|b*(-(b*(-c0/d)+c2)/d)|)/d)*h^3 := by
   let r1 := -c0/d
@@ -119,7 +121,7 @@ theorem root_price {h δ d b c0 c2 E : ℝ} (hh : 0 < h) (hd : 0 < d)
   ring
 
 #print axioms radial_mvt
-#print axioms ozone_taylor
+#print axioms zero_ode_taylor
 #print axioms first_order_response_taylor
 #print axioms root_price
 
@@ -137,6 +139,7 @@ theorem compact_abs_price {f : ℝ → ℝ} (hf : Continuous f) (a : ℝ) :
 values of the constructed, actual Volterra responses and their
 derivative at the universal simple zero. The error is genuinely
 uniform O(h³), and the selected zero is the last one on the physical ray. -/
+set_option maxHeartbeats 2000000 in
 theorem physical_last_zero_expansion {p : ℝ} (hp : 0<p) :
     ∃ u0 : ℝ, terminalSolution universalQ u0=0 ∧
       0<terminalVelocity universalQ u0 ∧
@@ -222,7 +225,7 @@ theorem physical_last_zero_expansion {p : ℝ} (hp : 0<p) :
     have hh := hslope a haI u0 huI huI.1
     change y0 u0=0 at hzero
     rw [hzero] at hh
-    have ht : 0<d/2*(u0-a) := by dsimp [a]; positivity
+    have ht : 0<d/2*(u0-a) := mul_pos (by positivity) (by dsimp [a]; linarith)
     linarith
   have hright : 0<y0 b := by
     have hh := hslope u0 huI b hbI huI.2
@@ -230,6 +233,7 @@ theorem physical_last_zero_expansion {p : ℝ} (hp : 0<p) :
     rw [hzero] at hh
     have ht : 0<d/2*(b-u0) := by dsimp [b]; ring_nf; positivity
     linarith
+  have hxpos : 0<x := zero_lt_one.trans hx.1
   have hxscale : Real.exp (-2*u0)/4=x := by
     rw [hu0,show -2*(-Real.log (4*x)/2)=Real.log (4*x) by ring,Real.exp_log (by positivity : 0<4*x)]
     ring
@@ -298,14 +302,14 @@ theorem physical_last_zero_expansion {p : ℝ} (hp : 0<p) :
     have htemp := hslope'.trans hy0small
     have htemp' : |δ| ≤ (2*(C+D1+D2)*h)/d := by
       apply (le_div_iff₀ hd).mpr
-      nlinarith
-    convert htemp' using 1
-    unfold B
-    ring
+      nlinarith only [htemp]
+    calc
+      _ ≤ _ := htemp'
+      _ = B*h := by unfold B; ring
   have h0t : |y0 u-d*δ| ≤ M*L*|δ|^3 :=
-    zero_ode_taylor hd0 hd0' hzero hL hM hLb hMb (hδR.trans hR1)
+    zero_ode_taylor (R:=1) hd0 hd0' hzero hL hM hLb hMb (hδR.trans hR1)
   have h1t : |y1 u-y1 u0-e*δ| ≤ A1*|δ|^2 :=
-    first_order_response_taylor hd1 hd1' hA1 hA1b (hδR.trans hR1)
+    first_order_response_taylor (R:=1) hd1 hd1' hA1 hA1b (hδR.trans hR1)
   have h2t : |y2 u-y2 u0| ≤ A2*|δ| :=
     radial_mvt hd2 (fun t ht => hA2b t (ht.trans (hδR.trans hR1)))
   let T := d*δ+h*y1 u0+h*e*δ+h^2*y2 u0
