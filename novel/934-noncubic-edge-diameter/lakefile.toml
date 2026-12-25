@@ -108,3 +108,9 @@ name = "CycleFiveStarMatching"
 
 [[lean_lib]]
 name = "CycleNineCore"
+
+[[lean_lib]]
+name = "CycleFiveStarNear"
+
+[[lean_lib]]
+name = "CycleFiveStarBad"

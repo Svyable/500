@@ -35,6 +35,7 @@ theorem star5_outer {c z : V} (h : c∈T.Ones5) (hz : z∈T.star5 c) : z∈T.O5s
   · exact T.one_mem_outer h
   · exact T.two_mem_outer hh.2
 
+include hc hf hm hg in
 theorem outer_star_unique {z : V} (hz : z∈T.O5s) :
     ∃! c : V,c∈T.Ones5 ∧ z∈T.star5 c := by
   have hpart := (T.actual_star_graph hc hf hm hg).2.2.1
@@ -59,6 +60,7 @@ theorem outer_star_unique {z : V} (hz : z∈T.O5s) :
         mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr he.1.symm,hd.1⟩
       simpa [hcset] using hdm
 
+include hc hf hm hg in
 theorem star5_adj_closed {c z w : V} (h : c∈T.Ones5) (hz : z∈T.star5 c)
     (hw : w∈T.O5s) (he : G.Adj z w) : w∈T.star5 c := by
   rcases T.mem_star5.mp hz with rfl|hh
@@ -76,6 +78,7 @@ theorem star5_adj_closed {c z w : V} (h : c∈T.Ones5) (hz : z∈T.star5 c)
     rw [hd,mem_singleton] at hcm hwm
     exact T.mem_star5.mpr (Or.inl (hwm.trans hcm.symm))
 
+include hc hf hm hg in
 theorem star5_card {c : V} (h : c∈T.Ones5) : (T.star5 c).card=3 := by
   unfold star5
   have hn : c∉G.neighborFinset c∩T.Twos5 := fun he=>G.loopless c ((G.mem_neighborFinset _ _).mp (mem_inter.mp he).1)
@@ -90,6 +93,7 @@ theorem mem_starChild5 {c y : V} :
     y∈T.starChild5 c ↔ ∃ z∈T.star5 c,G.Adj z y ∧ y∈T.Y5s := by
   simp [starChild5,mem_biUnion,mem_inter,and_assoc]
 
+include hg in
 theorem star_children_disjoint {c : V} (h : c∈T.Ones5) :
     ((T.star5 c):Set V).PairwiseDisjoint (fun z=>G.neighborFinset z∩T.Y5s) := by
   intro z hz w hw hne
@@ -122,6 +126,7 @@ theorem star_children_disjoint {c : V} (h : c∈T.Ones5) :
     have hx := congrArg (fun r : G.Walk z w=>r.getVert 1) he
     exact hyc hx
 
+include hc hf hm hg in
 theorem starChild5_card {c : V} (h : c∈T.Ones5) : (T.starChild5 c).card=5 := by
   rw [starChild5,card_biUnion (T.star_children_disjoint hg h),star5,
     sum_insert (fun hm=>G.loopless c ((G.mem_neighborFinset _ _).mp (mem_inter.mp hm).1))]
@@ -134,6 +139,7 @@ theorem starChild5_card {c : V} (h : c∈T.Ones5) : (T.starChild5 c).card=5 := b
   change (G.neighborFinset c∩T.Twos5).card=2 at hcard
   omega
 
+include hc hf hm hg in
 theorem Y5_next {y z : V} (hy : y∈T.Y5s) (he : G.Adj y z) :
     z∈T.O5s ∨ ∃ i : Fin 5,y∈T.children i ∧ z=T.X i := by
   by_cases hz : z∈T.O5s
@@ -154,6 +160,7 @@ theorem Y5_next {y z : V} (hy : y∈T.Y5s) (he : G.Adj y z) :
         exact hz (T.mem_O5s.mpr ⟨hact,hcore,hn⟩)
       exact (T.no_Y5_edge hc hf hm hg hy hy' he).elim
 
+include hc hf hm hg in
 theorem X5_walk_star {i : Fin 5} {c z : V} (h : c∈T.Ones5) (hz : z∈T.star5 c)
     (w : G.Walk (T.X i) z) (hw : w.length<4) :
     ∃ y∈T.children i,y∈T.starChild5 c := by
@@ -187,6 +194,7 @@ theorem C5_walk_star {i : Fin 5} {c z : V} (h : c∈T.Ones5) (hz : z∈T.star5 c
   · exact ((mem_sdiff.mp hout).2 he).elim
   · exact ⟨y,hy,T.mem_starChild5.mpr ⟨z,hz,he.symm,T.mem_Y5s.mpr ⟨i,hy⟩⟩⟩
 
+include hc hf hm hg in
 theorem every_star_label {c : V} (h : c∈T.Ones5) (i : Fin 5) :
     ∃ y∈T.children i,y∈T.starChild5 c := by
   have hdeg := T.one5_two_neighbors hc hf hm hg h

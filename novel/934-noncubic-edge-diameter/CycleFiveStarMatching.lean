@@ -14,6 +14,7 @@ variable (T : Cycle5Frame G)
 variable (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
 variable (hm : G.edgeFinset.card=48) (hg : GirthFive G)
 
+include hc hf hm hg in
 theorem star_label_unique {c : V} (h : c∈T.Ones5) (i : Fin 5) :
     ∃! y : V,y∈T.children i ∧ y∈T.starChild5 c := by
   let S := fun j : Fin 5=>T.children j∩T.starChild5 c
@@ -52,6 +53,7 @@ theorem star_label_unique {c : V} (h : c∈T.Ones5) (i : Fin 5) :
   have hzm : z∈S i := mem_inter.mpr hz
   simpa [hy] using hzm
 
+include hg in
 theorem star_port_unique {c y : V} (h : c∈T.Ones5) (hy : y∈T.starChild5 c) :
     ∃! z : V,z∈T.star5 c ∧ G.Adj z y := by
   obtain ⟨z,hz,he,hY⟩ := T.mem_starChild5.mp hy
@@ -69,6 +71,7 @@ theorem bridge5_symm {i : Fin 5} {c d : V} (h : T.Bridge5 i c d) : T.Bridge5 i d
   obtain ⟨hn,y,hy,hc',hd'⟩ := h
   exact ⟨hn.symm,y,hy,hd',hc'⟩
 
+include hc hf hm hg in
 theorem bridge5_unique {c : V} (h : c∈T.Ones5) (i : Fin 5) :
     ∃! d : V,d∈T.Ones5 ∧ T.Bridge5 i c d := by
   obtain ⟨y,hy,hyuniq⟩ := T.star_label_unique hc hf hm hg h i
