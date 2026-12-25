@@ -38,7 +38,8 @@ def cutEq (e v : V) : V :=
 
 theorem pivot_ne {e : V} {i : Fin 8} (h : pivot e = some i) : e i ≠ 0 := by
   unfold pivot at h
-  exact of_decide_eq_true (List.find?_some h)
+  have hh := List.find?_some h
+  exact of_decide_eq_true hh
 
 theorem cutEq_eval {e v : V} {g : G} (he : ev e g = 0) :
     ∃ t : ℝ, 0 < t ∧ ev (cutEq e v) g = t * ev v g := by
@@ -142,7 +143,9 @@ theorem fmBad_sound {I : List (Fin 8)} {P : List V} {g : G}
     linarith
   | cons i I ih =>
     intro hb
-    rcases Bool.or_eq_true.mp hb with hb|hb
+    change (P.any (fun v => decide (v=vz)) || fmBad I (cutPos i P))=true at hb
+    simp only [Bool.or_eq_true] at hb
+    rcases hb with hb|hb
     · obtain ⟨v,hv,hz⟩ := List.any_eq_true.mp hb
       have hz' : v=vz := of_decide_eq_true hz
       have hp := h v hv
@@ -168,7 +171,8 @@ theorem bad_sound {L : Ledger} {g : G} (h : Sat L g) : bad L=true → False := b
   let B := basis L.eqs
   have hB := basis_sound h.1
   change (L.nz.any (fun v => decide (reduce B v=vz)) || fmBad indices (L.pos.map (reduce B)))=true at hb
-  rcases Bool.or_eq_true.mp hb with hb|hb
+  simp only [Bool.or_eq_true] at hb
+  rcases hb with hb|hb
   · obtain ⟨v,hv,hz⟩ := List.any_eq_true.mp hb
     have hz' : reduce B v=vz := of_decide_eq_true hz
     obtain ⟨t,ht,hte⟩ := reduce_eval (v:=v) hB
