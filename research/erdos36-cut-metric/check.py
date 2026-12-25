@@ -91,3 +91,21 @@ for word in product([0,1],repeat=6):
 maxima=[max(map(full_score,product([0,1],repeat=n))) for n in range(16)]
 if maxima!=[0,0,4,8,6]+[4]*11: raise ValueError("length boundary")
 print("SUFFIX POTENTIAL 192 CHECKS; SHARP CHAIN CAP 4 FOR LENGTH >=5")
+
+# Independent exact-rational spin-bin controls at incomplete residue blocks.
+from fractions import Fraction
+from random import Random
+_rng = Random(360025)
+_coeff = (4,-7,-6,1,2,1)
+_spin_cases = 0
+for _s in range(1,9):
+    for _N in range(5*_s,8*_s+1):
+        for _trial in range(25):
+            _z = [Fraction(_rng.randrange(-8,9),8) for _ in range(_N)]
+            _score = sum(c*sum((1-_z[i]*_z[i+k*_s])/2
+                               for i in range(max(0,_N-k*_s)))
+                         for k,c in enumerate(_coeff,1))
+            if _score>4*_s:
+                raise SystemExit("fractional stride bound failed")
+            _spin_cases += 1
+print("EXACT FRACTIONAL SPIN STRIDE CONTROLS",_spin_cases)
