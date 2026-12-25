@@ -474,7 +474,10 @@ theorem band_447_fifteen_single {L M R T : Finset ℝ}
     obtain ⟨i,_,he⟩ := mem_image.mp ha
     refine ⟨3-i.val,by omega,?_⟩
     simp only [left,dif_pos (show 3-i.val < 4 by omega)]
-    have heq : (⟨3-(3-i.val),by omega⟩:Fin 4)=i := by apply Fin.ext; omega
+    have heq : (⟨3-(3-i.val),by omega⟩:Fin 4)=i := by
+      apply Fin.ext
+      change 3-(3-i.val)=i.val
+      omega
     rw [heq]
     exact he
   have midPre (a : ℝ) (ha : a∈M) : ∃ i < 4, mid i=a := by
@@ -651,7 +654,7 @@ theorem band_447_fifteen_single {L M R T : Finset ℝ}
     have hQ := present q hq hq'
     have hcp := coord p hP
     have hcq := coord q hQ
-    rw [xL _ (by omega),xM _ (by omega),xL _ (by omega),xM _ (by omega)] at he
+    rw [xM (p%4) (by omega),xL (p/4) (by omega),xM (q%4) (by omega),xL (q/4) (by omega)] at he
     have hde : dAt p=dAt q := by linarith [hcp.1,hcp.2.1,hcq.1,hcq.2.1]
     have h1 := (dSpec p hP).2
     have h2 := (dSpec q hQ).2
