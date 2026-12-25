@@ -131,7 +131,7 @@ theorem root_ball_cover (hc : CubicOnSupport G) (r : Fin 4) :
   have hf0 := cone_split G (v 3) (v 0) (v 1) (o 0) hn0
     (fun h=>(by decide : (3:Fin 4)≠1) (hV h)) (hNe 0).1.symm
   have hr0 := cone_split G (v 1) (v 0) (v 3) (o 0) hn0'
-    (fun h=>(by decide : (1:Fin 4)≠4) (hV h)) (hNe 0).2.symm
+    (fun h=>(by decide : (1:Fin 4)≠3) (hV h)) (hNe 0).2.symm
   have he0 : s(v 0,v 1)∈Cover := by
     change s(T.C (r+0),T.C (r+1))∈(T.rootTags r).image T.edge
     have he := (by decide : ∀ r : Fin 4,(r+0)+1=r+1) r
@@ -351,7 +351,7 @@ theorem tip_outside_cycle (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
 /-- A genuine length-three branch tag has its unique length-two
 prefix as a long tip. -/
 theorem prefix_three {p : Fin 4×List V} (hp : T.valid 3 p) (hl : p.2.length=3) :
-    ∃ q,x,q.1=p.1 ∧ T.valid 2 q ∧ q.2.length=2 ∧ p=T.ext q x := by
+    ∃ q : Fin 4×List V,∃ x : V,q.1=p.1 ∧ T.valid 2 q ∧ q.2.length=2 ∧ p=T.ext q x := by
   rcases p with ⟨i,l⟩
   cases l with
   | nil => simp at hl
