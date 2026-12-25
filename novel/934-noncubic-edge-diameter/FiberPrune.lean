@@ -646,7 +646,7 @@ theorem cycle_5_ball_bound (hc : CubicOnSupport G)
   norm_num [binaryBound] at hC4
   have hsub : ball G 4 (v 0) (v 1) ⊆ Cover := by
     intro e he
-    simp only [ball,hf0,hr0,hf1,hr1,hf2,hr2,hf3,hr3,hf4,hr4,cone_zero,mem_union,mem_insert,mem_singleton,or_assoc] at he
+    simp only [ball,hr0,hf1,hf2,hr2,hf3,hr3,hf4,hr4,cone_zero,mem_union,mem_insert,mem_singleton,or_assoc] at he
     rcases he with h0 | h1 | h2 | h3 | h4 | h5 | h6 | h7 | h8 | h9 | h10 | h11 | h12 | h13 | h14 | h15 | h16 | h17
     · exact h0.symm ▸ he0
     · exact h1.symm ▸ he1
@@ -842,15 +842,24 @@ theorem root_tip_cover_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
   rw [he2] at h3
   have hAs : A⊆(active G).erase a := by
     intro x hx
-    have hne : x≠a := fun he => root_not_tip_of_54 G hc hfar hm hab (he ▸ hx)
+    have hne : x≠a := by
+      intro he
+      subst x
+      exact root_not_tip_of_54 G hc hfar hm hab hx
     exact mem_erase.mpr ⟨hne,tipSet_subset_active G hab hx⟩
   have hBs : B⊆(active G).erase a := by
     intro x hx
-    have hne : x≠a := fun he => root_not_tip_of_54 G hc hfar hm hac (he ▸ hx)
+    have hne : x≠a := by
+      intro he
+      subst x
+      exact root_not_tip_of_54 G hc hfar hm hac hx
     exact mem_erase.mpr ⟨hne,tipSet_subset_active G hac hx⟩
   have hCs : C⊆(active G).erase a := by
     intro x hx
-    have hne : x≠a := fun he => root_not_tip_of_54 G hc hfar hm had (he ▸ hx)
+    have hne : x≠a := by
+      intro he
+      subst x
+      exact root_not_tip_of_54 G hc hfar hm had hx
     exact mem_erase.mpr ⟨hne,tipSet_subset_active G had hx⟩
   have hsub := union_subset (union_subset hAs hBs) hCs
   have hle := card_le_card hsub
@@ -870,14 +879,18 @@ theorem word_walk {k : ℕ} {a b : V} {l : List V}
   | zero =>
     have he : l=[] := by simpa [words] using hl
     subst l
-    exact ⟨hab.toWalk,by simp⟩
+    change ∃ p : G.Walk a b, p.length ≤ 0+1
+    exact ⟨hab.toWalk,by change 1≤1; omega⟩
   | succ k ih =>
     cases l with
-    | nil => exact ⟨hab.toWalk,by simp⟩
+    | nil =>
+      change ∃ p : G.Walk a b, p.length ≤ k+1+1
+      exact ⟨hab.toWalk,by change 1≤k+1+1; omega⟩
     | cons c cs =>
       obtain ⟨_,hbc,hcs⟩ := (cons_mem_words G).mp hl
       obtain ⟨p,hp⟩ := ih hbc hcs
-      exact ⟨Walk.cons hab p,by simp only [Walk.length_cons]; omega⟩
+      change ∃ q : G.Walk a (tipPair b c cs).2, q.length≤k+1+1
+      exact ⟨Walk.cons hab p,by change p.length+1≤k+1+1; omega⟩
 
 /-- The hypothetical 54-edge cubic obstruction has active vertex diameter
 at most four. This is forced, not an additional diameter hypothesis. -/
@@ -904,6 +917,93 @@ theorem active_edist_four_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 
   · exact hbnd b hab h
   · exact hbnd c hac h
   · exact hbnd d had h
+
+
+
+/-- Every actual cycle in a hypothetical obstruction has length at least six. -/
+theorem cycle_len_ge_six_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
+    (hm : G.edgeFinset.card=54) {a : V} (w : G.Walk a a) (hw : w.IsCycle) :
+    6≤w.length := by
+  by_contra! h
+  have hmin := hw.three_le_length
+  have he : w.length=3 ∨ w.length=4 ∨ w.length=5 := by omega
+  rcases he with hlen | hlen | hlen
+  · let v : Fin 3 → V := fun i => w.getVert i.val
+    have hv : Function.Injective v := by
+      intro i j he
+      apply Fin.ext
+      exact hw.getVert_injOn' (by change i.val≤w.length-1; omega)
+        (by change j.val≤w.length-1; omega) he
+    have ha0 : G.Adj (v 0) (v 1) := by
+      change G.Adj (w.getVert 0) (w.getVert 1)
+      exact w.adj_getVert_succ (by omega : 0<w.length)
+    have ha1 : G.Adj (v 1) (v 2) := by
+      change G.Adj (w.getVert 1) (w.getVert 2)
+      exact w.adj_getVert_succ (by omega : 1<w.length)
+    have ha2 : G.Adj (v 2) (v 0) := by
+      change G.Adj (w.getVert 2) (w.getVert 0)
+      rw [w.getVert_zero,←w.getVert_length,hlen]
+      exact w.adj_getVert_succ (by omega : 2<w.length)
+    have hball := cycle_3_ball_bound G hc v hv ha0 ha1 ha2
+    have hcard := card_le_card (edge_subset_ball_four G hfar (v 0) (v 1) ha0)
+    omega
+  · let v : Fin 4 → V := fun i => w.getVert i.val
+    have hv : Function.Injective v := by
+      intro i j he
+      apply Fin.ext
+      exact hw.getVert_injOn' (by change i.val≤w.length-1; omega)
+        (by change j.val≤w.length-1; omega) he
+    have ha0 : G.Adj (v 0) (v 1) := by
+      change G.Adj (w.getVert 0) (w.getVert 1)
+      exact w.adj_getVert_succ (by omega : 0<w.length)
+    have ha1 : G.Adj (v 1) (v 2) := by
+      change G.Adj (w.getVert 1) (w.getVert 2)
+      exact w.adj_getVert_succ (by omega : 1<w.length)
+    have ha2 : G.Adj (v 2) (v 3) := by
+      change G.Adj (w.getVert 2) (w.getVert 3)
+      exact w.adj_getVert_succ (by omega : 2<w.length)
+    have ha3 : G.Adj (v 3) (v 0) := by
+      change G.Adj (w.getVert 3) (w.getVert 0)
+      rw [w.getVert_zero,←w.getVert_length,hlen]
+      exact w.adj_getVert_succ (by omega : 3<w.length)
+    have hball := cycle_4_ball_bound G hc v hv ha0 ha1 ha2 ha3
+    have hcard := card_le_card (edge_subset_ball_four G hfar (v 0) (v 1) ha0)
+    omega
+  · let v : Fin 5 → V := fun i => w.getVert i.val
+    have hv : Function.Injective v := by
+      intro i j he
+      apply Fin.ext
+      exact hw.getVert_injOn' (by change i.val≤w.length-1; omega)
+        (by change j.val≤w.length-1; omega) he
+    have ha0 : G.Adj (v 0) (v 1) := by
+      change G.Adj (w.getVert 0) (w.getVert 1)
+      exact w.adj_getVert_succ (by omega : 0<w.length)
+    have ha1 : G.Adj (v 1) (v 2) := by
+      change G.Adj (w.getVert 1) (w.getVert 2)
+      exact w.adj_getVert_succ (by omega : 1<w.length)
+    have ha2 : G.Adj (v 2) (v 3) := by
+      change G.Adj (w.getVert 2) (w.getVert 3)
+      exact w.adj_getVert_succ (by omega : 2<w.length)
+    have ha3 : G.Adj (v 3) (v 4) := by
+      change G.Adj (w.getVert 3) (w.getVert 4)
+      exact w.adj_getVert_succ (by omega : 3<w.length)
+    have ha4 : G.Adj (v 4) (v 0) := by
+      change G.Adj (w.getVert 4) (w.getVert 0)
+      rw [w.getVert_zero,←w.getVert_length,hlen]
+      exact w.adj_getVert_succ (by omega : 4<w.length)
+    have hball := cycle_5_ball_bound G hc v hv ha0 ha1 ha2 ha3 ha4
+    have hcard := card_le_card (edge_subset_ball_four G hfar (v 0) (v 1) ha0)
+    omega
+
+/-- Short path uniqueness, now stated for the actual graph instead of a
+separate geometric premise. -/
+theorem short_paths_unique_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
+    (hm : G.edgeFinset.card=54) {a b : V} {p q : G.Walk a b}
+    (hp : p.IsPath) (hq : q.IsPath) (hlen : p.length+q.length≤5) : p=q := by
+  by_contra h
+  obtain ⟨v,_,_,w,hw,hwlen⟩ := hp.exists_isCycle_length_le_add_of_ne hq h
+  have hh := cycle_len_ge_six_of_54 G hc hfar hm w hw
+  omega
 
 
 end Erdos934Subcubic
