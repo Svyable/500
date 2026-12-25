@@ -204,7 +204,7 @@ theorem goodGroup_small (P : Pattern) (a : Cell) (b : Option Cell) :
     · subst b
       simp [L,pairs]
     · have hn : ¬a<b := not_lt_of_ge h.le
-      simp [L,pairs,List.filter_cons,h,hn]
+      simp [L,pairs,h,hn]
 
 theorem goodCount_nonid (h : Holes) (q : GroupCode) (p : Partners)
     (h5 : 5≤(goodPairs (makePattern h q p)).length) : q≠id := by
