@@ -49,7 +49,7 @@ jobs:
           lake env leanchecker -v Tyler650Replay
           python3 - <<'PY'
           import pathlib,re
-          expected = {'Tyler650.'+n for n in ['FullRow.shift','FullRow.gap_ge_step','middle_double_straddles','middle_double_exact','middle_double_outer','rectangle_outer_union_ge_seven','rectangle_window_ge_eleven','witness_rows','witness_card','witness_middle_pairs','generic_table','exceptional_table','normalized_gap_bound','normalized_overlap_le_two','normalized_overlap_patterns','shifted_triple_union','lower_card_exact','upper_card_exact','normalized_pool_card_exact','normalized_pool_ge_fifteen','normalized_pool_image','normalized_step_gap','normalized_rectangle_label_bound']}
+          expected = {'Tyler650.'+n for n in ['FullRow.shift','FullRow.gap_ge_step','middle_double_straddles','middle_double_exact','middle_double_outer','rectangle_outer_union_ge_seven','rectangle_window_ge_eleven','witness_rows','witness_card','witness_middle_pairs','rationalGaps_sub_quick','normalized_gap_bound','normalized_overlap_le_two','normalized_overlap_patterns','shifted_triple_union','lower_card_exact','upper_card_exact','normalized_pool_card_exact','normalized_pool_ge_fifteen','normalized_pool_image','normalized_step_gap','normalized_rectangle_label_bound']}
           allowed = {'propext','Classical.choice','Quot.sound'}
           rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path("audit.log").read_text())
           assert len(rows) == len(expected) and {x for x,_ in rows} == expected, rows
@@ -66,3 +66,57 @@ jobs:
             echo 'incorrect witness cardinality accepted'; exit 1
           fi
           grep -E 'decide.*proved|false|failed' false-witness.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: normalized-geometry-olean
+          path: mathlib-pinned/.lake/build/lib/lean/Tyler650Replay.*
+          if-no-files-found: error
+  finite-table:
+    needs: replay
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: 0df444a360eaa60ab8c11dca51a86af692955474
+          path: mathlib-pinned
+          persist-credentials: false
+      - name: Prepare pinned imports
+        working-directory: mathlib-pinned
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          lake exe cache get Mathlib
+      - uses: actions/download-artifact@v4
+        with:
+          name: normalized-geometry-olean
+          path: mathlib-pinned/.lake/build/lib/lean/
+      - name: Certify finite table and discharge normalized hypotheses
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "Source HEAD $GITHUB_SHA"
+          src="$PWD/novel/erdos650-tyler-rectangle/FiniteTable.lean"
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$src"; then exit 1; fi
+          cp "$src" mathlib-pinned/FiniteTableReplay.lean
+          sha256sum "$src" mathlib-pinned/FiniteTableReplay.lean
+          cd mathlib-pinned
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/FiniteTableReplay.olean FiniteTableReplay.lean | tee finite-audit.log
+          lake env leanchecker -v FiniteTableReplay
+          python3 - <<'PY'
+          import pathlib,re
+          expected = {'Tyler650.'+n for n in ['generic_table','exceptional_table','normalized_gap_bound_closed','normalized_rectangle_label_bound_closed']}
+          allowed = {'propext','Classical.choice','Quot.sound'}
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path("finite-audit.log").read_text())
+          assert len(rows) == len(expected) and {x for x,_ in rows} == expected, rows
+          assert all({x.strip() for x in ax.split(',') if x.strip()} <= allowed for _,ax in rows), rows
+          print("FINITE_AXIOM_AUDIT_PASS", len(rows))
+          PY
