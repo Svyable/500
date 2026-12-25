@@ -44,6 +44,67 @@ theorem triangle_cap {G : V → V → Prop} {L : List V}
   intro d
   omega
 
+/-- Union/intersection counting on the actual neighbor lists. -/
+theorem degree_pair_eq (G : V → V → Prop) (L : List V) (x y : V) :
+    deg G L x + deg G L y + Lower.slack G L x y =
+      L.length + Lower.pg G L x y := by
+  induction L with
+  | nil => rfl
+  | cons z L ih =>
+    simp only [Lower.slack,Lower.pg,Lower.cnt,deg,Page,List.countP_cons,
+      decide_eq_true_eq,List.length_cons] at ih ⊢
+    by_cases a : G x z <;> by_cases b : G y z <;>
+      simp [a,b] at ih ⊢ <;> omega
+
+theorem zero_pages {G : V → V → Prop} (L : List V) (x y : V)
+    (h : ∀ z, ¬ Page G x y z) : Lower.pg G L x y = 0 := by
+  induction L with
+  | nil => rfl
+  | cons z L ih =>
+    simpa [Lower.pg,Lower.cnt,List.countP_cons,h] using ih
+
+/-- The Mantel bound in the packet's own oriented-arc convention, from the
+already-proved heavy-edge theorem. No imported extremal graph theorem. -/
+theorem mantel {G : V → V → Prop} {L : List V}
+    (sym : ∀ {x y}, G x y → G y x)
+    (free : ∀ x y z, G x y → ¬ Page G x y z)
+    (hn : 0 < L.length) :
+    2*arcs G L ≤ L.length*L.length := by
+  by_cases hm : 0 < arcs G L
+  · obtain ⟨u,v,e,heavy⟩ := heavy_edge sym hn hm
+    have a := degree_pair_eq G L u v
+    rw [zero_pages L u v (fun z => free u v z e)] at a
+    have sum : deg G L u + deg G L v ≤ L.length := by omega
+    exact Nat.le_trans heavy (Nat.mul_le_mul_left _ sum)
+  omega
+
+/-- All vertices of degree at least nine induce a triangle-free graph. -/
+def highGraph (G : V → V → Prop) (L : List V) (x y : V) : Prop :=
+  G x y ∧ 9 ≤ deg G L x ∧ 9 ≤ deg G L y
+
+theorem high_free {G : V → V → Prop} {L : List V}
+    (len : L.length=17) (nd : L.Nodup)
+    (sym : ∀ {x y}, G x y → G y x)
+    (old : ∀ x y, G x y → Book G 3 x y) :
+    ∀ x y z, highGraph G L x y → ¬ Page (highGraph G L) x y z := by
+  intro x y z a p
+  obtain ⟨a,dx,dy⟩ := a
+  obtain ⟨⟨b,_,dz⟩,⟨c,_,_⟩⟩ := p
+  have h := (triangle_cap len nd old a c (sym b)).1
+  omega
+
+/-- Edge 10–9 must be supported at a degree at most seven, and edge 10–10
+is impossible when every degree is at least seven. -/
+theorem heavy_pair_page {G : V → V → Prop} {L : List V} {x y z : V}
+    (len : L.length=17) (nd : L.Nodup)
+    (sym : ∀ {x y}, G x y → G y x)
+    (old : ∀ x y, G x y → Book G 3 x y)
+    (e : G x y) (p : Page G x y z) :
+    (10 ≤ deg G L x → 9 ≤ deg G L y → deg G L z ≤ 7) ∧
+    (10 ≤ deg G L x → 10 ≤ deg G L y → deg G L z ≤ 6) := by
+  have h := (triangle_cap len nd old e p.2 (sym p.1)).1
+  omega
+
 /-- Any member's defect is bounded by the total defect. -/
 theorem defect_le_sum (ds : List Nat) (d : Nat) (h : d ∈ ds) :
     OddPage.degreeDefect d 8 ≤ (ds.map (fun x => OddPage.degreeDefect x 8)).sum := by
@@ -67,12 +128,14 @@ theorem defect_range (d : Nat) (small : OddPage.degreeDefect d 8 ≤ 7) :
   · have a : 3 ≤ 8-d := by omega
     have b : 4 ≤ 9-d := by omega
     have c := Nat.mul_le_mul a b
-    unfold OddPage.degreeDefect at small
+    change (d-8)*(d-9)+(8-d)*(9-d) ≤ 7 at small
+    change 12 ≤ (8-d)*(9-d) at c
     omega
   · have a : 4 ≤ d-8 := by omega
     have b : 3 ≤ d-9 := by omega
     have c := Nat.mul_le_mul a b
-    unfold OddPage.degreeDefect at small
+    change (d-8)*(d-9)+(8-d)*(9-d) ≤ 7 at small
+    change 12 ≤ (d-8)*(d-9) at c
     omega
 
 def num (ds : List Nat) (d : Nat) : Nat := ds.countP (fun x => x == d)
@@ -131,5 +194,8 @@ end
 #print axioms triangle_degree_eq
 #print axioms triangle_cap
 #print axioms graph_profile
+#print axioms mantel
+#print axioms high_free
+#print axioms heavy_pair_page
 end Seventeen
 end Erdos600
