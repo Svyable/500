@@ -238,7 +238,7 @@ theorem rankTriples_fibers (A:Finset ℤ) :
     exact ⟨hc,h1,h2⟩
   · intro c hc
     simp only [mem_coe,rankTriples,intervalInterior,mem_filter,mem_product] at hc ⊢
-    exact ⟨⟨⟨hp.1,hc.1⟩,hc.2⟩,rfl⟩
+    exact ⟨⟨⟨hp.1,hc.1⟩,hc.2⟩,trivial⟩
   · intro q hq
     rcases q with ⟨⟨x,y⟩,c⟩
     simp only [mem_coe,rankTriples,mem_filter,mem_product,Prod.mk.injEq] at hq
@@ -321,6 +321,7 @@ theorem positiveDiff_ordered_triples {A:Finset ℤ} (hB:GreenB3.IsB3 A) :
       apply sum_congr rfl
       intro p hp
       simp only [positivePairs,mem_filter,mem_product] at hp
+      rw [← positiveDiff_image]
       exact interval_rank_recovery hB hp.1.1 hp.1.2
     _ = 2*(rankTriples A).card := by rw [← mul_sum,rankTriples_fibers]
     _ = _ := by rw [rankTriples_choose]
