@@ -4,8 +4,6 @@ on:
     branches: [research/650-tyler-rectangle]
     paths:
       - 'novel/erdos650-tyler-rectangle/Rank546Shard*.lean'
-      - 'novel/erdos650-tyler-rectangle/Rank546Closed.lean'
-      - '.github/workflows/erdos650-rank546-closed.yml'
   workflow_dispatch:
 concurrency:
   group: tyler650-rank546-closed-${{ github.ref }}

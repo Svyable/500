@@ -11,6 +11,7 @@ import Rank546Shard9Replay
 import Rank546Shard10Replay
 
 namespace Tyler650.Rank546Coverage
+open Finset
 
 theorem coverage_closed : CoverageClosed := by
   apply coverage_from_third
@@ -271,7 +272,26 @@ theorem coverage_closed : CoverageClosed := by
   · exact t252
   · exact t253
 
-theorem normalized_546_no_double_closed := normalized_546_no_double coverage_closed
+theorem normalized_546_no_double_closed (H : Finset ℕ) (f : ℕ→ℕ) (z : ℕ→ℤ)
+    {S : Finset ℕ} {N d : ℕ} {k : ℤ} {t : Bool}
+    (hH : H⊆range 20) (hCard : H.card=5)
+    (hole : ∀ p < 20, p∈H → f p=6)
+    (rangeF : ∀ p < 20, p∉H → f p < 6)
+    (mono : ∀ p q : ℕ, p < q → q < 20 → p∉H → q∉H →
+      comparable p q → f p < f q)
+    (hAP : ∀ p < 20, f p < 6 →
+      z (4-p/4)-2*z (5+p%4)+z (9+f p)=0)
+    (ordered : ∀ i < 14, z i < z (i+1))
+    (hMark : ∀ i < 15, ∀ j < 15, z i=z j → i=j)
+    (hStep : ∀ p < 20, ∀ q < 20, f p < 6 → f q < 6 →
+      z (5+p%4)-z (4-p/4)=z (5+q%4)-z (4-q/4) → p=q)
+    (hSteps : ∀ p < 20, f p < 6 → z (5+p%4)-z (4-p/4) ≤ (N:ℤ))
+    (hMin : ∀ y∈Tyler650.WindowSymmetry.pool S k (Tyler650.WindowSymmetry.phaseLength N t), z 0 ≤ y)
+    (hMax : ∀ y∈Tyler650.WindowSymmetry.pool S k (Tyler650.WindowSymmetry.phaseLength N t), y ≤ z 14)
+    (hd : d∈S) (dp : 0 < d) (du : d ≤ N)
+    (hDouble : ∃ a∈Tyler650.WindowSymmetry.row d k (Tyler650.WindowSymmetry.phaseLength N t),
+      ∃ b∈Tyler650.WindowSymmetry.row d k (Tyler650.WindowSymmetry.phaseLength N t),
+       a < b ∧ z 5 ≤ a ∧ b ≤ z 8) : False := normalized_546_no_double coverage_closed H f z hH hCard hole rangeF mono hAP ordered hMark hStep hSteps hMin hMax hd dp du hDouble
 
 #print axioms coverage_closed
 #print axioms normalized_546_no_double_closed
