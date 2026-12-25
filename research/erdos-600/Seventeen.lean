@@ -35,9 +35,9 @@ theorem triangle_cap {G : V → V → Prop} {L : List V}
       Lower.pg G L x y = 3 ∧ Lower.pg G L y z = 3 ∧ Lower.pg G L z x = 3 ∧
         Lower.fourRows G L x y z = 0) := by
   have h := triangle_degree_eq G L x y z
-  have pa := page_cap nd old a
-  have pb := page_cap nd old b
-  have pc := page_cap nd old c
+  have pa := page_cap (G := G) nd old a
+  have pb := page_cap (G := G) nd old b
+  have pc := page_cap (G := G) nd old c
   rw [len] at h
   constructor
   · omega
@@ -90,7 +90,7 @@ theorem high_free {G : V → V → Prop} {L : List V}
   intro x y z a p
   obtain ⟨a,dx,dy⟩ := a
   obtain ⟨⟨b,_,dz⟩,⟨c,_,_⟩⟩ := p
-  have h := (triangle_cap len nd old a c (sym b)).1
+  have h := (triangle_cap (G := G) len nd old a c (sym b)).1
   omega
 
 /-- Edge 10–9 must be supported at a degree at most seven, and edge 10–10
@@ -102,7 +102,7 @@ theorem heavy_pair_page {G : V → V → Prop} {L : List V} {x y z : V}
     (e : G x y) (p : Page G x y z) :
     (10 ≤ deg G L x → 9 ≤ deg G L y → deg G L z ≤ 7) ∧
     (10 ≤ deg G L x → 10 ≤ deg G L y → deg G L z ≤ 6) := by
-  have h := (triangle_cap len nd old e p.2 (sym p.1)).1
+  have h := (triangle_cap (G := G) len nd old e p.2 (sym p.1)).1
   omega
 
 /-- List filter partition preserving exact degree counts. -/
@@ -417,7 +417,8 @@ theorem num_member (ds : List Nat) (k : Nat) : 0 < num ds k ↔ k ∈ ds := by
     by_cases a : d=k
     · subst d
       simp [num,List.countP_cons]
-    simp [num,List.countP_cons,a] at ih ⊢ <;> assumption
+    have b : k ≠ d := fun h => a h.symm
+    simp [num,List.countP_cons,a,b] at ih ⊢
 
 theorem profile_witness (L : List V) (f : V → Nat) (k : Nat)
     (nonzero : 0 < num (L.map f) k) : ∃ x ∈ L, f x = k := by
@@ -468,7 +469,7 @@ theorem no_elevens {G : V → V → Prop} {L : List V}
   change 0 < num ds 11 at eleven
   obtain ⟨x,_,dx⟩ := profile_witness L (deg G L) 11 eleven
   have low (y : V) : 8 ≤ deg G L y := by
-    have h := graph_degree_range len sym nd old edges y (all y)
+    have h := graph_degree_range (G := G) len sym nd old edges y (all y)
     have mem := profile_nonzero (f := deg G L) (all y)
     by_cases a : deg G L y=6
     · change 0 < num ds (deg G L y) at mem
@@ -481,7 +482,7 @@ theorem no_elevens {G : V → V → Prop} {L : List V}
     omega
   obtain ⟨y,_,e⟩ := neighbor_witness G L x (by omega)
   obtain ⟨z,p⟩ := (old x y e).1
-  have h := (triangle_cap len nd old e p.2 (sym p.1)).1
+  have h := (triangle_cap (G := G) len nd old e p.2 (sym p.1)).1
   have hy := low y
   have hz := low z
   omega
@@ -499,7 +500,7 @@ theorem no_small_tens {G : V → V → Prop} {L : List V}
   let ds := L.map (deg G L)
   obtain ⟨x,_,dx⟩ := profile_witness L (deg G L) 10 some10
   have low (y : V) : 8 ≤ deg G L y := by
-    have h := graph_degree_range len sym nd old edges y (all y)
+    have h := graph_degree_range (G := G) len sym nd old edges y (all y)
     have mem := profile_nonzero (f := deg G L) (all y)
     by_cases a : deg G L y=6
     · rw [a] at mem
@@ -510,7 +511,7 @@ theorem no_small_tens {G : V → V → Prop} {L : List V}
     omega
   have adj (y : V) (_ : y ∈ L) (e : G x y) : deg G L y=8 := by
     obtain ⟨z,p⟩ := (old x y e).1
-    have h := (triangle_cap len nd old e p.2 (sym p.1)).1
+    have h := (triangle_cap (G := G) len nd old e p.2 (sym p.1)).1
     have hy := low y
     have hz := low z
     omega
@@ -580,6 +581,85 @@ theorem perfect_degree {G : V → V → Prop} {L : List V}
   rw [eq,loss] at t
   exact defect_zero_range _ (by omega)
 
+theorem zero_pages_on {G : V → V → Prop} (L : List V) (x y : V)
+    (h : ∀ z ∈ L, ¬ Page G x y z) : Lower.pg G L x y=0 := by
+  induction L with
+  | nil => rfl
+  | cons z L ih =>
+    have a := h z (by simp)
+    have b := ih (fun w hw => h w (by simp [hw]))
+    simp [Lower.pg,Lower.cnt,List.countP_cons,a] at b ⊢ <;> assumption
+
+theorem indicator_sum (G : V → V → Prop) (L : List V) (x : V) (c : Nat) :
+    sumOn L (fun y => if G x y then c else 0) = c*deg G L x := by
+  induction L with
+  | nil => simp [sumOn,deg]
+  | cons y L ih =>
+    by_cases h : G x y <;> simp [sumOn,deg,List.countP_cons,h,Nat.mul_add] at ih ⊢ <;> omega
+
+/-- In the degree-perfect regime the high-side induced maximum degree is four.
+This actual graph theorem is the core reverse restriction beneath the crown. -/
+theorem perfect_high_degree {G : V → V → Prop} {L : List V}
+    (len : L.length=17) (sym : ∀ {x y}, G x y → G y x) (nd : L.Nodup)
+    (all : ∀ x, x ∈ L) (old : ∀ x y, G x y → Book G 3 x y)
+    (loss : OddPage.degreeLoss G L 8=0)
+    (v : V) (high : 9 ≤ deg G L v) :
+    deg G (part L (fun x => 9 ≤ deg G L x)) v ≤ 4 := by
+  let H := part L (fun x => 9 ≤ deg G L x)
+  let K := part L (fun x => ¬9 ≤ deg G L x)
+  have dv : deg G L v=9 := by
+    have h := perfect_degree (G := G) loss (all v)
+    omega
+  have degreeH (w : V) (hw : w ∈ H) : deg G L w=9 := by
+    have r := (part_mem.mp hw).2
+    have h := perfect_degree (G := G) loss (all w)
+    omega
+  have p3 (w : V) (hw : w ∈ H) (e : G v w) : Lower.pg G K v w=3 := by
+    have dw := degreeH w hw
+    obtain ⟨z,p⟩ := (old v w e).1
+    have tr := triangle_cap (G := G) len nd old e p.2 (sym p.1)
+    have dz : deg G L z=8 := by
+      have h := perfect_degree (G := G) loss (all z)
+      omega
+    have full := (tr.2 (by omega)).1
+    have zero : Lower.pg G H v w=0 := by
+      apply zero_pages_on H v w
+      intro u hu pu
+      have du := degreeH u hu
+      have t := (triangle_cap (G := G) len nd old e pu.2 (sym pu.1)).1
+      omega
+    have split := page_partition G L (fun x => 9 ≤ deg G L x) v w
+    change Lower.pg G H v w+Lower.pg G K v w=Lower.pg G L v w at split
+    omega
+  have a : sumOn H (fun w => if G v w then Lower.pg G K v w else 0) =
+      3*deg G H v := by
+    calc
+      _ = sumOn H (fun w => if G v w then 3 else 0) := by
+        apply sumOn_congr
+        intro w hw
+        by_cases e : G v w
+        · rw [if_pos e,if_pos e,p3 w hw e]
+        simp [e]
+      _ = _ := indicator_sum G H v 3
+  have b : sumOn K (fun u => if G v u then Lower.pg G H v u else 0) ≤
+      3*deg G K v := by
+    rw [← indicator_sum G K v 3]
+    apply sumOn_mono
+    intro u _
+    by_cases e : G v u
+    · rw [if_pos e,if_pos e]
+      have cap := page_cap (G := G) nd old e
+      have split := page_partition G L (fun x => 9 ≤ deg G L x) v u
+      change Lower.pg G H v u+Lower.pg G K v u=Lower.pg G L v u at split
+      omega
+    simp [e]
+  have swap := local_cross_pages G H K v sym
+  have split := deg_partition G L (fun x => 9 ≤ deg G L x) v
+  change deg G H v+deg G K v=deg G L v at split
+  rw [a] at swap
+  change deg G H v ≤4
+  omega
+
 end
 #print axioms triangle_degree_eq
 #print axioms triangle_cap
@@ -594,5 +674,6 @@ end
 #print axioms no_small_tens
 #print axioms local_cross_pages
 #print axioms perfect_degree
+#print axioms perfect_high_degree
 end Seventeen
 end Erdos600
