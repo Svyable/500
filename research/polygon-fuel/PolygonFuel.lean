@@ -273,6 +273,82 @@ theorem five_stage_circle_fuel :
   rw [←he]
   decide
 
+/-- A strictly progressing, bounded integer rank certifies a stabilization
+horizon. Only the actual orbit needs to obey the rank bound. No global
+monotonicity or finiteness of the state space is needed. -/
+theorem rank_budget_stabilizes {α : Type*} (F : α → α) (rank : α → ℕ)
+    (x : α) (B : ℕ) (hbound : ∀ i, rank ((F^[i]) x) ≤ B)
+    (hinc : ∀ y, F y ≠ y → rank y < rank (F y)) :
+    F ((F^[B-rank x]) x)=(F^[B-rank x]) x := by
+  let c := B-rank x
+  change F ((F^[c]) x)=(F^[c]) x
+  by_contra hn
+  have hnot (i : ℕ) (hi : i ≤ c) : F ((F^[i]) x) ≠ (F^[i]) x := by
+    intro hfix
+    have he : (F^[c]) x=(F^[i]) x := by
+      calc
+        (F^[c]) x = (F^[c-i+i]) x := by
+          congr 1 <;> omega
+        _ = (F^[c-i]) ((F^[i]) x) := by rw [Function.iterate_add_apply]
+        _ = (F^[i]) x := iterate_fixed_constant F _ hfix _
+    exact hn (by rw [he]; exact hfix)
+  have hprogress (i : ℕ) (hi : i ≤ c+1) : rank x+i ≤ rank ((F^[i]) x) := by
+    induction i with
+    | zero => simp
+    | succ i ih =>
+      have hstep := hinc _ (hnot i (by omega))
+      rw [Function.iterate_succ_apply']
+      have hh := ih (by omega)
+      omega
+  have hh := hprogress (c+1) le_rfl
+  have hb := hbound (c+1)
+  have hx : rank x ≤ B := by simpa using hbound 0
+  dsimp [c] at *
+  omega
+
+/-- Every step may add facts, but never delete them. Counting only the
+unseen facts gives the horizon, not the number of possible subsets. -/
+theorem finset_budget_stabilizes {α : Type*} [Fintype α] (F : Finset α → Finset α)
+    (S : Finset α) (hinfl : ∀ A, A ⊆ F A) :
+    F ((F^[Fintype.card α-S.card]) S)=(F^[Fintype.card α-S.card]) S := by
+  apply rank_budget_stabilizes F Finset.card S (Fintype.card α)
+  · intro i
+    exact Finset.card_le_univ _
+  · intro A h
+    exact Finset.card_lt_card (lt_of_le_of_ne (hinfl A) (Ne.symm h))
+
+/-- Kernel-verified polygon fuel on an arbitrary finite fact ledger:
+the huge schedule is replaced by at most the remaining fact count. -/
+theorem finset_polygon_fuel {α : Type*} [Fintype α] (F : Finset α → Finset α)
+    (S : Finset α) (hinfl : ∀ A, A ⊆ F A) (k n : ℕ) :
+    (F^[moserCapped (Fintype.card α-S.card) k n]) S=(F^[moser k n]) S :=
+  moserCapped_fuel F S _ k n (finset_budget_stabilizes F S hinfl)
+
+/-- Sharp rank budget: a chain of distinct successive values reaches
+its absorbing cap after exactly the remaining rank count. -/
+theorem rank_budget_sharp (B x i : ℕ) (hx : x ≤ B) :
+    ((fun y : ℕ => min B (y+1))^[i]) x=min B (x+i) := by
+  induction i with
+  | zero => simp [min_eq_right hx]
+  | succ i ih =>
+    rw [Function.iterate_succ_apply',ih]
+    by_cases h : x+i ≤ B
+    · rw [min_eq_right h]
+      congr 1 <;> omega
+    · rw [min_eq_left (by omega : B ≤ x+i),min_eq_left (by omega : B ≤ B+1),
+          min_eq_left (by omega : B ≤ x+(i+1))]
+
+/-- A bounded rank alone does not certify termination. A two-cycle can
+have the exact same numerical budget but never stabilize. -/
+theorem rank_progress_required :
+    (∀ b : Bool, (fun _ : Bool => 0) b ≤ 0) ∧
+      (∀ i : ℕ, Bool.not ((Bool.not^[i]) false) ≠ (Bool.not^[i]) false) := by
+  constructor
+  · intro b
+    exact le_rfl
+  · intro i
+    cases ((Bool.not^[i]) false) <;> decide
+
 end Svyable.PolygonFuel
 
 #print axioms Svyable.PolygonFuel.iterate_extensive
@@ -302,3 +378,9 @@ end Svyable.PolygonFuel
 #print axioms Svyable.PolygonFuel.moser_one
 #print axioms Svyable.PolygonFuel.nonextensive_control
 #print axioms Svyable.PolygonFuel.five_stage_circle_fuel
+
+#print axioms Svyable.PolygonFuel.rank_budget_stabilizes
+#print axioms Svyable.PolygonFuel.finset_budget_stabilizes
+#print axioms Svyable.PolygonFuel.finset_polygon_fuel
+#print axioms Svyable.PolygonFuel.rank_budget_sharp
+#print axioms Svyable.PolygonFuel.rank_progress_required
