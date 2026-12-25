@@ -273,8 +273,82 @@ theorem S2_lower : (58170045758/10^12:ℝ) ≤ S2 := by
 
 /-- Terms of the orthogonality correction grouped into the two exact
     reciprocal ledgers, with the finite-height error retained explicitly. -/
-set_option maxHeartbeats 5000000 in
-set_option maxRecDepth 6000 in
+set_option maxRecDepth 3000 in
+set_option maxHeartbeats 1000000 in
+theorem he1 (L:ℕ) (hl:0<(L:ℝ)) : ∑ j ∈ range 300, shiftW j*(-(L:ℝ)*cosLo*cotB L (r j)) =
+    -(L:ℝ)*(4*cosLo*K/pHi)*S1+(L:ℝ)*(cosLo*K*pHi/(8*(L:ℝ)^2))*300 := by
+  unfold S1
+  have hterm (j:ℕ) : shiftW j*(-(L:ℝ)*cosLo*cotB L (r j)) =
+      -(L:ℝ)*(4*cosLo*K/pHi)*(1/(r j)^2)+(L:ℝ)*(cosLo*K*pHi/(8*(L:ℝ)^2)) := by
+    unfold shiftW cotB
+    field_simp [ne_of_gt (r_pos j), ne_of_gt pHi_pos, ne_of_gt hl]
+    ring
+  rw [sum_congr rfl fun j _ => hterm j, sum_add_distrib, ← mul_sum, sum_const, card_range, nsmul_eq_mul]
+  simp only [Nat.cast_ofNat]
+  ring
+
+theorem hdiag (L:ℕ) : ∑ j ∈ range 300, ∑ k ∈ range 300,
+    shiftW j*shiftW k*((L:ℝ)*(if j=k then 1 else 0)) = (L:ℝ)*K^2*S1 := by
+  have hterm (j:ℕ) (hj:j∈range 300) :
+      (∑ k ∈ range 300, shiftW j*shiftW k*((L:ℝ)*(if j=k then 1 else 0))) =
+        (L:ℝ)*K^2*(1/(r j)^2) := by
+    simp_rw [mul_ite,mul_one,mul_zero]
+    rw [sum_ite_eq,ite_eq_left hj]
+    unfold shiftW
+    ring
+  rw [sum_congr rfl fun j hj => hterm j hj, ← mul_sum]
+  rfl
+
+theorem htail : (∑ j ∈ range 300, ∑ k ∈ range 300, (1/r j+1/r k)) ≤ (2:ℝ)*300^2/3 := by
+  have hper (j k:ℕ) : 1/r j+1/r k ≤ (2:ℝ)/3 := by
+    have h1 := one_div_le_one_div_of_le (by norm_num : (0:ℝ)<3) (r_ge j)
+    have h2 := one_div_le_one_div_of_le (by norm_num : (0:ℝ)<3) (r_ge k)
+    linarith
+  calc _ ≤ ∑ j ∈ range 300, ∑ k ∈ range 300, (2:ℝ)/3 :=
+    sum_le_sum fun j _ => sum_le_sum fun k _ => hper j k
+  _ = _ := by simp only [sum_const,card_range,nsmul_eq_mul,Nat.cast_ofNat]; norm_num
+
+theorem hnegterm (L:ℕ) (hl:0<(L:ℝ)) (j k:ℕ) :
+    - (shiftW j*shiftW k*((L:ℝ)*(sinLo/2*cotB L (r j+r k)))) =
+    -(L:ℝ)*(2*sinLo*K^2/pHi)*(1/(r j*r k*(r j+r k))) +
+      (L:ℝ)*(sinLo*K^2*pHi/(16*(L:ℝ)^2))*(1/r j+1/r k) := by
+  unfold shiftW cotB
+  field_simp [ne_of_gt (r_pos j), ne_of_gt (r_pos k), ne_of_gt pHi_pos,
+    ne_of_gt hl, ne_of_gt (add_pos (r_pos j) (r_pos k))]
+  ring
+
+set_option maxRecDepth 3000 in
+set_option maxHeartbeats 1000000 in
+theorem hgram (L:ℕ) (hl:0<(L:ℝ)) : (∑ j ∈ range 300, ∑ k ∈ range 300,
+      shiftW j*shiftW k*((L:ℝ)*((if j=k then 1 else 0)-sinLo/2*cotB L (r j+r k)))) =
+    (L:ℝ)*K^2*S1-(L:ℝ)*(2*sinLo*K^2/pHi)*S2+
+    (L:ℝ)*(sinLo*K^2*pHi/(16*(L:ℝ)^2))*
+      (∑ j ∈ range 300, ∑ k ∈ range 300, (1/r j+1/r k)) := by
+  have hterm (j k:ℕ) :
+      shiftW j*shiftW k*((L:ℝ)*((if j=k then 1 else 0)-sinLo/2*cotB L (r j+r k))) =
+      shiftW j*shiftW k*((L:ℝ)*(if j=k then 1 else 0)) +
+      (-(L:ℝ)*(2*sinLo*K^2/pHi)*(1/(r j*r k*(r j+r k))) +
+      (L:ℝ)*(sinLo*K^2*pHi/(16*(L:ℝ)^2))*(1/r j+1/r k)) := by
+    rw [← hnegterm L hl]
+    ring
+  rw [sum_congr rfl fun j _ => sum_congr rfl fun k _ => hterm j k]
+  simp only [sum_add_distrib]
+  rw [hdiag L]
+  have hnegative : (∑ j ∈ range 300, ∑ k ∈ range 300,
+      -(L:ℝ)*(2*sinLo*K^2/pHi)*(1/(r j*r k*(r j+r k)))) =
+        -(L:ℝ)*(2*sinLo*K^2/pHi)*S2 := by
+    unfold S2
+    simp only [mul_sum]
+  have hpositive : (∑ j ∈ range 300, ∑ k ∈ range 300,
+      (L:ℝ)*(sinLo*K^2*pHi/(16*(L:ℝ)^2))*(1/r j+1/r k)) =
+        (L:ℝ)*(sinLo*K^2*pHi/(16*(L:ℝ)^2))*
+          (∑ j ∈ range 300, ∑ k ∈ range 300, (1/r j+1/r k)) := by
+    simp only [mul_sum]
+  rw [hnegative,hpositive]
+  ring
+
+set_option maxHeartbeats 1000000 in
+set_option maxRecDepth 3000 in
 theorem shifted_norm_upper (L : ℕ) (hL : 1000000 ≤ L) :
     dot L (testModes L 300 shiftW (shiftFreq L)) (testModes L 300 shiftW (shiftFreq L)) ≤
       (L:ℝ)/(5743/10000) := by
@@ -291,62 +365,9 @@ theorem shifted_norm_upper (L : ℕ) (hL : 1000000 ≤ L) :
     sum_le_sum fun j hj => sum_le_sum fun k hk =>
       mul_le_mul_of_nonneg_left (shifted_gram L j k hL (mem_range.1 hj) (mem_range.1 hk))
         (mul_nonneg (shiftW_nonneg j) (shiftW_nonneg k))
-  have he1 : ∑ j ∈ range 300, shiftW j*(-(L:ℝ)*cosLo*cotB L (r j)) =
-      -(L:ℝ)*(4*cosLo*K/pHi)*S1+(L:ℝ)*(cosLo*K*pHi/(8*(L:ℝ)^2))*300 := by
-    unfold S1
-    have hterm (j:ℕ) : shiftW j*(-(L:ℝ)*cosLo*cotB L (r j)) =
-        -(L:ℝ)*(4*cosLo*K/pHi)*(1/(r j)^2)+(L:ℝ)*(cosLo*K*pHi/(8*(L:ℝ)^2)) := by
-      unfold shiftW cotB
-      field_simp [ne_of_gt (r_pos j), ne_of_gt pHi_pos, ne_of_gt hl]
-      ring
-    simp_rw [hterm,sum_add_distrib,← mul_sum,sum_const,card_range,nsmul_eq_mul,Nat.cast_ofNat]
-    ring
-  have hdiag : ∑ j ∈ range 300, ∑ k ∈ range 300,
-      shiftW j*shiftW k*((L:ℝ)*(if j=k then 1 else 0)) = (L:ℝ)*K^2*S1 := by
-    have hterm (j:ℕ) (hj:j∈range 300) :
-        (∑ k ∈ range 300, shiftW j*shiftW k*((L:ℝ)*(if j=k then 1 else 0))) =
-          (L:ℝ)*K^2*(1/(r j)^2) := by
-      simp_rw [mul_ite,mul_one,mul_zero]
-      rw [sum_ite_eq,ite_eq_left hj]
-      unfold shiftW
-      ring
-    rw [sum_congr rfl fun j hj => hterm j hj, ← mul_sum]
-    rfl
-  have htail : (∑ j ∈ range 300, ∑ k ∈ range 300, (1/r j+1/r k)) ≤ (2:ℝ)*300^2/3 := by
-    have hper (j k:ℕ) : 1/r j+1/r k ≤ (2:ℝ)/3 := by
-      have h1 := one_div_le_one_div_of_le (by norm_num : (0:ℝ)<3) (r_ge j)
-      have h2 := one_div_le_one_div_of_le (by norm_num : (0:ℝ)<3) (r_ge k)
-      linarith
-    calc _ ≤ ∑ j ∈ range 300, ∑ k ∈ range 300, (2:ℝ)/3 :=
-      sum_le_sum fun j _ => sum_le_sum fun k _ => hper j k
-    _ = _ := by simp only [sum_const,card_range,nsmul_eq_mul,Nat.cast_ofNat]; norm_num
-  have hnegterm (j k:ℕ) :
-      - (shiftW j*shiftW k*((L:ℝ)*(sinLo/2*cotB L (r j+r k)))) =
-      -(L:ℝ)*(2*sinLo*K^2/pHi)*(1/(r j*r k*(r j+r k))) +
-        (L:ℝ)*(sinLo*K^2*pHi/(16*(L:ℝ)^2))*(1/r j+1/r k) := by
-    unfold shiftW cotB
-    field_simp [ne_of_gt (r_pos j), ne_of_gt (r_pos k), ne_of_gt pHi_pos,
-      ne_of_gt hl, ne_of_gt (add_pos (r_pos j) (r_pos k))]
-    ring
-  have hgram : (∑ j ∈ range 300, ∑ k ∈ range 300,
-        shiftW j*shiftW k*((L:ℝ)*((if j=k then 1 else 0)-sinLo/2*cotB L (r j+r k)))) =
-      (L:ℝ)*K^2*S1-(L:ℝ)*(2*sinLo*K^2/pHi)*S2+
-      (L:ℝ)*(sinLo*K^2*pHi/(16*(L:ℝ)^2))*
-        (∑ j ∈ range 300, ∑ k ∈ range 300, (1/r j+1/r k)) := by
-    have hterm (j k:ℕ) :
-        shiftW j*shiftW k*((L:ℝ)*((if j=k then 1 else 0)-sinLo/2*cotB L (r j+r k))) =
-        shiftW j*shiftW k*((L:ℝ)*(if j=k then 1 else 0)) +
-        (-(L:ℝ)*(2*sinLo*K^2/pHi)*(1/(r j*r k*(r j+r k))) +
-        (L:ℝ)*(sinLo*K^2*pHi/(16*(L:ℝ)^2))*(1/r j+1/r k)) := by
-      rw [← hnegterm]
-      ring
-    simp_rw [hterm,sum_add_distrib,← mul_sum]
-    rw [hdiag]
-    unfold S2
-    ring
   -- The mean and Gram upper sides are now grouped into reciprocal ledgers.
-  rw [he1] at hm1
-  rw [hgram] at hm2
+  rw [he1 L hl] at hm1
+  rw [hgram L hl] at hm2
   have htail' := mul_le_mul_of_nonneg_left htail
     (show 0 ≤ (L:ℝ)*(sinLo*K^2*pHi/(16*(L:ℝ)^2)) by positivity [sinLo_mem.1,pHi_pos])
   have hcombined : dot L (testModes L 300 shiftW (shiftFreq L))
@@ -354,7 +375,12 @@ theorem shifted_norm_upper (L : ℕ) (hL : 1000000 ≤ L) :
       (L:ℝ)*(2+(K^2-8*cosLo*K/pHi)*S1-(2*sinLo*K^2/pHi)*S2+
         cosLo*K*pHi*300/(4*(L:ℝ)^2)+sinLo*K^2*pHi*300^2/(24*(L:ℝ)^2)) := by
     rw [modes_norm]
-    nlinarith
+    calc
+      _ ≤ 2*(L:ℝ) + 2*(-(L:ℝ)*(4*cosLo*K/pHi)*S1+
+          (L:ℝ)*(cosLo*K*pHi/(8*(L:ℝ)^2))*300) +
+          ((L:ℝ)*K^2*S1-(L:ℝ)*(2*sinLo*K^2/pHi)*S2+
+          (L:ℝ)*(sinLo*K^2*pHi/(16*(L:ℝ)^2))*(2*300^2/3)) := by linarith [hm1,hm2,htail']
+      _ = _ := by field_simp [ne_of_gt hl]; ring
   have hc1 : K^2-8*cosLo*K/pHi ≤ 0 := by norm_num [K,cosLo,pHi]
   have hc2 : 0 ≤ 2*sinLo*K^2/pHi := by norm_num [K,sinLo,pHi,pLo]
   have hS1 := mul_le_mul_of_nonpos_left S1_lower hc1
