@@ -1,0 +1,208 @@
+import Seventeen
+
+namespace Erdos600
+namespace TwentyThree
+noncomputable section
+open Classical
+open Seventeen
+variable {V : Type}
+
+/-- Keep the actual page mass instead of first replacing it by its cap. -/
+theorem retained_budget {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (sym : ∀ {x y}, G x y → G y x) (nd : L.Nodup)
+    (old : ∀ x y, G x y → Book G 4 x y) (edges : arcs G L=266) :
+    24*OddPage.degreeLoss G L 11+3*Lower.loss G L 4+
+      2*Lower.fourSlack G L+552 ≤ Lower.mass G L (Lower.pg G L) := by
+  have h := OddPage.odd_degree_four_budget (G := G) sym nd old
+    (h := 11) (by omega) (by omega)
+  rw [len,edges] at h
+  omega
+
+/-- The gap units and induced-four-row tariff coexist in the same budget. -/
+theorem deficit_budget {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (sym : ∀ {x y}, G x y → G y x) (nd : L.Nodup)
+    (all : ∀ x, x ∈ L) (old : ∀ x y, G x y → Book G 4 x y)
+    (edges : arcs G L=266) :
+    24*OddPage.degreeLoss G L 11+4*(1064-Lower.mass G L (Lower.pg G L))+
+      2*Lower.fourSlack G L ≤ 512 := by
+  have h := retained_budget len sym nd old edges
+  have m := Lower.loss_covers_missing (G := G) nd all old
+  have cap := (Lower.retained_with_degree (G := G) (L := L) (b := 4) sym nd old).2
+  rw [edges] at m cap
+  omega
+
+/-- Exact local degree bound and saturation at a triangle in the cap-four model. -/
+theorem triangle_cap23 {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (nd : L.Nodup) (old : ∀ x y, G x y → Book G 4 x y)
+    {x y z : V} (a : G x y) (b : G y z) (c : G z x) :
+    deg G L x+deg G L y+deg G L z≤35 ∧
+    (deg G L x+deg G L y+deg G L z=35 →
+      Lower.pg G L x y=4 ∧ Lower.pg G L y z=4 ∧ Lower.pg G L z x=4 ∧
+      Lower.fourRows G L x y z=0) := by
+  have h := triangle_degree_eq G L x y z
+  have pa := page_cap (G := G) nd old a
+  have pb := page_cap (G := G) nd old b
+  have pc := page_cap (G := G) nd old c
+  rw [len] at h
+  constructor
+  · omega
+  intro d
+  omega
+
+/-- The iterative edge tariff: a verified cap m on the current edge
+reduces the eligible degree of every one of its actual pages. -/
+theorem page_third_limit {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (nd : L.Nodup)
+    (sym : ∀ {x y}, G x y → G y x) (old : ∀ x y, G x y → Book G 4 x y)
+    {x y z : V} {m : Nat} (e : G x y) (p : Page G x y z)
+    (small : Lower.pg G L x y≤m) :
+    deg G L x+deg G L y+deg G L z≤31+m := by
+  have h := triangle_degree_eq G L x y z
+  have pb := page_cap (G := G) nd old p.2
+  have pc := page_cap (G := G) nd old (sym p.1)
+  rw [len] at h
+  omega
+
+theorem page_class_bound {G : V → V → Prop} {L : List V}
+    (p : V → Prop) (x y : V)
+    (support : ∀ z ∈ L, Page G x y z → p z) :
+    Lower.pg G L x y≤(part L p).length := by
+  have s := page_partition G L p x y
+  have z : Lower.pg G (part L (fun v => ¬p v)) x y=0 := by
+    apply zero_pages_on
+    intro v hv hp
+    have h := part_mem.mp hv
+    exact h.2 (support v h.1 hp)
+  have b : Lower.pg G (part L p) x y≤(part L p).length :=
+    degree_le_length (fun (_ : V) z => Page G x y z) (part L p) x
+  rw [z,Nat.add_zero] at s
+  omega
+
+/-- Actual high-high edges are saturated in the last four degree-profile
+models. The two alternatives cover at most one degree-nine exception,
+or at most two degree-ten exceptions with no lower vertex. -/
+theorem high_edge_saturated_small {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (nd : L.Nodup) (all : ∀ x, x ∈ L)
+    (sym : ∀ {x y}, G x y → G y x) (old : ∀ x y, G x y → Book G 4 x y)
+    (range : ∀ z ∈ L, 9≤deg G L z)
+    (bad : (part L (fun z => deg G L z≤10)).length≤1 ∨
+      ((part L (fun z => deg G L z≤10)).length≤2 ∧
+        ∀ z ∈ L, 10≤deg G L z))
+    {x y : V} (hx : 12≤deg G L x) (hy : 12≤deg G L y) (e : G x y) :
+    Lower.pg G L x y=4 := by
+  have cap := page_cap (G := G) nd old e
+  by_contra h
+  have small : Lower.pg G L x y≤3 := by omega
+  have cs := page_class_bound (G := G) (L := L) (fun z => deg G L z≤10) x y
+    (by
+      intro z _ hp
+      have t := page_third_limit len nd sym old e hp small
+      omega)
+  obtain ⟨⟨z,hz⟩,_,_,_⟩ := old x y e
+  rcases bad with one|⟨two,range10⟩
+  · have d := range z (all z)
+    have q : Lower.pg G L x y≤1 := by omega
+    have t := page_third_limit len nd sym old e hz q
+    omega
+  · have d := range10 z (all z)
+    have q : Lower.pg G L x y≤2 := by omega
+    have t := page_third_limit len nd sym old e hz q
+    omega
+
+/-- In the cap-four model every actual page of an edge between two
+vertices of degree at least twelve is low. -/
+theorem high_pages_low {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (nd : L.Nodup)
+    (sym : ∀ {x y}, G x y → G y x) (old : ∀ x y, G x y → Book G 4 x y)
+    {x y : V} (hx : 12≤deg G L x) (hy : 12≤deg G L y) (e : G x y) :
+    Lower.pg G (part L (fun z => 12≤deg G L z)) x y=0 := by
+  apply zero_pages_on
+  intro z hz p
+  have dz := (part_mem.mp hz).2
+  have t := (triangle_cap23 (G := G) len nd old e p.2 (sym p.1)).1
+  omega
+
+/-- Every degree-twelve vertex in a saturated high core has at most six
+high neighbors: count the same four-page incidences through low neighbors. -/
+theorem high_degree_cap {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (nd : L.Nodup)
+    (sym : ∀ {x y}, G x y → G y x) (old : ∀ x y, G x y → Book G 4 x y)
+    (hsat : ∀ x y, 12≤deg G L x → 12≤deg G L y → G x y → Lower.pg G L x y=4)
+    (v : V) (dv : deg G L v=12) :
+    deg G (part L (fun x => 12≤deg G L x)) v≤6 := by
+  let H := part L (fun x => 12≤deg G L x)
+  let K := part L (fun x => ¬12≤deg G L x)
+  have high : 12≤deg G L v := by omega
+  have p4 (w : V) (hw : w ∈ H) (e : G v w) : Lower.pg G K v w=4 := by
+    have a := hsat v w high (part_mem.mp hw).2 e
+    have b := high_pages_low len nd sym old high (part_mem.mp hw).2 e
+    have s := page_partition G L (fun x => 12≤deg G L x) v w
+    change Lower.pg G H v w+Lower.pg G K v w=Lower.pg G L v w at s
+    change Lower.pg G H v w=0 at b
+    omega
+  have a : sumOn H (fun w => if G v w then Lower.pg G K v w else 0) =
+      4*deg G H v := by
+    calc
+      _ = sumOn H (fun w => if G v w then 4 else 0) := by
+        apply sumOn_congr
+        intro w hw
+        by_cases e : G v w
+        · rw [if_pos e,if_pos e,p4 w hw e]
+        simp [e]
+      _ = _ := indicator_sum G H v 4
+  have b : sumOn K (fun u => if G v u then Lower.pg G H v u else 0) ≤
+      4*deg G K v := by
+    rw [←indicator_sum G K v 4]
+    apply sumOn_mono
+    intro u _
+    by_cases e : G v u
+    · rw [if_pos e,if_pos e]
+      have cap := page_cap (G := G) nd old e
+      have split := page_partition G L (fun x => 12≤deg G L x) v u
+      change Lower.pg G H v u+Lower.pg G K v u=Lower.pg G L v u at split
+      omega
+    simp [e]
+  have swap := local_cross_pages G H K v sym
+  have split := deg_partition G L (fun x => 12≤deg G L x) v
+  change deg G H v+deg G K v=deg G L v at split
+  change deg G H v≤6
+  omega
+
+/-- The actual high-edge page intersection gives the required H-degree
+sum, ten for a ten-vertex low side and eleven for a nine-vertex low side. -/
+theorem high_pair_intersection {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (nd : L.Nodup)
+    (sym : ∀ {x y}, G x y → G y x) (old : ∀ x y, G x y → Book G 4 x y)
+    {x y : V} (dx : deg G L x=12) (dy : deg G L y=12) (e : G x y)
+    (sat : Lower.pg G L x y=4) :
+    24≤deg G (part L (fun z => 12≤deg G L z)) x+
+        deg G (part L (fun z => 12≤deg G L z)) y+
+        (part L (fun z => ¬12≤deg G L z)).length+4 := by
+  let H := part L (fun z => 12≤deg G L z)
+  let K := part L (fun z => ¬12≤deg G L z)
+  have hx : 12≤deg G L x := by omega
+  have hy : 12≤deg G L y := by omega
+  have zero := high_pages_low (G := G) len nd sym old hx hy e
+  have sp := page_partition G L (fun z => 12≤deg G L z) x y
+  change Lower.pg G H x y+Lower.pg G K x y=Lower.pg G L x y at sp
+  change Lower.pg G H x y=0 at zero
+  have pair := degree_pair_eq G K x y
+  have a := deg_partition G L (fun z => 12≤deg G L z) x
+  have b := deg_partition G L (fun z => 12≤deg G L z) y
+  change deg G H x+deg G K x=deg G L x at a
+  change deg G H y+deg G K y=deg G L y at b
+  change 24≤deg G H x+deg G H y+K.length+4
+  omega
+
+#print axioms retained_budget
+#print axioms deficit_budget
+#print axioms triangle_cap23
+#print axioms page_third_limit
+#print axioms page_class_bound
+#print axioms high_edge_saturated_small
+#print axioms high_pages_low
+#print axioms high_degree_cap
+#print axioms high_pair_intersection
+end
+end TwentyThree
+end Erdos600
