@@ -71,7 +71,7 @@ theorem physicalTerminal_solves {ε p t ℓ : ℝ}
     have hc := hd.scomp_of_eq s hinner rfl
     change HasDerivAt (fun s => terminalSolution (physicalQ p h) ((s-t)/ℓ))
       (terminalVelocity (physicalQ p h) u/ℓ) s
-    simpa only [Function.comp_def,smul_eq_mul,div_eq_mul_inv,mul_comm] using hc
+    simpa only [Function.comp_def,smul_eq_mul,div_eq_mul_inv,mul_comm,mul_one,one_mul] using hc
   · have hd := (hod.1 u).2
     have hc := (hd.scomp_of_eq s hinner rfl).div_const ℓ
     convert hc using 1
