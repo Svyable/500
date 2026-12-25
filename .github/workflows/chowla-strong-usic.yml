@@ -1,0 +1,77 @@
+name: Chowla even-correlation strong USIC transport
+on:
+  push:
+    branches: [research/chowla-strong-usic-transport]
+  pull_request:
+    paths:
+      - 'research/chowla-usic/**'
+      - '.github/workflows/chowla-strong-usic.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.EXPECTED_SHA }}
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: Norm90732/sarnak-lean
+          ref: 50f62eae6f99e85ae5559a69323e3c0a991c9a47
+          path: donor
+          persist-credentials: false
+          sparse-checkout: |
+            proof
+            ATTRIBUTION.md
+            LICENSE
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: leanprover-community/mathlib4
+          ref: 56a005855ea17e0b0958f73ec801ae140b0a1679
+          path: mathlib
+          persist-credentials: false
+      - uses: leanprover/lean-action@50fcf42d2e460296f1a34b402e990d1b24f8b596
+        with:
+          lake-package-directory: mathlib
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+          use-github-cache: 'false'
+      - name: Exact source, replay donor dynamics block only
+        run: |
+          set -euo pipefail
+          test "$(git hash-object donor/proof/SarnakBlocks.lean)" = 855a17316ce9a0564c624b721d78f494330ff590
+          cp donor/proof/SarnakBlocks.lean mathlib/
+          cd mathlib
+          lake env bash -c '
+            set -euo pipefail
+            export LEAN_PATH="$LEAN_PATH:$PWD"
+            lean -DwarningAsError=true -o SarnakBlocks.olean SarnakBlocks.lean
+            leanchecker SarnakBlocks
+          '
+          cat > DonorAudit.lean <<'LEAN'
+          import SarnakBlocks
+          #print axioms SarnakBlocks.orbit_cover
+          #print axioms SarnakBlocks.slide_bound
+          #print axioms SarnakBlocks.concentration_of_even
+          LEAN
+          lake env bash -c 'export LEAN_PATH="$LEAN_PATH:$PWD"; lean -DwarningAsError=true DonorAudit.lean' | tee donor.log
+          python3 - <<'PY'
+          import re
+          s=open("donor.log").read()
+          expected={"orbit_cover", "slide_bound", "concentration_of_even"}
+          observed=dict(re.findall(r"'SarnakBlocks\.([^']+)' depends on axioms:\s*\[([^\]]*)\]",s))
+          assert set(observed)==expected
+          for n,axs in observed.items():
+              assert set(a.strip() for a in axs.split(",") if a.strip()) <= {"propext","Classical.choice","Quot.sound"},(n,axs)
+          print("Donor dynamics source replay PASS")
+          PY
