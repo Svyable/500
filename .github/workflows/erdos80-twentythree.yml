@@ -15,7 +15,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install pinned Lean
         run: |
-          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          set -euo pipefail
+          curl --retry 5 --retry-all-errors --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Exact reduced finite checker
         run: |
@@ -72,7 +73,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install pinned Lean
         run: |
-          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          set -euo pipefail
+          curl --retry 5 --retry-all-errors --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Finite normalization warning-fatal build and independent replay
         shell: bash
@@ -124,7 +126,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install pinned Lean
         run: |
-          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          set -euo pipefail
+          curl --retry 5 --retry-all-errors --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Actual graph to finite normalization warning-fatal build and independent replay
         shell: bash
