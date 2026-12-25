@@ -5,6 +5,7 @@ on:
     paths:
       - 'research/erdos-600/TwentyThreeRoster.lean'
       - 'research/erdos-600/TwentyThreeRosterLedger.lean'
+      - 'research/erdos-600/TwentyThreeRosterAllowed.lean'
       - '.github/workflows/erdos80-twentythree-roster.yml'
 permissions:
   contents: read
@@ -25,31 +26,31 @@ jobs:
           set -euo pipefail
           cd research/erdos-600
           export LEAN_PATH=.
-          for part in Packing Clone Count Tensor Gap Ladder Grid Above ResidueFour OddPage Seventeen TwentyThree TwentyThreeCycle TwentyThreeMasks TwentyThreeOutside TwentyThreeRelabel TwentyThreeProfile TwentyThreeRoster TwentyThreeRosterLedger; do
+          for part in Packing Clone Count Tensor Gap Ladder Grid Above ResidueFour OddPage Seventeen TwentyThree TwentyThreeCycle TwentyThreeMasks TwentyThreeOutside TwentyThreeRelabel TwentyThreeProfile TwentyThreeRoster TwentyThreeRosterLedger TwentyThreeRosterAllowed; do
             lean -DwarningAsError=true -o "$part.olean" "$part.lean" | tee -a audit.log
           done
-          ! grep -En '\b(sorry|sorryAx|admit|native_decide|axiom)\b' TwentyThreeRoster.lean TwentyThreeRosterLedger.lean
+          ! grep -En '\b(sorry|sorryAx|admit|native_decide|axiom)\b' TwentyThreeRoster.lean TwentyThreeRosterLedger.lean TwentyThreeRosterAllowed.lean
           python3 - <<'PY'
           import re
           s=open('audit.log').read()
           rows=re.findall(r"'Erdos600\.TwentyThreeRoster\.([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s)
-          assert len(rows)==10,rows
+          assert len(rows)==15,rows
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(',')))) <= {'propext','Classical.choice','Quot.sound'},(n,a)
-          print("10 standard-only actual roster audits")
+          print("15 standard-only actual roster audits")
           PY
           cat > ReplayRoster.lean <<'LEAN'
           import Lean
-          import TwentyThreeRosterLedger
+          import TwentyThreeRosterAllowed
           open Lean
           def main : IO Unit := do
             initSearchPath (← findSysroot)
             let base ← importModules #[{module := `Std},{module := `Init.Data.List.Sort.Lemmas}] {}
-            let full ← importModules #[{module := `TwentyThreeRosterLedger}] {}
+            let full ← importModules #[{module := `TwentyThreeRosterAllowed}] {}
             let mut decls := ({} : Std.HashMap Name ConstantInfo)
             for (n,ci) in full.constants do
               if let some idx := full.getModuleIdxFor? n then
-                unless [`Packing,`Clone,`Count,`Tensor,`Gap,`Ladder,`Grid,`Above,`ResidueFour,`OddPage,`Seventeen,`TwentyThree,`TwentyThreeCycle,`TwentyThreeMasks,`TwentyThreeOutside,`TwentyThreeRelabel,`TwentyThreeProfile,`TwentyThreeRoster,`TwentyThreeRosterLedger].contains full.header.moduleNames[idx.toNat]! do continue
+                unless [`Packing,`Clone,`Count,`Tensor,`Gap,`Ladder,`Grid,`Above,`ResidueFour,`OddPage,`Seventeen,`TwentyThree,`TwentyThreeCycle,`TwentyThreeMasks,`TwentyThreeOutside,`TwentyThreeRelabel,`TwentyThreeProfile,`TwentyThreeRoster,`TwentyThreeRosterLedger,`TwentyThreeRosterAllowed].contains full.header.moduleNames[idx.toNat]! do continue
                 if ci.isUnsafe || ci.isPartial then continue
                 if let .axiomInfo _ := ci then throw <| IO.userError s!"unexpected axiom {n}"
                 decls := decls.insert n ci

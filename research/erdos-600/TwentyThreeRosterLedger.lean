@@ -94,7 +94,12 @@ theorem n_count (f : Roster G L) (nd : L.Nodup) (p : V → Prop) :
 
 theorem o_count (f : Roster G L) (nd : L.Nodup) (p : V → Prop) :
     (part f.O p).length=(part (part L (fun z=>¬G f.v z ∧ z≠f.v)) p).length :=
-  part_count_transport (f.o_nd nd) (part_nodup nd _) (fun x=> (f.o_mem x).trans part_mem.symm) p
+  part_count_transport (f.o_nd nd) (part_nodup nd _) (fun x=>by rw [f.o_mem,part_mem]) p
+
+private theorem countTrue (A : List V) : (part A (fun _=>True)).length=A.length := by
+  induction A with
+  | nil => rfl
+  | cons x A ih => simp [part,List.filter_cons] at ih ⊢ <;> omega
 
 theorem n_degree (f : Roster G L) (nd : L.Nodup) (z : V) :
     deg G f.N z=deg G (part L (G f.v)) z := by
@@ -147,11 +152,8 @@ theorem column_miss (f : Roster G L) (len : L.length=23) (nd : L.Nodup)
   rw [f.n_internal_degree len nd sym old z hz] at inside
   have nb := (f.n_mem z).mp hz
   have os := f.o_count nd (fun _=>True)
-  have hlen : (part (part L (fun w=>¬G f.v w ∧ w≠f.v)) (fun _=>True)).length=10 := by
-    rw [←os]
-    simp [part,f.o_len]
-  have hlen' : (part L (fun w=>¬G f.v w ∧ w≠f.v)).length=10 := by
-    simpa [part] using hlen
+  rw [countTrue,countTrue,f.o_len] at os
+  have hlen' : (part L (fun w=>¬G f.v w ∧ w≠f.v)).length=10 := os.symm
   rw [f.o_count nd]
   exact outside_column_miss nd f.v z (all f.v) (irr f.v) (sym nb.2) hlen' inside.symm
 
@@ -162,7 +164,8 @@ theorem row_miss (f : Roster G L) (nd : L.Nodup)
     deg G f.O w+12=deg G L w+(part f.N (fun z=>¬G w z)).length := by
   have hlen : (part L (G f.v)).length=12 := by
     have h := f.n_count nd (fun _=>True)
-    simpa [part,f.n_len] using h.symm
+    rw [countTrue,countTrue,f.n_len] at h
+    exact h.symm
   rw [f.o_degree nd,f.n_count nd]
   exact outside_miss_degree L sym f.v w (f.o_mem w |>.mp hw).2.1 hlen
 
