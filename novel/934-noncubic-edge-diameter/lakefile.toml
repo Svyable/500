@@ -21,3 +21,6 @@ name = "CubicPrune"
 
 [[lean_lib]]
 name = "FiberPrune"
+
+[[lean_lib]]
+name = "LayerPrune"
