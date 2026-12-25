@@ -1,0 +1,193 @@
+name: Tyler 546 exact sharded coverage
+on:
+  push:
+    branches: [research/650-tyler-rectangle]
+    paths:
+      - 'novel/erdos650-tyler-rectangle/Rank546Shard*.lean'
+      - 'novel/erdos650-tyler-rectangle/Rank546Closed.lean'
+      - '.github/workflows/erdos650-rank546-closed.yml'
+  workflow_dispatch:
+concurrency:
+  group: tyler650-rank546-closed-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: 0df444a360eaa60ab8c11dca51a86af692955474
+          path: mathlib-pinned
+          persist-credentials: false
+      - name: Prepare pinned Mathlib imports
+        working-directory: mathlib-pinned
+        run: |
+          set -euo pipefail
+          curl --retry 3 --retry-all-errors -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          lake exe cache get Mathlib
+
+      - name: Build exact same-head proof interface
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "Source HEAD $GITHUB_SHA"
+          src="$PWD/novel/erdos650-tyler-rectangle"
+          for f in WindowSymmetry Rank447 Rank546Gap Rank546Support Rank546Coverage Rank546Shards; do
+            if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$src/$f.lean"; then exit 1; fi
+            cp "$src/$f.lean" "mathlib-pinned/${f}Replay.lean"
+          done
+          cd mathlib-pinned
+          mkdir -p .lake/build/lib/lean
+          for f in WindowSymmetryReplay Rank447Replay Rank546GapReplay Rank546SupportReplay Rank546CoverageReplay; do
+            lake env lean -DwarningAsError=true -o ".lake/build/lib/lean/$f.olean" "$f.lean"
+          done
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/Rank546ShardsReplay.olean Rank546ShardsReplay.lean | tee audit.log
+          lake env leanchecker -v Rank546ShardsReplay
+          export AUDIT_SOURCE=Rank546ShardsReplay.lean
+          python3 - <<'PY'
+          import pathlib,re,os
+          src=pathlib.Path(os.environ["AUDIT_SOURCE"])
+          expected = {'Tyler650.Rank546Coverage.'+n for n in re.findall(r'^#print axioms (\w+)$',src.read_text(),re.M)}
+          allowed = {'propext','Classical.choice','Quot.sound'}
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path("audit.log").read_text())
+          assert len(rows)==len(expected) and {x for x,_ in rows}==expected, rows
+          assert all({x.strip() for x in ax.split(',') if x.strip()} <= allowed for _,ax in rows), rows
+          print("RANK546_SHARD_AXIOM_AUDIT_PASS",len(rows))
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rank546-base-${{ github.sha }}
+          path: mathlib-pinned/.lake/build/lib/lean/*Replay.olean
+          include-hidden-files: true
+          retention-days: 3
+  shards:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        group: [0,1,2,3,4,5,6,7,8,9,10]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: 0df444a360eaa60ab8c11dca51a86af692955474
+          path: mathlib-pinned
+          persist-credentials: false
+      - name: Prepare pinned Mathlib imports
+        working-directory: mathlib-pinned
+        run: |
+          set -euo pipefail
+          curl --retry 3 --retry-all-errors -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          lake exe cache get Mathlib
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: rank546-base-${{ github.sha }}
+          path: mathlib-pinned/.lake/build/lib/lean
+      - name: Verify disjoint rank coverage group
+        env:
+          GROUP: ${{ matrix.group }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "Source HEAD $GITHUB_SHA Group $GROUP"
+          src="$PWD/novel/erdos650-tyler-rectangle"
+          f="Rank546Shard$GROUP"
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$src/$f.lean"; then exit 1; fi
+          cp "$src/$f.lean" "mathlib-pinned/${f}Replay.lean"
+          cd mathlib-pinned
+          lake env lean -DwarningAsError=true -o ".lake/build/lib/lean/${f}Replay.olean" "${f}Replay.lean" | tee audit.log
+          lake env leanchecker -v "${f}Replay"
+          export AUDIT_SOURCE="${f}Replay.lean"
+          python3 - <<'PY'
+          import pathlib,re,os
+          src=pathlib.Path(os.environ["AUDIT_SOURCE"])
+          expected = {'Tyler650.Rank546Coverage.'+n for n in re.findall(r'^#print axioms (\w+)$',src.read_text(),re.M)}
+          allowed = {'propext','Classical.choice','Quot.sound'}
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path("audit.log").read_text())
+          assert len(rows)==len(expected) and {x for x,_ in rows}==expected, rows
+          assert all({x.strip() for x in ax.split(',') if x.strip()} <= allowed for _,ax in rows), rows
+          print("RANK546_SHARD_AXIOM_AUDIT_PASS",len(rows))
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rank546-group-${{ matrix.group }}-${{ github.sha }}
+          path: mathlib-pinned/.lake/build/lib/lean/Rank546Shard${{ matrix.group }}Replay.olean
+          include-hidden-files: true
+          retention-days: 3
+  assemble:
+    needs: [prepare,shards]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: 0df444a360eaa60ab8c11dca51a86af692955474
+          path: mathlib-pinned
+          persist-credentials: false
+      - name: Prepare pinned Mathlib imports
+        working-directory: mathlib-pinned
+        run: |
+          set -euo pipefail
+          curl --retry 3 --retry-all-errors -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          lake exe cache get Mathlib
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: rank546-*-${{ github.sha }}
+          merge-multiple: true
+          path: mathlib-pinned/.lake/build/lib/lean
+      - name: Discharge full finite coverage and replay final consumer
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "Source HEAD $GITHUB_SHA"
+          src="$PWD/novel/erdos650-tyler-rectangle"
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$src/Rank546Closed.lean"; then exit 1; fi
+          cp "$src/Rank546Closed.lean" "mathlib-pinned/Rank546ClosedReplay.lean"
+          cd mathlib-pinned
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/Rank546ClosedReplay.olean Rank546ClosedReplay.lean | tee audit.log
+          lake env leanchecker -v Rank546ClosedReplay
+          export AUDIT_SOURCE=Rank546ClosedReplay.lean
+          python3 - <<'PY'
+          import pathlib,re,os
+          src=pathlib.Path(os.environ["AUDIT_SOURCE"])
+          expected = {'Tyler650.Rank546Coverage.'+n for n in re.findall(r'^#print axioms (\w+)$',src.read_text(),re.M)}
+          allowed = {'propext','Classical.choice','Quot.sound'}
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path("audit.log").read_text())
+          assert len(rows)==len(expected) and {x for x,_ in rows}==expected, rows
+          assert all({x.strip() for x in ax.split(',') if x.strip()} <= allowed for _,ax in rows), rows
+          print("RANK546_SHARD_AXIOM_AUDIT_PASS",len(rows))
+          PY
+
