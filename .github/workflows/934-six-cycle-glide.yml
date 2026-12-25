@@ -2,6 +2,23 @@ name: Erdős 934 simultaneous six-cycle final tube
 on:
   push:
     branches: [research/934-six-cycle-glide]
+    paths:
+      - 'novel/934-noncubic-edge-diameter/lean-toolchain'
+      - 'novel/934-noncubic-edge-diameter/EdgeDiameter.lean'
+      - 'novel/934-noncubic-edge-diameter/Tokens.lean'
+      - 'novel/934-noncubic-edge-diameter/CubicPrune.lean'
+      - 'novel/934-noncubic-edge-diameter/FiberPrune.lean'
+      - 'novel/934-noncubic-edge-diameter/LayerPrune.lean'
+      - 'novel/934-noncubic-edge-diameter/SixCycleTube.lean'
+      - 'novel/934-noncubic-edge-diameter/AdjacentRoot.lean'
+      - 'novel/934-noncubic-edge-diameter/CycleDetour.lean'
+      - 'novel/934-noncubic-edge-diameter/TubeGeometry.lean'
+      - 'novel/934-noncubic-edge-diameter/TubeLedger.lean'
+      - 'novel/934-noncubic-edge-diameter/TubeCoverage.lean'
+      - 'novel/934-noncubic-edge-diameter/TubeCounts.lean'
+      - 'novel/934-noncubic-edge-diameter/TubeLabelTransport.lean'
+      - 'novel/934-noncubic-edge-diameter/TubeClosure.lean'
+      - 'novel/934-noncubic-edge-diameter/check-six-cycle-tube.py'
   workflow_dispatch:
 concurrency:
   group: erdos934-six-cycle-${{ github.head_ref || github.ref_name }}

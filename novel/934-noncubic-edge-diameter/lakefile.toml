@@ -51,3 +51,21 @@ name = "TubeLabelTransport"
 
 [[lean_lib]]
 name = "TubeClosure"
+
+[[lean_lib]]
+name = "GirthSevenShell"
+
+[[lean_lib]]
+name = "GirthSevenWords"
+
+[[lean_lib]]
+name = "GirthSevenContacts"
+
+[[lean_lib]]
+name = "GirthSevenParity"
+
+[[lean_lib]]
+name = "CycleFiveTokens"
+
+[[lean_lib]]
+name = "FullEndpoint"
