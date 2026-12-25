@@ -1222,7 +1222,7 @@ theorem broad_profile_gate {G : V → V → Prop} {L : List V}
 three possible pages first reduce to degree nine, two to degree eight,
 one to degree seven, which is absent. -/
 theorem high_thirteen_no_high_small_pool {G : V → V → Prop} {L : List V}
-    (len : L.length=23) (nd : L.Nodup) (all : ∀ x, x∈L)
+    (len : L.length=23) (nd : L.Nodup) (_all : ∀ x, x∈L)
     (sym : ∀ {x y}, G x y → G y x) (old : ∀ x y, G x y → Book G 4 x y)
     (range : ∀ z, 8≤deg G L z)
     (c10 : (part L (fun z=>deg G L z≤10)).length≤3)
@@ -1473,7 +1473,7 @@ theorem low_eleven_page_tariff {G : V → V → Prop} {L : List V}
     by_cases h : 0<deg G A x <;> simp [h]
   rw [sumOn_add,sumOn_const,cw,sumOn_add] at sums
   change A.length*1+3*R.length≤sumOn A (Lower.pg G K u)+arcs G A at sums
-  have trim := isolated_arc_trim A sym
+  have trim := isolated_arc_trim (G := G) A sym
   change arcs G R=arcs G A at trim
   have free : ∀ x y z, (G x y ∧ d x=12 ∧ d y=12) →
       ¬Page (fun a b=>G a b ∧ d a=12 ∧ d b=12) x y z := by
