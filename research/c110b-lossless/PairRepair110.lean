@@ -180,18 +180,22 @@ theorem term_sound (p : Fin 15) (f g : Nat → Bool)
     have hb := endpoint_bounds (spec p).sb t.a hi
     have hc := edge_cover_inequality p f g t.a hi hf hg
     simp [toWeighted,h0,value,vars_z p f g t.a hi,
-      vars_label0 p f g _ ha.1,vars_label0 p f g _ ha.2,vars_label1] <;> linarith
+      vars_label0 p f g _ ha.1,vars_label0 p f g _ ha.2,vars_label1]
+    linarith
   · have hr' : t.b = 0 ∨ t.b = 1 := by omega
     rcases hr' with hr' | hr'
     · have hb := endpoint_bounds (spec p).sa t.a hi
       have hc := hf t.a hi
       simp [toWeighted,h1,hr',maskAt,value,
-        vars_label0 p f g _ hb.1,vars_label0 p f g _ hb.2] <;> linarith
+        vars_label0 p f g _ hb.1,vars_label0 p f g _ hb.2]
+      linarith
     · have hc := hg t.a hi
-      simp [toWeighted,h1,hr',maskAt,value,vars_label1] <;> linarith
+      simp [toWeighted,h1,hr',maskAt,value,vars_label1]
+      linarith
   · simpa [toWeighted,h2,value] using (vars_bounds p f g t.a).2
   · have h := (vars_bounds p f g t.a).1
-    simp [toWeighted,h3,value] <;> linarith
+    simp [toWeighted,h3,value]
+    linarith
   · have hs : value (vars p f g) (spec p).targetIds = (coveredTarget p f g : ℝ) :=
       value_target p f g (spec p).targetIds (target_index p)
     have hb : ((targetSize p - 5 : Nat) : ℝ) ≤ (coveredTarget p f g : ℝ) := by exact_mod_cast hbudget
