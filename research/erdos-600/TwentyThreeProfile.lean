@@ -1540,6 +1540,323 @@ theorem large_pool_no_thirteen_no9 {G : V → V → Prop} {L : List V}
   change d v+d u+d w≤35 at cap
   exact noLL u w (zK u hu) (part_mem.mpr ⟨all w,by omega⟩) p.2
 
+/-- A common low vertex supplies a page for every edge between two
+disjoint classes. A short page pays its loss twice; a full page pays
+the uniform-fourth count twice, on disjoint outer classes. -/
+theorem common_low_bill {G : V → V → Prop} {L : List V}
+    (all : ∀ x, x∈L) (sym : ∀ {x y}, G x y → G y x)
+    (p h k : V→Prop) (u : V) (ku : k u)
+    (disPH : ∀ x∈L, ¬(p x ∧ h x))
+    (disKH : ∀ x∈L, ¬(k x ∧ h x))
+    (uall : ∀ x∈part L p, G u x)
+    (pagecap : ∀ x y, G x y → Lower.pg G L x y≤4)
+    (pair : ∀ v∈part L p, ∀ w∈part L h, G v w →
+      G u w ∧ 3≤Lower.pg G L u w ∧
+      (Lower.pg G L u w=4 → Lower.fourRows G L v w u=1 ∧ Lower.fourRows G L w v u=1)) :
+    2*sumOn (part L p) (deg G (part L h))≤Lower.loss G L 4+Lower.fourSlack G L := by
+  let A := part L p
+  let H := part L h
+  let R := part H (fun w=>G u w ∧ Lower.pg G L u w=3)
+  let S := part H (fun w=>¬(G u w ∧ Lower.pg G L u w=3))
+  let m := fun v w=>if G v w then (4-Lower.pg G L v w)*Lower.pg G L v w else 0
+  let q := fun v w z=>if G v w ∧ G w z ∧ G z v then Lower.fourRows G L v w z else 0
+  have capR (w : V) (hw : w∈R) : deg G A w≤3 := by
+    have mr := (part_mem.mp hw).2
+    change G u w ∧ Lower.pg G L u w=3 at mr
+    have pag : Lower.pg G A u w=deg G A w := by
+      rw [page_sumOn,deg_sumOn]
+      apply sumOn_congr
+      intro v hv
+      simp [Page,uall v hv]
+    have mono := page_mono_part G L p u w
+    change Lower.pg G A u w≤Lower.pg G L u w at mono
+    omega
+  have lossR := sumOn_mono R (deg G A) (fun _=>3) capR
+  rw [sumOn_const,Nat.mul_comm] at lossR
+  have rowu : 3*R.length≤sumOn L (m u) := by
+    have t := sumOn_mono R (fun _=>3) (m u) (by
+      intro w hw
+      have p := (part_mem.mp hw).2
+      change G u w ∧ Lower.pg G L u w=3 at p
+      simp [m,p.1,p.2])
+    rw [sumOn_const,Nat.mul_comm] at t
+    have a := sumOn_part_le H (fun w=>G u w ∧ Lower.pg G L u w=3) (m u)
+    have b := sumOn_part_le L h (m u)
+    change sumOn R (m u)≤sumOn H (m u) at a
+    change sumOn H (m u)≤sumOn L (m u) at b
+    omega
+  have rowR : 3*R.length≤sumOn H (fun w=>sumOn L (m w)) := by
+    have t := sumOn_mono R (fun _=>3) (fun w=>sumOn L (m w)) (by
+      intro w hw
+      have p := (part_mem.mp hw).2
+      change G u w ∧ Lower.pg G L u w=3 at p
+      have k := sumOn_one_le L (m w) (all u)
+      have eq : m w u=3 := by simp [m,sym p.1,page_comm G L w u,p.2]
+      omega)
+    rw [sumOn_const,Nat.mul_comm] at t
+    have a := sumOn_part_le H (fun w=>G u w ∧ Lower.pg G L u w=3) (fun w=>sumOn L (m w))
+    change sumOn R (fun w=>sumOn L (m w))≤sumOn H (fun w=>sumOn L (m w)) at a
+    omega
+  have uk : u∈part L k := part_mem.mpr ⟨all u,ku⟩
+  have rowC := sumOn_one_le (part L k) (fun w=>sumOn L (m w)) uk
+  have loss := sumOn_disjoint L k h (fun w=>sumOn L (m w)) disKH
+  change sumOn (part L k) (fun w=>sumOn L (m w))+sumOn H (fun w=>sumOn L (m w))≤Lower.loss G L 4 at loss
+  have lossBound : 2*sumOn R (deg G A)≤Lower.loss G L 4 := by omega
+  have good (w : V) (hw : w∈S) (v : V) (hv : v∈A) (edge : G v w) :
+      q v w u=1 ∧ q w v u=1 := by
+    have hh := (part_mem.mp hw).1
+    have t := pair v hv w hh edge
+    have cap := pagecap u w t.1
+    have n3 := (part_mem.mp hw).2
+    change ¬(G u w ∧ Lower.pg G L u w=3) at n3
+    have eq : Lower.pg G L u w=4 := by
+      by_cases three : Lower.pg G L u w=3
+      · exact False.elim (n3 ⟨t.1,three⟩)
+      omega
+    simp [q,edge,sym edge,t.1,sym t.1,uall v hv,sym (uall v hv),(t.2.2 eq).1,(t.2.2 eq).2]
+  have goodA (v : V) (hv : v∈A) : deg G S v≤sumOn L (fun w=>sumOn L (q v w)) := by
+    rw [deg_sumOn]
+    have t := sumOn_mono S (fun w=>if G v w then 1 else 0) (fun w=>sumOn L (q v w)) (by
+      intro w hw
+      by_cases edge : G v w
+      · have a := (good w hw v hv edge).1
+        have b := sumOn_one_le L (q v w) (all u)
+        simp only [if_pos edge]
+        omega
+      simp [edge])
+    have a := sumOn_part_le H (fun w=>¬(G u w ∧ Lower.pg G L u w=3)) (fun w=>sumOn L (q v w))
+    have b := sumOn_part_le L h (fun w=>sumOn L (q v w))
+    change sumOn S (fun w=>sumOn L (q v w))≤sumOn H (fun w=>sumOn L (q v w)) at a
+    change sumOn H (fun w=>sumOn L (q v w))≤sumOn L (fun w=>sumOn L (q v w)) at b
+    omega
+  have goodS (w : V) (hw : w∈S) : deg G A w≤sumOn L (fun v=>sumOn L (q w v)) := by
+    rw [deg_sumOn]
+    have t := sumOn_mono A (fun v=>if G w v then 1 else 0) (fun v=>sumOn L (q w v)) (by
+      intro v hv
+      by_cases edge : G w v
+      · have a := (good w hw v hv (sym edge)).2
+        have b := sumOn_one_le L (q w v) (all u)
+        simp only [if_pos edge]
+        omega
+      simp [edge])
+    have a := sumOn_part_le L p (fun v=>sumOn L (q w v))
+    change sumOn A (fun v=>sumOn L (q w v))≤sumOn L (fun v=>sumOn L (q w v)) at a
+    omega
+  have tA := sumOn_mono A (deg G S) (fun v=>sumOn L (fun w=>sumOn L (q v w))) goodA
+  rw [cross_swap G A S sym] at tA
+  have tS := sumOn_mono S (deg G A) (fun w=>sumOn L (fun v=>sumOn L (q w v))) goodS
+  have subS := sumOn_part_le H (fun w=>¬(G u w ∧ Lower.pg G L u w=3))
+    (fun w=>sumOn L (fun v=>sumOn L (q w v)))
+  change sumOn S (fun w=>sumOn L (fun v=>sumOn L (q w v)))≤
+    sumOn H (fun w=>sumOn L (fun v=>sumOn L (q w v))) at subS
+  have slack := sumOn_disjoint L p h (fun w=>sumOn L (fun v=>sumOn L (q w v))) disPH
+  change sumOn A (fun w=>sumOn L (fun v=>sumOn L (q w v)))+
+    sumOn H (fun w=>sumOn L (fun v=>sumOn L (q w v)))≤Lower.fourSlack G L at slack
+  have slackBound : 2*sumOn S (deg G A)≤Lower.fourSlack G L := by omega
+  have split := sumOn_partition H (fun w=>G u w ∧ Lower.pg G L u w=3) (deg G A)
+  change sumOn R (deg G A)+sumOn S (deg G A)=sumOn H (deg G A) at split
+  change 2*sumOn A (deg G H)≤_
+  rw [cross_swap G A H sym]
+  omega
+
+/-- Exact actual profile consumer of the common-low bill. -/
+theorem large_pool_no_thirteen_one9 {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (nd : L.Nodup) (all : ∀ x, x∈L)
+    (sym : ∀ {x y}, G x y → G y x) (old : ∀ x y, G x y → Book G 4 x y)
+    (edges : arcs G L=266)
+    (one9 : num (L.map (deg G L)) 9=1)
+    (large : 3≤num (L.map (deg G L)) 10) : num (L.map (deg G L)) 13=0 := by
+  by_cases zero : num (L.map (deg G L)) 13=0
+  · exact zero
+  apply False.elim
+  have pos : 0<num (L.map (deg G L)) 13 := by omega
+  let d := deg G L
+  let ds := L.map d
+  let A := part L (fun z=>d z=13)
+  let H := part L (fun z=>d z=12)
+  let K := part L (fun z=>d z≤11)
+  let B := part L (fun z=>d z≤10)
+  let C := part L (fun z=>d z≤9)
+  change num ds 9=1 at one9
+  change 3≤num ds 10 at large
+  change 0<num ds 13 at pos
+  have gate := low_degree_gate (G := G) len nd all sym old edges
+  change num ds 8=0 ∧ num ds 9≤1 ∧ (∀ z,9≤d z) at gate
+  have broad := broad_profile_gate (G := G) len nd all sym old edges
+  change num ds 7=0 ∧
+    12*num ds 8+6*num ds 9+2*num ds 10+2*num ds 13≤20 ∧
+    42*num ds 8+27*num ds 9+13*num ds 10≤32+10*num ds 13 ∧
+    num ds 12+2*num ds 13=13+3*num ds 8+2*num ds 9+num ds 10 at broad
+  have max13 (z : V) : d z≤13 := maximum_degree_le_thirteen (G := G) len nd all sym old edges z
+  have r (z : V) (_ : z∈L) : 7≤d z ∧ d z≤13 := ⟨by have h:=gate.2.2 z; omega,max13 z⟩
+  have lc := broad_low_counts L d r
+  change (part L (fun x=>d x≤8)).length=num ds 7+num ds 8 ∧
+    C.length=num ds 7+num ds 8+num ds 9 ∧
+    B.length=num ds 7+num ds 8+num ds 9+num ds 10 at lc
+  have counts : num ds 10=3 ∧ num ds 13=4 ∧ num ds 12=10 := by omega
+  have aeq : A.length=4 := by
+    have h:=degree_part_count L d 13
+    change A.length=num ds 13 at h
+    omega
+  have C1 : C.length=1 := by omega
+  have B4 : B.length=4 := by omega
+  have bc := broad_profile_counts L d r
+  have heq : (part L (fun z=>12≤d z)).length=num ds 12+num ds 13 := bc.2.2.2.1
+  have plen := part_lengths L (fun z=>12≤d z)
+  have keq := part_length_congr L (p := fun z=>¬12≤d z) (q := fun z=>d z≤11) (by intro z _; omega)
+  rw [keq] at plen
+  change (part L (fun z=>12≤d z)).length+K.length=L.length at plen
+  have K9 : K.length=9 := by omega
+  have dd : OddPage.degreeLoss G L 11=20 := by
+    have t := bc.2.2.1
+    change OddPage.degreeLoss G L 11=20*num ds 7+12*num ds 8+6*num ds 9+2*num ds 10+2*num ds 13 at t
+    omega
+  obtain ⟨u,hu⟩ := member_of_length_pos (show 0<C.length by omega)
+  have du : d u=9 := by
+    have a := (part_mem.mp hu).2
+    change d u≤9 at a
+    have b:=gate.2.2 u
+    omega
+  have uB : u∈B := part_mem.mpr ⟨all u,by omega⟩
+  have no13 (v w : V) (dv : d v=13) (dw : d w=13) : ¬G v w := by
+    intro edge
+    have pcap := page_class_bound (G := G) (L := L) (fun z=>d z≤9) v w (by
+      intro z _ p
+      have c := (triangle_cap23 (G := G) len nd old edge p.2 (sym p.1)).1
+      change d v+d w+d z≤35 at c
+      omega)
+    change Lower.pg G L v w≤C.length at pcap
+    obtain ⟨⟨z,p⟩,_,_,_⟩ := old v w edge
+    have cap := page_third_limit (G := G) len nd sym old edge p (show Lower.pg G L v w≤1 by omega)
+    change d v+d w+d z≤31+1 at cap
+    have lo:=gate.2.2 z
+    omega
+  have vx (v : V) (hv : v∈A) : 4≤deg G H v := by
+    have dv : d v=13 := (part_mem.mp hv).2
+    have zeroA : deg G A v=0 := by
+      apply deg_zero_on
+      intro w hw
+      exact no13 v w dv (part_mem.mp hw).2
+    have split := degree_three_classes G L d (fun z _=>max13 z) v
+    change d v=deg G K v+deg G H v+deg G A v at split
+    have k := degree_le_length G K v
+    omega
+  have hh4 (v w : V) (hv : v∈A) (hw : w∈H) (edge : G v w) :
+      Lower.pg G L v w=4 := by
+    have dv : d v=13 := (part_mem.mp hv).2
+    have dw : d w=12 := (part_mem.mp hw).2
+    have cap := page_cap (G := G) nd old edge
+    by_cases eq : Lower.pg G L v w=4
+    · exact eq
+    have small : Lower.pg G L v w≤3 := by omega
+    have pcap := page_class_bound (G := G) (L := L) (fun z=>d z≤9) v w (by
+      intro z _ p
+      have q := page_third_limit (G := G) len nd sym old edge p small
+      change d v+d w+d z≤31+3 at q
+      omega)
+    change Lower.pg G L v w≤C.length at pcap
+    obtain ⟨⟨z,p⟩,_,_,_⟩ := old v w edge
+    have q := page_third_limit (G := G) len nd sym old edge p (show Lower.pg G L v w≤1 by omega)
+    change d v+d w+d z≤31+1 at q
+    have lo:=gate.2.2 z
+    omega
+  have sharedU (v w : V) (hv : v∈A) (hw : w∈H) (edge : G v w) : Page G v w u := by
+    have dv : d v=13 := (part_mem.mp hv).2
+    have dw : d w=12 := (part_mem.mp hw).2
+    have eq := page_on_support_eq (G := G) (L := L) (fun z=>d z≤10) v w (by
+      intro z _ p
+      have a := (triangle_cap23 (G := G) len nd old edge p.2 (sym p.1)).1
+      change d v+d w+d z≤35 at a
+      omega)
+    change Lower.pg G B v w=Lower.pg G L v w at eq
+    rw [hh4 v w hv hw edge] at eq
+    have full : deg (fun (_ : V) z=>Page G v w z) B v=B.length := by
+      change Lower.pg G B v w=B.length
+      omega
+    exact degree_full_on full uB
+  have uall (v : V) (hv : v∈A) : G u v := by
+    have p := vx v hv
+    have has : ∃ w∈H, G v w := by
+      apply Classical.byContradiction
+      intro no
+      have q := deg_zero_on H v (fun w hw e=>no ⟨w,hw,e⟩)
+      omega
+    obtain ⟨w,hw,e⟩ := has
+    exact sym (sharedU v w hv hw e).1
+  have full13u (v : V) (hv : v∈A) : Lower.pg G L v u=4 := by
+    have h : deg G H v≤Lower.pg G H v u := by
+      rw [deg_sumOn,page_sumOn]
+      apply sumOn_mono
+      intro w hw
+      by_cases e : G v w
+      · have p := sharedU v w hv hw e
+        have q : Page G v u w := ⟨e,sym p.2⟩
+        simp [e,q]
+      simp [e]
+    have mono := page_mono_part G L (fun z=>d z=12) v u
+    change Lower.pg G H v u≤Lower.pg G L v u at mono
+    have cap := page_cap (G := G) nd old (sym (uall v hv))
+    have p := vx v hv
+    omega
+  have uvPage (v : V) (hv : v∈A) (w : V) (hw : w∈H) (edge : G v w) :
+      G u w ∧ 3≤Lower.pg G L u w ∧
+      (Lower.pg G L u w=4 → Lower.fourRows G L v w u=1 ∧ Lower.fourRows G L w v u=1) := by
+    have p := sharedU v w hv hw edge
+    have a := triangle_degree_eq G L v w u
+    have b := triangle_degree_eq G L w v u
+    have dv : d v=13 := (part_mem.mp hv).2
+    have dw : d w=12 := (part_mem.mp hw).2
+    rw [len,hh4 v w hv hw edge,page_comm G L w u,page_comm G L u v,full13u v hv] at a
+    rw [len,page_comm G L w v,hh4 v w hv hw edge,full13u v hv] at b
+    change d v+d w+d u+Lower.fourRows G L v w u=23+4+Lower.pg G L u w+4 at a
+    change d w+d v+d u+Lower.fourRows G L w v u=23+4+4+Lower.pg G L u w at b
+    refine ⟨sym p.2,by omega,fun h=>by omega⟩
+  have bill := common_low_bill (G := G) (L := L) all sym (fun z=>d z=13) (fun z=>d z=12)
+    (fun z=>d z≤9) u (by omega)
+    (by intro z _ h; omega) (by intro z _ h; omega)
+    uall (fun v w e=>page_cap (G := G) nd old e) uvPage
+  change 2*sumOn A (deg G H)≤Lower.loss G L 4+Lower.fourSlack G L at bill
+  have total := sumOn_mono A (fun _=>4) (deg G H) vx
+  rw [sumOn_const,aeq] at total
+  have budget := retained_budget (G := G) len sym nd old edges
+  have mcap := (Lower.retained_with_degree (G := G) (L := L) (b := 4) sym nd old).2
+  rw [edges] at mcap
+  omega
+
+/-- Eliminate every degree-thirteen profile, both low-pool regimes. -/
+theorem no_degree_thirteen {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (nd : L.Nodup) (all : ∀ x, x∈L)
+    (sym : ∀ {x y}, G x y → G y x) (old : ∀ x y, G x y → Book G 4 x y)
+    (edges : arcs G L=266) : num (L.map (deg G L)) 13=0 := by
+  by_cases sm : num (L.map (deg G L)) 9+num (L.map (deg G L)) 10≤3
+  · exact small_pool_no_thirteen (G := G) len nd all sym old edges sm
+  have gate := low_degree_gate (G := G) len nd all sym old edges
+  by_cases zero : num (L.map (deg G L)) 9=0
+  · exact large_pool_no_thirteen_no9 (G := G) len nd all sym old edges zero (by omega)
+  exact large_pool_no_thirteen_one9 (G := G) len nd all sym old edges (by omega) (by omega)
+
+/-- This is the actual degree9–12 range consumed by the two normalized
+outside-row models. -/
+theorem final_actual_degree_range {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (nd : L.Nodup) (all : ∀ x, x∈L)
+    (sym : ∀ {x y}, G x y → G y x) (old : ∀ x y, G x y → Book G 4 x y)
+    (edges : arcs G L=266) (v : V) : 9≤deg G L v ∧ deg G L v≤12 := by
+  have gate := low_degree_gate (G := G) len nd all sym old edges
+  have hi := maximum_degree_le_thirteen (G := G) len nd all sym old edges v
+  refine ⟨gate.2.2 v,?_⟩
+  have z := no_degree_thirteen (G := G) len nd all sym old edges
+  by_cases good : deg G L v≤12
+  · exact good
+  have dv : deg G L v=13 := by omega
+  have m : v∈part L (fun x=>deg G L x=13) := part_mem.mpr ⟨all v,dv⟩
+  have positive := member_length_pos m
+  have count := degree_part_count L (deg G L) 13
+  omega
+
+#print axioms common_low_bill
+#print axioms large_pool_no_thirteen_one9
+#print axioms no_degree_thirteen
+#print axioms final_actual_degree_range
 #print axioms thirteen_high_degree_bound
 #print axioms large_pool_no_thirteen_no9
 #print axioms thirteen_local_tariff
