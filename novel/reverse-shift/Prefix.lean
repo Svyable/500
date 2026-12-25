@@ -67,7 +67,7 @@ theorem prefix_iff_injection (g : ι → Finset ℕ) :
       prefixLoad g t = s.card := rfl
       _ = (s.image f).card := (card_image_of_injective s hf).symm
       _ ≤ (range t).card := card_le_card hsub
-      _ = t := card_range
+      _ = t := card_range t
 
 /-- A generator can be lowered by replacing every point with a distinct weakly
 smaller point. This is the coordinatewise shift relation. -/
@@ -109,11 +109,13 @@ theorem lowered_rows_iff (g : ι → Finset ℕ) :
         subst y
         rfl
       · exfalso
-        apply disjoint_left.mp (hdisj hij) (a := f i x)
-        · rw [hB i]
+        have hix : f i x ∈ B i := by
+          rw [hB i]
           exact mem_image.mpr ⟨x, mem_univ _, rfl⟩
-        · rw [hB j, h]
+        have hjx : f i x ∈ B j := by
+          rw [hB j, h]
           exact mem_image.mpr ⟨y, mem_univ _, rfl⟩
+        exact (disjoint_left.mp (hdisj hij)) hix hjx
     · intro p
       exact Nat.lt_succ_of_le (hb p.1 p.2)
 
