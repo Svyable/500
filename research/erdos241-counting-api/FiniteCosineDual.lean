@@ -258,7 +258,7 @@ theorem test_norm (L : ℕ) (hL : 1000 ≤ L) :
   rw [hconst, hmodes]
   simp_rw [hmean]
   rw [add_assoc, ← sum_add_distrib]
-  congr 1
+  apply congrArg (fun x : ℝ => 2*(L:ℝ)+x)
   apply sum_congr rfl
   intro j _
   ring
@@ -295,9 +295,9 @@ theorem norm_upper (L : ℕ) (hL : 1000 ≤ L) :
         linarith
   calc 2*(L:ℝ) + _ ≤ 2*L + ∑ j ∈ range 60,
       (L:ℝ)* (-(35/11-25/16)/(4*(j:ℝ)+3)^2 + (55/56:ℝ)/1000000) :=
-        by gcongr; exact sum_le_sum hper
+        by gcongr with j hj; exact hper j hj
     _ = (L:ℝ)*(2+∑ j ∈ range 60,
-       (-(35/11-25/16)/(4*(j:ℝ)+3)^2 + (55/56:ℝ)/1000000)) := by rw [mul_sum]; ring
+       (-(35/11-25/16)/(4*(j:ℝ)+3)^2 + (55/56:ℝ)/1000000)) := by rw [mul_add, mul_sum]; ring
     _ ≤ _ := by
       rw [mul_comm (1000/573:ℝ)]
       apply mul_le_mul_of_nonneg_left _ hlr.le
