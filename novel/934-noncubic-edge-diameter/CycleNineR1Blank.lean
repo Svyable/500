@@ -91,7 +91,11 @@ theorem mass_gap {z u : V} (hu : u∈T.nL_R1 z) :
   rw [sum_const,nsmul_eq_mul,mul_one,card_erase_of_mem hu] at hs
   rw [T.massL_R1]
   change T.lR1 u+(A.card-1)≤∑ y∈A,T.lR1 y
-  rw [←insert_erase (show u∈A from hu),sum_insert (by simp)]
+  have he : (∑ y∈A,T.lR1 y)=T.lR1 u+∑ y∈A.erase u,T.lR1 y := by
+    calc
+      _ = ∑ y∈insert u (A.erase u),T.lR1 y := congrArg (fun B : Finset V=>∑ y∈B,T.lR1 y) (insert_erase (show u∈A from hu)).symm
+      _ = _ := sum_insert (by simp)
+  rw [he]
   exact Nat.add_le_add_left hs _
 
 theorem degree2_blank_high {z : V} (hz : z∈T.Z9s) (hd2 : T.dZ1 z=2) :
@@ -444,7 +448,19 @@ theorem ordC_marked {z : V} (hz : z∈T.ordC_R1) : 0<degIn G T.markedR1 z := by
   obtain ⟨c,d,hcd,hcdset⟩ := card_eq_two.mp hw2
   have hwH : w∈T.highR1 := mem_filter.mpr ⟨(mem_inter.mp hw).2,hw2⟩
   have hsep := F.high_sep hwH hcd hcdset
-  have hO' : T.nO_R1 z={u,v,w} := by rw [hO]; ext k; simp only [mem_insert,mem_singleton]; tauto
+  have hsets : ({w,u,v} : Finset V)={u,v,w} := by
+    ext k
+    simp only [mem_insert,mem_singleton]
+    constructor
+    · rintro (h|h|h)
+      · exact Or.inr (Or.inr h)
+      · exact Or.inl h
+      · exact Or.inr (Or.inl h)
+    · rintro (h|h|h)
+      · exact Or.inr (Or.inl h)
+      · exact Or.inr (Or.inr h)
+      · exact Or.inl h
+  have hO' : T.nO_R1 z={u,v,w} := hO.trans hsets
   obtain ⟨hzu,hzv,_⟩ := F.nO_third_from_three huv huw hvw hO'
   exact T.no_two_unmarked_four9 F.noFar F.noDirect
     (T.L_outer_R1 (mem_inter.mp hu).2) (T.L_outer_R1 (mem_inter.mp hv).2) (T.Z_outer_R1 hzZ)
