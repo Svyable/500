@@ -1,5 +1,9 @@
 # Two spare vertices and the Erdős matching problem
 
+See [moving centres](MOVING.md) for the graph theorem and the sharp limit on weighted certificates.
+
+See [arbitrary matching numbers](GENERAL.md) for exact ranges and the quantitative cover theorem.
+
 Let F be any family of r-sets on 3r+1 vertices, r ≥ 2, with no three
 pairwise disjoint members. Choose **any** two centres p,q. Call the edges
 avoiding both centres outside edges. Mark both endpoints of a disjoint
