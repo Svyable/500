@@ -60,7 +60,7 @@ theorem uTailMag_antitone {x : ℝ} (hx : 0 ≤ x) (hx' : x ≤ 3/2) :
   have he : uTailMag x (n+1) = uTailMag x n * x / ((n+2:Nat):ℝ)^2 := by
     unfold uTailMag
     rw [Nat.factorial_succ, Nat.cast_mul,pow_succ x (n+1)]
-    field_simp <;> ring
+    field_simp
   rw [he]
   apply (div_le_iff₀ (by positivity)).mpr
   have hz : 0 ≤ uTailMag x n := by unfold uTailMag; positivity
@@ -78,7 +78,9 @@ theorem uDerivMag_antitone {x : ℝ} (hx : 0 ≤ x) (hx' : x ≤ 3/2) :
     unfold uDerivMag
     rw [Nat.factorial_succ (n+1), Nat.factorial_succ n, Nat.cast_mul,
       Nat.cast_mul,pow_succ x n]
-    field_simp <;> push_cast <;> ring
+    field_simp
+    push_cast
+    ring
   rw [he]
   apply (div_le_iff₀ (by positivity)).mpr
   have hz : 0 ≤ uDerivMag x n := by unfold uDerivMag; positivity
@@ -243,8 +245,8 @@ theorem universal_last_zero :
   have hcomp : HasDerivAt (terminalSolution universalQ) (deriv universalSeries x * (-2*x)) u := by
     rw [hfun]
     have hd : HasDerivAt universalSeries (deriv universalSeries x) x := hder'.deriv.symm ▸ hder'
-    rw [← hscale] at hd
-    simpa only [Function.comp_apply,hscale] using hd.comp u hinner
+    have hc := hd.scomp_of_eq u hinner hscale.symm
+    simpa only [Function.comp_def,smul_eq_mul,mul_comm] using hc
   have hode := (terminalSolution_ode (Q:=universalQ)
     (by unfold universalQ; fun_prop) (universal_moment_integrable u) u).1
   have hv := hode.unique hcomp
