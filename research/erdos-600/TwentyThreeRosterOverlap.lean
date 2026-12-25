@@ -51,6 +51,7 @@ theorem low_union (f : Roster G L) (nd : L.Nodup) (p : V→Prop) :
   let T0 := part K (fun z=>¬G f.v z)
   have tc : ∀ z,z∈f.T↔z∈T0 := by
     intro z
+    change z∈f.T ↔ z∈part (part L (fun z=>¬12≤deg G L z)) (fun z=>¬G f.v z)
     rw [f.t_mem,part_mem,part_mem]
     constructor
     · intro h; exact ⟨⟨h.1,h.2.1⟩,h.2.2.1⟩
@@ -82,7 +83,7 @@ theorem low_union (f : Roster G L) (nd : L.Nodup) (p : V→Prop) :
         (fun z hz=>by simpa only [T0,part_mem,and_assoc] using hz)
     · exact subset_length (part_nodup (part_nodup nd _) _)
         (fun z hz=>by simpa only [T0,part_mem,and_assoc] using hz)
-  omega
+  rw [qS,qT,←b,←a]
 
 /-- The high row misses at most the number of low outside vertices in the
 six low-neighbor columns; the high degree cap is load-bearing. -/
@@ -90,6 +91,8 @@ theorem high_y_cap (f : Roster G L) (nd : L.Nodup) (w : V) (hw : w∈f.R) :
     (part f.S (fun z=>¬G w z)).length≤f.T.length := by
   have h := (f.r_mem w).mp hw
   have d := f.high_degrees w (part_mem.mpr ⟨h.1,h.2.1⟩)
+  change deg G L w=12 ∧ 4≤deg G f.H w ∧ deg G f.H w≤6 ∧
+    (f.K.length=9 → 5≤deg G f.H w) at d
   have a := low_union f nd (G w)
   rw [filter_degree_length,filter_degree_length,filter_degree_length] at a
   have p := deg_partition G L (fun z=>12≤deg G L z) w
