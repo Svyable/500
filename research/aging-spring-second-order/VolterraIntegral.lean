@@ -29,9 +29,10 @@ theorem tailMass_hasDerivAt {m : ℝ → ℝ} (hm : Continuous m) (b u : ℝ) :
     hm.aestronglyMeasurable.stronglyMeasurableAtFilter hm.continuousAt
 
 theorem tailMass_continuous {m : ℝ → ℝ} (hm : Continuous m) (b : ℝ) :
-    Continuous (tailMass m b) :=
-  (fun u => (tailMass_hasDerivAt hm b u).differentiableAt :
-    Differentiable ℝ (tailMass m b)).continuous
+    Continuous (tailMass m b) := by
+  have h : Differentiable ℝ (tailMass m b) := fun u =>
+    (tailMass_hasDerivAt hm b u).differentiableAt
+  exact h.continuous
 
 theorem tailMass_end (m : ℝ → ℝ) (b : ℝ) : tailMass m b b = 0 := by
   simp [tailMass]
@@ -45,7 +46,7 @@ theorem tailMass_power_integral {m : ℝ → ℝ} (hm : Continuous m) (b u : ℝ
   have hd (s : ℝ) : HasDerivAt (fun t => (tailMass m b t)^(n+1))
       (-((n+1 : Nat) : ℝ) * (m s * (tailMass m b s)^n)) s := by
     convert (tailMass_hasDerivAt hm b s).pow (n+1) using 1
-    simp only [Nat.add_sub_cancel, Pi.pow_apply]
+    simp only [Nat.add_sub_cancel]
     ring
   have hc : Continuous (fun s => -((n+1 : Nat) : ℝ) * (m s * (tailMass m b s)^n)) :=
     continuous_const.mul (hm.mul ((tailMass_continuous hm b).pow n))
@@ -105,7 +106,7 @@ theorem finiteIterate_continuous {Q f : ℝ → ℝ}
 
 /-- The nonnegative majorant density on [a,b]. -/
 noncomputable def momentDensity (Q : ℝ → ℝ) (a s : ℝ) : ℝ :=
-  (s-a)*|Q s|
+  (s-a) * |Q s|
 
 noncomputable def momentMass (Q : ℝ → ℝ) (a b u : ℝ) : ℝ :=
   tailMass (momentDensity Q a) b u
@@ -152,11 +153,11 @@ theorem finite_iterate_factorial {Q f : ℝ → ℝ} (hQ : Continuous Q) (hf : C
       have hFbound := ih s ⟨hsa,hsb⟩
       rw [abs_mul,abs_mul,abs_of_nonneg (sub_nonneg.mpr hs.1)]
       calc
-        _ ≤ (s-a)*|Q s|*|F s| :=
+        _ ≤ (s-a) * |Q s| * |F s| :=
           mul_le_mul_of_nonneg_right
             (mul_le_mul_of_nonneg_right (sub_le_sub_left hu.1 s) (abs_nonneg _))
             (abs_nonneg _)
-        _ ≤ (s-a)*|Q s|*(C*(M s)^n/(n.factorial : ℝ)) :=
+        _ ≤ (s-a) * |Q s| * (C*(M s)^n/(n.factorial : ℝ)) :=
           mul_le_mul_of_nonneg_left hFbound
             (mul_nonneg (sub_nonneg.mpr hsa) (abs_nonneg _))
         _ = _ := by
@@ -183,7 +184,7 @@ theorem finite_iterate_local_factorial {Q f : ℝ → ℝ} (hQ : Continuous Q) (
     (u b C : ℝ) (hub : u ≤ b)
     (hbound : ∀ s ∈ Icc u b, |f s| ≤ C) (n : Nat) :
     |finiteIterate Q b f n u| ≤
-      C * (∫ s in u..b, (s-u)*|Q s|)^n / (n.factorial : ℝ) :=
+      C * (∫ s in u..b, (s-u) * |Q s|)^n / (n.factorial : ℝ) :=
   finite_iterate_factorial hQ hf u b C hbound n u ⟨le_rfl,hub⟩
 
 /-- Sharp n=1 kernel control on a constant potential and the constant
@@ -193,7 +194,8 @@ theorem finite_const_kernel (q b u : ℝ) :
   have hd (s : ℝ) : HasDerivAt (fun t : ℝ => q*(t-u)^2/2)
       ((s-u)*q*1) s := by
     convert ((((hasDerivAt_id s).sub_const u).pow 2).const_mul q).div_const 2 using 1
-    ring
+    · rfl
+    · norm_num; ring
   have hi : Continuous (fun s : ℝ => (s-u)*q*1) :=
     ((continuous_id.sub continuous_const).mul continuous_const).mul continuous_const
   have h := intervalIntegral.integral_eq_sub_of_hasDerivAt
