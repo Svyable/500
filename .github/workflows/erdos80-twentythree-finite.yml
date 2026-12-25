@@ -1,0 +1,59 @@
+name: erdos80 n23 finite kernel checker
+on:
+  push:
+    branches: [research/erdos80-twentythree]
+    paths:
+      - 'research/erdos-600/TwentyThreeFinite*.lean'
+      - '.github/workflows/erdos80-twentythree-finite.yml'
+permissions:
+  contents: read
+jobs:
+  finite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          curl --retry 5 --retry-all-errors --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Pure finite certificate warning-fatal source and replay
+        run: |
+          set -euo pipefail
+          cd research/erdos-600
+          export LEAN_PATH=.
+          for part in TwentyThreeCycle TwentyThreeFinite TwentyThreeFiniteCase03; do
+            lean -DwarningAsError=true -o "$part.olean" "$part.lean" | tee -a audit.log
+          done
+          ! grep -En '\b(sorry|sorryAx|admit|native_decide|axiom)\b' TwentyThreeFinite*.lean
+          python3 - <<'PY'
+          import re
+          s=open('audit.log').read()
+          rows=re.findall(r"'Erdos600\.TwentyThreeFinite\.([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s)
+          assert len(rows)==5,rows
+          for n,a in rows:
+              assert set(filter(None,map(str.strip,a.split(',')))) <= {'propext','Classical.choice','Quot.sound'},(n,a)
+          print("5 standard-only finite-check audits")
+          PY
+          cat > ReplayFinite.lean <<'LEAN'
+          import Lean
+          import TwentyThreeFiniteCase03
+          open Lean
+          def main : IO Unit := do
+            initSearchPath (← findSysroot)
+            let base ← importModules #[{module := `Std},{module := `Init.Data.List.Sort.Lemmas}] {}
+            let full ← importModules #[{module := `TwentyThreeFiniteCase03}] {}
+            let mut decls := ({} : Std.HashMap Name ConstantInfo)
+            for (n,ci) in full.constants do
+              if let some idx := full.getModuleIdxFor? n then
+                unless [`TwentyThreeCycle,`TwentyThreeFinite,`TwentyThreeFiniteCase03].contains full.header.moduleNames[idx.toNat]! do continue
+                if ci.isUnsafe || ci.isPartial then continue
+                if let .axiomInfo _ := ci then throw <| IO.userError s!"unexpected axiom {n}"
+                decls := decls.insert n ci
+            let checked ← base.replay decls
+            unless checked.contains `Erdos600.TwentyThreeFinite.Case03.all_candidates_closed do throw <| IO.userError "missing finite closure"
+            IO.println "Kernel replay passed"
+          LEAN
+          lean -DwarningAsError=true --run ReplayFinite.lean
