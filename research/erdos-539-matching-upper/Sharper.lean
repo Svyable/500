@@ -59,8 +59,9 @@ lemma base_pos_three_thirds (W : ℕ) (hW : 3 ≤ W) :
   have h := baseSet_posDiff_card_le W (by omega : 1 ≤ W)
   have hcast : ((posDiff (baseSet W)).card : ℝ) ≤ 3 * (W : ℝ) ^ 2 + 2 := by exact_mod_cast h
   have hW' : (3 : ℝ) ≤ W := by exact_mod_cast hW
-  have hw2 : 9 ≤ (W : ℝ)^2 := by nlinarith [mul_nonneg (show (0:ℝ) ≤ W-3 by linarith)
-    (show (0:ℝ) ≤ W+3 by linarith)]
+  have hmul := mul_nonneg (show (0:ℝ) ≤ W-3 by linarith)
+    (show (0:ℝ) ≤ W+3 by linarith)
+  have hw2 : 9 ≤ (W : ℝ)^2 := by nlinarith [hmul]
   linarith
 
 lemma coefficient_slack {t : ℕ} (ht : 2 ≤ t) :
@@ -104,7 +105,7 @@ theorem gadget_pos_five (s W : ℕ) (hW : 3 ≤ W) :
         rw [hWsub] at this
         convert this using 1; ring
       have hWpow2 : (W : ℝ) ^ (2 * 2 ^ (s + 1)) = ((W : ℝ) ^ (2 * t)) ^ 2 := by
-        rw [pow_succ, show 2 * (2^s * 2) = (2 * t) * 2 by rw [htdef], pow_mul]
+        rw [pow_succ, show 2 * (2^s * 2) = (2 * t) * 2 by rw [htdef]; ring, pow_mul]
       have hpow5 : (5 : ℝ) ^ (2 ^ (s + 1)) = (5 ^ t) ^ 2 := by
         rw [pow_succ, ← pow_mul]
       have hr' : ((diffSet (gadget s W)).card : ℝ) ≤
@@ -191,8 +192,11 @@ theorem exp_add_one_le_exp_add_milli {x : ℝ} (hx : 12 ≤ x) :
 
 lemma log_five_le : Real.log 5 ≤ 33 / 20 := by
   have h : Real.log 5 = 2 * Real.log 2 + Real.log (5/4) := by
-    rw [← Real.log_pow, ← Real.log_mul (by norm_num : (2:ℝ)^2 ≠ 0) (by norm_num : (5/4:ℝ) ≠ 0)]
-    norm_num
+    calc
+      Real.log 5 = Real.log ((2:ℝ)^2*(5/4)) := by norm_num
+      _ = Real.log ((2:ℝ)^2) + Real.log (5/4) :=
+        Real.log_mul (by norm_num) (by norm_num)
+      _ = _ := by rw [Real.log_pow]; norm_num
   have hlog := Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ) < 5/4)
   rw [h]
   linarith [Real.log_two_lt_d9]
