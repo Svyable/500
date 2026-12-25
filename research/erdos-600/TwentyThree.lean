@@ -876,6 +876,278 @@ theorem maximum_degree_le_fourteen {G : V → V → Prop} {L : List V}
   change d v≤14
   omega
 
+private theorem countWeight (L : List V) (p : V → Prop) (k : Nat) :
+    sumOn L (fun x => if p x then k else 0)=k*(part L p).length := by
+  let F := fun (_ : V) z => p z
+  cases L with
+  | nil => simp [sumOn,part]
+  | cons x L =>
+    have a := indicator_sum F (x::L) x k
+    have b := filter_degree_length F (x::L) x
+    change sumOn (x::L) (fun z => if p z then k else 0)=k*deg F (x::L) x at a
+    change (part (x::L) p).length=deg F (x::L) x at b
+    rwa [←b] at a
+
+/-- Cumulative actual low-degree prices, together with one high
+distinguished vertex. -/
+theorem cumulative_low_budget {G : V → V → Prop} {L : List V}
+    (nd : L.Nodup) (v : V) (hv : v∈L) (high : 11≤deg G L v) :
+    2*(part L (fun z=>deg G L z≤10)).length+
+    4*(part L (fun z=>deg G L z≤9)).length+
+    6*(part L (fun z=>deg G L z≤8)).length+
+    OddPage.degreeDefect (deg G L v) 11≤OddPage.degreeLoss G L 11 := by
+  let d := deg G L
+  let a := fun z => if d z≤10 then 2 else 0
+  let b := fun z => if d z≤9 then 4 else 0
+  let c := fun z => if d z≤8 then 6 else 0
+  let e := fun z => if z=v then OddPage.degreeDefect (d v) 11 else 0
+  have bound : sumOn L (fun z => a z+b z+c z+e z)≤OddPage.degreeLoss G L 11 := by
+    change sumOn L (fun z => a z+b z+c z+e z)≤sumOn L (fun z => OddPage.degreeDefect (d z) 11)
+    apply sumOn_mono
+    intro z _
+    by_cases same : z=v
+    · subst z
+      change a v+b v+c v+e v≤OddPage.degreeDefect (d v) 11
+      have hd : 11≤d v := high
+      have h10 : ¬d v≤10 := by omega
+      have h9 : ¬d v≤9 := by omega
+      have h8 : ¬d v≤8 := by omega
+      simp [a,b,c,e,h10,h9,h8]
+    by_cases h8 : d z≤8
+    · have h9 : d z≤9 := by omega
+      have h10 : d z≤10 := by omega
+      have x : 3≤11-d z := by omega
+      have y : 4≤12-d z := by omega
+      have m := Nat.mul_le_mul x y
+      change 12≤(11-d z)*(12-d z) at m
+      simp only [a,b,c,e,if_pos h8,if_pos h9,if_pos h10,if_neg same]
+      unfold OddPage.degreeDefect
+      omega
+    by_cases h9 : d z≤9
+    · have h10 : d z≤10 := by omega
+      have x : 2≤11-d z := by omega
+      have y : 3≤12-d z := by omega
+      have m := Nat.mul_le_mul x y
+      change 6≤(11-d z)*(12-d z) at m
+      simp only [a,b,c,e,if_neg h8,if_pos h9,if_pos h10,if_neg same]
+      unfold OddPage.degreeDefect
+      omega
+    by_cases h10 : d z≤10
+    · have x : 1≤11-d z := by omega
+      have y : 2≤12-d z := by omega
+      have m := Nat.mul_le_mul x y
+      change 2≤(11-d z)*(12-d z) at m
+      simp only [a,b,c,e,if_neg h8,if_neg h9,if_pos h10,if_neg same]
+      unfold OddPage.degreeDefect
+      omega
+    simp [a,b,c,e,h8,h9,h10,same]
+  rw [sumOn_add,sumOn_add,sumOn_add] at bound
+  have aeq : sumOn L a=2*(part L (fun z=>d z≤10)).length := countWeight L _ _
+  have beq : sumOn L b=4*(part L (fun z=>d z≤9)).length := countWeight L _ _
+  have ceq : sumOn L c=6*(part L (fun z=>d z≤8)).length := countWeight L _ _
+  have eeq : sumOn L e=OddPage.degreeDefect (d v) 11 := by
+    change sumOn L (fun z=>if z=v then OddPage.degreeDefect (d v) 11 else 0)=_
+    rw [countWeight,singleton_part_length nd hv,Nat.mul_one]
+  rw [aeq,beq,ceq,eeq] at bound
+  exact bound
+
+/-- A four-page upper cap bounds the number of higher-degree neighbors
+by the actual lower witness pool. -/
+theorem high_neighbors_need_low {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (nd : L.Nodup) (all : ∀ x, x∈L)
+    (sym : ∀ {x y}, G x y → G y x) (old : ∀ x y, G x y → Book G 4 x y)
+    (v : V) (dv : 14≤deg G L v) :
+    (part L (fun x=>G v x ∧ 11≤deg G L x)).length≤
+      4*(part L (fun z=>deg G L z≤10)).length := by
+  let d := deg G L
+  let p := fun x => G v x ∧ 11≤d x
+  let q := fun z => G v z ∧ d z≤10
+  have a := neighbor_class_tariff (G := G) nd sym old v p q 1
+    (fun x hx=>(part_mem.mp hx).2.1) (fun z hz=>(part_mem.mp hz).2.1) (by
+      intro x hx
+      have h := (part_mem.mp hx).2
+      change G v x ∧ 11≤d x at h
+      obtain ⟨⟨z,pz⟩,_,_,_⟩ := old v x h.1
+      have t := (triangle_cap23 (G := G) len nd old h.1 pz.2 (sym pz.1)).1
+      change d v+d x+d z≤35 at t
+      have hz : z∈part L q := part_mem.mpr ⟨all z,pz.1,by omega⟩
+      exact page_positive_on hz pz)
+  have b := count_part_subset nd q (fun z=>d z≤10) (fun z _ h=>h.2)
+  change (part L p).length≤4*(part L (fun z=>d z≤10)).length
+  omega
+
+/-- At a degree-fourteen vertex the whole neighborhood degree cannot
+coexist with any degree at most eight. -/
+theorem fourteen_forces_minimum_nine {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (nd : L.Nodup) (all : ∀ x, x∈L)
+    (sym : ∀ {x y}, G x y → G y x) (old : ∀ x y, G x y → Book G 4 x y)
+    (edges : arcs G L=266) (v : V) (dv : deg G L v=14) :
+    ∀ z, 9≤deg G L z := by
+  let d := deg G L
+  have cap := actual_defect_cap (G := G) len nd sym old edges
+  have budget := cumulative_low_budget (G := G) nd v (all v) (by omega)
+  change 2*(part L (fun z=>d z≤10)).length+
+    4*(part L (fun z=>d z≤9)).length+6*(part L (fun z=>d z≤8)).length+
+    OddPage.degreeDefect (d v) 11≤OddPage.degreeLoss G L 11 at budget
+  have vc : OddPage.degreeDefect (d v) 11=6 := by
+    change OddPage.degreeDefect (deg G L v) 11=6
+    rw [dv]
+    rfl
+  have sub := count_part_subset nd (fun z=>d z≤8) (fun z=>d z≤9) (by intro z _ h; omega)
+  have h := high_neighbors_need_low (G := G) len nd all sym old v (by omega)
+  change (part L (fun x=>G v x ∧ 11≤d x)).length≤4*(part L (fun z=>d z≤10)).length at h
+  have c := count_part_subset nd (fun x=>G v x ∧ ¬11≤d x) (fun x=>d x≤10)
+    (by intro x _ h; have q:=h.2; omega)
+  have split := split_neighbor_count G L v (fun x=>11≤d x)
+  change (part L (fun x=>G v x ∧ 11≤d x)).length+
+    (part L (fun x=>G v x ∧ ¬11≤d x)).length=d v at split
+  have vd : d v=14 := dv
+  intro z
+  change 9≤d z
+  by_cases good : 9≤d z
+  · exact good
+  have hz : z∈part L (fun z=>d z≤8) := part_mem.mpr ⟨all z,by omega⟩
+  have pos := member_length_pos hz
+  omega
+
+private theorem page_on_support_eq {G : V → V → Prop} {L : List V}
+    (q : V → Prop) (v w : V)
+    (support : ∀ z∈L, Page G v w z → q z) :
+    Lower.pg G (part L q) v w=Lower.pg G L v w := by
+  have sp := page_partition G L q v w
+  have z : Lower.pg G (part L (fun w => ¬q w)) v w=0 := by
+    apply zero_pages_on
+    intro t ht h
+    have m := part_mem.mp ht
+    exact m.2 (support t m.1 h)
+  omega
+
+/-- The remaining degree-fourteen case is excluded by paying exceptional
+eleven-neighbors through nines and the saturated ordinary ones through
+tens. No degree histogram is assumed independently of the graph. -/
+theorem maximum_degree_le_thirteen {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (nd : L.Nodup) (all : ∀ x, x∈L)
+    (sym : ∀ {x y}, G x y → G y x) (old : ∀ x y, G x y → Book G 4 x y)
+    (edges : arcs G L=266) (v : V) : deg G L v≤13 := by
+  by_cases good : deg G L v≤13
+  · exact good
+  have m := maximum_degree_le_fourteen (G := G) len nd all sym old edges v
+  have dv : deg G L v=14 := by omega
+  let d := deg G L
+  have vd : d v=14 := dv
+  have range := fourteen_forces_minimum_nine (G := G) len nd all sym old edges v dv
+  have cap := actual_defect_cap (G := G) len nd all sym old edges
+  have budget := cumulative_low_budget (G := G) nd v (all v) (by omega)
+  let L9 := part L (fun z=>d z≤9)
+  let L10 := part L (fun z=>d z≤10)
+  let E10 := part L (fun z=>d z=10)
+  have vc : OddPage.degreeDefect (d v) 11=6 := by rw [vd]; rfl
+  change 2*L10.length+4*L9.length+
+    6*(part L (fun z=>d z≤8)).length+OddPage.degreeDefect (d v) 11≤OddPage.degreeLoss G L 11 at budget
+  have sub := count_part_subset nd (fun z=>d z≤9) (fun z=>d z≤10) (by intro z _ h; omega)
+  change L9.length≤L10.length at sub
+  have b2 : L9.length≤2 := by omega
+  have no12 (x : V) (e : G v x) : d x≤11 := by
+    by_cases h : d x≤11
+    · exact h
+    have sup (z : V) (_ : z∈L) (p : Page G v x z) : d z≤9 := by
+      have t := (triangle_cap23 (G := G) len nd old e p.2 (sym p.1)).1
+      change d v+d x+d z≤35 at t
+      omega
+    have c := page_class_bound (G := G) (L := L) (fun z=>d z≤9) v x sup
+    change Lower.pg G L v x≤L9.length at c
+    have small : Lower.pg G L v x≤2 := by omega
+    obtain ⟨⟨z,p⟩,_,_,_⟩ := old v x e
+    have t := page_third_limit (G := G) len nd sym old e p small
+    change d v+d x+d z≤33 at t
+    have a := range z
+    change 9≤d z at a
+    omega
+  let ex := fun x => ∃ z, d z≤9 ∧ Page G v x z
+  let pA := fun x => G v x ∧ 11≤d x ∧ ex x
+  let pB := fun x => G v x ∧ 11≤d x ∧ ¬ex x
+  let q9 := fun z => G v z ∧ d z≤9
+  let q10 := fun z => G v z ∧ d z=10
+  have a := neighbor_class_tariff (G := G) nd sym old v pA q9 1
+    (fun x hx=>(part_mem.mp hx).2.1) (fun z hz=>(part_mem.mp hz).2.1) (by
+      intro x hx
+      obtain ⟨z,low,p⟩ := (part_mem.mp hx).2.2.2
+      have hz : z∈part L q9 := part_mem.mpr ⟨all z,p.1,low⟩
+      exact page_positive_on hz p)
+  have a9 := count_part_subset nd q9 (fun z=>d z≤9) (fun z _ h=>h.2)
+  change (part L q9).length≤L9.length at a9
+  have b := neighbor_class_tariff (G := G) nd sym old v pB q10 4
+    (fun x hx=>(part_mem.mp hx).2.1) (fun z hz=>(part_mem.mp hz).2.1) (by
+      intro x hx
+      have h := (part_mem.mp hx).2
+      change G v x ∧ 11≤d x ∧ ¬ex x at h
+      have dx : d x=11 := by have q := no12 x h.1; omega
+      have sup (z : V) (_ : z∈L) (p : Page G v x z) : q10 z := by
+        have t := (triangle_cap23 (G := G) len nd old h.1 p.2 (sym p.1)).1
+        change d v+d x+d z≤35 at t
+        have low : ¬d z≤9 := fun a=>h.2.2 ⟨z,a,p⟩
+        exact ⟨p.1,by omega⟩
+      obtain ⟨⟨z,p⟩,_,_,_⟩ := old v x h.1
+      have zz := (sup z (all z) p).2
+      have ts := (triangle_cap23 (G := G) len nd old h.1 p.2 (sym p.1)).2
+      have sum : deg G L v+deg G L x+deg G L z=35 := by
+        change d v+d x+d z=35
+        omega
+      have sat := (ts sum).1
+      have eq := page_on_support_eq (G := G) q10 v x sup
+      omega)
+  have b10 := count_part_subset nd q10 (fun z=>d z=10) (fun z _ h=>h.2)
+  change (part L q10).length≤E10.length at b10
+  have low := count_part_subset nd (fun x=>G v x ∧ ¬11≤d x) (fun x=>d x≤10)
+    (by intro x _ h; have q:=h.2; omega)
+  change (part L (fun x=>G v x ∧ ¬11≤d x)).length≤L10.length at low
+  have split := split_neighbor_count G L v (fun x=>11≤d x)
+  change (part L (fun x=>G v x ∧ 11≤d x)).length+
+    (part L (fun x=>G v x ∧ ¬11≤d x)).length=d v at split
+  have sp := part_or_length L pA pB (by intro x _ h; exact h.2.2.2 h.1.2.2)
+  have same := part_length_congr L (p := fun x=>pA x ∨ pB x) (q := fun x=>G v x ∧ 11≤d x) (by
+    intro x _
+    constructor
+    · intro h
+      rcases h with h|h <;> exact ⟨h.1,h.2.1⟩
+    intro h
+    by_cases q : ex x
+    · exact Or.inl ⟨h.1,h.2,q⟩
+    exact Or.inr ⟨h.1,h.2,q⟩)
+  rw [same] at sp
+  have lowSp := part_or_length L (fun z=>d z≤9) (fun z=>d z=10) (by intro z _ h; omega)
+  have lowEq := part_length_congr L (p := fun z=>d z≤9 ∨ d z=10) (q := fun z=>d z≤10) (by intro z _; omega)
+  rw [lowEq] at lowSp
+  change L10.length=L9.length+E10.length at lowSp
+  have l7 : 7≤L10.length := by omega
+  let F := fun z => if d z≤10 then 4 else 0
+  let Q := fun z => if z=v then 4 else 0
+  have charge : sumOn L (fun z => d z+F z+Q z)≤
+      sumOn L (fun z=>12+OddPage.degreeDefect (d z) 11) := by
+    apply sumOn_mono
+    intro x _
+    by_cases e : x=v
+    · subst x
+      have h : ¬d v≤10 := by omega
+      simp [F,Q,h,vd,OddPage.degreeDefect]
+    have r := initial_degree_range (G := G) len nd sym old edges x (all x)
+    change 7≤d x ∧ d x≤16 at r
+    have cases : d x=7 ∨ d x=8 ∨ d x=9 ∨ d x=10 ∨ d x=11 ∨ d x=12 ∨ d x=13 ∨ d x=14 ∨ d x=15 ∨ d x=16 := by omega
+    rcases cases with h|h|h|h|h|h|h|h|h|h <;> simp [F,Q,e,h,OddPage.degreeDefect]
+  rw [sumOn_add,sumOn_add,sumOn_add,sumOn_const] at charge
+  have mass : sumOn L d=266 := edges
+  have f : sumOn L F=4*L10.length := countWeight L _ _
+  have q : sumOn L Q=4 := by
+    change sumOn L (fun z=>if z=v then 4 else 0)=4
+    rw [countWeight,singleton_part_length nd (all v)]
+  have dd : sumOn L (fun z=>OddPage.degreeDefect (d z) 11)=OddPage.degreeLoss G L 11 := rfl
+  rw [mass,f,q,len,dd] at charge
+  omega
+
+#print axioms maximum_degree_le_thirteen
+#print axioms cumulative_low_budget
+#print axioms high_neighbors_need_low
+#print axioms fourteen_forces_minimum_nine
 #print axioms separate_defect_count
 #print axioms maximum_degree_le_fourteen
 #print axioms member_degree_loss
