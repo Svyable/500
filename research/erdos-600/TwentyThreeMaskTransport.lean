@@ -53,7 +53,7 @@ theorem popN_encodeBits (bs : List Bool) :
   | nil => rfl
   | cons b bs ih =>
     simp only [List.length_cons,popN,encodeBits_div,encodeBits_mod,ih,List.countP_cons]
-    cases b <;> simp [boolNum]
+    cases b <;> simp [boolNum] <;> omega
 
 /-- A bounded coordinatewise bit description determines the exact
 population count in any list, including repeated Boolean values. -/
@@ -70,10 +70,13 @@ theorem popN_from_bits (bs : List Bool) (m : Nat)
       rw [←bit_shift]
       exact h (j+1) (by simp; omega)
     simp only [List.length_cons,popN,h0,ih _ ht,List.countP_cons]
-    cases b <;> simp [boolNum]
+    cases b <;> simp [boolNum] <;> omega
 
 theorem testBit_iff (m j : Nat) : m.testBit j=true ↔ bit m j=1 := by
   simp [Nat.testBit_to_div_mod,bit]
+
+theorem boolNum_inj (a b : Bool) : boolNum a=boolNum b→a=b := by
+  cases a <;> cases b <;> decide
 
 theorem bit_bool (m j : Nat) : bit m j=boolNum (m.testBit j) := by
   have b := testBit_iff m j
@@ -140,21 +143,18 @@ theorem rowMask_common (f : Roster G L) (x y : V) :
     have h1 := rowMask_bit f x j hj'
     have h2 := rowMask_bit f y j hj'
     have c : Nat.testBit 4095 j=true := by
-      change Nat.testBit (2^12-1) j=true
-      simp [Nat.testBit_two_pow_sub_one,hj']
+      have h := Nat.testBit_two_pow_sub_one 12 j
+      rw [show (2:Nat)^12-1=4095 by decide,show decide (j<12)=true by simp [hj']] at h
+      exact h
     rw [bit_bool,Nat.testBit_xor,Nat.testBit_or,c]
     have q1 := bit_bool (rowMask f x) j
     have q2 := bit_bool (rowMask f y) j
     have b1 : (rowMask f x).testBit j=decide (¬G x (f.N.get ⟨j,by rw [f.n_len]; exact hj'⟩)) := by
       rw [q1] at h1
-      cases u : (rowMask f x).testBit j <;>
-        cases v : decide (¬G x (f.N.get ⟨j,by rw [f.n_len];exact hj'⟩)) <;>
-        simp [boolNum,u,v] at h1 ⊢
+      exact boolNum_inj _ _ h1
     have b2 : (rowMask f y).testBit j=decide (¬G y (f.N.get ⟨j,by rw [f.n_len]; exact hj'⟩)) := by
       rw [q2] at h2
-      cases u : (rowMask f y).testBit j <;>
-        cases v : decide (¬G y (f.N.get ⟨j,by rw [f.n_len];exact hj'⟩)) <;>
-        simp [boolNum,u,v] at h2 ⊢
+      exact boolNum_inj _ _ h2
     rw [b1,b2]
     simp [bs,List.getElem?_map,List.getElem?_eq_getElem,f.n_len,hj',Page]
   )
