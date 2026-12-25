@@ -217,6 +217,7 @@ theorem degree_flag (f : Roster G L) (lay : Layout f) (s : Scenario)
   have wj : w=(T' f).get j := by
     unfold w O'
     have q : (R' f).length≤i.val := by rw [r_len];omega
+    change (R' f++T' f)[i.val]=(T' f)[j.val]
     rw [List.getElem_append_right q] <;> simp [j,r_len]
   have hw : w∈f.T := (t_perm f).mem_iff.mp (by rw [wj];exact List.get_mem _ _)
   have d := f.low_degrees w (part_mem.mpr ⟨(f.t_mem _ |>.mp hw).1,(f.t_mem _ |>.mp hw).2.1⟩)
@@ -268,7 +269,8 @@ theorem column_degree_all (f : Roster G L) (lay : Layout f)
       (if j.val-6=lay.special then 10 else 11) at d
     rw [d,hs]
     by_cases e : j.val=6+lay.special
-    · simp [e]
+    · have he : j.val-6=lay.special := by omega
+      simp [e,he]
     · have ne : j.val-6≠lay.special := by omega
       simp [e,ne]
 
@@ -338,13 +340,177 @@ theorem actual_fullOK (f : Roster G L) (lay : Layout f)
     have hlo : lo s+6=20-f.K.length := by
       rcases f.profile with p|p
       · change lo s+6=20-(part L (fun w=>¬12≤deg G L w)).length
-        simp [lo,hsR,p.1,p.2.2.1]
+        rw [p.2.2.1]
+        simp [lo,hsR,p.1]
       · change lo s+6=20-(part L (fun w=>¬12≤deg G L w)).length
-        simp [lo,hsR,p.1,p.2.2.1]
+        rw [p.2.2.1]
+        simp [lo,hsR,p.1]
     exact decide_eq_true_eq.mpr
-      ((actual_highNeed f s nd len all irr sym old hsR hlo i hi).trans
+      (Nat.le_trans (actual_highNeed f s nd len all irr sym old hsR hlo i hi)
         (actual_highCap f s hsR hsN len nd all irr sym old i hi))
 
+/-- Every actual mask is present in a checked option table. -/
+theorem actual_option_flat (f : Roster G L) (lay : Layout f)
+    (s : Scenario) (hsS : s.special=lay.special)
+    (hsM : s.missing=(canonical[f.k.val]?).getD [])
+    (ht : matchingTables s=true)
+    (len : L.length=23) (nd : L.Nodup)
+    (sym : ∀ {x y},G x y→G y x) (old : ∀ x y,G x y→Book G 4 x y)
+    {w : V} (hw : w∈f.O) : rowMask f w∈s.options.flatten := by
+  have ho := actual_ordinaryOK f len nd sym old s hsM (by
+    intro j hj
+    rw [lay.column_degree]
+    rw [if_neg (by intro e;exact hj (e.trans hsS.symm))]) w hw
+  have hm := matching_options s ht (rowMask_bound f w) ho
+  apply List.mem_flatten.mpr
+  refine ⟨_,?_,hm⟩
+  by_cases h : rowType (rowMask f w)<s.options.length
+  · rw [List.getElem?_eq_getElem h]
+    exact List.get_mem _ _
+  · have eq : s.options[rowType (rowMask f w)]?=none := List.getElem?_eq_none_iff.mpr (by omega)
+    simp [eq] at hm
+
+/-- The actual graph also supplies the complete option-following roster
+required by the finite search soundness theorem. -/
+theorem actual_follows (f : Roster G L) (lay : Layout f)
+    (s : Scenario) (hsS : s.special=lay.special)
+    (hsM : s.missing=(canonical[f.k.val]?).getD [])
+    (ht : matchingTables s=true)
+    (len : L.length=23) (nd : L.Nodup)
+    (sym : ∀ {x y},G x y→G y x) (old : ∀ x y,G x y→Book G 4 x y) :
+    Follows s (types f) (rows f) := by
+  apply follows_actual s ht
+  intro m hm
+  obtain ⟨w,hw,rfl⟩ := List.mem_map.mp hm
+  exact ⟨rowMask_bound f w,actual_ordinaryOK f len nd sym old s hsM
+    (by intro j hj; rw [lay.column_degree,if_neg (fun e=>hj (e.trans hsS.symm))])
+    w ((o_perm f).mem_iff.mp hw)⟩
+
+/-- Relaxing exact mask compatibility to checked type compatibility
+cannot reduce any actual degree capacity. -/
+theorem mask_type_capacity (f : Roster G L) (lay : Layout f)
+    (s : Scenario) (hsS : s.special=lay.special)
+    (hsM : s.missing=(canonical[f.k.val]?).getD [])
+    (ht : matchingTables s=true)
+    (len : L.length=23) (nd : L.Nodup)
+    (sym : ∀ {x y},G x y→G y x) (old : ∀ x y,G x y→Book G 4 x y)
+    (i : Fin (O' f).length) :
+    totalCap s (rows f) i.val ≤
+      ((List.range 10).filter (fun j=>decide (i.val≠j) &&
+        typeEdge s ((types f)[i.val]?.getD 0) ((types f)[j]?.getD 0)
+          (decide (i.val<s.R ∧ j<s.R)))).length := by
+  unfold totalCap
+  apply subset_length (List.nodup_range.filter _)
+  intro j hj
+  have a := List.mem_filter.mp hj
+  have b := a.2
+  simp only [Bool.and_eq_true] at b
+  let k : Fin (O' f).length := ⟨j,by rw [o_len f];exact List.mem_range.mp a.1⟩
+  let x := (O' f).get i
+  let y := (O' f).get k
+  have hx : x∈f.O := (o_perm f).mem_iff.mp (List.get_mem _ _)
+  have hy : y∈f.O := (o_perm f).mem_iff.mp (List.get_mem _ _)
+  have optx := actual_option_flat f lay s hsS hsM ht len nd sym old hx
+  have opty := actual_option_flat f lay s hsS hsM ht len nd sym old hy
+  have he := b.2
+  change allowedEdge s ((rows f)[i.val]?.getD 0) ((rows f)[k.val]?.getD 0)
+    (decide (i.val<s.R ∧ k.val<s.R))=true at he
+  rw [mask_get f i,mask_get f k] at he
+  have q := matching_typeEdge s ht optx opty _ he
+  refine List.mem_filter.mpr ⟨a.1,?_⟩
+  simp only [Bool.and_eq_true]
+  refine ⟨b.1,?_⟩
+  change typeEdge s ((types f)[i.val]?.getD 0) ((types f)[k.val]?.getD 0)
+    (decide (i.val<s.R ∧ k.val<s.R))=true
+  rw [type_get f i,type_get f k]
+  exact q
+
+theorem high_mask_type_capacity (f : Roster G L) (lay : Layout f)
+    (s : Scenario) (hsR : s.R=f.R.length) (hsS : s.special=lay.special)
+    (hsM : s.missing=(canonical[f.k.val]?).getD [])
+    (ht : matchingTables s=true)
+    (len : L.length=23) (nd : L.Nodup)
+    (sym : ∀ {x y},G x y→G y x) (old : ∀ x y,G x y→Book G 4 x y)
+    (i : Fin (O' f).length) :
+    highCap s (rows f) i.val ≤
+      ((List.range s.R).filter (fun j=>decide (i.val≠j) &&
+        typeEdge s ((types f)[i.val]?.getD 0) ((types f)[j]?.getD 0) true)).length := by
+  unfold highCap
+  apply subset_length (List.nodup_range.filter _)
+  intro j hj
+  have a := List.mem_filter.mp hj
+  have b := a.2
+  simp only [Bool.and_eq_true] at b
+  have jr := List.mem_range.mp a.1
+  let k : Fin (O' f).length := ⟨j,by rw [o_len f];rcases f.profile with p|p <;> omega⟩
+  let x := (O' f).get i
+  let y := (O' f).get k
+  have hx : x∈f.O := (o_perm f).mem_iff.mp (List.get_mem _ _)
+  have hy : y∈f.O := (o_perm f).mem_iff.mp (List.get_mem _ _)
+  have optx := actual_option_flat f lay s hsS hsM ht len nd sym old hx
+  have opty := actual_option_flat f lay s hsS hsM ht len nd sym old hy
+  have he := b.2
+  change allowedEdge s ((rows f)[i.val]?.getD 0) ((rows f)[k.val]?.getD 0) true=true at he
+  rw [mask_get f i,mask_get f k] at he
+  have q := matching_typeEdge s ht optx opty true he
+  refine List.mem_filter.mpr ⟨a.1,?_⟩
+  simp only [Bool.and_eq_true]
+  refine ⟨b.1,?_⟩
+  change typeEdge s ((types f)[i.val]?.getD 0) ((types f)[k.val]?.getD 0) true=true
+  rw [type_get f i,type_get f k]
+  exact q
+
+private theorem fold_ge {A : Type} (a : List A) (F : Nat→A→Nat) (n : Nat)
+    (step : ∀ j∈a,∀ m,m≤F m j) : n≤a.foldl F n := by
+  induction a generalizing n with
+  | nil => exact Nat.le_refl _
+  | cons x a ih =>
+    exact Nat.le_trans (step x (by simp) n) (ih (F n x)
+      (fun j hj m=>step j (by simp [hj]) m))
+
+theorem highNeed_ge (s : Scenario) (types rows : List Nat) (i : Nat) :
+    (types[i]?.getD 0)/10-(6-lo s)≤highNeed s types rows i := by
+  unfold highNeed
+  apply fold_ge
+  intro j hj m
+  split <;> omega
+
+/-- The finite type-profile capacity filter follows from actual terminal
+capacity and the checked compatibility table. -/
+theorem actual_profileOK (f : Roster G L) (lay : Layout f)
+    (s : Scenario) (hsR : s.R=f.R.length) (hsS : s.special=lay.special)
+    (hsN : s.neighbors=(coreNeighbors[f.k.val]?).getD [])
+    (hsM : s.missing=(canonical[f.k.val]?).getD [])
+    (ht : matchingTables s=true)
+    (len : L.length=23) (nd : L.Nodup) (all : ∀ x,x∈L) (irr : ∀ x,¬G x x)
+    (sym : ∀ {x y},G x y→G y x) (old : ∀ x y,G x y→Book G 4 x y) :
+    profileOK s (types f)=true := by
+  have full := actual_fullOK f lay s hsR hsS hsN len nd all irr sym old
+  unfold fullOK at full
+  simp only [Bool.and_eq_true] at full
+  unfold profileOK
+  simp only [Bool.and_eq_true]
+  constructor
+  · apply List.all_eq_true.mpr
+    intro j hj
+    let i : Fin (O' f).length := ⟨j,by rw [o_len f];exact List.mem_range.mp hj⟩
+    have e := List.all_eq_true.mp full.1.2 j hj
+    have m := mask_type_capacity f lay s hsS hsM ht len nd sym old i
+    exact decide_eq_true_eq.mpr (Nat.le_trans (decide_eq_true_eq.mp e) m)
+  · apply List.all_eq_true.mpr
+    intro j hj
+    let i : Fin (O' f).length := ⟨j,by rw [o_len f];have e := List.mem_range.mp hj;
+      rcases f.profile with h|h <;> omega⟩
+    have e := List.all_eq_true.mp full.2 j hj
+    have m := high_mask_type_capacity f lay s hsR hsS hsM ht len nd sym old i
+    exact decide_eq_true_eq.mpr (Nat.le_trans (highNeed_ge s (types f) (rows f) j)
+      (Nat.le_trans (decide_eq_true_eq.mp e) m))
+
+#print axioms actual_profileOK
+#print axioms high_mask_type_capacity
+#print axioms mask_type_capacity
+#print axioms actual_follows
+#print axioms actual_option_flat
 #print axioms actual_fullOK
 #print axioms actual_column_exact
 #print axioms actual_high_column_bounds
