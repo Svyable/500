@@ -751,7 +751,7 @@ theorem saturated_profile_no_two_double (HT : PairTable)
     refine ⟨sub_pos.mpr (u.strictMono (by decide)),sub_pos.mpr (u.strictMono (by decide)),
       sub_pos.mpr (u.strictMono (by decide))⟩
   have evu (i : Fin 4) : ev (uV i) g=u i-u 0 := by
-    fin_cases i <;> simp [uV,ev,g] <;> ring
+    fin_cases i <;> simp [uV,ev,g]
   let mid : Fin 7→ℝ := fun s => (ev (mV k s) g+C+2*u 0)/2
   have center_mem (i j : Fin 4) (hs : i≠j ∨ i=k) :
       (u i+u j+C)/2∈M := by
