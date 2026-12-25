@@ -1,0 +1,429 @@
+import GreenLemma16
+
+open Finset
+namespace B3DifferencePhase
+
+/-- The positive support of Green's exact difference histogram. -/
+def positiveDiff (A : Finset ℤ) : Finset ℤ :=
+  ((A ×ˢ A).image fun p => p.1-p.2).filter fun x => 0<x
+
+theorem mem_positiveDiff {A : Finset ℤ} {d : ℤ} :
+    d ∈ positiveDiff A ↔ 0<d ∧ ∃ x∈A, ∃ y∈A, x-y=d := by
+  constructor
+  · intro h
+    rw [positiveDiff, mem_filter, mem_image] at h
+    obtain ⟨⟨⟨x,y⟩,hxy,he⟩,hp⟩ := h
+    rw [mem_product] at hxy
+    exact ⟨hp,x,hxy.1,y,hxy.2,he⟩
+  · rintro ⟨hp,x,hx,y,hy,he⟩
+    rw [positiveDiff, mem_filter,mem_image]
+    exact ⟨⟨(x,y),mem_product.mpr ⟨hx,hy⟩,he⟩,hp⟩
+
+theorem positiveDiff_histogram {A : Finset ℤ} {d : ℤ} :
+    d∈positiveDiff A ↔ 0<d ∧ 0<GreenB3.diffCount A d := by
+  rw [mem_positiveDiff,GreenB3.diffCount,Finset.card_pos]
+  constructor
+  · rintro ⟨hp,x,hx,y,hy,he⟩
+    exact ⟨hp,⟨(x,y),mem_filter.mpr ⟨mem_product.mpr ⟨hx,hy⟩,he⟩⟩⟩
+  · rintro ⟨hp,⟨⟨x,y⟩,hxy⟩⟩
+    simp only [mem_filter,mem_product] at hxy
+    exact ⟨hp,x,hxy.1.1,y,hxy.1.2,hxy.2⟩
+
+/-- Nonempty endpoint-normalized set; D=0 allows exactly the singleton. -/
+def Normalized (D : ℤ) (A : Finset ℤ) : Prop :=
+  0∈A ∧ D∈A ∧ ∀ a∈A, 0≤a ∧ a≤D
+
+def interior (D : ℤ) (A : Finset ℤ) : Finset ℤ :=
+  A.filter fun a => 0<a ∧ a<D
+
+def reflect (D : ℤ) (A : Finset ℤ) : Finset ℤ :=
+  A.image fun a => D-a
+
+/-- Candidate phases obtained from the two endpoint distances alone. -/
+def candidate (D : ℤ) (P : Finset ℤ) : Finset ℤ :=
+  P.filter fun d => 0<d ∧ d<D ∧ D-d∈P
+
+/-- The actual decoder, with no searching over independent mirror choices. -/
+def decode (D : ℤ) (P : Finset ℤ) (s : ℤ) : Finset ℤ :=
+  {0,D} ∪ (candidate D P).filter (fun d => d=s ∨ |d-s|∈P)
+
+theorem mem_interior {A : Finset ℤ} {D a : ℤ} :
+    a∈interior D A ↔ a∈A ∧ 0<a ∧ a<D := by simp [interior]
+
+theorem mem_reflect {A : Finset ℤ} {D a : ℤ} :
+    a∈reflect D A ↔ D-a∈A := by
+  rw [reflect,mem_image]
+  constructor
+  · rintro ⟨x,hx,he⟩
+    have : D-a=x := by omega
+    rwa [this]
+  · intro h
+    exact ⟨D-a,h,by omega⟩
+
+theorem reflect_normalized {A : Finset ℤ} {D : ℤ} (hN:Normalized D A) :
+    Normalized D (reflect D A) := by
+  refine ⟨?_,?_,?_⟩
+  · rw [mem_reflect]; simpa using hN.2.1
+  · rw [mem_reflect]; simpa using hN.1
+  · intro x hx
+    rw [mem_reflect] at hx
+    have h := hN.2.2 _ hx
+    omega
+
+theorem reflect_b3 {A : Finset ℤ} {D : ℤ} (hB:GreenB3.IsB3 A) :
+    GreenB3.IsB3 (reflect D A) := by
+  apply (GreenB3.isB3_iff_isB3Perm _).mpr
+  intro a ha b hb c hc d hd e he f hf hsum
+  simp only [mem_reflect] at ha hb hc hd he hf
+  have h := hB.perm ha hb hc hd he hf (by omega)
+  rcases h with h|h|h|h|h|h
+  · exact Or.inl ⟨by omega,by omega,by omega⟩
+  · exact Or.inr (Or.inl ⟨by omega,by omega,by omega⟩)
+  · exact Or.inr (Or.inr (Or.inl ⟨by omega,by omega,by omega⟩))
+  · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega,by omega,by omega⟩)))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega,by omega,by omega⟩))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega,by omega,by omega⟩))))
+
+theorem reflect_positiveDiff (A : Finset ℤ) (D : ℤ) :
+    positiveDiff (reflect D A)=positiveDiff A := by
+  ext d
+  simp only [mem_positiveDiff,mem_reflect]
+  constructor
+  · rintro ⟨hp,x,hx,y,hy,he⟩
+    exact ⟨hp,D-y,hy,D-x,hx,by omega⟩
+  · rintro ⟨hp,x,hx,y,hy,he⟩
+    refine ⟨hp,D-y,?_,D-x,?_,by omega⟩
+    · rw [show D-(D-y)=y by omega]; exact hy
+    · rw [show D-(D-x)=x by omega]; exact hx
+
+/-- Endpoint complement pairing has no spurious interior points for B₃. -/
+theorem candidate_iff {A : Finset ℤ} {D d : ℤ}
+    (hN:Normalized D A) (hB:GreenB3.IsB3 A) :
+    d∈candidate D (positiveDiff A) ↔
+      d∈interior D A ∨ D-d∈interior D A := by
+  constructor
+  · intro hd
+    simp only [candidate,mem_filter,mem_positiveDiff] at hd
+    obtain ⟨⟨_,x,hx,y,hy,he⟩,hp,hq,_,u,hu,v,hv,hf⟩ := hd
+    have hperm := hB.perm hx hu hN.1 hy hv hN.2.1 (by omega)
+    have hD : 0<D := by omega
+    rcases hperm with h|h|h|h|h|h
+    · omega
+    · omega
+    · omega
+    · left
+      rw [mem_interior]
+      have hdx : d=x := by omega
+      exact ⟨by simpa [hdx] using hx,hp,hq⟩
+    · right
+      rw [mem_interior]
+      have hdu : D-d=u := by omega
+      exact ⟨by simpa [hdu] using hu,by omega,by omega⟩
+    · omega
+  · intro hd
+    simp only [mem_interior] at hd
+    simp only [candidate,mem_filter,mem_positiveDiff]
+    rcases hd with ⟨hd,hp,hq⟩ | ⟨hd,hp,hq⟩
+    · exact ⟨⟨hp,d,hd,0,hN.1,by omega⟩,hp,hq,
+        by omega,D,hN.2.1,d,hd,rfl⟩
+    · exact ⟨⟨by omega,D,hN.2.1,D-d,hd,by omega⟩,by omega,by omega,
+        hp,D-d,hd,0,hN.1,by omega⟩
+
+/-- A mark and a reflected interior mark cannot coexist, even as a
+    difference shadow. This excludes the mixed-phase glide. -/
+theorem cross_no_signed {A : Finset ℤ} {D a b : ℤ}
+    (hN:Normalized D A) (hB:GreenB3.IsB3 A)
+    (ha:a∈interior D A) (hb:b∈interior D A) :
+    ¬ ∃ x∈A, ∃ y∈A, x-y=a+b-D := by
+  intro H
+  obtain ⟨x,hx,y,hy,he⟩ := H
+  rw [mem_interior] at ha hb
+  have h := hB.perm ha.1 hb.1 hy hN.2.1 hx hN.1 (by omega)
+  rcases h with h|h|h|h|h|h <;> omega
+
+theorem cross_forbidden {A : Finset ℤ} {D a b : ℤ}
+    (hN:Normalized D A) (hB:GreenB3.IsB3 A)
+    (ha:a∈interior D A) (hb:b∈interior D A) :
+    a≠D-b ∧ |(D-b)-a|∉positiveDiff A := by
+  have h := cross_no_signed hN hB ha hb
+  constructor
+  · intro he
+    exact h ⟨0,hN.1,0,hN.1,by omega⟩
+  · intro hd
+    rw [mem_positiveDiff] at hd
+    obtain ⟨_,x,hx,y,hy,he⟩ := hd
+    by_cases q : 0≤(D-b)-a
+    · rw [abs_of_nonneg q] at he
+      exact h ⟨y,hy,x,hx,by omega⟩
+    · rw [abs_of_neg (lt_of_not_ge q)] at he
+      exact h ⟨x,hx,y,hy,by omega⟩
+
+theorem same_side {A : Finset ℤ} {a b : ℤ} (ha:a∈A) (hb:b∈A) (hne:a≠b) :
+    |a-b|∈positiveDiff A := by
+  rw [mem_positiveDiff]
+  rcases lt_or_gt_of_ne hne with hlt|hgt
+  · rw [abs_of_neg (by omega)]
+    exact ⟨by omega,b,hb,a,ha,by omega⟩
+  · rw [abs_of_pos (by omega)]
+    exact ⟨by omega,a,ha,b,hb,rfl⟩
+
+/-- A single interior seed recovers its actual orientation from the
+    exact histogram support, without independent phase choices. -/
+theorem decode_eq {A : Finset ℤ} {D s : ℤ}
+    (hN:Normalized D A) (hB:GreenB3.IsB3 A) (hs:s∈interior D A) :
+    decode D (positiveDiff A) s=A := by
+  ext d
+  simp only [decode,mem_union,mem_insert,mem_singleton,mem_filter]
+  constructor
+  · rintro (h|⟨hd,hcompat⟩)
+    · rcases h with rfl|rfl
+      · exact hN.1
+      · exact hN.2.1
+    · rcases (candidate_iff hN hB).mp hd with ha|hb
+      · exact (mem_interior.mp ha).1
+      · have hh := cross_forbidden hN hB hs hb
+        have hh' : D-(D-d)=d := by omega
+        rw [hh'] at hh
+        rcases hcompat with he|he
+        · exact False.elim (hh.1 he.symm)
+        · exact False.elim (hh.2 he)
+  · intro hd
+    by_cases hzero:d=0
+    · exact Or.inl (Or.inl hzero)
+    by_cases hD:d=D
+    · exact Or.inl (Or.inr hD)
+    have hbnd := hN.2.2 d hd
+    have hdi : d∈interior D A := mem_interior.mpr ⟨hd,by omega,by omega⟩
+    refine Or.inr ⟨(candidate_iff hN hB).mpr (Or.inl hdi),?_⟩
+    by_cases h : d=s
+    · exact Or.inl h
+    · exact Or.inr (same_side hd (mem_interior.mp hs).1 h)
+
+theorem decode_any {A : Finset ℤ} {D s : ℤ}
+    (hN:Normalized D A) (hB:GreenB3.IsB3 A) (hs:s∈candidate D (positiveDiff A)) :
+    decode D (positiveDiff A) s=A ∨ decode D (positiveDiff A) s=reflect D A := by
+  rcases (candidate_iff hN hB).mp hs with hs|hs
+  · exact Or.inl (decode_eq hN hB hs)
+  · right
+    have hr : s∈interior D (reflect D A) := by
+      rw [mem_interior,mem_reflect]
+      rw [mem_interior] at hs
+      exact ⟨hs.1,by omega,by omega⟩
+    have h := decode_eq (reflect_normalized hN) (reflect_b3 hB) hr
+    rwa [reflect_positiveDiff] at h
+
+theorem normalized_no_interior {A : Finset ℤ} {D : ℤ}
+    (hN:Normalized D A) (hI:¬(interior D A).Nonempty) :
+    A={0,D} := by
+  ext x
+  simp only [mem_insert,mem_singleton]
+  constructor
+  · intro hx
+    have hb := hN.2.2 x hx
+    by_contra h
+    apply hI
+    refine ⟨x,mem_interior.mpr ⟨hx,?_,?_⟩⟩ <;> omega
+  · rintro (rfl|rfl)
+    · exact hN.1
+    · exact hN.2.1
+
+/-- Exact phase uniqueness includes the two-endpoint and singleton cases. -/
+theorem normalized_unique {A B : Finset ℤ} {D : ℤ}
+    (hA:Normalized D A) (hB:Normalized D B)
+    (ha:GreenB3.IsB3 A) (hb:GreenB3.IsB3 B)
+    (hP:positiveDiff A=positiveDiff B) :
+    B=A ∨ B=reflect D A := by
+  by_cases hI:(interior D B).Nonempty
+  · obtain ⟨s,hs⟩ := hI
+    have hc : s∈candidate D (positiveDiff A) := by
+      rw [hP]
+      exact (candidate_iff hB hb).mpr (Or.inl hs)
+    have hd := decode_any hA ha hc
+    rw [hP,decode_eq hB hb hs] at hd
+    exact hd
+  · have hBend := normalized_no_interior hB hI
+    have hAI : ¬(interior D A).Nonempty := by
+      rintro ⟨s,hs⟩
+      have hc := (candidate_iff hA ha).mpr (Or.inl hs)
+      rw [hP] at hc
+      rcases (candidate_iff hB hb).mp hc with h|h
+      · exact hI ⟨s,h⟩
+      · exact hI ⟨D-s,h⟩
+    exact Or.inl (hBend.trans (normalized_no_interior hA hAI).symm)
+
+/-- The diameter itself is determined by the nonempty positive shadow. -/
+theorem normalized_support_diameter {A B : Finset ℤ} {D E : ℤ}
+    (hA:Normalized D A) (hB:Normalized E B)
+    (hP:positiveDiff A=positiveDiff B) : D=E := by
+  have hD := (hA.2.2 D hA.2.1).1
+  have hE := (hB.2.2 E hB.2.1).1
+  have bound {C:Finset ℤ} {K t:ℤ} (hN:Normalized K C) (ht:t∈positiveDiff C) :
+      t≤K := by
+    obtain ⟨_,x,hx,y,hy,he⟩ := mem_positiveDiff.mp ht
+    have hx' := hN.2.2 x hx
+    have hy' := hN.2.2 y hy
+    omega
+  apply le_antisymm
+  · by_cases hh:0<D
+    · have ht : D∈positiveDiff A := mem_positiveDiff.mpr ⟨hh,D,hA.2.1,0,hA.1,by omega⟩
+      rw [hP] at ht
+      exact bound hB ht
+    · omega
+  · by_cases hh:0<E
+    · have ht : E∈positiveDiff B := mem_positiveDiff.mpr ⟨hh,E,hB.2.1,0,hB.1,by omega⟩
+      rw [←hP] at ht
+      exact bound hA ht
+    · omega
+
+/-- Full exact-histogram consumer, allowing unequal claimed diameters. -/
+theorem histogram_unique {A B : Finset ℤ} {D E : ℤ}
+    (hA:Normalized D A) (hB:Normalized E B)
+    (ha:GreenB3.IsB3 A) (hb:GreenB3.IsB3 B)
+    (hHist:∀ d:ℤ, 0<d → (0<GreenB3.diffCount A d ↔ 0<GreenB3.diffCount B d)) :
+    D=E ∧ (B=A ∨ B=reflect D A) := by
+  have hP : positiveDiff A=positiveDiff B := by
+    ext d
+    simp only [positiveDiff_histogram]
+    constructor
+    · rintro ⟨hp,h⟩
+      exact ⟨hp,(hHist d hp).mp h⟩
+    · rintro ⟨hp,h⟩
+      exact ⟨hp,(hHist d hp).mpr h⟩
+  have he := normalized_support_diameter hA hB hP
+  subst E
+  exact ⟨rfl,normalized_unique hA hB ha hb hP⟩
+
+/-- Exact recognizer for a proposed positive histogram with a seed.
+    All candidate seeds succeed when a B₃ realization exists. -/
+def Realizes (D:ℤ) (P A:Finset ℤ) : Prop :=
+  Normalized D A ∧ GreenB3.IsB3 A ∧ positiveDiff A=P
+
+theorem decoder_realizability {D s:ℤ} {P:Finset ℤ} (hs:s∈candidate D P) :
+    (∃ A, Realizes D P A) ↔ Realizes D P (decode D P s) := by
+  constructor
+  · rintro ⟨A,hN,hB,hP⟩
+    have hs' : s∈candidate D (positiveDiff A) := by rwa [hP]
+    have hd := decode_any hN hB hs'
+    rw [hP] at hd
+    rcases hd with he|he
+    · rw [he]
+      exact ⟨hN,hB,hP⟩
+    · rw [he]
+      exact ⟨reflect_normalized hN,reflect_b3 hB,(reflect_positiveDiff A D).trans hP⟩
+  · intro h
+    exact ⟨_,h⟩
+
+theorem empty_candidate_realizability {D:ℤ} {P:Finset ℤ}
+    (hC:candidate D P=∅) :
+    (∃ A, Realizes D P A) ↔ Realizes D P {0,D} := by
+  constructor
+  · rintro ⟨A,hN,hB,hP⟩
+    have hI : ¬(interior D A).Nonempty := by
+      rintro ⟨s,hs⟩
+      have h := (candidate_iff hN hB).mpr (Or.inl hs)
+      rw [hP,hC] at h
+      exact not_mem_empty _ h
+    have he := normalized_no_interior hN hI
+    rw [← he]
+    exact ⟨hN,hB,hP⟩
+  · intro h
+    exact ⟨_,h⟩
+
+/-- Common translation preserves the positive difference histogram support. -/
+def translate (t:ℤ) (A:Finset ℤ) : Finset ℤ := A.image fun a=>a+t
+
+theorem mem_translate {A:Finset ℤ} {t a:ℤ} :
+    a∈translate t A ↔ a-t∈A := by
+  rw [translate,mem_image]
+  constructor
+  · rintro ⟨x,hx,he⟩
+    have : a-t=x := by omega
+    rwa [this]
+  · intro h
+    exact ⟨a-t,h,by omega⟩
+
+theorem translate_positiveDiff (A:Finset ℤ) (t:ℤ) :
+    positiveDiff (translate t A)=positiveDiff A := by
+  ext d
+  simp only [mem_positiveDiff,mem_translate]
+  constructor
+  · rintro ⟨hp,x,hx,y,hy,he⟩
+    exact ⟨hp,x-t,hx,y-t,hy,by omega⟩
+  · rintro ⟨hp,x,hx,y,hy,he⟩
+    refine ⟨hp,x+t,?_,y+t,?_,by omega⟩
+    · rw [show x+t-t=x by omega]; exact hx
+    · rw [show y+t-t=y by omega]; exact hy
+
+theorem translate_b3 {A:Finset ℤ} (t:ℤ) (hB:GreenB3.IsB3 A) :
+    GreenB3.IsB3 (translate t A) := by
+  apply (GreenB3.isB3_iff_isB3Perm _).mpr
+  intro a ha b hb c hc d hd e he f hf hsum
+  simp only [mem_translate] at ha hb hc hd he hf
+  have h := hB.perm ha hb hc hd he hf (by omega)
+  rcases h with h|h|h|h|h|h
+  · exact Or.inl ⟨by omega,by omega,by omega⟩
+  · exact Or.inr (Or.inl ⟨by omega,by omega,by omega⟩)
+  · exact Or.inr (Or.inr (Or.inl ⟨by omega,by omega,by omega⟩))
+  · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega,by omega,by omega⟩)))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega,by omega,by omega⟩))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega,by omega,by omega⟩))))
+
+/-- The empty support alone cannot distinguish an empty set from a
+    singleton. The normalized theorem explicitly requires endpoints. -/
+theorem empty_singleton_control :
+    positiveDiff (∅:Finset ℤ)=positiveDiff ({0}:Finset ℤ) ∧
+    (∅:Finset ℤ)≠{0} := by decide +kernel
+
+theorem singleton_boundary {A:Finset ℤ} (hN:Normalized 0 A) : A={0} := by
+  have hI : ¬(interior 0 A).Nonempty := by
+    rintro ⟨a,ha⟩
+    rw [mem_interior] at ha
+    omega
+  simpa using normalized_no_interior hN hI
+
+/-- Bloom's classical six-mark homometric Golomb-ruler counterexample
+    to Piccard's claim. The B₃ hypothesis is not replaceable by B₂. -/
+def bloomA : Finset ℤ := {0,1,4,10,12,17}
+def bloomB : Finset ℤ := {0,1,8,11,13,17}
+
+theorem bloom_same_support :
+    positiveDiff bloomA=positiveDiff bloomB ∧
+    bloomA≠bloomB ∧ bloomA≠reflect 17 bloomB := by decide +kernel
+
+theorem bloom_unique_positive_differences :
+    (positiveDiff bloomA).filter (fun d=>GreenB3.diffCount bloomA d≠1)=∅ ∧
+    (positiveDiff bloomB).filter (fun d=>GreenB3.diffCount bloomB d≠1)=∅ := by decide +kernel
+
+theorem bloom_not_b3 : ¬GreenB3.IsB3 bloomA ∧ ¬GreenB3.IsB3 bloomB := by
+  constructor
+  · intro h
+    have hp := h.perm (show (0:ℤ)∈bloomA by decide) (show (0:ℤ)∈bloomA by decide)
+      (show (12:ℤ)∈bloomA by decide) (show (1:ℤ)∈bloomA by decide)
+      (show (1:ℤ)∈bloomA by decide) (show (10:ℤ)∈bloomA by decide) (by norm_num)
+    omega
+  · intro h
+    have hp := h.perm (show (0:ℤ)∈bloomB by decide) (show (0:ℤ)∈bloomB by decide)
+      (show (13:ℤ)∈bloomB by decide) (show (1:ℤ)∈bloomB by decide)
+      (show (1:ℤ)∈bloomB by decide) (show (11:ℤ)∈bloomB by decide) (by norm_num)
+    omega
+
+end B3DifferencePhase
+
+#print axioms B3DifferencePhase.positiveDiff_histogram
+#print axioms B3DifferencePhase.candidate_iff
+#print axioms B3DifferencePhase.cross_no_signed
+#print axioms B3DifferencePhase.cross_forbidden
+#print axioms B3DifferencePhase.decode_eq
+#print axioms B3DifferencePhase.decode_any
+#print axioms B3DifferencePhase.normalized_unique
+#print axioms B3DifferencePhase.normalized_support_diameter
+#print axioms B3DifferencePhase.histogram_unique
+#print axioms B3DifferencePhase.decoder_realizability
+#print axioms B3DifferencePhase.empty_candidate_realizability
+#print axioms B3DifferencePhase.translate_positiveDiff
+#print axioms B3DifferencePhase.translate_b3
+#print axioms B3DifferencePhase.empty_singleton_control
+#print axioms B3DifferencePhase.singleton_boundary
+#print axioms B3DifferencePhase.bloom_same_support
+#print axioms B3DifferencePhase.bloom_unique_positive_differences
+#print axioms B3DifferencePhase.bloom_not_b3
