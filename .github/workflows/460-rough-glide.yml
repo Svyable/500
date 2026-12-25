@@ -35,10 +35,10 @@ jobs:
           import re
           s = open('audit.log').read()
           rows = re.findall(r"'(Svyable\.RoughGlide\.[^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", s)
-          assert len(rows) == 6, rows
+          assert len(rows) == 10, rows
           for name, ax in rows:
               assert set(filter(None, map(str.strip, ax.split(',')))) <= {'propext','Classical.choice','Quot.sound'}, (name,ax)
-          print("6 named standard-only audits")
+          print("10 named standard-only audits")
           PY
       - name: Independent kernel replay and controls
         working-directory: research/460-rough-glide

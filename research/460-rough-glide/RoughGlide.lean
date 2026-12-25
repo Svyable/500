@@ -191,4 +191,116 @@ theorem no_common_glide (n m A : ℤ) (hA : 5 ≤ A) (h5 : A%5 ≠ 0) :
 #print axioms fixed_phase_arbitrarily_late
 #print axioms mirror_five_phase
 #print axioms no_common_glide
+
+/-- The shared odd primes other than three are exactly the cross-scale tax. -/
+def gluePrimes (A : ℕ) : Finset ℕ :=
+  (Finset.range (2*A)).filter fun p => p.Prime ∧ p ≠ 2 ∧ p ≠ 3
+
+def gluePeriod (A : ℕ) : ℕ := ∏ p ∈ gluePrimes A, p
+
+theorem gluePeriod_dvd_iff (A z : ℕ) :
+    gluePeriod A ∣ z ↔ ∀ p : ℕ, p.Prime → p ≠ 2 → p ≠ 3 → p < 2*A → p ∣ z := by
+  classical
+  constructor
+  · intro h p hp hp2 hp3 hpa
+    have hpT : p ∈ gluePrimes A := by simp [gluePrimes, hp, hp2, hp3, hpa]
+    exact (Finset.dvd_prod_of_mem (fun x : ℕ => x) hpT).trans h
+  · intro h
+    have hcop : (↑(gluePrimes A) : Set ℕ).Pairwise (fun p q : ℕ => IsCoprime p q) := by
+      intro p hp q hq hne
+      have hpp : p.Prime := by
+        have hh := (Finset.mem_filter.mp (show p ∈ gluePrimes A from hp)).2
+        exact hh.1
+      have hpq : q.Prime := by
+        have hh := (Finset.mem_filter.mp (show q ∈ gluePrimes A from hq)).2
+        exact hh.1
+      apply Nat.Coprime.isCoprime
+      rw [hpp.coprime_iff_not_dvd]
+      intro hh
+      rcases hpq.eq_one_or_self_of_dvd p hh with h1 | h2
+      · have hle := hpp.two_le
+        omega
+      · exact hne h2
+    exact Finset.prod_dvd_of_coprime (s := id) hcop (by
+      intro p hp
+      have hh := Finset.mem_filter.mp hp
+      exact h p hh.2.1 hh.2.2.1 hh.2.2.2 (Finset.mem_range.mp hh.1))
+
+/-- Exact same-endpoint compatibility criterion for two nested odd wheels. -/
+theorem phase_sync_iff (n A B : ℕ) (hA : 1 ≤ A) (hAB : A ≤ B) (hn : 2*B ≤ n)
+    (hB : OddWheelPhase n B) :
+    OddWheelPhase n A ↔ gluePeriod A ∣ B-A := by
+  rw [gluePeriod_dvd_iff]
+  have he : 2*n-(3*A-1) = (2*n-(3*B-1)) + 3*(B-A) := by omega
+  constructor
+  · intro h p hp hp2 hp3 hpd
+    have h₁ := h p hp hp2 hpd
+    have h₂ := hB p hp hp2 (by omega)
+    rw [he] at h₁
+    have h₃ : p ∣ 3*(B-A) := by
+      have hh := Nat.dvd_sub h₁ h₂
+      simpa using hh
+    rcases hp.dvd_mul.mp h₃ with h | h
+    · have hle := Nat.le_of_dvd (by decide : 0 < 3) h
+      have hpl := hp.two_le
+      omega
+    · exact h
+  · intro h p hp hp2 hpd
+    have h₂ := hB p hp hp2 (by omega)
+    have h₃ : p ∣ 3*(B-A) := by
+      by_cases hp3 : p = 3
+      · subst p
+        exact dvd_mul_right 3 _
+      · exact dvd_mul_of_dvd_right (h p hp hp2 hp3 hpd) 3
+    rw [he]
+    exact dvd_add h₂ h₃
+
+/-- In dyadic scales the defect becomes an exponential congruence,
+rather than a separate phase choice for each shell. -/
+theorem dyadic_sync_iff (n j r : ℕ) (hn : 2*((2:ℕ)^j * 2^r) ≤ n)
+    (hB : OddWheelPhase n ((2:ℕ)^j * 2^r)) :
+    OddWheelPhase n ((2:ℕ)^j) ↔ gluePeriod ((2:ℕ)^j) ∣ 2^r-1 := by
+  have hj : 1 ≤ (2:ℕ)^j := by positivity
+  have hr : 1 ≤ (2:ℕ)^r := by positivity
+  have hAB : (2:ℕ)^j ≤ 2^j * 2^r := by
+    simpa only [mul_one] using Nat.mul_le_mul_left ((2:ℕ)^j) hr
+  rw [phase_sync_iff n _ _ hj hAB hn hB, gluePeriod_dvd_iff, gluePeriod_dvd_iff]
+  have hsub : (2:ℕ)^j * 2^r - 2^j = 2^j * (2^r - 1) := by
+    rw [Nat.mul_sub_left_distrib, mul_one]
+  constructor
+  · intro h p hp hp2 hp3 hpd
+    have hh := h p hp hp2 hp3 hpd
+    rw [hsub] at hh
+    rcases hp.dvd_mul.mp hh with h | h
+    · have he := hp.dvd_of_dvd_pow h
+      have hle := Nat.le_of_dvd (by decide : 0 < 2) he
+      have hpl := hp.two_le
+      omega
+    · exact h
+  · intro h p hp hp2 hp3 hpd
+    rw [hsub]
+    exact dvd_mul_of_dvd_right (h p hp hp2 hp3 hpd) _
+
+/-- A necessary exponential separation cost between two fixed dyadic shells. -/
+theorem dyadic_gap_bound (n j r : ℕ) (hr : 0 < r)
+    (hn : 2*((2:ℕ)^j * 2^r) ≤ n)
+    (hsmall : OddWheelPhase n ((2:ℕ)^j))
+    (hlarge : OddWheelPhase n ((2:ℕ)^j * 2^r)) :
+    gluePeriod ((2:ℕ)^j) < 2^r := by
+  have hdiv := (dyadic_sync_iff n j r hn hlarge).mp hsmall
+  have hpow : 1 < (2:ℕ)^r := by
+    cases r with
+    | zero => omega
+    | succ k =>
+      rw [pow_succ]
+      have hpos : 0 < (2:ℕ)^k := by positivity
+      omega
+  have hle := Nat.le_of_dvd (by omega : 0 < (2:ℕ)^r-1) hdiv
+  omega
+
+#print axioms gluePeriod_dvd_iff
+#print axioms phase_sync_iff
+#print axioms dyadic_sync_iff
+#print axioms dyadic_gap_bound
+
 end Svyable.RoughGlide
