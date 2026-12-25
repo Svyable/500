@@ -757,18 +757,21 @@ theorem saturated_profile_no_two_double (HT : PairTable)
       (u i+u j+C)/2∈M := by
     have h := hsums _ (cell_mem i j hs)
     unfold csum at h
-    convert h using 1 <;> ring
+    convert h using 1
+    ring
   have hmid (s : Fin 7) : mid s∈M := by
     rcases mV_cases k s with ⟨i,j,hij,heq⟩ | heq
     · have h := center_mem i j (Or.inl hij)
       change (ev (mV k s) g+C+2*u 0)/2∈M
       rw [heq,ev_add,evu,evu]
-      convert h using 1 <;> ring
+      convert h using 1
+      ring
     · have h := center_mem k k (Or.inr rfl)
       change (ev (mV k s) g+C+2*u 0)/2∈M
       rw [heq,ev_scale,evu]
       norm_num
-      convert h using 1 <;> ring
+      convert h using 1
+      ring
   have center_index (i j : Fin 4) (hs : i≠j ∨ i=k) :
       ∃ s : Fin 7, mid s=(u i+u j+C)/2 := by
     by_cases h : i=j
