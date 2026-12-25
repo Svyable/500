@@ -152,7 +152,7 @@ theorem shiftDirected_eq_overlap (x : ℕ → Bool) (W d : ℕ) :
       have hu' := Finset.mem_filter.mp hu
       have hv' := Finset.mem_filter.mp hv
       have hvu : v=u+d := by
-        simp only [Prod.fst,Prod.snd] at hd
+        change a-b = -(d:ℤ) at hd
         omega
       have huW : u < W-d := by
         have hvW := Finset.mem_range.mp hv'.1
@@ -161,8 +161,10 @@ theorem shiftDirected_eq_overlap (x : ℕ → Bool) (W d : ℕ) :
       refine ⟨u,Finset.mem_filter.mpr ⟨Finset.mem_range.mpr huW,hu'.2,?_⟩,?_⟩
       · rw [←hvu]
         exact hv'.2
-      · dsimp [f]
-        rw [←hvu,he,he']
+      · apply Prod.ext
+        · exact he
+        · change ((u+d:ℕ):ℤ)+1=b
+          omega
     · intro hz
       obtain ⟨u,hu,he⟩ := Finset.mem_image.mp hz
       rw [← he]
@@ -354,7 +356,7 @@ theorem seven_cut_bound (a b c d e f g : Bool) :
     sevenScore (fun i j => (disagree (![a,b,c,d,e,f,g] i)
       (![a,b,c,d,e,f,g] j):ℚ)) ≤ 0 := by
   cases a <;> cases b <;> cases c <;> cases d <;>
-    cases e <;> cases f <;> cases g <;> decide
+    cases e <;> cases f <;> cases g <;> norm_num [sevenScore,disagree]
 
 def negativeSeven : Finset (Fin 7 × Fin 7) :=
   {(0,1),(0,3),(0,6),(1,2),(1,5),(2,3),(2,6),(3,5),(4,5),(4,6)}
@@ -364,7 +366,8 @@ def sevenWitness (i j : Fin 7) : ℚ :=
 
 /-- The explicitly rational seven-point witness violates a valid cut
 inequality by exactly one third. -/
-theorem seven_witness_violates : sevenScore sevenWitness = 1/3 := by decide
+theorem seven_witness_violates : sevenScore sevenWitness = 1/3 := by
+  norm_num [sevenScore,sevenWitness,negativeSeven]
 
 /-- Three times the Gram quadratic form of the witness. -/
 def sevenGram (a b c d e f g : ℝ) : ℝ :=
