@@ -1,6 +1,6 @@
 name = "aging-spring-second-order"
 version = "0.1.0"
-defaultTargets = ["AgingSpring", "VolterraResponse", "VolterraIntegral"]
+defaultTargets = ["AgingSpring", "VolterraResponse", "VolterraIntegral", "VolterraRay"]
 [leanOptions]
 autoImplicit = false
 warn.sorry = true
@@ -15,3 +15,6 @@ name = "VolterraResponse"
 
 [[lean_lib]]
 name = "VolterraIntegral"
+
+[[lean_lib]]
+name = "VolterraRay"

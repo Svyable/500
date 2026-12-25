@@ -43,3 +43,5 @@ is different and license was not established; cite only, no code copied.
 Pinned Mathlib's Bessel definitions do not yet prove the differential equation.
 
 * `VolterraIntegral.lean` adds the actual finite-interval integral recursion: exact FTC tail-power identity, continuity of the Volterra iterates, factorial bound C M(u)^n/n! on every [a,b] with local re-anchoring at u, and a sharp constant-potential n=1 control. The infinite-ray limit/weighted Taylor and root transport remain separate.
+
+* `VolterraRay.lean` is the actual continuous half-line kernel candidate from one weighted moment: improper-integral tail-power FTC identity including integrability, ordinary Q-integrability derived from the weighted density plus continuity, and the real half-line iterate bound with continuity and local re-anchoring. Long Paper I §6 also uses alternating iterates, polynomial-exponential recurrences and nodal budget; cite as overlap. No weighted Taylor or root conclusion from these bounds alone.
