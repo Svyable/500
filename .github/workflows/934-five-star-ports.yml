@@ -33,7 +33,20 @@ jobs:
           sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Restore identical source root build
+        id: root-cache
         uses: actions/cache/restore@v4
+        with:
+          path: novel/934-noncubic-edge-diameter/.lake/build
+          key: 934-root-${{ hashFiles('novel/934-noncubic-edge-diameter/lean-toolchain', 'novel/934-noncubic-edge-diameter/EdgeDiameter.lean', 'novel/934-noncubic-edge-diameter/Tokens.lean', 'novel/934-noncubic-edge-diameter/CubicPrune.lean', 'novel/934-noncubic-edge-diameter/FiberPrune.lean', 'novel/934-noncubic-edge-diameter/LayerPrune.lean', 'novel/934-noncubic-edge-diameter/SixCycleTube.lean', 'novel/934-noncubic-edge-diameter/AdjacentRoot.lean') }}
+      - name: Build pinned source root
+        run: |
+          set -euo pipefail
+          lake update
+          lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases
+          lake build AdjacentRoot
+      - name: Save verified root build
+        if: matrix.target == 'CycleFiveStarPorts' && steps.root-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
         with:
           path: novel/934-noncubic-edge-diameter/.lake/build
           key: 934-root-${{ hashFiles('novel/934-noncubic-edge-diameter/lean-toolchain', 'novel/934-noncubic-edge-diameter/EdgeDiameter.lean', 'novel/934-noncubic-edge-diameter/Tokens.lean', 'novel/934-noncubic-edge-diameter/CubicPrune.lean', 'novel/934-noncubic-edge-diameter/FiberPrune.lean', 'novel/934-noncubic-edge-diameter/LayerPrune.lean', 'novel/934-noncubic-edge-diameter/SixCycleTube.lean', 'novel/934-noncubic-edge-diameter/AdjacentRoot.lean') }}
@@ -41,8 +54,6 @@ jobs:
         run: |
           set -euo pipefail
           ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' CycleFiveStarPorts.lean CycleFiveStarMatching.lean
-          lake update
-          lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases
           lake build ${{ matrix.target }}
           lake env lean -DwarningAsError=true "${{ matrix.target }}.lean" | tee exact-audit.log
           lake env leanchecker --fresh "${{ matrix.target }}"
