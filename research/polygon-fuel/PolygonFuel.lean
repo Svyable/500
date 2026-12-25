@@ -560,6 +560,185 @@ theorem prune_minimal_not_minimum_control :
     let D := fun A : Finset (Fin 3) => 0∈A ∨ (1∈A ∧ 2∈A)
     ((pruneStep D)^[3] Finset.univ)={1,2} ∧ D {0} := by decide
 
+/-- Binary modular exponentiation with an explicit fuel bound; even
+the finite verifier never materializes the full power. -/
+def binaryModPow (a m : ℕ) : ℕ → ℕ → ℕ
+  | 0,_ => 1%m
+  | f+1,n =>
+    let z := binaryModPow a m f (n/2)
+    if n%2=0 then (z*z)%m else (z*z*a)%m
+
+theorem binaryModPow_correct (a m f n : ℕ) (hn : n<2^f) :
+    binaryModPow a m f n=a^n%m := by
+  induction f generalizing n with
+  | zero =>
+    have hn0 : n=0 := by simpa using hn
+    subst n
+    rfl
+  | succ f ih =>
+    have hhalf : n/2<2^f := by
+      apply (Nat.div_lt_iff_lt_mul (by decide : 0<2)).2
+      simpa [pow_succ] using hn
+    rw [binaryModPow,ih _ hhalf]
+    have hp := Nat.mod_modEq (a^(n/2)) m
+    by_cases h : n%2=0
+    · rw [ite_eq_left h]
+      have he : n=n/2+n/2 := by omega
+      have he' : a^n=a^(n/2)*a^(n/2) := by rw [←pow_add,←he]
+      rw [he']
+      exact hp.mul hp
+    · rw [ite_eq_right h]
+      have he : n=n/2+n/2+1 := by omega
+      have he' : a^n=a^(n/2)*a^(n/2)*a := by rw [←pow_add,←pow_succ,←he]
+      rw [he']
+      exact (hp.mul hp).mul (Nat.ModEq.refl a)
+
+/-- One checked equality of powers propagates along every later period,
+including nonunits. -/
+theorem pow_repeat_mod (a m μ p : ℕ)
+    (h : a^(μ+p) ≡ a^μ [MOD m]) (k : ℕ) :
+    a^(μ+k*p) ≡ a^μ [MOD m] := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Nat.succ_mul,←Nat.add_assoc,pow_add]
+    exact (ih.mul (Nat.ModEq.refl (a^p))).trans (by rw [←pow_add]; exact h)
+
+def decimalOrbit (i : ℕ) : ℕ :=
+  ([256,656,5056,3456,5856,2256,2656,7056,5456,7856,4256,4656,9056,
+     7456,9856,6256,6656,1056,9456,1856,8256,8656,3056,1456,3856] : List ℕ).getD
+    (i%25) 0
+
+theorem decimalOrbit_congr {i j : ℕ} (h : i ≡ j [MOD 25]) :
+    decimalOrbit i=decimalOrbit j := by
+  unfold decimalOrbit
+  rw [show i%25=j%25 from h]
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem decimalOrbit_checks :
+    ∀ i : Fin 25, decimalOrbit i.val<10000 ∧ decimalOrbit i.val%25=6 ∧
+      binaryModPow (decimalOrbit i.val) 10000 16 (decimalOrbit i.val)=decimalOrbit (i.val+1) ∧
+      binaryModPow (decimalOrbit i.val) 10000 16 (decimalOrbit i.val+10000)=decimalOrbit (i.val+1) := by
+  decide +kernel
+
+theorem decimalOrbit_data (i : ℕ) :
+    decimalOrbit i<10000 ∧ decimalOrbit i%25=6 ∧
+      decimalOrbit i^(decimalOrbit i)%10000=decimalOrbit (i+1) ∧
+      decimalOrbit i^(decimalOrbit i+10000)%10000=decimalOrbit (i+1) := by
+  let j : Fin 25 := ⟨i%25,Nat.mod_lt _ (by decide)⟩
+  have hj : decimalOrbit j.val=decimalOrbit i :=
+    decimalOrbit_congr (Nat.mod_modEq i 25)
+  have hj1 : decimalOrbit (j.val+1)=decimalOrbit (i+1) :=
+    decimalOrbit_congr ((Nat.mod_modEq i 25).add (Nat.ModEq.refl 1))
+  obtain ⟨h1,h2,h3,h4⟩ := decimalOrbit_checks j
+  rw [hj] at h1 h2
+  rw [hj,hj1] at h3 h4
+  rw [binaryModPow_correct _ _ _ _ (by omega)] at h3
+  rw [binaryModPow_correct _ _ _ _ (by omega)] at h4
+  exact ⟨h1,h2,h3,h4⟩
+
+/-- Every representative of the residue class advances the orbit, not
+merely the small integer stored in the table. -/
+theorem triangle_decimal_orbit (n i : ℕ) (h : n%10000=decimalOrbit i) :
+    triangle n%10000=decimalOrbit (i+1) := by
+  obtain ⟨hlt,_,he,hep⟩ := decimalOrbit_data i
+  let r := decimalOrbit i
+  have hbase : n ≡ r [MOD 10000] := by
+    change n%10000=r%10000
+    rw [Nat.mod_eq_of_lt hlt]
+    exact h
+  have hrep : r^(r+10000) ≡ r^r [MOD 10000] := hep.trans he.symm
+  have hd := Nat.div_add_mod n 10000
+  have hn : n=r+(n/10000)*10000 := by
+    dsimp [r]
+    rw [h] at hd
+    omega
+  have hpow : r^n ≡ r^r [MOD 10000] := by
+    rw [hn]
+    exact pow_repeat_mod r 10000 r 10000 hrep (n/10000)
+  have hh := (hbase.pow n).trans hpow
+  exact hh.trans he
+
+/-- Every polygon level advances the same 25-state orbit by 6^k steps,
+because all its representatives have phase six modulo 25. -/
+theorem tower_decimal_orbit (k n i : ℕ) (h : n%10000=decimalOrbit i) :
+    tower triangle k n%10000=decimalOrbit (i+6^k) := by
+  induction k generalizing n i with
+  | zero => exact triangle_decimal_orbit n i h
+  | succ k ih =>
+    have hiter (j : ℕ) :
+        ((tower triangle k)^[j]) n%10000=decimalOrbit (i+j*6^k) := by
+      induction j with
+      | zero => simpa using h
+      | succ j hj =>
+        rw [Function.iterate_succ_apply',ih _ _ hj]
+        congr 1
+        ring
+    change ((tower triangle k)^[n]) n%10000=_
+    rw [hiter n]
+    have h25 := Nat.mod_mod_of_dvd n (by decide : 25∣10000)
+    rw [h] at h25
+    have hx : n%25=6 := h25.symm.trans (decimalOrbit_data i).2.1
+    have hn6 : n ≡ 6 [MOD 25] := by simpa [Nat.ModEq] using hx
+    apply decimalOrbit_congr
+    simpa [pow_succ,Nat.mul_comm] using
+      ((hn6.mul (Nat.ModEq.refl (6^k))).add_left i)
+
+/-- Track just the orbit index and step increment. Both coordinates are
+bounded by 25; the full polygon number is never evaluated. -/
+def phaseAdvance (s : ℕ×ℕ) : ℕ×ℕ :=
+  ((s.1+s.2)%25,(s.2*6)%25)
+
+theorem phaseAdvance_repeat : (phaseAdvance^[25]) (0,6)=(0,6) := by decide
+
+theorem phaseAdvance_increment (k : ℕ) :
+    ((phaseAdvance^[k]) (0,6)).2=6^(k+1)%25 := by
+  induction k with
+  | zero => decide
+  | succ k ih =>
+    rw [Function.iterate_succ_apply']
+    change (((phaseAdvance^[k]) (0,6)).2*6)%25=_
+    rw [ih,pow_succ]
+    exact (Nat.mod_modEq _ _).mul (Nat.ModEq.refl 6)
+
+theorem moser_decimal_phase (k : ℕ) :
+    moser (k+1) 2%10000=decimalOrbit ((phaseAdvance^[k]) (0,6)).1 := by
+  induction k with
+  | zero => rw [show 0+1=1 by rfl,square_two]; decide
+  | succ k ih =>
+    have he : moser (k+1+1) 2=tower triangle (k+1) (moser (k+1) 2) := rfl
+    rw [he,tower_decimal_orbit (k+1) _ _ ih,Function.iterate_succ_apply']
+    change decimalOrbit (((phaseAdvance^[k]) (0,6)).1+6^(k+1))=
+      decimalOrbit ((((phaseAdvance^[k]) (0,6)).1+((phaseAdvance^[k]) (0,6)).2)%25)
+    rw [phaseAdvance_increment]
+    apply decimalOrbit_congr
+    exact ((Nat.mod_modEq (6^(k+1)) 25).symm.add_left _).trans (Nat.mod_modEq _ _).symm
+
+theorem circle_last_four : moser 2 2%10000=2656 := by
+  rw [show 2=1+1 by rfl,moser_decimal_phase]
+  decide
+
+/-- Moser's number is 2 in a megagon, i.e. in a polygon whose side
+count is circle(2). The index is side count minus three. -/
+theorem moser_number_last_four : moser (moser 2 2-3) 2%10000=1056 := by
+  let m := moser 2 2
+  have hm : 4≤m := by exact (show 4≤1000000 by decide).trans circle_million
+  have hm25 : m%25=6 := by
+    have h := Nat.mod_mod_of_dvd m (by decide : 25∣10000)
+    change m%10000%25=m%25 at h
+    have h4 : m%10000=2656 := circle_last_four
+    rw [h4] at h
+    exact h.symm
+  have hphase : (m-4)%25=2 := by omega
+  change moser (m-3) 2%10000=1056
+  rw [show m-3=(m-4)+1 by omega,moser_decimal_phase]
+  have hp := iterate_phase phaseAdvance (0,6) 0 25 (m-4)
+    (by simpa using phaseAdvance_repeat) (Nat.zero_le _)
+  rw [Nat.zero_add,hphase] at hp
+  rw [hp]
+  decide
+
 end Svyable.PolygonFuel
 
 #print axioms Svyable.PolygonFuel.iterate_extensive
@@ -616,3 +795,16 @@ end Svyable.PolygonFuel
 #print axioms Svyable.PolygonFuel.prune_budget_fixed
 #print axioms Svyable.PolygonFuel.prune_minimal_support
 #print axioms Svyable.PolygonFuel.prune_minimal_not_minimum_control
+
+#print axioms Svyable.PolygonFuel.binaryModPow_correct
+#print axioms Svyable.PolygonFuel.pow_repeat_mod
+#print axioms Svyable.PolygonFuel.decimalOrbit_congr
+#print axioms Svyable.PolygonFuel.decimalOrbit_checks
+#print axioms Svyable.PolygonFuel.decimalOrbit_data
+#print axioms Svyable.PolygonFuel.triangle_decimal_orbit
+#print axioms Svyable.PolygonFuel.tower_decimal_orbit
+#print axioms Svyable.PolygonFuel.phaseAdvance_repeat
+#print axioms Svyable.PolygonFuel.phaseAdvance_increment
+#print axioms Svyable.PolygonFuel.moser_decimal_phase
+#print axioms Svyable.PolygonFuel.circle_last_four
+#print axioms Svyable.PolygonFuel.moser_number_last_four
