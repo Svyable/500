@@ -68,3 +68,34 @@ control is not a counterexample to the conjecture, nor evidence that
 an optimum of the existing global SDP violates the stronger rows.
 The next gate is to match the precise donor variables and test
 strict improvement on the actual relaxation; no duplicate record.
+
+## A stronger targeted separation: all integer hypermetrics are insufficient
+
+The licensed Samar Lean donor (6cd3294, Apache-2.0) already proves
+`hypermetric_odd_nonneg` for arbitrary integer coefficients, not merely
+signed K5/K7/K9. Its actual SDP variable is `binZ`, and the soundness
+adapter operates on signed pair matrices. The latest Fourier 9D
+certificate 9ecfb98 is cite-only (no LICENSE at its pinned root;
+not independently replayed). This is why a new signed K5 or K9 row
+would duplicate existing machinery.
+
+Our next attack uses the classical Grishukhin seven-point inequality,
+see Deza–Laurent, Geometry of Cuts and Metrics (1997), §30.5. Validity
+can be verified directly on the 128 cuts. The exact rational witness
+has distance 2/3 on ten specified pairs, 1/3 on the remaining pairs.
+Its Gram R=1-2d is positive definite (exact LDL), and it violates this
+cut inequality by 1/3. Stronger than a finite guard sweep, every odd
+integer weight b satisfies bᵀRb≥1: Z=3R is integer and has diagonal 3,
+off-diagonal ±1. For odd sum b, bᵀZb≡3 (mod 4), and PSD implies
+nonnegativity; hence bᵀZb≥3. This is a short parity-plus-PSD spine.
+The independent search produced this witness and the exact checker
+also verifies R≥I/16, 39,636 low-norm guards and the 128 genuine cuts.
+The Lean candidate certifies the square decomposition and unbounded
+odd-weight floor, with Grishukhin credited for the cut inequality.
+
+This separates the donor's entire odd-hypermetric-plus-PSD *local*
+constraint family from the cut-realizable cone, not necessarily the
+donor's full global boundary/Fourier relaxation. The next step after
+replay is to add this classical non-hypermetric cut to the actual
+binZ-derived variables and seek improved exact dual certificates.
+No new numerical lower bound or global exact endpoint claimed.
