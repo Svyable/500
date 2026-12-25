@@ -24,7 +24,7 @@ theorem polynomial_exponential_moment (c a : ℝ) (n : Nat) :
   have hGamma : IntegrableOn (fun u : ℝ => u^(n+1)*Real.exp (-2*u)) (Ioi 0) := by
     simpa only [Real.rpow_natCast,Real.rpow_one] using
       integrableOn_rpow_mul_exp_neg_mul_rpow (p:=1) (s:=((n+1:Nat):ℝ)) (b:=2)
-        (by linarith [show 0≤((n+1:Nat):ℝ) by positivity]) (by norm_num) (by norm_num)
+        (by linarith [show 0 ≤ ((n+1:Nat):ℝ) by positivity]) (by norm_num) (by norm_num)
   have htail : IntegrableOn (momentDensity (fun u => c*u^n*universalQ u) a) (Ioi (max a 1)) := by
     have hdom := (hGamma.mono_set (Ioi_subset_Ioi (zero_le_one.trans (le_max_right a 1)))).const_mul ((1+|a|)*|c|)
     apply hdom.mono' hMcont.aestronglyMeasurable
@@ -33,8 +33,8 @@ theorem polynomial_exponential_moment (c a : ℝ) (n : Nat) :
       have hua := (le_max_left a 1).trans hu.le
       have hu1 := (le_max_right a 1).trans hu.le
       have hu0 := zero_le_one.trans hu1
-      have hwt : u-a≤(1+|a|)*u := by nlinarith [neg_le_abs a,mul_nonneg (abs_nonneg a) (sub_nonneg.mpr hu1)]
-      change ‖(u-a)*|c*u^n*universalQ u|‖≤_
+      have hwt : u-a ≤ (1+|a|)*u := by nlinarith [neg_le_abs a,mul_nonneg (abs_nonneg a) (sub_nonneg.mpr hu1)]
+      change ‖(u-a)*|c*u^n*universalQ u|‖ ≤ _
       unfold universalQ
       rw [Real.norm_eq_abs,abs_mul,abs_abs,abs_of_nonneg (sub_nonneg.mpr hua),
         abs_mul,abs_mul,abs_of_nonneg (pow_nonneg hu0 _),abs_of_nonneg (Real.exp_pos _).le]
@@ -90,12 +90,12 @@ theorem secondPotential_moment (p a : ℝ) :
 /-- Exact physical response expansion, uniformly on every finite-start
 ray, once the explicit Lagrange-envelope theorem has been established. -/
 theorem physical_response_expansion {p : ℝ} (hp : 0<p) (a : ℝ) :
-    ∃ H>0, H≤1 ∧ ∃ C≥0,
-      ∀ h u : ℝ, 0<h → h≤H → a≤u →
+    ∃ H>0, H ≤ 1 ∧ ∃ C ≥ 0,
+      ∀ h u : ℝ, 0<h → h ≤ H → a ≤ u →
         |physicalResponseApprox h (coefficientZero universalQ)
           (coefficientOne universalQ (firstPotential p))
           (coefficientTwo universalQ (firstPotential p) (secondPotential p)) u -
-          terminalSolution (physicalQ p h) u|≤C*h^3 := by
+          terminalSolution (physicalQ p h) u| ≤ C*h^3 := by
   let q0 := universalQ
   let q1 := firstPotential p
   let q2 := secondPotential p
@@ -116,20 +116,20 @@ theorem physical_response_expansion {p : ℝ} (hp : 0<p) (a : ℝ) :
   let M0 := rayMoment q0 a a
   let M1 := rayMoment q1 a a
   let M2 := rayMoment q2 a a
-  have hM0 : 0≤M0 := setIntegral_nonneg measurableSet_Ioi (fun u hu => mul_nonneg (sub_nonneg.mpr hu.le) (abs_nonneg _))
-  have hM1 : 0≤M1 := setIntegral_nonneg measurableSet_Ioi (fun u hu => mul_nonneg (sub_nonneg.mpr hu.le) (abs_nonneg _))
-  have hM2 : 0≤M2 := setIntegral_nonneg measurableSet_Ioi (fun u hu => mul_nonneg (sub_nonneg.mpr hu.le) (abs_nonneg _))
+  have hM0 : 0 ≤ M0 := setIntegral_nonneg measurableSet_Ioi (fun u hu => mul_nonneg (sub_nonneg.mpr hu.le) (abs_nonneg _))
+  have hM1 : 0 ≤ M1 := setIntegral_nonneg measurableSet_Ioi (fun u hu => mul_nonneg (sub_nonneg.mpr hu.le) (abs_nonneg _))
+  have hM2 : 0 ≤ M2 := setIntegral_nonneg measurableSet_Ioi (fun u hu => mul_nonneg (sub_nonneg.mpr hu.le) (abs_nonneg _))
   let M := M0+M1+M2+E
   let B := C2*M1+C1*M2+C2*M2+(C0+C1+C2)*E
-  have hB : 0≤B := by dsimp [B]; positivity
+  have hB : 0 ≤ B := by dsimp [B]; positivity
   refine ⟨H,hH,hH1,B*Real.exp M,by positivity,?_⟩
   intro h u hh hhH hu
   let Q := physicalQ p h
   let D := physicalRemainder p h
   have hh1 := hhH.trans hH1
-  have hh2 : h^2≤1 := by nlinarith [mul_nonneg hh.le (sub_nonneg.mpr hh1)]
-  have hh3 : h^3≤1 := by nlinarith [mul_nonneg (sq_nonneg h) (sub_nonneg.mpr hh1)]
-  have hh4 : h^4≤h^3 := by nlinarith [mul_nonneg (show 0≤h^3 by positivity) (sub_nonneg.mpr hh1)]
+  have hh2 : h^2 ≤ 1 := by nlinarith [mul_nonneg hh.le (sub_nonneg.mpr hh1)]
+  have hh3 : h^3 ≤ 1 := by nlinarith [mul_nonneg (sq_nonneg h) (sub_nonneg.mpr hh1)]
+  have hh4 : h^4 ≤ h^3 := by nlinarith [mul_nonneg (show 0 ≤ h^3 by positivity) (sub_nonneg.mpr hh1)]
   have hQ : Continuous Q := physicalQ_continuous p h hp
   have hD : Continuous D := hQ.sub ((hq0.add (continuous_const.mul hq1)).add (continuous_const.mul hq2))
   have hmQ := physicalQ_moment hp hh.le hh1 a
@@ -145,7 +145,7 @@ theorem physical_response_expansion {p : ℝ} (hp : 0<p) (a : ℝ) :
     have hdom (s : ℝ) (hs : s∈Ioi a) :
         momentDensity Q a s ≤ momentDensity q0 a s+momentDensity q1 a s+
           momentDensity q2 a s+momentDensity D a s := by
-      have habs : |Q s|≤|q0 s|+|q1 s|+|q2 s|+|D s| := by
+      have habs : |Q s| ≤ |q0 s|+|q1 s|+|q2 s|+|D s| := by
         rw [hdecomp]
         calc
           _ ≤ |q0 s+h*q1 s+h^2*q2 s|+|D s| := abs_add_le _ _
@@ -162,28 +162,27 @@ theorem physical_response_expansion {p : ℝ} (hp : 0<p) (a : ℝ) :
     have hi3 := integral_add hm0 hm1
     simp only [Pi.add_apply] at hi1 hi2 hi3
     rw [hi1,hi2,hi3] at hI
-    change rayMoment Q a a≤M0+M1+M2+rayMoment D a a at hI
+    change rayMoment Q a a ≤ M0+M1+M2+rayMoment D a a at hI
     dsimp only [M]
     nlinarith [mul_le_mul_of_nonneg_left hh3 hE]
-  have hMQ' : rayMoment Q a u≤M := by
-    have hpos (s : ℝ) (hs : a ≤ s) : 0≤momentDensity Q a s :=
+  have hMQ' : rayMoment Q a u ≤ M := by
+    have hpos (s : ℝ) (hs : a ≤ s) : 0 ≤ momentDensity Q a s :=
       mul_nonneg (sub_nonneg.mpr hs) (abs_nonneg _)
     exact (rayTail_le (momentDensity_continuous hQ a) hmQ hpos hu).trans hMQ
   have hErr := actual_second_order_error hQ hq0 hq1 hq2 hD hy0 hy1 hy2 continuous_const
     hmQ hm0 hm1 hm2 hmD hb0 hb1 hb2 bounded_one h hdecomp he0 he1 he2
     hC0 hC1 hC2 hby0 hby1 hby2 hu
-  change ‖physicalResponseApprox h y0 y1 y2 u-terminalSolution Q u‖ ≤
-    (|h|^3*(C2*M1+C1*M2)+|h|^4*C2*M2+
+  change ‖physicalResponseApprox h y0 y1 y2 u-terminalSolution Q u‖ ≤ (|h|^3*(C2*M1+C1*M2)+|h|^4*C2*M2+
       (C0+|h| * C1+|h|^2*C2)*rayMoment D a a)*Real.exp (rayMoment Q a u) at hErr
   rw [Real.norm_eq_abs,abs_of_nonneg hh.le] at hErr
-  have hMDpos : 0≤rayMoment D a a := setIntegral_nonneg measurableSet_Ioi (fun s hs => mul_nonneg (sub_nonneg.mpr hs.le) (abs_nonneg _))
-  have hprice : C0+h*C1+h^2*C2≤C0+C1+C2 := by nlinarith [mul_le_mul_of_nonneg_right hh1 hC1,mul_le_mul_of_nonneg_right hh2 hC2]
+  have hMDpos : 0 ≤ rayMoment D a a := setIntegral_nonneg measurableSet_Ioi (fun s hs => mul_nonneg (sub_nonneg.mpr hs.le) (abs_nonneg _))
+  have hprice : C0+h*C1+h^2*C2 ≤ C0+C1+C2 := by nlinarith [mul_le_mul_of_nonneg_right hh1 hC1,mul_le_mul_of_nonneg_right hh2 hC2]
   have hsum : h^3*(C2*M1+C1*M2)+h^4*C2*M2+
       (C0+h*C1+h^2*C2)*rayMoment D a a ≤ h^3*B := by
     dsimp only [B]
-    have hlast := mul_le_mul hprice hMD hMDpos (by positivity : 0≤C0+C1+C2)
+    have hlast := mul_le_mul hprice hMD hMDpos (by positivity : 0 ≤ C0+C1+C2)
     nlinarith [mul_le_mul_of_nonneg_right hh4 (mul_nonneg hC2 hM2)]
-  change |physicalResponseApprox h y0 y1 y2 u-terminalSolution Q u|≤(B*Real.exp M)*h^3
+  change |physicalResponseApprox h y0 y1 y2 u-terminalSolution Q u| ≤ (B*Real.exp M)*h^3
   calc
     _ ≤ _ := hErr
     _ ≤ (h^3*B)*Real.exp M :=
