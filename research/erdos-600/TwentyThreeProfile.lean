@@ -1855,6 +1855,77 @@ theorem final_actual_degree_range {G : V → V → Prop} {L : List V}
   have count := degree_part_count L (deg G L) 13
   omega
 
+/-- At an actual cap-four hypothetical the only profiles are the
+degree-perfect and the single-degree10 models, and every high vertex
+has high degree in [4,6] or [5,6] respectively. Choose a genuine
+degree-six high center in that same graph. -/
+theorem actual_high_core {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (nd : L.Nodup) (all : ∀ x, x∈L)
+    (irr : ∀ x,¬G x x) (sym : ∀ {x y}, G x y → G y x)
+    (old : ∀ x y,G x y→Book G 4 x y) (edges : arcs G L=266) :
+    let d := deg G L
+    let ds := L.map d
+    let H := part L (fun z=>12≤d z)
+    let K := part L (fun z=>¬12≤d z)
+    num ds 9=0 ∧
+    ((H.length=13 ∧ K.length=10 ∧ num ds 10=0) ∨
+      (H.length=14 ∧ K.length=9 ∧ num ds 10=1)) ∧
+    (∀ x∈H,d x=12 ∧ 4≤deg G H x ∧ deg G H x≤6 ∧
+      (K.length=9 → 5≤deg G H x)) ∧
+    (∀ x y,12≤d x→12≤d y→G x y→Lower.pg G L x y=4) ∧
+    ∃ v∈H, deg G H v=6 := by
+  let d := deg G L
+  let ds := L.map d
+  let H := part L (fun z=>12≤d z)
+  let K := part L (fun z=>¬12≤d z)
+  have range (z : V) (_ : z∈L) : 9≤d z ∧ d z≤12 :=
+    final_actual_degree_range (G := G) len nd all sym old edges z
+  have terminal := terminal_profiles_of_range (G := G) len nd all sym old edges range
+  change num ds 9=0 ∧ num ds 10≤1 ∧
+    ((H.length=13 ∧ K.length=10) ∨ (H.length=14 ∧ K.length=9)) ∧
+    (∀ x y,12≤d x→12≤d y→G x y→Lower.pg G L x y=4) at terminal
+  have cc := final_range_counts L d range
+  change L.length=num ds 9+num ds 10+num ds 11+num ds 12 ∧
+    sumOn L d=9*num ds 9+10*num ds 10+11*num ds 11+12*num ds 12 ∧
+    sumOn L (fun x=>OddPage.degreeDefect (d x) 11)=6*num ds 9+2*num ds 10 ∧
+    H.length=num ds 12 ∧ sumOn H d=12*num ds 12 ∧
+    (part L (fun x=>d x≤10)).length=num ds 9+num ds 10 at cc
+  have total : sumOn L d=266 := edges
+  have hd (v : V) (hv : v∈H) : d v=12 := by
+    have p := (part_mem.mp hv).2
+    change 12≤d v at p
+    have a := range v (all v)
+    omega
+  have hcap (v : V) (hv : v∈H) : deg G H v≤6 :=
+    high_degree_cap (G := G) len nd sym old terminal.2.2.2 v (hd v hv)
+  have highDegree (v : V) (hv : v∈H) : d v=12 ∧ 4≤deg G H v ∧
+      deg G H v≤6 ∧ (K.length=9 → 5≤deg G H v) := by
+    have dp := deg_partition G L (fun z=>12≤d z) v
+    change deg G H v+deg G K v=d v at dp
+    have kc := degree_le_length G K v
+    have dv := hd v hv
+    have ksize : K.length≤10 := by omega
+    have pos : 0<deg G H v := by omega
+    obtain ⟨w,hw,e⟩ : ∃ w∈H, G v w := by
+      apply Classical.byContradiction
+      intro no
+      have z := deg_zero_on H v (fun w hw e=>no ⟨w,hw,e⟩)
+      omega
+    have dw := hd w hw
+    have p := high_pair_intersection (G := G) len nd sym old dv dw e
+      (terminal.2.2.2 v w (by omega) (by omega) e)
+    change 24≤deg G H v+deg G H w+K.length+4 at p
+    have vcap := hcap v hv
+    have wcap := hcap w hw
+    exact ⟨dv,by omega,vcap,by intro h; omega⟩
+  have center := high_six_exists (G := G) len nd irr sym old hd terminal.2.2.2 terminal.2.2.1
+  change ∃ v∈H, deg G H v=6 at center
+  refine ⟨terminal.1,?_,highDegree,terminal.2.2.2,center⟩
+  rcases terminal.2.2.1 with h|h
+  · exact Or.inl ⟨h.1,h.2,by omega⟩
+  · exact Or.inr ⟨h.1,h.2,by omega⟩
+
+#print axioms actual_high_core
 #print axioms common_low_bill
 #print axioms large_pool_no_thirteen_one9
 #print axioms no_degree_thirteen
