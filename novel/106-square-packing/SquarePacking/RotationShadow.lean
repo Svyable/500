@@ -3,6 +3,7 @@ Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import SquarePacking.Area
+import Mathlib.Tactic.LinearCombination
 
 namespace Erdos106.Sq
 
