@@ -215,15 +215,23 @@ theorem dot_test (L : ℕ) (f : ℕ → ℝ) :
     dot L f (test L) = dot L f one +
       ∑ j ∈ range 60, w j*dot L f (C L (freq L j)) := by
   unfold dot test one
-  simp only [mul_add, mul_sum, sum_add_distrib]
-  rw [sum_comm (s := range (2*L)) (t := range 60)]
+  simp only [mul_one, mul_add]
+  rw [sum_add_distrib]
   congr 1
-  apply sum_congr rfl
-  intro j _
-  rw [mul_sum]
-  apply sum_congr rfl
-  intro i _
-  ring
+  calc
+    (∑ i ∈ range (2*L), f i*(∑ j ∈ range 60, w j*C L (freq L j) i)) =
+        ∑ i ∈ range (2*L), ∑ j ∈ range 60, f i*(w j*C L (freq L j) i) := by
+      apply sum_congr rfl
+      intro i _
+      rw [mul_sum]
+    _ = ∑ j ∈ range 60, ∑ i ∈ range (2*L), f i*(w j*C L (freq L j) i) := sum_comm
+    _ = _ := by
+      apply sum_congr rfl
+      intro j _
+      rw [mul_sum]
+      apply sum_congr rfl
+      intro i _
+      ring
 
 theorem test_norm (L : ℕ) (hL : 1000 ≤ L) :
     dot L (test L) (test L) =
@@ -244,7 +252,10 @@ theorem test_norm (L : ℕ) (hL : 1000 ≤ L) :
     simp_rw [mul_ite, mul_zero]
     rw [sum_ite_eq, ite_eq_left hj]
     ring
-  rw [hconst, sum_congr rfl fun j hj => by rw [hmode j hj]]
+  have hmodes : (∑ j ∈ range 60, w j*dot L (test L) (C L (freq L j))) =
+      ∑ j ∈ range 60, w j*((∑ i ∈ range (2*L), C L (freq L j) i)+L*w j) :=
+    sum_congr rfl fun j hj => by rw [hmode j hj]
+  rw [hconst, hmodes]
   simp_rw [hmean]
   rw [add_assoc, ← sum_add_distrib]
   congr 1
@@ -252,6 +263,8 @@ theorem test_norm (L : ℕ) (hL : 1000 ≤ L) :
   intro j _
   ring
 
+set_option maxHeartbeats 3000000 in
+set_option maxRecDepth 4000 in
 theorem norm_upper (L : ℕ) (hL : 1000 ≤ L) :
     dot L (test L) (test L) ≤ (1000/573:ℝ)*L := by
   have hlr : (0:ℝ) < L := by exact_mod_cast (show 0 < L by omega)
@@ -271,15 +284,18 @@ theorem norm_upper (L : ℕ) (hL : 1000 ≤ L) :
       unfold w
       field_simp
       ring
-    calc _ ≤ _ := add_le_add_right hmul _
-      _ = _ := hexp
+    have hrest : (55/56:ℝ)/(L:ℝ)^2 ≤ (55/56:ℝ)/1000000 :=
+      div_le_div_of_nonneg_left (by norm_num) (by norm_num) hl2
+    calc
+      _ ≤ 2*w j*((-(14/(11*(4*(j:ℝ)+3)))+
+        (22/7)*(4*(j:ℝ)+3)/(8*(L:ℝ)^2))*L)+L*(w j)^2 := by linarith
+      _ = (L:ℝ)* (-(35/11-25/16)/(4*(j:ℝ)+3)^2 + (55/56:ℝ)/(L:ℝ)^2) := hexp
       _ ≤ _ := by
         apply mul_le_mul_of_nonneg_left _ hlr.le
-        apply add_le_add_left
-        exact div_le_div_of_nonneg_left (by norm_num) (by norm_num) hl2
+        linarith
   calc 2*(L:ℝ) + _ ≤ 2*L + ∑ j ∈ range 60,
       (L:ℝ)* (-(35/11-25/16)/(4*(j:ℝ)+3)^2 + (55/56:ℝ)/1000000) :=
-        add_le_add_left (sum_le_sum hper) _
+        by gcongr; exact sum_le_sum hper
     _ = (L:ℝ)*(2+∑ j ∈ range 60,
        (-(35/11-25/16)/(4*(j:ℝ)+3)^2 + (55/56:ℝ)/1000000)) := by rw [mul_sum]; ring
     _ ≤ _ := by
@@ -396,7 +412,7 @@ theorem discrete_energy_bound {P : Finset ι} {σ : ι → ℕ} {L : ℕ}
   have h := projection L (diffCnt P σ L) ((P.card:ℝ)^2) (by positivity)
     hL (diff_mass hσ) (fun j _ => diff_positive hσ _)
   rw [diff_energy hσ] at h
-  convert h using 1 <;> ring
+  convert h using 1; ring
 
 open Erdos241Counting
 
