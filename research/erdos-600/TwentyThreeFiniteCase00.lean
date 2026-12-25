@@ -181,7 +181,6 @@ theorem table_checked : matchingTables s=true := by
   rw [optBlocks_cover] at a
   rw [pairBlocks_cover] at b
   rw [a,b]
-  rfl
 
 #print axioms table_checked
 

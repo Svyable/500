@@ -120,14 +120,14 @@ predicate count exactly, including empty lists. -/
 theorem index_filter {A : Type} (xs : List A) (g : A→Bool) :
     ((List.range xs.length).filter (fun j=>(xs[j]?.map g).getD false)).length=
       (xs.filter g).length := by
+  simp only [←List.countP_eq_length_filter]
   induction xs with
   | nil => rfl
   | cons x xs ih =>
-    rw [List.length_cons,List.range_succ_eq_map,List.filter_cons,List.filter_map,List.length_map]
-    change (if g x then 0 :: ((List.range xs.length).filter
-      (fun j=>(xs[j]?.map g).getD false)) else
-      ((List.range xs.length).filter (fun j=>(xs[j]?.map g).getD false))).length=_
-    by_cases b : g x=true <;> simp [List.filter_cons,b] at ih ⊢ <;> omega
+    simp only [List.length_cons,List.range_succ_eq_map,List.countP_cons,List.countP_map]
+    change (List.range xs.length).countP (fun j=>(xs[j]?.map g).getD false) +
+      (if g x then 1 else 0)=xs.countP g+(if g x then 1 else 0)
+    rw [ih]
 
 /-- A necessary eligibility predicate on indexed vertices always pays
 the true count of a filtered subset. -/
@@ -183,6 +183,7 @@ theorem high_row_sum_min (f : Roster G L)
     have d := f.high_degrees z (part_mem.mpr
       ⟨(f.x_mem z |>.mp hz).1,(f.x_mem z |>.mp hz).2.1⟩)
     have c := f.high_column_count len nd all irr sym old z hz
+    have cap : deg G f.H z≤6 := d.2.2.1
     omega
   rw [sumOn_const,f.nx] at h
   exact h
@@ -331,7 +332,9 @@ theorem actual_need (f : Roster G L) (s : Scenario) (nd : L.Nodup)
     simp [Roster.N,part,List.filter_append]
   rw [a] at h
   unfold degreeNeed
-  rw [type_get f i,row_type_x,row_type_y]
+  rw [type_get f i]
+  change rowType (rowMask f x)/10+rowType (rowMask f x)%10-flag s i.val=deg G (O' f) x
+  rw [row_type_x,row_type_y]
   change deg G L x+flag s i.val=12 at hflag
   omega
 
@@ -362,7 +365,9 @@ theorem take_prefix {A : Type} (a b : List A) :
 theorem high_mask_prefix (f : Roster G L) (s : Scenario) (hsR : s.R=f.R.length) :
     (rows f).take s.R=(R' f).map (rowMask f) := by
   unfold rows O'
-  rw [List.map_append,hsR,←r_len f,←List.length_map (f:=rowMask f) (l:=R' f)]
+  rw [List.map_append,hsR,←r_len f]
+  have eq : ((R' f).map (rowMask f)).length=(R' f).length := by simp
+  rw [←eq]
   exact take_prefix _ _
 
 theorem fold_bound {A : Type} (a : List A) (F : Nat→A→Nat) (B n : Nat)
@@ -399,9 +404,10 @@ theorem actual_highNeed (f : Roster G L) (s : Scenario) (nd : L.Nodup)
   have lbound : lo s≤deg G f.H w := by
     rcases f.profile with p|p
     · have q : lo s=4 := by simp [lo,hsR,p.1]
+      have h : 4≤deg G f.H w := dh.2.1
       omega
     · have q : lo s=5 := by simp [lo,hsR,p.1]
-      have h := dh.2.2.2 p.2.2.1
+      have h : 5≤deg G f.H w := dh.2.2.2 p.2.2.1
       omega
   have hx := part_lengths f.X (G w)
   rw [f.nx] at hx
