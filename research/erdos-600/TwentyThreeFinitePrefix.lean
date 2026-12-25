@@ -72,13 +72,14 @@ theorem bit_possible (m j : Nat) (hj : j<12) :
 
 theorem misses_append (a b : List Nat) (j : Nat) :
     misses (a++b) j=misses a j+misses b j := by
-  unfold misses
-  rw [List.map_append,List.sum_append]
+  induction a with
+  | nil => simp [misses]
+  | cons x a ih => simp [misses,List.sum_cons] at ih ⊢;omega
 
 theorem misses_possible (rows : List Nat) (j : Nat) (hj : j<12) :
     misses rows j≤remPossible (rows.map rowType) j := by
   induction rows with
-  | nil => rfl
+  | nil => exact Nat.le_refl _
   | cons m rows ih =>
     have a := bit_possible m j hj
     unfold misses at ih ⊢
@@ -93,7 +94,7 @@ theorem take_append_split {A : Type} (a b : List A) (n : Nat) :
   | nil => simp
   | cons x a ih =>
     cases n with
-    | zero => rfl
+    | zero => simp
     | succ n =>
       simp only [List.cons_append,List.take,List.length_cons,Nat.succ_sub_succ_eq_sub,ih]
 
@@ -101,7 +102,7 @@ theorem drop_append_exact {A : Type} (a b : List A) :
     (a++b).drop a.length=b := by
   induction a with
   | nil => rfl
-  | cons x a ih => simpa [List.drop] using ih
+  | cons x a ih => simp [List.drop,ih]
 
 theorem overlap_append (s : Scenario) (a b : List Nat) (j : Nat) :
     overlap s (a++b) j=overlap s a j+overlap s b j := by

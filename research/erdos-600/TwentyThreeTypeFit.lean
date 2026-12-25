@@ -326,6 +326,21 @@ theorem actual_profile_member (f : Roster G L) (lay : Layout f)
     exact fit_table_low s hf _ (by have := row_bound f z;omega)
       (actual_low_fit f lay s hsS hsM hsN ht len nd all irr sym old zt 1 h)
 
+/-- A zero-profile certificate alone excludes the actual graph layout;
+no recursive row-completion search is needed for those four cases. -/
+theorem actual_no_profile (f : Roster G L) (lay : Layout f)
+    (s : Scenario) (hsR : s.R=f.R.length) (hsS : s.special=lay.special)
+    (hsM : s.missing=(canonical[f.k.val]?).getD [])
+    (hsN : s.neighbors=(coreNeighbors[f.k.val]?).getD [])
+    (ht : matchingTables s=true) (hf : fitTable s=true)
+    (empty : (profiles s).all (fun p=>([] : List (List Nat)).contains p)=true)
+    (len : L.length=23) (nd : L.Nodup) (all : ∀ x,x∈L) (irr : ∀ x,¬G x x)
+    (sym : ∀ {x y},G x y→G y x) (old : ∀ x y,G x y→Book G 4 x y) : False := by
+  have h := actual_profile_member f lay s hsR hsS hsM hsN ht hf len nd all irr sym old
+  have q := List.all_eq_true.mp empty (types f) h
+  simp at q
+
+#print axioms actual_no_profile
 #print axioms actual_profile_member
 #print axioms exact_y_total
 #print axioms actual_low_fit
