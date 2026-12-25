@@ -482,4 +482,251 @@ theorem third_layer_split_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 
   omega
 
 
+
+theorem fourth_layer_degree_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
+    (hm : G.edgeFinset.card=54) {a x : V} (ha : a∈active G) (hx : x∈layer G a 4) :
+    (parents G a x 3).card+(parents G a x 4).card=3 := by
+  have h5 := layer_five_empty_of_54 G hc hfar hm ha
+  have hz : parents G a x 5=∅ := by simp [parents,h5]
+  have h := parent_card_partition G hc (by decide : 0<4) hx
+  norm_num [hz] at h
+  exact h
+
+theorem layer_four_tip_iff_label_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
+    (hm : G.edgeFinset.card=54) {a x b : V} (ha : a∈active G) (hx : x∈layer G a 4)
+    (hab : G.Adj a b) :
+    x∈tipSet G a b ↔ b∈labels G a x := by
+  have hx' := (mem_layer G).mp hx
+  have he : G.edist a x=4 := by
+    rw [← (active_reachable_of_54 G hc hfar hm ha hx'.1).coe_dist_eq_edist,hx'.2]
+    rfl
+  constructor
+  · intro h
+    have hd := (layer_four_label_iff G hab he).mp h
+    have hle : G.dist b x≤3 := ENat.natCast_le_natCast.mp
+      ((G.natCast_dist_le_edist).trans hd)
+    have hh := hab.diff_dist_adj (u:=x)
+    rw [G.dist_comm x a,G.dist_comm x b,hx'.2] at hh
+    exact (mem_labels G).mpr ⟨hab,by omega⟩
+  · intro h
+    exact label_in_tip_of_54 G hc hfar hm hx'.1 h (by omega)
+
+theorem fourth_edge_all_labels_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
+    (hm : G.edgeFinset.card=54) {a x y : V} (ha : a∈active G)
+    (hx : x∈layer G a 4) (hy : y∈layer G a 4) (hxy : G.Adj x y) :
+    G.neighborFinset a⊆labels G a x ∪ labels G a y := by
+  intro b hb
+  have hab := (G.mem_neighborFinset a b).mp hb
+  have hx' := (mem_layer G).mp hx
+  have hy' := (mem_layer G).mp hy
+  have heX : G.edist a x=4 := by
+    rw [← (active_reachable_of_54 G hc hfar hm ha hx'.1).coe_dist_eq_edist,hx'.2]; rfl
+  have heY : G.edist a y=4 := by
+    rw [← (active_reachable_of_54 G hc hfar hm ha hy'.1).coe_dist_eq_edist,hy'.2]; rfl
+  rcases layer_four_edge_cover G hfar hab hxy heX heY with hh|hh
+  · exact mem_union.mpr (Or.inl ((layer_four_tip_iff_label_of_54 G hc hfar hm ha hx hab).mp hh))
+  · exact mem_union.mpr (Or.inr ((layer_four_tip_iff_label_of_54 G hc hfar hm ha hy hab).mp hh))
+
+theorem no_singleton_four_edge_of_54 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
+    (hm : G.edgeFinset.card=54) {a x y : V} (ha : a∈active G)
+    (hx : x∈singles G a 4) (hy : y∈singles G a 4) :
+    ¬G.Adj x y := by
+  intro hxy
+  obtain ⟨hx,hx1⟩ := (mem_singles G).mp hx
+  obtain ⟨hy,hy1⟩ := (mem_singles G).mp hy
+  have h := card_le_card (fourth_edge_all_labels_of_54 G hc hfar hm ha hx hy hxy)
+  rw [active_degree G hc ha] at h
+  have hu := card_union_le (labels G a x) (labels G a y)
+  omega
+
+theorem fourth_single_internal_le_double_of_54 (hc : CubicOnSupport G)
+    (hfar : ¬HasFarEdges G 4) (hm : G.edgeFinset.card=54) {a : V} (ha : a∈active G) :
+    ∑ x∈singles G a 4,(parents G a x 4).card ≤
+      ∑ x∈doubles G a 4,(parents G a x 4).card := by
+  obtain ⟨hu,hdis⟩ := label_partition_of_54 G hc hfar hm ha (by decide : 0<4)
+  have he : ∀ x∈singles G a 4, parents G a x 4=G.neighborFinset x∩doubles G a 4 := by
+    intro x hx
+    ext y
+    simp only [mem_parents,mem_inter,G.mem_neighborFinset,←hu,mem_union]
+    constructor
+    · rintro ⟨hxy,hy|hy⟩
+      · exact False.elim (no_singleton_four_edge_of_54 G hc hfar hm ha hx hy hxy)
+      · exact ⟨hxy,hy⟩
+    · exact fun h => ⟨h.1,Or.inr h.2⟩
+  have h := incidence_symm G (singles G a 4) (doubles G a 4)
+  have he' : ∀ x∈singles G a 4,(parents G a x 4).card=
+      (G.neighborFinset x∩doubles G a 4).card :=
+    fun x hx=>congrArg card (he x hx)
+  rw [sum_congr rfl he',h]
+  apply sum_le_sum
+  intro x hx
+  apply card_le_card
+  intro y hy
+  exact (mem_parents G).mpr ⟨(G.mem_neighborFinset x y).mp (mem_inter.mp hy).1,
+    ((mem_singles G).mp (mem_inter.mp hy).2).1⟩
+
+theorem fourth_parent_weight_of_54 (hc : CubicOnSupport G)
+    (hfar : ¬HasFarEdges G 4) (hm : G.edgeFinset.card=54) {a x : V}
+    (ha : a∈active G) (hx : x∈layer G a 4) :
+    ∑ y∈parents G a x 3,(labels G a y).card =
+      (parents G a x 3).card+(G.neighborFinset x∩doubles G a 3).card := by
+  classical
+  have he : ∀ y∈parents G a x 3,(labels G a y).card=1+(if y∈doubles G a 3 then 1 else 0) := by
+    intro y hy
+    have hy3 := ((mem_parents G).mp hy).2
+    obtain ⟨hu,_⟩ := label_partition_of_54 G hc hfar hm ha (by decide : 0<3)
+    rw [← hu] at hy3
+    rcases mem_union.mp hy3 with hy3|hy3
+    · have h := ((mem_singles G).mp hy3).2
+      have hn : y∉doubles G a 3 := by intro hh; have := ((mem_doubles G).mp hh).2; omega
+      simp [h,hn]
+    · simp [hy3,((mem_doubles G).mp hy3).2]
+  have hfilter : (parents G a x 3).filter (fun y=>y∈doubles G a 3)=
+      G.neighborFinset x∩doubles G a 3 := by
+    ext y
+    simp only [mem_filter,mem_parents,mem_inter,G.mem_neighborFinset]
+    constructor
+    · tauto
+    · intro hy
+      exact ⟨⟨hy.1,((mem_doubles G).mp hy.2).1⟩,hy.2⟩
+  rw [sum_congr rfl he,sum_add_distrib,sum_const,nsmul_eq_mul,mul_one,← sum_filter,hfilter,
+    sum_const,nsmul_eq_mul,mul_one]
+
+theorem fourth_parent_weight_ge_label {a x : V} (hx : x∈layer G a 4) :
+    (labels G a x).card≤∑ y∈parents G a x 3,(labels G a y).card := by
+  rw [fourth_label_union G hx]
+  exact card_biUnion_le
+
+theorem fourth_single_weight_eq_parents_of_54 (hc : CubicOnSupport G)
+    (hfar : ¬HasFarEdges G 4) (hm : G.edgeFinset.card=54) {a x : V}
+    (ha : a∈active G) (hx : x∈singles G a 4) :
+    ∑ y∈parents G a x 3,(labels G a y).card=(parents G a x 3).card := by
+  obtain ⟨hx,hx1⟩ := (mem_singles G).mp hx
+  have he : ∀ y∈parents G a x 3,(labels G a y).card=1 := by
+    intro y hy
+    have hsub : labels G a y⊆labels G a x := by
+      intro b hb
+      rw [fourth_label_union G hx]
+      exact mem_biUnion.mpr ⟨y,hy,hb⟩
+    have hle := card_le_card hsub
+    have hy3 := ((mem_layer G).mp ((mem_parents G).mp hy).2).2
+    have hp := card_pos.mpr (label_nonempty G (by omega : 0<G.dist a y))
+    omega
+  rw [sum_congr rfl he,sum_const,nsmul_eq_mul,mul_one]
+
+theorem fourth_double_degree_le_of_54 (hc : CubicOnSupport G)
+    (hfar : ¬HasFarEdges G 4) (hm : G.edgeFinset.card=54) {a x : V}
+    (ha : a∈active G) (hx : x∈doubles G a 4) :
+    (parents G a x 4).card ≤ 1+(G.neighborFinset x∩doubles G a 3).card := by
+  obtain ⟨hx,hx2⟩ := (mem_doubles G).mp hx
+  have hw := fourth_parent_weight_of_54 G hc hfar hm ha hx
+  have hge := fourth_parent_weight_ge_label G hx
+  have hdeg := fourth_layer_degree_of_54 G hc hfar hm ha hx
+  omega
+
+/-- Candidate actual graph layer rigidity. The eventual CI gate must
+verify the full incidence adapter and its consumer. -/
+theorem third_layer_rigidity_of_54 (hc : CubicOnSupport G)
+    (hfar : ¬HasFarEdges G 4) (hm : G.edgeFinset.card=54) {a : V} (ha : a∈active G) :
+    doubles G a 3=∅ ∧ ∀ x∈layer G a 3, parents G a x 3=∅ := by
+  classical
+  let L3 := layer G a 3
+  let L4 := layer G a 4
+  let D3 := doubles G a 3
+  let S4 := singles G a 4
+  let D4 := doubles G a 4
+  let B := ∑ x∈L3,(parents G a x 4).card
+  let T := ∑ x∈D3,(parents G a x 4).card
+  let I := ∑ x∈L3,(parents G a x 3).card
+  let W := fun x => ∑ y∈parents G a x 3,(labels G a y).card
+  let U := ∑ x∈L4,W x
+  have hL3 : L3.card+D3.card=12 := third_layer_split_of_54 G hc hfar hm ha
+  have hL4 : L3.card+L4.card=26 := by
+    have h := layer_partition_of_54 G hc hfar hm ha
+    rw [level_zero_of_54 G hc hfar hm ha,card_singleton,level_one G,active_degree G hc ha,
+      second_layer_card_of_54 G hc hfar hm ha] at h
+    omega
+  have hB : B+I+12=3*L3.card := by
+    have he : ∀ x∈L3,(parents G a x 2).card+(parents G a x 3).card+
+        (parents G a x 4).card=3 := by
+      intro x hx
+      exact parent_card_partition G hc (by decide : 0<3) hx
+    have hh := sum_congr rfl he
+    rw [sum_add_distrib,sum_add_distrib,sum_const,nsmul_eq_mul,third_parent_incidence_of_54 G hc hfar hm ha] at hh
+    change 12+I+B=L3.card*3 at hh
+    omega
+  have hT : T≤D3.card := by
+    have hsub : ∀ x∈D3,(parents G a x 4).card≤1 := by
+      intro x hx
+      obtain ⟨hx,hx2⟩ := (mem_doubles G).mp hx
+      have h2 := third_label_card_eq_parents_of_54 G hc hfar hm hx
+      have hh := parent_card_partition G hc (by decide : 0<3) hx
+      omega
+    exact (sum_le_sum hsub).trans (by simp)
+  obtain ⟨hu,hdis⟩ := label_partition_of_54 G hc hfar hm ha (by decide : 0<4)
+  have hS4 : S4.card+D4.card=L4.card := by
+    change S4∪D4=L4 at hu
+    change Disjoint S4 D4 at hdis
+    rw [←hu,card_union_of_disjoint hdis]
+  have hU : U=B+T := by
+    have hw : ∀ x∈L4,W x=(parents G a x 3).card+
+        (G.neighborFinset x∩D3).card :=
+      fun x hx=>fourth_parent_weight_of_54 G hc hfar hm ha hx
+    unfold U
+    rw [sum_congr rfl hw,sum_add_distrib]
+    have hb := incidence_symm G L4 L3
+    change ∑ x∈L4,(parents G a x 3).card=B at hb
+    rw [hb]
+    have ht := incidence_symm G L4 D3
+    change ∑ x∈L4,(G.neighborFinset x∩D3).card=T at ht
+    rw [ht]
+  have hUge : S4.card+2*D4.card≤U := by
+    have h := sum_le_sum (fun x hx=>fourth_parent_weight_ge_label G hx :
+      ∀ x∈L4,(labels G a x).card≤W x)
+    rw [label_sum_of_54 G hc hfar hm ha (by decide : 0<4)] at h
+    exact h
+  have hDweight : 2*D4.card≤∑ x∈D4,W x := by
+    have hh : ∀ x∈D4,2≤W x := by
+      intro x hx
+      obtain ⟨hx,hx2⟩ := (mem_doubles G).mp hx
+      have hh := fourth_parent_weight_ge_label G hx
+      omega
+    have h := sum_le_sum hh
+    rw [sum_const,nsmul_eq_mul] at h
+    omega
+  have hSdeg : (∑ x∈S4,(parents G a x 4).card)+(∑ x∈S4,W x)=3*S4.card := by
+    have he : ∀ x∈S4,(parents G a x 4).card+W x=3 := by
+      intro x hx
+      have hw := fourth_single_weight_eq_parents_of_54 G hc hfar hm ha hx
+      have hd := fourth_layer_degree_of_54 G hc hfar hm ha ((mem_singles G).mp hx).1
+      change W x=(parents G a x 3).card at hw
+      omega
+    have hh := sum_congr rfl he
+    rw [sum_add_distrib,sum_const,nsmul_eq_mul] at hh
+    omega
+  have hsplitU : U=(∑ x∈S4,W x)+(∑ x∈D4,W x) := by
+    unfold U
+    rw [←hu,sum_union hdis]
+  have hDdeg : ∑ x∈D4,(parents G a x 4).card ≤ D4.card+T := by
+    have hh : ∀ x∈D4,(parents G a x 4).card≤1+(G.neighborFinset x∩D3).card :=
+      fun x hx=>fourth_double_degree_le_of_54 G hc hfar hm ha hx
+    have h := sum_le_sum hh
+    rw [sum_add_distrib,sum_const,nsmul_eq_mul,mul_one] at h
+    have hsub : ∑ x∈D4,(G.neighborFinset x∩D3).card ≤ ∑ x∈L4,(G.neighborFinset x∩D3).card := by
+      apply sum_le_sum_of_subset_of_nonneg
+      · intro x hx; exact ((mem_doubles G).mp hx).1
+      · intros; omega
+    have ht := incidence_symm G L4 D3
+    change ∑ x∈L4,(G.neighborFinset x∩D3).card=T at ht
+    omega
+  have hSD := fourth_single_internal_le_double_of_54 G hc hfar hm ha
+  have hzero : D3.card=0 ∧ I=0 := by
+    change ∑ x∈S4,(parents G a x 4).card ≤ ∑ x∈D4,(parents G a x 4).card at hSD
+    omega
+  refine ⟨card_eq_zero.mp hzero.1,?_⟩
+  intro x hx
+  have hle : (parents G a x 3).card≤I := single_le_sum (fun _ _=>Nat.zero_le _) hx
+  exact card_eq_zero.mp (by omega)
+
+
 end Erdos934Subcubic
