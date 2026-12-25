@@ -36,7 +36,9 @@ theorem opp_pair_avoids_match (hg : GirthSix G)
     have hq : q.IsPath := by simp [q,Walk.isPath_def,hm.ne]
     have hh := congrArg Walk.length (short_paths_unique_g6 G hg hp hq (by simp [p,q]))
     simp [p,q] at hh
-  · have hbd : T.Y j b≠T.Y j d := fun h=>hdb (congrArg Prod.snd (T.Yinj h)).symm
+  · have hbd : T.Y j b≠T.Y j d := fun h=>by
+      have hh : (j,b)=(j,d) := T.Yinj h
+      exact hdb (congrArg Prod.snd hh).symm
     let q := Walk.cons hm (Walk.cons (T.XY j b).symm (Walk.cons (T.XY j d) Walk.nil))
     have hq : q.IsPath := by simp [q,Walk.isPath_def,hm.ne,hYY,
       T.YXne i a j,T.YXne j b j,(T.YXne j d j).symm,hbd]
