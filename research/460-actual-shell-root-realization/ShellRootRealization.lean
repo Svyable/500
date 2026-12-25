@@ -1,6 +1,9 @@
 /- Copyright 2026 Sven Hardy Benson
 SPDX-License-Identifier: Apache-2.0 -/
-import Mathlib
+module
+
+public import Mathlib
+@[expose] public section
 
 /-!
 # Sharp realization of actual shell blockers
@@ -29,7 +32,7 @@ theorem previous_spec (P : Finset ℕ) (d : ℕ)
     previous P d ∈ P ∧ previous P d < d ∧
       ∀ q ∈ P, q < d → q ≤ previous P d := by
   classical
-  rw [previous, dif_pos h]
+  rw [previous, dite_eq_left h]
   have hm := Finset.mem_filter.mp (Finset.max'_mem _ h)
   exact ⟨hm.1, hm.2, fun q hq hqd =>
     Finset.le_max' _ _ (Finset.mem_filter.mpr ⟨hq,hqd⟩)⟩
@@ -79,7 +82,7 @@ theorem root_realization (X B : ℕ) (hX : 3 ≤ X) (P R : Finset ℕ)
       ⟨Finset.min'_mem P hNP, by omega⟩⟩
   have hres : ∀ q ∈ P, 0 < blockerResidue P R q ∧ blockerResidue P R q < q := by
     intro q hq
-    rw [blockerResidue, if_pos hq]
+    rw [blockerResidue, ite_eq_left hq]
     split
     · rename_i h
       have hh := Classical.choose_spec h
@@ -179,7 +182,7 @@ theorem root_realization (X B : ℕ) (hX : 3 ≤ X) (P R : Finset ℕ)
       conv_lhs => rw [he, Nat.add_mod, Nat.mod_self, Nat.add_zero, Nat.mod_mod]
       exact Nat.mod_eq_of_lt (by omega)
     rw [hm''] at hm'
-    rw [blockerResidue, if_pos hpP] at hm'
+    rw [blockerResidue, ite_eq_left hpP] at hm'
     split at hm'
     · rename_i h
       have hh := Classical.choose_spec h
@@ -200,7 +203,7 @@ theorem root_realization (X B : ℕ) (hX : 3 ≤ X) (P R : Finset ℕ)
     have hdd := hpdata d hd
     have hqq := hpdata q hq'
     have hr : blockerResidue P R q = d-q := by
-      rw [blockerResidue, if_pos hq']
+      rw [blockerResidue, ite_eq_left hq']
       split
       · rename_i h
         have hh := Classical.choose_spec h
@@ -253,8 +256,20 @@ theorem root_realization (X B : ℕ) (hX : 3 ≤ X) (P R : Finset ℕ)
     exact (hblock d (hR hroot) q hq hqd hdiv).1 hroot
 
 -- Independent kernel-decided finite witnesses, in the shell [10,20).
-def boundedRough (n d : ℕ) : Bool :=
-  ((Finset.range (d+1)).filter (fun p => p.Prime ∧ p ∣ n-d)).isEmpty
+def boundedBlockers (n d : ℕ) : Finset ℕ :=
+  (Finset.range (d+1)).filter (fun p => p.Prime ∧ p ∣ n-d)
+
+def boundedRough (n d : ℕ) : Bool := decide (boundedBlockers n d = ∅)
+
+private theorem minFac_eq_of_unique (n d q : ℕ) (h1 : n-d ≠ 1)
+    (h : boundedBlockers n d = {q}) : (n-d).minFac = q := by
+  have hq : q ∈ boundedBlockers n d := by simp [h]
+  have hq' := Finset.mem_filter.mp hq
+  have hmin := Nat.minFac_le_of_dvd hq'.2.1.two_le hq'.2.2
+  have hqd := Finset.mem_range.mp hq'.1
+  have hm : (n-d).minFac ∈ boundedBlockers n d := Finset.mem_filter.mpr
+    ⟨Finset.mem_range.mpr (by omega), Nat.minFac_prime h1, Nat.minFac_dvd _⟩
+  simpa [h] using hm
 
 theorem finite_shadow :
     ((Finset.range 20).filter (fun p => p.Prime ∧ p ∣ 6216630)) =
@@ -271,7 +286,10 @@ theorem finite_roots :
 theorem finite_actual_least :
     (6216630-13 : ℕ).minFac = 11 ∧
     (6216630-17 : ℕ).minFac = 13 ∧
-    (6216630-19 : ℕ).minFac = 17 := by decide
+    (6216630-19 : ℕ).minFac = 17 := by
+  exact ⟨minFac_eq_of_unique 6216630 13 11 (by decide) (by decide),
+    minFac_eq_of_unique 6216630 17 13 (by decide) (by decide),
+    minFac_eq_of_unique 6216630 19 17 (by decide) (by decide)⟩
 
 end FCReference.Erdos460
 
