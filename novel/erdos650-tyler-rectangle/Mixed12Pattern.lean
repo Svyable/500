@@ -48,6 +48,24 @@ def bandPos (M : List V) : List V :=
 def basic (P : Pattern) : Ledger :=
   ⟨baseEq P,gapPos ++ bandPos (bases P),baseNZ P⟩
 
+
+def fastBad (P : Pattern) : Bool :=
+  let B := basis (baseEq P)
+  (baseNZ P).any fun v => decide (reduce B v=vz)
+
+theorem fastBad_sound {P : Pattern} {g : G} (h : Sat (basic P) g) : fastBad P=true → False := by
+  intro hb
+  obtain ⟨v,hv,hz⟩ := List.any_eq_true.mp hb
+  have hB := basis_sound h.1
+  obtain ⟨t,ht,hte⟩ := reduce_eval (v:=v) hB
+  have hz' : reduce (basis (baseEq P)) v=vz := of_decide_eq_true hz
+  rw [hz',ev_zero] at hte
+  exact h.2.2 v hv ((mul_eq_zero.mp hte.symm).resolve_left ht.ne')
+
+def extendible (P : Pattern) : Bool :=
+  P.holes.any fun a => !( (occupied P).any (same P a)) &&
+    (occupied P).any (sumSame P a)
+
 def centers (P : Pattern) : List V :=
   if (sumReps P).length=6 then bases P++[unit 7] else bases P
 def centerAt (P : Pattern) (i : Fin 7) : V := (centers P)[i.val]?.getD vz
@@ -160,6 +178,7 @@ theorem no_three_double {P : Pattern} {a b c : Cand} {g : G}
     hbase ha) hb) (pair_sat hab)) hc) (pair_sat hac)) (pair_sat hbc)
   exact bad_sound hsat hx
 
+#print axioms fastBad_sound
 #print axioms join_sat
 #print axioms pair_mem
 #print axioms no_three_double
