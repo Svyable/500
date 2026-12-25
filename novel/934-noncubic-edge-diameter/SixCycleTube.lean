@@ -9,8 +9,8 @@ namespace Erdos934Subcubic
 
 open Finset SimpleGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
-variable (G : SimpleGraph V) [DecidableRel G.Adj]
+variable {V : Type*}
+variable (G : SimpleGraph V)
 
 /-- A short walk between disjoint root classes whose only exits lie
 in an independent child set must use a common child. -/
@@ -232,6 +232,8 @@ theorem contact_block (hfar : ¬HasFarEdges G 4)
   subst tb
   fin_cases aa <;> fin_cases bb <;> simp_all
 
+variable [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
+
 /-- Degree-three forbids attaching a third Z node to a child
 which already meets both pair nodes and its spoke. -/
 theorem no_triple_at_block (hdeg : ∀ v,(G.neighborFinset v).card≤3)
@@ -248,10 +250,10 @@ theorem no_triple_at_block (hdeg : ∀ v,(G.neighborFinset v).card≤3)
     obtain ⟨z,hz,rfl⟩ := mem_map.mp hv
     simp only [s,mem_insert,mem_singleton] at hz
     rcases hz with rfl|rfl|rfl|rfl
-    · exact mem_neighborFinset.mpr h0.symm
-    · exact mem_neighborFinset.mpr h1.symm
-    · exact mem_neighborFinset.mpr he.symm
-    · exact mem_neighborFinset.mpr (T.spokeAttach i a).symm
+    · simpa using h0.symm
+    · simpa using h1.symm
+    · simpa using he.symm
+    · simpa using (T.spokeAttach i a).symm
   have c := card_le_card sub
   rw [card_map,sc] at c
   have := hdeg (T.cv i a)
@@ -320,6 +322,7 @@ theorem blocks_separate_parity (hdeg : ∀ v,(G.neighborFinset v).card≤3)
 /-- Compressed final wiring contradiction. No graph automorphism is
 required; the six coordinates are just simultaneous labels.
 The full geometric tube adapter remains separate. -/
+include T in
 theorem tube_far (hdeg : ∀ v,(G.neighborFinset v).card≤3)
     (h4 : FourCycleFree G) : HasFarEdges G 4 := by
   classical

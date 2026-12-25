@@ -41,3 +41,5 @@ jobs:
               raise ValueError(rows)
           print("audited",len(rows),"declarations")
           PY
+          python3 check-six-cycle-tube.py
+          python3 -O check-six-cycle-tube.py
