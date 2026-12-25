@@ -38,21 +38,184 @@ instance (N c : ℕ) (f : ℕ→ℕ) (P : Clash) : Decidable (MatchF N c f P) :=
   infer_instance
 
 def Good14 (a c : ℕ) (xs : List ℕ) : Prop :=
-  Good a c xs ∨ ∃ P∈clashes, MatchF (3*a) c (atRank c xs) P
+  Domino a c xs ∨ ∃ P∈clashes, MatchF (3*a) c (atRank c xs) P
 
 instance (a c : ℕ) (xs : List ℕ) : Decidable (Good14 a c xs) := by
   unfold Good14
   infer_instance
 
+def chains18 : List (List ℕ) := [
+  [0,1,2,5,8,11,14],
+  [3,4,7,10,13,16,17],
+  [0,3,6,9,12,15,16],
+  [0,6,9,10,13,14,17],
+  [3,6,7,8,11,14,17],
+  [0,1,4,7,10,11,17],
+  [0,3,4,5,8,14,17],
+  [0,1,4,7,10,13,16],
+  [3,6,9,12,13,16,17],
+  [1,4,5,8,11,14,17],
+  [0,1,2,5,8,11,17],
+  [0,3,6,7,10,11,14],
+  [0,3,9,12,13,14,17],
+  [0,6,9,12,15,16,17],
+  [0,3,6,12,15,16,17],
+  [1,4,7,10,13,14,17],
+  [0,1,2,5,11,14,17],
+  [0,3,4,7,8,11,14],
+  [0,3,6,9,10,13,16],
+  [0,3,6,9,12,15,17],
+  [0,3,9,12,15,16,17],
+  [3,6,9,10,11,14,17],
+  [0,2,5,8,11,14,17],
+  [0,1,2,5,8,14,17],
+  [0,1,2,8,11,14,17],
+  [1,2,5,8,11,14,17],
+  [3,6,9,12,15,16,17],
+  [0,3,6,9,12,13,14],
+  [0,3,6,9,15,16,17],
+  [0,1,4,7,10,11,14],
+  [0,6,7,10,13,16,17],
+  [1,4,7,10,13,16,17],
+  [0,3,4,7,10,13,14],
+  [0,3,4,5,8,11,17],
+  [1,4,7,10,11,14,17],
+  [3,4,5,8,11,14,17],
+  [3,6,7,10,13,14,17],
+  [0,1,4,5,8,11,14],
+  [0,1,4,7,10,16,17],
+  [0,1,7,8,11,14,17],
+  [0,3,6,7,10,13,16],
+  [3,6,9,10,13,16,17],
+  [3,6,9,12,13,14,17],
+  [0,3,4,5,8,11,14],
+  [1,4,7,8,11,14,17],
+  [0,1,4,7,8,11,14],
+  [0,1,4,7,10,13,14],
+  [0,3,4,7,10,13,16],
+  [0,3,6,9,12,13,16],
+  [3,6,7,10,13,16,17]
+]
+
+def chainIndex18 (xs : List ℕ) (i : ℕ) : ℕ := (xs[i]?).getD 18
+
+def chainValid18 (xs : List ℕ) : Prop :=
+  (∀ i : Fin 7, chainIndex18 xs i.val<18) ∧
+  ∀ i : Fin 6, chainIndex18 xs i.val<chainIndex18 xs (i.val+1) ∧
+    (chainIndex18 xs i.val/3=chainIndex18 xs (i.val+1)/3 ∨
+     chainIndex18 xs i.val%3=chainIndex18 xs (i.val+1)%3)
+
+instance (xs : List ℕ) : Decidable (chainValid18 xs) := by unfold chainValid18; infer_instance
+
+theorem chains18_valid : chains18.all (fun xs => decide (chainValid18 xs))=true := by decide +kernel
+
+def maskOK18 (H : Finset ℕ) : Bool := chains18.all fun ch => ch.any fun p => decide (p∈H)
+
+theorem maskOK18_sound (H : Finset ℕ) (f : ℕ→ℕ)
+    (rangeF : ∀ p<18, p∉H → f p<6)
+    (mono : ∀ p q : ℕ, p<q → q<18 → p∉H → q∉H →
+      (p/3=q/3 ∨ p%3=q%3) → f p<f q) : maskOK18 H=true := by
+  apply List.all_eq_true.mpr
+  intro ch hc
+  have hv := of_decide_eq_true (List.all_eq_true.mp chains18_valid ch hc)
+  apply List.any_eq_true.mpr
+  by_contra hn
+  have noHole (i : ℕ) (hi : i<7) : chainIndex18 ch i∉H := by
+    intro h
+    have hIdx : ch[i]?=some (chainIndex18 ch i) := by
+      cases he : ch[i]? with
+      | none =>
+        have hh := hv.1 ⟨i,hi⟩
+        simp [chainIndex18,he] at hh
+      | some v => simp [chainIndex18,he]
+    have hMem : chainIndex18 ch i∈ch := List.mem_of_getElem? hIdx
+    exact hn ⟨_,hMem,decide_eq_true h⟩
+  have hstep (i : ℕ) (hi : i<6) :
+      f (chainIndex18 ch i)<f (chainIndex18 ch (i+1)) := by
+    have hv' := hv.2 ⟨i,hi⟩
+    exact mono _ _ hv'.1 (hv.1 ⟨i+1,by omega⟩)
+      (noHole i (by omega)) (noHole (i+1) (by omega)) hv'.2
+  have h0 := hstep 0 (by decide)
+  have h1 := hstep 1 (by decide)
+  have h2 := hstep 2 (by decide)
+  have h3 := hstep 3 (by decide)
+  have h4 := hstep 4 (by decide)
+  have h5 := hstep 5 (by decide)
+  have h6 := rangeF (chainIndex18 ch 6) (hv.1 ⟨6,by decide⟩) (noHole 6 (by decide))
+  norm_num at h0 h1 h2 h3 h4 h5
+  omega
+
+
+/-- The sentinel prevents a local occupied-cell clash from depending on an unread suffix. -/
+theorem prefix_clash_persists (a c n : ℕ) (hn : n≤3*a) (f : ℕ→ℕ)
+    (h : Good14 a c ((List.range n).map f)) :
+    Good14 a c ((List.range (3*a)).map f) := by
+  have he (p : ℕ) (hp : atRank c ((List.range n).map f) p<c) :
+      atRank c ((List.range (3*a)).map f) p=atRank c ((List.range n).map f) p := by
+    have hpn : p<n := by
+      by_contra! hpn
+      simp [atRank,List.getElem?_map,List.getElem?_range,not_lt_of_ge hpn] at hp
+    rw [prefix_at c f hpn,prefix_at c f (by omega : p<3*a)]
+  rcases h with hd|⟨P,hP,hM⟩
+  · obtain ⟨i,hi,j,hj,hij,h1,h2,h3,h4,h5,h6⟩ := hd
+    exact Or.inl ⟨i,hi,j,hj,hij,by rwa [he _ h1],by rwa [he _ h2],by rwa [he _ h3],
+      by rwa [he _ h4],by rwa [he _ h1,he _ h3],by rwa [he _ h2,he _ h4]⟩
+  · obtain ⟨hp,hq,hfp,hfq,hne,hPairs⟩ := hM
+    refine Or.inr ⟨P,hP,hp,hq,by rwa [he _ hfp],by rwa [he _ hfq],hne,?_⟩
+    intro ab hab
+    obtain ⟨hu,hv,hfu,hfv,hh⟩ := hPairs ab hab
+    exact ⟨hu,hv,by rwa [he _ hfu],by rwa [he _ hfv],by rwa [he _ hfu,he _ hfv]⟩
+
+def pruneNext (a c : ℕ) (H : Finset ℕ) (n : ℕ) (xs : List ℕ) : List (List ℕ) :=
+  (next (3*a) c H n xs).filter fun ys => decide (¬Good14 a c ys)
+
+def pruneEnum (a c : ℕ) (H : Finset ℕ) : ℕ → List (List ℕ)
+  | 0 => [[]]
+  | n+1 => (pruneEnum a c H n).flatMap (pruneNext a c H n)
+
+theorem prune_complete (a c : ℕ) (H : Finset ℕ) (f : ℕ→ℕ)
+    (hole : ∀ p<3*a, p∈H → f p=c)
+    (rangeF : ∀ p<3*a, p∉H → f p<c)
+    (mono : ∀ p q : ℕ, p<q → q<3*a → p∉H → q∉H →
+      (p/3=q/3 ∨ p%3=q%3) → f p<f q)
+    (hnG : ¬Good14 a c ((List.range (3*a)).map f)) :
+    ∀ n≤3*a, (List.range n).map f∈pruneEnum a c H n := by
+  intro n
+  induction n with
+  | zero => simp [pruneEnum]
+  | succ n ih =>
+    intro hn
+    have hSafe : ¬Good14 a c ((List.range (n+1)).map f) :=
+      fun h => hnG (prefix_clash_persists a c (n+1) hn f h)
+    rw [pruneEnum,List.range_succ,List.map_append,List.map_singleton]
+    apply List.mem_flatMap.mpr
+    refine ⟨(List.range n).map f,ih (by omega),?_⟩
+    unfold pruneNext
+    apply List.mem_filter.mpr
+    refine ⟨?_,decide_eq_true (by simpa [List.range_succ] using hSafe)⟩
+    unfold next
+    by_cases h : n∈H
+    · simp [h,hole n (by omega) h]
+    · simp only [if_neg h,List.mem_map,List.mem_filter,List.mem_range]
+      refine ⟨f n,⟨rangeF n (by omega) h,Bool.and_eq_true_iff.mpr ⟨?_,?_⟩⟩,rfl⟩
+      · unfold fits
+        apply List.all_eq_true.mpr
+        intro p hp
+        have hp' := List.mem_range.mp hp
+        rw [prefix_at c f hp']
+        exact decide_eq_true (fun hc hcomp =>
+          mono p n hp' (by omega) (by intro hpH; exact hc (hole p (by omega) hpH)) h hcomp)
+      · exact decide_eq_true (suffix_bound (3*a) c H n f (by omega) h rangeF mono)
+
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 2000000 in
 theorem coverage14_537 : ∀ H ∈ (range 15).powersetCard 1,
-    (enumerate 15 7 H 15).all (fun xs => decide (Good14 5 7 xs))=true := by decide +kernel
+    pruneEnum 5 7 H 15=[] := by decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 24000000 in
-theorem coverage14_633 : ∀ H ∈ (range 18).powersetCard 4,
-    (enumerate 18 6 H 18).all (fun xs => decide (Good14 6 6 xs))=true := by decide +kernel
+set_option maxHeartbeats 8000000 in
+theorem coverage14_633 : ∀ H ∈ (range 18).powersetCard 4, maskOK18 H=true →
+    pruneEnum 6 6 H 18=[] := by decide +kernel
 
 /-- Each pair of equal right ranks gives one exact AP difference. The nine patterns
 are verified by adding at most five such differences to obtain a step collision. -/
@@ -135,15 +298,17 @@ theorem rank_exclusion14 (a c : ℕ) (hcap : (a=5 ∧ c=7) ∨ (a=6 ∧ c=6))
     (ap : ∀ p<3*a, f p<c → left (p/3)-2*mid (p%3)+right (f p)=0)
     (stepInj : ∀ p<3*a, ∀ q<3*a, f p<c → f q<c →
       mid (p%3)-left (p/3)=mid (q%3)-left (q/3) → p=q) : False := by
-  have henum := enumerate_complete (3*a) c H f hole rangeF mono (3*a) le_rfl
   have hGood : Good14 a c ((List.range (3*a)).map f) := by
-    have hV : (enumerate (3*a) c H (3*a)).all (fun xs => decide (Good14 a c xs))=true := by
+    by_contra h
+    have he := prune_complete a c H f hole rangeF mono h (3*a) le_rfl
+    have hVoid : pruneEnum a c H (3*a)=[] := by
       rcases hcap with ⟨rfl,rfl⟩|⟨rfl,rfl⟩
       · exact coverage14_537 H (mem_powersetCard.mpr ⟨hH,hCard⟩)
-      · exact coverage14_633 H (mem_powersetCard.mpr ⟨hH,hCard⟩)
-    exact of_decide_eq_true (List.all_eq_true.mp hV _ henum)
+      · exact coverage14_633 H (mem_powersetCard.mpr ⟨hH,hCard⟩) (maskOK18_sound H f rangeF mono)
+    rw [hVoid] at he
+    simp at he
   rcases hGood with hg|⟨P,hP,hMatch⟩
-  · exact good_excludes a c hcap f left mid right hg ap stepInj
+  · exact good_excludes a c hcap f left mid right (Or.inl hg) ap stepInj
   · apply clash_sound (3*a) c f left mid right hP _ ap stepInj
     obtain ⟨hp,hq,hfp,hfq,hne,hPairs⟩ := hMatch
     rw [prefix_at c f hp] at hfp
@@ -247,6 +412,10 @@ theorem sharp_centered_actual :
   exact sharp_centered
 
 #print axioms sharp_centered_actual
+#print axioms chains18_valid
+#print axioms maskOK18_sound
+#print axioms prefix_clash_persists
+#print axioms prune_complete
 #print axioms coverage14_537
 #print axioms coverage14_633
 #print axioms clash_sound

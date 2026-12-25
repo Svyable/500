@@ -14,7 +14,7 @@ concurrency:
 jobs:
   proof:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,7 +49,9 @@ jobs:
           mkdir -p .lake/build/lib/lean
           lake env lean -DwarningAsError=true -o .lake/build/lib/lean/WindowSymmetryReplay.olean WindowSymmetryReplay.lean
           for f in ThreeMiddle ThreeMiddleSharp; do
+            echo "Building ${f}Replay"
             lake env lean -DwarningAsError=true -o ".lake/build/lib/lean/${f}Replay.olean" "${f}Replay.lean" | tee "${f}.audit"
+            echo "Replaying ${f}Replay"
             lake env leanchecker -v "${f}Replay"
           done
           python3 - <<'PY'
