@@ -209,13 +209,24 @@ def profiles (s : Scenario) : List (List Nat) :=
       (lowCandidates s (18-xsum h) (yTotal s-ysum h)).map (fun l=>h++l)
     else []).filter (profileOK s)
 
+def optionGood (s : Scenario) (m : Nat) : Bool :=
+  (s.options[rowType m]?.getD []).contains m || !ordinaryOK s m
+
+def pairGood (s : Scenario) (m n : Nat) : Bool :=
+  (typeEdge s (rowType m) (rowType n) false || !allowedEdge s m n false) &&
+  (typeEdge s (rowType m) (rowType n) true || !allowedEdge s m n true)
+
 def matchingTables (s : Scenario) : Bool :=
-  (List.range 4096).all (fun m=>
-    !ordinaryOK s m || (s.options[rowType m]?.getD []).contains m) &&
-  (s.options.flatten).all (fun m=>
-    (s.options.flatten).all fun n=>
-      (!allowedEdge s m n false || typeEdge s (rowType m) (rowType n) false) &&
-      (!allowedEdge s m n true || typeEdge s (rowType m) (rowType n) true))
+  (List.range 4096).all (optionGood s) &&
+  s.options.flatten.all (fun m=>s.options.flatten.all (pairGood s m))
+
+theorem all_flatten_true {A : Type} (blocks : List (List A)) (f : A→Bool)
+    (h : blocks.all (fun block=>block.all f)=true) : blocks.flatten.all f=true := by
+  induction blocks with
+  | nil => rfl
+  | cons b bs ih =>
+    simp only [List.all_cons,Bool.and_eq_true] at h
+    simp [List.flatten,List.all_append,h.1,ih h.2]
 
 #print axioms explore_complete
 #print axioms chooseTypes_complete

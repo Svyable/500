@@ -28,7 +28,7 @@ theorem matching_options (s : Scenario) (ht : matchingTables s=true)
     m∈s.options[rowType m]?.getD [] := by
   simp only [matchingTables,Bool.and_eq_true] at ht
   have a := all_member _ _ ht.1 (List.mem_range.mpr hm)
-  simpa [ho] using a
+  simpa [optionGood,ho] using a
 
 /-- A false type-compatibility flag cannot hide a real allowable edge
 between masks admitted by the checked option table. -/
@@ -38,7 +38,7 @@ theorem matching_typeEdge (s : Scenario) (ht : matchingTables s=true)
     typeEdge s (rowType m) (rowType n) hh=true := by
   simp only [matchingTables,Bool.and_eq_true] at ht
   have h := all_member _ _ (all_member _ _ ht.2 hm) hn
-  cases hh <;> simp_all
+  cases hh <;> simp_all [pairGood]
 
 /-- A valid list of masks follows its type-option roster. -/
 theorem follows_actual (s : Scenario) (ht : matchingTables s=true)

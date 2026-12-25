@@ -8,7 +8,56 @@ on:
 permissions:
   contents: read
 jobs:
-  finite:
+  generic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          curl --retry 5 --retry-all-errors --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Pure finite certificate warning-fatal source and replay
+        run: |
+          set -euo pipefail
+          cd research/erdos-600
+          export LEAN_PATH=.
+          for part in TwentyThreeCycle TwentyThreeFinite TwentyThreeFiniteSound; do
+            lean -DwarningAsError=true -o "$part.olean" "$part.lean" | tee -a audit.log
+          done
+          ! grep -En '\b(sorry|sorryAx|admit|native_decide|axiom)\b' TwentyThreeFinite*.lean
+          python3 - <<'PY'
+          import re
+          s=open('audit.log').read()
+          rows=re.findall(r"'Erdos600\.TwentyThreeFinite\.([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s)
+          assert len(rows)==9,rows
+          for n,a in rows:
+              assert set(filter(None,map(str.strip,a.split(',')))) <= {'propext','Classical.choice','Quot.sound'},(n,a)
+          print("9 standard-only finite-check audits")
+          PY
+          cat > ReplayFinite.lean <<'LEAN'
+          import Lean
+          import TwentyThreeFiniteSound
+          open Lean
+          def main : IO Unit := do
+            initSearchPath (← findSysroot)
+            let base ← importModules #[{module := `Std},{module := `Init.Data.List.Sort.Lemmas}] {}
+            let full ← importModules #[{module := `TwentyThreeFiniteSound}] {}
+            let mut decls := ({} : Std.HashMap Name ConstantInfo)
+            for (n,ci) in full.constants do
+              if let some idx := full.getModuleIdxFor? n then
+                unless [`TwentyThreeCycle,`TwentyThreeFinite,`TwentyThreeFiniteSound].contains full.header.moduleNames[idx.toNat]! do continue
+                if ci.isUnsafe || ci.isPartial then continue
+                if let .axiomInfo _ := ci then throw <| IO.userError s!"unexpected axiom {n}"
+                decls := decls.insert n ci
+            let checked ← base.replay decls
+            unless checked.contains `Erdos600.TwentyThreeFinite.no_checked_model do throw <| IO.userError "missing finite closure"
+            IO.println "Kernel replay passed"
+          LEAN
+          lean -DwarningAsError=true --run ReplayFinite.lean
+  case03:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
