@@ -4,6 +4,8 @@ open scoped BigOperators
 
 namespace TylerReflection
 
+noncomputable section
+
 variable {ι : Type*} [Fintype ι]
 
 abbrev Pair (ι : Type*) := ι × ι
@@ -83,7 +85,10 @@ theorem pairing_transpose_left (x : ι → ℝ) (W : ℝ → ℝ) (a b : ι → 
 theorem pairing_transpose_right (x : ι → ℝ) (W : ℝ → ℝ) (hW : ∀ t, W (-t) = W t)
     (P : Pair ι → ℝ) (a b : ι → ℝ) :
     pairing x W P (tensor a b) = pairing x W P (tensor b a) := by
-  rw [pairing_comm x W hW P, pairing_transpose_left, pairing_comm x W hW (tensor b a)]
+  calc
+    pairing x W P (tensor a b) = pairing x W (tensor a b) P := pairing_comm x W hW _ _
+    _ = pairing x W (tensor b a) P := pairing_transpose_left x W a b P
+    _ = pairing x W P (tensor b a) := pairing_comm x W hW _ _
 
 /-- Parity cancels a weighted pairing, for every even weight. -/
 theorem parity_zero (x : ι → ℝ) (W : ℝ → ℝ) (r : ι → ι)
@@ -177,11 +182,12 @@ theorem moment_tariff (A B C : ℝ) (hC : 0 < C)
   have h' := h (B/C)
   have hne : C ≠ 0 := ne_of_gt hC
   have hcalc : A - 2*(B/C)*B + (B/C)^2*C = A - B^2/C := by
-    field_simp
-    ring
+    field_simp <;> ring
   rw [hcalc] at h'
   linarith
 
+
+end
 end TylerReflection
 
 #print axioms TylerReflection.cross_negative
