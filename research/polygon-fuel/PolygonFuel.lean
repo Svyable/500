@@ -497,7 +497,7 @@ theorem pruneStep_fixed_no_delete {α : Type*} [LinearOrder α]
   have hne : (pruneCandidates D S).Nonempty := ⟨a,Finset.mem_filter.mpr ⟨ha,hD⟩⟩
   have hm : (pruneCandidates D S).min' hne ∈ S :=
     (Finset.mem_filter.mp (Finset.min'_mem _ hne)).1
-  rw [pruneStep,dif_pos hne] at hfix
+  rw [pruneStep,dite_eq_left hne] at hfix
   have hbad := Finset.card_erase_of_mem hm
   rw [hfix] at hbad
   have hpos := Finset.card_pos.mpr ⟨a,ha⟩
