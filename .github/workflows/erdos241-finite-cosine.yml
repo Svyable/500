@@ -57,6 +57,6 @@ jobs:
           if grep -E 'depends on axioms' shifted-audit.txt | grep -vE '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]'; then exit 1; fi
           lake env leanchecker ShiftedCosineDual
           lake env lean -DwarningAsError=true --root=. -o .lake/build/lib/lean/DifferencePhase.olean DifferencePhase.lean | tee phase-audit.txt
-          test "$(grep -Ec 'depends on axioms|does not depend on any axioms' phase-audit.txt)" = 18
+          test "$(grep -Ec 'depends on axioms|does not depend on any axioms' phase-audit.txt)" = 21
           if grep -E 'depends on axioms' phase-audit.txt | grep -vE '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]'; then exit 1; fi
           lake env leanchecker DifferencePhase
