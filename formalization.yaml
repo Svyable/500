@@ -25,7 +25,22 @@ sources:
     location: "https://arxiv.org/abs/math/0405080"
     type: "paper"
     relationship: "adapts"
-    note: "Theorem 1 induced-four-set slack; classical book lower-bound background."
+    authors: ["Béla Bollobás", "Vladimir Nikiforov"]
+    note: >-
+      Theorem 1 (induced four-set slack) is adapted for the lower bounds.
+      Theorem 7, gamma(n,f) > n/(12 f(n) + 6) for triangle-covered graphs with
+      more than n^2/4 - f(n) n edges, already gives f(1/4, n) >= ceil(n/6) on
+      letting f(n) tend to 0; at n = 12k+4 this is the lower bound 2k+1. The
+      new content for the residue family is the matching construction at full
+      density n^2/4 (the paper notes triangle-covered graphs with
+      n^2/4 - O(1) edges and book number at most n/6). The values at n = 5, 11
+      and 17 exceed ceil(n/6) and need the separate arguments formalized here.
+  - title: "Solution of a problem of P. Erdős about the maximum number of triangles with a common edge in a graph"
+    authors: ["Nikolai Khadžiivanov", "Vladimir Nikiforov"]
+    location: "C. R. Acad. Bulgare Sci. 32 (1979), 1315–1318"
+    type: "paper"
+    relationship: "background"
+    note: "With Edwards (unpublished, 1977): every graph with more than n^2/4 edges has a book of size greater than n/6. The present model instead requires every edge in a triangle, at density exactly n^2/4."
   - title: "On a problem of Erdős and Rothschild on edges in triangles, Fox and Loh"
     location: "https://www.math.cmu.edu/~ploh/docs/research/20110821-erdos-rothschild.pdf"
     type: "paper"
@@ -41,10 +56,13 @@ sources:
     relationship: "adapts"
     note: "Lean 4.19, original source and deterministic archive, exact head CI 51745553572."
 status:
-  scope: "Exact finite and one infinite residue family, not all of either open 80/600 question."
+  scope: >-
+    Exact values of the Formal Conjectures #80 function f at density 1/4 for
+    n = 12k+4 (k >= 1) and for n = 5, 11, 17. Not all of either open
+    80/600 question, and no claim about #600 beyond these values of f.
   sorry_count: 0
   sorry_in_definitions: 0
-  axioms: []
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
 automation:
   methods:
     - method: "agent"
@@ -57,11 +75,15 @@ fidelity:
   divergences: "Only specific quarter-density orders and residue family. Admissible graphs require every edge in a triangle, density at least n^2/4, and no restriction on isolated vertices."
 review:
   status: "self-assessed"
-  notes: "No claim of historical priority, human review, or registry acceptance. Prior-art search is incomplete."
+  notes: >-
+    Statement audited against Formal Conjectures 80.lean at the pin; the five
+    FC definitions are compared in full by Comparator (no definition holes).
+    No claim of historical priority, human review, or registry acceptance.
+    Prior-art search is incomplete.
 alignment:
   namespace: "Erdos80"
   statements:
     - source: "Quarter-density exact orders and residue4 family"
       lean: "Erdos80.quarter_exact"
-      module: "Solution"
+      module: "Challenge"
       status: "proved"
