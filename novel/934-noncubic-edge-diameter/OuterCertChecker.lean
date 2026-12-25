@@ -13,8 +13,9 @@ set_option maxHeartbeats 5000000
 set_option maxRecDepth 10000
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
+universe u
 mutual
-inductive Cert (V : Type*) where
+inductive Cert (V : Type u) where
   | far (u v x y : V)
   | degree (u : V)
   | farDel (u v x y : V) (c : Cert V)
@@ -22,7 +23,7 @@ inductive Cert (V : Type*) where
   | girth3 (u a b v : V) (c : Cert V)
   | girth4 (u a b c v : V) (rest : Cert V)
   | branch (u : V) (f : Forest V)
-inductive Forest (V : Type*) where
+inductive Forest (V : Type u) where
   | nil
   | cons (N : Finset V) (c : Cert V) (rest : Forest V)
 end
