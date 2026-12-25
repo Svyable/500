@@ -1,0 +1,49 @@
+name: Actual shell root realization
+on:
+  push:
+    branches: ['research/460-actual-shell-root-realization']
+    paths:
+      - 'research/460-actual-shell-root-realization/**'
+      - '.github/workflows/460-shell-root-realization.yml'
+permissions:
+  contents: read
+jobs:
+  certify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: research/460-actual-shell-root-realization
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Pin and install
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Exact source, replay and independent controls
+        run: |
+          set -euxo pipefail
+          lake exe cache get
+          lake build ShellRootRealization
+          lake env lean -DwarningAsError=true ShellRootRealization.lean | tee audit.log
+          lake env leanchecker --verbose ShellRootRealization
+          python3 - <<'PY'
+          import re
+          source=open("ShellRootRealization.lean").read()
+          log=open("audit.log").read()
+          names=re.findall(r"^#print axioms (.+)$",source,re.M)
+          if len(names)!=6 or len(set(names))!=len(names): raise SystemExit("audit cardinality")
+          for n in names:
+              h=re.findall(r"'"+re.escape(n)+r"' depends on axioms:\s*\[([^\]]*)\]",log)
+              z="'"+n+"' does not depend on any axioms" in log
+              if len(h)+int(z)!=1: raise SystemExit("missing or duplicate "+n)
+              ax={t.strip() for t in h[0].split(",") if t.strip()} if h else set()
+              if not ax<={"propext","Classical.choice","Quot.sound"}: raise SystemExit(str(ax))
+              print("AXIOM AUDIT PASS",n,sorted(ax))
+          if re.search(r"\b(sorry|admit|native_decide)\b|^\s*axiom\s+",source,re.M): raise SystemExit("admission")
+          PY
+          python3 check.py
+          python3 -O check.py
