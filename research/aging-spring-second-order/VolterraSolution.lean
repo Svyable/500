@@ -228,7 +228,7 @@ theorem terminalSolution_sub_one_bound {Q : ℝ → ℝ} (hQ : Continuous Q) {a 
   have hn : Summable (fun n => ‖terminalTerm Q (n+1) u‖) :=
     Summable.of_nonneg_of_le (fun _ => norm_nonneg _) hb hshift
   have hsum : 1 + (∑' n, terminalTerm Q (n+1) u) = terminalSolution Q u := by
-    simpa only [Finset.sum_range_one, terminalTerm_zero, terminalSolution, rayResponse, terminalTerm] using
+    simpa only [Finset.sum_range_one, terminalSolution, rayResponse, terminalTerm, responseTerm_zero] using
       (terminalTerm_summable hQ hm u).sum_add_tsum_nat_add 1
   have hsum2 : 1 + (∑' n : Nat, (rayMoment Q a u)^(n+1)/((n+1).factorial : ℝ)) =
       Real.exp (rayMoment Q a u) := by
