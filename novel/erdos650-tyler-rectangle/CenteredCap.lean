@@ -116,7 +116,6 @@ theorem centered_two_marks {S : Finset ℕ} {N : ℕ} {k L : ℤ}
           · cases b <;> simp only [z,gap,if_pos he,if_neg hs] <;> norm_num
             all_goals ring
         · cases b <;> simp only [z,gap,if_neg he] <;> norm_num
-          all_goals ring
   let T := D.product (univ : Finset Bool)
   have hc : T.card=2*D.card := by simp [T,Nat.mul_comm]
   change 2*D.card ≤ (pool S k L).card
@@ -261,7 +260,7 @@ theorem half_subset_modulus_no_deficit {T S : Finset ℕ} {N : ℕ} {k L Q : ℤ
     intro d hd
     exact mem_filter.mpr ⟨hT hd,dvd_trans (hQ d hd) hdiv⟩
   have hc := card_le_card hsub
-  have hcap := centered_two_marks hL steps
+  have hcap := centered_two_marks (k:=k) hL steps
   omega
 
 #print axioms positive_row_nonempty
