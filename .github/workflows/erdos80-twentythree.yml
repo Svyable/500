@@ -1,0 +1,66 @@
+name: erdos80-twentythree-shard
+on:
+  push:
+    branches: [research/erdos80-twentythree]
+    paths:
+      - research/erdos-600/**
+      - .github/workflows/erdos80-twentythree.yml
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Exact reduced finite checker
+        run: |
+          cd research/erdos-600
+          python3 twentythree_controls.py
+          python3 -O twentythree_controls.py
+      - name: Warning-fatal proof modules and separate kernel replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd research/erdos-600
+          export LEAN_PATH=.
+          lean --version
+          grep -En '\b(sorry|sorryAx|admit|native_decide|axiom)\b' TwentyThree.lean && exit 1 || test $? -eq 1
+          for part in Packing Clone Count Tensor Gap Ladder Grid Above ResidueFour OddPage Seventeen TwentyThree; do
+            lean -DwarningAsError=true -o "$part.olean" "$part.lean" | tee -a audit.log
+          done
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          s=Path("audit.log").read_text()
+          names="retained_budget deficit_budget triangle_cap23 page_third_limit page_class_bound high_edge_saturated_small high_pages_low high_degree_cap high_pair_intersection".split()
+          for name in names:
+              match=re.search(r"'Erdos600\.TwentyThree\."+name+r"' depends on axioms: \[([^\]]*)\]",s)
+              if not match or set(filter(None,match[1].split(", ")))-{"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("Missing or unexpected dependencies for "+name)
+          PY
+          cat > Replay23.lean <<'LEAN'
+          import Lean
+          import TwentyThree
+          open Lean
+          def main : IO Unit := do
+            initSearchPath (← findSysroot)
+            let base ← importModules #[{module := `Std}] {}
+            let full ← importModules #[{module := `TwentyThree}] {}
+            let mut decls := ({} : Std.HashMap Name ConstantInfo)
+            for (n,ci) in full.constants do
+              if let some idx := full.getModuleIdxFor? n then
+                unless [`Packing,`Count,`Clone,`Tensor,`Gap,`Ladder,`Grid,`Above,`ResidueFour,`OddPage,`Seventeen,`TwentyThree].contains full.header.moduleNames[idx.toNat]! do continue
+                if ci.isUnsafe || ci.isPartial then continue
+                if let .axiomInfo _ := ci then throw <| IO.userError s!"unexpected axiom {n}"
+                decls := decls.insert n ci
+            let checked ← base.replay decls
+            for n in [`Erdos600.TwentyThree.retained_budget,`Erdos600.TwentyThree.deficit_budget,`Erdos600.TwentyThree.triangle_cap23,`Erdos600.TwentyThree.page_third_limit,`Erdos600.TwentyThree.page_class_bound,`Erdos600.TwentyThree.high_edge_saturated_small,`Erdos600.TwentyThree.high_pages_low,`Erdos600.TwentyThree.high_degree_cap,`Erdos600.TwentyThree.high_pair_intersection] do
+              unless checked.contains n do throw <| IO.userError s!"missing {n}"
+            IO.println "Kernel replay passed"
+          LEAN
+          lean -DwarningAsError=true --run Replay23.lean
