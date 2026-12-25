@@ -370,11 +370,38 @@ theorem generic_table (v w : ℤ) (h : SpacingPattern v w) :
     (genericGaps v w).card ≤ 8 := by
   rcases h with h | h | h | h | h <;> obtain ⟨rfl,rfl⟩ := h <;> decide +kernel
 
+/-- Pair-indexed table: the third point is determined, so the checker avoids
+re-evaluating the full triple cube at every exceptional parameter. -/
+def rationalPool (v w : ℤ) (t : ℚ) : Finset ℚ :=
+  (affinePoints v w).image (valQ t)
+
+def quickRationalGaps (v w : ℤ) (t : ℚ) : Finset ℚ :=
+  (((rationalPool v w t).product (rationalPool v w t)).filter
+    fun p => p.1<p.2 ∧ 2*p.2-p.1 ∈ rationalPool v w t).image (fun p => p.2-p.1)
+
+private theorem rationalGaps_sub_quick (v w : ℤ) (t : ℚ) :
+    rationalGaps v w t ⊆ quickRationalGaps v w t := by
+  intro y hy
+  obtain ⟨p,hp,rfl⟩ := mem_image.mp hy
+  obtain ⟨hpt,hl,he⟩ := mem_filter.mp hp
+  obtain ⟨ha,hbc⟩ := mem_product.mp hpt
+  obtain ⟨hb,hc⟩ := mem_product.mp hbc
+  refine mem_image.mpr ⟨(valQ t p.1,valQ t p.2.1),mem_filter.mpr ⟨?_,hl,?_⟩,rfl⟩
+  · exact mem_product.mpr ⟨mem_image.mpr ⟨p.1,ha,rfl⟩,mem_image.mpr ⟨p.2.1,hb,rfl⟩⟩
+  · have e : 2*valQ t p.2.1-valQ t p.1 = valQ t p.2.2 := by linarith
+    rw [e]
+    exact mem_image.mpr ⟨p.2.2,hc,rfl⟩
+
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
+private theorem quick_exceptional_table (v w : ℤ) (h : SpacingPattern v w) :
+    ∀ t ∈ exceptionalRoots v w, (quickRationalGaps v w t).card ≤ 12 := by
+  rcases h with h | h | h | h | h <;> obtain ⟨rfl,rfl⟩ := h <;> decide +kernel
+
 theorem exceptional_table (v w : ℤ) (h : SpacingPattern v w) :
     ∀ t ∈ exceptionalRoots v w, (rationalGaps v w t).card ≤ 12 := by
-  rcases h with h | h | h | h | h <;> obtain ⟨rfl,rfl⟩ := h <;> decide +kernel
+  intro t ht
+  exact (card_le_card (rationalGaps_sub_quick v w t)).trans (quick_exceptional_table v w h t ht)
 
 private theorem val_cast (t : ℚ) (p : Aff) :
     valR (t:ℝ) p = (valQ t p : ℝ) := by
@@ -515,3 +542,219 @@ end Tyler650
 #print axioms Tyler650.normalized_gap_bound
 #print axioms Tyler650.normalized_overlap_le_two
 #print axioms Tyler650.normalized_overlap_patterns
+
+namespace Tyler650
+open Finset
+
+/-- Exact collision count for the union of a three-mark set and its translate. -/
+theorem shifted_triple_union (c v w : ℝ) (hc : 0<c) (hv : 0<v) (hw : 0<w) :
+    ({0,v,v+w,c,v+c,v+w+c} : Finset ℝ).card + overlapCount c v w = 6 := by
+  classical
+  let A : Finset ℝ := {0,v,v+w}
+  let B : Finset ℝ := {c,v+c,v+w+c}
+  have hA : A.card = 3 := by
+    simp [A, Finset.card_insert_of_notMem, show (0:ℝ)≠v by linarith,
+      show (0:ℝ)≠v+w by linarith, show v≠v+w by linarith]
+  have hB : B.card = 3 := by
+    simp [B, Finset.card_insert_of_notMem, show c≠v+c by linarith,
+      show c≠v+w+c by linarith, show v+c≠v+w+c by linarith]
+  have h0 : (0:ℝ) ∉ B := by
+    simp [B,show (0:ℝ)≠c by linarith,show (0:ℝ)≠v+c by linarith,
+      show (0:ℝ)≠v+w+c by linarith]
+  have h1 : v ∈ B ↔ v=c := by
+    simp [B,show v≠v+c by linarith,show v≠v+w+c by linarith]
+  have h2 : v+w ∈ B ↔ v+w=c ∨ w=c := by
+    have e : v+w=v+c ↔ w=c := by constructor <;> intro h <;> linarith
+    simp [B,e,show v+w≠v+w+c by linarith]
+  have hfilter : A ∩ B = A.filter (fun x => x∈B) := by
+    ext x
+    simp
+  have hcount : (A∩B).card = overlapCount c v w := by
+    rw [hfilter]
+    by_cases e1 : v=c <;> by_cases e2 : w=c <;> by_cases e3 : v+w=c <;>
+      simp [A,Finset.filter_insert,Finset.card_insert_of_notMem,h0,h1,h2,
+        overlapCount,e1,e2,e3,show v≠v+w by linarith] <;> linarith
+  have hu : A∪B = ({0,v,v+w,c,v+c,v+w+c}:Finset ℝ) := by
+    ext x
+    simp [A,B] <;> tauto
+  have H := card_union_add_card_inter A B
+  rw [hA,hB,hu,hcount] at H
+  exact H
+
+noncomputable def lowerMarks (t v w : ℝ) : Finset ℝ :=
+  {-t,-t-v,-t-v-w,4-t,4-t-v,4-t-v-w}
+
+noncomputable def middleMarks (t v w : ℝ) : Finset ℝ :=
+  {0,2,t,t+v,t+v+w}
+
+noncomputable def upperMarks (t v w : ℝ) : Finset ℝ :=
+  {2*t,2*t-2,2*t+2*v,2*t+2*v-2,2*t+2*(v+w),2*t+2*(v+w)-2}
+
+noncomputable def normalizedPool (t v w : ℝ) : Finset ℝ :=
+  lowerMarks t v w ∪ middleMarks t v w ∪ upperMarks t v w
+
+theorem lower_card_exact (t v w : ℝ) (hv : 0<v) (hw : 0<w) :
+    (lowerMarks t v w).card + overlapCount 4 v w = 6 := by
+  classical
+  let S : Finset ℝ := {0,v,v+w,4,v+4,v+w+4}
+  have hs : S.image (fun a => 4-t-a) = lowerMarks t v w := by
+    ext z
+    simp only [S,lowerMarks,Finset.image_insert,Finset.image_singleton,mem_insert,mem_singleton]
+    rw [show 4-t-(0:ℝ)=4-t by ring,show 4-t-(v+w)=4-t-v-w by ring,
+      show 4-t-4 = -t by ring,show 4-t-(v+4) = -t-v by ring,
+      show 4-t-(v+w+4) = -t-v-w by ring]
+    tauto
+  have hcard : (S.image (fun a => 4-t-a)).card = S.card :=
+    Finset.card_image_of_injective _ (by intro a b h; linarith)
+  rw [hs] at hcard
+  rw [hcard]
+  exact shifted_triple_union 4 v w (by norm_num) hv hw
+
+theorem upper_card_exact (t v w : ℝ) (hv : 0<v) (hw : 0<w) :
+    (upperMarks t v w).card + overlapCount 1 v w = 6 := by
+  classical
+  let S : Finset ℝ := {0,v,v+w,1,v+1,v+w+1}
+  have hs : S.image (fun a => 2*t+2*a-2) = upperMarks t v w := by
+    ext z
+    simp only [S,upperMarks,Finset.image_insert,Finset.image_singleton,mem_insert,mem_singleton]
+    rw [show 2*t+2*(0:ℝ)-2=2*t-2 by ring,
+      show 2*t+2*(1:ℝ)-2=2*t by ring,
+      show 2*t+2*(v+1)-2=2*t+2*v by ring,
+      show 2*t+2*(v+w+1)-2=2*t+2*(v+w) by ring]
+    tauto
+  have hcard : (S.image (fun a => 2*t+2*a-2)).card = S.card :=
+    Finset.card_image_of_injective _ (by intro a b h; linarith)
+  rw [hs] at hcard
+  rw [hcard]
+  exact shifted_triple_union 1 v w (by norm_num) hv hw
+
+/-- The exact normalized geometric accounting identity: 17 charges less
+the two outer collision ledgers. -/
+theorem normalized_pool_card_exact (t v w : ℝ) (hv : 0<v) (hw : 0<w)
+    (hL : 4<t) (hR : v+w+2<t) :
+    (normalizedPool t v w).card + overlapCount 1 v w + overlapCount 4 v w = 17 := by
+  classical
+  let L := lowerMarks t v w
+  let C := middleMarks t v w
+  let R := upperMarks t v w
+  have hc : C.card=5 := by
+    simp [C,middleMarks,Finset.card_insert_of_notMem,
+      show (0:ℝ)≠2 by norm_num, show (0:ℝ)≠t by linarith,
+      show (0:ℝ)≠t+v by linarith, show (0:ℝ)≠t+v+w by linarith,
+      show (2:ℝ)≠t by linarith,show (2:ℝ)≠t+v by linarith,
+      show (2:ℝ)≠t+v+w by linarith,show t≠t+v by linarith,
+      show t≠t+v+w by linarith,show t+v≠t+v+w by linarith]
+  have hl : ∀ z ∈ L, z<0 := by
+    intro z hz
+    simp only [L,lowerMarks,mem_insert,mem_singleton] at hz
+    rcases hz with h | h | h | h | h | h <;> rw [h] <;> linarith
+  have hm : ∀ z ∈ C, 0≤z ∧ z≤t+v+w := by
+    intro z hz
+    simp only [C,middleMarks,mem_insert,mem_singleton] at hz
+    rcases hz with h | h | h | h | h <;> rw [h] <;> constructor <;> linarith
+  have hr : ∀ z ∈ R, t+v+w<z := by
+    intro z hz
+    simp only [R,upperMarks,mem_insert,mem_singleton] at hz
+    rcases hz with h | h | h | h | h | h <;> rw [h] <;> linarith
+  have hi1 : L∩C=∅ := by
+    ext z
+    simp only [mem_inter,Finset.notMem_empty,iff_false]
+    intro hz
+    linarith [hl z hz.1,(hm z hz.2).1]
+  have hi2 : (L∪C)∩R=∅ := by
+    ext z
+    simp only [mem_inter,mem_union,Finset.notMem_empty,iff_false]
+    intro hz
+    rcases hz.1 with hz' | hz'
+    · linarith [hl z hz',hr z hz.2]
+    · linarith [(hm z hz').2,hr z hz.2]
+  have h1 := card_union_add_card_inter L C
+  have h2 := card_union_add_card_inter (L∪C) R
+  rw [hi1,card_empty,hc] at h1
+  rw [hi2,card_empty] at h2
+  have h3 := lower_card_exact t v w hv hw
+  have h4 := upper_card_exact t v w hv hw
+  change L.card+overlapCount 4 v w=6 at h3
+  change R.card+overlapCount 1 v w=6 at h4
+  change ((L∪C)∪R).card+overlapCount 1 v w+overlapCount 4 v w=17
+  omega
+
+theorem normalized_pool_ge_fifteen (t v w : ℝ) (hv : 0<v) (hw : 0<w)
+    (hL : 4<t) (hR : v+w+2<t) : 15 ≤ (normalizedPool t v w).card := by
+  have h := normalized_pool_card_exact t v w hv hw hL hR
+  have h' := normalized_overlap_le_two v w hv hw
+  omega
+
+end Tyler650
+
+#print axioms Tyler650.shifted_triple_union
+#print axioms Tyler650.lower_card_exact
+#print axioms Tyler650.upper_card_exact
+#print axioms Tyler650.normalized_pool_card_exact
+#print axioms Tyler650.normalized_pool_ge_fifteen
+
+namespace Tyler650
+open Finset
+
+theorem normalized_pool_image (t : ℝ) (v w : ℤ) :
+    normalizedPool t v w = (affinePoints v w).image (valR t) := by
+  classical
+  ext y
+  simp only [normalizedPool,lowerMarks,middleMarks,upperMarks,affinePoints,
+    mem_union,Finset.image_insert,Finset.image_singleton,mem_insert,mem_singleton,valR]
+  push_cast
+  ring_nf <;> tauto
+
+theorem normalized_step_gap (t : ℝ) (v w : ℤ) {a b c : ℝ}
+    (ha : a∈normalizedPool t v w) (hb : b∈normalizedPool t v w)
+    (hc : c∈normalizedPool t v w)
+    (hab : a<b) (he : 2*b=a+c) :
+    b-a∈realGaps v w t := by
+  rw [normalized_pool_image] at ha hb hc
+  obtain ⟨i,hi,rfl⟩ := mem_image.mp ha
+  obtain ⟨j,hj,rfl⟩ := mem_image.mp hb
+  obtain ⟨k,hk,rfl⟩ := mem_image.mp hc
+  apply mem_image.mpr
+  refine ⟨(i,j,k),mem_filter.mpr ⟨?_,hab,he⟩,rfl⟩
+  exact mem_product.mpr ⟨hi,mem_product.mpr ⟨hj,hk⟩⟩
+
+/-- A saturated normalized six-row rectangle permits at most thirteen distinct
+candidate step labels, including one possibly aligned exceptional label.
+The full rows enter the normalized certificate through their contained triples. -/
+theorem normalized_rectangle_label_bound {P D : Finset ℝ} {t v w aligned : ℝ}
+    (hv : 0<v) (hw : 0<w) (hL : 4<t) (hR : v+w+2<t)
+    (hnv : v≠2) (hnw : w≠2) (hnvw : v+w≠2)
+    (hpool : normalizedPool t v w ⊆ P) (hcard : P.card ≤ 15)
+    (hlabels : ∀ d∈D, d=aligned ∨
+      ∃ a∈P, ∃ b∈P, ∃ c∈P, a<b ∧ 2*b=a+c ∧ d=b-a) :
+    D.card ≤ 13 := by
+  classical
+  have hg := normalized_pool_ge_fifteen t v w hv hw hL hR
+  have hle := card_le_card hpool
+  have hEq : normalizedPool t v w = P :=
+    Finset.eq_of_subset_of_card_le hpool (by omega)
+  have hc := normalized_pool_card_exact t v w hv hw hL hR
+  have htwo : 2 ≤ overlapCount 1 v w + overlapCount 4 v w := by omega
+  obtain ⟨i,j,hi,hj,hpat⟩ := normalized_overlap_patterns v w hv hw hnv hnw hnvw htwo
+  rw [hi,hj] at hR hEq
+  have hR' : ((i+j+2:ℤ):ℝ) < t := by push_cast; exact hR
+  have hgap := normalized_gap_bound i j hpat t hR'
+  have hsub : D ⊆ insert aligned (realGaps i j t) := by
+    intro d hd
+    rcases hlabels d hd with h | h
+    · rw [h]; exact mem_insert_self _ _
+    · obtain ⟨a,ha,b,hb,c,hc,hab,he,rfl⟩ := h
+      rw [←hEq] at ha hb hc
+      exact mem_insert_of_mem (normalized_step_gap t i j ha hb hc hab he)
+  have hbound := card_le_card hsub
+  by_cases ha : aligned∈realGaps i j t
+  · rw [Finset.insert_eq_of_mem ha] at hbound
+    omega
+  · rw [Finset.card_insert_of_notMem ha] at hbound
+    omega
+
+end Tyler650
+
+#print axioms Tyler650.normalized_pool_image
+#print axioms Tyler650.normalized_step_gap
+#print axioms Tyler650.normalized_rectangle_label_bound
