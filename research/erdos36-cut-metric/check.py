@@ -40,3 +40,35 @@ for W in range(4,10):
                 if sum(q(i) for i in range(L))+sum(q(L+j) for j in range(s)) != sum(q(i+s) for i in range(L))+sum(q(j) for j in range(s)):
                     raise SystemExit("word conservation")
 print("FULL WORD FLOW AND 4-PATTERN PAIRWISE FALSIFIER PASS")
+
+# Seven-point witness: exact LDL verifier and all low-norm odd guards.
+pairs=list(combinations(range(7),2))
+nums=(2,1,2,1,1,2,2,1,1,2,1,2,1,1,2,1,2,1,2,2,1)
+Z=[[F(3) if i==j else F(0) for j in range(7)] for i in range(7)]
+for (i,j),z in zip(pairs,nums): Z[i][j]=Z[j][i]=3-2*z
+# R=Z/3 is at least (1/16) I. Exact rational LDL.
+B=[[Z[i][j]/3-(F(1,16) if i==j else 0) for j in range(7)] for i in range(7)]
+L=[[F(int(i==j)) for j in range(7)] for i in range(7)]
+D=[]
+for i in range(7):
+    d=B[i][i]-sum(L[i][k]**2*D[k] for k in range(i))
+    if d<=0: raise ValueError("PSD failure")
+    D.append(d)
+    for j in range(i+1,7):
+        L[j][i]=(B[j][i]-sum(L[j][k]*L[i][k]*D[k] for k in range(i)))/d
+for i,j in product(range(7),repeat=2):
+    if sum(L[i][k]*D[k]*L[j][k] for k in range(7))!=B[i][j]: raise ValueError("LDL identity")
+zi=[[int(x) for x in row] for row in Z]
+count=0
+for b in product(range(-3,4),repeat=7):
+    sq=sum(t*t for t in b)
+    if sum(b)%2==0 or sq>=16: continue
+    q=3*sq+2*sum(zi[i][j]*b[i]*b[j] for i,j in pairs)
+    if q<3 or q%4!=3: raise ValueError("odd guard")
+    count+=1
+if count!=39636: raise ValueError("guard count")
+E=[(i,j,1) for i,j in combinations(range(4),2)]+[(4,5,1),(4,6,1),(5,6,-1),(0,5,-1),(2,5,-1),(1,6,-1),(3,6,-1)]+[(i,4,-2) for i in range(4)]
+if max(sum(w*int(b[i]!=b[j]) for i,j,w in E) for b in product([0,1],repeat=7))!=0: raise ValueError("cut cap")
+score=sum(w*F(nums[pairs.index((i,j))],3) for i,j,w in E)
+if score!=F(1,3): raise ValueError("nonhypermetric witness")
+print("FULL ODD GUARD SEPARATION",count,"GR7 SCORE",score)
