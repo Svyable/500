@@ -29,7 +29,7 @@ private theorem one_tangent (d : Fin 10 → ℝ) (i : Fin 10) (a r : ℝ) :
         rw [sum_add_distrib,sum_sub_distrib,← mul_sum,sum_const,hcard,nsmul_eq_mul]
         norm_num
   rw [he] at hnonneg
-  nlinarith [sq_nonneg (d i-a)]
+  nlinarith [sq_nonneg (d i-a), congrArg (fun z => 2*r*z) hs]
 
 /-- The analogous two-coordinate supporting plane. -/
 private theorem two_tangent (d : Fin 10 → ℝ) (i j : Fin 10) (hij : i ≠ j) (a b r : ℝ) :
@@ -56,7 +56,8 @@ private theorem two_tangent (d : Fin 10 → ℝ) (i j : Fin 10) (hij : i ≠ j) 
         rw [sum_add_distrib,sum_sub_distrib,← mul_sum,sum_const,hcard,nsmul_eq_mul]
         norm_num
   rw [he] at hnonneg
-  nlinarith [sq_nonneg (d i-a), sq_nonneg (d j-b)]
+  nlinarith [sq_nonneg (d i-a), sq_nonneg (d j-b), congrArg (fun z => 2*r*z) h1,
+    congrArg (fun z => 2*r*z) h3]
 
 /-- Exact rational improvement over the area/minimal-side bound.
 The sole external input is a bound on one side, implied by the classical
