@@ -3,7 +3,7 @@ on:
   push:
     branches: [research/650-three-middle-cut]
     paths:
-      - 'novel/erdos650-tyler-rectangle/ThreeMiddle.lean'
+      - 'novel/erdos650-tyler-rectangle/ThreeMiddle*.lean'
       - '.github/workflows/erdos650-three-middle.yml'
   workflow_dispatch:
 permissions:
@@ -40,19 +40,25 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           echo "Source HEAD $GITHUB_SHA"
-          src="$PWD/novel/erdos650-tyler-rectangle/ThreeMiddle.lean"
-          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$src"; then exit 1; fi
-          cp "$src" mathlib-pinned/ThreeMiddleReplay.lean
+          src="$PWD/novel/erdos650-tyler-rectangle"
+          for f in WindowSymmetry ThreeMiddle ThreeMiddleSharp; do
+            if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$src/$f.lean"; then exit 1; fi
+            cp "$src/$f.lean" "mathlib-pinned/${f}Replay.lean"
+          done
           cd mathlib-pinned
           mkdir -p .lake/build/lib/lean
-          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/ThreeMiddleReplay.olean ThreeMiddleReplay.lean | tee audit.log
-          lake env leanchecker -v ThreeMiddleReplay
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/WindowSymmetryReplay.olean WindowSymmetryReplay.lean
+          for f in ThreeMiddle ThreeMiddleSharp; do
+            lake env lean -DwarningAsError=true -o ".lake/build/lib/lean/${f}Replay.olean" "${f}Replay.lean" | tee "${f}.audit"
+            lake env leanchecker -v "${f}Replay"
+          done
           python3 - <<'PY'
           import pathlib,re
-          expected = {'Tyler650.ThreeMiddle.'+n for n in re.findall(r'^#print axioms (\w+)$',pathlib.Path("ThreeMiddleReplay.lean").read_text(),re.M)}
-          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path("audit.log").read_text())
           allowed = {'propext','Classical.choice','Quot.sound'}
-          assert len(rows)==len(expected) and {x for x,_ in rows}==expected, rows
-          assert all({x.strip() for x in ax.split(',') if x.strip()} <= allowed for _,ax in rows), rows
-          print("THREE_MIDDLE_AXIOM_AUDIT_PASS",len(rows))
+          for mod in ['ThreeMiddle','ThreeMiddleSharp']:
+              expected = {'Tyler650.ThreeMiddle.'+n for n in re.findall(r'^#print axioms (\w+)$',pathlib.Path(mod+"Replay.lean").read_text(),re.M)}
+              rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path(mod+".audit").read_text())
+              assert len(rows)==len(expected) and {x for x,_ in rows}==expected, rows
+              assert all({x.strip() for x in ax.split(',') if x.strip()} <= allowed for _,ax in rows), rows
+              print(mod,"AXIOM_AUDIT_PASS",len(rows))
           PY

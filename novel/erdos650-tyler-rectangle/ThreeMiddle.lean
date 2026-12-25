@@ -159,23 +159,12 @@ theorem exceptionB_algebra (l₀ l₁ l₂ m₀ m₁ m₂ r₀ r₁ r₂ : ℝ)
     (h6 : l₂-2*m₀+r₁=0) (h7 : l₂-2*m₁+r₂=0) :
     m₂-l₀=m₁-l₁ := by linarith
 
-theorem rank_exclusion (a c : ℕ) (hcap : (a=5 ∧ c=7) ∨ (a=6 ∧ c=6))
-    (H : Finset ℕ) (f : ℕ→ℕ) (left mid right : ℕ→ℝ)
-    (hH : H⊆range (3*a)) (hCard : H.card=3*a-15)
-    (hole : ∀ p < 3*a, p∈H → f p=c)
-    (rangeF : ∀ p < 3*a, p∉H → f p < c)
-    (mono : ∀ p q : ℕ, p < q → q < 3*a → p∉H → q∉H →
-      (p/3=q/3 ∨ p%3=q%3) → f p < f q)
+theorem good_excludes (a c : ℕ) (hcap : (a=5 ∧ c=7) ∨ (a=6 ∧ c=6))
+    (f : ℕ→ℕ) (left mid right : ℕ→ℝ)
+    (hGood : Good a c ((List.range (3*a)).map f))
     (ap : ∀ p < 3*a, f p < c → left (p/3)-2*mid (p%3)+right (f p)=0)
     (stepInj : ∀ p < 3*a, ∀ q < 3*a, f p < c → f q < c →
       mid (p%3)-left (p/3)=mid (q%3)-left (q/3) → p=q) : False := by
-  have henum := enumerate_complete (3*a) c H f hole rangeF mono (3*a) le_rfl
-  have hGood : Good a c ((List.range (3*a)).map f) := by
-    have hV : (enumerate (3*a) c H (3*a)).all (fun xs => decide (Good a c xs))=true := by
-      rcases hcap with ⟨rfl,rfl⟩|⟨rfl,rfl⟩
-      · exact coverage537 H (mem_powersetCard.mpr ⟨hH,hCard⟩)
-      · exact coverage633 H (mem_powersetCard.mpr ⟨hH,hCard⟩)
-    exact of_decide_eq_true (List.all_eq_true.mp hV _ henum)
   have ac : 5 ≤ a ∧ 6 ≤ c := by rcases hcap with ⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;> decide
   rcases hGood with hd|hA|hB
   · obtain ⟨i,hi,j,hj,hij,h1,h2,h3,h4,he1,he2⟩ := hd
@@ -235,15 +224,43 @@ theorem rank_exclusion (a c : ℕ) (hcap : (a=5 ∧ c=7) ∨ (a=6 ∧ c=6))
     have h := stepInj 2 (by omega) 4 (by omega) (by omega) (by omega) (by norm_num; exact he)
     omega
 
+theorem rank_exclusion (a c : ℕ) (hcap : (a=5 ∧ c=7) ∨ (a=6 ∧ c=6))
+    (H : Finset ℕ) (f : ℕ→ℕ) (left mid right : ℕ→ℝ)
+    (hH : H⊆range (3*a)) (hCard : H.card=3*a-15)
+    (hole : ∀ p < 3*a, p∈H → f p=c)
+    (rangeF : ∀ p < 3*a, p∉H → f p < c)
+    (mono : ∀ p q : ℕ, p < q → q < 3*a → p∉H → q∉H →
+      (p/3=q/3 ∨ p%3=q%3) → f p < f q)
+    (ap : ∀ p < 3*a, f p < c → left (p/3)-2*mid (p%3)+right (f p)=0)
+    (stepInj : ∀ p < 3*a, ∀ q < 3*a, f p < c → f q < c →
+      mid (p%3)-left (p/3)=mid (q%3)-left (q/3) → p=q) : False := by
+  have henum := enumerate_complete (3*a) c H f hole rangeF mono (3*a) le_rfl
+  have hGood : Good a c ((List.range (3*a)).map f) := by
+    have hV : (enumerate (3*a) c H (3*a)).all (fun xs => decide (Good a c xs))=true := by
+      rcases hcap with ⟨rfl,rfl⟩|⟨rfl,rfl⟩
+      · exact coverage537 H (mem_powersetCard.mpr ⟨hH,hCard⟩)
+      · exact coverage633 H (mem_powersetCard.mpr ⟨hH,hCard⟩)
+    exact of_decide_eq_true (List.all_eq_true.mp hV _ henum)
+  exact good_excludes a c hcap f left mid right hGood ap stepInj
+
 #print axioms coverage537
 #print axioms coverage633
 #print axioms rank_exclusion
 
 /-- Extraction uses only exact AP triples and sorted finite bands; unused outer ranks are
 permitted. Distinct steps identify the occupied left-middle cells. -/
-theorem band_cap_three_fifteen_single (a c : ℕ) (hcap : (a=5 ∧ c=7) ∨ (a=6 ∧ c=6))
+theorem band_cap_extract (a c k : ℕ)
     {L M R T : Finset ℝ} (hL : L.card ≤ a) (hM : M.card=3) (hR : R.card ≤ c)
-    (hT : T.card=15) (single : ∀ d∈T, ∃ b∈M, b-d∈L ∧ b+d∈R) : False := by
+    (hT : T.card=k) (single : ∀ d∈T, ∃ b∈M, b-d∈L ∧ b+d∈R) :
+    ∃ (H : Finset ℕ) (f : ℕ→ℕ) (left mid right : ℕ→ℝ),
+      H⊆range (3*a) ∧ H.card=3*a-k ∧
+      (∀ p < 3*a, p∈H → f p=c) ∧
+      (∀ p < 3*a, p∉H → f p<c) ∧
+      (∀ p q : ℕ, p<q → q<3*a → p∉H → q∉H →
+        (p/3=q/3 ∨ p%3=q%3) → f p<f q) ∧
+      (∀ p < 3*a, f p<c → left (p/3)-2*mid (p%3)+right (f p)=0) ∧
+      (∀ p < 3*a, ∀ q < 3*a, f p<c → f q<c →
+        mid (p%3)-left (p/3)=mid (q%3)-left (q/3) → p=q) := by
   classical
   let u := L.orderEmbOfFin rfl
   let v := M.orderEmbOfFin hM
@@ -318,7 +335,7 @@ theorem band_cap_three_fifteen_single (a c : ℕ) (hcap : (a=5 ∧ c=7) ∨ (a=6
     rw [hm] at hmd
     linarith
   let F := T.image cell
-  have hFcard : F.card=15 := by
+  have hFcard : F.card=k := by
     dsimp [F]
     rw [card_image_of_injOn cellInj,hT]
   have hFsub : F⊆range (3*a) := by
@@ -326,7 +343,7 @@ theorem band_cap_three_fifteen_single (a c : ℕ) (hcap : (a=5 ∧ c=7) ∨ (a=6
     obtain ⟨d,hd,rfl⟩ := mem_image.mp hp
     exact mem_range.mpr (cellBound d hd).1
   let H := range (3*a) \ F
-  have hHcard : H.card=3*a-15 := by
+  have hHcard : H.card=3*a-k := by
     have h := card_sdiff_add_card_eq_card hFsub
     change H.card+F.card=(range (3*a)).card at h
     rw [card_range,hFcard] at h
@@ -360,7 +377,7 @@ theorem band_cap_three_fifteen_single (a c : ℕ) (hcap : (a=5 ∧ c=7) ∨ (a=6
     by_contra! hn
     have he : f p=c := by simp [f,hn]
     omega
-  apply rank_exclusion a c hcap H f left mid right hHsub hHcard
+  refine ⟨H,f,left,mid,right,hHsub,hHcard,?_,?_,?_,?_,?_⟩
   · intro p hp hh
     simp [f,(mem_sdiff.mp hh).2]
   · intro p hp hh
@@ -400,12 +417,23 @@ theorem band_cap_three_fifteen_single (a c : ℕ) (hcap : (a=5 ∧ c=7) ∨ (a=6
     rw [hde] at h1
     exact h1.symm.trans h2
 
+/-- Fifteen-single rank exclusion after extracting an arbitrary real band. -/
+theorem band_cap_three_fifteen_single (a c : ℕ) (hcap : (a=5 ∧ c=7) ∨ (a=6 ∧ c=6))
+    {L M R T : Finset ℝ} (hL : L.card ≤ a) (hM : M.card=3) (hR : R.card ≤ c)
+    (hT : T.card=15) (single : ∀ d∈T, ∃ b∈M, b-d∈L ∧ b+d∈R) : False := by
+  obtain ⟨H,f,left,mid,right,hH,hCard,hole,rangeF,mono,ap,stepInj⟩ :=
+    band_cap_extract a c 15 hL hM hR hT single
+  exact rank_exclusion a c hcap H f left mid right hH hCard hole rangeF mono ap stepInj
+
 /-- Three middle marks require at least thirteen outer marks if fifteen distinct steps
 each realize a centered triple. Thus at least sixteen marks in the three bands are needed. -/
-theorem band_three_fifteen_single {L M R T : Finset ℝ}
-    (hM : M.card=3) (hT : T.card=15)
+theorem band_three_reduce {L M R T : Finset ℝ}
+    (hM : M.card=3) (hT : 13 ≤ T.card)
     (hOuter : L.card+R.card ≤ 12)
-    (single : ∀ d∈T, ∃ b∈M, b-d∈L ∧ b+d∈R) : False := by
+    (single : ∀ d∈T, ∃ b∈M, b-d∈L ∧ b+d∈R)
+    (close : ∀ (a c : ℕ), ((a=5 ∧ c=7) ∨ (a=6 ∧ c=6)) →
+      ∀ {L' M' R' : Finset ℝ}, L'.card≤a → M'.card=3 → R'.card≤c →
+      (∀ d∈T, ∃ b∈M', b-d∈L' ∧ b+d∈R') → False) : False := by
   classical
   let b : ℝ→ℝ := fun d => if hd : d∈T then Classical.choose (single d hd) else 0
   have hb (d : ℝ) (hd : d∈T) : b d∈M ∧ b d-d∈L ∧ b d+d∈R := by
@@ -429,40 +457,46 @@ theorem band_three_fifteen_single {L M R T : Finset ℝ}
       have h2 := congrArg Prod.snd hh
       dsimp at h1 h2
       linarith
-  rw [card_product,hT,hM] at hLP hRP
+  rw [card_product,hM] at hLP hRP
   have hLg : 5 ≤ L.card := by omega
   have hRg : 5 ≤ R.card := by omega
   by_cases hl : L.card≤5
-  · exact band_cap_three_fifteen_single 5 7 (Or.inl ⟨rfl,rfl⟩) hl hM (by omega) hT single
+  · exact close 5 7 (Or.inl ⟨rfl,rfl⟩) (L':=L) (M':=M) (R':=R) hl hM (by omega) single
   · by_cases hm : L.card≤6
-    · exact band_cap_three_fifteen_single 6 6 (Or.inr ⟨rfl,rfl⟩) hm hM (by omega) hT single
+    · exact close 6 6 (Or.inr ⟨rfl,rfl⟩) (L':=L) (M':=M) (R':=R) hm hM (by omega) single
     · let neg (S : Finset ℝ) := S.image (fun x => -x)
       have hNeg (S : Finset ℝ) : (neg S).card=S.card := by
         dsimp [neg]
         apply card_image_of_injective
         intro x y h
         linarith
-      apply band_cap_three_fifteen_single 5 7 (Or.inl ⟨rfl,rfl⟩)
-        (L:=neg R) (M:=neg M) (R:=neg L) (T:=T)
+      apply close 5 7 (Or.inl ⟨rfl,rfl⟩)
+        (L':=neg R) (M':=neg M) (R':=neg L)
       · rw [hNeg]
         omega
       · rw [hNeg,hM]
       · rw [hNeg]
         omega
-      · exact hT
       · intro d hd
         obtain ⟨b,hb,hl',hr'⟩ := single d hd
         exact ⟨-b,mem_image.mpr ⟨b,hb,rfl⟩,
           mem_image.mpr ⟨b+d,hr',by ring⟩,mem_image.mpr ⟨b-d,hl',by ring⟩⟩
 
+/-- Fifteen distinct center-single steps cannot fit in three middle and at most twelve
+outer marks. -/
+theorem band_three_fifteen_single {L M R T : Finset ℝ}
+    (hM : M.card=3) (hT : T.card=15) (hOuter : L.card+R.card ≤ 12)
+    (single : ∀ d∈T, ∃ b∈M, b-d∈L ∧ b+d∈R) : False := by
+  apply band_three_reduce (L:=L) (M:=M) (R:=R) (T:=T) hM (by omega) hOuter single
+  intro a c hcap L' M' R' hL' hM' hR' hs
+  exact band_cap_three_fifteen_single a c hcap hL' hM' hR' hT hs
+
 /-- Actual partition of the open 3N window by its two interior band cuts. Fifteen
 single-middle triples on at most fifteen marks are impossible if the middle has exactly three. -/
-theorem actual_three_middle_fifteen_single {x N : ℝ} {Pool T : Finset ℝ}
+theorem actual_three_middle_outer {x N : ℝ} {Pool : Finset ℝ}
     (hPool : Pool.card≤15)
-    (hM : (Pool.filter fun y => x+N<y ∧ y≤x+2*N).card=3)
-    (hT : T.card=15)
-    (hSingle : ∀ d∈T, ∃ b∈Pool, x+N<b ∧ b≤x+2*N ∧
-      b-d∈Pool ∧ b-d≤x+N ∧ b+d∈Pool ∧ x+2*N<b+d) : False := by
+    (hM : (Pool.filter fun y => x+N<y ∧ y≤x+2*N).card=3) :
+    (Pool.filter fun y => y≤x+N).card+(Pool.filter fun y => x+2*N<y).card ≤ 12 := by
   classical
   let L := Pool.filter fun y => y≤x+N
   let M := Pool.filter fun y => x+N<y ∧ y≤x+2*N
@@ -499,7 +533,18 @@ theorem actual_three_middle_fifteen_single {x N : ℝ} {Pool T : Finset ℝ}
   have hCard : L.card+M.card+R.card=Pool.card := by
     rw [←card_union_of_disjoint hLM,←card_union_of_disjoint hLR,hUnion]
   have hM' : M.card=3 := hM
-  apply band_three_fifteen_single (L:=L) (M:=M) (R:=R) (T:=T) hM' hT (by omega)
+  change L.card+R.card ≤ 12
+  omega
+
+theorem actual_three_middle_fifteen_single {x N : ℝ} {Pool T : Finset ℝ}
+    (hPool : Pool.card≤15)
+    (hM : (Pool.filter fun y => x+N<y ∧ y≤x+2*N).card=3)
+    (hT : T.card=15)
+    (hSingle : ∀ d∈T, ∃ b∈Pool, x+N<b ∧ b≤x+2*N ∧
+      b-d∈Pool ∧ b-d≤x+N ∧ b+d∈Pool ∧ x+2*N<b+d) : False := by
+  apply band_three_fifteen_single (L:=Pool.filter fun y => y≤x+N)
+    (M:=Pool.filter fun y => x+N<y ∧ y≤x+2*N) (R:=Pool.filter fun y => x+2*N<y)
+    (T:=T) hM hT (actual_three_middle_outer hPool hM)
   intro d hd
   obtain ⟨b,hb,h1,h2,h3,h4,h5,h6⟩ := hSingle d hd
   exact ⟨b,mem_filter.mpr ⟨hb,h1,h2⟩,mem_filter.mpr ⟨h3,h4⟩,mem_filter.mpr ⟨h5,h6⟩⟩
