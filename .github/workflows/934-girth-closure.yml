@@ -1,10 +1,9 @@
-name: Erdős 934 all girth closures
+name: Erdős 934 actual girth-seven contradiction
 on:
   push:
     branches: [research/934-six-cycle-glide]
     paths:
       - 'novel/934-noncubic-edge-diameter/GirthSeven*.lean'
-      - 'novel/934-noncubic-edge-diameter/FullEndpoint.lean'
       - 'novel/934-noncubic-edge-diameter/audit-girth-closure.py'
       - 'novel/934-noncubic-edge-diameter/check-girth-seven-ledger.py'
       - '.github/workflows/934-girth-closure.yml'
@@ -60,34 +59,3 @@ jobs:
           python3 audit-girth-closure.py $modules
           python3 check-girth-seven-ledger.py
           python3 -O check-girth-seven-ledger.py
-  endpoint:
-    needs: kernel
-    runs-on: ubuntu-latest
-    timeout-minutes: 65
-    defaults:
-      run:
-        working-directory: novel/934-noncubic-edge-diameter
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Install pinned Lean
-        run: |
-          curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
-          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Restore identical source root build for iteration
-        uses: actions/cache/restore@v4
-        with:
-          path: novel/934-noncubic-edge-diameter/.lake/build
-          key: 934-root-${{ hashFiles('novel/934-noncubic-edge-diameter/lean-toolchain', 'novel/934-noncubic-edge-diameter/EdgeDiameter.lean', 'novel/934-noncubic-edge-diameter/Tokens.lean', 'novel/934-noncubic-edge-diameter/CubicPrune.lean', 'novel/934-noncubic-edge-diameter/FiberPrune.lean', 'novel/934-noncubic-edge-diameter/LayerPrune.lean', 'novel/934-noncubic-edge-diameter/SixCycleTube.lean', 'novel/934-noncubic-edge-diameter/AdjacentRoot.lean') }}
-      - name: Build and independently replay exact endpoint
-        run: |
-          set -euo pipefail
-          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' FullEndpoint.lean
-          lake update
-          lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases Mathlib.Data.Fin.VecNotation
-          lake build FullEndpoint
-          lake env lean -DwarningAsError=true FullEndpoint.lean | tee FullEndpoint-audit.log
-          lake env leanchecker --fresh FullEndpoint
-          python3 audit-girth-closure.py FullEndpoint

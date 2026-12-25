@@ -118,7 +118,7 @@ theorem cycle_len_ge_seven_of_51 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G
     · change G.Adj (w.getVert 5) (w.getVert 0)
       have ha : w.getVert 6=a := w.getVert_of_length_le (by omega)
       simpa only [ha,Walk.getVert_zero] using w.adj_getVert_succ (by omega : 5<w.length)
-  exact no_six_cycle_51 G hc hfar hg hm ⟨⟨v,hv⟩,ha⟩
+  exact no_six_cycle_51 (G:=G) hc hfar hg hm ⟨⟨v,hv⟩,ha⟩
 
 /-- The 51-edge cubic obstruction cannot occur at any girth. -/
 theorem cubic_fiftyone_impossible (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
@@ -139,7 +139,9 @@ theorem far_edges_of_49 (hdeg : ∀ v,(G.neighborFinset v).card≤3)
     have hbad := edge_card_four_low_le G hdeg hfar x y hxy hlo
     omega
   have hcount := active_degree_sum G hc
-  have hcap := edge_card_four_le_51 G hdeg hfar
+  have hcap : G.edgeFinset.card≤51 := by
+    by_contra! h
+    exact hfar (far_edges_of_52 G hdeg (by omega))
   have he : G.edgeFinset.card=51 := by omega
   exact cubic_fiftyone_impossible G hc hfar he
 
