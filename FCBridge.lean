@@ -114,12 +114,21 @@ theorem count_filter {V : Type} [Fintype V] [DecidableEq V] (L : List V)
   rw [←toFinset_univ L all]
   exact (nd.card_eq_countP (P := p)).symm
 
+theorem count_filter_classical {V : Type} [Fintype V] [DecidableEq V] (L : List V)
+    (nd : L.Nodup) (all : ∀ x, x ∈ L) (p : V → Prop) [DecidablePred p] :
+    L.countP (fun x => @decide (p x) (Classical.propDecidable (p x))) = (Finset.univ.filter p).card := by
+  have eq : (fun x => @decide (p x) (Classical.propDecidable (p x))) = (fun x => decide (p x)) := by
+    funext x
+    by_cases h : p x <;> simp [h]
+  rw [eq]
+  exact count_filter L nd all p
+
 theorem pages_count {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     (L : List V) (nd : L.Nodup) (all : ∀ x, x ∈ L) (x y : V) :
     Erdos600.Lower.pg G.Adj L x y = (pages G x y).card := by
   classical
   unfold Erdos600.Lower.pg Erdos600.Lower.cnt Erdos600.Page pages
-  exact count_filter L nd all (fun z => G.Adj x z ∧ G.Adj y z)
+  exact count_filter_classical L nd all (fun z => G.Adj x z ∧ G.Adj y z)
 
 theorem degree_count {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (L : List V) (nd : L.Nodup) (all : ∀ x, x ∈ L) (x : V) :
@@ -127,7 +136,7 @@ theorem degree_count {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
   classical
   rw [←SimpleGraph.card_neighborFinset_eq_degree,SimpleGraph.neighborFinset_eq_filter]
   unfold Erdos600.deg
-  exact count_filter L nd all (fun z => G.Adj x z)
+  exact count_filter_classical L nd all (fun z => G.Adj x z)
 
 theorem arcs_eq {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (L : List V) (nd : L.Nodup) (all : ∀ x, x ∈ L) :
