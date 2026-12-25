@@ -281,7 +281,7 @@ theorem int_band_cap13 {A B C : Finset ℤ} {T : Finset ℕ}
     (hB : B.card=3) (hOuter : A.card+C.card≤12)
     (hs : ∀ d∈T, ∃ b∈B, b-(d:ℤ)∈A ∧ b+(d:ℤ)∈C) : T.card≤13 := by
   let iz : ℤ ↪ ℝ := ⟨fun x => (x:ℝ),by intro a b h; change (a:ℝ)=(b:ℝ) at h; exact_mod_cast h⟩
-  let nz : ℕ ↪ ℝ := ⟨fun x => (x:ℝ),by intro a b h; exact_mod_cast h⟩
+  let nz : ℕ ↪ ℝ := ⟨fun x => (x:ℝ),by intro a b h; change (a:ℝ)=(b:ℝ) at h; exact_mod_cast h⟩
   have h : (T.map nz).card≤13 := by
     apply band_three_cap13 (L:=A.map iz) (M:=B.map iz) (R:=C.map iz)
     · rwa [card_map]
@@ -296,6 +296,7 @@ theorem int_band_cap13 {A B C : Finset ℤ} {T : Finset ℕ}
         rfl
       · change ((b+(d:ℤ):ℤ):ℝ)=(b:ℝ)+(d:ℝ)
         push_cast
+        rfl
   simpa only [card_map] using h
 
 theorem int_triples_pair_bound {A B C : Finset ℤ} {T : Finset ℕ}
@@ -435,7 +436,7 @@ theorem phase_middle_interval {x : ℝ} {k m : ℤ} {N : ℕ} {t : Bool} (h : Ph
       have h2 : m<k+2*(N:ℤ)+1 := by exact_mod_cast h2r
       omega
     · intro hh
-      have h1 : k+(N:ℤ)+1≤m := by omega
+      have h1 : k+(N:ℤ)+1 ≤ m := by omega
       have h2 : m ≤ k+2*(N:ℤ) := by omega
       have h1r : (k:ℝ)+(N:ℝ)+1≤(m:ℝ) := by exact_mod_cast h1
       have h2r : (m:ℝ)≤(k:ℝ)+2*(N:ℝ) := by exact_mod_cast h2
