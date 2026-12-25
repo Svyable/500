@@ -25,8 +25,7 @@ if a cubic 60-edge graph had line diameter at most four. -/
 theorem first_class_injective (hc : CubicOnSupport G) (hfar : ¬ HasFarEdges G 4)
     (hm : G.edgeFinset.card = 60) {a b : V} (hab : G.Adj a b) :
     Set.InjOn (fun l => (tipPair a b l).2) (words G 3 a b : Set (List V)) := by
-  intro l hl m hm'
-  intro htip
+  intro l hl m hm' htip
   change (tipPair a b l).2 = (tipPair a b m).2 at htip
   by_contra hne
   have hl4 := words_mono G 3 a b hl
@@ -40,7 +39,6 @@ theorem first_class_injective (hc : CubicOnSupport G) (hfar : ¬ HasFarEdges G 4
   by_cases hprev : (tipPair a b l).1 = (tipPair a b m).1
   · have hterminal : terminal a b l = terminal a b m := by
       simp only [terminal]
-      change s((tipPair a b l).1,(tipPair a b l).2)=s((tipPair a b m).1,(tipPair a b m).2)
       rw [hprev,htip]
     have hdeg := hc _ _ ha
     have hnonempty : ((G.neighborFinset (tipPair a b l).2).erase (tipPair a b l).1).Nonempty := by
@@ -153,7 +151,7 @@ theorem tipSet_inter_card (hc : CubicOnSupport G) (hfar : ¬ HasFarEdges G 4)
     exact xme.symm.trans yme
   · cases h
 
-/-- The set union arithmetic used by the cubic obstruction. -/
+/- The set union arithmetic used by the cubic obstruction. -/
 omit [Fintype V] in
 theorem three_sets_lower {A B C : Finset V} (ha : A.card=15) (hb : B.card=15)
     (hc : C.card=15) (hab : (A∩B).card≤1) (hac : (A∩C).card≤1)
