@@ -921,7 +921,7 @@ theorem cumulative_low_budget {G : V → V → Prop} {L : List V}
       have m := Nat.mul_le_mul x y
       change 12≤(11-d z)*(12-d z) at m
       simp only [a,b,c,e,if_pos h8,if_pos h9,if_pos h10,if_neg same]
-      unfold OddPage.degreeDefect
+      change 2+4+6+0≤(d z-11)*(d z-12)+(11-d z)*(12-d z)
       omega
     by_cases h9 : d z≤9
     · have h10 : d z≤10 := by omega
@@ -930,7 +930,7 @@ theorem cumulative_low_budget {G : V → V → Prop} {L : List V}
       have m := Nat.mul_le_mul x y
       change 6≤(11-d z)*(12-d z) at m
       simp only [a,b,c,e,if_neg h8,if_pos h9,if_pos h10,if_neg same]
-      unfold OddPage.degreeDefect
+      change 2+4+0+0≤(d z-11)*(d z-12)+(11-d z)*(12-d z)
       omega
     by_cases h10 : d z≤10
     · have x : 1≤11-d z := by omega
@@ -938,13 +938,13 @@ theorem cumulative_low_budget {G : V → V → Prop} {L : List V}
       have m := Nat.mul_le_mul x y
       change 2≤(11-d z)*(12-d z) at m
       simp only [a,b,c,e,if_neg h8,if_neg h9,if_pos h10,if_neg same]
-      unfold OddPage.degreeDefect
+      change 2+0+0+0≤(d z-11)*(d z-12)+(11-d z)*(12-d z)
       omega
     simp [a,b,c,e,h8,h9,h10,same]
   rw [sumOn_add,sumOn_add,sumOn_add] at bound
-  have aeq : sumOn L a=2*(part L (fun z=>d z≤10)).length := countWeight L _ _
-  have beq : sumOn L b=4*(part L (fun z=>d z≤9)).length := countWeight L _ _
-  have ceq : sumOn L c=6*(part L (fun z=>d z≤8)).length := countWeight L _ _
+  have aeq : sumOn L a=2*(part L (fun z=>d z≤10)).length := countWeight L (fun z=>d z≤10) 2
+  have beq : sumOn L b=4*(part L (fun z=>d z≤9)).length := countWeight L (fun z=>d z≤9) 4
+  have ceq : sumOn L c=6*(part L (fun z=>d z≤8)).length := countWeight L (fun z=>d z≤8) 6
   have eeq : sumOn L e=OddPage.degreeDefect (d v) 11 := by
     change sumOn L (fun z=>if z=v then OddPage.degreeDefect (d v) 11 else 0)=_
     rw [countWeight,singleton_part_length nd hv,Nat.mul_one]
@@ -960,6 +960,7 @@ theorem high_neighbors_need_low {G : V → V → Prop} {L : List V}
     (part L (fun x=>G v x ∧ 11≤deg G L x)).length≤
       4*(part L (fun z=>deg G L z≤10)).length := by
   let d := deg G L
+  have dV : 14≤d v := dv
   let p := fun x => G v x ∧ 11≤d x
   let q := fun z => G v z ∧ d z≤10
   have a := neighbor_class_tariff (G := G) nd sym old v p q 1
@@ -1036,7 +1037,7 @@ theorem maximum_degree_le_thirteen {G : V → V → Prop} {L : List V}
   let d := deg G L
   have vd : d v=14 := dv
   have range := fourteen_forces_minimum_nine (G := G) len nd all sym old edges v dv
-  have cap := actual_defect_cap (G := G) len nd all sym old edges
+  have cap := actual_defect_cap (G := G) len nd sym old edges
   have budget := cumulative_low_budget (G := G) nd v (all v) (by omega)
   let L9 := part L (fun z=>d z≤9)
   let L10 := part L (fun z=>d z≤10)
@@ -1136,7 +1137,7 @@ theorem maximum_degree_le_thirteen {G : V → V → Prop} {L : List V}
     rcases cases with h|h|h|h|h|h|h|h|h|h <;> simp [F,Q,e,h,OddPage.degreeDefect]
   rw [sumOn_add,sumOn_add,sumOn_add,sumOn_const] at charge
   have mass : sumOn L d=266 := edges
-  have f : sumOn L F=4*L10.length := countWeight L _ _
+  have f : sumOn L F=4*L10.length := countWeight L (fun z=>d z≤10) 4
   have q : sumOn L Q=4 := by
     change sumOn L (fun z=>if z=v then 4 else 0)=4
     rw [countWeight,singleton_part_length nd (all v)]
@@ -1144,6 +1145,64 @@ theorem maximum_degree_le_thirteen {G : V → V → Prop} {L : List V}
   rw [mass,f,q,len,dd] at charge
   omega
 
+/-- Actual degree counts through the initial seven-to-thirteen range,
+including the precise high-side total and retained defect. -/
+theorem broad_profile_counts (L : List V) (f : V → Nat)
+    (range : ∀ x∈L,7≤f x ∧ f x≤13) :
+    let ds := L.map f
+    L.length=num ds 7+num ds 8+num ds 9+num ds 10+num ds 11+num ds 12+num ds 13 ∧
+    sumOn L f=7*num ds 7+8*num ds 8+9*num ds 9+10*num ds 10+11*num ds 11+12*num ds 12+13*num ds 13 ∧
+    sumOn L (fun x=>OddPage.degreeDefect (f x) 11)=20*num ds 7+12*num ds 8+6*num ds 9+2*num ds 10+2*num ds 13 ∧
+    (part L (fun x=>12≤f x)).length=num ds 12+num ds 13 ∧
+    sumOn (part L (fun x=>12≤f x)) f=12*num ds 12+13*num ds 13 := by
+  induction L with
+  | nil => simp [part,num,sumOn]
+  | cons x L ih =>
+    have r := range x (by simp)
+    have i := ih (fun y hy=>range y (by simp [hy]))
+    have c : f x=7 ∨ f x=8 ∨ f x=9 ∨ f x=10 ∨ f x=11 ∨ f x=12 ∨ f x=13 := by omega
+    rcases c with h|h|h|h|h|h|h <;>
+      simp [part,num,sumOn,List.filter_cons,List.countP_cons,OddPage.degreeDefect,h] at i ⊢ <;> omega
+
+/-- The large-case arithmetic gate for all actual graphs once the
+degree-fourteen exclusion is available. The seventh-degree possibility
+is already eliminated by the high-side mass tariff. -/
+theorem broad_profile_gate {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (nd : L.Nodup) (all : ∀ x, x∈L)
+    (sym : ∀ {x y}, G x y → G y x) (old : ∀ x y, G x y → Book G 4 x y)
+    (edges : arcs G L=266) :
+    let ds := L.map (deg G L)
+    num ds 7=0 ∧
+    12*num ds 8+6*num ds 9+2*num ds 10+2*num ds 13≤20 ∧
+    42*num ds 8+27*num ds 9+13*num ds 10≤32+10*num ds 13 ∧
+    num ds 12+2*num ds 13=13+3*num ds 8+2*num ds 9+num ds 10 := by
+  let d := deg G L
+  let ds := L.map d
+  have r (x : V) (hx : x∈L) : 7≤d x ∧ d x≤13 :=
+    ⟨(initial_degree_range (G := G) len nd sym old edges x hx).1,
+      maximum_degree_le_thirteen (G := G) len nd all sym old edges x⟩
+  have c := broad_profile_counts L d r
+  change L.length=num ds 7+num ds 8+num ds 9+num ds 10+num ds 11+num ds 12+num ds 13 ∧
+    sumOn L d=7*num ds 7+8*num ds 8+9*num ds 9+10*num ds 10+11*num ds 11+12*num ds 12+13*num ds 13 ∧
+    sumOn L (fun x=>OddPage.degreeDefect (d x) 11)=20*num ds 7+12*num ds 8+6*num ds 9+2*num ds 10+2*num ds 13 ∧
+    (part L (fun x=>12≤d x)).length=num ds 12+num ds 13 ∧
+    sumOn (part L (fun x=>12≤d x)) d=12*num ds 12+13*num ds 13 at c
+  have t := high_sum_tariff (G := G) len nd all sym old edges
+  change 2*sumOn (part L (fun x=>12≤d x)) d+
+    sumOn L (fun x=>OddPage.degreeDefect (d x) 11)≤376 at t
+  have cap := actual_defect_cap (G := G) len nd sym old edges
+  change sumOn L (fun x=>OddPage.degreeDefect (d x) 11)≤20 at cap
+  rw [c.2.2.1,c.2.2.2.2] at t
+  rw [c.2.2.1] at cap
+  have mass : sumOn L d=266 := edges
+  change num ds 7=0 ∧
+    12*num ds 8+6*num ds 9+2*num ds 10+2*num ds 13≤20 ∧
+    42*num ds 8+27*num ds 9+13*num ds 10≤32+10*num ds 13 ∧
+    num ds 12+2*num ds 13=13+3*num ds 8+2*num ds 9+num ds 10
+  omega
+
+#print axioms broad_profile_counts
+#print axioms broad_profile_gate
 #print axioms maximum_degree_le_thirteen
 #print axioms cumulative_low_budget
 #print axioms high_neighbors_need_low
