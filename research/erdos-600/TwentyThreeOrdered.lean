@@ -271,7 +271,8 @@ theorem actual_totalCap (f : Roster G L) (s : Scenario)
     change (decide (i.val≠j.val) && allowedEdge s ((rows f)[i.val]?.getD 0)
       ((rows f)[j.val]?.getD 0) (decide (i.val<s.R ∧ j.val<s.R)))=true
     rw [mask_get f i,mask_get f j]
-    exact Bool.and_eq_true.mpr ⟨by simp [ne],q⟩)
+    simp only [Bool.and_eq_true,decide_eq_true_eq]
+    exact ⟨ne,q⟩)
   rw [o_len f] at h
   simpa only [deg,List.countP_eq_length_filter,totalCap,b] using h
 
@@ -307,7 +308,8 @@ theorem actual_highCap (f : Roster G L) (s : Scenario)
     change (decide (i.val≠j.val) && allowedEdge s ((rows f)[i.val]?.getD 0)
       ((rows f)[j'.val]?.getD 0) true)=true
     rw [mask_get f i,mask_get f j',hy']
-    exact Bool.and_eq_true.mpr ⟨by simp [ne],q⟩)
+    simp only [Bool.and_eq_true,decide_eq_true_eq]
+    exact ⟨ne,q⟩)
   rw [r_len f,←hsR] at h
   simpa only [deg,List.countP_eq_length_filter,highCap,b] using h
 
