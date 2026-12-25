@@ -15,6 +15,27 @@ open Std.Tactic.BVDecide.Reflect
 
 namespace Erdos600.KernelBV
 
+/-- The parsed certificate is checked directly, eliminating string parsing from kernel reduction. -/
+theorem unsat_of_checked_actions (bv : BVLogicalExpr) (proof : Array LRAT.IntAction)
+    (h : LRAT.check proof (AIG.toCNF bv.bitblast.relabelNat) = true) : bv.Unsat := by
+  apply BVLogicalExpr.unsat_of_bitblast
+  rw [← AIG.Entrypoint.relabelNat_unsat_iff, ← AIG.toCNF_equisat]
+  exact LRAT.check_sound _ _ h
+
+private def actionExpr : LRAT.IntAction → Expr
+  | .addEmpty i hs => mkAppN (mkConst ``LRAT.Action.addEmpty [Level.zero, Level.zero])
+      #[toTypeExpr (Array Int),toTypeExpr Nat,toExpr i,toExpr hs]
+  | .addRup i c hs => mkAppN (mkConst ``LRAT.Action.addRup [Level.zero, Level.zero])
+      #[toTypeExpr (Array Int),toTypeExpr Nat,toExpr i,toExpr c,toExpr hs]
+  | .addRat i c p hs rs => mkAppN (mkConst ``LRAT.Action.addRat [Level.zero, Level.zero])
+      #[toTypeExpr (Array Int),toTypeExpr Nat,toExpr i,toExpr c,toExpr p,toExpr hs,toExpr rs]
+  | .del ids => mkAppN (mkConst ``LRAT.Action.del [Level.zero, Level.zero])
+      #[toTypeExpr (Array Int),toTypeExpr Nat,toExpr ids]
+
+private instance : ToExpr LRAT.IntAction where
+  toExpr := actionExpr
+  toTypeExpr := mkConst ``LRAT.IntAction
+
 private def checkedReflection (cert : LratCert) (ctx : TacticContext)
     (res : ReflectionResult) : MetaM Expr := do
   let add (name : Name) (value type : Expr) : CoreM Unit :=
@@ -22,16 +43,20 @@ private def checkedReflection (cert : LratCert) (ctx : TacticContext)
       name := name, levelParams := [], type := type, value := value,
       hints := .abbrev, safety := .safe }
   add ctx.exprDef res.expr (mkConst ``BVLogicalExpr)
-  add ctx.certDef (toExpr cert) (mkConst ``String)
+  let .ok actions := LRAT.parseLRATProof cert.toUTF8 | throwError "certificate parse failed"
+  add ctx.certDef (toExpr actions) (toTypeExpr (Array LRAT.IntAction))
   let e := mkConst ctx.exprDef
   let c := mkConst ctx.certDef
-  add ctx.reflectionDef (mkApp2 (mkConst ``verifyBVExpr) e c) (mkConst ``Bool)
+  let fn ← mkAppM ``BVLogicalExpr.bitblast #[e]
+  let rel ← mkAppM ``AIG.Entrypoint.relabelNat #[fn]
+  let cnf ← mkAppM ``AIG.toCNF #[rel]
+  add ctx.reflectionDef (mkApp2 (mkConst ``LRAT.check) c cnf) (mkConst ``Bool)
   let type ← mkEq (mkConst ctx.reflectionDef) (toExpr true)
   -- The external solver's result is not accepted by oracle. This declaration
   -- is accepted only when its entire LRAT verification reduces in the kernel.
   let checked ← withOptions (Elab.async.set · false) do
     mkAuxLemma [] type (← mkEqRefl (toExpr true))
-  return mkApp3 (mkConst ``unsat_of_verifyBVExpr_eq_true) e c (mkConst checked)
+  return mkApp3 (mkConst ``unsat_of_checked_actions) e c (mkConst checked)
 
 private def kernelProver (ctx : TacticContext) : UnsatProver :=
   fun goal res atoms => do
