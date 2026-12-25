@@ -45,7 +45,8 @@ theorem unique_label_ledger
     (hx0 : 0<a0 → x0≤1) (hx1 : 0<a1 → x1≤1) (hx2 : 0<a2 → x2≤1) :
     a0=0 ∧ a1=0 ∧ a2=0 ∧ x0=2 ∧ x1=2 ∧ x2=2 ∧
       s0=0 ∧ s1=0 ∧ s2=0 ∧ s3=0 ∧ s4=0 ∧ s5=0 ∧ t0=2 ∧ t1=2 := by
-  have za0 := matched_branch_zero a0 a1 a2 x0 s0 s3 t0 t1 ht h0 h3 hs0.2 hs3.2 hx0
+  have za0 := matched_branch_zero a0 a1 a2 x0 s0 s3 t0 t1 ht h0 h3 (by simpa only [Nat.add_comm] using hs0.2)
+    (by simpa only [Nat.add_comm] using hs3.2) hx0
   have za1 := matched_branch_zero a1 a0 a2 x1 s1 s4 t1 t0
     (by simpa only [Nat.add_assoc,Nat.add_comm,Nat.add_left_comm] using ht) h1 h4 hs1.2 hs4.2 hx1
   have za2 := matched_branch_zero a2 a0 a1 x2 s2 s5 t0 t1
