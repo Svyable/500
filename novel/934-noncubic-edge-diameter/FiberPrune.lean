@@ -313,4 +313,361 @@ theorem far_edges_of_55 (hdeg : ∀ v, (G.neighborFinset v).card≤3)
     have h := edge_card_four_le_54 G hdeg hfar a b hab
     omega
 
+
+/-- The third neighbor of a cubic vertex, after removing two distinct ones. -/
+theorem third_neighbor (hc : CubicOnSupport G) {a b c : V}
+    (hab : G.Adj a b) (hbc : G.Adj b c) (hac : a ≠ c) :
+    ∃ d, G.Adj b d ∧ d ≠ a ∧ d ≠ c ∧ G.neighborFinset b = {a,c,d} := by
+  classical
+  let S := ((G.neighborFinset b).erase a).erase c
+  have ha : a ∈ G.neighborFinset b := by simpa using hab.symm
+  have hcm : c ∈ (G.neighborFinset b).erase a := mem_erase.mpr ⟨hac.symm,by simpa using hbc⟩
+  have hS : S.card=1 := by
+    dsimp [S]
+    rw [card_erase_of_mem hcm,card_erase_of_mem ha,hc a b hab]
+  obtain ⟨d,hd⟩ := card_eq_one.mp hS
+  have hm : d∈S := by rw [hd]; simp
+  obtain ⟨hdc,hd'⟩ := mem_erase.mp hm
+  obtain ⟨hda,hdm⟩ := mem_erase.mp hd'
+  refine ⟨d,by simpa using hdm,hda,hdc,?_⟩
+  ext x
+  have hh : x∈S ↔ x=d := by rw [hd]; simp
+  change x ∈ G.neighborFinset b ↔ x∈({a,c,d}:Finset V)
+  simp only [S,mem_erase] at hh
+  simp only [mem_insert,mem_singleton]
+  by_cases hxa : x=a
+  · subst x; simp [ha]
+  by_cases hxc : x=c
+  · subst x; simp [(mem_erase.mp hcm).2]
+  · simpa [hxa,hxc] using hh
+
+/-- Exact cone splitting at a supplied cubic neighbor list. -/
+theorem cone_split (a b c d : V) (h : G.neighborFinset b = {a,c,d})
+    (hac : a≠c) (had : a≠d) (k : ℕ) :
+    cone G (k+1) a b = insert s(a,b) (cone G k b c ∪ cone G k b d) := by
+  classical
+  have hh : ({a,c,d}:Finset V).erase a = {c,d} := by
+    ext x
+    simp only [mem_erase,mem_insert,mem_singleton]
+    by_cases hh : x=a
+    · subst x; simp [hac,had]
+    · simp [hh]
+  simp only [cone,h,hh,biUnion_insert,biUnion_singleton]
+
+theorem cone_zero (a b : V) : cone G 0 a b = {s(a,b)} := rfl
+
+theorem cone_mono {k l : ℕ} (h : k≤l) (a b : V) :
+    cone G k a b ⊆ cone G l a b :=
+  monotone_nat_of_le_succ (fun m => cone_mono_succ G m a b) h
+
+theorem cycle_3_ball_bound (hc : CubicOnSupport G)
+    (v : Fin 3 → V) (hv : Function.Injective v)
+    (h0 : G.Adj (v 0) (v 1))
+    (h1 : G.Adj (v 1) (v 2))
+    (h2 : G.Adj (v 2) (v 0)) :
+    (ball G 4 (v 0) (v 1)).card ≤ 40 := by
+  classical
+  have hdeg (x : V) : (G.neighborFinset x).card ≤ 3 := by
+    by_cases h : (G.neighborFinset x).Nonempty
+    · obtain ⟨y,hy⟩ := h
+      have ha : G.Adj y x := (G.mem_neighborFinset x y).mp hy |>.symm
+      rw [hc y x ha]
+    · have hz : (G.neighborFinset x).card=0 := by
+        by_contra hn
+        exact h (card_pos.mp (Nat.pos_of_ne_zero hn))
+      omega
+  obtain ⟨o0,ho0,hp0,hq0,hn0⟩ := third_neighbor G hc h2 h0
+    (fun he => (by decide : (2:Fin 3)≠1) (hv he))
+  have hn0' : G.neighborFinset (v 0) = {v 1,v 2,o0} := by rw [hn0]; ext x; simp only [mem_insert,mem_singleton]; tauto
+  have hf0 := cone_split G (v 2) (v 0) (v 1) o0 hn0
+    (fun he => (by decide : (2:Fin 3)≠1) (hv he)) hp0.symm
+  have hr0 := cone_split G (v 1) (v 0) (v 2) o0 hn0'
+    (fun he => (by decide : (1:Fin 3)≠2) (hv he)) hq0.symm
+  obtain ⟨o1,ho1,hp1,hq1,hn1⟩ := third_neighbor G hc h0 h1
+    (fun he => (by decide : (0:Fin 3)≠2) (hv he))
+  have hn1' : G.neighborFinset (v 1) = {v 2,v 0,o1} := by rw [hn1]; ext x; simp only [mem_insert,mem_singleton]; tauto
+  have hf1 := cone_split G (v 0) (v 1) (v 2) o1 hn1
+    (fun he => (by decide : (0:Fin 3)≠2) (hv he)) hp1.symm
+  have hr1 := cone_split G (v 2) (v 1) (v 0) o1 hn1'
+    (fun he => (by decide : (2:Fin 3)≠0) (hv he)) hq1.symm
+  obtain ⟨o2,ho2,hp2,hq2,hn2⟩ := third_neighbor G hc h1 h2
+    (fun he => (by decide : (1:Fin 3)≠0) (hv he))
+  have hn2' : G.neighborFinset (v 2) = {v 0,v 1,o2} := by rw [hn2]; ext x; simp only [mem_insert,mem_singleton]; tauto
+  have hf2 := cone_split G (v 1) (v 2) (v 0) o2 hn2
+    (fun he => (by decide : (1:Fin 3)≠0) (hv he)) hp2.symm
+  have hr2 := cone_split G (v 0) (v 2) (v 1) o2 hn2'
+    (fun he => (by decide : (0:Fin 3)≠1) (hv he)) hq2.symm
+  let S := (univ : Finset (Fin 3)).image (fun i => s(v i,v (i+1)))
+  let Cover := S ∪ cone G 3 (v 0) o0 ∪ cone G 3 (v 1) o1 ∪ cone G 2 (v 2) o2
+  have hSc : S.card ≤ 3 := card_image_le.trans (by simp)
+  have hSsub : S ⊆ Cover := by intro e he; simp only [Cover,mem_union]; tauto
+  have he0 : s(v 0,v 1) ∈ Cover :=
+    hSsub (mem_image.mpr ⟨0,mem_univ _,rfl⟩)
+  have he0' : s(v 1,v 0) ∈ Cover := by rw [Sym2.eq_swap]; exact he0
+  have hsub0 : cone G 3 (v 0) o0 ⊆ Cover := by intro e he; simp only [Cover,mem_union]; tauto
+  have hC0 := cone_card_le G hdeg 3 (v 0) o0 ho0
+  norm_num [binaryBound] at hC0
+  have he1 : s(v 1,v 2) ∈ Cover :=
+    hSsub (mem_image.mpr ⟨1,mem_univ _,rfl⟩)
+  have he1' : s(v 2,v 1) ∈ Cover := by rw [Sym2.eq_swap]; exact he1
+  have hsub1 : cone G 3 (v 1) o1 ⊆ Cover := by intro e he; simp only [Cover,mem_union]; tauto
+  have hC1 := cone_card_le G hdeg 3 (v 1) o1 ho1
+  norm_num [binaryBound] at hC1
+  have he2 : s(v 2,v 0) ∈ Cover :=
+    hSsub (mem_image.mpr ⟨2,mem_univ _,rfl⟩)
+  have he2' : s(v 0,v 2) ∈ Cover := by rw [Sym2.eq_swap]; exact he2
+  have hsub2 : cone G 2 (v 2) o2 ⊆ Cover := by intro e he; simp only [Cover,mem_union]; tauto
+  have hC2 := cone_card_le G hdeg 2 (v 2) o2 ho2
+  norm_num [binaryBound] at hC2
+  have hsub : ball G 4 (v 0) (v 1) ⊆ Cover := by
+    intro e he
+    simp only [ball,hf0,hr0,hf1,hr1,hf2,hr2,cone_zero,mem_union,mem_insert,mem_singleton,or_assoc] at he
+    rcases he with h0 | h1 | h2 | h3 | h4 | h5 | h6 | h7 | h8 | h9 | h10 | h11 | h12 | h13 | h14 | h15 | h16 | h17
+    · exact h0.symm ▸ he0
+    · exact h1.symm ▸ he1
+    · exact h2.symm ▸ he2
+    · exact h3.symm ▸ he0
+    · exact h4.symm ▸ he1
+    · exact h5.symm ▸ hsub1 (root_mem_cone G 3 _ _)
+    · exact hsub0 (cone_mono G (by decide : 1 ≤ 3) _ _ h6)
+    · exact hsub2 (cone_mono G (by decide : 2 ≤ 2) _ _ h7)
+    · exact hsub1 (cone_mono G (by decide : 3 ≤ 3) _ _ h8)
+    · exact h9.symm ▸ he0'
+    · exact h10.symm ▸ he2'
+    · exact h11.symm ▸ he1'
+    · exact h12.symm ▸ he0'
+    · exact h13.symm ▸ he2'
+    · exact h14.symm ▸ hsub0 (root_mem_cone G 3 _ _)
+    · exact hsub1 (cone_mono G (by decide : 1 ≤ 3) _ _ h15)
+    · exact hsub2 (cone_mono G (by decide : 2 ≤ 2) _ _ h16)
+    · exact hsub0 (cone_mono G (by decide : 3 ≤ 3) _ _ h17)
+  have h := card_le_card hsub
+  have hU0 := card_union_le (S) (cone G 3 (v 0) o0)
+  have hU1 := card_union_le (S ∪ cone G 3 (v 0) o0) (cone G 3 (v 1) o1)
+  have hU2 := card_union_le (S ∪ cone G 3 (v 0) o0 ∪ cone G 3 (v 1) o1) (cone G 2 (v 2) o2)
+  dsimp [Cover] at h
+  omega
+
+theorem cycle_4_ball_bound (hc : CubicOnSupport G)
+    (v : Fin 4 → V) (hv : Function.Injective v)
+    (h0 : G.Adj (v 0) (v 1))
+    (h1 : G.Adj (v 1) (v 2))
+    (h2 : G.Adj (v 2) (v 3))
+    (h3 : G.Adj (v 3) (v 0)) :
+    (ball G 4 (v 0) (v 1)).card ≤ 48 := by
+  classical
+  have hdeg (x : V) : (G.neighborFinset x).card ≤ 3 := by
+    by_cases h : (G.neighborFinset x).Nonempty
+    · obtain ⟨y,hy⟩ := h
+      have ha : G.Adj y x := (G.mem_neighborFinset x y).mp hy |>.symm
+      rw [hc y x ha]
+    · have hz : (G.neighborFinset x).card=0 := by
+        by_contra hn
+        exact h (card_pos.mp (Nat.pos_of_ne_zero hn))
+      omega
+  obtain ⟨o0,ho0,hp0,hq0,hn0⟩ := third_neighbor G hc h3 h0
+    (fun he => (by decide : (3:Fin 4)≠1) (hv he))
+  have hn0' : G.neighborFinset (v 0) = {v 1,v 3,o0} := by rw [hn0]; ext x; simp only [mem_insert,mem_singleton]; tauto
+  have hf0 := cone_split G (v 3) (v 0) (v 1) o0 hn0
+    (fun he => (by decide : (3:Fin 4)≠1) (hv he)) hp0.symm
+  have hr0 := cone_split G (v 1) (v 0) (v 3) o0 hn0'
+    (fun he => (by decide : (1:Fin 4)≠3) (hv he)) hq0.symm
+  obtain ⟨o1,ho1,hp1,hq1,hn1⟩ := third_neighbor G hc h0 h1
+    (fun he => (by decide : (0:Fin 4)≠2) (hv he))
+  have hn1' : G.neighborFinset (v 1) = {v 2,v 0,o1} := by rw [hn1]; ext x; simp only [mem_insert,mem_singleton]; tauto
+  have hf1 := cone_split G (v 0) (v 1) (v 2) o1 hn1
+    (fun he => (by decide : (0:Fin 4)≠2) (hv he)) hp1.symm
+  have hr1 := cone_split G (v 2) (v 1) (v 0) o1 hn1'
+    (fun he => (by decide : (2:Fin 4)≠0) (hv he)) hq1.symm
+  obtain ⟨o2,ho2,hp2,hq2,hn2⟩ := third_neighbor G hc h1 h2
+    (fun he => (by decide : (1:Fin 4)≠3) (hv he))
+  have hn2' : G.neighborFinset (v 2) = {v 3,v 1,o2} := by rw [hn2]; ext x; simp only [mem_insert,mem_singleton]; tauto
+  have hf2 := cone_split G (v 1) (v 2) (v 3) o2 hn2
+    (fun he => (by decide : (1:Fin 4)≠3) (hv he)) hp2.symm
+  have hr2 := cone_split G (v 3) (v 2) (v 1) o2 hn2'
+    (fun he => (by decide : (3:Fin 4)≠1) (hv he)) hq2.symm
+  obtain ⟨o3,ho3,hp3,hq3,hn3⟩ := third_neighbor G hc h2 h3
+    (fun he => (by decide : (2:Fin 4)≠0) (hv he))
+  have hn3' : G.neighborFinset (v 3) = {v 0,v 2,o3} := by rw [hn3]; ext x; simp only [mem_insert,mem_singleton]; tauto
+  have hf3 := cone_split G (v 2) (v 3) (v 0) o3 hn3
+    (fun he => (by decide : (2:Fin 4)≠0) (hv he)) hp3.symm
+  have hr3 := cone_split G (v 0) (v 3) (v 2) o3 hn3'
+    (fun he => (by decide : (0:Fin 4)≠2) (hv he)) hq3.symm
+  let S := (univ : Finset (Fin 4)).image (fun i => s(v i,v (i+1)))
+  let Cover := S ∪ cone G 3 (v 0) o0 ∪ cone G 3 (v 1) o1 ∪ cone G 2 (v 2) o2 ∪ cone G 2 (v 3) o3
+  have hSc : S.card ≤ 4 := card_image_le.trans (by simp)
+  have hSsub : S ⊆ Cover := by intro e he; simp only [Cover,mem_union]; tauto
+  have he0 : s(v 0,v 1) ∈ Cover :=
+    hSsub (mem_image.mpr ⟨0,mem_univ _,rfl⟩)
+  have he0' : s(v 1,v 0) ∈ Cover := by rw [Sym2.eq_swap]; exact he0
+  have hsub0 : cone G 3 (v 0) o0 ⊆ Cover := by intro e he; simp only [Cover,mem_union]; tauto
+  have hC0 := cone_card_le G hdeg 3 (v 0) o0 ho0
+  norm_num [binaryBound] at hC0
+  have he1 : s(v 1,v 2) ∈ Cover :=
+    hSsub (mem_image.mpr ⟨1,mem_univ _,rfl⟩)
+  have he1' : s(v 2,v 1) ∈ Cover := by rw [Sym2.eq_swap]; exact he1
+  have hsub1 : cone G 3 (v 1) o1 ⊆ Cover := by intro e he; simp only [Cover,mem_union]; tauto
+  have hC1 := cone_card_le G hdeg 3 (v 1) o1 ho1
+  norm_num [binaryBound] at hC1
+  have he2 : s(v 2,v 3) ∈ Cover :=
+    hSsub (mem_image.mpr ⟨2,mem_univ _,rfl⟩)
+  have he2' : s(v 3,v 2) ∈ Cover := by rw [Sym2.eq_swap]; exact he2
+  have hsub2 : cone G 2 (v 2) o2 ⊆ Cover := by intro e he; simp only [Cover,mem_union]; tauto
+  have hC2 := cone_card_le G hdeg 2 (v 2) o2 ho2
+  norm_num [binaryBound] at hC2
+  have he3 : s(v 3,v 0) ∈ Cover :=
+    hSsub (mem_image.mpr ⟨3,mem_univ _,rfl⟩)
+  have he3' : s(v 0,v 3) ∈ Cover := by rw [Sym2.eq_swap]; exact he3
+  have hsub3 : cone G 2 (v 3) o3 ⊆ Cover := by intro e he; simp only [Cover,mem_union]; tauto
+  have hC3 := cone_card_le G hdeg 2 (v 3) o3 ho3
+  norm_num [binaryBound] at hC3
+  have hsub : ball G 4 (v 0) (v 1) ⊆ Cover := by
+    intro e he
+    simp only [ball,hf0,hr0,hf1,hr1,hf2,hr2,hf3,hr3,cone_zero,mem_union,mem_insert,mem_singleton,or_assoc] at he
+    rcases he with h0 | h1 | h2 | h3 | h4 | h5 | h6 | h7 | h8 | h9 | h10 | h11 | h12 | h13 | h14 | h15 | h16 | h17
+    · exact h0.symm ▸ he0
+    · exact h1.symm ▸ he1
+    · exact h2.symm ▸ he2
+    · exact h3.symm ▸ he3
+    · exact h4.symm ▸ he0
+    · exact h5.symm ▸ hsub0 (root_mem_cone G 3 _ _)
+    · exact hsub3 (cone_mono G (by decide : 1 ≤ 2) _ _ h6)
+    · exact hsub2 (cone_mono G (by decide : 2 ≤ 2) _ _ h7)
+    · exact hsub1 (cone_mono G (by decide : 3 ≤ 3) _ _ h8)
+    · exact h9.symm ▸ he0'
+    · exact h10.symm ▸ he3'
+    · exact h11.symm ▸ he2'
+    · exact h12.symm ▸ he1'
+    · exact h13.symm ▸ he0'
+    · exact h14.symm ▸ hsub1 (root_mem_cone G 3 _ _)
+    · exact hsub2 (cone_mono G (by decide : 1 ≤ 2) _ _ h15)
+    · exact hsub3 (cone_mono G (by decide : 2 ≤ 2) _ _ h16)
+    · exact hsub0 (cone_mono G (by decide : 3 ≤ 3) _ _ h17)
+  have h := card_le_card hsub
+  have hU0 := card_union_le (S) (cone G 3 (v 0) o0)
+  have hU1 := card_union_le (S ∪ cone G 3 (v 0) o0) (cone G 3 (v 1) o1)
+  have hU2 := card_union_le (S ∪ cone G 3 (v 0) o0 ∪ cone G 3 (v 1) o1) (cone G 2 (v 2) o2)
+  have hU3 := card_union_le (S ∪ cone G 3 (v 0) o0 ∪ cone G 3 (v 1) o1 ∪ cone G 2 (v 2) o2) (cone G 2 (v 3) o3)
+  dsimp [Cover] at h
+  omega
+
+theorem cycle_5_ball_bound (hc : CubicOnSupport G)
+    (v : Fin 5 → V) (hv : Function.Injective v)
+    (h0 : G.Adj (v 0) (v 1))
+    (h1 : G.Adj (v 1) (v 2))
+    (h2 : G.Adj (v 2) (v 3))
+    (h3 : G.Adj (v 3) (v 4))
+    (h4 : G.Adj (v 4) (v 0)) :
+    (ball G 4 (v 0) (v 1)).card ≤ 52 := by
+  classical
+  have hdeg (x : V) : (G.neighborFinset x).card ≤ 3 := by
+    by_cases h : (G.neighborFinset x).Nonempty
+    · obtain ⟨y,hy⟩ := h
+      have ha : G.Adj y x := (G.mem_neighborFinset x y).mp hy |>.symm
+      rw [hc y x ha]
+    · have hz : (G.neighborFinset x).card=0 := by
+        by_contra hn
+        exact h (card_pos.mp (Nat.pos_of_ne_zero hn))
+      omega
+  obtain ⟨o0,ho0,hp0,hq0,hn0⟩ := third_neighbor G hc h4 h0
+    (fun he => (by decide : (4:Fin 5)≠1) (hv he))
+  have hn0' : G.neighborFinset (v 0) = {v 1,v 4,o0} := by rw [hn0]; ext x; simp only [mem_insert,mem_singleton]; tauto
+  have hf0 := cone_split G (v 4) (v 0) (v 1) o0 hn0
+    (fun he => (by decide : (4:Fin 5)≠1) (hv he)) hp0.symm
+  have hr0 := cone_split G (v 1) (v 0) (v 4) o0 hn0'
+    (fun he => (by decide : (1:Fin 5)≠4) (hv he)) hq0.symm
+  obtain ⟨o1,ho1,hp1,hq1,hn1⟩ := third_neighbor G hc h0 h1
+    (fun he => (by decide : (0:Fin 5)≠2) (hv he))
+  have hn1' : G.neighborFinset (v 1) = {v 2,v 0,o1} := by rw [hn1]; ext x; simp only [mem_insert,mem_singleton]; tauto
+  have hf1 := cone_split G (v 0) (v 1) (v 2) o1 hn1
+    (fun he => (by decide : (0:Fin 5)≠2) (hv he)) hp1.symm
+  have hr1 := cone_split G (v 2) (v 1) (v 0) o1 hn1'
+    (fun he => (by decide : (2:Fin 5)≠0) (hv he)) hq1.symm
+  obtain ⟨o2,ho2,hp2,hq2,hn2⟩ := third_neighbor G hc h1 h2
+    (fun he => (by decide : (1:Fin 5)≠3) (hv he))
+  have hn2' : G.neighborFinset (v 2) = {v 3,v 1,o2} := by rw [hn2]; ext x; simp only [mem_insert,mem_singleton]; tauto
+  have hf2 := cone_split G (v 1) (v 2) (v 3) o2 hn2
+    (fun he => (by decide : (1:Fin 5)≠3) (hv he)) hp2.symm
+  have hr2 := cone_split G (v 3) (v 2) (v 1) o2 hn2'
+    (fun he => (by decide : (3:Fin 5)≠1) (hv he)) hq2.symm
+  obtain ⟨o3,ho3,hp3,hq3,hn3⟩ := third_neighbor G hc h2 h3
+    (fun he => (by decide : (2:Fin 5)≠4) (hv he))
+  have hn3' : G.neighborFinset (v 3) = {v 4,v 2,o3} := by rw [hn3]; ext x; simp only [mem_insert,mem_singleton]; tauto
+  have hf3 := cone_split G (v 2) (v 3) (v 4) o3 hn3
+    (fun he => (by decide : (2:Fin 5)≠4) (hv he)) hp3.symm
+  have hr3 := cone_split G (v 4) (v 3) (v 2) o3 hn3'
+    (fun he => (by decide : (4:Fin 5)≠2) (hv he)) hq3.symm
+  obtain ⟨o4,ho4,hp4,hq4,hn4⟩ := third_neighbor G hc h3 h4
+    (fun he => (by decide : (3:Fin 5)≠0) (hv he))
+  have hn4' : G.neighborFinset (v 4) = {v 0,v 3,o4} := by rw [hn4]; ext x; simp only [mem_insert,mem_singleton]; tauto
+  have hf4 := cone_split G (v 3) (v 4) (v 0) o4 hn4
+    (fun he => (by decide : (3:Fin 5)≠0) (hv he)) hp4.symm
+  have hr4 := cone_split G (v 0) (v 4) (v 3) o4 hn4'
+    (fun he => (by decide : (0:Fin 5)≠3) (hv he)) hq4.symm
+  let S := (univ : Finset (Fin 5)).image (fun i => s(v i,v (i+1)))
+  let Cover := S ∪ cone G 3 (v 0) o0 ∪ cone G 3 (v 1) o1 ∪ cone G 2 (v 2) o2 ∪ cone G 1 (v 3) o3 ∪ cone G 2 (v 4) o4
+  have hSc : S.card ≤ 5 := card_image_le.trans (by simp)
+  have hSsub : S ⊆ Cover := by intro e he; simp only [Cover,mem_union]; tauto
+  have he0 : s(v 0,v 1) ∈ Cover :=
+    hSsub (mem_image.mpr ⟨0,mem_univ _,rfl⟩)
+  have he0' : s(v 1,v 0) ∈ Cover := by rw [Sym2.eq_swap]; exact he0
+  have hsub0 : cone G 3 (v 0) o0 ⊆ Cover := by intro e he; simp only [Cover,mem_union]; tauto
+  have hC0 := cone_card_le G hdeg 3 (v 0) o0 ho0
+  norm_num [binaryBound] at hC0
+  have he1 : s(v 1,v 2) ∈ Cover :=
+    hSsub (mem_image.mpr ⟨1,mem_univ _,rfl⟩)
+  have he1' : s(v 2,v 1) ∈ Cover := by rw [Sym2.eq_swap]; exact he1
+  have hsub1 : cone G 3 (v 1) o1 ⊆ Cover := by intro e he; simp only [Cover,mem_union]; tauto
+  have hC1 := cone_card_le G hdeg 3 (v 1) o1 ho1
+  norm_num [binaryBound] at hC1
+  have he2 : s(v 2,v 3) ∈ Cover :=
+    hSsub (mem_image.mpr ⟨2,mem_univ _,rfl⟩)
+  have he2' : s(v 3,v 2) ∈ Cover := by rw [Sym2.eq_swap]; exact he2
+  have hsub2 : cone G 2 (v 2) o2 ⊆ Cover := by intro e he; simp only [Cover,mem_union]; tauto
+  have hC2 := cone_card_le G hdeg 2 (v 2) o2 ho2
+  norm_num [binaryBound] at hC2
+  have he3 : s(v 3,v 4) ∈ Cover :=
+    hSsub (mem_image.mpr ⟨3,mem_univ _,rfl⟩)
+  have he3' : s(v 4,v 3) ∈ Cover := by rw [Sym2.eq_swap]; exact he3
+  have hsub3 : cone G 1 (v 3) o3 ⊆ Cover := by intro e he; simp only [Cover,mem_union]; tauto
+  have hC3 := cone_card_le G hdeg 1 (v 3) o3 ho3
+  norm_num [binaryBound] at hC3
+  have he4 : s(v 4,v 0) ∈ Cover :=
+    hSsub (mem_image.mpr ⟨4,mem_univ _,rfl⟩)
+  have he4' : s(v 0,v 4) ∈ Cover := by rw [Sym2.eq_swap]; exact he4
+  have hsub4 : cone G 2 (v 4) o4 ⊆ Cover := by intro e he; simp only [Cover,mem_union]; tauto
+  have hC4 := cone_card_le G hdeg 2 (v 4) o4 ho4
+  norm_num [binaryBound] at hC4
+  have hsub : ball G 4 (v 0) (v 1) ⊆ Cover := by
+    intro e he
+    simp only [ball,hf0,hr0,hf1,hr1,hf2,hr2,hf3,hr3,hf4,hr4,cone_zero,mem_union,mem_insert,mem_singleton,or_assoc] at he
+    rcases he with h0 | h1 | h2 | h3 | h4 | h5 | h6 | h7 | h8 | h9 | h10 | h11 | h12 | h13 | h14 | h15 | h16 | h17
+    · exact h0.symm ▸ he0
+    · exact h1.symm ▸ he1
+    · exact h2.symm ▸ he2
+    · exact h3.symm ▸ he3
+    · exact h4.symm ▸ he4
+    · exact h5.symm ▸ hsub4 (root_mem_cone G 2 _ _)
+    · exact hsub3 (cone_mono G (by decide : 1 ≤ 1) _ _ h6)
+    · exact hsub2 (cone_mono G (by decide : 2 ≤ 2) _ _ h7)
+    · exact hsub1 (cone_mono G (by decide : 3 ≤ 3) _ _ h8)
+    · exact h9.symm ▸ he0'
+    · exact h10.symm ▸ he4'
+    · exact h11.symm ▸ he3'
+    · exact h12.symm ▸ he2'
+    · exact h13.symm ▸ he1'
+    · exact h14.symm ▸ hsub2 (root_mem_cone G 2 _ _)
+    · exact hsub3 (cone_mono G (by decide : 1 ≤ 1) _ _ h15)
+    · exact hsub4 (cone_mono G (by decide : 2 ≤ 2) _ _ h16)
+    · exact hsub0 (cone_mono G (by decide : 3 ≤ 3) _ _ h17)
+  have h := card_le_card hsub
+  have hU0 := card_union_le (S) (cone G 3 (v 0) o0)
+  have hU1 := card_union_le (S ∪ cone G 3 (v 0) o0) (cone G 3 (v 1) o1)
+  have hU2 := card_union_le (S ∪ cone G 3 (v 0) o0 ∪ cone G 3 (v 1) o1) (cone G 2 (v 2) o2)
+  have hU3 := card_union_le (S ∪ cone G 3 (v 0) o0 ∪ cone G 3 (v 1) o1 ∪ cone G 2 (v 2) o2) (cone G 1 (v 3) o3)
+  have hU4 := card_union_le (S ∪ cone G 3 (v 0) o0 ∪ cone G 3 (v 1) o1 ∪ cone G 2 (v 2) o2 ∪ cone G 1 (v 3) o3) (cone G 2 (v 4) o4)
+  dsimp [Cover] at h
+  omega
+
+
 end Erdos934Subcubic
