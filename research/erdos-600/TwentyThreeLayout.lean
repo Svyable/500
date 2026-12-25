@@ -111,7 +111,7 @@ theorem actual_layout (f : Roster G L) (nd : L.Nodup) :
   · rw [hR,p.1]
     omega
 
-private theorem pairwise_index {A : Type} {P : A→A→Prop} (xs : List A)
+theorem pairwise_index {A : Type} {P : A→A→Prop} (xs : List A)
     (h : xs.Pairwise P) (i j : Nat) (hi : i<xs.length) (hj : j<xs.length)
     (lt : i<j) : P xs[i] xs[j] := by
   induction xs generalizing i j with
@@ -217,7 +217,7 @@ theorem degree_flag (f : Roster G L) (lay : Layout f) (s : Scenario)
   have wj : w=(T' f).get j := by
     unfold w O'
     have q : (R' f).length≤i.val := by rw [r_len];omega
-    change (R' f++T' f)[i.val]=(T' f)[j.val]
+    change (R' f++T' f)[i.val]'(i.isLt)=(T' f)[j.val]'(j.isLt)
     rw [List.getElem_append_right q] <;> simp [j,r_len]
   have hw : w∈f.T := (t_perm f).mem_iff.mp (by rw [wj];exact List.get_mem _ _)
   have d := f.low_degrees w (part_mem.mpr ⟨(f.t_mem _ |>.mp hw).1,(f.t_mem _ |>.mp hw).2.1⟩)
@@ -270,7 +270,7 @@ theorem column_degree_all (f : Roster G L) (lay : Layout f)
     rw [d,hs]
     by_cases e : j.val=6+lay.special
     · have he : j.val-6=lay.special := by omega
-      simp [e,he]
+      rw [if_pos he,if_pos e]
     · have ne : j.val-6≠lay.special := by omega
       simp [e,ne]
 
@@ -499,7 +499,9 @@ theorem actual_profileOK (f : Roster G L) (lay : Layout f)
     exact decide_eq_true_eq.mpr (Nat.le_trans (decide_eq_true_eq.mp e) m)
   · apply List.all_eq_true.mpr
     intro j hj
-    let i : Fin (O' f).length := ⟨j,by rw [o_len f];have e := List.mem_range.mp hj;
+    let i : Fin (O' f).length := ⟨j,by
+      rw [o_len f]
+      have e := List.mem_range.mp hj
       rcases f.profile with h|h <;> omega⟩
     have e := List.all_eq_true.mp full.2 j hj
     have m := high_mask_type_capacity f lay s hsR hsS hsM ht len nd sym old i
