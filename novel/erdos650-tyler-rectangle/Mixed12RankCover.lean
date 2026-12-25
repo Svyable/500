@@ -15,7 +15,10 @@ theorem cross_recover (a b : Cell) : cross (cross a b) (cross b a)=a := by
 theorem cross_ne {a b : Cell} (h : a≠b) : cross a b≠cross b a := by
   intro he
   apply h
-  rw [←cross_recover a b,←cross_recover b a,he]
+  calc
+    a = cross (cross a b) (cross b a) := (cross_recover a b).symm
+    _ = cross (cross b a) (cross a b) := congrArg₂ cross he he.symm
+    _ = b := cross_recover b a
 
 theorem nonrep_smaller {P : Pattern} {a : Cell}
     (ha : a∈occupied P) (hn : a∉sumReps P) :
@@ -27,7 +30,7 @@ theorem nonrep_smaller {P : Pattern} {a : Cell}
   by_cases hl : b<a
   · have h' := h b hb hl
     cases he : sumSame P a b
-    · simp [hl,he]
+    · simp [hl]
     · exact False.elim (h' he)
   · simp [hl]
 
@@ -35,7 +38,7 @@ theorem same_group {P : Pattern} {a b : Cell}
     (hne : a≠b) (h : same P a b=true) :
     ∃ G∈P.groups, a∈G ∧ b∈G := by
   unfold same at h
-  simp only [hne,decide_false, false_or] at h
+  simp only [hne,decide_false] at h
   obtain ⟨G,hG,hb⟩ := List.any_eq_true.mp h
   exact ⟨G,hG,by simpa using hb⟩
 
@@ -108,7 +111,7 @@ theorem goodPairs_ge_five {P : Pattern}
       exact mem_coe.mpr (hmem a (mem_coe.mp ha))
     · intro a ha b hb hh
       rw [←hrec a (mem_coe.mp ha),←hrec b (mem_coe.mp hb),hh]
-  have hc : G.card≤(goodPairs P).length := List.toFinset_card_le
+  have hc : G.card≤(goodPairs P).length := List.toFinset_card_le (goodPairs P)
   omega
 
 abbrev Holes := Fin 4 → Cell
@@ -137,8 +140,8 @@ def codes : List GroupCode :=
    ![0,1,0,0],![0,1,0,1],![0,1,0,3],![0,1,1,0],![0,1,1,1],
    ![0,1,1,3],![0,1,2,0],![0,1,2,1],![0,1,2,2]]
 
-theorem code_mem (q : GroupCode) (h : ∀ i, q i≤i ∧ q (q i)=q i) (hn : q≠id) : q∈codes := by
-  have H : ∀ q : GroupCode, (∀ i, q i≤i ∧ q (q i)=q i) → q≠id → q∈codes := by decide +kernel
+theorem code_mem (q : GroupCode) (h : ∀ i, q i ≤ i ∧ q (q i)=q i) (hn : q≠id) : q∈codes := by
+  have H : ∀ q : GroupCode, (∀ i, q i ≤ i ∧ q (q i)=q i) → q≠id → q∈codes := by decide +kernel
   exact H q h hn
 
 def partners (h : Holes) (q : GroupCode) : List Partners :=
@@ -167,7 +170,7 @@ theorem partners_mem (h : Holes) (q : GroupCode) (p : Partners)
   fin_cases i <;> rfl
 
 theorem plans_mem (h : Holes) (q : GroupCode) (p : Partners)
-    (hq : ∀ i, q i≤i ∧ q(q i)=q i) (hqn : q≠id) (hg : groupOK h q=true)
+    (hq : ∀ i, q i ≤ i ∧ q (q i)=q i) (hqn : q≠id) (hg : groupOK h q=true)
     (hp : ∀ i, p i∈choices h q i) (hok : partnerOK p=true) :
     makePattern h q p∈plans h := by
   exact List.mem_flatMap.mpr ⟨q,List.mem_filter.mpr ⟨code_mem q hq hqn,hg⟩,
@@ -185,16 +188,23 @@ theorem holeChoices_mem (h : Holes) (hh : StrictMono h) : h∈holeChoices (h 0) 
 
 theorem goodGroup_small (P : Pattern) (a : Cell) (b : Option Cell) :
     (goodGroup P ([a]++b.toList)).length≤1 := by
+  let L := [a]++b.toList
+  have he : goodGroup P L =
+      ((pairs L).filter (fun p => decide (p.1<p.2))).filter
+        (fun p => (occupied P).contains (cross p.1 p.2) && (occupied P).contains (cross p.2 p.1)) := by
+    simp [goodGroup,List.filter_filter,Bool.and_assoc,Bool.and_left_comm,Bool.and_comm]
+  rw [show [a]++b.toList=L from rfl,he]
+  apply le_trans (List.length_filter_le _ _)
   cases b with
-  | none => simp [goodGroup,pairs]
+  | none => simp [L,pairs]
   | some b =>
     rcases lt_trichotomy a b with h|h|h
     · have hn : ¬b<a := not_lt_of_ge h.le
-      simp [goodGroup,pairs,h,hn]
+      simp [L,pairs,List.filter_cons,h,hn]
     · subst b
-      simp [goodGroup,pairs]
+      simp [L,pairs]
     · have hn : ¬a<b := not_lt_of_ge h.le
-      simp [goodGroup,pairs,h,hn]
+      simp [L,pairs,List.filter_cons,h,hn]
 
 theorem goodCount_nonid (h : Holes) (q : GroupCode) (p : Partners)
     (h5 : 5≤(goodPairs (makePattern h q p)).length) : q≠id := by
@@ -206,11 +216,11 @@ theorem goodCount_nonid (h : Holes) (q : GroupCode) (p : Partners)
   have h3 := goodGroup_small (makePattern h id p) (h 3) (p 3)
   have hg : (makePattern h id p).groups =
       [[h 0]++(p 0).toList,[h 1]++(p 1).toList,[h 2]++(p 2).toList,[h 3]++(p 3).toList] := by rfl
-  simp [goodPairs,hg] at h5
+  simp only [goodPairs,hg,List.flatMap_cons,List.flatMap_nil,List.length_append,List.length_nil] at h5
   omega
 
 theorem nominal_mem (h : Holes) (q : GroupCode) (p : Partners)
-    (hh : StrictMono h) (hq : ∀ i, q i≤i ∧ q(q i)=q i) (hg : groupOK h q=true)
+    (hh : StrictMono h) (hq : ∀ i, q i ≤ i ∧ q (q i)=q i) (hg : groupOK h q=true)
     (hp : ∀ i, p i∈choices h q i) (hok : partnerOK p=true)
     (h5 : 5≤(goodPairs (makePattern h q p)).length)
     (h7 : (sumReps (makePattern h q p)).length≤7)
