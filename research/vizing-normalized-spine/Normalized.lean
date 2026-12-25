@@ -364,15 +364,18 @@ instance : DecidableRel (blockRel R) := by
   unfold blockRel
   infer_instance
 
+omit [Fintype ι] [∀ i, Fintype (A i)] [∀ i, DecidableEq (A i)] [∀ i, DecidableRel (R i)] in
 @[simp] theorem blockRel_same (i : ι) (a b : A i) :
     blockRel R ⟨i,a⟩ ⟨i,b⟩ ↔ R i a b := by simp [blockRel]
 
+omit [Fintype ι] [∀ i, Fintype (A i)] [∀ i, DecidableEq (A i)] [∀ i, DecidableRel (R i)] in
 theorem blockRel_ne {i j : ι} (h : i ≠ j) (a : A i) (b : A j) :
     ¬ blockRel R ⟨i,a⟩ ⟨j,b⟩ := by simp [blockRel,h]
 
 def domSlice (S : Finset (Σ i, A i)) (i : ι) : Finset (A i) :=
   Finset.univ.filter (fun a => Sigma.mk i a ∈ S)
 
+omit [Fintype ι] in
 @[simp] theorem mem_domSlice (S : Finset (Σ i, A i)) (i : ι) (a : A i) :
     a ∈ domSlice S i ↔ Sigma.mk i a ∈ S := by simp [domSlice]
 
@@ -407,7 +410,7 @@ theorem block_neighborhood_sum (f : (Σ i, A i) → ℕ) (i : ι) (a : A i) :
   rw [Finset.sum_eq_single i]
   · simp [Finset.sum_filter]
   · intro j _ hji
-    exact Finset.sum_eq_zero (fun b _ => if_neg (blockRel_ne R (Ne.symm hji) a b))
+    exact Finset.sum_eq_zero (fun b _ => by simp [blockRel_ne R (Ne.symm hji) a b])
   · simp
 
 theorem packing_block_iff (k : ℕ) (f : (Σ i,A i) → ℕ) :
@@ -454,9 +457,6 @@ theorem block_stats (d p : ι → ℕ) (k : ℕ)
       rw [Fintype.sum_sigma]
       exact Finset.sum_congr rfl (fun i _ => hc i)
 
-/-- Closed-neighbourhood relation is exactly that of a simple graph provided
-it is reflexive and symmetric. -/
-def graphOfClosed (hSym : Symmetric R) := hSym
 end Blocks
 
 theorem four_dom_minimum (S : Finset (Fin 4)) (h : Dominates fourClosed S) :
@@ -473,7 +473,7 @@ theorem four_dom_minimum (S : Finset (Fin 4)) (h : Dominates fourClosed S) :
     rw [Finset.mem_singleton] at hb
     exact hw (hb ▸ hR)
 
-def MixedVertex (m n : ℕ) : Fin m ⊕ Fin n → Type
+abbrev MixedVertex (m n : ℕ) : Fin m ⊕ Fin n → Type
   | .inl _ => Fin 4
   | .inr _ => Fin 15
 
@@ -483,38 +483,48 @@ instance (m n : ℕ) (i : Fin m ⊕ Fin n) : Fintype (MixedVertex m n i) := by
 instance (m n : ℕ) (i : Fin m ⊕ Fin n) : DecidableEq (MixedVertex m n i) := by
   cases i <;> unfold MixedVertex <;> infer_instance
 
-def mixedRel (m n : ℕ) (i : Fin m ⊕ Fin n) :
+abbrev mixedRel (m n : ℕ) (i : Fin m ⊕ Fin n) :
     MixedVertex m n i → MixedVertex m n i → Prop :=
   match i with
   | .inl _ => fourClosed
   | .inr _ => binaryClosed
 
 instance (m n : ℕ) (i : Fin m ⊕ Fin n) : DecidableRel (mixedRel m n i) := by
-  cases i <;> unfold mixedRel <;> infer_instance
+  cases i
+  · change DecidableRel fourClosed
+    infer_instance
+  · change DecidableRel binaryClosed
+    infer_instance
 
-def mixedDom (m n : ℕ) : Fin m ⊕ Fin n → ℕ
+abbrev mixedDom (m n : ℕ) : Fin m ⊕ Fin n → ℕ
   | .inl _ => 2
   | .inr _ => 3
 
 theorem mixed_component_dom (m n : ℕ) (i : Fin m ⊕ Fin n) :
     ExactDom (mixedRel m n i) (mixedDom m n i) := by
   cases i
-  · exact ⟨four_dom_minimum,⟨{0,1},four_dom_two,by decide⟩⟩
-  · exact ⟨binary_dom_minimum,⟨{0,1,2},binary_dom_three,by decide⟩⟩
+  · change ExactDom fourClosed 2
+    exact ⟨four_dom_minimum,⟨{0,1},four_dom_two,by decide⟩⟩
+  · change ExactDom binaryClosed 3
+    exact ⟨binary_dom_minimum,⟨{0,1,2},binary_dom_three,by decide⟩⟩
 
 theorem mixed_component_pack_one (m n : ℕ) (i : Fin m ⊕ Fin n) :
     ExactPacking (mixedRel m n i) 1 1 := by
   cases i
-  · exact ⟨fun f hf => common_three_packing_bound fourClosed four_common_three f hf,
+  · change ExactPacking fourClosed 1 1
+    exact ⟨fun f hf => common_three_packing_bound fourClosed four_common_three f hf,
       packing_attained_singleton fourClosed 0 1⟩
-  · exact binary_one_packing_exact
+  · change ExactPacking binaryClosed 1 1
+    exact binary_one_packing_exact
 
 theorem mixed_component_pack_two (m n : ℕ) (i : Fin m ⊕ Fin n) :
     ExactPacking (mixedRel m n i) 2 2 := by
   cases i
-  · exact ⟨fun f hf => common_three_weight_bound fourClosed four_common_three f hf,
+  · change ExactPacking fourClosed 2 2
+    exact ⟨fun f hf => common_three_weight_bound fourClosed four_common_three f hf,
       packing_attained_singleton fourClosed 0 2⟩
-  · exact binary_two_packing_exact
+  · change ExactPacking binaryClosed 2 2
+    exact binary_two_packing_exact
 
 theorem mixed_stats (m n : ℕ) :
     ExactDom (blockRel (mixedRel m n)) (2*m+3*n) ∧
@@ -527,19 +537,19 @@ theorem mixed_stats (m n : ℕ) :
   have h1 : (∑ i : Fin m ⊕ Fin n, mixedDom m n i) = 2*m+3*n := by
     simp [Fintype.sum_sum_type,mixedDom,Nat.mul_comm]
   have h2 : (∑ _ : Fin m ⊕ Fin n, (2:ℕ)) = 2*(m+n) := by
-    simp [Fintype.sum_sum_type,Nat.mul_add,Nat.mul_comm]
+    simp [Nat.mul_comm]
   rw [h1] at hd
   rw [h2] at hq
   exact ⟨hd,by simpa using hp,hq⟩
 
-theorem mixed_reflexive (m n : ℕ) : Reflexive (blockRel (mixedRel m n)) := by
+theorem mixed_reflexive (m n : ℕ) : ∀ a, blockRel (mixedRel m n) a a := by
   rintro ⟨i,a⟩
   rw [blockRel_same]
   cases i
   · exact (show ∀ a : Fin 4, fourClosed a a by decide) a
   · exact Or.inl rfl
 
-theorem mixed_symmetric (m n : ℕ) : Symmetric (blockRel (mixedRel m n)) := by
+theorem mixed_symmetric (m n : ℕ) : ∀ a b, blockRel (mixedRel m n) a b → blockRel (mixedRel m n) b a := by
   rintro ⟨i,a⟩ ⟨j,b⟩ h
   by_cases he : i=j
   · subst j
@@ -551,8 +561,8 @@ theorem mixed_symmetric (m n : ℕ) : Symmetric (blockRel (mixedRel m n)) := by
 
 def mixedGraph (m n : ℕ) : SimpleGraph (Σ i, MixedVertex m n i) where
   Adj a b := blockRel (mixedRel m n) a b ∧ a ≠ b
-  symm := fun _ _ h => ⟨mixed_symmetric m n h.1,Ne.symm h.2⟩
-  loopless := fun _ h => h.2 rfl
+  symm := ⟨by intro a b h; exact ⟨mixed_symmetric m n a b h.1,Ne.symm h.2⟩⟩
+  loopless := ⟨by intro a h; exact h.2 rfl⟩
 
 theorem mixedGraph_closed (m n : ℕ) (a b : Σ i, MixedVertex m n i) :
     a=b ∨ (mixedGraph m n).Adj a b ↔ blockRel (mixedRel m n) a b := by
@@ -602,7 +612,7 @@ theorem mixed_ratios_approach_t (ε : ℝ) (hε : 0 < ε) :
   have hgap : -(((m:ℝ)+n)/(2*m+3*n)-t) = (1-2*t)*(a*n-m)/(2*m+3*n) := by
     rw [←he]
     field_simp
-    <;> ring
+    ring
   rw [hgap,div_lt_iff₀ hd]
   linarith
 
