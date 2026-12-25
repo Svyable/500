@@ -19,10 +19,12 @@ def altInc (t : ℕ) (_ : Unit) : Fin 3 → ℝ :=
 def altW (_ : ℕ) (_ : Unit) : ℝ := 1
 
 theorem norm3 (x : Fin 3 → ℝ) : sqNorm x = x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2 := by
-  simp [sqNorm, Fin.sum_univ_succ] <;> ring
+  simp [sqNorm, Fin.sum_univ_succ]
+  ring
 
 theorem sum3 (x : Fin 3 → ℝ) : ∑ i, x i = x 0 + x 1 + x 2 := by
-  simp [Fin.sum_univ_succ] <;> ring
+  simp [Fin.sum_univ_succ]
+  ring
 
 theorem alt_energy0 (x : Fin 3 → ℝ) :
     energy (altInc 0) (altW 0) x = (x 0-x 1)^2 := by
@@ -62,9 +64,11 @@ theorem alt_cap_lap (t : ℕ) (ht : t < 2) (x : Fin 3 → ℝ) :
     sqNorm (lap (altInc t) (altW t) x) ≤ 2 * energy (altInc t) (altW t) x := by
   interval_cases t
   · rw [alt_energy0, alt_lap0, norm3]
-    simp <;> nlinarith
+    simp
+    nlinarith
   · rw [alt_energy1, alt_lap1, norm3]
-    simp <;> nlinarith
+    simp
+    nlinarith
 
 /-- The union path has Rayleigh lower bound 1 at mean-zero, attained below. -/
 theorem alt_aggregate_gap (x : Fin 3 → ℝ) (h : ∑ i, x i = 0) :
