@@ -250,10 +250,10 @@ theorem no_triple_at_block (hdeg : ∀ v,(G.neighborFinset v).card≤3)
     obtain ⟨z,hz,rfl⟩ := mem_map.mp hv
     simp only [s,mem_insert,mem_singleton] at hz
     rcases hz with rfl|rfl|rfl|rfl
-    · simpa using h0.symm
-    · simpa using h1.symm
-    · simpa using he.symm
-    · simpa using (T.spokeAttach i a).symm
+    · simpa [pv,pairNode] using h0.symm
+    · simpa [pv,pairNode] using h1.symm
+    · simpa [tv] using he.symm
+    · simpa [cv] using (T.spokeAttach i a).symm
   have c := card_le_card sub
   rw [card_map,sc] at c
   have := hdeg (T.cv i a)
@@ -322,36 +322,40 @@ theorem blocks_separate_parity (hdeg : ∀ v,(G.neighborFinset v).card≤3)
 /-- Compressed final wiring contradiction. No graph automorphism is
 required; the six coordinates are just simultaneous labels.
 The full geometric tube adapter remains separate. -/
-include T in
-theorem tube_far (hdeg : ∀ v,(G.neighborFinset v).card≤3)
+theorem tube_far (M : FinalTube G) (hdeg : ∀ v,(G.neighborFinset v).card≤3)
     (h4 : FourCycleFree G) : HasFarEdges G 4 := by
   classical
   by_contra hfar
-  have b0 := T.contact_block hfar (0,0) (1,0) (0,1) (2,0)
+  have b0 := M.contact_block hfar (0,0) (1,0) (0,1) (2,0)
     (by decide) (by decide) (by decide) (by decide) (by decide) 0 (by
       intro a ha b hb h
       simp only [Set.mem_insert_iff,Set.mem_singleton_iff] at ha hb
-      rcases ha with rfl|rfl <;> rcases hb with rfl|rfl <;> norm_num at h ⊢)
-  have b1 := T.contact_block hfar (0,0) (1,0) (1,1) (2,1)
+      rcases ha with rfl|rfl <;> rcases hb with rfl|rfl <;> norm_num at h <;> norm_num)
+  have b1 := M.contact_block hfar (0,0) (1,0) (1,1) (2,1)
     (by decide) (by decide) (by decide) (by decide) (by decide) 1 (by
       intro a ha b hb h
       simp only [Set.mem_insert_iff,Set.mem_singleton_iff] at ha hb
-      rcases ha with rfl|rfl <;> rcases hb with rfl|rfl <;> norm_num at h ⊢)
-  have b2 := T.contact_block hfar (0,1) (2,0) (1,1) (2,1)
+      rcases ha with rfl|rfl <;> rcases hb with rfl|rfl <;> norm_num at h <;> norm_num)
+  have b2 := M.contact_block hfar (0,1) (2,0) (1,1) (2,1)
     (by decide) (by decide) (by decide) (by decide) (by decide) 2 (by
       intro a ha b hb h
       simp only [Set.mem_insert_iff,Set.mem_singleton_iff] at ha hb
-      rcases ha with rfl|rfl <;> rcases hb with rfl|rfl <;> norm_num at h ⊢)
+      rcases ha with rfl|rfl <;> rcases hb with rfl|rfl <;> norm_num at h <;> norm_num)
   obtain ⟨i,hi,bi⟩ := b0
   obtain ⟨j,hj,bj⟩ := b1
   obtain ⟨l,hl,bl⟩ := b2
   have ij : i≠j := by intro h; rw [h,hj] at hi; exact (by decide : (1:Fin 3)≠0) hi
   have il : i≠l := by intro h; rw [h,hl] at hi; exact (by decide : (2:Fin 3)≠0) hi
   have jl : j≠l := by intro h; rw [h,hl] at hj; exact (by decide : (2:Fin 3)≠1) hj
-  have p := T.blocks_separate_parity hdeg h4 ij bi bj
-  have q := T.blocks_separate_parity hdeg h4 il bi bl
-  have r := T.blocks_separate_parity hdeg h4 jl bj bl
-  simp only [Fin.ext_iff] at p q r
+  have p := M.blocks_separate_parity hdeg h4 ij bi bj
+  have q := M.blocks_separate_parity hdeg h4 il bi bl
+  have r := M.blocks_separate_parity hdeg h4 jl bj bl
+  have p' : (branchParity i).val≠(branchParity j).val := fun h => p (Fin.ext h)
+  have q' : (branchParity i).val≠(branchParity l).val := fun h => q (Fin.ext h)
+  have r' : (branchParity j).val≠(branchParity l).val := fun h => r (Fin.ext h)
+  have hi' := (branchParity i).isLt
+  have hj' := (branchParity j).isLt
+  have hl' := (branchParity l).isLt
   omega
 
 #print axioms short_walk_common_child
