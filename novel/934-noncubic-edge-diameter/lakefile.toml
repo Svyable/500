@@ -27,3 +27,6 @@ name = "LayerPrune"
 
 [[lean_lib]]
 name = "SixCycleTube"
+
+[[lean_lib]]
+name = "AdjacentRoot"
