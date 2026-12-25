@@ -99,8 +99,8 @@ theorem neumann_identity (K : E →L[ℝ] E) (e : E) (n : Nat) :
   induction n with
   | zero => simp [neumannPrefix,iterateOp]
   | succ n ih =>
-    simp only [neumannPrefix, add_apply, ih, map_add, iterateOp,
-      ContinuousLinearMap.comp_apply, neg_apply, map_neg]
+    rw [neumannPrefix, add_apply, ih]
+    simp only [map_add, iterateOp, ContinuousLinearMap.comp_apply, neg_apply, map_neg]
     abel
 
 theorem neumann_norm_le (K : E →L[ℝ] E) (a : Nat → ℝ)
@@ -192,7 +192,7 @@ theorem factorial_residual_exp (K : E →L[ℝ] E) (M : ℝ)
         ‖e + K e‖ + (M ^ n / (n.factorial : ℝ)) * ‖e‖)
       atTop (𝓝 (Real.exp M * ‖e + K e‖)) := by
     simpa using (ha.mul_const ‖e + K e‖).add (hb.mul_const ‖e‖)
-  exact le_of_tendsto' ht (fun n => iterate_residual_additive K _ n hpower e)
+  exact ge_of_tendsto' ht (fun n => iterate_residual_additive K _ n hpower e)
 
 /-- The exact second-order residual bound for factorially bounded
 operators. This is the whole-ray replacement for the small-contraction
