@@ -126,3 +126,6 @@ name = "OuterCertChecker"
 
 [[lean_lib]]
 name = "CycleNineChildLabels"
+
+[[lean_lib]]
+name = "OuterSearchSymmetry"
