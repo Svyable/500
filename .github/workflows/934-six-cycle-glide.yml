@@ -26,11 +26,13 @@ jobs:
           set -euo pipefail
           lake update
           lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases
-          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' SixCycleTube.lean
-          lake build SixCycleTube
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' SixCycleTube.lean AdjacentRoot.lean
+          lake build SixCycleTube AdjacentRoot
           lake env lean -DwarningAsError=true EdgeDiameter.lean
           lake env lean -DwarningAsError=true SixCycleTube.lean | tee tube-audit.log
           lake env leanchecker --fresh SixCycleTube
+          lake env lean -DwarningAsError=true AdjacentRoot.lean | tee root-audit.log
+          lake env leanchecker --fresh AdjacentRoot
           python3 - <<'PY'
           import re
           rows=re.findall(r"'Erdos934Subcubic\.([\w.]+)' depends on axioms: \[([^\]]*)\]",open('tube-audit.log').read())
@@ -40,6 +42,10 @@ jobs:
           if not all({p.strip() for p in a.split(',') if p.strip()} <= {'propext','Classical.choice','Quot.sound'} for n,a in rows):
               raise ValueError(rows)
           print("audited",len(rows),"declarations")
+          rootrows=re.findall(r"'Erdos934Subcubic\.([\w.]+)' depends on axioms: \[([^\]]*)\]",open('root-audit.log').read())
+          rootexpected={'near_edges','edge_active_reachable','edgeDepth_le_four','edgeLayer_four_neighbors','edgeLayer_partition_51','edge_layer_one_card','edge_layer_two_card'}
+          if {n for n,a in rootrows} != rootexpected or len(rootrows) != len(rootexpected): raise ValueError(rootrows)
+          if not all({p.strip() for p in a.split(',') if p.strip()} <= {'propext','Classical.choice','Quot.sound'} for n,a in rootrows): raise ValueError(rootrows)
           PY
           python3 check-six-cycle-tube.py
           python3 -O check-six-cycle-tube.py
