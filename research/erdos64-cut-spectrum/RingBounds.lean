@@ -1,0 +1,235 @@
+import RingCycle
+
+namespace Eight.Ring
+variable {t m : Nat} {H : Graph m} {u v : V m}
+
+def openCycle (H : Graph m) (u v : V m) (k : Nat) : Prop :=
+  ∃ p : Nat → V m, p 0=p k ∧
+    (∀ i, i<k → H.E (p i) (p (i+1)) ∧
+      ¬ (p i=u ∧ p (i+1)=v) ∧ ¬ (p i=v ∧ p (i+1)=u)) ∧
+    ∀ i j, i<j → j<k → p i≠p j
+
+theorem internal_cycle {p : Nat → R t m} {k : Nat} (ht : 2≤t) (hne : u≠v)
+    (h : RCycle H u v p k) (same : ∀ i, i<k → (p i).1=(p (i+1)).1) :
+    openCycle H u v k := by
+  have const (i : Nat) (hi : i≤k) : (p i).1=(p 0).1 := by
+    induction i with
+    | zero => rfl
+    | succ i ih => exact (same i (by omega)).symm.trans (ih (by omega))
+  refine ⟨fun i => (p i).2,congrArg Prod.snd h.closed,?_,?_⟩
+  · intro i hi
+    exact ⟨(h.adj i hi).1,edge_same ht hne (h.adj i hi) (same i hi)⟩
+  · intro i j ij hj eq
+    exact h.inj i j ij hj (Prod.ext ((const i (by omega)).trans (const j (by omega)).symm) eq)
+
+theorem cycle_dichotomy {hm : 0<m} {hne : u≠v} {k : Nat}
+    (ht : 2≤t) (hk : 3≤k) (cy : Cycle (graph (t:=t) hm H u v hne) k) :
+    openCycle H u v k ∨
+      ∃ lens : List Nat, lens.length=t ∧ lens.sum=k ∧ ∀ a∈lens, rootLen H u v a := by
+  obtain ⟨p,h⟩ := unpack_cycle cy
+  by_cases hc : ∃ i, i<k ∧ (p i).1≠(p (i+1)).1
+  · exact .inr (exact_cross_sum hk ht hne h hc)
+  · apply Or.inl
+    apply internal_cycle ht hne h
+    intro i hi
+    apply Classical.byContradiction
+    intro hn
+    exact hc ⟨i,hi,hn⟩
+
+/-- The precise forbidden-sumset adapter: one needs the actual rooted
+length spectrum, not just its minimum. -/
+theorem clear_if_sumset {hm : 0<m} {hne : u≠v} {k : Nat}
+    (ht : 2≤t) (hk : 3≤k) (internal : ¬ openCycle H u v k)
+    (no : ∀ lens : List Nat, lens.length=t → (∀ a∈lens, rootLen H u v a) → lens.sum≠k) :
+    ¬ Cycle (graph (t:=t) hm H u v hne) k := by
+  intro cy
+  rcases cycle_dichotomy ht hk cy with hc|hc
+  · exact internal hc
+  · obtain ⟨lens,hlen,hs,hr⟩ := hc
+    exact no lens hlen hr hs
+
+theorem sum_min {lens : List Nat} {ell : Nat} (h : ∀ a∈lens, ell≤a) :
+    lens.length*ell≤lens.sum := by
+  induction lens with
+  | nil => simp
+  | cons a l ih =>
+    have ha := h a (by simp)
+    have hl := ih (fun b hb => h b (by simp [hb]))
+    simp only [List.length_cons,List.sum_cons,Nat.add_mul,Nat.one_mul]
+    omega
+
+/-- Minimum-root-length specialization, convenient for numeric search cuts. -/
+theorem clear_if_min {hm : 0<m} {hne : u≠v} {k ell : Nat}
+    (ht : 2≤t) (hk : 3≤k) (internal : ¬ openCycle H u v k)
+    (minroot : ∀ a, rootLen H u v a → ell≤a) (gap : k<t*ell) :
+    ¬ Cycle (graph (t:=t) hm H u v hne) k := by
+  apply clear_if_sumset ht hk internal
+  intro lens hlen hr hs
+  have h := sum_min (fun a ha => minroot a (hr a ha))
+  rw [hlen,hs] at h
+  omega
+
+/-- The donor interface is verbatim Grow.order102; to avoid rebuilding
+192 shards it is supplied as an explicit theorem parameter. -/
+def Order102 : Prop :=
+  ∀ {n : Nat} (G : Graph n), 0<n → ¬ Cycle G 4 → ¬ Cycle G 8 →
+    ¬ Cycle G 16 → 102≤2*n
+
+theorem order_cut {hm : 0<m} {hne : u≠v} {ell : Nat}
+    (ord : Order102) (ht : 2≤t)
+    (h4 : ¬ openCycle H u v 4) (h8 : ¬ openCycle H u v 8)
+    (h16 : ¬ openCycle H u v 16)
+    (minroot : ∀ a, rootLen H u v a → ell≤a) (gap : 16<t*ell) :
+    102≤2*(t*m) := by
+  exact ord (graph hm H u v hne) (Nat.mul_pos (by omega) hm)
+    (clear_if_min ht (by decide) h4 minroot (by omega))
+    (clear_if_min ht (by decide) h8 minroot (by omega))
+    (clear_if_min ht (by decide) h16 minroot gap)
+
+theorem cut22 {hm : 0<m} {hne : u≠v}
+    (ord : Order102) (h4 : ¬ openCycle H u v 4)
+    (h8 : ¬ openCycle H u v 8) (h16 : ¬ openCycle H u v 16)
+    (minroot : ∀ a, rootLen H u v a → 4≤a) : 22≤2*m := by
+  have b := order_cut (t:=5) (hm:=hm) (hne:=hne) ord (by decide) h4 h8 h16 minroot (by decide)
+  omega
+
+theorem cut34 {hm : 0<m} {hne : u≠v}
+    (ord : Order102) (h4 : ¬ openCycle H u v 4)
+    (h8 : ¬ openCycle H u v 8) (h16 : ¬ openCycle H u v 16)
+    (minroot : ∀ a, rootLen H u v a → 6≤a) : 34≤2*m := by
+  have b := order_cut (t:=3) (hm:=hm) (hne:=hne) ord (by decide) h4 h8 h16 minroot (by decide)
+  omega
+
+theorem cut52 {hm : 0<m} {hne : u≠v}
+    (ord : Order102) (h4 : ¬ openCycle H u v 4)
+    (h8 : ¬ openCycle H u v 8) (h16 : ¬ openCycle H u v 16)
+    (minroot : ∀ a, rootLen H u v a → 10≤a) : 52≤2*m := by
+  have b := order_cut (t:=2) (hm:=hm) (hne:=hne) ord (by decide) h4 h8 h16 minroot (by decide)
+  omega
+
+/-- Odd number of root lengths all congruent to 2 mod 4 excludes every
+multiple of four, even if their minimum is small. -/
+theorem sum_mod4 {lens : List Nat} (h : ∀ a∈lens, a%4=2) :
+    lens.sum%4=(2*lens.length)%4 := by
+  induction lens with
+  | nil => decide
+  | cons a l ih =>
+    have ha := h a (by simp)
+    have hl := ih (fun b hb => h b (by simp [hb]))
+    simp only [List.sum_cons,List.length_cons,Nat.mul_add,Nat.mul_one]
+    omega
+
+theorem odd_sumset {lens : List Nat} (hl : lens.length%2=1)
+    (h : ∀ a∈lens, a%4=2) : lens.sum%4=2 := by
+  rw [sum_mod4 h]
+  omega
+
+theorem residue_cut34 {hm : 0<m} {hne : u≠v}
+    (ord : Order102) (h4 : ¬ openCycle H u v 4)
+    (h8 : ¬ openCycle H u v 8) (h16 : ¬ openCycle H u v 16)
+    (rootmod : ∀ a, rootLen H u v a → a%4=2) : 34≤2*m := by
+  have no (k : Nat) (hk : 3≤k) (hmod : k%4=0) (hi : ¬ openCycle H u v k) :
+      ¬ Cycle (graph (t:=3) hm H u v hne) k := by
+    apply clear_if_sumset (by decide) hk hi
+    intro lens hlen hr hs
+    have h := odd_sumset (by rw [hlen];decide : lens.length%2=1) (fun a ha => rootmod a (hr a ha))
+    rw [hs,hmod] at h
+    omega
+  have b := ord (graph (t:=3) hm H u v hne) (Nat.mul_pos (by decide) hm)
+    (no 4 (by decide) (by decide) h4) (no 8 (by decide) (by decide) h8) (no 16 (by decide) (by decide) h16)
+  omega
+
+
+theorem single_copy_eq (i j : Fin 1) : i=j := by
+  apply Fin.ext
+  have hi := i.isLt
+  have hj := j.isLt
+  omega
+
+theorem closure_root {k : Nat} (hk : 3≤k) (hne : u≠v)
+    (hc : Cycle H k) (no : ¬ openCycle H u v k) : rootLen H u v k := by
+  obtain ⟨p,hclosed,hadj,hinj⟩ := hc
+  have has : ∃ i, i<k ∧ ((p i=u ∧ p (i+1)=v) ∨ (p i=v ∧ p (i+1)=u)) := by
+    apply Classical.byContradiction
+    intro hn
+    apply no
+    refine ⟨p,hclosed,?_,hinj⟩
+    intro i hi
+    exact ⟨hadj i hi,fun h => hn ⟨i,hi,.inl h⟩,fun h => hn ⟨i,hi,.inr h⟩⟩
+  let q : Nat → R 1 m := fun i => (0,p i)
+  have hq : RCycle H u v q k := by
+    refine ⟨?_,?_,?_⟩
+    · exact Prod.ext rfl hclosed
+    · intro i hi
+      refine ⟨hadj i hi,?_⟩
+      exact Prod.ext (single_copy_eq _ _) rfl
+    · intro i j ij hj eq
+      exact hinj i j ij hj (congrArg Prod.snd eq)
+  have start {q : Nat → R 1 m} (h : RCycle H u v q k) {i : Nat} (hi : i<k)
+      (hv : (q i).2=v) (hu : (q (i+1)).2=u) :
+      ∃ r : Nat → R 1 m, RCycle H u v r k ∧ (r 0).2=u ∧ (r (k-1)).2=v := by
+    by_cases ht : i+1=k
+    · rw [ht,←h.closed] at hu
+      rw [show i=k-1 by omega] at hv
+      exact ⟨q,h,hu,hv⟩
+    let r := rot q k (i+1)
+    have r0 : r 0=q (i+1) := by simp [r,rot,show 0<k-(i+1) by omega]
+    have rlast : r (k-1)=q i := by
+      simp [r,rot,show ¬ k-1<k-(i+1) by omega,show k-1-(k-(i+1))=i by omega]
+    exact ⟨r,h.rotate (by omega),by rw [r0];exact hu,by rw [rlast];exact hv⟩
+  obtain ⟨i,hi,hit⟩ := has
+  have rooted : ∃ r : Nat → R 1 m, RCycle H u v r k ∧ (r 0).2=u ∧ (r (k-1)).2=v := by
+    rcases hit with ⟨ha,hb⟩|⟨ha,hb⟩
+    · have hj : k-(i+1)<k := by omega
+      have eq : k-(k-(i+1))=i+1 := by omega
+      have eq' : k-(k-(i+1)+1)=i := by omega
+      apply start (hq.reverse hne) hj
+      · change p (k-(k-(i+1)))=v
+        rwa [eq]
+      · change p (k-(k-(i+1)+1))=u
+        rwa [eq']
+    · exact start hq hi ha hb
+  obtain ⟨r,hr,h0,hl⟩ := rooted
+  have inj (i j : Nat) (hij : i<j) (hj : j<k) : (r i).2≠(r j).2 :=
+    fun eq => hr.inj i j hij hj (Prod.ext (single_copy_eq _ _) eq)
+  refine ⟨by omega,fun i => (r i).2,h0,hl,⟨fun i hi => (hr.adj i (by omega)).1,inj⟩,?_⟩
+  intro i hi
+  constructor
+  · intro e
+    have i0 : i=0 := by
+      by_cases h : i=0
+      · exact h
+      exact False.elim (inj 0 i (by omega) (by omega) (h0.trans e.1.symm))
+    have iend : i+1=k-1 := by
+      by_cases h : i+1=k-1
+      · exact h
+      exact False.elim (inj (i+1) (k-1) (by omega) (by omega) (e.2.trans hl.symm))
+    omega
+  · intro e
+    exact inj i (k-1) (by omega) (by omega) (e.1.trans hl.symm)
+
+theorem small_side_has_power {hm : 0<m} {hne : u≠v} (ord : Order102)
+    (small : 2*m<102) (h4 : ¬ openCycle H u v 4)
+    (h8 : ¬ openCycle H u v 8) (h16 : ¬ openCycle H u v 16) :
+    rootLen H u v 4 ∨ rootLen H u v 8 ∨ rootLen H u v 16 := by
+  by_cases a : Cycle H 4
+  · exact .inl (closure_root (by decide) hne a h4)
+  by_cases b : Cycle H 8
+  · exact .inr (.inl (closure_root (by decide) hne b h8))
+  by_cases c : Cycle H 16
+  · exact .inr (.inr (closure_root (by decide) hne c h16))
+  exact False.elim (by have z := ord H hm a b c; omega)
+
+end Eight.Ring
+
+#print axioms Eight.Ring.internal_cycle
+#print axioms Eight.Ring.cycle_dichotomy
+#print axioms Eight.Ring.clear_if_sumset
+#print axioms Eight.Ring.order_cut
+#print axioms Eight.Ring.cut22
+#print axioms Eight.Ring.cut34
+#print axioms Eight.Ring.cut52
+#print axioms Eight.Ring.odd_sumset
+#print axioms Eight.Ring.residue_cut34
+#print axioms Eight.Ring.closure_root
+#print axioms Eight.Ring.small_side_has_power

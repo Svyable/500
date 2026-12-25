@@ -27,14 +27,16 @@ jobs:
           lean --version
           export PATH="$(dirname "$(elan which lean)"):$PATH"
           mkdir work-cut
-          cp research/erdos-64/Eight.lean research/erdos64-cut-spectrum/CutSpectrum.lean research/erdos64-cut-spectrum/RingGraph.lean research/erdos64-cut-spectrum/RingCycle.lean work-cut/
+          cp research/erdos-64/Eight.lean research/erdos64-cut-spectrum/CutSpectrum.lean research/erdos64-cut-spectrum/RingGraph.lean research/erdos64-cut-spectrum/RingCycle.lean research/erdos64-cut-spectrum/RingBounds.lean work-cut/
           cd work-cut
           export LEAN_PATH="$PWD:${LEAN_PATH:-}"
-          if grep -nE '\b(sorry|admit|native_decide|sorryAx)\b' CutSpectrum.lean RingGraph.lean RingCycle.lean; then exit 1; fi
+          if grep -nE '\b(sorry|admit|native_decide|sorryAx)\b' CutSpectrum.lean RingGraph.lean RingCycle.lean RingBounds.lean; then exit 1; fi
           lean -DwarningAsError=true -o Eight.olean Eight.lean
           lean -DwarningAsError=true -o CutSpectrum.olean CutSpectrum.lean | tee check.log
           lean -DwarningAsError=true -o RingGraph.olean RingGraph.lean | tee ring.log
           lean -DwarningAsError=true -o RingCycle.olean RingCycle.lean | tee cycle.log
+          lean -DwarningAsError=true -o RingBounds.olean RingBounds.lean | tee bounds.log
+          leanchecker RingBounds
           leanchecker RingCycle
           leanchecker RingGraph
           leanchecker Eight
@@ -55,6 +57,12 @@ jobs:
           cycle=['unpack_cycle','orient','first_block','blocks','exact_cross_sum']
           for name in cycle:
               lines=[l for l in open('cycle.log') if "'Eight.Ring."+name+"'" in l and ('depends on axioms:' in l or 'does not depend on any axioms' in l)]
+              assert len(lines)==1,(name,lines)
+              if 'does not depend on any axioms' not in lines[0]:
+                  assert set(lines[0].split('[',1)[1].split(']',1)[0].split(', '))-{''} <= {'propext','Classical.choice','Quot.sound'},lines
+          bounds=['internal_cycle','cycle_dichotomy','clear_if_sumset','order_cut','cut22','cut34','cut52','odd_sumset','residue_cut34','closure_root','small_side_has_power']
+          for name in bounds:
+              lines=[l for l in open('bounds.log') if "'Eight.Ring."+name+"'" in l and ('depends on axioms:' in l or 'does not depend on any axioms' in l)]
               assert len(lines)==1,(name,lines)
               if 'does not depend on any axioms' not in lines[0]:
                   assert set(lines[0].split('[',1)[1].split(']',1)[0].split(', '))-{''} <= {'propext','Classical.choice','Quot.sound'},lines
@@ -83,4 +91,33 @@ jobs:
           p=list(range(4)); q=list(range(4))
           assert len(set(p+q))==4 and frozenset((p[-1],q[0])) in cyc(4)
           print("Independent exact length and shared-carrier controls passed")
+          # Actual cubic examples: K3,3 and cube. Exact enumeration of
+          # all simple cycles up to 16, root paths in the opened graph,
+          # and independent ring graph construction for 2,3,5 copies.
+          from itertools import product
+          for N,H,u,v in [
+              (6,{frozenset((a,b)) for a in range(3) for b in range(3,6)},0,3),
+              (8,{frozenset((a,a^(1<<b))) for a in range(8) for b in range(3)},0,1)]:
+              op=H-{frozenset((u,v))}
+              adj={a:[b for b in range(N) if frozenset((a,b)) in op] for a in range(N)}
+              roots=set()
+              def path(p):
+                  if p[-1]==v: roots.add(len(p)); return
+                  for x in adj[p[-1]]:
+                      if x not in p: path(p+[x])
+              path([u])
+              for T in (2,3,5):
+                  edges={frozenset((c*N+a,c*N+b)) for c in range(T) for a,b in map(tuple,op)}
+                  edges|={frozenset((c*N+v,((c+1)%T)*N+u)) for c in range(T)}
+                  ad={a:[b for b in range(N*T) if frozenset((a,b)) in edges] for a in range(N*T)}
+                  assert all(len(a)==3 for a in ad.values())
+                  actual=set()
+                  def walk(p):
+                      for w in ad[p[-1]]:
+                          if w==p[0] and len(p)>=3: actual.add(len(p))
+                          elif len(p)<16 and w not in p and w>p[0]: walk(p+[w])
+                  for z in ad: walk([z])
+                  expected=all_lengths(op)|{sum(a) for a in product(roots,repeat=T)}
+                  assert actual=={k for k in expected if k<=16},(T,roots,actual,expected)
+          print("Independent cubic ring sumset exact controls passed")
           PY
