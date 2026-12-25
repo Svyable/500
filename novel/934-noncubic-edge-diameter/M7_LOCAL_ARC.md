@@ -134,9 +134,12 @@ vertex; append five empty lists).
 
 For all three the q=2 child has two raw singleton-spoke labels (weight2).
 Both double-spoke children also have weight2. All three weight-two label
-pairs have cyclic separation4. The weight-one alphabet has no equally spaced
-triple {a,a+3,a+6} modulo9. These literal facts are checked in the companion
-script, and are the precise profile hypotheses used here.
+pairs have cyclic separation4. The weight-one alphabet admits no triple whose three tight partners can
+all themselves be weight-one labels. In profiles 1 and 2 there is no equally
+spaced triple; profile 3 does contain {1,4,7}, but label 1 would require its
+partner to have label 5 or 6, both absent from its weight-one alphabet. These
+literal facts are checked in the companion script and are the precise
+profile hypotheses used here.
 
 The labeled vertices have sum of outer degrees21, blank vertices count5
 and degree sum15. Thus e=#LL=3+#ZZ. Let H count weight-two LL incidences.
@@ -156,8 +159,8 @@ blank, giving h2<=H. Summing baseline yields 26-2e; consequently H<=a+b
 Call a single L to blank edge marked when L has an LL neighbor, strongly
 marked when that LL neighbor is weight2. For each low h=0 blank all three
 single edges must be marked. If all three other LL neighbors are single,
-all three charges are exactly ten, and the triple arc lemma forces equally
-spaced single labels, absent from all three profiles. Thus at least one
+all three charges are exactly ten, contrary to the exact profile-specific
+triple-and-partner exclusion above. Thus at least one
 strong mark. Each low h=1 blank needs two strong marks (s>=2 on each).
 Distinct strong marked incidences consume distinct high LL incidences;
 hence H>=a+2b. Therefore b=0, H=a, all baseline inequalities are equalities.

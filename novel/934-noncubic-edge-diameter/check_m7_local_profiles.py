@@ -68,8 +68,13 @@ def arc_controls():
     for P,Y in PROFILES:
         raw=[sum(P[r] for r in ys) for ys in Y]
         singles={next(bits(m)) for m in raw if m.bit_count()==1}
-        if any({a,(a+3)%9,(a+6)%9} <= singles for a in singles):
-            raise ValueError("singleton triple")
+        for a in singles:
+            for b in singles:
+                for c in singles:
+                    if (any(tight(a,b,c,x) for x in singles)
+                        and any(tight(b,a,c,y) for y in singles)
+                        and any(tight(c,a,b,z) for z in singles)):
+                        raise ValueError(("all-single tight triple",a,b,c))
         for m in raw:
             if m.bit_count()==2 and cyclic(*bits(m))!=4:
                 raise ValueError("high pair separation")

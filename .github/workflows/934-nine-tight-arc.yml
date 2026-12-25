@@ -62,7 +62,7 @@ jobs:
           lake env leanchecker --fresh "${{ matrix.target }}"
           python3 - "${{ matrix.target }}" <<'PY'
           import re,sys,pathlib
-          expected={"Cycle9Frame.slots4_shift9","Cycle9Frame.slots2_shift9","Cycle9Frame.tightArc_shift9","Cycle9Frame.triple_tight9","Cycle9Frame.paired_tight9"}
+          expected={"Cycle9Frame.slots4_shift9","Cycle9Frame.slots2_shift9","Cycle9Frame.tightArc_shift9","Cycle9Frame.triple_tight9","Cycle9Frame.paired_tight9","Cycle9Frame.m7_singleton_partner_cut9","Cycle9Frame.m7_singleton_triple_cut9"}
           rows=re.findall(r"'Erdos934Subcubic\.([\w.]+)' depends on axioms: \[([^\]]*)\]",pathlib.Path("exact-audit.log").read_text())
           if {n for n,_ in rows}!=expected or len(rows)!=len(expected): raise ValueError(rows)
           if not all({a.strip() for a in ax.split(",") if a.strip()} <= {"propext","Classical.choice","Quot.sound"} for _,ax in rows): raise ValueError(rows)

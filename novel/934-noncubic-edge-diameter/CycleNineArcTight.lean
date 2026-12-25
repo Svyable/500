@@ -72,6 +72,34 @@ theorem paired_tight9 {a b d e : Fin 9}
     min ((d-a)-(e-a)).val ((e-a)-(d-a)).val=min (d-e).val (e-d).val) a d e
   rwa [he] at h
 
+/-- The exact singleton alphabets of the remaining three profiles.
+Profile 3 does contain an equally spaced triple, but its three
+tight partners cannot all be singleton labels. -/
+def m7SingletonAlphabet9 (third : Bool) : Finset (Fin 9) :=
+  if third then {1,3,4,7,8} else {1,3,4,6,8}
+
+theorem m7_singleton_partner_cut9 :
+    ∀ (third : Bool) (a b c : Fin 9),
+      a∈m7SingletonAlphabet9 third→b∈m7SingletonAlphabet9 third→c∈m7SingletonAlphabet9 third→
+      ((b=a+3 ∧ c=a+6) ∨ (b=a+6 ∧ c=a+3))→
+      ¬((∃ x∈m7SingletonAlphabet9 third,TightArc9 a b c x) ∧
+        (∃ y∈m7SingletonAlphabet9 third,TightArc9 b a c y) ∧
+        (∃ z∈m7SingletonAlphabet9 third,TightArc9 c a b z)) := by
+  decide +kernel
+
+theorem m7_singleton_triple_cut9 (third : Bool) {a b c : Fin 9}
+    (ha : a∈m7SingletonAlphabet9 third) (hb : b∈m7SingletonAlphabet9 third)
+    (hc : c∈m7SingletonAlphabet9 third) :
+    ¬((∃ x∈m7SingletonAlphabet9 third,TightArc9 a b c x) ∧
+      (∃ y∈m7SingletonAlphabet9 third,TightArc9 b a c y) ∧
+      (∃ z∈m7SingletonAlphabet9 third,TightArc9 c a b z)) := by
+  rintro ⟨⟨x,hxS,hx⟩,⟨y,hyS,hy⟩,⟨z,hzS,hz⟩⟩
+  exact m7_singleton_partner_cut9 third a b c ha hb hc
+    (triple_tight9 ⟨x,hx⟩ ⟨y,hy⟩ ⟨z,hz⟩)
+    ⟨⟨x,hxS,hx⟩,⟨y,hyS,hy⟩,⟨z,hzS,hz⟩⟩
+
+#print axioms m7_singleton_partner_cut9
+#print axioms m7_singleton_triple_cut9
 #print axioms slots4_shift9
 #print axioms slots2_shift9
 #print axioms tightArc_shift9
