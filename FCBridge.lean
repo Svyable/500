@@ -47,7 +47,7 @@ theorem pages_mem {V : Type*} [Fintype V] (G : SimpleGraph V) (x y z : V) :
   classical
   simp [pages]
 
-theorem triangles_card {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+theorem triangles_card {V : Type*} [Fintype V] (G : SimpleGraph V)
     {x y : V} (h : G.Adj x y) :
     (G.trianglesContaining s(x,y)).card = (pages G x y).card := by
   classical
@@ -65,8 +65,8 @@ theorem triangles_card {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph 
       intro a ha b hb ne
       simp only [Finset.mem_coe,Finset.mem_insert,Finset.mem_singleton] at ha hb
       rcases ha with rfl|rfl|rfl <;> rcases hb with rfl|rfl|rfl <;>
-        first | exact False.elim (ne rfl) | exact h | exact G.symm h |
-          exact hxz | exact G.symm hxz | exact hyz | exact G.symm hyz
+        first | exact False.elim (ne rfl) | exact h | exact G.adj_symm h |
+          exact hxz | exact G.adj_symm hxz | exact hyz | exact G.adj_symm hyz
     intro z hz
     simp only [Finset.mem_insert,Finset.mem_singleton] at hz
     rcases hz with rfl|rfl <;> simp
@@ -87,7 +87,10 @@ theorem triangles_card {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph 
       have hh : t⊆({x,y}:Finset V) := by
         intro z hz
         have a := no z hz
-        simpa using a
+        simp only [Finset.mem_insert,Finset.mem_singleton]
+        by_cases e : z=x
+        · exact Or.inl e
+        · exact Or.inr (a e)
       have le := Finset.card_le_card hh
       simp [hxy,card] at le
     obtain ⟨z,hz,zx,zy⟩ := ex
@@ -116,7 +119,7 @@ theorem pages_count {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     Erdos600.Lower.pg G.Adj L x y = (pages G x y).card := by
   classical
   unfold Erdos600.Lower.pg Erdos600.Lower.cnt Erdos600.Page pages
-  exact count_filter L nd all _
+  exact count_filter L nd all (fun z => G.Adj x z ∧ G.Adj y z)
 
 theorem degree_count {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (L : List V) (nd : L.Nodup) (all : ∀ x, x ∈ L) (x : V) :
@@ -124,13 +127,13 @@ theorem degree_count {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
   classical
   rw [←SimpleGraph.card_neighborFinset_eq_degree,SimpleGraph.neighborFinset_eq_filter]
   unfold Erdos600.deg
-  exact count_filter L nd all _
+  exact count_filter L nd all (fun z => G.Adj x z)
 
 theorem arcs_eq {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (L : List V) (nd : L.Nodup) (all : ∀ x, x ∈ L) :
     Erdos600.arcs G.Adj L=2*G.edgeFinset.card := by
   classical
-  have hh : Erdos600.deg G.Adj L = G.degree := funext (degree_count G L nd all)
+  have hh : Erdos600.deg G.Adj L = (fun x : V => G.degree x) := funext (degree_count G L nd all)
   unfold Erdos600.arcs
   rw [hh,←List.sum_toFinset _ nd,toFinset_univ L all,G.sum_degrees_eq_twice_card_edges]
 
@@ -163,7 +166,7 @@ theorem cap_iff {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     · intro e he
       induction e using Sym2.inductionOn with
       | _ x y =>
-        have ad : G.Adj x y := SimpleGraph.mem_edgeSet.mp (SimpleGraph.mem_edgeFinset.mp he)
+        have ad : G.Adj x y := (G.mem_edgeSet).mp (SimpleGraph.mem_edgeFinset.mp he)
         have p := ((book_iff_pages G L nd all x y b).mp (h x y ad)).1
         exact Finset.card_pos.mp (by simpa [triangles_card G ad] using p)
     · unfold Erdos80.bookNumber
@@ -171,12 +174,12 @@ theorem cap_iff {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
       intro e he
       induction e using Sym2.inductionOn with
       | _ x y =>
-        have ad : G.Adj x y := SimpleGraph.mem_edgeSet.mp (SimpleGraph.mem_edgeFinset.mp he)
+        have ad : G.Adj x y := (G.mem_edgeSet).mp (SimpleGraph.mem_edgeFinset.mp he)
         rw [triangles_card G ad]
         exact ((book_iff_pages G L nd all x y b).mp (h x y ad)).2
   · rintro ⟨cover,cap⟩ x y ad
     have he : s(x,y) ∈ G.edgeFinset :=
-      SimpleGraph.mem_edgeFinset.mpr (SimpleGraph.mem_edgeSet.mpr ad)
+      SimpleGraph.mem_edgeFinset.mpr ((G.mem_edgeSet).mpr ad)
     have pos := Finset.card_pos.mpr (cover _ he)
     have le : (G.trianglesContaining s(x,y)).card≤b :=
       (Finset.le_sup (f := fun e => (G.trianglesContaining e).card) he).trans cap
@@ -194,7 +197,7 @@ theorem realized_of_graph {n b : ℕ} (G : SimpleGraph (Fin n))
   have all (x : Fin n) : x∈L := by simp [L]
   have len : L.length=n := by simp [L]
   have books := (cap_iff G L nd all b).mpr ⟨h,cap⟩
-  refine ⟨Fin n,L,G.Adj,len,nd,all, G.loopless, G.symm,?_,?_⟩
+  refine ⟨Fin n,L,G.Adj,len,nd,all, (fun x => G.loopless.irrefl x), (fun h => G.adj_symm h),?_,?_⟩
   · intro x y e
     simpa using books x y e
   exact arcs_eq G L nd all
@@ -206,14 +209,14 @@ theorem graph_of_realized {n b m : ℕ} (gr : Erdos600.Realized n (b+1) m) :
       Erdos80.bookNumber G≤b ∧ 2*G.edgeFinset.card=m := by
   classical
   obtain ⟨V,L,R,len,nd,all,irr,sym,old,arcs⟩ := gr
-  letI : Fintype V := Fintype.ofList L all
+  let : Fintype V := Fintype.ofList L all
   have card : Fintype.card V=n := by
     rw [←Finset.card_univ,←toFinset_univ L all,List.toFinset_card_of_nodup nd,len]
   let e : V ≃ Fin n := Fintype.equivFinOfCardEq card
   let G : SimpleGraph (Fin n) :=
     { Adj := fun x y => R (e.symm x) (e.symm y)
-      symm := fun a b h => sym h
-      loopless := fun a => irr _ }
+      symm := ⟨fun a b h => sym h⟩
+      loopless := ⟨fun a => irr _⟩ }
   let L' := L.map e
   have nd' : L'.Nodup := nd.map e.injective
   have all' (x : Fin n) : x∈L' := List.mem_map.mpr ⟨e.symm x,all _,e.apply_symm_apply _⟩
@@ -265,7 +268,7 @@ theorem fc_of_leastLevel {n b : ℕ} (hb : 2≤b)
     unfold c at min
     omega
   obtain ⟨H,hH,eq⟩ := (Nat.sInf_mem admissible)
-  change b≤sInf _
+  change b ≤ sInf {m : ℕ | ∃ H : SimpleGraph (Fin n), Erdos80.Admissible (1/4) H ∧ Erdos80.bookNumber H=m}
   rw [←eq]
   exact every H hH
 end FCQuarter
