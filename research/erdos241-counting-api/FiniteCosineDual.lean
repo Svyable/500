@@ -197,5 +197,214 @@ theorem grid_mean_bound (L j : ℕ) (hL : 1000 ≤ L) (hj : j<60) :
   rw [sub_div] at h3
   linarith
 
+/-- Generic finite scalar product. -/
+def dot (L : ℕ) (f g : ℕ → ℝ) : ℝ := ∑ i ∈ range (2*L), f i*g i
+
+def one : ℕ → ℝ := fun _ => 1
+
+def test (L : ℕ) (i : ℕ) : ℝ := 1 + ∑ j ∈ range 60, w j*C L (freq L j) i
+
+theorem dot_comm (L : ℕ) (f g : ℕ → ℝ) : dot L f g = dot L g f := by
+  unfold dot
+  apply sum_congr rfl
+  intro i _
+  ring
+
+theorem dot_test (L : ℕ) (f : ℕ → ℝ) :
+    dot L f (test L) = dot L f one +
+      ∑ j ∈ range 60, w j*dot L f (C L (freq L j)) := by
+  unfold dot test one
+  simp only [mul_add, mul_sum, sum_add_distrib]
+  rw [sum_comm (s := range (2*L)) (t := range 60)]
+  congr 1
+  apply sum_congr rfl
+  intro j _
+  rw [mul_sum]
+  apply sum_congr rfl
+  intro i _
+  ring
+
+theorem test_norm (L : ℕ) (hL : 1000 ≤ L) :
+    dot L (test L) (test L) =
+      2*L + ∑ j ∈ range 60,
+        (2*w j*(∑ i ∈ range (2*L), C L (freq L j) i) + L*(w j)^2) := by
+  rw [dot_test, dot_comm L (test L) one, dot_test]
+  have hconst : dot L one one = 2*L := by simp [dot, one]
+  have hmean (j : ℕ) : dot L one (C L (freq L j)) =
+      ∑ i ∈ range (2*L), C L (freq L j) i := by simp [dot, one]
+  have hmode (j : ℕ) (hj : j∈range 60) :
+      dot L (test L) (C L (freq L j)) =
+        (∑ i ∈ range (2*L), C L (freq L j) i)+L*w j := by
+    rw [dot_comm L (test L), dot_test, dot_comm L (C L (freq L j)) one, hmean]
+    congr 1
+    have hh : ∀ k ∈ range 60, dot L (C L (freq L j)) (C L (freq L k)) =
+        if j=k then (L:ℝ) else 0 := by intro k hk; exact grid_orth L j k hL (mem_range.1 hj) (mem_range.1 hk)
+    rw [sum_congr rfl fun k hk => by rw [hh k hk]]
+    simp_rw [mul_ite, mul_zero]
+    rw [sum_ite_eq, if_pos hj]
+    ring
+  rw [hconst, sum_congr rfl fun j hj => by rw [hmode j hj]]
+  simp_rw [hmean]
+  rw [add_assoc, ← sum_add_distrib]
+  congr 1
+  apply sum_congr rfl
+  intro j _
+  ring
+
+theorem norm_upper (L : ℕ) (hL : 1000 ≤ L) :
+    dot L (test L) (test L) ≤ (1000/573:ℝ)*L := by
+  have hlr : (0:ℝ) < L := by exact_mod_cast (show 0 < L by omega)
+  have hlr' : (1000:ℝ) ≤ L := by exact_mod_cast hL
+  have hl2 : (1000000:ℝ) ≤ (L:ℝ)^2 := by nlinarith
+  rw [test_norm L hL]
+  have hper (j:ℕ) (hj:j∈range 60) :
+      2*w j*(∑ i ∈ range (2*L), C L (freq L j) i) + L*(w j)^2 ≤
+        (L:ℝ)* (-(35/11-25/16)/(4*(j:ℝ)+3)^2 + (55/56:ℝ)/1000000) := by
+    have hh := grid_mean_bound L j hL (mem_range.1 hj)
+    rw [div_le_iff₀ hlr] at hh
+    have hw := w_nonneg j
+    have hmul := mul_le_mul_of_nonneg_left hh (show 0 ≤ 2*w j by positivity)
+    have hexp : 2*w j*((-(14/(11*(4*(j:ℝ)+3)))+
+        (22/7)*(4*(j:ℝ)+3)/(8*(L:ℝ)^2))*L)+L*(w j)^2 =
+        (L:ℝ)* (-(35/11-25/16)/(4*(j:ℝ)+3)^2 + (55/56:ℝ)/(L:ℝ)^2) := by
+      unfold w
+      field_simp
+      ring
+    calc _ ≤ _ := add_le_add_right hmul _
+      _ = _ := hexp
+      _ ≤ _ := by
+        apply mul_le_mul_of_nonneg_left _ hlr.le
+        apply add_le_add_left
+        exact div_le_div_of_nonneg_left (by norm_num) (by norm_num) hl2
+  calc 2*(L:ℝ) + _ ≤ 2*L + ∑ j ∈ range 60,
+      (L:ℝ)* (-(35/11-25/16)/(4*(j:ℝ)+3)^2 + (55/56:ℝ)/1000000) :=
+        add_le_add_left (sum_le_sum hper) _
+    _ = (L:ℝ)*(2+∑ j ∈ range 60,
+       (-(35/11-25/16)/(4*(j:ℝ)+3)^2 + (55/56:ℝ)/1000000)) := by rw [mul_sum]; ring
+    _ ≤ _ := by
+      rw [mul_comm (1000/573:ℝ)]
+      apply mul_le_mul_of_nonneg_left _ hlr.le
+      norm_num [sum_range_succ]
+
+theorem projection (L : ℕ) (f : ℕ → ℝ) (M : ℝ) (hM : 0 ≤ M)
+    (hL : 1000 ≤ L) (hmass : dot L f one = M)
+    (hpositive : ∀ j ∈ range 60, 0 ≤ dot L f (C L (freq L j))) :
+    (573/1000:ℝ)*M^2 ≤ (L:ℝ)*dot L f f := by
+  have hC : M ≤ dot L f (test L) := by
+    rw [dot_test, hmass]
+    exact le_add_of_nonneg_right (sum_nonneg fun j hj => mul_nonneg (w_nonneg j) (hpositive j hj))
+  have hCS : (dot L f (test L))^2 ≤ dot L f f * dot L (test L) (test L) := by
+    unfold dot
+    simpa only [pow_two] using Finset.sum_mul_sq_le_sq_mul_sq (range (2*L)) f (test L)
+  have h0 : 0 ≤ dot L f f := by unfold dot; exact sum_nonneg fun i _ => mul_self_nonneg _
+  have h := (pow_le_pow_left₀ hM hC 2).trans
+    (hCS.trans (mul_le_mul_of_nonneg_left (norm_upper L hL) h0))
+  nlinarith
+
+open White241Transfer
+
+variable {ι : Type*}
+
+def dIdx (L : ℕ) (σ : ι → ℕ) (p q : ι) : ℕ := L + σ p - σ q
+
+def diffCnt (P : Finset ι) (σ : ι → ℕ) (L n : ℕ) : ℝ :=
+  ∑ p ∈ P, ∑ q ∈ P, if dIdx L σ p q = n then 1 else 0
+
+theorem dIdx_lt {P : Finset ι} {σ : ι → ℕ} {L : ℕ}
+    (hσ : ∀ p ∈ P, σ p + 1 ≤ L) {p q : ι} (hp : p∈P) (hq : q∈P) :
+    dIdx L σ p q < 2*L := by
+  unfold dIdx
+  have := hσ p hp
+  have := hσ q hq
+  omega
+
+theorem dIdx_cast {P : Finset ι} {σ : ι → ℕ} {L : ℕ}
+    (hσ : ∀ p ∈ P, σ p + 1 ≤ L) {p q : ι} (hq : q∈P) :
+    ((dIdx L σ p q:ℕ):ℝ)-L = (σ p:ℝ)-σ q := by
+  have hq' := hσ q hq
+  unfold dIdx
+  rw [Nat.cast_sub (by omega), Nat.cast_add]
+  ring
+
+theorem dot_diffCnt {P : Finset ι} {σ : ι → ℕ} {L : ℕ}
+    (hσ : ∀ p ∈ P, σ p + 1 ≤ L) (F : ℕ → ℝ) :
+    dot L (diffCnt P σ L) F =
+      ∑ p ∈ P, ∑ q ∈ P, F (dIdx L σ p q) := by
+  unfold dot diffCnt
+  simp_rw [sum_mul]
+  rw [sum_comm]
+  apply sum_congr rfl
+  intro p hp
+  rw [sum_comm]
+  apply sum_congr rfl
+  intro q hq
+  simp_rw [ite_mul, one_mul, zero_mul]
+  rw [sum_ite_eq, if_pos (mem_range.2 (dIdx_lt hσ hp hq))]
+
+theorem diff_mass {P : Finset ι} {σ : ι → ℕ} {L : ℕ}
+    (hσ : ∀ p ∈ P, σ p + 1 ≤ L) :
+    dot L (diffCnt P σ L) one = (P.card:ℝ)^2 := by
+  rw [dot_diffCnt hσ]
+  simp [one, pow_two]
+
+/-- Finite cosine coefficient of an autocorrelation is an explicit sum of squares. -/
+theorem diff_positive {P : Finset ι} {σ : ι → ℕ} {L : ℕ}
+    (hσ : ∀ p ∈ P, σ p + 1 ≤ L) (a : ℝ) :
+    0 ≤ dot L (diffCnt P σ L) (C L a) := by
+  rw [dot_diffCnt hσ]
+  have he : (∑ p ∈ P, ∑ q ∈ P, C L a (dIdx L σ p q)) =
+      (∑ p ∈ P, Real.cos (a*σ p))^2 + (∑ p ∈ P, Real.sin (a*σ p))^2 := by
+    simp only [pow_two, sum_mul_sum, ← sum_add_distrib]
+    apply sum_congr rfl
+    intro p hp
+    apply sum_congr rfl
+    intro q hq
+    rw [C, dIdx_cast hσ hq, mul_sub, Real.cos_sub]
+  rw [he]
+  positivity
+
+/-- Difference pair regrouping, then the exact middle-index exchange from
+    difference collisions to sum collisions. -/
+theorem diff_energy {P : Finset ι} {σ : ι → ℕ} {L : ℕ}
+    (hσ : ∀ p ∈ P, σ p + 1 ≤ L) :
+    dot L (diffCnt P σ L) (diffCnt P σ L) = quadEnergy P σ := by
+  rw [dot_diffCnt hσ]
+  unfold diffCnt quadEnergy
+  apply sum_congr rfl
+  intro p hp
+  rw [sum_congr rfl fun q _ => sum_comm]
+  rw [sum_comm]
+  apply sum_congr rfl
+  intro q hq
+  rw [sum_comm]
+  apply sum_congr rfl
+  intro p' hp'
+  apply sum_congr rfl
+  intro q' hq'
+  have hp0 := hσ p hp
+  have hq0 := hσ q hq
+  have hp'0 := hσ p' hp'
+  have hq'0 := hσ q' hq'
+  have he : dIdx L σ p' q = dIdx L σ p q' ↔
+      σ p + σ q = σ p' + σ q' := by unfold dIdx; omega
+  simp only [he]
+
+theorem discrete_energy_bound {P : Finset ι} {σ : ι → ℕ} {L : ℕ}
+    (hL : 1000 ≤ L) (hσ : ∀ p ∈ P, σ p + 1 ≤ L) :
+    (573/1000:ℝ)*(P.card:ℝ)^4 ≤ (L:ℝ)*quadEnergy P σ := by
+  have h := projection L (diffCnt P σ L) ((P.card:ℝ)^2) (by positivity)
+    hL (diff_mass hσ) (fun j _ => diff_positive hσ _)
+  rw [diff_energy hσ] at h
+  convert h using 1 <;> ring
+
 end
 end White241Cosine
+
+#print axioms White241Cosine.grid_orth
+#print axioms White241Cosine.grid_mean_bound
+#print axioms White241Cosine.norm_upper
+#print axioms White241Cosine.projection
+#print axioms White241Cosine.diff_mass
+#print axioms White241Cosine.diff_positive
+#print axioms White241Cosine.diff_energy
+#print axioms White241Cosine.discrete_energy_bound
