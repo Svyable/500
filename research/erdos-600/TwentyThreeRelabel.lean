@@ -80,10 +80,10 @@ private theorem zip_maps {α β : Type} (l : List (α×β)) :
 /-- Actual column relabeling is a weighted-sum permutation, not another
 table. Sorting zipped original labels by their destination indices
 preserves every mask's weighted total. -/
-theorem actual_columns {V : Type} (G : V→V→Prop) (S : List V) (ns : S.length=6)
+theorem actual_columns_general {V : Type} (S : List V) (ns : S.length=6)
     (p : List Nat) (hp : List.Perm p (List.range 6)) :
     ∃ S' : List V, List.Perm S' S ∧
-      ∀ x, missingMask G S' x=permuteMask (missingMask G S x) p := by
+      ∀ g : V→Bool, encodeBits (S'.map g)=permuteMask (encodeBits (S.map g)) p := by
   have np : p.length=6 := by simpa using hp.length_eq
   let T := p.zip S
   let U := T.mergeSort (fun a b=>decide (a.1≤b.1))
@@ -109,8 +109,7 @@ theorem actual_columns {V : Type} (G : V→V→Prop) (S : List V) (ns : S.length
   have zipEq := zip_maps U
   rw [keys] at zipEq
   change (List.range 6).zip S'=U at zipEq
-  refine ⟨S',su,fun x=>?_⟩
-  let g := fun w : V=>decide (¬G x w)
+  refine ⟨S',su,fun g=>?_⟩
   have permSum := sum_perm_nat (pu.map (fun z=>boolNum (g z.2)*2^z.1))
   change encodeBits (S'.map g)=permuteMask (encodeBits (S.map g)) p
   calc
@@ -120,9 +119,16 @@ theorem actual_columns {V : Type} (G : V→V→Prop) (S : List V) (ns : S.length
     _ = (T.map (fun z=>boolNum (g z.2)*2^z.1)).sum := permSum
     _ = _ := weighted_column_transport S ns p np g
 
+theorem actual_columns {V : Type} (G : V→V→Prop) (S : List V) (ns : S.length=6)
+    (p : List Nat) (hp : List.Perm p (List.range 6)) :
+    ∃ S' : List V, List.Perm S' S ∧
+      ∀ x, missingMask G S' x=permuteMask (missingMask G S x) p := by
+  obtain ⟨S',ps,h⟩ := actual_columns_general S ns p hp
+  exact ⟨S',ps,fun x=>h (fun w=>decide (¬G x w))⟩
+
 /-- Lift a permutation of mapped values to a real permutation of their
 preimages. This handles repeated row masks without choosing unique labels. -/
-private theorem perm_map_lift {α β : Type} (f : α→β)
+theorem perm_map_lift {α β : Type} (f : α→β)
     {a b : List β} (p : List.Perm a b) (xs : List α) (eq : xs.map f=a) :
     ∃ ys : List α, List.Perm xs ys ∧ ys.map f=b := by
   induction p generalizing xs with
@@ -178,6 +184,21 @@ theorem actual_normalized_lists {V : Type} {G : V→V→Prop}
   rw [←hEq] at rr
   obtain ⟨X',px,hx⟩ := perm_map_lift (missingMask G S') rr X rfl
   exact ⟨X',S',k,px,ps,hx⟩
+
+/-- A unique marked coordinate has exactly one bit in a six-column mask. -/
+theorem singleMarker {V : Type} (S : List V) (ns : S.length=6) (g : V→Bool)
+    (one : (S.map g).countP id=1) :
+    ∃ j : Fin 6, encodeBits (S.map g)=2^j.val := by
+  obtain ⟨a,b,c,d,e,f,rfl⟩ := length_six_shape S ns
+  cases ha : g a <;> cases hb : g b <;> cases hc : g c <;> cases hd : g d <;>
+    cases he : g e <;> cases hf : g f <;> simp [ha,hb,hc,hd,he,hf] at one
+  all_goals first
+    | exact ⟨⟨0,by decide⟩,by simp [ha,hb,hc,hd,he,hf,encodeBits,boolNum]; done⟩
+    | exact ⟨⟨1,by decide⟩,by simp [ha,hb,hc,hd,he,hf,encodeBits,boolNum]; done⟩
+    | exact ⟨⟨2,by decide⟩,by simp [ha,hb,hc,hd,he,hf,encodeBits,boolNum]; done⟩
+    | exact ⟨⟨3,by decide⟩,by simp [ha,hb,hc,hd,he,hf,encodeBits,boolNum]; done⟩
+    | exact ⟨⟨4,by decide⟩,by simp [ha,hb,hc,hd,he,hf,encodeBits,boolNum]; done⟩
+    | exact ⟨⟨5,by decide⟩,by simp [ha,hb,hc,hd,he,hf,encodeBits,boolNum]; done⟩
 
 #print axioms weighted_column_transport
 #print axioms actual_columns
