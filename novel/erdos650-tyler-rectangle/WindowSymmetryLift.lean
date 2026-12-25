@@ -36,7 +36,7 @@ theorem actual_row_image {S M : Finset ℕ} {N d : ℕ} {x : ℝ} {k : ℤ} {t :
       rw [←actual_pool_image hx hphase marks]
       exact mem_image.mpr ⟨m,hh.1,rfl⟩
     have hwin := mem_pool.mp hpool
-    refine mem_row.mpr ⟨hwin.1,hwin.2,?_⟩
+    refine mem_row.mpr ⟨hwin.1,hwin.2.1,?_⟩
     rw [show k+((m:ℤ)-k)=(m:ℤ) by ring]
     exact_mod_cast hh.2
   · intro hj
@@ -118,11 +118,13 @@ noncomputable def period (S : Finset ℕ) : ℤ := (S.lcm id:ℕ)
 theorem period_common (S : Finset ℕ) : CommonPeriod S (period S) := by
   intro d hd
   have h : d∣S.lcm id := Finset.dvd_lcm hd
+  unfold period
   exact_mod_cast h
 
 theorem period_pos {S : Finset ℕ} (h : ∀ d∈S, 0 < d) : 0 < period S := by
   have hne : S.lcm id≠0 := Finset.lcm_ne_zero_iff.mpr (fun d hd => (h d hd).ne')
   have hp : 0 < S.lcm id := Nat.pos_of_ne_zero hne
+  unfold period
   exact_mod_cast hp
 
 theorem fixed_residue_iff_dvd {P L k : ℤ} (hk : 0 ≤ k ∧ k < P) :
@@ -181,7 +183,7 @@ theorem fixed_residue_two_choices {P L k : ℤ} (hp : 0 < P) (hk : 0 ≤ k ∧ k
     have hcEq : c ≡ -L [ZMOD P] := by simp [c,Int.ModEq]
     have hkEq : 2*k ≡ c [ZMOD P] := by
       rcases h with h|h
-      · rw [h]; rfl
+      · rw [h]
       · rw [h]; simp [c,Int.ModEq]
     have he := Int.modEq_iff_dvd.mp (hkEq.trans hcEq)
     rw [show -L-2*k=-(2*k+L) by ring] at he
