@@ -303,7 +303,7 @@ theorem graph_profile {G : V → V → Prop} {L : List V}
   rw [size] at a
   rw [mass] at b
   rw [total] at c
-  dsimp only
+  try dsimp only
   change num ds 6+num ds 7+num ds 8+num ds 9+num ds 10+num ds 11=17 ∧
     6*num ds 6+7*num ds 7+8*num ds 8+9*num ds 9+10*num ds 10+11*num ds 11=146 ∧
     18*(6*num ds 6+2*num ds 7+2*num ds 10+6*num ds 11)+3*Lower.loss G L 3+2*Lower.fourSlack G L ≤132

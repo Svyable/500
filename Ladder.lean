@@ -425,7 +425,7 @@ private theorem row {w : I → Nat} (x : X w) (l : List I) :
         simp only [deg,List.map_cons,List.countP_cons,decide_eq_true_eq,
           List.length_cons,rel] at ih ⊢
         rw [ih]
-        split <;> simp
+        split <;> simp_all
     simpa [block,size] using aux (elems (w i))
   induction l with
   | nil => rfl
@@ -466,7 +466,7 @@ theorem witness {a b h : Nat} (hb : 0 < b) (ba : b ≤ a) (ha : h+1 ≤ a) :
     (∀ x : X w, ¬ rel x x) ∧ (∀ x y : X w, rel x y → rel y x) ∧
     (∀ x y : X w, rel x y → Book rel a x y) ∧
     arcs rel L = 2*(3*(a*a+b*b+a*b)+(h+3)*(a+b)) := by
-  dsimp only
+  try dsimp only
   let w := weight a b h
   have pos : ∀ i, 0 < w i := by intro i; unfold w weight; split <;> first | omega | (split <;> first | omega | (split <;> omega))
   have cap : ∀ i, w i ≤ a := by intro i; unfold w weight; split <;> first | omega | (split <;> first | omega | (split <;> omega))
@@ -664,7 +664,7 @@ private theorem moment (L : List V) (sym : ∀ {x y}, G x y → G y x)
   have h (f : V → Nat) : mass G L (fun x _ => f x) =
       total L (fun x => f x*d x) := by simp only [mass,countWeight,d]
   rw [h,h,scale] at a
-  dsimp only
+  try dsimp only
   unfold d at a
   omega
 
@@ -710,7 +710,7 @@ private theorem weight_eq (L : List V) (sym : ∀ {x y}, G x y → G y x)
     have a : wt G f x y = fun z => if Page G x y z then f x y else 0 := by
       funext z
       have s : G z x ↔ G x z := ⟨sym,sym⟩
-      simp [wt,h,Page,s,and_comm]
+      by_cases a : G x z <;> by_cases b : G y z <;> simp [wt,h,Page,s,a,b]
     rw [a]
     exact countWeight (fun _ z => Page G x y z) x L (f x y)
   rw [ite_eq_right h]
@@ -783,7 +783,7 @@ theorem quarter_lower {n b m : Nat} (hn : 0 < n) (gr : Realized n (b+1) m)
   rw [weight_eq (G := G) L sym,weight_eq (G := G) L sym,weight_eq (G := G) L sym,factor,factor] at t
   have h := bound (G := G) (f := fun x y => slack G L x y * pg G L x y)
     (g := fun x y => b * slack G L x y) L
-    (fun x y e => by dsimp only; rw [Nat.mul_comm]; exact Nat.mul_le_mul_right _ (cap x y e))
+    (fun x y e => by try dsimp only; rw [Nat.mul_comm]; exact Nat.mul_le_mul_right _ (cap x y e))
   rw [factor] at h
   have lim := Nat.mul_le_mul_left b (budget (G := G) L sym den hn)
   apply Nat.le_of_mul_le_mul_right _ pos
@@ -897,14 +897,14 @@ theorem retained {L : List V} {b : Nat} (sym : ∀ {x y}, G x y → G y x)
   rw [weight_eq (G := G) L sym,weight_eq (G := G) L sym,weight_eq (G := G) L sym,factor] at t
   have h := bound (G := G) (f := fun x y => slack G L x y * pg G L x y)
     (g := fun x y => b * slack G L x y) L
-    (fun x y e => by dsimp only; rw [Nat.mul_comm]; exact Nat.mul_le_mul_right _ (cap x y e))
+    (fun x y e => by try dsimp only; rw [Nat.mul_comm]; exact Nat.mul_le_mul_right _ (cap x y e))
   rw [factor] at h
   have lim := Nat.mul_le_mul_left b (budget (G := G) L sym den hn)
   have extra := bound (G := G)
     (f := fun x y => pg G L x y * pg G L x y + (b - pg G L x y)*pg G L x y)
     (g := fun x y => b * pg G L x y) L (by
       intro x y e
-      dsimp only
+      try dsimp only
       rw [← Nat.add_mul,Nat.add_sub_of_le (cap x y e)]
       exact Nat.le_refl _)
   rw [add,factor] at extra
@@ -947,7 +947,7 @@ theorem retained_with_four_degree {L : List V} {b : Nat}
     3*mass G L (fun x y => pg G L x y*pg G L x y) at t
   have h := bound (G := G) (f := fun x y => slack G L x y * pg G L x y)
     (g := fun x y => b * slack G L x y) L
-    (fun x y e => by dsimp only; rw [Nat.mul_comm]; exact Nat.mul_le_mul_right _ (cap x y e))
+    (fun x y e => by try dsimp only; rw [Nat.mul_comm]; exact Nat.mul_le_mul_right _ (cap x y e))
   rw [factor] at h
   change mass G L (fun x y => slack G L x y * pg G L x y) ≤ b*Z at h
   have h3 := Nat.mul_le_mul_left 3 h
@@ -956,7 +956,7 @@ theorem retained_with_four_degree {L : List V} {b : Nat}
     (f := fun x y => pg G L x y * pg G L x y + (b-pg G L x y)*pg G L x y)
     (g := fun x y => b * pg G L x y) L (by
       intro x y e
-      dsimp only
+      try dsimp only
       rw [← Nat.add_mul,Nat.add_sub_of_le (cap x y e)]
       exact Nat.le_refl _)
   rw [add,factor] at extra
@@ -1135,13 +1135,13 @@ theorem regular {L : List V} {b : Nat} (sym : ∀ {x y}, G x y → G y x)
     factor,factor,eq,Nat.mul_assoc 6] at t
   have h := bound (G := G) (f := fun i j => slack G L i j * pg G L i j)
     (g := fun i j => b * slack G L i j) L
-    (fun i j e => by dsimp only; rw [Nat.mul_comm]; exact Nat.mul_le_mul_right _ (cap i j e))
+    (fun i j e => by try dsimp only; rw [Nat.mul_comm]; exact Nat.mul_le_mul_right _ (cap i j e))
   rw [factor] at h
   have rev : mass G L (pg G L) ≤ mass G L (slack G L) :=
     Nat.le_of_mul_le_mul_left (by omega : b*mass G L (pg G L) ≤ b*mass G L (slack G L))
       (by omega)
   have a := moment (G := G) L sym
-  dsimp only at a
+  try dsimp only at a
   have en : L.length = 2*(3*b) := by omega
   rw [en,Nat.mul_assoc 2 (3*b)] at a
   apply flat (deg G L) (3*b) L _ _ x (all x)
@@ -1287,7 +1287,7 @@ theorem even_cap {L : List V} {b : Nat} (irr : ∀ x, ¬ G x x)
       apply congrArg (fun f : V → Bool => L.countP f)
       funext z
       apply Bool.eq_iff_iff.mpr
-      simp only [decide_eq_true_eq,F,Page,a,true_and]
+      by_cases hx : G x z <;> by_cases hy : G y z <;> simp [F,Page,a,hx,hy]
     rw [ite_eq_right a]
     exact List.countP_eq_zero.mpr (by simp [F,a])
   change total L (deg F L) % 2 = 0 at ev
