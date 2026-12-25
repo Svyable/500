@@ -2283,9 +2283,11 @@ theorem degree_full_on {G : V → V → Prop} {A : List V} {x : V}
   apply Classical.byContradiction
   intro ne
   have a := degree_complement G A x
-  have b := sumOn_one_le A (fun z => if ¬G x z then 1 else 0) hy
-  rw [←deg_sumOn (fun x y => ¬G x y) A x] at b
-  simp [ne] at b
+  have h : y ∈ part A (fun z => ¬G x z) := part_mem.mpr ⟨hy,ne⟩
+  have b := member_length_pos h
+  have eq := filter_degree_length (fun x y => ¬G x y) A x
+  change (part A (fun z => ¬G x z)).length=deg (fun x y => ¬G x y) A x at eq
+  rw [eq] at b
   omega
 
 theorem page_support_eq_degree {G : V → V → Prop} {L : List V}
