@@ -103,7 +103,7 @@ theorem dominant_anchors_loss {p n : ℕ} (hp : 0 < p)
         exact hz (mem_image.mpr ⟨a,ha,hia.symm.trans eq⟩)
       have hamem : a ∈ (fiber f (f i)).erase i := by
         apply mem_erase.mpr
-        exact ⟨ne.symm,mem_filter.mpr ⟨mem_univ _,hia.symm⟩⟩
+        exact ⟨fun e => ne e.symm,mem_filter.mpr ⟨mem_univ _,hia.symm⟩⟩
       have hasub : ({a} : Finset (Fin n)) ⊆ (fiber f (f i)).erase i :=
         singleton_subset_iff.mpr hamem
       have hq := Finset.prod_le_prod_of_subset_of_le_one₀ hasub
