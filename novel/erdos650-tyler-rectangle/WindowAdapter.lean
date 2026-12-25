@@ -218,7 +218,9 @@ theorem rectangle23_window_pair_bound_of_normalized (H : NormalizedCap)
   have cs := window_corners (x:=x) (N:=N) (A:={a1,a2}) (B:={b1,b2,b3}) (M:=M)
     (by intro a h; simp only [mem_insert,mem_singleton] at h; rcases h with rfl|rfl <;> linarith)
     (by intro b h; simp only [mem_insert,mem_singleton] at h; rcases h with rfl|rfl|rfl <;> linarith)
-    (by intro a h b h'; simp only [mem_insert,mem_singleton] at h h';
+    (by
+      intro a h b h'
+      simp only [mem_insert,mem_singleton] at h h'
       rcases h with rfl|rfl <;> rcases h' with rfl|rfl|rfl <;> linarith) hrectangle
   have h21 := cs a2 (by simp) b1 (by simp)
   have hsepL : 2*a2-b1<a1 := by linarith [h21.2.2.2.2.1]
@@ -279,10 +281,12 @@ theorem rectangle32_window_pair_bound_of_normalized (H : NormalizedCap)
   let P := M.image r
   have hr (z : ℝ) : r z = 2*x+3*N-z := rfl
   have hrc (a b : ℝ) : r (2*a-b)=2*r a-r b := by simp only [hr]; ring
-  have cs := window_corners
+  have cs := window_corners (x:=x) (N:=N) (A:={a1,a2,a3}) (B:={b1,b2}) (M:=M)
     (by intro a h; simp only [mem_insert,mem_singleton] at h; rcases h with rfl|rfl|rfl <;> linarith)
     (by intro b h; simp only [mem_insert,mem_singleton] at h; rcases h with rfl|rfl <;> linarith)
-    (by intro a h b h'; simp only [mem_insert,mem_singleton] at h h';
+    (by
+      intro a h b h'
+      simp only [mem_insert,mem_singleton] at h h'
       rcases h with rfl|rfl|rfl <;> rcases h' with rfl|rfl <;> linarith) hrectangle
   have h31 := cs a3 (by simp) b1 (by simp)
   have hsepL : 2*r b1-r a3<r b2 := by
@@ -372,7 +376,7 @@ theorem castNatRow_full {x : ℝ} {N d : ℕ} {S M : Finset ℕ}
 
 theorem castNatRow_card (M : Finset ℕ) (d : ℕ) :
     (castNatRow M d).card = (M.filter fun m => d∣m).card :=
-  Finset.card_image_of_injective _ (by intro a b h; exact_mod_cast h)
+  Finset.card_image_of_injective _ (by intro a b h; change (a:ℝ)=(b:ℝ) at h; exact_mod_cast h)
 
 theorem castNatRow_subset (M : Finset ℕ) (d : ℕ) :
     castNatRow M d ⊆ M.image (fun m : ℕ => (m:ℝ)) := by
@@ -428,9 +432,9 @@ theorem nat_window_rectangle23_no_deficit_of_normalized (H : NormalizedCap)
     (hcross : b3-a2 ≠ b1-a1)
     (rect : NatRect S M {a1,a2} {b1,b2,b3}) : False := by
   have hM : (M.image (fun n : ℕ => (n:ℝ))).card=M.card :=
-    Finset.card_image_of_injective _ (by intro a b h; exact_mod_cast h)
+    Finset.card_image_of_injective _ (by intro a b h; change (a:ℝ)=(b:ℝ) at h; exact_mod_cast h)
   have hS : (S.image (fun n : ℕ => (n:ℝ))).card=S.card :=
-    Finset.card_image_of_injective _ (by intro a b h; exact_mod_cast h)
+    Finset.card_image_of_injective _ (by intro a b h; change (a:ℝ)=(b:ℝ) at h; exact_mod_cast h)
   have hcard : (M.image (fun n : ℕ => (n:ℝ))).card≤15 := by omega
   have hcross' : (b3:ℝ)-a2 ≠ (b1:ℝ)-a1 := by
     intro h
@@ -440,7 +444,9 @@ theorem nat_window_rectangle23_no_deficit_of_normalized (H : NormalizedCap)
     rw [←h3,←h1] at h
     exact_mod_cast h
   have hr := nat_rectangle_cast (A:={a1,a2}) (B:={b1,b2,b3}) hx steps marks
-    (by intro a h b h'; simp only [mem_insert,mem_singleton] at h h';
+    (by
+      intro a h b h'
+      simp only [mem_insert,mem_singleton] at h h'
       rcases h with rfl|rfl <;> rcases h' with rfl|rfl|rfl <;> omega) rect
   simp only [Finset.image_insert,Finset.image_singleton] at hr
   have hh := rectangle23_window_pair_bound_of_normalized H
@@ -460,9 +466,9 @@ theorem nat_window_rectangle32_no_deficit_of_normalized (H : NormalizedCap)
     (hcross : b1-a1 ≠ b2-a3)
     (rect : NatRect S M {a1,a2,a3} {b1,b2}) : False := by
   have hM : (M.image (fun n : ℕ => (n:ℝ))).card=M.card :=
-    Finset.card_image_of_injective _ (by intro a b h; exact_mod_cast h)
+    Finset.card_image_of_injective _ (by intro a b h; change (a:ℝ)=(b:ℝ) at h; exact_mod_cast h)
   have hS : (S.image (fun n : ℕ => (n:ℝ))).card=S.card :=
-    Finset.card_image_of_injective _ (by intro a b h; exact_mod_cast h)
+    Finset.card_image_of_injective _ (by intro a b h; change (a:ℝ)=(b:ℝ) at h; exact_mod_cast h)
   have hcard : (M.image (fun n : ℕ => (n:ℝ))).card≤15 := by omega
   have hcross' : (b1:ℝ)-a1 ≠ (b2:ℝ)-a3 := by
     intro h
@@ -471,8 +477,10 @@ theorem nat_window_rectangle32_no_deficit_of_normalized (H : NormalizedCap)
     have h2 : ((b2-a3:ℕ):ℝ)=(b2:ℝ)-a3 := Nat.cast_sub (by omega)
     rw [←h1,←h2] at h
     exact_mod_cast h
-  have hr := nat_rectangle_cast hx steps marks
-    (by intro a h b h'; simp only [mem_insert,mem_singleton] at h h';
+  have hr := nat_rectangle_cast (A:={a1,a2,a3}) (B:={b1,b2}) hx steps marks
+    (by
+      intro a h b h'
+      simp only [mem_insert,mem_singleton] at h h'
       rcases h with rfl|rfl|rfl <;> rcases h' with rfl|rfl <;> omega) rect
   simp only [Finset.image_insert,Finset.image_singleton] at hr
   have hh := rectangle32_window_pair_bound_of_normalized H
@@ -497,6 +505,14 @@ theorem six_witness_card :
       sixWitnessRow 34 ∪ sixWitnessRow 40).card=15 := by decide +kernel
 
 
+/-- Exact seam counterexample: the reflected half-open middle is reversed,
+so retaining the old convention would discard the lower reflected mark. -/
+theorem reflection_middle_boundary_control :
+    (((witnessRow 6).image (fun n : ℕ => 76-n)).filter (fun n => 34<n ∧ n≤42))={40} ∧
+    (((witnessRow 6).image (fun n : ℕ => 76-n)).filter (fun n => 34≤n ∧ n<42))={34,40} := by
+  decide +kernel
+
+#print axioms reflection_middle_boundary_control
 #print axioms FullRow.three_of_lt
 #print axioms rectangle23_corners_card_label_bound
 #print axioms window_corners
