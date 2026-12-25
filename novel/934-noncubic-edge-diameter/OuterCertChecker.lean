@@ -78,7 +78,7 @@ theorem checkCert_sound (S : State V) (c : Cert V) (hc : checkCert S c=true) :
     obtain ⟨h1,h2,hn⟩ := of_decide_eq_true hh
     let p := Walk.cons h1 (Walk.cons h2 Walk.nil)
     have hp : p.IsPath := by simpa [p,Walk.isPath_def] using hn
-    exact girth_delete p hp (by decide) (by decide) (checkCert_sound _ c ht)
+    exact girth_delete p hp (by change 2≤2; decide) (by change 2≤4; decide) (checkCert_sound _ c ht)
   | girth3 u a b v c =>
     change (decide ((knownGraph S).Adj u a ∧ (knownGraph S).Adj a b ∧
       (knownGraph S).Adj b v ∧ [u,a,b,v].Nodup) &&
@@ -87,7 +87,7 @@ theorem checkCert_sound (S : State V) (c : Cert V) (hc : checkCert S c=true) :
     obtain ⟨h1,h2,h3,hn⟩ := of_decide_eq_true hh
     let p := Walk.cons h1 (Walk.cons h2 (Walk.cons h3 Walk.nil))
     have hp : p.IsPath := by simpa [p,Walk.isPath_def] using hn
-    exact girth_delete p hp (by decide) (by decide) (checkCert_sound _ c ht)
+    exact girth_delete p hp (by change 2≤3; decide) (by change 3≤4; decide) (checkCert_sound _ c ht)
   | girth4 u a b c v rest =>
     change (decide ((knownGraph S).Adj u a ∧ (knownGraph S).Adj a b ∧
       (knownGraph S).Adj b c ∧ (knownGraph S).Adj c v ∧ [u,a,b,c,v].Nodup) &&
@@ -96,7 +96,7 @@ theorem checkCert_sound (S : State V) (c : Cert V) (hc : checkCert S c=true) :
     obtain ⟨h1,h2,h3,h4,hn⟩ := of_decide_eq_true hh
     let p := Walk.cons h1 (Walk.cons h2 (Walk.cons h3 (Walk.cons h4 Walk.nil)))
     have hp : p.IsPath := by simpa [p,Walk.isPath_def] using hn
-    exact girth_delete p hp (by decide) (by decide) (checkCert_sound _ rest ht)
+    exact girth_delete p hp (by change 2≤4; decide) (by change 4≤4; decide) (checkCert_sound _ rest ht)
   | branch u f =>
     change (decide (f.choices=(pendingNbr S u).powersetCard (3-(knownNbr S u).card)) &&
       checkForest S u f)=true at hc
