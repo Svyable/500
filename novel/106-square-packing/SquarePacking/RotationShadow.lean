@@ -61,7 +61,7 @@ theorem abs_x_closed (q : Sq) (p : ℝ × ℝ) (hp : p ∈ q.closed) :
     linarith
   rw [he]
   calc
-    _ ≤ |q.c*q.u p|+|q.s*q.v p| := abs_sub _ _
+    _ ≤ |q.c*q.u p|+|q.s*q.v p| := by simpa only [sub_eq_add_neg, abs_neg] using abs_add_le (q.c*q.u p) (-(q.s*q.v p))
     _ ≤ |q.c|*(q.d/2)+|q.s|*(q.d/2) := by
       simp only [abs_mul]
       gcongr
