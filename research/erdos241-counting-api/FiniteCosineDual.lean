@@ -220,7 +220,7 @@ theorem dot_testModes (L n : ℕ) (weights frequencies f : ℕ → ℝ) :
   unfold dot testModes one
   simp only [mul_one, mul_add]
   rw [sum_add_distrib]
-  congr 1
+  apply congrArg (fun x : ℝ => (∑ i ∈ range (2*L), f i)+x)
   calc
     (∑ i ∈ range (2*L), f i*(∑ j ∈ range n, weights j*C L (frequencies j) i)) =
         ∑ i ∈ range (2*L), ∑ j ∈ range n, f i*(weights j*C L (frequencies j) i) := by
@@ -338,8 +338,9 @@ theorem projection (L : ℕ) (f : ℕ → ℝ) (M : ℝ) (hM : 0 ≤ M)
     (573/1000:ℝ)*M^2 ≤ (L:ℝ)*dot L f f :=
   projectionModes L 60 w (freq L) f (573/1000) M (by norm_num)
     hM (fun j _ => w_nonneg j) hmass hpositive (by
-      have h := norm_upper L hL
-      convert h using 1; ring)
+      change dot L (test L) (test L) ≤ (L:ℝ)/(573/1000)
+      rw [show (L:ℝ)/(573/1000) = (1000/573:ℝ)*L by ring]
+      exact norm_upper L hL)
 
 open White241Transfer
 
