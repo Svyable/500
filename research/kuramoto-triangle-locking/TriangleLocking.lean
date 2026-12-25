@@ -189,6 +189,7 @@ theorem drive_quarter (K : ℝ) : drive K (Real.pi/4)=K*cohesiveAmplitude := by
   unfold drive cohesiveAmplitude
   rw [Real.sin_pi_div_four,Real.cos_pi_div_four]
   have hs := Real.sq_sqrt (by norm_num : (0:ℝ)≤2)
+  congr 1
   nlinarith
 
 theorem symmetric_cohesive {t : ℝ} (h0 : 0≤t) (ht : t≤Real.pi/4) :
@@ -217,6 +218,22 @@ theorem cohesive_locked_iff (K a : ℝ) (hK : 0<K) (ha : 0≤a) :
     rw [← he]
     exact locked_symmetric K t
 
+/-- Strict separation: edge-cohesiveness is lost before the actual
+equilibrium disappears. A rational cosine 3/5 already certifies it. -/
+theorem cohesive_lt_lock : cohesiveAmplitude < lockAmplitude := by
+  have h0 := amplitude_max (c := (3:ℝ)/5) (by norm_num)
+  have h1 : ((44:ℝ)/25)^2 ≤ lockAmplitude^2 := by
+    rw [lockAmplitude_sq]
+    convert h0 using 1 <;> norm_num [amplitudeSq]
+  have h2 := le_of_sq_le_sq h1 lockAmplitude_nonneg
+  have hs := Real.sq_sqrt (by norm_num : (0:ℝ)≤2)
+  have hn := Real.sqrt_nonneg 2
+  have h3 : cohesiveAmplitude < (44:ℝ)/25 := by
+    unfold cohesiveAmplitude
+    nlinarith
+  exact h3.trans_le h2
+
+#print axioms cohesive_lt_lock
 #print axioms cStar_spec
 #print axioms amplitude_factor
 #print axioms amplitude_max
