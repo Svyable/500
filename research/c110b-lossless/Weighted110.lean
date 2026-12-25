@@ -217,8 +217,8 @@ theorem label_or_loss (r : Fin 6) (s : Fin 256) (g : Fin 64) (w : Weights) (b : 
         a.support.all (fun i => decide (SupportOK r s p a i)) = true := by
       simpa only [LabelOK,hh] using ha
     by_cases hall : ∀ i ∈ a.support, i ∈ lostIndices r w b
-    · exact Or.inr ⟨by simp [hh],hall⟩
-    · push_neg at hall
+    · exact Or.inr ⟨by simp,hall⟩
+    · push Not at hall
       rcases hall with ⟨i,hi,hn⟩
       have hsup : SupportOK r s p a i := by
         simpa using (List.all_eq_true.mp h.2 i hi)
