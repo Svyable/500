@@ -62,3 +62,20 @@ for L in range(1,9):
             count+=1
 need(count==2994,"population changed")
 print("exact multiset ledgers",count)
+
+# Shifted positive cosine modes: exact integer floor ledgers.
+n=300
+scale=10**12
+i1=sum(400*scale//((80*j+61)**2) for j in range(n))
+i2=sum(8000*scale//((80*j+61)*(80*k+61)*(80*(j+k)+122)) for j in range(n) for k in range(n))
+need(i1==154611095997 and i2==58170045758,"shifted integer ledgers")
+PH=F(3141593,1000000);PL=F(3141592,1000000)
+co=1-(PH/40)**2/2;si=PL/20-(PH/20)**3/6
+K=F(33,25);L=1000000
+N=2+(K*K-8*co*K/PH)*F(i1,scale)-2*si*K*K/PH*F(i2,scale)+K*PH*n/(4*L*L)+K*K*PH*n*n/(24*L*L)
+need(N<F(10000,5743),"shifted exact norm certificate")
+need(2+(K*K-8*co*K/PH)*F(i1,scale)+K*PH*n/(4*L*L)>F(10000,5743),"drop negative Gram charge mutation")
+print("shifted integer ledgers",i1,i2)
+print("shifted exact norm bound",Decimal(N.numerator)/Decimal(N.denominator))
+print("shifted exact energy lower",Decimal(N.denominator)/Decimal(N.numerator))
+print("shifted target cube",(Decimal(20000)/5743)**(Decimal(1)/3))
