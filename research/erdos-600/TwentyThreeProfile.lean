@@ -1920,6 +1920,11 @@ theorem actual_high_core {G : V → V → Prop} {L : List V}
     exact ⟨dv,by omega,vcap,by intro h; omega⟩
   have center := high_six_exists (G := G) len nd irr sym old hd terminal.2.2.2 terminal.2.2.1
   change ∃ v∈H, deg G H v=6 at center
+  change num ds 9=0 ∧
+    ((H.length=13 ∧ K.length=10 ∧ num ds 10=0) ∨
+      (H.length=14 ∧ K.length=9 ∧ num ds 10=1)) ∧
+    (∀ x∈H,d x=12 ∧ 4≤deg G H x ∧ deg G H x≤6 ∧ (K.length=9 → 5≤deg G H x)) ∧
+    (∀ x y,12≤d x→12≤d y→G x y→Lower.pg G L x y=4) ∧ ∃ v∈H,deg G H v=6
   refine ⟨terminal.1,?_,highDegree,terminal.2.2.2,center⟩
   rcases terminal.2.2.1 with h|h
   · exact Or.inl ⟨h.1,h.2,by omega⟩
