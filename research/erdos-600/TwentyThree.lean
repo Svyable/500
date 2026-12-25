@@ -942,9 +942,21 @@ theorem cumulative_low_budget {G : V → V → Prop} {L : List V}
       omega
     simp [a,b,c,e,h8,h9,h10,same]
   rw [sumOn_add,sumOn_add,sumOn_add] at bound
-  have aeq : sumOn L a=2*(part L (fun z=>d z≤10)).length := countWeight L (fun z=>d z≤10) 2
-  have beq : sumOn L b=4*(part L (fun z=>d z≤9)).length := countWeight L (fun z=>d z≤9) 4
-  have ceq : sumOn L c=6*(part L (fun z=>d z≤8)).length := countWeight L (fun z=>d z≤8) 6
+  have aeq : sumOn L a=2*(part L (fun z=>d z≤10)).length := by
+    rw [←countWeight L (fun z=>d z≤10) 2]
+    apply sumOn_congr
+    intro z _
+    by_cases h : d z≤10 <;> simp [a,h]
+  have beq : sumOn L b=4*(part L (fun z=>d z≤9)).length := by
+    rw [←countWeight L (fun z=>d z≤9) 4]
+    apply sumOn_congr
+    intro z _
+    by_cases h : d z≤9 <;> simp [b,h]
+  have ceq : sumOn L c=6*(part L (fun z=>d z≤8)).length := by
+    rw [←countWeight L (fun z=>d z≤8) 6]
+    apply sumOn_congr
+    intro z _
+    by_cases h : d z≤8 <;> simp [c,h]
   have eeq : sumOn L e=OddPage.degreeDefect (d v) 11 := by
     change sumOn L (fun z=>if z=v then OddPage.degreeDefect (d v) 11 else 0)=_
     rw [countWeight,singleton_part_length nd hv,Nat.mul_one]
@@ -1137,7 +1149,12 @@ theorem maximum_degree_le_thirteen {G : V → V → Prop} {L : List V}
     rcases cases with h|h|h|h|h|h|h|h|h|h <;> simp [F,Q,e,h,OddPage.degreeDefect]
   rw [sumOn_add,sumOn_add,sumOn_add,sumOn_const] at charge
   have mass : sumOn L d=266 := edges
-  have f : sumOn L F=4*L10.length := countWeight L (fun z=>d z≤10) 4
+  have f : sumOn L F=4*L10.length := by
+    change sumOn L F=4*(part L (fun z=>d z≤10)).length
+    rw [←countWeight L (fun z=>d z≤10) 4]
+    apply sumOn_congr
+    intro z _
+    by_cases h : d z≤10 <;> simp [F,h]
   have q : sumOn L Q=4 := by
     change sumOn L (fun z=>if z=v then 4 else 0)=4
     rw [countWeight,singleton_part_length nd (all v)]
