@@ -72,3 +72,22 @@ if max(sum(w*int(b[i]!=b[j]) for i,j,w in E) for b in product([0,1],repeat=7))!=
 score=sum(w*F(nums[pairs.index((i,j))],3) for i,j,w in E)
 if score!=F(1,3): raise ValueError("nonhypermetric witness")
 print("FULL ODD GUARD SEPARATION",count,"GR7 SCORE",score)
+
+# Exact finite-state telescoping tariff on full valid-pair chains.
+coeff=(4,-7,-6,1,2,1)
+potential=(2,-3,1,-12,-6,3,-15,-14,-6,-1,3,0,-24,-5,-23,-10,
+           -1,-10,4,-11,-1,4,-2,-3,-15,-12,4,-1,-21,-4,-8,1)
+def V(word):
+    j=sum(b*2**(5-i) for i,b in enumerate(word))
+    return potential[min(j,63-j)]
+def full_score(word):
+    return sum(w*sum(int(word[i]!=word[i+k]) for i in range(len(word)-k))
+               for k,w in enumerate(coeff,1))
+for word in product([0,1],repeat=6):
+    if not full_score(word)<=V(word)<=4: raise ValueError("initial potential")
+    for b in (0,1):
+        inc=sum(w*int(word[-k]!=b) for k,w in enumerate(coeff,1))
+        if inc>V(word[1:]+(b,))-V(word): raise ValueError("append potential")
+maxima=[max(map(full_score,product([0,1],repeat=n))) for n in range(16)]
+if maxima!=[0,0,4,8,6]+[4]*11: raise ValueError("length boundary")
+print("SUFFIX POTENTIAL 192 CHECKS; SHARP CHAIN CAP 4 FOR LENGTH >=5")
