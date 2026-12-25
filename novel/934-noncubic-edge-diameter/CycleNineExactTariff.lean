@@ -43,7 +43,7 @@ theorem outer_vertex_price_sum9 (b : V→ℕ) (k : ℕ)
 theorem thirdCover_le_direct9 (i : Fin 9) (z : V) :
     (T.thirdCover9 i z).toNat≤(T.directCover9 i z).toNat := by
   cases h : T.thirdCover9 i z
-  · simp [h]
+  · simp
   · obtain ⟨k,hk,hk'⟩ := (T.thirdCover9_spec i z).mp h
     have hslot : k=i-1 ∨ k=i ∨ k=i+1 ∨ k=i+2 := by
       rcases hk' with h'|h'
@@ -91,6 +91,7 @@ theorem outer9_boolean_global_charge (hc : CubicOnSupport G)
   rw [sum_add_distrib] at H
   have hM := sum_le_sum (fun z (hz : z∈B)=>Nat.mul_le_mul_right (M z) (T.outside9_degree_le hc hz))
   rw [←mul_sum] at hM
+  change (∑ z∈B,d z*M z)≤3*(∑ z∈B,M z) at hM
   have hM' : (∑ z∈B,M z)=∑ z∈B,d z*g z := weighted_incidence9 (G:=G) B B g
   rw [hM'] at hM
   have hF : (∑ z∈B,d z*a z)+(∑ z∈B,d z*g z)=∑ z∈B,d z*f z := by
