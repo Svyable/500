@@ -4,7 +4,7 @@ src=Path("CutMetric.lean").read_text()
 if re.search(r"\b(sorry|admit|native_decide)\b|^\s*axiom\s+",src,re.M): raise SystemExit("admission")
 log=Path("audit.log").read_text()
 names=re.findall(r"^#print axioms (.+)$",src,re.M)
-if len(names)!=26: raise SystemExit("audit declaration count")
+if len(names)!=40: raise SystemExit("audit declaration count")
 for n in names:
     h=re.findall(r"'"+re.escape(n)+r"' depends on axioms:\s*\[([^\]]*)\]",log)
     z="'"+n+"' does not depend on any axioms" in log
