@@ -72,7 +72,8 @@ theorem odd_degree_page_budget {G : V → V → Prop} {L : List V} {b h : Nat}
   rw [← odd] at ide
   change Q+n*(h*(h+1)) = n*A+D at ide
   have scaled := congrArg (fun x => (6*b)*x) ide
-  rw [Nat.mul_add,Nat.mul_add] at scaled
+  change 6*b*(Q+n*(h*(h+1))) = 6*b*(n*A+D) at scaled
+  rw [Nat.mul_add (6*b) Q (n*(h*(h+1))),Nat.mul_add (6*b) (n*A) D] at scaled
   have mul : 6*b*T = n*T+T := by
     change n+1=6*b at near
     rw [← near,Nat.add_mul,Nat.one_mul]
