@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/934-four-cycle-48.yml'
       - 'novel/934-noncubic-edge-diameter/CycleFourTokens.lean'
+      - 'novel/934-noncubic-edge-diameter/audit-four-48.py'
+      - 'novel/934-noncubic-edge-diameter/check-c9-girth7-48.py'
   workflow_dispatch:
 concurrency:
   group: erdos934-four-cycle-48-${{ github.head_ref || github.ref_name }}
@@ -75,4 +77,11 @@ jobs:
           set -euo pipefail
           lake env lean -DwarningAsError=true CycleFourTokens.lean | tee CycleFourTokens-audit.log
           lake env leanchecker --fresh CycleFourTokens
-          python3 audit-girth-closure.py CycleFourTokens
+          python3 audit-four-48.py CycleFourTokens
+      - name: Written C9 girth-seven search controls (not kernel certificate)
+        run: |
+          set -euo pipefail
+          python3 check-c9-girth7-48.py > c9-normal.log
+          python3 -O check-c9-girth7-48.py > c9-opt.log
+          cmp c9-normal.log c9-opt.log
+          cat c9-normal.log
