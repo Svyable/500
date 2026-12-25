@@ -31,8 +31,19 @@ theorem unique_label_ledger
     (hx0 : 0<a0 → x0≤1) (hx1 : 0<a1 → x1≤1) (hx2 : 0<a2 → x2≤1) :
     a0=0 ∧ a1=0 ∧ a2=0 ∧ x0=2 ∧ x1=2 ∧ x2=2 ∧
       s0=0 ∧ s1=0 ∧ s2=0 ∧ s3=0 ∧ s4=0 ∧ s5=0 ∧ t0=2 ∧ t1=2 := by
-  by_cases ha0 : 0<a0 <;> by_cases ha1 : 0<a1 <;> by_cases ha2 : 0<a2 <;>
-    simp_all only [Nat.not_lt] <;> omega
+  have za0 : a0=0 := by
+    by_contra h
+    have hh := hx0 (by omega)
+    omega
+  have za1 : a1=0 := by
+    by_contra h
+    have hh := hx1 (by omega)
+    omega
+  have za2 : a2=0 := by
+    by_contra h
+    have hh := hx2 (by omega)
+    omega
+  refine ⟨za0,za1,za2,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> omega
 
 /-- Regression control: deleting the opposite-pair cap permits a
 positive matching count. The cap is therefore load-bearing. -/

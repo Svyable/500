@@ -197,11 +197,11 @@ theorem no_external_short_arc (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
   · norm_num at hj
   · let q : G.Walk (T.emb 1) (T.emb 1) := Walk.nil
     exact T.no_external_append hc hfar hg hm p hp hout q (by simp [q])
-      (by norm_num at hlen; simp [q] <;> omega) (by simp [q]) (by norm_num at hcap; simp [q] <;> omega) (by simp [q])
+      (by norm_num at hlen; simp [q]; omega) (by simp [q]) (by norm_num at hcap; simp [q]; omega) (by simp [q])
   · let q : G.Walk (T.emb 2) (T.emb 1) := Walk.cons (T.adj 1).symm Walk.nil
     have hq : q.IsPath := by simp [q,Walk.isPath_def,T.ne (by decide : (2:Fin 6)≠1)]
-    apply T.no_external_append hc hfar hg hm p hp hout q hq (by norm_num at hlen; simp [q] <;> omega) (by simp [q])
-    · norm_num at hcap; simp [q] <;> omega
+    apply T.no_external_append hc hfar hg hm p hp hout q hq (by norm_num at hlen; simp [q]; omega) (by simp [q])
+    · norm_num at hcap; simp [q]; omega
     · intro z hz
       simp [q] at hz
       exact ⟨1,by decide,by decide,hz⟩
@@ -209,8 +209,8 @@ theorem no_external_short_arc (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
       Walk.cons (T.adj 2).symm (Walk.cons (T.adj 1).symm Walk.nil)
     have hq : q.IsPath := by simp [q,Walk.isPath_def,T.ne (by decide : (3:Fin 6)≠2),
       T.ne (by decide : (3:Fin 6)≠1),T.ne (by decide : (2:Fin 6)≠1)]
-    apply T.no_external_append hc hfar hg hm p hp hout q hq (by norm_num at hlen; simp [q] <;> omega) (by simp [q])
-    · norm_num at hcap; simp [q] <;> omega
+    apply T.no_external_append hc hfar hg hm p hp hout q hq (by simp [q]) (by simp [q])
+    · norm_num at hcap; simp [q]; omega
     · intro z hz
       simp [q] at hz
       rcases hz with hz|hz

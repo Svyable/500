@@ -229,12 +229,12 @@ theorem label_card_eq (hg : GirthSix G) {z : V} (hz : z∈T.Zs) :
   rw [←hQ,card_image_of_injective _ T.Yinj]
 
 /-- Pure six-coordinate facts, kernel-decided on the 64 label sets. -/
-def SameParity (s : Finset (Fin 6)) : Prop :=
+abbrev SameParity (s : Finset (Fin 6)) : Prop :=
   ∃ p : Fin 2,∀ i∈s,branchParity i=p
 
-def IndependentLabels (s : Finset (Fin 6)) : Prop :=
+abbrev IndependentLabels (s : Finset (Fin 6)) : Prop :=
   ∀ i∈s,∀ j∈s,i≠j → 2≤Cycle6.cyclicDist i j
-def CoversCycle (s : Finset (Fin 6)) : Prop :=
+abbrev CoversCycle (s : Finset (Fin 6)) : Prop :=
   ∀ i : Fin 6,i∈s ∨ i+1∈s
 
 theorem independent_card : ∀ s : Finset (Fin 6),IndependentLabels s → s.card≤3 := by

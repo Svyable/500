@@ -45,3 +45,9 @@ name = "TubeCoverage"
 
 [[lean_lib]]
 name = "TubeCounts"
+
+[[lean_lib]]
+name = "TubeLabelTransport"
+
+[[lean_lib]]
+name = "TubeClosure"

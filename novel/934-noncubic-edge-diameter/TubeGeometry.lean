@@ -84,7 +84,7 @@ theorem spokes_independent (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
   have hp : p.IsPath := by
     simp [p,Walk.isPath_def,(hOut i i).symm,(hOut j i).symm,T.ne hne,hOut i j,hOut j j,h.ne]
   have hd := cyclicDist_bound hne
-  exact T.no_external_detour hc hfar hg hm hne p hp (by simp [p]; omega)
+  exact T.no_external_detour hc hfar hg hm hne p hp (by simp [p])
     (by simp [p]; omega) (by
       intro k hk hkl l
       have h : k=1 ∨ k=2 := by simp [p] at hkl; omega
@@ -277,7 +277,10 @@ theorem outside_nonadjacent_labels (hc : CubicOnSupport G) (hfar : ¬HasFarEdges
     2≤cyclicDist i j := by
   by_contra! hd
   have hXX : X i≠X j := fun he=>hij (T.spokes_injective hc hfar hg hm X hX hOut he)
-  have hYY : Y i a≠Y j b := fun he=>hij (congrArg Prod.fst (hInj he))
+  have hYY : Y i a≠Y j b := by
+    intro he
+    have hh : (i,a)=(j,b) := hInj he
+    exact hij (congrArg Prod.fst hh)
   let p := Walk.cons (hX i) (Walk.cons (hY i a) (Walk.cons ha.symm
     (Walk.cons hb (Walk.cons (hY j b).symm (Walk.cons (hX j).symm Walk.nil)))))
   have hp : p.IsPath := by
