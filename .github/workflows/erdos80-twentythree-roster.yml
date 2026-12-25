@@ -79,10 +79,10 @@ jobs:
           set -euo pipefail
           cd research/erdos-600
           export LEAN_PATH=.
-          for part in Packing Clone Count Tensor Gap Ladder Grid Above ResidueFour OddPage Seventeen TwentyThree TwentyThreeCycle TwentyThreeMasks TwentyThreeOutside TwentyThreeRelabel TwentyThreeProfile TwentyThreeRoster TwentyThreeRosterLedger TwentyThreeRosterAllowed TwentyThreeRosterOverlap TwentyThreeFinite TwentyThreeFiniteSound TwentyThreeMaskTransport TwentyThreeMaskLedger; do
+          for part in Packing Clone Count Tensor Gap Ladder Grid Above ResidueFour OddPage Seventeen TwentyThree TwentyThreeCycle TwentyThreeMasks TwentyThreeOutside TwentyThreeRelabel TwentyThreeProfile TwentyThreeRoster TwentyThreeRosterLedger TwentyThreeRosterAllowed TwentyThreeRosterOverlap TwentyThreeFinite TwentyThreeFiniteSound TwentyThreeMaskTransport TwentyThreeMaskLedger TwentyThreeMaskCoreAdj; do
             lean -DwarningAsError=true -o "$part.olean" "$part.lean" | tee -a audit.log
           done
-          ! grep -En '\b(sorry|sorryAx|admit|native_decide|axiom)\b' TwentyThreeRoster.lean TwentyThreeRosterLedger.lean TwentyThreeRosterAllowed.lean TwentyThreeRosterOverlap.lean TwentyThreeMaskTransport.lean TwentyThreeMaskLedger.lean
+          ! grep -En '\b(sorry|sorryAx|admit|native_decide|axiom)\b' TwentyThreeRoster.lean TwentyThreeRosterLedger.lean TwentyThreeRosterAllowed.lean TwentyThreeRosterOverlap.lean TwentyThreeMaskTransport.lean TwentyThreeMaskLedger.lean TwentyThreeMaskCoreAdj.lean
           python3 - <<'PY'
           import re
           s=open('audit.log').read()
@@ -91,23 +91,23 @@ jobs:
           for n,a in rows:
               assert set(filter(None,map(str.strip,a.split(',')))) <= {'propext','Classical.choice','Quot.sound'},(n,a)
           rows2=re.findall(r"'Erdos600\\.TwentyThreeMaskTransport\\.([^']+)' (?:depends on axioms: \\[([^\\]]*)\\]|does not depend on any axioms)",s)
-          assert len(rows2)==14,rows2
+          assert len(rows2)==18,rows2
           for n,a in rows2:
               assert set(filter(None,map(str.strip,a.split(',')))) <= {'propext','Classical.choice','Quot.sound'},(n,a)
-          print("33 standard-only actual roster/mask audits")
+          print("37 standard-only actual roster/mask audits")
           PY
           cat > ReplayRoster.lean <<'LEAN'
           import Lean
-          import TwentyThreeMaskLedger
+          import TwentyThreeMaskCoreAdj
           open Lean
           def main : IO Unit := do
             initSearchPath (← findSysroot)
             let base ← importModules #[{module := `Std},{module := `Init.Data.List.Sort.Lemmas}] {}
-            let full ← importModules #[{module := `TwentyThreeMaskLedger}] {}
+            let full ← importModules #[{module := `TwentyThreeMaskCoreAdj}] {}
             let mut decls := ({} : Std.HashMap Name ConstantInfo)
             for (n,ci) in full.constants do
               if let some idx := full.getModuleIdxFor? n then
-                unless [`Packing,`Clone,`Count,`Tensor,`Gap,`Ladder,`Grid,`Above,`ResidueFour,`OddPage,`Seventeen,`TwentyThree,`TwentyThreeCycle,`TwentyThreeMasks,`TwentyThreeOutside,`TwentyThreeRelabel,`TwentyThreeProfile,`TwentyThreeRoster,`TwentyThreeRosterLedger,`TwentyThreeRosterAllowed,`TwentyThreeRosterOverlap,`TwentyThreeFinite,`TwentyThreeFiniteSound,`TwentyThreeMaskTransport,`TwentyThreeMaskLedger].contains full.header.moduleNames[idx.toNat]! do continue
+                unless [`Packing,`Clone,`Count,`Tensor,`Gap,`Ladder,`Grid,`Above,`ResidueFour,`OddPage,`Seventeen,`TwentyThree,`TwentyThreeCycle,`TwentyThreeMasks,`TwentyThreeOutside,`TwentyThreeRelabel,`TwentyThreeProfile,`TwentyThreeRoster,`TwentyThreeRosterLedger,`TwentyThreeRosterAllowed,`TwentyThreeRosterOverlap,`TwentyThreeFinite,`TwentyThreeFiniteSound,`TwentyThreeMaskTransport,`TwentyThreeMaskLedger,`TwentyThreeMaskCoreAdj].contains full.header.moduleNames[idx.toNat]! do continue
                 if ci.isUnsafe || ci.isPartial then continue
                 if let .axiomInfo _ := ci then throw <| IO.userError s!"unexpected axiom {n}"
                 decls := decls.insert n ci
