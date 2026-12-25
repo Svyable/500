@@ -1,0 +1,8 @@
+name = "qec_17_3_6_weight_budget"
+version = "0.1.0"
+
+# qwe-lean pins QECLean 47876ae4 and Mathlib 527b85ab in its own manifest.
+[[require]]
+name = "QWE"
+git = "https://github.com/heywoodgeblomi/qwe-lean.git"
+rev = "cbfd7adc971138dd371461bb413bc9634b15410e"
