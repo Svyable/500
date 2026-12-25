@@ -94,6 +94,72 @@ noncomputable def qC (u : ℝ) : ℝ := -(4/3)*u^3*universalQ u
 
 noncomputable def responseU : ℝ → ℝ := coefficientOne universalQ qA
 
+private theorem stiffness_eq : stiffness = Svyable.AgingSpring.stiffness := rfl
+private theorem frequency_eq : frequency = Svyable.AgingSpring.frequency := rfl
+private theorem decayRate_eq : decayRate = Svyable.AgingSpring.decayRate := rfl
+private theorem Solves_eq : Solves = Svyable.AgingSpring.Solves := rfl
+private theorem rayTail_eq : rayTail = Svyable.AgingSpring.rayTail := rfl
+private theorem rayVolterra_eq : rayVolterra = Svyable.AgingSpring.rayVolterra := rfl
+private theorem universalQ_eq : universalQ = Svyable.AgingSpring.universalQ := rfl
+private theorem exponentA_eq : exponentA = Svyable.AgingSpring.exponentA := rfl
+private theorem exponentB_eq : exponentB = Svyable.AgingSpring.exponentB := rfl
+private theorem firstPotential_eq : firstPotential = Svyable.AgingSpring.firstPotential := rfl
+private theorem secondPotential_eq : secondPotential = Svyable.AgingSpring.secondPotential := rfl
+private theorem physicalExponent_eq : physicalExponent = Svyable.AgingSpring.physicalExponent := rfl
+private theorem physicalQ_eq : physicalQ = Svyable.AgingSpring.physicalQ := rfl
+private theorem curvature_eq : curvature = Svyable.AgingSpring.curvature := rfl
+private theorem curvatureNext_eq : curvatureNext = Svyable.AgingSpring.curvatureNext := rfl
+private theorem qA_eq : qA = Svyable.AgingSpring.qA := rfl
+private theorem qB_eq : qB = Svyable.AgingSpring.qB := rfl
+private theorem qC_eq : qC = Svyable.AgingSpring.qC := rfl
+
+private theorem rayIterate_eq (Q f : ℝ → ℝ) (n : Nat) :
+    rayIterate Q f n = Svyable.AgingSpring.rayIterate Q f n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    simp only [rayIterate,Svyable.AgingSpring.rayIterate,ih,rayVolterra_eq]
+
+private theorem responseTerm_eq : responseTerm = Svyable.AgingSpring.responseTerm := by
+  funext Q f n u
+  simp only [responseTerm,Svyable.AgingSpring.responseTerm,rayIterate_eq]
+
+private theorem rayResponse_eq : rayResponse = Svyable.AgingSpring.rayResponse := by
+  funext Q f u
+  unfold rayResponse Svyable.AgingSpring.rayResponse
+  rw [responseTerm_eq]
+
+private theorem terminalSolution_eq : terminalSolution = Svyable.AgingSpring.terminalSolution := by
+  funext Q u
+  simp only [terminalSolution,Svyable.AgingSpring.terminalSolution,rayResponse_eq]
+
+private theorem terminalVelocity_eq : terminalVelocity = Svyable.AgingSpring.terminalVelocity := by
+  funext Q u
+  simp only [terminalVelocity,Svyable.AgingSpring.terminalVelocity,rayTail_eq,terminalSolution_eq]
+
+private theorem coefficientZero_eq : coefficientZero = Svyable.AgingSpring.coefficientZero := by
+  funext Q
+  simp only [coefficientZero,Svyable.AgingSpring.coefficientZero,terminalSolution_eq]
+
+private theorem coefficientOne_eq : coefficientOne = Svyable.AgingSpring.coefficientOne := by
+  funext Q A
+  simp only [coefficientOne,Svyable.AgingSpring.coefficientOne,rayResponse_eq,rayVolterra_eq,coefficientZero_eq]
+
+private theorem coefficientTwo_eq : coefficientTwo = Svyable.AgingSpring.coefficientTwo := by
+  funext Q A B
+  simp only [coefficientTwo,Svyable.AgingSpring.coefficientTwo,rayResponse_eq,rayVolterra_eq,coefficientZero_eq,coefficientOne_eq]
+
+private theorem physicalTerminal_eq : physicalTerminal = Svyable.AgingSpring.physicalTerminal := by
+  funext p h t ℓ s
+  simp only [physicalTerminal,Svyable.AgingSpring.physicalTerminal,terminalSolution_eq,physicalQ_eq]
+
+private theorem physicalTerminalVelocity_eq : physicalTerminalVelocity = Svyable.AgingSpring.physicalTerminalVelocity := by
+  funext p h t ℓ s
+  simp only [physicalTerminalVelocity,Svyable.AgingSpring.physicalTerminalVelocity,terminalVelocity_eq,physicalQ_eq]
+
+private theorem responseU_eq : responseU = Svyable.AgingSpring.responseU := by
+  simp only [responseU,Svyable.AgingSpring.responseU,coefficientOne_eq,universalQ_eq,qA_eq]
+
 theorem physical_epsilon_last_zero_expansion {p : ℝ} (hp : 0 < p) :
     ∃ u0 r1 r2 : ℝ,
       terminalSolution universalQ u0=0 ∧ 0 < terminalVelocity universalQ u0 ∧
@@ -112,6 +178,9 @@ theorem physical_epsilon_last_zero_expansion {p : ℝ} (hp : 0 < p) :
             ∃ T > 0, physicalTerminal p h t ℓ T=0 ∧
               (∀ s > T, 0 < physicalTerminal p h t ℓ s) ∧
               |T-(t+ℓ*(u0+h*r1+h^2*r2))| ≤ ℓ*E*h^3 := by
+  simp only [terminalSolution_eq,terminalVelocity_eq,universalQ_eq,coefficientOne_eq,coefficientTwo_eq,
+    firstPotential_eq,secondPotential_eq,frequency_eq,decayRate_eq,Solves_eq,stiffness_eq,
+    physicalTerminal_eq,physicalTerminalVelocity_eq]
   exact Svyable.AgingSpring.physical_epsilon_last_zero_expansion hp
 
 theorem dimensionless_root_integrals (p u : ℝ) (hz : terminalSolution universalQ u=0)
@@ -128,6 +197,9 @@ theorem dimensionless_root_integrals (p u : ℝ) (hz : terminalSolution universa
     (-y1 u/d = a*I_A/d^2) ∧
     -(deriv y1 u*(-y1 u/d)+y2 u)/d =
       a^2*(I_B/d^2-deriv responseU u*I_A/d^3)+a*c*I_C/d^2 := by
+  simp only [terminalSolution_eq,terminalVelocity_eq,universalQ_eq,coefficientZero_eq,
+    coefficientOne_eq,coefficientTwo_eq,firstPotential_eq,secondPotential_eq,rayTail_eq,
+    curvature_eq,curvatureNext_eq,qA_eq,qB_eq,qC_eq,responseU_eq] at hz hd ⊢
   exact Svyable.AgingSpring.dimensionless_root_integrals p u hz hd
 
 end AgingSpringThreshold
