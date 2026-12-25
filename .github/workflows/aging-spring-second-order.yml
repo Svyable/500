@@ -85,3 +85,36 @@ jobs:
         run: |
           python3 check.py
           python3 -O check.py
+
+  physical-epsilon-receipt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact physical core head and toolchain
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Independent physical epsilon source and kernel
+        working-directory: research/aging-spring-second-order
+        run: |
+          set -euxo pipefail
+          lake exe cache get
+          lake build FreezeInverse
+          lake env lean -DwarningAsError=true FreezeInverse.lean | tee epsilon-audit.log
+          ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' FreezeInverse.lean
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'(Svyable\.AgingSpring\.[^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", open('epsilon-audit.log').read())
+          assert len(rows) == 9, rows
+          assert any(name.endswith(".physical_epsilon_last_zero_expansion") for name, _ in rows)
+          for name, ax in rows:
+              assert set(filter(None,map(str.strip, ax.split(',')))) <= {'propext','Classical.choice','Quot.sound'}, (name,ax)
+          print("9 physical-epsilon named standard-only audits")
+          PY
+          lake env leanchecker --verbose FreezeInverse
