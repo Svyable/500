@@ -10,9 +10,9 @@ def cross (a b : Cell) : Cell := ⟨4*row a+col b, by
   have hb := b.isLt
   unfold row col
   omega⟩
-def lv (a : Cell) : V := fun i => if i.val<3 ∧ i.val<row a then 1 else 0
+def lv (a : Cell) : V := fun i => if i.val < 3 ∧ i.val < row a then 1 else 0
 def rv (a : Cell) : V := fun i =>
-  if (3≤i.val ∧ i.val<6 ∧ i.val-3<col a) ∨ i.val=6 then 1 else 0
+  if (3 ≤ i.val ∧ i.val < 6 ∧ i.val - 3 < col a) ∨ i.val = 6 then 1 else 0
 def dv (a : Cell) : V := vs (rv a) (lv a)
 def sv (a : Cell) : V := va (lv a) (rv a)
 def leftMax : V := lv 12
@@ -122,7 +122,7 @@ theorem candidate_mem {P : Pattern} {c : Cand} {g : G}
   refine List.mem_filter.mpr ⟨allCand_mem c hne,?_⟩
   have hsat := join_sat hbase hc
   cases h : bad (oneLedger P c)
-  · simp [h]
+  · simp
   · exact False.elim (bad_sound hsat h)
 
 theorem pair_mem {P : Pattern} {a b : Cand} {g : G}
@@ -136,7 +136,7 @@ theorem pair_mem {P : Pattern} {a b : Cand} {g : G}
     ⟨a,candidate_mem hbase ha ha',List.mem_map.mpr ⟨b,candidate_mem hbase hb hb',rfl⟩⟩,?_⟩
   have hsat := join_sat (join_sat (join_sat hbase ha) hb) (pair_sat hd)
   cases h : bad (twoLedger P a b)
-  · simp [h,hcell]
+  · simp [hcell]
   · exact False.elim (bad_sound hsat h)
 
 /-- The table check is a certificate, not an assumption about phase or origin.
