@@ -29,12 +29,17 @@ theorem physicalQ_pos (p h u : ℝ) : 0 < physicalQ p h u := by
 
 theorem physicalQ_continuous (p h : ℝ) (hp : 0 < p) : Continuous (physicalQ p h) := by
   by_cases hz : h = 0
-  · simp only [physicalQ,hz,if_true]
-    exact (continuous_neg.comp (continuous_const.mul continuous_id)).exp
-  · simp only [physicalQ,hz,if_false,physicalExponent]
+  · have he : physicalQ p h = fun u => Real.exp (-2*u) :=
+      funext (fun u => by simp [physicalQ,hz])
+    rw [he]
+    exact Real.continuous_exp.comp (continuous_const.mul continuous_id)
+  · have he : physicalQ p h = fun u => Real.exp (-physicalExponent p h u) :=
+      funext (fun u => by simp [physicalQ,hz])
+    rw [he]
     have hb : Continuous (fun u : ℝ => 1+2*h*u/p) :=
       continuous_const.add ((continuous_const.mul continuous_id).div_const p)
-    exact ((((Real.continuous_rpow_const hp.le).comp hb).sub continuous_const).div_const h).neg.exp
+    exact Real.continuous_exp.comp
+      ((((Real.continuous_rpow_const hp.le).comp hb).sub continuous_const).div_const h).neg
 
 /-- A one-point mean-value representation removes every apparent
 singularity of the physical exponent on the positive ray. -/
@@ -59,7 +64,6 @@ theorem physicalExponent_mvt {p h u : ℝ} (hp : 0 < p) (hh : 0 < h) (hu : 0 < u
   rw [← hmul]
   dsimp only [t]
   field_simp
-  ring
 
 noncomputable def tailPower (p : ℝ) : ℝ := min 1 p
 noncomputable def tailCoef (p : ℝ) : ℝ :=
@@ -90,9 +94,11 @@ theorem physicalQ_tail_bound {p h u : ℝ} (hp : 0 < p) (hh0 : 0 ≤ h)
     · obtain ⟨ξ,hξ,he⟩ := physicalExponent_mvt hp (lt_of_le_of_ne hh0 (Ne.symm hz)) hu0
       have hξpow : 1 ≤ ξ^(p-1) := Real.one_le_rpow hξ.1.le (sub_nonneg.mpr hp1)
       have hge : 2*u ≤ physicalExponent p h u := by
-        rw [he, ← mul_one (2*u)]
-        exact mul_le_mul_of_nonneg_left hξpow (by positivity)
-      simp only [physicalQ,hz,if_false]
+        rw [he]
+        calc
+          2*u = (2*u)*1 := by ring
+          _ ≤ _ := mul_le_mul_of_nonneg_left hξpow (by positivity)
+      simp [physicalQ,hz]
       exact Real.exp_le_exp.mpr (by linarith)
   · have hple : p ≤ 1 := le_of_not_ge hp1
     have hpow : tailPower p = p := min_eq_right hple
@@ -101,7 +107,7 @@ theorem physicalQ_tail_bound {p h u : ℝ} (hp : 0 < p) (hh0 : 0 ≤ h)
     by_cases hz : h = 0
     · have hx : (1+2/p)^(p-1) ≤ 1 := by
         have hh := Real.rpow_le_rpow_of_nonpos zero_lt_one
-          (show (1:ℝ) ≤ 1+2/p by positivity) (sub_nonpos.mpr hple)
+          (show (1:ℝ) ≤ 1+2/p from le_add_of_nonneg_right (div_nonneg (by norm_num) hp.le)) (sub_nonpos.mpr hple)
         simpa only [Real.one_rpow] using hh
       have hy : u^p ≤ u := by
         simpa only [Real.rpow_one] using Real.rpow_le_rpow_of_exponent_le hu hple
@@ -110,7 +116,7 @@ theorem physicalQ_tail_bound {p h u : ℝ} (hp : 0 < p) (hh0 : 0 ≤ h)
           _ ≤ 2*1*u^p := mul_le_mul_of_nonneg_right
             (mul_le_mul_of_nonneg_left hx (by norm_num)) (Real.rpow_nonneg hu0.le _)
           _ ≤ 2*u := by simpa only [mul_one] using mul_le_mul_of_nonneg_left hy (by norm_num : (0:ℝ)≤2)
-      simp only [physicalQ,hz,if_true]
+      simp [physicalQ,hz]
       exact Real.exp_le_exp.mpr (by linarith)
     · obtain ⟨ξ,hξ,he⟩ := physicalExponent_mvt hp (lt_of_le_of_ne hh0 (Ne.symm hz)) hu0
       have ht : 2*h*u/p ≤ 2*u/p := div_le_div_of_nonneg_right
@@ -118,7 +124,7 @@ theorem physicalQ_tail_bound {p h u : ℝ} (hp : 0 < p) (hh0 : 0 ≤ h)
       have hx : ξ ≤ (1+2/p)*u := by
         calc
           ξ ≤ 1+2*h*u/p := hξ.2.le
-          _ ≤ 1+2*u/p := add_le_add_left ht _
+          _ ≤ 1+2*u/p := by linarith
           _ ≤ _ := by
             have hdiff : (1+2/p)*u - (1+2*u/p) = u-1 := by ring
             linarith
@@ -133,7 +139,7 @@ theorem physicalQ_tail_bound {p h u : ℝ} (hp : 0 < p) (hh0 : 0 ≤ h)
       have hge : 2*(1+2/p)^(p-1)*u^p ≤ physicalExponent p h u := by
         rw [← hmul,he]
         exact mul_le_mul_of_nonneg_left hξpow (by positivity)
-      simp only [physicalQ,hz,if_false]
+      simp [physicalQ,hz]
       exact Real.exp_le_exp.mpr (by linarith)
 
 /-- The actual normalized profile has the weighted half-line moment

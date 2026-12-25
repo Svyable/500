@@ -18,7 +18,7 @@ theorem bounded_const_mul {f : ℝ → ℝ} (hb : BoundedOnRays f) (r : ℝ) :
     BoundedOnRays (fun s => r*f s) := by
   intro a
   obtain ⟨C,hC,hcb⟩ := hb a
-  refine ⟨|r|*C,mul_nonneg (abs_nonneg _) hC,?_⟩
+  refine ⟨|r| * C,mul_nonneg (abs_nonneg _) hC,?_⟩
   intro s hs
   rw [abs_mul]
   exact mul_le_mul_of_nonneg_left (hcb s hs) (abs_nonneg _)
@@ -54,7 +54,7 @@ theorem responseApprox_abs_bound {y0 y1 y2 : ℝ → ℝ} (h : ℝ) {u C0 C1 C2 
   unfold physicalResponseApprox
   calc
     _ ≤ |y0 u| + |h*y1 u| + |h^2*y2 u| :=
-      (abs_add_le _ _).trans (add_le_add_right (abs_add_le _ _) _)
+      (abs_add_le _ _).trans (add_le_add (abs_add_le _ _) le_rfl)
     _ ≤ _ := by
       rw [abs_mul,abs_mul,abs_pow]
       exact add_le_add (add_le_add hy0 (mul_le_mul_of_nonneg_left hy1 (abs_nonneg _)))
@@ -82,8 +82,12 @@ theorem rayVolterra_potential_combination {q0 q1 q2 D f : ℝ → ℝ}
   have he : (fun s : ℝ => (s-u)*(q0 s+h*q1 s+h^2*q2 s+D s)*f s) =
       (fun s => (s-u)*q0 s*f s+h*((s-u)*q1 s*f s)+
         h^2*((s-u)*q2 s*f s)+(s-u)*D s*f s) := by funext s; ring
-  rw [he,integral_add ((h0.add h1).add h2) h3,
-    integral_add (h0.add h1) h2, integral_add h0 h1, integral_const_mul, integral_const_mul]
+  rw [he]
+  have hA := integral_add ((h0.add h1).add h2) h3
+  have hB := integral_add (h0.add h1) h2
+  have hC' := integral_add h0 h1
+  simp only [Pi.add_apply] at hA hB hC'
+  rw [hA,hB,hC',integral_const_mul,integral_const_mul]
 
 theorem rayVolterra_input_combination {Q y0 y1 y2 : ℝ → ℝ}
     (hQ : Continuous Q) (hy0 : Continuous y0) (hy1 : Continuous y1) (hy2 : Continuous y2)
@@ -103,7 +107,11 @@ theorem rayVolterra_input_combination {Q y0 y1 y2 : ℝ → ℝ}
     funext s
     unfold physicalResponseApprox
     ring
-  rw [he,integral_add (h0.add h1) h2,integral_add h0 h1,integral_const_mul,integral_const_mul]
+  rw [he]
+  have hA := integral_add (h0.add h1) h2
+  have hB := integral_add h0 h1
+  simp only [Pi.add_apply] at hA hB
+  rw [hA,hB,integral_const_mul,integral_const_mul]
 
 /-- Actual second-order coefficient residual, using real improper kernels
 rather than the prior abstract continuous-linear operator statement. -/
@@ -130,14 +138,13 @@ theorem actual_second_order_defect {Q q0 q1 q2 D y0 y1 y2 f : ℝ → ℝ}
     rayVolterra_input_combination hq0 hy0 hy1 hy2 hm0 hb0 hb1 hb2,
     rayVolterra_input_combination hq1 hy0 hy1 hy2 hm1 hb0 hb1 hb2,
     rayVolterra_input_combination hq2 hy0 hy1 hy2 hm2 hb0 hb1 hb2]
-  unfold physicalResponseApprox
+  rw [show physicalResponseApprox h y0 y1 y2 u = y0 u+h*y1 u+h^2*y2 u by rfl]
   calc
     _ = (y0 u+rayVolterra q0 y0 u-f u)+
       h*(y1 u+rayVolterra q0 y1 u+rayVolterra q1 y0 u)+
       h^2*(y2 u+rayVolterra q0 y2 u+rayVolterra q1 y1 u+rayVolterra q2 y0 u)+
       h^3*(rayVolterra q1 y2 u+rayVolterra q2 y1 u)+h^4*rayVolterra q2 y2 u+
       rayVolterra D (physicalResponseApprox h y0 y1 y2) u := by
-        unfold physicalResponseApprox
         ring
     _ = _ := by rw [he0,he1,he2,sub_self]; ring
 
@@ -196,7 +203,7 @@ theorem actual_second_order_error {Q q0 q1 q2 D y0 y1 y2 f : ℝ → ℝ}
     calc
       _ ≤ |h^3*(rayVolterra q1 y2 s+rayVolterra q2 y1 s)|+
         |h^4*rayVolterra q2 y2 s|+|rayVolterra D y s| :=
-        (abs_add_le _ _).trans (add_le_add_right (abs_add_le _ _) _)
+        (abs_add_le _ _).trans (add_le_add (abs_add_le _ _) le_rfl)
       _ ≤ _ := by
         rw [abs_mul,abs_mul,abs_pow,abs_pow]
         have hsum := (abs_add_le (rayVolterra q1 y2 s) (rayVolterra q2 y1 s)).trans
@@ -259,7 +266,8 @@ theorem actual_coefficients {q0 q1 q2 : ℝ → ℝ}
   · intro u
     have hh := rayResponse_volterra hq0 hf1 hm0 hbf1 u
     change y1 u+rayVolterra q0 y1 u = -rayVolterra q1 y0 u at hh
-    exact add_eq_zero.mpr hh
+    change y1 u+rayVolterra q0 y1 u+rayVolterra q1 y0 u = 0
+    linarith
   · intro u
     have hh := rayResponse_volterra hq0 hf2 hm0 hbf2 u
     change y2 u+rayVolterra q0 y2 u = -rayVolterra q1 y1 u-rayVolterra q2 y0 u at hh
