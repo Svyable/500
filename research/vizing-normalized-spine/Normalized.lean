@@ -389,6 +389,7 @@ theorem domSlice_card (S : Finset (Σ i, A i)) :
     S.card = (Finset.univ.sigma (domSlice S)).card := congrArg Finset.card h
     _ = _ := Finset.card_sigma _ _
 
+omit [∀ i, DecidableRel (R i)] in
 theorem dominates_block_iff (S : Finset (Σ i, A i)) :
     Dominates (blockRel R) S ↔ ∀ i, Dominates (R i) (domSlice S i) := by
   constructor
@@ -403,6 +404,7 @@ theorem dominates_block_iff (S : Finset (Σ i, A i)) :
     obtain ⟨b,hb,hR⟩ := h i a
     exact ⟨⟨i,b⟩,(mem_domSlice S i b).1 hb,(blockRel_same R i b a).2 hR⟩
 
+omit [∀ i, DecidableEq (A i)] in
 theorem block_neighborhood_sum (f : (Σ i, A i) → ℕ) (i : ι) (a : A i) :
     (∑ x ∈ Finset.univ.filter (blockRel R ⟨i,a⟩), f x) =
       ∑ b ∈ Finset.univ.filter (R i a), f ⟨i,b⟩ := by
@@ -413,6 +415,7 @@ theorem block_neighborhood_sum (f : (Σ i, A i) → ℕ) (i : ι) (a : A i) :
     exact Finset.sum_eq_zero (fun b _ => by simp [blockRel_ne R (Ne.symm hji) a b])
   · simp
 
+omit [∀ i, DecidableEq (A i)] in
 theorem packing_block_iff (k : ℕ) (f : (Σ i,A i) → ℕ) :
     PackingBudget (blockRel R) k f ↔
       ∀ i, PackingBudget (R i) k (fun a => f ⟨i,a⟩) := by
