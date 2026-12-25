@@ -148,7 +148,10 @@ theorem actual_legal_mask_matrix {G : V → V → Prop}
           rw [b,show G x s ↔ G s x from ⟨sym,sym⟩]
         _ = (part X (fun x => ¬G s x)).length := by
           rw [filter_degree_length (fun (_ : V) z => ¬G s z) X s]
-          exact (deg_sumOn (fun (_ : V) z => ¬G s z) X s).symm
+          rw [deg_sumOn]
+          apply sumOn_congr
+          intro x _
+          by_cases h : G s x <;> simp [h]
         _ = 2 := by
           have q := part_lengths X (G s)
           rw [filter_degree_length,cs s hs,nx] at q
