@@ -597,6 +597,42 @@ theorem indicator_sum (G : V → V → Prop) (L : List V) (x : V) (c : Nat) :
   | cons y L ih =>
     by_cases h : G x y <;> simp [sumOn,deg,List.countP_cons,h,Nat.mul_add] at ih ⊢ <;> omega
 
+/-- In the degree-perfect graph every high-high edge has precisely three
+low pages and no high page. -/
+theorem perfect_high_edge_pages {G : V → V → Prop} {L : List V}
+    (len : L.length=17) (sym : ∀ {x y}, G x y → G y x) (nd : L.Nodup)
+    (all : ∀ x, x ∈ L) (old : ∀ x y, G x y → Book G 3 x y)
+    (loss : OddPage.degreeLoss G L 8=0) {v w : V}
+    (hv : 9 ≤ deg G L v) (hw : 9 ≤ deg G L w) (e : G v w) :
+    Lower.pg G (part L (fun x => ¬9 ≤ deg G L x)) v w=3 ∧
+      Lower.pg G (part L (fun x => 9 ≤ deg G L x)) v w=0 := by
+  let H := part L (fun x => 9 ≤ deg G L x)
+  let K := part L (fun x => ¬9 ≤ deg G L x)
+  have dv : deg G L v=9 := by
+    have h := perfect_degree (G := G) loss (all v)
+    omega
+  have dw : deg G L w=9 := by
+    have h := perfect_degree (G := G) loss (all w)
+    omega
+  obtain ⟨z,p⟩ := (old v w e).1
+  have tr := triangle_cap (G := G) len nd old e p.2 (sym p.1)
+  have dz : deg G L z=8 := by
+    have h := perfect_degree (G := G) loss (all z)
+    omega
+  have full := (tr.2 (by omega)).1
+  have zero : Lower.pg G H v w=0 := by
+    apply zero_pages_on H v w
+    intro u hu pu
+    have r := (part_mem.mp hu).2
+    have h := perfect_degree (G := G) loss (all u)
+    have du : deg G L u=9 := by omega
+    have t := (triangle_cap (G := G) len nd old e pu.2 (sym pu.1)).1
+    omega
+  have split := page_partition G L (fun x => 9 ≤ deg G L x) v w
+  change Lower.pg G H v w+Lower.pg G K v w=Lower.pg G L v w at split
+  change Lower.pg G K v w=3 ∧ Lower.pg G H v w=0
+  omega
+
 /-- In the degree-perfect regime the high-side induced maximum degree is four.
 This actual graph theorem is the core reverse restriction beneath the crown. -/
 theorem perfect_high_degree {G : V → V → Prop} {L : List V}
@@ -614,23 +650,8 @@ theorem perfect_high_degree {G : V → V → Prop} {L : List V}
     have r := (part_mem.mp hw).2
     have h := perfect_degree (G := G) loss (all w)
     omega
-  have p3 (w : V) (hw : w ∈ H) (e : G v w) : Lower.pg G K v w=3 := by
-    have dw := degreeH w hw
-    obtain ⟨z,p⟩ := (old v w e).1
-    have tr := triangle_cap (G := G) len nd old e p.2 (sym p.1)
-    have dz : deg G L z=8 := by
-      have h := perfect_degree (G := G) loss (all z)
-      omega
-    have full := (tr.2 (by omega)).1
-    have zero : Lower.pg G H v w=0 := by
-      apply zero_pages_on H v w
-      intro u hu pu
-      have du := degreeH u hu
-      have t := (triangle_cap (G := G) len nd old e pu.2 (sym pu.1)).1
-      omega
-    have split := page_partition G L (fun x => 9 ≤ deg G L x) v w
-    change Lower.pg G H v w+Lower.pg G K v w=Lower.pg G L v w at split
-    omega
+  have p3 (w : V) (hw : w ∈ H) (e : G v w) : Lower.pg G K v w=3 :=
+    (perfect_high_edge_pages (G := G) len sym nd all old loss high (part_mem.mp hw).2 e).1
   have a : sumOn H (fun w => if G v w then Lower.pg G K v w else 0) =
       3*deg G H v := by
     calc
@@ -820,6 +841,705 @@ theorem perfect_core_shape {G : V → V → Prop} {L : List V}
     omega
   exact ⟨hlen,klen,eh,ek,reg,iso⟩
 
+theorem part_length (L : List V) (p : V → Prop) :
+    (part L p).length=Lower.cnt L p := by
+  induction L with
+  | nil => rfl
+  | cons x L ih =>
+    by_cases h : p x <;> simp [part,Lower.cnt,List.filter_cons,List.countP_cons,h] at ih ⊢ <;> omega
+
+theorem part_nodup {L : List V} (nd : L.Nodup) (p : V → Prop) :
+    (part L p).Nodup := by
+  induction L with
+  | nil => simp [part]
+  | cons x L ih =>
+    obtain ⟨ne,tail⟩ := List.nodup_cons.mp nd
+    have a := ih tail
+    by_cases h : p x
+    · have n : x ∉ part L p := fun m => ne (part_mem.mp m).1
+      change (part (x::L) p).Nodup
+      unfold part at a n ⊢
+      simp [List.filter_cons,h,a,n]
+    simpa [part,List.filter_cons,h] using a
+
+theorem subset_length {A B : List V} (nd : A.Nodup)
+    (sub : ∀ x ∈ A, x ∈ B) : A.length≤B.length := by
+  have h := Lower.cover (p := fun _ => True) A B nd (fun x hx _ => sub x hx)
+  have one (T : List V) : Lower.cnt T (fun _ => True)=T.length := by
+    induction T with
+    | nil => rfl
+    | cons x T ih => simp [Lower.cnt,List.countP_cons] at ih ⊢ <;> omega
+  rw [one A] at h
+  exact h
+
+theorem filter_degree_length (G : V → V → Prop) (L : List V) (x : V) :
+    (part L (G x)).length=deg G L x := part_length L (G x)
+
+theorem part_lengths (L : List V) (p : V → Prop) :
+    (part L p).length+(part L (fun x => ¬p x)).length=L.length := by
+  have h := sumOn_partition L p (fun _ => 1)
+  rw [sumOn_const,sumOn_const,sumOn_const] at h
+  simp at h ⊢ <;> assumption {G : V → V → Prop} {L : List V}
+    (len : L.length=17) (sym : ∀ {x y}, G x y → G y x) (nd : L.Nodup)
+    (all : ∀ x, x ∈ L) (old : ∀ x y, G x y → Book G 3 x y)
+    (edges : arcs G L=146) (loss : OddPage.degreeLoss G L 8=0)
+    (u : V) (low : deg G L u≤8) :
+    let H := part L (fun x => 9 ≤ deg G L x)
+    let K := part L (fun x => ¬9 ≤ deg G L x)
+    let M := part H (fun x => ¬G u x)
+    M.length=2+deg G K u ∧
+      (∀ x ∈ M, ∀ y ∈ M, ¬G x y) ∧
+      (∀ x ∈ H, x ∉ M → ∃ y ∈ M, G x y) := by
+  let H := part L (fun x => 9 ≤ deg G L x)
+  let K := part L (fun x => ¬9 ≤ deg G L x)
+  let M := part H (fun x => ¬G u x)
+  obtain ⟨hl,kl,_,_,reg,_⟩ := perfect_core_shape (G := G) len sym nd all old edges loss
+  change H.length=10 at hl
+  change K.length=7 at kl
+  change ∀ x ∈ H, deg G H x=4 at reg
+  have hu : u ∈ K := part_mem.mpr ⟨all u,by omega⟩
+  have du : deg G L u=8 := by
+    have h := perfect_degree (G := G) loss (all u)
+    omega
+  have hkdeg (x : V) (hx : x ∈ H) : deg G K x=5 := by
+    have a := deg_partition G L (fun x => 9 ≤ deg G L x) x
+    change deg G H x+deg G K x=deg G L x at a
+    have b := reg x hx
+    have r := (part_mem.mp hx).2
+    have h := perfect_degree (G := G) loss (all x)
+    omega
+  have size : M.length=2+deg G K u := by
+    have a := part_lengths H (G u)
+    rw [filter_degree_length] at a
+    change deg G H u+M.length=H.length at a
+    have b := deg_partition G L (fun x => 9 ≤ deg G L x) u
+    change deg G H u+deg G K u=deg G L u at b
+    omega
+  refine ⟨size,?_,?_⟩
+  · intro x hx y hy e
+    obtain ⟨xh,xu⟩ := part_mem.mp hx
+    obtain ⟨yh,yu⟩ := part_mem.mp hy
+    have xhigh := (part_mem.mp xh).2
+    have yhigh := (part_mem.mp yh).2
+    have p := (perfect_high_edge_pages (G := G) len sym nd all old loss xhigh yhigh e).1
+    change Lower.pg G K x y=3 at p
+    have a := degree_pair_eq G K x y
+    rw [hkdeg x xh,hkdeg y yh,kl,p] at a
+    have z : Lower.slack G K x y=0 := by omega
+    have no := List.countP_eq_zero.mp (show K.countP (fun t => decide (¬G x t ∧ ¬G y t))=0 from z)
+    have bad : ¬G x u ∧ ¬G y u := ⟨fun r => xu (sym r),fun r => yu (sym r)⟩
+    simpa [bad] using no u hu
+  · intro x hx missing
+    have ux : G u x := by
+      apply Classical.byContradiction
+      intro h
+      exact missing (part_mem.mpr ⟨hx,h⟩)
+    apply Classical.byContradiction
+    intro no
+    have support (y : V) (hy : y ∈ H) (e : G x y) : G u y := by
+      apply Classical.byContradiction
+      intro h
+      exact no ⟨y,part_mem.mpr ⟨hy,h⟩,e⟩
+    have a : Lower.pg G H u x=deg G H x := by
+      rw [page_sumOn,deg_sumOn]
+      apply sumOn_congr
+      intro y hy
+      by_cases e : G x y
+      · simp [Page,e,support y hy e]
+      simp [Page,e]
+    have cap := page_cap (G := G) nd old ux
+    have b := page_partition G L (fun x => 9 ≤ deg G L x) u x
+    change Lower.pg G H u x+Lower.pg G K u x=Lower.pg G L u x at b
+    have r := reg x hx
+    omega
+
+theorem part_length_congr (L : List V) {p q : V → Prop}
+    (h : ∀ x ∈ L, p x ↔ q x) : (part L p).length=(part L q).length := by
+  induction L with
+  | nil => rfl
+  | cons x L ih =>
+    have a := h x (by simp)
+    have b := ih (fun y hy => h y (by simp [hy]))
+    by_cases e : p x
+    · have f := a.mp e
+      simp [part,List.filter_cons,e,f] at b ⊢ <;> omega
+    have f : ¬q x := fun t => e (a.mpr t)
+    simp [part,List.filter_cons,e,f] at b ⊢ <;> omega
+
+theorem part_or_length (L : List V) (p q : V → Prop)
+    (dis : ∀ x ∈ L, ¬(p x ∧ q x)) :
+    (part L (fun x => p x ∨ q x)).length=(part L p).length+(part L q).length := by
+  induction L with
+  | nil => rfl
+  | cons x L ih =>
+    have a := dis x (by simp)
+    have b := ih (fun y hy => dis y (by simp [hy]))
+    by_cases hp : p x
+    · have hq : ¬q x := fun t => a ⟨hp,t⟩
+      simp [part,List.filter_cons,hp,hq] at b ⊢ <;> omega
+    by_cases hq : q x <;>
+      simp [part,List.filter_cons,hp,hq] at b ⊢ <;> omega
+
+theorem member_length_pos {A : List V} {x : V} (hx : x ∈ A) : 0<A.length := by
+  cases A with
+  | nil => simp at hx
+  | cons y A => simp
+
+theorem member_of_length_pos {A : List V} (h : 0<A.length) : ∃ x, x ∈ A := by
+  cases A with
+  | nil => simp at h
+  | cons x A => exact ⟨x,by simp⟩
+
+theorem singleton_part_length {H : List V} (nd : H.Nodup) {x : V}
+    (hx : x ∈ H) : (part H (fun y => y=x)).length=1 := by
+  have a : (part H (fun y => y=x)).length≤[x].length :=
+    subset_length (part_nodup nd _) (fun y hy => by simp [(part_mem.mp hy).2])
+  have b := member_length_pos (part_mem.mpr (p := fun y => y=x) ⟨hx,rfl⟩)
+  simp at a
+  omega
+
+theorem pair_part_length {H : List V} (nd : H.Nodup) {x y : V}
+    (hx : x ∈ H) (hy : y ∈ H) (ne : x≠y) :
+    (part H (fun z => z=x ∨ z=y)).length=2 := by
+  rw [part_or_length H (fun z => z=x) (fun z => z=y)]
+  · rw [singleton_part_length nd hx,singleton_part_length nd hy]
+  intro z _ both
+  exact ne (both.1.symm.trans both.2)
+
+theorem deg_zero_on {G : V → V → Prop} (A : List V) (x : V)
+    (h : ∀ y ∈ A, ¬G x y) : deg G A x=0 := by
+  rw [deg_sumOn,←sumOn_zero A]
+  apply sumOn_congr
+  intro y hy
+  simp [h y hy]
+
+/-- An intrinsic crown partition: a 4-regular triangle-free graph on ten
+vertices with a dominating nonadjacent pair is K5,5 minus a perfect matching,
+expressed here by its two independent sides and one missing cross neighbor. -/
+theorem crown_partition {G : V → V → Prop} {H : List V} {x y : V}
+    (nd : H.Nodup) (hlen : H.length=10)
+    (irr : ∀ z, ¬G z z) (sym : ∀ {a b}, G a b → G b a)
+    (reg : ∀ z ∈ H, deg G H z=4)
+    (free : ∀ a ∈ H, ∀ b ∈ H, ∀ c ∈ H, G a b → G b c → ¬G c a)
+    (hx : x ∈ H) (hy : y ∈ H) (ne : x≠y) (no : ¬G x y)
+    (dom : ∀ z ∈ H, z≠x → z≠y → G z x ∨ G z y) :
+    let p := fun z => z=x ∨ G y z
+    let A := part H p
+    let B := part H (fun z => ¬p z)
+    A.length=5 ∧ B.length=5 ∧
+      (∀ a ∈ A, ∀ b ∈ A, ¬G a b) ∧ (∀ a ∈ B, ∀ b ∈ B, ¬G a b) ∧
+      (∀ a ∈ A, (part B (fun b => ¬G a b)).length=1) ∧
+      (∀ b ∈ B, (part A (fun a => ¬G b a)).length=1) := by
+  let p := fun z => z=x ∨ G y z
+  let A := part H p
+  let B := part H (fun z => ¬p z)
+  have nyx : ¬G y x := fun e => no (sym e)
+  have slack : Lower.slack G H x y=2 := by
+    unfold Lower.slack
+    rw [←part_length]
+    calc
+      _ = (part H (fun z => z=x ∨ z=y)).length := by
+        apply part_length_congr
+        intro z hz
+        constructor
+        · intro a
+          by_cases xx : z=x
+          · exact Or.inl xx
+          by_cases yy : z=y
+          · exact Or.inr yy
+          rcases dom z hz xx yy with e|e
+          · exact False.elim (a.1 (sym e))
+          exact False.elim (a.2 (sym e))
+        intro a
+        rcases a with rfl|rfl
+        · exact ⟨irr _,nyx⟩
+        exact ⟨no,irr _⟩
+      _ = 2 := pair_part_length nd hx hy ne
+  have page : Lower.pg G H x y=0 := by
+    have a := degree_pair_eq G H x y
+    rw [reg x hx,reg y hy,hlen,slack] at a
+    omega
+  have dis (z : V) (hz : z ∈ H) : ¬(G x z ∧ G y z) := by
+    have k := List.countP_eq_zero.mp (show H.countP (fun t => decide (Page G x y t))=0 from page)
+    intro both
+    have e : Page G x y z := both
+    simpa [e] using k z hz
+  have al : A.length=5 := by
+    change (part H (fun z => z=x ∨ G y z)).length=5
+    rw [part_or_length H (fun z => z=x) (G y)]
+    · rw [singleton_part_length nd hx,filter_degree_length,reg y hy]
+    intro z _ both
+    exact nyx (both.1 ▸ both.2)
+  have bl : B.length=5 := by
+    have h := part_lengths H p
+    change A.length+B.length=H.length at h
+    omega
+  have bmem (z : V) (hz : z ∈ H) : z ∈ B ↔ z=y ∨ G x z := by
+    constructor
+    · intro hzB
+      have q := (part_mem.mp hzB).2
+      by_cases zy : z=y
+      · exact Or.inl zy
+      have zx : z≠x := fun e => q (Or.inl e)
+      rcases dom z hz zx zy with e|e
+      · exact Or.inr (sym e)
+      exact False.elim (q (Or.inr (sym e)))
+    intro h
+    apply part_mem.mpr
+    refine ⟨hz,?_⟩
+    intro q
+    rcases h with hyz|e
+    · subst z
+      rcases q with q|q
+      · exact ne q.symm
+      exact irr _ q
+    rcases q with q|q
+    · subst z
+      exact irr _ e
+    exact dis z hz ⟨e,q⟩
+  have indepA (a : V) (ha : a ∈ A) (b : V) (hb : b ∈ A) : ¬G a b := by
+    obtain ⟨ha,ap⟩ := part_mem.mp ha
+    obtain ⟨hb,bp⟩ := part_mem.mp hb
+    intro e
+    rcases ap with ap|ap
+    · subst a
+      rcases bp with bp|bp
+      · subst b
+        exact irr _ e
+      exact dis b hb ⟨e,bp⟩
+    rcases bp with bp|bp
+    · subst b
+      exact dis a ha ⟨sym e,ap⟩
+    exact free y hy a ha b hb ap e (sym bp)
+  have indepB (a : V) (ha : a ∈ B) (b : V) (hb : b ∈ B) : ¬G a b := by
+    have ah := (part_mem.mp ha).1
+    have bh := (part_mem.mp hb).1
+    have ap := (bmem a ah).mp ha
+    have bp := (bmem b bh).mp hb
+    intro e
+    rcases ap with ap|ap
+    · subst a
+      rcases bp with bp|bp
+      · subst b
+        exact irr _ e
+      exact dis b bh ⟨bp,e⟩
+    rcases bp with bp|bp
+    · subst b
+      exact dis a ah ⟨ap,sym e⟩
+    exact free x hx a ah b bh ap e (sym bp)
+  have missA (a : V) (ha : a ∈ A) : (part B (fun b => ¬G a b)).length=1 := by
+    have zero := deg_zero_on A a (indepA a ha)
+    have split := deg_partition G H p a
+    change deg G A a+deg G B a=deg G H a at split
+    have r := reg a (part_mem.mp ha).1
+    have k := part_lengths B (G a)
+    rw [filter_degree_length] at k
+    omega
+  have missB (b : V) (hb : b ∈ B) : (part A (fun a => ¬G b a)).length=1 := by
+    have zero := deg_zero_on B b (indepB b hb)
+    have split := deg_partition G H p b
+    change deg G A b+deg G B b=deg G H b at split
+    have r := reg b (part_mem.mp hb).1
+    have k := part_lengths A (G b)
+    rw [filter_degree_length] at k
+    omega
+  exact ⟨al,bl,indepA,indepB,missA,missB⟩
+
+/-- Boundary equality signatures of the crown: independent dominating
+sets are precisely of cardinality two or five. -/
+theorem crown_signature {G : V → V → Prop} {H M : List V} (p : V → Prop)
+    (ndH : H.Nodup) (ndM : M.Nodup) (sub : ∀ x ∈ M, x ∈ H)
+    (indep : ∀ x ∈ M, ∀ y ∈ M, ¬G x y)
+    (dom : ∀ x ∈ H, x ∉ M → ∃ y ∈ M, G x y)
+    (a5 : (part H p).length=5) (b5 : (part H (fun x => ¬p x)).length=5)
+    (ia : ∀ a ∈ part H p, ∀ b ∈ part H p, ¬G a b)
+    (ib : ∀ a ∈ part H (fun x => ¬p x), ∀ b ∈ part H (fun x => ¬p x), ¬G a b)
+    (ma : ∀ a ∈ part H p, (part (part H (fun x => ¬p x)) (fun b => ¬G a b)).length=1)
+    (mb : ∀ b ∈ part H (fun x => ¬p x), (part (part H p) (fun a => ¬G b a)).length=1) :
+    M.length=2 ∨ M.length=5 := by
+  let A := part H p
+  let B := part H (fun x => ¬p x)
+  let MA := part M p
+  let MB := part M (fun x => ¬p x)
+  change A.length=5 at a5
+  change B.length=5 at b5
+  have lengths := part_lengths M p
+  change MA.length+MB.length=M.length at lengths
+  by_cases aa : 0<MA.length
+  · by_cases bb : 0<MB.length
+    · obtain ⟨a,ha⟩ := member_of_length_pos aa
+      obtain ⟨b,hb⟩ := member_of_length_pos bb
+      have am := (part_mem.mp ha).1
+      have bm := (part_mem.mp hb).1
+      have aA : a ∈ A := part_mem.mpr ⟨sub a am,(part_mem.mp ha).2⟩
+      have bB : b ∈ B := part_mem.mpr ⟨sub b bm,(part_mem.mp hb).2⟩
+      have a1 : MA.length≤1 := by
+        have q : MA.length≤(part A (fun x => ¬G b x)).length :=
+          subset_length (part_nodup ndM _) (fun z hz => by
+            obtain ⟨zm,zp⟩ := part_mem.mp hz
+            exact part_mem.mpr ⟨part_mem.mpr ⟨sub z zm,zp⟩,indep b bm z zm⟩)
+        rw [mb b bB] at q
+        exact q
+      have b1 : MB.length≤1 := by
+        have q : MB.length≤(part B (fun x => ¬G a x)).length :=
+          subset_length (part_nodup ndM _) (fun z hz => by
+            obtain ⟨zm,zp⟩ := part_mem.mp hz
+            exact part_mem.mpr ⟨part_mem.mpr ⟨sub z zm,zp⟩,indep a am z zm⟩)
+        rw [ma a aA] at q
+        exact q
+      exact Or.inl (by omega)
+    · have inA (z : V) (hz : z ∈ M) : z ∈ A := by
+        apply part_mem.mpr
+        refine ⟨sub z hz,?_⟩
+        apply Classical.byContradiction
+        intro h
+        have q : z ∈ MB := part_mem.mpr ⟨hz,h⟩
+        exact bb (member_length_pos q)
+      have subMA (z : V) (hz : z ∈ A) : z ∈ M := by
+        apply Classical.byContradiction
+        intro h
+        obtain ⟨w,wm,e⟩ := dom z (part_mem.mp hz).1 h
+        exact ia z hz w (inA w wm) e
+      have c := subset_length ndM inA
+      have d := subset_length (part_nodup ndH _) subMA
+      exact Or.inr (by omega)
+  · have inB (z : V) (hz : z ∈ M) : z ∈ B := by
+      apply part_mem.mpr
+      refine ⟨sub z hz,?_⟩
+      intro h
+      have q : z ∈ MA := part_mem.mpr ⟨hz,h⟩
+      exact aa (member_length_pos q)
+    have subMB (z : V) (hz : z ∈ B) : z ∈ M := by
+      apply Classical.byContradiction
+      intro h
+      obtain ⟨w,wm,e⟩ := dom z (part_mem.mp hz).1 h
+      exact ib z hz w (inB w wm) e
+    have c := subset_length ndM inB
+    have d := subset_length (part_nodup ndH _) subMB
+    exact Or.inr (by omega)
+
+theorem length_two_list {A : List V} (h : A.length=2) :
+    ∃ x y, A=[x,y] := by
+  cases A with
+  | nil => simp at h
+  | cons x A =>
+    cases A with
+    | nil => simp at h
+    | cons y A =>
+      cases A with
+      | nil => exact ⟨x,y,rfl⟩
+      | cons z A => simp at h
+
+/-- Full graph-derived exclusion of the degree-perfect profile at n=17. -/
+theorem no_perfect_profile {G : V → V → Prop} {L : List V}
+    (len : L.length=17) (sym : ∀ {x y}, G x y → G y x) (nd : L.Nodup)
+    (all : ∀ x, x ∈ L) (irr : ∀ x, ¬G x x)
+    (old : ∀ x y, G x y → Book G 3 x y)
+    (edges : arcs G L=146) (loss : OddPage.degreeLoss G L 8=0) : False := by
+  let H := part L (fun x => 9 ≤ deg G L x)
+  let K := part L (fun x => ¬9 ≤ deg G L x)
+  obtain ⟨hl,kl,_,ek,reg,u0,hu0,iso⟩ :=
+    perfect_core_shape (G := G) len sym nd all old edges loss
+  change H.length=10 at hl
+  change K.length=7 at kl
+  change arcs G K=6 at ek
+  change ∀ x ∈ H, deg G H x=4 at reg
+  change u0 ∈ K at hu0
+  change deg G K u0=0 at iso
+  have low0 : deg G L u0≤8 := by
+    have a := (part_mem.mp hu0).2
+    omega
+  let M0 := part H (fun x => ¬G u0 x)
+  obtain ⟨ml,mi,md⟩ := indep_dom_missing (G := G) len sym nd all old edges loss u0 low0
+  change M0.length=2+deg G K u0 at ml
+  change ∀ x ∈ M0, ∀ y ∈ M0, ¬G x y at mi
+  change ∀ x ∈ H, x ∉ M0 → ∃ y ∈ M0, G x y at md
+  have ndH : H.Nodup := part_nodup nd _
+  have ndK : K.Nodup := part_nodup nd _
+  have ndM : M0.Nodup := part_nodup ndH _
+  obtain ⟨x,y,xy⟩ := length_two_list (show M0.length=2 by omega)
+  have xm : x ∈ M0 := by rw [xy]; simp
+  have ym : y ∈ M0 := by rw [xy]; simp
+  have xh := (part_mem.mp xm).1
+  have yh := (part_mem.mp ym).1
+  have ne : x≠y := by rw [xy] at ndM; simpa using ndM
+  have no := mi x xm y ym
+  have free (a : V) (ha : a ∈ H) (b : V) (hb : b ∈ H) (c : V) (hc : c ∈ H)
+      (e : G a b) (f : G b c) : ¬G c a := by
+    intro g
+    have a := (part_mem.mp ha).2
+    have b := (part_mem.mp hb).2
+    have c := (part_mem.mp hc).2
+    have t := (triangle_cap (G := G) len nd old e f g).1
+    omega
+  have dom (z : V) (hz : z ∈ H) (zx : z≠x) (zy : z≠y) : G z x ∨ G z y := by
+    have zm : z ∉ M0 := by rw [xy]; simp [zx,zy]
+    obtain ⟨w,wm,e⟩ := md z hz zm
+    rw [xy] at wm
+    simp at wm
+    rcases wm with rfl|rfl
+    · exact Or.inl e
+    exact Or.inr e
+  have crown := crown_partition (G := G) ndH hl irr sym reg free xh yh ne no dom
+  let p := fun z => z=x ∨ G y z
+  let A := part H p
+  let B := part H (fun z => ¬p z)
+  change A.length=5 ∧ B.length=5 ∧
+      (∀ a ∈ A, ∀ b ∈ A, ¬G a b) ∧ (∀ a ∈ B, ∀ b ∈ B, ¬G a b) ∧
+      (∀ a ∈ A, (part B (fun b => ¬G a b)).length=1) ∧
+      (∀ b ∈ B, (part A (fun a => ¬G b a)).length=1) at crown
+  obtain ⟨a5,b5,ia,ib,ma,mb⟩ := crown
+  have kdeg (u : V) (hu : u ∈ K) : deg G K u=0 ∨ deg G K u=3 := by
+    let M := part H (fun z => ¬G u z)
+    have low : deg G L u≤8 := by
+      have a := (part_mem.mp hu).2
+      omega
+    obtain ⟨ml,mi,md⟩ := indep_dom_missing (G := G) len sym nd all old edges loss u low
+    change M.length=2+deg G K u at ml
+    change ∀ a ∈ M, ∀ b ∈ M, ¬G a b at mi
+    change ∀ a ∈ H, a ∉ M → ∃ b ∈ M, G a b at md
+    have sub (z : V) (hz : z ∈ M) : z ∈ H := (part_mem.mp hz).1
+    have c := crown_signature (G := G) p ndH (part_nodup ndH _) sub mi md a5 b5 ia ib ma mb
+    omega
+  let P := part K (fun u => deg G K u=3)
+  let Q := part K (fun u => ¬deg G K u=3)
+  have split := sumOn_partition K (fun u => deg G K u=3) (deg G K)
+  change sumOn P (deg G K)+sumOn Q (deg G K)=arcs G K at split
+  have pp : sumOn P (deg G K)=P.length*3 := by
+    rw [←sumOn_const P 3]
+    apply sumOn_congr
+    intro z hz
+    exact (part_mem.mp hz).2
+  have qq : sumOn Q (deg G K)=0 := by
+    rw [←sumOn_zero Q]
+    apply sumOn_congr
+    intro z hz
+    have h := kdeg z (part_mem.mp hz).1
+    have n := (part_mem.mp hz).2
+    omega
+  rw [pp,qq,ek] at split
+  have size : P.length=2 := by omega
+  obtain ⟨u,up⟩ := member_of_length_pos (show 0<P.length by omega)
+  have uk := (part_mem.mp up).1
+  have du := (part_mem.mp up).2
+  have support (v : V) (vk : v ∈ K) (e : G u v) : v ∈ P := by
+    have yes : deg G K v≠0 := by
+      intro h
+      have no := List.countP_eq_zero.mp (show K.countP (fun z => decide (G v z))=0 from h)
+      simpa [sym e] using no u uk
+    have d := kdeg v vk
+    exact part_mem.mpr ⟨vk,by omega⟩
+  have c := Lower.cover K P ndK support
+  change deg G K u≤P.length at c
+  omega
+
+theorem degree_part_count (L : List V) (f : V → Nat) (k : Nat) :
+    (part L (fun x => f x=k)).length=num (L.map f) k := by
+  induction L with
+  | nil => rfl
+  | cons x L ih =>
+    by_cases h : f x=k <;>
+      simp [part,num,List.filter_cons,List.countP_cons,h] at ih ⊢ <;> omega
+
+theorem page_comm (G : V → V → Prop) (L : List V) (x y : V) :
+    Lower.pg G L x y=Lower.pg G L y x := by
+  rw [page_sumOn,page_sumOn]
+  apply sumOn_congr
+  intro z _
+  simp [Page,and_comm]
+
+theorem page_positive {G : V → V → Prop} {L : List V}
+    (all : ∀ x, x ∈ L) {x y : V} {b : Nat} (book : Book G b x y) :
+    0<Lower.pg G L x y := by
+  obtain ⟨⟨z,hz⟩,_,_,_⟩ := book
+  apply Nat.pos_of_ne_zero
+  intro he
+  have no := List.countP_eq_zero.mp (show L.countP (fun t => decide (Page G x y t))=0 from he)
+  simpa [hz] using no z (all z)
+
+theorem sumOn_part_le (L : List V) (p : V → Prop) (f : V → Nat) :
+    sumOn (part L p) f≤sumOn L f := by
+  have h := sumOn_partition L p f
+  omega
+
+theorem sumOn_disjoint (L : List V) (p q : V → Prop) (f : V → Nat)
+    (dis : ∀ x ∈ L, ¬(p x ∧ q x)) :
+    sumOn (part L p) f+sumOn (part L q) f≤sumOn L f := by
+  induction L with
+  | nil => exact Nat.zero_le _
+  | cons x L ih =>
+    have a := dis x (by simp)
+    have b := ih (fun y hy => dis y (by simp [hy]))
+    by_cases e : p x
+    · have f : ¬q x := fun t => a ⟨e,t⟩
+      simp [part,sumOn,List.filter_cons,e,f] at b ⊢ <;> omega
+    by_cases h : q x <;> simp [part,sumOn,List.filter_cons,e,h] at b ⊢ <;> omega
+
+/-- Each edge between two disjoint classes with one or two pages spends four
+units of the oriented cap-three page loss (two in each orientation). -/
+theorem loss_ge_cross {G : V → V → Prop} {L : List V}
+    (sym : ∀ {x y}, G x y → G y x) (p q : V → Prop)
+    (dis : ∀ x ∈ L, ¬(p x ∧ q x))
+    (cap : ∀ x ∈ part L p, ∀ y ∈ part L q, G x y →
+      1≤Lower.pg G L x y ∧ Lower.pg G L x y≤2) :
+    4*sumOn (part L p) (deg G (part L q)) ≤ Lower.loss G L 3 := by
+  let A := part L p
+  let B := part L q
+  let w := fun x y => if G x y then (3-Lower.pg G L x y)*Lower.pg G L x y else 0
+  have price (k : Nat) (lo : 1≤k) (hi : k≤2) : 2≤(3-k)*k := by
+    have h : k=1 ∨ k=2 := by omega
+    rcases h with rfl|rfl <;> decide
+  have rowA (x : V) (hx : x ∈ A) : 2*deg G B x≤sumOn L (w x) := by
+    rw [←indicator_sum G B x 2]
+    apply Nat.le_trans _ (sumOn_part_le L q (w x))
+    apply sumOn_mono
+    intro y hy
+    by_cases e : G x y
+    · have c := cap x hx y hy e
+      simp only [w,e,if_true]
+      exact price _ c.1 c.2
+    simp [w,e]
+  have rowB (x : V) (hx : x ∈ B) : 2*deg G A x≤sumOn L (w x) := by
+    rw [←indicator_sum G A x 2]
+    apply Nat.le_trans _ (sumOn_part_le L p (w x))
+    apply sumOn_mono
+    intro y hy
+    by_cases e : G x y
+    · have c := cap y hy x hx (sym e)
+      rw [page_comm G L y x] at c
+      simp only [w,e,if_true]
+      exact price _ c.1 c.2
+    simp [w,e]
+  have a := sumOn_mono A (fun x => 2*deg G B x) (fun x => sumOn L (w x)) rowA
+  have b := sumOn_mono B (fun x => 2*deg G A x) (fun x => sumOn L (w x)) rowB
+  rw [sumOn_scale] at a b
+  have swap := cross_swap G B A sym
+  rw [swap] at b
+  have t := sumOn_disjoint L p q (fun x => sumOn L (w x)) dis
+  change sumOn A (fun x => sumOn L (w x))+sumOn B (fun x => sumOn L (w x))≤
+    Lower.loss G L 3 at t
+  change 4*sumOn A (deg G B)≤Lower.loss G L 3
+  omega
+
+/-- Actual mixed 7/10 profile price. Degree-ten vertices must pay for their
+degree-nine neighbors because their triangles have third degree at most seven. -/
+theorem mixed_ten_loss {G : V → V → Prop} {L : List V}
+    (len : L.length=17) (sym : ∀ {x y}, G x y → G y x) (nd : L.Nodup)
+    (all : ∀ x, x ∈ L) (old : ∀ x y, G x y → Book G 3 x y)
+    (edges : arcs G L=146)
+    (no6 : num (L.map (deg G L)) 6=0)
+    (no11 : num (L.map (deg G L)) 11=0)
+    (few7 : num (L.map (deg G L)) 7≤2) :
+    let ds := L.map (deg G L)
+    4*(num ds 10*(10-(num ds 7+num ds 8))) ≤ Lower.loss G L 3 := by
+  let d := deg G L
+  let ds := L.map d
+  let A := part L (fun x => d x=10)
+  let B := part L (fun x => d x=9)
+  let C := part L (fun x => d x≤8)
+  let D := part L (fun x => ¬d x=9)
+  have range (x : V) : 7≤d x ∧ d x≤10 := by
+    have h := graph_degree_range (G := G) len sym nd old edges x (all x)
+    change 6≤d x ∧ d x≤11 at h
+    have mem := profile_nonzero (f := d) (all x)
+    by_cases a : d x=6
+    · rw [a] at mem
+      change num ds 6=0 at no6
+      change 0<num ds 6 at mem
+      omega
+    by_cases a : d x=11
+    · rw [a] at mem
+      change num ds 11=0 at no11
+      change 0<num ds 11 at mem
+      omega
+    omega
+  have cl : C.length=num ds 7+num ds 8 := by
+    change (part L (fun x => d x≤8)).length=_
+    calc
+      _ = (part L (fun x => d x=7 ∨ d x=8)).length := by
+        apply part_length_congr
+        intro x _
+        have h := range x
+        omega
+      _ = (part L (fun x => d x=7)).length+(part L (fun x => d x=8)).length :=
+        part_or_length L _ _ (fun x _ hh => by omega)
+      _ = _ := by rw [degree_part_count,degree_part_count]
+  have al : A.length=num ds 10 := degree_part_count L d 10
+  have noheavy (x y : V) (dx : d x=10) (dy : d y=10) : ¬G x y := by
+    intro e
+    obtain ⟨z,p⟩ := (old x y e).1
+    have h := (heavy_pair_page (G := G) len nd sym old e p).2
+    change 10 ≤ d x → 10 ≤ d y → deg G L z≤6 at h
+    have v := h (by omega) (by omega)
+    have r := range z
+    change 7≤deg G L z ∧ deg G L z≤10 at r
+    omega
+  have cap (x : V) (hx : x ∈ A) (y : V) (hy : y ∈ B) (e : G x y) :
+      1≤Lower.pg G L x y ∧ Lower.pg G L x y≤2 := by
+    have dx := (part_mem.mp hx).2
+    have dy := (part_mem.mp hy).2
+    have pos := page_positive all (old x y e)
+    have sub (z : V) (_ : z ∈ L) (pz : Page G x y z) :
+        z ∈ part L (fun v => d v=7) := by
+      have h := (heavy_pair_page (G := G) len nd sym old e pz).1
+      change 10 ≤ d x → 9 ≤ d y → deg G L z≤7 at h
+      have v := h (by omega) (by omega)
+      change d z≤7 at v
+      have r := range z
+      exact part_mem.mpr ⟨all z,by omega⟩
+    have n := Lower.cover L (part L (fun v => d v=7)) nd sub
+    change Lower.pg G L x y≤_ at n
+    rw [degree_part_count] at n
+    change num ds 7≤2 at few7
+    omega
+  have lower (x : V) (hx : x ∈ A) : 10-(num ds 7+num ds 8) ≤ deg G B x := by
+    have dx := (part_mem.mp hx).2
+    have sub (y : V) (hy : y ∈ D) (e : G x y) : y ∈ C := by
+      have dy := (part_mem.mp hy).2
+      have r := range y
+      have ne : d y≠10 := fun h => noheavy x y dx h e
+      exact part_mem.mpr ⟨all y,by omega⟩
+    have a := Lower.cover D C (part_nodup nd _) sub
+    change deg G D x≤C.length at a
+    have b := deg_partition G L (fun y => d y=9) x
+    change deg G B x+deg G D x=d x at b
+    omega
+  have sum := sumOn_mono A (fun _ => 10-(num ds 7+num ds 8)) (deg G B) lower
+  rw [sumOn_const,al] at sum
+  have p := loss_ge_cross (G := G) sym (fun x => d x=10) (fun x => d x=9)
+    (fun x _ hh => by omega) cap
+  change 4*sumOn A (deg G B)≤Lower.loss G L 3 at p
+  exact Nat.le_trans (Nat.mul_le_mul_left 4 sum) p
+
+/-- The two defect-six mixed profiles are excluded with a single actual
+cross-page bound. -/
+theorem no_mixed_six {G : V → V → Prop} {L : List V}
+    (len : L.length=17) (sym : ∀ {x y}, G x y → G y x) (nd : L.Nodup)
+    (all : ∀ x, x ∈ L) (old : ∀ x y, G x y → Book G 3 x y)
+    (edges : arcs G L=146)
+    (no6 : num (L.map (deg G L)) 6=0)
+    (no11 : num (L.map (deg G L)) 11=0)
+    (mix : (num (L.map (deg G L)) 7=1 ∧ num (L.map (deg G L)) 10=2) ∨
+      (num (L.map (deg G L)) 7=2 ∧ num (L.map (deg G L)) 10=1)) : False := by
+  let ds := L.map (deg G L)
+  have pp := graph_profile (G := G) len sym nd old edges
+  change num ds 6+num ds 7+num ds 8+num ds 9+num ds 10+num ds 11=17 ∧
+    6*num ds 6+7*num ds 7+8*num ds 8+9*num ds 9+10*num ds 10+11*num ds 11=146 ∧
+    18*(6*num ds 6+2*num ds 7+2*num ds 10+6*num ds 11)+3*Lower.loss G L 3+2*Lower.fourSlack G L ≤132 at pp
+  change num ds 6=0 at no6
+  change num ds 11=0 at no11
+  change (num ds 7=1 ∧ num ds 10=2) ∨ (num ds 7=2 ∧ num ds 10=1) at mix
+  have few7 : num ds 7≤2 := by omega
+  have cost := mixed_ten_loss (G := G) len sym nd all old edges no6 no11 few7
+  change 4*(num ds 10*(10-(num ds 7+num ds 8)))≤Lower.loss G L 3 at cost
+  rcases mix with ⟨a,b⟩|⟨a,b⟩
+  · have c : num ds 8=7 := by omega
+    rw [a,b,c] at cost
+    omega
+  have c : num ds 8=4 := by omega
+  rw [a,b,c] at cost
+  omega
+
 end
 #print axioms triangle_degree_eq
 #print axioms triangle_cap
@@ -838,5 +1558,13 @@ end
 #print axioms same_mass_bound
 #print axioms seventeen_page_floor
 #print axioms perfect_core_shape
+#print axioms perfect_high_edge_pages
+#print axioms indep_dom_missing
+#print axioms crown_partition
+#print axioms crown_signature
+#print axioms no_perfect_profile
+#print axioms loss_ge_cross
+#print axioms mixed_ten_loss
+#print axioms no_mixed_six
 end Seventeen
 end Erdos600
