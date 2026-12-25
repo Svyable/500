@@ -239,7 +239,7 @@ theorem centered_rank_zone_bound {S : Finset ℕ} {N : ℕ} {k L : ℤ}
     let b := (centeredRank S k L 5).card
     let c := (centeredRank S k L 4).card
     let e := (centeredRank S k L 6).card
-    2*(b+c+e+max a (max b (max c e))) + (if 0 < a+b then 1 else 0) ≤
+    2*(b+c+e+max (a+e) (max (a+b-1) (max a (max b (max c e))))) + (if 0 < a+b then 1 else 0) ≤
       (pool S k L).card := by
   classical
   dsimp
@@ -320,7 +320,7 @@ theorem centered_rank_zone_bound {S : Finset ℕ} {N : ℕ} {k L : ℤ}
     obtain ⟨hS,dp,du,hq',hc⟩ := data d 4 hd
     obtain ⟨hp,hl,hu⟩ := zoneC d hd
     have hr := radial_both (n:=1) hS hq' (by omega) (show 1*(d:ℤ)=(d:ℤ)*1 by ring) (by omega) (by omega)
-    exact ⟨by omega,by omega,by omega,hr⟩
+    exact ⟨by omega,by omega,by omega,by simpa only [one_mul] using hr⟩
   have cardNC : NC.card=C.card := by
     apply card_image_of_injective
     intro a b h
@@ -331,7 +331,7 @@ theorem centered_rank_zone_bound {S : Finset ℕ} {N : ℕ} {k L : ℤ}
     obtain ⟨hS,dp,du,hq',hc⟩ := data d 6 hd
     obtain ⟨hp,hl,hu⟩ := zoneE d hd
     have hr := radial_both (n:=1) hS hq' (by omega) (show 1*(d:ℤ)=(d:ℤ)*1 by ring) (by omega) (by omega)
-    exact ⟨by omega,by omega,hr⟩
+    exact ⟨by omega,by omega,by simpa only [one_mul] using hr⟩
   have cardNE : NE.card=E.card := by
     apply card_image_of_injective
     intro a b h
@@ -440,10 +440,61 @@ theorem centered_rank_zone_bound {S : Finset ℕ} {N : ℕ} {k L : ℤ}
     intro g hg
     exact mem_union.mpr (Or.inr hg)
 
+
+  have aUpper (g : ℤ) (hg : g∈FA) : g ≤ 2*(N:ℤ) := by
+    obtain ⟨d,hd,rfl⟩ := mem_image.mp hg
+    have hn := (data d 3 hd).2.2.1
+    have hn' : (d:ℤ) ≤ N := by exact_mod_cast hn
+    omega
+  have eLower (g : ℤ) (hg : g∈FE) : 5*L ≤ 7*g := by
+    obtain ⟨d,hd,rfl⟩ := mem_image.mp hg
+    have h := (zoneE d hd).2.2
+    omega
+  have bLower (g : ℤ) (hg : g∈FB) : 2*L ≤ 3*g := by
+    obtain ⟨d,hd,rfl⟩ := mem_image.mp hg
+    have h := (zoneB d hd).2.2
+    omega
+  have disjAE : Disjoint FA FE := disjoint_left.mpr (by
+    intro g ha he
+    have h1 := aUpper g ha
+    have h2 := eLower g he
+    have hp := (boundsFA g ha).2.1
+    omega)
+  have subFA : FA⊆V := by
+    intro g hg
+    exact mem_union.mpr (Or.inl (mem_union.mpr (Or.inl (mem_union.mpr (Or.inl hg)))))
+  have subFB : FB⊆V := by
+    intro g hg
+    exact mem_union.mpr (Or.inl (mem_union.mpr (Or.inl (mem_union.mpr (Or.inr hg)))))
+  have subFE : FE⊆V := by
+    intro g hg
+    exact mem_union.mpr (Or.inr hg)
+  have leAE : A.card+E.card ≤ V.card := by
+    rw [←cardFA,←cardFE,←card_union_of_disjoint disjAE]
+    apply card_le_card
+    intro g hg
+    exact (mem_union.mp hg).elim (fun ha => subFA ha) (fun he => subFE he)
+  have leAB : A.card+B.card-1 ≤ V.card := by
+    have hi : (FA∩FB).card ≤ 1 := by
+      calc
+        _ ≤ ({2*(N:ℤ)}:Finset ℤ).card := by
+          apply card_le_card
+          intro g hg
+          obtain ⟨ha,hb⟩ := mem_inter.mp hg
+          have h1 := aUpper g ha
+          have h2 := bLower g hb
+          exact mem_singleton.mpr (by omega)
+        _ = 1 := card_singleton _
+    have hu : (FA∪FB).card ≤ V.card := by
+      apply card_le_card
+      intro g hg
+      exact (mem_union.mp hg).elim (fun ha => subFA ha) (fun hb => subFB hb)
+    have hc := card_union_add_card_inter FA FB
+    omega
   let W := U∪V
-  have hW : B.card+C.card+E.card+max A.card (max B.card (max C.card E.card)) ≤ W.card := by
-    have hm : max A.card (max B.card (max C.card E.card)) ≤ V.card :=
-      max_le leA (max_le leB (max_le leC leE))
+  have hW : B.card+C.card+E.card+max (A.card+E.card) (max (A.card+B.card-1) (max A.card (max B.card (max C.card E.card)))) ≤ W.card := by
+    have hm : max (A.card+E.card) (max (A.card+B.card-1) (max A.card (max B.card (max C.card E.card)))) ≤ V.card :=
+      max_le leAE (max_le leAB (max_le leA (max_le leB (max_le leC leE))))
     dsimp [W]
     rw [card_union_of_disjoint hUV,hU]
     omega
@@ -473,7 +524,7 @@ theorem centered_rank_zone_bound {S : Finset ℕ} {N : ℕ} {k L : ℤ}
     intro a b h
     change 2*a-L=2*b-L at h
     omega
-  change 2*(B.card+C.card+E.card+max A.card (max B.card (max C.card E.card))) +
+  change 2*(B.card+C.card+E.card+max (A.card+E.card) (max (A.card+B.card-1) (max A.card (max B.card (max C.card E.card))))) +
     (if 0 < A.card+B.card then 1 else 0) ≤ (pool S k L).card
   by_cases hab : 0 < A.card+B.card
   · have zeroR : (0:ℤ)∈R := by
@@ -529,8 +580,8 @@ theorem centered_rank_zone_bound {S : Finset ℕ} {N : ℕ} {k L : ℤ}
 
 /-- In an actual deficient sixteen-label window, at most five centered
 long rows (four, five, or six hits) can survive. If seven centered
-rows have 3–6 hits, at least two must have three hits. At exactly two,
-the remaining five rows have rank counts 2,2,1 in some order. -/
+rows have 3–6 hits, at least three must have three hits. At exactly three,
+the remaining four are one five-hit and three four-hit rows. -/
 theorem actual_deficient_rank_profile {S M : Finset ℕ} {N : ℕ} {x : ℝ} {k : ℤ} {t : Bool}
     (hx : 1 ≤ x) (hphase : Phase x k t) (steps : ∀ d∈S, 0 < d ∧ d ≤ N)
     (marks : ∀ m : ℕ, m∈M ↔ x < (m:ℝ) ∧ (m:ℝ) < x+3*(N:ℝ) ∧ ∃ d∈S, d∣m)
@@ -541,23 +592,27 @@ theorem actual_deficient_rank_profile {S M : Finset ℕ} {N : ℕ} {x : ℝ} {k 
     let c := (centeredRank S k L 4).card
     let e := (centeredRank S k L 6).card
     b+c+e ≤ 5 ∧
-    (a+b+c+e=7 → 2 ≤ a ∧
-      (a=2 → (b=1 ∧ c=2 ∧ e=2) ∨ (b=2 ∧ c=1 ∧ e=2) ∨ (b=2 ∧ c=2 ∧ e=1))) := by
+    (a+b+c+e=7 → 3 ≤ a ∧
+      (a=3 → b=1 ∧ c=3 ∧ e=0)) := by
   let L := phaseLength N t
   let a := (centeredRank S k L 3).card
   let b := (centeredRank S k L 5).card
   let c := (centeredRank S k L 4).card
   let e := (centeredRank S k L 6).card
-  let m := max a (max b (max c e))
+  let m := max (a+e) (max (a+b-1) (max a (max b (max c e))))
   have hbound := centered_rank_zone_bound (S:=S) (k:=k) (L:=L) (phaseLength_ge N t) steps
   rw [←actual_pool_card hx hphase marks] at hbound
   change 2*(b+c+e+m)+(if 0 < a+b then 1 else 0) ≤ M.card at hbound
-  have ha : a ≤ m := le_max_left _ _
-  have hb : b ≤ m := (le_max_left b _).trans (le_max_right _ _)
-  have hc : c ≤ m := (le_max_left c e).trans ((le_max_right b _).trans (le_max_right _ _))
-  have he : e ≤ m := (le_max_right c e).trans ((le_max_right b _).trans (le_max_right _ _))
-  change b+c+e ≤ 5 ∧ (a+b+c+e=7 → 2 ≤ a ∧
-    (a=2 → (b=1 ∧ c=2 ∧ e=2) ∨ (b=2 ∧ c=1 ∧ e=2) ∨ (b=2 ∧ c=2 ∧ e=1)))
+  have hbasic : max a (max b (max c e)) ≤ m := (le_max_right _ _).trans (le_max_right _ _)
+  have ha : a ≤ m := (le_max_left _ _).trans hbasic
+  have hb : b ≤ m := (le_max_left b _).trans ((le_max_right _ _).trans hbasic)
+  have hc : c ≤ m := (le_max_left c e).trans ((le_max_right b _).trans ((le_max_right _ _).trans hbasic))
+  have he : e ≤ m := (le_max_right c e).trans ((le_max_right b _).trans ((le_max_right _ _).trans hbasic))
+  have hAE : a+e ≤ m := le_max_left _ _
+  have hAB : a+b-1 ≤ m := (le_max_left _ _).trans (le_max_right _ _)
+
+  change b+c+e ≤ 5 ∧ (a+b+c+e=7 → 3 ≤ a ∧
+    (a=3 → b=1 ∧ c=3 ∧ e=0))
   constructor
   · omega
   · intro hs
