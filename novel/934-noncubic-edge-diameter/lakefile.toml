@@ -69,3 +69,9 @@ name = "CycleFiveTokens"
 
 [[lean_lib]]
 name = "FullEndpoint"
+
+[[lean_lib]]
+name = "TubeLabelCounts"
+
+[[lean_lib]]
+name = "TubeOppositeCap"
