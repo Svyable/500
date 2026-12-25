@@ -8,7 +8,7 @@ theorem pruned_counts :
     (candidates 2).card=38 ∧ (candidates 3).card=34 := by
   decide +kernel
 
-/-- Canonical order on candidate pairs avoids testing both orientations.
+/- Canonical order on candidate pairs avoids testing both orientations.
 All four diagonal placements are checked; reflection pairs them geometrically,
 but no symmetry assumption is needed by the kernel. -/
 set_option maxRecDepth 100000 in
