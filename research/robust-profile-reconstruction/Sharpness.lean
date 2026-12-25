@@ -27,7 +27,7 @@ theorem residualVertex_feasible {ε : ℝ} (hε : 0 ≤ ε) (e : D) :
       linarith
     · linarith
   · simp only [residualVertex, Finset.sum_sub_distrib, Finset.sum_const,
-      Finset.card_univ, nsmul_eq_mul, Finset.sum_ite_eq', Finset.mem_univ, if_true]
+      Finset.card_univ, nsmul_eq_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
     ring
 
 theorem residualVertex_row (R : D → ℝ) (ε : ℝ) (e : D) :
@@ -35,7 +35,7 @@ theorem residualVertex_row (R : D → ℝ) (ε : ℝ) (e : D) :
       ε * (∑ d, R d) - R e * ((Fintype.card D : ℝ) + 1) * ε := by
   unfold residualVertex
   simp only [mul_sub, Finset.sum_sub_distrib, mul_ite, mul_zero,
-    Finset.sum_ite_eq', Finset.mem_univ, if_true, ← Finset.sum_mul]
+    Finset.sum_ite_eq', Finset.mem_univ, ite_true, ← Finset.sum_mul]
   ring
 
 /-- Both ends of the abstract residual simplex interval are attained.
@@ -71,7 +71,7 @@ theorem countScore_basisProbe (a : D → ℝ) (d : D) :
   classical
   change (∑ k, ((if k = d then 1 else 0 : ℕ) : ℝ) * a k) = a d
   simp only [Nat.cast_ite, Nat.cast_one, Nat.cast_zero, ite_mul, one_mul,
-    zero_mul, Finset.sum_ite_eq', Finset.mem_univ, if_true]
+    zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
 
 /-- A genuine count-panel example, not merely a box of uncorrelated
 errors. The true envelope consists of a single zero profile. Candidate
@@ -110,8 +110,8 @@ theorem no_cap_coordinate_sharp [Nonempty D] (hother : ∀ d : D, ∃ j : D, j �
       exact ⟨j, by rw [hscore]; simp⟩
   · intro j
     have h : residualVertex ε j j = -(Fintype.card D : ℝ) * ε := by
-      simp only [residualVertex, ite_eq_left rfl]
-      ring
+      simp [residualVertex]
+      <;> ring
     rw [h, abs_mul, abs_neg, abs_of_nonneg (by positivity : 0 ≤ (Fintype.card D : ℝ)),
       abs_of_nonneg hε]
 
