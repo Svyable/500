@@ -3,6 +3,7 @@ Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import CycleFiveStarPorts
+import CycleFiveWiring
 namespace Erdos934Subcubic
 open Finset SimpleGraph
 set_option maxHeartbeats 5000000
@@ -20,6 +21,7 @@ theorem star_label_unique {c : V} (h : c∈T.Ones5) (i : Fin 5) :
   let S := fun j : Fin 5=>T.children j∩T.starChild5 c
   have hd : ((univ : Finset (Fin 5)):Set (Fin 5)).PairwiseDisjoint S := by
     intro j _ k _ hne
+    change Disjoint (S j) (S k)
     rw [Finset.disjoint_left]
     intro x hx hy
     exact (Finset.disjoint_left.mp (T.no_shared_children_48 hc hf hm hg hne))

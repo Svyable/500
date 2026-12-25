@@ -3,7 +3,6 @@ Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import CycleFiveStars
-import CycleFiveWiring
 
 namespace Erdos934Subcubic
 open Finset SimpleGraph
@@ -81,7 +80,7 @@ theorem star5_adj_closed {c z w : V} (h : c∈T.Ones5) (hz : z∈T.star5 c)
 include hc hf hm hg in
 theorem star5_card {c : V} (h : c∈T.Ones5) : (T.star5 c).card=3 := by
   unfold star5
-  have hn : c∉G.neighborFinset c∩T.Twos5 := fun he=>G.loopless c ((G.mem_neighborFinset _ _).mp (mem_inter.mp he).1)
+  have hn : c∉G.neighborFinset c∩T.Twos5 := fun he=>((G.mem_neighborFinset _ _).mp (mem_inter.mp he).1).ne rfl
   rw [card_insert_of_notMem hn]
   have hcard := T.one5_two_neighbors hc hf hm hg h
   change (G.neighborFinset c∩T.Twos5).card=2 at hcard
@@ -91,12 +90,13 @@ def starChild5 (c : V) : Finset V := (T.star5 c).biUnion (fun z=>G.neighborFinse
 
 theorem mem_starChild5 {c y : V} :
     y∈T.starChild5 c ↔ ∃ z∈T.star5 c,G.Adj z y ∧ y∈T.Y5s := by
-  simp [starChild5,mem_biUnion,mem_inter,and_assoc]
+  simp [starChild5,mem_biUnion,mem_inter]
 
 include hg in
 theorem star_children_disjoint {c : V} (h : c∈T.Ones5) :
     ((T.star5 c):Set V).PairwiseDisjoint (fun z=>G.neighborFinset z∩T.Y5s) := by
   intro z hz w hw hne
+  change Disjoint (G.neighborFinset z∩T.Y5s) (G.neighborFinset w∩T.Y5s)
   rw [Finset.disjoint_left]
   intro y hy hy'
   have hzy := (G.mem_neighborFinset _ _).mp (mem_inter.mp hy).1
@@ -129,7 +129,7 @@ theorem star_children_disjoint {c : V} (h : c∈T.Ones5) :
 include hc hf hm hg in
 theorem starChild5_card {c : V} (h : c∈T.Ones5) : (T.starChild5 c).card=5 := by
   rw [starChild5,card_biUnion (T.star_children_disjoint hg h),star5,
-    sum_insert (fun hm=>G.loopless c ((G.mem_neighborFinset _ _).mp (mem_inter.mp hm).1))]
+    sum_insert (fun hm=>((G.mem_neighborFinset _ _).mp (mem_inter.mp hm).1).ne rfl)]
   have h1 := (mem_filter.mp h).2
   change (G.neighborFinset c∩T.Y5s).card=1 at h1
   have hh : ∀ z∈G.neighborFinset c∩T.Twos5,(G.neighborFinset z∩T.Y5s).card=2 :=
@@ -202,7 +202,7 @@ theorem every_star_label {c : V} (h : c∈T.Ones5) (i : Fin 5) :
   obtain ⟨z,hz⟩ := card_pos.mp (by omega : 0<(G.neighborFinset c∩T.Twos5).card)
   have he := (G.mem_neighborFinset _ _).mp (mem_inter.mp hz).1
   have hzc := T.mem_star5.mpr (Or.inr ⟨he,(mem_inter.mp hz).2⟩)
-  have hcc := T.mem_star5.mpr (Or.inl rfl)
+  have hcc : c∈T.star5 c := T.mem_star5.mpr (Or.inl rfl)
   obtain ⟨a,ha,b,hb,w,hw⟩ := near_edges G hf (T.CX i) he
   simp only [Set.mem_insert_iff,Set.mem_singleton_iff] at ha hb
   rcases ha with ha|ha <;> subst a <;> rcases hb with hb|hb <;> subst b
