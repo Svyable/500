@@ -667,8 +667,10 @@ theorem actual_nonfirst_sum_tendsto_zero (U : ℕ → Finset ℕ)
     Tendsto (fun m : ℕ => ∑ u ∈ actualNonfirst m (U m),1/(actualOffset m u:ℝ))
       atTop (𝓝 0) := by
   have hsqrt : Tendsto (fun m : ℕ => Real.sqrt ((Nat.primeCounting m:ℝ)/(m:ℝ))) atTop (𝓝 0) := by
-    simpa only [Function.comp_apply, Real.sqrt_zero] using
-      Real.continuous_sqrt.continuousAt (x := (0:ℝ)).tendsto.comp prime_population_ratio_tendsto_zero
+    have ht := Real.continuous_sqrt.continuousAt (x := (0:ℝ)).tendsto.comp
+      prime_population_ratio_tendsto_zero
+    rw [Real.sqrt_zero] at ht
+    convert ht using 1
   apply tendsto_order.2
   constructor
   · intro a ha
