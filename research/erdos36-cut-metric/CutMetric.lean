@@ -900,8 +900,12 @@ theorem realStrideScore_le (x : ℕ → ℝ) (N s : ℕ) (hs : 0<s)
       intro i hi
       have hi' := mem_range.mp hi
       obtain hi0|hi1 := hy i (mem_range.mpr (by omega))
-      all_goals obtain hj0|hj1 := hy (i+d) (mem_range.mpr (by omega))
-      all_goals norm_num [realDisagree,disagree,z,hi0,hi1,hj0,hj1]
+      · obtain hj0|hj1 := hy (i+d) (mem_range.mpr (by omega))
+        · norm_num [realDisagree,disagree,z,hi0,hj0]
+        · norm_num [realDisagree,disagree,z,hi0,hj1]
+      · obtain hj0|hj1 := hy (i+d) (mem_range.mpr (by omega))
+        · norm_num [realDisagree,disagree,z,hi1,hj0]
+        · norm_num [realDisagree,disagree,z,hi1,hj1]
     have heq : realStrideScore y N s=(strideLagScore z N s:ℝ) := by
       unfold realStrideScore strideLagScore
       push_cast
