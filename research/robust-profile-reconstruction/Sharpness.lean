@@ -110,8 +110,8 @@ theorem no_cap_coordinate_sharp [Nonempty D] (hother : ∀ d : D, ∃ j : D, j �
       exact ⟨j, by rw [hscore]; simp⟩
   · intro j
     have h : residualVertex ε j j = -(Fintype.card D : ℝ) * ε := by
-      simp [residualVertex]
-      <;> ring
+      simp only [residualVertex, ite_true]
+      ring
     rw [h, abs_mul, abs_neg, abs_of_nonneg (by positivity : 0 ≤ (Fintype.card D : ℝ)),
       abs_of_nonneg hε]
 
