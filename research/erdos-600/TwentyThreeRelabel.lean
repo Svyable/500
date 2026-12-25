@@ -18,9 +18,18 @@ def allSixBits : List (List Bool) :=
 def movedBits (p : List Nat) (bs : List Bool) : List Bool :=
   (inverseColumns p).map (fun j=>(bs[j]?).getD (bs.headD false))
 
+def pureEncode : List Bool → Nat
+  | [] => 0
+  | a::l => (match a with | true=>1 | false=>0)+2*pureEncode l
+
+private theorem pure_encode_eq (bs : List Bool) : pureEncode bs=encodeBits bs := by
+  induction bs with
+  | nil => rfl
+  | cons a bs ih => cases a <;> simp [pureEncode,encodeBits,ih]
+
 def columnOK (p : List Nat) : Bool :=
   ((inverseColumns p).mergeSort (fun a b=>decide (a≤b))==List.range 6) &&
-    allSixBits.all (fun bs=>encodeBits (movedBits p bs)==permuteMask (encodeBits bs) p)
+    allSixBits.all (fun bs=>pureEncode (movedBits p bs)==permuteMask (pureEncode bs) p)
 
 private theorem all_member {A : Type} (l : List A) (f : A → Bool)
     (h : l.all f=true) {x : A} (hx : x ∈ l) : f x=true := by
@@ -226,8 +235,9 @@ theorem actual_columns {V : Type} (G : V→V→Prop) (S : List V) (ns : S.length
   let g := fun w : V=>decide (¬G x w)
   let bs := base.map g
   have mem : bs∈allSixBits := all_six_mem (g a) (g b) (g c') (g d) (g e) (g f)
-  have transport := all_member allSixBits (fun bs=>encodeBits (movedBits p bs)==permuteMask (encodeBits bs) p) table.2 mem
-  have tr : encodeBits (movedBits p bs)=permuteMask (encodeBits bs) p := by simpa using transport
+  have transport := all_member allSixBits (fun bs=>pureEncode (movedBits p bs)==permuteMask (pureEncode bs) p) table.2 mem
+  have tr : encodeBits (movedBits p bs)=permuteMask (encodeBits bs) p := by
+    simpa [pure_encode_eq] using transport
   have getEq (j : Nat) : g ((base[j]?).getD a)=((bs[j]?).getD (bs.headD false)) := by
     cases j with
     | zero => rfl
