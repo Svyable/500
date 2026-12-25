@@ -313,6 +313,7 @@ end Tyler650
 
 namespace Tyler650
 open Finset
+set_option maxHeartbeats 2000000
 
 /-! The six-row rectangle normalization. Affine coordinates are integer pairs
 (s,c), interpreted at t as s*t+c. The only exceptional t are exact rational
@@ -397,24 +398,29 @@ private theorem realGaps_cast (v w : ℤ) (t : ℚ) :
       (rationalGaps v w t).image (fun q : ℚ => (q:ℝ)) := by
   classical
   ext y
-  simp only [realGaps,rationalGaps,mem_image,mem_filter]
   constructor
-  · rintro ⟨p,hp,⟨hl,he⟩,rfl⟩
-    simp only [val_cast] at hl he ⊢
-    refine ⟨valQ t p.2.1-valQ t p.1,⟨p,hp,⟨?_,?_⟩,rfl⟩,?_⟩
-    · exact_mod_cast hl
-    · exact_mod_cast he
-    · push_cast
-      rfl
-  · rintro ⟨q,⟨p,hp,⟨hl,he⟩,rfl⟩,rfl⟩
-    refine ⟨p,hp,⟨?_,?_⟩,?_⟩
-    · simp only [val_cast]
+  · intro hy
+    obtain ⟨p,hp,rfl⟩ := mem_image.mp hy
+    obtain ⟨hpt,hl,he⟩ := mem_filter.mp hp
+    have hqL : valQ t p.1 < valQ t p.2.1 := by
+      rw [val_cast,val_cast] at hl
       exact_mod_cast hl
-    · simp only [val_cast]
+    have hqE : 2*valQ t p.2.1 = valQ t p.1+valQ t p.2.2 := by
+      rw [val_cast,val_cast,val_cast] at he
       exact_mod_cast he
-    · simp only [val_cast]
-      push_cast
-      rfl
+    refine mem_image.mpr ⟨valQ t p.2.1-valQ t p.1, ?_, ?_⟩
+    · exact mem_image.mpr ⟨p,mem_filter.mpr ⟨hpt,hqL,hqE⟩,rfl⟩
+    · simp only [val_cast,Rat.cast_sub]
+  · intro hy
+    obtain ⟨q,hq,rfl⟩ := mem_image.mp hy
+    obtain ⟨p,hp,rfl⟩ := mem_image.mp hq
+    obtain ⟨hpt,hl,he⟩ := mem_filter.mp hp
+    refine mem_image.mpr ⟨p,mem_filter.mpr ⟨hpt,?_,?_⟩,?_⟩
+    · rw [val_cast,val_cast]
+      exact_mod_cast hl
+    · rw [val_cast,val_cast,val_cast]
+      exact_mod_cast he
+    · simp only [val_cast,Rat.cast_sub]
 
 private theorem root_of_AP {p : APTriple} {t : ℝ}
     (h : 2*valR t p.2.1 = valR t p.1+valR t p.2.2)
@@ -504,21 +510,50 @@ theorem normalized_overlap_le_two (v w : ℝ) (hv : 0<v) (hw : 0<w) :
 /-- Distinct steps exclude any upper gap 2 in normalized coordinates.
 Equality of the collision budget leaves precisely five spacing patterns. -/
 theorem normalized_overlap_patterns (v w : ℝ) (hv : 0<v) (hw : 0<w)
-    (hnv : v≠2) (hnw : w≠2) (hnvw : v+w≠2)
+    (hnvw : v+w≠2)
     (he : 2 ≤ overlapCount 1 v w + overlapCount 4 v w) :
     ∃ i j : ℤ, v=i ∧ w=j ∧ SpacingPattern i j := by
   classical
-  unfold overlapCount at he
-  split_ifs at he <;> try omega <;> try (exfalso; linarith) <;>
-    try (exfalso; apply hnv; linarith) <;>
-    try (exfalso; apply hnw; linarith) <;>
-    try (exfalso; apply hnvw; linarith) <;>
-    first
-    | exact ⟨4,4,by norm_num; linarith,by norm_num; linarith, by decide +kernel⟩
-    | exact ⟨1,4,by norm_num; linarith,by norm_num; linarith, by decide +kernel⟩
-    | exact ⟨4,1,by norm_num; linarith,by norm_num; linarith, by decide +kernel⟩
-    | exact ⟨1,3,by norm_num; linarith,by norm_num; linarith, by decide +kernel⟩
-    | exact ⟨3,1,by norm_num; linarith,by norm_num; linarith, by decide +kernel⟩
+  by_cases h1 : v=1
+  · have n1 : w≠1 := by intro h; apply hnvw; linarith
+    have n2 : v+w≠1 := by linarith
+    have n3 : v≠4 := by linarith
+    by_cases h4 : w=4
+    · exact ⟨1,4,by simpa using h1,by simpa using h4,by decide +kernel⟩
+    by_cases h5 : v+w=4
+    · exact ⟨1,3,by simpa using h1,by norm_num; linarith,by decide +kernel⟩
+    simp only [overlapCount,if_pos h1,if_neg n1,if_neg n2,if_neg n3,if_neg h4,if_neg h5] at he
+    omega
+  · by_cases h4 : v=4
+    · have n1 : v+w≠1 := by linarith
+      have n2 : v+w≠4 := by linarith
+      by_cases hw1 : w=1
+      · exact ⟨4,1,by simpa using h4,by simpa using hw1,by decide +kernel⟩
+      by_cases hw4 : w=4
+      · exact ⟨4,4,by simpa using h4,by simpa using hw4,by decide +kernel⟩
+      simp only [overlapCount,if_neg h1,if_neg hw1,if_neg n1,if_pos h4,if_neg hw4,if_neg n2] at he
+      omega
+    · by_cases hw1 : w=1
+      · have n1 : w≠4 := by linarith
+        have n2 : v+w≠1 := by linarith
+        by_cases h5 : v+w=4
+        · exact ⟨3,1,by norm_num; linarith,by simpa using hw1,by decide +kernel⟩
+        simp only [overlapCount,if_neg h1,if_pos hw1,if_neg n2,if_neg h4,if_neg n1,if_neg h5] at he
+        omega
+      · by_cases hw4 : w=4
+        · have n1 : v+w≠1 := by linarith
+          have n2 : v+w≠4 := by linarith
+          simp only [overlapCount,if_neg h1,if_neg hw1,if_neg n1,if_neg h4,if_pos hw4,if_neg n2] at he
+          omega
+        · by_cases hsum : v+w=1
+          · have n : v+w≠4 := by linarith
+            simp only [overlapCount,if_neg h1,if_neg hw1,if_pos hsum,if_neg h4,if_neg hw4,if_neg n] at he
+            omega
+          · by_cases hsum4 : v+w=4
+            · simp only [overlapCount,if_neg h1,if_neg hw1,if_neg hsum,if_neg h4,if_neg hw4,if_pos hsum4] at he
+              omega
+            · simp only [overlapCount,if_neg h1,if_neg hw1,if_neg hsum,if_neg h4,if_neg hw4,if_neg hsum4] at he
+              omega
 
 end Tyler650
 
@@ -555,9 +590,25 @@ theorem shifted_triple_union (c v w : ℝ) (hc : 0<c) (hv : 0<v) (hw : 0<w) :
     simp
   have hcount : (A∩B).card = overlapCount c v w := by
     rw [hfilter]
-    by_cases e1 : v=c <;> by_cases e2 : w=c <;> by_cases e3 : v+w=c <;>
-      simp [A,Finset.filter_insert,Finset.card_insert_of_notMem,h0,h1,h2,
-        overlapCount,e1,e2,e3,show v≠v+w by linarith] <;> linarith
+    simp only [A,Finset.filter_insert,if_neg h0,Finset.filter_singleton,h1,h2]
+    by_cases e1 : v=c
+    · have e3 : v+w≠c := by linarith
+      by_cases e2 : w=c
+      · simp only [overlapCount,if_pos e1,if_pos e2,if_neg e3,if_pos (Or.inr e2 : v+w=c ∨ w=c)]
+        simp [Finset.card_insert_of_notMem,show v≠v+w by linarith]
+      · have e23 : ¬(v+w=c ∨ w=c) := by rintro (h|h); exact e3 h; exact e2 h
+        simp only [overlapCount,if_pos e1,if_neg e2,if_neg e3,if_neg e23]
+        simp
+    · by_cases e2 : w=c
+      · have e3 : v+w≠c := by linarith
+        simp only [overlapCount,if_neg e1,if_pos e2,if_neg e3,if_pos (Or.inr e2 : v+w=c ∨ w=c)]
+        simp
+      · by_cases e3 : v+w=c
+        · simp only [overlapCount,if_neg e1,if_neg e2,if_pos e3,if_pos (Or.inl e3 : v+w=c ∨ w=c)]
+          simp
+        · have e23 : ¬(v+w=c ∨ w=c) := by rintro (h|h); exact e3 h; exact e2 h
+          simp only [overlapCount,if_neg e1,if_neg e2,if_neg e3,if_neg e23]
+          simp
   have hu : A∪B = ({0,v,v+w,c,v+c,v+w+c}:Finset ℝ) := by
     ext x
     simp [A,B] <;> tauto
@@ -687,7 +738,7 @@ theorem normalized_pool_image (t : ℝ) (v w : ℤ) :
   simp only [normalizedPool,lowerMarks,middleMarks,upperMarks,affinePoints,
     mem_union,Finset.image_insert,Finset.image_singleton,mem_insert,mem_singleton,valR]
   push_cast
-  ring_nf <;> tauto
+  ring_nf; tauto
 
 theorem normalized_step_gap (t : ℝ) (v w : ℤ) {a b c : ℝ}
     (ha : a∈normalizedPool t v w) (hb : b∈normalizedPool t v w)
@@ -707,7 +758,7 @@ candidate step labels, including one possibly aligned exceptional label.
 The full rows enter the normalized certificate through their contained triples. -/
 theorem normalized_rectangle_label_bound {P D : Finset ℝ} {t v w aligned : ℝ}
     (hv : 0<v) (hw : 0<w) (hL : 4<t) (hR : v+w+2<t)
-    (hnv : v≠2) (hnw : w≠2) (hnvw : v+w≠2)
+    (hnvw : v+w≠2)
     (hpool : normalizedPool t v w ⊆ P) (hcard : P.card ≤ 15)
     (htable : ∀ i j : ℤ, SpacingPattern i j → (genericGaps i j).card ≤ 8 ∧
       ∀ q ∈ exceptionalRoots i j, (rationalGaps i j q).card ≤ 12)
@@ -721,7 +772,7 @@ theorem normalized_rectangle_label_bound {P D : Finset ℝ} {t v w aligned : ℝ
     Finset.eq_of_subset_of_card_le hpool (by omega)
   have hc := normalized_pool_card_exact t v w hv hw hL hR
   have htwo : 2 ≤ overlapCount 1 v w + overlapCount 4 v w := by omega
-  obtain ⟨i,j,hi,hj,hpat⟩ := normalized_overlap_patterns v w hv hw hnv hnw hnvw htwo
+  obtain ⟨i,j,hi,hj,hpat⟩ := normalized_overlap_patterns v w hv hw hnvw htwo
   rw [hi,hj] at hR hEq
   have hR' : ((i+j+2:ℤ):ℝ) < t := by push_cast; exact hR
   have hp := htable i j hpat
