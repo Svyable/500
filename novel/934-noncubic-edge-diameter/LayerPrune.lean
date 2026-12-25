@@ -729,4 +729,262 @@ theorem third_layer_rigidity_of_54 (hc : CubicOnSupport G)
   exact card_eq_zero.mp (by omega)
 
 
+
+theorem three_path_geodesic_of_54 (hc : CubicOnSupport G)
+    (hfar : ¬HasFarEdges G 4) (hm : G.edgeFinset.card=54) {a x : V}
+    (p : G.Walk a x) (hp : p.IsPath) (hlen : p.length=3) : G.dist a x=3 := by
+  have hle := G.dist_le p
+  by_contra h
+  obtain ⟨q,hq,hql⟩ := p.reachable.exists_path_of_dist
+  have he := short_paths_unique_of_54 G hc hfar hm hp hq (by omega)
+  have hlen' := congrArg Walk.length he
+  omega
+
+theorem first_label_of_geodesic {a x : V} (p : G.Walk a x)
+    (hp : p.length=G.dist a x) (hn : 0<p.length) :
+    p.getVert 1∈labels G a x := by
+  cases p with
+  | nil => simp at hn
+  | @cons a b x hab p =>
+    have hle := G.dist_le p
+    have h := hab.diff_dist_adj (u:=x)
+    rw [G.dist_comm x a,G.dist_comm x b] at h
+    change p.length+1=G.dist a x at hp
+    change b∈labels G a x
+    exact (mem_labels G).mpr ⟨hab,by omega⟩
+
+/-- The rigidity certificate forbids real cycles of length six and seven. -/
+theorem cycle_len_ge_eight_of_54 (hc : CubicOnSupport G)
+    (hfar : ¬HasFarEdges G 4) (hm : G.edgeFinset.card=54) {a : V}
+    (w : G.Walk a a) (hw : w.IsCycle) : 8≤w.length := by
+  by_contra! h
+  have h6 := cycle_len_ge_six_of_54 G hc hfar hm w hw
+  have he : w.length=6 ∨ w.length=7 := by omega
+  have ha0 : G.Adj a (w.getVert 1) := by simpa using w.adj_getVert_succ (by omega : 0<w.length)
+  have ha := adj_active G ha0.symm
+  rcases he with hlen|hlen
+  · let x := w.getVert 3
+    let p := w.take 3
+    let q := (w.drop 3).reverse
+    have hp : p.IsPath := hw.isPath_take (by omega : 3<w.length)
+    have hq : q.IsPath := (hw.isPath_drop (by decide : 0<3)).reverse
+    have hpl : p.length=3 := by dsimp [p]; rw [Walk.take_length,hlen]; decide
+    have hql : q.length=3 := by dsimp [q]; rw [Walk.length_reverse,Walk.drop_length,hlen]; decide
+    have hx3 := three_path_geodesic_of_54 G hc hfar hm p hp hpl
+    have hx : x∈layer G a 3 := (mem_layer G).mpr ⟨adj_active G (w.adj_getVert_succ (by omega : 2<w.length)),hx3⟩
+    have hb := first_label_of_geodesic G p (hpl.trans hx3.symm) (by omega)
+    have hc' := first_label_of_geodesic G q (hql.trans hx3.symm) (by omega)
+    have hpn : p.getVert 1=w.getVert 1 := by simp [p,Walk.take_getVert]
+    have hqn : q.getVert 1=w.getVert 5 := by
+      dsimp [q]
+      rw [Walk.getVert_reverse,Walk.drop_length,hlen,Walk.drop_getVert]
+    have hne : p.getVert 1≠q.getVert 1 := by
+      rw [hpn,hqn]
+      intro hh
+      have hh' := hw.getVert_injOn' (by change 1≤w.length-1; omega)
+        (by change 5≤w.length-1; omega) hh
+      omega
+    have hge : 2≤(labels G a x).card := by
+      have hsub : ({p.getVert 1,q.getVert 1}:Finset V)⊆labels G a x := by
+        intro z hz; simp only [mem_insert,mem_singleton] at hz
+        rcases hz with rfl|rfl
+        · exact hb
+        · exact hc'
+      exact (by simpa [hne] using card_le_card hsub)
+    have hle := label_card_two_of_54 G hc hfar hm ha ((mem_layer G).mp hx).1
+    have hd : x∈doubles G a 3 := (mem_doubles G).mpr ⟨hx,by omega⟩
+    rw [(third_layer_rigidity_of_54 G hc hfar hm ha).1] at hd
+    simp at hd
+  · let x := w.getVert 3
+    let y := w.getVert 4
+    let p := w.take 3
+    let q := (w.drop 4).reverse
+    have hp : p.IsPath := hw.isPath_take (by omega : 3<w.length)
+    have hq : q.IsPath := (hw.isPath_drop (by decide : 0<4)).reverse
+    have hpl : p.length=3 := by dsimp [p]; rw [Walk.take_length,hlen]; decide
+    have hql : q.length=3 := by dsimp [q]; rw [Walk.length_reverse,Walk.drop_length,hlen]; decide
+    have hx3 := three_path_geodesic_of_54 G hc hfar hm p hp hpl
+    have hy3 := three_path_geodesic_of_54 G hc hfar hm q hq hql
+    have hxy : G.Adj x y := w.adj_getVert_succ (by omega : 3<w.length)
+    have hx : x∈layer G a 3 := (mem_layer G).mpr ⟨adj_active G hxy.symm,hx3⟩
+    have hy : y∈layer G a 3 := (mem_layer G).mpr ⟨adj_active G hxy,hy3⟩
+    have hh : y∈parents G a x 3 := (mem_parents G).mpr ⟨hxy,hy⟩
+    rw [(third_layer_rigidity_of_54 G hc hfar hm ha).2 x hx] at hh
+    simp at hh
+
+theorem fourth_parents_labels_disjoint_of_54 (hc : CubicOnSupport G)
+    (hfar : ¬HasFarEdges G 4) (hm : G.edgeFinset.card=54) {a x : V} (hx : x∈layer G a 4) :
+    (parents G a x 3 : Set V).PairwiseDisjoint (labels G a) := by
+  intro y hy z hz hne
+  change Disjoint (labels G a y) (labels G a z)
+  rw [Finset.disjoint_left]
+  intro b hb hc'
+  obtain ⟨hxy,hy3⟩ := (mem_parents G).mp hy
+  obtain ⟨hxz,hz3⟩ := (mem_parents G).mp hz
+  have hy3' := ((mem_layer G).mp hy3).2
+  have hz3' := ((mem_layer G).mp hz3).2
+  have hdx := ((mem_layer G).mp hx).2
+  obtain ⟨hab,hby⟩ := (mem_labels G).mp hb
+  obtain ⟨_,hbz⟩ := (mem_labels G).mp hc'
+  have hbx : G.dist b x=3 := by
+    have h1 := hxy.diff_dist_adj (u:=b)
+    have h2 := hab.diff_dist_adj (u:=x)
+    rw [G.dist_comm x a,G.dist_comm x b,hdx] at h2
+    omega
+  obtain ⟨p,hp⟩ := G.exists_walk_of_dist_ne_zero (by rw [G.dist_comm y b]; omega : G.dist y b≠0)
+  obtain ⟨q,hq⟩ := G.exists_walk_of_dist_ne_zero (by rw [G.dist_comm z b]; omega : G.dist z b≠0)
+  let P := Walk.cons hxy p
+  let Q := Walk.cons hxz q
+  have hp3 : P.length=3 := by change p.length+1=3; rw [G.dist_comm y b] at hp; omega
+  have hq3 : Q.length=3 := by change q.length+1=3; rw [G.dist_comm z b] at hq; omega
+  have hP : P.IsPath := P.isPath_of_length_eq_dist (by rw [hp3,G.dist_comm x b,hbx])
+  have hQ : Q.IsPath := Q.isPath_of_length_eq_dist (by rw [hq3,G.dist_comm x b,hbx])
+  have hPQ : P≠Q := by intro he; exact hne (congrArg (fun w:G.Walk x b=>w.getVert 1) he)
+  obtain ⟨v,_,_,w,hw,hwl⟩ := hP.exists_isCycle_length_le_add_of_ne hQ hPQ
+  have h8 := cycle_len_ge_eight_of_54 G hc hfar hm w hw
+  omega
+
+theorem fourth_label_card_eq_parents_of_54 (hc : CubicOnSupport G)
+    (hfar : ¬HasFarEdges G 4) (hm : G.edgeFinset.card=54) {a x : V}
+    (ha : a∈active G) (hx : x∈layer G a 4) :
+    (labels G a x).card=(parents G a x 3).card := by
+  rw [fourth_label_union G hx,card_biUnion (fourth_parents_labels_disjoint_of_54 G hc hfar hm hx)]
+  have he : ∀ y∈parents G a x 3,(labels G a y).card=1 := by
+    intro y hy
+    have hy3 := ((mem_parents G).mp hy).2
+    have hpart := (label_partition_of_54 G hc hfar hm ha (by decide : 0<3)).1
+    rw [(third_layer_rigidity_of_54 G hc hfar hm ha).1,union_empty] at hpart
+    rw [← hpart] at hy3
+    exact ((mem_singles G).mp hy3).2
+  rw [sum_congr rfl he,sum_const,nsmul_eq_mul,mul_one]
+
+theorem fourth_edge_disjoint_labels_of_54 (hc : CubicOnSupport G)
+    (hfar : ¬HasFarEdges G 4) (hm : G.edgeFinset.card=54) {a x y : V}
+    (hx : x∈layer G a 4) (hy : y∈layer G a 4) (hxy : G.Adj x y) :
+    Disjoint (labels G a x) (labels G a y) := by
+  rw [Finset.disjoint_left]
+  intro b hb hc'
+  have h1 := ((mem_labels G).mp hb).2
+  have h2 := ((mem_labels G).mp hc').2
+  have hx4 := ((mem_layer G).mp hx).2
+  have hy4 := ((mem_layer G).mp hy).2
+  obtain ⟨v,w,hw,hwl⟩ := same_layer_edge_forces_cycle G (by decide : 0<3)
+    (by omega : G.dist b x=3) (by omega : G.dist b y=3) hxy
+  have h8 := cycle_len_ge_eight_of_54 G hc hfar hm w hw
+  omega
+
+theorem no_double_four_edge_of_54 (hc : CubicOnSupport G)
+    (hfar : ¬HasFarEdges G 4) (hm : G.edgeFinset.card=54) {a x y : V}
+    (ha : a∈active G) (hx : x∈doubles G a 4) (hy : y∈doubles G a 4) :
+    ¬G.Adj x y := by
+  intro hxy
+  obtain ⟨hx,hx2⟩ := (mem_doubles G).mp hx
+  obtain ⟨hy,hy2⟩ := (mem_doubles G).mp hy
+  have hdis := fourth_edge_disjoint_labels_of_54 G hc hfar hm hx hy hxy
+  have hsub : labels G a x∪labels G a y⊆G.neighborFinset a := by
+    intro b hb
+    rcases mem_union.mp hb with hb|hb
+    · exact (G.mem_neighborFinset a b).mpr ((mem_labels G).mp hb).1
+    · exact (G.mem_neighborFinset a b).mpr ((mem_labels G).mp hb).1
+  have h := card_le_card hsub
+  rw [card_union_of_disjoint hdis,hx2,hy2,active_degree G hc ha] at h
+  omega
+
+theorem cubic_fiftyfour_impossible (hc : CubicOnSupport G)
+    (hfar : ¬HasFarEdges G 4) (hm : G.edgeFinset.card=54) {a : V} (ha : a∈active G) : False := by
+  classical
+  obtain ⟨hd3,hi3⟩ := third_layer_rigidity_of_54 G hc hfar hm ha
+  have hL3 := third_layer_split_of_54 G hc hfar hm ha
+  rw [hd3,card_empty,add_zero] at hL3
+  have hL4 : (layer G a 4).card=14 := by
+    have hh := layer_partition_of_54 G hc hfar hm ha
+    rw [level_zero_of_54 G hc hfar hm ha,card_singleton,level_one G,active_degree G hc ha,
+      second_layer_card_of_54 G hc hfar hm ha,hL3] at hh
+    omega
+  obtain ⟨hu,hdis⟩ := label_partition_of_54 G hc hfar hm ha (by decide : 0<4)
+  have hcard := congrArg card hu
+  rw [card_union_of_disjoint hdis,hL4] at hcard
+  have hinc := incidence_symm G (layer G a 3) (layer G a 4)
+  change ∑ x∈layer G a 3,(parents G a x 4).card =
+    ∑ x∈layer G a 4,(parents G a x 3).card at hinc
+  have hcnt : ∀ x∈layer G a 3,(parents G a x 4).card=2 := by
+    intro x hx
+    have h := parent_card_partition G hc (by decide : 0<3) hx
+    have h2 := third_label_card_eq_parents_of_54 G hc hfar hm hx
+    have hpart := (label_partition_of_54 G hc hfar hm ha (by decide : 0<3)).1
+    rw [hd3,union_empty] at hpart
+    have h1 := ((mem_singles G).mp (hpart ▸ hx)).2
+    rw [hi3 x hx,card_empty] at h
+    omega
+  rw [sum_congr rfl hcnt,sum_const,nsmul_eq_mul,hL3] at hinc
+  have hlabel : ∀ x∈layer G a 4,(labels G a x).card=(parents G a x 3).card :=
+    fun x hx=>fourth_label_card_eq_parents_of_54 G hc hfar hm ha hx
+  rw [← sum_congr rfl hlabel,label_sum_of_54 G hc hfar hm ha (by decide : 0<4)] at hinc
+  have hs : (singles G a 4).card=4 := by omega
+  have hd : (doubles G a 4).card=10 := by omega
+  have heS : ∀ x∈singles G a 4, parents G a x 4=G.neighborFinset x∩doubles G a 4 := by
+    intro x hx
+    ext y
+    simp only [mem_parents,mem_inter,G.mem_neighborFinset,←hu,mem_union]
+    constructor
+    · rintro ⟨hxy,hy|hy⟩
+      · exact False.elim (no_singleton_four_edge_of_54 G hc hfar hm ha hx hy hxy)
+      · exact ⟨hxy,hy⟩
+    · exact fun h=>⟨h.1,Or.inr h.2⟩
+  have heD : ∀ x∈doubles G a 4, parents G a x 4=G.neighborFinset x∩singles G a 4 := by
+    intro x hx
+    ext y
+    simp only [mem_parents,mem_inter,G.mem_neighborFinset,←hu,mem_union]
+    constructor
+    · rintro ⟨hxy,hy|hy⟩
+      · exact ⟨hxy,hy⟩
+      · exact False.elim (no_double_four_edge_of_54 G hc hfar hm ha hx hy hxy)
+    · exact fun h=>⟨h.1,Or.inl h.2⟩
+  have hS : ∀ x∈singles G a 4,(G.neighborFinset x∩doubles G a 4).card=2 := by
+    intro x hx
+    rw [← heS x hx]
+    obtain ⟨hx,hx1⟩ := (mem_singles G).mp hx
+    have h := fourth_layer_degree_of_54 G hc hfar hm ha hx
+    have h2 := hlabel x hx
+    omega
+  have hD : ∀ x∈doubles G a 4,(G.neighborFinset x∩singles G a 4).card=1 := by
+    intro x hx
+    rw [← heD x hx]
+    obtain ⟨hx,hx2⟩ := (mem_doubles G).mp hx
+    have h := fourth_layer_degree_of_54 G hc hfar hm ha hx
+    have h2 := hlabel x hx
+    omega
+  have h := incidence_symm G (singles G a 4) (doubles G a 4)
+  rw [sum_congr rfl hS,sum_congr rfl hD,sum_const,sum_const,nsmul_eq_mul,nsmul_eq_mul,hs,hd] at h
+  omega
+
+theorem edge_card_four_le_51 (hdeg : ∀ v,(G.neighborFinset v).card≤3)
+    (hfar : ¬HasFarEdges G 4) (a b : V) (hab : G.Adj a b) :
+    G.edgeFinset.card≤51 := by
+  by_contra! hm
+  have h54 := edge_card_four_le_54 G hdeg hfar a b hab
+  have hc : CubicOnSupport G := by
+    intro x y hxy
+    have h := hdeg y
+    by_contra hne
+    have hlo : (G.neighborFinset y).card≤2 := by omega
+    have hbad := edge_card_four_low_le G hdeg hfar x y hxy hlo
+    omega
+  have hcount := active_degree_sum G hc
+  have he : G.edgeFinset.card=54 := by omega
+  exact cubic_fiftyfour_impossible G hc hfar he (adj_active G hab.symm)
+
+/-- Candidate unrestricted endpoint, to be claimed only after exact-head
+warning-fatal CI and independent replay pass. -/
+theorem far_edges_of_52 (hdeg : ∀ v,(G.neighborFinset v).card≤3)
+    (hm : 52≤G.edgeFinset.card) : HasFarEdges G 4 := by
+  by_contra hfar
+  obtain ⟨e,he⟩ := card_pos.mp (show 0<G.edgeFinset.card by omega)
+  induction e using Sym2.inductionOn with
+  | hf a b =>
+    have hab : G.Adj a b := by simpa using he
+    have hh := edge_card_four_le_51 G hdeg hfar a b hab
+    omega
+
+
 end Erdos934Subcubic
