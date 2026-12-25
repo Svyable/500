@@ -1099,22 +1099,26 @@ theorem exists_distinct_residue_primes (D : Finset ℕ) (B : ℕ)
     · intro i hi' j hj' he
       have hii : i=a ∨ i∈D := Finset.mem_insert.mp hi'
       have hjj : j=a ∨ j∈D := Finset.mem_insert.mp hj'
-      rcases hii with rfl|hiD
-      · rcases hjj with rfl|hjD
-        · rfl
+      rcases hii with hii|hiD
+      · subst i
+        rcases hjj with hjj|hjD
+        · subst j
+          rfl
         · have hjne : j≠a := fun h => ha (h ▸ hjD)
           simp [P,hjne] at he
           exact ((hpold j hjD).ne' he).elim
       · have hine : i≠a := fun h => ha (h ▸ hiD)
-        rcases hjj with rfl|hjD
-        · simp [P,hine] at he
+        rcases hjj with hjj|hjD
+        · subst j
+          simp [P,hine] at he
           exact ((hpold i hiD).ne he).elim
         · have hjne : j≠a := fun h => ha (h ▸ hjD)
           simp [P,hine,hjne] at he
           exact hi hiD hjD he
     · intro d hd
-      rcases Finset.mem_insert.mp hd with rfl|hdD
-      · simpa [P,X] using
+      rcases Finset.mem_insert.mp hd with hda|hdD
+      · subst d
+        simpa [P,X] using
           (show B < p0 ∧ a < p0 ∧ p0.Prime ∧ x0^2%p0=a from
             ⟨by omega,hp0a,hp0,hx0⟩)
       · have hne : d≠a := fun h => ha (h ▸ hdD)
