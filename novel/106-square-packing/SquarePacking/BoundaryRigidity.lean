@@ -193,6 +193,9 @@ theorem boundary_deficit (P : Packing n) {h δ γ dmin : ℝ}
         apply ENNReal.ofReal_le_ofReal
         simp only [sum_add_distrib, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
         rw [← sum_filter]
+        have he : (univ : Finset (Fin n)).filter (fun x => x ∈ P.near h δ) = P.near h δ := by
+          ext x; simp
+        rw [he]
         dsimp [B]
         convert add_le_add_right hs ((n:ℝ)*(4*h/δ)) using 1 <;> ring
   have hUm : MeasurableSet U := MeasurableSet.iUnion (P.shadow_measurable h δ)
@@ -200,7 +203,7 @@ theorem boundary_deficit (P : Packing n) {h δ γ dmin : ℝ}
   have hRm : MeasurableSet R := hCm.prod measurableSet_Icc
   have hVm : MeasurableSet V := MeasurableSet.iUnion fun i => (P.sq i).isOpen_inner.measurableSet
   have hCt : volume C ≠ ⊤ := ne_top_of_le_ne_top (by simp : volume (Set.Icc (0:ℝ) 1) ≠ ⊤)
-    (measure_mono Set.diff_subset)
+    (measure_mono Set.sdiff_subset)
   have hUt : volume U ≠ ⊤ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hU_le
   have hcover : Set.Icc (0:ℝ) 1 ⊆ C ∪ U := by
     intro x hx
