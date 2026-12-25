@@ -273,6 +273,30 @@ theorem nearPairs_sq {A : Finset ℕ} (hB : IsBr 3 A) {u : ℕ} (hu : 1 ≤ u) :
 /-! ## The finite transfer bound -/
 
 /-- **Transfer certificate, finite form.** -/
+theorem transfer_bound_of_quad_lower {c : ℝ}
+    {N u : ℕ} {A : Finset ℕ} (hB : IsBr 3 A) (hu : 1 ≤ u)
+    (hm : A.Nonempty)
+    (h1 : c * ((cells A u).card:ℝ)^4 ≤ ((N:ℝ)+u+1)*quadEnergy (cells A u) pos) :
+    c * (A.card : ℝ) ^ 3 * u ≤ 2 * ((N : ℝ) + u + 1) * (u + nearPairs A u) := by
+  have hcard : (cells A u).card = A.card * u := by simp [cells, card_product]
+  rw [quadEnergy_cells, hcard] at h1
+  push_cast at h1
+  have hQ : (Qnat A u : ℝ) ≤ 2 * A.card * (u ^ 4 + u ^ 3 * nearPairs A u) := by
+    exact_mod_cast Qnat_le hB u
+  have hmr : (0 : ℝ) < A.card := by exact_mod_cast hm.card_pos
+  have hur : (0 : ℝ) < u := by exact_mod_cast hu
+  have h2 : c * ((A.card : ℝ) * u) ^ 4 ≤
+      ((N : ℝ) + u + 1) * (2 * A.card * (u ^ 4 + u ^ 3 * nearPairs A u)) :=
+    h1.trans (mul_le_mul_of_nonneg_left hQ (by positivity))
+  have key : (c * (A.card : ℝ) ^ 3 * u) * ((A.card : ℝ) * u ^ 3) ≤
+      (2 * ((N : ℝ) + u + 1) * (u + nearPairs A u)) * ((A.card : ℝ) * u ^ 3) := by
+    calc (c * (A.card : ℝ) ^ 3 * u) * ((A.card : ℝ) * u ^ 3)
+        = c * ((A.card : ℝ) * u) ^ 4 := by ring
+      _ ≤ ((N : ℝ) + u + 1) * (2 * A.card * (u ^ 4 + u ^ 3 * nearPairs A u)) := h2
+      _ = (2 * ((N : ℝ) + u + 1) * (u + nearPairs A u)) * ((A.card : ℝ) * u ^ 3) := by
+        ring
+  exact le_of_mul_le_mul_right key (by positivity)
+
 theorem transfer_bound {c : ℝ} (hE : ∀ f, Admissible f → c ≤ energy f)
     {N u : ℕ} {A : Finset ℕ} (hA : A ⊆ Icc 1 N) (hB : IsBr 3 A) (hu : 1 ≤ u)
     (hm : A.Nonempty) :
@@ -285,29 +309,10 @@ theorem transfer_bound {c : ℝ} (hE : ∀ f, Admissible f → c ≤ energy f)
     simp only [cells, mem_product, mem_range] at hp
     have := (mem_Icc.1 (hA hp.1)).2
     simp only [pos, L]; omega
-  have hcard : (cells A u).card = A.card * u := by simp [cells, card_product]
   have h1 := (hE _ (stepF_admissible hL hP hσ)).trans (energy_stepF_le hL hP hσ)
-  rw [quadEnergy_cells, hcard] at h1
-  have hQ : (Qnat A u : ℝ) ≤ 2 * A.card * (u ^ 4 + u ^ 3 * nearPairs A u) := by
-    exact_mod_cast Qnat_le hB u
-  have hmr : (0 : ℝ) < A.card := by exact_mod_cast hm.card_pos
-  have hur : (0 : ℝ) < u := by exact_mod_cast hu
-  have hLr : ((L : ℕ) : ℝ) = (N : ℝ) + u + 1 := by push_cast [L]; ring
-  rw [hLr] at h1
-  push_cast at h1
-  have hpos : (0 : ℝ) < ((A.card : ℝ) * u) ^ 4 := by positivity
+  have hpos : (0:ℝ) < ((cells A u).card:ℝ)^4 := by positivity
   rw [le_div_iff₀ hpos] at h1
-  have h2 : c * ((A.card : ℝ) * u) ^ 4 ≤
-      ((N : ℝ) + u + 1) * (2 * A.card * (u ^ 4 + u ^ 3 * nearPairs A u)) :=
-    h1.trans (mul_le_mul_of_nonneg_left hQ (by positivity))
-  have key : (c * (A.card : ℝ) ^ 3 * u) * ((A.card : ℝ) * u ^ 3) ≤
-      (2 * ((N : ℝ) + u + 1) * (u + nearPairs A u)) * ((A.card : ℝ) * u ^ 3) := by
-    calc (c * (A.card : ℝ) ^ 3 * u) * ((A.card : ℝ) * u ^ 3)
-        = c * ((A.card : ℝ) * u) ^ 4 := by ring
-      _ ≤ ((N : ℝ) + u + 1) * (2 * A.card * (u ^ 4 + u ^ 3 * nearPairs A u)) := h2
-      _ = (2 * ((N : ℝ) + u + 1) * (u + nearPairs A u)) * ((A.card : ℝ) * u ^ 3) := by
-        ring
-  exact le_of_mul_le_mul_right key (by positivity)
+  exact transfer_bound_of_quad_lower hB hu hm (by simpa [L, Nat.cast_add] using h1)
 
 /-! ## Asymptotics -/
 
