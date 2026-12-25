@@ -121,8 +121,7 @@ theorem two_leaf_not_adj {a b : V} (ha : a∈T.Twos5) (hb : b∈T.Twos5)
       mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr h,T.two_mem_outer hb⟩
     rw [hd',mem_singleton] at hcm hbm
     have he := hbm.trans hcm.symm
-    subst b
-    exact T.one_not_two hc'.1 hb
+    exact T.one_not_two hc'.1 (he ▸ hb)
 
 include hc hf hm hg in
 theorem child_label_eq {i j : Fin 5} {y : V} (hi : y∈T.children i) (hj : y∈T.children j) : i=j := by
@@ -239,7 +238,7 @@ theorem X5_walk_outer_port {i : Fin 5} {c z : V} (h : c∈T.Ones5) (hz : z∈T.s
         simp only [Walk.length_cons] at hp
         rcases T.Y5_next hc hf hm hg (T.mem_Y5s.mpr ⟨i,ha⟩) e' with hb|⟨k,_,rfl⟩
         · cases p with
-          | nil => exact ⟨a,ha,b,hz,e'.symm,Or.inl rfl⟩
+          | nil => exact ⟨a,ha,z,hz,e'.symm,Or.inl rfl⟩
           | cons e'' p =>
             cases p with
             | nil => exact ⟨a,ha,b,T.star5_adj_closed hc hf hm hg h hz hb e''.symm,e'.symm,Or.inr e''⟩
