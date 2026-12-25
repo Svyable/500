@@ -191,4 +191,35 @@ theorem late_freeze_small_h {p H : ℝ} (hp : 0 < p) (hH : 0 < H) :
 
 #print axioms late_freeze_small_h
 
+/-- Full original small-ε result: the late freeze and its small-h
+condition are supplied by the inverse-freeze theorem rather than
+assumed. -/
+theorem physical_epsilon_last_zero_expansion {p : ℝ} (hp : 0 < p) :
+    ∃ u0 r1 r2 : ℝ,
+      terminalSolution universalQ u0=0 ∧ 0 < terminalVelocity universalQ u0 ∧
+      r1 = -coefficientOne universalQ (firstPotential p) u0 / terminalVelocity universalQ u0 ∧
+      r2 = -(deriv (coefficientOne universalQ (firstPotential p)) u0*r1+
+           coefficientTwo universalQ (firstPotential p) (secondPotential p) u0) /
+           terminalVelocity universalQ u0 ∧
+      ∃ ε0 > 0, ∃ E ≥ 0,
+        ∀ ε : ℝ, 0 < ε → ε < ε0 →
+          ∃ t > 0, ∃ ℓ > 0, frequency ε p t=decayRate ε p t ∧
+            ℓ*frequency ε p t=1 ∧
+            let h := 1/(ε*t^p)
+            Solves (stiffness ε p) (physicalTerminal p h t ℓ) (physicalTerminalVelocity p h t ℓ) ∧
+            Tendsto (physicalTerminal p h t ℓ) atTop (𝓝 1) ∧
+            Tendsto (physicalTerminalVelocity p h t ℓ) atTop (𝓝 0) ∧
+            ∃ T > 0, physicalTerminal p h t ℓ T=0 ∧
+              (∀ s > T, 0 < physicalTerminal p h t ℓ s) ∧
+              |T-(t+ℓ*(u0+h*r1+h^2*r2))| ≤ ℓ*E*h^3 := by
+  obtain ⟨u0,r1,r2,hz,hd,hr1,hr2,H,hH,_,E,hE,hExp⟩ :=
+    physical_time_last_zero_expansion hp
+  obtain ⟨ε0,hε0,hFreeze⟩ := late_freeze_small_h hp hH
+  refine ⟨u0,r1,r2,hz,hd,hr1,hr2,ε0,hε0,E,hE,?_⟩
+  intro ε hε hε'
+  obtain ⟨t,ht,ℓ,hℓ,hf,hl,hh⟩ := hFreeze ε hε hε'
+  exact ⟨t,ht,ℓ,hℓ,hf,hl,hExp ε t ℓ hε ht hf hl hh⟩
+
+#print axioms physical_epsilon_last_zero_expansion
+
 end Svyable.AgingSpring

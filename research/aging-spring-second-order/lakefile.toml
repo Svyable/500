@@ -1,6 +1,6 @@
 name = "aging-spring-second-order"
 version = "0.1.0"
-defaultTargets = ["AgingSpring", "VolterraResponse", "VolterraIntegral", "VolterraRay", "VolterraSolution", "VolterraCertificate", "UniversalProfile", "AgingProfile", "VolterraSensitivity", "UniversalRoot", "PhysicalTaylor", "PhysicalTaylorBounds", "PhysicalExpansion", "PhysicalRoot", "RootExpansion", "PhysicalTime", "FreezeInverse"]
+defaultTargets = ["AgingSpring", "VolterraResponse", "VolterraIntegral", "VolterraRay", "VolterraSolution", "VolterraCertificate", "UniversalProfile", "AgingProfile", "VolterraSensitivity", "UniversalRoot", "PhysicalTaylor", "PhysicalTaylorBounds", "PhysicalExpansion", "PhysicalRoot", "RootExpansion", "PhysicalTime", "FreezeInverse", "Dimensionless"]
 [leanOptions]
 autoImplicit = false
 warn.sorry = true
@@ -57,3 +57,6 @@ name = "PhysicalTime"
 
 [[lean_lib]]
 name = "FreezeInverse"
+
+[[lean_lib]]
+name = "Dimensionless"
