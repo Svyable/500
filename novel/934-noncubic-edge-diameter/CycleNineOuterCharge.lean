@@ -198,9 +198,11 @@ theorem outer9_edge_flag_charge (hf : ¬HasFarEdges G 4) {u v : V} (hu : u∈T.O
       (∑ y∈T.thirdNeighbors9 v u,(T.thirdCover9 i y).toNat) := by
   rcases T.outer9_edge_flags hf hu hv he i with h|h|⟨y,hy,h⟩|⟨y,hy,h⟩
   · rw [h]
-    simp <;> omega
+    simp
+    omega
   · rw [h]
-    simp <;> omega
+    simp
+    omega
   · have hs := single_le_sum (f:=fun y=>(T.thirdCover9 i y).toNat)
       (fun _ _=>Nat.zero_le _) hy
     rw [h] at hs
