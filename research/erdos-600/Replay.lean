@@ -1,19 +1,20 @@
 import Lean
 import Above
 import ResidueFour
+import OddPage
 open Lean
 def main : IO Unit := do
   initSearchPath (← findSysroot)
   let base ← importModules #[{module := `Std}] {}
-  let full ← importModules #[{module := `Above}, {module := `ResidueFour}] {}
+  let full ← importModules #[{module := `Above}, {module := `ResidueFour}, {module := `OddPage}] {}
   let mut decls := ({} : Std.HashMap Name ConstantInfo)
   for (n,ci) in full.constants do
     if let some idx := full.getModuleIdxFor? n then
-      unless [`Packing, `Count, `Clone, `Tensor, `Gap, `Ladder, `Grid, `Above, `ResidueFour].contains full.header.moduleNames[idx.toNat]! do continue
+      unless [`Packing, `Count, `Clone, `Tensor, `Gap, `Ladder, `Grid, `Above, `ResidueFour, `OddPage].contains full.header.moduleNames[idx.toNat]! do continue
       if ci.isUnsafe || ci.isPartial then continue
       if let .axiomInfo _ := ci then throw <| IO.userError s!"unexpected axiom {n}"
       decls := decls.insert n ci
   let checked ← base.replay decls
-  for n in [`Erdos600.offset_density, `Erdos600.simultaneous, `Erdos600.gap_or_density, `Erdos600.gap_of_sparse, `Erdos600.gain_classification, `Erdos600.gain_sharp, `Erdos600.above_quarter_deficit, `Erdos600.above_quarter_wall, `Erdos600.residue_four_exact] do
+  for n in [`Erdos600.offset_density, `Erdos600.simultaneous, `Erdos600.gap_or_density, `Erdos600.gap_of_sparse, `Erdos600.gain_classification, `Erdos600.gain_sharp, `Erdos600.above_quarter_deficit, `Erdos600.above_quarter_wall, `Erdos600.residue_four_exact, `Erdos600.OddPage.odd_degree_page_budget, `Erdos600.OddPage.odd_arc_envelope, `Erdos600.quarter_eleven_exact] do
     unless checked.contains n do throw <| IO.userError s!"missing {n}"
   IO.println "Kernel replay passed"

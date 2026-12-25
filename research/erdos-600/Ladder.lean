@@ -860,6 +860,69 @@ private theorem part_le {f : V → Nat} {x : V} {l : List V} (h : x ∈ l) : f x
     have := ih a
     omega
 
+/-- Keep the degree-second-moment slack as well as the page deficit.
+The earlier retained bound follows by discarding this extra slack. -/
+theorem retained_with_degree {L : List V} {b : Nat}
+    (sym : ∀ {x y}, G x y → G y x) (nd : L.Nodup)
+    (old : ∀ x y, G x y → Book G b x y) :
+    L.length * mass G L (pg G L) + 3*loss G L b +
+        6*b*(L.map (fun x => deg G L x * deg G L x)).sum ≤
+      6*b*mass G L (pg G L) + 3*b*(L.length*arcs G L) ∧
+      mass G L (pg G L) ≤ b*arcs G L := by
+  have cap (x y : V) (e : G x y) : pg G L x y ≤ b := by
+    obtain ⟨_,T,h,c⟩ := old x y e
+    exact Nat.le_trans (cover L T nd (fun z _ => c z)) h
+  let n := L.length
+  let A := arcs G L
+  let T := mass G L (pg G L)
+  let Z := mass G L (slack G L)
+  let Q := (L.map (fun x => deg G L x * deg G L x)).sum
+  let P := loss G L b
+  have t := triangle_exact G L
+  rw [weight_eq (G := G) L sym,weight_eq (G := G) L sym,
+    weight_eq (G := G) L sym,factor] at t
+  change n*T ≤ 3*mass G L (fun x y => slack G L x y*pg G L x y) +
+    3*mass G L (fun x y => pg G L x y*pg G L x y) at t
+  have h := bound (G := G) (f := fun x y => slack G L x y * pg G L x y)
+    (g := fun x y => b * slack G L x y) L
+    (fun x y e => by dsimp only; rw [Nat.mul_comm]; exact Nat.mul_le_mul_right _ (cap x y e))
+  rw [factor] at h
+  change mass G L (fun x y => slack G L x y * pg G L x y) ≤ b*Z at h
+  have h3 := Nat.mul_le_mul_left 3 h
+  rw [← Nat.mul_assoc] at h3
+  have extra := bound (G := G)
+    (f := fun x y => pg G L x y * pg G L x y + (b-pg G L x y)*pg G L x y)
+    (g := fun x y => b * pg G L x y) L (by
+      intro x y e
+      dsimp only
+      rw [← Nat.add_mul,Nat.add_sub_of_le (cap x y e)]
+      exact Nat.le_refl _)
+  rw [add,factor] at extra
+  change mass G L (fun x y => pg G L x y*pg G L x y) + P ≤ b*T at extra
+  have extra3 := Nat.mul_le_mul_left 3 extra
+  rw [Nat.mul_add, ← Nat.mul_assoc 3 b T] at extra3
+  have mo := moment (G := G) L sym
+  change 2*Q+Z ≤ n*A+T at mo
+  have mo3 : 6*b*Q + 3*b*Z ≤ 3*b*(n*A)+3*b*T := by
+    calc
+      _ = (3*b)*(2*Q+Z) := by
+        rw [Nat.mul_add,← Nat.mul_assoc,show 3*b*2=6*b by omega]
+      _ ≤ (3*b)*(n*A+T) := Nat.mul_le_mul_left _ mo
+      _ = _ := Nat.mul_add _ _ _
+  have twice : 6*b*T = 3*b*T+3*b*T := by
+    rw [show 6*b=3*b+3*b by omega,Nat.add_mul]
+  refine ⟨?_,?_⟩
+  · change n*T+3*P+6*b*Q ≤ 6*b*T+3*b*(n*A)
+    rw [twice]
+    omega
+  · have h0 := bound (G := G) (f := pg G L) (g := fun _ _ => b) L cap
+    have fac := factor G L b (fun _ _ => 1)
+    simp only [Nat.mul_one] at fac
+    have one : mass G L (fun _ _ => 1) = arcs G L := by
+      simp only [mass,countWeight,Nat.one_mul] <;> rfl
+    rw [one] at fac
+    rwa [fac] at h0
+
 theorem uniform_pages {L : List V} {b : Nat} (sym : ∀ {x y}, G x y → G y x)
     (nd : L.Nodup) (all : ∀ x, x ∈ L) (hn : 0 < L.length)
     (den : L.length*L.length ≤ 2*arcs G L) (eq : L.length = 6*b)
@@ -1061,6 +1124,11 @@ private theorem evenArcs (F : V → V → Prop) (L : List V)
       from funext step,plus,countWeight,Nat.one_mul]
     change total L (deg F L) % 2 = 0 at ih
     omega
+
+/-- An undirected loopless graph has an even oriented edge count. -/
+theorem arcs_even (F : V → V → Prop) (L : List V)
+    (irr : ∀ x, ¬ F x x) (sym : ∀ {x y}, F x y → F y x) :
+    arcs F L % 2 = 0 := evenArcs F L irr sym
 
 /-- At equality the open neighborhood of each vertex is b-regular on 3b vertices. -/
 theorem even_cap {L : List V} {b : Nat} (irr : ∀ x, ¬ G x x)
@@ -1266,6 +1334,8 @@ theorem small_exact :
 #print axioms Prism.prism_graph
 #print axioms quarter_upper
 #print axioms Lower.quarter_lower
+#print axioms Lower.retained_with_degree
+#print axioms Lower.arcs_even
 #print axioms quarter_limit
 #print axioms jump_deficit
 #print axioms small_exact

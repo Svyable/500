@@ -193,3 +193,17 @@ check(table[3][0] == 3,"n=4 cap-one maximum")
 # At k=0 the extra graph has a pendant edge, so coverage fails.
 check(not (links[13]&links[15]&set(range(12,16))),"k=0 coverage failure")
 print("Residue-four controls passed (1000 exact orders; n=4 and k=0 boundaries)")
+
+# Retained integer degree and page slack: precise odd-order envelope.
+for h in range(100):
+    for d in range(200):
+        defect=max(d-h,0)*max(d-h-1,0)+max(h-d,0)*max(h+1-d,0)
+        check(d*d+h*(h+1)==(2*h+1)*d+defect,(d,h))
+        check(defect%2==0 and (defect==0)==(d in (h,h+1)),(d,h,defect))
+for b in range(1,100):
+    n=6*b-1;h=3*b-1
+    # arcs must be even; lower threshold is 2*ceil(n^2/4).
+    lower=2*((n*n+3)//4);upper=2*((6*n*h*(h+1))//(2*(3*n-1)))
+    check((upper<lower)==(b<=2),(b,lower,upper))
+    if b in (3,4):check(upper==lower,(b,lower,upper))
+print("Odd degree-defect controls passed (20,000 integer pairs, cutoff b=2)")
