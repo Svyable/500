@@ -35,7 +35,9 @@ theorem near_length_le (P : Packing n) {h δ dmin : ℝ}
     (hsmall : h+2*δ < dmin/2) :
     ∑ i ∈ P.near h δ, (P.sq i).d / (P.sq i).span ≤ 1 := by
   have hs : ∀ i, MeasurableSet (P.slice h δ i) := by
-    intro i; unfold slice; split_ifs <;> measurability
+    intro i; unfold slice; split_ifs
+    · exact measurableSet_Ioo
+    · exact MeasurableSet.empty
   have hdisj : Pairwise fun i j => Disjoint (P.slice h δ i) (P.slice h δ j) := by
     intro i j hij
     rw [Set.disjoint_left]
@@ -122,7 +124,10 @@ theorem shadow_mem (P : Packing n) {h δ : ℝ} (hδ : 0 < δ) (i : Fin n)
 
 theorem shadow_measurable (P : Packing n) (h δ : ℝ) (i : Fin n) :
     MeasurableSet (P.shadow h δ i) := by
-  unfold shadow; dsimp only; split_ifs <;> measurability
+  unfold shadow; dsimp only; split_ifs
+  · exact MeasurableSet.empty
+  · exact measurableSet_Icc
+  · exact measurableSet_Icc
 
 theorem shadow_measure_bound (P : Packing n) {h δ : ℝ} (hh : 0 ≤ h) (hδ : 0 < δ) (i : Fin n) :
     volume (P.shadow h δ i) ≤
@@ -130,7 +135,7 @@ theorem shadow_measure_bound (P : Packing n) {h δ : ℝ} (hh : 0 ≤ h) (hδ : 
   have hpos : 0 ≤ (P.sq i).d*(P.sq i).span := mul_nonneg (P.sq i).nonneg (by linarith [(P.sq i).span_ge_one])
   have hcost : 0 ≤ 4*h/δ := by positivity
   unfold shadow; dsimp only
-  split_ifs with hb hi hi
+  split_ifs with hb hi
   all_goals try simp only [measure_empty, zero_le]
   · rw [Real.volume_Icc, ENNReal.ofReal_le_ofReal_iff (by positivity)]
     linarith
