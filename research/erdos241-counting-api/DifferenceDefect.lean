@@ -546,7 +546,6 @@ theorem diameter_genuine {A:Finset ℤ} {D:ℤ} :
   ext x
   rw [mem_genuine,mem_union,mem_reflect]
   simp [intervalInterior,mem_interior]
-  tauto
 
 theorem observable_extras {A:Finset ℤ} {D:ℤ}
     (hN:Normalized D A) (hB:IsB2 A) (hD:0<D) :
@@ -662,6 +661,50 @@ theorem bad_support_no_realization {A:Finset ℤ}
 #print axioms diameter_edge_lower
 #print axioms bad_support_control
 #print axioms bad_support_no_realization
+
+
+/-- Equivalence to the actual positive histogram multiplicity law. -/
+theorem isB2_histogram_iff {A:Finset ℤ} :
+    IsB2 A ↔ ∀ d>0, GreenB3.diffCount A d≤1 := by
+  constructor
+  · intro h d hd
+    rw [GreenB3.diffCount,card_le_one]
+    intro p hp q hq
+    simp only [mem_filter,mem_product] at hp hq
+    have hp' : p∈positivePairs A := by
+      simp only [positivePairs,mem_filter,mem_product]
+      exact ⟨hp.1,by omega⟩
+    have hq' : q∈positivePairs A := by
+      simp only [positivePairs,mem_filter,mem_product]
+      exact ⟨hq.1,by omega⟩
+    exact h hp' hq' (hp.2.trans hq.2.symm)
+  · intro h p hp q hq he
+    simp only [mem_coe,positivePairs,mem_filter,mem_product] at hp hq
+    let d:=p.1-p.2
+    have hd : 0<d := by dsimp [d]; omega
+    have hc := h d hd
+    rw [GreenB3.diffCount,card_le_one] at hc
+    exact hc p (mem_filter.mpr ⟨mem_product.mpr hp.1,rfl⟩)
+      q (mem_filter.mpr ⟨mem_product.mpr hq.1,he.symm⟩)
+
+theorem isB2_of_card {A:Finset ℤ}
+    (h:(positiveDiff A).card=(positivePairs A).card) : IsB2 A := by
+  apply injOn_of_card_image_eq
+  rwa [←positiveDiff_image]
+
+def sharpA : Finset ℤ := {0,1,3}
+
+/-- Equality in the repair budget already for three marks: exactly one
+    cross edge and no extra candidates. The repeated split p=q is counted. -/
+theorem sharp_repair_control :
+    IsB2 sharpA ∧ defect sharpA=1 ∧ (collisions sharpA).card=6 ∧
+      (localBad sharpA 0 3).card=0 ∧ (crossEdges sharpA 3).card=1 := by
+  refine ⟨isB2_of_card (by decide +kernel),?_⟩
+  decide +kernel
+
+#print axioms isB2_histogram_iff
+#print axioms isB2_of_card
+#print axioms sharp_repair_control
 
 end B3DifferenceDefect
 
