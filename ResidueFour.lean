@@ -93,7 +93,7 @@ private theorem row (adj : I → I → Bool) {w : I → Nat} (x : X w) (l : List
         simp only [deg,List.map_cons,List.countP_cons,decide_eq_true_eq,
           List.length_cons,rel] at ih ⊢
         rw [ih]
-        split <;> simp
+        split <;> simp_all
     simpa [block,size] using aux (elems (w i))
   induction l with
   | nil => rfl

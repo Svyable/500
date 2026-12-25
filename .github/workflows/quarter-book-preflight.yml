@@ -52,6 +52,7 @@ jobs:
           PY
           lake comparator --paranoid --config /tmp/comparator-quarter-book.json
   official-preflight:
+    needs: core-and-adapter
     uses: PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml@063828e4d5a13cb3a5f7a5f853b3c320e2d980dc
     with:
       repository: ${{ github.repository }}

@@ -72,7 +72,7 @@ private theorem row {w : I → Nat} (x : X w) (l : List I) :
         simp only [deg,List.map_cons,List.countP_cons,decide_eq_true_eq,
           List.length_cons,rel] at ih ⊢
         rw [ih]
-        split <;> simp
+        split <;> simp_all
     simpa [block,size] using aux (elems (w i))
   induction l with
   | nil => rfl
@@ -99,7 +99,7 @@ private theorem arcsFormula (w : I → Nat) (l : List I) :
     simp only [verts,List.flatMap_cons,List.map_append,cat,List.map_cons,
       List.sum_cons] at ih ⊢
     rw [ih]
-    simpa [block,size] using congrArg (fun z => z + (l.map (fun j => w j * degree w j labels)).sum)
+    simpa [block,size,verts] using congrArg (fun z => z + (l.map (fun j => w j * degree w j labels)).sum)
       (aux (elems (w i)))
 
 def base (r i : I) : Nat :=
