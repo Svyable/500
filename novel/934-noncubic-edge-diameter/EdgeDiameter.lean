@@ -5,6 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import Mathlib.Combinatorics.SimpleGraph.Metric
 import Mathlib.Combinatorics.SimpleGraph.Finite
 import Mathlib.Tactic.Push
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.GCongr
 
 namespace Erdos934Subcubic
 
@@ -129,8 +131,10 @@ theorem cone_card_le (hdeg : ∀ v, (G.neighborFinset v).card ≤ 3)
         gcongr
         exact card_biUnion_le
       _ ≤ 1+∑ _c ∈ (G.neighborFinset b).erase a, binaryBound k := by
-        gcongr
-        exact ih _ _ (by simpa using (mem_erase.mp ‹_›).2)
+        apply Nat.add_le_add_left
+        apply sum_le_sum
+        intro c hc
+        exact ih _ _ (by simpa using (mem_erase.mp hc).2)
       _ ≤ _ := by
         simp only [sum_const, nsmul_eq_mul, binaryBound]
         exact Nat.add_le_add_left (Nat.mul_le_mul_right _ hc) _
@@ -231,5 +235,37 @@ theorem edge_card_four_low_le (hdeg : ∀ v, (G.neighborFinset v).card ≤ 3)
     (hlow : (G.neighborFinset b).card ≤ 2) :
     G.edgeFinset.card ≤ 46 :=
   le_trans (card_le_card (edge_subset_ball_four G h a b hab)) (ball_card_four_low G hdeg a b hab hlow)
+
+/-- Cone membership is a genuine short-distance certificate; the root itself
+is the only exception to the positive-round form. -/
+theorem cone_hit (k : ℕ) (a b x y : V) (he : s(x,y) ∈ cone G k a b) :
+    s(x,y) = s(a,b) ∨ ∃ q ∈ ({x,y} : Set V), ∃ p : G.Walk b q, p.length < k := by
+  induction k generalizing a b with
+  | zero => exact Or.inl (by simpa [cone] using he)
+  | succ k ih =>
+    simp only [cone,mem_insert,mem_biUnion] at he
+    rcases he with he | ⟨c,hc,he⟩
+    · exact Or.inl he
+    · have hbc : G.Adj b c := by simpa using (mem_erase.mp hc).2
+      rcases ih b c he with hh | ⟨q,hq,p,hp⟩
+      · right
+        rcases Sym2.eq_iff.mp hh with ⟨hx,hy⟩ | ⟨hx,hy⟩
+        · exact ⟨b, by simp [hx], Walk.nil, by simp⟩
+        · exact ⟨b, by simp [hy], Walk.nil, by simp⟩
+      · exact Or.inr ⟨q,hq,Walk.cons hbc p,by simpa using Nat.succ_lt_succ hp⟩
+
+theorem ball_hit_four {a b x y : V} (he : s(x,y) ∈ ball G 4 a b) :
+    ∃ p ∈ ({a,b} : Set V), ∃ q ∈ ({x,y} : Set V), G.edist p q < 4 := by
+  rcases mem_union.mp he with he | he
+  · rcases cone_hit G 4 a b x y he with h | ⟨q,hq,w,hw⟩
+    · rcases Sym2.eq_iff.mp h with ⟨hx,hy⟩ | ⟨hx,hy⟩
+      · exact ⟨a,by simp,a,by simp [hx],by simp⟩
+      · exact ⟨a,by simp,a,by simp [hy],by simp⟩
+    · exact ⟨b,by simp,q,hq,lt_of_le_of_lt w.edist_le (by exact_mod_cast hw)⟩
+  · rcases cone_hit G 4 b a x y he with h | ⟨q,hq,w,hw⟩
+    · rcases Sym2.eq_iff.mp h with ⟨hx,hy⟩ | ⟨hx,hy⟩
+      · exact ⟨b,by simp,b,by simp [hx],by simp⟩
+      · exact ⟨b,by simp,b,by simp [hy],by simp⟩
+    · exact ⟨a,by simp,q,hq,lt_of_le_of_lt w.edist_le (by exact_mod_cast hw)⟩
 
 end Erdos934Subcubic
