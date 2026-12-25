@@ -45,8 +45,9 @@ theorem stripTri_double_card (W : ℕ) (hW : 2 ≤ W) :
   calc
     2*(stripTri W).card = S.card := by omega
     _ = (W-1)*(W-1)-(W-1) := hc
-    _ = (W-1)*((W-1)-1) := by rw [Nat.mul_sub_left_distrib, Nat.mul_one]
-    _ = (W-1)*(W-2) := by congr 1; omega
+    _ = (W-1)*((W-1)-1) := by
+      conv_rhs => rw [Nat.mul_sub_left_distrib, Nat.mul_one]
+    _ = (W-1)*(W-2) := by congr 1 <;> omega
 
 private lemma strip_xaxis (W : ℕ) (hW : 2 ≤ W) (a : ℤ)
     (ha : 0 ≤ a) (haW : a ≤ (W:ℤ)^2) :
@@ -249,7 +250,17 @@ lemma base_pos_five_halves (W : ℕ) (hW : 2 ≤ W) :
   have hR := congrArg (fun x : ℕ => (x:ℝ)) h
   push_cast [Nat.cast_sub (by omega : 1 ≤ W), Nat.cast_sub hW] at hR
   have hW' : (2:ℝ) ≤ W := by exact_mod_cast hW
-  nlinarith only [hR,hW']
+  have he : 2 * ((posDiff (baseSet W)).card : ℝ) =
+      5 * (W:ℝ)^2 - 3 * W + 4 := hR.trans (by ring)
+  have h3 : 5*(W:ℝ)^2-3*W+4 ≤ 5*(W:ℝ)^2 := by
+    calc
+      _ = 5*(W:ℝ)^2+(4-3*W) := by ring
+      _ ≤ 5*(W:ℝ)^2+0 := add_le_add (le_refl _) (by linarith)
+      _ = _ := add_zero _
+  calc
+    _ = (2*((posDiff (baseSet W)).card:ℝ))/2 := by ring
+    _ ≤ (5*(W:ℝ)^2)/2 := div_le_div_of_nonneg_right (he.trans_le h3) (by norm_num)
+    _ = _ := by ring
 
 theorem gadget_size99999 (s W : ℕ) (hW : 100000 ≤ W) :
     (99999 / 100000 : ℝ) ^ (2 ^ s) * (W : ℝ) ^ (4 * 2 ^ s - 1) ≤ (gadget s W).card := by
@@ -352,7 +363,7 @@ lemma gadget_pos_budget_step (s W : ℕ) (hW2 : 2 ≤ W) (C : ℝ) (hC : 0 ≤ C
     _ ≤ (C*(W:ℝ)^(2*t))^2+8^t*((W:ℝ)^(2*t))^2 := add_le_add hsq hcross
     _ = _ := by ring
 
-def posRec : ℕ → ℝ
+noncomputable def posRec : ℕ → ℝ
   | 0 => 5/2
   | s+1 => (posRec s)^2 + 8^(2^s)
 
@@ -390,7 +401,11 @@ lemma posRec_tail (s : ℕ) (hs : 4 ≤ s) :
       norm_num [posRec]
   | succ k ih =>
       change posRec (4+k+1) ≤ (999/1000)*(163/40:ℝ)^(2^(4+k+1))
-      rw [posRec, pow_succ, ← pow_mul]
+      rw [posRec]
+      have he : (163/40:ℝ)^(2^(4+k+1)) = ((163/40:ℝ)^(2^(4+k)))^2 := by
+        rw [pow_succ, pow_mul]
+      rw [he]
+      have ih' := ih (by omega : 4 ≤ 4+k)
       set t := 2^(4+k)
       have ht : 16 ≤ t := by
         change 16 ≤ 2^(4+k)
@@ -400,7 +415,7 @@ lemma posRec_tail (s : ℕ) (hs : 4 ≤ s) :
         omega
       have hs' : 0 ≤ posRec (4+k) := posRec_nonneg _
       have hnn : (0:ℝ) ≤ (999/1000)*(163/40:ℝ)^t := by positivity
-      have hsq := sq_le_sq' ((neg_nonpos.mpr hnn).trans hs') ih
+      have hsq := sq_le_sq' ((neg_nonpos.mpr hnn).trans hs') ih'
       have hslack := tail_slack ht
       nlinarith only [hsq,hslack]
 
