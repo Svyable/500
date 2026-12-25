@@ -269,7 +269,6 @@ end Tyler650
 namespace Tyler650
 open Finset
 set_option maxHeartbeats 400000
-attribute [semireducible] affinePoints
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 2000000 in
@@ -284,7 +283,6 @@ private theorem quick_exceptional_table (v w : ℤ) (h : SpacingPattern v w) :
     ∀ t ∈ exceptionalRoots (affinePoints v w) (v+w+2), (quickRationalGaps (affinePoints v w) t).card ≤ 12 := by
   rcases h with h | h | h | h | h <;> obtain ⟨rfl,rfl⟩ := h <;> decide +kernel
 
-attribute [irreducible] affinePoints
 
 theorem exceptional_table (v w : ℤ) (h : SpacingPattern v w) :
     ∀ t ∈ exceptionalRoots (affinePoints v w) (v+w+2), (rationalGaps (affinePoints v w) t).card ≤ 12 := by
