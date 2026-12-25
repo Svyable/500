@@ -42,3 +42,6 @@ name = "TubeLedger"
 
 [[lean_lib]]
 name = "TubeCoverage"
+
+[[lean_lib]]
+name = "TubeCounts"

@@ -66,7 +66,7 @@ theorem spokes_injective (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
   have h2 : G.Adj (X i) (T.emb j) := by rw [he]; exact (hX j).symm
   let p := Walk.cons (hX i) (Walk.cons h2 Walk.nil)
   have hp : p.IsPath := by simp [p,Walk.isPath_def,(hOut i i).symm,hOut i j,T.ne hne]
-  have hd := T.cyclicDist_bound hne
+  have hd := cyclicDist_bound hne
   exact T.no_external_detour hc hfar hg hm hne p hp (by simp [p]; omega)
     (by simp [p]; omega) (by
       intro k hk hkl l
@@ -83,7 +83,7 @@ theorem spokes_independent (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
   let p := Walk.cons (hX i) (Walk.cons h (Walk.cons (hX j).symm Walk.nil))
   have hp : p.IsPath := by
     simp [p,Walk.isPath_def,(hOut i i).symm,(hOut j i).symm,T.ne hne,hOut i j,hOut j j,h.ne]
-  have hd := T.cyclicDist_bound hne
+  have hd := cyclicDist_bound hne
   exact T.no_external_detour hc hfar hg hm hne p hp (by simp [p]; omega)
     (by simp [p]; omega) (by
       intro k hk hkl l
@@ -141,7 +141,7 @@ theorem children_outside (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
     have h2 : G.Adj (X i) (T.emb j) := by rw [←he]; exact hY i a
     let p := Walk.cons (hX i) (Walk.cons h2 Walk.nil)
     have hp : p.IsPath := by simp [p,Walk.isPath_def,(hOut i i).symm,hOut i j,T.ne hne]
-    have hd := T.cyclicDist_bound hne
+    have hd := cyclicDist_bound hne
     exact T.no_external_detour hc hfar hg hm hne p hp (by simp [p]; omega)
       (by simp [p]; omega) (by
         intro k hk hkl l
@@ -176,7 +176,7 @@ theorem children_injective (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
     have hp : p.IsPath := by
       simp [p,Walk.isPath_def,(hOut i i).symm,(hOut j i).symm,T.ne hij,
         (hYC i a i).symm,hOut i j,hOut j j,(hYX i a i).symm,hYX i a j,hXX,hYC i a j]
-    have hd := T.cyclicDist_bound hij
+    have hd := cyclicDist_bound hij
     exact (T.no_external_detour hc hfar hg hm hij p hp (by simp [p]; omega)
       (by simp [p]; omega) (by
         intro k hk hkl l

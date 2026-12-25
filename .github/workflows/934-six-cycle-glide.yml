@@ -29,14 +29,14 @@ jobs:
           set -euo pipefail
           lake update
           lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases
-          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' SixCycleTube.lean AdjacentRoot.lean CycleDetour.lean TubeGeometry.lean TubeLedger.lean TubeCoverage.lean
-          lake build SixCycleTube AdjacentRoot CycleDetour TubeGeometry TubeLedger TubeCoverage
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' SixCycleTube.lean AdjacentRoot.lean CycleDetour.lean TubeGeometry.lean TubeLedger.lean TubeCoverage.lean TubeCounts.lean
+          lake build SixCycleTube AdjacentRoot CycleDetour TubeGeometry TubeLedger TubeCoverage TubeCounts
           lake env lean -DwarningAsError=true EdgeDiameter.lean
           lake env lean -DwarningAsError=true SixCycleTube.lean | tee tube-audit.log
           lake env leanchecker --fresh SixCycleTube
           lake env lean -DwarningAsError=true AdjacentRoot.lean | tee root-audit.log
           lake env leanchecker --fresh AdjacentRoot
-          for mod in CycleDetour TubeGeometry TubeLedger TubeCoverage; do
+          for mod in CycleDetour TubeGeometry TubeLedger TubeCoverage TubeCounts; do
             lake env lean -DwarningAsError=true "$mod.lean" | tee "$mod-audit.log"
             lake env leanchecker --fresh "$mod"
           done
@@ -53,7 +53,7 @@ jobs:
           rootexpected={'near_edges','edge_active_reachable','edgeDepth_le_four','edgeLayer_four_neighbors','edgeLayer_partition_51','edge_layer_one_card','edge_layer_two_card','ordinary_demands_opposite','adjacent_root_budget','outside_ordinary_card','actual_edge_root_bound_51','root_internal_profile_51','Cycle6.root_profile_51'}
           if {n for n,a in rootrows} != rootexpected or len(rootrows) != len(rootexpected): raise ValueError(rootrows)
           if not all({p.strip() for p in a.split(',') if p.strip()} <= {'propext','Classical.choice','Quot.sound'} for n,a in rootrows): raise ValueError(rootrows)
-          extras={'CycleDetour':{'five_path_internal_edge','no_six_path_of_singleton_profile','Cycle6.six_overlap_middle','Cycle6.no_seven_overlap','Cycle6.no_external_short_arc','Cycle6.no_external_detour'},'TubeGeometry':{'Cycle6.spoke_exists','Cycle6.spokes_injective','Cycle6.children_exists','Cycle6.children_injective','Cycle6.children_opposite','Cycle6.children_matching','Cycle6.outside_nonadjacent_labels'},'TubeLedger':{'no_single_label_centers','unique_label_ledger'},'TubeCoverage':{'tube_frame_exists','TubeFrame.cycle_walk_three','TubeFrame.outside_edge_cover','TubeFrame.unmatched_neighbor_demand'}}
+          extras={'CycleDetour':{'five_path_internal_edge','no_six_path_of_singleton_profile','Cycle6.six_overlap_middle','Cycle6.no_seven_overlap','Cycle6.no_external_short_arc','Cycle6.no_external_detour'},'TubeGeometry':{'Cycle6.spoke_exists','Cycle6.spokes_injective','Cycle6.children_exists','Cycle6.children_injective','Cycle6.children_opposite','Cycle6.children_matching','Cycle6.outside_nonadjacent_labels'},'TubeLedger':{'no_single_label_centers','unique_label_ledger'},'TubeCoverage':{'tube_frame_exists','TubeFrame.cycle_walk_three','TubeFrame.outside_edge_cover','TubeFrame.unmatched_neighbor_demand'},'TubeCounts':{'TubeFrame.card_Zs','TubeFrame.label_card_eq','TubeFrame.outside_labels_nonempty','TubeFrame.actual_outer_profile'}}
           for mod, expected in extras.items():
               extra=re.findall(r"'Erdos934Subcubic\.([\w.]+)' depends on axioms: \[([^\]]*)\]",open(f'{mod}-audit.log').read())
               if {n for n,a in extra} != expected or len(extra) != len(expected): raise ValueError((mod,extra))

@@ -127,7 +127,9 @@ variable {G} (T : Cycle6 G)
 /-- Cyclic and reflected coordinates are purely label changes. -/
 def rotate (i : Fin 6) : Cycle6 G where
   emb := ⟨fun j=>T.emb (i+j),fun a b h=> add_left_cancel (T.emb.injective h)⟩
-  adj := fun j=>by simpa only [add_assoc] using T.adj (i+j)
+  adj := fun j=>by
+    change G.Adj (T.emb (i+j)) (T.emb (i+(j+1)))
+    simpa only [add_assoc] using T.adj (i+j)
 
 def reflect (i : Fin 6) : Cycle6 G where
   emb := ⟨fun j=>T.emb (i-j),fun a b h=>by
@@ -135,6 +137,7 @@ def reflect (i : Fin 6) : Cycle6 G where
     exact (by decide : ∀ i a b : Fin 6,i-a=i-b → a=b) i a b he⟩
   adj := fun j=>by
     have h := (by decide : ∀ i j : Fin 6,i-(j+1)+1=i-j) i j
+    change G.Adj (T.emb (i-j)) (T.emb (i-(j+1)))
     simpa only [h] using (T.adj (i-(j+1))).symm
 
 /-- A path with its internal vertices outside the cycle cannot join
@@ -156,11 +159,11 @@ theorem no_external_append (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
     by_cases h0 : k=0
     · subst k
       simp at hk
-      exact hi0 (T.emb.injective hk).symm
+      exact hi0 hk.symm
     by_cases hl : k=p.length
     · subst k
       simp at hk
-      exact hij (T.emb.injective hk).symm
+      exact hij hk.symm
     exact hout k (by omega) (by omega) i hk
   have hpath : (p.append q).IsPath := (Walk.isPath_append p q).mpr ⟨hp,hq.tail,hdis⟩
   have hl : (p.append q).length=p.length+q.length := Walk.length_append p q
@@ -177,7 +180,7 @@ theorem no_external_append (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
       have hpl : 2<p.length := by omega
       have hget : (p.append q).getVert 2=p.getVert 2 := by
         rw [Walk.getVert_append]
-        simp [show 2≤p.length by omega,show 2<p.length by omega]
+        simp [show 2<p.length by omega]
       rw [hget] at hmids
       exact hmids.elim (hout 2 (by decide) hpl 3) (hout 2 (by decide) hpl 4)
     · exact T.no_seven_overlap hc hfar hg hm (p.append q) hpath h6
@@ -194,11 +197,11 @@ theorem no_external_short_arc (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
   · norm_num at hj
   · let q : G.Walk (T.emb 1) (T.emb 1) := Walk.nil
     exact T.no_external_append hc hfar hg hm p hp hout q (by simp [q])
-      (by norm_num at hlen; simp [q]; omega) (by simp [q]) (by norm_num at hcap; simp [q]; omega) (by simp [q])
+      (by norm_num at hlen; simp [q] <;> omega) (by simp [q]) (by norm_num at hcap; simp [q] <;> omega) (by simp [q])
   · let q : G.Walk (T.emb 2) (T.emb 1) := Walk.cons (T.adj 1).symm Walk.nil
     have hq : q.IsPath := by simp [q,Walk.isPath_def,T.ne (by decide : (2:Fin 6)≠1)]
-    apply T.no_external_append hc hfar hg hm p hp hout q hq (by norm_num at hlen; simp [q]; omega) (by simp [q])
-    · norm_num at hcap; simp [q]; omega
+    apply T.no_external_append hc hfar hg hm p hp hout q hq (by norm_num at hlen; simp [q] <;> omega) (by simp [q])
+    · norm_num at hcap; simp [q] <;> omega
     · intro z hz
       simp [q] at hz
       exact ⟨1,by decide,by decide,hz⟩
@@ -206,8 +209,8 @@ theorem no_external_short_arc (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
       Walk.cons (T.adj 2).symm (Walk.cons (T.adj 1).symm Walk.nil)
     have hq : q.IsPath := by simp [q,Walk.isPath_def,T.ne (by decide : (3:Fin 6)≠2),
       T.ne (by decide : (3:Fin 6)≠1),T.ne (by decide : (2:Fin 6)≠1)]
-    apply T.no_external_append hc hfar hg hm p hp hout q hq (by norm_num at hlen; simp [q]; omega) (by simp [q])
-    · norm_num at hcap; simp [q]; omega
+    apply T.no_external_append hc hfar hg hm p hp hout q hq (by norm_num at hlen; simp [q] <;> omega) (by simp [q])
+    · norm_num at hcap; simp [q] <;> omega
     · intro z hz
       simp [q] at hz
       rcases hz with hz|hz
