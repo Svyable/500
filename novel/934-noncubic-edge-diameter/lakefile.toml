@@ -165,3 +165,6 @@ name = "CycleNineLabelHistogram"
 
 [[lean_lib]]
 name = "CycleNineR1ArcTransport"
+
+[[lean_lib]]
+name = "CycleNineM7LabelTypes"

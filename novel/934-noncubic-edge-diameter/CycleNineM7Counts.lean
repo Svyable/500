@@ -220,9 +220,11 @@ theorem seven_spoke_counts9 (hc : CubicOnSupport G) (hg : GirthSix G)
   have hA : (∑ z∈A,degIn G T.X9s z)=A.card := by
     rw [sum_congr rfl (fun z hz=>(mem_filter.mp hz).2)]
     simp
+    rfl
   have hB : (∑ z∈B,degIn G T.X9s z)=2*B.card := by
     rw [sum_congr rfl (fun z hz=>(mem_filter.mp hz).2)]
     simp [Nat.mul_comm]
+    rfl
   rw [hA,hB] at hsumE
   have hZ := T.Z9L9_card
   refine ⟨by omega,?_⟩
