@@ -83,10 +83,19 @@ theorem first_class_injective (hc : CubicOnSupport G) (hfar : ¬ HasFarEdges G 4
     have he2 : terminal a b (m++[(tipPair a b l).1]) = terminal a b l := by
       rw [terminal_append,← htip]
       exact Sym2.eq_swap
+    have hne1 : l++[(tipPair a b m).1] ≠ m := by
+      intro he
+      have hh := congrArg (fun z => (tipPair a b z).2) he
+      rw [tipPair_append] at hh
+      exact hb.ne hh
+    have hne2 : m++[(tipPair a b l).1] ≠ l := by
+      intro he
+      have hh := congrArg (fun z => (tipPair a b z).2) he
+      rw [tipPair_append] at hh
+      exact ha.ne hh
     have hpair := huniq (token_left G hla) (token_left G hm4)
       (token_left G hma) (token_left G hl4)
-      (fun h => hterminal (he2.symm.trans (congrArg (terminal a b) (Sum.inl.inj h)).symm))
-      (fun h => hterminal (he2.symm.trans (congrArg (terminal a b) (Sum.inl.inj h))).symm)
+      (fun h => hne1 (Sum.inl.inj h)) (fun h => hne2 (Sum.inl.inj h))
       he1 he2
     rcases hpair with ⟨h1,h2⟩ | ⟨h1,h2⟩
     · exact hne (Sum.inl.inj h2).symm
@@ -95,8 +104,8 @@ theorem first_class_injective (hc : CubicOnSupport G) (hfar : ¬ HasFarEdges G 4
 /-- For two distinct first neighbors and two words with the same tip, the
 opposite-side word is unchanged; only the own-side word may need one final
 backward-across-the-other-edge step. This preserves the collision's label. -/
-theorem overlap_collision {a b c : V} (hbc : b ≠ c)
-    (hab : G.Adj a b) (hac : G.Adj a c)
+theorem overlap_collision {a b c : V} (_hbc : b ≠ c)
+    (_hab : G.Adj a b) (hac : G.Adj a c)
     {l m : List V} (hl : l ∈ words G 3 a b) (hm : m ∈ words G 3 a c)
     (htip : (tipPair a b l).2 = (tipPair a c m).2) :
     ∃ p ∈ words G 4 a b, terminal a b p = terminal a c m := by
@@ -173,7 +182,8 @@ theorem active_degree_sum (hc : CubicOnSupport G) :
     · simp only [ite_eq_left hv]
       have hp := (mem_filter.mp hv).2
       obtain ⟨u,hu⟩ := card_pos.mp hp
-      exact hc u v (by simpa using (G.mem_neighborFinset _ _).mp hu |>.symm)
+      have hvu : G.Adj v u := by simpa using hu
+      exact hc u v hvu.symm
     · simp only [ite_eq_right hv]
       have h0 : (G.neighborFinset v).card=0 := by
         by_contra h'
@@ -200,7 +210,7 @@ theorem cubic_sixty_impossible (hc : CubicOnSupport G) (hfar : ¬ HasFarEdges G 
   have haz : G.Adj a z := by
     apply (G.mem_neighborFinset _ _).mp
     rw [he]; simp
-  have hlow := three_sets_lower G (tipSet_card G hc hfar hm hax)
+  have hlow := three_sets_lower (tipSet_card G hc hfar hm hax)
     (tipSet_card G hc hfar hm hay) (tipSet_card G hc hfar hm haz)
     (tipSet_inter_card G hc hfar hm hax hay hxy)
     (tipSet_inter_card G hc hfar hm hax haz hxz)
