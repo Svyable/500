@@ -14,6 +14,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Install existing numbered graph toolchain
         run: |
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
@@ -22,6 +23,8 @@ jobs:
       - name: Build and independently replay the small interface
         run: |
           set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          lean --version
           export PATH="$(dirname "$(elan which lean)"):$PATH"
           mkdir work-cut
           cp research/erdos-64/Eight.lean research/erdos64-cut-spectrum/CutSpectrum.lean work-cut/
@@ -35,9 +38,10 @@ jobs:
           python3 - <<'PY'
           names=['reverse_path','reverse_spectrum','splice','spectrum_sum','reflected_sum','forbidden_sum','disjoint_power_signature','full_signature_excludes','two_cut_color_balance','bridge_impossible','length_controls']
           for name in names:
-              lines=[l for l in open('check.log') if "'Eight.Cut."+name+"' depends on axioms:" in l]
+              lines=[l for l in open('check.log') if "'Eight.Cut."+name+"'" in l and ('depends on axioms:' in l or 'does not depend on any axioms' in l)]
               assert len(lines)==1,(name,lines)
-              assert set(lines[0].split('[',1)[1].split(']',1)[0].split(', '))-{''} <= {'propext','Classical.choice','Quot.sound'},lines
+              if 'does not depend on any axioms' not in lines[0]:
+                  assert set(lines[0].split('[',1)[1].split(']',1)[0].split(', '))-{''} <= {'propext','Classical.choice','Quot.sound'},lines
           # Independent finite graph control, deliberately non-cubic: C12
           # split into disjoint paths of 4 and 8 vertices. Closing the
           # individual paths gives lengths 4 and 8, but gluing gives 12.
