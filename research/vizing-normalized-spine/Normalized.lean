@@ -339,6 +339,273 @@ theorem binary_one_packing_exact :
   ⟨fun f hf => common_three_packing_bound binaryClosed binary_common_three f hf,
     packing_attained_singleton binaryClosed 0 1⟩
 
+
+/-- Exact finite extrema, with both inequalities and attained witnesses. -/
+def ExactDom {α : Type*} [Fintype α] (R : α → α → Prop) (d : ℕ) : Prop :=
+  (∀ S, Dominates R S → d ≤ S.card) ∧ ∃ S, Dominates R S ∧ S.card = d
+
+def ExactPacking {α : Type*} [Fintype α] (R : α → α → Prop) [DecidableRel R]
+    (k p : ℕ) : Prop :=
+  (∀ f, PackingBudget R k f → (∑ a : α, f a) ≤ p) ∧
+    ∃ f, PackingBudget R k f ∧ (∑ a : α, f a) = p
+
+section Blocks
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+variable {A : ι → Type*} [∀ i, Fintype (A i)] [∀ i, DecidableEq (A i)]
+variable (R : ∀ i, A i → A i → Prop) [∀ i, DecidableRel (R i)]
+
+/-- Disjoint union of closed-neighbourhood relations, including heterogeneous
+components and any finite multiplicities. -/
+def blockRel (a b : Σ i, A i) : Prop :=
+  if h : a.1 = b.1 then R b.1 (h ▸ a.2) b.2 else False
+
+instance : DecidableRel (blockRel R) := by
+  intro a b
+  unfold blockRel
+  infer_instance
+
+@[simp] theorem blockRel_same (i : ι) (a b : A i) :
+    blockRel R ⟨i,a⟩ ⟨i,b⟩ ↔ R i a b := by simp [blockRel]
+
+theorem blockRel_ne {i j : ι} (h : i ≠ j) (a : A i) (b : A j) :
+    ¬ blockRel R ⟨i,a⟩ ⟨j,b⟩ := by simp [blockRel,h]
+
+def domSlice (S : Finset (Σ i, A i)) (i : ι) : Finset (A i) :=
+  Finset.univ.filter (fun a => Sigma.mk i a ∈ S)
+
+@[simp] theorem mem_domSlice (S : Finset (Σ i, A i)) (i : ι) (a : A i) :
+    a ∈ domSlice S i ↔ Sigma.mk i a ∈ S := by simp [domSlice]
+
+theorem domSlice_card (S : Finset (Σ i, A i)) :
+    S.card = ∑ i, (domSlice S i).card := by
+  have h : S = Finset.univ.sigma (domSlice S) := by
+    ext x
+    rcases x with ⟨i,a⟩
+    simp
+  calc
+    S.card = (Finset.univ.sigma (domSlice S)).card := congrArg Finset.card h
+    _ = _ := Finset.card_sigma _ _
+
+theorem dominates_block_iff (S : Finset (Σ i, A i)) :
+    Dominates (blockRel R) S ↔ ∀ i, Dominates (R i) (domSlice S i) := by
+  constructor
+  · intro h i a
+    obtain ⟨⟨j,b⟩,hb,hR⟩ := h ⟨i,a⟩
+    by_cases he : j=i
+    · subst j
+      exact ⟨b,(mem_domSlice S i b).2 hb,(blockRel_same R i b a).1 hR⟩
+    · exact (blockRel_ne R he b a hR).elim
+  · intro h x
+    rcases x with ⟨i,a⟩
+    obtain ⟨b,hb,hR⟩ := h i a
+    exact ⟨⟨i,b⟩,(mem_domSlice S i b).1 hb,(blockRel_same R i b a).2 hR⟩
+
+theorem block_neighborhood_sum (f : (Σ i, A i) → ℕ) (i : ι) (a : A i) :
+    (∑ x ∈ Finset.univ.filter (blockRel R ⟨i,a⟩), f x) =
+      ∑ b ∈ Finset.univ.filter (R i a), f ⟨i,b⟩ := by
+  rw [Finset.sum_filter, Fintype.sum_sigma]
+  rw [Finset.sum_eq_single i]
+  · simp [Finset.sum_filter]
+  · intro j _ hji
+    exact Finset.sum_eq_zero (fun b _ => if_neg (blockRel_ne R (Ne.symm hji) a b))
+  · simp
+
+theorem packing_block_iff (k : ℕ) (f : (Σ i,A i) → ℕ) :
+    PackingBudget (blockRel R) k f ↔
+      ∀ i, PackingBudget (R i) k (fun a => f ⟨i,a⟩) := by
+  constructor
+  · intro hf i a
+    rw [←block_neighborhood_sum R f i a]
+    exact hf ⟨i,a⟩
+  · intro hf x
+    rcases x with ⟨i,a⟩
+    rw [block_neighborhood_sum R f i a]
+    exact hf i a
+
+/-- The single reusable composition contract: both exact statistics add, with
+witnesses, on the same disjoint union. -/
+theorem block_stats (d p : ι → ℕ) (k : ℕ)
+    (hd : ∀ i, ExactDom (R i) (d i))
+    (hp : ∀ i, ExactPacking (R i) k (p i)) :
+    ExactDom (blockRel R) (∑ i,d i) ∧ ExactPacking (blockRel R) k (∑ i,p i) := by
+  classical
+  constructor
+  · constructor
+    · intro S hS
+      rw [domSlice_card S]
+      exact Finset.sum_le_sum (fun i _ => (hd i).1 _ ((dominates_block_iff R S).1 hS i))
+    · choose W hWd hWc using fun i => (hd i).2
+      let S := Finset.univ.sigma W
+      have hs : ∀ i, domSlice S i = W i := by
+        intro i
+        ext a
+        simp [S]
+      refine ⟨S,(dominates_block_iff R S).2 (fun i => ?_),?_⟩
+      · rw [hs]
+        exact hWd i
+      · simp [S,Finset.card_sigma,hWc]
+  · constructor
+    · intro f hf
+      rw [Fintype.sum_sigma]
+      exact Finset.sum_le_sum (fun i _ => (hp i).1 _ ((packing_block_iff R k f).1 hf i))
+    · choose f hf hc using fun i => (hp i).2
+      let g : (Σ i,A i) → ℕ := fun x => f x.1 x.2
+      refine ⟨g,(packing_block_iff R k g).2 (fun i => hf i),?_⟩
+      rw [Fintype.sum_sigma]
+      exact Finset.sum_congr rfl (fun i _ => hc i)
+
+/-- Closed-neighbourhood relation is exactly that of a simple graph provided
+it is reflexive and symmetric. -/
+def graphOfClosed (hSym : Symmetric R) := hSym
+end Blocks
+
+theorem four_dom_minimum (S : Finset (Fin 4)) (h : Dominates fourClosed S) :
+    2 ≤ S.card := by
+  by_contra hn
+  have hc : S.card ≤ 1 := by omega
+  interval_cases he : S.card
+  · obtain ⟨a,ha,_⟩ := h 0
+    rw [Finset.card_eq_zero.mp he] at ha
+    simp at ha
+  · obtain ⟨a,rfl⟩ := Finset.card_eq_one.mp he
+    obtain ⟨w,hw⟩ := four_no_single a
+    obtain ⟨b,hb,hR⟩ := h w
+    rw [Finset.mem_singleton] at hb
+    exact hw (hb ▸ hR)
+
+def MixedVertex (m n : ℕ) : Fin m ⊕ Fin n → Type
+  | .inl _ => Fin 4
+  | .inr _ => Fin 15
+
+instance (m n : ℕ) (i : Fin m ⊕ Fin n) : Fintype (MixedVertex m n i) := by
+  cases i <;> unfold MixedVertex <;> infer_instance
+
+instance (m n : ℕ) (i : Fin m ⊕ Fin n) : DecidableEq (MixedVertex m n i) := by
+  cases i <;> unfold MixedVertex <;> infer_instance
+
+def mixedRel (m n : ℕ) (i : Fin m ⊕ Fin n) :
+    MixedVertex m n i → MixedVertex m n i → Prop :=
+  match i with
+  | .inl _ => fourClosed
+  | .inr _ => binaryClosed
+
+instance (m n : ℕ) (i : Fin m ⊕ Fin n) : DecidableRel (mixedRel m n i) := by
+  cases i <;> unfold mixedRel <;> infer_instance
+
+def mixedDom (m n : ℕ) : Fin m ⊕ Fin n → ℕ
+  | .inl _ => 2
+  | .inr _ => 3
+
+theorem mixed_component_dom (m n : ℕ) (i : Fin m ⊕ Fin n) :
+    ExactDom (mixedRel m n i) (mixedDom m n i) := by
+  cases i
+  · exact ⟨four_dom_minimum,⟨{0,1},four_dom_two,by decide⟩⟩
+  · exact ⟨binary_dom_minimum,⟨{0,1,2},binary_dom_three,by decide⟩⟩
+
+theorem mixed_component_pack_one (m n : ℕ) (i : Fin m ⊕ Fin n) :
+    ExactPacking (mixedRel m n i) 1 1 := by
+  cases i
+  · exact ⟨fun f hf => common_three_packing_bound fourClosed four_common_three f hf,
+      packing_attained_singleton fourClosed 0 1⟩
+  · exact binary_one_packing_exact
+
+theorem mixed_component_pack_two (m n : ℕ) (i : Fin m ⊕ Fin n) :
+    ExactPacking (mixedRel m n i) 2 2 := by
+  cases i
+  · exact ⟨fun f hf => common_three_weight_bound fourClosed four_common_three f hf,
+      packing_attained_singleton fourClosed 0 2⟩
+  · exact binary_two_packing_exact
+
+theorem mixed_stats (m n : ℕ) :
+    ExactDom (blockRel (mixedRel m n)) (2*m+3*n) ∧
+    ExactPacking (blockRel (mixedRel m n)) 1 (m+n) ∧
+    ExactPacking (blockRel (mixedRel m n)) 2 (2*(m+n)) := by
+  obtain ⟨hd,hp⟩ := block_stats (mixedRel m n) (mixedDom m n) (fun _ => 1) 1
+    (mixed_component_dom m n) (mixed_component_pack_one m n)
+  obtain ⟨_,hq⟩ := block_stats (mixedRel m n) (mixedDom m n) (fun _ => 2) 2
+    (mixed_component_dom m n) (mixed_component_pack_two m n)
+  have h1 : (∑ i : Fin m ⊕ Fin n, mixedDom m n i) = 2*m+3*n := by
+    simp [Fintype.sum_sum_type,mixedDom,Nat.mul_comm]
+  have h2 : (∑ _ : Fin m ⊕ Fin n, (2:ℕ)) = 2*(m+n) := by
+    simp [Fintype.sum_sum_type,Nat.mul_add,Nat.mul_comm]
+  rw [h1] at hd
+  rw [h2] at hq
+  exact ⟨hd,by simpa using hp,hq⟩
+
+theorem mixed_reflexive (m n : ℕ) : Reflexive (blockRel (mixedRel m n)) := by
+  rintro ⟨i,a⟩
+  rw [blockRel_same]
+  cases i
+  · exact (show ∀ a : Fin 4, fourClosed a a by decide) a
+  · exact Or.inl rfl
+
+theorem mixed_symmetric (m n : ℕ) : Symmetric (blockRel (mixedRel m n)) := by
+  rintro ⟨i,a⟩ ⟨j,b⟩ h
+  by_cases he : i=j
+  · subst j
+    rw [blockRel_same] at h ⊢
+    cases i
+    · exact (show ∀ a b : Fin 4, fourClosed a b → fourClosed b a by decide) _ _ h
+    · exact (show ∀ a b : Fin 15, binaryClosed a b → binaryClosed b a by decide) _ _ h
+  · exact (blockRel_ne (mixedRel m n) he a b h).elim
+
+def mixedGraph (m n : ℕ) : SimpleGraph (Σ i, MixedVertex m n i) where
+  Adj a b := blockRel (mixedRel m n) a b ∧ a ≠ b
+  symm := fun _ _ h => ⟨mixed_symmetric m n h.1,Ne.symm h.2⟩
+  loopless := fun _ h => h.2 rfl
+
+theorem mixedGraph_closed (m n : ℕ) (a b : Σ i, MixedVertex m n i) :
+    a=b ∨ (mixedGraph m n).Adj a b ↔ blockRel (mixedRel m n) a b := by
+  constructor
+  · rintro (rfl|h)
+    · exact mixed_reflexive m n _
+    · exact h.1
+  · intro h
+    by_cases he : a=b
+    · exact Or.inl he
+    · exact Or.inr ⟨h,he⟩
+
+/-- The attained ratios of exact graph statistics approach the unique
+scalar minimizer, even using only the two fixed finite components. -/
+theorem mixed_ratios_approach_t (ε : ℝ) (hε : 0 < ε) :
+    ∃ m n : ℕ, 0 < n ∧ |((m:ℝ)+n)/(2*m+3*n)-t| < ε := by
+  obtain ⟨ht0,hth⟩ := t_bounds
+  have hthird : 1/3 < t := by
+    have hs := Real.sq_sqrt (by norm_num : (0:ℝ)≤21)
+    have hn := Real.sqrt_nonneg 21
+    have h : Real.sqrt 21 < 17/3 := by nlinarith
+    unfold t
+    linarith
+  let a := (3*t-1)/(1-2*t)
+  have ha : 0 < a := div_pos (by linarith) (by linarith)
+  have hax : a*(1-2*t)=3*t-1 := by
+    exact div_mul_cancel₀ _ (by linarith)
+  obtain ⟨n,hn⟩ := exists_nat_gt (1/ε)
+  have hn0 : (0:ℝ) < n := lt_trans (one_div_pos.mpr hε) hn
+  let m := ⌊a*(n:ℝ)⌋₊
+  have hm : (m:ℝ) ≤ a*(n:ℝ) := Nat.floor_le (by positivity)
+  have hm' : a*(n:ℝ) < (m:ℝ)+1 := Nat.lt_floor_add_one _
+  have hd : (0:ℝ) < 2*m+3*n := by positivity
+  have he : t*(2*m+3*n)-((m:ℝ)+n) = (1-2*t)*(a*n-m) := by
+    linear_combination -(n:ℝ)*hax
+  have he0 : 0 ≤ (1-2*t)*(a*n-m) := mul_nonneg (by linarith) (by linarith)
+  have he1 : (1-2*t)*(a*n-m) < 1 := by
+    have h1 := mul_lt_mul_of_pos_left (show a*n-(m:ℝ)<1 by linarith) (show 0<1-2*t by linarith)
+    nlinarith
+  have hbelow : ((m:ℝ)+n)/(2*m+3*n) ≤ t := (div_le_iff₀ hd).2 (by linarith)
+  have hlarge : 1 < (n:ℝ)*ε := (div_lt_iff₀ hε).1 hn
+  have hlarge' : 1 < ε*(2*m+3*n) := by
+    have hprod := mul_nonneg hε.le (show (0:ℝ) ≤ 2*m by positivity)
+    nlinarith
+  refine ⟨m,n,by exact_mod_cast hn0,?_⟩
+  rw [abs_of_nonpos (sub_nonpos.mpr hbelow)]
+  have hgap : -(((m:ℝ)+n)/(2*m+3*n)-t) = (1-2*t)*(a*n-m)/(2*m+3*n) := by
+    rw [←he]
+    field_simp
+    <;> ring
+  rw [hgap,div_lt_iff₀ hd]
+  linarith
+
 end Svyable.VizingSpine
 #print axioms Svyable.VizingSpine.t_bounds
 #print axioms Svyable.VizingSpine.C_eq_H
@@ -358,3 +625,8 @@ end Svyable.VizingSpine
 #print axioms Svyable.VizingSpine.binary_dom_minimum
 #print axioms Svyable.VizingSpine.binary_two_packing_exact
 #print axioms Svyable.VizingSpine.binary_one_packing_exact
+#print axioms Svyable.VizingSpine.block_stats
+#print axioms Svyable.VizingSpine.mixed_stats
+#print axioms Svyable.VizingSpine.mixedGraph_closed
+#print axioms Svyable.VizingSpine.mixed_ratios_approach_t
+#print axioms Svyable.VizingSpine.packing_block_iff
