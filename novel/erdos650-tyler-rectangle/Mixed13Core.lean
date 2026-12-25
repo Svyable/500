@@ -152,7 +152,7 @@ structure Ledger where
 def RSat (L : Ledger) (g : G) : Prop :=
   (∀ e∈L.eqs, ev e g=0) ∧ (∀ p∈L.pos, 0<ev p g) ∧ (∀ n∈L.nz, ev n g≠0)
 def ISat (L : Ledger) (r : V) : Prop :=
-  (∀ e∈L.eqs, iz e r=0) ∧ (∀ p∈L.pos, 0<iz p r) ∧ (∀ n∈L.nz, iz n r≠0)
+  (∀ e∈L.eqs, iz e r=0) ∧ (∀ p∈L.pos, 0 < iz p r) ∧ (∀ n∈L.nz, iz n r≠0)
 
 def pruned (L : Ledger) : Prop :=
   (∀ e∈L.eqs, mixed e) ∧ (∀ p∈L.pos, hasPos p) ∧ (∀ n∈L.nz, n≠vz) ∧
@@ -202,7 +202,7 @@ theorem sat_cross_ray {L : Ledger} {g : G} {a b : V}
   have hfirst : r.1≠0 := by
     intro hz
     have hz' : (r.1:ℝ)=0 := by exact_mod_cast hz
-    rw [hz',zero_mul] at hp
+    simp only [hz',zero_mul] at hp
     have r2 : (r.2.1:ℝ)=0 := (mul_eq_zero.mp hp.1.symm).resolve_right hg.1.ne'
     have r3 : (r.2.2:ℝ)=0 := (mul_eq_zero.mp hp.2.symm).resolve_right hg.1.ne'
     apply hne
@@ -401,10 +401,11 @@ private theorem pair_sat {k : Fin 4} {g : G} {C : ℝ} {p q : Cand}
     · unfold sidonNZ at hv
       obtain ⟨P,hP,rfl⟩ := List.mem_map.mp hv
       obtain ⟨hP',hne⟩ := List.mem_filter.mp hP
-      obtain ⟨p',hp',hq'⟩ := List.mem_flatMap.mp hP'
-      obtain ⟨q',hq',rfl⟩ := List.mem_map.mp hq'
+      obtain ⟨p',hp',hmap⟩ := List.mem_flatMap.mp hP'
+      obtain ⟨q',hqmem,hpair⟩ := List.mem_map.mp hmap
+      subst P
       have hpord := (mem_posDiffCells p'.1 p'.2).mp hp'
-      have hqord := (mem_posDiffCells q'.1 q'.2).mp hq'
+      have hqord := (mem_posDiffCells q'.1 q'.2).mp hqmem
       rw [ev_sub]
       exact sub_ne_zero.mpr (h.2.2 p'.1 p'.2 q'.1 q'.2 (Or.inl hpord.ne)
         (Or.inl hqord.ne) (by simpa using hne))
@@ -518,7 +519,9 @@ theorem saturated_thirteen_cells {L R : Finset ℝ} {E : Finset Cell}
         mem_product.mpr ⟨hm2.1,hm1.2⟩,?_⟩,?_⟩)
       · intro he
         apply hn.2.2
-        exact Prod.ext (congrArg Prod.fst he) (congrArg Prod.snd he).symm
+        have hfst : p.1.1=p.2.1 := congrArg (fun z : Cell => z.1) he
+        have hsnd : p.2.2=p.1.2 := congrArg (fun z : Cell => z.2) he
+        exact Prod.ext hfst hsnd.symm
       · simp only [crossCell,cdiff,csum] at h ⊢
         linarith [h.2]
     · intro p _ q _ he
@@ -573,7 +576,7 @@ theorem saturated_thirteen_cells {L R : Finset ℝ} {E : Finset Cell}
   have hHH' : HH.card=6 := by omega
   have hHE' : HE.card=3 := by omega
   have hHHeq : HH=H.offDiag :=
-    eq_of_subset_of_card_le (filter_subset _ _) (by rw [Finset.offDiag_card,hH,hHH']; decide)
+    eq_of_subset_of_card_le (filter_subset _ _) (by rw [Finset.offDiag_card,hH,hHH'])
   have hHEeq : HE.image Prod.fst=H :=
     eq_of_subset_of_card_le hHEsub (by rw [card_image_of_injOn heInj,hH,hHE'])
   obtain ⟨h0,hh0⟩ := card_pos.mp (show 0<H.card by omega)
@@ -665,6 +668,395 @@ theorem saturated_thirteen_cells {L R : Finset ℝ} {E : Finset Cell}
     · exact heE
 
 
+/-- Seven center forms consist of six unordered pair sums and one retained
+diagonal. The finite indexing claims are kernel checked. -/
+theorem mV_cases (k : Fin 4) (s : Fin 7) :
+    (∃ i j : Fin 4, i≠j ∧ mV k s=va (uV i) (uV j)) ∨ mV k s=vm 2 (uV k) := by
+  fin_cases s
+  · exact Or.inl ⟨0,1,by decide,rfl⟩
+  · exact Or.inl ⟨0,2,by decide,rfl⟩
+  · exact Or.inl ⟨0,3,by decide,rfl⟩
+  · exact Or.inl ⟨1,2,by decide,rfl⟩
+  · exact Or.inl ⟨1,3,by decide,rfl⟩
+  · exact Or.inl ⟨2,3,by decide,rfl⟩
+  · exact Or.inr rfl
+
+theorem mV_pair (k i j : Fin 4) (h : i≠j) :
+    ∃ s : Fin 7, mV k s=va (uV i) (uV j) := by
+  fin_cases i <;> fin_cases j <;> try contradiction <;>
+    first | exact ⟨0,rfl⟩ | exact ⟨1,rfl⟩ | exact ⟨2,rfl⟩ |
+      exact ⟨3,rfl⟩ | exact ⟨4,rfl⟩ | exact ⟨5,rfl⟩
+
+/-- The actual saturated three-band profile cannot contain two distinct
+four-term rows in addition to the thirteen distinct single-step triples.
+Every middle and outer mark is retained; the coefficient ledger is invoked
+only after deriving the translate and exact seven-center inventory. -/
+theorem saturated_profile_no_two_double (HT : PairTable)
+    {L M R : Finset ℝ} {E : Finset Cell} {p q : Cell}
+    (hL : L.card=4) (hM : M.card=7) (hR : R.card=4)
+    (hE : E⊆L.product R) (h13 : E.card=13)
+    (hsums : ∀ e∈E, csum e/2∈M)
+    (hdiff : ∀ e∈E, ∀ e'∈E, cdiff e=cdiff e' → e=e')
+    (hleft : ∀ a∈L, ∀ b∈M, a<b) (hright : ∀ b∈M, ∀ c∈R, b<c)
+    (hp : p∈L.product R) (hq : q∈L.product R)
+    (hp1 : (2*p.1+p.2)/3∈M) (hp2 : (p.1+2*p.2)/3∈M)
+    (hq1 : (2*q.1+q.2)/3∈M) (hq2 : (q.1+2*q.2)/3∈M)
+    (hd : cdiff p≠cdiff q)
+    (hsteps : ∀ e∈E, 2*cdiff p≠3*cdiff e ∧ 2*cdiff q≠3*cdiff e) : False := by
+  classical
+  have hsumSub : E.image csum⊆M.image (fun z : ℝ => 2*z) := by
+    intro y hy
+    obtain ⟨e,he,rfl⟩ := mem_image.mp hy
+    exact mem_image.mpr ⟨csum e/2,hsums e he,by ring⟩
+  have hsumCard := card_le_card hsumSub
+  have hMimg : (M.image (fun z : ℝ => 2*z)).card≤M.card := card_image_le
+  obtain ⟨C,e,he,hcd,ht,hSum7,hchar⟩ := saturated_thirteen_cells hL hR hE h13 (by omega) hdiff
+  let u := L.orderEmbOfFin hL
+  have hu (i : Fin 4) : u i∈L := Finset.orderEmbOfFin_mem L hL i
+  have huinj : Function.Injective u := u.injective
+  have hLsurj (z : ℝ) (hz : z∈L) : ∃ i : Fin 4, u i=z := by
+    rw [←Finset.image_orderEmbOfFin_univ L hL] at hz
+    obtain ⟨i,_,hi⟩ := mem_image.mp hz
+    exact ⟨i,hi⟩
+  have hRmem (i : Fin 4) : u i+C∈R := by
+    rw [ht]
+    exact mem_image.mpr ⟨u i,hu i,rfl⟩
+  have hRsurj (z : ℝ) (hz : z∈R) : ∃ i : Fin 4, u i+C=z := by
+    rw [ht] at hz
+    obtain ⟨a,ha,rfl⟩ := mem_image.mp hz
+    obtain ⟨i,hi⟩ := hLsurj a ha
+    exact ⟨i,by rw [hi]⟩
+  obtain ⟨k,hk⟩ := hLsurj e.1 (mem_product.mp (hE he)).1
+  have hke : (u k,u k+C)=e := by
+    apply Prod.ext hk
+    change u k+C=e.2
+    unfold cdiff at hcd
+    linarith
+  have cell_mem (i j : Fin 4) (hs : i≠j ∨ i=k) : (u i,u j+C)∈E := by
+    apply (hchar _ (mem_product.mpr ⟨hu i,hRmem j⟩)).mpr
+    by_cases h : i=j
+    · have h' := hs.resolve_left h
+      have hj : j=k := h.symm.trans h'
+      rw [h',hj]
+      exact Or.inr hke
+    · left
+      intro heq
+      unfold cdiff at heq
+      exact h (huinj (by linarith))
+  let g : G := (u 1-u 0,u 2-u 1,u 3-u 2)
+  have hg : posG g := by
+    refine ⟨sub_pos.mpr (u.strictMono (by decide)),sub_pos.mpr (u.strictMono (by decide)),
+      sub_pos.mpr (u.strictMono (by decide))⟩
+  have evu (i : Fin 4) : ev (uV i) g=u i-u 0 := by
+    fin_cases i <;> simp [uV,ev,g] <;> ring
+  let mid : Fin 7→ℝ := fun s => (ev (mV k s) g+C+2*u 0)/2
+  have center_mem (i j : Fin 4) (hs : i≠j ∨ i=k) :
+      (u i+u j+C)/2∈M := by
+    have h := hsums _ (cell_mem i j hs)
+    unfold csum at h
+    convert h using 1 <;> ring
+  have hmid (s : Fin 7) : mid s∈M := by
+    rcases mV_cases k s with ⟨i,j,hij,heq⟩ | heq
+    · have h := center_mem i j (Or.inl hij)
+      change (ev (mV k s) g+C+2*u 0)/2∈M
+      rw [heq,ev_add,evu,evu]
+      convert h using 1 <;> ring
+    · have h := center_mem k k (Or.inr rfl)
+      change (ev (mV k s) g+C+2*u 0)/2∈M
+      rw [heq,ev_scale,evu]
+      norm_num
+      convert h using 1 <;> ring
+  have center_index (i j : Fin 4) (hs : i≠j ∨ i=k) :
+      ∃ s : Fin 7, mid s=(u i+u j+C)/2 := by
+    by_cases h : i=j
+    · have h' := hs.resolve_left h
+      refine ⟨6,?_⟩
+      dsimp [mid]
+      have hj : j=k := h.symm.trans h'
+      rw [show mV k 6=vm 2 (uV k) by rfl,ev_scale,evu,h',hj]
+      push_cast
+      ring
+    · obtain ⟨s,hs⟩ := mV_pair k i j h
+      refine ⟨s,?_⟩
+      dsimp [mid]
+      rw [hs,ev_add,evu,evu]
+      ring
+  let T : Finset ℝ := Finset.univ.image mid
+  have hT : T⊆M := by
+    intro y hy
+    obtain ⟨s,_,rfl⟩ := mem_image.mp hy
+    exact hmid s
+  have hsumSub' : E.image csum⊆T.image (fun z : ℝ => 2*z) := by
+    intro y hy
+    obtain ⟨e',he',rfl⟩ := mem_image.mp hy
+    obtain ⟨i,hi⟩ := hLsurj e'.1 (mem_product.mp (hE he')).1
+    obtain ⟨j,hj⟩ := hRsurj e'.2 (mem_product.mp (hE he')).2
+    have hsel : i≠j ∨ i=k := by
+      by_cases h : i=j
+      · right
+        have heq : cdiff e'=C := by unfold cdiff; rw [←hi,←hj,h]; ring
+        have he' := hdiff e' he' e he (heq.trans hcd.symm)
+        exact huinj (hi.trans ((congrArg Prod.fst he').trans hk.symm))
+      · exact Or.inl h
+    obtain ⟨s,hs⟩ := center_index i j hsel
+    exact mem_image.mpr ⟨mid s,mem_image.mpr ⟨s,mem_univ _,rfl⟩,
+      by rw [hs]; unfold csum; linarith⟩
+  have hc1 := card_le_card hsumSub'
+  have hc2 : (T.image (fun z : ℝ => 2*z)).card≤T.card := card_image_le
+  have hTeq : T=M := eq_of_subset_of_card_le hT (by omega)
+  have mid_surj (z : ℝ) (hz : z∈M) : ∃ s : Fin 7, mid s=z := by
+    rw [←hTeq] at hz
+    obtain ⟨s,_,hs⟩ := mem_image.mp hz
+    exact ⟨s,hs⟩
+  have hC : 0<C := by linarith [hleft (u 0) (hu 0) (mid 0) (hmid 0),
+    hright (mid 0) (hmid 0) (u 0+C) (hRmem 0)]
+  have htrans : TranslatedData k g C := by
+    refine ⟨hC,?_,?_⟩
+    · intro s
+      have hl := hleft (u 3) (hu 3) (mid s) (hmid s)
+      have hr := hright (mid s) (hmid s) (u 0+C) (hRmem 0)
+      dsimp [mid] at hl hr
+      rw [evu]
+      constructor <;> linarith
+    · intro i j i' j' hs hs' hne hEq
+      rw [ev_sub,evu,evu,ev_sub,evu,evu] at hEq
+      have heq := hdiff _ (cell_mem i j hs) _ (cell_mem i' j' hs') (by unfold cdiff; dsimp; linarith)
+      apply hne
+      refine Prod.ext (huinj (congrArg Prod.fst heq)) (huinj ?_)
+      have hh := congrArg Prod.snd heq
+      dsimp at hh
+      linarith
+  have build (P : Cell) (hP : P∈L.product R)
+      (hP1 : (2*P.1+P.2)/3∈M) (hP2 : (P.1+2*P.2)/3∈M)
+      (hsep : ∀ z∈E, 2*cdiff P≠3*cdiff z) :
+      ∃ c : Cand, DoubleData k g C c ∧ ev (gapV k c) g=cdiff P ∧
+        u (ci c)=P.1 ∧ u (cj c)+C=P.2 := by
+    obtain ⟨i,hi⟩ := hLsurj P.1 (mem_product.mp hP).1
+    obtain ⟨j,hj⟩ := hRsurj P.2 (mem_product.mp hP).2
+    obtain ⟨a,ha⟩ := mid_surj _ hP1
+    obtain ⟨b,hb⟩ := mid_surj _ hP2
+    have hm1 : ev (mV k a) g=2*((2*P.1+P.2)/3)-C-2*u 0 := by
+      dsimp [mid] at ha
+      linarith
+    have hm2 : ev (mV k b) g=2*((P.1+2*P.2)/3)-C-2*u 0 := by
+      dsimp [mid] at hb
+      linarith
+    let c : Cand := (i,j,a,b)
+    have hC' : ev (cV k c) g=C := by
+      simp only [cV,ci,cj,cm,c,ev_sub,ev_add,ev_scale,evu,hm1]
+      norm_num
+      linarith
+    have hgap : ev (gapV k c) g=cdiff P := by
+      rw [gapV,ev_add,hC',ev_sub,evu,evu]
+      simp only [ci,cj,c,cdiff]
+      linarith
+    have hpos : P.1<P.2 := (hleft P.1 (mem_product.mp hP).1 (mid 0) (hmid 0)).trans
+      (hright (mid 0) (hmid 0) P.2 (mem_product.mp hP).2)
+    refine ⟨c,⟨?_,hC',?_,?_,?_⟩,hgap,hi,hj⟩
+    · simp only [eqV,ci,cj,cm,cn,c,ev_sub,ev_add,ev_scale,evu,hm1,hm2]
+      norm_num
+      linarith
+    · rw [hgap]
+      exact sub_pos.mpr hpos
+    · simp only [ordV,cm,cn,c,ev_sub,hm1,hm2]
+      linarith
+    · intro i j hs
+      rw [hgap,ev_sub,evu,evu]
+      have h := hsep _ (cell_mem i j hs)
+      unfold cdiff at h
+      dsimp at h
+      intro hh
+      apply h
+      linarith
+  obtain ⟨p',hp',hgapP,hpi,hpj⟩ := build p hp hp1 hp2 (fun e he => (hsteps e he).1)
+  obtain ⟨q',hq',hgapQ,hqi,hqj⟩ := build q hq hq1 hq2 (fun e he => (hsteps e he).2)
+  have hcell : ci p'≠ci q' ∨ cj p'≠cj q' := by
+    by_contra! h
+    apply hd
+    unfold cdiff
+    rw [←hpi,←hpj,←hqi,←hqj,h.1,h.2]
+  exact translated_no_two_double HT hg htrans hp' hq' hcell (by rw [hgapP,hgapQ]; exact hd)
+
+/-- A double-center row in the exact real full-window model. -/
+def ActualDouble (x N : ℝ) (Pool : Finset ℝ) (d : ℝ) : Prop :=
+  ∃ p : ℝ, ∃ U : Finset ℝ, ∃ a b : ℝ, FullRow x N d p U ∧ U.card≤6 ∧
+    a∈U ∧ b∈U ∧ x+N<a ∧ b≤x+2*N ∧ d=b-a ∧ U⊆Pool
+
+theorem actual_13_single_two_double_no_profile (HT : PairTable)
+    {x N d1 d2 : ℝ} {Pool T : Finset ℝ}
+    (hL : (Pool.filter fun a => a≤x+N).card=4)
+    (hM : (Pool.filter fun b => x+N<b ∧ b≤x+2*N).card=7)
+    (hR : (Pool.filter fun c => x+2*N<c).card=4)
+    (h13 : T.card=13)
+    (hSingle : ∀ d∈T, ∃ b∈Pool, x+N<b ∧ b≤x+2*N ∧
+      b-d∈Pool ∧ b-d≤x+N ∧ b+d∈Pool ∧ x+2*N<b+d)
+    (hD1 : ActualDouble x N Pool d1) (hD2 : ActualDouble x N Pool d2)
+    (hd : d1≠d2) (hd1 : d1∉T) (hd2 : d2∉T) : False := by
+  classical
+  let L := Pool.filter fun a => a≤x+N
+  let M := Pool.filter fun b => x+N<b ∧ b≤x+2*N
+  let R := Pool.filter fun c => x+2*N<c
+  let b : ℝ→ℝ := fun d => if h : d∈T then Classical.choose (hSingle d h) else 0
+  have hB (d : ℝ) (hd : d∈T) : b d∈M ∧ b d-d∈L ∧ b d+d∈R := by
+    have h := Classical.choose_spec (hSingle d hd)
+    have he : b d=Classical.choose (hSingle d hd) := by simp [b,hd]
+    rw [he]
+    exact ⟨mem_filter.mpr ⟨h.1,h.2.1,h.2.2.1⟩,
+      mem_filter.mpr ⟨h.2.2.2.1,h.2.2.2.2.1⟩,
+      mem_filter.mpr ⟨h.2.2.2.2.2.1,h.2.2.2.2.2.2⟩⟩
+  let cell (d : ℝ) : Cell := (b d-d,b d+d)
+  let E := T.image cell
+  have hcell : ∀ d∈T, cell d∈L.product R := by
+    intro d hd
+    exact mem_product.mpr ⟨(hB d hd).2.1,(hB d hd).2.2⟩
+  have hdiffCell (d : ℝ) : cdiff (cell d)=2*d := by unfold cdiff cell; ring
+  have hE : E⊆L.product R := by
+    intro e he
+    obtain ⟨d,hd,rfl⟩ := mem_image.mp he
+    exact hcell d hd
+  have hE13 : E.card=13 := by
+    have hinj : Set.InjOn cell T := by
+      intro d _ d' _ h
+      have hh := congrArg cdiff h
+      rw [hdiffCell,hdiffCell] at hh
+      linarith
+    rw [show E.card=T.card from card_image_of_injOn hinj,h13]
+  have hsums : ∀ e∈E, csum e/2∈M := by
+    intro e he
+    obtain ⟨d,hd,rfl⟩ := mem_image.mp he
+    have he : csum (cell d)/2=b d := by unfold csum cell; ring
+    rw [he]
+    exact (hB d hd).1
+  have hdiff : ∀ e∈E, ∀ e'∈E, cdiff e=cdiff e' → e=e' := by
+    intro e he e' he' h
+    obtain ⟨d,hd,rfl⟩ := mem_image.mp he
+    obtain ⟨d',hd',rfl⟩ := mem_image.mp he'
+    rw [hdiffCell,hdiffCell] at h
+    rw [show d=d' by linarith]
+  have hleft : ∀ a∈L, ∀ c∈M, a<c := by
+    intro a ha c hc
+    linarith [(mem_filter.mp ha).2,(mem_filter.mp hc).2.1]
+  have hright : ∀ a∈M, ∀ c∈R, a<c := by
+    intro a ha c hc
+    linarith [(mem_filter.mp ha).2.2,(mem_filter.mp hc).2]
+  have double_outer (d : ℝ) (h : ActualDouble x N Pool d) :
+      ∃ p∈L.product R, (2*p.1+p.2)/3∈M ∧ (p.1+2*p.2)/3∈M ∧ cdiff p=3*d := by
+    obtain ⟨p,U,a,b,W,hs,ha,hb,hlo,hhi,hgap,hsub⟩ := h
+    have hab : a<b := by linarith [W.positive]
+    have ho := middle_double_outer W hs ha hb hab hlo hhi hgap
+    refine ⟨(2*a-b,2*b-a),mem_product.mpr ⟨mem_filter.mpr ⟨hsub ho.1,ho.2.1⟩,
+      mem_filter.mpr ⟨hsub ho.2.2.1,ho.2.2.2⟩⟩,?_,?_,?_⟩
+    · change (2*(2*a-b)+(2*b-a))/3∈M
+      rw [show (2*(2*a-b)+(2*b-a))/3=a by ring]
+      exact mem_filter.mpr ⟨hsub ha,hlo,by linarith⟩
+    · change ((2*a-b)+2*(2*b-a))/3∈M
+      rw [show ((2*a-b)+2*(2*b-a))/3=b by ring]
+      exact mem_filter.mpr ⟨hsub hb,by linarith,hhi⟩
+    · unfold cdiff; dsimp; linarith
+  obtain ⟨p,hp,hp1,hp2,hpd⟩ := double_outer d1 hD1
+  obtain ⟨q,hq,hq1,hq2,hqd⟩ := double_outer d2 hD2
+  have hpq : cdiff p≠cdiff q := by rw [hpd,hqd]; intro h; exact hd (by linarith)
+  have hsteps : ∀ e∈E, 2*cdiff p≠3*cdiff e ∧ 2*cdiff q≠3*cdiff e := by
+    intro e he
+    obtain ⟨d,hd,rfl⟩ := mem_image.mp he
+    rw [hdiffCell,hpd,hqd]
+    constructor
+    · intro h; apply hd1; rwa [show d1=d by linarith]
+    · intro h; apply hd2; rwa [show d2=d by linarith]
+  exact saturated_profile_no_two_double HT hL hM hR hE hE13 hsums hdiff hleft hright
+    hp hq hp1 hp2 hq1 hq2 hpq hsteps
+
+theorem nat_cast_filter_card (M : Finset ℕ) (p : ℝ→Prop) [DecidablePred p] :
+    ((M.image (fun n : ℕ => (n:ℝ))).filter p).card =
+      (M.filter fun n : ℕ => p (n:ℝ)).card := by
+  classical
+  have heq : (M.image (fun n : ℕ => (n:ℝ))).filter p =
+      (M.filter fun n : ℕ => p (n:ℝ)).image (fun n : ℕ => (n:ℝ)) := by
+    ext y
+    simp only [mem_filter,mem_image]
+    constructor
+    · rintro ⟨⟨n,hn,rfl⟩,hp⟩
+      exact ⟨n,⟨hn,hp⟩,rfl⟩
+    · rintro ⟨n,⟨hn,hp⟩,rfl⟩
+      exact ⟨⟨n,hn,rfl⟩,hp⟩
+  rw [heq]
+  exact card_image_of_injective _ (by intro a b h; change (a:ℝ)=(b:ℝ) at h; exact_mod_cast h)
+
+/-- Consumer for the exact natural WindowAnchor fields, using the already
+extracted center-single triples and actual middle-double divisibility data.
+No extra copies of MiddleBand's center-single extraction proof are needed. -/
+theorem nat_window_13_single_two_double_no_profile (HT : PairTable)
+    {x : ℝ} {N d1 d2 : ℕ} {S Pool T : Finset ℕ}
+    (hx : 1≤x) (steps : ∀ f∈S, 0<f ∧ f≤N)
+    (marks : ∀ m : ℕ, m∈Pool ↔ x<(m:ℝ) ∧ (m:ℝ)<x+3*(N:ℝ) ∧ ∃ f∈S, f∣m)
+    (hL : (Pool.filter fun a : ℕ => (a:ℝ)≤x+N).card=4)
+    (hM : (Pool.filter fun b : ℕ => x+N<(b:ℝ) ∧ (b:ℝ)≤x+2*N).card=7)
+    (hR : (Pool.filter fun c : ℕ => x+2*N<(c:ℝ)).card=4)
+    (h13 : T.card=13)
+    (hSingle : ∀ d∈T, ∃ b∈Pool, d≤b ∧ x+N<(b:ℝ) ∧ (b:ℝ)≤x+2*N ∧
+      b-d∈Pool ∧ ((b-d:ℕ):ℝ)≤x+N ∧ b+d∈Pool ∧ x+2*N<((b+d:ℕ):ℝ))
+    (hdS1 : d1∈S) (hdS2 : d2∈S)
+    (hD1 : ∃ a∈Pool, ∃ b∈Pool, d1∣a ∧ d1∣b ∧ a+d1=b ∧
+      x+N<(a:ℝ) ∧ (b:ℝ)≤x+2*N ∧ (Pool.filter fun m => d1∣m).card≤6)
+    (hD2 : ∃ a∈Pool, ∃ b∈Pool, d2∣a ∧ d2∣b ∧ a+d2=b ∧
+      x+N<(a:ℝ) ∧ (b:ℝ)≤x+2*N ∧ (Pool.filter fun m => d2∣m).card≤6)
+    (hd : d1≠d2) (hd1 : d1∉T) (hd2 : d2∉T) : False := by
+  classical
+  let A := Pool.image (fun n : ℕ => (n:ℝ))
+  let B := T.image (fun n : ℕ => (n:ℝ))
+  have hL' : (A.filter fun a => a≤x+N).card=4 := by
+    change ((Pool.image (fun n : ℕ => (n:ℝ))).filter _).card=4
+    rw [nat_cast_filter_card]
+    exact hL
+  have hM' : (A.filter fun b => x+N<b ∧ b≤x+2*N).card=7 := by
+    change ((Pool.image (fun n : ℕ => (n:ℝ))).filter _).card=7
+    rw [nat_cast_filter_card]
+    exact hM
+  have hR' : (A.filter fun c => x+2*N<c).card=4 := by
+    change ((Pool.image (fun n : ℕ => (n:ℝ))).filter _).card=4
+    rw [nat_cast_filter_card]
+    exact hR
+  have hB : B.card=13 := by
+    have he : B.card=T.card := card_image_of_injective _ (by intro a b h; change (a:ℝ)=(b:ℝ) at h; exact_mod_cast h)
+    omega
+  have hmem (a : ℕ) (ha : a∈Pool) : (a:ℝ)∈A := mem_image.mpr ⟨a,ha,rfl⟩
+  have hSingle' : ∀ d∈B, ∃ b∈A, x+N<b ∧ b≤x+2*N ∧
+      b-d∈A ∧ b-d≤x+N ∧ b+d∈A ∧ x+2*N<b+d := by
+    intro d hd
+    obtain ⟨j,hj,rfl⟩ := mem_image.mp hd
+    obtain ⟨b,hb,hjle,hlo,hhi,hLmem,hLhi,hRmem,hRlo⟩ := hSingle j hj
+    have hc : ((b-j:ℕ):ℝ)=(b:ℝ)-j := Nat.cast_sub hjle
+    have hc' : ((b+j:ℕ):ℝ)=(b:ℝ)+j := Nat.cast_add _ _
+    refine ⟨(b:ℝ),hmem b hb,hlo,hhi,?_,?_,?_,?_⟩
+    · rw [←hc]; exact hmem _ hLmem
+    · rw [←hc]; exact hLhi
+    · rw [←hc']; exact hmem _ hRmem
+    · rw [←hc']; exact hRlo
+  have hdouble (d : ℕ) (hd : d∈S)
+      (h : ∃ a∈Pool, ∃ b∈Pool, d∣a ∧ d∣b ∧ a+d=b ∧
+        x+N<(a:ℝ) ∧ (b:ℝ)≤x+2*N ∧ (Pool.filter fun m => d∣m).card≤6) :
+      ActualDouble x N A (d:ℝ) := by
+    obtain ⟨a,ha,b,hb,hda,hdb,hgap,hlo,hhi,hsize⟩ := h
+    refine ⟨0,castNatRow Pool d,(a:ℝ),(b:ℝ),castNatRow_full hx hd steps marks,?_,?_,?_,hlo,hhi,?_,
+      castNatRow_subset Pool d⟩
+    · rw [castNatRow_card]; exact hsize
+    · exact mem_image.mpr ⟨a,mem_filter.mpr ⟨ha,hda⟩,rfl⟩
+    · exact mem_image.mpr ⟨b,mem_filter.mpr ⟨hb,hdb⟩,rfl⟩
+    · have h : (a:ℝ)+d=b := by exact_mod_cast hgap
+      linarith
+  have h1 : (d1:ℝ)∉B := by
+    intro h
+    obtain ⟨d,hd,he⟩ := mem_image.mp h
+    have he' : d=d1 := by exact_mod_cast he
+    exact hd1 (he' ▸ hd)
+  have h2 : (d2:ℝ)∉B := by
+    intro h
+    obtain ⟨d,hd,he⟩ := mem_image.mp h
+    have he' : d=d2 := by exact_mod_cast he
+    exact hd2 (he' ▸ hd)
+  exact actual_13_single_two_double_no_profile HT hL' hM' hR' hB hSingle'
+    (hdouble d1 hdS1 hD1) (hdouble d2 hdS2 hD2) (by exact_mod_cast hd) h1 h2
+
 #print axioms proportional_zero
 #print axioms cross_parallel
 #print axioms sat_pruned
@@ -674,4 +1066,8 @@ theorem saturated_thirteen_cells {L R : Finset ℝ} {E : Finset Cell}
 #print axioms translated_no_two_double
 #print axioms collision_lower
 #print axioms saturated_thirteen_cells
+#print axioms saturated_profile_no_two_double
+#print axioms actual_13_single_two_double_no_profile
+#print axioms nat_cast_filter_card
+#print axioms nat_window_13_single_two_double_no_profile
 end Tyler650.Mixed13
