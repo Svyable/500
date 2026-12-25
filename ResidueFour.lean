@@ -121,7 +121,7 @@ private theorem arcsFormula (adj : I → I → Bool) (w : I → Nat) (labels l :
         rw [h,Nat.add_comm]
     simp only [verts,List.flatMap_cons,List.map_append,cat,List.map_cons,List.sum_cons] at ih ⊢
     rw [ih]
-    simpa [block,size] using congrArg
+    simpa [block,size,verts] using congrArg
       (fun z => z + (l.map (fun j => w j * degree adj w j labels)).sum) (aux (elems (w i)))
 
 /-- A template with positive and bounded weighted common-neighbor counts
