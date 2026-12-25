@@ -168,10 +168,28 @@ theorem outer9_edge_flags (hf : ¬HasFarEdges G 4) {u v : V} (hu : u∈T.O9s)
     T.directCover9 i u=true ∨ T.directCover9 i v=true ∨
       (∃ y∈T.thirdNeighbors9 u v,T.thirdCover9 i y=true) ∨
       (∃ y∈T.thirdNeighbors9 v u,T.thirdCover9 i y=true) := by
+  have direct : ∀ {z : V},i∈T.directSlots9 z∪T.spokeSlots9 z→T.directCover9 i z=true := by
+    intro z h
+    simpa only [directCover9,decide_eq_true_eq] using h
+  have third : ∀ {z : V},i∈(T.directLabels9 z).biUnion slots2_9→T.thirdCover9 i z=true := by
+    intro z h
+    simpa only [thirdCover9,decide_eq_true_eq] using h
   have h := T.outer9_edge_slots hf hu hv he (mem_univ i)
-  simp only [mem_union,thirdSlots9,mem_biUnion] at h
-  simp only [directCover9,thirdCover9,decide_eq_true_eq,mem_union,mem_biUnion]
-  tauto
+  rcases mem_union.mp h with h|h
+  · rcases mem_union.mp h with h|h
+    · rcases mem_union.mp h with h|h
+      · exact Or.inl (direct (mem_union.mpr (Or.inl h)))
+      · exact Or.inr (Or.inl (direct (mem_union.mpr (Or.inl h))))
+    · rcases mem_union.mp h with h|h
+      · change i∈(T.thirdNeighbors9 u v).biUnion (fun y=>(T.directLabels9 y).biUnion slots2_9) at h
+        obtain ⟨y,hy,hy'⟩ := mem_biUnion.mp h
+        exact Or.inr (Or.inr (Or.inl ⟨y,hy,third hy'⟩))
+      · change i∈(T.thirdNeighbors9 v u).biUnion (fun y=>(T.directLabels9 y).biUnion slots2_9) at h
+        obtain ⟨y,hy,hy'⟩ := mem_biUnion.mp h
+        exact Or.inr (Or.inr (Or.inr ⟨y,hy,third hy'⟩))
+  · rcases mem_union.mp h with h|h
+    · exact Or.inl (direct (mem_union.mpr (Or.inr h)))
+    · exact Or.inr (Or.inl (direct (mem_union.mpr (Or.inr h))))
 
 theorem outer9_edge_flag_charge (hf : ¬HasFarEdges G 4) {u v : V} (hu : u∈T.O9s)
     (hv : v∈T.O9s) (he : G.Adj u v) (i : Fin 9) :
@@ -180,9 +198,9 @@ theorem outer9_edge_flag_charge (hf : ¬HasFarEdges G 4) {u v : V} (hu : u∈T.O
       (∑ y∈T.thirdNeighbors9 v u,(T.thirdCover9 i y).toNat) := by
   rcases T.outer9_edge_flags hf hu hv he i with h|h|⟨y,hy,h⟩|⟨y,hy,h⟩
   · rw [h]
-    simp
+    simp <;> omega
   · rw [h]
-    simp
+    simp <;> omega
   · have hs := single_le_sum (f:=fun y=>(T.thirdCover9 i y).toNat)
       (fun _ _=>Nat.zero_le _) hy
     rw [h] at hs
