@@ -23,3 +23,5 @@ did not surface these exact values; specialist and complete historical
 priority review remain outstanding. The ordinary, not necessarily
 triangle-covered, book extremal theorem with floor(n²/4) edges is classical;
 it is not the same model. No claim of first proof or full conjecture resolution.
+
+No registry action is requested; this branch is an isolated preflight package, not a merge target.
