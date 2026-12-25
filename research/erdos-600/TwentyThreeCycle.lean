@@ -167,7 +167,8 @@ def permuteMask (m : Nat) (p : List Nat) := permuteMaskAux m 0 p
 def countMask (l : List Nat) (m : Nat) : Nat := l.countP (fun x => x == m)
 
 def permutationCheck (p : List Nat) : Bool :=
-  (p.length == 6) && (List.range 6).all (fun j => countMask p j == 1)
+  (p.length == 6) && p.all (fun j=>decide (j<6)) &&
+    (List.range 6).all (fun j => countMask p j == 1)
 
 def certificateOK (rs : List Nat) (c : List Nat × List Nat × Nat) : Bool :=
   let t := rs.map (fun m => permuteMask m c.2.1)
@@ -272,6 +273,80 @@ theorem normalized_missing_matrix (rs : List Nat) (len : rs.length=6)
   have valid : rs ∈ validMatrices := List.mem_filter.mpr ⟨mem,cols⟩
   exact all_member validMatrices hasCertificate normalization_table valid
 
+private theorem any_witness {A : Type} (l : List A) (f : A → Bool)
+    (h : l.any f=true) : ∃ a∈l, f a=true := by
+  induction l with
+  | nil => simp at h
+  | cons a l ih =>
+    simp only [List.any_cons,Bool.or_eq_true] at h
+    rcases h with h|h
+    · exact ⟨a,by simp,h⟩
+    obtain ⟨b,hb,q⟩ := ih h
+    exact ⟨b,by simp [hb],q⟩
+
+private theorem countRangeSix : ∀ j : Fin 6, countMask (List.range 6) j.val=1 := by decide
+
+private theorem canonical_pairs : ∀ k : Fin 4,
+    ((canonical[k.val]?).getD []).all (fun m=>rowPairs.contains m)=true := by decide
+
+/-- The checked certificate carries actual permutations, not only a
+numerical or row-count match. The first relabels the six low columns;
+the second identifies the row multiset after that relabeling. -/
+theorem certificate_permutations (rs : List Nat) (h : hasCertificate rs=true) :
+    ∃ (p : List Nat) (k : Fin 4),
+      List.Perm p (List.range 6) ∧
+        List.Perm (rs.map (fun m=>permuteMask m p)) ((canonical[k.val]?).getD []) := by
+  obtain ⟨c,hc,v⟩ := any_witness certificates (certificateOK rs) h
+  let p := c.2.1
+  let t := rs.map (fun m=>permuteMask m p)
+  let dst := (canonical[c.2.2]?).getD []
+  unfold certificateOK at v
+  change ((rs == c.1) && permutationCheck p && decide (c.2.2<4) &&
+    t.all (fun m=>rowPairs.contains m) &&
+    rowPairs.all (fun m=>countMask t m==countMask dst m))=true at v
+  simp only [Bool.and_eq_true,and_assoc,decide_eq_true_eq] at v
+  obtain ⟨_,hp,hk,ht,hcount⟩ := v
+  unfold permutationCheck at hp
+  simp only [Bool.and_eq_true,and_assoc] at hp
+  obtain ⟨_,hrange,hcounts⟩ := hp
+  let k : Fin 4 := ⟨c.2.2,hk⟩
+  refine ⟨p,k,?_,?_⟩
+  · apply List.perm_iff_count.mpr
+    intro m
+    change countMask p m=countMask (List.range 6) m
+    by_cases small : m<6
+    · have mem : m∈List.range 6 := List.mem_range.mpr small
+      have a := all_member (List.range 6) (fun j=>countMask p j==1) hcounts mem
+      have b : countMask p m=1 := by simpa using a
+      rw [b,countRangeSix ⟨m,small⟩]
+    have noP : m∉p := by
+      intro h
+      have a := all_member p (fun j=>decide (j<6)) hrange h
+      exact small (decide_eq_true_eq.mp a)
+    have noR : m∉List.range 6 := fun h=>small (List.mem_range.mp h)
+    change List.count m p=List.count m (List.range 6)
+    rw [List.count_eq_zero_of_not_mem noP,List.count_eq_zero_of_not_mem noR]
+  · change List.Perm t dst
+    apply List.perm_iff_count.mpr
+    intro m
+    change countMask t m=countMask dst m
+    by_cases mem : m∈rowPairs
+    · have a := all_member rowPairs (fun m=>countMask t m==countMask dst m) hcount mem
+      simpa using a
+    have noT : m∉t := by
+      intro h
+      have a := all_member t (fun m=>rowPairs.contains m) ht h
+      exact mem (by simpa using a)
+    have destValid := canonical_pairs k
+    change dst.all (fun m=>rowPairs.contains m)=true at destValid
+    have noDst : m∉dst := by
+      intro h
+      have a := all_member dst (fun m=>rowPairs.contains m) destValid h
+      exact mem (by simpa using a)
+    change List.count m t=List.count m dst
+    rw [List.count_eq_zero_of_not_mem noT,List.count_eq_zero_of_not_mem noDst]
+
+#print axioms certificate_permutations
 #print axioms choose_complete
 #print axioms matrix_count
 #print axioms normalization_table
