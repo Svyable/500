@@ -139,7 +139,7 @@ theorem dominant_anchors_loss {p n : ℕ} (hp : 0 < p)
     · have hy' : y ∈ insert z (H.image f) := by rw [hu]; exact mem_univ _
       obtain ⟨a,ha,he⟩ := mem_image.mp ((mem_insert.mp hy').resolve_left hy)
       rw [← he,hsingle a ha]
-      simp [loss,show f a ≠ z by simpa [he] using hy] <;> ring
+      simp [loss,show f a ≠ z by simpa [he] using hy]
   refine ⟨f,hopt,?_⟩
   unfold totalLoss
   simp_rw [hval]
