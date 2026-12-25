@@ -672,6 +672,113 @@ theorem saturated_inside_forbids_outside_page {G : V → V → Prop} {L : List V
   have cap := page_cap (G := G) nd old e
   omega
 
+/-- One degree-defect term is bounded by the graph's total degree loss. -/
+theorem member_degree_loss {G : V → V → Prop} {L : List V} {x : V} (hx : x∈L) :
+    OddPage.degreeDefect (deg G L x) 11≤OddPage.degreeLoss G L 11 := by
+  change OddPage.degreeDefect (deg G L x) 11≤sumOn L (fun z => OddPage.degreeDefect (deg G L z) 11)
+  exact sumOn_one_le L (fun z => OddPage.degreeDefect (deg G L z) 11) hx
+
+/-- Unconditional initial degree interval from the actual n=23 defect budget. -/
+theorem initial_degree_range {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (nd : L.Nodup)
+    (sym : ∀ {x y}, G x y → G y x) (old : ∀ x y, G x y → Book G 4 x y)
+    (edges : arcs G L=266) (x : V) (hx : x∈L) :
+    7≤deg G L x ∧ deg G L x≤16 := by
+  have bd := OddPage.twentythree_four_variance (G := G) len sym nd old edges
+  have m := member_degree_loss (G := G) hx
+  have d : OddPage.degreeDefect (deg G L x) 11≤21 := by omega
+  let k := deg G L x
+  change OddPage.degreeDefect k 11≤21 at d
+  change 7≤k ∧ k≤16
+  by_cases lo : k≤6
+  · have a : 5≤11-k := by omega
+    have b : 6≤12-k := by omega
+    have mul := Nat.mul_le_mul a b
+    change (k-11)*(k-12)+(11-k)*(12-k)≤21 at d
+    change 30≤(11-k)*(12-k) at mul
+    omega
+  by_cases hi : 17≤k
+  · have a : 6≤k-11 := by omega
+    have b : 5≤k-12 := by omega
+    have mul := Nat.mul_le_mul a b
+    change (k-11)*(k-12)+(11-k)*(12-k)≤21 at d
+    change 30≤(k-11)*(k-12) at mul
+    omega
+  omega
+
+private theorem degree_defect_even_range (d : Nat) (range : 7≤d ∧ d≤16) :
+    ∃ k : Nat, OddPage.degreeDefect d 11=2*k := by
+  have c : d=7 ∨ d=8 ∨ d=9 ∨ d=10 ∨ d=11 ∨ d=12 ∨ d=13 ∨ d=14 ∨ d=15 ∨ d=16 := by omega
+  rcases c with e|e|e|e|e|e|e|e|e|e <;> subst d
+  · exact ⟨10,rfl⟩
+  · exact ⟨6,rfl⟩
+  · exact ⟨3,rfl⟩
+  · exact ⟨1,rfl⟩
+  · exact ⟨0,rfl⟩
+  · exact ⟨0,rfl⟩
+  · exact ⟨1,rfl⟩
+  · exact ⟨3,rfl⟩
+  · exact ⟨6,rfl⟩
+  · exact ⟨10,rfl⟩
+
+private theorem sum_defect_even (L : List V) (f : V → Nat)
+    (range : ∀ x∈L,7≤f x ∧ f x≤16) :
+    ∃ k : Nat, sumOn L (fun x => OddPage.degreeDefect (f x) 11)=2*k := by
+  induction L with
+  | nil => exact ⟨0,rfl⟩
+  | cons x L ih =>
+    obtain ⟨k,h⟩ := degree_defect_even_range (f x) (range x (by simp))
+    obtain ⟨j,q⟩ := ih (fun y hy => range y (by simp [hy]))
+    refine ⟨k+j,?_⟩
+    change OddPage.degreeDefect (f x) 11+sumOn L (fun y => OddPage.degreeDefect (f y) 11)=2*(k+j)
+    omega
+
+/-- The actual graph's defect is even and at most twenty. -/
+theorem actual_defect_cap {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (nd : L.Nodup)
+    (sym : ∀ {x y}, G x y → G y x) (old : ∀ x y, G x y → Book G 4 x y)
+    (edges : arcs G L=266) :
+    OddPage.degreeLoss G L 11≤20 := by
+  have bd := OddPage.twentythree_four_variance (G := G) len sym nd old edges
+  obtain ⟨k,h⟩ := sum_defect_even L (deg G L) (fun x hx =>
+    initial_degree_range (G := G) len nd sym old edges x hx)
+  change OddPage.degreeLoss G L 11=2*k at h
+  omega
+
+/-- A local directed page tariff for two actual neighbor classes. A class
+whose every edge at v needs at least k pages in a second class can consume
+at most four such incidences per neighbor in the second class. -/
+theorem neighbor_class_tariff {G : V → V → Prop} {L : List V}
+    (nd : L.Nodup) (sym : ∀ {x y}, G x y → G y x)
+    (old : ∀ x y, G x y → Book G 4 x y)
+    (v : V) (p q : V → Prop) (k : Nat)
+    (ap : ∀ x ∈ part L p, G v x) (bq : ∀ x ∈ part L q, G v x)
+    (lower : ∀ x ∈ part L p, k≤Lower.pg G (part L q) v x) :
+    (part L p).length*k≤(part L q).length*4 := by
+  let A := part L p
+  let B := part L q
+  have a : sumOn A (fun _ => k)≤sumOn A (fun w => if G v w then Lower.pg G B v w else 0) := by
+    apply sumOn_mono
+    intro x hx
+    rw [if_pos (ap x hx)]
+    exact lower x hx
+  have b : sumOn B (fun u => if G v u then Lower.pg G A v u else 0)≤sumOn B (fun _ => 4) := by
+    apply sumOn_mono
+    intro u hu
+    have cap := page_cap (G := G) nd old (bq u hu)
+    have m := page_mono_part G L p v u
+    change Lower.pg G A v u≤Lower.pg G L v u at m
+    rw [if_pos (bq u hu)]
+    omega
+  have swap := local_cross_pages G A B v sym
+  rw [sumOn_const] at a b
+  change A.length*k≤B.length*4
+  omega
+
+#print axioms member_degree_loss
+#print axioms initial_degree_range
+#print axioms actual_defect_cap
+#print axioms neighbor_class_tariff
 #print axioms high_six_neighborhood
 #print axioms uniform_fourth_one
 #print axioms outside_miss_degree
