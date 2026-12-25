@@ -124,16 +124,22 @@ theorem root_weighted_identity (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
       unfold edgeDepth at hp
       have h : G.dist u x=3 ∨ G.dist v x=3 := by omega
       rcases h with h|h
-      · exact card_pos.mpr ⟨true,by simp [SideSet,sideVertex,h]⟩
-      · exact card_pos.mpr ⟨false,by simp [SideSet,sideVertex,h]⟩
+      · exact card_pos.mpr ⟨true,mem_filter.mpr ⟨mem_univ _,by simpa [sideVertex] using h⟩⟩
+      · exact card_pos.mpr ⟨false,mem_filter.mpr ⟨mem_univ _,by simpa [sideVertex] using h⟩⟩
     have hle : (SideSet G u v x).card≤2 := by
       have hh := card_le_card (subset_univ (SideSet G u v x))
       simpa using hh
     have hd : x∈D↔(SideSet G u v x).card=2 := by
       change x∈(B.filter fun x=>degIn G (edgeLayer G u v 2) x=2) ↔ _
-      rw [mem_filter,←he]
+      rw [mem_filter]
+      change x∈B ∧ (edgeInto G u v x 2).card=2 ↔ _
+      rw [←he]
       simp [hx]
-    split <;> simp_all [hd] <;> omega
+    by_cases hxD : x∈D
+    · simp [hxD,hd.mp hxD]
+    · have hn2 : (SideSet G u v x).card≠2 := fun h2=>hxD (hd.mpr h2)
+      simp only [if_neg hxD]
+      omega
   have hprod : ∀ x∈B,∀ y∈G.neighborFinset x∩B,
       (SideSet G u v x).card*(SideSet G u v y).card =
       1+(if x∈D then 1 else 0)+(if y∈D then 1 else 0) := by
@@ -289,8 +295,9 @@ theorem double_events_even [LinearOrder V] : 2∣(DoubleEvents G).card := by
     · intro he
       rcases mem_union.mp he with he|he
       · exact (mem_filter.mp he).1
-      · obtain ⟨e,he,rfl⟩ := mem_image.mp he
-        exact hswap _ (mem_filter.mp he).1
+      · obtain ⟨p,hp,hpe⟩ := mem_image.mp he
+        rw [←hpe]
+        exact hswap p (mem_filter.mp hp).1
     · intro he
       rcases e with ⟨⟨u,v⟩,x⟩
       have hadj := (mem_orderedRoots G).mp (mem_taggedUnion.mp he).1
@@ -356,7 +363,14 @@ theorem double_iff_sides (hf : ¬HasFarEdges G 4) (hg : GirthSeven G)
   · intro h
     have hS : SideSet G u v x=univ := by
       ext b
-      cases b <;> simp [SideSet,sideVertex,h.1,h.2]
+      constructor
+      · intro _; exact mem_univ b
+      · intro _
+        apply mem_filter.mpr
+        refine ⟨mem_univ _,?_⟩
+        cases b
+        · simpa [sideVertex] using h.2
+        · simpa [sideVertex] using h.1
     have hh := side_count_eq_parent G hf hg huv hx
     rw [hS,card_univ,Fintype.card_bool] at hh
     exact mem_filter.mpr ⟨hx,hh.symm⟩
@@ -387,6 +401,7 @@ theorem double_external_far (_hf : ¬HasFarEdges G 4) (_hg : GirthSeven G)
     3≤G.dist t x ∧ 3≤G.dist t y := by
   have hz3 := (mem_filter.mp hz).1
   have hzD := ((edgeLayer_mem G).mp hz3).2
+  change edgeDepth G x y z=3 at hzD
   have hd := edgeDepth_diff G (u:=x) (v:=y) hzt
   have hn : edgeDepth G x y t≠2 := fun he=>ht ((edgeLayer_mem G).mpr ⟨adj_active G hzt,he⟩)
   unfold edgeDepth at *
@@ -414,7 +429,7 @@ theorem mem_same_contact {u v x y : V} {b c : Bool} :
       G.Adj u v ∧ x∈edgeLayer G u v 3 ∧ y∈edgeLayer G u v 3 ∧ G.Adj x y ∧
       G.dist (sideVertex u v b) x=3 ∧ G.dist (sideVertex u v c) y=3 ∧ b=c := by
   simp only [SameContacts,Contacts,mem_filter,mem_taggedUnion,mem_orderedRoots,
-    mem_inter,G.mem_neighborFinset,mem_product,SideSet,mem_univ,true_and]
+    mem_inter,G.mem_neighborFinset,product_eq_sprod,mem_product,SideSet,mem_univ,true_and]
   tauto
 
 /-- Same-side contacts are exactly ordered-double events, together
@@ -519,9 +534,12 @@ theorem same_contacts_card (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
         omega
       have he := double_external_unique G hc hxy hd huv huv' hn hn'
       rw [he]
-  rw [←him,card_image_iff.mpr hinj]
-  change ((DoubleEvents G).product (univ : Finset Bool)).card=2*(DoubleEvents G).card
-  rw [product_eq_sprod,card_product,card_univ,Fintype.card_bool,mul_comm]
+  calc
+    (SameContacts G).card = ((SameContacts G).image f).card := (card_image_iff.mpr hinj).symm
+    _ = S.card := congrArg Finset.card him
+    _ = 2*(DoubleEvents G).card := by
+      change ((DoubleEvents G).product (univ : Finset Bool)).card=2*(DoubleEvents G).card
+      rw [product_eq_sprod,card_product,card_univ,Fintype.card_bool,mul_comm]
 
 #print axioms weighted_contact_budget
 #print axioms contacts_card

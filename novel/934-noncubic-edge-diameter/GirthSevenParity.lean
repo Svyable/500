@@ -51,7 +51,7 @@ theorem mem_opp_contact {u v x y : V} {b c : Bool} :
       G.Adj u v ∧ x∈edgeLayer G u v 3 ∧ y∈edgeLayer G u v 3 ∧ G.Adj x y ∧
       G.dist (sideVertex u v b) x=3 ∧ G.dist (sideVertex u v c) y=3 ∧ b≠c := by
   simp only [OppContacts,Contacts,mem_filter,mem_taggedUnion,mem_orderedRoots,
-    mem_inter,G.mem_neighborFinset,mem_product,SideSet,mem_univ,true_and]
+    mem_inter,G.mem_neighborFinset,product_eq_sprod,mem_product,SideSet,mem_univ,true_and]
   tauto
 
 /-- Recover the simple eight-cycle from its marked root edge,
@@ -553,7 +553,7 @@ are charged by bijections on original graph walks and edges. -/
 theorem no_girth_seven_51 (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
     (hg : GirthSeven G) (hm : G.edgeFinset.card=51) : False := by
   classical
-  let _ : LinearOrder V := LinearOrder.lift' (Fintype.equivFin V) (Fintype.equivFin V).injective
+  letI : LinearOrder V := LinearOrder.lift' (Fintype.equivFin V) (Fintype.equivFin V).injective
   have ha := weighted_contact_budget G hc hf hg hm
   rw [←double_events_card,←contacts_card,←extra_events_card] at ha
   have hs := contact_split G
