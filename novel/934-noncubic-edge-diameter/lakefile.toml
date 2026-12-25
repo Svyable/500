@@ -1,6 +1,6 @@
 name = "EdgeDiameter"
 version = "0.1.0"
-defaultTargets = ["EdgeDiameter", "Witness", "Tokens"]
+defaultTargets = ["EdgeDiameter", "Witness", "Tokens", "CubicPrune"]
 
 [[require]]
 name = "mathlib"
@@ -15,3 +15,6 @@ name = "Witness"
 
 [[lean_lib]]
 name = "Tokens"
+
+[[lean_lib]]
+name = "CubicPrune"
