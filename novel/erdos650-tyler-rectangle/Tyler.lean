@@ -310,3 +310,208 @@ theorem witness_middle_pairs :
 #print axioms witness_middle_pairs
 
 end Tyler650
+
+namespace Tyler650
+open Finset
+
+/-! The six-row rectangle normalization. Affine coordinates are integer pairs
+(s,c), interpreted at t as s*t+c. The only exceptional t are exact rational
+roots of the affine three-term progression equation. -/
+
+abbrev Aff := ℤ × ℤ
+abbrev APTriple := Aff × Aff × Aff
+
+def affinePoints (v w : ℤ) : Finset Aff :=
+  {(0,0), (0,2), (1,0), (1,v), (1,v+w),
+   (-1,0), (-1,-v), (-1,-v-w), (-1,4), (-1,4-v), (-1,4-v-w),
+   (2,0), (2,-2), (2,2*v), (2,2*v-2), (2,2*(v+w)), (2,2*(v+w)-2)}
+
+def affineTriples (v w : ℤ) : Finset APTriple :=
+  (affinePoints v w).product ((affinePoints v w).product (affinePoints v w))
+
+def apDen (p : APTriple) : ℤ := 2*p.2.1.1-p.1.1-p.2.2.1
+def apNum (p : APTriple) : ℤ := p.1.2+p.2.2.2-2*p.2.1.2
+def affineGap (p : APTriple) : Aff := (p.2.1.1-p.1.1,p.2.1.2-p.1.2)
+
+def canonGap (g : Aff) : Aff :=
+  if 0 < g.1 ∨ (g.1 = 0 ∧ 0 < g.2) then g else (-g.1,-g.2)
+
+def genericGaps (v w : ℤ) : Finset Aff :=
+  ((affineTriples v w).filter fun p => p.1 ≠ p.2.1 ∧ apDen p = 0 ∧ apNum p = 0).image
+    (fun p => canonGap (affineGap p))
+
+def apRoot (p : APTriple) : ℚ := (apNum p : ℚ)/(apDen p : ℚ)
+
+def exceptionalRoots (v w : ℤ) : Finset ℚ :=
+  (((affineTriples v w).filter fun p => apDen p ≠ 0).image apRoot).filter
+    (fun t => (v+w+2 : ℤ) < t)
+
+def valQ (t : ℚ) (p : Aff) : ℚ := p.1*t+p.2
+
+noncomputable def valR (t : ℝ) (p : Aff) : ℝ := p.1*t+p.2
+
+def rationalGaps (v w : ℤ) (t : ℚ) : Finset ℚ :=
+  ((affineTriples v w).filter fun p =>
+    valQ t p.1 < valQ t p.2.1 ∧ 2*valQ t p.2.1 = valQ t p.1+valQ t p.2.2).image
+    (fun p => valQ t p.2.1-valQ t p.1)
+
+noncomputable def realGaps (v w : ℤ) (t : ℝ) : Finset ℝ :=
+  ((affineTriples v w).filter fun p =>
+    valR t p.1 < valR t p.2.1 ∧ 2*valR t p.2.1 = valR t p.1+valR t p.2.2).image
+    (fun p => valR t p.2.1-valR t p.1)
+
+def SpacingPattern (v w : ℤ) : Prop :=
+  (v=4 ∧ w=4) ∨ (v=1 ∧ w=4) ∨ (v=4 ∧ w=1) ∨
+  (v=1 ∧ w=3) ∨ (v=3 ∧ w=1)
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem generic_table (v w : ℤ) (h : SpacingPattern v w) :
+    (genericGaps v w).card ≤ 8 := by
+  rcases h with h | h | h | h | h <;> obtain ⟨rfl,rfl⟩ := h <;> decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem exceptional_table (v w : ℤ) (h : SpacingPattern v w) :
+    ∀ t ∈ exceptionalRoots v w, (rationalGaps v w t).card ≤ 12 := by
+  rcases h with h | h | h | h | h <;> obtain ⟨rfl,rfl⟩ := h <;> decide +kernel
+
+private theorem val_cast (t : ℚ) (p : Aff) :
+    valR (t:ℝ) p = (valQ t p : ℝ) := by
+  simp only [valR,valQ]
+  push_cast
+  rfl
+
+private theorem realGaps_cast (v w : ℤ) (t : ℚ) :
+    realGaps v w (t:ℝ) =
+      (rationalGaps v w t).image (fun q : ℚ => (q:ℝ)) := by
+  classical
+  ext y
+  simp only [realGaps,rationalGaps,mem_image,mem_filter]
+  constructor
+  · rintro ⟨p,hp,⟨hl,he⟩,rfl⟩
+    simp only [val_cast] at hl he ⊢
+    refine ⟨valQ t p.2.1-valQ t p.1,⟨p,hp,⟨?_,?_⟩,rfl⟩,?_⟩
+    · exact_mod_cast hl
+    · exact_mod_cast he
+    · push_cast
+      rfl
+  · rintro ⟨q,⟨p,hp,⟨hl,he⟩,rfl⟩,rfl⟩
+    refine ⟨p,hp,⟨?_,?_⟩,?_⟩
+    · simp only [val_cast]
+      exact_mod_cast hl
+    · simp only [val_cast]
+      exact_mod_cast he
+    · simp only [val_cast]
+      push_cast
+      rfl
+
+private theorem root_of_AP {p : APTriple} {t : ℝ}
+    (h : 2*valR t p.2.1 = valR t p.1+valR t p.2.2)
+    (hd : apDen p ≠ 0) : t = (apRoot p : ℝ) := by
+  have h0 : (apDen p : ℝ) ≠ 0 := by exact_mod_cast hd
+  have he : (apDen p : ℝ)*t = (apNum p : ℝ) := by
+    simp only [apDen,apNum]
+    push_cast
+    simp only [valR] at h
+    linarith
+  unfold apRoot
+  push_cast
+  apply (eq_div_iff h0).mpr
+  linarith
+
+private theorem gap_eval (t : ℝ) (p : APTriple) :
+    valR t (affineGap p) = valR t p.2.1-valR t p.1 := by
+  simp only [valR,affineGap]
+  push_cast
+  ring
+
+private theorem canonical_abs (t : ℝ) (g : Aff) :
+    |valR t (canonGap g)| = |valR t g| := by
+  unfold canonGap
+  split_ifs
+  · rfl
+  · have he : valR t (-g.1,-g.2) = -(valR t g) := by
+      simp only [valR]
+      push_cast
+      ring
+    rw [he,abs_neg]
+
+/-- Exact transfer from the five finite rational tables to arbitrary real t.
+The proof distinguishes an exceptional affine root from the identity class. -/
+theorem normalized_gap_bound (v w : ℤ) (h : SpacingPattern v w)
+    (t : ℝ) (ht : (v+w+2 : ℤ) < t) : (realGaps v w t).card ≤ 12 := by
+  classical
+  by_cases hex : ∃ q ∈ exceptionalRoots v w, t = (q:ℝ)
+  · obtain ⟨q,hq,rfl⟩ := hex
+    rw [realGaps_cast]
+    exact (Finset.card_image_le).trans (exceptional_table v w h q hq)
+  · have hsub : realGaps v w t ⊆
+        (genericGaps v w).image (fun g => |valR t g|) := by
+      intro y hy
+      obtain ⟨p,hp,rfl⟩ := Finset.mem_image.mp hy
+      obtain ⟨hpt,hl,he⟩ := Finset.mem_filter.mp hp
+      have hd : apDen p = 0 := by
+        by_contra hd
+        have heq := root_of_AP he hd
+        apply hex
+        refine ⟨apRoot p,mem_filter.mpr ⟨mem_image.mpr ⟨p,mem_filter.mpr ⟨hpt,hd⟩,rfl⟩,?_⟩,heq⟩
+        rw [heq] at ht
+        exact_mod_cast ht
+      have hn : apNum p = 0 := by
+        have hc : (apDen p:ℝ) = 0 := by exact_mod_cast hd
+        have h0 : (apNum p:ℝ) = 0 := by
+          simp only [apDen,apNum] at hc ⊢
+          push_cast at hc ⊢
+          simp only [valR] at he
+          have hh := congrArg (fun r : ℝ => r*t) hc
+          linarith
+        exact_mod_cast h0
+      have hne : p.1 ≠ p.2.1 := by
+        intro e
+        rw [e] at hl
+        exact (lt_irrefl _ hl)
+      refine mem_image.mpr ⟨canonGap (affineGap p),mem_image.mpr
+        ⟨p,mem_filter.mpr ⟨hpt,hne,hd,hn⟩,rfl⟩,?_⟩
+      rw [canonical_abs,gap_eval,abs_of_pos (sub_pos.mpr hl)]
+    exact (card_le_card hsub).trans (Finset.card_image_le.trans ((generic_table v w h).trans (by omega)))
+
+end Tyler650
+
+namespace Tyler650
+open Finset
+
+noncomputable def overlapCount (c v w : ℝ) : ℕ :=
+  (if v=c then 1 else 0) + (if w=c then 1 else 0) + (if v+w=c then 1 else 0)
+
+theorem normalized_overlap_le_two (v w : ℝ) (hv : 0<v) (hw : 0<w) :
+    overlapCount 1 v w + overlapCount 4 v w ≤ 2 := by
+  unfold overlapCount
+  split_ifs <;> (first | omega | (exfalso; linarith))
+
+/-- Distinct steps exclude any upper gap 2 in normalized coordinates.
+Equality of the collision budget leaves precisely five spacing patterns. -/
+theorem normalized_overlap_patterns (v w : ℝ) (hv : 0<v) (hw : 0<w)
+    (hnv : v≠2) (hnw : w≠2) (hnvw : v+w≠2)
+    (he : 2 ≤ overlapCount 1 v w + overlapCount 4 v w) :
+    ∃ i j : ℤ, v=i ∧ w=j ∧ SpacingPattern i j := by
+  classical
+  unfold overlapCount at he
+  split_ifs at he <;> try omega <;> try (exfalso; linarith) <;>
+    try (exfalso; apply hnv; linarith) <;>
+    try (exfalso; apply hnw; linarith) <;>
+    try (exfalso; apply hnvw; linarith) <;>
+    first
+    | exact ⟨4,4,by norm_num; linarith,by norm_num; linarith, by decide +kernel⟩
+    | exact ⟨1,4,by norm_num; linarith,by norm_num; linarith, by decide +kernel⟩
+    | exact ⟨4,1,by norm_num; linarith,by norm_num; linarith, by decide +kernel⟩
+    | exact ⟨1,3,by norm_num; linarith,by norm_num; linarith, by decide +kernel⟩
+    | exact ⟨3,1,by norm_num; linarith,by norm_num; linarith, by decide +kernel⟩
+
+end Tyler650
+
+#print axioms Tyler650.generic_table
+#print axioms Tyler650.exceptional_table
+#print axioms Tyler650.normalized_gap_bound
+#print axioms Tyler650.normalized_overlap_le_two
+#print axioms Tyler650.normalized_overlap_patterns
