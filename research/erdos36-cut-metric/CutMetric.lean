@@ -546,10 +546,12 @@ def chainScore (x : ℕ → Bool) : ℕ → ℤ
 theorem chainScore_five (x : ℕ → Bool) :
     chainScore x 5 = initialFive (x 0) (x 1) (x 2) (x 3) (x 4) := by
   norm_num [chainScore,chainStep,initialFive]
+  ring
 
 theorem chainScore_six (x : ℕ → Bool) :
     chainScore x 6 = initialSix (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) := by
   norm_num [chainScore,chainStep,initialSix]
+  ring
 
 theorem chainStep_six_add (x : ℕ → Bool) (t : ℕ) :
     chainStep x (t+6) = appendCost
