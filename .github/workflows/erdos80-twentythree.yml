@@ -91,7 +91,7 @@ jobs:
           import re
           from pathlib import Path
           s=Path("audit.log").read_text()
-          for ns,names in {"TwentyThreeCycle":["choose_complete","matrix_count","normalization_table","normalized_missing_matrix"]}.items():
+          for ns,names in {"TwentyThreeCycle":["certificate_permutations","choose_complete","matrix_count","normalization_table","normalized_missing_matrix"]}.items():
               for name in names:
                   match=re.search(r"'Erdos600\."+ns+r"\."+name+r"' depends on axioms: \[([^\]]*)\]",s)
                   no_axioms = ("\'Erdos600."+ns+"."+name+"\' does not depend on any axioms") in s
@@ -114,7 +114,7 @@ jobs:
                 if let .axiomInfo _ := ci then throw <| IO.userError s!"unexpected axiom {n}"
                 decls := decls.insert n ci
             let checked ← base.replay decls
-            for n in [`Erdos600.TwentyThreeCycle.choose_complete,`Erdos600.TwentyThreeCycle.matrix_count,`Erdos600.TwentyThreeCycle.normalization_table,`Erdos600.TwentyThreeCycle.normalized_missing_matrix] do
+            for n in [`Erdos600.TwentyThreeCycle.certificate_permutations,`Erdos600.TwentyThreeCycle.choose_complete,`Erdos600.TwentyThreeCycle.matrix_count,`Erdos600.TwentyThreeCycle.normalization_table,`Erdos600.TwentyThreeCycle.normalized_missing_matrix] do
               unless checked.contains n do throw <| IO.userError s!"missing {n}"
             IO.println "Kernel replay passed"
           LEAN
@@ -145,7 +145,7 @@ jobs:
           import re
           from pathlib import Path
           s=Path("audit.log").read_text()
-          for ns,names in {"TwentyThreeMasks":["six_bit_values","six_bit_pairs","missing_bit","missing_row_pair","actual_legal_mask_matrix","actual_normalized_mask_matrix"]}.items():
+          for ns,names in {"TwentyThreeMasks":["actual_normalized_permutations","six_bit_values","six_bit_pairs","missing_bit","missing_row_pair","actual_legal_mask_matrix","actual_normalized_mask_matrix"]}.items():
               for name in names:
                   match=re.search(r"'Erdos600\."+ns+r"\."+name+r"' depends on axioms: \[([^\]]*)\]",s)
                   no_axioms = ("\'Erdos600."+ns+"."+name+"\' does not depend on any axioms") in s
@@ -168,7 +168,7 @@ jobs:
                 if let .axiomInfo _ := ci then throw <| IO.userError s!"unexpected axiom {n}"
                 decls := decls.insert n ci
             let checked ← base.replay decls
-            for n in [`Erdos600.TwentyThreeMasks.six_bit_values,`Erdos600.TwentyThreeMasks.six_bit_pairs,`Erdos600.TwentyThreeMasks.missing_bit,`Erdos600.TwentyThreeMasks.missing_row_pair,`Erdos600.TwentyThreeMasks.actual_legal_mask_matrix,`Erdos600.TwentyThreeMasks.actual_normalized_mask_matrix] do
+            for n in [`Erdos600.TwentyThreeMasks.actual_normalized_permutations,`Erdos600.TwentyThreeMasks.six_bit_values,`Erdos600.TwentyThreeMasks.six_bit_pairs,`Erdos600.TwentyThreeMasks.missing_bit,`Erdos600.TwentyThreeMasks.missing_row_pair,`Erdos600.TwentyThreeMasks.actual_legal_mask_matrix,`Erdos600.TwentyThreeMasks.actual_normalized_mask_matrix] do
               unless checked.contains n do throw <| IO.userError s!"missing {n}"
             IO.println "Kernel replay passed"
           LEAN
