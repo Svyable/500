@@ -1,6 +1,6 @@
 name = "weightedMinCutSpectral"
 version = "0.1.0"
-defaultTargets = ["WeightedCut", "DonorSharp"]
+defaultTargets = ["WeightedCut", "DonorSharp", "DonorMincut"]
 
 [[require]]
 name = "mathlib"
@@ -22,3 +22,6 @@ name = "WeightedCut"
 
 [[lean_lib]]
 name = "DonorSharp"
+
+[[lean_lib]]
+name = "DonorMincut"

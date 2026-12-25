@@ -154,10 +154,9 @@ theorem pathPair_cut_end {m : ℕ} (hm : 0 < m) (κ : ℝ) :
     have hu : u=0 ↔ (u:ℕ)=0 := by simp [Fin.ext_iff]
     have hv : v=0 ↔ (v:ℕ)=0 := by simp [Fin.ext_iff]
     simp only [mem_singleton,pathPairWeight,mem_insert,Prod.mk.injEq,p,q,i]
-    rw [hu,hv]
     simp only [pathGraph_adj]
     have hj : ∀ z : Fin (m+1), z=j ↔ (z:ℕ)=1 := by simp [j,Fin.ext_iff]
-    rw [hu,hv,hj,hj]
+    simp only [hu,hv,hj]
     split_ifs <;> first | omega | rfl
   unfold cutWeight
   rw [Finset.sum_congr rfl (fun r _ => hS r), ← Finset.sum_filter]

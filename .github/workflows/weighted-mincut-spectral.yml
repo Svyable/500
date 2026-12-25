@@ -32,20 +32,23 @@ jobs:
           lake build
           lake env lean -DwarningAsError=true WeightedCut.lean | tee audit.log
           lake env lean -DwarningAsError=true DonorSharp.lean | tee sharp.log
-          ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' WeightedCut.lean DonorSharp.lean
+          lake env lean -DwarningAsError=true DonorMincut.lean | tee donor.log
+          ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' WeightedCut.lean DonorSharp.lean DonorMincut.lean
           python3 - <<'PY'
           import re
-          rows = re.findall(r"'(Svyable\.WeightedCut\.[^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", open('audit.log').read() + open('sharp.log').read())
-          assert len(rows) == 11, rows
+          rows = re.findall(r"'(Svyable\.WeightedCut\.[^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", open('audit.log').read() + open('sharp.log').read() + open('donor.log').read())
+          assert len(rows) == 13, rows
           for name, ax in rows:
               assert set(filter(None, map(str.strip, ax.split(',')))) <= {'propext','Classical.choice','Quot.sound'}, (name,ax)
-          print("11 named standard-only audits")
+          print("13 named standard-only audits")
           PY
       - name: Independent Lean kernel replay
         working-directory: research/weighted-mincut-spectral
         run: |
           set -euo pipefail
           lake env leanchecker --verbose WeightedCut
+          lake env leanchecker --verbose DonorMincut
+          lake env leanchecker --verbose Nagamochi1992.Section5.Mincut
           lake env leanchecker --verbose DonorSharp
           lake env leanchecker --verbose Fiedler1973.Basic.Analysis.DiscreteWirtinger
           lake env leanchecker --verbose Fiedler1973.Examples.PathCycle

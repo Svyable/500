@@ -57,19 +57,19 @@ theorem crossed_levels_le (y : ℕ → ℝ) (n i j : ℕ)
     simpa only [hc,he] using interval_sq_le y n j i h hi hy
 
 /-- Rank-ordered initial segments; the map is the sorting permutation's inverse. -/
-def prefix {n : ℕ} (σ : Equiv.Perm (Fin n)) (k : ℕ) : Finset (Fin n) :=
+def rankPrefix {n : ℕ} (σ : Equiv.Perm (Fin n)) (k : ℕ) : Finset (Fin n) :=
   univ.filter (fun i => (σ.symm i : ℕ) ≤ k)
 
 theorem prefix_nonempty {n : ℕ} (σ : Equiv.Perm (Fin n)) (k : ℕ)
-    (hk : k+1 < n) : (prefix σ k).Nonempty := by
+    (hk : k+1 < n) : (rankPrefix σ k).Nonempty := by
   refine ⟨σ ⟨0, by omega⟩, ?_⟩
-  simp [prefix]
+  simp [rankPrefix]
 
 theorem prefix_ne_univ {n : ℕ} (σ : Equiv.Perm (Fin n)) (k : ℕ)
-    (hk : k+1 < n) : prefix σ k ≠ univ := by
+    (hk : k+1 < n) : rankPrefix σ k ≠ univ := by
   intro h
-  have hp : σ ⟨k+1,hk⟩ ∈ prefix σ k := by rw [h]; exact mem_univ _
-  simp [prefix] at hp
+  have hp : σ ⟨k+1,hk⟩ ∈ rankPrefix σ k := by rw [h]; exact mem_univ _
+  simp [rankPrefix] at hp
 
 /-- Coordinates in sorted order on the occupied finite range. -/
 noncomputable def sortedExtend {n : ℕ} (x : Fin n → ℝ) (σ : Equiv.Perm (Fin n)) (k : ℕ) : ℝ :=
@@ -101,15 +101,17 @@ theorem cut_energy_dominates_path {n : ℕ} (a b : E → Fin n) (w : E → ℝ)
     intro k hk
     have hk' : k<n := by omega
     have hm := Tuple.monotone_sort x
-    have horder : (⟨k,hk'⟩ : Fin n) ≤ ⟨k+1,hk⟩ := by omega
-    simpa only [Function.comp_apply, y, sortedExtend, dif_pos hk, dif_pos hk'] using hm horder
+    have horder : (⟨k,hk'⟩ : Fin n) ≤ ⟨k+1,hk⟩ := by
+      change k ≤ k+1
+      omega
+    simpa only [Function.comp_apply, y, sortedExtend, dite_eq_left hk, dite_eq_left hk'] using hm horder
   have hprefix (k : ℕ) (hk : k ∈ range (n-1)) :
-      κ ≤ cutWeight a b w (prefix σ k) :=
+      κ ≤ cutWeight a b w (rankPrefix σ k) :=
     hcut _ (prefix_nonempty σ k (by have := mem_range.mp hk; omega))
       (prefix_ne_univ σ k (by have := mem_range.mp hk; omega))
   change κ*(∑ k ∈ range (n-1), d k) ≤ _
   calc
-    _ ≤ ∑ k ∈ range (n-1), cutWeight a b w (prefix σ k)*d k := by
+    _ ≤ ∑ k ∈ range (n-1), cutWeight a b w (rankPrefix σ k)*d k := by
       rw [Finset.mul_sum]
       exact Finset.sum_le_sum fun k hk => mul_le_mul_of_nonneg_right (hprefix k hk) (by positivity)
     _ = ∑ k ∈ range (n-1), ∑ e,
@@ -120,8 +122,8 @@ theorem cut_energy_dominates_path {n : ℕ} (a b : E → Fin n) (w : E → ℝ)
       rw [Finset.sum_mul]
       apply Finset.sum_congr rfl
       intro e _
-      simp only [prefix,mem_filter,mem_univ,true_and,not_le,crosses]
-      split_ifs <;> ring
+      simp only [rankPrefix,mem_filter,mem_univ,true_and,not_le,crosses]
+      split_ifs <;> first | ring | omega
     _ = ∑ e, ∑ k ∈ range (n-1),
         if crosses (σ.symm (a e)) (σ.symm (b e)) k then w e*d k else 0 := Finset.sum_comm
     _ ≤ edgeEnergy a b w x := by
