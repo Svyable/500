@@ -1,0 +1,78 @@
+name: Tyler saturated 13-single mixed profile
+on:
+  push:
+    branches: [research/650-tyler-rectangle]
+    paths: ['novel/erdos650-tyler-rectangle/Mixed13Core.lean','novel/erdos650-tyler-rectangle/Mixed13Table.lean','.github/workflows/erdos650-mixed13.yml']
+  workflow_dispatch:
+concurrency:
+  group: tyler650-mixed13-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  mixed13:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: 0df444a360eaa60ab8c11dca51a86af692955474
+          path: mathlib-pinned
+          persist-credentials: false
+      - name: Prepare pinned imports
+        working-directory: mathlib-pinned
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          lake exe cache get Mathlib
+      - name: Replay symbolic coefficient and saturation core
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "Source HEAD $GITHUB_SHA"
+          src="$PWD/novel/erdos650-tyler-rectangle"
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$src/Mixed13Core.lean" "$src/Mixed13Table.lean"; then exit 1; fi
+          cp "$src/Tyler.lean" mathlib-pinned/Tyler650Replay.lean
+          cp "$src/WindowAdapter.lean" mathlib-pinned/WindowAdapterReplay.lean
+          cp "$src/Mixed13Core.lean" mathlib-pinned/Mixed13CoreReplay.lean
+          cd mathlib-pinned
+          mkdir -p .lake/build/lib/lean
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/Tyler650Replay.olean Tyler650Replay.lean
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/WindowAdapterReplay.olean WindowAdapterReplay.lean
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/Mixed13CoreReplay.olean Mixed13CoreReplay.lean | tee mixed-audit.log
+          lake env leanchecker -v Mixed13CoreReplay
+          python3 - <<'PY'
+          import pathlib,re
+          expected = {'Tyler650.Mixed13.'+n for n in ['proportional_zero','cross_parallel','sat_pruned','sat_cross_ray','pairBad_no_sat','no_ordered_pair_sat','translated_no_two_double','collision_lower','saturated_thirteen_cells']}
+          allowed = {'propext','Classical.choice','Quot.sound'}
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path("mixed-audit.log").read_text())
+          assert len(rows) == len(expected) and {x for x,_ in rows} == expected, rows
+          assert all({x.strip() for x in ax.split(',') if x.strip()} <= allowed for _,ax in rows), rows
+          print("MIXED_CORE_AXIOM_AUDIT_PASS", len(rows))
+          PY
+      - name: Kernel-check diagonal-indexed pair ledger
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "Source HEAD $GITHUB_SHA"
+          cp novel/erdos650-tyler-rectangle/Mixed13Table.lean mathlib-pinned/Mixed13TableReplay.lean
+          cd mathlib-pinned
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/Mixed13TableReplay.olean Mixed13TableReplay.lean | tee mixed-table-audit.log
+          lake env leanchecker -v Mixed13TableReplay
+          python3 - <<'PY'
+          import pathlib,re
+          expected = {'Tyler650.Mixed13.'+n for n in ['pruned_counts','pair_bad_table','pair_table_closed','translated_no_two_double_closed']}
+          allowed = {'propext','Classical.choice','Quot.sound'}
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path("mixed-table-audit.log").read_text())
+          assert len(rows) == len(expected) and {x for x,_ in rows} == expected, rows
+          assert all({x.strip() for x in ax.split(',') if x.strip()} <= allowed for _,ax in rows), rows
+          print("MIXED_TABLE_AXIOM_AUDIT_PASS", len(rows))
+          PY
