@@ -44,7 +44,7 @@ jobs:
           python3 - <<'PY'
           import re
           s=open('audit.log').read()
-          expected={'cross_negative','parity_zero','energy_split','hatCell_nonneg','moment_tariff'}
+          expected={'cross_negative','parity_zero','energy_split','hatCell_nonneg','moment_tariff','hat_moment_tariff','normalized_centroid_tariff'}
           for n in expected:
               name='TylerReflection.'+n
               m=re.search(re.escape("'"+name+"'")+" depends on axioms: \\[([^\\]]*)\\]",s)
