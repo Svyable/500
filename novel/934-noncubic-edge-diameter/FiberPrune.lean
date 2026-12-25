@@ -301,4 +301,16 @@ theorem edge_card_four_le_54 (hdeg : ∀ v, (G.neighborFinset v).card ≤ 3)
   have hcount := active_degree_sum G hc
   omega
 
+/-- The exact threshold-style consequence in endpoint-distance form:
+55 edges suffice to force a far pair in any finite subcubic graph. -/
+theorem far_edges_of_55 (hdeg : ∀ v, (G.neighborFinset v).card≤3)
+    (hm : 55≤G.edgeFinset.card) : HasFarEdges G 4 := by
+  by_contra hfar
+  obtain ⟨e,he⟩ := card_pos.mp (show 0<G.edgeFinset.card by omega)
+  induction e using Sym2.inductionOn with
+  | hf a b =>
+    have hab : G.Adj a b := by simpa using he
+    have h := edge_card_four_le_54 G hdeg hfar a b hab
+    omega
+
 end Erdos934Subcubic
