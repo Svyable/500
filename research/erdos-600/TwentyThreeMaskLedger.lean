@@ -20,7 +20,7 @@ theorem column_mask_count (f : Roster G L) (A : List V) (j : Nat) (hj : j<12) :
     rw [rowMask_bit f w j hj,ih]
     let z := f.N.get ⟨j,by rw [f.n_len];exact hj⟩
     change boolNum (decide (¬G w z)) + (part A (fun v=>¬G v z)).length = (part (w::A) (fun v=>¬G v z)).length
-    by_cases e : G w z <;> simp [part,boolNum,List.filter_cons,e]
+    by_cases e : G w z <;> simp [part,boolNum,List.filter_cons,e,Nat.add_comm]
 
 theorem column_mask_count_sym (f : Roster G L) (sym : ∀ {x y},G x y→G y x)
     (A : List V) (j : Nat) (hj : j<12) :
