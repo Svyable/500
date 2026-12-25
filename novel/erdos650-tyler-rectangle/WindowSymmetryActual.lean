@@ -8,7 +8,7 @@ def Phase (x : ℝ) (k : ℤ) (t : Bool) : Prop :=
 
 theorem phase_exists (x : ℝ) : ∃ k : ℤ, ∃ t : Bool, Phase x k t := by
   by_cases h : x=(⌊x⌋:ℝ)
-  · exact ⟨⌊x⌋,false,by simpa [Phase] using h⟩
+  · exact ⟨⌊x⌋,false,h⟩
   · exact ⟨⌊x⌋,true,by
       change (⌊x⌋:ℝ) < x ∧ x < (⌊x⌋:ℝ)+1
       exact ⟨lt_of_le_of_ne (Int.floor_le x) (fun he => h he.symm),Int.lt_floor_add_one x⟩⟩
@@ -30,7 +30,7 @@ theorem phase_interval {x : ℝ} {k m : ℤ} {N : ℕ} {t : Bool}
     x < (m:ℝ) ∧ (m:ℝ) < x+3*(N:ℝ) ↔
       0 < m-k ∧ m-k < phaseLength N t := by
   cases t
-  · simp only [Phase,if_false] at h
+  · change x=(k:ℝ) at h
     change x < (m:ℝ) ∧ (m:ℝ) < x+3*(N:ℝ) ↔ 0 < m-k ∧ m-k < 3*(N:ℤ)
     rw [h]
     constructor
@@ -42,7 +42,7 @@ theorem phase_interval {x : ℝ} {k m : ℤ} {N : ℕ} {t : Bool}
       have h1 : k < m := by omega
       have h2 : m < k+3*(N:ℤ) := by omega
       exact ⟨by exact_mod_cast h1,by exact_mod_cast h2⟩
-  · simp only [Phase,if_true] at h
+  · change (k:ℝ) < x ∧ x < (k:ℝ)+1 at h
     change x < (m:ℝ) ∧ (m:ℝ) < x+3*(N:ℝ) ↔ 0 < m-k ∧ m-k < 3*(N:ℤ)+1
     constructor
     · intro h'
