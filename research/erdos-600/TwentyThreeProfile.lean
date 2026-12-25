@@ -424,7 +424,11 @@ theorem high_thirteen_low_bill {G : V → V → Prop} {L : List V}
       change (part L (fun x=>G u x ∧ d x=12)).length=deg G H12 u
       calc
         _ = sumOn (part L (fun x=>G u x ∧ d x=12)) (fun _=>1) := by rw [sumOn_const,Nat.mul_one]
-        _ = sumOn L (fun x=>if G u x ∧ d x=12 then 1 else 0) := sumOn_filter L _ _
+        _ = sumOn L (fun x=>if G u x ∧ d x=12 then 1 else 0) := by
+          rw [sumOn_filter]
+          apply sumOn_congr
+          intro x _
+          by_cases p : G u x ∧ d x=12 <;> simp [p]
         _ = sumOn H12 (fun x=>if G u x then 1 else 0) := by
           change sumOn L (fun x=>if G u x ∧ d x=12 then 1 else 0)=sumOn (part L (fun x=>d x=12)) _
           rw [sumOn_filter]
@@ -651,10 +655,16 @@ theorem low_only_scalar : ∀ (b : Fin 2) (c : Fin 4) (e : Fin 8),
     2*e.val≤13+2*b.val+c.val → 13≤scalarK b.val c.val e.val →
     scalarH b.val c.val e.val≤7 →
     156*e.val+108*scalarH b.val c.val e.val≤scalarBill b.val c.val e.val →
-    b.val=0 ∧ c.val=0 ∧ e.val=6 := by decide
+    b.val=0 ∧ c.val=0 ∧ e.val=6 := by
+  intro b c e
+  rcases (show b.val=0 ∨ b.val=1 by omega) with hb|hb <;>
+    rcases (show c.val=0 ∨ c.val=1 ∨ c.val=2 ∨ c.val=3 by omega) with hc|hc|hc|hc <;>
+    rcases (show e.val=0 ∨ e.val=1 ∨ e.val=2 ∨ e.val=3 ∨ e.val=4 ∨ e.val=5 ∨ e.val=6 ∨ e.val=7 by omega) with he|he|he|he|he|he|he|he <;>
+    rw [hb,hc,he] <;> decide
 
 noncomputable section
 open Classical
+open Seventeen
 
 /-- The actual high13-only-low tariff eliminates every small lower pool
 except the single e=6 rounding case. The zero-lower regime uses the
