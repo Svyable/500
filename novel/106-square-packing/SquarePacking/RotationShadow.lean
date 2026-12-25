@@ -62,8 +62,8 @@ theorem abs_x_closed (q : Sq) (p : ℝ × ℝ) (hp : p ∈ q.closed) :
     linarith
   rw [he]
   calc
-    _ ≤ |q.c*q.u p|+|q.s*q.v p| := by simpa only [sub_eq_add_neg, abs_neg] using abs_add_le (q.c*q.u p) (-(q.s*q.v p))
-    _ ≤ |q.c|*(q.d/2)+|q.s|*(q.d/2) := by
+    _ ≤ |q.c*q.u p| + |q.s*q.v p| := by simpa only [sub_eq_add_neg, abs_neg] using abs_add_le (q.c*q.u p) (-(q.s*q.v p))
+    _ ≤ |q.c| * (q.d/2)+|q.s| * (q.d/2) := by
       simp only [abs_mul]
       exact add_le_add (mul_le_mul_of_nonneg_left hp.1 (abs_nonneg _))
         (mul_le_mul_of_nonneg_left hp.2 (abs_nonneg _))
@@ -78,8 +78,8 @@ theorem abs_y_closed (q : Sq) (p : ℝ × ℝ) (hp : p ∈ q.closed) :
     linarith
   rw [he]
   calc
-    _ ≤ |q.s*q.u p|+|q.c*q.v p| := abs_add_le _ _
-    _ ≤ |q.s|*(q.d/2)+|q.c|*(q.d/2) := by
+    _ ≤ |q.s*q.u p| + |q.c*q.v p| := abs_add_le _ _
+    _ ≤ |q.s| * (q.d/2)+|q.c| * (q.d/2) := by
       simp only [abs_mul]
       gcongr
     _ = _ := by unfold span; ring
@@ -92,7 +92,7 @@ theorem abs_negLocal {r d : ℝ} (hd : 0 ≤ d) : |negLocal r d| = d/2 := by
   · rw [show -d/2 = -(d/2) by ring, abs_neg, abs_of_nonneg (by positivity)]
   · exact abs_of_nonneg (by positivity)
 
-theorem mul_negLocal (r d : ℝ) : r*negLocal r d = -|r|*d/2 := by
+theorem mul_negLocal (r d : ℝ) : r*negLocal r d = -|r| * d/2 := by
   unfold negLocal
   split_ifs with h
   · rw [abs_of_nonneg h]; ring
@@ -149,19 +149,19 @@ theorem inner_of_axisBox (q : Sq) (p : ℝ × ℝ)
   change |q.u p| < q.d/2 ∧ |q.v p| < q.d/2
   constructor
   · calc
-      _ ≤ |q.c|*|p.1-q.o.1|+|q.s|*|p.2-q.o.2| := by
+      _ ≤ |q.c| * |p.1-q.o.1| + |q.s| * |p.2-q.o.2| := by
         unfold Sq.u
         simpa only [abs_mul] using abs_add_le (q.c*(p.1-q.o.1)) (q.s*(p.2-q.o.2))
-      _ ≤ |q.c|*m+|q.s|*m := by
+      _ ≤ |q.c| * m+|q.s| * m := by
         exact add_le_add (mul_le_mul_of_nonneg_left (le_max_left _ _) (abs_nonneg _))
           (mul_le_mul_of_nonneg_left (le_max_right _ _) (abs_nonneg _))
       _ = q.span*m := by unfold span; ring
       _ < _ := hlt
   · calc
-      _ ≤ |q.s|*|p.1-q.o.1|+|q.c|*|p.2-q.o.2| := by
+      _ ≤ |q.s| * |p.1-q.o.1| + |q.c| * |p.2-q.o.2| := by
         unfold Sq.v
         simpa only [abs_mul, abs_neg] using abs_add_le (-q.s*(p.1-q.o.1)) (q.c*(p.2-q.o.2))
-      _ ≤ |q.s|*m+|q.c|*m := by
+      _ ≤ |q.s| * m+|q.c| * m := by
         exact add_le_add (mul_le_mul_of_nonneg_left (le_max_left _ _) (abs_nonneg _))
           (mul_le_mul_of_nonneg_left (le_max_right _ _) (abs_nonneg _))
       _ = q.span*m := by unfold span; ring
@@ -232,12 +232,12 @@ theorem tilted_shadow (q : Sq) {h δ : ℝ} (hδ : 0 < δ) (ht : δ < q.tilt)
   have hb1 : q.c*b ≤ h := by linarith
   have ha2 : δ*|a| ≤ h := by
     calc
-      _ ≤ |q.s|*|a| := mul_le_mul_of_nonneg_right hs (abs_nonneg _)
+      _ ≤ |q.s| * |a| := mul_le_mul_of_nonneg_right hs (abs_nonneg _)
       _ = q.s*a := by rw [← abs_mul, abs_of_nonneg ha0]
       _ ≤ _ := ha1
   have hb2 : δ*|b| ≤ h := by
     calc
-      _ ≤ |q.c|*|b| := mul_le_mul_of_nonneg_right hc (abs_nonneg _)
+      _ ≤ |q.c| * |b| := mul_le_mul_of_nonneg_right hc (abs_nonneg _)
       _ = q.c*b := by rw [← abs_mul, abs_of_nonneg hb0]
       _ ≤ _ := hb1
   have ha3 : |a| ≤ h/δ := (le_div_iff₀ hδ).2 (by nlinarith)
@@ -249,7 +249,7 @@ theorem tilted_shadow (q : Sq) {h δ : ℝ} (hδ : 0 < δ) (ht : δ < q.tilt)
     linarith
   rw [hx']
   calc
-    _ ≤ |q.c*a|+|q.s*b| := abs_sub _ _
+    _ ≤ |q.c*a| + |q.s*b| := abs_sub _ _
     _ ≤ 1*(h/δ)+1*(h/δ) := by
       simp only [abs_mul]
       exact add_le_add (mul_le_mul q.abs_c_le_one ha3 (abs_nonneg _) zero_le_one)
