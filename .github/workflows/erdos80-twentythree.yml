@@ -29,8 +29,8 @@ jobs:
           cd research/erdos-600
           export LEAN_PATH=.
           lean --version
-          grep -En '\b(sorry|sorryAx|admit|native_decide|axiom)\b' TwentyThree.lean && exit 1 || test $? -eq 1
-          for part in Packing Clone Count Tensor Gap Ladder Grid Above ResidueFour OddPage Seventeen TwentyThree; do
+          grep -En '\b(sorry|sorryAx|admit|native_decide|axiom)\b' TwentyThree.lean TwentyThreeCycle.lean && exit 1 || test $? -eq 1
+          for part in Packing Clone Count Tensor Gap Ladder Grid Above ResidueFour OddPage Seventeen TwentyThree TwentyThreeCycle; do
             lean -DwarningAsError=true -o "$part.olean" "$part.lean" | tee -a audit.log
           done
           python3 - <<'PY'
@@ -42,24 +42,29 @@ jobs:
               match=re.search(r"'Erdos600\.TwentyThree\."+name+r"' depends on axioms: \[([^\]]*)\]",s)
               if not match or set(filter(None,match[1].split(", ")))-{"propext","Classical.choice","Quot.sound"}:
                   raise SystemExit("Missing or unexpected dependencies for "+name)
+          for name in ["choose_complete","matrix_count","normalization_table","normalized_missing_matrix"]:
+              match=re.search(r"'Erdos600\.TwentyThreeCycle\."+name+r"' depends on axioms: \[([^\]]*)\]",s)
+              if not match or set(filter(None,match[1].split(", ")))-{"propext","Classical.choice","Quot.sound"}:
+                  raise SystemExit("Missing or unexpected dependencies for "+name)
           PY
           cat > Replay23.lean <<'LEAN'
           import Lean
           import TwentyThree
+          import TwentyThreeCycle
           open Lean
           def main : IO Unit := do
             initSearchPath (← findSysroot)
             let base ← importModules #[{module := `Std}] {}
-            let full ← importModules #[{module := `TwentyThree}] {}
+            let full ← importModules #[{module := `TwentyThree},{module := `TwentyThreeCycle}] {}
             let mut decls := ({} : Std.HashMap Name ConstantInfo)
             for (n,ci) in full.constants do
               if let some idx := full.getModuleIdxFor? n then
-                unless [`Packing,`Count,`Clone,`Tensor,`Gap,`Ladder,`Grid,`Above,`ResidueFour,`OddPage,`Seventeen,`TwentyThree].contains full.header.moduleNames[idx.toNat]! do continue
+                unless [`Packing,`Count,`Clone,`Tensor,`Gap,`Ladder,`Grid,`Above,`ResidueFour,`OddPage,`Seventeen,`TwentyThree,`TwentyThreeCycle].contains full.header.moduleNames[idx.toNat]! do continue
                 if ci.isUnsafe || ci.isPartial then continue
                 if let .axiomInfo _ := ci then throw <| IO.userError s!"unexpected axiom {n}"
                 decls := decls.insert n ci
             let checked ← base.replay decls
-            for n in [`Erdos600.TwentyThree.high_six_neighborhood,`Erdos600.TwentyThree.uniform_fourth_one,`Erdos600.TwentyThree.outside_miss_degree,`Erdos600.TwentyThree.outside_pair_union,`Erdos600.TwentyThree.saturated_inside_forbids_outside_page,`Erdos600.TwentyThree.final_range_counts,`Erdos600.TwentyThree.lower_profile_gate,`Erdos600.TwentyThree.terminal_profiles_of_range,`Erdos600.TwentyThree.high_six_exists,`Erdos600.TwentyThree.high_six_low_pages,`Erdos600.TwentyThree.high_sum_tariff,`Erdos600.TwentyThree.retained_budget,`Erdos600.TwentyThree.deficit_budget,`Erdos600.TwentyThree.triangle_cap23,`Erdos600.TwentyThree.page_third_limit,`Erdos600.TwentyThree.page_class_bound,`Erdos600.TwentyThree.high_edge_saturated_small,`Erdos600.TwentyThree.high_pages_low,`Erdos600.TwentyThree.high_degree_cap,`Erdos600.TwentyThree.high_pair_intersection] do
+            for n in [`Erdos600.TwentyThree.high_six_neighborhood,`Erdos600.TwentyThree.uniform_fourth_one,`Erdos600.TwentyThree.outside_miss_degree,`Erdos600.TwentyThree.outside_pair_union,`Erdos600.TwentyThree.saturated_inside_forbids_outside_page,`Erdos600.TwentyThree.final_range_counts,`Erdos600.TwentyThree.lower_profile_gate,`Erdos600.TwentyThree.terminal_profiles_of_range,`Erdos600.TwentyThree.high_six_exists,`Erdos600.TwentyThree.high_six_low_pages,`Erdos600.TwentyThree.high_sum_tariff,`Erdos600.TwentyThree.retained_budget,`Erdos600.TwentyThree.deficit_budget,`Erdos600.TwentyThree.triangle_cap23,`Erdos600.TwentyThree.page_third_limit,`Erdos600.TwentyThree.page_class_bound,`Erdos600.TwentyThree.high_edge_saturated_small,`Erdos600.TwentyThree.high_pages_low,`Erdos600.TwentyThree.high_degree_cap,`Erdos600.TwentyThree.high_pair_intersection,`Erdos600.TwentyThreeCycle.choose_complete,`Erdos600.TwentyThreeCycle.matrix_count,`Erdos600.TwentyThreeCycle.normalization_table,`Erdos600.TwentyThreeCycle.normalized_missing_matrix] do
               unless checked.contains n do throw <| IO.userError s!"missing {n}"
             IO.println "Kernel replay passed"
           LEAN
