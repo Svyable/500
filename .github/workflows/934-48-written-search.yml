@@ -1,0 +1,89 @@
+name: Erdős 934 48-edge written finite controls
+on:
+  push:
+    branches: [research/934-48-obstruction]
+    paths:
+      - '.github/workflows/934-48-written-search.yml'
+      - 'novel/934-noncubic-edge-diameter/check-c9-girth6-48.mjs'
+      - 'novel/934-noncubic-edge-diameter/check-c5-wiring-48.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  c5-ports:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: novel/934-noncubic-edge-diameter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          python3 check-c5-wiring-48.py > c5-normal.log
+          python3 -O check-c5-wiring-48.py > c5-opt.log
+          cmp c5-normal.log c5-opt.log
+          cat c5-normal.log
+  c9-outer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - {m: 5, lo: 0, hi: 1}
+          - {m: 6, lo: 0, hi: 9}
+          - {m: 7, lo: 0, hi: 41}
+          - {m: 8, lo: 0, hi: 53}
+          - {m: 8, lo: 53, hi: 106}
+          - {m: 9, lo: 0, hi: 54}
+          - {m: 9, lo: 54, hi: 108}
+          - {m: 9, lo: 108, hi: 162}
+          - {m: 9, lo: 162, hi: 214}
+    defaults:
+      run:
+        working-directory: novel/934-noncubic-edge-diameter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Exact integer search, no stored giant graph arrays
+        run: |
+          set -euo pipefail
+          node check-c9-girth6-48.mjs ${{ matrix.m }} ${{ matrix.lo }} ${{ matrix.hi }} | tee receipt-${{ matrix.m }}-${{ matrix.lo }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: receipt-${{ matrix.m }}-${{ matrix.lo }}
+          path: novel/934-noncubic-edge-diameter/receipt-*.json
+  aggregate:
+    runs-on: ubuntu-latest
+    needs: [c5-ports,c9-outer]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: receipt-*
+          path: receipts
+          merge-multiple: true
+      - name: Require all exact canonical frames, exact raw count and zero leaves
+        run: |
+          python3 - <<'PY'
+          import json,pathlib
+          expected={5:(1,9),6:(9,301),7:(41,6359),8:(106,48046),9:(214,233347)}
+          rows=[json.loads(p.read_text()) for p in pathlib.Path("receipts").glob("*.json")]
+          if len(rows)!=9:
+              raise ValueError(("missing shard",len(rows)))
+          for m,(n,count) in expected.items():
+              xs=sorted([r for r in rows if r["m"]==m],key=lambda r:r["lo"])
+              pos=0
+              for r in xs:
+                  if r["lo"]!=pos or r["canonicalFrames"]!=n or r["hi"]<=pos or r["direct"]!=r["hi"]-r["lo"] or r["finished"]!=r["labels"] or r["leaves"]!=0:
+                      raise ValueError(r)
+                  pos=r["hi"]
+              if pos!=n or sum(r["labels"] for r in xs)!=count:
+                  raise ValueError((m,pos,count,xs))
+              print(m,"frames",n,"raw labels",count,"DFS nodes",sum(r["nodes"] for r in xs),"complete cubic leaves",0)
+          print("Written exact finite controls only; no claim of kernel-certified graph transport.")
+          PY
