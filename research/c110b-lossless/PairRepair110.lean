@@ -18,7 +18,7 @@ def fixedCovered (p : Fin 15) (e : Edge) : Bool :=
 def computedTarget (p : Fin 15) : List Nat :=
   (List.range 1024).filter (fun i => !fixedCovered p (edgeAt i))
 def originalMask (r : Fin 6) : Nat :=
-  ((List.range 8).map fun i => if 0 < (rows[r.val]!)[i]! then 2^i else 0).sum
+  ((List.range 8).map fun i => if (0 : Int) < (rows[r.val]!)[i]! then 2^i else 0).sum
 
 theorem edges_exact : edgeData.toList = edges := by decide
 theorem edge_valid : ∀ i : Fin 1024, validEdge (edgeAt i.val) := by decide
@@ -146,7 +146,9 @@ theorem edge_cover_inequality (p : Fin 15) (f g : Nat → Bool) (i : Nat) (hi : 
     cases hb : f (positiveEndpoint (spec p).sa (edgeAt i)) <;>
     cases hc : g (negativeEndpoint (spec p).sb (edgeAt i)) <;>
     cases hd : g (positiveEndpoint (spec p).sb (edgeAt i)) <;>
-    norm_num [label,coverVal,covered,cut,ha,hb,hc,hd] at h1 h2 ⊢
+    norm_num [label,coverVal,covered,cut,ha,hb,hc,hd] at h1 <;>
+    norm_num [label,coverVal,covered,cut,ha,hb,hc,hd] at h2 <;>
+    norm_num [label,coverVal,covered,cut,ha,hb,hc,hd]
 
 theorem target_index (p : Fin 15) (i : Nat) (hi : i ∈ (spec p).targetIds) : i < 1024 := by
   rw [(data_exact p).2.2.2.1] at hi
@@ -195,12 +197,8 @@ theorem term_sound (p : Fin 15) (f g : Nat → Bool)
     have hb : ((targetSize p - 5 : Nat) : ℝ) ≤ (coveredTarget p f g : ℝ) := by exact_mod_cast hbudget
     have hw : (toWeighted p t).row =
         ⟨[],(spec p).targetIds,-((targetSize p - 5 : Nat) : Int)⟩ := by simp [toWeighted,h4]
-    rw [hw]
-    change value (vars p f g) [] - value (vars p f g) (spec p).targetIds ≤
-      ((-((targetSize p - 5 : Nat) : Int)) : ℝ)
-    rw [show value (vars p f g) [] = 0 by simp [value],hs]
-    push_cast
-    linarith
+    have hvnil : value (vars p f g) [] = 0 := by simp [value]
+    simpa [hw,hvnil,hs] using neg_le_neg hb
     
 /-- No two cuts with the two published coordinate orientations can improve 1018,
     even if their sign functions are arbitrary monotone Boolean functions. -/

@@ -37,7 +37,23 @@ def rhsTotal : List Weighted → Int
   | [] => 0
   | t::ts => (t.weight : Int) * t.row.rhs + rhsTotal ts
 
-def sorted (l : List Nat) : List Nat := l.mergeSort (fun a b => decide (a ≤ b))
+/-- Structural radix partition, with no opaque sorting implementation in the checker.
+    Every pass preserves the multiset, regardless of the chosen number of bits. -/
+def radix : Nat → List Nat → List Nat
+  | 0, l => l
+  | n+1, l =>
+    radix n (l.filter (fun v => v.testBit n)) ++
+    radix n (l.filter (fun v => !v.testBit n))
+
+theorem radix_perm (n : Nat) (l : List Nat) : (radix n l).Perm l := by
+  induction n generalizing l with
+  | zero => exact List.Perm.refl _
+  | succ n ih =>
+    change (radix n (l.filter (fun v => v.testBit n)) ++
+      radix n (l.filter (fun v => !v.testBit n))).Perm l
+    exact ((ih _).append (ih _)).trans (List.filter_append_perm _ _)
+
+def sorted (l : List Nat) : List Nat := radix 11 l
 
 /-- Only exact coefficient cancellation and strict negativity are trusted inputs. -/
 def Check (cert : List Weighted) : Prop :=
@@ -76,9 +92,9 @@ theorem combination_bound (x : Nat → ℝ) (cert : List Weighted)
 theorem sound (x : Nat → ℝ) (cert : List Weighted) (hc : Check cert)
     (h : ∀ t ∈ cert, value x t.row.pos - value x t.row.neg ≤ (t.row.rhs : ℝ)) : False := by
   have hp : (sorted (positiveTotal cert)).Perm (positiveTotal cert) :=
-    List.mergeSort_perm _ _
+    radix_perm _ _
   have hn : (sorted (negativeTotal cert)).Perm (negativeTotal cert) :=
-    List.mergeSort_perm _ _
+    radix_perm _ _
   have heq : (positiveTotal cert).Perm (negativeTotal cert) := by
     have hmid : (sorted (positiveTotal cert)).Perm (negativeTotal cert) := by
       rw [hc.1]
