@@ -1,0 +1,120 @@
+name: Aging spring second order
+on:
+  push:
+    branches: ['research/aging-spring-second-order']
+  pull_request:
+    paths:
+      - 'research/aging-spring-second-order/**'
+      - '.github/workflows/aging-spring-second-order.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-and-kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact head and Lean toolchain
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Source and warning-fatal audit
+        working-directory: research/aging-spring-second-order
+        run: |
+          set -euxo pipefail
+          lake exe cache get
+          lake build AgingSpring VolterraResponse VolterraIntegral VolterraRay VolterraSolution VolterraCertificate UniversalProfile AgingProfile VolterraSensitivity UniversalRoot PhysicalTaylor PhysicalTaylorBounds PhysicalExpansion PhysicalRoot RootExpansion PhysicalTime FreezeInverse Dimensionless
+          lake env lean -DwarningAsError=true AgingSpring.lean | tee audit-1.log
+          lake env lean -DwarningAsError=true VolterraResponse.lean | tee audit-2.log
+          lake env lean -DwarningAsError=true VolterraIntegral.lean | tee audit-3.log
+          lake env lean -DwarningAsError=true VolterraRay.lean | tee audit-4.log
+          lake env lean -DwarningAsError=true VolterraSolution.lean | tee audit-5.log
+          lake env lean -DwarningAsError=true VolterraCertificate.lean | tee audit-6.log
+          lake env lean -DwarningAsError=true UniversalProfile.lean | tee audit-7.log
+          lake env lean -DwarningAsError=true AgingProfile.lean | tee audit-8.log
+          lake env lean -DwarningAsError=true VolterraSensitivity.lean | tee audit-9.log
+          lake env lean -DwarningAsError=true UniversalRoot.lean | tee audit-10.log
+          lake env lean -DwarningAsError=true PhysicalTaylor.lean | tee audit-11.log
+          lake env lean -DwarningAsError=true PhysicalTaylorBounds.lean | tee audit-12.log
+          lake env lean -DwarningAsError=true PhysicalExpansion.lean | tee audit-13.log
+          lake env lean -DwarningAsError=true PhysicalRoot.lean | tee audit-14.log
+          lake env lean -DwarningAsError=true RootExpansion.lean | tee audit-15.log
+          lake env lean -DwarningAsError=true PhysicalTime.lean | tee audit-16.log
+          lake env lean -DwarningAsError=true FreezeInverse.lean | tee audit-17.log
+          lake env lean -DwarningAsError=true Dimensionless.lean | tee audit-18.log
+          ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' AgingSpring.lean VolterraResponse.lean VolterraIntegral.lean VolterraRay.lean VolterraSolution.lean VolterraCertificate.lean UniversalProfile.lean AgingProfile.lean VolterraSensitivity.lean UniversalRoot.lean PhysicalTaylor.lean PhysicalTaylorBounds.lean PhysicalExpansion.lean PhysicalRoot.lean RootExpansion.lean PhysicalTime.lean FreezeInverse.lean Dimensionless.lean
+          python3 - <<'PY'
+          import re
+          s = open('audit-1.log').read() + open('audit-2.log').read() + open('audit-3.log').read() + open('audit-4.log').read() + open('audit-5.log').read() + open('audit-6.log').read() + open('audit-7.log').read() + open('audit-8.log').read() + open('audit-9.log').read() + open('audit-10.log').read() + open('audit-11.log').read() + open('audit-12.log').read() + open('audit-13.log').read() + open('audit-14.log').read() + open('audit-15.log').read() + open('audit-16.log').read() + open('audit-17.log').read() + open('audit-18.log').read()
+          rows = re.findall(r"'(Svyable\.AgingSpring\.[^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", s)
+          assert len(rows) == 143, rows
+          for name, ax in rows:
+              assert set(filter(None, map(str.strip, ax.split(',')))) <= {'propext','Classical.choice','Quot.sound'}, (name,ax)
+          print("143 named standard-only audits")
+          PY
+      - name: Independent Lean kernel replay
+        working-directory: research/aging-spring-second-order
+        run: |
+          set -euxo pipefail
+          lake env leanchecker --verbose AgingSpring
+          lake env leanchecker --verbose VolterraResponse
+          lake env leanchecker --verbose VolterraIntegral
+          lake env leanchecker --verbose VolterraRay
+          lake env leanchecker --verbose VolterraSolution
+          lake env leanchecker --verbose VolterraCertificate
+          lake env leanchecker --verbose UniversalProfile
+          lake env leanchecker --verbose AgingProfile
+          lake env leanchecker --verbose VolterraSensitivity
+          lake env leanchecker --verbose UniversalRoot
+          lake env leanchecker --verbose PhysicalTaylor
+          lake env leanchecker --verbose PhysicalTaylorBounds
+          lake env leanchecker --verbose PhysicalExpansion
+          lake env leanchecker --verbose PhysicalRoot
+          lake env leanchecker --verbose RootExpansion
+          lake env leanchecker --verbose PhysicalTime
+          lake env leanchecker --verbose FreezeInverse
+          lake env leanchecker --verbose Dimensionless
+      - name: Independent finite controls
+        working-directory: research/aging-spring-second-order
+        run: |
+          python3 check.py
+          python3 -O check.py
+
+  physical-epsilon-receipt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact physical core head and toolchain
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Independent physical epsilon source and kernel
+        working-directory: research/aging-spring-second-order
+        run: |
+          set -euxo pipefail
+          lake exe cache get
+          lake build FreezeInverse
+          lake env lean -DwarningAsError=true FreezeInverse.lean | tee epsilon-audit.log
+          ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' FreezeInverse.lean
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'(Svyable\.AgingSpring\.[^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", open('epsilon-audit.log').read())
+          assert len(rows) == 9, rows
+          assert any(name.endswith(".physical_epsilon_last_zero_expansion") for name, _ in rows)
+          for name, ax in rows:
+              assert set(filter(None,map(str.strip, ax.split(',')))) <= {'propext','Classical.choice','Quot.sound'}, (name,ax)
+          print("9 physical-epsilon named standard-only audits")
+          PY
+          lake env leanchecker --verbose FreezeInverse
