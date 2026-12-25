@@ -120,3 +120,6 @@ name = "OuterSearchRules"
 
 [[lean_lib]]
 name = "OuterSearchControl"
+
+[[lean_lib]]
+name = "OuterCertChecker"

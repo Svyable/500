@@ -10,6 +10,7 @@ namespace Erdos934Subcubic.OuterSearch
 open Finset SimpleGraph
 set_option maxHeartbeats 5000000
 set_option linter.unusedSectionVars false
+set_option linter.style.haveILetI false
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
 /-- Ordered edge records avoid hidden quotient/canonicalization
@@ -25,7 +26,7 @@ def Completion (S : State V) (G : SimpleGraph V) [DecidableRel G.Adj] : Prop :=
   GirthSix G ∧ ¬HasFarEdges G 4
 
 def NoCompletion (S : State V) : Prop :=
-  ∀ G : SimpleGraph V,∀ inst : DecidableRel G.Adj,¬ @Completion V _ _ S G inst
+  ∀ G : SimpleGraph V,∀ inst : DecidableRel G.Adj,¬ @Completion V _ S G inst
 
 /-- Optimistic reachability. Every actual short walk is included;
 the converse is not used for far-pruning. -/
@@ -132,8 +133,8 @@ theorem far_delete {S : State V} {u v x y : V}
 records. A path in this graph is a path in every completion. -/
 def knownGraph (S : State V) : SimpleGraph V where
   Adj u v := (u,v)∈S.known ∧ (v,u)∈S.known ∧ u≠v
-  symm := by intro u v h; exact ⟨h.2.1,h.1,h.2.2.symm⟩
-  loopless := by intro u h; exact h.2.2 rfl
+  symm := by constructor; intro u v h; exact ⟨h.2.1,h.1,h.2.2.symm⟩
+  loopless := by constructor; intro u h; exact h.2.2 rfl
 
 instance (S : State V) : DecidableRel (knownGraph S).Adj :=
   fun u v=>inferInstanceAs (Decidable ((u,v)∈S.known ∧ (v,u)∈S.known ∧ u≠v))
@@ -152,8 +153,8 @@ theorem girth_delete {S : State V} {u v : V} (p : (knownGraph S).Walk u v)
   letI := inst
   have hn : ¬G.Adj u v := by
     intro he
-    let q := p.mapLe (known_le_completion hG)
-    let z := Walk.cons he Walk.nil
+    let q : G.Walk u v := p.mapLe (known_le_completion hG)
+    let z : G.Walk u v := Walk.cons he Walk.nil
     have hq : q.IsPath := (Walk.isPath_mapLe _).mpr hp
     have hz : z.IsPath := by simp [z,Walk.isPath_def,he.ne]
     have hlen : q.length+z.length≤5 := by simp [q,z]; omega
