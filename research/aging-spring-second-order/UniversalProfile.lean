@@ -32,7 +32,8 @@ theorem exponential_kernel_integral (r u : ℝ) (hr : 0 < r) :
     have hG := hE.const_mul (u/r-1/r^2)
     convert hD.add hG using 1
     · rfl
-    · field_simp
+    · simp only [id_eq]
+      field_simp
       ring
   have hE0 := tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero 0 r hr
   have hE1 := tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero 1 r hr
@@ -51,13 +52,16 @@ theorem exponential_kernel_integral (r u : ℝ) (hr : 0 < r) :
 
 theorem universal_moment_integrable (u : ℝ) :
     IntegrableOn (momentDensity universalQ u) (Ioi u) := by
-  simpa [momentDensity,universalQ, abs_of_pos (Real.exp_pos _)] using
-    (exponential_kernel_integral 2 u (by norm_num)).1
+  have he : momentDensity universalQ u = (fun s => (s-u)*Real.exp (-2*s)) := by
+    funext s
+    simp [momentDensity,universalQ,abs_of_pos (Real.exp_pos _)]
+  rw [he]
+  exact (exponential_kernel_integral 2 u (by norm_num)).1
 
 theorem universal_moment (u : ℝ) :
     rayMoment universalQ u u = Real.exp (-2*u)/4 := by
   unfold rayMoment rayTail
-  simpa [momentDensity,universalQ,abs_of_pos (Real.exp_pos _)] using
+  simpa [momentDensity,universalQ,abs_of_pos (Real.exp_pos _),show (2:ℝ)^2=4 by norm_num] using
     (exponential_kernel_integral 2 u (by norm_num)).2
 
 /-- The genuine exponential monomial client of the Volterra integral.

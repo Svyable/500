@@ -157,7 +157,8 @@ theorem rayVolterra_derivative {Q f : ℝ → ℝ} (hQ : Continuous Q) (hf : Con
   rw [he]
   convert (rayTail_hasDerivAt h1c (h1 a) u).sub
     (((hasDerivAt_id u).sub_const a).mul (rayTail_hasDerivAt h2c (h2 a) u)) using 1
-  ring
+  · rfl
+  · simp only [id_eq]; ring
 
 noncomputable def terminalVelocity (Q : ℝ → ℝ) (u : ℝ) : ℝ :=
   rayTail (fun s => Q s*terminalSolution Q s) u
@@ -181,7 +182,10 @@ theorem terminalSolution_ode {Q : ℝ → ℝ} (hQ : Continuous Q) {a : ℝ}
     exact hd
   · obtain ⟨C,_,hC⟩ := hbb a
     obtain ⟨_,h2⟩ := rayVolterra_factors hQ hb hm hC
-    exact rayTail_hasDerivAt (hQ.mul hb) (h2 a) u
+    have hbc : Continuous (fun s => Q s*terminalSolution Q s) := hQ.mul hb
+    unfold terminalVelocity
+    convert rayTail_hasDerivAt hbc (h2 a) u using 1
+    ring
 
 theorem terminalVelocity_tendsto_zero (Q : ℝ → ℝ) :
     Tendsto (terminalVelocity Q) atTop (𝓝 0) :=
