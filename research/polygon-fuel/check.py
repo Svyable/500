@@ -70,3 +70,36 @@ for values in product(range(5),repeat=5):
             raise SystemExit("sharp barrier equivalence failed")
         barrier_cases+=1
 print("CAP BARRIER IFF",barrier_cases,"FINITE MAP/CAP CASES")
+
+# Period receipts on every four-state map and every starting value.
+phase_checks=0
+for vals in product(range(4), repeat=4):
+    f=lambda x: vals[x]
+    for x in range(4):
+        for mu in range(5):
+            for p in range(1,5):
+                if iterate(f,mu+p,x)!=iterate(f,mu,x): continue
+                for n in range(mu,21):
+                    if iterate(f,n,x)!=iterate(f,mu+(n-mu)%p,x):
+                        raise SystemExit("period witness lost phase")
+                    phase_checks+=1
+print("PERIOD WITNESS CONTROLS",phase_checks)
+
+# All monotone predicates over a three-root universe (Dedekind number 20).
+prune_checks=0
+for table in product((False,True),repeat=8):
+    if any(table[a] and not table[b] for a in range(8)
+           for b in range(8) if a&b==a):
+        continue
+    for start in range(8):
+        if not table[start]: continue
+        s=start
+        for _ in range(start.bit_count()):
+            choices=[a for a in range(3) if s>>a&1 and table[s&~(1<<a)]]
+            if not choices: break
+            s &= ~(1<<min(choices))
+        if not table[s] or s&start!=s or any(
+            table[t] for t in range(8) if t!=s and t&s==t):
+            raise SystemExit("pruning violated preservation or minimality")
+        prune_checks+=1
+print("MINIMAL ROOT CONTROLS",prune_checks)
