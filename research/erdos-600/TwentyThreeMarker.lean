@@ -2,10 +2,8 @@ import TwentyThreeMaskCoreAdj
 
 namespace Erdos600
 namespace TwentyThreeMarker
-open Classical Seventeen TwentyThree TwentyThreeMasks TwentyThreeCycle TwentyThreeRelabel
+open Seventeen TwentyThree TwentyThreeMasks TwentyThreeCycle TwentyThreeRelabel
 open TwentyThreeRoster TwentyThreeMaskTransport
-noncomputable section
-variable {V : Type} {G : V→V→Prop} {L : List V}
 
 def representative (k : Fin 4) (j : Fin 6) : Nat :=
   if k.val=1 ∧ 4≤j.val then 4 else 0
@@ -24,6 +22,10 @@ theorem marker_table : ∀ (k : Fin 4) (j : Fin 6),
       (fun a b=>decide (a≤b))=
       ((canonical[k.val]?).getD []).mergeSort (fun a b=>decide (a≤b)) ∧
     permuteMask (2^j.val) (markerPerm k j)=2^representative k j := by decide
+
+open Classical
+noncomputable section
+variable {V : Type} {G : V→V→Prop} {L : List V}
 
 /-- An actual single marked column can always be moved to the chosen
 representative, without changing any actual incidence or the canonical
