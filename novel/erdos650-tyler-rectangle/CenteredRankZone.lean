@@ -237,6 +237,7 @@ def PackedCentered (S : Finset ℕ) (N : ℕ) (k L : ℤ) : Prop :=
   ∀ y∈pool S k L, let g := 2*y-L
     g=0 ∨ (N∈centered S k L ∧ (g=(N:ℤ) ∨ g= -(N:ℤ))) ∨
     (∃ d∈centeredRank S k L 4, L ≤ 5*(d:ℤ) ∧ 3*(d:ℤ) ≤ 2*(N:ℤ) ∧
+      (∃ r∈centeredRank S k L 3, 3*(d:ℤ)=2*(r:ℤ)) ∧
       (g=(d:ℤ) ∨ g= -(d:ℤ))) ∨
     (∃ d∈centeredRank S k L 3, L ≤ 4*(d:ℤ) ∧ d ≤ N ∧
       (g=2*(d:ℤ) ∨ g= -2*(d:ℤ)))
@@ -582,10 +583,14 @@ theorem centered_rank_zone_bound {S : Finset ℕ} {N : ℕ} {k L : ℤ}
   · by_cases hab : 0 < A.card+B.card
     · have hc := card_le_card (hsub hab)
       rw [card_insert_of_notMem zeroZ,hZcard,hR] at hc
+      change 2*(B.card+C.card+E.card+max (A.card+E.card) (max (A.card+B.card-1) (max A.card (max B.card (max C.card E.card))))) +
+        (if 0 < A.card+B.card then 1 else 0) ≤ (pool S k L).card
       simp only [if_pos hab]
       omega
     · have hc := card_le_card hZR
       rw [hZcard,hR] at hc
+      change 2*(B.card+C.card+E.card+max (A.card+E.card) (max (A.card+B.card-1) (max A.card (max B.card (max C.card E.card))))) +
+        (if 0 < A.card+B.card then 1 else 0) ≤ (pool S k L).card
       simp only [if_neg hab]
       omega
   · intro h7 h15
@@ -609,7 +614,8 @@ theorem centered_rank_zone_bound {S : Finset ℕ} {N : ℕ} {k L : ℤ}
       omega
     have classifyPositive (g : ℤ) (hg : g∈W) :
         (N∈centered S k L ∧ g=(N:ℤ)) ∨
-        (∃ d∈C, L ≤ 5*(d:ℤ) ∧ 3*(d:ℤ) ≤ 2*(N:ℤ) ∧ g=(d:ℤ)) ∨
+        (∃ d∈C, L ≤ 5*(d:ℤ) ∧ 3*(d:ℤ) ≤ 2*(N:ℤ) ∧
+          (∃ r∈A, 3*(d:ℤ)=2*(r:ℤ)) ∧ g=(d:ℤ)) ∨
         (∃ d∈A, L ≤ 4*(d:ℤ) ∧ d ≤ N ∧ g=2*(d:ℤ)) := by
       rcases mem_union.mp hg with hu|hv
       · rcases mem_union.mp hu with hu|hu
@@ -629,13 +635,14 @@ theorem centered_rank_zone_bound {S : Finset ℕ} {N : ℕ} {k L : ℤ}
             have hfc : 3*(d:ℤ)∈FC := mem_image.mpr ⟨d,hd,rfl⟩
             have hv : 3*(d:ℤ)∈V := mem_union.mpr (Or.inl (mem_union.mpr (Or.inr hfc)))
             rw [hVeq] at hv
-            exact Or.inr (Or.inl ⟨d,hd,(zoneC d hd).2.2,aUpper _ hv,rfl⟩)
+            obtain ⟨r,hr,he⟩ := mem_image.mp hv
+            exact Or.inr (Or.inl ⟨d,hd,(by have h := (zoneC d hd).2.2; omega),aUpper _ hv,⟨r,hr,he.symm⟩,rfl⟩)
         · obtain ⟨d,hd,_⟩ := mem_image.mp hu
           rw [heEmpty] at hd
           simp at hd
       · rw [hVeq] at hv
         obtain ⟨d,hd,rfl⟩ := mem_image.mp hv
-        exact Or.inr (Or.inr ⟨d,hd,(zoneA d hd).2.2,(data d 3 hd).2.2.1,rfl⟩)
+        exact Or.inr (Or.inr ⟨d,hd,(by have h := (zoneA d hd).2.2; omega),(data d 3 hd).2.2.1,rfl⟩)
     intro y hy
     dsimp only
     have hg : 2*y-L∈R := mem_image.mpr ⟨y,hy,rfl⟩
@@ -645,15 +652,15 @@ theorem centered_rank_zone_bound {S : Finset ℕ} {N : ℕ} {k L : ℤ}
     · rcases mem_union.mp hz with hw|hn
       · rcases classifyPositive _ hw with h|h|h
         · exact Or.inr (Or.inl ⟨h.1,Or.inl h.2⟩)
-        · obtain ⟨d,hd,h1,h2,he⟩ := h
-          exact Or.inr (Or.inr (Or.inl ⟨d,hd,h1,h2,Or.inl he⟩))
+        · obtain ⟨d,hd,h1,h2,hm,he⟩ := h
+          exact Or.inr (Or.inr (Or.inl ⟨d,hd,h1,h2,hm,Or.inl he⟩))
         · obtain ⟨d,hd,h1,h2,he⟩ := h
           exact Or.inr (Or.inr (Or.inr ⟨d,hd,h1,h2,Or.inl he⟩))
       · obtain ⟨g,hg,he⟩ := mem_image.mp hn
         rcases classifyPositive _ hg with h|h|h
         · exact Or.inr (Or.inl ⟨h.1,Or.inr (by omega)⟩)
-        · obtain ⟨d,hd,h1,h2,he'⟩ := h
-          exact Or.inr (Or.inr (Or.inl ⟨d,hd,h1,h2,Or.inr (by omega)⟩))
+        · obtain ⟨d,hd,h1,h2,hm,he'⟩ := h
+          exact Or.inr (Or.inr (Or.inl ⟨d,hd,h1,h2,hm,Or.inr (by omega)⟩))
         · obtain ⟨d,hd,h1,h2,he'⟩ := h
           exact Or.inr (Or.inr (Or.inr ⟨d,hd,h1,h2,Or.inr (by omega)⟩))
 
@@ -710,7 +717,10 @@ theorem packed_asymmetric_pair {S : Finset ℕ} {N d : ℕ} {k L : ℤ}
     (hL : 3*(N:ℤ) ≤ L) (hd : d∈S) (dp : 0 < d) (du : d ≤ N)
     (hp : PackedCentered S N k L) (ha : d∉centered S k L) :
     ∃ a∈centeredRank S k L 4, ∃ b∈centeredRank S k L 4,
-      a≠b ∧ 2*d=a+b := by
+      a≠b ∧ 2*d=a+b ∧
+      (∃ r∈centeredRank S k L 3, ∃ u∈centeredRank S k L 3,
+       ∃ v∈centeredRank S k L 3, ∃ s∈centeredRank S k L 3,
+         r < u ∧ u < v ∧ v < s ∧ 3*d=r+s) := by
   have dn : 0 < (d:ℤ) := by exact_mod_cast dp
   have dnN : (d:ℤ) ≤ N := by exact_mod_cast du
   have nd : ¬(d:ℤ)∣2*k+L := by
@@ -741,9 +751,11 @@ theorem packed_asymmetric_pair {S : Finset ℕ} {N d : ℕ} {k L : ℤ}
   let q := 2*l-L
   have pn : (N:ℤ) ≤ p := by dsimp [p]; omega
   have qn : (N:ℤ) ≤ q := by dsimp [q]; omega
+
   have endFar (y : ℤ) (hy : y∈pool S k L) (h : (N:ℤ) ≤ 2*y-L ∨ 2*y-L ≤ -(N:ℤ))
-      (hy' : y=f ∨ y=l) : L ≤ 2*(2*y-L) ∧ 2*y-L ≤ 2*(N:ℤ) ∨
-        L ≤ -2*(2*y-L) ∧ -2*(N:ℤ) ≤ 2*y-L := by
+      (hy' : y=f ∨ y=l) :
+      ∃ a∈centeredRank S k L 3, L ≤ 4*(a:ℤ) ∧ a ≤ N ∧
+        (2*y-L=2*(a:ℤ) ∨ 2*y-L= -2*(a:ℤ)) := by
     rcases hp y hy with hz|hz|hz|hz
     · omega
     · obtain ⟨hN,hz⟩ := hz
@@ -754,15 +766,19 @@ theorem packed_asymmetric_pair {S : Finset ℕ} {N d : ℕ} {k L : ℤ}
         exact ha hN
       have hdlt' : (d:ℤ) < N := by exact_mod_cast hdlt
       rcases hz with hz|hz <;> rcases hy' with he|he <;> rw [he] at hz <;> omega
-    · obtain ⟨e,he,h1,h2,hz⟩ := hz
+    · obtain ⟨e,he,h1,h2,hm,hz⟩ := hz
       omega
-    · obtain ⟨e,he,h1,h2,hz⟩ := hz
-      have h2' : (e:ℤ) ≤ N := by exact_mod_cast h2
-      omega
-  have ffar := endFar f fpool (Or.inr (by dsimp [p] at pn; omega)) (Or.inl rfl)
-  have lfar := endFar l lpool (Or.inl (by dsimp [q] at qn; omega)) (Or.inr rfl)
-  have pfar : L ≤ 2*p ∧ p ≤ 2*(N:ℤ) := by dsimp [p]; omega
-  have qfar : L ≤ 2*q ∧ q ≤ 2*(N:ℤ) := by dsimp [q]; omega
+    · exact hz
+  obtain ⟨u,hu,hu1,hu2,hu3⟩ := endFar f fpool (Or.inr (by dsimp [p] at pn; omega)) (Or.inl rfl)
+  obtain ⟨v,hv,hv1,hv2,hv3⟩ := endFar l lpool (Or.inl (by dsimp [q] at qn; omega)) (Or.inr rfl)
+  have upos : 0 < (u:ℤ) := by omega
+  have vpos : 0 < (v:ℤ) := by omega
+  have pu : p=2*(u:ℤ) := by dsimp [p]; omega
+  have qv : q=2*(v:ℤ) := by dsimp [q]; omega
+  have huN : (u:ℤ) ≤ N := by exact_mod_cast hu2
+  have hvN : (v:ℤ) ≤ N := by exact_mod_cast hv2
+  have pfar : L ≤ 2*p ∧ p ≤ 2*(N:ℤ) := by omega
+  have qfar : L ≤ 2*q ∧ q ≤ 2*(N:ℤ) := by omega
   have hdhalf : (N:ℤ) ≤ 2*(d:ℤ) := by dsimp [p] at pfar; omega
   obtain ⟨j,hj⟩ := dvd_sub ldiv fdiv
   have hspan : l-f=(d:ℤ)*j := by convert hj using 1 <;> ring
@@ -798,7 +814,7 @@ theorem packed_asymmetric_pair {S : Finset ℕ} {N d : ℕ} {k L : ℤ}
       · exact hz
       · obtain ⟨_,hh⟩ := hz
         omega
-      · obtain ⟨a,ha,h1,h2,hh⟩ := hz
+      · obtain ⟨a,ha,h1,h2,hm,hh⟩ := hz
         omega
       · obtain ⟨a,ha,h1,h2,hh⟩ := hz
         omega
@@ -807,8 +823,8 @@ theorem packed_asymmetric_pair {S : Finset ℕ} {N d : ℕ} {k L : ℤ}
       rw [show k+(f+(d:ℤ)*i)=k+f+(d:ℤ)*i by ring]
       exact dvd_add fdiv (dvd_mul_right _ _)
     apply nd
-    convert dvd_add ydiv ydiv using 1
-    omega
+    rw [show 2*k+L=(k+y)+(k+y) by omega]
+    exact dvd_add ydiv ydiv
   have hj3 : j=3 := by
     rcases (show j=2 ∨ j=3 ∨ j=4 by omega) with h2|h3|h4
     · exact (noEven 1 (by omega) (by omega) (by omega)).elim
@@ -826,41 +842,50 @@ theorem packed_asymmetric_pair {S : Finset ℕ} {N d : ℕ} {k L : ℤ}
   have h₂ : 0 < 2*y₂-L ∧ 2*y₂-L < (N:ℤ) := by omega
   have near (y : ℤ) (hy : y∈pool S k L)
       (h : -(N:ℤ) < 2*y-L ∧ 2*y-L < (N:ℤ)) (hnz : 2*y-L≠0) :
-      ∃ a∈centeredRank S k L 4, 2*y-L=(a:ℤ) ∨ 2*y-L= -(a:ℤ) := by
+      ∃ a∈centeredRank S k L 4, (∃ r∈centeredRank S k L 3, 3*(a:ℤ)=2*(r:ℤ)) ∧
+        (2*y-L=(a:ℤ) ∨ 2*y-L= -(a:ℤ)) := by
     rcases hp y hy with hz|hz|hz|hz
     · exact (hnz hz).elim
     · obtain ⟨_,hh⟩ := hz
       omega
-    · obtain ⟨a,ha,_,_,hh⟩ := hz
-      exact ⟨a,ha,hh⟩
+    · obtain ⟨a,ha,_,_,hm,hh⟩ := hz
+      exact ⟨a,ha,hm,hh⟩
     · obtain ⟨a,ha,h1,h2,hh⟩ := hz
       omega
-  obtain ⟨a,ha',hga⟩ := near y₁ hy₁ (by omega) (by omega)
-  obtain ⟨b,hb',hgb⟩ := near y₂ hy₂ (by omega) (by omega)
+  obtain ⟨a,ha',⟨r,hr,hmr⟩,hga⟩ := near y₁ hy₁ (by omega) (by omega)
+  obtain ⟨b,hb',⟨s,hs,hms⟩,hgb⟩ := near y₂ hy₂ (by omega) (by omega)
   have hga' : 2*y₁-L= -(a:ℤ) := by omega
   have hgb' : 2*y₂-L=(b:ℤ) := by omega
   have hab : a≠b := by
     intro hab
     have hEq : p=q := by omega
     apply nd
-    have hh := dvd_add fdiv ldiv
-    convert hh using 1
-    dsimp [p,q] at hEq
-    omega
-  exact ⟨a,ha',b,hb',hab,by dsimp [y₁,y₂] at hga' hgb'; omega⟩
+    have hsum : 2*k+L=(k+f)+(k+l) := by dsimp [p,q] at hEq; omega
+    rw [hsum]
+    exact dvd_add fdiv ldiv
+  have hsum : 2*d=a+b := by dsimp [y₁,y₂] at hga' hgb'; omega
+  have hne : u≠v := by
+    intro he
+    have hpq : p=q := by omega
+    have hEq : (a:ℤ)=(b:ℤ) := by omega
+    exact hab (by exact_mod_cast hEq)
+  refine ⟨a,ha',b,hb',hab,hsum,?_⟩
+  by_cases huv : u < v
+  · exact ⟨r,hr,u,hu,v,hv,s,hs,by omega,huv,by omega,by omega⟩
+  · exact ⟨s,hs,v,hv,u,hu,r,hr,by omega,by omega,by omega,by omega⟩
 
 
 /-- The complete seven-center saturation exclusion, independent of any
 assumed hit cap on the other rows. The centered cap prices at most seven
 total centered labels, including any potential aligned-two row. Each
 remaining asymmetric label is the mean of two distinct centered four-hit
-steps, so at most three such labels fit. -/
+steps. Seven-center saturation forces at most one asymmetric label. -/
 theorem seven_centered_saturated_labels {S : Finset ℕ} {N : ℕ} {k L : ℤ}
     (hL : 3*(N:ℤ) ≤ L) (steps : ∀ d∈S, 0 < d ∧ d ≤ N)
     (h15 : (pool S k L).card ≤ 15)
     (h7 : (centeredRank S k L 3).card+(centeredRank S k L 5).card+
           (centeredRank S k L 4).card+(centeredRank S k L 6).card=7) :
-    S.card ≤ 10 := by
+    S.card ≤ 8 := by
   classical
   let a := (centeredRank S k L 3).card
   let b := (centeredRank S k L 5).card
@@ -880,36 +905,63 @@ theorem seven_centered_saturated_labels {S : Finset ℕ} {N : ℕ} {k L : ℤ}
   have he : e ≤ m := (le_max_right c e).trans ((le_max_right b _).trans ((le_max_right _ _).trans hbasic))
   have hAE : a+e ≤ m := le_max_left _ _
   have hAB : a+b-1 ≤ m := (le_max_left _ _).trans (le_max_right _ _)
-  have hc : C.card ≤ 3 := by
-    change c ≤ 3
-    omega
   have hpack := hs.2 h7 h15
-  let T := (C.powersetCard 2).image (fun A : Finset ℕ => A.sum id / 2)
-  have hST : S\D⊆T := by
-    intro d hd
+
+  let A := centeredRank S k L 3
+  have hAsym : (S\D).card ≤ 1 := by
+    apply card_le_one.mpr
+    intro d hd f hf
     obtain ⟨hS,hD⟩ := mem_sdiff.mp hd
-    obtain ⟨u,hu,v,hv,hne,heq⟩ := packed_asymmetric_pair hL hS (steps d hS).1 (steps d hS).2 hpack hD
-    refine mem_image.mpr ⟨{u,v},mem_powersetCard.mpr ⟨?_,?_⟩,?_⟩
-    · intro w hw
-      simp only [mem_insert,mem_singleton] at hw
-      rcases hw with rfl|rfl
-      · exact hu
-      · exact hv
-    · simp [hne]
-    · simp [hne]
+    obtain ⟨hS',hD'⟩ := mem_sdiff.mp hf
+    obtain ⟨u,hu,v,hv,hne,hsum,⟨r,hr,p,hp,q,hq,s,hs',hrp,hpq,hqs,hds⟩⟩ :=
+      packed_asymmetric_pair hL hS (steps d hS).1 (steps d hS).2 hpack hD
+    obtain ⟨u',hu',v',hv',hne',hsum',⟨r',hr',p',hp',q',hq',s',hs'',hrp',hpq',hqs',hfs⟩⟩ :=
+      packed_asymmetric_pair hL hS' (steps f hS').1 (steps f hS').2 hpack hD'
+    by_cases hsmall : A.card ≤ 4
+    · have chainSubset (r p q s : ℕ) (hr : r∈A) (hp : p∈A) (hq : q∈A) (hs' : s∈A) :
+          ({r,p,q,s}:Finset ℕ)⊆A := by
+        intro z hz
+        simp only [mem_insert,mem_singleton] at hz
+        rcases hz with rfl|rfl|rfl|rfl
+        · exact hr
+        · exact hp
+        · exact hq
+        · exact hs'
+      have chainCard (r p q s : ℕ) (hrp : r < p) (hpq : p < q) (hqs : q < s) :
+          ({r,p,q,s}:Finset ℕ).card=4 := by
+        simp [show r≠p by omega,show r≠q by omega,show r≠s by omega,
+          show p≠q by omega,show p≠s by omega,show q≠s by omega]
+      have eq1 : ({r,p,q,s}:Finset ℕ)=A :=
+        eq_of_subset_of_card_le (chainSubset r p q s hr hp hq hs') (by rw [chainCard r p q s hrp hpq hqs]; exact hsmall)
+      have eq2 : ({r',p',q',s'}:Finset ℕ)=A :=
+        eq_of_subset_of_card_le (chainSubset r' p' q' s' hr' hp' hq' hs'') (by rw [chainCard r' p' q' s' hrp' hpq' hqs']; exact hsmall)
+      have hr1 : r∈({r',p',q',s'}:Finset ℕ) := by rw [eq2]; exact hr
+      have hr2 : r'∈({r,p,q,s}:Finset ℕ) := by rw [eq1]; exact hr'
+      have hs1 : s∈({r',p',q',s'}:Finset ℕ) := by rw [eq2]; exact hs'
+      have hs2 : s'∈({r,p,q,s}:Finset ℕ) := by rw [eq1]; exact hs''
+      simp only [mem_insert,mem_singleton] at hr1 hr2 hs1 hs2
+      have hR : r=r' := by omega
+      have hSfin : s=s' := by omega
       omega
-  have ht : T.card ≤ 3 := by
-    calc
-      _ ≤ (C.powersetCard 2).card := card_image_le
-      _ = C.card.choose 2 := card_powersetCard _ _
-      _ ≤ 3 := by
-        rcases (show C.card=0 ∨ C.card=1 ∨ C.card=2 ∨ C.card=3 by omega) with h0|h1|h2|h3
-        · rw [h0]; decide
-        · rw [h1]; decide
-        · rw [h2]; decide
-        · rw [h3]; decide
-  have hA := card_le_card hST
-  have hC := centered_two_marks hL steps
+    · change ¬(a ≤ 4) at hsmall
+      have hc2 : C.card ≤ 2 := by change c ≤ 2; omega
+      have pairEq (u v : ℕ) (hu : u∈C) (hv : v∈C) (hne : u≠v) :
+          ({u,v}:Finset ℕ)=C := by
+        apply eq_of_subset_of_card_le
+        · intro x hx
+          simp only [mem_insert,mem_singleton] at hx
+          rcases hx with rfl|rfl
+          · exact hu
+          · exact hv
+        · have hpair : ({u,v}:Finset ℕ).card=2 := by simp [hne]
+          rw [hpair]
+          exact hc2
+      have hEq1 := pairEq u v hu hv hne
+      have hEq2 := pairEq u' v' hu' hv' hne'
+      have hsumEq : ({u,v}:Finset ℕ).sum id=({u',v'}:Finset ℕ).sum id := by rw [hEq1,hEq2]
+      simp [hne,hne'] at hsumEq
+      omega
+  have hC := centered_two_marks (k:=k) hL steps
   have hD := card_sdiff_add_card_eq_card (filter_subset (fun d : ℕ => (d:ℤ)∣2*k+L) S)
   change (S\D).card+D.card=S.card at hD
   change 2*D.card ≤ (pool S k L).card at hC
@@ -922,9 +974,57 @@ theorem actual_seven_centered_saturated_labels {S M : Finset ℕ} {N : ℕ} {x :
     (h7 : let L := phaseLength N t
       (centeredRank S k L 3).card+(centeredRank S k L 5).card+
       (centeredRank S k L 4).card+(centeredRank S k L 6).card=7) :
-    S.card ≤ 10 := by
+    S.card ≤ 8 := by
   exact seven_centered_saturated_labels (phaseLength_ge N t) steps
     (by rw [←actual_pool_card hx hphase marks]; exact h15) h7
+
+/-- Exact common-origin attaining control: seven centered 3–6-hit
+rows, one asymmetric four-hit row, and exactly fifteen marks. -/
+theorem sharp_seven_centered_control :
+    let S : Finset ℕ := {252,264,276,366,378,390,402,414}
+    let L : ℤ := 1242
+    let k : ℤ := 6928813089
+    S.card=8 ∧ (pool S k L).card=15 ∧
+    (centeredRank S k L 3).card+(centeredRank S k L 5).card+
+      (centeredRank S k L 4).card+(centeredRank S k L 6).card=7 := by
+  classical
+  let S : Finset ℕ := {252,264,276,366,378,390,402,414}
+  let M : Finset ℤ := {207,219,231,243,255,483,495,621,747,759,987,999,1011,1023,1035}
+  have hPool : pool S 6928813089 1242=M := by
+    ext y
+    simp only [mem_pool,S,M,mem_insert,mem_singleton]
+    constructor
+    · rintro ⟨hl,hu,d,hd,hdiv⟩
+      rcases hd with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;>
+        obtain ⟨j,hj⟩ := hdiv <;> omega
+    · intro hm
+      rcases hm with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+      all_goals first
+        | exact ⟨by decide,by decide,252,by decide,by decide⟩
+        | exact ⟨by decide,by decide,264,by decide,by decide⟩
+        | exact ⟨by decide,by decide,276,by decide,by decide⟩
+        | exact ⟨by decide,by decide,366,by decide,by decide⟩
+        | exact ⟨by decide,by decide,378,by decide,by decide⟩
+        | exact ⟨by decide,by decide,390,by decide,by decide⟩
+        | exact ⟨by decide,by decide,402,by decide,by decide⟩
+        | exact ⟨by decide,by decide,414,by decide,by decide⟩
+  have row252 : (row 252 6928813089 1242).card=4 :=
+    odd_four_card (q:=54990585) (by decide) (by decide) (by decide) (by decide) (by decide)
+  have row276 : (row 276 6928813089 1242).card=4 :=
+    odd_four_card (q:=50208795) (by decide) (by decide) (by decide) (by decide) (by decide)
+  have row366 : (row 366 6928813089 1242).card=3 :=
+    even_short_card (q:=37862370) (by decide) (by decide) (by decide) (by decide) (by decide)
+  have row378 : (row 378 6928813089 1242).card=3 :=
+    even_short_card (q:=36660390) (by decide) (by decide) (by decide) (by decide) (by decide)
+  have row390 : (row 390 6928813089 1242).card=3 :=
+    even_short_card (q:=35532378) (by decide) (by decide) (by decide) (by decide) (by decide)
+  have row402 : (row 402 6928813089 1242).card=3 :=
+    even_short_card (q:=34471710) (by decide) (by decide) (by decide) (by decide) (by decide)
+  have row414 : (row 414 6928813089 1242).card=3 :=
+    even_short_card (q:=33472530) (by decide) (by decide) (by decide) (by decide) (by decide)
+  change S.card=8 ∧ (pool S 6928813089 1242).card=15 ∧ _
+  refine ⟨by decide,by rw [hPool]; decide,?_⟩
+  norm_num [centeredRank,centered,S,row252,row276,row366,row378,row390,row402,row414]
 
 #print axioms row_coeff_exact
 #print axioms centered_zone
@@ -933,4 +1033,5 @@ theorem actual_seven_centered_saturated_labels {S M : Finset ℕ} {N : ℕ} {x :
 #print axioms packed_asymmetric_pair
 #print axioms seven_centered_saturated_labels
 #print axioms actual_seven_centered_saturated_labels
+#print axioms sharp_seven_centered_control
 end Tyler650.WindowSymmetry
