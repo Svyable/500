@@ -60,7 +60,7 @@ theorem lockAmplitude_sq : lockAmplitude^2 = amplitudeSq cStar := by
 /-- The square maximum is reduced to a positive polynomial factor, not
 an assumed stationary point of the trigonometric curve. -/
 theorem trig_amplitude_le (t : ℝ) :
-    |Real.sin t|*(1+2*|Real.cos t|) ≤ lockAmplitude := by
+    |Real.sin t| *(1+2*|Real.cos t|) ≤ lockAmplitude := by
   apply le_of_sq_le_sq _ lockAmplitude_nonneg
   have hs : |Real.sin t|^2 = 1 - |Real.cos t|^2 := by
     rw [sq_abs,sq_abs]
@@ -107,9 +107,9 @@ theorem locked_upper {K a θ₀ θ₁ θ₂ : ℝ}
   have hb : |1+Real.cos y+Real.cos x| ≤ 1+2*|Real.cos x| := by linarith
   calc
     a = |a| := (abs_of_nonneg ha).symm
-    _ = K*(|Real.sin x|*|1+Real.cos y+Real.cos x|) := by
+    _ = K*(|Real.sin x| *|1+Real.cos y+Real.cos x|) := by
       rw [heq,abs_mul,abs_mul,abs_of_pos hK]
-    _ ≤ K*(|Real.sin x|*(1+2*|Real.cos x|)) :=
+    _ ≤ K*(|Real.sin x| *(1+2*|Real.cos x|)) :=
       mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hb (abs_nonneg _)) hK.le
     _ ≤ K*lockAmplitude := mul_le_mul_of_nonneg_left (trig_amplitude_le x) hK.le
 
@@ -224,7 +224,7 @@ theorem cohesive_lt_lock : cohesiveAmplitude < lockAmplitude := by
   have h0 := amplitude_max (c := (3:ℝ)/5) (by norm_num)
   have h1 : ((44:ℝ)/25)^2 ≤ lockAmplitude^2 := by
     rw [lockAmplitude_sq]
-    convert h0 using 1 <;> norm_num [amplitudeSq]
+    convert h0 using 1; norm_num [amplitudeSq]
   have h2 := le_of_sq_le_sq h1 lockAmplitude_nonneg
   have hs := Real.sq_sqrt (by norm_num : (0:ℝ)≤2)
   have hn := Real.sqrt_nonneg 2
