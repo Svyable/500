@@ -993,7 +993,6 @@ theorem first_root_of_unbalanced {m u : ℕ} (hu : u < m)
   have hm : p+u=m := by dsimp [p]; omega
   have hq : 2*(p+1) ≤ m^2/p := by
     apply (Nat.le_div_iff_mul_le hp).2
-    change 2*(p+1)*p ≤ m^2
     have hh : 2*p*(p+1) ≤ m^2 := hb
     simpa only [Nat.mul_assoc, Nat.mul_comm p (p+1)] using hh
   have hq' := square_div_shear p u hp
