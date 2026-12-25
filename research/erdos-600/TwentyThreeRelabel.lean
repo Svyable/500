@@ -92,14 +92,7 @@ theorem actual_columns {V : Type} (G : V→V→Prop) (S : List V) (ns : S.length
       (by intro a b c h1 h2; simp at *; omega)
       (by intro a b; simp; omega) T
     change U.Pairwise (fun a b=>decide (a.1≤b.1)=true) at a
-    induction a with
-    | nil => simp
-    | @cons z l h t ih =>
-      simp only [List.map_cons,List.pairwise_cons] at *
-      refine ⟨?_,ih⟩
-      intro b hb
-      obtain ⟨w,hw,rfl⟩ := List.mem_map.mp hb
-      simpa using h w hw
+    exact List.Pairwise.map Prod.fst (fun a b h=>by simpa using h) a
   have rangeSorted : (List.range 6).Pairwise (fun a b:Nat=>a≤b) := by decide
   have keys : U.map Prod.fst=List.range 6 :=
     List.Perm.eq_of_sorted (by intro a b _ _ ab ba; omega) keySorted rangeSorted (keyPerm.trans hp)
