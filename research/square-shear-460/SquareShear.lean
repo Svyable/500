@@ -670,7 +670,7 @@ theorem actual_nonfirst_sum_tendsto_zero (U : ℕ → Finset ℕ)
     have ht := Real.continuous_sqrt.continuousAt (x := (0:ℝ)).tendsto.comp
       prime_population_ratio_tendsto_zero
     rw [Real.sqrt_zero] at ht
-    convert ht using 1
+    exact ht
   apply tendsto_order.2
   constructor
   · intro a ha
