@@ -171,3 +171,6 @@ name = "CycleNineM7LabelTypes"
 
 [[lean_lib]]
 name = "CycleNineR1Ledger"
+
+[[lean_lib]]
+name = "CycleNineT1Ledger"

@@ -78,7 +78,7 @@ theorem one_direct_spoke9
     ∃ x∈T.X9s,∃ y∈T.X9s,G.Adj x y ∧
       (G.neighborFinset x∩T.X9s={y}) ∧
       (G.neighborFinset y∩T.X9s={x}) ∧
-      ∀ r∈T.X9s,r≠x→r≠y→degIn G T.X9s r=0 := by
+      (∀ r ∈ T.X9s, r ≠ x → r ≠ y → degIn G T.X9s r=0) := by
   classical
   have hex : ∃ x∈T.X9s,0<degIn G T.X9s x := by
     by_contra! hn
@@ -181,11 +181,11 @@ theorem one_direct_outer_prices9 (hc : CubicOnSupport G) (hg : GirthSix G)
   refine ⟨u,hu1,v,hv1,huv,?_,hWu,hWv⟩
   intro z hz
   by_cases h : z=u ∨ z=v
-  · rw [if_pos h]
+  · rw [ite_eq_left h]
     rcases h with rfl|rfl
     · exact hPu
     · exact hPv
-  · rw [if_neg h]
+  · rw [ite_eq_right h]
     by_contra! hp
     obtain ⟨i,hi⟩ := card_pos.mp (by omega : 0<T.outerP9 z)
     obtain ⟨r,hr,he⟩ := T.mem_spokePathLabels9.mp hi
@@ -275,10 +275,12 @@ theorem m7_t1_census (hc : CubicOnSupport G) (hg : GirthSix G)
   change (∑ z∈T.O9s,T.outerW9 z)=∑ z∈T.L9s,T.outerW9 z at hsum
   rw [←hS,sum_union hd] at hsum
   have hS' : (∑ z∈T.outerSingle9,T.outerW9 z)=T.outerSingle9.card := by
-    rw [sum_congr rfl (fun z hz=>(mem_filter.mp hz).2)]
+    have h1 : ∀ z∈T.outerSingle9,T.outerW9 z=1 := fun z hz=>(mem_filter.mp hz).2
+    rw [sum_congr rfl h1]
     simp
   have hH' : (∑ z∈T.outerHigh9,T.outerW9 z)=2*T.outerHigh9.card := by
-    rw [sum_congr rfl (fun z hz=>(mem_filter.mp hz).2)]
+    have h2 : ∀ z∈T.outerHigh9,T.outerW9 z=2 := fun z hz=>(mem_filter.mp hz).2
+    rw [sum_congr rfl h2]
     simp [Nat.mul_comm]
   rw [hS',hH'] at hsum
   obtain ⟨u,hu,v,hv,huv,hp,hWu,hWv⟩ := T.one_direct_outer_prices9 hc hg hT hq
@@ -290,7 +292,7 @@ theorem m7_t1_census (hc : CubicOnSupport G) (hg : GirthSix G)
       rw [hp z ho] at h1
       by_cases h : z=u ∨ z=v
       · simpa using h
-      · rw [if_neg h] at h1; omega
+      · rw [ite_eq_right h] at h1; omega
     · intro hz
       simp only [mem_insert,mem_singleton] at hz
       rcases hz with rfl|rfl
