@@ -183,7 +183,7 @@ theorem spoke_path_budget9 (hc : CubicOnSupport G) (hg : GirthSix G) :
     simpa [degIn,B,f,Nat.mul_comm] using hh
   have hb := sum_le_sum hsum
   simp_rw [sum_add_distrib] at hb
-  rw [sum_add_distrib,←edge_stat_reversal9 (G:=G) B f,←mul_sum] at hb
+  rw [←edge_stat_reversal9 (G:=G) B f,←mul_sum] at hb
   change (∑ z∈T.O9s,(T.spokePathLabels9 z).card)≤∑ r∈B,degIn G B r
   omega
 
