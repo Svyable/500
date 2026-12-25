@@ -896,7 +896,7 @@ theorem high_thirteen_rounding {G : V → V → Prop} {L : List V}
         by_cases g : d z≤11
         · exact g
         have d13 : d v=13 := (part_mem.mp hv).2
-        exact False.elim (no13 v z (by omega) (by omega) p.2)
+        exact False.elim (no13 v z (by change 13≤d v; omega) (by change 12≤d z; omega) p.2)
       have du := (part_mem.mp hu).2
       have dv := (part_mem.mp hv).2
       have hz := min11 z
@@ -910,7 +910,11 @@ theorem high_thirteen_rounding {G : V → V → Prop} {L : List V}
   have lowerQ (u : V) (hu : u∈K) : deg G H12 u≤q u := by
     have h := (part_mem.mp hu).2
     change d u≤11 at h
-    have du : deg G L u=11 := by have low := min11 u; change d u=11; omega
+    have du : deg G L u=11 := by
+      have low := min11 u
+      change 11≤d u at low
+      change d u=11
+      omega
     have a := low_eleven_page_tariff (G := G) len nd all sym old range no13 u du
       (show H12.length≤7 by omega)
     change (part L (fun x=>G u x ∧ d x=12)).length≤
@@ -967,7 +971,9 @@ theorem small_pool_no_thirteen {G : V → V → Prop} {L : List V}
     (edges : arcs G L=266)
     (small : num (L.map (deg G L)) 9+num (L.map (deg G L)) 10≤3) :
     num (L.map (deg G L)) 13=0 := by
-  by_contra neg
+  by_cases zero : num (L.map (deg G L)) 13=0
+  · exact zero
+  apply False.elim
   have positive : 0<num (L.map (deg G L)) 13 := by omega
   obtain ⟨zb,zc,ee⟩ := small_pool_exception (G := G) len nd all sym old edges small positive
   let d := deg G L
@@ -1034,6 +1040,203 @@ theorem small_pool_no_thirteen {G : V → V → Prop} {L : List V}
   change 2*sumOn K (deg G A)+2*sumOn K (deg G B)≤11*K.length at round
   omega
 
+private theorem degree_three_neighbors (G : V → V → Prop) (L : List V)
+    (f : V → Nat) (range : ∀ x∈L, f x≤12) (u : V) :
+    deg G L u=deg G (part L (fun z=>f z≤10)) u+
+      deg G (part L (fun z=>f z=11)) u+deg G (part L (fun z=>f z=12)) u := by
+  induction L with
+  | nil => rfl
+  | cons x L ih =>
+    have r := range x (by simp)
+    have a := ih (fun y hy=>range y (by simp [hy]))
+    rcases (show f x≤10 ∨ f x=11 ∨ f x=12 by omega) with h|h|h
+    · have h11 : f x≠11 := by omega
+      have h12 : f x≠12 := by omega
+      by_cases e : G u x <;> simp [part,deg,List.filter_cons,List.countP_cons,h,h11,h12,e] at a ⊢ <;> omega
+    · by_cases e : G u x <;> simp [part,deg,List.filter_cons,List.countP_cons,h,e] at a ⊢ <;> omega
+    · by_cases e : G u x <;> simp [part,deg,List.filter_cons,List.countP_cons,h,e] at a ⊢ <;> omega
+
+/-- Actual degree13 neighborhood in the no-degree9 case. All degree12
+neighbors consume four degree10 pages. Every degree11 neighbor consumes
+three pages, or four when it has a degree11 neighbor. The triangle-free
+nonisolated support is the sole internal credit. -/
+theorem thirteen_local_tariff {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (nd : L.Nodup) (all : ∀ x, x∈L)
+    (sym : ∀ {x y}, G x y → G y x) (old : ∀ x y, G x y → Book G 4 x y)
+    (range : ∀ z,10≤deg G L z ∧ deg G L z≤13)
+    (v : V) (dv : deg G L v=13) :
+    let d := deg G L
+    let N := part L (G v)
+    let X := part N (fun z=>d z=12)
+    let Y := part N (fun z=>d z≤10)
+    let Z := part N (fun z=>d z=11)
+    let R := part Z (fun z=>0<deg G Z z)
+    X.length+Y.length+Z.length=13 ∧
+    (0<X.length → 4≤Y.length) ∧ X.length≤Y.length ∧
+    4*X.length+3*Z.length+R.length≤4*Y.length+arcs G Z ∧
+    2*arcs G Z≤R.length*R.length ∧ R.length≤Z.length := by
+  let d := deg G L
+  let N := part L (G v)
+  let X := part N (fun z=>d z=12)
+  let Y := part N (fun z=>d z≤10)
+  let Z := part N (fun z=>d z=11)
+  let R := part Z (fun z=>0<deg G Z z)
+  change X.length+Y.length+Z.length=13 ∧
+    (0<X.length → 4≤Y.length) ∧ X.length≤Y.length ∧
+    4*X.length+3*Z.length+R.length≤4*Y.length+arcs G Z ∧
+    2*arcs G Z≤R.length*R.length ∧ R.length≤Z.length
+  have nrange (z : V) (hz : z∈N) : d z≤12 := by
+    have e := (part_mem.mp hz).2
+    by_cases low : d z≤12
+    · exact low
+    obtain ⟨⟨w,p⟩,_,_,_⟩ := old v z e
+    have cap := (triangle_cap23 (G := G) len nd old e p.2 (sym p.1)).1
+    change d v+d z+d w≤35 at cap
+    have wlo : 10≤d w := (range w).1
+    change d v=13 at dv
+    omega
+  have nsize : N.length=13 := by
+    rw [filter_degree_length,dv]
+  have sp (u : V) : deg G N u=deg G Y u+deg G Z u+deg G X u :=
+    degree_three_neighbors G N d nrange u
+  have sizes : X.length+Y.length+Z.length=13 := by
+    have s := degree_three_neighbors (fun (_ _ : V)=>True) N d nrange v
+    rw [degree_on_all (G := fun (_ _ : V)=>True) N v (fun _ _=>trivial),
+      degree_on_all (G := fun (_ _ : V)=>True) Y v (fun _ _=>trivial),
+      degree_on_all (G := fun (_ _ : V)=>True) Z v (fun _ _=>trivial),
+      degree_on_all (G := fun (_ _ : V)=>True) X v (fun _ _=>trivial)] at s
+    omega
+  have cap (u : V) (hu : u∈N) : deg G N u≤4 := by
+    have e := (part_mem.mp hu).2
+    have a := page_cap (G := G) nd old e
+    rw [page_neighbor_degree] at a
+    exact a
+  have xrow (x : V) (hx : x∈X) : deg G Y x=4 ∧ deg G Z x=0 ∧ deg G X x=0 := by
+    have xn := (part_mem.mp hx).1
+    have vx := (part_mem.mp xn).2
+    have dx : d x=12 := (part_mem.mp hx).2
+    have none (z : V) (hz : z∈N) (hi : 11≤d z) : ¬G x z := by
+      intro e
+      have vz := (part_mem.mp hz).2
+      have a := (triangle_cap23 (G := G) len nd old vx e (sym vz)).1
+      change d v+d x+d z≤35 at a
+      change d v=13 at dv
+      omega
+    have zeroZ : deg G Z x=0 := by
+      apply deg_zero_on
+      intro z hz
+      exact none z (part_mem.mp hz).1 (by have h:=(part_mem.mp hz).2; change d z=11 at h; omega)
+    have zeroX : deg G X x=0 := by
+      apply deg_zero_on
+      intro z hz
+      exact none z (part_mem.mp hz).1 (by have h:=(part_mem.mp hz).2; change d z=12 at h; omega)
+    obtain ⟨⟨w,p⟩,_,_,_⟩ := old v x vx
+    have a := (triangle_cap23 (G := G) len nd old vx p.2 (sym p.1)).1
+    change d v+d x+d w≤35 at a
+    have lo : 10≤d w := (range w).1
+    change d v=13 at dv
+    have sat := ((triangle_cap23 (G := G) len nd old vx p.2 (sym p.1)).2 (by change d v+d x+d w=35; omega)).1
+    rw [page_neighbor_degree] at sat
+    have sc := sp x
+    omega
+  have zr (z : V) (hz : z∈Z) :
+      3+(if 0<deg G Z z then 1 else 0)≤deg G Y z+deg G Z z := by
+    have zn := (part_mem.mp hz).1
+    have vz := (part_mem.mp zn).2
+    have dz : d z=11 := (part_mem.mp hz).2
+    have zz : deg G X z=0 := by
+      apply deg_zero_on
+      intro x hx e
+      have xz := (xrow x hx).2.1
+      have no := List.countP_eq_zero.mp (show Z.countP (fun y=>decide (G x y))=0 from xz)
+      simpa [sym e] using no z hz
+    obtain ⟨⟨w,p⟩,_,_,_⟩ := old v z vz
+    have a := triangle_degree_eq G L v z w
+    have p1 := page_cap (G := G) nd old vz
+    have p2 := page_cap (G := G) nd old p.2
+    have p3 := page_cap (G := G) nd old (sym p.1)
+    have wl : 10≤d w := (range w).1
+    rw [len,page_neighbor_degree] at a
+    change d v+d z+d w+Lower.fourRows G L v z w=23+deg G N z+
+      Lower.pg G L z w+Lower.pg G L w v at a
+    change d v=13 at dv
+    have sc := sp z
+    by_cases r : 0<deg G Z z
+    · have existsW : ∃ z'∈Z, G z z' := by
+        apply Classical.byContradiction
+        intro no
+        have q := deg_zero_on Z z (fun z' hz' e=>no ⟨z',hz',e⟩)
+        omega
+      obtain ⟨z',hz',e⟩ := existsW
+      have vz' := (part_mem.mp (part_mem.mp hz').1).2
+      have dz' : d z'=11 := (part_mem.mp hz').2
+      have sat := ((triangle_cap23 (G := G) len nd old vz e (sym vz')).2 (by change d v+d z+d z'=35; omega)).1
+      rw [page_neighbor_degree] at sat
+      rw [if_pos r]
+      omega
+    rw [if_neg r]
+    omega
+  have yrow (y : V) (hy : y∈Y) : deg G X y+deg G Z y≤4 := by
+    have c := cap y (part_mem.mp hy).1
+    have a := sp y
+    omega
+  have a := sumOn_mono X (fun _=>4) (deg G Y) (fun x hx=>by rw [(xrow x hx).1])
+  rw [sumOn_const,Nat.mul_comm] at a
+  have c := sumOn_mono Y (fun y=>deg G X y+deg G Z y) (fun _=>4) yrow
+  rw [sumOn_add,sumOn_const,Nat.mul_comm] at c
+  rw [cross_swap G Y X sym,cross_swap G Y Z sym] at c
+  have bill := sumOn_mono Z (fun z=>3+(if 0<deg G Z z then 1 else 0))
+      (fun z=>deg G Y z+deg G Z z) zr
+  have countR : sumOn Z (fun z=>if 0<deg G Z z then 1 else 0)=R.length := by
+    change sumOn Z (fun z=>if 0<deg G Z z then 1 else 0)=(part Z (fun z=>0<deg G Z z)).length
+    have h := countWeight Z (fun z=>0<deg G Z z) 1
+    rw [Nat.one_mul] at h
+    exact h
+  rw [sumOn_add,sumOn_const,Nat.mul_comm,countR,sumOn_add] at bill
+  change 3*Z.length+R.length≤sumOn Z (deg G Y)+arcs G Z at bill
+  have trim := isolated_arc_trim (G := G) Z sym
+  change arcs G R=arcs G Z at trim
+  let F := fun x y => G x y ∧ x∈Z ∧ y∈Z
+  have sF {x y : V} (e : F x y) : F y x := ⟨sym e.1,e.2.2,e.2.1⟩
+  have free : ∀ x y z, F x y → ¬Page F x y z := by
+    intro x y z e p
+    have hx : x∈Z := e.2.1
+    have hy : y∈Z := e.2.2
+    have hz : z∈Z := p.1.2.2
+    have vx := (part_mem.mp (part_mem.mp hx).1).2
+    have vy := (part_mem.mp (part_mem.mp hy).1).2
+    have vz := (part_mem.mp (part_mem.mp hz).1).2
+    have dx : d x=11 := (part_mem.mp hx).2
+    have dy : d y=11 := (part_mem.mp hy).2
+    change d v=13 at dv
+    have sat := ((triangle_cap23 (G := G) len nd old vx e.1 (sym vy)).2 (by change d v+d x+d y=35; omega)).2.2.2
+    have hu : Lower.uniformBits G v x y z := ⟨⟨fun _=>p.1.1,fun _=>vz⟩,⟨fun _=>p.2.1,fun _=>p.1.1⟩⟩
+    have no := List.countP_eq_zero.mp (show L.countP (fun t=>decide (Lower.uniformBits G v x y t))=0 from sat)
+    simpa [hu] using no z (all z)
+  have ae : arcs F R=arcs G R := by
+    apply sumOn_congr
+    intro x hx
+    apply deg_congr
+    intro y hy
+    have mx := (part_mem.mp hx).1
+    have my := (part_mem.mp hy).1
+    simp [F,mx,my]
+  have mant : 2*arcs G Z≤R.length*R.length := by
+    rw [←trim,←ae]
+    by_cases pos : 0<R.length
+    · exact mantel (G := F) sF free pos
+    have emp : R=[] := by have n:R.length=0:=by omega; simpa using n
+    simp [emp,arcs]
+  have rc : R.length≤Z.length :=
+    subset_length (part_nodup (part_nodup (part_nodup nd _) _) _) (fun z hz=>(part_mem.mp hz).1)
+  refine ⟨sizes,?_,by omega,by omega,mant,rc⟩
+  intro pos
+  obtain ⟨x,hx⟩ := member_of_length_pos pos
+  have rr := (xrow x hx).1
+  have le := degree_le_length G Y x
+  omega
+
+#print axioms thirteen_local_tariff
 #print axioms high_thirteen_rounding
 #print axioms small_pool_no_thirteen
 #print axioms low_only_scalar
