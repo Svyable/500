@@ -9,14 +9,14 @@ cp ./*.lean lean-toolchain "$work/"
 cd "$work"
 export LEAN_PATH=.
 lean --version | grep -F 'version 4.19.0'
-if grep -En '\b(sorry|sorryAx|admit|native_decide|axiom)\b' Packing.lean Clone.lean Count.lean Tensor.lean Gap.lean Ladder.lean Grid.lean Above.lean; then exit 1; fi
-for part in Packing Clone Count Tensor Gap Ladder Grid Above; do
+if grep -En '\b(sorry|sorryAx|admit|native_decide|axiom)\b' Packing.lean Clone.lean Count.lean Tensor.lean Gap.lean Ladder.lean Grid.lean Above.lean ResidueFour.lean; then exit 1; fi
+for part in Packing Clone Count Tensor Gap Ladder Grid Above ResidueFour; do
   lean -DwarningAsError=true -o "$part.olean" "$part.lean" | tee -a audit
 done
 python3 - <<'PY'
 import re, pathlib
 log = pathlib.Path('audit').read_text()
-for name in 'simultaneous clone_books window unbounded_gaps clone_count recurrence tensor_step graph_gaps gap_or_density gap_of_sparse inverse_step degree_step two_step_density even_density jump_recovery three_density offset_density jump_shadow pair_growth heavy_edge half_cost Prism.prism_graph quarter_upper Lower.quarter_lower quarter_limit jump_deficit small_exact Grid.grid Lower.retained Lower.uniform_pages grid_upper grid_exact Lower.rectangle Prism.far edit_failure Lower.regular Lower.classify Lower.even_cap Lower.strict_odd sharp_six gain_classification gain_deficit gain_equality gain_quarter_equality gain_sharp above_quarter_deficit above_quarter_wall'.split():
+for name in 'simultaneous clone_books window unbounded_gaps clone_count recurrence tensor_step graph_gaps gap_or_density gap_of_sparse inverse_step degree_step two_step_density even_density jump_recovery three_density offset_density jump_shadow pair_growth heavy_edge half_cost Prism.prism_graph quarter_upper Lower.quarter_lower quarter_limit jump_deficit small_exact Grid.grid Lower.retained Lower.uniform_pages grid_upper grid_exact Lower.rectangle Prism.far edit_failure Lower.regular Lower.classify Lower.even_cap Lower.strict_odd sharp_six gain_classification gain_deficit gain_equality gain_quarter_equality gain_sharp above_quarter_deficit above_quarter_wall WeightedTemplate.realize WeightedTemplate.score_affine ResidueFour.page_coefficients ResidueFour.edge_coefficients ResidueFour.witness residue_four_exact'.split():
     match = re.search(r"'Erdos600\." + name + r"' depends on axioms: \[([^\]]*)\]", log)
     if not match or set(match[1].split(', ')) - {'propext', 'Quot.sound', 'Classical.choice'}:
         raise SystemExit('Missing or unexpected dependencies for ' + name)

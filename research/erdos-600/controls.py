@@ -168,3 +168,28 @@ for x in range(4,101):
     check(sum(w)==24*u and max(pages.values())==a,(x,w))
     check(a>=u and b>=2*u and pages[1,4]==1,(x,w))
 print("Grid rounding, equality patterns and edit obstruction controls passed")
+
+# Independent normalized extension template. All edges have exactly two core
+# pages, and zero or one extra page. Labels 12..15 have unit weight.
+supports = [{0,1,2,4,5,6},{0,1,2,8,9,10},{0,3,4,7,8,11},{5,6,7,9,10,11}]
+extra_edges = {(0,2),(0,3),(1,3),(2,3)}
+core_edges = {(i,j) for i,j in combinations(range(12),2) if i//4 != j//4 and i%4 != j%4}
+res_edges = core_edges | {(i,12+j) for j,s in enumerate(supports) for i in s} | {(12+i,12+j) for i,j in extra_edges}
+links = [set() for _ in range(16)]
+for i,j in res_edges:
+    links[i].add(j); links[j].add(i)
+profiles = {}
+for i,j in res_edges:
+    common = links[i]&links[j]
+    pair = (sum(x<12 for x in common),sum(x>=12 for x in common))
+    profiles[pair] = profiles.get(pair,0)+1
+check(profiles == {(2,1):43,(2,0):21},profiles)
+for k in range(1,1001):
+    w = [k]*12+[1]*4
+    m = sum(w[i]*w[j] for i,j in res_edges)
+    pages = [sum(w[x] for x in links[i]&links[j]) for i,j in res_edges]
+    check(4*m == (12*k+4)**2 and min(pages)>=1 and max(pages)==2*k+1,(k,m))
+check(table[3][0] == 3,"n=4 cap-one maximum")
+# At k=0 the extra graph has a pendant edge, so coverage fails.
+check(not (links[13]&links[15]&set(range(12,16))),"k=0 coverage failure")
+print("Residue-four controls passed (1000 exact orders; n=4 and k=0 boundaries)")

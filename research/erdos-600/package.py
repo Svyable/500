@@ -23,9 +23,9 @@ if (trials,ties) != (98200,100):
     raise ValueError((trials,ties))
 print(trials, "rounding controls,", ties, "equalities")
 
-names = "Packing Clone Count Tensor Gap Ladder Grid Above Replay".split()
+names = "Packing Clone Count Tensor Gap Ladder Grid Above ResidueFour Replay".split()
 files = [n+".lean" for n in names] + [
-    "lean-toolchain", "check.sh", "controls.py", "LADDER.md", "package.py", "README.md", "PALOMAR.md"]
+    "lean-toolchain", "check.sh", "controls.py", "LADDER.md", "package.py", "README.md", "PALOMAR.md", "RESIDUE-FOUR.md"]
 data = {name: (root/name).read_bytes() for name in files}
 license_path = root/"LICENSE"
 if not license_path.is_file():
