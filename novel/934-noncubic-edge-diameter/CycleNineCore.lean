@@ -102,6 +102,12 @@ noncomputable def allCoords9 (hc : CubicOnSupport G) (hg : GirthSix G)
 theorem allCoords9_core (hc : CubicOnSupport G) (hg : GirthSix G)
     (hm : G.edgeFinset.card=48) (c : T.CoreCoord9) :
     (T.allCoords9 hc hg hm (Sum.inl c)).val=T.coreEmbed9 hc hg c := rfl
+private theorem union_equiv_inr_val {A B W : Type*} [DecidableEq W]
+    (S U R : Finset W) (e : A ≃ ↥S) (f : B ≃ ↥U)
+    (hd : Disjoint S U) (he : S∪U=R) (b : B) :
+    (((Equiv.sumCongr e f).trans ((Equiv.Finset.union S U hd).trans
+      (Finset.equivOfEq he))) (Sum.inr b)).val=(f b).val := rfl
+
 theorem allCoords9_outer (hc : CubicOnSupport G) (hg : GirthSix G)
     (hm : G.edgeFinset.card=48) (j : Fin (14+T.DoubleSet.card)) :
     (T.allCoords9 hc hg hm (Sum.inr j)).val∈T.outerSet9 hc hg :=
@@ -156,7 +162,8 @@ theorem liftWalk9_length (hc : CubicOnSupport G) (hg : GirthSix G)
     (hm : G.edgeFinset.card=48) {u v : V} (w : G.Walk u v)
     (hu : u∈active G) (hv : v∈active G) :
     (T.liftWalk9 hc hg hm w hu hv).length=w.length := by
-  simp [liftWalk9,Walk.length_induce]
+  unfold liftWalk9
+  rw [Walk.length_map,Walk.length_induce]
 
 theorem coord_noFar9 (hc : CubicOnSupport G) (hg : GirthSix G)
     (hm : G.edgeFinset.card=48) (hf : ¬HasFarEdges G 4) :
