@@ -20,11 +20,11 @@ def dif(A):
 def reflect(A,D):
     return {D-x for x in A}
 
-count=seeds=0
+count=seeds=intervals=0
 for D in range(25):
     A=[0] if D==0 else [0,D]
     def rec(lo):
-        global count,seeds
+        global count,seeds,intervals
         if not br(A,3):
             return
         count+=1
@@ -41,6 +41,17 @@ for D in range(25):
             need(dif(J)==P and br(sorted(J),3),"actual realization")
             seeds+=1
         need(dif([x+127 for x in A])==P,"translation invariance")
+        total=0
+        for a in A:
+            for b in A:
+                if b>=a: continue
+                C0={p for p in P if a-b-p in P}
+                I0={c for c in A if b<c<a}
+                left={c-b for c in I0}; right={a-c for c in I0}
+                need(not left&right and C0==left|right,"actual interval rank")
+                total+=len(C0); intervals+=1
+        k=len(A)
+        need(total==k*(k-1)*(k-2)//3,"summed ordered triple identity")
         for x in range(lo,D):
             A.append(x)
             rec(x+1)
@@ -58,4 +69,4 @@ C={d for d in P if 17-d in P}
 need(any(abs(x-y) in P for x in set(A)-{0,17} for y in reflect(set(A)-{0,17},17)),"dropped B3 cross condition")
 need(C!=(set(A)|reflect(A,17))-{0,17},"dropped B3 candidate")
 need(dif([])==dif([0]),"empty/singleton boundary")
-print("phase exact controls",count,"B3 rulers;",seeds,"interior seeds; Bloom and boundary controls PASS")
+print("phase exact controls",count,"B3 rulers;",seeds,"interior seeds;",intervals,"interval ranks; Bloom and boundary controls PASS")
