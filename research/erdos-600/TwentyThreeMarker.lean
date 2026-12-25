@@ -17,10 +17,9 @@ def markerPerm (k : Fin 4) (j : Fin 6) : List Nat :=
 /-- The table pays precisely the canonical core automorphisms and
 the two distinct special-column orbits of the 4+2 cycle type. -/
 theorem marker_table : ∀ (k : Fin 4) (j : Fin 6),
-    (markerPerm k j).mergeSort (fun a b=>decide (a≤b))=List.range 6 ∧
-    (((canonical[k.val]?).getD []).map (fun m=>permuteMask m (markerPerm k j))).mergeSort
-      (fun a b=>decide (a≤b))=
-      ((canonical[k.val]?).getD []).mergeSort (fun a b=>decide (a≤b)) ∧
+    List.Perm (markerPerm k j) (List.range 6) ∧
+    List.Perm (((canonical[k.val]?).getD []).map (fun m=>permuteMask m (markerPerm k j)))
+      ((canonical[k.val]?).getD []) ∧
     permuteMask (2^j.val) (markerPerm k j)=2^representative k j := by decide
 
 open Classical
@@ -39,22 +38,10 @@ theorem normalize_marker (f : Roster G L) (g : V→Bool)
   obtain ⟨j,hj⟩ := singleMarker f.S f.ns g one
   let p := markerPerm f.k j
   have hp := marker_table f.k j
-  have pp : List.Perm p (List.range 6) := by
-    have h := List.mergeSort_perm p (fun a b=>decide (a≤b))
-    have pe : p.mergeSort (fun a b=>decide (a≤b))=List.range 6 := hp.1
-    rw [pe] at h
-    exact h.symm
+  have pp : List.Perm p (List.range 6) := hp.1
   obtain ⟨S',ps,hm⟩ := actual_columns_general f.S f.ns p pp
   have rp : List.Perm (((canonical[f.k.val]?).getD []).map (fun m=>permuteMask m p))
-      ((canonical[f.k.val]?).getD []) := by
-    let A := ((canonical[f.k.val]?).getD []).map (fun m=>permuteMask m p)
-    let B := (canonical[f.k.val]?).getD []
-    have a := List.mergeSort_perm A (fun a b=>decide (a≤b))
-    have b := List.mergeSort_perm B (fun a b=>decide (a≤b))
-    have eq : A.mergeSort (fun a b=>decide (a≤b))=B.mergeSort (fun a b=>decide (a≤b)) :=
-      (marker_table f.k j).2.1
-    rw [eq] at a
-    exact a.symm.trans b
+      ((canonical[f.k.val]?).getD []) := hp.2.1
   have eq : f.X.map (missingMask G S')=
       ((canonical[f.k.val]?).getD []).map (fun m=>permuteMask m p) := by
     rw [←f.canonical_rows,List.map_map]
