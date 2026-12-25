@@ -412,7 +412,7 @@ theorem extra_event_theta (_hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
   refine ⟨(P,Q,R),⟨⟨hPinj,hra,hab,hbx⟩,⟨hQinj,hrt,htc,hcd,hdx⟩,
     ⟨hRinj,hre,hef,hfy,hxy.symm⟩,rfl,rfl,rfl,rfl,?_,?_,?_⟩,rfl,rfl,rfl,rfl⟩
   · intro i hi j hj
-    fin_cases i <;> fin_cases j <;> norm_num [IntFour,IntFive,P,Q] at hi hj ⊢
+    fin_cases i <;> fin_cases j <;> norm_num [IntFour] at hi <;> norm_num [IntFive] at hj <;> simp [P,Q]
     · exact edgeLayer_ne G (by decide : (1:ℕ)≠0) ha ht
     · exact hac
     · exact edgeLayer_ne G (by decide : (1:ℕ)≠2) ha hd
@@ -420,15 +420,15 @@ theorem extra_event_theta (_hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
     · exact edgeLayer_ne G (by decide : (2:ℕ)≠1) hb hc'
     · exact hbd
   · intro i hi j hj
-    fin_cases i <;> fin_cases j <;> norm_num [IntFour,IntFive,P,R] at hi hj ⊢
+    fin_cases i <;> fin_cases j <;> norm_num [IntFour] at hi <;> norm_num [IntFive] at hj <;> simp [P,R]
     · exact hae
     · exact edgeLayer_ne G (by decide : (1:ℕ)≠2) ha hf'
     · exact edgeLayer_ne G (by decide : (1:ℕ)≠3) ha hy
     · exact edgeLayer_ne G (by decide : (2:ℕ)≠1) hb he
     · exact hbf
     · exact edgeLayer_ne G (by decide : (2:ℕ)≠3) hb hy
-  · intro i hi j hj
-    fin_cases i <;> fin_cases j <;> norm_num [IntFour,IntFive,Q,R] at hi hj ⊢
+  · intro i j hi hj
+    fin_cases i <;> fin_cases j <;> norm_num [IntFive] at hi <;> norm_num [IntFive] at hj <;> simp [Q,R]
     · exact edgeLayer_ne G (by decide : (0:ℕ)≠1) ht he
     · exact edgeLayer_ne G (by decide : (0:ℕ)≠2) ht hf'
     · exact edgeLayer_ne G (by decide : (0:ℕ)≠3) ht hy
