@@ -19,7 +19,9 @@ def partner (k : Fin 3) (s : Fin 4) : Fin 4 :=
 theorem partner_involution : ∀ k s,partner k (partner k s)=s := by decide +kernel
 theorem partner_ne : ∀ k s,partner k s≠s := by decide +kernel
 theorem partner_exhaustive :
-    ∀ s t : Fin 4,s≠t→∃! k : Fin 3,partner k s=t := by decide +kernel
+    ∀ s t : Fin 4,s≠t→∃! k : Fin 3,partner k s=t := by
+  change ∀ s t : Fin 4,s≠t→∃ k : Fin 3,partner k s=t ∧ ∀ j : Fin 3,partner j s=t→j=k
+  decide +kernel
 
 /-- The number of branch labels carried by a matching. -/
 def count (m : Fin 5→Fin 3) (k : Fin 3) : ℕ :=
