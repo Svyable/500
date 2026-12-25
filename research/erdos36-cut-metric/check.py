@@ -22,3 +22,21 @@ for x in product(range(-2,3),repeat=5):
     decomp=sum(F((x[i]-x[j])**2,4) for i,j in combinations(range(5),2))
     if gram!=decomp or gram<0: raise SystemExit("Gram decomposition")
 print("WINDOWS",checked,"CUT_CAP 6","FAKE_SUM 25/4","GRAM_CONTROLS 3125")
+
+# Four patterns with pair-uniform prefix and suffix but opposite triple parity.
+fake=[(a,b,a^b,1-a) for a,b in product([0,1],repeat=2)]
+for i,j in combinations(range(3),2):
+    for u,v in product([0,1],repeat=2):
+        if sum(w[i]==u and w[j]==v for w in fake)!=1: raise SystemExit("prefix pair")
+        if sum(w[i+1]==u and w[j+1]==v for w in fake)!=1: raise SystemExit("suffix pair")
+if any(sum(w[:3])%2!=0 or sum(w[1:])%2!=1 for w in fake):
+    raise SystemExit("higher marginal falsifier")
+for W in range(4,10):
+    for x in product([0,1],repeat=W):
+        for s in range(1,(W-1)//3+1):
+            L=W-3*s
+            for u in product([0,1],repeat=3):
+                q=lambda i: int(tuple(x[i+j*s] for j in range(3))==u)
+                if sum(q(i) for i in range(L))+sum(q(L+j) for j in range(s)) != sum(q(i+s) for i in range(L))+sum(q(j) for j in range(s)):
+                    raise SystemExit("word conservation")
+print("FULL WORD FLOW AND 4-PATTERN PAIRWISE FALSIFIER PASS")
