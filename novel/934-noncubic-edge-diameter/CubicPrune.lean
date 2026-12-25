@@ -27,6 +27,7 @@ theorem first_class_injective (hc : CubicOnSupport G) (hfar : ¬ HasFarEdges G 4
     Set.InjOn (fun l => (tipPair a b l).2) (words G 3 a b : Set (List V)) := by
   intro l hl m hm'
   intro htip
+  change (tipPair a b l).2 = (tipPair a b m).2 at htip
   by_contra hne
   have hl4 := words_mono G 3 a b hl
   have hm4 := words_mono G 3 a b hm'
@@ -38,7 +39,8 @@ theorem first_class_injective (hc : CubicOnSupport G) (hfar : ¬ HasFarEdges G 4
   have huniq := @unique_collision_pair _ _ _ _ S f hdef
   by_cases hprev : (tipPair a b l).1 = (tipPair a b m).1
   · have hterminal : terminal a b l = terminal a b m := by
-      unfold terminal
+      simp only [terminal]
+      change s((tipPair a b l).1,(tipPair a b l).2)=s((tipPair a b m).1,(tipPair a b m).2)
       rw [hprev,htip]
     have hdeg := hc _ _ ha
     have hnonempty : ((G.neighborFinset (tipPair a b l).2).erase (tipPair a b l).1).Nonempty := by
@@ -98,7 +100,7 @@ theorem first_class_injective (hc : CubicOnSupport G) (hfar : ¬ HasFarEdges G 4
       (fun h => hne1 (Sum.inl.inj h)) (fun h => hne2 (Sum.inl.inj h))
       he1 he2
     rcases hpair with ⟨h1,h2⟩ | ⟨h1,h2⟩
-    · exact hne (Sum.inl.inj h2).symm
+    · exact hne (Sum.inl.inj h2)
     · exact hterminal ((congrArg f h2).trans he1)
 
 /-- For two distinct first neighbors and two words with the same tip, the
@@ -110,7 +112,7 @@ theorem overlap_collision {a b c : V} (_hbc : b ≠ c)
     (htip : (tipPair a b l).2 = (tipPair a c m).2) :
     ∃ p ∈ words G 4 a b, terminal a b p = terminal a c m := by
   by_cases hp : (tipPair a b l).1 = (tipPair a c m).1
-  · exact ⟨l,words_mono G 3 a b hl,by unfold terminal; rw [hp,htip]⟩
+  · exact ⟨l,words_mono G 3 a b hl,by change s((tipPair a b l).1,(tipPair a b l).2)=s((tipPair a c m).1,(tipPair a c m).2); rw [hp,htip]⟩
   · have ha := tip_adj G hac hm
     refine ⟨l++[(tipPair a c m).1],append_mem_words G hl ?_ (Ne.symm hp),?_⟩
     · rw [htip]; exact ha.symm
@@ -152,6 +154,7 @@ theorem tipSet_inter_card (hc : CubicOnSupport G) (hfar : ¬ HasFarEdges G 4)
   · cases h
 
 /-- The set union arithmetic used by the cubic obstruction. -/
+omit [Fintype V] in
 theorem three_sets_lower {A B C : Finset V} (ha : A.card=15) (hb : B.card=15)
     (hc : C.card=15) (hab : (A∩B).card≤1) (hac : (A∩C).card≤1)
     (hbc : (B∩C).card≤1) : 42 ≤ (A∪B∪C).card := by
@@ -192,7 +195,7 @@ theorem active_degree_sum (hc : CubicOnSupport G) :
   simp only [he,← sum_filter,sum_const,nsmul_eq_mul] at h
   have hset : (univ : Finset V).filter (fun v => v∈active G) = active G := by ext v; simp
   rw [hset] at h
-  omega
+  simpa [mul_comm] using h
 
 /-- No cubic-on-support graph of 60 edges can have line diameter four.
 Three sets of 15 walk tips would have pairwise overlap at most one, hence
