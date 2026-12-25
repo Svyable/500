@@ -14,7 +14,7 @@ set_option warningAsError true
 
 namespace Svyable.AgingSpring
 
-open Set Filter NormedSpace Finset
+open Set Filter NormedSpace
 open scoped Topology
 
 noncomputable def uTerm (x : ℝ) (n : Nat) : ℝ :=
@@ -66,7 +66,7 @@ theorem uTailMag_antitone {x : ℝ} (hx : 0 ≤ x) (hx' : x ≤ 3/2) :
   have hz : 0 ≤ uTailMag x n := by unfold uTailMag; positivity
   have hle : x ≤ ((n+2:Nat):ℝ)^2 := by
     push_cast
-    nlinarith
+    nlinarith [Nat.cast_nonneg (R:=ℝ) n]
   exact mul_le_mul_of_nonneg_left hle hz
 
 theorem uDerivMag_antitone {x : ℝ} (hx : 0 ≤ x) (hx' : x ≤ 3/2) :
@@ -78,13 +78,13 @@ theorem uDerivMag_antitone {x : ℝ} (hx : 0 ≤ x) (hx' : x ≤ 3/2) :
     unfold uDerivMag
     rw [Nat.factorial_succ (n+1), Nat.factorial_succ n, Nat.cast_mul,
       Nat.cast_mul,pow_succ x n]
-    field_simp <;> ring
+    field_simp <;> push_cast <;> ring
   rw [he]
   apply (div_le_iff₀ (by positivity)).mpr
   have hz : 0 ≤ uDerivMag x n := by unfold uDerivMag; positivity
   have hle : x ≤ ((n+1:Nat):ℝ)*((n+2:Nat):ℝ) := by
     push_cast
-    nlinarith
+    nlinarith [Nat.cast_nonneg (R:=ℝ) n]
   exact mul_le_mul_of_nonneg_left hle hz
 
 theorem universalSeries_tail (x : ℝ) :
@@ -106,15 +106,15 @@ universal first zero. These are exact alternating-block bounds. -/
 theorem universalSeries_one_pos : (2/9:ℝ) ≤ universalSeries 1 := by
   have hsum := (uTailMag_summable (x:=1) zero_le_one).tendsto_alternating_series_tsum
   have h := (uTailMag_antitone (x:=1) zero_le_one (by norm_num)).tendsto_le_alternating_series hsum 1
-  norm_num [uTailMag,Finset.sum_range_succ,Nat.factorial] at h
   rw [universalSeries_tail]
+  norm_num [uTailMag,Finset.sum_range_succ,Nat.factorial] at h ⊢
   linarith
 
 theorem universalSeries_three_halves_neg : universalSeries (3/2) ≤ (-23/1024:ℝ) := by
   have hsum := (uTailMag_summable (x:=3/2) (by norm_num)).tendsto_alternating_series_tsum
   have h := (uTailMag_antitone (x:=3/2) (by norm_num) le_rfl).alternating_series_le_tendsto hsum 2
-  norm_num [uTailMag,Finset.sum_range_succ,Nat.factorial] at h
   rw [universalSeries_tail]
+  norm_num [uTailMag,Finset.sum_range_succ,Nat.factorial] at h ⊢
   linarith
 
 /-- Differentiation of the actual power series on (-2,2), with a
@@ -132,7 +132,7 @@ theorem universalSeries_hasDerivAt {x : ℝ} (hx : x ∈ Ioo (-2:ℝ) 2) :
     · dsimp only [gd,uDerivMag]
       rw [pow_succ (-1:ℝ),Nat.factorial_succ,Nat.cast_mul]
       simp only [Nat.add_sub_cancel,id_eq,Nat.cast_succ,mul_one]
-      field_simp <;> ring
+      field_simp
   have hbound (n : Nat) (y : ℝ) (hy : y ∈ Ioo (-2:ℝ) 2) : ‖gd n y‖ ≤ B n := by
     have hy' : |y| ≤ 2 := abs_le.mpr ⟨hy.1.le,hy.2.le⟩
     dsimp only [gd,uDerivMag,B]
@@ -164,9 +164,9 @@ theorem universalSeries_deriv_bound {x : ℝ} (hx : x ∈ Icc 0 (3/2)) :
     deriv universalSeries x ≤ -1/4 := by
   have h := (uDerivMag_antitone hx.1 hx.2).alternating_series_le_tendsto
     (uDerivMag_summable hx.1).tendsto_alternating_series_tsum 1
-  norm_num [uDerivMag,Finset.sum_range_succ,Nat.factorial] at h
   rw [(universalSeries_hasDerivAt (show x ∈ Ioo (-2:ℝ) 2 from
     ⟨by linarith [hx.1],by linarith [hx.2]⟩)).deriv]
+  norm_num [uDerivMag,Finset.sum_range_succ,Nat.factorial] at h ⊢
   linarith [hx.2]
 
 theorem universalSeries_strictAnti : StrictAntiOn universalSeries (Icc 0 (3/2)) := by
@@ -181,7 +181,7 @@ theorem universalSeries_strictAnti : StrictAntiOn universalSeries (Icc 0 (3/2)) 
 /-- Exact unique first zero on [0,3/2], with simplicity certified by
 the negative derivative bound. -/
 theorem universal_first_zero :
-    ∃ x ∈ Ioo 1 (3/2), universalSeries x = 0 ∧ deriv universalSeries x ≤ -1/4 ∧
+    ∃ x ∈ Ioo (1:ℝ) (3/2), universalSeries x = 0 ∧ deriv universalSeries x ≤ -1/4 ∧
       (∀ y ∈ Icc 0 (3/2), universalSeries y = 0 → y=x) ∧
       ∀ y ∈ Ico 0 x, 0 < universalSeries y := by
   have hcont : ContinuousOn universalSeries (Icc 1 (3/2)) := by
@@ -217,7 +217,7 @@ theorem universal_first_zero :
 traditional Bessel coordinate j=2√x this gives 2<j<√6. No special-function
 ODE or root theorem is imported. -/
 theorem universal_last_zero :
-    ∃ x ∈ Ioo 1 (3/2), ∃ u : ℝ, u = -Real.log (4*x)/2 ∧
+    ∃ x ∈ Ioo (1:ℝ) (3/2), ∃ u : ℝ, u = -Real.log (4*x)/2 ∧
       terminalSolution universalQ u = 0 ∧
       terminalVelocity universalQ u ≥ x/2 ∧
       ∀ t > u, 0 < terminalSolution universalQ t := by
