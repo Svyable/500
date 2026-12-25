@@ -36,13 +36,14 @@ theorem coproduct_anchor_no_equality (m : Fin n → ℕ)
     Finset.prod_pos fun i _ => lt_trans (by decide : 0 < 1) (hm i)
   have hqpos : (0:ℚ) < ((∏ i ∈ T, m i : ℕ):ℚ) := by exact_mod_cast hpos
   have heq := (div_eq_div_iff (hm0 a) hqpos.ne').mp he'
-  have hnat : (m a-1) * (∏ i ∈ T,m i) = (∏ i ∈ T,m i-1) * m a := by exact_mod_cast heq
+  have hnat : (m a-1) * (∏ i ∈ T,m i) = (∏ i ∈ T,(m i-1)) * m a := by exact_mod_cast heq
   have hdvd : m a ∣ (m a-1)*(∏ i ∈ T,m i) :=
-    ⟨∏ i ∈ T,m i-1, by simpa [mul_comm] using hnat⟩
+    ⟨∏ i ∈ T,(m i-1), by simpa [mul_comm] using hnat⟩
   have hcop : Nat.Coprime (m a) (∏ i ∈ T,m i) := Nat.coprime_prod_right_iff.mpr
     (fun i hi => hpair a i (fun e => ha (e.symm ▸ hi)))
   have hh : m a ∣ m a-1 := hcop.dvd_mul_right.mp hdvd
-  have hle := Nat.le_of_dvd (show 0 < m a-1 by have := hm a; omega) hh
+  have hmA := hm a
+  have hle := Nat.le_of_dvd (show 0 < m a-1 by omega) hh
   omega
 
 /-- Weak dominance is sufficient for actual congruence data, although
