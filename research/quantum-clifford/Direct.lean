@@ -71,6 +71,7 @@ theorem test_probability {Γ : Fin n → Matrix d d ℂ} (hΓ : IsClifford Γ)
       sgn c * (b i * sgn (x i)) := by
     simp [Pi.single_apply]
   rw [h]
+  simp only [smul_eq_mul]
   field_simp
 
 theorem test_bias {Γ : Fin n → Matrix d d ℂ} (hΓ : IsClifford Γ)
@@ -174,6 +175,21 @@ theorem average_bias {Γ : Fin n → Matrix d d ℂ} (hΓ : IsClifford Γ)
   apply Finset.sum_congr rfl
   intro y _
   field_simp
+
+/-- On this direct family only, every coordinatewise uniform-input
+average is attainable pointwise, without losing anything, even if the
+original moment was negative. This is not a claim for all QRACs. -/
+theorem equalize_average {Γ : Fin n → Matrix d d ℂ} (hΓ : IsClifford Γ)
+    (hD : 0 < Fintype.card d) {b : Fin n → ℝ} (hb : ∑ i,b i^2≤1)
+    {Q : (Fin n → Bool) → Matrix d d ℂ} (hQ : IsPOVM Q) :
+    ∃ Q' : (Fin n → Bool) → Matrix d d ℂ, IsPOVM Q' ∧
+      ∀ x i, bias Q' (state Γ b) x i=
+        (∑ z,bias Q (state Γ b) z i)/(2^n:ℝ) := by
+  obtain ⟨Q',hQ',heq⟩ := sufficiency (fun x=>(state_density hΓ hD hb x).2)
+    (fun i=>test_povm hΓ i) (moment_ball hΓ hD hQ)
+  refine ⟨Q',hQ',fun x i=>?_⟩
+  rw [heq,test_bias hΓ hD,average_bias hΓ hD hb hQ]
+  ring
 
 /-- Every nonnegative coordinatewise guarantee is bounded by the
 unit-ball budget, and zero separate-bias coordinates must have
@@ -306,6 +322,29 @@ theorem one_qubit_pure {Γ : Fin n → Matrix d d ℂ} (hΓ : IsClifford Γ)
     Matrix.one_mul,Matrix.mul_one,Matrix.one_mul,hsq]
   module
 
+/-- Actual one-qubit pure-state QRACs for n=2 or 3 and a unit
+Bloch-vector length realize the exact anisotropic simultaneous region. -/
+theorem pure_one_qubit_region {n : ℕ} (hn : 2≤n) (hn3 : n≤3)
+    {b : Fin n → ℝ} (hb0 : ∀ i,0≤b i) (hb : ∑ i,b i^2=1) :
+    ∃ ρ : (Fin n → Bool) → Matrix (Fin 1 → Bool) (Fin 1 → Bool) ℂ,
+      HasSeparateBiases n 1 b ρ ∧ (∀ x,ρ x*ρ x=ρ x) ∧
+      ∀ t : Fin n → ℝ, (∀ i,0≤t i) →
+        ((∃ Q : (Fin n → Bool) → Matrix (Fin 1 → Bool) (Fin 1 → Bool) ℂ,
+          IsPOVM Q ∧ ∀ x i,t i ≤ bias Q ρ x i) ↔
+          (∀ i,b i=0 → t i=0) ∧ ∑ i,(t i/b i)^2≤1) := by
+  have hhalf : n/2=1 := by omega
+  obtain ⟨Γ,hΓ⟩ := exists_clifford_n hn
+  let e : (Fin 1 → Bool) ≃ Fin (2^(n/2)) :=
+    Fintype.equivOfCardEq (by simp [hhalf])
+  let A := fun i=> (Γ i).submatrix e e
+  have hA : IsClifford A := hΓ.reindex e
+  have hD : 0<Fintype.card (Fin 1 → Bool) := by simp
+  have hd : Fintype.card (Fin 1 → Bool)=2 := by simp
+  refine ⟨state A b,⟨fun x=>state_density hA hD hb.le x,fun i=>?_⟩,
+    fun x=>one_qubit_pure hA hd hb x,fun t ht=>?_⟩
+  · exact ⟨test A i,test_povm hA i,fun x=>le_of_eq (test_bias hA hD b x i).symm⟩
+  · exact exact_region hA hD hb0 hb.le ht
+
 /-- The exact one-qubit anisotropic two-bit client lies outside both
 the donor's small-bias box and the pairwise-sum-at-most-one domain. -/
 theorem two_bit_anisotropic :
@@ -330,6 +369,7 @@ end Svyable.Quantum.Direct
 #print axioms Svyable.Quantum.Direct.test_bias
 #print axioms Svyable.Quantum.Direct.moment_ball
 #print axioms Svyable.Quantum.Direct.average_bias
+#print axioms Svyable.Quantum.Direct.equalize_average
 #print axioms Svyable.Quantum.Direct.converse
 #print axioms Svyable.Quantum.Direct.attainable
 #print axioms Svyable.Quantum.Direct.exact_region
@@ -337,4 +377,5 @@ end Svyable.Quantum.Direct
 #print axioms Svyable.Quantum.Direct.guaranteed_half_qubits
 #print axioms Svyable.Quantum.Direct.guaranteed_half_qubits_with_zeros
 #print axioms Svyable.Quantum.Direct.one_qubit_pure
+#print axioms Svyable.Quantum.Direct.pure_one_qubit_region
 #print axioms Svyable.Quantum.Direct.two_bit_anisotropic
