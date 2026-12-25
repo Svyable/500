@@ -630,7 +630,7 @@ theorem outside_miss_degree {G : V → V → Prop} (L : List V)
     (size : (part L (G v)).length=12) :
     deg G (part L (fun z => ¬G v z ∧ z≠v)) w+12=
       deg G L w+(part (part L (G v)) (fun z => ¬G w z)).length := by
-  have a := outside_degree_eq L sym v w non
+  have a := outside_degree_eq (G := G) L sym v w non
   have b := part_lengths (part L (G v)) (G w)
   rw [filter_degree_length,size] at b
   omega
