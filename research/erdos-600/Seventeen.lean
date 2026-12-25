@@ -2133,7 +2133,7 @@ theorem near_bipartite {G : V → V → Prop} {H : List V}
   have hole_eq : sumOn A (deg G B)+sumOn A (deg (fun x y => ¬G x y) B)=A.length*B.length := by
     rw [←sumOn_add]
     have h := sumOn_congr A
-      (fun x => deg G B x+deg (fun x y => ¬G x y) B)
+      (fun x => deg G B x+deg (fun x y => ¬G x y) B x)
       (fun _ => B.length) (fun x _ => degree_complement G B x)
     rw [sumOn_const] at h
     exact h
@@ -2152,7 +2152,7 @@ theorem near_bipartite {G : V → V → Prop} {H : List V}
 /-- A low vertex's support in a nearly complete bipartite high core has
 at most seven vertices under the page-three cap. -/
 theorem near_core_support {G : V → V → Prop} {L H : List V}
-    (ndH : H.Nodup) (nd : L.Nodup) (sym : ∀ {x y}, G x y → G y x)
+    (ndH : H.Nodup) (_nd : L.Nodup) (sym : ∀ {x y}, G x y → G y x)
     (old : ∀ x y, G x y → Book G 3 x y)
     (p : V → Prop)
     (ab : (part H p).length≤7) (bb : (part H (fun x => ¬p x)).length≤7)
@@ -2284,7 +2284,7 @@ theorem degree_full_on {G : V → V → Prop} {A : List V} {x : V}
   intro ne
   have a := degree_complement G A x
   have b := sumOn_one_le A (fun z => if ¬G x z then 1 else 0) hy
-  rw [←deg_sumOn] at b
+  rw [←deg_sumOn (fun x y => ¬G x y) A x] at b
   simp [ne] at b
   omega
 
@@ -2418,7 +2418,10 @@ theorem no_mixed_four {G : V → V → Prop} {L : List V}
   have crossC (u : V) (hu : u ∈ C) : deg G B u=4 := by
     have du := (part_mem.mp hu).2
     have a : deg G A u=1 := by rw [ta]; simp [deg,List.countP_cons,sym (full u hu)]
-    have b : deg G D u=0 := by rw [sd]; have q := fun h => noSC u hu (sym h); simp [deg,List.countP_cons,q]
+    have b : deg G D u=0 := by
+      rw [sd]
+      have q : ¬G u s := fun h => noSC u hu (sym h)
+      simp [deg,List.countP_cons,q]
     have c := cubic u hu
     have sp := four_degree_partition G L d u (fun x _ => r x)
     change d u=deg G D u+deg G C u+deg G B u+deg G A u at sp
@@ -2505,6 +2508,7 @@ theorem seventeen_no_realized {m : Nat} (gr : Realized 17 4 m)
   have loss : OddPage.degreeLoss G L 8=0 := by omega
   exact no_perfect_profile (G := G) len sym nd all irr old em loss
 
+end
 end Seventeen
 
 /-- Exact book optimum at order 17 in the quarter-density triangle-covered
