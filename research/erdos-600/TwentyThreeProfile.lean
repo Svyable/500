@@ -758,7 +758,11 @@ theorem small_pool_exception {G : V → V → Prop} {L : List V}
     2*arcs G B≤B.length*B.length ∧
     sumOn K d+12*B.length+13*A.length=266 at cc
   rw [aeq,beq] at cc
-  have bill := high_thirteen_low_bill (G := G) len nd all sym old max13 no13 (by omega)
+  have bcap7 : (part L (fun z=>deg G L z=12)).length≤7 := by
+    change B.length≤7
+    rw [beq]
+    exact hc
+  have bill := high_thirteen_low_bill (G := G) len nd all sym old max13 no13 bcap7
   change 8*sumOn K (deg G A)+5*sumOn K (deg G B)≤4*sumOn K d+W+
     (part L (fun z=>d z≤10)).length*B.length+(if B.length≤6 then 0 else 3)*K.length at bill
   rw [c10,beq,cc.1] at bill
@@ -820,7 +824,10 @@ theorem small_pool_exception {G : V → V → Prop} {L : List V}
     rw [←hh,←kk]
     exact ineq
   have F := low_only_scalar ⟨b,by omega⟩ ⟨c,by omega⟩ ⟨e,by omega⟩ pos small
-    (by unfold scalarD; omega) (by omega) (by rw [←kk]; exact k13) (by rw [←hh]; exact hc) ineq'
+    (by change scalarD b c e≤20; unfold scalarD; omega)
+    (by change 2*e≤13+2*b+c; omega)
+    (by change 13≤scalarK b c e; rw [←kk]; exact k13)
+    (by change scalarH b c e≤7; rw [←hh]; exact hc) ineq'
   exact F
 
 #print axioms low_only_scalar
