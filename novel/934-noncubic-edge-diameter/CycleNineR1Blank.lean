@@ -54,6 +54,7 @@ theorem mass_le_two_dL (z : V) : T.massR1 z≤2*T.dL1 z := by
   rw [T.massL_R1]
   have h := sum_le_sum (fun y (hy : y∈T.nL_R1 z)=>F.lcap (T.L_outer_R1 (mem_inter.mp hy).2))
   rw [sum_const,nsmul_eq_mul] at h
+  change (∑ y∈T.nL_R1 z,T.lR1 y)≤2*(T.nL_R1 z).card
   simpa [Nat.mul_comm] using h
 
 theorem blank_degree_le_two {z : V} (hz : z∈T.Z9s) : T.dZ1 z≤2 := by
@@ -77,7 +78,9 @@ theorem mass_one_L {z u : V} (hu : u∈T.nL_R1 z) (h : T.dL1 z=1) :
   change (T.nL_R1 z).card=1 at h
   obtain ⟨v,hv⟩ := card_eq_one.mp h
   have he : u=v := by rwa [hv,mem_singleton] at hu
-  rw [T.massL_R1,hv,←he,sum_singleton]
+  rw [T.massL_R1]
+  change (∑ y∈T.nL_R1 z,T.lR1 y)=T.lR1 u
+  rw [hv,←he,sum_singleton]
 
 theorem mass_gap {z u : V} (hu : u∈T.nL_R1 z) :
     T.lR1 u+(T.dL1 z-1)≤T.massR1 z := by
@@ -86,7 +89,9 @@ theorem mass_gap {z u : V} (hu : u∈T.nL_R1 z) :
     T.L_lpos_R1 (mem_inter.mp (mem_erase.mp hy).2).2
   have hs := sum_le_sum hsub
   rw [sum_const,nsmul_eq_mul,mul_one,card_erase_of_mem hu] at hs
-  rw [T.massL_R1,←insert_erase hu,sum_insert (by simp)]
+  rw [T.massL_R1]
+  change T.lR1 u+(A.card-1)≤∑ y∈A,T.lR1 y
+  rw [←insert_erase (show u∈A from hu),sum_insert (by simp)]
   exact Nat.add_le_add_left hs _
 
 theorem degree2_blank_high {z : V} (hz : z∈T.Z9s) (hd2 : T.dZ1 z=2) :
@@ -126,8 +131,10 @@ theorem highLL_budget :
   have hsub : T.highLL_R1⊆T.highR1 := filter_subset _ _
   have hle : (∑ y∈T.highLL_R1,T.dL1 y)≤∑ y∈T.highR1,T.dL1 y :=
     sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _=>Nat.zero_le _)
+  have h' : (∑ z∈T.Z9s,degIn G T.highLL_R1 z)=∑ y∈T.highLL_R1,T.dZ1 y := h
   unfold H_R1
-  omega
+  rw [h']
+  exact hsum.trans hle
 
 theorem h2_budget : T.deg2Z_R1.card≤T.H_R1 := by
   have hloc : ∀ z∈T.deg2Z_R1,1≤degIn G T.highLL_R1 z := by
@@ -169,6 +176,7 @@ theorem marked_low_R1 {z u : V} (hz : z∈T.Z9s) (hu : u∈T.nL_R1 z)
   have hxL : x∈T.L9s := by
     apply mem_filter.mpr
     refine ⟨hx,?_⟩
+    change 0<T.qR1 x
     by_contra! h
     have h0 := T.raw_label_zero_of_no_spoke9 (by change T.qR1 x=0; omega)
     change T.lR1 x=0 at h0
@@ -190,6 +198,7 @@ theorem strong_low_R1 {z u : V} (hz : z∈T.Z9s) (hu : u∈T.nL_R1 z)
   have hxL : x∈T.L9s := by
     apply mem_filter.mpr
     refine ⟨hx,?_⟩
+    change 0<T.qR1 x
     by_contra! h
     have h0 := T.raw_label_zero_of_no_spoke9 (by change T.qR1 x=0; omega)
     change T.lR1 x=0 at h0
@@ -313,6 +322,7 @@ theorem lowA_strong {z : V} (hz : z∈T.lowA_R1) : 0<degIn G T.strongR1 z := by
       have hxL : x∈T.L9s := by
         apply mem_filter.mpr
         refine ⟨hx,?_⟩
+        change 0<T.qR1 x
         by_contra! h
         have hz0 := T.raw_label_zero_of_no_spoke9 (by change T.qR1 x=0; omega)
         change T.lR1 x=0 at hz0
@@ -361,7 +371,7 @@ theorem deg1_baseline_marked {z : V} (hz : z∈T.Z9s) (h1 : T.dZ1 z=1) (hM : T.m
       omega
     have hs := sum_le_sum hloc
     rw [sum_const,nsmul_eq_mul] at hs
-    have h := T.massL_R1 z
+    have h : (∑ y∈T.nL_R1 z,T.lR1 y)=3 := (T.massL_R1 z).symm.trans hM
     change T.dL1 z*2≤_ at hs
     omega
   obtain ⟨u,hu,hl⟩ := hex
@@ -398,6 +408,7 @@ theorem ordC_marked {z : V} (hz : z∈T.ordC_R1) : 0<degIn G T.markedR1 z := by
   have heq := Finset.eq_of_subset_of_card_le hsub hcard
   have hO : T.nO_R1 z={w,u,v} := heq.symm.trans hL
   have hM' := T.massL_R1 z
+  change T.massR1 z = ∑ y∈T.nL_R1 z,T.lR1 y at hM'
   rw [hL,sum_insert (by simp [huw.symm,hvw.symm]),sum_pair huv,hw2] at hM'
   have hupos := T.L_lpos_R1 (mem_inter.mp hu).2
   have hvpos := T.L_lpos_R1 (mem_inter.mp hv).2
@@ -415,6 +426,7 @@ theorem ordC_marked {z : V} (hz : z∈T.ordC_R1) : 0<degIn G T.markedR1 z := by
       have hxL : x∈T.L9s := by
         apply mem_filter.mpr
         refine ⟨hx,?_⟩
+        change 0<T.qR1 x
         by_contra! h
         have h0' := T.raw_label_zero_of_no_spoke9 (by change T.qR1 x=0; omega)
         change T.lR1 x=0 at h0'
