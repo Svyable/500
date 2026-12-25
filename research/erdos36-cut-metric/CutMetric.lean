@@ -546,12 +546,10 @@ def chainScore (x : ℕ → Bool) : ℕ → ℤ
 theorem chainScore_five (x : ℕ → Bool) :
     chainScore x 5 = initialFive (x 0) (x 1) (x 2) (x 3) (x 4) := by
   norm_num [chainScore,chainStep,initialFive]
-  all_goals ring
 
 theorem chainScore_six (x : ℕ → Bool) :
     chainScore x 6 = initialSix (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) := by
   norm_num [chainScore,chainStep,initialSix]
-  all_goals ring
 
 theorem chainStep_six_add (x : ℕ → Bool) (t : ℕ) :
     chainStep x (t+6) = appendCost
@@ -568,7 +566,7 @@ theorem chainStep_six_add (x : ℕ → Bool) (t : ℕ) :
   have he4 : t+6-4=t+2 := by omega
   have he5 : t+6-5=t+1 := by omega
   have he6 : t+6-6=t := by omega
-  simp only [chainStep,appendCost,h1,h2,h3,h4,h5,h6,if_true,
+  simp only [chainStep,appendCost,h1,h2,h3,h4,h5,h6,ite_true,
     he1,he2,he3,he4,he5,he6]
 
 /-- The 128 local checks telescope along an arbitrary word. -/
@@ -602,18 +600,18 @@ theorem chainScore_le_four (x : ℕ → Bool) {n : ℕ} (hn : 5 ≤ n) :
     exact (chainScore_le_potential x (n-6)).trans (suffixPotential_le _ _ _ _ _ _)
 
 /-- The full valid-pair lag count, adding one terminal point. -/
-theorem fullLag_succ (x : ℕ → Bool) (n k : ℕ) (hk : 0 < k) :
+theorem fullLag_succ (x : ℕ → Bool) (n k : ℕ) :
     (shiftCut x (n+1-k) 0 k:ℤ) =
       (shiftCut x (n-k) 0 k:ℤ) +
         if k≤n then (disagree (x (n-k)) (x n):ℤ) else 0 := by
   by_cases h : k≤n
   · have he : n+1-k=(n-k)+1 := by omega
     have he' : n-k+k=n := by omega
-    rw [he,if_pos h]
+    rw [he,ite_eq_left h]
     simp only [shiftCut,Finset.sum_range_succ,Nat.add_zero,he',Nat.cast_add]
   · have he : n+1-k=0 := by omega
     have he' : n-k=0 := by omega
-    rw [he,he',if_neg h]
+    rw [he,he',ite_eq_right h]
     simp [shiftCut]
 
 def fullLagScore (x : ℕ → Bool) (n : ℕ) : ℤ :=
@@ -632,10 +630,10 @@ theorem chainScore_eq_fullLagScore (x : ℕ → Bool) (n : ℕ) :
   | zero => simp [chainScore,fullLagScore,shiftCut]
   | succ n ih =>
     rw [chainScore,ih]
-    simp only [fullLagScore,chainStep,fullLag_succ x n 1 (by decide),
-      fullLag_succ x n 2 (by decide),fullLag_succ x n 3 (by decide),
-      fullLag_succ x n 4 (by decide),fullLag_succ x n 5 (by decide),
-      fullLag_succ x n 6 (by decide)]
+    simp only [fullLagScore,chainStep,fullLag_succ x n 1,
+      fullLag_succ x n 2,fullLag_succ x n 3,
+      fullLag_succ x n 4,fullLag_succ x n 5,
+      fullLag_succ x n 6]
     split_ifs <;> ring
 
 theorem fullLagScore_le_four (x : ℕ → Bool) {n : ℕ} (hn : 5 ≤ n) :
