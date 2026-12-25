@@ -168,7 +168,7 @@ theorem tightArc9_of_outer_edge (hf : ¬HasFarEdges G 4)
       exact (hn k r he').elim
   · rcases (T.directCover9_spec i v).mp hv' with ⟨k,hk,_⟩|⟨k,hk,_⟩
     · rw [hrawv] at hk
-      exact (not_mem_empty k hk).elim
+      simp at hk
     · obtain ⟨r,he',_⟩ := T.mem_spokePathLabels9.mp hk
       exact (hn k r he').elim
   · rcases hthird y (hU y hy) hy' with (h|h)|h
