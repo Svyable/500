@@ -115,6 +115,7 @@ theorem three_middle_multi_cap {S : Finset ℕ} {N : ℕ} {k L : ℤ}
     dsimp [E]
     apply card_image_of_injective
     intro d f h
+    change (d:ℤ)=(f:ℤ) at h
     exact_mod_cast h
   have hAdj (d : ℕ) (hd : d∈B) :
       ((d:ℤ)=b-a ∧ a∈row d k L ∧ b∈row d k L) ∨
@@ -140,11 +141,12 @@ theorem three_middle_multi_cap {S : Finset ℕ} {N : ℕ} {k L : ℤ}
   have hDcard : D.card≤3 := by
     dsimp [D]
     calc
-      _ ≤ ({c-b,c-a}:Finset ℤ).card+1 := card_insert_le
+      _ ≤ ({c-b,c-a}:Finset ℤ).card+1 := card_insert_le _ _
       _ ≤ 3 := by
         have h := card_insert_le (a:=c-b) (s:=({c-a}:Finset ℤ))
         rw [card_singleton] at h
         omega
+  change B.card≤2
   by_contra! hn
   have hEqual : E=D := eq_of_subset_of_card_le hSub (by rw [hEcard]; omega)
   have hUneq : b-a≠c-b := by
@@ -215,13 +217,15 @@ theorem single_middle_triple {S : Finset ℕ} {N d : ℕ} {k : ℤ} {t : Bool}
     exact hm ⟨b-(d:ℤ),hm',b,hb,by omega,hPrev,hbR⟩
   have hNextLT : b+(d:ℤ)<phaseLength N t := by
     cases t
-    · simp only [phaseLength,if_false,add_zero]
+    · simp only [phaseLength]
       by_contra! hh
       have hdN : d=N := by omega
       have hbN : b=2*(d:ℤ) := by omega
       have hbdiv : (d:ℤ)∣b := by rw [hbN]; exact dvd_mul_left _ _
       have h := dvd_sub (mem_row.mp hbR).2.2 hbdiv
-      have hk : (d:ℤ)∣k := by convert h using 1 <;> ring
+      have hk : (d:ℤ)∣k := by
+        rw [show k+b-b=k by ring] at h
+        exact h
       exact ha ⟨rfl,hdN,hk⟩
     · simp [phaseLength]
       omega
@@ -276,7 +280,7 @@ theorem outer_pool_bound {S : Finset ℕ} {N : ℕ} {k L : ℤ}
 theorem int_band_cap13 {A B C : Finset ℤ} {T : Finset ℕ}
     (hB : B.card=3) (hOuter : A.card+C.card≤12)
     (hs : ∀ d∈T, ∃ b∈B, b-(d:ℤ)∈A ∧ b+(d:ℤ)∈C) : T.card≤13 := by
-  let iz : ℤ ↪ ℝ := ⟨fun x => (x:ℝ),by intro a b h; exact_mod_cast h⟩
+  let iz : ℤ ↪ ℝ := ⟨fun x => (x:ℝ),by intro a b h; change (a:ℝ)=(b:ℝ) at h; exact_mod_cast h⟩
   let nz : ℕ ↪ ℝ := ⟨fun x => (x:ℝ),by intro a b h; exact_mod_cast h⟩
   have h : (T.map nz).card≤13 := by
     apply band_three_cap13 (L:=A.map iz) (M:=B.map iz) (R:=C.map iz)
@@ -289,6 +293,7 @@ theorem int_band_cap13 {A B C : Finset ℤ} {T : Finset ℕ}
         mem_map.mpr ⟨b+(d:ℤ),h2,?_⟩⟩
       · change ((b-(d:ℤ):ℤ):ℝ)=(b:ℝ)-(d:ℝ)
         push_cast
+        rfl
       · change ((b+(d:ℤ):ℤ):ℝ)=(b:ℝ)+(d:ℝ)
         push_cast
   simpa only [card_map] using h
@@ -408,30 +413,30 @@ theorem normalized_three_middle_at_most15 {S : Finset ℕ} {N : ℕ} {k : ℤ} {
 integer middle-rank test. -/
 theorem phase_middle_interval {x : ℝ} {k m : ℤ} {N : ℕ} {t : Bool} (h : Phase x k t) :
     x+(N:ℝ)<(m:ℝ) ∧ (m:ℝ)≤x+2*(N:ℝ) ↔
-      (N:ℤ)<m-k ∧ m-k≤2*(N:ℤ) := by
+      (N:ℤ) < m - k ∧ m - k≤2*(N:ℤ) := by
   cases t
   · change x=(k:ℝ) at h
     rw [h]
     constructor
     · intro hh
-      have h1 : k+(N:ℤ)<m := by exact_mod_cast hh.1
-      have h2 : m≤k+2*(N:ℤ) := by exact_mod_cast hh.2
+      have h1 : k+(N:ℤ) < m := by exact_mod_cast hh.1
+      have h2 : m ≤ k+2*(N:ℤ) := by exact_mod_cast hh.2
       omega
     · intro hh
-      have h1 : k+(N:ℤ)<m := by omega
-      have h2 : m≤k+2*(N:ℤ) := by omega
+      have h1 : k+(N:ℤ) < m := by omega
+      have h2 : m ≤ k+2*(N:ℤ) := by omega
       exact ⟨by exact_mod_cast h1,by exact_mod_cast h2⟩
   · change (k:ℝ)<x ∧ x<(k:ℝ)+1 at h
     constructor
     · intro hh
       have h1r : (k:ℝ)+(N:ℝ)<(m:ℝ) := by linarith [h.1,hh.1]
       have h2r : (m:ℝ)<(k:ℝ)+2*(N:ℝ)+1 := by linarith [h.2,hh.2]
-      have h1 : k+(N:ℤ)<m := by exact_mod_cast h1r
+      have h1 : k+(N:ℤ) < m := by exact_mod_cast h1r
       have h2 : m<k+2*(N:ℤ)+1 := by exact_mod_cast h2r
       omega
     · intro hh
       have h1 : k+(N:ℤ)+1≤m := by omega
-      have h2 : m≤k+2*(N:ℤ) := by omega
+      have h2 : m ≤ k+2*(N:ℤ) := by omega
       have h1r : (k:ℝ)+(N:ℝ)+1≤(m:ℝ) := by exact_mod_cast h1
       have h2r : (m:ℝ)≤(k:ℝ)+2*(N:ℝ) := by exact_mod_cast h2
       exact ⟨by linarith [h.2],by linarith [h.1]⟩
@@ -441,12 +446,12 @@ theorem actual_three_middle_at_most15 {S M : Finset ℕ} {N : ℕ} {x : ℝ}
     (hx : 1≤x) (hN : 0<N) (steps : ∀ d∈S, 0<d ∧ d≤N)
     (marks : ∀ m : ℕ, m∈M ↔ x<(m:ℝ) ∧ (m:ℝ)<x+3*(N:ℝ) ∧ ∃ d∈S, d∣m)
     (hPool : M.card≤15)
-    (hMid : (M.filter fun m => x+(N:ℝ)<(m:ℝ) ∧ (m:ℝ)≤x+2*(N:ℝ)).card=3) :
+    (hMid : (M.filter fun (m : ℕ) => x+(N:ℝ)<(m:ℝ) ∧ (m:ℝ)≤x+2*(N:ℝ)).card=3) :
     S.card≤15 := by
   classical
   obtain ⟨k,t,hphase⟩ := phase_exists x
   have hPC := actual_pool_card hx hphase marks
-  have hImg : (M.filter fun m => x+(N:ℝ)<(m:ℝ) ∧ (m:ℝ)≤x+2*(N:ℝ)).image
+  have hImg : (M.filter fun (m : ℕ) => x+(N:ℝ)<(m:ℝ) ∧ (m:ℝ)≤x+2*(N:ℝ)).image
       (fun m : ℕ => (m:ℤ)-k)=middlePool S N k (phaseLength N t) := by
     ext y
     constructor
