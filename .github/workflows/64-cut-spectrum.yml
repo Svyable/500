@@ -1,0 +1,66 @@
+name: Erdős 64 cut spectrum
+on:
+  push:
+    branches: [research/64-cut-spectrum]
+  pull_request:
+    paths: [research/erdos64-cut-spectrum/**, .github/workflows/64-cut-spectrum.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install existing numbered graph toolchain
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain "$(cat research/erdos-64/lean-toolchain)"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build and independently replay the small interface
+        run: |
+          set -euo pipefail
+          export PATH="$(dirname "$(elan which lean)"):$PATH"
+          mkdir work-cut
+          cp research/erdos-64/Eight.lean research/erdos64-cut-spectrum/CutSpectrum.lean work-cut/
+          cd work-cut
+          export LEAN_PATH="$PWD:${LEAN_PATH:-}"
+          if grep -nE '\b(sorry|admit|native_decide|sorryAx)\b' CutSpectrum.lean; then exit 1; fi
+          lean -DwarningAsError=true -o Eight.olean Eight.lean
+          lean -DwarningAsError=true -o CutSpectrum.olean CutSpectrum.lean | tee check.log
+          leanchecker Eight
+          leanchecker CutSpectrum
+          python3 - <<'PY'
+          names=['reverse_path','reverse_spectrum','splice','spectrum_sum','reflected_sum','forbidden_sum','disjoint_power_signature','full_signature_excludes','two_cut_color_balance','bridge_impossible','length_controls']
+          for name in names:
+              lines=[l for l in open('check.log') if "'Eight.Cut."+name+"' depends on axioms:" in l]
+              assert len(lines)==1,(name,lines)
+              assert set(lines[0].split('[',1)[1].split(']',1)[0].split(', '))-{''} <= {'propext','Classical.choice','Quot.sound'},lines
+          # Independent finite graph control, deliberately non-cubic: C12
+          # split into disjoint paths of 4 and 8 vertices. Closing the
+          # individual paths gives lengths 4 and 8, but gluing gives 12.
+          # Neither equal-length-only nor arbitrary-unequal rules suffice.
+          def cyc(k):
+              return {frozenset((i,(i+1)%k)) for i in range(k)}
+          def all_lengths(edges):
+              vertices=set.union(*(set(e) for e in edges))
+              adj={v:[w for w in vertices if frozenset((v,w)) in edges] for v in vertices}
+              out=set()
+              def walk(path):
+                  for w in adj[path[-1]]:
+                      if w==path[0] and len(path)>=3: out.add(len(path))
+                      elif w not in path: walk(path+[w])
+              for v in vertices: walk([v])
+              return out
+          assert all_lengths(cyc(12))=={12}
+          assert all_lengths(cyc(16))=={16}
+          assert all_lengths(cyc(4))=={4}
+          # Wrong lossless tariff if the two paths share vertices:
+          # the two 4-vertex traversals on C4 can be joined as an
+          # 8-edge closed walk, but no simple length-8 cycle exists.
+          p=list(range(4)); q=list(range(4))
+          assert len(set(p+q))==4 and frozenset((p[-1],q[0])) in cyc(4)
+          print("Independent exact length and shared-carrier controls passed")
+          PY
