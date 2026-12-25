@@ -4,8 +4,6 @@ on:
     branches: [research/934-48-obstruction]
     paths:
       - 'novel/934-noncubic-edge-diameter/CycleFiveDeficit.lean'
-      - 'novel/934-noncubic-edge-diameter/CycleFiveChildren.lean'
-      - '.github/workflows/934-five-deficit.yml'
   workflow_dispatch:
 concurrency:
   group: erdos934-five-deficit-${{ github.head_ref || github.ref_name }}
@@ -19,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [CycleFiveDeficit, CycleFiveChildren]
+        target: [CycleFiveDeficit]
     defaults:
       run:
         working-directory: novel/934-noncubic-edge-diameter

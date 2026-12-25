@@ -93,10 +93,10 @@ theorem canonical_child_edge (r j : Fin 5) {z : V} (h : G.Adj (T.X j) z) :
     ∃ t∈T.rootTags r,tagDepth t≤1 ∧ T.edge t=s(T.X j,z) := by
   by_cases he : z=T.C j
   · subst z
-    exact ⟨.inr (j,[]),T.tagIn (nil_mem_words G _ _ _),by decide,Sym2.eq_swap⟩
+    exact ⟨.inr (j,[]),T.tagIn (nil_mem_words G _ _ _),by change 0≤1; decide,Sym2.eq_swap⟩
   · have hv := T.valid_one h he
     have hc : 1≤cap r j := (by decide : ∀ r j : Fin 5,1≤cap r j) r j
-    exact ⟨.inr (j,[z]),T.tagIn (words_to_length G hv hc),by decide,rfl⟩
+    exact ⟨.inr (j,[z]),T.tagIn (words_to_length G hv hc),by change 1≤1; decide,rfl⟩
 
 namespace ReturnPack
 variable {T} (F : T.ReturnPack)
@@ -159,11 +159,11 @@ theorem tag_mem (hc : CubicOnSupport G) (hg : GirthFive G)
   have h1 := F.ha1 _ hp
   fin_cases k
   · have hv := T.valid_two hiA hiC hjA.symm hX.symm
-    exact T.tagIn (words_to_length G hv (by simpa [available,depth] using hav))
+    exact T.tagIn (words_to_length G hv (by change 2≤cap r i; exact hav))
   · have hv := T.valid_three hiA hiC hjA.symm hX.symm h0.1 h0.2
-    exact T.tagIn (words_to_length G hv (by simpa [available,depth] using hav))
+    exact T.tagIn (words_to_length G hv (by change 3≤cap r i; exact hav))
   · have hv := T.valid_three hiA hiC hjA.symm hX.symm h1.1 h1.2
-    exact T.tagIn (words_to_length G hv (by simpa [available,depth] using hav))
+    exact T.tagIn (words_to_length G hv (by change 3≤cap r i; exact hav))
 
 theorem short_keep {r : Fin 5} {a : ReturnIndex V} (ha : a∈F.ReturnSet) :
     ∃ t∈T.rootTags r,tagDepth t≤1 ∧ T.edge t=T.edge (F.tag a) := by
@@ -187,6 +187,7 @@ theorem total_cost : (∑ a∈F.ReturnSet,chargeCost available a)=8*T.SharedPair
     intro p _
     exact returnCost_scalar p.1
   rw [sum_congr rfl hh,sum_const,nsmul_eq_mul,mul_comm]
+  rfl
 
 /-- All oriented parent returns are charged at their actual tagged
 occurrences. Three different orientations would already spend 24
@@ -413,7 +414,7 @@ theorem common_plus_cap (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
   have hlong : ∀ b∈U,2≤tagDepth (f b) := by
     intro b hb
     cases b with
-    | inl b => decide
+    | inl b => change 2≤2; decide
     | inr b => exact long b ((hmem _).mp hb)
   have hIn : ∀ r : Fin 5,∀ b∈U,Q r b→f b∈T.rootTags r := by
     intro r b hb hq
@@ -448,7 +449,8 @@ theorem common_plus_cap (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
     obtain ⟨b,_,he⟩ := mem_image.mp hb'
     cases he
   have hs : (∑ a∈U,chargeCost Q a)=3+(∑ a∈S,chargeCost P a) := by
-    rw [U,sum_union hU,sum_singleton,sum_image (fun a _ b _ h=>Sum.inr.inj h)]
+    change (∑ a∈({Sum.inl ()}∪S.image Sum.inr),chargeCost Q a)=_
+    rw [sum_union hU,sum_singleton,sum_image (fun a _ b _ h=>Sum.inr.inj h)]
     have h0 : chargeCost Q (.inl ())=3 := by
       calc
         _ = chargeCost (fun r (_ : Unit)=>D.commonActive r) () := by
@@ -488,7 +490,7 @@ theorem no_child_edge_oriented (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
   have hcommon : ∀ a∈({()}:Finset Unit),tag a≠D.commonTag ∧ tag a≠Sum.inr (D.j,[D.z,D.w]) := by
     intro a _
     constructor <;> intro he <;> exact hyz (List.cons.inj (congrArg Prod.snd (Sum.inr.inj he))).1
-  have hlong : ∀ a∈({()}:Finset Unit),2≤tagDepth (tag a) := by intro a _; decide
+  have hlong : ∀ a∈({()}:Finset Unit),2≤tagDepth (tag a) := by intro a _; change 2≤2; decide
   have hin : ∀ r : Fin 5,∀ a∈({()}:Finset Unit),P r a→tag a∈T.rootTags r := by
     intro r a _ ha
     exact T.tagIn (words_to_length G hv ha.1)
@@ -543,7 +545,7 @@ theorem no_outer_double (D : T.Solo) (hc : CubicOnSupport G) (hf : ¬HasFarEdges
   have hcommon : ∀ a∈(univ : Finset (Fin 2)),tag a≠D.commonTag ∧ tag a≠Sum.inr (D.j,[D.z,D.w]) := by
     intro a _
     fin_cases a <;> simp [tag,commonTag]
-  have hlong : ∀ a∈(univ : Finset (Fin 2)),2≤tagDepth (tag a) := by intro a _; fin_cases a <;> decide
+  have hlong : ∀ a∈(univ : Finset (Fin 2)),2≤tagDepth (tag a) := by intro a _; fin_cases a <;> change 2≤3 <;> decide
   have hin : ∀ r : Fin 5,∀ a∈(univ : Finset (Fin 2)),P r a→tag a∈T.rootTags r := by
     intro r a _ ha
     fin_cases a
@@ -752,7 +754,7 @@ theorem solo_impossible (D : T.Solo) (hc : CubicOnSupport G) (hf : ¬HasFarEdges
     rw [card_erase_of_mem hs,T.short_card hc]
   have hA : A.card=5 := by
     unfold A
-    rw [card_image_of_injective _ T.C.injective] <;> decide
+    rw [card_image_of_injective _ T.C.injective]; decide
   have hB : B.card=14 := by
     unfold B
     rw [card_image_iff.mpr (D.short_except_injective hc hf hm hg),hS]
