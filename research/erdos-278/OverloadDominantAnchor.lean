@@ -41,7 +41,7 @@ theorem dominant_partition (q : Fin n → ℚ)
     rw [← Finset.prod_erase_mul univ q (mem_univ a)]
     exact mul_comm _ _
   have hgap := mul_nonneg (sub_nonneg.mpr hx) (sub_nonneg.mpr (hdom.trans hy))
-  apply (mul_le_mul_left₀ (hq a).1).mp
+  apply le_of_mul_le_mul_left _ (hq a).1
   nlinarith only [hxy,hgap]
 
 def anchorValue (w : Fin n → ℚ) (a : Fin n) : ℚ :=
