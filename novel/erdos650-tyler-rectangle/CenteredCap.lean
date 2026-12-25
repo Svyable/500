@@ -110,9 +110,12 @@ theorem centered_two_marks {S : Finset ℕ} {N : ℕ} {k L : ℤ}
           ring
         rw [hz]
         by_cases he : q d%2=0
-        · by_cases hs : shifted d <;> cases b <;> simp [z,gap,he,hs]
-          all_goals ring
-        · cases b <;> simp [z,gap,he]
+        · by_cases hs : shifted d
+          · cases b <;> simp only [z,gap,if_pos he,if_pos hs] <;> norm_num
+            all_goals ring
+          · cases b <;> simp only [z,gap,if_pos he,if_neg hs] <;> norm_num
+            all_goals ring
+        · cases b <;> simp only [z,gap,if_neg he] <;> norm_num
           all_goals ring
   let T := D.product (univ : Finset Bool)
   have hc : T.card=2*D.card := by simp [T,Nat.mul_comm]
@@ -200,11 +203,70 @@ theorem centered_sharp_control :
     ext j
     simp only [mem_pool,mem_singleton,exists_eq_left,mem_insert]
     omega
-  rw [h]
-  norm_num [centered]
+  have hC : centered ({4}:Finset ℕ) 4 12={4} := by
+    ext d
+    simp only [centered,mem_filter,mem_singleton]
+    constructor
+    · exact fun hh => hh.1
+    · intro hh
+      subst d
+      exact ⟨rfl,by decide⟩
+  rw [h,hC]
+  decide
 
 #print axioms secondary_payment_control
 #print axioms centered_sharp_control
+
+
+theorem positive_row_nonempty {d N : ℕ} {k L : ℤ}
+    (hd : 0  <  d) (hdu : d  ≤  N) (hL : 3*(N:ℤ)  ≤  L) : (row d k L).Nonempty := by
+  have hdp : 0  <  (d:ℤ) := by exact_mod_cast hd
+  have hdu' : (d:ℤ)  ≤  N := by exact_mod_cast hdu
+  let j := (d:ℤ)*(k/(d:ℤ)+1)-k
+  have hm := Int.emod_add_mul_ediv k (d:ℤ)
+  have hj : j=(d:ℤ)-k%(d:ℤ) := by
+    dsimp [j]
+    rw [mul_add,mul_one]
+    linarith
+  have hlo := Int.emod_nonneg k hdp.ne'
+  have hhi := Int.emod_lt_of_pos k hdp
+  refine ⟨j,mem_row.mpr ⟨by omega,by omega,?_⟩⟩
+  refine ⟨k/(d:ℤ)+1,?_⟩
+  dsimp [j]
+  ring
+
+/-- The divisibility test is exactly geometric reflection symmetry of
+the nonempty individual row, not a guessed surrogate. -/
+theorem centered_iff_row_symmetric {d : ℕ} {k L : ℤ} (hne : (row d k L).Nonempty) :
+    (d:ℤ)∣2*k+L ↔ ∀ j∈row d k L, L-j∈row d k L := by
+  constructor
+  · intro h j hj
+    obtain ⟨hl,hu,hm⟩ := mem_row.mp hj
+    refine mem_row.mpr ⟨by omega,by omega,?_⟩
+    rw [show k+(L-j)=2*k+L-(k+j) by ring]
+    exact dvd_sub h hm
+  · intro h
+    obtain ⟨j,hj⟩ := hne
+    have h1 := (mem_row.mp hj).2.2
+    have h2 := (mem_row.mp (h j hj)).2.2
+    rw [show 2*k+L=(k+j)+(k+(L-j)) by ring]
+    exact dvd_add h1 h2
+
+theorem half_subset_modulus_no_deficit {T S : Finset ℕ} {N : ℕ} {k L Q : ℤ}
+    (hL : 3*(N:ℤ)  ≤  L) (steps : ∀ d∈S, 0 < d ∧ d ≤ N)
+    (hT : T⊆S) (hhalf : S.card ≤ 2*T.card)
+    (hQ : CommonPeriod T Q) (hdiv : Q∣2*k+L) :
+    S.card ≤ (pool S k L).card := by
+  have hsub : T⊆centered S k L := by
+    intro d hd
+    exact mem_filter.mpr ⟨hT hd,dvd_trans (hQ d hd) hdiv⟩
+  have hc := card_le_card hsub
+  have hcap := centered_two_marks hL steps
+  omega
+
+#print axioms positive_row_nonempty
+#print axioms centered_iff_row_symmetric
+#print axioms half_subset_modulus_no_deficit
 
 #print axioms centered_two_marks
 #print axioms actual_centered_two_marks
