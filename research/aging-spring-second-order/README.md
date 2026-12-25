@@ -7,7 +7,7 @@ and Long, [Paper I](https://hexagonmath.org/2612.07724v1), which already treats
 the sharp threshold, first Bessel correction, and connection matrix.
 The scaling is inspired by Chen, Goldenfeld and Oono (1996),
 [10.1103/PhysRevE.54.376](https://doi.org/10.1103/PhysRevE.54.376).
-No priority claim for classical ODE identities.
+No priority claim for classical ODE identities. Corey Leander, [When does an aging spring stop oscillating?](https://github.com/coreyman317/aging-spring/blob/9f1a72e788a5adee396a82faf1c48f5c45cb4606/aging-spring.txt), dated December 25, 2026, gives the energy quotient and ordered-simplex Volterra iterate estimate, plus second-order amplitude/phase and varied-order Bessel analysis. We cite that work (no licence established; no source code copied). His freeze convention is twice the decay rate, not the convention used here. The factorial estimate motivates the exact finite and exponential abstract residual certificates below; the physical operator bound itself is not claimed here.
 
 ## Certified target scope (candidate pending exact-head CI)
 
@@ -16,10 +16,10 @@ No priority claim for classical ODE identities.
   p=1 exponential profile; positive-time derivative (does not require
   differentiability at t=0); energy derivative and antitonicity; Wronskian
   constancy, terminal velocity and crossing identity with explicit terminal
-  limit premises.
+  limit premises. Energy quotient derivative, forced Wronskian variation, and quotient derivative.
 * `VolterraResponse.lean`: the abstract operator norm residual bound,
   exact second-order response defect, finite-h solution error certificate,
-  algebraic root-jet cancellation, p=1 zero jet, and the tail-shoulder area
+  factorial iterate Neumann certificates with finite and exponential norm bounds (no direct smallness of K), algebraic root-jet cancellation, p=1 zero jet, and the tail-shoulder area
   control.
 * `check.py`: exact rational finite tests of the response factorization and
   root-jet coefficients. No floating point approximate proof.

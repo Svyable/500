@@ -37,10 +37,10 @@ jobs:
           import re
           s = open('audit-1.log').read() + open('audit-2.log').read()
           rows = re.findall(r"'(Svyable\.AgingSpring\.[^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", s)
-          assert len(rows) == 17, rows
+          assert len(rows) == 28, rows
           for name, ax in rows:
               assert set(filter(None, map(str.strip, ax.split(',')))) <= {'propext','Classical.choice','Quot.sound'}, (name,ax)
-          print("17 named standard-only audits")
+          print("28 named standard-only audits")
           PY
       - name: Independent Lean kernel replay
         working-directory: research/aging-spring-second-order

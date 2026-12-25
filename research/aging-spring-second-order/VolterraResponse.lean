@@ -83,6 +83,140 @@ theorem second_order_solution_bound (K0 K1 K2 D K : E →L[ℝ] E)
   rw [decomp, second_order_defect K0 K1 K2 D h x0 x1 x2 f h0 h1 h2] at hh
   exact hh
 
+/-- A finite Neumann prefix, without assuming ||K||<1. This is the
+operator-side consumer of a factorial iterate estimate on a Volterra ray,
+as in Leander's aging-spring analysis. -/
+noncomputable def iterateOp (K : E →L[ℝ] E) : Nat → E →L[ℝ] E
+  | 0 => ContinuousLinearMap.id ℝ E
+  | n+1 => (iterateOp K n).comp K
+
+noncomputable def neumannPrefix (K : E →L[ℝ] E) : Nat → E →L[ℝ] E
+  | 0 => 0
+  | n+1 => neumannPrefix K n + iterateOp (-K) n
+
+theorem neumann_identity (K : E →L[ℝ] E) (e : E) (n : Nat) :
+    neumannPrefix K n (e + K e) = e - iterateOp (-K) n e := by
+  induction n with
+  | zero => simp [neumannPrefix,iterateOp]
+  | succ n ih =>
+    simp only [neumannPrefix, add_apply, ih, map_add, iterateOp,
+      ContinuousLinearMap.comp_apply, neg_apply, map_neg]
+    abel
+
+theorem neumann_norm_le (K : E →L[ℝ] E) (a : Nat → ℝ)
+    (ha : ∀ j, ‖iterateOp (-K) j‖ ≤ a j) (n : Nat) :
+    ‖neumannPrefix K n‖ ≤ ∑ j ∈ Finset.range n, a j := by
+  induction n with
+  | zero => simp [neumannPrefix]
+  | succ n ih =>
+    rw [neumannPrefix, Finset.sum_range_succ]
+    exact (norm_add_le _ _).trans (add_le_add ih (ha n))
+
+/-- The whole-ray norm may be large. It is enough for a single certified
+iterate to contract. The numerator pays the exact finite prefix; no
+inverse existence, no infinite Neumann series, and no tail split needed. -/
+theorem iterate_residual_additive (K : E →L[ℝ] E) (a : Nat → ℝ) (n : Nat)
+    (ha : ∀ j, ‖iterateOp (-K) j‖ ≤ a j) (e : E) :
+    ‖e‖ ≤ (∑ j ∈ Finset.range n, a j) * ‖e + K e‖ + a n * ‖e‖ := by
+  have he : e = neumannPrefix K n (e + K e) + iterateOp (-K) n e := by
+    rw [neumann_identity]
+    abel
+  have hn1 := norm_add_le (neumannPrefix K n (e + K e)) (iterateOp (-K) n e)
+  rw [← he] at hn1
+  have hprefix := (neumannPrefix K n).le_opNorm (e + K e)
+  have hP := mul_le_mul_of_nonneg_right (neumann_norm_le K a ha n) (norm_nonneg (e + K e))
+  have hiter := (iterateOp (-K) n).le_opNorm e
+  have hI := mul_le_mul_of_nonneg_right (ha n) (norm_nonneg e)
+  linarith
+
+theorem iterate_residual (K : E →L[ℝ] E) (a : Nat → ℝ) (n : Nat)
+    (ha : ∀ j, ‖iterateOp (-K) j‖ ≤ a j) (hn : a n < 1) (e : E) :
+    ‖e‖ ≤ (∑ j ∈ Finset.range n, a j) * ‖e + K e‖ / (1 - a n) := by
+  have h := iterate_residual_additive K a n ha e
+  apply (le_div_iff₀ (sub_pos.mpr hn)).mpr
+  nlinarith
+
+/-- A direct finite factorial-resolvent certificate. If the Volterra
+geometry supplies M^j/j!, choose any n with that number below one.
+Proves the consumed bound without assuming ||K||<1; verifying the
+physical factorial-iterate estimate itself is a separate analytic task. -/
+theorem factorial_residual (K : E →L[ℝ] E) (M : ℝ) (n : Nat)
+    (hpower : ∀ j, ‖iterateOp (-K) j‖ ≤ M ^ j / (j.factorial : ℝ))
+    (hn : M ^ n / (n.factorial : ℝ) < 1) (e : E) :
+    ‖e‖ ≤ (∑ j ∈ Finset.range n, M ^ j / (j.factorial : ℝ)) *
+      ‖e + K e‖ / (1 - M ^ n / (n.factorial : ℝ)) :=
+  iterate_residual K (fun j => M ^ j / (j.factorial : ℝ)) n hpower hn e
+
+/-- Second-order response composed with the noncontractive Volterra
+certificate, paying only a factorial prefix and the exact residual. -/
+theorem second_order_factorial_bound (K0 K1 K2 D K : E →L[ℝ] E)
+    (M h : ℝ) (n : Nat) (x x0 x1 x2 f : E)
+    (hpower : ∀ j, ‖iterateOp (-K) j‖ ≤ M ^ j / (j.factorial : ℝ))
+    (hn : M ^ n / (n.factorial : ℝ) < 1)
+    (decomp : K = K0 + h • K1 + h ^ 2 • K2 + D)
+    (hx : x + K x = f) (h0 : x0 + K0 x0 = f)
+    (h1 : x1 + K0 x1 + K1 x0 = 0)
+    (h2 : x2 + K0 x2 + K1 x1 + K2 x0 = 0) :
+    ‖response h x0 x1 x2 - x‖ ≤ (∑ j ∈ Finset.range n, M ^ j / (j.factorial : ℝ)) *
+      ‖h ^ 3 • (K1 x2 + K2 x1) + h ^ 4 • K2 x2 +
+        D (response h x0 x1 x2)‖ / (1 - M ^ n / (n.factorial : ℝ)) := by
+  let y := response h x0 x1 x2
+  have hr : (y - x) + K (y - x) = y + K y - f := by
+    rw [map_sub, ← hx]
+    abel
+  have hh := factorial_residual K M n hpower hn (y - x)
+  rw [hr, decomp] at hh
+  change ‖response h x0 x1 x2 - x‖ ≤ _ at hh
+  -- The response expression must be unfolded only at the transport point.
+  dsimp only [y] at hh
+  rw [second_order_defect K0 K1 K2 D h x0 x1 x2 f h0 h1 h2] at hh
+  exact hh
+
+open Filter NormedSpace
+open scoped Topology
+
+/-- The exact exponential resolvent norm bound, conditional only on
+the factorial iterate estimate. There is no small-norm premise on K.
+The finite remainder vanishes by Mathlib's exponential series. -/
+theorem factorial_residual_exp (K : E →L[ℝ] E) (M : ℝ)
+    (hpower : ∀ j, ‖iterateOp (-K) j‖ ≤ M ^ j / (j.factorial : ℝ))
+    (e : E) :
+    ‖e‖ ≤ Real.exp M * ‖e + K e‖ := by
+  have hs : HasSum (fun j : Nat => M ^ j / (j.factorial : ℝ)) (Real.exp M) := by
+    rw [Real.exp_eq_exp_ℝ]
+    exact expSeries_div_hasSum_exp M
+  have ha := hs.tendsto_sum_nat
+  have hb := hs.summable.tendsto_atTop_zero
+  have ht : Tendsto
+      (fun n : Nat => (∑ j ∈ Finset.range n, M ^ j / (j.factorial : ℝ)) *
+        ‖e + K e‖ + (M ^ n / (n.factorial : ℝ)) * ‖e‖)
+      atTop (𝓝 (Real.exp M * ‖e + K e‖)) := by
+    simpa using (ha.mul_const ‖e + K e‖).add (hb.mul_const ‖e‖)
+  exact le_of_tendsto' ht (fun n => iterate_residual_additive K _ n hpower e)
+
+/-- The exact second-order residual bound for factorially bounded
+operators. This is the whole-ray replacement for the small-contraction
+bound: the actual Volterra integral estimate remains to be transported. -/
+theorem second_order_factorial_exp_bound (K0 K1 K2 D K : E →L[ℝ] E)
+    (M h : ℝ) (x x0 x1 x2 f : E)
+    (hpower : ∀ j, ‖iterateOp (-K) j‖ ≤ M ^ j / (j.factorial : ℝ))
+    (decomp : K = K0 + h • K1 + h ^ 2 • K2 + D)
+    (hx : x + K x = f) (h0 : x0 + K0 x0 = f)
+    (h1 : x1 + K0 x1 + K1 x0 = 0)
+    (h2 : x2 + K0 x2 + K1 x1 + K2 x0 = 0) :
+    ‖response h x0 x1 x2 - x‖ ≤ Real.exp M *
+      ‖h ^ 3 • (K1 x2 + K2 x1) + h ^ 4 • K2 x2 +
+        D (response h x0 x1 x2)‖ := by
+  let y := response h x0 x1 x2
+  have hr : (y - x) + K (y - x) = y + K y - f := by
+    rw [map_sub, ← hx]
+    abel
+  have hh := factorial_residual_exp K M hpower (y - x)
+  rw [hr, decomp] at hh
+  dsimp only [y] at hh
+  rw [second_order_defect K0 K1 K2 D h x0 x1 x2 f h0 h1 h2] at hh
+  exact hh
+
 end Operator
 
 /-- Exact root-jet cancellation. U0,U1,V0,W0 are the response values and
@@ -144,6 +278,14 @@ theorem shoulder_area (M : ℝ) :
 #print axioms solution_error
 #print axioms second_order_defect
 #print axioms second_order_solution_bound
+#print axioms neumann_identity
+#print axioms neumann_norm_le
+#print axioms iterate_residual_additive
+#print axioms iterate_residual
+#print axioms factorial_residual
+#print axioms second_order_factorial_bound
+#print axioms factorial_residual_exp
+#print axioms second_order_factorial_exp_bound
 #print axioms root_jet
 #print axioms exponential_jet_zero
 #print axioms shoulder_local

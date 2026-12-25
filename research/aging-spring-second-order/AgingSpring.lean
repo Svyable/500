@@ -220,6 +220,38 @@ theorem crossing_velocity {q b w x v : ℝ → ℝ} {B t : ℝ}
   have h := terminal_velocity hb hx ht hbLim hvLim hcross
   simpa [wronskian, hz] using h.symm
 
+/-- Energy divided by stiffness has the complementary exact derivative
+(Leander's December 25 aging-spring analysis). This is on q(t)≠0 and
+uses the same positive-time state derivative hypotheses. -/
+theorem energy_quotient_derivative {q x v : ℝ → ℝ} {t qd : ℝ}
+    (hq : HasDerivAt q qd t) (hx : HasDerivAt x (v t) t)
+    (hv : HasDerivAt v (-q t * x t) t) (hne : q t ≠ 0) :
+    HasDerivAt (fun s => energy q x v s / q s)
+      (-qd * (v t)^2 / (2 * (q t)^2)) t := by
+  convert (energy_hasDerivAt hq hx hv).div hq hne using 1
+  unfold energy
+  field_simp
+  ring
+
+/-- Wronskian response identity for a varied coefficient, at a genuine
+pointwise solution of the inhomogeneous variational ODE. -/
+theorem forced_wronskian_derivative {q a b w x v : ℝ → ℝ} {t : ℝ}
+    (hb : HasDerivAt b (w t) t) (hw : HasDerivAt w (-q t * b t) t)
+    (hx : HasDerivAt x (v t) t)
+    (hv : HasDerivAt v (-q t * x t - a t * b t) t) :
+    HasDerivAt (wronskian b w x v) (-a t * (b t)^2) t := by
+  convert (hb.mul hv).sub (hw.mul hx) using 1 <;> (try rfl); ring
+
+/-- Where the bounded branch is nonzero, its quotient transports the
+constant Wronskian directly into the crossing sign. -/
+theorem quotient_derivative {b w x v : ℝ → ℝ} {t : ℝ}
+    (hb : HasDerivAt b (w t) t) (hx : HasDerivAt x (v t) t) (hne : b t ≠ 0) :
+    HasDerivAt (fun s => x s / b s)
+      (wronskian b w x v t / (b t)^2) t := by
+  convert hx.div hb hne using 1
+  unfold wronskian
+  ring
+
 #print axioms freeze_scale
 #print axioms normalize_stiffness
 #print axioms normalized_p_one
@@ -229,5 +261,8 @@ theorem crossing_velocity {q b w x v : ℝ → ℝ} {B t : ℝ}
 #print axioms wronskian_constant
 #print axioms terminal_velocity
 #print axioms crossing_velocity
+#print axioms energy_quotient_derivative
+#print axioms forced_wronskian_derivative
+#print axioms quotient_derivative
 
 end Svyable.AgingSpring

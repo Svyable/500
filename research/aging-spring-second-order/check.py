@@ -23,3 +23,11 @@ for a,c,d,u,up,v,w in product(map(F,[-1,0,1]),repeat=7):
     if a==0 and (r1 or r2): raise ValueError("p=1")
     roots+=1
 print(f"PASS: {count} exact residual identities and {roots} root coefficients")
+
+# Noncontractive nilpotent control: K(a,b)=(2b,0), norm_inf K=2,
+# K^2=0, (I-K)(I+K)=I. This is outside the small-contraction premise.
+for a,b in product(map(F,[-2,-1,0,1,2]),repeat=2):
+    r=(a+2*b,b)
+    recovered=(r[0]-2*r[1],r[1])
+    if recovered!=(a,b): raise ValueError("noncontractive Neumann control")
+print("PASS: 25 noncontractive nilpotent Neumann controls")
