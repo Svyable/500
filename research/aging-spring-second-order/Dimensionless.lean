@@ -234,7 +234,7 @@ theorem physical_root_coefficient_form (p u : ℝ) (hd : terminalVelocity univer
     exact ((responseU_differentiable u).hasDerivAt.const_mul (curvature p)).deriv
   rw [hder,dimensionless_response_one,dimensionless_response_two]
   simp only [Kroot2,Kroot3,Croot]
-  constructor <;> field_simp [hd] <;> ring
+  constructor <;> (field_simp [hd]; ring)
 
 theorem actual_p_one_root_coefficients (u : ℝ) (hd : terminalVelocity universalQ u≠0) :
     -coefficientOne universalQ (firstPotential 1) u/terminalVelocity universalQ u=0 ∧
@@ -439,7 +439,6 @@ theorem root_integral_coefficients (p u : ℝ) (hz : terminalSolution universalQ
     -(deriv y1 u*(-y1 u/d)+y2 u)/d=I2/d^2-deriv y1 u*(I1/d^2)/d := by
   dsimp only
   obtain ⟨h1,h2⟩ := response_values_at_root p u hz hd
-  dsimp only at h1 h2
   have hr1 : -coefficientOne universalQ (firstPotential p) u/terminalVelocity universalQ u =
       rayTail (fun s => firstPotential p s*(coefficientZero universalQ s)^2) u /
         (terminalVelocity universalQ u)^2 := by linarith
@@ -524,7 +523,6 @@ theorem dimensionless_root_integrals (p u : ℝ) (hz : terminalSolution universa
   dsimp only
   obtain ⟨h1,h2⟩ := root_integral_coefficients p u hz hd
   obtain ⟨hA,hB⟩ := dimensionless_integral_split p u
-  dsimp only at h1 h2 hA hB
   have hder : deriv (coefficientOne universalQ (firstPotential p)) u =
       curvature p*deriv responseU u := by
     rw [dimensionless_response_one]
