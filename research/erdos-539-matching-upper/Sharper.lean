@@ -62,7 +62,7 @@ lemma base_pos_three_thirds (W : ℕ) (hW : 3 ≤ W) :
   have hmul := mul_nonneg (show (0:ℝ) ≤ W-3 by linarith)
     (show (0:ℝ) ≤ W+3 by linarith)
   have hw2 : 9 ≤ (W : ℝ)^2 := by nlinarith [hmul]
-  linarith
+  nlinarith only [hcast, hw2]
 
 lemma coefficient_slack {t : ℕ} (ht : 2 ≤ t) :
     (8 : ℝ)^t ≤ (4/25) * ((5:ℝ)^t)^2 := by
