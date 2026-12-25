@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import CycleDetour
 
+set_option maxHeartbeats 5000000
+
 namespace Erdos934Subcubic
 
 /-- The aggregate Y--Z charge eliminates degree-one Z centers.
