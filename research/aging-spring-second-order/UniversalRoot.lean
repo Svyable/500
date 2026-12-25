@@ -66,7 +66,7 @@ theorem uTailMag_antitone {x : ℝ} (hx : 0 ≤ x) (hx' : x ≤ 3/2) :
   have hz : 0 ≤ uTailMag x n := by unfold uTailMag; positivity
   have hle : x ≤ ((n+2:Nat):ℝ)^2 := by
     push_cast
-    nlinarith [Nat.cast_nonneg (R:=ℝ) n]
+    nlinarith [show 0 ≤ (n:ℝ) by positivity]
   exact mul_le_mul_of_nonneg_left hle hz
 
 theorem uDerivMag_antitone {x : ℝ} (hx : 0 ≤ x) (hx' : x ≤ 3/2) :
@@ -84,7 +84,7 @@ theorem uDerivMag_antitone {x : ℝ} (hx : 0 ≤ x) (hx' : x ≤ 3/2) :
   have hz : 0 ≤ uDerivMag x n := by unfold uDerivMag; positivity
   have hle : x ≤ ((n+1:Nat):ℝ)*((n+2:Nat):ℝ) := by
     push_cast
-    nlinarith [Nat.cast_nonneg (R:=ℝ) n]
+    nlinarith [show 0 ≤ (n:ℝ) by positivity]
   exact mul_le_mul_of_nonneg_left hle hz
 
 theorem universalSeries_tail (x : ℝ) :
@@ -244,7 +244,7 @@ theorem universal_last_zero :
     rw [hfun]
     have hd : HasDerivAt universalSeries (deriv universalSeries x) x := hder'.deriv.symm ▸ hder'
     rw [← hscale] at hd
-    exact hd.comp u hinner
+    simpa only [Function.comp_apply,hscale] using hd.comp u hinner
   have hode := (terminalSolution_ode (Q:=universalQ)
     (by unfold universalQ; fun_prop) (universal_moment_integrable u) u).1
   have hv := hode.unique hcomp
