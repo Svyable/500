@@ -959,3 +959,65 @@ end Svyable.SquareShear
 #print axioms Svyable.SquareShear.predecessor_layer_iff_shear
 #print axioms Svyable.SquareShear.first_integer_root_condition
 #print axioms Svyable.SquareShear.zero_root_control
+
+
+namespace Svyable.SquareShear
+
+/-- A first positive-layer integer is exactly a remainder below the
+one-step shear gap. The cut uses the actual integer remainder. -/
+theorem first_integer_root_iff_offset_lt {m u : ℕ} (hu : u < m)
+    (hj : 0 < actualLayer m u) :
+    actualRank m (range m) u = 0 ↔
+      (actualOffset m u:ℝ) < 2*(u:ℝ)+(actualLayer m u:ℝ)-1 := by
+  have hpos : 0 < u := by
+    by_contra h
+    have he : u=0 := by omega
+    simp [he,actualLayer] at hj
+  rw [first_integer_root_condition hu hj]
+  have hc : ((u-1:ℕ):ℝ) = (u:ℝ)-1 := by
+    rw [Nat.cast_sub (by omega : 1 ≤ u)]
+    norm_num
+  rw [hc]
+  have he := actualOffset_eq_shear hu
+  unfold shear at he ⊢
+  constructor <;> intro h <;> nlinarith only [he,h]
+
+/-- The unbalanced region automatically consists of first roots.
+The nonfirst reduction by itself does not price this region. -/
+theorem first_root_of_unbalanced {m u : ℕ} (hu : u < m)
+    (hj : 0 < actualLayer m u)
+    (hb : 2*(m-u)*(m-u+1) ≤ m^2) :
+    actualRank m (range m) u = 0 := by
+  let p := m-u
+  have hp : 0 < p := by dsimp [p]; omega
+  have hm : p+u=m := by dsimp [p]; omega
+  have hq : 2*(p+1) ≤ m^2/p := by
+    apply (Nat.le_div_iff_mul_le hp).2
+    change 2*(p+1)*p ≤ m^2
+    have hh : 2*p*(p+1) ≤ m^2 := hb
+    simpa only [Nat.mul_assoc, Nat.mul_comm p (p+1)] using hh
+  have hq' := square_div_shear p u hp
+  rw [hm] at hq'
+  have hje : u^2/p = actualLayer m u := rfl
+  rw [hje] at hq'
+  have hlin : p+2 ≤ 2*u+actualLayer m u := by omega
+  have hmod : actualOffset m u < p := Nat.mod_lt _ hp
+  apply (first_integer_root_iff_offset_lt hu hj).2
+  have hl : (p:ℝ)+2 ≤ 2*(u:ℝ)+(actualLayer m u:ℝ) := by exact_mod_cast hlin
+  have hd : (actualOffset m u:ℝ) < (p:ℝ) := by exact_mod_cast hmod
+  linarith only [hl,hd]
+
+/-- In particular, genuinely nonfirst positive layers are in the
+complement of the automatic-root region. -/
+theorem nonfirst_forces_balance {m u : ℕ} (hu : u < m)
+    (hj : 0 < actualLayer m u)
+    (hr : 0 < actualRank m (range m) u) :
+    m^2 < 2*(m-u)*(m-u+1) := by
+  by_contra h
+  have hz := first_root_of_unbalanced hu hj (Nat.le_of_not_gt h)
+  omega
+
+end Svyable.SquareShear
+#print axioms Svyable.SquareShear.first_integer_root_iff_offset_lt
+#print axioms Svyable.SquareShear.first_root_of_unbalanced
+#print axioms Svyable.SquareShear.nonfirst_forces_balance
