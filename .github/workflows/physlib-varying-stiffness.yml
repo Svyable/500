@@ -46,6 +46,6 @@ jobs:
           rows = re.findall(r"depends on axioms: \[([^\]]*)\]", open('audit.log').read())
           assert len(rows) == 3, rows
           for xs in rows:
-            assert set(xs.split(', ')) <= {'propext','Classical.choice','Quot.sound'}, xs
+            assert {x.strip() for x in xs.split(',')} <= {'propext','Classical.choice','Quot.sound'}, xs
           PY
           lake env leanchecker Physlib.ClassicalMechanics.HarmonicOscillator.VaryingStiffness
