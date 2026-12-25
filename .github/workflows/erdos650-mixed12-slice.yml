@@ -1,0 +1,61 @@
+name: Tyler bounded catalogue coverage slice
+on:
+  push:
+    branches: [research/650-tyler-rectangle]
+    paths: ['novel/erdos650-tyler-rectangle/Mixed12Slice.lean','.github/workflows/erdos650-mixed12-slice.yml']
+  workflow_dispatch:
+concurrency:
+  group: tyler650-mixed12-slice-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  slice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: 0df444a360eaa60ab8c11dca51a86af692955474
+          path: mathlib-pinned
+          persist-credentials: false
+      - name: Prepare pinned imports
+        working-directory: mathlib-pinned
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          lake exe cache get Mathlib
+      - name: Replay largest two-hole coverage slice
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "Source HEAD $GITHUB_SHA"
+          src="$PWD/novel/erdos650-tyler-rectangle"
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$src/Mixed12Slice.lean"; then exit 1; fi
+          for f in Mixed12Linear Mixed12Pattern Mixed12RankCover Mixed12Catalog Mixed12Slice; do
+            cp "$src/$f.lean" "mathlib-pinned/${f}Replay.lean"
+          done
+          cd mathlib-pinned
+          mkdir -p .lake/build/lib/lean
+          for f in Mixed12LinearReplay Mixed12PatternReplay Mixed12RankCoverReplay Mixed12CatalogReplay; do
+            lake env lean -DwarningAsError=true -o ".lake/build/lib/lean/$f.olean" "$f.lean"
+          done
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/Mixed12SliceReplay.olean Mixed12SliceReplay.lean | tee slice-audit.log
+          lake env leanchecker -v Mixed12SliceReplay
+          python3 - <<'PY'
+          import pathlib,re
+          expected = {'Tyler650.Mixed12.'+n for n in ['nominal_slice_mem','nominal_cover_of_slices','nominal_worst_slice']}
+          allowed = {'propext','Classical.choice','Quot.sound'}
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path("slice-audit.log").read_text())
+          assert len(rows) == len(expected) and {x for x,_ in rows} == expected, rows
+          assert all({x.strip() for x in ax.split(',') if x.strip()} <= allowed for _,ax in rows), rows
+          print("MIXED12_SLICE_AXIOM_AUDIT_PASS", len(rows))
+          PY
