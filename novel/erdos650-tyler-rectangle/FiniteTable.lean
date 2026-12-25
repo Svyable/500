@@ -29,11 +29,11 @@ theorem normalized_gap_bound_closed (v w : ℤ) (h : SpacingPattern v w)
 
 theorem normalized_rectangle_label_bound_closed {P D : Finset ℝ} {t v w aligned : ℝ}
     (hv : 0<v) (hw : 0<w) (hL : 4<t) (hR : v+w+2<t)
-    (hnv : v≠2) (hnw : w≠2) (hnvw : v+w≠2)
+    (hnvw : v+w≠2)
     (hpool : normalizedPool t v w ⊆ P) (hcard : P.card ≤ 15)
     (hlabels : ∀ d∈D, d=aligned ∨
       ∃ a∈P, ∃ b∈P, ∃ c∈P, a<b ∧ 2*b=a+c ∧ d=b-a) : D.card ≤ 13 :=
-  normalized_rectangle_label_bound hv hw hL hR hnv hnw hnvw hpool hcard
+  normalized_rectangle_label_bound hv hw hL hR hnvw hpool hcard
     (fun i j hpat => ⟨generic_table i j hpat,exceptional_table i j hpat⟩) hlabels
 
 #print axioms generic_table
