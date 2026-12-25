@@ -52,7 +52,7 @@ jobs:
           lake env leanchecker -v CenteredCapReplay
           python3 - <<'PY'
           import pathlib,re
-          expected = {'Tyler650.WindowSymmetry.'+n for n in ['centered_two_marks','actual_centered_two_marks','actual_deficient_asymmetric_majority','actual_deficient_sixteen_asymmetric_nine','secondary_payment_control','centered_sharp_control']}
+          expected = {'Tyler650.WindowSymmetry.'+n for n in ['centered_two_marks','actual_centered_two_marks','actual_deficient_asymmetric_majority','actual_deficient_sixteen_asymmetric_nine','secondary_payment_control','centered_sharp_control','positive_row_nonempty','centered_iff_row_symmetric','half_subset_modulus_no_deficit']}
           allowed = {'propext','Classical.choice','Quot.sound'}
           rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path("cap-audit.log").read_text())
           assert len(rows) == len(expected) and {x for x,_ in rows} == expected, rows
