@@ -3,11 +3,12 @@ import TwentyThreeMasks
 namespace Erdos600
 namespace TwentyThreeRelabel
 open Seventeen TwentyThree TwentyThreeCycle TwentyThreeMasks
-noncomputable section
-open Classical
+def columnIndex (j : Nat) : List Nat → Nat
+  | [] => 0
+  | a::l => if a==j then 0 else 1+columnIndex j l
 
 def inverseColumns (p : List Nat) : List Nat :=
-  (List.range 6).map (fun j=>p.idxOf j)
+  (List.range 6).map (fun j=>columnIndex j p)
 
 def allSixBits : List (List Bool) :=
   [false,true].flatMap fun a=>[false,true].flatMap fun b=>
@@ -38,6 +39,9 @@ theorem inverse_column_table :
     certificates.all (fun c=>columnOK c.2.1)=true := by decide
 
 theorem all_six_mem : ∀ a b c d e f : Bool, [a,b,c,d,e,f]∈allSixBits := by decide
+
+noncomputable section
+open Classical
 
 private theorem length_six_shape {V : Type} (l : List V) (len : l.length=6) :
     ∃ a b c d e f : V, l=[a,b,c,d,e,f] := by
