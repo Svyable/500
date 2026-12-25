@@ -39,12 +39,6 @@ def transposeLeft : Quad ι ≃ Quad ι where
   left_inv q := by rcases q with ⟨⟨a,b⟩,⟨c,d⟩⟩; rfl
   right_inv q := by rcases q with ⟨⟨a,b⟩,⟨c,d⟩⟩; rfl
 
-def transposeRight : Quad ι ≃ Quad ι where
-  toFun q := (q.1, (q.2.2, q.2.1))
-  invFun q := (q.1, (q.2.2, q.2.1))
-  left_inv q := by rcases q with ⟨⟨a,b⟩,⟨c,d⟩⟩; rfl
-  right_inv q := by rcases q with ⟨⟨a,b⟩,⟨c,d⟩⟩; rfl
-
 theorem pairing_add_left (x : ι → ℝ) (W : ℝ → ℝ) (P P' Q : Pair ι → ℝ) :
     pairing x W (P + P') Q = pairing x W P Q + pairing x W P' Q := by
   simp [pairing, term, add_mul, mul_add, Finset.sum_add_distrib]
@@ -187,7 +181,7 @@ theorem profile_split (x : ι → ℝ) (W : ℝ → ℝ) (r : ι → ι)
     intro i; simp [oddProfile, hr i]
     ring
   have hsum : evenProfile r f + oddProfile r f = f := by
-    ext i; simp [evenProfile, oddProfile] <;> ring
+    ext i; simp [evenProfile, oddProfile]; ring
   have h := energy_split x W r hr hx hW (evenProfile r f) (oddProfile r f) he ho
   rw [hsum] at h
   exact h
