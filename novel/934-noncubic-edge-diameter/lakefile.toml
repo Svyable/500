@@ -1,6 +1,6 @@
 name = "EdgeDiameter"
 version = "0.1.0"
-defaultTargets = ["EdgeDiameter", "Witness", "Tokens", "CubicPrune", "FiberPrune"]
+defaultTargets = ["EdgeDiameter", "Witness", "Tokens", "CubicPrune", "FiberPrune", "LayerPrune"]
 
 [[require]]
 name = "mathlib"
@@ -21,3 +21,6 @@ name = "CubicPrune"
 
 [[lean_lib]]
 name = "FiberPrune"
+
+[[lean_lib]]
+name = "LayerPrune"
