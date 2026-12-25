@@ -186,6 +186,46 @@ theorem moment_tariff (A B C : ℝ) (hC : 0 < C)
   rw [hcalc] at h'
   linarith
 
+/-- Bilinear local hat pairing, the polarization of the positive cell form. -/
+def hatCellPair (a b c d : ℝ) : ℝ := (2*a*c + a*d + b*c + 2*b*d)/6
+
+theorem hatCell_sub (a b c d t : ℝ) :
+    hatCell (a-t*c) (b-t*d) =
+      hatCell a b - 2*t*hatCellPair a b c d + t^2*hatCell c d := by
+  unfold hatCell hatCellPair
+  ring
+
+noncomputable def hatNorm {κ : Type*} [Fintype κ] (g : κ → ℝ × ℝ) : ℝ :=
+  ∑ i, hatCell (g i).1 (g i).2
+
+noncomputable def hatPair {κ : Type*} [Fintype κ] (g q : κ → ℝ × ℝ) : ℝ :=
+  ∑ i, hatCellPair (g i).1 (g i).2 (q i).1 (q i).2
+
+/-- Exact finite weighted Cauchy for any list of cells (even unconnected cells). -/
+theorem hat_moment_tariff {κ : Type*} [Fintype κ] (g q : κ → ℝ × ℝ)
+    (hq : 0 < hatNorm q) : (hatPair g q)^2 / hatNorm q ≤ hatNorm g := by
+  apply moment_tariff _ _ _ hq
+  intro t
+  have h : 0 ≤ ∑ i : κ, hatCell ((g i).1-t*(q i).1) ((g i).2-t*(q i).2) :=
+    Finset.sum_nonneg fun i _ => hatCell_nonneg _ _
+  simp only [hatCell_sub, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum] at h
+  exact h
+
+/-- Scale-free consequence for a grid of length L; the two test-vector
+    evaluations are explicit finite adapter obligations. -/
+theorem normalized_centroid_tariff {κ : Type*} [Fintype κ] (g q : κ → ℝ × ℝ)
+    (L μ : ℝ) (hL : 0 < L) (hB : hatPair g q = μ)
+    (hC : hatNorm q = 2*L^3/3) : 3*(μ/L)^2 ≤ 2*L*hatNorm g := by
+  have hq : 0 < hatNorm q := by rw [hC]; positivity
+  have h := hat_moment_tariff g q hq
+  rw [hB, hC] at h
+  have hc : 0 < 2*L^3/3 := by positivity
+  -- Rearrange the same positive scale without discarding terms.
+  have hmul : μ^2 ≤ hatNorm g * (2*L^3/3) := (div_le_iff₀ hc).mp h
+  have hscale : 3*μ^2 ≤ 2*L*hatNorm g * L^2 := by nlinarith [hmul]
+  have hsq : (μ/L)^2 = μ^2/L^2 := by ring
+  rw [hsq, ← mul_div_assoc]
+  exact (div_le_iff₀ (show 0 < L^2 by positivity)).mpr hscale
 
 end
 end TylerReflection
@@ -195,3 +235,5 @@ end TylerReflection
 #print axioms TylerReflection.energy_split
 #print axioms TylerReflection.hatCell_nonneg
 #print axioms TylerReflection.moment_tariff
+#print axioms TylerReflection.hat_moment_tariff
+#print axioms TylerReflection.normalized_centroid_tariff
