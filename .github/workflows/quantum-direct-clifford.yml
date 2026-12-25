@@ -48,7 +48,7 @@ jobs:
           from pathlib import Path
           s=Path("audit.log").read_text()
           allowed={"propext","Classical.choice","Quot.sound"}
-          names=["state_density","test_povm","test_bias","moment_ball","average_bias","converse","attainable","exact_region","half_qubit_encoder","guaranteed_half_qubits","guaranteed_half_qubits_with_zeros","one_qubit_pure","two_bit_anisotropic"]
+          names=["state_density","test_povm","test_bias","moment_ball","average_bias","equalize_average","converse","attainable","exact_region","half_qubit_encoder","guaranteed_half_qubits","guaranteed_half_qubits_with_zeros","one_qubit_pure","pure_one_qubit_region","two_bit_anisotropic"]
           for n in names:
               m=re.search(r"'Svyable\.Quantum\.Direct\."+n+r"' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",s)
               assert m,n
