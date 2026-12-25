@@ -135,3 +135,6 @@ name = "CycleNineBlankLocal"
 
 [[lean_lib]]
 name = "CycleNineBlankLedger"
+
+[[lean_lib]]
+name = "CycleNineOuterCharge"
