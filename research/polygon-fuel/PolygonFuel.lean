@@ -424,6 +424,142 @@ theorem cyclic_reach_control :
     let A := (reachStep R)^[moserCapped 4 2 2] S
     A={0,1,2,3} := by decide
 
+/-- A witnessed repeat is sufficient for exact reduction of any later
+fuel index, even when the state space is infinite or never stabilizes. -/
+theorem iterate_repeat_multiples {α : Type*} (F : α → α) (x : α)
+    (μ p : ℕ) (h : (F^[μ+p]) x=(F^[μ]) x) (k : ℕ) :
+    (F^[μ+k*p]) x=(F^[μ]) x := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Nat.succ_mul,show μ+(k*p+p)=p+(μ+k*p) by omega,
+      Function.iterate_add_apply,ih,←Function.iterate_add_apply,Nat.add_comm p μ,h]
+
+theorem iterate_phase {α : Type*} (F : α → α) (x : α)
+    (μ p N : ℕ) (h : (F^[μ+p]) x=(F^[μ]) x) (hN : μ≤N) :
+    (F^[N]) x=(F^[μ+(N-μ)%p]) x := by
+  let d := N-μ
+  have hdiv : d/p*p+d%p=d := by simpa [Nat.mul_comm] using Nat.div_add_mod d p
+  have he : N=d%p+(μ+(d/p)*p) := by dsimp [d] at *; omega
+  calc
+    (F^[N]) x = (F^[d%p+(μ+(d/p)*p)]) x := by rw [←he]
+    _ = (F^[d%p]) ((F^[μ+(d/p)*p]) x) := by rw [Function.iterate_add_apply]
+    _ = (F^[d%p]) ((F^[μ]) x) := by rw [iterate_repeat_multiples F x μ p h (d/p)]
+    _ = (F^[μ+d%p]) x := by rw [←Function.iterate_add_apply,Nat.add_comm (d%p) μ]
+
+theorem periodic_index_lt (μ p N : ℕ) (hp : 0<p) :
+    μ+(N-μ)%p < μ+p := Nat.add_lt_add_left (Nat.mod_lt _ hp) μ
+
+/-- No amount of threshold-only clipping can preserve the phase of
+this two-cycle; a period receipt gives the exact two-state answer. -/
+theorem bool_periodic_fuel (N : ℕ) :
+    (Bool.not^[N]) false=(Bool.not^[N%2]) false := by
+  simpa using iterate_phase Bool.not false 0 2 N (by decide) (Nat.zero_le _)
+
+/-- A deterministic deletion step. The local order merely selects which
+deletable fact to remove; no minimum-cardinality claim is hidden in it. -/
+def pruneCandidates {α : Type*} [DecidableEq α]
+    (D : Finset α → Prop) [DecidablePred D] (S : Finset α) : Finset α :=
+  S.filter (fun a => D (S.erase a))
+
+def pruneStep {α : Type*} [LinearOrder α]
+    (D : Finset α → Prop) [DecidablePred D] (S : Finset α) : Finset α :=
+  if h : (pruneCandidates D S).Nonempty then S.erase ((pruneCandidates D S).min' h)
+  else S
+
+theorem pruneStep_subset {α : Type*} [LinearOrder α]
+    (D : Finset α → Prop) [DecidablePred D] (S : Finset α) :
+    pruneStep D S ⊆ S := by
+  unfold pruneStep
+  split
+  · exact Finset.erase_subset _ _
+  · exact Finset.Subset.rfl
+
+theorem pruneStep_preserves {α : Type*} [LinearOrder α]
+    (D : Finset α → Prop) [DecidablePred D] (S : Finset α) (hS : D S) :
+    D (pruneStep D S) := by
+  unfold pruneStep
+  split
+  · rename_i h
+    exact (Finset.mem_filter.mp (Finset.min'_mem _ h)).2
+  · exact hS
+
+theorem pruneStep_card_lt {α : Type*} [LinearOrder α]
+    (D : Finset α → Prop) [DecidablePred D] (S : Finset α)
+    (h : pruneStep D S ≠ S) : (pruneStep D S).card < S.card := by
+  exact Finset.card_lt_card (lt_of_le_of_ne (pruneStep_subset D S) h)
+
+theorem pruneStep_fixed_no_delete {α : Type*} [LinearOrder α]
+    (D : Finset α → Prop) [DecidablePred D] (S : Finset α)
+    (hfix : pruneStep D S=S) :
+    ∀ a∈S, ¬D (S.erase a) := by
+  intro a ha hD
+  have hne : (pruneCandidates D S).Nonempty := ⟨a,Finset.mem_filter.mpr ⟨ha,hD⟩⟩
+  have hm : (pruneCandidates D S).min' hne ∈ S :=
+    (Finset.mem_filter.mp (Finset.min'_mem _ hne)).1
+  rw [pruneStep,dif_pos hne] at hfix
+  have hbad := Finset.card_erase_of_mem hm
+  rw [hfix] at hbad
+  have hpos := Finset.card_pos.mpr ⟨a,ha⟩
+  omega
+
+theorem prune_iterate_preserves {α : Type*} [LinearOrder α]
+    (D : Finset α → Prop) [DecidablePred D] (S : Finset α) (hS : D S) (i : ℕ) :
+    D ((pruneStep D)^[i] S) := by
+  induction i with
+  | zero => exact hS
+  | succ i ih =>
+    rw [Function.iterate_succ_apply']
+    exact pruneStep_preserves D _ ih
+
+theorem prune_budget_fixed {α : Type*} [Fintype α] [LinearOrder α]
+    (D : Finset α → Prop) [DecidablePred D] (S : Finset α) :
+    pruneStep D ((pruneStep D)^[S.card] S)=(pruneStep D)^[S.card] S := by
+  let B := Fintype.card α
+  have h := rank_budget_stabilizes (pruneStep D) (fun A : Finset α => B-A.card)
+    S B (fun _ => Nat.sub_le _ _) (by
+      intro A hne
+      have hlt := pruneStep_card_lt D A hne
+      have hb : A.card ≤ B := Finset.card_le_univ _
+      omega)
+  have hb : S.card ≤ B := Finset.card_le_univ _
+  have he : B-(B-S.card)=S.card := by omega
+  change pruneStep D ((pruneStep D)^[B-(B-S.card)] S)=_ at h
+  rw [he] at h
+  exact h
+
+/-- The last root: a fixed deletion result is inclusion-minimal relative
+to the original monotone predicate, and the endpoint still holds.
+Inclusion-minimality is not minimum cardinality or logical necessity. -/
+theorem prune_minimal_support {α : Type*} [Fintype α] [LinearOrder α]
+    (D : Finset α → Prop) [DecidablePred D] (hmono : Monotone D)
+    (S : Finset α) (hS : D S) :
+    let A := (pruneStep D)^[S.card] S
+    D A ∧ (∀ T : Finset α, T < A → ¬D T) := by
+  let A := (pruneStep D)^[S.card] S
+  change D A ∧ _
+  refine ⟨prune_iterate_preserves D S hS _,?_⟩
+  have hfix : pruneStep D A=A := prune_budget_fixed D S
+  intro T hlt hT
+  have hex : ∃ a∈A, a∉T := by
+    by_contra hn
+    have hsub : A ⊆ T := by
+      intro a ha
+      by_contra hna
+      exact hn ⟨a,ha,hna⟩
+    exact (not_le_of_gt hlt) hsub
+  obtain ⟨a,ha,hna⟩ := hex
+  have hsub : T ⊆ A.erase a := by
+    intro z hz
+    exact Finset.mem_erase.mpr ⟨fun he => hna (he ▸ hz),hlt.le hz⟩
+  exact pruneStep_fixed_no_delete D A hfix a ha (hmono hsub hT)
+
+/-- Minimal is not minimum: the fixed deletion order removes 0 first,
+leaving two roots even though the singleton {0} was sufficient. -/
+theorem prune_minimal_not_minimum_control :
+    let D := fun A : Finset (Fin 3) => 0∈A ∨ (1∈A ∧ 2∈A)
+    ((pruneStep D)^[3] Finset.univ)={1,2} ∧ D {0} := by decide
+
 end Svyable.PolygonFuel
 
 #print axioms Svyable.PolygonFuel.iterate_extensive
@@ -467,3 +603,16 @@ end Svyable.PolygonFuel
 #print axioms Svyable.PolygonFuel.reach_budget_iff
 #print axioms Svyable.PolygonFuel.reach_polygon_iff
 #print axioms Svyable.PolygonFuel.cyclic_reach_control
+
+#print axioms Svyable.PolygonFuel.iterate_repeat_multiples
+#print axioms Svyable.PolygonFuel.iterate_phase
+#print axioms Svyable.PolygonFuel.periodic_index_lt
+#print axioms Svyable.PolygonFuel.bool_periodic_fuel
+#print axioms Svyable.PolygonFuel.pruneStep_subset
+#print axioms Svyable.PolygonFuel.pruneStep_preserves
+#print axioms Svyable.PolygonFuel.pruneStep_card_lt
+#print axioms Svyable.PolygonFuel.pruneStep_fixed_no_delete
+#print axioms Svyable.PolygonFuel.prune_iterate_preserves
+#print axioms Svyable.PolygonFuel.prune_budget_fixed
+#print axioms Svyable.PolygonFuel.prune_minimal_support
+#print axioms Svyable.PolygonFuel.prune_minimal_not_minimum_control
