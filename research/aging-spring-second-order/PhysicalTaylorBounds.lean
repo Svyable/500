@@ -232,14 +232,15 @@ theorem physical_taylor_weighted {p : ℝ} (hp : 0<p) (a : ℝ) :
   let g1 : ℝ → ℝ := fun u => |u-a| * C1*|u|^N*Real.exp (-tailCoef p*|u|^(tailPower p))
   let g : ℝ → ℝ := fun u => g0 u+g1 u
   have hg0 : Integrable g0 := by
-    rw [g0,integrable_indicator_iff measurableSet_Icc]
+    unfold g0
+    rw [integrable_indicator_iff measurableSet_Icc]
     exact ContinuousOn.integrableOn_compact isCompact_Icc (by fun_prop)
   have hg1cont : Continuous g1 := by
     dsimp only [g1]
     have hP := (Real.continuous_rpow_const (tailPower_pos hp).le).comp continuous_abs
     exact (((continuous_id.sub continuous_const).abs.mul continuous_const).mul
       (continuous_abs.pow N)).mul (Real.continuous_exp.comp (continuous_const.mul hP))
-  have hGamma : IntegrableOn (fun u : ℝ => u^(N+1)*Real.exp(-tailCoef p*u^(tailPower p))) (Ioi 0) := by
+  have hGamma : IntegrableOn (fun u : ℝ => u^(N+1)*Real.exp (-tailCoef p*u^(tailPower p))) (Ioi 0) := by
     simpa only [Real.rpow_natCast] using
       integrableOn_rpow_mul_exp_neg_mul_rpow (p:=tailPower p) (s:=((N+1:Nat):ℝ)) (b:=tailCoef p)
         (by positivity) (tailPower_pos hp) (tailCoef_pos hp)
@@ -258,7 +259,7 @@ theorem physical_taylor_weighted {p : ℝ} (hp : 0<p) (a : ℝ) :
       rw [Real.norm_eq_abs,abs_of_nonneg (by positivity),abs_of_nonneg (sub_nonneg.mpr hua),
         abs_of_nonneg hu0]
       calc
-        _ ≤ ((1+|a|)*u)*C1*u^N*Real.exp(-tailCoef p*u^(tailPower p)) := by
+        _ ≤ ((1+|a|)*u)*C1*u^N*Real.exp (-tailCoef p*u^(tailPower p)) := by
           gcongr
         _ = _ := by rw [pow_succ]; ring)
   have hg1 : IntegrableOn g1 (Ioi a) := integrable_ray_all hg1cont hg1tail a
