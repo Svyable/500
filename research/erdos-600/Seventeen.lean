@@ -660,6 +660,166 @@ theorem perfect_high_degree {G : V → V → Prop} {L : List V}
   change deg G H v ≤4
   omega
 
+theorem sumOn_scale (L : List V) (f : V → Nat) (a : Nat) :
+    sumOn L (fun x => a*f x) = a*sumOn L f := by
+  induction L with
+  | nil => simp [sumOn]
+  | cons x L ih =>
+    simp only [sumOn,List.map_cons,List.sum_cons,Nat.mul_add] at ih ⊢
+    rw [ih]
+
+/-- The same-side part of the actual graph's page mass is priced by the
+arcs of the two complementary induced subgraphs. -/
+theorem same_mass_bound {G : V → V → Prop} {L : List V}
+    (nd : L.Nodup) (old : ∀ x y, G x y → Book G 3 x y) (p : V → Prop) :
+    Lower.mass G L (fun x y => (if p x ↔ p y then 1 else 0)*Lower.pg G L x y) ≤
+      3*(arcs G (part L p)+arcs G (part L (fun x => ¬p x))) := by
+  let H := part L p
+  let K := part L (fun x => ¬p x)
+  let w := fun x y => if G x y then (if p x ↔ p y then 1 else 0)*Lower.pg G L x y else 0
+  have part_row (x : V) : sumOn H (w x)+sumOn K (w x)=sumOn L (w x) :=
+    sumOn_partition L p (w x)
+  have cap (A : List V) (x : V) : sumOn A (w x) ≤ 3*deg G A x := by
+    rw [← indicator_sum G A x 3]
+    apply sumOn_mono
+    intro y _
+    by_cases e : G x y
+    · have h := page_cap (G := G) nd old e
+      by_cases q : p x ↔ p y <;> simp [w,e,q] <;> omega
+    simp [w,e]
+  have rowH (x : V) (hx : x ∈ H) : sumOn L (w x) ≤ 3*deg G H x := by
+    have px := (part_mem.mp hx).2
+    have zero : sumOn K (w x)=0 := by
+      calc
+        _ = sumOn K (fun _ => 0) := by
+          apply sumOn_congr
+          intro y hy
+          have py := (part_mem.mp hy).2
+          simp [w,px,py]
+        _ = 0 := sumOn_zero K
+    have h := part_row x
+    rw [zero,Nat.add_zero] at h
+    rw [← h]
+    exact cap H x
+  have rowK (x : V) (hx : x ∈ K) : sumOn L (w x) ≤ 3*deg G K x := by
+    have px := (part_mem.mp hx).2
+    have zero : sumOn H (w x)=0 := by
+      calc
+        _ = sumOn H (fun _ => 0) := by
+          apply sumOn_congr
+          intro y hy
+          have py := (part_mem.mp hy).2
+          simp [w,px,py]
+        _ = 0 := sumOn_zero H
+    have h := part_row x
+    rw [zero,Nat.zero_add] at h
+    rw [← h]
+    exact cap K x
+  have a := sumOn_mono H (fun x => sumOn L (w x)) (fun x => 3*deg G H x) rowH
+  have b := sumOn_mono K (fun x => sumOn L (w x)) (fun x => 3*deg G K x) rowK
+  rw [sumOn_scale] at a b
+  have z := sumOn_partition L p (fun x => sumOn L (w x))
+  change sumOn H (fun x => sumOn L (w x))+sumOn K (fun x => sumOn L (w x)) =
+    Lower.mass G L (fun x y => (if p x ↔ p y then 1 else 0)*Lower.pg G L x y) at z
+  change sumOn H (fun x => sumOn L (w x)) ≤ 3*arcs G H at a
+  change sumOn K (fun x => sumOn L (w x)) ≤ 3*arcs G K at b
+  change _ ≤ 3*(arcs G H+arcs G K)
+  omega
+
+theorem seventeen_page_floor {G : V → V → Prop} {L : List V}
+    (len : L.length=17) (sym : ∀ {x y}, G x y → G y x) (nd : L.Nodup)
+    (all : ∀ x, x ∈ L) (old : ∀ x y, G x y → Book G 3 x y)
+    (edges : arcs G L=146) : 405 ≤ Lower.mass G L (Lower.pg G L) := by
+  have a := OddPage.odd_degree_four_budget (G := G) sym nd old (h := 8)
+    (by omega) (by omega)
+  rw [len,edges] at a
+  have b := Lower.loss_covers_missing (G := G) nd all old
+  rw [edges] at b
+  omega
+
+theorem flat_upper (L : List V) (f : V → Nat) (c : Nat)
+    (le : ∀ x ∈ L, f x≤c) (eq : sumOn L f=L.length*c)
+    (x : V) (hx : x ∈ L) : f x=c := by
+  induction L with
+  | nil => simp at hx
+  | cons y L ih =>
+    have a := le y (by simp)
+    have ll (z : V) (hz : z ∈ L) := le z (by simp [hz])
+    have b := sumOn_mono L f (fun _ => c) ll
+    rw [sumOn_const] at b
+    change f y+sumOn L f=(L.length+1)*c at eq
+    rw [Nat.add_mul,Nat.one_mul] at eq
+    have dy : f y=c := by omega
+    have tail : sumOn L f=L.length*c := by omega
+    rcases List.mem_cons.mp hx with rfl|h
+    · exact dy
+    exact ih ll tail h
+
+/-- The degree-perfect graph has exactly the regular ten-node high core and
+an isolated low vertex required by the crown classification. -/
+theorem perfect_core_shape {G : V → V → Prop} {L : List V}
+    (len : L.length=17) (sym : ∀ {x y}, G x y → G y x) (nd : L.Nodup)
+    (all : ∀ x, x ∈ L) (old : ∀ x y, G x y → Book G 3 x y)
+    (edges : arcs G L=146) (loss : OddPage.degreeLoss G L 8=0) :
+    let H := part L (fun x => 9 ≤ deg G L x)
+    let K := part L (fun x => ¬9 ≤ deg G L x)
+    H.length=10 ∧ K.length=7 ∧ arcs G H=40 ∧ arcs G K=6 ∧
+      (∀ x ∈ H, deg G H x=4) ∧ ∃ u ∈ K, deg G K u=0 := by
+  let H := part L (fun x => 9 ≤ deg G L x)
+  let K := part L (fun x => ¬9 ≤ deg G L x)
+  have hd (x : V) (hx : x ∈ H) : deg G L x=9 := by
+    have r := (part_mem.mp hx).2
+    have h := perfect_degree (G := G) loss (all x)
+    omega
+  have kd (x : V) (hx : x ∈ K) : deg G L x=8 := by
+    have r := (part_mem.mp hx).2
+    have h := perfect_degree (G := G) loss (all x)
+    omega
+  have cH : sumOn H (deg G L)=H.length*9 := by
+    rw [← sumOn_const H 9]
+    exact sumOn_congr H _ _ hd
+  have cK : sumOn K (deg G L)=K.length*8 := by
+    rw [← sumOn_const K 8]
+    exact sumOn_congr K _ _ kd
+  have ee := sumOn_partition L (fun x => 9 ≤ deg G L x) (deg G L)
+  change sumOn H (deg G L)+sumOn K (deg G L)=arcs G L at ee
+  rw [cH,cK,edges] at ee
+  have ll := sumOn_partition L (fun x => 9 ≤ deg G L x) (fun _ => 1)
+  change sumOn H (fun _ => 1)+sumOn K (fun _ => 1)=sumOn L (fun _ => 1) at ll
+  rw [sumOn_const,sumOn_const,sumOn_const,len] at ll
+  have hlen : H.length=10 := by omega
+  have klen : K.length=7 := by omega
+  have h4 (x : V) (hx : x ∈ H) : deg G H x≤4 :=
+    perfect_high_degree (G := G) len sym nd all old loss x (part_mem.mp hx).2
+  have hm := sumOn_mono H (deg G H) (fun _ => 4) h4
+  rw [sumOn_const,hlen] at hm
+  change arcs G H≤40 at hm
+  have cut := cut_balance G L (fun x => 9 ≤ deg G L x) sym
+  change sumOn H (deg G L)=arcs G H+sumOn H (deg G K) ∧
+    sumOn K (deg G L)=arcs G K+sumOn H (deg G K) ∧
+    2*sumOn H (deg G L)≤arcs G L+arcs G H at cut
+  rw [cH,cK,hlen,klen] at cut
+  have t := seventeen_page_floor (G := G) len sym nd all old edges
+  have ch := Lower.triangle_binary_charge G L sym (fun x => 9 ≤ deg G L x)
+  have sb := same_mass_bound (G := G) nd old (fun x => 9 ≤ deg G L x)
+  change _ ≤ 3*(arcs G H+arcs G K) at sb
+  have eh : arcs G H=40 := by omega
+  have ek : arcs G K=6 := by omega
+  have reg (x : V) (hx : x ∈ H) : deg G H x=4 :=
+    flat_upper H (deg G H) 4 h4 (by change arcs G H=H.length*4; rw [eh,hlen]) x hx
+  have iso : ∃ u ∈ K, deg G K u=0 := by
+    apply Classical.byContradiction
+    intro neg
+    have z (u : V) (hu : u ∈ K) : 1 ≤ deg G K u := by
+      by_cases q : deg G K u=0
+      · exact False.elim (neg ⟨u,hu,q⟩)
+      omega
+    have v := sumOn_mono K (fun _ => 1) (deg G K) z
+    change sumOn K (fun _ => 1)≤arcs G K at v
+    rw [sumOn_const,klen,ek] at v
+    omega
+  exact ⟨hlen,klen,eh,ek,reg,iso⟩
+
 end
 #print axioms triangle_degree_eq
 #print axioms triangle_cap
@@ -675,5 +835,8 @@ end
 #print axioms local_cross_pages
 #print axioms perfect_degree
 #print axioms perfect_high_degree
+#print axioms same_mass_bound
+#print axioms seventeen_page_floor
+#print axioms perfect_core_shape
 end Seventeen
 end Erdos600

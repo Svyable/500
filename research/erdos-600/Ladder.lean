@@ -994,6 +994,70 @@ theorem retained_with_degree {L : List V} {b : Nat}
   obtain ⟨h,cap⟩ := retained_with_four_degree (G := G) sym nd old
   exact ⟨by omega,cap⟩
 
+/-- A covered edge's missing pages are paid by its page loss. -/
+theorem loss_covers_missing {L : List V} {b : Nat}
+    (nd : L.Nodup) (all : ∀ x, x ∈ L)
+    (old : ∀ x y, G x y → Book G b x y) :
+    b*arcs G L ≤ mass G L (pg G L) + loss G L b := by
+  have t := bound (G := G) (f := fun _ _ => b)
+    (g := fun x y => pg G L x y + (b-pg G L x y)*pg G L x y) L (by
+      intro x y e
+      obtain ⟨⟨w,hw⟩,T,h,c⟩ := old x y e
+      have cap : pg G L x y ≤ b := Nat.le_trans (cover L T nd (fun i _ => c i)) h
+      have pos : pg G L x y ≠ 0 := by
+        intro he
+        have no := List.countP_eq_zero.mp (show L.countP (fun t => decide (Page G x y t)) = 0 from he)
+        simpa [hw] using no w (all w)
+      have m := Nat.mul_le_mul_left (b-pg G L x y) (show 1 ≤ pg G L x y by omega)
+      rw [Nat.mul_one] at m
+      omega)
+  rw [add] at t
+  have fac := factor G L b (fun _ _ => 1)
+  simp only [Nat.mul_one] at fac
+  have one : mass G L (fun _ _ => 1) = arcs G L := by
+      simp only [mass,countWeight,Nat.one_mul] <;> rfl
+  rw [one] at fac
+  rw [fac] at t
+  exact t
+
+/-- A triangle has a same-side edge under every binary vertex partition;
+retain this incidence instead of discarding its location. -/
+theorem triangle_binary_charge (G : V → V → Prop) (L : List V)
+    (sym : ∀ {x y}, G x y → G y x) (p : V → Prop) :
+    mass G L (pg G L) ≤
+      3*mass G L (fun x y => (if p x ↔ p y then 1 else 0)*pg G L x y) := by
+  let w := wt G (fun _ _ => 1)
+  let f := fun x y => if p x ↔ p y then 1 else 0
+  let v := wt G f
+  have h : cube L w ≤ cube L (fun x y z => v x y z+v y z x+v z x y) := by
+    apply monoTotal
+    intro x
+    apply monoTotal
+    intro y
+    apply monoTotal
+    intro z
+    by_cases g : G x y ∧ G y z ∧ G z x
+    · obtain ⟨a,b,c⟩ := g
+      by_cases xh : p x <;> by_cases yh : p y <;> by_cases zh : p z <;>
+        simp [w,v,wt,f,a,b,c,xh,yh,zh]
+    simp [w,wt,g]
+  have rot (g : V → V → V → Nat) :
+      cube L (fun x y z => g z x y) = cube L g :=
+    Eq.trans (rotate L (fun x y z => g y z x)) (rotate L g)
+  have sum (g k : V → V → V → Nat) :
+      cube L (fun x y z => g x y z + k x y z) = cube L g + cube L k := by
+    simp only [cube,plus]
+  rw [sum,sum,rotate L v,rot v] at h
+  have one : cube L w = mass G L (pg G L) := by
+    change cube L (wt G (fun _ _ => 1)) = _
+    rw [weight_eq L sym]
+    simp only [Nat.one_mul]
+  have vv : cube L v = mass G L (fun x y => f x y*pg G L x y) :=
+    weight_eq L sym f
+  rw [one,vv] at h
+  change mass G L (pg G L) ≤ 3*mass G L (fun x y => f x y*pg G L x y)
+  omega
+
 theorem uniform_pages {L : List V} {b : Nat} (sym : ∀ {x y}, G x y → G y x)
     (nd : L.Nodup) (all : ∀ x, x ∈ L) (hn : 0 < L.length)
     (den : L.length*L.length ≤ 2*arcs G L) (eq : L.length = 6*b)
@@ -1412,4 +1476,7 @@ theorem small_exact :
 #print axioms quarter_limit
 #print axioms jump_deficit
 #print axioms small_exact
+#print axioms Lower.loss_covers_missing
+#print axioms Lower.triangle_binary_charge
 end Erdos600
+

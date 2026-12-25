@@ -227,3 +227,35 @@ for n in range(3,6):
         A=2*len(es);Q=sum(len(v)**2 for v in links);T=2*sum(ps);P=2*sum((b-p)*p for p in ps)
         check(n*T+2*four+3*P+6*b*Q<=6*b*T+3*b*n*A,(n,mask))
 print("Induced-four-set slack checked on all labelled n=3,4,5 graphs")
+
+# Every triangle has a monochrome edge in each binary partition, with page
+# loss paying at least its own missing-page count on triangle-covered edges.
+for n in range(3,6):
+    ed=list(combinations(range(n),2))
+    for mask in range(1<<len(ed)):
+        es=[e for i,e in enumerate(ed) if mask>>i&1]
+        links=[set() for _ in range(n)]
+        for i,j in es: links[i].add(j); links[j].add(i)
+        ps=[len(links[i]&links[j]) for i,j in es]; b=max(ps,default=0)
+        A=2*len(es);T=2*sum(ps);P=2*sum((b-p)*p for p in ps)
+        if all(ps):check(b*A<=T+P,(n,mask))
+        for side in range(1<<n):
+            same=2*sum(p for (i,j),p in zip(es,ps) if ((side>>i)&1)==((side>>j)&1))
+            check(T<=3*same,(n,mask,side))
+profiles17=[]
+from itertools import product
+for a,b,e,f in product(range(4),repeat=4):
+    D=6*a+2*b+2*e+6*f
+    d=10+2*a+b-2*e-3*f;c=17-a-b-d-e-f
+    if D<=6 and c>=0 and d>=0:
+        check(6*a+7*b+8*c+9*d+10*e+11*f==146,(a,b,c,d,e,f))
+        profiles17.append((a,b,e,f))
+check(len(profiles17)==12,profiles17)
+# Crown independent-dominating signature, separate finite control of all subsets.
+N=[{5+j for j in range(5) if j!=i} for i in range(5)] + [{j for j in range(5) if j!=i} for i in range(5)]
+mis=[]
+for mask in range(1<<10):
+    M={i for i in range(10) if mask>>i&1}
+    if all(not (N[i]&M) for i in M) and all(N[i]&M for i in range(10) if i not in M):mis.append(M)
+check(len(mis)==7 and sorted(map(len,mis))==[2]*5+[5]*2,mis)
+print("Binary triangle tariffs, 12 degree profiles, and crown signatures checked")
