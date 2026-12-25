@@ -98,18 +98,21 @@ tuples (c6,c7,c10,c11) are:
 
 4. Either two degree7 or one degree6, no degree10: H has twelve
    degree9 vertices, so |E(H)|≥108−73=35 and ≤36 by Mantel.
-   H is bipartite: a shortest odd cycle C of length l≥5 is induced,
-   its outside set has at most floor(l/2)(12−l) cross edges and
-   floor((12−l)^2/4) internal edges by Mantel. For l=5,7,9,11 the
-   resulting upper bounds are 31,28,23,16. Thus H is K6,6 with at
-   most one hole, or full K5,7. Every low support induces H-maximum
-   degree ≤3. In K6,6 missing at most one edge this bounds support
-   size ≤6: if both parts nonempty and one selected side has ≥4
-   vertices, each opposite selected vertex must be incident to a
-   missing edge, so at most one opposite vertex, and the large side
-   at most 4. Otherwise each side has ≤3. In K5,7 support size ≤7
-   (single side ≤7; mixed each side ≤3). Cross edges ≤5·7=35.
-   But the high degree sum is 108, so cross=108−2|E(H)|≥36. Contradiction.
+   Choose a maximum-degree vertex with H-degree d≥6. Its neighbor
+   set A is independent; B is its complement. Summing H-degrees on B
+   gives |E(H)|+|E(B)|≤d(12−d), hence d=6 or 7. If d=7, B is
+   independent. If d=6, any edge xy in B has disjoint A-neighborhoods
+   by triangle-freeness, so together its endpoints contribute at most
+   six cross edges, and the other four vertices of B at most 24.
+   This would force |E(H)|≤31 (the displayed inequality gave |E(B)|≤1).
+   Thus B is independent. Both sides have size ≤7, and among the
+   cross edges at most one is absent. A low support has induced max
+   degree ≤3. If it meets both sides, each selected side has at most
+   four vertices, since the other-side witness can miss at most one
+   cross edge. Both selected sides cannot have size four: each vertex
+   of one side would require a missing edge, at least four holes.
+   Thus every low support has size ≤7. Five low vertices give cross≤35,
+   whereas high degree sum108 and |E(H)|≤36 imply cross≥36. Contradiction.
 
 5. One degree7 and no degree10: H has eleven degree9 vertices,
    ≥99−73=26 high edges. Each high edge with a degree8 common low

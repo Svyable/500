@@ -935,9 +935,9 @@ theorem indep_dom_missing {G : V → V → Prop} {L : List V}
       rw [part_length]
       exact z
     have mem : u ∈ C := part_mem.mpr ⟨hu,bad⟩
-    cases C with
-    | nil => simp at mem
-    | cons a C => simp at cl
+    have emp : C=[] := by simpa using cl
+    rw [emp] at mem
+    simp at mem
   · intro x hx missing
     have ux : G u x := by
       apply Classical.byContradiction
@@ -1993,23 +1993,28 @@ theorem sumOn_two_le (A : List V) (f : V → Nat) {x y : V}
   | nil => simp at hx
   | cons z A ih =>
     change f x+f y≤f z+sumOn A f
-    rcases List.mem_cons.mp hx with rfl|hx
-    · rcases List.mem_cons.mp hy with rfl|hy
-      · exact False.elim (ne rfl)
-      have h := sumOn_one_le A f hy
+    by_cases xz : x=z
+    · subst z
+      have h : y ∈ A := by simpa [Ne.symm ne] using hy
+      have t := sumOn_one_le A f h
       omega
-    rcases List.mem_cons.mp hy with rfl|hy
-    · have h := sumOn_one_le A f hx
+    by_cases yz : y=z
+    · subst z
+      have h : x ∈ A := by simpa [ne] using hx
+      have t := sumOn_one_le A f h
       omega
-    have h := ih hx hy
+    have hx' : x ∈ A := by simpa [xz] using hx
+    have hy' : y ∈ A := by simpa [yz] using hy
+    have t := ih hx' hy'
     omega
 
 theorem degree_complement (G : V → V → Prop) (A : List V) (x : V) :
     deg G A x+deg (fun x y => ¬G x y) A x=A.length := by
   have t := part_lengths A (G x)
   rw [filter_degree_length] at t
-  change deg G A x+(part A (fun y => (fun x y => ¬G x y) x y)).length=A.length at t
-  rw [filter_degree_length] at t
+  have q := filter_degree_length (fun x y => ¬G x y) A x
+  change (part A (fun y => ¬G x y)).length=deg (fun x y => ¬G x y) A x at q
+  rw [q] at t
   exact t
 
 /-- Triangle-free graphs on twelve vertices with at least 35 edges are
@@ -2034,6 +2039,7 @@ theorem near_bipartite {G : V → V → Prop} {H : List V}
   have al : A.length=d := filter_degree_length G H v
   have bl : A.length+B.length=12 := by
     have a := part_lengths H p
+    change A.length+B.length=H.length at a
     omega
   have deg6 : 6≤d := by
     have a := sumOn_mono H (deg G H) (fun _ => d) max
@@ -2124,7 +2130,7 @@ theorem near_bipartite {G : V → V → Prop} {H : List V}
         exact deg_zero_on B x (indepB x hx)
       _ = _ := sumOn_zero B
   have hc : 35≤sumOn A (deg G B) := by omega
-  have def : sumOn A (deg G B)+sumOn A (deg (fun x y => ¬G x y) B)=A.length*B.length := by
+  have hole_eq : sumOn A (deg G B)+sumOn A (deg (fun x y => ¬G x y) B)=A.length*B.length := by
     rw [←sumOn_add]
     have h := sumOn_congr A
       (fun x => deg G B x+deg (fun x y => ¬G x y) B)
@@ -2135,11 +2141,11 @@ theorem near_bipartite {G : V → V → Prop} {H : List V}
     rcases caseD with h|h
     · have a6 : A.length=6 := by omega
       have b6 : B.length=6 := by omega
-      rw [a6,b6] at def
+      rw [a6,b6] at hole_eq
       omega
     have a7 : A.length=7 := by omega
     have b5 : B.length=5 := by omega
-    rw [a7,b5] at def
+    rw [a7,b5] at hole_eq
     omega
   exact ⟨p,ab,bb,indepA,indepB,hole⟩
 
@@ -2194,6 +2200,7 @@ theorem near_core_support {G : V → V → Prop} {L H : List V}
         have c := capA b bm
         have t := sumOn_one_le B (deg N A) (part_mem.mp bm).1
         have m := degree_mono_part N A (G u) b
+        change deg N SA b≤deg N A b at m
         have eq := degree_complement G SA b
         change deg G SA b+deg N SA b=SA.length at eq
         omega
@@ -2201,6 +2208,7 @@ theorem near_core_support {G : V → V → Prop} {L H : List V}
         have c := capB a am
         have t := sumOn_one_le A (deg N B) (part_mem.mp am).1
         have m := degree_mono_part N B (G u) a
+        change deg N SB a≤deg N B a at m
         have eq := degree_complement G SB a
         change deg G SB a+deg N SB a=SB.length at eq
         omega
@@ -2208,11 +2216,13 @@ theorem near_core_support {G : V → V → Prop} {L H : List V}
       · have missing (x : V) (hx : x ∈ SA) : 1≤deg N B x := by
           have c := capB x hx
           have m := degree_mono_part N B (G u) x
+          change deg N SB x≤deg N B x at m
           have eq := degree_complement G SB x
           change deg G SB x+deg N SB x=SB.length at eq
           omega
         have s := sumOn_mono SA (fun _ => 1) (deg N B) missing
         have t := sumOn_part_le A (G u) (deg N B)
+        change sumOn SA (deg N B)≤sumOn A (deg N B) at t
         rw [sumOn_const] at s
         omega
       omega
@@ -2223,7 +2233,7 @@ theorem near_core_support {G : V → V → Prop} {L H : List V}
 excluded by max-neighborhood rigidity and the actual page cap. -/
 theorem no_twelve_nines {G : V → V → Prop} {L : List V}
     (len : L.length=17) (sym : ∀ {x y}, G x y → G y x) (nd : L.Nodup)
-    (all : ∀ x, x ∈ L) (irr : ∀ x, ¬G x x)
+    (_all : ∀ x, x ∈ L) (irr : ∀ x, ¬G x x)
     (old : ∀ x y, G x y → Book G 3 x y)
     (edges : arcs G L=146)
     (twelve : num (L.map (deg G L)) 9=12)
@@ -2268,36 +2278,278 @@ theorem no_twelve_nines {G : V → V → Prop} {L : List V}
   rw [sumOn_const,kl,cross_swap G K H sym] at sum
   omega
 
-end
-#print axioms triangle_degree_eq
-#print axioms triangle_cap
-#print axioms graph_profile
-#print axioms mantel
-#print axioms high_free
-#print axioms heavy_pair_page
-#print axioms cut_balance
-#print axioms high_mantel
-#print axioms no_three_sevens
-#print axioms no_elevens
-#print axioms no_small_tens
-#print axioms local_cross_pages
-#print axioms perfect_degree
-#print axioms perfect_high_degree
-#print axioms same_mass_bound
-#print axioms seventeen_page_floor
-#print axioms perfect_core_shape
-#print axioms perfect_high_edge_pages
-#print axioms indep_dom_missing
-#print axioms crown_partition
-#print axioms crown_signature
-#print axioms no_perfect_profile
-#print axioms loss_ge_cross
-#print axioms mixed_ten_loss
-#print axioms no_mixed_six
-#print axioms no_single_seven
-#print axioms no_three_tens
-#print axioms near_bipartite
-#print axioms near_core_support
-#print axioms no_twelve_nines
+theorem degree_full_on {G : V → V → Prop} {A : List V} {x : V}
+    (size : deg G A x=A.length) {y : V} (hy : y ∈ A) : G x y := by
+  apply Classical.byContradiction
+  intro ne
+  have a := degree_complement G A x
+  have b := sumOn_one_le A (fun z => if ¬G x z then 1 else 0) hy
+  rw [←deg_sumOn] at b
+  simp [ne] at b
+  omega
+
+theorem page_support_eq_degree {G : V → V → Prop} {L : List V}
+    (p : V → Prop) (x y : V)
+    (support : ∀ z ∈ L, Page G x y z → p z)
+    (full : ∀ z ∈ part L p, G x z) :
+    Lower.pg G L x y=deg G (part L p) y := by
+  let A := part L p
+  let B := part L (fun z => ¬p z)
+  have split := page_partition G L p x y
+  change Lower.pg G A x y+Lower.pg G B x y=Lower.pg G L x y at split
+  have zero : Lower.pg G B x y=0 := by
+    apply zero_pages_on
+    intro z hz pp
+    have m := part_mem.mp hz
+    exact m.2 (support z m.1 pp)
+  have eq : Lower.pg G A x y=deg G A y := by
+    rw [page_sumOn,deg_sumOn]
+    apply sumOn_congr
+    intro z hz
+    simp [Page,full z hz]
+  rw [zero,Nat.add_zero,eq] at split
+  exact split.symm
+
+/-- The last mixed profile has one degree seven and one ten. The sole
+10–7 edge is saturated by exactly three nine-degree vertices, forcing
+the six eight-degree vertices into a cubic graph and overloading the nines. -/
+theorem no_mixed_four {G : V → V → Prop} {L : List V}
+    (len : L.length=17) (sym : ∀ {x y}, G x y → G y x) (nd : L.Nodup)
+    (all : ∀ x, x ∈ L) (irr : ∀ x, ¬G x x)
+    (old : ∀ x y, G x y → Book G 3 x y)
+    (edges : arcs G L=146)
+    (no6 : num (L.map (deg G L)) 6=0)
+    (one7 : num (L.map (deg G L)) 7=1)
+    (one10 : num (L.map (deg G L)) 10=1)
+    (no11 : num (L.map (deg G L)) 11=0) : False := by
+  let d := deg G L
+  let ds := L.map d
+  let A := part L (fun x => d x=10)
+  let B := part L (fun x => d x=9)
+  let C := part L (fun x => d x=8)
+  let D := part L (fun x => d x=7)
+  have pp := graph_profile (G := G) len sym nd old edges
+  change num ds 6+num ds 7+num ds 8+num ds 9+num ds 10+num ds 11=17 ∧
+    6*num ds 6+7*num ds 7+8*num ds 8+9*num ds 9+10*num ds 10+11*num ds 11=146 ∧
+    18*(6*num ds 6+2*num ds 7+2*num ds 10+6*num ds 11)+3*Lower.loss G L 3+2*Lower.fourSlack G L ≤132 at pp
+  change num ds 6=0 at no6
+  change num ds 7=1 at one7
+  change num ds 10=1 at one10
+  change num ds 11=0 at no11
+  have al : A.length=1 := by rw [degree_part_count,one10]
+  have dl : D.length=1 := by rw [degree_part_count,one7]
+  have bl : B.length=9 := by rw [degree_part_count]; change num ds 9=9; omega
+  have cl : C.length=6 := by rw [degree_part_count]; change num ds 8=6; omega
+  have r (x : V) : 7≤d x ∧ d x≤10 :=
+    profile_range_7_10 (G := G) len sym nd all old edges no6 no11 x
+  obtain ⟨t,ta⟩ := singleton_of_length_one al
+  obtain ⟨s,sd⟩ := singleton_of_length_one dl
+  have tm : t ∈ A := by rw [ta]; simp
+  have sm : s ∈ D := by rw [sd]; simp
+  have dt := (part_mem.mp tm).2
+  have d7 := (part_mem.mp sm).2
+  have unique7 (z : V) (hz : d z=7) : z=s := by
+    have h : z ∈ D := part_mem.mpr ⟨all z,hz⟩
+    rw [sd] at h
+    simpa using h
+  have tA : deg G A t=0 := by rw [ta]; simp [deg,List.countP_cons,irr]
+  have tC := degree_le_length G C t
+  have tD := degree_le_length G D t
+  have tp := four_degree_partition G L d t (fun y _ => r y)
+  change d t=deg G D t+deg G C t+deg G B t+deg G A t at tp
+  have lower : 3≤deg G B t := by omega
+  have page7 (y : V) (hy : y ∈ B) (e : G t y) : G t s ∧ G s y := by
+    have dy := (part_mem.mp hy).2
+    obtain ⟨z,p⟩ := (old t y e).1
+    have h := (heavy_pair_page (G := G) len nd sym old e p).1
+    change 10≤d t →9≤d y →d z≤7 at h
+    have dz := h (by omega) (by omega)
+    have a := r z
+    have eq := unique7 z (by omega)
+    subst z
+    exact ⟨p.1,sym p.2⟩
+  obtain ⟨y,hy,ty⟩ := neighbor_witness G B t (by omega)
+  have ts := (page7 y hy ty).1
+  have bpage : Lower.pg G B t s=deg G B t := by
+    rw [page_sumOn,deg_sumOn]
+    apply sumOn_congr
+    intro z hz
+    by_cases e : G t z
+    · simp [Page,e,(page7 z hz e).2]
+    simp [Page,e]
+  have upper := page_cap (G := G) nd old ts
+  have m := page_mono_part G L (fun y => d y=9) t s
+  change Lower.pg G B t s≤Lower.pg G L t s at m
+  have b3 : deg G B t=3 := by omega
+  have c6 : deg G C t=6 := by omega
+  have full (z : V) (hz : z ∈ C) : G t z := degree_full_on (by omega) hz
+  have noSC (z : V) (hz : z ∈ C) : ¬G s z := by
+    intro e
+    let R := part L (fun y => ¬d y=9)
+    have rz : z ∈ R := by
+      have dz := (part_mem.mp hz).2
+      exact part_mem.mpr ⟨all z,by omega⟩
+    have pp : Page G t s z := ⟨full z hz,e⟩
+    have a := sumOn_one_le R (fun w => if Page G t s w then 1 else 0) rz
+    rw [←page_sumOn] at a
+    simp [pp] at a
+    have sp := page_partition G L (fun y => d y=9) t s
+    change Lower.pg G B t s+Lower.pg G R t s=Lower.pg G L t s at sp
+    omega
+  have cubic (u : V) (hu : u ∈ C) : deg G C u=3 := by
+    have du := (part_mem.mp hu).2
+    have e := full u hu
+    have clean (z : V) (_ : z ∈ L) (p : Page G t u z) : d z=8 := by
+      have h := (triangle_cap (G := G) len nd old e p.2 (sym p.1)).1
+      change d t+d u+d z≤26 at h
+      have a := r z
+      by_cases z7 : d z=7
+      · have eq := unique7 z z7
+        subst z
+        exact False.elim (noSC u hu (sym p.2))
+      omega
+    obtain ⟨z,p⟩ := (old t u e).1
+    have dz := clean z (all z) p
+    have tr := triangle_cap (G := G) len nd old e p.2 (sym p.1)
+    have sat := (tr.2 (by change d t+d u+d z=26; omega)).1
+    have eq := page_support_eq_degree (G := G) (fun z => d z=8) t u clean full
+    change Lower.pg G L t u=deg G C u at eq
+    omega
+  have crossC (u : V) (hu : u ∈ C) : deg G B u=4 := by
+    have du := (part_mem.mp hu).2
+    have a : deg G A u=1 := by rw [ta]; simp [deg,List.countP_cons,sym (full u hu)]
+    have b : deg G D u=0 := by rw [sd]; have q := fun h => noSC u hu (sym h); simp [deg,List.countP_cons,q]
+    have c := cubic u hu
+    have sp := four_degree_partition G L d u (fun x _ => r x)
+    change d u=deg G D u+deg G C u+deg G B u+deg G A u at sp
+    omega
+  have sB : deg G B s=6 := by
+    have a : deg G A s=1 := by rw [ta]; simp [deg,List.countP_cons,sym ts]
+    have b : deg G D s=0 := by rw [sd]; simp [deg,List.countP_cons,irr]
+    have c : deg G C s=0 := deg_zero_on C s noSC
+    have sp := four_degree_partition G L d s (fun x _ => r x)
+    change d s=deg G D s+deg G C s+deg G B s+deg G A s at sp
+    omega
+  have taB : sumOn A (deg G B)=3 := by rw [ta]; simpa [sumOn] using b3
+  have sdB : sumOn D (deg G B)=6 := by rw [sd]; simpa [sumOn] using sB
+  have ccB : sumOn C (deg G B)=24 := by
+    have h := sumOn_congr C (deg G B) (fun _ => 4) crossC
+    rw [sumOn_const,cl] at h
+    exact h
+  have bbD : sumOn B d=81 := by
+    have h := sumOn_congr B d (fun _ => 9) (fun x hx => (part_mem.mp hx).2)
+    rw [sumOn_const,bl] at h
+    exact h
+  have q := sumOn_congr B d
+    (fun x => deg G D x+deg G C x+deg G B x+deg G A x)
+    (fun x _ => four_degree_partition G L d x (fun y _ => r y))
+  rw [sumOn_add,sumOn_add,sumOn_add,cross_swap G B D sym,cross_swap G B C sym,
+    cross_swap G B A sym,sdB,ccB,taB,bbD] at q
+  change 81=6+24+arcs G B+3 at q
+  have upper := mantel_on_high (G := G) (A := B) len sym nd old
+    (fun x hx => by have h := (part_mem.mp hx).2; change 9≤d x; omega) (by omega)
+  rw [bl] at upper
+  omega
+
+/-- Every actual cap-three triangle-covered graph on 17 vertices has fewer
+than 73 edges. All twelve degree profiles are discharged by structural lemmas. -/
+theorem seventeen_no_realized {m : Nat} (gr : Realized 17 4 m)
+    (dense : 289≤2*m) : False := by
+  have em := OddPage.seventeen_edges gr dense
+  obtain ⟨V,L,G,len,nd,all,irr,sym,old,rfl⟩ := gr
+  change ∀ x y, G x y → Book G 3 x y at old
+  let ds := L.map (deg G L)
+  have pp := graph_profile (G := G) len sym nd old em
+  change num ds 6+num ds 7+num ds 8+num ds 9+num ds 10+num ds 11=17 ∧
+    6*num ds 6+7*num ds 7+8*num ds 8+9*num ds 9+10*num ds 10+11*num ds 11=146 ∧
+    18*(6*num ds 6+2*num ds 7+2*num ds 10+6*num ds 11)+3*Lower.loss G L 3+2*Lower.fourSlack G L ≤132 at pp
+  have no11 : num ds 11=0 := by
+    by_cases h : 0<num ds 11
+    · exact False.elim (no_elevens (G := G) len sym nd all old em h)
+    omega
+  have no6 : num ds 6=0 := by
+    by_cases h : 0<num ds 6
+    · have twelve : num ds 9=12 := by omega
+      have no10 : num ds 10=0 := by omega
+      exact False.elim (no_twelve_nines (G := G) len sym nd all irr old em twelve no10 no11)
+    omega
+  by_cases three7 : num ds 7=3
+  · exact no_three_sevens (G := G) len sym nd old em three7
+  by_cases two7 : num ds 7=2
+  · by_cases one10 : num ds 10=1
+    · exact no_mixed_six (G := G) len sym nd all old em no6 no11 (Or.inr ⟨two7,one10⟩)
+    have twelve : num ds 9=12 := by omega
+    have no10 : num ds 10=0 := by omega
+    exact no_twelve_nines (G := G) len sym nd all irr old em twelve no10 no11
+  by_cases one7 : num ds 7=1
+  · by_cases two10 : num ds 10=2
+    · exact no_mixed_six (G := G) len sym nd all old em no6 no11 (Or.inl ⟨one7,two10⟩)
+    by_cases one10 : num ds 10=1
+    · exact no_mixed_four (G := G) len sym nd all irr old em no6 one7 one10 no11
+    have no10 : num ds 10=0 := by omega
+    exact no_single_seven (G := G) len sym nd all old em no6 one7 no10 no11
+  have no7 : num ds 7=0 := by omega
+  by_cases three10 : num ds 10=3
+  · exact no_three_tens (G := G) len sym nd all old em no6 no7 no11 three10
+  by_cases some10 : 0<num ds 10
+  · have few8 : num ds 8<10 := by omega
+    exact no_small_tens (G := G) len sym nd all old em no6 no7 some10 few8
+  have no10 : num ds 10=0 := by omega
+  have range (d : Nat) (mem : d ∈ ds) : 6≤d ∧ d≤11 := by
+    obtain ⟨x,hx,rfl⟩ := List.mem_map.mp mem
+    exact graph_degree_range (G := G) len sym nd old em x hx
+  have h := (profile_sums ds range).2.2
+  have total : (ds.map (fun d => OddPage.degreeDefect d 8)).sum=OddPage.degreeLoss G L 8 := by
+    simp [ds,OddPage.degreeLoss,List.map_map,Function.comp_def]
+  rw [total,no6,no7,no10,no11] at h
+  have loss : OddPage.degreeLoss G L 8=0 := by omega
+  exact no_perfect_profile (G := G) len sym nd all irr old em loss
+
 end Seventeen
+
+/-- Exact book optimum at order 17 in the quarter-density triangle-covered
+model. LeastLevel uses one plus maximum page count, so level 5 is cap 4. -/
+theorem quarter_seventeen_exact : LeastLevel 1 4 17 5 := by
+  obtain ⟨r,h,lo,up,_⟩ := grid_upper 17 (by decide)
+  have hr : r=5 := by
+    by_cases a : r=4
+    · subst r
+      have dense := h.2.1
+      exact False.elim (Seventeen.seventeen_no_realized (maximum_A 4 17).1 (by omega))
+    omega
+  rwa [hr] at h
+
+#print axioms Seventeen.triangle_degree_eq
+#print axioms Seventeen.triangle_cap
+#print axioms Seventeen.graph_profile
+#print axioms Seventeen.mantel
+#print axioms Seventeen.high_free
+#print axioms Seventeen.heavy_pair_page
+#print axioms Seventeen.cut_balance
+#print axioms Seventeen.high_mantel
+#print axioms Seventeen.no_three_sevens
+#print axioms Seventeen.no_elevens
+#print axioms Seventeen.no_small_tens
+#print axioms Seventeen.local_cross_pages
+#print axioms Seventeen.perfect_degree
+#print axioms Seventeen.perfect_high_degree
+#print axioms Seventeen.same_mass_bound
+#print axioms Seventeen.seventeen_page_floor
+#print axioms Seventeen.perfect_core_shape
+#print axioms Seventeen.perfect_high_edge_pages
+#print axioms Seventeen.indep_dom_missing
+#print axioms Seventeen.crown_partition
+#print axioms Seventeen.crown_signature
+#print axioms Seventeen.no_perfect_profile
+#print axioms Seventeen.loss_ge_cross
+#print axioms Seventeen.mixed_ten_loss
+#print axioms Seventeen.no_mixed_six
+#print axioms Seventeen.no_single_seven
+#print axioms Seventeen.no_three_tens
+#print axioms Seventeen.near_bipartite
+#print axioms Seventeen.near_core_support
+#print axioms Seventeen.no_twelve_nines
+#print axioms Seventeen.no_mixed_four
+#print axioms Seventeen.seventeen_no_realized
+#print axioms quarter_seventeen_exact
 end Erdos600

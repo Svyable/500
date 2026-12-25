@@ -259,3 +259,13 @@ for mask in range(1<<10):
     if all(not (N[i]&M) for i in M) and all(N[i]&M for i in range(10) if i not in M):mis.append(M)
 check(len(mis)==7 and sorted(map(len,mis))==[2]*5+[5]*2,mis)
 print("Binary triangle tariffs, 12 degree profiles, and crown signatures checked")
+
+for a,b,hole in [(6,6,None),(6,6,(0,6)),(7,5,None)]:
+    N=[set() for _ in range(a+b)]
+    for i in range(a):
+        for j in range(a,a+b):
+            if (i,j)!=hole:N[i].add(j);N[j].add(i)
+    for mask in range(1<<(a+b)):
+        M={i for i in range(a+b) if mask>>i&1}
+        if all(len(N[i]&M)<=3 for i in M):check(len(M)<=7,(a,b,hole,mask))
+print("Near-bipartite low-support cap verified over all subsets")
