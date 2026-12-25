@@ -253,7 +253,9 @@ theorem no_triple_at_block (hdeg : ∀ v,(G.neighborFinset v).card≤3)
     · simpa [pv,pairNode] using h0.symm
     · simpa [pv,pairNode] using h1.symm
     · simpa [tv] using he.symm
-    · simpa [cv] using (T.spokeAttach i a).symm
+    · rw [SimpleGraph.mem_neighborFinset]
+      change G.Adj (T.emb (.child i a)) (T.emb (.spoke i))
+      exact (T.spokeAttach i a).symm
   have c := card_le_card sub
   rw [card_map,sc] at c
   have := hdeg (T.cv i a)
@@ -330,17 +332,17 @@ theorem tube_far (M : FinalTube G) (hdeg : ∀ v,(G.neighborFinset v).card≤3)
     (by decide) (by decide) (by decide) (by decide) (by decide) 0 (by
       intro a ha b hb h
       simp only [Set.mem_insert_iff,Set.mem_singleton_iff] at ha hb
-      rcases ha with rfl|rfl <;> rcases hb with rfl|rfl <;> norm_num at h <;> norm_num)
+      rcases ha with rfl|rfl <;> rcases hb with rfl|rfl <;> (norm_num at h; norm_num))
   have b1 := M.contact_block hfar (0,0) (1,0) (1,1) (2,1)
     (by decide) (by decide) (by decide) (by decide) (by decide) 1 (by
       intro a ha b hb h
       simp only [Set.mem_insert_iff,Set.mem_singleton_iff] at ha hb
-      rcases ha with rfl|rfl <;> rcases hb with rfl|rfl <;> norm_num at h <;> norm_num)
+      rcases ha with rfl|rfl <;> rcases hb with rfl|rfl <;> (norm_num at h; norm_num))
   have b2 := M.contact_block hfar (0,1) (2,0) (1,1) (2,1)
     (by decide) (by decide) (by decide) (by decide) (by decide) 2 (by
       intro a ha b hb h
       simp only [Set.mem_insert_iff,Set.mem_singleton_iff] at ha hb
-      rcases ha with rfl|rfl <;> rcases hb with rfl|rfl <;> norm_num at h <;> norm_num)
+      rcases ha with rfl|rfl <;> rcases hb with rfl|rfl <;> (norm_num at h; norm_num))
   obtain ⟨i,hi,bi⟩ := b0
   obtain ⟨j,hj,bj⟩ := b1
   obtain ⟨l,hl,bl⟩ := b2
