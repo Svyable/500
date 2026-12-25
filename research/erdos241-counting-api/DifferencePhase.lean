@@ -186,6 +186,145 @@ theorem interval_rank_recovery {A:Finset ℤ} {a b:ℤ}
     card_image_of_injective _ (fun x y h=>by omega)]
   omega
 
+/-- Actual ordered endpoints of a positive difference. -/
+def positivePairs (A:Finset ℤ) : Finset (ℤ×ℤ) :=
+  (A×ˢA).filter fun p=>p.2<p.1
+
+theorem positiveDiff_image (A:Finset ℤ) :
+    positiveDiff A=(positivePairs A).image (fun p=>p.1-p.2) := by
+  ext d
+  rw [mem_positiveDiff,mem_image]
+  constructor
+  · rintro ⟨hp,x,hx,y,hy,he⟩
+    refine ⟨(x,y),?_ ,he⟩
+    simp [positivePairs,hx,hy,show y<x by omega]
+  · rintro ⟨⟨x,y⟩,h,he⟩
+    simp only [positivePairs,mem_filter,mem_product] at h
+    exact ⟨by omega,x,h.1.1,y,h.1.2,he⟩
+
+theorem positivePairs_inj {A:Finset ℤ} (hB:GreenB3.IsB3 A) :
+    Set.InjOn (fun p:ℤ×ℤ=>p.1-p.2) ↑(positivePairs A) := by
+  intro p hp q hq he
+  rcases p with ⟨x,y⟩
+  rcases q with ⟨u,v⟩
+  simp only [mem_coe,positivePairs,mem_filter,mem_product] at hp hq
+  change x-y=u-v at he
+  have h := hB.perm hp.1.1 hq.1.2 hp.1.1 hq.1.1 hp.1.2 hp.1.1 (by omega)
+  have hx : x=u := by rcases h with h|h|h|h|h|h <;> omega
+  have hy : y=v := by omega
+  exact Prod.ext hx hy
+
+/-- Increasing triples, recorded as endpoints and a middle mark. -/
+def rankTriples (A:Finset ℤ) : Finset ((ℤ×ℤ)×ℤ) :=
+  ((A×ˢA)×ˢA).filter fun p=>p.1.2<p.2 ∧ p.2<p.1.1
+
+theorem rankTriples_fibers (A:Finset ℤ) :
+    (rankTriples A).card=
+      ∑ p∈positivePairs A,(intervalInterior A p.2 p.1).card := by
+  have hmaps : Set.MapsTo (fun p: (ℤ×ℤ)×ℤ=>p.1) ↑(rankTriples A) ↑(positivePairs A) := by
+    intro p hp
+    simp only [mem_coe,rankTriples,positivePairs,mem_filter,mem_product] at hp ⊢
+    exact ⟨hp.1.1,by omega⟩
+  rw [card_eq_sum_card_fiberwise hmaps]
+  apply sum_congr rfl
+  intro p hp
+  rcases p with ⟨a,b⟩
+  simp only [positivePairs,mem_filter,mem_product] at hp
+  refine card_nbij' (fun q=>q.2) (fun c=>((a,b),c)) ?_ ?_ ?_ ?_
+  · intro q hq
+    rcases q with ⟨⟨x,y⟩,c⟩
+    simp only [mem_coe,rankTriples,intervalInterior,mem_filter,mem_product,Prod.mk.injEq] at hq ⊢
+    obtain ⟨⟨⟨⟨hx,hy⟩,hc⟩,h1,h2⟩,rfl,rfl⟩ := hq
+    exact ⟨hc,h1,h2⟩
+  · intro c hc
+    simp only [mem_coe,rankTriples,intervalInterior,mem_filter,mem_product] at hc ⊢
+    exact ⟨⟨⟨hp.1,hc.1⟩,hc.2⟩,rfl⟩
+  · intro q hq
+    rcases q with ⟨⟨x,y⟩,c⟩
+    simp only [mem_coe,rankTriples,mem_filter,mem_product,Prod.mk.injEq] at hq
+    obtain ⟨_,rfl,rfl⟩ := hq
+    rfl
+  · intro c _
+    rfl
+
+/-- Each increasing triple is exactly one three-element subset. -/
+theorem rankTriples_choose (A:Finset ℤ) :
+    (rankTriples A).card=A.card.choose 3 := by
+  let g : (ℤ×ℤ)×ℤ → Finset ℤ := fun p=>{p.1.2,p.2,p.1.1}
+  have hinj : Set.InjOn g ↑(rankTriples A) := by
+    intro p hp q hq he
+    rcases p with ⟨⟨a,b⟩,c⟩
+    rcases q with ⟨⟨x,y⟩,z⟩
+    simp only [mem_coe,rankTriples,mem_filter,mem_product] at hp hq
+    change ({b,c,a}:Finset ℤ)={y,z,x} at he
+    have hb : b∈({y,z,x}:Finset ℤ) := by rw [←he]; simp
+    have ha : a∈({y,z,x}:Finset ℤ) := by rw [←he]; simp
+    have hc : c∈({y,z,x}:Finset ℤ) := by rw [←he]; simp
+    have hy : y∈({b,c,a}:Finset ℤ) := by rw [he]; simp
+    have hx : x∈({b,c,a}:Finset ℤ) := by rw [he]; simp
+    simp only [mem_insert,mem_singleton] at hb ha hc hy hx
+    have hab : a=x := by omega
+    have hbb : b=y := by omega
+    have hcc : c=z := by omega
+    exact Prod.ext (Prod.ext hab hbb) hcc
+  have himage : (rankTriples A).image g=A.powersetCard 3 := by
+    ext S
+    rw [mem_image,mem_powersetCard]
+    constructor
+    · rintro ⟨⟨⟨a,b⟩,c⟩,hp,rfl⟩
+      simp only [rankTriples,mem_filter,mem_product] at hp
+      refine ⟨?_,?_⟩
+      · intro x hx
+        simp only [g,mem_insert,mem_singleton] at hx
+        rcases hx with rfl|rfl|rfl
+        · exact hp.1.1.2
+        · exact hp.1.2
+        · exact hp.1.1.1
+      · change ({b,c,a}:Finset ℤ).card=3
+        apply card_eq_three.mpr
+        exact ⟨b,c,a,by omega,by omega,by omega,rfl⟩
+    · rintro ⟨hsub,hcard⟩
+      obtain ⟨x,y,z,hxy,hxz,hyz,rfl⟩ := card_eq_three.mp hcard
+      have hx : x∈A := hsub (by simp)
+      have hy : y∈A := hsub (by simp)
+      have hz : z∈A := hsub (by simp)
+      have mk (l m u:ℤ) (hl:l∈A) (hm:m∈A) (hu:u∈A) (h1:l<m) (h2:m<u)
+          (he:({l,m,u}:Finset ℤ)={x,y,z}) :
+          ∃ p∈rankTriples A, g p={x,y,z} := by
+        exact ⟨((u,l),m),mem_filter.mpr ⟨mem_product.mpr ⟨mem_product.mpr ⟨hu,hl⟩,hm⟩,h1,h2⟩,he⟩
+      by_cases hxy':x<y
+      · by_cases hyz':y<z
+        · exact mk x y z hx hy hz (by omega) (by omega) rfl
+        · by_cases hxz':x<z
+          · apply mk x z y hx hz hy (by omega) (by omega)
+            ext t; simp only [mem_insert,mem_singleton]; tauto
+          · apply mk z x y hz hx hy (by omega) (by omega)
+            ext t; simp only [mem_insert,mem_singleton]; tauto
+      · by_cases hxz':x<z
+        · apply mk y x z hy hx hz (by omega) (by omega)
+          ext t; simp only [mem_insert,mem_singleton]; tauto
+        · by_cases hyz':y<z
+          · apply mk y z x hy hz hx (by omega) (by omega)
+            ext t; simp only [mem_insert,mem_singleton]; tauto
+          · apply mk z y x hz hy hx (by omega) (by omega)
+            ext t; simp only [mem_insert,mem_singleton]; tauto
+  rw [←card_powersetCard,←himage,card_image_of_injOn hinj]
+
+/-- Summed exact ordered additive-triple count of the positive support.
+    This is a zero-shift identity; it is not an asymptotic energy estimate. -/
+theorem positiveDiff_ordered_triples {A:Finset ℤ} (hB:GreenB3.IsB3 A) :
+    (∑ d∈positiveDiff A,(candidate d (positiveDiff A)).card)=2*A.card.choose 3 := by
+  -- Regroup by the unique actual endpoint pair; then by its internal rank.
+  rw [positiveDiff_image,Finset.sum_image (positivePairs_inj hB)]
+  calc
+    _ = ∑ p∈positivePairs A, 2*(intervalInterior A p.2 p.1).card := by
+      apply sum_congr rfl
+      intro p hp
+      simp only [positivePairs,mem_filter,mem_product] at hp
+      exact interval_rank_recovery hB hp.1.1 hp.1.2
+    _ = 2*(rankTriples A).card := by rw [← mul_sum,rankTriples_fibers]
+    _ = _ := by rw [rankTriples_choose]
+
 /-- A mark and a reflected interior mark cannot coexist, even as a
     difference shadow. This excludes the mixed-phase glide. -/
 theorem cross_no_signed {A : Finset ℤ} {D a b : ℤ}
@@ -548,6 +687,10 @@ end B3DifferencePhase
 #print axioms B3DifferencePhase.interval_candidate_images
 #print axioms B3DifferencePhase.interval_images_disjoint
 #print axioms B3DifferencePhase.interval_rank_recovery
+#print axioms B3DifferencePhase.positivePairs_inj
+#print axioms B3DifferencePhase.rankTriples_fibers
+#print axioms B3DifferencePhase.rankTriples_choose
+#print axioms B3DifferencePhase.positiveDiff_ordered_triples
 #print axioms B3DifferencePhase.candidate_iff
 #print axioms B3DifferencePhase.cross_no_signed
 #print axioms B3DifferencePhase.cross_forbidden
