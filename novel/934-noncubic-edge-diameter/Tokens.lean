@@ -25,12 +25,14 @@ def terminal (a b : V) (l : List V) : Sym2 V :=
   let t := tipPair a b l
   s(t.1,t.2)
 
+omit [Fintype V] [DecidableEq V] in
 theorem tipPair_append (a b c : V) (l : List V) :
     tipPair a b (l ++ [c]) = ((tipPair a b l).2,c) := by
   induction l generalizing a b with
   | nil => rfl
   | cons d ds ih => exact ih b d
 
+omit [Fintype V] [DecidableEq V] in
 theorem terminal_append (a b c : V) (l : List V) :
     terminal a b (l ++ [c]) = s((tipPair a b l).2,c) := by
   unfold terminal
