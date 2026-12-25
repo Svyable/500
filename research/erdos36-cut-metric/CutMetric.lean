@@ -3,7 +3,9 @@ Copyright 2026 Sven Hardy Benson
 SPDX-License-Identifier: MIT
 Cut-metric constraints for Erdős 36 (minimum overlap).
 -/
-import Mathlib
+module
+public import Mathlib
+@[expose] public section
 
 open Finset
 namespace Svyable.Erdos36
@@ -87,7 +89,7 @@ theorem fractional_gram_nonneg (x : Fin 5 → ℚ) :
         (x 1-x 2)^2+(x 1-x 3)^2+(x 1-x 4)^2+
         (x 2-x 3)^2+(x 2-x 4)^2+(x 3-x 4)^2) := by
     norm_num [Fin.sum_univ_succ, fractionalLag]
-    <;> ring
+    ring
   rw [he]
   positivity
 
@@ -116,7 +118,7 @@ namespace Svyable.Erdos36
 /-- The actual integer interval partition corresponding to a finite word.
 The one-based coordinates match the Formal Conjectures problem. -/
 def colourClass (x : ℕ → Bool) (W : ℕ) (b : Bool) : Finset ℤ :=
-  ((range W).filter (fun i => x i = b)).image (fun i => (i:ℤ)+1)
+  ((range W).filter (fun i => x i = b)).image (fun i : ℕ => (i:ℤ)+1)
 
 /-- This is the overlap definition in Formal Conjectures' 36.lean. -/
 def overlap (A B : Finset ℤ) (k : ℤ) : ℕ :=
@@ -145,6 +147,8 @@ theorem shiftDirected_eq_overlap (x : ℕ → Bool) (W d : ℕ) :
       obtain ⟨ha,hb⟩ := Finset.mem_product.mp hab
       obtain ⟨u,hu,he⟩ := Finset.mem_image.mp ha
       obtain ⟨v,hv,he'⟩ := Finset.mem_image.mp hb
+      change (u:ℤ)+1 = a at he
+      change (v:ℤ)+1 = b at he'
       have hu' := Finset.mem_filter.mp hu
       have hv' := Finset.mem_filter.mp hv
       have hvu : v=u+d := by
@@ -160,7 +164,8 @@ theorem shiftDirected_eq_overlap (x : ℕ → Bool) (W d : ℕ) :
       · dsimp [f]
         rw [←hvu,he,he']
     · intro hz
-      obtain ⟨u,hu,rfl⟩ := Finset.mem_image.mp hz
+      obtain ⟨u,hu,he⟩ := Finset.mem_image.mp hz
+      rw [← he]
       obtain ⟨huW,hcol,hcol'⟩ := Finset.mem_filter.mp hu
       have hw := Finset.mem_range.mp huW
       apply Finset.mem_filter.mpr
@@ -441,7 +446,7 @@ theorem seven_witness_gram (a b c d e f g : ℝ) :
       (![a,b,c,d,e,f,g]:Fin 7 → ℝ) j * (1-2*(sevenWitness i j:ℝ))) =
       sevenGram a b c d e f g / 3 := by
   norm_num [Fin.sum_univ_succ,sevenWitness,negativeSeven,sevenGram]
-  <;> ring
+  ring
 
 end Svyable.Erdos36
 #print axioms Svyable.Erdos36.seven_cut_bound
