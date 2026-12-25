@@ -10,15 +10,15 @@ set_option linter.unusedSectionVars false
 variable {V : Type*} [Fintype V] [DecidableEq V]
 variable {G : SimpleGraph V} [DecidableRel G.Adj]
 namespace Cycle9Frame
-variable (T : Cycle9Frame G) (K : T.T1Context)
-include K
+variable (T : Cycle9Frame G)
 
 /-- Marks are singleton labels which can pay through another outer
 label or through the unique direct-spoke endpoint. -/
-omit K in
 def t1Marked : Finset V := T.outerSingle9.filter (fun z=>0<degIn G T.L9s z ∨ z∈T.outerSpecial9)
-omit K in
 def t1NoHigh : Finset V := T.Z9s.filter (fun z=>degIn G T.outerHigh9 z=0)
+
+variable (K : T.T1Context)
+include K
 
 theorem t1_single_price {x : V} (hx : x∈T.outerSingle9) :
     T.vertexPrice9 x=1+degIn G T.L9s x+degIn G T.outerHigh9 x+T.outerP9 x := by
@@ -46,7 +46,7 @@ theorem t1_noHigh_neighbor {z x : V} (hz : z∈T.t1NoHigh) (hx : x∈T.L9s)
   rw [T.t1_noHigh_price K hz,T.t1_single_price K hxS] at hb
   have hd := T.t1_outer_degree_Z K hz0
   have hHle : degIn G T.outerHigh9 x≤degIn G T.L9s x := by
-    exact card_le_card (inter_subset_inter_right _ (T.t1_H_subset_L K))
+    exact card_le_card (fun y hy=>mem_inter.mpr ⟨(mem_inter.mp hy).1,T.t1_H_subset_L K (mem_inter.mp hy).2⟩)
   refine mem_filter.mpr ⟨hxS,?_⟩
   by_contra! hh
   have hP := T.t1_p_cap K (mem_filter.mp hxS).1
@@ -72,7 +72,7 @@ theorem t1_marked_demand :
     · intro hx
       exact mem_inter.mpr ⟨(mem_inter.mp hx).1,T.t1_S_subset_L K (mem_filter.mp (mem_inter.mp hx).2).1⟩
   rw [sum_congr rfl he,degIn_symm G T.t1NoHigh T.t1Marked]
-  exact sum_le_sum (fun x _=>card_le_card (inter_subset_inter_right _ (filter_subset _ _)))
+  exact sum_le_sum (fun x _=>card_le_card (fun y hy=>mem_inter.mpr ⟨(mem_inter.mp hy).1,(mem_filter.mp (mem_inter.mp hy).2).1⟩))
 
 /-- At least two blanks see no double raw label. Every high
 incidence spent inside L increases that number. -/
@@ -88,7 +88,12 @@ theorem t1_noHigh_count : 2+T.t1HighInc≤T.t1NoHigh.card := by
   have he : A∪T.t1NoHigh=T.Z9s := by
     ext z
     simp only [A,t1NoHigh,mem_union,mem_filter]
-    omega
+    constructor
+    · rintro (⟨hz,_⟩|⟨hz,_⟩) <;> exact hz
+    · intro hz
+      by_cases h:0<degIn G T.outerHigh9 z
+      · exact Or.inl ⟨hz,h⟩
+      · exact Or.inr ⟨hz,by omega⟩
   have hcard : A.card+T.t1NoHigh.card=6 := by
     rw [←card_union_of_disjoint hp,he,T.t1_Z_card K]
   have hA : A.card≤∑ z∈A,degIn G T.outerHigh9 z := by
@@ -108,7 +113,8 @@ theorem t1_marked_total_lower :
     3*(2+T.t1HighInc)≤T.t1ZZ+∑ x∈T.t1Marked,degIn G T.Z9s x := by
   have hD : (∑ z∈T.t1NoHigh,(degIn G T.L9s z+degIn G T.Z9s z))=
       3*T.t1NoHigh.card := by
-    rw [sum_congr rfl (fun z hz=>T.t1_outer_degree_Z K (mem_filter.mp hz).1)]
+    have hloc : ∀ z∈T.t1NoHigh,degIn G T.L9s z+degIn G T.Z9s z=3:=fun z hz=>T.t1_outer_degree_Z K (mem_filter.mp hz).1
+    rw [sum_congr rfl hloc]
     simp [Nat.mul_comm]
   rw [sum_add_distrib] at hD
   have hZ : (∑ z∈T.t1NoHigh,degIn G T.Z9s z)≤T.t1ZZ :=
@@ -195,7 +201,7 @@ theorem t1_mark_strict_of_single_edge {u v : V}
     by_contra! h
     have h1:=h u hu
     have h2:=h v hv
-    simp only [a,b,if_pos hmu,if_pos hmv] at h1 h2
+    simp only [a,b,ite_eq_left hmu,ite_eq_left hmv] at h1 h2
     have hdu:=T.t1_outer_degree_L K huL
     have hdv:=T.t1_outer_degree_L K hvL
     have he1 : degIn G T.L9s u=1 ∧ T.outerP9 u=0 := by omega
@@ -216,7 +222,7 @@ theorem t1_mark_strict_of_single_edge {u v : V}
       apply card_eq_zero.mpr
       apply eq_empty_iff_forall_notMem.mpr
       intro z hz
-      have hsub := inter_subset_inter_right (G.neighborFinset x) (T.t1_H_subset_L K)
+      have hsub : G.neighborFinset x∩T.outerHigh9⊆G.neighborFinset x∩T.L9s:=fun z hz=>mem_inter.mpr ⟨(mem_inter.mp hz).1,T.t1_H_subset_L K (mem_inter.mp hz).2⟩
       have hz' := hsub hz
       rw [hxy,mem_singleton] at hz'
       subst z
@@ -241,6 +247,7 @@ theorem t1_mark_strict_of_single_edge {u v : V}
   have hb : (∑ x∈T.outerSingle9,b x)=(∑ x∈T.outerSingle9,degIn G T.L9s x)+4 := by
     unfold b
     rw [sum_add_distrib,←mul_sum,T.t1_special_budget K]
+    omega
   rw [he',hb] at hlt
   have hB:=T.t1_single_budget K
   omega
@@ -267,7 +274,7 @@ theorem t1_has_single_edge (h4:T.t1LL=4) : ∃ u∈T.outerSingle9,∃ v∈T.oute
   have hs := T.t1_single_budget K
   rw [sum_congr rfl hH,degIn_symm G T.outerSingle9 T.outerHigh9] at hs
   have hle : (∑ x∈T.outerHigh9,degIn G T.outerSingle9 x)≤T.t1HighInc :=
-    sum_le_sum (fun x _=>card_le_card (inter_subset_inter_right _ (T.t1_S_subset_L K)))
+    sum_le_sum (fun x _=>card_le_card (fun y hy=>mem_inter.mpr ⟨(mem_inter.mp hy).1,T.t1_S_subset_L K (mem_inter.mp hy).2⟩))
   omega
 
 /-- Actual t1 pruning: the label graph has exactly two internal

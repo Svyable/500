@@ -66,7 +66,7 @@ theorem t1_D2_le_one : T.t1D2.card≤1 := by
   have h2:T.t1D2.card=2:=by omega
   have h1:T.t1D1=∅:=card_eq_zero.mp (by omega)
   obtain ⟨x,hx⟩:=card_pos.mp (by omega:T.t1D2.card>0)
-  have ⟨hxS,hxd⟩:=mem_filter.mp hx
+  obtain ⟨hxS,hxd⟩:=mem_filter.mp hx
   have hsub : G.neighborFinset x∩T.L9s⊆T.t1D2.erase x := by
     intro y hy
     obtain ⟨hAdj,hyL⟩:=mem_inter.mp hy
@@ -218,7 +218,7 @@ theorem t1_D1_disjoint_capacity (h0:T.t1D2=∅) :
   have hA : (∑ x∈A,degIn G B x)≤A.card := by
     have h := sum_le_sum (fun x (hx:x∈A)=>show degIn G B x≤1 from by
       have hs:B⊆T.L9s:=fun y hy=>T.t1_S_subset_L K (mem_filter.mp (mem_sdiff.mp hy).1).1
-      have hle:=card_le_card (inter_subset_inter_right (G.neighborFinset x) hs)
+      have hle:=card_le_card (show G.neighborFinset x∩B⊆G.neighborFinset x∩T.L9s from fun y hy=>mem_inter.mpr ⟨(mem_inter.mp hy).1,hs (mem_inter.mp hy).2⟩)
       have hd:degIn G T.L9s x=1:=(mem_filter.mp (mem_inter.mp hx).1).2
       change degIn G B x≤degIn G T.L9s x at hle
       omega)
@@ -250,7 +250,10 @@ theorem t1_noHigh_Zinc_le_one :
   have hsub: T.t1NoHigh∩T.t1Z1⊆T.t1Z1:=inter_subset_right
   have hcard:=card_le_card hsub
   have hall:T.t1NoHigh∩T.t1Z1=T.t1Z1:=eq_of_subset_of_card_le hsub (by omega)
-  have hZsub:T.t1Z1⊆T.t1NoHigh:=fun z hz=>(mem_inter.mp (hall ▸ hz)).1
+  have hZsub:T.t1Z1⊆T.t1NoHigh:=by
+    intro z hz
+    rw [←hall] at hz
+    exact (mem_inter.mp hz).1
   obtain ⟨z,hz⟩:=card_pos.mp (by omega:T.t1Z1.card>0)
   obtain ⟨y,hy⟩:=card_pos.mp (by change 0<degIn G T.Z9s z; rw [hdeg z hz]; omega :
     0<(G.neighborFinset z∩T.Z9s).card)
@@ -274,7 +277,8 @@ theorem t1_D2_nonempty : T.t1D2.card=1 := by
   have hcap:=T.t1_D1_disjoint_capacity K h0
   have hN:=T.t1_noHigh_count K
   have hD: (∑ z∈T.t1NoHigh,(degIn G T.L9s z+degIn G T.Z9s z))=3*T.t1NoHigh.card := by
-    rw [sum_congr rfl (fun z hz=>T.t1_outer_degree_Z K (mem_filter.mp hz).1)]
+    have hloc:∀ z∈T.t1NoHigh,degIn G T.L9s z+degIn G T.Z9s z=3:=fun z hz=>T.t1_outer_degree_Z K (mem_filter.mp hz).1
+    rw [sum_congr rfl hloc]
     simp [Nat.mul_comm]
   rw [sum_add_distrib] at hD
   have hZ:=T.t1_noHigh_Zinc_le_one K
@@ -331,7 +335,8 @@ theorem t1_noHigh_two : T.t1NoHigh.card=2 ∧
   have hP:=T.t1_P0_card_le K
   have hC:=T.t1_mark_capacity_exact K
   have hM:=T.t1_marked_demand K
-  rw [sum_congr rfl (fun z hz=>T.t1_noHigh_three K hz)] at hM
+  have hloc:∀ z∈T.t1NoHigh,degIn G T.L9s z=3:=fun z hz=>T.t1_noHigh_three K hz
+  rw [sum_congr rfl hloc] at hM
   simp only [sum_const,nsmul_eq_mul,Nat.mul_comm] at hM
   have hN:=T.t1_noHigh_count K
   omega
