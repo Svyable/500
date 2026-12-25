@@ -36,5 +36,5 @@ for k in [131,132,133,134,257,258]:
     require(d*q*f+2*q*q<=t*t*(j-t),"budget")
     require(d*q*(f+1)+2*q*q>t*t*(j-t),"F+1 mutant")
     B=N//(k*k)+1
-    require(1000*B> 35*k**3, "finite control gain")
+    require(9*d*B> k**3, "finite control gain")
     print(k,d,f,N,S,B)

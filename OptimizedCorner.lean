@@ -68,7 +68,7 @@ theorem optimized_corner_witness (j t : ℕ) (ht : 64 ≤ t)
     nlinarith only [h1,h2,h3,ht0,ts]
   have tf : 3*T^2 ≤ T*F := by nlinarith only [mul_le_mul_of_nonneg_left fbig (show 0 ≤ T by omega)]
   have ed : T+2 ≤ E := by rw [eE]; omega
-  have dd : J ≤ D := by rw [dD]; linarith only [hj1,tf,fbig]
+  have dd : J ≤ D := by rw [dD]; linarith only [hj1,tf,fbig,ts,ht0]
   have sep : E+(T+2) ≤ D-J := by rw [eE,dD]; linarith only [hj1,fbig,ht0]
   have bill : (T+2)*E + tri (t+2) ≤ T*D + tri t := by
     have h1 := twice (show 0 < t by omega)
@@ -118,25 +118,94 @@ theorem optimized_corner_lower (j t : ℕ) (ht : 64 ≤ t)
   have jp : 0 < (j:ℤ) := by omega
   linarith only [test,mass,jp,sq_nonneg (j:ℤ)]
 
+
+/-- A uniform numeric gain: the exact formula already gives a factor of
+64 over the old universal cubic coefficient, with a stronger odd side. -/
+theorem optimized_corner_numeric (j t : ℕ) (ht : 64 ≤ t)
+    (hlo : 2*t+2 ≤ j) (hhi : j ≤ 2*t+3)
+    {b : ℤ} (h : Uniform (j+1) b) :
+    ((j:ℤ)+1)^3 < 9*((j:ℤ)-2*t)*b := by
+  let J := (j:ℤ)
+  let T := (t:ℤ)
+  let K := J+1
+  let d := J-2*T
+  let q := T+2
+  let a := T^2*(J-T)-2*q^2
+  let D := cornerD j t
+  let N := cornerMass j t
+  have tp : 64 ≤ T := by dsimp [T]; omega
+  have jlo : 2*T+2 ≤ J := by dsimp [T,J]; omega
+  have jhi : J ≤ 2*T+3 := by dsimp [T,J]; omega
+  have dp : 0 < d := by unfold d; omega
+  have dq : 0 < d*q := by unfold q; positivity
+  have kp : 0 < K := by unfold K; omega
+  have jd : 2 ≤ d ∧ d ≤ 3 := by unfold d; omega
+  have hD : D = q*(a/(d*q)) := rfl
+  have rem := Int.emod_lt_of_pos a dq
+  have eq := Int.emod_add_mul_ediv a (d*q)
+  have dlow : T^3-11*T-14 ≤ d*D := by
+    rw [hD]
+    have hd2 := mul_le_mul_of_nonneg_right jd.1 (sq_nonneg T)
+    have hd3 := mul_le_mul_of_nonneg_right jd.2 (show 0 ≤ q by unfold q; omega)
+    dsimp [a,q,d] at eq rem hd2 hd3 ⊢
+    linarith only [eq,rem,hd2,hd3]
+  have ts : 64*T ≤ T^2 := by nlinarith
+  have tc : 64*T^2 ≤ T^3 := by nlinarith only [mul_le_mul_of_nonneg_right tp (sq_nonneg T)]
+  have D99 : 99*T^3 ≤ 100*d*D := by
+    have hT : 100*(11*T+14) ≤ T^3 := by linarith only [tp,ts,tc]
+    linarith only [dlow,hT]
+  obtain ⟨_,mass⟩ := optimized_corner_witness j t ht hlo hhi
+  change K*J*D ≤ N at mass
+  have low := optimized_corner_lower j t ht hlo hhi h
+  change N/K^2 < b at low
+  have hkb : K^2*b > N := by
+    have hp : 0 < K^2 := by positivity
+    have eq' := Int.emod_add_mul_ediv N (K^2)
+    have rem' := Int.emod_lt_of_pos N hp
+    have step := mul_le_mul_of_nonneg_left (show N/K^2+1 ≤ b by omega) hp.le
+    linarith only [eq',rem',step]
+  have kb : J*D < K*b := by
+    apply lt_of_mul_lt_mul_left _ kp.le
+    linarith only [mass,hkb]
+  have hpD : 0 ≤ D := by
+    have hh : 0 ≤ 100*d*D := (show 0 ≤ 99*T^3 by positivity).trans D99
+    have hp : 0 < 100*d := by positivity
+    by_contra! bad
+    linarith only [hh,mul_neg_of_pos_of_neg hp bad]
+  have b99 : 99*D < 100*b := by
+    apply lt_of_mul_lt_mul_left _ kp.le
+    have hjk : 99*K ≤ 100*J := by unfold K; omega
+    linarith only [kb,mul_le_mul_of_nonneg_right hjk hpD]
+  have combined : 9801*T^3 < 10000*d*b := by
+    linarith only [D99,mul_lt_mul_of_pos_left b99 dp]
+  have KT : 16*K ≤ 33*T := by unfold K; omega
+  have cube : (16*K)^3 ≤ (33*T)^3 := pow_le_pow_left₀ (by positivity) KT _
+  have pT : 0 < T^3 := by positivity
+  change K^3 < 9*d*b
+  linarith only [cube,combined,pT]
+
 /-- The fixed-total integer threshold has a much sharper constructive
 lower side and retains the earlier certified cubic upper side.
 Parity is encoded in j-2t = 2 or 3. -/
 theorem optimized_cubic_bracket (k : ℕ) (hk : 131 ≤ k) :
     ∃ b : ℤ, IsLeast {a : ℤ | Uniform k a} b ∧
       cornerMass (k-1) ((k-3)/2) / (k:ℤ)^2 < b ∧
+      (k:ℤ)^3 < 9*((k:ℤ)-1-2*((k-3)/2:ℕ))*b ∧
       b ≤ 1073741824*(k:ℤ)^3 := by
   cases k with
   | zero => omega
   | succ j =>
     obtain ⟨b,hb,_,hu⟩ := cubic_order (j+1) (by omega)
     have hlo := optimized_corner_lower j ((j+1-3)/2) (by omega) (by omega) (by omega) hb.1
-    simpa only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one] using
-      (show ∃ b : ℤ, IsLeast {a : ℤ | Uniform (j+1) a} b ∧
-        cornerMass j ((j+1-3)/2) / ((j:ℤ)+1)^2 < b ∧
-        b ≤ 1073741824*((j+1:ℕ):ℤ)^3 from ⟨b,hb,hlo,hu⟩)
+    have hnum := optimized_corner_numeric j ((j+1-3)/2) (by omega) (by omega) (by omega) hb.1
+    refine ⟨b,hb,?_,?_,hu⟩
+    · simpa only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one] using hlo
+    · push_cast
+      linarith only [hnum]
 
 #print axioms cornerF_maximal
 #print axioms optimized_corner_witness
 #print axioms optimized_corner_lower
+#print axioms optimized_corner_numeric
 #print axioms optimized_cubic_bracket
 end Piles

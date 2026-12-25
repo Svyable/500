@@ -25,10 +25,12 @@ jobs:
             export LEAN_PATH="$LEAN_PATH:$PWD"
             for m in Development Defect Slice Ledger Count Energy Loss Balance Power Insert Growth Corner Replace Cubic Bracket Eleven Half Scale Signed Collective Order OptimizedCorner; do
               lean -j2 -DwarningAsError=true -o "$m.olean" "$m.lean" | tee "$m.log"
-              leanchecker "$m"
             done
-            for th in cornerF_maximal optimized_corner_witness optimized_corner_lower optimized_cubic_bracket; do
-              grep -F "Piles.$th" OptimizedCorner.log | grep -F "depends on axioms: [propext, Classical.choice, Quot.sound]"
+            for m in Development Defect Slice Ledger Count Energy Loss Balance Power Insert Growth Corner Replace Cubic Bracket Eleven Half Scale Signed Collective Order OptimizedCorner; do leanchecker "$m"; done
+            for th in cornerF_maximal optimized_corner_witness optimized_corner_lower optimized_corner_numeric optimized_cubic_bracket; do
+              grep -F "Piles.$th" OptimizedCorner.log | tee "$th.audit"
+              if grep -E "sorryAx|Lean.ofReduceBool|native_decide" "$th.audit"; then exit 1; fi
+              grep -E "depends on axioms: \\[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\\]|does not depend on any axioms" "$th.audit"
             done
           '
           python3 check-optimized-corner.py
