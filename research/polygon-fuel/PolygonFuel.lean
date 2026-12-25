@@ -348,6 +348,82 @@ theorem rank_progress_required :
   · intro i
     cases ((Bool.not^[i]) false) <;> decide
 
+/-- Executable multi-source reachability step. The actual state is a
+finite set of reached vertices, not a tree of all possible walks. -/
+def reachStep {α : Type*} [Fintype α] [DecidableEq α]
+    (R : α → α → Prop) [DecidableRel R] (A : Finset α) : Finset α :=
+  A ∪ Finset.univ.filter (fun y => ∃ x ∈ A, R x y)
+
+theorem mem_reachStep {α : Type*} [Fintype α] [DecidableEq α]
+    (R : α → α → Prop) [DecidableRel R] (A : Finset α) (y : α) :
+    y ∈ reachStep R A ↔ y ∈ A ∨ ∃ x ∈ A, R x y := by
+  simp [reachStep]
+
+theorem reachStep_inflationary {α : Type*} [Fintype α] [DecidableEq α]
+    (R : α → α → Prop) [DecidableRel R] (A : Finset α) :
+    A ⊆ reachStep R A := fun _ h => (mem_reachStep R A _).mpr (Or.inl h)
+
+theorem reach_iterate_sound {α : Type*} [Fintype α] [DecidableEq α]
+    (R : α → α → Prop) [DecidableRel R] (S : Finset α) (i : ℕ) (y : α)
+    (hy : y ∈ (reachStep R)^[i] S) :
+    ∃ x ∈ S, Relation.ReflTransGen R x y := by
+  induction i generalizing y with
+  | zero => exact ⟨y,hy,Relation.ReflTransGen.refl⟩
+  | succ i ih =>
+    rw [Function.iterate_succ_apply'] at hy
+    rcases (mem_reachStep R _ y).mp hy with h|⟨z,hz,hzy⟩
+    · exact ih y h
+    · obtain ⟨x,hx,h⟩ := ih z hz
+      exact ⟨x,hx,h.tail hzy⟩
+
+theorem reach_iterate_contains_seed {α : Type*} [Fintype α] [DecidableEq α]
+    (R : α → α → Prop) [DecidableRel R] (S : Finset α) (i : ℕ) :
+    S ⊆ (reachStep R)^[i] S := by
+  induction i with
+  | zero => exact Finset.Subset.rfl
+  | succ i ih =>
+    rw [Function.iterate_succ_apply']
+    exact ih.trans (reachStep_inflationary R _)
+
+/-- A finite relation is decided exactly after the remaining vertex
+budget: cycles and arbitrary walks require no separate enumeration. -/
+theorem reach_budget_iff {α : Type*} [Fintype α] [DecidableEq α]
+    (R : α → α → Prop) [DecidableRel R] (S : Finset α) (y : α) :
+    y ∈ (reachStep R)^[Fintype.card α-S.card] S ↔
+      ∃ x ∈ S, Relation.ReflTransGen R x y := by
+  constructor
+  · exact reach_iterate_sound R S _ y
+  · rintro ⟨x,hx,h⟩
+    let A := (reachStep R)^[Fintype.card α-S.card] S
+    change y ∈ A
+    have hfix : reachStep R A=A :=
+      finset_budget_stabilizes (reachStep R) S (reachStep_inflationary R)
+    have hxA : x ∈ A := reach_iterate_contains_seed R S _ hx
+    induction h with
+    | refl => exact hxA
+    | tail hrel hstep ih =>
+      rw [←hfix]
+      exact (mem_reachStep R A _).mpr (Or.inr ⟨_,ih,hstep⟩)
+
+/-- When polygon fuel reaches the certified residual budget, the
+clipped executable result decides reachability, even on cyclic graphs. -/
+theorem reach_polygon_iff {α : Type*} [Fintype α] [DecidableEq α]
+    (R : α → α → Prop) [DecidableRel R] (S : Finset α) (y : α) (k n : ℕ)
+    (h : moserCapped (Fintype.card α-S.card) k n=Fintype.card α-S.card) :
+    y ∈ (reachStep R)^[moserCapped (Fintype.card α-S.card) k n] S ↔
+      ∃ x ∈ S, Relation.ReflTransGen R x y := by
+  rw [h]
+  exact reach_budget_iff R S y
+
+/-- A graph with a cycle, a reachable exit, and a disconnected vertex.
+Both directions of the executable decision are tested. -/
+theorem cyclic_reach_control :
+    let R := fun a b : Fin 5 =>
+      (a=0 ∧ b=1) ∨ (a=1 ∧ b=2) ∨ (a=2 ∧ b=1) ∨ (a=2 ∧ b=3)
+    let S : Finset (Fin 5) := {0}
+    let A := (reachStep R)^[moserCapped 4 2 2] S
+    A={0,1,2,3} := by decide
+
 end Svyable.PolygonFuel
 
 #print axioms Svyable.PolygonFuel.iterate_extensive
@@ -383,3 +459,11 @@ end Svyable.PolygonFuel
 #print axioms Svyable.PolygonFuel.finset_polygon_fuel
 #print axioms Svyable.PolygonFuel.rank_budget_sharp
 #print axioms Svyable.PolygonFuel.rank_progress_required
+
+#print axioms Svyable.PolygonFuel.mem_reachStep
+#print axioms Svyable.PolygonFuel.reachStep_inflationary
+#print axioms Svyable.PolygonFuel.reach_iterate_sound
+#print axioms Svyable.PolygonFuel.reach_iterate_contains_seed
+#print axioms Svyable.PolygonFuel.reach_budget_iff
+#print axioms Svyable.PolygonFuel.reach_polygon_iff
+#print axioms Svyable.PolygonFuel.cyclic_reach_control
