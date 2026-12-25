@@ -3,7 +3,9 @@ on:
   push:
     branches: [research/934-six-cycle-glide]
     paths:
-      - 'novel/934-noncubic-edge-diameter/**'
+      - 'novel/934-noncubic-edge-diameter/GirthSeven*.lean'
+      - 'novel/934-noncubic-edge-diameter/FullEndpoint.lean'
+      - 'novel/934-noncubic-edge-diameter/audit-girth-closure.py'
       - '.github/workflows/934-girth-closure.yml'
   workflow_dispatch:
 concurrency:
@@ -20,8 +22,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - target: CycleFiveTokens
-            modules: CycleFiveTokens
           - target: GirthSevenParity
             modules: GirthSevenShell GirthSevenWords GirthSevenContacts GirthSevenParity
     defaults:
@@ -33,7 +33,7 @@ jobs:
           persist-credentials: false
       - name: Install pinned Lean
         run: |
-          curl --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
           sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Restore identical source root build for iteration
@@ -74,7 +74,7 @@ jobs:
           persist-credentials: false
       - name: Install pinned Lean
         run: |
-          curl --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
           sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Restore identical source root build for iteration

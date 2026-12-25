@@ -20,6 +20,10 @@ theorem short_paths_unique_g7 (hg : GirthSeven G) {a b : V} {p q : G.Walk a b}
   have hh := hg w hw
   omega
 
+theorem getVert_concat_at_g7 {a b c : V} (p : G.Walk a b) (h : G.Adj b c) (i : ℕ) (hi : i=p.length) : (p.concat h).getVert i=b := by
+  subst i
+  rw [Walk.concat_eq_append,Walk.getVert_append'] <;> simp [Walk.getVert_length]
+
 theorem active_reachable_any (hf : ¬HasFarEdges G 4) {a x : V}
     (ha : a∈active G) (hx : x∈active G) : G.Reachable a x := by
   obtain ⟨b,hb⟩ := card_pos.mp (mem_filter.mp ha).2
@@ -52,8 +56,9 @@ theorem depth_three_label_card (hg : GirthSeven G) {a x : V} (hx : x∈layer G a
       (by change p.length+1=G.dist a x; omega)
     have hq' : (Walk.cons hac q).IsPath := (Walk.cons hac q).isPath_of_length_eq_dist
       (by change q.length+1=G.dist a x; omega)
-    exact congrArg (fun w : G.Walk a x=>w.getVert 1)
+    have hh := congrArg (fun w : G.Walk a x=>w.getVert 1)
       (short_paths_unique_g7 G hg hp' hq' (by change p.length+1+(q.length+1)≤6; omega))
+    simpa only [Walk.getVert_cons_succ,Walk.getVert_zero] using hh
   have := card_pos.mpr hn
   omega
 
@@ -118,7 +123,7 @@ theorem depth_four_label_eq_parent (hg : GirthSeven G) {a x : V} (hx : x∈layer
     have hq' : Q'.IsPath := Q'.isPath_of_length_eq_dist (by simp [Q',Walk.length_concat]; omega)
     have he' := short_paths_unique_g7 G hg hp' hq' (by simp [P',Q',Walk.length_concat]; omega)
     have hh := congrArg (fun w : G.Walk (f y) x=>w.getVert 2) he'
-    simpa [P',Q',Walk.getVert_concat,show p.length=2 by omega,show q.length=2 by omega] using hh
+    simpa only [P',Q',getVert_concat_at_g7 G p _ 2 (by omega),getVert_concat_at_g7 G q _ 2 (by omega)] using hh
   change L.card=P.card
   rw [←him,card_image_iff.mpr hinj]
 
@@ -230,7 +235,7 @@ theorem parent_unique_small_g7 (hf : ¬HasFarEdges G 4) (hg : GirthSeven G)
     have hq' : q'.IsPath := q'.isPath_of_length_eq_dist (by simp [q',Walk.length_concat]; omega)
     have he := short_paths_unique_g7 G hg hp' hq' (by simp [p',q',Walk.length_concat]; omega)
     have hh := congrArg (fun w : G.Walk a x=>w.getVert (k-1)) he
-    simpa [p',q',Walk.getVert_concat,show p.length=k-1 by omega,show q.length=k-1 by omega] using hh
+    simpa only [p',q',getVert_concat_at_g7 G p _ (k-1) (by omega),getVert_concat_at_g7 G q _ (k-1) (by omega)] using hh
   have := card_pos.mpr hn
   omega
 
@@ -329,9 +334,12 @@ theorem vertex_third_internal_le_four (hc : CubicOnSupport G) (hf : ¬HasFarEdge
   let T := B.filter fun x=>(labels G a x).card=3
   let I := ∑ x∈A,(parents G a x 3).card
   obtain ⟨hA,hB⟩ := vertex_layer_counts G hc hf hg hm ha
+  change A.card=12 at hA
+  change B.card=12 at hB
   have hval : ∀ x∈B,1≤(labels G a x).card ∧ (labels G a x).card≤3 := by
     intro x hx
-    have hp := card_pos.mpr (label_nonempty G (by have h := ((mem_layer G).mp hx).2; omega))
+    have hx4 := ((mem_layer G).mp hx).2
+    have hp := card_pos.mpr (label_nonempty G (by omega : 0<G.dist a x))
     have hh := layer_four_degree_g7 G hc hf hg ha hx
     omega
   have hu : S∪D∪T=B := by
@@ -421,8 +429,9 @@ theorem vertex_third_internal_le_four (hc : CubicOnSupport G) (hf : ¬HasFarEdge
     omega
   have hSD := incidence_symm G S D
   rw [sum_congr rfl hSdegree,sum_const,nsmul_eq_mul] at hSD
-  have hD := sum_le_sum hDdegree
+  have hD : (∑ x∈D,(G.neighborFinset x∩S).card)≤∑ _x∈D,(1:ℕ) := sum_le_sum hDdegree
   rw [sum_const,nsmul_eq_mul,mul_one] at hD
+  change (∑ x∈D,(G.neighborFinset x∩S).card)≤D.card at hD
   change S.card*2=_ at hSD
   change I≤4
   omega
@@ -467,7 +476,7 @@ theorem edge_three_side_parent_unique (hf : ¬HasFarEdges G 4) (hg : GirthSeven 
   have hQ : Q.IsPath := Q.isPath_of_length_eq_dist (by simp [Q,Walk.length_concat]; omega)
   have he := short_paths_unique_g7 G hg hP hQ (by simp [P,Q,Walk.length_concat]; omega)
   have hh := congrArg (fun w : G.Walk u x=>w.getVert 2) he
-  simpa [P,Q,Walk.getVert_concat,show p'.length=2 by omega,show q'.length=2 by omega] using hh
+  simpa only [P,Q,getVert_concat_at_g7 G p' _ 2 (by omega),getVert_concat_at_g7 G q' _ 2 (by omega)] using hh
 
 theorem edge_three_double_sides (hf : ¬HasFarEdges G 4) (hg : GirthSeven G)
     {u v x : V} (huv : G.Adj u v) (hx : x∈edgeLayer G u v 3)
@@ -514,14 +523,14 @@ theorem no_double_double_inner (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
   obtain ⟨p,hp,q,hq,hxp,hxq,hup,hvq,hux,hvx⟩ := edge_three_double_sides G hf hg huv hx hdx
   obtain ⟨r,hr,s,hs,hyr,hys,hur,hvs,huy,hvy⟩ := edge_three_double_sides G hf hg huv hy hdy
   have huq : G.dist u q=3 := by
-    have hne := fun h=>edge_two_not_both G hf hg huv hq h hvq
+    have hne : G.dist u q≠2 := fun h=>edge_two_not_both G hf hg huv hq h hvq
     have h := huv.diff_dist_adj (u:=q)
     rw [G.dist_comm (u:=q) (v:=u),G.dist_comm (u:=q) (v:=v),hvq] at h
     have hh := ((edgeLayer_mem G).mp hq).2
     unfold edgeDepth at hh
     omega
   have hus : G.dist u s=3 := by
-    have hne := fun h=>edge_two_not_both G hf hg huv hs h hvs
+    have hne : G.dist u s≠2 := fun h=>edge_two_not_both G hf hg huv hs h hvs
     have h := huv.diff_dist_adj (u:=s)
     rw [G.dist_comm (u:=s) (v:=u),G.dist_comm (u:=s) (v:=v),hvs] at h
     have hh := ((edgeLayer_mem G).mp hs).2
@@ -601,11 +610,15 @@ theorem no_layer_two_internal_g7 (hf : ¬HasFarEdges G 4) (hg : GirthSeven G)
     have hQ : Q.IsPath := Q.isPath_of_length_eq_dist (by change q.length+1=G.dist a y; omega)
     have he := short_paths_unique_g7 G hg hP hQ (by simp [P,Q,Walk.length_concat]; omega)
     have hfirst := congrArg (fun w : G.Walk a y=>w.getVert 1) he
-    have hbfirst : p.getVert 1=b := by simpa [P,Q,Walk.getVert_concat,show p.length=2 by omega] using hfirst
-    have hwalk := p.drop 1
-    have hlen : hwalk.length=1 := by simp [hwalk,Walk.drop_length,hp,hax]
-    have hd := G.dist_le hwalk
-    rw [hbfirst,hlen] at hd
+    have hp1 : P.getVert 1=p.getVert 1 := by
+      change (p.concat hxy).getVert 1=p.getVert 1
+      rw [Walk.concat_eq_append,Walk.getVert_append'] <;> simp [show 1≤p.length by omega]
+    have hQ1 : Q.getVert 1=b := by change q.getVert 0=b; exact q.getVert_zero
+    have hbfirst := hp1.symm.trans (hfirst.trans hQ1)
+    have hd := G.dist_le (p.drop 1)
+    rw [Walk.drop_length,hp,hax] at hd
+    change G.dist (p.getVert 1) x≤1 at hd
+    rw [hbfirst] at hd
     have h := ((edgeLayer_mem G).mp hx).2
     unfold edgeDepth at h
     omega
@@ -696,9 +709,6 @@ theorem root_b_internal_g7 (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
     sum_congr rfl hCdeg,sum_const,nsmul_eq_mul,hparent] at hsum
   change B.card+b+I+C.card*3=B.card*3 at hsum
   exact ⟨by omega,hB,hC,by omega⟩
-
-/-- An actual injected cycle word, with no quotient or orientation
-choice implicit in its definition. -/
 
 #print axioms no_depth_five
 #print axioms depth_four_label_eq_parent
