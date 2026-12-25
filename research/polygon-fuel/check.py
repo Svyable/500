@@ -103,3 +103,26 @@ for table in product((False,True),repeat=8):
             raise SystemExit("pruning violated preservation or minimality")
         prune_checks+=1
 print("MINIMAL ROOT CONTROLS",prune_checks)
+
+# Independent modular exponentiation control for the decimal orbit.
+orbit=[256,656,5056,3456,5856,2256,2656,7056,5456,7856,4256,4656,9056,
+       7456,9856,6256,6656,1056,9456,1856,8256,8656,3056,1456,3856]
+def direct_mod_pow(x,e,m):
+    z=1%m
+    for _ in range(e):
+        z=z*x%m
+    return z
+for i,r in enumerate(orbit):
+    for j in range(5):
+        x=r+10000*j
+        if direct_mod_pow(x,x,10000)!=orbit[(i+1)%25]:
+            raise SystemExit("decimal orbit representative lift")
+    if r%25!=6 or pow(r,r,10000)!=orbit[(i+1)%25]:
+        raise SystemExit("decimal orbit transition")
+s=(0,6)
+phase=lambda x:((x[0]+x[1])%25,x[1]*6%25)
+if iterate(phase,25,s)!=s or orbit[iterate(phase,1,s)[0]]!=2656:
+    raise SystemExit("phase cycle or circle suffix")
+if orbit[iterate(phase,(2656-4)%25,s)[0]]!=1056:
+    raise SystemExit("megagon suffix")
+print("DECIMAL ORBIT CONTROLS",125,"circle=2656 megagon=1056")
