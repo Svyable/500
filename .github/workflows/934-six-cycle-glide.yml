@@ -43,7 +43,7 @@ jobs:
               raise ValueError(rows)
           print("audited",len(rows),"declarations")
           rootrows=re.findall(r"'Erdos934Subcubic\.([\w.]+)' depends on axioms: \[([^\]]*)\]",open('root-audit.log').read())
-          rootexpected={'near_edges','edge_active_reachable','edgeDepth_le_four','edgeLayer_four_neighbors','edgeLayer_partition_51','edge_layer_one_card','edge_layer_two_card'}
+          rootexpected={'near_edges','edge_active_reachable','edgeDepth_le_four','edgeLayer_four_neighbors','edgeLayer_partition_51','edge_layer_one_card','edge_layer_two_card','ordinary_demands_opposite','adjacent_root_budget'}
           if {n for n,a in rootrows} != rootexpected or len(rootrows) != len(rootexpected): raise ValueError(rootrows)
           if not all({p.strip() for p in a.split(',') if p.strip()} <= {'propext','Classical.choice','Quot.sound'} for n,a in rootrows): raise ValueError(rootrows)
           PY
