@@ -133,6 +133,10 @@ lower endpoint 47 or 49 is the eventual sharp answer.
 
 The complete actual C5 exclusion is now certified at `46b262216f21d7c185ebf215feb59cda47c3708d`, exact-head [CI 51833642278](https://github.com/Svyable/500/actions/runs/51833642278). The theorem is `Erdos934Subcubic.Cycle5Frame.no_five_cycle_51`; warning-fatal source build, independent fresh leanchecker, six named standard-axiom audits, both Python control runs. Other girth cases retain the candidate scope until their own gates and the combined endpoint succeed.
 
+## Certified checkpoint: girth at least seven
+
+The actual large-girth contradiction is certified at `e4bc5505dc26cd47c5f7feeb8972affdd69ede5c`, focused job 160255804475 of [CI 51836087308](https://github.com/Svyable/500/actions/runs/51836087308). `Erdos934Subcubic.no_girth_seven_51` was warning-fatal source-built, independently replayed across four modules, with 14 named standard-axiom audits. The independent actual McGee and Tutte–Coxeter contact controls both passed, normal and optimized Python. The combined endpoint job at that pin uses the older six-cycle transport and is not a certification of the full numerical bound. The six-cycle source repair and assembly remain the gates.
+
 ## Fidelity and controls
 
 The five-cycle Python control independently compares actual BFS root
