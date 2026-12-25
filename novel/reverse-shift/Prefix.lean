@@ -3,7 +3,7 @@ import Mathlib.Data.Finset.Max
 import Mathlib.Tactic
 
 /-! Exact reverse matching contract for nonempty finite generators of
-possibly different sizes. The uniform prefix criterion is classical;
+possibly different sizes. The uniform prefixLoad criterion is classical;
 see Claim 8 in The Erdős matching conjecture for large n,
 arXiv:2612.23446 (which itself cites earlier work).
 The tagged-slot Hall formulation does not require uniformity. -/
@@ -17,12 +17,12 @@ abbrev Slot (g : ι → Finset ℕ) := Σ i, ↥(g i)
 
 def deadline {g : ι → Finset ℕ} (p : Slot g) : ℕ := p.2.val + 1
 
-noncomputable def prefix (g : ι → Finset ℕ) (t : ℕ) : ℕ := by
+noncomputable def prefixLoad (g : ι → Finset ℕ) (t : ℕ) : ℕ := by
   classical
   exact (univ.filter (fun p : Slot g => deadline p ≤ t)).card
 
 theorem prefix_iff_injection (g : ι → Finset ℕ) :
-    (∀ t, prefix g t ≤ t) ↔
+    (∀ t, prefixLoad g t ≤ t) ↔
       ∃ f : Slot g → ℕ, Function.Injective f ∧ ∀ p, f p < deadline p := by
   classical
   constructor
@@ -43,7 +43,7 @@ theorem prefix_iff_injection (g : ι → Finset ℕ) :
         calc
           s.card ≤ (univ.filter (fun p : Slot g => deadline p ≤ t)).card :=
             card_le_card hsub
-          _ = prefix g t := rfl
+          _ = prefixLoad g t := rfl
           _ ≤ t := h t
           _ = (range (deadline p)).card := by simp [he]
           _ ≤ (s.biUnion (fun p => range (deadline p))).card := by
@@ -64,7 +64,7 @@ theorem prefix_iff_injection (g : ι → Finset ℕ) :
       have ht : deadline p ≤ t := (mem_filter.mp hp).2
       exact mem_range.mpr (lt_of_lt_of_le (hb p) ht)
     calc
-      prefix g t = s.card := rfl
+      prefixLoad g t = s.card := rfl
       _ = (s.image f).card := (card_image_of_injective s hf).symm
       _ ≤ (range t).card := card_le_card hsub
       _ = t := card_range
@@ -76,7 +76,7 @@ def Lowered (A B : Finset ℕ) : Prop :=
     (∀ x, f x ≤ x.val) ∧ B = univ.image f
 
 theorem lowered_rows_iff (g : ι → Finset ℕ) :
-    (∀ t, prefix g t ≤ t) ↔
+    (∀ t, prefixLoad g t ≤ t) ↔
       ∃ B : ι → Finset ℕ,
         (∀ i, Lowered (g i) (B i)) ∧ Pairwise (fun i j => Disjoint (B i) (B j)) := by
   classical
@@ -89,8 +89,7 @@ theorem lowered_rows_iff (g : ι → Finset ℕ) :
       refine ⟨fun x => f ⟨i, x⟩, ?_, ?_, rfl⟩
       · intro x y h
         have hxy : (⟨i, x⟩ : Slot g) = ⟨i, y⟩ := hf h
-        cases hxy
-        rfl
+        exact Subtype.ext (congrArg (fun p : Slot g => p.2.val) hxy)
       · intro x
         exact Nat.le_of_lt_succ (hb ⟨i, x⟩)
     · intro i j hij
@@ -118,12 +117,12 @@ theorem lowered_rows_iff (g : ι → Finset ℕ) :
     · intro p
       exact Nat.lt_succ_of_le (hb p.1 p.2)
 
-/-- In a downward-closed family, a prefix certificate reconstructs actual
+/-- In a downward-closed family, a prefixLoad certificate reconstructs actual
 pairwise disjoint nonempty members, not merely compressed layer counts. -/
 theorem reconstruct (F : Finset (Finset ℕ)) (g : ι → Finset ℕ)
     (hg : ∀ i, g i ∈ F) (hne : ∀ i, (g i).Nonempty)
     (hshift : ∀ A ∈ F, ∀ B, Lowered A B → B ∈ F)
-    (h : ∀ t, prefix g t ≤ t) :
+    (h : ∀ t, prefixLoad g t ≤ t) :
     ∃ B : ι → Finset ℕ, (∀ i, B i ∈ F ∧ (B i).Nonempty) ∧
       Pairwise (fun i j => Disjoint (B i) (B j)) := by
   obtain ⟨B, hlow, hd⟩ := (lowered_rows_iff g).mp h
