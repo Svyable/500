@@ -203,7 +203,9 @@ theorem seven_spoke_counts9 (hc : CubicOnSupport G) (hg : GirthSix G)
     · rintro ⟨ho,hq⟩
       have hc2 := H.2.1 z ho
       have he : degIn G T.X9s z=1 ∨ degIn G T.X9s z=2 := by omega
-      tauto
+      rcases he with h|h
+      · exact Or.inl ⟨ho,h⟩
+      · exact Or.inr ⟨ho,h⟩
   have hdis : Disjoint A B := by
     rw [Finset.disjoint_left]
     intro z hz hz'
