@@ -1127,11 +1127,11 @@ theorem exists_distinct_residue_primes (D : Finset ℕ) (B : ℕ)
 /-- CRT realizes the entire finite positive remainder set at arbitrarily
 large square endpoints, in the automatic-first-root region. This is a
 falsifier of arbitrary-prime sparsity as a first-root mass bound. -/
-theorem arbitrary_first_root_remainders (D : Finset ℕ) (B H : ℕ)
+theorem arbitrary_first_root_remainders_with_height (D : Finset ℕ) (B H : ℕ)
     (hD : ∀ d ∈ D, 0 < d) :
     ∃ m : ℕ, ∃ p : ℕ → ℕ, H ≤ m ∧ Set.InjOn p D ∧
       ∀ d ∈ D, B < p d ∧ d < p d ∧ (p d).Prime ∧ p d < m ∧
-        2*p d*(p d+1) ≤ m^2 ∧ m^2 % p d=d := by
+        2*p d*(p d+1) ≤ m^2 ∧ m^2 % p d=d ∧ 2*(p d+1)≤m := by
   classical
   obtain ⟨p,x,hi,hp⟩ := exists_distinct_residue_primes D B hD
   have hpp (d : ℕ) (hd : d ∈ D) : (p d).Prime := (hp d hd).2.2.1
@@ -1163,9 +1163,85 @@ theorem arbitrary_first_root_remainders (D : Finset ℕ) (B H : ℕ)
   have hmod' := (hmod.trans (z.property d hd)).pow 2
   change m^2%p d=(x d)^2%p d at hmod'
   exact ⟨(hp d hd).1,(hp d hd).2.1,hpp d hd,by omega,hbal,
-    hmod'.trans (hp d hd).2.2.2⟩
+    hmod'.trans (hp d hd).2.2.2,hbig⟩
+
+/-- Preserve the original residue-only public interface. -/
+theorem arbitrary_first_root_remainders (D : Finset ℕ) (B H : ℕ)
+    (hD : ∀ d ∈ D, 0 < d) :
+    ∃ m : ℕ, ∃ p : ℕ → ℕ, H ≤ m ∧ Set.InjOn p D ∧
+      ∀ d ∈ D, B < p d ∧ d < p d ∧ (p d).Prime ∧ p d < m ∧
+        2*p d*(p d+1) ≤ m^2 ∧ m^2 % p d=d := by
+  obtain ⟨m,p,hm,hi,hp⟩ := arbitrary_first_root_remainders_with_height D B H hD
+  refine ⟨m,p,hm,hi,?_⟩
+  intro d hd
+  obtain ⟨h1,h2,h3,h4,h5,h6,_⟩ := hp d hd
+  exact ⟨h1,h2,h3,h4,h5,h6⟩
+
+/-- Every finite positive remainder set is realized by distinct prime
+columns, all positive-layer integer first roots at one square. Their
+reciprocal sum is exactly the prescribed sum. The assigned primes need
+not be least factors and their cofactors need not be prime. -/
+theorem arbitrary_prime_first_root_pool (D : Finset ℕ) (B H : ℕ)
+    (hD : ∀ d∈D,0<d) :
+    ∃ m : ℕ, ∃ U : Finset ℕ, H≤m ∧
+      (∀ u∈U, u<m ∧ (m-u).Prime ∧ B<m-u ∧ 0<actualLayer m u ∧
+        actualRank m (range m) u=0 ∧ 0<actualOffset m u) ∧
+      U.card=D.card ∧ U.image (actualOffset m)=D ∧
+      (∑ u∈U,1/(actualOffset m u:ℝ))=∑ d∈D,1/(d:ℝ) := by
+  classical
+  obtain ⟨m,p,hm,hi,hp⟩ := arbitrary_first_root_remainders_with_height D B H hD
+  let u := fun d => m-p d
+  let U := D.image u
+  have huinj : Set.InjOn u D := by
+    intro a ha b hb he
+    apply hi ha hb
+    have hpa := (hp a ha).2.2.2.1
+    have hpb := (hp b hb).2.2.2.1
+    change m-p a=m-p b at he
+    omega
+  have hrem (d : ℕ) (hd : d∈D) : actualOffset m (u d)=d := by
+    have hpm := (hp d hd).2.2.2.1
+    unfold actualOffset u
+    rw [show m-(m-p d)=p d by omega]
+    exact (hp d hd).2.2.2.2.2.1
+  refine ⟨m,U,hm,?_,?_,?_,?_⟩
+  · intro v hv
+    obtain ⟨d,hd,rfl⟩ := Finset.mem_image.mp hv
+    obtain ⟨hB,_,hprime,hpm,hbal,_,hbig⟩ := hp d hd
+    have hu : u d<m := by dsimp [u]; have := hprime.pos; omega
+    have hpv : m-u d=p d := by dsimp [u]; omega
+    have hpu : p d≤u d := by dsimp [u]; omega
+    have hsq : u d≤(u d)^2 := by nlinarith
+    have hj : 0<actualLayer m (u d) := by
+      unfold actualLayer
+      rw [hpv]
+      exact Nat.div_pos (hpu.trans hsq) hprime.pos
+    refine ⟨hu,by rwa [hpv],by rwa [hpv],hj,?_,?_⟩
+    · apply first_root_of_unbalanced hu hj
+      rwa [hpv]
+    · rw [hrem d hd]
+      exact hD d hd
+  · exact Finset.card_image_of_injOn huinj
+  · ext d
+    constructor
+    · intro hd
+      obtain ⟨v,hv,he⟩ := Finset.mem_image.mp hd
+      obtain ⟨a,ha,rfl⟩ := Finset.mem_image.mp hv
+      rw [hrem a ha] at he
+      exact he ▸ ha
+    · intro hd
+      exact Finset.mem_image.mpr ⟨u d,Finset.mem_image.mpr ⟨d,hd,rfl⟩,hrem d hd⟩
+  · change (∑ v∈D.image u,1/(actualOffset m v:ℝ))=_
+    rw [Finset.sum_image]
+    · apply Finset.sum_congr rfl
+      intro d hd
+      rw [hrem d hd]
+    · exact huinj
 
 end Svyable.SquareShear
 #print axioms Svyable.SquareShear.exists_large_square_residue_prime
 #print axioms Svyable.SquareShear.exists_distinct_residue_primes
 #print axioms Svyable.SquareShear.arbitrary_first_root_remainders
+
+#print axioms Svyable.SquareShear.arbitrary_first_root_remainders_with_height
+#print axioms Svyable.SquareShear.arbitrary_prime_first_root_pool
