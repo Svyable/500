@@ -1,0 +1,19 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Erdos80.quarter_exact"
+  ],
+  "definition_names": [
+    "SimpleGraph.trianglesContaining",
+    "Erdos80.bookNumber",
+    "Erdos80.EveryEdgeInTriangle",
+    "Erdos80.Admissible",
+    "Erdos80.f"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ]
+}

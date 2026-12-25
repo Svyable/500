@@ -1,0 +1,47 @@
+name = "quarter_book_exact"
+version = "0.1.0"
+defaultTargets = ["Solution","Challenge"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+
+[[lean_lib]]
+name = "Packing"
+
+[[lean_lib]]
+name = "Clone"
+
+[[lean_lib]]
+name = "Count"
+
+[[lean_lib]]
+name = "Tensor"
+
+[[lean_lib]]
+name = "Gap"
+
+[[lean_lib]]
+name = "Ladder"
+
+[[lean_lib]]
+name = "Grid"
+
+[[lean_lib]]
+name = "ResidueFour"
+
+[[lean_lib]]
+name = "OddPage"
+
+[[lean_lib]]
+name = "Seventeen"
+
+[[lean_lib]]
+name = "FCBridge"
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"

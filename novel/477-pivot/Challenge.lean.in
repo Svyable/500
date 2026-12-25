@@ -1,9 +1,0 @@
-import Target
-namespace Pivot
-theorem attach : Attach := @HOLE@
-theorem pair : Pair := @HOLE@
-theorem profile : Profile := @HOLE@
-theorem spectrum : Spectrum := @HOLE@
-theorem criterion : Exact := @HOLE@
-theorem adjacent : Adjacent := @HOLE@
-end Pivot

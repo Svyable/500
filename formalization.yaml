@@ -1,0 +1,67 @@
+version: "v0.4"
+project:
+  name: "Quarter-density book numbers in triangle-covered graphs"
+  description: >-
+    Exact values of the Formal Conjectures Erdős 80 function f at density one
+    quarter for the infinite family 12k+4, k >= 1, and at orders 5, 11 and 17.
+    The finite order 17 excludes cap three by classifying twelve integral
+    degree profiles structurally, not by graph enumeration.
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  license: Apache-2.0
+classification:
+  arxiv: ["math.CO"]
+  msc2020: ["05C35","05C38","68V15"]
+sources:
+  - title: "Erdős Problem 80"
+    location: "https://www.erdosproblems.com/80"
+    type: "web post"
+    relationship: "adapts"
+  - title: "Erdős Problem 600"
+    location: "https://www.erdosproblems.com/600"
+    type: "web post"
+    relationship: "background"
+  - title: "Books in graphs, Bollobás and Nikiforov"
+    location: "https://arxiv.org/abs/math/0405080"
+    type: "paper"
+    relationship: "adapts"
+    note: "Theorem 1 induced-four-set slack; classical book lower-bound background."
+  - title: "On a problem of Erdős and Rothschild on edges in triangles, Fox and Loh"
+    location: "https://www.math.cmu.edu/~ploh/docs/research/20110821-erdos-rothschild.pdf"
+    type: "paper"
+    relationship: "background"
+  - title: "Formal Conjectures, Erdős 80 and trianglesContaining"
+    location: "https://github.com/google-deepmind/formal-conjectures/blob/2413e93dbd558c851e41a1e31b7f39c20568e909/FormalConjectures/ErdosProblems/80.lean"
+    type: "other"
+    relationship: "formalizes"
+    note: "Exact copied definitions; Apache-2.0. Utility trianglesContaining copied from FormalConjecturesForMathlib/Combinatorics/SimpleGraph/Clique.lean at same pin."
+  - title: "Certified original list-graph packet, held PR 497"
+    location: "https://github.com/Svyable/500/tree/c575399ac49a21f73b6d685fd3cd7cd40d70d3bb/research/erdos-600"
+    type: "other"
+    relationship: "adapts"
+    note: "Lean 4.19, original source and deterministic archive, exact head CI 51745553572."
+status:
+  scope: "Exact finite and one infinite residue family, not all of either open 80/600 question."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+automation:
+  methods:
+    - method: "agent"
+      models: ["OpenAI ChatGPT Codex"]
+      framework: "Maintainer-directed mathematical research"
+      tool_setup: "Lean, Mathlib, independent source kernel replay, GitHub Actions"
+      prompting_notes: "Reverse proof from exact extremal graph endpoints; prove local incidence and degree-defect invariants."
+  notes: "Sven Hardy Benson directed research; AI generated the residue construction, structural profile proof, Lean formalization and transport."
+fidelity:
+  divergences: "Only specific quarter-density orders and residue family. Admissible graphs require every edge in a triangle, density at least n^2/4, and no restriction on isolated vertices."
+review:
+  status: "self-assessed"
+  notes: "No claim of historical priority, human review, or registry acceptance. Prior-art search is incomplete."
+alignment:
+  namespace: "Erdos80"
+  statements:
+    - source: "Quarter-density exact orders and residue4 family"
+      lean: "Erdos80.quarter_exact"
+      module: "Solution"
+      status: "proved"
