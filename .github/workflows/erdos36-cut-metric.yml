@@ -1,0 +1,40 @@
+name: Erdős 36 cut-metric certificate
+on:
+  push:
+    branches: ['research/erdos36-cut-metric']
+    paths:
+      - 'research/erdos36-cut-metric/**'
+      - '.github/workflows/erdos36-cut-metric.yml'
+  pull_request:
+    paths:
+      - 'research/erdos36-cut-metric/**'
+      - '.github/workflows/erdos36-cut-metric.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  certify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install pinned toolchain
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile replay and audit
+        working-directory: research/erdos36-cut-metric
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          lake build CutMetric
+          lake env lean -DwarningAsError=true CutMetric.lean | tee audit.log
+          lake env leanchecker --verbose CutMetric
+          python3 audit.py
+          python3 check.py
+          python3 -O check.py
