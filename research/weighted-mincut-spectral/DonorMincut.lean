@@ -50,7 +50,9 @@ theorem rayleigh_of_donor_mincut {n : ℕ} (G : Graph (Fin n) E)
     (x : Fin n → ℝ) (hx : ∑ v, x v=0) :
     (2*κ*(1-Real.cos (Real.pi/n)))*(∑ v, x v^2) ≤ edgeEnergy a b c x := by
   classical
-  have hval : κ = minCut G c := EReal.coe_inj.mp (Mincut.correct hN hrun).1
+  have hval : κ = minCut G c := by
+    have h := congrArg EReal.toReal (Mincut.correct hN hrun).1
+    simpa using h
   have hc : ∀ e, 0 ≤ c e := fun e => (hN.capacity_pos e
     ((hlink e (a e) (b e)).mpr (Or.inl ⟨rfl,rfl⟩)).edge_mem).le
   apply weighted_minCut_rayleigh a b c κ x hκ hc _ hx
