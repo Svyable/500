@@ -64,7 +64,7 @@ theorem root_fiber_deficit (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
     · intro hp
       obtain ⟨x,hx,rfl⟩ := mem_image.mp hp
       obtain ⟨hq,ht,hmin⟩ := hr x hx
-      exact mem_filter.mpr ⟨hq,by change repr (tp (repr x))=repr x; rw [ht]⟩
+      exact mem_filter.mpr ⟨hq,by change repr (tipPair a b (repr x)).2=repr x; rw [ht]⟩
   have hC : C.card=X.card := by
     rw [hCeq]
     apply card_image_iff.mpr
@@ -110,7 +110,7 @@ theorem root_fiber_deficit (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
       exact fun p hp => H p.length p hp rfl
     intro n
     induction n using Nat.strong_induction_on with
-    | h n ih =>
+    | ind n ih =>
       intro p hp hn
       by_cases hpL : p∈L
       · obtain ⟨r,hr',hp'⟩ := mem_biUnion.mp hpL
