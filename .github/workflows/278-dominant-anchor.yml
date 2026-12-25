@@ -4,7 +4,7 @@ on:
     branches: [research/erdos278-dominant-anchor-overload]
   pull_request:
     paths:
-      - 'research/erdos-278/OverloadDominantAnchor*.lean'
+      - 'research/erdos-278/OverloadDominant*.lean'
       - '.github/workflows/278-dominant-anchor.yml'
   workflow_dispatch:
 permissions:
@@ -39,23 +39,25 @@ jobs:
       - name: Strict compile, replay and audit
         run: |
           set -euo pipefail
-          cp research/erdos-278/{KraftPacking,ProductOptimizer,CapacityCRT,CapacityFormula,UnorderedCapacity,BareCapacity,Spectrum,CapacityNaturalDensity,OverloadCore,OverloadTwo,OverloadExact,OverloadCRT,OverloadNaturalDensity,OverloadUnordered,OverloadKernel,OverloadReduction,OverloadGeneralCRT,OverloadDominantAnchor,OverloadDominantAnchors}.lean mathlib/
+          cp research/erdos-278/{KraftPacking,ProductOptimizer,CapacityCRT,CapacityFormula,UnorderedCapacity,BareCapacity,Spectrum,CapacityNaturalDensity,OverloadCore,OverloadTwo,OverloadExact,OverloadCRT,OverloadNaturalDensity,OverloadUnordered,OverloadKernel,OverloadReduction,OverloadGeneralCRT,OverloadDominantAnchor,OverloadDominantAnchors,OverloadDominantWeak}.lean mathlib/
           cd mathlib
-          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' OverloadDominantAnchor.lean OverloadDominantAnchors.lean; then exit 1; fi
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' OverloadDominantAnchor.lean OverloadDominantAnchors.lean OverloadDominantWeak.lean; then exit 1; fi
           lake env bash -c '
             set -euo pipefail
             export LEAN_PATH="$LEAN_PATH:$PWD"
-            for m in KraftPacking ProductOptimizer CapacityCRT CapacityFormula UnorderedCapacity BareCapacity Spectrum CapacityNaturalDensity OverloadCore OverloadTwo OverloadExact OverloadCRT OverloadNaturalDensity OverloadUnordered OverloadKernel OverloadReduction OverloadGeneralCRT OverloadDominantAnchor OverloadDominantAnchors; do
+            for m in KraftPacking ProductOptimizer CapacityCRT CapacityFormula UnorderedCapacity BareCapacity Spectrum CapacityNaturalDensity OverloadCore OverloadTwo OverloadExact OverloadCRT OverloadNaturalDensity OverloadUnordered OverloadKernel OverloadReduction OverloadGeneralCRT OverloadDominantAnchor OverloadDominantAnchors OverloadDominantWeak; do
               lean -DwarningAsError=true -o "$m.olean" "$m.lean" | tee "$m.log"
             done
             leanchecker OverloadDominantAnchor
             leanchecker OverloadDominantAnchors
+            leanchecker OverloadDominantWeak
           '
           python3 - <<'PY'
           import re
           names = {"dominant_partition", "isolateAnchor_attains", "dominant_anchor_optimal", "exact_dominant_anchor_density", "dominant_anchor_controls"}
           names |= {"dominant_move_strict", "dominant_anchors_loss", "anchor_value_eq", "exact_dominant_anchors_density", "dominant_anchors_control"}
-          s=open('OverloadDominantAnchor.log').read()+open('OverloadDominantAnchors.log').read()
+          names |= {"coproduct_anchor_no_equality", "exact_weak_dominant_anchors_density"}
+          s=open('OverloadDominantAnchor.log').read()+open('OverloadDominantAnchors.log').read()+open('OverloadDominantWeak.log').read()
           observed=dict(re.findall(r"'Erdos278\.Overload\.([^']+)' depends on axioms:\s*\[([^\]]*)\]",s))
           noaxioms=set(re.findall(r"'Erdos278\.Overload\.([^']+)' does not depend on any axioms",s))
           assert set(observed)|noaxioms==names
