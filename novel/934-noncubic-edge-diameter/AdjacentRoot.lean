@@ -1004,7 +1004,8 @@ theorem outside_ordinary_card {u v y : V} (hc : CubicOnSupport G)
   have hw' := (hr w hwS).2.2.1
   have hz' := (hr z hzS).2.2.1
   have hx'' := (hr x hxS).2.2.1
-  rcases hw' with h|h <;> rcases hz' with j|j <;> rcases hx'' with k|k <;> simp_all
+  rcases hw' with h|h <;> rcases hz' with j|j <;> rcases hx'' with k|k <;>
+    first | exact hdiff (j.trans h.symm) | exact h1 (k.trans h.symm) | exact h2 (k.trans j.symm)
 
 /-- Concrete 51-edge root inequality, no surrogate incidence premise. -/
 theorem actual_edge_root_bound_51 {u v : V} (hc : CubicOnSupport G)

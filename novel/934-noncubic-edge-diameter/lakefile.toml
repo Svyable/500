@@ -39,3 +39,6 @@ name = "TubeGeometry"
 
 [[lean_lib]]
 name = "TubeLedger"
+
+[[lean_lib]]
+name = "TubeCoverage"
