@@ -150,3 +150,6 @@ name = "CycleNineArcTight"
 
 [[lean_lib]]
 name = "CycleNineExactTariff"
+
+[[lean_lib]]
+name = "CycleNineR1Profiles"
