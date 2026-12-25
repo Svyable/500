@@ -183,6 +183,8 @@ theorem core_common_x_zero (f : Roster G L) (x y : V)
     have z := no _ (List.get_mem f.X ⟨j,by rw [f.nx];exact hj⟩)
     let w := f.X.get ⟨j,by rw [f.nx];exact hj⟩
     change ¬(decide (Page G x y w)=true) at z
+    have zr : Nat.testBit 0 j=false := by simp [Nat.testBit_to_div_mod]
+    rw [zr]
     change (Bool.xor true (decide (¬G x w) || decide (¬G y w))) = false
     by_cases e1 : G x w <;> by_cases e2 : G y w <;> simp [Page,e1,e2] at z ⊢
   · simp [hj]
