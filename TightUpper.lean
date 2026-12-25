@@ -42,7 +42,7 @@ theorem tight_signed_sum (L : Sweep X Y w S) (hs : 0 ≤ S)
       v - B*g - B^2*(n-(k:ℤ)) := by
     simp_rw [show ∀ t : ℤ, t*(t-B) = B*(t-B)+(t-B)^2 by intro t; ring]
     rw [sum_add_distrib,← mul_sum,gd]
-    unfold v
+    unfold v variance
     ring
   rw [eq,abs_le]
   change -(B*g+2*(k:ℤ)*v) ≤ v-B*g-B^2*(n-(k:ℤ)) ∧

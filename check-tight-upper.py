@@ -31,12 +31,32 @@ for _ in range(200000):
     row=[rng.randint((B+1)//2,2*B) for _ in range(rng.randint(0,2*k))]
     count+=check(k,B,A,row)
 
-# A unit coefficient on k*v is false even with n>k, valid A, no gap.
-k,B,A,row=2,48,3,[33,33,33]
+# The mutation controls are genuine two-axis Sweeps, not arbitrary row data.
+def sweep(S, tiles):
+    for w,x,y in tiles:
+        require(w>0 and 0<=x and x+w<=S and 0<=y and y+w<=S, "inside")
+    for i,(w,x,y) in enumerate(tiles):
+        for v,a,b in tiles[:i]:
+            if max(y,b)<min(y+w,b+v):
+                require((x+w<=a and v<w) or (a+v<=x and w<v),"horizontal sweep")
+            if max(x,a)<min(x+w,a+v):
+                require((y+w<=b and v<w) or (b+v<=y and w<v),"vertical sweep")
+
+# Unit coefficient on k*v is false with n>k, valid A, no gap.
+k,B,A=2,48,3
+tiles=[(48,0,0),(34,0,48),(33,34,48),(32,67,48)]
+sweep(k*B+A,tiles)
+row=[w for w,x,y in tiles if y<=48<y+w]
 g=k*B+A-sum(row);v=sum((w-B)**2 for w in row);F=sum(w*(w-B) for w in row)
 require(g==0 and 16*A<=B and abs(F-B*A)>B*g+k*v and abs(F-B*A)<=B*g+2*k*v, 'coefficient 1 mutant')
-# Dropping coarse compactness permits n>2k even when tiles and board fit.
-k,B,U,row=3,16,8,[8]*7
+# Dropping coarse compactness permits n>2k within a genuine Sweep.
+k,B,U=3,16,29
+tiles=[(20,0,0),(19,0,20)]
+x=0
+for w in range(14,7,-1):
+    tiles.append((w,x,39));x+=w
+sweep(k*B+U,tiles)
+row=[w for w,x,y in tiles if y<=39<y+w]
 require(sum(row)==k*B+U and len(row)>2*k and all(B<=2*w<=4*B for w in row), 'compactness mutant')
 # Same total, wrong cardinality: F−BA=−Bg+v is false.
 k,B,A,row=2,16,0,[32]
