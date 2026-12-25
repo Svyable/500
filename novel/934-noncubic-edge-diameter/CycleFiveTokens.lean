@@ -307,7 +307,8 @@ theorem extension_valid {p : Fin 5×List V} {k : ℕ} {x : V} (hp : T.valid k p)
 
 theorem ext_injective {p q : Fin 5×List V} {x y : V} (h : T.ext p x=T.ext q y) : p=q := by
   apply Prod.ext
-  · exact congrArg Prod.fst h
+  · have hh : (T.ext p x).1=(T.ext q y).1 := congrArg Prod.fst h
+    exact hh
   · have hh : p.2++[x]=q.2++[y] := congrArg Prod.snd h
     have hr := congrArg List.reverse hh
     simp only [List.reverse_append,List.reverse_singleton,List.singleton_append] at hr
@@ -662,7 +663,8 @@ theorem no_five_cycle_51 (T : Cycle5Frame G) (hc : CubicOnSupport G) (hf : ¬Has
     have h3 : (Sum.inr (extension p):Sum (Fin 5) (Fin 5×List V))≠Sum.inr q := by
       intro h
       have hh := congrArg List.length (congrArg Prod.snd (Sum.inr.inj h))
-      simp [extension,ext,hpv.2,hqv.2] at hh
+      have hqLen : q.2.length=2 := hqv.2
+      simp [extension,ext,hpv.2,hqLen] at hh
     have h4 : T.edge (.inr (extension p))=T.edge (.inr q) := by
       change T.edge (.inr (T.ext p (T.prev q)))=T.edge (.inr q)
       rw [T.ext_edge,T.branch_edge,←hq.2]
