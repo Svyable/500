@@ -182,7 +182,6 @@ theorem repair_valid {U : List E} {T : List (List E)} {r : Nat}
 /-- The two-sided deletion repair criterion, stated without division or asymptotics. -/
 theorem repair_criterion {U : List E} {T : List (List E)} {r : Nat}
     (hr : 1 ≤ r) (nd : U.Nodup) (tri : ∀ t ∈ T, t.length = 3)
-    (edges : ∀ t ∈ T, ∀ x ∈ t, x ∈ U)
     (covered : ∀ e ∈ U, 0 < (pages T e).length)
     (cap : ∀ e ∈ U, (pages T e).length ≤ r) :
     (∀ D : List E, (∀ e ∈ D, e ∈ U) → Valid U T D (r-1) →
