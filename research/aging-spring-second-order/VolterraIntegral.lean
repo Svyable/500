@@ -176,7 +176,6 @@ theorem finite_iterate_factorial {Q f : ℝ → ℝ} (hQ : Continuous Q) (hf : C
       _ = _ := by
         rw [Nat.factorial_succ, Nat.cast_mul]
         field_simp [ne_of_gt hn]
-        ring
 
 /-- Re-anchor at the evaluation point to avoid pricing the discarded
 prefix. This is the true local moment, not a global worst-case mass. -/
