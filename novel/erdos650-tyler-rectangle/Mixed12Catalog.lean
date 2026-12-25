@@ -90,11 +90,5 @@ theorem catalog_partition :
     ∀ P∈catalog, extendible P=true ∨ P∈hardCatalog := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem pilot_translate_no_triple : tripleBad pattern35=true := by
-  decide +kernel
-
 #print axioms catalog_partition
-#print axioms pilot_translate_no_triple
 end Tyler650.Mixed12
