@@ -46,7 +46,16 @@ theorem pair_class_disjoint {t u : Fin 3} (hne : t≠u) :
 
 theorem pairing_labels_exhaust : ∀ s : Finset (Fin 6),
     IndependentLabels s → s.card=2 → ¬SameParity s →
-    ∃ t : Fin 3,idx t∈s ∧ idx t+3∈s := by decide +kernel
+    ∃ t : Fin 3,idx t∈s ∧ idx t+3∈s := by
+  intro s hs h2 hn
+  obtain ⟨i,hi⟩ := card_pos.mp (by omega : 0<s.card)
+  have hj : i+3∈s := (qtwo_split s hs h2 i hi).1.resolve_right hn
+  refine ⟨branchType i,?_⟩
+  rcases (by decide : ∀ i : Fin 6,i=idx (branchType i) ∨ i+3=idx (branchType i)) i with h|h
+  · rw [←h]
+    exact ⟨hi,hj⟩
+  · rw [←h,(by decide : ∀ i : Fin 6,i+3+3=i) i]
+    exact ⟨hj,hi⟩
 
 theorem pair_class_cover (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
     (hg : GirthSix G) (hm : G.edgeFinset.card=51) {z : V} (hz : z∈T.Twos) :
@@ -188,15 +197,17 @@ theorem pair_edge_exits (hc : CubicOnSupport G) (hg : GirthSix G)
   have hcard' : (G.neighborFinset w∩T.Zs).card=1 := by change degIn G T.Zs w=1; omega
   intro x hx y hxy
   simp only [Set.mem_insert_iff,Set.mem_singleton_iff] at hx
-  rcases hx with rfl|rfl
-  · have hy := (G.mem_neighborFinset _ _).mpr hxy
+  rcases hx with hx|hx
+  · subst x
+    have hy := (G.mem_neighborFinset _ _).mpr hxy
     rw [T.outside_neighbor_partition hz0,mem_union] at hy
     rcases hy with hy|hy
     · exact Or.inr (mem_inter.mp hy).2
     · have h := card_le_one.mp (by omega : (G.neighborFinset z∩T.Zs).card≤1) y hy w
         (mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr he,hw0⟩)
       exact Or.inl (by simp [h])
-  · have hy := (G.mem_neighborFinset _ _).mpr hxy
+  · subst x
+    have hy := (G.mem_neighborFinset _ _).mpr hxy
     rw [T.outside_neighbor_partition hw0,mem_union] at hy
     rcases hy with hy|hy
     · exact Or.inr (mem_inter.mp hy).2
