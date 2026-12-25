@@ -6,6 +6,7 @@ on:
       - 'novel/934-noncubic-edge-diameter/GirthSeven*.lean'
       - 'novel/934-noncubic-edge-diameter/FullEndpoint.lean'
       - 'novel/934-noncubic-edge-diameter/audit-girth-closure.py'
+      - 'novel/934-noncubic-edge-diameter/check-girth-seven-ledger.py'
       - '.github/workflows/934-girth-closure.yml'
   workflow_dispatch:
 concurrency:
@@ -46,7 +47,7 @@ jobs:
         run: |
           set -euo pipefail
           lake update
-          lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases
+          lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases Mathlib.Data.Fin.VecNotation
           modules="${{ matrix.modules }}"
           for m in $modules; do
             ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' "$m.lean"
@@ -57,10 +58,8 @@ jobs:
             lake env leanchecker --fresh "$m"
           done
           python3 audit-girth-closure.py $modules
-          if [ "${{ matrix.target }}" = "CycleFiveTokens" ]; then
-            python3 check-five-cycle-ownership.py
-            python3 -O check-five-cycle-ownership.py
-          fi
+          python3 check-girth-seven-ledger.py
+          python3 -O check-girth-seven-ledger.py
   endpoint:
     needs: kernel
     runs-on: ubuntu-latest
@@ -87,7 +86,7 @@ jobs:
           set -euo pipefail
           ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' FullEndpoint.lean
           lake update
-          lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases
+          lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases Mathlib.Data.Fin.VecNotation
           lake build FullEndpoint
           lake env lean -DwarningAsError=true FullEndpoint.lean | tee FullEndpoint-audit.log
           lake env leanchecker --fresh FullEndpoint

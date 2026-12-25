@@ -138,7 +138,7 @@ theorem root_weighted_identity (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
     by_cases hxD : x∈D
     · simp [hxD,hd.mp hxD]
     · have hn2 : (SideSet G u v x).card≠2 := fun h2=>hxD (hd.mpr h2)
-      simp only [if_neg hxD]
+      simp [hxD]
       omega
   have hprod : ∀ x∈B,∀ y∈G.neighborFinset x∩B,
       (SideSet G u v x).card*(SideSet G u v y).card =

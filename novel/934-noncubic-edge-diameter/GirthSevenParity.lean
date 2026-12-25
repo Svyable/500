@@ -3,6 +3,7 @@ Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GirthSevenContacts
+import Mathlib.Data.Fin.VecNotation
 
 namespace Erdos934Subcubic
 open Finset SimpleGraph
@@ -553,7 +554,7 @@ are charged by bijections on original graph walks and edges. -/
 theorem no_girth_seven_51 (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
     (hg : GirthSeven G) (hm : G.edgeFinset.card=51) : False := by
   classical
-  letI : LinearOrder V := LinearOrder.lift' (Fintype.equivFin V) (Fintype.equivFin V).injective
+  let _ : LinearOrder V := LinearOrder.lift' (Fintype.equivFin V) (Fintype.equivFin V).injective
   have ha := weighted_contact_budget G hc hf hg hm
   rw [←double_events_card,←contacts_card,←extra_events_card] at ha
   have hs := contact_split G
