@@ -458,3 +458,211 @@ end Svyable.Erdos36
 #print axioms Svyable.Erdos36.square_sub_self_even
 #print axioms Svyable.Erdos36.seven_all_odd_guards
 #print axioms Svyable.Erdos36.seven_witness_gram
+
+
+namespace Svyable.Erdos36
+
+/-- Complement-symmetric potential on the last six bits (oldest first).
+The table is checked at every possible initial word and append edge. -/
+def bitVal (b : Bool) : ℕ := if b then 1 else 0
+
+def sixIndex (a b c d e f : Bool) : ℕ :=
+  32*bitVal a+16*bitVal b+8*bitVal c+4*bitVal d+2*bitVal e+bitVal f
+
+def suffixPotential (a b c d e f : Bool) : ℤ :=
+  let j := sixIndex a b c d e f
+  ([2,-3,1,-12,-6,3,-15,-14,-6,-1,3,0,-24,-5,-23,-10,
+    -1,-10,4,-11,-1,4,-2,-3,-15,-12,4,-1,-21,-4,-8,1] : List ℤ).getD
+      (min j (63-j)) 0
+
+def initialSix (a b c d e f : Bool) : ℤ :=
+    (4 : ℤ)*(disagree a b:ℤ) +
+    (4 : ℤ)*(disagree b c:ℤ) +
+    (-7 : ℤ)*(disagree a c:ℤ) +
+    (4 : ℤ)*(disagree c d:ℤ) +
+    (-7 : ℤ)*(disagree b d:ℤ) +
+    (-6 : ℤ)*(disagree a d:ℤ) +
+    (4 : ℤ)*(disagree d e:ℤ) +
+    (-7 : ℤ)*(disagree c e:ℤ) +
+    (-6 : ℤ)*(disagree b e:ℤ) +
+    (1 : ℤ)*(disagree a e:ℤ) +
+    (4 : ℤ)*(disagree e f:ℤ) +
+    (-7 : ℤ)*(disagree d f:ℤ) +
+    (-6 : ℤ)*(disagree c f:ℤ) +
+    (1 : ℤ)*(disagree b f:ℤ) +
+    (2 : ℤ)*(disagree a f:ℤ)
+
+def initialFive (a b c d e : Bool) : ℤ :=
+    (4 : ℤ)*(disagree a b:ℤ) +
+    (4 : ℤ)*(disagree b c:ℤ) +
+    (-7 : ℤ)*(disagree a c:ℤ) +
+    (4 : ℤ)*(disagree c d:ℤ) +
+    (-7 : ℤ)*(disagree b d:ℤ) +
+    (-6 : ℤ)*(disagree a d:ℤ) +
+    (4 : ℤ)*(disagree d e:ℤ) +
+    (-7 : ℤ)*(disagree c e:ℤ) +
+    (-6 : ℤ)*(disagree b e:ℤ) +
+    (1 : ℤ)*(disagree a e:ℤ)
+
+def appendCost (a b c d e f g : Bool) : ℤ :=
+    (4 : ℤ)*(disagree f g:ℤ) +
+    (-7 : ℤ)*(disagree e g:ℤ) +
+    (-6 : ℤ)*(disagree d g:ℤ) +
+    (1 : ℤ)*(disagree c g:ℤ) +
+    (2 : ℤ)*(disagree b g:ℤ) +
+    (1 : ℤ)*(disagree a g:ℤ)
+
+theorem suffixPotential_le (a b c d e f : Bool) :
+    suffixPotential a b c d e f ≤ 4 := by
+  cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> cases f <;> decide
+
+theorem initialSix_le_potential (a b c d e f : Bool) :
+    initialSix a b c d e f ≤ suffixPotential a b c d e f := by
+  cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> cases f <;> decide
+
+theorem initialFive_le_four (a b c d e : Bool) :
+    initialFive a b c d e ≤ 4 := by
+  cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> decide
+
+theorem appendCost_le_potential (a b c d e f g : Bool) :
+    appendCost a b c d e f g ≤
+      suffixPotential b c d e f g - suffixPotential a b c d e f := by
+  cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> cases f <;>
+    cases g <;> decide
+
+/-- Sum only pairs ending at the new position, with no wrapped edges. -/
+def chainStep (x : ℕ → Bool) (n : ℕ) : ℤ :=
+    (if 1 ≤ n then (4:ℤ)*(disagree (x (n-1)) (x n):ℤ) else 0) +
+    (if 2 ≤ n then (-7:ℤ)*(disagree (x (n-2)) (x n):ℤ) else 0) +
+    (if 3 ≤ n then (-6:ℤ)*(disagree (x (n-3)) (x n):ℤ) else 0) +
+    (if 4 ≤ n then (1:ℤ)*(disagree (x (n-4)) (x n):ℤ) else 0) +
+    (if 5 ≤ n then (2:ℤ)*(disagree (x (n-5)) (x n):ℤ) else 0) +
+    (if 6 ≤ n then (1:ℤ)*(disagree (x (n-6)) (x n):ℤ) else 0)
+
+def chainScore (x : ℕ → Bool) : ℕ → ℤ
+  | 0 => 0
+  | n+1 => chainScore x n + chainStep x n
+
+theorem chainScore_five (x : ℕ → Bool) :
+    chainScore x 5 = initialFive (x 0) (x 1) (x 2) (x 3) (x 4) := by
+  norm_num [chainScore,chainStep,initialFive]
+  all_goals ring
+
+theorem chainScore_six (x : ℕ → Bool) :
+    chainScore x 6 = initialSix (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) := by
+  norm_num [chainScore,chainStep,initialSix]
+  all_goals ring
+
+theorem chainStep_six_add (x : ℕ → Bool) (t : ℕ) :
+    chainStep x (t+6) = appendCost
+      (x t) (x (t+1)) (x (t+2)) (x (t+3)) (x (t+4)) (x (t+5)) (x (t+6)) := by
+  have h1 : 1 ≤ t+6 := by omega
+  have h2 : 2 ≤ t+6 := by omega
+  have h3 : 3 ≤ t+6 := by omega
+  have h4 : 4 ≤ t+6 := by omega
+  have h5 : 5 ≤ t+6 := by omega
+  have h6 : 6 ≤ t+6 := by omega
+  have he1 : t+6-1=t+5 := by omega
+  have he2 : t+6-2=t+4 := by omega
+  have he3 : t+6-3=t+3 := by omega
+  have he4 : t+6-4=t+2 := by omega
+  have he5 : t+6-5=t+1 := by omega
+  have he6 : t+6-6=t := by omega
+  simp only [chainStep,appendCost,h1,h2,h3,h4,h5,h6,if_true,
+    he1,he2,he3,he4,he5,he6]
+
+/-- The 128 local checks telescope along an arbitrary word. -/
+theorem chainScore_le_potential (x : ℕ → Bool) (t : ℕ) :
+    chainScore x (t+6) ≤ suffixPotential
+      (x t) (x (t+1)) (x (t+2)) (x (t+3)) (x (t+4)) (x (t+5)) := by
+  induction t with
+  | zero =>
+    rw [show 0+6=6 by rfl,chainScore_six]
+    exact initialSix_le_potential (x 0) (x 1) (x 2) (x 3) (x 4) (x 5)
+  | succ t ih =>
+    rw [show t+1+6=(t+6)+1 by omega,chainScore,chainStep_six_add]
+    have h := appendCost_le_potential
+      (x t) (x (t+1)) (x (t+2)) (x (t+3)) (x (t+4)) (x (t+5)) (x (t+6))
+    have hnext : suffixPotential (x (t+1)) (x (t+2)) (x (t+3))
+        (x (t+4)) (x (t+5)) (x (t+6)) =
+      suffixPotential (x (t+1)) (x (t+1+1)) (x (t+1+2))
+        (x (t+1+3)) (x (t+1+4)) (x (t+1+5)) := by
+      simp only [Nat.add_assoc]
+    rw [←hnext]
+    linarith only [ih,h]
+
+/-- Sharp boundary cost, independent of the length of the chain. -/
+theorem chainScore_le_four (x : ℕ → Bool) {n : ℕ} (hn : 5 ≤ n) :
+    chainScore x n ≤ 4 := by
+  by_cases h : n=5
+  · rw [h,chainScore_five]
+    exact initialFive_le_four _ _ _ _ _
+  · have he : n=(n-6)+6 := by omega
+    rw [he]
+    exact (chainScore_le_potential x (n-6)).trans (suffixPotential_le _ _ _ _ _ _)
+
+/-- The full valid-pair lag count, adding one terminal point. -/
+theorem fullLag_succ (x : ℕ → Bool) (n k : ℕ) (hk : 0 < k) :
+    (shiftCut x (n+1-k) 0 k:ℤ) =
+      (shiftCut x (n-k) 0 k:ℤ) +
+        if k≤n then (disagree (x (n-k)) (x n):ℤ) else 0 := by
+  by_cases h : k≤n
+  · have he : n+1-k=(n-k)+1 := by omega
+    have he' : n-k+k=n := by omega
+    rw [he,if_pos h]
+    simp only [shiftCut,Finset.sum_range_succ,Nat.add_zero,he',Nat.cast_add]
+  · have he : n+1-k=0 := by omega
+    have he' : n-k=0 := by omega
+    rw [he,he',if_neg h]
+    simp [shiftCut]
+
+def fullLagScore (x : ℕ → Bool) (n : ℕ) : ℤ :=
+    (4:ℤ)*(shiftCut x (n-1) 0 1:ℤ) +
+    (-7:ℤ)*(shiftCut x (n-2) 0 2:ℤ) +
+    (-6:ℤ)*(shiftCut x (n-3) 0 3:ℤ) +
+    (1:ℤ)*(shiftCut x (n-4) 0 4:ℤ) +
+    (2:ℤ)*(shiftCut x (n-5) 0 5:ℤ) +
+    (1:ℤ)*(shiftCut x (n-6) 0 6:ℤ)
+
+/-- The recursive score equals the actual sum of six full valid-pair
+lags. No cyclic padding or local-window surrogate is introduced. -/
+theorem chainScore_eq_fullLagScore (x : ℕ → Bool) (n : ℕ) :
+    chainScore x n = fullLagScore x n := by
+  induction n with
+  | zero => simp [chainScore,fullLagScore,shiftCut]
+  | succ n ih =>
+    rw [chainScore,ih]
+    simp only [fullLagScore,chainStep,fullLag_succ x n 1 (by decide),
+      fullLag_succ x n 2 (by decide),fullLag_succ x n 3 (by decide),
+      fullLag_succ x n 4 (by decide),fullLag_succ x n 5 (by decide),
+      fullLag_succ x n 6 (by decide)]
+    split_ifs <;> ring
+
+theorem fullLagScore_le_four (x : ℕ → Bool) {n : ℕ} (hn : 5 ≤ n) :
+    fullLagScore x n ≤ 4 := by
+  rw [←chainScore_eq_fullLagScore]
+  exact chainScore_le_four x hn
+
+/-- The length hypothesis is necessary. -/
+theorem chainScore_short_control : chainScore (fun i => decide (i=1)) 3 = 8 := by decide
+
+/-- The uniform cost is attained already at length five. -/
+theorem chainScore_sharp : ∃ x : ℕ → Bool, chainScore x 5 = 4 := by
+  refine ⟨fun i => decide (i=1 ∨ i=3),?_⟩
+  decide
+
+end Svyable.Erdos36
+#print axioms Svyable.Erdos36.suffixPotential_le
+#print axioms Svyable.Erdos36.initialSix_le_potential
+#print axioms Svyable.Erdos36.initialFive_le_four
+#print axioms Svyable.Erdos36.appendCost_le_potential
+#print axioms Svyable.Erdos36.chainScore_five
+#print axioms Svyable.Erdos36.chainScore_six
+#print axioms Svyable.Erdos36.chainStep_six_add
+#print axioms Svyable.Erdos36.chainScore_le_potential
+#print axioms Svyable.Erdos36.chainScore_le_four
+#print axioms Svyable.Erdos36.fullLag_succ
+#print axioms Svyable.Erdos36.chainScore_eq_fullLagScore
+#print axioms Svyable.Erdos36.fullLagScore_le_four
+#print axioms Svyable.Erdos36.chainScore_short_control
+#print axioms Svyable.Erdos36.chainScore_sharp
