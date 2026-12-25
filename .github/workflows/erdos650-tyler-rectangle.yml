@@ -120,3 +120,24 @@ jobs:
           assert all({x.strip() for x in ax.split(',') if x.strip()} <= allowed for _,ax in rows), rows
           print("FINITE_AXIOM_AUDIT_PASS", len(rows))
           PY
+      - name: Replay actual-window normalization adapter
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "Source HEAD $GITHUB_SHA"
+          src="$PWD/novel/erdos650-tyler-rectangle/WindowAdapter.lean"
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$src"; then exit 1; fi
+          cp "$src" mathlib-pinned/WindowAdapterReplay.lean
+          sha256sum "$src" mathlib-pinned/WindowAdapterReplay.lean
+          cd mathlib-pinned
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/WindowAdapterReplay.olean WindowAdapterReplay.lean | tee adapter-audit.log
+          lake env leanchecker -v WindowAdapterReplay
+          python3 - <<'PY'
+          import pathlib,re
+          expected = {'Tyler650.'+n for n in ['FullRow.three_of_lt','rectangle23_window_label_bound','six_witness_rows','six_witness_card']}
+          allowed = {'propext','Classical.choice','Quot.sound'}
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path("adapter-audit.log").read_text())
+          assert len(rows) == len(expected) and {x for x,_ in rows} == expected, rows
+          assert all({x.strip() for x in ax.split(',') if x.strip()} <= allowed for _,ax in rows), rows
+          print("ADAPTER_AXIOM_AUDIT_PASS", len(rows))
+          PY
