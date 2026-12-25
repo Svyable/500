@@ -288,7 +288,7 @@ theorem rank_budget_stabilizes {α : Type*} (F : α → α) (rank : α → ℕ)
     have he : (F^[c]) x=(F^[i]) x := by
       calc
         (F^[c]) x = (F^[c-i+i]) x := by
-          congr 1 <;> omega
+          exact congrArg (fun j : ℕ => (F^[j]) x) (by omega)
         _ = (F^[c-i]) ((F^[i]) x) := by rw [Function.iterate_add_apply]
         _ = (F^[i]) x := iterate_fixed_constant F _ hfix _
     exact hn (by rw [he]; exact hfix)
@@ -333,8 +333,7 @@ theorem rank_budget_sharp (B x i : ℕ) (hx : x ≤ B) :
   | succ i ih =>
     rw [Function.iterate_succ_apply',ih]
     by_cases h : x+i ≤ B
-    · rw [min_eq_right h]
-      congr 1 <;> omega
+    · rw [min_eq_right h, Nat.add_assoc]
     · rw [min_eq_left (by omega : B ≤ x+i),min_eq_left (by omega : B ≤ B+1),
           min_eq_left (by omega : B ≤ x+(i+1))]
 
