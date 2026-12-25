@@ -97,6 +97,7 @@ theorem AM_total : (∑ i : Fin 6,(T.AM i).card)=T.Ms.card := by
   have he' : ∀ i : Fin 6,(T.AM i).card=∑ y∈T.Ms,if y∈T.Branch i then (1:ℕ) else 0 := by
     intro i
     rw [he,←sum_filter,sum_const,nsmul_eq_mul,mul_one]
+    rfl
   have hh : ∀ y∈T.Ms,(∑ i : Fin 6,if y∈T.Branch i then (1:ℕ) else 0)=1 := by
     intro y hy
     obtain ⟨i,a,rfl⟩ := T.mem_Ys.mp (mem_filter.mp hy).1
@@ -114,7 +115,9 @@ theorem AM_total : (∑ i : Fin 6,(T.AM i).card)=T.Ms.card := by
     (∑ i : Fin 6,(T.AM i).card) = ∑ i : Fin 6,∑ y∈T.Ms,if y∈T.Branch i then (1:ℕ) else 0 :=
       sum_congr rfl (fun i _=>he' i)
     _ = ∑ y∈T.Ms,∑ i : Fin 6,if y∈T.Branch i then (1:ℕ) else 0 := sum_comm
-    _ = T.Ms.card := by rw [sum_congr rfl hh,sum_const,nsmul_eq_mul,mul_one]
+    _ = T.Ms.card := by
+      rw [sum_congr rfl hh,sum_const,nsmul_eq_mul,mul_one]
+      rfl
 
 theorem label_branch_degree (hg : GirthSix G) {i : Fin 6} {z : V} (hz : z∈T.Zs) :
     degIn G (T.Branch i) z=(if i∈T.labels z then 1 else 0) := by
