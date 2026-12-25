@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import CycleNineFrame
 namespace Erdos934Subcubic
 open Finset SimpleGraph
-set_option maxHeartbeats 50000000
+set_option maxHeartbeats 8000000
 set_option maxRecDepth 4096
 set_option linter.unusedSectionVars false
 variable {V : Type*} [Fintype V] [DecidableEq V]
@@ -61,36 +61,58 @@ noncomputable def outerEquiv9 (hc : CubicOnSupport G) (hg : GirthSix G)
     (hm : G.edgeFinset.card=48) : ↥(T.outerSet9 hc hg) ≃ Fin (14+T.DoubleSet.card) :=
   Fintype.equivFinOfCardEq (by rw [Fintype.card_coe,T.card_outer9 hc hg hm])
 
+/-- Generic disjoint-image partition. Opaque proof only sees
+the two injection functions, not the large graph-dependent embeddings. -/
+private noncomputable def partitionEquiv9 {A B W : Type*} (f : A→W) (g : B→W)
+    (hf : Function.Injective f) (hg : Function.Injective g)
+    (hdis : ∀ a b, f a≠g b)
+    (hcover : ∀ w, (∃ a,f a=w) ∨ (∃ b,g b=w)) : A⊕B ≃ W :=
+  Equiv.ofBijective (Sum.elim f g) ⟨by
+    intro u v h
+    rcases u with a|b <;> rcases v with c|d
+    · exact congrArg Sum.inl (hf h)
+    · exact (hdis a d h).elim
+    · exact (hdis c b h.symm).elim
+    · exact congrArg Sum.inr (hg h),by
+    intro w
+    rcases hcover w with ⟨a,ha⟩|⟨b,hb⟩
+    · exact ⟨.inl a,ha⟩
+    · exact ⟨.inr b,hb⟩⟩
+
+private noncomputable def coreInActive9 (hc : CubicOnSupport G) (hg : GirthSix G)
+    (c : T.CoreCoord9) : ↥(active G) :=
+  ⟨T.coreEmbed9 hc hg c,T.core9_active hc hg (mem_image.mpr ⟨c,mem_univ _,rfl⟩)⟩
+
+private noncomputable def outerInActive9 (hc : CubicOnSupport G) (hg : GirthSix G)
+    (hm : G.edgeFinset.card=48) (j : Fin (14+T.DoubleSet.card)) : ↥(active G) :=
+  ⟨(T.outerEquiv9 hc hg hm).symm j,
+    (mem_sdiff.mp ((T.outerEquiv9 hc hg hm).symm j).property).1⟩
+
 /-- Coordinate renaming of every active vertex, with the actual
 C9 and spoke representatives first and arbitrary outer labels last. -/
 noncomputable def allCoords9 (hc : CubicOnSupport G) (hg : GirthSix G)
     (hm : G.edgeFinset.card=48) : T.AllCoord9 ≃ ↥(active G) := by
   classical
-  let f : T.AllCoord9→↥(active G) := fun a=>match a with
-    | .inl c=>⟨T.coreEmbed9 hc hg c,T.core9_active hc hg (mem_image.mpr ⟨c,mem_univ _,rfl⟩)⟩
-    | .inr j=>⟨(T.outerEquiv9 hc hg hm).symm j,
-        (mem_sdiff.mp ((T.outerEquiv9 hc hg hm).symm j).property).1⟩
-  refine Equiv.ofBijective f ⟨?_,?_⟩
-  · intro x y h
-    rcases x with a|i <;> rcases y with b|j
-    · have he : T.coreEmbed9 hc hg a=T.coreEmbed9 hc hg b :=
-        congrArg (fun z : ↥(active G)=>z.val) h
-      exact congrArg Sum.inl ((T.coreEmbed9 hc hg).injective he)
-    · have he : T.coreEmbed9 hc hg a=(T.outerEquiv9 hc hg hm).symm j := congrArg (fun z : ↥(active G)=>z.val) h
-      exact ((mem_sdiff.mp ((T.outerEquiv9 hc hg hm).symm j).property).2
-        (he ▸ mem_image.mpr ⟨a,mem_univ _,rfl⟩)).elim
-    · have he : (T.outerEquiv9 hc hg hm).symm i=T.coreEmbed9 hc hg b := congrArg (fun z : ↥(active G)=>z.val) h
-      exact ((mem_sdiff.mp ((T.outerEquiv9 hc hg hm).symm i).property).2
-        (he.symm ▸ mem_image.mpr ⟨b,mem_univ _,rfl⟩)).elim
-    · have he : ((T.outerEquiv9 hc hg hm).symm i).val=((T.outerEquiv9 hc hg hm).symm j).val :=
-        congrArg (fun z : ↥(active G)=>z.val) h
-      exact congrArg Sum.inr ((T.outerEquiv9 hc hg hm).symm.injective (Subtype.ext he))
+  refine partitionEquiv9 (T.coreInActive9 hc hg) (T.outerInActive9 hc hg hm)
+    ?_ ?_ ?_ ?_
+  · intro a b h
+    apply (T.coreEmbed9 hc hg).injective
+    exact congrArg (fun z : ↥(active G)=>z.val) h
+  · intro a b h
+    apply (T.outerEquiv9 hc hg hm).symm.injective
+    apply Subtype.ext
+    exact congrArg (fun z : ↥(active G)=>z.val) h
+  · intro a b h
+    have hEq : T.coreEmbed9 hc hg a=((T.outerEquiv9 hc hg hm).symm b).val :=
+      congrArg (fun z : ↥(active G)=>z.val) h
+    exact ((mem_sdiff.mp ((T.outerEquiv9 hc hg hm).symm b).property).2
+      (hEq ▸ mem_image.mpr ⟨a,mem_univ _,rfl⟩))
   · rintro ⟨v,hv⟩
     by_cases h : v∈T.coreSet9 hc hg
     · obtain ⟨c,_,rfl⟩ := mem_image.mp h
-      exact ⟨Sum.inl c,Subtype.ext rfl⟩
+      exact Or.inl ⟨c,Subtype.ext rfl⟩
     · let z : ↥(T.outerSet9 hc hg) := ⟨v,mem_sdiff.mpr ⟨hv,h⟩⟩
-      refine ⟨Sum.inr (T.outerEquiv9 hc hg hm z),Subtype.ext ?_⟩
+      refine Or.inr ⟨T.outerEquiv9 hc hg hm z,Subtype.ext ?_⟩
       change ((T.outerEquiv9 hc hg hm).symm (T.outerEquiv9 hc hg hm z)).val=v
       rw [Equiv.symm_apply_apply]
       rfl
@@ -119,31 +141,40 @@ theorem coordCard9 (hc : CubicOnSupport G) (hg : GirthSix G)
   have h := spokeReps9_card T.DoubleSet (T.doubleSet_sparse hc hg)
   omega
 
-/-- Every short actual walk between active vertices lifts
-to the finite model with exactly the same length. -/
+noncomputable def coordIso9 (hc : CubicOnSupport G) (hg : GirthSix G)
+    (hm : G.edgeFinset.card=48) :
+    T.coordGraph9 hc hg hm ≃g G.induce (active G : Set V) :=
+  ⟨T.allCoords9 hc hg hm,by intro u v; rfl⟩
+
+theorem support_active9 {u v : V} (w : G.Walk u v) (hu : u∈active G) :
+    ∀ z∈w.support,z∈active G := by
+  induction w with
+  | nil =>
+    intro z hz
+    simp at hz
+    subst z
+    exact hu
+  | cons h p ih =>
+    intro z hz
+    simp only [Walk.support_cons,List.mem_cons] at hz
+    rcases hz with rfl|hz
+    · exact adj_active G h.symm
+    · exact ih (adj_active G h) z hz
+
+/-- Exact length-preserving graph-coordinate lift, using Mathlib's
+induced-support walk transport rather than a dependent recursion. -/
 noncomputable def liftWalk9 (hc : CubicOnSupport G) (hg : GirthSix G)
     (hm : G.edgeFinset.card=48) {u v : V} (w : G.Walk u v)
     (hu : u∈active G) (hv : v∈active G) :
     (T.coordGraph9 hc hg hm).Walk ((T.allCoords9 hc hg hm).symm ⟨u,hu⟩)
       ((T.allCoords9 hc hg hm).symm ⟨v,hv⟩) :=
-  match w with
-  | .nil => Walk.nil
-  | .cons he p =>
-      Walk.cons
-        (show (T.coordGraph9 hc hg hm).Adj _ _ from by
-          rw [T.coordAdj9,Equiv.apply_symm_apply,Equiv.apply_symm_apply]
-          exact he)
-        (liftWalk9 T hc hg hm p (adj_active G he) hv)
+  (w.induce (active G : Set V) (support_active9 w hu)).map (T.coordIso9 hc hg hm).symm.toHom
 
 theorem liftWalk9_length (hc : CubicOnSupport G) (hg : GirthSix G)
     (hm : G.edgeFinset.card=48) {u v : V} (w : G.Walk u v)
     (hu : u∈active G) (hv : v∈active G) :
     (T.liftWalk9 hc hg hm w hu hv).length=w.length := by
-  induction w with
-  | nil => rfl
-  | cons he p ih =>
-      simp only [liftWalk9,Walk.length_cons]
-      rw [ih]
+  simp [liftWalk9,Walk.length_induce]
 
 theorem coord_noFar9 (hc : CubicOnSupport G) (hg : GirthSix G)
     (hm : G.edgeFinset.card=48) (hf : ¬HasFarEdges G 4) :
