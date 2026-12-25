@@ -782,3 +782,164 @@ end Svyable.Erdos36
 #print axioms Svyable.Erdos36.stride_lag_residue
 #print axioms Svyable.Erdos36.strideScore_eq_chains
 #print axioms Svyable.Erdos36.strideLagScore_le
+
+namespace Svyable.Erdos36
+
+/-- A multiaffine functional on a finite cube is bounded by its vertices.
+Coordinates outside the finite set may be arbitrary; the vertex
+certificate must already cover them. No probability premise is needed. -/
+theorem finite_cube_bound {α : Type*} [DecidableEq α] (U : Finset α)
+    (f : (α → ℝ) → ℝ) (B : ℝ)
+    (haff : ∀ x i, i∈U → f x=(1-x i)*f (Function.update x i 0)+
+      x i*f (Function.update x i 1))
+    (hvertex : ∀ x, (∀ i∈U,x i=0 ∨ x i=1) → f x≤B)
+    (x : α → ℝ) (hx : ∀ i∈U,0≤x i ∧ x i≤1) : f x≤B := by
+  classical
+  have aux (S : Finset α) (hSU : S⊆U) (y : α → ℝ)
+      (hy : ∀ i∈U,0≤y i ∧ y i≤1)
+      (hv : ∀ i∈U,i∉S → y i=0 ∨ y i=1) : f y≤B := by
+    induction S using Finset.induction_on generalizing y with
+    | empty => exact hvertex y (fun i hi => hv i hi (Finset.notMem_empty i))
+    | @insert i S hi ih =>
+      have hiU := hSU (Finset.mem_insert_self _ _)
+      have hS : S⊆U := fun j hj => hSU (Finset.mem_insert_of_mem hj)
+      have h0 : f (Function.update y i 0)≤B := by
+        apply ih hS
+        · intro j hj
+          by_cases he : j=i
+          · subst j
+            simp
+          · simpa [Function.update_of_ne he] using hy j hj
+        · intro j hj hjS
+          by_cases he : j=i
+          · subst j
+            simp
+          · have hj' : j∉insert i S := by simp [he,hjS]
+            simpa [Function.update_of_ne he] using hv j hj hj'
+      have h1 : f (Function.update y i 1)≤B := by
+        apply ih hS
+        · intro j hj
+          by_cases he : j=i
+          · subst j
+            simp
+          · simpa [Function.update_of_ne he] using hy j hj
+        · intro j hj hjS
+          by_cases he : j=i
+          · subst j
+            simp
+          · have hj' : j∉insert i S := by simp [he,hjS]
+            simpa [Function.update_of_ne he] using hv j hj hj'
+      rw [haff y i hiU]
+      obtain ⟨hyl,hyu⟩ := hy i hiU
+      have h0' := mul_le_mul_of_nonneg_left h0 (sub_nonneg.mpr hyu)
+      have h1' := mul_le_mul_of_nonneg_left h1 hyl
+      linarith only [h0',h1']
+  exact aux U Finset.Subset.rfl x hx (fun i hi h => (h hi).elim)
+
+/-- The independent two-coordinate disagreement polynomial agrees with
+the original indicator at vertices and is affine in each distinct
+coordinate even for fractional bin values. -/
+def realDisagree (x y : ℝ) : ℝ := x*(1-y)+(1-x)*y
+
+theorem realDisagree_update (x : ℕ → ℝ) (j a b : ℕ) (hab : a≠b) :
+    realDisagree (x a) (x b) =
+      (1-x j)*realDisagree (Function.update x j 0 a) (Function.update x j 0 b) +
+      x j*realDisagree (Function.update x j 1 a) (Function.update x j 1 b) := by
+  by_cases ha : a=j
+  · subst a
+    simp only [Function.update_self,Function.update_of_ne hab.symm,realDisagree]
+    ring
+  · by_cases hb : b=j
+    · subst b
+      simp only [Function.update_self,Function.update_of_ne ha,realDisagree]
+      ring
+    · simp only [Function.update_of_ne ha,Function.update_of_ne hb,realDisagree]
+      ring
+
+def realLag (x : ℕ → ℝ) (L d : ℕ) : ℝ :=
+  ∑ i∈range L, realDisagree (x i) (x (i+d))
+
+theorem realLag_affine (x : ℕ → ℝ) (L d j : ℕ) (hd : 0<d) :
+    realLag x L d=(1-x j)*realLag (Function.update x j 0) L d+
+      x j*realLag (Function.update x j 1) L d := by
+  unfold realLag
+  rw [Finset.mul_sum,Finset.mul_sum,←Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro i _
+  exact realDisagree_update x j i (i+d) (by omega)
+
+def realStrideScore (x : ℕ → ℝ) (N s : ℕ) : ℝ :=
+  4*realLag x (N-1*s) (1*s)-7*realLag x (N-2*s) (2*s)-
+    6*realLag x (N-3*s) (3*s)+realLag x (N-4*s) (4*s)+
+    2*realLag x (N-5*s) (5*s)+realLag x (N-6*s) (6*s)
+
+/-- Every bin value may lie anywhere in [0,1]; the same signed
+boundary tariff survives the fractional relaxation. -/
+theorem realStrideScore_le (x : ℕ → ℝ) (N s : ℕ) (hs : 0<s)
+    (hn : 5*s≤N) (hx : ∀ i<N, 0≤x i ∧ x i≤1) :
+    realStrideScore x N s≤4*(s:ℝ) := by
+  classical
+  apply finite_cube_bound (range N) (fun y => realStrideScore y N s)
+    (4*(s:ℝ)) _ _ x (fun i hi => hx i (mem_range.mp hi))
+  · intro y j _
+    unfold realStrideScore
+    rw [realLag_affine y _ _ j (by positivity : 0<1*s),
+      realLag_affine y _ _ j (by positivity : 0<2*s),
+      realLag_affine y _ _ j (by positivity : 0<3*s),
+      realLag_affine y _ _ j (by positivity : 0<4*s),
+      realLag_affine y _ _ j (by positivity : 0<5*s),
+      realLag_affine y _ _ j (by positivity : 0<6*s)]
+    ring
+  · intro y hy
+    let z := fun i => decide (y i=1)
+    have he (d : ℕ) :
+        realLag y (N-d) d=(shiftCut z (N-d) 0 d:ℝ) := by
+      unfold realLag shiftCut
+      push_cast
+      apply Finset.sum_congr rfl
+      intro i hi
+      have hi' := mem_range.mp hi
+      obtain hi0|hi1 := hy i (mem_range.mpr (by omega))
+      all_goals obtain hj0|hj1 := hy (i+d) (mem_range.mpr (by omega))
+      all_goals norm_num [realDisagree,disagree,z,hi0,hi1,hj0,hj1]
+    have heq : realStrideScore y N s=(strideLagScore z N s:ℝ) := by
+      unfold realStrideScore strideLagScore
+      push_cast
+      rw [he (1*s),he (2*s),he (3*s),he (4*s),he (5*s),he (6*s)]
+      ring
+    rw [heq]
+    exact_mod_cast strideLagScore_le z N s hs hn
+
+/-- Dimensionless signed spin bins, matching the usual [-1,1] coordinate
+of cut-metric correlation certificates. -/
+def spinLag (z : ℕ → ℝ) (L d : ℕ) : ℝ :=
+  ∑ i∈range L,(1-z i*z (i+d))/2
+
+theorem realLag_eq_spinLag (z : ℕ → ℝ) (L d : ℕ) :
+    realLag (fun i => (z i+1)/2) L d=spinLag z L d := by
+  unfold realLag spinLag
+  apply Finset.sum_congr rfl
+  intro i _
+  unfold realDisagree
+  ring
+
+theorem normalized_spin_stride (z : ℕ → ℝ) (N s : ℕ) (hs : 0<s)
+    (hn : 5*s≤N) (hz : ∀ i<N, -1≤z i ∧ z i≤1) :
+    4*spinLag z (N-1*s) (1*s)-7*spinLag z (N-2*s) (2*s)-
+      6*spinLag z (N-3*s) (3*s)+spinLag z (N-4*s) (4*s)+
+      2*spinLag z (N-5*s) (5*s)+spinLag z (N-6*s) (6*s) ≤ 4*(s:ℝ) := by
+  have h := realStrideScore_le (fun i => (z i+1)/2) N s hs hn (by
+    intro i hi
+    obtain ⟨hlo,hhi⟩ := hz i hi
+    constructor <;> linarith)
+  unfold realStrideScore at h
+  simp only [realLag_eq_spinLag] at h
+  exact h
+
+end Svyable.Erdos36
+#print axioms Svyable.Erdos36.finite_cube_bound
+#print axioms Svyable.Erdos36.realDisagree_update
+#print axioms Svyable.Erdos36.realLag_affine
+#print axioms Svyable.Erdos36.realStrideScore_le
+#print axioms Svyable.Erdos36.realLag_eq_spinLag
+#print axioms Svyable.Erdos36.normalized_spin_stride
