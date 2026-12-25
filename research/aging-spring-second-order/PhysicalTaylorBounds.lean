@@ -243,7 +243,7 @@ theorem physical_taylor_weighted {p : ℝ} (hp : 0<p) (a : ℝ) :
   have hGamma : IntegrableOn (fun u : ℝ => u^(N+1)*Real.exp (-tailCoef p*u^(tailPower p))) (Ioi 0) := by
     simpa only [Real.rpow_natCast] using
       integrableOn_rpow_mul_exp_neg_mul_rpow (p:=tailPower p) (s:=((N+1:Nat):ℝ)) (b:=tailCoef p)
-        (by positivity) (tailPower_pos hp) (tailCoef_pos hp)
+        (by linarith [show 0≤((N+1:Nat):ℝ) by positivity]) (tailPower_pos hp) (tailCoef_pos hp)
   have hg1tail : IntegrableOn g1 (Ioi (max a 1)) := by
     have hdom := (hGamma.mono_set (Ioi_subset_Ioi (zero_le_one.trans (le_max_right a 1)))).const_mul ((1+|a|)*C1)
     apply hdom.mono' hg1cont.aestronglyMeasurable
@@ -278,7 +278,7 @@ theorem physical_taylor_weighted {p : ℝ} (hp : 0<p) (a : ℝ) :
     by_cases hu1 : u≤1
     · have hc := hcompact h u hh hhH hu.le hu1
       unfold momentDensity g g0
-      rw [indicator_of_mem ⟨hu.le,hu1⟩,abs_of_nonneg (sub_nonneg.mpr hu.le)]
+      rw [indicator_of_mem (show u∈Icc a 1 from ⟨hu.le,hu1⟩),abs_of_nonneg (sub_nonneg.mpr hu.le)]
       calc
         _ ≤ (u-a)*(h^3*C0) := mul_le_mul_of_nonneg_left hc (sub_nonneg.mpr hu.le)
         _ ≤ _ := by
@@ -288,7 +288,7 @@ theorem physical_taylor_weighted {p : ℝ} (hp : 0<p) (a : ℝ) :
       have hu0 := zero_le_one.trans hu1'
       have ht := htail h u hh (hhH.trans hH1) hu1'
       unfold momentDensity g g0 g1
-      rw [indicator_of_notMem (fun hm => hu1 hm.2),zero_add,
+      rw [indicator_of_notMem (show u∉Icc a 1 from fun hm => hu1 hm.2),zero_add,
         abs_of_nonneg (sub_nonneg.mpr hu.le),abs_of_nonneg hu0]
       calc
         _ ≤ (u-a)*(h^3*C1*u^N*Real.exp (-tailCoef p*u^(tailPower p))) :=
