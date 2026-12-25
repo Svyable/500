@@ -192,13 +192,14 @@ theorem singleMarker {V : Type} (S : List V) (ns : S.length=6) (g : V→Bool)
   obtain ⟨a,b,c,d,e,f,rfl⟩ := length_six_shape S ns
   cases ha : g a <;> cases hb : g b <;> cases hc : g c <;> cases hd : g d <;>
     cases he : g e <;> cases hf : g f <;> simp [ha,hb,hc,hd,he,hf] at one
+  all_goals simp only [List.map_cons,List.map_nil,ha,hb,hc,hd,he,hf,encodeBits,boolNum]
   all_goals first
-    | exact ⟨⟨0,by decide⟩,by simp [ha,hb,hc,hd,he,hf,encodeBits,boolNum]; done⟩
-    | exact ⟨⟨1,by decide⟩,by simp [ha,hb,hc,hd,he,hf,encodeBits,boolNum]; done⟩
-    | exact ⟨⟨2,by decide⟩,by simp [ha,hb,hc,hd,he,hf,encodeBits,boolNum]; done⟩
-    | exact ⟨⟨3,by decide⟩,by simp [ha,hb,hc,hd,he,hf,encodeBits,boolNum]; done⟩
-    | exact ⟨⟨4,by decide⟩,by simp [ha,hb,hc,hd,he,hf,encodeBits,boolNum]; done⟩
-    | exact ⟨⟨5,by decide⟩,by simp [ha,hb,hc,hd,he,hf,encodeBits,boolNum]; done⟩
+    | refine ⟨⟨0,by decide⟩,?_⟩; decide
+    | refine ⟨⟨1,by decide⟩,?_⟩; decide
+    | refine ⟨⟨2,by decide⟩,?_⟩; decide
+    | refine ⟨⟨3,by decide⟩,?_⟩; decide
+    | refine ⟨⟨4,by decide⟩,?_⟩; decide
+    | refine ⟨⟨5,by decide⟩,?_⟩; decide
 
 #print axioms weighted_column_transport
 #print axioms actual_columns
