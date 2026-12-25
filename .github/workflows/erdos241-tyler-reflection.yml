@@ -38,7 +38,8 @@ jobs:
           source=../erdos241-tyler-reflection/ReflectionTariff.lean
           if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$source"; then exit 1; fi
           mkdir -p .lake/build/lib/lean
-          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/ReflectionTariff.olean "$source" | tee audit.log
+          cp "$source" ReflectionTariff.lean
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/ReflectionTariff.olean ReflectionTariff.lean | tee audit.log
           lake env leanchecker -v ReflectionTariff
           python3 - <<'PY'
           import re
