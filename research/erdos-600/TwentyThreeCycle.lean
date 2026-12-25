@@ -219,6 +219,7 @@ private theorem within_tail (r : Nat) (rs : List Nat) (cap : Nat → Nat)
     (fun j => decide ((((r::rs).map fun q => bit q j)).sum≤cap j)) h hj
   have b := decide_eq_true_eq.mp a
   simp only [List.map_cons,List.sum_cons] at b
+  change decide ((rs.map fun q => bit q j).sum≤cap j-bit r j)=true
   exact decide_eq_true_eq.mpr (by omega)
 
 private theorem legal_within (rs : List Nat) (h : legal rs=true) :
@@ -228,6 +229,7 @@ private theorem legal_within (rs : List Nat) (h : legal rs=true) :
   intro j hj
   have a := all_member (List.range 6) (fun j => ((rs.map fun r => bit r j).sum==2)) h hj
   have b : (rs.map fun r => bit r j).sum=2 := by simpa using a
+  change decide ((rs.map fun r => bit r j).sum≤2)=true
   exact decide_eq_true_eq.mpr (by omega)
 
 theorem choose_complete (rs allowed : List Nat) (cap : Nat → Nat)
