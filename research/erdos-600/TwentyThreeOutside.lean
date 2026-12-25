@@ -73,6 +73,7 @@ theorem simultaneous_outside_misses {G : V → V → Prop} {L : List V}
     unfold Lower.uniformBits
     simp [d,c.1,c.2]
   have h := subset_length nodup sub
+  change M.length≤Lower.fourRows G L v x y
   simpa only [Lower.fourRows,part_length] using h
 
 /-- Degree-sum-35 ordinary columns cannot have simultaneous misses;
