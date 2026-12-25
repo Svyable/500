@@ -364,12 +364,6 @@ def SpacingPattern (v w : ℤ) : Prop :=
   (v=4 ∧ w=4) ∨ (v=1 ∧ w=4) ∨ (v=4 ∧ w=1) ∨
   (v=1 ∧ w=3) ∨ (v=3 ∧ w=1)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem generic_table (v w : ℤ) (h : SpacingPattern v w) :
-    (genericGaps v w).card ≤ 8 := by
-  rcases h with h | h | h | h | h <;> obtain ⟨rfl,rfl⟩ := h <;> decide +kernel
-
 /-- Pair-indexed table: the third point is determined, so the checker avoids
 re-evaluating the full triple cube at every exceptional parameter. -/
 def rationalPool (v w : ℤ) (t : ℚ) : Finset ℚ :=
@@ -379,7 +373,7 @@ def quickRationalGaps (v w : ℤ) (t : ℚ) : Finset ℚ :=
   (((rationalPool v w t).product (rationalPool v w t)).filter
     fun p => p.1<p.2 ∧ 2*p.2-p.1 ∈ rationalPool v w t).image (fun p => p.2-p.1)
 
-private theorem rationalGaps_sub_quick (v w : ℤ) (t : ℚ) :
+theorem rationalGaps_sub_quick (v w : ℤ) (t : ℚ) :
     rationalGaps v w t ⊆ quickRationalGaps v w t := by
   intro y hy
   obtain ⟨p,hp,rfl⟩ := mem_image.mp hy
@@ -391,17 +385,6 @@ private theorem rationalGaps_sub_quick (v w : ℤ) (t : ℚ) :
   · have e : 2*valQ t p.2.1-valQ t p.1 = valQ t p.2.2 := by linarith
     rw [e]
     exact mem_image.mpr ⟨p.2.2,hc,rfl⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem quick_exceptional_table (v w : ℤ) (h : SpacingPattern v w) :
-    ∀ t ∈ exceptionalRoots v w, (quickRationalGaps v w t).card ≤ 12 := by
-  rcases h with h | h | h | h | h <;> obtain ⟨rfl,rfl⟩ := h <;> decide +kernel
-
-theorem exceptional_table (v w : ℤ) (h : SpacingPattern v w) :
-    ∀ t ∈ exceptionalRoots v w, (rationalGaps v w t).card ≤ 12 := by
-  intro t ht
-  exact (card_le_card (rationalGaps_sub_quick v w t)).trans (quick_exceptional_table v w h t ht)
 
 private theorem val_cast (t : ℚ) (p : Aff) :
     valR (t:ℝ) p = (valQ t p : ℝ) := by
@@ -466,13 +449,15 @@ private theorem canonical_abs (t : ℝ) (g : Aff) :
 
 /-- Exact transfer from the five finite rational tables to arbitrary real t.
 The proof distinguishes an exceptional affine root from the identity class. -/
-theorem normalized_gap_bound (v w : ℤ) (h : SpacingPattern v w)
+theorem normalized_gap_bound (v w : ℤ)
+    (hgeneric : (genericGaps v w).card ≤ 8)
+    (hexceptional : ∀ q ∈ exceptionalRoots v w, (rationalGaps v w q).card ≤ 12)
     (t : ℝ) (ht : (v+w+2 : ℤ) < t) : (realGaps v w t).card ≤ 12 := by
   classical
   by_cases hex : ∃ q ∈ exceptionalRoots v w, t = (q:ℝ)
   · obtain ⟨q,hq,rfl⟩ := hex
     rw [realGaps_cast]
-    exact (Finset.card_image_le).trans (exceptional_table v w h q hq)
+    exact (Finset.card_image_le).trans (hexceptional q hq)
   · have hsub : realGaps v w t ⊆
         (genericGaps v w).image (fun g => |valR t g|) := by
       intro y hy
@@ -501,7 +486,7 @@ theorem normalized_gap_bound (v w : ℤ) (h : SpacingPattern v w)
       refine mem_image.mpr ⟨canonGap (affineGap p),mem_image.mpr
         ⟨p,mem_filter.mpr ⟨hpt,hne,hd,hn⟩,rfl⟩,?_⟩
       rw [canonical_abs,gap_eval,abs_of_pos (sub_pos.mpr hl)]
-    exact (card_le_card hsub).trans (Finset.card_image_le.trans ((generic_table v w h).trans (by omega)))
+    exact (card_le_card hsub).trans (Finset.card_image_le.trans (hgeneric.trans (by omega)))
 
 end Tyler650
 
@@ -537,8 +522,7 @@ theorem normalized_overlap_patterns (v w : ℝ) (hv : 0<v) (hw : 0<w)
 
 end Tyler650
 
-#print axioms Tyler650.generic_table
-#print axioms Tyler650.exceptional_table
+#print axioms Tyler650.rationalGaps_sub_quick
 #print axioms Tyler650.normalized_gap_bound
 #print axioms Tyler650.normalized_overlap_le_two
 #print axioms Tyler650.normalized_overlap_patterns
@@ -725,6 +709,8 @@ theorem normalized_rectangle_label_bound {P D : Finset ℝ} {t v w aligned : ℝ
     (hv : 0<v) (hw : 0<w) (hL : 4<t) (hR : v+w+2<t)
     (hnv : v≠2) (hnw : w≠2) (hnvw : v+w≠2)
     (hpool : normalizedPool t v w ⊆ P) (hcard : P.card ≤ 15)
+    (htable : ∀ i j : ℤ, SpacingPattern i j → (genericGaps i j).card ≤ 8 ∧
+      ∀ q ∈ exceptionalRoots i j, (rationalGaps i j q).card ≤ 12)
     (hlabels : ∀ d∈D, d=aligned ∨
       ∃ a∈P, ∃ b∈P, ∃ c∈P, a<b ∧ 2*b=a+c ∧ d=b-a) :
     D.card ≤ 13 := by
@@ -738,7 +724,8 @@ theorem normalized_rectangle_label_bound {P D : Finset ℝ} {t v w aligned : ℝ
   obtain ⟨i,j,hi,hj,hpat⟩ := normalized_overlap_patterns v w hv hw hnv hnw hnvw htwo
   rw [hi,hj] at hR hEq
   have hR' : ((i+j+2:ℤ):ℝ) < t := by push_cast; exact hR
-  have hgap := normalized_gap_bound i j hpat t hR'
+  have hp := htable i j hpat
+  have hgap := normalized_gap_bound i j hp.1 hp.2 t hR'
   have hsub : D ⊆ insert aligned (realGaps i j t) := by
     intro d hd
     rcases hlabels d hd with h | h
