@@ -1498,7 +1498,9 @@ theorem low_eleven_page_tariff {G : V → V → Prop} {L : List V}
     by_cases hn : 0<R.length
     · have t := mantel (G := F) sF free hn
       rwa [ae] at t
-    have h : R=[] := by cases R <;> simp at hn ⊢
+    have h : R=[] := by
+      have n : R.length=0 := by omega
+      simpa using n
     simp [h,arcs]
   by_cases small : H12.length≤6
   · rw [if_pos small]
@@ -1512,6 +1514,327 @@ theorem low_eleven_page_tariff {G : V → V → Prop} {L : List V}
   rw [r7] at mantelR sums
   omega
 
+private theorem sumOn_filter (L : List V) (p : V → Prop) (f : V → Nat) :
+    sumOn (part L p) f=sumOn L (fun x=>if p x then f x else 0) := by
+  induction L with
+  | nil => rfl
+  | cons x L ih =>
+    by_cases h : p x <;> simp [part,sumOn,List.filter_cons,h] at ih ⊢ <;> omega
+
+private theorem degree_three_classes (G : V → V → Prop) (L : List V)
+    (f : V → Nat) (range : ∀ x∈L, f x≤13) (u : V) :
+    deg G L u=deg G (part L (fun z=>f z≤11)) u+
+      deg G (part L (fun z=>f z=12)) u+deg G (part L (fun z=>f z=13)) u := by
+  induction L with
+  | nil => rfl
+  | cons x L ih =>
+    have r := range x (by simp)
+    have a := ih (fun y hy=>range y (by simp [hy]))
+    rcases (show f x≤11 ∨ f x=12 ∨ f x=13 by omega) with h|h|h
+    · have h12 : f x≠12 := by omega
+      have h13 : f x≠13 := by omega
+      by_cases e : G u x <;> simp [part,deg,List.filter_cons,List.countP_cons,h,h12,h13,e] at a ⊢ <;> omega
+    · by_cases e : G u x <;> simp [part,deg,List.filter_cons,List.countP_cons,h,e] at a ⊢ <;> omega
+    · by_cases e : G u x <;> simp [part,deg,List.filter_cons,List.countP_cons,h,e] at a ⊢ <;> omega
+
+/-- Exact page-cap charge for high13 vertices whose neighbors are all low,
+combining the low-eleven local tariff and the complementary low-edge ledger.
+The cross gap is the actual one-direction deficit, not an assumed constant. -/
+theorem high_thirteen_low_bill {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (nd : L.Nodup) (all : ∀ x, x∈L)
+    (sym : ∀ {x y}, G x y → G y x) (old : ∀ x y, G x y → Book G 4 x y)
+    (range : ∀ z, deg G L z≤13)
+    (no13 : ∀ x y, 13≤deg G L x → 12≤deg G L y → ¬G x y)
+    (hcap : (part L (fun z=>deg G L z=12)).length≤7) :
+    let d := deg G L
+    let H12 := part L (fun z=>d z=12)
+    let H13 := part L (fun z=>d z=13)
+    let K := part L (fun z=>d z≤11)
+    let C12 := sumOn K (deg G H12)
+    let C13 := sumOn K (deg G H13)
+    let W := sumOn K (fun u=>sumOn H13 (fun v=>if G u v then 4-Lower.pg G L u v else 0))
+    8*C13+5*C12≤4*sumOn K d+W+
+      (part L (fun z=>d z≤10)).length*H12.length+
+      (if H12.length≤6 then 0 else 3)*K.length := by
+  let d := deg G L
+  let H12 := part L (fun z=>d z=12)
+  let H13 := part L (fun z=>d z=13)
+  let K := part L (fun z=>d z≤11)
+  let t := fun u => sumOn H13 (fun v=>if G u v then Lower.pg G L u v else 0)
+  let q := fun u => sumOn H12 (fun v=>if G u v then Lower.pg G K u v else 0)
+  let w := fun u => sumOn H13 (fun v=>if G u v then 4-Lower.pg G L u v else 0)
+  let C12 := sumOn K (deg G H12)
+  let C13 := sumOn K (deg G H13)
+  let W := sumOn K w
+  let err := if H12.length≤6 then 0 else 3
+  change 8*C13+5*C12≤4*sumOn K d+W+
+    (part L (fun z=>d z≤10)).length*H12.length+err*K.length
+  have tSwap (u : V) : t u=sumOn K (fun z=>if G u z then Lower.pg G H13 u z else 0) := by
+    change sumOn H13 (fun v=>if G u v then Lower.pg G L u v else 0)=_
+    rw [←local_cross_pages G H13 K u sym]
+    apply sumOn_congr
+    intro v hv
+    by_cases e : G u v
+    · have h13 : d v=13 := (part_mem.mp hv).2
+      have eq := page_on_support_eq (G := G) (L := L) (fun z=>d z≤11) u v (by
+        intro z _ p
+        by_cases g : d z≤11
+        · exact g
+        have hv13 : 13≤deg G L v := by change 13≤d v; omega
+        have hz12 : 12≤deg G L z := by change 12≤d z; omega
+        exact False.elim (no13 v z hv13 hz12 p.2))
+      change Lower.pg G K u v=Lower.pg G L u v at eq
+      rw [if_pos e,if_pos e,eq]
+    simp [e]
+  have qSwap (u : V) : q u=sumOn K (fun z=>if G u z then Lower.pg G H12 u z else 0) :=
+    local_cross_pages G H12 K u sym
+  have pageSum (u z : V) : Lower.pg G H12 u z+Lower.pg G H13 u z≤Lower.pg G L u z := by
+    rw [page_sumOn,page_sumOn,page_sumOn]
+    exact sumOn_disjoint L (fun x=>d x=12) (fun x=>d x=13)
+      (fun x=>if Page G u z x then 1 else 0) (by intro x _ h; omega)
+  have row (u : V) : t u+q u≤4*deg G K u := by
+    rw [tSwap,qSwap,←sumOn_add,←indicator_sum G K u 4]
+    apply sumOn_mono
+    intro z _
+    by_cases e : G u z
+    · have a := pageSum u z
+      have b := page_cap (G := G) nd old e
+      simp only [if_pos e]
+      omega
+    simp [e]
+  have total := sumOn_mono K (fun u=>t u+q u) (fun u=>4*deg G K u) (fun u _=>row u)
+  rw [sumOn_add,sumOn_scale] at total
+  change sumOn K t+sumOn K q≤4*arcs G K at total
+  have tw (u : V) : t u+w u=4*deg G H13 u := by
+    change sumOn H13 (fun v=>if G u v then Lower.pg G L u v else 0)+
+      sumOn H13 (fun v=>if G u v then 4-Lower.pg G L u v else 0)=_
+    rw [←sumOn_add,←indicator_sum G H13 u 4]
+    apply sumOn_congr
+    intro v _
+    by_cases e : G u v
+    · have cap := page_cap (G := G) nd old e
+      simp only [if_pos e]
+      omega
+    simp [e]
+  have tw' := sumOn_congr K (fun u=>t u+w u) (fun u=>4*deg G H13 u) (fun u _=>tw u)
+  rw [sumOn_add,sumOn_scale] at tw'
+  change sumOn K t+W=4*C13 at tw'
+  have local (u : V) (hu : u∈K) :
+      deg G H12 u≤q u+err+(if d u≤10 then H12.length else 0) := by
+    by_cases lower : d u≤10
+    · have b := degree_le_length G H12 u
+      rw [if_pos lower]
+      omega
+    have h := (part_mem.mp hu).2
+    change d u≤11 at h
+    have du : deg G L u=11 := by change d u=11; omega
+    have a := low_eleven_page_tariff (G := G) len nd all sym old range no13 u du hcap
+    let A := part L (fun x=>G u x ∧ d x=12)
+    change A.length≤sumOn A (Lower.pg G K u)+err at a
+    have c : A.length=deg G H12 u := by
+      change (part L (fun x=>G u x ∧ d x=12)).length=deg G H12 u
+      rw [←filter_degree_length G H12 u]
+      change (part L (fun x=>G u x ∧ d x=12)).length=(part (part L (fun x=>d x=12)) (G u)).length
+      induction L with
+      | nil => rfl
+      | cons x L ih =>
+        by_cases p : G u x <;> by_cases r : d x=12 <;> simp [part,List.filter_cons,p,r] at ih ⊢ <;> omega
+    have se : sumOn A (Lower.pg G K u)=q u := by
+      change sumOn A (Lower.pg G K u)=sumOn H12 (fun v=>if G u v then Lower.pg G K u v else 0)
+      rw [sumOn_filter,sumOn_filter]
+      apply sumOn_congr
+      intro x _
+      by_cases p : G u x <;> by_cases r : d x=12 <;> simp [A,H12,p,r]
+    rw [c,se] at a
+    rw [if_neg lower]
+    omega
+  have Q := sumOn_mono K (deg G H12)
+    (fun u=>q u+err+(if d u≤10 then H12.length else 0)) local
+  rw [sumOn_add,sumOn_add,sumOn_const] at Q
+  have kprice : sumOn K (fun u=>if d u≤10 then H12.length else 0)≤
+      (part L (fun z=>d z≤10)).length*H12.length := by
+    have a := sumOn_part_le L (fun z=>d z≤11) (fun u=>if d u≤10 then H12.length else 0)
+    have b := countWeight L (fun z=>d z≤10) H12.length
+    change sumOn K (fun u=>if d u≤10 then H12.length else 0)≤_ at a
+    rw [Nat.mul_comm]
+    omega
+  change C12≤sumOn K q+K.length*err+sumOn K (fun u=>if d u≤10 then H12.length else 0) at Q
+  have mass := sumOn_congr K d (fun u=>deg G K u+deg G H12 u+deg G H13 u)
+    (fun u _=>degree_three_classes G L d (fun z _=>range z) u)
+  rw [sumOn_add,sumOn_add] at mass
+  change sumOn K d=arcs G K+C12+C13 at mass
+  omega
+
+/-- The actual one-direction low/high13 deficit is at most half the
+global directed deficit. This is where the common-graph symmetry is used. -/
+theorem high_thirteen_cross_gap {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (nd : L.Nodup) (all : ∀ x, x∈L)
+    (sym : ∀ {x y}, G x y → G y x) (old : ∀ x y, G x y → Book G 4 x y)
+    (edges : arcs G L=266) :
+    let d := deg G L
+    let A := part L (fun z=>d z=13)
+    let K := part L (fun z=>d z≤11)
+    let W := sumOn K (fun u=>sumOn A (fun v=>if G u v then 4-Lower.pg G L u v else 0))
+    3*OddPage.degreeLoss G L 11+W≤64 := by
+  let d := deg G L
+  let A := part L (fun z=>d z=13)
+  let K := part L (fun z=>d z≤11)
+  let g := fun x y => if G x y then 4-Lower.pg G L x y else 0
+  let p := fun x y => if G x y then Lower.pg G L x y else 0
+  let W := sumOn K (fun u=>sumOn A (g u))
+  let M := sumOn L (fun u=>sumOn L (g u))
+  let T := sumOn L (fun u=>sumOn L (p u))
+  change 3*OddPage.degreeLoss G L 11+W≤64
+  have reverse : W=sumOn A (fun u=>sumOn K (g u)) := by
+    change sumOn K (fun u=>sumOn A (g u))=_
+    rw [sumOn_swap]
+    apply sumOn_congr
+    intro u _
+    apply sumOn_congr
+    intro v _
+    have e : G u v ↔ G v u := ⟨sym,sym⟩
+    by_cases h : G u v
+    · have k := sym h
+      simp only [g,if_pos h,if_pos k]
+      rw [page_comm G L]
+    have k : ¬G v u := fun a=>h (sym a)
+    simp [g,h,k]
+  have a : W≤sumOn K (fun u=>sumOn L (g u)) := by
+    change sumOn K (fun u=>sumOn A (g u))≤_
+    apply sumOn_mono
+    intro u _
+    exact sumOn_part_le L (fun z=>d z=13) (g u)
+  have b : W≤sumOn A (fun u=>sumOn L (g u)) := by
+    rw [reverse]
+    apply sumOn_mono
+    intro u _
+    exact sumOn_part_le L (fun z=>d z≤11) (g u)
+  have dis := sumOn_disjoint L (fun z=>d z≤11) (fun z=>d z=13)
+    (fun u=>sumOn L (g u)) (by intro z _ h; omega)
+  change sumOn K (fun u=>sumOn L (g u))+sumOn A (fun u=>sumOn L (g u))≤M at dis
+  have identity : M+T=1064 := by
+    change sumOn L (fun x=>sumOn L (g x))+sumOn L (fun x=>sumOn L (p x))=1064
+    rw [←sumOn_add]
+    have eq := sumOn_congr L (fun x=>sumOn L (g x)+sumOn L (p x)) (fun x=>4*deg G L x)
+      (by
+        intro x _
+        rw [←sumOn_add,←indicator_sum G L x 4]
+        apply sumOn_congr
+        intro y _
+        by_cases e : G x y
+        · have cap := page_cap (G := G) nd old e
+          simp only [g,p,if_pos e]
+          omega
+        simp [g,p,e])
+    rw [eq,sumOn_scale]
+    change 4*arcs G L=1064
+    rw [edges]
+  have eq : T=Lower.mass G L (Lower.pg G L) := rfl
+  have bd := deficit_budget (G := G) len sym nd all old edges
+  rw [←eq] at bd
+  omega
+
+/-- Exact cross counts and high12 internal arcs in the high13-only-low
+regime. Every term comes from the same graph's actual degree partition. -/
+theorem high_thirteen_cross_counts {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (nd : L.Nodup)
+    (sym : ∀ {x y}, G x y → G y x) (old : ∀ x y, G x y → Book G 4 x y)
+    (edges : arcs G L=266) (range : ∀ z, deg G L z≤13)
+    (no13 : ∀ x y, 13≤deg G L x → 12≤deg G L y → ¬G x y) :
+    let d := deg G L
+    let H12 := part L (fun z=>d z=12)
+    let H13 := part L (fun z=>d z=13)
+    let K := part L (fun z=>d z≤11)
+    sumOn K (deg G H13)=13*H13.length ∧
+    sumOn K (deg G H12)+arcs G H12=12*H12.length ∧
+    2*arcs G H12≤H12.length*H12.length ∧
+    sumOn K d+12*H12.length+13*H13.length=266 := by
+  let d := deg G L
+  let A := part L (fun z=>d z=13)
+  let B := part L (fun z=>d z=12)
+  let K := part L (fun z=>d z≤11)
+  change sumOn K (deg G A)=13*A.length ∧
+    sumOn K (deg G B)+arcs G B=12*B.length ∧
+    2*arcs G B≤B.length*B.length ∧
+    sumOn K d+12*B.length+13*A.length=266
+  have zeroA (v : V) (hv : v∈A) (C : List V) (high : ∀ z∈C,12≤d z) : deg G C v=0 := by
+    apply deg_zero_on
+    intro z hz e
+    have a : 13≤d v := by have h := (part_mem.mp hv).2; omega
+    exact no13 v z a (high z hz) e
+  have one (v : V) (hv : v∈A) : deg G K v=13 := by
+    have p := degree_three_classes G L d (fun z _=>range z) v
+    change d v=deg G K v+deg G B v+deg G A v at p
+    have b := zeroA v hv B (fun z hz=>by have h:=(part_mem.mp hz).2; omega)
+    have a := zeroA v hv A (fun z hz=>by have h:=(part_mem.mp hz).2; omega)
+    have d13 : d v=13 := (part_mem.mp hv).2
+    omega
+  have c13 : sumOn K (deg G A)=13*A.length := by
+    rw [cross_swap G K A sym]
+    rw [sumOn_congr A (deg G K) (fun _=>13) one,sumOn_const,Nat.mul_comm]
+  have two (v : V) (hv : v∈B) : deg G K v+deg G B v=12 := by
+    have p := degree_three_classes G L d (fun z _=>range z) v
+    change d v=deg G K v+deg G B v+deg G A v at p
+    have d12 : d v=12 := (part_mem.mp hv).2
+    have z : deg G A v=0 := by
+      apply deg_zero_on
+      intro x hx e
+      have a : 13≤d x := by have h:=(part_mem.mp hx).2; omega
+      exact no13 x v a (by omega) (sym e)
+    omega
+  have c12 : sumOn K (deg G B)+arcs G B=12*B.length := by
+    rw [cross_swap G K B sym]
+    change sumOn B (deg G K)+sumOn B (deg G B)=12*B.length
+    rw [←sumOn_add,sumOn_congr B (fun v=>deg G K v+deg G B v) (fun _=>12) two,sumOn_const,Nat.mul_comm]
+  let F := fun x y=>G x y ∧ d x=12 ∧ d y=12
+  have sF {x y : V} (e : F x y) : F y x := ⟨sym e.1,e.2.2,e.2.1⟩
+  have free : ∀ x y z, F x y → ¬Page F x y z := by
+    intro x y z e p
+    have a := e.2.1
+    have b := e.2.2
+    have c := p.1.2.2
+    have t := (triangle_cap23 (G := G) len nd old e.1 p.2.1 (sym p.1.1)).1
+    change d x+d y+d z≤35 at t
+    omega
+  have eq : arcs F B=arcs G B := by
+    apply sumOn_congr
+    intro x hx
+    apply deg_congr
+    intro y hy
+    simp [F,(part_mem.mp hx).2,(part_mem.mp hy).2]
+  have mant : 2*arcs G B≤B.length*B.length := by
+    by_cases p : 0<B.length
+    · have h := mantel (G := F) sF free p
+      rwa [eq] at h
+    have empty : B=[] := by
+      have n : B.length=0 := by omega
+      simpa using n
+    simp [empty,arcs]
+  have aSum : sumOn A d=13*A.length := by
+    rw [sumOn_congr A d (fun _=>13) (fun x hx=>(part_mem.mp hx).2),sumOn_const,Nat.mul_comm]
+  have bSum : sumOn B d=12*B.length := by
+    rw [sumOn_congr B d (fun _=>12) (fun x hx=>(part_mem.mp hx).2),sumOn_const,Nat.mul_comm]
+  have s : sumOn K d+sumOn B d+sumOn A d=sumOn L d := by
+    change sumOn (part L (fun z=>d z≤11)) d+sumOn (part L (fun z=>d z=12)) d+
+      sumOn (part L (fun z=>d z=13)) d=sumOn L d
+    rw [sumOn_filter,sumOn_filter,sumOn_filter,←sumOn_add,←sumOn_add]
+    apply sumOn_congr
+    intro z _
+    have r := range z
+    change d z≤13 at r
+    rcases (show d z≤11 ∨ d z=12 ∨ d z=13 by omega) with h|h|h
+    · have n12 : d z≠12 := by omega
+      have n13 : d z≠13 := by omega
+      simp [h,n12,n13]
+    · simp [h]
+    · simp [h]
+  have mass : sumOn L d=266 := edges
+  rw [aSum,bSum,mass] at s
+  exact ⟨c13,c12,mant,s⟩
+
+#print axioms high_thirteen_cross_gap
+#print axioms high_thirteen_cross_counts
+#print axioms high_thirteen_low_bill
 #print axioms low_eleven_page_tariff
 #print axioms high_thirteen_no_high_small_pool
 #print axioms broad_low_counts
