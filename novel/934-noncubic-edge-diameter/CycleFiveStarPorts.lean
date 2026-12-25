@@ -103,7 +103,7 @@ theorem star_children_disjoint {c : V} (h : c∈T.Ones5) :
   have hwy := (G.mem_neighborFinset _ _).mp (mem_inter.mp hy').1
   have hyY := (mem_inter.mp hy).2
   let p := Walk.cons hzy (Walk.cons hwy.symm Walk.nil)
-  have hp : p.IsPath := by simp [p,Walk.isPath_def,hzy.ne,hwy.ne,hne]
+  have hp : p.IsPath := by simp [p,Walk.isPath_def,hzy.ne,hwy.ne.symm,hne]
   have hyc : y≠c := by
     intro he
     subst y
@@ -116,12 +116,12 @@ theorem star_children_disjoint {c : V} (h : c∈T.Ones5) :
     have hl := congrArg Walk.length he
     simp [p,q] at hl
   · let q := Walk.cons hz'.1.symm Walk.nil
-    have hq : q.IsPath := by simp [q,Walk.isPath_def,hz'.1.ne]
+    have hq : q.IsPath := by simp [q,Walk.isPath_def,hne]
     have he := short_paths_unique_g5 G hg hp hq (by change 2+1≤4; decide)
     have hl := congrArg Walk.length he
     simp [p,q] at hl
   · let q := Walk.cons hz'.1.symm (Walk.cons hw'.1 Walk.nil)
-    have hq : q.IsPath := by simp [q,Walk.isPath_def,hz'.1.ne,hz'.1.ne.symm,hw'.1.ne,hne]
+    have hq : q.IsPath := by simp [q,Walk.isPath_def,hz'.1.ne.symm,hw'.1.ne,hne]
     have he := short_paths_unique_g5 G hg hp hq (by change 2+2≤4; decide)
     have hx := congrArg (fun r : G.Walk z w=>r.getVert 1) he
     exact hyc hx
@@ -137,7 +137,8 @@ theorem starChild5_card {c : V} (h : c∈T.Ones5) : (T.starChild5 c).card=5 := b
   rw [h1,sum_congr rfl hh,sum_const,nsmul_eq_mul]
   have hcard := T.one5_two_neighbors hc hf hm hg h
   change (G.neighborFinset c∩T.Twos5).card=2 at hcard
-  omega
+  rw [hcard]
+  decide
 
 include hc hf hm hg in
 theorem Y5_next {y z : V} (hy : y∈T.Y5s) (he : G.Adj y z) :

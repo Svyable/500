@@ -81,7 +81,10 @@ theorem actual_star_split (s : Fin 4) :
   have hkB : k∉T.labels5 b := fun hi=>(Finset.disjoint_left.mp hdisB) (by rw [hlabel]; simp) hi
   have hcovA := T.outside5_cover hf (T.one_mem_outer hc') (T.two_mem_outer (mem_inter.mp ha).2) hea
   have hcovB := T.outside5_cover hf (T.one_mem_outer hc') (T.two_mem_outer (mem_inter.mp hb).2) heb
-  rw [hlabel,singleton_union] at hcovA hcovB
+  have hcovA' : ∀ i : Fin 5,i∈insert k (T.labels5 a) ∨ i+1∈insert k (T.labels5 a) := by
+    simpa only [hlabel,mem_union,mem_singleton,mem_insert] using hcovA
+  have hcovB' : ∀ i : Fin 5,i∈insert k (T.labels5 b) ∨ i+1∈insert k (T.labels5 b) := by
+    simpa only [hlabel,mem_union,mem_singleton,mem_insert] using hcovB
   have hall : insert k (T.labels5 a∪T.labels5 b)=univ := by
     ext i
     simp only [mem_univ,iff_true]
@@ -96,7 +99,7 @@ theorem actual_star_split (s : Fin 4) :
     · exact mem_insert.mpr (Or.inr (mem_union.mpr (Or.inl hil)))
     · exact mem_insert.mpr (Or.inr (mem_union.mpr (Or.inr hil)))
   exact ⟨a,b,hab,hea,heb,(mem_inter.mp ha).2,(mem_inter.mp hb).2,hstar,
-    hleA.trans (by omega),hleB.trans (by omega),hkA,hkB,hdis,hall,hcovA,hcovB⟩
+    hleA.trans (by omega),hleB.trans (by omega),hkA,hkB,hdis,hall,hcovA',hcovB'⟩
 
 include hc hf hm hg in
 theorem two_leaf_not_adj {a b : V} (ha : a∈T.Twos5) (hb : b∈T.Twos5)
