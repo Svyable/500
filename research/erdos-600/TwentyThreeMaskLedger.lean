@@ -18,8 +18,9 @@ theorem column_mask_count (f : Roster G L) (A : List V) (j : Nat) (hj : j<12) :
     unfold misses at ih ⊢
     simp only [List.map_cons,List.sum_cons]
     rw [rowMask_bit f w j hj,ih]
-    by_cases e : G w (f.N.get ⟨j,by rw [f.n_len];exact hj⟩) <;>
-      simp [part,boolNum,List.filter_cons,e] <;> omega
+    let z := f.N.get ⟨j,by rw [f.n_len];exact hj⟩
+    change boolNum (decide (¬G w z)) + (part A (fun v=>¬G v z)).length = (part (w::A) (fun v=>¬G v z)).length
+    by_cases e : G w z <;> simp [part,boolNum,List.filter_cons,e]
 
 theorem column_mask_count_sym (f : Roster G L) (sym : ∀ {x y},G x y→G y x)
     (A : List V) (j : Nat) (hj : j<12) :
