@@ -1,0 +1,56 @@
+name: Sharp aggregate profile reconstruction
+on:
+  push:
+    branches: ['research/robust-aggregate-profile-sharpness']
+  pull_request:
+    paths:
+      - 'research/robust-profile-reconstruction/Sharpness.lean'
+      - 'research/robust-profile-reconstruction/check_aggregate.py'
+      - '.github/workflows/sharp-aggregate-profile-reconstruction.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact head and pinned toolchain
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Independent exact controls
+        working-directory: research/robust-profile-reconstruction
+        run: |
+          python3 check_aggregate.py
+          python3 -O check_aggregate.py
+      - name: Build and audit sharpness endpoints
+        working-directory: research/robust-profile-reconstruction
+        run: |
+          set -euxo pipefail
+          lake exe cache get
+          lake build Sharpness
+          lake env lean -DwarningAsError=true Sharpness.lean | tee audit-sharpness.log
+          ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' Sharpness.lean
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          rows = re.findall(r"'(Svyable\.RobustProfile\.[^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", Path("audit-sharpness.log").read_text())
+          expected = {"margin_three_sharp","residualVertex_feasible","residualVertex_row","simplex_tariff_attained","countScore_basisProbe","no_cap_coordinate_sharp"}
+          if {name.rsplit(".",1)[1] for name, _ in rows} != expected: raise RuntimeError(rows)
+          for name, ax in rows:
+              if not set(filter(None,map(str.strip,ax.split(",")))) <= {"propext","Classical.choice","Quot.sound"}:
+                  raise RuntimeError((name,ax))
+          print("6 named standard-only declarations audited")
+          PY
+      - name: Independent fresh kernel replay
+        working-directory: research/robust-profile-reconstruction
+        run: |
+          set -euxo pipefail
+          lake env leanchecker --fresh Sharpness
