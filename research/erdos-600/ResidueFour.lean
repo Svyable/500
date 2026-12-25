@@ -270,10 +270,12 @@ theorem residue_four_exact (k : Nat) (hk : 0 < k) :
       calc
         _ = (12*4)*k := by ac_rfl
         _ = _ := rfl
-    have h3 : 4*(12*k) = 48*k := by rw [← Nat.mul_assoc]; rfl
+    have h3 : 4*(12*k) = 48*k := by rw [← Nat.mul_assoc]
     rw [Nat.add_mul,Nat.mul_add,Nat.mul_add,h1,h2,h3]
     simp only [Nat.mul_add, ← Nat.mul_assoc]
+    change 144*k*k+48*k+(48*k+16) = 144*k*k+96*k+16
     omega
+  change LeastLevel 1 4 n (2*k+2)
   have bound := (maximum_A (2*k+2) n).2 _ gr
   refine ⟨by omega,?_,?_⟩
   · rw [Nat.mul_assoc (2*1),d]
