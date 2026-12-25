@@ -666,3 +666,119 @@ end Svyable.Erdos36
 #print axioms Svyable.Erdos36.fullLagScore_le_four
 #print axioms Svyable.Erdos36.chainScore_short_control
 #print axioms Svyable.Erdos36.chainScore_sharp
+
+namespace Svyable.Erdos36
+
+/-- Exact residue decomposition, including the final incomplete block. -/
+theorem sum_range_residue {M : Type*} [AddCommMonoid M]
+    (f : ℕ → M) (q s t : ℕ) (ht : t ≤ s) :
+    (∑ i ∈ range (q*s+t), f i) =
+      ∑ r ∈ range s, ∑ i ∈ range (q+if r<t then 1 else 0), f (i*s+r) := by
+  have hrect (j : ℕ) :
+      (∑ i ∈ range (j*s), f i) = ∑ r ∈ range s, ∑ i ∈ range j, f (i*s+r) := by
+    induction j with
+    | zero => simp
+    | succ j ih =>
+      rw [Nat.succ_mul,Finset.sum_range_add,ih]
+      simp only [Finset.sum_range_succ,Finset.sum_add_distrib]
+  rw [Finset.sum_range_add,hrect,← Finset.sum_filter_add_sum_filter_not (range s)
+    (fun r => r<t) (fun r => ∑ i ∈ range q, f (i*s+r))]
+  have hfilter : (range s).filter (fun r => r<t)=range t := by
+    ext r
+    simp only [mem_filter,mem_range]
+    omega
+  rw [hfilter]
+  have hsplit := Finset.sum_filter_add_sum_filter_not (range s) (fun r => r<t)
+    (fun r => ∑ i ∈ range (q+if r<t then 1 else 0), f (i*s+r))
+  rw [hfilter] at hsplit
+  rw [←hsplit]
+  rw [show (∑ r ∈ range t, ∑ i ∈ range (q+if r<t then 1 else 0), f (i*s+r)) =
+      ∑ r ∈ range t, ((∑ i ∈ range q, f (i*s+r))+f (q*s+r)) by
+    apply Finset.sum_congr rfl
+    intro r hr
+    have h := mem_range.mp hr
+    rw [if_pos h,Finset.sum_range_succ]]
+  rw [Finset.sum_add_distrib]
+  have he : (∑ r ∈ (range s).filter (fun r => ¬r<t),
+      ∑ i ∈ range (q+if r<t then 1 else 0), f (i*s+r)) =
+      ∑ r ∈ (range s).filter (fun r => ¬r<t), ∑ i ∈ range q, f (i*s+r) := by
+    apply Finset.sum_congr rfl
+    intro r hr
+    rw [if_neg (mem_filter.mp hr).2,Nat.add_zero]
+  rw [he]
+  ac_rfl
+
+theorem stride_lag_residue (x : ℕ → Bool) (q s t k : ℕ) (ht : t<s) :
+    shiftCut x (q*s+t-k*s) 0 (k*s) =
+      ∑ r ∈ range s, shiftCut (fun i => x (i*s+r))
+        (q+(if r<t then 1 else 0)-k) 0 k := by
+  by_cases h : k≤q
+  · have he : q*s+t-k*s=(q-k)*s+t := by
+      have hm : q*s=(q-k)*s+k*s := by
+        rw [←Nat.add_mul, Nat.sub_add_cancel h]
+      omega
+    unfold shiftCut
+    simp only [Nat.add_zero]
+    rw [he,sum_range_residue _ (q-k) s t ht.le]
+    apply Finset.sum_congr rfl
+    intro r _
+    have hlen : q-k+(if r<t then 1 else 0)=q+(if r<t then 1 else 0)-k := by
+      split_ifs <;> omega
+    rw [hlen]
+    apply Finset.sum_congr rfl
+    intro i _
+    congr 1
+    congr 1
+    ring
+  · have hks : (q+1)*s ≤ k*s := Nat.mul_le_mul_right s (by omega)
+    have hn : q*s+t-k*s=0 := by rw [Nat.add_mul] at hks; omega
+    rw [hn]
+    simp only [shiftCut, Finset.sum_range_zero]
+    symm
+    apply Finset.sum_eq_zero
+    intro r _
+    have hlen : q+(if r<t then 1 else 0)-k=0 := by split_ifs <;> omega
+    rw [hlen,Finset.sum_range_zero]
+
+/-- The same signed six-lag expression at stride s and arbitrary length. -/
+def strideLagScore (x : ℕ → Bool) (N s : ℕ) : ℤ :=
+    (4:ℤ)*(shiftCut x (N-1*s) 0 (1*s):ℤ) +
+    (-7:ℤ)*(shiftCut x (N-2*s) 0 (2*s):ℤ) +
+    (-6:ℤ)*(shiftCut x (N-3*s) 0 (3*s):ℤ) +
+    (1:ℤ)*(shiftCut x (N-4*s) 0 (4*s):ℤ) +
+    (2:ℤ)*(shiftCut x (N-5*s) 0 (5*s):ℤ) +
+    (1:ℤ)*(shiftCut x (N-6*s) 0 (6*s):ℤ)
+
+theorem strideScore_eq_chains (x : ℕ → Bool) (q s t : ℕ) (ht : t<s) :
+    strideLagScore x (q*s+t) s =
+      ∑ r ∈ range s, fullLagScore (fun i => x (i*s+r))
+        (q+(if r<t then 1 else 0)) := by
+  unfold strideLagScore fullLagScore
+  simp only [stride_lag_residue x q s t _ ht, Nat.cast_sum,
+    Finset.mul_sum, ←Finset.sum_add_distrib]
+
+/-- Sharp boundary tariff: at most four per residue chain, not four
+per window. This holds with arbitrary incomplete terminal blocks. -/
+theorem strideLagScore_le (x : ℕ → Bool) (N s : ℕ) (hs : 0<s)
+    (hn : 5*s ≤ N) : strideLagScore x N s ≤ 4*(s:ℤ) := by
+  have hdiv : 5 ≤ N/s := (Nat.le_div_iff_mul_le hs).2 hn
+  have ht : N%s<s := Nat.mod_lt _ hs
+  have he : N=N/s*s+N%s := by
+    simpa [Nat.mul_comm,Nat.add_comm] using (Nat.div_add_mod N s).symm
+  calc
+    strideLagScore x N s =
+        ∑ r ∈ range s, fullLagScore (fun i => x (i*s+r))
+          (N/s+(if r<N%s then 1 else 0)) := by
+      rw [←strideScore_eq_chains x (N/s) s (N%s) ht, ←he]
+    _ ≤ ∑ _r ∈ range s, (4:ℤ) := by
+      apply Finset.sum_le_sum
+      intro r _
+      apply fullLagScore_le_four
+      omega
+    _ = 4*(s:ℤ) := by simp [mul_comm]
+
+end Svyable.Erdos36
+#print axioms Svyable.Erdos36.sum_range_residue
+#print axioms Svyable.Erdos36.stride_lag_residue
+#print axioms Svyable.Erdos36.strideScore_eq_chains
+#print axioms Svyable.Erdos36.strideLagScore_le
