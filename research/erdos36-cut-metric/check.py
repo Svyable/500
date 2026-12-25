@@ -45,7 +45,7 @@ print("FULL WORD FLOW AND 4-PATTERN PAIRWISE FALSIFIER PASS")
 pairs=list(combinations(range(7),2))
 nums=(2,1,2,1,1,2,2,1,1,2,1,2,1,1,2,1,2,1,2,2,1)
 Z=[[F(3) if i==j else F(0) for j in range(7)] for i in range(7)]
-for (i,j),z in zip(pairs,nums): Z[i][j]=Z[j][i]=3-2*z
+for (i,j),z in zip(pairs,nums): Z[i][j]=Z[j][i]=F(3-2*z)
 # R=Z/3 is at least (1/16) I. Exact rational LDL.
 B=[[Z[i][j]/3-(F(1,16) if i==j else 0) for j in range(7)] for i in range(7)]
 L=[[F(int(i==j)) for j in range(7)] for i in range(7)]
