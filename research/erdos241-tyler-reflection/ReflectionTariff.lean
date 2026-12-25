@@ -158,7 +158,7 @@ theorem energy_split (x : ι → ℝ) (W : ℝ → ℝ) (r : ι → ι)
   have hcross := cross_negative x W r hr hx e o he ho
   have hexpand : tensor (e + o) (e + o) =
       tensor e e + tensor e o + tensor o e + tensor o o := by
-    ext p; simp [tensor] <;> ring
+    ext p; simp [tensor]; ring
   unfold energy
   rw [hexpand]
   simp only [pairing_add_left, pairing_add_right]
@@ -198,7 +198,8 @@ theorem profile_split (x : ι → ℝ) (W : ℝ → ℝ) (r : ι → ι)
 def latticeCenter {L : ℕ} (i : Fin L) : ℝ := ((i.val : ℝ) - (i.rev.val : ℝ))/2
 
 theorem latticeCenter_rev {L : ℕ} (i : Fin L) : latticeCenter i.rev = -latticeCenter i := by
-  simp [latticeCenter] <;> ring
+  simp [latticeCenter]
+  ring
 
 def pointWeight (t : ℝ) : ℝ := if t=0 then 1 else 0
 def hatWeight (t : ℝ) : ℝ := if t=0 then 2/3 else if |t|=1 then 1/6 else 0
