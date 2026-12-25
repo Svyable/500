@@ -830,6 +830,212 @@ theorem small_pool_exception {G : V → V → Prop} {L : List V}
     (by change scalarH b c e≤7; rw [←hh]; exact hc) ineq'
   exact F
 
+/-- At the sole small-pool scalar survivor, rounding the local page bill
+before summing is essential: each low row must pay an additional whole
+low-neighbor slot when it sees the unique degree-12 vertex. -/
+theorem high_thirteen_rounding {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (nd : L.Nodup) (all : ∀ x, x∈L)
+    (sym : ∀ {x y}, G x y → G y x) (old : ∀ x y, G x y → Book G 4 x y)
+    (range : ∀ z, deg G L z≤13) (min11 : ∀ z,11≤deg G L z)
+    (no13 : ∀ x y, 13≤deg G L x → 12≤deg G L y → ¬G x y)
+    (hcap : (part L (fun z=>deg G L z=12)).length≤1) :
+    let d := deg G L
+    let H12 := part L (fun z=>d z=12)
+    let H13 := part L (fun z=>d z=13)
+    let K := part L (fun z=>d z≤11)
+    2*sumOn K (deg G H13)+2*sumOn K (deg G H12)≤11*K.length := by
+  let d := deg G L
+  let H12 := part L (fun z=>d z=12)
+  let H13 := part L (fun z=>d z=13)
+  let K := part L (fun z=>d z≤11)
+  let t := fun u => sumOn H13 (fun v=>if G u v then Lower.pg G L u v else 0)
+  let q := fun u => sumOn H12 (fun v=>if G u v then Lower.pg G K u v else 0)
+  change 2*sumOn K (deg G H13)+2*sumOn K (deg G H12)≤11*K.length
+  change H12.length≤1 at hcap
+  have tSwap (u : V) : t u=sumOn K (fun z=>if G u z then Lower.pg G H13 u z else 0) := by
+    change sumOn H13 (fun v=>if G u v then Lower.pg G L u v else 0)=_
+    rw [←local_cross_pages G H13 K u sym]
+    apply sumOn_congr
+    intro v hv
+    by_cases e : G u v
+    · have h13 : d v=13 := (part_mem.mp hv).2
+      have eq := page_on_support_eq (G := G) (L := L) (fun z=>d z≤11) u v (by
+        intro z _ p
+        by_cases g : d z≤11
+        · exact g
+        have hv13 : 13≤deg G L v := by change 13≤d v; omega
+        have hz12 : 12≤deg G L z := by change 12≤d z; omega
+        exact False.elim (no13 v z hv13 hz12 p.2))
+      change Lower.pg G K u v=Lower.pg G L u v at eq
+      rw [if_pos e,if_pos e,eq]
+    simp [e]
+  have qSwap (u : V) : q u=sumOn K (fun z=>if G u z then Lower.pg G H12 u z else 0) :=
+    local_cross_pages G H12 K u sym
+  have pageSum (u z : V) : Lower.pg G H12 u z+Lower.pg G H13 u z≤Lower.pg G L u z := by
+    rw [page_sumOn,page_sumOn,page_sumOn]
+    exact sumOn_disjoint L (fun x=>d x=12) (fun x=>d x=13)
+      (fun x=>if Page G u z x then 1 else 0) (by intro x _ h; omega)
+  have row (u : V) : t u+q u≤4*deg G K u := by
+    rw [tSwap,qSwap,←sumOn_add,←indicator_sum G K u 4]
+    apply sumOn_mono
+    intro z _
+    by_cases e : G u z
+    · have a := pageSum u z
+      have b := page_cap (G := G) nd old e
+      simp only [if_pos e]
+      omega
+    simp [e]
+  have exactT (u : V) (hu : u∈K) : t u=4*deg G H13 u := by
+    change sumOn H13 (fun v=>if G u v then Lower.pg G L u v else 0)=_
+    rw [←indicator_sum G H13 u 4]
+    apply sumOn_congr
+    intro v hv
+    by_cases e' : G u v
+    · obtain ⟨⟨z,p⟩,_,_,_⟩ := old u v e'
+      have dz : d z≤11 := by
+        by_cases g : d z≤11
+        · exact g
+        have d13 : d v=13 := (part_mem.mp hv).2
+        exact False.elim (no13 v z (by omega) (by omega) p.2)
+      have du := (part_mem.mp hu).2
+      have dv := (part_mem.mp hv).2
+      have hz := min11 z
+      have hU := min11 u
+      change 11≤d z at hz
+      change 11≤d u at hU
+      have sum : deg G L u+deg G L v+deg G L z=35 := by change d u+d v+d z=35; omega
+      have sat := ((triangle_cap23 (G := G) len nd old e' p.2 (sym p.1)).2 sum).1
+      rw [if_pos e',if_pos e',sat]
+    simp [e']
+  have lowerQ (u : V) (hu : u∈K) : deg G H12 u≤q u := by
+    have h := (part_mem.mp hu).2
+    change d u≤11 at h
+    have du : deg G L u=11 := by have low := min11 u; change d u=11; omega
+    have a := low_eleven_page_tariff (G := G) len nd all sym old range no13 u du
+      (show H12.length≤7 by omega)
+    change (part L (fun x=>G u x ∧ d x=12)).length≤
+      sumOn (part L (fun x=>G u x ∧ d x=12)) (Lower.pg G K u)+
+      (if H12.length≤6 then 0 else 3) at a
+    rw [if_pos (show H12.length≤6 by omega),Nat.add_zero] at a
+    let A := part L (fun x=>G u x ∧ d x=12)
+    change A.length≤sumOn A (Lower.pg G K u) at a
+    have c : A.length=deg G H12 u := by
+      change (part L (fun x=>G u x ∧ d x=12)).length=deg G H12 u
+      calc
+        _ = sumOn (part L (fun x=>G u x ∧ d x=12)) (fun _=>1) := by rw [sumOn_const,Nat.mul_one]
+        _ = sumOn L (fun x=>if G u x ∧ d x=12 then 1 else 0) := by
+          rw [sumOn_filter]
+          apply sumOn_congr
+          intro x _
+          by_cases p : G u x ∧ d x=12 <;> simp [p]
+        _ = sumOn H12 (fun x=>if G u x then 1 else 0) := by
+          change sumOn L (fun x=>if G u x ∧ d x=12 then 1 else 0)=sumOn (part L (fun x=>d x=12)) _
+          rw [sumOn_filter]
+          apply sumOn_congr
+          intro x _
+          by_cases p : G u x <;> by_cases r : d x=12 <;> simp [p,r]
+        _ = _ := (deg_sumOn G H12 u).symm
+    have se : sumOn A (Lower.pg G K u)=q u := by
+      change sumOn A (Lower.pg G K u)=sumOn H12 (fun v=>if G u v then Lower.pg G K u v else 0)
+      rw [sumOn_filter,sumOn_filter]
+      apply sumOn_congr
+      intro x _
+      by_cases p : G u x <;> by_cases r : d x=12 <;> simp [A,H12,p,r]
+    rw [c,se] at a
+    exact a
+  have rounded (u : V) (hu : u∈K) :
+      2*deg G H13 u+2*deg G H12 u≤11 := by
+    have h := row u
+    rw [exactT u hu] at h
+    have a := lowerQ u hu
+    have b := degree_le_length G H12 u
+    have c := degree_three_classes G L d (fun z _=>range z) u
+    change d u=deg G K u+deg G H12 u+deg G H13 u at c
+    have r := (part_mem.mp hu).2
+    change d u≤11 at r
+    omega
+  have s := sumOn_mono K (fun u=>2*deg G H13 u+2*deg G H12 u) (fun _=>11) rounded
+  rw [sumOn_add,sumOn_scale,sumOn_scale,sumOn_const,Nat.mul_comm K.length 11] at s
+  exact s
+
+/-- No degree-thirteen vertex survives a small lower pool: the sole
+scalar exception (six degree-thirteen, one degree-twelve, sixteen
+degree-eleven vertices) contradicts rounded row payments. -/
+theorem small_pool_no_thirteen {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (nd : L.Nodup) (all : ∀ x, x∈L)
+    (sym : ∀ {x y}, G x y → G y x) (old : ∀ x y, G x y → Book G 4 x y)
+    (edges : arcs G L=266)
+    (small : num (L.map (deg G L)) 9+num (L.map (deg G L)) 10≤3) :
+    num (L.map (deg G L)) 13=0 := by
+  by_contra neg
+  have positive : 0<num (L.map (deg G L)) 13 := by omega
+  obtain ⟨zb,zc,ee⟩ := small_pool_exception (G := G) len nd all sym old edges small positive
+  let d := deg G L
+  let ds := L.map d
+  let A := part L (fun z=>d z=13)
+  let B := part L (fun z=>d z=12)
+  let K := part L (fun z=>d z≤11)
+  change num ds 9=0 at zb
+  change num ds 10=0 at zc
+  change num ds 13=6 at ee
+  have gate := low_degree_gate (G := G) len nd all sym old edges
+  change num ds 8=0 ∧ num ds 9≤1 ∧ (∀ z,9≤d z) at gate
+  have broad := broad_profile_gate (G := G) len nd all sym old edges
+  change num ds 7=0 ∧
+    12*num ds 8+6*num ds 9+2*num ds 10+2*num ds 13≤20 ∧
+    42*num ds 8+27*num ds 9+13*num ds 10≤32+10*num ds 13 ∧
+    num ds 12+2*num ds 13=13+3*num ds 8+2*num ds 9+num ds 10 at broad
+  have max13 (z : V) : d z≤13 := maximum_degree_le_thirteen (G := G) len nd all sym old edges z
+  have r (z : V) (_ : z∈L) : 7≤d z ∧ d z≤13 := ⟨by have h:=gate.2.2 z; omega,max13 z⟩
+  have lc := broad_low_counts L d r
+  change (part L (fun x=>d x≤8)).length=num ds 7+num ds 8 ∧
+    (part L (fun x=>d x≤9)).length=num ds 7+num ds 8+num ds 9 ∧
+    (part L (fun x=>d x≤10)).length=num ds 7+num ds 8+num ds 9+num ds 10 at lc
+  have c8 : (part L (fun x=>d x≤8)).length=0 := by omega
+  have c9 : (part L (fun x=>d x≤9)).length=0 := by omega
+  have c10 : (part L (fun x=>d x≤10)).length=0 := by omega
+  have min11 (z : V) : 11≤d z := by
+    by_cases z11 : 11≤d z
+    · exact z11
+    have p : z∈part L (fun x=>d x≤10) := part_mem.mpr ⟨all z,by omega⟩
+    have q := member_length_pos p
+    omega
+  have no13 (x y : V) (hx : 13≤d x) (hy : 12≤d y) : ¬G x y := by
+    apply high_thirteen_no_high_small_pool (G := G) len nd all sym old (fun z=>by have h:=min11 z; change 8≤d z; omega) _ _ _ hx hy
+    · change (part L (fun z=>d z≤10)).length≤3
+      omega
+    · change (part L (fun z=>d z≤9)).length≤2
+      omega
+    · change (part L (fun z=>d z≤8)).length≤1
+      omega
+  have aeq : A.length=6 := by
+    have h := degree_part_count L d 13
+    change A.length=num ds 13 at h
+    omega
+  have beq : B.length=1 := by
+    have h := degree_part_count L d 12
+    change B.length=num ds 12 at h
+    omega
+  have bc := broad_profile_counts L d r
+  have heq : (part L (fun z=>12≤d z)).length=num ds 12+num ds 13 := bc.2.2.2.1
+  have plen := part_lengths L (fun z=>12≤d z)
+  have keq := part_length_congr L (p := fun z=>¬12≤d z) (q := fun z=>d z≤11) (by intro z _; omega)
+  rw [keq] at plen
+  change (part L (fun z=>12≤d z)).length+K.length=L.length at plen
+  have k16 : K.length=16 := by omega
+  have cc := high_thirteen_cross_counts (G := G) len nd sym old edges max13 no13
+  change sumOn K (deg G A)=13*A.length ∧
+    sumOn K (deg G B)+arcs G B=12*B.length ∧
+    2*arcs G B≤B.length*B.length ∧
+    sumOn K d+12*B.length+13*A.length=266 at cc
+  rw [aeq,beq] at cc
+  have cap : (part L (fun z=>deg G L z=12)).length≤1 := by change B.length≤1; omega
+  have round := high_thirteen_rounding (G := G) len nd all sym old max13 min11 no13 cap
+  change 2*sumOn K (deg G A)+2*sumOn K (deg G B)≤11*K.length at round
+  omega
+
+#print axioms high_thirteen_rounding
+#print axioms small_pool_no_thirteen
 #print axioms low_only_scalar
 #print axioms small_pool_exception
 #print axioms high_thirteen_no_high_small_pool
