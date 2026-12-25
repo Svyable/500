@@ -232,7 +232,7 @@ theorem contact_block (hfar : ¬HasFarEdges G 4)
   subst tb
   fin_cases aa <;> fin_cases bb <;> simp_all
 
-variable [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
+variable [Fintype V] [DecidableRel G.Adj]
 
 /-- Degree-three forbids attaching a third Z node to a child
 which already meets both pair nodes and its spoke. -/
@@ -332,17 +332,20 @@ theorem tube_far (M : FinalTube G) (hdeg : ∀ v,(G.neighborFinset v).card≤3)
     (by decide) (by decide) (by decide) (by decide) (by decide) 0 (by
       intro a ha b hb h
       simp only [Set.mem_insert_iff,Set.mem_singleton_iff] at ha hb
-      rcases ha with rfl|rfl <;> rcases hb with rfl|rfl <;> (norm_num at h; norm_num))
+      rcases ha with rfl|rfl <;> rcases hb with rfl|rfl <;> norm_num at h
+      decide)
   have b1 := M.contact_block hfar (0,0) (1,0) (1,1) (2,1)
     (by decide) (by decide) (by decide) (by decide) (by decide) 1 (by
       intro a ha b hb h
       simp only [Set.mem_insert_iff,Set.mem_singleton_iff] at ha hb
-      rcases ha with rfl|rfl <;> rcases hb with rfl|rfl <;> (norm_num at h; norm_num))
+      rcases ha with rfl|rfl <;> rcases hb with rfl|rfl <;> norm_num at h
+      decide)
   have b2 := M.contact_block hfar (0,1) (2,0) (1,1) (2,1)
     (by decide) (by decide) (by decide) (by decide) (by decide) 2 (by
       intro a ha b hb h
       simp only [Set.mem_insert_iff,Set.mem_singleton_iff] at ha hb
-      rcases ha with rfl|rfl <;> rcases hb with rfl|rfl <;> (norm_num at h; norm_num))
+      rcases ha with rfl|rfl <;> rcases hb with rfl|rfl <;> norm_num at h
+      decide)
   obtain ⟨i,hi,bi⟩ := b0
   obtain ⟨j,hj,bj⟩ := b1
   obtain ⟨l,hl,bl⟩ := b2
