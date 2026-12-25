@@ -916,7 +916,7 @@ theorem realStrideScore_le (x : ℕ → ℝ) (N s : ℕ) (hs : 0<s)
 
 /-- Dimensionless signed spin bins, matching the usual [-1,1] coordinate
 of cut-metric correlation certificates. -/
-def spinLag (z : ℕ → ℝ) (L d : ℕ) : ℝ :=
+noncomputable def spinLag (z : ℕ → ℝ) (L d : ℕ) : ℝ :=
   ∑ i∈range L,(1-z i*z (i+d))/2
 
 theorem realLag_eq_spinLag (z : ℕ → ℝ) (L d : ℕ) :
