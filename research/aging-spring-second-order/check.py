@@ -31,3 +31,13 @@ for a,b in product(map(F,[-2,-1,0,1,2]),repeat=2):
     recovered=(r[0]-2*r[1],r[1])
     if recovered!=(a,b): raise ValueError("noncontractive Neumann control")
 print("PASS: 25 noncontractive nilpotent Neumann controls")
+
+# Actual constant-kernel iterate against exact factorial majorant.
+from math import factorial
+kernel_checks=0
+for q,L,n in product(map(F,[0,1,2,3,4]),map(F,[0,1,2,3,4]),range(12)):
+    actual=q**n*L**(2*n)/factorial(2*n)
+    majorant=(q*L**2/2)**n/factorial(n)
+    if actual>majorant or (n==1 and actual!=majorant): raise ValueError("factorial kernel control")
+    kernel_checks+=1
+print(f"PASS: {kernel_checks} constant-kernel factorial checks")

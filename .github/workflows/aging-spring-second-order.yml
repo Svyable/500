@@ -29,18 +29,19 @@ jobs:
         run: |
           set -euxo pipefail
           lake exe cache get
-          lake build AgingSpring VolterraResponse
+          lake build AgingSpring VolterraResponse VolterraIntegral
           lake env lean -DwarningAsError=true AgingSpring.lean | tee audit-1.log
           lake env lean -DwarningAsError=true VolterraResponse.lean | tee audit-2.log
-          ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' AgingSpring.lean VolterraResponse.lean
+          lake env lean -DwarningAsError=true VolterraIntegral.lean | tee audit-3.log
+          ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' AgingSpring.lean VolterraResponse.lean VolterraIntegral.lean
           python3 - <<'PY'
           import re
-          s = open('audit-1.log').read() + open('audit-2.log').read()
+          s = open('audit-1.log').read() + open('audit-2.log').read() + open('audit-3.log').read()
           rows = re.findall(r"'(Svyable\.AgingSpring\.[^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", s)
-          assert len(rows) == 28, rows
+          assert len(rows) == 36, rows
           for name, ax in rows:
               assert set(filter(None, map(str.strip, ax.split(',')))) <= {'propext','Classical.choice','Quot.sound'}, (name,ax)
-          print("28 named standard-only audits")
+          print("36 named standard-only audits")
           PY
       - name: Independent Lean kernel replay
         working-directory: research/aging-spring-second-order
@@ -48,6 +49,7 @@ jobs:
           set -euxo pipefail
           lake env leanchecker --verbose AgingSpring
           lake env leanchecker --verbose VolterraResponse
+          lake env leanchecker --verbose VolterraIntegral
       - name: Independent finite controls
         working-directory: research/aging-spring-second-order
         run: |

@@ -41,3 +41,5 @@ A future Bessel ODE donor candidate is documented in
 at 57deffba5aa1438aa6968467c097315681bf5033, but its Lean 4.38.0-rc2 pin
 is different and license was not established; cite only, no code copied.
 Pinned Mathlib's Bessel definitions do not yet prove the differential equation.
+
+* `VolterraIntegral.lean` adds the actual finite-interval integral recursion: exact FTC tail-power identity, continuity of the Volterra iterates, factorial bound C M(u)^n/n! on every [a,b] with local re-anchoring at u, and a sharp constant-potential n=1 control. The infinite-ray limit/weighted Taylor and root transport remain separate.
