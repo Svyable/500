@@ -17,6 +17,7 @@ theorem offset_iff (A : Finset ℕ) (s L : ℕ) :
   · rintro ⟨f, hi, hm⟩
     refine ⟨fun d => s + f d, ?_, ?_⟩
     · intro x hx y hy h
+      change s + f x = s + f y at h
       exact hi hx hy (by omega)
     · intro d hd
       have hh := hm d hd
@@ -26,6 +27,7 @@ theorem offset_iff (A : Finset ℕ) (s L : ℕ) :
   · rintro ⟨f, hi, hm⟩
     refine ⟨fun d => f d - s, ?_, ?_⟩
     · intro x hx y hy h
+      change f x - s = f y - s at h
       have h₁ := (hm x hx).1
       have h₂ := (hm y hy).1
       simp only [window, mem_Icc] at h₁ h₂
@@ -66,6 +68,7 @@ theorem reflected_match {A : Finset ℕ} {s t L : ℕ}
   obtain ⟨f, hi, hf⟩ := hm
   refine ⟨fun d => L+1-f d, ?_, ?_⟩
   · intro x hx y hy he
+    change L+1-f x = L+1-f y at he
     have h₁ := (mem_filter.mp (hf x hx)).1
     have h₂ := (mem_filter.mp (hf y hy)).1
     simp only [mem_Icc] at h₁ h₂
