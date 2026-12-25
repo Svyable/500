@@ -114,3 +114,9 @@ name = "CycleFiveStarNear"
 
 [[lean_lib]]
 name = "CycleFiveStarBad"
+
+[[lean_lib]]
+name = "OuterSearchRules"
+
+[[lean_lib]]
+name = "OuterSearchControl"
