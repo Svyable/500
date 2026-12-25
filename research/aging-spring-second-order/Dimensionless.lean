@@ -94,6 +94,7 @@ theorem rayResponse_scale {Q f : ℝ → ℝ} (hQ : Continuous Q) (hf : Continuo
     (continuous_const.mul (rayResponse_continuous hQ hf hm hbf)) hm
     (bounded_const_mul hbf r) (bounded_const_mul (rayResponse_bounded hQ hf hm hbf) r)
   intro u
+  change r*rayResponse Q f u+rayVolterra Q (fun s => r*rayResponse Q f s) u=r*f u
   rw [rayVolterra_scale_input]
   have he := rayResponse_volterra hQ hf hm hbf u
   change r*rayResponse Q f u+r*rayVolterra Q (rayResponse Q f) u=r*f u
@@ -112,6 +113,7 @@ theorem rayResponse_add {Q f g : ℝ → ℝ} (hQ : Continuous Q) (hf : Continuo
   symm
   apply rayResponse_unique hQ (hf.add hg) (hy.add hz) hm (bounded_add hbf hbg) (bounded_add hby hbz)
   intro u
+  change y u+z u+rayVolterra Q (fun s => y s+z s) u=f u+g u
   rw [rayVolterra_add_input hQ hy hz hm hby hbz]
   linarith [rayResponse_volterra hQ hf hm hbf u,rayResponse_volterra hQ hg hm hbg u]
 
@@ -123,11 +125,12 @@ theorem dimensionless_response_one (p : ℝ) :
   have hma : IntegrableOn (momentDensity qA 0) (Ioi 0) := polynomial_exponential_moment (-2) 0 2
   have hb : BoundedOnRays (coefficientZero universalQ) :=
     rayResponse_bounded hq continuous_const hm bounded_one
-  have hc := terminalSolution_continuous hq hm
+  have hc : Continuous (coefficientZero universalQ) := terminalSolution_continuous hq hm
   obtain ⟨C,_,hC⟩ := hb 0
   let f := fun u => -rayVolterra qA (coefficientZero universalQ) u
   have hfc : Continuous f := (rayVolterra_continuous ha hc hma hC).neg
   have hfb : BoundedOnRays f := by
+    unfold f
     simpa only [neg_one_mul] using bounded_const_mul (rayVolterra_bounded ha hc hma hb) (-1)
   rw [potential_decomposition]
   unfold coefficientOne responseU
@@ -151,6 +154,10 @@ theorem dimensionless_response_two (p : ℝ) :
   have hmb : IntegrableOn (momentDensity qB 0) (Ioi 0) := polynomial_exponential_moment 2 0 4
   have hmc : IntegrableOn (momentDensity qC 0) (Ioi 0) := polynomial_exponential_moment (-(4/3)) 0 3
   obtain ⟨hy0,hby0,hU,hbU,_,_,_,_,_⟩ := actual_coefficients hq ha hb hm hma hmb
+  change Continuous y0 at hy0
+  change BoundedOnRays y0 at hby0
+  change Continuous U at hU
+  change BoundedOnRays U at hbU
   obtain ⟨C0,_,hC0⟩ := hby0 0
   obtain ⟨C1,_,hC1⟩ := hbU 0
   let f := fun u => -rayVolterra qA U u-rayVolterra qB y0 u
@@ -173,7 +180,8 @@ theorem dimensionless_response_two (p : ℝ) :
     change -rayVolterra (fun s => a*qA s) (fun s => a*U s) u-
       rayVolterra (fun s => a^2*qB s+a*c*qC s) y0 u = _
     rw [rayVolterra_scale_potential,rayVolterra_scale_input,
-      rayVolterra_add_potential (continuous_const.mul hb) (continuous_const.mul hc) hy0
+      rayVolterra_add_potential (Q:=fun s => a^2*qB s) (R:=fun s => a*c*qC s) (f:=y0)
+        (continuous_const.mul hb) (continuous_const.mul hc) hy0
         (moment_scale hmb (a^2)) (moment_scale hmc (a*c)) hby0,
       rayVolterra_scale_potential,rayVolterra_scale_potential]
     unfold f g
@@ -181,8 +189,8 @@ theorem dimensionless_response_two (p : ℝ) :
   change rayResponse universalQ (fun u => -rayVolterra (fun s => curvature p*qA s)
     (fun s => curvature p*responseU s) u-
       rayVolterra (fun s => (curvature p)^2*qB s+curvature p*curvatureNext p*qC s) y0 u) = _
-  rw [he,rayResponse_add hq (continuous_const.mul hf) (continuous_const.mul hg) hm
-    (bounded_const_mul hbf _) (bounded_const_mul hbg _)]
+  rw [he,rayResponse_add (f:=fun s => a^2*f s) (g:=fun s => a*c*g s) hq
+    (continuous_const.mul hf) (continuous_const.mul hg) hm (bounded_const_mul hbf _) (bounded_const_mul hbg _)]
   rw [rayResponse_scale hq hf hm hbf,rayResponse_scale hq hg hm hbg]
   rfl
 
@@ -225,8 +233,8 @@ theorem physical_root_coefficient_form (p u : ℝ) (hd : terminalVelocity univer
     rw [dimensionless_response_one]
     exact ((responseU_differentiable u).hasDerivAt.const_mul (curvature p)).deriv
   rw [hder,dimensionless_response_one,dimensionless_response_two]
-  unfold Croot Kroot2 Kroot3
-  constructor < ; > field_simp < ; > ring
+  simp only [Kroot2,Kroot3,Croot]
+  constructor <;> field_simp [hd] <;> ring
 
 theorem actual_p_one_root_coefficients (u : ℝ) (hd : terminalVelocity universalQ u≠0) :
     -coefficientOne universalQ (firstPotential 1) u/terminalVelocity universalQ u=0 ∧
@@ -234,8 +242,7 @@ theorem actual_p_one_root_coefficients (u : ℝ) (hd : terminalVelocity universa
       (-coefficientOne universalQ (firstPotential 1) u/terminalVelocity universalQ u)+
       coefficientTwo universalQ (firstPotential 1) (secondPotential 1) u)/terminalVelocity universalQ u=0 := by
   obtain ⟨h1,h2⟩ := physical_root_coefficient_form 1 u hd
-  norm_num [curvature] at h1 h2
-  exact ⟨h1,h2⟩
+  exact ⟨h1.trans (by norm_num [curvature]),h2.trans (by norm_num [curvature])⟩
 
 #print axioms responseU_differentiable
 #print axioms physical_root_coefficient_form
@@ -374,11 +381,13 @@ theorem physical_response_wronskians (p u : ℝ) :
     simpa only [neg_zero,sub_zero] using (((rayVolterra_tendsto_zero hq0 hy2 hm0 hb2).neg.sub
       (rayVolterra_tendsto_zero hq1 hy1 hm1 hb1)).sub (rayVolterra_tendsto_zero hq2 hy0 hm2 hb0))
   have hd1lim : Tendsto d1 atTop (𝓝 0) := by
-    simpa only [zero_add] using
+    unfold d1 rayTail
+    simpa only [zero_add,id_eq] using
       ((tendsto_integral_Ioi_zero (f:=fun s => q0 s*y1 s) tendsto_id).add
         (tendsto_integral_Ioi_zero (f:=fun s => q1 s*y0 s) tendsto_id))
   have hd2lim : Tendsto d2 atTop (𝓝 0) := by
-    simpa only [zero_add] using
+    unfold d2 rayTail
+    simpa only [zero_add,id_eq] using
       (((tendsto_integral_Ioi_zero (f:=fun s => q0 s*y2 s) tendsto_id).add
         (tendsto_integral_Ioi_zero (f:=fun s => q1 s*y1 s) tendsto_id)).add
         (tendsto_integral_Ioi_zero (f:=fun s => q2 s*y0 s) tendsto_id))
@@ -404,7 +413,12 @@ theorem response_values_at_root (p u : ℝ) (hz : terminalSolution universalQ u=
   constructor
   · field_simp [hd]
     linarith
-  · field_simp [hd]
+  · have he : (fun s => firstPotential p s*coefficientZero universalQ s*coefficientOne universalQ (firstPotential p) s+
+          secondPotential p s*(coefficientZero universalQ s)^2) =
+        (fun s => coefficientZero universalQ s*(firstPotential p s*coefficientOne universalQ (firstPotential p) s+
+          coefficientZero universalQ s*secondPotential p s)) := by funext s; ring
+    rw [he] at h2
+    field_simp [hd]
     linarith
 
 #print axioms rayVolterra_tendsto_zero
@@ -421,7 +435,7 @@ theorem root_integral_coefficients (p u : ℝ) (hz : terminalSolution universalQ
     let y2 := coefficientTwo universalQ (firstPotential p) (secondPotential p)
     let I1 := rayTail (fun s => firstPotential p s*(y0 s)^2) u
     let I2 := rayTail (fun s => firstPotential p s*y0 s*y1 s+secondPotential p s*(y0 s)^2) u
-    -y1 u/d=I1/d^2 ∧
+    (-y1 u/d=I1/d^2) ∧
     -(deriv y1 u*(-y1 u/d)+y2 u)/d=I2/d^2-deriv y1 u*(I1/d^2)/d := by
   dsimp only
   obtain ⟨h1,h2⟩ := response_values_at_root p u hz hd
@@ -470,8 +484,10 @@ theorem dimensionless_integral_split (p u : ℝ) :
     exact pow_le_pow_left₀ (abs_nonneg _) (hC0 s hs) _
   have hIB0 : IntegrableOn (fun s => qA s*y0 s*U s) (Ioi u) :=
     integrable_bounded_mul (ha.mul hy0) hU ((rayVolterra_factors ha hy0 hma hC0).2 u) hC1
-  have hIB1 := integrable_bounded_mul hb (hy0.pow 2) (moment_implies_integrable hb hmb) hsq
-  have hIC := integrable_bounded_mul hc (hy0.pow 2) (moment_implies_integrable hc hmc) hsq
+  have hIB1 : IntegrableOn (fun s => qB s*(y0 s)^2) (Ioi u) :=
+    integrable_bounded_mul hb (hy0.pow 2) (moment_implies_integrable hb hmb) hsq
+  have hIC : IntegrableOn (fun s => qC s*(y0 s)^2) (Ioi u) :=
+    integrable_bounded_mul hc (hy0.pow 2) (moment_implies_integrable hc hmc) hsq
   constructor
   · rw [potential_decomposition]
     unfold rayTail
@@ -502,7 +518,7 @@ theorem dimensionless_root_integrals (p u : ℝ) (hz : terminalSolution universa
     let I_A := rayTail (fun s => qA s*(y0 s)^2) u
     let I_B := rayTail (fun s => qA s*y0 s*responseU s+qB s*(y0 s)^2) u
     let I_C := rayTail (fun s => qC s*(y0 s)^2) u
-    -y1 u/d = a*I_A/d^2 ∧
+    (-y1 u/d = a*I_A/d^2) ∧
     -(deriv y1 u*(-y1 u/d)+y2 u)/d =
       a^2*(I_B/d^2-deriv responseU u*I_A/d^3)+a*c*I_C/d^2 := by
   dsimp only
