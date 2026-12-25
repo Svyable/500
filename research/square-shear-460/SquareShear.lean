@@ -585,7 +585,7 @@ theorem actual_nonfirst_sum_le (m R H : ℕ) (hm : 0 < m)
   have ha (i j : ℕ) (hj : j ∈ T i) : a i j ∈ S i ∧ key (a i j)=j := by
     have he : ∃ u ∈ S i, key u=j := Finset.mem_image.mp hj
     dsimp [a]
-    rw [dif_pos he]
+    rw [dite_eq_left he]
     exact Classical.choose_spec he
   have hrows (i : ℕ) :
       (∑ j ∈ T i, 1/(actualOffset m (a i j):ℝ)) =
@@ -607,9 +607,9 @@ theorem actual_nonfirst_sum_le (m R H : ℕ) (hm : 0 < m)
     have hpos := (hV u hu).2.1
     have hle : actualRank m U u ≤ K := Finset.card_le_card (Finset.filter_subset _ _)
     rw [Finset.sum_eq_single (actualRank m U u-1)]
-    · rw [if_pos (by omega)]
+    · rw [ite_eq_left (by omega)]
     · intro b _ hb
-      rw [if_neg (by omega)]
+      rw [ite_eq_right (by omega)]
     · intro h
       exact (h (Finset.mem_range.mpr (by omega))).elim
   have hsum :
@@ -667,7 +667,8 @@ theorem actual_nonfirst_sum_tendsto_zero (U : ℕ → Finset ℕ)
     Tendsto (fun m : ℕ => ∑ u ∈ actualNonfirst m (U m),1/(actualOffset m u:ℝ))
       atTop (𝓝 0) := by
   have hsqrt : Tendsto (fun m : ℕ => Real.sqrt ((Nat.primeCounting m:ℝ)/(m:ℝ))) atTop (𝓝 0) := by
-    simpa using Real.continuous_sqrt.continuousAt (x := (0:ℝ)).tendsto.comp prime_population_ratio_tendsto_zero
+    simpa only [Function.comp_apply, Real.sqrt_zero] using
+      Real.continuous_sqrt.continuousAt (x := (0:ℝ)).tendsto.comp prime_population_ratio_tendsto_zero
   apply tendsto_order.2
   constructor
   · intro a ha
