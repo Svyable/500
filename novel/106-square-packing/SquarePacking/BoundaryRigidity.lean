@@ -24,7 +24,7 @@ theorem slice_mem_inner (P : Packing n) {h δ dmin : ℝ}
   by_cases hi : i ∈ P.near h δ
   · have hi' := hi
     simp only [near, mem_filter, mem_univ, true_and] at hi'
-    simp only [slice, if_pos hi, Set.mem_Ioo] at hx
+    simp only [slice, ite_eq_left hi, Set.mem_Ioo] at hx
     apply (P.sq i).inner_of_axisBox
     · exact abs_lt.mpr ⟨by linarith [hx.1], by linarith [hx.2]⟩
     · exact (P.sq i).near_axis_vertical (P.inside i) (hd i) hδ hi'.2 hi'.1 hsmall
@@ -57,12 +57,12 @@ theorem near_length_le (P : Packing n) {h δ dmin : ℝ}
       if i ∈ P.near h δ then ENNReal.ofReal ((P.sq i).d/(P.sq i).span) else 0 := by
     intro i
     by_cases hi : i ∈ P.near h δ
-    · rw [slice, if_pos hi, if_pos hi, Real.volume_Ioo]
+    · rw [slice, ite_eq_left hi, ite_eq_left hi, Real.volume_Ioo]
       congr 1
       unfold Sq.radius
       have hspos : 0 < (P.sq i).span := lt_of_lt_of_le (by norm_num) (P.sq i).span_ge_one
       field_simp
-      <;> ring
+      ring
     · simp [slice, hi]
   simp only [hv] at hle
   rw [← sum_filter] at hle
@@ -110,13 +110,13 @@ theorem shadow_mem (P : Packing n) {h δ : ℝ} (hδ : 0 < δ) (i : Fin n)
   have hn : ¬h < (P.sq i).bottom := by linarith
   unfold shadow
   dsimp only
-  rw [if_neg hn]
+  rw [ite_eq_right hn]
   split_ifs with hi
   · obtain ⟨hl, hh⟩ := abs_le.mp ((P.sq i).abs_x_closed p hp)
     exact ⟨by linarith, by linarith⟩
   · have ht : δ < (P.sq i).tilt := by
       simp only [near, mem_filter, mem_univ, true_and] at hi
-      push_neg at hi
+      push Not at hi
       exact hi (by linarith)
     obtain ⟨hl, hh⟩ := abs_le.mp ((P.sq i).tilted_shadow hδ ht p hp
       ((P.sq i).bottom_nonneg (P.inside i)) hy)
