@@ -169,6 +169,57 @@ theorem energy_split (x : ι → ℝ) (W : ℝ → ℝ) (r : ι → ι)
   simp only [hEO₁, hEO₂, hcross]
   ring
 
+/-- Intrinsic reflection decomposition removes the symmetry hypotheses
+    from the energy split. -/
+def evenProfile (r : ι → ι) (f : ι → ℝ) : ι → ℝ := fun i => (f i + f (r i))/2
+def oddProfile (r : ι → ι) (f : ι → ℝ) : ι → ℝ := fun i => (f i - f (r i))/2
+
+theorem profile_split (x : ι → ℝ) (W : ℝ → ℝ) (r : ι → ι)
+    (hr : Function.Involutive r) (hx : ∀ i, x (r i) = -x i)
+    (hW : ∀ t, W (-t) = W t) (f : ι → ℝ) :
+    energy x W f = energy x W (evenProfile r f) +
+      2 * pairing x W (tensor (evenProfile r f) (oddProfile r f))
+        (tensor (evenProfile r f) (oddProfile r f)) + energy x W (oddProfile r f) := by
+  have he : ∀ i, evenProfile r f (r i) = evenProfile r f i := by
+    intro i; simp [evenProfile, hr]; ring
+  have ho : ∀ i, oddProfile r f (r i) = -oddProfile r f i := by
+    intro i; simp [oddProfile, hr]; ring
+  have hsum : evenProfile r f + oddProfile r f = f := by
+    ext i; simp [evenProfile, oddProfile]; ring
+  have h := energy_split x W r hr hx hW (evenProfile r f) (oddProfile r f) he ho
+  rw [hsum] at h
+  exact h
+
+/-- Centered coordinate on Fin L; differences are ordinary integer-grid
+    differences. Expressing the center by the reflected coordinate
+    makes its exact parity definitionally transparent. -/
+def latticeCenter {L : ℕ} (i : Fin L) : ℝ := ((i.val : ℝ) - (i.rev.val : ℝ))/2
+
+theorem latticeCenter_rev {L : ℕ} (i : Fin L) : latticeCenter i.rev = -latticeCenter i := by
+  simp [latticeCenter]; ring
+
+def pointWeight (t : ℝ) : ℝ := if t=0 then 1 else 0
+def hatWeight (t : ℝ) : ℝ := if t=0 then 2/3 else if |t|=1 then 1/6 else 0
+
+theorem pointWeight_even (t : ℝ) : pointWeight (-t) = pointWeight t := by simp [pointWeight]
+theorem hatWeight_even (t : ℝ) : hatWeight (-t) = hatWeight t := by simp [hatWeight]
+
+theorem lattice_hat_split (L : ℕ) (f : Fin L → ℝ) :
+    energy latticeCenter hatWeight f = energy latticeCenter hatWeight (evenProfile Fin.rev f) +
+      2 * pairing latticeCenter hatWeight (tensor (evenProfile Fin.rev f) (oddProfile Fin.rev f))
+        (tensor (evenProfile Fin.rev f) (oddProfile Fin.rev f)) +
+      energy latticeCenter hatWeight (oddProfile Fin.rev f) :=
+  profile_split latticeCenter hatWeight Fin.rev (fun i => Fin.rev_rev i)
+    latticeCenter_rev hatWeight_even f
+
+theorem lattice_point_split (L : ℕ) (f : Fin L → ℝ) :
+    energy latticeCenter pointWeight f = energy latticeCenter pointWeight (evenProfile Fin.rev f) +
+      2 * pairing latticeCenter pointWeight (tensor (evenProfile Fin.rev f) (oddProfile Fin.rev f))
+        (tensor (evenProfile Fin.rev f) (oddProfile Fin.rev f)) +
+      energy latticeCenter pointWeight (oddProfile Fin.rev f) :=
+  profile_split latticeCenter pointWeight Fin.rev (fun i => Fin.rev_rev i)
+    latticeCenter_rev pointWeight_even f
+
 /-- Finite quadratic cell form, six times the local hat bilinear pairing. -/
 def hatCell (a b : ℝ) : ℝ := (a^2 + a*b + b^2)/3
 theorem hatCell_nonneg (a b : ℝ) : 0 ≤ hatCell a b := by
@@ -237,3 +288,5 @@ end TylerReflection
 #print axioms TylerReflection.moment_tariff
 #print axioms TylerReflection.hat_moment_tariff
 #print axioms TylerReflection.normalized_centroid_tariff
+#print axioms TylerReflection.lattice_hat_split
+#print axioms TylerReflection.lattice_point_split
