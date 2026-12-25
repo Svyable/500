@@ -1,0 +1,35 @@
+name: Optimized corner threshold
+on:
+  push:
+    branches: [research/coin-corner-optimized]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  corner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: |
+          set -euo pipefail
+          lake exe cache get Mathlib.Tactic $(awk '/^public import Mathlib/ {print $3}' Development.lean)
+          lake env bash -c '
+            set -euo pipefail
+            export LEAN_PATH="$LEAN_PATH:$PWD"
+            for m in Development Defect Slice Ledger Count Energy Loss Balance Power Insert Growth Corner Replace Cubic Bracket Eleven Half Scale Signed Collective Order OptimizedCorner; do
+              lean -j2 -DwarningAsError=true -o "$m.olean" "$m.lean" | tee "$m.log"
+              leanchecker "$m"
+            done
+            for th in cornerF_maximal optimized_corner_witness optimized_corner_lower optimized_cubic_bracket; do
+              grep -F "Piles.$th" OptimizedCorner.log | grep -F "depends on axioms: [propext, Classical.choice, Quot.sound]"
+            done
+          '
+          python3 check-optimized-corner.py
+          python3 -O check-optimized-corner.py
