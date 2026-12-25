@@ -4,6 +4,9 @@ on:
     branches: [claude/erdos-106-square-packing, research/106-boundary-deficit]
   pull_request:
     paths: [novel/106-square-packing/**, .github/workflows/106-square-packing.yml]
+concurrency:
+  group: erdos106-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
