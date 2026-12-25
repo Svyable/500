@@ -85,7 +85,7 @@ def overlap (s : Scenario) (rows : List Nat) (j : Nat) : Nat :=
 def remPossible (types : List Nat) (j : Nat) : Nat :=
   (types.filter fun a=>decide (0 < (if j<6 then a/10 else a%10))).length
 
-/-- Every pruning condition is necessary for an extendible prefix;
+/-- Every pruning condition is necessary for an extendible pre;
 this is stated separately from the terminal degree test. -/
 def partialOK (s : Scenario) (types rows : List Nat) : Bool :=
   (List.range 12).all (fun j=>
@@ -103,9 +103,9 @@ def partialOK (s : Scenario) (types rows : List Nat) : Bool :=
 would exhibit a mask assignment; the closure uses a negative result. -/
 def explore (s : Scenario) (types : List Nat) :
     List Nat → List Nat → Bool
-  | [],prefix => partialOK s types prefix && fullOK s types prefix
-  | t::ts,prefix => partialOK s types prefix &&
-      (s.options[t]?.getD []).any (fun m=>explore s types ts (prefix++[m]))
+  | [],pre => partialOK s types pre && fullOK s types pre
+  | t::ts,pre => partialOK s types pre &&
+      (s.options[t]?.getD []).any (fun m=>explore s types ts (pre++[m]))
 
 inductive Follows (s : Scenario) : List Nat → List Nat → Prop where
   | nil : Follows s [] []
@@ -123,23 +123,23 @@ private theorem any_of_mem {A : Type} (l : List A) (f : A→Bool)
     simp [ih h]
 
 /-- The recursive certificate explores every actual choice following its types.
-Pruning is explicit: every prefix of the real assignment must pass. -/
-theorem explore_complete (s : Scenario) (types ts ms prefix : List Nat)
+Pruning is explicit: every pre of the real assignment must pass. -/
+theorem explore_complete (s : Scenario) (types ts ms pre : List Nat)
     (follows : Follows s ts ms)
-    (part : ∀ a b : List Nat, ms=a++b → partialOK s types (prefix++a)=true)
-    (last : fullOK s types (prefix++ms)=true) :
-    explore s types ts prefix=true := by
-  induction follows generalizing prefix with
+    (part : ∀ a b : List Nat, ms=a++b → partialOK s types (pre++a)=true)
+    (last : fullOK s types (pre++ms)=true) :
+    explore s types ts pre=true := by
+  induction follows generalizing pre with
   | nil =>
     have h := part [] [] rfl
-    have h' : partialOK s types prefix=true := by simpa using h
-    have l' : fullOK s types prefix=true := by simpa using last
+    have h' : partialOK s types pre=true := by simpa using h
+    have l' : fullOK s types pre=true := by simpa using last
     simp [explore,h',l']
   | @cons t m ts ms hm hf ih =>
     have h := part [] (m::ms) rfl
-    have p : partialOK s types prefix=true := by simpa using h
-    have q : explore s types ts (prefix++[m])=true := by
-      apply ih (prefix++[m])
+    have p : partialOK s types pre=true := by simpa using h
+    have q : explore s types ts (pre++[m])=true := by
+      apply ih (pre++[m])
       · intro a b eq
         have hh := part (m::a) b (by simp [eq])
         simpa [List.append_assoc] using hh
