@@ -24,14 +24,14 @@ def reflectPair (r : ι → ι) (p : Pair ι) : Pair ι := (r p.1, r p.2)
 def reflectQuad (r : ι → ι) (hr : Function.Involutive r) : Quad ι ≃ Quad ι where
   toFun q := (reflectPair r q.1, reflectPair r q.2)
   invFun q := (reflectPair r q.1, reflectPair r q.2)
-  left_inv q := by rcases q with ⟨⟨a,b⟩,⟨c,d⟩⟩; simp [reflectPair, hr]
-  right_inv q := by rcases q with ⟨⟨a,b⟩,⟨c,d⟩⟩; simp [reflectPair, hr]
+  left_inv q := by rcases q with ⟨⟨a,b⟩,⟨c,d⟩⟩; simp [reflectPair, hr a, hr b, hr c, hr d]
+  right_inv q := by rcases q with ⟨⟨a,b⟩,⟨c,d⟩⟩; simp [reflectPair, hr a, hr b, hr c, hr d]
 
 def swapMid (r : ι → ι) (hr : Function.Involutive r) : Quad ι ≃ Quad ι where
   toFun q := ((q.1.1, r q.2.1), (r q.1.2, q.2.2))
   invFun q := ((q.1.1, r q.2.1), (r q.1.2, q.2.2))
-  left_inv q := by rcases q with ⟨⟨a,b⟩,⟨c,d⟩⟩; simp [hr]
-  right_inv q := by rcases q with ⟨⟨a,b⟩,⟨c,d⟩⟩; simp [hr]
+  left_inv q := by rcases q with ⟨⟨a,b⟩,⟨c,d⟩⟩; simp [hr b, hr c]
+  right_inv q := by rcases q with ⟨⟨a,b⟩,⟨c,d⟩⟩; simp [hr b, hr c]
 
 def transposeLeft : Quad ι ≃ Quad ι where
   toFun q := ((q.1.2, q.1.1), q.2)
@@ -181,9 +181,11 @@ theorem profile_split (x : ι → ℝ) (W : ℝ → ℝ) (r : ι → ι)
       2 * pairing x W (tensor (evenProfile r f) (oddProfile r f))
         (tensor (evenProfile r f) (oddProfile r f)) + energy x W (oddProfile r f) := by
   have he : ∀ i, evenProfile r f (r i) = evenProfile r f i := by
-    intro i; simp [evenProfile, hr] <;> ring
+    intro i; simp [evenProfile, hr i]
+    ring
   have ho : ∀ i, oddProfile r f (r i) = -oddProfile r f i := by
-    intro i; simp [oddProfile, hr] <;> ring
+    intro i; simp [oddProfile, hr i]
+    ring
   have hsum : evenProfile r f + oddProfile r f = f := by
     ext i; simp [evenProfile, oddProfile] <;> ring
   have h := energy_split x W r hr hx hW (evenProfile r f) (oddProfile r f) he ho
@@ -233,7 +235,8 @@ theorem moment_tariff (A B C : ℝ) (hC : 0 < C)
   have h' := h (B/C)
   have hne : C ≠ 0 := ne_of_gt hC
   have hcalc : A - 2*(B/C)*B + (B/C)^2*C = A - B^2/C := by
-    field_simp <;> ring
+    field_simp
+    ring
   rw [hcalc] at h'
   linarith
 
