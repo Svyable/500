@@ -37,11 +37,15 @@ theorem extendible_twelve_no_three_double {L M R : Finset ℝ} {E : Finset Cell}
     · exact hsums z hz
   have hdiffF : ∀ z∈F, ∀ z'∈F, cdiff z=cdiff z' → z=z' := by
     intro z hz z' hz' hh
-    rcases mem_insert.mp hz with rfl|hz <;> rcases mem_insert.mp hz' with rfl|hz'
-    · rfl
-    · exact False.elim (henew _ hz' hh)
-    · exact False.elim (henew _ hz hh.symm)
-    · exact hdiff z hz z' hz' hh
+    rcases mem_insert.mp hz with heq|hzE
+    · subst z
+      rcases mem_insert.mp hz' with heq'|hzE'
+      · exact heq'.symm
+      · exact False.elim (henew _ hzE' hh)
+    · rcases mem_insert.mp hz' with heq'|hzE'
+      · subst z'
+        exact False.elim (henew _ hzE hh.symm)
+      · exact hdiff z hzE z' hzE' hh
   have run (a b : Cell) (ha : a∈L.product R) (hb : b∈L.product R)
       (ha1 : (2*a.1+a.2)/3∈M) (ha2 : (a.1+2*a.2)/3∈M)
       (hb1 : (2*b.1+b.2)/3∈M) (hb2 : (b.1+2*b.2)/3∈M)
