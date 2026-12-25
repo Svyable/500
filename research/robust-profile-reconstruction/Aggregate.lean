@@ -81,7 +81,7 @@ theorem aggregate_match {H : Q → ℝ} (B : J → Q →+ ℝ) (v : I → D → 
 /-- Exact interval tariff for the coupled residual simplex. The extremal
 signed coefficient, not the sum of absolute values, prices its slack. -/
 theorem simplex_tariff (R x : D → ℝ) {ε lo hi : ℝ}
-    (hε : 0 ≤ ε) (hlo : lo ≤ 0) (hhi : 0 ≤ hi)
+    (_hε : 0 ≤ ε) (hlo : lo ≤ 0) (hhi : 0 ≤ hi)
     (hRlo : ∀ d, lo ≤ R d) (hRhi : ∀ d, R d ≤ hi)
     (hx : ∀ d, x d ≤ ε) (hs : -ε ≤ ∑ d, x d) :
     ε * (∑ d, R d) - hi * ((Fintype.card D : ℝ) + 1) * ε ≤ ∑ d, R d * x d ∧
