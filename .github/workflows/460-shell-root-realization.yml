@@ -27,19 +27,21 @@ jobs:
         run: |
           set -euxo pipefail
           lake exe cache get
-          lake build ShellRootRealization CollisionEnergy NearCarrierMean
+          lake build ShellRootRealization CollisionEnergy NearCarrierMean LateOwnerPacket
           lake env lean -DwarningAsError=true ShellRootRealization.lean | tee audit.log
           lake env leanchecker --verbose ShellRootRealization
           lake env lean -DwarningAsError=true CollisionEnergy.lean | tee collision-audit.log
           lake env leanchecker --verbose CollisionEnergy
           lake env lean -DwarningAsError=true NearCarrierMean.lean | tee mean-audit.log
           lake env leanchecker --verbose NearCarrierMean
+          lake env lean -DwarningAsError=true LateOwnerPacket.lean | tee late-audit.log
+          lake env leanchecker --verbose LateOwnerPacket
           python3 - <<'PY'
           import re
-          source=open("ShellRootRealization.lean").read()+"\n"+open("CollisionEnergy.lean").read()+"\n"+open("NearCarrierMean.lean").read()
-          log=open("audit.log").read()+"\n"+open("collision-audit.log").read()+"\n"+open("mean-audit.log").read()
+          source=open("ShellRootRealization.lean").read()+"\n"+open("CollisionEnergy.lean").read()+"\n"+open("NearCarrierMean.lean").read()+"\n"+open("LateOwnerPacket.lean").read()
+          log=open("audit.log").read()+"\n"+open("collision-audit.log").read()+"\n"+open("mean-audit.log").read()+"\n"+open("late-audit.log").read()
           names=re.findall(r"^#print axioms (.+)$",source,re.M)
-          if len(names)!=25 or len(set(names))!=len(names): raise SystemExit("audit cardinality")
+          if len(names)!=30 or len(set(names))!=len(names): raise SystemExit("audit cardinality")
           for n in names:
               h=re.findall(r"'"+re.escape(n)+r"' depends on axioms:\s*\[([^\]]*)\]",log)
               z="'"+n+"' does not depend on any axioms" in log
@@ -55,3 +57,5 @@ jobs:
           python3 -O check_collision.py
           python3 check_near_mean.py
           python3 -O check_near_mean.py
+          python3 check_late_packet.py
+          python3 -O check_late_packet.py

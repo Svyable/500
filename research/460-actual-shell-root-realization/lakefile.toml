@@ -1,6 +1,6 @@
 name = "460-actual-shell-root-realization"
 version = "0.1.0"
-defaultTargets = ["ShellRootRealization", "CollisionEnergy", "NearCarrierMean"]
+defaultTargets = ["ShellRootRealization", "CollisionEnergy", "NearCarrierMean", "LateOwnerPacket"]
 [leanOptions]
 autoImplicit = false
 warn.sorry = true
@@ -16,3 +16,6 @@ name = "CollisionEnergy"
 
 [[lean_lib]]
 name = "NearCarrierMean"
+
+[[lean_lib]]
+name = "LateOwnerPacket"
