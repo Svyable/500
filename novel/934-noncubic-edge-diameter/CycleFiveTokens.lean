@@ -82,7 +82,7 @@ def edge : Sum (Fin 5) (Fin 5×List V)→Sym2 V
 
 def tip (p : Fin 5×List V) : V := (tipPair (T.C p.1) (T.X p.1) p.2).2
 def prev (p : Fin 5×List V) : V := (tipPair (T.C p.1) (T.X p.1) p.2).1
-def ext (p : Fin 5×List V) (x : V) : Fin 5×List V := (p.1,p.2++[x])
+def ext (_T : Cycle5Frame G) (p : Fin 5×List V) (x : V) : Fin 5×List V := (p.1,p.2++[x])
 def valid (k : ℕ) (p : Fin 5×List V) : Prop := p.2∈words G k (T.C p.1) (T.X p.1)
 
 theorem tagIn {r : Fin 5} {p : Fin 5×List V} (hp : T.valid (cap r p.1) p) :
@@ -97,6 +97,7 @@ theorem rootTags_card (hc : CubicOnSupport G) (r : Fin 5) :
   classical
   have hdis : ((univ : Finset (Fin 5)):Set (Fin 5)).PairwiseDisjoint (T.tagBranch r) := by
     intro i hi j hj hij
+    change Disjoint (T.tagBranch r i) (T.tagBranch r j)
     rw [Finset.disjoint_left]
     intro z hz hz'
     obtain ⟨l,hl,rfl⟩ := mem_image.mp hz
@@ -307,7 +308,11 @@ theorem extension_valid {p : Fin 5×List V} {k : ℕ} {x : V} (hp : T.valid k p)
 theorem ext_injective {p q : Fin 5×List V} {x y : V} (h : T.ext p x=T.ext q y) : p=q := by
   apply Prod.ext
   · exact congrArg Prod.fst h
-  · exact (append_singleton_inj (congrArg Prod.snd h)).1
+  · have hh : p.2++[x]=q.2++[y] := congrArg Prod.snd h
+    have hr := congrArg List.reverse hh
+    simp only [List.reverse_append,List.reverse_singleton,List.singleton_append] at hr
+    have htail := (List.cons.inj hr).2
+    simpa using congrArg List.reverse htail
 
 theorem root_choices : ∀ i j : Fin 5,∃ r : Fin 5,cap r i=3 ∧ 2≤cap r j := by decide +kernel
 
@@ -343,15 +348,16 @@ theorem equal_tip_no_two_extensions (hc : CubicOnSupport G) (hf : ¬HasFarEdges 
     have h1 : T.edge (.inr p)=T.edge (.inr q) := by rw [T.branch_edge,T.branch_edge,he,hprev]
     have h2 : T.edge (.inr (T.ext p x))=T.edge (.inr (T.ext q x)) := by rw [T.ext_edge,T.ext_edge,he]
     have hn : T.edge (.inr p)≠T.edge (.inr (T.ext p x)) := by
-      rw [T.branch_edge,T.ext_edge,Sym2.eq_iff]
-      rintro (⟨h,_⟩|⟨h,_⟩)
+      intro h
+      rw [T.branch_edge,T.ext_edge,Sym2.eq_iff] at h
+      rcases h with ⟨h,_⟩|⟨h,_⟩
       · exact hpt.ne h
       · exact hxprev h.symm
     exact T.two_collision_values hc hf hm r htagp htagq ht1 ht2
       (fun h=>hpq (Sum.inr.inj h)) (fun h=>hpq (T.ext_injective (Sum.inr.inj h))) h1 h2 hn
   · have hp' : G.Adj (T.tip p) (T.prev q) := by rw [he]; exact hqt.symm
     have hq' : G.Adj (T.tip q) (T.prev p) := by rw [←he]; exact hpt.symm
-    have ht1 := T.ext_tagIn hp hpCap hp' hprev.symm
+    have ht1 := T.ext_tagIn hp hpCap hp' (Ne.symm hprev)
     have ht2 := T.ext_tagIn hq hqCap hq' hprev
     have h1 : T.edge (.inr (T.ext p (T.prev q)))=T.edge (.inr q) := by
       rw [T.ext_edge,T.branch_edge,he]
@@ -370,8 +376,9 @@ theorem equal_tip_no_two_extensions (hc : CubicOnSupport G) (hf : ¬HasFarEdges 
       rw [T.ext_tip] at hh
       exact hpt.ne hh
     have hn : T.edge (.inr (T.ext p (T.prev q)))≠T.edge (.inr (T.ext q (T.prev p))) := by
-      rw [T.ext_edge,T.ext_edge,he,Sym2.eq_iff]
-      rintro (⟨_,h⟩|⟨h,_⟩)
+      intro h
+      rw [T.ext_edge,T.ext_edge,he,Sym2.eq_iff] at h
+      rcases h with ⟨_,h⟩|⟨h,_⟩
       · exact hprev h.symm
       · exact hpt.ne (h.symm.trans he.symm)
     exact T.two_collision_values hc hf hm r ht1 htagq ht2 htagp hne1 hne2 h1 h2 hn
@@ -430,7 +437,7 @@ theorem tip_outside_cycle (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
   have ht1 := T.ext_tagIn hp hcap hx' hxprev
   have ht2 := T.ext_tagIn hp hcap hy' hyprev
   obtain ⟨q,hq,hqbase,hqe⟩ := T.incident_base_tag r i (x:=x) (by rwa [←he])
-  obtain ⟨s,hs,hsbase,hse⟩ := T.incident_base_tag r i (by rwa [←he])
+  obtain ⟨s,hs,hsbase,hse⟩ := T.incident_base_tag r i (x:=y) (by rwa [←he])
   have hn1 : (Sum.inr (T.ext p x):Sum (Fin 5) (Fin 5×List V))≠q := by
     intro h
     subst q
@@ -444,8 +451,9 @@ theorem tip_outside_cycle (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
   have h1 : T.edge (.inr (T.ext p x))=T.edge q := by rw [T.ext_edge,he,hqe]
   have h2 : T.edge (.inr (T.ext p y))=T.edge s := by rw [T.ext_edge,he,hse]
   have hn : T.edge (.inr (T.ext p x))≠T.edge (.inr (T.ext p y)) := by
-    rw [T.ext_edge,T.ext_edge,Sym2.eq_iff]
-    rintro (⟨_,h⟩|⟨h,_⟩)
+    intro h
+    rw [T.ext_edge,T.ext_edge,Sym2.eq_iff] at h
+    rcases h with ⟨_,h⟩|⟨h,_⟩
     · exact hxy h
     · exact hy'.ne h
   exact T.two_collision_values hc hf hm r ht1 hq ht2 hs hn1 hn2 h1 h2 hn
@@ -467,6 +475,8 @@ theorem branchSet_card (hc : CubicOnSupport G) (k : ℕ) :
   have hdis : ((univ : Finset (Fin 5)):Set (Fin 5)).PairwiseDisjoint
       (fun i=>(words G k (T.C i) (T.X i)).image (fun l=>(i,l))) := by
     intro i _ j _ hij
+    change Disjoint ((words G k (T.C i) (T.X i)).image (fun l=>(i,l)))
+      ((words G k (T.C j) (T.X j)).image (fun l=>(j,l)))
     rw [Finset.disjoint_left]
     intro p hp hp'
     obtain ⟨l,hl,rfl⟩ := mem_image.mp hp
@@ -583,17 +593,17 @@ theorem long_previous_ne (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
               have hps : T.valid 1 (i,[a]) := (cons_mem_words G).mpr ⟨hp'.1,hp'.2.1,nil_mem_words G _ _ _⟩
               have hqs : T.valid 1 (j,[a']) := (cons_mem_words G).mpr ⟨hq'.1,hq'.2.1,nil_mem_words G _ _ _⟩
               have hh : T.tip (i,[a])=T.tip (j,[a']) := hprev
-              have hps2 : T.valid 2 (i,[a]) := words_to_length G hps (by decide)
+              have hps2 : T.valid 2 (i,[a]) := words_to_length G hps (by simp)
               have hh' := T.short_tip_unique hc hf hm hps2 hqs hh
-              have hij := congrArg Prod.fst hh'
+              have hij : i=j := congrArg Prod.fst hh'
               have haa := congrArg Prod.snd hh'
               have hbb : b=b' := he
               have haa' : a=a' := (List.cons.inj haa).1
-              exact hne (by simp [hij,haa',hbb])
+              exact hne (Prod.ext hij (by simp [haa',hbb]))
 
 /-- Every nonrepresentative long word creates one unique root
 collision by cross-extending it to the representative's predecessor. -/
-theorem no_five_cycle_51 (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
+theorem no_five_cycle_51 (T : Cycle5Frame G) (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
     (hm : G.edgeFinset.card=51) : False := by
   classical
   let I := T.longSet.image T.tip
@@ -647,7 +657,7 @@ theorem no_five_cycle_51 (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
     have hqv := T.long_info hq.1
     have hprev := T.long_previous_ne hc hf hm hp0 hq.1 hne hq.2.symm
     have hadj : G.Adj (T.tip p) (T.prev q) := by rw [←hq.2]; exact (T.tip_adjacent hqv.1).symm
-    have h1 := T.ext_tagIn hpv.1 (r:=root p) (by rw [(hroot p hp).1,hpv.2]) hadj hprev.symm
+    have h1 := T.ext_tagIn hpv.1 (r:=root p) (by rw [(hroot p hp).1,hpv.2]) hadj (Ne.symm hprev)
     have h2 := T.tagIn (r:=root p) (p:=q) (words_to_length G hqv.1 (by rw [hqv.2]; exact (hroot p hp).2))
     have h3 : (Sum.inr (extension p):Sum (Fin 5) (Fin 5×List V))≠Sum.inr q := by
       intro h
