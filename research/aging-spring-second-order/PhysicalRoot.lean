@@ -11,7 +11,7 @@ public import PhysicalExpansion
 set_option autoImplicit false
 set_option warningAsError true
 namespace Svyable.AgingSpring
-open Set
+open Set MeasureTheory
 
 /-- A last zero follows from a strict left sign, a uniformly positive
 right ray, and continuity. No unproved monotonicity of the perturbed
@@ -53,7 +53,7 @@ theorem universal_terminal_mono_from {x a : ℝ} (hx : x∈Icc 0 (3/2))
     MonotoneOn (terminalSolution universalQ) (Ici a) := by
   intro s hs t ht hst
   have hxs : Real.exp (-2*s)/4 ≤ x :=
-    (div_le_div_of_nonneg_right (Real.exp_le_exp.mpr (by linarith : -2*s ≤ -2*a)) (by norm_num)).trans ha
+    (div_le_div_of_nonneg_right (Real.exp_le_exp.mpr (by linarith [show a ≤ s from hs] : -2*s ≤ -2*a)) (by norm_num)).trans ha
   have hxt : Real.exp (-2*t)/4 ≤ Real.exp (-2*s)/4 :=
     div_le_div_of_nonneg_right (Real.exp_le_exp.mpr (by linarith)) (by norm_num)
   rw [universal_terminal_series,universal_terminal_series]
@@ -184,6 +184,7 @@ theorem physical_coefficient_derivatives (p : ℝ) :
   constructor
   · convert (rayTail_hasDerivAt (hq0.mul hy1) (hTail01 0) u).add
       (rayTail_hasDerivAt (hq1.mul hy0) (hTail10 0) u) using 1
+    simp only [Pi.mul_apply]
     ring
   · have hd := ((rayVolterra_derivative hq0 hy2 hm0 hb2 u).neg.sub
       (rayVolterra_derivative hq1 hy1 hm1 hb1 u)).sub
