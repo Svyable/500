@@ -111,7 +111,7 @@ theorem blank9_deg_cap (hc : CubicOnSupport G) {y x : V}
   exact hcard
 
 theorem blank9_positive_deg_cap (hc : CubicOnSupport G) {z : V}
-    (hz : z∈T.Z9s) (hp : 0<(T.blankLabels9 z).card) : degIn G T.Z9s z≤2 := by
+    (_hz : z∈T.Z9s) (hp : 0<(T.blankLabels9 z).card) : degIn G T.Z9s z≤2 := by
   obtain ⟨i,hi⟩ := card_pos.mp hp
   obtain ⟨y,hzy,hxy⟩ := T.mem_blankLabels9.mp hi
   have hn : y∉T.Z9s := fun hy=>T.blank9_no_core hy (T.X_mem_CX9 i) hxy.symm
@@ -139,9 +139,9 @@ theorem single_blank_label_bound (hc : CubicOnSupport G) (i : Fin 9) :
   have h1 := card_le_card hsub
   have h2 : (A.biUnion B).card≤∑ y∈A,(B y).card := card_biUnion_le
   have h3 := sum_le_sum hb
-  rw [sum_const,nsmul_eq_mul] at h3
-  change (T.Z9s.filter fun z=>i∈T.blankLabels9 z).card≤2*A.card
-  omega
+  have h3' : (∑ y∈A,(B y).card)≤2*A.card := by
+    simpa [Nat.mul_comm] using h3
+  exact h1.trans (h2.trans h3')
 
 /-- Total reachable-label mass, counting each blank-label pair once. -/
 theorem blank_label_total_bound (hc : CubicOnSupport G) :
@@ -153,6 +153,7 @@ theorem blank_label_total_bound (hc : CubicOnSupport G) :
     rw [←sum_filter]
     have he : (univ : Finset (Fin 9)).filter (fun i=>i∈T.blankLabels9 z)=T.blankLabels9 z := by ext i; simp
     rw [he,sum_const,nsmul_eq_mul,mul_one]
+    rfl
   simp_rw [hcard]
   rw [sum_comm]
   have hsum : ∀ i : Fin 9,
@@ -160,6 +161,7 @@ theorem blank_label_total_bound (hc : CubicOnSupport G) :
       (T.Z9s.filter fun z=>i∈T.blankLabels9 z).card := by
     intro i
     rw [←sum_filter,sum_const,nsmul_eq_mul,mul_one]
+    rfl
   simp_rw [hsum]
   have hh := sum_le_sum (fun i (_ : i∈(univ : Finset (Fin 9)))=>T.single_blank_label_bound hc i)
   rw [mul_sum]
