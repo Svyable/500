@@ -189,3 +189,21 @@ jobs:
           print("RANK546_SHARD_AXIOM_AUDIT_PASS",len(rows))
           PY
 
+
+          # Full source-rebuild route (no historical artifacts required):
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$src/Rank546Band.lean"; then exit 1; fi
+          cp "$src/Rank546Band.lean" Rank546BandReplay.lean
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/Rank546BandReplay.olean Rank546BandReplay.lean | tee audit.log
+          lake env leanchecker -v Rank546BandReplay
+          export AUDIT_SOURCE=Rank546BandReplay.lean
+          python3 - <<'PY'
+          import pathlib,re,os
+          src=pathlib.Path(os.environ["AUDIT_SOURCE"])
+          expected = {'Tyler650.Rank546Coverage.'+n for n in re.findall(r'^#print axioms (\w+)$',src.read_text(),re.M)}
+          allowed = {'propext','Classical.choice','Quot.sound'}
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path("audit.log").read_text())
+          assert len(rows)==len(expected) and {x for x,_ in rows}==expected, rows
+          assert all({x.strip() for x in ax.split(',') if x.strip()} <= allowed for _,ax in rows), rows
+          print("RANK546_BAND_AXIOM_AUDIT_PASS",len(rows))
+          PY
+

@@ -141,7 +141,7 @@ theorem band_546_fifteen_single_no_double (hClosed : CoverageClosed) {L M R T : 
     by_cases h : i < 4
     · have h' := leftAnti (4-(i+1)) (4-i) (by omega) (by omega) (by omega)
       simp [x,show i < 5 by omega,show i+1 < 5 by omega]
-      exact h'
+      simpa only [show 4-(i+1)=3-i by omega] using h'
     · by_cases he : i=4
       · subst i
         have h' := hleft _ (leftMem 0 (by decide)) _ (midMem 0 (by decide))
@@ -223,7 +223,7 @@ theorem band_546_fifteen_single_no_double (hClosed : CoverageClosed) {L M R T : 
   have hc := coverage_to_survivors hClosed H hHsub hHcard f hole rangeF mono safe
   obtain ⟨c,hc,he⟩ := List.mem_map.mp hc
   have he' (p : ℕ) (hp : p < 20) : Tyler650.Rank546.atRank c p=f p := by
-    change atRank c.ranks p=f p
+    change Tyler650.Rank546.atRank c.ranks p=f p
     rw [he]
     exact prefix_at f hp
   obtain ⟨a,ha,hEnd⟩ := hLeftEnd
