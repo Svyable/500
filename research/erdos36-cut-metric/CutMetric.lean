@@ -178,7 +178,6 @@ theorem shiftDirected_eq_overlap (x : ℕ → Bool) (W d : ℕ) :
           Finset.mem_image.mpr ⟨u+d,Finset.mem_filter.mpr
           ⟨Finset.mem_range.mpr (by omega),hcol'⟩,rfl⟩⟩
       · dsimp [f]
-        push_cast
         ring
   have hi : Set.InjOn f I := by
     intro a _ b _ he
