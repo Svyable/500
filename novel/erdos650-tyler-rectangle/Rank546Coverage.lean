@@ -141,6 +141,7 @@ theorem maskOK_sound (H : Finset ℕ) (f : ℕ→ℕ)
   have h4 := hstep 4 (by decide)
   have h5 := hstep 5 (by decide)
   have h6 := rangeF (chainIndex ch 6) (hv.1 ⟨6,by decide⟩) (noHole 6 (by decide))
+  norm_num at h0 h1 h2 h3 h4 h5
   omega
 
 def getLow (xs : List ℕ) (p : ℕ) : ℕ := (xs[p]?).getD 0
