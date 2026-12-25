@@ -51,7 +51,7 @@ jobs:
           open Lean
           def main : IO Unit := do
             initSearchPath (← findSysroot)
-            let base ← importModules #[{module := `Std}] {}
+            let base ← importModules #[{module := `Std},{module := `Init.Data.List.Sort.Lemmas}] {}
             let full ← importModules #[{module := `TwentyThree}] {}
             let mut decls := ({} : Std.HashMap Name ConstantInfo)
             for (n,ci) in full.constants do
@@ -104,7 +104,7 @@ jobs:
           open Lean
           def main : IO Unit := do
             initSearchPath (← findSysroot)
-            let base ← importModules #[{module := `Std}] {}
+            let base ← importModules #[{module := `Std},{module := `Init.Data.List.Sort.Lemmas}] {}
             let full ← importModules #[{module := `TwentyThreeCycle}] {}
             let mut decls := ({} : Std.HashMap Name ConstantInfo)
             for (n,ci) in full.constants do
@@ -158,7 +158,7 @@ jobs:
           open Lean
           def main : IO Unit := do
             initSearchPath (← findSysroot)
-            let base ← importModules #[{module := `Std}] {}
+            let base ← importModules #[{module := `Std},{module := `Init.Data.List.Sort.Lemmas}] {}
             let full ← importModules #[{module := `TwentyThreeMasks}] {}
             let mut decls := ({} : Std.HashMap Name ConstantInfo)
             for (n,ci) in full.constants do
