@@ -27,15 +27,17 @@ jobs:
         run: |
           set -euxo pipefail
           lake exe cache get
-          lake build ShellRootRealization
+          lake build ShellRootRealization CollisionEnergy
           lake env lean -DwarningAsError=true ShellRootRealization.lean | tee audit.log
           lake env leanchecker --verbose ShellRootRealization
+          lake env lean -DwarningAsError=true CollisionEnergy.lean | tee collision-audit.log
+          lake env leanchecker --verbose CollisionEnergy
           python3 - <<'PY'
           import re
-          source=open("ShellRootRealization.lean").read()
-          log=open("audit.log").read()
+          source=open("ShellRootRealization.lean").read()+"\n"+open("CollisionEnergy.lean").read()
+          log=open("audit.log").read()+"\n"+open("collision-audit.log").read()
           names=re.findall(r"^#print axioms (.+)$",source,re.M)
-          if len(names)!=6 or len(set(names))!=len(names): raise SystemExit("audit cardinality")
+          if len(names)!=12 or len(set(names))!=len(names): raise SystemExit("audit cardinality")
           for n in names:
               h=re.findall(r"'"+re.escape(n)+r"' depends on axioms:\s*\[([^\]]*)\]",log)
               z="'"+n+"' does not depend on any axioms" in log
@@ -47,3 +49,5 @@ jobs:
           PY
           python3 check.py
           python3 -O check.py
+          python3 check_collision.py
+          python3 -O check_collision.py
