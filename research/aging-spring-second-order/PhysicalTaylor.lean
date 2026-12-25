@@ -193,7 +193,8 @@ theorem physical_taylor_pointwise {p h u : ℝ} (hp : 0 < p) (hh : 0 < h)
       _ ≤ (h^2*S)*(2*h*S) := mul_le_mul h1 h3 (abs_nonneg _) (by positivity)
       _ = _ := by ring
   have h5 : |d|^3 ≤ h^3*S^3 := by
-    convert pow_le_pow_left₀ (abs_nonneg d) h2 3 using 1 <;> ring
+    convert pow_le_pow_left₀ (abs_nonneg d) h2 3 using 1
+    ring
   obtain ⟨η,hη,he⟩ := exp_taylor_two (-d)
   have hq : physicalQ p h u = universalQ u * Real.exp (-d) := by
     simp only [physicalQ,hh.ne',ite_false,universalQ]
