@@ -871,6 +871,7 @@ theorem saturated_profile_no_two_double (HT : PairTable)
       unfold cdiff at h
       dsimp at h
       intro hh
+      unfold cdiff at hh
       apply h
       linarith
   obtain ⟨p',hp',hgapP,hpi,hpj⟩ := build p hp hp1 hp2 (fun e he => (hsteps e he).1)
