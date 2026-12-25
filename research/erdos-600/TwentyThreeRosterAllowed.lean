@@ -41,6 +41,7 @@ theorem actual_edge_allowed (f : Roster G L) (len : L.length=23)
       exact part_mem.mpr ⟨part_mem.mpr ⟨h.1,h.2.1⟩,hb⟩
     have le := subset_length (part_nodup (f.x_nd nd) _) sub
     simp only [part_length] at le
+    change Lower.pg G f.X x y≤Lower.pg G (part L (fun z=>12≤deg G L z)) x y at le
     omega
   · intro z hz hp
     have monoX := page_mono_part G L (G f.v) x z
