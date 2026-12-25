@@ -67,7 +67,7 @@ lemma base_pos_three_thirds (W : ℕ) (hW : 3 ≤ W) :
       ((by norm_num : (2:ℝ)*3 ≤ 9).trans hw2)
   calc
     _ ≤ 3 * (W:ℝ)^2 + 2 := hcast
-    _ ≤ 3 * (W:ℝ)^2 + (W:ℝ)^2 / 3 := add_le_add_left htwo _
+    _ ≤ 3 * (W:ℝ)^2 + (W:ℝ)^2 / 3 := add_le_add (le_refl _) htwo
     _ = 10 / 3 * (W:ℝ)^2 := by ring
 
 lemma coefficient_slack {t : ℕ} (ht : 2 ≤ t) :
