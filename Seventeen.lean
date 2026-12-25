@@ -64,7 +64,7 @@ theorem zero_pages {G : V → V → Prop} (L : List V) (x y : V)
   induction L with
   | nil => rfl
   | cons z L ih =>
-    simp [Lower.pg,Lower.cnt,List.countP_cons,h] at ih ⊢
+    simp [Lower.pg,Lower.cnt,h] at ih ⊢
 
 /-- The Mantel bound in the packet's own oriented-arc convention, from the
 already-proved heavy-edge theorem. No imported extremal graph theorem. -/
@@ -124,7 +124,7 @@ theorem sumOn_partition (L : List V) (p : V → Prop) (f : V → Nat) :
   | nil => rfl
   | cons x L ih =>
     by_cases h : p x <;>
-      simp [part,sumOn,h,List.filter_cons] at ih ⊢ <;> omega
+      simp [part,sumOn,h] at ih ⊢ <;> omega
 
 theorem sumOn_add (L : List V) (f g : V → Nat) :
     sumOn L (fun x => f x+g x) = sumOn L f + sumOn L g := by
@@ -272,7 +272,7 @@ theorem profile_sums (ds : List Nat)
     obtain ⟨l,s,v⟩ := ih (fun x xh => range x (by simp [xh]))
     have cases : d=6 ∨ d=7 ∨ d=8 ∨ d=9 ∨ d=10 ∨ d=11 := by omega
     rcases cases with h|h|h|h|h|h <;> subst d <;>
-      simp [num,List.countP_cons,OddPage.degreeDefect] at l s v ⊢ <;>
+      simp [num,OddPage.degreeDefect] at l s v ⊢ <;>
       omega
 
 /-- The exact graph degree profile transport. All hypotheses are inherited from
@@ -324,7 +324,7 @@ theorem high_stats (L : List V) (f : V → Nat)
     obtain ⟨a,b⟩ := ih (fun y hy => range y (by simp [hy]))
     have cases : f x=6 ∨ f x=7 ∨ f x=8 ∨ f x=9 ∨ f x=10 ∨ f x=11 := by omega
     rcases cases with h|h|h|h|h|h <;>
-      simp [part,num,sumOn,List.filter_cons,List.countP_cons,h] at a b ⊢ <;> omega
+      simp [part,num,sumOn,h] at a b ⊢ <;> omega
 
 theorem deg_congr {G F : V → V → Prop} (L : List V) (x : V)
     (h : ∀ y ∈ L, G x y ↔ F x y) : deg G L x = deg F L x := by
@@ -419,9 +419,9 @@ theorem num_member (ds : List Nat) (k : Nat) : 0 < num ds k ↔ k ∈ ds := by
   | cons d ds ih =>
     by_cases a : d=k
     · subst d
-      simp [num,List.countP_cons]
+      simp [num]
     have b : k ≠ d := fun h => a h.symm
-    simp [num,List.countP_cons,a,b] at ih ⊢
+    simp [num,a,b] at ih ⊢
 
 theorem profile_witness (L : List V) (f : V → Nat) (k : Nat)
     (nonzero : 0 < num (L.map f) k) : ∃ x ∈ L, f x = k := by
@@ -440,7 +440,7 @@ theorem neighbor_witness (G : V → V → Prop) (L : List V) (x : V)
     by_cases h : G x y
     · exact ⟨y,by simp,h⟩
     have a : 0 < deg G L x := by
-      simp [deg,List.countP_cons,h] at nonzero ⊢ <;> assumption
+      simp [deg,h] at nonzero ⊢ <;> assumption
     obtain ⟨z,hz,e⟩ := ih a
     exact ⟨z,by simp [hz],e⟩
 
@@ -453,10 +453,10 @@ theorem degree_le_profile (G : V → V → Prop) (L : List V) (x : V)
     have tail := ih (fun z hz => h z (by simp [hz]))
     by_cases e : G x y
     · have hy := h y (by simp) e
-      simp [deg,num,List.countP_cons,e,hy] at tail ⊢
+      simp [deg,num,e,hy] at tail ⊢
       omega
     by_cases c : f y=k <;>
-      simp [deg,num,List.countP_cons,e,c] at tail ⊢ <;> omega
+      simp [deg,num,e,c] at tail ⊢ <;> omega
 
 /-- Degree 11 is impossible in the real 17-vertex graph: the defect budget
 leaves no smaller off-band vertex, and any triangle would exceed degree 26. -/
@@ -591,14 +591,14 @@ theorem zero_pages_on {G : V → V → Prop} (L : List V) (x y : V)
   | cons z L ih =>
     have a := h z (by simp)
     have b := ih (fun w hw => h w (by simp [hw]))
-    simp [Lower.pg,Lower.cnt,List.countP_cons,a] at b ⊢ <;> assumption
+    simp [Lower.pg,Lower.cnt,a] at b ⊢ <;> assumption
 
 theorem indicator_sum (G : V → V → Prop) (L : List V) (x : V) (c : Nat) :
     sumOn L (fun y => if G x y then c else 0) = c*deg G L x := by
   induction L with
   | nil => simp [sumOn,deg]
   | cons y L ih =>
-    by_cases h : G x y <;> simp [sumOn,deg,List.countP_cons,h,Nat.mul_add] at ih ⊢ <;> omega
+    by_cases h : G x y <;> simp [sumOn,deg,h,Nat.mul_add] at ih ⊢ <;> omega
 
 /-- In the degree-perfect graph every high-high edge has precisely three
 low pages and no high page. -/
@@ -849,7 +849,7 @@ theorem part_length (L : List V) (p : V → Prop) :
   induction L with
   | nil => rfl
   | cons x L ih =>
-    by_cases h : p x <;> simp [part,Lower.cnt,List.filter_cons,List.countP_cons,h] at ih ⊢ <;> omega
+    by_cases h : p x <;> simp [part,Lower.cnt,h] at ih ⊢ <;> omega
 
 theorem part_nodup {L : List V} (nd : L.Nodup) (p : V → Prop) :
     (part L p).Nodup := by
@@ -862,7 +862,7 @@ theorem part_nodup {L : List V} (nd : L.Nodup) (p : V → Prop) :
     · have n : x ∉ part L p := fun m => ne (part_mem.mp m).1
       change (part (x::L) p).Nodup
       unfold part at a n ⊢
-      simp [List.filter_cons,h,a,n]
+      simp [h,a,n]
     simpa [part,List.filter_cons,h] using a
 
 theorem subset_length {A B : List V} (nd : A.Nodup)
@@ -871,7 +871,7 @@ theorem subset_length {A B : List V} (nd : A.Nodup)
   have one (T : List V) : Lower.cnt T (fun _ => True)=T.length := by
     induction T with
     | nil => rfl
-    | cons x T ih => simp [Lower.cnt,List.countP_cons] at ih ⊢ <;> omega
+    | cons x T ih => simp [Lower.cnt] at ih ⊢ <;> omega
   rw [one A] at h
   exact h
 
@@ -974,9 +974,9 @@ theorem part_length_congr (L : List V) {p q : V → Prop}
     have b := ih (fun y hy => h y (by simp [hy]))
     by_cases e : p x
     · have f := a.mp e
-      simp [part,List.filter_cons,e,f] at b ⊢ <;> omega
+      simp [part,e,f] at b ⊢ <;> omega
     have f : ¬q x := fun t => e (a.mpr t)
-    simp [part,List.filter_cons,e,f] at b ⊢ <;> omega
+    simp [part,e,f] at b ⊢ <;> omega
 
 theorem part_or_length (L : List V) (p q : V → Prop)
     (dis : ∀ x ∈ L, ¬(p x ∧ q x)) :
@@ -988,9 +988,9 @@ theorem part_or_length (L : List V) (p q : V → Prop)
     have b := ih (fun y hy => dis y (by simp [hy]))
     by_cases hp : p x
     · have hq : ¬q x := fun t => a ⟨hp,t⟩
-      simp [part,List.filter_cons,hp,hq] at b ⊢ <;> omega
+      simp [part,hp,hq] at b ⊢ <;> omega
     by_cases hq : q x <;>
-      simp [part,List.filter_cons,hp,hq] at b ⊢ <;> omega
+      simp [part,hp,hq] at b ⊢ <;> omega
 
 theorem member_length_pos {A : List V} {x : V} (hx : x ∈ A) : 0<A.length := by
   cases A with
@@ -1362,14 +1362,14 @@ theorem degree_part_count (L : List V) (f : V → Nat) (k : Nat) :
   | nil => rfl
   | cons x L ih =>
     by_cases h : f x=k <;>
-      simp [part,num,List.filter_cons,List.countP_cons,h] at ih ⊢ <;> omega
+      simp [part,num,h] at ih ⊢ <;> omega
 
 theorem page_comm (G : V → V → Prop) (L : List V) (x y : V) :
     Lower.pg G L x y=Lower.pg G L y x := by
   rw [page_sumOn,page_sumOn]
   apply sumOn_congr
   intro z _
-  simp [Page,and_comm]
+  by_cases h : G x z ∧ G y z <;> simp [Page,and_comm,h]
 
 theorem page_positive {G : V → V → Prop} {L : List V}
     (all : ∀ x, x ∈ L) {x y : V} {b : Nat} (book : Book G b x y) :
@@ -1395,8 +1395,8 @@ theorem sumOn_disjoint (L : List V) (p q : V → Prop) (f : V → Nat)
     have b := ih (fun y hy => dis y (by simp [hy]))
     by_cases e : p x
     · have f : ¬q x := fun t => a ⟨e,t⟩
-      simp [part,sumOn,List.filter_cons,e,f] at b ⊢ <;> omega
-    by_cases h : q x <;> simp [part,sumOn,List.filter_cons,e,h] at b ⊢ <;> omega
+      simp [part,sumOn,e,f] at b ⊢ <;> omega
+    by_cases h : q x <;> simp [part,sumOn,e,h] at b ⊢ <;> omega
 
 /-- Each edge between two disjoint classes with one or two pages spends four
 units of the oriented cap-three page loss (two in each orientation). -/
@@ -1743,7 +1743,7 @@ theorem four_degree_partition (G : V → V → Prop) (L : List V)
     have b := ih (fun z hz => r z (by simp [hz]))
     have cases : f y=7 ∨ f y=8 ∨ f y=9 ∨ f y=10 := by omega
     rcases cases with e|e|e|e <;> by_cases h : G x y <;>
-      simp [part,deg,List.filter_cons,List.countP_cons,e,h] at b ⊢ <;> omega
+      simp [part,deg,e,h] at b ⊢ <;> omega
 
 theorem degree_mono_part (G : V → V → Prop) (L : List V) (p : V → Prop) (x : V) :
     deg G (part L p) x≤deg G L x := by
@@ -2357,7 +2357,7 @@ theorem no_mixed_four {G : V → V → Prop} {L : List V}
     have h : z ∈ D := part_mem.mpr ⟨all z,hz⟩
     rw [sd] at h
     simpa using h
-  have tA : deg G A t=0 := by rw [ta]; simp [deg,List.countP_cons,irr]
+  have tA : deg G A t=0 := by rw [ta]; simp [deg,irr]
   have tC := degree_le_length G C t
   have tD := degree_le_length G D t
   have tp := four_degree_partition G L d t (fun y _ => r y)
@@ -2422,18 +2422,18 @@ theorem no_mixed_four {G : V → V → Prop} {L : List V}
     omega
   have crossC (u : V) (hu : u ∈ C) : deg G B u=4 := by
     have du := (part_mem.mp hu).2
-    have a : deg G A u=1 := by rw [ta]; simp [deg,List.countP_cons,sym (full u hu)]
+    have a : deg G A u=1 := by rw [ta]; simp [deg,sym (full u hu)]
     have b : deg G D u=0 := by
       rw [sd]
       have q : ¬G u s := fun h => noSC u hu (sym h)
-      simp [deg,List.countP_cons,q]
+      simp [deg,q]
     have c := cubic u hu
     have sp := four_degree_partition G L d u (fun x _ => r x)
     change d u=deg G D u+deg G C u+deg G B u+deg G A u at sp
     omega
   have sB : deg G B s=6 := by
-    have a : deg G A s=1 := by rw [ta]; simp [deg,List.countP_cons,sym ts]
-    have b : deg G D s=0 := by rw [sd]; simp [deg,List.countP_cons,irr]
+    have a : deg G A s=1 := by rw [ta]; simp [deg,sym ts]
+    have b : deg G D s=0 := by rw [sd]; simp [deg,irr]
     have c : deg G C s=0 := deg_zero_on C s noSC
     have sp := four_degree_partition G L d s (fun x _ => r x)
     change d s=deg G D s+deg G C s+deg G B s+deg G A s at sp

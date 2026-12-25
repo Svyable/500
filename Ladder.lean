@@ -160,7 +160,7 @@ theorem pair_growth {G : V → V → Prop} {u v : V} {r : Nat} {L : List V}
     rw [show L.length + 1 + 1 + 2*k = L.length + 2*(k+1) by omega,
       show r+1+k = r+(k+1) by omega] at b
     apply (show ∀ {x y}, Realized (L.length+2*(k+1)) (r+(k+1)) x → x = y → Realized (L.length+2*(k+1)) (r+(k+1)) y from fun h eq => eq ▸ h) b
-    simp only [Nat.mul_add,Nat.add_mul,Nat.mul_one,Nat.one_mul]
+    simp only [Nat.mul_add,Nat.add_mul,Nat.mul_one]
     <;> omega
 
 
@@ -422,7 +422,7 @@ private theorem row {w : I → Nat} (x : X w) (l : List I) :
       induction t with
       | nil => simp [deg]
       | cons z t ih =>
-        simp only [deg,List.map_cons,List.countP_cons,decide_eq_true_eq,
+        simp only [deg,List.map_cons,List.countP_cons,
           List.length_cons,rel] at ih ⊢
         rw [ih]
         split <;> simp_all
@@ -485,7 +485,7 @@ theorem witness {a b h : Nat} (hb : 0 < b) (ba : b ≤ a) (ha : h+1 ≤ a) :
   unfold arcs
   rw [arcsFormula]
   change (a*(0+(a+(a+(b+(0+(0+((h+1)+(0+(0+0))))))))) + (a*(a+(0+(a+(0+(b+(0+(0+(1+(0+0))))))))) + (a*(a+(a+(0+(0+(0+(b+(0+(0+(1+0))))))))) + (b*(a+(0+(0+(0+(b+(b+((h+1)+(0+(0+0))))))))) + (b*(0+(a+(0+(b+(0+(b+(0+(1+(0+0))))))))) + (b*(0+(0+(a+(b+(b+(0+(0+(0+(1+0))))))))) + ((h+1)*(a+(0+(0+(b+(0+(0+(0+(0+(0+0))))))))) + (1*(0+(a+(0+(0+(b+(0+(0+(0+(0+0))))))))) + (1*(0+(0+(a+(0+(0+(b+(0+(0+(0+0))))))))) + 0))))))))) = _
-  simp only [Nat.mul_add,Nat.add_mul,Nat.zero_mul,Nat.mul_zero,Nat.one_mul,Nat.mul_one,
+  simp only [Nat.mul_add,Nat.add_mul,Nat.mul_zero,Nat.one_mul,Nat.mul_one,
     Nat.mul_comm b a,Nat.mul_comm a h,Nat.mul_comm b h]
   omega
 
@@ -1184,7 +1184,7 @@ private theorem counted (L : List V) (p : V → Prop) :
   | cons x L ih =>
     obtain ⟨T,e,h⟩ := ih
     by_cases a : p x
-    · refine ⟨x::T,by simp [cnt,List.countP_cons,a] at e ⊢; omega,?_⟩
+    · refine ⟨x::T,by simp [cnt,a] at e ⊢; omega,?_⟩
       intro y hy py
       rcases List.mem_cons.mp hy with rfl | b
       · simp

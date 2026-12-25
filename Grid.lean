@@ -69,7 +69,7 @@ private theorem row {w : I → Nat} (x : X w) (l : List I) :
       induction t with
       | nil => simp [deg]
       | cons z t ih =>
-        simp only [deg,List.map_cons,List.countP_cons,decide_eq_true_eq,
+        simp only [deg,List.map_cons,List.countP_cons,
           List.length_cons,rel] at ih ⊢
         rw [ih]
         split <;> simp_all

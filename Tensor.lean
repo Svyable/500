@@ -80,7 +80,7 @@ private theorem base : Regular 3 2 := by
     exact ⟨z,⟨hx,hy⟩,fun w h => hu _ h.1 h.2⟩
   intro x
   have h : ∀ i : Fin 3, i = 0 ∨ i = 1 ∨ i = 2 := by decide
-  rcases h x with rfl | rfl | rfl <;> simp [deg,List.countP_cons]
+  rcases h x with rfl | rfl | rfl <;> simp [deg]
 
 theorem rich (t : Nat) : ∃ n d, t < n ∧ t < d ∧ Regular n d := by
   induction t with
