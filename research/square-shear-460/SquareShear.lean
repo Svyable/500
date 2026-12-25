@@ -1020,3 +1020,148 @@ end Svyable.SquareShear
 #print axioms Svyable.SquareShear.first_integer_root_iff_offset_lt
 #print axioms Svyable.SquareShear.first_root_of_unbalanced
 #print axioms Svyable.SquareShear.nonfirst_forces_balance
+
+
+namespace Svyable.SquareShear
+
+/-- For every prescribed positive remainder there are arbitrarily large
+prime moduli on which it is a square. Euclid's factorial construction,
+rather than a prime-distribution theorem, is sufficient. -/
+theorem exists_large_square_residue_prime (d B : ℕ) (hd : 0 < d) :
+    ∃ p x : ℕ, B < p ∧ d < p ∧ p.Prime ∧ x^2 % p = d := by
+  let L := max B d
+  let M := 3*(L+1).factorial
+  let N := d*M^2-1
+  have hM : 3 ≤ M := by
+    have h := Nat.factorial_pos (L+1)
+    dsimp [M]
+    omega
+  have hM2 : 9 ≤ M^2 := by nlinarith only [hM]
+  have hmul : M^2 ≤ d*M^2 := by
+    simpa using Nat.mul_le_mul_right (M^2) (show 1 ≤ d by omega)
+  have hN : 1 < N := by dsimp [N]; omega
+  let p := N.minFac
+  have hp : p.Prime := Nat.minFac_prime (by omega : N ≠ 1)
+  have hpN : p ∣ N := Nat.minFac_dvd _
+  have hpL : L < p := by
+    by_contra h
+    have hpf : p ∣ (L+1).factorial := hp.dvd_factorial.mpr (by omega)
+    have hpM : p ∣ M := dvd_mul_of_dvd_right hpf 3
+    have hpM2 : p ∣ M^2 := by
+      rw [pow_two]
+      exact dvd_mul_of_dvd_left hpM M
+    have hpD : p ∣ d*M^2 := dvd_mul_of_dvd_right hpM2 d
+    have hE : d*M^2-N=1 := by dsimp [N]; omega
+    have hbad : p ∣ 1 := by
+      rw [←hE]
+      exact Nat.dvd_sub hpD hpN
+    exact hp.ne_one (Nat.dvd_one.mp hbad)
+  have hpd : d < p := (le_max_right B d).trans_lt hpL
+  have hpb : B < p := (le_max_left B d).trans_lt hpL
+  have hE : N+1=d*M^2 := by dsimp [N]; omega
+  have hx : (d*M)^2=d*N+d := by
+    calc
+      (d*M)^2 = d*(d*M^2) := by ring
+      _ = d*(N+1) := by rw [hE]
+      _ = _ := by ring
+  have hmod : d*N ≡ 0 [MOD p] :=
+    Nat.modEq_zero_iff_dvd.mpr (dvd_mul_of_dvd_right hpN d)
+  have hmod' := hmod.add (Nat.ModEq.refl d)
+  rw [zero_add] at hmod'
+  refine ⟨p,d*M,hpb,hpd,hp,?_⟩
+  rw [hx]
+  change (d*N+d)%p=d%p at hmod'
+  exact hmod'.trans (Nat.mod_eq_of_lt hpd)
+
+/-- Distinct prescribed remainders may use distinct arbitrarily large
+prime moduli. No claim is made that the quotient is prime or the
+assigned factor is the least factor. -/
+theorem exists_distinct_residue_primes (D : Finset ℕ) (B : ℕ)
+    (hD : ∀ d ∈ D, 0 < d) :
+    ∃ p x : ℕ → ℕ, Set.InjOn p D ∧
+      ∀ d ∈ D, B < p d ∧ d < p d ∧ (p d).Prime ∧ (x d)^2 % p d = d := by
+  classical
+  induction D using Finset.induction_on with
+  | empty =>
+    exact ⟨fun _ => 0,fun _ => 0,by simp [Set.InjOn],by simp⟩
+  | @insert a D ha ih =>
+    obtain ⟨p,x,hi,hp⟩ := ih (fun d hd => hD d (Finset.mem_insert_of_mem hd))
+    obtain ⟨p0,x0,hp0B,hp0a,hp0,hx0⟩ :=
+      exists_large_square_residue_prime a (B+∑ d ∈ D,p d)
+        (hD a (Finset.mem_insert_self _ _))
+    let P := fun d : ℕ => if d=a then p0 else p d
+    let X := fun d : ℕ => if d=a then x0 else x d
+    have hpold (d : ℕ) (hd : d ∈ D) : p d < p0 := by
+      have hh : p d ≤ ∑ e ∈ D,p e :=
+        Finset.single_le_sum (fun e _ => Nat.zero_le (p e)) hd
+      omega
+    refine ⟨P,X,?_,?_⟩
+    · intro i hi' j hj' he
+      have hii : i=a ∨ i∈D := Finset.mem_insert.mp hi'
+      have hjj : j=a ∨ j∈D := Finset.mem_insert.mp hj'
+      rcases hii with rfl|hiD
+      · rcases hjj with rfl|hjD
+        · rfl
+        · have hjne : j≠a := fun h => ha (h ▸ hjD)
+          simp [P,hjne] at he
+          exact ((hpold j hjD).ne' he).elim
+      · have hine : i≠a := fun h => ha (h ▸ hiD)
+        rcases hjj with rfl|hjD
+        · simp [P,hine] at he
+          exact ((hpold i hiD).ne he).elim
+        · have hjne : j≠a := fun h => ha (h ▸ hjD)
+          simp [P,hine,hjne] at he
+          exact hi hiD hjD he
+    · intro d hd
+      rcases Finset.mem_insert.mp hd with rfl|hdD
+      · simpa [P,X] using
+          (show B < p0 ∧ a < p0 ∧ p0.Prime ∧ x0^2%p0=a from
+            ⟨by omega,hp0a,hp0,hx0⟩)
+      · have hne : d≠a := fun h => ha (h ▸ hdD)
+        simpa [P,X,hne] using hp d hdD
+
+/-- CRT realizes the entire finite positive remainder set at arbitrarily
+large square endpoints, in the automatic-first-root region. This is a
+falsifier of arbitrary-prime sparsity as a first-root mass bound. -/
+theorem arbitrary_first_root_remainders (D : Finset ℕ) (B H : ℕ)
+    (hD : ∀ d ∈ D, 0 < d) :
+    ∃ m : ℕ, ∃ p : ℕ → ℕ, H ≤ m ∧ Set.InjOn p D ∧
+      ∀ d ∈ D, B < p d ∧ d < p d ∧ (p d).Prime ∧ p d < m ∧
+        2*p d*(p d+1) ≤ m^2 ∧ m^2 % p d=d := by
+  classical
+  obtain ⟨p,x,hi,hp⟩ := exists_distinct_residue_primes D B hD
+  have hpp (d : ℕ) (hd : d ∈ D) : (p d).Prime := (hp d hd).2.2.1
+  have hnon : ∀ d ∈ D,p d≠0 := fun d hd => (hpp d hd).ne_zero
+  have hcop : Set.Pairwise (D : Set ℕ) (fun i j => Nat.Coprime (p i) (p j)) := by
+    intro i hiD j hjD hij
+    exact (Nat.coprime_primes (hpp i hiD) (hpp j hjD)).2
+      (fun h => hij (hi hiD hjD h))
+  let z := Nat.chineseRemainderOfFinset x p D hnon hcop
+  let M := ∏ d ∈ D,p d
+  have hM : 0 < M := Finset.prod_pos fun d hd => (hpp d hd).pos
+  let K := H+2*(M+1)
+  let m := (z:ℕ)+K*M
+  have hmK : K ≤ m := calc
+    K = K*1 := by simp
+    _ ≤ K*M := Nat.mul_le_mul_left _ (by omega)
+    _ ≤ m := by dsimp [m]; omega
+  refine ⟨m,p,by dsimp [K] at hmK; omega,hi,?_⟩
+  intro d hd
+  have hdiv : p d ∣ M := Finset.dvd_prod_of_mem p hd
+  have hmp : p d ≤ M := Nat.le_of_dvd hM hdiv
+  have hbig : 2*(p d+1) ≤ m := by dsimp [K] at hmK; omega
+  have hbal : 2*p d*(p d+1) ≤ m^2 := calc
+    _ ≤ (2*(p d+1))^2 := by nlinarith
+    _ ≤ _ := by gcongr
+  have hmod : m ≡ (z:ℕ) [MOD p d] := by
+    apply Nat.add_modEq_left_iff.mpr
+    exact dvd_mul_of_dvd_right hdiv K
+  have hmod' := (hmod.trans (z.property d hd)).pow 2
+  change m^2%p d=(x d)^2%p d at hmod'
+  exact ⟨(hp d hd).1,(hp d hd).2.1,hpp d hd,by omega,hbal,
+    hmod'.trans (hp d hd).2.2.2⟩
+
+end Svyable.SquareShear
+#print axioms Svyable.SquareShear.exists_large_square_residue_prime
+#print axioms Svyable.SquareShear.exists_distinct_residue_primes
+#print axioms Svyable.SquareShear.arbitrary_first_root_remainders
