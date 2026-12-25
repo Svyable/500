@@ -1182,7 +1182,7 @@ theorem thirteen_local_tariff {G : V → V → Prop} {L : List V}
     have c := cap y (part_mem.mp hy).1
     have a := sp y
     omega
-  have a := sumOn_mono X (fun _=>4) (deg G Y) (fun x hx=>by rw [(xrow x hx).1]; exact le_refl _)
+  have a := sumOn_mono X (fun _=>4) (deg G Y) (fun x hx=>by rw [(xrow x hx).1]; exact Nat.le_refl _)
   rw [sumOn_const,Nat.mul_comm] at a
   have c := sumOn_mono Y (fun y=>deg G X y+deg G Z y) (fun _=>4) yrow
   rw [sumOn_add,sumOn_const,Nat.mul_comm] at c
@@ -1505,7 +1505,9 @@ theorem large_pool_no_thirteen_no9 {G : V → V → Prop} {L : List V}
     have charge := sumOn_mono Z (fun w=>if G u w then 2 else 0) f (by
       intro w hw
       by_cases edge : G u w
-      · rw [if_pos edge]; exact cost w hw edge
+      · change (if G u w then 2 else 0)≤f w
+        rw [if_pos edge]
+        exact cost w hw edge
       simp [edge])
     rw [indicator_sum G Z u 2] at charge
     omega
