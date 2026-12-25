@@ -1,0 +1,39 @@
+name: Erdős 241 finite cosine dual
+on:
+  push:
+    paths:
+      - 'research/erdos241-counting-api/FiniteCosineDual.lean'
+      - 'research/erdos241-counting-api/WhiteTransfer.lean'
+      - '.github/workflows/erdos241-finite-cosine.yml'
+  pull_request:
+    paths:
+      - 'research/erdos241-counting-api/FiniteCosineDual.lean'
+      - '.github/workflows/erdos241-finite-cosine.yml'
+permissions:
+  contents: read
+jobs:
+  cosine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact head and pinned Lean
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git rev-parse HEAD
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build, audit and replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd research/erdos241-counting-api
+          lake exe cache get
+          lake build WhiteTransfer
+          lake env lean -DwarningAsError=true --root=. -o .lake/build/lib/lean/FiniteCosineDual.olean FiniteCosineDual.lean | tee audit.txt
+          lake env leanchecker FiniteCosineDual
