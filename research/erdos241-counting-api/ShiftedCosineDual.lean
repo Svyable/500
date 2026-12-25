@@ -271,8 +271,8 @@ theorem S2_lower : (58170045758/10^12:ℝ) ≤ S2 := by
   rw [div_le_iff₀ (by norm_num)]
   linarith
 
-/-- Terms of the orthogonality correction grouped into the two exact
-    reciprocal ledgers, with the finite-height error retained explicitly. -/
+/- Terms of the orthogonality correction grouped into two exact
+   reciprocal ledgers, with the finite-height error retained explicitly. -/
 set_option maxRecDepth 3000 in
 set_option maxHeartbeats 1000000 in
 theorem he1 (L:ℕ) (hl:0<(L:ℝ)) : ∑ j ∈ range 300, shiftW j*(-(L:ℝ)*cosLo*cotB L (r j)) =
@@ -331,9 +331,17 @@ theorem hgram (L:ℕ) (hl:0<(L:ℝ)) : (∑ j ∈ range 300, ∑ k ∈ range 300
       (L:ℝ)*(sinLo*K^2*pHi/(16*(L:ℝ)^2))*(1/r j+1/r k)) := by
     rw [← hnegterm L hl]
     ring
-  rw [sum_congr rfl fun j _ => sum_congr rfl fun k _ => hterm j k]
-  simp only [sum_add_distrib]
-  rw [hdiag L]
+  have hexpand :
+      (∑ j ∈ range 300, ∑ k ∈ range 300,
+        shiftW j*shiftW k*((L:ℝ)*((if j=k then 1 else 0)-sinLo/2*cotB L (r j+r k)))) =
+      (∑ j ∈ range 300, ∑ k ∈ range 300, shiftW j*shiftW k*((L:ℝ)*(if j=k then 1 else 0))) +
+      ((∑ j ∈ range 300, ∑ k ∈ range 300,
+        -(L:ℝ)*(2*sinLo*K^2/pHi)*(1/(r j*r k*(r j+r k)))) +
+      (∑ j ∈ range 300, ∑ k ∈ range 300,
+        (L:ℝ)*(sinLo*K^2*pHi/(16*(L:ℝ)^2))*(1/r j+1/r k))) := by
+    rw [sum_congr rfl fun j _ => sum_congr rfl fun k _ => hterm j k]
+    simp only [sum_add_distrib]
+  rw [hexpand, hdiag L]
   have hnegative : (∑ j ∈ range 300, ∑ k ∈ range 300,
       -(L:ℝ)*(2*sinLo*K^2/pHi)*(1/(r j*r k*(r j+r k)))) =
         -(L:ℝ)*(2*sinLo*K^2/pHi)*S2 := by
@@ -346,6 +354,41 @@ theorem hgram (L:ℕ) (hl:0<(L:ℝ)) : (∑ j ∈ range 300, ∑ k ∈ range 300
     simp only [mul_sum]
   rw [hnegative,hpositive]
   ring
+
+theorem shifted_scalar_certificate (L s1 s2:ℝ) (hl:0<L) (hl2:10^12≤L^2)
+    (hs1lo : (154611095997/10^12:ℝ) ≤ s1)
+    (hs2lo : (58170045758/10^12:ℝ) ≤ s2) :
+    2+(K^2-8*cosLo*K/pHi)*s1-(2*sinLo*K^2/pHi)*s2+
+        cosLo*K*pHi*300/(4*L^2)+sinLo*K^2*pHi*300^2/(24*L^2) ≤
+        1/(5743/10000:ℝ) := by
+  have hc1 : K^2-8*cosLo*K/pHi ≤ 0 := by norm_num [K,cosLo,pHi]
+  have hc2 : 0 ≤ 2*sinLo*K^2/pHi := by norm_num [K,sinLo,pHi,pLo]
+  have hs1 := mul_le_mul_of_nonpos_left hs1lo hc1
+  have hs2 := mul_le_mul_of_nonneg_left hs2lo hc2
+  have hE1 : cosLo*K*pHi*300/(4*(L:ℝ)^2) ≤ K*pHi*300/(4*10^12) := by
+    calc
+      _ ≤ K*pHi*300/(4*(L:ℝ)^2) := by
+        apply div_le_div_of_nonneg_right _ (by positivity)
+        have h := mul_le_mul_of_nonneg_right cosLo_mem.2 (show 0≤K*pHi*300 by norm_num [K,pHi])
+        nlinarith
+      _ ≤ _ := div_le_div_of_nonneg_left (by norm_num [K,pHi]) (by norm_num) (by nlinarith)
+  have hE2 : sinLo*K^2*pHi*300^2/(24*(L:ℝ)^2) ≤
+      K^2*pHi*300^2/(24*10^12) := by
+    calc
+      _ ≤ K^2*pHi*300^2/(24*(L:ℝ)^2) := by
+        apply div_le_div_of_nonneg_right _ (by positivity)
+        have h := mul_le_mul_of_nonneg_right sinLo_mem.2
+          (show 0≤K^2*pHi*300^2 by norm_num [K,pHi])
+        nlinarith
+      _ ≤ _ := div_le_div_of_nonneg_left (by norm_num [K,pHi]) (by norm_num) (by nlinarith)
+  have hcert : 2+(K^2-8*cosLo*K/pHi)*(154611095997/10^12)-
+      (2*sinLo*K^2/pHi)*(58170045758/10^12)+K*pHi*300/(4*10^12)+
+      K^2*pHi*300^2/(24*10^12) ≤ 1/(5743/10000:ℝ) := by
+    norm_num [K,cosLo,sinLo,pHi,pLo]
+  have hfinal : 2+(K^2-8*cosLo*K/pHi)*s1-(2*sinLo*K^2/pHi)*s2+
+        cosLo*K*pHi*300/(4*(L:ℝ)^2)+sinLo*K^2*pHi*300^2/(24*(L:ℝ)^2) ≤
+        1/(5743/10000:ℝ) := by linarith
+  exact hfinal
 
 set_option maxHeartbeats 1000000 in
 set_option maxRecDepth 3000 in
@@ -381,33 +424,7 @@ theorem shifted_norm_upper (L : ℕ) (hL : 1000000 ≤ L) :
           ((L:ℝ)*K^2*S1-(L:ℝ)*(2*sinLo*K^2/pHi)*S2+
           (L:ℝ)*(sinLo*K^2*pHi/(16*(L:ℝ)^2))*(2*300^2/3)) := by linarith [hm1,hm2,htail']
       _ = _ := by field_simp [ne_of_gt hl]; ring
-  have hc1 : K^2-8*cosLo*K/pHi ≤ 0 := by norm_num [K,cosLo,pHi]
-  have hc2 : 0 ≤ 2*sinLo*K^2/pHi := by norm_num [K,sinLo,pHi,pLo]
-  have hS1 := mul_le_mul_of_nonpos_left S1_lower hc1
-  have hS2 := mul_le_mul_of_nonneg_left S2_lower hc2
-  have hE1 : cosLo*K*pHi*300/(4*(L:ℝ)^2) ≤ K*pHi*300/(4*10^12) := by
-    calc
-      _ ≤ K*pHi*300/(4*(L:ℝ)^2) := by
-        apply div_le_div_of_nonneg_right _ (by positivity)
-        have h := mul_le_mul_of_nonneg_right cosLo_mem.2 (show 0≤K*pHi*300 by norm_num [K,pHi])
-        nlinarith
-      _ ≤ _ := div_le_div_of_nonneg_left (by norm_num [K,pHi]) (by norm_num) (by nlinarith)
-  have hE2 : sinLo*K^2*pHi*300^2/(24*(L:ℝ)^2) ≤
-      K^2*pHi*300^2/(24*10^12) := by
-    calc
-      _ ≤ K^2*pHi*300^2/(24*(L:ℝ)^2) := by
-        apply div_le_div_of_nonneg_right _ (by positivity)
-        have h := mul_le_mul_of_nonneg_right sinLo_mem.2
-          (show 0≤K^2*pHi*300^2 by norm_num [K,pHi])
-        nlinarith
-      _ ≤ _ := div_le_div_of_nonneg_left (by norm_num [K,pHi]) (by norm_num) (by nlinarith)
-  have hcert : 2+(K^2-8*cosLo*K/pHi)*(154611095997/10^12)-
-      (2*sinLo*K^2/pHi)*(58170045758/10^12)+K*pHi*300/(4*10^12)+
-      K^2*pHi*300^2/(24*10^12) ≤ 1/(5743/10000:ℝ) := by
-    norm_num [K,cosLo,sinLo,pHi,pLo]
-  have hfinal : 2+(K^2-8*cosLo*K/pHi)*S1-(2*sinLo*K^2/pHi)*S2+
-        cosLo*K*pHi*300/(4*(L:ℝ)^2)+sinLo*K^2*pHi*300^2/(24*(L:ℝ)^2) ≤
-        1/(5743/10000:ℝ) := by linarith
+  have hfinal := shifted_scalar_certificate (L:ℝ) S1 S2 hl hl2 S1_lower S2_lower
   calc _ ≤ _ := hcombined
     _ ≤ (L:ℝ)*(1/(5743/10000:ℝ)) := mul_le_mul_of_nonneg_left hfinal hl.le
     _ = _ := by ring
