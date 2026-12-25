@@ -9,10 +9,10 @@ open Finset
 
 def phaseLength (N : ℕ) (t : Bool) : ℤ := 3*(N:ℤ) + if t then 1 else 0
 
-def pool (S : Finset ℕ) (k L : ℤ) : Finset ℤ :=
+noncomputable def pool (S : Finset ℕ) (k L : ℤ) : Finset ℤ :=
   (Ioo 0 L).filter fun j => ∃ d∈S, (d:ℤ) ∣ k+j
 
-def row (d : ℕ) (k L : ℤ) : Finset ℤ :=
+noncomputable def row (d : ℕ) (k L : ℤ) : Finset ℤ :=
   (Ioo 0 L).filter fun j => (d:ℤ) ∣ k+j
 
 def CommonPeriod (S : Finset ℕ) (P : ℤ) : Prop :=
@@ -70,7 +70,7 @@ theorem row_reflect {S : Finset ℕ} {P : ℤ} (h : CommonPeriod S P)
     L-j∈row d (P-k-L) L ↔ j∈row d k L := by
   simp only [mem_row]
   rw [show P-k-L+(L-j)=P-(k+j) by ring,dvd_reflect_period (h d hd)]
-  omega
+  constructor <;> rintro ⟨h1,h2,h3⟩ <;> exact ⟨by omega,by omega,h3⟩
 
 theorem pool_reflect_image {S : Finset ℕ} {P : ℤ} (h : CommonPeriod S P) (k L : ℤ) :
     pool S (P-k-L) L=(pool S k L).image (fun j => L-j) := by
@@ -95,7 +95,7 @@ theorem common_mod {S : Finset ℕ} {P : ℤ} (h : CommonPeriod S P) (k L : ℤ)
   have hm : CommonPeriod S (P*(k/P)) := by
     intro d hd
     exact dvd_mul_of_dvd_left (h d hd) _
-  have hk : k%P+P*(k/P)=k := Int.emod_add_ediv k P
+  have hk : k%P+P*(k/P)=k := Int.emod_add_mul_ediv k P
   simpa only [hk] using pool_translate hm (k%P) L
 
 theorem row_mod {S : Finset ℕ} {P : ℤ} (h : CommonPeriod S P)
@@ -104,7 +104,7 @@ theorem row_mod {S : Finset ℕ} {P : ℤ} (h : CommonPeriod S P)
   ext j
   simp only [mem_row]
   have hm : (d:ℤ)∣P*(k/P) := dvd_mul_of_dvd_left (h d hd) _
-  have hk : k%P+P*(k/P)=k := Int.emod_add_ediv k P
+  have hk : k%P+P*(k/P)=k := Int.emod_add_mul_ediv k P
   rw [show k+j=k%P+j+P*(k/P) by calc
     k+j = (k%P+P*(k/P))+j := by rw [hk]
     _ = _ := by ring,dvd_add_period hm]
@@ -187,7 +187,9 @@ theorem reflectResidue_twice (P L k : ℤ) :
   have h : ((-L-k)%P) ≡ (-L-k) [ZMOD P] := by simp [Int.ModEq]
   have h' := h.sub_left (-L)
   change (-L-((-L-k)%P))%P=(-L-(-L-k))%P at h'
-  simpa [reflectResidue,show -L-(-L-k)=k by ring] using h'
+  change (-L-((-L-k)%P))%P=k%P
+  rw [show -L-(-L-k)=k by ring] at h'
+  exact h'
 
 theorem reflectResidue_card {S : Finset ℕ} {P : ℤ} (h : CommonPeriod S P) (L k : ℤ) :
     (pool S (reflectResidue P L k) L).card=(pool S k L).card := by
@@ -209,13 +211,14 @@ theorem fixed_residue_no_deficit {S : Finset ℕ} {N : ℕ} {P L k : ℤ}
         simp [reflectResidue]
   have hdiv : P∣2*k+L := by
     have h := Int.modEq_iff_dvd.mp hmodeq
-    convert h using 1 <;> ring
+    rw [show k-(-L-k)=2*k+L by ring] at h
+    exact h
   exact fixed_window_no_deficit hL steps (fun d hd => dvd_trans (hP d hd) hdiv)
 
-def bad (S : Finset ℕ) (P L : ℤ) : Finset ℤ :=
+noncomputable def bad (S : Finset ℕ) (P L : ℤ) : Finset ℤ :=
   (Ico 0 P).filter fun k => (pool S k L).card<S.card
 
-def representatives (S : Finset ℕ) (P L : ℤ) : Finset ℤ :=
+noncomputable def representatives (S : Finset ℕ) (P L : ℤ) : Finset ℤ :=
   (bad S P L).filter fun k => k<reflectResidue P L k
 
 theorem bad_reflect_mem {S : Finset ℕ} {P L k : ℤ} (hp : 0<P)
@@ -262,7 +265,10 @@ theorem bad_card_twice_representatives {S : Finset ℕ} {N : ℕ} {P L : ℤ}
       · exact False.elim (hfree k hk he.symm)
       · have hfk : f k∈B := bad_reflect_mem hp hP hk
         have hinv : f (f k)=k := bad_reflect_invol hk
-        have hr : f k∈R := mem_filter.mpr ⟨hfk,by rw [hinv]; exact hg⟩
+        have hr : f k∈R := mem_filter.mpr ⟨hfk,by
+          change f k<f (f k)
+          rw [hinv]
+          exact hg⟩
         exact mem_union_right _ (mem_image.mpr ⟨f k,hr,hinv⟩)
     · intro hk
       rcases mem_union.mp hk with hk|hk
