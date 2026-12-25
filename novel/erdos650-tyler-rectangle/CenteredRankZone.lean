@@ -1011,7 +1011,6 @@ theorem sharp_seven_centered_control :
         | exact ⟨by decide,by decide,378,by decide,by decide⟩
         | exact ⟨by decide,by decide,390,by decide,by decide⟩
         | exact ⟨by decide,by decide,402,by decide,by decide⟩
-        | exact ⟨by decide,by decide,414,by decide,by decide⟩
   have row252 : (row 252 6928813089 1242).card=4 :=
     odd_four_card (q:=54990585) (by decide) (by decide) (by decide) (by decide) (by decide)
   have row276 : (row 276 6928813089 1242).card=4 :=
@@ -1055,7 +1054,6 @@ theorem sharp_seven_centered_control :
     constructor
     · rintro ⟨hmem,hcard⟩
       rcases hmem with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> norm_num [row252,row276,row366,row378,row390,row402,row414] at hcard
-      all_goals norm_num
     · intro hd; exact hd.elim
   have hRank4 : centeredRank S 6928813089 1242 4={252,276} := by
     rw [centeredRank,hCentered]
@@ -1074,7 +1072,6 @@ theorem sharp_seven_centered_control :
     constructor
     · rintro ⟨hmem,hcard⟩
       rcases hmem with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> norm_num [row252,row276,row366,row378,row390,row402,row414] at hcard
-      all_goals norm_num
     · intro hd; exact hd.elim
   rw [hRank3,hRank5,hRank4,hRank6]
   decide
