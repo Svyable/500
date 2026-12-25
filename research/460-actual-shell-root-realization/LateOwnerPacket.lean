@@ -86,8 +86,9 @@ theorem late_owner_selected (n p s K r : ℕ) (A : Finset ℕ)
   intro a ha hab
   by_contra h
   obtain ⟨q,hq,h1,h2⟩ := Nat.Prime.not_coprime_iff_dvd.mp h
-  rcases hcases q hq h1 with rfl | rfl
-  · have he : a%p=n%p := (Nat.modEq_iff_dvd' (show a≤n by omega)).mpr h2
+  rcases hcases q hq h1 with hqp | hqs
+  · subst q
+    have he : a%p=n%p := (Nat.modEq_iff_dvd' (show a≤n by omega)).mpr h2
     rw [hmod] at he
     have haeq : a=r+(a/p)*p := by
       have hm := Nat.mod_add_div a p
@@ -102,7 +103,8 @@ theorem late_owner_selected (n p s K r : ℕ) (A : Finset ℕ)
     have hbad := hback (a/p) hj
     rw [← haeq] at hbad
     exact hbad (hA a ha)
-  · have hd := Nat.dvd_sub h2 h1
+  · subst q
+    have hd := Nat.dvd_sub h2 h1
     rw [show (n-a)-(n-b)=b-a by omega] at hd
     have hle := Nat.le_of_dvd (show 0<b-a by omega) hd
     omega
@@ -142,7 +144,7 @@ theorem late_forward_preliminary (n b p s q D : ℕ) (A : Finset ℕ)
   · have he' := (hp.dvd_iff_eq hl.ne_one).mp h
     omega
   · have hmod : q+1 ≡ s [MOD l] :=
-      (Nat.modEq_iff_dvd' (show q+1≤s by omega)).mpr h
+      (Nat.modEq_iff_dvd' (show q + 1 ≤ s from hqs.le)).mpr h
     have hmod' : q+1 ≡ 0+1 [MOD l] := hmod.trans (hres l hl hlD)
     have hqmod := Nat.ModEq.add_right_cancel' 1 hmod'
     have hld := Nat.modEq_zero_iff_dvd.mp hqmod
@@ -156,7 +158,7 @@ theorem actual_anchored_two_sided_packet (n p s K r D : ℕ) (A : Finset ℕ)
     (hn : n=p*(s+K)+r) (hp : p.Prime) (hs : s.Prime)
     (hr : 0<r ∧ r<p) (hsb : r+K*p<s) (hpD : D<p)
     (hanchor : ∀ q, q.Prime → q≤K+1 → q∣n)
-    (hres : ∀ q, q.Prime → q≤max (K+1) D → s ≡ 1 [MOD q])
+    (hres : ∀ q, q.Prime → q ≤ max (K+1) D → s ≡ 1 [MOD q])
     (hA : ∀ a∈A, Nat.Coprime (n-a) n)
     (hGreedy : ∀ a, 0<a → a<n → Nat.Coprime (n-a) n →
       (∀ x∈A, x<a → Nat.Coprime (n-a) (n-x)) → a∈A)
