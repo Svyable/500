@@ -40,7 +40,8 @@ jobs:
           for ns,names in {"TwentyThree":["member_degree_loss","initial_degree_range","actual_defect_cap","neighbor_class_tariff","high_six_neighborhood","uniform_fourth_one","outside_miss_degree","outside_pair_union","saturated_inside_forbids_outside_page","final_range_counts","lower_profile_gate","terminal_profiles_of_range","high_six_exists","high_six_low_pages","high_sum_tariff","retained_budget","deficit_budget","triangle_cap23","page_third_limit","page_class_bound","high_edge_saturated_small","high_pages_low","high_degree_cap","high_pair_intersection"]}.items():
               for name in names:
                   match=re.search(r"'Erdos600\."+ns+r"\."+name+r"' depends on axioms: \[([^\]]*)\]",s)
-                  if not match or set(filter(None,match[1].split(", ")))-{"propext","Classical.choice","Quot.sound"}:
+                  no_axioms = ("\'Erdos600."+ns+"."+name+"\' does not depend on any axioms") in s
+                  if not no_axioms and (not match or set(filter(None,match[1].split(", ")))-{"propext","Classical.choice","Quot.sound"}):
                       raise SystemExit("Missing or unexpected dependencies for "+ns+"."+name)
           PY
           cat > Replay23.lean <<'LEAN'
