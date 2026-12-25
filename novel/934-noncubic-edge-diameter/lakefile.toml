@@ -147,3 +147,6 @@ name = "CycleNineSpokeBudget"
 
 [[lean_lib]]
 name = "CycleNineArcTight"
+
+[[lean_lib]]
+name = "CycleNineExactTariff"
