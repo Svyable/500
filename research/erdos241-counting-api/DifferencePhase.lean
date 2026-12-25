@@ -96,38 +96,95 @@ theorem reflect_positiveDiff (A : Finset ℤ) (D : ℤ) :
     · rw [show D-(D-y)=y by omega]; exact hy
     · rw [show D-(D-x)=x by omega]; exact hx
 
-/-- Endpoint complement pairing has no spurious interior points for B₃. -/
-theorem candidate_iff {A : Finset ℤ} {D d : ℤ}
-    (hN:Normalized D A) (hB:GreenB3.IsB3 A) :
-    d∈candidate D (positiveDiff A) ↔
-      d∈interior D A ∨ D-d∈interior D A := by
+/-- All internal marks between the actual ordered endpoints b<a. -/
+def intervalInterior (A:Finset ℤ) (b a:ℤ) : Finset ℤ :=
+  A.filter fun c=> b<c ∧ c<a
+
+/-- Every sum of two positive difference labels landing at an actual
+    positive difference is an actual internal endpoint chain. -/
+theorem interval_candidate_iff {A:Finset ℤ} {a b d:ℤ}
+    (hB:GreenB3.IsB3 A) (ha:a∈A) (hb:b∈A) :
+    d∈candidate (a-b) (positiveDiff A) ↔
+      d+b∈intervalInterior A b a ∨ a-d∈intervalInterior A b a := by
   constructor
   · intro hd
     simp only [candidate,mem_filter,mem_positiveDiff] at hd
     obtain ⟨⟨_,x,hx,y,hy,he⟩,hp,hq,_,u,hu,v,hv,hf⟩ := hd
-    have hperm := hB.perm hx hu hN.1 hy hv hN.2.1 (by omega)
-    have hD : 0<D := by omega
+    have hperm := hB.perm hx hu hb hy hv ha (by omega)
+    have hab : b<a := by omega
     rcases hperm with h|h|h|h|h|h
     · omega
     · omega
     · omega
     · left
-      rw [mem_interior]
-      have hdx : d=x := by omega
-      exact ⟨by simpa [hdx] using hx,hp,hq⟩
+      rw [intervalInterior,mem_filter]
+      have he : d+b=x := by omega
+      exact ⟨by simpa [he] using hx,by omega,by omega⟩
     · right
-      rw [mem_interior]
-      have hdu : D-d=u := by omega
-      exact ⟨by simpa [hdu] using hu,by omega,by omega⟩
+      rw [intervalInterior,mem_filter]
+      have he : a-d=u := by omega
+      exact ⟨by simpa [he] using hu,by omega,by omega⟩
     · omega
   · intro hd
-    simp only [mem_interior] at hd
+    simp only [intervalInterior,mem_filter] at hd
     simp only [candidate,mem_filter,mem_positiveDiff]
     rcases hd with ⟨hd,hp,hq⟩ | ⟨hd,hp,hq⟩
-    · exact ⟨⟨hp,d,hd,0,hN.1,by omega⟩,hp,hq,
-        by omega,D,hN.2.1,d,hd,rfl⟩
-    · exact ⟨⟨by omega,D,hN.2.1,D-d,hd,by omega⟩,by omega,by omega,
-        hp,D-d,hd,0,hN.1,by omega⟩
+    · exact ⟨⟨by omega,d+b,hd,b,hb,by omega⟩,by omega,by omega,
+        by omega,a,ha,d+b,hd,by omega⟩
+    · exact ⟨⟨by omega,a,ha,a-d,hd,by omega⟩,by omega,by omega,
+        by omega,a-d,hd,b,hb,by omega⟩
+
+/-- Endpoint complement pairing is the actual-interval theorem at 0,D. -/
+theorem candidate_iff {A : Finset ℤ} {D d : ℤ}
+    (hN:Normalized D A) (hB:GreenB3.IsB3 A) :
+    d∈candidate D (positiveDiff A) ↔
+      d∈interior D A ∨ D-d∈interior D A := by
+  simpa [intervalInterior,interior] using
+    (interval_candidate_iff (d:=d) hB hN.2.1 hN.1)
+
+theorem interval_candidate_images {A:Finset ℤ} {a b:ℤ}
+    (hB:GreenB3.IsB3 A) (ha:a∈A) (hb:b∈A) :
+    candidate (a-b) (positiveDiff A)=
+      (intervalInterior A b a).image (fun c=>c-b) ∪
+      (intervalInterior A b a).image (fun c=>a-c) := by
+  ext d
+  rw [interval_candidate_iff hB ha hb,mem_union,mem_image,mem_image]
+  constructor
+  · rintro (h|h)
+    · exact Or.inl ⟨d+b,h,by omega⟩
+    · exact Or.inr ⟨a-d,h,by omega⟩
+  · rintro (⟨c,hc,he⟩|⟨c,hc,he⟩)
+    · left
+      have h : d+b=c := by omega
+      rwa [h]
+    · right
+      have h : a-d=c := by omega
+      rwa [h]
+
+/-- The two reflected phase blocks are disjoint: even a midpoint
+    would give a forbidden B₂ equality, padded by the seed b. -/
+theorem interval_images_disjoint {A:Finset ℤ} {a b:ℤ}
+    (hB:GreenB3.IsB3 A) (ha:a∈A) (hb:b∈A) :
+    Disjoint ((intervalInterior A b a).image (fun c=>c-b))
+      ((intervalInterior A b a).image (fun c=>a-c)) := by
+  rw [Finset.disjoint_left]
+  intro d hd he
+  rw [mem_image] at hd he
+  obtain ⟨x,hx,heq⟩ := hd
+  obtain ⟨y,hy,heq'⟩ := he
+  simp only [intervalInterior,mem_filter] at hx hy
+  have h := hB.perm hx.1 hy.1 hb ha hb hb (by omega)
+  rcases h with h|h|h|h|h|h <;> omega
+
+/-- Recover the exact rank gap of every actual difference from the
+    unlabeled positive histogram. -/
+theorem interval_rank_recovery {A:Finset ℤ} {a b:ℤ}
+    (hB:GreenB3.IsB3 A) (ha:a∈A) (hb:b∈A) :
+    (candidate (a-b) (positiveDiff A)).card=2*(intervalInterior A b a).card := by
+  rw [interval_candidate_images hB ha hb,card_union_of_disjoint (interval_images_disjoint hB ha hb),
+    card_image_of_injective _ (fun x y h=>by omega),
+    card_image_of_injective _ (fun x y h=>by omega)]
+  omega
 
 /-- A mark and a reflected interior mark cannot coexist, even as a
     difference shadow. This excludes the mixed-phase glide. -/
@@ -322,7 +379,7 @@ theorem empty_candidate_realizability {D:ℤ} {P:Finset ℤ}
       rintro ⟨s,hs⟩
       have h := (candidate_iff hN hB).mpr (Or.inl hs)
       rw [hP,hC] at h
-      exact not_mem_empty _ h
+      simp at h
     have he := normalized_no_interior hN hI
     rw [← he]
     exact ⟨hN,hB,hP⟩
@@ -487,6 +544,10 @@ theorem bloom_not_b3 : ¬GreenB3.IsB3 bloomA ∧ ¬GreenB3.IsB3 bloomB := by
 end B3DifferencePhase
 
 #print axioms B3DifferencePhase.positiveDiff_histogram
+#print axioms B3DifferencePhase.interval_candidate_iff
+#print axioms B3DifferencePhase.interval_candidate_images
+#print axioms B3DifferencePhase.interval_images_disjoint
+#print axioms B3DifferencePhase.interval_rank_recovery
 #print axioms B3DifferencePhase.candidate_iff
 #print axioms B3DifferencePhase.cross_no_signed
 #print axioms B3DifferencePhase.cross_forbidden
