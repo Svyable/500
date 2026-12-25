@@ -5,8 +5,10 @@ Quantitative extension of the strict-win/span doubling argument in
 Reale and Astra, One more copy, Hexagon 2612.06669v1, section 9.
 Independently developed proof; no donor source copied.
 -/
-import Mathlib
+module
+public import Mathlib
 
+@[expose] public section
 open scoped BigOperators
 
 namespace Svyable.RobustProfile
@@ -83,7 +85,7 @@ theorem robust_match [Fintype I] [Fintype J]
     by_contra hne
     have hjL := hf j
     rw [hj] at hjL
-    exact distinct_witness hnear hjL (hp i j hne.symm) (hgap i j hne.symm)
+    exact distinct_witness hnear hjL (hp i j (Ne.symm hne)) (hgap i j (Ne.symm hne))
   have heq : f i = b := by simpa only [hji] using hj
   rw [← heq] at hb hub hwb
   exact abs_le.mpr ⟨by linarith, by linarith⟩
