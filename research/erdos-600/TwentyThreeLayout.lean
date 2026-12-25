@@ -64,20 +64,18 @@ theorem actual_layout (f : Roster G L) (nd : L.Nodup) :
   rcases f.profile with p|p
   · have hS : (part f.S (fun w=>deg G L w=10)).length=0 := by omega
     have hT : (part f.T (fun w=>deg G L w=10)).length=0 := by omega
-    exact ⟨f,⟨{special:=6,special_range:=Or.inl rfl,
-      column_degree:=fun j=>by
-        rw [if_neg (by have := j.isLt;omega)]
-        exact no_marker_degree f hS j,
-     
-      lowTen:=by simp [p.1,hT],high6_noSpecial:=fun _=>rfl}⟩⟩
+    refine ⟨f,⟨⟨6,Or.inl rfl,?_,?_,fun _=>rfl⟩⟩⟩
+    · intro j
+      rw [if_neg (by have := j.isLt;omega)]
+      exact no_marker_degree f hS j
+    · simp [p.1,hT]
   by_cases hS : (part f.S (fun w=>deg G L w=10)).length=0
   · have hT : (part f.T (fun w=>deg G L w=10)).length=1 := by omega
-    exact ⟨f,⟨{special:=6,special_range:=Or.inl rfl,
-      column_degree:=fun j=>by
-        rw [if_neg (by have := j.isLt;omega)]
-        exact no_marker_degree f hS j,
-     
-      lowTen:=by simp [p.1,hT],high6_noSpecial:=fun _=>rfl}⟩⟩
+    refine ⟨f,⟨⟨6,Or.inl rfl,?_,?_,fun _=>rfl⟩⟩⟩
+    · intro j
+      rw [if_neg (by have := j.isLt;omega)]
+      exact no_marker_degree f hS j
+    · simp [p.1,hT]
   have one : (part f.S (fun w=>deg G L w=10)).length=1 := by omega
   have hT : (part f.T (fun w=>deg G L w=10)).length=0 := by omega
   obtain ⟨f',j,hv,hk,hR,hTf,hX,hS',hm⟩ :=
@@ -91,8 +89,7 @@ theorem actual_layout (f : Roster G L) (nd : L.Nodup) :
   have sr : special<6 := by rcases range with r|r <;> omega
   let i : Fin 6 := ⟨special,sr⟩
   have he : encodeBits (f'.S.map (fun w=>decide (deg G L w=10)))=2^i.val := hm
-  refine ⟨f',⟨{special:=special,special_range:=Or.inr range,column_degree:=?_,
-    lowTen:=?_,high6_noSpecial:=?_}⟩⟩
+  refine ⟨f',⟨⟨special,Or.inr range,?_,?_,?_⟩⟩⟩
   · intro u
     let w := f'.S.get ⟨u.val,by rw [f'.ns];exact u.isLt⟩
     have a := (f'.s_mem w).mp (List.get_mem _ _)
@@ -141,7 +138,7 @@ private theorem count_zero_no {A : Type} (xs : List A) (p : A→Prop)
   intro e
   have z : w∈part xs p := part_mem.mpr ⟨hw,e⟩
   cases h : part xs p with
-  | nil => simpa [h] using z
+  | nil => simp [h] at z
   | cons a l => simp [h] at zero
 
 theorem unique_low_last (f : Roster G L) (nd : L.Nodup)
@@ -163,8 +160,8 @@ theorem unique_low_last (f : Roster G L) (nd : L.Nodup)
     cases e : part T p with
     | nil => simp [e] at hx
     | cons z l =>
-      have hl : l.length=0 := by simp [e] at h;omega
-      have el : l=[] := List.length_eq_zero.mp hl
+      have hl : l.length=0 := by rw [e] at h;change l.length+1=1 at h;omega
+      have el : l=[] := List.length_eq_zero_iff.mp hl
       simp [e,el] at hx hw
       exact hx.trans hw.symm
   obtain ⟨j,hj,eq⟩ := List.getElem_of_mem (part_mem.mp hw).1
@@ -183,12 +180,14 @@ theorem unique_low_last (f : Roster G L) (nd : L.Nodup)
         exact eq.trans cy.symm
       have bad := List.getElem?_inj hj tn same
       omega
+  have il : i.val<T.length := i.isLt
+  change j+1=(T' f).length at jlast
   constructor
   · intro di
     have hh : T.get i∈part T p := part_mem.mpr ⟨List.get_mem _ _,di⟩
     have x := unique _ hh
     have same : T[i.val]?=T[j]? := by
-      simp only [List.getElem?_eq_getElem,i.isLt,hj,Option.some.injEq]
+      simp only [List.getElem?_eq_getElem,il,hj,Option.some.injEq]
       exact x.trans eq.symm
     have ij := List.getElem?_inj i.isLt tn same
     omega
@@ -212,14 +211,13 @@ theorem degree_flag (f : Roster G L) (lay : Layout f) (s : Scenario)
     rw [d.1]
     simp [flag,hsR,hi]
   let j : Fin (T' f).length := ⟨i.val-f.R.length,by
-    have h := i.isLt
-    unfold O' at h
-    rw [List.length_append,r_len] at h
+    have h : i.val<(R' f).length+(T' f).length := by simpa [O'] using i.isLt
+    have q := r_len f
     omega⟩
   have wj : w=(T' f).get j := by
     unfold w O'
     have q : (R' f).length≤i.val := by rw [r_len];omega
-    simp [List.getElem_append_right,q,j,r_len]
+    rw [List.getElem_append_right q] <;> simp [j,r_len]
   have hw : w∈f.T := (t_perm f).mem_iff.mp (by rw [wj];exact List.get_mem _ _)
   have d := f.low_degrees w (part_mem.mpr ⟨(f.t_mem _ |>.mp hw).1,(f.t_mem _ |>.mp hw).2.1⟩)
   by_cases special : f.R.length=7 ∧ lay.special=6
@@ -247,8 +245,109 @@ theorem degree_flag (f : Roster G L) (lay : Layout f) (s : Scenario)
     have d11 : deg G L w=11 := by omega
     change deg G L w+flag s i.val=12
     rw [d11]
-    simp [flag,hsR,hsS,hi,special]
+    have no' : ¬(f.R.length=7 ∧ lay.special=6 ∧ i.val=9) := fun h=>special ⟨h.1,h.2.1⟩
+    simp [flag,hsR,hsS,hi,no']
 
+theorem column_degree_all (f : Roster G L) (lay : Layout f)
+    (s : Scenario) (hs : s.special=lay.special) (j : Fin 12) :
+    15-deg G L (coreVertex f j)=capColumn s j.val := by
+  unfold capColumn
+  by_cases hi : j.val<6
+  · rw [if_pos hi,coreVertex_x f j hi]
+    let x := f.X.get ⟨j.val,by rw [f.nx];exact hi⟩
+    have hx : x∈f.X := List.get_mem _ _
+    have e := (f.x_mem x).mp hx
+    have d := (f.high_degrees x (part_mem.mpr ⟨e.1,e.2.1⟩)).1
+    change 15-deg G L x=3
+    omega
+  · have hj : 6≤j.val := by omega
+    let i : Fin 6 := ⟨j.val-6,by have := j.isLt;omega⟩
+    rw [if_neg hi,coreVertex_s f j hj]
+    have d := lay.column_degree i
+    change deg G L (f.S.get ⟨j.val-6,by rw [f.ns];have := j.isLt;omega⟩)=
+      (if j.val-6=lay.special then 10 else 11) at d
+    rw [d,hs]
+    by_cases e : j.val=6+lay.special
+    · simp [e]
+    · have ne : j.val-6≠lay.special := by omega
+      simp [e,ne]
+
+theorem actual_column_exact (f : Roster G L) (lay : Layout f)
+    (s : Scenario) (hs : s.special=lay.special)
+    (len : L.length=23) (nd : L.Nodup) (all : ∀ x,x∈L) (irr : ∀ x,¬G x x)
+    (sym : ∀ {x y},G x y→G y x) (old : ∀ x y,G x y→Book G 4 x y) :
+    (List.range 12).all (fun j=>decide (misses (rows f) j=capColumn s j))=true := by
+  apply List.all_eq_true.mpr
+  intro j hj
+  let i : Fin 12 := ⟨j,List.mem_range.mp hj⟩
+  have h := ordered_column_count f nd sym j i.isLt
+  have d := f.column_miss len nd all irr sym old (coreVertex f i) (List.get_mem _ _)
+  have c := column_degree_all f lay s hs i
+  change misses (rows f) j=(part f.O (fun w=>¬G (coreVertex f i) w)).length at h
+  apply decide_eq_true_eq.mpr
+  change misses (rows f) j=capColumn s i.val
+  omega
+
+theorem actual_high_column_bounds (f : Roster G L) (s : Scenario)
+    (hsR : s.R=f.R.length)
+    (len : L.length=23) (nd : L.Nodup) (all : ∀ x,x∈L) (irr : ∀ x,¬G x x)
+    (sym : ∀ {x y},G x y→G y x) (old : ∀ x y,G x y→Book G 4 x y)
+    (j : Fin 6) :
+    s.R-5≤misses ((rows f).take s.R) j.val ∧
+      misses ((rows f).take s.R) j.val≤s.R+1-lo s := by
+  let z := f.X.get ⟨j.val,by rw [f.nx];exact j.isLt⟩
+  have hz : z∈f.X := List.get_mem _ _
+  have a := (f.x_mem z).mp hz
+  have d := f.high_degrees z (part_mem.mpr ⟨a.1,a.2.1⟩)
+  have e := f.high_column_count len nd all irr sym old z hz
+  have c := ordered_high_column f nd sym j.val j.isLt
+  rw [high_mask_prefix f s hsR,c,hsR]
+  change (f.R.length-5≤(part f.R (fun w=>¬G z w)).length) ∧
+    (part f.R (fun w=>¬G z w)).length≤f.R.length+1-lo s
+  have cap : deg G f.H z≤6 := d.2.2.1
+  have lb : lo s≤deg G f.H z := by
+    rcases f.profile with q|q
+    · have h : lo s=4 := by simp [lo,hsR,q.1]
+      have h' : 4≤deg G f.H z := d.2.1
+      omega
+    · have h : lo s=5 := by simp [lo,hsR,q.1]
+      have h' : 5≤deg G f.H z := d.2.2.2 q.2.2.1
+      omega
+  omega
+
+/-- Every terminal numerical condition belongs to the actual graph,
+not to an independently generated mask assignment. -/
+theorem actual_fullOK (f : Roster G L) (lay : Layout f)
+    (s : Scenario) (hsR : s.R=f.R.length) (hsS : s.special=lay.special)
+    (hsN : s.neighbors=(coreNeighbors[f.k.val]?).getD [])
+    (len : L.length=23) (nd : L.Nodup) (all : ∀ x,x∈L) (irr : ∀ x,¬G x x)
+    (sym : ∀ {x y},G x y→G y x) (old : ∀ x y,G x y→Book G 4 x y) :
+    fullOK s (types f) (rows f)=true := by
+  unfold fullOK
+  simp only [Bool.and_eq_true]
+  refine ⟨⟨⟨actual_column_exact f lay s hsS len nd all irr sym old,?_⟩,
+    all_actual_totalCap f s hsR hsN len nd all irr sym old (degree_flag f lay s hsR hsS nd)⟩,?_⟩
+  · apply List.all_eq_true.mpr
+    intro j hj
+    exact decide_eq_true_eq.mpr
+      (actual_high_column_bounds f s hsR len nd all irr sym old ⟨j,List.mem_range.mp hj⟩).1
+  · apply List.all_eq_true.mpr
+    intro j hj
+    have hi : j<f.R.length := by rw [←hsR];exact List.mem_range.mp hj
+    let i : Fin (O' f).length := ⟨j,by rw [o_len f];rcases f.profile with h|h <;> omega⟩
+    have hlo : lo s+6=20-f.K.length := by
+      rcases f.profile with p|p
+      · change lo s+6=20-(part L (fun w=>¬12≤deg G L w)).length
+        simp [lo,hsR,p.1,p.2.2.1]
+      · change lo s+6=20-(part L (fun w=>¬12≤deg G L w)).length
+        simp [lo,hsR,p.1,p.2.2.1]
+    exact decide_eq_true_eq.mpr
+      ((actual_highNeed f s nd len all irr sym old hsR hlo i hi).trans
+        (actual_highCap f s hsR hsN len nd all irr sym old i hi))
+
+#print axioms actual_fullOK
+#print axioms actual_column_exact
+#print axioms actual_high_column_bounds
 #print axioms degree_flag
 #print axioms unique_low_last
 #print axioms low_count

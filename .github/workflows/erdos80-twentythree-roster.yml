@@ -108,10 +108,10 @@ jobs:
           for n,a in rows4:
               assert set(filter(None,map(str.strip,a.split(',')))) <= {'propext','Classical.choice','Quot.sound'},(n,a)
           rows5=re.findall(r"'Erdos600\.TwentyThreeLayout\.([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s)
-          assert len(rows5)==5,rows5
+          assert len(rows5)==8,rows5
           for n,a in rows5:
               assert set(filter(None,map(str.strip,a.split(',')))) <= {'propext','Classical.choice','Quot.sound'},(n,a)
-          print("68 standard-only actual roster/mask/marker/order/layout audits")
+          print("71 standard-only actual roster/mask/marker/order/layout audits")
           PY
           cat > ReplayRoster.lean <<'LEAN'
           import Lean
