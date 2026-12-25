@@ -7,6 +7,7 @@ import Mathlib.Combinatorics.SimpleGraph.Finite
 import Mathlib.Tactic.Push
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.GCongr
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 namespace Erdos934Subcubic
 
@@ -58,7 +59,7 @@ theorem cone_mono_succ (k : ℕ) (a b : V) : cone G k a b ⊆ cone G (k+1) a b :
     simp only [cone, mem_insert, mem_biUnion] at he ⊢
     rcases he with he | ⟨c,hc,he⟩
     · exact Or.inl he
-    · exact Or.inr ⟨c,hc,ih _ _ he⟩
+    · exact Or.inr ⟨c,hc,by simpa only [cone,mem_insert,mem_biUnion] using ih _ _ he⟩
 
 theorem ball_mono_succ (k : ℕ) (a b : V) : ball G k a b ⊆ ball G (k+1) a b :=
   union_subset_union (cone_mono_succ G k a b) (cone_mono_succ G k b a)
@@ -109,7 +110,7 @@ theorem walk_mem_ball {a b x y : V} (p : G.Walk b x) (hxy : G.Adj x y) :
   induction p generalizing a with
   | nil => exact ball_step G hxy (root_mem_ball G 0 _ _)
   | cons h p ih =>
-    simpa only [Walk.length_cons, Nat.succ_eq_add_one] using ball_step G h (ih (a:=_))
+    simpa only [Walk.length_cons, Nat.succ_eq_add_one] using ball_step G h (ih (a:=_) hxy)
 
 theorem cone_card_le (hdeg : ∀ v, (G.neighborFinset v).card ≤ 3)
     (k : ℕ) (a b : V) (hab : G.Adj a b) :
@@ -156,7 +157,7 @@ theorem cone_card_succ_le (hdeg : ∀ v, (G.neighborFinset v).card ≤ 3)
       apply sum_le_sum
       intro c hc
       exact cone_card_le G hdeg k b c (by simpa using (mem_erase.mp hc).2)
-    _ = _ := by simp [card_erase_of_mem ham, nsmul_eq_mul]
+    _ = _ := by simp [card_erase_of_mem ham]
 
 theorem ball_card_four (hdeg : ∀ v, (G.neighborFinset v).card ≤ 3)
     (a b : V) (hab : G.Adj a b) :
@@ -168,7 +169,7 @@ theorem ball_card_four (hdeg : ∀ v, (G.neighborFinset v).card ≤ 3)
     refine mem_inter.mpr ⟨root_mem_cone G _ _ _, ?_⟩
     rw [Sym2.eq_swap]
     exact root_mem_cone G _ _ _
-  have hpos := card_pos.mpr (Nonempty.of_mem hmem)
+  have hpos := card_pos.mpr ⟨s(a,b), hmem⟩
   have he := card_union_add_card_inter (cone G 4 a b) (cone G 4 b a)
   unfold ball
   omega
@@ -179,6 +180,7 @@ theorem ball_card_four_low (hdeg : ∀ v, (G.neighborFinset v).card ≤ 3)
   have h1 := cone_card_succ_le G hdeg 3 a b hab
   have h2 := cone_card_le G hdeg 4 b a hab.symm
   norm_num [binaryBound] at h1 h2
+  change (cone G 4 a b).card ≤ 1+((G.neighborFinset b).card-1)*15 at h1
   have hmem : s(a,b) ∈ cone G 4 a b ∩ cone G 4 b a := by
     refine mem_inter.mpr ⟨root_mem_cone G _ _ _, ?_⟩
     rw [Sym2.eq_swap]
@@ -197,7 +199,7 @@ theorem edge_subset_ball_four (h : ¬ HasFarEdges G 4) (a b : V) (hab : G.Adj a 
     G.edgeFinset ⊆ ball G 4 a b := by
   intro e he
   induction e using Sym2.inductionOn with
-  | h x y =>
+  | hf x y =>
     have hxy : G.Adj x y := by simpa using he
     have hn : ∃ p ∈ ({a,b}:Set V), ∃ q ∈ ({x,y}:Set V), G.edist p q < 4 := by
       by_contra! hc
