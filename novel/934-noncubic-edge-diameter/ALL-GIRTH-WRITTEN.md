@@ -129,6 +129,10 @@ lower endpoint 47 or 49 is the eventual sharp answer.
    side 8 modulo 16, contradiction. The rotations and exchanges are
    coordinate changes on tagged witnesses, never graph automorphisms.
 
+## Certified checkpoint: pentagon
+
+The complete actual C5 exclusion is now certified at `46b262216f21d7c185ebf215feb59cda47c3708d`, exact-head [CI 51833642278](https://github.com/Svyable/500/actions/runs/51833642278). The theorem is `Erdos934Subcubic.Cycle5Frame.no_five_cycle_51`; warning-fatal source build, independent fresh leanchecker, six named standard-axiom audits, both Python control runs. Other girth cases retain the candidate scope until their own gates and the combined endpoint succeed.
+
 ## Fidelity and controls
 
 The five-cycle Python control independently compares actual BFS root
