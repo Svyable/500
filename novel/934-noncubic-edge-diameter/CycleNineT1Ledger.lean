@@ -5,7 +5,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Actual single-direct-spoke (m=7,t=1) marked-incidence ledger.
 -/
 import CycleNineM7LabelTypes
-import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 namespace Erdos934Subcubic
 open Finset SimpleGraph
 set_option maxHeartbeats 5000000
@@ -17,7 +16,7 @@ variable {G : SimpleGraph V} [DecidableRel G.Adj]
 theorem degIn_even9 (B : Finset V) : ∃ n : ℕ,(∑ x∈B,degIn G B x)=2*n := by
   classical
   let H : SimpleGraph ↥B := G.induce (B : Set V)
-  letI : DecidableRel H.Adj := fun u v=>Classical.propDecidable (H.Adj u v)
+  let _ : DecidableRel H.Adj := fun u v=>Classical.propDecidable (H.Adj u v)
   have hdegree : ∀ x : ↥B,(H.neighborFinset x).card=degIn G B x.val := by
     intro x
     have he : (H.neighborFinset x).image Subtype.val=G.neighborFinset x.val∩B := by
@@ -197,7 +196,7 @@ theorem t1_neighbor_weight (z : V) :
 
 theorem t1_price_formula (z : V) :
     T.vertexPrice9 z=T.outerW9 z+degIn G T.L9s z+degIn G T.outerHigh9 z+T.outerP9 z := by
-  unfold vertexPrice9 outerW9 outerP9
+  change T.outerW9 z+(∑ y∈G.neighborFinset z∩T.O9s,T.outerW9 y)+T.outerP9 z = _
   rw [T.t1_neighbor_weight K]
   omega
 
