@@ -141,7 +141,7 @@ theorem root_fiber_deficit (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
             obtain ⟨w,hw,he⟩ := mem_image.mp hmem
             have hsq := (append_singleton_inj he).1
             subst s
-            exact (mem_filter.mp hs).2 (by change repr (tp q)=q; rw [hqtip])
+            exact (mem_filter.mp hs).2 (by rw [hqtip])
           exact ⟨q++[v],mem_sdiff.mpr ⟨hqappend,hnL⟩,by
             rw [terminal_append,terminal_append]; change s(tp r,v)=s(tp q,v); rw [hqtip]⟩
       · exact ⟨p,mem_sdiff.mpr ⟨hp,hpL⟩,rfl⟩
