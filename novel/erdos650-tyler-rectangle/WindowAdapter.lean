@@ -1,0 +1,208 @@
+import FiniteTableReplay
+
+/-! # Actual-window transport for the normalized six-row rectangle.
+The theorem uses the existing middle-double pruning, not a second window model.
+A single positive affine change of coordinates preserves every mark, label,
+and consecutive three-term progression. -/
+
+namespace Tyler650
+open Finset
+
+/-- A full row with step strictly below N always contains three consecutive
+marks in the open interval of length 3N. At step N we allow one exception. -/
+theorem FullRow.three_of_lt {x N d p : ℝ} {U : Finset ℝ}
+    (W : FullRow x N d p U) (hd : d<N) :
+    ∃ a : ℝ, a∈U ∧ a+d∈U ∧ a+2*d∈U := by
+  let k : ℤ := ⌊(x-p)/d⌋ + 1
+  let a : ℝ := p+(k:ℝ)*d
+  have hfloor1 : ((⌊(x-p)/d⌋ : ℤ):ℝ) ≤ (x-p)/d := Int.floor_le _
+  have hfloor2 : (x-p)/d < ((⌊(x-p)/d⌋ : ℤ):ℝ)+1 := Int.lt_floor_add_one _
+  have hk1 : (k:ℝ) ≤ (x-p)/d+1 := by
+    dsimp [k]
+    push_cast
+    linarith
+  have hk2 : (x-p)/d < (k:ℝ) := by
+    dsimp [k]
+    push_cast
+    exact hfloor2
+  have hx1 : x<a := by
+    have h := (div_lt_iff₀ W.positive).mp hk2
+    dsimp [a]
+    linarith
+  have hx2 : a≤x+d := by
+    have h : (k:ℝ)-1 ≤ (x-p)/d := by linarith
+    have h' := (le_div_iff₀ W.positive).mp h
+    dsimp [a]
+    linarith
+  have hupper : a+2*d < x+3*N := by linarith
+  have ha : a∈U := (W.marks a).mpr ⟨hx1,by linarith [W.positive],k,rfl⟩
+  refine ⟨a,ha,?_,?_⟩
+  · have h := W.shift ha 1 (by norm_num; linarith [W.positive])
+      (by norm_num; linarith [W.positive])
+    simpa using h
+  · have h := W.shift ha 2 (by norm_num; linarith [W.positive])
+      (by norm_num; exact hupper)
+    simpa using h
+
+/-- Exact actual-window K(2,3) pruning. The six-row rectangle is enough
+to reduce a pool of at most fifteen marks to at most thirteen candidate
+steps. The sole distinct-step condition is the necessary cross-corner
+inequality; all six row steps being distinct implies it. All phases are
+arbitrary and all row marks, including any extra ones, are retained. -/
+theorem rectangle23_window_label_bound
+    {x N a1 a2 b1 b2 b3 : ℝ} {M D : Finset ℝ}
+    (ha : a1<a2) (hab : a2<b1) (hb : b1<b2) (hc : b2<b3)
+    (hal : x+N<a1) (hbu : b3≤x+2*N)
+    (hcross : b3-a2 ≠ b1-a1)
+    (hrectangle : ∀ a∈({a1,a2}:Finset ℝ), ∀ b∈({b1,b2,b3}:Finset ℝ),
+      ∃ p : ℝ, ∃ U : Finset ℝ, FullRow x N (b-a) p U ∧
+        U.card≤6 ∧ a∈U ∧ b∈U ∧ U⊆M)
+    (hcard : M.card≤15)
+    (hrows : ∀ d∈D, ∃ p : ℝ, ∃ U : Finset ℝ, FullRow x N d p U ∧ U⊆M) :
+    D.card≤13 := by
+  classical
+  let s : ℝ := 2/(a2-a1)
+  let f : ℝ→ℝ := fun y => s*(y-a1)
+  have hs : 0<s := div_pos (by norm_num) (sub_pos.mpr ha)
+  have hsf : s*(a2-a1)=2 := by
+    dsimp [s]
+    field_simp [sub_ne_zero.mpr ha.ne']
+  have hmono : StrictMono f := by
+    intro y z hyz
+    dsimp [f]
+    exact mul_lt_mul_of_pos_left (sub_lt_sub_right hyz _) hs
+  have hfa : f a1=0 := by simp [f]
+  have hfb : f a2=2 := hsf
+  have hleft (a b : ℝ) : f (2*a-b)=2*f a-f b := by dsimp [f]; ring
+  have hright (a b : ℝ) : f (2*b-a)=2*f b-f a := by dsimp [f]; ring
+  let t := f b1
+  let v := f b2-f b1
+  let w := f b3-f b2
+  have hv : 0<v := sub_pos.mpr (hmono hb)
+  have hw : 0<w := sub_pos.mpr (hmono hc)
+  have hbt1 : f b1=t := rfl
+  have hbt2 : f b2=t+v := by dsimp [t,v]; ring
+  have hbt3 : f b3=t+v+w := by dsimp [t,v,w]; ring
+  have corners : ∀ a∈({a1,a2}:Finset ℝ), ∀ b∈({b1,b2,b3}:Finset ℝ),
+      a∈M ∧ b∈M ∧ (2*a-b)∈M ∧ (2*b-a)∈M ∧
+        2*a-b≤x+N ∧ x+2*N<2*b-a := by
+    intro a hA b hB
+    obtain ⟨p,U,W,hcu,hau,hbu',hsub⟩ := hrectangle a hA b hB
+    simp only [mem_insert,mem_singleton] at hA hB
+    have hab' : a<b := by
+      rcases hA with h|h <;> rcases hB with h'|h'|h' <;> rw [h,h'] <;> linarith
+    have ha' : x+N<a := by rcases hA with h|h <;> rw [h] <;> linarith
+    have hb' : b≤x+2*N := by rcases hB with h|h|h <;> rw [h] <;> linarith
+    have ho := middle_double_outer W hcu hau hbu' hab' ha' hb' rfl
+    exact ⟨hsub hau,hsub hbu',hsub ho.1,hsub ho.2.2.1,ho.2.1,ho.2.2.2⟩
+  have q11 := corners a1 (by simp) b1 (by simp)
+  have q12 := corners a1 (by simp) b2 (by simp)
+  have q13 := corners a1 (by simp) b3 (by simp)
+  have q21 := corners a2 (by simp) b1 (by simp)
+  have q22 := corners a2 (by simp) b2 (by simp)
+  have q23 := corners a2 (by simp) b3 (by simp)
+  have hL : 4<t := by
+    have hh := hmono (show 2*a2-b1<a1 by linarith [q21.2.2.2.2.1])
+    rw [hleft,hfb,hfa,hbt1] at hh
+    linarith
+  have hR : v+w+2<t := by
+    have hh := hmono (show b3<2*b1-a2 by linarith [q21.2.2.2.2.2])
+    rw [hright,hfb,hbt1,hbt3] at hh
+    linarith
+  have hnvw : v+w≠2 := by
+    intro h
+    have heq : f b3-f b1 = f a2-f a1 := by
+      rw [hbt1,hbt3,hfa,hfb]
+      linarith
+    dsimp [f] at heq
+    have h' : s*((b3-a2)-(b1-a1))=0 := by linarith
+    apply hcross
+    rcases mul_eq_zero.mp h' with hz|hz
+    · exact (hs.ne' hz).elim
+    · linarith
+  let P : Finset ℝ := M.image f
+  let E : Finset ℝ := D.image (fun d => s*d)
+  have hpc : P.card≤15 := by
+    have h' : P.card≤M.card := Finset.card_image_le
+    omega
+  have hec : E.card=D.card :=
+    Finset.card_image_of_injective _ (by intro a b h; dsimp at h; exact mul_left_cancel₀ hs.ne' h)
+  have pmem (y : ℝ) (hy : y∈M) : f y∈P := mem_image.mpr ⟨y,hy,rfl⟩
+  have m0 := pmem a1 q11.1
+  have m2 := pmem a2 q21.1
+  rw [hfa] at m0
+  rw [hfb] at m2
+  have mb1 := pmem b1 q11.2.1
+  have mb2 := pmem b2 q12.2.1
+  have mb3 := pmem b3 q13.2.1
+  rw [hbt1] at mb1
+  rw [hbt2] at mb2
+  rw [hbt3] at mb3
+  have l11 := pmem _ q11.2.2.1
+  have l12 := pmem _ q12.2.2.1
+  have l13 := pmem _ q13.2.2.1
+  have l21 := pmem _ q21.2.2.1
+  have l22 := pmem _ q22.2.2.1
+  have l23 := pmem _ q23.2.2.1
+  rw [hleft,hfa,hbt1,show 2*(0:ℝ)-t = -t by ring] at l11
+  rw [hleft,hfa,hbt2,show 2*(0:ℝ)-(t+v) = -t-v by ring] at l12
+  rw [hleft,hfa,hbt3,show 2*(0:ℝ)-(t+v+w) = -t-v-w by ring] at l13
+  rw [hleft,hfb,hbt1,show 2*(2:ℝ)-t = 4-t by ring] at l21
+  rw [hleft,hfb,hbt2,show 2*(2:ℝ)-(t+v) = 4-t-v by ring] at l22
+  rw [hleft,hfb,hbt3,show 2*(2:ℝ)-(t+v+w) = 4-t-v-w by ring] at l23
+  have r11 := pmem _ q11.2.2.2.1
+  have r12 := pmem _ q12.2.2.2.1
+  have r13 := pmem _ q13.2.2.2.1
+  have r21 := pmem _ q21.2.2.2.1
+  have r22 := pmem _ q22.2.2.2.1
+  have r23 := pmem _ q23.2.2.2.1
+  rw [hright,hfa,hbt1,show 2*t-(0:ℝ)=2*t by ring] at r11
+  rw [hright,hfa,hbt2,show 2*(t+v)-(0:ℝ)=2*t+2*v by ring] at r12
+  rw [hright,hfa,hbt3,show 2*(t+v+w)-(0:ℝ)=2*t+2*(v+w) by ring] at r13
+  rw [hright,hfb,hbt1] at r21
+  rw [hright,hfb,hbt2,show 2*(t+v)-(2:ℝ)=2*t+2*v-2 by ring] at r22
+  rw [hright,hfb,hbt3,show 2*(t+v+w)-(2:ℝ)=2*t+2*(v+w)-2 by ring] at r23
+  have hpool : normalizedPool t v w ⊆ P := by
+    intro y hy
+    simp only [normalizedPool,lowerMarks,middleMarks,upperMarks,mem_union,mem_insert,mem_singleton] at hy
+    rcases hy with (hl|hm)|hr
+    · rcases hl with h|h|h|h|h|h <;> rw [h] <;> assumption
+    · rcases hm with h|h|h|h|h <;> rw [h] <;> assumption
+    · rcases hr with h|h|h|h|h|h <;> rw [h] <;> assumption
+  have hlabels : ∀ e∈E, e=s*N ∨
+      ∃ a∈P, ∃ b∈P, ∃ c∈P, a<b ∧ 2*b=a+c ∧ e=b-a := by
+    intro e he
+    obtain ⟨d,hd,rfl⟩ := mem_image.mp he
+    obtain ⟨p,U,W,hsub⟩ := hrows d hd
+    by_cases h : d=N
+    · left; rw [h]
+    · right
+      obtain ⟨a,ha',hb',hc'⟩ := W.three_of_lt (lt_of_le_of_ne W.step_le h)
+      refine ⟨f a,pmem _ (hsub ha'),f (a+d),pmem _ (hsub hb'),
+        f (a+2*d),pmem _ (hsub hc'),?_,?_,?_⟩
+      · exact hmono (by linarith [W.positive])
+      · dsimp [f]; ring
+      · dsimp [f]; ring
+  have hcap := normalized_rectangle_label_bound_closed hv hw hL hR hnvw hpool hpc hlabels
+  omega
+
+/-- CRT-lifted, common-origin sharp fifteen-mark six-row control.
+Relative positions are used so the kernel never scans the large starting point. -/
+def sixWitnessRow (d : ℕ) : Finset ℕ :=
+  (Finset.range 132).filter (fun y => 0<y ∧ d ∣ (21553232+y))
+
+theorem six_witness_rows :
+    sixWitnessRow 31={14,45,76,107} ∧ sixWitnessRow 37={8,45,82,119} ∧
+    sixWitnessRow 43={2,45,88,131} ∧ sixWitnessRow 28={20,48,76,104} ∧
+    sixWitnessRow 34={14,48,82,116} ∧ sixWitnessRow 40={8,48,88,128} := by
+  decide +kernel
+
+theorem six_witness_card :
+    (sixWitnessRow 31 ∪ sixWitnessRow 37 ∪ sixWitnessRow 43 ∪ sixWitnessRow 28 ∪
+      sixWitnessRow 34 ∪ sixWitnessRow 40).card=15 := by decide +kernel
+
+#print axioms FullRow.three_of_lt
+#print axioms rectangle23_window_label_bound
+#print axioms six_witness_rows
+#print axioms six_witness_card
+end Tyler650
