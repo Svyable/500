@@ -1,0 +1,9 @@
+# A local obstruction for the eight-cube slicing problem
+
+**Candidate certificate, awaiting exact-head Lean replay.** The targeted theorem is strictly local: preserving every edge uniquely covered by one of the published six planes prevents the replacement plane from slicing any of the six missed edges. The coordinates are binary; substitution x=2y−1 identifies them with the {-1,1} cube.
+
+The data contain 203 distinct equal-sum conflicts supported by explicit unique edges or one desired missed edge. The table points to a conflict for each of 6 rows, 256 coefficient orientations and 6 desired edges. The checker validates the supports, cube coordinate differences, strict-sign implications, equal list lengths and equal coordinate sums. The actual unique-edge lists and six misses are recomputed from integer coefficients. No native decision evaluation. 
+
+The stronger statement (no net single-row improvement even when losing some old edges) has only a written proof and an independent finite computation at present; it is not asserted in this Lean package. No global upper bound follows from either local result.
+
+Source of numerical data: Soiffer et al., Improved Upper Bounds for Slicing the Hypercube, arXiv:2602.16807v2; https://github.com/DSoiffer/upper-bounds-for-hypercube-slicing/blob/ffb0877f3c4214cffd5639e20c3ff19b42f41b18/results.txt#L112-L118. MIT licence at that pin. Only the published numerical coefficient data are used, no donor code. See https://teorth.github.io/optimizationproblems/constants/110b.html for current global bounds. Röhrig's separate covering result is not reproved here: https://github.com/AndreRoehrig/optimization-constants-certificates/tree/d0d508d959b4319b0459b30a4a3a6806efbfe09a/hypercube-slicing-eight. Generated certificate and Lean development with AI assistance.

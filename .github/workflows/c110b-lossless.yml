@@ -1,0 +1,43 @@
+name: C110b local lossless repair
+on:
+  push:
+    paths: ['research/c110b-lossless/**', '.github/workflows/c110b-lossless.yml']
+  pull_request:
+    paths: ['research/c110b-lossless/**', '.github/workflows/c110b-lossless.yml']
+permissions:
+  contents: read
+jobs:
+  prove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    defaults:
+      run:
+        working-directory: research/c110b-lossless
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+      - run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: lake exe cache get Mathlib
+      - run: lake --wfail build Local110
+      - run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true Local110.lean | tee audit.log
+          lake env leanchecker Data110
+          lake env leanchecker Local110
+          python3 - <<'PY'
+          import pathlib, re
+          log=pathlib.Path("audit.log").read_text()
+          allowed={"propext","Classical.choice","Quot.sound"}
+          for item in ("checked","unique_exact","misses_exact","covered_count","lossless_replacement"):
+              line=next(x for x in log.splitlines() if x.startswith(f"'Slice8Local.{item}'"))
+              if "depends on axioms:" in line:
+                  assert set(re.search(r"\[(.*)\]",line).group(1).split(", ")) <= allowed, line
+              else:
+                  assert "does not depend on any axioms" in line, line
+          PY
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b' Data110.lean Local110.lean
