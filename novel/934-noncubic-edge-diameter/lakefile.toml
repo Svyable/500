@@ -93,3 +93,9 @@ name = "NoNineLabels"
 
 [[lean_lib]]
 name = "NoNineBudget"
+
+[[lean_lib]]
+name = "CycleFiveStars"
+
+[[lean_lib]]
+name = "CycleNineFrame"

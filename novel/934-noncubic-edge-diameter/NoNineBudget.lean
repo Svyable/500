@@ -60,6 +60,7 @@ theorem nine_W_one (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
     {r : V} (hr : r∈active G) : nineW G r 1=3 := by
   have h : ∀ x∈layer G r 1,nineWeight G r 1 x=1 := fun x hx=>nine_weight_one G hf hr hx
   rw [nineW,sum_congr rfl h,sum_const,nsmul_eq_mul,mul_one,level_one G,active_degree G hc hr]
+  rfl
 
 theorem nine_labels_union {r x : V} {k : ℕ} (hk : 0<k) (hx : x∈layer G r (k+1)) :
     labels G r x=(parents G r x k).biUnion (labels G r) := by
@@ -156,6 +157,7 @@ theorem nine_E0 (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4) {r : V} (hr : r
         exact ⟨hrx.symm,rfl⟩
     rw [he,card_singleton]
   rw [nineE,sum_congr rfl hP,sum_const,nsmul_eq_mul,mul_one,level_one G,active_degree G hc hr]
+  rfl
 
 theorem nine_layer_degree (hc : CubicOnSupport G) {r : V} {k : ℕ} (hk : 0<k) :
     nineE G r (k-1)+nineQ G r k+nineE G r k=3*(layer G r k).card := by
@@ -203,6 +205,7 @@ theorem nine_outer_budget (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
       (parents G r x 5).card≤nineWeight G r 4 x := by
     intro x hx
     have hd := parent_card_partition G hc (by decide : 0<4) hx
+    change (parents G r x 3).card+(parents G r x 4).card+(parents G r x 5).card=3 at hd
     by_cases h : 0<(parents G r x 4).card+(parents G r x 5).card
     · have hs : G.neighborFinset r⊆labels G r x := by
         by_cases h4 : 0<(parents G r x 4).card
@@ -263,7 +266,9 @@ theorem nine_vertex_partition (hf : ¬HasFarEdges G 4) {r : V} (hr : r∈active 
   have hh := congrArg Finset.card hu
   rw [card_union_of_disjoint habcdef,card_union_of_disjoint habcde,card_union_of_disjoint habcd,
     card_union_of_disjoint habc,card_union_of_disjoint hab] at hh
-  have hA : A.card=1 := by rw [A,vertex_zero G hf hr,card_singleton]
+  have hA : A.card=1 := by
+    change (layer G r 0).card=1
+    rw [vertex_zero G hf hr,card_singleton]
   rw [hA] at hh
   exact hh
 
