@@ -87,11 +87,29 @@ theorem clippedTower_clip (c : ℕ) (g : ℕ → ℕ) (k n : ℕ) :
     clippedTower c g k (min c n)=clippedTower c g k n := by
   cases k <;> simp [clippedTower,←min_assoc]
 
+/-- A cap barrier is weaker than global extensivity: once at or above
+the cap, a transition can move but cannot cross below it. -/
+theorem iterate_preserves_cap (c : ℕ) (f : ℕ → ℕ)
+    (hf : ∀ a, c ≤ a → c ≤ f a) (n x : ℕ) (hx : c ≤ x) :
+    c ≤ (f^[n]) x := by
+  induction n with
+  | zero => exact hx
+  | succ n ih =>
+    rw [Function.iterate_succ_apply']
+    exact hf _ ih
+
+theorem tower_preserves_cap (c : ℕ) (f : ℕ → ℕ)
+    (hf : ∀ a, c ≤ a → c ≤ f a) (k n : ℕ) (hn : c ≤ n) :
+    c ≤ tower f k n := by
+  induction k generalizing n with
+  | zero => exact hf n hn
+  | succ k ih => exact iterate_preserves_cap c (tower f k) ih n n hn
+
 /-- Exact saturation, for every depth and every finite cap. It is not an
 approximation: the clipped computation agrees with the true tower up to
-the cap. Only extensivity of the base map is required. -/
-theorem clippedTower_correct (c : ℕ) (f g : ℕ → ℕ)
-    (hf : ∀ a, a ≤ f a)
+the cap. The load-bearing condition is just the cap barrier. -/
+theorem clippedTower_correct_of_barrier (c : ℕ) (f g : ℕ → ℕ)
+    (hf : ∀ a, c ≤ a → c ≤ f a)
     (hg : ∀ a ≤ c, g a=min c (f a)) (k n : ℕ) :
     clippedTower c g k n=min c (tower f k n) := by
   induction k generalizing n with
@@ -101,13 +119,13 @@ theorem clippedTower_correct (c : ℕ) (f g : ℕ → ℕ)
     · rw [min_eq_right h]
       exact hg n h
     · have hc : c ≤ n := by omega
-      rw [min_eq_left hc,hg c le_rfl,min_eq_left (hf c),
-        min_eq_left (hc.trans (hf n))]
+      rw [min_eq_left hc,hg c le_rfl,min_eq_left (hf c le_rfl),
+        min_eq_left (hf n hc)]
   | succ k ih =>
     change capIter c (clippedTower c g k) (min c n) (min c n)=
       min c ((tower f k)^[n] n)
     have hfix : clippedTower c g k c=c :=
-      (ih c).trans (min_eq_left (tower_extensive f hf k c))
+      (ih c).trans (min_eq_left (tower_preserves_cap c f hf k c le_rfl))
     by_cases h : n ≤ c
     · rw [capIter_eq_iterate c _ hfix, min_eq_right h]
       have hcomm (a : ℕ) :
@@ -117,7 +135,29 @@ theorem clippedTower_correct (c : ℕ) (f g : ℕ → ℕ)
         iterate_clip c (tower f k) (clippedTower c g k) hcomm n n
     · have hc : c ≤ n := by omega
       rw [min_eq_left hc,capIter_at_cap,
-        min_eq_left (hc.trans (iterate_extensive _ (tower_extensive f hf k) n n))]
+        min_eq_left (iterate_preserves_cap c _ (tower_preserves_cap c f hf k) n n hc)]
+
+/-- Extensive maps are a convenient sufficient special case. -/
+theorem clippedTower_correct (c : ℕ) (f g : ℕ → ℕ)
+    (hf : ∀ a, a ≤ f a) (hg : ∀ a ≤ c, g a=min c (f a)) (k n : ℕ) :
+    clippedTower c g k n=min c (tower f k n) :=
+  clippedTower_correct_of_barrier c f g (fun a ha => ha.trans (hf a)) hg k n
+
+/-- Sharpness: if a capped implementation faithfully handles inputs
+through the cap and regards the cap as absorbing, all-level exactness
+holds if and only if the original base map cannot cross below it. -/
+theorem exact_cap_barrier_iff (c : ℕ) (f g : ℕ → ℕ)
+    (hg : ∀ a ≤ c, g a=min c (f a)) (hfix : g c=c) :
+    (∀ k n, clippedTower c g k n=min c (tower f k n)) ↔
+      ∀ a, c ≤ a → c ≤ f a := by
+  constructor
+  · intro h n hn
+    have he := h 0 n
+    change g (min c n)=min c (f n) at he
+    rw [min_eq_left hn,hfix] at he
+    exact min_eq_left_iff.mp he.symm
+  · intro h k n
+    exact clippedTower_correct_of_barrier c f g h hg k n
 
 /-- Multiplication by a positive input is compatible with clipping. -/
 theorem capMul_commutes (c n x : ℕ) (hn : 0 < n) :
@@ -243,7 +283,11 @@ end Svyable.PolygonFuel
 #print axioms Svyable.PolygonFuel.capIter_eq_iterate
 #print axioms Svyable.PolygonFuel.iterate_clip
 #print axioms Svyable.PolygonFuel.clippedTower_clip
+#print axioms Svyable.PolygonFuel.iterate_preserves_cap
+#print axioms Svyable.PolygonFuel.tower_preserves_cap
+#print axioms Svyable.PolygonFuel.clippedTower_correct_of_barrier
 #print axioms Svyable.PolygonFuel.clippedTower_correct
+#print axioms Svyable.PolygonFuel.exact_cap_barrier_iff
 #print axioms Svyable.PolygonFuel.capMul_commutes
 #print axioms Svyable.PolygonFuel.capPow_correct
 #print axioms Svyable.PolygonFuel.cappedTriangle_correct
