@@ -256,10 +256,10 @@ theorem band_cap_three_fifteen_single (a c : ℕ) (hcap : (a=5 ∧ c=7) ∨ (a=6
     apply u.strictMono
     change L.card-1-j < L.card-1-i
     omega
-  have midMono (i j : ℕ) (hi : i<3) (hj : j<3) (hij : i<j) : mid i<mid j := by
+  have midMono (i j : ℕ) (hi : i<3) (hj : j<3) (hij : i < j) : mid i < mid j := by
     simp only [mid,dif_pos hi,dif_pos hj]
     exact v.strictMono hij
-  have rightMono (i j : ℕ) (hi : i<R.card) (hj : j<R.card) (hij : i<j) : right i<right j := by
+  have rightMono (i j : ℕ) (hi : i<R.card) (hj : j<R.card) (hij : i < j) : right i < right j := by
     simp only [right,dif_pos hi,dif_pos hj]
     exact w.strictMono hij
   have leftPre (b : ℝ) (hb : b∈L) : ∃ i < L.card, left i=b := by
@@ -499,7 +499,7 @@ theorem actual_three_middle_fifteen_single {x N : ℝ} {Pool T : Finset ℝ}
   have hCard : L.card+M.card+R.card=Pool.card := by
     rw [←card_union_of_disjoint hLM,←card_union_of_disjoint hLR,hUnion]
   have hM' : M.card=3 := hM
-  apply band_three_fifteen_single hM' hT (by omega)
+  apply band_three_fifteen_single (L:=L) (M:=M) (R:=R) (T:=T) hM' hT (by omega)
   intro d hd
   obtain ⟨b,hb,h1,h2,h3,h4,h5,h6⟩ := hSingle d hd
   exact ⟨b,mem_filter.mpr ⟨hb,h1,h2⟩,mem_filter.mpr ⟨h3,h4⟩,mem_filter.mpr ⟨h5,h6⟩⟩
