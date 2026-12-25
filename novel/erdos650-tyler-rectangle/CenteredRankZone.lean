@@ -710,10 +710,10 @@ theorem actual_deficient_rank_profile {S M : Finset ℕ} {N : ℕ} {x : ℝ} {k 
     omega
 
 
+set_option maxHeartbeats 500000 in
 /-- In the saturated pool, each asymmetric label must be the mean of two
 distinct four-hit centered steps. The endpoints and every intermediate
 point are taken from the actual common-origin open row. -/
-set_option maxHeartbeats 500000 in
 theorem packed_asymmetric_pair {S : Finset ℕ} {N d : ℕ} {k L : ℤ}
     (hL : 3*(N:ℤ) ≤ L) (hd : d∈S) (dp : 0 < d) (du : d ≤ N)
     (hp : PackedCentered S N k L) (ha : d∉centered S k L) :
@@ -782,7 +782,10 @@ theorem packed_asymmetric_pair {S : Finset ℕ} {N d : ℕ} {k L : ℤ}
   have qfar : L ≤ 2*q ∧ q ≤ 2*(N:ℤ) := by omega
   have hdhalf : (N:ℤ) ≤ 2*(d:ℤ) := by dsimp [p] at pfar; omega
   obtain ⟨j,hj⟩ := dvd_sub ldiv fdiv
-  have hspan : l-f=(d:ℤ)*j := by convert hj using 1 <;> ring
+  have hspan : l-f=(d:ℤ)*j := by
+    calc
+      _ = (k+l)-(k+f) := by ring
+      _ = _ := hj
   have hspan2 : p+q=2*((d:ℤ)*j) := by dsimp [p,q]; linarith [hspan]
   have hjmin : 2 ≤ j := by
     by_contra! hj'
@@ -1031,7 +1034,8 @@ theorem sharp_seven_centered_control :
     simp only [centered,mem_filter,S,mem_insert,mem_singleton]
     constructor
     · rintro ⟨hmem,hdiv⟩
-      rcases hmem with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> norm_num at hdiv ⊢
+      rcases hmem with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> norm_num at hdiv
+      all_goals norm_num
     · intro hd
       rcases hd with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> norm_num
   have hRank3 : centeredRank S 6928813089 1242 3={366,378,390,402,414} := by
@@ -1040,7 +1044,8 @@ theorem sharp_seven_centered_control :
     simp only [mem_filter,mem_insert,mem_singleton]
     constructor
     · rintro ⟨hmem,hcard⟩
-      rcases hmem with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> norm_num [row252,row276,row366,row378,row390,row402,row414] at hcard ⊢
+      rcases hmem with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> norm_num [row252,row276,row366,row378,row390,row402,row414] at hcard
+      all_goals norm_num
     · intro hd
       rcases hd with rfl|rfl|rfl|rfl|rfl <;> norm_num [row252,row276,row366,row378,row390,row402,row414]
   have hRank5 : centeredRank S 6928813089 1242 5=∅ := by
@@ -1049,7 +1054,8 @@ theorem sharp_seven_centered_control :
     simp only [mem_filter,mem_insert,mem_singleton,notMem_empty]
     constructor
     · rintro ⟨hmem,hcard⟩
-      rcases hmem with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> norm_num [row252,row276,row366,row378,row390,row402,row414] at hcard ⊢
+      rcases hmem with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> norm_num [row252,row276,row366,row378,row390,row402,row414] at hcard
+      all_goals norm_num
     · intro hd; exact hd.elim
   have hRank4 : centeredRank S 6928813089 1242 4={252,276} := by
     rw [centeredRank,hCentered]
@@ -1057,7 +1063,8 @@ theorem sharp_seven_centered_control :
     simp only [mem_filter,mem_insert,mem_singleton]
     constructor
     · rintro ⟨hmem,hcard⟩
-      rcases hmem with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> norm_num [row252,row276,row366,row378,row390,row402,row414] at hcard ⊢
+      rcases hmem with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> norm_num [row252,row276,row366,row378,row390,row402,row414] at hcard
+      all_goals norm_num
     · intro hd
       rcases hd with rfl|rfl <;> norm_num [row252,row276,row366,row378,row390,row402,row414]
   have hRank6 : centeredRank S 6928813089 1242 6=∅ := by
@@ -1066,7 +1073,8 @@ theorem sharp_seven_centered_control :
     simp only [mem_filter,mem_insert,mem_singleton,notMem_empty]
     constructor
     · rintro ⟨hmem,hcard⟩
-      rcases hmem with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> norm_num [row252,row276,row366,row378,row390,row402,row414] at hcard ⊢
+      rcases hmem with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> norm_num [row252,row276,row366,row378,row390,row402,row414] at hcard
+      all_goals norm_num
     · intro hd; exact hd.elim
   rw [hRank3,hRank5,hRank4,hRank6]
   decide
