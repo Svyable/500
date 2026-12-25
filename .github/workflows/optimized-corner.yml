@@ -32,8 +32,10 @@ jobs:
               if grep -E "sorryAx|Lean.ofReduceBool|native_decide" "$th.audit"; then exit 1; fi
               grep -E "depends on axioms: \\[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\\]|does not depend on any axioms" "$th.audit"
             done
-            for th in shift_cap_iff glide_cap_iff glide_inverse glide_fixed_iff shift_interval terminal_shift uniform_terminal_iff; do
-              grep -F "Piles.$th" Glide.log | grep -F "depends on axioms: [propext, Classical.choice, Quot.sound]"
+            for th in shift_cap_iff glide_cap_iff glide_inverse glide_fixed_iff shift_interval terminal_step_iff terminal_no_future terminal_shift uniform_terminal_iff; do
+              grep -F "Piles.$th" Glide.log | tee "$th.audit"
+              if grep -E "sorryAx|Lean.ofReduceBool|native_decide" "$th.audit"; then exit 1; fi
+              grep -E "depends on axioms: \\[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\\]|does not depend on any axioms" "$th.audit"
             done
           '
           python3 check-optimized-corner.py

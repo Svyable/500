@@ -11,6 +11,10 @@ variable {k : ℕ}
 Feasibility has to be checked at each translate. -/
 def shiftWord (x : Idx k → ℤ) (d : ℤ) : Idx k → ℤ := fun i => x i+d
 
+@[simp] theorem shift_zero (x : Idx k → ℤ) : shiftWord x 0 = x := by
+  funext i
+  simp [shiftWord]
+
 theorem shift_up (x : Idx k → ℤ) (d : ℤ) : up (shiftWord x d) = up x := by
   funext i j
   simp [up,shiftWord]
@@ -123,7 +127,7 @@ theorem glide_comp (x : Idx k → ℤ) (d e : ℤ) :
 theorem glide_inverse (x : Idx k → ℤ) (d : ℤ) :
     glideWord (glideWord x d) (-d) = x := by
   rw [glide_comp]
-  simp [shiftWord]
+  simp
 
 theorem glide_fixed_iff (hk : 0 < k) (x : Idx k → ℤ) (d : ℤ) :
     glideWord x d = x ↔ d=0 ∧ reverseWord x=x := by
@@ -134,9 +138,9 @@ theorem glide_fixed_iff (hk : 0 < k) (x : Idx k → ℤ) (d : ℤ) :
     rw [glide_comp,shift_fixed_iff hk] at hh
     have h0 : d=0 := by omega
     subst d
-    exact ⟨rfl,by simpa [glideWord,shiftWord] using h⟩
+    exact ⟨rfl,by simpa [glideWord] using h⟩
   · rintro ⟨rfl,h⟩
-    simp [glideWord,shiftWord,h]
+    simp [glideWord,h]
 
 theorem glide_cap_iff (x : Idx k → ℤ) (S d : ℤ) :
     Cap (glideWord x d) (S+(k:ℤ)*d) ↔
@@ -168,6 +172,49 @@ theorem shift_interval (x : Idx k → ℤ) (S d a b : ℤ)
     · exact (mul_le_mul_of_nonneg_left hb pos).trans ((shift_cap_iff x S b).mp h₂.2 s hs)
     · exact (mul_le_mul_of_nonpos_left ha (by omega)).trans ((shift_cap_iff x S a).mp h₁.2 s hs)
 
+/-- The upper endpoint test is exact, not merely necessary:
+at a feasible translate, the next translate fails iff some long chain
+has less slack than its length defect. -/
+theorem terminal_step_iff (x : Idx k → ℤ) (S d : ℤ)
+    (good : ShiftFeasible x S d) :
+    ¬ShiftFeasible x S (d+1) ↔
+      ∃ s : Finset (Idx k), (Chain (up x) s ∨ Chain (down x) s) ∧ k<s.card ∧
+        S+(k:ℤ)*d-(∑ i ∈ s, shiftWord x d i) < (s.card:ℤ)-k := by
+  constructor
+  · intro badnext
+    have nc : ¬ Cap (shiftWord x (d+1)) (S+(k:ℤ)*(d+1)) := by
+      intro h
+      apply badnext
+      refine ⟨?_,h⟩
+      intro i
+      have h := good.1 i
+      unfold shiftWord at h ⊢
+      omega
+    rw [shift_cap_iff] at nc
+    push Not at nc
+    obtain ⟨s,hs,bad⟩ := nc
+    have ok := (shift_cap_iff x S d).mp good.2 s hs
+    have long : k<s.card := by
+      by_contra! h
+      have hh := mul_le_mul_of_nonpos_left (show d≤d+1 by omega)
+        (show (s.card:ℤ)-k≤0 by omega)
+      linarith only [hh,ok,bad]
+    refine ⟨s,hs,long,?_⟩
+    rw [shift_sum]
+    linarith only [bad]
+  · rintro ⟨s,hs,_,sl⟩ next
+    have ok := (shift_cap_iff x S (d+1)).mp next.2 s hs
+    rw [shift_sum] at sl
+    linarith only [ok,sl]
+
+/-- Convexity plus the one-step veto proves a genuine last translate,
+not a gap followed by another feasible component. -/
+theorem terminal_no_future (x : Idx k → ℤ) (S d : ℤ)
+    (good : ShiftFeasible x S d) (bad : ¬ShiftFeasible x S (d+1)) :
+    ∀ e : ℤ, d<e → ¬ShiftFeasible x S e := by
+  intro e he next
+  exact bad (shift_interval x S (d+1) d e (by omega) (by omega) good next)
+
 /-- Every feasible orbit starting at zero with a long chain has a finite
 upper endpoint. At that endpoint a long chain has slack less than its
 length defect. -/
@@ -187,7 +234,7 @@ theorem terminal_shift (x : Idx k → ℤ) (S : ℤ)
     let m := a.toNat+1
     have mm : a < (m:ℤ) := by
       dsimp [m]
-      rw [Nat.cast_add,Nat.cast_one,Int.toNat_of_nonneg an]
+      rw [Int.toNat_of_nonneg an]
       omega
     refine ⟨m,?_⟩
     intro h
@@ -213,26 +260,7 @@ theorem terminal_shift (x : Idx k → ℤ) (S : ℤ)
   have badnext : ¬ ShiftFeasible x S ((d:ℤ)+1) := by
     rw [eq]
     exact ht
-  have nc : ¬ Cap (shiftWord x ((d:ℤ)+1)) (S+(k:ℤ)*((d:ℤ)+1)) := by
-    intro h
-    apply badnext
-    refine ⟨?_,h⟩
-    intro i
-    have h := good.1 i
-    unfold shiftWord at h ⊢
-    omega
-  rw [shift_cap_iff] at nc
-  push Not at nc
-  obtain ⟨s,hs,bad⟩ := nc
-  have ok := (shift_cap_iff x S (d:ℤ)).mp good.2 s hs
-  have long : k<s.card := by
-    by_contra! h
-    have hh := mul_le_mul_of_nonpos_left (show (d:ℤ)≤(d:ℤ)+1 by omega)
-      (show (s.card:ℤ)-k≤0 by omega)
-    linarith only [hh,ok,bad]
-  refine ⟨(d:ℤ),Int.natCast_nonneg d,good,s,hs,long,?_⟩
-  rw [shift_sum]
-  linarith only [bad]
+  exact ⟨(d:ℤ),Int.natCast_nonneg d,good,(terminal_step_iff x S (d:ℤ) good).mp badnext⟩
 
 /-- The actual residue-uniform threshold can be tested on orbit-terminal
 bad words only. This is a reduction of the quantifier over all totals,
@@ -261,7 +289,7 @@ theorem uniform_terminal_iff (k : ℕ) (hk : 0<k) (b : ℤ) (hb : (k:ℤ)≤b) :
       constructor
       · intro i
         simpa [shiftWord] using hx i
-      · simpa [shiftWord,S] using cap
+      · simpa [S] using cap
     obtain ⟨d,dp,good,s,hs,hl,sl⟩ := terminal_shift x S z long
     have eq : S+(k:ℤ)*d=(k:ℤ)*(B+d)+tri k+rootCeil r-1 := by unfold S; ring
     apply h (B+d) (by omega) r hr
@@ -279,6 +307,8 @@ theorem uniform_terminal_iff (k : ℕ) (hk : 0<k) (b : ℤ) (hb : (k:ℤ)≤b) :
 #print axioms glide_inverse
 #print axioms glide_fixed_iff
 #print axioms shift_interval
+#print axioms terminal_step_iff
+#print axioms terminal_no_future
 #print axioms terminal_shift
 #print axioms uniform_terminal_iff
 end Piles
