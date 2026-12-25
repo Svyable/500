@@ -246,7 +246,7 @@ theorem X5_walk_outer_port {i : Fin 5} {c z : V} (h : c∈T.Ones5) (hz : z∈T.s
             | cons e''' p => simp only [Walk.length_cons] at hp; omega
         · exact (hn (T.CX5_walk_one (T.X5_mem_CX k) p (by omega))).elim
 
-/-- Two opposite leaf labels at a source star force the same two
+/- Two opposite leaf labels at a source star force the same two
 labels to meet at the remote star of either bridge. -/
 include hc hf hm hg in
 theorem actual_bad_pair_port {c a b : V} (h : c∈T.Ones5) (ha : a∈T.star5 c)
@@ -347,7 +347,7 @@ theorem actual_match_badpair :
   rw [hmatch]
   exact hres
 
-/-- The actual 48-edge cubic graph with no far pair cannot have a
+/- The actual 48-edge cubic graph with no far pair cannot have a
 girth-five cycle frame. This consumes only graph-derived scalar wiring rules. -/
 include T hc hf hm hg in
 theorem no_five_cycle_48 : False :=

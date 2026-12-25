@@ -29,7 +29,7 @@ theorem star5_same {c d z : V} (hc' : c∈T.Ones5) (hd' : d∈T.Ones5)
   obtain ⟨a,_,ha⟩ := T.outer_star_unique hc hf hm hg (T.star5_outer hc' hz)
   exact (ha c ⟨hc',hz⟩).trans (ha d ⟨hd',hz'⟩).symm
 
-/-- A short walk across distinct stars must use one bridge and at
+/- A short walk across distinct stars must use one bridge and at
 least one of its two ports is an original endpoint of the walk. -/
 include hc hf hm hg in
 theorem star5_cross_walk {c d z w : V} (hc' : c∈T.Ones5) (hd' : d∈T.Ones5)
@@ -151,7 +151,7 @@ theorem centerLabel5_iff (s : Fin 4) (i : Fin 5) :
   obtain ⟨j,_,hj⟩ := T.center_label_unique hc hf hm hg (T.centerCoord hc hf hm hg s).property
   exact ⟨fun h=>(hj i h).trans (hj _ hs).symm,fun h=>h.symm ▸ hs⟩
 
-/-- If the sole shared bridge is attached to a leaf, the other
+/- If the sole shared bridge is attached to a leaf, the other
 center-leaf edge contains neither attachment endpoint. -/
 include hc hf hm hg in
 theorem other_leaf_edge {c y : V} (h : c∈T.Ones5) (hy : y∈T.starChild5 c) : ∃ z∈T.star5 c,G.Adj c z ∧ ¬G.Adj z y := by
@@ -222,7 +222,7 @@ theorem actual_match_singleton :
       mem_filter.mpr ⟨mem_univ _,hmi⟩
     rw [hl,mem_singleton] at him hjm
     have hji := hjm.trans him.symm
-    subst j
+    rw [hji] at hj
     obtain ⟨v,_,hv⟩ := T.star_label_unique hc hf hm hg hc' i
     have hueq := (hv u ⟨hj,huc⟩).trans (hv y ⟨hy,hyc⟩).symm
     subst u
