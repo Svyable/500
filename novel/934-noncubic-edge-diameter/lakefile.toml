@@ -129,3 +129,9 @@ name = "CycleNineChildLabels"
 
 [[lean_lib]]
 name = "OuterSearchSymmetry"
+
+[[lean_lib]]
+name = "CycleNineBlankLocal"
+
+[[lean_lib]]
+name = "CycleNineBlankLedger"
