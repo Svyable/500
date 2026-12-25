@@ -1,0 +1,74 @@
+name: Pinned audit 496 Intrexagon and 482 quantum
+on:
+  push:
+    branches: [audit/496-482-pinned-replay]
+permissions:
+  contents: read
+jobs:
+  intrexagon:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e9366e0b7574d0583516b22fc07a327d57beeadd
+          persist-credentials: false
+      - name: Exact pin and source premise scan
+        working-directory: research/intrexagon-nonvacuity
+        run: |
+          test "$(git rev-parse HEAD)" = e9366e0b7574d0583516b22fc07a327d57beeadd
+          sha256sum IntrexagonNonvacuity.lean lake-manifest.json lean-toolchain
+          if grep -nE '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe)\b' IntrexagonNonvacuity.lean; then exit 1; fi
+      - name: Pinned Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build exact nested project
+        working-directory: research/intrexagon-nonvacuity
+        run: |
+          lean --version
+          lake exe cache get
+          test "$(git -C .lake/packages/IntrexagonProof rev-parse HEAD)" = 51877d3475e09e9a5f80da5d89a5f2f1e36c2cb2
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          lake build IntrexagonNonvacuity
+      - name: Warning-fatal source and independent replay
+        working-directory: research/intrexagon-nonvacuity
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true IntrexagonNonvacuity.lean | tee "$RUNNER_TEMP/intrexagon.log"
+          for name in nontrivial_knot_exists torusTrefoil_not_unknot trefoilKnot_hexagon; do
+            grep -Fxq "'IntrexagonAudit.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/intrexagon.log"
+          done
+          lake env leanchecker --fresh IntrexagonNonvacuity
+  quantum:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 82dc4b3bd8d8669ac63f5733a3a60408e1520be3
+          persist-credentials: false
+      - name: Exact pin and source premise scan
+        working-directory: novel/qec-17-3-6-weight-budget
+        run: |
+          test "$(git rev-parse HEAD)" = 82dc4b3bd8d8669ac63f5733a3a60408e1520be3
+          sha256sum WeightBudget.lean check.sh lake-manifest.json lean-toolchain
+          if grep -nE '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe)\b' WeightBudget.lean; then exit 1; fi
+      - name: Pinned Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build exact nested project
+        working-directory: novel/qec-17-3-6-weight-budget
+        run: |
+          lean --version
+          lake exe cache get
+          test "$(git -C .lake/packages/QWE rev-parse HEAD)" = cbfd7adc971138dd371461bb413bc9634b15410e
+          test "$(git -C .lake/packages/QEC rev-parse HEAD)" = 47876ae4e0e204e850ae30993d12a3c22c6e4511
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 527b85abc1b6f08038d22339005d98d5233dc7e8
+          lake build QWE.Enumerator.MacWilliams QWE.Enumerator.Shadow QWE.Enumerator.Bridge
+      - name: Warning-fatal exact source and independent replay
+        working-directory: novel/qec-17-3-6-weight-budget
+        run: |
+          export LEAN_PATH="$(lake env printenv LEAN_PATH)"
+          bash check.sh --prepared
