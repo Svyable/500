@@ -6,6 +6,7 @@ on:
       - 'research/erdos241-counting-api/ShiftedCosineDual.lean'
       - 'research/erdos241-counting-api/DifferencePhase.lean'
       - 'research/erdos241-counting-api/DifferenceDefect.lean'
+      - 'research/erdos241-counting-api/check_difference_defect.py'
       - 'research/erdos241-counting-api/check_difference_phase.py'
       - 'research/erdos241-counting-api/check_finite_cosine.py'
       - 'research/erdos241-counting-api/WhiteTransfer.lean'
@@ -16,6 +17,7 @@ on:
       - 'research/erdos241-counting-api/ShiftedCosineDual.lean'
       - 'research/erdos241-counting-api/DifferencePhase.lean'
       - 'research/erdos241-counting-api/DifferenceDefect.lean'
+      - 'research/erdos241-counting-api/check_difference_defect.py'
       - 'research/erdos241-counting-api/check_difference_phase.py'
       - 'research/erdos241-counting-api/check_finite_cosine.py'
       - '.github/workflows/erdos241-finite-cosine.yml'
@@ -48,6 +50,8 @@ jobs:
           python3 -O check_finite_cosine.py
           python3 check_difference_phase.py
           python3 -O check_difference_phase.py
+          python3 check_difference_defect.py
+          python3 -O check_difference_defect.py
           lake exe cache get
           lake build WhiteTransfer
           lake env lean -DwarningAsError=true --root=. -o .lake/build/lib/lean/FiniteCosineDual.olean FiniteCosineDual.lean | tee audit.txt
