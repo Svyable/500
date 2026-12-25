@@ -24,3 +24,6 @@ name = "FiberPrune"
 
 [[lean_lib]]
 name = "LayerPrune"
+
+[[lean_lib]]
+name = "SixCycleTube"

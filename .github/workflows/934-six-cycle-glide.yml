@@ -1,0 +1,43 @@
+name: Erdős 934 simultaneous six-cycle final tube
+on:
+  push:
+    branches: [research/934-six-cycle-glide]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: novel/934-noncubic-edge-diameter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          curl --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build, audit, independently replay
+        run: |
+          set -euo pipefail
+          lake update
+          lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' SixCycleTube.lean
+          lake build SixCycleTube
+          lake env lean -DwarningAsError=true EdgeDiameter.lean
+          lake env lean -DwarningAsError=true SixCycleTube.lean | tee tube-audit.log
+          lake env leanchecker --fresh SixCycleTube
+          python3 - <<'PY'
+          import re
+          rows=re.findall(r"'Erdos934Subcubic\.([\w.]+)' depends on axioms: \[([^\]]*)\]",open('tube-audit.log').read())
+          expected={'short_walk_common_child','no_far_common_child','FinalTube.contact_block','FinalTube.no_triple_at_block','FinalTube.blocks_separate_parity','FinalTube.tube_far'}
+          if {n for n,a in rows} != expected or len(rows) != len(expected):
+              raise ValueError(rows)
+          if not all({p.strip() for p in a.split(',') if p.strip()} <= {'propext','Classical.choice','Quot.sound'} for n,a in rows):
+              raise ValueError(rows)
+          print("audited",len(rows),"declarations")
+          PY
