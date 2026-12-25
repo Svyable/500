@@ -43,3 +43,9 @@ NZ row 18 is `[1,1,0,1,0,0,0,0]`. Signed weights `[0,-3,0,1,1]` yield `[3,3,0,3,
 - For ordered distinct-cell pairs of retained candidates, give a witness for each pair absent from the explicit compatible list. For each retained pair and any third retained distinct-cell candidate, give a witness for the three-ledger exclusion.
 - Prove the two generic witness soundness lemmas once, then check only the finite vector identities with the kernel. Use the existing `no_three_double`/explicit-cover seam or the corresponding direct semantic composition. Discharge `ClosedTable` and independently replay the actual `nat_window_12_single_three_double_no_profile` consumer.
 - Preserve prior exact pins; no main merge or total first-failure claim from a partial maximal-profile certificate.
+
+## Last replay checkpoint
+
+- Actual transport run [51747765269](https://github.com/Svyable/500/actions/runs/51747765269) stopped before evaluating any normalized/actual transport source, on a rank-cover lint at the older head. Do not treat `ClosedTable` consumer as certified.
+- Rank generator replay subsequently succeeded. Latest real extraction run [51748387300](https://github.com/Svyable/500/actions/runs/51748387300), job 159975332551, failed at three localized elaboration sites: lines 65–66 need explicit `min'_le (Q i) (q j)` / `min'_le (Q j) (q i)` and typed membership arguments (inference chose ℝ); line 181 needs the equality orientation `he'.symm` after the `some` case, not substitution into the already-rewritten proof; line 103 has unused simp argument `he`. This is the next symbolic adapter repair; no further jobs launched from this checkpoint.
+- Largest-two-hole catalogue-slice run [51748139584](https://github.com/Svyable/500/actions/runs/51748139584), job 159974545269, was still running when the lane stopped. Even a green single slice would not certify the other slices.
