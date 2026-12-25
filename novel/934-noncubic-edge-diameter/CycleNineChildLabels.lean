@@ -32,7 +32,7 @@ theorem childLabels9_card (hc : CubicOnSupport G) (hg : GirthSix G)
       obtain ⟨i,hi,rfl⟩ := mem_image.mp hx
       exact (G.mem_neighborFinset _ _).mpr (mem_filter.mp hi).2.symm
     have hb := card_le_card hsub
-    rw [hcard,hc _ _ he.symm] at hb
+    rw [hcard,hc _ _ he] at hb
     exact hb
   · have he : T.childLabels9 y=∅ := not_nonempty_iff_eq_empty.mp h
     simp [he]
@@ -54,7 +54,7 @@ theorem childLabels9_pair_unique (hc : CubicOnSupport G) (hg : GirthSix G)
   let q : G.Walk (T.X r) (T.X s) := .cons hr' (.cons hs'.symm .nil)
   have hp : p.IsPath := by simp [p,Walk.isPath_def,hr.ne,hs.ne.symm,hne]
   have hq : q.IsPath := by simp [q,Walk.isPath_def,hr'.ne,hs'.ne.symm,hne]
-  have he := short_paths_unique_g6 G hg hp hq (by decide)
+  have he := short_paths_unique_g6 G hg hp hq (by change 2+2≤5; decide)
   have hsup := congrArg Walk.support he
   simpa [p,q] using hsup
 
@@ -111,7 +111,7 @@ theorem walk9_core_or_child {i : Fin 9} {a : V} (ha : a∈T.CX9)
     cases p with
     | nil =>
       refine Or.inl ⟨.cons e .nil,by simp,?_⟩
-      simp only [Walk.support_cons,Walk.support_nil,List.mem_cons,List.mem_singleton]
+      simp only [Walk.support_cons,Walk.support_nil,List.mem_cons,List.not_mem_nil,or_false]
       intro z hz
       rcases hz with rfl|rfl
       · exact T.C_mem_CX9 _
@@ -121,7 +121,7 @@ theorem walk9_core_or_child {i : Fin 9} {a : V} (ha : a∈T.CX9)
       cases q with
       | nil =>
         refine Or.inl ⟨.cons e (.cons f .nil),by simp,?_⟩
-        simp only [Walk.support_cons,Walk.support_nil,List.mem_cons,List.mem_singleton]
+        simp only [Walk.support_cons,Walk.support_nil,List.mem_cons,List.not_mem_nil,or_false]
         intro z hz
         rcases hz with rfl|rfl|rfl
         · exact T.C_mem_CX9 _
@@ -133,7 +133,7 @@ theorem walk9_core_or_child {i : Fin 9} {a : V} (ha : a∈T.CX9)
         | nil =>
           by_cases hy : y∈T.CX9
           · refine Or.inl ⟨.cons e (.cons f (.cons g .nil)),by simp,?_⟩
-            simp only [Walk.support_cons,Walk.support_nil,List.mem_cons,List.mem_singleton]
+            simp only [Walk.support_cons,Walk.support_nil,List.mem_cons,List.not_mem_nil,or_false]
             intro z hz
             rcases hz with rfl|rfl|rfl|rfl
             · exact T.C_mem_CX9 _
