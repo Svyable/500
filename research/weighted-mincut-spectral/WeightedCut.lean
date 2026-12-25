@@ -123,7 +123,7 @@ theorem cut_energy_dominates_path {n : ℕ} (a b : E → Fin n) (w : E → ℝ)
       apply Finset.sum_congr rfl
       intro e _
       simp only [rankPrefix,mem_filter,mem_univ,true_and,not_le,crosses]
-      split_ifs <;> first | ring | omega
+      split_ifs <;> ring
     _ = ∑ e, ∑ k ∈ range (n-1),
         if crosses (σ.symm (a e)) (σ.symm (b e)) k then w e*d k else 0 := Finset.sum_comm
     _ ≤ edgeEnergy a b w x := by

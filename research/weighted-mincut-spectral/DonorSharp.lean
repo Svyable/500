@@ -49,7 +49,7 @@ theorem aggregate_minCut_rayleigh {n m : ℕ} (a b : Fin m → E → Fin n)
     (hx : ∑ i, x i=0) :
     (2*κ*(1-Real.cos (Real.pi/n))) * (∑ i, x i^2) ≤
       ∑ t, edgeEnergy (a t) (b t) (w t) x := by
-  simpa only [edgeEnergy,Finset.sum_product] using
+  simpa only [edgeEnergy,Fintype.sum_prod_type] using
     weighted_minCut_rayleigh (fun p : Fin m × E => a p.1 p.2)
       (fun p => b p.1 p.2) (fun p => w p.1 p.2) κ x hκ
       (fun p => hw p.1 p.2) hcut hx
@@ -69,7 +69,7 @@ theorem pathPair_energy {n : ℕ} (κ : ℝ) (x : Fin n → ℝ) :
       κ*(x ⬝ᵥ (pathGraph n).lapMatrix ℝ *ᵥ x) := by
   rw [Fiedler1973.dotProduct_lapMatrix_mulVec]
   unfold edgeEnergy pathPairWeight
-  rw [Finset.sum_product]
+  rw [Fintype.sum_prod_type]
   rw [show κ*((∑ i, ∑ j, if (pathGraph n).Adj i j then (x i-x j)^2 else 0)/2) =
     (κ/2)*(∑ i, ∑ j, if (pathGraph n).Adj i j then (x i-x j)^2 else 0) by ring]
   rw [Finset.mul_sum]
@@ -143,7 +143,7 @@ theorem pathPair_cut_end {m : ℕ} (hm : 0 < m) (κ : ℝ) :
   have hpq : p ≠ q := by
     intro h
     have := congrArg (fun r : Fin (m+1) × Fin (m+1) => (r.1 : ℕ)) h
-    simpa [p,q,i,j] using this
+    simp [p,q,i,j] at this
   have hS : ∀ r : Fin (m+1) × Fin (m+1),
       (if (r.1 ∈ ({0} : Finset _) ∧ r.2 ∉ ({0} : Finset _)) ∨
           (r.2 ∈ ({0} : Finset _) ∧ r.1 ∉ ({0} : Finset _))
@@ -151,11 +151,21 @@ theorem pathPair_cut_end {m : ℕ} (hm : 0 < m) (κ : ℝ) :
         if r∈({p,q} : Finset _) then κ/2 else 0 := by
     intro r
     obtain ⟨u,v⟩ := r
-    have hu : u=0 ↔ (u:ℕ)=0 := by simp [Fin.ext_iff]
-    have hv : v=0 ↔ (v:ℕ)=0 := by simp [Fin.ext_iff]
+    have hu : u=0 ↔ (u:ℕ)=0 := by
+      constructor
+      · intro h; subst u; rfl
+      · intro h; exact Fin.ext h
+    have hv : v=0 ↔ (v:ℕ)=0 := by
+      constructor
+      · intro h; subst v; rfl
+      · intro h; exact Fin.ext h
     simp only [mem_singleton,pathPairWeight,mem_insert,Prod.mk.injEq,p,q,i]
     simp only [pathGraph_adj]
-    have hj : ∀ z : Fin (m+1), z=j ↔ (z:ℕ)=1 := by simp [j,Fin.ext_iff]
+    have hj : ∀ z : Fin (m+1), z=j ↔ (z:ℕ)=1 := by
+      intro z
+      constructor
+      · intro h; subst z; rfl
+      · intro h; exact Fin.ext h
     simp only [hu,hv,hj]
     split_ifs <;> first | omega | rfl
   unfold cutWeight
@@ -172,12 +182,14 @@ theorem pathPair_achieves {m : ℕ} (hm : 0 < m) (κ : ℝ) :
         2*κ*(1-Real.cos (Real.pi/(m+1))) := by
   classical
   have hn : 2 ≤ m+1 := by omega
-  letI : Nontrivial (Fin (m+1)) := Fin.nontrivial_iff_two_le.2 hn
+  let : Nontrivial (Fin (m+1)) := Fin.nontrivial_iff_two_le.2 hn
   obtain ⟨x,hx,hval⟩ := (Fiedler1973.algebraicConnectivity_isLeast (pathGraph (m+1))).1
   have hsum : ∑ i, x i = 0 := by simpa [Fiedler1973.W,dotProduct] using hx.2
   have hnorm : ∑ i, x i^2 = 1 := by simpa [Fiedler1973.W,dotProduct,pow_two] using hx.1
   refine ⟨x,hsum,hnorm,?_⟩
+  change x ⬝ᵥ (pathGraph (m+1)).lapMatrix ℝ *ᵥ x = _ at hval
   rw [pathPair_energy,hval,Fiedler1973.algebraicConnectivity_pathGraph hn]
+  push_cast
   ring
 
 #print axioms weighted_minCut_rayleigh
