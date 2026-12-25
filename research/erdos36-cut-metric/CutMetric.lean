@@ -182,3 +182,67 @@ theorem shiftDirected_eq_overlap (x : ℕ → Bool) (W d : ℕ) :
 
 end Svyable.Erdos36
 #print axioms Svyable.Erdos36.shiftDirected_eq_overlap
+
+
+namespace Svyable.Erdos36
+
+/-- Expected disagreement of two independent Bernoulli labels. This is
+the sum of the two directional products in the continuum overlap
+formulation. -/
+def fractionalDisagree (a b : ℝ) : ℝ := a*(1-b)+b*(1-a)
+
+def fractionalFive (a b c d e : ℝ) : ℝ :=
+  fractionalDisagree a b + fractionalDisagree a c + fractionalDisagree a d +
+  fractionalDisagree a e + fractionalDisagree b c + fractionalDisagree b d +
+  fractionalDisagree b e + fractionalDisagree c d + fractionalDisagree c e +
+  fractionalDisagree d e
+
+theorem interpolate_cap {x u v M : ℝ} (hx : 0 ≤ x) (hx' : x ≤ 1)
+    (hu : u ≤ M) (hv : v ≤ M) : (1-x)*u+x*v ≤ M := by
+  nlinarith only [mul_nonneg (sub_nonneg.mpr hx') (sub_nonneg.mpr hu),
+    mul_nonneg hx (sub_nonneg.mpr hv)]
+
+/-- The five-cut plane is valid on the WHOLE probability box, not merely
+at Boolean points. Coordinatewise affinity transfers the 32 exact
+corner controls to every real point of [0,1]^5. -/
+theorem fractional_five_bound {a b c d e : ℝ}
+    (ha : 0 ≤ a ∧ a ≤ 1) (hb : 0 ≤ b ∧ b ≤ 1)
+    (hc : 0 ≤ c ∧ c ≤ 1) (hd : 0 ≤ d ∧ d ≤ 1)
+    (he : 0 ≤ e ∧ e ≤ 1) : fractionalFive a b c d e ≤ 6 := by
+  have splitA {a b c d e : ℝ} (h : 0 ≤ a ∧ a ≤ 1)
+      (h0 : fractionalFive 0 b c d e ≤ 6)
+      (h1 : fractionalFive 1 b c d e ≤ 6) : fractionalFive a b c d e ≤ 6 := by
+    rw [show fractionalFive a b c d e = (1-a)*fractionalFive 0 b c d e +
+      a*fractionalFive 1 b c d e by unfold fractionalFive fractionalDisagree; ring]
+    exact interpolate_cap h.1 h.2 h0 h1
+  have splitB {a b c d e : ℝ} (h : 0 ≤ b ∧ b ≤ 1)
+      (h0 : fractionalFive a 0 c d e ≤ 6)
+      (h1 : fractionalFive a 1 c d e ≤ 6) : fractionalFive a b c d e ≤ 6 := by
+    rw [show fractionalFive a b c d e = (1-b)*fractionalFive a 0 c d e +
+      b*fractionalFive a 1 c d e by unfold fractionalFive fractionalDisagree; ring]
+    exact interpolate_cap h.1 h.2 h0 h1
+  have splitC {a b c d e : ℝ} (h : 0 ≤ c ∧ c ≤ 1)
+      (h0 : fractionalFive a b 0 d e ≤ 6)
+      (h1 : fractionalFive a b 1 d e ≤ 6) : fractionalFive a b c d e ≤ 6 := by
+    rw [show fractionalFive a b c d e = (1-c)*fractionalFive a b 0 d e +
+      c*fractionalFive a b 1 d e by unfold fractionalFive fractionalDisagree; ring]
+    exact interpolate_cap h.1 h.2 h0 h1
+  have splitD {a b c d e : ℝ} (h : 0 ≤ d ∧ d ≤ 1)
+      (h0 : fractionalFive a b c 0 e ≤ 6)
+      (h1 : fractionalFive a b c 1 e ≤ 6) : fractionalFive a b c d e ≤ 6 := by
+    rw [show fractionalFive a b c d e = (1-d)*fractionalFive a b c 0 e +
+      d*fractionalFive a b c 1 e by unfold fractionalFive fractionalDisagree; ring]
+    exact interpolate_cap h.1 h.2 h0 h1
+  have splitE {a b c d e : ℝ} (h : 0 ≤ e ∧ e ≤ 1)
+      (h0 : fractionalFive a b c d 0 ≤ 6)
+      (h1 : fractionalFive a b c d 1 ≤ 6) : fractionalFive a b c d e ≤ 6 := by
+    rw [show fractionalFive a b c d e = (1-e)*fractionalFive a b c d 0 +
+      e*fractionalFive a b c d 1 by unfold fractionalFive fractionalDisagree; ring]
+    exact interpolate_cap h.1 h.2 h0 h1
+  apply splitA ha <;> apply splitB hb <;> apply splitC hc <;>
+    apply splitD hd <;> apply splitE he <;>
+    norm_num [fractionalFive, fractionalDisagree]
+
+end Svyable.Erdos36
+#print axioms Svyable.Erdos36.interpolate_cap
+#print axioms Svyable.Erdos36.fractional_five_bound
