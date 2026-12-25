@@ -85,7 +85,7 @@ def clippedTower (c : ℕ) (g : ℕ → ℕ) : ℕ → ℕ → ℕ
 
 theorem clippedTower_clip (c : ℕ) (g : ℕ → ℕ) (k n : ℕ) :
     clippedTower c g k (min c n)=clippedTower c g k n := by
-  cases k <;> simp [clippedTower,←min_assoc]
+  cases k <;> simp [clippedTower]
 
 /-- A cap barrier is weaker than global extensivity: once at or above
 the cap, a transition can move but cannot cross below it. -/
