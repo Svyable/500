@@ -292,8 +292,9 @@ private theorem canonical_pairs : ∀ k : Fin 4,
 /-- The checked certificate carries actual permutations, not only a
 numerical or row-count match. The first relabels the six low columns;
 the second identifies the row multiset after that relabeling. -/
-theorem certificate_permutations (rs : List Nat) (h : hasCertificate rs=true) :
+theorem certificate_witness_permutations (rs : List Nat) (h : hasCertificate rs=true) :
     ∃ (p : List Nat) (k : Fin 4),
+      (∃ c∈certificates,p=c.2.1) ∧
       List.Perm p (List.range 6) ∧
         List.Perm (rs.map (fun m=>permuteMask m p)) ((canonical[k.val]?).getD []) := by
   obtain ⟨c,hc,v⟩ := any_witness certificates (certificateOK rs) h
@@ -310,7 +311,7 @@ theorem certificate_permutations (rs : List Nat) (h : hasCertificate rs=true) :
   simp only [Bool.and_eq_true,and_assoc] at hp
   obtain ⟨_,hrange,hcounts⟩ := hp
   let k : Fin 4 := ⟨c.2.2,hk⟩
-  refine ⟨p,k,?_,?_⟩
+  refine ⟨p,k,⟨c,hc,rfl⟩,?_,?_⟩
   · apply List.perm_iff_count.mpr
     intro m
     change countMask p m=countMask (List.range 6) m
@@ -346,6 +347,14 @@ theorem certificate_permutations (rs : List Nat) (h : hasCertificate rs=true) :
     change List.count m t=List.count m dst
     rw [List.count_eq_zero_of_not_mem noT,List.count_eq_zero_of_not_mem noDst]
 
+theorem certificate_permutations (rs : List Nat) (h : hasCertificate rs=true) :
+    ∃ (p : List Nat) (k : Fin 4),
+      List.Perm p (List.range 6) ∧
+        List.Perm (rs.map (fun m=>permuteMask m p)) ((canonical[k.val]?).getD []) := by
+  obtain ⟨p,k,_,hp,hr⟩ := certificate_witness_permutations rs h
+  exact ⟨p,k,hp,hr⟩
+
+#print axioms certificate_witness_permutations
 #print axioms certificate_permutations
 #print axioms choose_complete
 #print axioms matrix_count
