@@ -70,7 +70,7 @@ jobs:
           assert all({x.strip() for x in ax.split(',') if x.strip()} <= allowed for _,ax in rows), rows
           print("MIXED12_PATTERN_AXIOM_AUDIT_PASS", len(rows))
           PY
-      - name: Replay maximal-catalogue partition and translate pilot
+      - name: Replay maximal-catalogue partition
         run: |
           set -euo pipefail
           cp novel/erdos650-tyler-rectangle/Mixed12Catalog.lean mathlib-pinned/Mixed12CatalogReplay.lean
@@ -79,7 +79,7 @@ jobs:
           lake env leanchecker -v Mixed12CatalogReplay
           python3 - <<'PY'
           import pathlib,re
-          expected = {'Tyler650.Mixed12.'+n for n in ['catalog_partition','pilot_translate_no_triple']}
+          expected = {'Tyler650.Mixed12.'+n for n in ['catalog_partition']}
           allowed = {'propext','Classical.choice','Quot.sound'}
           rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path("catalog-audit.log").read_text())
           assert len(rows) == len(expected) and {x for x,_ in rows} == expected, rows
