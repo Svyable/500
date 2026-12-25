@@ -6,7 +6,14 @@ Reale and Astra, One more copy, Hexagon 2612.06669v1, section 9.
 Independently developed proof; no donor source copied.
 -/
 module
-public import Mathlib
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Data.Fintype.Card
+public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+public import Mathlib.Algebra.Order.Ring.Abs
+public import Mathlib.Tactic.Choose
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.Ring
+public import Mathlib.Tactic.Positivity
 
 @[expose] public section
 open scoped BigOperators
