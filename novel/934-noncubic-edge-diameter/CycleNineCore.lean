@@ -102,16 +102,18 @@ noncomputable def allCoords9 (hc : CubicOnSupport G) (hg : GirthSix G)
 theorem allCoords9_core (hc : CubicOnSupport G) (hg : GirthSix G)
     (hm : G.edgeFinset.card=48) (c : T.CoreCoord9) :
     (T.allCoords9 hc hg hm (Sum.inl c)).val=T.coreEmbed9 hc hg c := rfl
-private theorem union_equiv_inr_val {A B W : Type*} [DecidableEq W]
+private theorem union_equiv_inr_mem {A B W : Type*} [DecidableEq W]
     (S U R : Finset W) (e : A ≃ ↥S) (f : B ≃ ↥U)
     (hd : Disjoint S U) (he : S∪U=R) (b : B) :
     (((Equiv.sumCongr e f).trans ((Equiv.Finset.union S U hd).trans
-      (Finset.equivOfEq he))) (Sum.inr b)).val=(f b).val := rfl
+      (Finset.equivOfEq he))) (Sum.inr b)).val∈U := (f b).property
 
 theorem allCoords9_outer (hc : CubicOnSupport G) (hg : GirthSix G)
     (hm : G.edgeFinset.card=48) (j : Fin (14+T.DoubleSet.card)) :
     (T.allCoords9 hc hg hm (Sum.inr j)).val∈T.outerSet9 hc hg :=
-  ((T.outerEquiv9 hc hg hm).symm j).property
+  union_equiv_inr_mem (T.coreSet9 hc hg) (T.outerSet9 hc hg) (active G)
+    (T.coreImageEquiv9 hc hg) (T.outerEquiv9 hc hg hm).symm
+    (T.core_outer_disjoint9 hc hg) (T.core_outer_union9 hc hg) j
 
 /-- The actual graph in the finite search coordinates. -/
 noncomputable def coordGraph9 (hc : CubicOnSupport G) (hg : GirthSix G)
@@ -161,9 +163,10 @@ noncomputable def liftWalk9 (hc : CubicOnSupport G) (hg : GirthSix G)
 theorem liftWalk9_length (hc : CubicOnSupport G) (hg : GirthSix G)
     (hm : G.edgeFinset.card=48) {u v : V} (w : G.Walk u v)
     (hu : u∈active G) (hv : v∈active G) :
-    (T.liftWalk9 hc hg hm w hu hv).length=w.length := by
-  unfold liftWalk9
-  rw [Walk.length_map,Walk.length_induce]
+    (T.liftWalk9 hc hg hm w hu hv).length=w.length :=
+  (Walk.length_map (T.coordIso9 hc hg hm).symm.toHom
+    (w.induce (active G : Set V) (support_active9 w hu))).trans
+    (Walk.length_induce (support_active9 w hu))
 
 theorem coord_noFar9 (hc : CubicOnSupport G) (hg : GirthSix G)
     (hm : G.edgeFinset.card=48) (hf : ¬HasFarEdges G 4) :
