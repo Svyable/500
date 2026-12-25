@@ -4,6 +4,7 @@ on:
     branches: [research/650-three-middle-cut]
     paths:
       - 'novel/erdos650-tyler-rectangle/ThreeMiddle*.lean'
+      - 'novel/erdos650-tyler-rectangle/OuterTwoCut.lean'
       - '.github/workflows/erdos650-three-middle.yml'
   workflow_dispatch:
 permissions:
@@ -41,7 +42,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           echo "Source HEAD $GITHUB_SHA"
           src="$PWD/novel/erdos650-tyler-rectangle"
-          for f in WindowSymmetry WindowSymmetryActual ThreeMiddle ThreeMiddleSharp ThreeMiddleComplete; do
+          for f in WindowSymmetry WindowSymmetryActual ThreeMiddle ThreeMiddleSharp ThreeMiddleComplete OuterTwoCut; do
             if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$src/$f.lean"; then exit 1; fi
             cp "$src/$f.lean" "mathlib-pinned/${f}Replay.lean"
           done
@@ -50,7 +51,7 @@ jobs:
           lake env lean -DwarningAsError=true -o .lake/build/lib/lean/WindowSymmetryReplay.olean WindowSymmetryReplay.lean
           lake env lean -DwarningAsError=true -o .lake/build/lib/lean/WindowSymmetryActualReplay.olean WindowSymmetryActualReplay.lean
           lake env leanchecker -v WindowSymmetryActualReplay
-          for f in ThreeMiddle ThreeMiddleSharp ThreeMiddleComplete; do
+          for f in ThreeMiddle ThreeMiddleSharp ThreeMiddleComplete OuterTwoCut; do
             echo "Building ${f}Replay"
             lake env lean -DwarningAsError=true -o ".lake/build/lib/lean/${f}Replay.olean" "${f}Replay.lean" | tee "${f}.audit"
             echo "Replaying ${f}Replay"
@@ -59,7 +60,7 @@ jobs:
           python3 - <<'PY'
           import pathlib,re
           allowed = {'propext','Classical.choice','Quot.sound'}
-          for mod in ['ThreeMiddle','ThreeMiddleSharp','ThreeMiddleComplete']:
+          for mod in ['ThreeMiddle','ThreeMiddleSharp','ThreeMiddleComplete','OuterTwoCut']:
               expected = {'Tyler650.ThreeMiddle.'+n for n in re.findall(r'^#print axioms (\w+)$',pathlib.Path(mod+"Replay.lean").read_text(),re.M)}
               rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path(mod+".audit").read_text())
               assert len(rows)==len(expected) and {x for x,_ in rows}==expected, rows
