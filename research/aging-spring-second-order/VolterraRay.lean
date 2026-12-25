@@ -95,9 +95,13 @@ theorem rayTail_power_integral {m : ℝ → ℝ} (hm : Continuous m) {a : ℝ}
   have hn : ((n+1 : Nat) : ℝ) ≠ 0 := by positivity
   constructor
   · have hh := hi.const_mul (1/((n+1 : Nat) : ℝ))
-    convert hh using 1
-    funext s
-    field_simp
+    have he : (fun s : ℝ => (1 / ((n+1 : Nat) : ℝ)) *
+        (((n+1 : Nat) : ℝ) * (m s * (rayTail m s)^n))) =
+        (fun s => m s * (rayTail m s)^n) := by
+      funext s
+      field_simp
+    rw [he] at hh
+    exact hh
   · rw [integral_const_mul, zero_sub, neg_neg] at hval
     apply (eq_div_iff hn).mpr
     linarith
@@ -111,7 +115,8 @@ theorem integrable_bounded_mul {g f : ℝ → ℝ}
   apply (hint.norm.const_mul C).mono' (hg.mul hf).aestronglyMeasurable
   apply (ae_restrict_iff' measurableSet_Ioi).mpr
   exact ae_of_all _ (fun s hs => by
-    rw [Real.norm_eq_abs, abs_mul, mul_comm C]
+    change |g s * f s| ≤ C * ‖g s‖
+    rw [abs_mul, mul_comm C]
     exact mul_le_mul_of_nonneg_left (hbound s hs.le) (abs_nonneg _))
 
 /-- The weighted moment implies ordinary Q-integrability on the same
@@ -125,7 +130,7 @@ theorem moment_implies_integrable {Q : ℝ → ℝ} (hQ : Continuous Q) {a : ℝ
     exact ae_of_all _ (fun s hs => by
       change ‖Q s‖ ≤ (s-a) * |Q s|
       rw [Real.norm_eq_abs]
-      exact le_mul_of_one_le_left (abs_nonneg _) (by linarith [hs]))
+      exact le_mul_of_one_le_left (abs_nonneg _) (by linarith [show a + 1 < s from hs]))
   exact integrable_ray_all hQ htail a
 
 theorem weighted_integrable {Q : ℝ → ℝ} (hQ : Continuous Q) {a : ℝ}
@@ -246,6 +251,7 @@ theorem ray_iterate_factorial {Q f : ℝ → ℝ} (hQ : Continuous Q) (hf : Cont
     change |rayVolterra Q F u| ≤ C*(M u)^(n+1)/((n+1).factorial : ℝ)
     calc
       _ ≤ ∫ s in Ioi u, |(s-u)*Q s*F s| := by
+        unfold rayVolterra
         simpa only [Real.norm_eq_abs] using
           (norm_integral_le_integral_norm (μ := volume.restrict (Ioi u))
             (fun s => (s-u)*Q s*F s))
