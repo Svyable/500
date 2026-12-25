@@ -156,7 +156,7 @@ theorem pair_growth {G : V → V → Prop} {u v : V} {r : Nat} {L : List V}
     unfold H at b
     rw [clone_count _ _ _ i (fun {_ _} => s _ _),clone_count _ _ _ irr sym] at b
     simp only [List.length_cons,List.length_map,cloneDegree,Option.getD_some,Clone,
-      irr,edge,sym edge,if_true,if_false] at b
+      irr,edge,sym edge,ite_true,ite_false] at b
     rw [show L.length + 1 + 1 + 2*k = L.length + 2*(k+1) by omega,
       show r+1+k = r+(k+1) by omega] at b
     apply (show ∀ {x y}, Realized (L.length+2*(k+1)) (r+(k+1)) x → x = y → Realized (L.length+2*(k+1)) (r+(k+1)) y from fun h eq => eq ▸ h) b
@@ -166,7 +166,7 @@ theorem pair_growth {G : V → V → Prop} {u v : V} {r : Nat} {L : List V}
 
 open Classical
 
-private def total (L : List V) (f : V → Nat) := (L.map f).sum
+def total (L : List V) (f : V → Nat) := (L.map f).sum
 
 private theorem plus (L : List V) (f g : V → Nat) :
     total L (fun x => f x + g x) = total L f + total L g := by
@@ -452,7 +452,7 @@ private theorem arcsFormula (w : I → Nat) (l : List I) :
     simp only [verts,List.flatMap_cons,List.map_append,cat,List.map_cons,
       List.sum_cons] at ih ⊢
     rw [ih]
-    simpa [block,size] using congrArg (fun z => z + (l.map (fun j => w j * degree w j labels)).sum)
+    simpa [block,size,verts] using congrArg (fun z => z + (l.map (fun j => w j * degree w j labels)).sum)
       (aux (elems (w i)))
 
 def weight (a b h : Nat) (i : I) : Nat :=
@@ -590,7 +590,7 @@ theorem cover {p : V → Prop} (L T : List V) (nd : L.Nodup)
         have e := sub y (by simp [hy]) py
         have z : y ≠ x := by intro u; subst y; contradiction
         simpa [z] using e)
-      simp only [cnt,List.countP_cons,decide_eq_true_eq,h,if_true,List.length_append,
+      simp only [cnt,List.countP_cons,decide_eq_true_eq,h,ite_true,List.length_append,
         List.length_cons] at b ⊢
       omega
     simpa [cnt,List.countP_cons,h] using a
@@ -685,7 +685,7 @@ private theorem budget (L : List V) (sym : ∀ {x y}, G x y → G y x)
     omega
   omega
 
-private def cube (L : List V) (f : V → V → V → Nat) :=
+def cube (L : List V) (f : V → V → V → Nat) :=
   total L (fun x => total L (fun y => total L (f x y)))
 
 private theorem rotate (L : List V) (f : V → V → V → Nat) :
@@ -694,7 +694,7 @@ private theorem rotate (L : List V) (f : V → V → V → Nat) :
   rw [swap]
   exact congrArg (total L) (funext (fun y => swap L L (fun x z => f y z x)))
 
-private def wt (G : V → V → Prop) (f : V → V → Nat) (x y z : V) :=
+def wt (G : V → V → Prop) (f : V → V → Nat) (x y z : V) :=
   if G x y ∧ G y z ∧ G z x then f x y else 0
 
 private theorem weight_eq (L : List V) (sym : ∀ {x y}, G x y → G y x)
@@ -706,14 +706,14 @@ private theorem weight_eq (L : List V) (sym : ∀ {x y}, G x y → G y x)
   apply congrArg (total L)
   funext y
   by_cases h : G x y
-  · rw [if_pos h]
+  · rw [ite_eq_left h]
     have a : wt G f x y = fun z => if Page G x y z then f x y else 0 := by
       funext z
       have s : G z x ↔ G x z := ⟨sym,sym⟩
       simp [wt,h,Page,s,and_comm]
     rw [a]
     exact countWeight (fun _ z => Page G x y z) x L (f x y)
-  rw [if_neg h]
+  rw [ite_eq_right h]
   have zero : wt G f x y = fun _ => 0 := by funext z; simp [wt,h]
   rw [zero]
   clear h
@@ -743,7 +743,7 @@ private theorem triangle_sum (G : V → V → Prop) (L : List V) (b : Nat)
       have := cap x y a
       have := cap y z c
       have := cap z x d
-      simp only [f,w,v,wt,a,c,d,and_self,if_true]
+      simp only [f,w,v,wt,a,c,d,and_self,ite_true]
       omega
     exact Nat.zero_le _
   have rot (g : V → V → V → Nat) :
@@ -867,7 +867,7 @@ private theorem triangle_exact (G : V → V → Prop) (L : List V) :
     · rename_i h
       obtain ⟨a,c,d⟩ := h
       have := triangle G L x y z
-      simp only [f,w,v,wt,a,c,d,and_self,if_true]
+      simp only [f,w,v,wt,a,c,d,and_self,ite_true]
       omega
     exact Nat.zero_le _
   have rot (g : V → V → V → Nat) :
@@ -1077,7 +1077,7 @@ theorem uniform_pages {L : List V} {b : Nat} (sym : ∀ {x y}, G x y → G y x)
   change f x y ≤ loss G L b at k
   rw [z] at k
   unfold f at k
-  rw [if_pos e] at k
+  rw [ite_eq_left e] at k
   obtain ⟨⟨w,hw⟩,T,h,c⟩ := old x y e
   have cap : pg G L x y ≤ b := Nat.le_trans (cover L T nd (fun i _ => c i)) h
   have pos : pg G L x y ≠ 0 := by
@@ -1119,7 +1119,7 @@ private theorem flat (d : V → Nat) (c : Nat) (L : List V)
   apply Classical.byContradiction
   intro no
   have a := aux L
-  rw [if_pos (show ∃ y ∈ L, d y ≠ c from ⟨x,hx,no⟩)] at a
+  rw [ite_eq_left (show ∃ y ∈ L, d y ≠ c from ⟨x,hx,no⟩)] at a
   have := Nat.mul_le_mul_left c avg
   omega
 
@@ -1282,13 +1282,13 @@ theorem even_cap {L : List V} {b : Nat} (irr : ∀ x, ¬ G x x)
   have d : deg F L = fun y => if G x y then b else 0 := by
     funext y
     by_cases a : G x y
-    · rw [if_pos a,← uniform_pages (G := G) sym nd all hn den eq old x y a]
+    · rw [ite_eq_left a,← uniform_pages (G := G) sym nd all hn den eq old x y a]
       unfold deg pg cnt
       apply congrArg (fun f : V → Bool => L.countP f)
       funext z
       apply Bool.eq_iff_iff.mpr
       simp only [decide_eq_true_eq,F,Page,a,true_and]
-    rw [if_neg a]
+    rw [ite_eq_right a]
     exact List.countP_eq_zero.mpr (by simp [F,a])
   change total L (deg F L) % 2 = 0 at ev
   rw [d,countWeight,regular (G := G) sym nd all hn den eq old x,

@@ -26,10 +26,10 @@ private theorem doubled {V : Type} (G : V → V → Prop) (L : List V) (x : Fin 
       if x.1 = i then 0 else deg G L x.2 := by
     rw [List.countP_map]
     by_cases h : x.1 = i
-    · rw [if_pos h]
+    · rw [ite_eq_left h]
       apply List.countP_eq_zero.mpr
       simp [tensor,h]
-    rw [if_neg h]
+    rw [ite_eq_right h]
     simp [tensor,h,deg,Function.comp_def]
   unfold copies
   change List.countP _ (_ ++ _ ++ _) = _

@@ -69,7 +69,7 @@ theorem triangles_card {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph 
           exact hxz | exact G.symm hxz | exact hyz | exact G.symm hyz
     intro z hz
     simp only [Finset.mem_insert,Finset.mem_singleton] at hz
-    simp [hz]
+    rcases hz with rfl|rfl <;> simp
   · intro z hz w hw eq
     obtain ⟨a,b⟩ := (pages_mem G x y z).mp hz
     have zx := (G.ne_of_adj a).symm
@@ -239,7 +239,7 @@ theorem fc_of_leastLevel {n b : ℕ} (hb : 2≤b)
   obtain ⟨G,cov,cap,ar⟩ := graph_of_realized (Erdos600.maximum_A (b+1) n).1
   have den : (1/4:ℝ)*(n:ℝ)^2≤G.edgeFinset.card := by
     have p := lev.2.1
-    rw [←ar] at p
+    rw [←ar,Nat.mul_assoc (2*1)] at p
     have q : n*n≤4*G.edgeFinset.card := by omega
     have hq : (n:ℝ)*(n:ℝ)≤4*(G.edgeFinset.card:ℝ) := by exact_mod_cast q
     nlinarith
@@ -260,7 +260,7 @@ theorem fc_of_leastLevel {n b : ℕ} (hb : 2≤b)
       have hh := ha.1
       have zz : (n:ℝ)^2≤4*(H.edgeFinset.card:ℝ) := by linarith
       exact_mod_cast (show (n:ℝ)*(n:ℝ)≤4*(H.edgeFinset.card:ℝ) by simpa [pow_two] using zz)
-    have hh : 2*1*n*n≤4*Erdos600.A (c+1) n := by omega
+    have hh : 2*1*n*n≤4*Erdos600.A (c+1) n := by rw [Nat.mul_assoc (2*1)]; omega
     have min := lev.2.2 (c+1) (by unfold c; omega) hh
     unfold c at min
     omega

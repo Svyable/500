@@ -662,7 +662,7 @@ theorem perfect_high_degree {G : V → V → Prop} {L : List V}
         apply sumOn_congr
         intro w hw
         by_cases e : G v w
-        · rw [if_pos e,if_pos e,p3 w hw e]
+        · rw [ite_eq_left e,ite_eq_left e,p3 w hw e]
         simp [e]
       _ = _ := indicator_sum G H v 3
   have b : sumOn K (fun u => if G v u then Lower.pg G H v u else 0) ≤
@@ -671,7 +671,7 @@ theorem perfect_high_degree {G : V → V → Prop} {L : List V}
     apply sumOn_mono
     intro u _
     by_cases e : G v u
-    · rw [if_pos e,if_pos e]
+    · rw [ite_eq_left e,ite_eq_left e]
       have cap := page_cap (G := G) nd old e
       have split := page_partition G L (fun x => 9 ≤ deg G L x) v u
       change Lower.pg G H v u+Lower.pg G K v u=Lower.pg G L v u at split
@@ -1419,7 +1419,7 @@ theorem loss_ge_cross {G : V → V → Prop} {L : List V}
     intro y hy
     by_cases e : G x y
     · have c := cap x hx y hy e
-      simp only [w,e,if_true]
+      simp only [w,e,ite_true]
       exact price _ c.1 c.2
     simp [w,e]
   have rowB (x : V) (hx : x ∈ B) : 2*deg G A x≤sumOn L (w x) := by
@@ -1430,7 +1430,7 @@ theorem loss_ge_cross {G : V → V → Prop} {L : List V}
     by_cases e : G x y
     · have c := cap y hy x hx (sym e)
       rw [page_comm G L y x] at c
-      simp only [w,e,if_true]
+      simp only [w,e,ite_true]
       exact price _ c.1 c.2
     simp [w,e]
   have a := sumOn_mono A (fun x => 2*deg G B x) (fun x => sumOn L (w x)) rowA
@@ -1679,7 +1679,7 @@ theorem no_single_seven {G : V → V → Prop} {L : List V}
       apply sumOn_mono
       intro u _
       by_cases e : G v u
-      · rw [if_pos e,if_pos e]
+      · rw [ite_eq_left e,ite_eq_left e]
         have cap := page_cap (G := G) nd old e
         have split := page_partition G L (fun x => 9≤d x) v u
         change Lower.pg G H v u+Lower.pg G K v u=Lower.pg G L v u at split
@@ -1701,7 +1701,7 @@ theorem no_single_seven {G : V → V → Prop} {L : List V}
       have split := page_partition G L (fun x => 9≤d x) v t
       change Lower.pg G H v t+Lower.pg G K v t=Lower.pg G L v t at split
       rw [cj] at a
-      rw [if_pos e]
+      rw [ite_eq_left e]
       omega
     have ne : ¬G v t := fun h => e (sym h)
     have zero : sumOn H c=0 := by
@@ -1710,7 +1710,7 @@ theorem no_single_seven {G : V → V → Prop} {L : List V}
       intro z _
       simp [c,ne]
     rw [zero] at a
-    rw [if_neg e]
+    rw [ite_eq_right e]
     omega
   have sum := sumOn_mono H (deg G H) (fun x => 4+(if G t x then 1 else 0)) local_bound
   rw [sumOn_add,sumOn_const,←deg_sumOn,hl] at sum

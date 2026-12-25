@@ -302,13 +302,13 @@ private theorem comparePages {V : Type} (G H : V → V → Prop) (L : List V) (x
     simp only [pg,cnt,deg,List.countP_cons,decide_eq_true_eq] at ih ⊢
     by_cases a : Page H x y z
     · by_cases c : Delta G H x z
-      · simp only [if_pos a,if_pos c]; omega
+      · simp only [ite_eq_left a,ite_eq_left c]; omega
       by_cases d : Delta G H y z
-      · simp only [if_pos a,if_pos d]; omega
+      · simp only [ite_eq_left a,ite_eq_left d]; omega
       have p : Page G x y z := ⟨(Classical.byContradiction c).mpr a.1,
         (Classical.byContradiction d).mpr a.2⟩
-      simp only [if_pos a,if_pos p]; omega
-    simp only [if_neg a]; omega
+      simp only [ite_eq_left a,ite_eq_left p]; omega
+    simp only [ite_eq_right a]; omega
 
 private theorem charge {V : Type} (P : V → Prop) (u : Nat) (d : V → Nat)
     (E : V → Prop) (L : List V) (h : ∀ x, P x → ¬ E x → u ≤ d x) :
@@ -320,10 +320,10 @@ private theorem charge {V : Type} (P : V → Prop) (u : Nat) (d : V → Nat)
       Nat.mul_add] at ih ⊢
     by_cases a : P x
     · by_cases b : E x
-      · simp only [if_pos a,if_pos b,Nat.mul_one]; omega
+      · simp only [ite_eq_left a,ite_eq_left b,Nat.mul_one]; omega
       have := h x a b
-      simp only [if_pos a,Nat.mul_one]; omega
-    simp only [if_neg a,Nat.mul_zero]; omega
+      simp only [ite_eq_left a,Nat.mul_one]; omega
+    simp only [ite_eq_right a,Nat.mul_zero]; omega
 
 /-- A rectangle of thin edges separates a graph from every uniform-page target. -/
 theorem rectangle {V : Type} (G H : V → V → Prop) (L : List V)
@@ -370,7 +370,7 @@ private theorem many (w : I → Nat) (i : I) :
       | nil => rfl
       | cons z t h =>
         simp only [cnt,List.map_cons,List.countP_cons,decide_eq_true_eq,
-          if_true,List.length_cons] at h ⊢
+          ite_true,List.length_cons] at h ⊢
         omega
     simpa [block,size] using aux (elems (w i))
   obtain ⟨s,t,h⟩ := List.append_of_mem ((by decide : ∀ j : I, j ∈ labels) i)
