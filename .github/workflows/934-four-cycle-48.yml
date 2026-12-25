@@ -1,0 +1,78 @@
+name: Erdős 934 48-edge four-cycle exclusion
+on:
+  push:
+    branches: [research/934-48-obstruction]
+    paths:
+      - '.github/workflows/934-four-cycle-48.yml'
+      - 'novel/934-noncubic-edge-diameter/CycleFourTokens.lean'
+  workflow_dispatch:
+concurrency:
+  group: erdos934-four-cycle-48-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  endpoint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: novel/934-noncubic-edge-diameter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify exact source closure pins
+        run: |
+          set -euo pipefail
+          # C5 certified pin 46b262216f21d7c185ebf215feb59cda47c3708d
+          # G7 certified pin e4bc5505dc26cd47c5f7feeb8972affdd69ede5c
+          # C6 source gate pin 23c01fbc5a2ba936aa72137cf0f1b7c062a8848c (independent full-gate verdict separate)
+          test "$(git hash-object 'CycleFiveTokens.lean')" = '75815628c15508cff73df78d4529bd0846435111'
+          test "$(git hash-object 'check-five-cycle-ownership.py')" = 'cfc8eebf913322970e2f6b1f9851a36b217b21ca'
+          test "$(git hash-object 'GirthSevenShell.lean')" = '079d2069fb5b5667b8a79d46e244a0b29d5ceda4'
+          test "$(git hash-object 'GirthSevenWords.lean')" = '364080ae414db674f1099d236978ba1cf000c183'
+          test "$(git hash-object 'GirthSevenContacts.lean')" = '30cb7e630cbe535fcba7d6d66e10e6ec44c6bb19'
+          test "$(git hash-object 'GirthSevenParity.lean')" = '4648252bb2cd9be7d92f46d055b7bb96cd83bc77'
+          test "$(git hash-object 'check-girth-seven-ledger.py')" = '6053b59504900559f1c9ddef9a41712c9a0b06fa'
+          test "$(git hash-object 'lean-toolchain')" = '00f848359b1cdaf7c12cd6b7acc5b4364752e154'
+          test "$(git hash-object 'EdgeDiameter.lean')" = '1b948a30ec6380b8f9ed0fb68e4456f2acdaec00'
+          test "$(git hash-object 'Tokens.lean')" = 'e38d2e8e8f9064319c2b5993a8023669822fc2d3'
+          test "$(git hash-object 'CubicPrune.lean')" = 'ff1fbdc30c1dcaf7f7b8b1909c2bd6b210e87d99'
+          test "$(git hash-object 'FiberPrune.lean')" = 'e4649416f70af23d9b09d7e02be025ed683009ab'
+          test "$(git hash-object 'LayerPrune.lean')" = '31b23ff66b055437b48b7d2507f2359fac708cf1'
+          test "$(git hash-object 'SixCycleTube.lean')" = 'dad68ac39620ed721113926b28acd5a89257b60b'
+          test "$(git hash-object 'AdjacentRoot.lean')" = '2edef985bae17ac1261fba6a7dcc54bb1b8a628b'
+          test "$(git hash-object 'CycleDetour.lean')" = '29ab083c53dd26c04da0f2e093a3cea305fb69ae'
+          test "$(git hash-object 'TubeGeometry.lean')" = '35b720c1c100a5252f70c67fb0bc1c6dcece002a'
+          test "$(git hash-object 'TubeLedger.lean')" = 'ea60c5da638d641164943266b68e71f3328f7590'
+          test "$(git hash-object 'TubeCoverage.lean')" = 'e22b13d2aa7ee4455126c05979ed98167ac1b4e0'
+          test "$(git hash-object 'TubeCounts.lean')" = 'a857253f4a82331cf83f782f81ee724bee2d8a60'
+          test "$(git hash-object 'TubeLabelCounts.lean')" = 'cac9f07c685bc0c8acf8c8d2590df3439558c76b'
+          test "$(git hash-object 'TubeOppositeCap.lean')" = 'c40e96f555f7932a3e80a7a197f5f669f8eabb36'
+          test "$(git hash-object 'TubeLabelTransport.lean')" = 'c9184f11833e9ff3af74b967286b0b0f97b6ec05'
+          test "$(git hash-object 'TubeClosure.lean')" = 'acd67362592c42b1e429f3c7d87ff8974f8d3567'
+          test "$(git hash-object 'check-six-cycle-tube.py')" = '5113036437bbd87ba1c9badb6ba48907e56fc587'
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' CycleFourTokens.lean
+      - name: Install pinned Lean
+        run: |
+          curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore identical source root build for iteration
+        uses: actions/cache/restore@v4
+        with:
+          path: novel/934-noncubic-edge-diameter/.lake/build
+          key: 934-root-${{ hashFiles('novel/934-noncubic-edge-diameter/lean-toolchain', 'novel/934-noncubic-edge-diameter/EdgeDiameter.lean', 'novel/934-noncubic-edge-diameter/Tokens.lean', 'novel/934-noncubic-edge-diameter/CubicPrune.lean', 'novel/934-noncubic-edge-diameter/FiberPrune.lean', 'novel/934-noncubic-edge-diameter/LayerPrune.lean', 'novel/934-noncubic-edge-diameter/SixCycleTube.lean', 'novel/934-noncubic-edge-diameter/AdjacentRoot.lean') }}
+      - name: Exact all-girth source build
+        run: |
+          set -euo pipefail
+          lake update
+          lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases Mathlib.Data.Fin.VecNotation
+          lake build CycleFourTokens
+      - name: Warning-fatal source, exact axiom audit and independent replay
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true CycleFourTokens.lean | tee CycleFourTokens-audit.log
+          lake env leanchecker --fresh CycleFourTokens
+          python3 audit-girth-closure.py CycleFourTokens

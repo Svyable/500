@@ -75,3 +75,6 @@ name = "TubeLabelCounts"
 
 [[lean_lib]]
 name = "TubeOppositeCap"
+
+[[lean_lib]]
+name = "CycleFourTokens"
