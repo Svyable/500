@@ -350,7 +350,8 @@ theorem edgeInc_norm_le [DecidableEq V] (a b : V) : sqNorm (edgeInc a b) ≤ 2 :
         (if i=a then (1:ℝ) else 0) + (if i=b then 1 else 0) := by
       intro i
       by_cases ha : i=a <;> by_cases hb : i=b <;> simp_all [edgeInc]
-    simp [hs,Finset.sum_add_distrib] <;> norm_num
+    simp [hs,Finset.sum_add_distrib]
+    norm_num
 
 theorem graph_weightCap_le [DecidableEq V] (a b : E → V) (w : E → ℝ)
     (hw : ∀ e, 0 ≤ w e) :
@@ -399,7 +400,6 @@ theorem optimal_tariff (η M B : ℝ) (hη : 0 < η) (hM : 0 < M) (hB : 0 < B) :
   have hv2 : η^2*M^2*B = v^2 := by
     unfold v
     rw [mul_pow, mul_pow, Real.sq_sqrt hB.le]
-    ring
   refine ⟨hv, ?_⟩
   change (1+v)+(1+v⁻¹)*η^2*M^2*B = (1+v)^2
   have h0 : v⁻¹ * v = 1 := inv_mul_cancel₀ hv.ne'
