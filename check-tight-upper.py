@@ -15,7 +15,7 @@ def check(k, B, A, row):
     require(F-B*A == -B*g-B*B*(n-k)+v, "signed count identity")
     if n!=k:
         require(B<=A+g+V, "integer length defect")
-    require(abs(F-B*A)<=5*(B*g+4*k*v), "new signed tariff")
+    require(abs(F-B*A)<=B*g+2*k*v, "new signed tariff")
     return 1
 
 count=0
@@ -31,6 +31,13 @@ for _ in range(200000):
     row=[rng.randint((B+1)//2,2*B) for _ in range(rng.randint(0,2*k))]
     count+=check(k,B,A,row)
 
+# A unit coefficient on k*v is false even with n>k, valid A, no gap.
+k,B,A,row=2,48,3,[33,33,33]
+g=k*B+A-sum(row);v=sum((w-B)**2 for w in row);F=sum(w*(w-B) for w in row)
+require(g==0 and 16*A<=B and abs(F-B*A)>B*g+k*v and abs(F-B*A)<=B*g+2*k*v, 'coefficient 1 mutant')
+# Dropping coarse compactness permits n>2k even when tiles and board fit.
+k,B,U,row=3,16,8,[8]*7
+require(sum(row)==k*B+U and len(row)>2*k and all(B<=2*w<=4*B for w in row), 'compactness mutant')
 # Same total, wrong cardinality: F−BA=−Bg+v is false.
 k,B,A,row=2,16,0,[32]
 g=k*B+A-sum(row);v=sum((w-B)**2 for w in row);F=sum(w*(w-B) for w in row)

@@ -27,7 +27,7 @@ jobs:
               lean -j2 -DwarningAsError=true -o "$m.olean" "$m.lean" | tee "$m.log"
             done
             for m in Development Defect Slice Ledger Count Energy Loss Balance Power Insert Growth Corner Replace Cubic Bracket Eleven Half Scale Signed Collective Order OptimizedCorner TightUpper; do leanchecker "$m"; done
-            for th in Slice.tight_signed_sum Slice.tight_collective Slice.tight_cubic_short tight_cubic_uniform tight_cubic_bracket; do
+            for th in Slice.tight_signed_sum Slice.tight_line_card Slice.tight_bad_budget Slice.tight_half_loss Slice.tight_collective Slice.tight_cubic_short tight_cubic_uniform tight_cubic_bracket; do
               grep -F "Piles.$th" TightUpper.log | tee "$th.audit"
               if grep -E "sorryAx|Lean.ofReduceBool|native_decide" "$th.audit"; then exit 1; fi
               grep -E "depends on axioms: \\[(propext|Classical.choice|Quot.sound)(, (propext|Classical.choice|Quot.sound))*\\]|does not depend on any axioms" "$th.audit"
