@@ -200,8 +200,10 @@ theorem optimized_cubic_bracket (k : ℕ) (hk : 131 ≤ k) :
     have hnum := optimized_corner_numeric j ((j+1-3)/2) (by omega) (by omega) (by omega) hb.1
     refine ⟨b,hb,?_,?_,hu⟩
     · simpa only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one] using hlo
-    · push_cast
-      linarith only [hnum]
+    · simp only [Nat.cast_add, Nat.cast_one]
+      have eq : (j:ℤ)+1-1 = j := by omega
+      rw [eq]
+      exact hnum
 
 #print axioms cornerF_maximal
 #print axioms optimized_corner_witness
