@@ -1,0 +1,46 @@
+name: Switching spectral consensus
+on:
+  push:
+    branches: ['research/switching-spectral-consensus']
+  pull_request:
+    paths:
+      - 'research/switching-spectral-consensus/**'
+      - '.github/workflows/switching-spectral-consensus.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-and-kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact head and Lean toolchain
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Source and warning-fatal audit
+        working-directory: research/switching-spectral-consensus
+        run: |
+          set -euxo pipefail
+          lake exe cache get
+          lake build
+          lake env lean -DwarningAsError=true SwitchingConsensus.lean | tee audit.log
+          ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' SwitchingConsensus.lean
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'(Svyable\.SwitchingConsensus\.[^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", open('audit.log').read())
+          assert len(rows) == 13, rows
+          for name, ax in rows:
+              assert set(filter(None, map(str.strip, ax.split(',')))) <= {'propext','Classical.choice','Quot.sound'}, (name,ax)
+          print("13 named standard-only audits")
+          PY
+      - name: Independent Lean kernel replay
+        working-directory: research/switching-spectral-consensus
+        run: |
+          lake env leanchecker --verbose SwitchingConsensus
