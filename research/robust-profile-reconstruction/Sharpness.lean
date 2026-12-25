@@ -96,7 +96,7 @@ theorem no_cap_coordinate_sharp [Nonempty D] (hother : ∀ d : D, ∃ j : D, j �
     · obtain ⟨j, hj⟩ := hother d
       refine ⟨j, ?_⟩
       rw [countScore_basisProbe]
-      simp only [residualVertex, if_neg (Ne.symm hj), sub_zero]
+      simp only [residualVertex, ite_eq_right (Ne.symm hj), sub_zero]
       linarith
   · have hscore (j : D) : countScore (residualVertex ε j) (fun _ => 1) = -ε := by
       change (∑ d, ((1 : ℕ) : ℝ) * residualVertex ε j d) = -ε
@@ -110,11 +110,51 @@ theorem no_cap_coordinate_sharp [Nonempty D] (hother : ∀ d : D, ∃ j : D, j �
       exact ⟨j, by rw [hscore]; simp⟩
   · intro j
     have h : residualVertex ε j j = -(Fintype.card D : ℝ) * ε := by
-      simp only [residualVertex, if_pos rfl]
+      simp only [residualVertex, ite_eq_left rfl]
       ring
     rw [h, abs_mul, abs_neg, abs_of_nonneg (by positivity : 0 ≤ (Fintype.card D : ℝ)),
       abs_of_nonneg hε]
 
+/-- At the strict-gap boundary the observed max envelope of two exposed
+profiles is compatible with one candidate. This is the sharp matching
+separation threshold, not a claim of rank-conditioned coefficient
+sharpness. -/
+def pairEnvelope (q : ℕ × ℕ) : ℝ := max (-3 * (q.1 : ℝ)) (-3 * (q.2 : ℝ))
+
+def pairCandidate : (ℕ × ℕ) →+ ℝ where
+  toFun q := -(q.1 : ℝ) - (q.2 : ℝ)
+  map_zero' := by simp
+  map_add' := by
+    intro a b
+    change -((a.1 + b.1 : ℕ) : ℝ) - ((a.2 + b.2 : ℕ) : ℝ) =
+      (-(a.1 : ℝ) - (a.2 : ℝ)) + (-(b.1 : ℝ) - (b.2 : ℝ))
+    push_cast
+    ring
+
+theorem margin_three_sharp :
+    Fits pairEnvelope (fun _ : Unit => pairCandidate) 1 (1,0) ∧
+    Fits pairEnvelope (fun _ : Unit => pairCandidate) 1 (0,1) ∧
+    Fits pairEnvelope (fun _ : Unit => pairCandidate) 1 (1,1) ∧
+    pairEnvelope (1,0) + pairEnvelope (0,1) = pairEnvelope (1,1) + 3 ∧
+    ¬ ∃ f : Bool → Unit, Function.Injective f := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · constructor
+    · intro j
+      norm_num [pairEnvelope, pairCandidate]
+    · exact ⟨(), by norm_num [pairEnvelope, pairCandidate]⟩
+  · constructor
+    · intro j
+      norm_num [pairEnvelope, pairCandidate]
+    · exact ⟨(), by norm_num [pairEnvelope, pairCandidate]⟩
+  · constructor
+    · intro j
+      norm_num [pairEnvelope, pairCandidate]
+    · exact ⟨(), by norm_num [pairEnvelope, pairCandidate]⟩
+  · norm_num [pairEnvelope]
+  · rintro ⟨f, hf⟩
+    exact Bool.false_ne_true (hf (Subsingleton.elim (f false) (f true)))
+
+#print axioms margin_three_sharp
 #print axioms residualVertex_feasible
 #print axioms residualVertex_row
 #print axioms simplex_tariff_attained
