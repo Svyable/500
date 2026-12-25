@@ -78,3 +78,6 @@ name = "TubeOppositeCap"
 
 [[lean_lib]]
 name = "CycleFourTokens"
+
+[[lean_lib]]
+name = "CycleFiveDeficit"
