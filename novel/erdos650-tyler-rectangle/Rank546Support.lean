@@ -395,7 +395,7 @@ def targetCoeff (c : SupportCert) (z : ℕ) : ℤ :=
   else atom (5+c.i%4) z-atom (4-c.i/4) z-
     atom (5+c.j%4) z+atom (4-c.j/4) z
 
-def matches (c : SupportCert) (xs : List ℕ) : Bool :=
+def matchPrefix (c : SupportCert) (xs : List ℕ) : Bool :=
   c.support.all fun p => decide (atRank xs p=atRank c.ranks p)
 
 def SupportCert.Valid (c : SupportCert) : Prop :=
@@ -418,7 +418,7 @@ theorem bucket_valid (p : Fin 20) : (certsAt p.val).all (fun c => decide c.Valid
   fin_cases p <;> decide +kernel
 
 theorem matches_append (c : SupportCert) (hc : c.Valid) {xs ys : List ℕ}
-    (hm : matches c xs=true) : matches c (xs++ys)=true := by
+    (hm : matchPrefix c xs=true) : matchPrefix c (xs++ys)=true := by
   apply List.all_eq_true.mpr
   intro p hp
   have h := of_decide_eq_true (List.all_eq_true.mp hm p hp)
@@ -448,7 +448,7 @@ theorem target_dot (c : SupportCert) (x : ℕ→ℝ) (hc : c.Valid) :
       atom_dot x (i:=5+c.j%4) (by omega),atom_dot x (i:=4-c.j/4) (by omega)]
 
 theorem support_sound (c : SupportCert) (hc : c.Valid) (xs : List ℕ) (x : ℕ→ℝ)
-    (hm : matches c xs=true)
+    (hm : matchPrefix c xs=true)
     (hAP : ∀ p < 20, atRank xs p < 6 →
       x (4-p/4)-2*x (5+p%4)+x (9+atRank xs p)=0)
     (hMark : ∀ i < 15, ∀ j < 15, x i=x j → i=j)
