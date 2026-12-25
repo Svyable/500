@@ -842,6 +842,8 @@ private theorem triangle_four_exact (G : V → V → Prop) (L : List V) :
   rw [sum,sum,sum,sum,sum,rot w,rotate L w,rot v,rotate L v] at t
   change cube L (wt G (fun _ _ => L.length)) + 2*fourSlack G L =
     _ at t
+  change cube L (wt G (fun _ _ => L.length)) + 2*fourSlack G L =
+      3*cube L w + 3*cube L v
   omega
 
 private theorem triangle_exact (G : V → V → Prop) (L : List V) :
@@ -969,7 +971,7 @@ theorem retained_with_four_degree {L : List V} {b : Nat}
   have twice : 6*b*T = 3*b*T+3*b*T := by
     rw [show 6*b=3*b+3*b by omega,Nat.add_mul]
   refine ⟨?_,?_⟩
-  · change n*T+3*P+6*b*Q ≤ 6*b*T+3*b*(n*A)
+  · change n*T+2*fourSlack G L+3*P+6*b*Q ≤ 6*b*T+3*b*(n*A)
     rw [twice]
     omega
   · have h0 := bound (G := G) (f := pg G L) (g := fun _ _ => b) L cap
