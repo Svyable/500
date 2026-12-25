@@ -53,11 +53,11 @@ private theorem trap (s k : ℕ) (q p d x y : ℝ)
     · apply gap (2*(s : ℤ)+1+2*k) z <;> push_cast <;> linarith
     · apply gap (2*(s : ℤ)+1-2*k) z <;> push_cast <;> linarith
 
-private theorem folded (u : ℝ) : ∃ a : ℤ, |u-a| ≤ 1/2 := by
+theorem folded (u : ℝ) : ∃ a : ℤ, |u-a| ≤ 1/2 := by
   refine ⟨⌊u+1/2⌋, abs_le.mpr ?_⟩
   constructor <;> linarith [Int.floor_le (u+1/2), Int.lt_floor_add_one (u+1/2)]
 
-private theorem signs (x y q p d : ℝ) (z : ℤ) (hz : p*x-q*y = z)
+theorem signs (x y q p d : ℝ) (z : ℤ) (hz : p*x-q*y = z)
     (hm : d < |y-x|) (ha : d < |y+x|) :
     d < abs (|x| - |y|) ∧ ∃ k : ℤ,
       (k : ℝ) = p*|x|+q*|y| ∨ (k : ℝ) = p*|x|-q*|y| := by
@@ -88,7 +88,7 @@ private theorem upper (s k : ℕ) (q p d : ℝ)
     (by push_cast; rw [hp,hq]; ring) hm hu
   exact trap s k q p d _ _ hp hq large pos hd w₁ w₂ lo hi (h.trans_le (f a)) (h.trans_le (i b)) ha hb sep z hz
 
-private theorem cell (x d : ℝ) (a : ℤ) (l : a+d ≤ x) (u : x ≤ a+1-d) :
+theorem cell (x d : ℝ) (a : ℤ) (l : a+d ≤ x) (u : x ≤ a+1-d) :
     Far d x := by
   intro b
   rcases le_or_gt b a with h | h
@@ -269,7 +269,7 @@ private theorem oddTrap (P Q L : ℕ) (op : P % 2 = 1) (oq : Q % 2 = 1)
       · push_cast; rw [← hp, ← hq]; linarith
       · intro; push_cast; rw [← hp, ← hq]; linarith
 
-private theorem liftPhases (P Q m : ℕ) (cop : Nat.Coprime P Q) (pos : 0 < (Q : ℝ))
+theorem liftPhases (P Q m : ℕ) (cop : Nat.Coprime P Q) (pos : 0 < (Q : ℝ))
     (x y : ℝ) (rel : P*x-Q*y = m) :
     ∃ (t : ℝ) (a b : ℤ), Q*t = a+x ∧ P*t = b+y := by
   let a := -(m : ℤ) * P.gcdA Q
