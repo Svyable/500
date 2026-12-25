@@ -246,3 +246,90 @@ theorem fractional_five_bound {a b c d e : ℝ}
 end Svyable.Erdos36
 #print axioms Svyable.Erdos36.interpolate_cap
 #print axioms Svyable.Erdos36.fractional_five_bound
+
+
+namespace Svyable.Erdos36
+
+/-- The full binary word on a progression, not just its pair moments. -/
+def sampledWord (x : ℕ → Bool) (s i r : ℕ) : Fin r → Bool :=
+  fun j => x (i+j.val*s)
+
+def wordPrefix {r : ℕ} (w : Fin (r+1) → Bool) : Fin r → Bool :=
+  fun j => w j.castSucc
+
+def wordSuffix {r : ℕ} (w : Fin (r+1) → Bool) : Fin r → Bool :=
+  fun j => w j.succ
+
+theorem sampledWord_prefix (x : ℕ → Bool) (s i r : ℕ) :
+    wordPrefix (sampledWord x s i (r+1)) = sampledWord x s i r := by
+  rfl
+
+theorem sampledWord_suffix (x : ℕ → Bool) (s i r : ℕ) :
+    wordSuffix (sampledWord x s i (r+1)) = sampledWord x s (i+s) r := by
+  funext j
+  change x (i+(j.val+1)*s) = x (i+s+j.val*s)
+  congr 1
+  ring
+
+/-- Exact de Bruijn flow conservation for arbitrary test functions of
+the whole local word. All the boundary supply is explicit. Choosing
+indicators gives every joint-marginal conservation row at once. -/
+theorem sampledWord_flow_balance (x : ℕ → Bool) (s L r : ℕ)
+    (g : (Fin r → Bool) → ℤ) :
+    (∑ i ∈ range L, g (wordPrefix (sampledWord x s i (r+1)))) +
+      (∑ j ∈ range s, g (sampledWord x s (L+j) r)) =
+    (∑ i ∈ range L, g (wordSuffix (sampledWord x s i (r+1)))) +
+      (∑ j ∈ range s, g (sampledWord x s j r)) := by
+  simp_rw [sampledWord_prefix,sampledWord_suffix]
+  calc
+    _ = ∑ i ∈ range (L+s), g (sampledWord x s i r) :=
+      (Finset.sum_range_add (fun i => g (sampledWord x s i r)) L s).symm
+    _ = (∑ j ∈ range s, g (sampledWord x s j r)) +
+        (∑ i ∈ range L, g (sampledWord x s (s+i) r)) := by
+      rw [Nat.add_comm L s,Finset.sum_range_add]
+    _ = _ := by
+      rw [add_comm]
+      congr 1
+      apply Finset.sum_congr rfl
+      intro i _
+      rw [Nat.add_comm s i]
+
+def xorBit (a b : Bool) : Bool := !(a == b)
+
+def parity3 (w : Fin 3 → Bool) : Bool := xorBit (xorBit (w 0) (w 1)) (w 2)
+
+/-- Four equally weighted four-bit patterns: the two triple marginals
+are pairwise uniform, but one has even parity and the other odd parity. -/
+def fakeTransition (a b : Bool) (i : Fin 4) : Bool :=
+  if i = 0 then a else if i = 1 then b else if i = 2 then xorBit a b else !a
+
+def pairMarginal (T : Bool → Bool → Fin 3 → Bool) (i j : Fin 3)
+    (u v : Bool) : ℕ :=
+  ∑ a : Bool, ∑ b : Bool, if T a b i = u ∧ T a b j = v then 1 else 0
+
+theorem fake_prefix_pairs_uniform (i j : Fin 3) (h : i ≠ j) (u v : Bool) :
+    pairMarginal (fun a b => wordPrefix (fakeTransition a b)) i j u v = 1 := by
+  fin_cases i <;> fin_cases j <;> cases u <;> cases v <;>
+    first | contradiction | decide
+
+theorem fake_suffix_pairs_uniform (i j : Fin 3) (h : i ≠ j) (u v : Bool) :
+    pairMarginal (fun a b => wordSuffix (fakeTransition a b)) i j u v = 1 := by
+  fin_cases i <;> fin_cases j <;> cases u <;> cases v <;>
+    first | contradiction | decide
+
+theorem fake_prefix_even (a b : Bool) :
+    parity3 (wordPrefix (fakeTransition a b)) = false := by
+  cases a <;> cases b <;> decide
+
+theorem fake_suffix_odd (a b : Bool) :
+    parity3 (wordSuffix (fakeTransition a b)) = true := by
+  cases a <;> cases b <;> decide
+
+end Svyable.Erdos36
+#print axioms Svyable.Erdos36.sampledWord_prefix
+#print axioms Svyable.Erdos36.sampledWord_suffix
+#print axioms Svyable.Erdos36.sampledWord_flow_balance
+#print axioms Svyable.Erdos36.fake_prefix_pairs_uniform
+#print axioms Svyable.Erdos36.fake_suffix_pairs_uniform
+#print axioms Svyable.Erdos36.fake_prefix_even
+#print axioms Svyable.Erdos36.fake_suffix_odd
