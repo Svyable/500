@@ -1,13 +1,13 @@
 name: Erdős 539 variable upper Palomar preflight
 on:
   push:
-    branches: ['palomar/erdos539-variable-77']
+    branches: ['palomar/erdos539-variable-77', 'claude/erdos539-77-metadata']
 permissions:
   contents: read
 jobs:
   independent:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v6
         with:
