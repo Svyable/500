@@ -46,5 +46,19 @@ theorem tripleBad_of_explicit {P : Pattern} {C : List Cand} {K : List (Cand×Can
   exact List.all_eq_true.mp (List.all_eq_true.mp ht p (pair_cover_use hc hp hp')) c
     (cand_cover_use hc hc')
 
+
+def candAt (a : Cell) : List Cand :=
+  (List.finRange 7).flatMap fun i =>
+    ((List.finRange 7).filter fun j => decide (i≠j)).map fun j => (a,i,j)
+def candCoverAt (P : Pattern) (C : List Cand) (a : Cell) : Bool :=
+  (candAt a).all fun c => C.contains c || bad (oneLedger P c)
+theorem candCover_of_at {P : Pattern} {C : List Cand}
+    (h : ∀ a : Cell, candCoverAt P C a=true) : candCover P C=true := by
+  apply List.all_eq_true.mpr
+  intro c hc
+  obtain ⟨a,_,ha⟩ := List.mem_flatMap.mp hc
+  exact List.all_eq_true.mp (h a) c ha
+
+#print axioms candCover_of_at
 #print axioms tripleBad_of_explicit
 end Tyler650.Mixed12
