@@ -5,7 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import CycleNineFrame
 namespace Erdos934Subcubic
 open Finset SimpleGraph
-set_option maxHeartbeats 5000000
+set_option maxHeartbeats 50000000
+set_option maxRecDepth 4096
 set_option linter.unusedSectionVars false
 variable {V : Type*} [Fintype V] [DecidableEq V]
 variable {G : SimpleGraph V} [DecidableRel G.Adj]
@@ -44,14 +45,16 @@ theorem core9_active (hc : CubicOnSupport G) (hg : GirthSix G) :
 
 theorem card_core9 (hc : CubicOnSupport G) (hg : GirthSix G) :
     (T.coreSet9 hc hg).card=9+(spokeReps9 T.DoubleSet).card := by
-  rw [coreSet9,card_image_of_injective _ (T.coreEmbed9 hc hg).injective,card_univ,
+  change (univ.image (T.coreEmbed9 hc hg)).card = _
+  rw [card_image_of_injective _ (T.coreEmbed9 hc hg).injective,card_univ,
     Fintype.card_sum,Fintype.card_fin,Fintype.card_coe]
 
 theorem card_outer9 (hc : CubicOnSupport G) (hg : GirthSix G)
     (hm : G.edgeFinset.card=48) : (T.outerSet9 hc hg).card=14+T.DoubleSet.card := by
   have hcount := active_degree_sum G hc
   have hrep := spokeReps9_card T.DoubleSet (T.doubleSet_sparse hc hg)
-  rw [outerSet9,card_sdiff_of_subset (T.core9_active hc hg),T.card_core9 hc hg]
+  change (active G \ T.coreSet9 hc hg).card = _
+  rw [card_sdiff_of_subset (T.core9_active hc hg),T.card_core9 hc hg]
   omega
 
 noncomputable def outerEquiv9 (hc : CubicOnSupport G) (hg : GirthSix G)
@@ -70,16 +73,17 @@ noncomputable def allCoords9 (hc : CubicOnSupport G) (hg : GirthSix G)
   refine Equiv.ofBijective f ⟨?_,?_⟩
   · intro x y h
     rcases x with a|i <;> rcases y with b|j
-    · have he := congrArg Subtype.val h
+    · have he : T.coreEmbed9 hc hg a=T.coreEmbed9 hc hg b :=
+        congrArg (fun z : ↥(active G)=>z.val) h
       exact congrArg Sum.inl ((T.coreEmbed9 hc hg).injective he)
-    · have he : T.coreEmbed9 hc hg a=(T.outerEquiv9 hc hg hm).symm j := congrArg Subtype.val h
+    · have he : T.coreEmbed9 hc hg a=(T.outerEquiv9 hc hg hm).symm j := congrArg (fun z : ↥(active G)=>z.val) h
       exact ((mem_sdiff.mp ((T.outerEquiv9 hc hg hm).symm j).property).2
         (he ▸ mem_image.mpr ⟨a,mem_univ _,rfl⟩)).elim
-    · have he : (T.outerEquiv9 hc hg hm).symm i=T.coreEmbed9 hc hg b := congrArg Subtype.val h
+    · have he : (T.outerEquiv9 hc hg hm).symm i=T.coreEmbed9 hc hg b := congrArg (fun z : ↥(active G)=>z.val) h
       exact ((mem_sdiff.mp ((T.outerEquiv9 hc hg hm).symm i).property).2
         (he.symm ▸ mem_image.mpr ⟨b,mem_univ _,rfl⟩)).elim
     · have he : ((T.outerEquiv9 hc hg hm).symm i).val=((T.outerEquiv9 hc hg hm).symm j).val :=
-        congrArg Subtype.val h
+        congrArg (fun z : ↥(active G)=>z.val) h
       exact congrArg Sum.inr ((T.outerEquiv9 hc hg hm).symm.injective (Subtype.ext he))
   · rintro ⟨v,hv⟩
     by_cases h : v∈T.coreSet9 hc hg
@@ -110,7 +114,7 @@ theorem coordAdj9 (hc : CubicOnSupport G) (hg : GirthSix G)
       G.Adj (T.allCoords9 hc hg hm u).val (T.allCoords9 hc hg hm v).val := Iff.rfl
 
 theorem coordCard9 (hc : CubicOnSupport G) (hg : GirthSix G)
-    (hm : G.edgeFinset.card=48) : Fintype.card T.AllCoord9=32 := by
+    (_hm : G.edgeFinset.card=48) : Fintype.card T.AllCoord9=32 := by
   rw [Fintype.card_sum,Fintype.card_sum,Fintype.card_fin,Fintype.card_fin,Fintype.card_coe]
   have h := spokeReps9_card T.DoubleSet (T.doubleSet_sparse hc hg)
   omega
@@ -129,7 +133,7 @@ noncomputable def liftWalk9 (hc : CubicOnSupport G) (hg : GirthSix G)
         (show (T.coordGraph9 hc hg hm).Adj _ _ from by
           rw [T.coordAdj9,Equiv.apply_symm_apply,Equiv.apply_symm_apply]
           exact he)
-        (T.liftWalk9 hc hg hm p (adj_active G he) hv)
+        (liftWalk9 T hc hg hm p (adj_active G he) hv)
 
 theorem liftWalk9_length (hc : CubicOnSupport G) (hg : GirthSix G)
     (hm : G.edgeFinset.card=48) {u v : V} (w : G.Walk u v)
@@ -137,7 +141,9 @@ theorem liftWalk9_length (hc : CubicOnSupport G) (hg : GirthSix G)
     (T.liftWalk9 hc hg hm w hu hv).length=w.length := by
   induction w with
   | nil => rfl
-  | cons he p ih => simp [liftWalk9,ih]
+  | cons he p ih =>
+      simp only [liftWalk9,Walk.length_cons]
+      rw [ih]
 
 theorem coord_noFar9 (hc : CubicOnSupport G) (hg : GirthSix G)
     (hm : G.edgeFinset.card=48) (hf : ¬HasFarEdges G 4) :
