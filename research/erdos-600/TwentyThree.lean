@@ -428,7 +428,7 @@ theorem final_range_counts (L : List V) (f : V → Nat)
     sumOn (part L (fun x => 12≤f x)) f=12*num ds 12 ∧
     (part L (fun x => f x≤10)).length=num ds 9+num ds 10 := by
   induction L with
-  | nil => decide
+  | nil => simp [part,num,sumOn]
   | cons x L ih =>
     have r := range x (by simp)
     have i := ih (fun y hy => range y (by simp [hy]))
@@ -498,18 +498,21 @@ theorem terminal_profiles_of_range {G : V → V → Prop} {L : List V}
       refine ⟨by omega,?_⟩
       intro z hz
       have r := range z hz
+      change 9≤d z ∧ d z≤12 at r
       by_cases q : 10≤d z
       · exact q
       have dz : d z=9 := by omega
       have m : z ∈ part L (fun x => d x=9) := part_mem.mpr ⟨hz,dz⟩
       have n := member_length_pos m
       have k := degree_part_count L d 9
+      change (part L (fun x => d x=9)).length=num ds 9 at k
       omega
     left
     omega
   have hh (x : V) (hx : x ∈ H) : d x=12 := by
     have a := (part_mem.mp hx).2
     have b := (range x (part_mem.mp hx).1).2
+    change d x≤12 at b
     omega
   have hcap : arcs G H≤6*H.length := by
     change sumOn H (deg G H)≤6*H.length
@@ -527,6 +530,153 @@ theorem terminal_profiles_of_range {G : V → V → Prop} {L : List V}
     (H.length=13 ∧ K.length=10 ∨ H.length=14 ∧ K.length=9) ∧ _
   refine ⟨by omega,by omega,by omega,sat⟩
 
+/-- Restricting the page count to the actual neighbors of its first
+endpoint is a degree count in that restricted list. -/
+theorem page_neighbor_degree (G : V → V → Prop) (A : List V) (v w : V) :
+    Lower.pg G A v w=deg G (part A (G v)) w := by
+  apply page_support_eq_degree (G := G) (L := A) (p := G v) v w
+  · intro _ _ h
+    exact h.1
+  · intro z hz
+    exact (part_mem.mp hz).2
+
+/-- The high-six center has exactly six high and six low neighbors.
+Both sides are independent and the crossing graph is 4-regular. -/
+theorem high_six_neighborhood {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (nd : L.Nodup)
+    (sym : ∀ {x y}, G x y → G y x) (old : ∀ x y, G x y → Book G 4 x y)
+    (hsat : ∀ x y, 12≤deg G L x → 12≤deg G L y → G x y → Lower.pg G L x y=4)
+    (v : V) (dv : deg G L v=12) (six : deg G (part L (fun x => 12≤deg G L x)) v=6) :
+    let X := part (part L (fun x => 12≤deg G L x)) (G v)
+    let S := part (part L (fun x => ¬12≤deg G L x)) (G v)
+    X.length=6 ∧ S.length=6 ∧
+      (∀ x ∈ X, deg G X x=0 ∧ deg G S x=4) ∧
+      (∀ s ∈ S, deg G X s=4 ∧ deg G S s=0) := by
+  let H := part L (fun x => 12≤deg G L x)
+  let K := part L (fun x => ¬12≤deg G L x)
+  let X := part H (G v)
+  let S := part K (G v)
+  have sp := deg_partition G L (fun x => 12≤deg G L x) v
+  change deg G H v+deg G K v=deg G L v at sp
+  change deg G H v=6 at six
+  have k6 : deg G K v=6 := by omega
+  have hx : X.length=6 := by
+    change (part H (G v)).length=6
+    rw [filter_degree_length,six]
+  have hs : S.length=6 := by
+    change (part K (G v)).length=6
+    rw [filter_degree_length,k6]
+  change X.length=6 ∧ S.length=6 ∧
+    (∀ x ∈ X, deg G X x=0 ∧ deg G S x=4) ∧
+    (∀ s ∈ S, deg G X s=4 ∧ deg G S s=0)
+  refine ⟨hx,hs,?_,?_⟩
+  · intro x h
+    have m := part_mem.mp h
+    have high : 12≤deg G L v := by omega
+    have zero := high_pages_low (G := G) len nd sym old high (part_mem.mp m.1).2 m.2
+    have sat := hsat v x high (part_mem.mp m.1).2 m.2
+    have sp := page_partition G L (fun z => 12≤deg G L z) v x
+    change Lower.pg G H v x=0 at zero
+    change Lower.pg G H v x+Lower.pg G K v x=Lower.pg G L v x at sp
+    rw [page_neighbor_degree G H v x] at zero sp
+    rw [page_neighbor_degree G K v x] at sp
+    change deg G X x=0 at zero
+    change deg G X x+deg G S x=Lower.pg G L v x at sp
+    omega
+  · intro x h
+    have m := part_mem.mp h
+    have p := high_six_low_pages (G := G) len nd sym old hsat v dv six x m.1 m.2
+    change Lower.pg G H v x=4 ∧ Lower.pg G K v x=0 at p
+    rw [page_neighbor_degree G H v x,page_neighbor_degree G K v x] at p
+    exact p
+
+/-- In a triangle of degree sum at least thirty-four, the number of
+uniform fourth rows is at most one. This is the exceptional low-ten
+column restriction, not the stronger ordinary-column restriction. -/
+theorem uniform_fourth_one {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (nd : L.Nodup) (old : ∀ x y, G x y → Book G 4 x y)
+    {x y z : V} (a : G x y) (b : G y z) (c : G z x)
+    (big : 34≤deg G L x+deg G L y+deg G L z) :
+    Lower.fourRows G L x y z≤1 := by
+  have h := triangle_degree_eq G L x y z
+  have pa := page_cap (G := G) nd old a
+  have pb := page_cap (G := G) nd old b
+  have pc := page_cap (G := G) nd old c
+  rw [len] at h
+  omega
+
+/-- Outside degree is exactly the initial degree minus its actual
+neighbors in the center's neighborhood. The center itself contributes
+nothing for a nonneighbor, and is explicitly removed. -/
+theorem outside_degree_eq {G : V → V → Prop} (L : List V)
+    (sym : ∀ {x y}, G x y → G y x) (v w : V) (non : ¬G v w) :
+    deg G (part L (G v)) w+
+      deg G (part L (fun z => ¬G v z ∧ z≠v)) w=deg G L w := by
+  have nw : ¬G w v := fun e => non (sym e)
+  induction L with
+  | nil => rfl
+  | cons x L ih =>
+    by_cases a : G v x
+    · by_cases b : G w x <;> simp [part,deg,List.filter_cons,List.countP_cons,a,b] at ih ⊢ <;> omega
+    by_cases q : x=v
+    · subst x
+      simp [part,deg,List.filter_cons,List.countP_cons,a,nw] at ih ⊢ <;> omega
+    by_cases b : G w x <;> simp [part,deg,List.filter_cons,List.countP_cons,a,q,b] at ih ⊢ <;> omega
+
+/-- The exact outside-row degree formula in terms of the number of
+missed vertices in a twelve-element neighborhood. -/
+theorem outside_miss_degree {G : V → V → Prop} (L : List V)
+    (sym : ∀ {x y}, G x y → G y x) (v w : V) (non : ¬G v w)
+    (size : (part L (G v)).length=12) :
+    deg G (part L (fun z => ¬G v z ∧ z≠v)) w+12=
+      deg G L w+(part (part L (G v)) (fun z => ¬G w z)).length := by
+  have a := outside_degree_eq L sym v w non
+  have b := part_lengths (part L (G v)) (G w)
+  rw [filter_degree_length,size] at b
+  omega
+
+/-- Every actual edge must have at least eight missed positions in the
+union of its two miss rows on a twelve-element neighborhood. -/
+theorem outside_pair_union {G : V → V → Prop} {L : List V}
+    (nd : L.Nodup) (old : ∀ x y, G x y → Book G 4 x y)
+    (v x y : V) (size : (part L (G v)).length=12) (e : G x y) :
+    8≤(part (part L (G v)) (fun z => ¬Page G x y z)).length := by
+  let N := part L (G v)
+  have s := part_lengths N (Page G x y)
+  change N.length=12 at size
+  have eq : (part N (Page G x y)).length=Lower.pg G N x y := part_length N (Page G x y)
+  rw [eq,size] at s
+  have cap := page_cap (G := G) nd old e
+  have mono := page_mono_part G L (G v) x y
+  change Lower.pg G N x y≤Lower.pg G L x y at mono
+  change 8≤(part N (fun z => ¬Page G x y z)).length
+  omega
+
+/-- An outside common neighbor would add a fifth page if the edge has
+already four pages within the actual neighborhood. This is the local
+admissible-edge cap used by the finite incidence certificate. -/
+theorem saturated_inside_forbids_outside_page {G : V → V → Prop} {L : List V}
+    (nd : L.Nodup) (all : ∀ x, x ∈ L) (old : ∀ x y, G x y → Book G 4 x y)
+    (v x z y : V) (e : G x z) (outside : ¬G v y)
+    (sat : Lower.pg G (part L (G v)) x z=4) (p : Page G x z y) : False := by
+  let K := part L (fun w => ¬G v w)
+  have mem : y ∈ K := part_mem.mpr ⟨all y,outside⟩
+  have pos : 0<Lower.pg G K x z := by
+    apply Nat.pos_of_ne_zero
+    intro zero
+    have no := List.countP_eq_zero.mp
+      (show K.countP (fun t => decide (Page G x z t))=0 from zero)
+    simpa [p] using no y mem
+  have s := page_partition G L (G v) x z
+  change Lower.pg G (part L (G v)) x z+Lower.pg G K x z=Lower.pg G L x z at s
+  have cap := page_cap (G := G) nd old e
+  omega
+
+#print axioms high_six_neighborhood
+#print axioms uniform_fourth_one
+#print axioms outside_miss_degree
+#print axioms outside_pair_union
+#print axioms saturated_inside_forbids_outside_page
 #print axioms final_range_counts
 #print axioms lower_profile_gate
 #print axioms terminal_profiles_of_range
