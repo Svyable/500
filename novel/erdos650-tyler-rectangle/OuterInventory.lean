@@ -68,7 +68,7 @@ theorem normalized_deficient_inventory {S : Finset ℕ} {N : ℕ} {k : ℤ} {t :
     let l := (leftPool S N k (phaseLength N t)).card
     let m := (middlePool S N k (phaseLength N t)).card
     let r := (rightPool S N k (phaseLength N t)).card
-    3≤l ∧ 4≤m ∧ m≤9 ∧ 3≤r ∧ S.card≤l*m ∧ S.card≤r*m+1 := by
+    3 ≤ l ∧ 4 ≤ m ∧ m ≤ 9 ∧ 3 ≤ r ∧ S.card≤l*m ∧ S.card≤r*m+1 := by
   dsimp only
   let l := (leftPool S N k (phaseLength N t)).card
   let m := (middlePool S N k (phaseLength N t)).card
@@ -85,7 +85,7 @@ theorem normalized_deficient_inventory {S : Finset ℕ} {N : ℕ} {k : ℤ} {t :
   change l+m+r=(pool S k (phaseLength N t)).card at hsum
   have hLC : S.card≤l*m := left_cut_capacity (k:=k) (phaseLength_ge N t) steps
   have hRC : S.card≤r*m+1 := right_cut_capacity (k:=k) (t:=t) steps
-  have hm : 4≤m := by
+  have hm : 4 ≤ m := by
     by_contra! hn
     by_cases h3 : m=3
     · have h := normalized_three_middle_at_most15 hN steps hPool h3
@@ -158,7 +158,7 @@ theorem actual_deficient_inventory {S M : Finset ℕ} {N : ℕ} {x : ℝ}
     let l := (M.filter fun (y : ℕ) => (y:ℝ)≤x+(N:ℝ)).card
     let m := (M.filter fun (y : ℕ) => x+(N:ℝ)<(y:ℝ) ∧ (y:ℝ)≤x+2*(N:ℝ)).card
     let r := (M.filter fun (y : ℕ) => x+2*(N:ℝ)<(y:ℝ)).card
-    3≤l ∧ 4≤m ∧ m≤9 ∧ 3≤r ∧ S.card≤l*m ∧ S.card≤r*m+1 := by
+    3 ≤ l ∧ 4 ≤ m ∧ m ≤ 9 ∧ 3 ≤ r ∧ S.card≤l*m ∧ S.card≤r*m+1 := by
   classical
   dsimp only
   obtain ⟨k,t,hphase⟩ := phase_exists x
