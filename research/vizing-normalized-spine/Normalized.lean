@@ -58,11 +58,11 @@ private theorem high_side {a b c d : ℝ}
       nlinarith only [hm,hH]
     have hd' : d=t := by
       by_contra hn
-      have hp := mul_pos (lt_of_le_of_ne hd (Ne.symm hn)) (by linarith : 0<1-t)
+      have hp := mul_pos (sub_pos.mpr (lt_of_le_of_ne hd (Ne.symm hn))) (by linarith : 0<1-t)
       linarith only [hp,hdt]
     have ha' : a=t := by
       by_contra hn
-      have hp := mul_pos (lt_of_le_of_ne ha (Ne.symm hn)) (by linarith : 0<1-t)
+      have hp := mul_pos (sub_pos.mpr (lt_of_le_of_ne ha (Ne.symm hn))) (by linarith : 0<1-t)
       rw [hd',C_eq_H] at hH
       unfold H at hH
       nlinarith only [hp,hH]
@@ -75,7 +75,7 @@ private theorem high_side {a b c d : ℝ}
     have hm2 := mul_nonneg ht0.le (sub_nonneg.mpr hc)
     have hb' : b=t := by
       by_contra hn
-      have hp := mul_pos (lt_of_le_of_ne hb (Ne.symm hn)) (by linarith : 0<1/2-c/4)
+      have hp := mul_pos (sub_pos.mpr (lt_of_le_of_ne hb (Ne.symm hn))) (by linarith : 0<1/2-c/4)
       nlinarith only [hp,hm2,hF]
     have hc' : c=t := by
       by_contra hn
@@ -186,11 +186,14 @@ theorem sublevel_iff {a b c d : ℝ}
 
 theorem exact_scalar_lower {a b c d : ℝ}
     (ha0 : 0≤a) (hab : a≤b) (hb1 : b≤1)
-    (hc0 : 0≤c) (hcd : c≤d) (hd1 : d≤1) : C≤score a b c d := by
+    (hc0 : 0≤c) (hcd : c≤d) (hd1 : d≤1) : C ≤ score a b c d := by
   by_contra hn
   obtain ⟨rfl,rfl,rfl,rfl⟩ := (sublevel_iff ha0 hab hb1 hc0 hcd hd1).mp (le_of_not_ge hn)
   have hH : H t t=C := by rw [C_eq_H]; unfold H; ring
-  exact hn (le_trans hH.ge (le_trans (le_max_left _ _) (le_max_left _ _)))
+  have hmax : H t t ≤ score t t t t := by
+    unfold score
+    exact le_trans (le_max_left _ _) (le_max_left _ _)
+  exact hn (hH.ge.trans hmax)
 
 /-- A finite closed-neighbourhood relation. The following characterization
 is independent of the donor's naming of graph statistics. -/
@@ -272,7 +275,7 @@ theorem domination_at_least_three {α : Type*} [Fintype α] [Nonempty α] [Decid
   · have hs : S=∅ := Finset.card_eq_zero.mp he
     obtain ⟨a,ha,_⟩ := hS (Classical.choice (inferInstance : Nonempty α))
     rw [hs] at ha
-    simpa using ha
+    simp at ha
   · obtain ⟨a,rfl⟩ := Finset.card_eq_one.mp he
     obtain ⟨w,hw,_⟩ := hpair a a
     obtain ⟨z,hz,hR⟩ := hS w
