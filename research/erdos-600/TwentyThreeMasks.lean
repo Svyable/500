@@ -193,6 +193,27 @@ theorem actual_normalized_mask_matrix {G : V → V → Prop}
     simp [q,eq]
   exact normalized_missing_matrix sorted plen pairwise each cols
 
+/-- Actual neighborhood normalization gives both an actual low-column
+permutation and a row permutation to a canonical missing-cycle pattern. -/
+theorem actual_normalized_permutations {G : V → V → Prop}
+    (X S : List V) (nx : X.length=6) (ns : S.length=6)
+    (sym : ∀ {x y}, G x y → G y x)
+    (rx : ∀ x∈X, deg G S x=4) (cs : ∀ s∈S, deg G X s=4) :
+    ∃ (p : List Nat) (k : Fin 4),
+      List.Perm p (List.range 6) ∧
+      List.Perm ((X.map (missingMask G S)).map (fun m=>permuteMask m p))
+        ((canonical[k.val]?).getD []) := by
+  let rows := X.map (missingMask G S)
+  let sorted := rows.mergeSort (fun a b=>decide (a≤b))
+  have norm := actual_normalized_mask_matrix (G := G) X S nx ns sym rx cs
+  change hasCertificate sorted=true at norm
+  obtain ⟨p,k,pp,rp⟩ := certificate_permutations sorted norm
+  have eq := List.mergeSort_perm rows (fun a b=>decide (a≤b))
+  have mapped := eq.map (fun m=>permuteMask m p)
+  change List.Perm (sorted.map (fun m=>permuteMask m p)) (rows.map (fun m=>permuteMask m p)) at mapped
+  exact ⟨p,k,pp,mapped.symm.trans rp⟩
+
+#print axioms actual_normalized_permutations
 #print axioms six_bit_values
 #print axioms six_bit_pairs
 #print axioms missing_bit
