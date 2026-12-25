@@ -253,7 +253,7 @@ theorem spoke9_off_cycle (hc : CubicOnSupport G) (hg : GirthSix G) (i j : Fin 9)
     simp [h,hnn,hnn.symm] at hcur
   have hnext : T.X i≠T.C (i+1) := by
     intro h
-    simp [h,hnn,hnn.symm] at hcur
+    simp [h,hnn] at hcur
   obtain ⟨p,hp,hpl,hfirst⟩ := T.short_arc hne
   have hcd : cyclicDist9 i j≤4 := (by decide : ∀ i j : Fin 9,cyclicDist9 i j≤4) i j
   have ha : G.Adj (T.C i) (T.C j) := he ▸ T.CX i
@@ -442,7 +442,7 @@ theorem reflect9_double (r : Fin 9) :
 
 /-- Actual C9 geometry can always be rerooted to one of exactly
 nine canonical spoke-partition codes. -/
-theorem canonical_spoke_frame (hc : CubicOnSupport G) (hg : GirthSix G) :
+theorem canonical_spoke_frame (T : Cycle9Frame G) (hc : CubicOnSupport G) (hg : GirthSix G) :
     ∃ T' : Cycle9Frame G,mask9 T'.DoubleSet∈reps9 := by
   obtain ⟨r,b,h⟩ := dihedral9_canonical T.DoubleSet (T.doubleSet_sparse hc hg)
   cases b

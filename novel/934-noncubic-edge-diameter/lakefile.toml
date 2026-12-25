@@ -105,3 +105,6 @@ name = "CycleFiveStarPorts"
 
 [[lean_lib]]
 name = "CycleFiveStarMatching"
+
+[[lean_lib]]
+name = "CycleNineCore"

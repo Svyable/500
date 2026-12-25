@@ -33,7 +33,7 @@ theorem mem_CX5s {z : V} : z∈T.CX5s ↔ (∃ i : Fin 5,z=T.C i) ∨ (∃ i : F
 theorem mem_core5s {z : V} : z∈T.core5s ↔ z∈T.CX5s ∨ z∈T.Y5s := by
   simp [core5s]
 theorem mem_O5s {z : V} : z∈T.O5s ↔ z∈active G ∧ z∉T.CX5s ∧ z∉T.Y5s := by
-  simp [O5s,core5s,not_or, and_left_comm, and_assoc]
+  simp [O5s,core5s,not_or]
 
 theorem C5X5_disjoint (hc : CubicOnSupport G) (hg : GirthFive G) :
     Disjoint T.C5s T.X5s := by
@@ -234,6 +234,7 @@ theorem label5_card_le (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
   let P := fun i : Fin 5=>G.neighborFinset z∩T.children i
   have hdis : ((univ : Finset (Fin 5)):Set (Fin 5)).PairwiseDisjoint P := by
     intro i _ j _ hij
+    change Disjoint (P i) (P j)
     rw [Finset.disjoint_left]
     intro x hx hy
     exact (Finset.disjoint_left.mp (T.no_shared_children_48 hc hf hm hg hij))
@@ -260,6 +261,7 @@ theorem label5_card_le (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
     rw [←sum_filter]
     have he : (univ : Finset (Fin 5)).filter (fun i=>i∈T.labels5 z)=T.labels5 z := by ext i; simp
     rw [he,sum_const,nsmul_eq_mul,mul_one]
+    rfl
   rw [hsum] at hh
   exact hh
 

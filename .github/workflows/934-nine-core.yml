@@ -1,0 +1,54 @@
+name: Erdős 934 actual C9 finite-coordinate contract
+on:
+  push:
+    branches: [research/934-48-obstruction]
+    paths:
+      - '.github/workflows/934-nine-core.yml'
+      - 'novel/934-noncubic-edge-diameter/CycleNineCore.lean'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: novel/934-noncubic-edge-diameter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: No forbidden premises
+        run: |
+          set -euo pipefail
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' CycleNineCore.lean
+      - name: Install pinned Lean
+        run: |
+          curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: novel/934-noncubic-edge-diameter/.lake/build
+          key: 934-root-${{ hashFiles('novel/934-noncubic-edge-diameter/lean-toolchain', 'novel/934-noncubic-edge-diameter/EdgeDiameter.lean', 'novel/934-noncubic-edge-diameter/Tokens.lean', 'novel/934-noncubic-edge-diameter/CubicPrune.lean', 'novel/934-noncubic-edge-diameter/FiberPrune.lean', 'novel/934-noncubic-edge-diameter/LayerPrune.lean', 'novel/934-noncubic-edge-diameter/SixCycleTube.lean', 'novel/934-noncubic-edge-diameter/AdjacentRoot.lean') }}
+      - name: Exact source build and replay
+        run: |
+          set -euo pipefail
+          lake update
+          lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases
+          lake build CycleNineCore
+          lake env lean -DwarningAsError=true CycleNineCore.lean | tee CycleNineCore-audit.log
+          lake env leanchecker --fresh CycleNineCore
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          expected={ "card_outer9","allCoords9","coordCard9","liftWalk9_length","coord_noFar9","cycle_spoke9_adj_iff","coord_degree9","coord_girth9","finite_coord9_contract","direct9_allowed","direct9_capacity" }
+          rows=re.findall(r"'Erdos934Subcubic\.Cycle9Frame\.([\w.]+)' depends on axioms: \[([^\]]*)\]",Path("CycleNineCore-audit.log").read_text())
+          if len(rows)!=len(expected) or {n for n,_ in rows}!=expected:
+              raise ValueError(rows)
+          for n,a in rows:
+              if not {x.strip() for x in a.split(",") if x.strip()}<={"propext","Classical.choice","Quot.sound"}:
+                  raise ValueError((n,a))
+          print("Eleven actual finite-coordinate standard-only audits")
+          PY
