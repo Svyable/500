@@ -29,19 +29,19 @@ jobs:
           lake update
           lake exe cache get Mathlib.Algebra.Order.Archimedean.Real.Basic Mathlib.Data.Int.Interval Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Data.Fintype.Prod Mathlib.Data.Fintype.BigOperators Mathlib.Tactic.Linarith Mathlib.Tactic.Positivity Mathlib.Tactic.NormNum Mathlib.Tactic.Ring Mathlib.Tactic.GCongr Mathlib.Tactic.FieldSimp Mathlib.Tactic.Push Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar Mathlib.Algebra.Order.Chebyshev
           ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' SquarePacking.lean SquarePacking/*.lean
-          lake build SquarePacking SquarePacking.BoundaryRigidity
-          for f in Deps AxisParallel Square Grid Area RotationShadow BoundaryRigidity; do
+          lake build SquarePacking SquarePacking.TenBound
+          for f in Deps AxisParallel Square Grid Area RotationShadow BoundaryRigidity TenBound; do
             lake env lean -DwarningAsError=true SquarePacking/$f.lean
           done
           lake env lean SquarePacking/Audit.lean | tee audit.log
           lake env leanchecker --fresh SquarePacking.Area
-          lake env leanchecker --fresh SquarePacking.BoundaryRigidity
-          printf 'import SquarePacking.BoundaryRigidity\n#print axioms Erdos106.Sq.near_axis_vertical\n#print axioms Erdos106.Sq.tilted_shadow\n#print axioms Erdos106.Packing.boundary_deficit\n' > /tmp/boundary-audit.lean
+          lake env leanchecker --fresh SquarePacking.TenBound
+          printf 'import SquarePacking.TenBound\n#print axioms Erdos106.Sq.near_axis_vertical\n#print axioms Erdos106.Sq.tilted_shadow\n#print axioms Erdos106.Packing.boundary_deficit\n#print axioms Erdos106.Packing.ten_total_lt\n' > /tmp/boundary-audit.lean
           lake env lean /tmp/boundary-audit.lean | tee boundary-audit.log
           python3 - <<'PY'
           import re
           rows=re.findall(r"'Erdos106\.([\w.]+)' depends on axioms: \[([^\]]*)\]",open('boundary-audit.log').read())
-          assert len(rows)==3, rows
+          assert len(rows)==4, rows
           assert all({p.strip() for p in a.split(',')} <= {'propext','Classical.choice','Quot.sound'} for n,a in rows),rows
           PY
           python3 - <<'PY'
