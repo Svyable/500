@@ -599,7 +599,9 @@ theorem pow_repeat_mod (a m μ p : ℕ)
     (h : a^(μ+p) ≡ a^μ [MOD m]) (k : ℕ) :
     a^(μ+k*p) ≡ a^μ [MOD m] := by
   induction k with
-  | zero => simp
+  | zero =>
+    have h0 : a^μ ≡ a^μ [MOD m] := Nat.ModEq.refl _
+    simpa only [Nat.zero_mul,Nat.add_zero] using h0
   | succ k ih =>
     rw [Nat.succ_mul,←Nat.add_assoc,pow_add]
     exact (ih.mul (Nat.ModEq.refl (a^p))).trans (by rw [←pow_add]; exact h)
@@ -658,6 +660,7 @@ theorem triangle_decimal_orbit (n i : ℕ) (h : n%10000=decimalOrbit i) :
     rw [hn]
     exact pow_repeat_mod r 10000 r 10000 hrep (n/10000)
   have hh := (hbase.pow n).trans hpow
+  change n^n%10000=r^r%10000 at hh
   exact hh.trans he
 
 /-- Every polygon level advances the same 25-state orbit by 6^k steps,
@@ -715,15 +718,14 @@ theorem moser_decimal_phase (k : ℕ) :
     apply decimalOrbit_congr
     exact ((Nat.mod_modEq (6^(k+1)) 25).symm.add_left _).trans (Nat.mod_modEq _ _).symm
 
-theorem circle_last_four : moser 2 2%10000=2656 := by
-  rw [show 2=1+1 by rfl,moser_decimal_phase]
-  decide
+theorem circle_last_four : moser 2 2%10000=2656 :=
+  (moser_decimal_phase 1).trans (by decide : decimalOrbit ((phaseAdvance^[1]) (0,6)).1=2656)
 
 /-- Moser's number is 2 in a megagon, i.e. in a polygon whose side
 count is circle(2). The index is side count minus three. -/
 theorem moser_number_last_four : moser (moser 2 2-3) 2%10000=1056 := by
   let m := moser 2 2
-  have hm : 4≤m := by exact (show 4≤1000000 by decide).trans circle_million
+  have hm : 4 ≤ m := by exact (show 4≤1000000 by decide).trans circle_million
   have hm25 : m%25=6 := by
     have h := Nat.mod_mod_of_dvd m (by decide : 25∣10000)
     change m%10000%25=m%25 at h
@@ -731,13 +733,18 @@ theorem moser_number_last_four : moser (moser 2 2-3) 2%10000=1056 := by
     rw [h4] at h
     exact h.symm
   have hphase : (m-4)%25=2 := by omega
-  change moser (m-3) 2%10000=1056
-  rw [show m-3=(m-4)+1 by omega,moser_decimal_phase]
   have hp := iterate_phase phaseAdvance (0,6) 0 25 (m-4)
     (by simpa using phaseAdvance_repeat) (Nat.zero_le _)
-  rw [Nat.zero_add,hphase] at hp
-  rw [hp]
-  decide
+  simp only [Nat.zero_add,Nat.sub_zero] at hp
+  rw [hphase] at hp
+  change moser (m-3) 2%10000=1056
+  calc
+    moser (m-3) 2%10000 = moser ((m-4)+1) 2%10000 :=
+      congrArg (fun k : ℕ => moser k 2%10000) (by omega)
+    _ = decimalOrbit ((phaseAdvance^[m-4]) (0,6)).1 := moser_decimal_phase (m-4)
+    _ = decimalOrbit ((phaseAdvance^[2]) (0,6)).1 :=
+      congrArg (fun z : ℕ×ℕ => decimalOrbit z.1) hp
+    _ = 1056 := by decide
 
 end Svyable.PolygonFuel
 
