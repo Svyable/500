@@ -74,17 +74,28 @@ theorem gap_dot (c : GapCert) (x : ℕ→ℝ) :
       x 14-x 0-4*(x 8-x 5)-
         ∑ i∈range 14, (gapWeight c i:ℝ)*(x (i+1)-x i) := by
   have hg (i : ℕ) (hi : i∈range 14) :
-      (∑ j∈range 15, (atom (i+1) j:ℝ)*x j-(atom i j:ℝ)*x j)=x (i+1)-x i := by
+      (∑ j∈range 15, ((atom (i+1) j:ℝ)*x j-(atom i j:ℝ)*x j))=x (i+1)-x i := by
     rw [sum_sub_distrib,atom_dot x (i:=i+1) (by have h := mem_range.mp hi; omega),atom_dot x (i:=i) (by have h := mem_range.mp hi; omega)]
   have hsum :
       (∑ j∈range 15, (∑ i∈range 14, (gapWeight c i:ℝ)*
         ((atom (i+1) j:ℝ)-(atom i j:ℝ)))*x j)=
         ∑ i∈range 14, (gapWeight c i:ℝ)*(x (i+1)-x i) := by
     calc
+      _ = ∑ j∈range 15, ∑ i∈range 14, (gapWeight c i:ℝ)*
+          ((atom (i+1) j:ℝ)*x j-(atom i j:ℝ)*x j) := by
+        apply sum_congr rfl
+        intro j hj
+        rw [sum_mul]
+        apply sum_congr rfl
+        intro i hi
+        ring
+      _ = ∑ i∈range 14, ∑ j∈range 15, (gapWeight c i:ℝ)*
+          ((atom (i+1) j:ℝ)*x j-(atom i j:ℝ)*x j) := sum_comm
       _ = ∑ i∈range 14, (gapWeight c i:ℝ)*
-          (∑ j∈range 15, (atom (i+1) j:ℝ)*x j-(atom i j:ℝ)*x j) := by
-        simp only [sum_mul,mul_sum,mul_assoc,sub_mul]
-        exact sum_comm
+          (∑ j∈range 15, ((atom (i+1) j:ℝ)*x j-(atom i j:ℝ)*x j)) := by
+        apply sum_congr rfl
+        intro i hi
+        rw [mul_sum]
       _ = _ := by
         apply sum_congr rfl
         intro i hi
@@ -214,7 +225,7 @@ theorem normalized_survivor_no_double (c : GapCert) (z : ℕ→ℤ)
     (hd : d∈S) (dp : 0 < d) (du : d ≤ N)
     (hDouble : ∃ a∈row d k (phaseLength N t), ∃ b∈row d k (phaseLength N t),
       a < b ∧ z 5 ≤ a ∧ b ≤ z 8) : False := by
-  have hL := phaseLength_ge N t
+  have hL : 3*(N:ℤ) ≤ phaseLength N t := by cases t <;> simp [phaseLength]
   obtain ⟨hl,hu⟩ := full_row_gap_bounds hL hd dp du hMin hMax
   obtain ⟨a,ha,b,hb,hab,ha',hb'⟩ := hDouble
   have hdiv := dvd_sub (mem_row.mp hb).2.2 (mem_row.mp ha).2.2
