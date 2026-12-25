@@ -24,7 +24,7 @@ theorem polynomial_exponential_moment (c a : ℝ) (n : Nat) :
   have hGamma : IntegrableOn (fun u : ℝ => u^(n+1)*Real.exp (-2*u)) (Ioi 0) := by
     simpa only [Real.rpow_natCast,Real.rpow_one] using
       integrableOn_rpow_mul_exp_neg_mul_rpow (p:=1) (s:=((n+1:Nat):ℝ)) (b:=2)
-        (by positivity) (by norm_num) (by norm_num)
+        (by linarith [show 0≤((n+1:Nat):ℝ) by positivity]) (by norm_num) (by norm_num)
   have htail : IntegrableOn (momentDensity (fun u => c*u^n*universalQ u) a) (Ioi (max a 1)) := by
     have hdom := (hGamma.mono_set (Ioi_subset_Ioi (zero_le_one.trans (le_max_right a 1)))).const_mul ((1+|a|)*|c|)
     apply hdom.mono' hMcont.aestronglyMeasurable
@@ -65,7 +65,7 @@ theorem momentDensity_add_integrable {f g : ℝ → ℝ} (hf : Continuous f) (hg
   exact ae_of_all _ (fun u hu => by
     unfold momentDensity
     rw [Real.norm_eq_abs,abs_mul,abs_abs,abs_of_nonneg (sub_nonneg.mpr hu.le),Pi.add_apply]
-    exact (mul_le_mul_of_nonneg_left (abs_add_le _ _) (sub_nonneg.mpr hu.le)).trans_eq (by ring))
+    exact (mul_le_mul_of_nonneg_left (abs_add_le _ _) (sub_nonneg.mpr hu.le)).trans_eq (by simp only [Pi.add_apply]; ring))
 
 theorem secondPotential_moment (p a : ℝ) :
     IntegrableOn (momentDensity (secondPotential p) a) (Ioi a) := by
@@ -149,7 +149,7 @@ theorem physical_response_expansion {p : ℝ} (hp : 0<p) (a : ℝ) :
         rw [hdecomp]
         calc
           _ ≤ |q0 s+h*q1 s+h^2*q2 s|+|D s| := abs_add_le _ _
-          _ ≤ |q0 s+h*q1 s|+|h^2*q2 s|+|D s| := add_le_add_right (abs_add_le _ _) _
+          _ ≤ |q0 s+h*q1 s|+|h^2*q2 s|+|D s| := add_le_add (abs_add_le _ _) le_rfl
           _ ≤ |q0 s|+|h*q1 s|+|h^2*q2 s|+|D s| := by linarith [abs_add_le (q0 s) (h*q1 s)]
           _ ≤ _ := by
             rw [abs_mul,abs_mul,abs_of_nonneg hh.le,abs_of_nonneg (sq_nonneg h)]
@@ -157,13 +157,16 @@ theorem physical_response_expansion {p : ℝ} (hp : 0<p) (a : ℝ) :
       unfold momentDensity
       exact (mul_le_mul_of_nonneg_left habs (sub_nonneg.mpr hs.le)).trans_eq (by ring)
     have hI := setIntegral_mono_on hmQ hsum measurableSet_Ioi hdom
-    rw [integral_add ((hm0.add hm1).add hm2) hmD,
-      integral_add (hm0.add hm1) hm2,integral_add hm0 hm1] at hI
+    have hi1 := integral_add ((hm0.add hm1).add hm2) hmD
+    have hi2 := integral_add (hm0.add hm1) hm2
+    have hi3 := integral_add hm0 hm1
+    simp only [Pi.add_apply] at hi1 hi2 hi3
+    rw [hi1,hi2,hi3] at hI
     change rayMoment Q a a≤M0+M1+M2+rayMoment D a a at hI
     dsimp only [M]
     nlinarith [mul_le_mul_of_nonneg_left hh3 hE]
   have hMQ' : rayMoment Q a u≤M := by
-    have hpos (s : ℝ) (hs : a≤s) : 0≤momentDensity Q a s :=
+    have hpos (s : ℝ) (hs : a ≤ s) : 0≤momentDensity Q a s :=
       mul_nonneg (sub_nonneg.mpr hs) (abs_nonneg _)
     exact (rayTail_le (momentDensity_continuous hQ a) hmQ hpos hu).trans hMQ
   have hErr := actual_second_order_error hQ hq0 hq1 hq2 hD hy0 hy1 hy2 continuous_const
