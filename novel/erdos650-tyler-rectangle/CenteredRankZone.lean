@@ -783,7 +783,8 @@ theorem centered_rank_zone_bound {S : Finset ℕ} {N : ℕ} {k L : ℤ}
       have noOddFar (d : ℕ) (hd : d∈D) (m : ℤ) (hm : m=3 ∨ m=5)
           (he : m*(d:ℤ)=2*(N:ℤ)) : False := by
         have hratio : m*q N=2*q d := by
-          apply mul_left_cancel₀ (dp d hd).ne'
+          have hdp : 0 < (d:ℤ) := by exact_mod_cast (steps d (mem_filter.mp hd).1).1
+          apply mul_left_cancel₀ hdp.ne'
           calc
             (d:ℤ)*(m*q N) = (m*(d:ℤ))*q N := by ring
             _ = 2*(2*k+L) := by rw [he,hq N hND]; ring
@@ -814,7 +815,7 @@ theorem centered_rank_zone_bound {S : Finset ℕ} {N : ℕ} {k L : ℤ}
         intro d hd
         by_cases hb : B.card=0
         · simpa [X,hb] using hd
-        · exact mem_insert_of_mem (by simpa [X,hb] using hd : d∈A)
+        · simp [X,hb,hd]
       have bX (hb : 0 < B.card) : N∈X := by
         simp [X,show B.card≠0 by omega]
       have hXcap : X.card ≤ 4 ∨ C.card ≤ 2 := by
@@ -1221,6 +1222,7 @@ theorem seven_centered_saturated_labels {S : Finset ℕ} {N : ℕ} {k L : ℤ}
     change a ≤ 4 ∨ c ≤ 2
     omega
   have hAsym := packed_asymmetric_at_most_one hL steps hpack hCap
+  change (S\D).card ≤ 1 at hAsym
   have hC := centered_two_marks (k:=k) hL steps
   have hD := card_sdiff_add_card_eq_card (filter_subset (fun d : ℕ => (d:ℤ)∣2*k+L) S)
   change (S\D).card+D.card=S.card at hD
@@ -1328,15 +1330,15 @@ theorem deficient_sixteen_at_most_six_asymmetric_ten {S : Finset ℕ} {N : ℕ} 
     · rintro ((((h|h)|h)|h)|h) <;> exact h.1
   have disj0 : Disjoint (D2) D3 := disjoint_left.mpr (by
     intro d ha hb
-    simp only [D2,D3,D4,D5,D6,centeredRank,mem_union,mem_filter] at ha hb
+    simp only [D2,D3,centeredRank,mem_filter] at ha hb
     omega)
   have disj1 : Disjoint (D2∪D3) D5 := disjoint_left.mpr (by
     intro d ha hb
-    simp only [D2,D3,D4,D5,D6,centeredRank,mem_union,mem_filter] at ha hb
+    simp only [D2,D3,D5,centeredRank,mem_union,mem_filter] at ha hb
     omega)
   have disj2 : Disjoint ((D2∪D3)∪D5) D4 := disjoint_left.mpr (by
     intro d ha hb
-    simp only [D2,D3,D4,D5,D6,centeredRank,mem_union,mem_filter] at ha hb
+    simp only [D2,D3,D4,D5,centeredRank,mem_union,mem_filter] at ha hb
     omega)
   have disj3 : Disjoint (((D2∪D3)∪D5)∪D4) D6 := disjoint_left.mpr (by
     intro d ha hb
@@ -1363,6 +1365,7 @@ theorem deficient_sixteen_at_most_six_asymmetric_ten {S : Finset ℕ} {N : ℕ} 
       omega
   have hD := card_sdiff_add_card_eq_card (filter_subset (fun d : ℕ => (d:ℤ)∣2*k+L) S)
   change (S\D).card+D.card=S.card at hD
+  change 10 ≤ (S\D).card
   omega
 
 theorem actual_deficient_sixteen_at_most_six_asymmetric_ten
@@ -1536,7 +1539,8 @@ theorem sharp_aligned_seven_centered_control :
       rcases hmem with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> norm_num [row252,row276,row378,row390,row402,row414,row420] at hcard
       all_goals norm_num
     · intro hd
-      rcases hd with rfl <;> norm_num [row252,row276,row378,row390,row402,row414,row420]
+      rcases hd with rfl
+      norm_num [row252,row276,row378,row390,row402,row414,row420]
   have hRank3 : centeredRank S 265035960 1260 3={378,390,402,414} := by
     rw [centeredRank,hCentered]
     ext d
