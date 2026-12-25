@@ -1,0 +1,78 @@
+version: "v0.4"
+project:
+  name: "Second-order physical last-zero expansion for an aging spring"
+  description: >-
+    For each fixed p>0, every sufficiently small epsilon>0 admits a large-z freeze
+    of x''(t)+exp(-epsilon*t^p)x(t)=0. The constructed terminal solution has a
+    positive last zero T with error at most ell*E*h^3 from the explicit
+    second-order physical-time approximation, h=1/(epsilon*t_f^p).
+    The dimensionless first and second coefficients are exact convergent
+    Wronskian integrals retaining quartic, iterated and cross-curvature terms.
+    No numerical coefficient enclosure or priority claim is made.
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  license: "Apache-2.0"
+repository:
+  role: "substantive-development"
+classification:
+  arxiv: ["math.CA", "math.DS"]
+  msc2020: ["34E10", "34C10", "34B40"]
+sources:
+  - title: "Oscillations of an aging spring"
+    location: "https://doi.org/10.3934/dcds.2025102"
+    type: "paper"
+    authors: ["Krisner", "Troy"]
+    relationship: "background"
+    author_endorsement: "not-contacted"
+    note: "Original aging-spring equation and threshold analysis."
+  - title: "Long, Paper I (aging-spring threshold analysis)"
+    location: "https://hexagonmath.org/2612.07724v1"
+    type: "paper"
+    authors: ["Long"]
+    relationship: "adapts"
+    author_endorsement: "not-contacted"
+    note: "Sharp threshold, first correction (Corollary 7.2), connection matrix, alternating Volterra recurrence and nodal budget are substantive prior work."
+  - title: "When does an aging spring stop oscillating?"
+    location: "https://github.com/coreyman317/aging-spring/blob/9f1a72e788a5adee396a82faf1c48f5c45cb4606/aging-spring.txt"
+    type: "other"
+    authors: ["Corey Leander"]
+    relationship: "adapts"
+    author_endorsement: "not-contacted"
+    note: "Ordered-simplex factorial estimate, energy quotient and second-order amplitude/phase analysis. Cite-only; no donor source copied. Freeze convention differs by a factor of two."
+  - title: "Certified source development"
+    location: "https://github.com/Svyable/500/tree/e5504d9a234f5e11b3f080d59d01feadffc44c77/research/aging-spring-second-order"
+    type: "other"
+    authors: ["Sven Hardy Benson"]
+    relationship: "adapts"
+    note: "Same-author source snapshot, with proof modules copied byte-for-byte from the exact fully green pin."
+automation:
+  methods:
+    - method: "agent"
+      models: ["OpenAI ChatGPT Codex"]
+      framework: "Maintainer-directed Lean research"
+      tool_setup: "Lean 4.36.0, Mathlib, leanchecker, Palomar Comparator, GitHub Actions"
+      prompting_notes: "Actual half-line Volterra kernel, uniform physical weighted Taylor remainder, actual last-zero transport and explicit integral coefficients."
+  notes: "AI assistance was used for mathematical exploration, formalization, testing and packaging; Sven Hardy Benson directed the research."
+fidelity:
+  divergences: >-
+    The terminal branch is constructed through the actual real improper-integral
+    Volterra solution. The physical equation is required on positive times only.
+    For p<1, early and late freeze branches are distinguished; the small-epsilon
+    theorem supplies a large-z branch, not uniqueness of all freeze solutions.
+    No arbitrary-trajectory terminal velocity or zero-count theorem is asserted.
+    The two Comparator endpoints are the actual physical small-epsilon theorem
+    and the exact dimensionless integral formulas, with identical definitions.
+review:
+  status: "self-assessed"
+  notes: "Candidate second-order threshold extension; human assessment and comprehensive historical priority audit remain outstanding. This package is a preflight only, not a registry submission."
+alignment:
+  namespace: "AgingSpringThreshold"
+  statements:
+    - source: "Physical small-epsilon second-order last-zero law"
+      lean: "AgingSpringThreshold.physical_epsilon_last_zero_expansion"
+      module: "Challenge"
+      status: "proved"
+    - source: "Dimensionless quartic/iterated/cross Wronskian coefficient integrals"
+      lean: "AgingSpringThreshold.dimensionless_root_integrals"
+      module: "Challenge"
+      status: "proved"

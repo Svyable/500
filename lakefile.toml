@@ -1,0 +1,68 @@
+name = "aging-spring-second-order"
+version = "0.1.0"
+defaultTargets = ["AgingSpring", "VolterraResponse", "VolterraIntegral", "VolterraRay", "VolterraSolution", "VolterraCertificate", "UniversalProfile", "AgingProfile", "VolterraSensitivity", "UniversalRoot", "PhysicalTaylor", "PhysicalTaylorBounds", "PhysicalExpansion", "PhysicalRoot", "RootExpansion", "PhysicalTime", "FreezeInverse", "Dimensionless", "Solution"]
+[leanOptions]
+autoImplicit = false
+warn.sorry = true
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+[[lean_lib]]
+name = "AgingSpring"
+[[lean_lib]]
+name = "VolterraResponse"
+
+[[lean_lib]]
+name = "VolterraIntegral"
+
+[[lean_lib]]
+name = "VolterraRay"
+
+[[lean_lib]]
+name = "VolterraSolution"
+
+[[lean_lib]]
+name = "VolterraCertificate"
+
+[[lean_lib]]
+name = "UniversalProfile"
+
+[[lean_lib]]
+name = "AgingProfile"
+
+[[lean_lib]]
+name = "VolterraSensitivity"
+
+[[lean_lib]]
+name = "UniversalRoot"
+
+[[lean_lib]]
+name = "PhysicalTaylor"
+
+[[lean_lib]]
+name = "PhysicalTaylorBounds"
+
+[[lean_lib]]
+name = "PhysicalExpansion"
+
+[[lean_lib]]
+name = "PhysicalRoot"
+
+[[lean_lib]]
+name = "RootExpansion"
+
+[[lean_lib]]
+name = "PhysicalTime"
+
+[[lean_lib]]
+name = "FreezeInverse"
+
+[[lean_lib]]
+name = "Dimensionless"
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"
