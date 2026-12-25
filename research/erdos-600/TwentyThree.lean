@@ -775,6 +775,109 @@ theorem neighbor_class_tariff {G : V → V → Prop} {L : List V}
   change A.length*k≤B.length*4
   omega
 
+/-- Charge every member of an actual degree class to the graph defect,
+together with the distinguished vertex's defect when it lies outside that class. -/
+theorem separate_defect_count {G : V → V → Prop} {L : List V}
+    (v : V) (hv : v∈L) (q : V → Prop) (outside : ¬q v) (k : Nat)
+    (price : ∀ x∈L, q x → k≤OddPage.degreeDefect (deg G L x) 11) :
+    (part L q).length*k+OddPage.degreeDefect (deg G L v) 11≤OddPage.degreeLoss G L 11 := by
+  let F := fun x => OddPage.degreeDefect (deg G L x) 11
+  have a := sumOn_disjoint L q (fun x => x=v) F (by
+    intro x _ h
+    exact outside (h.2 ▸ h.1))
+  have b := sumOn_one_le (part L (fun x => x=v)) F (part_mem.mpr ⟨hv,rfl⟩)
+  have c : sumOn (part L q) (fun _ => k)≤sumOn (part L q) F := by
+    apply sumOn_mono
+    intro x hx
+    exact price x (part_mem.mp hx).1 (part_mem.mp hx).2
+  rw [sumOn_const] at c
+  change (part L q).length*k+F v≤sumOn L F
+  omega
+
+private theorem count_part_subset {L : List V} (nd : L.Nodup) (p q : V → Prop)
+    (sub : ∀ x∈L, p x → q x) : (part L p).length≤(part L q).length := by
+  apply subset_length (part_nodup nd p)
+  intro x hx
+  have a := part_mem.mp hx
+  exact part_mem.mpr ⟨a.1,sub x a.1 a.2⟩
+
+private theorem split_neighbor_count (G : V → V → Prop) (L : List V)
+    (v : V) (p : V → Prop) :
+    (part L (fun x => G v x ∧ p x)).length+
+      (part L (fun x => G v x ∧ ¬p x)).length=deg G L v := by
+  induction L with
+  | nil => rfl
+  | cons x L ih =>
+    by_cases e : G v x <;> by_cases h : p x <;>
+      simp [part,deg,List.filter_cons,List.countP_cons,e,h] at ih ⊢ <;> omega
+
+private theorem page_positive_on {G : V → V → Prop} {A : List V}
+    {v x z : V} (hz : z∈A) (p : Page G v x z) :
+    0<Lower.pg G A v x := by
+  apply Nat.pos_of_ne_zero
+  intro zero
+  have h := List.countP_eq_zero.mp (show A.countP (fun t => decide (Page G v x t))=0 from zero)
+  simpa [p] using h z hz
+
+/-- A vertex of degree at least fifteen cannot exist. This is an actual
+graph-theoretic use of the neighbor-class tariff and the defect budget,
+not a degree tuple checked in isolation. -/
+theorem maximum_degree_le_fourteen {G : V → V → Prop} {L : List V}
+    (len : L.length=23) (nd : L.Nodup) (all : ∀ x, x∈L)
+    (sym : ∀ {x y}, G x y → G y x) (old : ∀ x y, G x y → Book G 4 x y)
+    (edges : arcs G L=266) (v : V) : deg G L v≤14 := by
+  by_cases good : deg G L v≤14
+  · exact good
+  let d := deg G L
+  change ¬d v≤14 at good
+  have dv : 15≤d v := by omega
+  have hi := (initial_degree_range (G := G) len nd sym old edges v (all v)).2
+  change d v≤16 at hi
+  have vc : 12≤OddPage.degreeDefect (d v) 11 := by
+    rcases (show d v=15 ∨ d v=16 by omega) with h|h <;> rw [h] <;> decide
+  have cap := actual_defect_cap (G := G) len nd sym old edges
+  have c10 := separate_defect_count (G := G) v (all v) (fun z=>d z≤10)
+    (by omega) 2 (by
+      intro z _ hz
+      have a : 1≤11-d z := by omega
+      have b : 2≤12-d z := by omega
+      have mul := Nat.mul_le_mul a b
+      change 2≤(11-d z)*(12-d z) at mul
+      change 2≤(d z-11)*(d z-12)+(11-d z)*(12-d z)
+      omega)
+  have c9 := separate_defect_count (G := G) v (all v) (fun z=>d z≤9)
+    (by omega) 6 (by
+      intro z _ hz
+      have a : 2≤11-d z := by omega
+      have b : 3≤12-d z := by omega
+      have mul := Nat.mul_le_mul a b
+      change 6≤(11-d z)*(12-d z) at mul
+      change 6≤(d z-11)*(d z-12)+(11-d z)*(12-d z)
+      omega)
+  change (part L (fun z=>d z≤10)).length*2+OddPage.degreeDefect (d v) 11≤OddPage.degreeLoss G L 11 at c10
+  change (part L (fun z=>d z≤9)).length*6+OddPage.degreeDefect (d v) 11≤OddPage.degreeLoss G L 11 at c9
+  let p := fun x => G v x ∧ 11≤d x
+  let q := fun z => G v z ∧ d z≤9
+  have shp := neighbor_class_tariff (G := G) nd sym old v p q 1
+    (fun x hx=>(part_mem.mp hx).2.1) (fun z hz=>(part_mem.mp hz).2.1) (by
+      intro x hx
+      have h := (part_mem.mp hx).2
+      change G v x ∧ 11≤d x at h
+      obtain ⟨⟨z,pz⟩,_,_,_⟩ := old v x h.1
+      have t := (triangle_cap23 (G := G) len nd old h.1 pz.2 (sym pz.1)).1
+      change d v+d x+d z≤35 at t
+      have hz : z∈part L q := part_mem.mpr ⟨all z,pz.1,by omega⟩
+      exact page_positive_on hz pz)
+  have b := count_part_subset nd q (fun z=>d z≤9) (fun z _ h=>h.2)
+  have a := count_part_subset nd (fun x=>G v x ∧ ¬11≤d x) (fun x=>d x≤10)
+    (by intro z _ h; have h' := h.2; omega)
+  have split := split_neighbor_count G L v (fun x=>11≤d x)
+  change (part L p).length+(part L (fun x=>G v x ∧ ¬11≤d x)).length=d v at split
+  change d v≤14
+  omega
+
+#print axioms separate_defect_count
+#print axioms maximum_degree_le_fourteen
 #print axioms member_degree_loss
 #print axioms initial_degree_range
 #print axioms actual_defect_cap
