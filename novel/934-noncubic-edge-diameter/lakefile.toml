@@ -30,3 +30,12 @@ name = "SixCycleTube"
 
 [[lean_lib]]
 name = "AdjacentRoot"
+
+[[lean_lib]]
+name = "CycleDetour"
+
+[[lean_lib]]
+name = "TubeGeometry"
+
+[[lean_lib]]
+name = "TubeLedger"
