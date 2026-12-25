@@ -38,15 +38,15 @@ jobs:
           lake env lean -DwarningAsError=true Tokens.lean
           lake env lean -DwarningAsError=true CubicPrune.lean
           lake env lean -DwarningAsError=true FiberPrune.lean
-          printf 'import Witness\nimport CubicPrune\nimport FiberPrune\n#print axioms Erdos934Subcubic.edge_card_four_le\n#print axioms Erdos934Subcubic.edge_card_four_low_le\n#print axioms Erdos934Subcubic.sharp_noncubic\n#print axioms Erdos934Subcubic.unique_collision_pair\n#print axioms Erdos934Subcubic.edge_card_four_le_57\n#print axioms Erdos934Subcubic.root_fiber_deficit\n#print axioms Erdos934Subcubic.edge_card_four_le_54\n#print axioms Erdos934Subcubic.far_edges_of_55\n' > /tmp/934-audit.lean
+          printf 'import Witness\nimport CubicPrune\nimport FiberPrune\n#print axioms Erdos934Subcubic.edge_card_four_le\n#print axioms Erdos934Subcubic.edge_card_four_low_le\n#print axioms Erdos934Subcubic.sharp_noncubic\n#print axioms Erdos934Subcubic.unique_collision_pair\n#print axioms Erdos934Subcubic.edge_card_four_le_57\n#print axioms Erdos934Subcubic.root_fiber_deficit\n#print axioms Erdos934Subcubic.edge_card_four_le_54\n#print axioms Erdos934Subcubic.far_edges_of_55\n#print axioms Erdos934Subcubic.cycle_3_ball_bound\n#print axioms Erdos934Subcubic.cycle_4_ball_bound\n#print axioms Erdos934Subcubic.cycle_5_ball_bound\n#print axioms Erdos934Subcubic.no_cycle3_of_54\n#print axioms Erdos934Subcubic.no_cycle4_of_54\n#print axioms Erdos934Subcubic.no_cycle5_of_54\n#print axioms Erdos934Subcubic.root_not_tip_of_54\n#print axioms Erdos934Subcubic.root_tip_cover_of_54\n#print axioms Erdos934Subcubic.active_edist_four_of_54\n#print axioms Erdos934Subcubic.cycle_len_ge_six_of_53\n#print axioms Erdos934Subcubic.cycle_len_ge_six_of_54\n#print axioms Erdos934Subcubic.far_edges_of_52_short_cycle\n#print axioms Erdos934Subcubic.short_paths_unique_of_54\n#print axioms Erdos934Subcubic.word_tail_walk\n#print axioms Erdos934Subcubic.path_word\n#print axioms Erdos934Subcubic.layer_four_label_iff\n#print axioms Erdos934Subcubic.layer_four_edge_cover\n' > /tmp/934-audit.lean
           lake env lean /tmp/934-audit.lean | tee audit.log
           lake env leanchecker --fresh Witness
           lake env leanchecker --fresh FiberPrune
           python3 - <<'PY'
           import re
           rows=re.findall(r"'Erdos934Subcubic\.([\w.]+)' depends on axioms: \[([^\]]*)\]",open('audit.log').read())
-          assert {n for n,a in rows}=={'edge_card_four_le','edge_card_four_low_le','sharp_noncubic','unique_collision_pair','edge_card_four_le_57','root_fiber_deficit','edge_card_four_le_54','far_edges_of_55'},rows
-          assert len(rows)==8
+          assert {n for n,a in rows}=={'edge_card_four_le','edge_card_four_low_le','sharp_noncubic','unique_collision_pair','edge_card_four_le_57','root_fiber_deficit','edge_card_four_le_54','far_edges_of_55','cycle_3_ball_bound','cycle_4_ball_bound','cycle_5_ball_bound','no_cycle3_of_54','no_cycle4_of_54','no_cycle5_of_54','root_not_tip_of_54','root_tip_cover_of_54','active_edist_four_of_54','cycle_len_ge_six_of_53','cycle_len_ge_six_of_54','far_edges_of_52_short_cycle','short_paths_unique_of_54','word_tail_walk','path_word','layer_four_label_iff','layer_four_edge_cover'},rows
+          assert len(rows)==25
           assert all({p.strip() for p in a.split(',') if p.strip()} <= {'propext','Classical.choice','Quot.sound'} for n,a in rows)
           print("audited",len(rows),"declarations")
           PY
