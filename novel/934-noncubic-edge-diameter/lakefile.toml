@@ -159,3 +159,6 @@ name = "CycleNineM7Counts"
 
 [[lean_lib]]
 name = "AdjacentRoot48"
+
+[[lean_lib]]
+name = "CycleNineLabelHistogram"
