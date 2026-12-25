@@ -36,7 +36,7 @@ jobs:
           python3 - <<'PY'
           import re
           s = open('audit-1.log').read() + open('audit-2.log').read()
-          rows = re.findall(r"'(Svyable\.AgingSpring\.[^']+)' depends on axioms: \[([^\]]*)\]", s)
+          rows = re.findall(r"'(Svyable\.AgingSpring\.[^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", s)
           assert len(rows) == 17, rows
           for name, ax in rows:
               assert set(filter(None, map(str.strip, ax.split(',')))) <= {'propext','Classical.choice','Quot.sound'}, (name,ax)

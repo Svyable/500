@@ -61,7 +61,7 @@ theorem second_order_defect (K0 K1 K2 D : E →L[ℝ] E)
       h ^ 2 • (x2 + K0 x2 + K1 x1 + K2 x0) +
       h ^ 3 • (K1 x2 + K2 x1) + h ^ 4 • K2 x2 +
       D (response h x0 x1 x2) := by
-        simp only [response, ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply,
+        simp only [response, add_apply, smul_apply,
           map_add, map_smul, smul_add]
         module
     _ = _ := by simp [h0,h1,h2]
@@ -101,9 +101,9 @@ theorem root_jet (a c d U0 U1 V0 W0 : ℝ) (hd : d ≠ 0) :
 
 /-- At p=1 the two curvature coefficients vanish exactly. -/
 theorem exponential_jet_zero (C K2 K3 : ℝ) :
-    let a : ℝ := (1 - 1) / 1
-    let c : ℝ := (1 - 2) / 1
-    -a * C = 0 ∧ a ^ 2 * K2 + a * c * K3 = 0 := by
+    let a : ℝ := (1 - 1) / 1;
+    let c : ℝ := (1 - 2) / 1;
+    (-a * C = 0) ∧ a ^ 2 * K2 + a * c * K3 = 0 := by
   norm_num
 
 /- The controls are actual finite identities, rather than merely examples

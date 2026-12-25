@@ -80,7 +80,8 @@ theorem normalize_stiffness (ε p t ℓ z u : ℝ)
     ring
   have hn : ℓ ^ 2 * Real.exp (-z) = 1 := by
     unfold stiffness at hnorm
-    rw [← hz] at hnorm
+    have hneg : -z = -ε * t ^ p := by rw [hz]; ring
+    rw [hneg]
     exact hnorm
   have hex : -ε * (t ^ p * (1 + 2 * u / (p * z)) ^ p) =
       -z + (-z * ((1 + 2 * u / (p * z)) ^ p - 1)) := by
@@ -99,8 +100,7 @@ theorem normalized_p_one (z u : ℝ) (hz : z ≠ 0) :
   unfold normalizedStiffness
   rw [Real.rpow_one, one_mul]
   congr 1
-  field_simp
-  <;> ring
+  field_simp; ring
 
 /-- Positive-time derivative. No artificial differentiability at the
 initial cusp t=0 is assumed when 0<p<1. -/
@@ -109,7 +109,7 @@ theorem stiffness_hasDerivAt (ε p t : ℝ) (ht : 0 < t) :
       (-ε * p * t ^ (p - 1) * stiffness ε p t) t := by
   have hd := (Real.hasDerivAt_rpow_const (p := p) (Or.inl (ne_of_gt ht))).const_mul (-ε)
   have he := hd.exp
-  convert he using 1 <;> (try rfl) <;> unfold stiffness <;> ring
+  convert he using 1 <;> (try rfl); unfold stiffness; ring
 
 theorem stiffness_deriv_nonpos (ε p t : ℝ) (hε : 0 ≤ ε) (hp : 0 ≤ p) (ht : 0 < t) :
     deriv (stiffness ε p) t ≤ 0 := by
@@ -131,7 +131,7 @@ theorem energy_hasDerivAt {q x v : ℝ → ℝ} {t qd : ℝ}
     (hv : HasDerivAt v (-q t * x t) t) :
     HasDerivAt (energy q x v) (qd * (x t) ^ 2 / 2) t := by
   convert (((hv.pow 2).add (hq.mul (hx.pow 2))).div_const 2) using 1 <;>
-    (try rfl) <;> ring
+    (try rfl); simp only [Pi.pow_apply]; ring
 
 theorem aging_energy_antitone (ε p : ℝ) (hε : 0 ≤ ε) (hp : 0 ≤ p)
     {x v : ℝ → ℝ} (hs : Solves (stiffness ε p) x v) :
@@ -164,7 +164,7 @@ theorem wronskian_hasDerivAt {q b w x v : ℝ → ℝ} {t : ℝ}
     (hx : HasDerivAt x (v t) t) (hv : HasDerivAt v (-q t * x t) t) :
     HasDerivAt (wronskian b w x v) 0 t := by
   convert (hb.mul hv).sub (hw.mul hx) using 1 <;>
-    (try rfl) <;> ring
+    (try rfl); ring
 
 theorem wronskian_constant {q b w x v : ℝ → ℝ}
     (hb : Solves q b w) (hx : Solves q x v) {s t : ℝ}
@@ -183,12 +183,12 @@ theorem wronskian_constant {q b w x v : ℝ → ℝ}
     monotoneOn_of_deriv_nonneg (convex_Ioi _) hcon hdiff (by
       rw [interior_Ioi]
       intro r hr
-      rw [(hd r hr).deriv] <;> exact le_rfl)
+      rw [(hd r hr).deriv])
   have hanti : AntitoneOn (wronskian b w x v) (Ioi 0) :=
     antitoneOn_of_deriv_nonpos (convex_Ioi _) hcon hdiff (by
       rw [interior_Ioi]
       intro r hr
-      rw [(hd r hr).deriv] <;> exact le_rfl)
+      rw [(hd r hr).deriv])
   rcases le_total s t with h | h
   · exact le_antisymm (hmono hs ht h) (hanti hs ht h)
   · exact le_antisymm (hanti ht hs h) (hmono ht hs h)
@@ -202,7 +202,8 @@ theorem terminal_velocity {q b w x v : ℝ → ℝ} {B t : ℝ}
     (hcross : Tendsto (fun s => w s * x s) atTop (𝓝 0)) :
     wronskian b w x v t = B := by
   have hlim : Tendsto (wronskian b w x v) atTop (𝓝 B) := by
-    simpa [wronskian] using (hbLim.mul hvLim).sub hcross
+    change Tendsto (fun s => b s * v s - w s * x s) atTop (𝓝 B)
+    simpa using (hbLim.mul hvLim).sub hcross
   have he : (fun _ : ℝ => wronskian b w x v t) =ᶠ[atTop] wronskian b w x v := by
     filter_upwards [eventually_gt_atTop (0 : ℝ)] with s hs
     exact wronskian_constant hb hx ht hs
