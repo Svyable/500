@@ -713,6 +713,7 @@ theorem actual_deficient_rank_profile {S M : Finset ℕ} {N : ℕ} {x : ℝ} {k 
 /-- In the saturated pool, each asymmetric label must be the mean of two
 distinct four-hit centered steps. The endpoints and every intermediate
 point are taken from the actual common-origin open row. -/
+set_option maxHeartbeats 500000 in
 theorem packed_asymmetric_pair {S : Finset ℕ} {N d : ℕ} {k L : ℤ}
     (hL : 3*(N:ℤ) ≤ L) (hd : d∈S) (dp : 0 < d) (du : d ≤ N)
     (hp : PackedCentered S N k L) (ha : d∉centered S k L) :
@@ -1024,7 +1025,51 @@ theorem sharp_seven_centered_control :
     even_short_card (q:=33472530) (by decide) (by decide) (by decide) (by decide) (by decide)
   change S.card=8 ∧ (pool S 6928813089 1242).card=15 ∧ _
   refine ⟨by decide,by rw [hPool]; decide,?_⟩
-  norm_num [centeredRank,centered,S,row252,row276,row366,row378,row390,row402,row414]
+
+  have hCentered : centered S 6928813089 1242={252,276,366,378,390,402,414} := by
+    ext d
+    simp only [centered,mem_filter,S,mem_insert,mem_singleton]
+    constructor
+    · rintro ⟨hmem,hdiv⟩
+      rcases hmem with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> norm_num at hdiv ⊢
+    · intro hd
+      rcases hd with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> norm_num
+  have hRank3 : centeredRank S 6928813089 1242 3={366,378,390,402,414} := by
+    rw [centeredRank,hCentered]
+    ext d
+    simp only [mem_filter,mem_insert,mem_singleton]
+    constructor
+    · rintro ⟨hmem,hcard⟩
+      rcases hmem with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> norm_num [row252,row276,row366,row378,row390,row402,row414] at hcard ⊢
+    · intro hd
+      rcases hd with rfl|rfl|rfl|rfl|rfl <;> norm_num [row252,row276,row366,row378,row390,row402,row414]
+  have hRank5 : centeredRank S 6928813089 1242 5=∅ := by
+    rw [centeredRank,hCentered]
+    ext d
+    simp only [mem_filter,mem_insert,mem_singleton,notMem_empty]
+    constructor
+    · rintro ⟨hmem,hcard⟩
+      rcases hmem with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> norm_num [row252,row276,row366,row378,row390,row402,row414] at hcard ⊢
+    · intro hd; exact hd.elim
+  have hRank4 : centeredRank S 6928813089 1242 4={252,276} := by
+    rw [centeredRank,hCentered]
+    ext d
+    simp only [mem_filter,mem_insert,mem_singleton]
+    constructor
+    · rintro ⟨hmem,hcard⟩
+      rcases hmem with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> norm_num [row252,row276,row366,row378,row390,row402,row414] at hcard ⊢
+    · intro hd
+      rcases hd with rfl|rfl <;> norm_num [row252,row276,row366,row378,row390,row402,row414]
+  have hRank6 : centeredRank S 6928813089 1242 6=∅ := by
+    rw [centeredRank,hCentered]
+    ext d
+    simp only [mem_filter,mem_insert,mem_singleton,notMem_empty]
+    constructor
+    · rintro ⟨hmem,hcard⟩
+      rcases hmem with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> norm_num [row252,row276,row366,row378,row390,row402,row414] at hcard ⊢
+    · intro hd; exact hd.elim
+  rw [hRank3,hRank5,hRank4,hRank6]
+  decide
 
 #print axioms row_coeff_exact
 #print axioms centered_zone
