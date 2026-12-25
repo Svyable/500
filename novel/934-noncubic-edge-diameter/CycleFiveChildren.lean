@@ -93,17 +93,17 @@ theorem canonical_child_edge (r j : Fin 5) {z : V} (h : G.Adj (T.X j) z) :
     ∃ t∈T.rootTags r,tagDepth t≤1 ∧ T.edge t=s(T.X j,z) := by
   by_cases he : z=T.C j
   · subst z
-    exact ⟨.inr(j,[]),T.tagIn (nil_mem_words G _ _ _),by decide,Sym2.eq_swap⟩
+    exact ⟨.inr (j,[]),T.tagIn (nil_mem_words G _ _ _),by decide,Sym2.eq_swap⟩
   · have hv := T.valid_one h he
     have hc : 1≤cap r j := (by decide : ∀ r j : Fin 5,1≤cap r j) r j
-    exact ⟨.inr(j,[z]),T.tagIn (words_to_length G hv hc),by decide,rfl⟩
+    exact ⟨.inr (j,[z]),T.tagIn (words_to_length G hv hc),by decide,rfl⟩
 
 namespace ReturnPack
 variable {T} (F : T.ReturnPack)
 
 abbrev ReturnIndex (V : Type*) := Shared V×Fin 3
 
-def ReturnSet : Finset (ReturnIndex V) := T.SharedPairs.product univ
+def ReturnSet (_F : T.ReturnPack) : Finset (ReturnIndex V) := T.SharedPairs.product univ
 
 def tail (p : Shared V) (k : Fin 3) : List V :=
   if k=0 then [] else if k=1 then [F.w0 p] else [F.w1 p]
@@ -126,7 +126,9 @@ theorem tag_inj (hc : CubicOnSupport G) (hg : GirthFive G) :
   intro a ha b hb he
   rcases a with ⟨⟨i,j,z⟩,k⟩
   rcases b with ⟨⟨i',j',z'⟩,k'⟩
-  have hp : (i,j,z)∈T.SharedPairs := (mem_product.mp ha).1
+  have hp : (i,j,z)∈T.SharedPairs := by
+    have hh : ((i,j,z),k)∈T.SharedPairs ×ˢ (univ : Finset (Fin 3)) := ha
+    exact (mem_product.mp hh).1
   have hh := Sum.inr.inj he
   have hi : i=i' := congrArg Prod.fst hh
   have hl : z::T.X j::F.tail (i,j,z) k=z'::T.X j'::F.tail (i',j',z') k' :=
@@ -146,7 +148,9 @@ theorem tag_mem (hc : CubicOnSupport G) (hg : GirthFive G)
     {r : Fin 5} {a : ReturnIndex V} (ha : a∈F.ReturnSet) (hav : available r a) :
     F.tag a∈T.rootTags r := by
   rcases a with ⟨⟨i,j,z⟩,k⟩
-  have hp : (i,j,z)∈T.SharedPairs := (mem_product.mp ha).1
+  have hp : (i,j,z)∈T.SharedPairs := by
+    have hh : ((i,j,z),k)∈T.SharedPairs ×ˢ (univ : Finset (Fin 3)) := ha
+    exact (mem_product.mp hh).1
   obtain ⟨hn,hi,hj⟩ := T.mem_shared.mp hp
   have hX : T.X i≠T.X j := fun he=>hn (T.spokes_inj5 hc hg he)
   obtain ⟨hiC,hiA⟩ := T.mem_children.mp hi
@@ -164,7 +168,9 @@ theorem tag_mem (hc : CubicOnSupport G) (hg : GirthFive G)
 theorem short_keep {r : Fin 5} {a : ReturnIndex V} (ha : a∈F.ReturnSet) :
     ∃ t∈T.rootTags r,tagDepth t≤1 ∧ T.edge t=T.edge (F.tag a) := by
   rcases a with ⟨⟨i,j,z⟩,k⟩
-  have hp : (i,j,z)∈T.SharedPairs := (mem_product.mp ha).1
+  have hp : (i,j,z)∈T.SharedPairs := by
+    have hh : ((i,j,z),k)∈T.SharedPairs ×ˢ (univ : Finset (Fin 3)) := ha
+    exact (mem_product.mp hh).1
   obtain ⟨hn,hi,hj⟩ := T.mem_shared.mp hp
   fin_cases k
   · obtain ⟨t,ht,hl,he⟩ := T.canonical_child_edge r j (T.mem_children.mp hj).2
@@ -185,7 +191,7 @@ theorem total_cost : (∑ a∈F.ReturnSet,chargeCost available a)=8*T.SharedPair
 /-- All oriented parent returns are charged at their actual tagged
 occurrences. Three different orientations would already spend 24
 of the 20 available slots. -/
-theorem shared_pairs_le_two (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
+theorem shared_pairs_le_two (F : T.ReturnPack) (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
     (hm : G.edgeFinset.card=48) (hg : GirthFive G) : T.SharedPairs.card≤2 := by
   have hkeep : ∀ r : Fin 5,∀ a∈F.ReturnSet,available r a→∃ t∈T.rootTags r,
       (∀ b∈F.ReturnSet,available r b→F.tag b≠t) ∧ T.edge t=T.edge (F.tag a) := by
@@ -291,7 +297,7 @@ theorem solo_exists (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
 namespace Solo
 variable {T} (D : T.Solo)
 
-theorem shared_card : T.SharedPairs.card=2 := by rw [D.shared_eq]; simp [D.ne]
+theorem shared_card (D : T.Solo) : T.SharedPairs.card=2 := by rw [D.shared_eq]; simp [D.ne]
 
 theorem pair_eq {i j : Fin 5} {z : V} (hne : i≠j)
     (hi : z∈T.children i) (hj : z∈T.children j) :
@@ -351,6 +357,16 @@ theorem retained_two {r p : Fin 5} {y b : V} (hy : y∈T.children p)
     · exact ⟨p,T.tagIn (words_to_length G hv hcap),fun h=>(hA h).elim⟩
   · exact ⟨p,T.tagIn (words_to_length G hv hcap),fun _=>he⟩
 
+def commonAugActive {I : Type*} (P : Fin 5→I→Prop) (r : Fin 5) : Unit⊕I→Prop
+  | .inl _ => D.commonActive r
+  | .inr a => P r a
+
+instance {I : Type*} (P : Fin 5→I→Prop) [∀ r a,Decidable (P r a)] (r : Fin 5) (a : Unit⊕I) :
+    Decidable (D.commonAugActive P r a) := by
+  cases a with
+  | inl a => exact inferInstanceAs (Decidable (D.commonActive r))
+  | inr b => exact inferInstanceAs (Decidable (P r b))
+
 /-- After all sixteen return tags and the three common continuations
 have been accounted for, only one global deletion slot remains. -/
 theorem common_plus_cap (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
@@ -369,11 +385,7 @@ theorem common_plus_cap (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
     (∑ a∈S,chargeCost P a)≤1 := by
   classical
   let U : Finset (Unit⊕I) := {Sum.inl ()} ∪ S.image Sum.inr
-  let Q : Fin 5→Unit⊕I→Prop := fun r a=>a.elim (fun _=>D.commonActive r) (P r)
-  let _ : ∀ r a,Decidable (Q r a) := fun r a=>
-    match a with
-    | .inl _ => inferInstanceAs (Decidable (D.commonActive r))
-    | .inr b => inferInstanceAs (Decidable (P r b))
+  let Q := D.commonAugActive P
   let f : Unit⊕I→Tag V := Sum.elim (fun _=>D.commonTag) tag'
   have hmem : ∀ a : Unit⊕I,a∈U ↔ match a with
       | .inl _=>True
@@ -414,7 +426,7 @@ theorem common_plus_cap (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
     intro r b hb hq
     cases b with
     | inl b =>
-      refine ⟨.inr(D.j,[D.z,D.w]),D.common_keep hq,?_,?_,rfl⟩
+      refine ⟨.inr (D.j,[D.z,D.w]),D.common_keep hq,?_,?_,rfl⟩
       · intro a _ _; exact D.return_tag_ne F a D.wNoSpoke
       · intro a ha _
         cases a with
@@ -443,14 +455,14 @@ theorem common_plus_cap (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
           unfold chargeCost
           apply congrArg Finset.card
           ext r
-          simp [Q]
+          simp [Q,commonAugActive]
         _ = 3 := D.commonCost_eq
     have h1 : ∀ a∈S,chargeCost Q (.inr a)=chargeCost P a := by
       intro a _
       unfold chargeCost
       apply congrArg Finset.card
       ext r
-      simp [Q]
+      simp [Q,commonAugActive]
     rw [h0,sum_congr rfl h1]
   rw [D.shared_card,hs] at hb
   omega
@@ -464,7 +476,7 @@ theorem no_child_edge_oriented (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
   intro h
   let P := fun r (_ : Unit)=>2≤cap r p ∧ 2≤cap r q
   let _ : ∀ r a,Decidable (P r a) := fun r _=>inferInstanceAs (Decidable (2≤cap r p ∧ 2≤cap r q))
-  let tag : Unit→Tag V := fun _=>.inr(p,[y,b])
+  let tag : Unit→Tag V := fun _=>.inr (p,[y,b])
   have hnB : ∀ k,b≠T.X k := T.child_off_spoke hc hf hm hg hb
   have hnY : ∀ k,y≠T.X k := T.child_off_spoke hc hf hm hg hy
   have hv := T.valid_two (T.mem_children.mp hy).2 (T.mem_children.mp hy).1 h (hnB p)
@@ -486,7 +498,7 @@ theorem no_child_edge_oriented (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
       (∀ a∈({()}:Finset Unit),P r a→tag a≠t) ∧ T.edge t=T.edge (tag a) := by
     intro r a _ ha
     obtain ⟨k,hk,hnot⟩ := D.retained_two hb h.symm (hnY q) ha.2
-    refine ⟨.inr(k,[b,y]),hk,?_,?_,?_,Sym2.eq_swap⟩
+    refine ⟨.inr (k,[b,y]),hk,?_,?_,?_,Sym2.eq_swap⟩
     · intro a _ _; exact D.return_tag_ne F a hnY
     · exact fun hA=>(hnot hA).symm
     · intro a _ _ he
@@ -497,7 +509,7 @@ theorem no_child_edge_oriented (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
     (by decide +kernel : ∀ p q : Fin 5,3≤chargeCost (fun r (_ : Unit)=>2≤cap r p ∧ 2≤cap r q) ()) p q
   omega
 
-theorem no_child_edge (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
+theorem no_child_edge (D : T.Solo) (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
     (hm : G.edgeFinset.card=48) (hg : GirthFive G) (F : T.ReturnPack)
     {p q : Fin 5} {y b : V} (hy : y∈T.children p) (hb : b∈T.children q) :
     ¬G.Adj y b := by
@@ -510,14 +522,14 @@ theorem no_child_edge (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
 two additional length-three return tags. Their length-two targets
 are supplied by the retained-tag lemma, even if one parent is the
 sole double child. -/
-theorem no_outer_double (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
+theorem no_outer_double (D : T.Solo) (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
     (hm : G.edgeFinset.card=48) (hg : GirthFive G) (F : T.ReturnPack)
     {p q : Fin 5} {y y' b : V} (hy : y∈T.children p) (hy' : y'∈T.children q)
     (hne : y≠y') (h1 : G.Adj y b) (h2 : G.Adj y' b)
     (hb : ∀ k : Fin 5,b≠T.X k) : False := by
   let P := fun r (a : Fin 2)=>if a=0 then 3≤cap r p ∧ 2≤cap r q else 3≤cap r q ∧ 2≤cap r p
   let _ : ∀ r a,Decidable (P r a) := fun r a=>inferInstanceAs (Decidable (if a=0 then 3≤cap r p ∧ 2≤cap r q else 3≤cap r q ∧ 2≤cap r p))
-  let tag : Fin 2→Tag V := fun a=>if a=0 then .inr (p,[y,b,y']) else .inr(q,[y',b,y])
+  let tag : Fin 2→Tag V := fun a=>if a=0 then .inr (p,[y,b,y']) else .inr (q,[y',b,y])
   have hV0 := T.valid_three (T.mem_children.mp hy).2 (T.mem_children.mp hy).1 h1 (hb p) h2.symm hne.symm
   have hV1 := T.valid_three (T.mem_children.mp hy').2 (T.mem_children.mp hy').1 h2 (hb q) h1.symm hne
   have hinj : Set.InjOn tag ((univ : Finset (Fin 2)):Set (Fin 2)) := by
@@ -528,7 +540,7 @@ theorem no_outer_double (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
     fin_cases k
     · exact D.return_tag_ne F a hb
     · exact D.return_tag_ne F a hb
-  have hcommon : ∀ a∈(univ : Finset (Fin 2)),tag a≠D.commonTag ∧ tag a≠Sum.inr(D.j,[D.z,D.w]) := by
+  have hcommon : ∀ a∈(univ : Finset (Fin 2)),tag a≠D.commonTag ∧ tag a≠Sum.inr (D.j,[D.z,D.w]) := by
     intro a _
     fin_cases a <;> simp [tag,commonTag]
   have hlong : ∀ a∈(univ : Finset (Fin 2)),2≤tagDepth (tag a) := by intro a _; fin_cases a <;> decide
@@ -544,12 +556,12 @@ theorem no_outer_double (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
     intro r a _ ha
     fin_cases a
     · obtain ⟨k,hk,hnot⟩ := D.retained_two hy' h2 (hb q) ha.2
-      refine ⟨.inr(k,[y',b]),hk,?_,?_,?_,Sym2.eq_swap⟩
+      refine ⟨.inr (k,[y',b]),hk,?_,?_,?_,Sym2.eq_swap⟩
       · intro a _ _; exact D.return_tag_ne F a hb
       · exact fun hA=>(hnot hA).symm
       · intro a _ _; fin_cases a <;> simp [tag]
     · obtain ⟨k,hk,hnot⟩ := D.retained_two hy h1 (hb p) ha.2
-      refine ⟨.inr(k,[y,b]),hk,?_,?_,?_,Sym2.eq_swap⟩
+      refine ⟨.inr (k,[y,b]),hk,?_,?_,?_,Sym2.eq_swap⟩
       · intro a _ _; exact D.return_tag_ne F a hb
       · exact fun hA=>(hnot hA).symm
       · intro a _ _; fin_cases a <;> simp [tag]
@@ -651,7 +663,7 @@ theorem remaining_card (hc : CubicOnSupport G) (hg : GirthFive G) :
     · exact T.long_tag_mem hv0
     · exact T.long_tag_mem hv1
     · exact T.long_tag_mem D.common_valid
-  have hc3 : D.removedLong.card=3 := by unfold removedLong; simp [D.ne,D.ne.symm,D.hwj,D.hwj.symm]
+  have hc3 : D.removedLong.card=3 := by unfold removedLong; simp [D.ne,D.ne.symm,D.hwj.symm]
   rw [remainingLong,card_sdiff_of_subset hsub,T.long_card hc,hc3]
 
 theorem remaining_tip_geometry (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
@@ -725,7 +737,7 @@ theorem remaining_tip_injective (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
 /-- A sole double child would leave seventeen distinct long tips
 outside the nineteen short-frame vertices, exceeding 32 active
 vertices. -/
-theorem solo_impossible (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
+theorem solo_impossible (D : T.Solo) (hc : CubicOnSupport G) (hf : ¬HasFarEdges G 4)
     (hm : G.edgeFinset.card=48) (hg : GirthFive G) : False := by
   classical
   obtain ⟨F⟩ := T.return_pack_exists hc

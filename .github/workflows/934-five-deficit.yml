@@ -16,6 +16,10 @@ jobs:
   kernel:
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [CycleFiveDeficit, CycleFiveChildren]
     defaults:
       run:
         working-directory: novel/934-noncubic-edge-diameter
@@ -39,21 +43,17 @@ jobs:
           ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' CycleFiveDeficit.lean CycleFiveChildren.lean
           lake update
           lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases
-          lake build CycleFiveChildren
-          lake env lean -DwarningAsError=true CycleFiveDeficit.lean | tee CycleFiveDeficit-audit.log
-          lake env leanchecker --fresh CycleFiveDeficit
-          lake env lean -DwarningAsError=true CycleFiveChildren.lean | tee CycleFiveChildren-audit.log
-          lake env leanchecker --fresh CycleFiveChildren
-          python3 - <<'PY'
-          import re,pathlib
-          rows=re.findall(r"'Erdos934Subcubic\.([\w.]+)' depends on axioms: \[([^\]]*)\]",pathlib.Path("CycleFiveDeficit-audit.log").read_text())
-          expected={"Cycle5Frame.global_charge_cap","Cycle5Frame.global_charge_cap_two","Cycle5Frame.spoke_not_cycle","Cycle5Frame.spokes_inj5","Cycle5Frame.no_spoke_edges_48"}
+          lake build ${{ matrix.target }}
+          lake env lean -DwarningAsError=true "${{ matrix.target }}.lean" | tee exact-audit.log
+          lake env leanchecker --fresh "${{ matrix.target }}"
+          python3 - "${{ matrix.target }}" <<'PY'
+          import re,sys,pathlib
+          expected={
+              "CycleFiveDeficit":{"Cycle5Frame.global_charge_cap","Cycle5Frame.global_charge_cap_two","Cycle5Frame.spoke_not_cycle","Cycle5Frame.spokes_inj5","Cycle5Frame.no_spoke_edges_48"},
+              "CycleFiveChildren":{"Cycle5Frame.child_off_cycle","Cycle5Frame.child_off_spoke","Cycle5Frame.ReturnPack.shared_pairs_le_two","Cycle5Frame.ReturnPack.returns_with_extra","Cycle5Frame.sole_shared_pair","Cycle5Frame.Solo.common_plus_cap","Cycle5Frame.Solo.no_child_edge","Cycle5Frame.Solo.no_outer_double","Cycle5Frame.Solo.remaining_tip_injective","Cycle5Frame.no_shared_children_48"}
+          }[sys.argv[1]]
+          rows=re.findall(r"'Erdos934Subcubic\.([\w.]+)' depends on axioms: \[([^\]]*)\]",pathlib.Path("exact-audit.log").read_text())
           if {n for n,_ in rows}!=expected or len(rows)!=len(expected): raise ValueError(rows)
           if not all({a.strip() for a in ax.split(",") if a.strip()} <= {"propext","Classical.choice","Quot.sound"} for _,ax in rows): raise ValueError(rows)
-          print("audited",len(rows),"actual deficit declarations")
-          rows=re.findall(r"\'Erdos934Subcubic\\.([\\w.]+)\' depends on axioms: \\[([^\\]]*)\\]",pathlib.Path("CycleFiveChildren-audit.log").read_text())
-          expected={"Cycle5Frame.child_off_cycle","Cycle5Frame.child_off_spoke","Cycle5Frame.ReturnPack.shared_pairs_le_two","Cycle5Frame.ReturnPack.returns_with_extra","Cycle5Frame.sole_shared_pair","Cycle5Frame.Solo.common_plus_cap","Cycle5Frame.Solo.no_child_edge","Cycle5Frame.Solo.no_outer_double","Cycle5Frame.Solo.remaining_tip_injective","Cycle5Frame.no_shared_children_48"}
-          if {n for n,_ in rows}!=expected or len(rows)!=len(expected): raise ValueError(rows)
-          if not all({a.strip() for a in ax.split(",") if a.strip()} <= {"propext","Classical.choice","Quot.sound"} for _,ax in rows): raise ValueError(rows)
-          print("audited",len(rows),"actual child exclusion declarations")
+          print("audited",len(rows),"actual declarations")
           PY
