@@ -1,0 +1,30 @@
+name = "Erdos539Upper"
+version = "0.1.0"
+defaultTargets = ["Solution"]
+
+[leanOptions]
+autoImplicit = false
+warn.sorry = true
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+
+[[lean_lib]]
+name = "Gadget"
+
+[[lean_lib]]
+name = "Bridge"
+
+[[lean_lib]]
+name = "VariableCore"
+
+[[lean_lib]]
+name = "VariableWidth"
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"

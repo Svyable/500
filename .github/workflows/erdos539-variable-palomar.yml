@@ -1,0 +1,34 @@
+name: Erdős 539 variable upper Palomar preflight
+on:
+  push:
+    branches: ['palomar/erdos539-variable-77']
+permissions:
+  contents: read
+jobs:
+  independent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Pin Lean and commit
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          git rev-parse HEAD
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Independent build, replay and Comparator
+        run: bash verify-comparator.sh
+  palomar-mechanical-preflight:
+    uses: PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml@063828e4d5a13cb3a5f7a5f853b3c320e2d980dc
+    with:
+      repository: ${{ github.repository }}
+      commit: ${{ github.sha }}
+      pipeline_commit: 063828e4d5a13cb3a5f7a5f853b3c320e2d980dc
+      request_id: e539upper077
+      mode: full
+      execution_profile: palomar-standard-v1
+      options: '{"comparator_config_path":"comparator-erdos539-variable-77.json","authorization_relationship":"I am a responsible author or maintainer"}'

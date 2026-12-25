@@ -1,0 +1,91 @@
+version: "v0.4"
+project:
+  name: "Erdős #539: explicit 0.77 upper exponent coefficient via variable suspension widths"
+  description: >-
+    For the literal zero-inclusive cofactor threshold h(n) of Formal Conjectures,
+    for every natural number n at least ceil(exp(25000000000000)),
+    h(n) is at most sqrt(n) exp((77/100) sqrt(log n)).
+    The width of the separated suspension varies with depth: at depth t=2^s
+    use t^2 V levels, balancing its two positive-difference contributions.
+    This improves the previously certified explicit 7/5 coefficient.
+    It does not determine the exact multiplicative order of h(n), or assert
+    the global optimal exponent coefficient.
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  license: "Apache-2.0"
+repository:
+  role: "substantive-development"
+classification:
+  arxiv: ["math.NT", "math.CO"]
+  msc2020: ["11B75", "05D99"]
+sources:
+  - title: "Erdős #539 variable-width suspension upper coefficient 0.77"
+    location: "https://github.com/Svyable/500/tree/09680b6cebe115952fc173a1ac83c20d59269446/research/erdos-539-matching-upper"
+    type: "other"
+    authors: ["Sven Hardy Benson"]
+    relationship: "adapts"
+    note: "This is a source-based adaptation of the same-author prior Lean theorem, independently rebuilt and replayed at the exact pin. This snapshot extracts only the consumed geometric, number-encoding, depth and scalar lemmas, ports them to the module system, and exposes its explicit cutoff already chosen in that proof. It does not claim a second independent discovery."
+  - title: "ProofCouncil: An LLM Agent for Solving Open Mathematical Problems"
+    location: "https://arxiv.org/abs/2607.09474v1"
+    type: "paper"
+    authors: ["Johannes Schmitt", "Tim Gehrunger", "Jasper Dekoninck", "Gergely Bérczi", "Uri Kreitner", "Liam Price", "David Holmes"]
+    relationship: "adapts"
+    author_endorsement: "not-contacted"
+    note: "Appendix A, Lemmas A.5 and A.6 establish the antidiagonal strip and general separated suspension (including arbitrary K), and Theorem A.1 gives an unspecified sqrt-log exponent constant. The explicit width schedule and balanced recurrence used here sharpen their fixed-width iteration. No priority over their general construction or earlier unpublished Bollobás–Leader announcement is claimed."
+  - title: "ProofCouncil accompanying Lean development"
+    location: "https://github.com/eth-sri/proof-council/tree/4f05fbd371e53efa4edbfccd40b9b7dcd3ec3755"
+    type: "other"
+    relationship: "background"
+    note: "MIT-licensed prior formalization; this snapshot imports no ProofCouncil modules and does not vend those files. The mathematical construction and attribution are retained; source derives from the separately credited Svyable development."
+  - title: "Formal Conjectures: Erdős Problem 539"
+    location: "https://github.com/google-deepmind/formal-conjectures/blob/2413e93dbd558c851e41a1e31b7f39c20568e909/FormalConjectures/ErdosProblems/539.lean"
+    type: "other"
+    relationship: "adapts"
+    note: "Apache-2.0; the cofactor threshold definitions are reproduced in Challenge and Solution. The principal multiplicative-order question remains open."
+  - title: "The logarithmic correction scale in Erdős’s cofactor-set problem"
+    location: "https://conjectures.nist.al/results/erdos539-logarithmic-scale/"
+    type: "other"
+    authors: ["Jaime Nistal"]
+    relationship: "background"
+    author_endorsement: "not-contacted"
+    note: "The complementary lower-bound scale and earlier explicit lower coefficient; no Nistal code imported, no lower theorem submitted here."
+  - title: "The Set of Differences of a Given Set"
+    location: "https://doi.org/10.2307/2589556"
+    type: "paper"
+    authors: ["Andrew Granville", "Friedrich Roesler"]
+    relationship: "background"
+    note: "Classical positive-projection reformulation and prior exponent bounds, including the Freiman–Lev upper bound; bibliographic credit via ProofCouncil."
+related_formalizations:
+  - id: "https://github.com/Svyable/500/pull/495"
+    relationship: "builds-on"
+    note: "Same-author exact certified variable-width source; pin 09680b6cebe115952fc173a1ac83c20d59269446."
+  - id: "https://github.com/Svyable/500/pull/448"
+    relationship: "builds-on"
+    note: "Prior 7/5 explicit upper coefficient, same literal threshold; extended here."
+automation:
+  methods:
+    - method: "agent"
+      models: ["OpenAI ChatGPT"]
+      framework: "Maintainer-directed Lean research"
+      tool_setup: "Lean 4.36.0, Mathlib, leanchecker, Comparator, GitHub Actions"
+      prompting_notes: "Reverse-engineered and balanced suspension payments, exact coefficient extraction, kernel replay and minimal source snapshot."
+  notes: "Sven Hardy Benson directed development. AI assistance was used for mathematical exploration, formalization, arithmetic optimization, verification and packaging."
+fidelity:
+  divergences: >-
+    Challenge copies the Formal Conjectures zero-inclusive threshold definitions.
+    Natural division (including its zero cases) and n-element finsets are unchanged.
+    The source paper studies positive integers, whose witness sets are admissible
+    for the zero-inclusive upper bound. This is the explicit upper bound only,
+    with n at least the natural ceiling of exp(25000000000000); no lower or exact-order
+    theorem is in this Comparator configuration. The cutoff is explicit but
+    astronomically large. No statement of historical priority or optimality is made.
+review:
+  status: "self-assessed"
+  notes: "Kernel audits and independent machine replay; human review and comprehensive priority audit remain outstanding."
+alignment:
+  namespace: "Erdos539"
+  statements:
+    - source: "Same-author variable-width upper theorem: explicit threshold specialization"
+      lean: "Erdos539.upper_77_explicit"
+      module: "Challenge"
+      status: "proved"
