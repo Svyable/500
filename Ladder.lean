@@ -783,7 +783,7 @@ theorem quarter_lower {n b m : Nat} (hn : 0 < n) (gr : Realized n (b+1) m)
   rw [weight_eq (G := G) L sym,weight_eq (G := G) L sym,weight_eq (G := G) L sym,factor,factor] at t
   have h := bound (G := G) (f := fun x y => slack G L x y * pg G L x y)
     (g := fun x y => b * slack G L x y) L
-    (fun x y e => by try dsimp only; rw [Nat.mul_comm]; exact Nat.mul_le_mul_right _ (cap x y e))
+    (fun x y e => by rw [Nat.mul_comm]; exact Nat.mul_le_mul_right _ (cap x y e))
   rw [factor] at h
   have lim := Nat.mul_le_mul_left b (budget (G := G) L sym den hn)
   apply Nat.le_of_mul_le_mul_right _ pos
@@ -897,7 +897,7 @@ theorem retained {L : List V} {b : Nat} (sym : ∀ {x y}, G x y → G y x)
   rw [weight_eq (G := G) L sym,weight_eq (G := G) L sym,weight_eq (G := G) L sym,factor] at t
   have h := bound (G := G) (f := fun x y => slack G L x y * pg G L x y)
     (g := fun x y => b * slack G L x y) L
-    (fun x y e => by try dsimp only; rw [Nat.mul_comm]; exact Nat.mul_le_mul_right _ (cap x y e))
+    (fun x y e => by rw [Nat.mul_comm]; exact Nat.mul_le_mul_right _ (cap x y e))
   rw [factor] at h
   have lim := Nat.mul_le_mul_left b (budget (G := G) L sym den hn)
   have extra := bound (G := G)
@@ -947,7 +947,7 @@ theorem retained_with_four_degree {L : List V} {b : Nat}
     3*mass G L (fun x y => pg G L x y*pg G L x y) at t
   have h := bound (G := G) (f := fun x y => slack G L x y * pg G L x y)
     (g := fun x y => b * slack G L x y) L
-    (fun x y e => by try dsimp only; rw [Nat.mul_comm]; exact Nat.mul_le_mul_right _ (cap x y e))
+    (fun x y e => by rw [Nat.mul_comm]; exact Nat.mul_le_mul_right _ (cap x y e))
   rw [factor] at h
   change mass G L (fun x y => slack G L x y * pg G L x y) ≤ b*Z at h
   have h3 := Nat.mul_le_mul_left 3 h
@@ -1135,7 +1135,7 @@ theorem regular {L : List V} {b : Nat} (sym : ∀ {x y}, G x y → G y x)
     factor,factor,eq,Nat.mul_assoc 6] at t
   have h := bound (G := G) (f := fun i j => slack G L i j * pg G L i j)
     (g := fun i j => b * slack G L i j) L
-    (fun i j e => by try dsimp only; rw [Nat.mul_comm]; exact Nat.mul_le_mul_right _ (cap i j e))
+    (fun i j e => by rw [Nat.mul_comm]; exact Nat.mul_le_mul_right _ (cap i j e))
   rw [factor] at h
   have rev : mass G L (pg G L) ≤ mass G L (slack G L) :=
     Nat.le_of_mul_le_mul_left (by omega : b*mass G L (pg G L) ≤ b*mass G L (slack G L))
