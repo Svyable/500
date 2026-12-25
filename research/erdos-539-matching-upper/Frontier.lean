@@ -47,7 +47,7 @@ theorem stripTri_double_card (W : ℕ) (hW : 2 ≤ W) :
     _ = (W-1)*(W-1)-(W-1) := hc
     _ = (W-1)*((W-1)-1) := by
       conv_rhs => rw [Nat.mul_sub_left_distrib, Nat.mul_one]
-    _ = (W-1)*(W-2) := by congr 1 <;> omega
+    _ = (W-1)*(W-2) := by congr 1
 
 private lemma strip_xaxis (W : ℕ) (hW : 2 ≤ W) (a : ℤ)
     (ha : 0 ≤ a) (haW : a ≤ (W:ℤ)^2) :
@@ -258,7 +258,8 @@ lemma base_pos_five_halves (W : ℕ) (hW : 2 ≤ W) :
       _ ≤ 5*(W:ℝ)^2+0 := add_le_add (le_refl _) (by linarith)
       _ = _ := add_zero _
   calc
-    _ = (2*((posDiff (baseSet W)).card:ℝ))/2 := by ring
+    _ = (2*((posDiff (baseSet W)).card:ℝ))/2 :=
+      (mul_div_cancel_left₀ _ (by norm_num : (2:ℝ) ≠ 0)).symm
     _ ≤ (5*(W:ℝ)^2)/2 := div_le_div_of_nonneg_right (he.trans_le h3) (by norm_num)
     _ = _ := by ring
 
