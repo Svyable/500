@@ -134,7 +134,7 @@ theorem sumOn_add (L : List V) (f g : V → Nat) :
 theorem sumOn_mono (L : List V) (f g : V → Nat)
     (h : ∀ x ∈ L, f x ≤ g x) : sumOn L f ≤ sumOn L g := by
   induction L with
-  | nil => rfl
+  | nil => exact Nat.zero_le _
   | cons x L ih =>
     have a := h x (by simp)
     have b := ih (fun y hy => h y (by simp [hy]))
@@ -144,7 +144,7 @@ theorem sumOn_mono (L : List V) (f g : V → Nat)
 theorem sumOn_const (L : List V) (c : Nat) :
     sumOn L (fun _ => c) = L.length*c := by
   induction L with
-  | nil => rfl
+  | nil => simp [sumOn]
   | cons x L ih =>
     simp [sumOn,Nat.add_mul] at ih ⊢
     omega
@@ -174,8 +174,9 @@ theorem sumOn_swap (A B : List V) (f : V → V → Nat) :
 theorem cross_swap (G : V → V → Prop) (A B : List V)
     (sym : ∀ {x y}, G x y → G y x) :
     sumOn A (deg G B) = sumOn B (deg G A) := by
-  simp only [deg_sumOn]
-  rw [sumOn_swap]
+  have d (L : List V) : deg G L = fun x => sumOn L (fun y => if G x y then 1 else 0) :=
+    funext (deg_sumOn G L)
+  rw [d B,d A,sumOn_swap]
   have h (y : V) : (fun x => if G x y then 1 else 0) =
       (fun x => if G y x then 1 else 0) := by
     funext x
@@ -200,8 +201,9 @@ theorem cut_balance (G : V → V → Prop) (L : List V) (p : V → Prop)
   let K := part L (fun x => ¬p x)
   have h (x : V) : deg G L x = deg G H x+deg G K x := (deg_partition G L p x).symm
   have a : sumOn H (deg G L) = arcs G H + sumOn H (deg G K) := by
-    simp only [h,sumOn_add]
-    rfl
+    calc
+      _ = sumOn H (fun x => deg G H x+deg G K x) := congrArg (sumOn H) (funext h)
+      _ = _ := by rw [sumOn_add]; rfl
   have b : sumOn K (deg G L) = arcs G K + sumOn H (deg G K) := by
     have j := cross_swap G K H sym
     calc
@@ -313,7 +315,7 @@ theorem high_stats (L : List V) (f : V → Nat)
     sumOn (part L (fun x => 9 ≤ f x)) f =
       9*num (L.map f) 9+10*num (L.map f) 10+11*num (L.map f) 11 := by
   induction L with
-  | nil => decide
+  | nil => simp [part,num,sumOn]
   | cons x L ih =>
     have r := range x (by simp)
     obtain ⟨a,b⟩ := ih (fun y hy => range y (by simp [hy]))
@@ -391,10 +393,192 @@ theorem no_three_sevens {G : V → V → Prop} {L : List V}
   have hd : sumOn H (deg G L)=117 := by omega
   have lower := (cut_balance G L (fun x => 9 ≤ deg G L x) sym).2.2
   change 2*sumOn H (deg G L) ≤ arcs G L+arcs G H at lower
-  have upper := high_mantel len nd sym old H rfl (by omega)
+  have upper := high_mantel (G := G) len nd sym old H rfl (by omega)
   rw [hl] at upper
   rw [hd,edges] at lower
   omega
+
+theorem graph_degree_range {G : V → V → Prop} {L : List V}
+    (len : L.length=17) (sym : ∀ {x y}, G x y → G y x) (nd : L.Nodup)
+    (old : ∀ x y, G x y → Book G 3 x y) (edges : arcs G L=146)
+    (x : V) (hx : x ∈ L) : 6 ≤ deg G L x ∧ deg G L x ≤ 11 := by
+  let ds := L.map (deg G L)
+  have bd := OddPage.seventeen_four_variance (G := G) len sym nd old edges
+  have total : (ds.map (fun x => OddPage.degreeDefect x 8)).sum = OddPage.degreeLoss G L 8 := by
+    simp [ds,OddPage.degreeLoss,List.map_map,Function.comp_def]
+  have d := defect_le_sum ds (deg G L x) (List.mem_map.mpr ⟨x,hx,rfl⟩)
+  rw [total] at d
+  exact defect_range _ (by omega)
+
+theorem num_member (ds : List Nat) (k : Nat) : 0 < num ds k ↔ k ∈ ds := by
+  induction ds with
+  | nil => simp [num]
+  | cons d ds ih =>
+    by_cases a : d=k
+    · subst d
+      simp [num,List.countP_cons]
+    simp [num,List.countP_cons,a] at ih ⊢ <;> assumption
+
+theorem profile_witness (L : List V) (f : V → Nat) (k : Nat)
+    (nonzero : 0 < num (L.map f) k) : ∃ x ∈ L, f x = k := by
+  have h := (num_member (L.map f) k).mp nonzero
+  exact List.mem_map.mp h
+
+theorem profile_nonzero {L : List V} {f : V → Nat} {x : V}
+    (hx : x ∈ L) : 0 < num (L.map f) (f x) :=
+  (num_member (L.map f) (f x)).mpr (List.mem_map.mpr ⟨x,hx,rfl⟩)
+
+theorem neighbor_witness (G : V → V → Prop) (L : List V) (x : V)
+    (nonzero : 0 < deg G L x) : ∃ y ∈ L, G x y := by
+  induction L with
+  | nil => simp [deg] at nonzero
+  | cons y L ih =>
+    by_cases h : G x y
+    · exact ⟨y,by simp,h⟩
+    have a : 0 < deg G L x := by
+      simp [deg,List.countP_cons,h] at nonzero ⊢ <;> assumption
+    obtain ⟨z,hz,e⟩ := ih a
+    exact ⟨z,by simp [hz],e⟩
+
+theorem degree_le_profile (G : V → V → Prop) (L : List V) (x : V)
+    (f : V → Nat) (k : Nat) (h : ∀ y ∈ L, G x y → f y=k) :
+    deg G L x ≤ num (L.map f) k := by
+  induction L with
+  | nil => exact Nat.zero_le _
+  | cons y L ih =>
+    have tail := ih (fun z hz => h z (by simp [hz]))
+    by_cases e : G x y
+    · have hy := h y (by simp) e
+      simp [deg,num,List.countP_cons,e,hy] at tail ⊢
+      omega
+    by_cases c : f y=k <;>
+      simp [deg,num,List.countP_cons,e,c] at tail ⊢ <;> omega
+
+/-- Degree 11 is impossible in the real 17-vertex graph: the defect budget
+leaves no smaller off-band vertex, and any triangle would exceed degree 26. -/
+theorem no_elevens {G : V → V → Prop} {L : List V}
+    (len : L.length=17) (sym : ∀ {x y}, G x y → G y x) (nd : L.Nodup)
+    (all : ∀ x, x ∈ L) (old : ∀ x y, G x y → Book G 3 x y)
+    (edges : arcs G L=146) (eleven : 0 < num (L.map (deg G L)) 11) : False := by
+  let ds := L.map (deg G L)
+  have pp := graph_profile len sym nd old edges
+  change num ds 6+num ds 7+num ds 8+num ds 9+num ds 10+num ds 11=17 ∧
+    6*num ds 6+7*num ds 7+8*num ds 8+9*num ds 9+10*num ds 10+11*num ds 11=146 ∧
+    18*(6*num ds 6+2*num ds 7+2*num ds 10+6*num ds 11)+3*Lower.loss G L 3+2*Lower.fourSlack G L ≤132 at pp
+  change 0 < num ds 11 at eleven
+  obtain ⟨x,_,dx⟩ := profile_witness L (deg G L) 11 eleven
+  have low (y : V) : 8 ≤ deg G L y := by
+    have h := graph_degree_range len sym nd old edges y (all y)
+    have mem := profile_nonzero (f := deg G L) (all y)
+    by_cases a : deg G L y=6
+    · change 0 < num ds (deg G L y) at mem
+      rw [a] at mem
+      omega
+    by_cases a : deg G L y=7
+    · change 0 < num ds (deg G L y) at mem
+      rw [a] at mem
+      omega
+    omega
+  obtain ⟨y,_,e⟩ := neighbor_witness G L x (by omega)
+  obtain ⟨z,p⟩ := (old x y e).1
+  have h := (triangle_cap len nd old e p.2 (sym p.1)).1
+  have hy := low y
+  have hz := low z
+  omega
+
+/-- The one- or two-tens profile with no degree7 or degree6 cannot supply
+the ten distinct lower-degree neighbors each degree10 vertex needs. -/
+theorem no_small_tens {G : V → V → Prop} {L : List V}
+    (len : L.length=17) (sym : ∀ {x y}, G x y → G y x) (nd : L.Nodup)
+    (all : ∀ x, x ∈ L) (old : ∀ x y, G x y → Book G 3 x y)
+    (edges : arcs G L=146)
+    (no6 : num (L.map (deg G L)) 6 = 0)
+    (no7 : num (L.map (deg G L)) 7 = 0)
+    (some10 : 0 < num (L.map (deg G L)) 10)
+    (few8 : num (L.map (deg G L)) 8 < 10) : False := by
+  let ds := L.map (deg G L)
+  obtain ⟨x,_,dx⟩ := profile_witness L (deg G L) 10 some10
+  have low (y : V) : 8 ≤ deg G L y := by
+    have h := graph_degree_range len sym nd old edges y (all y)
+    have mem := profile_nonzero (f := deg G L) (all y)
+    by_cases a : deg G L y=6
+    · rw [a] at mem
+      omega
+    by_cases a : deg G L y=7
+    · rw [a] at mem
+      omega
+    omega
+  have adj (y : V) (_ : y ∈ L) (e : G x y) : deg G L y=8 := by
+    obtain ⟨z,p⟩ := (old x y e).1
+    have h := (triangle_cap len nd old e p.2 (sym p.1)).1
+    have hy := low y
+    have hz := low z
+    omega
+  have cap := degree_le_profile G L x (deg G L) 8 adj
+  omega
+
+/-- Every page count is an actual sum over common-neighbor incidences. -/
+theorem page_sumOn (G : V → V → Prop) (L : List V) (x y : V) :
+    Lower.pg G L x y = sumOn L (fun z => if Page G x y z then 1 else 0) := by
+  exact deg_sumOn (fun (_ : V) (z : V) => Page G x y z) L x
+
+theorem page_partition (G : V → V → Prop) (L : List V) (p : V → Prop)
+    (x y : V) :
+    Lower.pg G (part L p) x y + Lower.pg G (part L (fun z => ¬p z)) x y =
+      Lower.pg G L x y := by
+  simp only [page_sumOn]
+  exact sumOn_partition L p _
+
+theorem sumOn_zero (L : List V) : sumOn L (fun _ => 0) = 0 := by
+  rw [sumOn_const,Nat.mul_zero]
+
+theorem sumOn_if (L : List V) (p : Prop) (f : V → Nat) :
+    (if p then sumOn L f else 0) = sumOn L (fun x => if p then f x else 0) := by
+  by_cases h : p <;> simp [h,sumOn_zero]
+
+/-- At one fixed vertex, the same middle-edge triangular incidence can be
+counted through either of two classes. This is the actual crown seam. -/
+theorem local_cross_pages (G : V → V → Prop) (H K : List V) (v : V)
+    (sym : ∀ {x y}, G x y → G y x) :
+    sumOn H (fun w => if G v w then Lower.pg G K v w else 0) =
+      sumOn K (fun u => if G v u then Lower.pg G H v u else 0) := by
+  simp only [page_sumOn,sumOn_if]
+  rw [sumOn_swap]
+  apply congrArg (sumOn K)
+  funext u
+  apply congrArg (sumOn H)
+  funext w
+  have same : G u w ↔ G w u := ⟨sym,sym⟩
+  by_cases a : G v u <;> by_cases b : G v w <;> simp [Page,a,b,same]
+
+/-- Exact-zero degree loss forces the two consecutive degree values. -/
+theorem defect_zero_range (d : Nat) (h : OddPage.degreeDefect d 8 = 0) :
+    d=8 ∨ d=9 := by
+  by_cases low : d ≤ 7
+  · have a : 1 ≤ 8-d := by omega
+    have b : 2 ≤ 9-d := by omega
+    have c := Nat.mul_le_mul a b
+    change 2 ≤ (8-d)*(9-d) at c
+    change (d-8)*(d-9)+(8-d)*(9-d)=0 at h
+    omega
+  by_cases high : 10 ≤ d
+  · have a : 2 ≤ d-8 := by omega
+    have b : 1 ≤ d-9 := by omega
+    have c := Nat.mul_le_mul a b
+    change 2 ≤ (d-8)*(d-9) at c
+    change (d-8)*(d-9)+(8-d)*(9-d)=0 at h
+    omega
+  omega
+
+theorem perfect_degree {G : V → V → Prop} {L : List V}
+    (loss : OddPage.degreeLoss G L 8=0) {x : V} (hx : x ∈ L) :
+    deg G L x=8 ∨ deg G L x=9 := by
+  let ds := L.map (deg G L)
+  have t := defect_le_sum ds (deg G L x) (List.mem_map.mpr ⟨x,hx,rfl⟩)
+  have eq : (ds.map (fun d => OddPage.degreeDefect d 8)).sum = OddPage.degreeLoss G L 8 := by
+    simp [ds,OddPage.degreeLoss,List.map_map,Function.comp_def]
+  rw [eq,loss] at t
+  exact defect_zero_range _ (by omega)
 
 end
 #print axioms triangle_degree_eq
@@ -406,5 +590,9 @@ end
 #print axioms cut_balance
 #print axioms high_mantel
 #print axioms no_three_sevens
+#print axioms no_elevens
+#print axioms no_small_tens
+#print axioms local_cross_pages
+#print axioms perfect_degree
 end Seventeen
 end Erdos600
