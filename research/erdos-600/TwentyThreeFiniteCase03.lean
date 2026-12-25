@@ -183,7 +183,7 @@ theorem table_checked : matchingTables s=true := by
   have b := all_flatten_true pairBlocks (fun m=>s.options.flatten.all (pairGood s m)) hp
   rw [optBlocks_cover] at a
   rw [pairBlocks_cover] at b
-  rw [a,b]
+  simp only [a,b,Bool.true_and]
 
 #print axioms table_checked
 
