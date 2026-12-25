@@ -94,8 +94,9 @@ theorem t1_mark_capacity_exact :
        (if degIn G T.L9s x=1 then 1 else 0)+2*(if x∈T.t1P0 then 1 else 0) := by
     intro x hx
     have hd:=T.t1_outer_degree_L K (T.t1_S_subset_L K hx)
-    simp only [t1Marked,t1P0,mem_filter,hx,true_and]
-    split <;> split <;> split <;> omega
+    by_cases hp:x∈T.outerSpecial9 <;> by_cases h0:degIn G T.L9s x=0 <;>
+      by_cases h1:degIn G T.L9s x=1 <;>
+      simp [t1Marked,t1P0,hx,hp,h0,h1,Nat.pos_iff_ne_zero] <;> omega
   have he : (∑ x∈T.outerSingle9,(if x∈T.t1Marked then degIn G T.Z9s x else 0))=
       ∑ x∈T.t1Marked,degIn G T.Z9s x := by
     rw [←sum_filter]
@@ -148,7 +149,7 @@ theorem t1_Z1_card : T.t1Z1.card=2 ∧ (∀ z∈T.t1Z1,degIn G T.Z9s z=1) := by
 
 
 theorem t1_P0_card_le : T.t1P0.card≤2 := by
-  simpa [T.t1_special_card K] using (card_le_card (filter_subset (fun x=>degIn G T.L9s x=0) T.outerSpecial9))
+  simpa [t1P0,T.t1_special_card K] using (card_le_card (filter_subset (fun x=>degIn G T.L9s x=0) T.outerSpecial9))
 
 theorem t1_P0_disjoint_D1 : Disjoint T.t1P0 (T.t1D1∩T.outerSpecial9) := by
   rw [Finset.disjoint_left]
@@ -336,8 +337,10 @@ theorem t1_noHigh_two : T.t1NoHigh.card=2 ∧
   have hC:=T.t1_mark_capacity_exact K
   have hM:=T.t1_marked_demand K
   have hloc:∀ z∈T.t1NoHigh,degIn G T.L9s z=3:=fun z hz=>T.t1_noHigh_three K hz
-  rw [sum_congr rfl hloc] at hM
-  simp only [sum_const,nsmul_eq_mul,Nat.mul_comm] at hM
+  have he : (∑ z∈T.t1NoHigh,degIn G T.L9s z)=3*T.t1NoHigh.card := by
+    rw [sum_congr rfl hloc]
+    simp [Nat.mul_comm]
+  rw [he] at hM
   have hN:=T.t1_noHigh_count K
   omega
 
@@ -362,6 +365,7 @@ theorem t1_other_blank_high_one {z : V} (hz : z∈T.Z9s) (hn:z∉T.t1NoHigh) :
   have hB : (∑ x∈B,degIn G T.outerHigh9 x)≤4 := by
     have hle:=sum_le_sum_of_subset_of_nonneg
       (f:=degIn G T.outerHigh9) (sdiff_subset : B⊆T.Z9s) (fun _ _ _=>Nat.zero_le _)
+    change (∑ x∈B,degIn G T.outerHigh9 x)≤_ at hle
     omega
   have hp:∀ x∈B,1≤degIn G T.outerHigh9 x:=by
     intro x hx
