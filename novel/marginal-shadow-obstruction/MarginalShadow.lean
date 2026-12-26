@@ -68,8 +68,8 @@ theorem image_hist_eq {V W Z : Type*} [DecidableEq W] [DecidableEq Z]
     · rintro ⟨x,⟨hx,hp⟩,rfl⟩
       exact ⟨⟨x,hx,rfl⟩,hp⟩
   unfold hist
-  rw [he,card_image_of_injOn]
-  exact hf.mono (show G.filter (fun x=>p (f x)=z) ⊆ G from filter_subset _ _)
+  rw [he]
+  exact card_image_of_injOn (hf.mono (show G.filter (fun x=>p (f x)=z) ⊆ G from filter_subset _ _))
 
 def words (G : Finset Edge) (k : ℕ) :=
   Fintype.piFinset (fun _ : Fin k=>G)
@@ -351,4 +351,17 @@ theorem tensor_opposite_injectivity {k : ℕ} (hk : 0<k) :
 #print axioms weighted_bin_eq
 #print axioms second_moment_eq_card_iff
 #print axioms tensor_opposite_injectivity
+end MarginalShadow
+
+namespace MarginalShadow
+/-- Dropping injectivity makes the square tariff false: the 3×3 graph has
+sum-bin square count 19 and the exact rational-power comparison 19^25>3^66
+certifies the uniform-mass expression 19·3^(-66/25)>1. -/
+theorem dropped_diagonal_control :
+    let F := ({0,1,2}:Finset ℤ).product {0,1,2}
+    F.card=9 ∧ (F.image diffProj).card=5 ∧
+      (∑ z∈F.image sumProj,(hist F sumProj z)^2)=19 ∧
+      (3:ℕ)^66 < 19^25 := by decide
+
+#print axioms dropped_diagonal_control
 end MarginalShadow
