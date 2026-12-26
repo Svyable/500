@@ -285,7 +285,9 @@ theorem two_half_feasible :
     have h10 : v≠10 := fun h=>hv (h.symm ▸ (by decide : 10∈vertices twoTriangles))
     have h11 : v≠11 := fun h=>hv (h.symm ▸ (by decide : 11∈vertices twoTriangles))
     have h13 : v≠13 := fun h=>hv (h.symm ▸ (by decide : 13∈vertices twoTriangles))
-    norm_num [outInc,inInc,twoTriangles,oneAt,hv,half,eq_comm,h0,h1,h4,h10,h11,h13]
+    have hz : oneAt twoTriangles v=0 := by simp [oneAt,hv]
+    rw [hz]
+    norm_num [outInc,inInc,twoTriangles,half,eq_comm,h0,h1,h4,h10,h11,h13]
 
 /-- Each component separately has a degree-one, distinct-difference
 integral orientation. The cross-gap pair constraints are the only wall. -/
@@ -311,7 +313,7 @@ theorem individual_actual :
     · intro e he f hf hn hg
       simp [A] at he hf
       rcases he with rfl|rfl|rfl <;> rcases hf with rfl|rfl|rfl <;>
-        first | exact hn rfl | norm_num [gap] at hg
+        first | exact (hn rfl).elim | norm_num [gap] at hg
   · apply (binary_feasible_iff B hoB _ _).mpr
     let y (e : Edge) : ℚ := if e=(10,13) then 0 else 1
     refine ⟨y,?_,?_,?_⟩
@@ -323,7 +325,7 @@ theorem individual_actual :
     · intro e he f hf hn hg
       simp [B] at he hf
       rcases he with rfl|rfl|rfl <;> rcases hf with rfl|rfl|rfl <;>
-        first | exact hn rfl | norm_num [gap] at hg
+        first | exact (hn rfl).elim | norm_num [gap] at hg
 
 theorem two_joint_impossible :
     ¬Actual twoTriangles (oneAt twoTriangles) (oneAt twoTriangles) := by
