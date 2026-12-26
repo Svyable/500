@@ -196,8 +196,12 @@ theorem marked_demand_global :
     intro z hz
     rcases F.blank_classes hz with ⟨ha,hc,h1,h2⟩|⟨ha,hc,h1,h2⟩|⟨ha,hc,h1,h2⟩|⟨ha,hc,h1,h2⟩
     · simpa [ha,hc,h1] using F.lowA_marked ha
-    · simpa [ha,hc,h1] using F.ordC_marked hc
-    · simpa [ha,hc,h1] using F.deg1_baseline_marked hz (mem_filter.mp h1).2 (F.deg1_mass_three h1)
+    · have hp := F.ordC_marked hc
+      have hp' : 1≤degIn G T.markedR1 z := by omega
+      simpa [ha,hc,h1] using hp'
+    · have hp := F.deg1_baseline_marked hz (mem_filter.mp h1).2 (F.deg1_mass_three h1)
+      have hp' : 1≤degIn G T.markedR1 z := by omega
+      simpa [ha,hc,h1] using hp'
     · simp [ha,hc,h1]
   have hs := sum_le_sum hloc
   rw [sum_add_distrib,sum_add_distrib,T.indicator_sum_R1 hA 3,T.indicator_sum_R1 hC 1,
@@ -269,6 +273,8 @@ theorem final_counts :
   have hb := F.marked_budget
   have hmark := degIn_symm G T.Z9s T.markedR1
   rw [sum_congr rfl (fun x hx=>F.marked_dZ hx),sum_const,nsmul_eq_mul,mul_one] at hmark
+  have hmark' : (∑ z∈T.Z9s,degIn G T.markedR1 z)=T.markedR1.card := hmark
+  rw [hmark'] at hd hb
   omega
 
 theorem every_nonmark_LL_neighbor {u : V} (hu : u∈T.L9s) (hn : u∉T.markedR1) :
