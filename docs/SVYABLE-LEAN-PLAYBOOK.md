@@ -71,7 +71,7 @@ This is the stronger form of *Reverse the stack*, *Shadow*, and *Book fold*, not
 
 **Example (#460):** a rejected centre can force proper reciprocal mass when only finitely many exceptional primes occur in a prefix. The upper jaw bounds rough mass using the prime factors of the shifted rough offsets. The next neck is a weighted lower or upper budget valid at the *same endpoint*, across all necessary scales. A recurring CRT block is not a pointwise lower bound. The result remains open until that uniform seam is proved.
 
-## Named moves: two wallets, private ink, mirror cut, translation symmetry attack, glide symmetry attack, book fold, certificate scissors, choose your tariff, cap the cake, borrow a design, omit a row, attack the naïve, prune to the last root, survival core, condition and recenter, tensorize the price, replicate around the seam, price two positions, saturate the ledger, conditional copy, rank attack, loop attack
+## Named moves: two wallets, private ink, mirror cut, translation symmetry attack, glide symmetry attack, book fold, certificate scissors, choose your tariff, cap the cake, borrow a design, omit a row, attack the naïve, prune to the last root, survival core, condition and recenter, tensorize the price, replicate around the seam, price two positions, saturate the ledger, conditional copy, rank attack, loop attack, close small clusters then match once
 
 These names are retrieval cues from the Svyable Math Dream vocabulary, not proof status. A move earns its name only when its exact hypotheses, transformation, and Lean declaration are pinned; resemblance to a past success is a search heuristic, never a lemma. The clone inherits the proof plan, never the proof status.
 
@@ -284,6 +284,20 @@ Count independent information, not equations. Express a candidate's actual equal
 **Mandatory controls:** maps on integers $F_0(x)=x+1$, $F_1(x)=x-1$ return exactly to the start despite two nonzero movements. The absolute displacement tariffs $1+1$ are not an additive signed drift. For a quotient, $x\mapsto x+1$ is the identity modulo 1 but has lifted displacement 1; a base-point loop cannot be used to claim return upstairs. On two states, a swap is nonexpansive and repeats after two steps, so nonexpansiveness alone does not force convergence.
 
 **Lean obligations:** a typed path/composition, local feasibility and actual endpoint equality or lifted displacement; a telescoping sum or product inequality with sign and domain hypotheses; a verified strict obstruction, invariant neighborhood or fixed-point statement only when supported; sharp/degenerate mutation controls; exact-head warning-fatal build, standard-only axioms and independent kernel replay. Classical telescoping, difference constraints and contraction principles are not new mathematical claims. Transfer to #460 blocker-expiry paths (a repeated phase need not return to the same actual integer height), #650 window translation/glide cycles, #934 nonbacktracking cycle incidence, dynamic programming residual loops and finite network return maps. Use the loop only if it changes the actual endpoint or exposes a missing condition.
+
+
+### Close small clusters, then match once
+
+Use when recursively gluing compatible pieces creates an exploding catalogue or charges the same resource repeatedly. Separate **closure** from **exchange**.
+
+1. Pick the smallest set of local merge rules that makes the pieces useful. Prove every initial piece belongs to the finite catalogue, and every admissible small merge stays in it; supply a decreasing termination measure and explicit coverage of boundary identifications. A finite successful sample is not a closure proof.
+2. Freeze the resulting disjoint clusters. Build an exact compatibility graph on the clusters using interfaces whose witnesses survive in the original object. Select a maximal matching of compatible pairs **once**. Unmatched clusters contain no compatible pair; this does not mean a maximal matching has maximum size or maximum weight. Do not recursively remerge pairs.
+3. Price single clusters and matched pairs by distinct rational tariffs. Prove the local inequality for each type, and globally prove every resource carries total weight at most its capacity, including crossing incidences and zero weights. Sum the inequalities over the partition; no resource can be charged twice just because two local interfaces are individually legal.
+4. A Lean certificate needs the closure/coverage theorem, the disjoint matching and its maximality contract, all local tariff inequalities, and a shared-resource budget. A search may find a pairing or weights, but only the checker proves the bound. Retain exact numerators rather than floating-point feasibility.
+
+**Standing falsifiers.** On the path A—B—C both interfaces may be legal; merging both simultaneously double-uses B. On the four-vertex path with edge weights 10, 1, 10, choosing the middle edge is maximal but costs only 1, whereas the two outer edges cost 20. Neither compatibility alone nor maximality yields an optimal tariff. Remove any proposed per-resource capacity and require a real counterexample.
+
+**Source and live consumers.** Wu–Peng's [(10,8) Brown–Erdős–Sós preprint](https://hexagonmath.org/2612.07701v1) and [MIT-licensed pinned source](https://github.com/zxcipo753/brown-erdos-sos-ten-eight-three-sixteenths/tree/bb00f2d3688d745272f74887b9dcff643ab083ab) motivate this separation: small closure, one-shot matching, joint integer-weight certificate. The donor reports verification of its earlier finite upper-bound machinery, not kernel verification of every new analytical result. No copied proof or priority claim. For #650 use only actual-window compatible row blocks; for #311 match escaping-edge/deletion packets without assuming singleton-centre holes suffice. Both are proposed consumers, not certified new bounds.
 
 ## 10x Sven
 
