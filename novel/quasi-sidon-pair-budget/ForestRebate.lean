@@ -83,7 +83,7 @@ theorem outputEdgeCount_le_excess (P : Finset α) (f : α → β) (tag : α → 
   let : Nonempty (↑(outputTags P f tag y) : Set κ) := ⟨⟨k,hk⟩⟩
   have h := acyclic_edge_count (G.induce (↑(outputTags P f tag y) : Set κ)) ha
   rw [← SimpleGraph.card_filter_edgeFinset_toFinset_subset (G := G) (outputTags P f tag y)] at h
-  rw [Fintype.card_ofFinset (outputTags P f tag y) (fun _ => Iff.rfl)] at h
+  rw [Fintype.card_of_finset' (p := (↑(outputTags P f tag y) : Set κ)) (outputTags P f tag y) (fun _ => Iff.rfl)] at h
   simpa only [outputEdgeCount,tagMultiplicity] using h
 
 /-- The graph may even have cycles globally: only the graph induced at each
