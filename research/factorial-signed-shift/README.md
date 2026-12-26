@@ -1,42 +1,32 @@
 # Uniform signed factorial-shift prime factors
 
-Research checkpoint, verification pending. The fixed shift (+1) is the classical Murty–Wong consequence of abc (Erdős 977 factorial variant). The general uniform statement proved here is intended to allow a nonzero signed shift (r) varying with (n), `|r| <= (n!)^θ`, without any gcd assumption.
+## Certified result
 
-**Exact payment mechanism:** Henriksson's signed difference estimate gives, for each ε>0, one C with
+For fixed real parameters θ ≥ 0 and c > 0 with θ + c < 1, there is a threshold N such that for every natural n ≥ N and every nonzero signed integer r satisfying |r| ≤ (n!)^θ,
 
-`log(n!) <= C + (1+ε)(n log 4 + log rad(|n!+r|) + log |r|).`
+`P⁺(|n! + r|) > c n log n.`
 
-The same offset budget pays the divided shift and the gcd. There is no second θ loss. Thus for θ≥0, γ>0 and θ+γ<1, eventually every nonzero shift in this power window satisfies `log rad(|n!+r|) >= γ log(n!)`.
+This is the actual unconditional Lean declaration `FactorialShift.factorial_uniform_prime_sharp` in `FactorialShiftSharp.lean`, where P⁺ is Mathlib's `Nat.maxPrimeFac`. The threshold is uniform in r. There is no coprimality, fixed-shift or sign restriction. The exponent-one boundary fails with r=1−n!, producing 1. The coefficient 1−θ is the coefficient certified by this argument; no assertion of optimality is made.
 
-Using Mathlib's elementary `log primorial(k) <= k log 4` and the explicit integral bounds on log factorial, this gives the actual maximum prime factor lower bound `P⁺(|n!+r|) > c n log n` uniformly for every positive c with θ+c log4<1. Both quantifiers are uniform in r; the threshold depends only on fixed coefficients.
+The signed difference estimate accounts for the gcd and the divided shift together. For each ε>0 it supplies one C with
 
-The full coefficient `c<1−θ` is an exact transfer theorem with the explicitly named prime-number-theorem linear upper tariff as a hypothesis; it is not yet discharged at this pinned donor toolchain. The boundary θ=1 genuinely fails: r=1−n! produces 1.
+`log(n!) ≤ C + (1+ε)(n log 4 + log rad(|n!+r|) + log |r|).`
 
-## Sources and scope
+For θ≥0, γ>0, θ+γ<1, it yields the uniform lower radical bound γ log(n!) ≤ log rad(|n!+r|). The actual Mathlib prime number theorem for the primorial then yields the coefficient above (rather than the elementary coefficient (1−θ)/log 4).
 
-- Adam Henriksson, *Finiteness in the generalized Brocard–Ramanujan problem*, v4, 25 Dec 2026, https://zenodo.org/records/25632062; pinned Lean donor https://github.com/ad-he-nx/brocard-ramanujan-lean/tree/8c9e6242153a0a4dda1e1634cdc10e62b066869a . `FactorialHeights.signed_bound`, `difference_bound`, logarithm/radical tools and `integer_abc` are imported, not copied or reproved. Donor source CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) and its OAI modules Apache-2.0, with original notices and port credits in https://github.com/ad-he-nx/brocard-ramanujan-lean/blob/8c9e6242153a0a4dda1e1634cdc10e62b066869a/NOTICE.md . No donor code is redistributed in this wrapper.
-- Imported OpenAI integer abc: exact donor upstream 25d68c071b4859f800ddbe07a3d51f37830104d2 (as attributed in Henriksson's port).
-- Murty–Wong (2002), *The ABC conjecture and prime divisors of the Lucas and Lehmer sequences*, includes the fixed +1 bound. The project does not claim novelty for +1 or any of the donor's eleven comparator declarations.
-- Mathlib 56a0058, Bo Cowgill's `Nat.maxPrimeFac`, and its Chebyshev/primorial bound.
+## Exact verification and reproduction
 
-The stronger uniform-shift statement is a direct extension of the signed difference estimate; literature and registry preflight found no exact duplicate, not a claim of priority. Kernel receipts, not this note, decide formal certification.
+The proof sources were certified at [f924b06c7a504038561760354885b0a87d1e2414](https://github.com/Svyable/500/tree/f924b06c7a504038561760354885b0a87d1e2414), [run 51882895152](https://github.com/Svyable/500/actions/runs/51882895152). Core job 160406199239 and actual provider job 160406198873 both returned success, including warning-fatal direct source, fresh independent kernel replay and named standard-only audits. This cleanup retains those proof sources unchanged and removes superseded incompatible wrappers. The new exact-head workflow independently reruns the same gate.
 
-## Controls
+From this directory, `lake exe cache get`, then `lake build`. The only default targets are the common core, PNT transfer and actual sharp wrapper. The exact independent replay command is `lake env leanchecker --fresh FactorialShiftSharp`; `lake env lean -DwarningAsError=true SharpAudit.lean` audits the actual endpoint and provider bridge. See the focused workflow for pinned dependency checks.
 
-An independent integer enumeration of all signed shifts 1 ≤ |r| ≤ floor(sqrt(n!)), n=2,…,10, checked 5,638 exact coprime divided triples, of which 4,342 had gcd greater than one and 2,819 had negative shifts. Every triple was correctly ordered for its sign, and the identity g·(|r|/g)=|r| held. These are arithmetic controls, not tests of the unknown asymptotic threshold. The exponent-one boundary is certified symbolically in `boundary_shift`.
+The old Lean 4.35.0 parent with elementary coefficient was independently verified at immutable [4971e5615ea39aad5e26aacbee009d70134b8b38](https://github.com/Svyable/500/tree/4971e5615ea39aad5e26aacbee009d70134b8b38), [run 51880542741](https://github.com/Svyable/500/actions/runs/51880542741). Its original provider and audit remain available through that pin, not in the present 4.36.0 package. This version supersedes it rather than asking users to build an incompatible historical wrapper.
 
-The precise compatible PNT dependency gap: Mathlib's `Nat.tendsto_log_primorial_div_atTop` first appears at 99fb99cb24fb9e339255260a2090c4770563fa43 (Lean 4.36.0-rc2); this project intentionally retains the donor's exact 4.35.0 pin.
+## Sources and attribution
 
-## Separate PNT composition child (pending replay)
+- Adam Henriksson, *Finiteness in the generalized Brocard–Ramanujan problem*, v4, 25 Dec 2026, [Zenodo](https://zenodo.org/records/25632062). Exact donor [ad-he-nx/brocard-ramanujan-lean @ 8c9e6242153a0a4dda1e1634cdc10e62b066869a](https://github.com/ad-he-nx/brocard-ramanujan-lean/tree/8c9e6242153a0a4dda1e1634cdc10e62b066869a). Its signed-bound core and logarithm/radical tools are imported unchanged. Root license CC BY 4.0 and OAI modules Apache-2.0; see donor [NOTICE](https://github.com/ad-he-nx/brocard-ramanujan-lean/blob/8c9e6242153a0a4dda1e1634cdc10e62b066869a/NOTICE.md). No donor code is redistributed.
+- Actual abc: [Luke Sernau's edition @ 6b1a33c1a32933e35fb9584b09ac00f74f4eea16](https://github.com/lsernau/abc-lean/tree/6b1a33c1a32933e35fb9584b09ac00f74f4eea16), Apache-2.0, Alpöge et al./Claude, simplified by Luke Sernau. The exact radical-definition transport uses Mathlib's `Nat.radical_eq_prod_primeFactors` and enlarges the abc constant to max(K,1). No abc proof is duplicated.
+- Mathlib v4.36.0 exact fc4f59e577feb1a4956671bc04ac18aaaf8cd842; Jose Francisco Antonio Balderas, Vincent Beffara, Alex Kontorovich, Terence Tao, Ruben Van de Velde, Arend Mellendijk, Alastair Irving and PrimeNumberTheoremAnd contributors, `Mathlib.NumberTheory.LSeries.WeakPNT`. Bo Cowgill's `Nat.maxPrimeFac` and the elementary Chebyshev bound. All dependency pins in `lake-manifest.json`.
+- Murty–Wong (2002), *The ABC conjecture and prime divisors of the Lucas and Lehmer sequences*, is classical fixed-shift context. We claim neither the first proof of abc nor novelty for +1 or the eleven Henriksson comparator endpoints. The uniform signed range is candidate-new pending specialist literature review; absence of an exact duplicate in the initial preflight is not a priority claim.
 
-Parent immutable #521 exact pin 4971e561 already passed both focused jobs, warning-fatal source, fresh independent kernel and eight audits. This child changes the Mathlib toolchain pin to v4.36.0 fc4f59e and attempts to re-elaborate the **same exact** imported Henriksson source (no copied donor code), specifically to import Mathlib's `Nat.tendsto_log_primorial_div_atTop`. It must pass the actual source and audit gates before the sharper coefficient can be called proven here. Prior 4.35.0 package remains unchanged in its own parent branch.
-
-Mathlib credit: Jose Francisco Antonio Balderas, Vincent Beffara, Alex Kontorovich, Terence Tao, Ruben Van de Velde, Arend Mellendijk, Alastair Irving, and PrimeNumberTheoremAnd contributors, `Mathlib.NumberTheory.LSeries.WeakPNT`, Apache-2.0. No proof of the classical PNT or ABC is duplicated.
-
-Child source compatibility probe 91527f5 has compiled the exact donor ABC statement/radical core and actual Mathlib PNT transfer source at Lean 4.36.0 (focused run 51881743441, job 160402434075; final replay pending). The next run tests the full imported `integer_abc` donor proof together with the sharp endpoint, under the same exact source/dependency pins.
-
-### Exact donor compatibility boundary and compatible replacement
-
-The attempted full original Henriksson OAI proof port in run 51882103830 failed inside untouched old OAI sources: induction alternatives changed in Gauge/Exact, TensorPrice/Tensor and Tropical/Object; product projections in SpectralBooks/Rigidity; determinant API in Shared/Compound. The signed-bound core and exact PNT adapter compiled. The original 4.35.0 theorem remains fully certified in parent #521 unchanged.
-
-For the sharper child only, we now instantiate Henriksson's same exact `Conjecture` using the separately ported actual ABC theorem `Theorems.abc` from Luke Sernau's Apache-2.0 edition, pinned https://github.com/lsernau/abc-lean/tree/6b1a33c1a32933e35fb9584b09ac00f74f4eea16 . That edition's toolchain and every Mathlib dependency match fc4f59e. The sole new ABC bridge is the radical-definition identity using Mathlib's `Nat.radical_eq_prod_primeFactors`, plus enlarging the constant to max(K,1). Neither proof is copied or reproved. The old parent module `FactorialShift.lean` remains a historical source in this child but is not a default Lake target, because its direct incompatible import was replaced in `FactorialShiftSharp.lean`.
+Independent finite arithmetic controls checked 5,638 signed shifts over n=2,…,10, including 4,342 noncoprime and 2,819 negative shifts. All divided-triple identities held. These checks are not tests of the unknown asymptotic threshold.
