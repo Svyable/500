@@ -1,0 +1,56 @@
+name: Erdős 934 actual C9 m7 direct-spoke exact cost and parity
+on:
+  push:
+    branches: [research/934-48-obstruction]
+    paths:
+      - '.github/workflows/934-nine-t1-ledger.yml'
+      - 'novel/934-noncubic-edge-diameter/CycleNineT1Ledger.lean'
+      - 'novel/934-noncubic-edge-diameter/CycleNineM7LabelTypes.lean'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: novel/934-noncubic-edge-diameter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' CycleNineT1Ledger.lean
+      - name: Install pinned Lean
+        run: |
+          curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: novel/934-noncubic-edge-diameter/.lake/build
+          key: 934-root-${{ hashFiles('novel/934-noncubic-edge-diameter/lean-toolchain', 'novel/934-noncubic-edge-diameter/EdgeDiameter.lean', 'novel/934-noncubic-edge-diameter/Tokens.lean', 'novel/934-noncubic-edge-diameter/CubicPrune.lean', 'novel/934-noncubic-edge-diameter/FiberPrune.lean', 'novel/934-noncubic-edge-diameter/LayerPrune.lean', 'novel/934-noncubic-edge-diameter/SixCycleTube.lean', 'novel/934-noncubic-edge-diameter/AdjacentRoot.lean') }}
+      - name: Source build then warning-fatal and independent kernel replay
+        run: |
+          set -euo pipefail
+          lake update
+          lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases
+          lake build CycleNineT1Ledger
+          for m in CycleNineT1Ledger; do
+            lake env lean -DwarningAsError=true "$m.lean" | tee "$m-audit.log"
+            lake env leanchecker --fresh "$m"
+          done
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          expected={"CycleNineT1Ledger":{"degIn_even9"}|{"Cycle9Frame."+n for n in ["t1_L_partition","t1_neighbor_weight","t1_price_formula","t1_LL_ZZ","t1_cost_exact","t1_LL_bound","t1_LL_cases"]}}
+          for m,names in expected.items():
+              rows=re.findall(r"'Erdos934Subcubic\.([\w.]+)' depends on axioms: \[([^\]]*)\]",Path(m+"-audit.log").read_text())
+              rows += [(n,"") for n in re.findall(r"\x27Erdos934Subcubic\.([\w.]+)\x27 does not depend on any axioms",Path(m+"-audit.log").read_text())]
+              if len(rows)!=len(names) or {n for n,_ in rows}!=names: raise ValueError((m,rows))
+              for n,a in rows:
+                  if not {x.strip() for x in a.split(",") if x.strip()}<={"propext","Classical.choice","Quot.sound"}: raise ValueError((n,a))
+              print(m,"exact standard-only named audits",len(rows))
+          PY

@@ -1,0 +1,57 @@
+name: Erdős 934 nonagon local outer-edge cycle charge
+on:
+  push:
+    branches: [research/934-48-obstruction]
+    paths:
+      - 'novel/934-noncubic-edge-diameter/CycleNineOuterCharge.lean'
+      - 'novel/934-noncubic-edge-diameter/CycleNineBlankLocal.lean'
+      - 'novel/934-noncubic-edge-diameter/CycleNineChildLabels.lean'
+      - '.github/workflows/934-nine-outer-charge.yml'
+  workflow_dispatch:
+concurrency:
+  group: erdos934-nine-outer-charge-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [CycleNineOuterCharge]
+    defaults:
+      run:
+        working-directory: novel/934-noncubic-edge-diameter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore identical source root build
+        uses: actions/cache/restore@v4
+        with:
+          path: novel/934-noncubic-edge-diameter/.lake/build
+          key: 934-root-${{ hashFiles('novel/934-noncubic-edge-diameter/lean-toolchain', 'novel/934-noncubic-edge-diameter/EdgeDiameter.lean', 'novel/934-noncubic-edge-diameter/Tokens.lean', 'novel/934-noncubic-edge-diameter/CubicPrune.lean', 'novel/934-noncubic-edge-diameter/FiberPrune.lean', 'novel/934-noncubic-edge-diameter/LayerPrune.lean', 'novel/934-noncubic-edge-diameter/SixCycleTube.lean', 'novel/934-noncubic-edge-diameter/AdjacentRoot.lean') }}
+      - name: Build, audit and independently replay
+        run: |
+          set -euo pipefail
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' CycleNineOuterCharge.lean
+          lake update
+          lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases
+          lake build ${{ matrix.target }}
+          lake env lean -DwarningAsError=true "${{ matrix.target }}.lean" | tee exact-audit.log
+          lake env leanchecker --fresh "${{ matrix.target }}"
+          python3 - "${{ matrix.target }}" <<'PY'
+          import re,sys,pathlib
+          expected={"Cycle9Frame.walk9_outer_two","Cycle9Frame.walk9_outer_case","Cycle9Frame.slots4_9_card","Cycle9Frame.slots2_9_card","Cycle9Frame.outer9_walk_slots","Cycle9Frame.outer9_edge_slots","Cycle9Frame.directCover9_spec","Cycle9Frame.thirdCover9_spec","Cycle9Frame.outer9_edge_flags","Cycle9Frame.outer9_edge_flag_charge","Cycle9Frame.directSlots9_card","Cycle9Frame.thirdSlots9_card","Cycle9Frame.spokeSlots9_card","Cycle9Frame.outer9_edge_charge"}
+          rows=re.findall(r"'Erdos934Subcubic\.([\w.]+)' depends on axioms: \[([^\]]*)\]",pathlib.Path("exact-audit.log").read_text())
+          if {n for n,_ in rows}!=expected or len(rows)!=len(expected): raise ValueError(rows)
+          if not all({a.strip() for a in ax.split(",") if a.strip()} <= {"propext","Classical.choice","Quot.sound"} for _,ax in rows): raise ValueError(rows)
+          print("audited",len(rows),"actual declarations")
+          PY

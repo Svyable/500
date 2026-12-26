@@ -1,0 +1,57 @@
+name: Erdős 934 actual 48-edge root tariff
+on:
+  push:
+    branches: [research/934-48-obstruction]
+    paths:
+      - '.github/workflows/934-adjacent-root48.yml'
+      - 'novel/934-noncubic-edge-diameter/AdjacentRoot48.lean'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: novel/934-noncubic-edge-diameter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Exact protected source and forbidden premises
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          test "$(git hash-object AdjacentRoot.lean)" = '2edef985bae17ac1261fba6a7dcc54bb1b8a628b'
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' AdjacentRoot48.lean
+      - name: Install pinned Lean
+        run: |
+          curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: novel/934-noncubic-edge-diameter/.lake/build
+          key: 934-root-${{ hashFiles('novel/934-noncubic-edge-diameter/lean-toolchain', 'novel/934-noncubic-edge-diameter/EdgeDiameter.lean', 'novel/934-noncubic-edge-diameter/Tokens.lean', 'novel/934-noncubic-edge-diameter/CubicPrune.lean', 'novel/934-noncubic-edge-diameter/FiberPrune.lean', 'novel/934-noncubic-edge-diameter/LayerPrune.lean', 'novel/934-noncubic-edge-diameter/SixCycleTube.lean', 'novel/934-noncubic-edge-diameter/AdjacentRoot.lean') }}
+      - name: Actual graph transport and independent replay
+        run: |
+          set -euo pipefail
+          lake update
+          lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases
+          lake build AdjacentRoot48
+          lake env lean -DwarningAsError=true AdjacentRoot48.lean | tee audit-root48.log
+          lake env leanchecker --fresh AdjacentRoot48
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          text=Path("audit-root48.log").read_text()
+          expected={"edgeLayer_partition_48","adjacent_root_budget48","actual_edge_root_bound_48","actual_edge_root_collision_caps_48"}
+          rows=re.findall(r"'Erdos934Subcubic\.([\w.]+)' depends on axioms: \[([^\]]*)\]",text)
+          rows += [(n,"") for n in re.findall(r"\x27Erdos934Subcubic\.([\w.]+)\x27 does not depend on any axioms",text)]
+          if len(rows)!=len(expected) or {n for n,_ in rows}!=expected: raise ValueError(rows)
+          for n,a in rows:
+              if not {x.strip() for x in a.split(",") if x.strip()}<={"propext","Classical.choice","Quot.sound"}: raise ValueError((n,a))
+          print("AdjacentRoot48 exact standard-only named audits",len(rows))
+          PY

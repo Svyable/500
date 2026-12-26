@@ -75,3 +75,114 @@ name = "TubeLabelCounts"
 
 [[lean_lib]]
 name = "TubeOppositeCap"
+
+[[lean_lib]]
+name = "CycleFourTokens"
+
+[[lean_lib]]
+name = "CycleFiveDeficit"
+
+[[lean_lib]]
+name = "CycleFiveWiring"
+
+[[lean_lib]]
+name = "CycleFiveChildren"
+
+[[lean_lib]]
+name = "NoNineLabels"
+
+[[lean_lib]]
+name = "NoNineBudget"
+
+[[lean_lib]]
+name = "CycleFiveStars"
+
+[[lean_lib]]
+name = "CycleNineFrame"
+
+[[lean_lib]]
+name = "CycleFiveStarPorts"
+
+[[lean_lib]]
+name = "CycleFiveStarMatching"
+
+[[lean_lib]]
+name = "CycleNineCore"
+
+[[lean_lib]]
+name = "CycleFiveStarNear"
+
+[[lean_lib]]
+name = "CycleFiveStarBad"
+
+[[lean_lib]]
+name = "OuterSearchRules"
+
+[[lean_lib]]
+name = "OuterSearchControl"
+
+[[lean_lib]]
+name = "OuterCertChecker"
+
+[[lean_lib]]
+name = "CycleNineChildLabels"
+
+[[lean_lib]]
+name = "OuterSearchSymmetry"
+
+[[lean_lib]]
+name = "CycleNineBlankLocal"
+
+[[lean_lib]]
+name = "CycleNineBlankLedger"
+
+[[lean_lib]]
+name = "CycleNineOuterCharge"
+
+[[lean_lib]]
+name = "CycleNineOuterParity"
+
+[[lean_lib]]
+name = "CycleNineSpokeBudget"
+
+[[lean_lib]]
+name = "CycleNineArcTight"
+
+[[lean_lib]]
+name = "CycleNineExactTariff"
+
+[[lean_lib]]
+name = "CycleNineR1Profiles"
+
+[[lean_lib]]
+name = "CycleNineM7Counts"
+
+[[lean_lib]]
+name = "AdjacentRoot48"
+
+[[lean_lib]]
+name = "CycleNineLabelHistogram"
+
+[[lean_lib]]
+name = "CycleNineR1ArcTransport"
+
+[[lean_lib]]
+name = "CycleNineM7LabelTypes"
+
+[[lean_lib]]
+name = "CycleNineR1Ledger"
+
+[[lean_lib]]
+name = "CycleNineT1Ledger"
+
+[[lean_lib]]
+name = "CycleNineR1Blank"
+
+[[lean_lib]]
+name = "CycleNineR1Closure"
+
+[[lean_lib]]
+name = "CycleNineT1Mark"
+
+[[lean_lib]]
+name = "CycleNineT1Closure"
