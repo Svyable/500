@@ -263,3 +263,39 @@ divisible by 3). It tests the required odd exponent even for composite
 v. Of 320,154,854 tested orders, none passed. This is a separate
 numerical check, outside the Lean proof. The implication from planes
 to this arithmetic test is only used for prime v.
+
+## The semiprime case at exponent 21
+
+[Semiprime.lean](Semiprime.lean) proves `semiprimeBarrier` from the
+difference-set hypotheses. Suppose n = pr with primes p < r, v = n²+n+1
+prime, and the multiple of three among n,n+1 equal to 21·2^e. Then
+
+    e ≥ 458,      p > 2^154,      2v < p^6.
+
+This leaves a balanced range, since 2r² < p^4. It does not settle all
+semiprimes. The numerical cutoff 457 is a certificate range, with no
+claim of optimality.
+
+* [Edge.lean](Edge.lean) treats arbitrary odd n and odd divisors p ≥ 3.
+  If p^(3k) is 1 modulo prime v and p^k ≤ 2pv, write p^k = b + cv
+  with b in {1,n,n²}. Then c is even, c < 2p, and p divides b+c.
+  Either n divides p^k, or b = 1 and c = p−1.
+  At k = 7 the latter would make v the length-seven repunit in base p.
+  Size forces p³+p < n < p³+p². Reduction modulo p² forces n ≡ p,
+  impossible in that interval. This gives the unbounded size restriction.
+* [Window.lean](Window.lean) checks the 458 rows for n+1 = 21·2^e
+  by kernel reduction. Each nonexceptional row gives a proper factor
+  of v or a divisor b > 1 of n with b^6 ≤ 2v. In the second case p ≤ b.
+  The remaining n are primes 41, 167, 172031 and semiprimes 671, 1343.
+  The last two fail the exponent test directly. The n = 21·2^e side
+  forces n = 21 for two distinct prime factors and fails as well.
+* [Mirror.lean](Mirror.lean) gives exact equivalences independent of the
+  finite check. For any n = pr and every k, p^(3k) and r^(3k) are
+  simultaneously 1 modulo v or both different from 1. This uses only
+  n³ ≡ 1 and even allows composite v. For prime v and k ≥ 2 the test
+  passes exactly when one of the following holds modulo v
+
+      p^k ≡ 1,      p^(k−1) ≡ r,      p^(k−2) ≡ r².
+
+  The three alternatives follow by cancelling powers of p in the three
+  cube roots of unity. No sufficiency for a difference set is claimed.
