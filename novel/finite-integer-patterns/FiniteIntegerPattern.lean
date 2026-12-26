@@ -22,7 +22,7 @@ theorem finite_span_hom (T : Finset V) :
       Set.InjOn h {x | (x : V) ∈ T} := by
   classical
   let W := Submodule.span ℤ (T : Set V)
-  letI : Module.Finite ℤ W := Module.Finite.span_finset ℤ T
+  let : Module.Finite ℤ W := Module.Finite.span_finset ℤ T
   obtain ⟨n,b⟩ := Module.basisOfFiniteTypeTorsionFree' (R:=ℤ) (M:=W)
   let lift (x : T) : W := ⟨x, Submodule.subset_span x.property⟩
   let U : Finset (IntGHZ.Vec (Fin n)) := T.attach.image (fun x => b.equivFun (lift x))
@@ -58,7 +58,7 @@ theorem finite_additive_separator (T : Finset V) :
   let W := Submodule.span ℤ (T:Set V)
   obtain ⟨h,hh⟩ := finite_span_hom T
   let f (x : V) : ℤ := if hx : x ∈ W then h ⟨x,hx⟩ else 0
-  have hf (x : V) (hx : x ∈ W) : f x = h ⟨x,hx⟩ := dif_pos hx
+  have hf (x : V) (hx : x ∈ W) : f x = h ⟨x,hx⟩ := dite_eq_left hx
   refine ⟨f, ?_, ?_, ?_⟩
   · intro x hx y hy he
     have hxW : x ∈ W := Submodule.subset_span hx
@@ -210,7 +210,7 @@ end RealIntegerPattern
 namespace IrrationalControl
 open FiniteIntegerPattern
 
-def evaluate (v : ℤ×ℤ) : ℝ := ((v.1:ℝ)+(v.2:ℝ)*Real.sqrt 2)/2
+noncomputable def evaluate (v : ℤ×ℤ) : ℝ := ((v.1:ℝ)+(v.2:ℝ)*Real.sqrt 2)/2
 
 def code (v : ℤ×ℤ) : ℤ := v.1+19*v.2
 
