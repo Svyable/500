@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import LogInterval
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Tactic.FinCases
 
 /-!
@@ -57,8 +58,8 @@ theorem projection_x_masses :
       projectionMass 0 2=718973 ∧ projectionMass 0 3=28406 := by decide +kernel
 
 theorem projection_y_masses :
-    projectionMass 1 (-2)=250 ∧ projectionMass 1 (-1)=28406 ∧
-      projectionMass 1 0=718973 ∧ projectionMass 1 1=252371 := by decide +kernel
+    projectionMass 1 (-2)=250 ∧ projectionMass 1 (-1)=252371 ∧
+      projectionMass 1 0=718973 ∧ projectionMass 1 1=28406 := by decide +kernel
 
 theorem projection_sum_masses :
     projectionMass 2 1=448930 ∧ projectionMass 2 2=551070 := by decide +kernel
@@ -299,20 +300,26 @@ theorem projectionCost_x_lower :
 theorem projectionCost_upper (j : Fin 3) :
     projectionCost j ≤ (687921786342735657:ℝ)/1000000000000 := by
   fin_cases j
-  · rw [projectionCost_x_eq]
+  · change projectionCost 0 ≤ _
+    rw [projectionCost_x_eq]
     linarith only [cost_250.2,cost_252371.2,cost_718973.2,cost_28406.2]
-  · rw [projectionCost_y_eq]
+  · change projectionCost 1 ≤ _
+    rw [projectionCost_y_eq]
     linarith only [cost_250.2,cost_252371.2,cost_718973.2,cost_28406.2]
-  · rw [projectionCost_sum_eq]
+  · change projectionCost 2 ≤ _
+    rw [projectionCost_sum_eq]
     linarith only [cost_448930.2,cost_551070.2]
 
 theorem projectionCost_positive (j : Fin 3) : 0<projectionCost j := by
   fin_cases j
-  · rw [projectionCost_x_eq]
+  · change 0 < projectionCost 0
+    rw [projectionCost_x_eq]
     linarith only [cost_250.1,cost_252371.1,cost_718973.1,cost_28406.1]
-  · rw [projectionCost_y_eq]
+  · change 0 < projectionCost 1
+    rw [projectionCost_y_eq]
     linarith only [cost_250.1,cost_252371.1,cost_718973.1,cost_28406.1]
-  · rw [projectionCost_sum_eq]
+  · change 0 < projectionCost 2
+    rw [projectionCost_sum_eq]
     linarith only [cost_448930.1,cost_551070.1]
 
 /-- The strict rational coefficient beats the reported five-decimal
