@@ -5,7 +5,7 @@ Authors: Sven Hardy Benson
 -/
 module
 
-public import Mathlib.Basic.Real.Basic
+public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Combinatorics.Quiver.Path.Weight
 public import Mathlib.Data.Fintype.Card
 import Mathlib.Order.ConditionallyCompleteLattice.Basic
@@ -55,7 +55,7 @@ def Incoming (size : V → ℝ) (b : V) : Set ℝ :=
 noncomputable def earliest (size : V → ℝ) (b : V) : ℝ := sSup (Incoming size b)
 
 theorem incoming_nonempty (size : V → ℝ) (b : V) : (Incoming size b).Nonempty :=
-  ⟨0, ⟨⟨b, .nil⟩, rfl⟩⟩
+  ⟨0, ⟨⟨b, .nil⟩, by simp⟩⟩
 
 def AllPathBounds (size : V → ℝ) (C : ℝ) : Prop :=
   ∀ a b (p : Path a b), p.addWeight (extentWeight size) + size b ≤ C
@@ -88,7 +88,7 @@ theorem earliest_legal {size : V → ℝ} {C : ℝ} (h : AllPathBounds size C) :
   constructor
   · intro v
     refine ⟨le_csSup (incoming_bounded h v) (show 0 ∈ Incoming size v from
-      ⟨⟨v, .nil⟩, rfl⟩), ?_⟩
+      ⟨⟨v, .nil⟩, by simp⟩), ?_⟩
     have hu : earliest size v ≤ C - size v := csSup_le (incoming_nonempty size v) (by
       rintro _ ⟨⟨a,p⟩,rfl⟩
       linarith only [h a v p])
@@ -98,7 +98,8 @@ theorem earliest_legal {size : V → ℝ} {C : ℝ} (h : AllPathBounds size C) :
       (incoming_nonempty size u) (by
         rintro _ ⟨⟨a,p⟩,rfl⟩
         have hv : (p.cons e).addWeight (extentWeight size) ≤ earliest size v :=
-          le_csSup (incoming_bounded h v) ⟨⟨a,p.cons e⟩, rfl⟩
+          le_csSup (incoming_bounded h v) (show (p.cons e).addWeight (extentWeight size) ∈
+            Incoming size v from ⟨⟨a,p.cons e⟩, rfl⟩)
         rw [Path.addWeight_cons] at hv
         dsimp only [extentWeight] at hv
         linarith only [hv])
@@ -249,7 +250,8 @@ theorem rect_iff_certificate {ι : Type*} [Fintype ι] (w h : ι → ℝ) (W H :
     let d := chooseDirection w h x y
     refine ⟨d, ?_, ?_⟩
     · rw [← vertex_card (horizontal d)]
-      apply (axis_iff_finite_certificate _ _ (fun v => hw v.label)).mp
+      apply (axis_iff_finite_certificate (V := Vertex ι (horizontal d))
+        (fun v => w v.label) W (fun v => hw v.label)).mp
       refine ⟨fun v => x v.label, ⟨fun v => ⟨(hxy.1 v.label).1, (hxy.1 v.label).2.1⟩, ?_⟩⟩
       intro u v e
       obtain ⟨hne, hleft | hright⟩ := (show PLift (horizontal d u.label v.label) from e).down
@@ -262,7 +264,8 @@ theorem rect_iff_certificate {ι : Type*} [Fintype ι] (w h : ι → ℝ) (W H :
         rw [hright] at hv
         exact hv
     · rw [← vertex_card (vertical d)]
-      apply (axis_iff_finite_certificate _ _ (fun v => hh v.label)).mp
+      apply (axis_iff_finite_certificate (V := Vertex ι (vertical d))
+        (fun v => h v.label) H (fun v => hh v.label)).mp
       refine ⟨fun v => y v.label, ⟨fun v => (hxy.1 v.label).2.2, ?_⟩⟩
       intro u v e
       obtain ⟨hne, hbelow | habove⟩ := (show PLift (vertical d u.label v.label) from e).down

@@ -27,7 +27,7 @@ jobs:
           cd research/rectangle-placement-certificate
           MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
           test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
-          lake exe cache get Mathlib.Basic.Real.Basic Mathlib.Combinatorics.Quiver.Path.Weight Mathlib.Data.Fintype.Card Mathlib.Order.ConditionallyCompleteLattice.Basic Mathlib.Tactic.Linarith Mathlib.Tactic.NormNum
+          lake exe cache get Mathlib.Algebra.Order.Archimedean.Real.Basic Mathlib.Combinatorics.Quiver.Path.Weight Mathlib.Data.Fintype.Card Mathlib.Order.ConditionallyCompleteLattice.Basic Mathlib.Tactic.Linarith Mathlib.Tactic.NormNum
           ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' RectangleCertificate.lean
           lake build RectangleCertificate
           lake env lean -DwarningAsError=true RectangleCertificate.lean | tee audit.log
