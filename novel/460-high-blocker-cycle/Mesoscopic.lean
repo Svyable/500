@@ -86,7 +86,7 @@ theorem dynamic_coefficient_eq {N W A B P Q : ℤ}
 The constant 162 is only a sufficient scale, not claimed optimal. -/
 theorem dynamic_cofactor_tariff {X n u v : ℤ}
     (hX : 1 < X) (hn : X^2 ≤ n) (hscale : 162*n ≤ X^3)
-    (hu : 1 ≤ u) (hv : 1 ≤ v)
+    (hv : 1 ≤ v)
     (hu' : u*X*X < 9*n) (hv' : v*X*X < 9*n) :
     2*(u*v)*(X-1) < n-X := by
   have hnx : 0 < n := lt_of_lt_of_le (by positivity) hn
@@ -191,7 +191,7 @@ theorem no_four_cycle_mesoscopic {X n p₁ p₂ p₃ p₄ : ℕ}
     constructor
     · exact_mod_cast (show 1 ≤ u*v by omega)
     · exact dynamic_cofactor_tariff (show 1 < (X:ℤ) by omega) hnx hsc
-        (by exact_mod_cast hu) (by exact_mod_cast hv) (by exact_mod_cast hu') (by exact_mod_cast hv')
+        (by exact_mod_cast hv) (by exact_mod_cast hu') (by exact_mod_cast hv')
   have hb (a : ℕ) (ha : Shell X a) : 0 ≤ (a:ℤ)-X ∧ (a:ℤ)-X ≤ W := by
     have h₅ : (X:ℤ) ≤ a := by exact_mod_cast ha.1
     have h₆ : (a:ℤ) < 2*(X:ℤ) := by exact_mod_cast ha.2
