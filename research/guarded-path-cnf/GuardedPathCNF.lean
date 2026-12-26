@@ -79,7 +79,7 @@ theorem sat_iff {V A : Type} (vertices : List V) (edges : List (Edge V A)) (K : 
       (∀ v ∈ vertices, r v 0 = true) ∧ (∀ v ∈ vertices, r v K = false) ∧
       (∀ k < K, ∀ e ∈ edges, a e.guard = e.sign → r e.src k = true → r e.dst (k + 1) = true) := by
   rw [CNF.sat_iff_all_mem_sat]
-  simp only [CNF.Internal.mem_iff, formula, Array.mem_toArray, clauses, List.mem_append,
+  simp only [CNF.Internal.mem_iff, formula, List.mem_toArray, clauses, List.mem_append,
     List.mem_map, List.mem_flatMap, List.mem_range]
   constructor
   · intro h
@@ -177,6 +177,43 @@ theorem unsat_with_constraints_forces_walk {V A : Type}
   obtain ⟨r, hr⟩ := (rank_projection vertices edges K a closed).mpr hn
   exact (CNF.unsat_iff_not_sat.mp h (assignment a r)) (CNF.sat_append.mpr ⟨hr, hextra r hr⟩)
 
+
+section Controls
+
+def controlEdges : List (Edge Nat Nat) := [⟨0, 1, 0, true⟩, ⟨1, 2, 1, false⟩]
+
+def controlAssignment (i : Nat) : Bool := i == 0
+
+theorem control_walk : Reach [0, 1, 2] controlEdges controlAssignment 2 2 := by
+  refine ⟨⟨1, 2, 1, false⟩, by simp [controlEdges], rfl, rfl, ?_⟩
+  exact ⟨⟨0, 1, 0, true⟩, by simp [controlEdges], rfl, rfl, by simp [Reach]⟩
+
+theorem control_closed : ∀ e ∈ controlEdges, e.dst ∈ [0, 1, 2] := by
+  intro e he
+  simp [controlEdges] at he
+  rcases he with rfl | rfl <;> simp
+
+theorem control_no_rank :
+    ¬ ∃ r : Nat → Nat → Bool, (formula [0, 1, 2] controlEdges 2).Sat (assignment controlAssignment r) :=
+  fun h => (rank_projection [0, 1, 2] controlEdges 2 controlAssignment control_closed).mp h 2 control_walk
+
+/-- Removing transitions makes the rank test accept the forbidden path. -/
+theorem control_drop_steps :
+    (CNF.mk (([0, 1, 2].map (startClause (A := Nat)) ++
+      [0, 1, 2].map (stopClause (A := Nat) 2)).toArray)).Sat
+      (assignment controlAssignment (fun _ k => k == 0)) := by decide
+
+/-- An unlisted target executes a walk but is not constrained by the stop clauses. -/
+theorem control_drop_closure :
+    Reach [0] ([⟨0, 1, 0, true⟩] : List (Edge Nat Nat)) (fun _ => true) 1 1 ∧
+    (formula [0] ([⟨0, 1, 0, true⟩] : List (Edge Nat Nat)) 1).Sat
+      (assignment (fun _ => true) (fun v k => v == 1 || k == 0)) := by
+  constructor
+  · exact ⟨⟨0, 1, 0, true⟩, by simp, rfl, rfl, by simp [Reach]⟩
+  · decide
+
+end Controls
+
 end GuardedPathCNF
 
 #print axioms GuardedPathCNF.sat_iff
@@ -184,3 +221,7 @@ end GuardedPathCNF
 #print axioms GuardedPathCNF.rank_projection
 #print axioms GuardedPathCNF.unsat_forces_walk
 #print axioms GuardedPathCNF.unsat_with_constraints_forces_walk
+
+#print axioms GuardedPathCNF.control_no_rank
+#print axioms GuardedPathCNF.control_drop_steps
+#print axioms GuardedPathCNF.control_drop_closure

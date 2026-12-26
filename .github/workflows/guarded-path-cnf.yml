@@ -32,7 +32,7 @@ jobs:
           python3 - "$build/audit.log" <<'PY'
           import re, sys
           rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open(sys.argv[1]).read())
-          assert len(rows)==5, rows
+          assert len(rows)==8, rows
           for n, deps in rows:
               assert set(filter(None,map(str.strip,deps.split(',')))) <= {'propext','Classical.choice','Quot.sound'}, (n,deps)
           print(f'{len(rows)} standard-only audits')
