@@ -374,18 +374,43 @@ def controlF : Finset (Finset (Fin 8)) :=
   {{0,1},{0,2},{1,2},{0,3},{0,4},{0,5},{0,6},{1,3},{1,4},{1,5},{1,6},
    {2,3},{2,4},{3,4},{0,7}}
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-/-- Kernel finite check of the actual matching-free family. A forbidden
-matching of size at least four would contain an accepted four-subfamily. -/
+/-- A forbidden four-matching would cover all eight vertices.
+The distinguished edge uses 0; the edges covering 5 and 6 then
+both require 1, contradicting disjointness. The finite controls
+only enumerate individual rows, not matchings. -/
 theorem control_matching : MatchingBound controlF 3 := by
-  have hf : ∀ M∈controlF.powersetCard 4,∃ a∈M,∃ b∈M,a≠b∧¬Disjoint a b := by
-    decide
+  have hsize : ∀ e∈controlF,e.card=2 := by decide
+  have h7 : ∀ e∈controlF,(7 : Fin 8)∈e→e={0,7} := by decide
+  have h5 : ∀ e∈controlF,(5 : Fin 8)∈e→((0 : Fin 8)∈e∨(1 : Fin 8)∈e)∧(6 : Fin 8)∉e := by decide
+  have h6 : ∀ e∈controlF,(6 : Fin 8)∈e→((0 : Fin 8)∈e∨(1 : Fin 8)∈e) := by decide
   intro M hM hp
   by_contra! h
-  obtain ⟨N,hN,cN⟩ := exists_subset_card_eq (s:=M) (n:=4) (by omega)
-  obtain ⟨a,ha,b,hb,hne,hd⟩ := hf N (mem_powersetCard.mpr ⟨hN.trans hM,cN⟩)
-  exact hd (hp a (hN ha) b (hN hb) hne)
+  have hdis : (↑M : Set (Finset (Fin 8))).PairwiseDisjoint id :=
+    fun a ha b hb hn => hp a ha b hb hn
+  have hc : (M.biUnion id).card=2*M.card := by
+    rw [card_biUnion hdis]
+    simp only [id_eq]
+    rw [sum_congr rfl (fun a ha=>hsize a (hM ha)),sum_const,nsmul_eq_mul,Nat.cast_id]
+    ring
+  have hall : M.biUnion id=(univ : Finset (Fin 8)) := by
+    apply eq_of_subset_of_card_le (subset_univ _)
+    rw [hc,card_univ]
+    change 8≤2*M.card
+    omega
+  obtain ⟨e7,he7,hmem7⟩ := mem_biUnion.mp (show (7 : Fin 8)∈M.biUnion id by rw [hall]; simp)
+  obtain ⟨e5,he5,hmem5⟩ := mem_biUnion.mp (show (5 : Fin 8)∈M.biUnion id by rw [hall]; simp)
+  obtain ⟨e6,he6,hmem6⟩ := mem_biUnion.mp (show (6 : Fin 8)∈M.biUnion id by rw [hall]; simp)
+  have he7' := h7 e7 (hM he7) hmem7
+  have hne57 : e5≠e7 := by intro he; rw [he,he7'] at hmem5; exact (show (5 : Fin 8)∉({0,7}:Finset _) by decide) hmem5
+  have hne67 : e6≠e7 := by intro he; rw [he,he7'] at hmem6; exact (show (6 : Fin 8)∉({0,7}:Finset _) by decide) hmem6
+  have hzero5 : (0 : Fin 8)∉e5 := fun hx =>
+    disjoint_left.mp (hp e5 he5 e7 he7 hne57) hx (by rw [he7']; decide)
+  have hzero6 : (0 : Fin 8)∉e6 := fun hx =>
+    disjoint_left.mp (hp e6 he6 e7 he7 hne67) hx (by rw [he7']; decide)
+  have hone5 := ((h5 e5 (hM he5) hmem5).1).resolve_left hzero5
+  have hone6 := (h6 e6 (hM he6) hmem6).resolve_left hzero6
+  have hne56 : e5≠e6 := fun he=>(h5 e5 (hM he5) hmem5).2 (he.symm ▸ hmem6)
+  exact disjoint_left.mp (hp e5 he5 e6 he6 hne56) hone5 hone6
 
 set_option maxRecDepth 10000 in
 /-- The equality boundary is a real shifted family, not an arbitrary
