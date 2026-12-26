@@ -103,14 +103,18 @@ theorem indexed_core (S : Finset Edge) (ho : ordered S) {n : ℕ}
   have hor (i : Fin n) : signedEdge σ (e i)=(v i,v (next i)) := by
     by_cases h : v i<v (next i)
     · have hσ : σ (e i)=true := by simp [σ,show ∃ j,e j=e i ∧ v j<v (next j) from ⟨i,rfl,h⟩]
-      simp [signedEdge,hσ,e,canonical,h.le]
+      unfold signedEdge
+      rw [hσ]
+      simp [e,canonical,h.le]
     · have h' : v (next i)<v i := lt_of_le_of_ne (le_of_not_gt h)
         (fun heq=> (next_no_short hn i).1 (hv heq))
       have hσ : σ (e i)=false := by
         simp only [σ,decide_eq_false_iff_not]
         rintro ⟨j,hj,hj'⟩
         exact h ((heI hj) ▸ hj')
-      simp [signedEdge,hσ,e,canonical,not_le.mpr h']
+      unfold signedEdge
+      rw [hσ]
+      simp [e,canonical,not_le.mpr h']
   have htail (i : Fin n) : tail σ (e i)=v i := congrArg Prod.fst (hor i)
   have htip (i : Fin n) : tip σ (e i)=v (next i) := congrArg Prod.snd (hor i)
   have hmem (i : Fin n) : e i∈C := mem_image.mpr ⟨i,mem_univ _,rfl⟩
@@ -145,7 +149,7 @@ theorem indexed_core (S : Finset Edge) (ho : ordered S) {n : ℕ}
       (fun a=>⟨hmem a,hmem (next a),by rw [htip,htail]⟩) i j
     induction hh with
     | refl => exact Relation.ReflTransGen.refl
-    | tail _ h ih => exact ih.tail h
+    | tail _ h ih => exact (ih (mem_univ _) (hmem _)).tail h
 
 theorem cycle_walk_core (S : Finset Edge) (ho : ordered S) {u : ℤ}
     (p : (supportGraph S).Walk u u) (hp : p.IsCycle) :
@@ -156,15 +160,16 @@ theorem cycle_walk_core (S : Finset Edge) (ho : ordered S) {u : ℤ}
   have hi : Function.Injective v := by
     intro a b h
     apply Fin.ext
-    exact hp.getVert_injOn' (by simp only [Set.mem_setOf_eq]; omega)
-      (by simp only [Set.mem_setOf_eq]; omega) h
+    exact hp.getVert_injOn' (by simp only [Set.mem_ofPred_eq]; omega)
+      (by simp only [Set.mem_ofPred_eq]; omega) h
   have ha (i : Fin p.length) : (supportGraph S).Adj (v i) (v (next i)) := by
     have h := p.adj_getVert_succ i.isLt
     dsimp [v,next]
     split
     · exact h
     · have hlen : i.val+1=p.length := by omega
-      rwa [hlen,p.getVert_length,← p.getVert_zero] at h
+      rw [hlen,p.getVert_length] at h
+      simpa only [p.getVert_zero] using h
   exact indexed_core S ho hn v hi ha
 
 /-- Reachable endpoints of an actual deleted pivot restore a simple cycle
@@ -246,12 +251,28 @@ theorem native_pivot_actual (S : Finset Edge) (ho : ordered S) {pivot : Edge}
     ∃ C⊆S,pivot∈C ∧ ∃ σ : Edge→Bool,CycleCore C σ ∧ PeelsTo C S ∧
       (Actual S r s ↔ ¬SameGap C σ) := by
   rcases native_pivot_dichotomy S ho hp hT with hF|⟨C,hC,hpC,σ,hc,hpeel⟩
-  · have hI : degreeIntegral S x := fun v=>⟨r v,by rw [(hd v).1]; push_cast⟩
+  · have hI : degreeIntegral S x := fun v=>⟨r v,by simpa using (hd v).1⟩
     obtain ⟨e,he,hne⟩ := hfrac
     exact (hne ((integral_iff_binary (hb e he).1 (hb e he).2).mp
       ((peel_integral hF ho x hI).2 e he (by simp)))).elim
   · exact ⟨C,hC,hpC,σ,hc,hpeel,unicyclic_feasible_iff hpeel hc ho r s x hb hd hg hfrac⟩
 
+/-- The native leaf-attached triangle supplies the automatic extraction
+with a concrete path, not an assumed pre-labelled directed core. -/
+theorem attached_auto_core :
+    ∃ C⊆attachedTriangle,(0,2)∈C ∧ ∃ σ : Edge→Bool,
+      CycleCore C σ ∧ PeelsTo C attachedTriangle ∧ SameGap C σ := by
+  obtain ⟨hb,hd,hg⟩ := attached_half_feasible
+  have hfrac : ∃ e∈attachedTriangle,¬(attachedX e=0∨attachedX e=1) :=
+    ⟨(0,1),by decide,by norm_num [attachedX]⟩
+  obtain ⟨C,hC,hp,σ,hc,hpeel,heq⟩ := native_pivot_actual attachedTriangle attached_ordered
+    (pivot:=(0,2)) (by decide) attached_pivot_acyclic attachedOut attachedIn attachedX hb hd hg hfrac
+  have hs : SameGap C σ := by
+    by_contra hn
+    exact attached_native_no_integer (heq.mpr hn)
+  exact ⟨C,hC,hp,σ,hc,hpeel,hs⟩
+
+#print axioms attached_auto_core
 #print axioms next_inj
 #print axioms next_surj
 #print axioms next_no_short

@@ -72,7 +72,7 @@ jobs:
           python3 - "$build/audit.log" <<'PY'
           import re, sys
           from pathlib import Path
-          expected={"NativeCycleExtraction."+x for x in "next_inj next_surj next_no_short cyclic_forward indexed_core cycle_walk_core pivot_core support_insert_pivot native_pivot_dichotomy native_pivot_actual".split()}
+          expected={"NativeCycleExtraction."+x for x in "attached_auto_core next_inj next_surj next_no_short cyclic_forward indexed_core cycle_walk_core pivot_core support_insert_pivot native_pivot_dichotomy native_pivot_actual".split()}
           data=Path(sys.argv[1]).read_text()
           rows=re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
           rows += [(n,"") for n in re.findall(r"'([\w.]+)' does not depend on any axioms",data)]
