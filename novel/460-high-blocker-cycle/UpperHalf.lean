@@ -58,7 +58,7 @@ theorem packet_of_cycle {X n m : ℕ} (hx : 1300≤X) (hn : 2*X*X≤n ∧ n≤4*
   choose a k h using hex
   let a' (i : ℕ) := if i<m then a i else a 0
   refine ⟨⟨p,a',k,hpclosed,?_,hdis,hhigh,?_,?_⟩⟩
-  · simp [a',show 0<m by omega]
+  · simp [a']
   · intro i hi
     simpa [a',hi] using (h i hi).1
   · intro i hi
@@ -114,7 +114,7 @@ theorem Packet.adjacent_distinct {X n m : ℕ} (C : Packet X n m)
 
 /-- The upper-half threshold is what forces a gap to be exactly a single
 prime rather than two or more multiples of it. -/
-theorem gap_eq_label {X n a b p : ℕ} (hp : 0<p) (hupper : X<2*p)
+theorem gap_eq_label {X n a b p : ℕ} (hupper : X<2*p)
     (ha : Shell X a) (hb : Shell X b) (hn : b≤n) (hab : a<b)
     (hda : p∣n-a) (hdb : p∣n-b) : b-a=p := by
   have hd := Nat.dvd_sub hda hdb
@@ -148,9 +148,9 @@ theorem shell_hit_parity {X n a b p : ℕ} (hx : 1300≤X)
     omega
   obtain ⟨j,hodd⟩ := hp.odd_of_ne_two (by omega)
   rcases lt_or_gt_of_ne hne with h | h
-  · have hgap := gap_eq_label hp.pos hupper ha hb hnb h hda hdb
+  · have hgap := gap_eq_label hupper ha hb hnb h hda hdb
     omega
-  · have hgap := gap_eq_label hp.pos hupper hb ha hna h hdb hda
+  · have hgap := gap_eq_label hupper hb ha hna h hdb hda
     omega
 
 theorem Packet.step_parity {X n m : ℕ} (C : Packet X n m) (hx : 1300≤X)
@@ -185,7 +185,6 @@ theorem upper_cycle_even {X n m : ℕ} (hx : 1300≤X) (hn : 2*X*X≤n ∧ n≤4
     (hm : 3≤m) (hc : RawUpperCycle X n m) : m%2=0 := by
   obtain ⟨C⟩ := packet_of_cycle hx hn hm hc
   have h := parity_walk (fun i => n-C.a i) m (fun i hi => C.step_parity hx hn hm hi) m (by omega)
-  dsimp at h
   rw [C.a_closed] at h
   omega
 
@@ -263,7 +262,6 @@ theorem even_product_shift {r : ℕ} (p : ℕ→ℕ) (h0 : 0<p 0) (hc : p (2*r)=
   have he := h₂.symm.trans h₁
   dsimp [f] at he
   rw [hc] at he
-  simp only [Nat.mul_zero] at he
   exact mul_right_cancel₀ (show p 0≠0 by omega) he
 
 /-- Exact parity of each cofactor: the two incident high primes are odd. -/
@@ -310,8 +308,8 @@ theorem Packet.prime_product_le_difference {X n s : ℕ} (C : Packet X n (2*(s+1
   let Q := E*O
   let A := ∏ i∈range r, C.k (2*i)
   let B := ∏ i∈range r, C.k (2*i+1)
-  let F := ∏ i∈range r, n-C.a (2*i)
-  let G := ∏ i∈range r, n-C.a (2*i+1)
+  let F := ∏ i∈range r, (n-C.a (2*i))
+  let G := ∏ i∈range r, (n-C.a (2*i+1))
   have hne : A≠B := C.alternating_cofactors_ne hx hn hm
   have hshift := even_product_shift C.p (C.high 0 (by omega)).1.1.pos C.p_closed
   have he : F=A*Q := by
