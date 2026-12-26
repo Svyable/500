@@ -32,7 +32,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
-          python3 - HighBlockerCycle.lean <<'PY'
+          python3 - HighBlockerCycle.lean Mesoscopic.lean <<'PY'
           import re
           import sys
           from pathlib import Path
@@ -89,12 +89,13 @@ jobs:
           trap 'rm -rf "$build"' EXIT
           export LEAN_PATH="$build:$(lake env printenv LEAN_PATH)"
           lean -j2 -DwarningAsError=true -o "$build/HighBlockerCycle.olean" HighBlockerCycle.lean | tee "$build/audit.log"
+          lean -j2 -DwarningAsError=true -o "$build/Mesoscopic.olean" Mesoscopic.lean | tee -a "$build/audit.log"
           if grep -n 'warning:' "$build/audit.log"; then exit 1; fi
           python3 - "$build/audit.log" <<'PY'
           import re
           import sys
           from pathlib import Path
-          expected=set("pair_offset_unique triple_labels_impossible small_cofactor opposite_product_rigidity no_four_cycle outside_band_control in_band_triangle_control triangles_edge_disjoint".split())
+          expected=set("pair_offset_unique triple_labels_impossible small_cofactor opposite_product_rigidity no_four_cycle outside_band_control in_band_triangle_control triangles_edge_disjoint cofactor_scale triple_labels_mesoscopic dynamic_coefficient_eq dynamic_cofactor_tariff dynamic_opposite_product_rigidity old_band_embeds no_four_cycle_mesoscopic mesoscopic_triangle_control".split())
           data=Path(sys.argv[1]).read_text()
           rows=re.findall(r"'HighBlockerCycle\.([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
           rows += [(n,"") for n in re.findall(r"'HighBlockerCycle\.([\w.]+)' does not depend on any axioms",data)]
@@ -106,4 +107,4 @@ jobs:
           checker="$(lean --print-prefix)/bin/leanchecker"
           export PATH="$(dirname "$checker"):$PATH"
           cp lean-toolchain "$build/"
-          (cd "$build" && "$checker" -v HighBlockerCycle)
+          (cd "$build" && "$checker" -v HighBlockerCycle && "$checker" -v Mesoscopic)
