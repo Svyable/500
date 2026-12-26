@@ -1,0 +1,65 @@
+name: Lemm vector type amplification
+on:
+  push:
+    paths:
+      - 'novel/lemm-vector-type-amplification/**'
+      - '.github/workflows/lemm-vector-type-amplification.yml'
+  pull_request:
+    paths:
+      - 'novel/lemm-vector-type-amplification/**'
+      - '.github/workflows/lemm-vector-type-amplification.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: novel/lemm-vector-type-amplification
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl --retry 5 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Exact source build, named axiom audit and independent replay
+        run: |
+          set -euo pipefail
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe|constant|opaque)\b' LemmTypeAmplification.lean LemmScalarAmplification.lean ../lemm-entropy-certificate/LogInterval.lean ../lemm-entropy-certificate/LemmEntropy.lean ../finite-type-class-transfer/TypeClassTransfer.lean ../type-class-log-limit/TypeClassAsymptotics.lean
+          export LEAN_NUM_THREADS=2
+          MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
+          lake exe cache get $(awk '/^import Mathlib/ {print $2}' LemmTypeAmplification.lean ../lemm-entropy-certificate/LogInterval.lean ../lemm-entropy-certificate/LemmEntropy.lean ../finite-type-class-transfer/TypeClassTransfer.lean ../type-class-log-limit/TypeClassAsymptotics.lean)
+          build=$(mktemp -d)
+          trap 'rm -rf "$build"' EXIT
+          export LEAN_PATH="$build:$(lake env printenv LEAN_PATH)"
+          (cd ../lemm-entropy-certificate && lean -j2 -DwarningAsError=true -o "$build/LogInterval.olean" LogInterval.lean && lean -j2 -DwarningAsError=true -o "$build/LemmEntropy.olean" LemmEntropy.lean) | tee "$build/audit.log"
+          (cd ../finite-type-class-transfer && lean -j2 -DwarningAsError=true -o "$build/TypeClassTransfer.olean" TypeClassTransfer.lean) | tee -a "$build/audit.log"
+          (cd ../type-class-log-limit && lean -j2 -DwarningAsError=true -o "$build/TypeClassAsymptotics.olean" TypeClassAsymptotics.lean) | tee -a "$build/audit.log"
+          lean -j2 -DwarningAsError=true -o "$build/LemmTypeAmplification.olean" LemmTypeAmplification.lean | tee -a "$build/audit.log"
+          lean -j2 -DwarningAsError=true -o "$build/LemmScalarAmplification.olean" LemmScalarAmplification.lean | tee -a "$build/audit.log"
+          ! grep -iE '(^|[[:space:]:])warning:' "$build/audit.log"
+          python3 - "$build/audit.log" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+          expected={"LemmTypeAmplification."+x for x in "projection_counts source_cost projected_cost eventual_log_gap eventual_log_source_gt card_differenceWords card_projectionWords projected_histogram eventual_vector_card_gap".split()} | {"LemmScalarAmplification."+x for x in "encode_add encode_sub encode_injective_on project_bounds delta_bounds unbounded_digits_collision pair_projection_encode pair_difference_encode projection_card_exact difference_card_exact scalar_card_gap scalar_card_power scalar_card_integer_power".split()}
+          data=Path(sys.argv[1]).read_text()
+          rows=re.findall(r"'((?:LemmTypeAmplification|LemmScalarAmplification)\.[\w.]+)' depends on axioms: \[([^\]]*)\]",data)
+          rows += [(n,"") for n in re.findall(r"'((?:LemmTypeAmplification|LemmScalarAmplification)\.[\w.]+)' does not depend on any axioms",data)]
+          if len(rows)!=len(expected) or {n for n,_ in rows}!=expected: raise ValueError(rows)
+          for n,a in rows:
+              if not {x.strip() for x in a.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"}: raise ValueError((n,a))
+          print("Exact named standard-only axiom audits:",len(rows))
+          PY
+          checker="$(lean --print-prefix)/bin/leanchecker"
+          export PATH="$(dirname "$checker"):$PATH"
+          cp lean-toolchain "$build/"
+          (cd "$build" && "$checker" -v LogInterval && "$checker" -v LemmEntropy && "$checker" -v TypeClassTransfer && "$checker" -v TypeClassAsymptotics && "$checker" -v LemmTypeAmplification && "$checker" -v LemmScalarAmplification)
