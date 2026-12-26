@@ -370,9 +370,9 @@ theorem actual_grid_bound (l r : Fin 3→ℤ) (hl : StrictMono l) (hr : StrictMo
     have r2 := hr (by decide : (1:Fin 3)<2)
     exact ⟨by dsimp [x]; omega,by dsimp [x]; omega,by dsimp [x]; omega,by dsimp [x]; omega⟩
   have ha (i : Fin 3) : ev (af i) x=l i-l 0 := by
-    fin_cases i <;> simp [af,vz,ev,x] <;> ring
+    fin_cases i <;> simp [af,vz,ev,x]
   have hb (i : Fin 3) : ev (bf i) x=r i-r 0 := by
-    fin_cases i <;> simp [bf,vz,ev,x] <;> ring
+    fin_cases i <;> simp [bf,vz,ev,x]
   have hlow : (E.image fun i=>2*l (cell i).1+r (cell i).2)=
       (E.image fun i=>ev (low i) x).image (fun z=>z+2*l 0+r 0) := by
     rw [image_image]
