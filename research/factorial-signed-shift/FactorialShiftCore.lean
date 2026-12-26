@@ -59,9 +59,9 @@ theorem shift_budget (abc : Conjecture) {ε : ℝ} (hε : 0 < ε) :
   change L n ≤ C + (1+ε) * (R n.factorial + R (shift n r) + ℓ r.natAbs) at hb
   have hbound : R n.factorial + R (shift n r) + ℓ r.natAbs ≤
       (n : ℝ)*ℓ 4 + R (shift n r) + ℓ r.natAbs :=
-    add_le_add_right (add_le_add_right (factorial_radical_le n) _) _
-  exact hb.trans (add_le_add_left (mul_le_mul_of_nonneg_left hbound
-    (show 0 ≤ 1+ε by linarith)) C)
+    by linarith [factorial_radical_le n]
+  have hm := mul_le_mul_of_nonneg_left hbound (show 0 ≤ 1+ε by linarith)
+  linarith
 
 private theorem tendsto_log_nat : Tendsto ℓ atTop atTop :=
   Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
