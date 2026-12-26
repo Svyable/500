@@ -11,13 +11,13 @@ open scoped BigOperators
 open Nat
 
 namespace TypeClassTransfer
-variable {I A B : Type*} [Fintype I] [Fintype A] [DecidableEq A]
+variable {I A B : Type*} [Fintype I] [DecidableEq A]
 
 def count (w : I → A) (a : A) : ℕ := Fintype.card {i : I // w i = a}
 
 def TypeClass (w : I → A) := {v : I → A // ∀ a, count v a = count w a}
 
-instance [DecidableEq I] (w : I → A) : Fintype (TypeClass w) := by
+instance [Fintype A] [DecidableEq I] (w : I → A) : Fintype (TypeClass w) := by
   unfold TypeClass
   infer_instance
 
@@ -50,7 +50,7 @@ theorem typeClass_iff_reindex (w v : I → A) :
     exact count_reindex w e
 
 section Project
-variable [Fintype B] [DecidableEq B]
+variable [DecidableEq B]
 
 theorem project_preserves (p : A → B) {w v : I → A} (h : ∀ a, count v a = count w a) :
     ∀ b, count (p ∘ v) b = count (p ∘ w) b := by
@@ -76,6 +76,7 @@ theorem project_image (p : A → B) (w : I → A) :
 
 end Project
 
+omit [Fintype I] [DecidableEq A] in
 theorem coordinate_injection (p : A → B) (hp : Function.Injective p) :
     Function.Injective (fun v : I → A => p ∘ v) := by
   intro v u h
@@ -83,8 +84,6 @@ theorem coordinate_injection (p : A → B) (hp : Function.Injective p) :
   exact hp (congrFun h i)
 
 section Counting
-variable [DecidableEq I]
-
 def permData (w : I → A) (e : Equiv.Perm I) :
     Σ v : TypeClass w, ∀ a, {i : I // w i = a} ≃ {i : I // v.val i = a} :=
   ⟨⟨w ∘ e.symm, count_reindex w e⟩, fiberTransport w e⟩
@@ -112,8 +111,9 @@ theorem dataPerm_injective (w : I → A) : Function.Injective (dataPerm w) := by
   congr 1
   funext a
   ext i
-  have he := congrArg (fun e : Equiv.Perm I => e i.val) h
-  simpa [dataPerm, Equiv.ofFiberEquiv, i.property] using he
+  rcases i with ⟨i, hi⟩
+  subst a
+  exact congrArg (fun e : Equiv.Perm I => e i) h
 
 theorem dataPerm_surjective (w : I → A) : Function.Surjective (dataPerm w) := by
   intro e
@@ -124,6 +124,8 @@ theorem dataPerm_surjective (w : I → A) : Function.Surjective (dataPerm w) := 
 noncomputable def permEquiv (w : I → A) :
     (Σ v : TypeClass w, ∀ a, {i : I // w i = a} ≃ {i : I // v.val i = a}) ≃ Equiv.Perm I :=
   Equiv.ofBijective (dataPerm w) ⟨dataPerm_injective w, dataPerm_surjective w⟩
+
+variable [Fintype A] [DecidableEq I]
 
 theorem card_factorial (w : I → A) :
     Fintype.card (TypeClass w) * (∏ a, (count w a)!) = (Fintype.card I)! := by
@@ -137,6 +139,7 @@ theorem card_factorial (w : I → A) :
   simp_rw [he, Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at h
   exact h
 
+omit [DecidableEq I] in
 theorem count_sum (w : I → A) : ∑ a, count w a = Fintype.card I := by
   have h := Fintype.card_congr (Equiv.sigmaFiberEquiv w)
   rw [Fintype.card_sigma] at h
