@@ -9,7 +9,7 @@ import Mathlib.Tactic
 /-!
 # Normalized finite probability gluing
 
-Compatible pushforwards to a shared separator admit an exact joint law
+Compatible pushforwards to a shared separator yield an exact joint law
 with both original marginals and support confined to matching separators.
 The construction is a conditional product of the two masses divided by
 their common separator mass. Zero-mass fibers are dealt with explicitly.
@@ -49,7 +49,7 @@ theorem atom_le_separator (p : PMF α) (f : α → γ) (a : α) :
   classical
   rw [PMF.map_apply,tsum_fintype]
   exact (show p a ≤ if f a = f a then p a else 0 by simp).trans
-    (Finset.single_le_sum (fun _ _ => zero_le _) (mem_univ a))
+    (Finset.single_le_sum (fun _ _ => bot_le) (mem_univ a))
 
 /-- Conditional product weight; on a null common fiber every contributing
 atom is zero, and Mathlib's nonnegative extended-real division is total. -/
@@ -78,7 +78,7 @@ theorem glueWeight_sum_right (p : PMF α) (q : PMF β) (f : α → γ) (g : β �
       by_cases hb : f a = g b <;> simp [glueWeight,hb]
     _ = p a * (∑ b, if f a = g b then q b else 0) / (p.map f) (f a) := by
       rw [← ENNReal.sum_div,← Finset.mul_sum]
-    _ = p a * (q.map g) (f a) / (p.map f) (f a) := by rw [PMF.map_apply,tsum_fintype]
+    _ = p a * (q.map g) (f a) / (p.map f) (f a) := by rw [PMF.map_apply g q,tsum_fintype]
     _ = p a := by
       rw [← h]
       apply ENNReal.mul_div_cancel_right'
