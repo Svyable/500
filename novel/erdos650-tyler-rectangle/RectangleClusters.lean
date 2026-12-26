@@ -1253,7 +1253,7 @@ theorem two_three_no_deficit {S : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool}
   have ce := eq_of_subset_of_card_le cl (by omega)
   have ee := eq_of_subset_of_card_le er (by omega)
   have left := escape_count (A:=A) (B:=B) (C:=L) id
-    (by intro i j b h; change 2*i-b<2*j-b at h; change i<j; omega)
+    (by intro i j b h; exact (show 2*i-b<2*j-b → i<j by omega) h)
     (by
       intro z hz
       rw [←ce] at hz
@@ -1261,7 +1261,7 @@ theorem two_three_no_deficit {S : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool}
       exact ⟨i,(mem_product.mp hp).1,b,(mem_product.mp hp).2,rfl⟩)
     (fun i h b h' => cl (corners i h b h').1) size
   have right := escape_count (A:=B) (B:=A) (C:=R) Neg.neg
-    (by intro i j b h; change -(2*i-b)< -(2*j-b) at h; change -i< -j; omega)
+    (by intro i j b h; exact (show -(2*i-b)< -(2*j-b) → -i< -j by omega) h)
     (by
       intro z hz
       rw [←ee] at hz
