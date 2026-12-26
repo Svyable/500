@@ -375,3 +375,5 @@ For exact finite recovery, start with `encode : X → T`, `decode : T → X` and
 - [Erdős #650: keep coverage shards, checkpoint within a shard](https://github.com/Svyable/erdos-650/blob/c023e28c32f6222bd8d7f148e88ac007e33a6a21/research/f3-closure-instruments/SVYABLE-LEAN-PLAYBOOK.md#650-immediate-application).
 - [Proof Atlas rainbow: replace Python-only green with exact-target Lean replay](https://github.com/Svyable/500/pull/216). Finite cases only, not the full conjecture.
 - Formal Conjectures: this is a research and proof verification workflow. Keep upstream's statement conventions, attribution, and submission requirements. Use the Svyable fork for draft work; the playbook does not authorize upstream writes.
+
+- [Think in Lean: typed-state loop](TYPED-PROOF-STATES.md): operational contract for goal extraction, statement locking, and measured proof iteration; AXLE optional.
