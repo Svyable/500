@@ -73,10 +73,12 @@ theorem forest_edges_add_components {V : Type*} [Fintype V] [DecidableEq V]
     have h := (ha.isTree_connectedComponent c).card_edgeFinset
     have hS : (↑(S c) : Set V) = c.supp := by simp [S]
     have hT := G.card_filter_edgeFinset_toFinset_subset (S c)
-    rw [G.filter_edgeFinset_toFinset_subset,hS] at hT
-    change (T c).card = c.toSimpleGraph.edgeFinset.card at hT
+    rw [G.filter_edgeFinset_toFinset_subset,SimpleGraph.edgeFinset_card,← Nat.card_eq_fintype_card] at hT
+    rw [hS] at hT
+    change (T c).card = Nat.card c.toSimpleGraph.edgeSet at hT
+    rw [Nat.card_eq_fintype_card,← SimpleGraph.edgeFinset_card] at hT
     rw [hT]
-    rw [Fintype.card_of_finset' (S c) (fun x => by simp [S])] at h
+    rw [Fintype.card_of_finset' (p := c.supp) (S c) (fun x => by simp [S])] at h
     exact h
   rw [Nat.card_eq_fintype_card,hec,hvc,← card_univ]
   calc
@@ -135,7 +137,7 @@ private theorem collapse_adj (R : κ → β → Prop) (h : ∀ b, ∃ k, R k b) 
       change R k b at ha
       change (overlapGraph R).Reachable k (Classical.choose (h b))
       by_cases he : k = Classical.choose (h b)
-      · rw [he]; exact Reachable.rfl
+      · rw [he]
       · exact Adj.reachable ⟨he,b,ha,Classical.choose_spec (h b)⟩
   | inr b =>
     cases y with
@@ -143,7 +145,7 @@ private theorem collapse_adj (R : κ → β → Prop) (h : ∀ b, ∃ k, R k b) 
       change R k b at ha
       change (overlapGraph R).Reachable (Classical.choose (h b)) k
       by_cases he : Classical.choose (h b) = k
-      · rw [he]; exact Reachable.rfl
+      · rw [he]
       · exact Adj.reachable ⟨he,b,Classical.choose_spec (h b),ha⟩
     | inr c => exact False.elim ha
 
@@ -200,14 +202,16 @@ theorem incidence_edge_count :
     rcases (Sym2.mk_eq_mk_iff (p := (Sum.inl p.1,Sum.inr p.2))
       (q := (Sum.inl q.1,Sum.inr q.2))).1 he with h | h
     · exact Prod.ext (Sum.inl.inj (congrArg Prod.fst h)) (Sum.inr.inj (congrArg Prod.snd h))
-    · exact False.elim (Sum.noConfusion (congrArg Prod.fst h))
+    · have hn : (Sum.inl p.1 : κ ⊕ β) = Sum.inr q.2 :=
+        congrArg (fun x : (κ ⊕ β) × (κ ⊕ β) => x.1) h
+      cases hn
   have hs : (relationPairs R).image g = (incidenceGraph R).edgeFinset := by
     ext e
     constructor
     · intro he
       obtain ⟨p,hp,rfl⟩ := mem_image.1 he
       have hp' : R p.1 p.2 := (mem_filter.1 hp).2
-      simpa [g,incidenceGraph] using hp'
+      exact SimpleGraph.mem_edgeFinset.2 (SimpleGraph.mem_edgeSet.2 hp')
     · intro he
       induction e using Sym2.ind with
       | _ u v =>
@@ -242,6 +246,7 @@ theorem relation_outputTags (b : β) (k : κ) :
     exact mem_filter.2 ⟨mem_image.2 ⟨(k,b),hp,rfl⟩,
       mem_image.2 ⟨(k,b),mem_filter.2 ⟨hp,rfl⟩,rfl⟩⟩
 
+omit [DecidableEq κ] in
 private theorem relation_outputs_univ (h : ∀ b, ∃ k, R k b) :
     (relationPairs R).image Prod.snd = univ := by
   ext b
@@ -278,9 +283,18 @@ theorem overlap_forest_unit_weight (F : SimpleGraph κ) [DecidableRel F.Adj]
           ext c
           rw [relation_outputs_univ R h]
           simp only [mem_filter,mem_univ,true_and,mem_singleton]
-          simp only [Sym2.toFinset_mk_eq,insert_subset,singleton_subset_iff,relation_outputTags]
-          exact ⟨fun hc => hu k j hn c b hc.1 hc.2 hkb hjb,
-            fun hc => hc ▸ ⟨hkb,hjb⟩⟩
+          rw [Sym2.toFinset_mk_eq]
+          constructor
+          · intro hc
+            exact hu k j hn c b ((relation_outputTags R c k).1 (hc (by simp)))
+              ((relation_outputTags R c j).1 (hc (by simp))) hkb hjb
+          · intro hc
+            subst c
+            intro x hx
+            simp only [mem_insert,mem_singleton] at hx
+            rcases hx with rfl | rfl
+            · exact (relation_outputTags R b k).2 hkb
+            · exact (relation_outputTags R b j).2 hjb
         rw [hs,card_singleton]
     _ = _ := by simp
 
