@@ -152,6 +152,7 @@ theorem crossDeficit_zero_iff_disjoint (P : Finset α) (f : α → β) (tag : α
   rw [crossDeficit_zero_iff]
   constructor
   · intro h x hx y hy hne
+    change Disjoint (cellImage P f tag x) (cellImage P f tag y)
     rw [Finset.disjoint_left]
     intro z hz hzy
     obtain ⟨a,ha,hfa⟩ := mem_image.1 hz
@@ -269,7 +270,8 @@ theorem oriented_window_count (J l : ℕ) (hJ : J ≤ l) :
         · exact mem_image.2 ⟨(i,j),mem_filter.2 ⟨mem_product.2 ⟨hi,hj⟩,h⟩,rfl⟩
         · exact mem_image.2 ⟨(j,i),mem_filter.2 ⟨mem_product.2 ⟨hj,hi⟩,h⟩,Sym2.eq_swap⟩
   have hT : T.card = J+1 := by
-    rw [T, Nat.card_Icc]
+    change (Icc (l-J) l).card = J+1
+    rw [Nat.card_Icc]
     omega
   change I.card = _
   rw [← card_image_of_injOn hI, himg, card_sym2, hT]
