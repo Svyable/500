@@ -273,9 +273,19 @@ theorem two_half_feasible :
         inInc twoTriangles half v=oneAt twoTriangles v) ∧ PairLaw twoTriangles half := by
   refine ⟨by intro e _; norm_num [half],?_,by intro e _ f _ _ _; norm_num [half]⟩
   intro v
-  by_cases h0 : v=0 <;> by_cases h1 : v=1 <;> by_cases h4 : v=4 <;>
-    by_cases h10 : v=10 <;> by_cases h11 : v=11 <;> by_cases h13 : v=13 <;>
-    norm_num [outInc,inInc,twoTriangles,oneAt,vertices,half,eq_comm, *]
+  by_cases hv : v∈vertices twoTriangles
+  · have hh : v=0∨v=1∨v=4∨v=10∨v=11∨v=13 := by
+      simp [vertices,twoTriangles] at hv
+      tauto
+    rcases hh with rfl|rfl|rfl|rfl|rfl|rfl <;>
+      norm_num [outInc,inInc,twoTriangles,oneAt,vertices,half]
+  · have h0 : v≠0 := fun h=>hv (h.symm ▸ (by decide : 0∈vertices twoTriangles))
+    have h1 : v≠1 := fun h=>hv (h.symm ▸ (by decide : 1∈vertices twoTriangles))
+    have h4 : v≠4 := fun h=>hv (h.symm ▸ (by decide : 4∈vertices twoTriangles))
+    have h10 : v≠10 := fun h=>hv (h.symm ▸ (by decide : 10∈vertices twoTriangles))
+    have h11 : v≠11 := fun h=>hv (h.symm ▸ (by decide : 11∈vertices twoTriangles))
+    have h13 : v≠13 := fun h=>hv (h.symm ▸ (by decide : 13∈vertices twoTriangles))
+    norm_num [outInc,inInc,twoTriangles,oneAt,hv,half,eq_comm,h0,h1,h4,h10,h11,h13]
 
 /-- Each component separately has a degree-one, distinct-difference
 integral orientation. The cross-gap pair constraints are the only wall. -/
@@ -301,7 +311,7 @@ theorem individual_actual :
     · intro e he f hf hn hg
       simp [A] at he hf
       rcases he with rfl|rfl|rfl <;> rcases hf with rfl|rfl|rfl <;>
-        norm_num [gap] at hn hg
+        first | exact hn rfl | norm_num [gap] at hg
   · apply (binary_feasible_iff B hoB _ _).mpr
     let y (e : Edge) : ℚ := if e=(10,13) then 0 else 1
     refine ⟨y,?_,?_,?_⟩
@@ -313,7 +323,7 @@ theorem individual_actual :
     · intro e he f hf hn hg
       simp [B] at he hf
       rcases he with rfl|rfl|rfl <;> rcases hf with rfl|rfl|rfl <;>
-        norm_num [gap] at hn hg
+        first | exact hn rfl | norm_num [gap] at hg
 
 theorem two_joint_impossible :
     ¬Actual twoTriangles (oneAt twoTriangles) (oneAt twoTriangles) := by
