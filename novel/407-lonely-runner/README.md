@@ -97,3 +97,94 @@ For prior work see Yi et al., [Barely lonely runners](https://arxiv.org/abs/2610
 whose four-speed classification includes this family with x = p−q and
 y = q. We make no priority claim. The inverse statement concerns steps
 at one fixed centre within the specified primitive odd family only.
+
+## Three speeds x, y, x+y: exact value for every coprime pair
+
+`Triple.lean` evaluates the maximal loneliness of the speeds x, y, x+y for
+**all** coprime positive integers x, y, with no parity or size condition.
+Write E(x,y) for the largest d such that some real t keeps xt, yt and (x+y)t
+at distance at least d from every integer.
+
+**Theorem (`Runner.Triple.sumSpectrum`).**
+
+* If x ≡ y ≢ 0 (mod 3), then E(x,y) = 1/3.
+* Otherwise exactly one of x+2y, 2x+y is ≡ 1 (mod 3). Call it L. Then
+  E(x,y) = floor(L/3)/L = (L−1)/(3L).
+
+For example E(3,5) = 4/13, E(1,2) = 1/4, E(4,7) = 1/3 and E(9,5) = 6/19.
+`Runner.Triple.exactL` proves the second case whenever x+2y = 3k+1, and
+`Runner.Triple.upperThird` proves that no time beats 1/3 for any real speeds
+x, y, x+y.
+
+**Upper bound.** Take the phases α, β of xt and yt in [0,1). Beating d puts
+α, β and α+β mod 1 strictly inside (d, 1−d). The reflection α, β ↦ 1−α, 1−β
+reduces to α+β < 1−d. The integer z = yα − xβ then satisfies, with d = k/L,
+
+    (2x+y)d − x < z < y − (x+2y)d = y − k,
+
+and (2x+y)d − x − (y−k−1) = y/L > 0. So z lies strictly between y−k−1 and
+y−k, which is impossible.
+
+**Attainment.** The vertex (α, β) = (1−2d, d) has y α − x β = y − k, an
+integer. Bézout lifts it to a real time t with distances 1−2d, d, d, all at
+least d since d ≤ 1/3. For the 1/3 case take t = 1/3.
+
+**Replay.** `check.sh` now also builds `Triple.lean` warning-fatal, runs
+`TripleAudit.lean` (an independent restatement over every speed and every
+integer lift, four numeric instances, five axiom lines), replays `Triple`
+with leanchecker, and requires Lean to reject the wrong value 8/25 for the
+speeds 9, 5, 14. The instances agree with an exact rational search over all
+coprime pairs up to 44.
+
+**Credit.** Two-speed folding and Bézout lifting are classical. Kravitz,
+[Barely lonely runners and very lonely runners](https://arxiv.org/abs/1912.06034),
+introduced the spectrum question. Yi et al.,
+[Barely lonely runners](https://arxiv.org/abs/2610.40694), show that a
+primitive triple with loneliness below 1/3 has the shape {a, b, a+b} or
+{a, b, 2b}, and that the values below 1/3 are s/(3s+1). We found no closed
+formula for the whole x, y, x+y family there and make no priority claim.
+
+## Four speeds y, x, x+y, x+2y: exact value for every coprime pair
+
+`Quad.lean` removes the parity condition of `oddSpectrum`. Write Q = y and
+P = x+y, so the speeds are Q, P−Q, P, P+Q. Call L a *seam* when L is one of
+2P+Q, P+2Q, 2P−Q and L ≡ 1 or 2 (mod 4).
+
+**Theorem (`Runner.Quad.fourSpectrum`).** For coprime 0 < Q < P:
+
+* if no speed is divisible by 4, the exact loneliness is 1/4
+  (`quarterExact`);
+* otherwise a seam exists (`bestSeam`), and the exact loneliness is
+  floor(L/4)/L for the seam L with the smallest ratio (L mod 4)/L
+  (`seamExact`). That seam gives the largest value 1/4 − (L mod 4)/(4L).
+
+When one of x, y is even, a seam can be ≡ 2 (mod 4) and win. For example
+x = 3, y = 4 has seams 18 and 10, and the value is 4/18 = 2/9. The new
+cases also include E = 3/13 for x = 7, y = 4 (seam 26) and for x = 1,
+y = 4 (seam 13 beats 14).
+
+**Upper bound.** The folding and the corner table above are unchanged, now
+with e = 1−4d = r/L and r = L mod 4 ∈ {1, 2}. Multiplying by L, the integer
+N = 4z − c satisfies the table's bounds times L. Since L > P and c < 3P,
+N lies in −5..1. For each value of N, the congruence N ≡ −c (mod 4), the
+choice of L and the hypothesis that some speed is divisible by 4 contradict
+each other in plain integer arithmetic (`omega`), using only that P and Q
+are not both even.
+
+**Attainment.** The Bézout lifts of `oddExact` work verbatim: they use only
+L d = floor(L/4) and d < 1/4. With no speed divisible by 4, t = 1/4 puts
+every speed at distance exactly 1/4, and two folded phases both above 1/4
+cannot differ by more than 1/4.
+
+**Replay.** `check.sh` builds `Quad.lean` warning-fatal, runs
+`QuadAudit.lean` (a restatement over the speeds y, x, x+y, x+2y and every
+integer lift for all coprime pairs, five numeric instances, five axiom
+lines), replays `Quad` with leanchecker, and requires Lean to refuse the
+non-best seam 10 for x = 3, y = 4. The formula agrees with an exact rational
+search over all coprime pairs up to 39, and the integer step was checked
+separately for all P < 300.
+
+**Credit.** Yi et al., [Barely lonely runners](https://arxiv.org/abs/2610.40694),
+Theorem 1.1, classify four speeds with loneliness below 1/4 and identify this
+family; Fan and Sun treat the odd case. We found no closed formula for the
+whole family there and make no priority claim.
