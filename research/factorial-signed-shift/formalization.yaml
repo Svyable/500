@@ -1,0 +1,85 @@
+version: "v0.4"
+project:
+  name: "Uniform greatest prime factors of power-sized signed factorial shifts"
+  description: >-
+    For fixed real theta >= 0 and c > 0 with theta+c<1, eventually in n and
+    uniformly over every nonzero signed integer r with |r| <= (n!)^theta,
+    the greatest prime divisor of |n!+r| is strictly greater than c n log n.
+    There is no coprimality or fixed-shift restriction. The proof combines
+    Henriksson's signed radical estimate with the actual formalized abc theorem
+    in Sernau's compatible edition and Mathlib's prime number theorem.
+    The fixed +1 case was known from Murty and Wong (2002) conditional on abc;
+    this is a uniform signed extension. No sharpness or priority claim is made.
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  license: "Apache-2.0"
+repository:
+  role: "substantive-development"
+classification:
+  arxiv: ["math.NT"]
+  msc2020: ["11N37", "11D45", "68V20"]
+sources:
+  - title: "The ABC conjecture and prime divisors of the Lucas and Lehmer sequences"
+    type: "paper"
+    authors: ["M. Ram Murty", "S. Wong"]
+    relationship: "background"
+    author_endorsement: "not-contacted"
+    note: "2002. Their classical abc-conditional fixed +1 factorial conclusion is implied by the theta=0 case and is not claimed novel."
+  - title: "Finiteness in the generalized Brocard–Ramanujan problem"
+    type: "paper"
+    location: "https://zenodo.org/records/25632062"
+    authors: ["Adam Henriksson"]
+    relationship: "adapts"
+    author_endorsement: "not-contacted"
+    note: "The signed radical bound and factorial logarithm tools are imported unchanged from the exact licensed source. The 11 compared donor endpoints do not include this uniform greatest-prime-factor theorem."
+  - title: "Sernau edition of the formalized abc theorem"
+    type: "other"
+    location: "https://github.com/lsernau/abc-lean/tree/6b1a33c1a32933e35fb9584b09ac00f74f4eea16"
+    contributors:
+      - name: "Luke Sernau"
+        role: "Compatible edition and simplification"
+      - name: "Levent Alpöge and collaborators"
+        role: "Classical abc proof formalization source"
+      - name: "Anthropic Claude"
+        role: "AI-assisted formalization credited in the donor"
+    relationship: "background"
+    author_endorsement: "not-contacted"
+    note: "Actual abc theorem Theorems.abc, Apache-2.0; imported unchanged. Only the radical-definition bridge is new wrapper code."
+  - title: "Mathlib primorial prime-number theorem"
+    type: "other"
+    location: "https://github.com/leanprover-community/mathlib4/tree/fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+    relationship: "background"
+    note: "Nat.tendsto_log_primorial_div_atTop in Mathlib.NumberTheory.LSeries.WeakPNT supplies the coefficient 1−theta; classical PNT is not reproved."
+related_formalizations:
+  - id: "PALOMAR-2026-12-25-000225"
+    relationship: "builds-on"
+    note: "Henriksson's registered proof at 8c9e6242153a0a4dda1e1634cdc10e62b066869a. Root CC BY 4.0, OAI source Apache-2.0 per NOTICE; dependency imported but not redistributed."
+  - id: "https://github.com/Svyable/500/tree/ca5880c903873cc325004ac2105ddee477534429/research/factorial-signed-shift"
+    relationship: "builds-on"
+    note: "Exact sharp source already passed both warning-fatal and fresh independent replay gates. This snapshot exposes the same statement to Comparator."
+automation:
+  methods:
+    - method: "agent"
+      models: ["OpenAI ChatGPT"]
+      framework: "Maintainer-directed Lean research"
+      tool_setup: "Lean 4.36.0, Mathlib, pinned licensed donors, leanchecker, Comparator, GitHub Actions"
+      prompting_notes: "Uniform signed radical ledger, actual abc definition transport, actual PNT, premise-removal controls and statement separation."
+  notes: "Sven Hardy Benson directed the development. AI assistance was used for mathematical derivation, formalization, donor integration, and submission packaging; prior mathematical and formalization authors are credited separately."
+fidelity:
+  divergences: >-
+    The exponent theta is nonnegative and c positive, with strict theta+c<1.
+    The eventual n quantifier precedes the universal signed shift r quantifier,
+    so r may depend on n and the threshold is uniform. Absolute value is Int.natAbs.
+    The proof depends on the actual formally proved abc declaration, not on an
+    additional axiom or an abc hypothesis in the compared statement.
+    The coefficient is the certified lower bound, not a claim of optimality.
+review:
+  status: "self-assessed"
+  notes: "Exact source builds, named standard-only axioms, and independent kernel replays. Human peer review and comprehensive specialist priority review remain outstanding."
+alignment:
+  namespace: "FactorialSignedShift"
+  statements:
+    - source: "Uniform greatest-prime-factor bound for power-sized signed factorial shifts"
+      lean: "FactorialSignedShift.uniform_prime"
+      module: "Challenge"
+      status: "proved"

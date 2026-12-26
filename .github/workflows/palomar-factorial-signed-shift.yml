@@ -1,0 +1,87 @@
+name: Factorial signed shift submission preflight
+on:
+  push:
+    branches: [palomar/factorial-signed-shift-uniform]
+permissions:
+  contents: read
+jobs:
+  direct:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: research/factorial-signed-shift
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Exact proof sources and toolchain
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          for f in FactorialShiftCore.lean FactorialShiftSharpCore.lean FactorialShiftSharp.lean; do
+            git show ca5880c903873cc325004ac2105ddee477534429:research/factorial-signed-shift/"$f" | cmp - "$f"
+          done
+          ! grep -nE '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe)\b' Solution.lean FactorialShift*.lean
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Exact donor pins
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          test "$(git -C .lake/packages/brocard_ramanujan rev-parse HEAD)" = 8c9e6242153a0a4dda1e1634cdc10e62b066869a
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          test "$(git -C .lake/packages/Arithmetic rev-parse HEAD)" = 6b1a33c1a32933e35fb9584b09ac00f74f4eea16
+      - uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: research/factorial-signed-shift/.lake/packages/Arithmetic/.lake/build
+          key: factorial-abc-fc4f59-6b1a33c-v4.36.0
+      - name: Actual provider and exact solution
+        run: lake build Solution
+      - uses: actions/cache/save@v4
+        with:
+          path: research/factorial-signed-shift/.lake/packages/Arithmetic/.lake/build
+          key: factorial-abc-fc4f59-6b1a33c-v4.36.0
+      - name: Warning fatal and independent named audit
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true Solution.lean | tee "$RUNNER_TEMP/solution.log"
+          python3 - "$RUNNER_TEMP/solution.log" <<'PY'
+          import re,sys
+          s=open(sys.argv[1]).read()
+          p=re.search(r"'FactorialSignedShift\.uniform_prime' depends on axioms: \[([^\]]*)\]",s)
+          assert p and set(x.strip() for x in p.group(1).split(',')) <= {'propext','Classical.choice','Quot.sound'},s
+          PY
+          lake env leanchecker --fresh Solution
+      - name: Comparator and direction-reversal mutation
+        run: |
+          set -euo pipefail
+          lake comparator --paranoid | tee "$RUNNER_TEMP/positive.log"
+          cp Challenge.lean "$RUNNER_TEMP/Challenge.lean"
+          trap 'cp "$RUNNER_TEMP/Challenge.lean" Challenge.lean' EXIT
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('Challenge.lean')
+          s=p.read_text()
+          key='Real.log (n : ℝ) <'
+          assert s.count(key)==1
+          p.write_text(s.replace(key,'Real.log (n : ℝ) >'))
+          PY
+          if lake comparator --paranoid > "$RUNNER_TEMP/negative.log" 2>&1; then
+            cat "$RUNNER_TEMP/negative.log"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/negative.log"
+          grep -F "Challenge and solution theorem statement do not match: 'FactorialSignedShift.uniform_prime'" "$RUNNER_TEMP/negative.log"
+          cp "$RUNNER_TEMP/Challenge.lean" Challenge.lean
+          lake comparator --paranoid
+  palomar-mechanical-preflight:
+    uses: PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml@063828e4d5a13cb3a5f7a5f853b3c320e2d980dc
+    with:
+      repository: ${{ github.repository }}
+      commit: ${{ github.sha }}
+      pipeline_commit: 063828e4d5a13cb3a5f7a5f853b3c320e2d980dc
+      request_id: factshift026
+      mode: full
+      execution_profile: palomar-standard-v1
+      options: '{"project_path":"research/factorial-signed-shift","comparator_config_path":"research/factorial-signed-shift/comparator.json","authorization_relationship":"I am a responsible author or maintainer"}'
