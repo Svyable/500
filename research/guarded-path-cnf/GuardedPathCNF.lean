@@ -201,7 +201,9 @@ theorem control_no_rank :
 theorem control_drop_steps :
     (CNF.mk (([0, 1, 2].map (startClause (A := Nat)) ++
       [0, 1, 2].map (stopClause (A := Nat) 2)).toArray)).Sat
-      (assignment controlAssignment (fun _ k => k == 0)) := by decide
+      (assignment controlAssignment (fun _ k => k == 0)) := by
+  rw [CNF.sat_def]
+  decide
 
 /-- An unlisted target executes a walk but is not constrained by the stop clauses. -/
 theorem control_drop_closure :
@@ -210,7 +212,8 @@ theorem control_drop_closure :
       (assignment (fun _ => true) (fun v k => v == 1 || k == 0)) := by
   constructor
   · exact ⟨⟨0, 1, 0, true⟩, by simp, rfl, rfl, by simp [Reach]⟩
-  · decide
+  · rw [CNF.sat_def]
+    decide
 
 end Controls
 
