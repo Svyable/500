@@ -22,7 +22,7 @@ theorem cross_of_mid {L R : Finset ℤ} {x y : Cell}
     (hx : x∈L×ˢR) (hy : y∈L×ˢR) (h : mid x=mid y) (hne : x≠y) :
     let a : Cell := (x.1,y.2)
     let b : Cell := (y.1,x.2)
-    a∈L×ˢR ∧ b∈L×ˢR ∧ a≠b ∧ diff a=diff b := by
+    a∈L×ˢR  ∧  b∈L×ˢR  ∧  a≠b  ∧  diff a=diff b := by
   obtain ⟨hxL,hxR⟩ := mem_product.mp hx
   obtain ⟨hyL,hyR⟩ := mem_product.mp hy
   have h1 : x.1≠y.1 := by
@@ -30,7 +30,9 @@ theorem cross_of_mid {L R : Finset ℤ} {x y : Cell}
     apply hne
     exact Prod.ext he (by unfold mid at h; omega)
   exact ⟨mem_product.mpr ⟨hxL,hyR⟩,mem_product.mpr ⟨hyL,hxR⟩,
-    fun he=>h1 (congrArg Prod.fst he),by unfold mid at h; simp [diff]; omega⟩
+    fun he=>by
+      have hh := congrArg (fun p : Cell=>p.1) he
+      exact h1 hh,by unfold mid at h; simp [diff]; omega⟩
 
 theorem full_mid_injective {L R : Finset ℤ}
     (hD : Set.InjOn diff (↑(L×ˢR) : Set Cell)) :
@@ -46,8 +48,8 @@ theorem crossed_hole {L R : Finset ℤ} {E : Finset Cell}
     (sub : E⊆L×ˢR) (holes : ((L×ˢR)\E).card≤1)
     (hD : Set.InjOn diff (↑E : Set Cell))
     {x y : Cell} (hx : x∈E) (hy : y∈E) (h : mid x=mid y) (hne : x≠y) :
-    ∃ a∈(L×ˢR)\E,∃ b∈E,diff a=diff b ∧
-      ((x=(a.1,b.2)∧y=(b.1,a.2))∨(y=(a.1,b.2)∧x=(b.1,a.2))) := by
+    ∃ a∈(L×ˢR)\E,∃ b∈E,diff a=diff b  ∧ 
+      ((x=(a.1,b.2) ∧ y=(b.1,a.2))∨(y=(a.1,b.2) ∧ x=(b.1,a.2))) := by
   let c : Cell := (x.1,y.2)
   let d : Cell := (y.1,x.2)
   obtain ⟨hc,hd,hcd,hgap⟩ := cross_of_mid (sub hx) (sub hy) h hne
@@ -71,7 +73,7 @@ theorem near_mid_card {L R : Finset ℤ} {E : Finset Cell}
   classical
   by_cases hI : Set.InjOn mid (↑E : Set Cell)
   · rw [card_image_of_injOn hI]; omega
-  have hex : ∃ x∈E,∃ y∈E,mid x=mid y∧x≠y := by
+  have hex : ∃ x∈E,∃ y∈E,mid x=mid y ∧ x≠y := by
     by_contra! hn
     exact hI (fun x hx y hy h=>hn x hx y hy h)
   obtain ⟨x,hx,y,hy,hxy,hne⟩ := hex
@@ -79,8 +81,10 @@ theorem near_mid_card {L R : Finset ℤ} {E : Finset Cell}
   let z : Cell := (a.1,b.2)
   have hz : z∈E := by
     rcases hpair with h|h
-    · exact h.1 ▸ hx
-    · exact h.1 ▸ hy
+    · change (a.1,b.2)∈E
+      rw [←h.1]; exact hx
+    · change (a.1,b.2)∈E
+      rw [←h.1]; exact hy
   have hI' : Set.InjOn mid (↑(E.erase z) : Set Cell) := by
     intro v hv w hw hm
     by_contra hn
@@ -104,7 +108,7 @@ theorem grid_images {L R : Finset ℤ} (hl : L.card=3) (hr : R.card=3)
   classical
   let l := L.orderEmbOfFin hl
   let r := R.orderEmbOfFin hr
-  let f : Fin 9→Cell := fun i=>(l (OuterThreeRatio.cell i).1,r (OuterThreeRatio.cell i).2)
+  let f : Fin 9 → Cell := fun i=>(l (OuterThreeRatio.cell i).1,r (OuterThreeRatio.cell i).2)
   have hinj : Function.Injective f := by
     intro a b h
     exact OuterThreeRatio.cell_injective (Prod.ext
@@ -127,7 +131,7 @@ theorem grid_images {L R : Finset ℤ} (hl : L.card=3) (hr : R.card=3)
       exact mem_image.mpr ⟨i,mem_filter.mpr ⟨mem_univ _,h.symm ▸ hp⟩,h⟩
   have hcard : E.card=F.card := by rw [←him,card_image_of_injective _ hinj]
   have h := OuterThreeRatio.actual_grid_bound l r l.strictMono r.strictMono E
-  have hall (g : Cell→ℤ) (g' : Fin 9→ℤ) (he : ∀ i,g (f i)=2*g' i) :
+  have hall (g : Cell → ℤ) (g' : Fin 9 → ℤ) (he : ∀ i,g (f i)=2*g' i) :
       (F.image g).card=(E.image g').card := by
     rw [←him,image_image]
     have hEq : E.image (g∘f)=(E.image g').image (fun z=>2*z) := by
@@ -148,7 +152,7 @@ def fiber (F : Finset Cell) (w : ℤ) : Finset Cell :=
   F.filter fun p=>low p=w∨high p=w
 
 theorem fiber_lo {F : Finset Cell} {N : ℕ} {w : ℤ}
-    (str : ∀ p∈F,low p≤9*(N:ℤ)∧9*(N:ℤ)<high p)
+    (str : ∀ p∈F,low p≤9*(N:ℤ) ∧ 9*(N:ℤ) < high p)
     (hw : w≤9*(N:ℤ)) {p : Cell} (hp : p∈fiber F w) : low p=w := by
   rcases (mem_filter.mp hp).2 with h|h
   · exact h
@@ -156,19 +160,19 @@ theorem fiber_lo {F : Finset Cell} {N : ℕ} {w : ℤ}
     omega
 
 theorem fiber_hi {F : Finset Cell} {N : ℕ} {w : ℤ}
-    (str : ∀ p∈F,low p≤9*(N:ℤ)∧9*(N:ℤ)<high p)
-    (hw : 9*(N:ℤ)<w) {p : Cell} (hp : p∈fiber F w) : high p=w := by
+    (str : ∀ p∈F,low p≤9*(N:ℤ) ∧ 9*(N:ℤ) < high p)
+    (hw : 9*(N:ℤ) < w) {p : Cell} (hp : p∈fiber F w) : high p=w := by
   rcases (mem_filter.mp hp).2 with h|h
   · have hh := (str p (mem_filter.mp hp).1).1
     omega
   · exact h
 
 theorem fiber_maps {L R : Finset ℤ} {F : Finset Cell} {N : ℕ}
-    (sub : F⊆L×ˢR) (str : ∀ p∈F,low p≤9*(N:ℤ)∧9*(N:ℤ)<high p)
+    (sub : F⊆L×ˢR) (str : ∀ p∈F,low p≤9*(N:ℤ) ∧ 9*(N:ℤ) < high p)
     (w : ℤ) :
-    Set.InjOn Prod.fst (↑(fiber F w) : Set Cell) ∧
-    Set.InjOn Prod.snd (↑(fiber F w) : Set Cell) ∧
-    (fiber F w).image Prod.fst⊆L ∧ (fiber F w).image Prod.snd⊆R := by
+    Set.InjOn Prod.fst (↑(fiber F w) : Set Cell)  ∧ 
+    Set.InjOn Prod.snd (↑(fiber F w) : Set Cell)  ∧ 
+    (fiber F w).image Prod.fst⊆L  ∧  (fiber F w).image Prod.snd⊆R := by
   have hf : ∀ p∈fiber F w,p∈F := fun p hp=>(mem_filter.mp hp).1
   have hEq (a b : Cell) (ha : a∈fiber F w) (hb : b∈fiber F w) :
       low a=low b∨high a=high b := by
@@ -195,7 +199,7 @@ theorem fiber_maps {L R : Finset ℤ} {F : Finset Cell} {N : ℕ}
 
 theorem fiber_cap {L R : Finset ℤ} {F : Finset Cell} {N : ℕ}
     (hl : L.card=3) (sub : F⊆L×ˢR)
-    (str : ∀ p∈F,low p≤9*(N:ℤ)∧9*(N:ℤ)<high p) (w : ℤ) :
+    (str : ∀ p∈F,low p≤9*(N:ℤ) ∧ 9*(N:ℤ) < high p) (w : ℤ) :
     (fiber F w).card≤3 := by
   obtain ⟨hi,_,hs,_⟩ := fiber_maps sub str w
   have h := card_le_card hs
@@ -205,12 +209,12 @@ theorem fiber_cap {L R : Finset ℤ} {F : Finset Cell} {N : ℕ}
 sets. Its extrema determine its center and the ratio of outer widths. -/
 theorem fiber_full {L R : Finset ℤ} {F : Finset Cell} {N : ℕ}
     (hl : L.card=3) (hr : R.card=3) (sub : F⊆L×ˢR)
-    (str : ∀ p∈F,low p≤9*(N:ℤ)∧9*(N:ℤ)<high p)
+    (str : ∀ p∈F,low p≤9*(N:ℤ) ∧ 9*(N:ℤ) < high p)
     {w : ℤ} (hw : (fiber F w).card=3)
     {l0 l1 r0 r1 : ℤ} (hl0 : l0∈L) (hl1 : l1∈L) (hr0 : r0∈R) (hr1 : r1∈R)
-    (hLb : ∀ l∈L,l0≤l∧l≤l1) (hRb : ∀ r∈R,r0≤r∧r≤r1) :
-    (w=2*(2*l0+r1)∧r1-r0=2*(l1-l0))∨
-      (w=2*(l0+2*r1)∧l1-l0=2*(r1-r0)) := by
+    (hLb : ∀ l∈L,l0≤l ∧ l≤l1) (hRb : ∀ r∈R,r0≤r ∧ r≤r1) :
+    (w=2*(2*l0+r1) ∧ r1-r0=2*(l1-l0))∨
+      (w=2*(l0+2*r1) ∧ l1-l0=2*(r1-r0)) := by
   obtain ⟨hi,hj,hsubL,hsubR⟩ := fiber_maps sub str w
   have hL : (fiber F w).image Prod.fst=L := eq_of_subset_of_card_le hsubL
     (by rw [card_image_of_injOn hi,hw,hl])
@@ -243,9 +247,9 @@ theorem fiber_full {L R : Finset ℤ} {F : Finset Cell} {N : ℕ}
 (the two width ratios would both be two). -/
 theorem full_fiber_unique {L R : Finset ℤ} {F : Finset Cell} {N : ℕ}
     (hl : L.card=3) (hr : R.card=3) (sub : F⊆L×ˢR)
-    (str : ∀ p∈F,low p≤9*(N:ℤ)∧9*(N:ℤ)<high p)
+    (str : ∀ p∈F,low p≤9*(N:ℤ) ∧ 9*(N:ℤ) < high p)
     {l0 l1 r0 r1 w z : ℤ} (hl0 : l0∈L) (hl1 : l1∈L) (hr0 : r0∈R) (hr1 : r1∈R)
-    (hLb : ∀ l∈L,l0≤l∧l≤l1) (hRb : ∀ r∈R,r0≤r∧r≤r1) (hwidth : l0<l1)
+    (hLb : ∀ l∈L,l0≤l ∧ l≤l1) (hRb : ∀ r∈R,r0≤r ∧ r≤r1) (hwidth : l0 < l1)
     (hw : (fiber F w).card=3) (hz : (fiber F z).card=3) : w=z := by
   have h1 := fiber_full hl hr sub str hw hl0 hl1 hr0 hr1 hLb hRb
   have h2 := fiber_full hl hr sub str hz hl0 hl1 hr0 hr1 hLb hRb
@@ -255,9 +259,9 @@ theorem full_fiber_unique {L R : Finset ℤ} {F : Finset Cell} {N : ℕ}
 there are at most two outside marks. -/
 theorem two_outside_cap {L R : Finset ℤ} {F : Finset Cell} {N : ℕ} {O : Finset ℤ}
     (hl : L.card=3) (hr : R.card=3) (sub : F⊆L×ˢR)
-    (str : ∀ p∈F,low p≤9*(N:ℤ)∧9*(N:ℤ)<high p)
+    (str : ∀ p∈F,low p≤9*(N:ℤ) ∧ 9*(N:ℤ) < high p)
     {l0 l1 r0 r1 : ℤ} (hl0 : l0∈L) (hl1 : l1∈L) (hr0 : r0∈R) (hr1 : r1∈R)
-    (hLb : ∀ l∈L,l0≤l∧l≤l1) (hRb : ∀ r∈R,r0≤r∧r≤r1) (hwidth : l0<l1)
+    (hLb : ∀ l∈L,l0≤l ∧ l≤l1) (hRb : ∀ r∈R,r0≤r ∧ r≤r1) (hwidth : l0 < l1)
     (hO : O.card≤2) (pay : ∀ p∈F,low p∈O∨high p∈O) : F.card≤5 := by
   classical
   by_contra! hn
@@ -279,7 +283,7 @@ theorem two_outside_cap {L R : Finset ℤ} {F : Finset Cell} {N : ℕ} {O : Fins
     have hz : (fiber F z).card=3 := by linarith [hcap w,hcap z]
     exact hwz (full_fiber_unique hl hr sub str hl0 hl1 hr0 hr1 hLb hRb hwidth hw hz)
   · have h1 : O.card≤1 := by omega
-    obtain ⟨p,hp⟩ := card_pos.mp (show 0<F.card by omega)
+    obtain ⟨p,hp⟩ := card_pos.mp (show 0 < F.card by omega)
     obtain ⟨w,hw⟩ : O.Nonempty := by
       rcases pay p hp with h|h
       · exact ⟨low p,h⟩
@@ -291,12 +295,13 @@ theorem two_outside_cap {L R : Finset ℤ} {F : Finset Cell} {N : ℕ} {O : Fins
       · exact Or.inl (card_le_one.mp h1 _ h _ hw)
       · exact Or.inr (card_le_one.mp h1 _ h _ hw)
     have h := card_le_card hs
+    have hh := hcap w
     omega
 
 /-- A double lower center cannot be a single midpoint unless the single
 uses a strictly smaller left mark; upper is the reflected statement. -/
 theorem low_min_outside {L R : Finset ℤ} {E F : Finset Cell} {N : ℕ}
-    (subE : E⊆L×ˢR) (hr : ∀ r∈R,2*(N:ℤ)<r)
+    (subE : E⊆L×ˢR) (hr : ∀ r∈R,2*(N:ℤ) < r)
     (hhigh : ∀ p∈F,high p≤12*(N:ℤ)) {l0 : ℤ} (hmin : ∀ l∈L,l0≤l)
     {p : Cell} (hp : p∈F) (hle : p.1=l0) : low p∉E.image mid := by
   intro h
@@ -311,7 +316,7 @@ theorem low_min_outside {L R : Finset ℤ} {E F : Finset Cell} {N : ℕ}
 
 theorem high_max_outside {L R : Finset ℤ} {E F : Finset Cell} {N : ℕ}
     (subE : E⊆L×ˢR) (hl : ∀ l∈L,l≤(N:ℤ))
-    (hlow : ∀ p∈F,6*(N:ℤ)<low p) {r1 : ℤ} (hmax : ∀ r∈R,r≤r1)
+    (hlow : ∀ p∈F,6*(N:ℤ) < low p) {r1 : ℤ} (hmax : ∀ r∈R,r≤r1)
     {p : Cell} (hp : p∈F) (hle : p.2=r1) : high p∉E.image mid := by
   intro h
   obtain ⟨q,hq,he⟩ := mem_image.mp h
@@ -327,10 +332,10 @@ theorem high_max_outside {L R : Finset ℤ} {E F : Finset Cell} {N : ℕ}
 three-by-two (or two-by-three) grid, forcing two distinct outside extrema. -/
 theorem one_outside_cap {L R M : Finset ℤ} {E F : Finset Cell} {N : ℕ}
     (hl : L.card=3) (hr : R.card=3) (subE : E⊆L×ˢR) (subF : F⊆L×ˢR)
-    (hlN : ∀ l∈L,l≤(N:ℤ)) (hrN : ∀ r∈R,2*(N:ℤ)<r)
-    (str : ∀ p∈F,low p≤9*(N:ℤ)∧9*(N:ℤ)<high p)
-    (hM : ∀ p∈F,low p∈M∧high p∈M)
-    (hB : ∀ m∈M,6*(N:ℤ)<m∧m≤12*(N:ℤ))
+    (hlN : ∀ l∈L,l≤(N:ℤ)) (hrN : ∀ r∈R,2*(N:ℤ) < r)
+    (str : ∀ p∈F,low p≤9*(N:ℤ) ∧ 9*(N:ℤ) < high p)
+    (hM : ∀ p∈F,low p∈M ∧ high p∈M)
+    (hB : ∀ m∈M,6*(N:ℤ) < m ∧ m≤12*(N:ℤ))
     {l0 r1 : ℤ} (hl0 : l0∈L) (hr1 : r1∈R)
     (hmin : ∀ l∈L,l0≤l) (hmax : ∀ r∈R,r≤r1)
     (hO : (M\E.image mid).card≤1) : F.card≤5 := by
@@ -383,10 +388,10 @@ theorem one_outside_cap {L R M : Finset ℤ} {E F : Finset Cell} {N : ℕ}
 whole single-center pool to have diameter strictly below N/2. -/
 theorem midpoint_small {L R : Finset ℤ} {E : Finset Cell} {N : ℕ}
     (sub : E⊆L×ˢR) (single : ∀ p∈E,diff p≤2*(N:ℤ))
-    {l0 l1 r0 r1 : ℤ} (hl1 : l1≤(N:ℤ)) (hr0 : 2*(N:ℤ)<r0)
-    (hLb : ∀ l∈L,l0≤l∧l≤l1) (hRb : ∀ r∈R,r0≤r∧r≤r1)
+    {l0 l1 r0 r1 : ℤ} (hl1 : l1≤(N:ℤ)) (hr0 : 2*(N:ℤ) < r0)
+    (hLb : ∀ l∈L,l0≤l ∧ l≤l1) (hRb : ∀ r∈R,r0≤r ∧ r≤r1)
     (hmax : (l0,r1)∈E) :
-    ∀ a∈E.image mid,∀ b∈E.image mid,b-a<3*(N:ℤ) := by
+    ∀ a∈E.image mid,∀ b∈E.image mid,b-a < 3*(N:ℤ) := by
   have h := single (l0,r1) hmax
   unfold diff at h
   intro a ha b hb
@@ -427,11 +432,11 @@ thirteen bound is an upper bound, not a sharpness claim. -/
 theorem mixed_at_most13 {L R M : Finset ℤ} {E F : Finset Cell} {N : ℕ}
     (hl : L.card=3) (hr : R.card=3) (hm : M.card≤9)
     (subE : E⊆L×ˢR) (subF : F⊆L×ˢR)
-    (hlN : ∀ l∈L,l≤(N:ℤ)) (hrN : ∀ r∈R,2*(N:ℤ)<r)
+    (hlN : ∀ l∈L,l≤(N:ℤ)) (hrN : ∀ r∈R,2*(N:ℤ) < r)
     (hD : Set.InjOn diff (↑E : Set Cell))
-    (single : ∀ p∈E,diff p≤2*(N:ℤ)∧mid p∈M)
-    (double : ∀ p∈F,3*(N:ℤ)≤high p-low p∧low p∈M∧high p∈M)
-    (hB : ∀ m∈M,6*(N:ℤ)<m∧m≤12*(N:ℤ)) :
+    (single : ∀ p∈E,diff p≤2*(N:ℤ) ∧ mid p∈M)
+    (double : ∀ p∈F,3*(N:ℤ)≤high p-low p ∧ low p∈M ∧ high p∈M)
+    (hB : ∀ m∈M,6*(N:ℤ) < m ∧ m≤12*(N:ℤ)) :
     E.card+F.card≤13 := by
   classical
   let C := E.image mid
@@ -440,8 +445,8 @@ theorem mixed_at_most13 {L R M : Finset ℤ} {E F : Finset Cell} {N : ℕ}
     intro c hc
     obtain ⟨p,hp,rfl⟩ := mem_image.mp hc
     exact (single p hp).2
-  have hM (p : Cell) (hp : p∈F) : low p∈M∧high p∈M := (double p hp).2
-  have str (p : Cell) (hp : p∈F) : low p≤9*(N:ℤ)∧9*(N:ℤ)<high p := by
+  have hM (p : Cell) (hp : p∈F) : low p∈M ∧ high p∈M := (double p hp).2
+  have str (p : Cell) (hp : p∈F) : low p≤9*(N:ℤ) ∧ 9*(N:ℤ) < high p := by
     have h := (double p hp).1
     have ha := (hB _ (hM p hp).1).1
     have hb := (hB _ (hM p hp).2).2
@@ -478,10 +483,10 @@ theorem mixed_at_most13 {L R M : Finset ℤ} {E F : Finset Cell} {N : ℕ}
   have hl1 : l1∈L := max'_mem _ _
   have hr0 : r0∈R := min'_mem _ _
   have hr1 : r1∈R := max'_mem _ _
-  have hLb (l : ℤ) (h : l∈L) : l0≤l∧l≤l1 := ⟨min'_le _ _ h,le_max' _ _ h⟩
-  have hRb (r : ℤ) (h : r∈R) : r0≤r∧r≤r1 := ⟨min'_le _ _ h,le_max' _ _ h⟩
-  have hwidth : l0<l1 := by
-    obtain ⟨a,ha,b,hb,hab⟩ := one_lt_card.mp (by omega : 1<L.card)
+  have hLb (l : ℤ) (h : l∈L) : l0≤l ∧ l≤l1 := ⟨min'_le _ _ h,le_max' _ _ h⟩
+  have hRb (r : ℤ) (h : r∈R) : r0≤r ∧ r≤r1 := ⟨min'_le _ _ h,le_max' _ _ h⟩
+  have hwidth : l0 < l1 := by
+    obtain ⟨a,ha,b,hb,hab⟩ := one_lt_card.mp (by omega : 1 < L.card)
     have h1 := hLb a ha
     have h2 := hLb b hb
     omega
@@ -510,7 +515,7 @@ theorem mixed_at_most13 {L R M : Finset ℤ} {E F : Finset Cell} {N : ℕ}
     have hI' : Set.InjOn mid (↑E : Set Cell) := by rwa [hEq]
     have hCC : C.card=9 := by dsimp [C]; rw [card_image_of_injOn hI',h9]
     have hmax : (l0,r1)∈E := hEq.symm ▸ mem_product.mpr ⟨hl0,hr1⟩
-    obtain ⟨p,hp⟩ := card_pos.mp (by omega : 0<F.card)
+    obtain ⟨p,hp⟩ := card_pos.mp (by omega : 0 < F.card)
     have hhh : O.card=0 := by omega
     have hh := pay hmax p hp
     rw [card_eq_zero.mp hhh] at hh
@@ -537,7 +542,7 @@ theorem mixed_at_most13 {L R M : Finset ℤ} {E F : Finset Cell} {N : ℕ}
 with both outer pools of size three are excluded, with no shortness or
 overall row-length assumption. -/
 theorem normalized_three_outer_at_most15 {S : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool}
-    (hN : 0<N) (steps : ∀ d∈S,0<d∧d≤N)
+    (hN : 0 < N) (steps : ∀ d∈S,0 < d ∧ d≤N)
     (hPool : (pool S k (phaseLength N t)).card≤15)
     (hl : (leftPool S N k (phaseLength N t)).card≤3)
     (hr : (rightPool S N k (phaseLength N t)).card≤3) : S.card≤15 := by
@@ -563,12 +568,12 @@ theorem normalized_three_outer_at_most15 {S : Finset ℕ} {N : ℕ} {k : ℤ} {t
   have hB : B.card≤9 := hInv.2.2.1
   have hM : M.card≤9 := card_image_le.trans hB
   have hLb (l : ℤ) (h : l∈L) : l≤(N:ℤ) := (mem_filter.mp h).2
-  have hRb (r : ℤ) (h : r∈R) : 2*(N:ℤ)<r := (mem_filter.mp h).2
-  have hMb (m : ℤ) (h : m∈M) : 6*(N:ℤ)<m∧m≤12*(N:ℤ) := by
+  have hRb (r : ℤ) (h : r∈R) : 2*(N:ℤ) < r := (mem_filter.mp h).2
+  have hMb (m : ℤ) (h : m∈M) : 6*(N:ℤ) < m ∧ m≤12*(N:ℤ) := by
     obtain ⟨b,hb,rfl⟩ := mem_image.mp h
     have hh := (mem_filter.mp hb).2
     omega
-  let V := S.filter fun d=>2*d<N
+  let V := S.filter fun d=>2*d < N
   have hV : V.card≤1 := by
     apply card_le_one.mpr
     intro d hd e he
@@ -580,11 +585,11 @@ theorem normalized_three_outer_at_most15 {S : Finset ℕ} {N : ℕ} {k : ℤ} {t
     · have hh := Tyler650.TwoShort.labels_at_most14 hl hr steps
         (mem_filter.mp he).1 (mem_filter.mp hd).1 h (mem_filter.mp hd).2
       omega
-  let T := S.filter fun d=>N≤2*d∧¬MultiMiddle S N d k H∧¬IsAligned N d k t
-  let U := S.filter fun d=>N≤2*d∧MultiMiddle S N d k H
+  let T := S.filter fun d=>N≤2*d ∧ ¬MultiMiddle S N d k H ∧ ¬IsAligned N d k t
+  let U := S.filter fun d=>N≤2*d ∧ MultiMiddle S N d k H
   have hCover : S⊆((T∪U)∪V)∪{N} := by
     intro d hd
-    by_cases h : 2*d<N
+    by_cases h : 2*d < N
     · exact mem_union.mpr (Or.inl (mem_union.mpr (Or.inr (mem_filter.mpr ⟨hd,h⟩))))
     by_cases hm : MultiMiddle S N d k H
     · exact mem_union.mpr (Or.inl (mem_union.mpr (Or.inl (mem_union.mpr
@@ -593,13 +598,13 @@ theorem normalized_three_outer_at_most15 {S : Finset ℕ} {N : ℕ} {k : ℤ} {t
     · exact mem_union.mpr (Or.inr (mem_singleton.mpr ha.2.1))
     · exact mem_union.mpr (Or.inl (mem_union.mpr (Or.inl (mem_union.mpr
         (Or.inl (mem_filter.mpr ⟨hd,by omega,hm,ha⟩))))))
-  have hT (d : ℕ) (hd : d∈T) : ∃ b∈B,b-(d:ℤ)∈L∧b+(d:ℤ)∈R := by
+  have hT (d : ℕ) (hd : d∈T) : ∃ b∈B,b-(d:ℤ)∈L ∧ b+(d:ℤ)∈R := by
     have hh := mem_filter.mp hd
     exact single_middle_triple hh.1 (steps d hh.1).1 (steps d hh.1).2 hh.2.2.1 hh.2.2.2
-  let b : ℕ→ℤ := fun d=>if h : d∈T then Classical.choose (hT d h) else 0
-  let f : ℕ→Cell := fun d=>(b d-(d:ℤ),b d+(d:ℤ))
+  let b : ℕ → ℤ := fun d=>if h : d∈T then Classical.choose (hT d h) else 0
+  let f : ℕ → Cell := fun d=>(b d-(d:ℤ),b d+(d:ℤ))
   let E := T.image f
-  have hb (d : ℕ) (hd : d∈T) : b d∈B ∧ b d-(d:ℤ)∈L ∧ b d+(d:ℤ)∈R := by
+  have hb (d : ℕ) (hd : d∈T) : b d∈B  ∧  b d-(d:ℤ)∈L  ∧  b d+(d:ℤ)∈R := by
     simp only [b,dif_pos hd]
     exact Classical.choose_spec (hT d hd)
   have hf (d : ℕ) : diff (f d)=2*(d:ℤ) := by simp [diff,f]; ring
@@ -619,16 +624,16 @@ theorem normalized_three_outer_at_most15 {S : Finset ℕ} {N : ℕ} {k : ℤ} {t
     obtain ⟨e,he,rfl⟩ := mem_image.mp hq
     rw [hf,hf] at h
     exact congrArg f (by omega)
-  have hSingle (p : Cell) (hp : p∈E) : diff p≤2*(N:ℤ)∧mid p∈M := by
+  have hSingle (p : Cell) (hp : p∈E) : diff p≤2*(N:ℤ) ∧ mid p∈M := by
     obtain ⟨d,hd,rfl⟩ := mem_image.mp hp
     have hh : (d:ℤ)≤N := by exact_mod_cast (steps d (mem_filter.mp hd).1).2
     refine ⟨by rw [hf]; omega,mem_image.mpr ⟨b d,(hb d hd).1,?_⟩⟩
     simp [mid,f]; ring
-  let c : ℕ→ℤ := fun d=>firstMiddle N d k
-  let g : ℕ→Cell := fun d=>(c d-(d:ℤ),c d+2*(d:ℤ))
+  let c : ℕ → ℤ := fun d=>firstMiddle N d k
+  let g : ℕ → Cell := fun d=>(c d-(d:ℤ),c d+2*(d:ℤ))
   let F := U.image g
-  have hu (d : ℕ) (hd : d∈U) : c d∈B ∧ c d+(d:ℤ)∈B ∧
-      c d-(d:ℤ)∈L ∧ c d+2*(d:ℤ)∈R := by
+  have hu (d : ℕ) (hd : d∈U) : c d∈B  ∧  c d+(d:ℤ)∈B  ∧ 
+      c d-(d:ℤ)∈L  ∧  c d+2*(d:ℤ)∈R := by
     have hh := mem_filter.mp hd
     have dp := (steps d hh.1).1
     have du := (steps d hh.1).2
@@ -636,13 +641,13 @@ theorem normalized_three_outer_at_most15 {S : Finset ℕ} {N : ℕ} {k : ℤ} {t
     have hb := first_middle_spec (k:=k) hH hh.1 dp du
     have hs := first_middle_second (k:=k) hH hh.1 dp du hh.2.2
     have hbN := (mem_filter.mp hb.1).2.1
-    change (N:ℤ)<c d at hbN
+    change (N:ℤ) < c d at hbN
     have hsN := (mem_filter.mp hs).2.2
     change c d+(d:ℤ)≤2*(N:ℤ) at hsN
     have hdN : (d:ℤ)≤N := by exact_mod_cast du
     have hdl : (N:ℤ)≤2*(d:ℤ) := by exact_mod_cast hh.2.1
-    have hdLt : (d:ℤ)<N := by omega
-    have dn : 0<(d:ℤ) := by exact_mod_cast dp
+    have hdLt : (d:ℤ) < N := by omega
+    have dn : 0 < (d:ℤ) := by exact_mod_cast dp
     have hsR : c d+(d:ℤ)∈row d k H := row_next hb.2.1 (by omega) (by omega)
     have hr' := row_next hsR (by omega) (by omega)
     have hr'' : c d+2*(d:ℤ)∈row d k H := by
@@ -660,7 +665,7 @@ theorem normalized_three_outer_at_most15 {S : Finset ℕ} {N : ℕ} {k : ℤ} {t
     intro p hp
     obtain ⟨d,hd,rfl⟩ := mem_image.mp hp
     exact mem_product.mpr ⟨(hu d hd).2.2.1,(hu d hd).2.2.2⟩
-  have hDouble (p : Cell) (hp : p∈F) : 3*(N:ℤ)≤high p-low p∧low p∈M∧high p∈M := by
+  have hDouble (p : Cell) (hp : p∈F) : 3*(N:ℤ)≤high p-low p ∧ low p∈M ∧ high p∈M := by
     obtain ⟨d,hd,rfl⟩ := mem_image.mp hp
     have hdl : (N:ℤ)≤2*(d:ℤ) := by exact_mod_cast (mem_filter.mp hd).2.1
     have hlow : low (g d)=6*c d := by simp [low,g]; ring
@@ -679,11 +684,11 @@ theorem normalized_three_outer_at_most15 {S : Finset ℕ} {N : ℕ} {k : ℤ} {t
 /-- Full actual natural-window endpoint: both open start phases, and all
 strict-short/aligned boundary cases included. -/
 theorem actual_three_outer_at_most15 {S M : Finset ℕ} {N : ℕ} {x : ℝ}
-    (hx : 1≤x) (hN : 0<N) (steps : ∀ d∈S,0<d∧d≤N)
-    (marks : ∀ m : ℕ,m∈M ↔ x<(m:ℝ)∧(m:ℝ)<x+3*(N:ℝ)∧∃ d∈S,d∣m)
+    (hx : 1≤x) (hN : 0 < N) (steps : ∀ d∈S,0 < d ∧ d≤N)
+    (marks : ∀ m : ℕ,m∈M ↔ x < (m:ℝ) ∧ (m:ℝ) < x+3*(N:ℝ) ∧ ∃ d∈S,d∣m)
     (hPool : M.card≤15)
     (hl : (M.filter fun (y : ℕ)=>(y:ℝ)≤x+(N:ℝ)).card≤3)
-    (hr : (M.filter fun (y : ℕ)=>x+2*(N:ℝ)<(y:ℝ)).card≤3) :
+    (hr : (M.filter fun (y : ℕ)=>x+2*(N:ℝ) < (y:ℝ)).card≤3) :
     S.card≤15 := by
   classical
   obtain ⟨k,t,hphase⟩ := phase_exists x
@@ -693,7 +698,7 @@ theorem actual_three_outer_at_most15 {S M : Finset ℕ} {N : ℕ} {x : ℝ}
     apply actual_filtered_card hx hphase marks
     intro y
     exact_mod_cast (phase_cut_interval (m:=(y:ℤ)) (u:=(N:ℤ)) hphase)
-  have hR : (M.filter fun (y : ℕ)=>x+2*(N:ℝ)<(y:ℝ)).card=
+  have hR : (M.filter fun (y : ℕ)=>x+2*(N:ℝ) < (y:ℝ)).card=
       (rightPool S N k (phaseLength N t)).card := by
     apply actual_filtered_card hx hphase marks
     intro y
