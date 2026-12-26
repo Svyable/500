@@ -48,8 +48,10 @@ theorem atom_le_separator (p : PMF α) (f : α → γ) (a : α) :
     p a ≤ (p.map f) (f a) := by
   classical
   rw [PMF.map_apply,tsum_fintype]
-  exact (show p a ≤ if f a = f a then p a else 0 by simp).trans
-    (Finset.single_le_sum (fun _ _ => bot_le) (mem_univ a))
+  have hs : (if f a = f a then p a else 0) ≤ ∑ b : α, if f a = f b then p b else 0 :=
+    Finset.single_le_sum (f := fun b : α => if f a = f b then p b else 0)
+      (fun _ _ => bot_le) (mem_univ a)
+  simpa using hs
 
 /-- Conditional product weight; on a null common fiber every contributing
 atom is zero, and Mathlib's nonnegative extended-real division is total. -/
