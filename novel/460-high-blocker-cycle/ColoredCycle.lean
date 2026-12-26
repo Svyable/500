@@ -150,7 +150,7 @@ theorem alternating_pair_products_eq {r : ℕ} (p : ℕ→ℕ)
       _ = ∏ i∈range r, p (2*(i+1)) := by
         apply prod_congr rfl
         intro i _
-        congr 1 <;> omega
+        congr 1
       _ = _ := Upper.even_product_shift p h0 hc
   rw [prod_mul_distrib,prod_mul_distrib,hshift]
   exact mul_comm _ _
@@ -261,16 +261,16 @@ theorem Cycle.no_bichromatic {X n m : ℕ} (C : Cycle X n m)
     exact hlh
 
 private theorem e43 : TripleEdge 1024 1087763 43 127 199 := by
-  refine ⟨by decide,by decide,by decide,by decide,by decide,by decide,by decide,by decide,
-    1024,by decide,by decide,by decide,by decide,by decide⟩
+  refine ⟨by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],
+    1024,by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell]⟩
 
 private theorem e53 : TripleEdge 1024 1087763 53 199 103 := by
-  refine ⟨by decide,by decide,by decide,by decide,by decide,by decide,by decide,by decide,
-    1422,by decide,by decide,by decide,by decide,by decide⟩
+  refine ⟨by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],
+    1422,by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell]⟩
 
 private theorem e83 : TripleEdge 1024 1087763 83 103 127 := by
-  refine ⟨by decide,by decide,by decide,by decide,by decide,by decide,by decide,by decide,
-    2040,by decide,by decide,by decide,by decide,by decide⟩
+  refine ⟨by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],
+    2040,by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell]⟩
 
 /-- An actual three-color triangle near quadratic height, with all six
 factor labels above/below their specified cutoffs. Thus not a forest. -/
@@ -278,14 +278,27 @@ theorem triangle_control :
     TripleEdge 1024 1087763 43 127 199 ∧ TripleEdge 1024 1087763 53 199 103 ∧
       TripleEdge 1024 1087763 83 103 127 := ⟨e43,e53,e83⟩
 
+/-- The triangle is a literal cycle in the actual colored packet vocabulary. -/
+theorem triangle_cycle_control : Nonempty (Cycle 1024 1087763 3) := by
+  let p : ℕ→ℕ := fun i => if i=0 ∨ i=3 then 127 else if i=1 then 199 else 103
+  let c : ℕ→ℕ := fun i => if i=0 ∨ i=3 then 43 else if i=1 then 53 else 83
+  refine ⟨⟨p,c,by norm_num [p],by norm_num [c],?_,?_⟩⟩
+  · intro i j hi hj hne
+    interval_cases i <;> interval_cases j <;> norm_num [p] at *
+  · intro i hi
+    interval_cases i
+    · exact e43
+    · exact e53
+    · exact e83
+
 /-- The same low color can occur at disjoint high edges; no global rainbow assertion. -/
 theorem disjoint_color_control :
     TripleEdge 1024 1050255 41 157 163 ∧ TripleEdge 1024 1050255 41 107 239 := by
   constructor
-  · exact ⟨by decide,by decide,by decide,by decide,by decide,by decide,by decide,by decide,
-      1024,by decide,by decide,by decide,by decide,by decide⟩
-  · exact ⟨by decide,by decide,by decide,by decide,by decide,by decide,by decide,by decide,
-      1762,by decide,by decide,by decide,by decide,by decide⟩
+  · exact ⟨by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],
+      1024,by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell]⟩
+  · exact ⟨by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],
+      1762,by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell],by norm_num [Shell]⟩
 
 end Colored
 end HighBlockerCycle
@@ -301,4 +314,5 @@ end HighBlockerCycle
 #print axioms HighBlockerCycle.Colored.Cycle.alternating_order_impossible
 #print axioms HighBlockerCycle.Colored.Cycle.no_bichromatic
 #print axioms HighBlockerCycle.Colored.triangle_control
+#print axioms HighBlockerCycle.Colored.triangle_cycle_control
 #print axioms HighBlockerCycle.Colored.disjoint_color_control
