@@ -47,13 +47,15 @@ theorem exists_covering_pack [Nonempty I] (f : O → I → V) (A : Finset O) :
   · by_contra! h
     have hnew : IsPack f (insert a S) := by
       intro b hb c hc hbc i j he
-      rcases mem_insert.mp hb with rfl|hb
-      · rcases mem_insert.mp hc with rfl|hc
-        · exact hbc rfl
-        · exact h c hc i j he
-      · rcases mem_insert.mp hc with rfl|hc
-        · exact h b hb j i he.symm
-        · exact hpack b hb c hc hbc i j he
+      rcases mem_insert.mp hb with hba|hbS
+      · subst b
+        rcases mem_insert.mp hc with hca|hcS
+        · exact hbc hca.symm
+        · exact h c hcS i j he
+      · rcases mem_insert.mp hc with hca|hcS
+        · subst c
+          exact h b hbS j i he.symm
+        · exact hpack b hbS c hcS hbc i j he
     have hcand : insert a S∈candidates :=
       mem_filter.mpr ⟨mem_powerset.mpr (insert_subset ha hsub),hnew⟩
     have hle := hmax (insert a S) hcand
@@ -83,12 +85,12 @@ theorem load_le_atoms (A : Finset O) (w : O→ℝ) (f : O→I→V) (v : V)
   intro a ha
   by_cases he : ∃ i, f a i=v
   · obtain ⟨i,hi⟩ := he
-    rw [if_pos ⟨i,hi⟩]
+    rw [ite_eq_left ⟨i,hi⟩]
     have h := single_le_sum (s:=univ) (f:=fun j : I => if f a j=v then w a else 0)
       (fun j _ => by split <;> simp_all [hw a ha]) (mem_univ i)
     simpa [hi] using h
-  · rw [if_neg he]
-    exact sum_nonneg fun j _ => by split <;> simp_all [hw a ha]
+  · rw [ite_eq_right he]
+    exact sum_nonneg fun j _ => by split <;> simp_all
 
 /-- The exact host-load tariff of a covering packing. This is stronger
 than replacing all host loads by a single worst coordinate atom. -/
@@ -103,7 +105,7 @@ theorem cover_load_tariff (A S : Finset O) (w : O→ℝ) (f : O→I→V)
   apply sum_le_sum
   intro a ha
   obtain ⟨b,hb,i,j,hij⟩ := hcover a ha
-  have hi : (if ∃ k, f a k=f b j then w a else 0)=w a := if_pos ⟨i,hij⟩
+  have hi : (if ∃ k, f a k=f b j then w a else 0)=w a := ite_eq_left ⟨i,hij⟩
   have h₁ := single_le_sum (s:=univ) (f:=fun k : I => if ∃ l, f a l=f b k then w a else 0)
     (fun k _ => by split <;> simp_all [hw a ha]) (mem_univ j)
   have h₂ := single_le_sum (s:=S)
