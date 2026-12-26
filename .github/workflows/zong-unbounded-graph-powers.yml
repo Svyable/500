@@ -1,4 +1,4 @@
-name: Zong exact integer graph powers
+name: Zong exact unbounded FC lower bound
 on:
   push:
     paths:
@@ -40,12 +40,34 @@ jobs:
           m=json.load(open(sys.argv[1]))
           assert next(x for x in m["packages"] if x["name"]=="mathlib")["rev"]=="fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
           PY
+      - name: Pin exact native FC source and shared dependency revisions
+        run: |
+          set -euo pipefail
+          fc="$RUNNER_TEMP/formal-conjectures"
+          git init "$fc"
+          git -C "$fc" remote add origin https://github.com/google-deepmind/formal-conjectures.git
+          git -C "$fc" fetch --depth=1 origin 685248b9d6c7d694d8f07fa39723ebd7d4c32768
+          git -C "$fc" checkout --detach FETCH_HEAD
+          test "$(git -C "$fc" rev-parse HEAD)" = "685248b9d6c7d694d8f07fa39723ebd7d4c32768"
+          test "$(cat "$fc/lean-toolchain")" = leanprover/lean4:v4.36.0
+          python3 - "$fc/lake-manifest.json" "$RUNNER_TEMP/ghz-sum-difference/lean/lake-manifest.json" <<'PY'
+          import json, sys
+          fc={x["name"]:x["rev"] for x in json.load(open(sys.argv[1]))["packages"]}
+          d={x["name"]:x["rev"] for x in json.load(open(sys.argv[2]))["packages"]}
+          assert d["mathlib"]=="fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+          assert all(fc.get(k)==v for k,v in d.items()), (fc,d)
+          PY
+          cd "$fc"
+          export LEAN_NUM_THREADS=2
+          lake exe cache get
+          lake build 'FormalConjectures.ErdosProblems.«1097»'
       - name: Rebuild actual immutable donor source (prior fresh Public replay in #550)
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/ghz-sum-difference/lean"
           export LEAN_NUM_THREADS=2
-          lake exe cache get $(awk '/^(public )?import Mathlib/ {print $NF}' *.lean | sort -u)
+          mkdir -p .lake
+          ln -s "$RUNNER_TEMP/formal-conjectures/.lake/packages" .lake/packages
           lake build Public
           lake env lean -DwarningAsError=true Public.lean
       - name: Warning-fatal integer source and exact standard-only axiom audit
@@ -57,16 +79,17 @@ jobs:
           trap 'rm -rf "$build"' EXIT
           prefix=$(cd "$donor" && lean --print-prefix)
           export PATH="$prefix/bin:$PATH"
-          export LEAN_PATH="$build:$(cd "$donor" && lake env printenv LEAN_PATH)"
+          export LEAN_PATH="$build:$(cd "$donor" && lake env printenv LEAN_PATH):$(cd "$RUNNER_TEMP/formal-conjectures" && lake env printenv LEAN_PATH)"
           (cd novel/zong-integer-parity-bridge && lean -j2 -DwarningAsError=true -o "$build/ZongIntegerBridge.olean" ZongIntegerBridge.lean) | tee "$build/audit.log"
           cd novel/zong-unbounded-graph-powers
-          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe|constant|opaque)\b' ZongIntegerPowers.lean
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe|constant|opaque)\b' ZongIntegerPowers.lean ZongFC1097.lean
           lean -j2 -DwarningAsError=true -o "$build/ZongIntegerPowers.olean" ZongIntegerPowers.lean | tee -a "$build/audit.log"
+          lean -j2 -DwarningAsError=true -o "$build/ZongFC1097.olean" ZongFC1097.lean | tee -a "$build/audit.log"
           ! grep -iE '(^|[[:space:]:])warning:' "$build/audit.log"
           python3 - "$build/audit.log" <<'PY'
           import re, sys
           from pathlib import Path
-          expected={"ZongIntegerPowers."+x for x in "word_image_card tensor_graph unbounded_integer_examples".split()}
+          expected={"ZongIntegerPowers."+x for x in "word_image_card tensor_graph unbounded_integer_examples".split()} | {"ZongFC1097.unbounded_ap_lower","Erdos1097.erdos_1097.variants.graph_to_ap","Erdos1097.erdos_1097.variants.weaker"}
           data=Path(sys.argv[1]).read_text()
           rows=re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
           rows += [(n,"") for n in re.findall(r"'([\w.]+)' does not depend on any axioms",data)]
@@ -77,4 +100,4 @@ jobs:
           print("Exact named standard-only audits:",len(rows))
           PY
           cp "$donor/lean-toolchain" "$build/"
-          (cd "$build" && leanchecker -v ZongIntegerBridge && leanchecker -v ZongIntegerPowers)
+          (cd "$build" && leanchecker -v ZongIntegerBridge && leanchecker -v ZongIntegerPowers && leanchecker -v ZongFC1097)
