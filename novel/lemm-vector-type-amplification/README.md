@@ -1,0 +1,3 @@
+# Lemm seven-point type amplification (vectors)
+
+Composes the existing exact #540 entropy witness, #543 finite histogram transport and #545 Stirling limit, by source imports rather than copying. One common source type of arbitrary large length has projected image cardinalities given exactly by the pushed types, and its distinct differences are as numerous as all source words. The strict log-cardinality gap transfers the exact coefficient 1.778988 into actual finite sets of integer vectors. Scalar radix encoding and the specific problem endpoint remain separate. Classical Ruzsa/Lemm method, arXiv:1404.3745v2, Prop.1.1 and Thm.2.1; no new-priority claim. AI-assisted; held for review.
