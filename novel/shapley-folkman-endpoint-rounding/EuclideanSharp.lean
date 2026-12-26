@@ -31,7 +31,7 @@ private lemma euclidean_single_norm {d : ℕ} (i : Fin d) :
     rw [EuclideanSpace.norm_sq_eq, Finset.sum_eq_single i]
     · simp
     · intro j _ hji
-      simp [EuclideanSpace.single, PiLp.single_apply, Ne.symm hji]
+      simp [EuclideanSpace.single, Ne.symm hji]
     · simp
   nlinarith [norm_nonneg (EuclideanSpace.single i (1 : ℝ))]
 
@@ -40,8 +40,13 @@ lemma euclideanAxisChoice_diameter (d : ℕ) (i : Fin d)
     (y : EuclideanSpace ℝ (Fin d)) (hy : y ∈ euclideanAxisChoice d i) :
     ‖x - y‖ ≤ 1 := by
   simp only [euclideanAxisChoice, Set.mem_insert_iff, Set.mem_singleton_iff] at hx hy
-  rcases hx with rfl | rfl <;> rcases hy with rfl | rfl <;>
-    simp [euclidean_single_norm]
+  rcases hx with rfl | rfl
+  · rcases hy with rfl | rfl
+    · simp
+    · rw [zero_sub, norm_neg, euclidean_single_norm]
+  · rcases hy with rfl | rfl
+    · rw [sub_zero, euclidean_single_norm]
+    · simp
 
 lemma euclideanMidpoint_in_hulls (d : ℕ) :
     euclideanMidpoint d ∈ ∑ i, convexHull ℝ (euclideanAxisChoice d i) := by
@@ -68,7 +73,7 @@ lemma euclideanMidpoint_in_hulls (d : ℕ) :
       simp
     · intro i _ hij
       change (1/2 : ℝ) * ((EuclideanSpace.single i (1 : ℝ)) j) = 0
-      simp [EuclideanSpace.single, PiLp.single_apply, Ne.symm hij]
+      simp [EuclideanSpace.single, Ne.symm hij]
     · simp
 
 /-- Every original endpoint pays exactly the orthogonal midpoint squared
@@ -87,7 +92,7 @@ lemma euclideanMidpoint_error_sq (d : ℕ) (z : Fin d → EuclideanSpace ℝ (Fi
       · rw [h]
         rfl
       · rw [h]
-        simp [EuclideanSpace.single, PiLp.single_apply, Ne.symm hij]
+        simp [EuclideanSpace.single, Ne.symm hij]
     · simp
   rw [EuclideanSpace.norm_sq_eq]
   calc
