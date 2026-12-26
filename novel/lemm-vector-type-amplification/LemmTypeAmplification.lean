@@ -41,7 +41,7 @@ theorem projected_cost (j : Fin 3) :
   unfold projectionCost
   change (∑ z : projectionRange j, logCost (projectionMass j z.val)) =
     ∑ z ∈ projectionRange j, logCost (projectionMass j z)
-  rw [Finset.sum_coe_sort]
+  exact Finset.sum_coe_sort (projectionRange j) (fun z : ℤ => logCost (projectionMass j z))
 
 private theorem eventual_gap_generic {A B : Type*} [Fintype A] [Fintype B]
     (c : A → ℕ) (d : B → ℕ) (r : ℝ)
@@ -57,9 +57,12 @@ theorem eventual_log_gap (j : Fin 3) :
       (1778988 : ℝ)/1000000 *
         (Real.log (Nat.multinomial univ (fun z : projectionRange j => projectionMass j z.val*n) : ℝ) / n)
       < Real.log (Nat.multinomial univ (fun i : Fin 7 => mass i*n) : ℝ) / n := by
-  apply eventual_gap_generic
-  rw [source_cost, projected_cost]
-  exact cost_ratio_certificate j
+  have h : (1778988 : ℝ)/1000000 * TypeClassAsymptotics.cost
+      (fun z : projectionRange j => projectionMass j z.val) < TypeClassAsymptotics.cost mass := by
+    rw [source_cost, projected_cost]
+    exact cost_ratio_certificate j
+  exact eventual_gap_generic mass (fun z : projectionRange j => projectionMass j z.val)
+    ((1778988 : ℝ)/1000000) h
 
 theorem eventual_log_source_gt (B : ℝ) :
     ∀ᶠ n : ℕ in atTop, B < Real.log (Nat.multinomial univ (fun i : Fin 7 => mass i*n) : ℝ) := by
