@@ -53,7 +53,7 @@ theorem blank_lower_loc {z : V} (hz : z∈T.Z9s) :
       have hM2 := (F.degree2_blank_high hz h2).1
       omega
 
-theorem blank_strong_loc {z : V} (hz : z∈T.Z9s) :
+theorem blank_strong_loc {z : V} (_hz : z∈T.Z9s) :
     (if z∈T.lowA_R1 then 1 else 0)+(if z∈T.lowB_R1 then 2 else 0)
       ≤degIn G T.strongR1 z := by
   by_cases ha : z∈T.lowA_R1
