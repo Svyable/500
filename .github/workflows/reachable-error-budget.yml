@@ -5,6 +5,10 @@ on:
     paths:
       - 'novel/reachable-error-budget/**'
       - '.github/workflows/reachable-error-budget.yml'
+  pull_request:
+    paths:
+      - 'novel/reachable-error-budget/**'
+      - '.github/workflows/reachable-error-budget.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
@@ -38,8 +42,8 @@ jobs:
       - name: Exact source and fresh kernel replay
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          echo "Source HEAD $GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          echo "Source HEAD $(git rev-parse HEAD)"
           src="$PWD/novel/reachable-error-budget/ReachableError.lean"
           if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$src"; then exit 1; fi
           cp "$src" mathlib-pinned/ReachableErrorReplay.lean
