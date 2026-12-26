@@ -1,0 +1,5 @@
+# FC #1097 exact finite lower-bound adapter
+
+Classical Lemm (arXiv:1404.3745v2, Thm. 2.1) / Ruzsa type-method result, not a new priority or record claim. This composes the exact integer pair-set endpoint #548 with the already merged FC Svyable PR #10610 `Erdos1097.erdos_1097.variants.graph_to_ap` and the weaker quadratic upper bound. It imports the actual native Formal Conjectures problem file at commit 685248b9d6c7d694d8f07fa39723ebd7d4c32768; no copying, alternate predicate, or use of the main externally solved theorem (which remains a stub in that file). The two consumed FC declarations and the final adapter receive separate transitive axiom audits.
+
+For every N there exists a finite integer set A with |A|>N and more than 2(|A|/3)^(1778988/1000000) distinct signed nonzero three-term AP differences in the exact FC predicate. Arbitrarily large witnesses, not an all-n asymptotic, not a new disproof of the original 3/2 conjecture. Firsching's linked independent construction has exponent log 3/log 2. Existing Svyable/erdos-650 typical-set/kitExponent spine is credited in #548 and not reproved. AI-assisted and held for human review; no external posting.
