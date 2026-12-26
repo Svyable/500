@@ -46,10 +46,10 @@ theorem tensor_graph (G : Finset (ℤ × ℤ)) (k : ℕ) :
     · exact hi.mono h
   let H := W.image (fun w => (f (X w), f (Y w)))
   refine ⟨H, ?_, ?_, ?_, ?_⟩
-  · have he : H.image Prod.fst = (W.image X).image f := by dsimp only [H]; rw [image_image,image_image]
+  · have he : H.image Prod.fst = (W.image X).image f := by dsimp only [H]; rw [image_image,image_image]; rfl
     rw [he]
     exact cardMap Prod.fst (fun _ h => mem_union_left _ (mem_union_left _ h))
-  · have he : H.image Prod.snd = (W.image Y).image f := by dsimp only [H]; rw [image_image,image_image]
+  · have he : H.image Prod.snd = (W.image Y).image f := by dsimp only [H]; rw [image_image,image_image]; rfl
     rw [he]
     exact cardMap Prod.snd (fun _ h => mem_union_left _ (mem_union_right _ h))
   · have he : H.image (fun p=>p.1+p.2) = (W.image S).image f := by
