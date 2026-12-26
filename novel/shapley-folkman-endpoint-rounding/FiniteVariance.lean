@@ -158,7 +158,7 @@ lemma choose_one_step (s : Finset κ) (p : κ → ℝ) (u : κ → E)
       ‖a‖ ^ 2 + ((s.card : ℝ) - 1) * D^2 / 4 := by
     simp_rw [norm_add_sq_real, mul_add]
     rw [Finset.sum_add_distrib, Finset.sum_add_distrib, ha, hi, add_zero]
-    exact add_le_add_left (variance_le_support_budget s p u hp
+    exact add_le_add_right (variance_le_support_budget s p u hp
       (fun i hi ↦ (hn i hi).le) D hD hd) _
   by_contra! h
   have hne : s.Nonempty := by
