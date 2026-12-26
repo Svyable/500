@@ -161,6 +161,26 @@ theorem scalar_card_power (K : ℕ) :
   change (1778988:ℝ)/1000000*Real.log (P:ℝ) < Real.log (D:ℝ) at hj
   linarith only [hj]
 
+private theorem nat_pow_of_rpow_bound (P D a b : ℕ) (ha : 0 < a) (hD : 0 < D)
+    (h : (P:ℝ) < (D:ℝ)^((b:ℝ)/(a:ℝ))) : P^a < D^b := by
+  have hDpos : 0 < (D:ℝ) := by exact_mod_cast hD
+  have hapos : 0 < (a:ℝ) := by exact_mod_cast ha
+  by_cases hp : P = 0
+  · rw [hp, zero_pow (Nat.ne_of_gt ha)]
+    exact Nat.pow_pos hD
+  have hPpos : 0 < (P:ℝ) := by exact_mod_cast Nat.pos_of_ne_zero hp
+  have hl := Real.log_lt_log hPpos h
+  rw [Real.log_rpow hDpos] at hl
+  have hscaled := mul_lt_mul_of_pos_left hl hapos
+  have he : (a:ℝ) * ((b:ℝ)/(a:ℝ) * Real.log (D:ℝ)) =
+      (b:ℝ)*Real.log (D:ℝ) := by
+    field_simp
+  rw [he] at hscaled
+  have hpow : Real.log ((P:ℝ)^a) < Real.log ((D:ℝ)^b) := by
+    rw [Real.log_pow, Real.log_pow]
+    exact hscaled
+  exact_mod_cast (Real.log_lt_log_iff (pow_pos hPpos _) (pow_pos hDpos _)).mp hpow
+
 /-- The same strict exponent as a purely integral inequality. -/
 theorem scalar_card_integer_power (K : ℕ) :
     ∃ G : Finset (ℤ × ℤ), K < (G.image (fun p => p.1-p.2)).card ∧
@@ -168,23 +188,8 @@ theorem scalar_card_integer_power (K : ℕ) :
         (G.image (fun p => p.1-p.2)).card ^ 1000000 := by
   obtain ⟨G, hDlarge, h⟩ := scalar_card_power K
   refine ⟨G, hDlarge, fun j => ?_⟩
-  let P := (G.image (pairProjection j)).card
-  let D := (G.image (fun p => p.1-p.2)).card
-  change P ^ 1778988 < D ^ 1000000
-  have hDpos : 0 < (D:ℝ) := by
-    exact_mod_cast (Nat.zero_le K).trans_lt hDlarge
-  have hbase : (P:ℝ) < (D:ℝ)^((1000000:ℝ)/1778988) := h j
-  by_cases hp : P = 0
-  · simp [hp, pow_pos (show 0 < D by exact_mod_cast hDpos) 1000000]
-  have hPpos : 0 < (P:ℝ) := by exact_mod_cast Nat.pos_of_ne_zero hp
-  have hl := Real.log_lt_log hPpos hbase
-  rw [Real.log_rpow hDpos] at hl
-  have hscaled : (1778988:ℝ)*Real.log (P:ℝ) < (1000000:ℝ)*Real.log (D:ℝ) := by
-    linarith only [hl]
-  have hpow : Real.log ((P:ℝ)^1778988) < Real.log ((D:ℝ)^1000000) := by
-    rw [Real.log_pow, Real.log_pow]
-    exact hscaled
-  exact_mod_cast (Real.log_lt_log_iff (pow_pos hPpos _) (pow_pos hDpos _)).mp hpow
+  exact nat_pow_of_rpow_bound _ _ 1778988 1000000 (by norm_num)
+    ((Nat.zero_le K).trans_lt hDlarge) (h j)
 
 #print axioms scalar_card_integer_power
 #print axioms scalar_card_power
