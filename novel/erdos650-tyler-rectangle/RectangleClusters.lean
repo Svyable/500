@@ -1183,8 +1183,7 @@ theorem midpoint_cover {S : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool}
       have := hi j hj
       change p-(d:ℤ)<2*p-j
       omega
-    · change (p-(p-(d:ℤ))).natAbs=d
-      omega
+    · omega
   apply mem_union.mpr
   right
   have hr := row_next hqr (by omega) (by omega)
@@ -1194,8 +1193,7 @@ theorem midpoint_cover {S : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool}
     have := lo j hj
     change -(q+(d:ℤ)) < -(2*q-j)
     omega
-  · change (q-(q+(d:ℤ))).natAbs=d
-    omega
+  · omega
 
 /-- A saturated two-by-three block rules out deficiency outright, even
 with arbitrary additional labels and unrestricted row lengths. -/
@@ -1276,7 +1274,7 @@ theorem two_three_no_deficit {S : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool}
   have hp : P.card ≤ 6 := by
     apply le_trans card_image_le
     rw [card_product]
-    rcases size with ⟨ha,hb⟩|⟨ha,hb⟩ <;> rw [ha,hb] <;> decide
+    rcases size with ⟨ha,hb⟩|⟨ha,hb⟩ <;> rw [ha,hb]
   have hs : S.card ≤ (((P∪X)∪Y)∪{N}).card := card_le_card (midpoint_cover hSteps hm lo hi)
   have h1 := card_union_le P X
   have h2 := card_union_le (P∪X) Y
