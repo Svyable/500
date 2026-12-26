@@ -111,9 +111,9 @@ theorem short_left_data {S : Finset ℕ} {N d e : ℕ} {k : ℤ} {t : Bool}
     have hfourPos : 0<a-2*(d:ℤ) := by dsimp [a]; omega
     have hfourRow := row_prev hthirdRow (by omega) (by have := (mem_row.mp haRow).2.1; omega)
     have hfour : a-2*(d:ℤ)∈P := by
-      convert (mem_filter.mpr ⟨row_mem_pool hd hfourRow,by dsimp [a]; omega⟩ :
-        a-(d:ℤ)-(d:ℤ)∈P) using 1 <;> ring
-    have hEq := fill3 hP (a:=a-(d:ℤ)) (b:=a) (c:=a+(d:ℤ))
+      rw [show a-2*(d:ℤ)=a-(d:ℤ)-(d:ℤ) by ring]
+      exact mem_filter.mpr ⟨row_mem_pool hd hfourRow,by dsimp [a]; omega⟩
+    have hEq := fill3 (P:=P) hP (a:=a-(d:ℤ)) (b:=a) (c:=a+(d:ℤ))
       (by omega) (by omega) (by omega) hthird ha ha'
     rw [hEq] at hfour
     simp only [mem_insert,mem_singleton] at hfour
@@ -148,7 +148,7 @@ theorem short_right_data {S : Finset ℕ} {N d e : ℕ} {k : ℤ} {t : Bool}
   change m≤2*(N:ℤ) at hmN
   have hcr := hm.2.2
   change 2*(N:ℤ)<c at hcr
-  have hcRow : c∈row d k L := row_next hm.2.1 (by omega) (by dsimp [c]; omega)
+  have hcRow : c∈row d k L := row_next hm.2.1 (by omega) (by change m+(d:ℤ)<L; omega)
   have hc'Row : c+(d:ℤ)∈row d k L := row_next hcRow (by omega) (by dsimp [c]; omega)
   have hc : c∈P := mem_filter.mpr ⟨row_mem_pool hd hcRow,hcr⟩
   have hc' : c+(d:ℤ)∈P := mem_filter.mpr ⟨row_mem_pool hd hc'Row,by omega⟩
@@ -156,8 +156,8 @@ theorem short_right_data {S : Finset ℕ} {N d e : ℕ} {k : ℤ} {t : Bool}
     by_contra! hh
     have hthirdRow := row_next hc'Row (by omega) (by omega)
     have hthird : c+2*(d:ℤ)∈P := by
-      convert (mem_filter.mpr ⟨row_mem_pool hd hthirdRow,by omega⟩ :
-        c+(d:ℤ)+(d:ℤ)∈P) using 1 <;> ring
+      rw [show c+2*(d:ℤ)=c+(d:ℤ)+(d:ℤ) by ring]
+      exact mem_filter.mpr ⟨row_mem_pool hd hthirdRow,by omega⟩
     have hnHalf : ¬IsHalfBoundary N e k t := fun h=>by have := h.2.1; omega
     obtain ⟨z,hz,hz',_,_,_⟩ := short_right_pair he ep (by omega : 2*e≤N) hnHalf
     have hg := pair3 (P:=P) hP dn en hc hc' hthird hz hz'
@@ -207,13 +207,13 @@ theorem short_mid_rank {S : Finset ℕ} {N d : ℕ} {k : ℤ} {t : Bool}
   have he : q=1∨q=2 := by omega
   rcases he with rfl|rfl <;> simp_all [mul_comm,b,c]
 
+set_option maxHeartbeats 2000000 in
 /-- Pure endpoint arithmetic: small and large strict-short rows share
 both outer sides. The smaller row must have three middle hits, the larger
 two, and the outer ranks agree. -/
-set_option maxHeartbeats 2000000 in
 theorem four_templates {a A c C d e u v H : ℤ}
     (hd : 0<d) (hlt : d<e)
-    (ha : 0<a) (hA : 0<A) (haEnd : a≤d) (hAEnd : A≤e)
+    (_ha : 0<a) (hA : 0<A) (haEnd : a≤d) (_hAEnd : A≤e)
     (hc : c+d<H) (hC : C+e<H) (hcEnd : H≤c+2*d) (hCEnd : H≤C+2*e)
     (hD : c-a=4*d∨c-a=5*d) (hE : C-A=4*e∨C-A=5*e)
     (hu : u=a∨u=a+d) (hu' : u=A∨u=A+e)
@@ -277,10 +277,10 @@ theorem actual_outer_templates {S : Finset ℕ} {N d e : ℕ} {k : ℤ} {t : Boo
   have dn : 0<(d:ℤ) := by exact_mod_cast dp
   have en : 0<(e:ℤ) := by exact_mod_cast ep
   have dlt : (d:ℤ)<(e:ℤ) := by exact_mod_cast de
-  obtain ⟨ha,ha',_,_,haPos,haEnd,dlarge⟩ := short_left_data hl hd he dp ep ds es (Ne.of_lt de)
-  obtain ⟨hA,hA',_,_,hAPos,hAEnd,elarge⟩ := short_left_data hl he hd ep dp es ds (Ne.of_gt de)
-  obtain ⟨hc,hc',_,_,hcLt,hcEnd⟩ := short_right_data hr hd he dp ep ds es (Ne.of_lt de) dlarge
-  obtain ⟨hC,hC',_,_,hCLt,hCEnd⟩ := short_right_data hr he hd ep dp es ds (Ne.of_gt de) elarge
+  obtain ⟨ha,ha',_,_,haPos,haEnd,dlarge⟩ := short_left_data hl hd he dp ep ds es (ne_of_lt de)
+  obtain ⟨hA,hA',_,_,hAPos,hAEnd,elarge⟩ := short_left_data hl he hd ep dp es ds (ne_of_gt de)
+  obtain ⟨hc,hc',_,_,hcLt,hcEnd⟩ := short_right_data hr hd he dp ep ds es (ne_of_lt de) dlarge
+  obtain ⟨hC,hC',_,_,hCLt,hCEnd⟩ := short_right_data hr he hd ep dp es ds (ne_of_gt de) elarge
   change a∈P at ha
   change a+(d:ℤ)∈P at ha'
   change A∈P at hA
@@ -373,8 +373,8 @@ theorem actual_outer_templates {S : Finset ℕ} {N d e : ℕ} {k : ℤ} {t : Boo
       dsimp [q]; omega
     · change P=_
       rw [hP]
-      have hx : u+q*(-4)=u-(d:ℤ) := by dsimp [q]; omega
-      have hy : u+q*(-5)=u-(e:ℤ) := by dsimp [q]; omega
+      have hx : u+ -(q*4)=u-(d:ℤ) := by dsimp [q]; omega
+      have hy : u+ -(q*5)=u-(e:ℤ) := by dsimp [q]; omega
       simp [leftShape,hx,hy]
     · change Q=_
       rw [hQ]
@@ -395,8 +395,8 @@ theorem actual_outer_templates {S : Finset ℕ} {N d e : ℕ} {k : ℤ} {t : Boo
       dsimp [q]; omega
     · change P=_
       rw [hP]
-      have hx : u+q*(-3)=u-(d:ℤ) := by dsimp [q]; omega
-      have hy : u+q*(-4)=u-(e:ℤ) := by dsimp [q]; omega
+      have hx : u+ -(q*3)=u-(d:ℤ) := by dsimp [q]; omega
+      have hy : u+ -(q*4)=u-(e:ℤ) := by dsimp [q]; omega
       simp [leftShape,hx,hy]
     · change Q=_
       rw [hQ]
