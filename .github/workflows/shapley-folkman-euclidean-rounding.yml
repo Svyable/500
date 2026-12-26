@@ -1,0 +1,65 @@
+name: Sharp Euclidean endpoint rounding
+on:
+  push:
+    branches: [research/shapley-folkman-euclidean-rounding]
+  pull_request:
+    paths:
+      - 'novel/shapley-folkman-endpoint-rounding/EuclideanRounding.lean'
+      - 'novel/shapley-folkman-endpoint-rounding/EuclideanSharp.lean'
+      - 'novel/shapley-folkman-endpoint-rounding/FiniteVariance.lean'
+      - '.github/workflows/shapley-folkman-euclidean-rounding.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+          path: mathlib-pinned
+          persist-credentials: false
+      - name: Prepare pinned Mathlib
+        working-directory: mathlib-pinned
+        run: |
+          set -euo pipefail
+          curl --retry 3 --retry-all-errors -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          lake exe cache get Mathlib
+      - name: Exact variance and rounding replay
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          src="$PWD/novel/shapley-folkman-endpoint-rounding"
+          for f in ShapleyFolkmanDonor TaggedSupport FiniteVariance EuclideanRounding EuclideanSharp; do
+            if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$src/$f.lean"; then exit 1; fi
+            cp "$src/$f.lean" "mathlib-pinned/$f.lean"
+          done
+          cd mathlib-pinned
+          mkdir -p .lake/build/lib/lean
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/ShapleyFolkmanDonor.olean ShapleyFolkmanDonor.lean
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/TaggedSupport.olean TaggedSupport.lean
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/FiniteVariance.olean FiniteVariance.lean | tee variance.audit
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/EuclideanRounding.olean EuclideanRounding.lean | tee rounding.audit
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/EuclideanSharp.olean EuclideanSharp.lean | tee sharp.audit
+          lake env leanchecker --verbose EuclideanSharp
+          lake env leanchecker --verbose FiniteVariance
+          lake env leanchecker --verbose EuclideanRounding
+          python3 - <<'PY'
+          import pathlib,re
+          for file,audit,count in [('FiniteVariance.lean','variance.audit',4),('EuclideanRounding.lean','rounding.audit',2),('EuclideanSharp.lean','sharp.audit',4)]:
+              expected=set(re.findall(r'^#print axioms ([\w.]+)$',pathlib.Path(file).read_text(),re.M))
+              rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",pathlib.Path(audit).read_text())
+              assert len(rows)==len(expected)==count and {x for x,_ in rows}==expected,rows
+              assert all({x.strip() for x in a.split(',') if x.strip()} <= {"propext","Classical.choice","Quot.sound"} for _,a in rows),rows
+              print(file,"AXIOM_AUDIT_PASS",len(rows))
+          PY
