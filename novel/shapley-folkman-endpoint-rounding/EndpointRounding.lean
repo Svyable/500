@@ -70,7 +70,7 @@ lemma round_exception_budget {S : ι → Set E} {x : E} {D : ι → ℝ}
       intro i _
       by_cases hi : y i ∈ S i
       · simp [z, hi]
-      · rw [if_pos hi]
+      · rw [ite_eq_left hi]
         exact hull_norm_sub_le (hdiam i) (hz i) (hy i)
     _ = _ := by simp only [bad, Finset.sum_filter]
 
@@ -133,7 +133,7 @@ lemma midpoint_in_sum_hulls (d : ℕ) :
     rw [Finset.sum_apply, Finset.sum_eq_single j]
     · simp [y]
     · intro i _ hij
-      simp [y, Pi.single_apply, hij, Ne.symm hij]
+      simp [y, Ne.symm hij]
     · simp
 
 private lemma axis_hull_zero_off {d : ℕ} {i j : Fin d} (hij : i ≠ j)
@@ -145,7 +145,7 @@ private lemma axis_hull_zero_off {d : ℕ} {i j : Fin d} (hij : i ≠ j)
     simp only [axisChoice, Set.mem_insert_iff, Set.mem_singleton_iff] at hz
     rcases hz with rfl | rfl
     · simp [P]
-    · simp [P, Pi.single_apply, hij, Ne.symm hij]
+    · simp [P, Ne.symm hij]
   exact convexHull_min hs P.convex hv
 
 /-- Every midpoint representation by hull choices needs all d
