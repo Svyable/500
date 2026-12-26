@@ -431,7 +431,7 @@ theorem upper_deficit (F : Finset (Finset β)) (C W : Finset β) (t : ℕ)
   have hs : X\A⊆Y\B := by
     intro x hx
     obtain ⟨hX,hnA⟩ := mem_sdiff.mp hx
-    have hY : x∈Y := (powersetCard_mono _ subset_union_right) hX
+    have hY : x∈Y := powersetCard_mono subset_union_right hX
     exact mem_sdiff.mpr ⟨hY,fun hb => hnA (mem_filter.mpr ⟨hX,(mem_filter.mp hb).2⟩)⟩
   have h := card_le_card hs
   rw [card_sdiff_of_subset hA,card_sdiff_of_subset hB] at h
@@ -499,6 +499,48 @@ theorem three_row_room_failure (t : ℕ) (ht : 1≤t) :
 
 end Actual
 
+
+/-- Exact translation of the integer count to Hjulskov's density chord.
+The two denominators are the full upper and full lower layer sizes. -/
+theorem normalized_count_chord (u l ue le g h : ℕ) (hu : 0<u) (hl : 0<l)
+    (hgle : g≤u) (hle : le≤l)
+    (hc : (l-le)*(u-g)≥ue*h) :
+    (1-(le:ℝ)/l)*((g:ℝ)/u)+((ue:ℝ)/u)*((h:ℝ)/l)≤1-(le:ℝ)/l := by
+  have hu' : 0<(u:ℝ) := by exact_mod_cast hu
+  have hl' : 0<(l:ℝ) := by exact_mod_cast hl
+  have hc' : ((ue:ℝ)*h)≤((l:ℝ)-le)*((u:ℝ)-g) := by
+    exact_mod_cast (show ue*h≤(l-le)*(u-g) from hc)
+  apply (mul_le_mul_iff_right₀ (mul_pos hu' hl')).mp
+  field_simp
+  nlinarith only [hc']
+
+/-- With positive common denominator, the original two weights a,b
+give exactly the same chord as the count normalization. -/
+theorem weighted_chord_iff (D E g h : ℝ) (hp : 0<1-E+D) :
+    ((1-E)/(1-E+D))*g+(D/(1-E+D))*h≤(1-E)/(1-E+D) ↔
+      (1-E)*g+D*h≤1-E := by
+  rw [div_mul_eq_mul_div,div_mul_eq_mul_div,←add_div,div_le_div_iff_of_pos_right hp]
+
+/-- If the exterior family is allowed two disjoint rows, the doubled
+neighborhood tariff need not hold, already at r=2 and four exterior
+points. The full exterior layer has six rows and only one empty tail. -/
+theorem dropped_intersecting_control :
+    2*(Fintype.card (Fin 4)).choose 0*(layer (Fin 4) 2).card >
+      (Fintype.card (Fin 4)).choose 2*(badTails (layer (Fin 4) 2) 1).card := by
+  classical
+  have h : badTails (layer (Fin 4) 2) 1 = {∅} := by
+    ext T
+    constructor
+    · intro hT
+      have hc := (mem_powersetCard.mp (mem_filter.mp hT).1).2
+      exact mem_singleton.mpr (card_eq_zero.mp (by omega))
+    · intro hT
+      obtain rfl := mem_singleton.mp hT
+      refine mem_filter.mpr ⟨by simp,({0,1} : Finset (Fin 4)),?_,by simp⟩
+      exact mem_powersetCard.mpr ⟨subset_univ _,by decide⟩
+  rw [h,card_singleton,card_powersetCard,card_univ]
+  decide
+
 end BookEMC
 
 #print axioms BookEMC.lower_star_count
@@ -514,3 +556,7 @@ end BookEMC
 #print axioms BookEMC.upper_deficit
 #print axioms BookEMC.two_layer_book
 #print axioms BookEMC.three_row_room_failure
+
+#print axioms BookEMC.normalized_count_chord
+#print axioms BookEMC.weighted_chord_iff
+#print axioms BookEMC.dropped_intersecting_control

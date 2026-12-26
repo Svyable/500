@@ -96,7 +96,7 @@ jobs:
           import re
           import sys
           from pathlib import Path
-          expected=set("lower_star_count double_neighborhood full_star_reserved liftExt_inside lower_hits_centres single_mark_tail_missing lower_deficit exterior_card upper_deficit two_layer_book three_row_room_failure".split())
+          expected=set("lower_star_count double_neighborhood full_star_reserved liftExt_inside lower_hits_centres single_mark_tail_missing lower_deficit exterior_card upper_deficit two_layer_book three_row_room_failure normalized_count_chord weighted_chord_iff dropped_intersecting_control".split())
           data=Path(sys.argv[1]).read_text()
           rows=re.findall(r"'BookEMC\.([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
           rows += [(n,"") for n in re.findall(r"'BookEMC\.([\w.]+)' does not depend on any axioms",data)]
