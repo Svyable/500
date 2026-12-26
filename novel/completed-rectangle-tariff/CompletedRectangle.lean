@@ -54,6 +54,7 @@ theorem sum_fiber_sq_le (S : Finset Ω) (label : Ω → C) (left : Ω → A) (ri
   have hdisj : ((S.image label : Finset C) : Set C).PairwiseDisjoint
       (rectangle S label left right) := by
     intro i _ j _ hij
+    change Disjoint (rectangle S label left right i) (rectangle S label left right j)
     rw [Finset.disjoint_left]
     intro z hi hj
     exact hij ((hd i z hi).symm.trans (hd j z hj))
@@ -71,8 +72,9 @@ theorem sum_fiber_sq_le (S : Finset Ω) (label : Ω → C) (left : Ω → A) (ri
     _ = ∑ c ∈ S.image label, (rectangle S label left right c).card := by
       apply sum_congr rfl
       intro c _
-      rw [rectangle, card_product, card_image_of_injOn (hl c), card_image_of_injOn (hr c),
-        pow_two]
+      change (fiber S label c).card ^ 2 =
+        (((fiber S label c).image left) ×ˢ ((fiber S label c).image right)).card
+      rw [card_product, card_image_of_injOn (hl c), card_image_of_injOn (hr c), pow_two]
     _ = ((S.image label).biUnion (rectangle S label left right)).card :=
       (card_biUnion hdisj).symm
     _ ≤ ((S.image left).product (S.image right)).card := card_le_card hsub
@@ -119,6 +121,7 @@ theorem separate_encoder_bound (S : Finset (C × X × Y))
     have hq' : q.1 = c := (mem_filter.mp hq).2
     apply hx c hp hq
     have h := congrArg (fun a => decode a (r c p.2.2)) he
+    change decode (l p.1 p.2.1) (r c p.2.2) = decode (l q.1 q.2.1) (r c p.2.2) at h
     rw [hp', hq', hfull, hfull] at h
     exact congrArg (fun z : C × X × Y => z.2.1) h
   · intro c p hp q hq he
@@ -126,6 +129,7 @@ theorem separate_encoder_bound (S : Finset (C × X × Y))
     have hq' : q.1 = c := (mem_filter.mp hq).2
     apply hy c hp hq
     have h := congrArg (fun b => decode (l c p.2.1) b) he
+    change decode (l c p.2.1) (r p.1 p.2.2) = decode (l c p.2.1) (r q.1 q.2.2) at h
     rw [hp', hq', hfull, hfull] at h
     exact congrArg (fun z : C × X × Y => z.2.2) h
   · intro c p hp
@@ -134,6 +138,7 @@ theorem separate_encoder_bound (S : Finset (C × X × Y))
     obtain ⟨y, hy', heR⟩ := mem_image.mp hR
     have hxc : x.1 = c := (mem_filter.mp hx').2
     have hyc : y.1 = c := (mem_filter.mp hy').2
+    change (decode p.1 p.2).1 = c
     rw [← heL, ← heR, hxc, hyc, hfull]
 
 /-! ## Regression controls -/
