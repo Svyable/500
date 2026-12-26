@@ -34,7 +34,7 @@ jobs:
           ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe|constant|opaque)\b' VerifiedKnowledge.lean VerificationLag.lean VerificationPortfolio.lean
           export LEAN_NUM_THREADS=2
           MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
-          lake exe cache get $(awk '/^import / {print $2}' VerifiedKnowledge.lean)
+          lake exe cache get $(awk '/^import Mathlib/ {print $2}' VerifiedKnowledge.lean VerificationPortfolio.lean)
           build=$(mktemp -d)
           trap 'rm -rf "$build"' EXIT
           export LEAN_PATH="$build:$(lake env printenv LEAN_PATH)"
