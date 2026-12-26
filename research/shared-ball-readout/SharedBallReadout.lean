@@ -47,7 +47,7 @@ theorem extremal_mem (d : E) {R : ℝ} (hR : 0 ≤ R) : ‖extremal d R‖ ≤ R
   by_cases hd : d = 0
   · simp [extremal, hd, hR]
   · have hnorm : 0 < ‖d‖ := norm_pos_iff.mpr hd
-    rw [extremal, if_neg hd, norm_smul, Real.norm_eq_abs,
+    rw [extremal, ite_eq_right hd, norm_smul, Real.norm_eq_abs,
       abs_of_nonneg (div_nonneg hR hnorm.le), div_mul_cancel₀ _ hnorm.ne']
 theorem extremal_inner (d : E) (R : ℝ) :
     ⟪d, extremal d R⟫_ℝ = R * ‖d‖ := by
@@ -55,7 +55,7 @@ theorem extremal_inner (d : E) (R : ℝ) :
   by_cases hd : d = 0
   · simp [extremal, hd]
   · have hnorm : 0 < ‖d‖ := norm_pos_iff.mpr hd
-    rw [extremal, if_neg hd, real_inner_smul_right, real_inner_self_eq_norm_mul_norm]
+    rw [extremal, ite_eq_right hd, real_inner_smul_right, real_inner_self_eq_norm_mul_norm]
     calc
       R / ‖d‖ * (‖d‖ * ‖d‖) = (R / ‖d‖ * ‖d‖) * ‖d‖ := by ring
       _ = R * ‖d‖ := by rw [div_mul_cancel₀ _ hnorm.ne']
@@ -90,7 +90,7 @@ theorem gap_eq (b : ι → ℝ) (w : ι → E) (e : E) (a i : ι) :
 theorem gap_le (b : ι → ℝ) (w : ι → E) {R : ℝ} (e : E) (he : ‖e‖ ≤ R) (a i : ι) :
     gap b w e a i ≤ pairBound b w R a i := by
   rw [gap_eq, pairBound]
-  exact add_le_add_left (inner_bound (w i - w a) e he) _
+  linarith only [inner_bound (w i - w a) e he]
 
 /-- The pairwise bound is attained by an actual common-state perturbation. -/
 theorem gap_attained (b : ι → ℝ) (w : ι → E) {R : ℝ} (hR : 0 ≤ R) (a i : ι) :
@@ -142,19 +142,22 @@ noncomputable def boxBound (b : ι → ℝ) (w : ι → E) (R : ℝ) (a i : ι) 
 
 /-- The independent score-box tariff is never tighter than the exact common-ball
 tariff when its coordinate radii are the individual row-norm bounds. -/
+omit [InnerProductSpace ℝ E] in
 theorem pair_le_box (b : ι → ℝ) (w : ι → E) {R : ℝ} (hR : 0 ≤ R) (a i : ι) :
     pairBound b w R a i ≤ boxBound b w R a i := by
   rw [pairBound, boxBound]
-  apply add_le_add_left
-  exact mul_le_mul_of_nonneg_left (norm_sub_le _ _) hR
+  linarith only [mul_le_mul_of_nonneg_left (norm_sub_le (w i) (w a)) hR]
 
+omit [InnerProductSpace ℝ E] in
 theorem common_shift (b : ι → ℝ) (w : ι → E) (R c : ℝ) (u : E) (a i : ι) :
     pairBound (fun j => b j + c) (fun j => w j + u) R a i = pairBound b w R a i := by
   simp [pairBound, add_sub_add_right_eq_sub]
 
+omit [InnerProductSpace ℝ E] in
 theorem equal_weights (b : ι → ℝ) (w : ι → E) (R : ℝ) (a i : ι) (h : w i = w a) :
     pairBound b w R a i = b i - b a := by simp [pairBound, h]
 
+omit [InnerProductSpace ℝ E] in
 theorem zero_radius (b : ι → ℝ) (w : ι → E) (a i : ι) :
     pairBound b w 0 a i = b i - b a := by simp [pairBound]
 
