@@ -133,7 +133,10 @@ theorem grid_images {L R : Finset ℤ} (hl : L.card=3) (hr : R.card=3)
     have hEq : E.image (g∘f)=(E.image g').image (fun z=>2*z) := by
       rw [image_image]
       exact image_congr (fun i _=>he i)
-    have hI : Function.Injective (fun z : ℤ=>2*z) := by intro a b hh; omega
+    have hI : Function.Injective (fun z : ℤ=>2*z) := by
+      intro a b hh
+      change 2*a=2*b at hh
+      omega
     rw [hEq,card_image_of_injective _ hI]
   have hlo := hall low (fun i=>2*l (OuterThreeRatio.cell i).1+r (OuterThreeRatio.cell i).2) (by
     intro i; rfl)

@@ -385,8 +385,14 @@ theorem actual_grid_bound (l r : Fin 3→ℤ) (hl : StrictMono l) (hr : StrictMo
     apply image_congr
     intro i _
     simp [high,ev_add,ev_mul,ha,hb]; ring
-  have hI1 : Function.Injective (fun z : ℤ=>z+2*l 0+r 0) := by intro a b h; omega
-  have hI2 : Function.Injective (fun z : ℤ=>z+l 0+2*r 0) := by intro a b h; omega
+  have hI1 : Function.Injective (fun z : ℤ=>z+2*l 0+r 0) := by
+    intro a b h
+    change a+2*l 0+r 0=b+2*l 0+r 0 at h
+    omega
+  have hI2 : Function.Injective (fun z : ℤ=>z+l 0+2*r 0) := by
+    intro a b h
+    change a+l 0+2*r 0=b+l 0+2*r 0 at h
+    omega
   rw [hlow,hhigh,card_image_of_injective _ hI1,card_image_of_injective _ hI2]
   exact sub_image_bound x hx E
 
