@@ -90,7 +90,7 @@ theorem short_component_charge {V : Type*} [Fintype V] (G : SimpleGraph V)
   have hhand : 2*e≤v+2*l+u := by
     simp only [sum_const,card_univ,nsmul_eq_mul] at hs
     rw [he,hv]
-    exact hs
+    simpa only [Nat.mul_one] using hs
   change g*(e+1)≤g*v+g*l+u
   by_cases hl : 0<l
   · have hmix : e+1≤v+l := by omega
@@ -219,7 +219,7 @@ theorem full_label_prime_band_rank {X n g : ℕ} {P : Finset ℕ}
     apply card_le_card_of_injOn (fun p : P => p.val)
     · intro p hp
       have hp' := (mem_filter.mp hp).2
-      exact mem_filter.mpr ⟨mem_range.mpr (by omega),hP p.val p.property,hp'⟩
+      exact mem_filter.mpr ⟨mem_range.mpr (show p.val<X by omega),hP p.val p.property,hp'⟩
     · intro p _ q _ h
       exact Subtype.ext h
   have hU : ((univ : Finset P).filter (fun p => X<2*p.val ∧ p.val<X)).card≤(upperPrimeBand X).card := by
