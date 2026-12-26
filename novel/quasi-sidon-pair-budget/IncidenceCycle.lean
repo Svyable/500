@@ -78,8 +78,9 @@ theorem forest_edges_add_components {V : Type*} [Fintype V] [DecidableEq V]
     change (T c).card = Nat.card c.toSimpleGraph.edgeSet at hT
     rw [Nat.card_eq_fintype_card,← SimpleGraph.edgeFinset_card] at hT
     rw [hT]
-    rw [Fintype.card_of_finset' (p := c.supp) (S c) (fun x => by simp [S])] at h
-    exact h
+    have hc : Fintype.card ↥c = (S c).card :=
+      Fintype.card_of_subtype (p := fun x => x ∈ c) (S c) (fun x => by simp [S])
+    exact h.trans hc
   rw [Nat.card_eq_fintype_card,hec,hvc,← card_univ]
   calc
     _ = (∑ c : G.ConnectedComponent, (T c).card) + ∑ _c : G.ConnectedComponent, (1 : ℕ) := by simp
@@ -211,7 +212,7 @@ theorem incidence_edge_count :
     · intro he
       obtain ⟨p,hp,rfl⟩ := mem_image.1 he
       have hp' : R p.1 p.2 := (mem_filter.1 hp).2
-      exact SimpleGraph.mem_edgeFinset.2 (SimpleGraph.mem_edgeSet.2 hp')
+      exact SimpleGraph.mem_edgeFinset.2 ((SimpleGraph.mem_edgeSet (incidenceGraph R)).2 hp')
     · intro he
       induction e using Sym2.ind with
       | _ u v =>
@@ -293,8 +294,8 @@ theorem overlap_forest_unit_weight (F : SimpleGraph κ) [DecidableRel F.Adj]
             intro x hx
             simp only [mem_insert,mem_singleton] at hx
             rcases hx with rfl | rfl
-            · exact (relation_outputTags R b k).2 hkb
-            · exact (relation_outputTags R b j).2 hjb
+            · exact (relation_outputTags R b _).2 hkb
+            · exact (relation_outputTags R b _).2 hjb
         rw [hs,card_singleton]
     _ = _ := by simp
 
