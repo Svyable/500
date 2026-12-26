@@ -27,3 +27,5 @@ For a full window of J+1 levels oriented with the larger level first, the exact 
 ## Exact incidence cycle rank
 
 `IncidenceCycle.lean` proves actual bipartite tag/output connectivity equivalent to two-step overlap-graph connectivity, and the connected component bijection whenever every output is attained. A finite forest has edges plus components equal vertices. If each distinct pair of tags shares at most one output, a spanning overlap forest has unit edge weights and subtracts exactly its tree edge count from cross deficit, leaving the actual incidence cycle rank I+C-(T+O), with the natural subtraction ordered correctly. Repeated shared outputs invalidate that conclusion (complete two-by-two incidence control). No claim of pointwise #460 or #30 resolution.
+
+The actual finite prime-divisibility incidence relation from ForestRebate is instantiated on exactly the attained offsets (isolated prime labels cancel in the component formula). The 2×2 example explicitly has cycle rank one while the weighted forest rebate leaves zero.

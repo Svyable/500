@@ -79,7 +79,7 @@ theorem forest_edges_add_components {V : Type*} [Fintype V] [DecidableEq V]
     rw [Nat.card_eq_fintype_card,← SimpleGraph.edgeFinset_card] at hT
     rw [hT]
     have hc : Fintype.card ↥c = (S c).card :=
-      Fintype.card_of_subtype (p := fun x => x ∈ c) (S c) (fun x => by simp [S])
+      Fintype.card_of_subtype (p := fun x => x ∈ c) (S c) (fun x => by simp [S]; rfl)
     exact h.trans hc
   rw [Nat.card_eq_fintype_card,hec,hvc,← card_univ]
   calc
@@ -336,6 +336,66 @@ theorem repeated_overlap_cycle_control :
       (incidenceGraph R).edgeFinset.card = 4 := by
   decide
 
+
+/-- The complete two-by-two graph really has cycle rank one while the
+weighted forest rebate leaves zero; the failed extension is explicit. -/
+theorem repeated_overlap_cycle_rank_false :
+    let R : Fin 2 → Fin 2 → Prop := fun _ _ => True
+    crossDeficit (relationPairs R) Prod.snd Prod.fst -
+      forestCharge (relationPairs R) Prod.snd Prod.fst (⊤ : SimpleGraph (Fin 2)) = 0 ∧
+    (incidenceGraph R).edgeFinset.card +
+      Nat.card (incidenceGraph R).ConnectedComponent - Fintype.card (Fin 2 ⊕ Fin 2) = 1 := by
+  let R : Fin 2 → Fin 2 → Prop := fun _ _ => True
+  have h : ∀ b, ∃ k, R k b := fun _ => ⟨0,trivial⟩
+  have hc : Nat.card (incidenceGraph R).ConnectedComponent = 1 := by
+    rw [← Nat.card_congr (incidenceComponentEquiv R h)]
+    apply Nat.card_eq_one_iff_unique.2
+    refine ⟨⟨fun c d => ConnectedComponent.ind₂ (fun k j => ?_) c d⟩,inferInstance⟩
+    by_cases he : k=j
+    · rw [he]
+    · exact ConnectedComponent.sound (Adj.reachable (G := overlapGraph R) ⟨he,0,trivial,trivial⟩)
+  obtain ⟨hd,hf,hi⟩ := repeated_overlap_cycle_control
+  change crossDeficit (relationPairs R) Prod.snd Prod.fst = 2 at hd
+  change forestCharge (relationPairs R) Prod.snd Prod.fst (⊤ : SimpleGraph (Fin 2)) = 2 at hf
+  change (incidenceGraph R).edgeFinset.card = 4 at hi
+  change crossDeficit (relationPairs R) Prod.snd Prod.fst -
+    forestCharge (relationPairs R) Prod.snd Prod.fst (⊤ : SimpleGraph (Fin 2)) = 0 ∧
+    (incidenceGraph R).edgeFinset.card +
+      Nat.card (incidenceGraph R).ConnectedComponent - Fintype.card (Fin 2 ⊕ Fin 2) = 1
+  rw [hd,hf,hi,hc,Fintype.card_sum]
+  decide
+
+/-- An actual finite prime-blocker incidence relation on exactly the attained
+offsets, with the original finite prime labels, including isolated labels. -/
+def actualBlockerRel (n : ℕ) (S : Finset ℕ) {m : ℕ} (p : Fin m → ℕ)
+    (k : Fin m) (b : ↥((primeBlockerIncidence n S p).image Prod.fst)) : Prop :=
+  (b.val,k) ∈ primeBlockerIncidence n S p
+
+instance (n : ℕ) (S : Finset ℕ) {m : ℕ} (p : Fin m → ℕ) :
+    DecidableRel (actualBlockerRel n S p) := fun k b => inferInstanceAs (Decidable ((b.val,k) ∈ primeBlockerIncidence n S p))
+
+/-- Instantiate cycle rank at the actual finite prime divisibility
+incidence graph, with no assertion about unlisted blockers or all n. -/
+theorem prime_blocker_cycle_rank (n : ℕ) (S : Finset ℕ) {m : ℕ} (p : Fin m → ℕ)
+    (F : SimpleGraph (Fin m)) [DecidableRel F.Adj] (ha : F.IsAcyclic)
+    (hle : F ≤ overlapGraph (actualBlockerRel n S p))
+    (hreach : F.Reachable = (overlapGraph (actualBlockerRel n S p)).Reachable)
+    (hu : ∀ k j, k ≠ j → ∀ b c,
+      actualBlockerRel n S p k b → actualBlockerRel n S p j b →
+      actualBlockerRel n S p k c → actualBlockerRel n S p j c → b=c) :
+    crossDeficit (relationPairs (actualBlockerRel n S p)) Prod.snd Prod.fst -
+      forestCharge (relationPairs (actualBlockerRel n S p)) Prod.snd Prod.fst F =
+      (incidenceGraph (actualBlockerRel n S p)).edgeFinset.card +
+        Nat.card (incidenceGraph (actualBlockerRel n S p)).ConnectedComponent -
+          (m + ((primeBlockerIncidence n S p).image Prod.fst).card) := by
+  have h : ∀ b, ∃ k, actualBlockerRel n S p k b := by
+    intro b
+    obtain ⟨⟨d,k⟩,hd,he⟩ := mem_image.1 b.property
+    change d = b.val at he
+    exact ⟨k,by rw [actualBlockerRel,← he]; exact hd⟩
+  have hc := incidence_cycle_rank_after_rebate (actualBlockerRel n S p) F ha hle hreach h hu
+  simpa only [Fintype.card_sum,Fintype.card_fin,Fintype.card_coe] using hc
+
 end Incidence
 end QuasiSidonBudget
 
@@ -350,3 +410,5 @@ end QuasiSidonBudget
 #print axioms QuasiSidonBudget.overlap_forest_unit_weight
 #print axioms QuasiSidonBudget.incidence_cycle_rank_after_rebate
 #print axioms QuasiSidonBudget.repeated_overlap_cycle_control
+#print axioms QuasiSidonBudget.repeated_overlap_cycle_rank_false
+#print axioms QuasiSidonBudget.prime_blocker_cycle_rank
