@@ -32,7 +32,8 @@ theorem active_core_exists (S : Finset Edge) (ho : ordered S)
   by_cases hbin : ∀ e∈S,x e=0∨x e=1
   · exact ⟨∅,fun _=>false,empty_subset _,by simp,fun e he _=>hbin e he,Or.inl rfl⟩
   · push Not at hbin
-    obtain ⟨a,ha,hna⟩ := hbin
+    obtain ⟨a,ha,hna0,hna1⟩ := hbin
+    have hna : ¬(x a=0∨x a=1) := fun h=>h.elim hna0 hna1
     have hdec : PeelsTo ∅ S ∨ ∃ C⊆S,∃ σ,CycleCore C σ∧PeelsTo C S := by
       rcases hstruct with hA|⟨p,hp,hT⟩
       · exact Or.inl (acyclic_peels_empty S ho hA)
@@ -50,8 +51,7 @@ theorem active_core_exists (S : Finset Edge) (ho : ordered S)
         exact hna (hout a ha hn)
       have hax : 0<x a∧x a<1 := by
         have hh := hb a ha
-        push Not at hna
-        exact ⟨lt_of_le_of_ne hh.1 hna.1.symm,lt_of_le_of_ne hh.2 hna.2⟩
+        exact ⟨lt_of_le_of_ne hh.1 hna0.symm,lt_of_le_of_ne hh.2 hna1⟩
       let t := along σ x a
       have ht : 0<t∧t<1 := by
         dsimp [t]
@@ -72,7 +72,7 @@ theorem choice_binary (b σ : Bool) : choiceValue b σ=0∨choiceValue b σ=1 :=
 
 theorem choice_pair_iff (b c σ τ : Bool) :
     choiceValue b σ+choiceValue c τ=1 ↔ (b≠c ↔ σ=τ) := by
-  cases b <;> cases c <;> cases σ <;> cases τ <;> decide
+  cases b <;> cases c <;> cases σ <;> cases τ <;> norm_num [choiceValue]
 
 theorem choice_along (b : Bool) (σ : Edge→Bool) (e : Edge) :
     along σ (fun d=>choiceValue b (σ d)) e=(if b then 1 else 0) := by
@@ -152,7 +152,7 @@ theorem component_out {I : Type*} [DecidableEq I] (S : Finset Edge) (tag : ℤ�
 parallel and self-relations are kept, not simplified away. -/
 def SignedConsistent {I : Type*} (S : Finset Edge) (tag : ℤ→I)
     (C : I→Finset Edge) (σ : I→Edge→Bool) (b : I→Bool) : Prop :=
-  ∀ e∈S,∀ f∈S,e≠f→gap e=gap f→e∈C (tag e.1)→f∈C (tag f.1)→
+  ∀ e∈S,∀ f∈S,e≠f → gap e=gap f→e∈C (tag e.1)→f∈C (tag f.1)→
     (b (tag e.1)≠b (tag f.1) ↔ σ (tag e.1) e=σ (tag f.1) f)
 
 /-- Actual integer graph feasibility is equivalent to simultaneous
@@ -207,7 +207,7 @@ theorem signed_core_iff {I : Type*} [DecidableEq I] (S : Finset Edge)
         simp [y,hown i e he,hne]
     have hdeg (v : ℤ) : outInc S x v=outInc S y v := by
       have hh := hlocal (tag v) v
-      simpa only [component_out S tag ht,ite_eq_left rfl] using hh
+      simpa [component_out S tag ht] using hh
     refine (binary_feasible_iff S ho r s).mpr ⟨y,hy,?_,?_⟩
     · intro v
       exact ⟨(hdeg v).symm.trans (hd v).1,
@@ -275,7 +275,7 @@ theorem two_half_feasible :
   intro v
   by_cases h0 : v=0 <;> by_cases h1 : v=1 <;> by_cases h4 : v=4 <;>
     by_cases h10 : v=10 <;> by_cases h11 : v=11 <;> by_cases h13 : v=13 <;>
-    norm_num [outInc,inInc,twoTriangles,oneAt,vertices,half,eq_comm,*]
+    norm_num [outInc,inInc,twoTriangles,oneAt,vertices,half,eq_comm, *]
 
 /-- Each component separately has a degree-one, distinct-difference
 integral orientation. The cross-gap pair constraints are the only wall. -/
@@ -297,7 +297,7 @@ theorem individual_actual :
       by_cases h : e=(0,4) <;> simp [y,h]
     · intro v
       by_cases h0 : v=0 <;> by_cases h1 : v=1 <;> by_cases h4 : v=4 <;>
-        norm_num [outInc,inInc,A,oneAt,vertices,y,eq_comm,*]
+        norm_num [outInc,inInc,A,oneAt,vertices,y,eq_comm, *]
     · intro e he f hf hn hg
       simp [A] at he hf
       rcases he with rfl|rfl|rfl <;> rcases hf with rfl|rfl|rfl <;>
@@ -309,7 +309,7 @@ theorem individual_actual :
       by_cases h : e=(10,13) <;> simp [y,h]
     · intro v
       by_cases h10 : v=10 <;> by_cases h11 : v=11 <;> by_cases h13 : v=13 <;>
-        norm_num [outInc,inInc,B,oneAt,vertices,y,eq_comm,*]
+        norm_num [outInc,inInc,B,oneAt,vertices,y,eq_comm, *]
     · intro e he f hf hn hg
       simp [B] at he hf
       rcases he with rfl|rfl|rfl <;> rcases hf with rfl|rfl|rfl <;>
