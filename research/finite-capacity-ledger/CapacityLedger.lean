@@ -103,7 +103,8 @@ theorem peak_le_iff {α : Type*} (f : α→ℤ) (xs : List α) (b : ℤ) :
       | nil => simpa [total] using h0
       | cons c p =>
         simp only [List.cons_append,List.cons.injEq] at hp
-        obtain ⟨rfl,hp⟩ := hp
+        obtain ⟨hc,hp⟩ := hp
+        subst c
         have h := (ih (b-f a)).mp (by omega) p s hp
         simp only [total]
         omega
