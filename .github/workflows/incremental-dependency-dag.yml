@@ -37,4 +37,5 @@ jobs:
           PY
           export LEAN_PATH="$PWD"
           prefix=$(lean +leanprover/lean4:v4.36.0 --print-prefix)
+          export PATH="$prefix/bin:$PATH"
           "$prefix/bin/leanchecker" -v IncrementalDependency
