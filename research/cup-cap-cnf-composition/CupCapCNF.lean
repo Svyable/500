@@ -3,10 +3,8 @@ Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Sven Hardy Benson
 -/
-module
-
-public import GuardedPathCNF
-public import OrderedQuartetCNF
+import GuardedPathCNF
+import OrderedQuartetCNF
 
 /-! # Cup/cap chain CNF composition
 
@@ -17,8 +15,6 @@ vertex chain of exactly K+2 points with the prescribed consecutive signs.
 Semantic completeness is only for sign tables; no global realization theorem or
 numerical Erdős–Szekeres bound is claimed.
 -/
-
-@[expose] public section
 
 namespace CupCapCNF
 
@@ -142,6 +138,22 @@ theorem chain_adjacent {n : Nat} {a : Triple n → Bool} {pol k i j xs}
     rw [hshape] at ih ⊢
     exact ⟨hs, ih⟩
 
+/-- The ordinary list condition is also sufficient for the inductively
+generated chain; there is no unrecorded restart of the path. -/
+theorem chain_of_list {n : Nat} (a : Triple n → Bool) (pol : Bool) :
+    ∀ (tail : List (Fin n)) (i j : Fin n),
+      (j :: i :: tail).Pairwise (· > ·) → adjacentSigns a pol (j :: i :: tail) →
+      ChainEnd a pol tail.length i j (j :: i :: tail) := by
+  intro tail
+  induction tail with
+  | nil =>
+    intro i j h _
+    exact .pair ((List.pairwise_cons.mp h).1 i (by simp))
+  | cons u tail ih =>
+    intro i j h ha
+    obtain ⟨hij, hrest⟩ := List.pairwise_cons.mp h
+    exact .step (ih u i hrest ha.2) (hij i (by simp)) ha.1
+
 theorem chain_reach {n : Nat} {a : Triple n → Bool} {pol k i j xs}
     (h : ChainEnd a pol k i j xs) :
     GuardedPathCNF.Reach (pairStates n) (edges n pol) a k (i, j) := by
@@ -174,6 +186,25 @@ theorem reach_iff_chain {n : Nat} (a : Triple n → Bool) (pol : Bool) (k : Nat)
     GuardedPathCNF.Reach (pairStates n) (edges n pol) a k (i, j) ↔
       ∃ xs, ChainEnd a pol k i j xs :=
   ⟨reach_chain a pol k i j, fun ⟨_, h⟩ => chain_reach h⟩
+
+theorem reach_iff_ordered_list {n : Nat} (a : Triple n → Bool) (pol : Bool)
+    (k : Nat) (i j : Fin n) :
+    GuardedPathCNF.Reach (pairStates n) (edges n pol) a k (i,j) ↔
+      ∃ tail : List (Fin n), tail.length = k ∧
+        (j :: i :: tail).Pairwise (· > ·) ∧ adjacentSigns a pol (j :: i :: tail) := by
+  rw [reach_iff_chain]
+  constructor
+  · rintro ⟨xs, h⟩
+    obtain ⟨tail, hshape⟩ := chain_shape h
+    have hlen := chain_length h
+    have horder := chain_strict h
+    have hsign := chain_adjacent h
+    rw [hshape] at hlen horder hsign
+    refine ⟨tail, ?_, horder, hsign⟩
+    simp at hlen
+    omega
+  · rintro ⟨tail, rfl, horder, hsign⟩
+    exact ⟨_, chain_of_list a pol tail i j horder hsign⟩
 
 def NoChain {n : Nat} (a : Triple n → Bool) (pol : Bool) (k : Nat) : Prop :=
   ∀ i j xs, ¬ ChainEnd a pol k i j xs
@@ -370,3 +401,5 @@ end CupCapCNF
 #print axioms CupCapCNF.unsat_geometric_chain
 #print axioms CupCapCNF.wrong_sign_control
 #print axioms CupCapCNF.repeated_vertex_control
+
+#print axioms CupCapCNF.reach_iff_ordered_list
