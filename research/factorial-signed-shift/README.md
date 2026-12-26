@@ -26,3 +26,9 @@ The stronger uniform-shift statement is a direct extension of the signed differe
 An independent integer enumeration of all signed shifts 1 ≤ |r| ≤ floor(sqrt(n!)), n=2,…,10, checked 5,638 exact coprime divided triples, of which 4,342 had gcd greater than one and 2,819 had negative shifts. Every triple was correctly ordered for its sign, and the identity g·(|r|/g)=|r| held. These are arithmetic controls, not tests of the unknown asymptotic threshold. The exponent-one boundary is certified symbolically in `boundary_shift`.
 
 The precise compatible PNT dependency gap: Mathlib's `Nat.tendsto_log_primorial_div_atTop` first appears at 99fb99cb24fb9e339255260a2090c4770563fa43 (Lean 4.36.0-rc2); this project intentionally retains the donor's exact 4.35.0 pin.
+
+## Separate PNT composition child (pending replay)
+
+Parent immutable #521 exact pin 4971e561 already passed both focused jobs, warning-fatal source, fresh independent kernel and eight audits. This child changes the Mathlib toolchain pin to v4.36.0 fc4f59e and attempts to re-elaborate the **same exact** imported Henriksson source (no copied donor code), specifically to import Mathlib's `Nat.tendsto_log_primorial_div_atTop`. It must pass the actual source and audit gates before the sharper coefficient can be called proven here. Prior 4.35.0 package remains unchanged in its own parent branch.
+
+Mathlib credit: Jose Francisco Antonio Balderas, Vincent Beffara, Alex Kontorovich, Terence Tao, Ruben Van de Velde, Arend Mellendijk, Alastair Irving, and PrimeNumberTheoremAnd contributors, `Mathlib.NumberTheory.LSeries.WeakPNT`, Apache-2.0. No proof of the classical PNT or ABC is duplicated.

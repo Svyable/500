@@ -1,10 +1,10 @@
 name = "FactorialShift"
-defaultTargets = ["FactorialShiftCore", "FactorialShift"]
+defaultTargets = ["FactorialShiftCore", "FactorialShift", "FactorialShiftSharpCore", "FactorialShiftSharp"]
 
 [[require]]
 name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4.git"
-rev = "56a005855ea17e0b0958f73ec801ae140b0a1679"
+rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
 
 [[require]]
 name = "brocard_ramanujan"
@@ -16,3 +16,9 @@ name = "FactorialShiftCore"
 
 [[lean_lib]]
 name = "FactorialShift"
+
+[[lean_lib]]
+name = "FactorialShiftSharpCore"
+
+[[lean_lib]]
+name = "FactorialShiftSharp"

@@ -1,0 +1,3 @@
+import FactorialShiftSharp
+
+#print axioms FactorialShift.factorial_uniform_prime_sharp
