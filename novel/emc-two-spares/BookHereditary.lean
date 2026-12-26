@@ -517,9 +517,9 @@ theorem normalized_count_chord (u l ue le g h : ℕ) (hu : 0<u) (hl : 0<l)
   apply (mul_le_mul_iff_left₀ (mul_pos hu' hl')).mp
   have hleft : ((1-(le:ℝ)/l)*((g:ℝ)/u)+((ue:ℝ)/u)*((h:ℝ)/l))*((u:ℝ)*l)=
       ((l:ℝ)-le)*g+ue*h := by
-    field_simp <;> ring
+    field_simp
   have hright : (1-(le:ℝ)/l)*((u:ℝ)*l)=((l:ℝ)-le)*u := by
-    field_simp <;> ring
+    field_simp
   rw [hleft,hright]
   nlinarith only [hc']
 
