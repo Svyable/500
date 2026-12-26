@@ -217,3 +217,49 @@ For unrestricted prime v, any counterexample must therefore have odd
 part of t at least 21, and its least prime divisor q must satisfy
 q^k > (q−1)v for k equal to that odd part divided by three. These are
 necessary conditions only. No claim of novelty is made.
+
+## Least prime divisor test
+
+[Least.lean](Least.lean) separates the arithmetic conjecture from the
+existence of a difference set. Suppose n ≥ 2 has at least two distinct
+prime divisors and v = n²+n+1 is prime. Put q = minFac(n), let Ω count
+prime factors of n with multiplicity, and take any a ≥ 1 with q^a | n.
+Then `leastBreaks` gives
+
+    1 ≤ k ≤ 2Ω + a   implies   q^(3k) ≠ 1 (mod v).
+
+For a difference set the common exponent condition requires equality
+when 3k is the odd part of the multiple of three among n and n+1.
+Thus `manyFactors` proves the prime-power conclusion in this growing
+range. For example, when that odd part is 21, every mixed n with at
+least three prime factors counted with multiplicity is excluded.
+Only products of two distinct primes can still be mixed candidates
+in that case.
+
+### Proof
+
+Write x = q^k. If x³ = 1 modulo v then x = r + cv with r equal to
+1, n or n². Let b divide both x and n, with b ≥ 2. Since v is 1
+modulo b, b divides r+c. If x ≤ (b−1)v, then c < b−1, forcing
+r ≠ 1 and c = 0. Hence n divides x, impossible for mixed n.
+
+When k < a take b = x, since x divides n. Otherwise take b = q^a.
+As n is mixed, n ≥ q^(Ω−1)(q+1). The inequality
+
+    q² ≤ (q^a−1)(2q+1)
+
+shows q^(2Ω+a) ≤ (q^a−1)n², as needed. The proof of the arithmetic
+implication has no geometric or multiplier hypotheses.
+
+The test for arbitrary k remains conjectural at the designated exponent.
+No assertion is made that an arithmetic survivor would support a plane.
+
+### Independent numerical check
+
+Run `g++ -O3 -std=c++17 scan.cpp -o scan && ./scan` with GCC supporting
+128-bit intermediate products. The segmented sieve scans 2 through
+500,000,000, skipping prime powers and n = 1 modulo 3 (where v is
+divisible by 3). It tests the required odd exponent even for composite
+v. Of 320,154,854 tested orders, none passed. This is a separate
+numerical check, outside the Lean proof. The implication from planes
+to this arithmetic test is only used for prime v.

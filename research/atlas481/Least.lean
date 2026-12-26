@@ -83,13 +83,13 @@ private theorem scale (hq : 2 ≤ q) (ha : 0 < a) {s : ℕ}
     rw [show r+2-1 = r+1 by omega]
     have e : (r+1)*(r+2+1+(r+2)) = (r+2)*(r+2) + (r*r+3*r+1) := by ring
     omega
-  have qa : q ≤ q^a := by simpa using Nat.pow_le_pow_right (by omega : 0 < q)
-    (show 1 ≤ a from ha)
+  have qa : q ≤ q^a := by
+    simpa using Nat.pow_le_pow_right (by omega : 0 < q) (show 1 ≤ a from ha)
   have h' := h.trans (Nat.mul_le_mul_right (q+1+q) (Nat.sub_le_sub_right qa 1))
   have aux : q^a*(q*q) ≤ (q^a-1)*((q+1)*(q+1)) := by
     rw [show (q+1)*(q+1) = q*q+(q+1+q) by ring,mul_add]
     have l := Nat.add_le_add_left h' ((q^a-1)*(q*q))
-    rw [← Nat.succ_mul, Nat.sub_add_cancel (by omega : 1 ≤ q^a)] at l
+    rw [← Nat.succ_mul, show (q^a-1).succ = q^a by omega] at l
     exact l
   calc
     _ = q^s*q^s*(q^a*(q*q)) := by rw [pow_add, two_mul,pow_add,pow_succ]; ring
