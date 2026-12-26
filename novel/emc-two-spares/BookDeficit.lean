@@ -162,8 +162,8 @@ theorem depth_missing_small (F : Finset (Finset β)) (C W : Finset β) (z : β)
     Nat.mul_le_mul_right t (Nat.sub_le_sub_left hjq _)
   exact (not_le_of_gt hbudget) ((Nat.choose_le_choose t hle).trans hc)
 
-/-- Native exterior subset lifting is onto its full finite layer. -/
 omit [DecidableEq β] in
+/-- Native exterior subset lifting is onto its full finite layer. -/
 theorem lift_layer_eq (W : Finset β) (t : ℕ) :
     (layer W t).map (liftExt W)=W.powersetCard t := by
   apply eq_of_subset_of_card_le
@@ -377,11 +377,11 @@ def controlF : Finset (Finset (Fin 8)) :=
   {{0,1},{0,2},{1,2},{0,3},{0,4},{0,5},{0,6},{1,3},{1,4},{1,5},{1,6},
    {2,3},{2,4},{3,4},{0,7}}
 
+set_option maxRecDepth 10000 in
 /-- A forbidden four-matching would cover all eight vertices.
 The distinguished edge uses 0; the edges covering 5 and 6 then
 both require 1, contradicting disjointness. The finite controls
 only enumerate individual rows, not matchings. -/
-set_option maxRecDepth 10000 in
 theorem control_matching : MatchingBound controlF 3 := by
   have hsize : ∀ e∈controlF,e.card=2 := by decide
   have h7 : ∀ e∈controlF,(7 : Fin 8)∈e→e={0,7} := by decide
