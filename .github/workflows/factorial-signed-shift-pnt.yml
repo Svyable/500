@@ -28,6 +28,7 @@ jobs:
           lake exe cache get
           test "$(git -C .lake/packages/brocard_ramanujan rev-parse HEAD)" = 8c9e6242153a0a4dda1e1634cdc10e62b066869a
           test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          test "$(git -C .lake/packages/Arithmetic rev-parse HEAD)" = 6b1a33c1a32933e35fb9584b09ac00f74f4eea16
           lake build FactorialShiftSharpCore
       - name: Warning fatal, fresh replay and standard-only audits
         run: |
@@ -63,16 +64,17 @@ jobs:
           lake exe cache get
           test "$(git -C .lake/packages/brocard_ramanujan rev-parse HEAD)" = 8c9e6242153a0a4dda1e1634cdc10e62b066869a
           test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          test "$(git -C .lake/packages/Arithmetic rev-parse HEAD)" = 6b1a33c1a32933e35fb9584b09ac00f74f4eea16
       - uses: actions/cache/restore@v4
         with:
-          path: research/factorial-signed-shift/.lake/packages/brocard_ramanujan/.lake/build
-          key: factorial-abc-fc4f59-8c9e624-v4.36.0
+          path: research/factorial-signed-shift/.lake/packages/Arithmetic/.lake/build
+          key: factorial-abc-fc4f59-6b1a33c-v4.36.0
       - name: Actual abc source re-elaboration
-        run: lake build FactorialHeights.OpenAI
+        run: lake build Theorems.Abc
       - uses: actions/cache/save@v4
         with:
-          path: research/factorial-signed-shift/.lake/packages/brocard_ramanujan/.lake/build
-          key: factorial-abc-fc4f59-8c9e624-v4.36.0
+          path: research/factorial-signed-shift/.lake/packages/Arithmetic/.lake/build
+          key: factorial-abc-fc4f59-6b1a33c-v4.36.0
       - name: Actual strongest endpoint and fresh replay
         run: |
           set -euo pipefail
@@ -85,7 +87,8 @@ jobs:
           python3 - "$RUNNER_TEMP/sharp.log" <<'PY'
           import re,sys
           s=open(sys.argv[1]).read()
-          p=re.search(r"'FactorialShift\.factorial_uniform_prime_sharp' depends on axioms: \[([^]]*)\]",s)
-          assert p
-          assert set(x.strip() for x in p.group(1).split(',')) <= {'propext','Classical.choice','Quot.sound'}, p.group(1)
+          for n in ['sernau_integer_abc','factorial_uniform_prime_sharp']:
+              p=re.search(r"'FactorialShift\."+n+r"' depends on axioms: \[([^]]*)\]",s)
+              assert p,n
+              assert set(x.strip() for x in p.group(1).split(',')) <= {'propext','Classical.choice','Quot.sound'}, p.group(1)
           PY

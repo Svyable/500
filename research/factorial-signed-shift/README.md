@@ -34,3 +34,9 @@ Parent immutable #521 exact pin 4971e561 already passed both focused jobs, warni
 Mathlib credit: Jose Francisco Antonio Balderas, Vincent Beffara, Alex Kontorovich, Terence Tao, Ruben Van de Velde, Arend Mellendijk, Alastair Irving, and PrimeNumberTheoremAnd contributors, `Mathlib.NumberTheory.LSeries.WeakPNT`, Apache-2.0. No proof of the classical PNT or ABC is duplicated.
 
 Child source compatibility probe 91527f5 has compiled the exact donor ABC statement/radical core and actual Mathlib PNT transfer source at Lean 4.36.0 (focused run 51881743441, job 160402434075; final replay pending). The next run tests the full imported `integer_abc` donor proof together with the sharp endpoint, under the same exact source/dependency pins.
+
+### Exact donor compatibility boundary and compatible replacement
+
+The attempted full original Henriksson OAI proof port in run 51882103830 failed inside untouched old OAI sources: induction alternatives changed in Gauge/Exact, TensorPrice/Tensor and Tropical/Object; product projections in SpectralBooks/Rigidity; determinant API in Shared/Compound. The signed-bound core and exact PNT adapter compiled. The original 4.35.0 theorem remains fully certified in parent #521 unchanged.
+
+For the sharper child only, we now instantiate Henriksson's same exact `Conjecture` using the separately ported actual ABC theorem `Theorems.abc` from Luke Sernau's Apache-2.0 edition, pinned https://github.com/lsernau/abc-lean/tree/6b1a33c1a32933e35fb9584b09ac00f74f4eea16 . That edition's toolchain and every Mathlib dependency match fc4f59e. The sole new ABC bridge is the radical-definition identity using Mathlib's `Nat.radical_eq_prod_primeFactors`, plus enlarging the constant to max(K,1). Neither proof is copied or reproved. The old parent module `FactorialShift.lean` remains a historical source in this child but is not a default Lake target, because its direct incompatible import was replaced in `FactorialShiftSharp.lean`.

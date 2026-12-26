@@ -3,6 +3,18 @@
  "packagesDir": ".lake/packages",
  "packages": [
   {
+   "url": "https://github.com/lsernau/abc-lean.git",
+   "type": "git",
+   "subDir": null,
+   "scope": "",
+   "rev": "6b1a33c1a32933e35fb9584b09ac00f74f4eea16",
+   "name": "Arithmetic",
+   "manifestFile": "lake-manifest.json",
+   "inputRev": "6b1a33c1a32933e35fb9584b09ac00f74f4eea16",
+   "inherited": false,
+   "configFile": "lakefile.toml"
+  },
+  {
    "url": "https://github.com/ad-he-nx/brocard-ramanujan-lean.git",
    "type": "git",
    "subDir": null,

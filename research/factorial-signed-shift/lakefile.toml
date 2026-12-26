@@ -1,5 +1,6 @@
 name = "FactorialShift"
-defaultTargets = ["FactorialShiftCore", "FactorialShift", "FactorialShiftSharpCore", "FactorialShiftSharp"]
+defaultTargets = ["FactorialShiftCore", "FactorialShiftSharpCore", "FactorialShiftSharp"]
+allowNonModules = true
 
 [[require]]
 name = "mathlib"
@@ -11,11 +12,14 @@ name = "brocard_ramanujan"
 git = "https://github.com/ad-he-nx/brocard-ramanujan-lean.git"
 rev = "8c9e6242153a0a4dda1e1634cdc10e62b066869a"
 
+[[require]]
+name = "Arithmetic"
+git = "https://github.com/lsernau/abc-lean.git"
+rev = "6b1a33c1a32933e35fb9584b09ac00f74f4eea16"
+
 [[lean_lib]]
 name = "FactorialShiftCore"
 
-[[lean_lib]]
-name = "FactorialShift"
 
 [[lean_lib]]
 name = "FactorialShiftSharpCore"
