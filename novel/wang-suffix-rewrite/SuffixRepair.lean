@@ -104,7 +104,8 @@ theorem switch_debt_le {b : Bool} {x z y : List Bool} (h : Sw b x z)
     | cons c ys =>
       simp only [List.cons_append] at hlen ⊢
       rw [debt_cons, debt_cons]
-      have ht := ih ys (by simpa using hlen)
+      have ht : debt (pre ++ b :: post) ys ≤ debt (pre ++ b :: post.map not) ys + 1 :=
+        ih (by simpa using hlen)
       have he : charge a c (pre ++ b :: post) ys =
           charge a c (pre ++ b :: post.map not) ys := by
         cases pre <;> cases ys <;> rfl
@@ -189,13 +190,13 @@ theorem exists_min_run (x y : List Bool) (hlen : x.length = y.length)
           · subst d
             obtain ⟨ops, hs, hr, he⟩ := exists_min_run (c :: x) (c :: y) ht rfl
             refine ⟨ops, hs, prepend_run a hr hs, ?_⟩
-            rw [he, debt_cons]
+            rw [he, debt_cons a a (c :: x) (c :: y)]
             simp [charge]
-          · have hn : !c = d := by cases c <;> cases d <;> simp_all
+          · have hn : (!c) = d := by cases c <;> cases d <;> simp_all
             obtain ⟨ops, hs, hr, he⟩ := exists_min_run ((c :: x).map not) (d :: y)
               (by simpa using ht) (by simp [hn])
             refine ⟨.sw a :: ops, hs, .cons ⟨[], c :: x, rfl, rfl⟩ (prepend_run a hr hs), ?_⟩
-            rw [List.length_cons, he, debt_not_left, debt_cons]
+            rw [List.length_cons, he, debt_not_left, debt_cons a a (c :: x) (d :: y)]
             simp [charge, hcd, Nat.add_comm]
 termination_by x.length
 decreasing_by all_goals simp <;> omega
