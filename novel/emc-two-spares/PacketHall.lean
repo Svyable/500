@@ -23,6 +23,7 @@ theorem lift_map_container {U A : Finset α} (h : U⊆A) (σ : Equiv.Perm ↥U) 
   apply eq_of_subset_of_card_le ?_ (by simp)
   intro y hy
   obtain ⟨x,hx,rfl⟩:=mem_map.mp hy
+  change liftPerm U σ x∈A
   by_cases hxU:x∈U
   · rw [show liftPerm U σ x=(σ ⟨x,hxU⟩).val from lift_inside U σ ⟨x,hxU⟩]
     exact h (σ ⟨x,hxU⟩).property
@@ -39,6 +40,7 @@ theorem lift_fixes_centres_omissions (S P C : Finset α)
   · exact (mem_sdiff.mp h).2 hc
   · exact (mem_sdiff.mp (mem_sdiff.mp h).1).2 hp
 
+omit [DecidableEq α] in
 theorem map_subset_fixed (τ : Equiv.Perm α) (T A : Finset α)
     (ha : A.map τ.toEmbedding=A) : T.map τ.toEmbedding⊆A ↔ T⊆A := by
   constructor
@@ -84,6 +86,7 @@ theorem lift_commutes (U : Finset α) (σ : Equiv.Perm ↥U) (X : Finset ↥U) :
   ext x
   exact (lift_inside U σ x).symm
 
+omit [DecidableEq α] in
 theorem univ_subtype_map (U : Finset α) :
     (univ : Finset ↥U).map (Function.Embedding.subtype (·∈U))=U := by
   ext x
@@ -217,8 +220,9 @@ theorem full_hole_matching {S P C : Finset α} {k : ℕ}
     exact Nat.le_of_mul_le_mul_left h3 hpos)
   have repr : ∀ e : ↥E,∃ X : ↥L,X.val.map b=e.val := by
     intro e
-    have he:=e.property
-    rw [←hEL] at he
+    have he : e.val∈L.map (Finset.mapEmbedding b).toEmbedding := by
+      rw [hEL]
+      exact e.property
     obtain ⟨X,hX,heq⟩:=mem_map.mp he
     exact ⟨⟨X,hX⟩,heq⟩
   choose read hr using repr
