@@ -1,5 +1,8 @@
 import Rainbow
 import Mathlib.Data.Nat.Choose.Vandermonde
+import Mathlib.Data.Real.Basic
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
 
 /-!
 # A book-proof slice of the two-layer matching inequality
@@ -509,9 +512,15 @@ theorem normalized_count_chord (u l ue le g h : ℕ) (hu : 0<u) (hl : 0<l)
   have hu' : 0<(u:ℝ) := by exact_mod_cast hu
   have hl' : 0<(l:ℝ) := by exact_mod_cast hl
   have hc' : ((ue:ℝ)*h)≤((l:ℝ)-le)*((u:ℝ)-g) := by
-    exact_mod_cast (show ue*h≤(l-le)*(u-g) from hc)
+    have hc₀ : ((ue*h:ℕ):ℝ)≤(((l-le)*(u-g):ℕ):ℝ) := by exact_mod_cast hc
+    simpa only [Nat.cast_mul,Nat.cast_sub hle,Nat.cast_sub hgle] using hc₀
   apply (mul_le_mul_iff_right₀ (mul_pos hu' hl')).mp
-  field_simp
+  have hleft : ((1-(le:ℝ)/l)*((g:ℝ)/u)+((ue:ℝ)/u)*((h:ℝ)/l))*((u:ℝ)*l)=
+      ((l:ℝ)-le)*g+ue*h := by
+    field_simp <;> ring
+  have hright : (1-(le:ℝ)/l)*((u:ℝ)*l)=((l:ℝ)-le)*u := by
+    field_simp <;> ring
+  rw [hleft,hright]
   nlinarith only [hc']
 
 /-- With positive common denominator, the original two weights a,b
