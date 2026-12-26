@@ -69,7 +69,7 @@ jobs:
           python3 - "$build/audit.log" <<'PY'
           import re, sys
           from pathlib import Path
-          expected={"CycleRankOrientation."+x for x in "integral_add integral_sub integral_iff_binary contribution_integral out_insert out_zero_of_isolated peel_subset leaf_integral peel_integral peel_degree_equal peel_lift_degrees in_conservation in_eq_of_out_eq along_bounded contribution_along out_along out_on_pair core_local_row fractional_row core_parameter core_degree_one core_all_parameters core_degrees_preserved forest_actual along_eq_iff_same unicyclic_feasible_iff core_half_forced triangle_core triangle_same_gap triangle_via_cycle_criterion".split()}
+          expected={"CycleRankOrientation."+x for x in "integral_add integral_sub integral_iff_binary contribution_integral out_insert out_zero_of_isolated peel_subset leaf_integral peel_integral peel_degree_equal peel_lift_degrees in_conservation in_eq_of_out_eq along_bounded contribution_along out_along out_on_pair core_local_row fractional_row core_parameter core_degree_one core_all_parameters core_degrees_preserved forest_actual along_eq_iff_same unicyclic_feasible_iff core_half_forced triangle_core triangle_same_gap triangle_via_cycle_criterion attached_peel attached_ordered attached_half_feasible attached_triangle_no_integer".split()}
           data=Path(sys.argv[1]).read_text()
           rows=re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
           rows += [(n,"") for n in re.findall(r"'([\w.]+)' does not depend on any axioms",data)]
