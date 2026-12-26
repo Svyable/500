@@ -31,21 +31,30 @@ rank unless the statements match exactly.
   are the earlier independent special cases, and the `e(21,4)` chunk route is
   superseded. `e(18,4) = 258776` is classical
   ([novel/e18-4-kleitman/](novel/e18-4-kleitman/)).
-- **Kleitman `e(16,5)` candidate `65116`:** lower-bound construction `P`
-  beats `H^k` competitors by 4 in Lean, standard axioms (PR #351;
-  [novel/kleitman-e16-5/](novel/kleitman-e16-5/)). Upper bound open here:
-  profile-LP optimum `65323`, gap `207`. Candidate only, not an exact value.
+- **Erdős–Kleitman `e(16,5) = 65116`:** exact unconditional Lean
+  theorem [`KleitmanE165Cert.e16_5`](novel/kleitman-e16-5/CertFinal.lean) (merged PR #371,
+  [exact-head CI](https://github.com/Svyable/500/actions/runs/51122207446);
+  [novel/kleitman-e16-5/](novel/kleitman-e16-5/)). The attaining family is
+  Frankl–Kupavskii's `P(5,3,4)` (arXiv:1607.06122v2, Definition 3);
+  maximality is candidate-novel, priority not established. The old profile-LP
+  gap `207` is historical, closed by the shifted-upset dual certificate.
+  The [root-only corrected submission snapshot](https://github.com/Svyable/500/pull/579)
+  has full definition comparison and three-kernel preflight; this is mechanical
+  evidence, not a registry or human-review claim.
 - **Matching `(r,n,s) = (8,25,3)`, target `591261`:** exact dual certificate
-  is computational; Lean `StoredOK` discharge in progress — batch 1 landed
-  79,570 of 1,915,570 rows (27 chunks, PR #352;
-  [novel/339-matching-r8-tail/](novel/339-matching-r8-tail/)). Not Lean
-  end-to-end yet; no closure claim.
+  is computational; Lean `StoredOK` discharge in progress — batches 1–3 landed
+  727,570 of 1,915,570 rows (243 chunks through merged PR #364,
+  [exact-head CI](https://github.com/Svyable/500/actions/runs/51100853644);
+  [novel/339-matching-r8-tail/](novel/339-matching-r8-tail/)). The remaining
+  396 chunks and full kernel coefficient-bound assembly are open. Not Lean
+  end-to-end; no closure claim.
 - **Erdős 713(ii) adapter:** exponent-uniqueness + irrational-exponent bridge
   negating the exact Formal Conjectures `parts.ii` shape from one bipartite
   witness, Lean standard axioms (PR #349;
   [research/erdos-713-adapter/](research/erdos-713-adapter/)).
   Conditional on the donor interface (Kang–Wang–Zhao construction not
-  reproved here; donor repo license unchecked) — not a standalone resolution.
+  reproved here; no donor license file found in the Dec 22 audit) — not a
+  standalone resolution.
 - **Erdős 738:** exact Formal Conjectures statement proved as
   transport/composition of the Hodor–Illingworth–Micek–Steiner finite
   Gyárfás–Sumner theorem (Palomar 2026-12-16-000053, donor credit primary;
@@ -61,7 +70,11 @@ rank unless the statements match exactly.
   characteristics two and three and the general matroid conjecture remain
   open here.
 
-## OpenAI Dec 12 batch → ProofAtlas ranks it would kill if certified
+## OpenAI Dec 12 batch → historical claim crosswalk
+
+This table records the initial Dec 12 intake, not a live global solution-status
+catalogue. Later independent proofs or registration records require their own
+exact statement/provenance audit; no rank is promoted merely by this table.
 
 | Rank | ProofAtlas problem | OpenAI family | Status |
 |---:|---|---|---|

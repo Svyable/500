@@ -3,7 +3,7 @@
 **Verdict: THEOREM `e(16,5) = 65116`** (Lean, core-only, standard
 axioms `propext, Classical.choice, Quot.sound`, zero sorry;
 `CertFinal.lean` `KleitmanE165Cert.e16_5`). Candidate-novel: the
-construction is the classical Chi–Wang family `P`; exact maximality
+construction is Frankl–Kupavskii's `P(5,3,4)` ([arXiv:1607.06122v2](https://arxiv.org/abs/1607.06122v2), Definition 3); exact maximality
 at `s=5, m=3` was open in the literature scan of Dec 22, 2026
 (priority not established, specialist confirmation owed).
 
@@ -69,7 +69,11 @@ the next ladder, and `m ≥ 3` is open in general in the literature.
 Independent audit `check_e16_5.py` (binomial sums + brute force
 `m=1,2` + exact-rational LP arithmetic) passes under `python3 -O`.
 
-## LP/compression feasibility (the wall)
+## Historical LP/compression feasibility (superseded gap)
+
+This is the earlier approach, retained for reproducibility. The shifted-upset
+certificate described above resolves the upper bound at `n=16, s=5`; these
+profile relaxations are not the current proof status.
 
 Size-profile LP: with `x_r` the fraction of `r`-sets in `F`, averaging
 over random partitions into 5 blocks `(4,3,3,3,3)`, `(4,4,4,2,2)`,
@@ -100,7 +104,7 @@ that cut the 207 gap.
 shifted upset, certificate bound, `P` attains). General `s=5, m>=4`
 remains open; margins at `m=4,5` are +73, +1036 for `P` over `H`.
 
-## Partition-packet spine (Dec 22, 2026)
+## Historical partition-packet spine (Dec 22, 2026)
 
 Spine scan ranked by reflection -> exact packets -> pure-kernel
 split: (1) e(16,5) partition packets, (2) trifference T(10)
@@ -121,15 +125,21 @@ violates the packet inequality; `o3=140` saturates it.
 (the averaging interface), and layer coupling for the remaining
 202 — packet spine alone does not close e(16,5).
 
-## Palomar package (22 Dec 2026, not submitted)
+## Original Palomar package (22 Dec 2026 snapshot)
 
-`package/` is the Palomar-ready standalone package for
+The main-tree nested package is historical. For any new intake, use the
+corrected root-only snapshot [PR #579](https://github.com/Svyable/500/pull/579)
+at `a725228bf3529097dfbf8abaf6d8816848e92a3f`, with full `Disj`/`No5`
+comparison and [three-kernel mechanical preflight](https://github.com/Svyable/500/actions/runs/51828320504).
+That mechanical receipt is not a registration or human-review claim.
+
+`package/` preserves the original standalone package for
 `KleitmanE165Cert.e16_5`: `Challenge.lean` (verbatim definitions/statement,
 comparator `sorry`), generated `Solution.lean` (concatenation of the
 certified modules, checked by `package/gen_solution.py --check`),
 `formalization.yaml`, `comparator.json`, `verify.sh`. Label unchanged:
-candidate-novel maximality, construction classical Chi–Wang `P`, priority
+candidate-novel maximality, construction Frankl–Kupavskii's `P(5,3,4)`, priority
 not established (specialist/OEIS owed). Duplicate re-scan 22 Dec 2026 found
 no Palomar entry for `e(16,5)=65116` (nearest: PALOMAR-2026-12-20-000087,
 the distinct `s=4` general-`k` result); method in `package/README.md`.
-Submission is Sven's click.
+The Dec 22 duplicate check is historical; current registry status must be checked separately.

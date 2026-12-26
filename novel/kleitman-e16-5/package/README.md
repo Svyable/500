@@ -1,17 +1,24 @@
-# e(16,5) = 65,116 — Palomar-ready package (not submitted)
+# e(16,5) = 65,116 — original Dec 22 package snapshot
+
+**Submission routing:** this nested package preserves the original generated
+files. Its older Comparator configuration compares `Disj`/`No5` as definition
+holes, and its generated docstrings contain outdated construction credit.
+For new intake use the corrected root-only snapshot [PR #579](https://github.com/Svyable/500/pull/579)
+`a725228bf3529097dfbf8abaf6d8816848e92a3f`, which compares both definitions
+in full and passed [three-kernel preflight](https://github.com/Svyable/500/actions/runs/51828320504).
+Mechanical acceptance is not a registry entry or a human priority review.
 
 **Label: THEOREM, candidate-novel maximality; priority not established.**
 `KleitmanE165Cert.e16_5` (Lean 4.36.0, core only, no Mathlib, zero
 sorry/admit/native_decide in `Solution.lean`, standard axioms
 `propext, Classical.choice, Quot.sound`): every family of subsets of a
 16-set with no five pairwise disjoint members has at most 65,116 members,
-and the bound is attained. The attaining construction is the **classical
-Chi–Wang weighted family** `P = {E : |E| + |E ∩ L| ≥ 4}`, `|L| = 3` (three
+and the bound is attained. The attaining construction is the **Frankl–Kupavskii family `P(5,3,4)`** ([arXiv:1607.06122v2](https://arxiv.org/abs/1607.06122v2), Definition 3), `P = {E : |E| + |E ∩ L| ≥ 4}`, `|L| = 3` (three
 points of weight two, thirteen of weight one, total ground weight
 19 < 20). What is candidate-novel is exact maximality at `s = 5, m = 3`
 (`n = 5m+1`); **specialist/OEIS priority confirmation is still owed** and
-no priority, uniqueness, or stability claim is made here. **Not submitted
-to Palomar** — submission is Sven's click; no upstream change is proposed.
+no priority, uniqueness, or stability claim is made here. The original Dec 22 snapshot did not claim registration; current registry
+status requires a separate check.
 
 Exact statement (verbatim from `CertFinal.lean`, masks `m < 65536` encode
 subsets of a 16-set, `No5 F` forbids five pairwise disjoint distinct
