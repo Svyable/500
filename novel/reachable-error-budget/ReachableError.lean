@@ -56,6 +56,7 @@ lemma proportional_fits_and_sum (r : ι → ℝ) (hr : ∀ i, 0 ≤ r i)
   · unfold proportional
     rw [← Finset.sum_smul, ← Finset.sum_div, div_self hz, one_smul]
 
+omit [NormedSpace ℝ E] in
 lemma norm_sum_le_budget (r : ι → ℝ) (e : ι → E) (he : Fits r e) :
     ‖∑ i, e i‖ ≤ ∑ i, r i := by
   exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ he i)
@@ -74,7 +75,7 @@ lemma reachable_eq_closedBall (r : ι → ℝ) (hr : ∀ i, 0 ≤ r i) :
     {x : E | ∃ e : ι → E, Fits r e ∧ (∑ i, e i) = x} =
       Metric.closedBall (0 : E) (∑ i, r i) := by
   ext x
-  simp only [Set.mem_setOf_eq, Metric.mem_closedBall, dist_zero_right]
+  simp only [Set.mem_ofPred_eq, Metric.mem_closedBall, dist_zero_right]
   exact (norm_le_budget_iff r hr x).symm
 
 /-- The exact endpoint condition for any target set, including lattices. -/
@@ -101,8 +102,17 @@ lemma turn_return_iff (r : ι → ℝ) (hr : ∀ i, 0 ≤ r i) (t : ℝ) :
       ∃ k : ℤ, |(k : ℝ) - t| ≤ ∑ i, r i := by
   let L : Set ℝ := Set.range (fun k : ℤ ↦ (k : ℝ))
   have he := endpoint_iff r hr t L
-  simpa only [Fits, L, Real.norm_eq_abs, Set.mem_range, eq_comm] using he
+  constructor
+  · rintro ⟨e, hf, k, hk⟩
+    obtain ⟨y, ⟨j, rfl⟩, hy⟩ := he.1
+      ⟨e, (by simpa only [Fits, Real.norm_eq_abs] using hf), ⟨k, hk.symm⟩⟩
+    exact ⟨j, by simpa only [Real.norm_eq_abs] using hy⟩
+  · rintro ⟨k, hk⟩
+    obtain ⟨e, hf, ⟨j, hj⟩⟩ := he.2
+      ⟨(k : ℝ), ⟨k, rfl⟩, by simpa only [Real.norm_eq_abs] using hk⟩
+    exact ⟨e, by simpa only [Fits, Real.norm_eq_abs] using hf, j, hj.symm⟩
 
+omit [NormedSpace ℝ E] in
 /-- An empty stage family can reach only zero. -/
 lemma empty_budget [IsEmpty ι] (r : ι → ℝ) (x : E) :
     (∃ e : ι → E, Fits r e ∧ (∑ i, e i) = x) ↔ x = 0 := by
