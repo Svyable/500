@@ -2,6 +2,19 @@
 
 December 25, 2026, 12:17 CT. Research priorities, not a solved-problem list. Order is my judgment of mathematical leverage, an identifiable next endpoint, and reviewability. A green historical proof pin remains valid even when a newer held head is under repair. "Exact wall" or "written" is not a theorem. Nothing in this matrix authorizes a main merge, upstream pull request, or registry submission.
 
+
+## Christmas evening handoff (Dec 25, 2026)
+
+The table above/below is a dated planning snapshot, not a live certification dashboard. New exact gates supersede its earlier pending labels:
+
+- **#934:** [#507](https://github.com/Svyable/500/pull/507) now certifies 47≤h₄(3)≤49. The 2014 [Dankelmann–Vetrík hypergraph degree-diameter bound, Thm 3](https://doi.org/10.1002/jgt.21716) implies at most 48 edges for cubic obstructions, so this cubic upper bound alone is not historically new. [#514](https://github.com/Svyable/500/pull/514) eliminates two actual seven-spoke subcases; full 48-edge exclusion remains open.
+- **#650:** [#518](https://github.com/Svyable/500/pull/518) actual deficient inventory has l,r≥3, 4≤m≤9, 16≤lm and 16≤rm+1. New two-phase cluster-matching lane seeks additional actual profile cuts; not the complete first-failure theorem.
+- **Bellman:** [#249](https://github.com/Svyable/matheconlib/pull/249), [#250](https://github.com/Svyable/matheconlib/pull/250), [#251](https://github.com/Svyable/matheconlib/pull/251) independently certified the scalar identification, sharp noise bound and exact fixed-policy return-map compression. [Upstream designs #1112](https://github.com/matheconlib/matheconlib/issues/1112) and [#1113](https://github.com/matheconlib/matheconlib/issues/1113) are open; port on the canonical upstream StochasticBellman model, not the older fork MDP.
+- **Two-phase tariffs:** [Wu–Peng donor](https://hexagonmath.org/2612.07701v1) motivates the finite closure/one-shot matching attack; actual #650 and EMC #311 consumers are in separate held research lanes. No general EMC or new density claim.
+- **Aging spring:** physical second-order last-zero law landed on own main and official Comparator preflight passed; external registration and Physlib review remain separate.
+
+## Earlier ranked snapshot
+
 | Rank | Principle | Current strongest evidenced seed | Next exact endpoint / falsifier | Destination and landing gate |
 |---:|---|---|---|---|
 | 1 | Rank + forced-coordinate equality | #650 sharp eight-label saturation, both aligned cases; [#487 exact f76a997c](https://github.com/Svyable/500/actions/runs/51823738082). Actual (4,4,7) band exclusion of 15 distinct center-single steps, all 164 signed row-span certificates and coverage [exact dd1218d6](https://github.com/Svyable/500/actions/runs/51827365236). | Transfer the sparse certificate table to remaining band counts and actual endpoint gap restrictions; written 12 surviving (5,4,6) shapes have span >4 middle diameter. Rank ceiling alone misses every forced-equality exclusion in the first 164. | Svyable/500 held #487 or an isolated successor, exact statement and independent replays; FC/Palomar only for faithful threshold or strong standalone finite theorem. |
