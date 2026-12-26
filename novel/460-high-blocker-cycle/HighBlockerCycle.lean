@@ -226,9 +226,9 @@ theorem no_four_cycle {X n p₁ p₂ p₃ p₄ : ℕ}
     rw [← eq] at d44
     exact triple_labels_impossible hX hn ha₁ hp₁ hp₂ hp₄ h12 (Ne.symm h41) h24 d11 d12 d44
 
+set_option maxRecDepth 10000 in
 /-- A genuine four-cycle outside the square-scale endpoint band. The
 same high-prime threshold and width do not by themselves exclude it. -/
-set_option maxRecDepth 10000 in
 theorem outside_band_control :
     High 1300 463 ∧ High 1300 439 ∧ High 1300 467 ∧ High 1300 443 ∧
     Edge 1300 10512453340 463 439 ∧ Edge 1300 10512453340 439 467 ∧
@@ -237,9 +237,9 @@ theorem outside_band_control :
   refine ⟨by norm_num [High],by norm_num [High],by norm_num [High],by norm_num [High],⟨by decide,1300,by decide,by decide,by decide⟩,
     ⟨by decide,1739,by decide,by decide,by decide⟩,⟨by decide,2206,by decide,by decide,by decide⟩,⟨by decide,1763,by decide,by decide,by decide⟩,by decide⟩
 
+set_option maxRecDepth 10000 in
 /-- Actual triangles can occur even inside the square-scale band. In particular,
 the no-four-cycle result is not a general forest theorem. -/
-set_option maxRecDepth 10000 in
 theorem in_band_triangle_control :
     1300 ≤ (1440:ℕ) ∧ 2*1440*1440 ≤ (4739650:ℕ) ∧ 4739650 ≤ 4*1440*1440 ∧
     High 1440 599 ∧ High 1440 659 ∧ High 1440 719 ∧
