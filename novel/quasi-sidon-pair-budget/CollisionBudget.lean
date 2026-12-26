@@ -66,7 +66,8 @@ theorem optimal_pair_deletion (a : ℕ → ℕ) (S : Finset ℕ) :
     obtain ⟨x, hx, hxy⟩ := mem_image.1 hy
     exact ⟨x, hx, hxy⟩
   obtain ⟨R, hR, hi, he⟩ :=
-    Finset.exists_subset_injOn_image_eq_of_surjOn (↑S.sym2) (S.sym2.image (pairSum a)) hs
+    Finset.exists_subset_injOn_image_eq_of_surjOn (f := pairSum a)
+      (↑S.sym2 : Set (Sym2 ℕ)) (S.sym2.image (pairSum a)) hs
   have hsub : R ⊆ S.sym2 := fun x hx => hR hx
   have hcard : R.card = (S.sym2.image (pairSum a)).card := by
     rw [← card_image_of_injOn hi, he]
@@ -205,7 +206,7 @@ theorem no_AP_triple (S : Finset ℕ)
     (hx : x ∈ S) (hy : y ∈ S) (hz : z ∈ S) (he : x+z=y+y) : False := by
   have h := hsid (Finset.mk_mem_sym2_iff.2 ⟨hx,hz⟩)
     (Finset.mk_mem_sym2_iff.2 ⟨hy,hy⟩) he
-  rcases Sym2.mk_eq_mk_iff.1 h with h | h
+  rcases (Sym2.mk_eq_mk_iff (p := (x,z)) (q := (y,y))).1 h with h | h
   · exact hne (congrArg Prod.fst h)
   · exact hne (congrArg Prod.fst h)
 
