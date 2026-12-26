@@ -30,7 +30,8 @@ Later commits up to `9e858f2` change only docstrings and docs.
 - `range_trefoilKnot`: its image is `torusTrefoil false`.
 - `trefoilKnot_nontrivial`, `torusTrefoil_not_unknot`: not an unknot, for either chirality.
 - `nontrivial_knot_exists`: the hypothesis `¬ IsUnknot (range K.curve)` of the headline theorem and
-  of all sixteen corollaries is satisfiable, so none of them is vacuous.
+  of all sixteen corollaries is satisfiable. This establishes non-vacuity of the common
+  nontrivial-knot premise, not simultaneous realizability of every corollary's additional hypotheses.
 - `trefoilKnot_hexagon`: the headline theorem applied to this concrete knot.
 
 The knot distinction itself is the source's `Tame.Direct.obstruction` (a covering-space
