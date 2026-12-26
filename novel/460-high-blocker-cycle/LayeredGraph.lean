@@ -195,7 +195,9 @@ theorem layered_component_charge {V : Type*} [Fintype V] (G : SimpleGraph V)
     nlinarith only [hmul,Nat.zero_le u]
   · have hl0 : l=0 := by omega
     have hnol (a : c) : w a.val=0 := by
-      have hle : w a.val≤l := single_le_sum (fun _ _ => Nat.zero_le _) (mem_univ a)
+      have hle : w a.val≤l := by
+        dsimp [l]
+        exact single_le_sum (f := fun x : c => w x.val) (fun _ _ => Nat.zero_le _) (mem_univ a)
       omega
     have huv : u=v := by omega
     have hele : e≤v := by omega
@@ -273,7 +275,7 @@ theorem full_label_rank_bound {X n g : ℕ} {P : Finset ℕ}
   have h := layered_rank_bound G w hw hd g hg'
   have hV : Nat.card P=P.card := by simp [Nat.card_eq_fintype_card]
   have hL : (∑ p : P, w p)=((univ : Finset P).filter (fun p => 2*p.val≤X)).card := by
-    simp [w,lowerMark,← sum_filter]
+    simp [w,lowerMark]
   have hU : (∑ p : P, (1-w p))=((univ : Finset P).filter (fun p => X<2*p.val)).card := by
     calc
       _ = ∑ p : P, if X<2*p.val then (1:ℕ) else 0 := by
@@ -282,7 +284,7 @@ theorem full_label_rank_bound {X n g : ℕ} {P : Finset ℕ}
         by_cases hp : 2*p.val≤X
         · simp [w,lowerMark,hp,show ¬X<2*p.val by omega]
         · simp [w,lowerMark,hp,show X<2*p.val by omega]
-      _ = _ := by simp [← sum_filter]
+      _ = _ := by simp
   rw [hV,hL,hU] at h
   exact h
 
