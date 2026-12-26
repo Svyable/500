@@ -1,0 +1,5 @@
+import FactorialShift
+
+#print axioms FactorialShift.factorial_uniform_radical
+#print axioms FactorialShift.factorial_uniform_prime
+#print axioms FactorialShift.factorial_uniform_prime_sharp_of_primorial

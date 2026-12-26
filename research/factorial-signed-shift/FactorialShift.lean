@@ -2,8 +2,12 @@
 Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
 Apache-2.0 wrapper; donor attribution in README.
 -/
-import FactorialShiftCore
-import FactorialHeights.OpenAI
+module
+
+public import FactorialShiftCore
+public import FactorialHeights.OpenAI
+
+@[expose] public section
 
 noncomputable section
 namespace FactorialShift
@@ -39,6 +43,3 @@ theorem factorial_uniform_prime_sharp_of_primorial
 
 end FactorialShift
 
-#print axioms FactorialShift.factorial_uniform_radical
-#print axioms FactorialShift.factorial_uniform_prime
-#print axioms FactorialShift.factorial_uniform_prime_sharp_of_primorial

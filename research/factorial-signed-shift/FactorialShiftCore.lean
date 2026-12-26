@@ -3,11 +3,15 @@ Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
 Apache-2.0 for this wrapper. Imported Henriksson source is CC BY 4.0;
 its OAI modules retain their separate Apache-2.0 notices.
 -/
-import FactorialHeights.ABC
-import Mathlib.Data.Nat.Prime.Factorial
-import Mathlib.Data.Nat.MaxPrimeFac
-import Mathlib.NumberTheory.Chebyshev
+module
+
+public import FactorialHeights.ABC
+public import Mathlib.Data.Nat.Prime.Factorial
+public import Mathlib.Data.Nat.MaxPrimeFac
+public import Mathlib.NumberTheory.Chebyshev
 import Mathlib.Tactic
+
+@[expose] public section
 
 noncomputable section
 namespace FactorialShift
@@ -53,9 +57,11 @@ theorem shift_budget (abc : Conjecture) {ε : ℝ} (hε : 0 < ε) :
     rw [show (n.factorial : ℤ) - ((n.factorial : ℤ) + r) = -r by ring, Int.natAbs_neg]
   rw [Int.natAbs_natCast, hdiff] at hb
   change L n ≤ C + (1+ε) * (R n.factorial + R (shift n r) + ℓ r.natAbs) at hb
-  exact hb.trans (add_le_add_left (mul_le_mul_of_nonneg_left
-    (add_le_add_right (add_le_add_right (factorial_radical_le n) _) _)
-    (by linarith)) _)
+  have hbound : R n.factorial + R (shift n r) + ℓ r.natAbs ≤
+      (n : ℝ)*ℓ 4 + R (shift n r) + ℓ r.natAbs :=
+    add_le_add_right (add_le_add_right (factorial_radical_le n) _) _
+  exact hb.trans (add_le_add_left (mul_le_mul_of_nonneg_left hbound
+    (show 0 ≤ 1+ε by linarith)) C)
 
 private theorem tendsto_log_nat : Tendsto ℓ atTop atTop :=
   Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
@@ -185,7 +191,6 @@ theorem uniform_prime_sharp_of_primorial (abc : Conjecture)
   have he : 2*c*A = 2*c+(1-θ-c) := by
     dsimp [A]
     field_simp
-    <;> ring
   have hgap' : θ+c*A<1 := by linarith
   obtain ⟨D,hD,hprim⟩ := hPNT A hA
   filter_upwards [uniform_prime_of_primorial abc hθ hc (by linarith : 0<A) hD hgap' hprim]
@@ -204,8 +209,3 @@ theorem boundary_shift (n : ℕ) (hn : 1 < n.factorial) :
 
 end FactorialShift
 
-#print axioms FactorialShift.shift_budget
-#print axioms FactorialShift.uniform_radical
-#print axioms FactorialShift.uniform_prime
-#print axioms FactorialShift.uniform_prime_sharp_of_primorial
-#print axioms FactorialShift.boundary_shift
