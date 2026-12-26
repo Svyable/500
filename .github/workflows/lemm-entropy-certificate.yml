@@ -1,0 +1,62 @@
+name: Lemm finite entropy certificate
+on:
+  push:
+    paths:
+      - 'novel/lemm-entropy-certificate/**'
+      - '.github/workflows/lemm-entropy-certificate.yml'
+  pull_request:
+    paths:
+      - 'novel/lemm-entropy-certificate/**'
+      - '.github/workflows/lemm-entropy-certificate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: novel/lemm-entropy-certificate
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl --retry 5 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Exact source build, named axiom audit and independent replay
+        run: |
+          set -euo pipefail
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe|constant|opaque)\b' LogInterval.lean LemmEntropy.lean
+          export LEAN_NUM_THREADS=2
+          MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
+          lake exe cache get $(awk '/^import Mathlib/ {print $2}' LogInterval.lean LemmEntropy.lean)
+          build=$(mktemp -d)
+          trap 'rm -rf "$build"' EXIT
+          export LEAN_PATH="$build:$(lake env printenv LEAN_PATH)"
+          lean -j2 -DwarningAsError=true -o "$build/LogInterval.olean" LogInterval.lean | tee "$build/audit.log"
+          lean -j2 -DwarningAsError=true -o "$build/LemmEntropy.olean" LemmEntropy.lean | tee -a "$build/audit.log"
+          ! grep -iE '(^|[[:space:]:])warning:' "$build/audit.log"
+          python3 - "$build/audit.log" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+          expected=set("log_bracket log_dyadic_bracket sourceCost_upper projectionCost_x_lower entropy_ratio_x_lt_1779 delta_formula delta_injective mass_positive mass_sum projection_x_range projection_y_range projection_sum_range projection_x_masses projection_y_masses projection_sum_masses projection_mass_sum entropy_eq_scaled sourceCost_eq projectionCost_x_eq projectionCost_y_eq projectionCost_sum_eq sourceCost_lower projectionCost_upper projectionCost_positive cost_ratio_certificate sourceEntropy_eq projectionEntropy_eq projectionEntropy_pos entropy_ratio_certificate entropy_ratio_max".split())
+          data=Path(sys.argv[1]).read_text()
+          rows=re.findall(r"'LemmEntropy\.([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
+          rows += [(n,"") for n in re.findall(r"'LemmEntropy\.([\w.]+)' does not depend on any axioms",data)]
+          if len(rows)!=len(expected) or {n for n,_ in rows}!=expected: raise ValueError(rows)
+          for n,a in rows:
+              if not {x.strip() for x in a.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"}: raise ValueError((n,a))
+          print("Exact named standard-only axiom audits:",len(rows))
+          PY
+          checker="$(lean --print-prefix)/bin/leanchecker"
+          export PATH="$(dirname "$checker"):$PATH"
+          cp lean-toolchain "$build/"
+          (cd "$build" && "$checker" -v LogInterval && "$checker" -v LemmEntropy)
