@@ -1,0 +1,87 @@
+name: Component signed orientation adapter
+on:
+  push:
+    paths:
+      - 'novel/component-signed-orientation/**'
+      - '.github/workflows/component-signed-orientation.yml'
+  pull_request:
+    paths:
+      - 'novel/component-signed-orientation/**'
+      - '.github/workflows/component-signed-orientation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Pin public MIT donor
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl --retry 5 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          donor="$RUNNER_TEMP/ghz-sum-difference"
+          git init "$donor"
+          git -C "$donor" remote add origin https://github.com/singletaps/ghz-sum-difference.git
+          git -C "$donor" fetch --depth=1 origin 348dfa8d259eea6f2dc232f8eeb45b8e52c987c4
+          git -C "$donor" checkout --detach FETCH_HEAD
+          test "$(git -C "$donor" rev-parse HEAD)" = "348dfa8d259eea6f2dc232f8eeb45b8e52c987c4"
+          cmp "$donor/LICENSE" novel/zong-integer-parity-bridge/DONOR-LICENSE.txt
+          test "$(cat "$donor/lean/lean-toolchain")" = leanprover/lean4:v4.36.0
+          python3 - "$donor/lean/lake-manifest.json" <<'PY'
+          import json, sys
+          m=json.load(open(sys.argv[1]))
+          assert next(x for x in m["packages"] if x["name"]=="mathlib")["rev"]=="fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+          PY
+      - name: Rebuild actual immutable donor source (prior fresh Public replay in #550)
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/ghz-sum-difference/lean"
+          export LEAN_NUM_THREADS=2
+          lake exe cache get $(awk '/^(public )?import Mathlib/ {print $NF}' *.lean | sort -u) Mathlib.Algebra.BigOperators.Group.Finset.Pi Mathlib.Combinatorics.SimpleGraph.Acyclic
+          lake build Public
+          lake env lean -DwarningAsError=true Public.lean
+      - name: Warning-fatal integer source and exact standard-only axiom audit
+        run: |
+          set -euo pipefail
+          export LEAN_NUM_THREADS=2
+          donor="$RUNNER_TEMP/ghz-sum-difference/lean"
+          build=$(mktemp -d)
+          trap 'rm -rf "$build"' EXIT
+          prefix=$(cd "$donor" && lean --print-prefix)
+          export PATH="$prefix/bin:$PATH"
+          export LEAN_PATH="$build:$(cd "$donor" && lake env printenv LEAN_PATH)"
+          (cd novel/zong-integer-parity-bridge && lean -j2 -DwarningAsError=true -o "$build/ZongIntegerBridge.olean" ZongIntegerBridge.lean) | tee "$build/audit.log"
+          (cd novel/zong-unbounded-graph-powers && lean -j2 -DwarningAsError=true -o "$build/ZongIntegerPowers.olean" ZongIntegerPowers.lean) | tee -a "$build/audit.log"
+          (cd novel/marginal-shadow-obstruction && lean -j2 -DwarningAsError=true -o "$build/MarginalShadow.olean" MarginalShadow.lean) | tee -a "$build/audit.log"
+          (cd novel/paired-gap-orientation && lean -j2 -DwarningAsError=true -o "$build/PairedGapOrientation.olean" PairedGapOrientation.lean) | tee -a "$build/audit.log"
+          (cd novel/cycle-rank-orientation && lean -j2 -DwarningAsError=true -o "$build/CycleRankOrientation.olean" CycleRankOrientation.lean) | tee -a "$build/audit.log"
+          (cd novel/native-forest-orientation && lean -j2 -DwarningAsError=true -o "$build/NativeForestOrientation.olean" NativeForestOrientation.lean) | tee -a "$build/audit.log"
+          (cd novel/native-relative-core && lean -j2 -DwarningAsError=true -o "$build/NativeRelativeCore.olean" NativeRelativeCore.lean) | tee -a "$build/audit.log"
+          (cd novel/native-cycle-extraction && lean -j2 -DwarningAsError=true -o "$build/NativeCycleExtraction.olean" NativeCycleExtraction.lean) | tee -a "$build/audit.log"
+          cd novel/component-signed-orientation
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe|constant|opaque)\b' ComponentSignedOrientation.lean
+          lean -j2 -DwarningAsError=true -o "$build/ComponentSignedOrientation.olean" ComponentSignedOrientation.lean | tee -a "$build/audit.log"
+          ! grep -iE '(^|[[:space:]:])warning:' "$build/audit.log"
+          python3 - "$build/audit.log" <<'PY'
+          import re, sys
+          from pathlib import Path
+          expected={"ComponentSignedOrientation."+x for x in "two_ordered two_partition two_components two_half_feasible individual_actual two_joint_impossible two_native_structure two_native_conflict active_core_exists choice_binary choice_pair_iff choice_along along_choice active_round_degrees active_binary_bit component_subset component_out signed_core_iff native_signed_core_iff".split()}
+          data=Path(sys.argv[1]).read_text()
+          rows=re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
+          rows += [(n,"") for n in re.findall(r"'([\w.]+)' does not depend on any axioms",data)]
+          rows=[(n,a) for n,a in rows if n in expected]
+          assert len(rows)==len(expected) and {n for n,_ in rows}==expected, rows
+          for n,a in rows:
+              assert {x.strip() for x in a.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"}, (n,a)
+          print("Exact named standard-only audits:",len(rows))
+          PY
+          cp "$donor/lean-toolchain" "$build/"
+          (cd "$build" && leanchecker -v ZongIntegerBridge && leanchecker -v ZongIntegerPowers && leanchecker -v MarginalShadow && leanchecker -v PairedGapOrientation && leanchecker -v CycleRankOrientation && leanchecker -v NativeForestOrientation && leanchecker -v NativeRelativeCore && leanchecker -v NativeCycleExtraction && leanchecker -v ComponentSignedOrientation)
