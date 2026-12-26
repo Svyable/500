@@ -47,7 +47,7 @@ jobs:
           import re
           import sys
           from pathlib import Path
-          expected=set("sumPool_mono multiset_mem_pool map_multiset_sum signed_pool_rectification native_freiman_iso addEnergy_eq_of_freiman real_energy_to_int word_fiber_eq".split())
+          expected=set("sumPool_mono multiset_mem_pool map_multiset_sum signed_pool_rectification native_of_signed_pool native_freiman_iso addEnergy_eq_of_freiman real_energy_to_int word_fiber_eq multiset_unique_iff_of_freiman higher_order_control".split())
           data=Path(sys.argv[1]).read_text()
           rows=re.findall(r"'FreimanRectification\.([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
           rows += [(n,"") for n in re.findall(r"'FreimanRectification\.([\w.]+)' does not depend on any axioms",data)]

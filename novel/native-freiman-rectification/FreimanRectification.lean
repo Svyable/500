@@ -72,14 +72,15 @@ theorem signed_pool_rectification (A : Finset ℝ) (n : ℕ) :
   · intro s hs
     exact (map_multiset_sum f h0 hadd s (fun x hx=>hW x (hB (hs x hx)))).2
 
-/-- Native Mathlib Freiman isomorphism, at every order up to the given bound. -/
-theorem native_freiman_iso (A : Finset ℝ) (n : ℕ) :
-    ∃ f : ℝ→ℤ, StrictMonoOn f (A:Set ℝ) ∧
-      ∀ k≤n, IsAddFreimanIso k (A:Set ℝ) (A.image f:Set ℤ) f := by
+/-- The common signed pool directly supplies native Freiman isomorphisms
+at every smaller order. -/
+theorem native_of_signed_pool (A : Finset ℝ) (n : ℕ) (f : ℝ→ℤ)
+    (hmono : StrictMonoOn f ((A∪sumPool (A∪A.image Neg.neg) n : Finset ℝ):Set ℝ))
+    (hs : ∀ s : Multiset ℝ, (∀ x∈s, x∈A∪A.image Neg.neg) → (s.map f).sum=f s.sum)
+    (k : ℕ) (hk : k≤n) : IsAddFreimanIso k (A:Set ℝ) (A.image f:Set ℤ) f := by
   classical
-  obtain ⟨f,_,hmono,_,hs⟩ := signed_pool_rectification A n
   have hA : StrictMonoOn f (A:Set ℝ) := hmono.mono (fun _ hx=>mem_union_left _ hx)
-  refine ⟨f,hA,fun k hk=>⟨?_,?_⟩⟩
+  refine ⟨?_,?_⟩
   · exact ⟨fun x hx=>mem_image_of_mem f hx,hA.injOn,
       fun y hy=>by obtain ⟨x,hx,rfl⟩ := mem_image.mp hy; exact ⟨x,hx,rfl⟩⟩
   · intro s t hsa hta hsc htc
@@ -93,10 +94,19 @@ theorem native_freiman_iso (A : Finset ℝ) (n : ℕ) :
     exact ⟨hmono.injOn (mem_union_right _ (sumPool_mono _ hk hsm))
       (mem_union_right _ (sumPool_mono _ hk htm)),congrArg f⟩
 
+/-- Native Mathlib Freiman isomorphism, at every order up to the given bound. -/
+theorem native_freiman_iso (A : Finset ℝ) (n : ℕ) :
+    ∃ f : ℝ→ℤ, StrictMonoOn f (A:Set ℝ) ∧
+      ∀ k≤n, IsAddFreimanIso k (A:Set ℝ) (A.image f:Set ℤ) f := by
+  classical
+  obtain ⟨f,_,hmono,_,hs⟩ := signed_pool_rectification A n
+  exact ⟨f,hmono.mono (fun _ hx=>mem_union_left _ hx),native_of_signed_pool A n f hmono hs⟩
+
 #print axioms sumPool_mono
 #print axioms multiset_mem_pool
 #print axioms map_multiset_sum
 #print axioms signed_pool_rectification
+#print axioms native_of_signed_pool
 #print axioms native_freiman_iso
 end FreimanRectification
 
@@ -156,6 +166,7 @@ noncomputable def wordFiber {V : Type*} [AddCommMonoid V] [DecidableEq V]
 /-- Exact finite ordered-word fiber transport under a common pool map. -/
 theorem word_fiber_eq (A : Finset ℝ) (n : ℕ) :
     ∃ f : ℝ→ℤ, StrictMonoOn f (A:Set ℝ) ∧
+      (∀ k≤n, IsAddFreimanIso k (A:Set ℝ) (A.image f:Set ℤ) f) ∧
       ∀ k≤n, ∀ z∈sumPool A k, (wordFiber (A.image f) k (f z)).card=(wordFiber A k z).card := by
   classical
   obtain ⟨f,_,hmono,_,hs⟩ := signed_pool_rectification A n
@@ -174,7 +185,7 @@ theorem word_fiber_eq (A : Finset ℝ) (n : ℕ) :
           exact mem_union_right _ (mem_image.mpr ⟨(a,b),mem_product.mpr
             ⟨mem_union_left _ (mem_product.mp hab).1,ih (mem_product.mp hab).2⟩,rfl⟩)
     exact mem_union_right _ (sumPool_mono _ hk (hm k hz))
-  refine ⟨f,hA,?_⟩
+  refine ⟨f,hA,native_of_signed_pool A n f hmono hs,?_⟩
   intro k hk z hz
   have hw (w : Fin k→ℝ) (h : ∀ i,w i∈A) :
       (∑ i, f (w i)) = f (∑ i,w i) ∧ (∑ i,w i)∈sumPool A k := by
@@ -216,4 +227,68 @@ theorem word_fiber_eq (A : Finset ℝ) (n : ℕ) :
 #print axioms addEnergy_eq_of_freiman
 #print axioms real_energy_to_int
 #print axioms word_fiber_eq
+end FreimanRectification
+
+namespace FreimanRectification
+/-- Exact B_h collision-freeness transfers through the native order-k
+Freiman relation without requiring an injective map outside A. -/
+theorem multiset_unique_iff_of_freiman {V W : Type*} [AddCommMonoid V] [AddCommMonoid W]
+    [DecidableEq V] [DecidableEq W] (A : Finset V) (f : V→W) (k : ℕ)
+    (hf : IsAddFreimanIso k (A:Set V) (A.image f:Set W) f) :
+    (∀ s t : Multiset V, s.card=k → t.card=k → (∀ x∈s,x∈A) →
+      (∀ x∈t,x∈A) → s.sum=t.sum → s=t) ↔
+    (∀ s t : Multiset W, s.card=k → t.card=k → (∀ x∈s,x∈A.image f) →
+      (∀ x∈t,x∈A.image f) → s.sum=t.sum → s=t) := by
+  classical
+  let g := f.invFunOn (A:Set V)
+  have hg : IsAddFreimanIso k (A.image f:Set W) (A:Set V) g := hf.invFunOn
+  have hleft : Set.LeftInvOn g f (A:Set V) := hf.bijOn.invOn_invFunOn.1
+  have hright : Set.RightInvOn g f (A.image f:Set W) := hf.bijOn.invOn_invFunOn.2
+  constructor
+  · intro h s t hs ht hsa hta he
+    have hm := h (s.map g) (t.map g) (by simpa using hs) (by simpa using ht)
+      (fun x hx=>by obtain ⟨y,hy,rfl⟩ := Multiset.mem_map.mp hx; exact hg.bijOn.mapsTo (hsa y hy))
+      (fun x hx=>by obtain ⟨y,hy,rfl⟩ := Multiset.mem_map.mp hx; exact hg.bijOn.mapsTo (hta y hy))
+      ((hg.map_sum_eq_map_sum hsa hta hs ht).mpr he)
+    have he' := congrArg (Multiset.map f) hm
+    rw [Multiset.map_map,Multiset.map_map] at he'
+    have es : s.map (f∘g)=s := by
+      rw [← Multiset.map_id s]
+      apply Multiset.map_congr rfl
+      intro a ha
+      exact hright (hsa a ha)
+    have et : t.map (f∘g)=t := by
+      rw [← Multiset.map_id t]
+      apply Multiset.map_congr rfl
+      intro a ha
+      exact hright (hta a ha)
+    exact es.symm.trans (he'.trans et)
+  · intro h s t hs ht hsa hta he
+    have hm := h (s.map f) (t.map f) (by simpa using hs) (by simpa using ht)
+      (fun x hx=>by obtain ⟨y,hy,rfl⟩ := Multiset.mem_map.mp hx; exact hf.bijOn.mapsTo (hsa y hy))
+      (fun x hx=>by obtain ⟨y,hy,rfl⟩ := Multiset.mem_map.mp hx; exact hf.bijOn.mapsTo (hta y hy))
+      ((hf.map_sum_eq_map_sum hsa hta hs ht).mpr he)
+    have he' := congrArg (Multiset.map g) hm
+    rw [Multiset.map_map,Multiset.map_map] at he'
+    have es : s.map (g∘f)=s := by
+      rw [← Multiset.map_id s]
+      apply Multiset.map_congr rfl
+      intro a ha
+      exact hleft (hsa a ha)
+    have et : t.map (g∘f)=t := by
+      rw [← Multiset.map_id t]
+      apply Multiset.map_congr rfl
+      intro a ha
+      exact hleft (hta a ha)
+    exact es.symm.trans (he'.trans et)
+
+/-- The second-order energy cannot stand in for all higher-order fibers. -/
+theorem higher_order_control :
+    ({0,1,3}:Finset ℤ).addEnergy {0,1,3}=15 ∧
+      ({0,1,4}:Finset ℤ).addEnergy {0,1,4}=15 ∧
+      (wordFiber ({0,1,3}:Finset ℤ) 3 3).card=4 ∧
+      (wordFiber ({0,1,4}:Finset ℤ) 3 3).card=1 := by decide
+
+#print axioms multiset_unique_iff_of_freiman
+#print axioms higher_order_control
 end FreimanRectification
