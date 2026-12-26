@@ -71,15 +71,7 @@ theorem optimal_pair_deletion (a : ℕ → ℕ) (S : Finset ℕ) :
   have hsub : R ⊆ S.sym2 := fun x hx => hR hx
   have hcard : R.card = (S.sym2.image (pairSum a)).card := by
     rw [← card_image_of_injOn hi, he]
-  have hset : S.sym2 \ (S.sym2 \ R) = R := by
-    ext x
-    simp only [mem_sdiff]
-    constructor
-    · rintro ⟨hx, hn⟩
-      by_contra hr
-      exact hn ⟨hx, hr⟩
-    · intro hx
-      exact ⟨hsub hx, fun ht => ht.2 hx⟩
+  have hset : S.sym2 \ (S.sym2 \ R) = R := Finset.sdiff_sdiff_eq_self hsub
   refine ⟨S.sym2 \ R, sdiff_subset, ?_, ?_, ?_⟩
   · rw [card_sdiff_of_subset hsub, pairDeficit, hcard]
   · rw [hset]; exact hi
