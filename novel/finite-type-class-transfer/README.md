@@ -1,0 +1,3 @@
+# Finite type-class projection transfer
+
+Classical type-counting ingredient in Ruzsa/Lemm, [Lemm, arXiv:1404.3745](https://arxiv.org/abs/1404.3745), Proposition 1.1. A reference word realizes prescribed integral multiplicities. Projection of its type class is exactly the target type class, not merely a subset. The proof lifts an arbitrary target word by a permutation of positions, hence respects the complete source histogram. The counting theorem identifies the class cardinality with the finite multinomial. Coordinatewise injectivity preserves the distinct-difference count. No asymptotic exponent or original Erdős closure is claimed. Work builds on the finite entropy certificate in #540. AI-assisted proof, held for review.
