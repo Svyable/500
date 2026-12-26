@@ -102,14 +102,14 @@ theorem scaled_log_multinomial_identity (c : A → ℕ) (n : ℕ) :
   simp_rw [hf]
   unfold cost
   rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum,
-    ← Finset.sum_mul, ← Finset.sum_mul, ← Finset.sum_mul, ← Nat.cast_sum]
+    ← Finset.sum_mul, ← Finset.sum_mul, ← Nat.cast_sum]
   ring
 
 theorem tendsto_log_multinomial (c : A → ℕ) :
     Tendsto (fun n : ℕ => Real.log (Nat.multinomial Finset.univ (fun a => c a*n) : ℝ) / n)
       atTop (𝓝 (cost c)) := by
   have hs : Tendsto (fun n : ℕ => ∑ a, factorialError (c a*n) / n) atTop (𝓝 0) := by
-    simpa using tendsto_finset_sum Finset.univ (fun a _ => scaled_error_tendsto (c a))
+    simpa using tendsto_finsetSum Finset.univ (fun a _ => scaled_error_tendsto (c a))
   have h : Tendsto (fun n : ℕ => cost c + factorialError ((∑ a, c a)*n) / n -
       ∑ a, factorialError (c a*n) / n) atTop (𝓝 (cost c)) := by
     simpa using (tendsto_const_nhds.add (scaled_error_tendsto (∑ a, c a))).sub hs
