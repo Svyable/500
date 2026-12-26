@@ -3,11 +3,13 @@ Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Sven Hardy Benson
 -/
-import Mathlib.Data.Real.Basic
+module
+
+public import Mathlib.Basic.Real.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
-import Std.Sat.CNF
+public import Std.Sat.CNF
 
 /-!
 # Ordered quartet orientation clauses
@@ -21,6 +23,8 @@ Inspired by the quartet sign clauses in Grenfell et al., *Every 63 points
 contain a convex heptagon*, Hexagon 2612.08083 (2026), whose code is MIT.
 No donor source is reproduced and no numerical heptagon bound is asserted.
 -/
+
+@[expose] public section
 
 namespace OrderedQuartetCNF
 
@@ -104,7 +108,7 @@ theorem sat_iff_rules (a b c d : Bool) :
       (∀ t : Bool, a = t → c = t → b = t) ∧
       (∀ t : Bool, a = t → d = t → c = t) := by
   cases a <;> cases b <;> cases c <;> cases d <;>
-    simp [formula, clause₁, clause₂, assignment, Bool.forall_bool]
+    simp [formula, clause₁, clause₂, assignment]
 
 noncomputable def geometryAssignment (p q r s : Point) : Var → Bool :=
   assignment (sign (orient p q r)) (sign (orient p q s)) (sign (orient p r s))

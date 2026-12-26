@@ -25,9 +25,9 @@ jobs:
         run: |
           set -euo pipefail
           cd research/ordered-quartet-cnf
-          lake update
+          MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
           test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
-          lake exe cache get Mathlib.Data.Real.Basic Mathlib.Tactic.Linarith Mathlib.Tactic.NormNum Mathlib.Tactic.Ring
+          lake exe cache get Mathlib.Basic.Real.Basic Mathlib.Tactic.Linarith Mathlib.Tactic.NormNum Mathlib.Tactic.Ring
           ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' OrderedQuartetCNF.lean
           lake build OrderedQuartetCNF
           lake env lean -DwarningAsError=true OrderedQuartetCNF.lean | tee audit.log
