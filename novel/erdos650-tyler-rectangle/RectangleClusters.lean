@@ -1027,6 +1027,319 @@ theorem two_three_all_doubles {S D : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool}
   rw [card_product] at hc
   rcases size with ⟨ha,hb⟩|⟨ha,hb⟩ <;> rw [ha,hb] at hc <;> exact hc
 
+/-- Possible full steps with the first middle hit at i, oriented toward the
+outer zone by key. Every own corner is strictly behind the required mark. -/
+noncomputable def escapes (A B C : Finset ℤ) (key : ℤ → ℤ) : Finset ℕ :=
+  A.biUnion fun i => (C.filter fun z => ∀ j∈B, key z < key (2*i-j)).image
+    fun z => (i-z).natAbs
+
+/-- Peeling an extreme center. Only centers further out can supply a mark.
+The innermost center also loses at least its entire own row of corners. -/
+theorem escape_count {A B C : Finset ℤ} (key : ℤ → ℤ)
+    (mono : ∀ i j b : ℤ, key (2*i-b) < key (2*j-b) → key i < key j)
+    (gen : ∀ z∈C, ∃ i∈A, ∃ b∈B, z=2*i-b)
+    (own : ∀ i∈A, ∀ b∈B, 2*i-b∈C)
+    (sz : (A.card=2 ∧ B.card=3) ∨ (A.card=3 ∧ B.card=2)) :
+    (escapes A B C key).card + (if A.card=2 then 3 else 0) ≤ C.card := by
+  classical
+  let T := fun i : ℤ => C.filter fun z => ∀ j∈B, key z < key (2*i-j)
+  let U := fun i : ℤ => (T i).image fun z => (i-z).natAbs
+  have cap (i : ℤ) (hi : i∈A) : (U i).card + B.card ≤ C.card := by
+    let f := fun b : ℤ => 2*i-b
+    have hf : Function.Injective f := by
+      intro a b h
+      change 2*i-a=2*i-b at h
+      omega
+    have hd : Disjoint (T i) (B.image f) := by
+      apply disjoint_left.mpr
+      intro z hz hz'
+      obtain ⟨b,hb,rfl⟩ := mem_image.mp hz'
+      exact lt_irrefl _ ((mem_filter.mp hz).2 b hb)
+    have hs : T i ∪ B.image f ⊆ C := by
+      intro z hz
+      rcases mem_union.mp hz with h|h
+      · exact (mem_filter.mp h).1
+      obtain ⟨b,hb,rfl⟩ := mem_image.mp h
+      exact own i hi b hb
+    have h := card_le_card hs
+    rw [card_union_of_disjoint hd,card_image_of_injective _ hf] at h
+    have hh : (U i).card ≤ (T i).card := card_image_le
+    omega
+  have peel (i : ℤ) :
+      (U i).card ≤ (A.filter fun j => key j < key i).card * B.card := by
+    let P := A.filter fun j => key j < key i
+    have hs : T i ⊆ (P ×ˢ B).image (fun p => 2*p.1-p.2) := by
+      intro z hz
+      obtain ⟨hz',h⟩ := mem_filter.mp hz
+      obtain ⟨j,hj,b,hb,rfl⟩ := gen z hz'
+      exact mem_image.mpr ⟨(j,b),mem_product.mpr
+        ⟨mem_filter.mpr ⟨hj,mono j i b (h b hb)⟩,hb⟩,rfl⟩
+    have hh := (card_le_card hs).trans card_image_le
+    rw [card_product] at hh
+    exact le_trans card_image_le hh
+  obtain ⟨u,hu,hmin⟩ := exists_min_image A key (card_pos.mp (by omega))
+  have hz : U u = ∅ := by
+    have ht : (A.filter fun j => key j < key u) = ∅ := by
+      ext z
+      simp only [mem_filter,notMem_empty,iff_false]
+      exact fun h => (not_lt_of_ge (hmin z h.1)) h.2
+    have h := peel u
+    rw [ht,card_empty,zero_mul] at h
+    exact card_eq_zero.mp (by omega)
+  have hc := card_erase_of_mem hu
+  have he : escapes A B C key = (A.erase u).biUnion U := by
+    change A.biUnion U = _
+    conv => lhs; rw [←insert_erase hu,biUnion_insert,hz,empty_union]
+  rw [he]
+  rcases sz with ⟨ha,hb⟩|⟨ha,hb⟩
+  · obtain ⟨v,hv⟩ := card_eq_one.mp (show (A.erase u).card=1 by omega)
+    have hv' : v∈A := (mem_erase.mp (show v∈A.erase u by rw [hv]; simp)).2
+    rw [hv, singleton_biUnion,if_pos ha,←hb]
+    exact cap v hv'
+  · obtain ⟨v,hv,hvmin⟩ := exists_min_image (A.erase u) key (card_pos.mp (by omega))
+    have ht : (A.filter fun j => key j < key v) ⊆ {u} := by
+      intro j hj
+      obtain ⟨hj',hlt⟩ := mem_filter.mp hj
+      apply mem_singleton.mpr
+      by_contra hn
+      exact (not_lt_of_ge (hvmin j (mem_erase.mpr ⟨hn,hj'⟩))) hlt
+    have hp := peel v
+    have ht' := card_le_card ht
+    rw [card_singleton] at ht'
+    rw [hb] at hp
+    have hwc := card_erase_of_mem hv
+    obtain ⟨w,hw⟩ := card_eq_one.mp (show ((A.erase u).erase v).card=1 by omega)
+    have hw' : w∈A := (mem_erase.mp (mem_erase.mp
+      (show w∈(A.erase u).erase v by rw [hw]; simp)).2).2
+    have hwcap := cap w hw'
+    rw [←insert_erase hv,hw,biUnion_insert,singleton_biUnion,if_neg (by omega)]
+    have := card_union_le (U v) (U w)
+    omega
+
+/-- Every step has a consecutive pair straddling the midpoint. If the pair
+leaves the middle band, its third hit lies beyond every own corner. -/
+theorem midpoint_cover {S : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool}
+    {A B : Finset ℤ} (hSteps : ∀ d∈S, 0<d ∧ d≤N)
+    (hm : middlePool S N k (phaseLength N t) = A ∪ B)
+    (lo : ∀ a∈A, (N:ℤ)<a ∧ 2*a≤3*(N:ℤ))
+    (hi : ∀ b∈B, 3*(N:ℤ)<2*b ∧ b≤2*(N:ℤ)) :
+    S ⊆ (((A ×ˢ B).image fun p => (p.2-p.1).toNat) ∪
+      escapes A B (leftPool S N k (phaseLength N t)) id) ∪
+      escapes B A (rightPool S N k (phaseLength N t)) Neg.neg ∪ {N} := by
+  intro d hd
+  obtain ⟨dp,du⟩ := hSteps d hd
+  by_cases he : d=N
+  · exact mem_union.mpr (Or.inr (mem_singleton.mpr he))
+  apply mem_union.mpr
+  left
+  have dn : 0<(d:ℤ) := by exact_mod_cast dp
+  have dl : (d:ℤ)<N := by omega
+  let c := 3*(N:ℤ)/2
+  let p := c-(k+c)%(d:ℤ)
+  let q := p+(d:ℤ)
+  have hc : 2*c≤3*(N:ℤ) ∧ 3*(N:ℤ)<2*c+2 := by dsimp [c]; omega
+  have hp : p≤c ∧ c<q := by
+    have h1 := Int.emod_nonneg (k+c) dn.ne'
+    have h2 := Int.emod_lt_of_pos (k+c) dn
+    dsimp [q,p]
+    omega
+  have hq : q=p+(d:ℤ) := rfl
+  have hL := phaseLength_ge N t
+  have hpr : p∈row d k (phaseLength N t) := by
+    refine mem_row.mpr ⟨by omega,by omega,?_⟩
+    refine ⟨(k+c)/(d:ℤ),?_⟩
+    have := Int.emod_add_mul_ediv (k+c) (d:ℤ)
+    dsimp [p]
+    omega
+  have hqr : q∈row d k (phaseLength N t) := row_next hpr (by omega) (by omega)
+  have pa (h : (N:ℤ)<p) : p∈A := by
+    have hh : p∈middlePool S N k (phaseLength N t) :=
+      mem_filter.mpr ⟨row_mem_pool hd hpr,h,by omega⟩
+    rw [hm] at hh
+    rcases mem_union.mp hh with h'|h'
+    · exact h'
+    have := hi p h'
+    omega
+  have qb (h : q≤2*(N:ℤ)) : q∈B := by
+    have hh : q∈middlePool S N k (phaseLength N t) :=
+      mem_filter.mpr ⟨row_mem_pool hd hqr,by omega,h⟩
+    rw [hm] at hh
+    rcases mem_union.mp hh with h'|h'
+    · have := lo q h'
+      omega
+    exact h'
+  by_cases h : (N:ℤ)<p
+  · apply mem_union.mpr
+    left
+    by_cases h' : q≤2*(N:ℤ)
+    · exact mem_union.mpr (Or.inl (mem_image.mpr
+        ⟨(p,q),mem_product.mpr ⟨pa h,qb h'⟩,by change (q-p).toNat=d; omega⟩))
+    apply mem_union.mpr
+    right
+    have hr := row_prev hpr (by omega) (by omega)
+    refine mem_biUnion.mpr ⟨p,pa h,mem_image.mpr ⟨p-(d:ℤ),mem_filter.mpr
+      ⟨mem_filter.mpr ⟨row_mem_pool hd hr,by omega⟩,?_⟩,?_⟩⟩
+    · intro j hj
+      have := hi j hj
+      change p-(d:ℤ)<2*p-j
+      omega
+    · change (p-(p-(d:ℤ))).natAbs=d
+      omega
+  apply mem_union.mpr
+  right
+  have hr := row_next hqr (by omega) (by omega)
+  refine mem_biUnion.mpr ⟨q,qb (by omega),mem_image.mpr ⟨q+(d:ℤ),mem_filter.mpr
+    ⟨mem_filter.mpr ⟨row_mem_pool hd hr,by omega⟩,?_⟩,?_⟩⟩
+  · intro j hj
+    have := lo j hj
+    change -(q+(d:ℤ)) < -(2*q-j)
+    omega
+  · change (q-(q+(d:ℤ))).natAbs=d
+    omega
+
+/-- A saturated two-by-three block rules out deficiency outright, even
+with arbitrary additional labels and unrestricted row lengths. -/
+theorem two_three_no_deficit {S : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool}
+    {A B : Finset ℤ} (hN : 0<N) (hSteps : ∀ d∈S, 0<d ∧ d≤N)
+    (size : (A.card=2 ∧ B.card=3) ∨ (A.card=3 ∧ B.card=2))
+    (rows : ∀ a∈A, ∀ b∈B, ∃ d : ℕ, DoubleRow S N d k t a b)
+    (budget : (pool S k (phaseLength N t)).card ≤ 15) : S.card ≤ 14 := by
+  let L := leftPool S N k (phaseLength N t)
+  let R := rightPool S N k (phaseLength N t)
+  let C := (A ×ˢ B).image fun p => 2*p.1-p.2
+  let E := (B ×ˢ A).image fun p => 2*p.1-p.2
+  have hm := (two_three_rigidity hN size rows).2 budget
+  have hA : A.Nonempty := card_pos.mp (by omega)
+  have hB : B.Nonempty := card_pos.mp (by omega)
+  have lo (a : ℤ) (ha : a∈A) : (N:ℤ)<a ∧ 2*a≤3*(N:ℤ) := by
+    obtain ⟨b,hb⟩ := hB
+    obtain ⟨d,hd⟩ := rows a ha b hb
+    exact ⟨(mem_filter.mp hd.2.2.2.1).2.1,(double_straddle hd).1⟩
+  have hi (b : ℤ) (hb : b∈B) : 3*(N:ℤ)<2*b ∧ b≤2*(N:ℤ) := by
+    obtain ⟨a,ha⟩ := hA
+    obtain ⟨d,hd⟩ := rows a ha b hb
+    exact ⟨(double_straddle hd).2,(mem_filter.mp hd.2.2.2.2.1).2.2⟩
+  have hdis : Disjoint A B := disjoint_left.mpr (by
+    intro i h h'
+    have hlower := lo i h
+    have hupper := hi i h'
+    omega)
+  have sum : L.card + R.card ≤ 10 := by
+    have h := split_pool_card (S:=S) (k:=k) (L:=phaseLength N t) hN
+    rw [hm,card_union_of_disjoint hdis] at h
+    dsimp only [L,R]
+    omega
+  have corners (a : ℤ) (ha : a∈A) (b : ℤ) (hb : b∈B) :
+      2*a-b∈C ∧ 2*b-a∈E :=
+    ⟨mem_image.mpr ⟨(a,b),mem_product.mpr ⟨ha,hb⟩,rfl⟩,
+     mem_image.mpr ⟨(b,a),mem_product.mpr ⟨hb,ha⟩,rfl⟩⟩
+  have outer : 10 ≤ C.card+E.card := by
+    rcases size with ⟨ha,hb⟩|⟨ha,hb⟩
+    · exact outer_two_three ha hb corners
+    rw [add_comm]
+    exact outer_two_three hb ha (fun b h a h' => (corners a h' b h).symm)
+  have cl : C⊆L := by
+    intro z hz
+    obtain ⟨⟨a,b⟩,hp,rfl⟩ := mem_image.mp hz
+    obtain ⟨ha,hb⟩ := mem_product.mp hp
+    obtain ⟨d,hd⟩ := rows a ha b hb
+    exact (double_corner hd).1
+  have er : E⊆R := by
+    intro z hz
+    obtain ⟨⟨b,a⟩,hp,rfl⟩ := mem_image.mp hz
+    obtain ⟨hb,ha⟩ := mem_product.mp hp
+    obtain ⟨d,hd⟩ := rows a ha b hb
+    exact (double_corner hd).2
+  have hl := card_le_card cl
+  have hr := card_le_card er
+  have ce := eq_of_subset_of_card_le cl (by omega)
+  have ee := eq_of_subset_of_card_le er (by omega)
+  have left := escape_count (A:=A) (B:=B) (C:=L) id
+    (by intro i j b h; change 2*i-b<2*j-b at h; change i<j; omega)
+    (by
+      intro z hz
+      rw [←ce] at hz
+      obtain ⟨⟨i,b⟩,hp,rfl⟩ := mem_image.mp hz
+      exact ⟨i,(mem_product.mp hp).1,b,(mem_product.mp hp).2,rfl⟩)
+    (fun i h b h' => cl (corners i h b h').1) size
+  have right := escape_count (A:=B) (B:=A) (C:=R) Neg.neg
+    (by intro i j b h; change -(2*i-b)< -(2*j-b) at h; change -i< -j; omega)
+    (by
+      intro z hz
+      rw [←ee] at hz
+      obtain ⟨⟨i,b⟩,hp,rfl⟩ := mem_image.mp hz
+      exact ⟨i,(mem_product.mp hp).1,b,(mem_product.mp hp).2,rfl⟩)
+    (fun i h b h' => er (corners b h' i h).2) (by omega)
+  let P := (A ×ˢ B).image fun p => (p.2-p.1).toNat
+  let X := escapes A B L id
+  let Y := escapes B A R Neg.neg
+  have hp : P.card ≤ 6 := by
+    apply le_trans card_image_le
+    rw [card_product]
+    rcases size with ⟨ha,hb⟩|⟨ha,hb⟩ <;> rw [ha,hb] <;> decide
+  have hs : S.card ≤ (((P∪X)∪Y)∪{N}).card := card_le_card (midpoint_cover hSteps hm lo hi)
+  have h1 := card_union_le P X
+  have h2 := card_union_le (P∪X) Y
+  have h3 := card_union_le ((P∪X)∪Y) {N}
+  rw [card_singleton] at h3
+  change X.card + _ ≤ L.card at left
+  change Y.card + _ ≤ R.card at right
+  split_ifs at left right <;> omega
+
+/-- Any deficient window through sixteen labels supports at most one
+distinct realized rectangle, with no restriction on the other rows. -/
+theorem deficient_rectangle_unique {S : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool}
+    (hN : 0<N) (hSteps : ∀ d∈S, 0<d ∧ d≤N) (h16 : S.card≤16)
+    (bad : (pool S k (phaseLength N t)).card < S.card)
+    (F : Finset Rect) (hF : ∀ r∈F, r.Realized S N k t) : F.card ≤ 1 := by
+  have budget : (pool S k (phaseLength N t)).card ≤ 15 := by omega
+  have cap := cluster_center_cap F hN budget hF
+  let A := F.biUnion Rect.low
+  let B := F.biUnion Rect.high
+  have rows : ∀ a∈A, ∀ b∈B, ∃ d : ℕ, DoubleRow S N d k t a b := by
+    intro a ha b hb
+    rcases rectangle_cluster_closure F hN budget hF with ⟨U,hU,h⟩|⟨V,hV,h⟩
+    · obtain ⟨r,hr,ha'⟩ := mem_biUnion.mp ha
+      exact h a (by rw [←hU r hr]; exact ha') b hb
+    · obtain ⟨r,hr,hb'⟩ := mem_biUnion.mp hb
+      exact h b (by rw [←hV r hr]; exact hb') a ha
+  have sub (r : Rect) (hr : r∈F) : r.low⊆A ∧ r.high⊆B :=
+    ⟨fun _ h => mem_biUnion.mpr ⟨r,hr,h⟩,fun _ h => mem_biUnion.mpr ⟨r,hr,h⟩⟩
+  apply card_le_one.mpr
+  intro r hr s hs
+  have ra := (hF r hr).1
+  have rb := (hF r hr).2.1
+  have sa := (hF s hs).1
+  have sb := (hF s hs).2.1
+  have ha := card_le_card (sub r hr).1
+  have hb := card_le_card (sub r hr).2
+  change A.card+B.card≤5 at cap
+  by_cases h : A.card=2 ∧ B.card=2
+  · have hl := (eq_of_subset_of_card_le (sub r hr).1 (by omega)).trans
+      (eq_of_subset_of_card_le (sub s hs).1 (by omega)).symm
+    have hh := (eq_of_subset_of_card_le (sub r hr).2 (by omega)).trans
+      (eq_of_subset_of_card_le (sub s hs).2 (by omega)).symm
+    cases r
+    cases s
+    exact congrArg₂ Rect.mk hl hh
+  have sz : (A.card=2 ∧ B.card=3) ∨ (A.card=3 ∧ B.card=2) := by omega
+  have h15 := (two_three_rigidity hN sz rows).1
+  have h14 := two_three_no_deficit hN hSteps sz rows budget
+  omega
+
+theorem actual_deficient_rectangle_unique {S M : Finset ℕ} {N : ℕ} {x : ℝ} {k : ℤ} {t : Bool}
+    (hx : 1≤x) (hN : 0<N) (hphase : Phase x k t)
+    (marks : ∀ m : ℕ, m∈M ↔ x<(m:ℝ) ∧ (m:ℝ)<x+3*(N:ℝ) ∧ ∃ d∈S, d∣m)
+    (hSteps : ∀ d∈S, 0<d ∧ d≤N) (h16 : S.card≤16) (bad : M.card<S.card)
+    (F : Finset Rect) (hF : ∀ r∈F, r.Realized S N k t) : F.card ≤ 1 := by
+  rw [actual_pool_card hx hphase marks] at bad
+  exact deficient_rectangle_unique hN hSteps h16 bad F hF
+
+#print axioms escape_count
+#print axioms midpoint_cover
+#print axioms two_three_no_deficit
+#print axioms deficient_rectangle_unique
+#print axioms actual_deficient_rectangle_unique
 #print axioms triple_translate
 #print axioms six_rows_outer
 #print axioms outer_two_three
