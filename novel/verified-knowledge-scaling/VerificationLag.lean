@@ -101,8 +101,7 @@ theorem lag_geometric_attains (r d k V β : ℕ) (hr : 1≤r)
       unfold LagTax
       rw [Nat.mul_assoc]
     rw [hs] at hle
-    have hb' := hle.trans hV
-    omega
+    exact (hle.trans hV).trans (by omega)
   · have htd : t-d+d=t := by omega
     have he : r^t*k = r^d*(r^(t-d)*k) := by
       conv_lhs => rw [←htd, pow_add]
