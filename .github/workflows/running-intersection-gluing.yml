@@ -32,7 +32,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
-          python3 - RelationGluing.lean ProbabilityGluing.lean <<'PY'
+          python3 - RelationGluing.lean ProbabilityGluing.lean RunningProbabilityJoin.lean <<'PY'
           import re
           import sys
           from pathlib import Path
@@ -84,19 +84,20 @@ jobs:
           PY
           export LEAN_NUM_THREADS=2
           MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
-          lake exe cache get $(awk '/^import Mathlib/ {print $2}' RelationGluing.lean ProbabilityGluing.lean)
+          lake exe cache get $(awk '/^import Mathlib/ {print $2}' RelationGluing.lean ProbabilityGluing.lean RunningProbabilityJoin.lean)
           build=$(mktemp -d)
           trap 'rm -rf "$build"' EXIT
           export LEAN_PATH="$build:$(lake env printenv LEAN_PATH)"
           lean -j2 -DwarningAsError=true -o "$build/RelationGluing.olean" RelationGluing.lean | tee "$build/audit.log"
           lean -j2 -DwarningAsError=true -o "$build/ProbabilityGluing.olean" ProbabilityGluing.lean | tee -a "$build/audit.log"
+          lean -j2 -DwarningAsError=true -o "$build/RunningProbabilityJoin.olean" RunningProbabilityJoin.lean | tee -a "$build/audit.log"
           if grep -n 'warning:' "$build/audit.log"; then exit 1; fi
           python3 - "$build/audit.log" <<'PY'
           import re
           import sys
           from pathlib import Path
           expected=set("patch_restrict patch_preserves_old every_tuple_extends projection_eq global_nonempty_iff edge_of_single_shared binary_full triangle_pairwise_consistent triangle_no_global equality_path_exact_projections".split())
-          expected_prob=set("map_eq_on_support atom_le_separator glueWeight_zero_separator glueWeight_sum_right glueWeight_swap glueWeight_sum_left glueWeight_sum_one glue_map_fst glue_map_snd glue_support_agrees exists_agreement_glue_iff mergeTuple_left mergeTuple_right scope_probability_gluing incompatible_pure_control null_separator_control".split())
+          expected_prob=set("map_eq_on_support atom_le_separator glueWeight_zero_separator glueWeight_sum_right glueWeight_swap glueWeight_sum_left glueWeight_sum_one glue_map_fst glue_map_snd glue_support_agrees exists_agreement_glue_iff mergeTuple_left mergeTuple_right scope_probability_gluing incompatible_pure_control null_separator_control mem_unionScopes scope_subset_union restrictTuple_comp separator_subset_parent cumulative_separator_agrees running_probability_join fairBool_map_not binary_pair_laws_agree cyclic_binary_law_impossible equality_probability_path".split())
           data=Path(sys.argv[1]).read_text()
           rows=re.findall(r"'RelationGluing\.([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
           rows += [(n,"") for n in re.findall(r"'RelationGluing\.([\w.]+)' does not depend on any axioms",data)]
@@ -112,4 +113,4 @@ jobs:
           checker="$(lean --print-prefix)/bin/leanchecker"
           export PATH="$(dirname "$checker"):$PATH"
           cp lean-toolchain "$build/"
-          (cd "$build" && "$checker" -v RelationGluing && "$checker" -v ProbabilityGluing)
+          (cd "$build" && "$checker" -v RelationGluing && "$checker" -v ProbabilityGluing && "$checker" -v RunningProbabilityJoin)
