@@ -38,8 +38,8 @@ theorem encode_integer (D : Finset (Vec I)) :
     · intro x hx y hy e
       have hxy : x i = y i := by
         by_contra hn
-        have hx' : |f x| ≤ ∑ a ∈ D, |f a| := single_le_sum (fun _ _ => abs_nonneg _) hx
-        have hy' : |f y| ≤ ∑ a ∈ D, |f a| := single_le_sum (fun _ _ => abs_nonneg _) hy
+        have hx' : |f x| ≤ ∑ a ∈ D, |f a| := single_le_sum (f := fun a : Vec I => |f a|) (fun a _ => abs_nonneg (f a)) hx
+        have hy' : |f y| ≤ ∑ a ∈ D, |f a| := single_le_sum (f := fun a : Vec I => |f a|) (fun a _ => abs_nonneg (f a)) hy
         have htri : |f y-f x| ≤ |f y|+|f x| := by
           rw [sub_eq_add_neg]
           simpa only [abs_neg] using abs_add_le (f y) (-f x)
