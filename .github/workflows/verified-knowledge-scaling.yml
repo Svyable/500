@@ -31,20 +31,21 @@ jobs:
       - name: Exact source build, named axiom audit and independent replay
         run: |
           set -euo pipefail
-          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe|constant|opaque)\b' VerifiedKnowledge.lean VerificationLag.lean
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe|constant|opaque)\b' VerifiedKnowledge.lean VerificationLag.lean VerificationPortfolio.lean
           export LEAN_NUM_THREADS=2
           MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
-          lake exe cache get $(awk '/^import / {print $2}' VerifiedKnowledge.lean)
+          lake exe cache get $(awk '/^import Mathlib/ {print $2}' VerifiedKnowledge.lean VerificationPortfolio.lean)
           build=$(mktemp -d)
           trap 'rm -rf "$build"' EXIT
           export LEAN_PATH="$build:$(lake env printenv LEAN_PATH)"
           lean -j2 -DwarningAsError=true -o "$build/VerifiedKnowledge.olean" VerifiedKnowledge.lean | tee "$build/audit.log"
           lean -j2 -DwarningAsError=true -o "$build/VerificationLag.olean" VerificationLag.lean | tee -a "$build/audit.log"
+          lean -j2 -DwarningAsError=true -o "$build/VerificationPortfolio.olean" VerificationPortfolio.lean | tee -a "$build/audit.log"
           python3 - "$build/audit.log" <<'PY'
           import re
           import sys
           from pathlib import Path
-          expected=set("ratio_iterate linear_cap finite_horizon_ceiling ratio_strict_step strict_lower local_capacity finite_proportional_capacity no_perpetual_growth doubling_five_impossible doubling_four_attained reuse_break_even reuse_strict reuse_savings fresh_card fresh_iff_growth distinct_ledger_exact distinct_ledger_ceiling equal_rate_control zero_seed_control reuse_control duplicate_control lag_shift_growth lag_stock_monotone lag_local_tax lag_startup_necessary lag_rate_necessary lag_geometric_step lag_geometric_attains lag_feasible_iff doubling_delay_three doubling_delay_three_seven_impossible zero_delay lag_zero_seed_control".split())
+          expected=set("ratio_iterate linear_cap finite_horizon_ceiling ratio_strict_step strict_lower local_capacity finite_proportional_capacity no_perpetual_growth doubling_five_impossible doubling_four_attained reuse_break_even reuse_strict reuse_savings fresh_card fresh_iff_growth distinct_ledger_exact distinct_ledger_ceiling equal_rate_control zero_seed_control reuse_control duplicate_control lag_shift_growth lag_stock_monotone lag_local_tax lag_startup_necessary lag_rate_necessary lag_geometric_step lag_geometric_attains lag_feasible_iff doubling_delay_three doubling_delay_three_seven_impossible zero_delay lag_zero_seed_control geometric_growth geometric_seed_le portfolio_scaled_supply geometric_supply_seed geometric_supply_succ early_rate_succ mature_rate_succ_all portfolio_scaled_tax geometric_budget_of_low_rate geometric_budget_necessary portfolio_rate_necessary portfolio_geometric_suffices portfolio_feasible_iff singleton_portfolio mixed_delay_exact mixed_delay_one_short_impossible".split())
           data=Path(sys.argv[1]).read_text()
           rows=re.findall(r"'VerifiedKnowledge\.([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
           rows += [(n,"") for n in re.findall(r"'VerifiedKnowledge\.([\w.]+)' does not depend on any axioms",data)]
@@ -56,4 +57,4 @@ jobs:
           checker="$(lean --print-prefix)/bin/leanchecker"
           export PATH="$(dirname "$checker"):$PATH"
           cp lean-toolchain "$build/"
-          (cd "$build" && "$checker" -v VerifiedKnowledge && "$checker" -v VerificationLag)
+          (cd "$build" && "$checker" -v VerifiedKnowledge && "$checker" -v VerificationLag && "$checker" -v VerificationPortfolio)
