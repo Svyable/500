@@ -32,10 +32,10 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
-          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe|constant|opaque)\b' PrefixWindow.lean CollisionBudget.lean CellLedger.lean OverlapLedger.lean ForestRebate.lean
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe|constant|opaque)\b' PrefixWindow.lean CollisionBudget.lean CellLedger.lean OverlapLedger.lean ForestRebate.lean IncidenceCycle.lean
           export LEAN_NUM_THREADS=2
           MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
-          lake exe cache get $(awk '/^import Mathlib/ {print $2}' PrefixWindow.lean CollisionBudget.lean CellLedger.lean OverlapLedger.lean ForestRebate.lean)
+          lake exe cache get $(awk '/^import Mathlib/ {print $2}' PrefixWindow.lean CollisionBudget.lean CellLedger.lean OverlapLedger.lean ForestRebate.lean IncidenceCycle.lean)
           build=$(mktemp -d)
           trap 'rm -rf "$build"' EXIT
           export LEAN_PATH="$build:$(lake env printenv LEAN_PATH)"
@@ -44,12 +44,13 @@ jobs:
           lean -j2 -DwarningAsError=true -o "$build/CellLedger.olean" CellLedger.lean | tee -a "$build/audit.log"
           lean -j2 -DwarningAsError=true -o "$build/OverlapLedger.olean" OverlapLedger.lean | tee -a "$build/audit.log"
           lean -j2 -DwarningAsError=true -o "$build/ForestRebate.olean" ForestRebate.lean | tee -a "$build/audit.log"
+          lean -j2 -DwarningAsError=true -o "$build/IncidenceCycle.olean" IncidenceCycle.lean | tee -a "$build/audit.log"
           if grep -n 'warning:' "$build/audit.log"; then exit 1; fi
           python3 - "$build/audit.log" <<'PY'
           import re
           import sys
           from pathlib import Path
-          expected=set("prefixSums_eq_image_sym2 card_prefixSums_le card_prefixSums_ge tendsto_of_good_pairs tendsto_of_window card_bad_window sumset_eq_product pairDeficit_le_bad optimal_pair_deletion pairDeficit_le_iff prefixDeficit_eq_pairDeficit prefixDeficit_le_old_bad quasi_iff_sparse_pair_deletion unordered_bad_window no_AP_triple AP_blocks_cap two_block_deficit two_block_cap two_block_sharp mapDeficit_zero_iff taggedImage_snd tagged_fiber_eq taggedImage_card localDeficit_eq_tagged crossDeficit_eq_sum_images_sub mapDeficit_eq_local_add_cross crossDeficit_zero_iff crossDeficit_zero_iff_disjoint global_inj_iff_local_and_guard pairDeficit_partition pairDeficit_le_local_cross singleton_cells_inj singleton_cross_control oriented_window_count card_bad_window_triangular unordered_bad_window_triangular window_deficit_le_triangular_of_guard tagMultiplicity_pos taggedImage_card_by_output crossDeficit_eq_sum_excess overlapCharge_eq_pair_intersections crossDeficit_le_overlapCharge twice_overlapCharge_le_cap_mul overlapCharge_eq_cross_iff overlap_complete_cell_sharp overlap_three_control deficit_le_removed_add_retained window_deficit_le_triangular_add_overlap acyclic_edge_count forestCharge_eq_intersections outputEdgeCount_le_excess forestCharge_le_cross_of_local forestCharge_le_cross forestCharge_eq_cross_iff incidence_cross_eq incidence_union_add_forest_le prime_blocker_forest_rebate three_shared_outputs_control theta_overlap_control prime_blocker_weighted_control".split())
+          expected=set("prefixSums_eq_image_sym2 card_prefixSums_le card_prefixSums_ge tendsto_of_good_pairs tendsto_of_window card_bad_window sumset_eq_product pairDeficit_le_bad optimal_pair_deletion pairDeficit_le_iff prefixDeficit_eq_pairDeficit prefixDeficit_le_old_bad quasi_iff_sparse_pair_deletion unordered_bad_window no_AP_triple AP_blocks_cap two_block_deficit two_block_cap two_block_sharp mapDeficit_zero_iff taggedImage_snd tagged_fiber_eq taggedImage_card localDeficit_eq_tagged crossDeficit_eq_sum_images_sub mapDeficit_eq_local_add_cross crossDeficit_zero_iff crossDeficit_zero_iff_disjoint global_inj_iff_local_and_guard pairDeficit_partition pairDeficit_le_local_cross singleton_cells_inj singleton_cross_control oriented_window_count card_bad_window_triangular unordered_bad_window_triangular window_deficit_le_triangular_of_guard tagMultiplicity_pos taggedImage_card_by_output crossDeficit_eq_sum_excess overlapCharge_eq_pair_intersections crossDeficit_le_overlapCharge twice_overlapCharge_le_cap_mul overlapCharge_eq_cross_iff overlap_complete_cell_sharp overlap_three_control deficit_le_removed_add_retained window_deficit_le_triangular_add_overlap acyclic_edge_count forestCharge_eq_intersections outputEdgeCount_le_excess forestCharge_le_cross_of_local forestCharge_le_cross forestCharge_eq_cross_iff incidence_cross_eq incidence_union_add_forest_le prime_blocker_forest_rebate three_shared_outputs_control theta_overlap_control prime_blocker_weighted_control forest_edges_add_components overlap_reachable_lift incidence_reachable_collapse overlap_reachable_iff_incidence incidenceComponentEquiv incidence_edge_count relation_outputTags relation_cross_count overlap_forest_unit_weight incidence_cycle_rank_after_rebate repeated_overlap_cycle_control repeated_overlap_cycle_rank_false prime_blocker_cycle_rank".split())
           data=Path(sys.argv[1]).read_text()
           rows=re.findall(r"'QuasiSidonBudget\.([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
           rows += [(n,"") for n in re.findall(r"'QuasiSidonBudget\.([\w.]+)' does not depend on any axioms",data)]
@@ -61,4 +62,4 @@ jobs:
           checker="$(lean --print-prefix)/bin/leanchecker"
           export PATH="$(dirname "$checker"):$PATH"
           cp lean-toolchain "$build/"
-          (cd "$build" && "$checker" -v PrefixWindow && "$checker" -v CollisionBudget && "$checker" -v CellLedger && "$checker" -v OverlapLedger && "$checker" -v ForestRebate)
+          (cd "$build" && "$checker" -v PrefixWindow && "$checker" -v CollisionBudget && "$checker" -v CellLedger && "$checker" -v OverlapLedger && "$checker" -v ForestRebate && "$checker" -v IncidenceCycle)
