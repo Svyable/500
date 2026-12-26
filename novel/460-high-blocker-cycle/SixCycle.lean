@@ -69,7 +69,19 @@ theorem product_span (b t u : ℕ) (htu : t ≤ u) :
     omega
   refine ⟨?_,e5⟩
   intro i
-  fin_cases i <;> omega
+  fin_cases i
+  · change products b t u 5 ≤ products b t u 0 ∧ products b t u 0 ≤ products b t u 4
+    omega
+  · change products b t u 5 ≤ products b t u 1 ∧ products b t u 1 ≤ products b t u 4
+    omega
+  · change products b t u 5 ≤ products b t u 2 ∧ products b t u 2 ≤ products b t u 4
+    omega
+  · change products b t u 5 ≤ products b t u 3 ∧ products b t u 3 ≤ products b t u 4
+    omega
+  · change products b t u 5 ≤ products b t u 4 ∧ products b t u 4 ≤ products b t u 4
+    omega
+  · change products b t u 5 ≤ products b t u 5 ∧ products b t u 5 ≤ products b t u 4
+    omega
 
 /-- Choosing the endpoint at the maximum translate plus X realizes every
 product inside [X,2X) as soon as the exact diameter is smaller than X. -/
@@ -146,11 +158,11 @@ theorem concrete_packet :
     products 10 570 588 4 + 12939 = 442570167 := by
   refine ⟨?_,?_,?_,?_⟩
   · intro i j h
-    fin_cases i <;> fin_cases j <;> norm_num [labels] at h ⊢
+    fin_cases i <;> fin_cases j <;> (norm_num [labels] at h <;> rfl)
   · intro i
     fin_cases i <;> norm_num [labels,High]
   · intro i j h
-    fin_cases i <;> fin_cases j <;> norm_num [products,cofactors,labels] at h ⊢
+    fin_cases i <;> fin_cases j <;> (norm_num [products,cofactors,labels] at h <;> rfl)
   · norm_num [products,cofactors,labels]
 
 /-- The offsets are exactly the advertised six-cycle, in cyclic label order. -/
