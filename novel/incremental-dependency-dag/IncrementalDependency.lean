@@ -301,7 +301,7 @@ example : needed diamond [1] 2 = false := by
   simp [needed, h1]
 
 example : affected diamond [0] 2 = true :=
-  affected_of_reach (.edge (.seed (by simp)) (by simp [diamond]))
+  affected_of_reach (.edge (j := 0) (.seed (by simp)) (by simp [diamond]))
 
 example : refresh (pathRule diamond 0 true) (eval (pathRule diamond 0 false))
     (fun i => affected diamond [0] i && needed diamond [1] i) 1 = true := by
