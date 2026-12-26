@@ -70,7 +70,7 @@ def choiceAt (c : ℕ) : Choice := (choices[c]?).getD ⟨false,0,0⟩
 def formAt (c : ℕ) : V := vs (outer (choiceAt c).side (choiceAt c).i)
   (outer (choiceAt c).side (choiceAt c).j)
 
-theorem choices_complete : ∀ s : Bool, ∀ i j : Fin 7, i<j →
+theorem choices_complete : ∀ s : Bool, ∀ i j : Fin 7, i < j →
     (edge i).1≠(edge j).1 → (edge i).2≠(edge j).2 →
     ∃ c ∈ range 22, choiceAt c=⟨s,i,j⟩ := by decide +kernel
 
@@ -306,7 +306,7 @@ theorem cert_sound (x : V) {c : Cert} (hc : c.Valid)
 def safeNext (xs : List ℕ) (i : ℕ) : Bool :=
   !(groupAt i).any (fun c => c.terms.all (fun p => (xs++[i]).contains p.1))
 def next (xs : List ℕ) : List (List ℕ) :=
-  ((List.range 22).filter fun i => (xs.all fun j => decide (j<i)) && safeNext xs i).map
+  ((List.range 22).filter fun i => (xs.all fun j => decide (j < i)) && safeNext xs i).map
     (fun i => xs++[i])
 def enumerate : ℕ→List (List ℕ)
   | 0 => [[]]
@@ -333,7 +333,7 @@ theorem safe_of_zero (x : V) (hD : Function.Injective fun i : Fin 7 => ev (D i) 
 theorem enum_complete (x : V) (hD : Function.Injective fun i : Fin 7 => ev (D i) x)
     (f : ℕ→ℕ) (hr : ∀ i<5, f i<22)
     (hz : ∀ i<5, ev (formAt (f i)) x=0)
-    (hm : ∀ i j : ℕ, i<j → j<5 → f i<f j) :
+    (hm : ∀ i j : ℕ, i < j → j<5 → f i < f j) :
     ∀ n≤5, (List.range n).map f∈enumerate n := by
   intro n
   induction n with
@@ -375,7 +375,7 @@ theorem zeroSet_cap (x : V) (hD : Function.Injective fun i : Fin 7 => ev (D i) x
     exact hU (U.orderEmbOfFin_mem hCard _)
   have hr (i : ℕ) (hi : i<5) : f i<22 := mem_range.mp (mem_filter.mp (hmem i hi)).1
   have hz (i : ℕ) (hi : i<5) : ev (formAt (f i)) x=0 := (mem_filter.mp (hmem i hi)).2
-  have hm (i j : ℕ) (hij : i<j) (hj : j<5) : f i<f j := by
+  have hm (i j : ℕ) (hij : i < j) (hj : j<5) : f i < f j := by
     have hi : i<5 := by omega
     simp only [f,dif_pos hi,dif_pos hj]
     exact e.strictMono hij
@@ -384,17 +384,17 @@ theorem zeroSet_cap (x : V) (hD : Function.Injective fun i : Fin 7 => ev (D i) x
   simp at hh
 
 def unorderedColl (f : Fin 7→ℤ) : Finset (Fin 7×Fin 7) :=
-  (univ ×ˢ univ).filter fun p => p.1<p.2 ∧ f p.1=f p.2
+  (univ ×ˢ univ).filter fun p => p.1 < p.2 ∧ f p.1=f p.2
 
 /-- Each nonrepresentative of an image fibre pays a distinct unordered collision. -/
 theorem image_deficit (f : Fin 7→ℤ) :
     7≤(univ.image f).card+(unorderedColl f).card := by
   classical
   let U : Finset (Fin 7) := univ
-  let B := U.filter fun i => ∃ j : Fin 7, j<i ∧ f j=f i
+  let B := U.filter fun i => ∃ j : Fin 7, j < i ∧ f j=f i
   let G := U\B
   let j : Fin 7→Fin 7 := fun i => if hi : i∈B then Classical.choose (mem_filter.mp hi).2 else 0
-  have hj (i : Fin 7) (hi : i∈B) : j i<i ∧ f (j i)=f i := by
+  have hj (i : Fin 7) (hi : i∈B) : j i < i ∧ f (j i)=f i := by
     simp only [j,dif_pos hi]
     exact Classical.choose_spec (mem_filter.mp hi).2
   have hB : B.card≤(unorderedColl f).card := by
@@ -488,8 +488,8 @@ theorem domino_outer_bound (x : V)
   have hR := coll_le_zero_side x hD true
   have hcL := image_deficit (fun i => ev (L i) x)
   have hcR := image_deficit (fun i => ev (R i) x)
-  change (unorderedColl (fun i => ev (L i) x)).card≤ZL.card at hL
-  change (unorderedColl (fun i => ev (R i) x)).card≤ZR.card at hR
+  change (unorderedColl (fun i => ev (L i) x)).card ≤ ZL.card at hL
+  change (unorderedColl (fun i => ev (R i) x)).card ≤ ZR.card at hR
   omega
 
 #print axioms groups_valid
