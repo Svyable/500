@@ -32,7 +32,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
-          python3 - RelationGluing.lean ProbabilityGluing.lean RunningProbabilityJoin.lean <<'PY'
+          python3 - RelationGluing.lean ProbabilityGluing.lean RunningProbabilityJoin.lean ConditionalPacking.lean <<'PY'
           import re
           import sys
           from pathlib import Path
@@ -84,13 +84,14 @@ jobs:
           PY
           export LEAN_NUM_THREADS=2
           MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
-          lake exe cache get $(awk '/^import Mathlib/ {print $2}' RelationGluing.lean ProbabilityGluing.lean RunningProbabilityJoin.lean)
+          lake exe cache get $(awk '/^import Mathlib/ {print $2}' RelationGluing.lean ProbabilityGluing.lean RunningProbabilityJoin.lean ConditionalPacking.lean)
           build=$(mktemp -d)
           trap 'rm -rf "$build"' EXIT
           export LEAN_PATH="$build:$(lake env printenv LEAN_PATH)"
           lean -j2 -DwarningAsError=true -o "$build/RelationGluing.olean" RelationGluing.lean | tee "$build/audit.log"
           lean -j2 -DwarningAsError=true -o "$build/ProbabilityGluing.olean" ProbabilityGluing.lean | tee -a "$build/audit.log"
           lean -j2 -DwarningAsError=true -o "$build/RunningProbabilityJoin.olean" RunningProbabilityJoin.lean | tee -a "$build/audit.log"
+          lean -j2 -DwarningAsError=true -o "$build/ConditionalPacking.olean" ConditionalPacking.lean | tee -a "$build/audit.log"
           if grep -n 'warning:' "$build/audit.log"; then exit 1; fi
           python3 - "$build/audit.log" <<'PY'
           import re
@@ -105,7 +106,11 @@ jobs:
           prob += [(n,"") for n in re.findall(r"'ProbabilityGluing\.([\w.]+)' does not depend on any axioms",data)]
           if len(prob)!=len(expected_prob) or {n for n,_ in prob}!=expected_prob: raise ValueError(prob)
           if len(rows)!=len(expected) or {n for n,_ in rows}!=expected: raise ValueError(rows)
-          rows += prob
+          packing=re.findall(r"'ConditionalPacking\.([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
+          packing += [(n,"") for n in re.findall(r"'ConditionalPacking\.([\w.]+)' does not depend on any axioms",data)]
+          expected_packing=set("exists_covering_pack load_le_atoms cover_load_tariff pack_host_bound pack_atom_bound fixed_embedding_pack conditionalWeight_null conditionalWeight_nonneg conditional_embedding_pack fano_control".split())
+          if len(packing)!=len(expected_packing) or {n for n,_ in packing}!=expected_packing: raise ValueError(packing)
+          rows += prob+packing
           for n,a in rows:
               if not {x.strip() for x in a.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"}: raise ValueError((n,a))
           print("Exact named standard-only axiom audits:",len(rows))
@@ -113,4 +118,4 @@ jobs:
           checker="$(lean --print-prefix)/bin/leanchecker"
           export PATH="$(dirname "$checker"):$PATH"
           cp lean-toolchain "$build/"
-          (cd "$build" && "$checker" -v RelationGluing && "$checker" -v ProbabilityGluing && "$checker" -v RunningProbabilityJoin)
+          (cd "$build" && "$checker" -v RelationGluing && "$checker" -v ProbabilityGluing && "$checker" -v RunningProbabilityJoin && "$checker" -v ConditionalPacking)
