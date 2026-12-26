@@ -148,7 +148,7 @@ theorem short_right_data {S : Finset ℕ} {N d e : ℕ} {k : ℤ} {t : Bool}
   change m≤2*(N:ℤ) at hmN
   have hcr := hm.2.2
   change 2*(N:ℤ)<c at hcr
-  have hcRow : c∈row d k L := row_next hm.2.1 (by omega) (by change m+(d:ℤ)<L; omega)
+  have hcRow : c∈row d k L := row_next hm.2.1 (by omega) (by omega)
   have hc'Row : c+(d:ℤ)∈row d k L := row_next hcRow (by omega) (by dsimp [c]; omega)
   have hc : c∈P := mem_filter.mpr ⟨row_mem_pool hd hcRow,hcr⟩
   have hc' : c+(d:ℤ)∈P := mem_filter.mpr ⟨row_mem_pool hd hc'Row,by omega⟩
@@ -320,7 +320,7 @@ theorem actual_outer_templates {S : Finset ℕ} {N d e : ℕ} {k : ℤ} {t : Boo
     have hP : P={u,u+(d:ℤ),u+(e:ℤ)} := hfill P hl _ _ _ (by simpa [h3] using ha)
       (by simpa [h3] using ha') (by simpa [h4] using hA') (by omega) (by omega) (by omega)
     have hQ : Q={v,v-(d:ℤ),v-(e:ℤ)} := hfill Q hr _ _ _
-      (by convert hc' using 1 <;> omega) (by simpa [h5] using hc) (by simpa [h6] using hC)
+      (by convert hc' using 1; omega) (by simpa [h5] using hc) (by simpa [h6] using hC)
       (by omega) (by omega) (by omega)
     refine ⟨0,u,q,hq,?_,?_,dlarge,?_,?_⟩
     · change (d:ℤ)=q*5
@@ -361,10 +361,10 @@ theorem actual_outer_templates {S : Finset ℕ} {N d e : ℕ} {k : ℤ} {t : Boo
       simp [rightShape,hx,hy,hz]
   · obtain ⟨h1,h2,h3,h4,h5,h6,h7⟩ := h
     have hP : P={u,u-(d:ℤ),u-(e:ℤ)} := hfill P hl _ _ _
-      (by convert ha' using 1 <;> omega) (by simpa [h3] using ha) (by simpa [h4] using hA)
+      (by convert ha' using 1; omega) (by simpa [h3] using ha) (by simpa [h4] using hA)
       (by omega) (by omega) (by omega)
     have hQ : Q={v,v-(d:ℤ),v-(e:ℤ)} := hfill Q hr _ _ _
-      (by convert hc' using 1 <;> omega) (by simpa [h5] using hc) (by simpa [h6] using hC)
+      (by convert hc' using 1; omega) (by simpa [h5] using hc) (by simpa [h6] using hC)
       (by omega) (by omega) (by omega)
     refine ⟨2,u,q,hq,?_,?_,dlarge,?_,?_⟩
     · change (d:ℤ)=q*4
@@ -384,7 +384,7 @@ theorem actual_outer_templates {S : Finset ℕ} {N d e : ℕ} {k : ℤ} {t : Boo
       simp [rightShape,hx,hy,hz]
   · obtain ⟨h1,h2,h3,h4,h5,h6,h7⟩ := h
     have hP : P={u,u-(d:ℤ),u-(e:ℤ)} := hfill P hl _ _ _
-      (by convert ha' using 1 <;> omega) (by simpa [h3] using ha) (by simpa [h4] using hA)
+      (by convert ha' using 1; omega) (by simpa [h3] using ha) (by simpa [h4] using hA)
       (by omega) (by omega) (by omega)
     have hQ : Q={v,v+(d:ℤ),v+(e:ℤ)} := hfill Q hr _ _ _ (by simpa [h5] using hc)
       (by simpa [h5] using hc') (by simpa [h6] using hC') (by omega) (by omega) (by omega)
