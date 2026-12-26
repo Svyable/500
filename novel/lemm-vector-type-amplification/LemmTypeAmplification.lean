@@ -39,20 +39,27 @@ theorem projected_cost (j : Fin 3) :
     exact projection_mass_sum j
   rw [TypeClassAsymptotics.cost_eq_logRatio, hsum]
   unfold projectionCost
-  exact Finset.sum_coe_sort _ _
+  change (∑ z : projectionRange j, logCost (projectionMass j z.val)) =
+    ∑ z ∈ projectionRange j, logCost (projectionMass j z)
+  rw [Finset.sum_coe_sort]
+
+private theorem eventual_gap_generic {A B : Type*} [Fintype A] [Fintype B]
+    (c : A → ℕ) (d : B → ℕ) (r : ℝ)
+    (h : r * TypeClassAsymptotics.cost d < TypeClassAsymptotics.cost c) :
+    ∀ᶠ n : ℕ in atTop,
+      r * (Real.log (Nat.multinomial univ (fun b => d b*n) : ℝ) / n) <
+        Real.log (Nat.multinomial univ (fun a => c a*n) : ℝ) / n :=
+  ((tendsto_const_nhds (x := r)).mul (TypeClassAsymptotics.tendsto_log_multinomial d)).eventually_lt
+    (TypeClassAsymptotics.tendsto_log_multinomial c) h
 
 theorem eventual_log_gap (j : Fin 3) :
     ∀ᶠ n : ℕ in atTop,
       (1778988 : ℝ)/1000000 *
         (Real.log (Nat.multinomial univ (fun z : projectionRange j => projectionMass j z.val*n) : ℝ) / n)
       < Real.log (Nat.multinomial univ (fun i : Fin 7 => mass i*n) : ℝ) / n := by
-  have hs := TypeClassAsymptotics.tendsto_log_multinomial mass
-  have hp := TypeClassAsymptotics.tendsto_log_multinomial
-    (fun z : projectionRange j => projectionMass j z.val)
-  rw [source_cost] at hs
-  rw [projected_cost] at hp
-  exact ((tendsto_const_nhds (x := (1778988 : ℝ)/1000000)).mul hp).eventually_lt hs
-    (cost_ratio_certificate j)
+  apply eventual_gap_generic
+  rw [source_cost, projected_cost]
+  exact cost_ratio_certificate j
 
 theorem eventual_log_source_gt (B : ℝ) :
     ∀ᶠ n : ℕ in atTop, B < Real.log (Nat.multinomial univ (fun i : Fin 7 => mass i*n) : ℝ) := by
@@ -100,6 +107,7 @@ theorem card_projectionWords (w : I → Fin 7) (j : Fin 3) :
       exact congrArg (fun z : I → projectionRange j => Subtype.val ∘ z) he
   rw [h, card_image_of_injective _ hg, card_univ]
 
+omit [DecidableEq I] in
 theorem projected_histogram (w : I → Fin 7) (n : ℕ)
     (hw : ∀ i, count w i = mass i*n) (j : Fin 3) (z : projectionRange j) :
     count (projection j ∘ w) z = projectionMass j z.val*n := by
@@ -119,9 +127,9 @@ theorem eventual_vector_card_gap (B : ℝ) :
     eventual_log_source_gt B, eventually_gt_atTop (0 : ℕ)] with n h0 h1 h2 hB hn
   have hsum : ∑ i, mass i*n = 1000000*n := by rw [← sum_mul, mass_sum]
   obtain ⟨w, hw⟩ := exists_word_of_counts (1000000*n) (fun i => mass i*n) hsum
+  have hcount : count w = fun i => mass i*n := funext hw
   refine ⟨w, hw, ?_, fun j => ?_⟩
-  · rw [card_differenceWords, card_multinomial]
-    simp_rw [hw]
+  · rw [card_differenceWords, card_multinomial, hcount]
     exact hB
   have hgap (j : Fin 3) : (1778988 : ℝ)/1000000 *
       (Real.log (Nat.multinomial univ (fun z : projectionRange j => projectionMass j z.val*n) : ℝ) / n)
@@ -134,8 +142,9 @@ theorem eventual_vector_card_gap (B : ℝ) :
   rw [← mul_div_assoc] at hh
   have hn' : 0 < (n : ℝ) := by exact_mod_cast hn
   have hh' := (div_lt_div_iff_of_pos_right hn').mp hh
-  rw [card_differenceWords, card_projectionWords, card_multinomial, card_multinomial]
-  simp_rw [hw, projected_histogram w n hw]
+  have hpcount : count (projection j ∘ w) = fun z => projectionMass j z.val*n :=
+    funext (projected_histogram w n hw j)
+  rw [card_differenceWords, card_projectionWords, card_multinomial, card_multinomial, hcount, hpcount]
   exact hh'
 
 #print axioms projection_counts
