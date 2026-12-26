@@ -40,6 +40,7 @@ jobs:
           trap 'rm -rf "$build"' EXIT
           export LEAN_PATH="$build:$(lake env printenv LEAN_PATH)"
           lean -j2 -DwarningAsError=true -o "$build/PricedHistory.olean" PricedHistory.lean | tee "$build/audit.log"
+          if grep -n 'warning:' "$build/audit.log"; then exit 1; fi
           python3 - "$build/audit.log" <<'PY'
           import re
           import sys
