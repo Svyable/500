@@ -1,0 +1,768 @@
+import DominoActualReplay
+import TylerReplay
+
+/-! # One-shot paired rectangle clusters
+Phase one takes the fixed-side union closure of all rectangle blocks. Sharing
+one edge while changing both sides is killed by the seven-row domino. The
+second phase can test two terminal blocks with different fixed sides only
+once: a shared-vertex interface or a disjoint-center interface already exceeds
+fifteen actual marks. Thus no iterative large-cluster catalogue is needed.
+The arithmetic interfaces below are independent of common-origin fidelity;
+the final consumer reinstates it. -/
+namespace Tyler650.Domino
+open Finset Tyler650.WindowSymmetry Tyler650.ThreeMiddle
+
+/-- Two shifts associated with a positive gap force the other two points to
+lie strictly below the smaller point in the given pair. -/
+theorem positive_shift_pair {a b c d u : ℤ} (hab : a < b) (hcd : c < d) (hu : 0 < u)
+    (h1 : a-2*u∈({a,b,c,d}:Finset ℤ))
+    (h2 : ∃ z∈({a,b,c,d}:Finset ℤ), 2*z=2*a-u) :
+    a-2*u=c ∧ 2*d=2*a-u := by
+  obtain ⟨z,hz,he⟩ := h2
+  simp only [mem_insert,mem_singleton] at h1 hz
+  rcases h1 with h|h|h|h <;> rcases hz with k|k|k|k <;> omega
+
+theorem negative_shift_pair {a b c d u : ℤ} (hab : a < b) (hcd : c < d) (hu : u<0)
+    (h1 : b-2*u∈({a,b,c,d}:Finset ℤ))
+    (h2 : ∃ z∈({a,b,c,d}:Finset ℤ), 2*z=2*b-u) :
+    b-2*u=d ∧ 2*c=2*b-u := by
+  obtain ⟨z,hz,he⟩ := h2
+  simp only [mem_insert,mem_singleton] at h1 hz
+  rcases h1 with h|h|h|h <;> rcases hz with k|k|k|k <;> omega
+
+/-- The exact four-point shift interface cannot support both rectangles on
+only four outer marks on each side. The two shifts have ratio four. -/
+theorem four_shift_false {a b c d u v : ℤ} (hab : a < b) (hcd : c < d)
+    (hu : u≠0) (hv : v≠0)
+    (hP : ∀ y∈({a,b}:Finset ℤ), y-2*u∈({a,b,c,d}:Finset ℤ) ∧
+      ∃ z∈({a,b,c,d}:Finset ℤ), 2*z=2*y-u)
+    (hQ : ∀ y∈({c,d}:Finset ℤ), y-2*v∈({a,b,c,d}:Finset ℤ) ∧
+      ∃ z∈({a,b,c,d}:Finset ℤ), 2*z=2*y-v) : False := by
+  have swapSet : ({a,b,c,d}:Finset ℤ)={c,d,a,b} := by
+    ext x
+    simp only [mem_insert,mem_singleton]
+    tauto
+  have positiveCase (a b c d u v : ℤ) (hab : a < b) (hcd : c < d)
+      (hu : 0 < u) (hv : v≠0)
+      (hP : ∀ y∈({a,b}:Finset ℤ), y-2*u∈({a,b,c,d}:Finset ℤ) ∧
+        ∃ z∈({a,b,c,d}:Finset ℤ), 2*z=2*y-u)
+      (hQ : ∀ y∈({c,d}:Finset ℤ), y-2*v∈({a,b,c,d}:Finset ℤ) ∧
+        ∃ z∈({a,b,c,d}:Finset ℤ), 2*z=2*y-v) : False := by
+    have hs : ({a,b,c,d}:Finset ℤ)={c,d,a,b} := by
+      ext x
+      simp only [mem_insert,mem_singleton]
+      tauto
+    have hpa := hP a (by simp)
+    have hpa' := positive_shift_pair hab hcd hu hpa.1 hpa.2
+    by_cases hvp : 0 < v
+    · have hqc := hQ c (by simp)
+      rw [hs] at hqc
+      have hqc' := positive_shift_pair hcd hab hvp hqc.1 hqc.2
+      omega
+    · have hvn : v<0 := by omega
+      have hqd := hQ d (by simp)
+      rw [hs] at hqd
+      have hqd' := negative_shift_pair hcd hab hvn hqd.1 hqd.2
+      obtain ⟨z,hz,he⟩ := (hP b (by simp)).2
+      simp only [mem_insert,mem_singleton] at hz
+      rcases hz with h|h|h|h <;> omega
+  rcases lt_or_gt_of_ne hu with hun|hup
+  · rcases lt_or_gt_of_ne hv with hvn|hvp
+    · have hpb := hP b (by simp)
+      have hpb' := negative_shift_pair hab hcd hun hpb.1 hpb.2
+      have hqd := hQ d (by simp)
+      rw [swapSet] at hqd
+      have hqd' := negative_shift_pair hcd hab hvn hqd.1 hqd.2
+      omega
+    · apply positiveCase c d a b v u hcd hab hvp hu
+      · intro y hy
+        rw [←swapSet]
+        exact hQ y hy
+      · intro y hy
+        rw [←swapSet]
+        exact hP y hy
+  · exact positiveCase a b c d u v hab hcd hup hv hP hQ
+
+/-- Exact shared-vertex interface: the four common-center corner marks consume
+four places on each outer side. Saturating both is impossible by the shift
+obstruction, so one side must pay a fifth mark. -/
+theorem shared_vertex_outer_ge9 {L R : Finset ℤ} {c u v p q r s : ℤ}
+    (hpq : p < q) (hrs : r < s) (hu : u≠c) (hv : v≠c)
+    (hpr : p≠r) (hps : p≠s) (hqr : q≠r) (hqs : q≠s)
+    (hCommon : ∀ b∈({p,q,r,s}:Finset ℤ), 2*c-b∈L ∧ 2*b-c∈R)
+    (hP : ∀ b∈({p,q}:Finset ℤ), 2*u-b∈L ∧ 2*b-u∈R)
+    (hQ : ∀ b∈({r,s}:Finset ℤ), 2*v-b∈L ∧ 2*b-v∈R) :
+    9 ≤ L.card+R.card := by
+  classical
+  let B : Finset ℤ := {p,q,r,s}
+  let L0 := B.image fun b => 2*c-b
+  let R0 := B.image fun b => 2*b-c
+  have hB : B.card=4 := by
+    simp [B,Finset.card_insert_of_notMem,ne_of_lt hpq,ne_of_lt hrs,hpr,hps,hqr,hqs]
+  have hLI : Function.Injective fun b : ℤ => 2*c-b := by intro a b h; omega
+  have hRI : Function.Injective fun b : ℤ => 2*b-c := by intro a b h; omega
+  have hL0 : L0.card=4 := by rw [show L0.card=B.card by exact card_image_of_injective _ hLI,hB]
+  have hR0 : R0.card=4 := by rw [show R0.card=B.card by exact card_image_of_injective _ hRI,hB]
+  have hLS : L0⊆L := by
+    intro y hy
+    obtain ⟨b,hb,rfl⟩ := mem_image.mp hy
+    exact (hCommon b hb).1
+  have hRS : R0⊆R := by
+    intro y hy
+    obtain ⟨b,hb,rfl⟩ := mem_image.mp hy
+    exact (hCommon b hb).2
+  by_contra! hn
+  have hl := card_le_card hLS
+  have hr := card_le_card hRS
+  have hLe : L0=L := eq_of_subset_of_card_le hLS (by omega)
+  have hRe : R0=R := eq_of_subset_of_card_le hRS (by omega)
+  have shift (a b : ℤ) (hL : 2*a-b∈L) (hR : 2*b-a∈R) :
+      b-2*(a-c)∈B ∧ ∃ z∈B, 2*z=2*b-(a-c) := by
+    rw [←hLe] at hL
+    rw [←hRe] at hR
+    obtain ⟨l,hl,heL⟩ := mem_image.mp hL
+    obtain ⟨r,hr,heR⟩ := mem_image.mp hR
+    refine ⟨?_,r,hr,by omega⟩
+    rw [show b-2*(a-c)=l by omega]
+    exact hl
+  exact four_shift_false hpq hrs (by omega : u-c≠0) (by omega : v-c≠0)
+    (fun b hb => shift u b (hP b hb).1 (hP b hb).2)
+    (fun b hb => shift v b (hQ b hb).1 (hQ b hb).2)
+
+structure Rect where
+  low : Finset ℤ
+  high : Finset ℤ
+  deriving DecidableEq
+
+def Rect.Realized (S : Finset ℕ) (N : ℕ) (k : ℤ) (t : Bool) (r : Rect) : Prop :=
+  r.low.card=2 ∧ r.high.card=2 ∧
+  ∀ a∈r.low, ∀ b∈r.high, ∃ d : ℕ, DoubleRow S N d k t a b
+
+def Rect.leftCorners (r : Rect) : Finset ℤ :=
+  (r.low×ˢr.high).image fun p => 2*p.1-p.2
+def Rect.rightCorners (r : Rect) : Finset ℤ :=
+  (r.low×ˢr.high).image fun p => 2*p.2-p.1
+def Rect.centers (r : Rect) : Finset ℤ := r.low∪r.high
+
+theorem double_straddle {S : Finset ℕ} {N d : ℕ} {k : ℤ} {t : Bool} {a b : ℤ}
+    (h : DoubleRow S N d k t a b) : 2*a≤3*(N:ℤ) ∧ 3*(N:ℤ)<2*b := by
+  have hc := double_corner h
+  have hl := (mem_filter.mp hc.1).2
+  have hr := (mem_filter.mp hc.2).2
+  have ha := (mem_filter.mp h.2.2.2.1).2.1
+  have hb := (mem_filter.mp h.2.2.2.2.1).2.2
+  omega
+
+theorem realized_low {S : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool} {r : Rect}
+    (hr : r.Realized S N k t) {a : ℤ} (ha : a∈r.low) :
+    a∈middlePool S N k (phaseLength N t) ∧ 2*a≤3*(N:ℤ) := by
+  have hc := hr.2.1
+  obtain ⟨b,hb⟩ := card_pos.mp (show 0 < r.high.card by omega)
+  obtain ⟨d,hd⟩ := hr.2.2 a ha b hb
+  exact ⟨hd.2.2.2.1,(double_straddle hd).1⟩
+
+theorem realized_high {S : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool} {r : Rect}
+    (hr : r.Realized S N k t) {b : ℤ} (hb : b∈r.high) :
+    b∈middlePool S N k (phaseLength N t) ∧ 3*(N:ℤ)<2*b := by
+  have hc := hr.1
+  obtain ⟨a,ha⟩ := card_pos.mp (show 0 < r.low.card by omega)
+  obtain ⟨d,hd⟩ := hr.2.2 a ha b hb
+  exact ⟨hd.2.2.2.2.1,(double_straddle hd).2⟩
+
+theorem realized_sides_disjoint {S : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool} {r s : Rect}
+    (hr : r.Realized S N k t) (hs : s.Realized S N k t) : Disjoint r.low s.high :=
+  disjoint_left.mpr (by
+    intro y hy hz
+    have h1 := (realized_low hr hy).2
+    have h2 := (realized_high hs hz).2
+    omega)
+
+theorem realized_center_card {S : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool} {r : Rect}
+    (hr : r.Realized S N k t) : r.centers.card=4 := by
+  rw [Rect.centers,card_union_of_disjoint (realized_sides_disjoint hr hr),hr.1,hr.2.1]
+
+theorem realized_center_sub {S : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool} {r : Rect}
+    (hr : r.Realized S N k t) : r.centers⊆middlePool S N k (phaseLength N t) := by
+  intro y hy
+  rcases mem_union.mp hy with h|h
+  · exact (realized_low hr h).1
+  · exact (realized_high hr h).1
+
+theorem realized_corner_sub {S : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool} {r : Rect}
+    (hr : r.Realized S N k t) :
+    r.leftCorners⊆leftPool S N k (phaseLength N t) ∧
+      r.rightCorners⊆rightPool S N k (phaseLength N t) := by
+  constructor
+  · intro y hy
+    obtain ⟨p,hp,rfl⟩ := mem_image.mp hy
+    obtain ⟨d,hd⟩ := hr.2.2 p.1 (mem_product.mp hp).1 p.2 (mem_product.mp hp).2
+    exact (double_corner hd).1
+  · intro y hy
+    obtain ⟨p,hp,rfl⟩ := mem_image.mp hy
+    obtain ⟨d,hd⟩ := hr.2.2 p.1 (mem_product.mp hp).1 p.2 (mem_product.mp hp).2
+    exact (double_corner hd).2
+
+theorem pair_sorted {P : Finset ℤ} (h : P.card=2) :
+    ∃ a b : ℤ, a < b ∧ P={a,b} := by
+  classical
+  let e := P.orderEmbOfFin h
+  let a := e 0
+  let b := e 1
+  have hab : a < b := e.strictMono (by decide : (0:Fin 2)<1)
+  refine ⟨a,b,hab,?_⟩
+  symm
+  apply eq_of_subset_of_card_le
+  · intro y hy
+    simp only [mem_insert,mem_singleton] at hy
+    rcases hy with rfl|rfl <;> exact P.orderEmbOfFin_mem h _
+  · rw [h,card_insert_of_notMem (by simp [ne_of_lt hab]),card_singleton]
+
+theorem rect_outer_ge7 {r : Rect} (hl : r.low.card=2) (hr : r.high.card=2) :
+    7 ≤ r.leftCorners.card+r.rightCorners.card := by
+  classical
+  obtain ⟨a1,a2,ha,hA⟩ := pair_sorted hl
+  obtain ⟨b1,b2,hb,hB⟩ := pair_sorted hr
+  let cast : ℤ ↪ ℝ := ⟨fun x => (x:ℝ),by intro a b h; change (a:ℝ)=(b:ℝ) at h; exact_mod_cast h⟩
+  have hL (a b : ℤ) (ha : a∈r.low) (hb : b∈r.high) :
+      2*(a:ℝ)-(b:ℝ)∈r.leftCorners.map cast := by
+    refine mem_map.mpr ⟨2*a-b,mem_image.mpr ⟨(a,b),mem_product.mpr ⟨ha,hb⟩,rfl⟩,?_⟩
+    change ((2*a-b:ℤ):ℝ)=2*(a:ℝ)-(b:ℝ)
+    push_cast
+    rfl
+  have hR (a b : ℤ) (ha : a∈r.low) (hb : b∈r.high) :
+      2*(b:ℝ)-(a:ℝ)∈r.rightCorners.map cast := by
+    refine mem_map.mpr ⟨2*b-a,mem_image.mpr ⟨(a,b),mem_product.mpr ⟨ha,hb⟩,rfl⟩,?_⟩
+    change ((2*b-a:ℤ):ℝ)=2*(b:ℝ)-(a:ℝ)
+    push_cast
+    rfl
+  have ha1 : a1∈r.low := by rw [hA]; simp
+  have ha2 : a2∈r.low := by rw [hA]; simp
+  have hb1 : b1∈r.high := by rw [hB]; simp
+  have hb2 : b2∈r.high := by rw [hB]; simp
+  have h := Tyler650.rectangle_outer_union_ge_seven
+    (show (a1:ℝ)<(a2:ℝ) by exact_mod_cast ha) (show (b1:ℝ)<(b2:ℝ) by exact_mod_cast hb)
+    (hL _ _ ha1 hb1) (hL _ _ ha1 hb2) (hL _ _ ha2 hb1) (hL _ _ ha2 hb2)
+    (hR _ _ ha1 hb1) (hR _ _ ha1 hb2) (hR _ _ ha2 hb1) (hR _ _ ha2 hb2)
+  simpa only [card_map] using h
+
+/-- If both corner sets coincide, their extremal corner pair recovers a
+common lower center. No mean or coordinate reconstruction oracle is needed. -/
+theorem same_corners_share_low {r s : Rect} (hrL : r.low.card=2) (hrH : r.high.card=2)
+    (hsL : s.low.card=2) (hsH : s.high.card=2)
+    (hL : r.leftCorners=s.leftCorners) (hR : r.rightCorners=s.rightCorners) :
+    ∃ a∈r.low, a∈s.low := by
+  classical
+  obtain ⟨a,b,hab,hrA⟩ := pair_sorted hrL
+  obtain ⟨c,d,hcd,hrB⟩ := pair_sorted hrH
+  obtain ⟨p,q,hpq,hsA⟩ := pair_sorted hsL
+  obtain ⟨u,v,huv,hsB⟩ := pair_sorted hsH
+  have minL {r : Rect} {a b c d : ℤ} (ha : a < b) (hc : c < d)
+      (hA : r.low={a,b}) (hB : r.high={c,d}) :
+      2*a-d∈r.leftCorners ∧ ∀ y∈r.leftCorners, 2*a-d ≤ y := by
+    constructor
+    · exact mem_image.mpr ⟨(a,d),mem_product.mpr ⟨by rw [hA]; simp,by rw [hB]; simp⟩,rfl⟩
+    · intro y hy
+      obtain ⟨z,hz,rfl⟩ := mem_image.mp hy
+      have h1 := (mem_product.mp hz).1
+      have h2 := (mem_product.mp hz).2
+      rw [hA] at h1
+      rw [hB] at h2
+      simp only [mem_insert,mem_singleton] at h1 h2
+      rcases h1 with h|h <;> rcases h2 with h'|h' <;> omega
+  have maxR {r : Rect} {a b c d : ℤ} (ha : a < b) (hc : c < d)
+      (hA : r.low={a,b}) (hB : r.high={c,d}) :
+      2*d-a∈r.rightCorners ∧ ∀ y∈r.rightCorners, y≤2*d-a := by
+    constructor
+    · exact mem_image.mpr ⟨(a,d),mem_product.mpr ⟨by rw [hA]; simp,by rw [hB]; simp⟩,rfl⟩
+    · intro y hy
+      obtain ⟨z,hz,rfl⟩ := mem_image.mp hy
+      have h1 := (mem_product.mp hz).1
+      have h2 := (mem_product.mp hz).2
+      rw [hA] at h1
+      rw [hB] at h2
+      simp only [mem_insert,mem_singleton] at h1 h2
+      rcases h1 with h|h <;> rcases h2 with h'|h' <;> omega
+  have h1 := minL hab hcd hrA hrB
+  have h2 := minL hpq huv hsA hsB
+  have h3 := maxR hab hcd hrA hrB
+  have h4 := maxR hpq huv hsA hsB
+  have hle1 := h1.2 _ (hL.symm ▸ h2.1)
+  have hle2 := h2.2 _ (hL ▸ h1.1)
+  have hle3 := h3.2 _ (hR.symm ▸ h4.1)
+  have hle4 := h4.2 _ (hR ▸ h3.1)
+  have he : a=p := by omega
+  exact ⟨a,by rw [hrA]; simp,by rw [he,hsA]; simp⟩
+
+/-- One-shot disjoint-center interface: eight distinct middle marks leave
+only seven slots outside. Both rectangle corner sets would have to coincide,
+forcing a common lower center, contrary to the interface. -/
+theorem disjoint_rectangles_ge16 {S : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool} {r s : Rect}
+    (hN : 0 < N) (hr : r.Realized S N k t) (hs : s.Realized S N k t)
+    (hDis : Disjoint r.centers s.centers) :
+    16≤(pool S k (phaseLength N t)).card := by
+  classical
+  let L := leftPool S N k (phaseLength N t)
+  let M := middlePool S N k (phaseLength N t)
+  let R := rightPool S N k (phaseLength N t)
+  have hsum := split_pool_card (S:=S) (N:=N) (k:=k) (L:=phaseLength N t) hN
+  change L.card+M.card+R.card=(pool S k (phaseLength N t)).card at hsum
+  have hM : 8 ≤ M.card := by
+    have h := card_le_card (union_subset (realized_center_sub hr) (realized_center_sub hs))
+    rw [card_union_of_disjoint hDis,realized_center_card hr,realized_center_card hs] at h
+    exact h
+  have hR7 := rect_outer_ge7 hr.1 hr.2.1
+  have hS7 := rect_outer_ge7 hs.1 hs.2.1
+  obtain ⟨hrL,hrR⟩ := realized_corner_sub hr
+  obtain ⟨hsL,hsR⟩ := realized_corner_sub hs
+  change r.leftCorners⊆L at hrL
+  change r.rightCorners⊆R at hrR
+  change s.leftCorners⊆L at hsL
+  change s.rightCorners⊆R at hsR
+  have h1 := card_le_card hrL
+  have h2 := card_le_card hrR
+  have h3 := card_le_card hsL
+  have h4 := card_le_card hsR
+  by_contra! hn
+  have hrLe : r.leftCorners=L := eq_of_subset_of_card_le hrL (by omega)
+  have hrRe : r.rightCorners=R := eq_of_subset_of_card_le hrR (by omega)
+  have hsLe : s.leftCorners=L := eq_of_subset_of_card_le hsL (by omega)
+  have hsRe : s.rightCorners=R := eq_of_subset_of_card_le hsR (by omega)
+  obtain ⟨a,ha,hb⟩ := same_corners_share_low hr.1 hr.2.1 hs.1 hs.2.1
+    (hrLe.trans hsLe.symm) (hrRe.trans hsRe.symm)
+  exact (disjoint_left.mp hDis) (mem_union.mpr (Or.inl ha)) (mem_union.mpr (Or.inl hb))
+
+theorem shared_pair_split {P Q : Finset ℤ} (hP : P.card=2) (hQ : Q.card=2)
+    (hne : P≠Q) (hInt : ∃ c∈P, c∈Q) :
+    ∃ c u v : ℤ, P={c,u} ∧ Q={c,v} ∧ c≠u ∧ c≠v ∧ u≠v := by
+  classical
+  obtain ⟨c,hcP,hcQ⟩ := hInt
+  have hPE : (P.erase c).card=1 := by rw [card_erase_of_mem hcP,hP]
+  have hQE : (Q.erase c).card=1 := by rw [card_erase_of_mem hcQ,hQ]
+  obtain ⟨u,hu⟩ := card_pos.mp (show 0<(P.erase c).card by omega)
+  obtain ⟨v,hv⟩ := card_pos.mp (show 0<(Q.erase c).card by omega)
+  have hcu := (mem_erase.mp hu).1.symm
+  have hcv := (mem_erase.mp hv).1.symm
+  have hP' : P={c,u} := by
+    symm
+    apply eq_of_subset_of_card_le
+    · intro x hx
+      simp only [mem_insert,mem_singleton] at hx
+      rcases hx with rfl|rfl
+      · exact hcP
+      · exact (mem_erase.mp hu).2
+    · rw [hP,card_insert_of_notMem (by simp [hcu]),card_singleton]
+  have hQ' : Q={c,v} := by
+    symm
+    apply eq_of_subset_of_card_le
+    · intro x hx
+      simp only [mem_insert,mem_singleton] at hx
+      rcases hx with rfl|rfl
+      · exact hcQ
+      · exact (mem_erase.mp hv).2
+    · rw [hQ,card_insert_of_notMem (by simp [hcv]),card_singleton]
+  refine ⟨c,u,v,hP',hQ',hcu,hcv,?_⟩
+  intro he
+  exact hne (by rw [hP',hQ',he])
+
+/-- Arithmetic and incidence accounting for a vertex-shared gluing. Either
+orientation uses the same left/right resource exchange. -/
+theorem shared_vertex_pair_charge {L M R P Q U V : Finset ℤ}
+    (hP : P.card=2) (hQ : Q.card=2) (hU : U.card=2) (hV : V.card=2)
+    (hPQ : P≠Q) (hInt : ∃ c∈P, c∈Q) (hUV : Disjoint U V)
+    (hDist : Disjoint (P∪Q) (U∪V))
+    (hSub : (P∪Q)∪(U∪V)⊆M)
+    (h1 : ∀ a∈P, ∀ b∈U, 2*a-b∈L ∧ 2*b-a∈R)
+    (h2 : ∀ a∈Q, ∀ b∈V, 2*a-b∈L ∧ 2*b-a∈R) :
+    16 ≤ L.card+M.card+R.card := by
+  classical
+  obtain ⟨c,u,v,hP',hQ',hcu,hcv,huv⟩ := shared_pair_split hP hQ hPQ hInt
+  obtain ⟨p,q,hpq,hU'⟩ := pair_sorted hU
+  obtain ⟨r,s,hrs,hV'⟩ := pair_sorted hV
+  have hcP : c∈P := by rw [hP']; simp
+  have hcQ : c∈Q := by rw [hQ']; simp
+  have huP : u∈P := by rw [hP']; simp
+  have hvQ : v∈Q := by rw [hQ']; simp
+  have hpU : p∈U := by rw [hU']; simp
+  have hqU : q∈U := by rw [hU']; simp
+  have hrV : r∈V := by rw [hV']; simp
+  have hsV : s∈V := by rw [hV']; simp
+  have hpr : p≠r := by intro h; exact (disjoint_left.mp hUV) hpU (h.symm ▸ hrV)
+  have hps : p≠s := by intro h; exact (disjoint_left.mp hUV) hpU (h.symm ▸ hsV)
+  have hqr : q≠r := by intro h; exact (disjoint_left.mp hUV) hqU (h.symm ▸ hrV)
+  have hqs : q≠s := by intro h; exact (disjoint_left.mp hUV) hqU (h.symm ▸ hsV)
+  have hCommon : ∀ b∈({p,q,r,s}:Finset ℤ), 2*c-b∈L ∧ 2*b-c∈R := by
+    intro b hb
+    simp only [mem_insert,mem_singleton] at hb
+    rcases hb with rfl|rfl|rfl|rfl
+    · exact h1 c hcP p hpU
+    · exact h1 c hcP q hqU
+    · exact h2 c hcQ r hrV
+    · exact h2 c hcQ s hsV
+  have hPcorn : ∀ b∈({p,q}:Finset ℤ), 2*u-b∈L ∧ 2*b-u∈R := by
+    intro b hb
+    exact h1 u huP b (hU'.symm ▸ hb)
+  have hQcorn : ∀ b∈({r,s}:Finset ℤ), 2*v-b∈L ∧ 2*b-v∈R := by
+    intro b hb
+    exact h2 v hvQ b (hV'.symm ▸ hb)
+  have hOuter := shared_vertex_outer_ge9 hpq hrs hcu.symm hcv.symm hpr hps hqr hqs hCommon hPcorn hQcorn
+  have hPQcard : (P∪Q).card=3 := by
+    have hEq : P∪Q={c,u,v} := by
+      rw [hP',hQ']
+      ext y
+      simp only [mem_union,mem_insert,mem_singleton]
+      tauto
+    rw [hEq]
+    simp [Finset.card_insert_of_notMem,hcu,hcv,huv]
+  have hUVcard : (U∪V).card=4 := by rw [card_union_of_disjoint hUV,hU,hV]
+  have hM := card_le_card hSub
+  rw [card_union_of_disjoint hDist,hPQcard,hUVcard] at hM
+  omega
+
+theorem realized_corner_data {S : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool} {r : Rect}
+    (hr : r.Realized S N k t) :
+    ∀ a∈r.low, ∀ b∈r.high,
+      2*a-b∈leftPool S N k (phaseLength N t) ∧
+      2*b-a∈rightPool S N k (phaseLength N t) := by
+  intro a ha b hb
+  obtain ⟨d,hd⟩ := hr.2.2 a ha b hb
+  exact double_corner hd
+
+theorem realized_union_disjoint {S : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool} {r s : Rect}
+    (hr : r.Realized S N k t) (hs : s.Realized S N k t) :
+    Disjoint (r.low∪s.low) (r.high∪s.high) := by
+  apply disjoint_left.mpr
+  intro y hy hz
+  rcases mem_union.mp hy with h|h <;> rcases mem_union.mp hz with h'|h'
+  · exact (disjoint_left.mp (realized_sides_disjoint hr hr)) h h'
+  · exact (disjoint_left.mp (realized_sides_disjoint hr hs)) h h'
+  · exact (disjoint_left.mp (realized_sides_disjoint hs hr)) h h'
+  · exact (disjoint_left.mp (realized_sides_disjoint hs hs)) h h'
+
+theorem realized_union_sub {S : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool} {r s : Rect}
+    (hr : r.Realized S N k t) (hs : s.Realized S N k t) :
+    (r.low∪s.low)∪(r.high∪s.high)⊆middlePool S N k (phaseLength N t) := by
+  intro y hy
+  rcases mem_union.mp hy with h|h
+  · rcases mem_union.mp h with h|h
+    · exact (realized_low hr h).1
+    · exact (realized_low hs h).1
+  · rcases mem_union.mp h with h|h
+    · exact (realized_high hr h).1
+    · exact (realized_high hs h).1
+
+theorem shared_low_ge16 {S : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool} {r s : Rect}
+    (hN : 0 < N) (hr : r.Realized S N k t) (hs : s.Realized S N k t)
+    (hne : r.low≠s.low) (hInt : ∃ a∈r.low, a∈s.low)
+    (hDis : Disjoint r.high s.high) : 16≤(pool S k (phaseLength N t)).card := by
+  have h := shared_vertex_pair_charge hr.1 hs.1 hr.2.1 hs.2.1 hne hInt hDis
+    (realized_union_disjoint hr hs) (realized_union_sub hr hs) (realized_corner_data hr) (realized_corner_data hs)
+  rw [split_pool_card hN] at h
+  exact h
+
+theorem shared_high_ge16 {S : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool} {r s : Rect}
+    (hN : 0 < N) (hr : r.Realized S N k t) (hs : s.Realized S N k t)
+    (hne : r.high≠s.high) (hInt : ∃ b∈r.high, b∈s.high)
+    (hDis : Disjoint r.low s.low) : 16≤(pool S k (phaseLength N t)).card := by
+  have hsub : (r.high∪s.high)∪(r.low∪s.low)⊆middlePool S N k (phaseLength N t) := by
+    rw [union_comm]
+    exact realized_union_sub hr hs
+  have h := shared_vertex_pair_charge hr.2.1 hs.2.1 hr.1 hs.1 hne hInt hDis
+    (realized_union_disjoint hr hs).symm hsub
+    (fun b hb a ha => (realized_corner_data hr a ha b hb).symm)
+    (fun b hb a ha => (realized_corner_data hs a ha b hb).symm)
+  have hsum := split_pool_card (S:=S) (N:=N) (k:=k) (L:=phaseLength N t) hN
+  omega
+
+/-- Crossing two independently changed sides along one common edge is exactly
+the seven-row domino. The cluster merge is therefore forbidden below 16. -/
+theorem shared_edge_ge16 {S : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool} {r s : Rect}
+    (hN : 0 < N) (hr : r.Realized S N k t) (hs : s.Realized S N k t)
+    (hL : r.low≠s.low) (hR : r.high≠s.high)
+    (hIL : ∃ a∈r.low, a∈s.low) (hIR : ∃ b∈r.high, b∈s.high) :
+    16≤(pool S k (phaseLength N t)).card := by
+  obtain ⟨a,u,v,hA,hA',hau,hav,huv⟩ := shared_pair_split hr.1 hs.1 hL hIL
+  obtain ⟨b,p,q,hB,hB',hbp,hbq,hpq⟩ := shared_pair_split hr.2.1 hs.2.1 hR hIR
+  let aa : Fin 3→ℤ := ![a,u,v]
+  let bb : Fin 3→ℤ := ![b,p,q]
+  have ha : Function.Injective aa := by
+    intro i j h
+    fin_cases i <;> fin_cases j <;> simp_all [aa]
+  have hb : Function.Injective bb := by
+    intro i j h
+    fin_cases i <;> fin_cases j <;> simp_all [bb]
+  have hAm (i : Fin 3) : aa i∈r.low∪s.low := by
+    fin_cases i <;> simp [aa,hA,hA']
+  have hBm (j : Fin 3) : bb j∈r.high∪s.high := by
+    fin_cases j <;> simp [bb,hB,hB']
+  have hab (i j : Fin 3) : aa i≠bb j := by
+    intro h
+    exact (disjoint_left.mp (realized_union_disjoint hr hs)) (hAm i) (h.symm ▸ hBm j)
+  apply normalized_domino_ge16 hN aa bb ha hb hab
+  intro i
+  fin_cases i
+  · exact hr.2.2 a (by rw [hA]; simp) b (by rw [hB]; simp)
+  · exact hr.2.2 u (by rw [hA]; simp) b (by rw [hB]; simp)
+  · exact hr.2.2 a (by rw [hA]; simp) p (by rw [hB]; simp)
+  · exact hr.2.2 u (by rw [hA]; simp) p (by rw [hB]; simp)
+  · exact hs.2.2 v (by rw [hA']; simp) b (by rw [hB']; simp)
+  · exact hs.2.2 a (by rw [hA']; simp) q (by rw [hB']; simp)
+  · exact hs.2.2 v (by rw [hA']; simp) q (by rw [hB']; simp)
+
+theorem intersect_of_not_disjoint {P Q : Finset ℤ} (h : ¬Disjoint P Q) :
+    ∃ c∈P, c∈Q := by
+  classical
+  by_contra! hn
+  exact h (disjoint_left.mpr (fun c hc hd => hn c hc hd))
+
+/-- Exact second-phase pairing interface: two rectangles with both side sets
+different cannot be retained together below sixteen marks. Every overlap
+type is discharged, without a repeated merge or a generic matching oracle. -/
+theorem one_shot_pair_charge {S : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool} {r s : Rect}
+    (hN : 0 < N) (hr : r.Realized S N k t) (hs : s.Realized S N k t)
+    (hL : r.low≠s.low) (hR : r.high≠s.high) :
+    16≤(pool S k (phaseLength N t)).card := by
+  classical
+  by_cases hl : Disjoint r.low s.low
+  · by_cases hh : Disjoint r.high s.high
+    · apply disjoint_rectangles_ge16 hN hr hs
+      apply disjoint_left.mpr
+      intro y hy hz
+      rcases mem_union.mp hy with h|h <;> rcases mem_union.mp hz with h'|h'
+      · exact (disjoint_left.mp hl) h h'
+      · exact (disjoint_left.mp (realized_sides_disjoint hr hs)) h h'
+      · exact (disjoint_left.mp (realized_sides_disjoint hs hr)) h' h
+      · exact (disjoint_left.mp hh) h h'
+    · exact shared_high_ge16 hN hr hs hR (intersect_of_not_disjoint hh) hl
+  · by_cases hh : Disjoint r.high s.high
+    · exact shared_low_ge16 hN hr hs hL (intersect_of_not_disjoint hl) hh
+    · exact shared_edge_ge16 hN hr hs hL hR (intersect_of_not_disjoint hl) (intersect_of_not_disjoint hh)
+
+/-- Catalogue closure: every realized rectangle in a below-16 pool belongs to
+one fixed-side cluster. Union the other side once; every cross edge already
+has a full certified middle-double row. -/
+theorem rectangle_cluster_closure {S : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool}
+    (F : Finset Rect) (hN : 0 < N) (hPool : (pool S k (phaseLength N t)).card≤15)
+    (hF : ∀ r∈F, r.Realized S N k t) :
+    (∃ A : Finset ℤ, (∀ r∈F, r.low=A) ∧
+      ∀ a∈A, ∀ b∈F.biUnion Rect.high, ∃ d : ℕ, DoubleRow S N d k t a b) ∨
+    (∃ B : Finset ℤ, (∀ r∈F, r.high=B) ∧
+      ∀ b∈B, ∀ a∈F.biUnion Rect.low, ∃ d : ℕ, DoubleRow S N d k t a b) := by
+  classical
+  have hp (r s : Rect) (hr : r∈F) (hs : s∈F) : r.low=s.low ∨ r.high=s.high := by
+    by_contra! h
+    have hh := one_shot_pair_charge hN (hF r hr) (hF s hs) h.1 h.2
+    omega
+  have hFixed : (∃ A : Finset ℤ, ∀ r∈F, r.low=A) ∨
+      (∃ B : Finset ℤ, ∀ r∈F, r.high=B) := by
+    by_cases h : F.Nonempty
+    · obtain ⟨r,hr⟩ := h
+      by_cases ha : ∀ s∈F, s.low=r.low
+      · exact Or.inl ⟨r.low,ha⟩
+      · push_neg at ha
+        obtain ⟨s,hs,hne⟩ := ha
+        have hB := (hp s r hs hr).resolve_left hne
+        refine Or.inr ⟨r.high,?_⟩
+        intro q hq
+        rcases hp q r hq hr with h|h
+        · rcases hp q s hq hs with h'|h'
+          · exact (hne (h'.symm.trans h)).elim
+          · exact h'.trans hB
+        · exact h
+    · exact Or.inl ⟨∅,fun r hr => (h ⟨r,hr⟩).elim⟩
+  rcases hFixed with ⟨A,hA⟩|⟨B,hB⟩
+  · refine Or.inl ⟨A,hA,?_⟩
+    intro a ha b hb
+    obtain ⟨r,hr,hb⟩ := mem_biUnion.mp hb
+    exact (hF r hr).2.2 a ((hA r hr).symm ▸ ha) b hb
+  · refine Or.inr ⟨B,hB,?_⟩
+    intro b hb a ha
+    obtain ⟨r,hr,ha⟩ := mem_biUnion.mp ha
+    exact (hF r hr).2.2 a ha b ((hB r hr).symm ▸ hb)
+
+/-- A finite terminal family has already merged every common-side block.
+The exact unmatched-pair condition is ordinary one-shot maximality, not a
+recursive merge rule. Since any admissible pair costs sixteen marks, the
+matching is empty in a below-16 pool and maximality leaves at most one block. -/
+def Terminal (F : Finset Rect) : Prop :=
+  ∀ r∈F, ∀ s∈F, r≠s → r.low≠s.low ∧ r.high≠s.high
+
+def Pairing (F : Finset Rect) (E : Finset (Rect×Rect)) : Prop :=
+  (∀ p∈E, p.1∈F ∧ p.2∈F ∧ p.1.low≠p.2.low ∧ p.1.high≠p.2.high) ∧
+  (∀ p∈E, ∀ q∈E, p≠q → p.1≠q.1 ∧ p.1≠q.2 ∧ p.2≠q.1 ∧ p.2≠q.2) ∧
+  (∀ r∈F, ∀ s∈F, r.low≠s.low → r.high≠s.high →
+    (∃ p∈E, r=p.1 ∨ r=p.2) ∨ (∃ p∈E, s=p.1 ∨ s=p.2))
+
+def PartialPairing (F : Finset Rect) (E : Finset (Rect×Rect)) : Prop :=
+  (∀ p∈E, p.1∈F ∧ p.2∈F ∧ p.1.low≠p.2.low ∧ p.1.high≠p.2.high) ∧
+  (∀ p∈E, ∀ q∈E, p≠q → p.1≠q.1 ∧ p.1≠q.2 ∧ p.2≠q.1 ∧ p.2≠q.2)
+
+/-- Finite maximality is an existence theorem here, not an assumed catalogue
+condition. Maximize the number of disjoint exact-interface pairs once. -/
+theorem one_shot_pairing_exists (F : Finset Rect) : ∃ E, Pairing F E := by
+  classical
+  let legal := (F×ˢF).filter fun p => p.1.low≠p.2.low ∧ p.1.high≠p.2.high
+  let candidates := legal.powerset.filter fun E => PartialPairing F E
+  have hEmpty : ∅∈candidates := by simp [candidates,PartialPairing]
+  let counts := candidates.image Finset.card
+  have hcounts : counts.Nonempty := ⟨0,mem_image.mpr ⟨∅,hEmpty,card_empty⟩⟩
+  obtain ⟨E,hE,hEC⟩ := mem_image.mp (max'_mem counts hcounts)
+  have hpart := (mem_filter.mp hE).2
+  refine ⟨E,hpart.1,hpart.2,?_⟩
+  intro r hr s hs hL hR
+  by_contra hn
+  have hnr (p : Rect×Rect) (hp : p∈E) : r≠p.1 ∧ r≠p.2 := by
+    constructor
+    · intro he
+      exact hn (Or.inl ⟨p,hp,Or.inl he⟩)
+    · intro he
+      exact hn (Or.inl ⟨p,hp,Or.inr he⟩)
+  have hns (p : Rect×Rect) (hp : p∈E) : s≠p.1 ∧ s≠p.2 := by
+    constructor
+    · intro he
+      exact hn (Or.inr ⟨p,hp,Or.inl he⟩)
+    · intro he
+      exact hn (Or.inr ⟨p,hp,Or.inr he⟩)
+  have hnot : (r,s)∉E := fun hp => (hnr (r,s) hp).1 rfl
+  have hsub : insert (r,s) E⊆legal := by
+    intro p hp
+    rcases mem_insert.mp hp with h|h
+    · subst p
+      exact mem_filter.mpr ⟨mem_product.mpr ⟨hr,hs⟩,hL,hR⟩
+    · exact mem_powerset.mp (mem_filter.mp hE).1 h
+  have hpart' : PartialPairing F (insert (r,s) E) := by
+    constructor
+    · intro p hp
+      rcases mem_insert.mp hp with h|h
+      · subst p
+        exact ⟨hr,hs,hL,hR⟩
+      · exact hpart.1 p h
+    · intro p hp q hq hne
+      rcases mem_insert.mp hp with h|h <;> rcases mem_insert.mp hq with h'|h'
+      · exact (hne (h.trans h'.symm)).elim
+      · subst p
+        exact ⟨(hnr q h').1,(hnr q h').2,(hns q h').1,(hns q h').2⟩
+      · subst q
+        exact ⟨(hnr p h).1.symm,(hns p h).1.symm,(hnr p h).2.symm,(hns p h).2.symm⟩
+      · exact hpart.2 p h q h' hne
+  have hE' : insert (r,s) E∈candidates := mem_filter.mpr ⟨mem_powerset.mpr hsub,hpart'⟩
+  have hm := le_max' counts _ (mem_image.mpr ⟨insert (r,s) E,hE',rfl⟩)
+  rw [card_insert_of_notMem hnot,←hEC] at hm
+  omega
+
+theorem terminal_matching_at_most_one {S : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool}
+    (F : Finset Rect) (E : Finset (Rect×Rect))
+    (hN : 0 < N) (hPool : (pool S k (phaseLength N t)).card≤15)
+    (hF : ∀ r∈F, r.Realized S N k t) (hTerm : Terminal F) (hPair : Pairing F E) :
+    E=∅ ∧ F.card≤1 := by
+  classical
+  have hEmpty : E=∅ := by
+    by_contra h
+    obtain ⟨p,hp⟩ := nonempty_iff_ne_empty.mpr h
+    obtain ⟨hp1,hp2,hL,hR⟩ := hPair.1 p hp
+    have hh := one_shot_pair_charge hN (hF p.1 hp1) (hF p.2 hp2) hL hR
+    omega
+  refine ⟨hEmpty,card_le_one.mpr ?_⟩
+  intro r hr s hs
+  by_contra he
+  have h := hTerm r hr s hs he
+  have hMax := hPair.2.2 r hr s hs h.1 h.2
+  rw [hEmpty] at hMax
+  simp at hMax
+
+theorem actual_rectangle_cluster_closure {S M : Finset ℕ} {N : ℕ} {x : ℝ} {k : ℤ} {t : Bool}
+    (hx : 1 ≤ x) (hN : 0 < N) (hphase : Phase x k t)
+    (marks : ∀ m : ℕ, m∈M ↔ x<(m:ℝ) ∧ (m:ℝ) < x+3*(N:ℝ) ∧ ∃ d∈S, d∣m)
+    (hPool : M.card≤15) (F : Finset Rect) (hF : ∀ r∈F, r.Realized S N k t) :
+    (∃ A : Finset ℤ, (∀ r∈F, r.low=A) ∧
+      ∀ a∈A, ∀ b∈F.biUnion Rect.high, ∃ d : ℕ, DoubleRow S N d k t a b) ∨
+    (∃ B : Finset ℤ, (∀ r∈F, r.high=B) ∧
+      ∀ b∈B, ∀ a∈F.biUnion Rect.low, ∃ d : ℕ, DoubleRow S N d k t a b) := by
+  apply rectangle_cluster_closure F hN _ hF
+  rw [←actual_pool_card hx hphase marks]
+  exact hPool
+
+/-- Exact phase-two controls: the sharp sixteen-mark domino supplies two
+terminal blocks, so the empty pairing fails maximality. A fifteen-mark
+K2,3 control supplies two rectangles with a common entire side, which must
+be merged rather than charged as a terminal pair. -/
+def sharpRect1 : Rect := ⟨{79,67},{126,124}⟩
+def sharpRect2 : Rect := ⟨{79,83},{126,132}⟩
+
+theorem sharp_rect1 : sharpRect1.Realized sharpS 66 sharpK false := by
+  refine ⟨by decide,by decide,?_⟩
+  intro a ha b hb
+  simp only [sharpRect1,mem_insert,mem_singleton] at ha hb
+  rcases ha with rfl|rfl <;> rcases hb with rfl|rfl
+  · exact ⟨47,sharp_rows 0⟩
+  · exact ⟨45,sharp_rows 2⟩
+  · exact ⟨59,sharp_rows 1⟩
+  · exact ⟨57,sharp_rows 3⟩
+
+theorem sharp_rect2 : sharpRect2.Realized sharpS 66 sharpK false := by
+  refine ⟨by decide,by decide,?_⟩
+  intro a ha b hb
+  simp only [sharpRect2,mem_insert,mem_singleton] at ha hb
+  rcases ha with rfl|rfl <;> rcases hb with rfl|rfl
+  · exact ⟨47,sharp_rows 0⟩
+  · exact ⟨53,sharp_rows 5⟩
+  · exact ⟨43,sharp_rows 4⟩
+  · exact ⟨49,sharp_rows 6⟩
+
+theorem sharp_empty_not_maximal :
+    ¬Pairing ({sharpRect1,sharpRect2}:Finset Rect) ∅ := by
+  intro h
+  have hL : sharpRect1.low≠sharpRect2.low := by decide +kernel
+  have hR : sharpRect1.high≠sharpRect2.high := by decide +kernel
+  have he := h.2.2 sharpRect1 (by simp) sharpRect2 (by simp) hL hR
+  simp at he
+
+def sameSideS : Finset ℕ := {31,37,43,28,34,40}
+def sameSideK : ℤ := 21553232
+def sameSideRect1 : Rect := ⟨{45,48},{76,82}⟩
+def sameSideRect2 : Rect := ⟨{45,48},{82,88}⟩
+
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 3000000 in
+theorem same_side_control :
+    (pool sameSideS sameSideK (phaseLength 44 false)).card=15 ∧
+    sameSideRect1.Realized sameSideS 44 sameSideK false ∧
+    sameSideRect2.Realized sameSideS 44 sameSideK false ∧
+    sameSideRect1.low=sameSideRect2.low ∧ sameSideRect1≠sameSideRect2 := by
+  refine ⟨by decide +kernel,?_,?_,rfl,by decide +kernel⟩
+  · refine ⟨by decide,by decide,?_⟩
+    intro a ha b hb
+    simp only [sameSideRect1,mem_insert,mem_singleton] at ha hb
+    rcases ha with rfl|rfl <;> rcases hb with rfl|rfl
+    · exact ⟨31,by unfold DoubleRow; decide +kernel⟩
+    · exact ⟨37,by unfold DoubleRow; decide +kernel⟩
+    · exact ⟨28,by unfold DoubleRow; decide +kernel⟩
+    · exact ⟨34,by unfold DoubleRow; decide +kernel⟩
+  · refine ⟨by decide,by decide,?_⟩
+    intro a ha b hb
+    simp only [sameSideRect2,mem_insert,mem_singleton] at ha hb
+    rcases ha with rfl|rfl <;> rcases hb with rfl|rfl
+    · exact ⟨37,by unfold DoubleRow; decide +kernel⟩
+    · exact ⟨43,by unfold DoubleRow; decide +kernel⟩
+    · exact ⟨34,by unfold DoubleRow; decide +kernel⟩
+    · exact ⟨40,by unfold DoubleRow; decide +kernel⟩
+
+#print axioms sharp_rect1
+#print axioms sharp_rect2
+#print axioms sharp_empty_not_maximal
+#print axioms same_side_control
+#print axioms positive_shift_pair
+#print axioms four_shift_false
+#print axioms shared_vertex_outer_ge9
+#print axioms rect_outer_ge7
+#print axioms same_corners_share_low
+#print axioms disjoint_rectangles_ge16
+#print axioms shared_vertex_pair_charge
+#print axioms shared_low_ge16
+#print axioms shared_high_ge16
+#print axioms shared_edge_ge16
+#print axioms one_shot_pair_charge
+#print axioms rectangle_cluster_closure
+#print axioms one_shot_pairing_exists
+#print axioms terminal_matching_at_most_one
+#print axioms actual_rectangle_cluster_closure
+end Tyler650.Domino
