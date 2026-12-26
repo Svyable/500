@@ -20,3 +20,9 @@ The full coefficient `c<1−θ` is an exact transfer theorem with the explicitly
 - Mathlib 56a0058, Bo Cowgill's `Nat.maxPrimeFac`, and its Chebyshev/primorial bound.
 
 The stronger uniform-shift statement is a direct extension of the signed difference estimate; literature and registry preflight found no exact duplicate, not a claim of priority. Kernel receipts, not this note, decide formal certification.
+
+## Controls
+
+An independent integer enumeration of all signed shifts 1 ≤ |r| ≤ floor(sqrt(n!)), n=2,…,10, checked 5,638 exact coprime divided triples, of which 4,342 had gcd greater than one and 2,819 had negative shifts. Every triple was correctly ordered for its sign, and the identity g·(|r|/g)=|r| held. These are arithmetic controls, not tests of the unknown asymptotic threshold. The exponent-one boundary is certified symbolically in `boundary_shift`.
+
+The precise compatible PNT dependency gap: Mathlib's `Nat.tendsto_log_primorial_div_atTop` first appears at 99fb99cb24fb9e339255260a2090c4770563fa43 (Lean 4.36.0-rc2); this project intentionally retains the donor's exact 4.35.0 pin.
