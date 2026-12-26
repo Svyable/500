@@ -31,7 +31,8 @@ theorem hist_eq_of_multiset_eq {V W : Type*} [DecidableEq W]
     {G H : Finset V} {p : V→W} (h : G.val.map p=H.val.map p) (z : W) :
     hist G p z=hist H p z := by
   have he := congrArg (Multiset.count z) h
-  simpa [hist,Multiset.count_map,Multiset.countP_eq_card_filter] using he
+  change (G.val.filter (fun a=>p a=z)).card=(H.val.filter (fun a=>p a=z)).card
+  simpa only [Multiset.count_map,Multiset.countP_eq_card_filter,eq_comm] using he
 
 theorem base_histograms :
     (∀ z, hist graphG fstProj z=hist graphH fstProj z) ∧
@@ -68,7 +69,7 @@ theorem image_hist_eq {V W Z : Type*} [DecidableEq W] [DecidableEq Z]
       exact ⟨⟨x,hx,rfl⟩,hp⟩
   unfold hist
   rw [he,card_image_of_injOn]
-  exact hf.mono (filter_subset _ _)
+  exact hf.mono (show G.filter (fun x=>p (f x)=z) ⊆ G from filter_subset _ _)
 
 def words (G : Finset Edge) (k : ℕ) :=
   Fintype.piFinset (fun _ : Fin k=>G)
@@ -132,7 +133,8 @@ theorem scalar_hist_transport (G H : Finset Edge) (p : Edge→ℤ) (k : ℕ)
       apply filter_eq_empty_iff.mpr
       intro w hw he
       exact hex ⟨_,mem_union_right _ (mem_image_of_mem _ hw),he⟩
-    simp [hist,hg,hh]
+    unfold hist
+    rw [hg,hh]
 
 #print axioms base_projections
 #print axioms hist_eq_of_multiset_eq
@@ -177,7 +179,7 @@ theorem codeGraph_card (G : Finset Edge) (k : ℕ) (f : Vec (Fin k)→ℤ)
     (codeGraph G k f).card = G.card^k := by
   unfold codeGraph
   rw [card_image_of_injOn (codeWord_inj G k f hf)]
-  exact Fintype.card_piFinset_const
+  exact Fintype.card_piFinset_const G k
 
 theorem code_proj_hist (G : Finset Edge) (k : ℕ) (f : Vec (Fin k)→ℤ) (p : Edge→ℤ)
     (hf : Set.InjOn f (graphPool G k:Set (Vec (Fin k))))
@@ -262,4 +264,91 @@ theorem tensor_same_shadow (k : ℕ) :
 #print axioms code_proj_hist
 #print axioms code_diff_card
 #print axioms tensor_same_shadow
+end MarginalShadow
+
+namespace MarginalShadow
+
+/-- A symmetric endpoint-weight function cannot distinguish the two graphs
+in any sum bin, no matter how that symmetric weight was chosen. -/
+theorem weighted_bin_eq {M : Type*} [AddCommMonoid M]
+    (w : ℤ→ℤ→M) (hw : ∀ x y,w x y=w y x) (z : ℤ) :
+    ∑ e∈graphG.filter (fun e=>sumProj e=z), w e.1 e.2 =
+      ∑ e∈graphH.filter (fun e=>sumProj e=z), w e.1 e.2 := by
+  classical
+  let q (p : ℤ×ℤ×ℤ) := if p.1=z then w p.2.1 p.2.2 else 0
+  have h := congrArg (fun s : Multiset (ℤ×ℤ×ℤ) => (s.map q).sum) unordered_bin_shadow
+  rw [Multiset.map_map,Multiset.map_map,← Finset.sum_eq_multiset_sum,← Finset.sum_eq_multiset_sum] at h
+  have he (p : Edge) : q (sumProj p,min p.1 p.2,max p.1 p.2) =
+      if sumProj p=z then w p.1 p.2 else 0 := by
+    by_cases hn : p.1≤p.2
+    · simp [q,min_eq_left hn,max_eq_right hn]
+    · have hn' := le_of_not_ge hn
+      simp [q,min_eq_right hn',max_eq_left hn',hw p.2 p.1]
+  rw [sum_filter,sum_filter]
+  simpa only [Function.comp_apply,he] using h
+
+/-- The omitted second moment is precisely sufficient to repair
+difference-injectivity, for any finite projection. -/
+theorem second_moment_eq_card_iff {V W : Type*} [DecidableEq W]
+    (G : Finset V) (p : V→W) :
+    (∑ z∈G.image p, (hist G p z)^2)=G.card ↔ Set.InjOn p (G:Set V) := by
+  classical
+  have hs : ∑ z∈G.image p, hist G p z=G.card := by
+    unfold hist
+    rw [sum_card_fiberwise_eq_card_filter,filter_eq_self.mpr]
+    exact fun a ha=>mem_image_of_mem p ha
+  have hpos (z : W) (hz : z∈G.image p) : 0<hist G p z := by
+    obtain ⟨a,ha,rfl⟩ := mem_image.mp hz
+    exact card_pos.mpr ⟨a,mem_filter.mpr ⟨ha,rfl⟩⟩
+  have hle (z : W) (hz : z∈G.image p) : hist G p z ≤ (hist G p z)^2 := by
+    have h := hpos z hz
+    calc
+      hist G p z = hist G p z * 1 := (mul_one _).symm
+      _ ≤ hist G p z * hist G p z := Nat.mul_le_mul_left _ h
+      _ = _ := (pow_two _).symm
+  constructor
+  · intro he
+    have h : ∑ z∈G.image p,hist G p z = ∑ z∈G.image p,(hist G p z)^2 := hs.trans he.symm
+    have hfix := (sum_eq_sum_iff_of_le hle).mp h
+    intro a ha b hb hab
+    have hz : p a∈G.image p := mem_image_of_mem p ha
+    have he' := hfix (p a) hz
+    have hp := hpos (p a) hz
+    have hone : hist G p (p a)≤1 := by nlinarith
+    exact Finset.card_le_one.mp hone a (mem_filter.mpr ⟨ha,rfl⟩)
+      b (mem_filter.mpr ⟨hb,hab.symm⟩)
+  · intro hi
+    rw [← hs]
+    apply sum_congr rfl
+    intro z hz
+    have hone : hist G p z≤1 := by
+      apply Finset.card_le_one.mpr
+      intro a ha b hb
+      exact hi (mem_filter.mp ha).1 (mem_filter.mp hb).1
+        ((mem_filter.mp ha).2.trans (mem_filter.mp hb).2.symm)
+    have hp := hpos z hz
+    have he : hist G p z=1 := by omega
+    rw [he]
+    norm_num
+
+/-- At k=0 both sides are the singleton empty-word graph; for every positive
+k one side is difference-injective and the other is not. -/
+theorem tensor_opposite_injectivity {k : ℕ} (hk : 0<k) :
+    ∃ G H : Finset Edge, G.card=4^k ∧ H.card=4^k ∧
+      (∀ z,hist G fstProj z=hist H fstProj z) ∧
+      (∀ z,hist G sndProj z=hist H sndProj z) ∧
+      (∀ z,hist G sumProj z=hist H sumProj z) ∧
+      (G.image diffProj).card=3^k ∧ (H.image diffProj).card=4^k ∧
+      ¬Set.InjOn diffProj (G:Set Edge) ∧ Set.InjOn diffProj (H:Set Edge) := by
+  obtain ⟨G,H,hG,hH,hx,hy,hs,hdG,hdH⟩ := tensor_same_shadow k
+  refine ⟨G,H,hG,hH,hx,hy,hs,hdG,hdH,?_,?_⟩
+  · intro hi
+    have he := card_image_of_injOn hi
+    rw [hdG,hG] at he
+    exact (pow_lt_pow_left₀ (by decide : (3:ℕ)<4) (by positivity) hk.ne').ne he
+  · exact card_image_iff.mp (hdH.trans hH.symm)
+
+#print axioms weighted_bin_eq
+#print axioms second_moment_eq_card_iff
+#print axioms tensor_opposite_injectivity
 end MarginalShadow

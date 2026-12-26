@@ -67,7 +67,7 @@ jobs:
           python3 - "$build/audit.log" <<'PY'
           import re, sys
           from pathlib import Path
-          expected={"MarginalShadow."+x for x in "base_projections hist_eq_of_multiset_eq base_histograms unordered_bin_shadow base_difference_counts image_hist_eq word_hist_eq_prod word_count scalar_hist_transport codeWord_inj codeGraph_card code_proj_hist code_diff_card tensor_same_shadow".split()}
+          expected={"MarginalShadow."+x for x in "base_projections hist_eq_of_multiset_eq base_histograms unordered_bin_shadow base_difference_counts image_hist_eq word_hist_eq_prod word_count scalar_hist_transport codeWord_inj codeGraph_card code_proj_hist code_diff_card tensor_same_shadow weighted_bin_eq second_moment_eq_card_iff tensor_opposite_injectivity".split()}
           data=Path(sys.argv[1]).read_text()
           rows=re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
           rows += [(n,"") for n in re.findall(r"'([\w.]+)' does not depend on any axioms",data)]
