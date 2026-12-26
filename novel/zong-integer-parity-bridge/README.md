@@ -1,0 +1,7 @@
+# Integer-valued projection adapter for the registered Zong construction
+
+Donor: Yi Zong (singletaps), arXiv:2612.32114v1; Palomar PALOMAR-2026-12-20-000009. Actual repository https://github.com/singletaps/ghz-sum-difference at 348dfa8d259eea6f2dc232f8eeb45b8e52c987c4, MIT license. Lean 4.36.0 and exact Mathlib fc4f59e. The donor's real lower bound and classical GHZ rate are already formalized using shared linear hashing, tensor powers, and finite Gaussian sums (not the paper's continuous lens-volume proof). This is not a first proof, new record, or claim about the ball estimate. The donor license and author credit are retained.
+
+The narrow additional adapter constructs an integer-valued additive separator for a finite set of integer vectors, using a coefficient dominating earlier absolute values. It consumes the donor `IntGHZ.diff_inj`, `IntGHZ.proj` and `IntGHZ.cap_obstruction` to turn any universal **integer-pair** exponent cap into the exact certified vector cap. Hence, for every nonnegative c < log₂(2√3), actual finite integer pairs violate D≤M^c. This is a finite witness statement; no unbounded-size or FC #1097 asymptotic claim here. Code builds the exact donor separately and imports it rather than vendoring its proof.
+
+Some proof structure of the integer specialization is adapted from the donor's `real_pairs` and `KatzTao.real_cap`, under MIT. AI-assisted, held for human review. No external posting or registry submission.
