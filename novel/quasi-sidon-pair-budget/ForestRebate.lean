@@ -80,10 +80,11 @@ theorem outputEdgeCount_le_excess (P : Finset α) (f : α → β) (tag : α → 
   classical
   have hp := tagMultiplicity_pos P f tag hy
   obtain ⟨k,hk⟩ := card_pos.1 hp
-  letI : Nonempty (↑(outputTags P f tag y) : Set κ) := ⟨⟨k,hk⟩⟩
+  let : Nonempty (↑(outputTags P f tag y) : Set κ) := ⟨⟨k,hk⟩⟩
   have h := acyclic_edge_count (G.induce (↑(outputTags P f tag y) : Set κ)) ha
   rw [← SimpleGraph.card_filter_edgeFinset_toFinset_subset (G := G) (outputTags P f tag y)] at h
-  simpa only [outputEdgeCount,tagMultiplicity,Fintype.card_coe] using h
+  rw [Fintype.card_ofFinset (outputTags P f tag y) (fun _ => Iff.rfl)] at h
+  simpa only [outputEdgeCount,tagMultiplicity] using h
 
 /-- The graph may even have cycles globally: only the graph induced at each
 attained output needs to be acyclic. -/
@@ -98,7 +99,7 @@ theorem forestCharge_le_cross_of_local (P : Finset α) (f : α → β) (tag : α
 theorem forestCharge_le_cross (P : Finset α) (f : α → β) (tag : α → κ)
     (G : SimpleGraph κ) [DecidableRel G.Adj] (ha : G.IsAcyclic) :
     forestCharge P f tag G ≤ crossDeficit P f tag :=
-  forestCharge_le_cross_of_local P f tag G fun y _ => ha.induce _
+  forestCharge_le_cross_of_local P f tag G fun _ _ => ha.induce _
 
 /-- There is no slack in a forest rebate iff every attained output induces
 a connected graph on its actual tags. Singleton outputs are included. -/
@@ -186,6 +187,14 @@ theorem theta_overlap_control :
       crossDeficit (univ : Finset (Fin 4)) (fun _ => (0 : ℕ)) id = 3 := by
   decide
 
+/-- The prime labels 2 and 3 both reject offsets 6,12,18 at n=24.
+The genuine six-incidence union bound is sharpened to the exact three offsets. -/
+theorem prime_blocker_weighted_control :
+    let P := primeBlockerIncidence 24 {6,12,18} (fun j : Fin 2 => j.val+2)
+    P.card = 6 ∧ (P.image Prod.fst).card = 3 ∧
+      forestCharge P Prod.fst Prod.snd (⊤ : SimpleGraph (Fin 2)) = 3 := by
+  decide
+
 end QuasiSidonBudget
 
 #print axioms QuasiSidonBudget.acyclic_edge_count
@@ -199,3 +208,4 @@ end QuasiSidonBudget
 #print axioms QuasiSidonBudget.prime_blocker_forest_rebate
 #print axioms QuasiSidonBudget.three_shared_outputs_control
 #print axioms QuasiSidonBudget.theta_overlap_control
+#print axioms QuasiSidonBudget.prime_blocker_weighted_control
