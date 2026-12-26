@@ -39,8 +39,8 @@ theorem tensor_graph (G : Finset (ℤ × ℤ)) (k : ℕ) :
   have hsub (x y : Vec (Fin k)) : f (x-y) = f x-f y := by
     simp only [sub_eq_add_neg,hf,hn]
   have cardMap (p : (ℤ × ℤ) → ℤ)
-      (h : W.image (fun w i=>p(w i)) ⊆ U) :
-      ((W.image (fun w i=>p(w i))).image f).card = (G.image p).card^k := by
+      (h : W.image (fun w i=>p (w i)) ⊆ U) :
+      ((W.image (fun w i=>p (w i))).image f).card = (G.image p).card^k := by
     rw [card_image_of_injOn]
     · exact word_image_card G p k
     · exact hi.mono h
