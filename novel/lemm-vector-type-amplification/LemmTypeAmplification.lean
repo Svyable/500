@@ -44,25 +44,24 @@ theorem projected_cost (j : Fin 3) :
   exact Finset.sum_coe_sort (projectionRange j) (fun z : ℤ => logCost (projectionMass j z))
 
 private theorem eventual_gap_generic {A B : Type*} [Fintype A] [Fintype B]
-    (c : A → ℕ) (d : B → ℕ) (r : ℝ)
-    (h : r * TypeClassAsymptotics.cost d < TypeClassAsymptotics.cost c) :
+    (c : A → ℕ) (d : B → ℕ) (r sc pc : ℝ)
+    (hc : TypeClassAsymptotics.cost c = sc) (hd : TypeClassAsymptotics.cost d = pc)
+    (h : r * pc < sc) :
     ∀ᶠ n : ℕ in atTop,
       r * (Real.log (Nat.multinomial univ (fun b => d b*n) : ℝ) / n) <
         Real.log (Nat.multinomial univ (fun a => c a*n) : ℝ) / n :=
-  ((tendsto_const_nhds (x := r)).mul (TypeClassAsymptotics.tendsto_log_multinomial d)).eventually_lt
-    (TypeClassAsymptotics.tendsto_log_multinomial c) h
+  ((tendsto_const_nhds (x := r)).mul (hd ▸ TypeClassAsymptotics.tendsto_log_multinomial d)).eventually_lt
+    (hc ▸ TypeClassAsymptotics.tendsto_log_multinomial c) h
 
+set_option maxHeartbeats 1000000 in
 theorem eventual_log_gap (j : Fin 3) :
     ∀ᶠ n : ℕ in atTop,
       (1778988 : ℝ)/1000000 *
         (Real.log (Nat.multinomial univ (fun z : projectionRange j => projectionMass j z.val*n) : ℝ) / n)
       < Real.log (Nat.multinomial univ (fun i : Fin 7 => mass i*n) : ℝ) / n := by
-  have h : (1778988 : ℝ)/1000000 * TypeClassAsymptotics.cost
-      (fun z : projectionRange j => projectionMass j z.val) < TypeClassAsymptotics.cost mass := by
-    rw [source_cost, projected_cost]
-    exact cost_ratio_certificate j
   exact eventual_gap_generic mass (fun z : projectionRange j => projectionMass j z.val)
-    ((1778988 : ℝ)/1000000) h
+    ((1778988 : ℝ)/1000000) sourceCost (projectionCost j) source_cost
+    (projected_cost j) (cost_ratio_certificate j)
 
 theorem eventual_log_source_gt (B : ℝ) :
     ∀ᶠ n : ℕ in atTop, B < Real.log (Nat.multinomial univ (fun i : Fin 7 => mass i*n) : ℝ) := by
