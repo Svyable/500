@@ -54,7 +54,7 @@ theorem charge_load (inc : E → Finset V) (label : V → A) (f : E → I) (i : 
       apply sum_congr rfl
       intro e _
       by_cases h : f e = i
-      · simp only [h, true_and, if_true]
+      · simp only [h, true_and, ite_true]
         rw [← sum_filter]
         have hs : univ.filter (fun v => v ∈ inc e) = inc e := by ext v; simp
         rw [hs, edgeCharge]
@@ -93,6 +93,7 @@ def gapDemand (U : I → Finset V) (i : I) (v : V) : ℕ :=
 def Completion (inc : E → Finset V) (U : I → Finset V) (f : E → I) : Prop :=
   ∀ i v, load inc f i v = gapDemand U i v
 
+omit [Fintype V] in
 theorem load_pos_of_inc (inc : E → Finset V) (f : E → I) (e : E) (v : V)
     (h : v ∈ inc e) : 0 < load inc f (f e) v := by
   unfold load
@@ -100,15 +101,17 @@ theorem load_pos_of_inc (inc : E → Finset V) (f : E → I) (e : E) (v : V)
   exact ⟨e, by simp [h]⟩
 
 /-- A real completion must give each edge a class whose forbidden names it avoids. -/
+omit [Fintype V] in
 theorem legal_class_of_completion (inc : E → Finset V) (U : I → Finset V) (f : E → I)
     (h : Completion inc U f) (e : E) : ∃ i, Disjoint (inc e) (U i) := by
   refine ⟨f e, disjoint_left.mpr ?_⟩
   intro v hv hu
   have hp := load_pos_of_inc inc f e v hv
-  rw [h (f e) v, gapDemand, if_pos hu] at hp
+  rw [h (f e) v, gapDemand, ite_eq_left hu] at hp
   exact (Nat.not_lt_zero 0) hp
 
 /-- An edge individually blocked in every class rules out completion. -/
+omit [Fintype V] in
 theorem impossible_of_blocked (inc : E → Finset V) (U : I → Finset V) (e : E)
     (h : ∀ i, ∃ v, v ∈ inc e ∧ v ∈ U i) : ¬ ∃ f, Completion inc U f := by
   rintro ⟨f, hf⟩
@@ -149,6 +152,7 @@ def cellNames (e : G × G) : Finset (Name G) :=
 def groupLabel (v : Name G) : G :=
   if v.1 = 2 then -v.2 else v.2
 
+omit [Fintype G] in
 theorem cell_neutral (e : G × G) : edgeCharge cellNames groupLabel e = 0 := by
   simp [edgeCharge, cellNames, groupLabel, ← add_assoc]
 
@@ -158,6 +162,7 @@ def Balanced (U : Finset (Name G)) : Prop :=
     (∑ v ∈ U.filter (fun v => v.1 = 1), v.2) =
       (∑ v ∈ U.filter (fun v => v.1 = 2), v.2) + ∑ g : G, g
 
+omit [Fintype G] [DecidableEq G] in
 theorem groupLabel_sum (U : Finset (Name G)) :
     (∑ v ∈ U, groupLabel v) =
       (∑ v ∈ U.filter (fun v => v.1 = 0), v.2) +
@@ -170,9 +175,11 @@ theorem groupLabel_sum (U : Finset (Name G)) :
     fin_cases k <;> simp [groupLabel]
   simp_rw [h, sum_sub_distrib, sum_add_distrib, ← sum_filter]
 
+omit [DecidableEq G] in
 theorem total_groupLabel : (∑ v : Name G, groupLabel v) = ∑ g : G, g := by
   rw [Fintype.sum_prod_type, Fin.sum_univ_three]
-  simp [groupLabel, sum_neg_distrib]
+  simp [groupLabel]
+  rw [sum_neg_distrib, add_neg_cancel_right]
 
 /-- The exact finite group-table implication; no asymptotic hypothesis. -/
 theorem group_balance_of_completion (E : Finset (G × G)) (U : I → Finset (Name G))
@@ -205,9 +212,13 @@ def offDiagonal : Finset (ZMod 3 × ZMod 3) := univ.filter fun e => e.1 ≠ e.2
 /-- One gap of each kind per class, namely the three names of its diagonal cell. -/
 def diagonalGaps (i : ZMod 3) : Finset (Name (ZMod 3)) := cellNames (i, i)
 
-theorem small_numerical : NumericalGaps 1 offDiagonal diagonalGaps := by decide
+theorem small_numerical : NumericalGaps 1 offDiagonal diagonalGaps := by
+  unfold NumericalGaps
+  decide
 
-theorem small_balanced : ∀ i, Balanced (diagonalGaps i) := by decide
+theorem small_balanced : ∀ i, Balanced (diagonalGaps i) := by
+  unfold Balanced
+  decide
 
 /-- The cell (0,1) is blocked by row 0, column 1 or symbol 1 respectively. -/
 theorem small_impossible :
@@ -223,7 +234,9 @@ theorem small_impossible :
 /-- Full order-three table: color by column minus row, an actual completion. -/
 theorem full_table_control :
     Completion (cellNames : ZMod 3 × ZMod 3 → _) (fun _ : ZMod 3 => ∅)
-      (fun e => e.2 - e.1) := by decide
+      (fun e => e.2 - e.1) := by
+  unfold Completion
+  decide
 
 end Controls
 
