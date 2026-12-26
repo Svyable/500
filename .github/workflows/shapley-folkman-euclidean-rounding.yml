@@ -5,6 +5,8 @@ on:
   pull_request:
     paths:
       - 'novel/shapley-folkman-endpoint-rounding/EuclideanRounding.lean'
+      - 'novel/shapley-folkman-endpoint-rounding/EuclideanSharp.lean'
+      - 'novel/shapley-folkman-endpoint-rounding/FiniteVariance.lean'
       - '.github/workflows/shapley-folkman-euclidean-rounding.yml'
   workflow_dispatch:
 permissions:
@@ -38,7 +40,7 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
           src="$PWD/novel/shapley-folkman-endpoint-rounding"
-          for f in ShapleyFolkmanDonor TaggedSupport FiniteVariance EuclideanRounding; do
+          for f in ShapleyFolkmanDonor TaggedSupport FiniteVariance EuclideanRounding EuclideanSharp; do
             if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$src/$f.lean"; then exit 1; fi
             cp "$src/$f.lean" "mathlib-pinned/$f.lean"
           done
@@ -48,11 +50,13 @@ jobs:
           lake env lean -DwarningAsError=true -o .lake/build/lib/lean/TaggedSupport.olean TaggedSupport.lean
           lake env lean -DwarningAsError=true -o .lake/build/lib/lean/FiniteVariance.olean FiniteVariance.lean | tee variance.audit
           lake env lean -DwarningAsError=true -o .lake/build/lib/lean/EuclideanRounding.olean EuclideanRounding.lean | tee rounding.audit
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/EuclideanSharp.olean EuclideanSharp.lean | tee sharp.audit
+          lake env leanchecker --verbose EuclideanSharp
           lake env leanchecker --verbose FiniteVariance
           lake env leanchecker --verbose EuclideanRounding
           python3 - <<'PY'
           import pathlib,re
-          for file,audit,count in [('FiniteVariance.lean','variance.audit',4),('EuclideanRounding.lean','rounding.audit',2)]:
+          for file,audit,count in [('FiniteVariance.lean','variance.audit',4),('EuclideanRounding.lean','rounding.audit',2),('EuclideanSharp.lean','sharp.audit',4)]:
               expected=set(re.findall(r'^#print axioms ([\w.]+)$',pathlib.Path(file).read_text(),re.M))
               rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",pathlib.Path(audit).read_text())
               assert len(rows)==len(expected)==count and {x for x,_ in rows}==expected,rows
