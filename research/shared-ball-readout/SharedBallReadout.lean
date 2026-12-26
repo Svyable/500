@@ -140,9 +140,9 @@ theorem reversal_attained (b : ι → ℝ) (w : ι → E) {R : ℝ} (hR : 0 ≤ 
 noncomputable def boxBound (b : ι → ℝ) (w : ι → E) (R : ℝ) (a i : ι) : ℝ :=
   b i - b a + R * (‖w i‖ + ‖w a‖)
 
+omit [InnerProductSpace ℝ E] in
 /-- The independent score-box tariff is never tighter than the exact common-ball
 tariff when its coordinate radii are the individual row-norm bounds. -/
-omit [InnerProductSpace ℝ E] in
 theorem pair_le_box (b : ι → ℝ) (w : ι → E) {R : ℝ} (hR : 0 ≤ R) (a i : ι) :
     pairBound b w R a i ≤ boxBound b w R a i := by
   rw [pairBound, boxBound]
