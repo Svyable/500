@@ -74,13 +74,9 @@ theorem four_shift_false {a b c d u v : ℤ} (hab : a < b) (hcd : c < d)
       rw [swapSet] at hqd
       have hqd' := negative_shift_pair hcd hab hvn hqd.1 hqd.2
       omega
-    · apply positiveCase c d a b v u hcd hab hvp hu
-      · intro y hy
-        rw [←swapSet]
-        exact hQ y hy
-      · intro y hy
-        rw [←swapSet]
-        exact hP y hy
+    · exact positiveCase c d a b v u hcd hab hvp hu
+        (by intro y hy; rw [←swapSet]; exact hQ y hy)
+        (by intro y hy; rw [←swapSet]; exact hP y hy)
   · exact positiveCase a b c d u v hab hcd hup hv hP hQ
 
 /-- Exact shared-vertex interface: the four common-center corner marks consume
@@ -99,8 +95,8 @@ theorem shared_vertex_outer_ge9 {L R : Finset ℤ} {c u v p q r s : ℤ}
   let R0 := B.image fun b => 2*b-c
   have hB : B.card=4 := by
     simp [B,Finset.card_insert_of_notMem,ne_of_lt hpq,ne_of_lt hrs,hpr,hps,hqr,hqs]
-  have hLI : Function.Injective fun b : ℤ => 2*c-b := by intro a b h; omega
-  have hRI : Function.Injective fun b : ℤ => 2*b-c := by intro a b h; omega
+  have hLI : Function.Injective fun b : ℤ => 2*c-b := by intro a b h; change 2*c-a=2*c-b at h; omega
+  have hRI : Function.Injective fun b : ℤ => 2*b-c := by intro a b h; change 2*a-c=2*b-c at h; omega
   have hL0 : L0.card=4 := by rw [show L0.card=B.card by exact card_image_of_injective _ hLI,hB]
   have hR0 : R0.card=4 := by rw [show R0.card=B.card by exact card_image_of_injective _ hRI,hB]
   have hLS : L0⊆L := by
@@ -394,10 +390,10 @@ theorem shared_vertex_pair_charge {L M R P Q U V : Finset ℤ}
     intro b hb
     simp only [mem_insert,mem_singleton] at hb
     rcases hb with rfl|rfl|rfl|rfl
-    · exact h1 c hcP p hpU
-    · exact h1 c hcP q hqU
-    · exact h2 c hcQ r hrV
-    · exact h2 c hcQ s hsV
+    · exact h1 c hcP _ hpU
+    · exact h1 c hcP _ hqU
+    · exact h2 c hcQ _ hrV
+    · exact h2 c hcQ _ hsV
   have hPcorn : ∀ b∈({p,q}:Finset ℤ), 2*u-b∈L ∧ 2*b-u∈R := by
     intro b hb
     exact h1 u huP b (hU'.symm ▸ hb)
@@ -558,7 +554,7 @@ theorem rectangle_cluster_closure {S : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool
     · obtain ⟨r,hr⟩ := h
       by_cases ha : ∀ s∈F, s.low=r.low
       · exact Or.inl ⟨r.low,ha⟩
-      · push_neg at ha
+      · push Not at ha
         obtain ⟨s,hs,hne⟩ := ha
         have hB := (hp s r hs hr).resolve_left hne
         refine Or.inr ⟨r.high,?_⟩
@@ -645,7 +641,7 @@ theorem one_shot_pairing_exists (F : Finset Rect) : ∃ E, Pairing F E := by
         exact ⟨(hnr p h).1.symm,(hns p h).1.symm,(hnr p h).2.symm,(hns p h).2.symm⟩
       · exact hpart.2 p h q h' hne
   have hE' : insert (r,s) E∈candidates := mem_filter.mpr ⟨mem_powerset.mpr hsub,hpart'⟩
-  have hm := le_max' counts _ (mem_image.mpr ⟨insert (r,s) E,hE',rfl⟩)
+  have hm : (insert (r,s) E).card ≤ counts.max' hcounts := le_max' counts _ (mem_image.mpr ⟨insert (r,s) E,hE',rfl⟩)
   rw [card_insert_of_notMem hnot,←hEC] at hm
   omega
 
@@ -746,6 +742,105 @@ theorem same_side_control :
     · exact ⟨34,by unfold DoubleRow; decide +kernel⟩
     · exact ⟨40,by unfold DoubleRow; decide +kernel⟩
 
+/-- Count two disjoint rays of the affine corner set from the two minima. -/
+theorem corner_ledger {A B C : Finset ℤ} (ha : A.Nonempty) (hb : B.Nonempty)
+    (hc : ∀ a∈A, ∀ b∈B, 2*a-b∈C) :
+    A.card + B.card ≤ C.card + 1 := by
+  let u := A.min' ha
+  let v := B.min' hb
+  have hu : u∈A := min'_mem A ha
+  have hv : v∈B := min'_mem B hb
+  let f := fun a : ℤ => 2*a-v
+  let g := fun b : ℤ => 2*u-b
+  have hf : Function.Injective f := by
+    intro a b h
+    dsimp [f] at h
+    omega
+  have hg : Function.Injective g := by
+    intro a b h
+    dsimp [g] at h
+    omega
+  have hd : Disjoint (A.image f) ((B.erase v).image g) := by
+    apply disjoint_left.mpr
+    intro x hx hy
+    obtain ⟨a,ha',rfl⟩ := mem_image.mp hx
+    obtain ⟨b,hb',he⟩ := mem_image.mp hy
+    obtain ⟨hne,hb''⟩ := mem_erase.mp hb'
+    have h1 : u ≤ a := min'_le A a ha'
+    have h2 : v ≤ b := min'_le B b hb''
+    dsimp [f,g] at he
+    omega
+  have hs : A.image f ∪ (B.erase v).image g ⊆ C := by
+    intro x hx
+    rcases mem_union.mp hx with h|h
+    · obtain ⟨a,ha',rfl⟩ := mem_image.mp h
+      exact hc a ha' v hv
+    · obtain ⟨b,hb',rfl⟩ := mem_image.mp h
+      exact hc u hu b (mem_erase.mp hb').2
+  have h := card_le_card hs
+  rw [card_union_of_disjoint hd, card_image_of_injective _ hf,
+    card_image_of_injective _ hg, card_erase_of_mem hv] at h
+  omega
+
+/-- A complete middle block pays for its centers and both outer regions. -/
+theorem biclique_ledger {S : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool}
+    {A B : Finset ℤ} (hN : 0 < N) (ha : A.Nonempty) (hb : B.Nonempty)
+    (rows : ∀ a∈A, ∀ b∈B, ∃ d : ℕ, DoubleRow S N d k t a b) :
+    3*(A.card+B.card) ≤ (pool S k (phaseLength N t)).card + 2 := by
+  have hl := corner_ledger (C:=leftPool S N k (phaseLength N t)) ha hb (by
+    intro a h b h'
+    obtain ⟨d,hd⟩ := rows a h b h'
+    exact (double_corner hd).1)
+  have hr := corner_ledger (C:=rightPool S N k (phaseLength N t)) hb ha (by
+    intro b h a h'
+    obtain ⟨d,hd⟩ := rows a h' b h
+    exact (double_corner hd).2)
+  have hd : Disjoint A B := by
+    apply disjoint_left.mpr
+    intro a h h'
+    obtain ⟨d,hd⟩ := rows a h a h'
+    obtain ⟨h₁,h₂⟩ := double_straddle hd
+    omega
+  have hs : A ∪ B ⊆ middlePool S N k (phaseLength N t) := by
+    intro x hx
+    rcases mem_union.mp hx with h|h
+    · obtain ⟨b,hb'⟩ := hb
+      obtain ⟨d,hd'⟩ := rows x h b hb'
+      exact hd'.2.2.2.1
+    · obtain ⟨a,ha'⟩ := ha
+      obtain ⟨d,hd'⟩ := rows a ha' x h
+      exact hd'.2.2.2.2.1
+  have hm := card_le_card hs
+  rw [card_union_of_disjoint hd] at hm
+  have hsum := split_pool_card (S:=S) (N:=N) (k:=k) (L:=phaseLength N t) hN
+  omega
+
+/-- At most five centers survive across the entire family of rectangles. -/
+theorem cluster_center_cap {S : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool}
+    (F : Finset Rect) (hN : 0 < N) (hPool : (pool S k (phaseLength N t)).card≤15)
+    (hF : ∀ r∈F, r.Realized S N k t) :
+    (F.biUnion Rect.low).card + (F.biUnion Rect.high).card ≤ 5 := by
+  by_cases he : F.Nonempty
+  · obtain ⟨r,hr⟩ := he
+    have hlu : (F.biUnion Rect.low).Nonempty := by
+      obtain ⟨x,hx⟩ := card_pos.mp (show 0 < r.low.card by rw [(hF r hr).1]; decide)
+      exact ⟨x,mem_biUnion.mpr ⟨r,hr,hx⟩⟩
+    have hhu : (F.biUnion Rect.high).Nonempty := by
+      obtain ⟨x,hx⟩ := card_pos.mp (show 0 < r.high.card by rw [(hF r hr).2.1]; decide)
+      exact ⟨x,mem_biUnion.mpr ⟨r,hr,hx⟩⟩
+    have h := biclique_ledger (S:=S) (k:=k) (t:=t) hN hlu hhu (by
+      intro a ha b hb
+      rcases rectangle_cluster_closure F hN hPool hF with ⟨A,hA,h⟩|⟨B,hB,h⟩
+      · obtain ⟨s,hs,ha'⟩ := mem_biUnion.mp ha
+        exact h a (by rw [←hA s hs]; exact ha') b hb
+      · obtain ⟨s,hs,hb'⟩ := mem_biUnion.mp hb
+        exact h b (by rw [←hB s hs]; exact hb') a ha)
+    omega
+  · simp [not_nonempty_iff_eq_empty.mp he]
+
+#print axioms corner_ledger
+#print axioms biclique_ledger
+#print axioms cluster_center_cap
 #print axioms sharp_rect1
 #print axioms sharp_rect2
 #print axioms sharp_empty_not_maximal
