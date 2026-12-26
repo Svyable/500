@@ -228,13 +228,38 @@ theorem no_four_cycle {X n p₁ p₂ p₃ p₄ : ℕ}
 
 /-- A genuine four-cycle outside the square-scale endpoint band. The
 same high-prime threshold and width do not by themselves exclude it. -/
+set_option maxRecDepth 10000 in
 theorem outside_band_control :
     High 1300 463 ∧ High 1300 439 ∧ High 1300 467 ∧ High 1300 443 ∧
     Edge 1300 10512453340 463 439 ∧ Edge 1300 10512453340 439 467 ∧
     Edge 1300 10512453340 467 443 ∧ Edge 1300 10512453340 443 463 ∧
     10512453340 > 4*1300*1300 := by
-  refine ⟨by decide,by decide,by decide,by decide,⟨by decide,1300,by decide,by decide,by decide⟩,
+  refine ⟨by norm_num [High],by norm_num [High],by norm_num [High],by norm_num [High],⟨by decide,1300,by decide,by decide,by decide⟩,
     ⟨by decide,1739,by decide,by decide,by decide⟩,⟨by decide,2206,by decide,by decide,by decide⟩,⟨by decide,1763,by decide,by decide,by decide⟩,by decide⟩
+
+/-- Actual triangles can occur even inside the square-scale band. In particular,
+the no-four-cycle result is not a general forest theorem. -/
+set_option maxRecDepth 10000 in
+theorem in_band_triangle_control :
+    1300 ≤ (1440:ℕ) ∧ 2*1440*1440 ≤ (4739650:ℕ) ∧ 4739650 ≤ 4*1440*1440 ∧
+    High 1440 599 ∧ High 1440 659 ∧ High 1440 719 ∧
+    Edge 1440 4739650 599 659 ∧ Edge 1440 4739650 659 719 ∧
+    Edge 1440 4739650 719 599 := by
+  refine ⟨by decide,by decide,by decide,by norm_num [High],by norm_num [High],
+    by norm_num [High],⟨by decide,2758,by decide,by decide,by decide⟩,
+    ⟨by decide,1440,by decide,by decide,by decide⟩,
+    ⟨by decide,2159,by decide,by decide,by decide⟩⟩
+
+/-- Two triangles sharing an edge would have a four-cycle on their other
+four edges, so distinct triangles cannot share an edge. -/
+theorem triangles_edge_disjoint {X n p q r s : ℕ}
+    (hX : 1300 ≤ X) (hn : 2*X*X ≤ n ∧ n ≤ 4*X*X)
+    (hp : High X p) (hq : High X q) (hr : High X r) (hs : High X s)
+    (hpq : p ≠ q)
+    (epr : Edge X n p r) (erq : Edge X n r q)
+    (eqs : Edge X n q s) (esp : Edge X n s p) : r=s := by
+  by_contra hrs
+  exact no_four_cycle hX hn hp hr hq hs hpq hrs epr erq eqs esp
 
 end HighBlockerCycle
 
@@ -244,3 +269,6 @@ end HighBlockerCycle
 #print axioms HighBlockerCycle.opposite_product_rigidity
 #print axioms HighBlockerCycle.no_four_cycle
 #print axioms HighBlockerCycle.outside_band_control
+
+#print axioms HighBlockerCycle.in_band_triangle_control
+#print axioms HighBlockerCycle.triangles_edge_disjoint

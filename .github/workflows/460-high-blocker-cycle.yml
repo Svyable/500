@@ -94,7 +94,7 @@ jobs:
           import re
           import sys
           from pathlib import Path
-          expected=set("pair_offset_unique triple_labels_impossible small_cofactor opposite_product_rigidity no_four_cycle outside_band_control".split())
+          expected=set("pair_offset_unique triple_labels_impossible small_cofactor opposite_product_rigidity no_four_cycle outside_band_control in_band_triangle_control triangles_edge_disjoint".split())
           data=Path(sys.argv[1]).read_text()
           rows=re.findall(r"'HighBlockerCycle\.([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
           rows += [(n,"") for n in re.findall(r"'HighBlockerCycle\.([\w.]+)' does not depend on any axioms",data)]
