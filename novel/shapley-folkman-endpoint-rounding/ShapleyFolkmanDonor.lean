@@ -206,7 +206,7 @@ theorem shapley_folkman [Fintype ι] [FiniteDimensional 𝕜 E] {t : ι → Set 
     · simp [hji, Ne.symm hji]
   have hFne : ∀ i, (F i).Nonempty := by
     intro i
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hemp
     have h := hsnd i
     rw [hemp, Finset.sum_empty] at h
