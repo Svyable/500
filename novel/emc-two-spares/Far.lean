@@ -145,12 +145,12 @@ private theorem sparse (hr : 2 ≤ r) (hu : F ⊆ S.powersetCard r)
     exact fun e he => ⟨(mem_filter.mp (mem_filter.mp he).1).2,(mem_filter.mp he).2⟩
   exact (charge hit deg).trans ((Nat.mul_le_mul_right _ cu).trans (le_of_eq (by ring)))
 
-private theorem step {n : ℕ} (hn : 0 < n) (hr : 0 < r) :
+theorem step {n : ℕ} (hn : 0 < n) (hr : 0 < r) :
     n.choose r = (n-1).choose (r-1) + (n-1).choose r := by
   simpa only [Nat.succ_eq_add_one,Nat.sub_add_cancel hn,Nat.sub_add_cancel hr] using
     Nat.choose_succ_succ (n-1) (r-1)
 
-private theorem telescope (r s n : ℕ) (hr : 0 < r) (hn : s ≤ n) :
+theorem telescope (r s n : ℕ) (hr : 0 < r) (hn : s ≤ n) :
     s * (n-s).choose (r-1) + (n-s).choose r ≤ n.choose r := by
   induction s generalizing n with
   | zero => simp
@@ -222,7 +222,7 @@ theorem gap {D : ℕ} (hr : 2 ≤ r) (hs : s ≤ S.card)
       rw [step (n := S.card) (by omega) (show 0 < r by omega)]
       omega
 
-private theorem gradient (n a b : ℕ) (ha : 0 < a) (hb : b ≤ n) :
+theorem gradient (n a b : ℕ) (ha : 0 < a) (hb : b ≤ n) :
     n.choose a ≤ (n-b).choose a + b*(n-1).choose (a-1) := by
   induction b with
   | zero => simp

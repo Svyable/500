@@ -26,11 +26,11 @@ theorem intersect (lim : MatchingBound F s) (p : Packing F A) (a : A.card+1 = s)
 def Flexible (F A : Finset (Finset α)) (r : ℕ) (x : α) : Prop :=
   ∀ Z : Finset α, Z.card ≤ r → x ∉ Z → ∃ e ∈ free F A, Disjoint e Z
 
-private theorem exposed (p : Packing F M) (h : f ∈ M) :
+theorem exposed (p : Packing F M) (h : f ∈ M) :
     f ∈ free F (M.erase f) :=
   mem_filter.mpr ⟨p.1 h,fun g hg => p.2 f h g (mem_of_mem_erase hg) (mem_erase.mp hg).1.symm⟩
 
-private theorem remove (p : Packing F M) (f) : Packing F (M.erase f) :=
+theorem remove (p : Packing F M) (f) : Packing F (M.erase f) :=
   ⟨(erase_subset _ _).trans p.1,fun _ a _ b =>
     p.2 _ (mem_of_mem_erase a) _ (mem_of_mem_erase b)⟩
 

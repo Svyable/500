@@ -67,12 +67,56 @@ block g. Complete them to an edge in the first layer for f. Compatibility
 for g forces the outside point into V(g). All replacement sets coincide
 and F is the full clique.
 
+## Mixing the two types
+
+Fix r ≥ 3, s ≥ 1 and one s-matching M. Test only s-matchings L
+that omit fewer than r blocks of M. For every block f in each such L,
+reserve L − {f}. Suppose the residual either has a flexible centre or
+contains all r-subsets of f together with r−1 outside points.
+The type may vary by block and by matching. Then the EMC bound holds.
+
+**Isolation** ([Couple.lean](Couple.lean)). Mark one centre in each
+flexible block of M. An edge e missing the marks misses those blocks
+entirely. Otherwise minimize the number of points of e covered by L,
+requiring a hit on a flexible block, a centre outside e for every hit
+flexible block, and
+
+    |M − L| + |e ∩ ⋃L| ≤ r.
+
+If a hit block is a clique without a flexible centre, swap one hit
+point for an outside point missing e. Such a point exists because
+another block also meets e. Otherwise replace a hit flexible block
+by an edge avoiding e. Maximality guarantees another hit. The lemmas
+stable and stillClique keep the other hit blocks eligible. In particular,
+a proposed new clique on a previously flexible block would allow an
+exchange removing its centre. The two-slot argument in conflict rules
+this out. Each move reduces the hit count and loses at most one original
+block, so all tested matchings stay in the stated radius.
+
+**Counting** ([Hybrid.lean](Hybrid.lean)). With t marked blocks, edges
+meeting a mark cost at most the t-star. Every matching among edges
+avoiding the marks extends by all t blocks. The remaining s−t blocks
+retain their complete cliques, so the first-hit bound gives
+
+    |F| ≤ P(t) = binom(n,r) − binom(n−t,r) + binom((s−t+1)r−1,r).
+
+Take the last maximizer. If interior, put a = (s−t+1)r−1 and b = n−t.
+Comparison with t−1 gives r binom(a,r−1) ≤ binom(b,r−1).
+Since a ≤ b the inequality persists when both arguments decrease by
+one. Pascal's identity now gives P(t+1) ≥ P(t), a contradiction.
+The endpoints give exactly the clique and star bounds.
+
 ## Scope
 
-PaletteEMC.counterexample combines the two tests. Any counterexample
-extends to a saturated one having both the simultaneous degree loss above
-and a block lacking a complete replacement clique in every s-matching.
-These necessary conditions do not exclude all such families. The general
-intermediate range remains unresolved here.
+HybridEMC.coupled strengthens PaletteEMC.counterexample. After saturation,
+for **every** full matching M there is one reservation A of s−1 edges
+with |M − A| ≤ r. Its nonempty residual has the simultaneous degree
+loss above and contains no clique on 2r−1 points. Indeed any such clique
+must contain the exposed edge, since otherwise it contains an edge
+disjoint from it.
+
+The unrestricted intermediate range remains open here. The proof does
+not bound the total size of families having these nearby defective
+residuals. The reservation need not be a submatching of M.
 
 Run `bash check.sh` for the pinned build, axiom audit and module replays.
