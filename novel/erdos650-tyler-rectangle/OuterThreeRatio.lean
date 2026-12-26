@@ -77,7 +77,7 @@ theorem ev_sum_zero (x : V) (ts : List (ℕ×ℤ))
 def safeNext (xs : List ℕ) (i : ℕ) : Bool :=
   !(group i).any (fun c=>c.all (fun p=>(xs++[i]).contains p.1))
 def next (xs : List ℕ) : List (List ℕ) :=
-  ((List.range 18).filter fun i=>(xs.all fun j=>decide (j<i))&&safeNext xs i).map
+  ((List.range 18).filter fun i=>(xs.all fun j=>decide (j < i)) && safeNext xs i).map
     (fun i=>xs++[i])
 def enumerate : ℕ→List (List ℕ)
   | 0 => [[]]
@@ -151,7 +151,7 @@ theorem exceptional_or_small (x : V) (hx : pos x) :
     exact e.strictMono hij
   have hh := enum_complete x hx f hr hz hm 5 le_rfl
   rw [coverage] at hh
-  simp only [List.mem_cons,List.mem_singleton] at hh
+  simp only [List.mem_cons,List.not_mem_nil,or_false] at hh
   have hzero (i : ℕ) (hi : i∈(List.range 5).map f) : ev (form i) x=0 := by
     obtain ⟨j,hj,rfl⟩ := List.mem_map.mp hi
     exact hz j (List.mem_range.mp hj)
@@ -212,10 +212,10 @@ def coll (f : Fin 9→ℤ) : Finset (Fin 9×Fin 9) :=
 theorem image_deficit (f : Fin 9→ℤ) : 9≤(univ.image f).card+(coll f).card := by
   classical
   let U : Finset (Fin 9) := univ
-  let B := U.filter fun i=>∃ j : Fin 9,j<i∧f j=f i
+  let B := U.filter fun i=>∃ j : Fin 9, j < i ∧ f j=f i
   let G := U\B
   let j : Fin 9→Fin 9 := fun i=>if hi : i∈B then Classical.choose (mem_filter.mp hi).2 else 0
-  have hj (i : Fin 9) (hi : i∈B) : j i<i∧f (j i)=f i := by
+  have hj (i : Fin 9) (hi : i∈B) : j i < i ∧ f (j i)=f i := by
     simp only [j,dif_pos hi]
     exact Classical.choose_spec (mem_filter.mp hi).2
   have hB : B.card≤(coll f).card := by
@@ -284,7 +284,7 @@ theorem scale_image (f : Fin 9→V) (x y : V) (c : ℤ)
   have he : (univ.image fun i=>ev (f i) x)=
       (univ.image fun i=>ev (f i) y).image (fun z=>c*z) := by
     rw [image_image]
-    apply image_congr rfl
+    apply image_congr
     intro i _
     exact h i
   rw [he,card_image_of_injective]
@@ -376,17 +376,18 @@ theorem actual_grid_bound (l r : Fin 3→ℤ) (hl : StrictMono l) (hr : StrictMo
   have hlow : (E.image fun i=>2*l (cell i).1+r (cell i).2)=
       (E.image fun i=>ev (low i) x).image (fun z=>z+2*l 0+r 0) := by
     rw [image_image]
-    apply image_congr rfl
+    apply image_congr
     intro i _
     simp [low,ev_add,ev_mul,ha,hb]; ring
   have hhigh : (E.image fun i=>l (cell i).1+2*r (cell i).2)=
       (E.image fun i=>ev (high i) x).image (fun z=>z+l 0+2*r 0) := by
     rw [image_image]
-    apply image_congr rfl
+    apply image_congr
     intro i _
     simp [high,ev_add,ev_mul,ha,hb]; ring
-  rw [hlow,hhigh,card_image_of_injective _ (by intro a b h; omega),
-    card_image_of_injective _ (by intro a b h; omega)]
+  have hI1 : Function.Injective (fun z : ℤ=>z+2*l 0+r 0) := by intro a b h; omega
+  have hI2 : Function.Injective (fun z : ℤ=>z+l 0+2*r 0) := by intro a b h; omega
+  rw [hlow,hhigh,card_image_of_injective _ hI1,card_image_of_injective _ hI2]
   exact sub_image_bound x hx E
 
 #print axioms groups_valid

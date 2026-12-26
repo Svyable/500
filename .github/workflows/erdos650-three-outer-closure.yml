@@ -45,7 +45,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
           echo "Source HEAD $GITHUB_SHA"
           src="$PWD/novel/erdos650-tyler-rectangle"
-          for f in WindowSymmetry WindowSymmetryActual ThreeMiddle ThreeMiddleSharp ThreeMiddleComplete OuterTwoCut OuterTwoRight OuterInventory TwoShortOuter DominoCore OuterThreeRatio; do
+          for f in WindowSymmetry WindowSymmetryActual ThreeMiddle ThreeMiddleSharp ThreeMiddleComplete OuterTwoCut OuterTwoRight OuterInventory TwoShortOuter DominoCore OuterThreeRatio OuterThreeMixed; do
             if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$src/$f.lean"; then exit 1; fi
             cp "$src/$f.lean" "mathlib-pinned/${f}Replay.lean"
           done
@@ -55,7 +55,7 @@ jobs:
             echo "Compile pinned dependency $f"
             lake env lean -DwarningAsError=true -o ".lake/build/lib/lean/${f}Replay.olean" "${f}Replay.lean"
           done
-          for f in OuterThreeRatio; do
+          for f in OuterThreeRatio OuterThreeMixed; do
             echo "Building ${f}Replay"
             lake env lean -DwarningAsError=true -o ".lake/build/lib/lean/${f}Replay.olean" "${f}Replay.lean" | tee "${f}.audit"
             lake env leanchecker -v "${f}Replay"
@@ -63,8 +63,9 @@ jobs:
           python3 - <<'PY'
           import pathlib,re
           allowed = {'propext','Classical.choice','Quot.sound'}
-          for mod in ['OuterThreeRatio']:
-              expected = {'Tyler650.OuterThreeRatio.'+n for n in re.findall(r'^#print axioms (\w+)$',pathlib.Path(mod+"Replay.lean").read_text(),re.M)}
+          for mod in ['OuterThreeRatio','OuterThreeMixed']:
+              prefix = 'Tyler650.OuterThreeRatio.' if mod=='OuterThreeRatio' else 'Tyler650.OuterThree.'
+              expected = {prefix+n for n in re.findall(r'^#print axioms (\w+)$',pathlib.Path(mod+"Replay.lean").read_text(),re.M)}
               rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path(mod+".audit").read_text())
               assert len(rows)==len(expected) and {x for x,_ in rows}==expected, rows
               assert all({x.strip() for x in ax.split(',') if x.strip()} <= allowed for _,ax in rows), rows
