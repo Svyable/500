@@ -4,12 +4,13 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import VerificationLag
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-! A finite portfolio of maturation delays. Slots contributed by each
 cohort are durable and additive; these are premises, not empirical claims. -/
 namespace VerifiedKnowledge
 open Finset
-variable {ι : Type*} [DecidableEq ι]
+variable {ι : Type*}
 
 def PortfolioSupply (S : Finset ι) (d β : ι → ℕ) (K : ℕ → ℕ) (k t : ℕ) : ℕ :=
   ∑ j ∈ S, β j * (K (t-d j)-k)
@@ -55,7 +56,7 @@ theorem portfolio_scaled_supply (S : Finset ι) (d β : ι → ℕ) (K : ℕ →
   apply Finset.sum_le_sum
   intro j hj
   by_cases h : d j<t
-  · rw [if_pos h, if_pos h]
+  · rw [ite_eq_left h, ite_eq_left h]
     have hk : k≤K (t-d j) := by
       rw [←h0]
       exact hmono (by omega)
@@ -84,7 +85,7 @@ theorem geometric_supply_seed (S : Finset ι) (d β : ι → ℕ) (r k t : ℕ)
   apply Finset.sum_congr rfl
   intro j hj
   by_cases h : d j<t
-  · rw [if_pos h, if_pos h]
+  · rw [ite_eq_left h, ite_eq_left h]
     have hk := geometric_seed_le r k (t-d j) hr
     change β j*(r^(t-d j)*k-k)+k*β j=k*(β j*r^(t-d j))
     calc
@@ -104,7 +105,7 @@ theorem geometric_supply_succ (S : Finset ι) (d β : ι → ℕ) (r k t : ℕ)
   apply Finset.sum_congr rfl
   intro j hj
   by_cases h : d j≤t
-  · rw [if_pos h]
+  · rw [ite_eq_left h]
     rw [show t+1-d j=t-d j+1 by omega]
     have hk := geometric_seed_le r k (t-d j) hr
     have hstep := lag_geometric_step r k (t-d j) hr
@@ -128,7 +129,7 @@ theorem early_rate_succ (S : Finset ι) (d β : ι → ℕ) (r t : ℕ) :
   apply Finset.sum_congr rfl
   intro j hj
   by_cases h : d j≤t
-  · rw [if_pos (show d j<t+1 by omega), if_pos h,
+  · rw [ite_eq_left (show d j<t+1 by omega), ite_eq_left h,
       show t+1-d j=t-d j+1 by omega, pow_succ]
     ring
   · simp [h, show ¬d j<t+1 by omega]
