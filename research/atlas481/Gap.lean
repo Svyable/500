@@ -1,40 +1,8 @@
-import Orbits
+import Least
 
 namespace Bridge
 variable {G I : Type} [AddCommGroup G] [Fintype G] [Fintype I]
   {d : I → G} {n v q k : ℕ}
-
-private theorem liftBound (_hn : 2 ≤ n) (hq : 2 ≤ q)
-    (dv : q ∣ n) (hk : 0 < k) (formula : v = n*n+n+1)
-    (small : q^k ≤ (q-1)*v)
-    {r : ℕ} (hr : 0 < r) (lt : r < v) (kind : r = 1 ∨ n ∣ r)
-    (eq : q^k ≡ r [MOD v]) : n ∣ q^k := by
-  have h : q^k % v = r := Eq.trans eq (Nat.mod_eq_of_lt lt)
-  let c := q^k / v
-  have ec : r + v*c = q^k := by
-    simpa only [h] using Nat.mod_add_div (q^k) v
-  clear_value c
-  have low : c < q-1 := by
-    by_contra! ge
-    have u := Nat.mul_le_mul_right v ge
-    rw [Nat.mul_comm c v] at u
-    omega
-  have dq : q ∣ q^k := dvd_pow_self q (by omega)
-  have wc : q ∣ r+c := by
-    have h' : q ∣ (n*n+n)*c := dvd_mul_of_dvd_left
-      (dvd_add (dvd_mul_of_dvd_left dv _) dv) _
-    rw [← ec,formula,add_mul,one_mul,← add_assoc,add_right_comm] at dq
-    exact (Nat.dvd_add_iff_left h').mpr dq
-  rcases kind with rfl|d
-  · have u := Nat.le_of_dvd (by omega : 0 < 1+c) wc
-    omega
-  have z := (Nat.dvd_add_iff_right (dv.trans d)).mpr wc
-  have zero : c = 0 := by
-    by_contra! nz
-    have := Nat.le_of_dvd (by omega : 0 < c) z
-    omega
-  rw [← ec,zero,mul_zero,add_zero]
-  exact d
 
 /-- A small power of any divisor of n forces n to divide that power.
 The extra factor q−1 comes from reducing the quotient modulo q. -/
@@ -52,14 +20,9 @@ theorem powerGap (P : Perfect d) (size : Fintype.card I = n+1)
   have c : ((q^k : ℕ) : ZMod v)^3 = 1 := by
     rw [Nat.cast_pow,← pow_mul,Nat.mul_comm k 3]
     exact F q g _ e cover
-  rcases cubeRoots (n := n) rfl c with h|h|h
-  · rw [← Nat.cast_one (R := ZMod v),ZMod.natCast_eq_natCast_iff] at h
-    exact liftBound hn hq dv hk rfl small (by decide) (by omega) (.inl rfl) h
-  · rw [ZMod.natCast_eq_natCast_iff] at h
-    exact liftBound hn hq dv hk rfl small (by omega) (by omega) (.inr (dvd_refl _)) h
-  · rw [pow_two,← Nat.cast_mul,ZMod.natCast_eq_natCast_iff] at h
-    exact liftBound hn hq dv hk rfl small (Nat.mul_pos (by omega) (by omega)) (by omega)
-      (.inr (Nat.dvd_mul_right _ _)) h
+  apply cubicLift prime hn hq dv (dvd_pow_self q (by omega)) small
+  rw [← Nat.cast_pow,← Nat.cast_one (R := ZMod v),ZMod.natCast_eq_natCast_iff] at c
+  exact c
 
 private theorem fifth (hq : 2 ≤ q) (large : q*(q+1) ≤ n) :
     q^5 ≤ (q-1)*(n*n+n+1) := by
