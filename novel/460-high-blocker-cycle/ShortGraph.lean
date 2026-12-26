@@ -90,7 +90,8 @@ theorem short_component_charge {V : Type*} [Fintype V] (G : SimpleGraph V)
   have hhand : 2*e≤v+2*l+u := by
     simp only [sum_const,card_univ,nsmul_eq_mul] at hs
     rw [he,hv]
-    simpa only [Nat.mul_one] using hs
+    dsimp [l,u]
+    nlinarith only [hs]
   change g*(e+1)≤g*v+g*l+u
   by_cases hl : 0<l
   · have hmix : e+1≤v+l := by omega
