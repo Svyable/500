@@ -202,8 +202,12 @@ theorem control_drop_steps :
     (CNF.mk (([0, 1, 2].map (startClause (A := Nat)) ++
       [0, 1, 2].map (stopClause (A := Nat) 2)).toArray)).Sat
       (assignment controlAssignment (fun _ k => k == 0)) := by
-  rw [CNF.sat_def]
-  decide
+  rw [CNF.sat_iff_all_mem_sat]
+  intro c hc
+  simp only [CNF.Internal.mem_iff, List.mem_toArray, List.mem_append, List.mem_map] at hc
+  rcases hc with ⟨v, _, rfl⟩ | ⟨v, _, rfl⟩
+  · exact (start_sat controlAssignment (fun _ k => k == 0) v).mpr rfl
+  · exact (stop_sat controlAssignment (fun _ k => k == 0) 2 v).mpr rfl
 
 /-- An unlisted target executes a walk but is not constrained by the stop clauses. -/
 theorem control_drop_closure :
@@ -212,8 +216,20 @@ theorem control_drop_closure :
       (assignment (fun _ => true) (fun v k => v == 1 || k == 0)) := by
   constructor
   · exact ⟨⟨0, 1, 0, true⟩, by simp, rfl, rfl, by simp [Reach]⟩
-  · rw [CNF.sat_def]
-    decide
+  · apply (sat_iff _ _ _ _ _).mpr
+    refine ⟨?_, ?_, ?_⟩
+    · intro v hv
+      simp at hv
+      subst v
+      rfl
+    · intro v hv
+      simp at hv
+      subst v
+      rfl
+    · intro k _ e he _ _
+      simp at he
+      subst e
+      rfl
 
 end Controls
 
