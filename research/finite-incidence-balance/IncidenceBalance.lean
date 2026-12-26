@@ -100,8 +100,8 @@ theorem load_pos_of_inc (inc : E → Finset V) (f : E → I) (e : E) (v : V)
   apply card_pos.mpr
   exact ⟨e, by simp [h]⟩
 
-/-- A real completion must give each edge a class whose forbidden names it avoids. -/
 omit [Fintype V] in
+/-- A real completion must give each edge a class whose forbidden names it avoids. -/
 theorem legal_class_of_completion (inc : E → Finset V) (U : I → Finset V) (f : E → I)
     (h : Completion inc U f) (e : E) : ∃ i, Disjoint (inc e) (U i) := by
   refine ⟨f e, disjoint_left.mpr ?_⟩
@@ -110,8 +110,8 @@ theorem legal_class_of_completion (inc : E → Finset V) (U : I → Finset V) (f
   rw [h (f e) v, gapDemand, ite_eq_left hu] at hp
   exact (Nat.not_lt_zero 0) hp
 
-/-- An edge individually blocked in every class rules out completion. -/
 omit [Fintype V] in
+/-- An edge individually blocked in every class rules out completion. -/
 theorem impossible_of_blocked (inc : E → Finset V) (U : I → Finset V) (e : E)
     (h : ∀ i, ∃ v, v ∈ inc e ∧ v ∈ U i) : ¬ ∃ f, Completion inc U f := by
   rintro ⟨f, hf⟩
