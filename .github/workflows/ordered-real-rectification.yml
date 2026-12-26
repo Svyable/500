@@ -46,7 +46,7 @@ jobs:
           import re
           import sys
           from pathlib import Path
-          expected=set("approximate_span finite_radius ordered_span ordered_map real_ap_cover_to_nat nat_ap_cover_to_real".split())
+          expected=set("approximate_span finite_radius ordered_span ordered_map real_ap_cover_to_nat nat_ap_cover_to_real irrational_rounding_control".split())
           data=Path(sys.argv[1]).read_text()
           rows=re.findall(r"'OrderedRectification\.([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
           rows += [(n,"") for n in re.findall(r"'OrderedRectification\.([\w.]+)' does not depend on any axioms",data)]

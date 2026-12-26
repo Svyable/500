@@ -46,7 +46,7 @@ theorem approximate_span (T : Finset ℝ) {ε : ℝ} (hε : 0 < ε) (L : ℕ) :
   have hb : ∑ i, (b.equivFun x i : ℝ) * (b i : ℝ) = (x : ℝ) := by
     calc
       _ = (↑(∑ i, b.equivFun x i • b i : W) : ℝ) := by
-        simp only [Submodule.coe_sum, Submodule.coe_zsmul, zsmul_eq_mul]
+        simp only [Submodule.coe_sum, Submodule.coe_smul, zsmul_eq_mul]
       _ = _ := congrArg (fun z : W => (z:ℝ)) (b.sum_equivFun x)
   have hsum : (h x : ℝ) - (M:ℝ)*(x:ℝ) =
       ∑ i, (b.equivFun x i : ℝ) * ((a i : ℝ) - (M:ℝ)*(b i : ℝ)) := by
@@ -143,7 +143,7 @@ theorem ordered_map (T : Finset ℝ) :
   let W := Submodule.span ℤ (T:Set ℝ)
   obtain ⟨_,_,_,h,_,ho⟩ := ordered_span T (ε:=1) (by norm_num) 1
   let f (x : ℝ) : ℤ := if hx : x∈W then h ⟨x,hx⟩ else 0
-  have hf (x : ℝ) (hx : x∈W) : f x=h ⟨x,hx⟩ := dif_pos hx
+  have hf (x : ℝ) (hx : x∈W) : f x=h ⟨x,hx⟩ := dite_eq_left hx
   refine ⟨f,?_,?_,?_⟩
   · rw [hf _ (W.zero_mem)]
     exact map_zero h
@@ -228,6 +228,7 @@ theorem nat_ap_cover_to_real (A D : Finset ℕ) (hD : ∀ d∈D, 0<d)
     exact Nat.cast_nonneg z
   · intro d hd
     obtain ⟨z,hz,rfl⟩ := mem_image.mp hd
+    change (0:ℝ)<(z:ℝ)
     exact_mod_cast hD z hz
   · intro d hd
     obtain ⟨z,hz,rfl⟩ := mem_image.mp hd
@@ -239,4 +240,29 @@ theorem nat_ap_cover_to_real (A D : Finset ℕ) (hD : ∀ d∈D, 0<d)
 #print axioms ordered_map
 #print axioms real_ap_cover_to_nat
 #print axioms nat_ap_cover_to_real
+end OrderedRectification
+
+namespace OrderedRectification
+/-- A rounded functional on the basis 1,√2: exact floor and error, not a
+floating-point check. The previous arbitrary radix reverses 2−√2, whereas
+the rounded functional makes that element strictly positive. -/
+theorem irrational_rounding_control :
+    ⌊100*Real.sqrt 2⌋ = (141:ℤ) ∧
+      |(141:ℝ)/100-Real.sqrt 2| < 1/100 ∧
+      0 < (2:ℝ)-Real.sqrt 2 ∧
+      2-19 < (0:ℤ) ∧ 0 < (200-141:ℤ) := by
+  have hs := Real.sq_sqrt (show (0:ℝ)≤2 by norm_num)
+  have hp := Real.sqrt_nonneg (2:ℝ)
+  have hl : (141:ℝ)/100 < Real.sqrt 2 := by
+    by_contra! hn
+    nlinarith [mul_nonneg hp (sub_nonneg.mpr hn)]
+  have hu : Real.sqrt 2 < (142:ℝ)/100 := by
+    by_contra! hn
+    nlinarith [mul_nonneg hp (sub_nonneg.mpr hn)]
+  refine ⟨?_,?_,by linarith,by norm_num,by norm_num⟩
+  · apply Int.floor_eq_iff.mpr
+    constructor <;> push_cast <;> linarith
+  · rw [abs_lt]; constructor <;> linarith
+
+#print axioms irrational_rounding_control
 end OrderedRectification
