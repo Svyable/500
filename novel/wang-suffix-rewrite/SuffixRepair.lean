@@ -201,7 +201,7 @@ theorem exists_min_run (x y : List Bool) (hlen : x.length = y.length)
 termination_by x.length
 decreasing_by
   all_goals simp_wf
-  all_goals simp_all only [List.length_cons, List.length_map]
+  all_goals simp_all only [List.length_cons]
   all_goals omega
 
 /-- Switch-only reachability has exactly these two elementary obstructions. -/
