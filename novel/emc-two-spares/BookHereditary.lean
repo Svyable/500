@@ -1,6 +1,6 @@
 import Rainbow
 import Mathlib.Data.Nat.Choose.Vandermonde
-import Mathlib.Data.Real.Basic
+import Mathlib.Basic.Real.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 
@@ -514,7 +514,7 @@ theorem normalized_count_chord (u l ue le g h : ℕ) (hu : 0<u) (hl : 0<l)
   have hc' : ((ue:ℝ)*h)≤((l:ℝ)-le)*((u:ℝ)-g) := by
     have hc₀ : ((ue*h:ℕ):ℝ)≤(((l-le)*(u-g):ℕ):ℝ) := by exact_mod_cast hc
     simpa only [Nat.cast_mul,Nat.cast_sub hle,Nat.cast_sub hgle] using hc₀
-  apply (mul_le_mul_iff_right₀ (mul_pos hu' hl')).mp
+  apply (mul_le_mul_iff_left₀ (mul_pos hu' hl')).mp
   have hleft : ((1-(le:ℝ)/l)*((g:ℝ)/u)+((ue:ℝ)/u)*((h:ℝ)/l))*((u:ℝ)*l)=
       ((l:ℝ)-le)*g+ue*h := by
     field_simp <;> ring
