@@ -157,8 +157,8 @@ theorem scalar_shortage (k : ℕ) :
     calc
       _=(N+1).choose (k+1)+(N+1).choose (k+2):=Nat.choose_succ_succ' (N+1) (k+1)
       _=_ := by
-        have hL:=Nat.choose_succ_succ' N k
-        have hR:=Nat.choose_succ_succ' N (k+1)
+        have hL : (N+1).choose (k+1)=N.choose k+N.choose (k+1):=Nat.choose_succ_succ' N k
+        have hR : (N+1).choose (k+2)=N.choose (k+1)+N.choose (k+2):=Nat.choose_succ_succ' N (k+1)
         rw [hL,hR]
         unfold A B
         omega
@@ -288,10 +288,10 @@ def H13 := holes U13 P13 C13 3
 def Hsingle13 := singleHoles U13 P13 C13 3
 def Hmulti13 := H13 \ Hsingle13
 
-/-- All local singleton choices exist, but their total capacity is 51
-for 56 escapes. This is a real admissible rank-three clique. -/
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
+/-- All local singleton choices exist, but their total capacity is 51
+for 56 escapes. This is a real admissible rank-three clique. -/
 theorem small_control :
     MatchingBound (clique U13 P13 3) 3 ∧
     (clique U13 P13 3).card=165 ∧ (star U13 C13 3).card=166 ∧
