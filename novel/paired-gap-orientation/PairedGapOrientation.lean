@@ -69,13 +69,13 @@ theorem orientation_complete (S G : Finset Edge) (hS : ordered S) (hG : Orients 
     have he' : e∈G.image canonical := hG.1.symm ▸ he
     obtain ⟨q,hq,hEq⟩ := mem_image.mp he'
     by_cases h : e∈G
-    · simpa [signedEdge,σ,h]
+    · simp [signedEdge,σ,h]
     · have e' : q=e.swap := by
         rcases canonical_cases q with h1 | h2
         · rw [h1] at hEq
           exact (h (hEq ▸ hq)).elim
         · rw [h2] at hEq
-          exact congrArg Prod.swap hEq |>.symm
+          simpa only [Prod.swap_swap] using congrArg Prod.swap hEq
       simpa [signedEdge,σ,h,← e'] using hq
   · intro hp
     let e := canonical p
@@ -83,7 +83,7 @@ theorem orientation_complete (S G : Finset Edge) (hS : ordered S) (hG : Orients 
     refine mem_image.mpr ⟨e,he,?_⟩
     by_cases h : e∈G
     · have heq : e=p := hG.2 h hp (canonical_eq_of_lt (hS e he))
-      simp [signedEdge,σ,h,heq]
+      simp [signedEdge,σ,hp,heq]
     · have heq : e.swap=p := by
         rcases canonical_cases p with h1 | h2
         · exact (h (show e∈G by simpa [e,h1] using hp)).elim
@@ -122,10 +122,10 @@ def bit (σ : Edge→Bool) (e : Edge) : ℚ := if σ e then 1 else 0
 
 /-- Linear incidence equations; x_e=1 means low-to-high, x_e=0 high-to-low. -/
 def outInc (S : Finset Edge) (x : Edge→ℚ) (v : ℤ) : ℚ :=
-  ∑ e∈S, (if e.1=v then x e else 0)+(if e.2=v then 1-x e else 0)
+  ∑ e∈S, ((if e.1=v then x e else 0)+(if e.2=v then 1-x e else 0))
 
 def inInc (S : Finset Edge) (x : Edge→ℚ) (v : ℤ) : ℚ :=
-  ∑ e∈S, (if e.2=v then x e else 0)+(if e.1=v then 1-x e else 0)
+  ∑ e∈S, ((if e.2=v then x e else 0)+(if e.1=v then 1-x e else 0))
 
 theorem degree_formula (S : Finset Edge) (hS : ordered S) (σ : Edge→Bool) (v : ℤ) :
     (hist (oriented S σ) fstProj v : ℚ)=outInc S (bit σ) v ∧
@@ -219,7 +219,7 @@ theorem triangle_ordered : ordered triangle := by
 theorem triangle_gap_capacity : ∀ d : ℤ, hist triangle gap d≤2 := by
   intro d
   by_cases h1 : d=1 <;> by_cases h2 : d=2 <;>
-    simp [hist,triangle,gap,*]
+    norm_num [hist,triangle,gap,eq_comm, *]
 
 def cycleBits (e : Edge) : ℚ := if e=(0,2) then 0 else 1
 def reverseCycleBits (e : Edge) : ℚ := 1-cycleBits e
@@ -239,10 +239,10 @@ theorem triangle_degree_available :
     by_cases he : e=(0,2) <;> simp [cycleBits,reverseCycleBits,he]
   · intro v
     by_cases h0 : v=0 <;> by_cases h1 : v=1 <;> by_cases h2 : v=2 <;>
-      simp [outInc,inInc,triangle,target,cycleBits,*]
+      norm_num [outInc,inInc,triangle,target,cycleBits,eq_comm, *]
   · intro v
     by_cases h0 : v=0 <;> by_cases h1 : v=1 <;> by_cases h2 : v=2 <;>
-      simp [outInc,inInc,triangle,target,cycleBits,reverseCycleBits,*]
+      norm_num [outInc,inInc,triangle,target,cycleBits,reverseCycleBits,eq_comm, *]
   · intro e _
     unfold reverseCycleBits
     ring
@@ -260,7 +260,7 @@ theorem triangle_gap_available :
     rcases he with rfl|rfl|rfl <;> rcases hd with rfl|rfl|rfl <;>
       norm_num [x,gap] at *
 
-/-- The actual linear capacity and equal-gap equations all admit x=1/2. -/
+/-- The actual linear capacity and equal-gap equations all accept x=1/2. -/
 theorem triangle_fractional :
     ∃ x : Edge→ℚ, (∀ e∈triangle,0≤x e ∧ x e≤1) ∧
       (∀ v,outInc triangle x v=target v ∧ inInc triangle x v=target v) ∧
@@ -269,7 +269,7 @@ theorem triangle_fractional :
   · intro e _; norm_num
   · intro v
     by_cases h0 : v=0 <;> by_cases h1 : v=1 <;> by_cases h2 : v=2 <;>
-      simp [outInc,inInc,triangle,target,*] <;> norm_num
+      norm_num [outInc,inInc,triangle,target,eq_comm, *]
   · intro e _ d _ _ _; norm_num
 
 /-- A three-edge parity obstruction: the degree row at vertex 1
