@@ -90,12 +90,12 @@ theorem leaf_integral (S : Finset Edge) (e : Edge) (v : ℤ) (he : e∉S)
     · have h1 : e.1≠v := by omega
       have hh : integral (1-x e) := by simpa [contribution,h1,h2] using h
       have hhh := integral_sub (show integral 1 from ⟨1,by norm_num⟩) hh
-      convert hhh using 1 <;> ring
+      convert hhh using 1; ring
   refine ⟨hxe,fun w=>?_⟩
   have hh := hd w
   rw [out_insert S e he x w] at hh
   have h' := integral_sub hh (contribution_integral x w e hxe)
-  convert h' using 1 <;> ring
+  convert h' using 1; ring
 
 theorem peel_integral {C S : Finset Edge} (hp : PeelsTo C S) (ho : ordered S)
     (x : Edge→ℚ) (hd : degreeIntegral S x) :
@@ -164,7 +164,7 @@ theorem in_conservation (S : Finset Edge) (x : Edge→ℚ) (v : ℤ) :
   rw [← sum_add_distrib]
   apply sum_congr rfl
   intro e _
-  by_cases h1 : e.1=v <;> by_cases h2 : e.2=v <;> simp [h1,h2] <;> ring
+  by_cases h1 : e.1=v <;> by_cases h2 : e.2=v <;> simp [h1,h2]
 
 theorem in_eq_of_out_eq (S : Finset Edge) (x y : Edge→ℚ)
     (h : ∀ v,outInc S x v=outInc S y v) :
@@ -219,7 +219,7 @@ theorem along_bounded (C : Finset Edge) (σ : Edge→Bool) (x : Edge→ℚ)
 theorem contribution_along (σ : Edge→Bool) (x : Edge→ℚ) (v : ℤ) (e : Edge) :
     contribution x v e =
       (if tail σ e=v then along σ x e else 0)+(if tip σ e=v then 1-along σ x e else 0) := by
-  cases h : σ e <;> simp [contribution,tail,tip,signedEdge,along,h] <;> ring
+  cases h : σ e <;> simp [contribution,tail,tip,signedEdge,along,h]; ring
 
 theorem out_along (C : Finset Edge) (σ : Edge→Bool) (x : Edge→ℚ) (v : ℤ) :
     outInc C x v= (∑ e∈C,if tail σ e=v then along σ x e else 0)+
@@ -235,15 +235,15 @@ theorem out_on_pair {C : Finset Edge} {σ : Edge→Bool} (x : Edge→ℚ) (v : �
   rw [out_along C σ x v]
   have h1 : (∑ d∈C,if tail σ d=v then along σ x d else 0)=along σ x f := by
     rw [sum_eq_single f]
-    · rw [if_pos hfq]
+    · rw [ite_eq_left hfq]
     · intro d hd hne
-      exact if_neg (fun h=>hne (huniqF d hd h))
+      exact ite_eq_right (fun h=>hne (huniqF d hd h))
     · exact fun hn=>(hn hf).elim
   have h2 : (∑ d∈C,if tip σ d=v then 1-along σ x d else 0)=1-along σ x e := by
     rw [sum_eq_single e]
-    · rw [if_pos heq]
+    · rw [ite_eq_left heq]
     · intro d hd hne
-      exact if_neg (fun h=>hne (huniqE d hd h))
+      exact ite_eq_right (fun h=>hne (huniqE d hd h))
     · exact fun hn=>(hn he).elim
   rw [h1,h2]
   ring
@@ -282,11 +282,11 @@ theorem core_parameter {C : Finset Edge} {σ : Edge→Bool} (hc : CycleCore C σ
   induction hpath with
   | refl => rfl
   | @tail a b hpath hab ih =>
-    have ha : 0<along σ x a∧along σ x a<1 := by rwa [ih]
+    have ha : 0<along σ x a∧along σ x a<1 := by rwa [ih hab.1]
     have hb' := along_bounded C σ x hb b hab.2.1
     have h := hd (tip σ a)
     rw [core_local_row hc x hab] at h
-    exact (fractional_row ha hb' h).trans ih
+    exact (fractional_row ha hb' h).trans (ih hab.1)
 
 /-- The common cycle parameter gives degree one at every touched vertex. -/
 theorem core_degree_one {C : Finset Edge} {σ : Edge→Bool} (hc : CycleCore C σ)
@@ -310,7 +310,7 @@ theorem core_all_parameters {C : Finset Edge} {σ : Edge→Bool} (hc : CycleCore
   | @tail a b hpath hab ih =>
     have he' := core_degree_one hc x ht (tip σ a) ⟨a,hab.1,Or.inr rfl⟩
     rw [hd,core_local_row hc y hab] at he'
-    linarith
+    linarith [ih hab.1]
 
 theorem core_degrees_preserved {C : Finset Edge} {σ : Edge→Bool} (hc : CycleCore C σ)
     (x y : Edge→ℚ) {t u : ℚ} (ht : ∀ e∈C,along σ x e=t)
@@ -321,7 +321,13 @@ theorem core_degrees_preserved {C : Finset Edge} {σ : Edge→Bool} (hc : CycleC
   · rw [out_along C σ x v,out_along C σ y v]
     have h1 (e : Edge) (he : e∈C) : tail σ e≠v := fun hh=>h ⟨e,he,Or.inl hh⟩
     have h2 (e : Edge) (he : e∈C) : tip σ e≠v := fun hh=>h ⟨e,he,Or.inr hh⟩
-    simp [h1,h2]
+    have hz (z : Edge→ℚ) :
+        (∑ e∈C,if tail σ e=v then along σ z e else 0)=0 :=
+      sum_eq_zero (fun e he=>ite_eq_right (h1 e he))
+    have hz' (z : Edge→ℚ) :
+        (∑ e∈C,if tip σ e=v then 1-along σ z e else 0)=0 :=
+      sum_eq_zero (fun e he=>ite_eq_right (h2 e he))
+    rw [hz x,hz' x,hz y,hz' y]
 
 #print axioms along_bounded
 #print axioms contribution_along
@@ -358,7 +364,7 @@ theorem forest_actual {S : Finset Edge} (hp : PeelsTo ∅ S) (ho : ordered S)
   have he := (peel_integral hp ho x hi).2
   apply (binary_feasible_iff S ho r s).mpr
   exact ⟨x,fun e he'=> (integral_iff_binary (hb e he').1 (hb e he').2).mp
-    (he e he' (not_mem_empty _)),hd,hg⟩
+    (he e he' (by simp)),hd,hg⟩
 
 theorem along_eq_iff_same (σ : Edge→Bool) (x : Edge→ℚ) (e d : Edge)
     (h : σ e=σ d) (heq : along σ x e=along σ x d) : x e=x d := by
@@ -386,7 +392,7 @@ theorem unicyclic_feasible_iff {C S : Finset Edge} {σ : Edge→Bool}
     exact hne ((integral_iff_binary (hb e he).1 (hb e he).2).mp (houtside e he hn))
   have hxe : 0<x e∧x e<1 := by
     have h := hb e he
-    push_neg at hne
+    push Not at hne
     exact ⟨lt_of_le_of_ne h.1 (Ne.symm hne.1),lt_of_le_of_ne h.2 hne.2⟩
   let t := along σ x e
   have ht : 0<t∧t<1 := by
@@ -417,7 +423,7 @@ theorem unicyclic_feasible_iff {C S : Finset Edge} {σ : Edge→Bool}
     let y (a : Edge) : ℚ := if a∈C then (if σ a then 0 else 1) else x a
     have hyCore (a : Edge) (ha : a∈C) : along σ y a=0 := by
       cases h : σ a <;> simp [along,y,ha,h]
-    have hyOutside (a : Edge) (ha : a∉C) : y a=x a := if_neg ha
+    have hyOutside (a : Edge) (ha : a∉C) : y a=x a := ite_eq_right ha
     have hyBinary (a : Edge) (ha : a∈S) : y a=0∨y a=1 := by
       by_cases h : a∈C
       · cases h' : σ a <;> simp [y,h,h']
@@ -454,4 +460,74 @@ theorem core_half_forced {C : Finset Edge} {σ : Edge→Bool} (x : Edge→ℚ)
 #print axioms along_eq_iff_same
 #print axioms unicyclic_feasible_iff
 #print axioms core_half_forced
+end CycleRankOrientation
+
+namespace CycleRankOrientation
+
+def triangleRef (e : Edge) : Bool := decide (e≠(0,2))
+
+/-- The actual canonical support from #560 carries the directed-cycle
+certificate used above, not a toy unrelated incidence matrix. -/
+theorem triangle_core : CycleCore triangle triangleRef := by
+  constructor
+  · intro v hv
+    obtain ⟨e,he,hv⟩ := hv
+    have hv' : v=0∨v=1∨v=2 := by
+      simp [triangle] at he
+      rcases he with rfl|rfl|rfl <;>
+        norm_num [tail,tip,signedEdge,triangleRef] at hv <;> omega
+    rcases hv' with rfl|rfl|rfl
+    · refine ⟨(0,2),by decide,(0,1),by decide,by decide,by decide,?_,?_⟩
+      · intro d hd hh
+        simp [triangle] at hd
+        rcases hd with rfl|rfl|rfl <;> norm_num [tip,signedEdge,triangleRef] at hh ⊢
+      · intro d hd hh
+        simp [triangle] at hd
+        rcases hd with rfl|rfl|rfl <;> norm_num [tail,signedEdge,triangleRef] at hh ⊢
+    · refine ⟨(0,1),by decide,(1,2),by decide,by decide,by decide,?_,?_⟩
+      · intro d hd hh
+        simp [triangle] at hd
+        rcases hd with rfl|rfl|rfl <;> norm_num [tip,signedEdge,triangleRef] at hh ⊢
+      · intro d hd hh
+        simp [triangle] at hd
+        rcases hd with rfl|rfl|rfl <;> norm_num [tail,signedEdge,triangleRef] at hh ⊢
+    · refine ⟨(1,2),by decide,(0,2),by decide,by decide,by decide,?_,?_⟩
+      · intro d hd hh
+        simp [triangle] at hd
+        rcases hd with rfl|rfl|rfl <;> norm_num [tip,signedEdge,triangleRef] at hh ⊢
+      · intro d hd hh
+        simp [triangle] at hd
+        rcases hd with rfl|rfl|rfl <;> norm_num [tail,signedEdge,triangleRef] at hh ⊢
+  · intro e he f hf
+    have h1 : follows triangle triangleRef (0,1) (1,2) := by decide
+    have h2 : follows triangle triangleRef (1,2) (0,2) := by decide
+    have h3 : follows triangle triangleRef (0,2) (0,1) := by decide
+    simp [triangle] at he hf
+    rcases he with rfl|rfl|rfl <;> rcases hf with rfl|rfl|rfl <;>
+      first
+      | exact Relation.ReflTransGen.refl
+      | exact Relation.ReflTransGen.single h1
+      | exact Relation.ReflTransGen.single h2
+      | exact Relation.ReflTransGen.single h3
+      | exact (Relation.ReflTransGen.single h1).tail h2
+      | exact (Relation.ReflTransGen.single h2).tail h3
+      | exact (Relation.ReflTransGen.single h3).tail h1
+
+theorem triangle_same_gap : SameGap triangle triangleRef :=
+  ⟨(0,1),by decide,(1,2),by decide,by decide,by decide,by decide⟩
+
+/-- Specialize the general criterion back to the exact triangle data. -/
+theorem triangle_via_cycle_criterion : ¬Actual triangle target target := by
+  obtain ⟨x,hb,hd,hg⟩ := triangle_fractional
+  have hp := triangle_parity hd hg
+  have hfrac : ∃ e∈triangle,¬(x e=0∨x e=1) := by
+    refine ⟨(0,1),by decide,?_⟩
+    rintro (h|h) <;> rw [h] at hp <;> norm_num at hp
+  intro ha
+  exact ((unicyclic_feasible_iff PeelsTo.base triangle_core triangle_ordered target target
+    x hb hd hg hfrac).mp ha) triangle_same_gap
+
+#print axioms triangle_core
+#print axioms triangle_same_gap
+#print axioms triangle_via_cycle_criterion
 end CycleRankOrientation
