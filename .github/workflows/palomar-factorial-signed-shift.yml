@@ -19,9 +19,9 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          for f in FactorialShiftCore.lean FactorialShiftSharpCore.lean FactorialShiftSharp.lean; do
-            git show ca5880c903873cc325004ac2105ddee477534429:research/factorial-signed-shift/"$f" | cmp - "$f"
-          done
+          test "$(git hash-object FactorialShiftCore.lean)" = cd6d13600f9be5c5c5af70bfbb7b157272ba578f
+          test "$(git hash-object FactorialShiftSharpCore.lean)" = e3f05b9c699b43a7ca4546d2a4ef9de64c48e3ff
+          test "$(git hash-object FactorialShiftSharp.lean)" = b4fd22835a594eca48b766b4068f5a5c228b0027
           ! grep -nE '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe)\b' Solution.lean FactorialShift*.lean
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
