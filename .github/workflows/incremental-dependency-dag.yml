@@ -36,4 +36,5 @@ jobs:
           print("6 named standard-only audits")
           PY
           export LEAN_PATH="$PWD"
-          leanchecker +leanprover/lean4:v4.36.0 -v IncrementalDependency
+          prefix=$(lean +leanprover/lean4:v4.36.0 --print-prefix)
+          "$prefix/bin/leanchecker" -v IncrementalDependency

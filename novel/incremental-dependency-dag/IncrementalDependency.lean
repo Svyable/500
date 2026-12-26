@@ -179,7 +179,7 @@ theorem refresh_both_cones {g : Graph} {α : Type} (old new : Rules g α)
 termination_by i
 decreasing_by exact g.earlier j.property
 
-/-- A root-only memoized computation may ignore every node outside the intersection
+/-- A root-only refresh may ignore every node outside the intersection
 of the forward and backward dependency cones. -/
 theorem refresh_requested_root {g : Graph} {α : Type} (old new : Rules g α)
     (changes roots : List Nat) (ha : AgreeOutside old new changes)
@@ -212,6 +212,7 @@ theorem path_old_false (g : Graph) (s i : Nat) :
   · apply Bool.eq_false_iff.mpr
     intro h
     obtain ⟨j, _, hj⟩ := List.any_eq_true.mp h
+    change eval (pathRule g s false) j.val = true at hj
     rw [path_old_false g s j.val] at hj
     contradiction
 termination_by i
@@ -223,7 +224,7 @@ theorem path_new_affected (g : Graph) (s i : Nat) :
   unfold pathRule
   by_cases h : i = s
   · simp [h]
-  · simp only [h, if_false, List.mem_singleton]
+  · simp only [h, ite_false, List.mem_singleton]
     congr 1
     funext j
     exact path_new_affected g s j.val
@@ -241,7 +242,7 @@ theorem path_skip_false (g : Graph) (s : Nat) (selected : Nat → Bool)
       intro h
       subst i
       simp [hs] at *
-    simp only [pathRule, hi, if_false]
+    simp only [pathRule, hi, ite_false]
     apply Bool.eq_false_iff.mpr
     intro h
     obtain ⟨j, _, hj⟩ := List.any_eq_true.mp h
@@ -279,14 +280,37 @@ def diamond : Graph where
         omega
       · simp at h
 
-example : affected diamond [0] 3 = true := by decide
-example : affected diamond [0] 4 = false := by decide
-example : needed diamond [1] 2 = false := by decide
-example : affected diamond [0] 2 = true := by decide
+private theorem diamondToOne : Reach diamond [0] 1 :=
+  .edge (.seed (by simp)) (by simp [diamond])
+
+example : affected diamond [0] 3 = true :=
+  affected_of_reach (.edge diamondToOne (by simp [diamond]))
+
+example : affected diamond [0] 4 = false := by
+  rw [affected]
+  simp [diamond]
+
+example : needed diamond [1] 2 = false := by
+  have h0 : affected diamond [2] 0 = false := by
+    rw [affected]
+    simp [diamond]
+  have h1 : affected diamond [2] 1 = false := by
+    rw [affected]
+    simp [diamond, h0]
+  simp [needed, h1]
+
+example : affected diamond [0] 2 = true :=
+  affected_of_reach (.edge (.seed (by simp)) (by simp [diamond]))
+
 example : refresh (pathRule diamond 0 true) (eval (pathRule diamond 0 false))
-    (fun i => affected diamond [0] i && needed diamond [1] i) 1 = true := by decide
+    (fun i => affected diamond [0] i && needed diamond [1] i) 1 = true := by
+  have h := refresh_requested_root (pathRule diamond 0 false) (pathRule diamond 0 true)
+    [0] [1] (pathRule_agree diamond 0) 1 (by simp)
+  exact h.trans ((path_new_affected diamond 0 1).trans (affected_of_reach diamondToOne))
+
 example : refresh (pathRule diamond 0 true) (eval (pathRule diamond 0 false))
-    (fun i => i != 0) 3 = false := by decide
+    (fun i => i != 0) 3 = false :=
+  path_skip_false diamond 0 (fun i => i != 0) (by decide) 3
 
 end IncrementalDependency
 
