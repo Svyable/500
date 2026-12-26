@@ -20,7 +20,7 @@ included rather than treating natural subtraction as an extra layer. -/
 def weight (m E t i : ℕ) : ℕ :=
   if i<t then m.choose (i+1)*E.choose (t-(i+1)) else 0
 
-def prefix (w : ℕ→ℕ) (q : ℕ) : ℕ := ∑ i∈range q,w i
+def prefixCost (w : ℕ→ℕ) (q : ℕ) : ℕ := ∑ i∈range q,w i
 
 /-- Adjacent binomial tariff: every deeper layer costs at most half
 the preceding layer, including the finite rank cutoff. -/
@@ -70,23 +70,23 @@ theorem antitone_of_half (w : ℕ→ℕ) (hw : ∀ i,2*w (i+1)≤w i) : Antitone
   have := hw i
   omega
 
-/-- A larger prefix has weakly smaller mean. This exact integer
+/-- A larger prefixCost has weakly smaller mean. This exact integer
 inequality keeps the shared accepted-count distribution. -/
 theorem prefix_average (w : ℕ→ℕ) (hw : Antitone w) {d q : ℕ} (hd : d≤q) :
-    d*prefix w q≤q*prefix w d := by
+    d*prefixCost w q≤q*prefixCost w d := by
   let R := ∑ j∈range (q-d),w (d+j)
-  have hp : prefix w q=prefix w d+R := by
-    unfold prefix
+  have hp : prefixCost w q=prefixCost w d+R := by
+    unfold prefixCost
     rw [show q=d+(q-d) by omega,sum_range_add]
     rfl
-  have hc : d*R≤(q-d)*prefix w d := by
+  have hc : d*R≤(q-d)*prefixCost w d := by
     calc
       _ = ∑ i∈range d,∑ j∈range (q-d),w (d+j) := by simp [R,Nat.mul_comm]
       _ ≤ ∑ i∈range d,∑ _j∈range (q-d),w i :=
         sum_le_sum fun i hi => sum_le_sum fun j _ => hw (by have := mem_range.mp hi; omega)
-      _ = _ := by simp [prefix,←mul_sum]
+      _ = _ := by simp [prefixCost,←mul_sum]
   rw [hp,Nat.mul_add]
-  have hq : q*prefix w d=d*prefix w d+(q-d)*prefix w d := by
+  have hq : q*prefixCost w d=d*prefixCost w d+(q-d)*prefixCost w d := by
     rw [←add_mul, Nat.add_sub_of_le hd]
   omega
 
@@ -110,12 +110,12 @@ theorem geometric_tail (w : ℕ→ℕ) (hw : ∀ i,2*w (i+1)≤w i) (i n : ℕ) 
 by q+1 rather than q. No lower-bound assumption on q versus rank. -/
 theorem prefix_covers (w : ℕ→ℕ) (hw : ∀ i,2*w (i+1)≤w i)
     {q t : ℕ} (hq : 1≤q) (hzero : ∀ i,t≤i→w i=0) :
-    q*prefix w t≤(q+1)*prefix w q := by
+    q*prefixCost w t≤(q+1)*prefixCost w q := by
   have hant := antitone_of_half w hw
   by_cases hqt : q≤t
   · let R := ∑ j∈range (t-q),w (q+j)
-    have hp : prefix w t=prefix w q+R := by
-      unfold prefix
+    have hp : prefixCost w t=prefixCost w q+R := by
+      unfold prefixCost
       rw [show t=q+(t-q) by omega,sum_range_add]
       rfl
     have hR : R≤w (q-1) := by
@@ -123,7 +123,7 @@ theorem prefix_covers (w : ℕ→ℕ) (hw : ∀ i,2*w (i+1)≤w i)
       have h' := hw (q-1)
       rw [show q-1+1=q by omega] at h'
       exact h.trans h'
-    have hc : q*w (q-1)≤prefix w q := by
+    have hc : q*w (q-1)≤prefixCost w q := by
       calc
         _ = ∑ i∈range q,w (q-1) := by simp [Nat.mul_comm]
         _ ≤ _ := sum_le_sum fun i hi => hant (by have := mem_range.mp hi; omega)
@@ -131,8 +131,8 @@ theorem prefix_covers (w : ℕ→ℕ) (hw : ∀ i,2*w (i+1)≤w i)
     rw [hp,Nat.mul_add,Nat.add_mul,one_mul]
     omega
   · have hqt' : t≤q := by omega
-    have hp : prefix w q=prefix w t := by
-      unfold prefix
+    have hp : prefixCost w q=prefixCost w t := by
+      unfold prefixCost
       rw [show q=t+(q-t) by omega,sum_range_add]
       have hz : (∑ j∈range (q-t),w (t+j))=0 :=
         sum_eq_zero fun j _ => hzero _ (by omega)
@@ -142,7 +142,7 @@ theorem prefix_covers (w : ℕ→ℕ) (hw : ∀ i,2*w (i+1)≤w i)
 
 /-- Actual ordinary lower-star mass, decomposed by positive marked depth. -/
 theorem weight_prefix_eq (m E t : ℕ) :
-    prefix (weight m E t) t=(m+E).choose t-E.choose t := by
+    prefixCost (weight m E t) t=(m+E).choose t-E.choose t := by
   let A (j : ℕ) := m.choose j*E.choose (t-j)
   have hcount : (m+E).choose t=∑ j∈range (t+1),A j := by
     rw [Nat.add_choose_eq,Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
@@ -211,6 +211,7 @@ theorem sampled_depth_tariff (A : Finset (Finset α)) (m t q : ℕ)
       rw [ha] at h
       exact h
     rw [sum_congr rfl hrow,sum_const,nsmul_eq_mul,cB]
+    simp only [Nat.cast_id]
     ring
   have hcharge (i : ℕ) :
       w i*(∑ σ : Equiv.Perm α, if i<d σ then 1 else 0)≤
@@ -249,7 +250,7 @@ theorem sampled_depth_tariff (A : Finset (Finset α)) (m t q : ℕ)
         _ = _ := by ring
     · simp [w,weight,hi]
   have hsumcharge :
-      (∑ σ : Equiv.Perm α,prefix w (d σ))≤
+      (∑ σ : Equiv.Perm α,prefixCost w (d σ))≤
         p*(∑ i∈range q,m.choose (i+1)*(badDepth A t (i+1)).card) := by
     calc
       _ = ∑ σ : Equiv.Perm α,∑ i∈range q, w i*(if i<d σ then 1 else 0) := by
@@ -259,7 +260,7 @@ theorem sampled_depth_tariff (A : Finset (Finset α)) (m t q : ℕ)
           ext i
           simp only [mem_filter,mem_range]
           exact ⟨fun h=>h.2,fun h=>⟨h.trans_le (hd σ),h⟩⟩
-        unfold prefix
+        unfold prefixCost
         rw [←hf,sum_filter]
         apply sum_congr rfl
         intro i _
@@ -275,25 +276,25 @@ theorem sampled_depth_tariff (A : Finset (Finset α)) (m t q : ℕ)
     dsimp [w,E]
     rw [hE]
     exact weight_half m t i hm ht
-  have hmarg : prefix w q*(∑ σ : Equiv.Perm α,d σ)≤
-      q*(∑ σ : Equiv.Perm α,prefix w (d σ)) := by
+  have hmarg : prefixCost w q*(∑ σ : Equiv.Perm α,d σ)≤
+      q*(∑ σ : Equiv.Perm α,prefixCost w (d σ)) := by
     rw [mul_sum,mul_sum]
     apply sum_le_sum
     intro σ _
-    rw [Nat.mul_comm (prefix w q)]
+    rw [Nat.mul_comm (prefixCost w q)]
     exact prefix_average w (antitone_of_half w hw) (hd σ)
-  have hcover : q*((m+E).choose t-E.choose t)≤(q+1)*prefix w q := by
+  have hcover : q*((m+E).choose t-E.choose t)≤(q+1)*prefixCost w q := by
     rw [←weight_prefix_eq]
     exact prefix_covers w hw hq (fun i hi=>by simp [w,weight,show ¬i<t by omega])
   let M := ∑ i∈range q,m.choose (i+1)*(badDepth A t (i+1)).card
   have hfinal : (p*q)*(((m+E).choose t-E.choose t)*A.card)≤(p*q)*(D*M) := by
     calc
       _ = p*A.card*(q*((m+E).choose t-E.choose t)) := by ring
-      _ ≤ p*A.card*((q+1)*prefix w q) := Nat.mul_le_mul_left _ hcover
-      _ = prefix w q*(p*(q+1)*A.card) := by ring
-      _ = prefix w q*(D*(∑ σ : Equiv.Perm α,d σ)) := by rw [hmean]
-      _ = D*(prefix w q*(∑ σ : Equiv.Perm α,d σ)) := by ring
-      _ ≤ D*(q*(∑ σ : Equiv.Perm α,prefix w (d σ))) := Nat.mul_le_mul_left _ hmarg
+      _ ≤ p*A.card*((q+1)*prefixCost w q) := Nat.mul_le_mul_left _ hcover
+      _ = prefixCost w q*(p*(q+1)*A.card) := by ring
+      _ = prefixCost w q*(D*(∑ σ : Equiv.Perm α,d σ)) := by rw [hmean]
+      _ = D*(prefixCost w q*(∑ σ : Equiv.Perm α,d σ)) := by ring
+      _ ≤ D*(q*(∑ σ : Equiv.Perm α,prefixCost w (d σ))) := Nat.mul_le_mul_left _ hmarg
       _ ≤ D*(q*(p*M)) := Nat.mul_le_mul_left D (Nat.mul_le_mul_left q hsumcharge)
       _ = _ := by ring
   exact Nat.le_of_mul_le_mul_left hfinal (Nat.mul_pos Fintype.card_pos (by omega))
@@ -308,7 +309,7 @@ variable {β : Type*} [DecidableEq β]
 j disjoint exterior upper rows. Those rows and its distinguished
 extension overspend the used-centre budget by exactly one. -/
 theorem depth_missing (F : Finset (Finset β)) (C W : Finset β) (z : β)
-    (t j : ℕ) (hm : 3≤C.card) (ht : 1≤t) (hj : 1≤j)
+    (t j : ℕ) (_hm : 3≤C.card) (_ht : 1≤t) (_hj : 1≤j)
     (hW : W.card=(C.card+1)*t) (hsep : Disjoint C W) (hzC : z∉C) (hzW : z∉W)
     (lim : MatchingBound F C.card)
     (star : ∀ c∈C,∀ T⊆W,T.card=t→insert c T∈F)
