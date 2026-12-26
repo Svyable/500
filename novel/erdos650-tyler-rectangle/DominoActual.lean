@@ -99,6 +99,7 @@ theorem normalized_domino_ge16 {S : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool}
         2*a (edge i).1-b (edge i).2 by ring]
       exact h
     · intro y hy z hz he
+      change y+(2*a 0-b 0)=z+(2*a 0-b 0) at he
       omega
   have hR : (univ.image fun i : Fin 7 => ev (R i) x).card≤RP.card := by
     refine card_le_card_of_injOn (fun z => z+(2*b 0-a 0)) ?_ ?_
@@ -110,6 +111,7 @@ theorem normalized_domino_ge16 {S : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool}
         2*b (edge i).2-a (edge i).1 by ring]
       exact h
     · intro y hy z hz he
+      change y+(2*b 0-a 0)=z+(2*b 0-a 0) at he
       omega
   let AC := (univ : Finset (Fin 3)).image a
   let BC := (univ : Finset (Fin 3)).image b
