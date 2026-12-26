@@ -37,7 +37,7 @@ theorem prefix_certificate_sound {b : Bool} {n H : ℕ} {S : ℕ → Prop} {P : 
     ∀ d, 0 < d → d ≤ H → (S d ↔ d ∈ P) := by
   intro d
   induction d using Nat.strong_induction_on with
-  | h d ih =>
+  | ind d ih =>
     intro hd hdH
     rw [hg d hd (by omega), hc d (Finset.mem_Icc.mpr ⟨by omega,hdH⟩)]
     constructor
