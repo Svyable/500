@@ -281,7 +281,7 @@ def diamond : Graph where
       · simp at h
 
 private theorem diamondToOne : Reach diamond [0] 1 :=
-  .edge (.seed (by simp)) (by simp [diamond])
+  .edge (j := 0) (.seed (by simp)) (by simp [diamond])
 
 example : affected diamond [0] 3 = true :=
   affected_of_reach (.edge diamondToOne (by simp [diamond]))
@@ -296,7 +296,8 @@ example : needed diamond [1] 2 = false := by
     simp [diamond]
   have h1 : affected diamond [2] 1 = false := by
     rw [affected]
-    simp [diamond, h0]
+    simp [diamond]
+    exact h0
   simp [needed, h1]
 
 example : affected diamond [0] 2 = true :=
