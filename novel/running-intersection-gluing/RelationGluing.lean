@@ -163,6 +163,7 @@ def FullCoordinate (r : LocalRelation V A) : Prop :=
 /-- Two relations having precisely one common coordinate are edge-consistent
 when both relations admit every value at that coordinate. Pairwise
 consistency alone therefore does not imply joint consistency. -/
+omit [DecidableEq V] in
 theorem edge_of_single_shared (r s : LocalRelation V A)
     (x : V) (hr : x ∈ r.scope) (hs : x ∈ s.scope)
     (honly : ∀ y ∈ r.scope, y ∈ s.scope → y=x)
@@ -203,7 +204,7 @@ theorem binary_full (i j : V) (hne : i≠j) (same : Bool) :
     simp only [Finset.mem_insert, Finset.mem_singleton] at hx
     rcases hx with he | he
     · subst x
-      cases same <;> cases b <;> simp [u,hne,Ne.symm hne]
+      cases same <;> cases b <;> simp [u,hne]
     · subst x
       cases same <;> cases b <;> simp [u,hne,Ne.symm hne]
   · simp [u]
@@ -239,6 +240,26 @@ theorem triangle_no_global : Solutions [r01,r12,r20] = ∅ := by
   have he := h01.trans (h12.trans h20)
   cases h : g 0 <;> simp [h] at he
 
+
+/-- Removing the closing disequality edge gives a genuine running-intersection
+path. Both equality input relations are exact projections of the joint solution. -/
+theorem equality_path_exact_projections :
+    restrict r01 '' Solutions [r12,r01] = r01.rows ∧
+      restrict r12 '' Solutions [r12,r01] = r12.rows := by
+  have hedge : EdgeConsistent r12 r01 := by
+    apply edge_of_single_shared r12 r01 1 (by decide) (by decide) _
+      (binary_full 1 2 (by decide) true) (binary_full 0 1 (by decide) true)
+    intro y hy hz
+    fin_cases y <;> simp [r01,r12,binaryRel] at hy hz ⊢
+  have hj : RunningJoin [r12,r01] := by
+    apply RunningJoin.insert (p := r01) (RunningJoin.singleton r01) (by simp) hedge
+    intro x _ hx
+    obtain ⟨s,hs,hx⟩ := hx
+    have he : s=r01 := by simpa using hs
+    subst s
+    exact hx
+  exact ⟨projection_eq hj r01 (by simp),projection_eq hj r12 (by simp)⟩
+
 end RelationGluing
 
 #print axioms RelationGluing.patch_restrict
@@ -250,3 +271,4 @@ end RelationGluing
 #print axioms RelationGluing.binary_full
 #print axioms RelationGluing.triangle_pairwise_consistent
 #print axioms RelationGluing.triangle_no_global
+#print axioms RelationGluing.equality_path_exact_projections

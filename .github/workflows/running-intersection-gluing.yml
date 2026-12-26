@@ -45,7 +45,7 @@ jobs:
           import re
           import sys
           from pathlib import Path
-          expected=set("patch_restrict patch_preserves_old every_tuple_extends projection_eq global_nonempty_iff edge_of_single_shared binary_full triangle_pairwise_consistent triangle_no_global".split())
+          expected=set("patch_restrict patch_preserves_old every_tuple_extends projection_eq global_nonempty_iff edge_of_single_shared binary_full triangle_pairwise_consistent triangle_no_global equality_path_exact_projections".split())
           data=Path(sys.argv[1]).read_text()
           rows=re.findall(r"'RelationGluing\.([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
           rows += [(n,"") for n in re.findall(r"'RelationGluing\.([\w.]+)' does not depend on any axioms",data)]
