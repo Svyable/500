@@ -7,3 +7,7 @@ The proof module at 4ed691da2fb6c024083f15e5d5d923b9c63e9fd2 passed warning-fata
 ## Mesoscopic extension
 
 `Mesoscopic.lean` replaces the fixed coefficient ceiling by the exact dynamic condition 2·A·W<N on each opposite cofactor product A. From actual prime-pair divisibility, kX²<9n; hence A X⁴<81n², so 162n≤X³ and 2X²≤n suffice, with X≥1300. It reuses the original opposite-product rigidity after coefficients cancel and covers the entire old band plus new scales. An actual triangle at X=2448, n=46456880, primes 1151,1187,1223 and offsets 4822,2448,3671 is outside both the original band and the intermediate 324n≤X³ band but inside this one. No optimality, general forest, or pointwise divergence claim.
+
+## Raw six-cycle obstruction
+
+`SixCycle.lean` gives a conditional parametric six-cycle pattern, with exact product diameter twice the final prime candidate and equal alternating products. The genuine prime packet X=12939, n=442570167 has cyclic labels 6841,5881,6271,7057,5701,6469, cofactors 11,12,10,11,12,10 and offsets 19036,13155,25697,18640,12939,25877. It lies in both square and mesoscopic bands and has all six labels/translates distinct. The already-certified no-C4 theorem applies, so the extension to C6 is false. No infinite prime-family claim, no claim all six labels are greedy prefix owners, and no global cycle-rank certification. An independent actual gcd enumeration found all six cycle offsets rejected under both conventions but only four of the six labels owned before the shell; raw-only is load-bearing.
