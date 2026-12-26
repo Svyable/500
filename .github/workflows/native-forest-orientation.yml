@@ -70,7 +70,7 @@ jobs:
           python3 - "$build/audit.log" <<'PY'
           import re, sys
           from pathlib import Path
-          expected={"NativeForestOrientation."+x for x in "adj_iff supportGraph_mono adj_vertices finite_forest_leaf support_leaf acyclic_peels_empty native_forest_actual".split()}
+          expected={"NativeForestOrientation."+x for x in "adj_iff supportGraph_mono adj_vertices finite_forest_leaf support_leaf acyclic_peels_empty native_forest_actual unit_support_acyclic path_actual".split()}
           data=Path(sys.argv[1]).read_text()
           rows=re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
           rows += [(n,"") for n in re.findall(r"'([\w.]+)' does not depend on any axioms",data)]

@@ -21,7 +21,7 @@ theorem supportGraph_mono {S T : Finset Edge} (h : S⊆T) :
     supportGraph S≤supportGraph T := by
   intro u v ha
   exact (adj_iff T u v).mpr ⟨((adj_iff S u v).mp ha).1,
-    ((adj_iff S u v).mp ha).2.imp h h⟩
+    ((adj_iff S u v).mp ha).2.imp (fun h' => h h') (fun h' => h h')⟩
 
 theorem adj_vertices {S : Finset Edge} {u v : ℤ} (h : (supportGraph S).Adj u v) :
     u∈vertices S ∧ v∈vertices S := by
@@ -44,9 +44,9 @@ theorem finite_forest_leaf {V : Type*} [Finite V] (G : SimpleGraph V)
   have hv : v∈c.supp := (c.mem_supp_congr_adj huv).mp hu
   let u' : c := ⟨u,hu⟩
   let v' : c := ⟨v,hv⟩
-  haveI : Nontrivial c := ⟨⟨u',v',fun he=>huv.ne (congrArg Subtype.val he)⟩⟩
-  letI : Fintype c := Fintype.ofFinite c
-  letI : DecidableRel c.toSimpleGraph.Adj := Classical.decRel _
+  have : Nontrivial c := ⟨⟨u',v',fun he=>huv.ne (congrArg Subtype.val he)⟩⟩
+  let : Fintype c := Fintype.ofFinite c
+  let : DecidableRel c.toSimpleGraph.Adj := Classical.decRel _
   obtain ⟨a,ha⟩ := (hA.isTree_connectedComponent c).exists_vert_degree_one_of_nontrivial
   rw [SimpleGraph.degree_eq_one_iff_existsUnique_adj] at ha
   obtain ⟨b,hab,huniq⟩ := ha
@@ -82,10 +82,10 @@ theorem support_leaf (S : Finset Edge) (ho : ordered S) (hA : (supportGraph S).I
     have hdo := ho d hd
     constructor
     · intro h
-      have hq := (adj_iff S (v:ℤ) d.2).mpr ⟨by omega,Or.inl (by simpa [h] using hd)⟩
+      have hq := (adj_iff S (v:ℤ) d.2).mpr ⟨by omega,Or.inl (by rw [show ((v:ℤ),d.2)=d from Prod.ext h.symm rfl]; exact hd)⟩
       exact hn (Prod.ext h (vv _ hq))
     · intro h
-      have hq := (adj_iff S (v:ℤ) d.1).mpr ⟨by omega,Or.inr (by simpa [h] using hd)⟩
+      have hq := (adj_iff S (v:ℤ) d.1).mpr ⟨by omega,Or.inr (by rw [show (d.1,(v:ℤ))=d from Prod.ext rfl h.symm]; exact hd)⟩
       have heq := vv _ hq
       have hjo := ho _ hj
       omega
@@ -94,12 +94,12 @@ theorem support_leaf (S : Finset Edge) (ho : ordered S) (hA : (supportGraph S).I
     have hdo := ho d hd
     constructor
     · intro h
-      have hq := (adj_iff S (v:ℤ) d.2).mpr ⟨by omega,Or.inl (by simpa [h] using hd)⟩
+      have hq := (adj_iff S (v:ℤ) d.2).mpr ⟨by omega,Or.inl (by rw [show ((v:ℤ),d.2)=d from Prod.ext h.symm rfl]; exact hd)⟩
       have heq := vv _ hq
       have hjo := ho _ hj
       omega
     · intro h
-      have hq := (adj_iff S (v:ℤ) d.1).mpr ⟨by omega,Or.inr (by simpa [h] using hd)⟩
+      have hq := (adj_iff S (v:ℤ) d.1).mpr ⟨by omega,Or.inr (by rw [show (d.1,(v:ℤ))=d from Prod.ext rfl h.symm]; exact hd)⟩
       exact hn (Prod.ext (vv _ hq) h)
 
 /-- Native finite canonical acyclicity yields the explicit leaf-removal
@@ -138,4 +138,60 @@ theorem native_forest_actual (S : Finset Edge) (ho : ordered S)
 #print axioms support_leaf
 #print axioms acyclic_peels_empty
 #print axioms native_forest_actual
+end NativeForestOrientation
+
+namespace NativeForestOrientation
+
+/-- A concrete native source family: every subset of the unit-step path
+on the integer line is acyclic, even when its intervals are disconnected. -/
+theorem unit_support_acyclic (S : Finset Edge)
+    (h : ∀ e∈S,e.2=e.1+1) : (supportGraph S).IsAcyclic := by
+  apply (SimpleGraph.isAcyclic_hasse_of_linearOrder ℤ).anti
+  intro u v huv
+  rw [SimpleGraph.hasse_adj]
+  rcases ((adj_iff S u v).mp huv).2 with h'|h'
+  · left
+    have he := h (u,v) h'
+    change v=u+1 at he
+    refine ⟨by omega,?_⟩
+    intro z hz
+    omega
+  · right
+    have he := h (v,u) h'
+    change u=v+1 at he
+    refine ⟨by omega,?_⟩
+    intro z hz
+    omega
+
+def pathSupport : Finset Edge := {(0,1),(1,2)}
+def pathX (e : Edge) : ℚ := if e=(0,1) then 1 else 0
+def pathOut (v : ℤ) : ℕ := if v=0∨v=2 then 1 else 0
+def pathIn (v : ℤ) : ℕ := if v=1 then 2 else 0
+
+/-- Actual positive control: the two unit gaps can point in opposite
+directions while both prescribed marginal histograms are retained. -/
+theorem path_actual : Actual pathSupport pathOut pathIn := by
+  have ho : ordered pathSupport := by
+    intro e he
+    simp [pathSupport] at he
+    rcases he with rfl|rfl <;> decide
+  have hA : (supportGraph pathSupport).IsAcyclic := by
+    apply unit_support_acyclic
+    intro e he
+    simp [pathSupport] at he
+    rcases he with rfl|rfl <;> decide
+  apply native_forest_actual pathSupport ho hA pathOut pathIn pathX
+  · intro e he
+    simp [pathSupport] at he
+    rcases he with rfl|rfl <;> norm_num [pathX]
+  · intro v
+    by_cases h0 : v=0 <;> by_cases h1 : v=1 <;> by_cases h2 : v=2 <;>
+      norm_num [outInc,inInc,pathSupport,pathX,pathOut,pathIn,eq_comm, *]
+  · intro e he d hd hne hg
+    simp [pathSupport] at he hd
+    rcases he with rfl|rfl <;> rcases hd with rfl|rfl <;>
+      norm_num [pathX,gap] at *
+
+#print axioms unit_support_acyclic
+#print axioms path_actual
 end NativeForestOrientation
