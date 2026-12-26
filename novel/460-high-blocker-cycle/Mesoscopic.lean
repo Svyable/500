@@ -5,7 +5,7 @@ import HighBlockerCycle
 The fixed cofactor ceiling is unnecessary: the integral separation needs
 only twice each opposite cofactor product times the shell width to be below
 the translated endpoint. In the actual incidence graph this holds whenever
-324 n ≤ X³ and 2X² ≤ n. The previous product-root rigidity is reused after
+162 n ≤ X³ and 2X² ≤ n. The previous product-root rigidity is reused after
 the opposite coefficient products have cancelled.
 -/
 
@@ -45,7 +45,7 @@ theorem cofactor_scale {X n a p q : ℕ} (hX : 1300 ≤ X)
 /-- No third distinct high label can divide an actual translate anywhere
 in the wider mesoscopic band. -/
 theorem triple_labels_mesoscopic {X n a p q r : ℕ} (hX : 1300 ≤ X)
-    (hn : 2*X*X ≤ n) (hscale : 324*n ≤ X*X*X)
+    (hn : 2*X*X ≤ n) (hscale : 162*n ≤ X*X*X)
     (ha : Shell X a) (hp : High X p) (hq : High X q) (hr : High X r)
     (hpq : p ≠ q) (hpr : p ≠ r) (hqr : q ≠ r)
     (hdp : p ∣ n-a) (hdq : q ∣ n-a) (hdr : r ∣ n-a) : False := by
@@ -83,25 +83,28 @@ theorem dynamic_coefficient_eq {N W A B P Q : ℤ}
   · exact False.elim (forbid A B P Q hA hB.1 hP.2 hQ.1 he h)
 
 /-- Two actual cofactor bounds suffice to pay the width tariff.
-The constant 324 is only a sufficient scale, not claimed optimal. -/
+The constant 162 is only a sufficient scale, not claimed optimal. -/
 theorem dynamic_cofactor_tariff {X n u v : ℤ}
-    (hX : 0 < X) (hn : 2*X ≤ n) (hscale : 324*n ≤ X^3)
+    (hX : 1 < X) (hn : X^2 ≤ n) (hscale : 162*n ≤ X^3)
     (hu : 1 ≤ u) (hv : 1 ≤ v)
     (hu' : u*X*X < 9*n) (hv' : v*X*X < 9*n) :
     2*(u*v)*(X-1) < n-X := by
-  have hnx : 0 < n := by omega
+  have hnx : 0 < n := lt_of_lt_of_le (by positivity) hn
   have hpos : 0 < v*X*X := by positivity
   have hprod : (u*X*X)*(v*X*X) < (9*n)*(9*n) :=
     calc
       _ < (9*n)*(v*X*X) := mul_lt_mul_of_pos_right hu' hpos
       _ < _ := mul_lt_mul_of_pos_left hv' (by omega)
   have hscale' := mul_le_mul_of_nonneg_left hscale (show 0 ≤ n by omega)
-  have hcancel : (4*u*v*X)*(X^3) < n*(X^3) := by nlinarith only [hprod,hscale']
-  have hux : 4*u*v*X < n := by
+  have hcancel : (2*u*v*X)*(X^3) < n*(X^3) := by nlinarith only [hprod,hscale']
+  have hux : 2*u*v*X < n := by
     by_contra! h
     exact (not_lt_of_ge (mul_le_mul_of_nonneg_right h (show 0 ≤ X^3 by positivity))) hcancel
-  have huv : 0 < u*v := by positivity
-  nlinarith only [hux,hn,huv]
+  have hm := mul_lt_mul_of_pos_right hux (show 0 < X-1 by omega)
+  have hlim : n*(X-1) ≤ (n-X)*X := by nlinarith only [hn]
+  have hc : (2*(u*v)*(X-1))*X < (n-X)*X := by nlinarith only [hm,hlim]
+  by_contra! h
+  exact (not_lt_of_ge (mul_le_mul_of_nonneg_right h (show 0 ≤ X by omega))) hc
 
 /-- Dynamic coefficient separation followed by the previously certified
 short-window product rigidity with both normalized coefficients equal to one. -/
@@ -131,14 +134,14 @@ theorem dynamic_opposite_product_rigidity {N W b₁ b₂ b₃ b₄ A B : ℤ}
 
 /-- Every endpoint in the original square-scale band is in the wider band. -/
 theorem old_band_embeds {X n : ℕ} (hX : 1300 ≤ X) (hn : n ≤ 4*X*X) :
-    324*n ≤ X*X*X := by
-  have hm := Nat.mul_le_mul_left (X*X) (show 1296 ≤ X by omega)
+    162*n ≤ X*X*X := by
+  have hm := Nat.mul_le_mul_left (X*X) (show 648 ≤ X by omega)
   nlinarith only [hn,hm]
 
 /-- No simple four-cycle in the actual high-prime divisibility graph
 in the wider mesoscopic band, including any subgraph of greedy owner edges. -/
 theorem no_four_cycle_mesoscopic {X n p₁ p₂ p₃ p₄ : ℕ}
-    (hX : 1300 ≤ X) (hn : 2*X*X ≤ n) (hscale : 324*n ≤ X*X*X)
+    (hX : 1300 ≤ X) (hn : 2*X*X ≤ n) (hscale : 162*n ≤ X*X*X)
     (hp₁ : High X p₁) (hp₂ : High X p₂) (hp₃ : High X p₃) (hp₄ : High X p₄)
     (h13 : p₁ ≠ p₃) (h24 : p₂ ≠ p₄)
     (e12 : Edge X n p₁ p₂) (e23 : Edge X n p₂ p₃)
@@ -177,20 +180,17 @@ theorem no_four_cycle_mesoscopic {X n p₁ p₂ p₃ p₄ : ℕ}
   have hN' : W^2 < N := by
     dsimp [W,N]
     nlinarith only [hnlo,hx,sq_nonneg (X:ℤ)]
-  have hsc : 324*(n:ℤ) ≤ (X:ℤ)^3 := by
+  have hsc : 162*(n:ℤ) ≤ (X:ℤ)^3 := by
     rw [pow_succ,pow_two]
     exact_mod_cast hscale
-  have hnx : 2*(X:ℤ) ≤ n := by
-    have hm := Nat.mul_le_mul_left (2*X) (show 1 ≤ X by omega)
-    have ht : 2*X ≤ n := by omega
-    exact_mod_cast ht
+  have hnx : (X:ℤ)^2 ≤ n := by nlinarith only [hnlo,sq_nonneg (X:ℤ)]
   have krange (u v : ℕ) (hu : 1 ≤ u) (hv : 1 ≤ v)
       (hu' : u*X*X < 9*n) (hv' : v*X*X < 9*n) :
       (1:ℤ) ≤ (u:ℤ)*v ∧ 2*((u:ℤ)*v)*W < N := by
     have hmul : 1*1 ≤ u*v := Nat.mul_le_mul hu hv
     constructor
     · exact_mod_cast (show 1 ≤ u*v by omega)
-    · exact dynamic_cofactor_tariff (show 0 < (X:ℤ) by omega) hnx hsc
+    · exact dynamic_cofactor_tariff (show 1 < (X:ℤ) by omega) hnx hsc
         (by exact_mod_cast hu) (by exact_mod_cast hv) (by exact_mod_cast hu') (by exact_mod_cast hv')
   have hb (a : ℕ) (ha : Shell X a) : 0 ≤ (a:ℤ)-X ∧ (a:ℤ)-X ≤ W := by
     have h₅ : (X:ℤ) ≤ a := by exact_mod_cast ha.1
@@ -214,18 +214,20 @@ theorem no_four_cycle_mesoscopic {X n p₁ p₂ p₃ p₄ : ℕ}
 
 
 set_option maxRecDepth 10000 in
-/-- A genuine high-prime triangle strictly outside the original square band,
-but inside the wider certified band. The new bound has actual extra scope. -/
+/-- A genuine triangle outside even the looser 324-scale band,
+but inside the wider certified 162-scale band. -/
 theorem mesoscopic_triangle_control :
-    1300 ≤ (3168:ℕ) ∧ 2*3168*3168 ≤ (47841428:ℕ) ∧
-    4*3168*3168 < 47841428 ∧ 324*47841428 ≤ 3168*3168*3168 ∧
-    High 3168 1439 ∧ High 3168 1511 ∧ High 3168 1583 ∧
-    Edge 3168 47841428 1439 1511 ∧ Edge 3168 47841428 1511 1583 ∧
-    Edge 3168 47841428 1583 1439 := by
-  refine ⟨by decide,by decide,by decide,by decide,by norm_num [High],by norm_num [High],
-    by norm_num [High],⟨by decide,6190,by decide,by decide,by decide⟩,
-    ⟨by decide,3168,by decide,by decide,by decide⟩,
-    ⟨by decide,4751,by decide,by decide,by decide⟩⟩
+    1300 ≤ (2448:ℕ) ∧ 2*2448*2448 ≤ (46456880:ℕ) ∧
+    4*2448*2448 < 46456880 ∧ 2448*2448*2448 < 324*46456880 ∧
+    162*46456880 ≤ 2448*2448*2448 ∧
+    High 2448 1151 ∧ High 2448 1187 ∧ High 2448 1223 ∧
+    Edge 2448 46456880 1151 1187 ∧ Edge 2448 46456880 1187 1223 ∧
+    Edge 2448 46456880 1223 1151 := by
+  refine ⟨by decide,by decide,by decide,by decide,by decide,
+    by norm_num [High],by norm_num [High],by norm_num [High],
+    ⟨by decide,4822,by decide,by decide,by decide⟩,
+    ⟨by decide,2448,by decide,by decide,by decide⟩,
+    ⟨by decide,3671,by decide,by decide,by decide⟩⟩
 
 end HighBlockerCycle
 
