@@ -480,24 +480,24 @@ theorem triangle_core : CycleCore triangle triangleRef := by
     · refine ⟨(0,2),by decide,(0,1),by decide,by decide,by decide,?_,?_⟩
       · intro d hd hh
         simp [triangle] at hd
-        rcases hd with rfl|rfl|rfl <;> norm_num [tip,signedEdge,triangleRef] at hh <;> rfl
+        rcases hd with rfl|rfl|rfl <;> norm_num [tip,signedEdge,triangleRef] at hh; rfl
       · intro d hd hh
         simp [triangle] at hd
-        rcases hd with rfl|rfl|rfl <;> norm_num [tail,signedEdge,triangleRef] at hh <;> rfl
+        rcases hd with rfl|rfl|rfl <;> norm_num [tail,signedEdge,triangleRef] at hh; rfl
     · refine ⟨(0,1),by decide,(1,2),by decide,by decide,by decide,?_,?_⟩
       · intro d hd hh
         simp [triangle] at hd
-        rcases hd with rfl|rfl|rfl <;> norm_num [tip,signedEdge,triangleRef] at hh <;> rfl
+        rcases hd with rfl|rfl|rfl <;> norm_num [tip,signedEdge,triangleRef] at hh; rfl
       · intro d hd hh
         simp [triangle] at hd
-        rcases hd with rfl|rfl|rfl <;> norm_num [tail,signedEdge,triangleRef] at hh <;> rfl
+        rcases hd with rfl|rfl|rfl <;> norm_num [tail,signedEdge,triangleRef] at hh; rfl
     · refine ⟨(1,2),by decide,(0,2),by decide,by decide,by decide,?_,?_⟩
       · intro d hd hh
         simp [triangle] at hd
-        rcases hd with rfl|rfl|rfl <;> norm_num [tip,signedEdge,triangleRef] at hh <;> rfl
+        rcases hd with rfl|rfl|rfl <;> norm_num [tip,signedEdge,triangleRef] at hh; rfl
       · intro d hd hh
         simp [triangle] at hd
-        rcases hd with rfl|rfl|rfl <;> norm_num [tail,signedEdge,triangleRef] at hh <;> rfl
+        rcases hd with rfl|rfl|rfl <;> norm_num [tail,signedEdge,triangleRef] at hh; rfl
   · intro e he f hf
     have h1 : follows triangle triangleRef (0,1) (1,2) := by unfold follows; decide
     have h2 : follows triangle triangleRef (1,2) (0,2) := by unfold follows; decide
@@ -575,7 +575,7 @@ theorem attached_triangle_no_integer : ¬Actual attachedTriangle attachedOut att
   intro h
   obtain ⟨hb,hd,hg⟩ := attached_half_feasible
   have hfrac : ∃ e∈attachedTriangle,¬(attachedX e=0∨attachedX e=1) :=
-    ⟨(0,1),by decide,by decide⟩
+    ⟨(0,1),by decide,by norm_num [attachedX]⟩
   exact ((unicyclic_feasible_iff attached_peel triangle_core attached_ordered
     attachedOut attachedIn attachedX hb hd hg hfrac).mp h) triangle_same_gap
 
