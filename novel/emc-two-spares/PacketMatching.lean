@@ -44,7 +44,7 @@ theorem escapes_eq (S P C : Finset α) (r : ℕ) :
     obtain ⟨hV,hr⟩:=mem_powersetCard.mp hF
     have hS:e⊆S:=hV.trans sdiff_subset
     have hSC:e∈(S \ C).powersetCard r := by
-      by_contra! h
+      by_contra h
       exact hstar (mem_sdiff.mpr ⟨mem_powersetCard.mpr ⟨hS,hr⟩,h⟩)
     exact mem_powersetCard.mpr ⟨fun x hx=>mem_sdiff.mpr
       ⟨hV hx,(mem_sdiff.mp ((mem_powersetCard.mp hSC).1 hx)).2⟩,hr⟩
@@ -108,8 +108,10 @@ theorem packet_image {S P C : Finset α} (hc : C ⊆ S \ P) (k : ℕ) :
       rw [card_erase_of_mem hie,hn,Nat.add_sub_cancel]
     have hTbad : T∉((S\P)\C).powersetCard k:=by
       intro h
-      exact hF (mem_powersetCard.mpr ⟨by rw [←insert_erase hie]; exact insert_subset (hc hiC)
-        ((mem_powersetCard.mp h).1.trans sdiff_subset),hn⟩)
+      have hsub : e⊆S\P:=by
+        rw [←insert_erase hie]
+        exact insert_subset (hc hiC) ((mem_powersetCard.mp h).1.trans sdiff_subset)
+      exact hF (mem_powersetCard.mpr ⟨hsub,hn⟩)
     exact mem_image.mpr ⟨(i,T),mem_product.mpr ⟨hiC,
       mem_sdiff.mpr ⟨mem_powersetCard.mpr ⟨hTsub,hTk⟩,hTbad⟩⟩,insert_erase hie⟩
 
@@ -122,6 +124,7 @@ theorem packet_injective (S P C : Finset α) (k : ℕ) :
   have hUsub: U⊆S\C:=(mem_powersetCard.mp (mem_sdiff.mp hU).1).1
   have off {x : α} (hx:x∈C) : x∉T ∧ x∉U:=
     ⟨fun h=>(mem_sdiff.mp (hTsub h)).2 hx,fun h=>(mem_sdiff.mp (hUsub h)).2 hx⟩
+  change insert i T=insert j U at eq
   have ij:i=j:=(mem_insert.mp (eq ▸ mem_insert_self i T : i∈insert j U)).resolve_right (off hi).2
   subst j
   have ee:=congrArg (fun X:Finset α=>X.erase i) eq
@@ -151,10 +154,14 @@ theorem scalar_shortage (k : ℕ) :
   let B:=N.choose (k+1)
   let A:=N.choose k
   have hp : (N+2).choose (k+2)=N.choose (k+2)+2*B+A := by
-    rw [show N+2=(N+1)+1 by omega,Nat.choose_succ_succ']
-    rw [Nat.choose_succ_succ',Nat.choose_succ_succ']
-    unfold A B
-    ring
+    calc
+      _=(N+1).choose (k+1)+(N+1).choose (k+2):=Nat.choose_succ_succ' (N+1) (k+1)
+      _=_ := by
+        have hL:=Nat.choose_succ_succ' N k
+        have hR:=Nat.choose_succ_succ' N (k+1)
+        rw [hL,hR]
+        unfold A B
+        omega
   have h1:=Nat.choose_succ_right_eq N (k+2)
   have h2:=Nat.choose_succ_right_eq N (k+1)
   have h3:=Nat.choose_succ_right_eq N k
@@ -249,7 +256,8 @@ theorem scalar_star_margin (k : ℕ) :
     calc
       _=(3*k+9)*(3*k+10)*(C*(3*k+8)):=by ring
       _=_:=by rw [←h1]; ring
-  rw [ha,mul_add,hc]
+  have hDC : D*(B+C)=D*B+D*C:=Nat.mul_add D B C
+  rw [ha,hDC,hc]
   unfold D
   ring
 
@@ -282,13 +290,23 @@ def Hmulti13 := H13 \ Hsingle13
 
 /-- All local singleton choices exist, but their total capacity is 51
 for 56 escapes. This is a real admissible rank-three clique. -/
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
 theorem small_control :
     MatchingBound (clique U13 P13 3) 3 ∧
     (clique U13 P13 3).card=165 ∧ (star U13 C13 3).card=166 ∧
     E13.card=56 ∧ Hsingle13.card=51 ∧ Hmulti13.card=6 ∧ H13.card=57 ∧
     (∀ e∈E13,∃ h∈Hsingle13,Disjoint e h) := by
-  refine ⟨actual_clique_admissible (k:=0) (by decide) (by decide) (by decide),?_⟩
-  decide +kernel
+  have hcounts : (clique U13 P13 3).card=165 ∧ (star U13 C13 3).card=166 ∧
+      E13.card=56 ∧ Hsingle13.card=51 ∧ Hmulti13.card=6 ∧ H13.card=57 := by decide +kernel
+  refine ⟨actual_clique_admissible (k:=0) (by decide) (by decide) (by decide),
+    hcounts.1,hcounts.2.1,hcounts.2.2.1,hcounts.2.2.2.1,hcounts.2.2.2.2.1,hcounts.2.2.2.2.2,?_⟩
+  intro e he
+  refine ⟨{0,11,12},by decide +kernel,?_⟩
+  rw [E13,escapes_eq] at he
+  exact disjoint_left.mpr (fun x hx hh=>
+    (by decide +kernel : ∀ x : Fin 13,x∈({0,11,12}:Finset (Fin 13))→x∉(U13\P13)\C13)
+      x hh ((mem_powersetCard.mp he).1 hx))
 
 /-- A one-shot matching of escapes to actual absent star edges, with
 disjointness of each escape/blocker pair and no blocker reused. -/
