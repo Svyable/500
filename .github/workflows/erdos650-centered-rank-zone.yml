@@ -1,0 +1,61 @@
+name: Tyler centered rank zones
+on:
+  push:
+    branches: [research/650-tyler-rectangle]
+    paths: ['novel/erdos650-tyler-rectangle/CenteredRankZone.lean','.github/workflows/erdos650-centered-rank-zone.yml']
+  workflow_dispatch:
+concurrency:
+  group: tyler650-centered-rank-zone-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  centered-rank-zone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: 0df444a360eaa60ab8c11dca51a86af692955474
+          path: mathlib-pinned
+          persist-credentials: false
+      - name: Prepare pinned imports
+        working-directory: mathlib-pinned
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          lake exe cache get Mathlib
+      - name: Warning-fatal build and independent centered-rank-zone replay
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "Source HEAD $GITHUB_SHA"
+          src="$PWD/novel/erdos650-tyler-rectangle"
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$src/CenteredRankZone.lean"; then exit 1; fi
+          for f in WindowSymmetry WindowSymmetryActual CenteredCap CenteredRankZone; do
+            cp "$src/$f.lean" "mathlib-pinned/${f}Replay.lean"
+          done
+          cd mathlib-pinned
+          mkdir -p .lake/build/lib/lean
+          for f in WindowSymmetryReplay WindowSymmetryActualReplay CenteredCapReplay; do
+            lake env lean -DwarningAsError=true -o ".lake/build/lib/lean/$f.olean" "$f.lean"
+          done
+          lake env lean -DwarningAsError=true -o ".lake/build/lib/lean/CenteredRankZoneReplay.olean" CenteredRankZoneReplay.lean | tee cap-audit.log
+          lake env leanchecker -v CenteredRankZoneReplay
+          python3 - <<'PY'
+          import pathlib,re
+          expected = {'Tyler650.WindowSymmetry.'+n for n in ['row_coeff_exact','centered_zone','centered_rank_zone_bound','actual_deficient_rank_profile','packed_asymmetric_pair','seven_centered_saturated_labels','actual_seven_centered_saturated_labels','sharp_seven_centered_control','packed_asymmetric_pair_with','packed_asymmetric_at_most_one','aligned_seven_centered_saturated_labels','actual_aligned_seven_centered_saturated_labels','deficient_sixteen_at_most_six_asymmetric_ten','actual_deficient_sixteen_at_most_six_asymmetric_ten','sharp_aligned_seven_centered_control']}
+          allowed = {'propext','Classical.choice','Quot.sound'}
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path("cap-audit.log").read_text())
+          assert len(rows) == len(expected) and {x for x,_ in rows} == expected, rows
+          assert all({x.strip() for x in ax.split(',') if x.strip()} <= allowed for _,ax in rows), rows
+          print("CENTERED_CAP_AXIOM_AUDIT_PASS", len(rows))
+          PY
