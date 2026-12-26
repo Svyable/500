@@ -160,10 +160,10 @@ theorem global_nonempty_iff [Nonempty A] {L : List (LocalRelation V A)}
 def FullCoordinate (r : LocalRelation V A) : Prop :=
   ∀ x (hx : x ∈ r.scope) (a : A), ∃ u ∈ r.rows, u ⟨x,hx⟩ = a
 
+omit [DecidableEq V] in
 /-- Two relations having precisely one common coordinate are edge-consistent
 when both relations admit every value at that coordinate. Pairwise
 consistency alone therefore does not imply joint consistency. -/
-omit [DecidableEq V] in
 theorem edge_of_single_shared (r s : LocalRelation V A)
     (x : V) (hr : x ∈ r.scope) (hs : x ∈ s.scope)
     (honly : ∀ y ∈ r.scope, y ∈ s.scope → y=x)
@@ -204,9 +204,9 @@ theorem binary_full (i j : V) (hne : i≠j) (same : Bool) :
     simp only [Finset.mem_insert, Finset.mem_singleton] at hx
     rcases hx with he | he
     · subst x
-      cases same <;> cases b <;> simp [u,hne]
+      cases same <;> cases b <;> simp [u] <;> exact hne.symm
     · subst x
-      cases same <;> cases b <;> simp [u,hne,Ne.symm hne]
+      cases same <;> cases b <;> simp [u] <;> exact hne
   · simp [u]
 
 private def r01 : LocalRelation (Fin 3) Bool := binaryRel 0 1 true
