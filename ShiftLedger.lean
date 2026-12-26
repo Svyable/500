@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Nat.Prime.Factorial
 public import Mathlib.Data.Nat.MaxPrimeFac
 public import Mathlib.NumberTheory.Chebyshev
-public import Mathlib.RingTheory.Radical.Basic
+public import Mathlib.RingTheory.Radical.NatInt
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Tactic
 
@@ -80,7 +80,7 @@ theorem factorial_log_lower (n : ℕ) (hn : 0 < n) : n * ℓ n - n ≤ L n := by
       push_cast
       rw [← Real.log_div (by positivity) (by positivity)]
       have h := Real.log_le_sub_one_of_pos (show 0 < ((n : ℝ) + 1) / n by positivity)
-      have he : (n : ℝ) * (((n : ℝ) + 1) / n - 1) = 1 := by field_simp <;> ring
+      have he : (n : ℝ) * (((n : ℝ) + 1) / n - 1) = 1 := by field_simp; ring
       linarith [mul_le_mul_of_nonneg_left h hn'.le]
     have hfac : L (n+1) = ℓ (n+1) + L n := by
       unfold L
@@ -92,7 +92,7 @@ theorem factorial_log_lower (n : ℕ) (hn : 0 < n) : n * ℓ n - n ≤ L n := by
 def Conjecture : Prop :=
   ∀ ε : ℝ, 0 < ε → ∃ K : ℝ, 0 < K ∧
     ∀ a b c : ℕ, 0 < a → 0 < b → 0 < c → a+b=c → a.Coprime b →
-      (c:ℝ) ≤ K * (radical (a*b*c) : ℝ)^(1+ε)
+      (c:ℝ) ≤ K * ((radical (a*b*c) : ℕ) : ℝ)^(1+ε)
 
 /-- All gcd charges are paid once by the logarithm of the difference. -/
 def DifferenceBound (ε C : ℝ) : Prop :=
@@ -117,7 +117,7 @@ theorem difference_bound (abc : Conjecture) {ε : ℝ} (hε : 0 < ε) :
   have hsum' : a/g + b/g = c/g := by rw [← Nat.add_div_of_dvd_right ga, hsum]
   have hcop : (a/g).Coprime (b/g) := Nat.coprime_div_gcd_div_gcd hg
   have habc' := habc (a/g) (b/g) (c/g) ha' hb' hc' hsum' hcop
-  have hr : 0 < (radical (a/g * (b/g) * (c/g)) : ℝ) := by
+  have hr : 0 < ((radical (a/g * (b/g) * (c/g)) : ℕ) : ℝ) := by
     exact_mod_cast rad_pos _
   have hlog := Real.log_le_log (Nat.cast_pos.mpr hc') habc'
   rw [Real.log_mul hK.ne' (Real.rpow_pos_of_pos hr _).ne', Real.log_rpow hr] at hlog
