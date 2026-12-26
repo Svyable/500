@@ -5,6 +5,7 @@ Authors: Sven Hardy Benson
 -/
 import GuardedPathCNF
 import OrderedQuartetCNF
+import Mathlib.Order.Fin.Basic
 
 /-! # Cup/cap chain CNF composition
 

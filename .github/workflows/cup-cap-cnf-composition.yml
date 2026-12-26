@@ -30,7 +30,7 @@ jobs:
           cd research/cup-cap-cnf-composition
           MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
           test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
-          lake exe cache get Mathlib.Basic.Real.Basic Mathlib.Tactic.Linarith Mathlib.Tactic.NormNum Mathlib.Tactic.Ring
+          lake exe cache get Mathlib.Basic.Real.Basic Mathlib.Tactic.Linarith Mathlib.Tactic.NormNum Mathlib.Tactic.Ring Mathlib.Order.Fin.Basic
           build=$(mktemp -d)
           cp lean-toolchain "$build/"
           export LEAN_PATH="$build:$(lake env printenv LEAN_PATH)"
