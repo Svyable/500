@@ -38,7 +38,8 @@ theorem reserve_holes (F G : Finset (Finset β)) (C W C' P : Finset β) (d t : �
     (fun x hx => disjoint_left.mp hpool hx x.property)
     (fun a ha x hx => disjoint_left.mp (haway a ha) hx x.property) t
   have hprice := Rainbow.lower h (by simpa using room)
-  rw [Fintype.card_coe,Rainbow.cost_loss (fun _ _=>filter_subset _ _)] at hprice
+  have hc := Rainbow.cost_loss (I:=C') (k:=t) (D:=Rainbow.missing F b t) (fun _ _=>filter_subset _ _)
+  rw [Fintype.card_coe,hc] at hprice
   have hmap (c : β) :
       (Rainbow.missing F b t c).card≤(holeTail F W t c).card := by
     apply card_le_card_of_injOn (fun X : Finset P=>X.map b)
@@ -58,7 +59,7 @@ theorem depth_charge (F : Finset (Finset β)) (C W : Finset β) (z : β)
     (hW : W.card=(C.card+1)*t) (hsep : Disjoint C W) (hzC : z∉C) (hzW : z∉W)
     (lim : MatchingBound F C.card)
     (J : Finset β) (hJ : J∈C.powersetCard j)
-    (T : Finset W) (hT : T∈badDepth (exterior F W t) t j) :
+    (T : Finset W) (hT : T∈badDepth (exterior F W t) t j)
     (hlow : J∪liftExt W T∈lowerLayer F C W z t) :
     ((C.card-j)*t).choose t≤holes F C W t := by
   classical
@@ -162,6 +163,7 @@ theorem depth_missing_small (F : Finset (Finset β)) (C W : Finset β) (z : β)
   exact (not_le_of_gt hbudget) ((Nat.choose_le_choose t hle).trans hc)
 
 /-- Native exterior subset lifting is onto its full finite layer. -/
+omit [DecidableEq β] in
 theorem lift_layer_eq (W : Finset β) (t : ℕ) :
     (layer W t).map (liftExt W)=W.powersetCard t := by
   apply eq_of_subset_of_card_le
@@ -177,6 +179,7 @@ theorem lower_hits_small (F : Finset (Finset β)) (C W : Finset β) (z : β)
     (hzC : z∉C) (hzW : z∉W) (lim : MatchingBound F C.card)
     (hbudget : holes F C W t<((C.card-q)*t).choose t)
     (Y : Finset β) (hY : Y∈lowerLayer F C W z t) : ¬Y⊆W := by
+  classical
   intro hsub
   have hY' : Y∈W.powersetCard t :=
     mem_powersetCard.mpr ⟨hsub,(mem_powersetCard.mp (mem_filter.mp hY).1).2⟩
@@ -378,6 +381,7 @@ def controlF : Finset (Finset (Fin 8)) :=
 The distinguished edge uses 0; the edges covering 5 and 6 then
 both require 1, contradicting disjointness. The finite controls
 only enumerate individual rows, not matchings. -/
+set_option maxRecDepth 10000 in
 theorem control_matching : MatchingBound controlF 3 := by
   have hsize : ∀ e∈controlF,e.card=2 := by decide
   have h7 : ∀ e∈controlF,(7 : Fin 8)∈e→e={0,7} := by decide
@@ -430,6 +434,7 @@ theorem equality_budget_control :
     exact (card_le_card hM).trans he.le
   · let e : Finset controlW := {⟨3,by decide⟩,⟨4,by decide⟩}
     have he : e∈exterior controlF controlW 1 := by decide
+    classical
     exact mem_filter.mpr ⟨by simp,by decide,{e},singleton_subset_iff.mpr he,
       by simp,by simp,by simp⟩
 
