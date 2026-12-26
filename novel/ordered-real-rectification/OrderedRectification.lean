@@ -44,8 +44,10 @@ theorem approximate_span (T : Finset ℝ) {ε : ℝ} (hε : 0 < ε) (L : ℕ) :
   have hcost : cost x ≤ C := Finset.le_sup (s:=T.attach) (f:=fun z => cost (lift z))
     (mem_attach _ ⟨(x:ℝ),hx⟩)
   have hb : ∑ i, (b.equivFun x i : ℝ) * (b i : ℝ) = (x : ℝ) := by
-    have e := congrArg (fun z : W => (z:ℝ)) (b.sum_equivFun x)
-    simpa [zsmul_eq_mul] using e
+    calc
+      _ = (↑(∑ i, b.equivFun x i • b i : W) : ℝ) := by
+        simp only [Submodule.coe_sum, Submodule.coe_zsmul, zsmul_eq_mul]
+      _ = _ := congrArg (fun z : W => (z:ℝ)) (b.sum_equivFun x)
   have hsum : (h x : ℝ) - (M:ℝ)*(x:ℝ) =
       ∑ i, (b.equivFun x i : ℝ) * ((a i : ℝ) - (M:ℝ)*(b i : ℝ)) := by
     change ((∑ i, b.equivFun x i * a i : ℤ):ℝ) - _ = _
@@ -64,7 +66,7 @@ theorem approximate_span (T : Finset ℝ) {ε : ℝ} (hε : 0 < ε) (L : ℕ) :
     rw [abs_mul]
     calc
       _ ≤ |(b.equivFun x i : ℝ)| * 1 := mul_le_mul_of_nonneg_left ha (abs_nonneg _)
-      _ = _ := by rw [mul_one]; exact_mod_cast (Int.natCast_natAbs (b.equivFun x i)).symm
+      _ = _ := by rw [mul_one, ← Int.cast_abs, ← Int.natCast_natAbs, Int.cast_natCast]
   have herr : |(h x : ℝ) - (M:ℝ)*(x:ℝ)| ≤ (C:ℝ) := by
     rw [hsum]
     calc
@@ -92,7 +94,7 @@ theorem finite_radius (S : Finset ℝ) :
     · refine ⟨min δ (x/3), lt_min hδ (by linarith), ?_⟩
       intro d hd hdpos
       rcases mem_insert.mp hd with rfl | hd
-      · have e := min_le_right δ (x/3); linarith
+      · have e := min_le_right δ (d/3); linarith
       · have e := min_le_left δ (x/3); have e' := hs d hd hdpos; linarith
     · refine ⟨δ,hδ,?_⟩
       intro d hd hdpos
@@ -128,4 +130,113 @@ theorem ordered_span (T : Finset ℝ) {ε : ℝ} (hε : 0<ε) (L : ℕ) :
 #print axioms approximate_span
 #print axioms finite_radius
 #print axioms ordered_span
+end OrderedRectification
+
+namespace OrderedRectification
+
+/-- Extension off the finite span is deliberately unconstrained. -/
+theorem ordered_map (T : Finset ℝ) :
+    ∃ f : ℝ → ℤ, f 0=0 ∧ StrictMonoOn f (T:Set ℝ) ∧
+      ∀ x∈Submodule.span ℤ (T:Set ℝ), ∀ y∈Submodule.span ℤ (T:Set ℝ),
+        f (x+y)=f x+f y := by
+  classical
+  let W := Submodule.span ℤ (T:Set ℝ)
+  obtain ⟨_,_,_,h,_,ho⟩ := ordered_span T (ε:=1) (by norm_num) 1
+  let f (x : ℝ) : ℤ := if hx : x∈W then h ⟨x,hx⟩ else 0
+  have hf (x : ℝ) (hx : x∈W) : f x=h ⟨x,hx⟩ := dif_pos hx
+  refine ⟨f,?_,?_,?_⟩
+  · rw [hf _ (W.zero_mem)]
+    exact map_zero h
+  · intro x hx y hy hxy
+    have hxW : x∈W := Submodule.subset_span hx
+    have hyW : y∈W := Submodule.subset_span hy
+    rw [hf x hxW,hf y hyW]
+    exact ho ⟨x,hxW⟩ ⟨y,hyW⟩ hx hy hxy
+  · intro x hx y hy
+    rw [hf _ (W.add_mem hx hy),hf x hx,hf y hy]
+    exact map_add h ⟨x,hx⟩ ⟨y,hy⟩
+
+/-- Integer profile with exactly the same mark and positive-step counts.
+Only finite three-term progression incidence is transported; no affine
+spacing or absolute interval length is preserved by this consumer. -/
+theorem real_ap_cover_to_nat (A D : Finset ℝ)
+    (hA : ∀ a∈A, 0≤a) (hD : ∀ d∈D, 0<d)
+    (cover : ∀ d∈D, ∃ p∈A, p+d∈A ∧ p+2*d∈A) :
+    ∃ A' D' : Finset ℕ, A'.card=A.card ∧ D'.card=D.card ∧
+      (∀ d∈D', 0<d) ∧
+      (∀ d∈D', ∃ p∈A', p+d∈A' ∧ p+2*d∈A') := by
+  classical
+  let T := insert 0 (A∪D)
+  have h0 : (0:ℝ)∈T := mem_insert_self _ _
+  obtain ⟨f,hf0,hmono,hadd⟩ := ordered_map T
+  have hAT : A⊆T := fun a ha=>mem_insert_of_mem (mem_union_left _ ha)
+  have hDT : D⊆T := fun d hd=>mem_insert_of_mem (mem_union_right _ hd)
+  have hnon (x : ℝ) (hx : x∈T) (hp : 0≤x) : 0≤f x := by
+    rcases hp.eq_or_lt with e | e
+    · rw [← e,hf0]
+    · rw [← hf0]
+      exact (hmono h0 hx e).le
+  let g (x : ℝ) : ℕ := (f x).toNat
+  have hg (x : ℝ) (hx : x∈T) (hp : 0≤x) : (g x : ℤ)=f x :=
+    Int.toNat_of_nonneg (hnon x hx hp)
+  have hgi (x y : ℝ) (hx : x∈T) (hy : y∈T) (hxp : 0≤x) (hyp : 0≤y)
+      (e : g x=g y) : x=y := by
+    have he := congrArg (fun z : ℕ => (z:ℤ)) e
+    rw [hg x hx hxp,hg y hy hyp] at he
+    exact hmono.injOn hx hy he
+  have hW (x : ℝ) (hx : x∈T) : x∈Submodule.span ℤ (T:Set ℝ) :=
+    Submodule.subset_span hx
+  refine ⟨A.image g,D.image g,?_,?_,?_,?_⟩
+  · exact card_image_of_injOn (fun x hx y hy e=>hgi x y (hAT hx) (hAT hy) (hA x hx) (hA y hy) e)
+  · exact card_image_of_injOn (fun x hx y hy e=>hgi x y (hDT hx) (hDT hy) (hD x hx).le (hD y hy).le e)
+  · intro d hd
+    obtain ⟨z,hz,rfl⟩ := mem_image.mp hd
+    have hp := hmono h0 (hDT hz) (hD z hz)
+    rw [hf0,← hg z (hDT hz) (hD z hz).le] at hp
+    exact_mod_cast hp
+  · intro d hd
+    obtain ⟨z,hz,rfl⟩ := mem_image.mp hd
+    obtain ⟨p,hp,hp1,hp2⟩ := cover z hz
+    have ep1 : g (p+z)=g p+g z := by
+      apply Int.ofNat_inj.mp
+      rw [Int.natCast_add,hg _ (hAT hp1) (hA _ hp1),hg _ (hAT hp) (hA _ hp),
+        hg _ (hDT hz) (hD _ hz).le]
+      exact hadd p (hW p (hAT hp)) z (hW z (hDT hz))
+    have ep2 : g (p+2*z)=g p+2*g z := by
+      apply Int.ofNat_inj.mp
+      rw [Int.natCast_add,Int.natCast_mul,hg _ (hAT hp2) (hA _ hp2),hg _ (hAT hp) (hA _ hp),
+        hg _ (hDT hz) (hD _ hz).le]
+      have e := hadd (p+z) (hW _ (hAT hp1)) z (hW z (hDT hz))
+      have e' := hadd p (hW p (hAT hp)) z (hW z (hDT hz))
+      rw [show p+2*z=(p+z)+z by ring,e,e']
+      push_cast
+      ring
+    exact ⟨g p,mem_image_of_mem _ hp,ep1 ▸ mem_image_of_mem g hp1,ep2 ▸ mem_image_of_mem g hp2⟩
+
+/-- The opposite direction is ordinary natural-to-real embedding. -/
+theorem nat_ap_cover_to_real (A D : Finset ℕ) (hD : ∀ d∈D, 0<d)
+    (cover : ∀ d∈D, ∃ p∈A, p+d∈A ∧ p+2*d∈A) :
+    ∃ A' D' : Finset ℝ, A'.card=A.card ∧ D'.card=D.card ∧
+      (∀ a∈A', 0≤a) ∧ (∀ d∈D', 0<d) ∧
+      (∀ d∈D', ∃ p∈A', p+d∈A' ∧ p+2*d∈A') := by
+  classical
+  let f (n : ℕ) : ℝ := n
+  refine ⟨A.image f,D.image f,card_image_of_injective _ Nat.cast_injective,
+    card_image_of_injective _ Nat.cast_injective,?_,?_,?_⟩
+  · intro a ha
+    obtain ⟨z,_,rfl⟩ := mem_image.mp ha
+    exact Nat.cast_nonneg z
+  · intro d hd
+    obtain ⟨z,hz,rfl⟩ := mem_image.mp hd
+    exact_mod_cast hD z hz
+  · intro d hd
+    obtain ⟨z,hz,rfl⟩ := mem_image.mp hd
+    obtain ⟨p,hp,hp1,hp2⟩ := cover z hz
+    refine ⟨f p,mem_image_of_mem _ hp,?_,?_⟩
+    · simpa [f] using mem_image_of_mem f hp1
+    · simpa [f] using mem_image_of_mem f hp2
+
+#print axioms ordered_map
+#print axioms real_ap_cover_to_nat
+#print axioms nat_ap_cover_to_real
 end OrderedRectification
