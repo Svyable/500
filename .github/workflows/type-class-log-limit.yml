@@ -46,7 +46,7 @@ jobs:
           import re
           import sys
           from pathlib import Path
-          expected=set("factorialError_div_tendsto scaled_error_tendsto log_mul_expand log_multinomial scaled_log_multinomial_identity tendsto_log_multinomial".split())
+          expected=set("factorialError_div_tendsto scaled_error_tendsto log_mul_expand log_multinomial scaled_log_multinomial_identity tendsto_log_multinomial cost_eq_logRatio cost_zero cost_binary".split())
           data=Path(sys.argv[1]).read_text()
           rows=re.findall(r"'TypeClassAsymptotics\.([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
           rows += [(n,"") for n in re.findall(r"'TypeClassAsymptotics\.([\w.]+)' does not depend on any axioms",data)]

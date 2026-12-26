@@ -118,8 +118,33 @@ theorem tendsto_log_multinomial (c : A → ℕ) :
   have hn0 : (n : ℝ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hn)
   rw [scaled_log_multinomial_identity, ← Finset.sum_div, sub_div, add_div]
   field_simp
-  <;> ring
 
+/-- Equivalent entropy numerator, valid also for zero counts and zero total. -/
+theorem cost_eq_logRatio (c : A → ℕ) :
+    cost c = ∑ a, (c a : ℝ) * Real.log ((↑(∑ b, c b) : ℝ) / (c a : ℝ)) := by
+  unfold cost
+  have hm : (↑(∑ b, c b) : ℝ) * Real.log (↑(∑ b, c b) : ℝ) =
+      ∑ a, (c a : ℝ) * Real.log (↑(∑ b, c b) : ℝ) := by
+    rw [← Finset.sum_mul, Nat.cast_sum]
+  rw [hm, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  by_cases ha : c a = 0
+  · simp [ha]
+  have ha0 : (c a : ℝ) ≠ 0 := by exact_mod_cast ha
+  have hle : c a ≤ ∑ b, c b := Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ a)
+  have hpos : 0 < ∑ b, c b := (Nat.pos_of_ne_zero ha).trans_le hle
+  have hC0 : (↑(∑ b, c b) : ℝ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hpos)
+  rw [Real.log_div hC0 ha0]
+  ring
+
+theorem cost_zero : cost (fun _ : A => 0) = 0 := by simp [cost]
+
+theorem cost_binary : cost (fun _ : Fin 2 => 1) = 2 * Real.log 2 := by
+  simp [cost, Fin.sum_univ_two]
+
+#print axioms cost_eq_logRatio
+#print axioms cost_zero
+#print axioms cost_binary
 #print axioms factorialError_div_tendsto
 #print axioms scaled_error_tendsto
 #print axioms log_mul_expand
