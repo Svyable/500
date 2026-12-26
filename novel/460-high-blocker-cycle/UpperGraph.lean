@@ -156,9 +156,9 @@ theorem component_edge_le_vertices {V : Type*} [Fintype V]
     by_contra! hh
     rw [← card_neighborFinset_eq_degree] at hh
     obtain ⟨u,w,z,hu,hw,hz,huw,huz,hwz⟩ := two_lt_card_iff.mp hh
-    have hu' : G.Adj v.val u.val := (mem_neighborFinset _ _ _).mp hu
-    have hw' : G.Adj v.val w.val := (mem_neighborFinset _ _ _).mp hw
-    have hz' : G.Adj v.val z.val := (mem_neighborFinset _ _ _).mp hz
+    have hu' : G.Adj v.val u.val := (mem_neighborFinset H v u).mp hu
+    have hw' : G.Adj v.val w.val := (mem_neighborFinset H v w).mp hw
+    have hz' : G.Adj v.val z.val := (mem_neighborFinset H v z).mp hz
     have hc' : 2<(G.neighborFinset v.val).card :=
       two_lt_card_iff.mpr ⟨u.val,w.val,z.val,
         (mem_neighborFinset _ _ _).mpr hu',(mem_neighborFinset _ _ _).mpr hw',
