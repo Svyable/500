@@ -32,7 +32,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
-          python3 - Spares.lean Rainbow.lean Partition.lean BookHereditary.lean BookDepth.lean BookDeficit.lean <<'PY'
+          python3 - Spares.lean Rainbow.lean Partition.lean BookHereditary.lean BookDepth.lean BookDeficit.lean BookPrune.lean <<'PY'
           import re
           import sys
           from pathlib import Path
@@ -84,7 +84,7 @@ jobs:
           PY
           export LEAN_NUM_THREADS=2
           MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
-          lake exe cache get $(awk '/^import Mathlib/ {print $2}' Spares.lean Rainbow.lean Partition.lean BookHereditary.lean BookDepth.lean BookDeficit.lean)
+          lake exe cache get $(awk '/^import Mathlib/ {print $2}' Spares.lean Rainbow.lean Partition.lean BookHereditary.lean BookDepth.lean BookDeficit.lean BookPrune.lean)
           build=$(mktemp -d)
           trap 'rm -rf "$build"' EXIT
           export LEAN_PATH="$build:$(lake env printenv LEAN_PATH)"
@@ -94,6 +94,7 @@ jobs:
           lean -j2 -DwarningAsError=true -o "$build/BookHereditary.olean" BookHereditary.lean | tee -a "$build/audit.log"
           lean -j2 -DwarningAsError=true -o "$build/BookDepth.olean" BookDepth.lean | tee -a "$build/audit.log"
           lean -j2 -DwarningAsError=true -o "$build/BookDeficit.olean" BookDeficit.lean | tee -a "$build/audit.log"
+          lean -j2 -DwarningAsError=true -o "$build/BookPrune.olean" BookPrune.lean | tee -a "$build/audit.log"
           if grep -n 'warning:' "$build/audit.log"; then exit 1; fi
           python3 - "$build/audit.log" <<'PY'
           import re
@@ -114,6 +115,11 @@ jobs:
           deficit += [(n,"") for n in re.findall(r"'BookDeficit\.([\w.]+)' does not depend on any axioms",data)]
           if len(deficit)!=len(deficit_expected) or {n for n,_ in deficit}!=deficit_expected: raise ValueError(deficit)
           rows += deficit
+          prune_expected=set("weight_factorial factorial_head factorial_tail factorial_prefix_cover binomial_prefix_cover sampled_prefix_tariff two_layer_pruned_book two_layer_factorial_book factorial_room_control prefix_failure_control".split())
+          prune=re.findall(r"'BookPrune\.([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
+          prune += [(n,"") for n in re.findall(r"'BookPrune\.([\w.]+)' does not depend on any axioms",data)]
+          if len(prune)!=len(prune_expected) or {n for n,_ in prune}!=prune_expected: raise ValueError(prune)
+          rows += prune
           for n,a in rows:
               if not {x.strip() for x in a.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"}: raise ValueError((n,a))
           print("Exact named standard-only axiom audits:",len(rows))
@@ -121,4 +127,4 @@ jobs:
           checker="$(lean --print-prefix)/bin/leanchecker"
           export PATH="$(dirname "$checker"):$PATH"
           cp lean-toolchain "$build/"
-          (cd "$build" && "$checker" -v Spares && "$checker" -v Rainbow && "$checker" -v Partition && "$checker" -v BookHereditary && "$checker" -v BookDepth && "$checker" -v BookDeficit)
+          (cd "$build" && "$checker" -v Spares && "$checker" -v Rainbow && "$checker" -v Partition && "$checker" -v BookHereditary && "$checker" -v BookDepth && "$checker" -v BookDeficit && "$checker" -v BookPrune)
