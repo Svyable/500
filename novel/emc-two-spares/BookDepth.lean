@@ -78,10 +78,9 @@ theorem prefix_average (w : ℕ→ℕ) (hw : Antitone w) {d q : ℕ} (hd : d≤q
   have hp : prefixCost w q=prefixCost w d+R := by
     unfold prefixCost
     rw [show q=d+(q-d) by omega,sum_range_add]
-    rfl
   have hc : d*R≤(q-d)*prefixCost w d := by
     calc
-      _ = ∑ i∈range d,∑ j∈range (q-d),w (d+j) := by simp [R,Nat.mul_comm]
+      _ = ∑ i∈range d,∑ j∈range (q-d),w (d+j) := by simp [R]
       _ ≤ ∑ i∈range d,∑ _j∈range (q-d),w i :=
         sum_le_sum fun i hi => sum_le_sum fun j _ => hw (by have := mem_range.mp hi; omega)
       _ = _ := by simp [prefixCost,←mul_sum]
@@ -117,7 +116,6 @@ theorem prefix_covers (w : ℕ→ℕ) (hw : ∀ i,2*w (i+1)≤w i)
     have hp : prefixCost w t=prefixCost w q+R := by
       unfold prefixCost
       rw [show t=q+(t-q) by omega,sum_range_add]
-      rfl
     have hR : R≤w (q-1) := by
       have h := geometric_tail w hw q (t-q)
       have h' := hw (q-1)
@@ -125,7 +123,7 @@ theorem prefix_covers (w : ℕ→ℕ) (hw : ∀ i,2*w (i+1)≤w i)
       exact h.trans h'
     have hc : q*w (q-1)≤prefixCost w q := by
       calc
-        _ = ∑ i∈range q,w (q-1) := by simp [Nat.mul_comm]
+        _ = ∑ i∈range q,w (q-1) := by simp
         _ ≤ _ := sum_le_sum fun i hi => hant (by have := mem_range.mp hi; omega)
     have hR' := (Nat.mul_le_mul_left q hR).trans hc
     rw [hp,Nat.mul_add,Nat.add_mul,one_mul]
@@ -558,6 +556,30 @@ theorem two_layer_depth_book (F : Finset (Finset β)) (C W : Finset β) (z : β)
 theorem depth_room_control :
     (2+1)*(2+1)+(2-1)≤(4+1)*2 ∧ ¬(3+1)*(2+1)+(2-1)≤(4+1)*2 := by decide
 
+
+/-- Genuine q=2 exterior, not covered by the intersecting q=1 theorem.
+Ten exterior points allow two disjoint rank-three rows and the common
+three-row plus one-tail sample. -/
+theorem two_matching_control :
+    let A : Finset (Finset (Fin 10)) := {{0,1,2},{3,4,5}}
+    A⊆layer (Fin 10) 3 ∧ MatchingBound A 2 ∧ ¬MatchingBound A 1 := by
+  let A : Finset (Finset (Fin 10)) := {{0,1,2},{3,4,5}}
+  have hc : A.card=2 := by decide
+  have hp : ∀ a∈A,∀ b∈A,a≠b→Disjoint a b := by
+    intro a ha b hb hne
+    simp only [A,mem_insert,mem_singleton] at ha hb
+    rcases ha with rfl|rfl <;> rcases hb with rfl|rfl
+    · exact (hne rfl).elim
+    · decide
+    · decide
+    · exact (hne rfl).elim
+  refine ⟨by decide,?_,?_⟩
+  · intro H hH _
+    exact (card_le_card hH).trans hc.le
+  · intro h
+    have hh := h A (Subset.refl _) hp
+    omega
+
 end Actual
 
 end BookDepth
@@ -578,3 +600,5 @@ end BookDepth
 #print axioms BookDepth.all_depth_deficit
 #print axioms BookDepth.two_layer_depth_book
 #print axioms BookDepth.depth_room_control
+
+#print axioms BookDepth.two_matching_control

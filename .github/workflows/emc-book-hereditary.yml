@@ -103,7 +103,7 @@ jobs:
           rows=re.findall(r"'BookEMC\.([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
           rows += [(n,"") for n in re.findall(r"'BookEMC\.([\w.]+)' does not depend on any axioms",data)]
           if len(rows)!=len(expected) or {n for n,_ in rows}!=expected: raise ValueError(rows)
-          depth_expected=set("weight_half antitone_of_half prefix_average geometric_tail prefix_covers weight_prefix_eq sampled_depth_tariff depth_missing row_marks row_tail badRows_card badRows_marks all_depth_deficit two_layer_depth_book depth_room_control".split())
+          depth_expected=set("weight_half antitone_of_half prefix_average geometric_tail prefix_covers weight_prefix_eq sampled_depth_tariff depth_missing row_marks row_tail badRows_card badRows_marks all_depth_deficit two_layer_depth_book depth_room_control two_matching_control".split())
           depth=re.findall(r"'BookDepth\.([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
           depth += [(n,"") for n in re.findall(r"'BookDepth\.([\w.]+)' does not depend on any axioms",data)]
           if len(depth)!=len(depth_expected) or {n for n,_ in depth}!=depth_expected: raise ValueError(depth)
