@@ -56,7 +56,7 @@ theorem lower_star_count (m t : ℕ) (hm : 1≤m) (ht : 1≤t) :
       _ = _ := Nat.mul_comm _ _
     exact Nat.le_of_mul_le_mul_right hs hDpos
   have hsum (s : ℕ) (hs : s<t) :
-      (∑ j∈range s,A (j+1))+A (s+1)≤2*A 1 := by
+      (∑ j∈range s,A (j+1))+2*A (s+1)≤2*A 1 := by
     induction s with
     | zero => simp
     | succ s ih =>
@@ -69,17 +69,15 @@ theorem lower_star_count (m t : ℕ) (hm : 1≤m) (ht : 1≤t) :
     have h : t=(t-1)+1 := by omega
     conv_lhs => rw [h]
     rw [sum_range_succ]
-    exact hsum'
+    omega
   have hcount : (m+E).choose t = ∑ j∈range (t+1), A j := by
     rw [Nat.add_choose_eq,Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    rfl
   rw [sum_range_succ'] at hcount
   have h0 : A 0=E.choose t := by simp [A]
   have h1 : A 1=m*E.choose (t-1) := by simp [A]
   change (m+E).choose t-E.choose t≤2*m*E.choose (t-1)
-  rw [hcount,h0]
-  rw [h1] at hsum''
-  omega
+  rw [hcount,h0,Nat.add_sub_cancel]
+  simpa only [h1,mul_assoc] using hsum''
 
 section Exterior
 variable {α : Type*} [Fintype α] [DecidableEq α]
@@ -121,7 +119,9 @@ theorem double_neighborhood (A : Finset (Finset α)) (t : ℕ) (ht : 1≤t)
       rw [←he] at hdxy
       have := disjoint_self.mp hdxy
       have hc := congrArg Finset.card this
-      rw [card_map,cX,card_empty] at hc
+      rw [card_map,cX] at hc
+      change t+1=(∅ : Finset α).card at hc
+      rw [card_empty] at hc
       omega
     by_cases hx : X.map σ.toEmbedding∈A
     · have hy : Y.map σ.toEmbedding∉A := fun hy => hinter _ hx _ hy hne hdxy
@@ -136,9 +136,10 @@ theorem double_neighborhood (A : Finset (Finset α)) (t : ℕ) (ht : 1≤t)
   have h := sum_le_sum (s:=univ) (fun σ _ => hp σ)
   rw [sum_add_distrib] at h
   have ha : ∑ T∈layer α (t+1), a T=A.card := by
-    simp [a, sum_boole, filter_mem_eq_inter, inter_eq_right.mpr hA]
+    simp [a,inter_eq_right.mpr hA]
   have hb : ∑ T∈layer α (t-1), b T=(badTails A t).card := by
-    simp [b, sum_boole, filter_mem_eq_inter, inter_eq_right.mpr (filter_subset _ _)]
+    have hs : badTails A t⊆layer α (t-1) := filter_subset _ _
+    simp [b,inter_eq_right.mpr hs]
   have hx := TwoSpares.average a cX
   have hy := TwoSpares.average a cY
   have hz := TwoSpares.average b cZ
@@ -213,13 +214,15 @@ def liftExt (W : Finset β) : Finset W ↪ Finset β :=
   ⟨fun X => X.map (Function.Embedding.subtype (·∈W)),
     map_injective _⟩
 
+omit [DecidableEq β] in
 theorem liftExt_inside (W : Finset β) (X : Finset W) : liftExt W X⊆W := by
   intro x hx
   obtain ⟨y,_,rfl⟩ := mem_map.mp hx
   exact y.property
 
+omit [DecidableEq β] in
 theorem liftExt_card (W : Finset β) (X : Finset W) : (liftExt W X).card=X.card :=
-  card_map
+  card_map _
 
 /-- All actual exterior rows, with no compression assumptions. -/
 def exterior (F : Finset (Finset β)) (W : Finset β) (t : ℕ) : Finset (Finset W) :=
@@ -236,7 +239,7 @@ def upperLayer (F : Finset (Finset β)) (C W : Finset β) (t : ℕ) :=
 /-- If a lower row avoids all centres, its distinguished extension plus m
 ordinary star rows make a forbidden matching. -/
 theorem lower_hits_centres (F : Finset (Finset β)) (C W : Finset β) (z : β) (t : ℕ)
-    (hm : 3≤C.card) (ht : 1≤t) (hW : W.card=(C.card+1)*t)
+    (hm : 3≤C.card) (_ht : 1≤t) (hW : W.card=(C.card+1)*t)
     (hsep : Disjoint C W) (hzC : z∉C) (hzW : z∉W)
     (lim : MatchingBound F C.card)
     (star : ∀ c∈C,∀ T⊆W,T.card=t→insert c T∈F)
@@ -368,6 +371,7 @@ theorem lower_deficit (F : Finset (Finset β)) (C W : Finset β) (z : β)
       obtain ⟨hc,_⟩ := mem_product.mp h₁
       obtain ⟨hd,_⟩ := mem_product.mp h₂
       have hct : c∉liftExt W U := fun ha => disjoint_left.mp hsep hc (liftExt_inside W U ha)
+      change insert c (liftExt W T)=insert d (liftExt W U) at he
       have hcd : c=d := (mem_insert.mp (he ▸ (mem_insert_self c (liftExt W T)))).resolve_right hct
       subst d
       have ht₂ : c∉liftExt W T := fun ha => disjoint_left.mp hsep hc (liftExt_inside W T ha)
@@ -377,11 +381,12 @@ theorem lower_deficit (F : Finset (Finset β)) (C W : Finset β) (z : β)
       exact Prod.ext rfl ((liftExt W).injective htu)
   have hL : L.card=(C.card+W.card).choose t-W.card.choose t := by
     dsimp [L]
-    rw [card_sdiff_of_subset (powersetCard_mono _ subset_union_right),card_powersetCard,
+    rw [card_sdiff_of_subset (powersetCard_mono subset_union_right),card_powersetCard,
       card_powersetCard,card_union_of_disjoint hsep]
   rw [card_sdiff_of_subset hH,hL] at hcount
   have hh := card_le_card hH
   rw [hL] at hh
+  change C.card*A.card+H.card≤_
   omega
 
 
