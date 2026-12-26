@@ -153,12 +153,20 @@ theorem component_edge_le_vertices {V : Type*} [Fintype V]
   classical
   let H := c.toSimpleGraph
   have hcd (v : c) : H.degree v≤2 := by
-    have hsub : G.neighborSet v.val ⊆ c.supp := by
-      intro w hw
-      exact c.mem_supp_of_adj_mem_supp v.property hw
-    change (G.induce c.supp).degree v≤2
-    rw [G.degree_induce_of_neighborSet_subset hsub]
-    exact hdeg v.val
+    by_contra! hh
+    rw [← card_neighborFinset_eq_degree] at hh
+    obtain ⟨u,w,z,hu,hw,hz,huw,huz,hwz⟩ := two_lt_card_iff.mp hh
+    have hu' : G.Adj v.val u.val := (mem_neighborFinset _ _ _).mp hu
+    have hw' : G.Adj v.val w.val := (mem_neighborFinset _ _ _).mp hw
+    have hz' : G.Adj v.val z.val := (mem_neighborFinset _ _ _).mp hz
+    have hc' : 2<(G.neighborFinset v.val).card :=
+      two_lt_card_iff.mpr ⟨u.val,w.val,z.val,
+        (mem_neighborFinset _ _ _).mpr hu',(mem_neighborFinset _ _ _).mpr hw',
+        (mem_neighborFinset _ _ _).mpr hz',
+        fun h => huw (Subtype.ext h),fun h => huz (Subtype.ext h),fun h => hwz (Subtype.ext h)⟩
+    rw [card_neighborFinset_eq_degree] at hc'
+    have := hdeg v.val
+    omega
   have hs : (∑ v : c, H.degree v)≤∑ _v : c, (2:ℕ) :=
     sum_le_sum fun v _ => hcd v
   rw [H.sum_degrees_eq_twice_card_edges] at hs
@@ -198,7 +206,8 @@ theorem component_cycle_rank {V : Type*} [Fintype V]
       intro he
       have ht : c.toSimpleGraph.IsTree := isTree_iff_connected_and_card.mpr ⟨c.connected_toSimpleGraph,he⟩
       exact ha ht.isAcyclic
-    simp [cycleIndicator,ha]
+    have hi : cycleIndicator c=1 := by simp [cycleIndicator,ha]
+    rw [hi]
     omega
 
 /-- Exact cyclomatic accounting from native component sums. -/
@@ -207,7 +216,7 @@ theorem degree_two_rank_eq {V : Type*} [Fintype V]
     G.edgeSet.ncard+Nat.card G.ConnectedComponent=
       Nat.card V+cyclicComponentCount G := by
   classical
-  letI : Fintype G.ConnectedComponent := Fintype.ofFinite _
+  let : Fintype G.ConnectedComponent := Fintype.ofFinite _
   have hsum : (∑ c : G.ConnectedComponent, (c.toSimpleGraph.edgeSet.ncard+1))=
       ∑ c : G.ConnectedComponent, (c.supp.ncard+cycleIndicator c) :=
     sum_congr rfl fun c _ => component_cycle_rank G hdeg c
@@ -223,7 +232,7 @@ theorem cyclic_count_le_girth_capacity {V : Type*} [Fintype V]
       w.IsCycle → g≤w.length) :
     g*cyclicComponentCount G≤Nat.card V := by
   classical
-  letI : Fintype G.ConnectedComponent := Fintype.ofFinite _
+  let : Fintype G.ConnectedComponent := Fintype.ofFinite _
   change g*(∑ c : G.ConnectedComponent, cycleIndicator c)≤Nat.card V
   rw [mul_sum,← G.sum_connectedComponent_ncard_supp]
   apply sum_le_sum
