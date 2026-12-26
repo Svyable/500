@@ -1,0 +1,42 @@
+name: Shared ball exact readout regret
+on:
+  pull_request:
+    paths:
+      - 'research/shared-ball-readout/**'
+      - '.github/workflows/shared-ball-readout.yml'
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Exact head and pinned toolchain
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          curl --retry 4 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Warning-fatal build and independent replay
+        run: |
+          set -euo pipefail
+          cd research/shared-ball-readout
+          MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          lake exe cache get Mathlib.Analysis.InnerProductSpace.Basic Mathlib.Data.Fintype.Card Mathlib.Data.Finset.Lattice.Fold Mathlib.Tactic.FieldSimp Mathlib.Tactic.Linarith Mathlib.Tactic.NormNum Mathlib.Tactic.Ring
+          ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' SharedBallReadout.lean
+          lake build SharedBallReadout
+          lake env lean -DwarningAsError=true SharedBallReadout.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", open('audit.log').read())
+          assert len(rows)==14, rows
+          for n, deps in rows:
+              assert set(filter(None,map(str.strip,deps.split(',')))) <= {'propext','Classical.choice','Quot.sound'}, (n,deps)
+          print(f'{len(rows)} standard-only audits')
+          PY
+          lake env leanchecker -v SharedBallReadout
