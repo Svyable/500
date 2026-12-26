@@ -199,7 +199,10 @@ theorem exists_min_run (x y : List Bool) (hlen : x.length = y.length)
             rw [List.length_cons, he, debt_not_left, debt_cons a a (c :: x) (d :: y)]
             simp [charge, hcd, Nat.add_comm]
 termination_by x.length
-decreasing_by all_goals simp <;> omega
+decreasing_by
+  all_goals simp_wf
+  all_goals simp_all only [List.length_cons, List.length_map]
+  all_goals omega
 
 /-- Switch-only reachability has exactly these two elementary obstructions. -/
 theorem reachable_iff (x y : List Bool) :
@@ -225,5 +228,18 @@ theorem alternating_example :
     exact ⟨ops, hs, hr, he.trans h⟩
   · intro ops hs hr
     exact h ▸ run_debt_le hr hs
+
+/-- A fixed wrong pivot label can fail despite exact one-switch reachability. -/
+theorem fixed_schedule_control :
+    ORun [.sw false] [false, false] [false, true] ∧
+      ¬ ORun [.sw true] [false, false] [false, true] := by
+  constructor
+  · exact .cons ⟨[], [false], rfl, rfl⟩ (.nil _)
+  · intro hr
+    cases hr with
+    | cons first rest =>
+      obtain ⟨pre, post, h, _⟩ := first
+      have hm : true ∈ ([false, false] : List Bool) := by rw [h]; simp
+      simp at hm
 
 end SuffixRepair
