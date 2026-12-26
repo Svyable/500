@@ -180,6 +180,7 @@ def projectionFiber (p : A → B) (w : I → A) (b : B) :
   left_inv _ := rfl
   right_inv s := by
     rcases s with ⟨⟨a, ha⟩, ⟨i, hi⟩⟩
+    change w i = a at hi
     subst a
     rfl
 
