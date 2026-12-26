@@ -156,6 +156,55 @@ theorem card_multinomial (w : I → A) :
 
 end Counting
 
+section IntegralCounts
+variable [Fintype A]
+
+/-- Every nonnegative integral histogram of total M is realized by an actual word. -/
+theorem exists_word_of_counts (M : ℕ) (c : A → ℕ) (hc : ∑ a, c a = M) :
+    ∃ w : Fin M → A, ∀ a, count w a = c a := by
+  classical
+  have he : Fintype.card (Fin M) = Fintype.card (Σ a : A, Fin (c a)) := by
+    simp [Fintype.card_sigma, hc]
+  let e := Fintype.equivOfCardEq he
+  refine ⟨fun i => (e i).1, fun a => ?_⟩
+  exact (Fintype.card_congr (e.subtypeEquiv (fun _ => Iff.rfl))).trans
+    ((Fintype.card_congr (Equiv.sigmaSubtype (β := fun a => Fin (c a)) a)).trans
+      (Fintype.card_fin _))
+
+variable [DecidableEq B]
+
+def projectionFiber (p : A → B) (w : I → A) (b : B) :
+    {i : I // p (w i) = b} ≃ Σ a : {a : A // p a = b}, {i : I // w i = a.val} where
+  toFun i := ⟨⟨w i, i.property⟩, ⟨i, rfl⟩⟩
+  invFun s := ⟨s.2, (congrArg p s.2.property).trans s.1.property⟩
+  left_inv _ := rfl
+  right_inv s := by
+    rcases s with ⟨⟨a, ha⟩, ⟨i, hi⟩⟩
+    subst a
+    rfl
+
+theorem count_projection (p : A → B) (w : I → A) (b : B) :
+    count (p ∘ w) b = ∑ a : {a : A // p a = b}, count w a.val := by
+  have h := Fintype.card_congr (projectionFiber p w b)
+  rw [Fintype.card_sigma] at h
+  exact h
+
+variable [Fintype B] [DecidableEq I]
+
+/-- The target image has precisely the pushed multinomial, for each individual map. -/
+theorem card_projection_class (p : A → B) (w : I → A) :
+    Fintype.card (TypeClass (p ∘ w)) =
+      Nat.multinomial Finset.univ (fun b => ∑ a : {a : A // p a = b}, count w a.val) := by
+  rw [card_multinomial]
+  congr 1
+  funext b
+  exact count_projection p w b
+
+end IntegralCounts
+
+#print axioms exists_word_of_counts
+#print axioms count_projection
+#print axioms card_projection_class
 #print axioms count_reindex
 #print axioms matchWords_spec
 #print axioms typeClass_iff_reindex
