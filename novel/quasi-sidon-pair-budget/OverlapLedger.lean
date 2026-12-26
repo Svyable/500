@@ -103,7 +103,7 @@ theorem overlapCharge_eq_pair_intersections (P : Finset α) (f : α → β) (tag
     simp only [mem_powersetCard, mem_filter]
     constructor
     · rintro ⟨h,hc⟩
-      exact ⟨⟨h.trans filter_subset,hc⟩,h⟩
+      exact ⟨⟨h.trans (filter_subset _ _),hc⟩,h⟩
     · rintro ⟨⟨_,hc⟩,h⟩
       exact ⟨h,hc⟩
   simp_rw [he, card_eq_sum_ones, sum_filter]
@@ -121,13 +121,10 @@ private theorem twice_choose_two (r : ℕ) : 2 * r.choose 2 = r * (r-1) := by
 
 private theorem excess_le_choose (r : ℕ) : r-1 ≤ r.choose 2 := by
   have h := twice_choose_two r
-  rcases r with _ | r
-  · decide
-  rcases r with _ | r
-  · decide
-  have hm := Nat.mul_le_mul_right (r+1) (show 2 ≤ r+2 by omega)
-  simp only [Nat.succ_sub_one] at h ⊢
-  omega
+  by_cases hr : 2 ≤ r
+  · have hm := Nat.mul_le_mul_right (r-1) hr
+    omega
+  · interval_cases r <;> decide
 
 private theorem choose_eq_excess_iff (r : ℕ) : r.choose 2 = r-1 ↔ r ≤ 2 := by
   have h := twice_choose_two r
