@@ -253,15 +253,13 @@ theorem multiset_unique_iff_of_freiman {V W : Type*} [AddCommMonoid V] [AddCommM
     have he' := congrArg (Multiset.map f) hm
     rw [Multiset.map_map,Multiset.map_map] at he'
     have es : s.map (f∘g)=s := by
-      rw [← Multiset.map_id s]
-      apply Multiset.map_congr rfl
-      intro a ha
-      exact hright (hsa a ha)
+      calc
+        _ = s.map id := Multiset.map_congr rfl (fun a ha=>hright (hsa a ha))
+        _ = _ := Multiset.map_id s
     have et : t.map (f∘g)=t := by
-      rw [← Multiset.map_id t]
-      apply Multiset.map_congr rfl
-      intro a ha
-      exact hright (hta a ha)
+      calc
+        _ = t.map id := Multiset.map_congr rfl (fun a ha=>hright (hta a ha))
+        _ = _ := Multiset.map_id t
     exact es.symm.trans (he'.trans et)
   · intro h s t hs ht hsa hta he
     have hm := h (s.map f) (t.map f) (by simpa using hs) (by simpa using ht)
@@ -271,15 +269,13 @@ theorem multiset_unique_iff_of_freiman {V W : Type*} [AddCommMonoid V] [AddCommM
     have he' := congrArg (Multiset.map g) hm
     rw [Multiset.map_map,Multiset.map_map] at he'
     have es : s.map (g∘f)=s := by
-      rw [← Multiset.map_id s]
-      apply Multiset.map_congr rfl
-      intro a ha
-      exact hleft (hsa a ha)
+      calc
+        _ = s.map id := Multiset.map_congr rfl (fun a ha=>hleft (hsa a ha))
+        _ = _ := Multiset.map_id s
     have et : t.map (g∘f)=t := by
-      rw [← Multiset.map_id t]
-      apply Multiset.map_congr rfl
-      intro a ha
-      exact hleft (hta a ha)
+      calc
+        _ = t.map id := Multiset.map_congr rfl (fun a ha=>hleft (hta a ha))
+        _ = _ := Multiset.map_id t
     exact es.symm.trans (he'.trans et)
 
 /-- The second-order energy cannot stand in for all higher-order fibers. -/
