@@ -1,0 +1,10 @@
+# Priced adaptive history support
+
+Encode a finite weighted history tree (or forest) by first-child/next-sibling recursion. Local labels g,c are already mass weighted; they are not conditional means. The deterministic pruning type enforces stop-before-descendants by construction. At a node, stopping ignores its whole descendant forest; expansion pays g−p c plus optimized child continuations. Siblings are independent choices, as required for an additive expected-gain ledger.
+
+The exact theorem is the attained support of all actual pruning policies:
+`V_p(node) = max(0, g−p c+V_p(children))` (with sibling supports added). Every policy obeys `gain≤p*cost+V_p`, and its loss relative to that support is exactly the sum of the nonnegative local decision slacks. The recursive policy attains equality.
+
+If every local g≤p c the support is zero, hence gain≤p cost for every adaptive pruning. Nonnegative local cost gives nonnegative actual cost. When every local g=p c all stopping rules saturate the inequality; the all-stop policy has zero gain/cost. With nonnegative costs, support is antitone in price; it is convex as the attained affine envelope without that cost assumption. Numerical control: a root costs 1 at price 1 with gain zero, but its child gains 3 for cost 1. Paying the negative immediate net −1 is worthwhile to reach future net +2, yielding optimal total 1, whereas the myopic stop earns zero.
+
+This is a domain-neutral finite optimization and accounting theorem. Conceptual motivation: unnormalized mass/chain accounting of Svyable/physlib #148/#151 (feedback information and Shannon capacity). No source code copied; the theorem does not assert that arbitrary node labels arise from Shannon or quantum histories, or supply an infinite-horizon or coherent-memory theorem. To apply to an actual measurement protocol, independently identify its mass-weighted local gain/cost and certify the local rate premises using the applicable information theorem. Classical Bellman/optimal-stopping and support-function mathematics; no mathematical priority claim.
