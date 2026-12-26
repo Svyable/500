@@ -32,7 +32,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
-          python3 - Spares.lean Rainbow.lean BookHereditary.lean <<'PY'
+          python3 - Spares.lean Rainbow.lean Partition.lean BookHereditary.lean BookDepth.lean <<'PY'
           import re
           import sys
           from pathlib import Path
@@ -84,13 +84,15 @@ jobs:
           PY
           export LEAN_NUM_THREADS=2
           MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
-          lake exe cache get $(awk '/^import Mathlib/ {print $2}' Spares.lean Rainbow.lean BookHereditary.lean)
+          lake exe cache get $(awk '/^import Mathlib/ {print $2}' Spares.lean Rainbow.lean Partition.lean BookHereditary.lean BookDepth.lean)
           build=$(mktemp -d)
           trap 'rm -rf "$build"' EXIT
           export LEAN_PATH="$build:$(lake env printenv LEAN_PATH)"
           lean -j2 -DwarningAsError=true -o "$build/Spares.olean" Spares.lean | tee "$build/audit.log"
           lean -j2 -DwarningAsError=true -o "$build/Rainbow.olean" Rainbow.lean | tee -a "$build/audit.log"
+          lean -j2 -DwarningAsError=true -o "$build/Partition.olean" Partition.lean | tee -a "$build/audit.log"
           lean -j2 -DwarningAsError=true -o "$build/BookHereditary.olean" BookHereditary.lean | tee -a "$build/audit.log"
+          lean -j2 -DwarningAsError=true -o "$build/BookDepth.olean" BookDepth.lean | tee -a "$build/audit.log"
           if grep -n 'warning:' "$build/audit.log"; then exit 1; fi
           python3 - "$build/audit.log" <<'PY'
           import re
@@ -101,6 +103,11 @@ jobs:
           rows=re.findall(r"'BookEMC\.([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
           rows += [(n,"") for n in re.findall(r"'BookEMC\.([\w.]+)' does not depend on any axioms",data)]
           if len(rows)!=len(expected) or {n for n,_ in rows}!=expected: raise ValueError(rows)
+          depth_expected=set("weight_half antitone_of_half prefix_average geometric_tail prefix_covers weight_prefix_eq sampled_depth_tariff depth_missing row_marks row_tail badRows_card badRows_marks all_depth_deficit two_layer_depth_book depth_room_control".split())
+          depth=re.findall(r"'BookDepth\.([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
+          depth += [(n,"") for n in re.findall(r"'BookDepth\.([\w.]+)' does not depend on any axioms",data)]
+          if len(depth)!=len(depth_expected) or {n for n,_ in depth}!=depth_expected: raise ValueError(depth)
+          rows += depth
           for n,a in rows:
               if not {x.strip() for x in a.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"}: raise ValueError((n,a))
           print("Exact named standard-only axiom audits:",len(rows))
@@ -108,4 +115,4 @@ jobs:
           checker="$(lean --print-prefix)/bin/leanchecker"
           export PATH="$(dirname "$checker"):$PATH"
           cp lean-toolchain "$build/"
-          (cd "$build" && "$checker" -v Spares && "$checker" -v Rainbow && "$checker" -v BookHereditary)
+          (cd "$build" && "$checker" -v Spares && "$checker" -v Rainbow && "$checker" -v Partition && "$checker" -v BookHereditary && "$checker" -v BookDepth)
