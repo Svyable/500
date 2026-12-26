@@ -140,7 +140,7 @@ theorem cost_eq_logRatio (c : A → ℕ) :
 theorem cost_zero : cost (fun _ : A => 0) = 0 := by simp [cost]
 
 theorem cost_binary : cost (fun _ : Fin 2 => 1) = 2 * Real.log 2 := by
-  simp [cost, Fin.sum_univ_two]
+  simp [cost]
 
 #print axioms cost_eq_logRatio
 #print axioms cost_zero
