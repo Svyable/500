@@ -1,5 +1,5 @@
 import Mesoscopic
-import Mathlib.Data.Matrix.Notation
+import Mathlib.Data.Fin.VecNotation
 
 /-! # Six-cycle obstruction to stronger high-label pruning
 
