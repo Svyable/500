@@ -193,7 +193,6 @@ theorem distinct_ledger_ceiling (L B : ℕ→Finset α) (V t : ℕ)
     (L t).card≤(L 0).card+t*V := by
   apply linear_cap (fun i=>(L i).card) V t
   intro i hi
-  change (L (i+1)).card≤(L i).card+V
   rw [step i hi,fresh_card]
   exact Nat.add_le_add_left (budget i hi) _
 
