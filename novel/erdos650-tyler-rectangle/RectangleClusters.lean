@@ -838,6 +838,202 @@ theorem cluster_center_cap {S : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool}
     omega
   · simp [not_nonempty_iff_eq_empty.mp he]
 
+/-- Two translates of an ordered triple. Four places force an arithmetic
+progression of the translation step. Five force at least one matching gap. -/
+theorem triple_translate {C : Finset ℤ} {x y z d : ℤ}
+    (hxy : x<y) (hyz : y<z) (hd : 0<d)
+    (hx : x∈C) (hy : y∈C) (hz : z∈C)
+    (hu : x+d∈C) (hv : y+d∈C) (hw : z+d∈C) :
+    4 ≤ C.card ∧ (C.card ≤ 4 → y-x=d ∧ z-y=d) ∧
+      (C.card ≤ 5 → y-x=d ∨ z-y=d ∨ z-x=d) := by
+  let D : Finset ℤ := {x,y,z,z+d}
+  have hD : D.card=4 := by
+    simp [D,card_insert_of_notMem,show x≠y by omega,show x≠z by omega,
+      show x≠z+d by omega,show y≠z by omega,show y≠z+d by omega,show z≠z+d by omega]
+  have hs : D⊆C := by
+    intro a ha
+    simp only [D,mem_insert,mem_singleton] at ha
+    rcases ha with h|h|h|h <;> rw [h] <;> assumption
+  refine ⟨by have := card_le_card hs; omega,?_,?_⟩
+  · intro hc
+    have he : D=C := eq_of_subset_of_card_le hs (by omega)
+    rw [←he] at hu hv
+    simp only [D,mem_insert,mem_singleton] at hu hv
+    omega
+  · intro hc
+    by_contra! h
+    have hn : x+d∉D := by
+      simp only [D,mem_insert,mem_singleton]
+      omega
+    have hm : y+d∉insert (x+d) D := by
+      simp only [D,mem_insert,mem_singleton]
+      omega
+    have hh := card_le_card (show insert (y+d) (insert (x+d) D) ⊆ C from
+      by
+        intro w hw
+        rcases mem_insert.mp hw with hw|hw
+        · rw [hw]; exact hv
+        rcases mem_insert.mp hw with hw|hw
+        · rw [hw]; exact hu
+        exact hs hw)
+    rw [card_insert_of_notMem hm,card_insert_of_notMem hn,hD] at hh
+    omega
+
+/-- Simultaneous collisions in the two outer zones have incompatible scales. -/
+theorem six_rows_outer {L R : Finset ℤ} {a b x y z : ℤ}
+    (hab : a<b) (hxy : x<y) (hyz : y<z)
+    (h : ∀ i∈({a,b}:Finset ℤ), ∀ j∈({x,y,z}:Finset ℤ),
+      2*i-j∈L ∧ 2*j-i∈R) :
+    10 ≤ L.card + R.card := by
+  have ax := h a (by simp) x (by simp)
+  have ay := h a (by simp) y (by simp)
+  have az := h a (by simp) z (by simp)
+  have bx := h b (by simp) x (by simp)
+  have by' := h b (by simp) y (by simp)
+  have bz := h b (by simp) z (by simp)
+  have hl := triple_translate (d:=2*(b-a)) (by omega) (by omega) (by omega)
+    az.1 ay.1 ax.1 (by rw [show 2*a-z+2*(b-a)=2*b-z by omega]; exact bz.1)
+    (by rw [show 2*a-y+2*(b-a)=2*b-y by omega]; exact by'.1) (by rw [show 2*a-x+2*(b-a)=2*b-x by omega]; exact bx.1)
+  have hr := triple_translate (d:=b-a) (by omega) (by omega) (by omega)
+    bx.2 by'.2 bz.2 (by rw [show 2*x-b+(b-a)=2*x-a by omega]; exact ax.2)
+    (by rw [show 2*y-b+(b-a)=2*y-a by omega]; exact ay.2) (by rw [show 2*z-b+(b-a)=2*z-a by omega]; exact az.2)
+  by_cases hL : L.card ≤ 4
+  · obtain ⟨h1,h2⟩ := hl.2.1 hL
+    by_cases hR : R.card ≤ 5
+    · have := hr.2.2 hR
+      omega
+    · omega
+  by_cases hR : R.card ≤ 4
+  · obtain ⟨h1,h2⟩ := hr.2.1 hR
+    by_cases hL' : L.card ≤ 5
+    · have := hl.2.2 hL'
+      omega
+    · omega
+  omega
+
+theorem outer_two_three {A B L R : Finset ℤ} (ha : A.card=2) (hb : B.card=3)
+    (h : ∀ i∈A, ∀ j∈B, 2*i-j∈L ∧ 2*j-i∈R) :
+    10 ≤ L.card + R.card := by
+  obtain ⟨a,b,hab,he⟩ := pair_sorted ha
+  let e := B.orderEmbOfFin hb
+  apply six_rows_outer hab (e.strictMono (by decide : (0:Fin 3)<1))
+    (e.strictMono (by decide : (1:Fin 3)<2))
+  intro i hi j hj
+  apply h i (by rw [he]; exact hi) j
+  simp only [mem_insert,mem_singleton] at hj
+  rcases hj with h'|h'|h' <;> rw [h'] <;> exact B.orderEmbOfFin_mem hb _
+
+/-- Either orientation forces fifteen marks. Equality leaves no spare middle mark. -/
+theorem two_three_rigidity {S : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool}
+    {A B : Finset ℤ} (hN : 0<N)
+    (size : (A.card=2 ∧ B.card=3) ∨ (A.card=3 ∧ B.card=2))
+    (rows : ∀ a∈A, ∀ b∈B, ∃ d : ℕ, DoubleRow S N d k t a b) :
+    15 ≤ (pool S k (phaseLength N t)).card ∧
+    ((pool S k (phaseLength N t)).card ≤ 15 →
+      middlePool S N k (phaseLength N t) = A ∪ B) := by
+  have hA : A.Nonempty := card_pos.mp (by omega)
+  have hB : B.Nonempty := card_pos.mp (by omega)
+  have ho : 10 ≤ (leftPool S N k (phaseLength N t)).card +
+      (rightPool S N k (phaseLength N t)).card := by
+    rcases size with ⟨ha,hb⟩|⟨ha,hb⟩
+    · apply outer_two_three ha hb
+      intro a ha' b hb'
+      obtain ⟨d,hd⟩ := rows a ha' b hb'
+      exact double_corner hd
+    · rw [add_comm]
+      apply outer_two_three hb ha
+      intro b hb' a ha'
+      obtain ⟨d,hd⟩ := rows a ha' b hb'
+      exact (double_corner hd).symm
+  have hd : Disjoint A B := by
+    apply disjoint_left.mpr
+    intro a h h'
+    obtain ⟨d,hd⟩ := rows a h a h'
+    obtain ⟨h₁,h₂⟩ := double_straddle hd
+    omega
+  have hs : A ∪ B ⊆ middlePool S N k (phaseLength N t) := by
+    intro x hx
+    rcases mem_union.mp hx with h|h
+    · obtain ⟨b,hb'⟩ := hB
+      obtain ⟨d,hd'⟩ := rows x h b hb'
+      exact hd'.2.2.2.1
+    · obtain ⟨a,ha'⟩ := hA
+      obtain ⟨d,hd'⟩ := rows a ha' x h
+      exact hd'.2.2.2.2.1
+  have hm := card_le_card hs
+  have hu := card_union_of_disjoint hd
+  have hsum := split_pool_card (S:=S) (N:=N) (k:=k) (L:=phaseLength N t) hN
+  refine ⟨by omega, fun _ => (eq_of_subset_of_card_le hs (by omega)).symm⟩
+
+theorem actual_two_three_ge15 {S M : Finset ℕ} {N : ℕ} {x : ℝ} {k : ℤ} {t : Bool}
+    {A B : Finset ℤ} (hx : 1 ≤ x) (hN : 0 < N) (hphase : Phase x k t)
+    (marks : ∀ m : ℕ, m∈M ↔ x<(m:ℝ) ∧ (m:ℝ) < x+3*(N:ℝ) ∧ ∃ d∈S, d∣m)
+    (size : (A.card=2 ∧ B.card=3) ∨ (A.card=3 ∧ B.card=2))
+    (rows : ∀ a∈A, ∀ b∈B, ∃ d : ℕ, DoubleRow S N d k t a b) :
+    15 ≤ M.card := by
+  rw [actual_pool_card hx hphase marks]
+  exact (two_three_rigidity hN size rows).1
+
+/-- The complete six-row block is realized at the lower bound. -/
+theorem two_three_attained :
+    (pool sameSideS sameSideK (phaseLength 44 false)).card=15 ∧
+    ∀ a∈({45,48}:Finset ℤ), ∀ b∈({76,82,88}:Finset ℤ),
+      ∃ d : ℕ, DoubleRow sameSideS 44 d sameSideK false a b := by
+  refine ⟨same_side_control.1,?_⟩
+  intro a ha b hb
+  have h : b∈sameSideRect1.high ∨ b∈sameSideRect2.high := by
+    simp only [sameSideRect1,sameSideRect2,mem_insert,mem_singleton] at hb ⊢
+    tauto
+  rcases h with h|h
+  · exact same_side_control.2.1.2.2 a ha b h
+  · exact same_side_control.2.2.1.2.2 a ha b h
+
+/-- Saturation bounds all double labels, including rows outside the supplied block. -/
+theorem two_three_all_doubles {S D : Finset ℕ} {N : ℕ} {k : ℤ} {t : Bool}
+    {A B : Finset ℤ} (hN : 0<N)
+    (size : (A.card=2 ∧ B.card=3) ∨ (A.card=3 ∧ B.card=2))
+    (rows : ∀ a∈A, ∀ b∈B, ∃ d : ℕ, DoubleRow S N d k t a b)
+    (budget : (pool S k (phaseLength N t)).card ≤ 15)
+    (hD : ∀ d∈D, ∃ a b, DoubleRow S N d k t a b) :
+    D.card ≤ 6 := by
+  have he := (two_three_rigidity hN size rows).2 budget
+  let f := fun p : ℤ × ℤ => (p.2-p.1).toNat
+  have hs : D ⊆ (A ×ˢ B).image f := by
+    intro d hd
+    obtain ⟨a,b,h⟩ := hD d hd
+    obtain ⟨hl,hr⟩ := double_straddle h
+    have ha := h.2.2.2.1
+    have hb := h.2.2.2.2.1
+    rw [he] at ha hb
+    have ha' : a∈A := by
+      rcases mem_union.mp ha with h'|h'
+      · exact h'
+      obtain ⟨i,hi⟩ := card_pos.mp (show 0<A.card by omega)
+      obtain ⟨e,he'⟩ := rows i hi a h'
+      have := (double_straddle he').2
+      omega
+    have hb' : b∈B := by
+      rcases mem_union.mp hb with h'|h'
+      · obtain ⟨j,hj⟩ := card_pos.mp (show 0<B.card by omega)
+        obtain ⟨e,he'⟩ := rows b h' j hj
+        have := (double_straddle he').1
+        omega
+      exact h'
+    refine mem_image.mpr ⟨(a,b),mem_product.mpr ⟨ha',hb'⟩,?_⟩
+    have hg := h.2.2.2.2.2.2.2.1
+    change (b-a).toNat = d
+    omega
+  have hc := (card_le_card hs).trans card_image_le
+  rw [card_product] at hc
+  rcases size with ⟨ha,hb⟩|⟨ha,hb⟩ <;> rw [ha,hb] at hc <;> exact hc
+
+#print axioms triple_translate
+#print axioms six_rows_outer
+#print axioms outer_two_three
+#print axioms two_three_rigidity
+#print axioms actual_two_three_ge15
+#print axioms two_three_attained
+#print axioms two_three_all_doubles
 #print axioms corner_ledger
 #print axioms biclique_ledger
 #print axioms cluster_center_cap
