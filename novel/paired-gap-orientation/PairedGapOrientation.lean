@@ -218,8 +218,19 @@ theorem triangle_ordered : ordered triangle := by
 
 theorem triangle_gap_capacity : ∀ d : ℤ, hist triangle gap d≤2 := by
   intro d
-  by_cases h1 : d=1 <;> by_cases h2 : d=2 <;>
-    norm_num [hist,triangle,gap,eq_comm, *]
+  by_cases h1 : d=1
+  · subst d
+    decide
+  · by_cases h2 : d=2
+    · subst d
+      decide
+    · have he : triangle.filter (fun e=>gap e=d)=∅ := by
+        apply filter_eq_empty_iff.mpr
+        intro e he hh
+        simp [triangle] at he
+        rcases he with rfl | rfl | rfl <;> norm_num [gap] at hh <;> omega
+      rw [hist,he]
+      simp
 
 def cycleBits (e : Edge) : ℚ := if e=(0,2) then 0 else 1
 def reverseCycleBits (e : Edge) : ℚ := 1-cycleBits e
