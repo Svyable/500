@@ -1,4 +1,0 @@
-import FactorialShiftSharpCore
-
-#print axioms FactorialShift.primorial_linear_tariff
-#print axioms FactorialShift.uniform_prime_sharp

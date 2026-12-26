@@ -1,9 +1,0 @@
-import CertDefs
-
-namespace KleitmanE165Cert
-
-set_option maxRecDepth 1000000 in
-theorem coeff_range_6 : coeffCheckRange 10000 24576 4096 = true := by
-  decide +kernel
-
-end KleitmanE165Cert

@@ -1,4 +1,0 @@
-import FactorialShiftSharp
-
-#print axioms FactorialShift.sernau_integer_abc
-#print axioms FactorialShift.factorial_uniform_prime_sharp

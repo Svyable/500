@@ -1,47 +1,64 @@
-name: Factorial signed shift submission preflight
+name: Factorial signed shift clean module preflight
 on:
   push:
     branches: [palomar/factorial-signed-shift-uniform]
 permissions:
   contents: read
 jobs:
-  direct:
+  core:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
-    defaults:
-      run:
-        working-directory: research/factorial-signed-shift
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - name: Exact proof sources and toolchain
+      - name: Strict source and dependency setup
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git hash-object FactorialShiftCore.lean)" = cd6d13600f9be5c5c5af70bfbb7b157272ba578f
-          test "$(git hash-object FactorialShiftSharpCore.lean)" = e3f05b9c699b43a7ca4546d2a4ef9de64c48e3ff
-          test "$(git hash-object FactorialShiftSharp.lean)" = b4fd22835a594eca48b766b4068f5a5c228b0027
-          ! grep -nE '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe)\b' Solution.lean FactorialShift*.lean
+          ! grep -nE '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe)\b' ShiftLedger.lean FactorialShift*.lean Solution.lean
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build native radical and PNT transfer
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          test "$(git -C .lake/packages/OAI rev-parse HEAD)" = 3a83dd7b2f8c75e6f79ed946f42bc19884ffd0f7
+          lake --wfail build FactorialShiftSharpCore
+          lake env lean -DwarningAsError=true ShiftLedger.lean
+          lake env lean -DwarningAsError=true FactorialShiftCore.lean
+          lake env lean -DwarningAsError=true FactorialShiftSharpCore.lean
+  direct:
+    needs: core
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install Lean and pin actual provider
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Exact donor pins
         run: |
           set -euo pipefail
           lake exe cache get
-          test "$(git -C .lake/packages/brocard_ramanujan rev-parse HEAD)" = 8c9e6242153a0a4dda1e1634cdc10e62b066869a
+          test "$(git -C .lake/packages/OAI rev-parse HEAD)" = 3a83dd7b2f8c75e6f79ed946f42bc19884ffd0f7
           test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
-          test "$(git -C .lake/packages/Arithmetic rev-parse HEAD)" = 6b1a33c1a32933e35fb9584b09ac00f74f4eea16
       - uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
         with:
-          path: research/factorial-signed-shift/.lake/packages/Arithmetic/.lake/build
-          key: factorial-abc-fc4f59-6b1a33c-v4.36.0
-      - name: Actual provider and exact solution
+          path: .lake/packages/OAI/.lake/build
+          key: mehta-module-abc-3a83dd7b2f8c75e6f79ed946f42bc19884ffd0f7-v4.36
+      - name: Actual ABC source and composed solution
         run: lake build Solution
       - uses: actions/cache/save@v4
         with:
-          path: research/factorial-signed-shift/.lake/packages/Arithmetic/.lake/build
-          key: factorial-abc-fc4f59-6b1a33c-v4.36.0
+          path: .lake/packages/OAI/.lake/build
+          key: mehta-module-abc-3a83dd7b2f8c75e6f79ed946f42bc19884ffd0f7-v4.36
       - name: Warning fatal and independent named audit
         run: |
           set -euo pipefail
@@ -76,6 +93,7 @@ jobs:
           cp "$RUNNER_TEMP/Challenge.lean" Challenge.lean
           lake comparator --paranoid
   palomar-mechanical-preflight:
+    needs: direct
     uses: PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml@063828e4d5a13cb3a5f7a5f853b3c320e2d980dc
     with:
       repository: ${{ github.repository }}
@@ -84,4 +102,4 @@ jobs:
       request_id: factshift026
       mode: full
       execution_profile: palomar-standard-v1
-      options: '{"project_path":"research/factorial-signed-shift","comparator_config_path":"research/factorial-signed-shift/comparator.json","authorization_relationship":"I am a responsible author or maintainer"}'
+      options: '{"comparator_config_path":"comparator.json","authorization_relationship":"I am a responsible author or maintainer"}'

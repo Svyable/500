@@ -1,0 +1,30 @@
+name = "FactorialShiftPalomar"
+defaultTargets = ["ShiftLedger", "FactorialShiftCore", "FactorialShiftSharpCore", "FactorialShiftSharp", "Solution"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+
+[[require]]
+name = "OAI"
+git = "https://github.com/b-mehta/OpenAIproofs.git"
+rev = "3a83dd7b2f8c75e6f79ed946f42bc19884ffd0f7"
+
+[[lean_lib]]
+name = "ShiftLedger"
+
+[[lean_lib]]
+name = "FactorialShiftCore"
+
+[[lean_lib]]
+name = "FactorialShiftSharpCore"
+
+[[lean_lib]]
+name = "FactorialShiftSharp"
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"
