@@ -123,7 +123,8 @@ theorem separate_encoder_bound (S : Finset (C × X × Y))
     have h := congrArg (fun a => decode a (r c p.2.2)) he
     change decode (l p.1 p.2.1) (r c p.2.2) = decode (l q.1 q.2.1) (r c p.2.2) at h
     rw [hp', hq', hfull, hfull] at h
-    exact congrArg (fun z : C × X × Y => z.2.1) h
+    have h' := congrArg (fun z : C × X × Y => z.2.1) h
+    exact h'
   · intro c p hp q hq he
     have hp' : p.1 = c := (mem_filter.mp hp).2
     have hq' : q.1 = c := (mem_filter.mp hq).2
@@ -131,7 +132,8 @@ theorem separate_encoder_bound (S : Finset (C × X × Y))
     have h := congrArg (fun b => decode (l c p.2.1) b) he
     change decode (l c p.2.1) (r p.1 p.2.2) = decode (l c p.2.1) (r q.1 q.2.2) at h
     rw [hp', hq', hfull, hfull] at h
-    exact congrArg (fun z : C × X × Y => z.2.2) h
+    have h' := congrArg (fun z : C × X × Y => z.2.2) h
+    exact h'
   · intro c p hp
     rcases mem_product.mp hp with ⟨hL, hR⟩
     obtain ⟨x, hx', heL⟩ := mem_image.mp hL
@@ -173,6 +175,13 @@ theorem equality_control :
       (tight.image (fun z => (z.1,z.2.1))).card *
         (tight.image (fun z => z.2.2)).card * (tight.image Prod.fst).card := by
   decide
+
+/-- The sharp finite matching pattern also instantiates the general decoder theorem. -/
+example : tight.card ^ 2 ≤
+    (tight.image (fun z => (z.1,z.2.1))).card *
+      (tight.image (fun z => z.2.2)).card * (tight.image Prod.fst).card :=
+  separate_encoder_bound tight (fun c x => (c,x)) (fun _ y => y)
+    (fun a b => (a.1,a.2,b)) equality_control.1 equality_control.2.1 equality_control.2.2.1
 
 end CompletedRectangle
 
