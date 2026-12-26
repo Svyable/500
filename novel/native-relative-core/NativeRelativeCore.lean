@@ -97,7 +97,7 @@ theorem disjoint_paths_impossible (A B T : Finset Edge) (hoA : ordered A) (hoB :
   obtain ⟨q,hq⟩ := hb.exists_isPath
   let P : (supportGraph T).Path u v := ⟨p.mapLe (supportGraph_mono hA),hp.mapLe _⟩
   let Q : (supportGraph T).Path u v := ⟨q.mapLe (supportGraph_mono hB),hq.mapLe _⟩
-  have hPQ := hT.path_unique P Q
+  have hPQ := (hT.subsingleton_path u v).elim P Q
   have heq : p.edges=q.edges := by
     have hh := congrArg (fun w : (supportGraph T).Path u v => w.val.edges) hPQ
     simpa only [P,Q,SimpleGraph.Walk.edges_mapLe_eq_edges] using hh
@@ -233,8 +233,7 @@ theorem native_peels_to_core (S C : Finset Edge) (ho : ordered S) (hC : C⊆S)
       exact PeelsTo.base
     · have hn : (S\C).Nonempty := by
         by_contra! h
-        have he : S\C=∅ := Finset.not_nonempty_iff_eq_empty.mp h
-        exact hEq (Subset.antisymm (sdiff_eq_empty_iff_subset.mp he) hC)
+        exact hEq (Subset.antisymm (sdiff_eq_empty_iff_subset.mp h) hC)
       obtain ⟨e,he,v,hv,_,hi⟩ := relative_leaf S C ho hC hp hT hP hn
       have heS := (mem_sdiff.mp he).1
       have heC := (mem_sdiff.mp he).2
@@ -266,4 +265,157 @@ theorem native_one_cycle_iff (S C : Finset Edge) {σ : Edge→Bool}
 #print axioms relative_leaf
 #print axioms native_peels_to_core
 #print axioms native_one_cycle_iff
+end NativeRelativeCore
+
+namespace NativeRelativeCore
+
+/-- Deleting one edge of a supplied directed-cycle core still connects
+all of its native original vertices. The only possible transition between
+components would be at the pivot; following successors back to the pivot
+rules that transition out. -/
+theorem cycle_minus_pivot_connected (C : Finset Edge) {σ : Edge→Bool}
+    (ho : ordered C) (hc : CycleCore C σ) {pivot : Edge} (hp : pivot∈C) :
+    ∀ u∈vertices C,∀ v∈vertices C,(supportGraph (C.erase pivot)).Reachable u v := by
+  classical
+  let P := supportGraph (C.erase pivot)
+  let mark (e : Edge) := P.connectedComponentMk (tail σ e)
+  have hadj (e : Edge) (he : e∈C) (hne : e≠pivot) :
+      P.Adj (tail σ e) (tip σ e) := by
+    have he' : e∈C.erase pivot := mem_erase.mpr ⟨hne,he⟩
+    have hlt := ho e he
+    cases h : σ e
+    · exact (adj_iff _ _ _).mpr (by simpa [tail,tip,signedEdge,h] using
+        (show e.2≠e.1∧((e.2,e.1)∈C.erase pivot∨(e.1,e.2)∈C.erase pivot) from
+          ⟨hlt.ne',Or.inr (by simpa using he')⟩))
+    · exact (adj_iff _ _ _).mpr (by simpa [tail,tip,signedEdge,h] using
+        (show e.1≠e.2∧((e.1,e.2)∈C.erase pivot∨(e.2,e.1)∈C.erase pivot) from
+          ⟨hlt.ne,Or.inl (by simpa using he')⟩))
+  have hstep {e f : Edge} (h : follows C σ e f) (hne : e≠pivot) : mark e=mark f := by
+    change P.connectedComponentMk (tail σ e)=P.connectedComponentMk (tail σ f)
+    rw [← h.2.2]
+    exact SimpleGraph.ConnectedComponent.sound (hadj e h.1 hne).reachable
+  have hpivot : P.connectedComponentMk (tip σ pivot)=mark pivot := by
+    by_contra hne
+    obtain ⟨a,ha,f,hf,heq,hfq,huA,huF⟩ :=
+      hc.local_pair (tip σ pivot) ⟨pivot,hp,Or.inr rfl⟩
+    have hstart : mark f≠mark pivot := by
+      change P.connectedComponentMk (tail σ f)≠mark pivot
+      rwa [hfq]
+    have hwalk (g : Edge) (p : Relation.ReflTransGen (follows C σ) f g) :
+        mark g≠mark pivot := by
+      induction p with
+      | refl => exact hstart
+      | @tail a b p hab ih =>
+        have han : a≠pivot := fun h=>ih (congrArg mark h)
+        rw [← hstep hab han]
+        exact ih
+    exact (hwalk pivot (hc.connected f hf pivot hp)) rfl
+  have hstep' {e f : Edge} (h : follows C σ e f) : mark e=mark f := by
+    by_cases hne : e=pivot
+    · subst e
+      change mark pivot=P.connectedComponentMk (tail σ f)
+      rw [← h.2.2]
+      exact hpivot.symm
+    · exact hstep h hne
+  have hmarks (e : Edge) (he : e∈C) : mark e=mark pivot := by
+    have hwalk (g : Edge) (p : Relation.ReflTransGen (follows C σ) pivot g) :
+        mark g=mark pivot := by
+      induction p with
+      | refl => rfl
+      | @tail a b p hab ih => exact (hstep' hab).symm.trans ih
+    exact hwalk e (hc.connected pivot hp e he)
+  have htips (e : Edge) (he : e∈C) : P.connectedComponentMk (tip σ e)=mark pivot := by
+    by_cases hne : e=pivot
+    · simpa [hne] using hpivot
+    · have h := SimpleGraph.ConnectedComponent.sound (hadj e he hne).reachable
+      exact h.symm.trans (hmarks e he)
+  have hvert (v : ℤ) (hv : v∈vertices C) : P.connectedComponentMk v=mark pivot := by
+    rcases mem_union.mp hv with hv|hv
+    · obtain ⟨e,he,rfl⟩ := mem_image.mp hv
+      cases h : σ e
+      · simpa [tip,signedEdge,h] using htips e he
+      · simpa [mark,tail,signedEdge,h] using hmarks e he
+    · obtain ⟨e,he,rfl⟩ := mem_image.mp hv
+      cases h : σ e
+      · simpa [mark,tail,signedEdge,h] using hmarks e he
+      · simpa [tip,signedEdge,h] using htips e he
+  intro u hu v hv
+  exact SimpleGraph.ConnectedComponent.eq.mp ((hvert u hu).trans (hvert v hv).symm)
+
+/-- A supplied actual directed cycle and native acyclic pivot deletion now
+suffice: no caller path-connectivity or leaf-peeling hypothesis. -/
+theorem native_cycle_decomposition (S C : Finset Edge) {σ : Edge→Bool}
+    (ho : ordered S) (hC : C⊆S) {pivot : Edge} (hp : pivot∈C)
+    (hT : (supportGraph (S.erase pivot)).IsAcyclic) (hc : CycleCore C σ) :
+    PeelsTo C S :=
+  native_peels_to_core S C ho hC hp hT
+    (cycle_minus_pivot_connected C (fun e he=>ho e (hC he)) hc hp)
+
+theorem native_cycle_actual_iff (S C : Finset Edge) {σ : Edge→Bool}
+    (ho : ordered S) (hC : C⊆S) {pivot : Edge} (hp : pivot∈C)
+    (hT : (supportGraph (S.erase pivot)).IsAcyclic)
+    (hc : CycleCore C σ) (r s : ℤ→ℕ) (x : Edge→ℚ) (hb : bounded S x)
+    (hd : ∀ v,outInc S x v=r v∧inInc S x v=s v) (hg : PairLaw S x)
+    (hfrac : ∃ e∈S,¬(x e=0∨x e=1)) :
+    Actual S r s ↔ ¬SameGap C σ :=
+  unicyclic_feasible_iff (native_cycle_decomposition S C ho hC hp hT hc)
+    hc ho r s x hb hd hg hfrac
+
+#print axioms cycle_minus_pivot_connected
+#print axioms native_cycle_decomposition
+#print axioms native_cycle_actual_iff
+end NativeRelativeCore
+
+namespace NativeRelativeCore
+
+/-- The attached example's pivot-deleted support is a path: swap integer
+labels 3 and 5 and map to native acyclic unit edges. This is a true native
+acyclicity proof, not the previously supplied PeelsTo certificate. -/
+theorem attached_pivot_acyclic :
+    (supportGraph (attachedTriangle.erase (0,2))).IsAcyclic := by
+  let U : Finset Edge := {(0,1),(1,2),(2,3)}
+  have hU : (supportGraph U).IsAcyclic := by
+    apply unit_support_acyclic
+    intro e he
+    simp [U] at he
+    rcases he with rfl|rfl|rfl <;> decide
+  let f : ℤ≃ℤ := Equiv.swap 3 5
+  have hmap (e : Edge) (he : e∈attachedTriangle.erase (0,2)) : (f e.1,f e.2)∈U := by
+    have he1 := (mem_erase.mp he).1
+    have he2 := (mem_erase.mp he).2
+    simp [attachedTriangle,triangle] at he2
+    rcases he2 with rfl|rfl|rfl|rfl <;> first | exact (he1 rfl).elim | decide
+  let F : supportGraph (attachedTriangle.erase (0,2))→g supportGraph U :=
+    ⟨f,fun h=>by
+      rw [adj_iff] at h ⊢
+      exact ⟨fun he=>h.1 (f.injective he),h.2.imp (fun h'=>hmap _ h') (fun h'=>hmap _ h')⟩⟩
+  exact hU.comap F f.injective
+
+theorem triangle_path_reachable :
+    ∀ u∈vertices triangle,∀ v∈vertices triangle,
+      (supportGraph (triangle.erase (0,2))).Reachable u v :=
+  cycle_minus_pivot_connected triangle triangle_ordered triangle_core
+    (pivot:=(0,2)) (by decide)
+
+theorem attached_native_peel : PeelsTo triangle attachedTriangle :=
+  native_cycle_decomposition attachedTriangle triangle attached_ordered
+    (fun _ h=>mem_insert_of_mem h) (pivot:=(0,2)) (by decide)
+    attached_pivot_acyclic triangle_core
+
+/-- The leaf-attached parity obstruction now follows through the native
+pivot-deletion graph hypothesis and no provided leaf-removal certificate. -/
+theorem attached_native_no_integer : ¬Actual attachedTriangle attachedOut attachedIn := by
+  intro h
+  obtain ⟨hb,hd,hg⟩ := attached_half_feasible
+  have hfrac : ∃ e∈attachedTriangle,¬(attachedX e=0∨attachedX e=1) :=
+    ⟨(0,1),by decide,by norm_num [attachedX]⟩
+  exact ((native_cycle_actual_iff attachedTriangle triangle attached_ordered
+    (fun _ h=>mem_insert_of_mem h) (pivot:=(0,2)) (by decide)
+    attached_pivot_acyclic triangle_core
+    attachedOut attachedIn attachedX hb hd hg hfrac).mp h) triangle_same_gap
+
+#print axioms attached_pivot_acyclic
+#print axioms triangle_path_reachable
+#print axioms attached_native_peel
+#print axioms attached_native_no_integer
 end NativeRelativeCore

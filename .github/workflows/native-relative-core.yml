@@ -71,7 +71,7 @@ jobs:
           python3 - "$build/audit.log" <<'PY'
           import re, sys
           from pathlib import Path
-          expected={"NativeRelativeCore."+x for x in "finite_two_leaves support_two_leaves native_edges_disjoint disjoint_paths_impossible outside_adj_iff leaf_at_edge relative_leaf native_peels_to_core native_one_cycle_iff".split()}
+          expected={"NativeRelativeCore."+x for x in "finite_two_leaves support_two_leaves native_edges_disjoint disjoint_paths_impossible outside_adj_iff leaf_at_edge relative_leaf native_peels_to_core native_one_cycle_iff cycle_minus_pivot_connected native_cycle_decomposition native_cycle_actual_iff attached_pivot_acyclic triangle_path_reachable attached_native_peel attached_native_no_integer".split()}
           data=Path(sys.argv[1]).read_text()
           rows=re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
           rows += [(n,"") for n in re.findall(r"'([\w.]+)' does not depend on any axioms",data)]
