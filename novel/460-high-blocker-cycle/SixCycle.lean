@@ -158,11 +158,11 @@ theorem concrete_packet :
     products 10 570 588 4 + 12939 = 442570167 := by
   refine ⟨?_,?_,?_,?_⟩
   · intro i j h
-    fin_cases i <;> fin_cases j <;> (norm_num [labels] at h <;> rfl)
+    fin_cases i <;> fin_cases j <;> (norm_num [labels] at h; rfl)
   · intro i
     fin_cases i <;> norm_num [labels,High]
   · intro i j h
-    fin_cases i <;> fin_cases j <;> (norm_num [products,cofactors,labels] at h <;> rfl)
+    fin_cases i <;> fin_cases j <;> (norm_num [products,cofactors,labels] at h; rfl)
   · norm_num [products,cofactors,labels]
 
 /-- The offsets are exactly the advertised six-cycle, in cyclic label order. -/
