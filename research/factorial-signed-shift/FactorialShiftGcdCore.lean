@@ -44,8 +44,8 @@ theorem divided_triangle (abc : Conjecture) {ε : ℝ} (hε : 0<ε) :
   have hl := Real.log_le_log (Nat.cast_pos.mpr cp) habc
   rw [Real.log_mul hK.ne' (Real.rpow_pos_of_pos hr _).ne',Real.log_rpow hr] at hl
   change ℓ (c/g) ≤ Real.log K+(1+ε)*R (a/g*(b/g)*(c/g)) at hl
-  have hs : R (a/g*(b/g)*(c/g)) ≤ R (a/g)+R (b/g)+R (c/g) :=
-    (R_mul (Nat.mul_pos ap bp) cp).trans (add_le_add_right (R_mul ap bp) _)
+  have hs : R (a/g*(b/g)*(c/g)) ≤ R (a/g)+R (b/g)+R (c/g) := by
+    linarith [R_mul (Nat.mul_pos ap bp) cp,R_mul ap bp]
   have hcLog := ℓ_mul cp gp
   rw [Nat.div_mul_cancel gc] at hcLog
   linarith [le_max_right (0:ℝ) (Real.log K),
@@ -98,8 +98,8 @@ theorem primitiveTariff_zero (n : ℕ) : primitiveTariff n 0 = L n := by
 theorem primitiveTariff_zero_value {n : ℕ} {r : ℤ} (h : shift n r=0) :
     primitiveTariff n r=L n := by
   have e : r=-(n.factorial:ℤ) := by unfold shift at h; omega
-  rw [e]
-  simp [primitiveTariff,L,R,OAI.NumberTheory.ABC.radical,Nat.factorial_ne_zero]
+  rw [e,primitiveTariff,Int.natAbs_neg,Int.natAbs_natCast,Nat.gcd_self,Nat.div_self (Nat.factorial_pos n)]
+  simp [L,R,OAI.NumberTheory.ABC.radical]
 
 /-- The signed factorial budget: a primitive shift pays only its residual
 radical and the actual common-divisor logarithm. -/
@@ -177,8 +177,8 @@ theorem half_factorial_control (n : ℕ) (hn : 2≤n) :
     by_cases hq : 1<q
     · exact (Nat.prime_maxPrimeFac_of_one_lt hq).dvd_factorial.mp (Nat.maxPrimeFac_dvd.trans qdiv)
     · exact (Nat.maxPrimeFac_le : q.maxPrimeFac≤q).trans (by omega)
-  · rw [primitiveTariff,hr,Nat.gcd_eq_right qdiv]
-    simp [q,qp.ne',R,OAI.NumberTheory.ABC.radical]
+  · rw [primitiveTariff,hr,Nat.gcd_eq_right qdiv,Nat.div_self qp]
+    simp [R,OAI.NumberTheory.ABC.radical]
 
 /-- Keep the coefficient 1−θ from the actual primorial PNT, replacing only
 the shift-size hypothesis by the cheaper primitive tariff. -/
@@ -231,8 +231,8 @@ theorem uniform_prime_primitive (abc : Conjecture)
     nlinarith [mul_pos (show 0<1-θ by linarith) Lpos]
   have hrad := (radical_le_prime_cap (shift n r)).trans (hprim _)
   by_contra! hmax
-  have hY : R (shift n r) ≤ D+A*(c*(n:ℝ)*ℓ n) :=
-    hrad.trans (add_le_add_left (mul_le_mul_of_nonneg_left hmax (by linarith)) D)
+  have hY : R (shift n r) ≤ D+A*(c*(n:ℝ)*ℓ n) := by
+    linarith [mul_le_mul_of_nonneg_left hmax (show 0≤A by linarith)]
   have hY' : R (shift n r) ≤ D+A*c*(L n+n) := by
     refine hY.trans ?_
     have hh := mul_le_mul_of_nonneg_left (show (n:ℝ)*ℓ n≤L n+n by linarith)
