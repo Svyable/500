@@ -90,7 +90,7 @@ theorem frobSet_eq (g : G) (hg : IsArithFrobAt R g Q) :
       ⟨g⁻¹ * σ, (frob_mul_iff Q g hg _).mp (by simpa [mul_assoc] using hσ)⟩
     refine ⟨h, ?_⟩
     change g * (g⁻¹ * σ) = σ
-    simp [mul_assoc]
+    simp
   · rintro ⟨h, rfl⟩
     exact (frob_mul_iff Q g hg _).mpr h.property
 
@@ -117,6 +117,7 @@ theorem frobAverage_eq (g : G) (hg : IsArithFrobAt R g Q) :
   rw [frobAverage, frobSet_eq Q g hg, Finset.card_map, Finset.card_univ,
     Finset.sum_map, ProjectedFrobenius.cosetAverage]
   rw [invOf_eq_inv]
+  rfl
 
 variable [FiniteDimensional k V]
 
