@@ -88,8 +88,7 @@ theorem preserves_invariants (g : G)
     (hg : ∀ h ∈ H, g⁻¹ * h * g ∈ H) :
     ∀ x ∈ Representation.invariants (ρ.comp H.subtype),
       ρ g x ∈ Representation.invariants (ρ.comp H.subtype) := by
-  intro x hx
-  intro h
+  intro x hx h
   have he := hx ⟨g⁻¹ * (h : G) * g, hg h h.property⟩
   change ρ (g⁻¹ * (h : G) * g) x = x at he
   change ρ (h : G) (ρ g x) = ρ g x
