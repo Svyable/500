@@ -60,7 +60,6 @@ end Linear
 section Coset
 
 variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
-  [FiniteDimensional k V]
   (ρ : Representation k G V) (H : Subgroup G)
   [Fintype H] [Invertible (Fintype.card H : k)]
 
@@ -75,20 +74,20 @@ theorem cosetAverage_eq (g : G) :
     cosetAverage ρ H g = (ρ g).comp (Representation.averageMap (ρ.comp H.subtype)) := by
   have hmean : (Representation.averageMap (ρ.comp H.subtype)) =
       ⅟(Fintype.card H : k) • ∑ h : H, ρ (h : G) := by
-    simp [Representation.averageMap, GroupAlgebra.average,
-      Representation.asAlgebraHom_of]
+    simp [Representation.averageMap, GroupAlgebra.average]
   rw [hmean]
   apply LinearMap.ext
   intro x
   simp only [cosetAverage, LinearMap.smul_apply, LinearMap.sum_apply,
     LinearMap.comp_apply, map_smul, map_sum, map_mul, mul_apply_eq_comp]
 
+omit [Invertible (Fintype.card H : k)] in
 /-- A representative normalizing the subgroup in the indicated direction
 preserves its invariant subspace. -/
 theorem preserves_invariants (g : G)
     (hg : ∀ h ∈ H, g⁻¹ * h * g ∈ H) :
-    (Representation.invariants (ρ.comp H.subtype)) ≤
-      ((Representation.invariants (ρ.comp H.subtype))).comap (ρ g) := by
+    ∀ x ∈ Representation.invariants (ρ.comp H.subtype),
+      ρ g x ∈ Representation.invariants (ρ.comp H.subtype) := by
   intro x hx
   change ρ g x ∈ (Representation.invariants (ρ.comp H.subtype))
   intro h
@@ -100,6 +99,8 @@ theorem preserves_invariants (g : G)
     _ = ρ (g * (g⁻¹ * (h : G) * g)) x := by simp [mul_assoc]
     _ = ρ g (ρ (g⁻¹ * (h : G) * g) x) := by rw [map_mul, mul_apply_eq_comp]
     _ = ρ g x := congrArg (ρ g) he
+
+variable [FiniteDimensional k V]
 
 /-- Local Euler denominator using the full-space coset average equals the
 denominator on subgroup invariants. This applies to the arithmetic Frobenius
