@@ -17,9 +17,8 @@ open scoped BigOperators
 
 namespace NormalizedMatching
 
-variable {A B : Type*} [Fintype A] [Fintype B] [DecidableEq A] [DecidableEq B]
+variable {A B : Type*} [Fintype A] [Fintype B] [DecidableEq B]
 
-omit [DecidableEq A] in
 /-- A nonnegative fractional allocation of one unit per left object, with at
 most one unit per compatible right resource, implies an actual distinct
 compatible matching. -/
@@ -55,13 +54,13 @@ capacity, shared among its compatible objects. -/
 noncomputable def normalizedWeight (a : A) (b : B) : ℝ :=
   if R a b then ((degree R b : ℕ) : ℝ)⁻¹ else 0
 
-omit [Fintype B] [DecidableEq A] [DecidableEq B] in
+omit [Fintype B] [DecidableEq B] in
 theorem normalizedWeight_nonneg (a : A) (b : B) :
     0 ≤ normalizedWeight R a b := by
   unfold normalizedWeight
   split <;> positivity
 
-omit [Fintype B] [DecidableEq A] [DecidableEq B] in
+omit [Fintype B] [DecidableEq B] in
 theorem column_sum (b : B) (hd : 0 < degree R b) :
     ∑ a, normalizedWeight R a b = 1 := by
   unfold normalizedWeight
@@ -70,7 +69,6 @@ theorem column_sum (b : B) (hd : 0 < degree R b) :
   change (degree R b : ℝ) * (degree R b : ℝ)⁻¹ = 1
   exact mul_inv_cancel₀ (by exact_mod_cast hd.ne')
 
-omit [DecidableEq A] in
 /-- Exact normalized capacity budget. Uncovered resources may not be counted;
 otherwise all columns contribute one unit, and constant row mass implies Hall
 whenever the number of resources is at least the number of objects. -/
@@ -315,7 +313,7 @@ theorem clique_packet_matching_iff (r : ℕ) (hr : 3 ≤ r) :
 
 /-- The rank-eight normalized clique has over three million escaping packets.
 Its distinct compatible matching exists by the symmetry theorem, not by
- enumerating or storing those assignments. -/
+enumerating or storing those assignments. -/
 theorem rank_eight_packet_matching :
     Nat.choose 28 8 = 3108105 ∧
     (∑ i : CliqueTag 8, Nat.choose 28 (cliqueTail 8 i)) = 3250611 ∧
