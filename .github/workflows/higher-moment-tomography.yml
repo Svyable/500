@@ -1,0 +1,59 @@
+name: Higher moment tomography kernel
+on:
+  push:
+    paths: ['research/moment-tomography/HigherMoments.lean','research/moment-tomography/MomentCertificates.lean','research/moment-tomography/HIGHER.md','.github/workflows/higher-moment-tomography.yml']
+  pull_request:
+    paths: ['research/moment-tomography/HigherMoments.lean','research/moment-tomography/MomentCertificates.lean','research/moment-tomography/HIGHER.md','.github/workflows/higher-moment-tomography.yml']
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: research/moment-tomography
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Pinned Lean
+        run: |
+          curl --retry 5 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Exact sources, warning-fatal source and independent replay
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          if grep -En '\b(sorry|admit|sorryAx|native_decide)\b|^[[:space:]]*axiom[[:space:]]' MomentTomography.lean HigherMoments.lean MomentCertificates.lean; then exit 1; fi
+          export LEAN_NUM_THREADS=2
+          MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
+          lake exe cache get $(awk '/^import Mathlib/ {print $2}' MomentTomography.lean HigherMoments.lean MomentCertificates.lean | sort -u)
+          build=$(mktemp -d)
+          trap 'rm -rf "$build"' EXIT
+          export LEAN_PATH="$build:$(lake env printenv LEAN_PATH)"
+          lean -j2 -DwarningAsError=true -o "$build/MomentTomography.olean" MomentTomography.lean | tee "$build/base.log"
+          lean -j2 -DwarningAsError=true -o "$build/HigherMoments.olean" HigherMoments.lean | tee "$build/higher.log"
+          lean -j2 -DwarningAsError=true -o "$build/MomentCertificates.olean" MomentCertificates.lean | tee "$build/cert.log"
+          if grep -n 'warning:' "$build/base.log" "$build/higher.log" "$build/cert.log"; then exit 1; fi
+          python3 - "$build/higher.log" "$build/cert.log" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+          expected=set("sameLowReports_iff lowVanish_scale low_witness_reports rectangleSwitch_iff moment_padTo axisSwitch_mono axis_threshold rectangle_threshold weighted_succ weighted_append weighted_zero weighted_mem weighted_mem_nonzero increasing_pairwise checked_spec checked_unique key_zero_of_vanish checked4 checked5 noAxis4_11 noAxis5_15 axis4_witness axis5_witness rectangle_four_iff rectangle_five_iff".split())
+          data='\n'.join(Path(p).read_text() for p in sys.argv[1:])
+          rows=re.findall(r"'MomentTomography\.([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
+          rows += [(n,"") for n in re.findall(r"'MomentTomography\.([\w.]+)' does not depend on any axioms",data)]
+          if len(rows)!=len(expected) or {n for n,_ in rows}!=expected: raise ValueError(rows)
+          for n,a in rows:
+              if not {x.strip() for x in a.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"}: raise ValueError((n,a))
+          print("Exact named standard-only new axiom audits:",len(rows))
+          PY
+          checker="$(lean --print-prefix)/bin/leanchecker"
+          export PATH="$(dirname "$checker"):$PATH"
+          cp lean-toolchain "$build/"
+          for module in MomentTomography HigherMoments MomentCertificates; do
+            (cd "$build" && "$checker" -v "$module")
+          done
