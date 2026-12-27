@@ -70,6 +70,7 @@ theorem column_sum (b : B) (hd : 0 < degree R b) :
   change (degree R b : ℝ) * (degree R b : ℝ)⁻¹ = 1
   exact mul_inv_cancel₀ (by exact_mod_cast hd.ne')
 
+omit [DecidableEq A] in
 /-- Exact normalized capacity budget. Uncovered resources may not be counted;
 otherwise all columns contribute one unit, and constant row mass implies Hall
 whenever the number of resources is at least the number of objects. -/
@@ -219,7 +220,7 @@ theorem exists_packPerm (r : ℕ) (s t : Pack V r) :
     Finset.equivOfCardEq (s.2.trans t.2.symm)
   have hc : Fintype.card {x : V // x ∈ s.1} = Fintype.card {x : V // x ∈ t.1} := by
     simp [Fintype.card_coe, s.2, t.2]
-  let ec : (↑s.1 : Set V)ᶜ ≃ (↑t.1 : Set V)ᶜ :=
+  let ec : ((↑s.1 : Set V)ᶜ : Set V) ≃ ((↑t.1 : Set V)ᶜ : Set V) :=
     Fintype.equivOfCardEq (Fintype.card_compl_eq_card_compl
       (fun x => x ∈ s.1) (fun x => x ∈ t.1) hc)
   let p := (Equiv.Set.compl es).symm ec
@@ -289,6 +290,42 @@ theorem uniform_disjoint_matching_iff (r : ℕ) (k : I → ℕ)
 
 end UniformPackets
 
+/-! ## Two-omission clique packet specialization
+
+The omitted-point tags are actual nonempty subsets of two points, the centre
+tags actual nonempty subsets of three points; their disjoint union is outside
+the free vertex region. The size constraint cuts away impossible holes.
+-/
+
+abbrev CliqueTag (r : ℕ) :=
+  {pc : Finset (Fin 2) × Finset (Fin 3) //
+    pc.1.Nonempty ∧ pc.2.Nonempty ∧ pc.1.card + pc.2.card ≤ r}
+
+def cliqueTail (r : ℕ) (i : CliqueTag r) : ℕ :=
+  r - (i.1.1.card + i.1.2.card)
+
+theorem clique_packet_matching_iff (r : ℕ) (hr : 3 ≤ r) :
+    (∃ f : Pack (Fin (4*r-4)) r → Resource (Fin (4*r-4)) (cliqueTail r),
+      Function.Injective f ∧ ∀ s, compatible r (cliqueTail r) s (f s)) ↔
+    Nat.choose (4*r-4) r ≤ ∑ i : CliqueTag r, Nat.choose (4*r-4) (cliqueTail r i) := by
+  have hfit (i : CliqueTag r) : r + cliqueTail r i ≤ Fintype.card (Fin (4*r-4)) := by
+    simp [cliqueTail]
+    omega
+  simpa using uniform_disjoint_matching_iff (V := Fin (4*r-4)) r (cliqueTail r) hfit
+
+/-- The rank-eight normalized clique has over three million escaping packets.
+Its distinct compatible matching exists by the symmetry theorem, not by
+ enumerating or storing those assignments. -/
+theorem rank_eight_packet_matching :
+    Nat.choose 28 8 = 3108105 ∧
+    (∑ i : CliqueTag 8, Nat.choose 28 (cliqueTail 8 i)) = 3250611 ∧
+    ∃ f : Pack (Fin 28) 8 → Resource (Fin 28) (cliqueTail 8),
+      Function.Injective f ∧ ∀ s, compatible 8 (cliqueTail 8) s (f s) := by
+  refine ⟨by decide, by decide +kernel, ?_⟩
+  exact (clique_packet_matching_iff 8 (by decide)).mpr (by decide +kernel)
+
+
+
 end NormalizedMatching
 
 #print axioms NormalizedMatching.injective_of_fractional
@@ -301,3 +338,6 @@ end NormalizedMatching
 
 #print axioms NormalizedMatching.exists_packPerm
 #print axioms NormalizedMatching.uniform_disjoint_matching_iff
+
+#print axioms NormalizedMatching.clique_packet_matching_iff
+#print axioms NormalizedMatching.rank_eight_packet_matching
