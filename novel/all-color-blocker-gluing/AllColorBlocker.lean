@@ -299,6 +299,74 @@ theorem exists_retained (b : ℕ) (B : V → Finset V) (E : Finset (V × V))
     _ = _ := by ring
   exact Nat.le_of_mul_le_mul_left hcancel hpos
 
+/-- The sharper all-class tariff with b+1 colours: each non-blocker edge
+survives with probability at least b^b/(b+1)^(b+1), which is the exact
+probability when its blocker set has size b. -/
+theorem exact_budget_tariff (b : ℕ) (B : V → Finset V) (e : V × V)
+    (hxy : e.1 ≠ e.2) (hx : e.1 ∉ B e.1) (hy : e.2 ∉ B e.1)
+    (hb : (B e.1).card ≤ b) :
+    b^b * Fintype.card (V → Fin (b+1)) ≤
+      (b+1)^(b+1) * (goodColors (b+1) B e).card := by
+  let a := (B e.1).card
+  let G := (goodColors (b+1) B e).card
+  let N := Fintype.card (V → Fin (b+1))
+  have he : (b+1)^(a+1)*G = b^a*N := by
+    simpa [a, G, N, goodColors, Good] using
+      (exact_edge_tariff (b+1) hxy hx hy)
+  have ha : b-a+a = b := by dsimp [a]; omega
+  have ha' : b-a+(a+1) = b+1 := by omega
+  have hpow : b^(b-a) ≤ (b+1)^(b-a) := Nat.pow_le_pow_left (Nat.le_succ b) _
+  change b^b*N ≤ (b+1)^(b+1)*G
+  calc
+    _ = b^(b-a)*(b^a*N) := by rw [← ha, pow_add]; ring
+    _ ≤ (b+1)^(b-a)*(b^a*N) := Nat.mul_le_mul_right _ hpow
+    _ = (b+1)^(b-a)*((b+1)^(a+1)*G) := by rw [he]
+    _ = _ := by rw [← Nat.mul_assoc, ← pow_add, ha']
+
+/-- The sharper tariff holds simultaneously for the actual host's safe
+edges, even with overlapping blocker sets between different sources. -/
+theorem exists_retained_exact (b : ℕ) (B : V → Finset V)
+    (E : Finset (V × V))
+    (h : ∀ e ∈ E, e.1 ≠ e.2 ∧ e.1 ∉ B e.1 ∧ e.2 ∉ B e.1 ∧
+      (B e.1).card ≤ b) :
+    ∃ c : V → Fin (b+1), b^b*E.card ≤
+      (b+1)^(b+1) * (retained B E c).card := by
+  classical
+  let k := b+1
+  let C : Finset (V → Fin k) := univ
+  have hC : C.Nonempty := ⟨fun _ => ⟨0, by dsimp [k]; omega⟩, mem_univ _⟩
+  obtain ⟨c, _, hc⟩ := exists_max_image C (fun c => (retained B E c).card) hC
+  refine ⟨c, ?_⟩
+  have hs : ∑ e ∈ E, (goodColors k B e).card =
+      ∑ d ∈ C, (retained B E d).card := by
+    dsimp [C]
+    simp only [goodColors, retained, card_eq_sum_ones, sum_filter]
+    exact sum_comm
+  have hsum : ∑ e ∈ E, b^b*Fintype.card (V → Fin k) ≤
+      ∑ e ∈ E, k^k * (goodColors k B e).card := by
+    apply sum_le_sum
+    intro e he
+    exact exact_budget_tariff b B e (h e he).1 (h e he).2.1 (h e he).2.2.1 (h e he).2.2.2
+  have hsum' : E.card * (b^b*Fintype.card (V → Fin k)) ≤
+      k^k * ∑ d ∈ C, (retained B E d).card := by
+    calc
+      _ = ∑ _e ∈ E, b^b*Fintype.card (V → Fin k) := by simp
+      _ ≤ ∑ e ∈ E, k^k * (goodColors k B e).card := hsum
+      _ = _ := by rw [← hs, Finset.mul_sum]
+  have hmax : ∑ d ∈ C, (retained B E d).card ≤
+      C.card * (retained B E c).card := by
+    calc
+      _ ≤ ∑ _d ∈ C, (retained B E c).card := sum_le_sum fun d hd => hc d hd
+      _ = _ := by simp
+  have hpos : 0 < C.card := card_pos.mpr hC
+  have hcancel : C.card*(b^b*E.card) ≤ C.card*(k^k*(retained B E c).card) := calc
+    _ = E.card*(b^b*Fintype.card (V → Fin k)) := by
+      simp only [C, card_univ]; ring
+    _ ≤ k^k * ∑ d ∈ C, (retained B E d).card := hsum'
+    _ ≤ k^k * (C.card * (retained B E c).card) := Nat.mul_le_mul_left _ hmax
+    _ = _ := by ring
+  exact Nat.le_of_mul_le_mul_left hcancel hpos
+
 /-- In the whole loopless host, discarding edges to listed blockers costs at
 most b times the number of possible source vertices. The retained graph still
 contains the advertised fraction of the remaining original edges. -/
@@ -383,6 +451,8 @@ end AllColorBlocker
 #print axioms AllColorBlocker.exact_edge_tariff
 #print axioms AllColorBlocker.edge_tariff
 #print axioms AllColorBlocker.exists_retained
+#print axioms AllColorBlocker.exact_budget_tariff
+#print axioms AllColorBlocker.exists_retained_exact
 #print axioms AllColorBlocker.whole_host_tariff
 #print axioms AllColorBlocker.same_color_of_connected
 #print axioms AllColorBlocker.no_connected_blocked_copy
