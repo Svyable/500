@@ -116,6 +116,9 @@ theorem off_diagonal_kernel {b : ℝ} (hb : 1 < b) {i j : ℕ}
   rw [show n+i+1=(n+1)+i by omega, show n+j+1=(n+1)+j by omega, pow_add, pow_add]
   rw [show n+i+1=(n+1)+i by omega, pow_add] at hi
   rw [show n+j+1=(n+1)+j by omega, pow_add] at hj
+  generalize hX : b^(n+1) = X at *
+  generalize hU : b^i = U at *
+  generalize hW : b^j = W at *
   field_simp [hdiff,hi,hj]
   ring
 
@@ -136,14 +139,15 @@ theorem kernel_hasSum {b : ℝ} (hb : 1 < b) (i j : ℕ) :
     have hh := (tail_hasSum (summable_term hb) i).mul_left (b^i)⁻¹
     rw [show kernel b i i = (fun n => (b^i)⁻¹ * term b (n+i)) from
       funext (diagonal_kernel hb i)]
-    simpa [lambert, diagonal, correction, mul_sub, sub_eq_add_neg, neg_mul] using hh
+    convert hh using 1
+    simp only [lambert, diagonal, correction, if_pos rfl]
+    ring
   · have hh := ((tail_hasSum (summable_pole hb) i).sub
       (tail_hasSum (summable_pole hb) j)).mul_left (b^j-b^i)⁻¹
     rw [show kernel b i j = (fun n => (b^j-b^i)⁻¹ *
       (pole b (n+i)-pole b (n+j))) from funext (off_diagonal_kernel hb h)]
     convert hh using 1
     simp [diagonal, correction, h]
-    ring
 
 private theorem cast_pole (b : ℚ) (n : ℕ) :
     ((pole b n : ℚ) : ℝ) = pole (b:ℝ) n := by simp [pole]
@@ -216,8 +220,12 @@ theorem filtered_hasSum {m : ℕ} {b : ℚ} (hb : 1 < b)
     (fun i => ∑ j, (((A i*B j*diagonal b i.val j.val:ℚ):ℝ)*lambert (b:ℝ) +
       ((A i*B j*correction b i.val j.val:ℚ):ℝ)))
     (fun i _ => hasSum_finset univ _ _ (fun j _ => h i j))
-  convert hh using 1
-  simp only [pairing, boundary, Rat.cast_sum, Finset.sum_add_distrib, ← Finset.sum_mul]
+  have hv : (∑ i, ∑ j, (((A i*B j*diagonal b i.val j.val:ℚ):ℝ)*lambert (b:ℝ) +
+      ((A i*B j*correction b i.val j.val:ℚ):ℝ))) =
+      (pairing b A B:ℝ)*lambert (b:ℝ) + (boundary b A B:ℝ) := by
+    simp only [pairing, boundary, Rat.cast_sum, Finset.sum_add_distrib, ← Finset.sum_mul]
+  rw [hv] at hh
+  exact hh
 
 /-- The scale is exactly the weighted diagonal inner product. -/
 theorem pairing_eq_diagonal {m : ℕ} (b : ℚ) (A B : Fin m → ℚ) :
