@@ -107,8 +107,10 @@ theorem exists_acyclic_chainProfile_iff (A : Finset α) (L : (Aᶜ : Finset α) 
     refine ⟨T, f, hf, ?_⟩
     intro x
     have h := firstReturnTime_compl_eq_chainExitTime_add_one hf he x
-    rw [hp] at h
-    omega
+    have hpx := congrFun hp x
+    change p.firstReturnTime Aᶜ x = L x + 1 at hpx
+    rw [hpx] at h
+    exact Nat.add_right_cancel h.symm
 
 /-- The long-chain bound is attained for every positive threshold and every
 prescribed removed set with a nonempty retained complement. All leftover
@@ -139,8 +141,10 @@ theorem exists_acyclic_chainTail_sharp (A : Finset α)
   have hsum : ∑ x, L x = A.card := by
     simp only [L, Finset.sum_add_distrib]
     have hbase : (∑ x : S, if x ∈ U then ℓ else 0) = r * ℓ := by
-      rw [← Finset.sum_filter]
-      simp [hu]
+      have hfil : (Finset.univ : Finset S).filter (· ∈ U) = U := by
+        ext x
+        simp
+      rw [← Finset.sum_filter, hfil, Finset.sum_const, nsmul_eq_mul, hu]
     have hrest : (∑ x : S, if x = x₀ then D else 0) = D := by simp
     rw [hbase, hrest]
     dsimp [D]
@@ -153,7 +157,7 @@ theorem exists_acyclic_chainTail_sharp (A : Finset α)
     rw [hL x]
     by_cases hx : x ∈ U
     · simp [L, hx]
-    · simp only [hx, iff_false, L, if_false, zero_add]
+    · simp only [hx, iff_false, L, ite_false, zero_add]
       by_cases hxx : x = x₀
       · subst x
         have hr0 : r = 0 := by
@@ -167,7 +171,7 @@ theorem exists_acyclic_chainTail_sharp (A : Finset α)
           have hrp : 0 < r := by dsimp [r]; omega
           omega
         simpa [D, hr0] using (not_le_of_gt hsmall : ¬ ℓ ≤ A.card)
-      · simp [hxx, hℓ.not_le]
+      · simp [hxx, hℓ.ne']
   rw [hfilter, hu]
 
 /-- A zero tail is subject to an additional capacity restriction that does not
@@ -208,7 +212,7 @@ theorem no_acyclic_full_removal :
   have h0 : Fintype.card (((Finset.univ : Finset (Fin 2))ᶜ : Finset (Fin 2))) = 0 := by
     rw [hc]
     simp
-  haveI : IsEmpty (((Finset.univ : Finset (Fin 2))ᶜ : Finset (Fin 2))) :=
+  have : IsEmpty (((Finset.univ : Finset (Fin 2))ᶜ : Finset (Fin 2))) :=
     Fintype.card_eq_zero_iff.mp h0
   simp at h
 
