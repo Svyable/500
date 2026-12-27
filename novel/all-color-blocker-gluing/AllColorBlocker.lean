@@ -146,7 +146,8 @@ theorem edge_tariff (b : ℕ) (B : V → Finset V) (e : V × V)
       (∑ z ∈ B e.1, k * D z) = ∑ _z ∈ B e.1, P := by
         apply sum_congr rfl
         intro z hz
-        exact triple_count k (fun h => hx (h ▸ hz)) (fun h => hy (h ▸ hz))
+        exact triple_count k (fun h => hx (by simpa [← h] using hz))
+          (fun h => hy (by simpa [← h] using hz))
       _ = _ := by simp
   have hm := Nat.mul_le_mul_left k hc
   rw [Nat.mul_add, hd] at hm
@@ -190,8 +191,12 @@ theorem exists_retained (b : ℕ) (B : V → Finset V) (E : Finset (V × V))
     apply sum_le_sum
     intro e he
     exact edge_tariff b B e (h e he).1 (h e he).2.1 (h e he).2.2.1 (h e he).2.2.2
-  rw [← Finset.mul_sum, hs] at hsum
-  simp only [sum_const, nsmul_eq_mul] at hsum
+  have hsum' : E.card * ((b+1)*Fintype.card (V → Fin k)) ≤
+      k^2 * ∑ d ∈ C, (retained B E d).card := by
+    calc
+      _ = ∑ _e ∈ E, (b+1)*Fintype.card (V → Fin k) := by simp
+      _ ≤ ∑ e ∈ E, k^2 * (goodColors k B e).card := hsum
+      _ = _ := by rw [← hs, Finset.mul_sum]
   have hmax : ∑ d ∈ C, (retained B E d).card ≤
       C.card * (retained B E c).card := by
     calc
@@ -201,7 +206,7 @@ theorem exists_retained (b : ℕ) (B : V → Finset V) (E : Finset (V × V))
   have hcancel : C.card*((b+1)*E.card) ≤ C.card*(k^2*(retained B E c).card) := calc
     _ = E.card*((b+1)*Fintype.card (V → Fin k)) := by
       simp only [C, card_univ]; ring
-    _ ≤ k^2 * ∑ d ∈ C, (retained B E d).card := hsum
+    _ ≤ k^2 * ∑ d ∈ C, (retained B E d).card := hsum'
     _ ≤ k^2 * (C.card * (retained B E c).card) := Nat.mul_le_mul_left _ hmax
     _ = _ := by ring
   exact Nat.le_of_mul_le_mul_left hcancel hpos
