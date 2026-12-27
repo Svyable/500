@@ -24,7 +24,7 @@ def weightedSum {n : ℕ} (w : ℕ → ℤ) (s : ℕ) (v : Fin n → ℤ) : ℤ 
 
 theorem weighted_succ {n : ℕ} (w : ℕ → ℤ) (s : ℕ) (v : Fin (n+1) → ℤ) :
     weightedSum w s v = v 0 * w s + weightedSum w (s+1) (fun i => v i.succ) := by
-  simp [weightedSum, Fin.sum_univ_succ, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm]
+  simp [weightedSum, Fin.sum_univ_succ, Nat.add_comm, Nat.add_left_comm]
 
 theorem weighted_append {l r : ℕ} (w : ℕ → ℤ) (v : Fin (l+r) → ℤ) :
     weightedSum w 0 v =
@@ -126,6 +126,61 @@ theorem increasing_pairwise (xs : List ℤ) (h : increasing xs = true) :
       · exact h.1
       · exact lt_trans h.1 ((List.pairwise_cons.mp htail).1 _ hz)
 
+/-- A fully structurally recursive merge. Even exhausting fuel returns
+a permutation (the strict check below detects any failed ordering). -/
+def mergeFuel : ℕ → List ℤ → List ℤ → List ℤ
+  | 0, xs, ys => xs ++ ys
+  | _+1, [], ys => ys
+  | _+1, xs, [] => xs
+  | f+1, x::xs, y::ys =>
+    if x ≤ y then x :: mergeFuel f xs (y::ys)
+    else y :: mergeFuel f (x::xs) ys
+
+theorem mergeFuel_perm (f : ℕ) (xs ys : List ℤ) :
+    (mergeFuel f xs ys).Perm (xs ++ ys) := by
+  induction f generalizing xs ys with
+  | zero => simp [mergeFuel]
+  | succ f ih =>
+    cases xs with
+    | nil => simp [mergeFuel]
+    | cons x xs =>
+      cases ys with
+      | nil => simp [mergeFuel]
+      | cons y ys =>
+        simp only [mergeFuel]
+        split
+        · exact List.Perm.cons x (ih xs (y::ys))
+        · exact (List.Perm.cons y (ih (x::xs) ys)).trans List.perm_middle.symm
+
+/-- Bottom-up depth-bounded sort using only structural recursion and
+the checked permutation-preserving merge, so kernel reduction is direct. -/
+def sortFuel : ℕ → List ℤ → List ℤ
+  | 0, xs => xs
+  | _+1, [] => []
+  | _+1, [x] => [x]
+  | f+1, x::y::zs =>
+    let xs := x::y::zs
+    let mid := xs.length / 2
+    mergeFuel xs.length (sortFuel f (xs.take mid)) (sortFuel f (xs.drop mid))
+
+theorem sortFuel_perm (f : ℕ) (xs : List ℤ) : (sortFuel f xs).Perm xs := by
+  induction f generalizing xs with
+  | zero => simp [sortFuel]
+  | succ f ih =>
+    cases xs with
+    | nil => simp [sortFuel]
+    | cons x xs =>
+      cases xs with
+      | nil => simp [sortFuel]
+      | cons y zs =>
+        let xs := x::y::zs
+        let l := xs.take (xs.length / 2)
+        let r := xs.drop (xs.length / 2)
+        change (mergeFuel xs.length (sortFuel f l) (sortFuel f r)).Perm xs
+        refine (mergeFuel_perm _ _ _).trans (((ih l).append (ih r)).trans ?_)
+        have e : l ++ r = xs := by simp [l, r]
+        rw [e]
+
 /-- Keys of the two nonzero halves, with opposite sign for the right half. -/
 def halfKeys (w : ℕ → ℤ) (l r : ℕ) : List ℤ :=
   nonzeroSums w l 0 ++ (nonzeroSums w r l).map (fun z => -z)
@@ -133,16 +188,16 @@ def halfKeys (w : ℕ → ℤ) (l r : ℕ) : List ℤ :=
 /-- A finite arithmetic certificate: no zero key and no repeated key. -/
 def checked (w : ℕ → ℤ) (l r : ℕ) : Bool :=
   (halfKeys w l r).all (fun z => decide (z ≠ 0)) &&
-    increasing ((halfKeys w l r).mergeSort (fun a b => decide (a ≤ b)))
+    increasing (sortFuel 16 (halfKeys w l r))
 
 theorem checked_spec (w : ℕ → ℤ) (l r : ℕ) (h : checked w l r = true) :
     0 ∉ halfKeys w l r ∧ (halfKeys w l r).Nodup := by
   simp only [checked, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at h
   refine ⟨fun hz => h.1 0 hz rfl, ?_⟩
   have hsort := increasing_pairwise _ h.2
-  have hn : ((halfKeys w l r).mergeSort (fun a b => decide (a ≤ b))).Nodup :=
+  have hn : (sortFuel 16 (halfKeys w l r)).Nodup :=
     hsort.imp fun hlt => ne_of_lt hlt
-  exact List.nodup_mergeSort.mp hn
+  exact (sortFuel_perm _ _).nodup_iff.mp hn
 
 /-- Soundness of the certificate, with no assumptions about the weights.
 Every nonzero vector would give a zero half key or a key common to both
@@ -266,6 +321,8 @@ theorem rectangle_five_iff (m n : ℕ) :
 #print axioms weighted_mem
 #print axioms weighted_mem_nonzero
 #print axioms increasing_pairwise
+#print axioms mergeFuel_perm
+#print axioms sortFuel_perm
 #print axioms checked_spec
 #print axioms checked_unique
 #print axioms key_zero_of_vanish

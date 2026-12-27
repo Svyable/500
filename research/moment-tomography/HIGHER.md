@@ -21,7 +21,7 @@ The weight w(i)=Σ_{d<k} 16777216^d i^d is a linear combination of moments.
 Every vector with zero low moments has zero weighted sum. No converse about
 the encoding is needed. The certificate recursively generates all nonzero
 ternary assignments on each half; a nonzero assignment that gives key zero
-is explicitly retained. Negate the right keys, concatenate, sort, and check
+is explicitly retained. Negate the right keys, concatenate, sort using a bounded structurally recursive permutation-preserving merge, and check
 absence of zero and strict consecutive inequalities. A proof of completeness
 of the generator and soundness of the sorted-list check shows that the
 certificate excludes every nonzero ternary vector. The arithmetic tests run
