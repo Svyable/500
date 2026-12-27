@@ -1,0 +1,45 @@
+name: Erdős 338 triangular wall
+on:
+  push:
+    branches: [claude/338-triangular-wall]
+  pull_request:
+    paths: [novel/338-triangular-wall/**, .github/workflows/338-triangular-wall.yml]
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: novel/338-triangular-wall
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install the pinned Lean toolchain
+        run: |
+          curl --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build, audit and independently replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' TriWall.lean TriWall/*.lean
+          lake build TriWall
+          for f in Defs Basic Orders Wall Bridge; do
+            lake env lean -DwarningAsError=true TriWall/$f.lean
+          done
+          lake env lean Audit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          log=open("audit.log").read()
+          expected={"not_hasOrder_two","three_le_basisOrder","three_le_restrictedOrder","basisOrder_tri_eq_three","restrictedOrder_tri_eq_three_iff_hasRestrictedOrder","hasRestrictedOrder_three_iff","restrictedOrder_tri_eq_three_iff","mem_wallSet_267","thirty_three_not_rep","wallSet_finite_of_halterKochPair","erdos_338_triangular_of","erdos_338_triangular_of_halterKoch"}
+          rows=re.findall(r"'Erdos338\.([\w.]+)' depends on axioms: \[([^\]]*)\]",log)
+          assert len(rows)==len(expected) and {n for n,a in rows}==expected,log
+          assert all({p.strip() for p in a.split(",")} <= {"propext","Classical.choice","Quot.sound"} for n,a in rows),log
+          print("audited", len(rows), "declarations")
+          PY
+          lake env leanchecker --fresh TriWall.Bridge
