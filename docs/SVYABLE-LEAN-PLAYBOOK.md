@@ -356,6 +356,20 @@ For multiple interventions, eliminate unchanged states by a positive boundary ex
 **Lean gate and publication.** Require the actual object-level and meta-level declarations, separate premise and conclusion audit, kernel replay from trusted inputs, positive client and dropped-premise falsifier. No self-issued proof status or circular verification. If publishing a meta theorem, meet the same research-interest and prior-art standards as ordinary mathematics; a clever interpretation of an elementary inequality does not make it a novel scaling law. The least-closure example here is written mathematics; #524 is the separately certified finite arithmetic and deduplicated ledger result.
 
 
+### Beauty attack: look for the jewel, then try to break it
+
+Beauty is a way to choose the next mathematical move, not evidence of truth. The goal is an invariant that makes apparently separate facts inevitable. A short explanation may accompany a hard proof; do not measure mathematical compression by lines of Lean.
+
+1. **Compress the mechanism.** Write the exact endpoint in one line, then identify the smallest load-bearing invariant and the hypotheses it cannot lose. Search for a proof that replaces several obligations with one stronger contract.
+2. **Find the shape's twin.** Try reflection, complement, duality, tensor product, conjugation, order, rank, and a quotient with an exact reverse lift. Search another field by the invariant's shape rather than the problem's name. The same-looking diagram is a lead, not a theorem.
+3. **Close both boundaries.** Look for an attained extremizer or explicit limiting sequence that meets the universal bound; state the equality and degeneracy cases. Try the smallest opposite witness if a premise is dropped. A pretty formula with one false quantifier is not a book proof.
+4. **Make beauty compound.** Name the actual declaration and two independently useful clients. Prove a transport adapter, not a duplicate definition. Track eliminated proof obligations and actual imports, not anticipated popularity.
+5. **Record the jewel.** Carry a one-sentence mechanism (or a compact diagram), source and license, decisive falsifier, exact statement, verification status, and next consumer into the source scout and forward lightcone.
+
+**Example.** [#595](https://github.com/Svyable/500/pull/595) certifies arbitrary-order rectangular ambiguity by two one-dimensional signed moment vectors. The classical product-code distance idea (Elias, 1954, [original report](https://dspace.mit.edu/bitstream/handle/1721.1/4795/RLE-TR-285-14266170.pdf)) suggests a further seam: if each axis has minimum nonzero switching support d₁ or d₂, a nonzero grid difference has at least d₁d₂ nonzero cells (one nonzero row meets at least d₂ columns, each with at least d₁ nonzeros), and an outer product attains it. This argument is a written transfer, not a claim that #595 already kernel-certifies distance or noisy decoding. Exact moment constraints, ternary signed differences, and the full cell-readout metric are load-bearing; noisy moments are a different problem. Classical coding and prior tomography sources must be credited.
+
+**Beauty lens for ranking.** Record a separate provisional B=1–5 (or unknown): 1 no demonstrated unification, 2 neat simplification, 3 substantive compression or sharp symmetry, 4 exact sharp mechanism with meaningful transfer, 5 a single elegant mechanism connects independent real clients or collapses a major proof with an exact boundary. Give the specific reason and distinguish written, kernel-certified, and independently reused evidence. Keep the existing impact, rigor, novelty, adoption and verified-status rubric unchanged; beauty is a judgment and a tie-break for new attempts. No auto-promotions.
+
 ## 10x Sven
 
 Sven's own compressed checklist, kept in his words. Each line points to the move above that carries it out; nothing here adds a new rule.
