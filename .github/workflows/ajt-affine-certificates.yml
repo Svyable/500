@@ -31,7 +31,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
           lake update
           test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
-          lake exe cache get Mathlib.Combinatorics.Nullstellensatz Mathlib.Algebra.BigOperators.Ring.List Mathlib.Data.ZMod.Basic Mathlib.LinearAlgebra.Matrix.Determinant.Basic Mathlib.Tactic.Ring Mathlib.Tactic.NormNum
+          lake exe cache get Mathlib.Combinatorics.Nullstellensatz Mathlib.Algebra.BigOperators.Ring.List Mathlib.Algebra.Field.ZMod Mathlib.Data.Matrix.Block Mathlib.LinearAlgebra.Matrix.Determinant.Basic Mathlib.Tactic.Ring Mathlib.Tactic.NormNum
           ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe|constant|opaque)\b' AffineAvoidance.lean
           lake --wfail build AffineAvoidance
           lake env lean -DwarningAsError=true AffineAvoidance.lean
@@ -54,12 +54,16 @@ jobs:
           #print axioms AffineAvoidance.border_left
           #print axioms AffineAvoidance.border_right
           #print axioms AffineAvoidance.bordered_iff_affine
+          #print axioms AffineAvoidance.twoForms_plain
+          #print axioms AffineAvoidance.twoForms_unbalanced
+          #print axioms AffineAvoidance.twoForms_balanced_zero
+          #print axioms AffineAvoidance.twoForms_affine
           EOF
           lake env lean -DwarningAsError=true "$RUNNER_TEMP/Audit.lean" | tee "$RUNNER_TEMP/audit.log"
           python3 - "$RUNNER_TEMP/audit.log" <<'PY'
           import re,sys
           log=open(sys.argv[1]).read()
-          names=set("AffineAvoidance.plain_degree AffineAvoidance.shifted_degree AffineAvoidance.difference_degree AffineAvoidance.top_coefficient AffineAvoidance.exists_avoid_of_coefficient AffineAvoidance.row_degree AffineAvoidance.eval_row AffineAvoidance.matrix_affine_of_certificate AffineAvoidance.matrix_full_grid_of_certificate AffineAvoidance.f5_pair_of_certificate AffineAvoidance.border_det AffineAvoidance.border_left AffineAvoidance.border_right AffineAvoidance.bordered_iff_affine".split())
+          names=set("AffineAvoidance.plain_degree AffineAvoidance.shifted_degree AffineAvoidance.difference_degree AffineAvoidance.top_coefficient AffineAvoidance.exists_avoid_of_coefficient AffineAvoidance.row_degree AffineAvoidance.eval_row AffineAvoidance.matrix_affine_of_certificate AffineAvoidance.matrix_full_grid_of_certificate AffineAvoidance.f5_pair_of_certificate AffineAvoidance.border_det AffineAvoidance.border_left AffineAvoidance.border_right AffineAvoidance.bordered_iff_affine AffineAvoidance.twoForms_plain AffineAvoidance.twoForms_unbalanced AffineAvoidance.twoForms_balanced_zero AffineAvoidance.twoForms_affine".split())
           rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",log)
           assert len(rows)==len(names) and {n for n,_ in rows}==names,rows
           for n,a in rows:

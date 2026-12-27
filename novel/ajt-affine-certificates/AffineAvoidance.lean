@@ -5,7 +5,8 @@ Authors: Sven Hardy Benson
 -/
 import Mathlib.Combinatorics.Nullstellensatz
 import Mathlib.Algebra.BigOperators.Ring.List
-import Mathlib.Data.ZMod.Basic
+import Mathlib.Algebra.Field.ZMod
+import Mathlib.Data.Matrix.Block
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.NormNum
@@ -29,12 +30,14 @@ open scoped BigOperators
 
 variable {K σ : Type*} [Field K]
 
+local instance : Fact (Nat.Prime 5) := ⟨by decide⟩
+
 /-- Product of the unshifted factors (repetitions are retained). -/
-def plain (L : List (MvPolynomial σ K × K)) : MvPolynomial σ K :=
+noncomputable def plain (L : List (MvPolynomial σ K × K)) : MvPolynomial σ K :=
   (L.map Prod.fst).prod
 
 /-- Product with the supplied additive offsets. -/
-def shifted (L : List (MvPolynomial σ K × K)) : MvPolynomial σ K :=
+noncomputable def shifted (L : List (MvPolynomial σ K × K)) : MvPolynomial σ K :=
   (L.map fun z => z.1 + C z.2).prod
 
 theorem plain_degree (L : List (MvPolynomial σ K × K))
@@ -74,9 +77,9 @@ theorem difference_degree (L : List (MvPolynomial σ K × K))
       simp [shifted, plain]
     | cons b t =>
       let l := b :: t
-      have ha := h a (by simp [l])
+      have ha := h a (by simp)
       have hb : ∀ z ∈ l, z.1.totalDegree ≤ 1 := fun z hz => h z (by simp [l, hz])
-      have hl := ih hb (by simp)
+      have hl : (shifted l - plain l).totalDegree < l.length := ih hb (by simp)
       have hp := plain_degree l hb
       have hshift : (a.1 + C a.2).totalDegree ≤ 1 :=
         (totalDegree_add _ _).trans (by simpa using ha)
@@ -134,7 +137,7 @@ theorem exists_avoid_of_coefficient [Finite σ]
   simpa using hz0
 
 section Matrix
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+variable {ι : Type*} [Fintype ι]
 
 /-- The row linear form in native multivariate polynomials. -/
 noncomputable def rowPoly (A : Matrix ι ι K) (i : ι) : MvPolynomial ι K :=
@@ -190,7 +193,9 @@ theorem matrix_full_grid_of_certificate [Fintype K] [DecidableEq K]
     (fun _ => Finset.univ) (by simpa using hbox)
   refine ⟨x, ?_, ?_⟩
   · intro i
-    simpa [sub_eq_add_neg, sub_ne_zero] using ha (X i, -a i) (hin i)
+    intro he
+    apply ha (X i, -a i) (hin i)
+    simp [he]
   · intro i
     simpa only [eval_row] using ha (rowPoly A i, b i) (hout i)
 
@@ -211,22 +216,27 @@ theorem f5_pair_of_certificate {n : ℕ} (A : Matrix (Fin n) (Fin n) (ZMod 5))
     (by simpa using hbox)
   exact ⟨x, hx, by simpa using hy⟩
 
+variable [DecidableEq ι]
+
 /-- Append one homogenizing coordinate. -/
 def border (A : Matrix ι ι K) (c : ι → K) : Matrix (ι ⊕ Unit) (ι ⊕ Unit) K :=
   Matrix.fromBlocks A (fun i _ => c i) 0 1
 
 theorem border_det (A : Matrix ι ι K) (c : ι → K) :
     (border A c).det = A.det := by
-  simp [border]
+  unfold border
+  rw [Matrix.det_fromBlocks_zero₂₁, Matrix.det_one, mul_one]
 
 theorem border_left (A : Matrix ι ι K) (c : ι → K) (z : ι ⊕ Unit → K) (i : ι) :
     (border A c).mulVec z (Sum.inl i) =
       A.mulVec (z ∘ Sum.inl) i + c i * z (Sum.inr ()) := by
-  simp [border, Matrix.mulVec, dotProduct, Fintype.sum_sum_type]
+  simp [border, Matrix.mulVec, dotProduct, Fintype.sum_sum_type,
+    Matrix.fromBlocks_apply₁₁, Matrix.fromBlocks_apply₁₂]
 
 theorem border_right (A : Matrix ι ι K) (c : ι → K) (z : ι ⊕ Unit → K) :
     (border A c).mulVec z (Sum.inr ()) = z (Sum.inr ()) := by
-  simp [border, Matrix.mulVec, dotProduct, Fintype.sum_sum_type]
+  simp [border, Matrix.mulVec, dotProduct, Fintype.sum_sum_type,
+    Matrix.fromBlocks_apply₂₁, Matrix.fromBlocks_apply₂₂]
 
 /-- A single-variable homogeneous lift is equivalent to affine avoidance:
 divide the homogeneous vector by its nonzero final coordinate. -/
@@ -260,7 +270,89 @@ theorem bordered_iff_affine (A : Matrix ι ι K) (c : ι → K) :
     · intro i
       cases i with
       | inl i => simpa [z, border_left, Function.comp_def] using hy i
-      | inr i => cases i; simpa [z, border_right] using (one_ne_zero : (1 : K) ≠ 0)
+      | inr i => cases i; simp [z, border_right]
 
 end Matrix
+
+section Controls
+local notation "F" => ZMod 5
+local notation "P" => MvPolynomial (Fin 2) F
+
+noncomputable def twoForms (b c : F) : List (P × F) :=
+  [(X 0 + X 1, b), (X 0 - X 1, c)]
+
+theorem twoForms_plain (b c : F) :
+    plain (twoForms b c) = (X 0 : P)^2 - X 1^2 := by
+  simp only [plain, twoForms, List.map_cons, List.prod_cons, List.map_nil, List.prod_nil,
+    mul_one]
+  ring
+
+theorem twoForms_unbalanced (b c : F) :
+    (plain (twoForms b c)).coeff (Finsupp.single 0 2) = 1 := by
+  rw [twoForms_plain]
+  change (coeffAddMonoidHom (Finsupp.single 0 2)) ((X 0 : P)^2 - X 1^2) = 1
+  rw [map_sub]
+  change ((X 0 : P)^2).coeff (Finsupp.single 0 2) -
+    ((X 1 : P)^2).coeff (Finsupp.single 0 2) = 1
+  simp [coeff_X_pow, Finsupp.single_eq_single_iff]
+
+/-- A balanced monomial can vanish despite a different nonzero certificate.
+Requiring one fixed monomial would discard this legitimate affine client. -/
+theorem twoForms_balanced_zero (b c : F) :
+    (plain (twoForms b c)).coeff (Finsupp.single 0 1 + Finsupp.single 1 1) = 0 := by
+  rw [twoForms_plain]
+  change (coeffAddMonoidHom (Finsupp.single 0 1 + Finsupp.single 1 1))
+    ((X 0 : P)^2 - X 1^2) = 0
+  rw [map_sub]
+  change ((X 0 : P)^2).coeff (Finsupp.single 0 1 + Finsupp.single 1 1) -
+    ((X 1 : P)^2).coeff (Finsupp.single 0 1 + Finsupp.single 1 1) = 0
+  have h0 : (Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 1 : Fin 2 →₀ ℕ) ≠
+      Finsupp.single 0 2 := by
+    intro e
+    have hh := congrArg (fun d : Fin 2 →₀ ℕ => d 1) e
+    simp at hh
+  have h1 : (Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 1 : Fin 2 →₀ ℕ) ≠
+      Finsupp.single 1 2 := by
+    intro e
+    have hh := congrArg (fun d : Fin 2 →₀ ℕ => d 0) e
+    simp at hh
+  simp [coeff_X_pow, Ne.symm h0, Ne.symm h1]
+
+/-- All 25 output offsets of this nonsingular two-row example are avoidable
+with both input coordinates nonzero, from the unbalanced coefficient. -/
+theorem twoForms_affine (b c : F) :
+    ∃ x : Fin 2 → F, (∀ i, x i ≠ 0) ∧
+      x 0 + x 1 + b ≠ 0 ∧ x 0 - x 1 + c ≠ 0 := by
+  let L := twoForms b c
+  let m : Fin 2 →₀ ℕ := Finsupp.single 0 2
+  have hdegree : ∀ z ∈ L, z.1.totalDegree ≤ 1 := by
+    intro z hz
+    simp [L, twoForms] at hz
+    rcases hz with rfl | rfl
+    · exact (totalDegree_add _ _).trans (by simp)
+    · have he : (X 0 : P) - X 1 = X 0 + C (-1) * X 1 := by simp; ring
+      rw [he]
+      apply (totalDegree_add _ _).trans
+      apply max_le
+      · simp
+      · exact (totalDegree_mul _ _).trans (by simp)
+  have hm : m.degree = L.length := by simp [m, L, twoForms, Finsupp.degree_single]
+  have hc : (plain L).coeff m ≠ 0 := by
+    dsimp [m, L]
+    rw [twoForms_unbalanced]
+    exact one_ne_zero
+  have hs : ∀ i : Fin 2, m i < ((Finset.univ : Finset F).erase 0).card := by
+    intro i
+    have hc4 : ((Finset.univ : Finset F).erase 0).card = 4 := by decide
+    rw [hc4]
+    by_cases hi : i = 0
+    · subst i; simp [m]
+    · simp [m, Finsupp.single_apply, hi]
+  obtain ⟨x, hx, hL⟩ := exists_avoid_of_coefficient L hdegree m hm hc
+    (fun _ => Finset.univ.erase 0) hs
+  refine ⟨x, fun i => by simpa using hx i, ?_, ?_⟩
+  · simpa using hL (X 0 + X 1, b) (by simp [L, twoForms])
+  · simpa using hL (X 0 - X 1, c) (by simp [L, twoForms])
+
+end Controls
 end AffineAvoidance
