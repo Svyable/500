@@ -1,0 +1,54 @@
+name: Sato–Tate arithmetic adapter kernel
+on:
+  push:
+    paths:
+      - 'research/finite-observation-law/SatoTateAdapter.lean'
+      - '.github/workflows/sato-tate-arithmetic-adapter.yml'
+  pull_request:
+    paths:
+      - 'research/finite-observation-law/SatoTateAdapter.lean'
+      - '.github/workflows/sato-tate-arithmetic-adapter.yml'
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: research/finite-observation-law
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          curl --retry 5 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Actual source, standard-only axioms, independent kernel
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe|constant|opaque)\b' SatoTateAdapter.lean
+          lake exe cache get
+          target=$(mktemp -d)
+          trap 'rm -rf "$target"' EXIT
+          export LEAN_PATH="$target:$(lake env printenv LEAN_PATH)"
+          lean -j2 -DwarningAsError=true -DautoImplicit=false -o "$target/ObservationLaw.olean" ObservationLaw.lean
+          lean -j2 -DwarningAsError=true -DautoImplicit=false -o "$target/SatoTateAdapter.olean" SatoTateAdapter.lean | tee "$target/audit.log"
+          python3 - "$target/audit.log" <<'PY'
+          import re,sys
+          log=open(sys.argv[1]).read()
+          expected={"Svyable.SatoTateAdapter."+s for s in "density_nonneg cdf_integral semicircle_univ semicircle_singleton semicircle_real_interval reduced_point_card good_prime_trace good_prime_normalised_trace finite_exception_tariff prime_frequency_congr_finset fc_interval_from_semicircle finite_exception_sharp".split()}
+          rows=re.findall(r"'(Svyable\.SatoTateAdapter\.[^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",log)
+          assert len(rows)==len(expected) and {n for n,_ in rows}==expected, rows
+          for n,a in rows:
+              assert {x.strip() for x in a.split(",") if x.strip()}<={"propext","Classical.choice","Quot.sound"},(n,a)
+          print("12 named standard-only audits")
+          PY
+          checker="$(lean --print-prefix)/bin/leanchecker"
+          cp lean-toolchain "$target/"
+          (cd "$target" && "$checker" -v ObservationLaw)
+          (cd "$target" && "$checker" -v SatoTateAdapter)
