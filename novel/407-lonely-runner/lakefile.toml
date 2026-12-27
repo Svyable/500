@@ -1,6 +1,6 @@
 name = "Runner"
 version = "0.1.0"
-defaultTargets = ["Runner"]
+defaultTargets = ["Runner", "Triple"]
 
 [[require]]
 name = "mathlib"
@@ -9,3 +9,6 @@ rev = "v4.35.0-rc2"
 
 [[lean_lib]]
 name = "Runner"
+
+[[lean_lib]]
+name = "Triple"

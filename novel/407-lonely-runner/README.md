@@ -97,3 +97,49 @@ For prior work see Yi et al., [Barely lonely runners](https://arxiv.org/abs/2610
 whose four-speed classification includes this family with x = p−q and
 y = q. We make no priority claim. The inverse statement concerns steps
 at one fixed centre within the specified primitive odd family only.
+
+## Three speeds x, y, x+y: exact value for every coprime pair
+
+`Triple.lean` evaluates the maximal loneliness of the speeds x, y, x+y for
+**all** coprime positive integers x, y, with no parity or size condition.
+Write E(x,y) for the largest d such that some real t keeps xt, yt and (x+y)t
+at distance at least d from every integer.
+
+**Theorem (`Runner.Triple.sumSpectrum`).**
+
+* If x ≡ y ≢ 0 (mod 3), then E(x,y) = 1/3.
+* Otherwise exactly one of x+2y, 2x+y is ≡ 1 (mod 3). Call it L. Then
+  E(x,y) = floor(L/3)/L = (L−1)/(3L).
+
+For example E(3,5) = 4/13, E(1,2) = 1/4, E(4,7) = 1/3 and E(9,5) = 6/19.
+`Runner.Triple.exactL` proves the second case whenever x+2y = 3k+1, and
+`Runner.Triple.upperThird` proves that no time beats 1/3 for any real speeds
+x, y, x+y.
+
+**Upper bound.** Take the phases α, β of xt and yt in [0,1). Beating d puts
+α, β and α+β mod 1 strictly inside (d, 1−d). The reflection α, β ↦ 1−α, 1−β
+reduces to α+β < 1−d. The integer z = yα − xβ then satisfies, with d = k/L,
+
+    (2x+y)d − x < z < y − (x+2y)d = y − k,
+
+and (2x+y)d − x − (y−k−1) = y/L > 0. So z lies strictly between y−k−1 and
+y−k, which is impossible.
+
+**Attainment.** The vertex (α, β) = (1−2d, d) has y α − x β = y − k, an
+integer. Bézout lifts it to a real time t with distances 1−2d, d, d, all at
+least d since d ≤ 1/3. For the 1/3 case take t = 1/3.
+
+**Replay.** `check.sh` now also builds `Triple.lean` warning-fatal, runs
+`TripleAudit.lean` (an independent restatement over every speed and every
+integer lift, four numeric instances, five axiom lines), replays `Triple`
+with leanchecker, and requires Lean to reject the wrong value 8/25 for the
+speeds 9, 5, 14. The instances agree with an exact rational search over all
+coprime pairs up to 44.
+
+**Credit.** Two-speed folding and Bézout lifting are classical. Kravitz,
+[Barely lonely runners and very lonely runners](https://arxiv.org/abs/1912.06034),
+introduced the spectrum question. Yi et al.,
+[Barely lonely runners](https://arxiv.org/abs/2610.40694), show that a
+primitive triple with loneliness below 1/3 has the shape {a, b, a+b} or
+{a, b, 2b}, and that the values below 1/3 are s/(3s+1). We found no closed
+formula for the whole x, y, x+y family there and make no priority claim.
