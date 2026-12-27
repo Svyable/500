@@ -100,7 +100,12 @@ theorem classify7 (v : Fin 7 → ℤ) (ht : Ternary v) :
   · rintro (rfl | rfl | rfl)
     · exact ⟨moment_zero _ _, moment_zero _ _, moment_zero _ _⟩
     · exact a_zero
-    · simpa [neg_one_mul] using moments_scale (-1) a a_zero
+    · have he : -a = (fun i => (-1 : ℤ) * a i) := by
+        funext i
+        change -(a i) = (-1 : ℤ) * a i
+        simp
+      rw [he]
+      exact moments_scale (-1) a a_zero
 
 /-- Zero extension to the length-seven grid. -/
 def pad {n : ℕ} (v : Fin n → ℤ) (i : Fin 7) : ℤ :=
