@@ -369,8 +369,6 @@ end SplicingBudget
 
 section Controls
 
-open Finset
-
 def controlT : Finset (Fin 5) := {0,1,3}
 def controlA : Finset (Fin 5) := {1,2,4}
 
@@ -387,6 +385,7 @@ theorem control_acyclic : IsAcyclicPartialBij controlF := by
   have hstep (x y : Fin 5) (h : PartialBijStep controlF x y) : x.val < y.val := by
     obtain ⟨hx, rfl⟩ := h
     fin_cases x <;> simp [controlT, controlF, controlP] at hx ⊢
+    all_goals decide
   intro x h
   have hl {x y : Fin 5} (hxy : Relation.TransGen (PartialBijStep controlF) x y) :
       x.val < y.val := by
@@ -409,7 +408,7 @@ theorem controlP_at0 : controlP.firstReturnTime controlAᶜ controlStart0 = 3 :=
 theorem controlP_at3 : controlP.firstReturnTime controlAᶜ controlStart3 = 2 := by
   apply firstReturnTime_eq_of_minimal_hit _ _ _ _ (by decide) (by decide)
   intro j hj hk
-  interval_cases j <;> decide
+  interval_cases j; decide
 
 /-- Two completions induce different retained permutations but have identical
 whole return profiles: delays 3 and 2, with total excess 3. -/
@@ -446,10 +445,29 @@ theorem missed_cycle_control :
   have ht : missedP.firstReturnTime missedAᶜ missedStart = 2 := by
     apply firstReturnTime_eq_of_minimal_hit _ _ _ _ (by decide) (by decide)
     intro j hj hk
-    interval_cases j <;> decide
+    interval_cases j; decide
   refine ⟨ht, by decide, ?_⟩
   have he : (Finset.univ : Finset (missedAᶜ : Finset (Fin 3))) = {missedStart} := by decide
   rw [he, Finset.sum_singleton, ht]
+
+/-- The two-edge threshold is attained by the same genuine chain fixture. -/
+theorem long_chain_sharp_control :
+    (Finset.univ.filter (fun x : (controlAᶜ : Finset (Fin 5)) =>
+      2 ≤ chainExitTime controlF control_acyclic x.val)).card =
+    min (controlAᶜ : Finset (Fin 5)).card (controlA.card / 2) := by
+  have h0 := firstReturnTime_compl_eq_chainExitTime_add_one control_acyclic
+    controlP_extends controlStart0
+  have h3 := firstReturnTime_compl_eq_chainExitTime_add_one control_acyclic
+    controlP_extends controlStart3
+  rw [controlP_at0] at h0
+  rw [controlP_at3] at h3
+  have hc0 : chainExitTime controlF control_acyclic controlStart0.val = 2 := by omega
+  have hc3 : chainExitTime controlF control_acyclic controlStart3.val = 1 := by omega
+  have hu : (Finset.univ : Finset (controlAᶜ : Finset (Fin 5))) =
+      {controlStart0, controlStart3} := by decide
+  rw [hu]
+  simp [hc0, hc3]
+  decide
 
 end Controls
 
@@ -465,3 +483,5 @@ end Equiv.Perm
 
 #print axioms Equiv.Perm.two_extension_control
 #print axioms Equiv.Perm.missed_cycle_control
+
+#print axioms Equiv.Perm.long_chain_sharp_control
