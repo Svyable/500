@@ -80,7 +80,7 @@ formalized the three-square and three-triangular theorems.
 Lean `v4.36.0`, Mathlib `fc4f59e577feb1a4956671bc04ac18aaaf8cd842` (FC's pin).
 
 ```bash
-lake exe cache get
+lake exe cache get Mathlib.Order.Filter.AtTopBot.Basic Mathlib.Data.ENat.Lattice Mathlib.Algebra.BigOperators.Group.Finset.Basic Mathlib.Order.Interval.Finset.Nat Mathlib.Algebra.Group.Nat.Even Mathlib.Tactic.IntervalCases Mathlib.Tactic.Linarith Mathlib.Tactic.Ring
 lake build TriWall
 for f in Defs Basic Orders Wall Bridge; do lake env lean -DwarningAsError=true TriWall/$f.lean; done
 lake env lean Audit.lean            # 12 declarations, [propext, Classical.choice, Quot.sound]

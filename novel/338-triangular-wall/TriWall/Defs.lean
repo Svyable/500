@@ -1,4 +1,11 @@
-import Mathlib
+import Mathlib.Order.Filter.AtTopBot.Basic
+import Mathlib.Data.ENat.Lattice
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Algebra.Group.Nat.Even
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 /-!
 # Erdős 338, triangular variant: definitions

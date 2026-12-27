@@ -26,7 +26,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          lake exe cache get
+          lake exe cache get Mathlib.Order.Filter.AtTopBot.Basic Mathlib.Data.ENat.Lattice Mathlib.Algebra.BigOperators.Group.Finset.Basic Mathlib.Order.Interval.Finset.Nat Mathlib.Algebra.Group.Nat.Even Mathlib.Tactic.IntervalCases Mathlib.Tactic.Linarith Mathlib.Tactic.Ring
           ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' TriWall.lean TriWall/*.lean
           lake build TriWall
           for f in Defs Basic Orders Wall Bridge; do
