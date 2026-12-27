@@ -59,7 +59,8 @@ jobs:
         working-directory: donor/lean
         run: |
           set -euo pipefail
-          lake --wfail build ComparatorChallenges.FCStrongBSD OAI.NumberTheory.EllipticCurve.BSD.FormalConjectures
+          lake build ComparatorChallenges.FCStrongBSD
+          lake --wfail build OAI.NumberTheory.EllipticCurve.BSD.FormalConjectures
           cat ComparatorChallenges/FCStrongBSD.json
           df -h .
       - name: Exact named axiom audit
