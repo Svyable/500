@@ -1,6 +1,6 @@
 import Mathlib.LinearAlgebra.Determinant
 import Mathlib.RepresentationTheory.Invariants
-import Mathlib.Data.Matrix.Notation
+import Mathlib.LinearAlgebra.Matrix.Notation
 
 /-!
 # Determinants of projected Frobenius operators
