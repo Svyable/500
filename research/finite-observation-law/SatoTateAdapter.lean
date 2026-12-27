@@ -155,7 +155,7 @@ theorem good_prime_normalised_trace (E : WeierstrassCurve ℚ) (p : ℕ) [Fact p
 
 /-- Exact cardinal tariff: changing membership only on a finite exception set. -/
 theorem finite_exception_tariff {ι : Type*} (s bad : Finset ι) (P Q : ι → Prop)
-    (h : ∀ i ∉ bad, P i ↔ Q i) :
+    (h : ∀ i ∈ s, i ∉ bad → (P i ↔ Q i)) :
     |((s.filter P).card : ℝ) / s.card - ((s.filter Q).card : ℝ) / s.card| ≤
       (bad.card : ℝ) / s.card := by
   classical
@@ -166,13 +166,13 @@ theorem finite_exception_tariff {ι : Type*} (s bad : Finset ι) (P Q : ι → P
     rcases Finset.mem_filter.mp hi with ⟨his, hiP⟩
     by_cases hib : i ∈ bad
     · exact Finset.mem_union.mpr (Or.inr hib)
-    · exact Finset.mem_union.mpr (Or.inl (Finset.mem_filter.mpr ⟨his, (h i hib).mp hiP⟩))
+    · exact Finset.mem_union.mpr (Or.inl (Finset.mem_filter.mpr ⟨his, (h i his hib).mp hiP⟩))
   have hBA : B ⊆ A ∪ bad := by
     intro i hi
     rcases Finset.mem_filter.mp hi with ⟨his, hiQ⟩
     by_cases hib : i ∈ bad
     · exact Finset.mem_union.mpr (Or.inr hib)
-    · exact Finset.mem_union.mpr (Or.inl (Finset.mem_filter.mpr ⟨his, (h i hib).mpr hiQ⟩))
+    · exact Finset.mem_union.mpr (Or.inl (Finset.mem_filter.mpr ⟨his, (h i his hib).mpr hiQ⟩))
   have h1 : A.card ≤ B.card + bad.card :=
     (Finset.card_le_card hAB).trans (Finset.card_union_le B bad)
   have h2 : B.card ≤ A.card + bad.card :=
@@ -186,7 +186,7 @@ theorem finite_exception_tariff {ι : Type*} (s bad : Finset ι) (P Q : ι → P
 
 /-- All-prime frequency transport: no prime number theorem needed. -/
 theorem prime_frequency_congr_finset (bad : Finset ℕ) (P Q : ℕ → Prop)
-    (h : ∀ p ∉ bad, P p ↔ Q p) {r : ℝ}
+    (h : ∀ p, p.Prime → p ∉ bad → (P p ↔ Q p)) {r : ℝ}
     (hQ : Tendsto (fun N : ℕ =>
       (((Nat.primesBelow N).filter Q).card : ℝ) / (Nat.primesBelow N).card)
       atTop (𝓝 r)) :
@@ -202,17 +202,18 @@ theorem prime_frequency_congr_finset (bad : Finset ℕ) (P Q : ℕ → Prop)
     (((Nat.primesBelow N).filter Q).card : ℝ) / (Nat.primesBelow N).card) atTop (𝓝 0) := by
     apply squeeze_zero_norm _ hx
     intro N
-    simpa only [Real.norm_eq_abs] using finite_exception_tariff (Nat.primesBelow N) bad P Q h
+    simpa only [Real.norm_eq_abs] using finite_exception_tariff (Nat.primesBelow N) bad P Q
+      (fun p hp hbad => h p (Nat.mem_primesBelow.mp hp).2 hbad)
   convert hd.add hQ using 1
   · ext N
     ring
   · simp
 
+set_option maxHeartbeats 1000000 in
 /-- The exact FC numerical limit once the continuous observation law is the semicircle law
 and the score agrees with FC's normalized point count outside finitely many indices. -/
-set_option maxHeartbeats 1000000 in
 theorem fc_interval_from_semicircle (E : WeierstrassCurve ℚ) (score : ℕ → ℝ) (bad : Finset ℕ)
-    (hscore : ∀ p ∉ bad, normalisedAp E p = score p)
+    (hscore : ∀ p, p.Prime → p ∉ bad → normalisedAp E p = score p)
     (h : ∀ f : ℝ →ᵇ ℂ, Tendsto (fun N : ℕ =>
       (∑ p ∈ Nat.primesBelow N, f (score p)) / (Nat.primesBelow N).card) atTop
       (𝓝 (∫ x, f x ∂(semicircleLaw : Measure ℝ))))
@@ -225,7 +226,8 @@ theorem fc_interval_from_semicircle (E : WeierstrassCurve ℚ) (score : ℕ → 
   rw [semicircle_real_interval ha hab hb] at hf
   exact prime_frequency_congr_finset bad
     (fun p => a ≤ normalisedAp E p ∧ normalisedAp E p ≤ b)
-    (fun p => a ≤ score p ∧ score p ≤ b) (fun p hp => by rw [hscore p hp]) hf
+    (fun p => a ≤ score p ∧ score p ≤ b)
+    (fun p hprime hp => by rw [hscore p hprime hp]) (r := cdf b - cdf a) (by simpa using hf)
 
 /-- One changed label among three observations attains the tariff exactly. -/
 theorem finite_exception_sharp :
@@ -234,6 +236,7 @@ theorem finite_exception_sharp :
   have hfilter : ( ({2,3,5} : Finset ℕ).filter (fun p => p = 2)) = {2} := by
     ext n
     simp
+    exact Or.inl
   rw [hfilter]
   norm_num
 
