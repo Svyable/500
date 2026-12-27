@@ -1,0 +1,264 @@
+/-
+Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
+Released under Apache 2.0 license as described in the repository LICENSE.
+Authors: Sven Hardy Benson
+-/
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Fintype.Pi
+import Mathlib.Tactic
+
+/-!
+# All-colour blocker tariff
+
+A finite sharpening of the bad-root gluing argument in Bernardo Quintero,
+"One root neighbour suffices for powers of balanced trees", §2.1,
+Hexagon 2612.08357v1; repository king-tero/balanced-tree-powers
+at 2decedbd63dc8ffb0d23c3cb369e0a99a1cb4ea1 (Apache 2.0).
+The donor recalls the gluing argument of Dong, Gao and Liu and its
+prescribed bipartite form in Liu and Dai. Here we retain every colour class,
+not just one independently marked class. The union-bound tariff is linear
+in blocker budget, not exponential. No asymptotic extremal theorem is claimed.
+-/
+
+open Finset
+open scoped BigOperators
+
+namespace AllColorBlocker
+
+variable {V : Type*} [Fintype V] [DecidableEq V]
+
+/-- All colourings that make two specified vertices equal in colour. -/
+def pairColors (k : ℕ) (x y : V) : Finset (V → Fin k) :=
+  univ.filter fun c => c x = c y
+
+/-- All colourings that make three specified vertices equal in colour. -/
+def tripleColors (k : ℕ) (x y z : V) : Finset (V → Fin k) :=
+  univ.filter fun c => c x = c y ∧ c x = c z
+
+private noncomputable def pairEquiv (k : ℕ) {x y : V} (hxy : x ≠ y) :
+    (V → Fin k) ≃ {c : V → Fin k // c x = c y} × Fin k where
+  toFun c := (⟨Function.update c y (c x), by simp [hxy]⟩, c y)
+  invFun p := Function.update p.1.val y p.2
+  left_inv c := by
+    funext v
+    by_cases h : v = y
+    · subst v; simp
+    · simp [h]
+  right_inv p := by
+    rcases p with ⟨⟨c, hc⟩, a⟩
+    apply Prod.ext
+    · apply Subtype.ext
+      funext v
+      by_cases h : v = y
+      · subst v; simp [hxy, hc]
+      · simp [h]
+    · simp
+
+private noncomputable def tripleEquiv (k : ℕ) {x y z : V}
+    (hxz : x ≠ z) (hyz : y ≠ z) :
+    {c : V → Fin k // c x = c y} ≃
+      {c : V → Fin k // c x = c y ∧ c x = c z} × Fin k where
+  toFun c := (⟨Function.update c.val z (c.val x), by
+    constructor
+    · simpa [hxz, hyz] using c.property
+    · simp [hxz]⟩, c.val z)
+  invFun p := ⟨Function.update p.1.val z p.2, by
+    simpa [hxz, hyz] using p.1.property.1⟩
+  left_inv c := by
+    apply Subtype.ext
+    funext v
+    by_cases h : v = z
+    · subst v; simp
+    · simp [h]
+  right_inv p := by
+    rcases p with ⟨⟨c, hc⟩, a⟩
+    apply Prod.ext
+    · apply Subtype.ext
+      funext v
+      by_cases h : v = z
+      · subst v; simp [hxz, hc.2]
+      · simp [h]
+    · simp
+
+/-- Equal-colour pair probability has denominator exactly the palette size. -/
+theorem pair_count (k : ℕ) {x y : V} (hxy : x ≠ y) :
+    k * (pairColors k x y).card = Fintype.card (V → Fin k) := by
+  have h := Fintype.card_congr (pairEquiv k hxy)
+  rw [Fintype.card_prod, Fintype.card_fin, Fintype.card_subtype] at h
+  simpa [pairColors, Nat.mul_comm] using h.symm
+
+/-- Conditional on a pair sharing a colour, a distinct blocker shares it
+with exactly the same reciprocal-palette probability. -/
+theorem triple_count (k : ℕ) {x y z : V} (hxz : x ≠ z) (hyz : y ≠ z) :
+    k * (tripleColors k x y z).card = (pairColors k x y).card := by
+  have h := Fintype.card_congr (tripleEquiv k hxz hyz)
+  rw [Fintype.card_prod, Fintype.card_fin, Fintype.card_subtype,
+    Fintype.card_subtype] at h
+  simpa [pairColors, tripleColors, Nat.mul_comm] using h.symm
+
+/-- An edge is retained when its endpoints share a colour and no blocker of
+its first endpoint shares that colour. -/
+def Good {k : ℕ} (B : V → Finset V) (c : V → Fin k) (e : V × V) : Prop :=
+  c e.1 = c e.2 ∧ ∀ z ∈ B e.1, c z ≠ c e.1
+
+instance {k : ℕ} (B : V → Finset V) (c : V → Fin k) (e : V × V) :
+    Decidable (Good B c e) := by unfold Good; infer_instance
+
+/-- All colourings retaining one edge. -/
+def goodColors (k : ℕ) (B : V → Finset V) (e : V × V) : Finset (V → Fin k) :=
+  univ.filter fun c => Good B c e
+
+/-- Every colouring in a monochromatic pair class either retains the edge
+or lies in at least one monochromatic blocker triple class. -/
+theorem cover (k : ℕ) (B : V → Finset V) (e : V × V) :
+    pairColors k e.1 e.2 ⊆ goodColors k B e ∪
+      (B e.1).biUnion (tripleColors k e.1 e.2) := by
+  classical
+  intro c hc
+  have hpair : c e.1 = c e.2 := by simpa [pairColors] using hc
+  by_cases h : Good B c e
+  · simp [goodColors, h]
+  · have hz : ∃ z ∈ B e.1, c z = c e.1 := by
+      simpa [Good, hpair] using h
+    obtain ⟨z, hz, hcol⟩ := hz
+    exact mem_union_right _ (mem_biUnion.mpr
+      ⟨z, hz, by simp [tripleColors, hpair, hcol]⟩)
+
+/-- With palette 2b+1, at least (b+1)/(2b+1)^2 of all colourings retain any
+non-blocker edge. Cross multiplication avoids rounding or division. -/
+theorem edge_tariff (b : ℕ) (B : V → Finset V) (e : V × V)
+    (hxy : e.1 ≠ e.2) (hx : e.1 ∉ B e.1) (hy : e.2 ∉ B e.1)
+    (hb : (B e.1).card ≤ b) :
+    (b+1) * Fintype.card (V → Fin (2*b+1)) ≤
+      (2*b+1)^2 * (goodColors (2*b+1) B e).card := by
+  classical
+  let k := 2*b+1
+  let P := (pairColors k e.1 e.2).card
+  let G := (goodColors k B e).card
+  let D (z : V) := (tripleColors k e.1 e.2 z).card
+  have hp : k * P = Fintype.card (V → Fin k) := pair_count k hxy
+  have hc : P ≤ G + ∑ z ∈ B e.1, D z :=
+    (card_le_card (cover k B e)).trans
+      ((card_union_le _ _).trans (Nat.add_le_add_left card_biUnion_le G))
+  have hd : k * (∑ z ∈ B e.1, D z) = (B e.1).card * P := by
+    rw [Finset.mul_sum]
+    calc
+      (∑ z ∈ B e.1, k * D z) = ∑ _z ∈ B e.1, P := by
+        apply sum_congr rfl
+        intro z hz
+        exact triple_count k (fun h => hx (h ▸ hz)) (fun h => hy (h ▸ hz))
+      _ = _ := by simp
+  have hm := Nat.mul_le_mul_left k hc
+  rw [Nat.mul_add, hd] at hm
+  have hcut : (b+1)*P + b*P ≤ k*G + b*P := calc
+    _ = k*P := by dsimp [k]; ring
+    _ ≤ k*G + (B e.1).card*P := hm
+    _ ≤ k*G + b*P := Nat.add_le_add_left (Nat.mul_le_mul_right P hb) _
+  have hfin := Nat.mul_le_mul_left k (Nat.le_of_add_le_add_right hcut)
+  change (b+1) * Fintype.card (V → Fin k) ≤ k^2 * G
+  rw [← hp]
+  calc
+    _ = k*((b+1)*P) := by ring
+    _ ≤ k*(k*G) := hfin
+    _ = _ := by ring
+
+/-- Retained directed edges in the original finite host. The union of all
+colour classes is used, not a single chosen class. -/
+def retained {k : ℕ} (B : V → Finset V) (E : Finset (V × V))
+    (c : V → Fin k) : Finset (V × V) := E.filter fun e => Good B c e
+
+/-- There exists one colouring preserving at least the linear-tariff fraction
+of all non-blocker host edges. -/
+theorem exists_retained (b : ℕ) (B : V → Finset V) (E : Finset (V × V))
+    (h : ∀ e ∈ E, e.1 ≠ e.2 ∧ e.1 ∉ B e.1 ∧ e.2 ∉ B e.1 ∧
+      (B e.1).card ≤ b) :
+    ∃ c : V → Fin (2*b+1), (b+1)*E.card ≤
+      (2*b+1)^2 * (retained B E c).card := by
+  classical
+  let k := 2*b+1
+  let C : Finset (V → Fin k) := univ
+  have hC : C.Nonempty := ⟨fun _ => ⟨0, by dsimp [k]; omega⟩, mem_univ _⟩
+  obtain ⟨c, _, hc⟩ := exists_max_image C (fun c => (retained B E c).card) hC
+  refine ⟨c, ?_⟩
+  have hs : ∑ e ∈ E, (goodColors k B e).card =
+      ∑ d ∈ C, (retained B E d).card := by
+    dsimp [C]
+    simp only [goodColors, retained, card_eq_sum_ones, sum_filter]
+    exact sum_comm
+  have hsum : ∑ e ∈ E, (b+1)*Fintype.card (V → Fin k) ≤
+      ∑ e ∈ E, k^2 * (goodColors k B e).card := by
+    apply sum_le_sum
+    intro e he
+    exact edge_tariff b B e (h e he).1 (h e he).2.1 (h e he).2.2.1 (h e he).2.2.2
+  rw [← Finset.mul_sum, hs] at hsum
+  simp only [sum_const, nsmul_eq_mul] at hsum
+  have hmax : ∑ d ∈ C, (retained B E d).card ≤
+      C.card * (retained B E c).card := by
+    calc
+      _ ≤ ∑ _d ∈ C, (retained B E c).card := sum_le_sum fun d hd => hc d hd
+      _ = _ := by simp
+  have hpos : 0 < C.card := card_pos.mpr hC
+  have hcancel : C.card*((b+1)*E.card) ≤ C.card*(k^2*(retained B E c).card) := calc
+    _ = E.card*((b+1)*Fintype.card (V → Fin k)) := by
+      simp only [C, card_univ]; ring
+    _ ≤ k^2 * ∑ d ∈ C, (retained B E d).card := hsum
+    _ ≤ k^2 * (C.card * (retained B E c).card) := Nat.mul_le_mul_left _ hmax
+    _ = _ := by ring
+  exact Nat.le_of_mul_le_mul_left hcancel hpos
+
+/-- Retained edges cannot leave their monochromatic components, even along
+an edge traversed in the opposite orientation. -/
+theorem same_color_of_connected {k : ℕ} (B : V → Finset V)
+    (E : Finset (V × V)) (c : V → Fin k) {x y : V}
+    (h : Relation.ReflTransGen
+      (fun a b => (a,b) ∈ retained B E c ∨ (b,a) ∈ retained B E c) x y) :
+    c x = c y := by
+  induction h with
+  | refl => rfl
+  | @tail a b _ hab ih =>
+    rcases hab with hab | hba
+    · exact ih.trans (mem_filter.mp hab).2.1
+    · exact ih.trans (mem_filter.mp hba).2.1.symm
+
+/-- Rooted-copy obstruction: if every connected copy from the bad root
+contains a blocker, none can survive the retained host. The root is assumed
+to have an incident outgoing retained edge, as in the designated side of the
+bipartite gluing argument. -/
+theorem no_connected_blocked_copy {k : ℕ} (B : V → Finset V)
+    (E : Finset (V × V)) (c : V → Fin k) {r a z : V}
+    (hra : (r,a) ∈ retained B E c) (hz : z ∈ B r)
+    (hpath : Relation.ReflTransGen
+      (fun x y => (x,y) ∈ retained B E c ∨ (y,x) ∈ retained B E c) r z) :
+    False :=
+  (mem_filter.mp hra).2.2 z hz (same_color_of_connected B E c hpath).symm
+
+section Controls
+
+/-- A tight one-blocker, three-colour witness: 6 of 27 assignments survive,
+exactly the linear-tariff lower bound. -/
+theorem sharp_one_blocker :
+    (goodColors 3 (fun _ : Fin 3 => {2}) (0,1)).card = 6 := by decide
+
+/-- If the endpoint itself is a blocker, no colouring can retain that edge. -/
+theorem blocker_edge_control :
+    (goodColors 3 (fun _ : Fin 3 => {1}) (0,1)).card = 0 := by decide
+
+/-- Keeping all colour classes really does allow unlike-coloured components:
+a 4-vertex matching can keep both edges with different endpoint colours. -/
+theorem two_classes_control :
+    (retained (fun _ : Fin 4 => ∅) {(0,1),(2,3)}
+      (fun x => if x.val < 2 then (0 : Fin 2) else 1)).card = 2 := by decide
+
+end Controls
+
+end AllColorBlocker
+
+#print axioms AllColorBlocker.pair_count
+#print axioms AllColorBlocker.triple_count
+#print axioms AllColorBlocker.edge_tariff
+#print axioms AllColorBlocker.exists_retained
+#print axioms AllColorBlocker.same_color_of_connected
+#print axioms AllColorBlocker.no_connected_blocked_copy
+#print axioms AllColorBlocker.sharp_one_blocker
+#print axioms AllColorBlocker.blocker_edge_control
+#print axioms AllColorBlocker.two_classes_control
