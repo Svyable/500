@@ -1,0 +1,9 @@
+# OpenAI family 387: rational elliptic strong BSD source replay
+
+This is a held independent reproduction, not a Svyable proof claim, and not a Palomar submission. Source: OpenAI, December 25, 2026 release, commit 0364b3e06d1c3b91010358658966a9ae79491f15, Apache-2.0. See [preprint](https://github.com/openai/math/tree/0364b3e06d1c3b91010358658966a9ae79491f15/preprints/The-strong-Birch-and-Swinnerton-Dyer-conjecture-for-elliptic-curves-over-Q-December-25-2026).
+
+Target: `WeierstrassCurve.Affine.Rat.strongBSD`, exact public donor theorem and current Formal Conjectures (commit d3dbc6f0a6e87ee69238d653b045db30ca5a6c63) statement with explicit finite generation. Do not silently drop that instance or claim the number-field statement. The donor's own `FCStrongBSD` challenge and config have no definition holes and disable nanoda. We do not alter the proof or definitions.
+
+FC and donor source bodies match for StrongBSD, bsdQuotient, continuation, local/global periods, minimal discriminant, canonical height and pairing, regulator, and Tamagawa factors. The Sha construction uses the same discrete Galois representation and local kernel intersection; proof terms and local instance names differ, and the donor inlines the older continuous-cohomology helper. Kernel-level transport to FC's newer Lean 4.36.0 remains a separate gate. FC's merged #10342 explicitly moved the Mordell–Weil finite-generation assumption into the strong statement.
+
+Native source replay on Lean 4.34.1 / Mathlib d13f23b723b8a846827a245b89c10fc7d3f11612 uses the donor lock and compatibility patches. This toolchain is below the current Palomar intake minimum, so no registration is proposed. Compiling the entire library is not required. No theorem-level certification is claimed until a source build, exact named axiom audit, independent kernel replay and official comparator receipt are available. The workflow records its exact SHA and fails closed.
