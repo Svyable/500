@@ -154,7 +154,7 @@ theorem good_prime_normalised_trace (E : WeierstrassCurve ℚ) (p : ℕ) [Fact p
   rfl
 
 /-- Exact cardinal tariff: changing membership only on a finite exception set. -/
-theorem finite_exception_tariff {ι : Type*} (s bad : Finset ι) (P Q : ι → Prop)
+theorem finite_exception_tariff {ι : Type*} (s bad : Finset ι) (P Q : ι → Prop) [DecidablePred P] [DecidablePred Q]
     (h : ∀ i ∈ s, i ∉ bad → (P i ↔ Q i)) :
     |((s.filter P).card : ℝ) / s.card - ((s.filter Q).card : ℝ) / s.card| ≤
       (bad.card : ℝ) / s.card := by
@@ -185,7 +185,7 @@ theorem finite_exception_tariff {ι : Type*} (s bad : Finset ι) (P Q : ι → P
   exact abs_le.mpr ⟨by linarith, by linarith⟩
 
 /-- All-prime frequency transport: no prime number theorem needed. -/
-theorem prime_frequency_congr_finset (bad : Finset ℕ) (P Q : ℕ → Prop)
+theorem prime_frequency_congr_finset (bad : Finset ℕ) (P Q : ℕ → Prop) [DecidablePred P] [DecidablePred Q]
     (h : ∀ p, p.Prime → p ∉ bad → (P p ↔ Q p)) {r : ℝ}
     (hQ : Tendsto (fun N : ℕ =>
       (((Nat.primesBelow N).filter Q).card : ℝ) / (Nat.primesBelow N).card)
@@ -227,7 +227,7 @@ theorem fc_interval_from_semicircle (E : WeierstrassCurve ℚ) (score : ℕ → 
   exact prime_frequency_congr_finset bad
     (fun p => a ≤ normalisedAp E p ∧ normalisedAp E p ≤ b)
     (fun p => a ≤ score p ∧ score p ≤ b)
-    (fun p hprime hp => by rw [hscore p hprime hp]) (r := cdf b - cdf a) (by simpa using hf)
+    (fun p hprime hp => by rw [hscore p hprime hp]) (r := cdf b - cdf a) hf
 
 /-- One changed label among three observations attains the tariff exactly. -/
 theorem finite_exception_sharp :
