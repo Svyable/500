@@ -1,0 +1,10 @@
+import FactorialShiftGcdCore
+#print axioms FactorialShift.divided_triangle
+#print axioms FactorialShift.divided_three_orientations
+#print axioms FactorialShift.primitiveTariff_le
+#print axioms FactorialShift.primitiveTariff_zero
+#print axioms FactorialShift.primitiveTariff_zero_value
+#print axioms FactorialShift.primitive_shift_budget
+#print axioms FactorialShift.primitiveTariff_prime_pow
+#print axioms FactorialShift.half_factorial_control
+#print axioms FactorialShift.uniform_prime_primitive
