@@ -178,7 +178,7 @@ theorem half_factorial_control (n : ℕ) (hn : 2≤n) :
     · exact (Nat.prime_maxPrimeFac_of_one_lt hq).dvd_factorial.mp (Nat.maxPrimeFac_dvd.trans qdiv)
     · exact (Nat.maxPrimeFac_le : q.maxPrimeFac≤q).trans (by omega)
   · rw [primitiveTariff,hr,Nat.gcd_eq_right qdiv,Nat.div_self qp]
-    simp [R,OAI.NumberTheory.ABC.radical]
+    simp [q,R,OAI.NumberTheory.ABC.radical]
 
 /-- Keep the coefficient 1−θ from the actual primorial PNT, replacing only
 the shift-size hypothesis by the cheaper primitive tariff. -/
