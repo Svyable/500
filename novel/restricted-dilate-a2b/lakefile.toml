@@ -1,0 +1,38 @@
+name = "restricted_dilate_a2b"
+defaultTargets = ["RestrictedDilate", "Bound", "Scale", "Sides", "Chains", "EvenChain", "Closure", "ClosureMain", "Main", "Reflect", "SideBound", "Theorem"]
+
+[[lean_lib]]
+name = "RestrictedDilate"
+
+[[lean_lib]]
+name = "Bound"
+
+[[lean_lib]]
+name = "Scale"
+
+[[lean_lib]]
+name = "Sides"
+
+[[lean_lib]]
+name = "Chains"
+
+[[lean_lib]]
+name = "EvenChain"
+
+[[lean_lib]]
+name = "Closure"
+
+[[lean_lib]]
+name = "ClosureMain"
+
+[[lean_lib]]
+name = "Main"
+
+[[lean_lib]]
+name = "Reflect"
+
+[[lean_lib]]
+name = "SideBound"
+
+[[lean_lib]]
+name = "Theorem"
