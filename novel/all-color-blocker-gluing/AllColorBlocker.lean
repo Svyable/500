@@ -318,7 +318,8 @@ theorem exact_budget_tariff (b : ℕ) (B : V → Finset V) (e : V × V)
   have hpow : b^(b-a) ≤ (b+1)^(b-a) := Nat.pow_le_pow_left (Nat.le_succ b) _
   change b^b*N ≤ (b+1)^(b+1)*G
   calc
-    _ = b^(b-a)*(b^a*N) := by rw [← ha, pow_add]; ring
+    _ = b^(b-a+a)*N := congrArg (fun n => b^n*N) ha.symm
+    _ = b^(b-a)*(b^a*N) := by rw [pow_add]; ring
     _ ≤ (b+1)^(b-a)*(b^a*N) := Nat.mul_le_mul_right _ hpow
     _ = (b+1)^(b-a)*((b+1)^(a+1)*G) := by rw [he]
     _ = _ := by rw [← Nat.mul_assoc, ← pow_add, ha']
@@ -431,6 +432,11 @@ exactly the linear-tariff lower bound. -/
 theorem sharp_one_blocker :
     (goodColors 3 (fun _ : Fin 3 => {2}) (0,1)).card = 6 := by decide
 
+/-- Two blockers and three colours retain exactly 12 of 81 assignments,
+attaining the sharper two-blocker tariff. -/
+theorem sharp_two_blockers :
+    (goodColors 3 (fun _ : Fin 4 => {2,3}) (0,1)).card = 12 := by decide
+
 /-- If the endpoint itself is a blocker, no colouring can retain that edge. -/
 theorem blocker_edge_control :
     (goodColors 3 (fun _ : Fin 3 => {1}) (0,1)).card = 0 := by decide
@@ -457,5 +463,6 @@ end AllColorBlocker
 #print axioms AllColorBlocker.same_color_of_connected
 #print axioms AllColorBlocker.no_connected_blocked_copy
 #print axioms AllColorBlocker.sharp_one_blocker
+#print axioms AllColorBlocker.sharp_two_blockers
 #print axioms AllColorBlocker.blocker_edge_control
 #print axioms AllColorBlocker.two_classes_control
