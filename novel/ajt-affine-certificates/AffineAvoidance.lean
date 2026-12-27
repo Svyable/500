@@ -220,7 +220,7 @@ variable [DecidableEq ι]
 
 /-- Append one homogenizing coordinate. -/
 def border (A : Matrix ι ι K) (c : ι → K) : Matrix (ι ⊕ Unit) (ι ⊕ Unit) K :=
-  Matrix.fromBlocks A (fun i _ => c i) 0 1
+  Matrix.fromBlocks A (Matrix.of fun i _ => c i) 0 1
 
 theorem border_det (A : Matrix ι ι K) (c : ι → K) :
     (border A c).det = A.det := by
@@ -230,13 +230,11 @@ theorem border_det (A : Matrix ι ι K) (c : ι → K) :
 theorem border_left (A : Matrix ι ι K) (c : ι → K) (z : ι ⊕ Unit → K) (i : ι) :
     (border A c).mulVec z (Sum.inl i) =
       A.mulVec (z ∘ Sum.inl) i + c i * z (Sum.inr ()) := by
-  simp [border, Matrix.mulVec, dotProduct, Fintype.sum_sum_type,
-    Matrix.fromBlocks_apply₁₁, Matrix.fromBlocks_apply₁₂]
+  simp [border, Matrix.mulVec, dotProduct, Fintype.sum_sum_type]
 
 theorem border_right (A : Matrix ι ι K) (c : ι → K) (z : ι ⊕ Unit → K) :
     (border A c).mulVec z (Sum.inr ()) = z (Sum.inr ()) := by
-  simp [border, Matrix.mulVec, dotProduct, Fintype.sum_sum_type,
-    Matrix.fromBlocks_apply₂₁, Matrix.fromBlocks_apply₂₂]
+  simp [border, Matrix.mulVec, dotProduct, Fintype.sum_sum_type]
 
 /-- A single-variable homogeneous lift is equivalent to affine avoidance:
 divide the homogeneous vector by its nonzero final coordinate. -/
@@ -347,12 +345,12 @@ theorem twoForms_affine (b c : F) :
     rw [hc4]
     by_cases hi : i = 0
     · subst i; simp [m]
-    · simp [m, Finsupp.single_apply, hi]
+    · simp [m, hi]
   obtain ⟨x, hx, hL⟩ := exists_avoid_of_coefficient L hdegree m hm hc
     (fun _ => Finset.univ.erase 0) hs
   refine ⟨x, fun i => by simpa using hx i, ?_, ?_⟩
-  · simpa using hL (X 0 + X 1, b) (by simp [L, twoForms])
-  · simpa using hL (X 0 - X 1, c) (by simp [L, twoForms])
+  · simpa only [Prod.fst, Prod.snd, map_add, eval_X] using hL (X 0 + X 1, b) (by simp [L, twoForms])
+  · simpa only [Prod.fst, Prod.snd, map_sub, eval_X] using hL (X 0 - X 1, c) (by simp [L, twoForms])
 
 end Controls
 end AffineAvoidance

@@ -35,6 +35,10 @@ jobs:
           ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe|constant|opaque)\b' AffineAvoidance.lean
           lake --wfail build AffineAvoidance
           lake env lean -DwarningAsError=true AffineAvoidance.lean
+      - name: Independent finite arithmetic controls
+        run: |
+          python3 check.py
+          python3 -O check.py
       - name: Strict named axiom audit
         run: |
           set -euo pipefail
