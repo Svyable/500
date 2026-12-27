@@ -144,7 +144,7 @@ theorem exists_acyclic_chainTail_sharp (A : Finset α)
       have hfil : (Finset.univ : Finset S).filter (· ∈ U) = U := by
         ext x
         simp
-      rw [← Finset.sum_filter, hfil, Finset.sum_const, nsmul_eq_mul, hu]
+      rw [← Finset.sum_filter, hfil, Finset.sum_const, nsmul_eq_mul, hu, Nat.cast_id]
     have hrest : (∑ x : S, if x = x₀ then D else 0) = D := by simp
     rw [hbase, hrest]
     dsimp [D]
