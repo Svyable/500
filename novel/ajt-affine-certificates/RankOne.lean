@@ -100,7 +100,8 @@ theorem grid_sum (S : ι → Finset K) (v : ι → K) (t : K)
         simp [x, hab.symm]
         linear_combination heq
 
-/-- Removing two specified field values costs at most two choices. -/
+omit [Field K] in
+/-- Removing two specified values costs at most two choices. -/
 theorem two_erase_card (a b : K) :
     Fintype.card K - 2 ≤ ((Finset.univ.erase a).erase b).card := by
   have h1 : (Finset.univ.erase a : Finset K).card = Fintype.card K - 1 := by simp
