@@ -1,0 +1,56 @@
+name: Switching overlap tariff
+on:
+  push:
+    branches: ['research/switching-overlap-tariff']
+  pull_request:
+    paths:
+      - 'research/switching-spectral-consensus/OverlapTariff.lean'
+      - 'research/switching-spectral-consensus/OverlapControls.lean'
+      - 'research/switching-spectral-consensus/overlap-check.py'
+      - '.github/workflows/switching-overlap-tariff.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-and-kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact head and Lean toolchain
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Source and warning-fatal audit
+        working-directory: research/switching-spectral-consensus
+        run: |
+          set -euxo pipefail
+          lake exe cache get
+          lake build OverlapTariff OverlapControls
+          lake env lean -DwarningAsError=true OverlapTariff.lean | tee overlap-audit.log
+          lake env lean -DwarningAsError=true OverlapControls.lean | tee overlap-client.log
+          ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' OverlapTariff.lean OverlapControls.lean
+          python3 - <<'PY'
+          import re
+          rows = re.findall(r"'(Svyable\.SwitchingConsensus\.[^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", open('overlap-audit.log').read() + open('overlap-client.log').read())
+          assert len(rows) == 15, rows
+          for name, ax in rows:
+              assert set(filter(None, map(str.strip, ax.split(',')))) <= {'propext','Classical.choice','Quot.sound'}, (name,ax)
+          print("15 named standard-only audits")
+          PY
+      - name: Independent Lean kernel replay
+        working-directory: research/switching-spectral-consensus
+        run: |
+          set -euxo pipefail
+          lake env leanchecker --verbose OverlapTariff
+          lake env leanchecker --verbose OverlapControls
+      - name: Independent exact overlap controls
+        working-directory: research/switching-spectral-consensus
+        run: |
+          python3 overlap-check.py
+          python3 -O overlap-check.py

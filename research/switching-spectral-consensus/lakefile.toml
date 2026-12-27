@@ -1,6 +1,6 @@
 name = "switching-spectral-consensus"
 version = "0.1.0"
-defaultTargets = ["SwitchingConsensus", "AlternatingPath"]
+defaultTargets = ["SwitchingConsensus", "AlternatingPath", "OverlapTariff", "OverlapControls"]
 [leanOptions]
 autoImplicit = false
 warn.sorry = true
@@ -13,3 +13,9 @@ name = "SwitchingConsensus"
 
 [[lean_lib]]
 name = "AlternatingPath"
+
+[[lean_lib]]
+name = "OverlapTariff"
+
+[[lean_lib]]
+name = "OverlapControls"
