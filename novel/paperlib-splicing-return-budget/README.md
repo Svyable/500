@@ -1,0 +1,7 @@
+# Actual PaperLib acyclic splicing consumes the shared Mathlib first-return API
+
+Source excerpt: [PaperLib first-return splicing, Apache-2.0](https://github.com/google-deepmind/formal-papers/blob/a83cc06f548cf3e81555fba2de928e8d66fbe8e5/PaperLib/GroupTheory/Perm/FirstReturn/Splicing.lean), original PaperLib contributors; blob c5af2b25763ccb185cbb50c4f26e512095a030f4. We retain the original notice, license, and relevant partial-bijection and chain-exit source. The omitted sections concern other orbit-count and splicing topics. The original dependency used a predicate first-return API at the same names as the competing Finset API. Here the endpoint is adapted, not redefined.
+
+Native dependency: [Svyable Mathlib unified first-return source](https://github.com/Svyable/mathlib4/tree/2edf3f49ab622202475c85736f05cafb93984d61), Lean 4.38.0-rc2. This is an isolated fork-pinned experiment, not an upstream Mathlib or PaperLib patch.
+
+The exact intrinsic budget of an acyclic partial bijection with codomain A is the sum of chain lengths from outside A, which equals |A|. Any completing permutation has the same entire return-time profile (each length plus one), not just the same mean. The shared native tail theorem then bounds the number of chains of length at least ℓ>0 by min(|Aᶜ|, floor(|A|/ℓ)). The exact acyclicity and extension requirements are explicit. No claim that the original PaperLib 4.37 dependency can be imported unchanged alongside the 4.38 fork: this is a focused source-level compatibility experiment.
