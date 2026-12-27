@@ -3,13 +3,15 @@ Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Sven Hardy Benson
 -/
-import Mathlib.Combinatorics.Nullstellensatz
-import Mathlib.Algebra.BigOperators.Ring.List
-import Mathlib.Algebra.Field.ZMod
-import Mathlib.Data.Matrix.Block
-import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.NormNum
+module
+
+public import Mathlib.Combinatorics.Nullstellensatz
+public import Mathlib.Algebra.BigOperators.Ring.List
+public import Mathlib.Algebra.Field.ZMod
+public import Mathlib.Data.Matrix.Block
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.Tactic.Ring
+public import Mathlib.Tactic.NormNum
 
 /-!
 # Offset-independent coefficient certificates for affine avoidance
@@ -23,6 +25,8 @@ Credit Alon (1999) for the Nullstellensatz, Wang--Yang (Hexagon 2612.08926v1)
 and Wu--Peng (Hexagon 2612.08500v1) for the affine-avoidance research context.
 This is independently implemented; it does not prove their nonvanishing input.
 -/
+@[expose] public section
+
 namespace AffineAvoidance
 
 open MvPolynomial
@@ -192,8 +196,7 @@ theorem matrix_full_grid_of_certificate [Fintype K] [DecidableEq K]
   obtain ⟨x, _, ha⟩ := exists_avoid_of_coefficient L h m hm hc
     (fun _ => Finset.univ) (by simpa using hbox)
   refine ⟨x, ?_, ?_⟩
-  · intro i
-    intro he
+  · intro i he
     apply ha (X i, -a i) (hin i)
     simp [he]
   · intro i
@@ -227,11 +230,13 @@ theorem border_det (A : Matrix ι ι K) (c : ι → K) :
   unfold border
   rw [Matrix.det_fromBlocks_zero₂₁, Matrix.det_one, mul_one]
 
+omit [DecidableEq ι] in
 theorem border_left (A : Matrix ι ι K) (c : ι → K) (z : ι ⊕ Unit → K) (i : ι) :
     (border A c).mulVec z (Sum.inl i) =
       A.mulVec (z ∘ Sum.inl) i + c i * z (Sum.inr ()) := by
   simp [border, Matrix.mulVec, dotProduct, Fintype.sum_sum_type]
 
+omit [DecidableEq ι] in
 theorem border_right (A : Matrix ι ι K) (c : ι → K) (z : ι ⊕ Unit → K) :
     (border A c).mulVec z (Sum.inr ()) = z (Sum.inr ()) := by
   simp [border, Matrix.mulVec, dotProduct, Fintype.sum_sum_type]

@@ -43,6 +43,7 @@ jobs:
         run: |
           set -euo pipefail
           cat > "$RUNNER_TEMP/Audit.lean" <<'EOF'
+          module
           import AffineAvoidance
           #print axioms AffineAvoidance.plain_degree
           #print axioms AffineAvoidance.shifted_degree
