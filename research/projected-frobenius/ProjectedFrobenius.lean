@@ -49,7 +49,7 @@ theorem det_projected (S : Submodule k V) (P F : Module.End k V)
     change (Submodule.Quotient.mk (x - z • F (P x)) : V ⧸ S) =
       Submodule.Quotient.mk x
     have hz : (Submodule.Quotient.mk (z • F (P x)) : V ⧸ S) = 0 :=
-      Submodule.Quotient.mk_eq_zero.mpr (S.smul_mem z (hF (hP.map_mem x)))
+      (Submodule.Quotient.mk_eq_zero S).mpr (S.smul_mem z (hF (hP.map_mem x)))
     rw [Submodule.Quotient.mk_sub, hz, sub_zero]
   change T.det = _
   rw [LinearMap.det_eq_det_mul_det S T hT, hr, hq]
@@ -72,8 +72,8 @@ def cosetAverage (g : G) : Module.End k V :=
 /-- The actual coset average is the representation of the coset representative
 composed with the native Reynolds projection. -/
 theorem cosetAverage_eq (g : G) :
-    cosetAverage ρ H g = (ρ g).comp (ρ.comp H.subtype).averageMap := by
-  have hmean : (ρ.comp H.subtype).averageMap =
+    cosetAverage ρ H g = (ρ g).comp (Representation.averageMap (ρ.comp H.subtype)) := by
+  have hmean : (Representation.averageMap (ρ.comp H.subtype)) =
       ⅟(Fintype.card H : k) • ∑ h : H, ρ (h : G) := by
     simp [Representation.averageMap, GroupAlgebra.average,
       Representation.asAlgebraHom_of]
@@ -81,24 +81,24 @@ theorem cosetAverage_eq (g : G) :
   apply LinearMap.ext
   intro x
   simp only [cosetAverage, LinearMap.smul_apply, LinearMap.sum_apply,
-    LinearMap.comp_apply, map_smul, map_sum, map_mul, Module.End.mul_apply]
+    LinearMap.comp_apply, map_smul, map_sum, map_mul, mul_apply_eq_comp]
 
 /-- A representative normalizing the subgroup in the indicated direction
 preserves its invariant subspace. -/
 theorem preserves_invariants (g : G)
     (hg : ∀ h ∈ H, g⁻¹ * h * g ∈ H) :
-    (ρ.comp H.subtype).invariants ≤
-      ((ρ.comp H.subtype).invariants).comap (ρ g) := by
+    (Representation.invariants (ρ.comp H.subtype)) ≤
+      ((Representation.invariants (ρ.comp H.subtype))).comap (ρ g) := by
   intro x hx
-  change ρ g x ∈ (ρ.comp H.subtype).invariants
+  change ρ g x ∈ (Representation.invariants (ρ.comp H.subtype))
   intro h
   have he := hx ⟨g⁻¹ * (h : G) * g, hg h h.property⟩
   change ρ (g⁻¹ * (h : G) * g) x = x at he
   change ρ (h : G) (ρ g x) = ρ g x
   calc
-    ρ (h : G) (ρ g x) = ρ ((h : G) * g) x := by rw [map_mul, Module.End.mul_apply]
+    ρ (h : G) (ρ g x) = ρ ((h : G) * g) x := by rw [map_mul, mul_apply_eq_comp]
     _ = ρ (g * (g⁻¹ * (h : G) * g)) x := by simp [mul_assoc]
-    _ = ρ g (ρ (g⁻¹ * (h : G) * g) x) := by rw [map_mul, Module.End.mul_apply]
+    _ = ρ g (ρ (g⁻¹ * (h : G) * g) x) := by rw [map_mul, mul_apply_eq_comp]
     _ = ρ g x := congrArg (ρ g) he
 
 /-- Local Euler denominator using the full-space coset average equals the
@@ -109,7 +109,7 @@ theorem det_cosetAverage (g : G)
     LinearMap.det (1 - z • cosetAverage ρ H g) =
       LinearMap.det (1 - z • (ρ g).restrict (preserves_invariants ρ H g hg)) := by
   rw [cosetAverage_eq]
-  exact det_projected _ _ _ (ρ.comp H.subtype).isProj_averageMap
+  exact det_projected _ _ _ (Representation.isProj_averageMap (ρ.comp H.subtype))
     (preserves_invariants ρ H g hg) z
 
 /-- The comparison also transports the reciprocals, with no separate
