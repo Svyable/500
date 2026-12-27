@@ -349,8 +349,14 @@ theorem twoForms_affine (b c : F) :
   obtain ⟨x, hx, hL⟩ := exists_avoid_of_coefficient L hdegree m hm hc
     (fun _ => Finset.univ.erase 0) hs
   refine ⟨x, fun i => by simpa using hx i, ?_, ?_⟩
-  · simpa only [Prod.fst, Prod.snd, map_add, eval_X] using hL (X 0 + X 1, b) (by simp [L, twoForms])
-  · simpa only [Prod.fst, Prod.snd, map_sub, eval_X] using hL (X 0 - X 1, c) (by simp [L, twoForms])
+  · have h := hL (X 0 + X 1, b) (by simp [L, twoForms])
+    change eval x (X 0 + X 1 : P) + b ≠ 0 at h
+    rw [eval_add, eval_X, eval_X] at h
+    exact h
+  · have h := hL (X 0 - X 1, c) (by simp [L, twoForms])
+    change eval x (X 0 - X 1 : P) + c ≠ 0 at h
+    rw [map_sub, eval_X, eval_X] at h
+    exact h
 
 end Controls
 end AffineAvoidance
