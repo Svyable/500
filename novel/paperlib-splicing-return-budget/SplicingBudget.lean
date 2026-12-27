@@ -384,8 +384,8 @@ def controlF : controlT ≃ controlA :=
 theorem control_acyclic : IsAcyclicPartialBij controlF := by
   have hstep (x y : Fin 5) (h : PartialBijStep controlF x y) : x.val < y.val := by
     obtain ⟨hx, rfl⟩ := h
-    fin_cases x <;> simp [controlT, controlF, controlP] at hx ⊢
-    all_goals decide
+    have hinc : ∀ z : controlT, z.val.val < (controlF z).val.val := by decide
+    exact hinc ⟨x, hx⟩
   intro x h
   have hl {x y : Fin 5} (hxy : Relation.TransGen (PartialBijStep controlF) x y) :
       x.val < y.val := by
@@ -465,8 +465,23 @@ theorem long_chain_sharp_control :
   have hc3 : chainExitTime controlF control_acyclic controlStart3.val = 1 := by omega
   have hu : (Finset.univ : Finset (controlAᶜ : Finset (Fin 5))) =
       {controlStart0, controlStart3} := by decide
-  rw [hu]
-  simp [hc0, hc3]
+  have hfilter : (Finset.univ.filter (fun x : (controlAᶜ : Finset (Fin 5)) =>
+      2 ≤ chainExitTime controlF control_acyclic x.val)) = {controlStart0} := by
+    ext x
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+    constructor
+    · intro hx
+      have hm : x ∈ ({controlStart0, controlStart3} : Finset _) := by
+        rw [← hu]
+        exact Finset.mem_univ _
+      rcases Finset.mem_insert.mp hm with he | he
+      · exact he
+      · rw [Finset.mem_singleton] at he
+        subst x
+        omega
+    · rintro rfl
+      omega
+  rw [hfilter, Finset.card_singleton]
   decide
 
 end Controls
