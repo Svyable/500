@@ -19,6 +19,7 @@ namespace NormalizedMatching
 
 variable {A B : Type*} [Fintype A] [Fintype B] [DecidableEq A] [DecidableEq B]
 
+omit [DecidableEq A] in
 /-- A nonnegative fractional allocation of one unit per left object, with at
 most one unit per compatible right resource, implies an actual distinct
 compatible matching. -/
@@ -54,11 +55,13 @@ capacity, shared among its compatible objects. -/
 noncomputable def normalizedWeight (a : A) (b : B) : ℝ :=
   if R a b then ((degree R b : ℕ) : ℝ)⁻¹ else 0
 
+omit [Fintype B] [DecidableEq A] [DecidableEq B] in
 theorem normalizedWeight_nonneg (a : A) (b : B) :
     0 ≤ normalizedWeight R a b := by
   unfold normalizedWeight
   split <;> positivity
 
+omit [Fintype B] [DecidableEq A] [DecidableEq B] in
 theorem column_sum (b : B) (hd : 0 < degree R b) :
     ∑ a, normalizedWeight R a b = 1 := by
   unfold normalizedWeight
@@ -184,6 +187,108 @@ theorem bottleneck_control :
   have he1 : f 1 = 0 := by simpa [bottleneck] using h1
   exact (by decide : (0 : Fin 3) ≠ 1) (hi (he0.trans he1.symm))
 
+section UniformPackets
+
+variable {V I : Type*} [Fintype V] [DecidableEq V] [Fintype I] [DecidableEq I]
+
+/-- A uniform collection of subsets of the same vertex region. -/
+abbrev Pack (V : Type*) [DecidableEq V] (r : ℕ) :=
+  {s : Finset V // s.card = r}
+
+/-- The copies of different right-hand strata remain distinguishable through
+their tags; each tag describes all subsets of its specified cardinality. -/
+abbrev Resource (V : Type*) [DecidableEq V] (k : I → ℕ) :=
+  (i : I) × Pack V (k i)
+
+def packPerm (e : V ≃ V) (r : ℕ) : Pack V r ≃ Pack V r where
+  toFun s := ⟨s.1.map e.toEmbedding, by simp [s.2]⟩
+  invFun s := ⟨s.1.map e.symm.toEmbedding, by simp [s.2]⟩
+  left_inv s := by
+    apply Subtype.ext
+    ext x
+    simp
+  right_inv s := by
+    apply Subtype.ext
+    ext x
+    simp
+
+theorem exists_packPerm (r : ℕ) (s t : Pack V r) :
+    ∃ e : V ≃ V, packPerm e r s = t := by
+  classical
+  let es : (s.1 : Set V) ≃ (t.1 : Set V) :=
+    Finset.equivOfCardEq (s.2.trans t.2.symm)
+  have hc : Fintype.card {x : V // x ∈ s.1} = Fintype.card {x : V // x ∈ t.1} := by
+    simp [Fintype.card_coe, s.2, t.2]
+  let ec : (↑s.1 : Set V)ᶜ ≃ (↑t.1 : Set V)ᶜ :=
+    Fintype.equivOfCardEq (Fintype.card_compl_eq_card_compl
+      (fun x => x ∈ s.1) (fun x => x ∈ t.1) hc)
+  let p := (Equiv.Set.compl es).symm ec
+  refine ⟨p.1, ?_⟩
+  apply Subtype.ext
+  change s.1.map p.1.toEmbedding = t.1
+  apply Finset.eq_of_subset_of_card_le
+  · intro x hx
+    obtain ⟨y, hy, rfl⟩ := mem_map.mp hx
+    have h := p.2 ⟨y, hy⟩
+    change p.1 y ∈ t.1
+    rw [h]
+    exact (es ⟨y, hy⟩).2
+  · simp [s.2, t.2]
+
+def resourcePerm (e : V ≃ V) (k : I → ℕ) : Resource V k ≃ Resource V k :=
+  Equiv.sigmaCongrRight fun i => packPerm e (k i)
+
+def compatible (r : ℕ) (k : I → ℕ) (s : Pack V r) (t : Resource V k) : Prop :=
+  Disjoint s.1 t.2.1
+
+instance (r : ℕ) (k : I → ℕ) : DecidableRel (compatible (V := V) r k) :=
+  fun s t => inferInstanceAs (Decidable (Disjoint s.1 t.2.1))
+
+/-- The cardinal capacities of disjoint-subset packet strata suffice. This
+covers any collection of tagged uniform right layers, provided each packet
+leaves enough free vertices for a left packet. No assumption of equal right
+degrees or chosen witnesses is required. -/
+theorem uniform_disjoint_matching_iff (r : ℕ) (k : I → ℕ)
+    (hfit : ∀ i, r + k i ≤ Fintype.card V) :
+    (∃ f : Pack V r → Resource V k, Function.Injective f ∧
+      ∀ s, compatible r k s (f s)) ↔
+      Nat.choose (Fintype.card V) r ≤ ∑ i, Nat.choose (Fintype.card V) (k i) := by
+  classical
+  have hleft : Fintype.card (Pack V r) = Nat.choose (Fintype.card V) r := by
+    simp [Pack]
+  rw [← hleft]
+  have hcard : Fintype.card (Resource V k) =
+      ∑ i, Nat.choose (Fintype.card V) (k i) := by
+    simp [Resource, Pack]
+  rw [← hcard]
+  apply matching_iff_capacity (compatible r k)
+  · intro b
+    have hle : r ≤ b.2.1ᶜ.card := by
+      rw [Finset.card_compl, b.2.2]
+      have := hfit b.1
+      omega
+    obtain ⟨s, hs, hsize⟩ := Finset.exists_subset_card_eq hle
+    apply Finset.card_pos.mpr
+    refine ⟨⟨s, hsize⟩, ?_⟩
+    apply Finset.mem_filter.mpr
+    refine ⟨mem_univ _, ?_⟩
+    exact Finset.disjoint_left.mpr (fun x hx hy => (mem_compl.mp (hs hx)) hy)
+  · intro a a'
+    obtain ⟨e, he⟩ := exists_packPerm r a a'
+    refine ⟨packPerm e r, resourcePerm e k, he, ?_⟩
+    intro s t
+    change Disjoint (s.1.map e.toEmbedding) (t.2.1.map e.toEmbedding) ↔ Disjoint s.1 t.2.1
+    rw [Finset.disjoint_left, Finset.disjoint_left]
+    constructor
+    · intro h x hs ht
+      exact h (mem_map.mpr ⟨x, hs, rfl⟩) (mem_map.mpr ⟨x, ht, rfl⟩)
+    · intro h x hs ht
+      obtain ⟨y, hy, rfl⟩ := mem_map.mp hs
+      obtain ⟨z, hz, heq⟩ := mem_map.mp ht
+      exact h hy ((e.injective heq) ▸ hz)
+
+end UniformPackets
+
 end NormalizedMatching
 
 #print axioms NormalizedMatching.injective_of_fractional
@@ -193,3 +298,6 @@ end NormalizedMatching
 #print axioms NormalizedMatching.matching_iff_capacity
 #print axioms NormalizedMatching.mixed_control
 #print axioms NormalizedMatching.bottleneck_control
+
+#print axioms NormalizedMatching.exists_packPerm
+#print axioms NormalizedMatching.uniform_disjoint_matching_iff

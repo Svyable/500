@@ -39,7 +39,7 @@ jobs:
           data=Path(sys.argv[1]).read_text()
           rows=re.findall(r"'NormalizedMatching\.([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
           rows += [(n,"") for n in re.findall(r"'NormalizedMatching\.([\w.]+)' does not depend on any axioms",data)]
-          expected=set("injective_of_fractional column_sum matching_of_equal_normalized_rows matching_of_transitive_left matching_iff_capacity mixed_control bottleneck_control".split())
+          expected=set("injective_of_fractional column_sum matching_of_equal_normalized_rows matching_of_transitive_left matching_iff_capacity mixed_control bottleneck_control exists_packPerm uniform_disjoint_matching_iff".split())
           assert len(rows)==len(expected) and {n for n,_ in rows}==expected, rows
           for n,a in rows:
               assert {x.strip() for x in a.split(",") if x.strip()}<={"propext","Classical.choice","Quot.sound"}, (n,a)
