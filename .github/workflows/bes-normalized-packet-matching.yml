@@ -1,0 +1,51 @@
+name: Normalized packet matching
+on:
+  push:
+    branches: [research/bes-normalized-packet-matching]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: novel/normalized-packet-matching
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          curl --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Warning-fatal and kernel verification
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe|constant|opaque)\b' NormalizedMatching.lean
+          export LEAN_NUM_THREADS=2
+          MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
+          lake exe cache get $(awk '/^import / {print $2}' NormalizedMatching.lean)
+          build=$(mktemp -d)
+          trap 'rm -rf "$build"' EXIT
+          export LEAN_PATH="$build:$(lake env printenv LEAN_PATH)"
+          lean -j2 -DwarningAsError=true -o "$build/NormalizedMatching.olean" NormalizedMatching.lean | tee "$build/audit.log"
+          python3 - "$build/audit.log" <<'PY'
+          import re, sys
+          from pathlib import Path
+          data=Path(sys.argv[1]).read_text()
+          rows=re.findall(r"'NormalizedMatching\.([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
+          rows += [(n,"") for n in re.findall(r"'NormalizedMatching\.([\w.]+)' does not depend on any axioms",data)]
+          expected=set("injective_of_fractional column_sum matching_of_equal_normalized_rows matching_of_transitive_left matching_iff_capacity mixed_control bottleneck_control exists_packPerm uniform_disjoint_matching_iff clique_packet_matching_iff rank_eight_packet_matching".split())
+          assert len(rows)==len(expected) and {n for n,_ in rows}==expected, rows
+          for n,a in rows:
+              assert {x.strip() for x in a.split(",") if x.strip()}<={"propext","Classical.choice","Quot.sound"}, (n,a)
+          print("Named standard-only audits:",len(rows))
+          PY
+          checker="$(lean --print-prefix)/bin/leanchecker"
+          export PATH="$(dirname "$checker"):$PATH"
+          cp lean-toolchain "$build/"
+          (cd "$build" && "$checker" -v NormalizedMatching)
