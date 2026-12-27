@@ -101,7 +101,7 @@ theorem diagonal_kernel {b : ℝ} (hb : 1 < b) (i n : ℕ) :
   have hbi : b^i ≠ 0 := pow_ne_zero _ (by linarith)
   rw [show n+i+1 = (n+1)+i by omega, pow_add]
   field_simp [hbi]
-  <;> ring
+  ring
 
 /-- Off-diagonal cancellation is an exact divided difference of simple
 poles, valid in either order of the two shifts. -/
@@ -109,7 +109,7 @@ theorem off_diagonal_kernel {b : ℝ} (hb : 1 < b) {i j : ℕ}
     (hij : i ≠ j) (n : ℕ) :
     kernel b i j n = (b^j-b^i)⁻¹ * (pole b (n+i)-pole b (n+j)) := by
   have hdiff : b^j-b^i ≠ 0 := sub_ne_zero.mpr
-    (fun h => hij ((pow_right_injective₀ hb) h.symm))
+    (fun h => hij ((pow_right_injective₀ (by linarith : 0 < b) (by linarith : b ≠ 1)) h.symm))
   have hi : b^(n+i+1)-1 ≠ 0 := ne_of_gt (den_pos hb (n+i))
   have hj : b^(n+j+1)-1 ≠ 0 := ne_of_gt (den_pos hb (n+j))
   unfold kernel pole
@@ -117,7 +117,7 @@ theorem off_diagonal_kernel {b : ℝ} (hb : 1 < b) {i j : ℕ}
   rw [show n+i+1=(n+1)+i by omega, pow_add] at hi
   rw [show n+j+1=(n+1)+j by omega, pow_add] at hj
   field_simp [hdiff,hi,hj]
-  <;> ring
+  ring
 
 private theorem tail_hasSum {f : ℕ → ℝ} (h : Summable f) (i : ℕ) :
     HasSum (fun n => f (n+i)) ((∑' n, f n) - ∑ n ∈ range i, f n) := by
@@ -134,32 +134,36 @@ theorem kernel_hasSum {b : ℝ} (hb : 1 < b) (i j : ℕ) :
   by_cases h : i=j
   · subst j
     have hh := (tail_hasSum (summable_term hb) i).mul_left (b^i)⁻¹
-    have hK := hh.congr (fun n => (diagonal_kernel hb i n).symm)
-    simpa [lambert, diagonal, correction, mul_sub, sub_eq_add_neg, neg_mul] using hK
+    rw [show kernel b i i = (fun n => (b^i)⁻¹ * term b (n+i)) from
+      funext (diagonal_kernel hb i)]
+    simpa [lambert, diagonal, correction, mul_sub, sub_eq_add_neg, neg_mul] using hh
   · have hh := ((tail_hasSum (summable_pole hb) i).sub
       (tail_hasSum (summable_pole hb) j)).mul_left (b^j-b^i)⁻¹
-    have hK := hh.congr (fun n => (off_diagonal_kernel hb h n).symm)
-    convert hK using 1
+    rw [show kernel b i j = (fun n => (b^j-b^i)⁻¹ *
+      (pole b (n+i)-pole b (n+j))) from funext (off_diagonal_kernel hb h)]
+    convert hh using 1
     simp [diagonal, correction, h]
-    <;> ring
+    ring
 
 private theorem cast_pole (b : ℚ) (n : ℕ) :
-    (pole b n : ℝ) = pole (b:ℝ) n := by simp [pole]
+    ((pole b n : ℚ) : ℝ) = pole (b:ℝ) n := by simp [pole]
 private theorem cast_term (b : ℚ) (n : ℕ) :
-    (term b n : ℝ) = term (b:ℝ) n := by simp [term, cast_pole]
+    ((term b n : ℚ) : ℝ) = term (b:ℝ) n := by simp [term, cast_pole]
 private theorem cast_diagonal (b : ℚ) (i j : ℕ) :
-    (diagonal b i j : ℝ) = diagonal (b:ℝ) i j := by
+    ((diagonal b i j : ℚ) : ℝ) = diagonal (b:ℝ) i j := by
   by_cases h : i=j <;> simp [diagonal,h]
 private theorem cast_correction (b : ℚ) (i j : ℕ) :
-    (correction b i j : ℝ) = correction (b:ℝ) i j := by
-  by_cases h : i=j <;> simp [correction,h,cast_pole,cast_term]
+    ((correction b i j : ℚ) : ℝ) = correction (b:ℝ) i j := by
+  by_cases h : i=j
+  · simp [correction,h,cast_term]
+  · simp [correction,h,cast_pole]
 
 private theorem hasSum_finset {I : Type*} (s : Finset I)
     (f : I → ℕ → ℝ) (v : I → ℝ) (h : ∀ i ∈ s, HasSum (f i) (v i)) :
     HasSum (fun n => ∑ i ∈ s, f i n) (∑ i ∈ s, v i) := by
   classical
   induction s using Finset.induction_on with
-  | empty => simpa using (hasSum_zero : HasSum (fun _ : ℕ => (0:ℝ)) 0)
+  | empty => simp
   | @insert i s hi ih =>
     simpa [sum_insert hi] using
       ((h i (mem_insert_self i s)).add (ih fun j hj => h j (mem_insert_of_mem hj)))
@@ -175,12 +179,13 @@ theorem filtered_eq_product {m : ℕ} (b : ℚ) (A B : Fin m → ℚ) (n : ℕ) 
       (∑ j, (B j:ℝ)*pole (b:ℝ) (n+j.val)) := by
   unfold filtered
   simp only [Finset.mul_sum, Finset.sum_mul]
+  rw [Finset.sum_comm]
   apply sum_congr rfl
   intro i _
   apply sum_congr rfl
   intro j _
   simp [kernel]
-  <;> ring
+  ring
 
 /-- Coefficient of the sole irrational Lambert value. -/
 def pairing {m : ℕ} (b : ℚ) (A B : Fin m → ℚ) : ℚ :=
@@ -208,8 +213,8 @@ theorem filtered_hasSum {m : ℕ} {b : ℚ} (hb : 1 < b)
     ring
   have hh := hasSum_finset (univ : Finset (Fin m))
     (fun i n => ∑ j, ((A i*B j:ℚ):ℝ)*kernel (b:ℝ) i.val j.val n)
-    (fun i => ∑ j, ((A i*B j*diagonal b i.val j.val:ℚ):ℝ)*lambert (b:ℝ) +
-      ((A i*B j*correction b i.val j.val:ℚ):ℝ))
+    (fun i => ∑ j, (((A i*B j*diagonal b i.val j.val:ℚ):ℝ)*lambert (b:ℝ) +
+      ((A i*B j*correction b i.val j.val:ℚ):ℝ)))
     (fun i _ => hasSum_finset univ _ _ (fun j _ => h i j))
   convert hh using 1
   simp only [pairing, boundary, Rat.cast_sum, Finset.sum_add_distrib, ← Finset.sum_mul]
@@ -228,7 +233,8 @@ theorem irrational_filtered_iff {m : ℕ} {b : ℚ} (hb : 1 < b)
     (hZ : Irrational (lambert (b:ℝ))) (A B : Fin m → ℚ) :
     Irrational (∑' n, filtered b A B n) ↔ pairing b A B ≠ 0 := by
   rw [(filtered_hasSum hb A B).tsum_eq, irrational_add_ratCast_iff,
-    irrational_ratCast_mul_iff, hZ, and_true]
+    irrational_ratCast_mul_iff]
+  simp [hZ]
 
 /-- Every nonzero signed filter has strictly positive weighted square norm,
 so under the same base irrationality premise its self-product cannot cancel. -/
@@ -239,7 +245,8 @@ theorem self_pairing_pos {m : ℕ} {b : ℚ} (hb : 1 < b)
   have hp : 0 < A i*A i*(b^i.val)⁻¹ := by
     have hh : 0 < A i * A i := mul_self_pos.mpr hi
     positivity
-  refine hp.trans_le (single_le_sum (fun j _ => ?_) (mem_univ i))
+  refine hp.trans_le (single_le_sum (f := fun j : Fin m => A j*A j*(b^j.val)⁻¹)
+    (fun j _ => ?_) (mem_univ i))
   exact mul_nonneg (mul_self_nonneg _) (by positivity)
 
 theorem irrational_self {m : ℕ} {b : ℚ} (hb : 1 < b)
