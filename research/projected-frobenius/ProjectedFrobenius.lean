@@ -81,7 +81,7 @@ theorem cosetAverage_eq (g : G) :
   simp only [cosetAverage, LinearMap.smul_apply, LinearMap.sum_apply,
     LinearMap.comp_apply, map_smul, map_sum, map_mul, mul_apply_eq_comp]
 
-omit [Invertible (Fintype.card H : k)] in
+omit [Invertible (Fintype.card H : k)] [Fintype H] in
 /-- A representative normalizing the subgroup in the indicated direction
 preserves its invariant subspace. -/
 theorem preserves_invariants (g : G)
