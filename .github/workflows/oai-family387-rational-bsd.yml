@@ -1,0 +1,89 @@
+name: OpenAI family 387 rational BSD source replay
+on:
+  push:
+    branches:
+      - audit/oai-family387-rational-bsd
+    paths:
+      - '.github/workflows/oai-family387-rational-bsd.yml'
+      - 'research/oai-family387-rational-bsd/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      OAI_PIN: '0364b3e06d1c3b91010358658966a9ae79491f15'
+      LEAN_NUM_THREADS: '2'
+      GLIBC_TUNABLES: 'glibc.malloc.mmap_max=0:glibc.malloc.arena_max=1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Exact release source only
+        uses: actions/checkout@v4
+        with:
+          repository: openai/math
+          ref: '0364b3e06d1c3b91010358658966a9ae79491f15'
+          path: donor
+          sparse-checkout: lean
+          persist-credentials: false
+      - name: Install exact Lean
+        working-directory: donor/lean
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$OAI_PIN"
+          test "$(cat lean-toolchain)" = "leanprover/lean4:v4.34.1"
+          curl --retry 5 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          df -h .
+      - name: Restore pinned dependencies and cache
+        working-directory: donor/lean
+        run: |
+          set -euo pipefail
+          lean --version
+          cp lake-manifest.json "$RUNNER_TEMP/oai-manifest.json"
+          lake update
+          python3 - "$RUNNER_TEMP/oai-manifest.json" lake-manifest.json <<'PY'
+          import json, sys
+          pre, post = (json.load(open(p)) for p in sys.argv[1:])
+          get = lambda m: {k["name"]: (k.get("url"),k.get("rev"),k.get("subDir")) for k in m["packages"]}
+          assert get(pre) == get(post), (get(pre), get(post))
+          print("Exact release dependency pins preserved")
+          PY
+          lake exe cache get
+          df -h .
+      - name: Build actual target and standalone challenge
+        working-directory: donor/lean
+        run: |
+          set -euo pipefail
+          lake --wfail build ComparatorChallenges.FCStrongBSD OAI.NumberTheory.EllipticCurve.BSD.FormalConjectures
+          cat ComparatorChallenges/FCStrongBSD.json
+          df -h .
+      - name: Exact named axiom audit
+        working-directory: donor/lean
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/BSDAudit.lean" <<'LEAN'
+          import OAI.NumberTheory.EllipticCurve.BSD.FormalConjectures
+          #check WeierstrassCurve.Affine.Rat.strongBSD
+          #print axioms WeierstrassCurve.Affine.Rat.strongBSD
+          LEAN
+          lake env lean -DwarningAsError=true "$RUNNER_TEMP/BSDAudit.lean" | tee "$RUNNER_TEMP/bsd-audit.log"
+          python3 - "$RUNNER_TEMP/bsd-audit.log" <<'PY'
+          import re, sys
+          text=open(sys.argv[1]).read()
+          found=re.findall(r"'WeierstrassCurve\.Affine\.Rat\.strongBSD' depends on axioms: \[([^\]]*)\]",text)
+          assert len(found)==1, text
+          assert set(map(str.strip,found[0].split(","))) <= {"propext","Classical.choice","Quot.sound"}, found
+          print("Exact rational strong BSD standard-only audit")
+          PY
+      - name: Independent kernel source replay
+        working-directory: donor/lean
+        run: |
+          set -euo pipefail
+          checker="$(lean --print-prefix)/bin/leanchecker"
+          test -x "$checker"
+          lake env "$checker" -v OAI.NumberTheory.EllipticCurve.BSD.FormalConjectures
