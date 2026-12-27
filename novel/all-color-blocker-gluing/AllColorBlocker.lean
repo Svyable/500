@@ -159,9 +159,10 @@ theorem add_blocker_count (k : ℕ) {S : Finset V} {x y z : V}
     simpa [pinned, old, goodColors, filter_filter, and_comm, Nat.mul_comm] using h.symm
   have he : old.filter (fun c => ¬ c z = c x) = new := by
     ext c
-    simp only [old, new, goodColors, mem_filter, mem_univ, true_and, Good,
-      forall_mem_insert]
-    simp only [mem_filter, mem_univ, true_and]
+    change c ∈ (goodColors k (fun _ => S) (x,y)).filter (fun c => ¬ c z = c x) ↔
+      c ∈ goodColors k (fun _ => insert z S) (x,y)
+    simp only [goodColors, mem_filter, mem_univ, true_and]
+    simp only [Good, forall_mem_insert]
     tauto
   have hs : pinned.card + new.card = old.card := by
     simpa only [pinned, he] using
