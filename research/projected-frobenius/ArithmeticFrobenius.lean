@@ -47,13 +47,13 @@ theorem frob_mul_iff (g : G) (hg : IsArithFrobAt R g Q) (h : G) :
     rw [smul_sub, ← mul_smul]
     have h1 : (g * h) • x - x ^ Nat.card (R ⧸ Q.under R) ∈ Q := hh x
     have h2 : g • x - x ^ Nat.card (R ⧸ Q.under R) ∈ Q := hg x
-    convert Q.sub_mem h1 h2 using 1 <;> ring
+    convert Q.sub_mem h1 h2 using 1; ring
   · intro hh x
     change (g * h) • x - x ^ Nat.card (R ⧸ Q.under R) ∈ Q
     have h1 := (stable_mem Q g hg (h • x - x)).mpr (Ideal.mem_inertia.mp hh x)
     rw [smul_sub, ← mul_smul] at h1
     have h2 : g • x - x ^ Nat.card (R ⧸ Q.under R) ∈ Q := hg x
-    convert Q.add_mem h1 h2 using 1 <;> ring
+    convert Q.add_mem h1 h2 using 1; ring
 
 /-- The representative normalizes the inertia subgroup in the direction
 needed for preservation of subgroup invariants. -/
@@ -88,7 +88,9 @@ theorem frobSet_eq (g : G) (hg : IsArithFrobAt R g Q) :
   · intro hσ
     let h : Q.inertia G :=
       ⟨g⁻¹ * σ, (frob_mul_iff Q g hg _).mp (by simpa [mul_assoc] using hσ)⟩
-    exact ⟨h, by simp [cosetEmbedding, h, mul_assoc]⟩
+    refine ⟨h, ?_⟩
+    change g * (g⁻¹ * σ) = σ
+    simp [mul_assoc]
   · rintro ⟨h, rfl⟩
     exact (frob_mul_iff Q g hg _).mpr h.property
 
@@ -114,7 +116,7 @@ theorem frobAverage_eq (g : G) (hg : IsArithFrobAt R g Q) :
       ProjectedFrobenius.cosetAverage ρ (Q.inertia G) g := by
   rw [frobAverage, frobSet_eq Q g hg, Finset.card_map, Finset.card_univ,
     Finset.sum_map, ProjectedFrobenius.cosetAverage]
-  simp [cosetEmbedding, invOf_eq_inv]
+  rw [invOf_eq_inv]
 
 variable [FiniteDimensional k V]
 
@@ -135,7 +137,7 @@ section NumberFields
 open NumberField
 
 variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L]
-  [Algebra K L]
+  [Algebra K L] [IsGalois K L]
 
 /-- The native group-action congruence is exactly the ring-of-integers
 algebra-hom congruence used by the FC statement. -/
@@ -144,16 +146,15 @@ theorem mapAlgEquiv_frob_iff (g : L ≃ₐ[K] L) (Q : Ideal (𝓞 L)) :
       IsArithFrobAt (𝓞 K) g Q := by
   rfl
 
-variable [IsGalois K L]
 
 /-- An actual nonzero number-field prime always has an arithmetic
 Frobenius in the finite relative Galois group. -/
 theorem finite_frob_exists
     (P : IsDedekindDomain.HeightOneSpectrum (𝓞 L)) :
     ∃ g : L ≃ₐ[K] L, IsArithFrobAt (𝓞 K) g P.asIdeal := by
-  haveI : Finite ((𝓞 L) ⧸ P.asIdeal) :=
+  have : Finite ((𝓞 L) ⧸ P.asIdeal) :=
     Ideal.finiteQuotientOfFreeOfNeBot P.asIdeal P.ne_bot
-  haveI : IsGaloisGroup (L ≃ₐ[K] L) (𝓞 K) (𝓞 L) :=
+  have : IsGaloisGroup (L ≃ₐ[K] L) (𝓞 K) (𝓞 L) :=
     IsGaloisGroup.of_isFractionRing _ _ _ K L
   exact IsArithFrobAt.exists_of_isInvariant _ _ _
 
@@ -186,7 +187,7 @@ theorem fcLocalFactor :
           (ProjectedFrobenius.preserves_invariants ρ
             (P.asIdeal.inertia (L ≃ₐ[K] L)) g (frob_normalizes P.asIdeal g hg))))⁻¹ := by
   obtain ⟨g, hg⟩ := finite_frob_exists (K := K) P
-  letI : Invertible (Fintype.card (P.asIdeal.inertia (L ≃ₐ[K] L)) : ℂ) :=
+  let : Invertible (Fintype.card (P.asIdeal.inertia (L ≃ₐ[K] L)) : ℂ) :=
     invertibleOfNonzero (by exact_mod_cast Fintype.card_ne_zero)
   refine ⟨g, hg, fun z => ?_⟩
   rw [fcAverage_eq]
