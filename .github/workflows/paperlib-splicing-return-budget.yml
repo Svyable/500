@@ -41,13 +41,14 @@ jobs:
           data=Path(sys.argv[1]).read_text()
           rows=re.findall(r"'Equiv.Perm\.([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
           rows += [(n,"") for n in re.findall(r"'Equiv.Perm\.([\w.]+)' does not depend on any axioms",data)]
-          expected=set("firstReturnTime_compl_eq_chainExitTime_add_one firstReturnTime_compl_eq_of_two_extends returnSaturation_compl_eq_univ_of_extends sum_firstReturnTime_compl_sub_one_eq_card exists_permutation_extension sum_chainExitTime_eq_card card_long_chains_le".split())
+          expected=set("firstReturnTime_compl_eq_chainExitTime_add_one firstReturnTime_compl_eq_of_two_extends returnSaturation_compl_eq_univ_of_extends sum_firstReturnTime_compl_sub_one_eq_card exists_permutation_extension sum_chainExitTime_eq_card card_long_chains_le two_extension_control missed_cycle_control".split())
           assert len(rows)==len(expected) and {n for n,_ in rows}==expected, rows
           for n,a in rows:
               assert {x.strip() for x in a.split(",") if x.strip()}<={"propext","Classical.choice","Quot.sound"}, (n,a)
           print("Named standard-only audits:",len(rows))
           PY
-          checker="$(lean --print-prefix)/bin/leanchecker"
-          export PATH="$(dirname "$checker"):$PATH"
-          cp lean-toolchain "$build/"
-          (cd "$build" && "$checker" -v Mathlib.Dynamics.FirstReturn && "$checker" -v Mathlib.GroupTheory.Perm.Cycle.Return && "$checker" -v SplicingBudget)
+          export PATH="$(lean --print-prefix)/bin:$PATH"
+          names="Equiv.Perm.firstReturnTime_compl_eq_chainExitTime_add_one Equiv.Perm.firstReturnTime_compl_eq_of_two_extends Equiv.Perm.returnSaturation_compl_eq_univ_of_extends Equiv.Perm.sum_firstReturnTime_compl_sub_one_eq_card Equiv.Perm.exists_permutation_extension Equiv.Perm.sum_chainExitTime_eq_card Equiv.Perm.card_long_chains_le Equiv.Perm.two_extension_control Equiv.Perm.missed_cycle_control Equiv.Perm.sum_firstReturnTime_eq_card_saturation Equiv.Perm.card_longReturnStarts_le"
+          leanexport SplicingBudget -- $names > "$build/splicing.export"
+          leanchecker --silent --from-export "$build/splicing.export"
+          lake check --from-export "$build/splicing.export"

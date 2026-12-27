@@ -366,6 +366,93 @@ theorem card_long_chains_le [Fintype α] {T A : Finset α} {f : T ≃ A}
   simpa only [he, hcomp, Nat.add_sub_cancel] using h
 
 end SplicingBudget
+
+section Controls
+
+open Finset
+
+def controlT : Finset (Fin 5) := {0,1,3}
+def controlA : Finset (Fin 5) := {1,2,4}
+
+def controlP : Perm (Fin 5) :=
+  Equiv.swap 0 1 * Equiv.swap 1 2 * Equiv.swap 3 4
+
+def controlQ : Perm (Fin 5) :=
+  Equiv.swap 0 1 * Equiv.swap 1 2 * Equiv.swap 2 3 * Equiv.swap 3 4
+
+def controlF : controlT ≃ controlA :=
+  Equiv.subtypeEquiv controlP (by decide)
+
+theorem control_acyclic : IsAcyclicPartialBij controlF := by
+  have hstep (x y : Fin 5) (h : PartialBijStep controlF x y) : x.val < y.val := by
+    obtain ⟨hx, rfl⟩ := h
+    fin_cases x <;> simp [controlT, controlF, controlP] at hx ⊢
+  intro x h
+  have hl {x y : Fin 5} (hxy : Relation.TransGen (PartialBijStep controlF) x y) :
+      x.val < y.val := by
+    induction hxy with
+    | single h => exact hstep _ _ h
+    | tail _ h ih => exact ih.trans (hstep _ _ h)
+  exact (Nat.lt_irrefl x.val) (hl h)
+
+theorem controlP_extends : ∀ x : controlT, controlP x.val = (controlF x).val := by decide
+theorem controlQ_extends : ∀ x : controlT, controlQ x.val = (controlF x).val := by decide
+
+def controlStart0 : (controlAᶜ : Finset (Fin 5)) := ⟨0, by decide⟩
+def controlStart3 : (controlAᶜ : Finset (Fin 5)) := ⟨3, by decide⟩
+
+theorem controlP_at0 : controlP.firstReturnTime controlAᶜ controlStart0 = 3 := by
+  apply firstReturnTime_eq_of_minimal_hit _ _ _ _ (by decide) (by decide)
+  intro j hj hk
+  interval_cases j <;> decide
+
+theorem controlP_at3 : controlP.firstReturnTime controlAᶜ controlStart3 = 2 := by
+  apply firstReturnTime_eq_of_minimal_hit _ _ _ _ (by decide) (by decide)
+  intro j hj hk
+  interval_cases j <;> decide
+
+/-- Two completions induce different retained permutations but have identical
+whole return profiles: delays 3 and 2, with total excess 3. -/
+theorem two_extension_control :
+    controlP.firstReturnTime controlAᶜ controlStart0 = 3 ∧
+    controlQ.firstReturnTime controlAᶜ controlStart0 = 3 ∧
+    controlP.firstReturnTime controlAᶜ controlStart3 = 2 ∧
+    controlQ.firstReturnTime controlAᶜ controlStart3 = 2 ∧
+    controlP.firstReturnPerm controlAᶜ ≠ controlQ.firstReturnPerm controlAᶜ ∧
+    (∑ x : (controlAᶜ : Finset (Fin 5)), chainExitTime controlF control_acyclic x.val) = 3 := by
+  have hq0 := (firstReturnTime_compl_eq_of_two_extends control_acyclic
+    controlP_extends controlQ_extends controlStart0).symm.trans controlP_at0
+  have hq3 := (firstReturnTime_compl_eq_of_two_extends control_acyclic
+    controlP_extends controlQ_extends controlStart3).symm.trans controlP_at3
+  refine ⟨controlP_at0, hq0, controlP_at3, hq3, ?_, ?_⟩
+  · intro h
+    have he := congrArg (fun p : Perm (controlAᶜ : Finset (Fin 5)) => (p controlStart0).val) h
+    change (controlP.firstReturnMap controlAᶜ controlStart0).val =
+      (controlQ.firstReturnMap controlAᶜ controlStart0).val at he
+    rw [firstReturnMap_apply, firstReturnMap_apply, controlP_at0, hq0] at he
+    exact (by decide : ¬ ((controlP ^ 3) (controlStart0.val) =
+      (controlQ ^ 3) (controlStart0.val))) he
+  · exact (sum_chainExitTime_eq_card control_acyclic).trans (by decide)
+
+/-- If a removed cycle is missed, full ambient budget would be too large.
+Here 0 is a removed fixed point, and 1 returns through the removed point 2. -/
+def missedA : Finset (Fin 3) := {0,2}
+def missedP : Perm (Fin 3) := Equiv.swap 1 2
+def missedStart : (missedAᶜ : Finset (Fin 3)) := ⟨1, by decide⟩
+
+theorem missed_cycle_control :
+    missedP.firstReturnTime missedAᶜ missedStart = 2 ∧ missedA.card = 2 ∧
+      (∑ x : (missedAᶜ : Finset (Fin 3)), missedP.firstReturnTime missedAᶜ x - 1) = 1 := by
+  have ht : missedP.firstReturnTime missedAᶜ missedStart = 2 := by
+    apply firstReturnTime_eq_of_minimal_hit _ _ _ _ (by decide) (by decide)
+    intro j hj hk
+    interval_cases j <;> decide
+  refine ⟨ht, by decide, ?_⟩
+  have he : (Finset.univ : Finset (missedAᶜ : Finset (Fin 3))) = {missedStart} := by decide
+  rw [he, Finset.sum_singleton, ht]
+
+end Controls
+
 end Equiv.Perm
 
 #print axioms Equiv.Perm.firstReturnTime_compl_eq_chainExitTime_add_one
@@ -375,3 +462,6 @@ end Equiv.Perm
 #print axioms Equiv.Perm.exists_permutation_extension
 #print axioms Equiv.Perm.sum_chainExitTime_eq_card
 #print axioms Equiv.Perm.card_long_chains_le
+
+#print axioms Equiv.Perm.two_extension_control
+#print axioms Equiv.Perm.missed_cycle_control
