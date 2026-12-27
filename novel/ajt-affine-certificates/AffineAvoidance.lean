@@ -243,6 +243,7 @@ theorem border_right (A : Matrix ι ι K) (c : ι → K) (z : ι ⊕ Unit → K)
 
 /-- A single-variable homogeneous lift is equivalent to affine avoidance:
 divide the homogeneous vector by its nonzero final coordinate. -/
+omit [DecidableEq ι] in
 theorem bordered_iff_affine (A : Matrix ι ι K) (c : ι → K) :
     HasNowhereZeroPair (border A c) ↔
       ∃ x : ι → K, (∀ i, x i ≠ 0) ∧ ∀ i, A.mulVec x i + c i ≠ 0 := by
