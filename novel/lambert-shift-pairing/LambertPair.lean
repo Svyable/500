@@ -112,10 +112,12 @@ theorem off_diagonal_kernel {b : ℝ} (hb : 1 < b) {i j : ℕ}
     (fun h => hij ((pow_right_injective₀ (by linarith : 0 < b) (by linarith : b ≠ 1)) h.symm))
   have hi : b^(n+i+1)-1 ≠ 0 := ne_of_gt (den_pos hb (n+i))
   have hj : b^(n+j+1)-1 ≠ 0 := ne_of_gt (den_pos hb (n+j))
+  have hpowi : b^(n+i+1) = b^(n+1)*b^i := by rw [← pow_add]; congr 1; omega
+  have hpowj : b^(n+j+1) = b^(n+1)*b^j := by rw [← pow_add]; congr 1; omega
   unfold kernel pole
-  rw [show n+i+1=(n+1)+i by omega, show n+j+1=(n+1)+j by omega, pow_add, pow_add]
-  rw [show n+i+1=(n+1)+i by omega, pow_add] at hi
-  rw [show n+j+1=(n+1)+j by omega, pow_add] at hj
+  rw [hpowi,hpowj]
+  rw [hpowi] at hi
+  rw [hpowj] at hj
   generalize hX : b^(n+1) = X at *
   generalize hU : b^i = U at *
   generalize hW : b^j = W at *
@@ -140,7 +142,7 @@ theorem kernel_hasSum {b : ℝ} (hb : 1 < b) (i j : ℕ) :
     rw [show kernel b i i = (fun n => (b^i)⁻¹ * term b (n+i)) from
       funext (diagonal_kernel hb i)]
     convert hh using 1
-    simp only [lambert, diagonal, correction, if_pos rfl]
+    simp [lambert, diagonal, correction]
     ring
   · have hh := ((tail_hasSum (summable_pole hb) i).sub
       (tail_hasSum (summable_pole hb) j)).mul_left (b^j-b^i)⁻¹
