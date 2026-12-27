@@ -1,6 +1,6 @@
 name = "ajt-affine-certificates"
 version = "0.1.0"
-defaultTargets = ["AffineAvoidance"]
+defaultTargets = ["AffineAvoidance", "RankOne"]
 
 [[require]]
 name = "mathlib"
@@ -9,3 +9,6 @@ rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
 
 [[lean_lib]]
 name = "AffineAvoidance"
+
+[[lean_lib]]
+name = "RankOne"
