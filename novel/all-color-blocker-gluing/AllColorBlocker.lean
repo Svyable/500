@@ -108,6 +108,7 @@ instance {k : ℕ} (B : V → Finset V) (c : V → Fin k) (e : V × V) :
 def goodColors (k : ℕ) (B : V → Finset V) (e : V × V) : Finset (V → Fin k) :=
   univ.filter fun c => Good B c e
 
+omit [Fintype V] in
 private theorem good_update {k : ℕ} {S : Finset V} {x y z : V}
     (hxz : x ≠ z) (hyz : y ≠ z) (hz : z ∉ S)
     {c : V → Fin k} (hc : Good (fun _ => S) c (x,y)) (a : Fin k) :
@@ -160,10 +161,11 @@ theorem add_blocker_count (k : ℕ) {S : Finset V} {x y z : V}
     ext c
     simp only [old, new, goodColors, mem_filter, mem_univ, true_and, Good,
       forall_mem_insert]
+    simp only [mem_filter, mem_univ, true_and]
     tauto
   have hs : pinned.card + new.card = old.card := by
     simpa only [pinned, he] using
-      (card_filter_add_card_filter_not old (fun c => c z = c x))
+      (card_filter_add_card_filter_not (s := old) (fun c => c z = c x))
   change k * new.card = (k-1)*old.card
   calc
     _ = k*old.card - k*pinned.card := by rw [← hs, Nat.mul_add]; omega
@@ -320,7 +322,7 @@ theorem whole_host_tariff (b : ℕ) (B : V → Finset V) (E : Finset (V × V))
         (fun x => (B x).image fun y => (x,y)) b
         (fun x _ => card_image_le.trans (hB x)))
   have hs : bad.card + safe.card = E.card :=
-    card_filter_add_card_filter_not _ _
+    card_filter_add_card_filter_not (s := E) _
   have hc : E.card - Fintype.card V*b ≤ safe.card := by omega
   obtain ⟨c, hz⟩ := exists_retained b B safe (fun e he =>
     ⟨hloop e (mem_filter.mp he).1, hself e.1, (mem_filter.mp he).2, hB e.1⟩)
