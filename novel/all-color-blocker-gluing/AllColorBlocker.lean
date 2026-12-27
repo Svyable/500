@@ -211,6 +211,37 @@ theorem exists_retained (b : ℕ) (B : V → Finset V) (E : Finset (V × V))
     _ = _ := by ring
   exact Nat.le_of_mul_le_mul_left hcancel hpos
 
+/-- In the whole loopless host, discarding edges to listed blockers costs at
+most b times the number of possible source vertices. The retained graph still
+contains the advertised fraction of the remaining original edges. -/
+theorem whole_host_tariff (b : ℕ) (B : V → Finset V) (E : Finset (V × V))
+    (hloop : ∀ e ∈ E, e.1 ≠ e.2)
+    (hself : ∀ x, x ∉ B x) (hB : ∀ x, (B x).card ≤ b) :
+    ∃ c : V → Fin (2*b+1), (b+1)*(E.card - Fintype.card V*b) ≤
+      (2*b+1)^2 * (retained B E c).card := by
+  classical
+  let bad := E.filter fun e => e.2 ∈ B e.1
+  let safe := E.filter fun e => e.2 ∉ B e.1
+  have hb : bad.card ≤ Fintype.card V*b := by
+    have hsub : bad ⊆ (univ : Finset V).biUnion
+        (fun x => (B x).image fun y => (x,y)) := by
+      intro e he
+      exact mem_biUnion.mpr ⟨e.1, mem_univ _, mem_image.mpr
+        ⟨e.2, (mem_filter.mp he).2, Prod.eta _⟩⟩
+    refine (card_le_card hsub).trans ?_
+    simpa only [card_univ] using
+      (card_biUnion_le_card_mul (univ : Finset V)
+        (fun x => (B x).image fun y => (x,y)) b
+        (fun x _ => card_image_le.trans (hB x)))
+  have hs : bad.card + safe.card = E.card :=
+    card_filter_add_card_filter_not _ _
+  have hc : E.card - Fintype.card V*b ≤ safe.card := by omega
+  obtain ⟨c, hz⟩ := exists_retained b B safe (fun e he =>
+    ⟨hloop e (mem_filter.mp he).1, hself e.1, (mem_filter.mp he).2, hB e.1⟩)
+  refine ⟨c, (Nat.mul_le_mul_left _ hc).trans (hz.trans ?_)⟩
+  exact Nat.mul_le_mul_left _ (card_le_card fun e he =>
+    mem_filter.mpr ⟨(mem_filter.mp (mem_filter.mp he).1).1, (mem_filter.mp he).2⟩)
+
 /-- Retained edges cannot leave their monochromatic components, even along
 an edge traversed in the opposite orientation. -/
 theorem same_color_of_connected {k : ℕ} (B : V → Finset V)
@@ -262,6 +293,7 @@ end AllColorBlocker
 #print axioms AllColorBlocker.triple_count
 #print axioms AllColorBlocker.edge_tariff
 #print axioms AllColorBlocker.exists_retained
+#print axioms AllColorBlocker.whole_host_tariff
 #print axioms AllColorBlocker.same_color_of_connected
 #print axioms AllColorBlocker.no_connected_blocked_copy
 #print axioms AllColorBlocker.sharp_one_blocker
