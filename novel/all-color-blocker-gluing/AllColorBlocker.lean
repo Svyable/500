@@ -108,6 +108,92 @@ instance {k : ℕ} (B : V → Finset V) (c : V → Fin k) (e : V × V) :
 def goodColors (k : ℕ) (B : V → Finset V) (e : V × V) : Finset (V → Fin k) :=
   univ.filter fun c => Good B c e
 
+private theorem good_update {k : ℕ} {S : Finset V} {x y z : V}
+    (hxz : x ≠ z) (hyz : y ≠ z) (hz : z ∉ S)
+    {c : V → Fin k} (hc : Good (fun _ => S) c (x,y)) (a : Fin k) :
+    Good (fun _ => S) (Function.update c z a) (x,y) := by
+  refine ⟨by simpa [hxz, hyz] using hc.1, ?_⟩
+  intro w hw
+  have hwz : w ≠ z := fun h => hz (by simpa [← h] using hw)
+  simpa [hwz, hxz] using hc.2 w hw
+
+private noncomputable def pinnedEquiv (k : ℕ) {S : Finset V} {x y z : V}
+    (hxz : x ≠ z) (hyz : y ≠ z) (hz : z ∉ S) :
+    {c : V → Fin k // Good (fun _ => S) c (x,y)} ≃
+      {c : V → Fin k // Good (fun _ => S) c (x,y) ∧ c z = c x} × Fin k where
+  toFun c := (⟨Function.update c.val z (c.val x),
+    ⟨good_update hxz hyz hz c.property _, by simp [hxz]⟩⟩, c.val z)
+  invFun p := ⟨Function.update p.1.val z p.2,
+    good_update hxz hyz hz p.1.property.1 _⟩
+  left_inv c := by
+    apply Subtype.ext
+    funext v
+    by_cases h : v = z
+    · subst v; simp
+    · simp [h]
+  right_inv p := by
+    rcases p with ⟨⟨c, hc⟩, a⟩
+    apply Prod.ext
+    · apply Subtype.ext
+      funext v
+      by_cases h : v = z
+      · subst v; simp [hxz, hc.2]
+      · simp [h]
+    · simp
+
+/-- The exact cost of adding a previously absent distinct blocker: it
+subtracts precisely one colour from the independent fibre at that vertex. -/
+theorem add_blocker_count (k : ℕ) {S : Finset V} {x y z : V}
+    (hxz : x ≠ z) (hyz : y ≠ z) (hz : z ∉ S) :
+    k * (goodColors k (fun _ => insert z S) (x,y)).card =
+      (k-1) * (goodColors k (fun _ => S) (x,y)).card := by
+  classical
+  let old := goodColors k (fun _ => S) (x,y)
+  let pinned := old.filter fun c => c z = c x
+  let new := goodColors k (fun _ => insert z S) (x,y)
+  have hp : k * pinned.card = old.card := by
+    have h := Fintype.card_congr (pinnedEquiv k hxz hyz hz)
+    rw [Fintype.card_prod, Fintype.card_fin, Fintype.card_subtype,
+      Fintype.card_subtype] at h
+    simpa [pinned, old, goodColors, filter_filter, and_comm, Nat.mul_comm] using h.symm
+  have he : old.filter (fun c => ¬ c z = c x) = new := by
+    ext c
+    simp only [old, new, goodColors, mem_filter, mem_univ, true_and, Good,
+      forall_mem_insert]
+    tauto
+  have hs : pinned.card + new.card = old.card := by
+    simpa only [pinned, he] using
+      (card_filter_add_card_filter_not old (fun c => c z = c x))
+  change k * new.card = (k-1)*old.card
+  calc
+    _ = k*old.card - k*pinned.card := by rw [← hs, Nat.mul_add]; omega
+    _ = k*old.card - old.card := by rw [hp]
+    _ = _ := by rw [Nat.sub_mul, one_mul]
+
+/-- Exact independent-colour law for all listed blockers. It is uniform
+over actual host graphs and does not require disjoint blocker sets for
+different edges. -/
+theorem exact_edge_tariff (k : ℕ) {S : Finset V} {x y : V}
+    (hxy : x ≠ y) (hx : x ∉ S) (hy : y ∉ S) :
+    k^(S.card+1) * (goodColors k (fun _ => S) (x,y)).card =
+      (k-1)^S.card * Fintype.card (V → Fin k) := by
+  classical
+  induction S using Finset.induction_on with
+  | empty => simpa [goodColors, Good, pairColors] using pair_count k hxy
+  | @insert z S hz ih =>
+    have hxz : x ≠ z := fun h => hx (by simp [h])
+    have hyz : y ≠ z := fun h => hy (by simp [h])
+    have hx' : x ∉ S := fun h => hx (mem_insert_of_mem h)
+    have hy' : y ∉ S := fun h => hy (mem_insert_of_mem h)
+    rw [card_insert_of_notMem hz, pow_succ (k-1)]
+    calc
+      _ = k^(S.card+1)*(k*(goodColors k (fun _ => insert z S) (x,y)).card) := by
+        rw [pow_succ]; ring
+      _ = k^(S.card+1)*((k-1)*(goodColors k (fun _ => S) (x,y)).card) := by
+        rw [add_blocker_count k hxz hyz hz]
+      _ = (k-1)*(k^(S.card+1)*(goodColors k (fun _ => S) (x,y)).card) := by ring
+      _ = _ := by rw [ih hx' hy']; ring
+
 /-- Every colouring in a monochromatic pair class either retains the edge
 or lies in at least one monochromatic blocker triple class. -/
 theorem cover (k : ℕ) (B : V → Finset V) (e : V × V) :
@@ -291,6 +377,8 @@ end AllColorBlocker
 
 #print axioms AllColorBlocker.pair_count
 #print axioms AllColorBlocker.triple_count
+#print axioms AllColorBlocker.add_blocker_count
+#print axioms AllColorBlocker.exact_edge_tariff
 #print axioms AllColorBlocker.edge_tariff
 #print axioms AllColorBlocker.exists_retained
 #print axioms AllColorBlocker.whole_host_tariff
