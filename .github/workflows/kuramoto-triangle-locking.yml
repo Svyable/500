@@ -1,0 +1,55 @@
+name: Kuramoto triangle locking
+on:
+  push:
+    branches: ['research/kuramoto-triangle-locking']
+  pull_request:
+    paths:
+      - 'research/kuramoto-triangle-locking/**'
+      - '.github/workflows/kuramoto-triangle-locking.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact head and pinned toolchain
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Independent exact algebraic controls
+        working-directory: research/kuramoto-triangle-locking
+        run: |
+          python3 check.py
+          python3 -O check.py
+      - name: Build and audit actual locking theorems
+        working-directory: research/kuramoto-triangle-locking
+        run: |
+          set -euxo pipefail
+          lake exe cache get
+          lake build TriangleLocking
+          lake env lean -DwarningAsError=true TriangleLocking.lean | tee audit.log
+          ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' TriangleLocking.lean
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          rows = re.findall(r"'(Svyable\.KuramotoTriangle\.[^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", Path("audit.log").read_text())
+          expected = {"cohesive_lt_lock","cStar_spec","amplitude_factor","amplitude_max","trig_amplitude_le","locked_third","locked_upper","locked_iff","locked_at_max","cohesive_upper","cohesive_locked_iff"}
+          if {name.rsplit(".",1)[1] for name, _ in rows} != expected: raise RuntimeError(rows)
+          for name, ax in rows:
+              if not set(filter(None,map(str.strip,ax.split(",")))) <= {"propext","Classical.choice","Quot.sound"}:
+                  raise RuntimeError((name,ax))
+          print("11 named standard-only declarations audited")
+          PY
+      - name: Independent fresh kernel replay
+        working-directory: research/kuramoto-triangle-locking
+        run: |
+          set -euxo pipefail
+          lake env leanchecker --fresh TriangleLocking
