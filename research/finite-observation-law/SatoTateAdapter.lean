@@ -58,12 +58,14 @@ theorem cdf_integral {a b : ℝ} (ha : -1 ≤ a) (hab : a ≤ b) (hb : b ≤ 1) 
     fun_prop [cdf]) hderiv (density_continuous.intervalIntegrable a b)
 
 private theorem cdf_one : cdf 1 = 1 := by
-  simp [cdf] <;> field_simp <;> ring
+  simp [cdf]
+  field_simp
+  ring
 
 private theorem cdf_neg_one : cdf (-1) = 0 := by
   simp [cdf]
   field_simp
-  <;> ring
+  ring
 
 /-- An actual native measure, not merely a real-valued interval mass. -/
 noncomputable def semicircleMeasure : Measure ℝ :=
@@ -80,7 +82,7 @@ theorem semicircle_interval {a b : ℝ} (ha : -1 ≤ a) (hab : a ≤ b) (hb : b 
 
 theorem semicircle_univ : semicircleMeasure univ = 1 := by
   have he : semicircleMeasure univ = semicircleMeasure (Icc (-1 : ℝ) 1) := by
-    simp [semicircleMeasure, withDensity_apply, Measure.restrict_restrict_of_subset]
+    simp [semicircleMeasure, withDensity_apply]
   rw [he, semicircle_interval (by norm_num) (by norm_num) (by norm_num), cdf_one, cdf_neg_one]
   norm_num
 
@@ -132,7 +134,7 @@ theorem reduced_point_card (E : WeierstrassCurve ℚ) (p : ℕ) [Fact p.Prime]
       exact W.equation_iff x y)
   rw [Nat.card_congr (W.pointEquiv.trans e.optionCongr)]
   change Nat.card (Option (affineSolutions E p)) = _
-  letI : Fintype (affineSolutions E p) := Fintype.ofFinite _
+  let : Fintype (affineSolutions E p) := Fintype.ofFinite _
   simp [Nat.card_eq_fintype_card]
 
 theorem good_prime_trace (E : WeierstrassCurve ℚ) (p : ℕ) [Fact p.Prime]
@@ -148,7 +150,8 @@ theorem good_prime_normalised_trace (E : WeierstrassCurve ℚ) (p : ℕ) [Fact p
     [(reduced E p).IsElliptic] :
     normalisedAp E p = ((p : ℝ) + 1 - Nat.card (reduced E p).toAffine.Point) / (2 * √p) := by
   rw [normalisedAp, good_prime_trace]
-  push_cast <;> rfl
+  push_cast
+  rfl
 
 /-- Exact cardinal tariff: changing membership only on a finite exception set. -/
 theorem finite_exception_tariff {ι : Type*} (s bad : Finset ι) (P Q : ι → Prop)
@@ -207,6 +210,7 @@ theorem prime_frequency_congr_finset (bad : Finset ℕ) (P Q : ℕ → Prop)
 
 /-- The exact FC numerical limit once the continuous observation law is the semicircle law
 and the score agrees with FC's normalized point count outside finitely many indices. -/
+set_option maxHeartbeats 1000000 in
 theorem fc_interval_from_semicircle (E : WeierstrassCurve ℚ) (score : ℕ → ℝ) (bad : Finset ℕ)
     (hscore : ∀ p ∉ bad, normalisedAp E p = score p)
     (h : ∀ f : ℝ →ᵇ ℂ, Tendsto (fun N : ℕ =>
@@ -219,14 +223,18 @@ theorem fc_interval_from_semicircle (E : WeierstrassCurve ℚ) (score : ℕ → 
   have hf := ObservationLaw.prime_interval_frequency score semicircleLaw h hab
     (semicircle_singleton a) (semicircle_singleton b)
   rw [semicircle_real_interval ha hab hb] at hf
-  apply prime_frequency_congr_finset bad _ _ _ hf
-  intro p hp
-  rw [hscore p hp]
+  exact prime_frequency_congr_finset bad
+    (fun p => a ≤ normalisedAp E p ∧ normalisedAp E p ≤ b)
+    (fun p => a ≤ score p ∧ score p ≤ b) (fun p hp => by rw [hscore p hp]) hf
 
 /-- One changed label among three observations attains the tariff exactly. -/
 theorem finite_exception_sharp :
     |((( ({2, 3, 5} : Finset ℕ).filter (fun _ => False)).card : ℝ) / 3) -
       ((( ({2, 3, 5} : Finset ℕ).filter (fun p => p = 2)).card : ℝ) / 3)| = 1 / 3 := by
+  have hfilter : ( ({2,3,5} : Finset ℕ).filter (fun p => p = 2)) = {2} := by
+    ext n
+    simp
+  rw [hfilter]
   norm_num
 
 #print axioms density_nonneg
