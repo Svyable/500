@@ -42,8 +42,9 @@ theorem distance_columns {m n : ℕ} (P Q : Grid m n) :
     gridDistance P Q = ∑ j, axisSupport (fun i => diff P Q i j) := by
   classical
   unfold gridDistance differing axisSupport
-  simp only [card_eq_sum_ones, sum_filter, diff_cell_zero]
+  simp only [card_eq_sum_ones, sum_filter]
   rw [← Finset.univ_product_univ, Finset.sum_product, Finset.sum_comm]
+  simp [diff_cell_zero]
 
 theorem distance_comm {m n : ℕ} (P Q : Grid m n) :
     gridDistance P Q = gridDistance Q P := by
@@ -284,7 +285,7 @@ theorem classify_zero_weight (w : ℕ → ℤ) (l r : ℕ)
   have hcase : weightedSum w 0 u = 0 ∨ weightedSum w 0 u = q ∨
       weightedSum w 0 u = -q := by
     by_contra hn
-    push_neg at hn
+    push Not at hn
     have hmemL : weightedSum w 0 u ∈ L.filter f :=
       List.mem_filter.mpr ⟨weighted_mem w 0 l u huv, by simp [f,hn]⟩
     have hmemR : weightedSum w 0 u ∈ (R.map (fun z => -z)).filter f :=
@@ -309,20 +310,24 @@ theorem classify_zero_weight (w : ℕ → ℤ) (l r : ℕ)
   rcases hcase with hz | hp | hn
   · left
     apply same 0 (fun _ => by simp) (weighted_zero w 0 _)
-    simpa [weighted_zero] using hz
+    change weightedSum w 0 u = weightedSum w 0 (0 : Fin l → ℤ)
+    rw [weighted_zero]
+    exact hz
   · exact Or.inr (Or.inl (same a ha ha0 hp))
   · right; right
     apply same (-a) (fun i => by have := ha i; simp only [Pi.neg_apply]; omega)
       (by rw [weighted_neg,ha0,neg_zero])
-    simpa [q, ← weighted_neg] using hn
+    change weightedSum w 0 u = weightedSum w 0 (-(fun i : Fin l => a (i.castAdd r)))
+    rw [weighted_neg]
+    exact hn
 
-private theorem a4T : Ternary a4 := by decide
+private theorem a4T : Ternary a4 := by unfold Ternary; decide
 private theorem a4V : LowVanish 4 a4 := by
   intro d hd
   have he : d=0 ∨ d=1 ∨ d=2 ∨ d=3 := by omega
   rcases he with rfl|rfl|rfl|rfl <;> decide
 
-private theorem a5T : Ternary a5 := by decide
+private theorem a5T : Ternary a5 := by unfold Ternary; decide
 private theorem a5V : LowVanish 5 a5 := by
   intro d hd
   have he : d=0 ∨ d=1 ∨ d=2 ∨ d=3 ∨ d=4 := by omega
