@@ -21,7 +21,7 @@ Source motivation: OpenAI math family 387, Sato–Tate continuous-test formulati
 namespace Svyable.ObservationLaw
 
 open MeasureTheory Filter Set
-open scoped ENNReal Topology Classical
+open scoped ENNReal Topology Classical BoundedContinuousFunction
 
 variable {ι : Type*}
 
@@ -55,10 +55,10 @@ theorem law_measureReal (s : Finset ι) (score : ι → ℝ) (h : s.Nonempty) (A
   classical
   have hs : (∑ i ∈ s, Measure.dirac (score i)) A =
       ((s.filter (fun i => score i ∈ A)).card : ℝ≥0∞) := by
-    simp [sum_apply, Measure.dirac_apply, Set.indicator_apply, ← Finset.sum_filter]
+    simp [sum_apply, Measure.dirac_apply, Set.indicator_apply]
   rw [law_nonempty s score h, measureReal_def, smul_apply, smul_eq_mul, hs,
     ENNReal.toReal_mul, ENNReal.toReal_inv]
-  simp [div_eq_inv_mul, mul_comm]
+  simp [div_eq_inv_mul]
 
 /-- Bounded continuous complex tests are exactly empirical averages. -/
 theorem law_integral (s : Finset ι) (score : ι → ℝ) (h : s.Nonempty) (f : ℝ →ᵇ ℂ) :
@@ -125,9 +125,9 @@ theorem boundary_atom_counterexample :
   refine ⟨continuous_diracProba.continuousAt.tendsto.comp tendsto_one_div_add_atTop_nhds_zero_nat,
     ?_, ?_⟩
   · intro n
-    have hn : (0 : ℝ) < 1 / ((n : ℝ) + 1) := by positivity
-    simp [measureReal_def, Set.indicator_apply, hn.ne']
-  · simp [measureReal_def, Set.indicator_apply]
+    have hn : (n : ℝ) + 1 ≠ 0 := by positivity
+    simp [measureReal_def, Set.indicator_apply, hn]
+  · simp [measureReal_def]
 
 #print axioms law_measureReal
 #print axioms law_integral
