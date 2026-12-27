@@ -66,7 +66,7 @@ theorem law_integral (s : Finset ι) (score : ι → ℝ) (h : s.Nonempty) (f : 
       (∑ i ∈ s, f (score i)) / s.card := by
   rw [law_nonempty s score h, integral_smul_measure,
     integral_finsetSum_measure (fun i _ => f.integrable (Measure.dirac (score i)))]
-  simp [ENNReal.toReal_inv, Algebra.smul_def, div_eq_inv_mul, mul_comm]
+  simp [ENNReal.toReal_inv, Algebra.smul_def, div_eq_inv_mul]
 
 /-- The portmanteau specialization: only the two boundary atoms can obstruct the interval limit. -/
 theorem interval_of_weak {κ : Type*} {l : Filter κ} {u : κ → ProbabilityMeasure ℝ}
@@ -100,7 +100,7 @@ theorem interval_frequency {κ : Type*} {l : Filter κ} (s : κ → Finset ι) (
     exact (law_integral (s n) score hp f).symm
   apply (interval_of_weak hw hab ha hb).congr'
   filter_upwards [hn] with n hp
-  exact law_measureReal (s n) score hp (Icc a b)
+  simpa only [Set.mem_Icc] using law_measureReal (s n) score hp (Icc a b)
 
 /-- The exact all-primes-below-N denominator in the FC formulation. -/
 theorem prime_interval_frequency (score : ℕ → ℝ) (μ : ProbabilityMeasure ℝ)
@@ -126,7 +126,7 @@ theorem boundary_atom_counterexample :
     ?_, ?_⟩
   · intro n
     have hn : (n : ℝ) + 1 ≠ 0 := by positivity
-    simp [measureReal_def, Set.indicator_apply, hn]
+    simp [measureReal_def, hn]
   · simp [measureReal_def]
 
 #print axioms law_measureReal
