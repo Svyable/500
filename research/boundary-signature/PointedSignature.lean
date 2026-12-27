@@ -153,7 +153,7 @@ no permutation can send zero to one while fixing zero. -/
 theorem singleton_zero_falsifier :
     SameSignature (fun _ : Unit => (0 : ℕ)) (fun _ : Unit => (1 : ℕ)) ∧
       ¬ PointedSignature 0 (fun _ : Unit => (0 : ℕ)) (fun _ : Unit => (1 : ℕ)) := by
-  refine ⟨fun _ _ => Iff.rfl, ?_⟩
+  refine ⟨fun _ _ => ⟨fun _ => rfl, fun _ => rfl⟩, ?_⟩
   intro h
   exact Nat.one_ne_zero ((h.2 ()).mp rfl)
 
