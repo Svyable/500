@@ -36,7 +36,7 @@ statements of the FC file (the open main question, the Bose–Chowla lower
 bound, White's variant, and the general-`r` variants), which are out of
 scope for this package.
 
-The `sorry` is the comparator placeholder by design; `Solution.lean` is
+The two placeholders are for Comparator; `Solution.lean` is
 sorry-free. Scope: Green's 2001 upper bound
 `f(N) ≤ ((7/2)^{1/3} + o(1)) N^{1/3}` only. White's improved constant
 (FC `erdos_241.variants.upper_bound_white`) is NOT part of this package

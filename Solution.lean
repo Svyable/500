@@ -27,7 +27,7 @@ public import GreenB3IntervalAssembly
 @[expose] public section
 
 open Filter Finset
-open scoped Asymptotics
+open scoped Asymptotics Topology
 
 namespace Erdos241
 

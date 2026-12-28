@@ -8,9 +8,9 @@ lean --version | grep -F "version 4.36.0"
 export LEAN_NUM_THREADS="${LEAN_NUM_THREADS:-2}"
 
 # Static hygiene: solution path sorry-free; challenge carries exactly
-# the one comparator placeholder sorry.
+# two comparator placeholders.
 if grep -En '\b(sorry|admit|sorryAx|native_decide|axiom|unsafe)\b' Solution.lean; then exit 1; fi
-test "$(grep -cE '^[[:space:]]*sorry[[:space:]]*$' Challenge.lean)" = 1
+test "$(grep -cE '\bsorry$' Challenge.lean)" = 2
 
 lake build
 
@@ -49,7 +49,7 @@ import json, sys
 from pathlib import Path
 cfg = json.loads(Path("comparator-erdos241-green.json").read_text())
 cfg.pop("enable_nanoda", None)
-assert cfg["theorem_names"] == ["Erdos241.erdos_241.variants.upper_bound"], cfg
+assert cfg["theorem_names"] == ["Erdos241.erdos_241.variants.upper_bound", "Erdos241.green_blocks"], cfg
 assert cfg["definition_names"] == ["Erdos241.f"], cfg
 assert "external_kernels" not in cfg
 cfg["external_kernels"] = {name: [sys.argv[1] + "/bin/" + binary]
