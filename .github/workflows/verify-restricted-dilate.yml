@@ -1,0 +1,97 @@
+name: Restricted dilate exact source verification
+on:
+  push:
+    branches: [verify/restricted-dilate-44b54d2]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 44b54d2eeee3af2905f6fca3013285cf9d979ff6
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: novel/restricted-dilate-a2b
+          build: false
+          lint: false
+          test: false
+      - name: Verify immutable source and independent fresh replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "44b54d2eeee3af2905f6fca3013285cf9d979ff6"
+          cd novel/restricted-dilate-a2b
+          echo "Exact checkout: $(git rev-parse HEAD)"
+          test "$(cat lean-toolchain)" = "leanprover/lean4:v4.36.0"
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' *.lean; then exit 1; fi
+          if grep -En '^import ' *.lean | grep -vE '^([^:]*):[0-9]+:import (Init|RestrictedDilate|Bound|Scale|Sides|Chains|EvenChain|Closure|ClosureMain|Main|Reflect|SideBound)$'; then exit 1; fi
+          lake build -- -DwarningAsError=true
+          lake env leanchecker Theorem
+          lake env leanchecker --fresh Theorem
+          cat > ExactDilateAudit.lean <<'LEAN'
+          import Theorem
+          open RestrictedDilate
+          #print axioms restricted_dilate_bound
+          #print axioms restricted_dilate_bound_sub
+          #print axioms restricted_dilate_sharp
+          #print axioms restricted_dilate_k_three
+          #print axioms restricted_dilate_constant_sharp
+          #print axioms rcard_progression_shift
+          #print axioms mem_rawSums
+          #print axioms rlist_nodup
+          #print axioms mem_rlist
+          example {A : List Int} (hs : A.Pairwise (· < ·)) (hk : 4 ≤ A.length) :
+              3 * A.length - 4 ≤ ((A.flatMap fun a =>
+                (A.filter fun b => b ≠ a).map fun b => a + 2 * b).eraseDups).length :=
+            restricted_dilate_bound_sub hs hk
+          example {A : List Int} {x : Int} :
+              x ∈ rlist A ↔ ∃ a ∈ A, ∃ b ∈ A, a ≠ b ∧ x = a + 2 * b := by
+            rw [mem_rlist, mem_rawSums]
+          example {a d : Int} (hd : d ≠ 0) {k : Nat} (hk : 4 ≤ k) :
+              rcard (progression a d k) = 3 * k - 4 := rcard_progression_shift hd hk
+          example : rcard [-5, -2, 1, 4] = 8 := by decide
+          example : rcard [0, 1, 2, 4] = 8 := by decide
+          example : rcard [0, 1, 2] = 4 := by decide
+          example : ¬ (∀ A : List Int, IsSet A → 4 ≤ A.length →
+              3 * A.length - 3 ≤ rcard A) := by
+            intro h
+            have hbad := h (interval 4) (interval_sorted 4) (by decide)
+            exact restricted_dilate_constant_sharp.2 hbad
+          LEAN
+          lake env lean -DwarningAsError=true ExactDilateAudit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          names=['restricted_dilate_bound','restricted_dilate_bound_sub','restricted_dilate_sharp',
+            'restricted_dilate_k_three','restricted_dilate_constant_sharp','rcard_progression_shift',
+            'mem_rawSums','rlist_nodup','mem_rlist']
+          log=open('audit.log').read()
+          for name in names:
+              m=re.search(r"'[^']*\."+name+r"' depends on axioms: \[([^\]]*)\]",log)
+              if not m:
+                  if re.search(r"'[^']*\."+name+r"' does not depend on any axioms",log):
+                      continue
+                  raise SystemExit('missing: '+name)
+              assert set(x.strip() for x in m.group(1).split(',') if x.strip()) <= {'propext','Classical.choice','Quot.sound'}
+          print('PASS: nine named endpoint audits, standard only')
+          PY
+          # Mutation in scratch only: the checked source is never changed.
+          python3 - <<'PY'
+          from pathlib import Path
+          src=Path('Theorem.lean').read_text()
+          old="theorem restricted_dilate_bound {A : List Int} (hs : IsSet A) (hk : 4 ≤ A.length) :\n    3 * A.length ≤ rcard A + 4 := by"
+          assert src.count(old)==1
+          Path('MutatedTheorem.lean').write_text(src.replace(old,old.replace('+ 4','+ 3'),1))
+          PY
+          if lake env lean -DwarningAsError=true MutatedTheorem.lean > mutation.log 2>&1; then
+            echo "ERROR: stronger false bound accepted"
+            exit 1
+          fi
+          cat mutation.log
+          grep -Eq 'omega|unsolved goals|type mismatch' mutation.log
+          echo 'PASS: stronger false theorem rejected'
+          git diff --exit-code -- .
