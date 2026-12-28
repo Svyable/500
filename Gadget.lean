@@ -4,7 +4,12 @@ SPDX-License-Identifier: Apache-2.0
 Extracted from Svyable/500@09680b6cebe115952fc173a1ac83c20d59269446.
 -/
 module
-public import Mathlib.Tactic
+public import Mathlib.Tactic.FinCases
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.Ring
+public import Mathlib.Tactic.Positivity
+public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Data.Finset.Interval
 
 @[expose] public section

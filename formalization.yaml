@@ -1,13 +1,15 @@
 version: "v0.4"
 project:
-  name: "Erdős #539: explicit 0.77 upper exponent coefficient via variable suspension widths"
+  name: "Erdős #539: explicit 0.76478 upper exponent coefficient via variable suspension widths"
   description: >-
     For the literal zero-inclusive cofactor threshold h(n) of Formal Conjectures,
     for every natural number n at least ceil(exp(25000000000000)),
-    h(n) is at most sqrt(n) exp((77/100) sqrt(log n)).
+    h(n) is at most sqrt(n) exp((76478/100000) sqrt(log n)).
     The width of the separated suspension varies with depth: at depth t=2^s
     use t^2 V levels, balancing its two positive-difference contributions.
-    This improves the previously certified explicit 7/5 coefficient.
+    For u = sqrt(log n), t = 2^s, the coefficient improves to 0.75999
+    for 2.08t ≤ u < 4t and 0.722 for 2.78t ≤ u < 3t.
+    The previous global coefficient was 0.77.
     It does not determine the exact multiplicative order of h(n), or assert
     the global optimal exponent coefficient.
   authors: ["Sven Hardy Benson"]
@@ -64,7 +66,7 @@ related_formalizations:
     note: "Prior 7/5 explicit upper coefficient, same literal threshold; extended here."
 status:
   scope: >-
-    The explicit upper bound h(n) <= sqrt(n) exp((77/100) sqrt(log n)) for the
+    The explicit upper bound h(n) <= sqrt(n) exp((76478/100000) sqrt(log n)) for the
     Formal Conjectures zero-inclusive cofactor threshold h, for every n at
     least ceil(exp(25000000000000)). Not the exact multiplicative order of
     h(n), not a lower bound, and no optimality claim for the coefficient.
@@ -95,6 +97,14 @@ alignment:
   namespace: "Erdos539"
   statements:
     - source: "Same-author variable-width upper theorem: explicit threshold specialization"
-      lean: "Erdos539.upper_77_explicit"
+      lean: "Erdos539.upper_76478_explicit"
+      module: "Challenge"
+      status: "proved"
+    - source: "Depth window 2.08 to 4"
+      lean: "Erdos539.upper_band"
+      module: "Challenge"
+      status: "proved"
+    - source: "Central window 2.78 to 3"
+      lean: "Erdos539.upper_center"
       module: "Challenge"
       status: "proved"

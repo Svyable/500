@@ -2,7 +2,9 @@
   "challenge_module": "Challenge",
   "solution_module": "Solution",
   "theorem_names": [
-    "Erdos539.upper_77_explicit"
+    "Erdos539.upper_76478_explicit",
+    "Erdos539.upper_band",
+    "Erdos539.upper_center"
   ],
   "permitted_axioms": [
     "propext",
