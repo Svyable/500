@@ -62,6 +62,15 @@ related_formalizations:
   - id: "https://github.com/Svyable/500/pull/448"
     relationship: "builds-on"
     note: "Prior 7/5 explicit upper coefficient, same literal threshold; extended here."
+status:
+  scope: >-
+    The explicit upper bound h(n) <= sqrt(n) exp((77/100) sqrt(log n)) for the
+    Formal Conjectures zero-inclusive cofactor threshold h, for every n at
+    least ceil(exp(25000000000000)). Not the exact multiplicative order of
+    h(n), not a lower bound, and no optimality claim for the coefficient.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
 automation:
   methods:
     - method: "agent"

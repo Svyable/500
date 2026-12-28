@@ -21,9 +21,9 @@ the source article states an unspecified C and Nistal identifies its optimum
 as open. Earlier unpublished Bollobás–Leader announcement credited by the
 ProofCouncil paper remains a priority caveat.
 
-Run bash verify-comparator.sh for same-statement comparison, independent
-kernel replay and altered-statement negative control. The official
-Palomar full mechanical predictive preflight is separate and does not
-submit or register the entry. Pending any new build verdict, use the
-prior certified source pin as the theorem receipt, not as a Comparator
-receipt.
+Run bash verify-comparator.sh for same-statement comparison with the
+Lean, NanoDa and con-ron kernels, leanchecker replay of every proof module,
+and an altered-statement negative control (0.76 is rejected). The exact-head
+workflow runs it and, separately, the official Palomar full mechanical
+preflight, which does not submit or register the entry. Comparator names no
+definition holes, so the FC threshold definitions are compared in full.

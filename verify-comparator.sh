@@ -8,6 +8,18 @@ for file in Gadget Bridge VariableCore VariableWidth Solution; do
   lake env leanchecker --verbose "$file"
 done
 grep -F "'Erdos539.upper_77_explicit' depends on axioms:" Solution.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]$'
+prefix="$(lean --print-prefix)"
+kernels="$(mktemp)"
+python3 - "$kernels" "$prefix" <<'PY'
+import json,sys
+cfg=json.load(open("comparator-erdos539-variable-77.json"))
+cfg["external_kernels"]={"nanoda":[sys.argv[2]+"/bin/nanoda_bin"],"con-ron":[sys.argv[2]+"/bin/con-ron","--jobs=2"]}
+json.dump(cfg,open(sys.argv[1],"w"))
+PY
+lake comparator --config "$kernels" | tee comparator-kernels.log
+grep -F "nanoda kernel accepts the solution" comparator-kernels.log
+grep -F "con-ron kernel accepts the solution" comparator-kernels.log
+rm -f "$kernels"
 lake comparator --config comparator-erdos539-variable-77.json | tee comparator-positive.log
 backup="$(mktemp)"
 cp Challenge.lean "$backup"
