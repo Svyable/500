@@ -38,4 +38,13 @@ theorem upper_center (n s : ℕ) (hn : ⌈Real.exp 25000000000000⌉₊ ≤ n)
     (cofactorThreshold n : ℝ) ≤ Real.sqrt n * Real.exp ((722/1000:ℝ)*Real.sqrt (Real.log n)) := by
   sorry
 
+
+/-- A whole interval [m,m²] lies in the wider band. A nested interval
+[m,2m] has the smaller constant. -/
+theorem recurring (B : ℕ) : ∃ m : ℕ, B < m ∧
+    (∀ n : ℕ, m ≤ n → n ≤ m^2 →
+      (cofactorThreshold n : ℝ) ≤ Real.sqrt n * Real.exp ((75999/100000:ℝ)*Real.sqrt (Real.log n))) ∧
+    (∀ n : ℕ, m ≤ n → n ≤ 2*m →
+      (cofactorThreshold n : ℝ) ≤ Real.sqrt n * Real.exp ((722/1000:ℝ)*Real.sqrt (Real.log n))) := by sorry
+
 end Erdos539

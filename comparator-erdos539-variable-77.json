@@ -4,7 +4,8 @@
   "theorem_names": [
     "Erdos539.upper_76478_explicit",
     "Erdos539.upper_band",
-    "Erdos539.upper_center"
+    "Erdos539.upper_center",
+    "Erdos539.recurring"
   ],
   "permitted_axioms": [
     "propext",

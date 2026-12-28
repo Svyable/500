@@ -2,6 +2,8 @@
 
 At the inherited cutoff the global coefficient improves to 0.76478. For u = √log n and t = 2^s, the coefficient is 0.75999 when 2.08t ≤ u < 4t and 0.722 when 2.78t ≤ u < 3t. Tighten the log tangent, rebalance the depth and keep the exact FC definition. The transition lemma tests the scalar estimate at u = 2.04t. It limits this method only. A global coefficient below 0.76 remains open.
 
+For every B there is m > B with the 0.75999 estimate on the whole interval [m,m²] and 0.722 on [m,2m]. Take m = ceil(exp(7.8 · 4^s)) for sufficiently large s.
+
 Source-based adaptation of the same-author previously certified theorem:
 Svyable/500@09680b6cebe115952fc173a1ac83c20d59269446, PR #495. The source
 pin remains unchanged. This isolated root snapshot contains only the

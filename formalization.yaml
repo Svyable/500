@@ -108,3 +108,7 @@ alignment:
       lean: "Erdos539.upper_center"
       module: "Challenge"
       status: "proved"
+    - source: "Recurrence on arbitrarily large integer intervals"
+      lean: "Erdos539.recurring"
+      module: "Challenge"
+      status: "proved"
