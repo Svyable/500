@@ -168,3 +168,19 @@ for x in range(4,101):
     check(sum(w)==24*u and max(pages.values())==a,(x,w))
     check(a>=u and b>=2*u and pages[1,4]==1,(x,w))
 print("Grid rounding, equality patterns and edit obstruction controls passed")
+
+# Dense-saturation reverse control. Adjacent pairs are checked directly.
+from itertools import product
+for r in (2,3,4):
+    for t in (1,2,3):
+        vertices = list(product(range(r+2), *([range(3)]*t)))
+        nbrs = [{y for y in vertices if all(a != b for a,b in zip(x,y))}
+                for x in vertices]
+        m = sum(map(len,nbrs))//2
+        idx = {v:i for i,v in enumerate(vertices)}
+        check(m == (r+2)*(r+1)*6**t//2,(r,t,m))
+        check(all(len(nbrs[i]&nbrs[idx[y]]) == r
+                  for i in range(len(vertices)) for y in nbrs[i]),(r,t))
+        if (r,t)==(2,3):
+            check((len(vertices),m,ceil(F(m,2*r+1)))==(108,1296,260),(r,t,m))
+print("Nine dense-saturation product controls passed")
