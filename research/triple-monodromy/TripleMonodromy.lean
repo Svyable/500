@@ -1,4 +1,8 @@
-import Mathlib
+module
+
+public import Mathlib
+
+@[expose] public section
 
 /-!
 # Three-label six-sheet monodromy via edge-loop certificates
@@ -25,7 +29,7 @@ variable {V K : Type*} (G : SimpleGraph V) [Group K]
 def transport (L : ∀ {u v : V}, G.Adj u v → K) {u v : V} :
     G.Walk u v → K
   | .nil => 1
-  | .cons h p => L h * transport G L p
+  | .cons h p => L h * transport L p
 
 theorem transport_append (L : ∀ {u v : V}, G.Adj u v → K)
     {u v w : V} (p : G.Walk u v) (q : G.Walk v w) :
@@ -73,7 +77,7 @@ theorem transport_gauge (L : ∀ {u v : V}, G.Adj u v → K) (a : V → K)
 
 /-- All edge labels of a gauge (including identity labels). -/
 def edgeLabels (L : ∀ {u v : V}, G.Adj u v → K) : Set K :=
-  {a | ∃ u v (h : G.Adj u v), L h = a}
+  {a | ∃ (u v : V) (h : G.Adj u v), L h = a}
 
 theorem transport_mem_closure (L : ∀ {u v : V}, G.Adj u v → K)
     {u v : V} (p : G.Walk u v) :
@@ -95,7 +99,7 @@ theorem loopSubgroup_eq_closure (L : ∀ {u v : V}, G.Adj u v → K)
   · rintro g ⟨p, rfl⟩
     have hh := transport_mem_closure G (gauge G L (fun v => transport G L (T v))) p
     simpa [transport_gauge, hroot, transport] using hh
-  · apply Subgroup.closure_le.mpr
+  · apply (Subgroup.closure_le _).mpr
     rintro g ⟨u, v, h, rfl⟩
     refine ⟨((T u).append h.toWalk).append (T v).reverse, ?_⟩
     simp [transport_append, transport_reverse G L hL, transport, gauge,
@@ -113,7 +117,7 @@ theorem closure_nonidentity (S : Set K) :
     Subgroup.closure {g | g ∈ S ∧ g ≠ 1} = Subgroup.closure S := by
   apply le_antisymm
   · exact Subgroup.closure_mono fun _ h => h.1
-  · apply Subgroup.closure_le.mpr
+  · apply (Subgroup.closure_le _).mpr
     intro g hg
     by_cases h : g = 1
     · simpa [h] using (Subgroup.one_mem (Subgroup.closure {g | g ∈ S ∧ g ≠ 1}))
@@ -192,9 +196,11 @@ def swapSubgroup (t : S3) (ht : Swap t) : Subgroup S3 where
     · exact Or.inr (by simp)
     · exact Or.inl ht.2
   inv_mem' := by
-    rintro a (rfl | rfl)
-    · exact Or.inl (by simp)
+    intro a ha
+    rcases ha with h | h
+    · exact Or.inl (by rw [h, inv_one])
     · right
+      rw [h]
       calc
         t⁻¹ = t⁻¹ * (t * t) := by rw [ht.2, mul_one]
         _ = t := by group
@@ -220,19 +226,20 @@ theorem closure_contains_rotation_iff (S : Set S3) :
           by_contra hne
           exact hn (Or.inr ⟨q, hq, t, ht, h, hswap, hne⟩)
         · exact (noRot q hq h).elim
-      have hmem : p ∈ swapSubgroup t hswap := (Subgroup.closure_le.mpr hsubset) hp
+      have hmem : p ∈ swapSubgroup t hswap := ((Subgroup.closure_le _).mpr hsubset) hp
       change p = 1 ∨ p = t at hmem
-      rcases hmem with rfl | rfl
-      · exact one_not_rotation hr
-      · exact swap_not_rotation t hswap hr
+      rcases hmem with h | h
+      · exact one_not_rotation (h ▸ hr)
+      · exact swap_not_rotation t hswap (h ▸ hr)
     · have hsubset : S ⊆ (⊥ : Subgroup S3) := by
         intro q hq
+        change q ∈ (⊥ : Subgroup S3)
         rw [Subgroup.mem_bot]
         rcases classify q with h | h | h
         · exact h
         · exact (hs ⟨q, hq, h⟩).elim
         · exact (noRot q hq h).elim
-      have hm : p ∈ (⊥ : Subgroup S3) := (Subgroup.closure_le.mpr hsubset) hp
+      have hm : p ∈ (⊥ : Subgroup S3) := ((Subgroup.closure_le _).mpr hsubset) hp
       rw [Subgroup.mem_bot] at hm
       exact one_not_rotation (hm ▸ hr)
   · rintro (⟨p, hp, hpr⟩ | ⟨p, hp, q, hq, hps, hqs, hne⟩)
