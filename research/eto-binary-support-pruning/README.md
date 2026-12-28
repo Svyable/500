@@ -9,3 +9,9 @@ Every feasible weight can be replaced by one of eight pairs with coefficients in
 This recognizes the exact failure of a restricted pruning route. It does not forbid non-diagonal basis maps, auxiliary locations, multi-copy restrictions, or other cancellations. Neither the nine-point comparison, nor the equivalence of general asymptotic and arithmetic restriction, nor a new arithmetic conjecture is claimed. The original paper's result and authorship remain distinct.
 
 Independently enumerated all 256 directional sets: 65 pass, 191 fail. There are 12 minimal blockers. The Lean file checks the finite classification and its arbitrary-weight bridge separately; only standard transitive axioms are permitted.
+
+## All positive tensor powers of the two specific hard families
+
+For the actual rational factor Uδ with nonzero δ, the exact coefficient on the product alphabet is the coordinatewise product of the base coefficients. Its nonvanishing support contains every (u,v,u,v) for product labels u,v. Distinct labels produce opposite defects under exchanging u,v. Consequently, even arbitrary integer weights on labels of the whole product alphabet cannot eliminate every non-target term while preserving the target diagonal. Restriction to a common set of labels retains only target-diagonal support iff that set is subsingleton. In particular, neither of the two restricted pruning methods in Remark E.2 settles the W′₂ and nonzero Uδ families by taking tensor powers and retaining a large common alphabet. This says nothing about non-diagonal maps, extraction with auxiliary locations, different restrictions on each leg, or general spectral witnesses.
+
+The support-table controls were also lifted to all 4,096 actual binary off-support occupancy patterns (321 feasible and 3,775 blocked), and the bounded-weight replacement independently checked for all 40,401 integer pairs in [-100,100]².

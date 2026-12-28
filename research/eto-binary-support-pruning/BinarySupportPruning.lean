@@ -12,6 +12,8 @@ in the binary square. It is not a proof of the spectral comparison (Ageo).
 
 @[expose] public section
 
+open scoped BigOperators
+
 namespace BinarySupportPruning
 
 /-- Horizontal coordinate in the eight nonzero signed binary directions. -/
@@ -140,7 +142,7 @@ theorem binary_direction (i i' j j' : Fin 2)
     ∃ d : Fin 8, dx d = (i.val : ℤ) - i'.val ∧
       dy d = (j.val : ℤ) - j'.val := by
   fin_cases i <;> fin_cases i' <;> fin_cases j <;> fin_cases j'
-  all_goals try simp at h
+  all_goals simp at h
   all_goals decide
 
 /-- At the two off-support coordinates of Eto's W'_2, the weights are
@@ -152,11 +154,116 @@ theorem opposite_pair_no_pruning :
   simp [score, dx, dy] at h₁ h₂
   omega
 
+/-- Coordinatewise support of `(X₂ + δ(e₀₁₀₁+e₁₀₁₀))^⊗n` when δ ≠ 0.
+This is the support predicate only, not a new tensor API. -/
+def PowerSupport {n : ℕ} (i i' j j' : Fin n → Fin 2) : Prop :=
+  ∀ t, (i t = i' t ∧ j t = j' t) ∨
+    (i t = j t ∧ i' t = j' t ∧ i t ≠ i' t)
+
+/-- Scalar coordinate of Uδ, with the diagonal grouping fixed explicitly. -/
+def binaryCoeff (δ : ℚ) (i i' j j' : Fin 2) : ℚ :=
+  if i = i' ∧ j = j' then 1
+  else if i = j ∧ i' = j' ∧ i ≠ i' then δ else 0
+
+/-- Exact support of each factor for δ ≠ 0. -/
+theorem binaryCoeff_ne_zero_iff (δ : ℚ) (hδ : δ ≠ 0) (i i' j j' : Fin 2) :
+    binaryCoeff δ i i' j j' ≠ 0 ↔
+      (i = i' ∧ j = j') ∨ (i = j ∧ i' = j' ∧ i ≠ i') := by
+  by_cases hd : i = i' ∧ j = j'
+  · simp [binaryCoeff, hd]
+  · by_cases hp : i = j ∧ i' = j' ∧ i ≠ i' <;> simp [binaryCoeff, hd, hp, hδ]
+
+/-- Actual coefficient of the tensor power, on product alphabets. -/
+def powerCoeff (δ : ℚ) {n : ℕ} (i i' j j' : Fin n → Fin 2) : ℚ :=
+  ∏ t : Fin n, binaryCoeff δ (i t) (i' t) (j t) (j' t)
+
+/-- The support predicate is the actual rational coefficient's nonvanishing
+condition, not merely an abstract overapproximation. -/
+theorem powerCoeff_ne_zero_iff (δ : ℚ) (hδ : δ ≠ 0)
+    {n : ℕ} (i i' j j' : Fin n → Fin 2) :
+    powerCoeff δ i i' j j' ≠ 0 ↔ PowerSupport i i' j j' := by
+  simp [powerCoeff, PowerSupport, Finset.prod_ne_zero_iff, binaryCoeff_ne_zero_iff, hδ]
+
+/-- Any pair of product-alphabet labels produces a supported paired entry.
+If the labels differ, that entry is an off-support defect. -/
+theorem power_paired_entry {n : ℕ} (u v : Fin n → Fin 2) :
+    PowerSupport u v u v := by
+  intro t
+  by_cases h : u t = v t
+  · exact Or.inl ⟨h, h⟩
+  · exact Or.inr ⟨rfl, rfl, h⟩
+
+/-- Common-alphabet deletion leaves only target-diagonal support precisely
+when the retained alphabet has at most one label. -/
+theorem power_deletion_iff {n : ℕ} (S : Set (Fin n → Fin 2)) :
+    (∀ i ∈ S, ∀ i' ∈ S, ∀ j ∈ S, ∀ j' ∈ S,
+      PowerSupport i i' j j' → i = i' ∧ j = j') ↔ S.Subsingleton := by
+  constructor
+  · intro h u hu v hv
+    exact (h u hu v hv u hu v hv (power_paired_entry u v)).1
+  · intro h i hi i' hi' j hj j' hj' _
+    exact ⟨h hi hi', h hj hj'⟩
+
+/-- The opposite defects persist through every tensor power. Even weights
+on the entire product alphabet, not just separately on each factor,
+cannot separate them while preserving all target-diagonal entries. -/
+theorem power_pair_no_pruning {n : ℕ} (u v : Fin n → Fin 2) (huv : u ≠ v) :
+    ¬ ∃ f g : (Fin n → Fin 2) → ℤ,
+      ∀ i i' j j', PowerSupport i i' j j' → (i ≠ i' ∨ j ≠ j') →
+        0 < f i - f i' + g j - g j' := by
+  rintro ⟨f, g, h⟩
+  have h₁ := h u v u v (power_paired_entry u v) (Or.inl huv)
+  have h₂ := h v u v u (power_paired_entry v u) (Or.inl (Ne.symm huv))
+  omega
+
+/-- At least one factor gives two distinct product labels, so strict
+monomial-weight pruning fails for every positive power. -/
+theorem positive_power_no_pruning (n : ℕ) (hn : 0 < n) :
+    ¬ ∃ f g : (Fin n → Fin 2) → ℤ,
+      ∀ i i' j j', PowerSupport i i' j j' → (i ≠ i' ∨ j ≠ j') →
+        0 < f i - f i' + g j - g j' := by
+  apply power_pair_no_pruning (fun _ => 0) (fun _ => 1)
+  intro h
+  have hh : (0 : Fin 2) = 1 := congrFun h ⟨0, hn⟩
+  exact (by decide : (0 : Fin 2) ≠ 1) hh
+
+/-- A tensor support with no reverse defect can still fail by a genuinely
+three-way cycle: E + N + SW = 0. -/
+theorem triple_cycle_no_pruning :
+    ¬ ∃ a b : ℤ, 0 < score a b 0 ∧ 0 < score a b 2 ∧ 0 < score a b 5 := by
+  rintro ⟨a, b, h₁, h₂, h₃⟩
+  simp [score, dx, dy] at h₁ h₂ h₃
+  omega
+/-- Common-alphabet deletion criterion for the actual rational tensor power. -/
+theorem actual_power_deletion_iff (δ : ℚ) (hδ : δ ≠ 0)
+    {n : ℕ} (S : Set (Fin n → Fin 2)) :
+    (∀ i ∈ S, ∀ i' ∈ S, ∀ j ∈ S, ∀ j' ∈ S,
+      powerCoeff δ i i' j j' ≠ 0 → i = i' ∧ j = j') ↔ S.Subsingleton := by
+  simpa only [powerCoeff_ne_zero_iff δ hδ] using power_deletion_iff S
+
+/-- For every nonzero rational δ and every positive power, the exact
+rational support cannot be pruned by strict integer diagonal weights. -/
+theorem actual_positive_power_no_pruning (δ : ℚ) (hδ : δ ≠ 0) (n : ℕ) (hn : 0 < n) :
+    ¬ ∃ f g : (Fin n → Fin 2) → ℤ,
+      ∀ i i' j j', powerCoeff δ i i' j j' ≠ 0 → (i ≠ i' ∨ j ≠ j') →
+        0 < f i - f i' + g j - g j' := by
+  simpa only [powerCoeff_ne_zero_iff δ hδ] using positive_power_no_pruning n hn
+
 #print axioms sector_cover
 #print axioms finite_classification
 #print axioms feasible_iff
 #print axioms blockers_minimal
 #print axioms binary_direction
 #print axioms opposite_pair_no_pruning
+
+#print axioms power_paired_entry
+#print axioms binaryCoeff_ne_zero_iff
+#print axioms powerCoeff_ne_zero_iff
+#print axioms power_deletion_iff
+#print axioms power_pair_no_pruning
+#print axioms positive_power_no_pruning
+#print axioms triple_cycle_no_pruning
+#print axioms actual_power_deletion_iff
+#print axioms actual_positive_power_no_pruning
 
 end BinarySupportPruning
