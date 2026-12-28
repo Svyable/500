@@ -39,7 +39,7 @@ jobs:
           import re
           s=open('/tmp/binary-support-pruning.log').read()
           groups=re.findall(r"depends on axioms: \[([^\]]*)\]",s)
-          assert len(groups)+len(re.findall(r'does not depend on any axioms',s))==15,s
+          assert len(groups)+len(re.findall(r'does not depend on any axioms',s))==21,s
           for g in groups:
               assert set(x.strip() for x in g.split(',')) <= {'propext','Classical.choice','Quot.sound'},g
           PY
