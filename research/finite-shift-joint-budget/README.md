@@ -1,0 +1,12 @@
+# Actual finite shift quotient: joint modular budget
+
+This isolated native client imports two separately checked parents without changing them:
+
+- [FiniteShiftQuotient](https://github.com/Svyable/500/tree/db8a0df97969bcbc3505d98de394ed73e274e94e/research/finite-shift-quotient), exact source blob `f49d51b277f97395090b5f3e6fc5905aec0d25f1`; carried byte-for-byte at its original path.
+- [JointModularBudget #638](https://github.com/Svyable/500/pull/638), exact `2ab6a3030010b2474bc49115331a12c676aa07d3`; [GhostEscape #639](https://github.com/Svyable/500/pull/639), exact `b0a24bb6f3629a7c6890c8bd2ac970a76e67f940` (the base of this branch, containing #638 unchanged).
+
+The carrier is the **actual additive cokernel of the native integer lower shift matrix**, not a second abstract cyclic model. The first-isomorphism map computes the original weighted signal residue on quotient classes. The joint tests use effective divisors `gcd(a^n,m)` and their lcm; each reading has an explicit positive-depth witness in coordinate zero. The actual image has exactly the effective modulus many elements. Consequently full distinguishability is equivalent to a product budget at least the determinant order, the attainable image-cardinality frontier is precisely the positive divisors under the budget, and actual observed logarithmic information divided by depth tends uniformly to zero for all schedules satisfying one fixed finite budget. Hidden normalized information approaches the full `log a` uniformly. Empty depth is included in the image and budget results; normalized statements requiring division use positive depth.
+
+Motivated by OpenAI, *Synthetic arithmetic cohomology II: Comparison to Galois cohomology* (25 December 2026), finite shift approximants, [source](https://github.com/openai/math/blob/main/preprints/Synthetic-arithmetic-cohomology-II-Comparison-to-Galois-cohomology-December-25-2026/build/main.tex#L5253-L5277). This is an ordinary finite theorem, **not** a formalization of the synthetic category, a rank-completion result, or a new arithmetic priority claim. The held integration is distinct from the parent PRs.
+
+Verification: use Lean 4.36 and the pinned Mathlib SHA fc4f59e577feb1a4956671bc04ac18aaaf8cd842. Run `lake update`, `lake exe cache get`, `lake --wfail build`, `lake env lean -DwarningAsError=true FiniteShiftJointBudget.lean` and `lake env leanchecker -v FiniteShiftJointBudget`. Exact-head CI is the verification record, not source alone.

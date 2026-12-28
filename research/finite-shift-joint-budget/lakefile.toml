@@ -1,0 +1,13 @@
+name = "finite_shift_joint_budget"
+defaultTargets = ["FiniteShiftJointBudget"]
+
+[[require]]
+name = "finite_shift_quotient"
+path = "../finite-shift-quotient"
+
+[[require]]
+name = "ghost_joint_modular_budget"
+path = "../ghost-joint-modular-budget"
+
+[[lean_lib]]
+name = "FiniteShiftJointBudget"

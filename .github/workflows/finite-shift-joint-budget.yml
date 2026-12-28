@@ -1,0 +1,49 @@
+name: Actual finite shift joint budget
+on:
+  push:
+    branches: [research/finite-shift-actual-joint-budget-20261228]
+  pull_request:
+    paths:
+      - research/finite-shift-joint-budget/**
+      - .github/workflows/finite-shift-joint-budget.yml
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install pinned Lean release
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 4 --retry-delay 2 https://releases.lean-lang.org/lean4/v4.36.0/lean-4.36.0-linux.tar.zst -o "$RUNNER_TEMP/lean.tar.zst"
+          tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/lean-4.36.0-linux/bin" >> "$GITHUB_PATH"
+      - name: Verify exact parents, warning-fatal build and independent replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          test "$(git hash-object research/finite-shift-quotient/FiniteShiftQuotient.lean)" = f49d51b277f97395090b5f3e6fc5905aec0d25f1
+          test "$(git hash-object research/ghost-joint-modular-budget/JointModularBudget.lean)" = a088dbdce42421fddc16863ee3c22a0969e73c24
+          test "$(git hash-object research/ghost-joint-modular-budget/GhostEscape.lean)" = 77cd9f673ce36eaf4824379d015a11b63e88c8fd
+          cd research/finite-shift-joint-budget
+          lake update
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          lake exe cache get
+          lake --wfail build
+          lake env lean -DwarningAsError=true FiniteShiftJointBudget.lean | tee /tmp/actual-ghost-axioms.log
+          python3 - <<'PY'
+          import re
+          s=open('/tmp/actual-ghost-axioms.log').read()
+          groups=re.findall(r"depends on axioms: \[([^\]]*)\]",s)
+          assert len(groups)+len(re.findall(r'does not depend on any axioms',s))==23,s
+          for g in groups:
+              assert set(x.strip() for x in g.split(',')) <= {'propext','Classical.choice','Quot.sound'},g
+          PY
+          lake env leanchecker -v FiniteShiftJointBudget
