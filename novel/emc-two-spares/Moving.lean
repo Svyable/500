@@ -13,7 +13,7 @@ def Packing (F M : Finset (Finset α)) : Prop :=
 def link (S : Finset α) (F : Finset (Finset α)) (X : Finset α) :=
   S.filter fun x => x ∉ X ∧ insert x X ∈ F
 
-private theorem extend {e : Finset α} (p : Packing F M) (h : e ∈ F) (ne : e.Nonempty)
+theorem extend {e : Finset α} (p : Packing F M) (h : e ∈ F) (ne : e.Nonempty)
     (off : ∀ f ∈ M, Disjoint e f) :
     Packing F (insert e M) ∧ (insert e M).card = M.card+1 := by
   have out : e ∉ M := fun a => ne.ne_empty (disjoint_self.mp (off e a))
