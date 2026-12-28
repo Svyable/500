@@ -32,7 +32,7 @@ theorem tests_iff (a N : ℕ) (ks : List ℕ) (x y : ℕ) :
     (∀ k ∈ ks, x % a^(min N k) = y % a^(min N k)) ↔
       x % a^(min N (precision ks)) = y % a^(min N (precision ks)) := by
   induction ks with
-  | nil => simp [precision]
+  | nil => simp [precision, Nat.mod_one]
   | cons k ks ih =>
     constructor
     · intro h
