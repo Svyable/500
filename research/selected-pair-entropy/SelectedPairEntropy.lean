@@ -18,7 +18,7 @@ namespace SelectedPairEntropy
 
 noncomputable section
 
-variable {W R : Type*} [Fintype W] [Fintype R]
+variable {W R : Type*} [Fintype W] [Fintype R] [DecidableEq W] [DecidableEq R]
 
 /-- The independent law with precisely the two marginals of the joint law. -/
 def independent (P : FinDist (W × R)) : FinDist (W × R) :=
@@ -162,7 +162,7 @@ theorem shell_square_charge (P : Finset ℕ) (k h : ℕ) (B : ℝ)
     _ ≤ (2 * B ^ 4 / (2 : ℝ) ^ k) *
         (2 * ((h : ℝ) + 1) * (2 : ℝ) ^ k * (b k - b (k+1))) :=
       mul_le_mul_of_nonneg_left hdrop (by positivity)
-    _ = _ := by field_simp <;> ring
+    _ = _ := by field_simp; ring
 
 /-- Hong's finite weighted square sum, with a retained endpoint entropy rebate. -/
 theorem weighted_square_charge (P : Finset ℕ) (K h : ℕ) (B : ℝ)
