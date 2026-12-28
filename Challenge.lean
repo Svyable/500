@@ -36,7 +36,7 @@ statements of the FC file (the open main question, the Bose–Chowla lower
 bound, White's variant, and the general-`r` variants), which are out of
 scope for this package.
 
-The `sorry` is the comparator placeholder by design; `Solution.lean` is
+The two placeholders are for Comparator; `Solution.lean` is
 sorry-free. Scope: Green's 2001 upper bound
 `f(N) ≤ ((7/2)^{1/3} + o(1)) N^{1/3}` only. White's improved constant
 (FC `erdos_241.variants.upper_bound_white`) is NOT part of this package
@@ -72,5 +72,10 @@ theorem erdos_241.variants.upper_bound :
     ∃ ε : ℕ → ℝ, ε =o[atTop] (fun _ ↦ (1 : ℝ)) ∧
     ∀ᶠ N in atTop, (f N 3 : ℝ) ≤ ((7 / 2 : ℝ) ^ ((1 : ℝ) / 3) + ε N) * (N : ℝ) ^ ((1 : ℝ) / 3) := by
   sorry
+
+theorem green_blocks {δ : ℝ} (hd : 0 < δ) :
+    ∃ K : ℕ, ∀ {ι : Type} (s : Finset ι) (n m : ι → ℕ),
+      (∀ i ∈ s, K ≤ n i) → (∀ i ∈ s, m i ≤ f (n i) 3) →
+      ∑ i ∈ s, (m i : ℝ)^3 ≤ (7/2 + δ) * ∑ i ∈ s, (n i : ℝ) := by sorry
 
 end Erdos241

@@ -1,7 +1,7 @@
 name: Green module port diagnostics
 on:
   push:
-    branches: ['palomar/erdos241-green-intake']
+    branches: ['research/241-green-block-cubes']
 permissions:
   contents: read
 jobs:
@@ -20,6 +20,7 @@ jobs:
         run: |
           set -euo pipefail
           lake exe cache get
-          lake build Solution
-          lake env lean -DwarningAsError=true Solution.lean
-          lake env leanchecker Solution
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap
+          bash verify.sh
