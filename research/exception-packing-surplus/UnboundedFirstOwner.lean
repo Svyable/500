@@ -34,8 +34,8 @@ private theorem cofactor_pos {P : Finset ℕ} {b p : ℕ} (hP : P⊆primeShell b
 private theorem prime_cast_ne_zero {P : Finset ℕ} {b p q : ℕ}
     (hP : P⊆primeShell b) (hp : p∈P) (hq : q.Prime) (hqb : q≤b) :
     (p:ZMod q) ≠ 0 := by
-  rw [ZMod.natCast_eq_zero_iff]
-  intro hd
+  intro hz
+  have hd := (ZMod.natCast_eq_zero_iff p q).mp hz
   have hp' := near_prime P hP hp
   have hqp := (hp'.1.dvd_iff_eq hq.ne_one).mp hd
   omega
@@ -43,23 +43,23 @@ private theorem prime_cast_ne_zero {P : Finset ℕ} {b p q : ℕ}
 private theorem cofactor_cast_ne_zero {P : Finset ℕ} {b p q : ℕ}
     (hP : P⊆primeShell b) (hq : q.Prime) (hqb : q≤b) :
     (cofactor P p : ZMod q) ≠ 0 := by
-  letI : Fact q.Prime := ⟨hq⟩
+  let : Fact q.Prime := ⟨hq⟩
   unfold cofactor
   push_cast
   exact Finset.prod_ne_zero_iff.mpr fun r hr =>
     prime_cast_ne_zero hP (Finset.mem_erase.mp hr).2 hq hqb
 
 /-- A local residue exists. Small primes see only one coefficient since the
-label primes are congruent modulo (k+1)!; large primes have enough classes. -/
+label primes are congruent modulo Nat.factorial (k+1); large primes have enough classes. -/
 theorem local_multiplier {b k q : ℕ} {P : Finset ℕ}
     (hb : k+1≤b) (hb2 : 2≤b) (hcard : P.card=k) (hP : P⊆primeShell b)
     (hne : P.Nonempty)
-    (hcong : ∀ p∈P, ∀ r∈P, p ≡ r [MOD (k+1)!])
+    (hcong : ∀ p∈P, ∀ r∈P, p ≡ r [MOD Nat.factorial (k+1)])
     (hq : q.Prime) :
     ∃ a : ℕ, ¬ q∣a ∧ ∀ p∈P, ¬ (cofactor P p*a ≡ 2 [MOD q]) := by
   classical
-  letI : Fact q.Prime := ⟨hq⟩
-  letI : NeZero q := ⟨hq.ne_zero⟩
+  let : Fact q.Prime := ⟨hq⟩
+  let : NeZero q := ⟨hq.ne_zero⟩
   let c : ℕ → ZMod q := fun p => cofactor P p
   let F := insert (0:ZMod q) (P.image fun p => (2:ZMod q)/c p)
   have hsame (hqk : q≤k+1) (p : ℕ) (hp : p∈P) (r : ℕ) (hr : r∈P) :
@@ -138,7 +138,7 @@ from t and from every positive cofactor-times-t minus two. -/
 theorem simultaneous_multiplier {b k : ℕ} {P : Finset ℕ}
     (hb : k+1≤b) (hb2 : 2≤b) (hcard : P.card=k) (hP : P⊆primeShell b)
     (hne : P.Nonempty)
-    (hcong : ∀ p∈P, ∀ r∈P, p ≡ r [MOD (k+1)!]) :
+    (hcong : ∀ p∈P, ∀ r∈P, p ≡ r [MOD Nat.factorial (k+1)]) :
     ∃ t>5*b, (∀ q : ℕ, q.Prime → q≤5*b → ¬q∣t) ∧
       ∀ p∈P, ∀ q : ℕ, q.Prime → q≤5*b → ¬q∣(cofactor P p*t-2) := by
   classical
@@ -212,7 +212,7 @@ theorem multiplier_realizes_first_owners {b t : ℕ} {P : Finset ℕ}
     by_contra hnq
     rw [htrans] at hdiv
     rcases hq.dvd_mul.mp hdiv with hp | ht'
-    · letI : Fact q.Prime := ⟨hq⟩
+    · let : Fact q.Prime := ⟨hq⟩
       have hz := (ZMod.natCast_eq_zero_iff _ q).mpr hp
       unfold product at hz
       push_cast at hz
@@ -272,7 +272,7 @@ theorem unbounded_local_rough_first_owner (K B : ℕ) (hK : 0<K) :
       (∀ z A, Greedy z n A → ∀ d∈D, FirstOwner z n A d b ∧ n-d∉A) ∧
       (K:ℝ)/5 ≤ (b:ℝ)*(∑ d∈D,(1:ℝ)/d) := by
   obtain ⟨b,hb,P,hcard,hP,hcong⟩ :=
-    prime_bunch (max B (max 2 (K+1))) K ((K+1)!) (Nat.factorial_pos _)
+    prime_bunch (max B (max 2 (K+1))) K (Nat.factorial (K+1)) (Nat.factorial_pos _)
   have hB : B≤b := (le_max_left _ _).trans hb
   have hb2 : 2≤b := (le_max_left _ _).trans ((le_max_right _ _).trans hb)
   have hbK : K+1≤b := (le_max_right _ _).trans ((le_max_right _ _).trans hb)
