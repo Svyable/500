@@ -1,0 +1,12 @@
+name = "selected-pair-entropy"
+defaultTargets = ["SelectedPairEntropy"]
+[[require]]
+name = "matheconlib"
+git = "https://github.com/Svyable/matheconlib.git"
+rev = "ea384b47d3ca209fa178f46913783f6f77bd81ba"
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+[[lean_lib]]
+name = "SelectedPairEntropy"
