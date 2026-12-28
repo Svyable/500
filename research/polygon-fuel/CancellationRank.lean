@@ -91,6 +91,32 @@ theorem admittedRank_eq [FiniteDimensional K U] [FiniteDimensional K V]
   have h := admittedRank_add_outsideRank M Q
   omega
 
+/-- For an idempotent projection, the allowed space is its range. -/
+theorem projection_admittedImage (M : U →ₗ[K] V) (P : V →ₗ[K] V)
+    (hP : P.comp P = P) :
+    admittedImage M (LinearMap.id - P) = LinearMap.range M ⊓ LinearMap.range P := by
+  rw [admittedImage_eq_intersection]
+  have hk : LinearMap.ker (LinearMap.id - P) = LinearMap.range P := by
+    ext v
+    constructor
+    · intro h
+      change v - P v = 0 at h
+      exact ⟨v, (sub_eq_zero.mp h).symm⟩
+    · rintro ⟨x, rfl⟩
+      change P x - P (P x) = 0
+      have h := DFunLike.congr_fun hP x
+      change P (P x) = P x at h
+      exact sub_eq_zero.mpr h.symm
+  rw [hk]
+
+theorem projection_rank [FiniteDimensional K U] [FiniteDimensional K V]
+    (M : U →ₗ[K] V) (P : V →ₗ[K] V) (hP : P.comp P = P) :
+    finrank K (LinearMap.range M ⊓ LinearMap.range P : Submodule K V) =
+      finrank K (LinearMap.range M) -
+        finrank K (LinearMap.range ((LinearMap.id - P).comp M)) := by
+  rw [← projection_admittedImage M P hP]
+  exact admittedRank_eq M (LinearMap.id - P)
+
 /-- For a chosen basis of the actual kernel, its images span every admitted output.
 A solver may return any such basis; no independent-column assumption is needed. -/
 theorem kernel_basis_images_span {ι : Type*}
@@ -187,7 +213,9 @@ theorem saturation_mono (F : ι → V →ₗ[K] V) (Q : V →ₗ[K] W) :
     obtain ⟨⟨x, hx⟩, hq, heq⟩ := hv
     have hy' : y ∈ admittedImage ((F h).domRestrict T) Q :=
       (mem_admittedImage ((F h).domRestrict T) Q y).mpr ⟨⟨x, hST hx⟩, hq, heq⟩
-    exact le_sup_right ((le_iSup (fun h => admittedImage ((F h).domRestrict T) Q) h) hy')
+    have hinc : admittedImage ((F h).domRestrict T) Q ≤ saturationStep F Q T :=
+      (le_iSup (fun h => admittedImage ((F h).domRestrict T) Q) h).trans le_sup_right
+    exact hinc hy'
 
 theorem saturation_fixed_iff (F : ι → V →ₗ[K] V) (Q : V →ₗ[K] W) (S : Submodule K V) :
     saturationStep F Q S = S ↔ Closed F Q S := by
@@ -301,6 +329,45 @@ theorem termwise_strict_loss :
   refine ⟨hbot, (mem_admittedImage controlMap controlOutside _).mpr
     ⟨![1, 1], cancelled_output.2, cancelled_output.1⟩, ?_⟩
   rw [hbot, Submodule.mem_bot]
+  decide
+
+/-- An actual one-step saturation in a four-coordinate binary dictionary:
+the first two basis columns are individually rejected by the forbidden row,
+but their sum introduces the previously absent third allowed coordinate. -/
+abbrev V4 := Fin 4 → F2
+
+def initialSpace : Submodule F2 V4 :=
+  LinearMap.ker (LinearMap.proj 2) ⊓ LinearMap.ker (LinearMap.proj 3)
+
+def multiplier4 : V4 →ₗ[F2] V4 :=
+  (!![0, 0, 0, 0; 0, 0, 0, 0; 1, 0, 0, 0; 1, 1, 0, 0] :
+    Matrix (Fin 4) (Fin 4) F2).mulVecLin
+
+def outside4 : V4 →ₗ[F2] F2 := LinearMap.proj 3
+
+theorem actual_saturation_advances :
+    (![0, 0, 1, 0] : V4) ∈
+      saturationStep (fun _ : Unit => multiplier4) outside4 initialSpace ∧
+      (![0, 0, 1, 0] : V4) ∉ initialSpace := by
+  let x : V4 := ![1, 1, 0, 0]
+  let y : V4 := ![0, 0, 1, 0]
+  have hx : x ∈ initialSpace := by
+    change x 2 = 0 ∧ x 3 = 0
+    decide
+  have hq : outside4 (multiplier4 x) = 0 := by
+    unfold outside4 multiplier4
+    decide
+  have he : multiplier4 x = y := by
+    unfold multiplier4
+    decide
+  have hy : y ∈ admittedImage (multiplier4.domRestrict initialSpace) outside4 :=
+    (mem_admittedImage _ _ _).mpr ⟨⟨x, hx⟩, hq, he⟩
+  have hinc : admittedImage (multiplier4.domRestrict initialSpace) outside4 ≤
+      saturationStep (fun _ : Unit => multiplier4) outside4 initialSpace :=
+    (le_iSup (fun _ : Unit => admittedImage (multiplier4.domRestrict initialSpace) outside4)
+      ()).trans le_sup_right
+  refine ⟨hinc hy, ?_⟩
+  change ¬ (y 2 = 0 ∧ y 3 = 0)
   decide
 
 end Controls

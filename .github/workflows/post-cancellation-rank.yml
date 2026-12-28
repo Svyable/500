@@ -65,11 +65,14 @@ jobs:
           #print axioms each_column_forbidden
           #print axioms cancelled_output
           #print axioms termwise_strict_loss
+          #print axioms projection_admittedImage
+          #print axioms projection_rank
+          #print axioms actual_saturation_advances
           LEAN
           lake env lean -DwarningAsError=true ExactMonodromyAudit.lean | tee audit.log
           python3 - <<'PY'
           import re
-          ns=["mem_admittedImage","admittedImage_eq_intersection","admittedImage_le_kernel","admittedRank_add_outsideRank","admittedRank_eq","kernel_basis_images_span","termwise_le_admitted","outsideMap_zero_iff","dictionary_mem_iff","dictionary_rank","saturation_extensive","saturation_allowed","saturation_mono","saturation_fixed_iff","saturation_iter_allowed","saturation_stabilizes","saturation_iter_extensive","saturation_iter_le_closed","saturation_least_closed","each_column_forbidden","cancelled_output","termwise_strict_loss"]
+          ns=["mem_admittedImage","admittedImage_eq_intersection","admittedImage_le_kernel","admittedRank_add_outsideRank","admittedRank_eq","kernel_basis_images_span","termwise_le_admitted","outsideMap_zero_iff","dictionary_mem_iff","dictionary_rank","saturation_extensive","saturation_allowed","saturation_mono","saturation_fixed_iff","saturation_iter_allowed","saturation_stabilizes","saturation_iter_extensive","saturation_iter_le_closed","saturation_least_closed","each_column_forbidden","cancelled_output","termwise_strict_loss","projection_admittedImage","projection_rank","actual_saturation_advances"]
           log=open('audit.log').read()
           for n in ns:
               m=re.search(r"'[^']*\."+re.escape(n)+r"' depends on axioms: \[([^\]]*)\]",log)
@@ -78,5 +81,5 @@ jobs:
                       continue
                   raise SystemExit('missing: '+n)
               assert set(x.strip() for x in m.group(1).split(',') if x.strip()) <= {'propext','Classical.choice','Quot.sound'}
-          print('PASS: all 22 named endpoints standard-only')
+          print('PASS: all 25 named endpoints standard-only')
           PY
