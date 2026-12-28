@@ -118,9 +118,9 @@ theorem dual_avoid_of_card_le [Fintype ι] (v : ι → M)
   obtain ⟨f,hf⟩ := exists_avoiding_of_card_le p hp hc
   exact ⟨f,fun i => by simpa [p] using hf i⟩
 
+omit [Fintype K] in
 /-- One preserved witness is enough for the shrunken subspace and the old
 constraint space to span the whole original ambient subspace. -/
-omit [Fintype K] in
 theorem ker_sup_eq_top (f : Module.Dual K M) (s : Submodule K M)
     {v : M} (hv : v ∈ s) (hn : f v ≠ 0) :
     LinearMap.ker f ⊔ s = ⊤ := by
