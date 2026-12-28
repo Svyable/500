@@ -46,7 +46,8 @@ theorem transport_reverse (L : ∀ {u v : V}, G.Adj u v → K)
   | nil => simp [transport]
   | cons h p ih =>
     rw [SimpleGraph.Walk.reverse_cons, transport_append]
-    simp [transport, ih, hL]
+    simp [transport, ih]
+    exact hL h
 
 /-- Loop labels at a fixed base vertex constitute a subgroup. -/
 def loopSubgroup (L : ∀ {u v : V}, G.Adj u v → K)
@@ -120,7 +121,7 @@ theorem closure_nonidentity (S : Set K) :
   · apply (Subgroup.closure_le _).mpr
     intro g hg
     by_cases h : g = 1
-    · simpa [h] using (Subgroup.one_mem (Subgroup.closure {g | g ∈ S ∧ g ≠ 1}))
+    · simp [h]
     · exact Subgroup.subset_closure ⟨hg, h⟩
 
 /-- Endpoint of the lift in a trivialized group-labelled fiber, from initial sheet `g`.

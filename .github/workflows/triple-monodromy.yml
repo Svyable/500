@@ -30,16 +30,18 @@ jobs:
         run: |
           set -euo pipefail
           cd research/triple-monodromy
-          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' TripleMonodromy.lean; then exit 1; fi
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' TripleMonodromy.lean TokenCover.lean; then exit 1; fi
           lake update
           test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
           lake exe cache get
           lake build -- -DwarningAsError=true
           lake env lean -DwarningAsError=true TripleMonodromy.lean
+          lake env lean -DwarningAsError=true TokenCover.lean
           lake env leanchecker -v TripleMonodromy
+          lake env leanchecker -v TokenCover
           cat > ExactMonodromyAudit.lean <<'LEAN'
           module
-          import TripleMonodromy
+          import TokenCover
           open TripleMonodromy
           #print axioms transport_append
           #print axioms transport_reverse
@@ -57,11 +59,20 @@ jobs:
           #print axioms closure_contains_rotation_iff
           #print axioms rotation_iff_edge_certificate
           #print axioms sole_swap_no_rotation
+          #print axioms legal_reindex
+          #print axioms move_reindex
+          #print axioms move_reverse
+          #print axioms unique_reindex
+          #print axioms range_reindex
+          #print axioms old_vertex_not_target
+          #print axioms new_vertex_not_source
+          #print axioms move_unique_of_range
+          #print axioms unique_slide_lift
           LEAN
           lake env lean -DwarningAsError=true ExactMonodromyAudit.lean | tee audit.log
           python3 - <<'PY'
           import re
-          ns=["transport_append","transport_reverse","loopSubgroup_eq_closure","transport_gauge","transport_mem_closure","gauge_eq_one_of_tree_edge","closure_nonidentity","liftEnd_append","reachable_sheet_iff","classify","swap_not_rotation","two_swaps_rotate","rotation_iff_order_three","closure_contains_rotation_iff","rotation_iff_edge_certificate","sole_swap_no_rotation"]
+          ns=["transport_append","transport_reverse","loopSubgroup_eq_closure","transport_gauge","transport_mem_closure","gauge_eq_one_of_tree_edge","closure_nonidentity","liftEnd_append","reachable_sheet_iff","classify","swap_not_rotation","two_swaps_rotate","rotation_iff_order_three","closure_contains_rotation_iff","rotation_iff_edge_certificate","sole_swap_no_rotation","legal_reindex","move_reindex","move_reverse","unique_reindex","range_reindex","old_vertex_not_target","new_vertex_not_source","move_unique_of_range","unique_slide_lift"]
           log=open('audit.log').read()
           for n in ns:
               m=re.search(r"'[^']*\."+re.escape(n)+r"' depends on axioms: \[([^\]]*)\]",log)
@@ -70,5 +81,5 @@ jobs:
                       continue
                   raise SystemExit('missing: '+n)
               assert set(x.strip() for x in m.group(1).split(',') if x.strip()) <= {'propext','Classical.choice','Quot.sound'}
-          print('PASS: all 16 named endpoints standard-only')
+          print('PASS: all 25 named endpoints standard-only')
           PY
