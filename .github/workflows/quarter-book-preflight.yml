@@ -1,7 +1,7 @@
 name: Quarter book exact values Comparator
 on:
   push:
-    branches: ['palomar/quarter-book-exact']
+    branches: ['palomar/quarter-book-exact', 'claude/erdos80-quarter-exact-defs']
   workflow_dispatch:
 permissions:
   contents: read
