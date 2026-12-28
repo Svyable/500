@@ -1,0 +1,50 @@
+name: Finite first-entry antichain capacity
+on:
+  push:
+    branches: [research/first-entry-antichain-capacity]
+  pull_request:
+    paths:
+      - research/exception-packing-surplus/FirstEntryAntichain.lean
+      - research/exception-packing-surplus/lakefile.toml
+      - .github/workflows/first-entry-antichain-capacity.yml
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install pinned Lean release
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 4 --retry-delay 2 https://releases.lean-lang.org/lean4/v4.36.0/lean-4.36.0-linux.tar.zst -o "$RUNNER_TEMP/lean.tar.zst"
+          tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/lean-4.36.0-linux/bin" >> "$GITHUB_PATH"
+      - name: Verify and independently replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          cd research/exception-packing-surplus
+          lake update
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          lake exe cache get
+          lake build -- -DwarningAsError=true
+          lake env lean -DwarningAsError=true PackingSurplus.lean | tee /tmp/packing-surplus.log
+          lake env lean -DwarningAsError=true FirstEntryAntichain.lean | tee /tmp/first-entry-antichain.log
+          if grep -En '\b(sorry|admit|sorryAx|native_decide)\b|^[[:space:]]*axiom[[:space:]]' PackingSurplus.lean FirstEntryAntichain.lean; then exit 1; fi
+          python3 - <<'PY'
+          import re
+          s=open('/tmp/packing-surplus.log').read()+open('/tmp/first-entry-antichain.log').read()
+          groups=re.findall(r"depends on axioms: \[([^\]]*)\]",s)
+          assert len(groups)+len(re.findall(r'does not depend on any axioms',s))==31,s
+          for g in groups:
+              assert set(x.strip() for x in g.split(',')) <= {'propext','Classical.choice','Quot.sound'},g
+          PY
+          lake env leanchecker -v PackingSurplus
+          lake env leanchecker -v FirstEntryAntichain
