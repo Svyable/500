@@ -17,9 +17,9 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "${{ github.sha }}"
-          test "$(git hash-object Challenge.lean)" = "d5825e63dc1eeeabfa5a0ced55b2bd4fe0ccd1a5"
-          test "$(git hash-object Solution.lean)" = "90786cbd770db9039caa03fff128885ffe86f8dc"
-          test "$(git hash-object comparator-golomb58.json)" = "7c19d26180399d203db01cbff5050e3da8ebe4a1"
+          test "$(git hash-object Challenge.lean)" = "b2b59b9cad7d127a06ab8ab2b53c3817c8f218b2"
+          test "$(git hash-object Solution.lean)" = "a42c075b985fcdaa54a2f57e4d76dd31105286e3"
+          test "$(git hash-object comparator-golomb58.json)" = "5b3dba350a82b8f224b2666e31e0e4104a0e74cb"
           for p in Challenge.lean Solution.lean; do
             test "$(head -n 1 "$p")" = module
             test "$(wc -l < "$p")" -le 10000
