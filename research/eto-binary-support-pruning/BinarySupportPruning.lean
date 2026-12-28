@@ -171,7 +171,11 @@ theorem binaryCoeff_ne_zero_iff (δ : ℚ) (hδ : δ ≠ 0) (i i' j j' : Fin 2) 
       (i = i' ∧ j = j') ∨ (i = j ∧ i' = j' ∧ i ≠ i') := by
   by_cases hd : i = i' ∧ j = j'
   · simp [binaryCoeff, hd]
-  · by_cases hp : i = j ∧ i' = j' ∧ i ≠ i' <;> simp [binaryCoeff, hd, hp, hδ]
+  · by_cases hp : i = j ∧ i' = j' ∧ i ≠ i'
+    · rw [binaryCoeff, if_neg hd, if_pos hp]
+      exact ⟨fun _ => Or.inr hp, fun _ => hδ⟩
+    · rw [binaryCoeff, if_neg hd, if_neg hp]
+      exact ⟨fun h => (h rfl).elim, fun h => (h.elim hd hp).elim⟩
 
 /-- Actual coefficient of the tensor power, on product alphabets. -/
 def powerCoeff (δ : ℚ) {n : ℕ} (i i' j j' : Fin n → Fin 2) : ℚ :=
