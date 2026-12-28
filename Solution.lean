@@ -13,7 +13,7 @@ directory (`CertDefs`, `CertMain`, `CertValid`, `CertCoeff0`-`CertCoeff15`,
 verbatim except `import` and `#print axioms` lines. The proved declaration
 is `KleitmanE165Cert.e16_5`, statement-identical to `Challenge.lean`.
 Core Lean only (no Mathlib), no admissions of any kind.
-Candidate-novel maximality; construction classical (Chi-Wang family P);
+Candidate-novel maximality; construction classical (Frankl–Kupavskii P(5,3,4));
 priority not established — see README.md / formalization.yaml.
 -/
 

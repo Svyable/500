@@ -71,7 +71,7 @@ related_formalizations:
       gen_solution.py; no new proof content.
   - id: "https://github.com/Svyable/500/tree/f33418e5af100eeb97683392438b064b4bbdcf7f/novel/kleitman-e16-5/package"
     relationship: "builds-on"
-    note: "The source snapshot for this root-only export. Challenge.lean and Solution.lean preserve their original Git blob identifiers."
+    note: "The source snapshot for this root-only export. Challenge.lean and Solution.lean differ from it only in module-docstring comments (credit corrected to Frankl–Kupavskii P(5,3,4)); no statement or proof text changed."
   - id: "PALOMAR-2026-12-20-000087"
     relationship: "other"
     note: >-

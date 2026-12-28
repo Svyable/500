@@ -13,8 +13,14 @@ not a proof of this s=5 endpoint.
 ## Immutable proof provenance
 
 Source: Svyable/500 #379, [f33418e5](https://github.com/Svyable/500/tree/f33418e5af100eeb97683392438b064b4bbdcf7f/novel/kleitman-e16-5/package).
-Challenge.lean Git blob dd614a8d1645dd46ac6ec2a08b4137738e91dc33 and
-Solution.lean Git blob 5cdc86f0845f935f6889dd413880090ede0ecd1e are unchanged.
+The source Challenge.lean (Git blob dd614a8d1645dd46ac6ec2a08b4137738e91dc33)
+and Solution.lean (Git blob 5cdc86f0845f935f6889dd413880090ede0ecd1e) are
+carried over with comment-only changes: the module docstrings now credit the
+attaining family to Frankl–Kupavskii instead of Chi–Wang, and the Challenge
+docstring no longer carries a registry-status line. Current blobs:
+Challenge.lean 0a0e317e570c9b94ebbec2c1fd35aff6f216b31e, Solution.lean
+3c027cd86e45ee851a2fb95d423b5c04a1097af6. Check with
+`git diff cfe1fe249cde796e0c99051b66b1a00c8bba56de -- Challenge.lean Solution.lean`.
 The latter is a concatenation of the original certified CertDefs/CertMain/
 CertValid/CertCoeff0–15/CertFinal proof modules, with the original certificate
 checks discharged by kernel decide. The nested independent generator/checkers
@@ -29,7 +35,8 @@ The root-only export has no dependencies beyond core Lean 4.36.0.
 
 The dedicated push workflow checks literal source blobs, source limits,
 warning-fatal proof build, standard axioms and independent leanchecker;
-it runs mandatory Comparator with both bundled kernels and independently
+it runs mandatory Comparator with Lean's kernel, NanoDa and con-ron (two
+con-ron workers, which keeps it inside a 16 GB runner), and independently
 calls the official pinned PalomarSubmission workflow
 063828e4d5a13cb3a5f7a5f853b3c320e2d980dc in full mode using the selected
 root comparator-kleitman-e16-5.json. No registry action is executed by this workflow.
@@ -37,4 +44,8 @@ An exact-head successful receipt is required before describing the package
 as mechanically preflighted. External human review and priority remain
 outstanding.
 
-This unique Comparator filename establishes a separate Palomar registration identity; all Lean source blobs are unchanged. The immutable snapshot must not be merged into main.
+The Comparator configuration names no definition holes, so `Disj` and `No5`
+are compared in full (body included) through the theorem's declaration
+closure, not only by type.
+
+This unique Comparator filename establishes a separate Palomar registration identity; no Lean proof content or theorem statement was changed. The immutable snapshot must not be merged into main.

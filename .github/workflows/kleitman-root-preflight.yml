@@ -1,7 +1,7 @@
 name: Kleitman e16,5 root-only Palomar preflight
 on:
   push:
-    branches: ['palomar/kleitman-e16-5-root']
+    branches: ['palomar/kleitman-e16-5-root', 'claude/kleitman-e16-5-credit-exact-defs']
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,12 +14,12 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Verify exact head and original blobs
+      - name: Verify exact head and pinned blobs
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "${{ github.sha }}"
-          test "$(git hash-object Challenge.lean)" = dd614a8d1645dd46ac6ec2a08b4137738e91dc33
-          test "$(git hash-object Solution.lean)" = 5cdc86f0845f935f6889dd413880090ede0ecd1e
+          test "$(git hash-object Challenge.lean)" = 0a0e317e570c9b94ebbec2c1fd35aff6f216b31e
+          test "$(git hash-object Solution.lean)" = 3c027cd86e45ee851a2fb95d423b5c04a1097af6
           for f in Challenge.lean Solution.lean; do
             test "$(head -n1 "$f")" = module
             test "$(wc -l < "$f")" -le 10000
