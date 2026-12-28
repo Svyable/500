@@ -5,7 +5,15 @@
     "Erdos539.upper_76478_explicit",
     "Erdos539.upper_band",
     "Erdos539.upper_center",
-    "Erdos539.recurring"
+    "Erdos539.recurring",
+    "Erdos539.long_blocks",
+    "Erdos539.middle_suffices",
+    "Erdos539.quadratic_lower",
+    "Erdos539.log_order",
+    "Erdos539.sharp_global",
+    "Erdos539.global_decimal",
+    "Erdos539.central_blocks",
+    "Erdos539.residual_bounds"
   ],
   "permitted_axioms": [
     "propext",

@@ -48,3 +48,68 @@ theorem recurring (B : ℕ) : ∃ m : ℕ, B < m ∧
       (cofactorThreshold n : ℝ) ≤ Real.sqrt n * Real.exp ((722/1000:ℝ)*Real.sqrt (Real.log n))) := by sorry
 
 end Erdos539
+
+open Filter
+open scoped Topology
+namespace Erdos539
+noncomputable def upperConstant : ℝ := 3/8 * Real.sqrt (2 * Real.log 8)
+noncomputable def centralConstant : ℝ := Real.sqrt (Real.log 8)/2
+noncomputable def residual (n : ℕ) :=
+  (Real.log (Erdos539.cofactorThreshold n : ℝ) - Real.log n/2) / Real.sqrt (Real.log n)
+
+
+end Erdos539
+namespace Erdos539
+def MiddleEstimate : Prop :=
+  ∀ᶠ n : ℕ in atTop, ∀ s : ℕ,
+    4 * (2:ℝ)^s ≤ Real.sqrt (Real.log n) →
+    Real.sqrt (Real.log n) ≤ 4.16 * (2:ℝ)^s →
+    Real.log (cofactorThreshold n : ℝ) ≤
+      Real.log n/2 + (Real.log 8/2 * (1.5 * (2:ℝ)^s) + Real.log n/(12*(2:ℝ)^s)) +
+        Real.log (Real.sqrt (Real.log n)) + 6
+
+end Erdos539
+
+
+namespace Erdos539
+theorem long_blocks (B : ℕ) :
+    ∃ m : ℕ, B < m ∧ ∀ n : ℕ, m ≤ n → n^100 ≤ m^369 →
+      residual n < 759999/1000000 := by sorry
+end Erdos539
+
+namespace Erdos539
+theorem middle_suffices (h : MiddleEstimate) :
+    ∀ᶠ n in atTop, residual n < 759999/1000000 := by sorry
+end Erdos539
+
+namespace Erdos539
+theorem quadratic_lower (n : ℕ) :
+    2 * (n-1) ≤ cofactorThreshold n * (cofactorThreshold n - 1) := by sorry
+end Erdos539
+
+namespace Erdos539
+theorem log_order :
+    Tendsto (fun n : ℕ => Real.log (cofactorThreshold n : ℝ) / Real.log n)
+      atTop (𝓝 (1/2:ℝ)) := by sorry
+end Erdos539
+
+namespace Erdos539
+theorem sharp_global (n : ℕ) (hn : 40000 ≤ Real.log n) :
+    Real.log (Erdos539.cofactorThreshold n : ℝ) ≤
+    Real.log n/2 + upperConstant * Real.sqrt (Real.log n) + Real.log (Real.sqrt (Real.log n)) + 6 := by sorry
+end Erdos539
+
+namespace Erdos539
+theorem global_decimal : ∀ᶠ n in atTop, residual n < 76475025/100000000 := by sorry
+end Erdos539
+
+namespace Erdos539
+theorem central_blocks {c : ℝ} (hc : centralConstant < c) (B : ℕ) :
+    ∃ m : ℕ, B < m ∧ ∀ n : ℕ, m ≤ n → n ≤ 2*m → residual n < c := by sorry
+end Erdos539
+
+namespace Erdos539
+theorem residual_bounds :
+    0 ≤ liminf residual atTop ∧ liminf residual atTop ≤ centralConstant ∧
+    liminf residual atTop ≤ limsup residual atTop ∧ limsup residual atTop ≤ upperConstant := by sorry
+end Erdos539
