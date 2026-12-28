@@ -1,7 +1,7 @@
 name: Odd free pair orbit certificate
 on:
   push:
-    branches: [research/odd-pair-orbits]
+    branches: [research/odd-pair-orbits, research/odd-pair-block-checker]
   pull_request:
     paths:
       - research/odd-pair-orbits/**
@@ -44,3 +44,13 @@ jobs:
               assert set(x.strip() for x in g.split(',')) <= {'propext','Classical.choice','Quot.sound'},g
           PY
           lake env leanchecker -v OddPairOrbits
+          lake env lean -DwarningAsError=true BlockOrbitChecker.lean | tee /tmp/block-orbits.log
+          python3 - <<'PY'
+          import re
+          s=open('/tmp/block-orbits.log').read()
+          groups=re.findall(r"depends on axioms: \[([^\]]*)\]",s)
+          assert len(groups)+len(re.findall(r'does not depend on any axioms',s))==9,s
+          for g in groups:
+              assert set(x.strip() for x in g.split(',')) <= {'propext','Classical.choice','Quot.sound'},g
+          PY
+          lake env leanchecker -v BlockOrbitChecker
