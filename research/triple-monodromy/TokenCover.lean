@@ -244,7 +244,8 @@ theorem walk_lifts {a b : Config H} (p : (configGraph H).Walk a b) (g : S3) :
     Relation.ReflTransGen (Move H) (canonical H a ∘ (g⁻¹ : S3))
       (canonical H b ∘ ((g * transport (configGraph H) (edgeLabel H) p)⁻¹ : S3)) := by
   induction p generalizing g with
-  | nil => simp [transport]
+  | nil => simpa [transport] using (Relation.ReflTransGen.refl :
+      Relation.ReflTransGen (Move H) _ _)
   | cons h p ih =>
     have hrest := ih (g * edgeLabel H h)
     have hstep := Relation.ReflTransGen.single (arbitrary_sheet_step H h g)
