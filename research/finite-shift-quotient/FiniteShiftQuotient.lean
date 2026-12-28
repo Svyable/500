@@ -139,8 +139,7 @@ private theorem bottom_previous (a : ℤ) (n : ℕ) (x : Fin n → ℤ) :
         apply Fin.ext
         simpa using h
       have h₁ : n + 1 ≠ j.val := by have := j.isLt; omega
-      have h₂ : n + 1 ≠ j.val + 1 := by omega
-      simp [shiftMatrix, h₁, h₂]
+      simp [shiftMatrix, h₁, Ne.symm hjn]
     · simp
 
 /-- The recursive elimination is a proof about the actual native matrix-vector product,
@@ -179,7 +178,7 @@ In the empty case the modulus is one. -/
 theorem residueHom_surjective (a n : ℕ) : Function.Surjective (residueHom a n) := by
   cases n with
   | zero =>
-    haveI : Subsingleton (ZMod (a ^ 0)) := by
+    have : Subsingleton (ZMod (a ^ 0)) := by
       simpa using (inferInstance : Subsingleton (ZMod 1))
     intro y
     exact ⟨0, Subsingleton.elim _ _⟩
