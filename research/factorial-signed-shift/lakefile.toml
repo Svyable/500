@@ -1,5 +1,5 @@
 name = "FactorialShift"
-defaultTargets = ["FactorialShiftCore", "FactorialShiftSharpCore", "FactorialShiftSharp"]
+defaultTargets = ["FactorialShiftCore", "FactorialShiftSharpCore", "FactorialShiftSharp", "FactorialShiftGcdCore", "FactorialShiftGcd"]
 allowNonModules = true
 
 [[require]]
@@ -26,3 +26,9 @@ name = "FactorialShiftSharpCore"
 
 [[lean_lib]]
 name = "FactorialShiftSharp"
+
+[[lean_lib]]
+name = "FactorialShiftGcdCore"
+
+[[lean_lib]]
+name = "FactorialShiftGcd"
