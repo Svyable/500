@@ -1,0 +1,25 @@
+H for 6
+search n 6 H 3 need tau > 3
+{'counterexample': False, 'n': 6, 'H': 3, 'best_tau': 3, 'threshold': 3, 'trials': 458743}
+H for 7
+search n 7 H 3 need tau > 4
+{'counterexample': False, 'n': 7, 'H': 3, 'best_tau': 4, 'threshold': 4, 'trials': 409350}
+H for 8
+search n 8 H 3 need tau > 5
+{'counterexample': False, 'n': 8, 'H': 3, 'best_tau': 5, 'threshold': 5, 'trials': 269698}
+H for 9
+search n 9 H 4 need tau > 5
+{'counterexample': False, 'n': 9, 'H': 4, 'best_tau': 5, 'threshold': 5, 'trials': 178074}
+H for 10
+search n 10 H 4 need tau > 6
+{'counterexample': False, 'n': 10, 'H': 4, 'best_tau': 6, 'threshold': 6, 'trials': 172483}
+H for 11
+search n 11 H 4 need tau > 7
+{'counterexample': False, 'n': 11, 'H': 4, 'best_tau': 7, 'threshold': 7, 'trials': 129113}
+H for 12
+search n 12 H 4 need tau > 8
+{'counterexample': False, 'n': 12, 'H': 4, 'best_tau': 7, 'threshold': 8, 'trials': 107677}
+H for 13
+search n 13 H 4 need tau > 9
+{'counterexample': False, 'n': 13, 'H': 4, 'best_tau': 7, 'threshold': 9, 'trials': 83362}
+H for 14

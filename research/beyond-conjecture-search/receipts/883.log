@@ -1,0 +1,50 @@
+n 6
+{'n': 6, 'threshold': 4, 'extremal_card': 4, 'checked': 6, 'counterexample': None, 'timed_out': False, 'candidates_considered': 6}
+n 7
+{'n': 7, 'threshold': 4, 'extremal_card': 4, 'checked': 21, 'counterexample': None, 'timed_out': False, 'candidates_considered': 21}
+n 8
+{'n': 8, 'threshold': 5, 'extremal_card': 5, 'checked': 28, 'counterexample': None, 'timed_out': False, 'candidates_considered': 28}
+n 9
+{'n': 9, 'threshold': 6, 'extremal_card': 6, 'checked': 36, 'counterexample': None, 'timed_out': False, 'candidates_considered': 36}
+n 10
+{'n': 10, 'threshold': 7, 'extremal_card': 7, 'checked': 45, 'counterexample': None, 'timed_out': False, 'candidates_considered': 45}
+n 11
+{'n': 11, 'threshold': 7, 'extremal_card': 7, 'checked': 125, 'counterexample': None, 'timed_out': False, 'candidates_considered': 125}
+n 12
+{'n': 12, 'threshold': 8, 'extremal_card': 8, 'checked': 162, 'counterexample': None, 'timed_out': False, 'candidates_considered': 162}
+n 13
+{'n': 13, 'threshold': 8, 'extremal_card': 8, 'checked': 240, 'counterexample': None, 'timed_out': False, 'candidates_considered': 240}
+n 14
+{'n': 14, 'threshold': 9, 'extremal_card': 9, 'checked': 262, 'counterexample': None, 'timed_out': False, 'candidates_considered': 262}
+n 15
+{'n': 15, 'threshold': 10, 'extremal_card': 10, 'checked': 271, 'counterexample': None, 'timed_out': False, 'candidates_considered': 271}
+n 16
+{'n': 16, 'threshold': 11, 'extremal_card': 11, 'checked': 295, 'counterexample': None, 'timed_out': False, 'candidates_considered': 295}
+n 17
+{'n': 17, 'threshold': 11, 'extremal_card': 11, 'checked': 363, 'counterexample': None, 'timed_out': False, 'candidates_considered': 363}
+n 18
+{'n': 18, 'threshold': 12, 'extremal_card': 12, 'checked': 377, 'counterexample': None, 'timed_out': False, 'candidates_considered': 377}
+n 19
+{'n': 19, 'threshold': 12, 'extremal_card': 12, 'checked': 457, 'counterexample': None, 'timed_out': False, 'candidates_considered': 457}
+n 20
+{'n': 20, 'threshold': 13, 'extremal_card': 13, 'checked': 480, 'counterexample': None, 'timed_out': False, 'candidates_considered': 480}
+n 21
+{'n': 21, 'threshold': 14, 'extremal_card': 14, 'checked': 500, 'counterexample': None, 'timed_out': False, 'candidates_considered': 500}
+n 22
+{'n': 22, 'threshold': 15, 'extremal_card': 15, 'checked': 522, 'counterexample': None, 'timed_out': False, 'candidates_considered': 522}
+n 23
+{'n': 23, 'threshold': 15, 'extremal_card': 15, 'checked': 628, 'counterexample': None, 'timed_out': False, 'candidates_considered': 628}
+n 24
+{'n': 24, 'threshold': 16, 'extremal_card': 16, 'checked': 229, 'counterexample': None, 'timed_out': True, 'candidates_considered': 229}
+n 25
+{'n': 25, 'threshold': 16, 'extremal_card': 16, 'checked': 256, 'counterexample': None, 'timed_out': True, 'candidates_considered': 256}
+n 26
+{'n': 26, 'threshold': 17, 'extremal_card': 17, 'checked': 135, 'counterexample': None, 'timed_out': True, 'candidates_considered': 135}
+n 27
+{'n': 27, 'threshold': 18, 'extremal_card': 18, 'checked': 63, 'counterexample': None, 'timed_out': True, 'candidates_considered': 63}
+n 28
+{'n': 28, 'threshold': 19, 'extremal_card': 19, 'checked': 48, 'counterexample': None, 'timed_out': True, 'candidates_considered': 48}
+n 29
+{'n': 29, 'threshold': 19, 'extremal_card': 19, 'checked': 53, 'counterexample': None, 'timed_out': True, 'candidates_considered': 53}
+n 30
+{'n': 30, 'threshold': 20, 'extremal_card': 20, 'checked': 8, 'counterexample': None, 'timed_out': True, 'candidates_considered': 8}

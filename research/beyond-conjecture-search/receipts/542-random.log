@@ -1,0 +1,37 @@
+n=100 local_best=0.927358 hits=0
+n=200 local_best=0.909547 hits=0
+n=300 local_best=0.909974 hits=0
+n=400 local_best=0.919072 hits=0
+n=500 local_best=0.903069 hits=0
+n=600 local_best=0.902301 hits=0
+n=700 local_best=0.899396 hits=0
+n=800 local_best=0.904479 hits=0
+n=900 local_best=0.900550 hits=0
+n=1000 local_best=0.894641 hits=0
+n=1100 local_best=0.905655 hits=0
+n=1200 local_best=0.905921 hits=0
+n=1300 local_best=0.897505 hits=0
+n=1400 local_best=0.895161 hits=0
+n=1500 local_best=0.899452 hits=0
+n=1600 local_best=0.894030 hits=0
+n=1700 local_best=0.903434 hits=0
+{
+  "last_n": 1782,
+  "hits": [],
+  "best": {
+    "n": 19,
+    "sum": 0.9832555301595549,
+    "exact": "57223643/58198140",
+    "A": [
+      4,
+      5,
+      19,
+      7,
+      13,
+      17,
+      9,
+      11
+    ]
+  },
+  "elapsed_sec": 600.772
+}

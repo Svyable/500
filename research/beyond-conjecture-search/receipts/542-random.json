@@ -1,0 +1,24 @@
+{
+  "n_min": 12,
+  "n_max_requested": 3000,
+  "last_n": 1782,
+  "trials_per_n": 30,
+  "elapsed_sec": 600.772,
+  "hits": [],
+  "best": {
+    "n": 19,
+    "sum": 0.9832555301595549,
+    "exact": "57223643/58198140",
+    "A": [
+      4,
+      5,
+      19,
+      7,
+      13,
+      17,
+      9,
+      11
+    ]
+  },
+  "note": "Randomized greedy search is not exhaustive."
+}

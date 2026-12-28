@@ -1,0 +1,1616 @@
+{
+  "n_min": 2,
+  "n_max_requested": 100,
+  "last_complete_n": 93,
+  "timed_out": true,
+  "elapsed_sec": 1500.04,
+  "hits": [
+    {
+      "n": 5,
+      "A": [
+        2,
+        3,
+        5
+      ],
+      "sum": "31/30"
+    },
+    {
+      "n": 11,
+      "A": [
+        3,
+        4,
+        5,
+        7,
+        11
+      ],
+      "sum": "4699/4620"
+    }
+  ],
+  "per_n": [
+    {
+      "n": 2,
+      "hit_count": 0,
+      "best_sum_exact": "0/1",
+      "best_set": [],
+      "timed_out": false,
+      "nodes": 1
+    },
+    {
+      "n": 3,
+      "hit_count": 0,
+      "best_sum_exact": "0/1",
+      "best_set": [],
+      "timed_out": false,
+      "nodes": 1
+    },
+    {
+      "n": 4,
+      "hit_count": 0,
+      "best_sum_exact": "1/2",
+      "best_set": [
+        2
+      ],
+      "timed_out": false,
+      "nodes": 4
+    },
+    {
+      "n": 5,
+      "hit_count": 1,
+      "best_sum_exact": "31/30",
+      "best_set": [
+        2,
+        3,
+        5
+      ],
+      "timed_out": false,
+      "nodes": 8
+    },
+    {
+      "n": 6,
+      "hit_count": 0,
+      "best_sum_exact": "1/2",
+      "best_set": [
+        2
+      ],
+      "timed_out": false,
+      "nodes": 6
+    },
+    {
+      "n": 7,
+      "hit_count": 0,
+      "best_sum_exact": "1/2",
+      "best_set": [
+        2
+      ],
+      "timed_out": false,
+      "nodes": 7
+    },
+    {
+      "n": 8,
+      "hit_count": 0,
+      "best_sum_exact": "7/12",
+      "best_set": [
+        3,
+        4
+      ],
+      "timed_out": false,
+      "nodes": 12
+    },
+    {
+      "n": 9,
+      "hit_count": 0,
+      "best_sum_exact": "7/12",
+      "best_set": [
+        3,
+        4
+      ],
+      "timed_out": false,
+      "nodes": 13
+    },
+    {
+      "n": 10,
+      "hit_count": 0,
+      "best_sum_exact": "47/60",
+      "best_set": [
+        3,
+        4,
+        5
+      ],
+      "timed_out": false,
+      "nodes": 18
+    },
+    {
+      "n": 11,
+      "hit_count": 1,
+      "best_sum_exact": "4699/4620",
+      "best_set": [
+        3,
+        4,
+        5,
+        7,
+        11
+      ],
+      "timed_out": false,
+      "nodes": 30
+    },
+    {
+      "n": 12,
+      "hit_count": 0,
+      "best_sum_exact": "1/2",
+      "best_set": [
+        2
+      ],
+      "timed_out": false,
+      "nodes": 12
+    },
+    {
+      "n": 13,
+      "hit_count": 0,
+      "best_sum_exact": "8/15",
+      "best_set": [
+        3,
+        5
+      ],
+      "timed_out": false,
+      "nodes": 19
+    },
+    {
+      "n": 14,
+      "hit_count": 0,
+      "best_sum_exact": "71/105",
+      "best_set": [
+        3,
+        5,
+        7
+      ],
+      "timed_out": false,
+      "nodes": 41
+    },
+    {
+      "n": 15,
+      "hit_count": 0,
+      "best_sum_exact": "1/2",
+      "best_set": [
+        2
+      ],
+      "timed_out": false,
+      "nodes": 31
+    },
+    {
+      "n": 16,
+      "hit_count": 0,
+      "best_sum_exact": "107/210",
+      "best_set": [
+        5,
+        6,
+        7
+      ],
+      "timed_out": false,
+      "nodes": 56
+    },
+    {
+      "n": 17,
+      "hit_count": 0,
+      "best_sum_exact": "533/840",
+      "best_set": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "timed_out": false,
+      "nodes": 82
+    },
+    {
+      "n": 18,
+      "hit_count": 0,
+      "best_sum_exact": "83/140",
+      "best_set": [
+        4,
+        5,
+        7
+      ],
+      "timed_out": false,
+      "nodes": 62
+    },
+    {
+      "n": 19,
+      "hit_count": 0,
+      "best_sum_exact": "887/1260",
+      "best_set": [
+        4,
+        5,
+        7,
+        9
+      ],
+      "timed_out": false,
+      "nodes": 118
+    },
+    {
+      "n": 20,
+      "hit_count": 0,
+      "best_sum_exact": "589/840",
+      "best_set": [
+        3,
+        7,
+        8,
+        10
+      ],
+      "timed_out": false,
+      "nodes": 106
+    },
+    {
+      "n": 21,
+      "hit_count": 0,
+      "best_sum_exact": "107/210",
+      "best_set": [
+        5,
+        6,
+        7
+      ],
+      "timed_out": false,
+      "nodes": 105
+    },
+    {
+      "n": 22,
+      "hit_count": 0,
+      "best_sum_exact": "533/840",
+      "best_set": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "timed_out": false,
+      "nodes": 179
+    },
+    {
+      "n": 23,
+      "hit_count": 0,
+      "best_sum_exact": "6703/9240",
+      "best_set": [
+        5,
+        6,
+        7,
+        8,
+        11
+      ],
+      "timed_out": false,
+      "nodes": 238
+    },
+    {
+      "n": 24,
+      "hit_count": 0,
+      "best_sum_exact": "1459/2520",
+      "best_set": [
+        5,
+        7,
+        8,
+        9
+      ],
+      "timed_out": false,
+      "nodes": 156
+    },
+    {
+      "n": 25,
+      "hit_count": 0,
+      "best_sum_exact": "1459/2520",
+      "best_set": [
+        5,
+        7,
+        8,
+        9
+      ],
+      "timed_out": false,
+      "nodes": 219
+    },
+    {
+      "n": 26,
+      "hit_count": 0,
+      "best_sum_exact": "8707/13860",
+      "best_set": [
+        5,
+        7,
+        9,
+        11,
+        12
+      ],
+      "timed_out": false,
+      "nodes": 335
+    },
+    {
+      "n": 27,
+      "hit_count": 0,
+      "best_sum_exact": "8707/13860",
+      "best_set": [
+        5,
+        7,
+        9,
+        11,
+        12
+      ],
+      "timed_out": false,
+      "nodes": 398
+    },
+    {
+      "n": 28,
+      "hit_count": 0,
+      "best_sum_exact": "8707/13860",
+      "best_set": [
+        5,
+        7,
+        9,
+        11,
+        12
+      ],
+      "timed_out": false,
+      "nodes": 462
+    },
+    {
+      "n": 29,
+      "hit_count": 0,
+      "best_sum_exact": "20341/30030",
+      "best_set": [
+        5,
+        6,
+        7,
+        11,
+        13
+      ],
+      "timed_out": false,
+      "nodes": 686
+    },
+    {
+      "n": 30,
+      "hit_count": 0,
+      "best_sum_exact": "18569/27720",
+      "best_set": [
+        5,
+        7,
+        8,
+        9,
+        11
+      ],
+      "timed_out": false,
+      "nodes": 472
+    },
+    {
+      "n": 31,
+      "hit_count": 0,
+      "best_sum_exact": "269117/360360",
+      "best_set": [
+        5,
+        7,
+        8,
+        9,
+        11,
+        13
+      ],
+      "timed_out": false,
+      "nodes": 710
+    },
+    {
+      "n": 32,
+      "hit_count": 0,
+      "best_sum_exact": "553249/720720",
+      "best_set": [
+        5,
+        7,
+        9,
+        11,
+        12,
+        13,
+        16
+      ],
+      "timed_out": false,
+      "nodes": 949
+    },
+    {
+      "n": 33,
+      "hit_count": 0,
+      "best_sum_exact": "553249/720720",
+      "best_set": [
+        5,
+        7,
+        9,
+        11,
+        12,
+        13,
+        16
+      ],
+      "timed_out": false,
+      "nodes": 1081
+    },
+    {
+      "n": 34,
+      "hit_count": 0,
+      "best_sum_exact": "10125953/12252240",
+      "best_set": [
+        5,
+        7,
+        9,
+        11,
+        12,
+        13,
+        16,
+        17
+      ],
+      "timed_out": false,
+      "nodes": 1572
+    },
+    {
+      "n": 35,
+      "hit_count": 0,
+      "best_sum_exact": "501769/720720",
+      "best_set": [
+        5,
+        9,
+        11,
+        12,
+        13,
+        14,
+        16
+      ],
+      "timed_out": false,
+      "nodes": 1654
+    },
+    {
+      "n": 36,
+      "hit_count": 0,
+      "best_sum_exact": "243377/360360",
+      "best_set": [
+        5,
+        8,
+        9,
+        11,
+        13,
+        14
+      ],
+      "timed_out": false,
+      "nodes": 1173
+    },
+    {
+      "n": 37,
+      "hit_count": 0,
+      "best_sum_exact": "4497769/6126120",
+      "best_set": [
+        5,
+        8,
+        9,
+        11,
+        13,
+        14,
+        17
+      ],
+      "timed_out": false,
+      "nodes": 1821
+    },
+    {
+      "n": 38,
+      "hit_count": 0,
+      "best_sum_exact": "4497769/6126120",
+      "best_set": [
+        5,
+        8,
+        9,
+        11,
+        13,
+        14,
+        17
+      ],
+      "timed_out": false,
+      "nodes": 2687
+    },
+    {
+      "n": 39,
+      "hit_count": 0,
+      "best_sum_exact": "4497769/6126120",
+      "best_set": [
+        5,
+        8,
+        9,
+        11,
+        13,
+        14,
+        17
+      ],
+      "timed_out": false,
+      "nodes": 3009
+    },
+    {
+      "n": 40,
+      "hit_count": 0,
+      "best_sum_exact": "8229773/12252240",
+      "best_set": [
+        5,
+        9,
+        11,
+        13,
+        14,
+        16,
+        17
+      ],
+      "timed_out": false,
+      "nodes": 2784
+    },
+    {
+      "n": 41,
+      "hit_count": 0,
+      "best_sum_exact": "168617927/232792560",
+      "best_set": [
+        5,
+        9,
+        11,
+        13,
+        14,
+        16,
+        17,
+        19
+      ],
+      "timed_out": false,
+      "nodes": 4073
+    },
+    {
+      "n": 42,
+      "hit_count": 0,
+      "best_sum_exact": "154206959/232792560",
+      "best_set": [
+        7,
+        9,
+        11,
+        13,
+        15,
+        16,
+        17,
+        19
+      ],
+      "timed_out": false,
+      "nodes": 3191
+    },
+    {
+      "n": 43,
+      "hit_count": 0,
+      "best_sum_exact": "165846587/232792560",
+      "best_set": [
+        7,
+        9,
+        11,
+        13,
+        15,
+        16,
+        17,
+        19,
+        20
+      ],
+      "timed_out": false,
+      "nodes": 4742
+    },
+    {
+      "n": 44,
+      "hit_count": 0,
+      "best_sum_exact": "165846587/232792560",
+      "best_set": [
+        7,
+        9,
+        11,
+        13,
+        15,
+        16,
+        17,
+        19,
+        20
+      ],
+      "timed_out": false,
+      "nodes": 5832
+    },
+    {
+      "n": 45,
+      "hit_count": 0,
+      "best_sum_exact": "7879709/12252240",
+      "best_set": [
+        7,
+        9,
+        10,
+        11,
+        13,
+        16,
+        17
+      ],
+      "timed_out": false,
+      "nodes": 5540
+    },
+    {
+      "n": 46,
+      "hit_count": 0,
+      "best_sum_exact": "161966711/232792560",
+      "best_set": [
+        7,
+        9,
+        10,
+        11,
+        13,
+        16,
+        17,
+        19
+      ],
+      "timed_out": false,
+      "nodes": 7999
+    },
+    {
+      "n": 47,
+      "hit_count": 0,
+      "best_sum_exact": "3958026913/5354228880",
+      "best_set": [
+        7,
+        9,
+        10,
+        11,
+        13,
+        16,
+        17,
+        19,
+        23
+      ],
+      "timed_out": false,
+      "nodes": 11643
+    },
+    {
+      "n": 48,
+      "hit_count": 0,
+      "best_sum_exact": "77911787/116396280",
+      "best_set": [
+        7,
+        8,
+        11,
+        13,
+        15,
+        17,
+        18,
+        19
+      ],
+      "timed_out": false,
+      "nodes": 8435
+    },
+    {
+      "n": 49,
+      "hit_count": 0,
+      "best_sum_exact": "77911787/116396280",
+      "best_set": [
+        7,
+        8,
+        11,
+        13,
+        15,
+        17,
+        18,
+        19
+      ],
+      "timed_out": false,
+      "nodes": 11214
+    },
+    {
+      "n": 50,
+      "hit_count": 0,
+      "best_sum_exact": "77911787/116396280",
+      "best_set": [
+        7,
+        8,
+        11,
+        13,
+        15,
+        17,
+        18,
+        19
+      ],
+      "timed_out": false,
+      "nodes": 13237
+    },
+    {
+      "n": 51,
+      "hit_count": 0,
+      "best_sum_exact": "77911787/116396280",
+      "best_set": [
+        7,
+        8,
+        11,
+        13,
+        15,
+        17,
+        18,
+        19
+      ],
+      "timed_out": false,
+      "nodes": 15201
+    },
+    {
+      "n": 52,
+      "hit_count": 0,
+      "best_sum_exact": "77911787/116396280",
+      "best_set": [
+        7,
+        8,
+        11,
+        13,
+        15,
+        17,
+        18,
+        19
+      ],
+      "timed_out": false,
+      "nodes": 18300
+    },
+    {
+      "n": 53,
+      "hit_count": 0,
+      "best_sum_exact": "1908367381/2677114440",
+      "best_set": [
+        7,
+        8,
+        11,
+        13,
+        15,
+        17,
+        18,
+        19,
+        23
+      ],
+      "timed_out": false,
+      "nodes": 26854
+    },
+    {
+      "n": 54,
+      "hit_count": 0,
+      "best_sum_exact": "77911787/116396280",
+      "best_set": [
+        7,
+        8,
+        11,
+        13,
+        15,
+        17,
+        18,
+        19
+      ],
+      "timed_out": false,
+      "nodes": 24536
+    },
+    {
+      "n": 55,
+      "hit_count": 0,
+      "best_sum_exact": "77911787/116396280",
+      "best_set": [
+        7,
+        8,
+        11,
+        13,
+        15,
+        17,
+        18,
+        19
+      ],
+      "timed_out": false,
+      "nodes": 29521
+    },
+    {
+      "n": 56,
+      "hit_count": 0,
+      "best_sum_exact": "24749279/37182145",
+      "best_set": [
+        7,
+        11,
+        12,
+        13,
+        15,
+        17,
+        19,
+        20,
+        23
+      ],
+      "timed_out": false,
+      "nodes": 31943
+    },
+    {
+      "n": 57,
+      "hit_count": 0,
+      "best_sum_exact": "24749279/37182145",
+      "best_set": [
+        7,
+        11,
+        12,
+        13,
+        15,
+        17,
+        19,
+        20,
+        23
+      ],
+      "timed_out": false,
+      "nodes": 36961
+    },
+    {
+      "n": 58,
+      "hit_count": 0,
+      "best_sum_exact": "131182824/185910725",
+      "best_set": [
+        7,
+        11,
+        12,
+        13,
+        15,
+        17,
+        19,
+        20,
+        23,
+        25
+      ],
+      "timed_out": false,
+      "nodes": 53526
+    },
+    {
+      "n": 59,
+      "hit_count": 0,
+      "best_sum_exact": "3727846973/5019589575",
+      "best_set": [
+        7,
+        11,
+        12,
+        13,
+        15,
+        17,
+        19,
+        20,
+        23,
+        25,
+        27
+      ],
+      "timed_out": false,
+      "nodes": 78255
+    },
+    {
+      "n": 60,
+      "hit_count": 0,
+      "best_sum_exact": "161966711/232792560",
+      "best_set": [
+        7,
+        9,
+        10,
+        11,
+        13,
+        16,
+        17,
+        19
+      ],
+      "timed_out": false,
+      "nodes": 45406
+    },
+    {
+      "n": 61,
+      "hit_count": 0,
+      "best_sum_exact": "1923240239/2677114440",
+      "best_set": [
+        7,
+        9,
+        10,
+        11,
+        13,
+        17,
+        19,
+        23,
+        24
+      ],
+      "timed_out": false,
+      "nodes": 66163
+    },
+    {
+      "n": 62,
+      "hit_count": 0,
+      "best_sum_exact": "3958026913/5354228880",
+      "best_set": [
+        7,
+        9,
+        10,
+        11,
+        13,
+        16,
+        17,
+        19,
+        23
+      ],
+      "timed_out": false,
+      "nodes": 97072
+    },
+    {
+      "n": 63,
+      "hit_count": 0,
+      "best_sum_exact": "3570173681/5354228880",
+      "best_set": [
+        5,
+        13,
+        14,
+        16,
+        17,
+        18,
+        19,
+        22,
+        23
+      ],
+      "timed_out": false,
+      "nodes": 92691
+    },
+    {
+      "n": 64,
+      "hit_count": 0,
+      "best_sum_exact": "7678778771/11090902680",
+      "best_set": [
+        5,
+        13,
+        17,
+        18,
+        19,
+        21,
+        22,
+        23,
+        24,
+        28,
+        29
+      ],
+      "timed_out": false,
+      "nodes": 120099
+    },
+    {
+      "n": 65,
+      "hit_count": 0,
+      "best_sum_exact": "8961795443/13385572200",
+      "best_set": [
+        7,
+        11,
+        13,
+        15,
+        17,
+        18,
+        19,
+        23,
+        24,
+        25
+      ],
+      "timed_out": false,
+      "nodes": 143103
+    },
+    {
+      "n": 66,
+      "hit_count": 0,
+      "best_sum_exact": "8961795443/13385572200",
+      "best_set": [
+        7,
+        11,
+        13,
+        15,
+        17,
+        18,
+        19,
+        23,
+        24,
+        25
+      ],
+      "timed_out": false,
+      "nodes": 124163
+    },
+    {
+      "n": 67,
+      "hit_count": 0,
+      "best_sum_exact": "273277640047/388181593800",
+      "best_set": [
+        7,
+        11,
+        13,
+        15,
+        17,
+        18,
+        19,
+        23,
+        24,
+        25,
+        29
+      ],
+      "timed_out": false,
+      "nodes": 181981
+    },
+    {
+      "n": 68,
+      "hit_count": 0,
+      "best_sum_exact": "273277640047/388181593800",
+      "best_set": [
+        7,
+        11,
+        13,
+        15,
+        17,
+        18,
+        19,
+        23,
+        24,
+        25,
+        29
+      ],
+      "timed_out": false,
+      "nodes": 220197
+    },
+    {
+      "n": 69,
+      "hit_count": 0,
+      "best_sum_exact": "273277640047/388181593800",
+      "best_set": [
+        7,
+        11,
+        13,
+        15,
+        17,
+        18,
+        19,
+        23,
+        24,
+        25,
+        29
+      ],
+      "timed_out": false,
+      "nodes": 254365
+    },
+    {
+      "n": 70,
+      "hit_count": 0,
+      "best_sum_exact": "273277640047/388181593800",
+      "best_set": [
+        7,
+        11,
+        13,
+        15,
+        17,
+        18,
+        19,
+        23,
+        24,
+        25,
+        29
+      ],
+      "timed_out": false,
+      "nodes": 260517
+    },
+    {
+      "n": 71,
+      "hit_count": 0,
+      "best_sum_exact": "8859788435257/12033629407800",
+      "best_set": [
+        7,
+        11,
+        13,
+        15,
+        17,
+        18,
+        19,
+        23,
+        24,
+        25,
+        29,
+        31
+      ],
+      "timed_out": false,
+      "nodes": 378178
+    },
+    {
+      "n": 72,
+      "hit_count": 0,
+      "best_sum_exact": "1645057251307/2329089562800",
+      "best_set": [
+        7,
+        11,
+        13,
+        15,
+        16,
+        17,
+        19,
+        23,
+        25,
+        27,
+        29
+      ],
+      "timed_out": false,
+      "nodes": 292336
+    },
+    {
+      "n": 73,
+      "hit_count": 0,
+      "best_sum_exact": "53325864353317/72201776446800",
+      "best_set": [
+        7,
+        11,
+        13,
+        15,
+        16,
+        17,
+        19,
+        23,
+        25,
+        27,
+        29,
+        31
+      ],
+      "timed_out": false,
+      "nodes": 424787
+    },
+    {
+      "n": 74,
+      "hit_count": 0,
+      "best_sum_exact": "55331469254617/72201776446800",
+      "best_set": [
+        7,
+        11,
+        13,
+        15,
+        16,
+        17,
+        19,
+        23,
+        25,
+        27,
+        29,
+        31,
+        36
+      ],
+      "timed_out": false,
+      "nodes": 616585
+    },
+    {
+      "n": 75,
+      "hit_count": 0,
+      "best_sum_exact": "52122501412537/72201776446800",
+      "best_set": [
+        7,
+        11,
+        13,
+        16,
+        17,
+        19,
+        20,
+        23,
+        25,
+        27,
+        29,
+        31
+      ],
+      "timed_out": false,
+      "nodes": 579576
+    },
+    {
+      "n": 76,
+      "hit_count": 0,
+      "best_sum_exact": "52122501412537/72201776446800",
+      "best_set": [
+        7,
+        11,
+        13,
+        16,
+        17,
+        19,
+        20,
+        23,
+        25,
+        27,
+        29,
+        31
+      ],
+      "timed_out": false,
+      "nodes": 698941
+    },
+    {
+      "n": 77,
+      "hit_count": 0,
+      "best_sum_exact": "1446277722671/2062907898480",
+      "best_set": [
+        5,
+        16,
+        17,
+        19,
+        21,
+        23,
+        26,
+        27,
+        28,
+        29,
+        31,
+        33,
+        36
+      ],
+      "timed_out": false,
+      "nodes": 817944
+    },
+    {
+      "n": 78,
+      "hit_count": 0,
+      "best_sum_exact": "48684321581737/72201776446800",
+      "best_set": [
+        11,
+        13,
+        16,
+        17,
+        19,
+        21,
+        23,
+        25,
+        27,
+        28,
+        29,
+        30,
+        31,
+        35
+      ],
+      "timed_out": false,
+      "nodes": 721039
+    },
+    {
+      "n": 79,
+      "hit_count": 0,
+      "best_sum_exact": "50689926483037/72201776446800",
+      "best_set": [
+        11,
+        13,
+        16,
+        17,
+        19,
+        21,
+        23,
+        25,
+        27,
+        28,
+        29,
+        30,
+        31,
+        35,
+        36
+      ],
+      "timed_out": false,
+      "nodes": 1047449
+    },
+    {
+      "n": 80,
+      "hit_count": 0,
+      "best_sum_exact": "100076209780229/144403552893600",
+      "best_set": [
+        11,
+        12,
+        13,
+        17,
+        19,
+        21,
+        23,
+        25,
+        27,
+        28,
+        29,
+        31,
+        32,
+        35
+      ],
+      "timed_out": false,
+      "nodes": 1010348
+    },
+    {
+      "n": 81,
+      "hit_count": 0,
+      "best_sum_exact": "100076209780229/144403552893600",
+      "best_set": [
+        11,
+        12,
+        13,
+        17,
+        19,
+        21,
+        23,
+        25,
+        27,
+        28,
+        29,
+        31,
+        32,
+        35
+      ],
+      "timed_out": false,
+      "nodes": 1200233
+    },
+    {
+      "n": 82,
+      "hit_count": 0,
+      "best_sum_exact": "3847223314762073/5342931457063200",
+      "best_set": [
+        11,
+        12,
+        13,
+        17,
+        19,
+        21,
+        23,
+        25,
+        27,
+        28,
+        29,
+        31,
+        32,
+        35,
+        37
+      ],
+      "timed_out": false,
+      "nodes": 1733587
+    },
+    {
+      "n": 83,
+      "hit_count": 0,
+      "best_sum_exact": "3980796601188653/5342931457063200",
+      "best_set": [
+        11,
+        12,
+        13,
+        17,
+        19,
+        21,
+        23,
+        25,
+        27,
+        28,
+        29,
+        31,
+        32,
+        35,
+        37,
+        40
+      ],
+      "timed_out": false,
+      "nodes": 2508172
+    },
+    {
+      "n": 84,
+      "hit_count": 0,
+      "best_sum_exact": "32569228632263/48134517631200",
+      "best_set": [
+        9,
+        11,
+        13,
+        14,
+        17,
+        19,
+        23,
+        25,
+        29,
+        30,
+        31,
+        32
+      ],
+      "timed_out": false,
+      "nodes": 1592674
+    },
+    {
+      "n": 85,
+      "hit_count": 0,
+      "best_sum_exact": "32569228632263/48134517631200",
+      "best_set": [
+        9,
+        11,
+        13,
+        14,
+        17,
+        19,
+        23,
+        25,
+        29,
+        30,
+        31,
+        32
+      ],
+      "timed_out": false,
+      "nodes": 1959033
+    },
+    {
+      "n": 86,
+      "hit_count": 0,
+      "best_sum_exact": "1253195977024931/1780977152354400",
+      "best_set": [
+        9,
+        11,
+        13,
+        14,
+        17,
+        19,
+        23,
+        25,
+        29,
+        30,
+        31,
+        32,
+        37
+      ],
+      "timed_out": false,
+      "nodes": 2830127
+    },
+    {
+      "n": 87,
+      "hit_count": 0,
+      "best_sum_exact": "1253195977024931/1780977152354400",
+      "best_set": [
+        9,
+        11,
+        13,
+        14,
+        17,
+        19,
+        23,
+        25,
+        29,
+        30,
+        31,
+        32,
+        37
+      ],
+      "timed_out": false,
+      "nodes": 3275784
+    },
+    {
+      "n": 88,
+      "hit_count": 0,
+      "best_sum_exact": "157191647197950493/219060189739591200",
+      "best_set": [
+        7,
+        13,
+        17,
+        19,
+        23,
+        25,
+        27,
+        29,
+        30,
+        31,
+        32,
+        33,
+        36,
+        37,
+        40,
+        41
+      ],
+      "timed_out": false,
+      "nodes": 3860467
+    },
+    {
+      "n": 89,
+      "hit_count": 0,
+      "best_sum_exact": "2297027536791220733/3139862719600807200",
+      "best_set": [
+        7,
+        13,
+        17,
+        18,
+        19,
+        23,
+        25,
+        29,
+        30,
+        31,
+        32,
+        33,
+        37,
+        40,
+        41,
+        43
+      ],
+      "timed_out": false,
+      "nodes": 5576029
+    },
+    {
+      "n": 90,
+      "hit_count": 0,
+      "best_sum_exact": "6899804451261442219/9419588158802421600",
+      "best_set": [
+        7,
+        13,
+        17,
+        19,
+        20,
+        23,
+        25,
+        27,
+        29,
+        31,
+        32,
+        33,
+        36,
+        37,
+        41,
+        43
+      ],
+      "timed_out": false,
+      "nodes": 4302197
+    },
+    {
+      "n": 91,
+      "hit_count": 0,
+      "best_sum_exact": "33371470592783/48134517631200",
+      "best_set": [
+        9,
+        11,
+        13,
+        14,
+        17,
+        19,
+        20,
+        23,
+        25,
+        29,
+        31,
+        32
+      ],
+      "timed_out": false,
+      "nodes": 5036300
+    },
+    {
+      "n": 92,
+      "hit_count": 0,
+      "best_sum_exact": "33371470592783/48134517631200",
+      "best_set": [
+        9,
+        11,
+        13,
+        14,
+        17,
+        19,
+        20,
+        23,
+        25,
+        29,
+        31,
+        32
+      ],
+      "timed_out": false,
+      "nodes": 6053458
+    },
+    {
+      "n": 93,
+      "hit_count": 0,
+      "best_sum_exact": "33371470592783/48134517631200",
+      "best_set": [
+        9,
+        11,
+        13,
+        14,
+        17,
+        19,
+        20,
+        23,
+        25,
+        29,
+        31,
+        32
+      ],
+      "timed_out": false,
+      "nodes": 7003431
+    },
+    {
+      "n": 94,
+      "hit_count": 0,
+      "best_sum_exact": "1282878929564171/1780977152354400",
+      "best_set": [
+        9,
+        11,
+        13,
+        14,
+        17,
+        19,
+        20,
+        23,
+        25,
+        29,
+        31,
+        32,
+        37
+      ],
+      "timed_out": true,
+      "nodes": 9334784
+    }
+  ],
+  "warning": "The recorded best_sum fields are not true maxima. The search pruned any branch whose optimistic remaining sum could not exceed 1. That prune is sound for detecting reciprocal sums greater than 1, and unsound for reporting the maximum when that maximum is at most 1. The hit list is the load-bearing output: every LCM-free set with sum > 1 for each completed n."
+}
