@@ -65,7 +65,7 @@ theorem local_multiplier {b k q : ℕ} {P : Finset ℕ}
   have hsame (hqk : q≤k+1) (p : ℕ) (hp : p∈P) (r : ℕ) (hr : r∈P) :
       c p=c r := by
     have hpr : (p:ZMod q)=(r:ZMod q) :=
-      ZMod.natCast_eq_natCast_iff.mpr
+      (ZMod.natCast_eq_natCast_iff p r q).mpr
         (Nat.ModEq.of_dvd (Nat.dvd_factorial hq.pos hqk) (hcong p hp r hr))
     have h1 := congrArg (fun x : ℕ => (x:ZMod q)) (product_eq_mul_cofactor P hp)
     have h2 := congrArg (fun x : ℕ => (x:ZMod q)) (product_eq_mul_cofactor P hr)
@@ -82,7 +82,7 @@ theorem local_multiplier {b k q : ℕ} {P : Finset ℕ}
         rcases Finset.mem_insert.mp hx with rfl | hx
         · simp
         · obtain ⟨p,_,rfl⟩ := Finset.mem_image.mp hx
-          have hz : (2:ZMod 2)=0 := by decide
+          have hz : (2:ZMod 2)=0 := (ZMod.natCast_eq_zero_iff 2 2).mpr (dvd_refl _)
           simp [hz]
       exact (Finset.card_le_card hsub).trans_lt (by simp)
     · by_cases hqk : q≤k+1
@@ -118,7 +118,7 @@ theorem local_multiplier {b k q : ℕ} {P : Finset ℕ}
   · rw [← ZMod.natCast_eq_zero_iff,ZMod.natCast_zmod_val]
     exact hs0
   · intro p hp he
-    have hh := ZMod.natCast_eq_natCast_iff.mpr he
+    have hh := (ZMod.natCast_eq_natCast_iff _ _ q).mpr he
     push_cast at hh
     rw [ZMod.natCast_zmod_val] at hh
     change c p*s=2 at hh
@@ -149,12 +149,12 @@ theorem simultaneous_multiplier {b k : ℕ} {P : Finset ℕ}
   let a (q : ℕ) := if h : q∈Q then Classical.choose (hloc q h) else 0
   have ha (q : ℕ) (hq' : q∈Q) :
       ¬q∣a q ∧ ∀ p∈P, ¬ (cofactor P p*a q ≡ 2 [MOD q]) := by
-    simpa only [a,dif_pos hq'] using Classical.choose_spec (hloc q hq')
+    simpa only [a,dite_eq_left hq'] using Classical.choose_spec (hloc q hq')
   have hNZ : ∀ q∈Q, q≠0 := fun q h => (hq q h).ne_zero
   have hC : Set.Pairwise (Q:Set ℕ) (Nat.Coprime on id) := by
     intro q hq' r hr' hne'
     exact (hq q hq').coprime_iff_not_dvd.mpr (fun hd =>
-      hne' ((hq r hr').dvd_iff_eq (hq q hq').ne_one |>.mp hd))
+      hne' (((hq r hr').dvd_iff_eq (hq q hq').ne_one).mp hd).symm)
   let s := Nat.chineseRemainderOfFinset a id Q hNZ hC
   let L := product Q
   have hL : 0<L := by
@@ -170,7 +170,7 @@ theorem simultaneous_multiplier {b k : ℕ} {P : Finset ℕ}
     have hdiv : q∣L := Finset.dvd_prod_of_mem id hq'
     have hd : L*(5*b+1) ≡ 0 [MOD q] := Nat.modEq_zero_iff_dvd.mpr
       (dvd_mul_of_dvd_left hdiv _)
-    simpa only [t,add_zero] using (s.property q hq').add hd
+    simpa only [t,add_zero,id_eq] using (s.property q hq').add hd
   have hmem (q : ℕ) (hp : q.Prime) (hle : q≤5*b) : q∈Q :=
     Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega),hp⟩
   refine ⟨t,ht,?_,?_⟩
@@ -282,7 +282,7 @@ theorem unbounded_local_rough_first_owner (K B : ℕ) (hK : 0<K) :
   let D := P.image fun p => b+2*p
   have hreal := multiplier_realizes_first_owners hb2 hP ht hroughT hroughC
   change b<n ∧ Rough (n-b) b ∧ _ at hreal
-  have hinj : Function.Injective (fun p : ℕ => b+2*p) := fun a c h => by omega
+  have hinj : Function.Injective (fun p : ℕ => b+2*p) := fun a c h => by change b+2*a=b+2*c at h; omega
   have hD : D.card=K := by rw [show D.card=P.card by exact Finset.card_image_of_injective _ hinj,hcard]
   have hd (d : ℕ) (hd : d∈D) : d≤5*b := by
     obtain ⟨p,hp,rfl⟩ := Finset.mem_image.mp hd
