@@ -82,6 +82,7 @@ on adjacent depth layers. -/
 def Antichain (f : V → V) (A : Finset V) : Prop :=
   ∀ s ∈ A, ∀ t ∈ A, s ≠ t → ¬ (Visits f s t ∨ Visits f t s)
 
+omit [DecidableEq V] in
 theorem disjoint_support_iff (f : V → V) (s t : V) :
     Disjoint (support f s) (support f t) ↔ ¬ (Visits f s t ∨ Visits f t s) := by
   classical
@@ -94,6 +95,7 @@ theorem disjoint_support_iff (f : V → V) (s t : V) :
   · intro h x hx hy
     exact h (visits_comparable ((mem_support f x s).mp hx) ((mem_support f x t).mp hy))
 
+omit [DecidableEq V] in
 /-- Antisymmetry is exactly the acyclic stopped-path condition needed to
 distinguish the support sets, even when leaf mass alone cannot. -/
 theorem support_injective (f : V → V)
@@ -113,6 +115,7 @@ noncomputable def optionWeight (f : V → V) (m w : V → ℝ) (s : Finset V) : 
   classical
   exact if h : ∃ v, support f v = s then w (Classical.choose h) else PackingSurplus.mass m s
 
+omit [DecidableEq V] in
 theorem optionWeight_support (f : V → V)
     (hacyc : ∀ x y, Visits f x y → Visits f y x → x=y)
     (m w : V → ℝ) (v : V) :
@@ -164,6 +167,7 @@ theorem mem_vertices (f : V → V) (P : Finset (Finset V)) (v : V) :
   classical
   simp [vertices]
 
+omit [DecidableEq V] in
 theorem pack_antichain (f : V → V)
     (hacyc : ∀ x y, Visits f x y → Visits f y x → x=y)
     {P : Finset (Finset V)} (hP : PackingSurplus.Pack (menu f) P) :
