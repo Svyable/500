@@ -187,7 +187,9 @@ theorem value_continuous (C : I → J → ℝ) (d : I → ℝ) : Continuous (val
         (fun j _ => abs_nonneg (C i j))) (Finset.mem_univ i))
   let K : ℝ≥0 := ⟨B, hB⟩
   have hL : LipschitzWith K (value C d) := LipschitzWith.of_dist_le_mul (fun x y => by
-    simpa only [Real.dist_eq] using value_x_error C d x y hB hc)
+    simp only [Real.dist_eq]
+    change |value C d x - value C d y| ≤ B * |x - y|
+    exact value_x_error C d x y hB hc)
   exact hL.continuous
 
 /-- Normalized marker integral from the source proposition. -/
@@ -226,7 +228,7 @@ theorem normalized_le_add_error (C C' : I → J → ℝ) (d d' : I → ℝ)
   apply (div_le_iff₀ hL).2
   calc
     _ ≤ (∫ x in (0 : ℝ)..L, value C' d' x) + (L * δ + L ^ 2 * ε / 2) := hmono
-    _ = _ := by field_simp [hL.ne'] <;> ring
+    _ = _ := by field_simp [hL.ne']; ring
 
 /-- Integrated normalized error; exact factor L/2 rather than L. -/
 theorem normalized_error (C C' : I → J → ℝ) (d d' : I → ℝ)
@@ -252,7 +254,7 @@ theorem normalized_affine (C : I → J → ℝ) (d : I → ℝ) (a b : ℝ)
     rw [Set.uIcc_of_le hL.le] at hx
     exact h x hx
   rw [he, integral_affine]
-  field_simp [hL.ne'] <;> ring
+  field_simp [hL.ne']
 
 end Finite
 
@@ -333,7 +335,7 @@ theorem diagonal_value (r d x : ℝ) :
     intro a
     rw [ha₀]
     exact hmin a
-  rw [value_eq_score_of_min _ _ _ a₀ h, ha₀]
+  exact (value_eq_score_of_min (diagonal (I := I) r) (fun _ => d) x a₀ h).trans ha₀
 
 end Diagonal
 
@@ -356,7 +358,7 @@ theorem diagonal_unit_normalized (n : ℕ) :
         have hnat : (1 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos n
         linarith [hx.2])
   rw [h]
-  field_simp [hn'.ne'] <;> ring
+  field_simp [hn'.ne']; ring
 
 /-- Pairwise readings determine the matrix, not a rule that the triple value
 is the maximum pair value or the sum of two pair increments. -/

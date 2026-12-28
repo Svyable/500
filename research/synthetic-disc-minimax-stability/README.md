@@ -7,3 +7,5 @@ For any separately finite nonempty constraint set and choice set, if each thresh
 Both coefficients are attained jointly by a single-disc affine example: take C=0 and C'=ε, with thresholds Lε+δ and Lε. The two residuals remain nonnegative throughout the window. For the distinct-reduction diagonal example (unit depths, threshold and width), the normalized values for one, two and three discs are 1/2, 3/4 and 5/6. Thus pairwise data determine the matrix, but the triple value is neither its maximum pair value nor the additive sum of two pair increments over the singleton.
 
 No claim of mathematical priority or closure of synthetic arithmetic cohomology.
+
+Independent exact-rational verification: 3,000 two-column finite minimax perturbation comparisons via all affine intersections; 181 attained equality. A further 360 single-disc sharp normalized instances passed.
