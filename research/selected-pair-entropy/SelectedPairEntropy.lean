@@ -66,7 +66,8 @@ theorem independent_expect_eq (P : FinDist (W × R)) (F : W × R → ℝ) (a : �
       rw [← mul_sum]
       have H := hf r
       rw [FinDist.expect_eq_sum] at H
-      simpa only [smul_eq_mul, H]
+      simp only [smul_eq_mul] at H
+      rw [H]
     _ = a := by rw [← sum_mul, FinDist.sum_one, one_mul]
 
 /-- One selected pair, not a sum of all pairs: the span is independent of the selector count.
@@ -250,8 +251,8 @@ theorem diagonal_independent_expect :
     (independent diagonal).expect (fun x => sign x.1 * sign x.2) = 0 := by
   apply independent_expect_eq
   intro r
-  rw [diagonal, FinDist.expect_map, FinDist.expect_map, FinDist.expect_uniform]
-  cases r <;> norm_num [Function.comp_def, sign, Fintype.expect_eq_sum_div_card, Fintype.sum_bool]
+  rw [diagonal, FinDist.expect_map, FinDist.expect_map, FinDist.expect_eq_sum]
+  cases r <;> norm_num [Function.comp_def, sign, FinDist.uniform_pmf, Fintype.sum_bool, smul_eq_mul]
 
 theorem diagonal_gap : diagonal.expect (fun x => sign x.1 * sign x.2) -
     (independent diagonal).expect (fun x => sign x.1 * sign x.2) = 1 := by
