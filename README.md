@@ -18,6 +18,16 @@ intermediate estimate in the band 4·2^s ≤ √L ≤ 4.16·2^s.
 The statement of that missing estimate uses the actual FC threshold.
 No proof of MiddleEstimate is asserted.
 
+The Budget inductive relation allows different population exponents and
+different projection costs for each node. The proof of Budget.estimate
+isolates a square of the difference of the child losses. It proves that
+even optimized asymmetric widths cannot beat the transition within this
+counting model. For three strips the exact population-to-projection ratio
+is 47/26, attained at strip scales 7,3,3 and shift scales 3,5. The
+Comparator endpoint sharp_three_strip spells out the scalar constraints.
+The argument leaves open constructions that lower the cost of a cross-level
+difference or use correlations between layers.
+
 ## Parent package
 
 ### Explicit 0.76478 coefficient

@@ -882,3 +882,117 @@ theorem long_blocks (B : ℕ) :
 #print axioms middle_suffices
 end Erdos539
 
+namespace Erdos539
+/-- Exponent accounting for possibly unequal strips and separated suspensions.
+m is the population exponent, p the positive-difference exponent.
+A shift of exponent k gives population m₁+m₂+k. Within-level differences
+cost p₁+p₂ and the two orientations of cross-level differences cost
+m₁+k and m₂+k. Widths and the two child populations can vary independently.
+This describes a sufficient counting recipe, never a necessity for sets. -/
+inductive Budget : Split → ℝ → ℝ → Prop where
+  | strip {m p : ℝ} (hp : 0 ≤ p) (h : 2*m ≤ 3*p) : Budget .leaf m p
+  | combine {a b : Split} {m₁ m₂ p₁ p₂ k m p : ℝ}
+      (ha : Budget a m₁ p₁) (hb : Budget b m₂ p₂)
+      (pop : m ≤ m₁ + m₂ + k) (same : p₁+p₂ ≤ p)
+      (left : m₁+k ≤ p) (right : m₂+k ≤ p) : Budget (.fork a b) m p
+
+noncomputable def Split.loss : Split → ℝ
+  | .leaf => 1/2
+  | .fork a b => (a.loss + b.loss)/4
+
+def Split.count : Split → ℕ
+  | .leaf => 1
+  | .fork a b => a.count + b.count
+
+theorem Split.loss_bounds (a : Split) : 0 < a.loss ∧ a.loss ≤ 1/2 := by
+  induction a with
+  | leaf => norm_num [loss]
+  | fork a b ha hb => rw [loss]; constructor <;> linarith
+
+/-- Harmonic averaging leaves a nonnegative square measuring imbalance. -/
+theorem Budget.estimate {a : Split} {m p : ℝ} (h : Budget a m p) :
+    0 ≤ p ∧ m ≤ (2-a.loss)*p := by
+  induction h with
+  | strip hp h => rw [Split.loss]; exact ⟨hp,by linarith⟩
+  | @combine a b m₁ m₂ p₁ p₂ k m p ha hb pop same left right ia ib =>
+    have h₁ : m-p ≤ (2-a.loss)*p₁ := by linarith [ia.2]
+    have h₂ : m-p ≤ (2-b.loss)*p₂ := by linarith [ib.2]
+    have pa : 0 < 2-a.loss := by linarith [a.loss_bounds.2]
+    have pb : 0 < 2-b.loss := by linarith [b.loss_bounds.2]
+    have hp : 0 ≤ p := by linarith [ia.1,ib.1]
+    refine ⟨hp,?_⟩
+    rw [Split.loss]
+    apply le_of_mul_le_mul_left _ (show 0 < 4-a.loss-b.loss by linarith)
+    linarith only [mul_le_mul_of_nonneg_left h₁ pb.le,mul_le_mul_of_nonneg_left h₂ pa.le,
+      mul_le_mul_of_nonneg_left same (mul_pos pa pb).le,
+      mul_nonneg (sq_nonneg (a.loss-b.loss)) hp]
+
+theorem Split.cost_eq (a : Split) (L : ℝ) :
+    a.cost L = Real.log 8/2 * a.count + L/4*a.loss := by
+  induction a generalizing L with
+  | leaf => rw [cost,loss,count]; push_cast; ring
+  | fork a b ha hb =>
+    rw [cost,loss,count,ha,hb,Nat.cast_add]
+    ring
+
+/-- Optimizing individual width exponents at every node still cannot
+cross 0.76 at the transition in this leading-cost model. -/
+theorem asymmetric_transition (s : ℕ) {a : Split} {m p : ℝ}
+    (h : Budget a m p) (hp : 0 < p) :
+    let u := 2 * Real.sqrt (2*Real.log 8) * 2^s
+    (76/100:ℝ)*u < Real.log 8/2 * a.count + u^2/4*((2*p-m)/p) := by
+  intro u
+  have ht := mixed_transition s a
+  rw [Split.cost_eq] at ht
+  refine ht.trans_le (add_le_add le_rfl (mul_le_mul_of_nonneg_left ?_
+    (by positivity : 0 ≤ u^2/4)))
+  rw [le_div_iff₀ hp]
+  linarith [h.estimate.2]
+
+/-- For three strips the exponent ratio cannot exceed 47/26.
+Equality is attained with widths 7,3,3 and shifts 3,5. -/
+theorem triple_optimum :
+    let a : Split := .fork .leaf (.fork .leaf .leaf)
+    Budget a 47 26 ∧ ∀ {m p : ℝ}, Budget a m p → 26*m ≤ 47*p := by
+  intro a
+  constructor
+  · exact .combine (k := 5) (.strip (m:=21) (p:=14) (by norm_num) (by norm_num))
+      (.combine (m:=21) (p:=12) (k:=3)
+        (.strip (m:=9) (p:=6) (by norm_num) (by norm_num))
+        (.strip (m:=9) (p:=6) (by norm_num) (by norm_num))
+        (by norm_num) (by norm_num) (by norm_num) (by norm_num))
+      (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · intro m p h
+    unfold a at h
+    cases h with
+    | combine ha hb hpop hsame hl hr =>
+      have h₁ := ha.estimate.2
+      have h₂ := hb.estimate.2
+      simp only [Split.loss] at h₁ h₂
+      linarith
+#print axioms Budget.estimate
+#print axioms asymmetric_transition
+#print axioms triple_optimum
+end Erdos539
+namespace Erdos539
+/-- Scalar certificate for a strip joined to two already joined strips.
+The three input pairs are population and positive-difference exponents.
+The inner exponent budget is p and the outer one q. -/
+def ThreeStrip (m q : ℝ) : Prop :=
+  ∃ a b c x y z k l p : ℝ, 0 ≤ x ∧ 0 ≤ y ∧ 0 ≤ z ∧ 0 ≤ k ∧ 0 ≤ l ∧
+    2*a ≤ 3*x ∧ 2*b ≤ 3*y ∧ 2*c ≤ 3*z ∧
+    y+z ≤ p ∧ b+k ≤ p ∧ c+k ≤ p ∧
+    x+p ≤ q ∧ a+l ≤ q ∧ b+c+k+l ≤ q ∧ m ≤ a+b+c+k+l
+
+theorem sharp_three_strip :
+    ThreeStrip 47 26 ∧ ∀ m q : ℝ, ThreeStrip m q → 26*m ≤ 47*q := by
+  constructor
+  · refine ⟨21,9,9,14,6,6,3,5,12,?_⟩
+    norm_num
+  · rintro m q ⟨a,b,c,x,y,z,k,l,p,hx,hy,hz,_,_,ha,hb,hc,hp,hb',hc',hq,ha',hbc,hm⟩
+    exact triple_optimum.2 (.combine (k:=l) (.strip hx ha)
+      (.combine (m:=b+c+k) (k:=k) (.strip hy hb) (.strip hz hc) le_rfl hp hb' hc')
+      (by linarith) hq ha' hbc)
+#print axioms sharp_three_strip
+end Erdos539
+

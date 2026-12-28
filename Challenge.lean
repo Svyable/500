@@ -69,7 +69,20 @@ def MiddleEstimate : Prop :=
         Real.log (Real.sqrt (Real.log n)) + 6
 
 end Erdos539
+namespace Erdos539
+def ThreeStrip (m q : ℝ) : Prop :=
+  ∃ a b c x y z k l p : ℝ, 0 ≤ x ∧ 0 ≤ y ∧ 0 ≤ z ∧ 0 ≤ k ∧ 0 ≤ l ∧
+    2*a ≤ 3*x ∧ 2*b ≤ 3*y ∧ 2*c ≤ 3*z ∧
+    y+z ≤ p ∧ b+k ≤ p ∧ c+k ≤ p ∧
+    x+p ≤ q ∧ a+l ≤ q ∧ b+c+k+l ≤ q ∧ m ≤ a+b+c+k+l
 
+end Erdos539
+
+
+namespace Erdos539
+theorem sharp_three_strip :
+    ThreeStrip 47 26 ∧ ∀ m q : ℝ, ThreeStrip m q → 26*m ≤ 47*q := by sorry
+end Erdos539
 
 namespace Erdos539
 theorem long_blocks (B : ℕ) :
