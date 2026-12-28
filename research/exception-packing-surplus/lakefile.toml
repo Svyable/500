@@ -1,5 +1,5 @@
 name = "packing_surplus"
-defaultTargets = ["PackingSurplus", "FirstEntryAntichain", "GreedyBundleConservation"]
+defaultTargets = ["PackingSurplus", "FirstEntryAntichain", "GreedyBundleConservation", "PrimeBunch", "UnboundedFirstOwner"]
 [[require]]
 name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4.git"
@@ -16,3 +16,9 @@ name = "FirstEntryAntichain"
 
 [[lean_lib]]
 name = "GreedyBundleConservation"
+
+[[lean_lib]]
+name = "PrimeBunch"
+
+[[lean_lib]]
+name = "UnboundedFirstOwner"
