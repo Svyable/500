@@ -7,7 +7,7 @@ for file in Gadget Bridge VariableCore VariableWidth Solution; do
   lake env lean -DwarningAsError=true "$file.lean" | tee "$file.log"
   lake env leanchecker --verbose "$file"
 done
-grep -F "'Erdos539.upper_77_explicit' depends on axioms:" Solution.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]$'
+grep -F "'Erdos539.upper_76478_explicit' depends on axioms:" Solution.log | grep -Eq '\[(propext|Classical\.choice|Quot\.sound)(, (propext|Classical\.choice|Quot\.sound))*\]$'
 prefix="$(lean --print-prefix)"
 kernels="$(mktemp)"
 python3 - "$kernels" "$prefix" <<'PY'
@@ -28,7 +28,7 @@ python3 - <<'PY'
 from pathlib import Path
 p=Path("Challenge.lean")
 s=p.read_text()
-old="(77/100:ℝ)"
+old="(76478/100000:ℝ)"
 new="(76/100:ℝ)"
 if s.count(old)!=1: raise SystemExit("mutation target mismatch")
 p.write_text(s.replace(old,new))
@@ -39,7 +39,7 @@ if lake comparator --config comparator-erdos539-variable-77.json > comparator-ne
   exit 1
 fi
 cat comparator-negative.log
-grep -F "Challenge and solution theorem statement do not match: 'Erdos539.upper_77_explicit'" comparator-negative.log
+grep -F "Challenge and solution theorem statement do not match: 'Erdos539.upper_76478_explicit'" comparator-negative.log
 cp "$backup" Challenge.lean
 lake comparator --config comparator-erdos539-variable-77.json | tee comparator-restored.log
 echo 'EXACT CUTOFF COMPARATOR AND MUTATION PASS'

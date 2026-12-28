@@ -360,29 +360,73 @@ theorem variable_bounds (s W : ℕ) (hW : 200000 ≤ W) :
             mul_le_mul (by linarith) hsq (by positivity) (by positivity)
           _ = _ := by rw [hKr]; field_simp [htr.ne']; ring
 
-theorem scalar_77 {L t u : ℝ} (hu2 : u ^ 2 = L)
-    (h1 : 154 / 75 * t ≤ u) (h2 : u < 308 / 75 * t) (ht : 1000000 ≤ t) :
-    104001 / 50000 * t + 2 * t * ((L - 103 / 50 * t) / (4 * t - 1))
-      ≤ L / 2 + 77 / 100 * u := by
+theorem scalar_76478 {L t u : ℝ} (hu2 : u ^ 2 = L)
+    (h1 : 20394 / 10000 * t ≤ u) (h2 : u < 40788 / 10000 * t) (ht : 1000000 ≤ t) :
+    207947 / 100000 * t + 2 * t * ((L - 207939 / 100000 * t) / (4 * t - 1))
+      ≤ L / 2 + 76478 / 100000 * u := by
   have hden : (0 : ℝ) < 4 * t - 1 := by linarith
-  have key : (104001 / 50000 * t - (L / 2 + 77 / 100 * u)) * (4 * t - 1)
-      + 2 * t * (L - 103 / 50 * t) ≤ 0 := by
-    nlinarith only [mul_nonneg (show (0 : ℝ) ≤ u - 154/75*t by linarith)
-        (show (0 : ℝ) ≤ 308/75*t - u by linarith),
+  have key : (207947 / 100000 * t - (L / 2 + 76478 / 100000 * u)) * (4 * t - 1)
+      + 2 * t * (L - 207939 / 100000 * t) ≤ 0 := by
+    nlinarith only [mul_nonneg (show (0 : ℝ) ≤ u - 20394 / 10000*t by linarith)
+        (show (0 : ℝ) ≤ 40788 / 10000*t - u by linarith),
       mul_nonneg (show (0:ℝ) ≤ t-1000000 by linarith) (show (0:ℝ) ≤ t by linarith),
       hu2, h2, ht]
-  have heq : 104001 / 50000 * t + 2 * t * ((L - 103 / 50 * t) / (4 * t - 1)) - (L / 2 + 77 / 100 * u)
-      = ((104001 / 50000 * t - (L / 2 + 77 / 100 * u)) * (4 * t - 1) + 2 * t * (L - 103 / 50 * t))
+  have heq : 207947 / 100000 * t + 2 * t * ((L - 207939 / 100000 * t) / (4 * t - 1)) - (L / 2 + 76478 / 100000 * u)
+      = ((207947 / 100000 * t - (L / 2 + 76478 / 100000 * u)) * (4 * t - 1) + 2 * t * (L - 207939 / 100000 * t))
         / (4 * t - 1) := by
     have hdne : (4 * t - 1 : ℝ) ≠ 0 := ne_of_gt hden
     rw [eq_div_iff hdne, sub_mul, add_mul,
-      mul_assoc (2 * t) ((L - 103 / 50 * t) / (4 * t - 1)) (4 * t - 1),
+      mul_assoc (2 * t) ((L - 207939 / 100000 * t) / (4 * t - 1)) (4 * t - 1),
       div_mul_cancel₀ _ hdne]
     ring
   have hnonpos := div_nonpos_of_nonpos_of_nonneg key hden.le
   linarith [heq ▸ hnonpos]
 
-lemma log8_tight_bounds : (207/100:ℝ) ≤ Real.log 8 ∧ Real.log 8 ≤ 52/25 := by
+theorem scalar_band {L t u : ℝ} (hu2 : u ^ 2 = L)
+    (h1 : 208 / 100 * t ≤ u) (h2 : u < 4 * t) (ht : 1000000 ≤ t) :
+    207947 / 100000 * t + 2 * t * ((L - 207939 / 100000 * t) / (4 * t - 1))
+      ≤ L / 2 + 75999 / 100000 * u := by
+  have hden : (0 : ℝ) < 4 * t - 1 := by linarith
+  have key : (207947 / 100000 * t - (L / 2 + 75999 / 100000 * u)) * (4 * t - 1)
+      + 2 * t * (L - 207939 / 100000 * t) ≤ 0 := by
+    nlinarith only [mul_nonneg (show (0 : ℝ) ≤ u - 208 / 100*t by linarith)
+        (show (0 : ℝ) ≤ 4*t - u by linarith),
+      mul_nonneg (show (0:ℝ) ≤ t-1000000 by linarith) (show (0:ℝ) ≤ t by linarith),
+      hu2, h2, ht]
+  have heq : 207947 / 100000 * t + 2 * t * ((L - 207939 / 100000 * t) / (4 * t - 1)) - (L / 2 + 75999 / 100000 * u)
+      = ((207947 / 100000 * t - (L / 2 + 75999 / 100000 * u)) * (4 * t - 1) + 2 * t * (L - 207939 / 100000 * t))
+        / (4 * t - 1) := by
+    have hdne : (4 * t - 1 : ℝ) ≠ 0 := ne_of_gt hden
+    rw [eq_div_iff hdne, sub_mul, add_mul,
+      mul_assoc (2 * t) ((L - 207939 / 100000 * t) / (4 * t - 1)) (4 * t - 1),
+      div_mul_cancel₀ _ hdne]
+    ring
+  have hnonpos := div_nonpos_of_nonpos_of_nonneg key hden.le
+  linarith [heq ▸ hnonpos]
+
+theorem scalar_center {L t u : ℝ} (hu2 : u ^ 2 = L)
+    (h1 : 278 / 100 * t ≤ u) (h2 : u < 3 * t) (ht : 1000000 ≤ t) :
+    207947 / 100000 * t + 2 * t * ((L - 207939 / 100000 * t) / (4 * t - 1))
+      ≤ L / 2 + 722 / 1000 * u := by
+  have hden : (0 : ℝ) < 4 * t - 1 := by linarith
+  have key : (207947 / 100000 * t - (L / 2 + 722 / 1000 * u)) * (4 * t - 1)
+      + 2 * t * (L - 207939 / 100000 * t) ≤ 0 := by
+    nlinarith only [mul_nonneg (show (0 : ℝ) ≤ u - 278 / 100*t by linarith)
+        (show (0 : ℝ) ≤ 3*t - u by linarith),
+      mul_nonneg (show (0:ℝ) ≤ t-1000000 by linarith) (show (0:ℝ) ≤ t by linarith),
+      hu2, h2, ht]
+  have heq : 207947 / 100000 * t + 2 * t * ((L - 207939 / 100000 * t) / (4 * t - 1)) - (L / 2 + 722 / 1000 * u)
+      = ((207947 / 100000 * t - (L / 2 + 722 / 1000 * u)) * (4 * t - 1) + 2 * t * (L - 207939 / 100000 * t))
+        / (4 * t - 1) := by
+    have hdne : (4 * t - 1 : ℝ) ≠ 0 := ne_of_gt hden
+    rw [eq_div_iff hdne, sub_mul, add_mul,
+      mul_assoc (2 * t) ((L - 207939 / 100000 * t) / (4 * t - 1)) (4 * t - 1),
+      div_mul_cancel₀ _ hdne]
+    ring
+  have hnonpos := div_nonpos_of_nonpos_of_nonneg key hden.le
+  linarith [heq ▸ hnonpos]
+
+lemma log8_tight_bounds : (207944 / 100000:ℝ) ≤ Real.log 8 ∧ Real.log 8 ≤ 207945 / 100000 := by
   have h : Real.log 8 = 3*Real.log 2 := by
     rw [show (8:ℝ)=2^3 by norm_num, Real.log_pow]
     norm_num
@@ -390,49 +434,48 @@ lemma log8_tight_bounds : (207/100:ℝ) ≤ Real.log 8 ∧ Real.log 8 ≤ 52/25 
   constructor <;> linarith [Real.log_two_gt_d9, Real.log_two_lt_d9]
 
 lemma variable_size_factor (t : ℕ) (ht : 1000000 ≤ t) :
-    Real.exp (103/50*(t:ℝ)) ≤
+    Real.exp (207939 / 100000*(t:ℝ)) ≤
       ((99999/100000:ℝ)^t*8^t)/(4*(t:ℝ)^2) := by
   have htr : (1000000:ℝ) ≤ t := by exact_mod_cast ht
   have htpos : (0:ℝ) < t := by linarith
-  have hroot : 1000 ≤ Real.sqrt (t:ℝ) := by
-    have h := Real.sqrt_le_sqrt (show (1000:ℝ)^2 ≤ t by norm_num; linarith)
-    simpa [Real.sqrt_sq (by norm_num : (0:ℝ)≤1000)] using h
-  have hrootpos : 0 < Real.sqrt (t:ℝ) := by linarith
-  have hroot2 := Real.sq_sqrt htpos.le
-  have hsmall : 4*Real.sqrt (t:ℝ) ≤ (t:ℝ)/250 := by
-    nlinarith only [mul_nonneg (show 0≤Real.sqrt (t:ℝ)-1000 by linarith)
-      hrootpos.le,hroot2]
-  have hlogt : Real.log (t:ℝ) ≤ 2*(Real.sqrt (t:ℝ)-1) := by
-    calc
-      _ = Real.log ((Real.sqrt (t:ℝ))^2) := by rw [hroot2]
-      _ = 2*Real.log (Real.sqrt (t:ℝ)) := by rw [Real.log_pow]; norm_num
-      _ ≤ _ := mul_le_mul_of_nonneg_left (Real.log_le_sub_one_of_pos hrootpos) (by norm_num)
+  have hlogt : Real.log (t:ℝ) ≤ (t:ℝ)/1048576 + 13 := by
+    have h := Real.log_le_sub_one_of_pos (show (0:ℝ) < t / 2^20 by positivity)
+    rw [Real.log_div htpos.ne' (by norm_num), Real.log_pow] at h
+    norm_num at h
+    linarith [Real.log_two_lt_d9]
   have hlog4 : Real.log 4 ≤ 7/5 := by
     rw [show (4:ℝ)=2^2 by norm_num,Real.log_pow]
     norm_num
     linarith [Real.log_two_lt_d9]
-  have hden : Real.log (4*(t:ℝ)^2) ≤ (t:ℝ)/200 := by
+  have hden : Real.log (4*(t:ℝ)^2) ≤ (t:ℝ)/33000 := by
     rw [Real.log_mul (by norm_num) (by positivity),Real.log_pow]
     norm_num
     linarith
-  have hlogr : -(1/50000:ℝ) ≤ Real.log (99999/100000) := by
+  have hlogr : -(11/1000000:ℝ) ≤ Real.log (99999/100000) := by
     have h := Real.one_sub_inv_le_log_of_pos (by norm_num : (0:ℝ)<99999/100000)
     norm_num at h
     linarith
   have hlog8 := log8_tight_bounds.1
   have hmul1 := mul_le_mul_of_nonneg_left hlogr htpos.le
   have hmul2 := mul_le_mul_of_nonneg_left hlog8 htpos.le
-  have hlog : (103/50:ℝ)*t ≤ Real.log (((99999/100000:ℝ)^t*8^t)/(4*(t:ℝ)^2)) := by
+  have hlog : (207939 / 100000:ℝ)*t ≤ Real.log (((99999/100000:ℝ)^t*8^t)/(4*(t:ℝ)^2)) := by
     rw [Real.log_div (by positivity) (by positivity), Real.log_mul (by positivity) (by positivity),
       Real.log_pow,Real.log_pow]
     linarith
   have h := Real.exp_le_exp.mpr hlog
   rwa [Real.exp_log (by positivity)] at h
 
-theorem erdos539_sqrtlog_upper_77_cutoff (n : ℕ)
-    (hn : ⌈Real.exp 25000000000000⌉₊ ≤ n) :
+theorem upper_at_depth (n : ℕ)
+    (hn : ⌈Real.exp 25000000000000⌉₊ ≤ n)
+    (s : ℕ) (c : ℝ)
+    (hl : 20394 / 10000 * (2:ℝ)^s ≤ Real.sqrt (Real.log n))
+    (hh : Real.sqrt (Real.log n) < 40788 / 10000 * (2:ℝ)^s)
+    (hscalar : ∀ L t u : ℝ, u ^ 2 = L → t = 2^s → u = Real.sqrt (Real.log n) →
+      1000000 ≤ t →
+      207947 / 100000 * t + 2 * t * ((L - 207939 / 100000 * t) / (4 * t - 1))
+        ≤ L / 2 + c * u) :
     (cofactorThreshold n : ℝ) ≤
-      Real.sqrt n * Real.exp (77 / 100 * Real.sqrt (Real.log n)) := by
+      Real.sqrt n * Real.exp (c * Real.sqrt (Real.log n)) := by
   set L := Real.log (n : ℝ) with hLdef
   have hnR : Real.exp 25000000000000 ≤ n := by
     calc Real.exp 25000000000000 ≤ (⌈Real.exp 25000000000000⌉₊ : ℝ) := Nat.le_ceil _
@@ -449,30 +492,22 @@ theorem erdos539_sqrtlog_upper_77_cutoff (n : ℕ)
     have hcon : u < 5000000 := lt_of_not_ge hcon
     nlinarith [mul_pos (show (0 : ℝ) < 5000000 - u by linarith)
       (show (0 : ℝ) < 5000000 + u by linarith), hu2, hL]
-  -- depth: `154t/75 ≤ u < 308t/75` for `t = 2 ^ s`
-  obtain ⟨s, ht_le, ht_lt⟩ := exists_depth (show (1 : ℝ) ≤ L / (23716/5625) by linarith)
-  have hsqrt9 : Real.sqrt (L / (23716/5625)) = u / (154/75) := by
-    have h : L / (23716/5625) = (u / (154/75)) ^ 2 := by
-      rw [div_pow, hu2]
-      norm_num
-    rw [h, Real.sqrt_sq (by positivity)]
-  rw [hsqrt9] at ht_le ht_lt
   set t : ℕ := 2 ^ s with htdef
   have htcast : (t : ℝ) = (2 : ℝ) ^ s := by rw [htdef]; push_cast; ring
-  have h3t : 154 / 75 * (t : ℝ) ≤ u := by rw [htcast]; linarith [ht_le]
-  have hu6 : u < 308 / 75 * (t : ℝ) := by rw [htcast]; linarith [ht_lt]
+  have h3t : 20394 / 10000 * (t : ℝ) ≤ u := by rw [htcast]; exact hl
+  have hu6 : u < 40788 / 10000 * (t : ℝ) := by rw [htcast]; exact hh
   have htR : (1000000 : ℝ) ≤ t := by linarith [hu5000000, hu6]
   have ht1 : 1 ≤ t := by
     have h : (1 : ℝ) ≤ t := by linarith [htR]
     exact_mod_cast h
   have hden : (0 : ℝ) < 4 * t - 1 := by linarith
   -- exact scale
-  set x : ℝ := (L - 103/50*t) / (4 * t - 1) with hxdef
+  set x : ℝ := (L - 207939 / 100000*t) / (4 * t - 1) with hxdef
   have hx4 : 20 ≤ x := by
     rw [hxdef, le_div_iff₀ hden]
-    have hLge : 23716 / 5625 * (t : ℝ) ^ 2 ≤ L := by
-      nlinarith [mul_nonneg (show (0 : ℝ) ≤ u - 154/75 * t by linarith)
-        (show (0 : ℝ) ≤ u + 154/75 * t by linarith), hu2]
+    have hLge : 415915236 / 100000000 * (t : ℝ) ^ 2 ≤ L := by
+      nlinarith [mul_nonneg (show (0 : ℝ) ≤ u - 20394 / 10000 * t by linarith)
+        (show (0 : ℝ) ≤ u + 20394 / 10000 * t by linarith), hu2]
     nlinarith [hLge, htR]
   set W : ℕ := ⌈Real.exp x⌉₊ with hWdef
   have hexp_pos : (0 : ℝ) < Real.exp x := Real.exp_pos _
@@ -494,35 +529,35 @@ theorem erdos539_sqrtlog_upper_77_cutoff (n : ℕ)
   have hm_ge : (n : ℝ) ≤ (variableGadget s W).card := by
     refine le_trans ?_ hm
     have htN : 1000000 ≤ t := by exact_mod_cast htR
-    have hhalf : Real.exp (103/50*(t:ℝ)) ≤
+    have hhalf : Real.exp (207939 / 100000*(t:ℝ)) ≤
          ((99999/100000:ℝ)^(2^s)*8^(2^s))/(4*((2^s:ℕ):ℝ)^2) := by
       simpa only [← htdef] using variable_size_factor t htN
-    have hWpow : Real.exp (L - 103/50*t) ≤ (W : ℝ) ^ (4 * 2 ^ s - 1) := by
+    have hWpow : Real.exp (L - 207939 / 100000*t) ≤ (W : ℝ) ^ (4 * 2 ^ s - 1) := by
       have hcast41 : ((4 * t - 1 : ℕ) : ℝ) = 4 * t - 1 := by
         rw [Nat.cast_sub (by omega : 1 ≤ 4 * t)]
         push_cast
         ring
-      have hexp_eq : ((4 * t - 1 : ℕ) : ℝ) * x = L - 103/50*t := by
+      have hexp_eq : ((4 * t - 1 : ℕ) : ℝ) * x = L - 207939 / 100000*t := by
         rw [hcast41, hxdef]
         exact mul_div_cancel₀ _ (ne_of_gt hden)
       rw [← hexp_eq, Real.exp_nat_mul, ← htdef]
       exact pow_le_pow_left₀ (Real.exp_nonneg _) hWge _
-    calc (n : ℝ) = Real.exp (103/50*(t:ℝ)) * Real.exp (L-103/50*t) := by
-          rw [← Real.exp_add, show (103/50*(t:ℝ)) + (L-103/50*t) = L by ring,
+    calc (n : ℝ) = Real.exp (207939 / 100000*(t:ℝ)) * Real.exp (L-207939 / 100000*t) := by
+          rw [← Real.exp_add, show (207939 / 100000*(t:ℝ)) + (L-207939 / 100000*t) = L by ring,
             hLdef, Real.exp_log hnRpos]
       _ ≤ (((99999/100000:ℝ)^(2^s)*8^(2^s))/(4*((2^s:ℕ):ℝ)^2)) *
           (W:ℝ)^(4*2^s-1) :=
           mul_le_mul hhalf hWpow (Real.exp_nonneg _) (by positivity)
   -- the gadget has few positive differences
   have hq_le : ((posDiff (variableGadget s W)).card : ℝ) ≤
-      Real.exp (L / 2 + 77 / 100 * u) := by
+      Real.exp (L / 2 + c * u) := by
     refine le_trans hq ?_
-    have h8 : (1 / 2 : ℝ) * 8 ^ (2 ^ s) ≤ Real.exp (52 / 25 * t) := by
-      have h8le : (8 : ℝ) ≤ Real.exp (52 / 25) := by
+    have h8 : (1 / 2 : ℝ) * 8 ^ (2 ^ s) ≤ Real.exp (207945 / 100000 * t) := by
+      have h8le : (8 : ℝ) ≤ Real.exp (207945 / 100000) := by
         have h := Real.exp_le_exp.mpr log8_tight_bounds.2
         rwa [Real.exp_log (by norm_num : (0 : ℝ) < 8)] at h
-      have hpow : (8 : ℝ) ^ t ≤ Real.exp (52 / 25 * t) := by
-        rw [show (52 : ℝ) / 25 * t = t * (52 / 25) by ring, Real.exp_nat_mul]
+      have hpow : (8 : ℝ) ^ t ≤ Real.exp (207945 / 100000 * t) := by
+        rw [show (207945 : ℝ) / 100000 * t = t * (207945 / 100000) by ring, Real.exp_nat_mul]
         exact pow_le_pow_left₀ (by norm_num) h8le _
       rw [← htdef]
       have hnn : (0 : ℝ) ≤ (8 : ℝ) ^ t := by positivity
@@ -533,16 +568,16 @@ theorem erdos539_sqrtlog_upper_77_cutoff (n : ℕ)
         Real.exp_nat_mul, ← htdef]
       exact pow_le_pow_left₀ (by positivity) hWle _
     calc (1 / 2 : ℝ) * 8 ^ (2 ^ s) * (W : ℝ) ^ (2 * 2 ^ s)
-        ≤ Real.exp (52 / 25 * t) * Real.exp (2 * t * (x + 1 / 100000)) :=
+        ≤ Real.exp (207945 / 100000 * t) * Real.exp (2 * t * (x + 1 / 100000)) :=
           mul_le_mul h8 hWpow (by positivity) (Real.exp_nonneg _)
-      _ = Real.exp (104001 / 50000 * t + 2 * t * x) := by
+      _ = Real.exp (207947 / 100000 * t + 2 * t * x) := by
           rw [← Real.exp_add]
           congr 1
           ring
-      _ ≤ Real.exp (L / 2 + 77 / 100 * u) := by
+      _ ≤ Real.exp (L / 2 + c * u) := by
           apply Real.exp_le_exp.mpr
           rw [hxdef]
-          exact scalar_77 hu2 h3t hu6 htR
+          exact hscalar L t u hu2 htcast rfl htR
   -- assemble
   obtain ⟨A, hAcard, hAcof, _hApos⟩ := exists_set_of_gadget (variableGadget s W)
   have hn_le_A : n ≤ A.card := by
@@ -554,18 +589,65 @@ theorem erdos539_sqrtlog_upper_77_cutoff (n : ℕ)
       ((Finset.card_le_card (cofactors_mono hA'sub)).trans hAcof)
   calc (cofactorThreshold n : ℝ) ≤ ((posDiff (variableGadget s W)).card : ℝ) := by
         exact_mod_cast hnat
-    _ ≤ Real.exp (L / 2 + 77 / 100 * u) := hq_le
-    _ = Real.sqrt n * Real.exp (77 / 100 * Real.sqrt (Real.log n)) := by
+    _ ≤ Real.exp (L / 2 + c * u) := hq_le
+    _ = Real.sqrt n * Real.exp (c * Real.sqrt (Real.log n)) := by
         rw [Real.exp_add, Real.exp_half, hLdef, Real.exp_log hnRpos, hudef]
 
 
 
+
+theorem erdos539_sqrtlog_upper_76478_cutoff (n : ℕ)
+    (hn : ⌈Real.exp 25000000000000⌉₊ ≤ n) :
+    (cofactorThreshold n : ℝ) ≤
+      Real.sqrt n * Real.exp (76478 / 100000 * Real.sqrt (Real.log n)) := by
+  set L := Real.log (n : ℝ) with hLdef
+  have hnR : Real.exp 25000000000000 ≤ n := by
+    calc Real.exp 25000000000000 ≤ (⌈Real.exp 25000000000000⌉₊ : ℝ) := Nat.le_ceil _
+      _ ≤ n := by exact_mod_cast hn
+  have hnRpos : (0 : ℝ) < n := lt_of_lt_of_le (Real.exp_pos 25000000000000) hnR
+  have hL : 25000000000000 ≤ L := by
+    rw [hLdef, Real.le_log_iff_exp_le hnRpos]
+    exact hnR
+  set u := Real.sqrt L
+  have hu2 : u ^ 2 = L := Real.sq_sqrt (by linarith)
+  -- depth: `20394t/10000 ≤ u < 40788t/10000` for `t = 2 ^ s`
+  obtain ⟨s, ht_le, ht_lt⟩ := exists_depth (show (1 : ℝ) ≤ L / (415915236 / 100000000) by linarith)
+  have hsqrt9 : Real.sqrt (L / (415915236 / 100000000)) = u / (20394 / 10000) := by
+    have h : L / (415915236 / 100000000) = (u / (20394 / 10000)) ^ 2 := by
+      rw [div_pow, hu2]
+      norm_num
+    rw [h, Real.sqrt_sq (by positivity)]
+  rw [hsqrt9] at ht_le ht_lt
+  have hl : 20394 / 10000 * (2:ℝ)^s ≤ u := by linarith
+  have hh : u < 40788 / 10000 * (2:ℝ)^s := by linarith
+  apply upper_at_depth n hn s _ hl hh
+  intro L' t v hv ht he htR
+  exact scalar_76478 hv (by rw [ht, he]; exact hl) (by rw [ht, he]; exact hh) htR
 
 #print axioms wideBase_card_ge
 #print axioms wideBase_pos_card_le
 #print axioms wideBase_diffSet_card_le
 #print axioms variable_bounds
 #print axioms variable_size_factor
-#print axioms scalar_77
-#print axioms erdos539_sqrtlog_upper_77_cutoff
+#print axioms scalar_76478
+#print axioms erdos539_sqrtlog_upper_76478_cutoff
+/-- A lower bound on the scalar cost at the dyadic transition.
+This concerns the estimate, not the extremal function. -/
+theorem transition (s k : ℕ) (u : ℝ) (hu : u = 204/100 * (2:ℝ)^s) :
+    76/100*u*(2:ℝ)^k < 10397/10000*((2:ℝ)^k)^2 + u^2/8 := by
+  have hp : 0 < (2:ℝ)^k := by positivity
+  have hu' : 0 < u := by rw [hu]; positivity
+  rcases le_or_gt s k with h|h
+  · have hle : u ≤ 204/100 * (2:ℝ)^k := by
+      rw [hu]
+      exact mul_le_mul_of_nonneg_left (pow_le_pow_right₀ (by norm_num) h) (by norm_num)
+    nlinarith only [mul_nonneg (sub_nonneg.mpr hle) hp.le, sq_nonneg (u-204/100*(2:ℝ)^k),
+      sq_pos_of_pos hp]
+  · have hle : 408/100 * (2:ℝ)^k ≤ u := by
+      have h' := pow_le_pow_right₀ (show (1:ℝ) ≤ 2 by norm_num) (show k+1 ≤ s by omega)
+      rw [pow_succ] at h'
+      linarith
+    nlinarith only [mul_nonneg (sub_nonneg.mpr hle) hp.le, sq_nonneg (u-408/100*(2:ℝ)^k),
+      sq_pos_of_pos hp]
+#print axioms transition
 end Erdos539Upper
