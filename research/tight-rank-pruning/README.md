@@ -1,0 +1,7 @@
+# Sharp finite-field simultaneous pruning
+
+A field of q elements and at most q proper linear subspaces never cover the ambient vector space, even without finite dimension. Mathlib's Submodule.iUnion_ssubset_of_forall_ne_top_of_card_lt gives the strict case. Pick a point x avoided by every subspace except a chosen last one. If x lies in it, choose y outside it. The q probes are y and x+t*y for every nonzero t. Each probe avoids the last subspace, and any other subspace hits at most one probe: two hits force it to contain x. Pigeonhole finishes at equality.
+
+The dual form supplies one hyperplane avoiding every nonzero witness when there are at most q witnesses. If a witness is contained in a tight constraint space s, the hyperplane and s span the ambient space. Therefore simultaneous pruning preserves these tight spans. This is precisely the local geometric mechanism in Yangcheng Li, [Five Positive Terms in Information Inequalities, Theorem 2.1 and Lemma 2.2](https://hexagonmath.org/pdf/2612.10137v1). The full rank interpolation and entropy classification are not proved here. No donor code copied; the existing Mathlib strict-cardinality theorem is credited to Oliver Nash.
+
+Sharp boundary: over F2, no linear functional is nonzero on (1,0), (0,1), and (1,1) all at once. Independent exact finite checks enumerated 320 families with at most q distinct hyperplanes at (q,d)=(2,2),(2,3),(3,2),(3,3),(5,2): no covers. At q+1 there were 23 covers among 753 checks. Candidate pending exact Lean gate.
