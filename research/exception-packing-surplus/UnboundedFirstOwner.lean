@@ -129,6 +129,7 @@ theorem local_multiplier {b k q : ℕ} {P : Finset ℕ}
       · rw [hz,zero_mul] at hh
         have hd : q∣2 := (ZMod.natCast_eq_zero_iff 2 q).mp hh.symm
         have hh' := Nat.le_of_dvd (by decide : 0<2) hd
+        have hq2 := hq.two_le
         omega
     have hbad : s=(2:ZMod q)/c p := (eq_div_iff hc).2 (by rwa [mul_comm])
     exact hs (Finset.mem_insert_of_mem (Finset.mem_image.mpr ⟨p,hp,hbad.symm⟩))
