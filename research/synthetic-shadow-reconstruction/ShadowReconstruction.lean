@@ -33,7 +33,7 @@ theorem gap_equal (x : ℝ) (hx : 0 ≤ x) : gap 0 x = 2*x := by
   ring
 
 /-- Radius asymmetry forces at least square-root uncertainty near nesting. -/
-theorem gap_lower {D x : ℝ} (hD : 0 ≤ D) (hx : 0 ≤ x) :
+theorem gap_lower {D x : ℝ} (hx : 0 ≤ x) :
     Real.sqrt (D*x) ≤ gap D x := by
   have h : D*x ≤ x*(x+D) := by nlinarith [sq_nonneg x]
   have hs := Real.sqrt_le_sqrt h
@@ -41,7 +41,7 @@ theorem gap_lower {D x : ℝ} (hD : 0 ≤ D) (hx : 0 ≤ x) :
   linarith
 
 /-- A global Hölder modulus on any finite range. -/
-theorem gap_upper {D x M : ℝ} (hD : 0 ≤ D) (hx : 0 ≤ x) (hxM : x ≤ M) :
+theorem gap_upper {D x M : ℝ} (hx : 0 ≤ x) (hxM : x ≤ M) :
     gap D x ≤ (Real.sqrt M + Real.sqrt (M+D))*Real.sqrt x := by
   have hM : 0 ≤ M := hx.trans hxM
   have h1 : Real.sqrt x ≤ Real.sqrt M := Real.sqrt_le_sqrt hxM
@@ -94,9 +94,9 @@ theorem no_local_lipschitz {D η K : ℝ} (hD : 0 < D) (hη : 0 < η) (hK : 0 �
   have hgt : K*x < Real.sqrt (D*x) := by
     by_contra! h
     have hh := mul_nonneg (sub_nonneg.mpr h)
-      (add_nonneg (mul_nonneg hK hx.le) (Real.sqrt_nonneg _))
+      (add_nonneg (mul_nonneg hK hx.le) (Real.sqrt_nonneg (D*x)))
     nlinarith only [hmul, hpos, hh, Real.sq_sqrt (mul_nonneg hD.le hx.le)]
-  exact ⟨x,hx,hb,hgt.trans_le (gap_lower hD.le hx.le)⟩
+  exact ⟨x,hx,hb,hgt.trans_le (gap_lower hx.le)⟩
 
 end
 end ShadowReconstruction
