@@ -127,10 +127,10 @@ theorem nearLabels_card_le_three {n b : ℕ} (hbn : b<n)
       (Nat.prod_primeFactors_dvd _)
   have hlo : (b+1)^(nearLabels n b).card ≤ ∏ p ∈ nearLabels n b, p := by
     simpa only [Finset.prod_const] using
-      (Finset.prod_le_prod' (s := nearLabels n b) (f := fun _ => b+1)
+      (Finset.prod_le_prod (s := nearLabels n b) (f := fun _ => b+1)
         (g := id) (fun p hp => by
           have hh := (Finset.mem_filter.mp hp).2.1
-          omega))
+          exact Nat.succ_le_of_lt hh))
   by_contra hn
   have hc : 4 ≤ (nearLabels n b).card := by omega
   have hh := Nat.pow_le_pow_right (by omega : 0<b+1) hc
@@ -154,7 +154,7 @@ theorem near_bundle_le {z : Bool} {n b : ℕ} {A D : Finset ℕ}
   have hc : D.card ≤ (nearLabels n b).card :=
     Finset.card_le_card_of_injOn (fun d => (d-b)/2)
       (fun d hd => (hlabel d hd).1)
-      (fun x hx y hy he => by have h1 := (hlabel x hx).2; have h2 := (hlabel y hy).2; omega)
+      (fun x hx y hy he => by have h1 := (hlabel x hx).2; have h2 := (hlabel y hy).2; change (x-b)/2=(y-b)/2 at he; omega)
   have hbc : 0 < (b:ℝ) := by exact_mod_cast (by omega : 0<b)
   have hpoint (d : ℕ) (hd : d∈D) : (1:ℝ)/d ≤ 1/(3*(b:ℝ)) := by
     have hdn : 3*b < d := by
@@ -174,7 +174,7 @@ theorem first_owner_rejected {z : Bool} {n d b : ℕ} {A : Finset ℕ}
     (hG : Greedy z n A) (ho : FirstOwner z n A d b) : n-d ∉ A := by
   rcases ho with ⟨hbp,hbd,hdn,hsel,hcop,_,_⟩
   intro hmem
-  exact hcop ((ProblemSpec.offset_selected_iff hG (by omega) hdn).1 hmem).2 b hbp hbd hsel
+  exact hcop (((ProblemSpec.offset_selected_iff hG (by omega) hdn).1 hmem).2 b hbp hbd hsel)
 
 /-- Explicit four-label obstruction: no enumeration of the huge greedy set
 is required. All earlier offsets, including the anchor, are coprime to each
@@ -185,6 +185,7 @@ theorem actual_four_label_overload (z : Bool) (A : Finset ℕ)
     (∀ d ∈ ({108,120,156,168} : Finset ℕ),
       FirstOwner z 19825869467 A d 34 ∧ 19825869467-d ∉ A ∧ d≤5*34) ∧
     (1:ℝ)/34 < ∑ d ∈ ({108,120,156,168} : Finset ℕ), (1:ℝ)/d := by
+  classical
   have hrough : Rough (19825869467-34) 34 := by
     right
     intro p hp hdiv
@@ -197,14 +198,13 @@ theorem actual_four_label_overload (z : Bool) (A : Finset ℕ)
     apply rough_forced hG
     unfold roughSet
     apply Finset.mem_filter.mpr
-    exact ⟨Finset.mem_Ico.mpr (by norm_num), by norm_num only [Nat.reduceSub]; exact hrough⟩
+    exact ⟨Finset.mem_Ico.mpr (by norm_num), by change Rough (19825869467-34) 34; exact hrough⟩
   have hC : ∀ d ∈ ({108,120,156,168} : Finset ℕ), FirstOwner z 19825869467 A d 34 := by
     intro d hd
-    have hfinite : ∀ d : Fin 169, d.val ∈ ({108,120,156,168}:Finset ℕ) →
-        ¬ Nat.Coprime (19825869467-d.val) (19825869467-34) ∧
-        ∀ e : Fin 34, Nat.Coprime (19825869467-d.val) (19825869467-e.val) := by decide
-    have hdb : d<169 := by simp at hd; omega
-    have hh := hfinite ⟨d,hdb⟩ hd
+    have hh : ¬ Nat.Coprime (19825869467-d) (19825869467-34) ∧
+        ∀ e : Fin 34, Nat.Coprime (19825869467-d) (19825869467-e.val) := by
+      simp only [Finset.mem_insert,Finset.mem_singleton] at hd
+      rcases hd with rfl | rfl | rfl | rfl <;> decide
     have hdd : 34<d := by simp at hd; omega
     refine ⟨by decide,hdd,by omega,hsel,hh.1,fun _ => hh.2 ⟨0,by decide⟩,?_⟩
     intro e he heb _
@@ -213,6 +213,128 @@ theorem actual_four_label_overload (z : Bool) (A : Finset ℕ)
   · intro d hd
     exact ⟨hC d hd,first_owner_rejected hG (hC d hd),by simp at hd; omega⟩
   · norm_num [Finset.sum_insert]
+
+/-- The arithmetic conservation regime turns the genuine first-entry
+antichain packing problem into an exact root optimum. All vertices represent
+distinct positive offsets of the same endpoint. Fixed points are selected
+rough offsets and every nonfixed point is assigned to its actual first owner.
+Only the restricted near bundles satisfying the three-label tariff are included. -/
+theorem actual_near_antichain_capacity {V : Type*} [Fintype V] [DecidableEq V]
+    {z : Bool} {n : ℕ} {A : Finset ℕ}
+    (hG : Greedy z n A) (off : V → ℕ) (hoff : Function.Injective off)
+    (hvalid : ∀ v, 0<off v ∧ off v<n)
+    (f : V → V)
+    (hfixed : ∀ v, f v=v ↔ n-off v ∈ A)
+    (hrough : ∀ r, f r=r → 2≤off r ∧ Rough (n-off r) (off r))
+    (hnear : ∀ v, f v≠v →
+      FirstOwner z n A (off v) (off (f v)) ∧ off v≤5*off (f v))
+    (hlabel : ∀ r, f r=r → (nearLabels n (off r)).card≤3) :
+    Antichain f (Finset.univ.filter fun r => f r=r) ∧
+    (∀ C : Finset V, Antichain f C →
+      vertexValue (fun v => (1:ℝ)/off v) C ≤
+        vertexValue (fun v => (1:ℝ)/off v) (Finset.univ.filter fun r => f r=r)) ∧
+    vertexValue (fun v => (1:ℝ)/off v) (Finset.univ.filter fun r => f r=r) ≤
+      ProblemSpec.forcedWeight n := by
+  classical
+  let R := Finset.univ.filter fun r => f r=r
+  let w : V → ℝ := fun v => (1:ℝ)/off v
+  let m : V → ℝ := fun v => if support f v={v} then w v else 0
+  have hmemR (v : V) : v∈R ↔ f v=v := by simp [R]
+  have hid (v : V) : f (f v)=f v := by
+    by_cases hv : f v=v
+    · simpa only [hv]
+    · exact (hfixed _).2 (hnear v hv).1.2.2.2.1
+  have hacyc (x y : V) (hxy : Visits f x y) (hyx : Visits f y x) : x=y := by
+    rcases (visits_iff_of_idempotent f hid x y).1 hxy with h | h
+    · exact h
+    rcases (visits_iff_of_idempotent f hid y x).1 hyx with h' | h'
+    · exact h'.symm
+    · rw [← h, hid] at h'
+      exact h'.symm.trans h
+  have hleaf (v : V) (hv : f v≠v) : support f v={v} := by
+    ext x
+    rw [mem_support,visits_iff_of_idempotent f hid,Finset.mem_singleton]
+    constructor
+    · rintro (h | h)
+      · exact h
+      · exact (hv (by rw [← h,hid])).elim
+    · exact Or.inl
+  have hrootMass (r : V) (hr : r∈R) : PackingSurplus.mass m (support f r) ≤ w r := by
+    by_cases hs : support f r={r}
+    · simp [hs,PackingSurplus.mass,m]
+    · let E := (support f r).erase r
+      have hchild (v : V) (hv : v∈E) : f v=r ∧ f v≠v := by
+        have hh := Finset.mem_erase.mp hv
+        rcases (visits_iff_of_idempotent f hid v r).1 ((mem_support f v r).1 hh.2) with h | h
+        · exact (hh.1 h).elim
+        · exact ⟨h,fun he => hh.1 (he.symm.trans h)⟩
+      let D := E.image off
+      have hD : ∀ d∈D, FirstOwner z n A d (off r) ∧ d≤5*off r := by
+        intro d hd
+        obtain ⟨v,hv,rfl⟩ := Finset.mem_image.mp hd
+        simpa only [(hchild v hv).1] using hnear v (hchild v hv).2
+      have htariff := near_bundle_le hG (hrough r ((hmemR r).mp hr)).1
+        (hrough r ((hmemR r).mp hr)).2 hD (hlabel r ((hmemR r).mp hr))
+      have hsum : (∑ v∈E,m v) = ∑ d∈D,(1:ℝ)/d := by
+        rw [Finset.sum_image (fun _ _ _ _ he => hoff he)]
+        apply Finset.sum_congr rfl
+        intro v hv
+        simp [m,w,hleaf v (hchild v hv).2]
+      have hself : r∈support f r := (mem_support f r r).2 (visits_refl f r)
+      unfold PackingSurplus.mass
+      rw [← Finset.sum_erase_add _ _ hself]
+      change (∑ v∈E,m v) + m r ≤ w r
+      rw [hsum]
+      simpa [m,w,hs] using htariff
+  have hR : Antichain f R := by
+    intro r hr s hs hne hbad
+    rcases hbad with h | h
+    · rw [visits_iff_of_idempotent f hid,(hmemR r).1 hr] at h
+      exact hne (h.elim id id)
+    · rw [visits_iff_of_idempotent f hid,(hmemR s).1 hs] at h
+      exact hne (h.elim id id).symm
+  have hcover : PackingSurplus.covered (R.image (support f)) = Finset.univ := by
+    ext v
+    simp only [Finset.mem_univ, iff_true, PackingSurplus.covered, Finset.mem_biUnion]
+    exact ⟨support f (f v), Finset.mem_image.mpr ⟨f v,(hmemR _).2 (hid v),rfl⟩,
+      (mem_support f _ _).2 ((visits_iff_of_idempotent f hid v (f v)).2 (Or.inr rfl))⟩
+  obtain ⟨P,B,_,_,hpos,hbest,_,hmax⟩ := exact_antichain_maxima f hacyc m w
+    (fun v => by dsimp [m,w]; split <;> positivity)
+    (fun v hv => by simp [m,hv]) (fun v hv => by simp [m,hv])
+  have hBR : B⊆R := by
+    intro v hv
+    by_contra hn
+    have hf : f v≠v := fun he => hn ((hmemR _).2 he)
+    have ht := hpos v hv
+    simp [PackingSurplus.mass,m,hleaf v hf] at ht
+  have hsur : vertexSurplus f m w B ≤ vertexSurplus f m w R :=
+    Finset.sum_le_sum_of_subset_of_nonneg hBR (fun v hv _ => sub_nonneg.mpr (hrootMass v hv))
+  have hacct := PackingSurplus.accounting m (optionWeight f m w)
+    (antichain_pack f R hR) (fun _ _ => Finset.subset_univ _)
+  rw [value_image f hacyc m w, surplus_image f hacyc m w,hcover] at hacct
+  simp only [Finset.sdiff_self,PackingSurplus.mass,Finset.sum_empty,sub_zero] at hacct
+  have hcmp : ∀ C : Finset V, Antichain f C → vertexValue w C ≤ vertexValue w R := by
+    intro C hC
+    have ht := hbest C hC
+    unfold PackingSurplus.mass at hmax
+    linarith
+  have hrootSub : R.image (fun r => n-off r) ⊆ roughSet n := by
+    intro a ha
+    obtain ⟨r,hr,rfl⟩ := Finset.mem_image.mp ha
+    unfold roughSet
+    apply Finset.mem_filter.mpr
+    refine ⟨Finset.mem_Ico.mpr (by have ht := hvalid r; omega),?_⟩
+    rw [show n-(n-off r)=off r by have ht := hvalid r; omega]
+    exact (hrough r ((hmemR _).1 hr)).2
+  have hrootVal : vertexValue w R = weight n (R.image fun r => n-off r) := by
+    unfold vertexValue weight
+    rw [Finset.sum_image (fun x _ y _ he => hoff (by have hx := hvalid x; have hy := hvalid y; omega))]
+    apply Finset.sum_congr rfl
+    intro r _
+    rw [show n-(n-off r)=off r by have := hvalid r; omega]
+  refine ⟨hR,hcmp,?_⟩
+  rw [hrootVal,ProblemSpec.forcedWeight]
+  exact Finset.sum_le_sum_of_subset_of_nonneg hrootSub (fun _ _ _ => by positivity)
 
 end GreedyBundleConservation
 
@@ -223,3 +345,4 @@ end GreedyBundleConservation
 #print axioms GreedyBundleConservation.near_bundle_le
 #print axioms GreedyBundleConservation.first_owner_rejected
 #print axioms GreedyBundleConservation.actual_four_label_overload
+#print axioms GreedyBundleConservation.actual_near_antichain_capacity

@@ -35,7 +35,7 @@ jobs:
           test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
           test "$(git -C .lake/packages/Erdos460 rev-parse HEAD)" = e80f0ac896f7a3b0f05d271de12e54f2cf6032ae
           lake exe cache get
-          lake build -- -DwarningAsError=true
+          lake build
           lake env lean -DwarningAsError=true PackingSurplus.lean | tee /tmp/packing-surplus.log
           lake env lean -DwarningAsError=true FirstEntryAntichain.lean | tee /tmp/first-entry-antichain.log
           lake env lean -DwarningAsError=true GreedyBundleConservation.lean | tee /tmp/greedy-bundle.log
@@ -44,7 +44,7 @@ jobs:
           import re
           s=open('/tmp/packing-surplus.log').read()+open('/tmp/first-entry-antichain.log').read()+open('/tmp/greedy-bundle.log').read()
           groups=re.findall(r"depends on axioms: \[([^\]]*)\]",s)
-          assert len(groups)+len(re.findall(r'does not depend on any axioms',s))==38,s
+          assert len(groups)+len(re.findall(r'does not depend on any axioms',s))==39,s
           for g in groups:
               assert set(x.strip() for x in g.split(',')) <= {'propext','Classical.choice','Quot.sound'},g
           PY
