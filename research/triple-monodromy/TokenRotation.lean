@@ -29,8 +29,8 @@ theorem transport_mem_reachedClosure (L : ∀ {u v : V}, G.Adj u v → K)
     transport G L p ∈ Subgroup.closure (reachedEdgeLabels G L root) := by
   induction p with
   | nil => exact Subgroup.one_mem _
-  | cons h p ih =>
-    have hv : G.Reachable root _ := by
+  | @cons u v w h p ih =>
+    have hv : G.Reachable root v := by
       obtain ⟨t⟩ := hu
       exact ⟨t.append h.toWalk⟩
     exact Subgroup.mul_mem _ (Subgroup.subset_closure ⟨_, _, h, hu, rfl⟩) (ih hv)
@@ -100,7 +100,7 @@ theorem move_chain_projects {a : Config H} (g : S3) {u : Fin 3 → V}
       rw [hp]
       exact arbitrary_sheet_step H he q
     have hs : u = canonical H c ∘ ((q * edgeLabel H he)⁻¹ : S3) :=
-      move_unique_of_range H ht hm hstep (by rw [range_reindex, canonical_range]; rfl)
+      move_unique_of_range H ht hm hstep (by rw [range_reindex, canonical_range])
     refine ⟨c, p.append he.toWalk, ?_⟩
     simpa [q, transport_append, SimpleGraph.Adj.toWalk, transport, mul_assoc] using hs
 
@@ -126,9 +126,10 @@ theorem physical_rotation_iff_loop (a : Config H) :
     apply hmove i
     rw [hp]
     have he : (transport (configGraph H) (edgeLabel H) p)⁻¹ i = i := by
-      have h' := congrArg ((transport (configGraph H) (edgeLabel H) p)⁻¹) hi
+      have h' := congrArg (fun j : Fin 3 =>
+        ((transport (configGraph H) (edgeLabel H) p)⁻¹ : S3) j) hi
       simpa using h'.symm
-    simpa [he]
+    simpa only [one_mul, Function.comp_apply] using congrArg (canonical H a) he
   · rintro ⟨p, hp⟩
     exact rotating_walk_moves_all H p hp
 
