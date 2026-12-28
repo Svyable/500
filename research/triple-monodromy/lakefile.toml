@@ -1,5 +1,5 @@
 name = "triple_monodromy"
-defaultTargets = ["TripleMonodromy", "TokenCover"]
+defaultTargets = ["TripleMonodromy", "TokenCover", "TokenRotation"]
 
 [[require]]
 name = "mathlib"
@@ -11,3 +11,6 @@ name = "TripleMonodromy"
 
 [[lean_lib]]
 name = "TokenCover"
+
+[[lean_lib]]
+name = "TokenRotation"
