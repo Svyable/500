@@ -1,6 +1,8 @@
-import Mathlib.Data.Finset.Sort
-import Mathlib.Data.Fintype.Basic
-import Mathlib.Data.Finset.Filter
+module
+
+public import Mathlib.Data.Finset.Sort
+public import Mathlib.Data.Fintype.Basic
+public import Mathlib.Data.Finset.Filter
 import Mathlib.Tactic
 
 /-!
@@ -12,6 +14,8 @@ A finite footprint records which positions an edit deliberately writes.
 The algebra is extensional: it says nothing about compilation, semantic proof
 preservation under changed dependencies, or actual remote transaction protocols.
 -/
+
+@[expose] public section
 
 namespace RepairAlgebra
 
@@ -42,6 +46,7 @@ theorem write_respects (e : Edit P C) (t : Tree P C) : Respects e (write e t) :=
 theorem write_untouched (e : Edit P C) (t : Tree P C) {p : P}
     (hp : p ∉ e.footprint) : write e t p = t p := by simp [write, hp]
 
+omit [DecidableEq P] in
 theorem compatible_symm {e f : Edit P C} (h : Compatible e f) : Compatible f e :=
   fun p hp hq => (h p hq hp).symm
 
@@ -69,7 +74,8 @@ theorem obstruction_iff (e f : Edit P C) (t : Tree P C) :
   classical
   rw [← compatible_iff e f t]
   unfold Compatible
-  push_neg
+  push Not
+  rfl
 
 /-- Compatible writes commute, and commutation at any tree implies compatibility. -/
 theorem commute_iff (e f : Edit P C) (t : Tree P C) :
@@ -122,10 +128,11 @@ theorem batch_respects (es : List (Edit P C)) (t : Tree P C)
   | cons f fs ih =>
     intro e he
     rcases List.mem_cons.mp he with rfl | he
-    · apply batch_preserves
+    · change Respects e (batch fs (write e t))
+      apply batch_preserves
       · intro g hg
-        exact h g (List.mem_cons_of_mem _ hg) f (by simp)
-      · exact write_respects f t
+        exact h g (List.mem_cons_of_mem _ hg) e (by simp)
+      · exact write_respects e t
     · exact ih _ (fun g hg j hj => h g (List.mem_cons_of_mem _ hg)
         j (List.mem_cons_of_mem _ hj)) e he
 
@@ -158,6 +165,7 @@ variable [Fintype P] [DecidableEq C]
 def diff (base head : Tree P C) : Edit P C :=
   ⟨Finset.univ.filter (fun p => base p ≠ head p), head⟩
 
+omit [DecidableEq P] in
 @[simp] theorem mem_diff (base head : Tree P C) (p : P) :
     p ∈ (diff base head).footprint ↔ base p ≠ head p := by simp [diff]
 
@@ -321,7 +329,15 @@ end CAS
 added lower name after a higher name. Rebuilding the whole collection fixes it. -/
 theorem predecessor_insertion_fails :
     ¬ ([1, 3, 2, 4] : List Nat).Pairwise (· ≤ ·) ∧
-      canonical ([1, 3, 2, 4] : List Nat) = [1, 2, 3, 4] := by decide
+      canonical ([1, 3, 2, 4] : List Nat) = [1, 2, 3, 4] := by
+  constructor
+  · decide
+  · have he : ([1, 3, 2, 4] : List Nat).toFinset = ([1, 2, 3, 4] : List Nat).toFinset := by
+      decide
+    have hc : canonical ([1, 2, 3, 4] : List Nat) = [1, 2, 3, 4] :=
+      (canonical_fixed_iff _).mpr (by decide)
+    unfold canonical at hc ⊢
+    rw [he, hc]
 
 def firstEdit : Edit Bool Nat := ⟨{false}, fun _ => some 1⟩
 def secondEdit : Edit Bool Nat := ⟨{false}, fun _ => some 2⟩

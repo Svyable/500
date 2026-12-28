@@ -52,6 +52,7 @@ jobs:
           lake env lean -DwarningAsError=true RepairAlgebra.lean
           lake env leanchecker -v RepairAlgebra
           cat > ExactRepairAudit.lean <<'LEAN'
+          module
           import RepairAlgebra
           open RepairAlgebra
           #print axioms write_respects
