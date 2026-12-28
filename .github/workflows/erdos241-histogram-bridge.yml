@@ -1,0 +1,89 @@
+name: B3 direct histogram bridge
+on:
+  push:
+    paths:
+      - 'research/erdos241-counting-api/HistogramBridge.lean'
+      - 'research/erdos241-counting-api/HistogramInterpolation.lean'
+      - 'research/erdos241-counting-api/HistogramMeshEnergy.lean'
+      - 'research/erdos241-counting-api/HistogramGlobalEnergy.lean'
+      - 'research/erdos241-counting-api/HistogramNormalization.lean'
+      - 'research/erdos241-counting-api/HistogramFibreEnergy.lean'
+      - 'research/erdos241-counting-api/check_mesh_energy.py'
+      - 'research/erdos241-counting-api/HISTOGRAM-BRIDGE.md'
+      - 'research/erdos241-counting-api/check_histogram_bridge.py'
+      - '.github/workflows/erdos241-histogram-bridge.yml'
+  pull_request:
+    paths:
+      - 'research/erdos241-counting-api/HistogramBridge.lean'
+      - 'research/erdos241-counting-api/HistogramInterpolation.lean'
+      - 'research/erdos241-counting-api/HistogramMeshEnergy.lean'
+      - 'research/erdos241-counting-api/HistogramGlobalEnergy.lean'
+      - 'research/erdos241-counting-api/HistogramNormalization.lean'
+      - 'research/erdos241-counting-api/HistogramFibreEnergy.lean'
+      - 'research/erdos241-counting-api/check_mesh_energy.py'
+      - 'research/erdos241-counting-api/HISTOGRAM-BRIDGE.md'
+      - 'research/erdos241-counting-api/check_histogram_bridge.py'
+      - '.github/workflows/erdos241-histogram-bridge.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: research/erdos241-counting-api
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: research/erdos241-counting-api
+          build: false
+          test: false
+          lint: false
+      - name: Strict analytic bridge and independent replay
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' HistogramBridge.lean; then exit 1; fi
+          mkdir -p .lake/build/lib/lean
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/HistogramBridge.olean HistogramBridge.lean | tee audit.log
+          lake env leanchecker -v HistogramBridge
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' HistogramInterpolation.lean; then exit 1; fi
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/HistogramInterpolation.olean HistogramInterpolation.lean | tee -a audit.log
+          lake env leanchecker -v HistogramInterpolation
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' HistogramMeshEnergy.lean; then exit 1; fi
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/HistogramMeshEnergy.olean HistogramMeshEnergy.lean | tee -a audit.log
+          lake env leanchecker -v HistogramMeshEnergy
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' HistogramGlobalEnergy.lean; then exit 1; fi
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/HistogramGlobalEnergy.olean HistogramGlobalEnergy.lean | tee -a audit.log
+          lake env leanchecker -v HistogramGlobalEnergy
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' HistogramNormalization.lean; then exit 1; fi
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/HistogramNormalization.olean HistogramNormalization.lean | tee -a audit.log
+          lake env leanchecker -v HistogramNormalization
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' HistogramFibreEnergy.lean; then exit 1; fi
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/CountingAPI.olean CountingAPI.lean
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/GreenLemma16.olean GreenLemma16.lean
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/HistogramFibreEnergy.olean HistogramFibreEnergy.lean | tee -a audit.log
+          lake env leanchecker -v HistogramFibreEnergy
+          python3 - <<'PY'
+          import re
+          s=open('audit.log').read()
+          expected={'integral_box_product','linear_segment_energy','finite_segment_correction','finite_histogram_b3_bound','histogram_autoconv','hat_interpolation','sum_hats_interpolation','centered_mesh_moment','centered_diff_mass','sharp_mesh_derivative','parabolic_mesh_attains','finite_histogram_corrected_bound','hat_cell_energy','hat_grid_energy','global_hat_energy','unit_histogram_energy','histogram_integral','normalized_histogram_admissible','normalized_autoconv','normalized_histogram_energy','knot_one_eq_fibreCount','fibre_square_over_cover','smoothed_fibre_energy','fibre_quadCount_eq','quadCount_le_cube','b3_smoothed_correlation_le','sum_quadCount_neg_le','quadCount_neg_zero_outside','b3_correlation_local_budget','b3_pos_diff_inj','positive_pair_count','local_positive_pair_cap','local_card_quadratic','local_diff_sum_le','b3_local_diff_sqrt','b3_smoothed_sharp_upper','knot_mass_grid','b3_actual_knot_budget','b3_finite_actual_histogram'}
+          for n in expected:
+              name='B3Histogram.'+n
+              m=re.search(re.escape("'"+name+"'")+" depends on axioms: \\[([^\\]]*)\\]",s)
+              if m: axs={x.strip() for x in m.group(1).split(',') if x.strip()}
+              elif "'"+name+"' does not depend on any axioms" in s: axs=set()
+              else: raise RuntimeError(name)
+              if not axs<={'propext','Classical.choice','Quot.sound'}: raise RuntimeError((name,axs))
+          PY
+          python3 check_histogram_bridge.py
+          python3 -O check_histogram_bridge.py
+
+          python3 check_mesh_energy.py
+          python3 -O check_mesh_energy.py
