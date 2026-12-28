@@ -1,0 +1,3 @@
+n=12 half=6 need=3
+seen 1000000 candidates 0
+DONE n=12 seen=1262180 not_triangle_free=0 candidates=0

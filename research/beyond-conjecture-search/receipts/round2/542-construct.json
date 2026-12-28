@@ -1,0 +1,1 @@
+{"n_min": 12, "last_n": 1322, "checked_sets": 9177, "elapsed_sec": 180.159, "hits": [], "best": {"n": 19, "sum_float": 0.9499221968262216, "sum": "11056741/11639628", "A": [10, 15, 4, 7, 9, 11, 13, 17, 19]}, "note": "Constructive search only. No hit is not an exhaustive exclusion."}

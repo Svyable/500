@@ -1,0 +1,10 @@
+--- a/FormalConjectures/ErdosProblems/128.lean
++++ b/FormalConjectures/ErdosProblems/128.lean
+@@ -32,7 +32,8 @@
+ /--
+-Let G be a graph with n vertices such that every induced subgraph on ≥ $n/2$
+-vertices has more than $n^2/50$ edges. Must G contain a triangle?
++Let G be a graph with n vertices such that every induced subgraph on at least
++$⌊n/2⌋$ vertices has more than $n^2/50$ edges. Must G contain a triangle?
++The hypothesis `2 * V'.ncard + 1 ≥ n` is exactly `|V'| ≥ ⌊n/2⌋`.
+ -/

@@ -2,6 +2,8 @@
 
 **Verdict: NO HIT.** No counterexample and no stronger theorem was obtained for the open statements attacked on 2026-12-28.
 
+Round 2 is recorded in [`ROUND2.md`](ROUND2.md). It extends the 542 exclusion by packing-dual certificates through `n = 4000`, and it exhausts triangle-free graphs through order 14 for the floor form of Erdős 128. Round 2 also corrects the paragraph below: the written Formal Conjectures inequality `2 * |V'| + 1 ≥ n` is the floor threshold, and the 5-cycle does not refute that written statement.
+
 This is a negative search report. Finite ranges that found nothing do not settle any of the parent problems.
 
 Formal-conjectures was cloned read-only at `eaef116`. Status pages were read on 2026-12-28. The triage is in [`../beyond-conjecture-triage-2026-12-28.md`](../beyond-conjecture-triage-2026-12-28.md).
@@ -64,9 +66,9 @@ For each `n` from 6 through 23, the search checked every one-element extension o
 
 Target declaration: `FormalConjectures/ErdosProblems/128.lean`, `erdos_128`.
 
-The source statement on erdosproblems.com uses induced subgraphs on at least `⌊n/2⌋` vertices. The FC declaration uses `2 * |V'| + 1 ≥ n`, which is `⌈n/2⌉`. These differ for odd `n`.
+The source statement on erdosproblems.com uses induced subgraphs on at least `⌊n/2⌋` vertices. The written FC declaration uses `2 * |V'| + 1 ≥ n`. For natural numbers that inequality is `|V'| ≥ ⌊n/2⌋`, the same floor threshold. The ceiling reading recorded in the first draft of this paragraph was wrong.
 
-Under the FC ceiling convention, the 5-cycle is triangle-free and every set of at least 3 vertices induces at least one edge, while `5²/50 = 1/2`. That refutes the FC declaration and does not refute the source statement: two nonadjacent vertices of the 5-cycle induce no edge, and `0` is not greater than `1/2`. The 5-cycle is recorded only as a formalization mismatch.
+The 5-cycle does not refute the written FC declaration. The independent pair `{0,2}` has size 2, meets `2 * 2 + 1 ≥ 5`, and induces no edge, so the hypothesis fails. The 5-cycle would refute a different ceiling statement, whose threshold on five vertices is 3. That ceiling statement is not the inequality currently written in the Formal Conjectures file. See `research/fc-erdos128-misformalization/`.
 
 Under the source floor convention, CaDiCaL found no triangle-free counterexample for every `n` from 5 through 11. For `n = 12` and `n = 13` the solver reached a budget of 2,000,000 conflicts without a decision. `n = 14` was started and stopped before a decision. The `C₅` blow-up controls match the known tightness: the equal blow-up on 10 vertices has a 5-set with only 2 edges, and `100/50 = 2`, so the strict inequality fails.
 

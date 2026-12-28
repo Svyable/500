@@ -1,0 +1,5 @@
+solving 11
+{"n": 11, "status": "UNSAT", "need_edges": 3, "half_floor": 5, "subsets": 462, "clauses": 17721, "conf_budget": 8000000, "encode_sec": 0.011, "elapsed_sec": 0.445}
+solving 12
+{"n": 12, "status": "BUDGET", "need_edges": 3, "half_floor": 6, "subsets": 924, "clauses": 58432, "conf_budget": 8000000, "encode_sec": 0.03, "elapsed_sec": 1047.801}
+solving 13
