@@ -71,8 +71,8 @@ theorem unique_reindex {t u : Fin 3 → V} (ht : Function.Injective t)
     exact (hf i).symm
   refine ⟨p, hp, ?_⟩
   intro q hq
-  ext i
-  change q i = p i
+  apply Equiv.ext
+  intro i
   apply ht
   exact (congrFun hq i).symm.trans (congrFun hp i)
 
@@ -176,8 +176,8 @@ noncomputable def fiberEquiv (a : Config H) :
       (range_reindex _ p).trans (canonical_range H a)⟩) (by
     constructor
     · intro p q hpq
-      ext i
-      change p i = q i
+      apply Equiv.ext
+      intro i
       exact (canonical_legal H a).1 (congrFun (congrArg Subtype.val hpq) i)
     · rintro ⟨t, ht, hr⟩
       obtain ⟨p, hp, _⟩ := unique_reindex (canonical_legal H a).1 ht.1
@@ -187,7 +187,7 @@ noncomputable def fiberEquiv (a : Config H) :
 theorem six_sheets (a : Config H) :
     Nat.card {t : Fin 3 → V // Legal H t ∧ Set.range t = a.1} = 6 := by
   rw [← Nat.card_congr (fiberEquiv H a), Nat.card_perm]
-  simp
+  norm_num [Nat.factorial]
 
 /-- Canonical lift of an unordered edge from its fixed reference labelling. -/
 noncomputable def chosenLift {a b : Config H} (h : (configGraph H).Adj a b) : Fin 3 → V :=
@@ -204,7 +204,7 @@ noncomputable def edgeLabel {a b : Config H} (h : (configGraph H).Adj a b) : S3 
     ((canonical_range H b).trans (chosenLift_spec H h).2.symm)).exists)⁻¹
 
 theorem chosenLift_eq {a b : Config H} (h : (configGraph H).Adj a b) :
-    chosenLift H h = canonical H b ∘ (edgeLabel H h)⁻¹ := by
+    chosenLift H h = canonical H b ∘ ((edgeLabel H h)⁻¹ : S3) := by
   unfold edgeLabel
   rw [inv_inv]
   exact Classical.choose_spec (unique_reindex (canonical_legal H b).1
@@ -212,7 +212,7 @@ theorem chosenLift_eq {a b : Config H} (h : (configGraph H).Adj a b) :
     ((canonical_range H b).trans (chosenLift_spec H h).2.symm)).exists
 
 theorem edgeLabel_moves {a b : Config H} (h : (configGraph H).Adj a b) :
-    Move H (canonical H a) (canonical H b ∘ (edgeLabel H h)⁻¹) := by
+    Move H (canonical H a) (canonical H b ∘ ((edgeLabel H h)⁻¹ : S3)) := by
   rw [← chosenLift_eq H h]
   exact (chosenLift_spec H h).1
 
@@ -222,27 +222,27 @@ theorem edgeLabel_reverse {a b : Config H} (h : (configGraph H).Adj a b) :
     (move_reverse H (canonical_legal H a) (edgeLabel_moves H h)) (edgeLabel H h)
   have hr : Move H (canonical H b) (canonical H a ∘ edgeLabel H h) := by
     simpa [Function.comp_def] using hm
-  have he : canonical H a ∘ (edgeLabel H h.symm)⁻¹ =
+  have he : canonical H a ∘ ((edgeLabel H h.symm)⁻¹ : S3) =
       canonical H a ∘ edgeLabel H h :=
     move_unique_of_range H (canonical_legal H b) (edgeLabel_moves H h.symm) hr
       ((range_reindex _ _).trans (range_reindex _ _).symm)
   have hp : (edgeLabel H h.symm)⁻¹ = edgeLabel H h := by
-    ext i
-    change (edgeLabel H h.symm)⁻¹ i = edgeLabel H h i
+    apply Equiv.ext
+    intro i
     exact (canonical_legal H a).1 (congrFun he i)
   calc
     edgeLabel H h.symm = ((edgeLabel H h.symm)⁻¹)⁻¹ := by simp
     _ = (edgeLabel H h)⁻¹ := by rw [hp]
 
 theorem arbitrary_sheet_step {a b : Config H} (h : (configGraph H).Adj a b) (g : S3) :
-    Move H (canonical H a ∘ g⁻¹) (canonical H b ∘ (g * edgeLabel H h)⁻¹) := by
+    Move H (canonical H a ∘ (g⁻¹ : S3)) (canonical H b ∘ ((g * edgeLabel H h)⁻¹ : S3)) := by
   simpa [Function.comp_def, mul_inv_rev, Equiv.Perm.mul_apply] using
     move_reindex H (edgeLabel_moves H h) g⁻¹
 
 /-- The actual labelled legal walk that lifts a base walk from any initial sheet. -/
 theorem walk_lifts {a b : Config H} (p : (configGraph H).Walk a b) (g : S3) :
-    Relation.ReflTransGen (Move H) (canonical H a ∘ g⁻¹)
-      (canonical H b ∘ (g * transport (configGraph H) (edgeLabel H) p)⁻¹) := by
+    Relation.ReflTransGen (Move H) (canonical H a ∘ (g⁻¹ : S3))
+      (canonical H b ∘ ((g * transport (configGraph H) (edgeLabel H) p)⁻¹ : S3)) := by
   induction p generalizing g with
   | nil => simp [transport]
   | cons h p ih =>
@@ -256,7 +256,7 @@ theorem rotating_walk_moves_all {a : Config H} (p : (configGraph H).Walk a a)
     ∃ u : Fin 3 → V, Relation.ReflTransGen (Move H) (canonical H a) u ∧
       Set.range u = a.1 ∧ ∀ i, u i ≠ canonical H a i := by
   let g := transport (configGraph H) (edgeLabel H) p
-  refine ⟨canonical H a ∘ g⁻¹, ?_, (range_reindex _ _).trans (canonical_range H a), ?_⟩
+  refine ⟨canonical H a ∘ (g⁻¹ : S3), ?_, (range_reindex _ _).trans (canonical_range H a), ?_⟩
   · simpa [g] using walk_lifts H p 1
   · intro i hi
     have he : g⁻¹ i = i := (canonical_legal H a).1 hi
