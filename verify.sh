@@ -17,7 +17,7 @@ Path(sys.argv[2]).write_text(json.dumps(cfg))
 PY
 lake comparator --config "$tmp/replay.json"
 lake env lean -DwarningAsError=true -o Solution.olean Solution.lean | tee "$tmp/audit"
-for decl in witness57_no_ten universal_golomb_ten_ge58; do
+for decl in witness57_no_ten universal_golomb_ten_ge58 universal_packing_floor; do
   grep -Fx "'DisjointGolombRulersRefutation.$decl' depends on axioms: [propext, Classical.choice, Quot.sound]" "$tmp/audit"
 done
 lake env bash -c 'LEAN_PATH=".:$LEAN_PATH" leanchecker Solution'

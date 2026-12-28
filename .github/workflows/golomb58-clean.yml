@@ -1,7 +1,7 @@
 name: Golomb 58 root snapshot
 on:
   push:
-    branches: ['palomar/golomb58-clean']
+    branches: ['research/golomb-disjoint-packing']
 permissions:
   contents: read
 jobs:
@@ -17,9 +17,9 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "${{ github.sha }}"
-          test "$(git hash-object Challenge.lean)" = "860181af8ef073b3d20b947648951eb34a96c22a"
-          test "$(git hash-object Solution.lean)" = "067c2ed84f962863acbc3993659706092e175b2b"
-          test "$(git hash-object comparator-golomb58.json)" = "082427ea3406b028e0f58c39b9d50a263b439cb8"
+          test "$(git hash-object Challenge.lean)" = "d5825e63dc1eeeabfa5a0ced55b2bd4fe0ccd1a5"
+          test "$(git hash-object Solution.lean)" = "90786cbd770db9039caa03fff128885ffe86f8dc"
+          test "$(git hash-object comparator-golomb58.json)" = "7c19d26180399d203db01cbff5050e3da8ebe4a1"
           for p in Challenge.lean Solution.lean; do
             test "$(head -n 1 "$p")" = module
             test "$(wc -l < "$p")" -le 10000
@@ -38,7 +38,7 @@ jobs:
       repository: ${{ github.repository }}
       commit: ${{ github.sha }}
       pipeline_commit: 063828e4d5a13cb3a5f7a5f853b3c320e2d980dc
-      request_id: golomb582026
+      request_id: golombpack01
       mode: full
       execution_profile: palomar-standard-v1
       options: '{"comparator_config_path":"comparator-golomb58.json","authorization_relationship":"I am a responsible author or maintainer"}'
