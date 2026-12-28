@@ -25,7 +25,7 @@ theorem exists_avoiding_of_card_le [Fintype ι]
     ∃ x : M, ∀ i, x ∉ p i := by
   classical
   by_cases he : IsEmpty ι
-  · exact ⟨0, fun i => he.false i⟩
+  · exact ⟨0, fun i => (he.false i).elim⟩
   have hi : Nonempty ι := not_isEmpty_iff.mp he
   let i0 : ι := Classical.choice hi
   let S := Finset.univ.erase i0
@@ -38,7 +38,11 @@ theorem exists_avoiding_of_card_le [Fintype ι]
     rw [ENat.card_eq_coe_fintype_card]
     exact_mod_cast hS
   have hU := Submodule.iUnion_ssubset_of_forall_ne_top_of_card_lt S p hp hS'
-  obtain ⟨x,hx⟩ := Set.ne_univ_iff_exists_notMem.mp (Set.ssubset_univ_iff.mp hU)
+  obtain ⟨x,hx⟩ : ∃ x : M, x ∉ ⋃ i ∈ S, (p i : Set M) := by
+    by_contra! h
+    apply (Set.ssubset_univ_iff.mp hU)
+    ext z
+    simp [h z]
   have hx' : ∀ i, i ≠ i0 → x ∉ p i := by
     intro i hne hm
     apply hx
@@ -110,12 +114,13 @@ theorem dual_avoid_of_card_le [Fintype ι] (v : ι → M)
       intro f
       have hf : f ∈ p i := by rw [ht]; exact Submodule.mem_top
       simpa [p] using hf
-    exact hv i ((forall_dual_apply_eq_zero_iff).mp h)
+    exact hv i ((Module.forall_dual_apply_eq_zero_iff K (v i)).mp h)
   obtain ⟨f,hf⟩ := exists_avoiding_of_card_le p hp hc
   exact ⟨f,fun i => by simpa [p] using hf i⟩
 
 /-- One preserved witness is enough for the shrunken subspace and the old
 constraint space to span the whole original ambient subspace. -/
+omit [Fintype K] in
 theorem ker_sup_eq_top (f : Module.Dual K M) (s : Submodule K M)
     {v : M} (hv : v ∈ s) (hn : f v ≠ 0) :
     LinearMap.ker f ⊔ s = ⊤ := by
