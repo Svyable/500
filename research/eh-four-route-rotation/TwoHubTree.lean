@@ -174,7 +174,7 @@ theorem subcubic {L : ℕ} (hL : 0<L) (v : Node L) :
         change i.val=(if j.val<2 then 0 else L) at hv
         have hj : j.val<2 := by
           by_contra! h
-          rw [if_neg (by omega : ¬ j.val < 2), hi] at hv
+          rw [ite_eq_right (by omega : ¬ j.val < 2), hi] at hv
           omega
         have hj' : j=0 ∨ j=1 := by
           fin_cases j <;> norm_num at * <;> simp_all
@@ -198,7 +198,7 @@ theorem subcubic {L : ℕ} (hL : 0<L) (v : Node L) :
           change i.val=(if j.val<2 then 0 else L) at hv
           have hj : 2≤j.val := by
             by_contra! h
-            rw [if_pos (by omega : j.val < 2), hi'] at hv
+            rw [ite_eq_left (by omega : j.val < 2), hi'] at hv
             omega
           have hj' : j=2 ∨ j=3 := by
             fin_cases j <;> norm_num at * <;> simp_all
