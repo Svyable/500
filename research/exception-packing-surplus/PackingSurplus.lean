@@ -50,12 +50,14 @@ theorem accounting (m : α → ℝ) (w : Finset α → ℝ)
   rw [Finset.sum_sub_distrib]
   linarith
 
+omit [DecidableEq α] in
 theorem pack_filter {F P : Finset (Finset α)} (hP : Pack F P)
     (p : Finset α → Prop) [DecidablePred p] : Pack F (P.filter p) := by
   refine ⟨fun s hs => hP.1 (Finset.mem_filter.mp hs).1, ?_⟩
   intro s hs t ht hne
   exact hP.2 s (Finset.mem_filter.mp hs).1 t (Finset.mem_filter.mp ht).1 hne
 
+omit [DecidableEq α] in
 /-- Discard nonpositive excesses, without sacrificing the surplus maximum. -/
 theorem positive_pruning (m : α → ℝ) (w : Finset α → ℝ)
     (P : Finset (Finset α)) :
@@ -156,6 +158,7 @@ theorem exact_maxima (m : α → ℝ) (w : Finset α → ℝ)
   obtain ⟨A, ha, _, hc, hv⟩ := complete m w hb hF hs
   have he := accounting m w ha hF
   simp only [hc, Finset.sdiff_self, mass, Finset.sum_empty, sub_zero, hv] at he
+  change value w A = mass m U + surplus m w B at he
   refine ⟨A, B, ha, hb, hpos, ?_, hbest, he⟩
   intro P hp
   have h := accounting m w hp hF
@@ -166,7 +169,7 @@ theorem exact_maxima (m : α → ℝ) (w : Finset α → ℝ)
 /-- Without singleton saturation the baseline need not be attainable. -/
 theorem empty_menu_falsifier :
     ¬ ∃ P : Finset (Finset (Fin 1)), Pack ∅ P ∧
-      value (fun _ => (0 : ℝ)) P = mass (fun _ => (1 : ℝ)) Finset.univ := by
+      value (fun _ => (0 : ℝ)) P = mass (α := Fin 1) (fun _ => (1 : ℝ)) Finset.univ := by
   rintro ⟨P, _, h⟩
   simp [value, mass] at h
 
