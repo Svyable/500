@@ -15,8 +15,8 @@ or the arithmetic comparison theorem.
 
 @[expose] public section
 
-open Convexity
-open scoped BigOperators
+open Convexity MeasureTheory
+open scoped BigOperators NNReal
 
 namespace DiscMinimaxStability
 
@@ -73,7 +73,7 @@ theorem score_continuous (C : I → J → ℝ) (d : I → ℝ) (x : ℝ) :
   intro i _
   unfold residual
   have hc : Continuous (fun a : StdSimplex ℝ J => ∑ j, C i j * a.weights j) := by
-    exact continuous_finset_sum _ (fun j _ =>
+    exact continuous_finsetSum _ (fun j _ =>
       continuous_const.mul (StdSimplex.continuous_weights_apply ℝ j))
   exact (continuous_const.sub (continuous_const.mul hc)).max continuous_const
 
@@ -118,7 +118,10 @@ theorem value_scale (C : I → J → ℝ) (d : I → ℝ) (x : ℝ) :
     value C d x = value (fun i j => x * C i j) d 1 := by
   have h : score C d x = score (fun i j => x * C i j) d 1 := by
     funext a
-    simp only [score, residual, Finset.mul_sum, mul_assoc, one_mul]
+    unfold score
+    congr 1
+    funext i
+    simp only [residual, Finset.mul_sum, mul_assoc, one_mul]
   unfold value
   rw [h]
 
@@ -193,8 +196,12 @@ noncomputable def normalized (C : I → J → ℝ) (d : I → ℝ) (L : ℝ) : �
 
 theorem integral_affine (a b L : ℝ) :
     (∫ x in (0 : ℝ)..L, a + x * b) = L * a + L ^ 2 * b / 2 := by
-  rw [intervalIntegral.integral_add (continuous_const.intervalIntegrable _ _)
-    ((continuous_id.mul continuous_const).intervalIntegrable _ _),
+  have ha : IntervalIntegrable (fun _ : ℝ => a) volume 0 L :=
+    continuous_const.intervalIntegrable _ _
+  have hb : IntervalIntegrable (fun x : ℝ => x * b) volume 0 L := by
+    have hh : Continuous (fun x : ℝ => x * b) := by fun_prop
+    exact hh.intervalIntegrable _ _
+  rw [intervalIntegral.integral_add ha hb,
     intervalIntegral.integral_const, intervalIntegral.integral_mul_const, integral_id]
   simp only [sub_zero, zero_pow (by decide : (2 : ℕ) ≠ 0), smul_eq_mul]
   ring
@@ -203,10 +210,12 @@ theorem normalized_le_add_error (C C' : I → J → ℝ) (d d' : I → ℝ)
     {L δ ε : ℝ} (hL : 0 < L) (hδ : 0 ≤ δ) (hε : 0 ≤ ε)
     (hC : ∀ i j, |C i j - C' i j| ≤ ε) (hd : ∀ i, |d i - d' i| ≤ δ) :
     normalized C d L ≤ normalized C' d' L + δ + L * ε / 2 := by
-  have hf := (value_continuous C d).intervalIntegrable (0 : ℝ) L
-  have hg := (value_continuous C' d').intervalIntegrable (0 : ℝ) L
+  have hf : IntervalIntegrable (value C d) volume 0 L :=
+    (value_continuous C d).intervalIntegrable _ _
+  have hg : IntervalIntegrable (value C' d') volume 0 L :=
+    (value_continuous C' d').intervalIntegrable _ _
   have hec : Continuous (fun x : ℝ => δ + x * ε) := by fun_prop
-  have he := hec.intervalIntegrable (0 : ℝ) L
+  have he : IntervalIntegrable (fun x : ℝ => δ + x * ε) volume 0 L := hec.intervalIntegrable _ _
   have hmono : (∫ x in (0 : ℝ)..L, value C d x) ≤
       ∫ x in (0 : ℝ)..L, value C' d' x + (δ + x * ε) :=
     intervalIntegral.integral_mono_on hL.le hf (hg.add he) (fun x hx => by
@@ -217,7 +226,7 @@ theorem normalized_le_add_error (C C' : I → J → ℝ) (d d' : I → ℝ)
   apply (div_le_iff₀ hL).2
   calc
     _ ≤ (∫ x in (0 : ℝ)..L, value C' d' x) + (L * δ + L ^ 2 * ε / 2) := hmono
-    _ = _ := by field_simp [hL.ne']; ring
+    _ = _ := by field_simp [hL.ne'] <;> ring
 
 /-- Integrated normalized error; exact factor L/2 rather than L. -/
 theorem normalized_error (C C' : I → J → ℝ) (d d' : I → ℝ)
@@ -243,7 +252,7 @@ theorem normalized_affine (C : I → J → ℝ) (d : I → ℝ) (a b : ℝ)
     rw [Set.uIcc_of_le hL.le] at hx
     exact h x hx
   rw [he, integral_affine]
-  field_simp [hL.ne']; ring
+  field_simp [hL.ne'] <;> ring
 
 end Finite
 
@@ -255,7 +264,7 @@ theorem one_disc_value (c d x : ℝ) :
   unfold score
   apply Finset.sup'_eq_of_forall
   intro i _
-  simp [residual, Fintype.sum_unique, StdSimplex.weights_apply_eq_one]
+  simp [residual, StdSimplex.weights_apply_eq_one]
 
 /-- Sharpness of both coefficients simultaneously on the affine portion of a
 single-disc marker. Here both matrices and thresholds are nonnegative. -/
@@ -303,7 +312,7 @@ theorem diagonal_value (r d x : ℝ) :
   have hn : (0 : ℝ) < Fintype.card I := by exact_mod_cast Fintype.card_pos
   have hmin (a : StdSimplex ℝ I) :
       max (d - x * r / Fintype.card I) 0 ≤ score (diagonal r) (fun _ => d) x a := by
-    have hs : (∑ i, d - x * r * a.weights i) ≤
+    have hs : (∑ i : I, (d - x * r * a.weights i)) ≤
         ∑ _i : I, score (diagonal r) (fun _ => d) x a := by
       apply Finset.sum_le_sum
       intro i _
@@ -315,7 +324,7 @@ theorem diagonal_value (r d x : ℝ) :
     apply max_le
     · rw [show d - x * r / Fintype.card I =
           ((Fintype.card I : ℝ) * d - x * r) / Fintype.card I by
-          field_simp [hn.ne']; ring]
+          field_simp [hn.ne'] <;> ring]
       apply (div_le_iff₀ hn).2
       linarith
     · exact score_nonneg _ _ _ _
@@ -347,7 +356,7 @@ theorem diagonal_unit_normalized (n : ℕ) :
         have hnat : (1 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos n
         linarith [hx.2])
   rw [h]
-  field_simp [hn'.ne']; ring
+  field_simp [hn'.ne'] <;> ring
 
 /-- Pairwise readings determine the matrix, not a rule that the triple value
 is the maximum pair value or the sum of two pair increments. -/
