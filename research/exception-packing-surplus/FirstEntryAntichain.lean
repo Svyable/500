@@ -115,7 +115,6 @@ noncomputable def optionWeight (f : V → V) (m w : V → ℝ) (s : Finset V) : 
   classical
   exact if h : ∃ v, support f v = s then w (Classical.choose h) else PackingSurplus.mass m s
 
-omit [DecidableEq V] in
 theorem optionWeight_support (f : V → V)
     (hacyc : ∀ x y, Visits f x y → Visits f y x → x=y)
     (m w : V → ℝ) (v : V) :
@@ -167,7 +166,6 @@ theorem mem_vertices (f : V → V) (P : Finset (Finset V)) (v : V) :
   classical
   simp [vertices]
 
-omit [DecidableEq V] in
 theorem pack_antichain (f : V → V)
     (hacyc : ∀ x y, Visits f x y → Visits f y x → x=y)
     {P : Finset (Finset V)} (hP : PackingSurplus.Pack (menu f) P) :
