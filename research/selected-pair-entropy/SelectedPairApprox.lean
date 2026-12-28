@@ -66,7 +66,7 @@ theorem robust_correlation_charge (P : FinDist (W × R)) (B near far ε : ℝ)
   let u := (SelectedPairEntropy.independent P).expect F
   have hε : |u-far| ≤ ε := independent_expect_near P F far ε hfixed
   have ht : |near-far| ≤ |near-u|+ε := (abs_sub_le near u far).trans
-    (add_le_add_left hε _)
+    (add_le_add (le_refl |near-u|) hε)
   have hmax : max 0 (|near-far|-ε) ≤ |near-u| :=
     max_le (abs_nonneg _) (by linarith)
   have hs := SelectedPairEntropy.selected_pair_square P B left right hl hr
