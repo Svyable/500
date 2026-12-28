@@ -55,7 +55,7 @@ theorem crowded_shell (B K : ℕ) : ∃ b ≥ B, K < (primeShell b).card := by
           omega
         have hs' : (∑ p∈range (2^j+1), f p) + ∑ p∈Ico (2^j+1) (2^(j+1)+1), f p =
             ∑ p∈range (2^(j+1)+1), f p :=
-          Finset.sum_range_add_sum_Ico f (by rw [pow_succ])
+          Finset.sum_range_add_sum_Ico f (by rw [pow_succ]; omega)
         rw [← hs',hI]
       rw [hsplit]
       have hh := hshell (2^j) (by positivity)
