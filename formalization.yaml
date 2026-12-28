@@ -2,6 +2,7 @@ version: "v0.4"
 project:
   name: "Uniform greatest prime factors of power-sized signed factorial shifts"
   description: >-
+    For each positive margin ε a single threshold works for all θ and c with θ+c ≤ 1−ε, θ ≥ 0 and c > 0.
     For fixed real theta >= 0 and c > 0 with theta+c<1, eventually in n and
     uniformly over every nonzero signed integer r with |r| <= (n!)^theta,
     the greatest prime divisor of |n!+r| is strictly greater than c n log n.
@@ -66,8 +67,8 @@ automation:
   notes: "Sven Hardy Benson directed the development. AI assistance was used for mathematical derivation, formalization, donor integration, and submission packaging; prior mathematical and formalization authors are credited separately."
 fidelity:
   divergences: >-
-    The exponent theta is nonnegative and c positive, with strict theta+c<1.
-    The eventual n quantifier precedes the universal signed shift r quantifier,
+    The exponent theta is nonnegative and c positive, with theta+c at most 1−ε for fixed ε positive.
+    The eventual n quantifier precedes the θ, c and signed shift r quantifiers,
     so r may depend on n and the threshold is uniform. Absolute value is Int.natAbs.
     The proof depends on the actual formally proved abc declaration, not on an
     additional axiom or an abc hypothesis in the compared statement.
@@ -79,6 +80,6 @@ alignment:
   namespace: "FactorialSignedShift"
   statements:
     - source: "Uniform greatest-prime-factor bound for power-sized signed factorial shifts"
-      lean: "FactorialSignedShift.uniform_prime"
+      lean: "FactorialSignedShift.common_cutoff"
       module: "Challenge"
       status: "proved"

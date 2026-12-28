@@ -2,7 +2,7 @@
   "challenge_module": "Challenge",
   "solution_module": "Solution",
   "theorem_names": [
-    "FactorialSignedShift.uniform_prime"
+    "FactorialSignedShift.common_cutoff"
   ],
   "permitted_axioms": [
     "propext",
