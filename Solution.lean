@@ -1,4 +1,6 @@
 module
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Data.Finset.Sort
@@ -5218,5 +5220,62 @@ theorem universal_golomb_ten_ge58 (N : ℕ)
 
 #print axioms witness57_no_ten
 #print axioms universal_golomb_ten_ge58
+theorem packing_floor (bad : ¬ HasDGRIn 1 10 witness57)
+    {I J N : ℕ} (hi : 0 < I) (hj : 10 ≤ J)
+    (h : ∀ A : Finset ℕ, A.card = N → (∀ a ∈ A, 0 < a) → HasDGRIn I J A) :
+    57 + I * (J - 9) ≤ N := by
+  let T := Icc 62 (N+4)
+  have ht : T.card = N-57 := by unfold T; rw [Nat.card_Icc]; omega
+  have hd : Disjoint witness57 T := by
+    apply disjoint_left.mpr
+    intro x hx hy
+    have := (witness57_mem hx).2.1
+    have := (mem_Icc.mp hy).1
+    omega
+  have hn : N ≤ (witness57 ∪ T).card := by
+    rw [card_union_of_disjoint hd, witness57_card, ht]
+    omega
+  obtain ⟨A,ha,hN⟩ := exists_subset_card_eq hn
+  obtain ⟨R,hR,hr,hdis⟩ := h A hN (by
+    intro x hx
+    rcases mem_union.mp (ha hx) with hw|hw
+    · exact (witness57_mem hw).1
+    · have := (mem_Icc.mp hw).1
+      omega)
+  have per (r) (hm : r ∈ R) : J-9 ≤ (r \ witness57).card := by
+    have small : (r ∩ witness57).card < 10 := by
+      by_contra! hbig
+      obtain ⟨s,hs,hc⟩ := exists_subset_card_eq hbig
+      apply bad
+      refine ⟨{s}, by simp, ?_, ?_⟩
+      · simp only [mem_singleton, forall_eq]
+        have sub : s ⊆ r := hs.trans inter_subset_left
+        refine ⟨hs.trans inter_subset_right,hc,?_⟩
+        intro a ha' b hb c hc' d hd' he
+        exact (hr r hm).2.2 a (sub ha') b (sub hb) c (sub hc') d (sub hd') he
+      · simp
+    have := card_sdiff_add_card_inter r witness57
+    have := (hr r hm).2.1
+    omega
+  have sub : (R.biUnion fun r => r \ witness57) ⊆ T := by
+    intro x hx
+    obtain ⟨r,hm,hx⟩ := mem_biUnion.mp hx
+    exact (mem_union.mp (ha ((hr r hm).1 (mem_sdiff.mp hx).1))).resolve_left (mem_sdiff.mp hx).2
+  have count := card_le_card sub
+  rw [card_biUnion,ht] at count
+  · have lower := (sum_le_sum per).trans count
+    simp only [sum_const, hR] at lower
+    change I * (J-9) ≤ N-57 at lower
+    have hp : 0 < I*(J-9) := Nat.mul_pos hi (by omega)
+    omega
+  · intro r hr' s hs' hne
+    exact (hdis r hr' s hs' hne).mono sdiff_subset sdiff_subset
+#print axioms packing_floor
+theorem universal_packing_floor {I J N : ℕ} (hi : 0 < I) (hj : 10 ≤ J)
+    (h : ∀ A : Finset ℕ, A.card = N → (∀ a ∈ A, 0 < a) → HasDGRIn I J A) :
+    57 + I * (J - 9) ≤ N :=
+  packing_floor witness57_no_ten hi hj h
+#print axioms universal_packing_floor
+
 end DisjointGolombRulersRefutation
 end

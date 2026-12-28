@@ -1,11 +1,18 @@
 {
   "challenge_module": "Challenge",
   "solution_module": "Solution",
-  "theorem_names": ["DisjointGolombRulersRefutation.universal_golomb_ten_ge58"],
+  "theorem_names": [
+    "DisjointGolombRulersRefutation.universal_golomb_ten_ge58",
+    "DisjointGolombRulersRefutation.universal_packing_floor"
+  ],
   "definition_names": [
     "DisjointGolombRulersRefutation.IsSidon",
     "DisjointGolombRulersRefutation.IsDGRFamily",
     "DisjointGolombRulersRefutation.HasDGRIn"
   ],
-  "permitted_axioms": ["propext", "Classical.choice", "Quot.sound"]
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ]
 }

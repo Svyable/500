@@ -79,4 +79,8 @@ def HasDGRIn (I J : ℕ) (A : Finset ℕ) : Prop :=
 theorem universal_golomb_ten_ge58 (N : ℕ)
     (h : ∀ A : Finset ℕ, A.card = N → (∀ a ∈ A, 0 < a) → HasDGRIn 1 10 A) :
     58 ≤ N := by sorry
+theorem universal_packing_floor {I J N : ℕ} (hi : 0 < I) (hj : 10 ≤ J)
+    (h : ∀ A : Finset ℕ, A.card = N → (∀ a ∈ A, 0 < a) → HasDGRIn I J A) :
+    57 + I * (J - 9) ≤ N := by sorry
+
 end DisjointGolombRulersRefutation
