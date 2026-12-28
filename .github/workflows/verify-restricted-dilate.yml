@@ -14,12 +14,14 @@ jobs:
         with:
           ref: 44b54d2eeee3af2905f6fca3013285cf9d979ff6
           persist-credentials: false
-      - uses: leanprover/lean-action@v1
-        with:
-          lake-package-directory: novel/restricted-dilate-a2b
-          build: false
-          lint: false
-          test: false
+      - name: Install exact core Lean release
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 4 --retry-delay 2 https://releases.lean-lang.org/lean4/v4.36.0/lean-4.36.0-linux.tar.zst -o "$RUNNER_TEMP/lean.tar.zst"
+          tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/lean-4.36.0-linux/bin" >> "$GITHUB_PATH"
+
       - name: Verify immutable source and independent fresh replay
         shell: bash
         run: |
@@ -30,6 +32,8 @@ jobs:
           test "$(cat lean-toolchain)" = "leanprover/lean4:v4.36.0"
           if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' *.lean; then exit 1; fi
           if grep -En '^import ' *.lean | grep -vE '^([^:]*):[0-9]+:import (Init|RestrictedDilate|Bound|Scale|Sides|Chains|EvenChain|Closure|ClosureMain|Main|Reflect|SideBound)$'; then exit 1; fi
+          lean --version
+          lake --version
           lake build -- -DwarningAsError=true
           lake env leanchecker Theorem
           lake env leanchecker --fresh Theorem
