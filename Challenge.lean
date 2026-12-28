@@ -79,3 +79,13 @@ theorem green_blocks {δ : ℝ} (hd : 0 < δ) :
       ∑ i ∈ s, (m i : ℝ)^3 ≤ (7/2 + δ) * ∑ i ∈ s, (n i : ℝ) := by sorry
 
 end Erdos241
+
+
+
+namespace Erdos241
+theorem weighted_green_blocks {ε : ℝ} (he : 0 < ε) :
+    ∃ L : ℝ, 0 ≤ L ∧ ∀ {ι : Type} (s : Finset ι) (n m : ι → ℕ) (w : ι → ℝ),
+      (∀ i ∈ s, 0 ≤ w i) → (∀ i ∈ s, m i ≤ f (n i) 3) →
+      L * ∑ i ∈ s, w i ≤ ∑ i ∈ s, w i*n i →
+      ∑ i ∈ s, w i*(m i:ℝ)^3 ≤ (7/2+ε)*∑ i ∈ s, w i*n i := by sorry
+end Erdos241

@@ -12,6 +12,7 @@
   "solution_module": "Solution",
   "theorem_names": [
     "Erdos241.erdos_241.variants.upper_bound",
-    "Erdos241.green_blocks"
+    "Erdos241.green_blocks",
+    "Erdos241.weighted_green_blocks"
   ]
 }
