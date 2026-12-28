@@ -39,7 +39,7 @@ abbrev Orbit := Quotient (orbitSetoid s hs)
 def project (a : α) : Orbit s hs := Quotient.mk _ a
 
 theorem project_eq_iff {a b : α} :
-    project s hs a = project s hs b ↔ a = b ∨ a = s b :=
+    project s hs a = project s hs b ↔ a = b ∨ a = s b := by
   constructor
   · exact Quotient.exact
   · intro h
@@ -95,7 +95,7 @@ theorem exact_endpoint_iff (R : α → α → Prop)
   · intro h
     obtain ⟨z, hz, he⟩ := path_lifts s hs R equivariance a h
     have hp : Relation.ReflTransGen (PhysicalMove s R) a z :=
-      Relation.ReflTransGen.mono (fun _ _ hr => Or.inl hr) hz
+      Relation.ReflTransGen.mono (r := R) (p := PhysicalMove s R) (fun _ _ hr => Or.inl hr) a z hz
     rcases (project_eq_iff s hs).mp he with rfl | he
     · exact hp
     · exact hp.tail (Or.inr (by rw [he, hs]))
