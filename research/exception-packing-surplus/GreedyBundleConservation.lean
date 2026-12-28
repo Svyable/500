@@ -126,11 +126,9 @@ theorem nearLabels_card_le_three {n b : ℕ} (hbn : b<n)
     dvd_trans (Finset.prod_dvd_prod_of_subset _ _ id (Finset.filter_subset _ _))
       (Nat.prod_primeFactors_dvd _)
   have hlo : (b+1)^(nearLabels n b).card ≤ ∏ p ∈ nearLabels n b, p := by
-    simpa only [Finset.prod_const] using
-      (Finset.prod_le_prod (s := nearLabels n b) (f := fun _ => b+1)
-        (g := id) (fun p hp => by
-          have hh := (Finset.mem_filter.mp hp).2.1
-          exact Nat.succ_le_of_lt hh))
+    have hprod : (∏ _ ∈ nearLabels n b,b+1) ≤ ∏ p ∈ nearLabels n b,p :=
+      Finset.prod_le_prod (fun p hp => Nat.succ_le_of_lt (Finset.mem_filter.mp hp).2.1)
+    simpa only [Finset.prod_const] using hprod
   by_contra hn
   have hc : 4 ≤ (nearLabels n b).card := by omega
   have hh := Nat.pow_le_pow_right (by omega : 0<b+1) hc
@@ -205,6 +203,7 @@ theorem actual_four_label_overload (z : Bool) (A : Finset ℕ)
         ∀ e : Fin 34, Nat.Coprime (19825869467-d) (19825869467-e.val) := by
       simp only [Finset.mem_insert,Finset.mem_singleton] at hd
       rcases hd with rfl | rfl | rfl | rfl <;> decide
+    have hdb : d<169 := by simp at hd; omega
     have hdd : 34<d := by simp at hd; omega
     refine ⟨by decide,hdd,by omega,hsel,hh.1,fun _ => hh.2 ⟨0,by decide⟩,?_⟩
     intro e he heb _
@@ -242,7 +241,7 @@ theorem actual_near_antichain_capacity {V : Type*} [Fintype V] [DecidableEq V]
   have hmemR (v : V) : v∈R ↔ f v=v := by simp [R]
   have hid (v : V) : f (f v)=f v := by
     by_cases hv : f v=v
-    · simpa only [hv]
+    · simp only [hv]
     · exact (hfixed _).2 (hnear v hv).1.2.2.2.1
   have hacyc (x y : V) (hxy : Visits f x y) (hyx : Visits f y x) : x=y := by
     rcases (visits_iff_of_idempotent f hid x y).1 hxy with h | h
