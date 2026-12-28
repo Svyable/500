@@ -1,4 +1,7 @@
-import Mathlib
+module
+public import Mathlib
+
+@[expose] public section
 
 /-!
 # Sharp triangle stability (scalar specialization)
@@ -31,7 +34,7 @@ theorem quadratic_iff (A B C δ : ℝ) (hA : 0 < A) :
     have hid : 4*A*(A*(δ/(2*A))^2 - δ*(δ/(2*A)) + B*C) =
         4*A*B*C - δ^2 := by
       field_simp [ne_of_gt hA]
-      <;> ring
+      ring
     have hmul := mul_nonneg (show 0 ≤ 4*A by positivity) ht
     linarith
   · intro hd t
@@ -97,7 +100,7 @@ theorem unstable_witness (A B C δ : ℝ) (hA : 0 < A) (hB : 0 < B) (hC : 0 < C)
     have hid : 4*A*g = δ^2-4*A*B*C := by
       dsimp [g,t]
       field_simp [ne_of_gt hA]
-      <;> ring
+      ring
     by_contra! hn
     have hm := mul_nonpos_of_nonneg_of_nonpos (show 0 ≤ 4*A by positivity) hn
     linarith
