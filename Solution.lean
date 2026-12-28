@@ -708,6 +708,16 @@ end Erdos539
 open Filter Erdos539Upper
 namespace Erdos539
 
+/-- A single intermediate estimate is needed only at transition scales.
+The premise describes a genuine 3/2-depth bound on the actual FC threshold. -/
+def MiddleEstimate : Prop :=
+  ∀ᶠ n : ℕ in atTop, ∀ s : ℕ,
+    4 * (2:ℝ)^s ≤ Real.sqrt (Real.log n) →
+    Real.sqrt (Real.log n) ≤ 4.16 * (2:ℝ)^s →
+    Real.log (cofactorThreshold n : ℝ) ≤
+      Real.log n/2 + (Real.log 8/2 * (1.5 * (2:ℝ)^s) + Real.log n/(12*(2:ℝ)^s)) +
+        Real.log (Real.sqrt (Real.log n)) + 6
+
 /-- Full binary trees with independently chosen stopping depths.
 This is a model of leading costs, not a lower bound on the cofactor threshold. -/
 inductive Split where
@@ -758,16 +768,6 @@ theorem mixed_transition (s : ℕ) (a : Split) :
   have h := Real.log_pos (by norm_num : (1:ℝ)<8)
   exact lt_of_lt_of_le (mul_lt_mul_of_pos_right transition_above_target (by positivity))
     ((transition_floor s j).trans hj)
-
-/-- A single intermediate estimate is needed only at transition scales.
-The premise describes a genuine 3/2-depth bound on the actual FC threshold. -/
-def MiddleEstimate : Prop :=
-  ∀ᶠ n : ℕ in atTop, ∀ s : ℕ,
-    4 * (2:ℝ)^s ≤ Real.sqrt (Real.log n) →
-    Real.sqrt (Real.log n) ≤ 4.16 * (2:ℝ)^s →
-    Real.log (cofactorThreshold n : ℝ) ≤
-      Real.log n/2 + (Real.log 8/2 * (1.5 * (2:ℝ)^s) + Real.log n/(12*(2:ℝ)^s)) +
-        Real.log (Real.sqrt (Real.log n)) + 6
 
 theorem middle_suffices (h : MiddleEstimate) :
     ∀ᶠ n in atTop, residual n < 759999/1000000 := by
