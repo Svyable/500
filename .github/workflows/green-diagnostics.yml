@@ -1,7 +1,7 @@
 name: Green module port diagnostics
 on:
   push:
-    branches: ['research/241-green-block-cubes']
+    branches: ['research/green-weighted-mean']
 permissions:
   contents: read
 jobs:

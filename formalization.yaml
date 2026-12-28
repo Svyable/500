@@ -87,6 +87,10 @@ review:
 alignment:
   namespace: "Erdos241"
   statements:
+    - source: "Weighted Green bound with no individual length floor"
+      lean: "Erdos241.weighted_green_blocks"
+      module: "Challenge"
+      status: "proved"
     - source: "Finite block consequence of Green"
       lean: "Erdos241.green_blocks"
       module: "Challenge"

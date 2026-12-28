@@ -8,9 +8,9 @@ lean --version | grep -F "version 4.36.0"
 export LEAN_NUM_THREADS="${LEAN_NUM_THREADS:-2}"
 
 # Static hygiene: solution path sorry-free; challenge carries exactly
-# two comparator placeholders.
+# three comparator placeholders.
 if grep -En '\b(sorry|admit|sorryAx|native_decide|axiom|unsafe)\b' Solution.lean; then exit 1; fi
-test "$(grep -cE '\bsorry$' Challenge.lean)" = 2
+test "$(grep -cE '\bsorry$' Challenge.lean)" = 3
 
 lake build
 
