@@ -1,0 +1,85 @@
+name: Triple physical rotation equivalence
+on:
+  push:
+    branches: [research/triple-monodromy-rotation-iff]
+  pull_request:
+    paths:
+      - research/triple-monodromy/TokenRotation.lean
+      - research/triple-monodromy/SwapBoundary.lean
+      - .github/workflows/triple-rotation-iff.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install pinned Lean release
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 4 --retry-delay 2 https://releases.lean-lang.org/lean4/v4.36.0/lean-4.36.0-linux.tar.zst -o "$RUNNER_TEMP/lean.tar.zst"
+          tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/lean-4.36.0-linux/bin" >> "$GITHUB_PATH"
+      - name: Build, audit and replay triple monodromy
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          cd research/triple-monodromy
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' TripleMonodromy.lean TokenCover.lean TokenRotation.lean SwapBoundary.lean; then exit 1; fi
+          lake update
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          lake exe cache get
+          lake build -- -DwarningAsError=true
+          lake env lean -DwarningAsError=true TripleMonodromy.lean
+          lake env lean -DwarningAsError=true TokenCover.lean
+          lake env lean -DwarningAsError=true TokenRotation.lean
+          lake env leanchecker -v TripleMonodromy
+          lake env leanchecker -v TokenCover
+          lake env leanchecker -v TokenRotation
+          lake env lean -DwarningAsError=true SwapBoundary.lean
+          lake env leanchecker -v SwapBoundary
+          cat > ExactMonodromyAudit.lean <<'LEAN'
+          module
+          import SwapBoundary
+          open TripleMonodromy
+          #print axioms transport_mem_reachedClosure
+          #print axioms reachedWeight_eq
+          #print axioms loopSubgroup_eq_reachedClosure
+          #print axioms move_chain_projects
+          #print axioms physical_rotation_iff_loop
+          #print axioms move_chain_reindex
+          #print axioms cycleShift_apply
+          #print axioms cycleShift_ne
+          #print axioms rotation_direction
+          #print axioms loop_gives_cyclic_rotation
+          #print axioms rotatesAt_iff_loop
+          #print axioms rotatesAt_iff_reached_edge_certificate
+          #print axioms exists_rotates_iff_exists_loop
+          open TripleMonodromy.SwapBoundary
+          #print axioms every_triple_contains_isolate
+          #print axioms isolate_stays_chain
+          #print axioms not_rotates
+          #print axioms swap_witness
+          #print axioms actual_swap_without_rotation
+          LEAN
+          lake env lean -DwarningAsError=true ExactMonodromyAudit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          ns=["transport_mem_reachedClosure","reachedWeight_eq","loopSubgroup_eq_reachedClosure","move_chain_projects","physical_rotation_iff_loop","move_chain_reindex","cycleShift_apply","cycleShift_ne","rotation_direction","loop_gives_cyclic_rotation","rotatesAt_iff_loop","rotatesAt_iff_reached_edge_certificate","exists_rotates_iff_exists_loop","every_triple_contains_isolate","isolate_stays_chain","not_rotates","swap_witness","actual_swap_without_rotation"]
+          log=open('audit.log').read()
+          for n in ns:
+              m=re.search(r"'[^']*\."+re.escape(n)+r"' depends on axioms: \[([^\]]*)\]",log)
+              if not m:
+                  if re.search(r"'[^']*\."+re.escape(n)+r"' does not depend on any axioms",log):
+                      continue
+                  raise SystemExit('missing: '+n)
+              assert set(x.strip() for x in m.group(1).split(',') if x.strip()) <= {'propext','Classical.choice','Quot.sound'}
+          print('PASS: all 18 named endpoints standard-only')
+          PY
