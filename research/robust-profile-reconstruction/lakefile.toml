@@ -13,3 +13,6 @@ name = "RobustProfile"
 
 [[lean_lib]]
 name = "Aggregate"
+
+[[lean_lib]]
+name = "Sharpness"
