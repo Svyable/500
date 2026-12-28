@@ -326,7 +326,7 @@ theorem diagonal_value (r d x : ℝ) :
     apply max_le
     · rw [show d - x * r / Fintype.card I =
           ((Fintype.card I : ℝ) * d - x * r) / Fintype.card I by
-          field_simp [hn.ne'] <;> ring]
+          field_simp [hn.ne']]
       apply (div_le_iff₀ hn).2
       linarith
     · exact score_nonneg (diagonal (I := I) r) (fun _ => d) x a
