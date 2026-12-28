@@ -123,7 +123,7 @@ theorem replacement_tree_iff_components {m : ℕ} (a : LegalCode m)
         (withoutField a.1 d).connectedComponentMk (hi (replaceField a.1 d l) d) := by
   rw [ne_eq, SimpleGraph.ConnectedComponent.eq]
   exact target_tree_iff_cut a.1 (replaceField a.1 d l) d a.2
-    (fun e he => (Function.update_of_ne he l a.1).symm)
+    (fun e he => by rw [replaceField, Function.update_of_ne he])
 
 /-- Append the new maximum to zero, keeping all old length fields intact. -/
 def appendMaximum {m : ℕ} (a : Code m) : Code (m + 1) := fun d =>
@@ -292,6 +292,7 @@ theorem concrete_growth_accepted :
   have hr := SimpleGraph.ConnectedComponent.exact h
   have h₁ : lo b (0 : Fin 3) = (1 : Fin 4) := by decide
   have h₂ : hi b (0 : Fin 3) = (2 : Fin 4) := by decide
+  change (withoutField (appendMaximum (star 2)) (0 : Fin 3)).Reachable (lo b 0) (hi b 0) at hr
   rw [h₁, h₂] at hr
   have isolated (w : Fin 4) : ¬ (withoutField (appendMaximum (star 2)) (0 : Fin 3)).Adj 1 w := by
     rintro ⟨e, he, hh | hh⟩
