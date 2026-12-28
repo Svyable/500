@@ -19,21 +19,22 @@ def parent {L : ℕ} : Node L → Node L
   | .inr (i,false) => core (hubIndex L i)
   | .inr (i,true) => middle i
 
-theorem core_ne_root {L : ℕ} {i : Fin (L+1)} (hi : 0<i.val) :
+theorem core_ne_root {L : ℕ} {i : Fin (L+1)} (hi : 0 < i.val) :
     core i ≠ root L := by
   intro e
   have ee : i = (⟨0,by omega⟩ : Fin (L+1)) := Sum.inl.inj e
   have h := congrArg Fin.val ee
+  change i.val = 0 at h
   omega
 
 theorem parent_adj {L : ℕ} {v : Node L} (hv : v≠root L) :
     (graph L).Adj v (parent v) := by
   cases v with
   | inl i =>
-    have hi : 0<i.val := by
+    have hi : 0 < i.val := by
       by_contra! h
       apply hv
-      exact congrArg (fun j : Fin (L+1) => core j) (Fin.ext (by omega))
+      exact congrArg (fun j : Fin (L+1) => core j) (Fin.ext (by change i.val = 0; omega))
     change i.val+1 = (prev i).val ∨ (prev i).val+1=i.val
     right
     simp only [prev]
@@ -52,7 +53,7 @@ theorem parent_orient {L : ℕ} {v w : Node L} (h : (graph L).Adj v w) :
       change i.val+1=j.val ∨ j.val+1=i.val at h
       rcases h with h | h
       · right
-        exact ⟨core_ne_root (by omega),
+        exact ⟨core_ne_root (i := j) (by omega),
           congrArg (fun k : Fin (L+1) => core k) (Fin.ext (by simp only [prev]; omega))⟩
       · left
         exact ⟨core_ne_root (by omega),
@@ -108,12 +109,12 @@ theorem edge_card_le (L : ℕ) : Nat.card (graph L).edgeSet ≤ L+8 := by
   classical
   let S : Finset (Node L) := univ.erase (root L)
   let f : S → (graph L).edgeSet := fun v =>
-    ⟨s(v.val,parent v.val),(mem_edgeSet).mpr (parent_adj (mem_erase.mp v.prop).1)⟩
+    ⟨s(v.val,parent v.val),(mem_edgeSet (graph L)).mpr (parent_adj (mem_erase.mp v.prop).1)⟩
   have hf : Function.Surjective f := by
     rintro ⟨e,he⟩
     induction e using Sym2.inductionOn with
-    | h v w =>
-      obtain h | h := parent_orient (mem_edgeSet.mp he)
+    | hf v w =>
+      obtain h | h := parent_orient ((mem_edgeSet (graph L)).mp he)
       · refine ⟨⟨v,mem_erase.mpr ⟨h.1,mem_univ _⟩⟩,?_⟩
         apply Subtype.ext
         change s(v,parent v)=s(v,w)
@@ -122,7 +123,7 @@ theorem edge_card_le (L : ℕ) : Nat.card (graph L).edgeSet ≤ L+8 := by
         apply Subtype.ext
         change s(w,parent w)=s(v,w)
         rw [h.2,Sym2.eq_swap]
-  letI : Fintype (graph L).edgeSet := Fintype.ofFinite _
+  let : Fintype (graph L).edgeSet := Fintype.ofFinite _
   have h := Fintype.card_le_of_surjective f hf
   rw [Fintype.card_coe] at h
   have hS : S.card = L+8 := by
@@ -145,7 +146,7 @@ private theorem neighbor_bound {L : ℕ} {v : Node L} (S : Finset (Node L))
     (hS : S.card≤3) (hin : ∀ w, (graph L).Adj v w → w∈S) :
     Nat.card ((graph L).neighborSet v) ≤3 := by
   classical
-  letI : Fintype ((graph L).neighborSet v) := Fintype.ofFinite _
+  let : Fintype ((graph L).neighborSet v) := Fintype.ofFinite _
   rw [Nat.card_eq_fintype_card,card_neighborSet_eq_degree]
   exact (card_le_card (fun w hw => hin w ((mem_neighborFinset _ _ _).mp hw))).trans hS
 
@@ -165,7 +166,7 @@ theorem subcubic {L : ℕ} (hL : 0<L) (v : Node L) :
         change i.val+1=j.val ∨ j.val+1=i.val at hw
         have he : j=j₁ := Fin.ext (by dsimp [j₁]; omega)
         rw [he]
-        simp
+        simp [core]
       | inr t =>
         rcases t with ⟨j,b⟩
         change i=hubIndex L j ∧ b=false at hw
@@ -173,7 +174,7 @@ theorem subcubic {L : ℕ} (hL : 0<L) (v : Node L) :
         change i.val=(if j.val<2 then 0 else L) at hv
         have hj : j.val<2 := by
           by_contra! h
-          simp [h] at hv
+          rw [if_neg (by omega : ¬ j.val < 2), hi] at hv
           omega
         have hj' : j=0 ∨ j=1 := by
           fin_cases j <;> norm_num at * <;> simp_all
@@ -189,7 +190,7 @@ theorem subcubic {L : ℕ} (hL : 0<L) (v : Node L) :
             simp only [prev]
             omega)
           rw [he]
-          simp
+          simp [core]
         | inr t =>
           rcases t with ⟨j,b⟩
           change i=hubIndex L j ∧ b=false at hw
@@ -197,7 +198,7 @@ theorem subcubic {L : ℕ} (hL : 0<L) (v : Node L) :
           change i.val=(if j.val<2 then 0 else L) at hv
           have hj : 2≤j.val := by
             by_contra! h
-            simp [h] at hv
+            rw [if_pos (by omega : j.val < 2), hi'] at hv
             omega
           have hj' : j=2 ∨ j=3 := by
             fin_cases j <;> norm_num at * <;> simp_all
@@ -214,10 +215,10 @@ theorem subcubic {L : ℕ} (hL : 0<L) (v : Node L) :
               simp only [next]
               omega)
             rw [he]
-            simp
+            simp [core]
           · have he : j=prev i := Fin.ext (by simp only [prev]; omega)
             rw [he]
-            simp
+            simp [core]
         | inr t =>
           rcases t with ⟨j,b⟩
           change i=hubIndex L j ∧ b=false at hw
@@ -232,7 +233,7 @@ theorem subcubic {L : ℕ} (hL : 0<L) (v : Node L) :
     | inl j =>
       change j=hubIndex L i ∧ b=false at hw
       rw [hw.1]
-      simp
+      simp [core]
     | inr t =>
       rcases t with ⟨j,c⟩
       change i=j ∧ b≠c at hw
