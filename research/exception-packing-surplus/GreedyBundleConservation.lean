@@ -126,8 +126,9 @@ theorem nearLabels_card_le_three {n b : ℕ} (hbn : b<n)
     dvd_trans (Finset.prod_dvd_prod_of_subset _ _ id (Finset.filter_subset _ _))
       (Nat.prod_primeFactors_dvd _)
   have hlo : (b+1)^(nearLabels n b).card ≤ ∏ p ∈ nearLabels n b, p := by
-    have hprod : (∏ _ ∈ nearLabels n b,b+1) ≤ ∏ p ∈ nearLabels n b,p :=
-      Finset.prod_le_prod (fun p hp => Nat.succ_le_of_lt (Finset.mem_filter.mp hp).2.1)
+    have hprod : (∏ _ ∈ nearLabels n b,(b+1)) ≤ ∏ p ∈ nearLabels n b,p :=
+      Finset.prod_le_prod (s := nearLabels n b) (f := fun _ => b+1) (g := fun p => p)
+        (fun p hp => Nat.succ_le_of_lt (Finset.mem_filter.mp hp).2.1)
     simpa only [Finset.prod_const] using hprod
   by_contra hn
   have hc : 4 ≤ (nearLabels n b).card := by omega
