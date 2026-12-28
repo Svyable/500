@@ -90,7 +90,7 @@ theorem orbit_count [Fintype G] [Fintype X] (hodd : Odd (Fintype.card G))
     (hfree : ∀ (g : G) (x : X), g • x = x → g=1) :
     Nat.card (Orbits G X) * Fintype.card G = (Fintype.card X).choose 2 := by
   have he := Nat.card_congr
-    (MulAction.selfEquivOrbitsQuotientProd G (Pair X) (stabilizer_pair_eq_bot hodd hfree))
+    (MulAction.selfEquivOrbitsQuotientProd (G := G) (X := Pair X) (stabilizer_pair_eq_bot hodd hfree))
   rw [Nat.card_prod,Nat.card_eq_fintype_card (α := G),pair_card] at he
   exact he.symm
 
