@@ -784,7 +784,7 @@ theorem middle_suffices (h : MiddleEstimate) :
   rw [Real.sqrt_sq (by linarith)] at hj hj'
   have hn' : 0 < n := by
     by_contra! hz
-    simp [show n=0 by omega] at hn
+    norm_num [show n=0 by omega] at hn
   unfold residual
   rw [div_lt_iff₀ (show 0 < u by linarith)]
   let x := (2:ℝ)^j
