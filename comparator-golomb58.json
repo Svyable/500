@@ -3,7 +3,11 @@
   "solution_module": "Solution",
   "theorem_names": [
     "DisjointGolombRulersRefutation.universal_golomb_ten_ge58",
-    "DisjointGolombRulersRefutation.universal_packing_floor"
+    "DisjointGolombRulersRefutation.universal_packing_floor",
+    "DisjointGolombRulersRefutation.pack_ten",
+    "DisjointGolombRulersRefutation.capacity_ten",
+    "DisjointGolombRulersRefutation.universal_ten_iff",
+    "DisjointGolombRulersRefutation.complete_prescribed"
   ],
   "definition_names": [
     "DisjointGolombRulersRefutation.IsSidon",

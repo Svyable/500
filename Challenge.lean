@@ -84,3 +84,32 @@ theorem universal_packing_floor {I J N : ℕ} (hi : 0 < I) (hj : 10 ≤ J)
     57 + I * (J - 9) ≤ N := by sorry
 
 end DisjointGolombRulersRefutation
+
+namespace DisjointGolombRulersRefutation
+abbrev Family := Finset (Finset ℕ)
+def risk (j : ℕ) := (j^3-j)/2
+end DisjointGolombRulersRefutation
+
+
+namespace DisjointGolombRulersRefutation
+theorem pack_ten (A : Finset ℕ) (i : ℕ) (ha : 130 + 10*i ≤ A.card) :
+    HasDGRIn (i+1) 10 A := by sorry
+end DisjointGolombRulersRefutation
+
+namespace DisjointGolombRulersRefutation
+theorem capacity_ten (i : ℕ) (A : Finset ℕ) (ha : 3810 ≤ A.card) :
+    HasDGRIn i 10 A ↔ i * 10 ≤ A.card := by sorry
+end DisjointGolombRulersRefutation
+
+namespace DisjointGolombRulersRefutation
+theorem universal_ten_iff (i N : ℕ) (hi : 381 ≤ i) :
+    (∀ A : Finset ℕ, A.card = N → (∀ a ∈ A, 0 < a) → HasDGRIn i 10 A) ↔ i*10 ≤ N := by sorry
+end DisjointGolombRulersRefutation
+
+namespace DisjointGolombRulersRefutation
+theorem complete_prescribed {i j k : ℕ} {R : Family} {A : Finset ℕ}
+    (h : IsDGRFamily j (k+1) A R)
+    (ha : (j+i)*(k+1) ≤ A.card)
+    (hb : k^3+5*k + 6*(risk k+k-1)*(k+1) < 6*(A.card-j*(k+1))) :
+    ∃ Q, R ⊆ Q ∧ IsDGRFamily (j+i) (k+1) A Q := by sorry
+end DisjointGolombRulersRefutation

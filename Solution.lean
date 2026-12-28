@@ -5279,3 +5279,640 @@ theorem universal_packing_floor {I J N : ℕ} (hi : 0 < I) (hj : 10 ≤ J)
 
 end DisjointGolombRulersRefutation
 end
+
+open Finset
+namespace DisjointGolombRulersRefutation
+
+def ascending (S : Finset ℕ) := (S ×ˢ S).filter fun p => p.1 < p.2
+
+lemma asc_count (S : Finset ℕ) : 2*(ascending S).card + S.card ≤ S.card^2 := by
+  induction S using Finset.induction_on_max with
+  | empty => simp [ascending]
+  | insert x S hx ih =>
+    have hn : x ∉ S := fun h => (hx _ h).false
+    have sub : ascending (insert x S) ⊆ ascending S ∪ S.image (fun a => (a,x)) := by
+      rintro ⟨a,b⟩ h
+      simp only [ascending,mem_filter,mem_product,mem_insert,mem_union,mem_image] at *
+      rcases h with ⟨⟨ha,hb⟩,hlt⟩
+      rcases ha with rfl|ha
+      · rcases hb with rfl|hb
+        · omega
+        · exact ((hx _ hb).asymm hlt).elim
+      rcases hb with rfl|hb
+      · exact Or.inr ⟨a,ha,rfl⟩
+      exact Or.inl ⟨⟨ha,hb⟩,hlt⟩
+    have h := (card_le_card sub).trans ((card_union_le _ _).trans
+      (Nat.add_le_add_left card_image_le _))
+    rw [card_insert_of_notMem hn]
+    nlinarith
+
+/-- Potential future collisions c+x=a+b with c<a≤b. -/
+def forbidden (S : Finset ℕ) :=
+  ((ascending S ×ˢ S).filter fun p => p.1.2 ≤ p.2).image
+    fun p => p.1.2 + p.2 - p.1.1
+
+lemma mem_forbid {S : Finset ℕ} {x : ℕ} :
+    x ∈ forbidden S ↔ ∃ c ∈ S, ∃ a ∈ S, ∃ b ∈ S, c < a ∧ a ≤ b ∧ a+b-c=x := by
+  simp only [forbidden,ascending,mem_image,Prod.exists,mem_filter,mem_product]
+  constructor
+  · rintro ⟨c,a,b,⟨⟨⟨⟨hc,ha⟩,hlt⟩,hb⟩,hle⟩,he⟩
+    exact ⟨c,hc,a,ha,b,hb,hlt,hle,he⟩
+  · rintro ⟨c,hc,a,ha,b,hb,hlt,hle,he⟩
+    exact ⟨c,a,b,⟨⟨⟨⟨hc,ha⟩,hlt⟩,hb⟩,hle⟩,he⟩
+
+lemma forbid_count (S : Finset ℕ) : 6*(forbidden S).card + S.card ≤ S.card^3 := by
+  induction S using Finset.induction_on_max with
+  | empty => simp [forbidden,ascending]
+  | insert x S hx ih =>
+    have hn : x ∉ S := fun h => (hx _ h).false
+    have sub : forbidden (insert x S) ⊆ forbidden S ∪
+        (ascending (insert x S)).image (fun p => p.2 + x - p.1) := by
+      intro y hy
+      obtain ⟨c,hc,a,ha,b,hb,hlt,hle,he⟩ := mem_forbid.mp hy
+      rcases mem_insert.mp hb with rfl|hb'
+      · exact mem_union_right _ (mem_image.mpr ⟨(c,a),mem_filter.mpr
+          ⟨mem_product.mpr ⟨hc,ha⟩,hlt⟩,he⟩)
+      have hbx := hx b hb'
+      exact mem_union_left _ (mem_forbid.mpr ⟨c,(mem_insert.mp hc).resolve_left (by omega),
+        a,(mem_insert.mp ha).resolve_left (by omega),b,hb',hlt,hle,he⟩)
+    have h := (card_le_card sub).trans ((card_union_le _ _).trans
+      (Nat.add_le_add_left card_image_le _))
+    have hp := asc_count (insert x S)
+    rw [card_insert_of_notMem hn] at hp ⊢
+    nlinarith
+
+lemma safe_insert {S : Finset ℕ} {x : ℕ} (hx : ∀ y ∈ S, y < x)
+    (h : IsSidon (S : Set ℕ)) (safe : x ∉ forbidden S) :
+    IsSidon ((insert x S : Finset ℕ) : Set ℕ) := by
+  have no (c a b : ℕ) (hc : c ∈ S) (ha : a ∈ S) (hb : b ∈ S) (he : x+c=a+b) : False := by
+    have := hx a ha
+    have := hx b hb
+    apply safe
+    apply mem_forbid.mpr
+    rcases le_total a b with hab|hab
+    · exact ⟨c,hc,a,ha,b,hb,by omega,hab,by omega⟩
+    · exact ⟨c,hc,b,hb,a,ha,by omega,hab,by omega⟩
+  intro a ha b hb c hc d hd he
+  simp only [mem_coe,mem_insert] at ha hb hc hd
+  rcases ha with rfl|ha <;> rcases hb with rfl|hb <;>
+    rcases hc with rfl|hc <;> rcases hd with rfl|hd
+  all_goals first
+    | omega
+    | exact h a ha b hb c hc d hd he
+    | exfalso; apply no _ _ _ hc hb hd; omega
+    | exfalso; apply no _ _ _ ha hb hd; omega
+    | exfalso; apply no _ _ _ hb ha hc; omega
+    | exfalso; apply no _ _ _ hd ha hc; omega
+    | exfalso; have := hx _ hb; have := hx _ hd; omega
+    | exfalso; have := hx _ ha; have := hx _ hc; omega
+
+theorem greedy_cover (A : Finset ℕ) :
+    ∃ S ⊆ A, IsSidon (S : Set ℕ) ∧ A ⊆ S ∪ forbidden S := by
+  induction A using Finset.induction_on_max with
+  | empty => exact ⟨∅,Subset.rfl,by simp [IsSidon],empty_subset _⟩
+  | insert x A hx ih =>
+    obtain ⟨S,hs,h,cover⟩ := ih
+    by_cases hb : x ∈ forbidden S
+    · exact ⟨S,hs.trans (subset_insert _ _),h,insert_subset (mem_union_right _ hb) cover⟩
+    refine ⟨insert x S,insert_subset_insert x hs,safe_insert (fun _ hy => hx _ (hs hy)) h hb,?_⟩
+    have mono : forbidden S ⊆ forbidden (insert x S) := by
+      intro y hy
+      obtain ⟨c,hc,a,ha,b,hb',ht,hl,he⟩ := mem_forbid.mp hy
+      exact mem_forbid.mpr ⟨c,mem_insert_of_mem hc,a,mem_insert_of_mem ha,
+        b,mem_insert_of_mem hb',ht,hl,he⟩
+    exact insert_subset (mem_union_left _ (mem_insert_self _ _))
+      (cover.trans (union_subset_union (subset_insert _ _) mono))
+
+theorem greedy_size (A : Finset ℕ) (k : ℕ) (ha : k^3 + 5*k < 6*A.card) :
+    ∃ S ⊆ A, S.card = k+1 ∧ IsSidon (S : Set ℕ) := by
+  obtain ⟨S,hs,h,cover⟩ := greedy_cover A
+  have hc := (card_le_card cover).trans (card_union_le _ _)
+  have hsize : k+1 ≤ S.card := by
+    by_contra! he
+    have hp := Nat.pow_le_pow_left (show S.card ≤ k by omega) 3
+    have := forbid_count S
+    omega
+  obtain ⟨T,ht,he⟩ := exists_subset_card_eq hsize
+  exact ⟨T,ht.trans hs,he,fun a ha b hb c hc d hd => h a (ht ha) b (ht hb) c (ht hc) d (ht hd)⟩
+
+theorem pack_step {k i : ℕ} {A S : Finset ℕ} (hs : S ⊆ A) (hc : S.card = k+1)
+    (hg : IsSidon (S : Set ℕ)) (h : HasDGRIn i (k+1) (A \ S)) :
+    HasDGRIn (i+1) (k+1) A := by
+  obtain ⟨R,hr,hm,hd⟩ := h
+  have dis (T) (ht : T ∈ R) : Disjoint S T := by
+    exact disjoint_left.mpr fun _ hx hy => (mem_sdiff.mp ((hm T ht).1 hy)).2 hx
+  have hn : S ∉ R := by
+    intro ht
+    obtain ⟨x,hx⟩ := card_pos.mp (show 0 < S.card by omega)
+    exact disjoint_left.mp (dis _ ht) hx hx
+  refine ⟨insert S R,by rw [card_insert_of_notMem hn,hr],?_,?_⟩
+  · intro T ht
+    rcases mem_insert.mp ht with rfl|hT
+    · exact ⟨hs,hc,hg⟩
+    exact ⟨(hm _ hT).1.trans sdiff_subset,(hm _ hT).2⟩
+  · intro T ht U hu hne
+    rcases mem_insert.mp ht with rfl|ht' <;> rcases mem_insert.mp hu with rfl|hu'
+    · exact (hne rfl).elim
+    · exact dis _ hu'
+    · exact (dis _ ht').symm
+    · exact hd _ ht' _ hu' hne
+
+theorem greedy_pack (A : Finset ℕ) (i k : ℕ)
+    (ha : k^3 + 5*k + 6*i*(k+1) < 6*A.card) : HasDGRIn (i+1) (k+1) A := by
+  induction i generalizing A with
+  | zero =>
+    obtain ⟨S,hs,hc,hg⟩ := greedy_size A k (by omega)
+    exact pack_step hs hc hg ⟨∅,by simp [IsDGRFamily]⟩
+  | succ i ih =>
+    obtain ⟨S,hs,hc,hg⟩ := greedy_size A k (by omega)
+    apply pack_step hs hc hg
+    apply ih
+    rw [card_sdiff_of_subset hs,hc]
+    have eq : 6*(i+1)*(k+1) = 6*i*(k+1) + 6*(k+1) := by ring
+    omega
+
+theorem pack_ten (A : Finset ℕ) (i : ℕ) (ha : 130 + 10*i ≤ A.card) :
+    HasDGRIn (i+1) 10 A := greedy_pack A i 9 (by norm_num; omega)
+
+#print axioms greedy_pack
+#print axioms pack_ten
+end DisjointGolombRulersRefutation
+
+open Finset
+namespace DisjointGolombRulersRefutation
+
+/-- On adjoining x to an arbitrary Sidon set, every new collision either
+uses x once or expresses it as a midpoint. -/
+def exceptions (S : Finset ℕ) :=
+  ((S ×ˢ S) ×ˢ S).image (fun p => p.1.1 + p.1.2 - p.2) ∪
+    (S ×ˢ S).image (fun p => (p.1 + p.2)/2)
+
+lemma exc_card (S : Finset ℕ) :
+    (exceptions S).card ≤ S.card^3 + S.card^2 := by
+  unfold exceptions
+  refine (card_union_le _ _).trans ((Nat.add_le_add card_image_le card_image_le).trans ?_)
+  simp only [card_product]
+  exact le_of_eq (by ring)
+
+lemma adjoin {S : Finset ℕ} {x : ℕ} (h : IsSidon (S : Set ℕ))
+    (hs : x ∉ exceptions S) : IsSidon ((insert x S : Finset ℕ) : Set ℕ) := by
+  have no (a b c : ℕ) (ha : a ∈ S) (hb : b ∈ S) (hc : c ∈ S)
+      (he : a+b=x+c) : False := by
+    apply hs
+    exact mem_union_left _ (mem_image.mpr ⟨((a,b),c),mem_product.mpr
+      ⟨mem_product.mpr ⟨ha,hb⟩,hc⟩,by dsimp; omega⟩)
+  have mid (a b : ℕ) (ha : a ∈ S) (hb : b ∈ S) (he : a+b=x+x) : False := by
+    apply hs
+    exact mem_union_right _ (mem_image.mpr ⟨(a,b),mem_product.mpr ⟨ha,hb⟩,by dsimp; omega⟩)
+  intro a ha b hb c hc d hd he
+  simp only [mem_coe,mem_insert] at ha hb hc hd
+  rcases ha with rfl|ha <;> rcases hb with rfl|hb <;>
+    rcases hc with rfl|hc <;> rcases hd with rfl|hd
+  all_goals first
+    | omega
+    | exact h a ha b hb c hc d hd he
+    | exfalso; apply no _ _ _ hb hd hc; omega
+    | exfalso; apply no _ _ _ hb hd ha; omega
+    | exfalso; apply no _ _ _ ha hc hb; omega
+    | exfalso; apply no _ _ _ ha hc hd; omega
+    | exfalso; apply mid _ _ hb hd; omega
+    | exfalso; apply mid _ _ ha hc; omega
+
+lemma rooted (S : Finset ℕ) (x k : ℕ) (hs : k^3+k^2 < S.card) :
+    ∃ T ⊆ insert x S, x ∈ T ∧ T.card = k+1 ∧ IsSidon (T : Set ℕ) := by
+  induction k with
+  | zero => exact ⟨{x},by simp,by simp,by simp,by simp [IsSidon]⟩
+  | succ k ih =>
+    obtain ⟨T,ht,hx,hc,h⟩ := ih (by nlinarith)
+    have he := exc_card T
+    rw [hc] at he
+    obtain ⟨y,hy,hn⟩ := exists_mem_notMem_of_card_lt_card (he.trans_lt hs)
+    have hnt : y ∉ T := by
+      intro hm
+      apply hn
+      exact mem_union_right _ (mem_image.mpr ⟨(y,y),mem_product.mpr ⟨hm,hm⟩,by dsimp; omega⟩)
+    exact ⟨insert y T,insert_subset (mem_insert_of_mem hy) ht,mem_insert_of_mem hx,
+      by rw [card_insert_of_notMem hnt,hc],adjoin h hn⟩
+
+lemma sidon_sub {S T : Finset ℕ} (ht : T ⊆ S) (h : IsSidon (S : Set ℕ)) :
+    IsSidon (T : Set ℕ) :=
+  fun a ha b hb c hc d hd => h a (ht ha) b (ht hb) c (ht hc) d (ht hd)
+
+lemma sidon_pack (i k : ℕ) (A : Finset ℕ) (h : IsSidon (A : Set ℕ))
+    (ha : i*(k+1) ≤ A.card) : HasDGRIn i (k+1) A := by
+  induction i generalizing A with
+  | zero => exact ⟨∅,by simp [IsDGRFamily]⟩
+  | succ i ih =>
+    rw [Nat.succ_mul] at ha
+    obtain ⟨S,hs,hc⟩ := exists_subset_card_eq (show k+1 ≤ A.card by omega)
+    apply pack_step hs hc (sidon_sub hs h)
+    apply ih _ (sidon_sub sdiff_subset h)
+    rw [card_sdiff_of_subset hs,hc]
+    omega
+
+/-- A bank S of Sidon marks can absorb all remaining points of A.
+Each use consumes just k marks from S. -/
+theorem absorb (k i : ℕ) (A S : Finset ℕ) (hs : S ⊆ A) (h : IsSidon (S : Set ℕ))
+    (ha : i*(k+1) ≤ A.card)
+    (hb : k^3+k^2 + k*(A \ S).card < S.card) : HasDGRIn i (k+1) A := by
+  induction i generalizing A S with
+  | zero => exact ⟨∅,by simp [IsDGRFamily]⟩
+  | succ i ih =>
+    by_cases hem : (A \ S).Nonempty
+    · obtain ⟨x,hx⟩ := hem
+      obtain ⟨T,ht,hm,hc,hg⟩ := rooted S x k (by omega)
+      have tx : T ⊆ A := ht.trans (insert_subset (mem_sdiff.mp hx).1 hs)
+      apply pack_step tx hc hg
+      have sub : S \ T ⊆ A \ T := sdiff_subset_sdiff hs Subset.rfl
+      apply ih _ _ sub (sidon_sub sdiff_subset h)
+      · rw [Nat.succ_mul] at ha
+        rw [card_sdiff_of_subset tx,hc]
+        omega
+      · have he : (A \ T) \ (S \ T) = (A \ S).erase x := by
+          ext y
+          simp only [mem_sdiff,mem_erase]
+          constructor
+          · rintro ⟨⟨hy,hy'⟩,hn⟩
+            exact ⟨fun eq => hy' (eq ▸ hm),hy,fun hys => hn ⟨hys,hy'⟩⟩
+          · rintro ⟨hy,hy',hn⟩
+            exact ⟨⟨hy',fun hyt => hn ((mem_insert.mp (ht hyt)).resolve_left hy)⟩,
+              fun ht' => hn ht'.1⟩
+        have hi : S ∩ T = T.erase x := by
+          ext y
+          simp only [mem_inter,mem_erase]
+          exact ⟨fun ⟨hy,hyt⟩ => ⟨fun eq => (mem_sdiff.mp hx).2 (eq ▸ hy),hyt⟩,
+            fun ⟨hy,hyt⟩ => ⟨(mem_insert.mp (ht hyt)).resolve_left hy,hyt⟩⟩
+        have hp := card_sdiff_add_card_inter S T
+        rw [hi,card_erase_of_mem hm,hc] at hp
+        have hd := card_pos.mpr (show (A \ S).Nonempty from ⟨x,hx⟩)
+        rw [he,card_erase_of_mem hx,Nat.mul_sub,Nat.mul_one]
+        have := Nat.mul_le_mul_left k hd
+        simp only [Nat.mul_one] at this
+        omega
+    · have he : A ⊆ S := fun y hy => by
+        by_contra hn
+        exact hem ⟨y,mem_sdiff.mpr ⟨hy,hn⟩⟩
+      exact sidon_pack _ _ _ (sidon_sub he h) ha
+
+def bankSize (k : ℕ) := k^3+k^2 + k*((k^3+5*k)/6)
+
+theorem with_bank (k i : ℕ) (A S : Finset ℕ) (hs : S ⊆ A) (h : IsSidon (S : Set ℕ))
+    (ha : i*(k+1) ≤ A.card) (hb : bankSize k < S.card) : HasDGRIn i (k+1) A := by
+  induction i generalizing A with
+  | zero => exact ⟨∅,by simp [IsDGRFamily]⟩
+  | succ i ih =>
+    by_cases hl : k^3+5*k < 6*(A \ S).card
+    · obtain ⟨T,ht,hc,hg⟩ := greedy_size _ k hl
+      have tx := ht.trans sdiff_subset
+      apply pack_step tx hc hg
+      apply ih
+      · intro y hy
+        exact mem_sdiff.mpr ⟨hs hy,fun hyt => (mem_sdiff.mp (ht hyt)).2 hy⟩
+      · rw [Nat.succ_mul] at ha
+        rw [card_sdiff_of_subset tx,hc]
+        omega
+    · apply absorb k _ _ _ hs h ha
+      exact lt_of_le_of_lt (Nat.add_le_add_left (Nat.mul_le_mul_left k (by omega :
+        (A \ S).card ≤ (k^3+5*k)/6)) _) hb
+
+theorem eventual_perfect (A : Finset ℕ) (i k : ℕ)
+    (ha : i*(k+1) ≤ A.card) (hb : (bankSize k)^3 + 5*bankSize k < 6*A.card) :
+    HasDGRIn i (k+1) A := by
+  obtain ⟨S,hs,hc,h⟩ := greedy_size _ _ hb
+  exact with_bank k i A S hs h ha (by omega)
+#print axioms eventual_perfect
+end DisjointGolombRulersRefutation
+
+open Finset
+namespace DisjointGolombRulersRefutation
+abbrev Family := Finset (Finset ℕ)
+def supportOf (R : Family) := R.biUnion id
+
+lemma support_card {n j A R} (h : IsDGRFamily n j A R) : (supportOf R).card = n*j := by
+  unfold supportOf
+  rw [card_biUnion (show (↑R : Set (Finset ℕ)).PairwiseDisjoint id from h.2.2)]
+  calc
+    _ = ∑ _ ∈ R, j := sum_congr rfl fun S hs => (h.2.1 S hs).2.1
+    _ = n*j := by rw [sum_const,h.1]; rfl
+
+lemma support_sub {n j A R} (h : IsDGRFamily n j A R) : supportOf R ⊆ A := by
+  intro y hy
+  obtain ⟨S,hs,hy⟩ := mem_biUnion.mp hy
+  exact (h.2.1 S hs).1 hy
+
+lemma narrow {n j A B R} (h : IsDGRFamily n j A R) (hs : supportOf R ⊆ B) :
+    IsDGRFamily n j B R :=
+  ⟨h.1,fun S hm => ⟨fun _ hy => hs (mem_biUnion.mpr ⟨S,hm,hy⟩),(h.2.1 S hm).2⟩,h.2.2⟩
+
+lemma without {n j A R T} (h : IsDGRFamily (n+1) j A R) (ht : T ∈ R) :
+    IsDGRFamily n j (A \ T) (R.erase T) := by
+  refine ⟨by rw [card_erase_of_mem ht,h.1]; omega, ?_, ?_⟩
+  · intro S hs
+    obtain ⟨hn,hm⟩ := mem_erase.mp hs
+    exact ⟨fun x hx => mem_sdiff.mpr ⟨(h.2.1 S hm).1 hx,
+      disjoint_left.mp (h.2.2 S hm T ht hn) hx⟩,(h.2.1 S hm).2⟩
+  · exact fun S hs U hu => h.2.2 S (mem_erase.mp hs).2 U (mem_erase.mp hu).2
+
+lemma transport {i j A B} (h : HasDGRIn i j A) (hs : A ⊆ B) : HasDGRIn i j B := by
+  obtain ⟨R,hr⟩ := h
+  exact ⟨R,narrow hr ((support_sub hr).trans hs)⟩
+
+def cost (R : Family) (D : Finset ℕ) := ∑ S ∈ R, (D ∩ exceptions S).card
+
+/-- Strictly fewer forbidden pairs than rows guarantee a legal bijective extension.
+When an obstruction exists, remove a row carrying at least one obstruction. -/
+lemma extend_rows (n j : ℕ) (A D : Finset ℕ) (R : Family)
+    (h : IsDGRFamily n j A R) (hd : D.card = n) (ha : Disjoint A D)
+    (hc : n = 0 ∨ cost R D < n) :
+    HasDGRIn n (j+1) (A ∪ D) := by
+  induction n generalizing R A D with
+  | zero => exact ⟨∅,by simp [IsDGRFamily]⟩
+  | succ n ih =>
+    have hlt := hc.resolve_left (by omega)
+    obtain ⟨S,hs,hh⟩ : ∃ S ∈ R, cost R D = 0 ∨ 0 < (D ∩ exceptions S).card := by
+      by_cases hz : cost R D = 0
+      · obtain ⟨S,hs⟩ := card_pos.mp (show 0 < R.card by rw [h.1]; omega)
+        exact ⟨S,hs,Or.inl hz⟩
+      by_contra! hn
+      apply hz
+      apply sum_eq_zero
+      intro S hs
+      exact le_antisymm (hn S hs).2 (Nat.zero_le _)
+    have he : cost R D = (D ∩ exceptions S).card + cost (R.erase S) D :=
+      (add_sum_erase R (fun U => (D ∩ exceptions U).card) hs).symm
+    obtain ⟨x,hx,hno⟩ := exists_mem_notMem_of_card_lt_card
+      (show (D ∩ exceptions S).card < D.card by omega)
+    have safe : x ∉ exceptions S := fun hm => hno (mem_inter.mpr ⟨hx,hm⟩)
+    have sx := (h.2.1 S hs).1
+    have hn : x ∉ A := fun hy => disjoint_left.mp ha hy hx
+    have hcost : cost (R.erase S) (D.erase x) ≤ cost (R.erase S) D :=
+      sum_le_sum fun U _ => card_le_card (inter_subset_inter (erase_subset _ _) Subset.rfl)
+    have hr := ih (A \ S) (D.erase x) (R.erase S) (without h hs)
+      (by rw [card_erase_of_mem hx,hd]; omega)
+      (ha.mono sdiff_subset (erase_subset _ _)) (by omega)
+    apply pack_step (S := insert x S) (insert_subset (mem_union_right _ hx)
+      (sx.trans subset_union_left)) (by rw [card_insert_of_notMem (fun hm => hn (sx hm)),
+        (h.2.1 S hs).2.1]) (adjoin (h.2.1 S hs).2.2 safe)
+    apply transport hr
+    intro y hy
+    rcases mem_union.mp hy with hy|hy
+    · obtain ⟨hm,hns⟩ := mem_sdiff.mp hy
+      exact mem_sdiff.mpr ⟨mem_union_left _ hm,fun he' =>
+        (mem_insert.mp he').elim (fun hyx => hn (hyx ▸ hm)) hns⟩
+    · obtain ⟨hne,hm⟩ := mem_erase.mp hy
+      exact mem_sdiff.mpr ⟨mem_union_right _ hm,fun he' =>
+        disjoint_left.mp ha (sx ((mem_insert.mp he').resolve_left hne)) hm⟩
+
+def pairsLE (S : Finset ℕ) := ascending S ∪ S.image (fun a => (a,a))
+
+lemma pairs_le (S : Finset ℕ) : 2*(pairsLE S).card ≤ S.card*(S.card+1) := by
+  have hh := (card_union_le (ascending S) (S.image (fun a => (a,a)))).trans
+    (Nat.add_le_add_left card_image_le _)
+  unfold pairsLE
+  nlinarith [asc_count S]
+
+lemma pairs_mem {S : Finset ℕ} {a b : ℕ} (ha : a ∈ S) (hb : b ∈ S) (he : a ≤ b) :
+    (a,b) ∈ pairsLE S := by
+  rcases he.eq_or_lt with rfl|hl
+  · exact mem_union_right _ (mem_image.mpr ⟨a,ha,rfl⟩)
+  exact mem_union_left _ (mem_filter.mpr ⟨mem_product.mpr ⟨ha,hb⟩,hl⟩)
+
+def risk (j : ℕ) := (j^3-j)/2
+
+theorem risk_bound (S : Finset ℕ) : (exceptions S \ S).card ≤ risk S.card := by
+  let F := fun c => (pairsLE (S.erase c)).image (fun p => p.1+p.2-c)
+  let M := (ascending S).image (fun p => (p.1+p.2)/2)
+  have sub : exceptions S \ S ⊆ S.biUnion F ∪ M := by
+    intro y hy
+    obtain ⟨he,hn⟩ := mem_sdiff.mp hy
+    rcases mem_union.mp he with hh|hh
+    · obtain ⟨⟨⟨a,b⟩,c⟩,hab,rfl⟩ := mem_image.mp hh
+      obtain ⟨hab,hc⟩ := mem_product.mp hab
+      obtain ⟨ha,hb⟩ := mem_product.mp hab
+      change a+b-c ∉ S at hn
+      have hac : a ∈ S.erase c := mem_erase.mpr ⟨by intro h; apply hn; rw [h,Nat.add_sub_cancel_left]; exact hb,ha⟩
+      have hbc : b ∈ S.erase c := mem_erase.mpr ⟨by intro h; apply hn; rw [h,Nat.add_sub_cancel]; exact ha,hb⟩
+      apply mem_union_left
+      refine mem_biUnion.mpr ⟨c,hc,?_⟩
+      rcases le_total a b with h|h
+      · exact mem_image.mpr ⟨(a,b),pairs_mem hac hbc h,rfl⟩
+      exact mem_image.mpr ⟨(b,a),pairs_mem hbc hac h,by dsimp; rw [add_comm]⟩
+    · obtain ⟨⟨a,b⟩,hab,rfl⟩ := mem_image.mp hh
+      obtain ⟨ha,hb⟩ := mem_product.mp hab
+      change (a+b)/2 ∉ S at hn
+      apply mem_union_right
+      rcases lt_trichotomy a b with h|h|h
+      · exact mem_image.mpr ⟨(a,b),mem_filter.mpr ⟨mem_product.mpr ⟨ha,hb⟩,h⟩,rfl⟩
+      · exact (hn (by rw [show (a+b)/2 = a by omega]; exact ha)).elim
+      exact mem_image.mpr ⟨(b,a),mem_filter.mpr ⟨mem_product.mpr ⟨hb,ha⟩,h⟩,by dsimp; rw [add_comm]⟩
+  have hF (c) (hc : c ∈ S) : (F c).card ≤ (S.card*(S.card-1))/2 := by
+    have h := pairs_le (S.erase c)
+    have hp := card_pos.mpr (show S.Nonempty from ⟨c,hc⟩)
+    rw [card_erase_of_mem hc, Nat.sub_add_cancel hp,mul_comm (S.card-1)] at h
+    exact card_image_le.trans (by omega)
+  have hh := (card_le_card sub).trans ((card_union_le _ _).trans
+    (Nat.add_le_add (card_biUnion_le_card_mul S F _ hF)
+      (show M.card ≤ (ascending S).card from card_image_le)))
+  have hmul := Nat.mul_le_mul_left S.card (show 2*(S.card*(S.card-1)/2) ≤ S.card*(S.card-1) by omega)
+  have eq : S.card*(S.card*(S.card-1)) + S.card^2 = S.card^3 := by
+    cases S.card with
+    | zero => decide
+    | succ n => simp only [Nat.succ_sub_one]; ring
+  unfold risk
+  have hu : 2*(exceptions S \ S).card + S.card ≤ S.card^3 := by
+    nlinarith only [hmul,eq,hh,asc_count S]
+  omega
+
+lemma risk_mono {a b : ℕ} (h : a ≤ b) : risk a ≤ risk b := by
+  induction b,h using Nat.le_induction with
+  | base => exact le_rfl
+  | succ b h ih =>
+    apply ih.trans
+    unfold risk
+    have : b^3+1 ≤ (b+1)^3 := by nlinarith
+    omega
+
+lemma donor {n j m A B R Q} (h : IsDGRFamily n j A R)
+    (hq : IsDGRFamily m n B Q) (hn : 0 < n) (hdAB : Disjoint A B) (hm : risk j < m) :
+    ∃ D ∈ Q, cost R D < n := by
+  by_contra! bad
+  have hl : m*n ≤ ∑ D ∈ Q, cost R D := by
+    simpa [hq.1] using (sum_le_sum bad)
+  unfold cost at hl
+  rw [sum_comm] at hl
+  have small (S : Finset ℕ) (hs : S ∈ R) :
+      ∑ D ∈ Q, (D ∩ exceptions S).card ≤ risk j := by
+    have hd : (↑Q : Set (Finset ℕ)).PairwiseDisjoint (fun D => D ∩ exceptions S) := by
+      intro D hd E he hne
+      exact (hq.2.2 D hd E he hne).mono inter_subset_left inter_subset_left
+    rw [← card_biUnion hd,← (h.2.1 S hs).2.1]
+    apply le_trans _ (risk_bound S)
+    apply card_le_card
+    intro x hx
+    obtain ⟨D,hD,hx⟩ := mem_biUnion.mp hx
+    exact mem_sdiff.mpr ⟨(mem_inter.mp hx).2,fun hy =>
+      disjoint_left.mp hdAB ((h.2.1 _ hs).1 hy) ((hq.2.1 _ hD).1 (mem_inter.mp hx).1)⟩
+  have hu := hl.trans (sum_le_sum small)
+  rw [sum_const,h.1,Nat.mul_comm m] at hu
+  change n*m ≤ n*risk j at hu
+  exact (Nat.mul_lt_mul_of_pos_left hm hn).not_ge hu
+
+
+lemma merge_rows {m n j A B} (hj : 0 < j) (h : HasDGRIn m j A)
+    (g : HasDGRIn n j B) (hd : Disjoint A B) : HasDGRIn (m+n) j (A ∪ B) := by
+  obtain ⟨R,hr,hm,hR⟩ := h
+  obtain ⟨Q,hq,hv,hQ⟩ := g
+  have cross (S) (hs : S ∈ R) (T) (ht : T ∈ Q) : Disjoint S T :=
+    hd.mono (hm _ hs).1 (hv _ ht).1
+  have hdis : Disjoint R Q := by
+    apply disjoint_left.mpr
+    intro T ht ht'
+    obtain ⟨x,hx⟩ := card_pos.mp (show 0 < T.card by rw [(hm _ ht).2.1]; exact hj)
+    exact disjoint_left.mp (cross _ ht _ ht') hx hx
+  refine ⟨R ∪ Q,by rw [card_union_of_disjoint hdis,hr,hq],?_,?_⟩
+  · intro S hs
+    rcases mem_union.mp hs with h|h
+    · exact ⟨(hm _ h).1.trans subset_union_left,(hm _ h).2⟩
+    · exact ⟨(hv _ h).1.trans subset_union_right,(hv _ h).2⟩
+  · intro S hs T ht hne
+    rcases mem_union.mp hs with h|h <;> rcases mem_union.mp ht with g|g
+    · exact hR _ h _ g hne
+    · exact cross _ h _ g
+    · exact (cross _ g _ h).symm
+    · exact hQ _ h _ g hne
+
+/-- Trade k entire rulers for k+1 longer rows using one new point per row. -/
+lemma trade (k j l m : ℕ) (A B : Finset ℕ)
+    (rows : HasDGRIn (k+1) j A) (stock : HasDGRIn m (k+1) B)
+    (hd : Disjoint A B) (hj : j+l=k+1) (hm : risk k+l ≤ m) :
+    HasDGRIn (m+j) (k+1) (A ∪ B) := by
+  induction l generalizing j m A B with
+  | zero =>
+    rw [Nat.add_zero] at hj
+    subst j
+    rw [Nat.add_comm]
+    exact merge_rows (by omega) rows stock hd
+  | succ l ih =>
+    obtain ⟨R,hr⟩ := rows
+    obtain ⟨Q,hq⟩ := stock
+    have hjk : j ≤ k := by omega
+    have hsmall : risk j < m := lt_of_le_of_lt (risk_mono hjk) (by omega)
+    obtain ⟨D,hmD,hcost⟩ := donor hr hq (by omega) hd hsmall
+    have ds := (hq.2.1 _ hmD).1
+    have ext := extend_rows _ _ _ _ _ hr (hq.2.1 _ hmD).2.1
+      (hd.mono Subset.rfl ds) (Or.inr hcost)
+    cases m with
+    | zero => omega
+    | succ m =>
+      have hnew : Disjoint (A ∪ D) (B \ D) := by
+        apply disjoint_left.mpr
+        intro x hx hy
+        exact (mem_union.mp hx).elim (fun h => disjoint_left.mp hd h (mem_sdiff.mp hy).1)
+          (mem_sdiff.mp hy).2
+      have h := ih (j+1) m _ _ ext ⟨_,without hq hmD⟩ hnew (by omega) (by omega)
+      rw [show m.succ + j = m + (j+1) by omega]
+      exact transport h (union_subset (union_subset subset_union_left
+        (ds.trans subset_union_right)) (sdiff_subset.trans subset_union_right))
+
+lemma augment (k m : ℕ) (A : Finset ℕ) (stock : HasDGRIn m (k+1) A)
+    (ha : (m+1)*(k+1) ≤ A.card) (hm : risk k+k ≤ m) :
+    HasDGRIn (m+1) (k+1) A := by
+  obtain ⟨Q,hq⟩ := stock
+  have hs := support_sub hq
+  have hc : k+1 ≤ (A \ supportOf Q).card := by
+    rw [card_sdiff_of_subset hs,support_card hq]
+    rw [Nat.succ_mul] at ha
+    omega
+  obtain ⟨D,hd,he⟩ := exists_subset_card_eq hc
+  have rows : HasDGRIn (k+1) 1 D := by
+    refine ⟨D.image (fun a => {a}),?_,?_,?_⟩
+    · rw [card_image_of_injective _ (by intro a b h; simpa using h),he]
+    · intro S hs
+      obtain ⟨a,ha,rfl⟩ := mem_image.mp hs
+      simp [ha, IsSidon]
+    · intro S hs T ht hn
+      obtain ⟨a,_,rfl⟩ := mem_image.mp hs
+      obtain ⟨b,_,rfl⟩ := mem_image.mp ht
+      simpa using hn
+  have hdis : Disjoint D (supportOf Q) :=
+    disjoint_left.mpr fun _ hx => (mem_sdiff.mp (hd hx)).2
+  exact transport (trade k 1 k m _ _ rows ⟨Q,narrow hq Subset.rfl⟩ hdis (by omega) hm)
+    (union_subset (hd.trans sdiff_subset) hs)
+
+theorem universal_perfect (k i : ℕ) (A : Finset ℕ)
+    (ha : i*(k+1) ≤ A.card)
+    (hb : k^3+5*k + 6*(risk k+k-1)*(k+1) < 6*A.card) :
+    HasDGRIn i (k+1) A := by
+  have base : HasDGRIn (risk k+k-1+1) (k+1) A := greedy_pack _ _ _ hb
+  by_cases small : i ≤ risk k+k-1+1
+  · obtain ⟨R,hR,hr,hd⟩ := base
+    obtain ⟨Q,hq,hc⟩ := exists_subset_card_eq (small.trans hR.ge)
+    exact ⟨Q,hc,fun S hs => hr S (hq hs),fun S hs T ht => hd S (hq hs) T (hq ht)⟩
+  · have start : risk k+k-1+1 ≤ i := by omega
+    clear small
+    induction i, start using Nat.le_induction with
+    | base => exact base
+    | succ m hm ih =>
+      apply augment k m A (ih ?_) ha (by omega)
+      rw [Nat.succ_mul] at ha
+      omega
+/-- Once the ambient set is large, every packing count is determined just by cardinality. -/
+theorem capacity_iff (k i : ℕ) (A : Finset ℕ)
+    (hb : k^3+5*k + 6*(risk k+k-1)*(k+1) < 6*A.card) :
+    HasDGRIn i (k+1) A ↔ i*(k+1) ≤ A.card := by
+  refine ⟨?_,fun h => universal_perfect k i A h hb⟩
+  rintro ⟨R,hR⟩
+  exact (support_card hR).symm.le.trans (card_le_card (support_sub hR))
+
+theorem capacity_ten (i : ℕ) (A : Finset ℕ) (ha : 3810 ≤ A.card) :
+    HasDGRIn i 10 A ↔ i * 10 ≤ A.card :=
+  capacity_iff 9 i A (by norm_num [risk]; omega)
+
+theorem universal_ten_iff (i N : ℕ) (hi : 381 ≤ i) :
+    (∀ A : Finset ℕ, A.card = N → (∀ a ∈ A, 0 < a) → HasDGRIn i 10 A) ↔ i*10 ≤ N := by
+  constructor
+  · intro h
+    have hc : (Icc 1 N).card = N := by rw [Nat.card_Icc]; omega
+    obtain ⟨R,hR⟩ := h (Icc 1 N) hc (fun a ha => (mem_Icc.mp ha).1)
+    rw [← hc,← support_card hR]
+    exact card_le_card (support_sub hR)
+  · intro h A ha _
+    exact (capacity_ten i A (by omega)).mpr (by omega)
+
+/-- Every prescribed disjoint packing can be completed when the unused set
+has enough points. All originally specified rulers are retained. -/
+theorem complete_prescribed {i j k : ℕ} {R : Family} {A : Finset ℕ}
+    (h : IsDGRFamily j (k+1) A R)
+    (ha : (j+i)*(k+1) ≤ A.card)
+    (hb : k^3+5*k + 6*(risk k+k-1)*(k+1) < 6*(A.card-j*(k+1))) :
+    ∃ Q, R ⊆ Q ∧ IsDGRFamily (j+i) (k+1) A Q := by
+  have hc : (A \ supportOf R).card = A.card-j*(k+1) := by
+    rw [card_sdiff_of_subset (support_sub h),support_card h]
+  obtain ⟨T,ht⟩ := universal_perfect k i (A \ supportOf R)
+    (by rw [hc]; rw [Nat.add_mul] at ha; omega) (by rw [hc]; exact hb)
+  have cross (S) (hs : S ∈ R) (U) (hu : U ∈ T) : Disjoint S U := by
+    apply disjoint_left.mpr
+    intro x hx hy
+    exact (mem_sdiff.mp ((ht.2.1 U hu).1 hy)).2 (mem_biUnion.mpr ⟨S,hs,hx⟩)
+  have hd : Disjoint R T := by
+    apply disjoint_left.mpr
+    intro S hs hu
+    obtain ⟨x,hx⟩ := card_pos.mp (show 0 < S.card by rw [(h.2.1 S hs).2.1]; omega)
+    exact disjoint_left.mp (cross _ hs _ hu) hx hx
+  refine ⟨R ∪ T,subset_union_left,by rw [card_union_of_disjoint hd,h.1,ht.1],?_,?_⟩
+  · intro S hs
+    rcases mem_union.mp hs with hm|hm
+    · exact h.2.1 S hm
+    exact ⟨(ht.2.1 _ hm).1.trans sdiff_subset,(ht.2.1 _ hm).2⟩
+  · intro S hs U hu hne
+    rcases mem_union.mp hs with a|a <;> rcases mem_union.mp hu with b|b
+    · exact h.2.2 _ a _ b hne
+    · exact cross _ a _ b
+    · exact (cross _ b _ a).symm
+    · exact ht.2.2 _ a _ b hne
+#print axioms capacity_iff
+#print axioms universal_ten_iff
+#print axioms complete_prescribed
+end DisjointGolombRulersRefutation
+
+#print axioms DisjointGolombRulersRefutation.capacity_ten
