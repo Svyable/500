@@ -198,6 +198,7 @@ theorem repair_protected (base head main : Tree P C) {p : P}
 def conflicts (base head main : Tree P C) : Finset P :=
   Finset.univ.filter fun p => base p ≠ head p ∧ base p ≠ main p ∧ head p ≠ main p
 
+omit [DecidableEq P] in
 /-- Empty conflict set is exactly compatibility. -/
 theorem conflicts_empty_iff (base head main : Tree P C) :
     conflicts base head main = ∅ ↔ Compatible (diff base head) (diff base main) := by

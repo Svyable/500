@@ -25,7 +25,21 @@ jobs:
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
           cd research/repair-algebra
           python3 -m unittest -v
-          python3 repair_plan.py receipts.json --case 985 --observed-head 5e8e1cc8cd0d529571b755de6fc16aaccc13ae10 --observed-main 79435619d1ab3383d2ae74f86cfad4b019225113 > "$RUNNER_TEMP/repair-plan.json"
+          /usr/bin/time -f 'Fixture CLI elapsed seconds: %e' python3 repair_plan.py receipts.json --case 985 --observed-head 5e8e1cc8cd0d529571b755de6fc16aaccc13ae10 --observed-main 79435619d1ab3383d2ae74f86cfad4b019225113 > "$RUNNER_TEMP/repair-plan.json"
+          python3 - <<'PY'
+          import json, os, time
+          from repair_plan import load_cases, check_case
+          report=json.load(open(os.path.join(os.environ["RUNNER_TEMP"],"repair-plan.json")))
+          for path, info in report["imports"].items():
+              if "intermediate_order_error" in info:
+                  print("PREDECESSOR CONTROL", path, info["intermediate_order_error"])
+          cases=load_cases("receipts.json")
+          start=time.perf_counter()
+          for _ in range(500):
+              for c in cases:
+                  check_case(c,c["pins"]["head"],c["pins"]["main"])
+          print("Fixture planner average per case (ms):",1000*(time.perf_counter()-start)/1500)
+          PY
           set +e
           python3 repair_plan.py receipts.json --case 985 --observed-head stale --observed-main 79435619d1ab3383d2ae74f86cfad4b019225113 > "$RUNNER_TEMP/repair-stale.json"
           rc=$?
