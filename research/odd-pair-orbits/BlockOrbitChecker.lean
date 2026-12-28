@@ -75,12 +75,12 @@ theorem developed_count [Fintype G] [Fintype J] (seed : J → Finset X) (s : Fin
   unfold blockCount
   calc
     (Finset.univ.filter fun i : G × J => s ⊆ i.1 • seed i.2).card =
-        ∑ i : G × J, if s ⊆ i.1 • seed i.2 then 1 else 0 := by
-          simp only [Finset.sum_boole]
-    _ = ∑ j : J, ∑ g : G, if s ⊆ g • seed j then 1 else 0 :=
+        ∑ i : G × J, if s ⊆ i.1 • seed i.2 then (1 : ℕ) else 0 := by
+          simp only [Finset.sum_boole, Nat.cast_id]
+    _ = ∑ j : J, ∑ g : G, if s ⊆ g • seed j then (1 : ℕ) else 0 :=
       Fintype.sum_prod_type_right _
     _ = ∑ j : J, (Finset.univ.filter fun g : G => s ⊆ g • seed j).card := by
-      simp only [Finset.sum_boole]
+      simp only [Finset.sum_boole, Nat.cast_id]
 
 /-- For a developed family, the block permutations are automatic: left translation of the group
 index implements the point action. Only the aggregate seed contributions at pair representatives
