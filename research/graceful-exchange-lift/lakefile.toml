@@ -1,4 +1,4 @@
-name = "binary_support_pruning"
+name = "graceful_exchange_lift"
 defaultTargets = ["GracefulExchangeLift"]
 
 [[require]]

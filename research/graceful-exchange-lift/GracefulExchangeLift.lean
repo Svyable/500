@@ -40,7 +40,10 @@ def project (a : α) : Orbit s hs := Quotient.mk _ a
 
 theorem project_eq_iff {a b : α} :
     project s hs a = project s hs b ↔ a = b ∨ a = s b :=
-  ⟨Quotient.exact, Quotient.sound⟩
+  constructor
+  · exact Quotient.exact
+  · intro h
+    exact @Quotient.sound α (orbitSetoid s hs) a b h
 
 @[simp] theorem project_reflect (a : α) :
     project s hs (s a) = project s hs a :=
@@ -91,10 +94,8 @@ theorem exact_endpoint_iff (R : α → α → Prop)
   · exact path_projects s hs R
   · intro h
     obtain ⟨z, hz, he⟩ := path_lifts s hs R equivariance a h
-    have hp : Relation.ReflTransGen (PhysicalMove s R) a z := by
-      induction hz with
-      | refl => exact .refl
-      | tail h hm ih => exact ih.tail (Or.inl hm)
+    have hp : Relation.ReflTransGen (PhysicalMove s R) a z :=
+      Relation.ReflTransGen.mono (fun _ _ hr => Or.inl hr) hz
     rcases (project_eq_iff s hs).mp he with rfl | he
     · exact hp
     · exact hp.tail (Or.inr (by rw [he, hs]))
@@ -140,11 +141,12 @@ def graph {m : ℕ} (a : Code m) : SimpleGraph (Fin (m + 1)) where
 
 /-- The field's unordered edge belongs to the native edge set. -/
 def edgeAt {m : ℕ} (a : Code m) (d : Fin m) : (graph a).edgeSet :=
-  ⟨Sym2.mk (lo a d, hi a d), ⟨d, Or.inl ⟨rfl, rfl⟩⟩⟩
+  ⟨Sym2.mk (lo a d) (hi a d), ⟨d, Or.inl ⟨rfl, rfl⟩⟩⟩
 
 theorem edgeAt_injective {m : ℕ} (a : Code m) : Function.Injective (edgeAt a) := by
   intro d e h
   have he := congrArg Subtype.val h
+  change Sym2.mk (lo a d) (hi a d) = Sym2.mk (lo a e) (hi a e) at he
   rcases Sym2.eq_iff.mp he with hh | hh
   · apply Fin.ext
     have h₁ := congrArg Fin.val hh.1
@@ -161,7 +163,7 @@ theorem edgeAt_injective {m : ℕ} (a : Code m) : Function.Injective (edgeAt a) 
 theorem edgeAt_surjective {m : ℕ} (a : Code m) : Function.Surjective (edgeAt a) := by
   rintro ⟨e, he⟩
   induction e using Sym2.inductionOn with
-  | h u v =>
+  | hf u v =>
     change (graph a).Adj u v at he
     obtain ⟨d, hh | hh⟩ := he
     · exact ⟨d, Subtype.ext (Sym2.eq_iff.mpr (Or.inl ⟨hh.1.symm, hh.2.symm⟩))⟩
@@ -267,6 +269,7 @@ theorem star_tree (m : ℕ) : (graph (star m)).IsTree := by
       by_contra! hn
       apply hv
       apply Fin.ext
+      change v.val = 0
       omega
     let d : Fin m := ⟨v.val - 1, by have := v.isLt; omega⟩
     have hh : (graph (star m)).Adj 0 v := by
