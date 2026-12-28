@@ -1,7 +1,7 @@
 name: Factorial signed shift clean module preflight
 on:
   push:
-    branches: [palomar/factorial-signed-shift-uniform]
+    branches: [research/factorial-common-cutoff]
 permissions:
   contents: read
 jobs:
@@ -66,7 +66,7 @@ jobs:
           python3 - "$RUNNER_TEMP/solution.log" <<'PY'
           import re,sys
           s=open(sys.argv[1]).read()
-          p=re.search(r"'FactorialSignedShift\.uniform_prime' depends on axioms: \[([^\]]*)\]",s)
+          p=re.search(r"'FactorialSignedShift\.common_cutoff' depends on axioms: \[([^\]]*)\]",s)
           assert p and set(x.strip() for x in p.group(1).split(',')) <= {'propext','Classical.choice','Quot.sound'},s
           PY
           lake env leanchecker --fresh Solution
@@ -89,7 +89,7 @@ jobs:
             exit 1
           fi
           cat "$RUNNER_TEMP/negative.log"
-          grep -F "Challenge and solution theorem statement do not match: 'FactorialSignedShift.uniform_prime'" "$RUNNER_TEMP/negative.log"
+          grep -F "Challenge and solution theorem statement do not match: 'FactorialSignedShift.common_cutoff'" "$RUNNER_TEMP/negative.log"
           cp "$RUNNER_TEMP/Challenge.lean" Challenge.lean
           lake comparator --paranoid
   palomar-mechanical-preflight:
@@ -99,7 +99,7 @@ jobs:
       repository: ${{ github.repository }}
       commit: ${{ github.sha }}
       pipeline_commit: 063828e4d5a13cb3a5f7a5f853b3c320e2d980dc
-      request_id: factshift026
+      request_id: factmargin01
       mode: full
       execution_profile: palomar-standard-v1
       options: '{"comparator_config_path":"comparator.json","authorization_relationship":"I am a responsible author or maintainer"}'

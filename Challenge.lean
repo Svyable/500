@@ -15,13 +15,9 @@ open Filter
 
 namespace FactorialSignedShift
 
-/-- The power-sized signed shift window has a uniform greatest-prime-factor
-lower bound for every coefficient c strictly below 1−θ. -/
-theorem uniform_prime {θ c : ℝ} (hθ : 0 ≤ θ) (hc : 0 < c) (hgap : θ + c < 1) :
-    ∀ᶠ n : ℕ in atTop, ∀ r : ℤ, r ≠ 0 →
-      (r.natAbs : ℝ) ≤ (n.factorial : ℝ) ^ θ →
+theorem common_cutoff {ε : ℝ} (he : 0 < ε) :
+    ∀ᶠ n : ℕ in atTop, ∀ θ c : ℝ, 0 ≤ θ → 0 < c → θ+c ≤ 1-ε →
+      ∀ r : ℤ, r ≠ 0 → (r.natAbs : ℝ) ≤ (n.factorial : ℝ)^θ →
       c * (n : ℝ) * Real.log (n : ℝ) <
-        (Nat.maxPrimeFac ((n.factorial : ℤ) + r).natAbs : ℝ) := by
-  sorry
-
+        (Nat.maxPrimeFac ((n.factorial : ℤ) + r).natAbs : ℝ) := by sorry
 end FactorialSignedShift
