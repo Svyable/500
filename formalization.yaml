@@ -62,7 +62,7 @@ status:
     remain open / untouched. The bridge between the FC definition
     `Erdos241.f` and the counting-api `Erdos241Counting.f` is
     definitional (the latter unfolds through `IsBr` to the FC filter
-    predicate). Challenge.lean carries the single comparator `sorry`
+    predicate). Challenge.lean carries the two comparator placeholders
     by design; the solution path is sorry-free.
   sorry_count: 0
   sorry_in_definitions: 0
@@ -76,7 +76,7 @@ automation:
   notes: "AI-assisted formalization and packaging under Sven Hardy Benson's direction."
 fidelity:
   divergences: >-
-    None in the statement: definition and theorem are verbatim from
+    The second theorem sums cubic bounds over arbitrary finite families. For the first theorem, definition and theorem are verbatim from
     Formal Conjectures main (retrieved 2026-12-23). The challenge file
     replaces the FC file's `FormalConjecturesUtil` import with the
     Mathlib modules the statement needs and omits the sibling
@@ -87,6 +87,10 @@ review:
 alignment:
   namespace: "Erdos241"
   statements:
+    - source: "Finite block consequence of Green"
+      lean: "Erdos241.green_blocks"
+      module: "Challenge"
+      status: "proved"
     - source: "Green (2001): f(N) ≤ ((7/2)^{1/3} + o(1)) N^{1/3}"
       lean: "Erdos241.erdos_241.variants.upper_bound"
       module: "Challenge"

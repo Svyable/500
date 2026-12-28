@@ -73,4 +73,9 @@ theorem erdos_241.variants.upper_bound :
     ∀ᶠ N in atTop, (f N 3 : ℝ) ≤ ((7 / 2 : ℝ) ^ ((1 : ℝ) / 3) + ε N) * (N : ℝ) ^ ((1 : ℝ) / 3) := by
   sorry
 
+theorem green_blocks {δ : ℝ} (hd : 0 < δ) :
+    ∃ K : ℕ, ∀ {ι : Type} (s : Finset ι) (n m : ι → ℕ),
+      (∀ i ∈ s, K ≤ n i) → (∀ i ∈ s, m i ≤ f (n i) 3) →
+      ∑ i ∈ s, (m i : ℝ)^3 ≤ (7/2 + δ) * ∑ i ∈ s, (n i : ℝ) := by sorry
+
 end Erdos241

@@ -1,7 +1,7 @@
 name: Green module port diagnostics
 on:
   push:
-    branches: ['palomar/erdos241-green-intake']
+    branches: ['research/241-green-block-cubes']
 permissions:
   contents: read
 jobs:
@@ -23,3 +23,4 @@ jobs:
           lake build Solution
           lake env lean -DwarningAsError=true Solution.lean
           lake env leanchecker Solution
+          lake comparator --config comparator-erdos241-green.json
