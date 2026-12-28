@@ -52,8 +52,10 @@ theorem graph_replace {m : ℕ} (a b : Code m) (d : Fin m)
     (∃ e, e ≠ d ∧ ((u = lo a e ∧ v = hi a e) ∨ (u = hi a e ∧ v = lo a e))) ∨
       (SimpleGraph.edge (lo b d) (hi b d)).Adj u v
   rw [SimpleGraph.edge_adj]
-  have hlo (e : Fin m) (he : e ≠ d) : lo a e = lo b e :=
-    Fin.ext (congrArg Fin.val (hrest e he))
+  have hlo (e : Fin m) (he : e ≠ d) : lo a e = lo b e := by
+    apply Fin.ext
+    change (a e).val = (b e).val
+    exact congrArg (fun x : Fin (m - e.val) => x.val) (hrest e he)
   have hhi (e : Fin m) (he : e ≠ d) : hi a e = hi b e := by
     apply Fin.ext
     simp only [hi, hrest e he]
@@ -119,7 +121,7 @@ theorem replacement_tree_iff_components {m : ℕ} (a : LegalCode m)
     (graph (replaceField a.1 d l)).IsTree ↔
       (withoutField a.1 d).connectedComponentMk (lo (replaceField a.1 d l) d) ≠
         (withoutField a.1 d).connectedComponentMk (hi (replaceField a.1 d l) d) := by
-  rw [SimpleGraph.ConnectedComponent.eq]
+  rw [ne_eq, SimpleGraph.ConnectedComponent.eq]
   exact target_tree_iff_cut a.1 (replaceField a.1 d l) d a.2
     (fun e he => (Function.update_of_ne he l a.1).symm)
 
@@ -129,6 +131,7 @@ def appendMaximum {m : ℕ} (a : Code m) : Code (m + 1) := fun d =>
     split
     · rename_i hd
       have h := (a ⟨d.val, hd⟩).isLt
+      change (a ⟨d.val, hd⟩).val < m - d.val at h
       omega
     · have h := d.isLt
       omega⟩
@@ -222,10 +225,10 @@ theorem oneOldChange_iff_replace {m : ℕ} (a : Code m) (b : Code (m + 1)) :
       intro e
       by_cases he : e = d
       · subst e
-        exact (Function.update_self _ _ _).symm
+        rw [replaceField, Function.update_self]
       · rw [replaceField, Function.update_of_ne (by
           intro hval
-          exact he (Fin.ext (congrArg Fin.val hval)))]
+          exact he (Fin.ext (congrArg (fun x : Fin (m + 1) => x.val) hval)))]
         apply Fin.ext
         exact (h e (by simpa using he)).trans (append_field_val a e).symm
   · rintro (rfl | ⟨d, l, rfl⟩)
@@ -236,7 +239,7 @@ theorem oneOldChange_iff_replace {m : ℕ} (a : Code m) (b : Code (m + 1)) :
         exact he (congrArg some h)
       rw [replaceField, Function.update_of_ne (by
         intro hval
-        exact hne (Fin.ext (congrArg Fin.val hval)))]
+        exact hne (Fin.ext (congrArg (fun x : Fin (m + 1) => x.val) hval)))]
       exact append_field_val a e
 
 /-- The actual fixed-label one-old-edge growth criterion. All legal
@@ -284,7 +287,7 @@ theorem concrete_growth_accepted :
   change OneOldChange a.1 b ∧ (graph b).IsTree
   apply (legal_growth_iff a b).mpr
   right
-  refine ⟨0, 1, rfl, ?_⟩
+  refine ⟨0, ⟨1, by decide⟩, rfl, ?_⟩
   intro h
   have hr := SimpleGraph.ConnectedComponent.exact h
   have h₁ : lo b (0 : Fin 3) = (1 : Fin 4) := by decide
@@ -313,7 +316,7 @@ theorem concrete_growth_rejected :
   intro h
   let a : LegalCode 2 := ⟨star 2, star_tree 2⟩
   let b := replaceField (appendMaximum (star 2)) (0 : Fin 3) 2
-  have hcomp := (growth_tree_iff_components a 0 2).mp h
+  have hcomp := (growth_tree_iff_components a 0 ⟨2, by decide⟩).mp h
   apply hcomp
   apply SimpleGraph.ConnectedComponent.sound
   have h₁ : lo b (0 : Fin 3) = (2 : Fin 4) := by decide
