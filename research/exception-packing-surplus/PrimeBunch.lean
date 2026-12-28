@@ -53,7 +53,10 @@ theorem crowded_shell (B K : ℕ) : ∃ b ≥ B, K < (primeShell b).card := by
           ext p
           simp only [Finset.mem_Ico,Finset.mem_Ioc,pow_succ]
           omega
-        rw [← Finset.sum_range_add_sum_Ico f (by rw [pow_succ]),hI]
+        have hs' : (∑ p∈range (2^j+1), f p) + ∑ p∈Ico (2^j+1) (2^(j+1)+1), f p =
+            ∑ p∈range (2^(j+1)+1), f p :=
+          Finset.sum_range_add_sum_Ico f (by rw [pow_succ])
+        rw [← hs',hI]
       rw [hsplit]
       have hh := hshell (2^j) (by positivity)
       have hpow : (C:ℝ)/((2^j:ℕ):ℝ) = (C:ℝ)*(1/2:ℝ)^j := by
@@ -69,7 +72,7 @@ theorem crowded_shell (B K : ℕ) : ∃ b ≥ B, K < (primeShell b).card := by
     linarith only [hh,hsum n,hpos]
   have hs := summable_of_sum_range_le hnonneg hforall
   apply not_summable_one_div_on_primes
-  exact hs.congr (fun p => by by_cases hp : p.Prime <;> simp [f,Set.indicator_apply,hp])
+  exact hs.congr (fun p => by by_cases hp : p.Prime <;> simp [f,hp])
 
 /-- Arbitrarily many near primes in one residue class modulo a fixed W. -/
 theorem prime_bunch (B k W : ℕ) (hW : 0<W) :
