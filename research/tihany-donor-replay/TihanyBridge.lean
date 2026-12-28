@@ -9,11 +9,11 @@ The exact FC #628 signature at universe zero is retained in `FC628Statement`.
 
 namespace TihanyBridge
 open SimpleGraph
-variable {V : Type*} [Fintype V]
+variable {V : Type*}
 
 /-- A noncomplete graph whose every vertex deletion saves colors has no clique
 as large as its chromatic number. -/
-theorem cliqueFree_of_vertex_delete (G : SimpleGraph V) (k : ℕ)
+theorem cliqueFree_of_vertex_delete [Fintype V] (G : SimpleGraph V) (k : ℕ)
     (hnc : G ≠ ⊤)
     (hdel : ∀ x : V, (G.induce ({x}ᶜ : Set V)).chromaticNumber < (k : ℕ∞)) :
     G.CliqueFree k := by
