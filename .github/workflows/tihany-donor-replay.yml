@@ -1,0 +1,54 @@
+name: Tihany exact statement donor replay
+on:
+  push:
+    branches: [research/tihany-donor-replay]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Install pinned Lean 4.37.1
+        run: |
+          set -euo pipefail
+          curl -fL --retry 4 --retry-delay 2 https://releases.lean-lang.org/lean4/v4.37.1/lean-4.37.1-linux.tar.zst -o "$RUNNER_TEMP/lean.tar.zst"
+          tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/lean-4.37.1-linux/bin" >> "$GITHUB_PATH"
+      - name: Fetch pinned public donor without credentials
+        run: |
+          set -euo pipefail
+          git init "$RUNNER_TEMP/donor"
+          git -C "$RUNNER_TEMP/donor" remote add origin https://github.com/obinnaokechukwu/math-results.git
+          git -C "$RUNNER_TEMP/donor" fetch --depth=1 origin 25bef282fb194241d77b24c1fa26aa758fcf7e1e
+          git -C "$RUNNER_TEMP/donor" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/donor" rev-parse HEAD)" = 25bef282fb194241d77b24c1fa26aa758fcf7e1e
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+      - name: Native statement reduction before donor build
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/donor/results/double-critical-conjecture"
+          cp "$GITHUB_WORKSPACE/research/tihany-donor-replay/TihanyBridge.lean" .
+          lake update
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+          lake exe cache get
+          mkdir -p .lake/build/lib/lean
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/TihanyBridge.olean TihanyBridge.lean | tee /tmp/tihany-native.log
+          python3 "$GITHUB_WORKSPACE/research/tihany-donor-replay/audit.py" /tmp/tihany-native.log 3
+          lake env leanchecker -v TihanyBridge
+      - name: Build pinned donor and independently replay exact target
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/donor/results/double-critical-conjecture"
+          lake build DoubleCriticalVerifiedV1
+          lake env lean -j1 -M3000 -DElab.async=false -DwarningAsError=true DoubleCriticalVerifiedV1Audit.lean | tee /tmp/tihany-donor.log
+          python3 "$GITHUB_WORKSPACE/research/tihany-donor-replay/audit.py" /tmp/tihany-donor.log 31
+          lake env leanchecker -v DoubleCritical.Explicit96MainCounterexample
+          cp "$GITHUB_WORKSPACE/research/tihany-donor-replay/DonorAdapter.lean" .
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/DonorAdapter.olean DonorAdapter.lean | tee /tmp/tihany-final.log
+          python3 "$GITHUB_WORKSPACE/research/tihany-donor-replay/audit.py" /tmp/tihany-final.log 3
+          lake env leanchecker -v DonorAdapter
