@@ -463,7 +463,50 @@ Separate protected theorem/example/test content from generated lists. Preserve r
 - **Negative controls:** different writes to one path have no common satisfying snapshot (`same_key_fails`); a stale lease cannot be converted into success (`stale_fails`); appending an import in the wrong order may preserve membership while violating the canonical file (`predecessor_insertion_fails`). Actual #985 native import-check failure exposed this distinction, and canonical regeneration fixed it. Verified previous blobs remain protected; exact-head native CI is still required before any landing.
 - **Transfer:** any finite record edit ledger, allocation of disjoint metadata, or generated index can use the compatibility theorem rather than manually reconciling independent cases. A C/R/D/T or policy-specific semantic refinement still needs its own proof. No measured reviewer-hour savings or independent adoption are asserted.
 
+## Four structural attacks (December 28, 2026)
+
+### Identify the fibre before inverting the invariant (cycle holonomy)
+
+**Jewel.** A certificate can characterize every admissible value of an unknown invariant without identifying which value the underlying object selects.
+
+For an edge-weighted simple cycle with positive energies (E_e), Jouni Helminen's [Theorem 6.1](https://hexagonmath.org/pdf/2612.10132v1) characterizes stability of the matching polynomial plus a constant defect `δ`: the allowed interval is `|δ| ≤ 2 ∏ₑ √Eₑ`. The sufficiency mechanism is an explicit Hermitian matrix with one phase on the closing edge; necessity tests an adjacent Rayleigh difference, the scalar quadratic `Eₑ q² − δ q + ∏_{f≠e} E_f`, where the path matching polynomial q ranges over all reals. This is the donor's general argument, not a new universal Lean theorem here.
+
+- **Certified exact triangle:** [TriangleStability.stable_iff](https://github.com/Svyable/500/blob/ece531bcf74973c405179ed27f74022b99cfcc9b/research/triangle-stability/TriangleStability.lean) proves upper-half-plane nonvanishing of `xyz − Az − By − Cx + δ` iff `δ² ≤ 4ABC`, under positive A,B,C. Outside the bound an explicit complex zero is constructed. Nine standard-only audits, 34,458 independent exact witness checks and [fresh replay](https://github.com/Svyable/500/actions/runs/52292466153) passed.
+- **Minimal inverse failure:** for unit energies δ=−2,0,2 all give stable polynomials. No procedure whose only input is the edge energies and stability can identify the arithmetic cycle constant. The actual synthetic arithmetic invariant is a separate missing premise, not a Lean consequence of stability.
+- **Independent cross-domain control:** Helminen's Proposition 6.3 gives `2D − 2 Re tr(U V U* V*) = ‖UV − VU‖_F²` for unitary D×D matrices. Expand the squared norm and use cyclicity and unitarity. At D=2, taking U=I and V=diag(1,−1) yields defect δ=4; taking U=[[0,1],[1,0]] with the same V yields δ=−4, although all three squared Hilbert–Schmidt edge norms equal 2 in both cases. This exact small arithmetic control distinguishes commutation/holonomy from local energy; the matrix identity has not been newly kernel-replayed in this attack. It links the question to the earlier signed-spectral and tree-gauge machinery without conflating scalar real stability, complex phases and the arithmetic cycle invariant.
+- **Operational test:** before using a local-to-global invariant, identify the complete fibre, exhibit two distinct compatible states with the same summary, and name the extra observation or structural relation that separates them. An extremal boundary is not identification. General all-cycle determinant/real-stability port and arithmetic identification remain separate goals.
+
+### Combine rows before pruning support
+
+**Jewel.** A term may be individually outside the allowed support yet disappear exactly when proof rows are combined.
+
+Yangcheng Li's [Lemma 2.1](https://hexagonmath.org/pdf/2612.10300v1), page 4, uses the kernel of the multiplication matrix's outside-dictionary rows. With x,y,z idempotent, the reduced product `yz · (x − xy + 1) = yz` is allowed in the dictionary `{1,x,xy,yz}`; the two forbidden xyz contributions cancel. This is a closure test, not a claim the input polynomial has already been derived.
+
+For a linear map M and a retained-coordinate projection P, the valid image is `M(ker((I−P)M)) = im M ∩ ker(I−P)`. The dimension equals `rank(M) − rank((I−P)M)` (rank-nullity on the restricted image). In 722 exact tests on 2×2 matrices over F₂,F₃,F₅, this identity held, and rejecting columns with nonzero exterior component lost valid outputs in 346 tests. Minimal control M sends (x,y) to (x,x−y); neither basis column has zero exterior, but x=y gives a nonzero retained image.
+
+- **Apply:** polynomial calculus support search, sparse signed combinations in #650 and the rank-budget saturation theorem #484. Build the outside-row kernel first, then compute its image and retain a witness basis; do not delete a row merely because one term is out of support.
+- **Acceptance gate:** actual type-compatible consumer and native Lean replay of the linear image/ker equivalence and rank accounting, not a count of candidate monomials. The native port is in progress. Li's broader explicit dictionary search P=NP barrier is a published preprint claim about the stated explicit-list calculus, not a theorem about all automated proof search or our system.
+
+### Fill the residual with neutral atoms
+
+**Jewel.** Once the baseline resource mass is conserved, all optimization above it lives in a positive-excess packing problem.
+
+For a finite universe U with nonnegative atom mass m, available sets S contained in U, pairwise disjoint chosen supports, and each singleton available at its mass, write e(S)=w(S)−m(S). [PackingSurplus.exact_maxima](https://github.com/Svyable/500/blob/42a625f59ef63b77567e2fb1ec773611b29c5847/research/exception-packing-surplus/PackingSurplus.lean) certifies `max value = m(U) + max disjoint positive surplus`; it also certifies completion and pruning. The entire gap of a packing against its baseline plus surplus is its uncovered mass. Nine standard-only audits, 6,912 independent finite models and [fresh kernel replay](https://github.com/Svyable/500/actions/runs/52301929889) passed.
+
+Inspired by Christopher D. Long's [Collatz first-entry tree paper](https://hexagonmath.org/pdf/2612.09277v1), Theorem 1.2. No laminarity is needed for the finite theorem. Do not infer Collatz's analytic result or a conserved measure on actual greedy blocker forests. Missing singleton options falsify equality (one unit atom, empty menu). A comb can have layer mass one and incomparable cumulative mass arbitrarily large, so layerwise bounds do not imply a cutset mass bound.
+
+- **Apply to #460:** first exhibit a single same-endpoint conserved atom measure and disjoint-support lift for actual greedy owners. Then charge only positive exceptions. If the actual conservation premise fails, retain this as a negative transfer test; no pointwise divergence conclusion. For an economic resource allocator, neutral atoms must be real attainable baseline options, not an assumption that overlapping bundles can be purchased twice.
+
+### Compress geometric support, then challenge the lost lift
+
+**Jewel.** Reduce an arithmetic comparison to a small set of geometric sites, but preserve the quantifier over the growing alphabet and all non-diagonal operations.
+
+In [Tokuhiro Eto, arXiv:2612.39031](https://arxiv.org/abs/2612.39031), §8.4 Propositions 8.18–8.19 compare the geometric condition and asymptotic restriction formulation on nine fixed sites. Neither proves the remaining comparison nor identifies Alpöge's unnamed definition. The support is fixed; alphabet sizes and restriction powers are not bounded by nine.
+
+A useful preliminary attack is the E.2 integer-direction separation: find weights f,g making every off-support direction f(i)−f(i′)+g(j)−g(j′) strictly positive, then the diagonal degeneration removes those entries. The binary directional test compresses the eight signed directions to a finite sector list; its exact Lean gate is pending. Opposite directions (in Eto's binary dense correction) block strict diagonal pruning but do not rule out non-diagonal degenerations or the full asymptotic restriction. Never turn a failure of one degeneration into a counterexample to the arithmetic conjecture. The first live reverse lift is still the dense comparison under the original geometric hypotheses.
+
 ## Field examples
+
 
 - [Erdős #650: keep coverage shards, checkpoint within a shard](https://github.com/Svyable/erdos-650/blob/c023e28c32f6222bd8d7f148e88ac007e33a6a21/research/f3-closure-instruments/SVYABLE-LEAN-PLAYBOOK.md#650-immediate-application).
 - [Proof Atlas rainbow: replace Python-only green with exact-target Lean replay](https://github.com/Svyable/500/pull/216). Finite cases only, not the full conjecture.
