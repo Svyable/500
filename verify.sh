@@ -49,7 +49,7 @@ import json, sys
 from pathlib import Path
 cfg = json.loads(Path("comparator-erdos241-green.json").read_text())
 cfg.pop("enable_nanoda", None)
-assert cfg["theorem_names"] == ["Erdos241.erdos_241.variants.upper_bound", "Erdos241.green_blocks"], cfg
+assert cfg["theorem_names"] == ["Erdos241.erdos_241.variants.upper_bound", "Erdos241.green_blocks", "Erdos241.weighted_green_blocks"], cfg
 assert cfg["definition_names"] == ["Erdos241.f"], cfg
 assert "external_kernels" not in cfg
 cfg["external_kernels"] = {name: [sys.argv[1] + "/bin/" + binary]
