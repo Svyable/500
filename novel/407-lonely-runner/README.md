@@ -188,3 +188,70 @@ separately for all P < 300.
 Theorem 1.1, classify four speeds with loneliness below 1/4 and identify this
 family; Fan and Sun treat the odd case. We found no closed formula for the
 whole family there and make no priority claim.
+
+## The shifted statement fails for 5 ≤ n ≤ 28 and for every n ≥ 95
+
+Give each runner a starting point α_i on the circle. The shifted statement
+asks for a time at which all n runners are at distance at least 1/(n+1) from
+the origin, for any distinct positive integer speeds and any starting points
+(`Runner.Shifted.ShiftedLonely`). With all α_i = 0 this is the Lonely Runner
+Conjecture.
+
+**Theorem (`Runner.Shifted.shifted_fails`).** If 5 ≤ n ≤ 28 or n ≥ 95, there
+are distinct positive integer speeds and real starting points such that at
+every real time some runner is closer than 1/(n+1) to an integer.
+
+`ShiftedAudit.lean` restates this with the definitions unfolded.
+
+**Large n (`Replace.lean`, `Runner.Shifted.large`).** The speeds 2, 4, …, 2N at
+zero phase cover every time within δ = 1/(N+1). This is Dirichlet's
+approximation theorem for 2t, taken from Mathlib. Poliakova's rule removes
+8, 32 and 192, adds 3 and 9 at phase 1/4, and moves 12, 24, 48, 96 to phase
+(1+δ)/2 and 16, 64 to phase −δ. For a time t take the smallest k with 2kt
+within δ of an integer j. An untouched speed 2k still covers t. A touched
+speed is divisible by 4, so minimality makes j odd, and one of the moved or
+added runners covers t (three cases, all with radius δ). This leaves N − 1
+runners within 1/(N+1) < 1/N, which refutes the statement for n = N − 1 ≥ 95.
+
+**Small n (`Shifted.lean`, `ShiftedSmall.lean`).** A certificate lists the
+speeds, phase numerators over a denominator Q, a radius d/Q < 1/(n+1) and a
+chain of arcs (runner, integer) that runs from time 0 past time 1 with each
+arc starting before the previous one ends. `Cert.ok` checks this in integer
+arithmetic and `Cert.refutes` proves it sound once. Each of the 24 certificates
+is evaluated by the kernel (`decide +kernel`, no `native_decide`). The
+n = 5 certificate is the exact example of Blanco, Criado and Santos with radius
+15/94. The others came from a clause-weighted coordinate search, a
+linear-programming polish of the arc chain and rounding to denominator 10^6
+or 10^7. They use the speeds 1, …, n, except n = 27, where our search found no
+cover for 1, …, 27 and the certificate uses 1, …, 28 without 11.
+
+**What is not here.** The range 29 ≤ n ≤ 94. Our search stalls there with the
+speeds 1, …, n (best loneliness ratio about 1.007 at n = 29), so those sizes
+need other speed sets or a smaller replacement rule. The positive results for
+n = 3 and n = 4 are not formalized.
+
+**Transfer from the free-shift problem.** Dubats' free-shift theorem
+(PALOMAR-2026-12-25-000152) replays cleanly here: all 22 theorems use only the
+standard axioms, and Nanoda and the Lean kernel both accept. A free common shift
+s turns every phase vector into a rank-two problem, and the free value stays
+large where the fixed observer fails. For the speeds 1, …, 5 with the phases of
+`cert5`, the fixed observer gets 15/94 < 1/6, while a free shift reaches 205/564
+(exact rational computation). So a free-shift bound cannot transfer to fixed
+starting points in general. Any route back to the original problem has to use
+the zero phases.
+
+**Replay.** `check.sh` builds the four files warning-fatal, checks eight axiom
+lines in `ShiftedAudit.lean`, replays each module with leanchecker and
+requires the kernel to reject the n = 18 certificate after one phase is moved
+by 1/2.
+
+**Credit.** Wills and Cusick posed the conjecture. Dirichlet's approximation
+theorem gives the base cover. Blanco, Criado and Santos,
+[Coloopless zonotopes and counterexamples to the Shifted Lonely Runner Conjecture](https://arxiv.org/abs/2603.24784),
+disproved the shifted statement for 5 ≤ n ≤ 17. Poliakova,
+[More (shifted) runners, less loneliness](https://arxiv.org/abs/2609.23952),
+disproved it for n ≥ 95 by the rule formalized here. Daniel Dubats proved the
+free-shift theorem. Independent searches for 18 ≤ n ≤ 94 are under way
+elsewhere, for example
+[munimtechnologies/shifted-lonely-runner](https://github.com/munimtechnologies/shifted-lonely-runner);
+we make no priority claim for the certificates.
