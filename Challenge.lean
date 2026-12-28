@@ -21,3 +21,25 @@ theorem common_cutoff {ε : ℝ} (he : 0 < ε) :
       c * (n : ℝ) * Real.log (n : ℝ) <
         (Nat.maxPrimeFac ((n.factorial : ℤ) + r).natAbs : ℝ) := by sorry
 end FactorialSignedShift
+
+open scoped Topology
+namespace FactorialSignedShift
+noncomputable section
+def cost (n : ℕ) (r : ℤ) : ℝ :=
+  (Nat.maxPrimeFac ((n.factorial : ℤ) + r).natAbs : ℝ) + Real.log (r.natAbs : ℝ)
+
+def optimum (n : ℕ) := sInf {y : ℝ | ∃ r : ℤ, r ≠ 0 ∧ (n.factorial:ℤ)+r ≠ 0 ∧ cost n r = y}
+
+end
+end FactorialSignedShift
+
+
+namespace FactorialSignedShift
+theorem attained (n : ℕ) (hn : 2 ≤ n) :
+    ∃ r : ℤ, r ≠ 0 ∧ r.natAbs < n.factorial ∧ cost n r = optimum n := by sorry
+end FactorialSignedShift
+
+namespace FactorialSignedShift
+theorem signed_min_limit :
+    Tendsto (fun n : ℕ => optimum n / Real.log (n.factorial:ℝ)) atTop (𝓝 1) := by sorry
+end FactorialSignedShift

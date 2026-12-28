@@ -1,7 +1,7 @@
 name: Factorial signed shift clean module preflight
 on:
   push:
-    branches: [research/factorial-common-cutoff]
+    branches: [research/shift-minimum-limit]
 permissions:
   contents: read
 jobs:
@@ -99,7 +99,7 @@ jobs:
       repository: ${{ github.repository }}
       commit: ${{ github.sha }}
       pipeline_commit: 063828e4d5a13cb3a5f7a5f853b3c320e2d980dc
-      request_id: factmargin01
+      request_id: shiftlimit02
       mode: full
       execution_profile: palomar-standard-v1
       options: '{"comparator_config_path":"comparator.json","authorization_relationship":"I am a responsible author or maintainer"}'

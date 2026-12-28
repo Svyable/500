@@ -79,6 +79,14 @@ review:
 alignment:
   namespace: "FactorialSignedShift"
   statements:
+    - source: "Optimal cost divided by log factorial tends to one"
+      lean: "FactorialSignedShift.signed_min_limit"
+      module: "Challenge"
+      status: "proved"
+    - source: "Minimum attained strictly inside the factorial radius"
+      lean: "FactorialSignedShift.attained"
+      module: "Challenge"
+      status: "proved"
     - source: "Uniform greatest-prime-factor bound for power-sized signed factorial shifts"
       lean: "FactorialSignedShift.common_cutoff"
       module: "Challenge"

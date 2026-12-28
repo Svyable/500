@@ -2,7 +2,9 @@
   "challenge_module": "Challenge",
   "solution_module": "Solution",
   "theorem_names": [
-    "FactorialSignedShift.common_cutoff"
+    "FactorialSignedShift.common_cutoff",
+    "FactorialSignedShift.attained",
+    "FactorialSignedShift.signed_min_limit"
   ],
   "permitted_axioms": [
     "propext",
