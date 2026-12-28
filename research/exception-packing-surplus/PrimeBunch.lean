@@ -49,11 +49,11 @@ theorem crowded_shell (B K : ℕ) : ∃ b ≥ B, K < (primeShell b).card := by
     | succ j ih =>
       have hsplit : (∑ p ∈ range (2^(j+1)+1),f p) =
           (∑ p ∈ range (2^j+1),f p) + ∑ p ∈ Ioc (2^j) (2*2^j),f p := by
-        rw [← Finset.sum_range_add_sum_Ico f (by rw [pow_succ]; omega)]
-        congr 1
-        ext p
-        simp only [Finset.mem_Ico,Finset.mem_Ioc, pow_succ]
-        omega
+        have hI : Ico (2^j+1) (2^(j+1)+1) = Ioc (2^j) (2*2^j) := by
+          ext p
+          simp only [Finset.mem_Ico,Finset.mem_Ioc,pow_succ]
+          omega
+        rw [← Finset.sum_range_add_sum_Ico f (by rw [pow_succ]),hI]
       rw [hsplit]
       have hh := hshell (2^j) (by positivity)
       have hpow : (C:ℝ)/((2^j:ℕ):ℝ) = (C:ℝ)*(1/2:ℝ)^j := by
@@ -68,7 +68,8 @@ theorem crowded_shell (B K : ℕ) : ∃ b ≥ B, K < (primeShell b).card := by
     have hpos : 0 ≤ (C:ℝ)*(1/2:ℝ)^n := by positivity
     linarith only [hh,hsum n,hpos]
   have hs := summable_of_sum_range_le hnonneg hforall
-  exact not_summable_one_div_on_primes (by simpa only [f,Set.indicator_apply,Set.mem_setOf_eq] using hs)
+  apply not_summable_one_div_on_primes
+  exact hs.congr (fun p => by by_cases hp : p.Prime <;> simp [f,Set.indicator_apply,hp])
 
 /-- Arbitrarily many near primes in one residue class modulo a fixed W. -/
 theorem prime_bunch (B k W : ℕ) (hW : 0<W) :
