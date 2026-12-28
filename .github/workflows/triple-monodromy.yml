@@ -68,11 +68,21 @@ jobs:
           #print axioms new_vertex_not_source
           #print axioms move_unique_of_range
           #print axioms unique_slide_lift
+          #print axioms canonical_legal
+          #print axioms canonical_range
+          #print axioms six_sheets
+          #print axioms chosenLift_spec
+          #print axioms chosenLift_eq
+          #print axioms edgeLabel_moves
+          #print axioms edgeLabel_reverse
+          #print axioms arbitrary_sheet_step
+          #print axioms walk_lifts
+          #print axioms rotating_walk_moves_all
           LEAN
           lake env lean -DwarningAsError=true ExactMonodromyAudit.lean | tee audit.log
           python3 - <<'PY'
           import re
-          ns=["transport_append","transport_reverse","loopSubgroup_eq_closure","transport_gauge","transport_mem_closure","gauge_eq_one_of_tree_edge","closure_nonidentity","liftEnd_append","reachable_sheet_iff","classify","swap_not_rotation","two_swaps_rotate","rotation_iff_order_three","closure_contains_rotation_iff","rotation_iff_edge_certificate","sole_swap_no_rotation","legal_reindex","move_reindex","move_reverse","unique_reindex","range_reindex","old_vertex_not_target","new_vertex_not_source","move_unique_of_range","unique_slide_lift"]
+          ns=["transport_append","transport_reverse","loopSubgroup_eq_closure","transport_gauge","transport_mem_closure","gauge_eq_one_of_tree_edge","closure_nonidentity","liftEnd_append","reachable_sheet_iff","classify","swap_not_rotation","two_swaps_rotate","rotation_iff_order_three","closure_contains_rotation_iff","rotation_iff_edge_certificate","sole_swap_no_rotation","legal_reindex","move_reindex","move_reverse","unique_reindex","range_reindex","old_vertex_not_target","new_vertex_not_source","move_unique_of_range","unique_slide_lift","canonical_legal","canonical_range","six_sheets","chosenLift_spec","chosenLift_eq","edgeLabel_moves","edgeLabel_reverse","arbitrary_sheet_step","walk_lifts","rotating_walk_moves_all"]
           log=open('audit.log').read()
           for n in ns:
               m=re.search(r"'[^']*\."+re.escape(n)+r"' depends on axioms: \[([^\]]*)\]",log)
@@ -81,5 +91,5 @@ jobs:
                       continue
                   raise SystemExit('missing: '+n)
               assert set(x.strip() for x in m.group(1).split(',') if x.strip()) <= {'propext','Classical.choice','Quot.sound'}
-          print('PASS: all 25 named endpoints standard-only')
+          print('PASS: all 35 named endpoints standard-only')
           PY

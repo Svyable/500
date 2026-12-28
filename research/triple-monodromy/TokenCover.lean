@@ -72,6 +72,7 @@ theorem unique_reindex {t u : Fin 3 → V} (ht : Function.Injective t)
   refine ⟨p, hp, ?_⟩
   intro q hq
   ext i
+  change q i = p i
   apply ht
   exact (congrFun hq i).symm.trans (congrFun hp i)
 
@@ -157,6 +158,112 @@ theorem unique_slide_lift {a b : Config H} (h : (configGraph H).Adj a b)
   refine ⟨u, ⟨hu, hub⟩, ?_⟩
   intro w hw
   exact move_unique_of_range H ht hw.1 hu (hw.2.trans hub.symm)
+
+/-- A fixed reference labelling at each unordered configuration. -/
+noncomputable def canonical (a : Config H) : Fin 3 → V := Classical.choose a.2
+
+theorem canonical_legal (a : Config H) : Legal H (canonical H a) :=
+  (Classical.choose_spec a.2).1
+
+theorem canonical_range (a : Config H) : Set.range (canonical H a) = a.1 :=
+  (Classical.choose_spec a.2).2
+
+/-- The label fiber over a configuration is exactly the six permutations. -/
+noncomputable def fiberEquiv (a : Config H) :
+    S3 ≃ {t : Fin 3 → V // Legal H t ∧ Set.range t = a.1} :=
+  Equiv.ofBijective (fun p =>
+    ⟨canonical H a ∘ p, legal_reindex H (canonical_legal H a) p,
+      (range_reindex _ p).trans (canonical_range H a)⟩) (by
+    constructor
+    · intro p q hpq
+      ext i
+      change p i = q i
+      exact (canonical_legal H a).1 (congrFun (congrArg Subtype.val hpq) i)
+    · rintro ⟨t, ht, hr⟩
+      obtain ⟨p, hp, _⟩ := unique_reindex (canonical_legal H a).1 ht.1
+        ((canonical_range H a).trans hr.symm)
+      exact ⟨p, Subtype.ext hp.symm⟩)
+
+theorem six_sheets (a : Config H) :
+    Nat.card {t : Fin 3 → V // Legal H t ∧ Set.range t = a.1} = 6 := by
+  rw [← Nat.card_congr (fiberEquiv H a), Nat.card_perm]
+  simp
+
+/-- Canonical lift of an unordered edge from its fixed reference labelling. -/
+noncomputable def chosenLift {a b : Config H} (h : (configGraph H).Adj a b) : Fin 3 → V :=
+  Classical.choose (unique_slide_lift H h (canonical_legal H a) (canonical_range H a)).exists
+
+theorem chosenLift_spec {a b : Config H} (h : (configGraph H).Adj a b) :
+    Move H (canonical H a) (chosenLift H h) ∧ Set.range (chosenLift H h) = b.1 :=
+  Classical.choose_spec
+    (unique_slide_lift H h (canonical_legal H a) (canonical_range H a)).exists
+
+/-- Inverse sheet permutation, so physical right-action transport is in traversal order. -/
+noncomputable def edgeLabel {a b : Config H} (h : (configGraph H).Adj a b) : S3 :=
+  (Classical.choose (unique_reindex (canonical_legal H b).1 (chosenLift_spec H h).1.1.1
+    ((canonical_range H b).trans (chosenLift_spec H h).2.symm)).exists)⁻¹
+
+theorem chosenLift_eq {a b : Config H} (h : (configGraph H).Adj a b) :
+    chosenLift H h = canonical H b ∘ (edgeLabel H h)⁻¹ := by
+  unfold edgeLabel
+  rw [inv_inv]
+  exact Classical.choose_spec (unique_reindex (canonical_legal H b).1
+    (chosenLift_spec H h).1.1.1
+    ((canonical_range H b).trans (chosenLift_spec H h).2.symm)).exists
+
+theorem edgeLabel_moves {a b : Config H} (h : (configGraph H).Adj a b) :
+    Move H (canonical H a) (canonical H b ∘ (edgeLabel H h)⁻¹) := by
+  rw [← chosenLift_eq H h]
+  exact (chosenLift_spec H h).1
+
+theorem edgeLabel_reverse {a b : Config H} (h : (configGraph H).Adj a b) :
+    edgeLabel H h.symm = (edgeLabel H h)⁻¹ := by
+  have hm := move_reindex H
+    (move_reverse H (canonical_legal H a) (edgeLabel_moves H h)) (edgeLabel H h)
+  have hr : Move H (canonical H b) (canonical H a ∘ edgeLabel H h) := by
+    simpa [Function.comp_def] using hm
+  have he : canonical H a ∘ (edgeLabel H h.symm)⁻¹ =
+      canonical H a ∘ edgeLabel H h :=
+    move_unique_of_range H (canonical_legal H b) (edgeLabel_moves H h.symm) hr
+      ((range_reindex _ _).trans (range_reindex _ _).symm)
+  have hp : (edgeLabel H h.symm)⁻¹ = edgeLabel H h := by
+    ext i
+    change (edgeLabel H h.symm)⁻¹ i = edgeLabel H h i
+    exact (canonical_legal H a).1 (congrFun he i)
+  calc
+    edgeLabel H h.symm = ((edgeLabel H h.symm)⁻¹)⁻¹ := by simp
+    _ = (edgeLabel H h)⁻¹ := by rw [hp]
+
+theorem arbitrary_sheet_step {a b : Config H} (h : (configGraph H).Adj a b) (g : S3) :
+    Move H (canonical H a ∘ g⁻¹) (canonical H b ∘ (g * edgeLabel H h)⁻¹) := by
+  simpa [Function.comp_def, mul_inv_rev, Equiv.Perm.mul_apply] using
+    move_reindex H (edgeLabel_moves H h) g⁻¹
+
+/-- The actual labelled legal walk that lifts a base walk from any initial sheet. -/
+theorem walk_lifts {a b : Config H} (p : (configGraph H).Walk a b) (g : S3) :
+    Relation.ReflTransGen (Move H) (canonical H a ∘ g⁻¹)
+      (canonical H b ∘ (g * transport (configGraph H) (edgeLabel H) p)⁻¹) := by
+  induction p generalizing g with
+  | nil => simp [transport]
+  | cons h p ih =>
+    have hrest := ih (g * edgeLabel H h)
+    have hstep := Relation.ReflTransGen.single (arbitrary_sheet_step H h g)
+    simpa [transport, mul_assoc] using hstep.trans hrest
+
+/-- At a fixed starting configuration a rotating loop moves all three physical tokens. -/
+theorem rotating_walk_moves_all {a : Config H} (p : (configGraph H).Walk a a)
+    (hr : Rotation (transport (configGraph H) (edgeLabel H) p)) :
+    ∃ u : Fin 3 → V, Relation.ReflTransGen (Move H) (canonical H a) u ∧
+      Set.range u = a.1 ∧ ∀ i, u i ≠ canonical H a i := by
+  let g := transport (configGraph H) (edgeLabel H) p
+  refine ⟨canonical H a ∘ g⁻¹, ?_, (range_reindex _ _).trans (canonical_range H a), ?_⟩
+  · simpa [g] using walk_lifts H p 1
+  · intro i hi
+    have he : g⁻¹ i = i := (canonical_legal H a).1 hi
+    have hfix : g i = i := by
+      have he' := congrArg g he
+      simpa using he'.symm
+    exact hr i hfix
 
 end TokenCover
 end TripleMonodromy
