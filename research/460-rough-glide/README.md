@@ -1,0 +1,3 @@
+# Fixed odd-wheel reflection and the cross-shell obstruction
+
+Candidate on a held research branch. One exact rough-shell mark for the fixed odd-wheel class of every even A >= 2, arbitrarily late; 5-residue obstruction to a common reflected endpoint on consecutive dyadic shells. A single-shell drought cannot be stacked to a pointwise counterexample. No (i)/(iii) closure or priority claim. Testing exact source-level transport under the Svyable translation/glide rule. The rough predicate matches the finite positive-offset formulation of Svyable/500 #486 (d<n and no prime <=d divides n-d). No donor code copied.
