@@ -70,6 +70,7 @@ noncomputable def support (f : V → V) (v : V) : Finset V := by
   classical
   exact Finset.univ.filter fun x => Visits f x v
 
+omit [DecidableEq V] in
 theorem mem_support (f : V → V) (x v : V) :
     x ∈ support f v ↔ Visits f x v := by
   classical
@@ -313,7 +314,7 @@ def owner5 : Fin 4 → Fin 4 := ![0,1,0,3]
 
 theorem greedy5_exact : ∀ i : Fin 4,
     i ≠ 2 ↔ Nat.Coprime (5-(i.val+1)) 5 ∧
-      (∀ j : Fin 4, j<i → j≠2 → Nat.Coprime (5-(i.val+1)) (5-(j.val+1))) := by
+      (∀ j : Fin 4, j < i → j ≠ 2 → Nat.Coprime (5-(i.val+1)) (5-(j.val+1))) := by
   decide
 
 theorem owner5_exact : ∀ i : Fin 4,
