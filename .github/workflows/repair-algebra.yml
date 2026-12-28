@@ -1,0 +1,105 @@
+name: Repair algebra proof and planner
+on:
+  push:
+    branches: [research/exact-content-repair-algebra]
+  pull_request:
+    paths:
+      - research/repair-algebra/**
+      - .github/workflows/repair-algebra.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Check read-only planner on receipts
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          cd research/repair-algebra
+          python3 -m unittest -v
+          python3 repair_plan.py receipts.json --case 985 --observed-head 5e8e1cc8cd0d529571b755de6fc16aaccc13ae10 --observed-main 79435619d1ab3383d2ae74f86cfad4b019225113 > "$RUNNER_TEMP/repair-plan.json"
+          set +e
+          python3 repair_plan.py receipts.json --case 985 --observed-head stale --observed-main 79435619d1ab3383d2ae74f86cfad4b019225113 > "$RUNNER_TEMP/repair-stale.json"
+          rc=$?
+          set -e
+          test "$rc" -eq 2
+          git diff --exit-code -- .
+      - name: Install pinned Lean release
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 4 --retry-delay 2 https://releases.lean-lang.org/lean4/v4.36.0/lean-4.36.0-linux.tar.zst -o "$RUNNER_TEMP/lean.tar.zst"
+          tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/lean-4.36.0-linux/bin" >> "$GITHUB_PATH"
+      - name: Build, audit and replay repair algebra
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd research/repair-algebra
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' RepairAlgebra.lean; then exit 1; fi
+          lake update
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          lake exe cache get
+          lake build -- -DwarningAsError=true
+          lake env lean -DwarningAsError=true RepairAlgebra.lean
+          lake env leanchecker -v RepairAlgebra
+          cat > ExactRepairAudit.lean <<'LEAN'
+          import RepairAlgebra
+          open RepairAlgebra
+          #print axioms write_respects
+          #print axioms write_untouched
+          #print axioms preserves
+          #print axioms compatible_iff
+          #print axioms obstruction_iff
+          #print axioms commute_iff
+          #print axioms write_idempotent
+          #print axioms batch_untouched
+          #print axioms batch_preserves
+          #print axioms batch_respects
+          #print axioms batch_order_independent
+          #print axioms batch_perm
+          #print axioms mem_diff
+          #print axioms write_diff
+          #print axioms repair_reviewed
+          #print axioms repair_current
+          #print axioms repair_protected
+          #print axioms conflicts_empty_iff
+          #print axioms safeRepair_some_iff
+          #print axioms safeRepair_respects
+          #print axioms canonical_set
+          #print axioms canonical_sorted
+          #print axioms canonical_nodup
+          #print axioms canonical_idempotent
+          #print axioms canonical_fixed_iff
+          #print axioms addImports_set
+          #print axioms addImports_commute
+          #print axioms addImports_idempotent
+          #print axioms cas_success_iff
+          #print axioms cas_stale
+          #print axioms cas_rejection_keeps
+          #print axioms predecessor_insertion_fails
+          #print axioms same_key_fails
+          #print axioms stale_fails
+          LEAN
+          lake env lean -DwarningAsError=true ExactRepairAudit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          ns=["write_respects","write_untouched","preserves","compatible_iff","obstruction_iff","commute_iff","write_idempotent","batch_untouched","batch_preserves","batch_respects","batch_order_independent","batch_perm","mem_diff","write_diff","repair_reviewed","repair_current","repair_protected","conflicts_empty_iff","safeRepair_some_iff","safeRepair_respects","canonical_set","canonical_sorted","canonical_nodup","canonical_idempotent","canonical_fixed_iff","addImports_set","addImports_commute","addImports_idempotent","cas_success_iff","cas_stale","cas_rejection_keeps","predecessor_insertion_fails","same_key_fails","stale_fails"]
+          log=open('audit.log').read()
+          for n in ns:
+              m=re.search(r"'[^']*\."+re.escape(n)+r"' depends on axioms: \[([^\]]*)\]",log)
+              if not m:
+                  if re.search(r"'[^']*\."+re.escape(n)+r"' does not depend on any axioms",log):
+                      continue
+                  raise SystemExit('missing: '+n)
+              assert set(x.strip() for x in m.group(1).split(',') if x.strip()) <= {'propext','Classical.choice','Quot.sound'}
+          print('PASS: all 34 named endpoints standard-only')
+          PY
