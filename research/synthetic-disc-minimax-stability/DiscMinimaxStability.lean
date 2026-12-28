@@ -329,9 +329,9 @@ theorem diagonal_value (r d x : ℝ) :
           field_simp [hn.ne'] <;> ring]
       apply (div_le_iff₀ hn).2
       linarith
-    · exact score_nonneg _ _ _ _
-  have h : ∀ a, score (diagonal r) (fun _ => d) x a₀ ≤
-      score (diagonal r) (fun _ => d) x a := by
+    · exact score_nonneg (diagonal (I := I) r) (fun _ => d) x a
+  have h : ∀ a : StdSimplex ℝ I, score (diagonal (I := I) r) (fun _ => d) x a₀ ≤
+      score (diagonal (I := I) r) (fun _ => d) x a := by
     intro a
     rw [ha₀]
     exact hmin a
