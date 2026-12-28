@@ -177,7 +177,7 @@ theorem subcubic {L : ℕ} (hL : 0<L) (v : Node L) :
           rw [ite_eq_right (by omega : ¬ j.val < 2), hi] at hv
           omega
         have hj' : j=0 ∨ j=1 := by
-          fin_cases j <;> norm_num at * <;> simp_all
+          fin_cases j <;> norm_num at *
         obtain rfl | rfl := hj' <;> rw [hw.2] <;> simp [middle]
     · by_cases hi' : i.val=L
       · apply neighbor_bound {core (prev i),middle 2,middle 3} card_le_three
@@ -201,7 +201,7 @@ theorem subcubic {L : ℕ} (hL : 0<L) (v : Node L) :
             rw [ite_eq_left (by omega : j.val < 2), hi'] at hv
             omega
           have hj' : j=2 ∨ j=3 := by
-            fin_cases j <;> norm_num at * <;> simp_all
+            fin_cases j <;> norm_num at *
           obtain rfl | rfl := hj' <;> rw [hw.2] <;> simp [middle]
       · apply neighbor_bound {core (prev i),core (next i)}
           (card_le_two.trans (by decide))
