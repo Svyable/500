@@ -28,13 +28,13 @@ theorem insertCode_comm (a b : Nat) (l : List Nat) :
       induction l with
       | nil => simp [insertCode,hale,hblt]
       | cons c cs ih =>
-        by_cases ha : a≤c <;> by_cases hb : b≤c <;> simp [insertCode,*] <;> omega
+        by_cases ha : a≤c <;> by_cases hb : b≤c <;> first | omega | simp [insertCode, *]
     · have hble : b≤a := hab.le
       have halt : ¬a≤b := by omega
       induction l with
       | nil => simp [insertCode,hble,halt]
       | cons c cs ih =>
-        by_cases ha : a≤c <;> by_cases hb : b≤c <;> simp [insertCode,*] <;> omega
+        by_cases ha : a≤c <;> by_cases hb : b≤c <;> first | omega | simp [insertCode, *]
 
 theorem directKey_perm {a b : List Edge} (h : a.Perm b) : directKey a=directKey b := by
   unfold directKey
@@ -94,7 +94,7 @@ theorem transform_X (T : Cycle9Frame G) (r : Fin 9) (b : Bool) (i : Fin 9) :
 
 theorem transform_C (T : Cycle9Frame G) (r : Fin 9) (b : Bool) (i : Fin 9) :
     (transform T r b).C i=T.C (prev r b i) := by
-  cases b <;> simp [transform,prev,rotate9,reflect9,sub_eq_add_neg]
+  cases b <;> simp [transform,prev,rotate9,reflect9,sub_eq_add_neg] <;> rfl
 
 theorem transform_X9s (T : Cycle9Frame G) (r : Fin 9) (b : Bool) :
     (transform T r b).X9s=T.X9s := by
@@ -119,7 +119,7 @@ theorem transform_C9s (T : Cycle9Frame G) (r : Fin 9) (b : Bool) :
 variable {T : Cycle9Frame G} (F : NineSpokeFourContext T)
 include F
 
-def transformContext (r : Fin 9) (b : Bool) : NineSpokeFourContext (transform T r b) where
+theorem transformContext (r : Fin 9) (b : Bool) : NineSpokeFourContext (transform T r b) where
   cubic := F.cubic
   girth := F.girth
   edges := F.edges
@@ -131,9 +131,9 @@ theorem orient_mem_direct {a b : Fin 9} (h : G.Adj (T.X a) (T.X b)) :
     orientFin a b∈T.Direct9 := by
   have hn : a≠b := fun he=>h.ne (congrArg T.X he)
   rcases lt_or_gt_of_ne hn with hlt|hlt
-  · exact F.direct_mem.mpr ⟨by simp [orientFin,min_eq_left hlt.le,max_eq_right hlt.le],
+  · exact F.direct_mem.mpr ⟨by simpa [orientFin,min_eq_left hlt.le,max_eq_right hlt.le] using hlt,
       by simpa [orientFin,min_eq_left hlt.le,max_eq_right hlt.le] using h⟩
-  · exact F.direct_mem.mpr ⟨by simp [orientFin,min_eq_right hlt.le,max_eq_left hlt.le],
+  · exact F.direct_mem.mpr ⟨by simpa [orientFin,min_eq_right hlt.le,max_eq_left hlt.le] using hlt,
       by simpa [orientFin,min_eq_right hlt.le,max_eq_left hlt.le] using h.symm⟩
 
 omit F in
@@ -164,9 +164,9 @@ theorem directList_transform_perm (r : Fin 9) (b : Bool) :
     have hq : q∈directList (T:=T) := (directList_mem q).mpr (F.orient_mem_direct ha)
     refine List.mem_map.mpr ⟨q,hq,?_⟩
     rcases orient_cases (prev r b p.1) (prev r b p.2) with hh|hh
-    · simp only [q,hh,movePair,Prod.fst,Prod.snd,relabel_prev]
+    · simp only [q,hh,movePair,relabel_prev]
       exact orient_sorted hlt
-    · simp only [q,hh,movePair,Prod.fst,Prod.snd,relabel_prev]
+    · simp only [q,hh,movePair,relabel_prev]
       rw [orient_swap]
       exact orient_sorted hlt
   · intro hp
@@ -198,7 +198,7 @@ theorem transform_key (r : Fin 9) (b : Bool) :
       C9NineFourKey.directKey_perm ((F.directList_transform_perm r b).map pairNat)
     _ = _ := by
       apply C9NineFourKey.directKey_codes
-      simp only [List.map_map,Function.comp_apply]
+      simp only [List.map_map]
       congr 1
       funext p
       exact orient_code _ _
@@ -217,7 +217,7 @@ omit F in
 theorem direct_same_X {A B : Cycle9Frame G} (h : ∀ i, A.X i=B.X i) :
     numericList A=numericList B := by
   have hx : A.X=B.X := funext h
-  have he : A.Direct9=B.Direct9 := by simp [Direct9,DoubleSet,hx]
+  have he : A.Direct9=B.Direct9 := by simp [Direct9,DoubleSet,hx] <;> rfl
   simp [numericList,directList,he]
 
 theorem exists_canonical :
@@ -242,9 +242,10 @@ theorem exists_canonical :
         (fun e=>(C9NineFourKey.dihedral n e.1,C9NineFourKey.dihedral n e.2))) := by
     rw [FA.transform_key]
     unfold numericList
-    simp only [List.map_map,Function.comp_apply]
+    simp only [List.map_map]
     congr 1
-    funext q
+    apply List.map_congr_left
+    intro q _
     exact Prod.ext (numeric_match s q.1) (numeric_match s q.2)
   obtain ⟨t,d,ht⟩ := prev_comp_closed p.1 r p.2 b
   have hs : numericList (transform A r b)=numericList (transform T t d) := by
@@ -282,3 +283,4 @@ end Erdos934Subcubic
 #print axioms Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.numeric_match
 #print axioms Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.direct_same_X
 #print axioms Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.exists_canonical
+#print axioms Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.transformContext
