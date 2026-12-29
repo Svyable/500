@@ -1,9 +1,9 @@
 /- Copyright (c) 2026 Sven Hardy Benson. SPDX-License-Identifier: Apache-2.0
 Native collision cap in any cubic 32-vertex graph with no far edge pair.
 No girth assumption is needed for this necessary condition. -/
-import Endpoint47Bridge
+import AdjacentRoot
 import C9Collision
-import Mathlib.Logic.Equiv.Fintype
+import C9CollisionPermImport
 namespace Erdos934Subcubic
 open Finset SimpleGraph C9Collision
 set_option maxHeartbeats 5000000
@@ -53,7 +53,7 @@ theorem native_nexts_le (hd : ∀ v,(H.neighborFinset v).card=3)
   rw [List.toFinset_card_of_nodup hnodup] at hc
   have hN : N.card≤2 := by
     unfold N
-    exact card_image_le.trans (by rw [card_erase_of_mem hU,hd]; decide)
+    exact card_image_le.trans (by rw [card_erase_of_mem hU,hd])
   exact hc.trans hN
 
 theorem native_walk_cover {x z : Fin 32} (p : H.Walk x z) (hp : p.length<4)
@@ -92,15 +92,23 @@ theorem native_edge_cover (hf : ¬HasFarEdges H 4) {u v w x : Fin 32}
     canonEdge w.val x.val∈rootedEnds (nativeAdj H) (u.val,v.val) := by
   obtain ⟨a,ha,b,hb,p,hp⟩ := near_edges H hf huv hwx
   simp only [Set.mem_insert_iff,Set.mem_singleton_iff] at ha hb
-  rcases ha with rfl|rfl <;> rcases hb with rfl|rfl
-  · exact native_walk_cover H p hp v x hwx
-  · rw [canonEdge_comm w.val x.val]
-    exact native_walk_cover H p hp v w hwx.symm
-  · exact (rooted_swap (nativeAdj H) u.val v.val _).mpr
-      (native_walk_cover H p hp u x hwx)
-  · rw [canonEdge_comm w.val x.val]
-    exact (rooted_swap (nativeAdj H) u.val v.val _).mpr
-      (native_walk_cover H p hp u w hwx.symm)
+  rcases ha with ha|ha
+  · subst a
+    rcases hb with hb|hb
+    · subst b
+      exact native_walk_cover H p hp v x hwx
+    · subst b
+      rw [canonEdge_comm w.val x.val]
+      exact native_walk_cover H p hp v w hwx.symm
+  · subst a
+    rcases hb with hb|hb
+    · subst b
+      exact (rooted_swap (nativeAdj H) u.val v.val _).mpr
+        (native_walk_cover H p hp u x hwx)
+    · subst b
+      rw [canonEdge_comm w.val x.val]
+      exact (rooted_swap (nativeAdj H) u.val v.val _).mpr
+        (native_walk_cover H p hp u w hwx.symm)
 
 def modFin32 (n : Nat) : Fin 32 := ⟨n%32,Nat.mod_lt n (by decide)⟩
 
@@ -132,8 +140,13 @@ theorem native_distinct_cover (hd : ∀ v,(H.neighborFinset v).card=3)
       (mem_distinctEnds _ _).mpr hk
     exact mem_image.mpr ⟨_,List.mem_toFinset.mpr hm,labelSym_canon w x⟩
   have h := card_le_card hn
-  rw [cubic_fin32_edges H hd] at h
-  exact h.trans (card_image_le.trans List.toFinset_card_le)
+  have hec : H.edgeFinset.card=48 := by
+    have hs := H.sum_degrees_eq_twice_card_edges
+    have he : ∀ v,H.degree v=3 := hd
+    simp only [he,sum_const,card_univ,Fintype.card_fin,nsmul_eq_mul] at hs
+    omega
+  rw [hec] at h
+  exact h.trans (card_image_le.trans (List.toFinset_card_le L))
 
 theorem native_collision_cap (hd : ∀ v,(H.neighborFinset v).card=3)
     (hf : ¬HasFarEdges H 4) (g : C9Loss4.Graph)
@@ -157,14 +170,24 @@ theorem native_collision_of_partial (hd : ∀ v,(H.neighborFinset v).card=3)
   classical
   let f : Fin n→Fin 32 := fun i=>⟨i.val,lt_of_lt_of_le i.isLt hn⟩
   let k : Fin n→Fin 32 := fun i=>lab i.val
-  have hfI : Function.Injective f := fun i j h=>Fin.ext (congrArg Fin.val h)
+  have hfI : Function.Injective f := fun i j h=>Fin.ext (congrArg (fun q : Fin 32=>q.val) h)
   have hkI : Function.Injective k :=
     fun i j h=>Fin.ext (hinj i.val i.isLt j.val j.isLt h)
   obtain ⟨σ,hσ⟩ := Equiv.Perm.exists_extending_pair f k hfI hkI
   let J := H.comap σ
   let _ : DecidableRel J.Adj := Classical.decRel _
   let iso : J ≃g H := SimpleGraph.Iso.comap σ _
-  have hJfar : ¬HasFarEdges J 4 := fun h=>hf ((iso_far_iff iso).mp h)
+  have hJfar : ¬HasFarEdges J 4 := by
+    rintro ⟨u,v,w,x,huv,hwx,hfar⟩
+    apply hf
+    refine ⟨iso u,iso v,iso w,iso x,iso.map_adj_iff.mpr huv,iso.map_adj_iff.mpr hwx,?_⟩
+    intro a ha b hb
+    simp only [Set.mem_insert_iff,Set.mem_singleton_iff] at ha hb
+    rcases ha with rfl|rfl <;> rcases hb with rfl|rfl
+    · rw [iso.edist_eq]; exact hfar u (by simp) w (by simp)
+    · rw [iso.edist_eq]; exact hfar u (by simp) x (by simp)
+    · rw [iso.edist_eq]; exact hfar v (by simp) w (by simp)
+    · rw [iso.edist_eq]; exact hfar v (by simp) x (by simp)
   have hJdeg : ∀ v,(J.neighborFinset v).card=3 := by
     intro v
     change J.degree v=3
