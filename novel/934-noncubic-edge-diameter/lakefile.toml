@@ -351,3 +351,15 @@ name = "CycleNineM8T2Allowed"
 
 [[lean_lib]]
 name = "CycleNineCorePositiveWalk"
+
+[[lean_lib]]
+name = "CycleNineM8T2SharedAllowed"
+
+[[lean_lib]]
+name = "CycleNineM8T2OuterPP"
+
+[[lean_lib]]
+name = "CycleNineM8T2FrameGood"
+
+[[lean_lib]]
+name = "CycleNineM8T2PPBudget"

@@ -1,4 +1,4 @@
-name: Erdos 934 actual eight-spoke/two-direct actual tariff and direct allowed diagnostic
+name: Erdos 934 actual eight-spoke/two-direct actual frameGood, shared allowed and PP cost diagnostic
 on:
   push:
     branches: [research/934-m8-t2-coordinates-integrated-held]
@@ -58,6 +58,10 @@ jobs:
           test "$(git hash-object CycleNineM8T2SafeCore.lean)" = "79be17c04001695fdfbdb577c053e19939c1ad86"
           test "$(git hash-object CycleNineM8T2Allowed.lean)" = "c25087f388b4665302c3e7a0f7e81a97deedad52"
           test "$(git hash-object CycleNineCorePositiveWalk.lean)" = "b2a204a5492e9ac7157cf5b73ab4f3b3ba3ca2ee"
+          test "$(git hash-object CycleNineM8T2SharedAllowed.lean)" = "ba4f7fd78f60a41e6b60e3ecda44ab2216ba06d7"
+          test "$(git hash-object CycleNineM8T2OuterPP.lean)" = "0cdb811ee037ee5af8b276b2f1187962c0e0880a"
+          test "$(git hash-object CycleNineM8T2FrameGood.lean)" = "61ae26a57719b6c82e0f80d95a1b1f5a0665f329"
+          test "$(git hash-object CycleNineM8T2PPBudget.lean)" = "696b6ebf780f1de94b9e362c16fbf1ffbb8a3167"
           python3 - <<'PY'
           from pathlib import Path
           m7=Path("CycleNineR2FrameCensus.lean")
@@ -71,7 +75,7 @@ jobs:
           assert defn in p.read_text()
           print("DEFINITION ONLY DIAGNOSTIC: exact core/direct/allowed/demand/tariff/frameGood definitions, no numeric census coverage proof")
           PY
-      - name: Build and audit actual tariff, direct allowed and general core walk
+      - name: Build and audit actual frameGood and PP cost
         run: |
           set -euo pipefail
           lake update
@@ -80,14 +84,14 @@ jobs:
           for m in CycleNineM8T2NumericDegree CycleNineM8T2NativeParents; do
             lake env lean -DwarningAsError=true "$m.lean" | tee "$m-audit.log"
           done
-          lake build CycleNineM8T2Data CycleNineM8T2Allowed CycleNineCorePositiveWalk 2>&1 | tee native-degree-parent-build.log
-          for m in CycleNineM8T2TariffFlags CycleNineM8T2Tariff CycleNineM8T2Data CycleNineM8T2SafeCore CycleNineM8T2Allowed CycleNineCorePositiveWalk; do
+          lake build CycleNineM8T2FrameGood CycleNineM8T2PPBudget 2>&1 | tee native-degree-parent-build.log
+          for m in CycleNineM8T2SharedAllowed CycleNineM8T2OuterPP CycleNineM8T2FrameGood CycleNineM8T2PPBudget; do
             lake env lean -DwarningAsError=true "$m.lean" | tee "$m-audit.log"
           done
           python3 - <<'PY'
           from pathlib import Path
           import re
-          for module in ["CycleNineM8T2NumericDegree","CycleNineM8T2NativeParents","CycleNineM8T2TariffFlags","CycleNineM8T2Tariff","CycleNineM8T2Data","CycleNineM8T2SafeCore","CycleNineM8T2Allowed","CycleNineCorePositiveWalk"]:
+          for module in ["CycleNineM8T2NumericDegree","CycleNineM8T2NativeParents","CycleNineM8T2SharedAllowed","CycleNineM8T2OuterPP","CycleNineM8T2FrameGood","CycleNineM8T2PPBudget"]:
               expected=re.findall(r"^#print axioms\s+([\w.]+)",Path(module+".lean").read_text(),re.M)
               rows=re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]*)\]",Path(module+"-audit.log").read_text())
               assert expected and len(rows)==len(expected),(expected,rows)
@@ -97,6 +101,5 @@ jobs:
       - name: Fresh diagnostic kernel replay
         run: |
           set -euo pipefail
-          lake env leanchecker --fresh CycleNineM8T2Data
-          lake env leanchecker --fresh CycleNineM8T2Allowed
-          lake env leanchecker --fresh CycleNineCorePositiveWalk
+          lake env leanchecker --fresh CycleNineM8T2FrameGood
+          lake env leanchecker --fresh CycleNineM8T2PPBudget
