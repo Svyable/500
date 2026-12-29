@@ -65,7 +65,7 @@ theorem positiveEdges_shape (es ss : List Edge)
   obtain ⟨u,hu,h⟩ := List.mem_flatMap.mp he
   obtain ⟨v,hv,rfl⟩ := List.mem_map.mp h
   have hu' := List.mem_range.mp hu
-  have hg := parents_row_guard es ss hs _ (by rw [getD_at _ _ _ hu']; exact List.get_mem _ _)
+  have hg := parents_row_guard es ss hs ((parents es ss).getD u []) (by rw [getD_at _ _ _ hu']; exact List.get_mem _ _)
   have hv' := hg.2.1 v hv
   change 18≤18+u ∧ 18+u<18+(parents es ss).length ∧ 9≤9+v ∧ 9+v<18
   omega
@@ -76,7 +76,7 @@ theorem positiveEdges_nodup (es ss : List Edge) (hs : ∀ e∈ss,e.1<e.2 ∧ e.2
   refine ⟨?_,?_⟩
   · intro u hu
     have hu' := List.mem_range.mp hu
-    have hg := parents_row_guard es ss hs _ (by rw [getD_at _ _ _ hu']; exact List.get_mem _ _)
+    have hg := parents_row_guard es ss hs ((parents es ss).getD u []) (by rw [getD_at _ _ _ hu']; exact List.get_mem _ _)
     apply List.Nodup.map _ hg.1
     intro v w he
     have h := congrArg Prod.snd he
@@ -224,7 +224,7 @@ theorem native_positive_adj_iff (xs : List V)
     G.Adj (nativeLab T xs (18+u)) (nativeLab T xs (9+r.val)) ↔
       r.val∈F.nativeParents.getD u [] := by
   have hp : u<F.nativeParents.length := by rw [← F.native_parent_length xs hm]; exact hu
-  have hguard := C9NineFourKey.parents_row_guard _ _ F.native_shared_guard _
+  have hguard := C9NineFourKey.parents_row_guard _ _ F.native_shared_guard (F.nativeParents.getD u [])
     (by rw [C9NineFourKey.getD_at _ _ _ hp]; exact List.get_mem _ _)
   have hsmall : 9+r.val<18 := by omega
   rw [nativeLab_positive _ hu,nativeLab_core _ hsmall,coreLab_spoke]
@@ -253,7 +253,7 @@ theorem native_core_actual (xs : List V)
   · obtain ⟨u,hu,h⟩ := List.mem_flatMap.mp he
     obtain ⟨v,hv,rfl⟩ := List.mem_map.mp h
     have hu' : u<F.nativeParents.length := List.mem_range.mp hu
-    have hguard := C9NineFourKey.parents_row_guard _ _ F.native_shared_guard _
+    have hguard := C9NineFourKey.parents_row_guard _ _ F.native_shared_guard (F.nativeParents.getD u [])
       (by rw [C9NineFourKey.getD_at _ _ _ hu']; exact List.get_mem _ _)
     have hv' := hguard.2.1 v hv
     have hxu : u<xs.length := by rw [F.native_parent_length xs hm]; exact hu'
@@ -353,7 +353,7 @@ theorem native_positive_row_iff (xs : List V)
         omega
   · intro hr
     exact ⟨(18+u,9+r.val),List.mem_append.mpr (Or.inr
-      ((C9NineFourKey.positiveEdges_mem _ _ _ _).mpr ⟨by omega,hr⟩)),Or.inl rfl⟩
+      ((C9NineFourKey.positiveEdges_mem _ _ _ _).mpr ⟨by change u<F.nativeParents.length; omega,hr⟩)),Or.inl rfl⟩
 
 end NineSpokeFourContext
 end Cycle9Frame
@@ -366,7 +366,7 @@ end Erdos934Subcubic
 #print axioms C9NineFourKey.positiveEdges_shape
 #print axioms C9NineFourKey.positiveEdges_nodup
 #print axioms C9NineFourKey.addEdges_row_inserted
-#print axioms Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.addEdges_zero_row_iff
+#print axioms C9NineFourKey.addEdges_zero_row_iff
 #print axioms Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.nativeLab_core
 #print axioms Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.nativeLab_positive
 #print axioms Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.nativeLab_injective
