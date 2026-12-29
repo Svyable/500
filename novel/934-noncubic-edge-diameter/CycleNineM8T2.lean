@@ -112,11 +112,11 @@ theorem cards :
   change (∑ z∈T.O9s,T.qR1 z)=∑ z∈T.L9s,T.qR1 z at hsumE
   rw [←hpart,sum_union hdis] at hsumE
   have hA : (∑ z∈A,T.qR1 z)=A.card := by
-    rw [sum_congr rfl (fun z hz=>(mem_filter.mp hz).2)]
-    rw [sum_const,nsmul_eq_mul,mul_one]
+    have he : ∀ z∈A,T.qR1 z=(1:ℕ) := fun z hz => (mem_filter.mp hz).2
+    rw [sum_congr rfl he,sum_const,nsmul_eq_mul,mul_one] <;> rfl
   have hB : (∑ z∈B,T.qR1 z)=2*B.card := by
-    rw [sum_congr rfl (fun z hz=>(mem_filter.mp hz).2)]
-    rw [sum_const,nsmul_eq_mul,Nat.mul_comm]
+    have he : ∀ z∈B,T.qR1 z=(2:ℕ) := fun z hz => (mem_filter.mp hz).2
+    rw [sum_congr rfl he,sum_const,nsmul_eq_mul,Nat.mul_comm] <;> rfl
   rw [hA,hB,F.totals.2] at hsumE
   have hZ := T.Z9L9_card
   change T.O9s.card=15 ∧ T.L9s.card+B.card=11 ∧ T.Z9s.card=4+B.card
@@ -135,15 +135,17 @@ theorem degree_relation :
     (fun _ _ h=>by omega)
   change (∑ z∈T.O9s,T.qR1 z)=∑ z∈T.L9s,T.qR1 z at hq
   rw [F.totals.2] at hq
-  have hL := sum_congr rfl (fun z (hz : z∈T.L9s)=> F.qd3 (T.L_outer_R1 hz))
+  have hL : (∑ z∈T.L9s,(T.qR1 z+T.dR1 z))=∑ z∈T.L9s,(3:ℕ) :=
+    sum_congr rfl (fun z hz=> F.qd3 (T.L_outer_R1 hz))
   rw [sum_add_distrib,sum_const,nsmul_eq_mul] at hL
+  change (∑ z∈T.L9s,T.qR1 z)+(∑ z∈T.L9s,T.dR1 z)=T.L9s.card*3 at hL
   have hZ : (∑ z∈T.Z9s,T.dR1 z)=3*T.Z9s.card := by
     have hloc : ∀ z∈T.Z9s,T.dR1 z=3 := by
       intro z hz
       have hd := F.qd3 (T.Z_outer_R1 hz)
       rw [T.Z_q0_R1 hz,zero_add] at hd
       exact hd
-    rw [sum_congr rfl hloc,sum_const,nsmul_eq_mul,Nat.mul_comm]
+    rw [sum_congr rfl hloc,sum_const,nsmul_eq_mul,Nat.mul_comm] <;> rfl
   have hLsplit : (∑ z∈T.L9s,T.dL1 z)+(∑ z∈T.L9s,T.dZ1 z)=∑ z∈T.L9s,T.dR1 z := by
     rw [←sum_add_distrib,sum_congr rfl (fun z _=>T.degLZ_R1 z)]
   have hZsplit : (∑ z∈T.Z9s,T.dL1 z)+(∑ z∈T.Z9s,T.dZ1 z)=∑ z∈T.Z9s,T.dR1 z := by
@@ -166,8 +168,9 @@ theorem shared_pair_raw_two (hcount : T.twoParent8.card=2)
     exact T.multi_parent_loss9 y (by change 2≤T.qR1 y; omega)
   have hsum := sum_lt_sum hloc ⟨z,hz,hgt⟩
   rw [sum_const,nsmul_eq_mul,hcount] at hsum
-  have hle := sum_le_sum_of_subset_of_nonneg (filter_subset _ _)
-    (fun _ _ _ => Nat.zero_le _) (f:=fun y=>(T.qR1 y-1)*T.lR1 y)
+  have hsub : T.twoParent8 ⊆ T.O9s := filter_subset _ _
+  have hle := sum_le_sum_of_subset_of_nonneg (f:=fun y=>(T.qR1 y-1)*T.lR1 y)
+    hsub (fun _ _ _ => Nat.zero_le _)
   have hs := F.slack
   omega
 
