@@ -86,7 +86,8 @@ theorem rejectTree_sound (f : C9NineFour.Frame) (d : Data) (reqs : List Req)
   induction c with
   | collision root =>
     intro es pre selected z hs he ht hc
-    have hh := Bool.and_eq_true.mp hc
+    have hh : (C9NineFour.baseEdges f).contains root=true ∧ edgeCollision (placed 18 d pre).g root=true := by
+      simpa only [checkTree,Bool.and_eq_true] using hc
     have hm := List.contains_iff_mem.mp hh.1
     have hp : pre.Sublist full := by
       rw [←he]
@@ -96,7 +97,8 @@ theorem rejectTree_sound (f : C9NineFour.Frame) (d : Data) (reqs : List Req)
     contradiction
   | demand r =>
     intro es pre selected z hs he ht hc
-    have hh := Bool.and_eq_true.mp hc
+    have hh : reqs.contains r=true ∧ !(reqMet f (pre++es) r)=true := by
+      simpa only [checkTree,placed,Bool.and_eq_true] using hc
     have hr := hmet r (List.contains_iff_mem.mp hh.1)
     obtain ⟨e,hm,hw⟩ := List.any_eq_true.mp hr
     have hsub : full.Sublist (pre++es) := by rw [←he]; exact hs.append_left pre
@@ -108,9 +110,11 @@ theorem rejectTree_sound (f : C9NineFour.Frame) (d : Data) (reqs : List Req)
     simp [ht'] at hn
   | localFail u =>
     intro es pre selected z hs he ht hc
-    have hh := Bool.and_eq_true.mp hc
-    have hempty := (Bool.and_eq_true.mp hh.1).1
-    have hu := of_decide_eq_true (Bool.and_eq_true.mp hh.1).2
+    have hh : (es.isEmpty=true ∧ decide (u<C9NineFour.P f)=true) ∧
+        !localAt f d (asPPData (C9NineFour.P f) 18 d (placed 18 d pre)) u=true := by
+      simpa only [checkTree,Bool.and_eq_true] using hc
+    have hempty := hh.1.1
+    have hu := of_decide_eq_true hh.1.2
     have hnil : es=[] := by cases es <;> simp_all
     subst es
     cases hs
