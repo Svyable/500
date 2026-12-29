@@ -300,3 +300,9 @@ name = "CycleNineM9T3Blank"
 
 [[lean_lib]]
 name = "CycleNineM9T3EdgeCounts"
+
+[[lean_lib]]
+name = "C9Loss4NativeFarWitness"
+
+[[lean_lib]]
+name = "CycleNineM9T3Far"
