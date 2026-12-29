@@ -1,0 +1,67 @@
+name: Erdős 934 native domain bridge diagnostic
+on:
+  push:
+    branches: [research/934-native-prefix-held]
+permissions:
+  contents: read
+jobs:
+  native-prefix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: novel/934-noncubic-edge-diameter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Check exact verified definition sources
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin 0cb9e8a7337b25c175e184ecb453338a92431a08
+          git diff --exit-code 0cb9e8a7337b25c175e184ecb453338a92431a08 HEAD -- C9Loss4Finite.lean C9Loss4Semantics.lean lean-toolchain AdjacentRoot.lean
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx|trustCompiler)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' C9Loss4NativePrefix.lean C9Loss4NativeArcs.lean C9Loss4NativeHall.lean
+      - name: Install pinned Lean
+        run: |
+          curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: novel/934-noncubic-edge-diameter/.lake/build
+          key: 934-root-${{ hashFiles('novel/934-noncubic-edge-diameter/lean-toolchain', 'novel/934-noncubic-edge-diameter/EdgeDiameter.lean', 'novel/934-noncubic-edge-diameter/Tokens.lean', 'novel/934-noncubic-edge-diameter/CubicPrune.lean', 'novel/934-noncubic-edge-diameter/FiberPrune.lean', 'novel/934-noncubic-edge-diameter/LayerPrune.lean', 'novel/934-noncubic-edge-diameter/SixCycleTube.lean', 'novel/934-noncubic-edge-diameter/AdjacentRoot.lean') }}
+      - name: Build native graph dependencies
+        run: |
+          set -euo pipefail
+          lake update
+          lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases Mathlib.Data.Fin.VecNotation
+          lake build CycleNineM7LabelTypes
+      - name: Exact definition-prefix diagnostic (not full finite replay)
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/native-prefix"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          p=Path("C9Loss4Finite.lean").read_text()
+          assert p.count("def frame0 : Frame")==1
+          Path(os.environ["RUNNER_TEMP"]+"/native-prefix/C9Loss4Finite.lean").write_text(p.split("def frame0 : Frame")[0]+"\nend C9Loss4\n")
+          PY
+          lean -DwarningAsError=true --root="$RUNNER_TEMP/native-prefix" -o "$RUNNER_TEMP/native-prefix/C9Loss4Finite.olean" "$RUNNER_TEMP/native-prefix/C9Loss4Finite.lean"
+          LEAN_PATH="$RUNNER_TEMP/native-prefix" lean -DwarningAsError=true -o "$RUNNER_TEMP/native-prefix/C9Loss4Semantics.olean" C9Loss4Semantics.lean
+          lake env bash -c 'export LEAN_PATH="$RUNNER_TEMP/native-prefix:$LEAN_PATH"; set -euo pipefail; for m in C9Loss4NativePrefix C9Loss4NativeArcs C9Loss4NativeHall; do lean -DwarningAsError=true -o "$RUNNER_TEMP/native-prefix/$m.olean" "$m.lean"; done' | tee native-audit.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          names={"rowWithin_walk","rowWithin_excluded_path","rowWithin_excluded_edge","noShortPrefixes_native","safeEdges_native","directCover_raw_only9","thirdCover_raw_only9","native_outer_edge_raw9","native_outer_edge_arc_bits9","finite_domain_capacity_cut_on","finite_domain_capacity_cut","no_selection_of_capacity_cut"}
+          rows=re.findall(r"'Erdos934Subcubic(?:\.\w+)?\.(\w+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",Path("native-audit.log").read_text())
+          assert len(rows)==len(names) and {n for n,_ in rows}==names,rows
+          for n,a in rows:
+              assert {x.strip() for x in a.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"}, (n,a)
+          print("exact named native prefix audits",len(rows))
+          PY
+      - name: Independent native definition-prefix replay
+        run: |
+          set -euo pipefail
+          lake env bash -c 'export LEAN_PATH="$RUNNER_TEMP/native-prefix:$LEAN_PATH"; set -euo pipefail; for m in C9Loss4NativePrefix C9Loss4NativeArcs C9Loss4NativeHall; do leanchecker --fresh "$m"; done'
