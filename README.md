@@ -1,65 +1,40 @@
-# Erdős 539 — limits and intermediate depths
+# Erdős 539 · A lower coefficient of 1/9
 
-The main unconditional bounds are in Solution.lean. Write L = log n and
-R(n) = (log h(n) − L/2)/√L. The quadratic lower bound includes sets
-containing zero and leads to the log exponent 1/2. For L ≥ 40000,
+For every integer n with log n ≥ 12000000⁸ + 1, every n-element set of nonnegative integers has at least
 
-    R(n) ≤ 3√(2 log 8)/8 + (log √L + 6)/√L.
+    √n exp(√(log n) / 9)
 
-In particular R(n) is eventually below 0.76475025. Arbitrarily late intervals
-[m,m^3.69] have R(n) below 0.759999. On intervals [m,2m] every coefficient
-above √(log 8)/2 works arbitrarily late.
+distinct reduced numerators a/gcd(a,b). Logs are natural. The theorem uses natural division, including 0/0 = 0. See [the exact Lean statement](ImprovedSolution.lean), Erdos539Sharp.erdos539_sqrtlog_lower_nine. The threshold is enormous. The exponent coefficient is explicit, with no optimality claim. The exact multiplicative order remains open.
 
-The global target below 0.76 is open. Split.cost is a scalar model of
-mixing depths by halving both scales and averaging branch costs.
-The flatten lemma rules out gains from that model. It places no restriction
-on the true h(n). The theorem middle_suffices is conditional on a separate
-intermediate estimate in the band 4·2^s ≤ √L ≤ 4.16·2^s.
-The statement of that missing estimate uses the actual FC threshold.
-No proof of MiddleEstimate is asserted.
+## Proof
 
-The Budget inductive relation allows different population exponents and
-different projection costs for each node. The proof of Budget.estimate
-isolates a square of the difference of the child losses. It proves that
-even optimized asymmetric widths cannot beat the transition within this
-counting model. For three strips the exact population-to-projection ratio
-is 47/26, attained at strip scales 7,3,3 and shift scales 3,5. The
-Comparator endpoint sharp_three_strip spells out the scalar constraints.
-The argument leaves open constructions that lower the cost of a cross-level
-difference or use correlations between layers.
+Write Q for the number of cofactors. First take positive integers. Their valuation vectors F have n distinct elements. The two positive parts of a difference and its negative determine that difference, so |F−F| ≤ Q². Write K=Q²/n, t=log K, s=log n. Projecting coordinates cannot increase the count of positive differences.
 
-## Parent package
+**Slice by support.** Apply Nistal's simultaneous compression to F and −F. It yields a downset G of size n with |G+G| ≤ Kn, whose projections are no larger than the corresponding original projections. The points 2x−ε, with ε binary on supp x and zero elsewhere, lie in G+G and recover x by rounding half upwards. Thus at least n/2 points have 2^|supp x| ≤ 2K. Among pairs of these points some sum z has at least n/(4K) representations. All first summands are distinct. Their supports lie in supp z, and any representation gives 2^|supp z| ≤ 4K². Group **first** summands by exact support. One class contains at least n/(16K³) distinct vectors on a common set of at most 1+log₂ K coordinates. Project back to F. This trades population for dimension relative to Nistal's n/(4K) on at most 2+2 log₂ K coordinates.
 
-### Explicit 0.76478 coefficient
+**Pay the orthant cost in the induction.** For d ≥ 1 put α(d)=1/2+1/(4d−2), R(m)=log(16(1+floor(log₂ m))). In Nistal's pivot induction the log geometric mean M of the two local label counts at the best pivot satisfies
 
-At the inherited cutoff the global coefficient improves to 0.76478. For u = √log n and t = 2^s, the coefficient is 0.75999 when 2.08t ≤ u < 4t and 0.722 when 2.78t ≤ u < 3t. Tighten the log tangent, rebalance the depth and keep the exact FC definition. The transition lemma tests the scalar estimate at u = 2.04t. It limits this method only. A global coefficient below 0.76 remains open.
+    M ≥ α(d) log m − d log 2 − 32 log₂(2d) R(m).
 
-For every B there is m > B with the 0.75999 estimate on the whole interval [m,m²] and 0.722 on [m,2m]. Take m = ceil(exp(7.8 · 4^s)) for sufficiently large s.
+Here is the change to the proof of his Theorem 2. For a mixed split p+q=d, p≤q, write A=α(p), B=α(q). In the inequality for (1+2A)M the two child dimension costs and the orthant cost together are (1+A+B)d log 2. Since B≤A this is at most (1+2A)d log 2. Keep that entire multiplier before dividing. The logarithmic child costs use log₂(2p)+log₂(2q)≤2 log₂ d. Their slack of 64R covers the product lemma overhead and 2R for the imbalanced split, as in Nistal's proof. The pure and small cases use only nonnegativity and the retained 32R. See common_loss_bound in SharpAlgebra and mixed_scale (namespace Erdos539Sharp), then SharpFinite. The donor's displayed dimension cost was 32d log 2.
 
-Source-based adaptation of the same-author previously certified theorem:
-Svyable/500@09680b6cebe115952fc173a1ac83c20d59269446, PR #495. The source
-pin remains unchanged. This isolated root snapshot contains only the
-consumed four proof modules and independent Challenge/Solution statements.
-In the source theorem the cutoff was already chosen as ceil(exp(25000000000000));
-here it is exposed in the compared theorem type. The cofactor threshold is
-the exact zero-inclusive Formal Conjectures definition. The proposed
-entry is a stronger explicit upper bound, not a solution of the full
-multiplicative-order problem.
+**Combine.** The local counts on the projection are at most Q. With δ=1/(4d−2) this gives
 
-**Attribution:** Schmitt et al., ProofCouncil, arXiv:2607.09474v1 Appendix A,
-for the classical antidiagonal strip and general separated suspension.
-The explicit variable-depth K=t²V balances the positive-difference
-payments and improves the previous explicit coefficient. FC definition
-copied under Apache-2.0. Nistal lower side is background only.
-No ProofCouncil donor code is imported. No historical priority claim.
-A targeted prior-art search found no stronger explicit upper coefficient;
-the source article states an unspecified C and Nistal identifies its optimum
-as open. Earlier unpublished Bollobás–Leader announcement credited by the
-ProofCouncil paper remains a priority caveat.
+    δ(s−3t−4) ≤ 3t+5+64 log(2d) log(96s).
 
-Run bash verify-comparator.sh for same-statement comparison with the
-Lean, NanoDa and con-ron kernels, leanchecker replay of every proof module,
-and an altered-statement negative control (the global statement is mutated to 0.76). The exact-head
-workflow runs it and, separately, the official Palomar full mechanical
-preflight, which does not submit or register the entry. Comparator names no
-definition holes, so the FC threshold definitions are compared in full.
+The zero-dimensional case already gives s≤3t+log 16. Otherwise d≤1+3t/2 and multiplication gives
+
+    s ≤ 18(t+2)² + 384(t+2) log(2d) log(96s).
+
+If t+1≥√s the result is immediate. Otherwise put v=s^(1/8)≥12000000. The last term is at most 196608 v⁷ ≤ s/20 by bounding t+2, log(2d), log(96s) by 2v⁴,16v,16v² respectively. Hence s≤19(t+2)² and √s≤4.4t. Thus log Q≥s/2+√s/8.8. Erasing zero loses at most log 2 in s and retains at least 99% of √s. The spare margin gives 1/9. Take the ceiling and the supremum in the FC definition.
+
+## Sharpness check
+
+[Boundary.lean](Boundary.lean) rules out replacing 1+log₂ K by log₂ K at the same retention. Take {0,...,128} on one coordinate, K=257/129. Then K<2 forces the empty projection, while 16K³<129. More generally [0,M−1]^d has K=(2−1/M)^d. For fixed d and M>16·8^d every proper coordinate projection is too small. Thus the leading coefficient 1 of log₂ K cannot be lowered with a fixed additive allowance, even for any fixed polynomial retention loss (take M sufficiently large). This last family argument is on paper. No sharpness of the cubic loss or 1/9 is asserted.
+
+## Provenance and reproduction
+
+* Erdős (1973), Problems and results on combinatorial number theory, §5. [FC source](https://github.com/google-deepmind/formal-conjectures/blob/76f286544b817c59272a68fb4486470e08c4ffa2/FormalConjectures/ErdosProblems/539.lean). Only the threshold definitions are reproduced.
+* Jaime Nistal, [paper](https://conjectures.nist.al/papers/erdos539-logarithmic-scale/paper.pdf), [Lean source](https://github.com/n1stal/conjecture-lab/tree/09e61b4b3c04bb09bb98bdc924eae7365747fcda/research/erdos539-logarithmic-scale/lean), Apache 2.0. He proved the logarithmic lower scale with 1/64000. Sharp modules are his, with modifications to SharpAlgebra and SharpReduction and truncation of SharpNumber here. Earlier work of Kitamura and the upper construction of [Schmitt et al.](https://arxiv.org/abs/2607.09474v1) are credited in his paper.
+* [Svyable prior 1/64](https://github.com/Svyable/500/tree/4ab536b09c1cd4027d1d9ae2f8721eccd10d5194/research/erdos-539-sqrtlog-coefficient) supplies the final conversion and zero handling adapted here. [Upper-side comparison](https://github.com/Svyable/500/tree/ff6c511008d8de5a67429be5f0d1838e384b1f5c). Historical priority has not been established.
+* Lean 4.36.0, Mathlib fc4f59e577feb1a4956671bc04ac18aaaf8cd842. Run bash ci.sh. The proof and boundary contain no admissions. Challenge is exclusively the standard Comparator statement stub, never imported by the solution. Comparator checks the full definitions with no definition holes. A negative control changes 1/9 to 1/8. This is a standalone research snapshot. No registry submission or endorsement is implied.

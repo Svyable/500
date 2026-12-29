@@ -1,9 +1,8 @@
-name = "Erdos539Upper"
+name = "SupportSlice"
 version = "0.1.0"
-defaultTargets = ["Solution"]
+defaultTargets = ["ImprovedSolution", "Boundary"]
 
 [leanOptions]
-autoImplicit = false
 warn.sorry = true
 
 [[require]]
@@ -12,19 +11,49 @@ git = "https://github.com/leanprover-community/mathlib4.git"
 rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
 
 [[lean_lib]]
-name = "Gadget"
+name = "SharpCore"
 
 [[lean_lib]]
-name = "Bridge"
+name = "SharpAlgebra"
 
 [[lean_lib]]
-name = "VariableCore"
+name = "SharpAsymptotic"
 
 [[lean_lib]]
-name = "VariableWidth"
+name = "SharpCompression"
+
+[[lean_lib]]
+name = "SharpReflection"
+
+[[lean_lib]]
+name = "SharpReduction"
+
+[[lean_lib]]
+name = "SharpPrefix"
+
+[[lean_lib]]
+name = "SharpOneSided"
+
+[[lean_lib]]
+name = "SharpProduct"
+
+[[lean_lib]]
+name = "SharpOrthant"
+
+[[lean_lib]]
+name = "SharpFinite"
+
+[[lean_lib]]
+name = "SharpNumber"
+
+[[lean_lib]]
+name = "ImprovedNumber"
+
+[[lean_lib]]
+name = "ImprovedSolution"
+
+[[lean_lib]]
+name = "Boundary"
 
 [[lean_lib]]
 name = "Challenge"
-
-[[lean_lib]]
-name = "Solution"

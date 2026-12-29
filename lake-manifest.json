@@ -111,7 +111,7 @@
       "configFile": "lakefile.toml"
     }
   ],
-  "name": "Erdos539Upper",
+  "name": "SupportSlice",
   "lakeDir": ".lake",
   "fixedToolchain": false
 }
