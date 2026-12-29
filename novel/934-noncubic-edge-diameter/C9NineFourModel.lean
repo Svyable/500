@@ -69,18 +69,56 @@ theorem subsetsOf_complete {α : Type} {s xs : List α} (h : List.Sublist s xs) 
     simp only [List.length_cons,subsetsOf,List.mem_append]
     exact Or.inl (List.mem_map_of_mem ih)
 
+def edgeCost (d : Data) (e : Edge) : Nat :=
+  d.q.getD e.1 0*d.ell.getD e.2 0+d.q.getD e.2 0*d.ell.getD e.1 0
+
+private theorem foldAdd (xs : List Nat) (a : Nat) :
+    xs.foldl (·+·) a = a+xs.sum := by
+  induction xs generalizing a with
+  | nil => simp
+  | cons x xs ih => simp [ih,Nat.add_assoc]
+
+theorem ppCost_cons (d : Data) (e : Edge) (es : List Edge) :
+    ppCost d (e::es)=edgeCost d e+ppCost d es := by
+  unfold ppCost edgeCost
+  simp only [List.map_cons,List.foldl_cons,Nat.zero_add]
+  rw [foldAdd,foldAdd,Nat.zero_add]
+
+def subsetsCost (d : Data) (es : List Edge) (B : Nat) : List (List Edge) :=
+  match es with
+  | [] => [[]]
+  | e::xs =>
+    if edgeCost d e≤B then
+      (subsetsCost d xs (B-edgeCost d e)).map (fun s=>e::s) ++ subsetsCost d xs B
+    else subsetsCost d xs B
+
+theorem subsetsCost_complete (d : Data) {pp es : List Edge} (B : Nat)
+    (h : List.Sublist pp es) (hc : ppCost d pp≤B) :
+    pp∈subsetsCost d es B := by
+  induction h generalizing B with
+  | slnil => simp [subsetsCost]
+  | @cons s xs e h ih =>
+    by_cases he : edgeCost d e≤B
+    · simp only [subsetsCost,he,if_true,List.mem_append]
+      exact Or.inr (ih B hc)
+    · simpa [subsetsCost,he] using ih B hc
+  | @cons_cons s xs e h ih =>
+    have he : edgeCost d e≤B := by rw [ppCost_cons] at hc; omega
+    have hs : ppCost d s≤B-edgeCost d e := by rw [ppCost_cons] at hc; omega
+    simp only [subsetsCost,he,if_true,List.mem_append]
+    exact Or.inl (List.mem_map_of_mem (ih _ hs))
+
 def ppChoices (f : Frame) (d : Data) : List (List Edge) :=
-  (List.range (budget f/2+1)).flatMap (subsetsOf (ppAllowed f d))
+  subsetsCost d (ppAllowed f d) (budget f)
 
 theorem ppChoices_complete (f : Frame) (d : Data) (pp : List Edge)
-    (hsub : List.Sublist pp (ppAllowed f d)) (hlen : pp.length≤budget f/2) :
-    pp∈ppChoices f d := by
-  unfold ppChoices
-  exact List.mem_flatMap.mpr ⟨pp.length,List.mem_range.mpr (by omega),subsetsOf_complete hsub⟩
+    (hsub : List.Sublist pp (ppAllowed f d)) (hc : ppCost d pp≤budget f) :
+    pp∈ppChoices f d :=
+  subsetsCost_complete d _ hsub hc
 
 def prepare (f : Frame) (d : Data) (pp : List Edge) : Option PPData :=
-  if (List.range (P f)).all (fun u=>decide (d.q.getD u 0+(neighbours pp u).length≤3)) &&
-      decide (ppCost d pp≤budget f) then
+  if decide (ppCost d pp≤budget f) &&
+      (List.range (P f)).all (fun u=>decide (d.q.getD u 0+(neighbours pp u).length≤3)) then
     match safeEdges d.g (pp.map (fun e=>(18+e.1,18+e.2))) with
     | none => none
     | some g =>
@@ -158,11 +196,21 @@ def localCrossOK (f : Frame) (d : Data) (p : PPData) : Bool :=
         (removeLabel a u).all (fun v=>!(removeLabel b u).contains v)))
       else false)
 
+/-- Optimistic graph after fixing all PP edges: every possible PB
+and BB incidence is added, regardless of its eventual domain. -/
+def outerUpper (f : Frame) (g : Graph) : Graph :=
+  let off := 18+P f
+  let pb := (List.range (P f)).flatMap fun u=>
+    (List.range (Z f)).map fun b=>(18+u,off+b)
+  let bb := (unorderedPairs (List.range (Z f))).map fun e=>(off+e.1,off+e.2)
+  addEdges g (pb++bb)
+
 def rejectPP (f : Frame) (d : Data) (pp : List Edge) : Bool :=
   match prepare f d pp with
   | none => true
   | some p =>
-    if !localCrossOK f d p then true
+    if farKnown (outerUpper f p.g) (baseEdges f) then true
+    else if !localCrossOK f d p then true
     else if 4>pp.length+3*f.shared.length then true
     else (bbShapes (Z f) (pp.length+3*f.shared.length-4)).all (rejectShape f d p)
 
@@ -258,5 +306,7 @@ def f72 : Frame := ⟨[(0,4),(1,5),(2,6),(3,7)],[(4,8),(6,8)]⟩
 def frames : List Frame := [f0,f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11,f12,f13,f14,f15,f16,f17,f18,f19,f20,f21,f22,f23,f24,f25,f26,f27,f28,f29,f30,f31,f32,f33,f34,f35,f36,f37,f38,f39,f40,f41,f42,f43,f44,f45,f46,f47,f48,f49,f50,f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61,f62,f63,f64,f65,f66,f67,f68,f69,f70,f71,f72]
 
 #print axioms subsetsOf_complete
+#print axioms ppCost_cons
+#print axioms subsetsCost_complete
 #print axioms ppChoices_complete
 end C9NineFour

@@ -1,4 +1,4 @@
-name: Erdős 934 explicit optimistic upper witnesses
+name: Erdős 934 cost-pruned static frame shards
 on:
   push:
     branches: [research/934-m9-t4-finite-held]
@@ -10,7 +10,7 @@ permissions:
 jobs:
   std-only:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 120
     defaults:
       run:
         working-directory: novel/934-noncubic-edge-diameter
@@ -18,35 +18,54 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Exact model and no admissions
+      - name: Exact reusable model and no admissions
         run: |
           set -euo pipefail
           test "$(git hash-object C9Loss4Model.lean)" = "6e6c3bdb5be847d9f60e04231ab3143d758d52df"
-          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' C9NineFourUpper.lean; then exit 1; fi
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' C9NineFourModel.lean C9NineFourUpper.lean C9NineFourRemaining*.lean C9NineFourStaticAll.lean; then exit 1; fi
       - name: Install pinned Lean
         run: |
           curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
           sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Warning-fatal model and explicit witness proof
+      - name: Warning-fatal exact model and cost-enumeration completeness
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/finite"
           export LEAN_PATH="$RUNNER_TEMP/finite"
-          for m in C9Loss4Model C9Loss4Semantics C9NineFourModel C9NineFourUpper; do
+          for m in C9Loss4Model C9Loss4Semantics C9NineFourModel; do
             lean -DwarningAsError=true -o "$LEAN_PATH/$m.olean" "$m.lean" | tee "$m-audit.log"
           done
-          python3 - <<'PY'
-          import re
-          from pathlib import Path
-          rows=re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]*)\]",Path("C9NineFourUpper-audit.log").read_text())
-          assert len(rows)==48,rows
-          assert all({a.strip() for a in v.split(",") if a.strip()}<={"propext","Classical.choice","Quot.sound"} for k,v in rows),rows
-          print("48 named standard-only audits for 46 explicit upper witnesses")
-          PY
-      - name: Independent kernel replay of explicit witnesses
+      - name: Explicit optimistic witness shards with fresh replay
         run: |
           set -euo pipefail
           export LEAN_PATH="$RUNNER_TEMP/finite"
+          lean -DwarningAsError=true -o "$LEAN_PATH/C9NineFourUpper.olean" C9NineFourUpper.lean | tee C9NineFourUpper-audit.log
           leanchecker --fresh C9NineFourUpper
-          echo "46 explicit frames only; remaining 27 and actual graph-to-frame completeness separate."
+      - name: Exact remaining 27 frame decisions in seven bounded shards
+        run: |
+          set -euo pipefail
+          export LEAN_PATH="$RUNNER_TEMP/finite"
+          for n in 0 1 2 3 4 5 6; do
+            m="C9NineFourRemaining$n"
+            lean -DwarningAsError=true -o "$LEAN_PATH/$m.olean" "$m.lean" | tee "$m-audit.log"
+            leanchecker --fresh "$m"
+            echo "Verified exact static shard $n"
+          done
+      - name: Exact 73-frame membership exclusion
+        run: |
+          set -euo pipefail
+          export LEAN_PATH="$RUNNER_TEMP/finite"
+          lean -DwarningAsError=true -o "$LEAN_PATH/C9NineFourStaticAll.olean" C9NineFourStaticAll.lean | tee C9NineFourStaticAll-audit.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          parts=[Path("C9NineFourUpper-audit.log"),*Path(".").glob("C9NineFourRemaining*-audit.log"),Path("C9NineFourStaticAll-audit.log")]
+          rows=re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]*)\]","\n".join(p.read_text() for p in parts))
+          expected={"C9NineFour.upperReject"+str(i) for i in [0,3,7,9,10,12,16,18,19,20,22,24,25,26,27,28,29,31,32,34,35,37,39,40,44,45,47,48,49,50,51,52,54,55,57,58,60,61,63,64,65,66,67,68,70,72]}|{"C9NineFour.fastReject"+str(i) for i in [1,2,4,5,6,8,11,13,14,15,17,21,23,30,33,36,38,41,42,43,46,53,56,59,62,69,71]}|{"C9NineFour.farKnown_of_pair","C9NineFour.rejectFrame_of_upper","C9NineFour.reject_of_mem_fast"}
+          assert {k for k,v in rows}==expected, rows
+          assert all({a.strip() for a in v.split(",") if a.strip()}<={"propext","Classical.choice","Quot.sound"} for k,v in rows),rows
+          print("76 named standard-only audits")
+          PY
+          leanchecker --fresh C9NineFourStaticAll
+          echo "Explicit 73 frames excluded. Native graph-to-frame completeness remains separate."
