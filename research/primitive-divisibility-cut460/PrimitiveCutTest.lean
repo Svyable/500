@@ -25,7 +25,7 @@ theorem demo_downward : Downward vertices transfer := by
   intro i hi j hj h
   simp only [vertices, Finset.mem_insert, Finset.mem_singleton] at hi hj
   rcases hi with rfl | rfl | rfl | rfl <;>
-    rcases hj with rfl | rfl | rfl | rfl <;> norm_num [transfer] at h ⊢
+    rcases hj with rfl | rfl | rfl | rfl <;> norm_num [transfer] at h <;> decide
 
 theorem demo_nonnegative : ∀ i ∈ vertices, ∀ j ∈ vertices, 0 ≤ transfer i j := by
   intro i _ j _
@@ -73,7 +73,7 @@ theorem bad_downward : Downward badVertices badTransfer := by
   intro i hi j hj h
   simp only [badVertices, Finset.mem_insert, Finset.mem_singleton] at hi hj
   rcases hi with rfl | rfl <;> rcases hj with rfl | rfl <;>
-    norm_num [badTransfer] at h ⊢
+    norm_num [badTransfer] at h <;> decide
 
 theorem bad_local : ∀ i ∈ badVertices,
     max (1 : ℝ) (outgoing badVertices badTransfer i) ≤
