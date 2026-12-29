@@ -5,7 +5,8 @@ on:
     paths:
       - '.github/workflows/934-native-frame-census.yml'
       - 'novel/934-noncubic-edge-diameter/CycleNineR2FrameCensus.lean'
-      - 'novel/934-noncubic-edge-diameter/CycleNineR2NativeNeighbors.lean'
+      - 'novel/934-noncubic-edge-diameter/CycleNineR2Native*.lean'
+      - 'novel/934-noncubic-edge-diameter/C9Loss4*.lean'
       - 'novel/934-noncubic-edge-diameter/lakefile.toml'
 permissions:
   contents: read
