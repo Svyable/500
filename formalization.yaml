@@ -57,7 +57,7 @@ review:
 alignment:
   namespace: "Orthant"
   statements:
-    - source: "Matching orders and dyadic oscillations of the sharp exponents"
-      lean: "Orthant.dimension_profile"
+    - source: "Uniform finite-population bounds and dyadic oscillations of the sharp exponents"
+      lean: "Orthant.moving_dimension"
       module: "Challenge"
       status: "proved"

@@ -14,8 +14,8 @@ grep -F 'nanoda kernel accepts the solution' acceptance.log
 grep -F 'con-ron kernel accepts the solution' acceptance.log
 cp Challenge.lean Original.txt
 trap 'cp Original.txt Challenge.lean' EXIT
-sed -i 's|8\*|7*|' Challenge.lean
+sed -i 's|45^d|44^d|' Challenge.lean
 if lake comparator --config comparator.json >negative.log 2>&1; then exit 1; fi
-grep -F "Challenge and solution theorem statement do not match: 'Orthant.dimension_profile'" negative.log
+grep -F "Challenge and solution theorem statement do not match: 'Orthant.moving_dimension'" negative.log
 cp Original.txt Challenge.lean
 lake comparator --config comparator.json

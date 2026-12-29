@@ -1,6 +1,6 @@
 /- Copyright 2026 Sven Hardy Benson. AI-assisted. SPDX-License-Identifier: Apache-2.0 -/
 module
-public import Lower
+public import Moving
 public import Upper
 @[expose] public section
 set_option maxHeartbeats 2500000
@@ -60,7 +60,7 @@ lemma realization {ι : Type} {d : ℕ} (e : Fin d ≃ ι) (F:Finset (ι→ℤ))
 
 theorem attain (d:ℕ) (hd:0<d) : sharpOrder d (rate d) := by
   obtain ⟨c,_,hc⟩ := lower_uniform d
-  obtain ⟨C,hC,hb⟩ := construct d hd
+  obtain ⟨C,hC,_,_,hb⟩ := construct d hd
   refine ⟨exp (-c),C,exp_pos _,hC,?_,?_⟩
   · intro F hF
     have hg := hc (Fin d) (by simp)
@@ -240,6 +240,40 @@ theorem dimension_profile :
   intro k d hl hu
   exact ⟨floor_bound k d (lt_of_lt_of_le (by positivity) hl),roof k d hl hu⟩
 
-#print axioms dimension_profile
+theorem moving_dimension :
+    ∃ r : ℕ → ℝ, recursion r ∧ (∀ d : ℕ, 0 < d → sharpOrder d (r d)) ∧
+      (∀ k d : ℕ, 2^k ≤ d → d ≤ 2*2^k →
+        3*(2:ℝ)^k-d ≤ 8*((2:ℝ)^k)^2 * (r d - 1/2) ∧
+        8*((2:ℝ)^k)^2 * (r d - 1/2) ≤ 3*2^k-d+2*((k:ℝ)+1)) ∧
+      ∀ d : ℕ, 0 < d →
+        (∀ F : Finset (Fin d → ℝ), F.Nonempty →
+          r d * Real.log F.card - (d*Real.log 2 +
+            8*Real.log (16*((Nat.log 2 F.card + 1 : ℕ):ℝ))*Real.log (2*(d:ℝ)))
+          ≤ Real.log (positiveParts F).card) ∧
+        (∀ n : ℕ, 0 < n → ∃ F : Finset (Fin d → ℝ), F.card = n ∧
+          (∀ x∈F, ∀ i, ∃ z : ℤ, x i = z) ∧
+          9*((positiveParts F).card:ℝ) ≤ 45^d*(n:ℝ)^(r d)) := by
+  refine ⟨rate,law,attain,?_,?_⟩
+  · intro k d hl hu
+    exact ⟨floor_bound k d (lt_of_lt_of_le (by positivity) hl),roof k d hl hu⟩
+  intro d hd
+  constructor
+  · intro F hF
+    obtain ⟨x,hx,hg⟩ := moving_lower F.card d hd (Fin d) (Fintype.card_fin d) F hF le_rfl
+    exact hg.trans (local_le_posDiff hx)
+  · intro n hn
+    obtain ⟨C,_,_,hc,hb⟩ := construct d hd
+    have hnr : 0 < (n:ℝ) := by exact_mod_cast hn
+    obtain ⟨ι,t,hi,F,hf,hq,_⟩ := hb (log n) (Real.log_nonneg (by exact_mod_cast hn))
+    let _ : Fintype ι := t
+    rw [exp_log hnr] at hf
+    have e : Fin d ≃ ι := (Fintype.equivFinOfCardEq hi).symm
+    obtain ⟨T,hT,hz,hp⟩ := realization e F n (by exact_mod_cast hf)
+    refine ⟨T,hT,hz,?_⟩
+    rw [rpow_def_of_pos hnr,mul_comm (log _)]
+    have h₁ := (show ((positiveParts T).card:ℝ) ≤ (shadow F).card by exact_mod_cast hp).trans hq
+    linarith only [h₁,mul_le_mul_of_nonneg_right hc (exp_pos (rate d*log n)).le]
+
+#print axioms moving_dimension
 end
 end Orthant

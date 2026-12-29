@@ -13,7 +13,7 @@ open Finset Real
 local instance (priority := 10000) pointZ (I:Type) : DecidableEq (I→ℤ) := Classical.decEq _
 
 def Builds (d : ℕ) (A : ℝ) : Prop :=
-  ∃ C:ℝ, 0<C ∧ ∀ L:ℝ, 0≤L →
+  ∃ C:ℝ, 0<C ∧ 1≤C ∧ 9*C ≤ 45^d ∧ ∀ L:ℝ, 0≤L →
     ∃ (ι:Type) (t:Fintype ι), @Fintype.card ι t = d ∧ ∃ F:Finset (ι→ℤ),
       exp L ≤ F.card ∧ ((shadow F).card:ℝ) ≤ C*exp (A*L) ∧
       ((diffs F).card:ℝ) ≤ C*exp L
@@ -25,7 +25,7 @@ lemma level (s:ℝ) (hs:0≤s) : ∃ K:ℕ, exp s ≤ K ∧ (K:ℝ) ≤ 2*exp s 
     by linarith [Nat.ceil_lt_add_one (exp_pos s).le]⟩
 
 lemma base : Builds 1 1 := by
-  refine ⟨5,by norm_num,?_⟩
+  refine ⟨5,by norm_num,by norm_num,by norm_num,?_⟩
   intro L hL
   obtain ⟨K,hK,_,hk⟩ := level L hL
   let f := fun j : ℕ => fun _ : Unit => (j:ℤ)
@@ -69,9 +69,12 @@ lemma base : Builds 1 1 := by
 
 lemma assemble {p q d:ℕ} (hp:0<p) (hd:p+q=d) (he:rate d=fuse (rate p) (rate q))
     (hP:Builds p (rate p)) (hQ:Builds q (rate q)) : Builds d (rate d) := by
-  obtain ⟨a,ha,hf⟩ := hP
-  obtain ⟨b,hb,hg⟩ := hQ
-  refine ⟨5*a*b+2*a+2*b,by positivity,?_⟩
+  obtain ⟨a,ha,ha1,hca,hf⟩ := hP
+  obtain ⟨b,hb,hb1,hcb,hg⟩ := hQ
+  refine ⟨5*a*b+2*a+2*b,by positivity,by nlinarith,?_,?_⟩
+  · rw [←hd,pow_add]
+    apply le_trans _ (mul_le_mul hca hcb (by positivity) (by positivity))
+    nlinarith [mul_le_mul_of_nonneg_left ha1 hb.le,mul_le_mul_of_nonneg_left hb1 ha.le]
   intro L hL
   let R := (1-rate d)*L
   let S := (2*rate d-1)*L

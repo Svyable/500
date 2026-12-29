@@ -24,11 +24,19 @@ def recursion (r : ℕ → ℝ) : Prop :=
     IsLeast {x : ℝ | ∃ p q : ℕ, 0 < p ∧ 0 < q ∧ p + q = d ∧
       x = (r p + r q)/(1 + r p + r q)} (r d)
 
-theorem dimension_profile :
+theorem moving_dimension :
     ∃ r : ℕ → ℝ, recursion r ∧ (∀ d : ℕ, 0 < d → sharpOrder d (r d)) ∧
-      ∀ k d : ℕ, 2^k ≤ d → d ≤ 2*2^k →
+      (∀ k d : ℕ, 2^k ≤ d → d ≤ 2*2^k →
         3*(2:ℝ)^k-d ≤ 8*((2:ℝ)^k)^2 * (r d - 1/2) ∧
-        8*((2:ℝ)^k)^2 * (r d - 1/2) ≤ 3*2^k-d+2*((k:ℝ)+1) := by
+        8*((2:ℝ)^k)^2 * (r d - 1/2) ≤ 3*2^k-d+2*((k:ℝ)+1)) ∧
+      ∀ d : ℕ, 0 < d →
+        (∀ F : Finset (Fin d → ℝ), F.Nonempty →
+          r d * Real.log F.card - (d*Real.log 2 +
+            8*Real.log (16*((Nat.log 2 F.card + 1 : ℕ):ℝ))*Real.log (2*(d:ℝ)))
+          ≤ Real.log (positiveParts F).card) ∧
+        (∀ n : ℕ, 0 < n → ∃ F : Finset (Fin d → ℝ), F.card = n ∧
+          (∀ x∈F, ∀ i, ∃ z : ℤ, x i = z) ∧
+          9*((positiveParts F).card:ℝ) ≤ 45^d*(n:ℝ)^(r d)) := by
   sorry
 end
 end Orthant

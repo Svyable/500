@@ -1,3 +1,32 @@
+# Uniform bounds when dimension grows with population
+
+The new [Orthant.moving_dimension](Solution.lean) strengthens the fixed-dimension result below. For every n,d ≥ 1, with a(d) as below and L=1+floor(log₂ n),
+
+    a(d) log n − d log 2 − 8 log(16L) log(2d) ≤ log H_d(n)
+    log H_d(n) ≤ a(d) log n + d log 45 − log 9.
+
+The lower inequality holds for each real set. The upper has integer witnesses of exactly n points. All logarithms without a base are natural.
+
+## How to avoid the doubly exponential loss
+
+[Moving.lean](Moving.lean) uses Nistal's local geometric mean and product inequality, with a different way of choosing the split. Set A(x),B(x) equal to the numbers of forward and backward labels at x. Let M be the maximum of (log A + log B)/2. Keep a class of at least n/L points with A in a single dyadic band. Among its ordered pairs choose a frequent comparison pattern P as in Stars. Take an outgoing star at x and an incoming star at y, each of size at least n/(2^d L).
+
+The projections on P and its complement have sizes at most A(x), B(x) on the first star and B(y), A(y) on the second. **Apply the product inequality twice before averaging.** The two charges on either side add to at most 2M+log 2 because A(x) and A(y) differ by at most a factor of two. This works even when the child exponents are unequal. No agreement of all fibre profiles is needed.
+
+Write R=log(16L), c(d)=d log 2+8R log(2d), and S=a(p)+a(q) for the split d=p+q. The averaged inequalities imply
+
+    M ≥ S(log n−M−d log 2−3R) − c(p) − c(q) − (log 2)/2.
+
+The inequality 4pq ≤ d² gives 2c(d)−c(p)−c(q) ≥ d log 2+8R. Using 1 ≤ S ≤ 2 closes the induction. Empty sides are handled directly. For the upper bound the construction below maintains 1 ≤ C and 9C ≤ 45^d since the parent constant 5AB+2A+2B is at most 9AB for A,B ≥ 1.
+
+## Consequence on paper
+
+For t=2^k ≤ d ≤ 2t, x=d/t, the distance between d(log H_d(n)/log n−1/2) and x(3−x)/8 is bounded for n>1 by
+
+    (k+1)/(2t) + d [d log 45 + 8 log(16L) log(2d)] / log n.
+
+Thus whenever d→∞ and d=o(√log n), the phase curve survives with error o(1). For example take n=ceil(exp(d³)) and let d run through all positive integers. The subsequential limits form [1/4,9/32]. At d comparable with √log n the bound allows order-one error in this normalization. Unrestricted Erdős 539 remains open. The earlier proof below is retained for the stronger forward-only fixed-dimensional conclusion.
+
 # A dyadic oscillation in the sharp exponents
 
 [Orthant.dimension_profile](Solution.lean) proves matching bounds in all fixed dimensions and the following uniform estimate for the exponents. For t = 2^k and t ≤ d ≤ 2t,
@@ -76,4 +105,4 @@ In unrestricted Erdős 539 the number of prime coordinates can grow with n. Here
 
 ## Verification
 
-Run bash ci.sh with Lean 4.36.0. It uses warning-fatal compilation, serial kernel replay and exact axiom checks. Challenge is the isolated Comparator question stub. No solution module depends on it. Comparator tests the full statement with no definition holes, runs the default kernel, NanoDa and Con-Ron, and checks rejection after changing the profile normalization from 8 to 7 in the question. Restoring the original statement must pass.
+Run bash ci.sh with Lean 4.36.0. It uses warning-fatal compilation, serial kernel replay and exact axiom checks. Challenge is the isolated Comparator question stub. No solution module depends on it. Comparator tests the full statement with no definition holes, runs the default kernel, NanoDa and Con-Ron, and checks rejection after changing the uniform upper base from 45 to 44 in the question. Restoring the original statement must pass.
