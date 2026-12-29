@@ -73,7 +73,8 @@ lemma expand (A:Finset ℕ) (hn:2≤A.card) :
     have hh := (exp_posdiff_card_le T hp).trans (card_le_card (cofactors_mono (erase_subset 0 A)))
     have heq : Erdos539Upper.posDiff F = intPosDiff F := by
       ext z
-      simp only [Erdos539Upper.posDiff,intPosDiff,zpd,mem_image]
+      simp only [Erdos539Upper.posDiff,intPosDiff,mem_image]
+      rfl
     rw [heq]
     exact hh
   have hd : (Erdos539Upper.diffSet F).card≤r := ratio_cost A
