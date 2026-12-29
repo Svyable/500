@@ -15,12 +15,12 @@ namespace Cycle9Frame
 variable {V : Type*} [Fintype V] [DecidableEq V]
 variable {G : SimpleGraph V} [DecidableRel G.Adj]
 variable (T : Cycle9Frame G)
+def positiveLab9 (P : Fin 10 ↪ V) (z : V) (n : Nat) : V :=
+  if h : n<10 then P ⟨n,h⟩ else z
+
 namespace R2EdgeContext
 variable {T} (F : T.R2EdgeContext)
 include F
-
-def positiveLab9 (P : Fin 10 ↪ V) (z : V) (n : Nat) : V :=
-  if h : n<10 then P ⟨n,h⟩ else z
 
 theorem raw2_positive9 {i : Fin 9} {y : V} (hy : y∈T.O9s) (h : T.Raw2Hit9 i y) : y∈T.L9s := by
   obtain ⟨k,hk,_⟩ := h
@@ -178,7 +178,69 @@ theorem actual_pp_safe9 (P : Fin 10 ↪ V) (hP : univ.image P=T.L9s)
       · exact (mem_sdiff.mp hp.1).2 (h1.symm ▸ T.nativeLab_core_member f P B hc)
   exact C9Loss4Native.safeEdges_native G lab (C9Loss4.core f) F.girth es hvalid hn hrow
 
+/-- Actual PP list has a successful static preparation, with the
+computed residual slot vector and core-plus-PP graph. -/
+theorem actual_preparePP9 (P : Fin 10 ↪ V) (hP : univ.image P=T.L9s)
+    (B : Fin 6 ↪ V) (hB : univ.image B=T.Z9s)
+    (f : C9Loss4.Frame) (hf : f∈C9Loss4.residualFrames) (hD : frameDouble9 f=T.DoubleSet)
+    (hlabels : ∀ i : Fin 10,T.childLabels9 (P i)=toMask9 ((C9Loss4.parents f).getD i.val [])) :
+    let d := C9Loss4.frameData f
+    let pp := nativePPList (G:=G) P
+    let g := C9Loss4.addEdges (C9Loss4.core f) (pp.map (fun e=>(16+e.1,16+e.2)))
+    C9Loss4.preparePP true d pp=some ⟨(List.range 10).map
+      (fun u=>3-d.q.getD u 0-(C9Loss4.neighbours pp u).length),
+      pp,g,(List.range 10).map (fun u=>C9Loss4.reach g (C9Loss4.bit (16+u)) 3)⟩ := by
+  dsimp only
+  apply C9Loss4.preparePP_accepted
+  · intro u hu
+    let i : Fin 10 := ⟨u,hu⟩
+    have hx : P i∈T.L9s := by rw [←hP]; exact mem_image.mpr ⟨i,mem_univ _,rfl⟩
+    have hd := F.qd3 (T.L_outer_R1 hx)
+    have hs := T.degLZ_R1 (P i)
+    change (C9Loss4.frameData f).q.getD i.val 0+
+      (C9Loss4.neighbours (nativePPList (G:=G) P) i.val).length≤3
+    rw [(T.actual_frame_data9 F.cubic F.girth f hf hD P hlabels i).1,
+      (F.nativePP_degree_mass9 P hP f hf hD hlabels i).1]
+    omega
+  · exact F.nativePP_cost9 P hP f hf hD hlabels
+  · exact F.actual_pp_safe9 P hP B f hf hD hlabels
+  · intro e he
+    have hz : B 0∈T.Z9s := by rw [←hB]; exact mem_image.mpr ⟨0,mem_univ _,rfl⟩
+    exact F.actual_ppCover9 P hP (B 0) hz f hf hD hlabels e he
+
+/-- The exact actual positive-neighbor list of a blank passes the
+static arc coverage component. -/
+theorem actual_crossCover9 (P : Fin 10 ↪ V) (hP : univ.image P=T.L9s)
+    (z : V) (hz : z∈T.Z9s)
+    (f : C9Loss4.Frame) (hf : f∈C9Loss4.residualFrames) (hD : frameDouble9 f=T.DoubleSet)
+    (hlabels : ∀ i : Fin 10,T.childLabels9 (P i)=toMask9 ((C9Loss4.parents f).getD i.val []))
+    (p : C9Loss4.PPData) (hpp : p.pp=nativePPList (G:=G) P) :
+    C9Loss4.crossCover (C9Loss4.frameData f) p (nativeNbrList (G:=G) P z)=true := by
+  have harc := F.actual_positiveLab_arc9 P z hz f hf hD hlabels
+  have hbound := frameData_bounded_arcs9 f hf
+  apply T.native_crossCover9 F.noFar F.case_data.1 _ p (positiveLab9 P z) _ z
+    (T.Z_outer_R1 hz) (F.blank_no_raw4_9 hz) _ harc.1 harc.2 hbound.1 hbound.2
+  · intro u hu
+    obtain ⟨hu',hadj⟩ := (nativeNbrList_mem (G:=G) P z u).mp hu
+    have hx : P ⟨u,hu'⟩∈T.L9s := by rw [←hP]; exact mem_image.mpr ⟨_,mem_univ _,rfl⟩
+    rw [positiveLab9,dite_eq_left hu']
+    exact ⟨T.L_outer_R1 hx,hadj.symm⟩
+  · intro j hj i y hy h
+    obtain ⟨hj',_⟩ := (nativeNbrList_mem (G:=G) P z j).mp hj
+    rw [hpp]
+    exact F.actual_positiveLab_neighbour9 P hP z hj' i y hy h
+  · intro i y hy h
+    have hyL := F.raw2_positive9 (mem_inter.mp hy).2 h
+    rw [←hP] at hyL
+    obtain ⟨k,_,rfl⟩ := mem_image.mp hyL
+    have he := (G.mem_neighborFinset _ _).mp (mem_inter.mp hy).1
+    exact ⟨k.val,(nativeNbrList_mem (G:=G) P z k.val).mpr ⟨k.isLt,he⟩,
+      by rw [positiveLab9,dite_eq_left k.isLt]⟩
+
 end R2EdgeContext
+#print axioms R2EdgeContext.actual_preparePP9
+#print axioms R2EdgeContext.actual_crossCover9
+
 #print axioms R2EdgeContext.actual_ppCover9
 #print axioms R2EdgeContext.actual_pp_safe9
 end Cycle9Frame
