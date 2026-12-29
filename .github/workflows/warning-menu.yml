@@ -1,0 +1,28 @@
+name: Warning menu Lean
+on:
+  push:
+    paths:
+      - 'novel/warning-menu/**'
+      - '.github/workflows/warning-menu.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: novel/warning-menu
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install the pinned toolchain
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y elan
+          elan toolchain install "$(cat lean-toolchain)"
+          lean --version
+      - name: Build, audit and replay
+        run: sh frontier.sh
