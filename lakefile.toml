@@ -24,6 +24,9 @@ name = "VariableCore"
 name = "VariableWidth"
 
 [[lean_lib]]
+name = "Tensor"
+
+[[lean_lib]]
 name = "Challenge"
 
 [[lean_lib]]
