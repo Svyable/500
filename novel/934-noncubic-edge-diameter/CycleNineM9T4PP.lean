@@ -38,9 +38,60 @@ theorem unorderedPairs_proj {A : Type*} (xs : List A) (e : A×A) (he : e∈unord
       exact ⟨by simp,List.mem_cons_of_mem _ hy⟩
     · exact ⟨List.mem_cons_of_mem _ (ih h).1,List.mem_cons_of_mem _ (ih h).2⟩
 
+theorem unorderedPairs_sorted_mem (xs : List Nat) (hs : xs.Pairwise (·<·)) (a b : Nat) :
+    (a,b)∈unorderedPairs xs ↔ a∈xs ∧ b∈xs ∧ a<b := by
+  induction xs with
+  | nil => simp [unorderedPairs]
+  | cons x xs ih =>
+    obtain ⟨hx,hxs⟩ := List.pairwise_cons.mp hs
+    constructor
+    · intro h
+      rcases List.mem_append.mp h with h|h
+      · obtain ⟨y,hy,he⟩ := List.mem_map.mp h
+        obtain ⟨h1,h2⟩ := Prod.mk.inj he
+        subst a
+        subst b
+        exact ⟨by simp,List.mem_cons_of_mem _ hy,hx _ hy⟩
+      · obtain ⟨ha,hb,hab⟩ := (ih hxs).mp h
+        exact ⟨List.mem_cons_of_mem _ ha,List.mem_cons_of_mem _ hb,hab⟩
+    · rintro ⟨ha,hb,hab⟩
+      rcases List.mem_cons.mp ha with rfl|ha
+      · have hb' : b∈xs := by
+          rcases List.mem_cons.mp hb with h|h
+          · omega
+          · exact h
+        exact List.mem_append.mpr (Or.inl (List.mem_map.mpr ⟨b,hb',rfl⟩))
+      · have hb' : b∈xs := by
+          rcases List.mem_cons.mp hb with rfl|h
+          · have hh := hx _ ha
+            omega
+          · exact h
+        exact List.mem_append.mpr (Or.inr ((ih hxs).mpr ⟨ha,hb',hab⟩))
+
+theorem unorderedPairs_nodup_of_nodup {A : Type*} (xs : List A) (h : xs.Nodup) :
+    (unorderedPairs xs).Nodup := by
+  induction xs with
+  | nil => simp [unorderedPairs]
+  | cons x xs ih =>
+    have h' := List.nodup_cons.mp h
+    change ((xs.map (Prod.mk x))++unorderedPairs xs).Nodup
+    apply List.Nodup.append
+    · exact h'.2.map (fun _ _ h=>congrArg Prod.snd h)
+    · exact ih h'.2
+    · rw [List.disjoint_left]
+      intro p hp he
+      obtain ⟨y,hy,rfl⟩ := List.mem_map.mp hp
+      exact h'.1 (unorderedPairs_proj xs (x,y) he).1
+
 theorem pairs_range_small : ∀ n : Fin 11, ∀ a b : Fin 10,
-    (a.val,b.val)∈unorderedPairs (List.range n.val) ↔ a.val<b.val ∧ b.val<n.val := by decide +kernel
-theorem pairs_range_nodup_small : ∀ n : Fin 11,(unorderedPairs (List.range n.val)).Nodup := by decide +kernel
+    (a.val,b.val)∈unorderedPairs (List.range n.val) ↔ a.val<b.val ∧ b.val<n.val := by
+  intro n a b
+  rw [unorderedPairs_sorted_mem _ List.pairwise_lt_range]
+  simp only [List.mem_range]
+  omega
+theorem pairs_range_nodup_small : ∀ n : Fin 11,(unorderedPairs (List.range n.val)).Nodup := by
+  intro n
+  exact unorderedPairs_nodup_of_nodup _ List.nodup_range
 
 theorem pairs_range_mem {n : Nat} (hn : n≤10) (e : Edge) :
     e∈unorderedPairs (List.range n) ↔ e.1<e.2 ∧ e.2<n := by
@@ -67,6 +118,8 @@ theorem filter_sublist_of_imp {A : Type*} (xs : List A) (p q : A→Bool)
       rw [hq] at he
       simp at he
     · simpa [List.filter_cons,hp,hq] using hh.cons_cons x
+
+theorem bool_not_true_false (b : Bool) (h : (!b)=true) : b=false := by cases b <;> simp_all
 
 theorem ppCost_sum (d : Data) (pp : List Edge) :
     ppCost d pp=(pp.map (edgeCost d)).sum := by
@@ -378,13 +431,21 @@ theorem valid_demand_clause_met (r : (C9Loss4.Edge×C9Loss4.Edge)×Nat)
   have hex : ∃ e∈K.ppList,C9NineFourKey.crossesDemand F.nativeParents a b e=true := by
     rcases hx with rfl|rfl <;> rcases hy with rfl|rfl
     · apply K.demand_walk_crosses a b (Or.inl rfl) (Or.inl rfl) hab.1 hbb.1 p (by omega)
-      cases hn : C9Loss4.near K.g a.1 b.1 3 <;> simp_all [C9NineFourKey.coreFar]
+      apply C9NineFourKey.bool_not_true_false
+      simp only [C9NineFourKey.coreFar,Bool.and_eq_true] at hfar
+      tauto
     · apply K.demand_walk_crosses a b (Or.inl rfl) (Or.inr rfl) hab.1 hbb.2.1 p (by omega)
-      cases hn : C9Loss4.near K.g a.1 b.2 3 <;> simp_all [C9NineFourKey.coreFar]
+      apply C9NineFourKey.bool_not_true_false
+      simp only [C9NineFourKey.coreFar,Bool.and_eq_true] at hfar
+      tauto
     · apply K.demand_walk_crosses a b (Or.inr rfl) (Or.inl rfl) hab.2.1 hbb.1 p (by omega)
-      cases hn : C9Loss4.near K.g a.2 b.1 3 <;> simp_all [C9NineFourKey.coreFar]
+      apply C9NineFourKey.bool_not_true_false
+      simp only [C9NineFourKey.coreFar,Bool.and_eq_true] at hfar
+      tauto
     · apply K.demand_walk_crosses a b (Or.inr rfl) (Or.inr rfl) hab.2.1 hbb.2.1 p (by omega)
-      cases hn : C9Loss4.near K.g a.2 b.2 3 <;> simp_all [C9NineFourKey.coreFar]
+      apply C9NineFourKey.bool_not_true_false
+      simp only [C9NineFourKey.coreFar,Bool.and_eq_true] at hfar
+      tauto
   obtain ⟨e,he,hh⟩ := hex
   apply List.any_eq_true.mpr
   refine ⟨e,he,?_⟩
@@ -424,3 +485,7 @@ end Erdos934Subcubic
 #print axioms Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.parentTouches_of_row
 #print axioms Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.demand_walk_crosses
 #print axioms Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.valid_demand_clause_met
+
+#print axioms C9NineFourKey.unorderedPairs_sorted_mem
+#print axioms C9NineFourKey.unorderedPairs_nodup_of_nodup
+#print axioms C9NineFourKey.bool_not_true_false
