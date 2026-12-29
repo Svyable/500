@@ -78,6 +78,7 @@ theorem ordered_direct_count :
       exact mem_filter.mpr ⟨mem_univ _,(mem_filter.mp hs).2⟩
   have hd : ((univ : Finset (Fin 9)) : Set (Fin 9)).PairwiseDisjoint R := by
     intro i _ j _ hn
+    change Disjoint (R i) (R j)
     rw [Finset.disjoint_left]
     intro p hp hq
     obtain ⟨a,_,rfl⟩ := mem_image.mp hp
@@ -121,21 +122,23 @@ theorem direct_card : T.Direct9.card=4 := by
   have hd : Disjoint T.Direct9 (T.Direct9.image Prod.swap) := by
     rw [Finset.disjoint_left]
     intro p hp hq
-    obtain ⟨q,hq,rfl⟩ := mem_image.mp hq
-    exact (lt_asymm (F.direct_mem.mp hq).1 (F.direct_mem.mp hp).1)
+    obtain ⟨q,hq',rfl⟩ := mem_image.mp hq
+    exact (lt_asymm (F.direct_mem.mp hq').1 (F.direct_mem.mp hp).1)
   have hc : P.card=8 := F.ordered_direct_count
   rw [he,card_union_of_disjoint hd,card_image_of_injective _ Prod.swap_injective] at hc
   omega
 
-/-- One entry per actual unordered direct edge, oriented by its Fin9 labels. -/
 omit F in
+/-- One entry per actual unordered direct edge, oriented by its Fin9 labels. -/
 noncomputable def directList : List (Fin 9 × Fin 9) := T.Direct9.toList
 omit F in
 theorem directList_mem (p : Fin 9 × Fin 9) : p∈directList (T:=T) ↔ p∈T.Direct9 := by
   simp [directList]
 omit F in
 theorem directList_nodup : (directList (T:=T)).Nodup := by
-  simp [directList]
+  change T.Direct9.val.toList.Nodup
+  rw [← Multiset.coe_nodup,Multiset.coe_toList]
+  exact T.Direct9.2
 theorem directList_length : (directList (T:=T)).length=4 := by
   simpa [directList] using F.direct_card
 
@@ -144,8 +147,8 @@ theorem directList_edge (p : Fin 9 × Fin 9) (hp : p∈directList (T:=T)) :
   obtain ⟨hlt,hadj⟩ := F.direct_mem.mp ((directList_mem p).mp hp)
   exact ⟨hlt,hadj,T.direct_spoke_distance F.cubic F.girth hadj⟩
 
-/-- Actual core labels: nine cycle vertices followed by nine distinct spokes. -/
 omit F in
+/-- Actual core labels: nine cycle vertices followed by nine distinct spokes. -/
 def coreLab (T : Cycle9Frame G) (u : Nat) : V :=
   if hu : u<9 then T.C ⟨u,hu⟩
   else if hv : u<18 then T.X ⟨u-9,by omega⟩ else T.C 0
@@ -155,13 +158,13 @@ theorem coreLab_injective : Set.InjOn (coreLab T) {u : Nat | u<18} := by
   change u<18 at hu
   change v<18 at hv
   by_cases huc : u<9 <;> by_cases hvc : v<9
-  · simp only [coreLab,dif_pos huc,dif_pos hvc] at h
+  · simp only [coreLab,dite_eq_left huc,dite_eq_left hvc] at h
     exact congrArg Fin.val (T.C.injective h)
-  · simp only [coreLab,dif_pos huc,dif_neg hvc,dif_pos hv] at h
+  · simp only [coreLab,dite_eq_left huc,dite_eq_right hvc,dite_eq_left hv] at h
     exact (T.spoke9_off_cycle F.cubic F.girth _ _ h.symm).elim
-  · simp only [coreLab,dif_neg huc,dif_pos hu,dif_pos hvc] at h
+  · simp only [coreLab,dite_eq_right huc,dite_eq_left hu,dite_eq_left hvc] at h
     exact (T.spoke9_off_cycle F.cubic F.girth _ _ h).elim
-  · simp only [coreLab,dif_neg huc,dif_neg hvc,dif_pos hu,dif_pos hv] at h
+  · simp only [coreLab,dite_eq_right huc,dite_eq_right hvc,dite_eq_left hu,dite_eq_left hv] at h
     have he := congrArg Fin.val (F.X_injective h)
     change u-9=v-9 at he
     omega
@@ -273,7 +276,7 @@ theorem coreEdges_actual (e : C9Loss4.Edge) (he : e∈coreEdges (T:=T)) :
       have hh : (⟨(i+1)%9,hj⟩ : Fin 9)=(⟨i,hi'⟩ : Fin 9)+1 := by
         apply Fin.ext
         rfl
-      simpa only [coreLab,dif_pos hi',dif_pos hj,hh] using T.adj ⟨i,hi'⟩
+      simpa only [coreLab,dite_eq_left hi',dite_eq_left hj,hh] using T.adj ⟨i,hi'⟩
     · obtain ⟨i,hi,rfl⟩ := List.mem_map.mp he
       have hi' : i<9 := List.mem_range.mp hi
       have hn : ¬9+i<9 := by omega
@@ -312,9 +315,16 @@ theorem coreEdges_safe :
       by simpa using (lt_trans hb.2.1 (by decide : 18<32)),hb.2.2,F.coreEdges_actual e he⟩
   · exact F.coreEdges_actual_nodup
   · intro a b h
-    have hz : (List.replicate 32 (0:Nat)).getD a 0=0 := by
-      simp [List.getD_eq_getElem?_getD]
-    rw [hz] at h
+    have hz : ∀ n k : Nat, (List.replicate n (0:Nat)).getD k 0=0 := by
+      intro n
+      induction n with
+      | zero => intro k; rfl
+      | succ n ih =>
+        intro k
+        cases k with
+        | zero => rfl
+        | succ k => rw [List.replicate_succ,List.getD_cons_succ]; exact ih k
+    rw [hz 32 a] at h
     simp at h
 
 end NineSpokeFourContext
