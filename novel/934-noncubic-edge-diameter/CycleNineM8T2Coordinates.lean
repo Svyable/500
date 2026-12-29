@@ -282,7 +282,72 @@ theorem direct_degree8 {r : Fin 9} (hr : r∈spokeReps9 T.DoubleSet) :
   exact hcard
 
 
+/-- Direct-mask relation used by a two-edge finite m8 frame. -/
+def directMaskAdj8 (a b c d r s : Fin 9) : Prop :=
+  (r=a∧s=b) ∨ (r=b∧s=a) ∨ (r=c∧s=d) ∨ (r=d∧s=c)
+
+instance (a b c d r s : Fin 9) : Decidable (directMaskAdj8 a b c d r s) := by
+  unfold directMaskAdj8
+  infer_instance
+
+/-- The direct-degree correction in the positive child census can
+be computed entirely from the two actual unordered spoke edges. -/
+theorem direct_degree8_masks (a b c d : Fin 9)
+    (hdir : ∀ r∈spokeReps9 T.DoubleSet,∀ s∈spokeReps9 T.DoubleSet,
+      G.Adj (T.X r) (T.X s)↔directMaskAdj8 a b c d r s)
+    {r : Fin 9} (hr : r∈spokeReps9 T.DoubleSet) :
+    degIn G T.X9s (T.X r)=
+      ((spokeReps9 T.DoubleSet).filter fun s=>directMaskAdj8 a b c d r s).card := by
+  rw [F.direct_degree8 hr]
+  congr 1
+  ext s
+  simp only [mem_filter]
+  constructor
+  · intro hs
+    exact ⟨hs.1,(hdir r hr s hs.1).mp hs.2⟩
+  · intro hs
+    exact ⟨hs.1,(hdir r hr s hs.1).mpr hs.2⟩
+
+/-- Actual direct-spoke path labels agree with a purely finite mask
+given the selected two direct edges and native parent-label mask. -/
+theorem path_mask8_direct (a b c d : Fin 9)
+    (hdir : ∀ r∈spokeReps9 T.DoubleSet,∀ s∈spokeReps9 T.DoubleSet,
+      G.Adj (T.X r) (T.X s)↔directMaskAdj8 a b c d r s) (y : V) :
+    T.spokePathLabels9 y=univ.filter (fun i=>
+      ∃ r∈T.childLabels9 y,directMaskAdj8 a b c d (spokeRep9 T.DoubleSet i) r) := by
+  rw [F.path_mask8 y]
+  ext i
+  simp only [mem_filter,mem_univ,true_and]
+  have hi : spokeRep9 T.DoubleSet i∈spokeReps9 T.DoubleSet :=
+    mem_filter.mpr ⟨mem_univ _,spokeRep9_idem _ (T.doubleSet_sparse F.cubic F.girth) i⟩
+  constructor
+  · rintro ⟨r,hr,h⟩
+    exact ⟨r,hr,(hdir _ hi r (T.child_label_subset9 y hr)).mp h⟩
+  · rintro ⟨r,hr,h⟩
+    exact ⟨r,hr,(hdir _ hi r (T.child_label_subset9 y hr)).mpr h⟩
+
+/-- The exact child census expressed as representative masks, without
+any graph degree left on the finite side. -/
+theorem native_mask_census8_direct (a b c d : Fin 9)
+    (hdir : ∀ r∈spokeReps9 T.DoubleSet,∀ s∈spokeReps9 T.DoubleSet,
+      G.Adj (T.X r) (T.X s)↔directMaskAdj8 a b c d r s)
+    (M : Finset (Fin 9)) :
+    (T.L9s.filter fun z=>T.childLabels9 z=M).card =
+      (if M∈T.multiMasks9 then 1 else 0)+
+      ∑ r∈spokeReps9 T.DoubleSet,if M={r} then
+        3-(maskFiber9 T.DoubleSet r).card-
+          ((spokeReps9 T.DoubleSet).filter fun s=>directMaskAdj8 a b c d r s).card-
+          (T.multiMasks9.filter fun L=>r∈L).card else 0 := by
+  rw [F.native_mask_census8 M]
+  congr 1
+  apply sum_congr rfl
+  intro r hr
+  rw [F.direct_degree8_masks a b c d hdir hr]
+
 end EightSpokeTwoContext
+#print axioms EightSpokeTwoContext.direct_degree8_masks
+#print axioms EightSpokeTwoContext.path_mask8_direct
+#print axioms EightSpokeTwoContext.native_mask_census8_direct
 #print axioms EightSpokeTwoContext.native_mask_census8
 #print axioms EightSpokeTwoContext.native_positive_order8
 #print axioms EightSpokeTwoContext.direct_degree8
