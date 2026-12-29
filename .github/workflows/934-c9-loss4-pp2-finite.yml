@@ -1,0 +1,55 @@
+name: Erdős 934 C9 LOSS4 PP2 local finite checker
+on:
+  push:
+    branches: [research/934-c9-loss4-pp2-finite]
+    paths:
+      - '.github/workflows/934-c9-loss4-pp2-finite.yml'
+      - 'novel/934-noncubic-edge-diameter/C9Loss4Finite.lean'
+permissions:
+  contents: read
+jobs:
+  finite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: novel/934-noncubic-edge-diameter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Check source and pin
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx|trustCompiler)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' C9Loss4Finite.lean
+          git diff --exit-code 40159f73e83b8723e34de58c0bb7cf44f28d5187 HEAD -- lean-toolchain lakefile.toml Endpoint47Bridge.lean
+      - name: Install pinned Lean
+        run: |
+          curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Kernel decisions, warning-fatal compilation and named audits
+        run: |
+          set -euo pipefail
+          lean --version | grep -F '4.36.0'
+          ulimit -s unlimited
+          lean -DwarningAsError=true -o C9Loss4Finite.olean C9Loss4Finite.lean | tee finite-audit.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          names={"any_of_mem_true","checkPath_implies_search","valid_implies_search","frameRejected",
+                 "noCompletion","relaxed_positive","strict_negative","frames_count","pairs_count"}
+          names |= {"reject"+str(i) for i in range(21)}
+          rows=re.findall(r"'C9Loss4\.([\w.]+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",Path("finite-audit.log").read_text())
+          assert len(rows)==len(names) and {n for n,_ in rows}==names, rows
+          for n,a in rows:
+              assert {x.strip() for x in a.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"}, (n,a)
+          print("C9 finite local-clause standard-only audits",len(rows))
+          PY
+      - name: Independent fresh kernel replay
+        run: |
+          set -euo pipefail
+          ulimit -s unlimited
+          LEAN_PATH=. leanchecker --fresh C9Loss4Finite
