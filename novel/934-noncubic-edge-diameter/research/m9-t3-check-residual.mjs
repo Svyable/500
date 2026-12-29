@@ -83,4 +83,4 @@ function scanT3(x,{weighted=false,hall=false,limit=300000}={}){
  let [u,v]=allowed[i];dfs(i+1,false,cost);if(cutoff||surv)return;if(cap[u]&&cap[v]&&!near(g,18+u,18+v,4)){let cc=x.q[u]*x.ell[v]+x.q[v]*x.ell[u];g[18+u]|=bit(18+v);g[18+v]|=bit(18+u);pn[u]|=bit(v);pn[v]|=bit(u);cap[u]--;cap[v]--;selected.push(i);dfs(i+1,true,cost+cc);selected.pop();cap[u]++;cap[v]++;pn[u]&=~bit(v);pn[v]&=~bit(u);g[18+u]&=~bit(18+v);g[18+v]&=~bit(18+u)}}
  dfs(0,true,0);return{count,cutoff,surv,prunes}
 }
-const fs=census(9,3).frames;const ids=[198,229];const out=ids.map(idx=>({idx,...scanT3(fs[idx],{weighted:true,hall:true})}));console.log(JSON.stringify(out,null,2));if(out.some(r=>r.cutoff||r.surv))process.exitCode=1;
+const fs=census(9,3).frames;const ids=[35,145,146,194,198,200,208,212,217,220,229,232,339,347,349,351,356,358,361,363,366,368,369,370,371,372,373,389,392,409,416];const out=ids.map(idx=>({idx,...scanT3(fs[idx],{weighted:false,hall:true})}));console.log(JSON.stringify(out,null,2));if(out.some(r=>r.cutoff||r.surv))process.exitCode=1;
