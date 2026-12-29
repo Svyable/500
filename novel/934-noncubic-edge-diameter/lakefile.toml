@@ -264,3 +264,6 @@ name = "CycleNineR2NativePrepare"
 
 [[lean_lib]]
 name = "CycleNineR2NativeHallWitness"
+
+[[lean_lib]]
+name = "C9Loss4FrameProjections"

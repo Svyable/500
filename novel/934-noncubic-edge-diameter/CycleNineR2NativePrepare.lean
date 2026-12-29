@@ -6,6 +6,7 @@ Held actual PP preparation and arc/domain transport candidate.
 import CycleNineR2NativeCost
 import C9Loss4NativeArcAdapters
 import C9Loss4NativePrefix
+import C9Loss4FrameProjections
 import C9Loss4NativeCrossPairs
 namespace Erdos934Subcubic
 open Finset SimpleGraph
@@ -178,8 +179,38 @@ theorem actual_pp_safe9 (P : Fin 10 ↪ V) (hP : univ.image P=T.L9s)
       · exact (mem_sdiff.mp hp.1).2 (h1.symm ▸ T.nativeLab_core_member f P B hc)
   exact C9Loss4Native.safeEdges_native G lab (C9Loss4.core f) F.girth es hvalid hn hrow
 
-/-- Actual PP list has a successful static preparation, with the
-computed residual slot vector and core-plus-PP graph. -/
+/-- Native cubic degree implies the numeric PP degrees are affordable. -/
+theorem actual_pp_degree9 (P : Fin 10 ↪ V) (hP : univ.image P=T.L9s)
+    (f : C9Loss4.Frame) (hf : f∈C9Loss4.residualFrames) (hD : frameDouble9 f=T.DoubleSet)
+    (hlabels : ∀ i : Fin 10,T.childLabels9 (P i)=toMask9 ((C9Loss4.parents f).getD i.val [])) :
+    ∀ u<10,(C9Loss4.frameData f).q.getD u 0+
+      (C9Loss4.neighbours (nativePPList (G:=G) P) u).length≤3 := by
+  intro u hu
+  let i : Fin 10 := ⟨u,hu⟩
+  have hx : P i∈T.L9s := by rw [←hP]; exact mem_image.mpr ⟨i,mem_univ _,rfl⟩
+  have hd := F.qd3 (T.L_outer_R1 hx)
+  have hs := T.degLZ_R1 (P i)
+  change (C9Loss4.frameData f).q.getD i.val 0+
+    (C9Loss4.neighbours (nativePPList (G:=G) P) i.val).length≤3
+  rw [(T.actual_frame_data9 F.cubic F.girth f hf hD P hlabels i).1,
+    (F.nativePP_degree_mass9 P hP f hf hD hlabels i).1]
+  omega
+
+/-- Transport safe-edge proof through the exact finite Data projection. -/
+theorem actual_pp_data_safe9 (P : Fin 10 ↪ V) (hP : univ.image P=T.L9s)
+    (B : Fin 6 ↪ V)
+    (f : C9Loss4.Frame) (hf : f∈C9Loss4.residualFrames) (hD : frameDouble9 f=T.DoubleSet)
+    (hlabels : ∀ i : Fin 10,T.childLabels9 (P i)=toMask9 ((C9Loss4.parents f).getD i.val [])) :
+    let es := (nativePPList (G:=G) P).map (fun e=>(16+e.1,16+e.2))
+    C9Loss4.safeEdges (C9Loss4.frameData f).g es=some (C9Loss4.addEdges (C9Loss4.core f) es) := by
+  let es := (nativePPList (G:=G) P).map (fun e=>(16+e.1,16+e.2))
+  have hcore := C9Loss4.frameData_core_eq f
+  have hsafe0 := F.actual_pp_safe9 P hP B f hf hD hlabels
+  exact (congrArg (fun graph=>C9Loss4.safeEdges graph es) hcore).trans hsafe0
+
+/-- Actual PP list has successful static preparation. Each native
+obligation was established separately before invoking the finite API. -/
+set_option maxHeartbeats 30000000 in
 theorem actual_preparePP9 (P : Fin 10 ↪ V) (hP : univ.image P=T.L9s)
     (B : Fin 6 ↪ V) (hB : univ.image B=T.Z9s)
     (f : C9Loss4.Frame) (hf : f∈C9Loss4.residualFrames) (hD : frameDouble9 f=T.DoubleSet)
@@ -192,34 +223,15 @@ theorem actual_preparePP9 (P : Fin 10 ↪ V) (hP : univ.image P=T.L9s)
       pp,g,(List.range 10).map (fun u=>C9Loss4.reach g (C9Loss4.bit (16+u)) 3)⟩ := by
   let d := C9Loss4.frameData f
   let pp := nativePPList (G:=G) P
-  let es := pp.map (fun e=>(16+e.1,16+e.2))
-  let g := C9Loss4.addEdges (C9Loss4.core f) es
-  have hdeg : ∀ u<10,d.q.getD u 0+(C9Loss4.neighbours pp u).length≤3 := by
-    intro u hu
-    let i : Fin 10 := ⟨u,hu⟩
-    have hx : P i∈T.L9s := by rw [←hP]; exact mem_image.mpr ⟨i,mem_univ _,rfl⟩
-    have hd := F.qd3 (T.L_outer_R1 hx)
-    have hs := T.degLZ_R1 (P i)
-    change (C9Loss4.frameData f).q.getD i.val 0+
-      (C9Loss4.neighbours (nativePPList (G:=G) P) i.val).length≤3
-    rw [(T.actual_frame_data9 F.cubic F.girth f hf hD P hlabels i).1,
-      (F.nativePP_degree_mass9 P hP f hf hD hlabels i).1]
-    omega
-  have hcost : C9Loss4.ppCost d pp≤6 := F.nativePP_cost9 P hP f hf hD hlabels
-  have hcore : d.g=C9Loss4.core f := by
-    change (C9Loss4.frameData f).g=C9Loss4.core f
-    unfold C9Loss4.frameData
-    rfl
-  have hsafe0 : C9Loss4.safeEdges (C9Loss4.core f) es=some g :=
-    F.actual_pp_safe9 P hP B f hf hD hlabels
-  have hsafe : C9Loss4.safeEdges d.g es=some g :=
-    (congrArg (fun graph=>C9Loss4.safeEdges graph es) hcore).trans hsafe0
+  let g := C9Loss4.addEdges (C9Loss4.core f) (pp.map (fun e=>(16+e.1,16+e.2)))
+  have hdeg := F.actual_pp_degree9 P hP f hf hD hlabels
+  have hcost := F.nativePP_cost9 P hP f hf hD hlabels
+  have hsafe := F.actual_pp_data_safe9 P hP B f hf hD hlabels
   have hcov : ∀ e∈pp,C9Loss4.ppCover d pp e=true := by
     intro e he
     have hz : B 0∈T.Z9s := by rw [←hB]; exact mem_image.mpr ⟨0,mem_univ _,rfl⟩
     exact F.actual_ppCover9 P hP (B 0) hz f hf hD hlabels e he
   exact C9Loss4.preparePP_accepted d pp g hdeg hcost hsafe hcov
-
 
 /-- The exact actual positive-neighbor list of a blank passes the
 static arc coverage component. -/
