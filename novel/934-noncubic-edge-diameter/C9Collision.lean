@@ -19,13 +19,13 @@ theorem duplicateCount_mono {α : Type} [DecidableEq α] {xs ys : List α}
   induction h with
   | slnil => simp [duplicateCount]
   | @cons s t a h ih =>
-    by_cases ha : a∈t <;> simp only [duplicateCount,ha,if_true,if_false] <;> omega
+    by_cases ha : a∈t <;> simp only [duplicateCount,ha,ite_true,ite_false] <;> omega
   | @cons_cons s t a h ih =>
     by_cases hs : a∈s
     · have ht : a∈t := h.subset hs
-      simp only [duplicateCount,hs,ht,if_true]
+      simp only [duplicateCount,hs,ht,ite_true]
       omega
-    · by_cases ht : a∈t <;> simp only [duplicateCount,hs,ht,if_true,if_false] <;> omega
+    · by_cases ht : a∈t <;> simp only [duplicateCount,hs,ht,ite_true,ite_false] <;> omega
 
 /-- Retain the final occurrence of each endpoint label. -/
 def distinctEnds {α : Type} [DecidableEq α] : List α → List α
@@ -38,7 +38,7 @@ theorem mem_distinctEnds {α : Type} [DecidableEq α] (x : α) (xs : List α) :
   | nil => simp [distinctEnds]
   | cons a t ih =>
     by_cases ha : a∈t
-    · simp only [distinctEnds,ha,if_true,ih,List.mem_cons]
+    · simp only [distinctEnds,ha,ite_true,ih,List.mem_cons]
       constructor
       · exact Or.inr
       · rintro (rfl|h)
@@ -60,7 +60,7 @@ theorem duplicateCount_length {α : Type} [DecidableEq α] (xs : List α) :
   induction xs with
   | nil => rfl
   | cons a t ih =>
-    by_cases ha : a∈t <;> simp only [duplicateCount,distinctEnds,ha,if_true,if_false,List.length_cons] <;> omega
+    by_cases ha : a∈t <;> simp only [duplicateCount,distinctEnds,ha,ite_true,ite_false,List.length_cons] <;> omega
 
 private theorem filter_mono {α : Type} (p q : α→Bool)
     (h : ∀ a,p a=true→q a=true) (xs : List α) :
@@ -154,11 +154,12 @@ theorem ends_length_le (a : Nat→Nat→Bool)
     have hf : ∀ w∈nexts a u v,(canonEdge v w::ends a v w k).length≤1+cap k := by
       intro w hw
       have hw' := (List.mem_filter.mp hw).2
-      have hvw : a v w=true := (Bool.and_eq_true.mp hw').1
+      simp only [Bool.and_eq_true] at hw'
+      have hvw : a v w=true := hw'.1
       simp only [List.length_cons]
       have hb := ih v w hvw
       omega
-    exact (flatmap_length_bound _ _ _ hf).trans
+    exact Nat.le_trans (flatmap_length_bound _ _ _ hf)
       (Nat.mul_le_mul_right _ (h u v hu))
 
 theorem rootedEnds_length_le (a : Nat→Nat→Bool)
@@ -189,7 +190,16 @@ theorem canonEdge_comm (u v : Nat) : canonEdge u v=canonEdge v u := by
 theorem rooted_swap (a : Nat→Nat→Bool) (u v : Nat) (e : Edge) :
     e∈rootedEnds a (u,v) ↔ e∈rootedEnds a (v,u) := by
   simp only [rootedEnds,List.mem_cons,List.mem_append]
-  rw [canonEdge_comm u v,or_comm (e∈ends a u v 4) (e∈ends a v u 4)]
+  rw [canonEdge_comm u v]
+  constructor <;> intro h
+  · rcases h with h|h|h
+    · exact Or.inl h
+    · exact Or.inr (Or.inr h)
+    · exact Or.inr (Or.inl h)
+  · rcases h with h|h|h
+    · exact Or.inl h
+    · exact Or.inr (Or.inr h)
+    · exact Or.inr (Or.inl h)
 
 private theorem rooted_right (a : Nat→Nat→Bool) (u v : Nat) {e : Edge}
     (h : e∈ends a v u 4) : e∈rootedEnds a (u,v) := by
@@ -263,7 +273,7 @@ theorem cover3 (a : Nat→Nat→Bool)
   · by_cases hw : w=r
     · subst w
       rw [canonEdge_comm z r]
-      exact cover2 a hb hs x y t r z h1 h2 h3
+      exact cover2 a hb x y t r z h1 h2 h3
     · by_cases hr : r=x
       · subst r
         exact cover1 a hb x y z w h3 h4
