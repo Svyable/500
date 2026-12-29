@@ -6,9 +6,16 @@ The least-prime definition below is from that Apache-2.0 FC file (Formal Conject
 -/
 import Mathlib.NumberTheory.LSeries.WeakPNT
 import Mathlib.Tactic
+import Mathlib.Data.Nat.Prime.Infinite
+import Mathlib.Algebra.BigOperators.Associated
 
-open Filter Nat Real
+open Filter Real
 open scoped Topology
+
+/-- Exact FC utility from FormalConjecturesForMathlib/Data/Nat/Prime/Infinite.lean. -/
+lemma Nat.exists_prime_not_dvd {n : ℕ} (hn : n ≠ 0) : ∃ p, p.Prime ∧ ¬p ∣ n := by
+  let ⟨p, hnp, hp⟩ := (n + 1).exists_infinite_primes
+  exact ⟨p, hp, not_dvd_of_pos_of_lt (by lia) (by lia)⟩
 
 namespace Erdos457Native
 
@@ -41,7 +48,7 @@ theorem dvd_of_prime_lt_q (n : ℕ) (k : ℝ) {p : ℕ} (hp : p.Prime) (hlt : p 
 theorem primorial_pred_q_dvd (n : ℕ) (k : ℝ) :
     primorial (q n k - 1) ∣ intervalProduct n k := by
   unfold primorial
-  refine prod_primes_dvd _ (fun _ hp => (Finset.mem_filter.mp hp).2.prime) ?_
+  refine Finset.prod_primes_dvd _ (fun _ hp => (Finset.mem_filter.mp hp).2.prime) ?_
   intro p hp
   have hp' := Finset.mem_filter.mp hp
   have hle : p < q n k - 1 + 1 := Finset.mem_range.mp hp'.1
@@ -65,7 +72,7 @@ theorem log_intervalProduct_le (n : ℕ) (hn : 2 ≤ n) :
     calc
       (∏ i ∈ Finset.Icc 1 ⌊log (n:ℝ)⌋₊, (n+i)) ≤
           ∏ _i ∈ Finset.Icc 1 ⌊log (n:ℝ)⌋₊, (n+⌊log (n:ℝ)⌋₊) :=
-        Finset.prod_le_prod' fun i hi => Nat.add_le_add_left (Finset.mem_Icc.mp hi).2 n
+        Finset.prod_le_prod fun i hi => Nat.add_le_add_left (Finset.mem_Icc.mp hi).2 n
       _ = _ := by simp [Nat.card_Icc]
   have hN : ((n + ⌊log (n:ℝ)⌋₊ : ℕ):ℝ) ≤ 2 * n := by
     push_cast
@@ -88,7 +95,9 @@ theorem log_primorial_lower_tariff
     (hPNT : Tendsto (fun m : ℕ => log (primorial m:ℝ) / m) atTop (𝓝 1))
     {A : ℝ} (hA1 : A < 1) :
     ∃ D : ℝ, 0 ≤ D ∧ ∀ m : ℕ, A * m ≤ log (primorial m : ℝ) + D := by
-  obtain ⟨K,hK⟩ := eventually_atTop.1 (hPNT.eventually_gt_const hA1)
+  have he : ∀ᶠ m : ℕ in atTop, A < log (primorial m:ℝ) / m :=
+    hPNT.eventually (Ioi_mem_nhds hA1)
+  obtain ⟨K,hK⟩ := eventually_atTop.1 he
   refine ⟨(K:ℝ), Nat.cast_nonneg K, fun m => ?_⟩
   have hp : 0 ≤ log (primorial m:ℝ) := Real.log_nonneg
     (by exact_mod_cast Nat.succ_le_of_lt (primorial_pos m))
