@@ -237,3 +237,9 @@ name = "C9NineThreeModel"
 
 [[lean_lib]]
 name = "CycleNineM9T3Shared"
+
+[[lean_lib]]
+name = "C9NativeOrderedCensus"
+
+[[lean_lib]]
+name = "CycleNineM9T3Parents"

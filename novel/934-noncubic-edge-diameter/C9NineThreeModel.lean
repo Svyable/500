@@ -16,9 +16,11 @@ structure Frame where
 def sharedDegree (ms : List (List Nat)) (u : Nat) : Nat :=
   (ms.filter (fun s=>s.contains u)).length
 
+def singleSlot (es : List Edge) (ms : List (List Nat)) (u : Nat) : Nat :=
+  2-(neighbours es u).length-sharedDegree ms u
+
 def parents (f : Frame) : List (List Nat) :=
-  f.shared ++ (List.range 9).flatMap (fun u=>List.replicate
-    (2-(neighbours f.direct u).length-sharedDegree f.shared u) [u])
+  f.shared ++ (List.range 9).flatMap (fun u=>List.replicate (singleSlot f.direct f.shared u) [u])
 
 def P (f : Frame) : Nat := (parents f).length
 def Z (f : Frame) : Nat := 14-P f
