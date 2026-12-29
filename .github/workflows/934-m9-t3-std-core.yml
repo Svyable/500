@@ -1,4 +1,4 @@
-name: Erdos 934 actual generic nine-spoke direct core and three-direct census
+name: Erdos 934 actual three-direct shared parents and numeric parent ordering
 on:
   push:
     branches: [research/934-m9-three-static-capacity-held]
@@ -22,7 +22,7 @@ jobs:
       - name: Exact donors and native source integrity
         run: |
           set -euo pipefail
-          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' CycleNineM9Direct.lean CycleNineM9T3.lean; then exit 1; fi
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' CycleNineM9T3Shared.lean CycleNineM9T3Parents.lean; then exit 1; fi
           test "$(git hash-object CycleNineM9T4.lean)" = fd4b1ad52c626671bc09ed10728a43345597bbd2
           test "$(git hash-object CycleNineM9T4Core.lean)" = 3fe5352b1980916c5b2f9f59161b08f61d69083a
           test "$(git hash-object CycleNineM9T4Symmetry.lean)" = 96d2dc849fd33f3cc4eacbeed6ccdd2a310bbaf7
@@ -44,30 +44,30 @@ jobs:
         with:
           path: novel/934-noncubic-edge-diameter/.lake/build
           key: 934-root-${{ hashFiles('novel/934-noncubic-edge-diameter/lean-toolchain', 'novel/934-noncubic-edge-diameter/EdgeDiameter.lean', 'novel/934-noncubic-edge-diameter/Tokens.lean', 'novel/934-noncubic-edge-diameter/CubicPrune.lean', 'novel/934-noncubic-edge-diameter/FiberPrune.lean', 'novel/934-noncubic-edge-diameter/LayerPrune.lean', 'novel/934-noncubic-edge-diameter/SixCycleTube.lean', 'novel/934-noncubic-edge-diameter/AdjacentRoot.lean') }}
-      - name: Build native direct core and actual three-direct census
+      - name: Build actual three-direct shared parent and coordinate census
         run: |
           set -euo pipefail
           lake update
           lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases Mathlib.Data.Fin.VecNotation
-          lake build CycleNineM9T3
+          lake build CycleNineM9T3Parents
       - name: Warning-fatal actual named audits
         run: |
           set -euo pipefail
-          for m in CycleNineM9Direct CycleNineM9T3; do
+          for m in CycleNineM9T3Shared CycleNineM9T3Parents; do
             lake env lean -DwarningAsError=true "$m.lean" | tee "$m-audit.log"
           done
           python3 - <<'PY'
           import re
           from pathlib import Path
-          for m in ["CycleNineM9Direct","CycleNineM9T3"]:
-              names={"Erdos934Subcubic.Cycle9Frame."+n for n in re.findall(r"^#print axioms ([\w.]+)",Path(m+".lean").read_text(),re.M)}
+          for m in ["CycleNineM9T3Shared","CycleNineM9T3Parents"]:
+              names={n for n in re.findall(r"^#print axioms ([\w.]+)",Path(m+".lean").read_text(),re.M)}
               rows=re.findall(r"'([\w.]+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",Path(m+"-audit.log").read_text())
               assert len(rows)==len(names) and {n for n,_ in rows}==names,(m,rows,names)
               assert all({x.strip() for x in a.split(",") if x.strip()}<={"propext","Classical.choice","Quot.sound"} for _,a in rows),rows
               print(m,"exact standard-only named audits",len(rows))
           PY
-      - name: Fresh transitive independent replay of actual census and generalized direct core
+      - name: Fresh transitive independent replay of actual shared parents and coordinate census
         run: |
           set -euo pipefail
-          lake env leanchecker --fresh CycleNineM9T3
-          echo "Actual direct core and three-direct arithmetic only; parent masks, table coverage, candidate rejection remain separate."
+          lake env leanchecker --fresh CycleNineM9T3Parents
+          echo "Actual shared parents and parent ordering; graph frame, candidate rejection and final theorem remain separate."
