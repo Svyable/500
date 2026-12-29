@@ -35,10 +35,10 @@ def threeReqMet (f : C9NineThree.Frame) (pp : List Edge) (r : ThreeReq) : Bool :
   pp.any (threeCrossesDemand f r.1 r.2)
 
 inductive FinalReason where
-  | arc (e : Edge)
-  | local (u : Nat)
-  | card
-  | capacity
+  | arcFail (e : Edge)
+  | localFail (u : Nat)
+  | cardFail
+  | capacityFail
 
 def threeLocalAt (f : C9NineThree.Frame) (d : Data) (p : PPData) (u : Nat) : Bool :=
   let rows := (List.range 4).flatMap (C9NineThree.crossDomain f d p)
@@ -50,10 +50,10 @@ def threeLocalAt (f : C9NineThree.Frame) (d : Data) (p : PPData) (u : Nat) : Boo
     else false
 
 def reasonBad (f : C9NineThree.Frame) (d : Data) (p : PPData) : FinalReason→Bool
-  | .arc e => p.pp.contains e && !ppCover d p.pp e
-  | .local u => decide (u<C9NineThree.P f) && !threeLocalAt f d p u
-  | .card => !decide (9≤p.pp.length+3*(C9NineThree.Z f-2))
-  | .capacity => !C9NineThree.survivesBB f d p
+  | .arcFail e => p.pp.contains e && !ppCover d p.pp e
+  | .localFail u => decide (u<C9NineThree.P f) && !threeLocalAt f d p u
+  | .cardFail => !decide (9≤p.pp.length+3*(C9NineThree.Z f-2))
+  | .capacityFail => !C9NineThree.survivesBB f d p
 
 theorem reasonBad_false (f : C9NineThree.Frame) (d : Data) (p : PPData)
     (h : C9NineThree.finalOK f d p=true) (r : FinalReason) :
@@ -64,7 +64,7 @@ theorem reasonBad_false (f : C9NineThree.Frame) (d : Data) (p : PPData)
       C9NineThree.survivesBB f d p=true := by
     simpa [C9NineThree.finalOK,and_assoc,Bool.and_eq_true] using h
   cases r with
-  | arc e =>
+  | arcFail e =>
     by_cases he : e∈p.pp
     · have ht := List.all_eq_true.mp hparts.1 e he
       simp [reasonBad,ht]
@@ -73,20 +73,20 @@ theorem reasonBad_false (f : C9NineThree.Frame) (d : Data) (p : PPData)
         · rfl
         · exact False.elim (he (List.contains_iff_mem.mp h))
       simp [reasonBad,hn]
-  | local u =>
+  | localFail u =>
     by_cases hu : u<C9NineThree.P f
     · have ht := hparts.2.1
       change (List.range (C9NineThree.P f)).all (threeLocalAt f d p)=true at ht
       have hc := List.all_eq_true.mp ht u (List.mem_range.mpr hu)
       simp [reasonBad,hc]
     · simp [reasonBad,hu]
-  | card => simp [reasonBad,hparts.2.2.1]
-  | capacity => simp [reasonBad,hparts.2.2.2]
+  | cardFail => simp [reasonBad,hparts.2.2.1]
+  | capacityFail => simp [reasonBad,hparts.2.2.2]
 
 inductive ThreeRejectTree where
   | collision (root : Edge)
   | demand (r : ThreeReq)
-  | final (reason : FinalReason)
+  | leaf (reason : FinalReason)
   | skip (c : ThreeRejectTree)
   | fork (left right : ThreeRejectTree)
 
@@ -94,7 +94,7 @@ def checkThreeTree (f : C9NineThree.Frame) (d : Data) (reqs : List ThreeReq) :
     ThreeRejectTree→List Edge→Prefix→Bool
   | .collision root,_,s => (mandatory f).contains root && edgeCollision s.g root
   | .demand r,es,s => reqs.contains r && !threeReqMet f (s.pp++es) r
-  | .final r,es,s => es.isEmpty && reasonBad f d (asPPData (C9NineThree.P f) 18 d s) r
+  | .leaf r,es,s => es.isEmpty && reasonBad f d (asPPData (C9NineThree.P f) 18 d s) r
   | .skip c,e::es,s => (grow 18 d s e).isNone && checkThreeTree f d reqs c es s
   | .fork left right,e::es,s =>
       match grow 18 d s e with
@@ -152,7 +152,7 @@ theorem rejectThreeTree_sound (f : C9NineThree.Frame) (d : Data) (reqs : List Th
     have hn := hh.2
     change ((!threeReqMet f (pre++es) r)=true) at hn
     simp [ht'] at hn
-  | final r =>
+  | leaf r =>
     intro es pre selected z hs he ht hc
     have hh : es.isEmpty=true ∧
         reasonBad f d (asPPData (C9NineThree.P f) 18 d (placed 18 d pre)) r=true := by
