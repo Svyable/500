@@ -505,5 +505,51 @@ theorem cofinal (a b N : Nat) (h : 3*a < b) :
   have : a < n+1 := by unfold n; omega
   omega
 
+/- A universal upper bound, without any assumptions about frequencies. -/
+section Upper
+variable {P U V : Type} {n : Nat} [DecidableEq U] [DecidableEq V]
+
+def agreements (x y : Fin n → U) :=
+  (List.finRange n).countP fun i => decide (x i = y i)
+
+def risk (m : P → Fin n → U) (x : Fin n → U) (p : P) := agreements x (m p)
+
+private theorem overlap (x y z : Fin n → U) :
+    agreements x y + agreements x z ≤ n + agreements y z := by
+  have aux (l : List (Fin n)) :
+      l.countP (fun i => decide (x i = y i)) + l.countP (fun i => decide (x i = z i)) ≤
+      l.length + l.countP (fun i => decide (y i = z i)) := by
+    induction l with
+    | nil => simp
+    | cons i t ih =>
+      simp only [List.countP_cons,List.length_cons,decide_eq_true_eq]
+      grind
+  simpa only [List.length_finRange,agreements] using aux (List.finRange n)
+
+/-- If menu A forces a agreements, menu B can always reach at most b,
+and labelled distances agree, then twice a is at most n+b. -/
+theorem ceiling (A : P → Fin n → U) (B : P → Fin n → V) {a b : Nat}
+    (same : ∀ p q, agreements (A p) (A q) = agreements (B p) (B q))
+    (ha : Sharp (risk A) a) (hb : Sharp (risk B) b) :
+    2*a ≤ n+b := by
+  obtain ⟨x,hx⟩ := ha.2
+  obtain ⟨p,_⟩ := ha.1 x
+  obtain ⟨q,hq⟩ := hb.1 (B p)
+  have h := overlap x (A p) (A q)
+  rw [same] at h
+  have hp := hx p
+  have hr := hx q
+  unfold risk at hp hr hq
+  omega
+
+theorem halfGap (A : P → Fin n → U) (B : P → Fin n → V) {a b : Nat}
+    (same : ∀ p q, agreements (A p) (A q) = agreements (B p) (B q))
+    (ha : Sharp (risk A) a) (hb : Sharp (risk B) b) :
+    2*(a-b) ≤ n ∧ 2*(b-a) ≤ n := by
+  have h := ceiling A B same ha hb
+  have h' := ceiling B A (fun p q => (same p q).symm) hb ha
+  omega
+end Upper
+
 end
 end Warning.Third

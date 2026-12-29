@@ -26,3 +26,5 @@ import Seven
 #print axioms Warning.Third.equalCounts
 #print axioms Warning.Third.family
 #print axioms Warning.Third.cofinal
+#print axioms Warning.Third.ceiling
+#print axioms Warning.Third.halfGap
