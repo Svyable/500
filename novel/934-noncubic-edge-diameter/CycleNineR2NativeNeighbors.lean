@@ -97,4 +97,82 @@ theorem nativeNbrList_sublist_avail {n : ℕ} (e : Fin n ↪ V) (z : V)
 #print axioms nativeNbrList_length
 #print axioms filter_sublist_of_imp
 #print axioms nativeNbrList_sublist_avail
+/-- Cross-incidence rows as finite sets: this is the actual witness
+used by the Hall adapter, with explicit bounds on both coordinates. -/
+def nativeCross {n m : ℕ} (P : Fin n ↪ V) (B : Fin m ↪ V) (b : Nat) : Finset Nat :=
+  if h : b<m then (nativeNbrList (G:=G) P (B ⟨b,h⟩)).toFinset else ∅
+
+theorem nativeCross_subset {n m : ℕ} (P : Fin n ↪ V) (B : Fin m ↪ V)
+    {b : Nat} (hb : b<m) : nativeCross (G:=G) P B b⊆range n := by
+  intro u hu
+  rw [nativeCross,dif_pos hb] at hu
+  exact mem_range.mpr ((nativeNbrList_mem (G:=G) P (B ⟨b,hb⟩) u).mp
+    (List.mem_toFinset.mp hu)).choose
+
+theorem nativeCross_row_card {n m : ℕ} (P : Fin n ↪ V) (B : Fin m ↪ V)
+    {b : Nat} (hb : b<m) :
+    (nativeCross (G:=G) P B b).card=degIn G (univ.image P) (B ⟨b,hb⟩) := by
+  rw [nativeCross,dif_pos hb,List.toFinset_card_of_nodup (nativeNbrList_nodup (G:=G) P (B ⟨b,hb⟩))]
+  exact nativeNbrList_length P (B ⟨b,hb⟩)
+
+theorem nativeCross_mem {n m : ℕ} (P : Fin n ↪ V) (B : Fin m ↪ V)
+    {b u : Nat} (hb : b<m) (hu : u<n) :
+    u∈nativeCross (G:=G) P B b ↔ G.Adj (B ⟨b,hb⟩) (P ⟨u,hu⟩) := by
+  rw [nativeCross,dif_pos hb,List.mem_toFinset,nativeNbrList_mem]
+  exact ⟨fun h=>h.choose_spec,fun h=>⟨hu,h⟩⟩
+
+/-- The column count is exactly the number of actual blank neighbors,
+not a bound inferred from a proposed numeric completion. -/
+theorem nativeCross_col_card {n m : ℕ} (P : Fin n ↪ V) (B : Fin m ↪ V)
+    {u : Nat} (hu : u<n) :
+    ((range m).filter fun b=>u∈nativeCross (G:=G) P B b).card =
+      degIn G (univ.image B) (P ⟨u,hu⟩) := by
+  have hset : ((range m).filter fun b=>u∈nativeCross (G:=G) P B b) =
+      (nativeNbrList (G:=G) B (P ⟨u,hu⟩)).toFinset := by
+    ext b
+    constructor
+    · intro hb
+      obtain ⟨hb,hm⟩ := mem_filter.mp hb
+      have h := mem_range.mp hb
+      exact List.mem_toFinset.mpr ((nativeNbrList_mem (G:=G) B (P ⟨u,hu⟩) b).mpr
+        ⟨h,((nativeCross_mem (G:=G) P B h hu).mp hm).symm⟩)
+    · intro hb
+      obtain ⟨h,hm⟩ := (nativeNbrList_mem (G:=G) B (P ⟨u,hu⟩) b).mp (List.mem_toFinset.mp hb)
+      exact mem_filter.mpr ⟨mem_range.mpr h,(nativeCross_mem (G:=G) P B h hu).mpr hm.symm⟩
+  rw [hset,List.toFinset_card_of_nodup (nativeNbrList_nodup (G:=G) B (P ⟨u,hu⟩))]
+  exact nativeNbrList_length B (P ⟨u,hu⟩)
+
+namespace Cycle9Frame
+variable {T : Cycle9Frame G}
+/-- The Hall row and column requirements are exactly the actual degree
+identities. The PP and BB adjacency transports need only supply their
+internal degrees to the finite remaining-slot formulas. -/
+theorem R2EdgeContext.nativeCross_budgets (F : T.R2EdgeContext)
+    (P : Fin 10 ↪ V) (B : Fin 6 ↪ V) (hP : univ.image P=T.L9s)
+    (hB : univ.image B=T.Z9s) :
+    (∀ b (hb : b<6),(nativeCross (G:=G) P B b).card=3-T.dZ1 (B ⟨b,hb⟩)) ∧
+    (∀ u (hu : u<10),((range 6).filter fun b=>u∈nativeCross (G:=G) P B b).card =
+      3-T.qR1 (P ⟨u,hu⟩)-T.dL1 (P ⟨u,hu⟩)) := by
+  constructor
+  · intro b hb
+    rw [nativeCross_row_card (G:=G) P B hb,hP]
+    have hz : B ⟨b,hb⟩∈T.Z9s := by rw [←hB]; exact mem_image.mpr ⟨_,mem_univ _,rfl⟩
+    have hdeg := F.qd3 (T.Z_outer_R1 hz)
+    rw [T.Z_q0_R1 hz,zero_add] at hdeg
+    have hsplit := T.degLZ_R1 (B ⟨b,hb⟩)
+    change T.dL1 (B ⟨b,hb⟩)=3-T.dZ1 (B ⟨b,hb⟩)
+    omega
+  · intro u hu
+    rw [nativeCross_col_card (G:=G) P B hu,hB]
+    have hx : P ⟨u,hu⟩∈T.L9s := by rw [←hP]; exact mem_image.mpr ⟨_,mem_univ _,rfl⟩
+    have hdeg := F.qd3 (T.L_outer_R1 hx)
+    have hsplit := T.degLZ_R1 (P ⟨u,hu⟩)
+    change T.dZ1 (P ⟨u,hu⟩)=3-T.qR1 (P ⟨u,hu⟩)-T.dL1 (P ⟨u,hu⟩)
+    omega
+end Cycle9Frame
+#print axioms nativeCross_subset
+#print axioms nativeCross_row_card
+#print axioms nativeCross_col_card
+#print axioms Cycle9Frame.R2EdgeContext.nativeCross_budgets
+
 end Erdos934Subcubic
