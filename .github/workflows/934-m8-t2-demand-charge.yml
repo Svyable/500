@@ -1,0 +1,51 @@
+name: Erdos 934 eight-spoke weighted base-demand clauses
+on:
+  push:
+    branches: [research/934-m8-t2-demand-charge-held]
+    paths:
+      - 'novel/934-noncubic-edge-diameter/**'
+      - '.github/workflows/934-m8-t2-demand-charge.yml'
+permissions:
+  contents: read
+jobs:
+  std-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    defaults:
+      run:
+        working-directory: novel/934-noncubic-edge-diameter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Verify proof pins and integrity
+        run: |
+          set -euo pipefail
+          test "$(git hash-object C9EightTwoModel.lean)" = "f83fe59c5b3d3f56d3710b6a05c2f2fa5d3d53e6"
+          test "$(git hash-object C9NineFourDemandCharge.lean)" = "1821259c5eeb3d69c9222ae13c3222a7ce33d81b"
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' C9EightTwoDemandCharge.lean; then exit 1; fi
+      - name: Install pinned Lean
+        run: |
+          curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile and audit 30 weighted demands
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/demand"
+          export LEAN_PATH="$RUNNER_TEMP/demand"
+          for m in C9Loss4Model C9NineFourModel C9NineFourDemandCharge C9EightTwoModel C9EightTwoDemandCharge; do
+            lean -DwarningAsError=true -o "$LEAN_PATH/$m.olean" "$m.lean" | tee "$m-audit.log"
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          rows=re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]*)\]",Path("C9EightTwoDemandCharge-audit.log").read_text())
+          want={"no_demand_budget"}|{name for i in [12,18,19,20,21,23,43,47,48,49,50,53,55,58,61,68,84,87,88,90,97,98,99,101,102,103,104,105,106,107] for name in [f"requests{i}_valid",f"requests{i}_charge",f"requests{i}_large",f"demand_excludes{i}"]}
+          assert {k.removeprefix("C9EightTwo.") for k,v in rows}==want,rows
+          assert all({a.strip() for a in v.split(",") if a.strip()}<={"propext","Classical.choice","Quot.sound"} for k,v in rows),rows
+          print(len(rows),"named standard-only audits")
+          PY
+          leanchecker --fresh C9EightTwoDemandCharge
+          echo "Thirty numeric weighted demand budget contradictions; native necessity remains separate."
