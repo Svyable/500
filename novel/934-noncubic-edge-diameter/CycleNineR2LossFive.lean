@@ -58,6 +58,8 @@ theorem blank_price_ledger9 (L Z H M : Finset V)
     omega
   have hsum := sum_le_sum hloc
   simp only [sum_const,nsmul_eq_mul,sum_add_distrib] at hsum
+  have hsum' : 3*N.card≤(∑ z∈N,degIn G Z z)+(∑ z∈N,degIn G M z) := by
+    simpa [Nat.mul_comm] using hsum
   have hNz : (∑ z∈N,degIn G Z z)≤∑ z∈Z,degIn G Z z :=
     sum_le_sum_of_subset_of_nonneg hNsub (fun _ _ _=>Nat.zero_le _)
   have hNm : (∑ z∈N,degIn G M z)≤∑ z∈Z,degIn G M z :=
@@ -113,6 +115,7 @@ theorem raw_total : (∑ z∈T.O9s,T.lR1 z)=14 := by
 
 theorem q_total : (∑ z∈T.O9s,T.qR1 z)=12 := by
   have h := T.outside_spoke_degree_total9 F.cubic F.girth
+  change (∑ z∈T.O9s,T.qR1 z)+(∑ x∈T.X9s,degIn G T.X9s x)+9=3*T.X9s.card at h
   rw [F.case_data.1,F.spokes] at h
   omega
 
@@ -152,17 +155,17 @@ theorem high_degree_local {z : V} (hz : z∈T.O9s) :
     simp [hn,h0,hl0]
   · by_cases h1 : T.qR1 z=1
     · by_cases hH : 2≤T.lR1 z
-      · have hzL : z∈T.L9s := mem_filter.mpr ⟨hz,by omega⟩
+      · have hzL : z∈T.L9s := mem_filter.mpr ⟨hz,by change 0<T.qR1 z; omega⟩
         have hzH : z∈T.highR2 := mem_filter.mpr ⟨hzL,hH⟩
-        rw [if_pos hzH,h1]
+        rw [ite_eq_left hzH,h1]
         omega
       · have hn : z∉T.highR2 := fun hh=>hH (mem_filter.mp hh).2
-        rw [if_neg hn,h1]
+        rw [ite_eq_right hn,h1]
         omega
     · have h2 : T.qR1 z=2 := by omega
-      have hzL : z∈T.L9s := mem_filter.mpr ⟨hz,by omega⟩
+      have hzL : z∈T.L9s := mem_filter.mpr ⟨hz,by change 0<T.qR1 z; omega⟩
       have hzH : z∈T.highR2 := mem_filter.mpr ⟨hzL,by omega⟩
-      rw [if_pos hzH,h2]
+      rw [ite_eq_left hzH,h2]
       omega
 
 theorem high_degree_budget :
@@ -344,7 +347,7 @@ theorem seven_spoke_r2_loss_exact_four (hc : CubicOnSupport G) (hg : GirthSix G)
   let A := T.O9s.filter fun z=>T.qR1 z=2
   have h1 : ∀ z∈A,2≤(T.qR1 z-1)*T.lR1 z := by
     intro z hz
-    exact T.multi_parent_loss9 z (by rw [(mem_filter.mp hz).2])
+    exact T.multi_parent_loss9 z (by change 2≤T.qR1 z; rw [(mem_filter.mp hz).2])
   have hS := sum_le_sum h1
   have hS' : 2*A.card≤∑ z∈A,(T.qR1 z-1)*T.lR1 z := by
     simpa [Nat.mul_comm] using hS
@@ -370,7 +373,7 @@ theorem seven_spoke_r2_each_shared_weight_two (hc : CubicOnSupport G) (hg : Girt
   by_contra hh
   have hloc : ∀ y∈A,2≤(T.qR1 y-1)*T.lR1 y := by
     intro y hy
-    exact T.multi_parent_loss9 y (by rw [(mem_filter.mp hy).2])
+    exact T.multi_parent_loss9 y (by change 2≤T.qR1 y; rw [(mem_filter.mp hy).2])
   have hlt : 2<(T.qR1 z-1)*T.lR1 z := by rw [hq]; omega
   have hsum := sum_lt_sum hloc ⟨z,hmem,hlt⟩
   rw [sum_const,nsmul_eq_mul,hA] at hsum
