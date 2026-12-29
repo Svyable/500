@@ -92,15 +92,20 @@ theorem support_card_eq_active : Fintype.card G.support = (active G).card := by
 /-- Reindexing preserves the native far-edge property. -/
 theorem iso_far_iff {W : Type*} {H : SimpleGraph W} (e : G ≃g H) :
     HasFarEdges G 4 ↔ HasFarEdges H 4 := by
-  have forward {A B : Type*} {U : SimpleGraph A} {T : SimpleGraph B}
-      (f : U ≃g T) (h : HasFarEdges U 4) : HasFarEdges T 4 := by
-    obtain ⟨u,v,w,x,huv,hwx,hfar⟩ := h
-    refine ⟨f u,f v,f w,f x,f.map_adj_iff.mpr huv,f.map_adj_iff.mpr hwx,?_⟩
+  constructor
+  · rintro ⟨u,v,w,x,huv,hwx,hfar⟩
+    refine ⟨e u,e v,e w,e x,e.map_adj_iff.mpr huv,e.map_adj_iff.mpr hwx,?_⟩
     intro a ha b hb
     simp only [Set.mem_insert_iff,Set.mem_singleton_iff] at ha hb
     rcases ha with rfl|rfl <;> rcases hb with rfl|rfl <;>
-      rw [f.edist_eq] <;> exact hfar _ (by simp) _ (by simp)
-  exact ⟨forward e, forward e.symm⟩
+      rw [e.edist_eq] <;> exact hfar _ (by simp) _ (by simp)
+  · rintro ⟨u,v,w,x,huv,hwx,hfar⟩
+    refine ⟨e.symm u,e.symm v,e.symm w,e.symm x,
+      e.symm.map_adj_iff.mpr huv,e.symm.map_adj_iff.mpr hwx,?_⟩
+    intro a ha b hb
+    simp only [Set.mem_insert_iff,Set.mem_singleton_iff] at ha hb
+    rcases ha with rfl|rfl <;> rcases hb with rfl|rfl <;>
+      rw [e.symm.edist_eq] <;> exact hfar _ (by simp) _ (by simp)
 
 theorem cycle_len_ge_five_of_48 (hc : CubicOnSupport G) (hfar : ¬HasFarEdges G 4)
     (hm : G.edgeFinset.card=48) {a : V} (w : G.Walk a a) (hw : w.IsCycle) :
@@ -223,7 +228,8 @@ theorem far_edges_of_47_of_fin32 (hfinite : Fin32GirthSixGoal)
     have he := Fintype.card_congr (f.mapNeighborSet v)
     rw [H.card_neighborSet_eq_degree, (G.induce G.support).card_neighborSet_eq_degree,
       G.degree_induce_support] at he
-    obtain ⟨w,hw⟩ := SimpleGraph.mem_support.mp (f v).property
+    have hmem : ∃ w : V, G.Adj (f v) w := (f v).property
+    obtain ⟨w,hw⟩ := hmem
     exact he.trans (hc w (f v) hw.symm)
   have Hf : ¬ HasFarEdges H 4 :=
     fun hh => support_no_far G hf ((iso_far_iff H f).mp hh)
@@ -252,7 +258,9 @@ theorem threshold_47_iff_fin32 : Threshold934 47 ↔ Fin32GirthSixGoal := by
   · intro h n H hd hm
     apply far_edges_of_47_of_fin32 H h
     · intro v
-      rw [← H.ncard_neighborSet]; exact hd v
+      change H.degree v ≤ 3
+      rw [← H.ncard_neighborSet]
+      exact hd v
     · rw [← Set.fintypeCard_eq_ncard, H.card_edgeSet] at hm
       exact hm
 

@@ -79,3 +79,23 @@ check, audits 13 named statements and independently replays the module.
 Until a successful exact-head workflow, this file is a candidate only.
 Even a green bridge will leave the explicit finite goal unproved.
 No registry, FC submission, main merge or priority claim.
+
+## First gate and scoped repair
+
+Run 52423681737 built all imported source modules, including both native
+short-cycle exclusions, to the new bridge. It failed on a local
+universe-polymorphic isomorphism helper, unelaborated membership iff
+projection, and degree-vs-finset rewrite. The isolated repair uses the
+two explicitly typed isomorphism directions, unfolds support membership
+by a typed existential, and changes the degree goal before rewriting.
+No theorem statements or hypotheses changed. First-gate diagnostics are
+not successful named audits; the single repair gate remains pending.
+
+Independent BFS controls: 142 generalized Petersen graphs G(n,k),
+5≤n≤25 and 1≤k<n/2, degree 3. All 15,050 oriented shortest cycles in
+girth 3–6 across these graphs satisfy their forced unit clauses and the
+BFS parent ordering after the prescribed relabeling. Removing forced
+ordering fails 11,702 checks. All 19,992 simple three-edge paths in
+40 girth-≥7 graphs satisfy the distinct-first-neighbor uniqueness check.
+These are independent finite controls, not exhaustive graph search or
+LRAT verification.
