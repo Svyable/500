@@ -1,7 +1,7 @@
 name: Erdős 539 variable upper Palomar preflight
 on:
   push:
-    branches: ['palomar/erdos539-variable-77', 'research/539-intermediate-limits']
+    branches: ['palomar/erdos539-variable-77', 'research/539-intermediate-limits', 'palomar/erdos539-residual-limits-20261229']
 permissions:
   contents: read
 jobs:

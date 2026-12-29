@@ -1,17 +1,24 @@
 version: "v0.4"
 project:
-  name: "Erdős #539: explicit 0.76478 upper exponent coefficient via variable suspension widths"
+  name: "Erdős #539: normalized residual bounds and explicit finite error"
   description: >-
     For the literal zero-inclusive cofactor threshold h(n) of Formal Conjectures,
-    for every natural number n at least ceil(exp(25000000000000)),
-    h(n) is at most sqrt(n) exp((76478/100000) sqrt(log n)).
-    The width of the separated suspension varies with depth: at depth t=2^s
-    use t^2 V levels, balancing its two positive-difference contributions.
-    For u = sqrt(log n), t = 2^s, the coefficient improves to 0.75999
-    for 2.08t ≤ u < 4t and 0.722 for 2.78t ≤ u < 3t.
-    The previous global coefficient was 0.77.
-    It does not determine the exact multiplicative order of h(n), or assert
-    the global optimal exponent coefficient.
+    write L = log n and R(n) = (log h(n) - L/2)/sqrt(L).
+    For L >= 40000, log h(n) <= L/2 + (3/8)sqrt(2 log 8)sqrt(L)
+    + log(sqrt(L)) + 6. In particular R(n) is eventually strictly below
+    0.76475025. The quadratic lower bound 2(n-1) <= h(n)(h(n)-1) holds
+    for all natural n, and log h(n)/log n tends to 1/2.
+    The normalized residual satisfies 0 <= liminf R <= sqrt(log 8)/2,
+    with liminf R <= limsup R <= (3/8)sqrt(2 log 8).
+    Arbitrarily late integer blocks [m,2m] have residual strictly less than
+    any coefficient above sqrt(log 8)/2, and arbitrarily late blocks described by
+    m <= n and n^100 <= m^369 have residual below 0.759999.
+    The explicit prior cutoff and depth-band upper bounds are retained.
+    A sharp scalar three-strip counting-model ratio is 47/26; this is not
+    a bound on h itself. A separate reduction gives an eventual global
+    residual below 0.759999 only conditional on MiddleEstimate.
+    Global residual below 0.76, the exact multiplicative order, and
+    optimality of the second-order coefficient are not established.
   authors: ["Sven Hardy Benson"]
   responsible_maintainers: ["Sven Hardy Benson"]
   license: "Apache-2.0"
@@ -50,7 +57,7 @@ sources:
     authors: ["Jaime Nistal"]
     relationship: "background"
     author_endorsement: "not-contacted"
-    note: "The complementary lower-bound scale and earlier explicit lower coefficient; no Nistal code imported, no lower theorem submitted here."
+    note: "Complementary logarithmic lower-bound scale and earlier explicit lower coefficient; no Nistal code imported. The submitted quadratic lower bound and its log-order consequence are proved directly via distinct reduced fractions, not a formalization of Nistal’s stronger second-order lower coefficient."
   - title: "The Set of Differences of a Given Set"
     location: "https://doi.org/10.2307/2589556"
     type: "paper"
@@ -66,10 +73,15 @@ related_formalizations:
     note: "Prior 7/5 explicit upper coefficient, same literal threshold; extended here."
 status:
   scope: >-
-    The explicit upper bound h(n) <= sqrt(n) exp((76478/100000) sqrt(log n)) for the
-    Formal Conjectures zero-inclusive cofactor threshold h, for every n at
-    least ceil(exp(25000000000000)). Not the exact multiplicative order of
-    h(n), not a lower bound, and no optimality claim for the coefficient.
+    Thirteen Comparator targets on the exact zero-inclusive threshold and
+    associated definitions. Unconditional: quadratic lower bound, log-order
+    limit 1/2, liminf/limsup residual bounds, sharp finite error for log n >=
+    40000, eventual residual < 0.76475025, arbitrarily late central and long
+    blocks, and inherited explicit-cutoff and band estimates. The three-strip
+    result is a sharp scalar constraint-model bound only. The intermediate-depth
+    result is an implication from the unproved MiddleEstimate, not an
+    unconditional global coefficient below 0.76. Exact multiplicative order
+    and the optimal residual constant remain unresolved.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -86,10 +98,14 @@ fidelity:
     Challenge copies the Formal Conjectures zero-inclusive threshold definitions.
     Natural division (including its zero cases) and n-element finsets are unchanged.
     The source paper studies positive integers, whose witness sets are admissible
-    for the zero-inclusive upper bound. This is the explicit upper bound only,
-    with n at least the natural ceiling of exp(25000000000000); no lower or exact-order
-    theorem is in this Comparator configuration. The cutoff is explicit but
-    astronomically large. No statement of historical priority or optimality is made.
+    for the zero-inclusive upper bound. The new quadratic lower bound is on the
+    literal zero-inclusive threshold. The log-order limit and normalized residual
+    bounds are weaker than an exact multiplicative-order result. The finite sharp
+    global estimate requires log n >= 40000; the inherited explicit cutoff is
+    astronomically large. The scalar ThreeStrip constraints are not a statement
+    about the actual threshold. The MiddleEstimate implication does not prove
+    that hypothesis. No claim of historical priority, optimality of the
+    second-order coefficient, or global residual below 0.76 is made.
 review:
   status: "self-assessed"
   notes: "Kernel audits and independent machine replay; human review and comprehensive priority audit remain outstanding."
