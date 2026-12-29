@@ -47,8 +47,19 @@ theorem mem_neighbours (es : List Edge) (u v : Nat) :
     rcases e with ⟨a,b⟩
     change v∈((if a==u then [b] else if b==u then [a] else [])++neighbours es u) ↔
       (u,v)∈((a,b)::es) ∨ (v,u)∈((a,b)::es)
-    by_cases h1 : a=u <;> by_cases h2 : b=u <;>
-      simp [h1,h2,ih,Prod.mk.injEq,eq_comm] <;> tauto
+    by_cases h1 : a=u
+    · subst a
+      by_cases h2 : b=u
+      · subst b
+        simp [ih,Prod.mk.injEq] <;> tauto
+      · have h2' : u≠b := Ne.symm h2
+        simp [h2,h2',ih,Prod.mk.injEq] <;> tauto
+    · have h1' : u≠a := Ne.symm h1
+      by_cases h2 : b=u
+      · subst b
+        simp [h1,h1',ih,Prod.mk.injEq] <;> tauto
+      · have h2' : u≠b := Ne.symm h2
+        simp [h1,h1',h2,h2',ih,Prod.mk.injEq] <;> tauto
 
 theorem neighbours_nodup (es : List Edge) (u : Nat) (hn : es.Nodup)
     (ho : ∀ p∈es,p.1<p.2) : (neighbours es u).Nodup := by
@@ -120,7 +131,7 @@ include F in
 theorem sorted_perm : (sortedNumericList T).Perm (numericList T) := by
   apply (List.perm_ext_iff_of_nodup (C9NineFourKey.directAllowed_nodup.filter _) numericList_nodup).mpr
   intro e
-  simp only [sortedNumericList,List.mem_filter,decide_eq_true_eq]
+  simp only [List.mem_filter,decide_eq_true_eq]
   exact ⟨fun h=>h.2,fun h=>⟨F.numericList_allowed e h,h⟩⟩
 
 include F in
@@ -138,8 +149,9 @@ noncomputable def sortedCoords (T : Cycle9Frame G) : List C9Loss4.Edge :=
 
 include F in
 theorem sortedCoords_perm : (sortedCoords T).Perm (directCoords (T:=T)) := by
-  simpa only [sortedCoords,numericList,directCoords,List.map_map] using
-    (F.sorted_perm.map fun e=>(9+e.1,9+e.2))
+  have h := F.sorted_perm.map (fun e=>(9+e.1,9+e.2))
+  rw [numericList,List.map_map] at h
+  exact h
 
 include F in
 theorem sorted_safe :
@@ -222,9 +234,9 @@ theorem sorted_degree (u : Fin 9) :
   rw [hc]
   exact F.direct_degree_bound u
 
+include F in
 /-- The canonical native direct list satisfies every finite directGood clause
 independently of the remaining parent-slot/frame mapping. -/
-include F in
 theorem sorted_direct_contract (hc : C9NineFourKey.canonicalDirect (numericList T)=true) :
     (sortedNumericList T).Sublist C9NineFourKey.directAllowed ∧
     (sortedNumericList T).length=4 ∧
