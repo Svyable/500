@@ -255,3 +255,21 @@ name = "CycleNineM9T4Graph"
 
 [[lean_lib]]
 name = "CycleNineM9T3Graph"
+
+[[lean_lib]]
+name = "C9Loss4ReachComplete"
+
+[[lean_lib]]
+name = "CycleNineM9T4Demand"
+
+[[lean_lib]]
+name = "CycleNineM9T4Tariff"
+
+[[lean_lib]]
+name = "CycleNineM9T3Demand"
+
+[[lean_lib]]
+name = "CycleNineM9T3Tariff"
+
+[[lean_lib]]
+name = "CycleNineM9T3FrameFacts"
