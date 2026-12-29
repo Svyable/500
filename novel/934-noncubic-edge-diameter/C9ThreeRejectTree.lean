@@ -68,11 +68,7 @@ theorem reasonBad_false (f : C9NineThree.Frame) (d : Data) (p : PPData)
     by_cases he : e∈p.pp
     · have ht := List.all_eq_true.mp hparts.1 e he
       simp [reasonBad,ht]
-    · have hn : p.pp.contains e=false := by
-        cases h : p.pp.contains e
-        · rfl
-        · exact False.elim (he (List.contains_iff_mem.mp h))
-      simp [reasonBad,hn]
+    · simp [reasonBad,he]
   | localFail u =>
     by_cases hu : u<C9NineThree.P f
     · have ht := hparts.2.1
