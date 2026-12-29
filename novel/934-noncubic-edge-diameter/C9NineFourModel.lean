@@ -49,10 +49,34 @@ def ppAllowed (f : Frame) (d : Data) : List Edge :=
   (unorderedPairs (List.range (P f))).filter fun e=>
     decide (ppCost d [e]≤budget f) && !near d.g (18+e.1) (18+e.2) 4
 
+def subsetsOf {α : Type} (xs : List α) (k : Nat) : List (List α) :=
+  match xs,k with
+  | _,0 => [[]]
+  | [],_+1 => []
+  | x::rs,k+1 => (subsetsOf rs k).map (fun a=>x::a) ++ subsetsOf rs (k+1)
+
+theorem subsetsOf_complete {α : Type} {s xs : List α} (h : List.Sublist s xs) :
+    s∈subsetsOf xs s.length := by
+  induction h with
+  | slnil => simp [subsetsOf]
+  | @cons s xs x h ih =>
+    cases s with
+    | nil => simp [subsetsOf]
+    | cons y ys =>
+      simp only [List.length_cons,subsetsOf,List.mem_append]
+      exact Or.inr ih
+  | @cons_cons s xs x h ih =>
+    simp only [List.length_cons,subsetsOf,List.mem_append]
+    exact Or.inl (List.mem_map_of_mem ih)
+
 def ppChoices (f : Frame) (d : Data) : List (List Edge) :=
-  let es := ppAllowed f d
-  (List.range (budget f/2+1)).flatMap fun n=>
-    (subsets (List.range es.length) n).map (fun xs=>xs.map fun i=>es.getD i (0,0))
+  (List.range (budget f/2+1)).flatMap (subsetsOf (ppAllowed f d))
+
+theorem ppChoices_complete (f : Frame) (d : Data) (pp : List Edge)
+    (hsub : List.Sublist pp (ppAllowed f d)) (hlen : pp.length≤budget f/2) :
+    pp∈ppChoices f d := by
+  unfold ppChoices
+  exact List.mem_flatMap.mpr ⟨pp.length,by simp; omega,subsetsOf_complete hsub⟩
 
 def prepare (f : Frame) (d : Data) (pp : List Edge) : Option PPData :=
   if (List.range (P f)).all (fun u=>decide (d.q.getD u 0+(neighbours pp u).length≤3)) &&
@@ -233,4 +257,6 @@ def f72 : Frame := ⟨[(0,4),(1,5),(2,6),(3,7)],[(4,8),(6,8)]⟩
 
 def frames : List Frame := [f0,f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11,f12,f13,f14,f15,f16,f17,f18,f19,f20,f21,f22,f23,f24,f25,f26,f27,f28,f29,f30,f31,f32,f33,f34,f35,f36,f37,f38,f39,f40,f41,f42,f43,f44,f45,f46,f47,f48,f49,f50,f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61,f62,f63,f64,f65,f66,f67,f68,f69,f70,f71,f72]
 
+#print axioms subsetsOf_complete
+#print axioms ppChoices_complete
 end C9NineFour
