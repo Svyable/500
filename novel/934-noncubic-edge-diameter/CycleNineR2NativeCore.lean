@@ -64,8 +64,7 @@ theorem nativeLab_spoke (f : C9Loss4.Frame) (P : Fin 10 ↪ V) (B : Fin 6 ↪ V)
   have h1 : ¬9+j<9 := by omega
   have h2 : 9+j<16 := by omega
   rw [nativeLab,dite_eq_right h1,dite_eq_left h2]
-  congr 2
-  omega
+  rw [show 9+j-9=j by omega]
 
 theorem nativeLab_positive (f : C9Loss4.Frame) (P : Fin 10 ↪ V) (B : Fin 6 ↪ V) (i : Fin 10) :
     T.nativeLab f P B (16+i.val)=P i := by
@@ -75,6 +74,7 @@ theorem nativeLab_positive (f : C9Loss4.Frame) (P : Fin 10 ↪ V) (B : Fin 6 ↪
   rw [nativeLab,dite_eq_right h1,dite_eq_right h2,dite_eq_left h3]
   congr 1
   apply Fin.ext
+  change 16+i.val-16=i.val
   omega
 
 theorem nativeLab_blank (f : C9Loss4.Frame) (P : Fin 10 ↪ V) (B : Fin 6 ↪ V) (i : Fin 6) :
@@ -86,6 +86,7 @@ theorem nativeLab_blank (f : C9Loss4.Frame) (P : Fin 10 ↪ V) (B : Fin 6 ↪ V)
   rw [nativeLab,dite_eq_right h1,dite_eq_right h2,dite_eq_right h3,dite_eq_left h4]
   congr 1
   apply Fin.ext
+  change 26+i.val-26=i.val
   omega
 
 /-- The native cycle/spoke/child coordinate map respects every

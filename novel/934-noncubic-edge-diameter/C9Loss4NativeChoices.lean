@@ -56,8 +56,11 @@ theorem domains_getD_exact (d : Data) (p : PPData) (path : Bool) (b : Nat) (hb :
       (neighbours (bbEdges path) b).length=2 := by omega
   rcases hc with h0|h1|h2
   · rw [h0]
+    rfl
   · rw [h1]
+    rfl
   · rw [h2]
+    rfl
 
 theorem allowed_of_domain (d : Data) (p : PPData) (path : Bool) (b u : Nat) {s : List Nat}
     (hs : s∈(domains true d p path).getD b []) (hu : u∈s) :

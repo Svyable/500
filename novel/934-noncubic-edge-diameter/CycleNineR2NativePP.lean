@@ -76,18 +76,18 @@ theorem nativePPList_length_two (P : Fin 10 ↪ V)
   let F : C9Loss4.Edge := (min k.val l.val,max k.val l.val)
   have hE : E∈nativePPList (G:=G) P := by
     rcases lt_or_gt_of_ne hij with h|h
-    · have hv : i.val≤j.val := Nat.le_of_lt h
+    · have hv : i.val ≤ j.val := Nat.le_of_lt h
       simp only [E,min_eq_left hv,max_eq_right hv]
       exact (nativePPList_mem (G:=G) P i j).mpr ⟨h,hab⟩
-    · have hv : j.val≤i.val := Nat.le_of_lt h
+    · have hv : j.val ≤ i.val := Nat.le_of_lt h
       simp only [E,min_eq_right hv,max_eq_left hv]
       exact (nativePPList_mem (G:=G) P j i).mpr ⟨h,hab.symm⟩
   have hF : F∈nativePPList (G:=G) P := by
     rcases lt_or_gt_of_ne hkl with h|h
-    · have hv : k.val≤l.val := Nat.le_of_lt h
+    · have hv : k.val ≤ l.val := Nat.le_of_lt h
       simp only [F,min_eq_left hv,max_eq_right hv]
       exact (nativePPList_mem (G:=G) P k l).mpr ⟨h,hcd⟩
-    · have hv : l.val≤k.val := Nat.le_of_lt h
+    · have hv : l.val ≤ k.val := Nat.le_of_lt h
       simp only [F,min_eq_right hv,max_eq_left hv]
       exact (nativePPList_mem (G:=G) P l k).mpr ⟨h,hcd.symm⟩
   have hEF : E≠F := by
@@ -163,7 +163,7 @@ theorem nativePPList_choice (P : Fin 10 ↪ V)
     | cons b xs =>
       have hz : xs=[] := by
         simp at hlen
-        exact List.length_eq_zero_iff.mp hlen
+        exact hlen
       subst xs
       exact C9Loss4.ppChoices_complete a b hsub
 
