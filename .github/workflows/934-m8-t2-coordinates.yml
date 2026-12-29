@@ -1,4 +1,4 @@
-name: Erdos 934 actual eight-spoke/two-direct coordinate census
+name: Erdos 934 actual eight-spoke/two-direct mask and demand definition diagnostic
 on:
   push:
     branches: [research/934-m8-t2-coordinates-integrated-held]
@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 jobs:
-  exact-native-eight-two:
+  native-eight-two-masks:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     defaults:
@@ -34,24 +34,46 @@ jobs:
         with:
           path: novel/934-noncubic-edge-diameter/.lake/build
           key: 934-root-${{ hashFiles('novel/934-noncubic-edge-diameter/lean-toolchain', 'novel/934-noncubic-edge-diameter/EdgeDiameter.lean', 'novel/934-noncubic-edge-diameter/Tokens.lean', 'novel/934-noncubic-edge-diameter/CubicPrune.lean', 'novel/934-noncubic-edge-diameter/FiberPrune.lean', 'novel/934-noncubic-edge-diameter/LayerPrune.lean', 'novel/934-noncubic-edge-diameter/SixCycleTube.lean', 'novel/934-noncubic-edge-diameter/AdjacentRoot.lean') }}
-      - name: Build and audit native coordinate census
+      - name: Pin exact full sources before extracting demand definition
+        run: |
+          set -euo pipefail
+          test "$(git hash-object C9NineFourModel.lean)" = "b161cb8095598f76d11bd25620754c6bb258fa7d"
+          test "$(git hash-object C9EightTwoModel.lean)" = "f83fe59c5b3d3f56d3710b6a05c2f2fa5d3d53e6"
+          test "$(git hash-object C9EightTwoCensus.lean)" = "a048d8138c6c2f1f11a5e7c9cd8e35bffb29aca8"
+          test "$(git hash-object C9Loss4ReachComplete.lean)" = "1e21f591702c5aaa3162e361bb86279488b1de2f"
+          test "$(git hash-object CycleNineM8T2NumericMasks.lean)" = "783b9543785dcee41e5ddcb76fb3d2dbdef08965"
+          test "$(git hash-object CycleNineM8T2Demand.lean)" = "def3e6512faa7499aeb94cd05d490455a352cc7a"
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' CycleNineM8T2NumericMasks.lean CycleNineM8T2Demand.lean; then exit 1; fi
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("C9EightTwoCensus.lean")
+          original=p.read_text()
+          defn=original[original.index("def demandOK "):original.index("def tariff ")]
+          p.write_text("module\npublic import C9EightTwoModel\n@[expose] public section\nnamespace C9EightTwo\nopen C9Loss4\n"+defn+"end C9EightTwo\n")
+          assert defn in p.read_text()
+          print("DEFINITION ONLY DIAGNOSTIC: exact demandOK definition, no numeric census coverage proof")
+          PY
+      - name: Build and audit actual mask and demand adapters
         run: |
           set -euo pipefail
           lake update
           lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Combinatorics.SimpleGraph.DegreeSum Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases Mathlib.Data.Fin.VecNotation
-          lake build CycleNineM8T2Coordinates 2>&1 | tee native-coordinates-build.log
-          lake env lean -DwarningAsError=true CycleNineM8T2Coordinates.lean | tee native-coordinates-audit.log
+          lake build CycleNineM8T2Demand 2>&1 | tee native-mask-demand-build.log
+          for m in CycleNineM8T2NumericMasks CycleNineM8T2Demand; do
+            lake env lean -DwarningAsError=true "$m.lean" | tee "$m-audit.log"
+          done
           python3 - <<'PY'
           from pathlib import Path
           import re
-          src=Path("CycleNineM8T2Coordinates.lean").read_text()
-          expected=re.findall(r"^#print axioms\s+([\w.]+)",src,re.M)
-          rows=re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]*)\]",Path("native-coordinates-audit.log").read_text())
-          assert expected and len(rows)==len(expected),(expected,rows)
-          assert all({a.strip() for a in v.split(",") if a.strip()}<={"propext","Classical.choice","Quot.sound"} for k,v in rows),rows
-          print(len(rows),"named coordinate census audit reports standard-only; not full exclusion.")
+          for module in ["CycleNineM8T2NumericMasks","CycleNineM8T2Demand"]:
+              expected=re.findall(r"^#print axioms\s+([\w.]+)",Path(module+".lean").read_text(),re.M)
+              rows=re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]*)\]",Path(module+"-audit.log").read_text())
+              assert expected and len(rows)==len(expected),(expected,rows)
+              assert all({a.strip() for a in v.split(",") if a.strip()}<={"propext","Classical.choice","Quot.sound"} for k,v in rows),rows
+              print(module,len(rows),"named diagnostic audit reports standard-only.")
           PY
-      - name: Independently replay native coordinate census
+      - name: Fresh diagnostic kernel replay
         run: |
           set -euo pipefail
-          lake env leanchecker --fresh CycleNineM8T2Coordinates
+          lake env leanchecker --fresh CycleNineM8T2NumericMasks
+          lake env leanchecker --fresh CycleNineM8T2Demand

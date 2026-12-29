@@ -294,3 +294,21 @@ name = "CycleNineM8T3"
 
 [[lean_lib]]
 name = "CycleNineM8T2Coordinates"
+
+[[lean_lib]]
+name = "C9NineFourModel"
+
+[[lean_lib]]
+name = "C9EightTwoModel"
+
+[[lean_lib]]
+name = "C9EightTwoCensus"
+
+[[lean_lib]]
+name = "C9Loss4ReachComplete"
+
+[[lean_lib]]
+name = "CycleNineM8T2NumericMasks"
+
+[[lean_lib]]
+name = "CycleNineM8T2Demand"
