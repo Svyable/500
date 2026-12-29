@@ -333,3 +333,21 @@ name = "CycleNineM8T2RawLoss"
 
 [[lean_lib]]
 name = "CycleNineM8T2ForwardRows"
+
+[[lean_lib]]
+name = "CycleNineM8T2TariffFlags"
+
+[[lean_lib]]
+name = "CycleNineM8T2Tariff"
+
+[[lean_lib]]
+name = "CycleNineM8T2Data"
+
+[[lean_lib]]
+name = "CycleNineM8T2SafeCore"
+
+[[lean_lib]]
+name = "CycleNineM8T2Allowed"
+
+[[lean_lib]]
+name = "CycleNineCorePositiveWalk"

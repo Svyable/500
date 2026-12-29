@@ -1,4 +1,4 @@
-name: Erdos 934 actual eight-spoke/two-direct actual core row, index and raw loss diagnostic
+name: Erdos 934 actual eight-spoke/two-direct actual tariff and direct allowed diagnostic
 on:
   push:
     branches: [research/934-m8-t2-coordinates-integrated-held]
@@ -52,6 +52,12 @@ jobs:
           test "$(git hash-object CycleNineM8T2RawLoss.lean)" = "d0c0c546a31b62e17ea0381b738140172e299606"
           test "$(git hash-object CycleNineM8T2ForwardRows.lean)" = "cbbd04d1a41ed2b89306f238d8939c69539ac9d6"
           test "$(git hash-object CycleNineR2FrameCensus.lean)" = "37567d641d73db9ead587188d621fb69f9e9cd1e"
+          test "$(git hash-object CycleNineM8T2TariffFlags.lean)" = "aa8eb509a80719771a173cdfcb4a3bb3725bc5e5"
+          test "$(git hash-object CycleNineM8T2Tariff.lean)" = "459b115a4e35a3c35bcf85e89a485616f65fac22"
+          test "$(git hash-object CycleNineM8T2Data.lean)" = "7331e7715fdf84ae63fcc15579274feb1d8df715"
+          test "$(git hash-object CycleNineM8T2SafeCore.lean)" = "468abeabccbbdca427d5a0b7494b7ccee712607a"
+          test "$(git hash-object CycleNineM8T2Allowed.lean)" = "c4021b8dd53c2028923de65897b6d439e43e60fb"
+          test "$(git hash-object CycleNineCorePositiveWalk.lean)" = "e7a18ce62e83b95c0488e0d73df955a581e344e2"
           python3 - <<'PY'
           from pathlib import Path
           m7=Path("CycleNineR2FrameCensus.lean")
@@ -60,12 +66,12 @@ jobs:
           print("DEFINITION ONLY DIAGNOSTIC: exact toMask9 from pinned m7 census; omitted unrelated 21 frame proofs")
           p=Path("C9EightTwoCensus.lean")
           original=p.read_text()
-          defn=original[original.index("def demandOK "):original.index("def tariff ")]
+          defn=original[original.index("def cycleSpokes "):original.index("def directCores ")] + original[original.index("def directGraph "):original.index("def generatedShared ")]
           p.write_text("module\npublic import C9EightTwoModel\n@[expose] public section\nnamespace C9EightTwo\nopen C9Loss4\n"+defn+"end C9EightTwo\n")
           assert defn in p.read_text()
-          print("DEFINITION ONLY DIAGNOSTIC: exact demandOK definition, no numeric census coverage proof")
+          print("DEFINITION ONLY DIAGNOSTIC: exact core/direct/allowed/demand/tariff/frameGood definitions, no numeric census coverage proof")
           PY
-      - name: Build and audit actual core rows, native indices and raw loss
+      - name: Build and audit actual tariff, direct allowed and general core walk
         run: |
           set -euo pipefail
           lake update
@@ -74,14 +80,14 @@ jobs:
           for m in CycleNineM8T2NumericDegree CycleNineM8T2NativeParents; do
             lake env lean -DwarningAsError=true "$m.lean" | tee "$m-audit.log"
           done
-          lake build CycleNineM8T2ForwardRows CycleNineM8T2RawLoss 2>&1 | tee native-degree-parent-build.log
-          for m in CycleNineM8T2NativeRows CycleNineM8T2ParentGuard CycleNineM8T2Index CycleNineM8T2RawLoss CycleNineM8T2ForwardRows; do
+          lake build CycleNineM8T2Data CycleNineM8T2Allowed CycleNineCorePositiveWalk 2>&1 | tee native-degree-parent-build.log
+          for m in CycleNineM8T2TariffFlags CycleNineM8T2Tariff CycleNineM8T2Data CycleNineM8T2SafeCore CycleNineM8T2Allowed CycleNineCorePositiveWalk; do
             lake env lean -DwarningAsError=true "$m.lean" | tee "$m-audit.log"
           done
           python3 - <<'PY'
           from pathlib import Path
           import re
-          for module in ["CycleNineM8T2NumericDegree","CycleNineM8T2NativeParents","CycleNineM8T2NativeRows","CycleNineM8T2ParentGuard","CycleNineM8T2Index","CycleNineM8T2RawLoss","CycleNineM8T2ForwardRows"]:
+          for module in ["CycleNineM8T2NumericDegree","CycleNineM8T2NativeParents","CycleNineM8T2TariffFlags","CycleNineM8T2Tariff","CycleNineM8T2Data","CycleNineM8T2SafeCore","CycleNineM8T2Allowed","CycleNineCorePositiveWalk"]:
               expected=re.findall(r"^#print axioms\s+([\w.]+)",Path(module+".lean").read_text(),re.M)
               rows=re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]*)\]",Path(module+"-audit.log").read_text())
               assert expected and len(rows)==len(expected),(expected,rows)
@@ -91,5 +97,6 @@ jobs:
       - name: Fresh diagnostic kernel replay
         run: |
           set -euo pipefail
-          lake env leanchecker --fresh CycleNineM8T2ForwardRows
-          lake env leanchecker --fresh CycleNineM8T2RawLoss
+          lake env leanchecker --fresh CycleNineM8T2Data
+          lake env leanchecker --fresh CycleNineM8T2Allowed
+          lake env leanchecker --fresh CycleNineCorePositiveWalk
