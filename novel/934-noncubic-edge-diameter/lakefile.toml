@@ -306,3 +306,9 @@ name = "C9Loss4NativeFarWitness"
 
 [[lean_lib]]
 name = "CycleNineM9T3Far"
+
+[[lean_lib]]
+name = "C9StaticCapacity"
+
+[[lean_lib]]
+name = "CycleNineM9T3Capacity"
