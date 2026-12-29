@@ -146,7 +146,8 @@ theorem eventual_upper_of_primorial_pnt
   have hfin : A*(q n (log n):ℝ) ≤ A*((1+ε)*log (n:ℝ)^2) := by
     rw [← mul_assoc, hAε]
     nlinarith
-  exact (mul_le_mul_left₀ hA0).mp hfin
+  by_contra! h
+  exact (not_lt_of_ge hfin) (mul_lt_mul_of_pos_left h hA0)
 
 /-- Actual native Mathlib PNT, not an external imported hypothesis. -/
 theorem eventual_upper {ε : ℝ} (hε : 0 < ε) :
