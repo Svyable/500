@@ -39,6 +39,10 @@ jobs:
           lake update
           lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases Mathlib.Data.Fin.VecNotation
           lake build CycleNineM7LabelTypes
+      - uses: actions/cache/save@v4
+        with:
+          path: novel/934-noncubic-edge-diameter/.lake/build
+          key: 934-root-${{ hashFiles('novel/934-noncubic-edge-diameter/lean-toolchain', 'novel/934-noncubic-edge-diameter/EdgeDiameter.lean', 'novel/934-noncubic-edge-diameter/Tokens.lean', 'novel/934-noncubic-edge-diameter/CubicPrune.lean', 'novel/934-noncubic-edge-diameter/FiberPrune.lean', 'novel/934-noncubic-edge-diameter/LayerPrune.lean', 'novel/934-noncubic-edge-diameter/SixCycleTube.lean', 'novel/934-noncubic-edge-diameter/AdjacentRoot.lean') }}
       - name: Exact definition-prefix diagnostic (not full finite replay)
         run: |
           set -euo pipefail

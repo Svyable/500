@@ -51,17 +51,13 @@ theorem domains_getD_exact (d : Data) (p : PPData) (path : Bool) (b : Nat) (hb :
   rw [List.getD_eq_getElem?_getD,List.getElem?_map,List.getElem?_range hb]
   simp only [Option.map_some,Option.getD_some]
   have h := canonicalBB_degree path b hb
-  let k := (neighbours (bbEdges path) b).length
-  change k≤2 at h
-  change (match k with
-    | 0 => crossDomain true d p 3
-    | 1 => crossDomain true d p 2
-    | _ => crossDomain true d p 1) = crossDomain true d p (3-k)
-  have hc : k=0 ∨ k=1 ∨ k=2 := by omega
+  have hc : (neighbours (bbEdges path) b).length=0 ∨
+      (neighbours (bbEdges path) b).length=1 ∨
+      (neighbours (bbEdges path) b).length=2 := by omega
   rcases hc with h0|h1|h2
-  · simp [h0]
-  · simp [h1]
-  · simp [h2]
+  · rw [h0]
+  · rw [h1]
+  · rw [h2]
 
 theorem allowed_of_domain (d : Data) (p : PPData) (path : Bool) (b u : Nat) {s : List Nat}
     (hs : s∈(domains true d p path).getD b []) (hu : u∈s) :

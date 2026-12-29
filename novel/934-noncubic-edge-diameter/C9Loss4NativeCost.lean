@@ -42,7 +42,7 @@ theorem ppCost_eq_incidence (d : Data) (pp : List Edge)
         neighbours es u).map l).sum) = _
       by_cases hua : u=a
       · subst u
-        simp [hab,Ne.symm hab,Nat.mul_add]
+        simp [hab,Nat.mul_add]
       · by_cases hub : u=b
         · subst u
           simp [hab,Ne.symm hab,Nat.mul_add]
