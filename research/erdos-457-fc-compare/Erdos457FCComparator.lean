@@ -3,7 +3,7 @@ Copyright 2026 Sven Hardy Benson. Apache-2.0.
 AI-assisted exact type comparison against pinned Formal Conjectures.
 The FC theorem is mentioned only by type_of%; no proof of the target from its body.
 -/
-import FormalConjectures.ErdosProblems.457
+import FormalConjectures.ErdosProblems.«457»
 import Erdos457Native
 
 open Filter
