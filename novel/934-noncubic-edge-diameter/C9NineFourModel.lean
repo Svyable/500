@@ -76,7 +76,7 @@ theorem ppChoices_complete (f : Frame) (d : Data) (pp : List Edge)
     (hsub : List.Sublist pp (ppAllowed f d)) (hlen : pp.length≤budget f/2) :
     pp∈ppChoices f d := by
   unfold ppChoices
-  exact List.mem_flatMap.mpr ⟨pp.length,by simp; omega,subsetsOf_complete hsub⟩
+  exact List.mem_flatMap.mpr ⟨pp.length,List.mem_range.mpr (by omega),subsetsOf_complete hsub⟩
 
 def prepare (f : Frame) (d : Data) (pp : List Edge) : Option PPData :=
   if (List.range (P f)).all (fun u=>decide (d.q.getD u 0+(neighbours pp u).length≤3)) &&
