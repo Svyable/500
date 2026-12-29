@@ -49,7 +49,7 @@ theorem nativeIndex8_cycle (P : Fin (C9EightTwo.P T.numericFrame8)↪V) (i : Fin
     T.nativeIndex8 P (T.C i)=i.val := by
   classical
   have h : ∃ j : Fin 9,T.C j=T.C i := ⟨i,rfl⟩
-  rw [nativeIndex8,dif_pos h]
+  rw [nativeIndex8,dite_eq_left h]
   exact congrArg Fin.val (T.C.injective (Classical.choose_spec h))
 
 theorem nativeIndex8_spoke (F : EightSpokeTwoContext T) (hD : T.DoubleSet={0})
@@ -64,7 +64,7 @@ theorem nativeIndex8_spoke (F : EightSpokeTwoContext T) (hD : T.DoubleSet={0})
     ⟨mem_univ _,spokeRep9_idem _ (T.doubleSet_sparse F.cubic F.girth) i⟩
   have hx : ∃ j : Fin 9,j∈spokeReps9 T.DoubleSet ∧ T.X j=T.X i :=
     ⟨r,hr,T.actual_spoke_rep F.cubic F.girth i⟩
-  rw [nativeIndex8,dif_neg hc,dif_pos hx]
+  rw [nativeIndex8,dite_eq_right hc,dite_eq_left hx]
   have he := T.actual_spoke_reps_inj F.cubic F.girth (Classical.choose_spec hx).1 hr
     ((Classical.choose_spec hx).2.trans (T.actual_spoke_rep F.cubic F.girth i).symm)
   rw [he]
@@ -84,7 +84,7 @@ theorem nativeIndex8_positive (P : Fin (C9EightTwo.P T.numericFrame8)↪V)
     rintro ⟨i,_,hi⟩
     exact houtside (hi ▸ T.X_mem_CX9 i)
   have hp : ∃ v : Fin (C9EightTwo.P T.numericFrame8),P v=P u := ⟨u,rfl⟩
-  rw [nativeIndex8,dif_neg hc,dif_neg hx,dif_pos hp]
+  rw [nativeIndex8,dite_eq_right hc,dite_eq_right hx,dite_eq_left hp]
   rw [P.injective (Classical.choose_spec hp)]
 
 
@@ -130,7 +130,7 @@ theorem numericFrame_edges_guard8 (F : EightSpokeTwoContext T) (hD : T.DoubleSet
     have hlt : u<(C9EightTwo.parents T.numericFrame8).length := hu'
     have hm : (C9EightTwo.parents T.numericFrame8).getD u []∈C9EightTwo.parents T.numericFrame8 := by
       rw [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem hlt]
-      exact List.getElem_mem
+      exact List.getElem_mem hlt
     have hv' := (reps_nat_bound8 v (T.parent_entries_bound8 hm hv)).2
     change 17+u<32 ∧ C9EightTwo.spoke v<32 ∧ 17+u≠C9EightTwo.spoke v
     omega

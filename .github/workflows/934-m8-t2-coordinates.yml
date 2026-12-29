@@ -47,12 +47,17 @@ jobs:
           test "$(git hash-object CycleNineM8T2NativeParents.lean)" = "f76e86d0f23b01d5874f98edfd3eb9c49298d251"
           if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' CycleNineM8T2NumericDegree.lean CycleNineM8T2NativeParents.lean; then exit 1; fi
           test "$(git hash-object CycleNineM8T2NativeRows.lean)" = "75934a148be1ea73d174e35c334cad1d0badae5c"
-          test "$(git hash-object CycleNineM8T2ParentGuard.lean)" = "b6de0b2f6c6a8f472c0b5b4bd93df7218252cf7f"
-          test "$(git hash-object CycleNineM8T2Index.lean)" = "6869c88cebc7ab526cdf1890bff3119deca05c9f"
+          test "$(git hash-object CycleNineM8T2ParentGuard.lean)" = "05fb6142acd1917ebcfd1d9166a9bc846bc6bfb9"
+          test "$(git hash-object CycleNineM8T2Index.lean)" = "8f636d01fdc985d13ec2b85f5a3a4922c5be31b3"
           test "$(git hash-object CycleNineM8T2RawLoss.lean)" = "d0c0c546a31b62e17ea0381b738140172e299606"
           test "$(git hash-object CycleNineM8T2ForwardRows.lean)" = "cbbd04d1a41ed2b89306f238d8939c69539ac9d6"
+          test "$(git hash-object CycleNineR2FrameCensus.lean)" = "37567d641d73db9ead587188d621fb69f9e9cd1e"
           python3 - <<'PY'
           from pathlib import Path
+          m7=Path("CycleNineR2FrameCensus.lean")
+          original7=m7.read_text()
+          m7.write_text(original7[:original7.index("def frameDouble9 ")]+"end Cycle9Frame\nend Erdos934Subcubic\n")
+          print("DEFINITION ONLY DIAGNOSTIC: exact toMask9 from pinned m7 census; omitted unrelated 21 frame proofs")
           p=Path("C9EightTwoCensus.lean")
           original=p.read_text()
           defn=original[original.index("def demandOK "):original.index("def tariff ")]

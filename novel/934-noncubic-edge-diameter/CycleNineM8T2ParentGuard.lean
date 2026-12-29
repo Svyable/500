@@ -17,7 +17,7 @@ theorem reps_nat_bound8 (v : Nat) (hv : v∈C9EightTwo.reps) :
   simp [C9EightTwo.reps] at hv
   rcases hv with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide +kernel
 
-theorem parent_entries_bound8 {u : Nat} {M : List Nat}
+theorem parent_entries_bound8 {M : List Nat}
     (hM : M∈C9EightTwo.parents T.numericFrame8) {r : Nat} (hr : r∈M) :
     r∈C9EightTwo.reps := by
   change M∈(T.numericShared8.map fun e=>[e.1,e.2]) ++
@@ -47,7 +47,7 @@ theorem parent_getD_bound8 (u : Fin (C9EightTwo.P T.numericFrame8)) :
   have hlt : u.val<(C9EightTwo.parents T.numericFrame8).length := u.isLt
   have hm : (C9EightTwo.parents T.numericFrame8).getD u.val []∈C9EightTwo.parents T.numericFrame8 := by
     rw [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem hlt]
-    exact List.getElem_mem
+    exact List.getElem_mem hlt
   exact (reps_nat_bound8 r (T.parent_entries_bound8 hm hr)).1
 
 #print axioms reps_nat_bound8
