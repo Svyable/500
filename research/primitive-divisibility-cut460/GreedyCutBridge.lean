@@ -53,6 +53,7 @@ theorem owner_antichain_deadline {b : Bool} {n p t : ℕ} {A : Finset ℕ}
 /-- Removing the native rough subset also removes the exceptional unit. -/
 theorem proper_primitive {n : ℕ} {A : Finset ℕ} (hA : Erdos460.Admissible n A) :
     Primitive (A \ Erdos460.roughSet n) := by
+  classical
   intro i hi j hj hne hij
   have hiA := (Finset.mem_sdiff.mp hi).1
   have hjA := (Finset.mem_sdiff.mp hj).1

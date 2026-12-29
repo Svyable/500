@@ -35,7 +35,7 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "${{ github.sha }}"
           test "$(git hash-object --no-filters 'PrimitiveCut.lean')" = '6b06a7f7fc2d279911b36c43d5c8cc22dd8921d3'
-          test "$(git hash-object --no-filters 'GreedyCutBridge.lean')" = 'f1da6789f59d94b01b69456aeb0229bc723d5645'
+          test "$(git hash-object --no-filters 'GreedyCutBridge.lean')" = '3b24ab32de48f8c8aa2110039b3733331b47022a'
           test "$(git hash-object --no-filters 'PrimitiveCutTest.lean')" = 'cf922bb656aab01bf4a92bdfe8c4107c3801b80f'
           test "$(git hash-object --no-filters 'lakefile.toml')" = '897f5b5d48ae6fbf49faa5dde769062f76a7fa38'
           test "$(git hash-object --no-filters 'lean-toolchain')" = '00f848359b1cdaf7c12cd6b7acc5b4364752e154'
