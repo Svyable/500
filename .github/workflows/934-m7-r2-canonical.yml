@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/934-m7-r2-canonical.yml'
       - 'novel/934-noncubic-edge-diameter/CycleNineR2Contract.lean'
+      - 'novel/934-noncubic-edge-diameter/CycleNineR2LossFive.lean'
       - 'novel/934-noncubic-edge-diameter/lakefile.toml'
 permissions:
   contents: read
@@ -19,11 +20,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 8
+          fetch-depth: 20
       - name: Check proof boundary
         run: |
           set -euo pipefail
-          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' CycleNineR2Contract.lean
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' CycleNineR2Contract.lean CycleNineR2LossFive.lean
           git diff --exit-code 40159f73e83b8723e34de58c0bb7cf44f28d5187 HEAD -- CycleNineR1Closure.lean CycleNineT1Closure.lean CycleNineM7Counts.lean CycleNineR1Profiles.lean CycleNineR1ArcTransport.lean CycleNineLabelHistogram.lean Endpoint47Bridge.lean lean-toolchain
       - name: Install pinned Lean
         run: |
@@ -39,12 +40,13 @@ jobs:
           set -euo pipefail
           lake update
           lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases Mathlib.Data.Fin.VecNotation
-          lake build CycleNineR2Contract
+          lake build CycleNineR2Contract CycleNineR2LossFive
       - name: Warning-fatal, independent kernel replay and named standard-only audit
         run: |
           set -euo pipefail
           lake env lean -DwarningAsError=true CycleNineR2Contract.lean | tee CycleNineR2Contract-audit.log
-          lake env leanchecker --fresh CycleNineR2Contract
+          lake env lean -DwarningAsError=true CycleNineR2LossFive.lean | tee CycleNineR2LossFive-audit.log
+          lake env leanchecker --fresh CycleNineR2LossFive
           python3 - <<'PY'
           import re
           from pathlib import Path
@@ -53,5 +55,16 @@ jobs:
           assert len(rows)==len(names) and {name for name,_ in rows}==names, rows
           for name,axioms in rows:
               assert {x.strip() for x in axioms.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"}, (name,axioms)
-          print("seven exact standard-only audits")
+          print("seven exact standard-only contract audits")
+          lossnames={"Cycle9Frame.R2LossFiveContext.high_degree_budget","Cycle9Frame.R2LossFiveContext.positive_cost_budget",
+              "Cycle9Frame.R2LossFiveContext.blank_internal_budget","Cycle9Frame.R2LossFiveContext.noHigh_neighbor_marked",
+              "Cycle9Frame.R2LossFiveContext.marked_budget","Cycle9Frame.R2LossFiveContext.high_blank_budget",
+              "Cycle9Frame.R2LossFiveContext.contradiction","Cycle9Frame.seven_spoke_r2_loss_four",
+              "Cycle9Frame.seven_spoke_r2_loss_exact_four","Cycle9Frame.seven_spoke_r2_each_shared_weight_two",
+              "Cycle9Frame.seven_spoke_r2_shared_parent_singleton","blank_price_ledger9","blank_ledger_controls9"}
+          rows2 = re.findall(r"'Erdos934Subcubic\.([\w.]+)' depends on axioms: \[([^\]]*)\]",Path("CycleNineR2LossFive-audit.log").read_text())
+          assert len(rows2)==len(lossnames) and {name for name,_ in rows2}==lossnames, rows2
+          for name,axioms in rows2:
+              assert {x.strip() for x in axioms.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"}, (name,axioms)
+          print("thirteen exact standard-only loss-five audits")
           PY

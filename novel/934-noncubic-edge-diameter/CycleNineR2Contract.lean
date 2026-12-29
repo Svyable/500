@@ -63,7 +63,10 @@ theorem no_r0_48_9 (hc : CubicOnSupport G) (hg : GirthSix G)
   have hD : T'.DoubleSet.card=2 := by omega
   have hprofile := T'.actual_three_r1_profiles9 hc hg hf (T'.zero_direct_no_adj9 hzero')
     hone hD hcanon
-  exact (by decide +kernel : ∀ D : Finset (Fin 9), ¬ThreeR1Profiles9 D 0 0) _ hprofile
+  rcases hprofile with ⟨_,hp|hp⟩|⟨_,hp⟩
+  · exact (by decide +kernel : ({0,0}:Finset (Fin 9)) ≠ {3,7}) hp
+  · exact (by decide +kernel : ({0,0}:Finset (Fin 9)) ≠ {3,8}) hp
+  · exact (by decide +kernel : ({0,0}:Finset (Fin 9)) ≠ {1,6}) hp
 
 /-- The previously verified single-direct and single-shared-child
 contradictions plus no-r0 force exactly two shared children and
@@ -204,7 +207,7 @@ theorem canonical_m7_r2_contract (hc : CubicOnSupport G) (hg : GirthSix G)
   change T'.X9s.card+T'.DoubleSet.card=9 at hcount
   have hD : T'.DoubleSet.card=2 := by omega
   have hDcases := two_double_canonical9 _ hD hcanon
-  obtain ⟨ht,hr⟩ := T'.seven_spoke_only_r2_48 hc hg hm hf hs'
+  obtain ⟨ht,_⟩ := T'.seven_spoke_only_r2_48 hc hg hm hf hs'
   obtain ⟨hmasks,hshape⟩ := T'.seven_spoke_r2_masks hc hg hm hf hs'
   have hcap := (T'.seven_spoke_multiplicity9 hc hg hm hf hs').2.1
   refine ⟨T',hC,hX,hDcases,hmasks,hshape,?_⟩

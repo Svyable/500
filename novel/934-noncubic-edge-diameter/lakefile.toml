@@ -192,3 +192,6 @@ name = "Endpoint47Bridge"
 
 [[lean_lib]]
 name = "CycleNineR2Contract"
+
+[[lean_lib]]
+name = "CycleNineR2LossFive"
