@@ -67,7 +67,7 @@ theorem arcSafeSubsets_complete (off P : Nat) (d : Data) (g out : Graph)
     have hm := ih g out pre B hc hdegree hsafe hcover
     by_cases ht : edgeCost d e≤B ∧ prefixDegrees d P (pre++[e])=true ∧
       near g (ppLabel off e).1 (ppLabel off e).2 4=false
-    · rw [arcSafeSubsets,if_pos hgood,if_pos ht]
+    · rw [arcSafeSubsets,ite_eq_left hgood,ite_eq_left ht]
       exact List.mem_append.mpr (Or.inr hm)
     · simpa [arcSafeSubsets,hgood,ht] using hm
   | @cons_cons s xs e h ih =>
@@ -89,7 +89,7 @@ theorem arcSafeSubsets_complete (off P : Nat) (d : Data) (g out : Graph)
     have hm := ih _ out (pre++[e]) (B-edgeCost d e) hs hd hs' hc'
     have hcond : edgeCost d e≤B ∧ prefixDegrees d P (pre++[e])=true ∧
         near g (ppLabel off e).1 (ppLabel off e).2 4=false := ⟨he,hd',hn⟩
-    rw [arcSafeSubsets,if_pos hgood,if_pos hcond]
+    rw [arcSafeSubsets,ite_eq_left hgood,ite_eq_left hcond]
     exact List.mem_append.mpr (Or.inl (List.mem_map_of_mem hm))
 
 def ppChoicesArcSafe (f : Frame) (d : Data) : List (List Edge) :=
