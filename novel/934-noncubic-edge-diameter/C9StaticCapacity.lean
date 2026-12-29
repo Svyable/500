@@ -63,7 +63,7 @@ theorem canSelect_of_selection (ds : List (List (List Nat))) (rem : List Nat)
         intro u hu
         have hb := hbound s (by simp) u hu
         have hc := hcap u hb
-        rw [uses_cons,if_pos hu] at hc
+        rw [uses_cons,ite_eq_left hu] at hc
         have hp : 0<rem.getD u 0 := by omega
         exact decide_eq_true hp
       have htlen : ss.length=ds.length := by simpa using hlen
