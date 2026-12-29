@@ -1,0 +1,44 @@
+name: Erdos 457 native PNT upper bound
+on:
+  push:
+    branches: [research/erdos-457-pnt]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: research/erdos-457-pnt
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: research/erdos-457-pnt
+          build: false
+          test: false
+          lint: false
+      - name: Native exact-head build and replay
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' Erdos457Upper.lean; then exit 1; fi
+          lake build Erdos457Upper
+          lake env lean -DwarningAsError=true Erdos457Upper.lean | tee audit.log
+          lake env leanchecker --fresh Erdos457Upper
+          python3 - <<'PY'
+          import re
+          s=open('audit.log').read()
+          names=['q_spec','dvd_of_prime_lt_q','primorial_pred_q_dvd','log_primorial_pred_q_le','log_intervalProduct_le','log_primorial_lower_tariff','eventual_upper_of_primorial_pnt','eventual_upper','upper']
+          for n in names:
+              name='Erdos457Native.'+n
+              m=re.search(re.escape("'"+name+"'")+" depends on axioms: \\[([^\\]]*)\\]",s)
+              if m: axs={x.strip() for x in m.group(1).split(',') if x.strip()}
+              elif "'"+name+"' does not depend on any axioms" in s: axs=set()
+              else: raise RuntimeError(name)
+              assert axs<={'propext','Classical.choice','Quot.sound'}, (name,axs)
+          PY
