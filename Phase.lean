@@ -5,13 +5,17 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Algebra.Order.Ring.Abs
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
-/- Normalize by multiplying every coefficient by √2. Index edges from the bridge out. -/
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
+public import Mathlib.Tactic.FieldSimp
+
 @[expose] public section
 
 namespace Phase
 open Finset
 noncomputable section
 
+/-- Finite path from the proposed bridge outwards. Endpoint magnitudes a and b are zero after n. The scaled Euclidean norm is at most √2. -/
 structure Arm where
   n : ℕ
   a : ℕ → ℝ
@@ -19,6 +23,33 @@ structure Arm where
   pos : ∀ i, 0 ≤ a i ∧ 0 ≤ b i
   unit : ∀ i, a i ^ 2 + b i ^ 2 ≤ 2
   pad : ∀ i, n ≤ i → a i = 0 ∧ b i = 0
+
+/-- Boolean column signs. Values outside the arm do not matter. -/
+abbrev Signs := ℕ → Bool
+/-- Signed contribution. True means positive. -/
+def val (s : Bool) (a : ℝ) := if s then a else -a
+/-- All interior row budgets before insertion, including the padded terminal row. The initial endpoint is automatically safe by the column bound. -/
+def Good (P : Arm) (d : ℝ) (s : Signs) :=
+  ∀ i, |val (s i) (P.b i) + val (s (i+1)) (P.a (i+1))| ≤ 2+d
+
+/-- Interior feasibility and the new row budget at the bridge endpoint. -/
+def Fits (P : Arm) (d w : ℝ) (s : Signs) (u : Bool) :=
+  Good P d s ∧ |val (s 0) (P.a 0) + val u w| ≤ 2+d
+
+/-- Hamming distance on the n old signs of one arm. -/
+def cost (P : Arm) (s t : Signs) :=
+  ∑ i ∈ range P.n, if s i = t i then 0 else (1:ℕ)
+
+/-- There is a bridge sign meeting both endpoint budgets. The polarity records equal or opposite bridge entries. -/
+def Joined (P Q : Arm) (d w v : ℝ) (pol : Bool) (s t : Signs) :=
+  ∃ u, Fits P d w s u ∧ Fits Q d v t (if pol then u else !u)
+
+/-- Some two arms and feasible initial signs require at least m old sign edits after one feasible insertion. The lighter bridge endpoint is listed first. -/
+def Hard (d : ℝ) (m : ℕ) :=
+  ∃ (P Q : Arm) (s t : Signs) (w v : ℝ) (pol : Bool),
+    0 ≤ w ∧ w ≤ v ∧ w^2+v^2 ≤ 2 ∧ Good P d s ∧ Good Q d t ∧
+    (∃ p q, Joined P Q d w v pol p q) ∧
+    ∀ p q, Joined P Q d w v pol p q → m ≤ cost P s p + cost Q t q
 
 def Rigid (P : Arm) (d : ℝ) (m : ℕ) :=
   ∀ i < m, 2+d < (if i = 0 then 1 else P.b (i-1)) + P.a i
@@ -92,17 +123,6 @@ theorem rampRigid (ht : 0 < d) (small : 32*d*(m:ℝ)^2 ≤ 1) :
     simp [ramp,h,show i < m by omega]
     linarith
 
-abbrev Signs := ℕ → Bool
-def val (s : Bool) (a : ℝ) := if s then a else -a
-def Good (P : Arm) (d : ℝ) (s : Signs) :=
-  ∀ i, |val (s i) (P.b i) + val (s (i+1)) (P.a (i+1))| ≤ 2+d
-
-def Fits (P : Arm) (d w : ℝ) (s : Signs) (u : Bool) :=
-  Good P d s ∧ |val (s 0) (P.a 0) + val u w| ≤ 2+d
-
-def cost (P : Arm) (s t : Signs) :=
-  ∑ i ∈ range P.n, if s i = t i then 0 else (1:ℕ)
-
 lemma opposite {a b : ℝ} (hd : 0 ≤ d) (ha : 0 ≤ a) (hb : 0 ≤ b)
     (ua : a ≤ 2) (ub : b ≤ 2) {s t : Bool} (h : s ≠ t) :
     |val s a + val t b| ≤ 2+d := by
@@ -160,9 +180,6 @@ lemma repair (hd : 0 ≤ d) (nr : ¬ Rigid P d m) {s : Signs} (g : Good P d s)
       simp [flip,show 0 < k by omega,eq]
   · exact ⟨s,⟨g,opposite hd (P.pos _).1 hw (bounds _ _).1 (by linarith) eq⟩,
       by simp [cost]; omega⟩
-
-def Joined (P Q : Arm) (d w v : ℝ) (pol : Bool) (s t : Signs) :=
-  ∃ u, Fits P d w s u ∧ Fits Q d v t (if pol then u else !u)
 
 /-- The light endpoint is named P. The heavy endpoint keeps all its signs. -/
 theorem upper (hd : 0 ≤ d) (nr : ¬ Rigid P d m) {Q : Arm} {s t : Signs}
@@ -229,12 +246,6 @@ theorem lower (r : Rigid P d P.n) {s t p q : Signs}
         if_congr (rigidFlip r k g i (mem_range.mp hi)) rfl rfl]
     cases u <;> cases v <;> decide
   · simp
-
-def Hard (d : ℝ) (m : ℕ) :=
-  ∃ (P Q : Arm) (s t : Signs) (w v : ℝ) (pol : Bool),
-    0 ≤ w ∧ w ≤ v ∧ w^2+v^2 ≤ 2 ∧ Good P d s ∧ Good Q d t ∧
-    (∃ p q, Joined P Q d w v pol p q) ∧
-    ∀ p q, Joined P Q d w v pol p q → m ≤ cost P s p + cost Q t q
 
 theorem necessity (hd : 0 ≤ d) (h : Hard d m) : ∃ P, Rigid P d m := by
   obtain ⟨P,Q,s,t,w,v,pol,a,b,c,g,f,_,z⟩ := h

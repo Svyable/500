@@ -18,7 +18,7 @@ grep -q '"sharpPi"' phase.ndjson
 sha256sum phase.ndjson
 "$prefix/bin/nanoda_bin" nano.json
 echo 'NanoDa accepted Phase.sharpPi'
-lake comparator --config comparator.json | tee positive.log
+lake comparator --config comparator.json 2>&1 | tee positive.log
 ref="$(mktemp)"
 cp PathChallenge.lean "$ref"
 trap 'cp "$ref" PathChallenge.lean; rm -f "$ref"' EXIT
