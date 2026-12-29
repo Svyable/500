@@ -14,8 +14,8 @@ grep -F 'nanoda kernel accepts the solution' acceptance.log
 grep -F 'con-ron kernel accepts the solution' acceptance.log
 cp Challenge.lean Original.txt
 trap 'cp Original.txt Challenge.lean' EXIT
-sed -i 's|(1/9:ℝ)|(1/8:ℝ)|' Challenge.lean
+sed -i 's|√2-1|√2+1|' Challenge.lean
 if lake comparator --config comparator.json >negative.log 2>&1; then exit 1; fi
-grep -F "Challenge and solution theorem statement do not match: 'Erdos539Sharp.erdos539_sqrtlog_lower_nine'" negative.log
+grep -F "Challenge and solution theorem statement do not match: 'Erdos539.ratio_core'" negative.log
 cp Original.txt Challenge.lean
 lake comparator --config comparator.json

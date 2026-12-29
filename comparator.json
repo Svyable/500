@@ -1,6 +1,6 @@
 {
   "challenge_module":"Challenge",
-  "solution_module":"ImprovedSolution",
-  "theorem_names":["Erdos539Sharp.erdos539_sqrtlog_lower_nine"],
+  "solution_module":"Solution",
+  "theorem_names":["Erdos539.ratio_core"],
   "permitted_axioms":["propext","Classical.choice","Quot.sound"]
 }

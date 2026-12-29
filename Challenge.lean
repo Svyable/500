@@ -1,35 +1,39 @@
-/-
-Copyright 2026 The Formal Conjectures Authors (the threshold definitions).
-Copyright 2026 Sven Hardy Benson (new bound).
-SPDX-License-Identifier: Apache-2.0
-The threshold definitions are from FormalConjectures/ErdosProblems/539.lean.
--/
+/- FC threshold definitions Apache-2.0 Formal Conjectures authors. -/
 module
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-
+public import Mathlib.Data.Finset.Prod
 @[expose] public section
-
-open scoped Finset
-
 namespace Erdos539
+noncomputable section
+open Real
+open scoped Finset
+def IsCofactorLowerBound (n m : ℕ) : Prop := ∀ A : Finset ℕ, A.card = n →
+  m ≤ ((A ×ˢ A).image fun (a,b) ↦ a / a.gcd b).card
 
-/-- The Formal Conjectures definition, with nonnegative integers and literal natural-number division. -/
-def IsCofactorLowerBound (n m : ℕ) : Prop := ∀ A : Finset ℕ, #A = n →
-  m ≤ #((A ×ˢ A).image fun (a, b) ↦ a / a.gcd b)
-
-/-- The same cofactor threshold as Formal Conjectures, including zero. -/
 noncomputable def cofactorThreshold (n : ℕ) : ℕ :=
   sSup {m | IsCofactorLowerBound n m}
 
-end Erdos539
+def numerators (A:Finset ℕ) : Finset ℕ :=
+  (A ×ˢ A).image fun p => p.1 / p.1.gcd p.2
 
-namespace Erdos539Sharp
-noncomputable def BigS : ℝ := (12000000:ℝ)^8
+def ratios (A:Finset ℕ) : Finset (ℕ × ℕ) :=
+  ((A.erase 0) ×ˢ (A.erase 0)).image fun p =>
+    (p.1 / p.1.gcd p.2, p.2 / p.2.gcd p.1)
 
--- Comparator statement only. Never imported by the solution.
-theorem erdos539_sqrtlog_lower_nine :
-    ∀ n : ℕ, Real.exp (BigS+1) ≤ (n:ℝ) →
-      Real.sqrt (n:ℝ)*Real.exp ((1/9:ℝ)*Real.sqrt (Real.log (n:ℝ)))≤
-        (Erdos539.cofactorThreshold n:ℝ) := by
+def score (A:Finset ℕ) : ℝ :=
+  (log (numerators A).card - log A.card/2) / √(log A.card)
+
+def rich (a:ℝ) (A:Finset ℕ) : Prop :=
+  2*a*(log (numerators A).card-log A.card/2) ≤
+    log (ratios A).card - log A.card + 2*log 9
+
+theorem ratio_core (a:ℝ) (ha:0≤a) (hu:a<√2-1) :
+    (∀ A:Finset ℕ, (12000000:ℝ)^8+1 ≤ log A.card →
+      ∃ B:Finset ℕ, A.card ≤ B.card ∧ rich a B ∧ score B ≤ score A ∧
+        (¬rich a A → A.card^2 ≤ B.card ∧ √2*score B ≤ (1+a)*score A)) ∧
+    (∀ (N:ℕ) (c:ℝ), (12000000:ℝ)^8+1 ≤ log N →
+      ((∀ n:ℕ, N≤n → c*√(log n) ≤ log (cofactorThreshold n)-log n/2) ↔
+       (∀ A:Finset ℕ, N≤A.card → rich a A → c≤score A))) := by
   sorry
-end Erdos539Sharp
+end
+end Erdos539

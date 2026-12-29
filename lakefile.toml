@@ -1,6 +1,6 @@
 name = "SupportSlice"
 version = "0.1.0"
-defaultTargets = ["ImprovedSolution", "Boundary"]
+defaultTargets = ["Solution"]
 
 [leanOptions]
 warn.sorry = true
@@ -53,7 +53,13 @@ name = "ImprovedNumber"
 name = "ImprovedSolution"
 
 [[lean_lib]]
-name = "Boundary"
+name = "Gadget"
+
+[[lean_lib]]
+name = "Bridge"
+
+[[lean_lib]]
+name = "Solution"
 
 [[lean_lib]]
 name = "Challenge"
