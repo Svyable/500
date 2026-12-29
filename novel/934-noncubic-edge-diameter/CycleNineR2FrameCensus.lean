@@ -69,7 +69,7 @@ theorem native_single_slot9 {r : Fin 9} (hr : r∈spokeReps9 T.DoubleSet) :
   have hd0 : degIn G T.X9s (T.X r)=0 := by
     have h := single_le_sum (f:=degIn G T.X9s) (fun _ _=>Nat.zero_le _) (T.X9s_mem r)
     omega
-  rw [hd0,zero_add] at hp
+  rw [hd0,add_zero] at hp
   have hfiber := T.rawFiber9_card F.cubic F.girth (T.X9s_mem r)
   rw [T.maskFiber_actual9 F.cubic F.girth hr] at hfiber
   change (T.singletonChildren9 r).card+_ = degIn G T.O9s (T.X r) at hslot

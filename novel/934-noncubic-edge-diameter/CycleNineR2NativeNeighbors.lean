@@ -105,20 +105,20 @@ def nativeCross {n m : ℕ} (P : Fin n ↪ V) (B : Fin m ↪ V) (b : Nat) : Fins
 theorem nativeCross_subset {n m : ℕ} (P : Fin n ↪ V) (B : Fin m ↪ V)
     {b : Nat} (hb : b<m) : nativeCross (G:=G) P B b⊆range n := by
   intro u hu
-  rw [nativeCross,dif_pos hb] at hu
+  rw [nativeCross,dite_eq_left hb] at hu
   exact mem_range.mpr ((nativeNbrList_mem (G:=G) P (B ⟨b,hb⟩) u).mp
     (List.mem_toFinset.mp hu)).choose
 
 theorem nativeCross_row_card {n m : ℕ} (P : Fin n ↪ V) (B : Fin m ↪ V)
     {b : Nat} (hb : b<m) :
     (nativeCross (G:=G) P B b).card=degIn G (univ.image P) (B ⟨b,hb⟩) := by
-  rw [nativeCross,dif_pos hb,List.toFinset_card_of_nodup (nativeNbrList_nodup (G:=G) P (B ⟨b,hb⟩))]
+  rw [nativeCross,dite_eq_left hb,List.toFinset_card_of_nodup (nativeNbrList_nodup (G:=G) P (B ⟨b,hb⟩))]
   exact nativeNbrList_length P (B ⟨b,hb⟩)
 
 theorem nativeCross_mem {n m : ℕ} (P : Fin n ↪ V) (B : Fin m ↪ V)
     {b u : Nat} (hb : b<m) (hu : u<n) :
     u∈nativeCross (G:=G) P B b ↔ G.Adj (B ⟨b,hb⟩) (P ⟨u,hu⟩) := by
-  rw [nativeCross,dif_pos hb,List.mem_toFinset,nativeNbrList_mem]
+  rw [nativeCross,dite_eq_left hb,List.mem_toFinset,nativeNbrList_mem]
   exact ⟨fun h=>h.choose_spec,fun h=>⟨hu,h⟩⟩
 
 /-- The column count is exactly the number of actual blank neighbors,

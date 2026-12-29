@@ -219,3 +219,48 @@ name = "CycleNineR2FrameCensus"
 
 [[lean_lib]]
 name = "CycleNineR2NativeNeighbors"
+
+[[lean_lib]]
+name = "C9Loss4Semantics"
+
+[[lean_lib]]
+name = "C9Loss4ArcSemantics"
+
+[[lean_lib]]
+name = "C9Loss4CoreRows"
+
+[[lean_lib]]
+name = "C9Loss4NativeCost"
+
+[[lean_lib]]
+name = "C9Loss4NativeChoices"
+
+[[lean_lib]]
+name = "C9Loss4NativeArcs"
+
+[[lean_lib]]
+name = "C9Loss4NativeArcAdapters"
+
+[[lean_lib]]
+name = "C9Loss4NativePrefix"
+
+[[lean_lib]]
+name = "C9Loss4NativeCrossPairs"
+
+[[lean_lib]]
+name = "CycleNineR2NativePP"
+
+[[lean_lib]]
+name = "CycleNineR2NativeCore"
+
+[[lean_lib]]
+name = "CycleNineR2NativeFrameData"
+
+[[lean_lib]]
+name = "CycleNineR2NativeCost"
+
+[[lean_lib]]
+name = "CycleNineR2NativePrepare"
+
+[[lean_lib]]
+name = "CycleNineR2NativeHallWitness"
