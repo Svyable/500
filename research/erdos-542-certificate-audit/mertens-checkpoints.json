@@ -1,0 +1,204 @@
+{
+  "source": "shubhamphal/erdos-542@b4d78c8b14967298d5bcaed2d634adc83eb909cb",
+  "check": "checkSieveMertens",
+  "evidence": "independent arbitrary-precision arithmetic only; not a Lean proof",
+  "primes": 183072,
+  "minimumPositiveIntegerMargins": {
+    "A": [
+      3,
+      204788549378
+    ],
+    "C": [
+      7,
+      140172907204
+    ],
+    "B": [
+      73,
+      249013252800
+    ]
+  },
+  "checkpoints": [
+    {
+      "p": 2,
+      "remaining": 2499998,
+      "dLo": 1099511627776,
+      "dHi": 1099511627776,
+      "processedPrimes": 0
+    },
+    {
+      "p": 100000,
+      "remaining": 2400000,
+      "dLo": 53604395718,
+      "dHi": 53604404398,
+      "processedPrimes": 9592
+    },
+    {
+      "p": 200000,
+      "remaining": 2300000,
+      "dLo": 50566476085,
+      "dHi": 50566492480,
+      "processedPrimes": 17984
+    },
+    {
+      "p": 300000,
+      "remaining": 2200000,
+      "dLo": 48947384580,
+      "dHi": 48947408344,
+      "processedPrimes": 25997
+    },
+    {
+      "p": 400000,
+      "remaining": 2100000,
+      "dLo": 47851497741,
+      "dHi": 47851528712,
+      "processedPrimes": 33860
+    },
+    {
+      "p": 500000,
+      "remaining": 2000000,
+      "dLo": 47038701932,
+      "dHi": 47038740008,
+      "processedPrimes": 41538
+    },
+    {
+      "p": 600000,
+      "remaining": 1900000,
+      "dLo": 46394721780,
+      "dHi": 46394766856,
+      "processedPrimes": 49098
+    },
+    {
+      "p": 700000,
+      "remaining": 1800000,
+      "dLo": 45865222497,
+      "dHi": 45865274465,
+      "processedPrimes": 56543
+    },
+    {
+      "p": 800000,
+      "remaining": 1700000,
+      "dLo": 45413701795,
+      "dHi": 45413760658,
+      "processedPrimes": 63951
+    },
+    {
+      "p": 900000,
+      "remaining": 1600000,
+      "dLo": 45023623659,
+      "dHi": 45023689304,
+      "processedPrimes": 71274
+    },
+    {
+      "p": 1000000,
+      "remaining": 1500000,
+      "dLo": 44682148450,
+      "dHi": 44682220754,
+      "processedPrimes": 78498
+    },
+    {
+      "p": 1100000,
+      "remaining": 1400000,
+      "dLo": 44375833033,
+      "dHi": 44375912002,
+      "processedPrimes": 85714
+    },
+    {
+      "p": 1200000,
+      "remaining": 1300000,
+      "dLo": 44097771966,
+      "dHi": 44097857660,
+      "processedPrimes": 92938
+    },
+    {
+      "p": 1300000,
+      "remaining": 1200000,
+      "dLo": 43848491443,
+      "dHi": 43848583721,
+      "processedPrimes": 100021
+    },
+    {
+      "p": 1400000,
+      "remaining": 1100000,
+      "dLo": 43618251165,
+      "dHi": 43618350025,
+      "processedPrimes": 107126
+    },
+    {
+      "p": 1500000,
+      "remaining": 1000000,
+      "dLo": 43407257022,
+      "dHi": 43407362455,
+      "processedPrimes": 114155
+    },
+    {
+      "p": 1600000,
+      "remaining": 900000,
+      "dLo": 43212331393,
+      "dHi": 43212443301,
+      "processedPrimes": 121127
+    },
+    {
+      "p": 1700000,
+      "remaining": 800000,
+      "dLo": 43028958025,
+      "dHi": 43029076446,
+      "processedPrimes": 128141
+    },
+    {
+      "p": 1800000,
+      "remaining": 700000,
+      "dLo": 42858838953,
+      "dHi": 42858963830,
+      "processedPrimes": 135072
+    },
+    {
+      "p": 1900000,
+      "remaining": 600000,
+      "dLo": 42697924821,
+      "dHi": 42698056123,
+      "processedPrimes": 142029
+    },
+    {
+      "p": 2000000,
+      "remaining": 500000,
+      "dLo": 42546978346,
+      "dHi": 42547116089,
+      "processedPrimes": 148933
+    },
+    {
+      "p": 2100000,
+      "remaining": 400000,
+      "dLo": 42404542789,
+      "dHi": 42404686932,
+      "processedPrimes": 155805
+    },
+    {
+      "p": 2200000,
+      "remaining": 300000,
+      "dLo": 42269472209,
+      "dHi": 42269622745,
+      "processedPrimes": 162662
+    },
+    {
+      "p": 2300000,
+      "remaining": 200000,
+      "dLo": 42140972924,
+      "dHi": 42141129852,
+      "processedPrimes": 169511
+    },
+    {
+      "p": 2400000,
+      "remaining": 100000,
+      "dLo": 42019359100,
+      "dHi": 42019522339,
+      "processedPrimes": 176302
+    },
+    {
+      "p": 2500000,
+      "remaining": 0,
+      "dLo": 41903393246,
+      "dHi": 41903562799,
+      "processedPrimes": 183072
+    }
+  ]
+}
