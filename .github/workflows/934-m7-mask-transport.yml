@@ -20,6 +20,7 @@ jobs:
         run: |
           set -euo pipefail
           ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' CycleNineR2MaskTransport.lean
+          git fetch --no-tags --depth=1 origin 40159f73e83b8723e34de58c0bb7cf44f28d5187
           git diff --exit-code 40159f73e83b8723e34de58c0bb7cf44f28d5187 HEAD -- CycleNineR1Profiles.lean CycleNineArcTight.lean CycleNineFrame.lean lean-toolchain
       - name: Install pinned Lean
         run: |
