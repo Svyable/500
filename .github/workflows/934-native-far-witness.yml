@@ -45,8 +45,8 @@ jobs:
           from pathlib import Path
           import re
           rows=re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]*)\]",Path("C9Loss4NativeFarWitness-audit.log").read_text()+"\n"+Path("C9Loss4NativeLocalCross-audit.log").read_text())
-          assert len(rows)==5, rows
+          assert len(rows)==6, rows
           assert all({a.strip() for a in v.split(",") if a.strip()}<={"propext","Classical.choice","Quot.sound"} for k,v in rows), rows
-          print("Five named standard-only audits")
+          print("Six named standard-only audits")
           PY
           lake env bash -c 'export LEAN_PATH="$RUNNER_TEMP/new:$LEAN_PATH"; leanchecker --fresh C9Loss4NativeFarWitness; leanchecker --fresh C9Loss4NativeLocalCross'
