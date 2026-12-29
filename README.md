@@ -6,7 +6,9 @@ product. Erdős recorded the general q(n,k) upper bound in 1979, p. 78 equation 
 The coefficient-one limit is relevant to the stronger open question of whether
 a fixed coefficient strictly below one is possible.
 
-The exact FC statement is the sole Comparator target. For every prime p<q,
+The exact FC statement is the sole mathematical result. Comparator also checks the
+shared prime nondivisibility utility as an auxiliary theorem, so it compares its
+statement rather than incidental proof-body serialization. For every prime p<q,
 p divides the interval product; thus primorial(q−1) divides it. At n≥2,
 the logarithm of the product is bounded by log n(log n+log 2). The primorial
 PNT in native Mathlib gives a global linear lower tariff. For any epsilon>0,

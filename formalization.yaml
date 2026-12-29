@@ -56,13 +56,20 @@ related_formalizations:
     note: "Actual FC module comparison: carrier definitional equality, Iff.rfl of the theorem types and exact FC target proof; thirteen standard-only audits passed. Exact current type comparison confirms no dependence on FC's placeholder."
 status:
   scope: >-
-    One unconditional compared theorem: the exact FC upper-bound variant.
+    One mathematical result: the unconditional exact FC upper-bound variant.
+    Comparator additionally checks the existing prime nondivisibility utility
+    as an auxiliary theorem (not a new result), preserving the unchanged q body.
     No stronger coefficient below one, asymptotic lower bound, original
     open conjecture closure, or formalization priority claim.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
   main_results:
+    - declaration: "Nat.exists_prime_not_dvd"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
     - declaration: "Erdos457.erdos_457.variants.upper"
       file: "Solution.lean"
       sorry_count: 0
@@ -93,5 +100,9 @@ alignment:
   statements:
     - source: "Erdős 1979 equation (10), k=floor(log n); exact FC solved upper-bound variant"
       lean: "Erdos457.erdos_457.variants.upper"
+      module: "Challenge"
+      status: "proved"
+    - source: "Existing FC helper: a prime not dividing a nonzero natural number (auxiliary Comparator theorem only)"
+      lean: "Nat.exists_prime_not_dvd"
       module: "Challenge"
       status: "proved"

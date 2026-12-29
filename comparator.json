@@ -2,6 +2,7 @@
   "challenge_module": "Challenge",
   "solution_module": "Solution",
   "theorem_names": [
+    "Nat.exists_prime_not_dvd",
     "Erdos457.erdos_457.variants.upper"
   ],
   "permitted_axioms": [
