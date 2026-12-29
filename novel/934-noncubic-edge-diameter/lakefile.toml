@@ -201,3 +201,21 @@ name = "CycleNineR2MaskTable"
 
 [[lean_lib]]
 name = "CycleNineR2MaskTransport"
+
+[[lean_lib]]
+name = "CycleNineDegreeSum"
+
+[[lean_lib]]
+name = "CycleNineR2EdgeCounts"
+
+[[lean_lib]]
+name = "CycleNineR2Coordinates"
+
+[[lean_lib]]
+name = "C9Loss4Finite"
+
+[[lean_lib]]
+name = "CycleNineR2FrameCensus"
+
+[[lean_lib]]
+name = "CycleNineR2NativeNeighbors"

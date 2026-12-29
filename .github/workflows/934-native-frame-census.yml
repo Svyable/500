@@ -1,0 +1,70 @@
+name: Erdős 934 native frame census diagnostic
+on:
+  push:
+    branches: [research/934-native-frame-integration]
+    paths:
+      - '.github/workflows/934-native-frame-census.yml'
+      - 'novel/934-noncubic-edge-diameter/CycleNineR2FrameCensus.lean'
+      - 'novel/934-noncubic-edge-diameter/CycleNineR2NativeNeighbors.lean'
+      - 'novel/934-noncubic-edge-diameter/lakefile.toml'
+permissions:
+  contents: read
+jobs:
+  definitions-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: novel/934-noncubic-edge-diameter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 20
+      - name: Pin and preserve full donor source; prepare exact definitions prefix
+        run: |
+          set -euo pipefail
+          test "$(git hash-object C9Loss4Finite.lean)" = "7e04b0bc680a3794943402d9b1c6cce2f1880b4d"
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' CycleNineR2FrameCensus.lean CycleNineR2NativeNeighbors.lean
+          python3 - <<'PY'
+          from pathlib import Path
+          full=Path("C9Loss4Finite.lean").read_bytes()
+          mark=b"\ntheorem reject0 :"
+          assert full.count(mark)==1
+          prefix=full.split(mark)[0]
+          assert b"def residualFrames" in prefix
+          assert b"theorem noCompletion" not in prefix
+          Path("C9Loss4Finite.lean").write_bytes(prefix+b"\nend C9Loss4\n")
+          print("Definition-prefix diagnostic: no finite rejection theorem is imported or credited.")
+          PY
+      - name: Install pinned Lean
+        run: |
+          curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: novel/934-noncubic-edge-diameter/.lake/build
+          key: 934-root-${{ hashFiles('novel/934-noncubic-edge-diameter/lean-toolchain', 'novel/934-noncubic-edge-diameter/EdgeDiameter.lean', 'novel/934-noncubic-edge-diameter/Tokens.lean', 'novel/934-noncubic-edge-diameter/CubicPrune.lean', 'novel/934-noncubic-edge-diameter/FiberPrune.lean', 'novel/934-noncubic-edge-diameter/LayerPrune.lean', 'novel/934-noncubic-edge-diameter/SixCycleTube.lean', 'novel/934-noncubic-edge-diameter/AdjacentRoot.lean') }}
+      - name: Build actual native census and neighbor diagnostics
+        run: |
+          set -euo pipefail
+          lake update
+          lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Combinatorics.SimpleGraph.DegreeSum Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases Mathlib.Data.Fin.VecNotation
+          lake build CycleNineR2FrameCensus CycleNineR2NativeNeighbors
+          lake env lean -DwarningAsError=true CycleNineR2FrameCensus.lean | tee CycleNineR2FrameCensus-audit.log
+          lake env lean -DwarningAsError=true CycleNineR2NativeNeighbors.lean | tee CycleNineR2NativeNeighbors-audit.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          targets={"CycleNineR2FrameCensus-audit.log":6,"CycleNineR2NativeNeighbors-audit.log":9}
+          for p,n in targets.items():
+              rows=re.findall(r"'Erdos934Subcubic\.([\w.]+)' depends on axioms: \[([^\]]*)\]",Path(p).read_text())
+              assert len(rows)==n, rows
+              for name,axioms in rows:
+                  assert {x.strip() for x in axioms.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"}, (name,axioms)
+              print(f"{len(rows)} named diagnostic audits standard-only in {p}")
+          PY
+          git restore C9Loss4Finite.lean
+          test "$(git hash-object C9Loss4Finite.lean)" = "7e04b0bc680a3794943402d9b1c6cce2f1880b4d"
+          echo "Diagnostic only: full imported finite rejection and independent replay remain separate."
