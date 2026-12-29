@@ -11,22 +11,26 @@ import EdgeDiameter
 namespace Erdos934Subcubic
 open Finset
 
-/-- Capacity-aware Hall necessity for finite choices with no repeated
-neighbor within a row. Even if row domains are not independent,
-every feasible simultaneous selection satisfies this cut. -/
-theorem finite_domain_capacity_cut {A B : Type*} [Fintype A] [Fintype B]
-    [DecidableEq A] [DecidableEq B]
-    (U : Finset B) (S D : B → Finset A) (rem : A → ℕ)
-    (hD : ∀ b,S b⊆D b)
-    (hcap : ∀ a,((univ : Finset B).filter fun b=>a∈S b).card≤rem a) :
+/-- Capacity-aware Hall necessity for finite choices. Explicit
+finite carriers allow use of Nat coordinates without an artificial
+Fintype instance on the index universe. -/
+theorem finite_domain_capacity_cut_on {A B : Type*} [DecidableEq A] [DecidableEq B]
+    (AA : Finset A) (BB U : Finset B) (hU : U⊆BB)
+    (S D : B → Finset A) (rem : A → ℕ)
+    (hA : ∀ b∈BB,S b⊆AA) (hD : ∀ b∈BB,S b⊆D b)
+    (hcap : ∀ a∈AA,(BB.filter fun b=>a∈S b).card≤rem a) :
     (∑ b∈U,(S b).card)≤
-      ∑ a : A,min (rem a) ((U.filter fun b=>a∈D b).card) := by
+      ∑ a∈AA,min (rem a) ((U.filter fun b=>a∈D b).card) := by
   classical
-  have hrow : ∀ b : B, (S b).card =
-      ∑ a : A, if a∈S b then 1 else 0 := by
-    intro b
+  have hrow : ∀ b∈U, (S b).card =
+      ∑ a∈AA, if a∈S b then 1 else 0 := by
+    intro b hb
     rw [←sum_filter]
-    have he : (univ : Finset A).filter (fun a=>a∈S b)=S b := by ext a; simp
+    have he : AA.filter (fun a=>a∈S b)=S b := by
+      ext a
+      constructor
+      · exact fun ha=>(mem_filter.mp ha).2
+      · exact fun ha=>mem_filter.mpr ⟨hA b (hU hb) ha,ha⟩
     rw [he]
     simp
   have hcol : ∀ a : A, (∑ b∈U,if a∈S b then 1 else 0)=
@@ -35,25 +39,34 @@ theorem finite_domain_capacity_cut {A B : Type*} [Fintype A] [Fintype B]
     rw [←sum_filter]
     simp
   calc
-    (∑ b∈U,(S b).card)=∑ b∈U,∑ a : A, if a∈S b then 1 else 0 := by
-      apply sum_congr rfl
-      intro b _
-      exact hrow b
-    _ =∑ a : A,∑ b∈U,if a∈S b then 1 else 0 := sum_comm
-    _ =∑ a : A,(U.filter fun b=>a∈S b).card := by
+    (∑ b∈U,(S b).card)=∑ b∈U,∑ a∈AA, if a∈S b then 1 else 0 :=
+      sum_congr rfl hrow
+    _ =∑ a∈AA,∑ b∈U,if a∈S b then 1 else 0 := sum_comm
+    _ =∑ a∈AA,(U.filter fun b=>a∈S b).card := by
       apply sum_congr rfl
       intro a _
       exact hcol a
-    _ ≤∑ a : A,min (rem a) ((U.filter fun b=>a∈D b).card) := by
+    _ ≤∑ a∈AA,min (rem a) ((U.filter fun b=>a∈D b).card) := by
       apply sum_le_sum
-      intro a _
+      intro a ha
       apply le_min
       · exact (card_le_card (by
           intro b hb
-          exact mem_filter.mpr ⟨mem_univ _,(mem_filter.mp hb).2⟩)).trans (hcap a)
+          exact mem_filter.mpr ⟨hU (mem_filter.mp hb).1,(mem_filter.mp hb).2⟩)).trans (hcap a ha)
       · exact card_le_card (by
           intro b hb
-          exact mem_filter.mpr ⟨(mem_filter.mp hb).1,hD b (mem_filter.mp hb).2⟩)
+          exact mem_filter.mpr ⟨(mem_filter.mp hb).1,hD b (hU (mem_filter.mp hb).1) (mem_filter.mp hb).2⟩)
+
+/-- The same cut on finite types. -/
+theorem finite_domain_capacity_cut {A B : Type*} [Fintype A] [Fintype B]
+    [DecidableEq A] [DecidableEq B]
+    (U : Finset B) (S D : B → Finset A) (rem : A → ℕ)
+    (hD : ∀ b,S b⊆D b)
+    (hcap : ∀ a,((univ : Finset B).filter fun b=>a∈S b).card≤rem a) :
+    (∑ b∈U,(S b).card)≤
+      ∑ a : A,min (rem a) ((U.filter fun b=>a∈D b).card) :=
+  finite_domain_capacity_cut_on univ univ U (subset_univ _) S D rem
+    (fun b _=>subset_univ _) (fun b _=>hD b) (fun a _=>hcap a)
 
 /-- A single violating subset excludes every simultaneous selection
 from the original domains, without any further graph enumeration. -/
@@ -70,6 +83,7 @@ theorem no_selection_of_capacity_cut {A B : Type*} [Fintype A] [Fintype B]
   simp_rw [hNeed] at h
   omega
 
+#print axioms finite_domain_capacity_cut_on
 #print axioms finite_domain_capacity_cut
 #print axioms no_selection_of_capacity_cut
 end Erdos934Subcubic
