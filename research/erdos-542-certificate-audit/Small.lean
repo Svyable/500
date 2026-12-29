@@ -20,9 +20,9 @@ theorem runChunks_append {S : Type} (step : Nat → S → Option S)
   | succ a ih =>
     simp only [Nat.succ_add, runChunks]
     cases h : step p s with
-    | none => simp [h]
+    | none => simp
     | some t =>
-      simp [h, ih, Nat.add_assoc, Nat.add_comm 1 a]
+      simp [ih, Nat.add_assoc, Nat.add_comm 1 a]
 
 /-- Scalar guards at the exact production Mertens constants. -/
 theorem production_sieve_parameters :
@@ -30,9 +30,9 @@ theorem production_sieve_parameters :
     4 * 762123384787 ≤ 3 * (1 <<< 40 : Nat) ∧
     762123384785 < 762123384787 := by decide
 
-/-- Exact donor sweep on a small independent sieve (not the full-size array). -/
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
+/-- Exact donor sweep on a small independent sieve (not the full-size array). -/
 theorem small_mertens_prefix :
     sieveMertensLoop (sievePrimes 64 16) (1 <<< 40)
       762123384785 762123384787 62 2 (1 <<< 40) (1 <<< 40) = true := by decide
