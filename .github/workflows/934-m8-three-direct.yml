@@ -1,0 +1,62 @@
+name: Erdős 934 eight spokes three direct exclusion
+on:
+  push:
+    branches: [research/934-m8-three-direct-held]
+    paths:
+      - '.github/workflows/934-m8-three-direct.yml'
+      - 'novel/934-noncubic-edge-diameter/CycleNineM8T3.lean'
+      - 'novel/934-noncubic-edge-diameter/lakefile.toml'
+permissions:
+  contents: read
+jobs:
+  exact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: novel/934-noncubic-edge-diameter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Check proof boundary
+        run: |
+          set -euo pipefail
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' CycleNineM8T3.lean
+          git diff --exit-code d16836c0facc061712855f6512e912848e8cb078 HEAD -- CycleNineR1Ledger.lean CycleNineM7LabelTypes.lean CycleNineExactTariff.lean lean-toolchain
+      - name: Install pinned Lean
+        run: |
+          curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: novel/934-noncubic-edge-diameter/.lake/build
+          key: 934-root-${{ hashFiles('novel/934-noncubic-edge-diameter/lean-toolchain', 'novel/934-noncubic-edge-diameter/EdgeDiameter.lean', 'novel/934-noncubic-edge-diameter/Tokens.lean', 'novel/934-noncubic-edge-diameter/CubicPrune.lean', 'novel/934-noncubic-edge-diameter/FiberPrune.lean', 'novel/934-noncubic-edge-diameter/LayerPrune.lean', 'novel/934-noncubic-edge-diameter/SixCycleTube.lean', 'novel/934-noncubic-edge-diameter/AdjacentRoot.lean') }}
+      - name: Build pinned native endpoint and new bridge
+        run: |
+          set -euo pipefail
+          lake update
+          lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases Mathlib.Data.Fin.VecNotation
+          lake build CycleNineM8T3
+      - name: Warning-fatal, independent kernel replay and named standard-only audit
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true CycleNineM8T3.lean | tee CycleNineM8T3-audit.log
+          lake env leanchecker --fresh CycleNineM8T3
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          names = {"Cycle9Frame.EightSpokeThreeContext.small_slack", "Cycle9Frame.EightSpokeThreeContext.qcap",
+            "Cycle9Frame.EightSpokeThreeContext.lcap", "Cycle9Frame.EightSpokeThreeContext.totals",
+            "Cycle9Frame.EightSpokeThreeContext.unique_high", "Cycle9Frame.EightSpokeThreeContext.two_quiet_children",
+            "Cycle9Frame.EightSpokeThreeContext.quiet_has_positive", "Cycle9Frame.EightSpokeThreeContext.contradiction",
+            "Cycle9Frame.eight_spoke_no_three_direct9"}
+          rows = re.findall(r"'Erdos934Subcubic\.([\w.]+)' depends on axioms: \[([^\]]*)\]",
+                            Path("CycleNineM8T3-audit.log").read_text())
+          assert len(rows) == len(names) and {n for n,_ in rows} == names, rows
+          for n,a in rows:
+              assert {x.strip() for x in a.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"}, (n,a)
+          print("exact standard-only named audits",len(rows))
+          PY

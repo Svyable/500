@@ -189,3 +189,6 @@ name = "CycleNineT1Closure"
 
 [[lean_lib]]
 name = "Endpoint47Bridge"
+
+[[lean_lib]]
+name = "CycleNineM8T3"
