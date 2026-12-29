@@ -114,13 +114,13 @@ theorem numericFrame_edges_guard8 (F : EightSpokeTwoContext T) (hD : T.DoubleSet
       change 9≤C9EightTwo.spoke (C9EightTwo.rep i) at h1
       change C9EightTwo.spoke (C9EightTwo.rep i)<17 at h2
       omega
-    · obtain ⟨e,he,rfl⟩ := List.mem_map.mp h
-      have hg := allPairs8_guard e (T.numericDirect8_sublist.mem he)
-      let r : Fin 9 := ⟨e.1,hg.1⟩
-      let s : Fin 9 := ⟨e.2,hg.2.1⟩
-      have hr : pairLabel8 e.1=r := by apply Fin.ext; exact Nat.mod_eq_of_lt hg.1
-      have hs : pairLabel8 e.2=s := by apply Fin.ext; exact Nat.mod_eq_of_lt hg.2.1
-      have hfinite : ∀ r s : Fin 9,r∈spokeReps9 {0}→s∈spokeReps9 {0}→r<s→
+    · obtain ⟨ed,hed,rfl⟩ := List.mem_map.mp h
+      have hg := allPairs8_guard ed (T.numericDirect8_sublist.mem hed)
+      let r : Fin 9 := ⟨ed.1,hg.1⟩
+      let s : Fin 9 := ⟨ed.2,hg.2.1⟩
+      have hr : pairLabel8 ed.1=r := by apply Fin.ext; exact Nat.mod_eq_of_lt hg.1
+      have hs : pairLabel8 ed.2=s := by apply Fin.ext; exact Nat.mod_eq_of_lt hg.2.1
+      have hfinite : ∀ r s : Fin 9, r ∈ spokeReps9 {0} → s ∈ spokeReps9 {0} → r < s →
           C9EightTwo.spoke r.val<32 ∧ C9EightTwo.spoke s.val<32 ∧
             C9EightTwo.spoke r.val≠C9EightTwo.spoke s.val := by decide +kernel
       exact hfinite r s (hr ▸ hg.2.2.2.1) (hs ▸ hg.2.2.2.2) hg.2.2.1
