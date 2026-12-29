@@ -1,35 +1,31 @@
-/-
-Copyright 2026 The Formal Conjectures Authors (the threshold definitions).
-Copyright 2026 Sven Hardy Benson (new bound).
-SPDX-License-Identifier: Apache-2.0
-The threshold definitions are from FormalConjectures/ErdosProblems/539.lean.
--/
+/- Copyright 2026 Sven Hardy Benson. AI-assisted. SPDX-License-Identifier: Apache-2.0
+Comparator question only. -/
 module
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-
+public import Mathlib.Data.Finset.Prod
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 @[expose] public section
+namespace Orthant
+noncomputable section
+open scoped Classical
 
-open scoped Finset
+def positiveParts {ι : Type} (F : Finset (ι → ℝ)) : Finset (ι → ℝ) :=
+  (F ×ˢ F).image fun p i => max (p.1 i - p.2 i) 0
 
-namespace Erdos539
+def sharpOrder (d : ℕ) (a : ℝ) : Prop :=
+  ∃ c C : ℝ, 0 < c ∧ 0 < C ∧
+    (∀ F : Finset (Fin d → ℝ), F.Nonempty →
+      c * (F.card : ℝ)^a ≤ ((positiveParts F).card : ℝ)) ∧
+    (∀ n : ℕ, 0 < n → ∃ F : Finset (Fin d → ℝ), F.card = n ∧
+      (∀ x∈F, ∀ i, ∃ z : ℤ, x i = z) ∧
+      ((positiveParts F).card : ℝ) ≤ C * (n : ℝ)^a)
 
-/-- The Formal Conjectures definition, with nonnegative integers and literal natural-number division. -/
-def IsCofactorLowerBound (n m : ℕ) : Prop := ∀ A : Finset ℕ, #A = n →
-  m ≤ #((A ×ˢ A).image fun (a, b) ↦ a / a.gcd b)
-
-/-- The same cofactor threshold as Formal Conjectures, including zero. -/
-noncomputable def cofactorThreshold (n : ℕ) : ℕ :=
-  sSup {m | IsCofactorLowerBound n m}
-
-end Erdos539
-
-namespace Erdos539Sharp
-noncomputable def BigS : ℝ := (12000000:ℝ)^8
-
--- Comparator statement only. Never imported by the solution.
-theorem erdos539_sqrtlog_lower_nine :
-    ∀ n : ℕ, Real.exp (BigS+1) ≤ (n:ℝ) →
-      Real.sqrt (n:ℝ)*Real.exp ((1/9:ℝ)*Real.sqrt (Real.log (n:ℝ)))≤
-        (Erdos539.cofactorThreshold n:ℝ) := by
+def recursion (r : ℕ → ℝ) : Prop :=
+  r 1 = 1 ∧ ∀ d : ℕ, 1 < d →
+    IsLeast {x : ℝ | ∃ p q : ℕ, 0 < p ∧ 0 < q ∧ p + q = d ∧
+      x = (r p + r q)/(1 + r p + r q)} (r d)
+theorem fixed_dimension :
+    (∃ r : ℕ → ℝ, recursion r ∧ ∀ d : ℕ, 0 < d → sharpOrder d (r d)) ∧
+      sharpOrder 3 (5/8) ∧ sharpOrder 4 (4/7) := by
   sorry
-end Erdos539Sharp
+end
+end Orthant

@@ -1,6 +1,6 @@
-name = "SupportSlice"
+name = "OrthantOrder"
 version = "0.1.0"
-defaultTargets = ["ImprovedSolution", "Boundary"]
+defaultTargets = ["Solution"]
 
 [leanOptions]
 warn.sorry = true
@@ -12,21 +12,6 @@ rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
 
 [[lean_lib]]
 name = "SharpCore"
-
-[[lean_lib]]
-name = "SharpAlgebra"
-
-[[lean_lib]]
-name = "SharpAsymptotic"
-
-[[lean_lib]]
-name = "SharpCompression"
-
-[[lean_lib]]
-name = "SharpReflection"
-
-[[lean_lib]]
-name = "SharpReduction"
 
 [[lean_lib]]
 name = "SharpPrefix"
@@ -41,19 +26,28 @@ name = "SharpProduct"
 name = "SharpOrthant"
 
 [[lean_lib]]
-name = "SharpFinite"
+name = "Stars"
 
 [[lean_lib]]
-name = "SharpNumber"
+name = "Forward"
 
 [[lean_lib]]
-name = "ImprovedNumber"
+name = "Rate"
 
 [[lean_lib]]
-name = "ImprovedSolution"
+name = "Lower"
 
 [[lean_lib]]
-name = "Boundary"
+name = "Join"
+
+[[lean_lib]]
+name = "Pay"
+
+[[lean_lib]]
+name = "Upper"
+
+[[lean_lib]]
+name = "Solution"
 
 [[lean_lib]]
 name = "Challenge"

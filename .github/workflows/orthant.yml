@@ -1,7 +1,7 @@
-name: Erdős 539 support slicing and cofactor lower bound
+name: Erdős 539 sharp fixed dimension exponents
 on:
   push:
-    branches: ["research/539-support-slicing-20261229"]
+    branches: ["research/539-sharp-orthant-20261229"]
 permissions:
   contents: read
 jobs:

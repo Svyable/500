@@ -1,35 +1,43 @@
 version: "v0.4"
 project:
-  name: "Erdős 539 cofactor lower coefficient 1/9"
-  description: "Explicit lower bound sqrt(n) exp(sqrt(log n)/9) for log n at least 12000000^8+1."
+  name: "Sharp exponents for positive orthant differences in all fixed dimensions"
+  description: "A recursion giving matching power bounds for every fixed dimension, including 5/8 in dimension three and 4/7 in dimension four. Integer witnesses and arbitrary real inputs."
   authors: ["Sven Hardy Benson"]
   responsible_maintainers: ["Sven Hardy Benson"]
   license: "Apache-2.0"
 repository:
   role: "substantive-development"
 classification:
-  arxiv: ["math.NT", "math.CO"]
+  arxiv: ["math.CO", "math.NT"]
   msc2020: ["11B75", "05D99"]
 sources:
+  - title: "Projecting Difference Sets on the Positive Orthant"
+    location: "https://doi.org/10.1017/S0963548308009139"
+    type: "paper"
+    authors: ["Ron Holzman", "Vsevolod F. Lev", "Rom Pinchasi"]
+    relationship: "background"
+    note: "Prior fixed-dimensional lower bounds for dimensions three and four."
   - title: "The logarithmic correction scale in Erdős’s cofactor-set problem"
     location: "https://github.com/n1stal/conjecture-lab/tree/09e61b4b3c04bb09bb98bdc924eae7365747fcda/research/erdos539-logarithmic-scale"
     type: "other"
-    relationship: "adapts"
     authors: ["Jaime Nistal"]
+    relationship: "adapts"
     author_endorsement: "not-contacted"
-    note: "Apache 2.0. Compression, pivot and product arguments and Lean sources adapted with explicit changes in README."
-  - title: "Erdős 539 previous coefficient 1/64"
-    location: "https://github.com/Svyable/500/tree/4ab536b09c1cd4027d1d9ae2f8721eccd10d5194/research/erdos-539-sqrtlog-coefficient"
+    note: "Five Sharp modules from the Apache-2.0 development. Forward product argument adapted from the author's local multiplication lemma."
+  - title: "ProofCouncil: An LLM Agent for Solving Open Mathematical Problems"
+    location: "https://arxiv.org/abs/2607.09474v1"
+    type: "paper"
+    authors: ["Johannes Schmitt", "Tim Gehrunger", "Jasper Dekoninck", "Gergely Bérczi", "Uri Kreitner", "Liam Price", "David Holmes"]
+    relationship: "adapts"
+    author_endorsement: "not-contacted"
+    note: "Appendix A suspension generalized to unequal dimensions without an extra coordinate."
+  - title: "Erdős 539 upper bound"
+    location: "https://github.com/Svyable/500/tree/ff6c511008d8de5a67429be5f0d1838e384b1f5c"
     type: "other"
     relationship: "adapts"
-    note: "Same project. Arithmetic and transfer to zero-inclusive sets adapted."
-  - title: "Formal Conjectures 539"
-    location: "https://github.com/google-deepmind/formal-conjectures/blob/76f286544b817c59272a68fb4486470e08c4ffa2/FormalConjectures/ErdosProblems/539.lean"
-    type: "other"
-    relationship: "adapts"
-    note: "Threshold definitions reproduced under Apache 2.0."
+    note: "Separation estimate adapted from Gadget.lean."
 status:
-  scope: "Unconditional explicit lower bound for the actual threshold. Optimal constant and exact multiplicative order open."
+  scope: "Unconditional fixed dimension two-sided orders. No unrestricted Erdős 539 resolution."
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -37,19 +45,19 @@ automation:
   methods:
     - method: "agent"
       models: ["OpenAI ChatGPT"]
-      framework: "User-directed Lean research"
+      framework: "Maintainer-directed Lean research"
       tool_setup: "Lean 4.36.0, Mathlib, leanchecker, Comparator"
-      prompting_notes: "Find and verify a substantial frontier improvement."
-  notes: "AI assistance for mathematical derivation, Lean code, verification and documentation."
+      prompting_notes: "Find a substantive step toward Erdős 539."
+  notes: "AI-assisted mathematics, Lean coding, self-review and verification."
 fidelity:
-  divergences: "The FC definition allows zero. The target is a one-sided improvement, leaving asymptotic equivalence unresolved."
+  divergences: "The fixed dimension real vector problem has an integer-witness strengthening. The unrestricted arithmetic consequence is discussed separately."
 review:
   status: "self-assessed"
-  notes: "No claim of peer review or priority."
+  notes: "Independent human review and historical priority audit remain open."
 alignment:
-  namespace: "Erdos539Sharp"
+  namespace: "Orthant"
   statements:
-    - source: "Explicit cofactor lower coefficient 1/9"
-      lean: "Erdos539Sharp.erdos539_sqrtlog_lower_nine"
+    - source: "All fixed dimensions and the sharp exponents in three and four dimensions"
+      lean: "Orthant.fixed_dimension"
       module: "Challenge"
       status: "proved"

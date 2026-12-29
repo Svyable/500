@@ -1,40 +1,61 @@
-# Erdős 539 · A lower coefficient of 1/9
+# Projecting differences onto the positive orthant in every fixed dimension
 
-For every integer n with log n ≥ 12000000⁸ + 1, every n-element set of nonnegative integers has at least
+For a finite set F of real d-vectors put D(F) = {(x−y)⁺ : x,y ∈ F}, taking the positive part coordinatewise. Write H_d(n) for the minimum of |D(F)| over n-point sets in dimension d.
 
-    √n exp(√(log n) / 9)
+**Theorem.** For every fixed d ≥ 1 and all n ≥ 1,
 
-distinct reduced numerators a/gcd(a,b). Logs are natural. The theorem uses natural division, including 0/0 = 0. See [the exact Lean statement](ImprovedSolution.lean), Erdos539Sharp.erdos539_sqrtlog_lower_nine. The threshold is enormous. The exponent coefficient is explicit, with no optimality claim. The exact multiplicative order remains open.
+    c_d n^a(d) ≤ H_d(n) ≤ C_d n^a(d),
+
+where c_d and C_d are positive and the exponents are uniquely specified by
+
+    a(1) = 1,
+    a(d) = min { (a(p)+a(q))/(1+a(p)+a(q)) : p,q ≥ 1, p+q=d }.
+
+The upper witnesses can have integer coordinates. In particular H₃(n) has order n^(5/8) and H₄(n) has order n^(4/7), without logarithmic losses. The lower bound holds even for the largest number of distinct positive differences from a single pivot. The Lean endpoint [Orthant.fixed_dimension](Solution.lean) gives both inequalities with a common exponent, the minimization rule and the two specializations. Its [independent statement](Challenge.lean) spells out the complete extremal problem without using any implementation definitions.
 
 ## Proof
 
-Write Q for the number of cofactors. First take positive integers. Their valuation vectors F have n distinct elements. The two positive parts of a difference and its negative determine that difference, so |F−F| ≤ Q². Write K=Q²/n, t=log K, s=log n. Projecting coordinates cannot increase the count of positive differences.
+### Lower bound
 
-**Slice by support.** Apply Nistal's simultaneous compression to F and −F. It yields a downset G of size n with |G+G| ≤ Kn, whose projections are no larger than the corresponding original projections. The points 2x−ε, with ε binary on supp x and zero elsewhere, lie in G+G and recover x by rounding half upwards. Thus at least n/2 points have 2^|supp x| ≤ 2K. Among pairs of these points some sum z has at least n/(4K) representations. All first summands are distinct. Their supports lie in supp z, and any representation gives 2^|supp z| ≤ 4K². Group **first** summands by exact support. One class contains at least n/(16K³) distinct vectors on a common set of at most 1+log₂ K coordinates. Project back to F. This trades population for dimension relative to Nistal's n/(4K) on at most 2+2 log₂ K coordinates.
+Use induction on d. For x in F let L_F(x) be the set of (x−y)⁺ with y in F. Put Q=max |L_F(x)|, n=|F|. We prove Q ≥ c_d n^a(d). In one dimension choose the largest x.
 
-**Pay the orthant cost in the induction.** For d ≥ 1 put α(d)=1/2+1/(4d−2), R(m)=log(16(1+floor(log₂ m))). In Nistal's pivot induction the log geometric mean M of the two local label counts at the best pivot satisfies
+**Two projections on the same set.** Set b=4^(2^d) and k=b·2^d. For each coordinate subset P, give x two bits. The first says whether at least n/(kQ) points of F agree with x on P. The second uses its complement. There are at most b profiles, so some profile class E has m ≥ n/b points.
 
-    M ≥ α(d) log m − d log 2 − 32 log₂(2d) R(m).
+Classify ordered pairs (x,y) of E by P={i : y_i ≤ x_i}. Choose P occurring at least m²/2^d times. Some x has at least m/2^d partners y of this type. Their P-projections take at most Q values since the label from x determines y on P. Thus one such y has at least n/(kQ) points in its P-fibre. Independently some y has at least m/2^d partners x of the same type. The label from y determines x off P, so one such x has a complementary fibre of size at least n/(kQ).
 
-Here is the change to the proof of his Theorem 2. For a mixed split p+q=d, p≤q, write A=α(p), B=α(q). In the inequality for (1+2A)M the two child dimension costs and the orthant cost together are (1+A+B)d log 2. Since B≤A this is at most (1+2A)d log 2. Keep that entire multiplier before dividing. The logarithmic child costs use log₂(2p)+log₂(2q)≤2 log₂ d. Their slack of 64R covers the product lemma overhead and 2R for the imbalanced split, as in Nistal's proof. The pure and small cases use only nonnegativity and the retained 32R. See common_loss_bound in SharpAlgebra and mixed_scale (namespace Erdos539Sharp), then SharpFinite. The donor's displayed dimension cost was 32d log 2.
+These witnesses may differ. They have the same profile. Hence every point of E has both large fibres in F. Disjointness of fibres gives at most kQ projections of E on each side. If a side is empty then m ≤ kQ, which suffices. Otherwise let the side dimensions be p and q.
 
-**Combine.** The local counts on the projection are at most Q. With δ=1/(4d−2) this gives
+**Multiply labels in one direction.** Regard E as a set of pairs (u,v) with X rows and Y columns. Write A=a(p), B=a(q). Rows with size at least m/(2X) contain at least m/2 points. In each such row mark points whose forward label count within that row is at least c_q (m/(4X))^B. At least half the row is marked. Otherwise induction on its unmarked subset supplies a pivot contradicting the definition.
 
-    δ(s−3t−4) ≤ 3t+5+64 log(2d) log(96s).
+Some column v₀ therefore contains at least m/(4Y) marked points. Apply induction to their row indices U to get u₀ with at least c_p (m/(4Y))^A left labels. Choose one row for each distinct left label. In each chosen row the point at v₀ is marked, so it supplies at least c_q (m/(4X))^B right labels. All these combinations occur from the same pivot (u₀,v₀), and distinct left labels keep the groups disjoint.
 
-The zero-dimensional case already gives s≤3t+log 16. Otherwise d≤1+3t/2 and multiplication gives
+Consequently Q ≥ c_p c_q (m/(4Y))^A (m/(4X))^B. Since X,Y ≤ kQ, this yields Q^(1+A+B) ≥ const(d) n^(A+B). Minimize over splits. This proves the lower bound, including arbitrary ties and repeated coordinate values.
 
-    s ≤ 18(t+2)² + 384(t+2) log(2d) log(96s).
+### Matching upper bound
 
-If t+1≥√s the result is immediate. Otherwise put v=s^(1/8)≥12000000. The last term is at most 196608 v⁷ ≤ s/20 by bounding t+2, log(2d), log(96s) by 2v⁴,16v,16v² respectively. Hence s≤19(t+2)² and √s≤4.4t. Thus log Q≥s/2+√s/8.8. Erasing zero loses at most log 2 in s and retains at least 99% of √s. The spare margin gives 1/9. Take the ceiling and the supremum in the FC definition.
+Maintain a stronger construction at every real scale N ≥ 1 with at least N integer vectors, at most O_d(N) ordinary differences and at most O_d(N^a(d)) positive differences. In one dimension use consecutive integers.
 
-## Sharpness check
+Take a minimizing split p+q=d. Write A=a(p), B=a(q), a=a(d). Then 1/2<a≤1. Construct the two child sets X,Y at the same scale T=N^(1−a). Choose K=ceil(N^(2a−1)) and an integer M strictly larger than the coordinate diameters of both sets. Use the d-dimensional set
 
-[Boundary.lean](Boundary.lean) rules out replacing 1+log₂ K by log₂ K at the same retention. Take {0,...,128} on one coordinate, K=257/129. Then K<2 forces the empty projection, while 16K³<129. More generally [0,M−1]^d has K=(2−1/M)^d. For fixed d and M>16·8^d every proper coordinate projection is too small. Thus the leading coefficient 1 of log₂ K cannot be lowered with a fixed additive allowance, even for any fixed polynomial retention loss (take M sufficiently large). This last family argument is on paper. No sharpness of the cubic loss or 1/9 is asserted.
+    {(x+jM·1, y−jM·1) : x∈X, y∈Y, 0≤j<K}.
 
-## Provenance and reproduction
+A left coordinate separates levels. This gives K|X||Y| ≥ KT² ≥ N points. Ordinary differences are determined by the signed level gap and one ordinary difference from each child, so there are O_d(KT²)=O_d(N).
 
-* Erdős (1973), Problems and results on combinatorial number theory, §5. [FC source](https://github.com/google-deepmind/formal-conjectures/blob/76f286544b817c59272a68fb4486470e08c4ffa2/FormalConjectures/ErdosProblems/539.lean). Only the threshold definitions are reproduced.
-* Jaime Nistal, [paper](https://conjectures.nist.al/papers/erdos539-logarithmic-scale/paper.pdf), [Lean source](https://github.com/n1stal/conjecture-lab/tree/09e61b4b3c04bb09bb98bdc924eae7365747fcda/research/erdos539-logarithmic-scale/lean), Apache 2.0. He proved the logarithmic lower scale with 1/64000. Sharp modules are his, with modifications to SharpAlgebra and SharpReduction and truncation of SharpNumber here. Earlier work of Kitamura and the upper construction of [Schmitt et al.](https://arxiv.org/abs/2607.09474v1) are credited in his paper.
-* [Svyable prior 1/64](https://github.com/Svyable/500/tree/4ab536b09c1cd4027d1d9ae2f8721eccd10d5194/research/erdos-539-sqrtlog-coefficient) supplies the final conversion and zero handling adapted here. [Upper-side comparison](https://github.com/Svyable/500/tree/ff6c511008d8de5a67429be5f0d1838e384b1f5c). Historical priority has not been established.
-* Lean 4.36.0, Mathlib fc4f59e577feb1a4956671bc04ac18aaaf8cd842. Run bash ci.sh. The proof and boundary contain no admissions. Challenge is exclusively the standard Comparator statement stub, never imported by the solution. Comparator checks the full definitions with no definition holes. A negative control changes 1/9 to 1/8. This is a standalone research snapshot. No registry submission or endorsement is implied.
+Equal levels contribute at most O_d(T^(A+B)) positive differences. Between unequal levels one block vanishes completely and the surviving block is determined by the gap and one ordinary difference. Thus the total is O_d(T^(A+B)+KT)=O_d(N^a), using (1−a)(A+B)=a. Pass to any n points when N=n. The suspension uses no extra coordinate.
+
+### Consequence and remaining gap
+
+Factoring positive integers supported on a fixed set of d primes identifies reduced numerators with these positive differences. Conversely translate the integer witnesses coordinatewise into the nonnegative orthant and exponentiate those primes. Thus the same exponents apply for every fixed prime alphabet. This deduction uses the standard valuation correspondence on paper. The Lean theorem directly addresses the real orthant problem with integer upper witnesses.
+
+In unrestricted Erdős 539 the number of prime coordinates can grow with n. Here the profile bound b is doubly exponential in d. At the dimension scale proportional to √(log n) it loses far too much. The earlier [uniform lower bound](https://github.com/Svyable/500/tree/97773622a0a88217ba2a89244c603592f5014628) still has a different role. This proof does not give the unrestricted asymptotic constant or existence of its limit.
+
+## Attribution
+
+- [Holzman, Lev and Pinchasi, Combinatorics, Probability and Computing 17 (2008), 681–688](https://doi.org/10.1017/S0963548308009139). Their lower bounds are n^(3/5)/6 for d=3 and a constant times n^(6/11)/(log n)^(2/11) for d=4.
+- [Jaime Nistal, The logarithmic correction scale in Erdős's cofactor-set problem](https://conjectures.nist.al/papers/erdos539-logarithmic-scale/paper.pdf), Theorem 2 and the local product proof. His exponent d/(2d−1) comes with dimensional and logarithmic losses. SharpCore, SharpPrefix, SharpOneSided, SharpProduct and SharpOrthant are from his [Apache-2.0 source](https://github.com/n1stal/conjecture-lab/tree/09e61b4b3c04bb09bb98bdc924eae7365747fcda/research/erdos539-logarithmic-scale/lean). Forward adapts his marking argument. Stars uses common fibre profiles and two independent stars of the same comparison type.
+- [Schmitt et al., Appendix A](https://arxiv.org/abs/2607.09474v1), separated suspension and the valuation correspondence, with [Svyable's implementation](https://github.com/Svyable/500/tree/ff6c511008d8de5a67429be5f0d1838e384b1f5c) for the separation estimate. Here we use different child dimensions and dispense with the level coordinate.
+- [Erdős 539](https://github.com/google-deepmind/formal-conjectures/blob/76f286544b817c59272a68fb4486470e08c4ffa2/FormalConjectures/ErdosProblems/539.lean) for the unrestricted problem. Historical priority for the recurrence is unconfirmed.
+
+## Verification
+
+Run bash ci.sh with Lean 4.36.0. It uses warning-fatal compilation, serial kernel replay and exact axiom checks. Challenge is the isolated Comparator question stub. No solution module depends on it. Comparator tests the full statement with no definition holes, runs the default kernel, NanoDa and Con-Ron, and checks rejection after replacing 5/8 by 3/5 in the question. Restoring the original statement must pass.
