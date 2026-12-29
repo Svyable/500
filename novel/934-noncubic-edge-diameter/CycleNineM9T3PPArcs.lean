@@ -30,7 +30,7 @@ theorem actual_ppCover (e : C9Loss4.Edge) (he : e∈K.ppList) :
     intro a b ha hb y hy hf
     obtain ⟨hne,hy⟩ := mem_erase.mp hy
     obtain ⟨had,hO⟩ := mem_inter.mp hy
-    have hL := K.third_flag_positive i hO hf
+    have hL := third_flag_positive (T:=T) i hO hf
     obtain ⟨w,hw,rfl⟩ := K.positive_index_exists hL
     have hne' : w≠b := fun h=>hne (congrArg (fun u=>K.lab (18+u)) h)
     have hm := (K.ppNbr_mem a w).mpr ⟨ha,hw,(G.mem_neighborFinset _ _).mp had⟩
