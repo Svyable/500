@@ -30,7 +30,7 @@ private theorem sum_map_add' {α : Type} (xs : List α) (a b : α→Nat) :
 private theorem sum_map_le' {α : Type} (xs : List α) (a b : α→Nat)
     (h : ∀ x∈xs,a x≤b x) : (xs.map a).sum≤(xs.map b).sum := by
   induction xs with
-  | nil => rfl
+  | nil => exact Nat.le_refl 0
   | cons x xs ih =>
     simp only [List.map_cons,List.sum_cons]
     exact Nat.add_le_add (h x (by simp)) (ih (fun y hy=>h y (by simp [hy])))
@@ -40,9 +40,12 @@ theorem charge_transpose (cs : List Clause) (pp : List Edge) :
       (cs.map fun c=>(pp.map (edgeHits c)).sum).sum := by
   induction pp with
   | nil =>
+    change 0 = (cs.map (fun _ => 0)).sum
     induction cs with
     | nil => rfl
-    | cons c cs ih => simp_all
+    | cons c cs ih =>
+      simp only [List.map_cons,List.sum_cons,Nat.zero_add]
+      exact ih
   | cons e es ih =>
     simp only [List.map_cons,List.sum_cons,ih,charge]
     rw [sum_map_add']
@@ -52,11 +55,10 @@ theorem met_le_hits (pp : List Edge) (c : Clause)
   induction pp with
   | nil => simp [clauseMet] at h
   | cons e es ih =>
-    cases he : c.1.contains e with
-    | false =>
-      have h' : clauseMet es c=true := by simpa [clauseMet,List.any,he] using h
+    by_cases he : e ∈ c.1
+    · simp [edgeHits,he]
+    · have h' : clauseMet es c=true := by simpa [clauseMet,List.any,he] using h
       simpa [edgeHits,he] using ih h'
-    | true => simp [edgeHits,he]
 
 theorem ppCost_sum (d : Data) (pp : List Edge) :
     ppCost d pp=(pp.map (edgeCost d)).sum := by
