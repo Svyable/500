@@ -150,7 +150,7 @@ theorem rejectTree_sound (f : C9NineFour.Frame) (d : Data) (reqs : List Req)
           simpa [checkTree,hg] using hc
         cases hs with
         | @cons s t a hsub => exact ihl hsub he ht hh.1
-        | cons_cons hs =>
+        | @cons_cons s t a hsub =>
           cases ht with
           | cons hk hclear hrest =>
             rw [hg] at hk
