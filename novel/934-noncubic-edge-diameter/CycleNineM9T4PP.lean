@@ -3,7 +3,7 @@ Native PP selection, exact weighted budget and demand-clause witness.
 -/
 import CycleNineM9T4Tariff
 namespace C9NineFourKey
-open C9Loss4
+open C9Loss4 Finset
 
 def edgeCost (d : Data) (e : Edge) : Nat :=
   d.q.getD e.1 0*d.ell.getD e.2 0+d.q.getD e.2 0*d.ell.getD e.1 0
@@ -55,7 +55,7 @@ theorem unorderedPairs_sorted_mem (xs : List Nat) (hs : xs.Pairwise (·<·)) (a 
       · obtain ⟨ha,hb,hab⟩ := (ih hxs).mp h
         exact ⟨List.mem_cons_of_mem _ ha,List.mem_cons_of_mem _ hb,hab⟩
     · rintro ⟨ha,hb,hab⟩
-      rcases List.mem_cons.mp ha with rfl|ha
+      rcases List.mem_cons.mp ha with rfl|haTail
       · have hb' : b∈xs := by
           rcases List.mem_cons.mp hb with h|h
           · omega
@@ -63,10 +63,10 @@ theorem unorderedPairs_sorted_mem (xs : List Nat) (hs : xs.Pairwise (·<·)) (a 
         exact List.mem_append.mpr (Or.inl (List.mem_map.mpr ⟨b,hb',rfl⟩))
       · have hb' : b∈xs := by
           rcases List.mem_cons.mp hb with rfl|h
-          · have hh := hx _ ha
+          · have hh := hx _ haTail
             omega
           · exact h
-        exact List.mem_append.mpr (Or.inr ((ih hxs).mpr ⟨ha,hb',hab⟩))
+        exact List.mem_append.mpr (Or.inr ((ih hxs).mpr ⟨haTail,hb',hab⟩))
 
 theorem unorderedPairs_nodup_of_nodup {A : Type} (xs : List A) (h : xs.Nodup) :
     (unorderedPairs xs).Nodup := by
@@ -125,6 +125,21 @@ theorem ppCost_sum (d : Data) (pp : List Edge) :
     ppCost d pp=(pp.map (edgeCost d)).sum := by
   unfold ppCost edgeCost
   rw [foldAdd_sum,Nat.zero_add]
+
+
+theorem ordered_pairs_disjoint (A : Finset Edge) (h : ∀ e∈A,e.1<e.2) :
+    Disjoint A (A.image Prod.swap) := by
+  rw [Finset.disjoint_left]
+  intro e he hImg
+  obtain ⟨f,hf,heq⟩ := mem_image.mp hImg
+  have h1 := h e he
+  have h2 := h f hf
+  rw [←heq] at h1
+  exact lt_asymm h2 h1
+
+theorem ordered_pairs_sum (A : Finset Edge) (h : ∀ e∈A,e.1<e.2) (w : Edge→Nat) :
+    (∑ e∈A,w e+w e.swap)=∑ e∈A∪A.image Prod.swap,w e := by
+  rw [sum_union (ordered_pairs_disjoint A h),sum_image (fun a _ b _ he=>Prod.swap_injective he),sum_add_distrib]
 
 end C9NineFourKey
 namespace Erdos934Subcubic
@@ -196,30 +211,21 @@ theorem ppOrdered_props (e : C9Loss4.Edge) (he : e∈K.ppOrdered) :
     have hb := K.ppList_bounds f hl
     exact ⟨hb.2.1,hb.1,((K.ppList_mem f).mp hl).2.2.symm⟩
 
-theorem ppFinset_disjoint :
-    Disjoint K.ppList.toFinset (K.ppList.toFinset.image Prod.swap) := by
-  rw [Finset.disjoint_left]
-  intro e he hf
-  obtain ⟨f,hf,rfl⟩ := mem_image.mp hf
-  have hfm : f∈K.ppList := List.mem_toFinset.mp hf
-  have hem : f.swap∈K.ppList := List.mem_toFinset.mp he
-  have ha : f.1<f.2 := ((K.ppList_mem f).mp hfm).1
-  have hb : f.2<f.1 := ((K.ppList_mem f.swap).mp hem).1
-  exact lt_asymm ha hb
-
 theorem ppCost_ordered :
     C9Loss4.ppCost K.d K.ppList=∑ e∈K.ppOrdered,edgeW T (K.idxEdge e) := by
   rw [C9NineFourKey.ppCost_sum,←List.sum_toFinset _ K.ppList_nodup]
-  change (∑ e∈K.ppList.toFinset,C9NineFourKey.edgeCost K.d e)=
-    ∑ e∈K.ppList.toFinset∪K.ppList.toFinset.image Prod.swap,edgeW T (K.idxEdge e)
-  rw [sum_union K.ppFinset_disjoint,sum_image (fun a _ b _ h=>Prod.swap_injective h),←sum_add_distrib]
-  apply sum_congr rfl
-  intro e he
-  have hem : e∈K.ppList := List.mem_toFinset.mp he
-  have h := K.ppList_bounds e hem
-  unfold C9NineFourKey.edgeCost
-  rw [K.data_q_native h.1,K.data_q_native h.2.1,K.data_ell_native h.1,K.data_ell_native h.2.1]
-  rfl
+  calc
+    _ = ∑ e∈K.ppList.toFinset,(edgeW T (K.idxEdge e)+edgeW T (K.idxEdge e.swap)) := by
+      apply sum_congr rfl
+      intro e he
+      rw [List.mem_toFinset] at he
+      have h := K.ppList_bounds e he
+      unfold C9NineFourKey.edgeCost
+      rw [K.data_q_native h.1,K.data_q_native h.2.1,K.data_ell_native h.1,K.data_ell_native h.2.1]
+      rfl
+    _ = _ := C9NineFourKey.ordered_pairs_sum K.ppList.toFinset (fun e he=>by
+      rw [List.mem_toFinset] at he
+      exact ((K.ppList_mem e).mp he).1) (fun e=>edgeW T (K.idxEdge e))
 
 omit K in
 def outerOrdered (T : Cycle9Frame G) : Finset (V×V) :=
@@ -494,4 +500,5 @@ end Erdos934Subcubic
 #print axioms C9NineFourKey.unorderedPairs_sorted_mem
 #print axioms C9NineFourKey.unorderedPairs_nodup_of_nodup
 #print axioms C9NineFourKey.bool_not_true_false
-#print axioms Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.ppFinset_disjoint
+#print axioms C9NineFourKey.ordered_pairs_disjoint
+#print axioms C9NineFourKey.ordered_pairs_sum
