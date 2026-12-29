@@ -18,19 +18,19 @@ def consistentUnits : CNF Nat :=
 def twoUnitProof : Array IntAction := #[.addEmpty 3 #[1,2]]
 
 /-- Tiny actual LRAT acceptance check, evaluated by the kernel. -/
-theorem positive_control : check twoUnitProof conflictingUnits = true := by decide
+theorem positive_control : check twoUnitProof conflictingUnits = true := by decide +kernel
 
 theorem positive_unsat : conflictingUnits.Unsat :=
   check_sound twoUnitProof conflictingUnits positive_control
 
 /-- Mutating one input unit leaves a satisfiable formula. The same
 certificate must be rejected. -/
-theorem negative_control : check twoUnitProof consistentUnits = false := by decide
+theorem negative_control : check twoUnitProof consistentUnits = false := by decide +kernel
 
 /-- Explicit satisfiability witness for the negative control. -/
 theorem negative_sat : CNF.Sat (fun _ => true) consistentUnits := by
   change CNF.eval (fun (_ : Nat) => true) consistentUnits = true
-  decide
+  decide +kernel
 
 #print axioms positive_control
 #print axioms positive_unsat
