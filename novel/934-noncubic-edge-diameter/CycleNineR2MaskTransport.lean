@@ -243,7 +243,10 @@ theorem mask_tariff_histogram9 (hc : CubicOnSupport G) (hg : GirthSix G)
       have hd2 : T.dR1 z=2 := by omega
       simp [f,hd2,T.maskRaw_single9 hc hg hl]
     rw [sum_congr rfl hpoint,sum_const,nsmul_eq_mul,hnumber]
-    ac_rfl
+    let N := 3-(maskFiber9 T.DoubleSet r).card-maskUse9 r a b-maskUse9 r c d
+    let P := maskLabelPrice9 i (maskFiber9 T.DoubleSet r)
+    change N*(2*P)=2*N*P
+    rw [←Nat.mul_assoc,Nat.mul_comm N 2]
   have hCsum : (∑ z∈C,f z)=
       maskLabelPrice9 i (rawPair9 T.DoubleSet a b)+
         maskLabelPrice9 i (rawPair9 T.DoubleSet c d) := by
@@ -341,8 +344,8 @@ theorem actual_mask_frame9 (hc : CubicOnSupport G) (hg : GirthSix G)
       rw [T.mask_tariff_flags9 ht, mul_add, Nat.mul_left_comm (T.dR1 z) 2]
     have htotal :
         (∑ z∈T.O9s, T.dR1 z * maskLabelPrice9 i (T.directLabels9 z)) =
-        (∑ z∈T.O9s, T.dR1 z * (T.directCover9 i z).toNat +
-          2 * (T.dR1 z * (T.thirdCover9 i z).toNat)) :=
+        (∑ z∈T.O9s, (T.dR1 z * (T.directCover9 i z).toNat +
+          2 * (T.dR1 z * (T.thirdCover9 i z).toNat))) :=
       sum_congr rfl (fun z _=>hrel z)
     rw [sum_add_distrib,←mul_sum] at htotal
     change (∑ z∈T.O9s,T.dR1 z)≤2*(∑ z∈T.O9s,T.dR1 z*(T.directCover9 i z).toNat)+
