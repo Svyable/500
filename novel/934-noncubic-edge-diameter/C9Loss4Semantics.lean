@@ -70,14 +70,15 @@ theorem row_addEdge_iff (g : Graph) (u v a b : Nat)
       (g.getD a 0).testBit b = true ∨ (a = u ∧ b = v) ∨ (a = v ∧ b = u) := by
   by_cases hau : a = u
   · subst a
-    simp [addEdge,getD_set_ne,Ne.symm huv,getD_set_self_of_lt,hu,Nat.testBit_or,
-      Bool.or_eq_true_iff,bit_testBit_iff,huv]
+    rw [addEdge,getD_set_ne _ _ _ _ (Ne.symm huv),getD_set_self_of_lt _ _ _ hu]
+    simp [bit_testBit_iff,huv]
   · by_cases hav : a = v
     · subst a
       have hv' : v < (g.set u (g.getD u 0 ||| bit v)).length := by simpa using hv
-      simp [addEdge,getD_set_self_of_lt,hv',Nat.testBit_or,Bool.or_eq_true_iff,
-        bit_testBit_iff,Ne.symm huv]
-    · simp [addEdge,getD_set_ne,Ne.symm hau,Ne.symm hav,hau,hav]
+      rw [addEdge,getD_set_self_of_lt _ _ _ hv']
+      simp [bit_testBit_iff,Ne.symm huv]
+    · rw [addEdge,getD_set_ne _ _ _ _ (Ne.symm hav),getD_set_ne _ _ _ _ (Ne.symm hau)]
+      simp [hau,hav]
 
 theorem row_addEdge_sound (g : Graph) (R : Nat → Nat → Prop) (u v : Nat)
     (hu : u < g.length) (hv : v < g.length) (huv : u ≠ v)
