@@ -66,7 +66,10 @@ theorem native_collision_trace (hd : ∀ v,(G.neighborFinset v).card=3) :
     (by
       change C9Loss4.safeEdges K.g K.ppPlaced=some K.ppGraph
       exact K.ppPlaced_safe)
-  simpa only [List.nil_append] using h
+  have hs : C9Collision.start K.d=C9Collision.placed 18 K.d [] := by rfl
+  have hf : C9Collision.placed 18 K.d K.ppList=⟨[]++K.ppList,K.ppGraph⟩ := by rfl
+  rw [hs,hf]
+  exact h
 
 theorem native_tree_false (hd : ∀ v,(G.neighborFinset v).card=3)
     (reqs : List C9Collision.Req) (c : C9Collision.RejectTree)
