@@ -5,13 +5,12 @@ import EdgeDiameter
 namespace Erdos934Subcubic
 open SimpleGraph
 open C9Loss4
-variable {V : Type*} [Fintype V] [DecidableEq V]
-variable (G : SimpleGraph V) [DecidableRel G.Adj]
+variable {V : Type*}
+variable (G : SimpleGraph V)
 
 /-- Every actual walk is recognized by exact row adjacency when every actual adjacency is included and the
 label embedding covers every incident (nonisolated) vertex. Isolated
 ambient vertices need not be encoded. -/
-omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
 theorem rowWithin_of_actual_walk (g : C9Loss4.Graph)
     (lab : Fin g.length ↪ V)
     (hrow : ∀ i j, G.Adj (lab i) (lab j) → (g.getD i.val 0).testBit j.val=true)
