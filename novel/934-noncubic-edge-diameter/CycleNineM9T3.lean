@@ -27,7 +27,7 @@ namespace NineSpokeThreeContext
 variable {T} (F : NineSpokeThreeContext T)
 include F
 
-def directContext : NineSpokeDirectContext T 3 :=
+theorem directContext : NineSpokeDirectContext T 3 :=
   ⟨F.cubic,F.girth,F.edges,F.noFar,F.spokes,F.direct⟩
 
 theorem slack :
@@ -110,6 +110,7 @@ theorem cards :
     have hz' : 0<T.qR1 z := (mem_filter.mp hz).2
     omega
   rw [sum_add_distrib,sum_const,nsmul_eq_mul,mul_one,←he,←hq,F.totals.2] at hsum
+  change T.L9s.card+T.parentExcess9=12 at hsum
   have hZ := T.Z9L9_card
   omega
 
@@ -143,6 +144,7 @@ theorem degree_relation :
 
 
 end NineSpokeThreeContext
+#print axioms NineSpokeThreeContext.directContext
 #print axioms NineSpokeThreeContext.slack
 #print axioms NineSpokeThreeContext.totals
 #print axioms NineSpokeThreeContext.qd3
