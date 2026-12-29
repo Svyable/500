@@ -35,8 +35,8 @@ theorem addEdges_row_origin (g : Graph) (es : List Edge)
     rcases ih (addEdge g u v) ht h with h|⟨f,hf,hq⟩
     · rcases (row_addEdge_iff g u v a b hc.1 hc.2.1 hc.2.2).mp h with h|⟨rfl,rfl⟩|⟨rfl,rfl⟩
       · exact Or.inl h
-      · exact Or.inr ⟨(u,v),by simp,Or.inl rfl⟩
-      · exact Or.inr ⟨(u,v),by simp,Or.inr rfl⟩
+      · exact Or.inr ⟨(a,b),by simp,Or.inl rfl⟩
+      · exact Or.inr ⟨(b,a),by simp,Or.inr rfl⟩
     · exact Or.inr ⟨f,List.mem_cons_of_mem _ hf,hq⟩
 
 end C9NineFourKey
@@ -80,13 +80,15 @@ theorem sharedPair_injective : Function.Injective F.sharedPair := by
   rw [←he] at hww
   let i := (F.sharedPair z).1
   let j := (F.sharedPair z).2
+  change G.Adj (T.X i) z.val ∧ G.Adj (T.X j) z.val at hzw
+  change G.Adj (T.X i) w.val ∧ G.Adj (T.X j) w.val at hww
   have hn : T.X i≠T.X j := fun h=>(F.sharedPair_spec z).1.ne (F.X_injective h)
   let p : G.Walk (T.X i) (T.X j) := .cons hzw.1 (.cons hzw.2.symm .nil)
   let q : G.Walk (T.X i) (T.X j) := .cons hww.1 (.cons hww.2.symm .nil)
   have hp : p.IsPath := by simp [p,Walk.isPath_def,hzw.1.ne,hzw.2.symm.ne,hn]
   have hq : q.IsPath := by simp [q,Walk.isPath_def,hww.1.ne,hww.2.symm.ne,hn]
   have hh := congrArg (fun w : G.Walk (T.X i) (T.X j)=>w.getVert 1)
-    (short_paths_unique_g6 G F.girth hp hq (by decide))
+    (short_paths_unique_g6 G F.girth hp hq (by change (2:Nat)+2≤5; decide))
   exact Subtype.ext hh
 
 omit F in
@@ -174,7 +176,7 @@ theorem sharedPair_near_false {i j : Fin 9} (hij : i≠j) {z : V}
   have hq : q.IsPath := by simp [q,Walk.isPath_def,hi'.ne,hj'.symm.ne,hn]
   let e : Sym2 V := s(coreLab T (9+i.val),z)
   have he : e∈q.edges := by simp [e,q]
-  apply C9Loss4Native.rowWithin_excluded_path G (coreLab T) _ F.girth q hq he (by decide) _ hw
+  apply C9Loss4Native.rowWithin_excluded_path G (coreLab T) _ F.girth q hq he (by change (3:Nat)+2≤5; decide) _ hw
   intro a b h
   obtain ⟨ha,hab,hbb⟩ := F.directGraph_row a b h
   refine ⟨ha,?_⟩
@@ -194,9 +196,9 @@ theorem sharedPair_allowed (z : ↥T.twoParent8) :
   have ha := F.sharedPair_adj z
   apply List.mem_filter.mpr
   refine ⟨(allPairs_mem _).mpr h.1,?_⟩
-  simp only [Bool.and_eq_true,decide_eq_true_eq,Bool.not_eq_true]
+  simp only [Bool.and_eq_true,decide_eq_true_eq]
   exact ⟨⟨F.spare_at_shared hz ha.1,F.spare_at_shared hz ha.2⟩,
-    F.sharedPair_near_false h.1.ne hz ha.1 ha.2⟩
+    congrArg Bool.not (F.sharedPair_near_false h.1.ne hz ha.1 ha.2)⟩
 
 noncomputable def rawShared (F : NineSpokeFourContext T) : List C9Loss4.Edge :=
   T.twoParent8.attach.toList.map (pairNat ∘ F.sharedPair)
@@ -211,9 +213,12 @@ theorem rawShared_nodup : F.rawShared.Nodup := by
   exact T.twoParent8.attach.2
 
 theorem shared_sorted_perm : F.sortedShared.Perm F.rawShared := by
-  have hn : F.sortedShared.Nodup := (C9NineFourKey.allPairs_nodup.filter _).filter _
+  have hn : F.sortedShared.Nodup := by
+    unfold sortedShared C9NineFourKey.sharedAllowed
+    exact (C9NineFourKey.allPairs_nodup.filter _).filter _
   apply (List.perm_ext_iff_of_nodup hn F.rawShared_nodup).mpr
   intro e
+  unfold sortedShared
   simp only [List.mem_filter,decide_eq_true_eq]
   constructor
   · exact And.right
@@ -257,14 +262,14 @@ theorem shared_sorted_degree_bound (u : Fin 9) :
       have h2 : (F.sharedPair z).2.val=v := congrArg Prod.snd he
       have ha := (F.sharedPair_adj z).1
       rw [h1] at ha
-      exact mem_image.mpr ⟨z,mem_filter.mpr ⟨mem_attach _,ha⟩,by simp [other,h1,h2]⟩
+      exact mem_image.mpr ⟨z,mem_filter.mpr ⟨mem_attach _ _,ha⟩,by simp [other,h1,h2]⟩
     · obtain ⟨z,hz,he⟩ := List.mem_map.mp (F.shared_sorted_perm.mem_iff.mp h)
       have h2 : (F.sharedPair z).2=u := Fin.ext (congrArg Prod.snd he)
       have h1 : (F.sharedPair z).1.val=v := congrArg Prod.fst he
       have hn : (F.sharedPair z).1≠u := by rw [←h2]; exact (F.sharedPair_spec z).1.ne
       have ha := (F.sharedPair_adj z).2
       rw [h2] at ha
-      exact mem_image.mpr ⟨z,mem_filter.mpr ⟨mem_attach _,ha⟩,by simp [other,hn,h1]⟩
+      exact mem_image.mpr ⟨z,mem_filter.mpr ⟨mem_attach _ _,ha⟩,by simp [other,hn,h1]⟩
   have hle := card_le_card hsub
   rw [List.toFinset_card_of_nodup (F.shared_sorted_neighbours_nodup _)] at hle
   have hcap : (U.image Subtype.val).card≤degIn G T.O9s (T.X u) := by
