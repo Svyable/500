@@ -10,7 +10,7 @@ open C9Loss4
 set_option maxHeartbeats 0
 set_option maxRecDepth 100000
 
-/-- Enumerate every sublist; test a prefix only on insertion, not repeatedly
+/-- Enumerate every sublist; test a pre only on insertion, not repeatedly
 while skipping candidate edges. A flagged insertion is a sound pruning gate
 once its actual path provides a clean collision receipt. -/
 def searchClean {α σ : Type} (add : σ→α→Option σ) (stop finish : σ→Bool) :
@@ -127,60 +127,60 @@ private theorem neighbours_cons_first (e : Edge) (es : List Edge) :
 
 private theorem neighbours_cons_second (e : Edge) (es : List Edge) (h : e.1≠e.2) :
     (neighbours (e::es) e.2).length=1+(neighbours es e.2).length := by
-  simp [neighbours,Ne.symm h,Nat.add_comm]
+  simp [neighbours,h]
 
 /-- A concrete safe insertion list of bounded degree gives a clean trace
 once the collision cap is proved for every actual partial sublist.
 No weighted budget, blank shape or core-demand certificate is used. -/
-theorem cleanTrace_of_safe (off : Nat) (d : Data) (prefix remaining : List Edge)
+theorem cleanTrace_of_safe (off : Nat) (d : Data) (pre remaining : List Edge)
     (gf : Graph)
-    (hdeg : ∀ u,d.q.getD u 0+(neighbours (prefix++remaining) u).length≤3)
+    (hdeg : ∀ u,d.q.getD u 0+(neighbours (pre++remaining) u).length≤3)
     (hne : ∀ e∈remaining,e.1≠e.2)
-    (hflag : ∀ pp,List.Sublist pp (prefix++remaining)→flagged (placed off d pp)=false)
-    (hsafe : safeEdges (placed off d prefix).g
+    (hflag : ∀ pp,List.Sublist pp (pre++remaining)→flagged (placed off d pp)=false)
+    (hsafe : safeEdges (placed off d pre).g
        (remaining.map fun e=>(off+e.1,off+e.2))=some gf) :
-    CleanTrace (grow off d) flagged (placed off d prefix) remaining
-       ⟨prefix++remaining,gf⟩ := by
-  induction remaining generalizing prefix with
+    CleanTrace (grow off d) flagged (placed off d pre) remaining
+       ⟨pre++remaining,gf⟩ := by
+  induction remaining generalizing pre with
   | nil =>
     simp [safeEdges] at hsafe
     subst gf
-    have hh : CleanTrace (grow off d) flagged (placed off d prefix) [] (placed off d prefix) := .nil _
+    have hh : CleanTrace (grow off d) flagged (placed off d pre) [] (placed off d pre) := .nil _
     simpa [placed] using hh
   | cons e es ih =>
     have h1 := hdeg e.1
     have h2 := hdeg e.2
     rw [neighbours_append,List.length_append,neighbours_cons_first] at h1
     rw [neighbours_append,List.length_append,neighbours_cons_second _ _ (hne e (by simp))] at h2
-    have hd1 : d.q.getD e.1 0+(neighbours prefix e.1).length<3 := by omega
-    have hd2 : d.q.getD e.2 0+(neighbours prefix e.2).length<3 := by omega
-    have hn : near (placed off d prefix).g (off+e.1) (off+e.2) 4=false := by
-      cases h : near (placed off d prefix).g (off+e.1) (off+e.2) 4
+    have hd1 : d.q.getD e.1 0+(neighbours pre e.1).length<3 := by omega
+    have hd2 : d.q.getD e.2 0+(neighbours pre e.2).length<3 := by omega
+    have hn : near (placed off d pre).g (off+e.1) (off+e.2) 4=false := by
+      cases h : near (placed off d pre).g (off+e.1) (off+e.2) 4
       · rfl
       · simp [safeEdges,h] at hsafe
-    have hg : grow off d (placed off d prefix) e=some (placed off d (prefix++[e])) := by
+    have hg : grow off d (placed off d pre) e=some (placed off d (pre++[e])) := by
       unfold grow
-      change (if decide (d.q.getD e.1 0+(neighbours prefix e.1).length<3) &&
-          decide (d.q.getD e.2 0+(neighbours prefix e.2).length<3) &&
-          !near (placed off d prefix).g (off+e.1) (off+e.2) 4 then
-          some ⟨prefix++[e],addEdge (placed off d prefix).g (off+e.1) (off+e.2)⟩
-        else none)=some (placed off d (prefix++[e]))
+      change (if decide (d.q.getD e.1 0+(neighbours pre e.1).length<3) &&
+          decide (d.q.getD e.2 0+(neighbours pre e.2).length<3) &&
+          !near (placed off d pre).g (off+e.1) (off+e.2) 4 then
+          some ⟨pre++[e],addEdge (placed off d pre).g (off+e.1) (off+e.2)⟩
+        else none)=some (placed off d (pre++[e]))
       simp [hd1,hd2,hn,placed,addEdges,List.map_append,List.foldl_append]
-    have heq : (prefix++[e])++es=prefix++e::es := by simp
-    have hsub : List.Sublist (prefix++[e]) (prefix++e::es) := by
+    have heq : (pre++[e])++es=pre++e::es := by simp
+    have hsub : List.Sublist (pre++[e]) (pre++e::es) := by
       rw [←heq]
       exact List.sublist_append_left _ _
-    have hc := hflag (prefix++[e]) hsub
-    have hdt : ∀ u,d.q.getD u 0+(neighbours ((prefix++[e])++es) u).length≤3 := by
+    have hc := hflag (pre++[e]) hsub
+    have hdt : ∀ u,d.q.getD u 0+(neighbours ((pre++[e])++es) u).length≤3 := by
       simpa only [heq] using hdeg
     have hnt : ∀ e'∈es,e'.1≠e'.2 := fun e' he'=>hne e' (by simp [he'])
-    have hft : ∀ q,List.Sublist q ((prefix++[e])++es)→flagged (placed off d q)=false := by
+    have hft : ∀ q,List.Sublist q ((pre++[e])++es)→flagged (placed off d q)=false := by
       simpa only [heq] using hflag
-    have hst : safeEdges (placed off d (prefix++[e])).g
+    have hst : safeEdges (placed off d (pre++[e])).g
          (es.map fun e=>(off+e.1,off+e.2))=some gf := by
       rw [placed_append]
       simpa [safeEdges,hn] using hsafe
-    have ht := ih (prefix:=prefix++[e]) hdt hnt hft hst
+    have ht := ih (pre:=pre++[e]) hdt hnt hft hst
     simpa only [heq] using CleanTrace.cons hg hc ht
 
 #print axioms searchClean_sound
