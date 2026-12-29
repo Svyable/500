@@ -94,7 +94,7 @@ theorem transform_X (T : Cycle9Frame G) (r : Fin 9) (b : Bool) (i : Fin 9) :
 
 theorem transform_C (T : Cycle9Frame G) (r : Fin 9) (b : Bool) (i : Fin 9) :
     (transform T r b).C i=T.C (prev r b i) := by
-  cases b <;> simp [transform,prev,rotate9,reflect9,sub_eq_add_neg] <;> rfl
+  cases b <;> simp [transform,prev,rotate9,reflect9,sub_eq_add_neg]; rfl
 
 theorem transform_X9s (T : Cycle9Frame G) (r : Fin 9) (b : Bool) :
     (transform T r b).X9s=T.X9s := by
@@ -217,7 +217,7 @@ omit F in
 theorem direct_same_X {A B : Cycle9Frame G} (h : ∀ i, A.X i=B.X i) :
     numericList A=numericList B := by
   have hx : A.X=B.X := funext h
-  have he : A.Direct9=B.Direct9 := by simp [Direct9,DoubleSet,hx] <;> rfl
+  have he : A.Direct9=B.Direct9 := by simp [Direct9,DoubleSet,hx]; rfl
   simp [numericList,directList,he]
 
 theorem exists_canonical :
