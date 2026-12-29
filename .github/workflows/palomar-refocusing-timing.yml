@@ -1,0 +1,17 @@
+name: Balanced refocusing timing Palomar mechanical preflight
+on:
+  push:
+    branches: ["palomar/refocusing-timing-20261229"]
+permissions:
+  contents: read
+jobs:
+  palomar-mechanical-preflight:
+    uses: PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml@e6254aed82dfc3bace3b4a7109c2c29a1cca56e8
+    with:
+      repository: ${{ github.repository }}
+      commit: ${{ github.sha }}
+      pipeline_commit: e6254aed82dfc3bace3b4a7109c2c29a1cca56e8
+      request_id: refocus1229y
+      mode: full
+      execution_profile: palomar-standard-v1
+      options: '{"project_path":"research/palomar/refocusing-timing","comparator_config_path":"research/palomar/refocusing-timing/comparator.json","authorization_relationship":"I am a responsible author or maintainer"}'

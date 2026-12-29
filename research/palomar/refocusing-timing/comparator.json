@@ -1,0 +1,20 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "WaveLib.Refocusing.segment_integral",
+    "WaveLib.Refocusing.timingCost_eq_integrals",
+    "WaveLib.Refocusing.timing_gap",
+    "WaveLib.Refocusing.timing_stability",
+    "WaveLib.Refocusing.timing_optimal",
+    "WaveLib.Refocusing.timing_eq_iff",
+    "WaveLib.Refocusing.ideal_attains",
+    "WaveLib.Refocusing.scaled_cost_eq_iff",
+    "WaveLib.Refocusing.asymmetric_two"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

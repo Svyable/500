@@ -1,0 +1,135 @@
+version: "v0.4"
+project:
+  name: "Balanced refocusing timing: exact gap and stability certificate"
+  description: >-
+    For a fixed number n >= 1 of ideal instantaneous sign reversals, with
+    n+1 nonnegative interval lengths and accumulated phase zero at both
+    ends, integrate the squared piecewise-affine phase with slopes +1/-1.
+    At total duration T the minimum cost is T^3/(12 n^2), attained exactly
+    by half-length endpoint intervals and equal-length interiors.
+    The proof also gives an explicit alternating balanced phase witness,
+    exact weighted cubic defect plus interior midpoint penalty, and a
+    lower bound on cost excess proportional to squared timing deviation.
+    Equal-spacing CPMG physics is established prior art; this result is
+    a machine-checked finite timing optimization and exact gap certificate,
+    not a claim of first discovery of CPMG physics or a general NMR model.
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  license: "Apache-2.0"
+repository:
+  role: "substantive-development"
+classification:
+  arxiv: ["math.OC", "physics.med-ph"]
+  msc2020: ["49K99", "92C55"]
+sources:
+  - title: "WaveLib balanced refocusing timing"
+    location: "https://github.com/Svyable/WaveLib/blob/ca969660997f0f2ec77cc4fa9cef455674879dfc/WaveLib/Research/Refocusing.lean"
+    type: "other"
+    authors: ["Sven Hardy Benson"]
+    relationship: "adapts"
+    note: "Byte-identical Solution from the same-author 0BSD research source, preserving its SPDX notice, in this Apache-2.0 repository; nine selected exact statement comparisons, no second independent discovery asserted."
+  - title: "Effects of Diffusion on Free Precession in Nuclear Magnetic Resonance Experiments"
+    location: "https://doi.org/10.1103/PhysRev.94.630"
+    type: "paper"
+    authors: ["Herman Y. Carr", "Edward M. Purcell"]
+    relationship: "background"
+    author_endorsement: "not-contacted"
+    note: "Classical free-diffusion echo sequence and attenuation framework."
+  - title: "Modified Spin-Echo Method for Measuring Nuclear Relaxation Times"
+    location: "https://doi.org/10.1063/1.1716296"
+    type: "paper"
+    authors: ["Saul Meiboom", "David Gill"]
+    relationship: "background"
+    author_endorsement: "not-contacted"
+    note: "Classical CPMG refocusing sequence."
+  - title: "Enhanced Refocusing of Fat Signals Using Optimized Multipulse Echo Sequences"
+    location: "https://doi.org/10.1002/mrm.24340"
+    type: "paper"
+    authors: ["Ashley M. Stokes", "Yesu Feng", "Tanya Mitropoulos", "Warren S. Warren"]
+    relationship: "background"
+    author_endorsement: "not-contacted"
+    note: "Prior art discussing equal-spacing diffusion optimization in a constant gradient and contrasting spin-coupled settings. No claim of novelty of the equal-spacing physics."
+  - title: "A modified PGSE for measuring diffusion in the presence of static magnetic field gradients"
+    location: "https://doi.org/10.1016/j.jmr.2005.02.004"
+    type: "paper"
+    authors: ["Aleš Mohorič"]
+    relationship: "background"
+    author_endorsement: "not-contacted"
+    note: "Prior optimization of the static-gradient attenuation term in a particular pulse timing regime."
+  - title: "FormalChem SpinEcho"
+    location: "https://github.com/FormalChem/FormalChem/blob/a87b61af0511edc93adf8abd148279577d28de5b/FormalChem/SpectroscopyAndPhotochemistry/SpinEcho.lean"
+    type: "other"
+    relationship: "background"
+    note: "Existing equal-Hahn-echo closed exponent theorem motivates arbitrary balanced timing. No FormalChem code imported or modified."
+status:
+  scope: >-
+    Nine Comparator targets: segment and total local interval integrals,
+    exact cost gap, stability, global lower bound, equality characterization,
+    explicit attaining waveform, scale degeneracy, and a balanced unequal
+    schedule costing 7/3 rather than 4/3. Requires final zero phase and
+    nonnegative durations; positive n; normalized signed unit slopes.
+    Zero diffusion scale makes all schedules tie. The m/6 stability bound
+    is proved but its coefficient is not asserted best possible.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+automation:
+  methods:
+    - method: "agent"
+      models: ["OpenAI ChatGPT"]
+      framework: "Maintainer-directed Lean research"
+      tool_setup: "Lean 4.36.0, Mathlib, leanchecker, Comparator, GitHub Actions"
+      prompting_notes: "Weighted endpoint correction, exact cubic identity, alternating-phase witness, interval-integral proof and independent kernel replay."
+  notes: "Sven Hardy Benson directed development; AI assistance was used in mathematical exploration, formalization, verification and packaging."
+fidelity:
+  divergences: >-
+    The Challenge and Solution give the exact same mathematical definitions
+    and selected theorem statements. The target is a normalized finite
+    ideal signal-control model, not the Bloch--Torrey PDE, a Brownian phase
+    theorem, pulse imperfection analysis, restricted diffusion, spin coupling,
+    relaxation estimation, or a quantum torus model. The final-refocusing
+    condition is essential: a lower free-terminal cost is not a final echo.
+    The equal-timing solution is known physics. The formal contribution is
+    the exact all-schedule gap and constructive attainment in Lean.
+review:
+  status: "self-assessed"
+  notes: "Independent machine replay of source; external human review and priority assessment remain outstanding. No submission requested by this package."
+alignment:
+  namespace: "WaveLib.Refocusing"
+  statements:
+    - source: "Exact affine unit-slope segment integral"
+      lean: "WaveLib.Refocusing.segment_integral"
+      module: "Challenge"
+      status: "proved"
+    - source: "Balanced timing cost is the sum of actual interval integrals"
+      lean: "WaveLib.Refocusing.timingCost_eq_integrals"
+      module: "Challenge"
+      status: "proved"
+    - source: "Exact weighted cubic and midpoint gap identity"
+      lean: "WaveLib.Refocusing.timing_gap"
+      module: "Challenge"
+      status: "proved"
+    - source: "Quantitative squared timing deviation bound"
+      lean: "WaveLib.Refocusing.timing_stability"
+      module: "Challenge"
+      status: "proved"
+    - source: "Universal lower bound over balanced timings"
+      lean: "WaveLib.Refocusing.timing_optimal"
+      module: "Challenge"
+      status: "proved"
+    - source: "Characterization of all attaining interval lengths"
+      lean: "WaveLib.Refocusing.timing_eq_iff"
+      module: "Challenge"
+      status: "proved"
+    - source: "Explicit alternating-phase attaining witness at each nonnegative total duration"
+      lean: "WaveLib.Refocusing.ideal_attains"
+      module: "Challenge"
+      status: "proved"
+    - source: "Nonzero scale preserves equality, zero scale makes all schedules tie"
+      lean: "WaveLib.Refocusing.scaled_cost_eq_iff"
+      module: "Challenge"
+      status: "proved"
+    - source: "Balanced unequal two-pulse timing has strictly larger cost"
+      lean: "WaveLib.Refocusing.asymmetric_two"
+      module: "Challenge"
+      status: "proved"
