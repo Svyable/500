@@ -57,3 +57,22 @@ jobs:
           cp lean-toolchain "$target/"
           (cd "$target" && "$checker" -v Frontier && "$checker" -v Capacity && "$checker" -v Amplify)
 
+      - name: Five-rotation threshold and exhaustive checks
+        run: |
+          set -euo pipefail
+          ulimit -s 65536
+          python3 FiveCycle.py
+          target=$(mktemp -d)
+          trap 'rm -rf "$target"' EXIT
+          export LEAN_PATH="$target:$(lake env printenv LEAN_PATH)"
+          lean -j2 -DwarningAsError=true -DautoImplicit=false -o "$target/Five.olean" Five.lean
+          lean -DwarningAsError=true FiveAudit.lean | tee "$target/five.log"
+          python3 - "$target/five.log" <<'PY'
+          import re,sys
+          rows=re.findall(r"'UnionClosed.Five\.([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",open(sys.argv[1]).read())
+          assert {n for n,a in rows}==set("exact_threshold exact_repetitions still_above_half at_three".split())
+          assert all({x.strip() for x in a.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"} for n,a in rows)
+          PY
+          checker="$(lean --print-prefix)/bin/leanchecker"
+          cp lean-toolchain "$target/"
+          (cd "$target" && "$checker" -v Five)

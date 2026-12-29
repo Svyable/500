@@ -33,3 +33,17 @@ This combinatorial realization and the subsequent passage from dominant singleto
 The family ∅, 03, 023, 12, 123, 0123 has two balanced test points 0,1. Their capacity counts are 16 initial disagreements, 17 possible after completion, 18 before overlap correction and 24 for a single row repeated across the second draw. Completing the all-empty pair with 03 attains 17. Points 2 and 3 each occur four times, so the family fails the global cap. Run python3 slots.py to check all nonempty subsets of a 13-position pair example and a 10-position rare-point example. These tests use smaller r than the universal bound.
 
 For the full audit compile Frontier, Capacity and Amplify in that order with the working directory on LEAN_PATH. Run lean Audit.lean and leanchecker --fresh Amplify. See the frankl-residual workflow for exact flags.
+
+## A smaller example with an exact threshold
+
+FiveCycle.py builds a union-closed family from the six-row fixture. Label each row by its low two bits, the trace on points 0 and 1. The four label fibres are F0={0}, F1={9,13}, F2={6,14}, F3={15} using integer masks. The fibre of a bitwise union equals the collection of all unions from the two fibres, verified for all 16 label pairs.
+
+Take the five rotations of 01221 and all nonempty coordinatewise unions of those rotations. For each resulting pattern repeat the five labels r times and take the Cartesian product of their fibres. A block uses its own four ground points. Repetitions share the same pattern but choose their rows independently. The pattern set is union closed, so the family of words is union closed. Distinct patterns give disjoint boxes for r ≥ 1. For r=0 the polynomial is only a formal evaluation.
+
+The 26 patterns split into five rotation orbits of length five and one fixed point. Representatives are 01221, 11323, 12332, 13333, 23333 and 33333. With q=2^r the family size and point counts are
+
+    N = 1 + 10q + 10q³ + 5q⁴
+    A = 1 + 9q + 7q³ + 2q⁴
+    2B = 2 + 19q + 17q³ + 6q⁴.
+
+Each four-point block has counts (A,A,B,B). The script checks all coefficients by exact rational arithmetic and independently enumerates all rows for r=1,2,3. Five.lean verifies the polynomial implications. Both A/N < 1/2 and B/N < 2/3 hold exactly when r ≥ 3. B/N remains strictly above half at every r. This rules out iterating the same pattern as a direct counterexample. At r=3, N=25,681 with counts 11,849 and 16,717. The construction is specific to these fibres. It is not the general permutation construction.
