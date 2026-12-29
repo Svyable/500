@@ -1,20 +1,92 @@
-# A slack threshold for dynamic weighted path signing
+# The sharp cost of joining two signed weighted paths
 
-Research branch. The static two-sparse Komlós question in [100 #390](https://github.com/Svyable/100/issues/390) remains separate. The [earlier adaptive construction](https://github.com/Svyable/100/issues/390#issuecomment-8191187957) forces half the old signs to change exactly at √2. This study concerns the effect of positive slack and the cost of a predetermined update sequence. No priority claim.
+How many previously assigned signs must change after one more column arrives?
+For two paths joined at their ends the answer depends sharply on the allowed slack.
+Write R(ε) for the largest, over instances and feasible old signings, of the minimum
+number of old signs changed. New signs are free. For **0 < ε ≤ 1/512** the result is
 
-**Model.** Join two disjoint paths by inserting a column between their ends. Each column has Euclidean norm at most one. Multiply entries and the budget by √2, so squared norms are at most 2 and the budget is 2+d. The actual additive slack is d/√2. The path entries are magnitudes. On each path row and column negations make all entries nonnegative by propagating from an endpoint, preserving Hamming distances. The bridge may have either relative sign. Name its lighter end first. Single incident entries are always safe. Lean uses zero padding and counts edits only on actual old edges.
+$$
+\frac{\pi}{2\,2^{1/4}\sqrt{\varepsilon}}-11 < R(\varepsilon)
+ < \frac{\pi}{2\,2^{1/4}\sqrt{\varepsilon}}.
+$$
 
-**Result.** Hard d m means some feasible initial signing requires at least m old flips after one feasible insertion. For d ≥ 0 this is equivalent to existence of one m-edge arm with incoming weights a_i, outgoing b_i, b_{-1}=1 and b_{i-1}+a_i > 2+d throughout (Phase.exactCriterion). Equality permits a cut. For positive d and m ≥ 1,
+The theorem proves existence of a finite maximizing integer. Multiplication by
+√ε and squeezing identifies the unique leading coefficient. The additive
+constant 11 is an explicit uniform error, with no claim of optimality.
 
-    32 d m² ≤ 1  implies Hard d m, and Hard d m implies d m² ≤ 6.
+[Theorem and proof](Sharp.lean) · [Underlying path problem](Phase.lean) · [Literature comparison](PRIOR.md)
 
-Thus the worst repair cost has order d^(-1/2) as d decreases to zero. At zero every m works. No optimal leading constant is claimed.
+## Model
 
-**Proof.** Choose the bridge sign to oppose the heavier endpoint load. At its lighter endpoint the magnitude is at most one. If necessary reverse the initial segment of that arm up to the first joint where the two magnitudes sum to at most the budget. All interior absolute loads are preserved. Without such a cut before m, the first m edges satisfy the displayed strict conditions. Conversely duplicate a rigid arm and use bridges (1,1) and (1,-1) alternately. All adjacent signs must oppose after accounting for polarity. Each snapshot is feasible. Any two opposite snapshots differ on exactly one entire arm. Even with arbitrary intermediate recoloring, each delete-insert pair costs at least m by the triangle inequality (Phase.switchCost). Keeping all signs during deletion attains it. This fixed stream works pathwise even for offline or randomized choices.
+Each edge is a column supported on its two endpoints, with the sum of squared
+entries at most one. Each column gets a sign. Every vertex requires its absolute
+signed sum to be at most √2 + ε. Insertion joins two disjoint paths at their ends,
+with an independently chosen weight at each end of the new column. Both the old
+and new states must be feasible. This is worst-case repair from an existing
+signing, without restricting how it was chosen. It differs from choosing the
+old signing in anticipation of one particular update.
 
-**Scale.** At edge i put x=m-i. The disk constraint gives
-x²(a_i-1)+(x-1)²(b_i-1) ≤ 2 by completing squares (Phase.price). Adding with the joint inequalities telescopes, giving d sum_{x=1}^m x² ≤ 2m. Conversely set a_i=1+4(i+1)d, b_i=1-(4(i+1)+2)d. Each internal sum is 2+2d and the initial one is 2+4d. Squared norms are at most 2-4d+128m²d². At zero slack use the same construction with a sufficiently small positive parameter.
+Multiply all entries by √2, giving the budget 2+d with d=√2 ε. Signs of old
+entries can be normalized by multiplying rows and columns by signs. Choose a
+root row sign, fix the next column sign to make its incident entry nonnegative,
+then the next row sign to make the other entry nonnegative. Continue down each
+path, choosing freely at zero. Apply the same column changes to both signings,
+so the edit distance is unchanged. The bridge sign absorbs one of its entry
+signs, leaving a relative polarity. Swap arms to put its lighter end first.
+These elementary identifications explain the normalized Lean model. They are
+not a separate formal theorem about arbitrary matrix representations.
 
-**Scope.** Gupta, Gurunathan, Krishnaswamy, Kumar and Singla, [Online Discrepancy with Recourse for Vectors and Graphs](https://arxiv.org/abs/2111.06308), SODA 2022, study amortized recourse, including graph orientation. This result imposes a tight budget on weighted paths. It does not contradict their larger discrepancy guarantees. The general Komlós result of Guo, Fang and Lu does not address edits between signings. No claim for arbitrary graph supports, insertion-only amortization or an optimal constant in the static problem.
+## Proof
 
-Run bash check.sh with elan. The proof imports only Mathlib. Replay.lean is a separate verification driver adapted from the previous path package. Its kernel replay trusts imports. The six audits must match exactly.
+An arm has incoming and outgoing magnitudes aᵢ,bᵢ from the bridge out,
+with b₋₁=1. A length m repair can be forced exactly when some m-edge arm has
+
+$$
+ b_{i-1}+a_i>2+d \quad(0\le i<m).
+$$
+
+Indeed choose the bridge sign to oppose the heavier endpoint load. The light
+entry has magnitude at most one. If needed, reverse signs of the light arm up
+to the first joint where the inequality fails. Internal absolute sums are
+unchanged and that joint tolerates either sign. Conversely duplicate a rigid
+arm. Equal versus opposite bridge polarities force reversal of one whole arm,
+regardless of which feasible signs are chosen. This is the earlier
+[exact criterion](https://github.com/Svyable/500/blob/b305c5941d92b2c846a9e81a8f544c1c82776eb1/research/path-signing-recourse/Phase.lean).
+
+Put r=√d, so 0 < r ≤ 1/16. Start at x=0. One step takes x=1−bᵢ₋₁
+to y=1−bᵢ. Write Δ=y−x and L=r²+xy. Rigidity and the disk constraint
+give Δ>L, hence the deficits increase. The crucial exact identity is
+
+$$
+ \arctan(y/r)-\arctan(x/r)=\arctan(r\Delta/L).
+$$
+
+**Upper bound.** Each step gains at least arctan r. The last deficit is at
+most one. Thus (m+1) arctan r ≤ π/2. Since arctan r ≥ r/(1+r²) and
+πr/2 < 1, this gives mr < π/2.
+
+**Lower bound.** Use s=r²+r⁴ and take a=1+x+s, b=√(2−a²), y=1−b.
+Every joint is strictly forced, even in the presence of ties elsewhere.
+While x ≤ 1/5 the step exists and x ≤ y ≤ 1/3. The identity
+
+$$
+ \Delta=L+\Delta^2/2+r^4+sx+s^2/2
+$$
+
+makes the error summable. From L ≥ 2rx, s ≤ 2r² and L ≥ r²,
+the last three terms together are at most 2rL. First obtain Δ ≤ 2L,
+then Δ ≤ (1+2r+Δ)L. Thus the angle after i steps is at most
+ir(1+2r) + rx. If ir+10r ≤ π/2 this forces x ≤ 1/5. Otherwise the
+complementary angle is at most 5r, contradicting ir ≤ 2 and x ≤ 1/3.
+Induction constructs every length satisfying mr+10r ≤ π/2. The first
+unattainable integer is one beyond the maximum, giving the extra unit of error.
+
+## Verification and scope
+
+The single target is Phase.sharpPi. Run bash check.sh in this directory with
+elan and Python 3. The script builds with warnings fatal, checks named axiom
+lists, replays both modules against their imports, and checks the named
+transitive export in NanoDa. The driver Replay.lean is outside the proof imports.
+The integer controls check small arms separately.
+
+The self-contained Comparator package is prepared on the separate palomar/path-signing-pi branch in this repository.

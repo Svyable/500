@@ -1,10 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 if [[ "${1:-}" != local ]]; then
-  lake update
-  echo MANIFESTSTART
-  cat lake-manifest.json
-  echo MANIFESTEND
   lake exe cache get Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds Mathlib.Tactic.FieldSimp Mathlib.Tactic.Linarith Mathlib.Tactic.Ring Mathlib.Basic.Real.Basic Mathlib.Algebra.Order.Ring.Abs Mathlib.Algebra.BigOperators.Group.Finset.Basic
   export LEAN_PATH=".:$(lake env printenv LEAN_PATH)"
 fi

@@ -23,7 +23,8 @@ lemma difference (hr : 0 < r) (hx : 0 ≤ x) (hy : 0 ≤ y) :
   have u : 0 < 1 - y/r * (-(x/r)) := by linarith
   have v : 0 < r^2+x*y := by positivity
   apply (div_eq_div_iff u.ne' v.ne').mpr
-  field_simp <;> ring
+  field_simp
+  ring
 
 lemma smallAngle (hr : 0 < r) : r ≤ arctan r * (1+r^2) := by
   have a := Real.sin_le (arctan_nonneg.mpr hr.le)
@@ -101,8 +102,8 @@ lemma disk (hr : 0 < r) (hs : r ≤ 1/16) (hx : 0 ≤ x) (h : x ≤ 1/5) :
     0 ≤ incoming r x ∧ incoming r x ^ 2 + (1-nextDef r x)^2 = 2 ∧
     x ≤ nextDef r x ∧ nextDef r x ≤ 1/3 := by
   have w : r^2 ≤ 1/256 := by nlinarith
-  have v : r^4 ≤ 1/256 := by nlinarith [sq_nonneg (r^2),mul_nonneg (sq_nonneg r)
-      (show 0 ≤ 1-r^2 by linarith)]
+  have v : r^4 ≤ 1/256 := by
+    linarith only [mul_self_le_mul_self (sq_nonneg r) w]
   have a : 0 ≤ incoming r x := by unfold incoming; positivity
   have b : incoming r x ≤ 61/50 := by unfold incoming; linarith
   have c : 4/9 ≤ 2 - incoming r x ^ 2 := by nlinarith
