@@ -98,8 +98,8 @@ theorem nativeCore_adjacency9 (hc : CubicOnSupport G) (hg : GirthSix G)
     ∀ e∈C9Loss4.coreEdges f,G.Adj (T.nativeLab f P B e.1) (T.nativeLab f P B e.2) := by
   intro e he
   unfold C9Loss4.coreEdges at he
-  rw [List.mem_append,List.mem_append] at he
-  rcases he with (h|h)|h
+  simp only [List.mem_append,or_assoc] at he
+  rcases he with h|h|h
   · obtain ⟨i,hi,rfl⟩ := List.mem_map.mp h
     have hi9 := List.mem_range.mp hi
     let u : Fin 9 := ⟨i,hi9⟩
@@ -123,6 +123,54 @@ theorem nativeCore_adjacency9 (hc : CubicOnSupport G) (hg : GirthSix G)
       rw [hP i]
       exact List.mem_toFinset.mpr (List.mem_map.mpr ⟨r,hr,rfl⟩)
     exact (mem_filter.mp hm).2.symm
+
+/-- Native core coordinates always lie in the actual cycle-plus-spoke
+set. This is enough to exclude blank-child paths from prior core rows. -/
+theorem nativeLab_core_member (f : C9Loss4.Frame) (P : Fin 10 ↪ V) (B : Fin 6 ↪ V)
+    {n : Nat} (hn : n<16) : T.nativeLab f P B n∈T.CX9 := by
+  by_cases h : n<9
+  · rw [nativeLab,dif_pos h]
+    exact T.C_mem_CX9 _
+  · rw [nativeLab,dif_neg h,dif_pos hn]
+    exact T.X_mem_CX9 _
+
+theorem nativeLab_positive_member (f : C9Loss4.Frame) (P : Fin 10 ↪ V) (B : Fin 6 ↪ V)
+    (hP : univ.image P=T.L9s) {n : Nat} (hn : 16≤n) (hn' : n<26) :
+    T.nativeLab f P B n∈T.L9s := by
+  let i : Fin 10 := ⟨n-16,by omega⟩
+  have he : n=16+i.val := by change n=16+(n-16); omega
+  rw [he,T.nativeLab_positive,←hP]
+  exact mem_image.mpr ⟨i,mem_univ _,rfl⟩
+
+theorem nativeLab_blank_member (f : C9Loss4.Frame) (P : Fin 10 ↪ V) (B : Fin 6 ↪ V)
+    (hB : univ.image B=T.Z9s) {n : Nat} (hn : 26≤n) (hn' : n<32) :
+    T.nativeLab f P B n∈T.Z9s := by
+  let i : Fin 6 := ⟨n-26,by omega⟩
+  have he : n=26+i.val := by change n=26+(n-26); omega
+  rw [he,T.nativeLab_blank,←hB]
+  exact mem_image.mpr ⟨i,mem_univ _,rfl⟩
+
+/-- An actual ordered native child list induces the required positive
+embedding with exact finite parent-mask correspondence at every index. -/
+theorem R2EdgeContext.actual_positive_embedding9 (F : T.R2EdgeContext)
+    (f : C9Loss4.Frame) (hf : f∈C9Loss4.residualFrames)
+    (hD : frameDouble9 f=T.DoubleSet) (hM : frameMasks9 f=T.multiMasks9) :
+    ∃ P : Fin 10 ↪ V,(univ.image P)=T.L9s ∧
+      ∀ i : Fin 10,T.childLabels9 (P i)=toMask9 ((C9Loss4.parents f).getD i.val []) := by
+  obtain ⟨xs,hlen,hn,himg,hm⟩ := F.actual_positive_frame9 f hf hD hM
+  obtain ⟨hlen',P,hP,horder⟩ := ordered_list_embedding_fixed T.L9s xs hn himg F.cards.2
+  refine ⟨P,hP,?_⟩
+  intro i
+  have hx : i.val<xs.length := by have h := i.isLt; omega
+  have hp : i.val<(C9Loss4.parents f).length := by rw [(frame_child_data9 f hf).1]; exact i.isLt
+  have hget := congrArg (fun l : List (Finset (Fin 9))=>l.getD i.val ∅) hm
+  rw [horder i]
+  simpa [frameParents9,List.getD_eq_getElem?_getD,hx,hp] using hget
+
+#print axioms nativeLab_core_member
+#print axioms nativeLab_positive_member
+#print axioms nativeLab_blank_member
+#print axioms R2EdgeContext.actual_positive_embedding9
 
 #print axioms frame_rep_data9
 #print axioms frame_child_data9
