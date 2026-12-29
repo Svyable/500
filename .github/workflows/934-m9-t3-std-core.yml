@@ -1,0 +1,60 @@
+name: Erdos 934 three-direct static capacity core (Std only)
+on:
+  push:
+    branches: [research/934-m9-three-static-capacity-held]
+    paths:
+      - 'novel/934-noncubic-edge-diameter/**'
+      - '.github/workflows/934-m9-t3-std-core.yml'
+permissions:
+  contents: read
+jobs:
+  std-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: novel/934-noncubic-edge-diameter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Exact core scope and source integrity
+        run: |
+          set -euo pipefail
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' C9StaticCapacity.lean C9NineThreeModel.lean C9NineThreeFinal.lean C9ThreeRejectTree.lean; then exit 1; fi
+          test "$(git hash-object C9Collision.lean)" = 93a9ecee20985b85beb7d43a29b74b7aeb866454
+          test "$(git hash-object C9CollisionSearch.lean)" = 88be5434168cf2b759eb0935256018f1948093c8
+          test "$(git hash-object C9EightTwoModel.lean)" = f83fe59c5b3d3f56d3710b6a05c2f2fa5d3d53e6
+          test "$(git hash-object C9NineFourModel.lean)" = b161cb8095598f76d11bd25620754c6bb258fa7d
+          test "$(git hash-object C9Loss4Model.lean)" = 6e6c3bdb5be847d9f60e04231ab3143d758d52df
+      - name: Install pinned Lean
+        run: |
+          curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Warning-fatal compile of the finite model and generic capacity/tree soundness
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/nb"
+          export LEAN_PATH="$RUNNER_TEMP/nb"
+          for m in C9Loss4Model C9NineFourModel C9EightTwoModel C9Collision C9CollisionSearch C9StaticCapacity C9NineThreeModel C9NineThreeFinal C9ThreeRejectTree; do
+            lean -DwarningAsError=true -o "$LEAN_PATH/$m.olean" "$m.lean" | tee "$m-audit.log"
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          for module,ns in {"C9StaticCapacity":"C9StaticCapacity","C9NineThreeModel":"C9NineThree","C9NineThreeFinal":"C9NineThree","C9ThreeRejectTree":"C9Collision"}.items():
+              names = {ns+"."+k.split(".")[-1] for k in re.findall(r"^#print axioms ([\w.]+)",Path(module+".lean").read_text(),re.M)}
+              rows = re.findall(r"'([\w.]+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",Path(module+"-audit.log").read_text())
+              assert len(rows)==len(names) and {k for k,v in rows}==names,(module,rows,names)
+              assert all({a.strip() for a in v.split(",") if a.strip()}<={"propext","Classical.choice","Quot.sound"} for k,v in rows),rows
+              print(module,"exact standard-only named audits",len(rows))
+          PY
+      - name: Separate fresh independent replay of the static capacity checker and tree theorem
+        run: |
+          set -euo pipefail
+          export LEAN_PATH="$RUNNER_TEMP/nb"
+          leanchecker --fresh C9StaticCapacity
+          leanchecker --fresh C9ThreeRejectTree
+          echo "Generic core only. No frame coverage, native graph necessity, or 417-tree numerical decision is asserted."
