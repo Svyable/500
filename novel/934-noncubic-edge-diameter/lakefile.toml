@@ -285,3 +285,12 @@ name = "C9Loss4NativeHallClosure"
 
 [[lean_lib]]
 name = "CycleNineM7Closure"
+
+[[lean_lib]]
+name = "CycleNineM8T2"
+
+[[lean_lib]]
+name = "CycleNineM8T3"
+
+[[lean_lib]]
+name = "CycleNineM8T2Coordinates"

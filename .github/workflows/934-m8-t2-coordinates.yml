@@ -1,0 +1,57 @@
+name: Erdos 934 actual eight-spoke/two-direct coordinate census
+on:
+  push:
+    branches: [research/934-m8-t2-coordinates-integrated-held]
+    paths:
+      - '.github/workflows/934-m8-t2-coordinates.yml'
+      - 'novel/934-noncubic-edge-diameter/**'
+permissions:
+  contents: read
+jobs:
+  exact-native-eight-two:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: novel/934-noncubic-edge-diameter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Verify target proof integrity
+        run: |
+          set -euo pipefail
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' CycleNineM8T2.lean CycleNineM8T2Coordinates.lean; then exit 1; fi
+          test "$(git hash-object CycleNineM8T2.lean)" = "5f787690662d4625ccac87211080b0579cfa6425"
+          test "$(git hash-object CycleNineM8T2Coordinates.lean)" = "bc65f9c5b1adcd9e831762b00d198eb41abf880c"
+      - name: Install pinned Lean
+        run: |
+          curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: novel/934-noncubic-edge-diameter/.lake/build
+          key: 934-root-${{ hashFiles('novel/934-noncubic-edge-diameter/lean-toolchain', 'novel/934-noncubic-edge-diameter/EdgeDiameter.lean', 'novel/934-noncubic-edge-diameter/Tokens.lean', 'novel/934-noncubic-edge-diameter/CubicPrune.lean', 'novel/934-noncubic-edge-diameter/FiberPrune.lean', 'novel/934-noncubic-edge-diameter/LayerPrune.lean', 'novel/934-noncubic-edge-diameter/SixCycleTube.lean', 'novel/934-noncubic-edge-diameter/AdjacentRoot.lean') }}
+      - name: Build and audit native coordinate census
+        run: |
+          set -euo pipefail
+          lake update
+          lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Combinatorics.SimpleGraph.DegreeSum Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases Mathlib.Data.Fin.VecNotation
+          lake build CycleNineM8T2Coordinates 2>&1 | tee native-coordinates-build.log
+          lake env lean -DwarningAsError=true CycleNineM8T2Coordinates.lean | tee native-coordinates-audit.log
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          src=Path("CycleNineM8T2Coordinates.lean").read_text()
+          expected=re.findall(r"^#print axioms\s+([\w.]+)",src,re.M)
+          rows=re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]*)\]",Path("native-coordinates-audit.log").read_text())
+          assert expected and len(rows)==len(expected),(expected,rows)
+          assert all({a.strip() for a in v.split(",") if a.strip()}<={"propext","Classical.choice","Quot.sound"} for k,v in rows),rows
+          print(len(rows),"named coordinate census audit reports standard-only; not full exclusion.")
+          PY
+      - name: Independently replay native coordinate census
+        run: |
+          set -euo pipefail
+          lake env leanchecker --fresh CycleNineM8T2Coordinates
