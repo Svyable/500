@@ -57,8 +57,8 @@ theorem numericShared8_indicator (F : EightSpokeTwoContext T) (hD : T.DoubleSet=
     rw [←T.numericShared8_image F hD]
     simp
   by_cases h : M∈T.multiMasks9
-  · simp only [if_pos h,if_pos (hmem.mpr h)]
-  · simp only [if_neg h,if_neg (fun hm=>h (hmem.mp hm))]
+  · simp only [ite_eq_left h,ite_eq_left (hmem.mpr h)]
+  · simp only [ite_eq_right h,ite_eq_right (fun hm=>h (hmem.mp hm))]
 
 def singleSlot8 (f : C9EightTwo.Frame) (u : Nat) : Nat :=
     3-(C9EightTwo.raw [u]).length-(C9Loss4.neighbours f.direct u).length-
@@ -100,7 +100,7 @@ theorem numericParents_count8 (F : EightSpokeTwoContext T) (hD : T.DoubleSet={0}
   rw [hD]
   rw [←sum_congr rfl (fun r hr=>congrArg (fun n=>if M={r} then n else 0) (hsum r hr))]
   rw [reps_mask_explicit8]
-  simp [C9EightTwo.reps,List.count_append,count_replicate_eq8,pairLabel8,-List.count_replicate]
+  simp [C9EightTwo.reps,List.count_append,count_replicate_eq8,pairLabel8]
 
 /-- An actual ordered positive list realizes every numeric parent slot,
 not merely its number of distinct masks. -/
