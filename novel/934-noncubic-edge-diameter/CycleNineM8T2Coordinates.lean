@@ -256,7 +256,7 @@ theorem native_positive_order8 (labels : List (Finset (Fin 9)))
 
 /-- Actual direct-spoke degree is the count of adjacent representative
 labels, so the native census can consume the two explicit edge masks. -/
-theorem direct_degree8 {r : Fin 9} (hr : r∈spokeReps9 T.DoubleSet) :
+theorem direct_degree8 {r : Fin 9} (_hr : r∈spokeReps9 T.DoubleSet) :
     degIn G T.X9s (T.X r)=
       ((spokeReps9 T.DoubleSet).filter fun s=>G.Adj (T.X r) (T.X s)).card := by
   classical
