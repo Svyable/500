@@ -54,7 +54,7 @@ jobs:
           test "$(git hash-object CycleNineR2FrameCensus.lean)" = "37567d641d73db9ead587188d621fb69f9e9cd1e"
           test "$(git hash-object CycleNineM8T2TariffFlags.lean)" = "f9509350720b07b47465ae25ca03b64b75dc1545"
           test "$(git hash-object CycleNineM8T2Tariff.lean)" = "45b9367cd82dcec637fe1c11a3831b1dee9af280"
-          test "$(git hash-object CycleNineM8T2Data.lean)" = "db7985bdf9983381bbaf6b1355afb05cf003a668"
+          test "$(git hash-object CycleNineM8T2Data.lean)" = "e1b5ef989405abdc1100b8f2b3c0f081a8727e57"
           test "$(git hash-object CycleNineM8T2SafeCore.lean)" = "79be17c04001695fdfbdb577c053e19939c1ad86"
           test "$(git hash-object CycleNineM8T2Allowed.lean)" = "c25087f388b4665302c3e7a0f7e81a97deedad52"
           test "$(git hash-object CycleNineCorePositiveWalk.lean)" = "b2a204a5492e9ac7157cf5b73ab4f3b3ba3ca2ee"
@@ -84,6 +84,13 @@ jobs:
           for m in CycleNineM8T2NumericDegree CycleNineM8T2NativeParents; do
             lake env lean -DwarningAsError=true "$m.lean" | tee "$m-audit.log"
           done
+          lake build CycleNineM8T2Data CycleNineM8T2Allowed CycleNineCorePositiveWalk
+          for m in CycleNineM8T2TariffFlags CycleNineM8T2Tariff CycleNineM8T2Data CycleNineM8T2SafeCore CycleNineM8T2Allowed CycleNineCorePositiveWalk; do
+            lake env lean -DwarningAsError=true "$m.lean" | tee "$m-audit.log"
+          done
+          lake env leanchecker --fresh CycleNineM8T2Data
+          lake env leanchecker --fresh CycleNineM8T2Allowed
+          lake env leanchecker --fresh CycleNineCorePositiveWalk
           lake build CycleNineM8T2FrameGood CycleNineM8T2PPBudget 2>&1 | tee native-degree-parent-build.log
           for m in CycleNineM8T2SharedAllowed CycleNineM8T2OuterPP CycleNineM8T2FrameGood CycleNineM8T2PPBudget; do
             lake env lean -DwarningAsError=true "$m.lean" | tee "$m-audit.log"
@@ -91,7 +98,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import re
-          for module in ["CycleNineM8T2NumericDegree","CycleNineM8T2NativeParents","CycleNineM8T2SharedAllowed","CycleNineM8T2OuterPP","CycleNineM8T2FrameGood","CycleNineM8T2PPBudget"]:
+          for module in ["CycleNineM8T2NumericDegree","CycleNineM8T2NativeParents","CycleNineM8T2TariffFlags","CycleNineM8T2Tariff","CycleNineM8T2Data","CycleNineM8T2SafeCore","CycleNineM8T2Allowed","CycleNineCorePositiveWalk","CycleNineM8T2SharedAllowed","CycleNineM8T2OuterPP","CycleNineM8T2FrameGood","CycleNineM8T2PPBudget"]:
               expected=re.findall(r"^#print axioms\s+([\w.]+)",Path(module+".lean").read_text(),re.M)
               rows=re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]*)\]",Path(module+"-audit.log").read_text())
               assert expected and len(rows)==len(expected),(expected,rows)

@@ -160,7 +160,7 @@ theorem actual_numeric_a4_8 (F : EightSpokeTwoContext T) (hD : T.DoubleSet={0})
   have hindex : idx (P u)=17+u.val := T.nativeIndex8_positive P hP u
   rw [hindex] at hr
   have hdata : (C9EightTwo.data f).a4.getD u.val 0=C9EightTwo.raw4 (C9EightTwo.core f) u.val := by
-    have hlt : u.val<(List.range (C9EightTwo.P f)).length := by simpa [f] using u.isLt
+    have hlt : u.val<(List.range (C9EightTwo.P f)).length := by simp [f]
     rw [numeric_data_a4_proj8,List.getD_eq_getElem?_getD,List.getElem?_map,List.getElem?_eq_getElem hlt]
     simp
   rw [hdata]
