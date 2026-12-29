@@ -354,6 +354,57 @@ theorem seven_spoke_r2_loss_exact_four (hc : CubicOnSupport G) (hg : GirthSix G)
   have hA : A.card=2 := hr
   omega
 
+/-- Equality in the shared-child loss budget forces each
+of the two actual shared children to carry exactly two raw labels. -/
+theorem seven_spoke_r2_each_shared_weight_two (hc : CubicOnSupport G) (hg : GirthSix G)
+    (hm : G.edgeFinset.card=48) (hf : ¬HasFarEdges G 4) (hs : T.X9s.card=7)
+    {z : V} (hz : z∈T.O9s) (hq : T.qR1 z=2) : T.lR1 z=2 := by
+  classical
+  have htotal := T.seven_spoke_r2_loss_exact_four hc hg hm hf hs
+  have hr := (T.seven_spoke_only_r2_48 hc hg hm hf hs).2
+  let A := T.O9s.filter fun y=>T.qR1 y=2
+  have hA : A.card=2 := hr
+  have hmem : z∈A := mem_filter.mpr ⟨hz,hq⟩
+  have hlo := T.raw_label_ge_spokes9 z
+  change T.qR1 z≤T.lR1 z at hlo
+  by_contra hh
+  have hloc : ∀ y∈A,2≤(T.qR1 y-1)*T.lR1 y := by
+    intro y hy
+    exact T.multi_parent_loss9 y (by rw [(mem_filter.mp hy).2])
+  have hlt : 2<(T.qR1 z-1)*T.lR1 z := by rw [hq]; omega
+  have hsum := sum_lt_sum hloc ⟨z,hmem,hlt⟩
+  rw [sum_const,nsmul_eq_mul,hA] at hsum
+  have hle : (∑ y∈A,(T.qR1 y-1)*T.lR1 y)≤
+      ∑ y∈T.O9s,(T.qR1 y-1)*T.lR1 y :=
+    sum_le_sum_of_subset_of_nonneg (filter_subset _ _) (fun _ _ _=>Nat.zero_le _)
+  omega
+
+/-- A shared child in the remaining case has two singleton
+spoke parents. A double-spoke parent would spend a third raw label. -/
+theorem seven_spoke_r2_shared_parent_singleton (hc : CubicOnSupport G) (hg : GirthSix G)
+    (hm : G.edgeFinset.card=48) (hf : ¬HasFarEdges G 4) (hs : T.X9s.card=7)
+    {z : V} (hz : z∈T.O9s) (hq : T.qR1 z=2)
+    {r : Fin 9} (hr : r∈T.childLabels9 z) :
+    degIn G T.C9s (T.X r)=1 := by
+  classical
+  have hweight := T.seven_spoke_r2_each_shared_weight_two hc hg hm hf hs hz hq
+  let B := G.neighborFinset z∩T.X9s
+  have hB : B.card=2 := hq
+  have hmem : T.X r∈B := mem_inter.mpr
+    ⟨(G.mem_neighborFinset _ _).mpr (mem_filter.mp hr).2.symm,T.X9s_mem r⟩
+  have hlo : ∀ x∈B,1≤degIn G T.C9s x := by
+    intro x hx
+    exact T.spoke_cycle_positive9 (mem_inter.mp hx).2
+  have hsum := T.raw_spoke_label_total9 hc hg z
+  change T.lR1 z=∑ x∈B,degIn G T.C9s x at hsum
+  rw [hweight] at hsum
+  by_contra hh
+  have hp := hlo _ hmem
+  have ht : 1<degIn G T.C9s (T.X r) := by omega
+  have hbad := sum_lt_sum hlo ⟨T.X r,hmem,ht⟩
+  rw [sum_const,nsmul_eq_mul,mul_one,hB] at hbad
+  omega
+
 #print axioms R2LossFiveContext.high_degree_budget
 #print axioms R2LossFiveContext.positive_cost_budget
 #print axioms R2LossFiveContext.blank_internal_budget
@@ -363,6 +414,8 @@ theorem seven_spoke_r2_loss_exact_four (hc : CubicOnSupport G) (hg : GirthSix G)
 #print axioms R2LossFiveContext.contradiction
 #print axioms seven_spoke_r2_loss_four
 #print axioms seven_spoke_r2_loss_exact_four
+#print axioms seven_spoke_r2_each_shared_weight_two
+#print axioms seven_spoke_r2_shared_parent_singleton
 end Cycle9Frame
 #print axioms blank_price_ledger9
 #print axioms blank_ledger_controls9
