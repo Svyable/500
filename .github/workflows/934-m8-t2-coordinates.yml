@@ -24,7 +24,7 @@ jobs:
           set -euo pipefail
           if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' CycleNineM8T2.lean CycleNineM8T2Coordinates.lean; then exit 1; fi
           test "$(git hash-object CycleNineM8T2.lean)" = "5f787690662d4625ccac87211080b0579cfa6425"
-          test "$(git hash-object CycleNineM8T2Coordinates.lean)" = "bc65f9c5b1adcd9e831762b00d198eb41abf880c"
+          test "$(git hash-object CycleNineM8T2Coordinates.lean)" = "0cfce67daa899bfa051b38117e0a484fe77c66e3"
       - name: Install pinned Lean
         run: |
           curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
