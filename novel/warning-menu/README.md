@@ -1,5 +1,7 @@
 # Can a response menu safely replace another?
 
+[Follow-up W4 and W5](frontier.md) gives the seven-site counterexample and the sharp live witness bound.
+
 A dispatcher sees which options are down, then chooses one of several
 pre-approved plans. Each plan names one option at each site. Think of a
 fallback supply route per depot. The labels stay fixed because different

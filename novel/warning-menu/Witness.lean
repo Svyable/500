@@ -54,12 +54,12 @@ private theorem assign (d : Nat) (f : P → I → A) (s : List I) (nd : s.Nodup)
     rw [List.length_cons,Nat.succ_mul] at cap
     obtain ⟨x,hx⟩ := ih rest (plans.drop d) (by rw [List.length_drop]; omega)
     let r := (plans.take d).map (fun p => f p i)
-    have hr : r.length ≤ d := by simp [r]
+    have hr : r.length ≤ d := by simp [r]; omega
     refine ⟨fun j => if j = i then ⟨r,hr⟩ else x j, ?_⟩
     intro p hp
     rw [← List.take_append_drop d plans] at hp
     rcases List.mem_append.mp hp with left|right
-    · exact ⟨i,by simp,by simp only [if_true]; exact List.mem_map.mpr ⟨p,left,rfl⟩⟩
+    · exact ⟨i,by simp,by simp only [ite_true]; exact List.mem_map.mpr ⟨p,left,rfl⟩⟩
     · obtain ⟨j,hj,m⟩ := hx p right
       have ne : j ≠ i := fun e => fresh (e ▸ hj)
       exact ⟨j,List.mem_cons.mpr (.inr hj),by simpa [ne] using m⟩
@@ -100,7 +100,8 @@ theorem extend {p n : Nat} (s : List I) (nd : s.Nodup) (room : n+1 ≤ s.length)
   have sub : other.Sublist s := sl.trans List.erase_sublist
   have size : other.length = n := by
     unfold other
-    rw [List.length_take,List.length_erase,if_pos hi]
+    rw [List.length_take,List.length_erase]
+    simp only [hi,ite_true]
     omega
   have dn := nd.sublist sub
   obtain ⟨x,hx⟩ := assign d f other dn rest (by rw [size]; omega)

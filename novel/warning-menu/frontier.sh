@@ -1,5 +1,7 @@
 #!/bin/sh
 set -eu
+python3 verify_seven.py
+python3 family.py
 lake build Warning
 lake env lean -DwarningAsError=true Frontier.lean > audit.log
 cat audit.log
