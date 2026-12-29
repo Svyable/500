@@ -37,7 +37,7 @@ jobs:
           python3 - <<'PY'
           import re
           s=open('tau-audit.log').read()
-          for x in ['finiteDelta_coeff_tendsto','polynomial_iteratedDeriv','polynomial_deriv_zero','coefficient_of_local_limit','coeff_bridge_of_euler_convergence','ramanujan_of_discriminant_bound','q_one_control','raw_two_ne_normalised']:
+          for x in ['analytic_euler_convergence','coeff_bridge','ramanujan_of_analytic_bound','finiteDelta_coeff_tendsto','polynomial_iteratedDeriv','polynomial_deriv_zero','coefficient_of_local_limit','coeff_bridge_of_euler_convergence','ramanujan_of_discriminant_bound','q_one_control','raw_two_ne_normalised']:
               name='TauFidelity.'+x
               m=re.search(re.escape("'"+name+"'")+" depends on axioms: \\[([^\\]]*)\\]",s)
               if m: axs={x.strip() for x in m.group(1).split(',') if x.strip()}

@@ -3,13 +3,15 @@ import Mathlib.NumberTheory.ModularForms.Discriminant
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.NumberTheory.Divisors
+import Mathlib.Topology.UniformSpace.CompactConvergence
+import Mathlib.Topology.ContinuousMap.Algebra
 
 /-!
 # Formal and analytic discriminant coefficients
 
 A native comparison of the two definitions used in Formal Conjectures and
-classical modular-form analysis. The remaining analytic hypothesis is stated
-explicitly; no assertion from an external mathematical corpus is imported.
+classical modular-form analysis. The analytic Euler-product convergence is stated and proved using locally
+uniform convergence on compact subsets. No external mathematical corpus is imported.
 -/
 
 open Filter
@@ -19,7 +21,7 @@ namespace TauFidelity
 
 /-- Finite Euler product as an integer polynomial, with the leading `X`
 normalization and positive exponents `i+1`. -/
-def finiteDelta (S : Finset ℕ) : ℤ[X] :=
+noncomputable def finiteDelta (S : Finset ℕ) : ℤ[X] :=
   Polynomial.X * ∏ i ∈ S, (1 - Polynomial.X ^ (i + 1)) ^ 24
 
 /-- Coefficients of finite Euler products converge to the exact FC coefficients. -/
@@ -35,18 +37,23 @@ theorem finiteDelta_coeff_tendsto (n : ℕ) :
       (fun S : Finset ℕ => PowerSeries.X * ∏ i ∈ S,
         ((1 : PowerSeries ℤ) - PowerSeries.X ^ (i+1)) ^ 24)
       atTop (𝓝 RamanujanTau.Δ) := by
-    rw [RamanujanTau.Δ, tprod_pnat_eq_tprod_succ]
+    rw [RamanujanTau.Δ, tprod_pnat_eq_tprod_succ (f := fun i : ℕ =>
+      ((1 : PowerSeries ℤ) - PowerSeries.X ^ i) ^ 24)]
     exact tendsto_const_nhds.mul hprod
   have hc := ((PowerSeries.WithPiTopology.continuous_coeff ℤ n).continuousAt.tendsto).comp hdelta
   have hcoe (S : Finset ℕ) :
       (finiteDelta S : PowerSeries ℤ) =
         PowerSeries.X * ∏ i ∈ S, ((1 : PowerSeries ℤ) - PowerSeries.X ^ (i+1)) ^ 24 := by
     change Polynomial.coeToPowerSeries.ringHom (finiteDelta S) = _
-    simp [finiteDelta, map_prod]
+    unfold finiteDelta
+    simp only [map_mul, map_prod, map_pow, map_sub, map_one,
+      Polynomial.coeToPowerSeries.ringHom_apply, Polynomial.coe_X]
   change Tendsto _ _ (𝓝 (PowerSeries.coeff n RamanujanTau.Δ))
   convert hc using 1
   funext S
-  rw [← hcoe, Polynomial.coeff_coe]
+  change (finiteDelta S).coeff n = PowerSeries.coeff n (PowerSeries.X * ∏ i ∈ S,
+    ((1 : PowerSeries ℤ) - PowerSeries.X ^ (i+1)) ^ 24)
+  rw [← hcoe S, Polynomial.coeff_coe]
 
 /-- A polynomial's analytic iterated derivative is evaluation of its algebraic derivative. -/
 theorem polynomial_iteratedDeriv (P : ℂ[X]) (n : ℕ) :
@@ -63,7 +70,9 @@ theorem polynomial_iteratedDeriv (P : ℂ[X]) (n : ℕ) :
 theorem polynomial_deriv_zero (P : ℂ[X]) (n : ℕ) :
     iteratedDeriv n (fun z : ℂ => P.eval z) 0 =
       (n.factorial : ℂ) * P.coeff n := by
-  rw [polynomial_iteratedDeriv, Polynomial.eval_zero, Polynomial.coeff_iterate_derivative]
+  rw [polynomial_iteratedDeriv]
+  change ((Polynomial.derivative^[n] P).eval 0) = _
+  rw [Polynomial.eval_zero, Polynomial.coeff_iterate_derivative]
   simp [Nat.descFactorial_self, nsmul_eq_mul]
 
 /-- Locally uniform limits of complex polynomials preserve any convergent coefficient. -/
@@ -104,8 +113,8 @@ theorem coeff_bridge_of_euler_convergence (h : AnalyticEulerConvergence) (n : �
       ((finiteDelta S).map (Int.castRingHom ℂ)).coeff n) atTop
       (𝓝 (RamanujanTau.τ n : ℂ)) := by
     have castCont : Continuous (fun z : ℤ => (z : ℂ)) := continuous_of_discreteTopology
-    simpa only [Polynomial.coeff_map, Int.castRingHom_apply] using
-      castCont.continuousAt.tendsto.comp (finiteDelta_coeff_tendsto n)
+    simp_rw [Polynomial.coeff_map]
+    exact castCont.continuousAt.tendsto.comp (finiteDelta_coeff_tendsto n)
   rw [UpperHalfPlane.qExpansion_coeff]
   exact coefficient_of_local_limit Metric.isOpen_ball (Metric.mem_ball_self one_pos) h n hc
 
@@ -120,10 +129,10 @@ theorem ramanujan_of_discriminant_bound
     ∀ p : ℕ, Nat.Prime p → abs (RamanujanTau.τ p) ≤ 2 * (p : ℝ) ^ ((11 : ℝ) / 2) := by
   intro p hp
   have h := hbound p
-  have hcard : p.divisors.card = 2 := by rw [hp.divisors]; simp [hp.ne_one]
+  have hcard : p.divisors.card = 2 := by
+    simpa using congrArg Finset.card (Nat.divisors_prime_pow hp 1)
   have hpow : Real.sqrt (p : ℝ) ^ 11 = (p : ℝ) ^ ((11 : ℝ) / 2) := by
-    rw [Real.sqrt_eq_rpow, ← Real.rpow_mul_natCast (by positivity)]
-    norm_num
+    rw [Real.sqrt_eq_rpow, ← Real.rpow_mul_natCast (by positivity)] <;> norm_num
   rw [← hcoeff, Complex.norm_intCast, hcard, hpow] at h
   simpa only [← Int.cast_abs, Nat.cast_ofNat] using h
 
@@ -144,6 +153,68 @@ theorem raw_two_ne_normalised :
   norm_num at hmul
   linarith
 
+
+/-- The locally uniform analytic limit does agree with the finite integer Euler
+products. Work on an arbitrary compact subset of the disk so the restrictions
+are continuous maps and multiplication/powers preserve convergence. -/
+theorem analytic_euler_convergence : AnalyticEulerConvergence := by
+  unfold AnalyticEulerConvergence
+  rw [tendstoLocallyUniformlyOn_iff_forall_isCompact Metric.isOpen_ball]
+  intro K hK hKc
+  letI : CompactSpace K := isCompact_iff_compactSpace.mp hKc
+  let H (S : Finset ℕ) (z : ℂ) := ∏ i ∈ S, (1 - z ^ (i+1))
+  let f (z : ℂ) := ∏' i : ℕ, (1 - z ^ (i+1))
+  have hH : TendstoLocallyUniformlyOn H f atTop (Metric.ball 0 1) :=
+    hasProdLocallyUniformlyOn_iff_tendstoLocallyUniformlyOn.mp
+      ModularForm.multipliableLocallyUniformlyOn_one_sub_pow.hasProdLocallyUniformlyOn
+  have hUni : TendstoUniformlyOn H f atTop K :=
+    (tendstoLocallyUniformlyOn_iff_forall_isCompact Metric.isOpen_ball).mp hH K hK hKc
+  have hFC (S : Finset ℕ) : ContinuousOn (H S) K := by
+    unfold H
+    fun_prop
+  have hfC : ContinuousOn f K :=
+    ModularForm.differentiableOn_tprod_one_sub_pow.continuousOn.mono hK
+  let Hc (S : Finset ℕ) : C(K, ℂ) := ⟨_, (hFC S).domRestrict⟩
+  let fc : C(K, ℂ) := ⟨_, hfC.domRestrict⟩
+  have hC : Tendsto Hc atTop (𝓝 fc) :=
+    (hfC.tendsto_domRestrict_iff_tendstoUniformlyOn hFC).mpr hUni
+  let idC : C(K, ℂ) := ⟨Subtype.val, continuous_subtype_val⟩
+  have hid : Tendsto (fun _ : Finset ℕ => idC) atTop (𝓝 idC) := tendsto_const_nhds
+  let G (S : Finset ℕ) (z : ℂ) := z * H S z ^ 24
+  let g (z : ℂ) := z * f z ^ 24
+  have hGC (S : Finset ℕ) : ContinuousOn (G S) K :=
+    continuousOn_id.mul ((hFC S).pow 24)
+  have hgC : ContinuousOn g K := continuousOn_id.mul (hfC.pow 24)
+  have hG : TendstoUniformlyOn G g atTop K := by
+    apply (hgC.tendsto_domRestrict_iff_tendstoUniformlyOn hGC).mp
+    change Tendsto (fun S => idC * Hc S ^ 24) atTop (𝓝 (idC * fc ^ 24))
+    exact hid.mul (hC.pow 24)
+  have eval_eq (S : Finset ℕ) (z : ℂ) :
+      ((finiteDelta S).map (Int.castRingHom ℂ)).eval z = G S z := by
+    simp [finiteDelta, G, H, Finset.prod_pow]
+  refine (hG.congr (Filter.Eventually.of_forall fun S z _ => (eval_eq S z).symm)).congr_right ?_
+  intro z hz
+  have hzn : ‖z‖ < 1 := by simpa [Metric.mem_ball, dist_zero_right] using hK hz
+  rw [ModularForm.discriminant_cuspFunction_eqOn (hK hz)]
+  rw [(ModularForm.multipliable_one_sub_pow hzn).tprod_pow] <;> rfl
+
+/-- Exact unconditional coefficient identity (from the preceding convergence theorem). -/
+theorem coeff_bridge (n : ℕ) : (RamanujanTau.τ n : ℂ) =
+    (UpperHalfPlane.qExpansion 1 ModularForm.discriminant).coeff n :=
+  coeff_bridge_of_euler_convergence analytic_euler_convergence n
+
+/-- The analytic divisor bound is now the only remaining hypothesis for the
+native FC Ramanujan–Petersson bound. -/
+theorem ramanujan_of_analytic_bound
+    (hbound : ∀ n : ℕ,
+      ‖(UpperHalfPlane.qExpansion 1 ModularForm.discriminant).coeff n‖ ≤
+        n.divisors.card * Real.sqrt (n : ℝ) ^ 11) :
+    ∀ p : ℕ, Nat.Prime p → abs (RamanujanTau.τ p) ≤ 2 * (p : ℝ) ^ ((11 : ℝ) / 2) :=
+  ramanujan_of_discriminant_bound coeff_bridge hbound
+
+#print axioms analytic_euler_convergence
+#print axioms coeff_bridge
+#print axioms ramanujan_of_analytic_bound
 #print axioms finiteDelta_coeff_tendsto
 #print axioms polynomial_iteratedDeriv
 #print axioms polynomial_deriv_zero
