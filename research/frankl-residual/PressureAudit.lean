@@ -8,3 +8,4 @@ open UnionClosed.Pressure
 #print axioms cover
 #print axioms six_pair
 #print axioms six_triple
+#print axioms projected_triple

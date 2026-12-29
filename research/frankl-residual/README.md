@@ -73,3 +73,9 @@ For the six-row fixture, the two most frequent points have fibre sizes (1,1,1,3)
 Pressure.py checks the source masks and a boundary example. In six pair blocks allow all masks with fewer than six ones plus the top. At one repetition the 4,967 rows have each tested bit present 2,323 times. Each untested bit implies a tested bit in its block. The family fails union closure since 7 and 56 are allowed but 63 is absent. Thus replication one cannot suffice in the stronger top-only class. This gives no counterexample to Frankl.
 
 Formal boundary: Lean proves weighted inequalities over finite pattern sets. Python checks the six-row masks and numerical controls. Passing from a trace word to independent full fibres uses the ordinary Cartesian product rule. Only the weights of those products enter the Lean statement.
+
+### Projection strengthens the triple result
+
+For (0,2,3), ignore the first bit in the charge but retain the full eight-letter alphabet. The last two bits have projected masses (1,1,1,9) after three repetitions. Use base 3 with cost equal to the number of missing projected bits. The local comparison reads 9+3+3+9 = 24 = 3·8. The right side uses only the actual top fibre, of mass 8. Thus projected_triple forces a strict majority already at r=3 for arbitrary top-containing codes.
+
+At r=2 sum over all first-bit choices for each projected letter. The four masses become (1,1,1,5). Use 20 blocks and allow every word whose projected weight is below 20, plus all words projecting to the top. The polynomial (1+2x+5x²)^20 counts words by projected weight with fibre multiplicities. By symmetry all 40 projected point counts agree. Their average is strictly below half by the exact test in Pressure.py. The untested points imply the projected points on every source row. Thus even all original points are below half. The low-weight mask family fails union closure. This proves sharpness only for the relaxation with a required top word.

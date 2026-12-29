@@ -126,7 +126,7 @@ jobs:
           python3 - "$target/five.log" <<'PY'
           import re,sys
           rows=re.findall(r"'UnionClosed.Pressure\.([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",open(sys.argv[1]).read())
-          assert {n for n,a in rows}==set("charge weighted product_bound majority persists cover six_pair six_triple".split())
+          assert {n for n,a in rows}==set("charge weighted product_bound majority persists cover six_pair six_triple projected_triple".split())
           assert all({x.strip() for x in a.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"} for n,a in rows)
           PY
           checker="$(lean --print-prefix)/bin/leanchecker"

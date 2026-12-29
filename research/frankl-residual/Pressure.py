@@ -42,3 +42,19 @@ for I,r in [((2,3),2),((0,2,3),4)]:
                 best+=deficit
         assert best<0
         print(I,n,best)
+
+w=materialize((0,2,3),3)
+assert sum(v*3**(2-(i>>1).bit_count()) for i,v in enumerate(w))==3*w[7]==24
+w=materialize((0,2,3),2)
+assert [w[i]+w[i+1] for i in range(0,8,2)]==[1,1,1,5]
+coef=[1]
+for _ in range(20):
+    b=[0]*(len(coef)+2)
+    for i,a in enumerate(coef):
+        for j,v in enumerate([1,2,5]): b[i+j]+=a*v
+    coef=b
+n=sum(coef[:20])+coef[-1]
+hits=sum(i*v for i,v in enumerate(coef[:20]))+40*coef[-1]
+assert hits%40==0 and 2*hits<40*n
+assert all((not (x&1) or x&8) and (not (x&2) or x&4) for x in S)
+print('triple boundary',n,hits//40)
