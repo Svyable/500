@@ -366,3 +366,21 @@ name = "CycleNineM8T2PPBudget"
 
 [[lean_lib]]
 name = "CycleNineM8T2LabInjective"
+
+[[lean_lib]]
+name = "CycleNineM8T2FrameCover"
+
+[[lean_lib]]
+name = "CycleNineM8T2PPSafe"
+
+[[lean_lib]]
+name = "CycleNineM8T2PPDegree"
+
+[[lean_lib]]
+name = "CycleNineM8T2PPArcs"
+
+[[lean_lib]]
+name = "CycleNineM8T2BlankRows"
+
+[[lean_lib]]
+name = "CycleNineM8T2Transport"
