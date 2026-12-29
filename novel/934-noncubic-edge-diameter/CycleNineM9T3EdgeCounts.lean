@@ -19,8 +19,7 @@ theorem indexed_sum_eq934 {A : Type*} (xs : List A) (f : A→Nat) (g : Nat→Nat
       exact h (u+1) (by simpa using Nat.succ_lt_succ hu)
     have hs := ih (fun u=>g (u+1)) ht
     simp only [List.length_cons,List.range_succ_eq_map,List.map_cons,List.sum_cons,List.map_map]
-    rw [h0,hs]
-    rfl
+    exact congrArg₂ Nat.add h0 hs
 
 theorem sum_neighbours_length934 (n : Nat) (es : List C9Loss4.Edge)
     (h : ∀ e∈es,e.1<e.2∧e.2<n) :
@@ -43,14 +42,13 @@ theorem sum_neighbours_length934 (n : Nat) (es : List C9Loss4.Edge)
       · subst u
         simp [h2]
       · subst u
-        simp [h1]
+        simp [h1,Ne.symm h1]
       · simp [h1,h2,Ne.symm h1,Ne.symm h2]
     rw [sum_congr rfl he,sum_add_distrib,sum_add_distrib,htail]
     have hA : (∑ u∈Finset.range n,if u=a then (1:Nat) else 0)=1 := by simp [ha]
     have hB : (∑ u∈Finset.range n,if u=b then (1:Nat) else 0)=1 := by simp [hb]
     rw [hA,hB]
-    simp
-    omega
+    simp <;> omega
 
 namespace Cycle9Frame
 namespace NineSpokeThreeContext
