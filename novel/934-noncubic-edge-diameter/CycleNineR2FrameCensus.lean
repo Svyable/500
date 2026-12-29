@@ -5,7 +5,7 @@ Held integration candidate. Await prerequisite exact-head verification.
 -/
 import CycleNineR2Coordinates
 import CycleNineR2MaskTransport
-import C9Loss4Finite
+import C9Loss4Model
 namespace Erdos934Subcubic
 open Finset SimpleGraph
 set_option maxHeartbeats 0

@@ -267,3 +267,21 @@ name = "CycleNineR2NativeHallWitness"
 
 [[lean_lib]]
 name = "C9Loss4FrameProjections"
+
+[[lean_lib]]
+name = "C9Loss4Model"
+
+[[lean_lib]]
+name = "C9Loss4Hall"
+
+[[lean_lib]]
+name = "C9Loss4NativeHall"
+
+[[lean_lib]]
+name = "C9Loss4NativeHallAdapter"
+
+[[lean_lib]]
+name = "C9Loss4NativeHallClosure"
+
+[[lean_lib]]
+name = "CycleNineM7Closure"

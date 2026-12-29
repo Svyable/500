@@ -1,0 +1,68 @@
+name: Erdos 934 actual seven-spoke Hall exclusion
+on:
+  push:
+    branches: [research/934-actual-m7-hall-held]
+    paths:
+      - '.github/workflows/934-actual-m7-hall.yml'
+      - 'novel/934-noncubic-edge-diameter/**'
+permissions:
+  contents: read
+jobs:
+  exact-native-hall:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: novel/934-noncubic-edge-diameter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Verify source extraction and proof integrity
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          model=Path("C9Loss4Model.lean").read_bytes()
+          old=Path("C9Loss4Finite.lean").read_bytes()
+          suffix=old.split(b"\ntheorem reject0 :",1)[1]
+          original=model.removesuffix(b"\nend C9Loss4\n")+b"\ntheorem reject0 :"+suffix
+          assert hashlib.sha1(b"blob "+str(len(original)).encode()+b"\x00"+original).hexdigest()=="7e04b0bc680a3794943402d9b1c6cce2f1880b4d"
+          print("Original checker reconstructs byte-for-byte; definitions extracted without editing.")
+          PY
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' C9Loss4*.lean CycleNineR2FrameCensus.lean CycleNineR2Native*.lean CycleNineM7Closure.lean; then exit 1; fi
+      - name: Install pinned Lean
+        run: |
+          curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: novel/934-noncubic-edge-diameter/.lake/build
+          key: 934-root-${{ hashFiles('novel/934-noncubic-edge-diameter/lean-toolchain', 'novel/934-noncubic-edge-diameter/EdgeDiameter.lean', 'novel/934-noncubic-edge-diameter/Tokens.lean', 'novel/934-noncubic-edge-diameter/CubicPrune.lean', 'novel/934-noncubic-edge-diameter/FiberPrune.lean', 'novel/934-noncubic-edge-diameter/LayerPrune.lean', 'novel/934-noncubic-edge-diameter/SixCycleTube.lean', 'novel/934-noncubic-edge-diameter/AdjacentRoot.lean') }}
+      - name: Compile actual graph to Hall exclusion
+        run: |
+          set -euo pipefail
+          lake update
+          lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Combinatorics.SimpleGraph.DegreeSum Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases Mathlib.Data.Fin.VecNotation
+          lake build CycleNineM7Closure 2>&1 | tee actual-native-build.log
+          if grep -Ei 'warning:.*(C9Loss4|CycleNineR2|CycleNineM7Closure)' actual-native-build.log; then exit 1; fi
+          lake env lean -DwarningAsError=true C9Loss4NativeHallClosure.lean | tee native-hall-closure-audit.log
+          lake env lean -DwarningAsError=true CycleNineM7Closure.lean | tee actual-m7-audit.log
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          text=Path("native-hall-closure-audit.log").read_text()+"\n"+Path("actual-m7-audit.log").read_text()
+          rows=re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]*)\]",text)
+          expected={"Erdos934Subcubic.no_native_hall_selection","Erdos934Subcubic.Cycle9Frame.seven_spoke_exclusion9","Erdos934Subcubic.Cycle9Frame.seven_spoke_far_edge9"}
+          assert {k for k,v in rows}==expected, rows
+          assert all({a.strip() for a in v.split(",") if a.strip()}<={"propext","Classical.choice","Quot.sound"} for k,v in rows),rows
+          print("Actual graph closure: three named standard-only axiom audits.")
+          PY
+      - name: Independent fresh kernel replay of actual graph theorem
+        run: |
+          set -euo pipefail
+          lake env leanchecker --fresh CycleNineM7Closure
+          echo "Actual seven-spoke graph exclusion independently replayed."

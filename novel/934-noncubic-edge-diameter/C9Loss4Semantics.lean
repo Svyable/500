@@ -1,6 +1,6 @@
 /- Copyright 2026 Sven Hardy Benson. SPDX-License-Identifier: Apache-2.0 -/
 module
-public import C9Loss4Finite
+public import C9Loss4Model
 @[expose] public section
 namespace C9Loss4
 inductive RowWithin (g : Graph) (u : Nat) : Nat → Nat → Prop
