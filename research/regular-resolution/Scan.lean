@@ -57,7 +57,7 @@ private lemma selector (s : Finset (Fin m)) :
           · simpa [b, point, h] using root_half (ha r)
         _ ≤ 3 := by
           rw [sum_add_distrib, ← mul_sum, ← mul_sum]
-          simp only [point, sum_ite_eq', mem_univ, if_true]
+          simp only [point, sum_ite_eq', mem_univ, ite_true]
           linarith
     · intro A f hf
       have hA : y i ∉ A := hf i (by simp)
@@ -69,7 +69,7 @@ private lemma selector (s : Finset (Fin m)) :
       · let L : Clause (Var m k) := ys (insert i s) ∪ negs s f
         let R : Clause (Var m k) := {(x i (f i),false)}
         have eq : ys (insert i s) ∪ negs (insert i s) f = L ∪ R := by
-          simp [L, R, negs, union_comm, union_left_comm, union_assoc]
+          simp [L, R, negs, union_comm]
         rw [eq]
         apply Derives.step hA
         · simp [supp,L,R,ys,negs,x,y]
@@ -123,6 +123,7 @@ private lemma test (a : Fin m → ℝ) (ha : ∀ r, 0 ≤ a r)
       simpa [point, edge, big] using ha r
     · intro r _
       simp [point, big]
+      split <;> norm_num
     · simp [point]
   | @insert j J nj ih =>
     have hf' := free_add hi hf j
@@ -134,7 +135,7 @@ private lemma test (a : Fin m → ℝ) (ha : ∀ r, 0 ≤ a r)
     refine ⟨avg p q, ?_, ?_, ?_, ?_⟩
     · let L := xs i (insert j J) ∪ (if J = ∅ then ∅ else B)
       have e : xs i (insert j J) ∪ (if insert j J = ∅ then ∅ else B) = L ∪ B := by
-        by_cases h : J = ∅ <;> simp [L, h, union_assoc]
+        by_cases h : J = ∅ <;> simp [L, h]
       rw [e]
       have xl : xs i J = insert (x i j,true) (xs i (insert j J)) := by
         unfold xs
@@ -200,16 +201,16 @@ private lemma run (hk : 0 < k) (a : Fin m → ℝ) (ha : ∀ r, 0 ≤ a r)
       exact dp
     obtain ⟨p,dp,ep,bp,ip⟩ := test a ha s i hi B clean ((1-q)^s.card*q)
       next univ A sub (fun j _ => hf.2 i (mem_insert_self ..) j)
-    haveI : NeZero k := ⟨hk.ne'⟩
-    simp only [univ_eq_empty_iff, not_isEmpty_of_nonempty, ↓reduceIte,
-      xs, sdiff_self, image_empty, empty_union, card_univ, Fintype.card_fin] at dp bp ip
+    have : NeZero k := ⟨hk.ne'⟩
+    simp [xs] at dp
+    rw [card_univ, Fintype.card_fin] at bp ip
     refine ⟨p, dp, ep, ?_⟩
     intro r hr
     rw [card_insert_of_notMem hi]
     rcases mem_insert.mp hr with rfl | hr
     · have hq : q ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
       exact le_trans (mul_le_of_le_one_left (by positivity)
-        (pow_le_one₀ (sub_nonneg.mpr hq) (sub_le_self 1 (by unfold q; positivity)))) ip
+        (pow_le_one₀ (sub_nonneg.mpr hq) (sub_le_self 1 (by positivity)))) ip
     · rw [pow_succ', mul_assoc]
       exact bp r hr
 
