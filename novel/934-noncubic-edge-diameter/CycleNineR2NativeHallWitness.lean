@@ -26,7 +26,11 @@ theorem unorderedPairs_nodup_sound {α : Type} [DecidableEq α] {s : List α}
     simp only [C9Loss4.unorderedPairs,List.mem_append] at he
     rcases he with h|h
     · obtain ⟨y,hy,rfl⟩ := List.mem_map.mp h
-      exact ⟨by simp,by simp [hy],fun heq=>hx (heq.symm ▸ hy)⟩
+      refine ⟨by simp,by simp [hy],?_⟩
+      intro heq
+      change x=y at heq
+      subst y
+      exact hx hy
     · obtain ⟨ha,hb,hne⟩ := ih hn' h
       exact ⟨by simp [ha],by simp [hb],hne⟩
 
