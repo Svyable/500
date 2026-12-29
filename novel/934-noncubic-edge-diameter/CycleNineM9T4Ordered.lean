@@ -51,15 +51,15 @@ theorem mem_neighbours (es : List Edge) (u v : Nat) :
     · subst a
       by_cases h2 : b=u
       · subst b
-        simp [ih,Prod.mk.injEq] <;> tauto
+        simp [ih,Prod.mk.injEq]; tauto
       · have h2' : u≠b := Ne.symm h2
-        simp [h2,h2',ih,Prod.mk.injEq] <;> tauto
+        simp [h2',ih,Prod.mk.injEq]; tauto
     · have h1' : u≠a := Ne.symm h1
       by_cases h2 : b=u
       · subst b
-        simp [h1,h1',ih,Prod.mk.injEq] <;> tauto
+        simp [h1,h1',ih,Prod.mk.injEq]; tauto
       · have h2' : u≠b := Ne.symm h2
-        simp [h1,h1',h2,h2',ih,Prod.mk.injEq] <;> tauto
+        simp [h1,h1',h2,h2',ih,Prod.mk.injEq]
 
 theorem neighbours_nodup (es : List Edge) (u : Nat) (hn : es.Nodup)
     (ho : ∀ p∈es,p.1<p.2) : (neighbours es u).Nodup := by
