@@ -197,12 +197,11 @@ theorem raw4_bounded (g : C9Loss4.Graph) (u : Nat) :
         cases ht : (C9Loss4.bit k).testBit i with
         | false => rfl
         | true =>
-          have he := C9Loss4.bit_testBit_iff.mp ht
+          have he := (C9Loss4.bit_testBit_iff k i).mp ht
           omega
       dsimp [f]
       split
-      · rw [Nat.testBit_or,ha,hb]
-        rfl
+      · simp only [Nat.testBit_or,ha,hb,Bool.false_or]
       · exact ha
   exact h (List.range 9) (fun k hk=>List.mem_range.mp hk) 0 (by simp)
 
@@ -276,7 +275,7 @@ theorem blankRow_domain {b : V} (hb : b∈T.Z9s) :
     change !(((List.range F.nativeParents.length).map (fun u=>C9Loss4.reach K.ppGraph (C9Loss4.bit (18+u)) 3)).getD e.1 0).testBit (18+e.2)=true
     rw [C9NineFourKey.getD_at _ _ _ hh]
     have hbit : (C9Loss4.reach K.ppGraph (C9Loss4.bit (18+e.1)) 3).testBit (18+e.2)=false := hn
-    simpa [hbit]
+    simp [hbit]
 
 theorem blankRow_all_domain {b : V} (hb : b∈T.Z9s) :
     K.blankRow b∈(List.range 4).flatMap (C9NineFour.crossDomain K.localFrame K.d K.localPPData) :=
@@ -312,14 +311,14 @@ theorem localCross_native : C9NineFour.localCrossOK K.localFrame K.d K.localPPDa
     else false)=true
   rw [hrem]
   by_cases h0 : T.dZ1 a=0
-  · rw [if_pos h0]
+  · rw [ite_eq_left h0]
   by_cases h1 : T.dZ1 a=1
   · have hc : 0<(G.neighborFinset a∩T.Z9s).card := by change 0<T.dZ1 a; omega
     obtain ⟨b,hb⟩ := card_pos.mp hc
     have hmem := heligible b hb
-    rw [if_neg h0,if_pos h1]
+    rw [ite_eq_right h0,ite_eq_left h1]
     cases h : rows.filter (fun s=>s.contains u) with
-    | nil => simp [h] at hmem
+    | nil => rw [h] at hmem; simp at hmem
     | cons v vs => rfl
   · have h2 : T.dZ1 a=2 := by omega
     have hc : (G.neighborFinset a∩T.Z9s).card=2 := h2
@@ -328,7 +327,7 @@ theorem localCross_native : C9NineFour.localCrossOK K.localFrame K.d K.localPPDa
     have hc' : c∈G.neighborFinset a∩T.Z9s := by rw [he]; simp
     have hu1 := (K.blankRow_mem b u).mpr ⟨hu',((G.mem_neighborFinset _ _).mp (mem_inter.mp hb).1).symm⟩
     have hu2 := (K.blankRow_mem c u).mpr ⟨hu',((G.mem_neighborFinset _ _).mp (mem_inter.mp hc').1).symm⟩
-    rw [if_neg h0,if_neg h1,if_pos h2]
+    rw [ite_eq_right h0,ite_eq_right h1,ite_eq_left h2]
     apply List.any_eq_true.mpr
     refine ⟨K.blankRow b,heligible b hb,?_⟩
     apply List.any_eq_true.mpr
@@ -340,7 +339,7 @@ theorem localCross_native : C9NineFour.localCrossOK K.localFrame K.d K.localPPDa
       intro hh
       have hv'' : v∈K.blankRow c ∧ v≠u := by simpa [C9Loss4.removeLabel] using hh
       exact hv'.2 ((K.cross_rows_intersection hne hu1 hv'.1 hu2 hv''.1).symm)
-    simp [List.contains_iff_mem,hno]
+    simp [hno]
 
 end NativeCoreContext
 end NineSpokeFourContext
