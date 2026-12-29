@@ -6,6 +6,8 @@ on:
       - '.github/workflows/934-m7-r2-canonical.yml'
       - 'novel/934-noncubic-edge-diameter/CycleNineR2Contract.lean'
       - 'novel/934-noncubic-edge-diameter/CycleNineR2LossFive.lean'
+      - 'novel/934-noncubic-edge-diameter/CycleNineR2EdgeCounts.lean'
+      - 'novel/934-noncubic-edge-diameter/CycleNineR2Coordinates.lean'
       - 'novel/934-noncubic-edge-diameter/lakefile.toml'
 permissions:
   contents: read
@@ -24,7 +26,7 @@ jobs:
       - name: Check proof boundary
         run: |
           set -euo pipefail
-          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' CycleNineR2Contract.lean CycleNineR2LossFive.lean
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' CycleNineR2Contract.lean CycleNineR2LossFive.lean CycleNineR2EdgeCounts.lean CycleNineR2Coordinates.lean
           git diff --exit-code 40159f73e83b8723e34de58c0bb7cf44f28d5187 HEAD -- CycleNineR1Closure.lean CycleNineT1Closure.lean CycleNineM7Counts.lean CycleNineR1Profiles.lean CycleNineR1ArcTransport.lean CycleNineLabelHistogram.lean Endpoint47Bridge.lean lean-toolchain
       - name: Install pinned Lean
         run: |
@@ -39,14 +41,16 @@ jobs:
         run: |
           set -euo pipefail
           lake update
-          lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases Mathlib.Data.Fin.VecNotation
-          lake build CycleNineR2Contract CycleNineR2LossFive
+          lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Combinatorics.SimpleGraph.DegreeSum Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases Mathlib.Data.Fin.VecNotation
+          lake build CycleNineR2Contract CycleNineR2LossFive CycleNineR2EdgeCounts CycleNineR2Coordinates
       - name: Warning-fatal, independent kernel replay and named standard-only audit
         run: |
           set -euo pipefail
           lake env lean -DwarningAsError=true CycleNineR2Contract.lean | tee CycleNineR2Contract-audit.log
           lake env lean -DwarningAsError=true CycleNineR2LossFive.lean | tee CycleNineR2LossFive-audit.log
-          lake env leanchecker --fresh CycleNineR2LossFive
+          lake env lean -DwarningAsError=true CycleNineR2EdgeCounts.lean | tee CycleNineR2EdgeCounts-audit.log
+          lake env lean -DwarningAsError=true CycleNineR2Coordinates.lean | tee CycleNineR2Coordinates-audit.log
+          lake env leanchecker --fresh CycleNineR2Coordinates
           python3 - <<'PY'
           import re
           from pathlib import Path
@@ -67,4 +71,14 @@ jobs:
           for name,axioms in rows2:
               assert {x.strip() for x in axioms.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"}, (name,axioms)
           print("thirteen exact standard-only loss-five audits")
+          prefix="Cycle9Frame.R2EdgeContext."
+          ppnames={prefix+x for x in ("zero_PP_blank_high_one","exists_double_raw_child","no_zero_PP","no_three_PP","pair_degree_exact","no_one_PP","two_PP_BB")}
+          coordnames={"ordered_labels_of_census","induced_two_edges","two_edge_shapes","extend_ordered_prefix",
+              "ordered_list_embedding","blank_six_canonical",prefix+"actual_blank_coordinates",prefix+"actual_positive_order"}
+          for log,expected in [("CycleNineR2EdgeCounts-audit.log",ppnames),("CycleNineR2Coordinates-audit.log",coordnames)]:
+              rows = re.findall(r"'Erdos934Subcubic\.([\w.]+)' depends on axioms: \[([^\]]*)\]",Path(log).read_text())
+              assert len(rows)==len(expected) and {name for name,_ in rows}==expected, rows
+              for name,axioms in rows:
+                  assert {x.strip() for x in axioms.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"}, (name,axioms)
+              print(f"{len(rows)} exact standard-only native audits in {log}")
           PY
