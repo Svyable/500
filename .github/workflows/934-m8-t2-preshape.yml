@@ -1,0 +1,91 @@
+name: Erdos 934 eight-spoke two-shared sparse pre-shape exclusions
+on:
+  push:
+    branches: [research/934-m8-t2-preshape-held]
+    paths:
+      - 'novel/934-noncubic-edge-diameter/**'
+      - '.github/workflows/934-m8-t2-preshape.yml'
+permissions:
+  contents: read
+jobs:
+  std-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: novel/934-noncubic-edge-diameter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Integrity
+        run: |
+          set -euo pipefail
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' C9EightTwoPreReject.lean C9EightTwoPreShard*.lean; then exit 1; fi
+      - name: Install pinned Lean
+        run: |
+          curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile and replay reusable pre-shape implication
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/pre"
+          export LEAN_PATH="$RUNNER_TEMP/pre"
+          for m in C9Loss4Model C9NineFourModel C9EightTwoModel C9EightTwoPreReject; do
+            lean -DwarningAsError=true -o "$LEAN_PATH/$m.olean" "$m.lean" | tee "$m-audit.log"
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          rows=re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]*)\]",Path("C9EightTwoPreReject-audit.log").read_text())
+          assert {k for k,v in rows}=={"C9EightTwo.rejectPre_implies_rejectPP","C9EightTwo.rejectPreFrame_implies_rejectFrame"},rows
+          assert all({a.strip() for a in v.split(",") if a.strip()}<={"propext","Classical.choice","Quot.sound"} for k,v in rows),rows
+          PY
+          leanchecker --fresh C9EightTwoPreReject
+      - name: Shard 0 - exact 18 numeric pre-shape exclusions
+        run: |
+          set -euo pipefail
+          export LEAN_PATH="$RUNNER_TEMP/pre"
+          lean -DwarningAsError=true -o "$LEAN_PATH/C9EightTwoPreShard0.olean" C9EightTwoPreShard0.lean | tee shard0.log
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          rows=re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]*)\]",Path("shard0.log").read_text())
+          assert {k for k,v in rows}=={f"C9EightTwo.preReject{i}" for i in [0,1,2,3,5,6,7,8,10,11,13,15,16,17,24,25,27,29]},rows
+          assert all({a.strip() for a in v.split(",") if a.strip()}<={"propext","Classical.choice","Quot.sound"} for k,v in rows),rows
+          print(len(rows),"named standard-only audits")
+          PY
+          leanchecker --fresh C9EightTwoPreShard0
+          echo "Shard 0 verified; native graph necessity remains separate."
+      - name: Shard 1 - exact 18 numeric pre-shape exclusions
+        run: |
+          set -euo pipefail
+          export LEAN_PATH="$RUNNER_TEMP/pre"
+          lean -DwarningAsError=true -o "$LEAN_PATH/C9EightTwoPreShard1.olean" C9EightTwoPreShard1.lean | tee shard1.log
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          rows=re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]*)\]",Path("shard1.log").read_text())
+          assert {k for k,v in rows}=={f"C9EightTwo.preReject{i}" for i in [30,31,33,35,36,38,39,41,42,45,46,52,56,60,63,64,66,67]},rows
+          assert all({a.strip() for a in v.split(",") if a.strip()}<={"propext","Classical.choice","Quot.sound"} for k,v in rows),rows
+          print(len(rows),"named standard-only audits")
+          PY
+          leanchecker --fresh C9EightTwoPreShard1
+          echo "Shard 1 verified; native graph necessity remains separate."
+      - name: Shard 2 - exact 18 numeric pre-shape exclusions
+        run: |
+          set -euo pipefail
+          export LEAN_PATH="$RUNNER_TEMP/pre"
+          lean -DwarningAsError=true -o "$LEAN_PATH/C9EightTwoPreShard2.olean" C9EightTwoPreShard2.lean | tee shard2.log
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          rows=re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]*)\]",Path("shard2.log").read_text())
+          assert {k for k,v in rows}=={f"C9EightTwo.preReject{i}" for i in [69,70,72,73,74,75,76,78,79,80,82,83,86,91,93,94,95,96]},rows
+          assert all({a.strip() for a in v.split(",") if a.strip()}<={"propext","Classical.choice","Quot.sound"} for k,v in rows),rows
+          print(len(rows),"named standard-only audits")
+          PY
+          leanchecker --fresh C9EightTwoPreShard2
+          echo "Shard 2 verified; native graph necessity remains separate."
