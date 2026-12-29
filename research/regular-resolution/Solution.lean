@@ -2,21 +2,21 @@ import Bounds
 
 namespace Fair
 
-/-- The worst regular effective-depth score below a dyadic variable
-budget has leading coefficient two, even at deficiency one. -/
-theorem regular_resolution_envelope (h : ℕ) (hh : 64 ≤ h) :
+/-- The worst regular effective-depth score at a scale of
+128 h² 2^h is 2h up to bounded additive error, even at deficiency one. -/
+theorem regular_resolution_envelope (h : ℕ) (hh : 16 ≤ h) :
     (∀ (V C : Type) [Fintype V] [Fintype C] [DecidableEq V] [DecidableEq C],
-      Fintype.card V ≤ 2^h → ∀ (F : C → Clause V) (p : C → ℝ),
-      Derives F ∅ ∅ p → score F p ≤ 2*(h:ℝ) + 4) ∧
+      Fintype.card V ≤ 128*h^2*2^h → ∀ (F : C → Clause V) (p : C → ℝ),
+      Derives F ∅ ∅ p → score F p ≤ 2*(h:ℝ) + 16) ∧
     (∃ (m k : ℕ) (p : Idx m k → ℝ),
-      Fintype.card (Var m k) ≤ 2^h ∧
+      Fintype.card (Var m k) ≤ 128*h^2*2^h ∧
       Fintype.card (Idx m k) = Fintype.card (Var m k) + 1 ∧
       Function.Injective (blocks m k) ∧ Minimal (blocks m k) ∧
       Derives (blocks m k) ∅ ∅ p ∧
-      2*(h:ℝ) - 6*(Nat.clog 2 h : ℝ) - 15 ≤ score (blocks m k) p) := by
+      2*(h:ℝ) - 1 ≤ score (blocks m k) p) := by
   constructor
   · intro V C _ _ _ _ hn F p d
-    exact ceiling h hn F p d
+    exact ceiling h hh hn F p d
   · exact witness h hh
 
 end Fair

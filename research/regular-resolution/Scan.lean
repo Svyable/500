@@ -29,7 +29,7 @@ private lemma selector (s : Finset (Fin m)) :
       (∑ r, Real.sqrt (a r)) ≤ 3 ∧
       ∀ (A : Finset (Var m k)) (f : Fin m → Fin k), (∀ i ∈ s, y i ∉ A) →
         ∃ p, Derives (blocks m k) A (ys s ∪ negs s f) p ∧
-          (∀ i j, p (edge i j) ≤ a i) := by
+          (∀ i j, p (edge i j) ≤ a i * point (f i) j) := by
   induction s using Finset.induction_on with
   | empty =>
     refine ⟨fun _ => 0, fun _ => le_rfl, fun _ _ => rfl, by simp, ?_⟩
@@ -80,13 +80,14 @@ private lemma selector (s : Finset (Fin m)) :
           exact dp
         · exact Derives.leaf _ (edge i (f i))
       · intro r j
-        have h : point (edge i (f i)) (edge r j) ≤ point i r := by
+        have h : point (edge i (f i)) (edge r j) = point i r * point (f r) j := by
           by_cases h : r = i
           · subst r
             simp [point,edge]
-            split <;> norm_num
           · simp [point,edge,h]
-        exact div_le_div_of_nonneg_right (add_le_add (ep r j) h) (by norm_num)
+        unfold avg b
+        rw [h]
+        linarith only [ep r j]
 
 
 private def free (s : Finset (Fin m)) (A : Finset (Var m k)) : Prop :=
@@ -101,33 +102,71 @@ private lemma free_add {s : Finset (Fin m)} {i : Fin m} {A : Finset (Var m k)}
     have ne : r ≠ i := by rintro rfl; contradiction
     simp [show x r t ≠ x i j by simp [x, ne], hf.2 r hr t]
 
-/-- Query the remaining columns J of row i. A failed test immediately
-enters a continuation proving B with one more negative literal. -/
-private lemma test (a : Fin m → ℝ) (ha : ∀ r, 0 ≤ a r)
-    (s : Finset (Fin m)) (i : Fin m) (hi : i ∉ s) (B : Clause (Var m k))
-    (clean : ∀ j, x i j ∉ supp B) (b : ℝ)
-    (next : ∀ (A : Finset (Var m k)) (j : Fin k), free s A →
+private def caps (a : Fin m → ℝ) (i : Fin m) (G : Fin m → Fin k → ℝ)
+    (u : Fin k → ℝ) (r : Fin m) (j : Fin k) : ℝ :=
+  if r = i then a i * u j else G r j
+
+private def Tests (m : ℕ) (J : Finset (Fin k)) (u : Fin k → ℝ) : Prop :=
+  ∀ (a : Fin m → ℝ) (_ha : ∀ r, 0 ≤ a r) (G : Fin m → Fin k → ℝ)
+    (_hG : ∀ r j, 0 ≤ G r j)
+    (s : Finset (Fin m)) (i : Fin m) (_hi : i ∉ s) (B : Clause (Var m k))
+    (_clean : ∀ j, x i j ∉ supp B) (b : ℝ)
+    (_next : ∀ (A : Finset (Var m k)) (j : Fin k), free s A →
       ∃ p, Derives (blocks m k) A (insert (x i j,false) B) p ∧
-        (∀ r t, p (edge r t) ≤ a r) ∧ (∀ r ∈ s, b ≤ p (big r)) ∧ 0 ≤ p (big i))
-    (J : Finset (Fin k)) (A : Finset (Var m k)) (hf : free s A)
-    (hj : ∀ j ∈ J, x i j ∉ A) :
+        (∀ r t, p (edge r t) ≤ caps a i G (point j) r t) ∧
+        (∀ r ∈ s, b ≤ p (big r)) ∧ 0 ≤ p (big i))
+    (A : Finset (Var m k)) (_hf : free s A)
+    (_hj : ∀ j ∈ J, x i j ∉ A),
     ∃ p, Derives (blocks m k) A (xs i J ∪ (if J = ∅ then ∅ else B)) p ∧
-      (∀ r t, p (edge r t) ≤ a r) ∧
+      (∀ r t, p (edge r t) ≤ caps a i G u r t) ∧
       (∀ r ∈ s, (1 - (1/2 : ℝ)^J.card)*b ≤ p (big r)) ∧
-      (1/2 : ℝ)^J.card ≤ p (big i) := by
-  induction J using Finset.induction_on generalizing A with
+      (1/2 : ℝ)^J.card ≤ p (big i)
+
+/-- A fixed order of the remaining tests supplies a common bound on the
+first failure probabilities, regardless of the earlier outcomes. -/
+private lemma test (m : ℕ) (J : Finset (Fin k)) :
+    ∃ u : Fin k → ℝ, (∀ j, 0 ≤ u j) ∧ (∀ j ∉ J, u j = 0) ∧
+      (∑ j, Real.sqrt (u j)) ≤ 3 ∧ Tests m J u := by
+  induction J using Finset.induction_on with
   | empty =>
+    refine ⟨fun _ => 0, fun _ => le_rfl, fun _ _ => rfl, by simp, ?_⟩
+    intro a ha G hG s i hi B clean b next A hf hj
     refine ⟨point (big i), ?_, ?_, ?_, ?_⟩
     · simpa [xs, big, blocks] using Derives.leaf (F := blocks m k) A (big i)
     · intro r t
-      simpa [point, edge, big] using ha r
+      by_cases h : r = i
+      · simp [point, edge, big, caps, h]
+      · simpa [point, edge, big, caps, h] using hG r t
     · intro r _
       simp [point, big]
       split <;> norm_num
     · simp [point]
   | @insert j J nj ih =>
+    obtain ⟨u, hu, hz, hb, ih⟩ := ih
+    let v := fun r => (u r + point j r) / 2
+    refine ⟨v, ?_, ?_, ?_, ?_⟩
+    · intro r
+      have := hu r
+      unfold v point
+      split <;> positivity
+    · intro r hr
+      simp only [mem_insert, not_or] at hr
+      simp [v, point, hr.1, hz r hr.2]
+    · calc
+        _ ≤ ∑ r, (3/4 * Real.sqrt (u r) + 3/4 * point j r) := by
+          apply sum_le_sum
+          intro r _
+          by_cases h : r = j
+          · subst r
+            simpa [v, point, hz j nj] using root_half (u := 1) (by norm_num)
+          · simpa [v, point, h] using root_half (hu r)
+        _ ≤ 3 := by
+          rw [sum_add_distrib, ← mul_sum, ← mul_sum]
+          simp only [point, sum_ite_eq', mem_univ, ite_true]
+          linarith
+    intro a ha G hG s i hi B clean b next A hf hj
     have hf' := free_add hi hf j
-    obtain ⟨p, dp, ep, bp, ip⟩ := ih _ hf' (by
+    obtain ⟨p, dp, ep, bp, ip⟩ := ih a ha G hG s i hi B clean b next _ hf' (by
       intro t ht
       have nt : t ≠ j := by rintro rfl; contradiction
       simp [show x i t ≠ x i j by simp [x,nt], hj t (by simp [ht])])
@@ -147,8 +186,10 @@ private lemma test (a : Fin m → ℝ) (ha : ∀ r, 0 ≤ a r)
       simp only [insert_ne_empty, ↓reduceIte, supp, image_union, mem_union, not_or]
       exact ⟨by simp [xs,x], clean j⟩
     · intro r t
-      unfold avg
-      linarith [ep r t, eq r t]
+      have l := ep r t
+      have rr := eq r t
+      unfold avg v
+      by_cases hr : r = i <;> simp only [caps,hr,↓reduceIte] at l rr ⊢ <;> linarith only [l,rr]
     · intro r hr
       rw [card_insert_of_notMem nj, pow_succ]
       unfold avg
@@ -163,17 +204,22 @@ private lemma nn {A : Finset (Var m k)} {L : Clause (Var m k)} {p : Idx m k → 
   | leaf => unfold point; split <;> norm_num
   | step _ _ _ _ ih1 ih2 => exact div_nonneg (add_nonneg ih1 ih2) (by norm_num)
 
-private lemma run (hk : 0 < k) (a : Fin m → ℝ) (ha : ∀ r, 0 ≤ a r)
+private def envelope (a : Fin m → ℝ) (u : Fin k → ℝ) (s : Finset (Fin m))
+    (f : Fin m → Fin k) (r : Fin m) (t : Fin k) :=
+  a r * (if r ∈ s then u t else point (f r) t)
+
+private lemma run (u : Fin k → ℝ) (hu : ∀ j, 0 ≤ u j) (tests : Tests m univ u)
+    (hk : 0 < k) (a : Fin m → ℝ) (ha : ∀ r, 0 ≤ a r)
     (terminal : ∀ (A : Finset (Var m k)) (f : Fin m → Fin k), (∀ i, y i ∉ A) →
-      ∃ p, Derives (blocks m k) A (negs univ f) p ∧ (∀ i j, p (edge i j) ≤ a i))
+      ∃ p, Derives (blocks m k) A (negs univ f) p ∧ (∀ i j, p (edge i j) ≤ a i * point (f i) j))
     (s : Finset (Fin m)) (A : Finset (Var m k)) (f : Fin m → Fin k) (hf : free s A) :
     ∃ p, Derives (blocks m k) A (negs (univ \ s) f) p ∧
-      (∀ i j, p (edge i j) ≤ a i) ∧
+      (∀ i j, p (edge i j) ≤ envelope a u s f i j) ∧
       ∀ r ∈ s, (1 - (1/2 : ℝ)^k)^s.card * (1/2 : ℝ)^k ≤ p (big r) := by
   induction s using Finset.induction_on generalizing A f with
   | empty =>
     obtain ⟨p,dp,ep⟩ := terminal A f hf.1
-    exact ⟨p, by simpa using dp, ep, by simp⟩
+    exact ⟨p, by simpa using dp, by simpa [envelope] using ep, by simp⟩
   | @insert i s hi ih =>
     let B := negs (univ \ insert i s) f
     let q := (1/2 : ℝ)^k
@@ -182,14 +228,26 @@ private lemma run (hk : 0 < k) (a : Fin m → ℝ) (ha : ∀ r, 0 ≤ a r)
       simp [B, supp, negs, x]
     have sub : free s A :=
       ⟨hf.1, fun r hr => hf.2 r (mem_insert_of_mem hr)⟩
+    let G := envelope a u s f
+    have hg (r : Fin m) (t : Fin k) : 0 ≤ G r t := by
+      unfold G envelope
+      apply mul_nonneg (ha r)
+      split
+      · exact hu t
+      · unfold point; split <;> norm_num
     have next : ∀ (A' : Finset (Var m k)) (j : Fin k), free s A' →
         ∃ p, Derives (blocks m k) A' (insert (x i j,false) B) p ∧
-          (∀ r t, p (edge r t) ≤ a r) ∧ (∀ r ∈ s, (1-q)^s.card*q ≤ p (big r)) ∧
+          (∀ r t, p (edge r t) ≤ caps a i G (point j) r t) ∧ (∀ r ∈ s, (1-q)^s.card*q ≤ p (big r)) ∧
           0 ≤ p (big i) := by
       intro A' j hf'
       let g := fun r => if r = i then j else f r
       obtain ⟨p, dp, ep, bp⟩ := ih A' g hf'
-      refine ⟨p, ?_, ep, bp, nn dp _⟩
+      have ep' (r : Fin m) (t : Fin k) : p (edge r t) ≤ caps a i G (point j) r t := by
+        by_cases hr : r = i
+        · subst r
+          simpa [envelope,caps,g,hi] using ep i t
+        · simpa [G,envelope,caps,g,hr] using ep r t
+      refine ⟨p, ?_, ep', bp, nn dp _⟩
       have e : negs (univ \ insert i s) g = B := by
         apply Finset.image_congr
         intro r hr
@@ -199,13 +257,18 @@ private lemma run (hk : 0 < k) (a : Fin m → ℝ) (ha : ∀ r, 0 ≤ a r)
       unfold negs at dp e
       rw [image_insert, e, show g i = j by simp [g]] at dp
       exact dp
-    obtain ⟨p,dp,ep,bp,ip⟩ := test a ha s i hi B clean ((1-q)^s.card*q)
-      next univ A sub (fun j _ => hf.2 i (mem_insert_self ..) j)
+    obtain ⟨p,dp,ep,bp,ip⟩ := tests a ha G hg s i hi B clean ((1-q)^s.card*q)
+      next A sub (fun j _ => hf.2 i (mem_insert_self ..) j)
     have un : (univ : Finset (Fin k)) ≠ ∅ := Finset.nonempty_iff_ne_empty.mp
       ⟨⟨0,hk⟩, mem_univ _⟩
     simp [xs, un] at dp
     rw [card_univ, Fintype.card_fin] at bp ip
-    refine ⟨p, dp, ep, ?_⟩
+    refine ⟨p, dp, ?_, ?_⟩
+    · intro r t
+      by_cases hr : r = i
+      · subst r
+        simpa [envelope,caps] using ep i t
+      · simpa [G,envelope,caps,hr] using ep r t
     intro r hr
     rw [card_insert_of_notMem hi]
     rcases mem_insert.mp hr with rfl | hr
@@ -219,16 +282,18 @@ private lemma run (hk : 0 < k) (a : Fin m → ℝ) (ha : ∀ r, 0 ≤ a r)
 /-- The full tree with a lower bound on every block mass and a common
 summable envelope for the binary clauses. -/
 theorem scan (m k : ℕ) (hk : 0 < k) (hm : 2*m ≤ 2^k) :
-    ∃ (p : Idx m k → ℝ) (a : Fin m → ℝ), Derives (blocks m k) ∅ ∅ p ∧
-      (∑ i, Real.sqrt (a i)) ≤ 3 ∧ (∀ i j, p (edge i j) ≤ a i) ∧
+    ∃ (p : Idx m k → ℝ) (a : Fin m → ℝ) (u : Fin k → ℝ), Derives (blocks m k) ∅ ∅ p ∧
+      (∀ i, 0 ≤ a i) ∧ (∑ i, Real.sqrt (a i)) ≤ 3 ∧ (∑ j, Real.sqrt (u j)) ≤ 3 ∧
+      (∀ i j, p (edge i j) ≤ a i * u j) ∧
       (∀ i, (1/2 : ℝ)^k / 2 ≤ p (big i)) := by
   obtain ⟨a,ha,_,h3,hend⟩ := selector (k := k) (univ : Finset (Fin m))
   have terminal : ∀ (A : Finset (Var m k)) (f : Fin m → Fin k), (∀ i, y i ∉ A) →
-      ∃ p, Derives (blocks m k) A (negs univ f) p ∧ (∀ i j, p (edge i j) ≤ a i) := by
+      ∃ p, Derives (blocks m k) A (negs univ f) p ∧ (∀ i j, p (edge i j) ≤ a i * point (f i) j) := by
     intro A f h
     simpa [ys] using hend A f (fun i _ => h i)
-  obtain ⟨p,dp,ep,bp⟩ := run hk a ha terminal univ ∅ (fun _ => ⟨0,hk⟩) (by simp [free])
-  refine ⟨p,a,by simpa [negs] using dp,h3,ep,?_⟩
+  obtain ⟨u,hu,_,u3,tests⟩ := test m (univ : Finset (Fin k))
+  obtain ⟨p,dp,ep,bp⟩ := run u hu tests hk a ha terminal univ ∅ (fun _ => ⟨0,hk⟩) (by simp [free])
+  refine ⟨p,a,u,by simpa [negs] using dp,ha,h3,u3,by simpa [envelope] using ep,?_⟩
   intro i
   specialize bp i (mem_univ i)
   rw [card_univ, Fintype.card_fin] at bp
