@@ -345,3 +345,108 @@ name = "CycleNineM9T3TreeNative"
 
 [[lean_lib]]
 name = "CycleNineM9T3CensusNative"
+
+[[lean_lib]]
+name = "C9NineThreeFrames"
+
+[[lean_lib]]
+name = "CycleNineM9T3Close"
+
+[[lean_lib]]
+name = "C9ThreeDemandFrames0"
+
+[[lean_lib]]
+name = "C9ThreeDemandFrames1"
+
+[[lean_lib]]
+name = "C9ThreeDemandFrames2"
+
+[[lean_lib]]
+name = "C9ThreeDemandFrames3"
+
+[[lean_lib]]
+name = "C9ThreeDemandFrames4"
+
+[[lean_lib]]
+name = "C9ThreeDemandFrames5"
+
+[[lean_lib]]
+name = "C9ThreeDemandFrames6"
+
+[[lean_lib]]
+name = "C9ThreeDemandFrames7"
+
+[[lean_lib]]
+name = "C9ThreeDemandFrames8"
+
+[[lean_lib]]
+name = "C9ThreeDemandFrames9"
+
+[[lean_lib]]
+name = "C9ThreeDemandFrames10"
+
+[[lean_lib]]
+name = "C9ThreeDemandFrames11"
+
+[[lean_lib]]
+name = "C9ThreeDemandFrames12"
+
+[[lean_lib]]
+name = "C9ThreeDemandFrames13"
+
+[[lean_lib]]
+name = "C9ThreeDemandFrames14"
+
+[[lean_lib]]
+name = "C9ThreeDemandFrames15"
+
+[[lean_lib]]
+name = "C9ThreeDemandFrames16"
+
+[[lean_lib]]
+name = "C9ThreeDemandFrames17"
+
+[[lean_lib]]
+name = "C9ThreeDemandFrames18"
+
+[[lean_lib]]
+name = "C9ThreeDemandFrames19"
+
+[[lean_lib]]
+name = "C9ThreeDemandFrames20"
+
+[[lean_lib]]
+name = "C9ThreeDemandFrames21"
+
+[[lean_lib]]
+name = "C9ThreeDemandFrames22"
+
+[[lean_lib]]
+name = "C9ThreeDemandFrames23"
+
+[[lean_lib]]
+name = "C9ThreeDemandFrames24"
+
+[[lean_lib]]
+name = "C9ThreeDemandFrames25"
+
+[[lean_lib]]
+name = "C9ThreeDemandFrames26"
+
+[[lean_lib]]
+name = "C9ThreeDemandFrames27"
+
+[[lean_lib]]
+name = "C9ThreeDemandFrames28"
+
+[[lean_lib]]
+name = "C9ThreeDemandFrames29"
+
+[[lean_lib]]
+name = "C9ThreeDemandFrames30"
+
+[[lean_lib]]
+name = "C9ThreeDemandFrames31"
+
+[[lean_lib]]
+name = "C9ThreeDemandAll417"
