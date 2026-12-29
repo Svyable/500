@@ -103,7 +103,7 @@ theorem numericDirect8_degree (F : EightSpokeTwoContext T) (hD : T.DoubleSet={0}
 
 
 theorem numericShared8_degree (F : EightSpokeTwoContext T) (hD : T.DoubleSet={0})
-    {r : Fin 9} (hr : r∈spokeReps9 {0}) :
+    {r : Fin 9} (_hr : r∈spokeReps9 {0}) :
     (C9Loss4.neighbours T.numericShared8 r.val).length=
       (T.multiMasks9.filter fun L=>r∈L).card := by
   let es := T.numericShared8

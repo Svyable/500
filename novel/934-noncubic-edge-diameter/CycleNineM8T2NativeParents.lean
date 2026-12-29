@@ -20,8 +20,17 @@ theorem count_nodup_if_mem8 {A : Type*} [DecidableEq A] (xs : List A) (a : A)
     have h := List.nodup_cons.mp hn
     by_cases he : x=a
     · subst x
-      simp [List.count_cons,h.1,ih h.2]
-    · simp [List.count_cons,he,Ne.symm he,ih h.2]
+      simp [h.1,ih h.2]
+    · simp [he,Ne.symm he,ih h.2]
+
+theorem count_replicate_eq8 (A M : Finset (Fin 9)) (n : Nat) :
+    (List.replicate n A).count M=if M=A then n else 0 := by
+  by_cases h : M=A
+  · subst M
+    simp
+  · induction n with
+    | zero => simp [h]
+    | succ n ih => simp [List.replicate_succ,h,Ne.symm h,ih]
 
 theorem pairMap_nodup8 (es : List C9Loss4.Edge) (hs : es.Sublist allPairs8) :
     (es.map pairMask8).Nodup := by
@@ -47,7 +56,9 @@ theorem numericShared8_indicator (F : EightSpokeTwoContext T) (hD : T.DoubleSet=
   have hmem : M∈T.numericShared8.map pairMask8 ↔ M∈T.multiMasks9 := by
     rw [←T.numericShared8_image F hD]
     simp
-  rw [hmem]
+  by_cases h : M∈T.multiMasks9
+  · simp only [if_pos h,if_pos (hmem.mpr h)]
+  · simp only [if_neg h,if_neg (fun hm=>h (hmem.mp hm))]
 
 def singleSlot8 (f : C9EightTwo.Frame) (u : Nat) : Nat :=
     3-(C9EightTwo.raw [u]).length-(C9Loss4.neighbours f.direct u).length-
@@ -89,7 +100,7 @@ theorem numericParents_count8 (F : EightSpokeTwoContext T) (hD : T.DoubleSet={0}
   rw [hD]
   rw [←sum_congr rfl (fun r hr=>congrArg (fun n=>if M={r} then n else 0) (hsum r hr))]
   rw [reps_mask_explicit8]
-  simp [C9EightTwo.reps,List.count_append,List.count_replicate,pairLabel8,eq_comm]
+  simp [C9EightTwo.reps,List.count_append,count_replicate_eq8,pairLabel8,-List.count_replicate]
 
 /-- An actual ordered positive list realizes every numeric parent slot,
 not merely its number of distinct masks. -/

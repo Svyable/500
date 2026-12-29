@@ -43,8 +43,8 @@ jobs:
           test "$(git hash-object C9Loss4ReachComplete.lean)" = "1e21f591702c5aaa3162e361bb86279488b1de2f"
           test "$(git hash-object CycleNineM8T2NumericMasks.lean)" = "37edf62200ee679a9027c064b23f0cd9ebe19c2e"
           test "$(git hash-object CycleNineM8T2Demand.lean)" = "def3e6512faa7499aeb94cd05d490455a352cc7a"
-          test "$(git hash-object CycleNineM8T2NumericDegree.lean)" = "c99ca53b3b5c83806c331687e355c5a9b8fe2ddf"
-          test "$(git hash-object CycleNineM8T2NativeParents.lean)" = "75e7fb520269cb1de220acfb27f821a6fd9229dd"
+          test "$(git hash-object CycleNineM8T2NumericDegree.lean)" = "1148132b5078600394d1d271875af94637088de0"
+          test "$(git hash-object CycleNineM8T2NativeParents.lean)" = "dfd9e38db879c51208fc0f9a75bf5ba4cd3dd1d0"
           if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' CycleNineM8T2NumericDegree.lean CycleNineM8T2NativeParents.lean; then exit 1; fi
           python3 - <<'PY'
           from pathlib import Path
