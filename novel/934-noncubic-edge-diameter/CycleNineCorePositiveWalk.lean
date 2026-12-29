@@ -20,7 +20,7 @@ theorem core_adj_positive_or_core8 {a y : V} (ha : a∈T.CX9)
   by_cases hy : y∈T.CX9
   · exact Or.inl hy
   · obtain ⟨i,hi⟩ := T.core_adj_outside9 ha hy he
-    have hyO : y∈T.O9s := mem_sdiff.mpr ⟨adj_active G he.symm,hy⟩
+    have hyO : y∈T.O9s := mem_sdiff.mpr ⟨adj_active G he,hy⟩
     have hq : 0<T.qR1 y := by
       apply card_pos.mpr
       refine ⟨T.X i,mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr ?_,T.X9s_mem i⟩⟩

@@ -22,9 +22,18 @@ theorem native_row_from_edges8 (es : List C9Loss4.Edge) (a b : Nat)
     ∃ e∈es,(a=e.1∧b=e.2)∨(a=e.2∧b=e.1) := by
   have hh := (C9Loss4.row_addEdges_iff _ _ a b (by simpa using hvalid)).mp h
   rcases hh with hh|hh
-  · have hzero : (List.replicate 32 (0:Nat)).getD a 0=0 := by
-      simp [List.getD_eq_getElem?_getD]
-    simp [hzero] at hh
+  · have hr : ∀ n i : Nat, (List.replicate n (0:Nat)).getD i 0 = 0 := by
+      intro n i
+      induction i generalizing n with
+      | zero => cases n <;> rfl
+      | succ i ih =>
+        cases n with
+        | zero => rfl
+        | succ n =>
+          change (List.replicate n (0:Nat)).getD i 0 = 0
+          exact ih n
+    rw [hr] at hh
+    simp at hh
   · exact hh
 
 /-- General native girth-safe insertion from two disjoint edge lists.

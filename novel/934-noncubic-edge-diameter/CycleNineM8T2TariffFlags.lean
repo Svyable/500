@@ -67,25 +67,30 @@ theorem native_directCover_near8 (F : EightSpokeTwoContext T) (f : C9EightTwo.Fr
     exact C9Loss4.near_complete g _ _ _ h
   rcases (T.directCover9_spec i z).mp hflag with ⟨k,hk,hk'⟩|⟨k,hk,hk'⟩
   · have h := htwo k hk
-    rcases hk' with rfl|rfl|rfl|rfl
-    · have he : G.Adj (T.C (i-1)) (T.C i) := by
-        have hh : (i-1)+1=i := (by decide +kernel : ∀ i : Fin 9,(i-1)+1=i) i
-        exact hh ▸ T.cyc_next (i-1)
+    rcases hk' with hprev|hzero|hnext|hplus
+    · rw [hprev] at h
+      have he : G.Adj (T.C (i-1)) (T.C i) := (T.cyc_prev i).symm
       exact Or.inl (hreach i (.edge h (hstep _ _ (T.C_mem_CX9 _) (T.C_mem_CX9 _) he)))
-    · exact Or.inl (hreach i (.stay h))
-    · exact Or.inr (hreach (i+1) (.stay h))
-    · have he : G.Adj (T.C (i+2)) (T.C (i+1)) := by
-        have hh : (i+2)-1=i+1 := (by decide +kernel : ∀ i : Fin 9,(i+2)-1=i+1) i
-        exact hh ▸ T.cyc_prev (i+2)
+    · rw [hzero] at h
+      exact Or.inl (hreach i (.stay h))
+    · rw [hnext] at h
+      exact Or.inr (hreach (i+1) (.stay h))
+    · rw [hplus] at h
+      have he : G.Adj (T.C (i+2)) (T.C (i+1)) := by
+        have hh : (i+1)+1=i+2 := (by decide +kernel : ∀ i : Fin 9,(i+1)+1=i+2) i
+        have hb := (T.cyc_next (i+1)).symm
+        rwa [hh] at hb
       exact Or.inr (hreach (i+1) (.edge h (hstep _ _ (T.C_mem_CX9 _) (T.C_mem_CX9 _) he)))
   · obtain ⟨r,hkr,hrz⟩ := T.mem_spokePathLabels9.mp hk
     have h1 := (hchild r z hz hrz).2
     have h2 := hstep (T.X r) (T.X k) (T.X_mem_CX9 r) (T.X_mem_CX9 k) hkr.symm
     have h3 := hstep (T.X k) (T.C k) (T.X_mem_CX9 k) (T.C_mem_CX9 k) (T.CX k).symm
     have h : C9Loss4.RowWithin g (idx z) 3 (idx (T.C k)) := .edge (.edge (.edge .zero h1) h2) h3
-    rcases hk' with rfl|rfl
-    · exact Or.inl (hreach i h)
-    · exact Or.inr (hreach (i+1) h)
+    rcases hk' with hzero|hnext
+    · rw [hzero] at h
+      exact Or.inl (hreach i h)
+    · rw [hnext] at h
+      exact Or.inr (hreach (i+1) h)
 
 #print axioms raw4_near8
 #print axioms native_directCover_near8
