@@ -200,7 +200,7 @@ theorem numeric_parent_count9 (M : Finset (Fin 9)) :
         (C9NineThree.singleSlot (sortedNumericList T) (sortedShared T) u)
         ({label9 u}:Finset (Fin 9))) := by
     simp [C9NineThree.parents,toMask,List.map_append,List.map_flatMap,
-      List.map_replicate,List.map_map]
+      List.map_replicate]
   rw [hlabels,List.count_append,F.shared_mask_indicator9]
   congr 1
 
