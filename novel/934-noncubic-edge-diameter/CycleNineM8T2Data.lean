@@ -51,7 +51,7 @@ theorem parent_getD_mem8 (u : Fin (C9EightTwo.P T.numericFrame8)) :
     (C9EightTwo.parents T.numericFrame8).getD u.val []∈C9EightTwo.parents T.numericFrame8 := by
   have hlt : u.val<(C9EightTwo.parents T.numericFrame8).length := u.isLt
   rw [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem hlt]
-  exact List.getElem_mem
+  exact List.getElem_mem hlt
 
 theorem numeric_data_q_proj8 (f : C9EightTwo.Frame) :
     (C9EightTwo.data f).q=(C9EightTwo.parents f).map List.length := by
@@ -160,8 +160,9 @@ theorem actual_numeric_a4_8 (F : EightSpokeTwoContext T) (hD : T.DoubleSet={0})
   have hindex : idx (P u)=17+u.val := T.nativeIndex8_positive P hP u
   rw [hindex] at hr
   have hdata : (C9EightTwo.data f).a4.getD u.val 0=C9EightTwo.raw4 (C9EightTwo.core f) u.val := by
-    rw [numeric_data_a4_proj8]
-    simp [List.getD_eq_getElem?_getD,u.isLt]
+    have hlt : u.val<(List.range (C9EightTwo.P f)).length := by simpa [f] using u.isLt
+    rw [numeric_data_a4_proj8,List.getD_eq_getElem?_getD,List.getElem?_map,List.getElem?_eq_getElem hlt]
+    simp
   rw [hdata]
   exact (raw4_near8 _ _ _).mpr hr
 
