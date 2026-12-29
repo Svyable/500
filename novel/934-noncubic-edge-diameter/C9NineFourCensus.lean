@@ -276,6 +276,7 @@ theorem generated_mem_of_sublist (f : Frame)
     (hlen : f.shared.length≤2) : f∈generatedShared f.direct := by
   cases f with
   | mk direct shared =>
+    change shared.length≤2 at hlen
     apply List.mem_map.mpr
     refine ⟨shared,?_,rfl⟩
     apply List.mem_flatMap.mpr
