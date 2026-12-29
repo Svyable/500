@@ -149,7 +149,7 @@ theorem data_ell_native {u : Nat} (hu : u<K.xs.length) :
 
 theorem pp_unweighted_sublist :
     K.ppList.Sublist (C9Loss4.unorderedPairs (List.range F.nativeParents.length)) :=
-  List.filter_sublist _
+  List.filter_sublist
 
 theorem ppNbr_mem (u v : Nat) :
     v∈C9Loss4.neighbours K.ppList u ↔
@@ -162,7 +162,7 @@ theorem ppNbr_mem (u v : Nat) :
     · have hb := K.ppList_bounds (v,u) h
       exact ⟨hb.2.1,hb.1,((K.ppList_mem (v,u)).mp h).2.2.symm⟩
   · rintro ⟨hu,hv,ha⟩
-    have hne : u≠v := by intro h; subst v; exact G.loopless _ ha
+    have hne : u≠v := by intro h; subst v; exact ha.ne rfl
     have hl := K.len_parents
     rcases lt_or_gt_of_ne hne with h|h
     · exact Or.inl ((K.ppList_mem (u,v)).mpr ⟨h,by omega,ha⟩)
@@ -219,7 +219,8 @@ theorem actual_pp_degree (u : Nat) :
       have hl := K.len_parents
       change (F.nativeParents.map List.length).getD u 0=0
       simp [List.getD_eq_getElem?_getD,List.getElem?_eq_none (by simpa using (show F.nativeParents.length≤u by omega))]
-    simp [hz,hd]
+    rw [hd,hz]
+    simp
 
 theorem actual_rem_eq {u : Nat} (hu : u<K.xs.length) :
     3-K.d.q.getD u 0-(C9Loss4.neighbours K.ppList u).length=

@@ -38,7 +38,7 @@ theorem blankRow_nodup (b : V) : (K.blankRow b).Nodup :=
   List.nodup_range.filter _
 
 theorem blankRow_pairwise (b : V) : (K.blankRow b).Pairwise (·<·) :=
-  List.pairwise_lt_range.sublist (List.filter_sublist _)
+  List.pairwise_lt_range.sublist List.filter_sublist
 
 theorem blankRow_image (b : V) :
     (K.blankRow b).toFinset.image (fun u=>K.lab (18+u))=G.neighborFinset b∩T.L9s := by
