@@ -38,7 +38,7 @@ jobs:
           timeout 120s lean -DwarningAsError=true -o Erdos542/Cert.olean Erdos542/Cert.lean
           mkdir -p Erdos542/Cert
           cp "$GITHUB_WORKSPACE/research/erdos-542-certificate-audit/Small.lean" Erdos542/Cert/Small.lean
-          cp "$GITHUB_WORKSPACE/research/erdos-542-certificate-audit/Tier1500.lean" Erdos542/Cert/Tier1500.lean
+          cp "$GITHUB_WORKSPACE/research/erdos-542-certificate-audit/Chunks1500.lean" Erdos542/Cert/Chunks1500.lean
       - name: Small exact subgate and named axioms, independent replay
         shell: bash
         run: |
@@ -64,33 +64,44 @@ jobs:
                   assert set(re.search(r'\[(.*?)\]',line).group(1).replace(' ','').split(','))<= {'propext','Classical.choice','Quot.sound'},line
           PY
           timeout 120s leanchecker -v Erdos542.Cert.Small
-      - name: Bounded exact production DE harmonic accumulator (reported separately)
+      - name: Production-length harmonic sweep on explicit table and native projection
         shell: bash
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/e542/donor"
           export LEAN_PATH="$PWD"
-          set +e
-          timeout 180s lean -DwarningAsError=true -o Erdos542/Cert/Tier1500.olean Erdos542/Cert/Tier1500.lean
-          status=$?
-          set -e
-          echo "Production harmonic accumulator build exit=$status"
-          if [ "$status" != 0 ]; then
-            echo "::notice::Production DE harmonic accumulator remains unverified (exit $status). No full certificate closure."
-            exit 0
-          fi
-          cat > TierAudit.lean <<'LEAN'
-          import Erdos542.Cert.Tier1500
-          #print axioms Erdos542.Cert.Audit.first_DE_harmonic_exact
+          timeout 300s lean -DwarningAsError=true -o Erdos542/Cert/Chunks1500.olean Erdos542/Cert/Chunks1500.lean
+          cat > ChunkAudit.lean <<'LEAN'
+          import Erdos542.Cert.Chunks1500
+          #print axioms Erdos542.Cert.Audit.muStep_projection
+          #print axioms Erdos542.Cert.Audit.runChunks_congr_interval
+          #print axioms Erdos542.Cert.Audit.harmonicChunk00
+          #print axioms Erdos542.Cert.Audit.harmonicChunk01
+          #print axioms Erdos542.Cert.Audit.harmonicChunk02
+          #print axioms Erdos542.Cert.Audit.harmonicChunk03
+          #print axioms Erdos542.Cert.Audit.harmonicChunk04
+          #print axioms Erdos542.Cert.Audit.harmonicChunk05
+          #print axioms Erdos542.Cert.Audit.harmonicChunk06
+          #print axioms Erdos542.Cert.Audit.harmonicChunk07
+          #print axioms Erdos542.Cert.Audit.harmonicChunk08
+          #print axioms Erdos542.Cert.Audit.harmonicChunk09
+          #print axioms Erdos542.Cert.Audit.harmonicChunk10
+          #print axioms Erdos542.Cert.Audit.harmonicChunk11
+          #print axioms Erdos542.Cert.Audit.harmonicChunk12
+          #print axioms Erdos542.Cert.Audit.harmonicChunk13
+          #print axioms Erdos542.Cert.Audit.harmonicChunk14
+          #print axioms Erdos542.Cert.Audit.mu1500Table_chunks
+          #print axioms Erdos542.Cert.Audit.mu1500Table_native
+          #print axioms Erdos542.Cert.Audit.first_DE_harmonic_of_rows
           LEAN
-          lean -DwarningAsError=true TierAudit.lean | tee tier-axioms.txt
+          lean -DwarningAsError=true ChunkAudit.lean | tee chunk-axioms.txt
           python3 - <<'PY'
           import re
-          lines=open('tier-axioms.txt').read().splitlines()
+          lines=open('chunk-axioms.txt').read().splitlines()
           audits=[x for x in lines if 'depends on axioms:' in x or 'does not depend on any axioms' in x]
-          assert len(audits)==1,audits
+          assert len(audits)==20,audits
           for line in audits:
               if '[' in line:
                   assert set(re.search(r'\[(.*?)\]',line).group(1).replace(' ','').split(','))<= {'propext','Classical.choice','Quot.sound'},line
           PY
-          timeout 120s leanchecker -v Erdos542.Cert.Tier1500
+          timeout 120s leanchecker -v Erdos542.Cert.Chunks1500
