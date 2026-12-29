@@ -219,3 +219,9 @@ name = "CycleNineM9T4Ordered"
 
 [[lean_lib]]
 name = "CycleNineM9T4Shared"
+
+[[lean_lib]]
+name = "C9NativeOrderedCensus"
+
+[[lean_lib]]
+name = "CycleNineM9T4Parents"
