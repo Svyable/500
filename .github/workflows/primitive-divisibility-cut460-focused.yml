@@ -1,0 +1,96 @@
+name: Focused divisibility-flow cut verification
+on:
+  push:
+    branches: ['research/primitive-divisibility-cut460']
+permissions:
+  contents: read
+concurrency:
+  group: primitive-cut-focused-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      MATHLIB_NO_CACHE_ON_UPDATE: '1'
+    defaults:
+      run:
+        shell: bash
+        working-directory: research/primitive-divisibility-cut460
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Install Lean
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh |
+            sh -s -- -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/lean" --version
+          "$HOME/.elan/bin/lake" --version
+      - name: Verify exact source and dependency pins
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          test "$(git hash-object --no-filters 'PrimitiveCut.lean')" = '6b06a7f7fc2d279911b36c43d5c8cc22dd8921d3'
+          test "$(git hash-object --no-filters 'GreedyCutBridge.lean')" = 'f1da6789f59d94b01b69456aeb0229bc723d5645'
+          test "$(git hash-object --no-filters 'PrimitiveCutTest.lean')" = 'cf922bb656aab01bf4a92bdfe8c4107c3801b80f'
+          test "$(git hash-object --no-filters 'lakefile.toml')" = '897f5b5d48ae6fbf49faa5dde769062f76a7fa38'
+          test "$(git hash-object --no-filters 'lean-toolchain')" = '00f848359b1cdaf7c12cd6b7acc5b4364752e154'
+          test "$(git hash-object --no-filters '.gitignore')" = 'c546baa351b4bbc992b54743d8ab029ea5e2c96b'
+          test "$(git hash-object --no-filters 'Audit.lean')" = '2de5ead82fbf329e895034b90d00f479c1c3cee3'
+          test "$(git hash-object --no-filters 'README.md')" = 'd395589d1abde35c76880f6d09e0470708244b6d'
+          lake update
+          test "$(git -C .lake/packages/Erdos460 rev-parse HEAD)" = 'b8239c46c9c78dba60356739499300e62af9ea51'
+          test "$(git -C .lake/packages/PrimeNumberTheoremAnd rev-parse HEAD)" = 'b47896b36cc6e36559189281330930ecf25fae7a'
+          test "$(git -C .lake/packages/TauCeti rev-parse HEAD)" = 'd91980bdc255e6e50506be147ad9bcb88eb9fcc0'
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 'fc4f59e577feb1a4956671bc04ac18aaaf8cd842'
+          test "$(git -C .lake/packages/PrimeCert rev-parse HEAD)" = 'd84a15cacfdc45ae1e96e56dd58158f871787870'
+          test "$(git -C .lake/packages/leancert rev-parse HEAD)" = '2aed3bcd72bf8a4eddcec4411904dc7df4d99dfc'
+          test "$(git -C .lake/packages/checkdecls rev-parse HEAD)" = '3d425859e73fcfbef85b9638c2a91708ef4a22d4'
+          test "$(git -C .lake/packages/LeanArchitect rev-parse HEAD)" = '6ab4e3f45b51913bf3ce60dd5f7eaea5a8e809a8'
+          test "$(git -C .lake/packages/plausible rev-parse HEAD)" = '054b228ce0ac61d767c6e71ba73a24728f191b72'
+          test "$(git -C .lake/packages/LeanSearchClient rev-parse HEAD)" = '4fb58e749ef3fc0395fe274f6cab70c2ea85f1c9'
+          test "$(git -C .lake/packages/importGraph rev-parse HEAD)" = '8370c640afcd1cc3fb1cb9bf1560cc66eafee5e0'
+          test "$(git -C .lake/packages/proofwidgets rev-parse HEAD)" = '2f0f3520daeac2d9310ff25b7a877a0e5cdaa203'
+          test "$(git -C .lake/packages/aesop rev-parse HEAD)" = '66ff77cf0c4c898799e4b94d14db55f7a02d0c5a'
+          test "$(git -C .lake/packages/Qq rev-parse HEAD)" = 'ff055a2fcc835935e0ae607339b455a5f5896b4b'
+          test "$(git -C .lake/packages/batteries rev-parse HEAD)" = 'b4b25a3886a16daacaf6615c2eea7170a6e8f458'
+          test "$(git -C .lake/packages/Cli rev-parse HEAD)" = '50810f72af7618bee62fe9800dc26e806c188703'
+          test "$(git hash-object --no-filters '.lake/packages/Erdos460/Finite.lean')" = 'b8dec2278ce5e973a2faa7665f453e713ce051c5'
+          test "$(git hash-object --no-filters '.lake/packages/Erdos460/GreedyScan.lean')" = 'aac278405ef62f602ad6658867f791ae9c409bad'
+          test "$(git hash-object --no-filters '.lake/packages/Erdos460/PrimeCapacity.lean')" = 'f0bf20ddd5e11701f925ed4a5267ee1b13b96dea'
+      - name: Fetch actual native import closure
+        run: |
+          set -euo pipefail
+          # Finite.lean publicly imports Mathlib; no unrelated analytic target is built.
+          lake exe cache get Mathlib
+      - name: Build the three specified modules and check warnings
+        run: |
+          set -euo pipefail
+          lake build PrimitiveCutTest
+          lake env lean -DwarningAsError=true PrimitiveCut.lean
+          lake env lean -DwarningAsError=true GreedyCutBridge.lean
+          lake env lean -DwarningAsError=true PrimitiveCutTest.lean
+      - name: Standard-only declaration audit
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true Audit.lean | tee "$RUNNER_TEMP/audit.log"
+          python3 - <<'PY'
+          import os,re,pathlib
+          text=pathlib.Path(os.environ['RUNNER_TEMP'],'audit.log').read_text()
+          expected=sum(l.startswith('#print axioms ') for l in pathlib.Path('Audit.lean').read_text().splitlines())
+          groups=re.findall(r'depends on axioms: \[([^\]]*)\]',text)
+          assert len(groups)+text.count('does not depend on any axioms')==expected,text
+          for g in groups:
+              assert set(x.strip() for x in g.split(',')) <= {'propext','Classical.choice','Quot.sound'},g
+          print(f'Standard-only named audits: {expected}')
+          PY
+      - name: Independent target-module replays
+        run: |
+          set -euo pipefail
+          lake env leanchecker --verbose PrimitiveCut
+          lake env leanchecker --verbose GreedyCutBridge
+          lake env leanchecker --verbose PrimitiveCutTest
