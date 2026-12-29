@@ -83,6 +83,7 @@ theorem shared_masks_image9 :
   · intro h
     obtain ⟨e,he,rfl⟩ := List.mem_map.mp h
     obtain ⟨z,hz,rfl⟩ := List.mem_map.mp (F.shared_sorted_perm.mem_iff.mp he)
+    change C9NineFourKey.pairMask (pairNat (F.sharedPair z)) ∈ T.multiMasks9
     rw [F.shared_pair_mask]
     exact mem_image.mpr ⟨z.val,by rw [F.multi_children_eq9]; exact z.property,rfl⟩
   · intro h
@@ -105,7 +106,10 @@ theorem shared_mask_indicator9 (M : Finset (Fin 9)) :
   rw [C9NineFourKey.count_nodup_if_mem _ _ F.shared_masks_nodup9]
   have he : M∈F.sortedShared.map C9NineFourKey.pairMask ↔ M∈T.multiMasks9 := by
     rw [← F.shared_masks_image9,List.mem_toFinset]
-  rw [he]
+  by_cases hm : M∈T.multiMasks9
+  · simp [hm,he.mpr hm]
+  · have hn : M∉F.sortedShared.map C9NineFourKey.pairMask := fun h=>hm (he.mp h)
+    simp [hm,hn]
 
 theorem shared_neighbour_bound9 (u v : Nat)
     (hv : v∈C9Loss4.neighbours F.sortedShared u) : v<9 := by
@@ -293,8 +297,31 @@ theorem numeric_parent_count9 (M : Finset (Fin 9)) :
       List.map_replicate,List.map_map]
   rw [hlabels,List.count_append,F.shared_mask_indicator9]
   congr 1
-  rw [C9NineFourKey.range9_eq]
-  simp [Fin.sum_univ_succ,List.count_append,List.count_replicate,C9NineFourKey.label9,eq_comm]
+
+  let f : Fin 9→Nat := fun r=>if M={r} then C9NineFourKey.singleSlot (sortedNumericList T) F.sortedShared r.val else 0
+  have hcount : ∀ us : List Nat,(∀ u∈us,u<9) →
+      (us.flatMap (fun u=>List.replicate
+        (C9NineFourKey.singleSlot (sortedNumericList T) F.sortedShared u)
+        ({C9NineFourKey.label9 u}:Finset (Fin 9)))).count M =
+        ((us.map C9NineFourKey.label9).map f).sum := by
+    intro us
+    induction us with
+    | nil => simp
+    | cons u us ih =>
+      intro hu
+      have hu' := hu u (by simp)
+      have ht : ∀ v∈us,v<9 := fun v hv=>hu v (List.mem_cons_of_mem _ hv)
+      simp only [List.flatMap_cons,List.count_append,List.map_cons,List.sum_cons,ih ht]
+      congr 1
+      rw [List.count_replicate]
+      have hv : (C9NineFourKey.label9 u).val=u := Nat.mod_eq_of_lt hu'
+      by_cases he : M={C9NineFourKey.label9 u}
+      · simp [f,he,hv]
+      · simp [f,he,Ne.symm he,hv]
+  rw [hcount _ (fun u hu=>List.mem_range.mp hu)]
+  have hn : ((List.range 9).map C9NineFourKey.label9).Nodup := by decide +kernel
+  have he : ((List.range 9).map C9NineFourKey.label9).toFinset=(univ : Finset (Fin 9)) := by decide +kernel
+  rw [← List.sum_toFinset f hn,he]
 
 theorem actual_numeric_parent_order9 :
     ∃ xs : List V,
