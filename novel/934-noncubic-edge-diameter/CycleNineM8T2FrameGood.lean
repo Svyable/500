@@ -80,13 +80,13 @@ theorem actual_direct_safe8 (F : EightSpokeTwoContext T) (hD : T.DoubleSet={0})
     · exact T.spoke9_off_cycle F.cubic F.girth _ _ (h.trans hi)
   have hsafe := T.native_safe_append8 F lab old new hvalid hn hdis
   change (C9Loss4.safeEdges (C9Loss4.addEdges (List.replicate 32 0) old) new).isSome=true
-  rw [hsafe] <;> rfl
+  rw [hsafe]; rfl
 
 theorem actual_directGood8 (F : EightSpokeTwoContext T) (hD : T.DoubleSet={0}) :
     C9EightTwo.directGood T.numericDirect8=true := by
   obtain ⟨P,hP,hlabels⟩ := T.actual_positive_embedding8 F hD
   unfold C9EightTwo.directGood
-  apply Bool.and_eq_true.mpr
+  simp only [Bool.and_eq_true]
   refine ⟨List.all_eq_true.mpr ?_,T.actual_direct_safe8 F hD P hlabels⟩
   intro u hu
   let r : Fin 9 := ⟨u,(reps_nat_bound8 u hu).1⟩
@@ -182,7 +182,7 @@ theorem actual_positive_safe8 (F : EightSpokeTwoContext T) (hD : T.DoubleSet={0}
     · exact (mem_sdiff.mp (huO u)).2 (h.symm ▸ h2)
   have hsafe := T.native_safe_append8 F lab old new hvalid hn hdis
   change (C9Loss4.safeEdges (C9Loss4.addEdges (List.replicate 32 0) old) new).isSome=true
-  rw [hsafe] <;> rfl
+  rw [hsafe]; rfl
 
 theorem actual_frameGood8 (F : EightSpokeTwoContext T) (hD : T.DoubleSet={0}) :
     C9EightTwo.frameGood T.numericFrame8=true := by

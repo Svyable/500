@@ -363,3 +363,6 @@ name = "CycleNineM8T2FrameGood"
 
 [[lean_lib]]
 name = "CycleNineM8T2PPBudget"
+
+[[lean_lib]]
+name = "CycleNineM8T2LabInjective"
