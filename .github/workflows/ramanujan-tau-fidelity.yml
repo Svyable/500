@@ -1,0 +1,49 @@
+name: Native Ramanujan tau definition fidelity
+on:
+  push:
+    branches: [research/ramanujan-tau-fidelity]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    defaults:
+      run:
+        working-directory: research/ramanujan-tau-fidelity
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: research/ramanujan-tau-fidelity
+          build: false
+          test: false
+          lint: false
+      - name: Verify immutable FC and Mathlib pins
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          test "$(git -C .lake/packages/formal_conjectures rev-parse HEAD)" = 81b9ece3370fcb843744d41c74fa69ae8a125ac4
+          test "$(git -C .lake/packages/formal_conjectures hash-object FormalConjectures/Wikipedia/RamanujanTau.lean)" = 42e9bdb6a8cba7195f8b66f1265cc716df397449
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' TauFidelity.lean; then exit 1; fi
+      - name: Build, fatal warnings and named audits
+        run: |
+          set -euo pipefail
+          lake build TauFidelity
+          lake env lean -DwarningAsError=true TauFidelity.lean | tee tau-audit.log
+          python3 - <<'PY'
+          import re
+          s=open('tau-audit.log').read()
+          for x in ['finiteDelta_coeff_tendsto','polynomial_iteratedDeriv','polynomial_deriv_zero','coefficient_of_local_limit','coeff_bridge_of_euler_convergence','ramanujan_of_discriminant_bound','q_one_control','raw_two_ne_normalised']:
+              name='TauFidelity.'+x
+              m=re.search(re.escape("'"+name+"'")+" depends on axioms: \\[([^\\]]*)\\]",s)
+              if m: axs={x.strip() for x in m.group(1).split(',') if x.strip()}
+              elif "'"+name+"' does not depend on any axioms" in s: axs=set()
+              else: raise RuntimeError(name)
+              assert axs<={'propext','Classical.choice','Quot.sound'},(name,axs)
+          PY
+      - name: Independent fresh kernel replay
+        run: lake env leanchecker --fresh TauFidelity

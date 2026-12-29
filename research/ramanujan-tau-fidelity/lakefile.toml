@@ -1,0 +1,12 @@
+name = "TauFidelity"
+version = "0.1.0"
+defaultTargets = ["TauFidelity"]
+allowNonModules = true
+
+[[require]]
+name = "formal_conjectures"
+git = "https://github.com/google-deepmind/formal-conjectures.git"
+rev = "81b9ece3370fcb843744d41c74fa69ae8a125ac4"
+
+[[lean_lib]]
+name = "TauFidelity"
