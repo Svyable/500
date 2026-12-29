@@ -57,3 +57,19 @@ Write (a,b,b,d) for the four trace counts, with 00 first. The two middle counts 
 If 2a ≤ d and b ≤ d the next maximum is at least two thirds, since the two inequalities persist under positive powers. Once the maximum reaches two thirds, d ≥ 2a+b, so induction applies forever. This covers the original six rows when testing their actual maximizers. The prior 25,681-row family starts below two thirds. Its 30 tied maximizers have 435 pairs with five possible intersections. Python checks all of them. Lean proves that any intersection from 8,359 through 15,506 suffices to enter the invariant after one step.
 
 The sample runs choose the lower resulting maximum among both polynomial types at repetitions one and two. They recompute all point counts by summing over product boxes, then verify the retained pair is still maximal. At the warm start they test one representative per overlap for the numerical runs. The proof covers every tie choice under the stated count model. It says nothing about arbitrary pattern alphabets or a strategy allowed to ignore the maximizers.
+
+## Arbitrary full-support trace patterns
+
+Pressure.lean replaces fixed rotations with an arbitrary finite set of words. Each letter s describes a k-bit trace. Let w(s) be its fibre size after replication, m(s) its number of missing bits, and z the all-ones letter. Assume a positive number of blocks, k>0, w(z)>0 and
+
+    sum_s w(s) 4^m(s) ≤ 2^k w(z).
+
+Then every code containing the all-z word has a bit of frequency strictly greater than one half under product weights. This includes every union-closed code covering every bit, since finite unions realize the top. No symmetry or permutation action is needed. The certificate is sufficient. It need not hold for arbitrary fibres. Apply the criterion afresh after changing the trace.
+
+For n blocks, the sum over all words factors. The tilted mass of any subcode is at most 2^(nk) times the top word's mass. Charge twice the missing-bit count above nk against this bound using j ≤ 2^j. The top word itself misses nothing and has positive mass. It supplies strict slack. Summing over the bits gives the desired witness. The theorem persists shows that a maximal top fibre preserves the comparison under all further repetitions.
+
+For the six-row fixture, the two most frequent points have fibre sizes (1,1,1,3). At replication 2 the test reads 33 ≤ 36. For the ordered triple (0,2,3), masks in increasing order have sizes (1,0,1,0,0,1,1,2). At replication 4 the test reads 104 ≤ 128. Both thresholds are exact for this certificate.
+
+Pressure.py checks the source masks and a boundary example. In six pair blocks allow all masks with fewer than six ones plus the top. At one repetition the 4,967 rows have each tested bit present 2,323 times. Each untested bit implies a tested bit in its block. The family fails union closure since 7 and 56 are allowed but 63 is absent. Thus replication one cannot suffice in the stronger top-only class. This gives no counterexample to Frankl.
+
+Formal boundary: Lean proves weighted inequalities over finite pattern sets. Python checks the six-row masks and numerical controls. Passing from a trace word to independent full fibres uses the ordinary Cartesian product rule. Only the weights of those products enter the Lean statement.

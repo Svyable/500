@@ -79,7 +79,7 @@ theorem majority {κ : Type*} [Fintype κ] [Nonempty ι] [Nonempty κ]
   apply (not_le.mpr h)
   calc
     _ = ∑ _ : ι, ∑ _ : κ, (∑ x ∈ P, mass w x) := by
-      simp only [sum_const, card_univ, smul_eq_mul]
+      simp only [sum_const, card_univ]
       ring
     _ ≤ ∑ i : ι, ∑ j : κ, 2 * (∑ x ∈ P, mass w x * absent (x i) j) :=
       sum_le_sum fun i _ => sum_le_sum fun j _ => no i j
@@ -97,9 +97,9 @@ theorem majority {κ : Type*} [Fintype κ] [Nonempty ι] [Nonempty κ]
 end UnionClosed.Pressure
 
 namespace UnionClosed.Pressure
-variable {σ : Type*} [Fintype σ]
+variable {σ : Type*}
 
-theorem persists (w m : σ → ℕ) (z : σ) (t r : ℕ)
+theorem persists [Fintype σ] (w m : σ → ℕ) (z : σ) (t r : ℕ)
     (dominant : ∀ s, w s ≤ w z)
     (base : ∑ s, w s ^ r * 2^(m s) ≤ w z ^ r * 2^t) (k : ℕ) :
     ∑ s, w s ^ (r+k) * 2^(m s) ≤ w z ^ (r+k) * 2^t := by
@@ -115,7 +115,6 @@ theorem persists (w m : σ → ℕ) (z : σ) (t r : ℕ)
 
 /-- A finite join-closed code which collectively covers every coordinate
 contains the top word. The function join can be supplied directly. -/
-omit [Fintype σ] in
 theorem cover {α : Type*} (P : Finset α) (U : Finset σ)
     (has : α → σ → Prop) (ne : P.Nonempty)
     (merge : ∀ x ∈ P, ∀ y ∈ P, ∃ z ∈ P, ∀ i, has x i ∨ has y i → has z i)
@@ -148,4 +147,20 @@ theorem six_pair {ι : Type*} [Fintype ι] [Nonempty ι] (P : Finset (ι → Fin
   apply majority _ missing 3 (Nat.pow_pos (by decide : 0 < pairWeight 3)) (by decide) _ P hz
   exact persists pairWeight (fun s => ∑ j, 2 * missing s j) 3 (Fintype.card (Fin 2))
     2 (by decide) (by decide) k
+end UnionClosed.Pressure
+
+namespace UnionClosed.Pressure
+def tripleWeight (s : Fin 8) : ℕ :=
+  if s = 7 then 2 else if s = 0 ∨ s = 2 ∨ s = 5 ∨ s = 6 then 1 else 0
+
+def tripleMissing (s : Fin 8) (j : Fin 3) : ℕ := if s.val.testBit j.val then 0 else 1
+
+theorem six_triple {ι : Type*} [Fintype ι] [Nonempty ι] (P : Finset (ι → Fin 8))
+    (hz : (fun _ => 7) ∈ P) (k : ℕ) :
+    ∃ i : ι, ∃ j : Fin 3,
+      2 * (∑ x ∈ P, mass (fun s => tripleWeight s ^ (4+k)) x * tripleMissing (x i) j) <
+      ∑ x ∈ P, mass (fun s => tripleWeight s ^ (4+k)) x := by
+  apply majority _ tripleMissing 7 (Nat.pow_pos (by decide : 0 < tripleWeight 7)) (by decide) _ P hz
+  exact persists tripleWeight (fun s => ∑ j, 2 * tripleMissing s j) 7 (Fintype.card (Fin 3))
+    4 (by decide) (by decide) k
 end UnionClosed.Pressure

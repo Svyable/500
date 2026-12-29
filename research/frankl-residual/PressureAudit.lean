@@ -7,3 +7,4 @@ open UnionClosed.Pressure
 #print axioms persists
 #print axioms cover
 #print axioms six_pair
+#print axioms six_triple
