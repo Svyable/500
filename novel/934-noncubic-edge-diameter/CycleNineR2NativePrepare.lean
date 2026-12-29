@@ -208,9 +208,9 @@ theorem actual_pp_data_safe9 (P : Fin 10 ↪ V) (hP : univ.image P=T.L9s)
   have hsafe0 := F.actual_pp_safe9 P hP B f hf hD hlabels
   exact (congrArg (fun graph=>C9Loss4.safeEdges graph es) hcore).trans hsafe0
 
+set_option maxHeartbeats 30000000 in
 /-- Actual PP list has successful static preparation. Each native
 obligation was established separately before invoking the finite API. -/
-set_option maxHeartbeats 30000000 in
 theorem actual_preparePP9 (P : Fin 10 ↪ V) (hP : univ.image P=T.L9s)
     (B : Fin 6 ↪ V) (hB : univ.image B=T.Z9s)
     (f : C9Loss4.Frame) (hf : f∈C9Loss4.residualFrames) (hD : frameDouble9 f=T.DoubleSet)
