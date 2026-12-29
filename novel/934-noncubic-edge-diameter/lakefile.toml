@@ -243,3 +243,6 @@ name = "C9NativeOrderedCensus"
 
 [[lean_lib]]
 name = "CycleNineM9T3Parents"
+
+[[lean_lib]]
+name = "CycleNinePPResource"
