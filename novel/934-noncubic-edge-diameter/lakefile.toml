@@ -249,3 +249,9 @@ name = "C9NineFourEmptyDemand"
 
 [[lean_lib]]
 name = "CycleNineM9T4Zero46"
+
+[[lean_lib]]
+name = "C9NineFourCensus"
+
+[[lean_lib]]
+name = "CycleNineM9T4Census27"
