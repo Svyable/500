@@ -79,12 +79,14 @@ theorem induced_two_edges (S : Finset V)
   classical
   let A : Set V := (↑S : Set V)
   let H := G.induce A
+  let _ : Fintype A := Subtype.fintype (Membership.mem A)
   have hloc : ∀ v : A,H.degree v=degIn G S v := by
     intro v
     have hm := congrArg Finset.card (G.map_neighborFinset_induce (s:=A) v)
     rw [card_map,card_neighborFinset_eq_degree] at hm
     change H.degree v=(G.neighborFinset (v:V)∩S).card
-    simpa [A,H] using hm
+    simp [A,H] at hm ⊢
+    convert hm using 1 <;> congr!
   have hbridge : (∑ v : A,degIn G S v)=∑ z∈S,degIn G S z :=
     (Finset.sum_subtype S (fun _=>Iff.rfl) (degIn G S)).symm
   have hd := H.sum_degrees_eq_twice_card_edges

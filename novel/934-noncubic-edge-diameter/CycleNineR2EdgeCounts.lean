@@ -730,6 +730,7 @@ theorem low_count :
   have ha : (∑ x∈A,T.lR1 x)=A.card := by
     have hloc : ∀ x∈A,T.lR1 x=1 := fun x hx=>(mem_filter.mp hx).2
     rw [sum_congr rfl hloc,sum_const,nsmul_eq_mul,mul_one]
+    rfl
   have hb : (∑ x∈H,T.lR1 x)=2*H.card := by
     have hloc : ∀ x∈H,T.lR1 x=2 := by
       intro x hx
@@ -847,7 +848,8 @@ theorem pair_degree_exact (S : Finset V)
     have hset : S.filter (fun z=>z∈({a,b}:Finset V))={a,b} := by
       ext z
       exact ⟨fun h=>(mem_filter.mp h).2,fun h=>mem_filter.mpr ⟨hsub h,h⟩⟩
-    rw [hset,card_pair hne] <;> rfl
+    rw [hset,card_pair hne]
+    rfl
   intro z hz
   by_contra hh
   have hlt : (if z∈({a,b}:Finset V) then 1 else 0)<degIn G S z := by
@@ -1036,12 +1038,14 @@ theorem positive_internal_even :
   classical
   let S : Set V := (↑T.L9s : Set V)
   let H := G.induce S
+  let _ : Fintype S := Subtype.fintype (Membership.mem S)
   have hloc : ∀ v : S,H.degree v=T.dL1 v := by
     intro v
     have hm := congrArg Finset.card (G.map_neighborFinset_induce (s:=S) v)
     rw [card_map,card_neighborFinset_eq_degree] at hm
     change H.degree v=(G.neighborFinset (v:V)∩T.L9s).card
-    simpa [S,H] using hm
+    simp [S,H] at hm ⊢
+    convert hm using 1 <;> congr!
   refine ⟨H.edgeFinset.card,?_⟩
   have hsum := H.sum_degrees_eq_twice_card_edges
   rw [sum_congr rfl (fun v _=>hloc v)] at hsum
