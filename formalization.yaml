@@ -1,7 +1,7 @@
 version: "v0.4"
 project:
-  name: "Erdős 539 unrestricted residual descent"
-  description: "Tail reduction and a quantitative obstruction to convergence via distinct ratios."
+  name: "Erdős 539 dense thinning"
+  description: "A lower bound for numerator counts from decoded differences, with an unrestricted residual alternative."
   authors: ["Sven Hardy Benson"]
   responsible_maintainers: ["Sven Hardy Benson"]
   license: "Apache-2.0"
@@ -39,7 +39,7 @@ sources:
     relationship: "adapts"
     note: "Gadget and Bridge from the ProofCouncil upper-bound development."
 status:
-  scope: "Unconditional equivalence for all tail lower bounds. Optimal constant and exact multiplicative order open."
+  scope: "Finite projection inequality and residual alternative. Optimal constant and exact multiplicative order open."
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -59,7 +59,7 @@ review:
 alignment:
   namespace: "Erdos539"
   statements:
-    - source: "Unrestricted descent, ratio restriction and fixed gap"
-      lean: "Erdos539.unrestricted_descent"
+    - source: "Decoded differences, projection boundary and residual drop"
+      lean: "Erdos539.thinning"
       module: "Challenge"
       status: "proved"
