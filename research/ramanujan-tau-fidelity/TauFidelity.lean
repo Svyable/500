@@ -178,7 +178,11 @@ theorem analytic_euler_convergence : AnalyticEulerConvergence := by
     | insert i S hi ih =>
       have hiC : ContinuousOn (fun z : ℂ => 1 - z ^ (i+1)) K :=
         continuousOn_const.sub (continuousOn_id.pow (i+1))
-      simpa [H, Finset.prod_insert hi] using hiC.mul ih
+      have hc := hiC.mul ih
+      change ContinuousOn (fun z : ℂ => (1 - z ^ (i+1)) * H S z) K at hc
+      convert hc using 1
+      funext z
+      simp [H, Finset.prod_insert hi]
   have hfC : ContinuousOn f K :=
     ModularForm.differentiableOn_tprod_one_sub_pow.continuousOn.mono hK
   let Hc (S : Finset ℕ) : C(K, ℂ) := ⟨_, (hFC S).domRestrict⟩
@@ -198,11 +202,12 @@ theorem analytic_euler_convergence : AnalyticEulerConvergence := by
     exact hid.mul (hC.pow 24)
   have eval_eq (S : Finset ℕ) (z : ℂ) :
       ((finiteDelta S).map (Int.castRingHom ℂ)).eval z = G S z := by
-    simp [finiteDelta, G, H, Finset.prod_pow]
+    simp [finiteDelta, G, H, Finset.prod_pow, Polynomial.map_prod, Polynomial.eval_prod]
   refine (hG.congr (Filter.Eventually.of_forall fun S z _ => (eval_eq S z).symm)).congr_right ?_
   intro z hz
   have hzn : ‖z‖ < 1 := by simpa [Metric.mem_ball, dist_zero_right] using hK hz
   rw [ModularForm.discriminant_cuspFunction_eqOn (hK hz)]
+  change z * (∏' i : ℕ, (1 - z ^ (i+1))) ^ 24 = z * ∏' i : ℕ, (1 - z ^ (i+1)) ^ 24
   rw [(ModularForm.multipliable_one_sub_pow hzn).tprod_pow]
 
 /-- Exact unconditional coefficient identity (from the preceding convergence theorem). -/
