@@ -28,7 +28,7 @@ def demandClause (ps : List (List Nat)) (d : Data) (budget : Nat) (r : (Edge×Ed
 def clauseMet (pp : List Edge) (c : List Edge×Nat) : Bool :=
   pp.any fun e=>c.1.contains e
 
-theorem unorderedPairs_proj {A : Type*} (xs : List A) (e : A×A) (he : e∈unorderedPairs xs) :
+theorem unorderedPairs_proj {A : Type} (xs : List A) (e : A×A) (he : e∈unorderedPairs xs) :
     e.1∈xs ∧ e.2∈xs := by
   induction xs with
   | nil => simp [unorderedPairs] at he
@@ -68,7 +68,7 @@ theorem unorderedPairs_sorted_mem (xs : List Nat) (hs : xs.Pairwise (·<·)) (a 
           · exact h
         exact List.mem_append.mpr (Or.inr ((ih hxs).mpr ⟨ha,hb',hab⟩))
 
-theorem unorderedPairs_nodup_of_nodup {A : Type*} (xs : List A) (h : xs.Nodup) :
+theorem unorderedPairs_nodup_of_nodup {A : Type} (xs : List A) (h : xs.Nodup) :
     (unorderedPairs xs).Nodup := by
   induction xs with
   | nil => simp [unorderedPairs]
@@ -196,23 +196,27 @@ theorem ppOrdered_props (e : C9Loss4.Edge) (he : e∈K.ppOrdered) :
     have hb := K.ppList_bounds f hl
     exact ⟨hb.2.1,hb.1,((K.ppList_mem f).mp hl).2.2.symm⟩
 
+theorem ppFinset_disjoint :
+    Disjoint K.ppList.toFinset (K.ppList.toFinset.image Prod.swap) := by
+  rw [Finset.disjoint_left]
+  intro e he hf
+  obtain ⟨f,hf,rfl⟩ := mem_image.mp hf
+  have hfm : f∈K.ppList := List.mem_toFinset.mp hf
+  have hem : f.swap∈K.ppList := List.mem_toFinset.mp he
+  have ha : f.1<f.2 := ((K.ppList_mem f).mp hfm).1
+  have hb : f.2<f.1 := ((K.ppList_mem f.swap).mp hem).1
+  exact lt_asymm ha hb
+
 theorem ppCost_ordered :
     C9Loss4.ppCost K.d K.ppList=∑ e∈K.ppOrdered,edgeW T (K.idxEdge e) := by
-  let A := K.ppList.toFinset
-  have hdis : Disjoint A (A.image Prod.swap) := by
-    rw [Finset.disjoint_left]
-    intro e he hf
-    obtain ⟨f,hf,rfl⟩ := mem_image.mp hf
-    have ha := K.ppList_bounds f (List.mem_toFinset.mp hf)
-    have hb := K.ppList_bounds f.swap (List.mem_toFinset.mp he)
-    change f.2<f.1 at hb
-    omega
   rw [C9NineFourKey.ppCost_sum,←List.sum_toFinset _ K.ppList_nodup]
-  change (∑ e∈A,C9NineFourKey.edgeCost K.d e)=∑ e∈A∪A.image Prod.swap,edgeW T (K.idxEdge e)
-  rw [sum_union hdis,sum_image (fun a _ b _ h=>Prod.swap_injective h),←sum_add_distrib]
+  change (∑ e∈K.ppList.toFinset,C9NineFourKey.edgeCost K.d e)=
+    ∑ e∈K.ppList.toFinset∪K.ppList.toFinset.image Prod.swap,edgeW T (K.idxEdge e)
+  rw [sum_union K.ppFinset_disjoint,sum_image (fun a _ b _ h=>Prod.swap_injective h),←sum_add_distrib]
   apply sum_congr rfl
   intro e he
-  have h := K.ppList_bounds e (List.mem_toFinset.mp he)
+  have hem : e∈K.ppList := List.mem_toFinset.mp he
+  have h := K.ppList_bounds e hem
   unfold C9NineFourKey.edgeCost
   rw [K.data_q_native h.1,K.data_q_native h.2.1,K.data_ell_native h.1,K.data_ell_native h.2.1]
   rfl
@@ -253,14 +257,15 @@ theorem outerOrdered_cost (T : Cycle9Frame G) :
       exact mem_biUnion.mpr ⟨x,hx,mem_image.mpr
         ⟨y,mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr ha,hy⟩,rfl⟩⟩
     · intro h
-      obtain ⟨z,hz,hw⟩ := mem_biUnion.mp h
-      obtain ⟨w,hw,h⟩ := mem_image.mp hw
-      change (z,w)=(x,y) at h
-      obtain ⟨rfl,rfl⟩ := Prod.mk.inj h
-      exact mem_filter.mpr ⟨mem_product.mpr ⟨hz,(mem_inter.mp hw).2⟩,
-        (G.mem_neighborFinset _ _).mp (mem_inter.mp hw).1⟩
+      obtain ⟨z,hz,hR⟩ := mem_biUnion.mp h
+      obtain ⟨w,hwN,heq⟩ := mem_image.mp hR
+      change (z,w)=(x,y) at heq
+      obtain ⟨rfl,rfl⟩ := Prod.mk.inj heq
+      exact mem_filter.mpr ⟨mem_product.mpr ⟨hz,(mem_inter.mp hwN).2⟩,
+        (G.mem_neighborFinset _ _).mp (mem_inter.mp hwN).1⟩
   have hd : (T.O9s : Set V).PairwiseDisjoint R := by
     intro z _ w _ hn
+    change Disjoint (R z) (R w)
     rw [Finset.disjoint_left]
     intro e he hf
     obtain ⟨a,_,rfl⟩ := mem_image.mp he
@@ -357,7 +362,7 @@ theorem nativeBase_actual (e : C9Loss4.Edge) (he : e∈K.nativeBaseEdges) :
     G.Adj (K.lab e.1) (K.lab e.2) :=
   F.native_core_actual K.xs K.masks e (List.mem_append.mpr (Or.inl he))
 
-theorem row_to_parent {a u : Nat} (ha : a<18) (hu : u<K.xs.length)
+theorem row_to_parent {a u : Nat} (ha : a<18) (_hu : u<K.xs.length)
     (h : (K.g.getD a 0).testBit (18+u)=true) :
     ∃ v∈F.nativeParents.getD u [],9+v=a := by
   obtain ⟨e,he,hh|hh⟩ := (K.row_iff _ _).mp h
@@ -489,3 +494,4 @@ end Erdos934Subcubic
 #print axioms C9NineFourKey.unorderedPairs_sorted_mem
 #print axioms C9NineFourKey.unorderedPairs_nodup_of_nodup
 #print axioms C9NineFourKey.bool_not_true_false
+#print axioms Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.ppFinset_disjoint
