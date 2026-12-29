@@ -1,3 +1,17 @@
+# Oscillation at square-root dimension
+
+[Orthant.critical_oscillation](Solution.lean) proves the uniform estimates below together with two disjoint finite bounds. Set n(d)=2^(512d²) and write
+
+    B(d) = (log₂ H_d(n(d)) − 256d²) / d.
+
+For EVERY k ≥ 32,
+
+    B(2^k) ≤ 135,       B(3·2^k) ≥ 142.
+
+Lean gives the first inequality by an integer construction and the second for all real configurations. Thus B cannot converge. Both dimensions obey the same exact law d=√(log₂ n / 512). Fixed d is never used to take a population limit here. These populations were chosen to expose the effect with simple finite constants. The constants 135, 142 and 512 are not claimed optimal.
+
+For d=2^k use 8d²(a(d)−1/2) ≤ 2d+2, log₂ 45 ≤ 6 and 128/d ≤ 1. For e=3·2^k the supporting line at t=2^(k+1) gives e(a(e)−1/2) ≥ 9/32. At this population the complete lower loss is at most 2e log 2 since 8(2k+18)(k+3) ≤ 3·2^k for k ≥ 32. Hence the residuals are bounded by 128+1+6 and 144−2 respectively.
+
 # Uniform bounds when dimension grows with population
 
 The new [Orthant.moving_dimension](Solution.lean) strengthens the fixed-dimension result below. For every n,d ≥ 1, with a(d) as below and L=1+floor(log₂ n),

@@ -9,6 +9,6 @@ for m in "${modules[@]}"; do
   leanchecker --verbose "$m"
   echo "PASS $m"
 done
-grep -Fx "'Orthant.moving_dimension' depends on axioms: [propext, Classical.choice, Quot.sound]" Solution.log
+grep -Fx "'Orthant.critical_oscillation' depends on axioms: [propext, Classical.choice, Quot.sound]" Solution.log
 grep -Fx "'Erdos539Sharp.lower_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]" Lower.log
 grep -Fx "'Erdos539Sharp.Frame.construct' depends on axioms: [propext, Classical.choice, Quot.sound]" Upper.log

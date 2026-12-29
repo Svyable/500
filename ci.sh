@@ -16,6 +16,6 @@ cp Challenge.lean Original.txt
 trap 'cp Original.txt Challenge.lean' EXIT
 sed -i 's|45^d|44^d|' Challenge.lean
 if lake comparator --config comparator.json >negative.log 2>&1; then exit 1; fi
-grep -F "Challenge and solution theorem statement do not match: 'Orthant.moving_dimension'" negative.log
+grep -F "Challenge and solution theorem statement do not match: 'Orthant.critical_oscillation'" negative.log
 cp Original.txt Challenge.lean
 lake comparator --config comparator.json

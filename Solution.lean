@@ -274,6 +274,129 @@ theorem moving_dimension :
     have h₁ := (show ((positiveParts T).card:ℝ) ≤ (shadow F).card by exact_mod_cast hp).trans hq
     linarith only [h₁,mul_le_mul_of_nonneg_right hc (exp_pos (rate d*log n)).le]
 
-#print axioms moving_dimension
+
+lemma overhead (k:ℕ) (hk:32≤k) :
+    8*(2*(k:ℝ)+18)*(k+3) ≤ 3*2^k := by
+  induction k, hk using Nat.le_induction with
+  | base => norm_num
+  | succ k h ih =>
+    rw [pow_succ (2:ℝ) k,Nat.cast_succ]
+    have hh : (32:ℝ)≤k := by exact_mod_cast h
+    nlinarith
+
+lemma high_fee (k:ℕ) (hk:32≤k) (e:ℕ) (he:e=3*2^k) :
+    fee e (2^(512*e^2)) ≤ 2*(e:ℝ)*log 2 := by
+  have hx : (e:ℝ)=3*2^k := by exact_mod_cast he
+  have hz : 0<(e:ℝ) := by rw [hx];positivity
+  have ht : (1:ℝ) ≤ 2^k := one_le_pow₀ (by norm_num)
+  have hb : log 2 ≤ 1 := by linarith [Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ)<2)]
+  have hpos : 0<log 2 := by linarith [half_log]
+  have hv : log (2*(e:ℝ)) ≤ (k+3:ℝ)*log 2 := by
+    have h : 2*(e:ℝ) ≤ (2:ℝ)^(k+3) := by rw [hx,pow_add];linarith
+    have hh := Real.log_le_log (by positivity) h
+    rw [Real.log_pow] at hh
+    push_cast at hh
+    exact hh
+  have hu : R (2^(512*e^2)) ≤ (2*(k:ℝ)+18)*log 2 := by
+    unfold R Z L
+    rw [Nat.log_pow (by decide : 1<(2:ℕ))]
+    push_cast
+    have h : 16*(512*(e:ℝ)^2+1) ≤ (2:ℝ)^(2*k+18) := by
+      rw [hx,pow_add,mul_comm (2:ℕ) k,pow_mul]
+      nlinarith [sq_nonneg ((2:ℝ)^k-1)]
+    have hh := Real.log_le_log (by positivity) h
+    rw [Real.log_pow] at hh
+    push_cast at hh
+    exact hh
+  have hv' : log (2*(e:ℝ)) ≤ k+3 := hv.trans (by nlinarith [Nat.cast_nonneg (α:=ℝ) k])
+  have h0 : 0 ≤ log (2*(e:ℝ)) := Real.log_nonneg (by rw [hx];linarith)
+  have hh := mul_le_mul hu hv' h0 (by positivity)
+  unfold fee
+  have he' : 8*(2*(k:ℝ)+18)*(k+3) ≤ (e:ℝ) := by rw [hx];exact overhead k hk
+  linarith only [hh,mul_le_mul_of_nonneg_right he' hpos.le]
+
+lemma pop_log (d:ℕ) :
+    log ((2^(512*d^2):ℕ):ℝ) = 512*(d:ℝ)^2*log 2 := by
+  rw [log_nat_pow 2 (by decide)]
+  norm_num
+
+lemma low_phase (k d:ℕ) (hk:32≤k) (hd:d=2^k) :
+    ∃ F:Finset (Fin d → ℝ), F.card=2^(512*d^2) ∧
+      (∀ x∈F, ∀ i, ∃ z : ℤ, x i = z) ∧
+      log (positiveParts F).card ≤ (256*(d:ℝ)^2+135*d)*log 2 := by
+  have hdp : 0<d := by rw [hd];positivity
+  have ht : (128:ℝ) ≤ d := by
+    rw [hd,Nat.cast_pow,Nat.cast_ofNat]
+    exact (show (128:ℝ) ≤ 2^7 by norm_num).trans (pow_le_pow_right₀ (by norm_num) (by omega))
+  obtain ⟨C,hC,_,hc,hb⟩ := construct d hdp
+  let n : ℕ := 2^(512*d^2)
+  have hn : 0<n := by unfold n; positivity
+  have hnr : 0 < (n:ℝ) := by exact_mod_cast hn
+  obtain ⟨ι,t,hi,F,hf,hq,_⟩ := hb (log n) (Real.log_nonneg (by exact_mod_cast hn))
+  let _ : Fintype ι := t
+  rw [exp_log hnr] at hf
+  have e : Fin d ≃ ι := (Fintype.equivFinOfCardEq hi).symm
+  obtain ⟨T,hT,hz,hp⟩ := realization e F n (by exact_mod_cast hf)
+  refine ⟨T,hT,hz,?_⟩
+  have h₁ := (show ((positiveParts T).card:ℝ) ≤ (shadow F).card by exact_mod_cast hp).trans hq
+  have hT' : T.Nonempty := Finset.card_pos.mp (by rw [hT];exact hn)
+  have hlog := Real.log_le_log (show 0<((positiveParts T).card:ℝ) from card_pos_real (pd_nonempty hT')) h₁
+  rw [Real.log_mul hC.ne' (exp_pos _).ne',Real.log_exp] at hlog
+  have hcl : log C ≤ (d:ℝ)*(6*log 2) := by
+    have hh : C ≤ ((2:ℝ)^6)^d := by
+      apply le_trans (show C ≤ (45:ℝ)^d by linarith)
+      exact pow_le_pow_left₀ (by norm_num) (by norm_num) _
+    have hh' := Real.log_le_log hC hh
+    rw [Real.log_pow,Real.log_pow] at hh'
+    push_cast at hh'
+    exact hh'
+  have hr : 8*(d:ℝ)^2*(rate d-1/2) ≤ 2*d+2 := by
+    rw [hd,Nat.cast_pow,Nat.cast_ofNat]
+    exact clean_end k
+  have hs : 512*(d:ℝ)^2*(rate d-1/2) ≤ 129*d := by linarith only [hr,ht]
+  unfold n at hlog
+  rw [pop_log] at hlog
+  linarith only [hlog,hcl,mul_le_mul_of_nonneg_right hs (by linarith [half_log] : 0≤log 2)]
+
+lemma high_phase (k e:ℕ) (hk:32≤k) (he:e=3*2^k)
+    (F:Finset (Fin e → ℝ)) (hf:F.card=2^(512*e^2)) :
+    (256*(e:ℝ)^2+142*e)*log 2 ≤ log (positiveParts F).card := by
+  have hep : 0<e := by rw [he];positivity
+  have hF : F.Nonempty := Finset.card_pos.mp (by rw [hf];positivity)
+  obtain ⟨x,hx,hh⟩ := moving_lower F.card e hep (Fin e) (Fintype.card_fin e) F hF le_rfl
+  have hl := hh.trans (local_le_posDiff hx)
+  unfold lnCard at hl
+  rw [hf,pop_log] at hl
+  have hr := floor_bound (k+1) e hep
+  rw [pow_succ (2:ℝ) k] at hr
+  have he' : (e:ℝ)=3*2^k := by exact_mod_cast he
+  have hs : 144*(e:ℝ) ≤ 512*(e:ℝ)^2*(rate e-1/2) := by
+    rw [he'] at hr ⊢
+    linarith only [hr]
+  change _ ≤ log ((posDiff F).card:ℝ)
+  linarith only [hl,high_fee k hk e he,mul_le_mul_of_nonneg_right hs (by linarith [half_log] : 0≤log 2)]
+
+theorem critical_oscillation :
+    (∃ r : ℕ → ℝ, recursion r ∧ (∀ d : ℕ, 0 < d → sharpOrder d (r d)) ∧
+      (∀ k d : ℕ, 2^k ≤ d → d ≤ 2*2^k →
+        3*(2:ℝ)^k-d ≤ 8*((2:ℝ)^k)^2 * (r d - 1/2) ∧
+        8*((2:ℝ)^k)^2 * (r d - 1/2) ≤ 3*2^k-d+2*((k:ℝ)+1)) ∧
+      ∀ d : ℕ, 0 < d →
+        (∀ F : Finset (Fin d → ℝ), F.Nonempty →
+          r d * Real.log F.card - (d*Real.log 2 +
+            8*Real.log (16*((Nat.log 2 F.card + 1 : ℕ):ℝ))*Real.log (2*(d:ℝ)))
+          ≤ Real.log (positiveParts F).card) ∧
+        (∀ n : ℕ, 0 < n → ∃ F : Finset (Fin d → ℝ), F.card = n ∧
+          (∀ x∈F, ∀ i, ∃ z : ℤ, x i = z) ∧
+          9*((positiveParts F).card:ℝ) ≤ 45^d*(n:ℝ)^(r d))) ∧
+    ∀ k d e : ℕ, 32 ≤ k → d = 2^k → e = 3*2^k →
+      (∃ F : Finset (Fin d → ℝ), F.card = 2^(512*d^2) ∧
+        (∀ x∈F, ∀ i, ∃ z : ℤ, x i = z) ∧
+        Real.log (positiveParts F).card ≤ (256*(d:ℝ)^2+135*d)*Real.log 2) ∧
+      (∀ F : Finset (Fin e → ℝ), F.card = 2^(512*e^2) →
+        (256*(e:ℝ)^2+142*e)*Real.log 2 ≤ Real.log (positiveParts F).card) := by
+  exact ⟨moving_dimension,fun k d e hk hd he => ⟨low_phase k d hk hd,high_phase k e hk he⟩⟩
+
+#print axioms critical_oscillation
 end
 end Orthant

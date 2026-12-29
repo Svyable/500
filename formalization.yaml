@@ -1,6 +1,6 @@
 version: "v0.4"
 project:
-  name: "Sharp exponents for positive orthant differences in all fixed dimensions"
+  name: "Critical-scale oscillation in positive orthant differences"
   description: "A recursion giving matching power bounds for every fixed dimension, including 5/8 in dimension three and 4/7 in dimension four. Integer witnesses and arbitrary real inputs."
   authors: ["Sven Hardy Benson"]
   responsible_maintainers: ["Sven Hardy Benson"]
@@ -37,7 +37,7 @@ sources:
     relationship: "adapts"
     note: "Separation estimate adapted from Gadget.lean."
 status:
-  scope: "Unconditional fixed dimension two-sided orders. No unrestricted Erdős 539 resolution."
+  scope: "Uniform two-sided bounds and critical-scale separation. No unrestricted Erdős 539 resolution."
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -58,6 +58,6 @@ alignment:
   namespace: "Orthant"
   statements:
     - source: "Uniform finite-population bounds and dyadic oscillations of the sharp exponents"
-      lean: "Orthant.moving_dimension"
+      lean: "Orthant.critical_oscillation"
       module: "Challenge"
       status: "proved"

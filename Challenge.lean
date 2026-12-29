@@ -24,8 +24,8 @@ def recursion (r : ℕ → ℝ) : Prop :=
     IsLeast {x : ℝ | ∃ p q : ℕ, 0 < p ∧ 0 < q ∧ p + q = d ∧
       x = (r p + r q)/(1 + r p + r q)} (r d)
 
-theorem moving_dimension :
-    ∃ r : ℕ → ℝ, recursion r ∧ (∀ d : ℕ, 0 < d → sharpOrder d (r d)) ∧
+theorem critical_oscillation :
+    (∃ r : ℕ → ℝ, recursion r ∧ (∀ d : ℕ, 0 < d → sharpOrder d (r d)) ∧
       (∀ k d : ℕ, 2^k ≤ d → d ≤ 2*2^k →
         3*(2:ℝ)^k-d ≤ 8*((2:ℝ)^k)^2 * (r d - 1/2) ∧
         8*((2:ℝ)^k)^2 * (r d - 1/2) ≤ 3*2^k-d+2*((k:ℝ)+1)) ∧
@@ -36,7 +36,13 @@ theorem moving_dimension :
           ≤ Real.log (positiveParts F).card) ∧
         (∀ n : ℕ, 0 < n → ∃ F : Finset (Fin d → ℝ), F.card = n ∧
           (∀ x∈F, ∀ i, ∃ z : ℤ, x i = z) ∧
-          9*((positiveParts F).card:ℝ) ≤ 45^d*(n:ℝ)^(r d)) := by
+          9*((positiveParts F).card:ℝ) ≤ 45^d*(n:ℝ)^(r d))) ∧
+    ∀ k d e : ℕ, 32 ≤ k → d = 2^k → e = 3*2^k →
+      (∃ F : Finset (Fin d → ℝ), F.card = 2^(512*d^2) ∧
+        (∀ x∈F, ∀ i, ∃ z : ℤ, x i = z) ∧
+        Real.log (positiveParts F).card ≤ (256*(d:ℝ)^2+135*d)*Real.log 2) ∧
+      (∀ F : Finset (Fin e → ℝ), F.card = 2^(512*e^2) →
+        (256*(e:ℝ)^2+142*e)*Real.log 2 ≤ Real.log (positiveParts F).card) := by
   sorry
 end
 end Orthant
