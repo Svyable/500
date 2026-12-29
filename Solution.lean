@@ -30,7 +30,8 @@ lemma err_zero (f g:ℕ→ℕ) (hf:Tendsto (scale f) atTop (𝓝 1))
   have h₁ := (tendsto_const_nhds (x:=(12500000000002:ℝ))).div_atTop hu
   have h₂ := (tendsto_const_nhds (x:=(25000000000004:ℝ))).div_atTop ht
   have h := h₁.add ((((hg.sub hf).add h₂).sqrt).const_mul (76478/100000:ℝ))
-  simpa [err,Function.comp_def] using h
+  unfold err
+  simpa [Function.comp_def] using! h
 
 lemma between (f g:ℕ→ℕ) (n:ℕ) (hn:1<n) (hf:1<f n) (hfg:f n≤g n) :
     residual (g n)*√(scale g n) ≤ residual (f n)*√(scale f n)+err f g n := by
@@ -74,9 +75,9 @@ theorem sampling :
     filter_upwards [eventually_gt_atTop (1:ℕ)] with n hn
     exact (div_self (Real.log_pos (by exact_mod_cast hn : (1:ℝ)<n)).ne').symm
   have hl : Tendsto (fun n => residual (b n)*√(scale b n)-err id b n) atTop (𝓝 c) := by
-    simpa using (hy.mul h₂.sqrt).sub (err_zero id b hi h₂)
+    simpa [scale] using! (hy.mul h₂.sqrt).sub (err_zero id b hi h₂)
   have hu : Tendsto (fun n => residual (a n)*√(scale a n)+err a id n) atTop (𝓝 c) := by
-    simpa using (hx.mul h₁.sqrt).add (err_zero a id h₁ hi)
+    simpa [scale] using! (hx.mul h₁.sqrt).add (err_zero a id h₁ hi)
   apply tendsto_of_tendsto_of_tendsto_of_le_of_le' hl hu
   · filter_upwards [hab,eventually_gt_atTop (1:ℕ)] with n hn ht
     have hs : scale id n=1 := div_self (Real.log_pos (by exact_mod_cast ht : (1:ℝ)<n)).ne'
