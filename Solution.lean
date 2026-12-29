@@ -200,7 +200,7 @@ lemma roof (k d : ℕ) (hl : 2^k ≤ d) (hu : d ≤ 2*2^k) :
     rcases (show d=1 ∨ d=2 by omega) with rfl|rfl <;> norm_num [law.1,(first_four law).1]
   | succ k ih =>
     rw [pow_succ] at hl hu
-    rw [pow_succ,Nat.cast_succ]
+    rw [pow_succ (2:ℝ) k,Nat.cast_succ]
     have ht : 0 < (2:ℕ)^k := by positivity
     obtain ⟨p,q,hp,hq,hd,he⟩ : ∃ p q : ℕ, 2^k ≤ p ∧ p ≤ 2*2^k ∧ p+q=d ∧
         (q=2^k ∨ q=2*2^k) := by
