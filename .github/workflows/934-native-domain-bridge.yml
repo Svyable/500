@@ -21,7 +21,7 @@ jobs:
           set -euo pipefail
           git fetch --no-tags --depth=1 origin 0cb9e8a7337b25c175e184ecb453338a92431a08
           git diff --exit-code 0cb9e8a7337b25c175e184ecb453338a92431a08 HEAD -- C9Loss4Finite.lean C9Loss4Semantics.lean lean-toolchain AdjacentRoot.lean
-          ! grep -En '\b(sorry|admit|native_decide|sorryAx|trustCompiler)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' C9Loss4NativePrefix.lean C9Loss4NativeArcs.lean C9Loss4NativeHall.lean
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx|trustCompiler)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' C9Loss4NativePrefix.lean C9Loss4NativeArcs.lean C9Loss4NativeHall.lean C9Loss4NativeChoices.lean
       - name: Install pinned Lean
         run: |
           curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
@@ -50,7 +50,10 @@ jobs:
           PY
           lean -DwarningAsError=true --root="$RUNNER_TEMP/native-prefix" -o "$RUNNER_TEMP/native-prefix/C9Loss4Finite.olean" "$RUNNER_TEMP/native-prefix/C9Loss4Finite.lean"
           LEAN_PATH="$RUNNER_TEMP/native-prefix" lean -DwarningAsError=true -o "$RUNNER_TEMP/native-prefix/C9Loss4Semantics.olean" C9Loss4Semantics.lean
-          lake env bash -c 'export LEAN_PATH="$RUNNER_TEMP/native-prefix:$LEAN_PATH"; set -euo pipefail; for m in C9Loss4NativePrefix C9Loss4NativeArcs C9Loss4NativeHall; do lean -DwarningAsError=true -o "$RUNNER_TEMP/native-prefix/$m.olean" "$m.lean"; done' | tee native-audit.log
+          rc=0
+          LEAN_PATH="$RUNNER_TEMP/native-prefix" lean -DwarningAsError=true -o "$RUNNER_TEMP/native-prefix/C9Loss4NativeChoices.olean" C9Loss4NativeChoices.lean | tee choices-audit.log || rc=1
+          lake env bash -c 'export LEAN_PATH="$RUNNER_TEMP/native-prefix:$LEAN_PATH"; set -uo pipefail; rc=0; for m in C9Loss4NativePrefix C9Loss4NativeArcs C9Loss4NativeHall; do lean -DwarningAsError=true -o "$RUNNER_TEMP/native-prefix/$m.olean" "$m.lean" || rc=1; done; exit $rc' | tee native-audit.log || rc=1
+          test "$rc" -eq 0
           python3 - <<'PY'
           import re
           from pathlib import Path
@@ -60,8 +63,14 @@ jobs:
           for n,a in rows:
               assert {x.strip() for x in a.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"}, (n,a)
           print("exact named native prefix audits",len(rows))
+          choices={"preparePP_accepted","crossPairSafe_accepted","crossDomain_accepted","canonicalBB_degree","domains_getD_exact","allowed_of_domain"}
+          cs=re.findall(r"'C9Loss4\.(\w+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",Path("choices-audit.log").read_text())
+          assert len(cs)==len(choices) and {n for n,_ in cs}==choices,cs
+          for n,a in cs:
+              assert {x.strip() for x in a.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"}, (n,a)
           PY
       - name: Independent native definition-prefix replay
         run: |
           set -euo pipefail
+          LEAN_PATH="$RUNNER_TEMP/native-prefix" leanchecker --fresh C9Loss4NativeChoices
           lake env bash -c 'export LEAN_PATH="$RUNNER_TEMP/native-prefix:$LEAN_PATH"; set -euo pipefail; for m in C9Loss4NativePrefix C9Loss4NativeArcs C9Loss4NativeHall; do leanchecker --fresh "$m"; done'

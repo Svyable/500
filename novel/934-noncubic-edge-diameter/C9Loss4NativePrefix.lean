@@ -13,7 +13,7 @@ namespace Erdos934Subcubic
 open SimpleGraph
 
 namespace C9Loss4Native
-variable {V : Type*} [DecidableEq V]
+variable {V : Type*}
 variable (G : SimpleGraph V) (lab : Nat → V)
 
 def edgeImage (e : C9Loss4.Edge) : Sym2 V := s(lab e.1,lab e.2)
@@ -40,6 +40,9 @@ theorem rowWithin_walk (g : C9Loss4.Graph) (P : Sym2 V → Prop)
       · exact hP e hh
       · have hEq : e=edgeImage lab (w,v) := by simpa [q,edgeImage] using hh
         exact hEq.symm ▸ he
+
+section
+variable [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
 
 /-- The same argument excludes a short row route whenever a known
 actual path is short enough and uses an edge absent from the prefix.
@@ -123,6 +126,8 @@ theorem safeEdges_native (g : C9Loss4.Graph) (hg : GirthSix G)
     C9Loss4.safeEdges g es=some (C9Loss4.addEdges g es) :=
   C9Loss4.safeEdges_accepted_of_noShortPrefixes g es
     (noShortPrefixes_native G lab g hg es hvalid hnodup hrow)
+
+end
 
 #print axioms rowWithin_walk
 #print axioms rowWithin_excluded_path
