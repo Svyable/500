@@ -6,6 +6,13 @@ The FC theorem is mentioned only by type_of%; no proof of the target from its bo
 import FormalConjectures.ErdosProblems.«457»
 import Erdos457Native
 
+/-!
+# Exact Formal Conjectures comparison for Erdős 457
+
+The independently verified coefficient-one upper-bound proof has the same type as the
+pinned FC statement. Only declaration types are used from FC, not its proof bodies.
+-/
+
 open Filter
 open scoped Topology
 
