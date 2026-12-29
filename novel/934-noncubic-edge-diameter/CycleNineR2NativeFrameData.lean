@@ -61,7 +61,6 @@ theorem actual_frame_data9 (hc : CubicOnSupport G) (hg : GirthSix G)
   · rw [hd.1,←hP i]
     exact hq
   · rw [hd.2.1,←hr]
-    rfl
   · intro j
     rw [hr]
     exact hd.2.2.2.2.2 j
