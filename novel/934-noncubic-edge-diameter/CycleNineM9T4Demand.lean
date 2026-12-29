@@ -40,6 +40,14 @@ noncomputable abbrev lab := nativeLab T K.xs
 noncomputable abbrev g (_K : NativeCoreContext F) : C9Loss4.Graph := C9Loss4.addEdges (List.replicate 32 0) F.nativeFullCoreEdges
 abbrev n := 18+K.xs.length
 
+theorem core_lt_n {a : Nat} (ha : a<18) : a<K.n := by
+  change a<18+K.xs.length
+  omega
+
+theorem positive_lt_n {u : Nat} (hu : u<K.xs.length) : 18+u<K.n := by
+  change 18+u<18+K.xs.length
+  omega
+
 theorem len_parents : K.xs.length=F.nativeParents.length := F.native_parent_length K.xs K.masks
 
 theorem lab_inj {a b : Nat} (ha : a<K.n) (hb : b<K.n)
@@ -47,17 +55,20 @@ theorem lab_inj {a b : Nat} (ha : a<K.n) (hb : b<K.n)
 
 theorem lab_cycle (i : Fin 9) : K.lab i.val=T.C i := by
   have hi : i.val<18 := by omega
+  change nativeLab T K.xs i.val=T.C i
   rw [nativeLab_core _ hi]
   simp [coreLab,i.isLt]
 
 theorem lab_spoke (i : Fin 9) : K.lab (9+i.val)=T.X i := by
   have hi : 9+i.val<18 := by omega
+  change nativeLab T K.xs (9+i.val)=T.X i
   rw [nativeLab_core _ hi,coreLab_spoke]
 
 theorem lab_positive {u : Nat} (hu : u<K.xs.length) :
     K.lab (18+u)=K.xs.get ⟨u,hu⟩ := nativeLab_positive _ hu
 
 theorem lab_core_mem {a : Nat} (ha : a<18) : K.lab a∈T.CX9 := by
+  change nativeLab T K.xs a∈T.CX9
   rw [nativeLab_core _ ha]
   exact coreLab_mem_CX9 ha
 
@@ -116,14 +127,16 @@ theorem cycle_neighbour_coord (i : Fin 9) {z : V} (h : G.Adj (T.C i) z) :
     · rw [K.lab_cycle]
       exact h.symm
     · have he : (i-1)+1=i := (by decide : ∀ j : Fin 9,(j-1)+1=j) i
-      exact K.row_symm (he ▸ K.row_cycle_step (i-1))
+      have hr := K.row_cycle_step (i-1)
+      rw [he] at hr
+      exact K.row_symm hr
   · exact ⟨(i+1).val,by omega,(K.lab_cycle _).trans h.symm,K.row_cycle_step i⟩
   · exact ⟨9+i.val,by omega,(K.lab_spoke _).trans h.symm,K.row_spoke_step i⟩
 
 theorem row_from_cycle (i : Fin 9) {b : Nat} (hb : b<K.n)
     (h : G.Adj (T.C i) (K.lab b)) : (K.g.getD i.val 0).testBit b=true := by
   obtain ⟨c,hc,he,hr⟩ := K.cycle_neighbour_coord i h
-  have heq := K.lab_inj (show c<K.n by omega) hb he
+  have heq := K.lab_inj (K.core_lt_n hc) hb he
   exact heq ▸ hr
 
 theorem row_from_core {a b : Nat} (ha : a<18) (hb : b<K.n)
@@ -140,7 +153,7 @@ theorem row_from_core {a b : Nat} (ha : a<18) (hb : b<K.n)
     by_cases hb' : b<9
     · let j : Fin 9 := ⟨b,hb'⟩
       have he : G.Adj (T.C j) (K.lab a) := by rw [←K.lab_cycle j]; exact h.symm
-      exact K.row_symm (K.row_from_cycle j (by omega) he)
+      exact K.row_symm (K.row_from_cycle j (K.core_lt_n ha) he)
     · by_cases hb'' : b<18
       · have hjb : b-9<9 := by omega
         let j : Fin 9 := ⟨b-9,hjb⟩
@@ -148,7 +161,7 @@ theorem row_from_core {a b : Nat} (ha : a<18) (hb : b<K.n)
         have he : G.Adj (T.X i) (T.X j) := by rw [←K.lab_spoke i,←K.lab_spoke j,haEq,hbEq]; exact h
         rw [←haEq,←hbEq]
         exact K.row_direct_step he
-      · have hu : b-18<K.xs.length := by omega
+      · have hu : b-18<K.xs.length := by change b<18+K.xs.length at hb; omega
         have hbe : 18+(b-18)=b := by omega
         have he : G.Adj (K.lab (18+(b-18))) (K.lab (9+i.val)) := by rw [hbe,haEq]; exact h.symm
         have hr := K.row_symm (K.row_positive_step hu i he)
@@ -165,14 +178,14 @@ theorem coord_core {z : V} (hz : z∈T.CX9) : ∃ a<18,K.lab a=z := by
 theorem coord_positive {z : V} (hz : z∈T.L9s) : ∃ a<K.n,K.lab a=z := by
   rw [←K.image,List.mem_toFinset] at hz
   obtain ⟨i,hi⟩ := List.mem_iff_get.mp hz
-  exact ⟨18+i.val,by omega,(K.lab_positive i.isLt).trans hi⟩
+  exact ⟨18+i.val,K.positive_lt_n i.isLt,(K.lab_positive i.isLt).trans hi⟩
 
 theorem core_neighbour_coord {a : Nat} (ha : a<18) {z : V}
     (h : G.Adj (K.lab a) z) : ∃ b<K.n,K.lab b=z := by
   by_cases hz : z∈T.CX9
   · obtain ⟨b,hb,he⟩ := K.coord_core hz
-    exact ⟨b,by omega,he⟩
-  · have ho : z∈T.O9s := mem_sdiff.mpr ⟨adj_active G h.symm,hz⟩
+    exact ⟨b,K.core_lt_n hb,he⟩
+  · have ho : z∈T.O9s := mem_sdiff.mpr ⟨adj_active G h,hz⟩
     obtain ⟨i,hi⟩ := T.core_adj_outside9 (K.lab_core_mem ha) hz h
     have hadj : G.Adj (T.X i) z := hi ▸ h
     have hp : 0<degIn G T.X9s z := card_pos.mpr
@@ -184,7 +197,7 @@ theorem rowWithin_two {x y : V} (p : G.Walk x y) (hp : p.length≤2)
     C9Loss4.RowWithin K.g a 2 b := by
   cases p with
   | nil =>
-    have he := K.lab_inj (by omega : a<K.n) (by omega : b<K.n) (hxa.trans hyb.symm)
+    have he := K.lab_inj (K.core_lt_n ha) (K.core_lt_n hb) (hxa.trans hyb.symm)
     subst b
     exact C9Loss4.RowWithin.zero.pad (by decide : 0≤2)
   | @cons _ z _ e p =>
@@ -192,7 +205,7 @@ theorem rowWithin_two {x y : V} (p : G.Walk x y) (hp : p.length≤2)
     cases p with
     | nil =>
       have he : G.Adj (K.lab a) (K.lab b) := by rw [hxa,hyb]; exact e
-      exact (C9Loss4.RowWithin.edge C9Loss4.RowWithin.zero (K.row_from_core ha (by omega) he)).pad (by decide : 1≤2)
+      exact (C9Loss4.RowWithin.edge C9Loss4.RowWithin.zero (K.row_from_core ha (K.core_lt_n hb) he)).pad (by decide : 1≤2)
     | @cons _ w _ e' p =>
       simp only [Walk.length_cons] at hp
       cases p with
@@ -212,7 +225,7 @@ theorem rowWithin_three_from_cycle {y : V} (i : Fin 9) (p : G.Walk (T.C i) y)
     C9Loss4.RowWithin K.g i.val 3 b := by
   cases p with
   | nil =>
-    have he := K.lab_inj (by omega : i.val<K.n) (by omega : b<K.n) ((K.lab_cycle i).trans hyb.symm)
+    have he := K.lab_inj (K.core_lt_n (by omega : i.val<18)) (K.core_lt_n hb) ((K.lab_cycle i).trans hyb.symm)
     subst b
     exact C9Loss4.RowWithin.zero.pad (by decide : 0≤3)
   | @cons _ z _ e p =>
@@ -224,7 +237,7 @@ theorem rowWithin_three_from_cycle {y : V} (i : Fin 9) (p : G.Walk (T.C i) y)
 
 theorem outer_neighbour_positive {a : Nat} (ha : a<18) {z : V}
     (hz : z∉T.CX9) (h : G.Adj (K.lab a) z) : z∈T.L9s := by
-  have ho : z∈T.O9s := mem_sdiff.mpr ⟨adj_active G h.symm,hz⟩
+  have ho : z∈T.O9s := mem_sdiff.mpr ⟨adj_active G h,hz⟩
   obtain ⟨i,hi⟩ := T.core_adj_outside9 (K.lab_core_mem ha) hz h
   have hadj : G.Adj (T.X i) z := hi ▸ h
   have hp : 0<degIn G T.X9s z := card_pos.mpr
@@ -267,7 +280,7 @@ theorem rowWithin_three_core_cases {x y : V} (p : G.Walk x y) (hp : p.length≤3
           by_cases hz : z∈T.CX9
           · obtain ⟨c,hc,hcz⟩ := K.coord_core hz
             have hr : (K.g.getD a 0).testBit c=true :=
-              K.row_from_core ha (by omega) (by rw [hcz]; exact he)
+              K.row_from_core ha (K.core_lt_n hc) (by rw [hcz]; exact he)
             let q := Walk.cons e' (Walk.cons e'' Walk.nil)
             exact Or.inl ((C9Loss4.RowWithin.edge C9Loss4.RowWithin.zero hr).append
               (K.rowWithin_two q (by change (2:Nat)≤2; decide) c b hc hb hcz hyb))
@@ -275,7 +288,7 @@ theorem rowWithin_three_core_cases {x y : V} (p : G.Walk x y) (hp : p.length≤3
             · obtain ⟨c,hc,hcw⟩ := K.coord_core hw
               let q := Walk.cons e (Walk.cons e' Walk.nil)
               have hr : (K.g.getD c 0).testBit b=true := K.row_symm
-                (K.row_from_core hb (by omega) (by rw [hcw]; exact hf))
+                (K.row_from_core hb (K.core_lt_n hc) (by rw [hcw]; exact hf))
               exact Or.inl (C9Loss4.RowWithin.edge
                 (K.rowWithin_two q (by change (2:Nat)≤2; decide) a c ha hc hxa hcw) hr)
             · obtain ⟨u,hu,huz⟩ := K.positive_index (K.outer_neighbour_positive ha hz he)
@@ -283,8 +296,8 @@ theorem rowWithin_three_core_cases {x y : V} (p : G.Walk x y) (hp : p.length≤3
               refine Or.inr ⟨u,hu,v',hv,?_,?_,?_⟩
               · rw [huz,hvw]
                 exact e'
-              · exact K.row_from_core ha (by omega) (by rw [huz]; exact he)
-              · exact K.row_symm (K.row_from_core hb (by omega) (by rw [hvw]; exact hf))
+              · exact K.row_from_core ha (K.positive_lt_n hu) (by rw [huz]; exact he)
+              · exact K.row_symm (K.row_from_core hb (K.positive_lt_n hv) (by rw [hvw]; exact hf))
         | cons e''' p =>
           simp only [Walk.length_cons] at hp
           omega
@@ -314,13 +327,14 @@ theorem native_demandOK : C9NineFourKey.demandOK K.g=true := by
   let i : Fin 9 := ⟨a,List.mem_range.mp ha⟩
   let j : Fin 9 := ⟨b,List.mem_range.mp hb⟩
   have h := K.native_demand_witness i j
+  have ha' := List.mem_range.mp ha
   have h1 : a<18 := by omega
   have h2 : (a+1)%9<18 := by have hh := Nat.mod_lt (a+1) (by decide : 0<9); omega
   have hr (u : Nat) (hu : u<18) :
       ((List.range 18).map (fun v=>C9Loss4.reach K.g (C9Loss4.bit v) 3)).getD u 0 =
         C9Loss4.reach K.g (C9Loss4.bit u) 3 := by
     rw [C9NineFourKey.getD_at _ _ _ (by simpa using hu)]
-    simp [hu]
+    simp
   rw [hr a h1,hr ((a+1)%9) h2]
   simp only [Nat.testBit_or,Bool.or_eq_true]
   change (C9Loss4.near K.g i.val j.val 3=true ∨
@@ -359,3 +373,5 @@ end Erdos934Subcubic
 #print axioms Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.rowWithin_three_core_cases
 #print axioms Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.native_demand_witness
 #print axioms Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.native_demandOK
+#print axioms Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.core_lt_n
+#print axioms Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.positive_lt_n
