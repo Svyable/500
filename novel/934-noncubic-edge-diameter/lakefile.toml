@@ -288,3 +288,9 @@ name = "CycleNineM9T3LocalCross"
 
 [[lean_lib]]
 name = "CycleNineM9T3PPArcs"
+
+[[lean_lib]]
+name = "C9Loss4NativeHall"
+
+[[lean_lib]]
+name = "C9NineThreeNativeHall"

@@ -163,5 +163,29 @@ def localCrossOK (f : Frame) (d : Data) (p : PPData) : Bool :=
       else false)
 
 
+def domains (f : Frame) (d : Data) (p : PPData) (bb : List Edge) : List (List (List Nat)) :=
+  (List.range (Z f)).map (fun b=>crossDomain f d p (3-(neighbours bb b).length))
+
+def hallNeed (bb : List Edge) (U : List Nat) : Nat :=
+  (U.map (fun b=>3-(neighbours bb b).length)).foldl (·+·) 0
+
+def support (ds : List (List (List Nat))) (b u : Nat) : Bool :=
+  (ds.getD b []).any (fun s=>s.contains u)
+
+def hallCapacity (f : Frame) (p : PPData) (ds : List (List (List Nat))) (U : List Nat) : Nat :=
+  ((List.range (P f)).map fun u=>min (p.rem.getD u 0) (U.filter (fun b=>support ds b u)).length).foldl (·+·) 0
+
+def hasHall (f : Frame) (p : PPData) (bb : List Edge) (ds : List (List (List Nat))) : Bool :=
+  ((List.range (Z f)).flatMap fun j=>subsets (List.range (Z f)) (j+1)).any
+    (fun U=>decide (hallCapacity f p ds U < hallNeed bb U))
+
+def optimistic (f : Frame) (g : Graph) (bb : List Edge) (ds : List (List (List Nat))) : Graph :=
+  let off := 18+P f
+  let bs := bb.map (fun e=>(off+e.1,off+e.2))
+  let cs := (List.range (Z f)).flatMap fun b=>
+    ((List.range (P f)).filter (fun u=>support ds b u)).map (fun u=>(18+u,off+b))
+  addEdges g (bs++cs)
+
+
 #print axioms chooseShared_complete
 end C9NineThree
