@@ -70,7 +70,8 @@ private theorem square (x : Int) : 0 ≤ x*x := by
   by_cases h : 0 ≤ x
   · exact Int.mul_nonneg h h
   · have hn : 0 ≤ -x := by omega
-    simpa using Int.mul_nonneg hn hn
+    rw [show x*x = (-x)*(-x) by grind]
+    exact Int.mul_nonneg hn hn
 
 private theorem atom (a b c d m : Int) (h : a+b+c+d=m) :
     16*m*a ≤ 16*(a*a+b*b+c*c+d*d)+3*m*m := by
@@ -108,10 +109,11 @@ private theorem column (l : List P) (v : P → Mode) (a : Mode) :
         from funext fun _ => Int.mul_comm _ _,scale]
   have e (p : P) : tot l (fun q => eqv (v p) (v q)) =
       eqv (v p) 0*f 0 + eqv (v p) 1*f 1 + eqv (v p) 2*f 2 + eqv (v p) 3*f 3 := by
-    conv_lhs =>
-      arg 2
-      ext q
-      rw [parts]
+    have hx : (fun q => eqv (v p) (v q)) = (fun q =>
+        eqv (v p) 0 * eqv (v q) 0 + eqv (v p) 1 * eqv (v q) 1 +
+        eqv (v p) 2 * eqv (v q) 2 + eqv (v p) 3 * eqv (v q) 3) :=
+      funext fun q => parts (v p) (v q)
+    rw [hx]
     simp only [add,scale,f]
   simp only [e,add,diag]
   exact four f l.length m a

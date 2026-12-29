@@ -127,6 +127,35 @@ Reversing the menus gives 2|a−b| ≤ n. This argument does not need
 frequency equality. The fixed four-symbol supremum is between 1/3 and
 1/2 inclusive.
 
+## Why a fixed distribution cannot explain the gap
+
+[Moments.lean](Moments.lean) uses a different order of play. Before seeing
+the outage, choose a rational distribution over the labels of menu B.
+An attacker sees that distribution, but does not see the realized label.
+If A can force at least a matches, some attack taken from B's own rows
+forces at least **a − 3n/16 expected matches**. The hypothesis needed
+to transfer this bound is just equality of all labelled distances.
+A nonempty list, allowing repetitions, represents the distribution exactly.
+
+To see where 3/16 comes from, fix a site. Let m be the number of list
+entries and let t,u,v,w be the counts of the four symbols in A, with
+t counting the symbol used by the attack. Write C = t²+u²+v²+w².
+Completing four squares gives
+
+    16 m t ≤ 16 C + 3 m².
+
+Indeed four times the slack equals
+(8t−5m)² + (8u−m)² + (8v−m)² + (8w−m)².
+Summed over sites, C counts total ordered pair agreements, including
+self-pairs. The same sum therefore occurs in B. Averaging over attacks
+given by the rows of B proves the claim.
+
+For any gap greater than n/3 between costs a and b, every such fixed
+mixture incurs expected loss greater than b + 7n/48 against some
+attack. This does not limit the dispatcher who sees the outage first.
+It rules out certifying a W6 example by one fixed mixture with a small
+loss against every outage.
+
 ## W5. Exact worst-case witness size
 
 [Witness.lean](Witness.lean) treats p labelled plans and independent
