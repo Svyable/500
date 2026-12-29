@@ -1,9 +1,0 @@
-name: verify
-on: [push, pull_request]
-jobs:
-  check:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: python3 scripts/check_500.py && python3 -O scripts/check_500.py
-      - run: '! grep -rnE "sorry|admit|native_decide" problems/lean/'

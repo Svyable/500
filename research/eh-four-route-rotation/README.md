@@ -1,9 +1,0 @@
-# Four routes, one rotation
-
-The recent preprint by Dai, Ma, Wang, Zhao, *Counterexamples to the Erdős–Hajnal conjecture* (2026), https://hexagonmath.org/2612.09547v1, Theorem 1.2, uses rotation obstructions. The associated mathematical source is pinned to https://github.com/dct-cell/graph-theory-results/tree/a3a690cb91b5e7598a9222cd6c4045dc8edc2e20/erdos-hajnal/lean. No license file was found at the original root or its Lean subproject; this contribution contains an independently written proof using native SimpleGraph and Relation.ReflTransGen, not copied donor code. We have not independently replayed the donor's full EH theorem.
-
-The book proof has one operation: lift a route with clearance from two fixed tokens. Four noncolliding independent outer leaves a,b,c,d supply a buffer. Start labelled positions (a,b,c). Slide token 3 c→d, token 2 b→c, token 1 a→b, token 3 d→a. End (b,c,a), a true 3-cycle.
-
-Join two hubs by a path of length L, with two pendant two-edge arms at each hub. The graph has L+9 vertices. For positive L the hubs have degree three, and every other vertex at most two; the graph cannot contain the original paper's degree-four subdivided star. Each traversal uses only the path between its two active leaves. Both stationary leaves are outside that path and at least two edges from it. Four routes close, with 16+2L individual slides. For L=0 the hubs coincide and the structure is the four-arm star. Actual rotation is constructed in Lean for all L, not a bounded enumeration. Conditional on the donor theorem, the positive-L subcubic family is another forbidden-pattern family; do not claim ordinary chi-boundedness fails.
-
-Independent host controls from Dreamer: 69,888 legal individual slides L=1..256; unordered-state permutation-cover regression L=1..32 full trees rotate, one-leaf-short variants do not. This does not establish global minimality. No claim of a new full EH proof or author priority; AI-assisted formalization.

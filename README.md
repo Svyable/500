@@ -1,167 +1,91 @@
-# 500 — ProofAtlas Top 500 kill board
+# How badly can a regular resolution proof weight its clauses?
 
-Alignment repo for the [ProofAtlas Top 500 Open Math Problems](https://www.proofatlas.ai/open-problems/)
-(LLM-assessed importance ranking; edition ranks fixed) against live proof claims,
-starting with the OpenAI `openai/math` Dec 12, 2026 batch (docs 382–384, commit `0a7d702`).
+Sven Hardy Benson · 29 December 2026 · AI-assisted research and formalization
 
-**Label discipline:** every *external* entry is `CLAIM` until exact-head build +
-Comparator + standard-axiom audit + kernel replay pass. A claim that would kill
-a rank is not a kill until certified. Merged in-repo results carry their own
-exact labels (below and in each folder); `PURE` is used only where stated, with
-donor/prior-art credit, and a certified sub-result is not a kill of its parent
-rank unless the statements match exactly.
+A regular proof asks each variable at most once along a branch. Even this consistency condition allows a logarithmically bad certificate in Kunisky's discrepancy program. The effect occurs on minimally unsatisfiable formulas with exactly one more clause than variables. The same formulas have good proofs in a different order.
 
-## Certified in-repo results (exact labels)
+## The result
 
-- **Atlas #426 / v36 #404 · Coven–Meyerowitz T2:** `PURE` as *verified
-  transport* ([novel/426-coven-meyerowitz/](novel/426-coven-meyerowitz/),
-  PRs #138/#167) — donor mathematics and priority are Jitendra Prajapati's;
-  no new proof-priority claim. The least-period classification is in
-  [novel/426-period-spectrum/](novel/426-period-spectrum/).
-- **Erdős–Kleitman `e(13,4) = 7936`:** candidate-novel exact value,
-  unconditional Lean (`E13.e13`, zero sorry/native_decide, standard axioms;
-  [novel/e13-4-kleitman/](novel/e13-4-kleitman/)). `e(14,4) = 15992` is a
-  Lean formalization of the classical Frankl–Kupavskii value, not a new
-  exact value ([novel/e14-4-kleitman/](novel/e14-4-kleitman/)).
-- **Erdős–Kleitman `e(17,4) = 128888`:** candidate-novel exact value,
-  unconditional Lean, standard axioms (PR #173;
-  [novel/e17-4-kleitman/](novel/e17-4-kleitman/)). Priority note: the general
-  `s=4, n=4k+1` theorem and maximizer classification were subsequently
-  Palomar-registered by others (2026-12-20-000087); `e(13,4)`/`e(17,4)` here
-  are the earlier independent special cases, and the `e(21,4)` chunk route is
-  superseded. `e(18,4) = 258776` is classical
-  ([novel/e18-4-kleitman/](novel/e18-4-kleitman/)).
-- **Erdős–Kleitman `e(16,5) = 65116`:** exact unconditional Lean
-  theorem [`KleitmanE165Cert.e16_5`](novel/kleitman-e16-5/CertFinal.lean) (merged PR #371,
-  [exact-head CI](https://github.com/Svyable/500/actions/runs/51122207446);
-  [novel/kleitman-e16-5/](novel/kleitman-e16-5/)). The attaining family is
-  Frankl–Kupavskii's `P(5,3,4)` (arXiv:1607.06122v2, Definition 3);
-  maximality is candidate-novel, priority not established. The old profile-LP
-  gap `207` is historical, closed by the shifted-upset dual certificate.
-  The [root-only corrected submission snapshot](https://github.com/Svyable/500/pull/579)
-  has full definition comparison and three-kernel preflight; this is mechanical
-  evidence, not a registry or human-review claim.
-- **Matching `(r,n,s) = (8,25,3)`, target `591261`:** exact dual certificate
-  is computational; Lean `StoredOK` discharge in progress — batches 1–3 landed
-  727,570 of 1,915,570 rows (243 chunks through merged PR #364,
-  [exact-head CI](https://github.com/Svyable/500/actions/runs/51100853644);
-  [novel/339-matching-r8-tail/](novel/339-matching-r8-tail/)). The remaining
-  396 chunks and full kernel coefficient-bound assembly are open. Not Lean
-  end-to-end; no closure claim.
-- **Erdős 713(ii) adapter:** exponent-uniqueness + irrational-exponent bridge
-  negating the exact Formal Conjectures `parts.ii` shape from one bipartite
-  witness, Lean standard axioms (PR #349;
-  [research/erdos-713-adapter/](research/erdos-713-adapter/)).
-  Conditional on the donor interface (Kang–Wang–Zhao construction not
-  reproved here; no donor license file found in the Dec 22 audit) — not a
-  standalone resolution.
-- **Erdős 738:** exact Formal Conjectures statement proved as
-  transport/composition of the Hodor–Illingworth–Micek–Steiner finite
-  Gyárfás–Sumner theorem (Palomar 2026-12-16-000053, donor credit primary;
-  [research/erdos-738/](research/erdos-738/), PRs #202/#203). Human referee
-  pending; no novelty claim.
-- **Erdős 588 mechanism note:** donor proof (tokengr1nder/Epoch) verified by
-  replay at pinned commit; mechanism extracted in
-  [research/erdos-588-mechanism.md](research/erdos-588-mechanism.md)
-  (PR #206). Donor credit; registration unconfirmed.
-- **Atlas #476 · Rota rank six (vector case):** Lean proof over fields of
-  characteristic other than two and three, including characteristic five
-  ([novel/476-three-marks/](novel/476-three-marks/)); unrestricted
-  characteristics two and three and the general matroid conjecture remain
-  open here.
+Let $F$ be a finite CNF formula and $T$ a finite ordinary tree resolution refutation of it. Start at the empty clause and go to either premise with probability $1/2$ at each step. Write $p_C$ for the probability of ending at input $C$, adding up all its leaf occurrences. Put $w_C=|\operatorname{var}(C)|$, $D=\sum_C\sqrt{p_C}$ and
 
-## OpenAI Dec 12 batch → historical claim crosswalk
+$$
+J_F(T)=\frac{1+\sum_v\sqrt{\sum_{C\ni v}p_C}}{D}.
+$$
 
-This table records the initial Dec 12 intake, not a live global solution-status
-catalogue. Later independent proofs or registration records require their own
-exact statement/provenance audit; no rank is promoted merely by this table.
+Both polarities count in the inner sum. This is [Kunisky, §4.4, (38)–(41)](https://arxiv.org/pdf/2111.02974v1), after normalizing the square roots. Each occurrence at depth $d$ has probability $2^{-d}$. A variable can occur as a pivot in different branches. Regularity excludes a second query on any one branch. There is no restriction on repeated input clauses.
 
-| Rank | ProofAtlas problem | OpenAI family | Status |
-|---:|---|---|---|
-| 7 | abc Conjecture (Masser–Oesterlé) | 383 Diophantine: effective abc | CLAIM, statement-faithful, not independently replayed |
-| 9 | Extended RH for Dedekind zeta functions | 384 Extended RH | CLAIM; ProofAtlas status stale (Oct partial) |
-| 22 | Schanuel's conjecture | 382 Arithmetic tensor geometry | CLAIM (complex + p-adic) |
-| 45 | Bombieri–Lang, varieties of general type | 383 strong Bombieri–Lang | CLAIM |
-| 51 | Vojta's main height conjecture | 383 effective Vojta | CLAIM |
-| 69 | Zilber–Pink unlikely intersections | 383 effective mixed Zilber–Pink | CLAIM |
-| 74 | Mumford–Tate for abelian varieties | 382 manuscript only | NOT in Lean scope — do not count |
-| 129 | Leopoldt's conjecture | 382 Leopoldt / Gross–Kuz'min | CLAIM |
+**Finite theorem.** For every integer $h\ge16$ set $N_h=128h^2 2^h$. Every regular refutation on at most $N_h$ variables satisfies $J\le 2h+16$. Some such refutation satisfies $J\ge 2h-1$, even with $F$ minimally unsatisfiable and of deficiency one. Both bounds are in the single Lean declaration [Fair.regular_resolution_envelope](Solution.lean). The universal assertion allows arbitrary finite indexing types, unused variables and repeated clauses. The example has distinct inputs. A formula with no refutation contributes nothing to the supremum.
 
-Also claimed, no direct top-500 rank pinned yet: odd-zeta algebraic independence,
-four exponentials, finite-order Hecke / Artin L zeros.
+**Consequence.** Let $R(n)$ be the supremum over regular refutations with at most $n$ variables. Then
 
-## Why this matters to Sven's lanes
+$$
+\boxed{R(n)=2\log_2 n-4\log_2\log_2 n+O(1).}
+$$
 
-- **abc (#7) certified ⇒ Erdős 936 quartet unconditional** modulo imported abc
-  dependency (Tier0 `AbcAt (1/2)` discharged). Certified reduction, not novel abc.
-- **ERH (#9) certified ⇒ RH/GRH hypotheses discharged in principle** for
-  explicit-formula / 820 / 855 lanes; analytic glue still owed. 462 RH lane already taken.
-- Schanuel / Bombieri–Lang / Vojta / Zilber–Pink: definition/mechanism donors.
+Indeed, for $N_h\le n<N_{h+1}$, monotonicity gives $2h-1\le R(n)\le 2h+18$. Thus $\log_2 n=h+2\log_2 h+O(1)$ and $\log_2\log_2 n=\log_2 h+o(1)$. The same conclusion holds when the supremum is restricted to the minimal formulas above. The conversion from the finite inequalities to logarithms is on paper. Neither additive endpoint is claimed optimal.
 
-## Kill protocol (per rank)
+## Short proof
 
-1. Pin exact ProofAtlas statement + OpenAI Comparator statement; diff quantifiers.
-2. Exact-head build of the named solution module.
-3. Comparator run; `#print axioms` ⊆ {propext, Classical.choice, Quot.sound}.
-4. Independent kernel replay; license/attribution check before any import.
-5. Only then flip `CLAIM → KILLED` in `data/kills.csv` with commit + evidence links.
+**Upper bound.** A uniform truth assignment follows a unique branch by taking the premise whose pivot literal is false. A false resolvent leads to a false premise. In a regular tree this has the same law as independent fair choices. Hence $p_C\le 2^{-w_C}$, as observed in [Ercan, Theorem 5.1](https://hexagonmath.org/pdf/2612.05323v1). In Lean the same bound follows by induction. After a pivot has been used, any literal on it in a descendant input must survive up to the child. An input containing the pivot can therefore occur on at most one side.
 
-See `docs/ALIGNMENT.md` and `data/kills.csv`.
+Set $t=h+7$, $\delta=1/(t2^t)$, $a_C=\sqrt{p_C}$ and charge every incidence of $C$ the amount $c_C=p_C/(a_C+\delta)$. For a variable of load $r=\sqrt{\sum_{C\ni v}p_C}$, each incident $a_C\le r$. Thus $r^2\le(r+\delta)\sum_{C\ni v}c_C$, giving $r\le\delta+\sum_{C\ni v}c_C$.
 
-## Juiciest subfolders
+The saving that matters is
 
-20 Lean-formalization targets in [`problems/`](problems/README.md): Tier S claim-kills (#7 #9 #22 #45 #51 #69 #129), Tier A top ranks, Tier B Sven lanes. Index: `data/juiciest.csv`; checker: `scripts/check_500.py`; elementary Lean statement core: `problems/lean/ElementaryStatements.lean` (core-only v4.36.0 exit 0, standard axioms; statements OPEN).
+$$ w_C c_C + t p_C\le(2t+1)a_C. $$
 
-## Atlas 460 · Heilbronn triangles
+For $w_C\le t$ use $c_C,p_C\le a_C$. For $w_C>t$, the width cap gives $t a_C\le1$ since $t^2\le2^t$. Also $w_C a_C\le 2t(a_C+\delta)$. Only $w_C=2t+d$ with $d>0$ requires work, and there $d a_C\le 2^{-t}d\,2^{-d/2}\le2^{1-t}=2t\delta$. The elementary bound $d^2\le4\cdot2^d$ suffices.
 
-[Eleven points in the unit square](novel/460-heilbronn-11/) has Lean proofs of Goldberg’s
-attained 1/27 minimum and local uniqueness, plus a separate integer search over
-neighborhoods of a 13 × 19 grid. Global optimality remains open here.
+Now $n\le t^2 2^t$, so $n\delta\le t$. The term $t\sum_C p_C=t$ pays for all the additive row errors. Summing gives $1+\sum_v r_v\le1+(2t+1)D$, and $D\ge1$ finishes the proof. In fact this estimate applies to any input law satisfying the width cap. By Ercan's assignment argument it also applies to consistent routing on arbitrary trees.
 
-## Atlas 320 · Projective planes
+**Lower bound.** Use $k=2h$ columns in each of $m=20k2^h$ blocks. The variables are $y_i$ and $x_{ij}$ for $1\le i\le m$, $1\le j\le k$. The inputs are
 
-[The ternary obstruction](novel/320-plane12/) excludes an incidence class of
-degree-three maximal arcs in order 12. Lean checks the secant argument and
-a weighted class-cover obstruction. The general existence question remains open.
+$$ Y=\bigvee_i y_i,\qquad B_i=\bigvee_j x_{ij},\qquad E_{ij}=\neg y_i\lor\neg x_{ij}. $$
 
-## Atlas 476 · Rota’s basis conjecture
+The outer clause selects at least one block, whose entries must all be false, contradicting $B_i$. Drop $Y$ and use all selectors false with a true entry in every block. Drop $B_i$ and select just $i$ with its block empty. Drop $E_{ij}$ and select just $i$ with only entry $j$ true in that block. In the last two cases give every other block a true entry. Thus every clause is needed. There are $m(k+1)\le N_h$ variables and $m(k+1)+1$ distinct clauses.
 
-[Rank-six completion](novel/476-rota-six/) classifies failures on six
-two-block boards and proves a local repair theorem in Lean. Under the
-stated independence tests, three rows stay fixed and at most one swap
-in a specified fourth row suffices. The general conjecture remains open.
+Query the blocks in order. In a block stop at the first true entry and record its index $j_i$. If the entire block is false, output $B_i$. If every block has a true entry, query the selectors until the first true $y_i$, outputting $E_{i,j_i}$, or output $Y$ when all are false.
 
-[Rank-three direct sums](novel/476-direct-sums/) gives twelve transversal
-partitions with no common block for a sum of two rank-three matroids.
-The general construction works for any positive number of rank-three summands.
+This is exact ordinary resolution without weakening. At the end, resolve $Y$ with the selected binary clauses to obtain the disjunction of the recorded negative entries. Within a block, start with $B_i$ and eliminate its entries in reverse order. At each positive literal, the failure continuation supplies its negative together with the previously recorded negative entries. After the last elimination only the previous records remain. At the root these form the empty clause. No path repeats a pivot. This argument is the induction in the scan proof.
 
-[Rank-six vector bases](novel/476-three-marks/) proves Rota in Lean
-over fields of characteristic other than two and three. The
-characteristic-five case uses sixteen signed counts certified on 127
-nonterminal states. Over **every** field the proof also covers four
-bases adapted to one complete flag and two arbitrary bases, placed
-one at a time. The unrestricted cases in characteristics two and
-three remain open here. The general matroid conjecture remains open.
+With $q=2^{-k}$, input $B_i$ has probability $(1-q)^{i-1}q\ge q/2$ because $2m\le2^k$. Input $E_{ij}$ has probability $(1-q)^{m-1}2^{-i-j}$. Hence
 
-## Atlas 15, 17, 43, 86, 391, 428 and 464 · Prime patterns
+$$
+D_B=\sum_i\sqrt{p_{B_i}}\ge \frac{m}{2\cdot 2^h}=10k,\qquad
+\sum_{i,j}\sqrt{p_{E_{ij}}}\le\left(\sum_{i\ge1}2^{-i/2}\right)^2\le9.
+$$
 
-[Prime windows and prescribed gaps](novel/015-prime-patterns/) proves
-the exact cost of adding offsets with specified residue counts and the
-sharp packing bound for translates of a 447-point admissible tuple.
-The qualitative prime tuple conjecture is equivalent to a uniform
-condition allowing a small fraction of failed primality tests.
-[Interval capacities](novel/015-prime-patterns/FRONTIER.md) gives an
-exact deletion theorem and a 12,173-point pattern with a surplus of 229.
-All seven ranked questions remain open here.
+The remaining input contributes at most one. The $k$ private variables of every $B_i$ each contribute at least $\sqrt{p_{B_i}}$ to the numerator. Consequently $J\ge kD_B/(D_B+10)\ge k-1$. The Lean proof uses the corresponding inequalities directly, without a probability oracle.
 
-[Short prime packings](novel/391-prime-packing/) reduces the qualitative
-prime tuple conjecture to approximate hits on one sequence of short
-admissible sets. The same sequence works for every target set of
-natural numbers. The finite surplus fraction rises to
-1,018/43,725. A fixed 1/43 tolerance in these intervals would force
-arbitrarily many disjoint violations of #391 by at least two primes.
-That tolerance is an open hypothesis.
+**Why the order matters.** Querying selectors first and then only the selected block yields a read-once refutation. Resolve $B_i$ against its $k$ binary clauses to produce $\neg y_i$, then resolve all these units against $Y$. Kunisky's read-once estimate applies. In the opposite order the block tests have tiny total probability, yet their square roots dominate the denominator. Each such weight enters the numerator $k$ times. A sharp proof must account for both the number of variables and the repeated leaf labels.
 
-## License
+## A small crossing of the proposed threshold
 
-Original contributions to this repository are licensed under the [Apache License, Version 2.0](LICENSE), unless otherwise indicated. Existing third-party material retains its own license and attribution. See individual source headers and project directories for specific notices.
+The independent [finite check](check.py) uses integer square roots to enclose the radicals in the exact fair laws. It also enumerates all assignments for five small block shapes, checks both routes and verifies clause-deletion witnesses. The numerical examples below are separate from the Lean proof.
+
+| Blocks | Width | Order | Score (rounded) | Relative to $1+\sqrt{2}$ |
+|---:|---:|---|---:|---|
+| 12 | 3 | Blocks first | 2.377257 | Below |
+| 13 | 3 | Blocks first | 2.430142 | Above |
+| 13 | 3 | Selectors first | 1.701425 | Below |
+
+The last two rows concern exactly the same 52 variables and 53 clauses. No global minimality of the example is asserted.
+
+## What this resolves
+
+[Kunisky](https://doi.org/10.1137/22M149819X) established the read-once result and proposed the effective-depth certificate for general trees. [Yongxian Zhang](https://doi.org/10.5281/zenodo.24566237) and [Eren Ercan](https://doi.org/10.5281/zenodo.25476331) already showed that unrestricted fair proofs can have scores approaching the trivial upper bound $n+1$. Their concentration examples use repeated pivots. Ercan's Theorem 5.1 supplies the observation that repetition-free paths sample consistent truth assignments. The formula construction here is elementary. For the general theory of eliminating singular variables in minimal unsatisfiability, see [Kullmann and Zhao](https://arxiv.org/abs/1202.2600v5).
+
+The proposed contribution is the two-term extremal law under regularity, with the lower bound already on a family admitting read-once proofs. The combination of the width cap, the incidence charge and the two geometric bounds is what gives a bounded additive gap. I found no earlier proof of this law in the sources checked. This is an AI-assisted self-review with no independent priority adjudication.
+
+This is a statement about the quality of a particular dual certificate. It leaves open whether every minimally unsatisfiable formula has **some** good tree, as asked in [Ercan, Question 9.1](https://hexagonmath.org/pdf/2612.05323v1). It gives no increase in the Komlós lower bound, and assigns no solution status to any Erdős problem or the separate weighted two-sparse question.
+
+## Reproduction
+
+Use a clean checkout of this standalone snapshot with Git, Python 3, elan and the pinned toolchain. Run `bash ci.sh` from its root. The proof uses Lean 4.36.0 and [Mathlib v4.36.0](https://github.com/leanprover-community/mathlib4/tree/fc4f59e577feb1a4956671bc04ac18aaaf8cd842). The locked manifest pins the other dependencies.
+
+- [Solution.lean](Solution.lean) states the finite result and joins the bounds proved in [Bounds.lean](Bounds.lean).
+- [Challenge.lean](Challenge.lean) imports Mathlib alone. Its opening definitions and final statement are the audit surface. To avoid an admitted statement even in the Challenge, the intervening text includes a full copy of the supporting proofs. This explains its length and means these two files do not represent independent mathematical derivations.
+- [Audit.lean](Audit.lean) checks the endpoint and the public mathematical steps. The script rejects any named report outside the standard trio `propext`, `Classical.choice`, `Quot.sound`. It checks the proof modules with warnings fatal and replays each module with `leanchecker` relative to imports.
+- [comparator.json](comparator.json) selects only the endpoint. CI requests NanoDa and Con-Ron on the exported solution, then changes the Challenge by adding a redundant argument. The check must reject that altered statement even though it remains provable. The script restores the original statement and reruns the comparison.
+
+The [research record](Sources.md) gives the versioned source comparison and ownership screen. No submission, registry acceptance or external mathematical review is implied by this package.
