@@ -142,9 +142,20 @@ def rejectPP (f : Frame) (d : Data) (pp : List Edge) : Bool :=
     else if 4>pp.length+3*f.shared.length then true
     else (bbShapes (Z f) (pp.length+3*f.shared.length-4)).all (rejectShape f d p)
 
+/-- Every possible PP edge and every PB/BB edge are added. Far
+mandatory core edges even in this graph rule out the entire frame. -/
+def frameUpper (f : Frame) (d : Data) : Graph :=
+  let off := 18+P f
+  let pp := (ppAllowed f d).map fun e=>(18+e.1,18+e.2)
+  let pb := (List.range (P f)).flatMap fun u=>
+    (List.range (Z f)).map fun b=>(18+u,off+b)
+  let bb := (unorderedPairs (List.range (Z f))).map fun e=>(off+e.1,off+e.2)
+  addEdges d.g (pp++pb++bb)
+
 def rejectFrame (f : Frame) : Bool :=
   let d := data f
-  (ppChoices f d).all (rejectPP f d)
+  if farKnown (frameUpper f d) (baseEdges f) then true
+  else (ppChoices f d).all (rejectPP f d)
 
 def f0 : Frame := ⟨[(0,3),(0,5),(1,6),(2,7)],[(4,7),(4,8)]⟩
 def f1 : Frame := ⟨[(0,3),(0,5),(1,6),(2,7)],[(4,8)]⟩
