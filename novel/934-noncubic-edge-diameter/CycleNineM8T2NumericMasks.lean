@@ -32,6 +32,8 @@ theorem allPairs8_mem :
 
 theorem allPairs8_nodup : allPairs8.Nodup := by decide +kernel
 
+theorem pair_comm8 : ∀ a b : Fin 9,({a,b}:Finset (Fin 9))={b,a} := by decide +kernel
+
 theorem pairMask8_vals (a b : Fin 9) : pairMask8 (a.val,b.val)={a,b} := by
   simp [pairMask8,toMask9,Nat.mod_eq_of_lt a.isLt,Nat.mod_eq_of_lt b.isLt]
 
@@ -63,7 +65,7 @@ theorem allPairs8_mask_surjective {M : Finset (Fin 9)}
   have hb := hsub (by simp : b∈({a,b}:Finset (Fin 9)))
   rcases lt_or_gt_of_ne hab with h|h
   · exact ⟨(a.val,b.val),(allPairs8_mem a b).mpr ⟨h,ha,hb⟩,pairMask8_vals a b⟩
-  · exact ⟨(b.val,a.val),(allPairs8_mem b a).mpr ⟨h,hb,ha⟩,by rw [pairMask8_vals,insert_comm]⟩
+  · exact ⟨(b.val,a.val),(allPairs8_mem b a).mpr ⟨h,hb,ha⟩,by rw [pairMask8_vals]; exact pair_comm8 _ _⟩
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
 variable {G : SimpleGraph V} [DecidableRel G.Adj]
@@ -187,15 +189,18 @@ theorem numericDirect8_count (F : EightSpokeTwoContext T) (hD : T.DoubleSet={0})
       have hs := (hshape' r hnat.1.2.1 s hnat.1.2.2).mp hnat.2
       change pairMask8 (r.val,s.val)∈_
       rw [pairMask8_vals]
-      rcases hs with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;>
-        simp [insert_comm]
+      rcases hs with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩
+      · exact mem_insert.mpr (Or.inl rfl)
+      · exact mem_insert.mpr (Or.inl (pair_comm8 _ _))
+      · exact mem_insert.mpr (Or.inr (mem_singleton.mpr rfl))
+      · exact mem_insert.mpr (Or.inr (mem_singleton.mpr (pair_comm8 _ _)))
     · intro hm
       have hactual : ∀ r s : Fin 9,r∈spokeReps9 {0}→s∈spokeReps9 {0}→
           G.Adj (T.X r) (T.X s)→({r,s}:Finset (Fin 9))∈T.numericDirect8.toFinset.image pairMask8 := by
         intro r s hr hs hadj
         rcases (T.numericDirect8_adj hr hs).mp hadj with h|h
         · exact mem_image.mpr ⟨(r.val,s.val),List.mem_toFinset.mpr h,pairMask8_vals r s⟩
-        · exact mem_image.mpr ⟨(s.val,r.val),List.mem_toFinset.mpr h,by rw [pairMask8_vals,insert_comm]⟩
+        · exact mem_image.mpr ⟨(s.val,r.val),List.mem_toFinset.mpr h,by rw [pairMask8_vals]; exact pair_comm8 _ _⟩
       simp only [mem_insert,mem_singleton] at hm
       rcases hm with rfl|rfl
       · exact hactual a b ha hb ((hshape' a ha b hb).mpr (Or.inl ⟨rfl,rfl⟩))

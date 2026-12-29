@@ -41,7 +41,7 @@ jobs:
           test "$(git hash-object C9EightTwoModel.lean)" = "f83fe59c5b3d3f56d3710b6a05c2f2fa5d3d53e6"
           test "$(git hash-object C9EightTwoCensus.lean)" = "a048d8138c6c2f1f11a5e7c9cd8e35bffb29aca8"
           test "$(git hash-object C9Loss4ReachComplete.lean)" = "1e21f591702c5aaa3162e361bb86279488b1de2f"
-          test "$(git hash-object CycleNineM8T2NumericMasks.lean)" = "783b9543785dcee41e5ddcb76fb3d2dbdef08965"
+          test "$(git hash-object CycleNineM8T2NumericMasks.lean)" = "37edf62200ee679a9027c064b23f0cd9ebe19c2e"
           test "$(git hash-object CycleNineM8T2Demand.lean)" = "def3e6512faa7499aeb94cd05d490455a352cc7a"
           if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' CycleNineM8T2NumericMasks.lean CycleNineM8T2Demand.lean; then exit 1; fi
           python3 - <<'PY'
