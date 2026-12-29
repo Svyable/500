@@ -31,25 +31,29 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
-          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe|constant|opaque)\b' Frontier.lean
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe|constant|opaque)\b' Frontier.lean Capacity.lean Amplify.lean
           lake update
-          lake exe cache get Mathlib.Data.Finset.Card Mathlib.Data.Finset.Union Mathlib.Tactic.Linarith Mathlib.Data.Rat.Lemmas
+          lake exe cache get Mathlib.Data.Finset.Card Mathlib.Data.Finset.Union Mathlib.Tactic.Linarith Mathlib.Data.Rat.Lemmas Mathlib.Tactic.Ring Mathlib.Data.Finset.Prod
           target=$(mktemp -d)
           trap 'rm -rf "$target"' EXIT
           export LEAN_PATH="$target:$(lake env printenv LEAN_PATH)"
           lean -j2 -DwarningAsError=true -DautoImplicit=false -o "$target/Frontier.olean" Frontier.lean
+          lean -j2 -DwarningAsError=true -DautoImplicit=false -o "$target/Capacity.olean" Capacity.lean
+          lean -j2 -DwarningAsError=true -DautoImplicit=false -o "$target/Amplify.olean" Amplify.lean
           lean -DwarningAsError=true Audit.lean | tee "$target/audit.log"
+          python3 slots.py
           python3 - "$target/audit.log" <<'PY'
           import re,sys
           log=open(sys.argv[1]).read()
-          expected={"UnionClosed.Frontier."+s for s in "split descend extract collision tight_dichotomy dyadic_of_local_separation boundary".split()}
+          expected={"UnionClosed.Frontier."+s for s in "split descend extract collision tight_dichotomy dyadic_of_local_separation boundary beat_blank capacity_drop repeated_slots overlap extension_bound reverse_empty cross_card balanced_gap rare_gap blocked_trace trace_parameters tight_slot_drop completion_boundary six_test".split()}
           rows=re.findall(r"'(UnionClosed\.Frontier\.[^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",log)
           assert len(rows)==len(expected) and {n for n,_ in rows}==expected, rows
           for n,a in rows:
               assert {x.strip() for x in a.split(",") if x.strip()}<={"propext","Classical.choice","Quot.sound"},(n,a)
-          print("7 named standard-only audits")
+          print("21 named standard-only audits")
           PY
+          ulimit -s 65536
           checker="$(lean --print-prefix)/bin/leanchecker"
           cp lean-toolchain "$target/"
-          (cd "$target" && "$checker" -v Frontier)
+          (cd "$target" && "$checker" -v Frontier && "$checker" -v Capacity && "$checker" -v Amplify)
 
