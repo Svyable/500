@@ -1,0 +1,62 @@
+name: Erdős 934 exact finite endpoint bridge
+on:
+  push:
+    branches: [research/934-exact-endpoint-fin32-bridge]
+    paths:
+      - '.github/workflows/934-endpoint47-bridge.yml'
+      - 'novel/934-noncubic-edge-diameter/Endpoint47Bridge.lean'
+      - 'novel/934-noncubic-edge-diameter/lakefile.toml'
+permissions:
+  contents: read
+jobs:
+  exact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: novel/934-noncubic-edge-diameter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Check proof boundary
+        run: |
+          set -euo pipefail
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' Endpoint47Bridge.lean
+          git diff --exit-code 304d2225fc1c60cbe4738a290ff8dd6c7aa8ba0c HEAD -- FullEndpoint.lean CycleFourTokens.lean CycleFiveStarBad.lean Witness.lean lean-toolchain
+      - name: Install pinned Lean
+        run: |
+          curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: novel/934-noncubic-edge-diameter/.lake/build
+          key: 934-root-${{ hashFiles('novel/934-noncubic-edge-diameter/lean-toolchain', 'novel/934-noncubic-edge-diameter/EdgeDiameter.lean', 'novel/934-noncubic-edge-diameter/Tokens.lean', 'novel/934-noncubic-edge-diameter/CubicPrune.lean', 'novel/934-noncubic-edge-diameter/FiberPrune.lean', 'novel/934-noncubic-edge-diameter/LayerPrune.lean', 'novel/934-noncubic-edge-diameter/SixCycleTube.lean', 'novel/934-noncubic-edge-diameter/AdjacentRoot.lean') }}
+      - name: Build pinned native endpoint and new bridge
+        run: |
+          set -euo pipefail
+          lake update
+          lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases Mathlib.Data.Fin.VecNotation
+          lake build Endpoint47Bridge
+      - name: Warning-fatal, independent kernel replay and named standard-only audit
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true Endpoint47Bridge.lean | tee Endpoint47Bridge-audit.log
+          lake env leanchecker --fresh Endpoint47Bridge
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          names = {"obstruction_shape_47", "walk_mem_graph_support", "support_edist_eq",
+            "support_no_far", "support_card_eq_active", "iso_far_iff",
+            "cycle_len_ge_five_of_48", "cycle_len_ge_six_of_48", "cubic_fin32_edges",
+            "far_edges_of_47_of_fin32", "threshold_47_iff_fin32", "threshold_lt_47_fails",
+            "threshold_47_least"}
+          rows = re.findall(r"'Erdos934Subcubic\.([\w.]+)' depends on axioms: \[([^\]]*)\]",
+                            Path("Endpoint47Bridge-audit.log").read_text())
+          assert len(rows) == len(names) and {n for n,_ in rows} == names, rows
+          for n,a in rows:
+              assert {x.strip() for x in a.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"}, (n,a)
+          print("exact standard-only named audits",len(rows))
+          PY
