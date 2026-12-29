@@ -43,8 +43,8 @@ for a separate exhaustive check over all 4⁷ events in each menu.
 **Hand proof, outside the Lean claim.** For every integer k ≥ 2,
 there are two menus with distinct plans and the same two summaries
 on 3k+1 sites whose exact budgets are 2k and k. Thus the supremum of
-the normalized gap is at least 1/3. This argument allows the finite
-alphabet to grow with k. It gives no upper bound of 1/3.
+the normalized gap is at least 1/3. The alphabet stays fixed at four symbols.
+The supremum remains open.
 
 Use triples 0 through 4 above, calling indices 0,1,2 ordinary
 and 3,4 exceptional. Use all k-tuples of ordinary indices and every
@@ -53,14 +53,18 @@ Append a flag indicating the presence of an exceptional index.
 In each block, index 2 now has multiplicity
 3^(k−1) + 2(k−1)3^(k−2), while index 3 has multiplicity 3^(k−1).
 
-For each position add 2(k−1)3^(k−2) plans with a 3 there and a
-filler 00j in every other position, using a distinct fresh symbol j
-for each filler choice at that position. The flag is 1. This equalizes
-the multiplicities. The position of the exceptional block and the
-filler identify the added plan uniquely, even for k = 2. A filler has
-the same distance to 101 as to 022, so the entire distance matrix
-remains unchanged. The two-block family uses a different second filler
-from the four-symbol Lean example.
+For each position add 2(k−1)3^(k−2) plans with index 3 there.
+Fill the other m = k−1 positions with different strings from {0,1,5,6}^m
+using 5 or 6 at least once. There are enough strings because
+
+    4^m − 2^m = (3+1)^m − (3−1)^m ≥ 2m·3^(m−1).
+
+The odd terms in the binomial expansion are positive and the first
+one suffices. These plans are distinct from the original plans and
+each other. They equalize the multiplicities of indices 2 and 3 at
+each position. The flag is 1. Triples 003 and 031 each have equal
+distance to 101 and 022, so every labelled distance is preserved.
+For k = 2 this gives exactly the Lean example.
 
 **Lower bounds.** Against A, attack each block by 001 and the flag by 1.
 Every ordinary or filler block scores two, each exceptional block one,
