@@ -1,167 +1,26 @@
-# 500 — ProofAtlas Top 500 kill board
+# Erdős 457: exact classical coefficient-one prime upper bound
 
-Alignment repo for the [ProofAtlas Top 500 Open Math Problems](https://www.proofatlas.ai/open-problems/)
-(LLM-assessed importance ranking; edition ranks fixed) against live proof claims,
-starting with the OpenAI `openai/math` Dec 12, 2026 batch (docs 382–384, commit `0a7d702`).
+This snapshot formalizes the known result, not a new open conjecture closure.
+The mathematical motivation is the least prime missing from a short interval
+product. Erdős recorded the general q(n,k) upper bound in 1979, p. 78 equation (10).
+The coefficient-one limit is relevant to the stronger open question of whether
+a fixed coefficient strictly below one is possible.
 
-**Label discipline:** every *external* entry is `CLAIM` until exact-head build +
-Comparator + standard-axiom audit + kernel replay pass. A claim that would kill
-a rank is not a kill until certified. Merged in-repo results carry their own
-exact labels (below and in each folder); `PURE` is used only where stated, with
-donor/prior-art credit, and a certified sub-result is not a kill of its parent
-rank unless the statements match exactly.
+The exact FC statement is the sole Comparator target. For every prime p<q,
+p divides the interval product; thus primorial(q−1) divides it. At n≥2,
+the logarithm of the product is bounded by log n(log n+log 2). The primorial
+PNT in native Mathlib gives a global linear lower tariff. For any epsilon>0,
+choose A=(1+epsilon/2)/(1+epsilon), so the logarithmic and constant error terms
+are absorbed in epsilon(log n)^2/2 eventually. The nonnegative excess
+max(0,q/(log n)^2−1) tends to zero, establishing the exact FC little-o form.
 
-## Certified in-repo results (exact labels)
+Provenance: [independent proof and CI](https://github.com/Svyable/500/actions/runs/52544349759)
+and [actual FC comparison](https://github.com/Svyable/500/actions/runs/52550066970).
+The donor g/l PNT reconnaissance led to the native theorem already in Mathlib.
+No g/l proof code is copied or used. AI-assisted, owner-directed; no priority claim.
 
-- **Atlas #426 / v36 #404 · Coven–Meyerowitz T2:** `PURE` as *verified
-  transport* ([novel/426-coven-meyerowitz/](novel/426-coven-meyerowitz/),
-  PRs #138/#167) — donor mathematics and priority are Jitendra Prajapati's;
-  no new proof-priority claim. The least-period classification is in
-  [novel/426-period-spectrum/](novel/426-period-spectrum/).
-- **Erdős–Kleitman `e(13,4) = 7936`:** candidate-novel exact value,
-  unconditional Lean (`E13.e13`, zero sorry/native_decide, standard axioms;
-  [novel/e13-4-kleitman/](novel/e13-4-kleitman/)). `e(14,4) = 15992` is a
-  Lean formalization of the classical Frankl–Kupavskii value, not a new
-  exact value ([novel/e14-4-kleitman/](novel/e14-4-kleitman/)).
-- **Erdős–Kleitman `e(17,4) = 128888`:** candidate-novel exact value,
-  unconditional Lean, standard axioms (PR #173;
-  [novel/e17-4-kleitman/](novel/e17-4-kleitman/)). Priority note: the general
-  `s=4, n=4k+1` theorem and maximizer classification were subsequently
-  Palomar-registered by others (2026-12-20-000087); `e(13,4)`/`e(17,4)` here
-  are the earlier independent special cases, and the `e(21,4)` chunk route is
-  superseded. `e(18,4) = 258776` is classical
-  ([novel/e18-4-kleitman/](novel/e18-4-kleitman/)).
-- **Erdős–Kleitman `e(16,5) = 65116`:** exact unconditional Lean
-  theorem [`KleitmanE165Cert.e16_5`](novel/kleitman-e16-5/CertFinal.lean) (merged PR #371,
-  [exact-head CI](https://github.com/Svyable/500/actions/runs/51122207446);
-  [novel/kleitman-e16-5/](novel/kleitman-e16-5/)). The attaining family is
-  Frankl–Kupavskii's `P(5,3,4)` (arXiv:1607.06122v2, Definition 3);
-  maximality is candidate-novel, priority not established. The old profile-LP
-  gap `207` is historical, closed by the shifted-upset dual certificate.
-  The [root-only corrected submission snapshot](https://github.com/Svyable/500/pull/579)
-  has full definition comparison and three-kernel preflight; this is mechanical
-  evidence, not a registry or human-review claim.
-- **Matching `(r,n,s) = (8,25,3)`, target `591261`:** exact dual certificate
-  is computational; Lean `StoredOK` discharge in progress — batches 1–3 landed
-  727,570 of 1,915,570 rows (243 chunks through merged PR #364,
-  [exact-head CI](https://github.com/Svyable/500/actions/runs/51100853644);
-  [novel/339-matching-r8-tail/](novel/339-matching-r8-tail/)). The remaining
-  396 chunks and full kernel coefficient-bound assembly are open. Not Lean
-  end-to-end; no closure claim.
-- **Erdős 713(ii) adapter:** exponent-uniqueness + irrational-exponent bridge
-  negating the exact Formal Conjectures `parts.ii` shape from one bipartite
-  witness, Lean standard axioms (PR #349;
-  [research/erdos-713-adapter/](research/erdos-713-adapter/)).
-  Conditional on the donor interface (Kang–Wang–Zhao construction not
-  reproved here; no donor license file found in the Dec 22 audit) — not a
-  standalone resolution.
-- **Erdős 738:** exact Formal Conjectures statement proved as
-  transport/composition of the Hodor–Illingworth–Micek–Steiner finite
-  Gyárfás–Sumner theorem (Palomar 2026-12-16-000053, donor credit primary;
-  [research/erdos-738/](research/erdos-738/), PRs #202/#203). Human referee
-  pending; no novelty claim.
-- **Erdős 588 mechanism note:** donor proof (tokengr1nder/Epoch) verified by
-  replay at pinned commit; mechanism extracted in
-  [research/erdos-588-mechanism.md](research/erdos-588-mechanism.md)
-  (PR #206). Donor credit; registration unconfirmed.
-- **Atlas #476 · Rota rank six (vector case):** Lean proof over fields of
-  characteristic other than two and three, including characteristic five
-  ([novel/476-three-marks/](novel/476-three-marks/)); unrestricted
-  characteristics two and three and the general matroid conjecture remain
-  open here.
-
-## OpenAI Dec 12 batch → historical claim crosswalk
-
-This table records the initial Dec 12 intake, not a live global solution-status
-catalogue. Later independent proofs or registration records require their own
-exact statement/provenance audit; no rank is promoted merely by this table.
-
-| Rank | ProofAtlas problem | OpenAI family | Status |
-|---:|---|---|---|
-| 7 | abc Conjecture (Masser–Oesterlé) | 383 Diophantine: effective abc | CLAIM, statement-faithful, not independently replayed |
-| 9 | Extended RH for Dedekind zeta functions | 384 Extended RH | CLAIM; ProofAtlas status stale (Oct partial) |
-| 22 | Schanuel's conjecture | 382 Arithmetic tensor geometry | CLAIM (complex + p-adic) |
-| 45 | Bombieri–Lang, varieties of general type | 383 strong Bombieri–Lang | CLAIM |
-| 51 | Vojta's main height conjecture | 383 effective Vojta | CLAIM |
-| 69 | Zilber–Pink unlikely intersections | 383 effective mixed Zilber–Pink | CLAIM |
-| 74 | Mumford–Tate for abelian varieties | 382 manuscript only | NOT in Lean scope — do not count |
-| 129 | Leopoldt's conjecture | 382 Leopoldt / Gross–Kuz'min | CLAIM |
-
-Also claimed, no direct top-500 rank pinned yet: odd-zeta algebraic independence,
-four exponentials, finite-order Hecke / Artin L zeros.
-
-## Why this matters to Sven's lanes
-
-- **abc (#7) certified ⇒ Erdős 936 quartet unconditional** modulo imported abc
-  dependency (Tier0 `AbcAt (1/2)` discharged). Certified reduction, not novel abc.
-- **ERH (#9) certified ⇒ RH/GRH hypotheses discharged in principle** for
-  explicit-formula / 820 / 855 lanes; analytic glue still owed. 462 RH lane already taken.
-- Schanuel / Bombieri–Lang / Vojta / Zilber–Pink: definition/mechanism donors.
-
-## Kill protocol (per rank)
-
-1. Pin exact ProofAtlas statement + OpenAI Comparator statement; diff quantifiers.
-2. Exact-head build of the named solution module.
-3. Comparator run; `#print axioms` ⊆ {propext, Classical.choice, Quot.sound}.
-4. Independent kernel replay; license/attribution check before any import.
-5. Only then flip `CLAIM → KILLED` in `data/kills.csv` with commit + evidence links.
-
-See `docs/ALIGNMENT.md` and `data/kills.csv`.
-
-## Juiciest subfolders
-
-20 Lean-formalization targets in [`problems/`](problems/README.md): Tier S claim-kills (#7 #9 #22 #45 #51 #69 #129), Tier A top ranks, Tier B Sven lanes. Index: `data/juiciest.csv`; checker: `scripts/check_500.py`; elementary Lean statement core: `problems/lean/ElementaryStatements.lean` (core-only v4.36.0 exit 0, standard axioms; statements OPEN).
-
-## Atlas 460 · Heilbronn triangles
-
-[Eleven points in the unit square](novel/460-heilbronn-11/) has Lean proofs of Goldberg’s
-attained 1/27 minimum and local uniqueness, plus a separate integer search over
-neighborhoods of a 13 × 19 grid. Global optimality remains open here.
-
-## Atlas 320 · Projective planes
-
-[The ternary obstruction](novel/320-plane12/) excludes an incidence class of
-degree-three maximal arcs in order 12. Lean checks the secant argument and
-a weighted class-cover obstruction. The general existence question remains open.
-
-## Atlas 476 · Rota’s basis conjecture
-
-[Rank-six completion](novel/476-rota-six/) classifies failures on six
-two-block boards and proves a local repair theorem in Lean. Under the
-stated independence tests, three rows stay fixed and at most one swap
-in a specified fourth row suffices. The general conjecture remains open.
-
-[Rank-three direct sums](novel/476-direct-sums/) gives twelve transversal
-partitions with no common block for a sum of two rank-three matroids.
-The general construction works for any positive number of rank-three summands.
-
-[Rank-six vector bases](novel/476-three-marks/) proves Rota in Lean
-over fields of characteristic other than two and three. The
-characteristic-five case uses sixteen signed counts certified on 127
-nonterminal states. Over **every** field the proof also covers four
-bases adapted to one complete flag and two arbitrary bases, placed
-one at a time. The unrestricted cases in characteristics two and
-three remain open here. The general matroid conjecture remains open.
-
-## Atlas 15, 17, 43, 86, 391, 428 and 464 · Prime patterns
-
-[Prime windows and prescribed gaps](novel/015-prime-patterns/) proves
-the exact cost of adding offsets with specified residue counts and the
-sharp packing bound for translates of a 447-point admissible tuple.
-The qualitative prime tuple conjecture is equivalent to a uniform
-condition allowing a small fraction of failed primality tests.
-[Interval capacities](novel/015-prime-patterns/FRONTIER.md) gives an
-exact deletion theorem and a 12,173-point pattern with a surplus of 229.
-All seven ranked questions remain open here.
-
-[Short prime packings](novel/391-prime-packing/) reduces the qualitative
-prime tuple conjecture to approximate hits on one sequence of short
-admissible sets. The same sequence works for every target set of
-natural numbers. The finite surplus fraction rises to
-1,018/43,725. A fixed 1/43 tolerance in these intervals would force
-arbitrarily many disjoint violations of #391 by at least two primes.
-That tolerance is an open hypothesis.
-
-## License
-
-Original contributions to this repository are licensed under the [Apache License, Version 2.0](LICENSE), unless otherwise indicated. Existing third-party material retains its own license and attribution. See individual source headers and project directories for specific notices.
+This root-only snapshot is isolated for Palomar's module and source-file rules.
+The Solution proof bodies are retained from the verified native source, changing
+module declarations, namespace, final theorem name, and visibility only.
+Challenge and Solution expose identical least-prime q and target types.
+No additional open #457/#1181 claim is made.

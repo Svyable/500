@@ -1,0 +1,97 @@
+version: "v0.4"
+project:
+  name: "Erdős #457: the coefficient-one upper bound for the least missing prime"
+  description: >-
+    Let q(n,k) be the least prime not dividing the product of n+i for
+    1 ≤ i ≤ floor(k). The formalization proves the classical upper bound
+    q(n,log n) ≤ (1+o(1))(log n)^2 in the exact Formal Conjectures
+    statement. The proof uses primorial divisibility and the prime number
+    theorem already available in the pinned Mathlib. This is not a
+    solution of the stronger open coefficient-reduction conjecture or
+    Erdős #1181, and no new mathematical priority is claimed.
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  license: "Apache-2.0"
+repository:
+  role: "substantive-development"
+classification:
+  arxiv: ["math.NT"]
+  msc2020: ["11N05", "11A41"]
+sources:
+  - title: "Some unconventional problems in number theory"
+    location: "https://www.renyi.hu/~p_erdos/1979-23.pdf#page=8"
+    type: "paper"
+    authors: ["Paul Erdős"]
+    relationship: "formalizes"
+    author_endorsement: "n/a"
+    note: "Acta Math. Acad. Sci. Hungar. 33 (1979), pages 71–80, p. 78 equation (10): q(n,k) < (1+o(1))k log n. We specialize k to floor(log n). The known bound is not a new discovery."
+  - title: "Formal Conjectures: Erdős Problem 457"
+    location: "https://github.com/google-deepmind/formal-conjectures/blob/81b9ece3370fcb843744d41c74fa69ae8a125ac4/FormalConjectures/ErdosProblems/457.lean"
+    type: "other"
+    relationship: "adapts"
+    license: "Apache-2.0"
+    note: "Exact least-prime carrier q and existing research-solved coefficient-one variant. The main lower-bound question and stronger one_sub variant are not claimed."
+  - title: "Formal Conjectures prime nondivisibility utility"
+    location: "https://github.com/google-deepmind/formal-conjectures/blob/81b9ece3370fcb843744d41c74fa69ae8a125ac4/FormalConjecturesForMathlib/Data/Nat/Prime/Infinite.lean"
+    type: "other"
+    relationship: "adapts"
+    license: "Apache-2.0"
+    note: "The exact Nat.exists_prime_not_dvd utility is reproduced, with attribution, so the least-prime definition matches FC without depending on its problem modules."
+  - title: "Mathlib weak prime number theorem"
+    location: "https://github.com/leanprover-community/mathlib4/blob/fc4f59e577feb1a4956671bc04ac18aaaf8cd842/Mathlib/NumberTheory/LSeries/WeakPNT.lean"
+    type: "other"
+    relationship: "background"
+    note: "Nat.tendsto_log_primorial_div_atTop is a proved native dependency. No external analytic assertion or custom axiom is assumed."
+  - title: "constantterm/gln, PNT theorem reconnaissance"
+    location: "https://github.com/constantterm/gln/blob/9924a353b78b2920c20fdf585ae0e302d6206451/ForMathlib/NumberTheory/PrimeNumberTheorem/Theorems.lean"
+    type: "other"
+    relationship: "background"
+    note: "Discovery route only; no code imported, copied, or relied upon. Exact FC Mathlib already contains the required PNT."
+related_formalizations:
+  - id: "https://github.com/Svyable/500/tree/714fa5781b07c4c11240c36ba5700446b9b81785/research/erdos-457-pnt"
+    relationship: "builds-on"
+    note: "Same-author native proof, warning-fatal build, nine standard-only named audits, fresh kernel replay. This package exposes exactly the same theorem to Palomar."
+  - id: "https://github.com/Svyable/500/tree/4432103035568f8f184afc6b94d35a7a1a445f21/research/erdos-457-fc-compare"
+    relationship: "builds-on"
+    note: "Actual FC module comparison: carrier definitional equality, Iff.rfl of the theorem types and exact FC target proof; thirteen standard-only audits passed. Exact current type comparison confirms no dependence on FC's placeholder."
+status:
+  scope: >-
+    One unconditional compared theorem: the exact FC upper-bound variant.
+    No stronger coefficient below one, asymptotic lower bound, original
+    open conjecture closure, or formalization priority claim.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "Erdos457.erdos_457.variants.upper"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+automation:
+  methods:
+    - method: "agent"
+      models: ["OpenAI ChatGPT"]
+      framework: "Maintainer-directed Lean research"
+      tool_setup: "Lean 4.36.0, Mathlib, GitHub Actions, leanchecker, Comparator"
+      prompting_notes: "Source-first PNT reconnaissance, native proof, exact FC type comparison, and auditable submission packaging."
+  notes: "Sven Hardy Benson directed development; AI assistance used throughout proof construction, review, Lean formalization, and packaging."
+fidelity:
+  divergences: >-
+    The bound is the exact native FC coefficient-one upper-bound statement,
+    including natural floor and all eventual quantifiers. The utility and q
+    definitions are reproduced unchanged. The Solution contains the
+    independently verified proof bodies with the module header, public
+    visibility and namespace/theorem names adapted for the Comparator pair.
+    The proof uses a verified Mathlib PNT theorem. The stronger open bound
+    with coefficient 1−epsilon does not follow from this formalization.
+review:
+  status: "self-assessed"
+  notes: "Independent native kernel replay and exact FC type comparison with standard-only axioms passed. No external human peer review or claim of first formalization."
+alignment:
+  namespace: "Erdos457"
+  statements:
+    - source: "Erdős 1979 equation (10), k=floor(log n); exact FC solved upper-bound variant"
+      lean: "Erdos457.erdos_457.variants.upper"
+      module: "Challenge"
+      status: "proved"
