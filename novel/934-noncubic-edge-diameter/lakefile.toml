@@ -198,3 +198,15 @@ name = "CycleNineM8T2"
 
 [[lean_lib]]
 name = "CycleNineM9T4"
+
+[[lean_lib]]
+name = "C9Loss4Model"
+
+[[lean_lib]]
+name = "C9Loss4Semantics"
+
+[[lean_lib]]
+name = "C9Loss4NativePrefix"
+
+[[lean_lib]]
+name = "CycleNineM9T4Core"
