@@ -2,4 +2,4 @@ name = "warning"
 moreLeanArgs = ["-DwarningAsError=true"]
 [[lean_lib]]
 name = "Warning"
-roots = ["Warning", "Example", "Witness", "Seven", "Family"]
+roots = ["Warning", "Example", "Witness", "Seven", "Family", "Moments"]

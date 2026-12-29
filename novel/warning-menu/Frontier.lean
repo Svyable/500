@@ -1,3 +1,4 @@
+import Moments
 import Family
 import Witness
 import Seven
@@ -28,3 +29,5 @@ import Seven
 #print axioms Warning.Third.cofinal
 #print axioms Warning.Third.ceiling
 #print axioms Warning.Third.halfGap
+#print axioms Warning.Moments.utility_eq
+#print axioms Warning.Moments.mixture
