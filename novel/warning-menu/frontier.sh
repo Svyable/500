@@ -8,7 +8,7 @@ cat audit.log
 python3 - <<'PY'
 from pathlib import Path
 lines = Path('audit.log').read_text().splitlines()
-if len(lines) != 12:
+if len(lines) != 25:
     raise SystemExit('Missing audit')
 for line in lines:
     if 'does not depend on any axioms' in line:
@@ -16,7 +16,7 @@ for line in lines:
     if 'depends on axioms: [' not in line or not set(line.split('[')[1].strip(']').split(', ')) <= {'Classical.choice','propext','Quot.sound'}:
         raise SystemExit(line)
 PY
-for module in Warning Witness Seven; do
+for module in Warning Witness Seven Family; do
   lake env leanchecker -v "$module"
 done
 lake env lean -o .lake/build/lib/lean/Frontier.olean Frontier.lean

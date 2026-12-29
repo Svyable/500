@@ -279,7 +279,11 @@ private theorem head_eq (a : Fin 5) (v : Fin k → Fin 3) :
 private theorem tail_eq (a : Fin 5) (v : Fin k → Fin 3) (i : Fin k) :
     code (response a v).s (response a v).t i.succ = plain (v i) := by
   simp only [code,response,Fin.cases_succ,headTag]
-  split <;> simp only [special,Fin.succ_ne_zero,ite_false] <;> exact plain_eq _
+  by_cases h : a.val < 3
+  · simp only [h,ite_true,special]
+    exact plain_eq _
+  · simp only [h,ite_false,special,Fin.succ_ne_zero]
+    exact plain_eq _
 
 private theorem sum_le {α : Type} (l : List α) (f : α → Nat) (r : Nat)
     (h : ∀ i, f i ≤ r) : (l.map f).sum ≤ l.length*r := by
@@ -391,6 +395,115 @@ private theorem lowerA (p : Plan k) : k*2 ≤ loss bad (fun _ => (0,0,1),1) p :=
 
 theorem exactBad (k : Nat) : Sharp (loss (k := k+1) bad) ((k+1)*2) :=
   ⟨respond tests.1, (fun _ => (0,0,1),1), lowerA⟩
+
+/- A finite, duplicate-free roster. Enumerate the possible index words,
+take the inverse on the image, and discard repetitions. -/
+private theorem enum (k : Nat) : ∃ l : List (Fin k → Fin 7), ∀ f, f ∈ l := by
+  induction k with
+  | zero =>
+    refine ⟨[fun _ => 0],fun f => List.mem_singleton.mpr ?_⟩
+    funext i
+    exact Fin.elim0 i
+  | succ k ih =>
+    obtain ⟨l,hl⟩ := ih
+    refine ⟨(List.finRange 7).flatMap fun a => l.map (fun f => fun i : Fin (k+1) =>
+      Fin.cases (motive := fun _ => Fin 7) a f i),fun f => ?_⟩
+    refine List.mem_flatMap.mpr ⟨f 0, List.mem_finRange _, List.mem_map.mpr
+      ⟨fun i => f i.succ,hl _,?_⟩⟩
+    funext i
+    cases i using Fin.cases <;> rfl
+
+private theorem trim {α : Type} (l : List α) :
+    ∃ r : List α, r.Nodup ∧ l ⊆ r := by
+  classical
+  induction l with
+  | nil => exact ⟨[],by simp,fun _ h => h⟩
+  | cons a l ih =>
+    obtain ⟨r,nd,h⟩ := ih
+    by_cases ha : a ∈ r
+    · refine ⟨r,nd,?_⟩
+      intro x hx
+      rcases List.mem_cons.mp hx with e|e
+      · exact e.symm ▸ ha
+      · exact h e
+    · refine ⟨a::r,List.nodup_cons.mpr ⟨ha,nd⟩,?_⟩
+      intro x hx
+      exact List.mem_cons.mpr ((List.mem_cons.mp hx).imp_right (fun m => h m))
+
+theorem finitePlans (k : Nat) : ∃ l : List (Plan k), l.Nodup ∧ ∀ p, p ∈ l := by
+  classical
+  let index := fun p : Plan k => code p.s p.t
+  have inj : Function.Injective index := by
+    rintro ⟨s,t,ht⟩ ⟨z,u,hu⟩ e
+    have h : ∀ x, code s t x = code z u x := congrFun e
+    have he : s = z := by
+      funext x
+      apply Fin.ext
+      rw [← recover s t x, ← recover z u x,h x]
+    subst z
+    have := tag_unique s t u ht hu h
+    subst u
+    rfl
+  let inv := fun v : Fin k → Fin 7 =>
+    if h : ∃ p, index p = v then Classical.choose h else (⟨fun _ => 0,base,True.intro⟩ : Plan k)
+  obtain ⟨l,hl⟩ := enum k
+  obtain ⟨r,hr,sub⟩ := trim (l.map inv)
+  refine ⟨r,hr,fun p => sub (List.mem_map.mpr ⟨index p,hl _,?_⟩)⟩
+  have ex : ∃ q, index q = index p := ⟨p,rfl⟩
+  simp only [inv,ex,dite_true]
+  exact inj (Classical.choose_spec ex)
+
+def tally (l : List (Plan k)) (m : Block) (y : Site k) (a : Mode) :=
+  (l.map (fun p => read (render m p) y)).countP (fun b => decide (b = a))
+
+theorem equalCounts (l : List (Plan k)) (nd : l.Nodup) (cover : ∀ p, p ∈ l)
+    (y : Site k) (a : Mode) : tally l bad y a = tally l good y a := by
+  obtain ⟨f,inv,matchSite⟩ := frequencies y
+  have uniq : (l.map f).Nodup := by
+    unfold List.Nodup
+    apply List.pairwise_map.mpr
+    exact List.Pairwise.imp (fun {p q} ne e => ne (by
+      have he := congrArg f e
+      rwa [inv,inv] at he)) nd
+  have perm : (l.map f).Perm l := by
+    apply (List.perm_ext_iff_of_nodup uniq nd).mpr
+    exact fun p => ⟨fun _ => cover p,fun _ => List.mem_map.mpr ⟨f p,cover _,inv p⟩⟩
+  have vals := perm.map (fun p => read (render good p) y)
+  rw [List.map_map] at vals
+  have h : (fun p => read (render bad p) y) =
+      (fun p => read (render good p) y) ∘ f := funext matchSite
+  unfold tally
+  rw [h]
+  exact vals.countP_eq _
+
+/-- A finite matched pair at every positive block count. The two
+adversarial costs differ by n+1 on 3(n+1)+1 sites. -/
+theorem family (n : Nat) :
+    ∃ l : List (Plan (n+1)), l.Nodup ∧ (∀ p, p ∈ l) ∧
+      Function.Injective (render (k := n+1) bad) ∧
+      Function.Injective (render (k := n+1) good) ∧
+      (∀ y a, tally l bad y a = tally l good y a) ∧
+      (∀ p q : Plan (n+1), distance (render bad p) (render bad q) =
+        distance (render good p) (render good q)) ∧
+      Sharp (loss (k := n+1) bad) ((n+1)*2) ∧ Sharp (loss (k := n+1) good) (n+1) := by
+  obtain ⟨l,nd,c⟩ := finitePlans (n+1)
+  exact ⟨l,nd,c,(distinctBoth _).1,(distinctBoth _).2,equalCounts l nd c,
+    distances,exactBad n,exactGood n⟩
+
+/-- Every rational threshold a/b strictly below 1/3 is beaten,
+at arbitrarily large block counts. -/
+theorem cofinal (a b N : Nat) (h : 3*a < b) :
+    ∃ k ≥ N, 0 < k ∧ Sharp (loss (k := k) bad) (k*2) ∧
+      Sharp (loss (k := k) good) k ∧ a*(3*k+1) < b*(k*2-k) := by
+  let n := N+a
+  refine ⟨n+1,by unfold n; omega,by omega,exactBad n,exactGood n,?_⟩
+  have hh := Nat.mul_le_mul_right (n+1) (show 3*a+1 ≤ b from h)
+  rw [show (n+1)*2-(n+1) = n+1 by omega, Nat.mul_add a,
+    Nat.mul_one, ← Nat.mul_assoc, Nat.mul_comm a 3]
+  change (3*a+1)*(n+1) ≤ _ at hh
+  rw [Nat.add_mul,Nat.one_mul] at hh
+  have : a < n+1 := by unfold n; omega
+  omega
 
 end
 end Warning.Third

@@ -1,3 +1,4 @@
+import Family
 import Witness
 import Seven
 #print axioms Warning.Witness.failure_iff
@@ -12,3 +13,16 @@ import Seven
 #print axioms Warning.Seven.goodCost
 #print axioms Warning.Seven.badCost
 #print axioms Warning.Seven.breakQuarter
+#print axioms Warning.Third.distinct
+#print axioms Warning.Third.exchange_twice
+#print axioms Warning.Third.paired
+#print axioms Warning.Third.frequencies
+#print axioms Warning.Third.distances
+#print axioms Warning.Third.distinctBoth
+#print axioms Warning.Third.respond
+#print axioms Warning.Third.exactGood
+#print axioms Warning.Third.exactBad
+#print axioms Warning.Third.finitePlans
+#print axioms Warning.Third.equalCounts
+#print axioms Warning.Third.family
+#print axioms Warning.Third.cofinal
