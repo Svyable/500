@@ -170,6 +170,7 @@ theorem third_flag_positive (i : Fin 9) {z : V} (hz : z∈T.O9s)
     (h : T.thirdCover9 i z=true) : z∈T.L9s := by
   apply mem_filter.mpr
   refine ⟨hz,?_⟩
+  change 0<T.qR1 z
   by_contra hn
   have hq : T.qR1 z=0 := by omega
   rw [(flags_zero (T:=T) i z hq).2] at h
@@ -179,23 +180,31 @@ omit K in
 theorem raw4_bounded (g : C9Loss4.Graph) (u : Nat) :
     C9Loss4.Bounded9 (C9NineFourKey.raw4 g u) := by
   intro i hi
-  unfold C9NineFourKey.raw4
-  have h := C9Loss4.foldStep_bit_iff
-    (fun a k=>if (C9Loss4.reach g (C9Loss4.bit (18+u)) 3).testBit k ||
-      (C9Loss4.reach g (C9Loss4.bit (18+u)) 3).testBit ((k+1)%9) then a ||| C9Loss4.bit k else a)
-    (fun k=>i=k ∧ ((C9Loss4.reach g (C9Loss4.bit (18+u)) 3).testBit k ||
-      (C9Loss4.reach g (C9Loss4.bit (18+u)) 3).testBit ((k+1)%9))=true) i
-    (by
-      intro a k
-      split <;> simp_all [Nat.testBit_or,C9Loss4.bit_testBit_iff,eq_comm]) (List.range 9) 0
-  cases hb : ((List.range 9).foldl (fun a k=>if
+  let f : Nat→Nat→Nat := fun a k=>if
     (C9Loss4.reach g (C9Loss4.bit (18+u)) 3).testBit k ||
-      (C9Loss4.reach g (C9Loss4.bit (18+u)) 3).testBit ((k+1)%9) then a ||| C9Loss4.bit k else a) 0).testBit i
-  · rfl
-  · obtain hp|⟨k,hk,hik,_⟩ := h.mp hb
-    · simp at hp
-    · have hh := List.mem_range.mp hk
-      omega
+    (C9Loss4.reach g (C9Loss4.bit (18+u)) 3).testBit ((k+1)%9) then a ||| C9Loss4.bit k else a
+  have h : ∀ xs : List Nat,(∀ k∈xs,k<9)→∀ a : Nat,a.testBit i=false→
+      (xs.foldl f a).testBit i=false := by
+    intro xs
+    induction xs with
+    | nil => intro _ a ha; exact ha
+    | cons k ks ih =>
+      intro hxs a ha
+      rw [List.foldl_cons]
+      apply ih (fun w hw=>hxs w (List.mem_cons_of_mem _ hw))
+      have hk := hxs k (by simp)
+      have hb : (C9Loss4.bit k).testBit i=false := by
+        cases ht : (C9Loss4.bit k).testBit i with
+        | false => rfl
+        | true =>
+          have he := C9Loss4.bit_testBit_iff.mp ht
+          omega
+      dsimp [f]
+      split
+      · rw [Nat.testBit_or,ha,hb]
+        rfl
+      · exact ha
+  exact h (List.range 9) (fun k hk=>List.mem_range.mp hk) 0 (by simp)
 
 theorem local_a2_bounded (u : Nat) : C9Loss4.Bounded9 (K.d.a2.getD u 0) := by
   by_cases hu : u<K.xs.length
@@ -240,7 +249,7 @@ theorem blankRow_cover {b : V} (hb : b∈T.Z9s) :
     obtain ⟨v,hv,rfl⟩ := K.positive_index hL
     have hadj := (G.mem_neighborFinset _ _).mp hm.1
     have hne : v≠u := by intro he; subst v; exact (mem_erase.mp hy).1 rfl
-    refine Or.inr (Or.inr ⟨v,?_,K.thirdCover_arc2 hv j ht⟩)
+    refine Or.inr (Or.inr ⟨v,?_,by rw [K.data_a2_at hv]; exact K.thirdCover_arc2 hv j ht⟩)
     simp [C9Loss4.removeLabel,(K.blankRow_mem b v).mpr ⟨hv,hadj⟩,hne]
 
 theorem blankRow_domain {b : V} (hb : b∈T.Z9s) :
@@ -254,7 +263,7 @@ theorem blankRow_domain {b : V} (hb : b∈T.Z9s) :
     intro u hu h
     apply decide_eq_true
     exact K.blankRow_rem_pos hb (List.mem_filter.mpr ⟨hu,h⟩)
-  · apply Bool.and_eq_true.mpr
+  · rw [Bool.and_eq_true]
     refine ⟨?_,K.blankRow_cover hb⟩
     apply List.all_eq_true.mpr
     intro e he
@@ -285,6 +294,8 @@ theorem localCross_native : C9NineFour.localCrossOK K.localFrame K.d K.localPPDa
   let a := K.lab (18+u)
   have hrem := K.local_rem_at hu'
   have hcap := K.actual_rem_le2 hu'
+  change K.localPPData.rem.getD u 0=T.dZ1 a at hrem
+  change T.dZ1 a≤2 at hcap
   let rows := (List.range 4).flatMap (C9NineFour.crossDomain K.localFrame K.d K.localPPData)
   have heligible : ∀ b∈G.neighborFinset a∩T.Z9s,
       K.blankRow b∈rows.filter (fun s=>s.contains u) := by
@@ -301,12 +312,12 @@ theorem localCross_native : C9NineFour.localCrossOK K.localFrame K.d K.localPPDa
     else false)=true
   rw [hrem]
   by_cases h0 : T.dZ1 a=0
-  · simp [h0]
+  · rw [if_pos h0]
   by_cases h1 : T.dZ1 a=1
   · have hc : 0<(G.neighborFinset a∩T.Z9s).card := by change 0<T.dZ1 a; omega
     obtain ⟨b,hb⟩ := card_pos.mp hc
     have hmem := heligible b hb
-    simp only [h0,h1,if_false,if_true]
+    rw [if_neg h0,if_pos h1]
     cases h : rows.filter (fun s=>s.contains u) with
     | nil => simp [h] at hmem
     | cons v vs => rfl
@@ -317,7 +328,7 @@ theorem localCross_native : C9NineFour.localCrossOK K.localFrame K.d K.localPPDa
     have hc' : c∈G.neighborFinset a∩T.Z9s := by rw [he]; simp
     have hu1 := (K.blankRow_mem b u).mpr ⟨hu',((G.mem_neighborFinset _ _).mp (mem_inter.mp hb).1).symm⟩
     have hu2 := (K.blankRow_mem c u).mpr ⟨hu',((G.mem_neighborFinset _ _).mp (mem_inter.mp hc').1).symm⟩
-    simp only [h0,h1,h2,if_false,if_true]
+    rw [if_neg h0,if_neg h1,if_pos h2]
     apply List.any_eq_true.mpr
     refine ⟨K.blankRow b,heligible b hb,?_⟩
     apply List.any_eq_true.mpr
