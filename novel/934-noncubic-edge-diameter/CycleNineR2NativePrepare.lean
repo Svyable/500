@@ -190,11 +190,12 @@ theorem actual_preparePP9 (P : Fin 10 ↪ V) (hP : univ.image P=T.L9s)
     C9Loss4.preparePP true d pp=some ⟨(List.range 10).map
       (fun u=>3-d.q.getD u 0-(C9Loss4.neighbours pp u).length),
       pp,g,(List.range 10).map (fun u=>C9Loss4.reach g (C9Loss4.bit (16+u)) 3)⟩ := by
-  dsimp only
-  refine C9Loss4.preparePP_accepted (C9Loss4.frameData f) (nativePPList (G:=G) P)
-    (C9Loss4.addEdges (C9Loss4.core f)
-      ((nativePPList (G:=G) P).map (fun e=>(16+e.1,16+e.2)))) ?_ ?_ ?_ ?_
-  · intro u hu
+  let d := C9Loss4.frameData f
+  let pp := nativePPList (G:=G) P
+  let es := pp.map (fun e=>(16+e.1,16+e.2))
+  let g := C9Loss4.addEdges (C9Loss4.core f) es
+  have hdeg : ∀ u<10,d.q.getD u 0+(C9Loss4.neighbours pp u).length≤3 := by
+    intro u hu
     let i : Fin 10 := ⟨u,hu⟩
     have hx : P i∈T.L9s := by rw [←hP]; exact mem_image.mpr ⟨i,mem_univ _,rfl⟩
     have hd := F.qd3 (T.L_outer_R1 hx)
@@ -204,12 +205,21 @@ theorem actual_preparePP9 (P : Fin 10 ↪ V) (hP : univ.image P=T.L9s)
     rw [(T.actual_frame_data9 F.cubic F.girth f hf hD P hlabels i).1,
       (F.nativePP_degree_mass9 P hP f hf hD hlabels i).1]
     omega
-  · exact F.nativePP_cost9 P hP f hf hD hlabels
-  · rw [show (C9Loss4.frameData f).g=C9Loss4.core f from rfl]
-    exact F.actual_pp_safe9 P hP B f hf hD hlabels
-  · intro e he
+  have hcost : C9Loss4.ppCost d pp≤6 := F.nativePP_cost9 P hP f hf hD hlabels
+  have hcore : d.g=C9Loss4.core f := by
+    change (C9Loss4.frameData f).g=C9Loss4.core f
+    unfold C9Loss4.frameData
+    rfl
+  have hsafe0 : C9Loss4.safeEdges (C9Loss4.core f) es=some g :=
+    F.actual_pp_safe9 P hP B f hf hD hlabels
+  have hsafe : C9Loss4.safeEdges d.g es=some g :=
+    (congrArg (fun graph=>C9Loss4.safeEdges graph es) hcore).trans hsafe0
+  have hcov : ∀ e∈pp,C9Loss4.ppCover d pp e=true := by
+    intro e he
     have hz : B 0∈T.Z9s := by rw [←hB]; exact mem_image.mpr ⟨0,mem_univ _,rfl⟩
     exact F.actual_ppCover9 P hP (B 0) hz f hf hD hlabels e he
+  exact C9Loss4.preparePP_accepted d pp g hdeg hcost hsafe hcov
+
 
 /-- The exact actual positive-neighbor list of a blank passes the
 static arc coverage component. -/
