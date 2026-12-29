@@ -1,0 +1,67 @@
+name: Erdős 934 typed SAT distance bridge
+on:
+  push:
+    branches: [research/934-sat-distance-bridge]
+    paths:
+      - '.github/workflows/934-sat-distance-bridge.yml'
+      - 'novel/934-noncubic-edge-diameter/SATDistanceBridge.lean'
+      - 'novel/934-noncubic-edge-diameter/SATLRATControls.lean'
+      - 'novel/934-noncubic-edge-diameter/lakefile.toml'
+permissions:
+  contents: read
+jobs:
+  exact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: novel/934-noncubic-edge-diameter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 10
+      - name: Check proof boundary
+        run: |
+          set -euo pipefail
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' SATDistanceBridge.lean SATLRATControls.lean
+          git diff --exit-code 40159f73e83b8723e34de58c0bb7cf44f28d5187 HEAD -- Endpoint47Bridge.lean FullEndpoint.lean CycleFourTokens.lean CycleFiveStarBad.lean Witness.lean EdgeDiameter.lean lean-toolchain sat-48
+      - name: Install pinned Lean
+        run: |
+          curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build and check tiny kernel-only controls
+        run: |
+          set -euo pipefail
+          lean -DwarningAsError=true SATLRATControls.lean | tee SATLRATControls-audit.log
+      - uses: actions/cache/restore@v4
+        with:
+          path: novel/934-noncubic-edge-diameter/.lake/build
+          key: 934-root-${{ hashFiles('novel/934-noncubic-edge-diameter/lean-toolchain', 'novel/934-noncubic-edge-diameter/EdgeDiameter.lean', 'novel/934-noncubic-edge-diameter/Tokens.lean', 'novel/934-noncubic-edge-diameter/CubicPrune.lean', 'novel/934-noncubic-edge-diameter/FiberPrune.lean', 'novel/934-noncubic-edge-diameter/LayerPrune.lean', 'novel/934-noncubic-edge-diameter/SixCycleTube.lean', 'novel/934-noncubic-edge-diameter/AdjacentRoot.lean') }}
+      - name: Build native graph interface and typed distance clauses
+        run: |
+          set -euo pipefail
+          lake update
+          lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Algebra.Order.BigOperators.Group.Finset
+          lake build SATDistanceBridge SATLRATControls
+      - name: Warning-fatal, independent kernel replay and named standard-only audit
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true SATDistanceBridge.lean | tee SATDistanceBridge-audit.log
+          lake env leanchecker --fresh SATDistanceBridge
+          lake env leanchecker --fresh SATLRATControls
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          expected = {
+            "SATDistanceBridge": ("Erdos934Subcubic.SAT", 13),
+            "SATLRATControls": ("Erdos934Subcubic.SATControls", 4)
+          }
+          for module, (namespace, count) in expected.items():
+              rows = re.findall(r"'" + re.escape(namespace) + r"\.([\w.]+)' depends on axioms: \[([^\]]*)\]", Path(module + "-audit.log").read_text())
+              assert len(rows) == count and len({name for name,_ in rows}) == count, rows
+              for name, axioms in rows:
+                  assert {x.strip() for x in axioms.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"}, (name,axioms)
+              print(module, len(rows), "standard-only named audits")
+          PY
