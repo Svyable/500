@@ -22,13 +22,14 @@ def threeCrossesDemand (f : C9NineThree.Frame) (a b e : Edge) : Bool :=
   (threeParentTouches f e.1 a && threeParentTouches f e.2 b) ||
   (threeParentTouches f e.2 a && threeParentTouches f e.1 b)
 
+def threeCoreFar (g : Graph) (a b : Edge) : Bool :=
+  !near g a.1 b.1 3 && !near g a.1 b.2 3 &&
+  !near g a.2 b.1 3 && !near g a.2 b.2 3
+
 def threeReqValid (f : C9NineThree.Frame) (r : ThreeReq) : Bool :=
   (C9NineThree.baseEdges f).contains r.1 &&
   (C9NineThree.baseEdges f).contains r.2 &&
-  !near (C9NineThree.core f) r.1.1 r.2.1 3 &&
-  !near (C9NineThree.core f) r.1.1 r.2.2 3 &&
-  !near (C9NineThree.core f) r.1.2 r.2.1 3 &&
-  !near (C9NineThree.core f) r.1.2 r.2.2 3
+  threeCoreFar (C9NineThree.core f) r.1 r.2
 
 def threeReqMet (f : C9NineThree.Frame) (pp : List Edge) (r : ThreeReq) : Bool :=
   pp.any (threeCrossesDemand f r.1 r.2)
