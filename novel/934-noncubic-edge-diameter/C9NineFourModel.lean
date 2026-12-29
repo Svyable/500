@@ -99,13 +99,13 @@ theorem subsetsCost_complete (d : Data) {pp es : List Edge} (B : Nat)
   | slnil => simp [subsetsCost]
   | @cons s xs e h ih =>
     by_cases he : edgeCost d e≤B
-    · simp only [subsetsCost,he,if_true,List.mem_append]
+    · simp only [subsetsCost,he,ite_true,List.mem_append]
       exact Or.inr (ih B hc)
     · simpa [subsetsCost,he] using ih B hc
   | @cons_cons s xs e h ih =>
     have he : edgeCost d e≤B := by rw [ppCost_cons] at hc; omega
     have hs : ppCost d s≤B-edgeCost d e := by rw [ppCost_cons] at hc; omega
-    simp only [subsetsCost,he,if_true,List.mem_append]
+    simp only [subsetsCost,he,ite_true,List.mem_append]
     exact Or.inl (List.mem_map_of_mem (ih _ hs))
 
 def ppChoices (f : Frame) (d : Data) : List (List Edge) :=
