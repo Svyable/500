@@ -97,7 +97,7 @@ theorem rejectTree_sound (f : C9NineFour.Frame) (d : Data) (reqs : List Req)
     contradiction
   | demand r =>
     intro es pre selected z hs he ht hc
-    have hh : reqs.contains r=true ∧ !(reqMet f (pre++es) r)=true := by
+    have hh : reqs.contains r=true ∧ ((!reqMet f (pre++es) r)=true) := by
       simpa only [checkTree,placed,Bool.and_eq_true] using hc
     have hr := hmet r (List.contains_iff_mem.mp hh.1)
     obtain ⟨e,hm,hw⟩ := List.any_eq_true.mp hr
@@ -106,12 +106,12 @@ theorem rejectTree_sound (f : C9NineFour.Frame) (d : Data) (reqs : List Req)
     have ht' : reqMet f (pre++es) r=true :=
       List.any_eq_true.mpr ⟨e,hp,hw⟩
     have hn := hh.2
-    change !(reqMet f (pre++es) r)=true at hn
+    change ((!reqMet f (pre++es) r)=true) at hn
     simp [ht'] at hn
   | localFail u =>
     intro es pre selected z hs he ht hc
     have hh : (es.isEmpty=true ∧ decide (u<C9NineFour.P f)=true) ∧
-        !localAt f d (asPPData (C9NineFour.P f) 18 d (placed 18 d pre)) u=true := by
+        ((!localAt f d (asPPData (C9NineFour.P f) 18 d (placed 18 d pre)) u)=true) := by
       simpa only [checkTree,Bool.and_eq_true] using hc
     have hempty := hh.1.1
     have hu := of_decide_eq_true hh.1.2
@@ -133,8 +133,8 @@ theorem rejectTree_sound (f : C9NineFour.Frame) (d : Data) (reqs : List Req)
       | none =>
         have htail : checkTree f d reqs c es (placed 18 d pre)=true := by simpa [checkTree,hg] using hc
         cases hs with
-        | cons hs => exact ih hs he ht htail
-        | cons_cons hs =>
+        | @cons s t a hsub => exact ih hsub he ht htail
+        | @cons_cons s t a hsub =>
           cases ht with
           | cons hk _ _ => rw [hg] at hk; contradiction
       | some t => simp [checkTree,hg] at hc
@@ -149,7 +149,7 @@ theorem rejectTree_sound (f : C9NineFour.Frame) (d : Data) (reqs : List Req)
         have hh : checkTree f d reqs l es (placed 18 d pre)=true ∧ checkTree f d reqs r es t=true := by
           simpa [checkTree,hg] using hc
         cases hs with
-        | cons hs => exact ihl hs he ht hh.1
+        | @cons s t a hsub => exact ihl hsub he ht hh.1
         | cons_cons hs =>
           cases ht with
           | cons hk hclear hrest =>
@@ -157,7 +157,7 @@ theorem rejectTree_sound (f : C9NineFour.Frame) (d : Data) (reqs : List Req)
             have hstep := grow_placed_eq d pre e t hg
             cases Option.some.inj hk
             rw [hstep] at hrest
-            exact ihr hs (by simpa [List.append_assoc] using he) hrest (by simpa [hstep] using hh.2)
+            exact ihr hsub (by simpa [List.append_assoc] using he) hrest (by simpa [hstep] using hh.2)
 
 end C9Collision
 #print axioms C9Collision.localAt_true_of_OK
