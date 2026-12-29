@@ -27,13 +27,18 @@ def rich (a:ℝ) (A:Finset ℕ) : Prop :=
   2*a*(log (numerators A).card-log A.card/2) ≤
     log (ratios A).card - log A.card + 2*log 9
 
-theorem ratio_core (a:ℝ) (ha:0≤a) (hu:a<√2-1) :
+def residual (n:ℕ) := (log (cofactorThreshold n) - log n/2)/√(log n)
+
+theorem unrestricted_descent (a:ℝ) (ha:0≤a) (hu:a<√2-1) :
     (∀ A:Finset ℕ, (12000000:ℝ)^8+1 ≤ log A.card →
       ∃ B:Finset ℕ, A.card ≤ B.card ∧ rich a B ∧ score B ≤ score A ∧
         (¬rich a A → A.card^2 ≤ B.card ∧ √2*score B ≤ (1+a)*score A)) ∧
     (∀ (N:ℕ) (c:ℝ), (12000000:ℝ)^8+1 ≤ log N →
       ((∀ n:ℕ, N≤n → c*√(log n) ≤ log (cofactorThreshold n)-log n/2) ↔
-       (∀ A:Finset ℕ, N≤A.card → rich a A → c≤score A))) := by
+       (∀ A:Finset ℕ, N≤A.card → rich a A → c≤score A))) ∧
+    (∀ A:Finset ℕ, (12000000:ℝ)^8+1 ≤ log A.card →
+       (numerators A).card=cofactorThreshold A.card → ¬rich a A →
+       ∃ m:ℕ, A.card^2≤m ∧ √2*(residual A.card-residual m) ≥ (√2-1-a)/9) := by
   sorry
 end
 end Erdos539

@@ -1,6 +1,6 @@
 {
   "challenge_module":"Challenge",
   "solution_module":"Solution",
-  "theorem_names":["Erdos539.ratio_core"],
+  "theorem_names":["Erdos539.unrestricted_descent"],
   "permitted_axioms":["propext","Classical.choice","Quot.sound"]
 }

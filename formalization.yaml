@@ -1,0 +1,65 @@
+version: "v0.4"
+project:
+  name: "Erdős 539 unrestricted residual descent"
+  description: "Tail reduction and a quantitative obstruction to convergence via distinct ratios."
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  license: "Apache-2.0"
+repository:
+  role: "substantive-development"
+classification:
+  arxiv: ["math.NT", "math.CO"]
+  msc2020: ["11B75", "05D99"]
+sources:
+  - title: "The logarithmic correction scale in Erdős’s cofactor-set problem"
+    location: "https://github.com/n1stal/conjecture-lab/tree/09e61b4b3c04bb09bb98bdc924eae7365747fcda/research/erdos539-logarithmic-scale"
+    type: "other"
+    relationship: "adapts"
+    authors: ["Jaime Nistal"]
+    author_endorsement: "not-contacted"
+    note: "Apache 2.0. Compression, pivot and product arguments and Lean sources adapted with explicit changes in README."
+  - title: "Erdős 539 previous coefficient 1/64"
+    location: "https://github.com/Svyable/500/tree/4ab536b09c1cd4027d1d9ae2f8721eccd10d5194/research/erdos-539-sqrtlog-coefficient"
+    type: "other"
+    relationship: "adapts"
+    note: "Same project. Arithmetic and transfer to zero-inclusive sets adapted."
+  - title: "Formal Conjectures 539"
+    location: "https://github.com/google-deepmind/formal-conjectures/blob/76f286544b817c59272a68fb4486470e08c4ffa2/FormalConjectures/ErdosProblems/539.lean"
+    type: "other"
+    relationship: "adapts"
+    note: "Threshold definitions reproduced under Apache 2.0."
+  - title: "Support slicing and cofactor lower bound"
+    location: "https://github.com/Svyable/500/tree/97773622a0a88217ba2a89244c603592f5014628"
+    type: "other"
+    relationship: "adapts"
+    note: "The unconditional residual floor drives termination."
+  - title: "Separated suspension and arithmetic bridge"
+    location: "https://github.com/Svyable/500/tree/ff6c511008d8de5a67429be5f0d1838e384b1f5c"
+    type: "other"
+    relationship: "adapts"
+    note: "Gadget and Bridge from the ProofCouncil upper-bound development."
+status:
+  scope: "Unconditional equivalence for all tail lower bounds. Optimal constant and exact multiplicative order open."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+automation:
+  methods:
+    - method: "agent"
+      models: ["OpenAI ChatGPT"]
+      framework: "User-directed Lean research"
+      tool_setup: "Lean 4.36.0, Mathlib, leanchecker, Comparator"
+      prompting_notes: "Find and verify a substantial frontier improvement."
+  notes: "AI assistance for mathematical derivation, Lean code, verification and documentation."
+fidelity:
+  divergences: "The FC definition allows zero. The theorem does not assert convergence or divergence."
+review:
+  status: "self-assessed"
+  notes: "No claim of peer review or priority."
+alignment:
+  namespace: "Erdos539"
+  statements:
+    - source: "Unrestricted descent, ratio restriction and fixed gap"
+      lean: "Erdos539.unrestricted_descent"
+      module: "Challenge"
+      status: "proved"

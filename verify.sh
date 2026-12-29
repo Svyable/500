@@ -12,4 +12,4 @@ done
 for name in erdos539_sqrtlog_lower_nine support_projection finite_log_growth; do
   grep -Fx "'Erdos539Sharp.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" ImprovedSolution.log
 done
-grep -Fx "'Erdos539.ratio_core' depends on axioms: [propext, Classical.choice, Quot.sound]" Solution.log
+grep -Fx "'Erdos539.unrestricted_descent' depends on axioms: [propext, Classical.choice, Quot.sound]" Solution.log

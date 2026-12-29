@@ -16,6 +16,6 @@ cp Challenge.lean Original.txt
 trap 'cp Original.txt Challenge.lean' EXIT
 sed -i 's|√2-1|√2+1|' Challenge.lean
 if lake comparator --config comparator.json >negative.log 2>&1; then exit 1; fi
-grep -F "Challenge and solution theorem statement do not match: 'Erdos539.ratio_core'" negative.log
+grep -F "Challenge and solution theorem statement do not match: 'Erdos539.unrestricted_descent'" negative.log
 cp Original.txt Challenge.lean
 lake comparator --config comparator.json

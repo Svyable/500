@@ -23,6 +23,8 @@ def rich (a:ℝ) (A:Finset ℕ) : Prop :=
   2*a*(log (numerators A).card-log A.card/2) ≤
     log (ratios A).card - log A.card + 2*log 9
 
+local instance (priority := 10000) coreEq (I:Type) : DecidableEq (I→ℤ) := Classical.decEq _
+
 lemma ratio_cost (A:Finset ℕ) :
     (Erdos539Upper.diffSet (expSet (A.erase 0))).card ≤ (ratios A).card := by
   let T := A.erase 0
@@ -69,6 +71,10 @@ lemma expand (A:Finset ℕ) (hn:2≤A.card) :
   have hf : F.card=T.card := expSet_card T hp
   have hq : (Erdos539Upper.posDiff F).card≤q := by
     have hh := (exp_posdiff_card_le T hp).trans (card_le_card (cofactors_mono (erase_subset 0 A)))
+    have heq : Erdos539Upper.posDiff F = intPosDiff F := by
+      ext z
+      simp only [Erdos539Upper.posDiff,intPosDiff,zpd,mem_image]
+    rw [heq]
     exact hh
   have hd : (Erdos539Upper.diffSet F).card≤r := ratio_cost A
   let K := (4*q^2)/r+1
@@ -125,6 +131,7 @@ lemma descend (a:ℝ) (ha:0≤a) (A:Finset ℕ) (h:BigS+1≤log A.card) (hf:¬ri
   have hs : 0<(B.card:ℝ) := by exact_mod_cast (by omega : 0<B.card)
   have hv : 0<((ratios A).card:ℝ) := by exact_mod_cast hr
   have hu := log_nat_le (num_pos B ht) hy
+  have hpq := num_pos A h
   have hw := log_nat_le (by positivity : 0<A.card^2*(numerators A).card^2) hx
   have hl := log_nat_le (by positivity : 0<A.card^2) hb
   push_cast at hu hw hl
@@ -231,6 +238,39 @@ theorem ratio_core (a:ℝ) (ha:0≤a) (hu:a<√2-1) :
     rw [le_div_iff₀ (by positivity),hq] at hh
     exact hh
 
-#print axioms ratio_core
+def residual (n:ℕ) := (log (cofactorThreshold n) - log n/2)/√(log n)
+
+theorem unrestricted_descent (a:ℝ) (ha:0≤a) (hu:a<√2-1) :
+    (∀ A:Finset ℕ, (12000000:ℝ)^8+1 ≤ log A.card →
+      ∃ B:Finset ℕ, A.card ≤ B.card ∧ rich a B ∧ score B ≤ score A ∧
+        (¬rich a A → A.card^2 ≤ B.card ∧ √2*score B ≤ (1+a)*score A)) ∧
+    (∀ (N:ℕ) (c:ℝ), (12000000:ℝ)^8+1 ≤ log N →
+      ((∀ n:ℕ, N≤n → c*√(log n) ≤ log (cofactorThreshold n)-log n/2) ↔
+       (∀ A:Finset ℕ, N≤A.card → rich a A → c≤score A))) ∧
+    (∀ A:Finset ℕ, (12000000:ℝ)^8+1 ≤ log A.card →
+       (numerators A).card=cofactorThreshold A.card → ¬rich a A →
+       ∃ m:ℕ, A.card^2≤m ∧ √2*(residual A.card-residual m) ≥ (√2-1-a)/9) := by
+  obtain ⟨h₁,h₂⟩ := ratio_core a ha hu
+  refine ⟨h₁,h₂,?_⟩
+  intro A h he hf
+  obtain ⟨B,hb,_,_,hh⟩ := h₁ A h
+  obtain ⟨hm,ht⟩ := hh hf
+  refine ⟨B.card,hm,?_⟩
+  have hs : score A = residual A.card := by unfold score residual;rw [he]
+  have hbig := big_mono h hb
+  have hp : 0<log B.card := by linarith [bigS_ge_one]
+  have hl : residual B.card≤score B := by
+    obtain ⟨T,ht',hq⟩ := threshold_witness B.card
+    have hv : 0<cofactorThreshold B.card := hq ▸ num_pos T (big_mono hbig ht'.ge)
+    have hh' : cofactorThreshold B.card ≤ (numerators B).card :=
+      Erdos539Upper.cofactorThreshold_le (A:=B) rfl
+    unfold residual score
+    apply div_le_div_of_nonneg_right _ (Real.sqrt_nonneg _)
+    linarith only [log_nat_le hv hh']
+  rw [←hs]
+  linarith only [ht,mul_le_mul_of_nonneg_left hl (Real.sqrt_nonneg 2),
+    mul_le_mul_of_nonneg_left (score_low A h) (show 0≤√2-1-a by linarith)]
+
+#print axioms unrestricted_descent
 end
 end Erdos539
