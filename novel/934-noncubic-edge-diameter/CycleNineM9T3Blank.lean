@@ -2,7 +2,6 @@
 Actual blank coordinates, labeled BB graph and cross-row Hall necessity.
 No canonical blank-shape premise and no weighted PP budget. -/
 import CycleNineM9T3PPArcs
-import C9NineThreeNativeHall
 namespace Erdos934Subcubic
 open SimpleGraph Finset
 set_option maxHeartbeats 12000000
@@ -247,17 +246,6 @@ theorem crossSelection_cap {u : Nat} (hu : u<C9NineThree.P K.localFrame) :
   rw [K.local_rem_at hp]
   exact le_of_eq hc
 
-theorem no_actual_hall_cut (U : List Nat) (hn : U.Nodup)
-    (hU : ∀ b∈U,b<C9NineThree.Z K.localFrame)
-    (hbad : C9NineThree.hallCapacity K.localFrame K.localPPData
-       (C9NineThree.domains K.localFrame K.d K.localPPData K.bbList) U <
-      C9NineThree.hallNeed K.bbList U) : False :=
-  no_t3_hall_selection_of_cut K.localFrame K.localPPData K.bbList _
-    K.crossSelection U hn hU hbad (fun _ hb=>K.crossSelection_bounds hb)
-    (fun _ hb=>K.crossSelection_card hb)
-    (fun _ hb _ hu=>K.crossSelection_support hb hu)
-    (fun _ hu=>K.crossSelection_cap hu)
-
 end NativeCoreContext
 end NineSpokeThreeContext
 end Cycle9Frame
@@ -287,4 +275,3 @@ end Erdos934Subcubic
 #print axioms Erdos934Subcubic.Cycle9Frame.NineSpokeThreeContext.NativeCoreContext.crossSelection_domain
 #print axioms Erdos934Subcubic.Cycle9Frame.NineSpokeThreeContext.NativeCoreContext.crossSelection_support
 #print axioms Erdos934Subcubic.Cycle9Frame.NineSpokeThreeContext.NativeCoreContext.crossSelection_cap
-#print axioms Erdos934Subcubic.Cycle9Frame.NineSpokeThreeContext.NativeCoreContext.no_actual_hall_cut
