@@ -270,3 +270,45 @@ name = "CycleNineM9T4CoreCollision"
 
 [[lean_lib]]
 name = "CycleNineM9T4Census23"
+
+[[lean_lib]]
+name = "CycleNineM9T4PPBasic"
+
+[[lean_lib]]
+name = "CycleNineM9T4LocalCross"
+
+[[lean_lib]]
+name = "C9Loss4ArcSemantics"
+
+[[lean_lib]]
+name = "C9CollisionSearch"
+
+[[lean_lib]]
+name = "C9EightTwoModel"
+
+[[lean_lib]]
+name = "C9CollisionDemandTree"
+
+[[lean_lib]]
+name = "C9CollisionDemandFrames1"
+
+[[lean_lib]]
+name = "C9CollisionDemandFrames2"
+
+[[lean_lib]]
+name = "C9CollisionDemandFrames3"
+
+[[lean_lib]]
+name = "C9CollisionDemandFrames4"
+
+[[lean_lib]]
+name = "C9CollisionDemandFrames5"
+
+[[lean_lib]]
+name = "C9CollisionDemandAll23"
+
+[[lean_lib]]
+name = "CycleNineM9T4DemandNative"
+
+[[lean_lib]]
+name = "CycleNineM9T4DemandClose"
