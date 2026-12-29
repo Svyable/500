@@ -66,7 +66,7 @@ theorem finite_domain_capacity_cut {A B : Type*} [Fintype A] [Fintype B]
     (∑ b∈U,(S b).card)≤
       ∑ a : A,min (rem a) ((U.filter fun b=>a∈D b).card) :=
   finite_domain_capacity_cut_on univ univ U (subset_univ _) S D rem
-    (fun b _=>subset_univ _) (fun b _=>hD b) (fun a _=>hcap a)
+    (fun _ _=>subset_univ _) (fun b _=>hD b) (fun a _=>hcap a)
 
 /-- A single violating subset excludes every simultaneous selection
 from the original domains, without any further graph enumeration. -/

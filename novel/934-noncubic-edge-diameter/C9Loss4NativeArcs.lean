@@ -64,8 +64,8 @@ theorem native_outer_edge_arc_bits9
       C9Loss4.unionAt a2
         (C9Loss4.removeLabel (N u) v ++ C9Loss4.removeLabel (N v) u)).testBit i.val=true := by
   rcases T.native_outer_edge_raw9 hf ht hu hv he i with h|h|⟨y,hy,h⟩|⟨y,hy,h⟩
-  · simp [Nat.testBit_or,h4 u i h]
-  · simp [Nat.testBit_or,h4 v i h]
+  · simp only [Nat.testBit_or,h4 u i h,Bool.true_or]
+  · simp only [Nat.testBit_or,h4 v i h,Bool.or_true,Bool.true_or]
   · have hy' := mem_erase.mp hy
     obtain ⟨k,hk,hky⟩ := hN u i y hy'.2 h
     have hkne : k≠v := by

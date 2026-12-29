@@ -15,19 +15,18 @@ theorem preparePP_accepted (d : Data) (pp : List Edge) (g : Graph)
     (hcov : ∀ e∈pp,ppCover d pp e=true) :
     preparePP true d pp=some ⟨(List.range 10).map (fun u=>3-d.q.getD u 0-(neighbours pp u).length),
       pp,g,(List.range 10).map (fun u=>reach g (bit (16+u)) 3)⟩ := by
-  have hd : (List.range 10).all (fun u=>decide (d.q.getD u 0+(neighbours pp u).length≤3))=true := by
-    apply List.all_eq_true.mpr
-    intro u hu
-    exact decide_eq_true (hdeg u (List.mem_range.mp hu))
   have ha : pp.all (ppCover d pp)=true := List.all_eq_true.mpr hcov
-  simp [preparePP,hd,hcost,hsafe,ha]
+  simp [preparePP,hcost,hsafe,ha]
+  intro u hu
+  simpa only [List.getD_eq_getElem?_getD] using hdeg u hu
 
 theorem crossPairSafe_accepted (p : PPData) (s : List Nat)
     (h : ∀ e∈unorderedPairs s,(p.near3.getD e.1 0).testBit (16+e.2)=false) :
     crossPairSafe p s=true := by
   apply List.all_eq_true.mpr
   intro e he
-  simp [h e he]
+  change (!(p.near3.getD e.1 0).testBit (16+e.2))=true
+  simp only [h e he,Bool.not_false]
 
 theorem crossDomain_accepted (d : Data) (p : PPData) (s : List Nat) (k : Nat)
     (hsub : s.Sublist ((List.range 10).filter (fun u=>decide (0<p.rem.getD u 0))))
@@ -53,8 +52,10 @@ theorem domains_getD_exact (d : Data) (p : PPData) (path : Bool) (b : Nat) (hb :
   have h := canonicalBB_degree path b hb
   let k := (neighbours (bbEdges path) b).length
   change k≤2 at h
-  change (match k with | 0 => crossDomain true d p 3 | 1 => crossDomain true d p 2 |
-    _ => crossDomain true d p 1)=crossDomain true d p (3-k)
+  change (match k with
+    | 0 => crossDomain true d p 3
+    | 1 => crossDomain true d p 2
+    | _ => crossDomain true d p 1) = crossDomain true d p (3-k)
   have hc : k=0 ∨ k=1 ∨ k=2 := by omega
   rcases hc with h0|h1|h2
   · simp [h0]

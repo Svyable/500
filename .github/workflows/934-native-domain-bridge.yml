@@ -21,7 +21,9 @@ jobs:
           set -euo pipefail
           git fetch --no-tags --depth=1 origin 0cb9e8a7337b25c175e184ecb453338a92431a08
           git diff --exit-code 0cb9e8a7337b25c175e184ecb453338a92431a08 HEAD -- C9Loss4Finite.lean C9Loss4Semantics.lean lean-toolchain AdjacentRoot.lean
-          ! grep -En '\b(sorry|admit|native_decide|sorryAx|trustCompiler)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' C9Loss4NativePrefix.lean C9Loss4NativeArcs.lean C9Loss4NativeHall.lean C9Loss4NativeChoices.lean
+          git fetch --no-tags --depth=1 origin 3bb1de6e3fe5d9115234e1e97756d251670b07c4
+          git diff --exit-code 3bb1de6e3fe5d9115234e1e97756d251670b07c4 HEAD -- C9Loss4ArcSemantics.lean C9Loss4Hall.lean
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx|trustCompiler)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' C9Loss4NativePrefix.lean C9Loss4NativeArcs.lean C9Loss4NativeHall.lean C9Loss4NativeChoices.lean C9Loss4CoreRows.lean C9Loss4NativeHallAdapter.lean C9Loss4NativeHallClosure.lean
       - name: Install pinned Lean
         run: |
           curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
@@ -45,25 +47,30 @@ jobs:
           import os
           from pathlib import Path
           p=Path("C9Loss4Finite.lean").read_text()
-          assert p.count("def frame0 : Frame")==1
-          Path(os.environ["RUNNER_TEMP"]+"/native-prefix/C9Loss4Finite.lean").write_text(p.split("def frame0 : Frame")[0]+"\nend C9Loss4\n")
+          assert p.count("theorem reject0 :")==1
+          t=Path(os.environ["RUNNER_TEMP"]+"/native-prefix")
+          (t/"C9Loss4Finite.lean").write_text(p.split("theorem reject0 :")[0]+"\nend C9Loss4\n")
+          h=Path("C9Loss4Hall.lean").read_text()
+          assert h.count("theorem hallReject0 :")==1
+          (t/"C9Loss4Hall.lean").write_text(h.split("theorem hallReject0 :")[0]+h[h.index("theorem blankSubsets_count"):h.index("/-- Concrete certificate:")]+ "\nend C9Loss4\n")
           PY
           lean -DwarningAsError=true --root="$RUNNER_TEMP/native-prefix" -o "$RUNNER_TEMP/native-prefix/C9Loss4Finite.olean" "$RUNNER_TEMP/native-prefix/C9Loss4Finite.lean"
           LEAN_PATH="$RUNNER_TEMP/native-prefix" lean -DwarningAsError=true -o "$RUNNER_TEMP/native-prefix/C9Loss4Semantics.olean" C9Loss4Semantics.lean
+          LEAN_PATH="$RUNNER_TEMP/native-prefix" lean -DwarningAsError=true --root="$RUNNER_TEMP/native-prefix" -o "$RUNNER_TEMP/native-prefix/C9Loss4Hall.olean" "$RUNNER_TEMP/native-prefix/C9Loss4Hall.lean"
           rc=0
-          LEAN_PATH="$RUNNER_TEMP/native-prefix" lean -DwarningAsError=true -o "$RUNNER_TEMP/native-prefix/C9Loss4NativeChoices.olean" C9Loss4NativeChoices.lean | tee choices-audit.log || rc=1
-          lake env bash -c 'export LEAN_PATH="$RUNNER_TEMP/native-prefix:$LEAN_PATH"; set -uo pipefail; rc=0; for m in C9Loss4NativePrefix C9Loss4NativeArcs C9Loss4NativeHall; do lean -DwarningAsError=true -o "$RUNNER_TEMP/native-prefix/$m.olean" "$m.lean" || rc=1; done; exit $rc' | tee native-audit.log || rc=1
+          (set -uo pipefail; rc=0; export LEAN_PATH="$RUNNER_TEMP/native-prefix"; for m in C9Loss4NativeChoices C9Loss4CoreRows C9Loss4ArcSemantics; do lean -DwarningAsError=true -o "$RUNNER_TEMP/native-prefix/$m.olean" "$m.lean" || rc=1; done; exit $rc) | tee choices-audit.log || rc=1
+          lake env bash -c 'export LEAN_PATH="$RUNNER_TEMP/native-prefix:$LEAN_PATH"; set -uo pipefail; rc=0; for m in C9Loss4NativePrefix C9Loss4NativeArcs C9Loss4NativeHall C9Loss4NativeHallAdapter; do lean -DwarningAsError=true -o "$RUNNER_TEMP/native-prefix/$m.olean" "$m.lean" || rc=1; done; exit $rc' | tee native-audit.log || rc=1
           test "$rc" -eq 0
           python3 - <<'PY'
           import re
           from pathlib import Path
-          names={"rowWithin_walk","rowWithin_excluded_path","rowWithin_excluded_edge","noShortPrefixes_native","safeEdges_native","directCover_raw_only9","thirdCover_raw_only9","native_outer_edge_raw9","native_outer_edge_arc_bits9","finite_domain_capacity_cut_on","finite_domain_capacity_cut","no_selection_of_capacity_cut"}
+          names={"rowWithin_walk","rowWithin_excluded_path","rowWithin_excluded_edge","noShortPrefixes_native","safeEdges_native","directCover_raw_only9","thirdCover_raw_only9","native_outer_edge_raw9","native_outer_edge_arc_bits9","finite_domain_capacity_cut_on","finite_domain_capacity_cut","no_selection_of_capacity_cut","no_native_hall_selection_of_cut"}
           rows=re.findall(r"'Erdos934Subcubic(?:\.\w+)?\.(\w+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",Path("native-audit.log").read_text())
           assert len(rows)==len(names) and {n for n,_ in rows}==names,rows
           for n,a in rows:
               assert {x.strip() for x in a.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"}, (n,a)
           print("exact named native prefix audits",len(rows))
-          choices={"preparePP_accepted","crossPairSafe_accepted","crossDomain_accepted","canonicalBB_degree","domains_getD_exact","allowed_of_domain"}
+          choices={"preparePP_accepted","crossPairSafe_accepted","crossDomain_accepted","canonicalBB_degree","domains_getD_exact","allowed_of_domain","length_addEdge","length_addEdges","row_addEdges_iff","core_as_addEdges","core_length","coreEdges_guard","coreEdges_valid","core_row_iff","core_row_sound","mem_neighbours_iff","ppChoices_guard","ppChoices_edges","bbEdges_endpoints","bbEdges_neighbours_nodup","foldStep_bit_iff","arc2_bit","arc4_bit","unionAt_bit","bounded9_or","arc2_bounded","arc4_bounded","unionAt_bounded","all9_bit","mask_eq_all9_iff","ppCover_iff","crossCover_iff"}
           cs=re.findall(r"'C9Loss4\.(\w+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",Path("choices-audit.log").read_text())
           assert len(cs)==len(choices) and {n for n,_ in cs}==choices,cs
           for n,a in cs:
@@ -72,5 +79,5 @@ jobs:
       - name: Independent native definition-prefix replay
         run: |
           set -euo pipefail
-          LEAN_PATH="$RUNNER_TEMP/native-prefix" leanchecker --fresh C9Loss4NativeChoices
-          lake env bash -c 'export LEAN_PATH="$RUNNER_TEMP/native-prefix:$LEAN_PATH"; set -euo pipefail; for m in C9Loss4NativePrefix C9Loss4NativeArcs C9Loss4NativeHall; do leanchecker --fresh "$m"; done'
+          for m in C9Loss4NativeChoices C9Loss4CoreRows C9Loss4ArcSemantics; do LEAN_PATH="$RUNNER_TEMP/native-prefix" leanchecker --fresh "$m"; done
+          lake env bash -c 'export LEAN_PATH="$RUNNER_TEMP/native-prefix:$LEAN_PATH"; set -euo pipefail; for m in C9Loss4NativePrefix C9Loss4NativeArcs C9Loss4NativeHall C9Loss4NativeHallAdapter; do leanchecker --fresh "$m"; done'

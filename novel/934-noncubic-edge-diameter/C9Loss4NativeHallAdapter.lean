@@ -19,10 +19,11 @@ private theorem listFoldNat_add (xs : List Nat) (a : Nat) :
 /-- Every actual cross-neighbor selection in the static domains
 would satisfy the finite Hall inequality. The kernel-extracted
 violating subset therefore excludes it. -/
-theorem no_native_hall_selection (f : C9Loss4.Frame) (hf : f∈C9Loss4.residualFrames)
-    (pp : List C9Loss4.Edge) (hpp : pp∈C9Loss4.ppChoices)
-    (p : C9Loss4.PPData) (hp : C9Loss4.preparePP true (C9Loss4.frameData f) pp=some p)
-    (path : Bool) (S : Nat→Finset Nat)
+theorem no_native_hall_selection_of_cut (f : C9Loss4.Frame)
+    (p : C9Loss4.PPData) (path : Bool) (S : Nat→Finset Nat)
+    (U : List Nat) (hU : U∈C9Loss4.blankSubsets)
+    (hbad : C9Loss4.hallCapacity (C9Loss4.frameData f) p path U <
+      C9Loss4.hallNeed path U)
     (hrow : ∀ b<6,S b⊆Finset.range 10)
     (hsize : ∀ b<6,(S b).card=3-(C9Loss4.neighbours (C9Loss4.bbEdges path) b).length)
     (hDom : ∀ b<6,∀ u∈S b,
@@ -34,7 +35,6 @@ theorem no_native_hall_selection (f : C9Loss4.Frame) (hf : f∈C9Loss4.residualF
   let d := C9Loss4.frameData f
   let ds := C9Loss4.domains true d p path
   let D := fun b : Nat=> (Finset.range 10).filter fun u=>(ds.getD b []).any (fun s=>s.contains u)=true
-  obtain ⟨U,hU,hbad⟩ := C9Loss4.extract_hall f hf pp hpp p hp path
   obtain ⟨hn,hb⟩ := C9Loss4.blankSubsets_nodup_bounds U hU
   have hsub : U.toFinset⊆Finset.range 6 := by
     intro b' hb'
@@ -87,5 +87,5 @@ theorem no_native_hall_selection (f : C9Loss4.Frame) (hf : f∈C9Loss4.residualF
   rw [hsizeSum,←hneed,←hcapacity] at hcut
   exact (not_lt_of_ge hcut) hbad
 
-#print axioms no_native_hall_selection
+#print axioms no_native_hall_selection_of_cut
 end Erdos934Subcubic
