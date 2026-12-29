@@ -1,0 +1,63 @@
+name: Erdos 934 collision-pruned budget-free search
+on:
+  push:
+    branches: [research/934-collision-search-held]
+    paths:
+      - 'novel/934-noncubic-edge-diameter/**'
+      - '.github/workflows/934-collision-search.yml'
+permissions:
+  contents: read
+jobs:
+  std-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: novel/934-noncubic-edge-diameter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Integrity
+        run: |
+          set -euo pipefail
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' C9CollisionSearch.lean C9CollisionSearchPilot.lean; then exit 1; fi
+      - name: Install pinned Lean
+        run: |
+          curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Kernel check generic budget-free enumeration soundness
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/nb"
+          export LEAN_PATH="$RUNNER_TEMP/nb"
+          for m in C9Loss4Model C9NineFourModel C9EightTwoModel C9Collision C9CollisionSearch; do
+            lean -DwarningAsError=true -o "$LEAN_PATH/$m.olean" "$m.lean" | tee "$m-audit.log"
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          rows=re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]*)\]",Path("C9CollisionSearch-audit.log").read_text())
+          expected={"C9Collision."+x for x in ["searchClean_sound","scan_sound","scanNine_sound","scanEight_sound","cleanTrace_of_safe"]}
+          assert {k for k,v in rows}==expected,rows
+          assert all({a.strip() for a in v.split(",") if a.strip()}<={"propext","Classical.choice","Quot.sound"} for k,v in rows),rows
+          print(len(rows),"named standard-only audits")
+          PY
+          leanchecker --fresh C9CollisionSearch
+      - name: Benchmark two nontrivial exact frame searches
+        run: |
+          set -euo pipefail
+          export LEAN_PATH="$RUNNER_TEMP/nb"
+          lean -DwarningAsError=true -o "$LEAN_PATH/C9CollisionSearchPilot.olean" C9CollisionSearchPilot.lean | tee pilot.log
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          rows=re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]*)\]",Path("pilot.log").read_text())
+          assert {k for k,v in rows}=={"C9Collision.scanNine42","C9Collision.scanEight4"},rows
+          assert all({a.strip() for a in v.split(",") if a.strip()}<={"propext","Classical.choice","Quot.sound"} for k,v in rows),rows
+          print(len(rows),"named standard-only audits")
+          PY
+          leanchecker --fresh C9CollisionSearchPilot
+          echo "Two exact numeric frame pilots; native clean-trace application remains separate."
