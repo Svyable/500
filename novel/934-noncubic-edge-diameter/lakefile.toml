@@ -201,3 +201,6 @@ name = "CycleNineR2EdgeCounts"
 
 [[lean_lib]]
 name = "CycleNineR2Coordinates"
+
+[[lean_lib]]
+name = "CycleNineDegreeSum"

@@ -2,10 +2,8 @@
 Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-module
-public import CycleNineR2EdgeCounts
-public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
-@[expose] public section
+import CycleNineR2EdgeCounts
+import CycleNineDegreeSum
 namespace Erdos934Subcubic
 open Finset SimpleGraph
 set_option maxHeartbeats 8000000
