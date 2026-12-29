@@ -1,0 +1,74 @@
+name: Erdős 934 C9 Hall and arc semantics
+on:
+  push:
+    branches: [research/934-c9-loss4-hall-arc]
+permissions:
+  contents: read
+jobs:
+  hall:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    defaults:
+      run:
+        working-directory: novel/934-noncubic-edge-diameter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 5
+      - name: Check unchanged exact sources
+        run: |
+          set -euo pipefail
+          git diff --exit-code 0cb9e8a7337b25c175e184ecb453338a92431a08 HEAD -- C9Loss4Finite.lean C9Loss4Semantics.lean
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx|trustCompiler)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' C9Loss4Hall.lean C9Loss4ArcSemantics.lean
+      - name: Install pinned Lean
+        run: |
+          curl --retry 5 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fast checker definition prefix and arc/Hall interface
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/hall-prefix"
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          p=Path("C9Loss4Finite.lean").read_text()
+          assert p.count("theorem reject0 :")==1
+          d=Path(os.environ["RUNNER_TEMP"]+"/hall-prefix")
+          (d/"C9Loss4Finite.lean").write_text(p.split("theorem reject0 :")[0]+"\nend C9Loss4\n")
+          h=Path("C9Loss4Hall.lean").read_text()
+          assert h.count("theorem hallReject0 :")==1
+          (d/"HallPrefix.lean").write_text(h.split("theorem hallReject0 :")[0]+"\nend C9Loss4\n")
+          PY
+          lean --version | grep -F '4.36.0'
+          lean -DwarningAsError=true --root="$RUNNER_TEMP/hall-prefix" -o "$RUNNER_TEMP/hall-prefix/C9Loss4Finite.olean" "$RUNNER_TEMP/hall-prefix/C9Loss4Finite.lean"
+          LEAN_PATH="$RUNNER_TEMP/hall-prefix" lean -DwarningAsError=true -o "$RUNNER_TEMP/hall-prefix/C9Loss4Semantics.olean" C9Loss4Semantics.lean
+          LEAN_PATH="$RUNNER_TEMP/hall-prefix" lean -DwarningAsError=true C9Loss4ArcSemantics.lean
+          LEAN_PATH="$RUNNER_TEMP/hall-prefix" lean -DwarningAsError=true --root="$RUNNER_TEMP/hall-prefix" "$RUNNER_TEMP/hall-prefix/HallPrefix.lean"
+      - name: Full exact imports and 21 kernel Hall decisions
+        run: |
+          set -euo pipefail
+          ulimit -s unlimited
+          lean -DwarningAsError=true -o C9Loss4Finite.olean C9Loss4Finite.lean
+          LEAN_PATH=. lean -DwarningAsError=true -o C9Loss4Semantics.olean C9Loss4Semantics.lean
+          LEAN_PATH=. lean -DwarningAsError=true -o C9Loss4ArcSemantics.olean C9Loss4ArcSemantics.lean | tee arc-audit.log
+          LEAN_PATH=. lean -DwarningAsError=true -o C9Loss4Hall.olean C9Loss4Hall.lean | tee hall-audit.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          arc={"foldStep_bit_iff","arc2_bit","arc4_bit","unionAt_bit","bounded9_or","arc2_bounded","arc4_bounded","unionAt_bounded","all9_bit","mask_eq_all9_iff","ppCover_iff","crossCover_iff"}
+          hall={"supportColumn_mem","hallSupport_getD","residualHall","extract_hall","blankSubsets_count","blankSubsets_guard","blankSubsets_nodup_bounds","hall_example"} | {"hallReject"+str(i) for i in range(21)}
+          for file,names in [("arc-audit.log",arc),("hall-audit.log",hall)]:
+              rows=re.findall(r"'C9Loss4\.([\w.]+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",Path(file).read_text())
+              assert len(rows)==len(names) and {n for n,_ in rows}==names,rows
+              for n,a in rows:
+                  assert {x.strip() for x in a.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"},(n,a)
+              print(file,"standard-only",len(rows))
+          PY
+      - name: Independent fresh arc and Hall kernel replay
+        run: |
+          set -euo pipefail
+          ulimit -s unlimited
+          LEAN_PATH=. leanchecker --fresh C9Loss4ArcSemantics
+          LEAN_PATH=. leanchecker --fresh C9Loss4Hall
