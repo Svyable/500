@@ -2,8 +2,10 @@
 Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import CycleNineR2LossFive
-import Mathlib.Combinatorics.SimpleGraph.DegreeSum
+module
+public import CycleNineR2LossFive
+public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
+@[expose] public section
 namespace Erdos934Subcubic
 open Finset SimpleGraph
 set_option maxHeartbeats 8000000
@@ -363,7 +365,7 @@ theorem no_zero_PP (hPP : (∑ z∈T.L9s,T.dL1 z)=0) : False := by
     have hzero := F.zero_blank_local hPP hzZ
     change T.dL1 z=3
     omega
-  have hB2 : (B.erase x).card=2 := by rw [card_erase_of_mem hxB,hB]; decide
+  have hB2 : (B.erase x).card=2 := by rw [card_erase_of_mem hxB,hB]
   obtain ⟨u,v,huv,hpair⟩ := card_eq_two.mp hB2
   have hum : u∈B.erase x := by rw [hpair]; simp
   have hvm : v∈B.erase x := by rw [hpair]; simp
@@ -459,7 +461,8 @@ case (the q2 case uses the new singleton-parent/weight-two result). -/
 theorem raw_cap {z : V} (hz : z∈T.O9s) : T.lR1 z≤2 := by
   have hq := F.qcap hz
   by_cases h0 : T.qR1 z=0
-  · rw [T.raw_label_zero_of_no_spoke9 h0]
+  · change (T.directLabels9 z).card≤2
+    rw [T.raw_label_zero_of_no_spoke9 h0]
     decide
   · by_cases h1 : T.qR1 z=1
     · rcases T.q1_raw_weight_cases9 F.cubic F.girth h1 with h|h <;>
@@ -530,7 +533,7 @@ theorem PP3_high_mass_zero (hPP : (∑ z∈T.L9s,T.dL1 z)=6)
       exact (F.PP3_no_high_neighbor hPP hu (mem_inter.mp hy).2
         ((G.mem_neighborFinset _ _).mp (mem_inter.mp hy).1)).elim
     · intro hy
-      exact (by simpa using hy : False).elim
+      simp at hy
   rw [T.massL_R1,hset]
   simp
 
@@ -727,8 +730,8 @@ theorem low_count :
   change (∑ x∈T.O9s,T.lR1 x)=∑ x∈T.L9s,T.lR1 x at hraw
   rw [F.raw_total,←hpart,sum_union hdis] at hraw
   have ha : (∑ x∈A,T.lR1 x)=A.card := by
-    rw [sum_congr rfl (fun x hx=>(mem_filter.mp hx).2)]
-    simp
+    have hloc : ∀ x∈A,T.lR1 x=1 := fun x hx=>(mem_filter.mp hx).2
+    rw [sum_congr rfl hloc,sum_const,nsmul_eq_mul,mul_one]
   have hb : (∑ x∈H,T.lR1 x)=2*H.card := by
     have hloc : ∀ x∈H,T.lR1 x=2 := by
       intro x hx
@@ -738,6 +741,7 @@ theorem low_count :
     rw [sum_congr rfl hloc]
     simp [Nat.mul_comm]
   rw [ha,hb] at hraw
+  change A.card=6
   omega
 
 theorem PP3_low_marked (hPP : (∑ z∈T.L9s,T.dL1 z)=6) :
@@ -828,7 +832,7 @@ theorem pair_degree_exact (S : Finset V)
     ∀ z∈S,degIn G S z=(if z∈({a,b}:Finset V) then 1 else 0) := by
   classical
   have hne := he.ne
-  have hsub : ({a,b}:Finset V)⊆S := by simp [ha,hb]
+  have hsub : ({a,b}:Finset V)⊆S := by intro z hz; simp only [mem_insert,mem_singleton] at hz; rcases hz with rfl|rfl <;> assumption
   have hlo : ∀ z∈S,(if z∈({a,b}:Finset V) then 1 else 0)≤degIn G S z := by
     intro z hz
     by_cases hm : z∈({a,b}:Finset V)
@@ -840,12 +844,12 @@ theorem pair_degree_exact (S : Finset V)
         subst z
         exact card_pos.mpr ⟨a,mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr he.symm,ha⟩⟩
     · simp [hm]
-  have hsum : (∑ z∈S,if z∈({a,b}:Finset V) then 1 else 0)=2 := by
+  have hsum : (∑ z∈S,if z∈({a,b}:Finset V) then (1:ℕ) else 0)=2 := by
     rw [←sum_filter,sum_const,nsmul_eq_mul,mul_one]
     have hset : S.filter (fun z=>z∈({a,b}:Finset V))={a,b} := by
       ext z
       exact ⟨fun h=>(mem_filter.mp h).2,fun h=>mem_filter.mpr ⟨hsub h,h⟩⟩
-    rw [hset,card_pair hne]
+    rw [hset,card_pair hne] <;> rfl
   intro z hz
   by_contra hh
   have hlt : (if z∈({a,b}:Finset V) then 1 else 0)<degIn G S z := by
@@ -1034,13 +1038,12 @@ theorem positive_internal_even :
   classical
   let S : Set V := (↑T.L9s : Set V)
   let H := G.induce S
-  letI : Fintype S := Fintype.ofFinite S
-  letI : DecidableRel H.Adj := Classical.decRel _
   have hloc : ∀ v : S,H.degree v=T.dL1 v := by
     intro v
     have hm := congrArg Finset.card (G.map_neighborFinset_induce (s:=S) v)
     rw [card_map,card_neighborFinset_eq_degree] at hm
-    simpa [S,H,degIn] using hm
+    change H.degree v=(G.neighborFinset (v:V)∩T.L9s).card
+    simpa [S,H] using hm
   refine ⟨H.edgeFinset.card,?_⟩
   have hsum := H.sum_degrees_eq_twice_card_edges
   rw [sum_congr rfl (fun v _=>hloc v)] at hsum

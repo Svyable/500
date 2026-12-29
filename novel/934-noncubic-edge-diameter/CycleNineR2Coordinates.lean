@@ -2,8 +2,10 @@
 Copyright (c) 2026 Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import CycleNineR2EdgeCounts
-import Mathlib.Combinatorics.SimpleGraph.DegreeSum
+module
+public import CycleNineR2EdgeCounts
+public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
+@[expose] public section
 namespace Erdos934Subcubic
 open Finset SimpleGraph
 set_option maxHeartbeats 8000000
@@ -79,13 +81,12 @@ theorem induced_two_edges (S : Finset V)
   classical
   let A : Set V := (↑S : Set V)
   let H := G.induce A
-  letI : Fintype A := Fintype.ofFinite A
-  letI : DecidableRel H.Adj := Classical.decRel _
   have hloc : ∀ v : A,H.degree v=degIn G S v := by
     intro v
     have hm := congrArg Finset.card (G.map_neighborFinset_induce (s:=A) v)
     rw [card_map,card_neighborFinset_eq_degree] at hm
-    simpa [A,H,degIn] using hm
+    change H.degree v=(G.neighborFinset (v:V)∩S).card
+    simpa [A,H] using hm
   have hbridge : (∑ v : A,degIn G S v)=∑ z∈S,degIn G S z :=
     (Finset.sum_subtype S (fun _=>Iff.rfl) (degIn G S)).symm
   have hd := H.sum_degrees_eq_twice_card_edges
@@ -222,7 +223,7 @@ theorem blank_six_canonical (S : Finset V) (hcard : S.card=6)
   rcases two_edge_shapes S hsum with ⟨a,ha,b,hb,c,hc,hab,hac,hbc,hshape⟩|
     ⟨a,ha,b,hb,c,hc,d,hd,hab,hac,had,hbc,hbd,hcd,hshape⟩
   · have hn : ([a,b,c]:List V).Nodup := by simp [hab,hac,hbc]
-    have hs : ([a,b,c]:List V).toFinset⊆S := by simp [ha,hb,hc]
+    have hs : ([a,b,c]:List V).toFinset⊆S := by intro z hz; simp only [List.toFinset_cons,List.toFinset_nil,mem_insert,notMem_empty,or_false] at hz; rcases hz with rfl|rfl|rfl <;> assumption
     obtain ⟨tail,hn',hs'⟩ := extend_ordered_prefix S [a,b,c] hn hs
     obtain ⟨hlen,e,himg,he⟩ := ordered_list_embedding_fixed S ([a,b,c]++tail) hn' hs' hcard
     refine ⟨true,e,himg,?_⟩
@@ -236,7 +237,7 @@ theorem blank_six_canonical (S : Finset V) (hcard : S.card=6)
     rw [hshape _ (hm i) _ (hm j),←h0,←h1,←h2]
     simp only [e.injective.eq_iff,ite_true] <;> tauto
   · have hn : ([a,b,c,d]:List V).Nodup := by simp [hab,hac,had,hbc,hbd,hcd]
-    have hs : ([a,b,c,d]:List V).toFinset⊆S := by simp [ha,hb,hc,hd]
+    have hs : ([a,b,c,d]:List V).toFinset⊆S := by intro z hz; simp only [List.toFinset_cons,List.toFinset_nil,mem_insert,notMem_empty,or_false] at hz; rcases hz with rfl|rfl|rfl|rfl <;> assumption
     obtain ⟨tail,hn',hs'⟩ := extend_ordered_prefix S [a,b,c,d] hn hs
     obtain ⟨hlen,e,himg,he⟩ := ordered_list_embedding_fixed S ([a,b,c,d]++tail) hn' hs' hcard
     refine ⟨false,e,himg,?_⟩
