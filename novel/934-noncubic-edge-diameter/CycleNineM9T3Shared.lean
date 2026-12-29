@@ -39,6 +39,7 @@ open NineSpokeFourContext
 variable {T : Cycle9Frame G} {t : Nat} (F : NineSpokeDirectContext T t)
 include F
 
+omit F in
 theorem coreLab_spoke (i : Fin 9) : coreLab T (9+i.val)=T.X i := by
   have hn : ¬9+i.val<9 := by omega
   have hv : 9+i.val<18 := by omega
