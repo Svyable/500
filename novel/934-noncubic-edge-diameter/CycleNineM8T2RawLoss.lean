@@ -64,6 +64,7 @@ theorem shared_raw_loss8 (F : EightSpokeTwoContext T) (hD : T.DoubleSet={0}) :
     intro z hz
     have hO : z∈T.O9s := (mem_filter.mp hz).1
     have hq := T.childLabels9_card_eq_q9 F.cubic F.girth z
+    change (T.childLabels9 z).card=T.qR1 z at hq
     have hc : 2≤(T.childLabels9 z).card := (mem_filter.mp hz).2
     have hcap := F.qcap hO
     have hq2 : T.qR1 z=2 := by omega

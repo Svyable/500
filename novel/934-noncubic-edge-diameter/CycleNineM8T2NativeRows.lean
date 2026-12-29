@@ -37,9 +37,11 @@ theorem nativeBases_complete8 (F : EightSpokeTwoContext T) (hD : T.DoubleSet={0}
       rcases (T.cycle9_adj_iff F.cubic F.girth).mp hab with rfl|rfl
       · right
         apply List.mem_append.mpr; left
+        apply List.mem_append.mpr; left
         exact List.mem_map.mpr ⟨(i-1).val,List.mem_range.mpr (i-1).isLt,
-          by simp [cycle_prev_value8]⟩
+          by rw [cycle_prev_value8]⟩
       · left
+        apply List.mem_append.mpr; left
         apply List.mem_append.mpr; left
         exact List.mem_map.mpr ⟨i.val,List.mem_range.mpr i.isLt,rfl⟩
     · obtain ⟨j,_,rfl⟩ := mem_image.mp h
@@ -49,8 +51,8 @@ theorem nativeBases_complete8 (F : EightSpokeTwoContext T) (hD : T.DoubleSet={0}
       have hv := congrArg Fin.val he
       rw [rep_value8,rep_value8] at hv
       left
-      apply List.mem_append.mpr; right
       apply List.mem_append.mpr; left
+      apply List.mem_append.mpr; right
       exact List.mem_map.mpr ⟨i.val,List.mem_range.mpr i.isLt,by rw [hv]⟩
   · obtain ⟨i,_,rfl⟩ := mem_image.mp h
     rcases mem_union.mp hb with h|h
@@ -61,8 +63,8 @@ theorem nativeBases_complete8 (F : EightSpokeTwoContext T) (hD : T.DoubleSet={0}
       have hv := congrArg Fin.val he
       rw [rep_value8,rep_value8] at hv
       right
-      apply List.mem_append.mpr; right
       apply List.mem_append.mpr; left
+      apply List.mem_append.mpr; right
       exact List.mem_map.mpr ⟨j.val,List.mem_range.mpr j.isLt,by rw [hv]⟩
     · obtain ⟨j,_,rfl⟩ := mem_image.mp h
       rw [hX,hX]
@@ -89,10 +91,8 @@ theorem nativeBases_complete8 (F : EightSpokeTwoContext T) (hD : T.DoubleSet={0}
       rcases (T.numericDirect8_adj hr hs).mp hadj with h|h
       · left
         apply List.mem_append.mpr; right
-        apply List.mem_append.mpr; right
         exact List.mem_map.mpr ⟨(r.val,s.val),h,rfl⟩
       · right
-        apply List.mem_append.mpr; right
         apply List.mem_append.mpr; right
         exact List.mem_map.mpr ⟨(s.val,r.val),h,rfl⟩
 

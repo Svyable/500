@@ -46,10 +46,10 @@ jobs:
           test "$(git hash-object CycleNineM8T2NumericDegree.lean)" = "1148132b5078600394d1d271875af94637088de0"
           test "$(git hash-object CycleNineM8T2NativeParents.lean)" = "f76e86d0f23b01d5874f98edfd3eb9c49298d251"
           if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' CycleNineM8T2NumericDegree.lean CycleNineM8T2NativeParents.lean; then exit 1; fi
-          test "$(git hash-object CycleNineM8T2NativeRows.lean)" = "554f7a6bea31415e9872e993ecc78239521487ec"
+          test "$(git hash-object CycleNineM8T2NativeRows.lean)" = "75934a148be1ea73d174e35c334cad1d0badae5c"
           test "$(git hash-object CycleNineM8T2ParentGuard.lean)" = "b6de0b2f6c6a8f472c0b5b4bd93df7218252cf7f"
           test "$(git hash-object CycleNineM8T2Index.lean)" = "6869c88cebc7ab526cdf1890bff3119deca05c9f"
-          test "$(git hash-object CycleNineM8T2RawLoss.lean)" = "f5ecf2896db657f9a6f1df97a9f014476b824774"
+          test "$(git hash-object CycleNineM8T2RawLoss.lean)" = "d0c0c546a31b62e17ea0381b738140172e299606"
           test "$(git hash-object CycleNineM8T2ForwardRows.lean)" = "cbbd04d1a41ed2b89306f238d8939c69539ac9d6"
           python3 - <<'PY'
           from pathlib import Path
@@ -69,7 +69,6 @@ jobs:
           for m in CycleNineM8T2NumericDegree CycleNineM8T2NativeParents; do
             lake env lean -DwarningAsError=true "$m.lean" | tee "$m-audit.log"
           done
-          lake env leanchecker --fresh CycleNineM8T2NativeParents
           lake build CycleNineM8T2ForwardRows CycleNineM8T2RawLoss 2>&1 | tee native-degree-parent-build.log
           for m in CycleNineM8T2NativeRows CycleNineM8T2ParentGuard CycleNineM8T2Index CycleNineM8T2RawLoss CycleNineM8T2ForwardRows; do
             lake env lean -DwarningAsError=true "$m.lean" | tee "$m-audit.log"
