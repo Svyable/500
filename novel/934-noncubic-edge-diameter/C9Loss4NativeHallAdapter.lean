@@ -47,12 +47,12 @@ theorem no_native_hall_selection_of_cut (f : C9Loss4.Frame)
       exact mem_filter.mpr ⟨hrow b' (mem_range.mp hb') hu,hDom b' (mem_range.mp hb') u hu⟩)
     (fun u hu=>hcap u (mem_range.mp hu))
   have hsizeSum : (∑ b'∈U.toFinset,(S b').card)=
-      ∑ b'∈U.toFinset,3-(C9Loss4.neighbours (C9Loss4.bbEdges path) b').length := by
+      ∑ b'∈U.toFinset,(3-(C9Loss4.neighbours (C9Loss4.bbEdges path) b').length) := by
     apply sum_congr rfl
     intro b' hb'
     exact hsize b' (mem_range.mp (hsub hb'))
   have hneed : C9Loss4.hallNeed path U=
-      ∑ b'∈U.toFinset,3-(C9Loss4.neighbours (C9Loss4.bbEdges path) b').length := by
+      ∑ b'∈U.toFinset,(3-(C9Loss4.neighbours (C9Loss4.bbEdges path) b').length) := by
     unfold C9Loss4.hallNeed
     rw [listFoldNat_add,zero_add,←List.sum_toFinset _ hn]
   have hcapacity : C9Loss4.hallCapacity d p path U=

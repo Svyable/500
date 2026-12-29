@@ -82,9 +82,15 @@ theorem core_row_iff (f : Frame) (hf : f ∈ residualFrames) (a b : Nat) :
   have hr : ∀ n i : Nat, (List.replicate n (0:Nat)).getD i 0 = 0 := by
     intro n i
     induction i generalizing n with
-    | zero => cases n <;> simp [List.replicate_succ]
-    | succ i ih => cases n <;> simp [List.replicate_succ,ih]
-  simp [hr]
+    | zero => cases n <;> rfl
+    | succ i ih =>
+      cases n with
+      | zero => rfl
+      | succ n =>
+        change (List.replicate n (0:Nat)).getD i 0 = 0
+        exact ih n
+  rw [hr]
+  simp
 
 theorem core_row_sound (f : Frame) (hf : f ∈ residualFrames) (R : Nat → Nat → Prop)
     (hforward : ∀ e ∈ coreEdges f, R e.1 e.2)
@@ -108,11 +114,11 @@ theorem mem_neighbours_iff (es : List Edge) (u v : Nat) :
     · subst a
       by_cases hb : b = u
       · subst b
-        simp [ih,Prod.mk.injEq,or_assoc,or_left_comm,or_comm]
-      · simp [ih,hb,Ne.symm hb,Prod.mk.injEq,or_assoc,or_left_comm,or_comm]
+        simp [ih,Prod.mk.injEq,or_assoc,or_left_comm]
+      · simp [ih,Ne.symm hb,Prod.mk.injEq,or_assoc]
     · by_cases hb : b = u
       · subst b
-        simp [ih,ha,Ne.symm ha,Prod.mk.injEq,or_assoc,or_left_comm,or_comm]
+        simp [ih,ha,Ne.symm ha,Prod.mk.injEq,or_left_comm]
       · simp [ih,ha,hb,Prod.mk.injEq,Ne.symm ha,Ne.symm hb]
 
 theorem ppChoices_guard :

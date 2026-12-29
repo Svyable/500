@@ -74,8 +74,9 @@ theorem native_outer_edge_arc_bits9
       exact hy'.1 hky.symm
     have hkm : k∈C9Loss4.removeLabel (N u) v :=
       List.mem_filter.mpr ⟨hk,by simpa using hkne⟩
-    have hbit := hUnion _ k i.val (List.mem_append.mpr (Or.inl hkm)) (h2 k i (hky.symm ▸ h))
-    simp [Nat.testBit_or,hbit]
+    have ham : k∈C9Loss4.removeLabel (N u) v ++ C9Loss4.removeLabel (N v) u := List.mem_append.mpr (Or.inl hkm)
+    have hbit := hUnion _ k i.val ham (h2 k i (hky.symm ▸ h))
+    simp only [Nat.testBit_or,hbit,Bool.or_true]
   · have hy' := mem_erase.mp hy
     obtain ⟨k,hk,hky⟩ := hN v i y hy'.2 h
     have hkne : k≠u := by
@@ -84,8 +85,9 @@ theorem native_outer_edge_arc_bits9
       exact hy'.1 hky.symm
     have hkm : k∈C9Loss4.removeLabel (N v) u :=
       List.mem_filter.mpr ⟨hk,by simpa using hkne⟩
-    have hbit := hUnion _ k i.val (List.mem_append.mpr (Or.inr hkm)) (h2 k i (hky.symm ▸ h))
-    simp [Nat.testBit_or,hbit]
+    have ham : k∈C9Loss4.removeLabel (N u) v ++ C9Loss4.removeLabel (N v) u := List.mem_append.mpr (Or.inr hkm)
+    have hbit := hUnion _ k i.val ham (h2 k i (hky.symm ▸ h))
+    simp only [Nat.testBit_or,hbit,Bool.or_true]
 
 #print axioms directCover_raw_only9
 #print axioms thirdCover_raw_only9

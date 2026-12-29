@@ -49,6 +49,7 @@ theorem domains_getD_exact (d : Data) (p : PPData) (path : Bool) (b : Nat) (hb :
       crossDomain true d p (3-(neighbours (bbEdges path) b).length) := by
   unfold domains
   rw [List.getD_eq_getElem?_getD,List.getElem?_map,List.getElem?_range hb]
+  simp only [Option.map_some,Option.getD_some]
   have h := canonicalBB_degree path b hb
   let k := (neighbours (bbEdges path) b).length
   change k≤2 at h
