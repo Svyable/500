@@ -127,7 +127,7 @@ private theorem neighbours_cons_first (e : Edge) (es : List Edge) :
 
 private theorem neighbours_cons_second (e : Edge) (es : List Edge) (h : e.1≠e.2) :
     (neighbours (e::es) e.2).length=1+(neighbours es e.2).length := by
-  simp [neighbours,h]
+  simp [neighbours,h,Nat.add_comm]
 
 /-- A concrete safe insertion list of bounded degree gives a clean trace
 once the collision cap is proved for every actual partial sublist.
@@ -165,7 +165,14 @@ theorem cleanTrace_of_safe (off : Nat) (d : Data) (pre remaining : List Edge)
           !near (placed off d pre).g (off+e.1) (off+e.2) 4 then
           some ⟨pre++[e],addEdge (placed off d pre).g (off+e.1) (off+e.2)⟩
         else none)=some (placed off d (pre++[e]))
-      simp [hd1,hd2,hn,placed,addEdges,List.map_append,List.foldl_append]
+      have hcond : (decide (d.q.getD e.1 0+(neighbours pre e.1).length<3) &&
+          decide (d.q.getD e.2 0+(neighbours pre e.2).length<3) &&
+          !near (placed off d pre).g (off+e.1) (off+e.2) 4)=true := by
+        simp only [hd1,hd2,decide_true,hn,Bool.true_and,Bool.not_false]
+      have hp : placed off d (pre++[e])=
+          ⟨pre++[e],addEdge (placed off d pre).g (off+e.1) (off+e.2)⟩ := by
+        simp [placed,addEdges,List.map_append,List.foldl_append]
+      simp only [hcond,ite_true,hp]
     have heq : (pre++[e])++es=pre++e::es := by simp
     have hsub : List.Sublist (pre++[e]) (pre++e::es) := by
       rw [←heq]
