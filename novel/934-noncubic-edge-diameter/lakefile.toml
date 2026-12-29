@@ -195,3 +195,9 @@ name = "CycleNineR2Contract"
 
 [[lean_lib]]
 name = "CycleNineR2LossFive"
+
+[[lean_lib]]
+name = "CycleNineR2MaskTable"
+
+[[lean_lib]]
+name = "CycleNineR2MaskTransport"
