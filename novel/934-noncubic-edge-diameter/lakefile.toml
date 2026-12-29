@@ -318,3 +318,18 @@ name = "CycleNineM8T2NumericDegree"
 
 [[lean_lib]]
 name = "CycleNineM8T2NativeParents"
+
+[[lean_lib]]
+name = "CycleNineM8T2NativeRows"
+
+[[lean_lib]]
+name = "CycleNineM8T2ParentGuard"
+
+[[lean_lib]]
+name = "CycleNineM8T2Index"
+
+[[lean_lib]]
+name = "CycleNineM8T2RawLoss"
+
+[[lean_lib]]
+name = "CycleNineM8T2ForwardRows"
