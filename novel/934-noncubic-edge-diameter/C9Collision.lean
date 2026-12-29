@@ -183,6 +183,101 @@ theorem end_tail_mem (a : Nat→Nat→Bool) {u v w k : Nat} {e : Edge}
   simp only [ends,List.mem_flatMap]
   exact ⟨w,h,by simp [he]⟩
 
+theorem canonEdge_comm (u v : Nat) : canonEdge u v=canonEdge v u := by
+  simp [canonEdge,Nat.min_comm,Nat.max_comm]
+
+theorem rooted_swap (a : Nat→Nat→Bool) (u v : Nat) (e : Edge) :
+    e∈rootedEnds a (u,v) ↔ e∈rootedEnds a (v,u) := by
+  simp only [rootedEnds,List.mem_cons,List.mem_append]
+  rw [canonEdge_comm u v,or_comm (e∈ends a u v 4) (e∈ends a v u 4)]
+
+private theorem rooted_right (a : Nat→Nat→Bool) (u v : Nat) {e : Edge}
+    (h : e∈ends a v u 4) : e∈rootedEnds a (u,v) := by
+  simp [rootedEnds,h]
+
+private theorem next_mem (a : Nat→Nat→Bool)
+    (hb : ∀ u v,a u v=true→u<32∧v<32)
+    {u v w : Nat} (h : a v w=true) (hne : w≠u) :
+    w∈nexts a u v := by
+  have hw := (hb v w h).2
+  simp [nexts,List.mem_range,hw,h,hne]
+
+/-- A terminal edge sharing a root endpoint. -/
+theorem cover0 (a : Nat→Nat→Bool)
+    (hb : ∀ u v,a u v=true→u<32∧v<32)
+    (x y w : Nat) (h : a x w=true) :
+    canonEdge x w∈rootedEnds a (x,y) := by
+  by_cases he : w=y
+  · subst w
+    simp [rootedEnds]
+  · exact rooted_right a x y (end_step_mem a (k:=3) (next_mem a hb h he))
+
+/-- A one-step endpoint path; immediate backtracking at either end is
+eliminated by choosing the other endpoint of that fixed edge. -/
+theorem cover1 (a : Nat→Nat→Bool)
+    (hb : ∀ u v,a u v=true→u<32∧v<32)
+    (x y z w : Nat) (h1 : a x z=true) (h2 : a z w=true) :
+    canonEdge z w∈rootedEnds a (x,y) := by
+  by_cases hz : z=y
+  · subst z
+    exact (rooted_swap a x y _).mpr (cover0 a hb y x w h2)
+  · by_cases hw : w=x
+    · subst w
+      rw [canonEdge_comm z x]
+      exact cover0 a hb x y z h1
+    · have he : canonEdge z w∈ends a x z 3 :=
+        end_step_mem a (k:=2) (next_mem a hb h2 hw)
+      exact rooted_right a x y (end_tail_mem a (next_mem a hb h1 hz) he)
+
+/-- Two-step endpoint paths also permit deleting an internal backtrack. -/
+theorem cover2 (a : Nat→Nat→Bool)
+    (hb : ∀ u v,a u v=true→u<32∧v<32)
+    (x y t z w : Nat) (h1 : a x t=true) (h2 : a t z=true) (h3 : a z w=true) :
+    canonEdge z w∈rootedEnds a (x,y) := by
+  by_cases ht : t=y
+  · subst t
+    exact (rooted_swap a x y _).mpr (cover1 a hb y x z w h2 h3)
+  · by_cases hw : w=t
+    · subst w
+      rw [canonEdge_comm z t]
+      exact cover1 a hb x y t z h1 h2
+    · by_cases hz : z=x
+      · subst z
+        exact cover0 a hb x y w h3
+      · have he : canonEdge z w∈ends a t z 2 :=
+          end_step_mem a (k:=1) (next_mem a hb h3 hw)
+        have hm : canonEdge z w∈ends a x t 3 :=
+          end_tail_mem a (next_mem a hb h2 hz) he
+        exact rooted_right a x y (end_tail_mem a (next_mem a hb h1 ht) hm)
+
+/-- Three-step endpoint paths reduce to a short nonbacktracking extension
+without any girth assumption. -/
+theorem cover3 (a : Nat→Nat→Bool)
+    (hb : ∀ u v,a u v=true→u<32∧v<32)
+    (x y t r z w : Nat) (h1 : a x t=true) (h2 : a t r=true)
+    (h3 : a r z=true) (h4 : a z w=true) :
+    canonEdge z w∈rootedEnds a (x,y) := by
+  by_cases ht : t=y
+  · subst t
+    exact (rooted_swap a x y _).mpr (cover2 a hb y x r z w h2 h3 h4)
+  · by_cases hw : w=r
+    · subst w
+      rw [canonEdge_comm z r]
+      exact cover2 a hb hs x y t r z h1 h2 h3
+    · by_cases hr : r=x
+      · subst r
+        exact cover1 a hb x y z w h3 h4
+      · by_cases hz : z=t
+        · subst z
+          exact cover1 a hb x y t w h1 h4
+        · have he : canonEdge z w∈ends a r z 1 :=
+            end_step_mem a (k:=0) (next_mem a hb h4 hw)
+          have hq : canonEdge z w∈ends a t r 2 :=
+            end_tail_mem a (next_mem a hb h3 hz) he
+          have hm : canonEdge z w∈ends a x t 3 :=
+            end_tail_mem a (next_mem a hb h2 hr) hq
+          exact rooted_right a x y (end_tail_mem a (next_mem a hb h1 ht) hm)
+
 theorem collision_cap {g : Graph} {a : Nat→Nat→Bool} (e : Edge)
     (h : ∀ u v,adjacency g u v=true→a u v=true)
     (hlen : (rootedEnds a e).length≤61)
@@ -209,6 +304,12 @@ theorem bad_false_of_caps (g : Graph) (roots : List Edge)
 #print axioms rootedEnds_length_le
 #print axioms end_step_mem
 #print axioms end_tail_mem
+#print axioms canonEdge_comm
+#print axioms rooted_swap
+#print axioms cover0
+#print axioms cover1
+#print axioms cover2
+#print axioms cover3
 #print axioms collision_cap
 #print axioms bad_false_of_caps
 end C9Collision

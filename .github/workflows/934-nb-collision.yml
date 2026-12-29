@@ -41,7 +41,7 @@ jobs:
           import re
           text=Path("C9Collision-audit.log").read_text()
           rows=re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]*)\]",text)
-          expected={"C9Collision."+x for x in ["duplicateCount_mono","mem_distinctEnds","distinctEnds_nodup","duplicateCount_length","ends_mono","rootedEnds_mono","ends_length_le","rootedEnds_length_le","end_step_mem","end_tail_mem","collision_cap","bad_false_of_caps"]}
+          expected={"C9Collision."+x for x in ["duplicateCount_mono","mem_distinctEnds","distinctEnds_nodup","duplicateCount_length","ends_mono","rootedEnds_mono","ends_length_le","rootedEnds_length_le","end_step_mem","end_tail_mem","canonEdge_comm","rooted_swap","cover0","cover1","cover2","cover3","collision_cap","bad_false_of_caps"]}
           assert {k for k,v in rows}==expected,rows
           assert all({a.strip() for a in v.split(",") if a.strip()}<={"propext","Classical.choice","Quot.sound"} for k,v in rows),rows
           print(len(rows),"named standard-only audits")
