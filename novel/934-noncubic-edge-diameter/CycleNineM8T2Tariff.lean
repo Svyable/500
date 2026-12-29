@@ -94,11 +94,11 @@ theorem native_tariff_lower8 (F : EightSpokeTwoContext T) (f : C9EightTwo.Frame)
       have b4 : (T.directCover9 i (P u)).toNat ≤ if (d.a4.getD u.val 0).testBit i.val then 1 else 0 := by
         cases h : T.directCover9 i (P u) with
         | false => simp
-        | true => simp [h4 u h]
+        | true => exact le_of_eq (ite_eq_left (h4 u h)).symm
       have b2 : (T.thirdCover9 i (P u)).toNat ≤ if (d.a2.getD u.val 0).testBit i.val then 1 else 0 := by
         cases h : T.thirdCover9 i (P u) with
         | false => simp
-        | true => simp [h2 u h]
+        | true => exact le_of_eq (ite_eq_left (h2 u h)).symm
       omega
     have hle := sum_le_sum (fun (u : Fin (C9EightTwo.P f)) (_ : u∈univ)=>hlocal u)
     have hresult : 17≤∑ u : Fin (C9EightTwo.P f),

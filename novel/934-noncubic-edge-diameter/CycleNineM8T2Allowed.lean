@@ -80,7 +80,10 @@ theorem actual_directAllowed8 (F : EightSpokeTwoContext T) (hD : T.DoubleSet={0}
     · exact T.spoke9_off_cycle F.cubic F.girth b i (h1.symm.trans hi)
   have hn := T.native_near_direct_false8 F lab C9EightTwo.cycleSpokes _ _
     (T.cycleSpokes8_valid F hD P hlabels) hadj hdis
-  simp [hn]
+  change (!C9Loss4.near (C9Loss4.addEdges (List.replicate 32 0) C9EightTwo.cycleSpokes)
+    (C9EightTwo.spoke e.1) (C9EightTwo.spoke e.2) 4)=true
+  rw [hn]
+  rfl
 
 #print axioms filter_sublist_filter8
 #print axioms actual_directAllowed8

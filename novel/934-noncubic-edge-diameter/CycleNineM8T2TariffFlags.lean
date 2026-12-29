@@ -39,7 +39,7 @@ theorem raw4_near8 (g : C9Loss4.Graph) (u : Nat) (i : Fin 9) :
   · intro h
     exact Or.inr ⟨i.val,List.mem_range.mpr i.isLt,h,rfl⟩
 
-theorem native_directCover_near8 (F : EightSpokeTwoContext T) (f : C9EightTwo.Frame)
+theorem native_directCover_near8 (_F : EightSpokeTwoContext T) (f : C9EightTwo.Frame)
     (idx : V→Nat)
     (hC : ∀ i : Fin 9,idx (T.C i)=i.val)
     (hcore : ∀ a∈T.CX9,∀ b∈T.CX9,G.Adj a b →

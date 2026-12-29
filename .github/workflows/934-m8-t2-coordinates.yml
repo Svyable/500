@@ -52,11 +52,11 @@ jobs:
           test "$(git hash-object CycleNineM8T2RawLoss.lean)" = "d0c0c546a31b62e17ea0381b738140172e299606"
           test "$(git hash-object CycleNineM8T2ForwardRows.lean)" = "cbbd04d1a41ed2b89306f238d8939c69539ac9d6"
           test "$(git hash-object CycleNineR2FrameCensus.lean)" = "37567d641d73db9ead587188d621fb69f9e9cd1e"
-          test "$(git hash-object CycleNineM8T2TariffFlags.lean)" = "8386643c435814adc9913689a852a4e2110e1f11"
-          test "$(git hash-object CycleNineM8T2Tariff.lean)" = "459b115a4e35a3c35bcf85e89a485616f65fac22"
+          test "$(git hash-object CycleNineM8T2TariffFlags.lean)" = "f9509350720b07b47465ae25ca03b64b75dc1545"
+          test "$(git hash-object CycleNineM8T2Tariff.lean)" = "45b9367cd82dcec637fe1c11a3831b1dee9af280"
           test "$(git hash-object CycleNineM8T2Data.lean)" = "7331e7715fdf84ae63fcc15579274feb1d8df715"
           test "$(git hash-object CycleNineM8T2SafeCore.lean)" = "79be17c04001695fdfbdb577c053e19939c1ad86"
-          test "$(git hash-object CycleNineM8T2Allowed.lean)" = "c4021b8dd53c2028923de65897b6d439e43e60fb"
+          test "$(git hash-object CycleNineM8T2Allowed.lean)" = "c25087f388b4665302c3e7a0f7e81a97deedad52"
           test "$(git hash-object CycleNineCorePositiveWalk.lean)" = "b2a204a5492e9ac7157cf5b73ab4f3b3ba3ca2ee"
           python3 - <<'PY'
           from pathlib import Path
