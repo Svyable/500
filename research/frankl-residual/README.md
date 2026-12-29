@@ -47,3 +47,13 @@ The 26 patterns split into five rotation orbits of length five and one fixed poi
     2B = 2 + 19q + 17q³ + 6q⁴.
 
 Each four-point block has counts (A,A,B,B). The script checks all coefficients by exact rational arithmetic and independently enumerates all rows for r=1,2,3. Five.lean verifies the polynomial implications. Both A/N < 1/2 and B/N < 2/3 hold exactly when r ≥ 3. B/N remains strictly above half at every r. This rules out iterating the same pattern as a direct counterexample. At r=3, N=25,681 with counts 11,849 and 16,717. The construction is specific to these fibres. It is not the general permutation construction.
+
+## Adaptive obstruction for the five-rotation construction
+
+At each round choose any two distinct most frequent points tied for first place, any permutation of 01221, and any positive replication count. Use all cyclic rotations and their nonempty unions, with independent full fibres as in FiveCycle.py. Recompute the maximum after the lift. A pair of maximizers always exists at the next round because the rotation symmetry produces five copies of each maximum. The theorem also covers decisions based on the complete history.
+
+Write (a,b,b,d) for the four trace counts, with 00 first. The two middle counts agree by the tie. For replication r, substitute (a^r,b^r,d^r) into the two orbit polynomials in Adaptive.lean. The next maximum is at least the copied point count. This inequality alone suffices, so the Lean transition allows an arbitrary replacement pair and arbitrary new overlap. Python checks the two polynomial inventories for every permutation, including every column and both bits, using exact counts. The Lean proof starts from these count transitions.
+
+If 2a ≤ d and b ≤ d the next maximum is at least two thirds, since the two inequalities persist under positive powers. Once the maximum reaches two thirds, d ≥ 2a+b, so induction applies forever. This covers the original six rows when testing their actual maximizers. The prior 25,681-row family starts below two thirds. Its 30 tied maximizers have 435 pairs with five possible intersections. Python checks all of them. Lean proves that any intersection from 8,359 through 15,506 suffices to enter the invariant after one step.
+
+The sample runs choose the lower resulting maximum among both polynomial types at repetitions one and two. They recompute all point counts by summing over product boxes, then verify the retained pair is still maximal. At the warm start they test one representative per overlap for the numerical runs. The proof covers every tie choice under the stated count model. It says nothing about arbitrary pattern alphabets or a strategy allowed to ignore the maximizers.

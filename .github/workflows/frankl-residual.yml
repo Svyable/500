@@ -33,7 +33,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
           ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe|constant|opaque)\b' Frontier.lean Capacity.lean Amplify.lean
           lake update
-          lake exe cache get Mathlib.Data.Finset.Card Mathlib.Data.Finset.Union Mathlib.Tactic.Linarith Mathlib.Data.Rat.Lemmas Mathlib.Tactic.Ring Mathlib.Data.Finset.Prod
+          lake exe cache get Mathlib.Logic.Relation Mathlib.Data.Finset.Card Mathlib.Data.Finset.Union Mathlib.Tactic.Linarith Mathlib.Data.Rat.Lemmas Mathlib.Tactic.Ring Mathlib.Data.Finset.Prod
           target=$(mktemp -d)
           trap 'rm -rf "$target"' EXIT
           export LEAN_PATH="$target:$(lake env printenv LEAN_PATH)"
@@ -76,3 +76,22 @@ jobs:
           checker="$(lean --print-prefix)/bin/leanchecker"
           cp lean-toolchain "$target/"
           (cd "$target" && "$checker" -v Five)
+      - name: Adaptive trace invariant and recomputation
+        run: |
+          set -euo pipefail
+          ulimit -s 65536
+          python3 Adaptive.py
+          target=$(mktemp -d)
+          trap 'rm -rf "$target"' EXIT
+          export LEAN_PATH="$target:$(lake env printenv LEAN_PATH)"
+          lean -j2 -DwarningAsError=true -DautoImplicit=false -o "$target/Adaptive.olean" Adaptive.lean
+          lean -DwarningAsError=true AdaptiveAudit.lean | tee "$target/five.log"
+          python3 - "$target/five.log" <<'PY'
+          import re,sys
+          rows=re.findall(r"'UnionClosed.Adaptive\.([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",open(sys.argv[1]).read())
+          assert {n for n,a in rows}==set("mode_of_high spread adjacent enter preserve adaptive warm_start six_start".split())
+          assert all({x.strip() for x in a.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"} for n,a in rows)
+          PY
+          checker="$(lean --print-prefix)/bin/leanchecker"
+          cp lean-toolchain "$target/"
+          (cd "$target" && "$checker" -v Adaptive)
