@@ -81,6 +81,22 @@ theorem pairs_range_mem {n : Nat} (hn : n≤10) (e : Edge) :
     exact (pairs_range_small ⟨n,by omega⟩ ⟨e.1,by omega⟩ ⟨e.2,by omega⟩).mpr he
 
 
+theorem filter_sublist_of_imp {A : Type*} (xs : List A) (p q : A→Bool)
+    (h : ∀ e∈xs,p e=true→q e=true) :
+    (xs.filter p).Sublist (xs.filter q) := by
+  induction xs with
+  | nil => exact List.Sublist.slnil
+  | cons x xs ih =>
+    have hh := ih (fun e he=>h e (List.mem_cons_of_mem _ he))
+    cases hp : p x <;> cases hq : q x
+    · simpa [List.filter_cons,hp,hq] using hh
+    · simpa [List.filter_cons,hp,hq] using hh.cons x
+    · have he := h x (by simp) hp
+      rw [hq] at he
+      simp at he
+    · simpa [List.filter_cons,hp,hq] using hh.cons_cons x
+
+
 end C9NineFourKey
 
 namespace Erdos934Subcubic
@@ -394,3 +410,5 @@ end Erdos934Subcubic
 #print axioms Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.ppFull_safe
 #print axioms Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.ppPlaced_safe
 #print axioms Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.placed_partial_row
+
+#print axioms C9NineFourKey.filter_sublist_of_imp
