@@ -1,7 +1,7 @@
-name: Erdős 539 ratio core
+name: Erdős 539 dense thinning
 on:
   push:
-    branches: ["research/539-ratio-core-20261229"]
+    branches: ["research/539-thinning-20261229"]
 permissions:
   contents: read
 jobs:

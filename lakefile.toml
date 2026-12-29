@@ -59,6 +59,9 @@ name = "Gadget"
 name = "Bridge"
 
 [[lean_lib]]
+name = "Descent"
+
+[[lean_lib]]
 name = "Solution"
 
 [[lean_lib]]
