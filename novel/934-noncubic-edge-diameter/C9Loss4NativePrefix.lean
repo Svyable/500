@@ -41,6 +41,24 @@ theorem rowWithin_walk (g : C9Loss4.Graph) (P : Sym2 V → Prop)
       · have hEq : e=edgeImage lab (w,v) := by simpa [q,edgeImage] using hh
         exact hEq.symm ▸ he
 
+/-- The same argument excludes a short row route whenever a known
+actual path is short enough and uses an edge absent from the prefix.
+The two-edge path through a not-yet-inserted blank is the cross-pair case. -/
+theorem rowWithin_excluded_path (g : C9Loss4.Graph)
+    (hg : GirthSix G) {u v k : Nat} (q : G.Walk (lab u) (lab v))
+    (hq : q.IsPath) {e : Sym2 V} (he : e∈q.edges) (hlen : k+q.length≤5)
+    (hrow : ∀ a b, (g.getD a 0).testBit b=true →
+      G.Adj (lab a) (lab b) ∧ edgeImage lab (a,b)≠e) :
+    ¬ C9Loss4.RowWithin g u k v := by
+  intro h
+  obtain ⟨p,hp,havoid⟩ := rowWithin_walk G lab g
+    (fun e' => e'≠e) hrow h
+  have hp' := p.length_bypass_le_length
+  have heq := short_paths_unique_g6 G hg p.bypass_isPath hq
+    (by omega : p.bypass.length+q.length≤5)
+  have hm : e∈p.bypass.edges := by rw [heq]; exact he
+  exact havoid _ (p.edges_bypass_subset_edges hm) rfl
+
 theorem rowWithin_excluded_edge (g : C9Loss4.Graph)
     (hg : GirthSix G) {u v : Nat} (he : G.Adj (lab u) (lab v))
     (hrow : ∀ a b, (g.getD a 0).testBit b=true →
@@ -107,6 +125,7 @@ theorem safeEdges_native (g : C9Loss4.Graph) (hg : GirthSix G)
     (noShortPrefixes_native G lab g hg es hvalid hnodup hrow)
 
 #print axioms rowWithin_walk
+#print axioms rowWithin_excluded_path
 #print axioms rowWithin_excluded_edge
 #print axioms noShortPrefixes_native
 #print axioms safeEdges_native
