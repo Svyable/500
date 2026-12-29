@@ -63,7 +63,8 @@ theorem no_valid_demand_two_shared (hr : T.twoParent8.card=2) (r : C9NineFour.De
   let b := r.1.2
   have h : (C9NineFour.baseEdges K.zeroBudgetFrame).contains a=true ∧
       (C9NineFour.baseEdges K.zeroBudgetFrame).contains b=true ∧ C9NineFour.coreFar K.g a b=true := by
-    simpa [C9NineFour.demandValid,and_assoc] using hv
+    have hg : (C9NineFour.data K.zeroBudgetFrame).g=K.g := by rfl
+    simpa [C9NineFour.demandValid,and_assoc,hg] using hv
   have ha := List.contains_iff_mem.mp h.1
   have hb := List.contains_iff_mem.mp h.2.1
   have hab := K.base_bounds_zero a ha
