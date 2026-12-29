@@ -72,8 +72,8 @@ theorem polynomial_deriv_zero (P : ℂ[X]) (n : ℕ) :
       (n.factorial : ℂ) * P.coeff n := by
   rw [polynomial_iteratedDeriv]
   change ((Polynomial.derivative^[n] P).eval 0) = _
-  rw [Polynomial.eval_zero, Polynomial.coeff_iterate_derivative]
-  simp [Nat.descFactorial_self, nsmul_eq_mul]
+  rw [← Polynomial.coeff_zero_eq_eval_zero, Polynomial.coeff_iterate_derivative]
+  simp only [Nat.zero_add, Nat.descFactorial_self, nsmul_eq_mul]
 
 /-- Locally uniform limits of complex polynomials preserve any convergent coefficient. -/
 theorem coefficient_of_local_limit {ι : Type*} {l : Filter ι} [l.NeBot]
@@ -132,7 +132,8 @@ theorem ramanujan_of_discriminant_bound
   have hcard : p.divisors.card = 2 := by
     simpa using congrArg Finset.card (Nat.divisors_prime_pow hp 1)
   have hpow : Real.sqrt (p : ℝ) ^ 11 = (p : ℝ) ^ ((11 : ℝ) / 2) := by
-    rw [Real.sqrt_eq_rpow, ← Real.rpow_mul_natCast (by positivity)] <;> norm_num
+    rw [Real.sqrt_eq_rpow, ← Real.rpow_mul_natCast (by positivity)]
+    norm_num
   rw [← hcoeff, Complex.norm_intCast, hcard, hpow] at h
   simpa only [← Int.cast_abs, Nat.cast_ofNat] using h
 
@@ -154,6 +155,7 @@ theorem raw_two_ne_normalised :
   linarith
 
 
+set_option maxHeartbeats 2000000 in
 /-- The locally uniform analytic limit does agree with the finite integer Euler
 products. Work on an arbitrary compact subset of the disk so the restrictions
 are continuous maps and multiplication/powers preserve convergence. -/
@@ -161,7 +163,7 @@ theorem analytic_euler_convergence : AnalyticEulerConvergence := by
   unfold AnalyticEulerConvergence
   rw [tendstoLocallyUniformlyOn_iff_forall_isCompact Metric.isOpen_ball]
   intro K hK hKc
-  letI : CompactSpace K := isCompact_iff_compactSpace.mp hKc
+  let _ : CompactSpace K := isCompact_iff_compactSpace.mp hKc
   let H (S : Finset ℕ) (z : ℂ) := ∏ i ∈ S, (1 - z ^ (i+1))
   let f (z : ℂ) := ∏' i : ℕ, (1 - z ^ (i+1))
   have hH : TendstoLocallyUniformlyOn H f atTop (Metric.ball 0 1) :=
@@ -170,8 +172,13 @@ theorem analytic_euler_convergence : AnalyticEulerConvergence := by
   have hUni : TendstoUniformlyOn H f atTop K :=
     (tendstoLocallyUniformlyOn_iff_forall_isCompact Metric.isOpen_ball).mp hH K hK hKc
   have hFC (S : Finset ℕ) : ContinuousOn (H S) K := by
-    unfold H
-    fun_prop
+    classical
+    induction S using Finset.induction_on with
+    | empty => simpa [H] using (continuousOn_const : ContinuousOn (fun _ : ℂ => (1 : ℂ)) K)
+    | insert i S hi ih =>
+      have hiC : ContinuousOn (fun z : ℂ => 1 - z ^ (i+1)) K :=
+        continuousOn_const.sub (continuousOn_id.pow (i+1))
+      simpa [H, Finset.prod_insert hi] using hiC.mul ih
   have hfC : ContinuousOn f K :=
     ModularForm.differentiableOn_tprod_one_sub_pow.continuousOn.mono hK
   let Hc (S : Finset ℕ) : C(K, ℂ) := ⟨_, (hFC S).domRestrict⟩
@@ -196,7 +203,7 @@ theorem analytic_euler_convergence : AnalyticEulerConvergence := by
   intro z hz
   have hzn : ‖z‖ < 1 := by simpa [Metric.mem_ball, dist_zero_right] using hK hz
   rw [ModularForm.discriminant_cuspFunction_eqOn (hK hz)]
-  rw [(ModularForm.multipliable_one_sub_pow hzn).tprod_pow] <;> rfl
+  rw [(ModularForm.multipliable_one_sub_pow hzn).tprod_pow]
 
 /-- Exact unconditional coefficient identity (from the preceding convergence theorem). -/
 theorem coeff_bridge (n : ℕ) : (RamanujanTau.τ n : ℂ) =
