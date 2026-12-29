@@ -148,10 +148,10 @@ theorem value_d3 (i j : Fin n) : graphValue G (d3Var i j) = true ↔ Close3 G i 
     exact close3_comm G j i
 
 def middle (i j : Fin n) : List (Fin n) :=
-  ((Finset.univ : Finset (Fin n)).filter fun k => k ≠ i ∧ k ≠ j).toList
+  (List.finRange n).filter fun k => decide (k ≠ i ∧ k ≠ j)
 
 theorem mem_middle (i j k : Fin n) : k ∈ middle i j ↔ k ≠ i ∧ k ≠ j := by
-  simp [middle]
+  simp [middle, List.mem_finRange]
 
 def d2Support (i j : Fin n) : CNF.Clause (Atom n) :=
   .ofLiterals ([(d2Var i j,false),(aVar i j,true)] ++
