@@ -45,7 +45,7 @@ theorem raw4_hit (g : Graph) (u i : Nat) (hi : i<9)
     (raw4 g u).testBit i=true := by
   unfold raw4
   exact foldBits_hit (List.range 9) (fun k=>(reach g (bit (18+u)) 3).testBit k ||
-    (reach g (bit (18+u)) 3).testBit ((k+1)%9)) 0 i (List.mem_range.mpr hi) (Bool.or_eq_true.mpr h)
+    (reach g (bit (18+u)) 3).testBit ((k+1)%9)) 0 i (List.mem_range.mpr hi) (by simpa only [Bool.or_eq_true,near] using h)
 
 theorem arc2_preserve (xs : List Nat) (acc i : Nat) (h : acc.testBit i=true) :
     (xs.foldl (fun a k=>a ||| bit ((k+8)%9) ||| bit k) acc).testBit i=true := by
