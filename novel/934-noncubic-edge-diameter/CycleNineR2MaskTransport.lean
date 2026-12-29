@@ -79,9 +79,8 @@ theorem mask_no_adjacent9 (hc : CubicOnSupport G) (hg : GirthSix G)
   have hp : p.IsPath := by simp [p,Walk.isPath_def,haz.ne,hbz.ne.symm,hX]
   have hq : q.IsPath := by
     simp [q,Walk.isPath_def,T.spoke9_off_cycle hc hg a a,
-      T.spoke9_off_cycle hc hg a b,T.spoke9_off_cycle hc hg b a,
-      T.spoke9_off_cycle hc hg b b,(T.spoke9_off_cycle hc hg b a).symm,
-      (T.spoke9_off_cycle hc hg b b).symm,hC,hC.symm,hX,hX.symm]
+      T.spoke9_off_cycle hc hg a b,(T.spoke9_off_cycle hc hg b a).symm,
+      (T.spoke9_off_cycle hc hg b b).symm,hC,hX]
   have he := short_paths_unique_g6 G hg hp hq (by change 2+3≤5; decide)
   have hlen := congrArg Walk.length he
   simp [p,q] at hlen
