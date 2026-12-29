@@ -135,7 +135,7 @@ lemma chord (k d : ℕ) (hd : 0<d) :
   induction k generalizing d with
   | zero =>
     by_cases h : d≤2
-    · interval_cases d <;> norm_num [law.1,(first_four law).1,bend]
+    · rcases (show d=1 ∨ d=2 by omega) with rfl|rfl <;> norm_num [law.1,(first_four law).1,bend]
     have h3 : (3:ℝ) ≤ d := by exact_mod_cast (show 3≤d by omega)
     have hp : 0 < 2*rate d := by linarith [(rate_range d).1]
     have hh : 0 ≤ bend (rate d) := sub_nonneg.mpr ((div_le_iff₀ hp).mpr
@@ -175,7 +175,11 @@ lemma clean_end (k : ℕ) :
   apply (mul_le_mul_of_nonneg_left (sub_le_sub_right (pure_bound k) (1/2))
     (by positivity : (0:ℝ) ≤ 8*(2^k)^2)).trans
   have h : (0:ℝ) < 2*2^k - 1 := by linarith
-  field_simp
+  have he : ((2:ℝ)^k / (2*2^k-1) - 1/2) * (2*2^k-1) = 1/2 := by
+    rw [sub_mul,div_mul_cancel₀ _ h.ne']
+    ring
+  apply (mul_le_mul_iff_left₀ h).mp
+  rw [mul_assoc,he]
   linarith
 
 lemma join_upper {p q d : ℕ} (hp : 0<p) (hq : 0<q) (hd : p+q=d) :
@@ -193,7 +197,7 @@ lemma roof (k d : ℕ) (hl : 2^k ≤ d) (hu : d ≤ 2*2^k) :
   induction k generalizing d with
   | zero =>
     norm_num at hl hu
-    interval_cases d <;> norm_num [law.1,(first_four law).1]
+    rcases (show d=1 ∨ d=2 by omega) with rfl|rfl <;> norm_num [law.1,(first_four law).1]
   | succ k ih =>
     rw [pow_succ] at hl hu
     rw [pow_succ,Nat.cast_succ]
@@ -207,7 +211,7 @@ lemma roof (k d : ℕ) (hl : 2^k ≤ d) (hu : d ≤ 2*2^k) :
       rcases he with rfl|rfl
       · push_cast
         linarith only [clean_end k]
-      · rw [← pow_succ' (2:ℕ) k]
+      · rw [mul_comm (2:ℕ) (2^k), ← pow_succ (2:ℕ) k]
         push_cast
         have hh := clean_end (k+1)
         rw [pow_succ (2:ℝ)] at hh
