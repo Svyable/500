@@ -120,6 +120,16 @@ theorem extract_hall (f : Frame) (hf : f ∈ residualFrames) (pp : List Edge)
 
 theorem blankSubsets_count : blankSubsets.length = 63 := by decide +kernel
 
+theorem blankSubsets_guard :
+    (blankSubsets.all (fun U => decide U.Nodup && U.all (fun b => decide (b < 6)))) = true := by
+  decide +kernel
+
+theorem blankSubsets_nodup_bounds (U : List Nat) (hU : U ∈ blankSubsets) :
+    U.Nodup ∧ ∀ b ∈ U, b < 6 := by
+  have h := (List.all_eq_true.mp blankSubsets_guard) U hU
+  have h' := Bool.and_eq_true_iff.mp h
+  exact ⟨of_decide_eq_true h'.1,fun b hb => of_decide_eq_true ((List.all_eq_true.mp h'.2) b hb)⟩
+
 /-- Concrete certificate: matching BB, D01 / shared masks 26,37. -/
 def hallExamplePP : List Edge := [(0,5),(5,8)]
 def hallExampleU : List Nat := [0,1,2,3]
@@ -137,6 +147,8 @@ end C9Loss4
 #print axioms C9Loss4.residualHall
 #print axioms C9Loss4.extract_hall
 #print axioms C9Loss4.blankSubsets_count
+#print axioms C9Loss4.blankSubsets_guard
+#print axioms C9Loss4.blankSubsets_nodup_bounds
 #print axioms C9Loss4.hall_example
 #print axioms C9Loss4.hallReject0
 #print axioms C9Loss4.hallReject1
