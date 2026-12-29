@@ -23,9 +23,12 @@ def recursion (r : ℕ → ℝ) : Prop :=
   r 1 = 1 ∧ ∀ d : ℕ, 1 < d →
     IsLeast {x : ℝ | ∃ p q : ℕ, 0 < p ∧ 0 < q ∧ p + q = d ∧
       x = (r p + r q)/(1 + r p + r q)} (r d)
-theorem fixed_dimension :
-    (∃ r : ℕ → ℝ, recursion r ∧ ∀ d : ℕ, 0 < d → sharpOrder d (r d)) ∧
-      sharpOrder 3 (5/8) ∧ sharpOrder 4 (4/7) := by
+
+theorem dimension_profile :
+    ∃ r : ℕ → ℝ, recursion r ∧ (∀ d : ℕ, 0 < d → sharpOrder d (r d)) ∧
+      ∀ k d : ℕ, 2^k ≤ d → d ≤ 2*2^k →
+        3*(2:ℝ)^k-d ≤ 8*((2:ℝ)^k)^2 * (r d - 1/2) ∧
+        8*((2:ℝ)^k)^2 * (r d - 1/2) ≤ 3*2^k-d+2*((k:ℝ)+1) := by
   sorry
 end
 end Orthant

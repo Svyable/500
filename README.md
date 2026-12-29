@@ -1,3 +1,21 @@
+# A dyadic oscillation in the sharp exponents
+
+[Orthant.dimension_profile](Solution.lean) proves matching bounds in all fixed dimensions and the following uniform estimate for the exponents. For t = 2^k and t ≤ d ≤ 2t,
+
+    0 ≤ 8t²(a(d)−1/2) − (3t−d) ≤ 2(k+1).
+
+Thus, putting x=d/t, the normalized excess d(a(d)−1/2) lies between x(3−x)/8 and x(3−x)/8 + (k+1)/(2t). Its set of subsequential limits is exactly [1/4, 9/32]. Indeed take d=floor(x·2^k) for each fixed x in [1,2]. Powers of two give the lower endpoint and three times powers of two give the upper. This limiting deduction is on paper from the explicit Lean inequality.
+
+**Proof.** Write b(a)=1−1/(2a). For a split with child exponents A,B and parent exponent C=(A+B)/(1+A+B),
+
+    4 b(C) − b(A) − b(B) = (A−B)² / (2AB(A+B)).
+
+Hence 4t² b(a(d)) ≥ 3t−d by induction on k, using the optimizing split and the two child inequalities at t/2. This inequality holds for *all* positive d, including children outside the current interval. The initial cases use a(1)=1 and a(2)=2/3. Now b(a) ≤ 2(a−1/2).
+
+Conversely 4(C−1/2) ≤ (A−1/2)+(B−1/2). Equal splits give a(t) ≤ t/(2t−1). For dimension between 2t and 4t, split off t or 2t so the other child belongs to [t,2t]. In the scaled inequality the pure child costs at most 2 units of error and the other child inherits the previous error. This yields the claimed upper bound.
+
+**Scope.** These are exponents of the actual extremal problem below. The limit first takes population to infinity with dimension held fixed. The constants in the population bounds are not uniform enough to exchange limits or deduce oscillation for the unrestricted arithmetic function.
+
 # Projecting differences onto the positive orthant in every fixed dimension
 
 For a finite set F of real d-vectors put D(F) = {(x−y)⁺ : x,y ∈ F}, taking the positive part coordinatewise. Write H_d(n) for the minimum of |D(F)| over n-point sets in dimension d.
@@ -11,7 +29,7 @@ where c_d and C_d are positive and the exponents are uniquely specified by
     a(1) = 1,
     a(d) = min { (a(p)+a(q))/(1+a(p)+a(q)) : p,q ≥ 1, p+q=d }.
 
-The upper witnesses can have integer coordinates. In particular H₃(n) has order n^(5/8) and H₄(n) has order n^(4/7), without logarithmic losses. The lower bound holds even for the largest number of distinct positive differences from a single pivot. The Lean endpoint [Orthant.fixed_dimension](Solution.lean) gives both inequalities with a common exponent, the minimization rule and the two specializations. Its [independent statement](Challenge.lean) spells out the complete extremal problem without using any implementation definitions.
+The upper witnesses can have integer coordinates. In particular H₃(n) has order n^(5/8) and H₄(n) has order n^(4/7), without logarithmic losses. The lower bound holds even for the largest number of distinct positive differences from a single pivot. The Lean endpoint [Orthant.fixed_dimension](Solution.lean) gives both inequalities with a common exponent, the minimization rule and the two specializations. The stronger dimension_profile [independent statement](Challenge.lean) spells out the complete extremal problem without using any implementation definitions.
 
 ## Proof
 
@@ -58,4 +76,4 @@ In unrestricted Erdős 539 the number of prime coordinates can grow with n. Here
 
 ## Verification
 
-Run bash ci.sh with Lean 4.36.0. It uses warning-fatal compilation, serial kernel replay and exact axiom checks. Challenge is the isolated Comparator question stub. No solution module depends on it. Comparator tests the full statement with no definition holes, runs the default kernel, NanoDa and Con-Ron, and checks rejection after replacing 5/8 by 3/5 in the question. Restoring the original statement must pass.
+Run bash ci.sh with Lean 4.36.0. It uses warning-fatal compilation, serial kernel replay and exact axiom checks. Challenge is the isolated Comparator question stub. No solution module depends on it. Comparator tests the full statement with no definition holes, runs the default kernel, NanoDa and Con-Ron, and checks rejection after changing the profile normalization from 8 to 7 in the question. Restoring the original statement must pass.

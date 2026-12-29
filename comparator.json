@@ -1,6 +1,6 @@
 {
   "challenge_module":"Challenge",
   "solution_module":"Solution",
-  "theorem_names":["Orthant.fixed_dimension"],
+  "theorem_names":["Orthant.dimension_profile"],
   "permitted_axioms":["propext","Classical.choice","Quot.sound"]
 }

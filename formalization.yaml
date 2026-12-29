@@ -57,7 +57,7 @@ review:
 alignment:
   namespace: "Orthant"
   statements:
-    - source: "All fixed dimensions and the sharp exponents in three and four dimensions"
-      lean: "Orthant.fixed_dimension"
+    - source: "Matching orders and dyadic oscillations of the sharp exponents"
+      lean: "Orthant.dimension_profile"
       module: "Challenge"
       status: "proved"

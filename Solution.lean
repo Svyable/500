@@ -119,6 +119,123 @@ theorem fixed_dimension :
   have h := first_four law
   exact ⟨⟨rate,law,attain⟩,h.2.1 ▸ attain 3 (by decide),h.2.2 ▸ attain 4 (by decide)⟩
 
-#print axioms fixed_dimension
+
+def bend (a : ℝ) := 1 - 1/(2*a)
+
+lemma bend_add {a b : ℝ} (ha : 0<a) (hb : 0<b) :
+    bend a + bend b ≤ 4 * bend (fuse a b) := by
+  have h : 0 < a+b := by positivity
+  have h' : 0 < 1+a+b := by positivity
+  unfold bend fuse
+  field_simp
+  nlinarith [sq_nonneg (a-b)]
+
+lemma chord (k d : ℕ) (hd : 0<d) :
+    3*(2:ℝ)^k - d ≤ 4*((2:ℝ)^k)^2 * bend (rate d) := by
+  induction k generalizing d with
+  | zero =>
+    by_cases h : d≤2
+    · interval_cases d <;> norm_num [law.1,(first_four law).1,bend]
+    have h3 : (3:ℝ) ≤ d := by exact_mod_cast (show 3≤d by omega)
+    have hp : 0 < 2*rate d := by linarith [(rate_range d).1]
+    have hh : 0 ≤ bend (rate d) := sub_nonneg.mpr ((div_le_iff₀ hp).mpr
+      (by linarith [(rate_range d).1]))
+    norm_num
+    linarith
+  | succ k ih =>
+    rw [pow_succ]
+    by_cases h : d=1
+    · rw [h,law.1]
+      have ht : (1:ℝ) ≤ 2^k := one_le_pow₀ (by norm_num)
+      norm_num [bend]
+      nlinarith [sq_nonneg ((2:ℝ)^k-1)]
+    obtain ⟨p,q,hp,hq,rfl,he⟩ := rate_split (show 1<d by omega)
+    rw [he,Nat.cast_add]
+    have hb := bend_add (a:=rate p) (b:=rate q)
+      (by linarith [(rate_range p).1]) (by linarith [(rate_range q).1])
+    linarith only [ih p hp, ih q hq, mul_le_mul_of_nonneg_left hb (sq_nonneg ((2:ℝ)^k))]
+
+lemma pure_bound (k : ℕ) :
+    rate (2^k) ≤ (2:ℝ)^k / (2*2^k-1) := by
+  induction k with
+  | zero => norm_num [law.1]
+  | succ k ih =>
+    have ht : (1:ℝ) ≤ 2^k := one_le_pow₀ (by norm_num)
+    have hr := (rate_range (2^k)).1
+    apply (rate_le (p:=2^k) (q:=2^k) (by positivity) (by positivity)
+      (by rw [pow_succ]; omega)).trans
+    unfold fuse
+    rw [pow_succ,div_le_div_iff₀ (by linarith) (by linarith)]
+    rw [le_div_iff₀ (by linarith)] at ih
+    linarith
+
+lemma clean_end (k : ℕ) :
+    8*((2:ℝ)^k)^2 * (rate (2^k) - 1/2) ≤ 2*2^k+2 := by
+  have ht : (1:ℝ) ≤ 2^k := one_le_pow₀ (by norm_num)
+  apply (mul_le_mul_of_nonneg_left (sub_le_sub_right (pure_bound k) (1/2))
+    (by positivity : (0:ℝ) ≤ 8*(2^k)^2)).trans
+  have h : (0:ℝ) < 2*2^k - 1 := by linarith
+  field_simp
+  linarith
+
+lemma join_upper {p q d : ℕ} (hp : 0<p) (hq : 0<q) (hd : p+q=d) :
+    4*(rate d - 1/2) ≤ (rate p - 1/2)+(rate q - 1/2) := by
+  have hh := rate_le hp hq hd
+  have h : 0 < 1+rate p+rate q := by linarith [(rate_range p).1,(rate_range q).1]
+  have hi : 4*(fuse (rate p) (rate q) - 1/2) ≤ (rate p - 1/2)+(rate q - 1/2) := by
+    unfold fuse
+    field_simp
+    nlinarith [sq_nonneg (rate p+rate q-1)]
+  linarith
+
+lemma roof (k d : ℕ) (hl : 2^k ≤ d) (hu : d ≤ 2*2^k) :
+    8*((2:ℝ)^k)^2 * (rate d - 1/2) ≤ 3*2^k-d+2*((k:ℝ)+1) := by
+  induction k generalizing d with
+  | zero =>
+    norm_num at hl hu
+    interval_cases d <;> norm_num [law.1,(first_four law).1]
+  | succ k ih =>
+    rw [pow_succ] at hl hu
+    rw [pow_succ,Nat.cast_succ]
+    have ht : 0 < (2:ℕ)^k := by positivity
+    obtain ⟨p,q,hp,hq,hd,he⟩ : ∃ p q : ℕ, 2^k ≤ p ∧ p ≤ 2*2^k ∧ p+q=d ∧
+        (q=2^k ∨ q=2*2^k) := by
+      by_cases h : d ≤ 3*2^k
+      · exact ⟨d-2^k,2^k,by omega,by omega,by omega,Or.inl rfl⟩
+      · exact ⟨d-2*2^k,2*2^k,by omega,by omega,by omega,Or.inr rfl⟩
+    have hin : 8*((2:ℝ)^k)^2 * (rate q - 1/2) ≤ 3*2^k-q+2 := by
+      rcases he with rfl|rfl
+      · push_cast
+        linarith only [clean_end k]
+      · rw [← pow_succ' (2:ℕ) k]
+        push_cast
+        have hh := clean_end (k+1)
+        rw [pow_succ (2:ℝ)] at hh
+        rw [pow_succ (2:ℝ)]
+        linarith only [hh]
+    have hj := join_upper (p:=p) (q:=q) (by omega) (by omega) hd
+    have hn : (p:ℝ)+q=d := by exact_mod_cast hd
+    linarith only [hn,hin,ih p hp hq,mul_le_mul_of_nonneg_left hj (sq_nonneg ((2:ℝ)^k))]
+
+lemma floor_bound (k d : ℕ) (hd : 0<d) :
+    3*(2:ℝ)^k-d ≤ 8*((2:ℝ)^k)^2 * (rate d - 1/2) := by
+  have hr := (rate_range d).1
+  have hp : 0 < 2*rate d := by linarith
+  have hb : bend (rate d) ≤ 2*(rate d-1/2) := by
+    unfold bend
+    field_simp
+    nlinarith [sq_nonneg (2*rate d-1)]
+  linarith only [chord k d hd,mul_le_mul_of_nonneg_left hb (sq_nonneg ((2:ℝ)^k))]
+
+theorem dimension_profile :
+    ∃ r : ℕ → ℝ, recursion r ∧ (∀ d : ℕ, 0 < d → sharpOrder d (r d)) ∧
+      ∀ k d : ℕ, 2^k ≤ d → d ≤ 2*2^k →
+        3*(2:ℝ)^k-d ≤ 8*((2:ℝ)^k)^2 * (r d - 1/2) ∧
+        8*((2:ℝ)^k)^2 * (r d - 1/2) ≤ 3*2^k-d+2*((k:ℝ)+1) := by
+  refine ⟨rate,law,attain,?_⟩
+  intro k d hl hu
+  exact ⟨floor_bound k d (lt_of_lt_of_le (by positivity) hl),roof k d hl hu⟩
+
+#print axioms dimension_profile
 end
 end Orthant
