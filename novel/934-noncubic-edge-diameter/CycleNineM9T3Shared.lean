@@ -2,7 +2,7 @@
 General pair/triple shared parent masks on nine distinct spokes.
 The mask encoding uses only actual native child-label finsets. -/
 import CycleNineM9T3
-import CycleNineM9T4Shared
+import CycleNineM9T4Parents
 import C9NineThreeModel
 namespace C9NineThreeNativeKey
 open Finset C9Loss4
