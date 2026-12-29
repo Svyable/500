@@ -312,3 +312,9 @@ name = "C9StaticCapacity"
 
 [[lean_lib]]
 name = "CycleNineM9T3Capacity"
+
+[[lean_lib]]
+name = "C9NineThreeFinal"
+
+[[lean_lib]]
+name = "CycleNineM9T3Final"
