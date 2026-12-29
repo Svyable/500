@@ -16,7 +16,7 @@ namespace R2EdgeContext
 variable {T} (F : T.R2EdgeContext)
 include F
 
-theorem unorderedPairs_nodup_sound {α : Type*} [DecidableEq α] {s : List α}
+theorem unorderedPairs_nodup_sound {α : Type} [DecidableEq α] {s : List α}
     (hn : s.Nodup) {e : α×α} (he : e∈C9Loss4.unorderedPairs s) :
     e.1∈s ∧ e.2∈s ∧ e.1≠e.2 := by
   induction s with
@@ -30,8 +30,8 @@ theorem unorderedPairs_nodup_sound {α : Type*} [DecidableEq α] {s : List α}
     · obtain ⟨ha,hb,hne⟩ := ih hn' h
       exact ⟨by simp [ha],by simp [hb],hne⟩
 
-/-- Every fixed finite core edge is below the blank coordinate block. -/
 omit F in
+/-- Every fixed finite core edge is below the blank coordinate block. -/
 theorem coreEdges_nonblank_guard :
     C9Loss4.residualFrames.all (fun f=>(C9Loss4.coreEdges f).all
       (fun e=>decide (e.1<26 ∧ e.2<26)))=true := by decide +kernel
@@ -90,8 +90,8 @@ theorem actual_prepared_rows9 (P : Fin 10 ↪ V) (hP : univ.image P=T.L9s)
     · exact ⟨he'.symm,F.nativeLab_no_blank9 P B hP f (by omega),
         F.nativeLab_no_blank9 P B hP f (by omega)⟩
 
-/-- Exact numeric preparation data built from the actual PP list. -/
 omit F in
+/-- Exact numeric preparation data built from the actual PP list. -/
 def actualPPData9 (P : Fin 10 ↪ V) (f : C9Loss4.Frame) : C9Loss4.PPData :=
   let d := C9Loss4.frameData f
   let pp := nativePPList (G:=G) P
@@ -104,7 +104,7 @@ theorem actualPPData_rem9 (P : Fin 10 ↪ V) (f : C9Loss4.Frame) (u : Fin 10) :
     (actualPPData9 (G:=G) P f).rem.getD u.val 0 =
       3-(C9Loss4.frameData f).q.getD u.val 0-
         (C9Loss4.neighbours (nativePPList (G:=G) P) u.val).length := by
-  simp [actualPPData9,List.getD_eq_getElem?_getD,List.getElem?_map,List.getElem?_range u.isLt]
+  simp [actualPPData9,List.getD_eq_getElem?_getD]
 
 theorem actualPPData_rem_native9 (P : Fin 10 ↪ V) (hP : univ.image P=T.L9s)
     (f : C9Loss4.Frame) (hf : f∈C9Loss4.residualFrames) (hD : frameDouble9 f=T.DoubleSet)
@@ -263,6 +263,7 @@ theorem actual_Hall_inputs9 (P : Fin 10 ↪ V) (hP : univ.image P=T.L9s)
     have hx : P i∈T.L9s := by rw [←hP]; exact mem_image.mpr ⟨i,mem_univ _,rfl⟩
     have hd := F.qd3 (T.L_outer_R1 hx)
     have hs := T.degLZ_R1 (P i)
+    change 3-T.qR1 (P i)-T.dL1 (P i)≤T.dZ1 (P i)
     omega
 
 end R2EdgeContext
