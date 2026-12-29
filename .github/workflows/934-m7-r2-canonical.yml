@@ -1,0 +1,57 @@
+name: Erdős 934 exact seven-spoke residual contract
+on:
+  push:
+    branches: [research/934-m7-r2-canonical]
+    paths:
+      - '.github/workflows/934-m7-r2-canonical.yml'
+      - 'novel/934-noncubic-edge-diameter/CycleNineR2Contract.lean'
+      - 'novel/934-noncubic-edge-diameter/lakefile.toml'
+permissions:
+  contents: read
+jobs:
+  exact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: novel/934-noncubic-edge-diameter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 8
+      - name: Check proof boundary
+        run: |
+          set -euo pipefail
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' CycleNineR2Contract.lean
+          git diff --exit-code 40159f73e83b8723e34de58c0bb7cf44f28d5187 HEAD -- CycleNineR1Closure.lean CycleNineT1Closure.lean CycleNineM7Counts.lean CycleNineR1Profiles.lean CycleNineR1ArcTransport.lean CycleNineLabelHistogram.lean Endpoint47Bridge.lean lean-toolchain
+      - name: Install pinned Lean
+        run: |
+          curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: novel/934-noncubic-edge-diameter/.lake/build
+          key: 934-root-${{ hashFiles('novel/934-noncubic-edge-diameter/lean-toolchain', 'novel/934-noncubic-edge-diameter/EdgeDiameter.lean', 'novel/934-noncubic-edge-diameter/Tokens.lean', 'novel/934-noncubic-edge-diameter/CubicPrune.lean', 'novel/934-noncubic-edge-diameter/FiberPrune.lean', 'novel/934-noncubic-edge-diameter/LayerPrune.lean', 'novel/934-noncubic-edge-diameter/SixCycleTube.lean', 'novel/934-noncubic-edge-diameter/AdjacentRoot.lean') }}
+      - name: Build actual source and new contract
+        run: |
+          set -euo pipefail
+          lake update
+          lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases Mathlib.Data.Fin.VecNotation
+          lake build CycleNineR2Contract
+      - name: Warning-fatal, independent kernel replay and named standard-only audit
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true CycleNineR2Contract.lean | tee CycleNineR2Contract-audit.log
+          lake env leanchecker --fresh CycleNineR2Contract
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          names={"zero_direct_no_adj9","no_r0_48_9","seven_spoke_only_r2_48","seven_spoke_r2_weighted_slack","seven_spoke_r2_masks","actual_mask_pays9","canonical_m7_r2_contract"}
+          rows = re.findall(r"'Erdos934Subcubic\.Cycle9Frame\.([\w.]+)' depends on axioms: \[([^\]]*)\]",Path("CycleNineR2Contract-audit.log").read_text())
+          assert len(rows)==len(names) and {name for name,_ in rows}==names, rows
+          for name,axioms in rows:
+              assert {x.strip() for x in axioms.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"}, (name,axioms)
+          print("seven exact standard-only audits")
+          PY
