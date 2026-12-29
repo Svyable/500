@@ -201,8 +201,9 @@ private lemma run (hk : 0 < k) (a : Fin m → ℝ) (ha : ∀ r, 0 ≤ a r)
       exact dp
     obtain ⟨p,dp,ep,bp,ip⟩ := test a ha s i hi B clean ((1-q)^s.card*q)
       next univ A sub (fun j _ => hf.2 i (mem_insert_self ..) j)
-    have : NeZero k := ⟨hk.ne'⟩
-    simp [xs] at dp
+    have un : (univ : Finset (Fin k)) ≠ ∅ := Finset.nonempty_iff_ne_empty.mp
+      ⟨⟨0,hk⟩, mem_univ _⟩
+    simp [xs, un] at dp
     rw [card_univ, Fintype.card_fin] at bp ip
     refine ⟨p, dp, ep, ?_⟩
     intro r hr
