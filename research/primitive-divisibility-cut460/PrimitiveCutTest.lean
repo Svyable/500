@@ -73,7 +73,8 @@ theorem bad_downward : Downward badVertices badTransfer := by
   intro i hi j hj h
   simp only [badVertices, Finset.mem_insert, Finset.mem_singleton] at hi hj
   rcases hi with rfl | rfl <;> rcases hj with rfl | rfl <;>
-    norm_num [badTransfer] at h <;> decide
+    norm_num [badTransfer] at h
+  decide
 
 theorem bad_local : ∀ i ∈ badVertices,
     max (1 : ℝ) (outgoing badVertices badTransfer i) ≤
