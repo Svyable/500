@@ -1,4 +1,4 @@
-name: Erdos 934 actual eight-spoke/two-direct mask and demand definition diagnostic
+name: Erdos 934 actual eight-spoke/two-direct degree and parent census diagnostic
 on:
   push:
     branches: [research/934-m8-t2-coordinates-integrated-held]
@@ -43,7 +43,9 @@ jobs:
           test "$(git hash-object C9Loss4ReachComplete.lean)" = "1e21f591702c5aaa3162e361bb86279488b1de2f"
           test "$(git hash-object CycleNineM8T2NumericMasks.lean)" = "37edf62200ee679a9027c064b23f0cd9ebe19c2e"
           test "$(git hash-object CycleNineM8T2Demand.lean)" = "def3e6512faa7499aeb94cd05d490455a352cc7a"
-          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' CycleNineM8T2NumericMasks.lean CycleNineM8T2Demand.lean; then exit 1; fi
+          test "$(git hash-object CycleNineM8T2NumericDegree.lean)" = "c99ca53b3b5c83806c331687e355c5a9b8fe2ddf"
+          test "$(git hash-object CycleNineM8T2NativeParents.lean)" = "75e7fb520269cb1de220acfb27f821a6fd9229dd"
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' CycleNineM8T2NumericDegree.lean CycleNineM8T2NativeParents.lean; then exit 1; fi
           python3 - <<'PY'
           from pathlib import Path
           p=Path("C9EightTwoCensus.lean")
@@ -53,19 +55,19 @@ jobs:
           assert defn in p.read_text()
           print("DEFINITION ONLY DIAGNOSTIC: exact demandOK definition, no numeric census coverage proof")
           PY
-      - name: Build and audit actual mask and demand adapters
+      - name: Build and audit actual degree and parent census
         run: |
           set -euo pipefail
           lake update
           lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Combinatorics.SimpleGraph.DegreeSum Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases Mathlib.Data.Fin.VecNotation
-          lake build CycleNineM8T2Demand 2>&1 | tee native-mask-demand-build.log
-          for m in CycleNineM8T2NumericMasks CycleNineM8T2Demand; do
+          lake build CycleNineM8T2NativeParents 2>&1 | tee native-degree-parent-build.log
+          for m in CycleNineM8T2NumericDegree CycleNineM8T2NativeParents; do
             lake env lean -DwarningAsError=true "$m.lean" | tee "$m-audit.log"
           done
           python3 - <<'PY'
           from pathlib import Path
           import re
-          for module in ["CycleNineM8T2NumericMasks","CycleNineM8T2Demand"]:
+          for module in ["CycleNineM8T2NumericDegree","CycleNineM8T2NativeParents"]:
               expected=re.findall(r"^#print axioms\s+([\w.]+)",Path(module+".lean").read_text(),re.M)
               rows=re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]*)\]",Path(module+"-audit.log").read_text())
               assert expected and len(rows)==len(expected),(expected,rows)
@@ -75,5 +77,5 @@ jobs:
       - name: Fresh diagnostic kernel replay
         run: |
           set -euo pipefail
-          lake env leanchecker --fresh CycleNineM8T2NumericMasks
-          lake env leanchecker --fresh CycleNineM8T2Demand
+          lake env leanchecker --fresh CycleNineM8T2NumericDegree
+          lake env leanchecker --fresh CycleNineM8T2NativeParents

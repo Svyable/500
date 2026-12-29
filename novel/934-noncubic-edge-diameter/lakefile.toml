@@ -312,3 +312,9 @@ name = "CycleNineM8T2NumericMasks"
 
 [[lean_lib]]
 name = "CycleNineM8T2Demand"
+
+[[lean_lib]]
+name = "CycleNineM8T2NumericDegree"
+
+[[lean_lib]]
+name = "CycleNineM8T2NativeParents"
