@@ -114,7 +114,8 @@ theorem induced_two_edges (S : Finset V)
         have heq : H.Adj u' v' ↔ s(u',v')∈H.edgeFinset :=
           H.mem_edgeSet.symm.trans H.mem_edgeFinset.symm
         rw [he,mem_insert,mem_singleton,Sym2.eq_iff,Sym2.eq_iff] at heq
-        simpa only [Subtype.ext_iff,H,u',v',or_assoc] using heq
+        change G.Adj u v ↔ _ at heq
+        simpa only [Subtype.ext_iff,u',v',or_assoc] using heq
 
 /-- The only native two-edge shapes are a matching or a length-two
 path (all other vertices isolated). The labels can therefore always
@@ -235,7 +236,7 @@ theorem blank_six_canonical (S : Finset V) (hcard : S.card=6)
       exact mem_image.mpr ⟨i,mem_univ _,rfl⟩
     intro i j
     rw [hshape _ (hm i) _ (hm j),←h0,←h1,←h2]
-    simp only [e.injective.eq_iff,ite_true] <;> tauto
+    simp only [e.injective.eq_iff,ite_true]
   · have hn : ([a,b,c,d]:List V).Nodup := by simp [hab,hac,had,hbc,hbd,hcd]
     have hs : ([a,b,c,d]:List V).toFinset⊆S := by intro z hz; simp only [List.toFinset_cons,List.toFinset_nil,mem_insert,notMem_empty,or_false] at hz; rcases hz with rfl|rfl|rfl|rfl <;> assumption
     obtain ⟨tail,hn',hs'⟩ := extend_ordered_prefix S [a,b,c,d] hn hs
@@ -250,7 +251,8 @@ theorem blank_six_canonical (S : Finset V) (hcard : S.card=6)
       exact mem_image.mpr ⟨i,mem_univ _,rfl⟩
     intro i j
     rw [hshape _ (hm i) _ (hm j),←h0,←h1,←h2,←h3]
-    simp only [e.injective.eq_iff,ite_false] <;> tauto
+    simp only [e.injective.eq_iff]
+    tauto
 
 #print axioms blank_six_canonical
 
