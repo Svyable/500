@@ -249,3 +249,12 @@ name = "C9NineFourEmptyDemand"
 
 [[lean_lib]]
 name = "CycleNineM9T4Zero46"
+
+[[lean_lib]]
+name = "CycleNineM9T4PPBasic"
+
+[[lean_lib]]
+name = "C9Loss4ArcSemantics"
+
+[[lean_lib]]
+name = "CycleNineM9T4LocalCross"

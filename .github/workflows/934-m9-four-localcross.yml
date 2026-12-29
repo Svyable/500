@@ -1,0 +1,81 @@
+name: Erdős 934 nine spokes four direct budget-free native PP and local-cross necessity
+on:
+  push:
+    branches: [research/934-m9-four-localcross]
+    paths:
+      - '.github/workflows/934-m9-four-localcross.yml'
+      - 'novel/934-noncubic-edge-diameter/CycleNineM9T4PPBasic.lean'
+      - 'novel/934-noncubic-edge-diameter/CycleNineM9T4LocalCross.lean'
+      - 'novel/934-noncubic-edge-diameter/lakefile.toml'
+permissions:
+  contents: read
+jobs:
+  exact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: novel/934-noncubic-edge-diameter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 10
+      - name: Check proof boundary
+        run: |
+          set -euo pipefail
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' CycleNineM9T4PPBasic.lean CycleNineM9T4LocalCross.lean
+          git diff --exit-code 2c694f9612c419caf55de099b50c0ead25a61960 HEAD -- CycleNineM9T4Tariff.lean CycleNineM9T4Demand.lean CycleNineM9T4Graph.lean CycleNineM9T4Parents.lean CycleNineM9T4Shared.lean CycleNineM9T4Ordered.lean CycleNineM9T4Symmetry.lean CycleNineM9T4Core.lean CycleNineM9T4.lean CycleNineM8T2.lean CycleNineR1Ledger.lean CycleNineM7LabelTypes.lean CycleNineExactTariff.lean lean-toolchain
+          test "$(git hash-object C9NineFourModel.lean)" = b161cb8095598f76d11bd25620754c6bb258fa7d
+          test "$(git hash-object C9NineFourDemandCharge.lean)" = 1821259c5eeb3d69c9222ae13c3222a7ce33d81b
+          test "$(git hash-object C9NineFourEmptyDemand.lean)" = a9d4b76b4eae34ee3f41c74de786f3073520cf7a
+          test "$(git hash-object C9Loss4ArcSemantics.lean)" = 7f31d56c339c39c7afd403d16c791620c6a0aa70
+      - name: Install pinned Lean
+        run: |
+          curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: novel/934-noncubic-edge-diameter/.lake/build
+          key: 934-root-${{ hashFiles('novel/934-noncubic-edge-diameter/lean-toolchain', 'novel/934-noncubic-edge-diameter/EdgeDiameter.lean', 'novel/934-noncubic-edge-diameter/Tokens.lean', 'novel/934-noncubic-edge-diameter/CubicPrune.lean', 'novel/934-noncubic-edge-diameter/FiberPrune.lean', 'novel/934-noncubic-edge-diameter/LayerPrune.lean', 'novel/934-noncubic-edge-diameter/SixCycleTube.lean', 'novel/934-noncubic-edge-diameter/AdjacentRoot.lean') }}
+      - name: Build dependencies and native PP incidence
+        run: |
+          set -euo pipefail
+          lake update
+          lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases Mathlib.Data.Fin.VecNotation
+          lake build CycleNineM9T4PPBasic
+      - name: Warning-fatal, fresh replay and exact named audits for CycleNineM9T4PPBasic
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true CycleNineM9T4PPBasic.lean | tee CycleNineM9T4PPBasic-audit.log
+          lake env leanchecker --fresh CycleNineM9T4PPBasic
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          names = {"C9NineFourKey.unorderedPairs_proj", "C9NineFourKey.unorderedPairs_sorted_mem", "C9NineFourKey.unorderedPairs_nodup_of_nodup", "C9NineFourKey.pairs_range_small", "C9NineFourKey.pairs_range_nodup_small", "C9NineFourKey.pairs_range_mem", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.parent_count_le10", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.ppList_mem", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.ppList_nodup", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.ppList_bounds", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.data_q_native", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.data_ell_native", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.pp_unweighted_sublist", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.ppNbr_mem", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.ppNbr_nodup", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.positive_index_exists", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.ppNbr_image", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.ppNbr_card", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.actual_pp_degree", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.actual_rem_eq", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.actual_rem_le2", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.ppPlaced_bounds", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.ppPlaced_nodup", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.core_one_lt18", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.ppFull_bounds", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.ppFull_nodup", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.ppFull_noSwap", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.ppFull_safe", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.ppPlaced_safe", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.placed_partial_row", "C9NineFourKey.filter_sublist_of_imp"}
+          rows = re.findall(r"'([\w.]+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",
+                            Path("CycleNineM9T4PPBasic-audit.log").read_text())
+          assert len(rows) == len(names) and {n for n,_ in rows} == names, rows
+          for n,a in rows:
+              assert {x.strip() for x in a.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"}, (n,a)
+          print("exact standard-only named audits",len(rows))
+          PY
+      - name: Build actual blank-row and local cross support
+        run: lake build CycleNineM9T4LocalCross
+      - name: Warning-fatal, fresh replay and exact named audits for CycleNineM9T4LocalCross
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true CycleNineM9T4LocalCross.lean | tee CycleNineM9T4LocalCross-audit.log
+          lake env leanchecker --fresh CycleNineM9T4LocalCross
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          names = {"Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.blankRow_mem", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.blankRow_nodup", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.blankRow_pairwise", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.blankRow_image", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.blankRow_card", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.blankRow_size", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.local_rem_at", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.blankRow_rem_pos", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.active_not_blank", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.cross_pair_near_false", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.cross_rows_intersection", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.flags_zero", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.third_flag_positive", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.raw4_bounded", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.local_a2_bounded", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.local_a4_bounded", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.blankRow_cover", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.blankRow_domain", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.blankRow_all_domain", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.localCross_native"}
+          rows = re.findall(r"'([\w.]+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",
+                            Path("CycleNineM9T4LocalCross-audit.log").read_text())
+          assert len(rows) == len(names) and {n for n,_ in rows} == names, rows
+          for n,a in rows:
+              assert {x.strip() for x in a.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"}, (n,a)
+          print("exact standard-only named audits",len(rows))
+          PY
