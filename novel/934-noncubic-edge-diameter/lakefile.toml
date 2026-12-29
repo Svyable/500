@@ -192,3 +192,21 @@ name = "Endpoint47Bridge"
 
 [[lean_lib]]
 name = "CycleNineM8T3"
+
+[[lean_lib]]
+name = "C9Loss4Model"
+
+[[lean_lib]]
+name = "C9Loss4Finite"
+
+[[lean_lib]]
+name = "C9Loss4Semantics"
+
+[[lean_lib]]
+name = "C9Loss4ReachComplete"
+
+[[lean_lib]]
+name = "C9Loss4NativeFarWitness"
+
+[[lean_lib]]
+name = "C9Loss4NativeLocalCross"
