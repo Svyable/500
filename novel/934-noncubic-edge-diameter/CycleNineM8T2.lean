@@ -53,9 +53,9 @@ theorem loss_ge_two_per_shared :
   have hloc : ∀ z∈T.O9s,(if T.qR1 z=2 then 2 else 0)≤(T.qR1 z-1)*T.lR1 z := by
     intro z hz
     by_cases h : T.qR1 z=2
-    · rw [if_pos h]
+    · rw [ite_eq_left h]
       exact T.multi_parent_loss9 z (by change 2≤T.qR1 z; omega)
-    · rw [if_neg h]
+    · rw [ite_eq_right h]
       exact Nat.zero_le _
   have hsum := sum_le_sum hloc
   rw [←sum_filter,sum_const,nsmul_eq_mul] at hsum
@@ -113,10 +113,10 @@ theorem cards :
   rw [←hpart,sum_union hdis] at hsumE
   have hA : (∑ z∈A,T.qR1 z)=A.card := by
     have he : ∀ z∈A,T.qR1 z=(1:ℕ) := fun z hz => (mem_filter.mp hz).2
-    rw [sum_congr rfl he,sum_const,nsmul_eq_mul,mul_one] <;> rfl
+    rw [sum_congr rfl he,sum_const,nsmul_eq_mul,mul_one]; rfl
   have hB : (∑ z∈B,T.qR1 z)=2*B.card := by
     have he : ∀ z∈B,T.qR1 z=(2:ℕ) := fun z hz => (mem_filter.mp hz).2
-    rw [sum_congr rfl he,sum_const,nsmul_eq_mul,Nat.mul_comm] <;> rfl
+    rw [sum_congr rfl he,sum_const,nsmul_eq_mul,Nat.mul_comm]; rfl
   rw [hA,hB,F.totals.2] at hsumE
   have hZ := T.Z9L9_card
   change T.O9s.card=15 ∧ T.L9s.card+B.card=11 ∧ T.Z9s.card=4+B.card
@@ -145,7 +145,7 @@ theorem degree_relation :
       have hd := F.qd3 (T.Z_outer_R1 hz)
       rw [T.Z_q0_R1 hz,zero_add] at hd
       exact hd
-    rw [sum_congr rfl hloc,sum_const,nsmul_eq_mul,Nat.mul_comm] <;> rfl
+    rw [sum_congr rfl hloc,sum_const,nsmul_eq_mul,Nat.mul_comm]; rfl
   have hLsplit : (∑ z∈T.L9s,T.dL1 z)+(∑ z∈T.L9s,T.dZ1 z)=∑ z∈T.L9s,T.dR1 z := by
     rw [←sum_add_distrib,sum_congr rfl (fun z _=>T.degLZ_R1 z)]
   have hZsplit : (∑ z∈T.Z9s,T.dL1 z)+(∑ z∈T.Z9s,T.dZ1 z)=∑ z∈T.Z9s,T.dR1 z := by
