@@ -191,7 +191,9 @@ theorem actual_preparePP9 (P : Fin 10 ↪ V) (hP : univ.image P=T.L9s)
       (fun u=>3-d.q.getD u 0-(C9Loss4.neighbours pp u).length),
       pp,g,(List.range 10).map (fun u=>C9Loss4.reach g (C9Loss4.bit (16+u)) 3)⟩ := by
   dsimp only
-  apply C9Loss4.preparePP_accepted
+  refine C9Loss4.preparePP_accepted (C9Loss4.frameData f) (nativePPList (G:=G) P)
+    (C9Loss4.addEdges (C9Loss4.core f)
+      ((nativePPList (G:=G) P).map (fun e=>(16+e.1,16+e.2)))) ?_ ?_ ?_ ?_
   · intro u hu
     let i : Fin 10 := ⟨u,hu⟩
     have hx : P i∈T.L9s := by rw [←hP]; exact mem_image.mpr ⟨i,mem_univ _,rfl⟩
@@ -203,7 +205,8 @@ theorem actual_preparePP9 (P : Fin 10 ↪ V) (hP : univ.image P=T.L9s)
       (F.nativePP_degree_mass9 P hP f hf hD hlabels i).1]
     omega
   · exact F.nativePP_cost9 P hP f hf hD hlabels
-  · exact F.actual_pp_safe9 P hP B f hf hD hlabels
+  · rw [show (C9Loss4.frameData f).g=C9Loss4.core f from rfl]
+    exact F.actual_pp_safe9 P hP B f hf hD hlabels
   · intro e he
     have hz : B 0∈T.Z9s := by rw [←hB]; exact mem_image.mpr ⟨0,mem_univ _,rfl⟩
     exact F.actual_ppCover9 P hP (B 0) hz f hf hD hlabels e he
@@ -218,8 +221,9 @@ theorem actual_crossCover9 (P : Fin 10 ↪ V) (hP : univ.image P=T.L9s)
     C9Loss4.crossCover (C9Loss4.frameData f) p (nativeNbrList (G:=G) P z)=true := by
   have harc := F.actual_positiveLab_arc9 P z hz f hf hD hlabels
   have hbound := frameData_bounded_arcs9 f hf
-  apply T.native_crossCover9 F.noFar F.case_data.1 _ p (positiveLab9 P z) _ z
-    (T.Z_outer_R1 hz) (F.blank_no_raw4_9 hz) _ harc.1 harc.2 hbound.1 hbound.2
+  refine T.native_crossCover9 F.noFar F.case_data.1 (C9Loss4.frameData f) p (positiveLab9 P z)
+    (nativeNbrList (G:=G) P z) z (T.Z_outer_R1 hz) (F.blank_no_raw4_9 hz)
+    ?_ harc.1 harc.2 hbound.1 hbound.2 ?_ ?_
   · intro u hu
     obtain ⟨hu',hadj⟩ := (nativeNbrList_mem (G:=G) P z u).mp hu
     have hx : P ⟨u,hu'⟩∈T.L9s := by rw [←hP]; exact mem_image.mpr ⟨_,mem_univ _,rfl⟩
