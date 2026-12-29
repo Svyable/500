@@ -1,0 +1,85 @@
+name: Held external-source projective Northcott verification
+on:
+  push:
+    branches: [audit/projective-northcott-mathlib-20261229]
+permissions:
+  contents: read
+concurrency:
+  group: held-projective-northcott
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Fetch immutable public Mathlib candidate
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin https://github.com/Svyable/mathlib4.git
+          git fetch --depth=1 origin af8bdc2aeba87b8a9b7c137e73a90d91a3d3739b
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "af8bdc2aeba87b8a9b7c137e73a90d91a3d3739b"
+          test "$(git hash-object Mathlib/NumberTheory/Height/Northcott.lean)" = "add6f125581c04ae14dd9b8f06a6edf1abb7aac9"
+          echo "HARNESS_HEAD=$GITHUB_SHA"
+          echo "PROOF_HEAD=$(git rev-parse HEAD)"
+      - name: Exact head and native Lean pin
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          test "$(cat lean-toolchain)" = "leanprover/lean4:v4.38.0-rc2"
+          ! grep -nE '\b(sorry|admit|native_decide|unsafe)\b|^[[:space:]]*axiom ' Mathlib/NumberTheory/Height/Northcott.lean
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Pinned targeted Mathlib cache
+        run: |
+          set -euo pipefail
+          lean --version
+          lake exe cache get Mathlib/NumberTheory/Height/NumberField.lean Mathlib/Data/Fintype/Pi.lean
+      - name: Native build and warning-fatal source
+        run: |
+          set -euo pipefail
+          lake build +Mathlib.NumberTheory.Height.Northcott +Mathlib.NumberTheory.Height.NumberField
+          lake env lean -DwarningAsError=true -DautoImplicit=false Mathlib/NumberTheory/Height/Northcott.lean
+      - name: Exact API seam and named standard-only audits
+        run: |
+          set -euo pipefail
+          cat > /tmp/NorthcottPortAudit.lean <<'LEAN'
+          module
+          import Mathlib.NumberTheory.Height.NumberField
+          namespace NorthcottPortAudit
+          abbrev Point (K : Type*) [Field K] (n : ℕ) := Projectivization K (Fin n → K)
+          def atHeight {K : Type*} [Field K] [NumberField K] {n : ℕ}
+              (S : Set (Point K n)) (B : ℝ) : Set (Point K n) :=
+            {x | x ∈ S ∧ x.mulHeight ≤ B}
+          -- Same statement and proof idiom as Lean-Dimension-Growth atHeight_finite,
+          -- Geometry.lean 1ce2c841649d479f373b11fd3276cb46ff179642 (Apache-2.0),
+          -- authors Alpha Squared Labs, Codex, commit 801ca897244ec0e56159b6a729ab34909284e462.
+          theorem atHeight_finite {K : Type*} [Field K] [NumberField K] {n : ℕ}
+              (S : Set (Point K n)) (B : ℝ) : (atHeight S B).Finite :=
+            (Northcott.finite_le (h := fun x : Point K n ↦ x.mulHeight) B).subset (fun _ hx ↦ hx.2)
+          theorem atLogHeight_finite {K : Type*} [Field K] [NumberField K] {n : ℕ}
+              (S : Set (Point K n)) (B : ℝ) :
+              {x | x ∈ S ∧ x.logHeight ≤ B}.Finite :=
+            (Northcott.finite_le (h := fun x : Point K n ↦ x.logHeight) B).subset (fun _ hx ↦ hx.2)
+          end NorthcottPortAudit
+          #print axioms Projectivization.instNorthcottMulHeight
+          #print axioms Projectivization.instNorthcottLogHeight
+          #print axioms NorthcottPortAudit.atHeight_finite
+          #print axioms NorthcottPortAudit.atLogHeight_finite
+          LEAN
+          lake env lean -DwarningAsError=true -DautoImplicit=false /tmp/NorthcottPortAudit.lean | tee /tmp/northcott-audits.txt
+          python3 - <<'PY'
+          import re
+          receipt=open('/tmp/northcott-audits.txt').read()
+          names=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",receipt,re.S)
+          assert len(names)==4,names
+          allowed={'propext','Classical.choice','Quot.sound'}
+          for name, axioms in names:
+              assert set(a.strip() for a in axioms.split(',') if a.strip())<=allowed,(name,axioms)
+          print('PASS 4/4 standard-only or axiom-free declarations')
+          PY
+      - name: Fresh independent kernel replay
+        run: |
+          set -euo pipefail
+          lake env leanchecker --fresh Mathlib.NumberTheory.Height.Northcott
