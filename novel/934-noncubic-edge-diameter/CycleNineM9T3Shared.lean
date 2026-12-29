@@ -157,7 +157,7 @@ theorem actual_shared_allowed {z : V} (hz : z∈T.multiChildren9) :
       (fun u=>decide ((C9Loss4.neighbours (sortedNumericList T) u).length<2)) &&
     (C9Loss4.unorderedPairs (maskList (T.childLabels9 z))).all
       (fun e=>!C9Loss4.near (C9NineThree.directGraph (sortedNumericList T)) (9+e.1) (9+e.2) 3)=true
-  apply Bool.and_eq_true.mpr
+  rw [Bool.and_eq_true]
   constructor
   · apply List.all_eq_true.mpr
     intro u hu
@@ -196,8 +196,9 @@ theorem sortedShared_candidate {s : List Nat} (hs : s∈sortedShared T) :
   exact (List.mem_filter.mp (List.mem_filter.mp hs).1).1
 
 omit F in
-theorem sortedShared_nodup : (sortedShared T).Nodup :=
-  (candidate_nodup.filter _).filter _
+theorem sortedShared_nodup : (sortedShared T).Nodup := by
+  unfold sortedShared C9NineThree.sharedAllowed
+  exact (candidate_nodup.filter _).filter _
 
 theorem shared_masks_image :
     ((sortedShared T).map toMask).toFinset=T.multiMasks9 := by
@@ -248,6 +249,7 @@ theorem shared_loss_eq :
           then cost (T.childLabels9 z) else 0 := by
       intro z hz
       have hc := T.childLabels9_card_eq_q9 F.cubic F.girth z
+      change (T.childLabels9 z).card=T.qR1 z at hc
       by_cases hm : z∈T.multiChildren9
       · simp [hm,cost,hc,F.raw_eq_q hz]
       · have hq : T.qR1 z≤1 := by
