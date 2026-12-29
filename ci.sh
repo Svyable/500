@@ -16,8 +16,9 @@ grep -F 'nanoda kernel accepts the solution' acceptance.log
 grep -F 'con-ron kernel accepts the solution' acceptance.log
 cp Challenge.lean Original.txt
 trap 'cp Original.txt Challenge.lean' EXIT
-sed -i 's/(hh : 16 ≤ h) :/(hh : 16 ≤ h) (_extra : True) :/' Challenge.lean
+sed -i '/^theorem regular_resolution_envelope /s/(hh : 16 ≤ h) :/(hh : 16 ≤ h) (_extra : True) :/' Challenge.lean
 if lake comparator --config comparator.json >negative.log 2>&1; then exit 1; fi
+cat negative.log
 grep -F "Challenge and solution theorem statement do not match: 'Fair.regular_resolution_envelope'" negative.log
 cp Original.txt Challenge.lean
 trap - EXIT

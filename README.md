@@ -71,6 +71,8 @@ The independent [finite check](check.py) uses integer square roots to enclose th
 
 The last two rows concern exactly the same 52 variables and 53 clauses. No global minimality of the example is asserted.
 
+For a separate direct check, [enumerate.cpp](enumerate.cpp) constructs the two trees on the fly for each shape, checks pivot freshness, complementary premises, resolvent, empty root and deletion witnesses, and counts leaf probabilities in units of $2^{-n}$. For 13 blocks the blocks-first proof has 23,117,682 resolution steps. The selectors-first proof has 52. [verify_counts.py](verify_counts.py) compares the enumerated weights with the formulas above and encloses the scores using integer square roots. Neither program is imported by Lean.
+
 ## What this resolves
 
 [Kunisky](https://doi.org/10.1137/22M149819X) established the read-once result and proposed the effective-depth certificate for general trees. [Yongxian Zhang](https://doi.org/10.5281/zenodo.24566237) and [Eren Ercan](https://doi.org/10.5281/zenodo.25476331) already showed that unrestricted fair proofs can have scores approaching the trivial upper bound $n+1$. Their concentration examples use repeated pivots. Ercan's Theorem 5.1 supplies the observation that repetition-free paths sample consistent truth assignments. The formula construction here is elementary. For the general theory of eliminating singular variables in minimal unsatisfiability, see [Kullmann and Zhao](https://arxiv.org/abs/1202.2600v5).
@@ -81,7 +83,7 @@ This is a statement about the quality of a particular dual certificate. It leave
 
 ## Reproduction
 
-Use a clean checkout of this standalone snapshot with Git, Python 3, elan and the pinned toolchain. Run `bash ci.sh` from its root. The proof uses Lean 4.36.0 and [Mathlib v4.36.0](https://github.com/leanprover-community/mathlib4/tree/fc4f59e577feb1a4956671bc04ac18aaaf8cd842). The locked manifest pins the other dependencies.
+Use a clean checkout of this standalone snapshot with Git, Python 3, g++ with C++17, elan and the pinned toolchain. Run `bash ci.sh` from its root. The proof uses Lean 4.36.0 and [Mathlib v4.36.0](https://github.com/leanprover-community/mathlib4/tree/fc4f59e577feb1a4956671bc04ac18aaaf8cd842). The locked manifest pins the other dependencies.
 
 - [Solution.lean](Solution.lean) states the finite result and joins the bounds proved in [Bounds.lean](Bounds.lean).
 - [Challenge.lean](Challenge.lean) imports Mathlib alone. Its opening definitions and final statement are the audit surface. To avoid an admitted statement even in the Challenge, the intervening text includes a full copy of the supporting proofs. This explains its length and means these two files do not represent independent mathematical derivations.
