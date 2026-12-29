@@ -103,7 +103,7 @@ theorem numericFrame_edges_guard8 (F : EightSpokeTwoContext T) (hD : T.DoubleSet
       have hlt := List.mem_range.mp hi
       exact ⟨by omega,by omega,by omega⟩
     · obtain ⟨i,hi,rfl⟩ := List.mem_map.mp h
-        let t : Fin 9 := ⟨i,List.mem_range.mp hi⟩
+      let t : Fin 9 := ⟨i,List.mem_range.mp hi⟩
       have ht : ∀ t : Fin 9,9≤C9EightTwo.spoke (C9EightTwo.rep t.val) ∧
           C9EightTwo.spoke (C9EightTwo.rep t.val)<17 := by decide +kernel
       obtain ⟨h1,h2⟩ := ht t
