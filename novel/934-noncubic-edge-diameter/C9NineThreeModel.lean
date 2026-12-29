@@ -145,5 +145,23 @@ def generatedShared (es : List Edge) : List Frame :=
 def sameFrame (f g : Frame) : Bool := (f.direct==g.direct) && (f.shared==g.shared)
 
 
+def crossDomain (f : Frame) (d : Data) (p : PPData) (k : Nat) : List (List Nat) :=
+  let avail := (List.range (P f)).filter (fun u=>decide (0<p.rem.getD u 0))
+  (subsets avail k).filter (fun s =>
+    (unorderedPairs s).all (fun e=> !(p.near3.getD e.1 0).testBit (18+e.2)) &&
+    crossCover d p s)
+
+
+def localCrossOK (f : Frame) (d : Data) (p : PPData) : Bool :=
+  let rows := (List.range 4).flatMap (crossDomain f d p)
+  (List.range (P f)).all (fun u =>
+    let r := p.rem.getD u 0
+    let eligible := rows.filter (fun s=>s.contains u)
+    if r=0 then true else if r=1 then !eligible.isEmpty else
+      if r=2 then eligible.any (fun a=>eligible.any (fun b=>
+        (removeLabel a u).all (fun v=>!(removeLabel b u).contains v)))
+      else false)
+
+
 #print axioms chooseShared_complete
 end C9NineThree

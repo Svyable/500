@@ -273,3 +273,15 @@ name = "CycleNineM9T3Tariff"
 
 [[lean_lib]]
 name = "CycleNineM9T3FrameFacts"
+
+[[lean_lib]]
+name = "CycleNineM9T4PPBasic"
+
+[[lean_lib]]
+name = "CycleNineM9T3PPBasic"
+
+[[lean_lib]]
+name = "C9Loss4ArcSemantics"
+
+[[lean_lib]]
+name = "CycleNineM9T3LocalCross"
