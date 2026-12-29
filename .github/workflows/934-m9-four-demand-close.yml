@@ -1,4 +1,4 @@
-name: Erdos 934 actual nine-spoke four-direct final closure
+name: Erdos 934 actual nine-spoke four-direct final resilient serial closure
 on:
   push:
     branches: [research/934-m9-four-demand-close]
@@ -8,9 +8,9 @@ on:
 permissions:
   contents: read
 jobs:
-  exact:
+  bridge:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: novel/934-noncubic-edge-diameter
@@ -41,6 +41,9 @@ jobs:
           test "$(git hash-object 'C9NineFourModel.lean')" = b161cb8095598f76d11bd25620754c6bb258fa7d
           test "$(git hash-object 'C9Collision.lean')" = 93a9ecee20985b85beb7d43a29b74b7aeb866454
           test "$(git hash-object 'C9NineFourDemandCharge.lean')" = 1821259c5eeb3d69c9222ae13c3222a7ce33d81b
+      - name: Verify exact repaired tree bridge and final theorem source
+        run: |
+          git diff --exit-code a663f4cbe94778f76c80e0b62e79fc2943feea3d HEAD -- CycleNineM9T4DemandNative.lean CycleNineM9T4TreeNative.lean CycleNineM9T4DemandClose.lean
       - name: Install pinned Lean
         run: |
           curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
@@ -50,37 +53,135 @@ jobs:
         with:
           path: novel/934-noncubic-edge-diameter/.lake/build
           key: 934-root-${{ hashFiles('novel/934-noncubic-edge-diameter/lean-toolchain', 'novel/934-noncubic-edge-diameter/EdgeDiameter.lean', 'novel/934-noncubic-edge-diameter/Tokens.lean', 'novel/934-noncubic-edge-diameter/CubicPrune.lean', 'novel/934-noncubic-edge-diameter/FiberPrune.lean', 'novel/934-noncubic-edge-diameter/LayerPrune.lean', 'novel/934-noncubic-edge-diameter/SixCycleTube.lean', 'novel/934-noncubic-edge-diameter/AdjacentRoot.lean') }}
-      - name: Verify exact repaired tree bridge and final theorem source
-        run: |
-          git diff --exit-code a663f4cbe94778f76c80e0b62e79fc2943feea3d HEAD -- CycleNineM9T4DemandNative.lean CycleNineM9T4TreeNative.lean CycleNineM9T4DemandClose.lean
-      - uses: actions/cache/restore@v4
-        id: finaldeps
-        with:
-          path: novel/934-noncubic-edge-diameter/.lake/build
-          key: 934-m9-t4-final-deps-a663f4cbe94778f76c80e0b62e79fc2943feea3d
-      - name: Install exact Mathlib dependency closure
+      - name: Restore exact Mathlib dependency closure
         run: |
           set -euo pipefail
           lake update
           lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases Mathlib.Data.Fin.VecNotation Mathlib.Logic.Equiv.Fintype
-      - name: Rebuild exact independently verified native tree bridge
+      - name: Rebuild independently verified actual native tree bridge
         run: lake build CycleNineM9T4TreeNative
-      - name: Rebuild exact independently verified canonical 23-frame census
-        run: lake build CycleNineM9T4Census23
-      - name: Rebuild exact independently verified 23 reject-tree witnesses
-        run: lake build C9CollisionDemandAll23
       - uses: actions/cache/save@v4
-        if: steps.finaldeps.outputs.cache-hit != 'true'
         with:
           path: novel/934-noncubic-edge-diameter/.lake/build
-          key: 934-m9-t4-final-deps-a663f4cbe94778f76c80e0b62e79fc2943feea3d
+          key: 934-t4-native-final-a663f4cbe94778f76c80e0b62e79fc2943feea3d-bridge
+  census:
+    needs: bridge
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: novel/934-noncubic-edge-diameter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 10
+      - name: Install pinned Lean
+        run: |
+          curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        id: predecessor
+        with:
+          path: novel/934-noncubic-edge-diameter/.lake/build
+          key: 934-t4-native-final-a663f4cbe94778f76c80e0b62e79fc2943feea3d-bridge
+      - name: Require exact predecessor build cache
+        if: steps.predecessor.outputs.cache-hit != 'true'
+        run: |
+          echo "Exact predecessor cache unavailable; no expensive fallback rebuild."
+          exit 1
+      - name: Restore exact Mathlib dependency closure
+        run: |
+          set -euo pipefail
+          lake update
+          lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases Mathlib.Data.Fin.VecNotation Mathlib.Logic.Equiv.Fintype
+      - name: Rebuild independently verified canonical 23-frame census
+        run: lake build CycleNineM9T4Census23
+      - uses: actions/cache/save@v4
+        with:
+          path: novel/934-noncubic-edge-diameter/.lake/build
+          key: 934-t4-native-final-a663f4cbe94778f76c80e0b62e79fc2943feea3d-census
+  witnesses:
+    needs: census
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: novel/934-noncubic-edge-diameter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 10
+      - name: Install pinned Lean
+        run: |
+          curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        id: predecessor
+        with:
+          path: novel/934-noncubic-edge-diameter/.lake/build
+          key: 934-t4-native-final-a663f4cbe94778f76c80e0b62e79fc2943feea3d-census
+      - name: Require exact predecessor build cache
+        if: steps.predecessor.outputs.cache-hit != 'true'
+        run: |
+          echo "Exact predecessor cache unavailable; no expensive fallback rebuild."
+          exit 1
+      - name: Restore exact Mathlib dependency closure
+        run: |
+          set -euo pipefail
+          lake update
+          lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases Mathlib.Data.Fin.VecNotation Mathlib.Logic.Equiv.Fintype
+      - name: Rebuild independently verified witness shards serially
+        run: |
+          set -euo pipefail
+          for m in C9CollisionDemandFrames1 C9CollisionDemandFrames2 C9CollisionDemandFrames3 C9CollisionDemandFrames4 C9CollisionDemandFrames5 C9CollisionDemandAll23; do
+            lake build "$m"
+          done
+      - uses: actions/cache/save@v4
+        with:
+          path: novel/934-noncubic-edge-diameter/.lake/build
+          key: 934-t4-native-final-a663f4cbe94778f76c80e0b62e79fc2943feea3d-witnesses
+  final:
+    needs: witnesses
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: novel/934-noncubic-edge-diameter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 10
+      - name: Install pinned Lean
+        run: |
+          curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        id: predecessor
+        with:
+          path: novel/934-noncubic-edge-diameter/.lake/build
+          key: 934-t4-native-final-a663f4cbe94778f76c80e0b62e79fc2943feea3d-witnesses
+      - name: Require exact predecessor build cache
+        if: steps.predecessor.outputs.cache-hit != 'true'
+        run: |
+          echo "Exact predecessor cache unavailable; no expensive fallback rebuild."
+          exit 1
+      - name: Restore exact Mathlib dependency closure
+        run: |
+          set -euo pipefail
+          lake update
+          lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases Mathlib.Data.Fin.VecNotation Mathlib.Logic.Equiv.Fintype
       - name: Build actual complete native Fin32 four-direct exclusion
         run: lake build CycleNineM9T4DemandClose
-      - name: Exact final named audit and fresh transitive independent kernel replay
+      - name: Exact final named audit (separate fresh replay next job)
         run: |
           set -euo pipefail
           lake env lean -DwarningAsError=true CycleNineM9T4DemandClose.lean | tee CycleNineM9T4DemandClose-audit.log
-          lake env leanchecker --fresh CycleNineM9T4DemandClose
           python3 - <<'PY'
           import re
           from pathlib import Path
@@ -91,3 +192,44 @@ jobs:
               assert {x.strip() for x in a.split(",") if x.strip()}<={"propext","Classical.choice","Quot.sound"},(n,a)
           print("exact standard-only named audits",len(rows))
           PY
+      - uses: actions/cache/save@v4
+        with:
+          path: novel/934-noncubic-edge-diameter/.lake/build
+          key: 934-t4-native-final-a663f4cbe94778f76c80e0b62e79fc2943feea3d-final
+  replay:
+    needs: final
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: novel/934-noncubic-edge-diameter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 10
+      - name: Install pinned Lean
+        run: |
+          curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        id: predecessor
+        with:
+          path: novel/934-noncubic-edge-diameter/.lake/build
+          key: 934-t4-native-final-a663f4cbe94778f76c80e0b62e79fc2943feea3d-final
+      - name: Require exact predecessor build cache
+        if: steps.predecessor.outputs.cache-hit != 'true'
+        run: |
+          echo "Exact predecessor cache unavailable; no expensive fallback rebuild."
+          exit 1
+      - name: Restore exact Mathlib dependency closure
+        run: |
+          set -euo pipefail
+          lake update
+          lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases Mathlib.Data.Fin.VecNotation Mathlib.Logic.Equiv.Fintype
+      - name: Fresh transitive independent kernel replay of the exact final actual theorem
+        run: |
+          set -euo pipefail
+          lake env leanchecker --fresh CycleNineM9T4DemandClose
+          echo "Actual four-direct case only, not the full Erdős 934 threshold."
