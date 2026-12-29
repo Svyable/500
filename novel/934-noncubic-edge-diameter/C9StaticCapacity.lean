@@ -12,6 +12,12 @@ set_option maxRecDepth 100000
 def uses (ss : List (List Nat)) (u : Nat) : Nat :=
   (ss.filter (fun s=>s.contains u)).length
 
+theorem uses_cons (s : List Nat) (ss : List (List Nat)) (u : Nat) :
+    uses (s::ss) u=(if u∈s then 1 else 0)+uses ss u := by
+  unfold uses
+  rw [List.filter_cons]
+  by_cases hm : u∈s <;> simp [hm,Nat.add_comm]
+
 def consume (rem : List Nat) (s : List Nat) : List Nat :=
   (List.range rem.length).map (fun u=>rem.getD u 0-(if s.contains u then 1 else 0))
 
@@ -57,8 +63,8 @@ theorem canSelect_of_selection (ds : List (List (List Nat))) (rem : List Nat)
         intro u hu
         have hb := hbound s (by simp) u hu
         have hc := hcap u hb
-        have he : s.contains u=true := List.contains_iff_mem.mpr hu
-        simp [uses,he] at hc
+        rw [uses_cons] at hc
+        simp [hu] at hc
         exact decide_eq_true (by omega)
       have htlen : ss.length=ds.length := by simpa using hlen
       have htSel : ∀ i<ss.length,ss.getD i []∈ds.getD i [] := by
@@ -75,11 +81,12 @@ theorem canSelect_of_selection (ds : List (List (List Nat))) (rem : List Nat)
         have hb : u<rem.length := by simpa [consume_length] using hu
         rw [consume_at _ _ _ hb]
         have hc := hcap u hb
-        cases he : s.contains u
-        · simp [uses,he] at hc ⊢
-          exact hc
-        · simp [uses,he] at hc ⊢
+        rw [uses_cons] at hc
+        by_cases hm : u∈s
+        · simp [hm] at hc ⊢
           omega
+        · simp [hm] at hc ⊢
+          exact hc
       have ht := ih (consume rem s) ss htlen htSel htBound htCap
       exact List.any_eq_true.mpr ⟨s,hmem,Bool.and_eq_true.mpr ⟨hfit,ht⟩⟩
 
@@ -88,6 +95,7 @@ theorem control_exact_fit : canSelect [[[0]],[[0]]] [2]=true := by decide +kerne
 theorem control_alternative : canSelect [[[0],[1]],[[0]]] [1,1]=true := by decide +kernel
 theorem control_empty : canSelect [[]] [4]=false := by decide +kernel
 
+#print axioms uses_cons
 #print axioms getD_at
 #print axioms consume_length
 #print axioms consume_at
