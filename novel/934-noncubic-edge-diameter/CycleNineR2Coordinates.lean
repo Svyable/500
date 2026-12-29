@@ -33,7 +33,7 @@ theorem ordered_labels_of_census (S : Finset V) (label : V→A)
   | cons a as ih =>
     have h := hcount a
     have hpos : 0<(S.filter fun x=>label x=a).card := by
-      simp [List.count_cons] at h
+      simp at h
       omega
     obtain ⟨x,hx⟩ := card_pos.mp hpos
     obtain ⟨hxS,hxa⟩ := mem_filter.mp hx
@@ -48,7 +48,7 @@ theorem ordered_labels_of_census (S : Finset V) (label : V→A)
       · subst b
         rw [card_erase_of_mem (mem_filter.mpr ⟨hxS,hxa⟩)]
         have hh := hcount a
-        simp [List.count_cons] at hh
+        simp at hh
         omega
       · have hn : x∉S.filter (fun y=>label y=b) := by
           intro hx
@@ -86,7 +86,7 @@ theorem induced_two_edges (S : Finset V)
     rw [card_map,card_neighborFinset_eq_degree] at hm
     change H.degree v=(G.neighborFinset (v:V)∩S).card
     simp [A,H] at hm ⊢
-    convert hm using 1 <;> congr!
+    convert hm using 1
   have hbridge : (∑ v : A,degIn G S v)=∑ z∈S,degIn G S z :=
     (Finset.sum_subtype S (fun _=>Iff.rfl) (degIn G S)).symm
   have hd := H.sum_degrees_eq_twice_card_edges
@@ -94,9 +94,9 @@ theorem induced_two_edges (S : Finset V)
   have hcard : H.edgeFinset.card=2 := by omega
   obtain ⟨e₁,e₂,hne,he⟩ := card_eq_two.mp hcard
   induction e₁ using Sym2.inductionOn with
-  | h a b =>
+  | hf a b =>
     induction e₂ using Sym2.inductionOn with
-    | h c d =>
+    | hf c d =>
       have hab : H.Adj a b := by
         have h : s(a,b)∈H.edgeFinset := by rw [he]; simp
         exact H.mem_edgeSet.mp (H.mem_edgeFinset.mp h)
@@ -147,35 +147,35 @@ theorem two_edge_shapes (S : Finset V)
     · by_cases hda : d=a
       · subst d
         left
-        refine ⟨b,hb,a,ha,c,hc,hnab.symm,hcb.symm,hca.symm,?_⟩
+        refine ⟨b,hb,a,ha,c,hc,hnab.symm,(Ne.symm hcb),(Ne.symm hca),?_⟩
         intro u hu v hv
         rw [hshape u hu v hv]
         tauto
       · by_cases hdb : d=b
         · subst d
           left
-          refine ⟨a,ha,b,hb,c,hc,hnab,hca.symm,hcb.symm,?_⟩
+          refine ⟨a,ha,b,hb,c,hc,hnab,(Ne.symm hca),(Ne.symm hcb),?_⟩
           intro u hu v hv
           rw [hshape u hu v hv]
           tauto
         · right
-          exact ⟨a,ha,b,hb,c,hc,d,hd,hnab,hca.symm,hda.symm,hcb.symm,hdb.symm,hncd,hshape⟩
+          exact ⟨a,ha,b,hb,c,hc,d,hd,hnab,(Ne.symm hca),(Ne.symm hda),(Ne.symm hcb),(Ne.symm hdb),hncd,hshape⟩
 
-/-- An injective prefix of an enumeration may be prescribed.
+/-- An injective front of an enumeration may be prescribed.
 Append precisely the remaining native vertices. -/
-theorem extend_ordered_prefix (S : Finset V) (prefix : List V)
-    (hn : prefix.Nodup) (hsub : prefix.toFinset⊆S) :
-    ∃ tail : List V,(prefix++tail).Nodup ∧ (prefix++tail).toFinset=S := by
-  let tail := (S\prefix.toFinset).toList
+theorem extend_ordered_prefix (S : Finset V) (front : List V)
+    (hn : front.Nodup) (hsub : front.toFinset⊆S) :
+    ∃ tail : List V,(front++tail).Nodup ∧ (front++tail).toFinset=S := by
+  let tail := (S\front.toFinset).toList
   refine ⟨tail,?_,?_⟩
   · apply hn.append
     · exact nodup_toList _
     · intro x hx hy
-      have hx' : x∈prefix.toFinset := List.mem_toFinset.mpr hx
-      have hy' : x∈S\prefix.toFinset := by simpa [tail] using hy
+      have hx' : x∈front.toFinset := List.mem_toFinset.mpr hx
+      have hy' : x∈S\front.toFinset := by simpa [tail] using hy
       exact (mem_sdiff.mp hy').2 hx'
   · rw [List.toFinset_append]
-    change prefix.toFinset ∪ (S\prefix.toFinset).toList.toFinset=S
+    change front.toFinset ∪ (S\front.toFinset).toList.toFinset=S
     rw [Finset.toList_toFinset]
     ext x
     simp only [mem_union,mem_sdiff]
@@ -184,7 +184,7 @@ theorem extend_ordered_prefix (S : Finset V) (prefix : List V)
       · exact hsub h
       · exact h.1
     · intro hx
-      by_cases h : x∈prefix.toFinset
+      by_cases h : x∈front.toFinset
       · exact Or.inl h
       · exact Or.inr ⟨hx,h⟩
 
@@ -207,7 +207,7 @@ theorem ordered_list_embedding_fixed (S : Finset V) (xs : List V)
       (univ.image e)=S ∧ ∀ i,e i=xs.get ⟨i.val,by omega⟩ := by
   have hlen : xs.length=n := by rw [←List.toFinset_card_of_nodup hn,he,hcard]
   refine ⟨hlen,?_⟩
-  subst n
+  cases hlen
   exact ordered_list_embedding S xs hn he
 
 /-- Canonical actual labeling of six vertices inducing exactly two
@@ -227,9 +227,9 @@ theorem blank_six_canonical (S : Finset V) (hcard : S.card=6)
     obtain ⟨tail,hn',hs'⟩ := extend_ordered_prefix S [a,b,c] hn hs
     obtain ⟨hlen,e,himg,he⟩ := ordered_list_embedding_fixed S ([a,b,c]++tail) hn' hs' hcard
     refine ⟨true,e,himg,?_⟩
-    have h0 : e 0=a := by rw [he] <;> rfl
-    have h1 : e 1=b := by rw [he] <;> rfl
-    have h2 : e 2=c := by rw [he] <;> rfl
+    have h0 : e 0=a := by simpa using he 0
+    have h1 : e 1=b := by simpa using he 1
+    have h2 : e 2=c := by simpa using he 2
     have hm (i : Fin 6) : e i∈S := by
       rw [←himg]
       exact mem_image.mpr ⟨i,mem_univ _,rfl⟩
@@ -241,10 +241,10 @@ theorem blank_six_canonical (S : Finset V) (hcard : S.card=6)
     obtain ⟨tail,hn',hs'⟩ := extend_ordered_prefix S [a,b,c,d] hn hs
     obtain ⟨hlen,e,himg,he⟩ := ordered_list_embedding_fixed S ([a,b,c,d]++tail) hn' hs' hcard
     refine ⟨false,e,himg,?_⟩
-    have h0 : e 0=a := by rw [he] <;> rfl
-    have h1 : e 1=b := by rw [he] <;> rfl
-    have h2 : e 2=c := by rw [he] <;> rfl
-    have h3 : e 3=d := by rw [he] <;> rfl
+    have h0 : e 0=a := by simpa using he 0
+    have h1 : e 1=b := by simpa using he 1
+    have h2 : e 2=c := by simpa using he 2
+    have h3 : e 3=d := by simpa using he 3
     have hm (i : Fin 6) : e i∈S := by
       rw [←himg]
       exact mem_image.mpr ⟨i,mem_univ _,rfl⟩

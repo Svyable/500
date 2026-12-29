@@ -1045,7 +1045,7 @@ theorem positive_internal_even :
     rw [card_map,card_neighborFinset_eq_degree] at hm
     change H.degree v=(G.neighborFinset (v:V)∩T.L9s).card
     simp [S,H] at hm ⊢
-    convert hm using 1 <;> congr!
+    convert hm using 1
   refine ⟨H.edgeFinset.card,?_⟩
   have hsum := H.sum_degrees_eq_twice_card_edges
   rw [sum_congr rfl (fun v _=>hloc v)] at hsum
