@@ -1,0 +1,56 @@
+name: Erdős 934 nine spokes four direct finite static exclusions
+on:
+  push:
+    branches: [research/934-m9-t4-finite-held]
+    paths:
+      - '.github/workflows/934-m9-t4-finite.yml'
+      - 'novel/934-noncubic-edge-diameter/C9NineFour*.lean'
+permissions:
+  contents: read
+jobs:
+  std-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: novel/934-noncubic-edge-diameter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Exact model and no admissions
+        run: |
+          set -euo pipefail
+          test "$(git hash-object C9Loss4Model.lean)" = "6e6c3bdb5be847d9f60e04231ab3143d758d52df"
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' C9NineFour*.lean; then exit 1; fi
+      - name: Install pinned Lean
+        run: |
+          curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Exact static checker syntax and definitions
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/finite"
+          export LEAN_PATH="$RUNNER_TEMP/finite"
+          lean -DwarningAsError=true -o "$LEAN_PATH/C9Loss4Model.olean" C9Loss4Model.lean
+          lean -DwarningAsError=true -o "$LEAN_PATH/C9NineFourModel.olean" C9NineFourModel.lean
+      - name: 73 kernel decisions and exact subset theorem
+        run: |
+          set -euo pipefail
+          export LEAN_PATH="$RUNNER_TEMP/finite"
+          lean -DwarningAsError=true -o "$LEAN_PATH/C9NineFourDecide.olean" C9NineFourDecide.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          rows=re.findall(r"'([\w.]+)' depends on axioms: \[([^\]]*)\]",Path("audit.log").read_text())
+          assert {k for k,v in rows}=={"C9NineFour.reject"+str(i) for i in range(73)}|{"C9NineFour.reject_of_mem"},rows
+          assert all({a.strip() for a in v.split(",") if a.strip()}<={"propext","Classical.choice","Quot.sound"} for k,v in rows),rows
+          print("74 named standard-only audits")
+          PY
+      - name: Independent kernel replay
+        run: |
+          set -euo pipefail
+          export LEAN_PATH="$RUNNER_TEMP/finite"
+          leanchecker --fresh C9NineFourDecide
+          echo "Finite explicit-frame exclusion only; actual graph-to-frame completeness not claimed."
