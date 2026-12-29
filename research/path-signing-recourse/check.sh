@@ -18,3 +18,14 @@ if Path("audit.log").read_text().splitlines() != expected:
 PY
 lean --run Replay.lean Phase | tee replay.log
 grep -Ex 'Phase replayed [1-9][0-9]*' replay.log
+python3 controls.py
+"$(lean --print-prefix)/bin/leanexport" Phase -- Phase.phase Phase.critical Phase.exactCriterion Phase.switchCost Phase.upper Phase.lower >phase.ndjson
+python3 - <<'PY'
+from pathlib import Path
+raw = Path('phase.ndjson').read_text()
+for name in "phase critical exactCriterion switchCost upper lower".split():
+    if '"'+name+'"' not in raw:
+        raise SystemExit("export missing " + name)
+PY
+sha256sum phase.ndjson
+"$(lean --print-prefix)/bin/nanoda_bin" nano.json
