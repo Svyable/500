@@ -321,3 +321,15 @@ name = "CycleNineM9T3Final"
 
 [[lean_lib]]
 name = "CycleNineM9T3Hall"
+
+[[lean_lib]]
+name = "C9Collision"
+
+[[lean_lib]]
+name = "C9CollisionSearch"
+
+[[lean_lib]]
+name = "C9EightTwoModel"
+
+[[lean_lib]]
+name = "C9ThreeRejectTree"
