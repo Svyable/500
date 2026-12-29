@@ -63,9 +63,9 @@ theorem canSelect_of_selection (ds : List (List (List Nat))) (rem : List Nat)
         intro u hu
         have hb := hbound s (by simp) u hu
         have hc := hcap u hb
-        rw [uses_cons] at hc
-        simp [hu] at hc
-        exact decide_eq_true (by omega)
+        rw [uses_cons,if_pos hu] at hc
+        have hp : 0<rem.getD u 0 := by omega
+        exact decide_eq_true hp
       have htlen : ss.length=ds.length := by simpa using hlen
       have htSel : ∀ i<ss.length,ss.getD i []∈ds.getD i [] := by
         intro i hi
@@ -88,7 +88,7 @@ theorem canSelect_of_selection (ds : List (List (List Nat))) (rem : List Nat)
         · simp [hm] at hc ⊢
           exact hc
       have ht := ih (consume rem s) ss htlen htSel htBound htCap
-      exact List.any_eq_true.mpr ⟨s,hmem,Bool.and_eq_true.mpr ⟨hfit,ht⟩⟩
+      exact List.any_eq_true.mpr ⟨s,hmem,by simp [hfit,ht]⟩
 
 theorem control_overloaded : canSelect [[[0]],[[0]]] [1]=false := by decide +kernel
 theorem control_exact_fit : canSelect [[[0]],[[0]]] [2]=true := by decide +kernel
