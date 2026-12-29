@@ -95,3 +95,39 @@ jobs:
           checker="$(lean --print-prefix)/bin/leanchecker"
           cp lean-toolchain "$target/"
           (cd "$target" && "$checker" -v Adaptive)
+  pressure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: research/frankl-residual
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          curl --retry 5 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Pressure trace invariant and recomputation
+        run: |
+          set -euo pipefail
+          ulimit -s 65536
+          lake update
+          lake exe cache get Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Data.Fintype.Pi Mathlib.Data.Fintype.Basic Mathlib.Tactic.Ring Mathlib.Tactic.Linarith
+          target=$(mktemp -d)
+          trap 'rm -rf "$target"' EXIT
+          export LEAN_PATH="$target:$(lake env printenv LEAN_PATH)"
+          lean -j2 -DwarningAsError=true -DautoImplicit=false -o "$target/Pressure.olean" Pressure.lean
+          lean -DwarningAsError=true PressureAudit.lean | tee "$target/five.log"
+          python3 - "$target/five.log" <<'PY'
+          import re,sys
+          rows=re.findall(r"'UnionClosed.Pressure\.([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",open(sys.argv[1]).read())
+          assert {n for n,a in rows}==set("charge weighted product_bound majority persists cover six_pair".split())
+          assert all({x.strip() for x in a.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"} for n,a in rows)
+          PY
+          checker="$(lean --print-prefix)/bin/leanchecker"
+          cp lean-toolchain "$target/"
+          (cd "$target" && "$checker" -v Pressure)
