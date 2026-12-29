@@ -1,0 +1,62 @@
+name: Erdős 934 C9 finite checker semantics
+on:
+  push:
+    branches: [research/934-c9-loss4-semantic]
+permissions:
+  contents: read
+jobs:
+  semantics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: novel/934-noncubic-edge-diameter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Check exact unchanged finite checker
+        run: |
+          set -euo pipefail
+          git diff --exit-code 7f216876053abb9b84a8848bd7916545f93663f3 HEAD -- C9Loss4Finite.lean
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx|trustCompiler)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' C9Loss4Semantics.lean
+      - name: Install pinned Lean
+        run: |
+          curl --retry 5 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fast semantic elaboration against verified definition prefix
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/semantic-prefix"
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          p=Path("C9Loss4Finite.lean").read_text()
+          assert p.count("def frame0 : Frame")==1
+          Path(os.environ["RUNNER_TEMP"]+"/semantic-prefix/C9Loss4Finite.lean").write_text(p.split("def frame0 : Frame")[0]+"\nend C9Loss4\n")
+          PY
+          lean --version | grep -F '4.36.0'
+          lean -DwarningAsError=true --root="$RUNNER_TEMP/semantic-prefix" -o "$RUNNER_TEMP/semantic-prefix/C9Loss4Finite.olean" "$RUNNER_TEMP/semantic-prefix/C9Loss4Finite.lean"
+          LEAN_PATH="$RUNNER_TEMP/semantic-prefix" lean -DwarningAsError=true C9Loss4Semantics.lean
+      - name: Exact full checker import and semantic kernel audit
+        run: |
+          set -euo pipefail
+          ulimit -s unlimited
+          lean -DwarningAsError=true -o C9Loss4Finite.olean C9Loss4Finite.lean
+          LEAN_PATH=. lean -DwarningAsError=true -o C9Loss4Semantics.olean C9Loss4Semantics.lean | tee semantic-audit.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          names={"spreadAux_sound","near_sound","bit_testBit_iff","getD_set_self_of_lt","getD_set_ne","row_addEdge_iff","row_addEdge_sound","safeEdges_accepted_of_noShortPrefixes","subsets_complete","unorderedPairs_complete","ppChoices_complete"}
+          rows=re.findall(r"'C9Loss4\.([\w.]+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",Path("semantic-audit.log").read_text())
+          assert len(rows)==len(names) and {n for n,_ in rows}==names, rows
+          for n,a in rows:
+              assert {x.strip() for x in a.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"}, (n,a)
+          PY
+      - name: Independent semantic fresh replay
+        run: |
+          set -euo pipefail
+          ulimit -s unlimited
+          LEAN_PATH=. leanchecker --fresh C9Loss4Semantics
