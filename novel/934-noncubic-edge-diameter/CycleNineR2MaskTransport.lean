@@ -7,7 +7,7 @@ import CycleNineR2LossFive
 
 namespace Erdos934Subcubic
 open Finset SimpleGraph
-set_option maxHeartbeats 6000000
+set_option maxHeartbeats 12000000
 set_option linter.unusedSectionVars false
 variable {V : Type*} [Fintype V] [DecidableEq V]
 variable {G : SimpleGraph V} [DecidableRel G.Adj]
@@ -218,13 +218,13 @@ theorem mask_tariff_histogram9 (hc : CubicOnSupport G) (hg : GirthSix G)
     have hcnt : (({{a,b},{c,d}} : Finset (Finset (Fin 9))).filter (fun L=>r∈L)).card =
         maskUse9 r a b+maskUse9 r c d := by
       by_cases h1 : r=a ∨ r=b <;> by_cases h2 : r=c ∨ r=d <;>
-        simp [maskUse9,filter_insert,h1,h2,hne]
+        simp [maskUse9,filter_insert,filter_singleton,h1,h2,hne]
     rw [hcnt] at hslot
     have hp := T.spoke_degree_partition9 hc hg (T.X9s_mem r)
     have hd0 : degIn G T.X9s (T.X r)=0 := by
       have h := single_le_sum (f:=degIn G T.X9s) (fun _ _=>Nat.zero_le _) (T.X9s_mem r)
       omega
-    rw [hd0,zero_add] at hp
+    rw [hd0,add_zero] at hp
     have hfiber := T.rawFiber9_card hc hg (T.X9s_mem r)
     rw [T.maskFiber_actual9 hc hg hr] at hfiber
     change (T.singletonChildren9 r).card+_ = degIn G T.O9s (T.X r) at hslot
@@ -239,6 +239,7 @@ theorem mask_tariff_histogram9 (hc : CubicOnSupport G) (hg : GirthSix G)
       rw [hl,card_singleton] at hq
       have hd := T.active_degree_partition9 hc hg (mem_sdiff.mp ho).1
       rw [T.outside_no_cycle9 ho,zero_add,←hq] at hd
+      change 1+T.dR1 z=3 at hd
       have hd2 : T.dR1 z=2 := by omega
       simp [f,hd2,T.maskRaw_single9 hc hg hl]
     rw [sum_congr rfl hpoint,sum_const,nsmul_eq_mul,hnumber]
@@ -261,6 +262,7 @@ theorem mask_tariff_histogram9 (hc : CubicOnSupport G) (hg : GirthSix G)
       rw [hcard] at hq
       have hd := T.active_degree_partition9 hc hg (mem_sdiff.mp ho).1
       rw [T.outside_no_cycle9 ho,zero_add,←hq] at hd
+      change 2+T.dR1 z=3 at hd
       have hd1 : T.dR1 z=1 := by omega
       have hraw : T.directLabels9 z=univ.filter (fun j=>spokeRep9 T.DoubleSet j∈T.childLabels9 z) := by
         ext j
@@ -336,11 +338,16 @@ theorem actual_mask_frame9 (hc : CubicOnSupport G) (hg : GirthSix G)
         T.dR1 z * (T.directCover9 i z).toNat +
         2 * (T.dR1 z * (T.thirdCover9 i z).toNat) := by
       intro z
-      rw [T.mask_tariff_flags9 ht, mul_add]
-      congr 1
-      ac_rfl
-    simp_rw [hrel] at hsum
-    rw [sum_add_distrib,←mul_sum] at hsum
+      rw [T.mask_tariff_flags9 ht, mul_add, Nat.mul_left_comm (T.dR1 z) 2]
+    have htotal :
+        (∑ z∈T.O9s, T.dR1 z * maskLabelPrice9 i (T.directLabels9 z)) =
+        (∑ z∈T.O9s, T.dR1 z * (T.directCover9 i z).toNat +
+          2 * (T.dR1 z * (T.thirdCover9 i z).toNat)) :=
+      sum_congr rfl (fun z _=>hrel z)
+    rw [sum_add_distrib,←mul_sum] at htotal
+    change (∑ z∈T.O9s,T.dR1 z)≤2*(∑ z∈T.O9s,T.dR1 z*(T.directCover9 i z).toNat)+
+      4*(∑ z∈T.O9s,T.dR1 z*(T.thirdCover9 i z).toNat) at hglob
+    change (∑ z∈T.O9s,T.dR1 z)+6*7=78+0 at hdeg
     omega
 
 /-- Every actual seven-spoke obstruction admits a canonical mask
