@@ -1,0 +1,58 @@
+name: Erdős 934 nine spokes four direct native sorted census necessity
+on:
+  push:
+    branches: [research/934-m9-four-ordered]
+    paths:
+      - '.github/workflows/934-m9-four-ordered.yml'
+      - 'novel/934-noncubic-edge-diameter/CycleNineM9T4Ordered.lean'
+      - 'novel/934-noncubic-edge-diameter/lakefile.toml'
+permissions:
+  contents: read
+jobs:
+  exact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: novel/934-noncubic-edge-diameter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 10
+      - name: Check proof boundary
+        run: |
+          set -euo pipefail
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' CycleNineM9T4Ordered.lean
+          git diff --exit-code 280c83bb4336e195353456d378cef25eb17e31e2 HEAD -- CycleNineM9T4Symmetry.lean CycleNineM9T4Core.lean CycleNineM9T4.lean CycleNineM8T2.lean CycleNineR1Ledger.lean CycleNineM7LabelTypes.lean CycleNineExactTariff.lean lean-toolchain
+      - name: Install pinned Lean
+        run: |
+          curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: novel/934-noncubic-edge-diameter/.lake/build
+          key: 934-root-${{ hashFiles('novel/934-noncubic-edge-diameter/lean-toolchain', 'novel/934-noncubic-edge-diameter/EdgeDiameter.lean', 'novel/934-noncubic-edge-diameter/Tokens.lean', 'novel/934-noncubic-edge-diameter/CubicPrune.lean', 'novel/934-noncubic-edge-diameter/FiberPrune.lean', 'novel/934-noncubic-edge-diameter/LayerPrune.lean', 'novel/934-noncubic-edge-diameter/SixCycleTube.lean', 'novel/934-noncubic-edge-diameter/AdjacentRoot.lean') }}
+      - name: Build pinned native endpoint and new bridge
+        run: |
+          set -euo pipefail
+          lake update
+          lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases Mathlib.Data.Fin.VecNotation
+          lake build CycleNineM9T4Ordered
+      - name: Warning-fatal, independent kernel replay and named standard-only audit
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true CycleNineM9T4Ordered.lean | tee CycleNineM9T4Ordered-audit.log
+          lake env leanchecker --fresh CycleNineM9T4Ordered
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          names = {"C9NineFourKey.directAllowed_nodup", "C9NineFourKey.canonical_perm", "C9NineFourKey.safe_append_suffix", "C9NineFourKey.mem_neighbours", "C9NineFourKey.neighbours_nodup", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.pairNat_injective", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.pairNat_allowed", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.numericList_nodup", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.numericList_allowed", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.sorted_sublist", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.sorted_perm", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.sorted_length", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.sorted_canonical", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.sortedCoords_perm", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.sorted_safe", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.sorted_neighbours_mem", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.sorted_neighbours_nodup", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.sorted_degree", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.sorted_direct_contract"}
+          rows = re.findall(r"'([\w.]+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",
+                            Path("CycleNineM9T4Ordered-audit.log").read_text())
+          assert len(rows) == len(names) and {n for n,_ in rows} == names, rows
+          for n,a in rows:
+              assert {x.strip() for x in a.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"}, (n,a)
+          print("exact standard-only named audits",len(rows))
+          PY
