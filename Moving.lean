@@ -66,6 +66,7 @@ lemma common_band (F:Finset (ι→ℝ)) (hF:F.Nonempty) {N:ℕ} (hn:F.card≤N) 
     exact Finset.mem_range.mpr (Nat.lt_succ_of_le
       (Nat.log_mono_right (b:=2) ((plus_card_le x).trans hn)))
   obtain ⟨j,_,he,hc⟩ := large_fiber F _ hF f hf
+  let _ : DecidablePred (fun a => f a = j) := fun _ => Classical.propDecidable _
   rw [Finset.card_range] at hc
   refine ⟨_,he,Finset.filter_subset _ _,log_factor hF he (L_pos N) hc,?_⟩
   intro x hx y hy

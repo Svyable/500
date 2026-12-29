@@ -25,7 +25,7 @@ For t=2^k ≤ d ≤ 2t, x=d/t, the distance between d(log H_d(n)/log n−1/2) an
 
     (k+1)/(2t) + d [d log 45 + 8 log(16L) log(2d)] / log n.
 
-Thus whenever d→∞ and d=o(√log n), the phase curve survives with error o(1). For example take n=ceil(exp(d³)) and let d run through all positive integers. The subsequential limits form [1/4,9/32]. At d comparable with √log n the bound allows order-one error in this normalization. Unrestricted Erdős 539 remains open. The earlier proof below is retained for the stronger forward-only fixed-dimensional conclusion.
+Thus whenever d→∞ and d=o(√log n), the phase curve survives with error o(1). For example take n=ceil(exp(d³)) and let d run through all positive integers. The subsequential limits form [1/4,9/32]. **Nonconvergence at the square-root scale.** Fix C > 32 log 90 and set n_d=ceil(exp(Cd²)). Along d=2^k the limsup of (log H_d(n_d)−(log n_d)/2)/d is at most C/4+log 45. Along d=3·2^(k−1) the liminf is at least 9C/32−log 2. Indeed log n_d/d² tends to C and log(16L) log(2d)/d tends to zero. The second bound exceeds the first by C/32−log 90 > 0. Dividing both by √C gives the same strict separation in the √log n normalization. Equivalently take d(n)=floor(√(log n/C)), which equals d at these populations for large d. No convergence of either individual phase is assumed. Unrestricted Erdős 539 remains open. The earlier proof below is retained for the stronger forward-only fixed-dimensional conclusion.
 
 # A dyadic oscillation in the sharp exponents
 
