@@ -312,3 +312,6 @@ name = "CycleNineM9T4DemandNative"
 
 [[lean_lib]]
 name = "CycleNineM9T4DemandClose"
+
+[[lean_lib]]
+name = "CycleNineM9T4TreeNative"

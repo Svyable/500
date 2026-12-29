@@ -1,4 +1,4 @@
-name: Erdos 934 actual nine-spoke four-direct Fin32 exclusion
+name: Erdos 934 actual graph-to-reject-tree bridge
 on:
   push:
     branches: [research/934-m9-four-demand-close]
@@ -22,7 +22,7 @@ jobs:
       - name: Exact proof boundary and donor pins
         run: |
           set -euo pipefail
-          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' CycleNineM9T4DemandNative.lean CycleNineM9T4DemandClose.lean
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' CycleNineM9T4DemandNative.lean CycleNineM9T4TreeNative.lean CycleNineM9T4DemandClose.lean
           git diff --exit-code ecb69b57f96b3323064ee00c34b676ef4aaeb199 HEAD -- CycleNineM9T4Census23.lean CycleNineM9T4CoreCollision.lean CycleNineM9T4Census27.lean CycleNineM9T4Zero46.lean C9NineFourCensus.lean C9CollisionNative.lean C9CollisionPermImport.lean CycleNineM9T4Tariff.lean CycleNineM9T4Demand.lean CycleNineM9T4Graph.lean CycleNineM9T4Parents.lean CycleNineM9T4Shared.lean CycleNineM9T4Ordered.lean CycleNineM9T4Symmetry.lean CycleNineM9T4Core.lean CycleNineM9T4.lean lean-toolchain
           test "$(git hash-object 'CycleNineM9T4PPBasic.lean')" = 17a750c31cf3d04213fe0d1dd037b93d9c20920c
           test "$(git hash-object 'CycleNineM9T4LocalCross.lean')" = add208d440c4347c5d58ccbe3ea9337f85e35677
@@ -71,18 +71,18 @@ jobs:
               assert {x.strip() for x in a.split(",") if x.strip()}<={"propext","Classical.choice","Quot.sound"},(n,a)
           print("exact standard-only named audits",len(rows))
           PY
-      - name: Build actual complete nine-spoke four-direct exclusion
-        run: lake build CycleNineM9T4DemandClose
-      - name: Warning-fatal fresh replay and audits for CycleNineM9T4DemandClose
+      - name: Build actual graph-to-tree bridge, without canonical census or tree shards
+        run: lake build CycleNineM9T4TreeNative
+      - name: Warning-fatal fresh replay and audits for CycleNineM9T4TreeNative
         run: |
           set -euo pipefail
-          lake env lean -DwarningAsError=true CycleNineM9T4DemandClose.lean | tee CycleNineM9T4DemandClose-audit.log
-          lake env leanchecker --fresh CycleNineM9T4DemandClose
+          lake env lean -DwarningAsError=true CycleNineM9T4TreeNative.lean | tee CycleNineM9T4TreeNative-audit.log
+          lake env leanchecker --fresh CycleNineM9T4TreeNative
           python3 - <<'PY'
           import re
           from pathlib import Path
-          names = {"Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.native_base_row_partial","Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.native_clean_partial","Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.native_collision_trace","Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.native_tree_false","Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.no_nine_spoke_four_direct_fin32","Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.native_partial_collision_cap"}
-          rows = re.findall(r"'([\w.]+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",Path("CycleNineM9T4DemandClose-audit.log").read_text())
+          names = {"Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.native_base_row_partial","Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.native_clean_partial","Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.native_collision_trace","Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.native_tree_false","Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.native_partial_collision_cap"}
+          rows = re.findall(r"'([\w.]+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",Path("CycleNineM9T4TreeNative-audit.log").read_text())
           assert len(rows)==len(names) and {n for n,_ in rows}==names,rows
           for n,a in rows:
               assert {x.strip() for x in a.split(",") if x.strip()}<={"propext","Classical.choice","Quot.sound"},(n,a)
