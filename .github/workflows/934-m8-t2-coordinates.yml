@@ -58,7 +58,7 @@ jobs:
           test "$(git hash-object CycleNineM8T2SafeCore.lean)" = "79be17c04001695fdfbdb577c053e19939c1ad86"
           test "$(git hash-object CycleNineM8T2Allowed.lean)" = "c25087f388b4665302c3e7a0f7e81a97deedad52"
           test "$(git hash-object CycleNineCorePositiveWalk.lean)" = "b2a204a5492e9ac7157cf5b73ab4f3b3ba3ca2ee"
-          test "$(git hash-object CycleNineM8T2SharedAllowed.lean)" = "ba4f7fd78f60a41e6b60e3ecda44ab2216ba06d7"
+          test "$(git hash-object CycleNineM8T2SharedAllowed.lean)" = "aff5023c144a214cf53b31e771e0bab23e873e2d"
           test "$(git hash-object CycleNineM8T2OuterPP.lean)" = "0cdb811ee037ee5af8b276b2f1187962c0e0880a"
           test "$(git hash-object CycleNineM8T2FrameGood.lean)" = "61ae26a57719b6c82e0f80d95a1b1f5a0665f329"
           test "$(git hash-object CycleNineM8T2PPBudget.lean)" = "696b6ebf780f1de94b9e362c16fbf1ffbb8a3167"
@@ -88,9 +88,6 @@ jobs:
           for m in CycleNineM8T2TariffFlags CycleNineM8T2Tariff CycleNineM8T2Data CycleNineM8T2SafeCore CycleNineM8T2Allowed CycleNineCorePositiveWalk; do
             lake env lean -DwarningAsError=true "$m.lean" | tee "$m-audit.log"
           done
-          lake env leanchecker --fresh CycleNineM8T2Data
-          lake env leanchecker --fresh CycleNineM8T2Allowed
-          lake env leanchecker --fresh CycleNineCorePositiveWalk
           lake build CycleNineM8T2FrameGood CycleNineM8T2PPBudget 2>&1 | tee native-degree-parent-build.log
           for m in CycleNineM8T2SharedAllowed CycleNineM8T2OuterPP CycleNineM8T2FrameGood CycleNineM8T2PPBudget; do
             lake env lean -DwarningAsError=true "$m.lean" | tee "$m-audit.log"

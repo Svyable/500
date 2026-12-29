@@ -79,7 +79,7 @@ theorem actual_sharedAllowed8 (F : EightSpokeTwoContext T) (hD : T.DoubleSet={0}
     omega
   let q : G.Walk (lab (C9EightTwo.spoke e.1)) (lab (C9EightTwo.spoke e.2)) :=
     .cons h1 (.cons h2 .nil)
-  have hpath : q.IsPath := by simp [q,Walk.isPath_def,h1.ne,h2.ne.symm,hne]
+  have hpath : q.IsPath := by simp [q,Walk.isPath_def,h1.ne,h2.ne,hne]
   have hno : ¬C9Loss4.RowWithin g (C9EightTwo.spoke e.1) 3 (C9EightTwo.spoke e.2) := by
     apply C9Loss4Native.rowWithin_excluded_path G lab g F.girth q hpath
       (e:=s(lab (C9EightTwo.spoke e.1),z)) (by simp [q]) (by simp [q])
