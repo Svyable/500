@@ -291,3 +291,6 @@ name = "CycleNineM8T3"
 
 [[lean_lib]]
 name = "CycleNineResidual934"
+
+[[lean_lib]]
+name = "CycleNineResidualContract"
