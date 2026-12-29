@@ -52,7 +52,7 @@ jobs:
           python3 - <<'PY'
           import re
           from pathlib import Path
-          names = {"Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.native_direct_good", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.native_frame_good", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.native_frame_mem", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.frame_partition27", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.native_remaining27", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.actual_canonical_remaining27"}
+          names = {"Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.native_direct_good", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.native_frame_good", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.native_frame_mem", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.frame_partition27", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.native_remaining27", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.actual_canonical_remaining27", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.numeric_insert_eq", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.numeric_key_eq", "Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.numeric_canonical_eq"}
           rows = re.findall(r"'([\w.]+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",
                             Path("CycleNineM9T4Census27-audit.log").read_text())
           assert len(rows) == len(names) and {n for n,_ in rows} == names, rows

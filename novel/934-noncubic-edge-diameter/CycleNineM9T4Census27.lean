@@ -17,15 +17,39 @@ variable {T : Cycle9Frame G} {F : NineSpokeFourContext T}
 variable (K : NativeCoreContext F)
 include K
 
+omit K in
+theorem numeric_insert_eq (a : Nat) (xs : List Nat) :
+    C9NineFour.insertCode a xs=C9NineFourKey.insertCode a xs := by
+  induction xs with
+  | nil => rfl
+  | cons b bs ih => simp [C9NineFour.insertCode,C9NineFourKey.insertCode,ih]
+
+omit K in
+theorem numeric_key_eq (es : List C9Loss4.Edge) :
+    C9NineFour.directKey es=C9NineFourKey.directKey es := by
+  have h : C9NineFour.edgeCode=C9NineFourKey.edgeCode := by funext e; rfl
+  unfold C9NineFour.directKey C9NineFourKey.directKey
+  simp only [h,numeric_insert_eq]
+
+omit K in
+theorem numeric_canonical_eq (es : List C9Loss4.Edge) :
+    C9NineFour.canonicalDirect es=C9NineFourKey.canonicalDirect es := by
+  have h : C9NineFour.dihedral=C9NineFourKey.dihedral := by funext i j; rfl
+  unfold C9NineFour.canonicalDirect C9NineFourKey.canonicalDirect
+  simp only [numeric_key_eq,h]
+
 theorem native_direct_good
-    (hcanon : C9NineFourKey.canonicalDirect (sortedNumericList T)=true) :
+    (hcanon : C9NineFourKey.canonicalDirect (numericList T)=true) :
     C9NineFour.directGood K.zeroBudgetFrame.direct=true := by
   have h := F.sorted_direct_contract hcanon
   have hdeg : (List.range 9).all (fun u=>decide ((C9Loss4.neighbours K.zeroBudgetFrame.direct u).length≤2))=true := h.2.2.1
-  have hc : C9NineFour.canonicalDirect K.zeroBudgetFrame.direct=true := h.2.2.2.1
+  have hc : C9NineFour.canonicalDirect K.zeroBudgetFrame.direct=true := by
+    rw [numeric_canonical_eq]
+    exact h.2.2.2.1
   have hs : (C9Loss4.safeEdges (C9Loss4.addEdges (List.replicate 32 0) C9NineFour.cycleSpokes)
       (K.zeroBudgetFrame.direct.map fun e=>(9+e.1,9+e.2))).isSome=true := h.2.2.2.2
-  simp [C9NineFour.directGood,hdeg,hc,hs]
+  simp only [C9NineFour.directGood,Bool.and_eq_true]
+  exact ⟨⟨hdeg,hc⟩,hs⟩
 
 theorem native_frame_good : C9NineFour.frameGood K.zeroBudgetFrame=true := by
   have hc : (List.range 9).all (fun u=>decide ((C9Loss4.neighbours K.zeroBudgetFrame.direct u).length+
@@ -38,7 +62,7 @@ theorem native_frame_good : C9NineFour.frameGood K.zeroBudgetFrame=true := by
   simp [C9NineFour.frameGood,hc,hs,hd,ht]
 
 theorem native_frame_mem
-    (hcanon : C9NineFourKey.canonicalDirect (sortedNumericList T)=true) :
+    (hcanon : C9NineFourKey.canonicalDirect (numericList T)=true) :
     K.zeroBudgetFrame∈C9NineFour.frames := by
   have hdir := F.sorted_direct_contract hcanon
   have hshared := F.shared_mask_contract
@@ -53,13 +77,17 @@ theorem frame_partition27 :
   decide +kernel
 
 theorem native_remaining27
-    (hcanon : C9NineFourKey.canonicalDirect (sortedNumericList T)=true) :
+    (hcanon : C9NineFourKey.canonicalDirect (numericList T)=true) :
     K.zeroBudgetFrame∈residual27 := by
   obtain ⟨f,hf,he⟩ := List.any_eq_true.mp (List.all_eq_true.mp frame_partition27 _ (K.native_frame_mem hcanon))
   rw [←C9NineFour.sameFrame_eq he] at hf
   exact (List.mem_append.mp hf).elim (fun he => (K.actual_zero_demand_excluded46 he).elim) id
 
 end NativeCoreContext
+
+variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {G : SimpleGraph V} [DecidableRel G.Adj]
+variable {T : Cycle9Frame G}
 
 theorem actual_canonical_remaining27 (F : NineSpokeFourContext T) :
     ∃ (A : Cycle9Frame G) (FA : NineSpokeFourContext A) (K : NativeCoreContext FA),
@@ -78,3 +106,7 @@ end Erdos934Subcubic
 #print axioms Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.frame_partition27
 #print axioms Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.native_remaining27
 #print axioms Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.actual_canonical_remaining27
+
+#print axioms Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.numeric_insert_eq
+#print axioms Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.numeric_key_eq
+#print axioms Erdos934Subcubic.Cycle9Frame.NineSpokeFourContext.NativeCoreContext.numeric_canonical_eq
