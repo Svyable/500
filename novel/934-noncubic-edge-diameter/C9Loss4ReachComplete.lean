@@ -60,10 +60,11 @@ theorem near_complete (g : Graph) (u v depth : Nat)
     exact spreadAux_preserve g 0 (reach g (bit u) k) (reach g (bit u) k) v ih
   | @edge k w v h hr ih =>
     have hw : w<g.length := by
-      by_contra hbad
-      have hz := getD_zero_of_ge g w (by omega)
-      rw [hz] at hr
-      simp at hr
+      by_cases hlt : w<g.length
+      · exact hlt
+      · have hz := getD_zero_of_ge g w (by omega)
+        rw [hz] at hr
+        simp at hr
     exact spreadAux_hit g 0 (reach g (bit u) k) (reach g (bit u) k)
       v w hw (by simpa [near] using ih) hr
 
@@ -76,17 +77,21 @@ theorem RowWithin.append {g : Graph} {u w v k l : Nat}
     (p : RowWithin g u k w) (q : RowWithin g w l v) :
     RowWithin g u (k+l) v := by
   induction q with
-  | zero => simpa using p
+  | zero => rw [Nat.add_zero]; exact p
   | stay q ih =>
-    simpa [Nat.add_succ] using RowWithin.stay ih
+    rw [Nat.add_succ]
+    exact RowWithin.stay ih
   | edge q he ih =>
-    simpa [Nat.add_succ] using RowWithin.edge ih he
+    rw [Nat.add_succ]
+    exact RowWithin.edge ih he
 
 theorem RowWithin.pad_add {g : Graph} {u v k : Nat}
     (h : RowWithin g u k v) (n : Nat) : RowWithin g u (k+n) v := by
   induction n with
-  | zero => simpa using h
-  | succ n ih => simpa [Nat.add_succ] using RowWithin.stay ih
+  | zero => rw [Nat.add_zero]; exact h
+  | succ n ih =>
+    rw [Nat.add_succ]
+    exact RowWithin.stay ih
 
 theorem RowWithin.pad {g : Graph} {u v k l : Nat}
     (h : RowWithin g u k v) (hle : k≤l) : RowWithin g u l v := by
