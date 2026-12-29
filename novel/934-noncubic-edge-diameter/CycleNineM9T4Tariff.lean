@@ -43,8 +43,9 @@ theorem foldBits_hit (xs : List Nat) (p : Nat→Bool) (acc i : Nat)
 theorem raw4_hit (g : Graph) (u i : Nat) (hi : i<9)
     (h : near g (18+u) i 3=true ∨ near g (18+u) ((i+1)%9) 3=true) :
     (raw4 g u).testBit i=true := by
-  apply foldBits_hit (List.range 9) _ 0 i (List.mem_range.mpr hi)
-  exact Bool.or_eq_true.mpr h
+  unfold raw4
+  exact foldBits_hit (List.range 9) (fun k=>(reach g (bit (18+u)) 3).testBit k ||
+    (reach g (bit (18+u)) 3).testBit ((k+1)%9)) 0 i (List.mem_range.mpr hi) (Bool.or_eq_true.mpr h)
 
 theorem arc2_preserve (xs : List Nat) (acc i : Nat) (h : acc.testBit i=true) :
     (xs.foldl (fun a k=>a ||| bit ((k+8)%9) ||| bit k) acc).testBit i=true := by
@@ -61,7 +62,8 @@ theorem arc2_hit (xs : List Nat) (acc i k : Nat) (hk : k∈xs)
   | nil => simp at hk
   | cons v xs ih =>
     rcases List.mem_cons.mp hk with rfl|hk
-    · apply arc2_preserve
+    · simp only [List.foldl_cons]
+      apply arc2_preserve
       rcases hi with h|h <;> simp [Nat.testBit_or,bit_testBit_iff,h]
     · exact ih _ hk
 
@@ -177,6 +179,7 @@ theorem parent_card {u : Nat} (hu : u<K.xs.length) :
     have hv := congrArg Fin.val he
     simpa [C9NineFourKey.label9,Nat.mod_eq_of_lt (hg.2.1 a ha),Nat.mod_eq_of_lt (hg.2.1 b hb)] using hv
   have hcard := List.toFinset_card_of_nodup hn
+  rw [List.length_map] at hcard
   change (C9NineFourKey.toMask (F.nativeParents.getD u [])).card=(F.nativeParents.getD u []).length at hcard
   rw [←F.native_parent_at K.xs K.masks hu,←K.lab_positive hu,T.childLabels9_card_eq_q9 F.cubic F.girth] at hcard
   exact hcard.symm
@@ -284,7 +287,8 @@ theorem native_tariff_ge (i : Fin 9) : 16≤C9NineFourKey.tariff F.nativeParents
     rw [K.len_parents,C9NineFourKey.tariff,C9NineFourKey.foldAdd_sum,Nat.zero_add]
     rfl
   rw [ht] at hs
-  omega
+  have hO' : 16≤(K.xs.map (actualPrice T i)).sum := hO
+  exact le_trans hO' hs
 
 theorem all_tariffs_ge : (List.range 9).all
     (fun i=>decide (16≤C9NineFourKey.tariff F.nativeParents K.d i))=true := by
