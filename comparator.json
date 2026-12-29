@@ -1,0 +1,12 @@
+{
+  "challenge_module": "PathChallenge",
+  "solution_module": "Sharp",
+  "theorem_names": [
+    "Phase.sharpPi"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

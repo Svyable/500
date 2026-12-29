@@ -1,9 +1,0 @@
-rank,problem,family,claim,owner,label,next_flip
-7,abc Conjecture,383,effective abc,OpenAI,CLAIM,exact-head build+Comparator ClassicalABC
-9,Extended RH Dedekind zeta,384,ERH all number fields,OpenAI,CLAIM,exact-head build+Comparator ERH; vacuity audit
-22,Schanuel,382,complex+p-adic Schanuel,OpenAI,CLAIM,build+Comparator
-45,Bombieri-Lang general type,383,strong Bombieri-Lang,OpenAI,CLAIM,build+Comparator
-51,Vojta height,383,effective Vojta,OpenAI,CLAIM,build+Comparator
-69,Zilber-Pink,383,effective mixed Zilber-Pink,OpenAI,CLAIM,build+Comparator
-74,Mumford-Tate,382,manuscript only,OpenAI,NOT_IN_LEAN_SCOPE,none - excluded from Lean scope
-129,Leopoldt,382,Leopoldt+Gross-Kuzmin,OpenAI,CLAIM,build+Comparator

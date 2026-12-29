@@ -1,3 +1,0 @@
-import FactorialShiftGcd
-#print axioms FactorialShift.factorial_uniform_prime_primitive
-#print axioms FactorialShift.factorial_uniform_nearby_prime_power

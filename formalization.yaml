@@ -1,0 +1,78 @@
+version: "v0.4"
+project:
+  name: "The sharp leading coefficient for sign changes after joining weighted paths"
+  description: >-
+    A signing of two finite edge-weighted paths has row discrepancy at most
+    sqrt(2) + epsilon. Each edge has two endpoint entries of Euclidean norm
+    at most one together. Join the paths by a single such edge. Over all
+    feasible instances and old signings, the largest minimum number of old
+    edge signs that must change exists. For 0 < epsilon <= 1/512 this integer
+    lies strictly between pi/(2 times the fourth root of 2 times sqrt(epsilon))
+    minus eleven and the same expression without the subtraction. The proof
+    identifies the exact obstruction to stopping a forced chain of sign changes
+    and controls its length by the advance of an arctangent.
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  license: "Apache-2.0"
+classification:
+  arxiv: ["math.CO", "cs.DS"]
+  msc2020: ["05D40", "05C85"]
+sources:
+  - title: "A slack threshold for dynamic weighted path signing"
+    type: "other"
+    location: "https://github.com/Svyable/500/tree/b305c5941d92b2c846a9e81a8f544c1c82776eb1/research/path-signing-recourse"
+    relationship: "adapts"
+    note: "Extends the order bounds and uses the earlier exact arm criterion. The sharp coefficient and additive estimate are the present contribution."
+  - title: "Online Discrepancy with Recourse for Vectors and Graphs"
+    type: "paper"
+    location: "https://arxiv.org/abs/2111.06308"
+    authors: ["Anupam Gupta", "Vijaykrishna Gurunathan", "Ravishankar Krishnaswamy", "Amit Kumar", "Sahil Singla"]
+    relationship: "background"
+  - title: "A Simple Algorithm for Dynamic Carpooling with Recourse"
+    type: "paper"
+    location: "https://arxiv.org/abs/2411.07553"
+    authors: ["Yuval Efron", "Shyamal Patel", "Cliff Stein"]
+    relationship: "background"
+  - title: "Semi-parabolic Bifurcations in Complex Dimension Two"
+    type: "paper"
+    location: "https://doi.org/10.1007/s00220-017-2832-y"
+    authors: ["Eric Bedford", "John Smillie", "Tetsuo Ueda"]
+    relationship: "background"
+    note: "Section 3 uses a related arctangent coordinate. No theorem from this paper is assumed."
+  - title: "Scaling law in saddle-node bifurcations for one-dimensional maps"
+    type: "paper"
+    location: "https://doi.org/10.1007/s11071-011-0004-8"
+    authors: ["Jorge Duarte", "Cristina Januário", "Nuno Martins", "Josep Sardanyés"]
+    relationship: "background"
+related_formalizations:
+  - id: "https://github.com/Svyable/500/blob/b305c5941d92b2c846a9e81a8f544c1c82776eb1/research/path-signing-recourse/Phase.lean"
+    relationship: "builds-on"
+    note: "Uses the existing Phase.Hard problem and reduction to rigid arms in this same project."
+automation:
+  methods:
+    - method: "agent"
+      models: ["OpenAI ChatGPT"]
+      framework: "Codex"
+      tool_setup: "Lean 4.36.0, Mathlib, GitHub Actions, Lean kernel replay, NanoDa and Comparator"
+      prompting_notes: "Prove the sharp leading constant with bounded additive error for the existing single-bridge problem."
+  notes: >-
+    Sven Hardy Benson directed the project. The automated assistant developed
+    the mathematical argument, formalization, tests and supporting text.
+    A preliminary private angle argument preceded the Lean proof.
+fidelity:
+  divergences: >-
+    The statement scales all entries by sqrt(2), uses nonnegative path magnitudes
+    after sign normalization, and orders the bridge entries. The README proves
+    that these conventions preserve the edit count. The theorem covers a single
+    insertion on two paths. It makes no unrestricted graph claim or optimality
+    claim for the error eleven.
+review:
+  status: "self-assessed"
+  notes: "Machine verification and author-side checks only. No independent human review or priority claim."
+alignment:
+  namespace: "Phase"
+  statements:
+    - source: "Sharp coefficient and bounded additive error"
+      lean: "Phase.sharpPi"
+      module: "PathChallenge"
+      status: "proved"

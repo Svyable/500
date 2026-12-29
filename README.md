@@ -1,167 +1,97 @@
-# 500 — ProofAtlas Top 500 kill board
+# The sharp cost of joining two signed weighted paths
 
-Alignment repo for the [ProofAtlas Top 500 Open Math Problems](https://www.proofatlas.ai/open-problems/)
-(LLM-assessed importance ranking; edition ranks fixed) against live proof claims,
-starting with the OpenAI `openai/math` Dec 12, 2026 batch (docs 382–384, commit `0a7d702`).
+How many previously assigned signs must change after one more column arrives?
+For two paths joined at their ends the answer depends sharply on the allowed slack.
+Write R(ε) for the largest, over instances and feasible old signings, of the minimum
+number of old signs changed. New signs are free. For **0 < ε ≤ 1/512** the result is
 
-**Label discipline:** every *external* entry is `CLAIM` until exact-head build +
-Comparator + standard-axiom audit + kernel replay pass. A claim that would kill
-a rank is not a kill until certified. Merged in-repo results carry their own
-exact labels (below and in each folder); `PURE` is used only where stated, with
-donor/prior-art credit, and a certified sub-result is not a kill of its parent
-rank unless the statements match exactly.
+$$
+\frac{\pi}{2\,2^{1/4}\sqrt{\varepsilon}}-11 < R(\varepsilon)
+ < \frac{\pi}{2\,2^{1/4}\sqrt{\varepsilon}}.
+$$
 
-## Certified in-repo results (exact labels)
+The theorem proves existence of a finite maximizing integer. Multiplication by
+√ε and squeezing identifies the unique leading coefficient. The additive
+constant 11 is an explicit uniform error, with no claim of optimality.
 
-- **Atlas #426 / v36 #404 · Coven–Meyerowitz T2:** `PURE` as *verified
-  transport* ([novel/426-coven-meyerowitz/](novel/426-coven-meyerowitz/),
-  PRs #138/#167) — donor mathematics and priority are Jitendra Prajapati's;
-  no new proof-priority claim. The least-period classification is in
-  [novel/426-period-spectrum/](novel/426-period-spectrum/).
-- **Erdős–Kleitman `e(13,4) = 7936`:** candidate-novel exact value,
-  unconditional Lean (`E13.e13`, zero sorry/native_decide, standard axioms;
-  [novel/e13-4-kleitman/](novel/e13-4-kleitman/)). `e(14,4) = 15992` is a
-  Lean formalization of the classical Frankl–Kupavskii value, not a new
-  exact value ([novel/e14-4-kleitman/](novel/e14-4-kleitman/)).
-- **Erdős–Kleitman `e(17,4) = 128888`:** candidate-novel exact value,
-  unconditional Lean, standard axioms (PR #173;
-  [novel/e17-4-kleitman/](novel/e17-4-kleitman/)). Priority note: the general
-  `s=4, n=4k+1` theorem and maximizer classification were subsequently
-  Palomar-registered by others (2026-12-20-000087); `e(13,4)`/`e(17,4)` here
-  are the earlier independent special cases, and the `e(21,4)` chunk route is
-  superseded. `e(18,4) = 258776` is classical
-  ([novel/e18-4-kleitman/](novel/e18-4-kleitman/)).
-- **Erdős–Kleitman `e(16,5) = 65116`:** exact unconditional Lean
-  theorem [`KleitmanE165Cert.e16_5`](novel/kleitman-e16-5/CertFinal.lean) (merged PR #371,
-  [exact-head CI](https://github.com/Svyable/500/actions/runs/51122207446);
-  [novel/kleitman-e16-5/](novel/kleitman-e16-5/)). The attaining family is
-  Frankl–Kupavskii's `P(5,3,4)` (arXiv:1607.06122v2, Definition 3);
-  maximality is candidate-novel, priority not established. The old profile-LP
-  gap `207` is historical, closed by the shifted-upset dual certificate.
-  The [root-only corrected submission snapshot](https://github.com/Svyable/500/pull/579)
-  has full definition comparison and three-kernel preflight; this is mechanical
-  evidence, not a registry or human-review claim.
-- **Matching `(r,n,s) = (8,25,3)`, target `591261`:** exact dual certificate
-  is computational; Lean `StoredOK` discharge in progress — batches 1–3 landed
-  727,570 of 1,915,570 rows (243 chunks through merged PR #364,
-  [exact-head CI](https://github.com/Svyable/500/actions/runs/51100853644);
-  [novel/339-matching-r8-tail/](novel/339-matching-r8-tail/)). The remaining
-  396 chunks and full kernel coefficient-bound assembly are open. Not Lean
-  end-to-end; no closure claim.
-- **Erdős 713(ii) adapter:** exponent-uniqueness + irrational-exponent bridge
-  negating the exact Formal Conjectures `parts.ii` shape from one bipartite
-  witness, Lean standard axioms (PR #349;
-  [research/erdos-713-adapter/](research/erdos-713-adapter/)).
-  Conditional on the donor interface (Kang–Wang–Zhao construction not
-  reproved here; no donor license file found in the Dec 22 audit) — not a
-  standalone resolution.
-- **Erdős 738:** exact Formal Conjectures statement proved as
-  transport/composition of the Hodor–Illingworth–Micek–Steiner finite
-  Gyárfás–Sumner theorem (Palomar 2026-12-16-000053, donor credit primary;
-  [research/erdos-738/](research/erdos-738/), PRs #202/#203). Human referee
-  pending; no novelty claim.
-- **Erdős 588 mechanism note:** donor proof (tokengr1nder/Epoch) verified by
-  replay at pinned commit; mechanism extracted in
-  [research/erdos-588-mechanism.md](research/erdos-588-mechanism.md)
-  (PR #206). Donor credit; registration unconfirmed.
-- **Atlas #476 · Rota rank six (vector case):** Lean proof over fields of
-  characteristic other than two and three, including characteristic five
-  ([novel/476-three-marks/](novel/476-three-marks/)); unrestricted
-  characteristics two and three and the general matroid conjecture remain
-  open here.
+[Theorem and proof](Sharp.lean) · [Underlying path problem](Phase.lean) ·
+[Self-contained reference](PathChallenge.lean) · [Literature comparison](PRIOR.md)
 
-## OpenAI Dec 12 batch → historical claim crosswalk
+## Model
 
-This table records the initial Dec 12 intake, not a live global solution-status
-catalogue. Later independent proofs or registration records require their own
-exact statement/provenance audit; no rank is promoted merely by this table.
+Each edge is a column supported on its two endpoints, with the sum of squared
+entries at most one. Each column gets a sign. Every vertex requires its absolute
+signed sum to be at most √2 + ε. Insertion joins two disjoint paths at their ends,
+with an independently chosen weight at each end of the new column. Both the old
+and new states must be feasible. This is worst-case repair from an existing
+signing, without restricting how it was chosen. It differs from choosing the
+old signing in anticipation of one particular update.
 
-| Rank | ProofAtlas problem | OpenAI family | Status |
-|---:|---|---|---|
-| 7 | abc Conjecture (Masser–Oesterlé) | 383 Diophantine: effective abc | CLAIM, statement-faithful, not independently replayed |
-| 9 | Extended RH for Dedekind zeta functions | 384 Extended RH | CLAIM; ProofAtlas status stale (Oct partial) |
-| 22 | Schanuel's conjecture | 382 Arithmetic tensor geometry | CLAIM (complex + p-adic) |
-| 45 | Bombieri–Lang, varieties of general type | 383 strong Bombieri–Lang | CLAIM |
-| 51 | Vojta's main height conjecture | 383 effective Vojta | CLAIM |
-| 69 | Zilber–Pink unlikely intersections | 383 effective mixed Zilber–Pink | CLAIM |
-| 74 | Mumford–Tate for abelian varieties | 382 manuscript only | NOT in Lean scope — do not count |
-| 129 | Leopoldt's conjecture | 382 Leopoldt / Gross–Kuz'min | CLAIM |
+Multiply all entries by √2, giving the budget 2+d with d=√2 ε. Signs of old
+entries can be normalized by multiplying rows and columns by signs. Choose a
+root row sign, fix the next column sign to make its incident entry nonnegative,
+then the next row sign to make the other entry nonnegative. Continue down each
+path, choosing freely at zero. Apply the same column changes to both signings,
+so the edit distance is unchanged. The bridge sign absorbs one of its entry
+signs, leaving a relative polarity. Swap arms to put its lighter end first.
+These elementary identifications explain the normalized Lean model. They are
+not a separate formal theorem about arbitrary matrix representations.
 
-Also claimed, no direct top-500 rank pinned yet: odd-zeta algebraic independence,
-four exponentials, finite-order Hecke / Artin L zeros.
+## Proof
 
-## Why this matters to Sven's lanes
+An arm has incoming and outgoing magnitudes aᵢ,bᵢ from the bridge out,
+with b₋₁=1. A length m repair can be forced exactly when some m-edge arm has
 
-- **abc (#7) certified ⇒ Erdős 936 quartet unconditional** modulo imported abc
-  dependency (Tier0 `AbcAt (1/2)` discharged). Certified reduction, not novel abc.
-- **ERH (#9) certified ⇒ RH/GRH hypotheses discharged in principle** for
-  explicit-formula / 820 / 855 lanes; analytic glue still owed. 462 RH lane already taken.
-- Schanuel / Bombieri–Lang / Vojta / Zilber–Pink: definition/mechanism donors.
+$$
+ b_{i-1}+a_i>2+d \quad(0\le i<m).
+$$
 
-## Kill protocol (per rank)
+Indeed choose the bridge sign to oppose the heavier endpoint load. The light
+entry has magnitude at most one. If needed, reverse signs of the light arm up
+to the first joint where the inequality fails. Internal absolute sums are
+unchanged and that joint tolerates either sign. Conversely duplicate a rigid
+arm. Equal versus opposite bridge polarities force reversal of one whole arm,
+regardless of which feasible signs are chosen. This is the earlier
+[exact criterion](https://github.com/Svyable/500/blob/b305c5941d92b2c846a9e81a8f544c1c82776eb1/research/path-signing-recourse/Phase.lean).
 
-1. Pin exact ProofAtlas statement + OpenAI Comparator statement; diff quantifiers.
-2. Exact-head build of the named solution module.
-3. Comparator run; `#print axioms` ⊆ {propext, Classical.choice, Quot.sound}.
-4. Independent kernel replay; license/attribution check before any import.
-5. Only then flip `CLAIM → KILLED` in `data/kills.csv` with commit + evidence links.
+Put r=√d, so 0 < r ≤ 1/16. Start at x=0. One step takes x=1−bᵢ₋₁
+to y=1−bᵢ. Write Δ=y−x and L=r²+xy. Rigidity and the disk constraint
+give Δ>L, hence the deficits increase. The crucial exact identity is
 
-See `docs/ALIGNMENT.md` and `data/kills.csv`.
+$$
+ \arctan(y/r)-\arctan(x/r)=\arctan(r\Delta/L).
+$$
 
-## Juiciest subfolders
+**Upper bound.** Each step gains at least arctan r. The last deficit is at
+most one. Thus (m+1) arctan r ≤ π/2. Since arctan r ≥ r/(1+r²) and
+πr/2 < 1, this gives mr < π/2.
 
-20 Lean-formalization targets in [`problems/`](problems/README.md): Tier S claim-kills (#7 #9 #22 #45 #51 #69 #129), Tier A top ranks, Tier B Sven lanes. Index: `data/juiciest.csv`; checker: `scripts/check_500.py`; elementary Lean statement core: `problems/lean/ElementaryStatements.lean` (core-only v4.36.0 exit 0, standard axioms; statements OPEN).
+**Lower bound.** Use s=r²+r⁴ and take a=1+x+s, b=√(2−a²), y=1−b.
+Every joint is strictly forced, even in the presence of ties elsewhere.
+While x ≤ 1/5 the step exists and x ≤ y ≤ 1/3. The identity
 
-## Atlas 460 · Heilbronn triangles
+$$
+ \Delta=L+\Delta^2/2+r^4+sx+s^2/2
+$$
 
-[Eleven points in the unit square](novel/460-heilbronn-11/) has Lean proofs of Goldberg’s
-attained 1/27 minimum and local uniqueness, plus a separate integer search over
-neighborhoods of a 13 × 19 grid. Global optimality remains open here.
+makes the error summable. From L ≥ 2rx, s ≤ 2r² and L ≥ r²,
+the last three terms together are at most 2rL. First obtain Δ ≤ 2L,
+then Δ ≤ (1+2r+Δ)L. Thus the angle after i steps is at most
+ir(1+2r) + rx. If ir+10r ≤ π/2 this forces x ≤ 1/5. Otherwise the
+complementary angle is at most 5r, contradicting ir ≤ 2 and x ≤ 1/3.
+Induction constructs every length satisfying mr+10r ≤ π/2. The first
+unattainable integer is one beyond the maximum, giving the extra unit of error.
 
-## Atlas 320 · Projective planes
+## Verification and scope
 
-[The ternary obstruction](novel/320-plane12/) excludes an incidence class of
-degree-three maximal arcs in order 12. Lean checks the secant argument and
-a weighted class-cover obstruction. The general existence question remains open.
+The single target is Phase.sharpPi. Run bash check.sh in this directory with
+elan and Python 3. The script builds with warnings fatal, checks named axiom
+lists, replays both modules against their imports, and checks the named
+transitive export in NanoDa. The replay uses leanchecker in separate processes.
+The integer controls check small arms separately. The Comparator reference carries
+a complete proof to keep it free of placeholders. Its statement and definitions
+are at the top for review. Its proof reproduces the needed development from the
+two source files, so it is not an independent mathematical derivation. A changed
+error bound tests whether Comparator actually enforces the statement.
 
-## Atlas 476 · Rota’s basis conjecture
-
-[Rank-six completion](novel/476-rota-six/) classifies failures on six
-two-block boards and proves a local repair theorem in Lean. Under the
-stated independence tests, three rows stay fixed and at most one swap
-in a specified fourth row suffices. The general conjecture remains open.
-
-[Rank-three direct sums](novel/476-direct-sums/) gives twelve transversal
-partitions with no common block for a sum of two rank-three matroids.
-The general construction works for any positive number of rank-three summands.
-
-[Rank-six vector bases](novel/476-three-marks/) proves Rota in Lean
-over fields of characteristic other than two and three. The
-characteristic-five case uses sixteen signed counts certified on 127
-nonterminal states. Over **every** field the proof also covers four
-bases adapted to one complete flag and two arbitrary bases, placed
-one at a time. The unrestricted cases in characteristics two and
-three remain open here. The general matroid conjecture remains open.
-
-## Atlas 15, 17, 43, 86, 391, 428 and 464 · Prime patterns
-
-[Prime windows and prescribed gaps](novel/015-prime-patterns/) proves
-the exact cost of adding offsets with specified residue counts and the
-sharp packing bound for translates of a 447-point admissible tuple.
-The qualitative prime tuple conjecture is equivalent to a uniform
-condition allowing a small fraction of failed primality tests.
-[Interval capacities](novel/015-prime-patterns/FRONTIER.md) gives an
-exact deletion theorem and a 12,173-point pattern with a surplus of 229.
-All seven ranked questions remain open here.
-
-[Short prime packings](novel/391-prime-packing/) reduces the qualitative
-prime tuple conjecture to approximate hits on one sequence of short
-admissible sets. The same sequence works for every target set of
-natural numbers. The finite surplus fraction rises to
-1,018/43,725. A fixed 1/43 tolerance in these intervals would force
-arbitrarily many disjoint violations of #391 by at least two primes.
-That tolerance is an open hypothesis.
-
-## License
-
-Original contributions to this repository are licensed under the [Apache License, Version 2.0](LICENSE), unless otherwise indicated. Existing third-party material retains its own license and attribution. See individual source headers and project directories for specific notices.
+For a mechanical preflight use comparator.json at the repository root. No registry submission or acceptance is claimed.
