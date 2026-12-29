@@ -27,8 +27,8 @@ theorem count_nodup_if_mem {A : Type*} [DecidableEq A] (xs : List A) (a : A)
     have h := List.nodup_cons.mp hn
     by_cases he : x=a
     · subst x
-      simp [List.count_cons,h.1,ih h.2]
-    · simp [List.count_cons,he,Ne.symm he,ih h.2]
+      simp [h.1,ih h.2]
+    · simp [he,Ne.symm he,ih h.2]
 theorem mask_single_cancel : ∀ r a b : Fin 9,
     ({r,a}:Finset (Fin 9))={r,b}→a=b := by decide +kernel
 theorem mask_pair_inj : ∀ p q : Fin 9×Fin 9,
@@ -317,7 +317,7 @@ theorem numeric_parent_count9 (M : Finset (Fin 9)) :
       have hv : (C9NineFourKey.label9 u).val=u := Nat.mod_eq_of_lt hu'
       by_cases he : M={C9NineFourKey.label9 u}
       · simp [f,he,hv]
-      · simp [f,he,Ne.symm he,hv]
+      · simp [f,he,Ne.symm he]
   rw [hcount _ (fun u hu=>List.mem_range.mp hu)]
   have hn : ((List.range 9).map C9NineFourKey.label9).Nodup := by decide +kernel
   have he : ((List.range 9).map C9NineFourKey.label9).toFinset=(univ : Finset (Fin 9)) := by decide +kernel
