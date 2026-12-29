@@ -41,6 +41,7 @@ theorem qcap {z : V} (hz : z∈T.O9s) : T.qR1 z≤1 := by
   have h := F.small_slack.2
   by_contra! ho
   have hlocal := T.multi_parent_loss9 z (by omega : 2≤T.qR1 z)
+  change 2 ≤ (T.qR1 z-1)*T.lR1 z at hlocal
   have hle := single_le_sum (f:=fun y=> (T.qR1 y-1)*T.lR1 y)
     (fun _ _=>Nat.zero_le _) hz
   omega
@@ -49,8 +50,9 @@ include F in
 theorem lcap {z : V} (hz : z∈T.O9s) : T.lR1 z≤2 := by
   have h := F.qcap hz
   by_cases h0 : T.qR1 z=0
-  · rw [T.raw_label_zero_of_no_spoke9 h0]
-    decide
+  · have hl0 := T.raw_label_zero_of_no_spoke9 h0
+    change T.lR1 z=0 at hl0
+    omega
   · have h1 : T.qR1 z=1 := by omega
     have hc := T.q1_raw_weight_cases9 F.cubic F.girth h1
     change T.lR1 z=1 ∨ T.lR1 z=2 at hc
@@ -62,6 +64,8 @@ theorem totals :
   have hl := T.raw_budget_exact9 F.cubic F.girth
   have hq := T.outside_spoke_degree_total9 F.cubic F.girth
   rw [F.spokes,F.direct] at hl hq
+  change (∑ z∈T.O9s,T.lR1 z)+6=2*8 at hl
+  change (∑ z∈T.O9s,T.qR1 z)+6+9=3*8 at hq
   exact ⟨by omega,by omega⟩
 
 include F in
@@ -69,8 +73,9 @@ theorem unique_high {u v : V} (hu : u∈T.O9s) (hv : v∈T.O9s)
     (hlu : 2≤T.lR1 u) (hlv : 2≤T.lR1 v) :
     u=v := by
   have hsum : (∑ z∈T.O9s,(T.lR1 z-T.qR1 z))=1 := by
-    have h := sum_congr rfl (fun z (_ : z∈T.O9s)=>
-      Nat.add_sub_of_le (T.raw_label_ge_spokes9 z))
+    have h : (∑ z∈T.O9s,(T.qR1 z+(T.lR1 z-T.qR1 z)))=∑ z∈T.O9s,T.lR1 z :=
+      sum_congr rfl (fun z (_ : z∈T.O9s)=>
+        Nat.add_sub_of_le (show T.qR1 z≤T.lR1 z from T.raw_label_ge_spokes9 z))
     rw [sum_add_distrib,F.totals.2,F.totals.1] at h
     omega
   by_contra hne
@@ -164,7 +169,7 @@ theorem quiet_has_positive {u : V} (hu : u∈T.O9s)
     have hle := single_le_sum (f:=T.lR1) (fun _ _=>Nat.zero_le _) hv
     change T.lR1 v≤T.massR1 u at hle
     have hlv : T.lR1 v=0 := by omega
-    have hqv := T.raw_label_ge_spokes9 v
+    have hqv : T.qR1 v≤T.lR1 v := T.raw_label_ge_spokes9 v
     have hq0 : T.qR1 v=0 := by omega
     have hpv := T.q0_path_zero9 hq0
     change (T.spokePathLabels9 v).card=0 at hpv
@@ -229,7 +234,7 @@ theorem contradiction : False := by
   have hwO := (mem_inter.mp hw).2
   have hwq0 : T.qR1 w≠0 := by
     intro h
-    have h0 := T.raw_label_zero_of_no_spoke9 h
+    have h0 : T.lR1 w=0 := T.raw_label_zero_of_no_spoke9 h
     omega
   have hwq : T.qR1 w=1 := by have h := F.qcap hwO; omega
   have hwm : 0<T.massR1 w := by
