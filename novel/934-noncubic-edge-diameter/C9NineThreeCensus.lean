@@ -1,48 +1,41 @@
 /- Copyright (c) 2026 Sven Hardy Benson. SPDX-License-Identifier: Apache-2.0
 Explicit finite three-direct census. -/
 module
-public import C9NineThreeFrames
+public import C9NineThreeCensusCore0
+public import C9NineThreeCensusCore1
+public import C9NineThreeCensusCore2
+public import C9NineThreeCensusCore3
+public import C9NineThreeCensusCore4
+public import C9NineThreeCensusCore5
+public import C9NineThreeCensusCore6
+public import C9NineThreeCensusCore7
+public import C9NineThreeCensusCore8
+public import C9NineThreeCensusCore9
+public import C9NineThreeCensusCore10
+public import C9NineThreeCensusCore11
+public import C9NineThreeCensusCore12
+public import C9NineThreeCensusCore13
+public import C9NineThreeCensusCore14
+public import C9NineThreeCensusCore15
+public import C9NineThreeCensusCore16
+public import C9NineThreeCensusCore17
+public import C9NineThreeCensusCore18
+public import C9NineThreeCensusCore19
+public import C9NineThreeCensusCore20
+public import C9NineThreeCensusCore21
+public import C9NineThreeCensusCore22
+public import C9NineThreeCensusCore23
+public import C9NineThreeCensusCore24
+public import C9NineThreeCensusCore25
+public import C9NineThreeCensusCore26
+public import C9NineThreeCensusCore27
+public import C9NineThreeCensusCore28
+public import C9NineThreeCensusCore29
 @[expose] public section
 namespace C9NineThree
 open C9Loss4
 set_option maxHeartbeats 0
 set_option maxRecDepth 100000
-def coverCore (es : List Edge) : Bool :=
-  let candidates := frames.filter (fun f=>f.direct==es)
-  ((generatedShared es).filter frameGood).all (fun f=>candidates.any (sameFrame f))
-
-theorem direct_coverage : directCores.all (fun es=>listedCores.contains es)=true := by decide +kernel
-
-theorem cover0 : coverCore dc0=true := by decide +kernel
-theorem cover1 : coverCore dc1=true := by decide +kernel
-theorem cover2 : coverCore dc2=true := by decide +kernel
-theorem cover3 : coverCore dc3=true := by decide +kernel
-theorem cover4 : coverCore dc4=true := by decide +kernel
-theorem cover5 : coverCore dc5=true := by decide +kernel
-theorem cover6 : coverCore dc6=true := by decide +kernel
-theorem cover7 : coverCore dc7=true := by decide +kernel
-theorem cover8 : coverCore dc8=true := by decide +kernel
-theorem cover9 : coverCore dc9=true := by decide +kernel
-theorem cover10 : coverCore dc10=true := by decide +kernel
-theorem cover11 : coverCore dc11=true := by decide +kernel
-theorem cover12 : coverCore dc12=true := by decide +kernel
-theorem cover13 : coverCore dc13=true := by decide +kernel
-theorem cover14 : coverCore dc14=true := by decide +kernel
-theorem cover15 : coverCore dc15=true := by decide +kernel
-theorem cover16 : coverCore dc16=true := by decide +kernel
-theorem cover17 : coverCore dc17=true := by decide +kernel
-theorem cover18 : coverCore dc18=true := by decide +kernel
-theorem cover19 : coverCore dc19=true := by decide +kernel
-theorem cover20 : coverCore dc20=true := by decide +kernel
-theorem cover21 : coverCore dc21=true := by decide +kernel
-theorem cover22 : coverCore dc22=true := by decide +kernel
-theorem cover23 : coverCore dc23=true := by decide +kernel
-theorem cover24 : coverCore dc24=true := by decide +kernel
-theorem cover25 : coverCore dc25=true := by decide +kernel
-theorem cover26 : coverCore dc26=true := by decide +kernel
-theorem cover27 : coverCore dc27=true := by decide +kernel
-theorem cover28 : coverCore dc28=true := by decide +kernel
-theorem cover29 : coverCore dc29=true := by decide +kernel
 theorem cover_of_mem (es : List Edge) (h : es∈listedCores) : coverCore es=true := by
   simp only [listedCores,List.mem_cons,List.not_mem_nil,or_false] at h
   rcases h with h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h
