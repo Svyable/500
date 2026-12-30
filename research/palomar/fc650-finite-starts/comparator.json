@@ -1,0 +1,16 @@
+{
+  "challenge_module": "Challenge",
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Erdos650.windowMatching_real_iff_nat",
+    "Erdos650.windowMatching_real_iff_finite",
+    "Erdos650.windowMatching_real_iff_lcm",
+    "Erdos650.f_eq_sSup_finite_starts",
+    "Erdos650.windowMatching_real_iff_event_starts"
+  ]
+}
