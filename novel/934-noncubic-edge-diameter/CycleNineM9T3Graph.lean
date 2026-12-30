@@ -60,6 +60,7 @@ theorem positiveEdges_shape (es : List Edge) (ss : List (List Nat))
   have hu' := List.mem_range.mp hu
   have hg := parents_row_guard es ss hs ((C9NineThree.parents ⟨es,ss⟩).getD u []) (by rw [C9NineFourKey.getD_at _ _ _ hu']; exact List.get_mem _ _)
   have hv' := hg.2.1 v hv
+  change u<(C9NineThree.parents ⟨es,ss⟩).length at hu'
   change 18≤18+u ∧ 18+u<18+(C9NineThree.parents ⟨es,ss⟩).length ∧ 9≤9+v ∧ 9+v<18
   omega
 
@@ -122,9 +123,9 @@ theorem nativeLab_injective (xs : List V) (hn : xs.Nodup) (he : xs.toFinset=T.L9
     change a-18=b-18 at heq
     omega
 
-noncomputable def nativeParents (F : NineSpokeThreeContext T) :=
+noncomputable def nativeParents (_F : NineSpokeThreeContext T) :=
   C9NineThree.parents ⟨sortedNumericList T,sortedShared T⟩
-noncomputable def nativePositiveEdges (F : NineSpokeThreeContext T) :=
+noncomputable def nativePositiveEdges (_F : NineSpokeThreeContext T) :=
   C9NineThree.positiveEdges ⟨sortedNumericList T,sortedShared T⟩
 noncomputable def nativeFullCoreEdges (F : NineSpokeThreeContext T) :=
   baseEdges++sortedCoords T++F.nativePositiveEdges
