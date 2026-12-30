@@ -42,51 +42,51 @@ theorem parentDegreeOK_down (es : List Edge) {a b : List (List Nat)}
   apply decide_eq_true
   omega
 
-def chooseSharedPruned (es req : List Edge) (prefix : List (List Nat))
+def chooseSharedPruned (es req : List Edge) (pref : List (List Nat))
     (xs : List (List Nat)) (B : Nat) : List (List (List Nat)) :=
-  if parentDegreeOK es prefix && coversDemands req (prefix++xs) then
+  if parentDegreeOK es pref && coversDemands req (pref++xs) then
     match xs with
     | [] => [[]]
     | x::rs =>
       if (x.length-1)*x.length≤B then
-        (chooseSharedPruned es req (prefix++[x]) rs (B-(x.length-1)*x.length)).map (fun ys=>x::ys) ++
-          chooseSharedPruned es req prefix rs B
-      else chooseSharedPruned es req prefix rs B
+        (chooseSharedPruned es req (pref++[x]) rs (B-(x.length-1)*x.length)).map (fun ys=>x::ys) ++
+          chooseSharedPruned es req pref rs B
+      else chooseSharedPruned es req pref rs B
   else []
 
 theorem pruneGuard (es req : List Edge) {ms xs : List (List Nat)}
-    (h : ms.Sublist xs) (prefix : List (List Nat))
-    (hd : parentDegreeOK es (prefix++ms)=true)
-    (hc : coversDemands req (prefix++ms)=true) :
-    (parentDegreeOK es prefix && coversDemands req (prefix++xs))=true := by
-  have hp : parentDegreeOK es prefix=true :=
-    parentDegreeOK_down es (by simpa using (List.Sublist.slnil : [].Sublist ms).append_left prefix) hd
-  have hcover := coversDemands_mono req (h.append_left prefix) hc
+    (h : ms.Sublist xs) (pref : List (List Nat))
+    (hd : parentDegreeOK es (pref++ms)=true)
+    (hc : coversDemands req (pref++ms)=true) :
+    (parentDegreeOK es pref && coversDemands req (pref++xs))=true := by
+  have hp : parentDegreeOK es pref=true :=
+    parentDegreeOK_down es (by simpa using (List.Sublist.slnil : [].Sublist ms).append_left pref) hd
+  have hcover := coversDemands_mono req (h.append_left pref) hc
   rw [hp,hcover]
   rfl
 
 theorem chooseSharedPruned_complete (es req : List Edge) {ms xs : List (List Nat)}
-    (h : ms.Sublist xs) (prefix : List (List Nat)) (B : Nat)
-    (hb : loss ms≤B) (hd : parentDegreeOK es (prefix++ms)=true)
-    (hc : coversDemands req (prefix++ms)=true) :
-    ms∈chooseSharedPruned es req prefix xs B := by
-  induction h generalizing prefix B with
+    (h : ms.Sublist xs) (pref : List (List Nat)) (B : Nat)
+    (hb : loss ms≤B) (hd : parentDegreeOK es (pref++ms)=true)
+    (hc : coversDemands req (pref++ms)=true) :
+    ms∈chooseSharedPruned es req pref xs B := by
+  induction h generalizing pref B with
   | slnil =>
-    have hg := pruneGuard es req List.Sublist.slnil prefix hd hc
+    have hg := pruneGuard es req List.Sublist.slnil pref hd hc
     simp [chooseSharedPruned,hg]
   | @cons s xs e h ih =>
-    have hg := pruneGuard es req (List.Sublist.cons e h) prefix hd hc
+    have hg := pruneGuard es req (List.Sublist.cons e h) pref hd hc
     by_cases he : (e.length-1)*e.length≤B
     · simp only [chooseSharedPruned,hg,ite_true,he,List.mem_append]
-      exact Or.inr (ih prefix B hb hd hc)
+      exact Or.inr (ih pref B hb hd hc)
     · simp only [chooseSharedPruned,hg,ite_true,he,ite_false]
-      exact ih prefix B hb hd hc
+      exact ih pref B hb hd hc
   | @cons_cons s xs e h ih =>
-    have hg := pruneGuard es req (List.Sublist.cons_cons e h) prefix hd hc
+    have hg := pruneGuard es req (List.Sublist.cons_cons e h) pref hd hc
     have he : (e.length-1)*e.length≤B := by simp [loss] at hb; omega
     have ht : loss s≤B-(e.length-1)*e.length := by simp [loss] at hb ⊢; omega
-    have hd' : parentDegreeOK es ((prefix++[e])++s)=true := by simpa [List.append_assoc] using hd
-    have hc' : coversDemands req ((prefix++[e])++s)=true := by simpa [List.append_assoc] using hc
+    have hd' : parentDegreeOK es ((pref++[e])++s)=true := by simpa [List.append_assoc] using hd
+    have hc' : coversDemands req ((pref++[e])++s)=true := by simpa [List.append_assoc] using hc
     simp only [chooseSharedPruned,hg,ite_true,he,List.mem_append]
     exact Or.inl (List.mem_map_of_mem (ih _ _ ht hd' hc'))
 
@@ -101,6 +101,7 @@ theorem generatedPruned_complete (f : Frame)
     f∈generatedSharedPruned f.direct := by
   cases f with
   | mk direct shared =>
+    unfold generatedSharedPruned
     apply List.mem_map.mpr
     exact ⟨shared,chooseSharedPruned_complete direct (missingDemands direct) hs [] 8 hl hd hc,rfl⟩
 
