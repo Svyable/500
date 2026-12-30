@@ -60,7 +60,7 @@ theorem pruneGuard (es req : List Edge) {ms xs : List (List Nat)}
     (hc : coversDemands req (pref++ms)=true) :
     (parentDegreeOK es pref && coversDemands req (pref++xs))=true := by
   have hp : parentDegreeOK es pref=true :=
-    parentDegreeOK_down es (by simpa using (List.Sublist.slnil : [].Sublist ms).append_left pref) hd
+    parentDegreeOK_down es (by simp) hd
   have hcover := coversDemands_mono req (h.append_left pref) hc
   rw [hp,hcover]
   rfl
@@ -72,8 +72,8 @@ theorem chooseSharedPruned_complete (es req : List Edge) {ms xs : List (List Nat
     ms∈chooseSharedPruned es req pref xs B := by
   induction h generalizing pref B with
   | slnil =>
-    have hg := pruneGuard es req List.Sublist.slnil pref hd hc
-    simp [chooseSharedPruned,hg]
+    simp only [List.append_nil] at hd hc
+    simp [chooseSharedPruned,hd,hc]
   | @cons s xs e h ih =>
     have hg := pruneGuard es req (List.Sublist.cons e h) pref hd hc
     by_cases he : (e.length-1)*e.length≤B
