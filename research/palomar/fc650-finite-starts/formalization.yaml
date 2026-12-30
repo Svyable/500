@@ -1,0 +1,91 @@
+version: "v0.4"
+project:
+  name: "Erdős 650 finite event-start reduction for open-window matching"
+  description: >-
+    For a fixed finite set of positive integer labels and integral window
+    width, a matching of distinct labels to distinct multiples exists at
+    every real start at least one exactly when it exists at start one and
+    the multiples of the labels through one least common multiple period.
+    Flooring the start, translating by a positive common period, and retaining
+    matching witnesses between consecutive event starts establish the finite
+    reduction. The extremal function retains its original quantifiers over
+    all ground-set sizes and label sets. This is the five-lemma API already
+    reviewed in Formal Conjectures PR 10636, not a solution to the original
+    2N extremal-value problem or the separate 3N extension.
+  authors: ["Sven Hardy Benson"]
+  responsible_maintainers: ["Sven Hardy Benson"]
+  license: "Apache-2.0"
+repository:
+  role: "substantive-development"
+classification:
+  arxiv: ["math.CO", "math.NT"]
+  msc2020: ["11B75","05C70"]
+sources:
+  - title: "Erdős Problem 650"
+    location: "https://www.erdosproblems.com/650"
+    type: "other"
+    relationship: "background"
+    note: "Original matching problem, not claimed solved by this reduction."
+  - title: "Formal Conjectures PR 10636 and matching definition"
+    location: "https://github.com/google-deepmind/formal-conjectures/pull/10636"
+    type: "other"
+    relationship: "adapts"
+    note: "Five exact theorem signatures and the two shared definition bodies match live FC head ae2ffd11fe33f4a60fd2c9c8ad6ea680715dfa0e. The Formal Conjectures Authors' Apache-2.0 headers are preserved."
+  - title: "Existing checked proof package for FC 10636"
+    location: "https://github.com/Svyable/erdos-650/tree/b05569d6d6c0f7057d0b8ef43d180f715ca4056a/palomar-finite-starts"
+    type: "other"
+    authors: ["Sven Hardy Benson"]
+    relationship: "adapts"
+    note: "The entire proof bodies and pinned dependency manifest are copied unchanged from this prior package. Its native, Comparator, Con-ron, and NanoDa run 50672654786 passed. This submission repackages the same formalization under the current mechanical workflow, not a new theorem."
+status:
+  scope: >-
+    Five API theorem targets: integer starts, finite period starts, LCM
+    period starts, finite-start characterization of f, and sparse event
+    start testing. Positivity of labels and a positive common period are
+    imposed where stated. Only the x quantifier becomes finite for each
+    fixed input; N and A still range over all original possibilities.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext","Classical.choice","Quot.sound"]
+automation:
+  methods:
+    - method: "agent"
+      models: ["OpenAI ChatGPT"]
+      framework: "Maintainer-directed Lean formalization"
+      tool_setup: "Lean 4.37.1, Mathlib, Comparator, Con-ron, NanoDa, GitHub Actions"
+      prompting_notes: "Prior proved API statements and theorem bodies preserved exactly; metadata and Comparator packaging adapted to the current official preflight."
+  notes: "Sven Hardy Benson directed development; AI assistance was used in formalization, verification and packaging."
+fidelity:
+  divergences: >-
+    The two definitions f and WindowMatching and all five statement
+    signatures match the current FC PR. The proved theorem bodies match
+    the exact previously verified standalone source. This reduction is not
+    an extremal-value formula, not a claimed closure of the original
+    Erdős problem, not an open 3N result, and not evidence of mathematical
+    priority. No FC files, reviewed heads or upstream pull requests modified.
+review:
+  status: "self-assessed"
+  notes: "Existing FC #10636 reviewed and approved on finite-start API; this registration snapshot itself has not been externally reviewed or submitted."
+alignment:
+  namespace: "Erdos650"
+  statements:
+    - source: "Real starts iff integer starts"
+      lean: "Erdos650.windowMatching_real_iff_nat"
+      module: "Challenge"
+      status: "proved"
+    - source: "Real starts iff finite common-period starts"
+      lean: "Erdos650.windowMatching_real_iff_finite"
+      module: "Challenge"
+      status: "proved"
+    - source: "Real starts iff starts through least common multiple"
+      lean: "Erdos650.windowMatching_real_iff_lcm"
+      module: "Challenge"
+      status: "proved"
+    - source: "Finite characterization of original extremal function"
+      lean: "Erdos650.f_eq_sSup_finite_starts"
+      module: "Challenge"
+      status: "proved"
+    - source: "Only start one and label-multiple events required"
+      lean: "Erdos650.windowMatching_real_iff_event_starts"
+      module: "Challenge"
+      status: "proved"
