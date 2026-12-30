@@ -18,7 +18,7 @@ include K
 theorem actual_bbLegal : C9NineThree.bbLegal K.localFrame K.bbList=true := by
   have hs := congrArg Option.isSome K.bb_safe
   unfold C9NineThree.bbLegal
-  apply Bool.and_eq_true.mpr
+  rw [Bool.and_eq_true]
   refine ⟨?_,by simpa using hs⟩
   apply List.all_eq_true.mpr
   intro b hb

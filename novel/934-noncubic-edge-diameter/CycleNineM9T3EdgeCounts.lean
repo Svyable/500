@@ -48,7 +48,7 @@ theorem sum_neighbours_length934 (n : Nat) (es : List C9Loss4.Edge)
     have hA : (∑ u∈Finset.range n,if u=a then (1:Nat) else 0)=1 := by simp [ha]
     have hB : (∑ u∈Finset.range n,if u=b then (1:Nat) else 0)=1 := by simp [hb]
     rw [hA,hB]
-    simp <;> omega
+    simp; omega
 
 namespace Cycle9Frame
 namespace NineSpokeThreeContext
