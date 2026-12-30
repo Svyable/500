@@ -1,0 +1,7 @@
+# Erdős 650 finite event-start reduction
+
+This held registration package contains byte-identical Challenge and Solution sources, Lean toolchain, Lake configuration and frozen dependency manifest from the already-proved [Svyable/erdos-650 #142](https://github.com/Svyable/erdos-650/tree/b05569d6d6c0f7057d0b8ef43d180f715ca4056a/palomar-finite-starts). The original Formal Conjectures Authors' Apache-2.0 notice is retained. No theorem body is changed.
+
+The two mathematical definition bodies and all five Challenge statement signatures were compared directly with approved FC #10636 current head ae2ffd11fe33f4a60fd2c9c8ad6ea680715dfa0e, and all five proof bodies also match the prior standalone fork 4eb6e1c70997eca23d85662f91713193fa3247c9. The prior [exact Comparator run](https://github.com/Svyable/erdos-650/actions/runs/50672654786) checked the shared definitions directly, and accepted all five theorem proofs in Lean, Con-ron, and NanoDa, with standard-only named audits.
+
+The current Comparator configuration selects only the five theorem targets; both definitions are fixed, identical inputs, not solver holes. The current Palomar official full mechanical check is independent of the prior custom workflow. This is an API reduction for fixed inputs, not an original Erdős 650 2N result (the existing FC file credits the published solution) or the separate open-3N extension. No novelty or registration claim.
