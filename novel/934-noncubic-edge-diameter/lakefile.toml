@@ -450,3 +450,9 @@ name = "C9ThreeDemandFrames31"
 
 [[lean_lib]]
 name = "C9ThreeDemandAll417"
+
+[[lean_lib]]
+name = "C9NineThreePrunedCensus"
+
+[[lean_lib]]
+name = "CycleNineM9T3PrunedDemand"
