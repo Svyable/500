@@ -1,0 +1,17 @@
+name: FC650 finite-start official Palomar preflight
+on:
+  push:
+    branches: [audit/fc650-finite-starts-20261230]
+permissions:
+  contents: read
+jobs:
+  palomar-preflight:
+    uses: PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml@e6254aed82dfc3bace3b4a7109c2c29a1cca56e8
+    with:
+      repository: Svyable/500
+      commit: 593fdd015fa35cce3be3591955aaa33540d6261e
+      pipeline_commit: e6254aed82dfc3bace3b4a7109c2c29a1cca56e8
+      request_id: fc650dec30ab
+      mode: full
+      execution_profile: palomar-standard-v1
+      options: '{"project_path":"research/palomar/fc650-finite-starts","comparator_config_path":"research/palomar/fc650-finite-starts/comparator.json","authorization_relationship":"I am a responsible author or maintainer"}'
