@@ -49,7 +49,9 @@ theorem frameGood_native : C9NineThree.frameGood K.frame=true := by
 theorem frame_directGood (hc : C9NineFourKey.canonicalDirect (numericList T)=true) :
     C9NineThree.directGood K.frame.direct=true := by
   obtain ⟨_,_,hd,hkey,hsafe⟩ := F.directContext.sorted_direct_contract hc
-  exact Bool.and_eq_true.mpr ⟨Bool.and_eq_true.mpr ⟨hd,hkey⟩,hsafe⟩
+  unfold C9NineThree.directGood
+  simp only [Bool.and_eq_true]
+  first | exact ⟨⟨hd,hkey⟩,hsafe⟩ | exact ⟨hd,hkey,hsafe⟩
 
 end NativeCoreContext
 end NineSpokeThreeContext
