@@ -1,0 +1,105 @@
+name: Held B3 signed residue ledger proof
+on:
+  push:
+    branches: ['ci/241-signed-residue-ledger']
+    paths: ['.github/workflows/241-signed-residue-ledger.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ac3b462659ac369982ca47f900761c289c2c10ca
+          persist-credentials: false
+      - name: Exact immutable source, native dependency pins and arithmetic
+        shell: bash
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "ac3b462659ac369982ca47f900761c289c2c10ca"
+          src=research/erdos241-signed-residue-ledger
+          native=research/erdos241-counting-api
+          test "$(git hash-object "$src/SignedResidue.lean")" = fd71e03c26c8dbbe45b9c6bf3f73d677ae639b78
+          test "$(git hash-object "$src/check_residues.py")" = 7536ecbac48096dbc67062b6ce4b97f8e2eab581
+          test "$(git hash-object "$native/GreenLemma16.lean")" = e39839d681274149d5d6f46e77cb9b2889bb3b4d
+          test "$(git hash-object "$native/CountingAPI.lean")" = aaab577323eccf0a10aeaa19a9565f948618d424
+          test "$(git hash-object "$native/lakefile.toml")" = 4926303e2abd56b41f5b7b233099549a27ce2d16
+          test "$(git hash-object "$native/lake-manifest.json")" = 061ea33d9a5ca719c5da24c7c05eb9eadfa33a94
+          test "$(git hash-object "$native/lean-toolchain")" = 00f848359b1cdaf7c12cd6b7acc5b4364752e154
+          python3 "$src/check_residues.py"
+          python3 -O "$src/check_residues.py"
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$src/SignedResidue.lean"; then exit 1; fi
+          cp "$src/SignedResidue.lean" "$native/SignedResidue.lean"
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("research/erdos241-counting-api/lakefile.toml")
+          x=p.read_text()
+          assert x.count('roots = [') == 1
+          p.write_text(x.replace('roots = [','roots = ["SignedResidue", '))
+          PY
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Selective native target build and direct warning-fatal
+        shell: bash
+        working-directory: research/erdos241-counting-api
+        run: |
+          set -euxo pipefail
+          lake exe cache get Mathlib/Tactic.lean Mathlib/Data/ZMod/Basic.lean Mathlib/Data/Sym/Card.lean Mathlib/Algebra/Order/BigOperators/Group/Multiset.lean Mathlib/Data/Finset/Interval.lean Mathlib/Data/Int/Interval.lean Mathlib/Data/Finset/Card.lean Mathlib/Data/Finset/Prod.lean Mathlib/Data/Finset/Image.lean Mathlib/Algebra/BigOperators/Group/Finset/Piecewise.lean Mathlib/Algebra/Order/BigOperators/Group/Finset.lean Mathlib/Algebra/BigOperators/Ring/Finset.lean
+          lake build SignedResidue
+          lake env lean -DwarningAsError=true SignedResidue.lean
+      - name: All named public theorem standard-only axiom audits
+        shell: bash
+        working-directory: research/erdos241-counting-api
+        run: |
+          set -euxo pipefail
+          cat > SignedResidueAudit.lean <<'LEAN'
+          import SignedResidue
+          #print axioms SignedResidue241.mem_ordered
+          #print axioms SignedResidue241.mem_sorted
+          #print axioms SignedResidue241.mem_diagonal
+          #print axioms SignedResidue241.mem_genuine
+          #print axioms SignedResidue241.mem_degenerate
+          #print axioms SignedResidue241.genuine_injective
+          #print axioms SignedResidue241.genuine_avoids_negative
+          #print axioms SignedResidue241.b3_iff_signed_certificate
+          #print axioms SignedResidue241.ordered_count
+          #print axioms SignedResidue241.diagonal_count
+          #print axioms SignedResidue241.ordered_diagonal_eq_twice_sorted
+          #print axioms SignedResidue241.degenerate_count
+          #print axioms SignedResidue241.genuine_count_doubled
+          #print axioms SignedResidue241.signed_residue_capacity
+          #print axioms SignedResidue241.cubic_residue_capacity
+          #print axioms SignedResidue241.positive_window_capacity
+          #print axioms SignedResidue241.nClass_sum
+          #print axioms SignedResidue241.parity_charge_doubled
+          #print axioms SignedResidue241.unrefined_positive_window
+          #print axioms SignedResidue241.control_not_b3
+          #print axioms SignedResidue241.control_prefix_exact
+          #print axioms SignedResidue241.control_all_prefixes
+          #print axioms SignedResidue241.control_odd_collision
+          LEAN
+          lake env lean -DwarningAsError=true SignedResidueAudit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          names = re.findall(r'^#print axioms (.+)$', open('SignedResidueAudit.lean').read(), re.M)
+          assert len(names)==23
+          text = open('audit.log').read()
+          for n in names:
+              full = r"'" + re.escape(n) + r"'"
+              if re.search(full+r" does not depend on any axioms", text):
+                  continue
+              m = re.search(full+r" depends on axioms: \[([^\]]*)\]", text)
+              if not m:
+                  raise RuntimeError('missing audit: '+n)
+              axioms={a.strip() for a in m.group(1).split(',') if a.strip()}
+              assert axioms <= {'propext','Classical.choice','Quot.sound'},(n,axioms)
+          print(f"PASS: {len(names)} named standard-only axiom audits")
+          PY
+      - name: Independent fresh target replay
+        shell: bash
+        working-directory: research/erdos241-counting-api
+        run: |
+          set -euxo pipefail
+          lake env leanchecker --fresh --verbose SignedResidue
