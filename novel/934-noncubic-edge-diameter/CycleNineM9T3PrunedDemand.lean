@@ -244,6 +244,7 @@ theorem native_missing_clauses :
       simp [hh] at hm
     · apply List.any_eq_true.mpr
       have hj' : b∈s := by simpa using hj
+      change a∈s at hi
       exact ⟨s,hs,by simp [C9NineThree.maskMeets,hi,hj']⟩
   · rcases K.row_three_to_core_clause (i+1).isLt (by omega : 9+j.val<18) (near_sound _ _ _ _ h) with p|⟨s,hs,hi,hj,h9⟩
     · have hh := near_complete _ _ _ _ p
