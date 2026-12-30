@@ -1,4 +1,4 @@
-name: Erdos 934 reduced full-predicate core0 census (Std only)
+name: Erdos 934 reduced full-predicate cores1-5 census (Std only)
 on:
   push:
     branches: [research/934-m9-three-static-capacity-held]
@@ -22,7 +22,7 @@ jobs:
       - name: Exact core scope and source integrity
         run: |
           set -euo pipefail
-          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' C9NineThreePrunedCensus.lean C9NineThreePrunedCoverage.lean; then exit 1; fi
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' C9NineThreePrunedCensus.lean C9NineThreePrunedCoverage.lean C9NineThreePrunedCover1.lean C9NineThreePrunedCover2.lean C9NineThreePrunedCover3.lean C9NineThreePrunedCover4.lean C9NineThreePrunedCover5.lean; then exit 1; fi
           test "$(git hash-object C9Collision.lean)" = 93a9ecee20985b85beb7d43a29b74b7aeb866454
           test "$(git hash-object C9CollisionSearch.lean)" = 88be5434168cf2b759eb0935256018f1948093c8
           test "$(git hash-object C9EightTwoModel.lean)" = f83fe59c5b3d3f56d3710b6a05c2f2fa5d3d53e6
@@ -38,14 +38,14 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/nb"
           export LEAN_PATH="$RUNNER_TEMP/nb"
-          for m in C9Loss4Model C9NineFourModel C9NineThreeModel C9NineThreePrunedCensus C9NineThreeFrames C9NineThreePrunedCoverage; do
+          for m in C9Loss4Model C9NineFourModel C9NineThreeModel C9NineThreePrunedCensus C9NineThreeFrames C9NineThreePrunedCoverage C9NineThreePrunedCover1 C9NineThreePrunedCover2 C9NineThreePrunedCover3 C9NineThreePrunedCover4 C9NineThreePrunedCover5; do
             echo "BEGIN $m"
             lean -DwarningAsError=true -o "$LEAN_PATH/$m.olean" "$m.lean" | tee "$m-audit.log"
           done
           python3 - <<'PY'
           from pathlib import Path
           import re
-          for module,ns in {"C9NineThreePrunedCoverage":"C9NineThree"}.items():
+          for module,ns in {"C9NineThreePrunedCover1":"C9NineThree","C9NineThreePrunedCover2":"C9NineThree","C9NineThreePrunedCover3":"C9NineThree","C9NineThreePrunedCover4":"C9NineThree","C9NineThreePrunedCover5":"C9NineThree"}.items():
               names = {ns+"."+k.split(".")[-1] for k in re.findall(r"^#print axioms ([\w.]+)",Path(module+".lean").read_text(),re.M)}
               rows = re.findall(r"'([\w.]+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",Path(module+"-audit.log").read_text())
               assert len(rows)==len(names) and {k for k,v in rows}==names,(module,rows,names)
@@ -56,5 +56,8 @@ jobs:
         run: |
           set -euo pipefail
           export LEAN_PATH="$RUNNER_TEMP/nb"
-          leanchecker --fresh C9NineThreePrunedCoverage
-          echo "One exact reduced core matches existing frame table; other 29 and rejection leaves unverified."
+          for m in C9NineThreePrunedCover1 C9NineThreePrunedCover2 C9NineThreePrunedCover3 C9NineThreePrunedCover4 C9NineThreePrunedCover5; do
+            echo "REPLAY $m"
+            leanchecker --fresh "$m"
+          done
+          echo "Cores1-5 reduced full-predicate table matches; remaining cores and rejection leaves separate."
