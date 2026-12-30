@@ -51,7 +51,27 @@ theorem frame_directGood (hc : C9NineFourKey.canonicalDirect (numericList T)=tru
   obtain ⟨_,_,hd,hkey,hsafe⟩ := F.directContext.sorted_direct_contract hc
   unfold C9NineThree.directGood
   simp only [Bool.and_eq_true]
-  first | exact ⟨⟨hd,hkey⟩,hsafe⟩ | exact ⟨hd,hkey,hsafe⟩
+  refine ⟨⟨?_,?_⟩,?_⟩
+  · exact hd
+  · have hins (a : Nat) (xs : List Nat) :
+        C9NineThree.insertCode a xs=C9NineFourKey.insertCode a xs := by
+      induction xs with
+      | nil => rfl
+      | cons b bs ih => simp only [C9NineThree.insertCode,C9NineFourKey.insertCode,ih]
+    have hkeyEq (es : List C9Loss4.Edge) : C9NineThree.directKey es=C9NineFourKey.directKey es := by
+      unfold C9NineThree.directKey C9NineFourKey.directKey
+      have hfun : (fun a e=>C9NineThree.insertCode (C9NineThree.edgeCode e) a) =
+          (fun a e=>C9NineFourKey.insertCode (C9NineFourKey.edgeCode e) a) := by
+        funext a e
+        exact hins (C9NineThree.edgeCode e) a
+      rw [hfun]
+    change C9NineThree.canonicalDirect (sortedNumericList T)=true
+    unfold C9NineThree.canonicalDirect
+    apply List.all_eq_true.mpr
+    intro i hi
+    have hv := (List.all_eq_true.mp hkey) i hi
+    simpa only [hkeyEq, C9NineThree.dihedral,C9NineFourKey.dihedral] using hv
+  · exact hsafe
 
 end NativeCoreContext
 end NineSpokeThreeContext
