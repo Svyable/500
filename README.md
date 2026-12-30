@@ -41,6 +41,15 @@ rank unless the statements match exactly.
   The [root-only corrected submission snapshot](https://github.com/Svyable/500/pull/579)
   has full definition comparison and three-kernel preflight; this is mechanical
   evidence, not a registry or human-review claim.
+- **Binary `[[18,4,6]]` stabilizer codes.** The Lean theorem
+  [`Quantum18_4_6.no_weight_five`](https://github.com/Svyable/500/blob/1e33d983d168bac7a94c587b4e5b38d4c31dc0c2/novel/qec-18-4-6-no-weight-five/NoWeightFive.lean#L2929)
+  rules out every weight-five stabilizer. The existence of the code remains open.
+  Shadow integrality and 531 exact linear certificates give the exclusion using
+  qwe-lean and QECLean. See [the proof and credits](novel/qec-18-4-6-no-weight-five/),
+  [the axiom audit and kernel replay](https://github.com/Svyable/500/actions/runs/52854771622/job/163621100399)
+  and the [standalone arithmetic check](scripts/check_weight_five.py).
+  Run `python3 scripts/check_weight_five.py` to verify each leaf and branch
+  handoff without a Lean installation. Lean checks the connection to codes.
 - **Matching `(r,n,s) = (8,25,3)`, target `591261`:** exact dual certificate
   is computational; Lean `StoredOK` discharge in progress — batches 1–3 landed
   727,570 of 1,915,570 rows (243 chunks through merged PR #364,
