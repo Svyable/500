@@ -70,7 +70,9 @@ theorem frame_directGood (hc : C9NineFourKey.canonicalDirect (numericList T)=tru
     apply List.all_eq_true.mpr
     intro i hi
     have hv := (List.all_eq_true.mp hkey) i hi
-    simpa only [hkeyEq, C9NineThree.dihedral,C9NineFourKey.dihedral] using hv
+    apply decide_eq_true
+    have hv' := of_decide_eq_true hv
+    simpa only [hkeyEq,C9NineThree.dihedral,C9NineFourKey.dihedral] using hv'
   · exact hsafe
 
 end NativeCoreContext
