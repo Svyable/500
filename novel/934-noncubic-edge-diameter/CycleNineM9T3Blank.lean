@@ -52,8 +52,10 @@ theorem blankLab_get {b : Nat} (hb : b<C9NineThree.Z K.localFrame) :
 
 theorem blankLab_mem {b : Nat} (hb : b<C9NineThree.Z K.localFrame) :
     blankLab T b∈T.Z9s := by
-  rw [K.blankLab_get hb,←blanks_image,List.mem_toFinset]
-  exact List.get_mem _ _
+  have hm : blankLab T b∈(blanks T).toFinset := List.mem_toFinset.mpr (by
+    rw [K.blankLab_get hb]
+    exact List.get_mem _ _)
+  exact (blanks_image (T:=T)) ▸ hm
 
 theorem blankLab_inj {a b : Nat} (ha : a<C9NineThree.Z K.localFrame)
     (hb : b<C9NineThree.Z K.localFrame) (h : blankLab T a=blankLab T b) : a=b := by
@@ -78,7 +80,7 @@ theorem bbList_mem (e : C9Loss4.Edge) :
       e.1<e.2∧e.2<C9NineThree.Z K.localFrame := by
     rcases e with ⟨a,b⟩
     rw [C9NineFourKey.unorderedPairs_sorted_mem _ List.pairwise_lt_range]
-    simp only [List.mem_range,Prod.fst,Prod.snd]
+    simp only [List.mem_range]
     omega
   unfold bbList
   rw [List.mem_filter,h]
