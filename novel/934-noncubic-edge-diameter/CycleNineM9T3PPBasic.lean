@@ -35,7 +35,7 @@ theorem ppList_mem (e : C9Loss4.Edge) :
       e.1<e.2 ∧ e.2<F.nativeParents.length := by
     rcases e with ⟨a,b⟩
     rw [C9NineFourKey.unorderedPairs_sorted_mem _ List.pairwise_lt_range]
-    simp only [List.mem_range,Prod.fst,Prod.snd]
+    simp only [List.mem_range]
     omega
   rw [List.mem_filter,h]
   simp only [decide_eq_true_eq,and_assoc]
