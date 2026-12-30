@@ -46,7 +46,7 @@ jobs:
         working-directory: research/erdos241-counting-api
         run: |
           set -euxo pipefail
-          lake exe cache get Mathlib/Tactic.lean Mathlib/Data/ZMod/Basic.lean Mathlib/Data/Sym/Card.lean Mathlib/Algebra/Order/BigOperators/Group/Multiset.lean Mathlib/Data/Finset/Interval.lean Mathlib/Data/Int/Interval.lean Mathlib/Data/Finset/Card.lean Mathlib/Data/Finset/Prod.lean Mathlib/Data/Finset/Image.lean Mathlib/Algebra/BigOperators/Group/Finset/Piecewise.lean Mathlib/Algebra/Order/BigOperators/Group/Finset.lean Mathlib/Algebra/BigOperators/Ring/Finset.lean
+          lake exe cache get Mathlib.Tactic Mathlib.Data.ZMod.Basic Mathlib.Data.Sym.Card Mathlib.Algebra.Order.BigOperators.Group.Multiset Mathlib.Data.Finset.Interval Mathlib.Data.Int.Interval Mathlib.Data.Finset.Card Mathlib.Data.Finset.Prod Mathlib.Data.Finset.Image Mathlib.Algebra.BigOperators.Group.Finset.Piecewise Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Algebra.BigOperators.Ring.Finset
           lake build SignedResidue
           lake env lean -DwarningAsError=true SignedResidue.lean
       - name: All named public theorem standard-only axiom audits
