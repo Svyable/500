@@ -39,7 +39,7 @@ theorem actualCrossRows_at {b : Nat} (hb : b<C9NineThree.Z K.localFrame) :
 
 theorem local_rem_length :
     K.localPPData.rem.length=C9NineThree.P K.localFrame := by
-  simp [localPPData,localFrame,C9NineThree.P]
+  simp [localPPData,localFrame,C9NineThree.P,nativeParents]
 
 theorem actualCrossRows_uses (u : Nat) :
     C9StaticCapacity.uses K.actualCrossRows u =
@@ -53,7 +53,7 @@ theorem actualCrossRows_uses (u : Nat) :
   rw [hr]
   congr 1
   ext b
-  simp [crossSelection,List.contains_iff_mem]
+  simp [crossSelection]
 
 theorem actual_can_select :
     C9StaticCapacity.canSelect

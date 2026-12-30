@@ -40,9 +40,9 @@ theorem sum_neighbours_length934 (n : Nat) (es : List C9Loss4.Edge)
       by_cases h1 : u=a <;> by_cases h2 : u=b
       · omega
       · subst u
-        simp [h2]
+        simp [h2,Nat.add_comm]
       · subst u
-        simp [h1,Ne.symm h1]
+        simp [h1,Ne.symm h1,Nat.add_comm]
       · simp [h1,h2,Ne.symm h1,Ne.symm h2]
     rw [sum_congr rfl he,sum_add_distrib,sum_add_distrib,htail]
     have hA : (∑ u∈Finset.range n,if u=a then (1:Nat) else 0)=1 := by simp [ha]
