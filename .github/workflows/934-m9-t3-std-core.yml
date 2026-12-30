@@ -1,4 +1,4 @@
-name: Erdos 934 actual three-direct missing-demand necessity
+name: Erdos 934 reduced full-predicate core0 census (Std only)
 on:
   push:
     branches: [research/934-m9-three-static-capacity-held]
@@ -8,9 +8,9 @@ on:
 permissions:
   contents: read
 jobs:
-  native:
+  std-only:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: novel/934-noncubic-edge-diameter
@@ -18,56 +18,43 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 2
-      - name: Exact donors and native source integrity
+          fetch-depth: 1
+      - name: Exact core scope and source integrity
         run: |
           set -euo pipefail
-          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' CycleNineM9T3PrunedDemand.lean C9NineThreePrunedCensus.lean; then exit 1; fi
-          test "$(git hash-object CycleNineM9T4.lean)" = fd4b1ad52c626671bc09ed10728a43345597bbd2
-          test "$(git hash-object CycleNineM9T4Core.lean)" = 3fe5352b1980916c5b2f9f59161b08f61d69083a
-          test "$(git hash-object CycleNineM9T4Symmetry.lean)" = 96d2dc849fd33f3cc4eacbeed6ccdd2a310bbaf7
-          test "$(git hash-object CycleNineM9T4Ordered.lean)" = 46395c2bb08158774285bb9ca4a814bd8d3377f7
-          test "$(git hash-object C9Loss4NativePrefix.lean)" = fb480c8b7be24c4ab8a106ef37e3da67513b76d4
-          test "$(git hash-object C9Loss4Semantics.lean)" = b52dae4cba0a68ee944b8ac0799e2b55ca890317
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' C9NineThreePrunedCensus.lean C9NineThreePrunedCoverage.lean; then exit 1; fi
+          test "$(git hash-object C9Collision.lean)" = 93a9ecee20985b85beb7d43a29b74b7aeb866454
+          test "$(git hash-object C9CollisionSearch.lean)" = 88be5434168cf2b759eb0935256018f1948093c8
+          test "$(git hash-object C9EightTwoModel.lean)" = f83fe59c5b3d3f56d3710b6a05c2f2fa5d3d53e6
+          test "$(git hash-object C9NineFourModel.lean)" = b161cb8095598f76d11bd25620754c6bb258fa7d
           test "$(git hash-object C9Loss4Model.lean)" = 6e6c3bdb5be847d9f60e04231ab3143d758d52df
-          test "$(git hash-object CycleNineM8T2.lean)" = 5f787690662d4625ccac87211080b0579cfa6425
-          test "$(git hash-object C9StaticCapacity.lean)" = 8c8ec6acc0a32e8d471920762765fa90b94a4f09
-          test "$(git hash-object C9NineThreeModel.lean)" = d6cece8d3130b7a7af36922857216da0ea6c3264
-          test "$(git hash-object C9NineThreeFinal.lean)" = 328eba13fe4992a3a4ead54b8d8fcbb38c1435aa
-          test "$(git hash-object C9ThreeRejectTree.lean)" = 8061ed01c10eafd49fb5fbe0ac8170e575051f76
       - name: Install pinned Lean
         run: |
           curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
           sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - uses: actions/cache/restore@v4
-        with:
-          path: novel/934-noncubic-edge-diameter/.lake/build
-          key: 934-root-${{ hashFiles('novel/934-noncubic-edge-diameter/lean-toolchain', 'novel/934-noncubic-edge-diameter/EdgeDiameter.lean', 'novel/934-noncubic-edge-diameter/Tokens.lean', 'novel/934-noncubic-edge-diameter/CubicPrune.lean', 'novel/934-noncubic-edge-diameter/FiberPrune.lean', 'novel/934-noncubic-edge-diameter/LayerPrune.lean', 'novel/934-noncubic-edge-diameter/SixCycleTube.lean', 'novel/934-noncubic-edge-diameter/AdjacentRoot.lean') }}
-      - name: Build native necessary missing-demand clause transport
+      - name: Warning-fatal compile of reduced core0 coverage
         run: |
           set -euo pipefail
-          lake update
-          lake exe cache get Mathlib.Combinatorics.SimpleGraph.Metric Mathlib.Combinatorics.SimpleGraph.Finite Mathlib.Tactic.Push Mathlib.Tactic.NormNum Mathlib.Tactic.GCongr Mathlib.Tactic.FinCases Mathlib.Data.Fin.VecNotation
-          lake build CycleNineM9T3PrunedDemand
-      - name: Warning-fatal actual named audits
-        run: |
-          set -euo pipefail
-          for m in CycleNineM9T3PrunedDemand; do
-            lake env lean -DwarningAsError=true "$m.lean" | tee "$m-audit.log"
+          mkdir -p "$RUNNER_TEMP/nb"
+          export LEAN_PATH="$RUNNER_TEMP/nb"
+          for m in C9Loss4Model C9NineFourModel C9NineThreeModel C9NineThreePrunedCensus C9NineThreeFrames C9NineThreePrunedCoverage; do
+            echo "BEGIN $m"
+            lean -DwarningAsError=true -o "$LEAN_PATH/$m.olean" "$m.lean" | tee "$m-audit.log"
           done
           python3 - <<'PY'
-          import re
           from pathlib import Path
-          for m in ["CycleNineM9T3PrunedDemand"]:
-              names={n for n in re.findall(r"^#print axioms ([\w.]+)",Path(m+".lean").read_text(),re.M)}
-              rows=re.findall(r"'([\w.]+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",Path(m+"-audit.log").read_text())
-              assert len(rows)==len(names) and {n for n,_ in rows}==names,(m,rows,names)
-              assert all({x.strip() for x in a.split(",") if x.strip()}<={"propext","Classical.choice","Quot.sound"} for _,a in rows),rows
-              print(m,"exact standard-only named audits",len(rows))
+          import re
+          for module,ns in {"C9NineThreePrunedCoverage":"C9NineThree"}.items():
+              names = {ns+"."+k.split(".")[-1] for k in re.findall(r"^#print axioms ([\w.]+)",Path(module+".lean").read_text(),re.M)}
+              rows = re.findall(r"'([\w.]+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",Path(module+"-audit.log").read_text())
+              assert len(rows)==len(names) and {k for k,v in rows}==names,(module,rows,names)
+              assert all({a.strip() for a in v.split(",") if a.strip()}<={"propext","Classical.choice","Quot.sound"} for k,v in rows),rows
+              print(module,"exact standard-only named audits",len(rows))
           PY
-      - name: Fresh transitive independent replay of actual missing-demand necessity
+      - name: Fresh independent replay of full-predicate core0 coverage
         run: |
           set -euo pipefail
-          lake env leanchecker --fresh CycleNineM9T3PrunedDemand
-          echo "Actual missing-demand necessity only; no 30-core census or closure claim."
+          export LEAN_PATH="$RUNNER_TEMP/nb"
+          leanchecker --fresh C9NineThreePrunedCoverage
+          echo "One exact reduced core matches existing frame table; other 29 and rejection leaves unverified."
