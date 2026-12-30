@@ -104,9 +104,21 @@ theorem generatedPruned_complete (f : Frame)
     apply List.mem_map.mpr
     exact ⟨shared,chooseSharedPruned_complete direct (missingDemands direct) hs [] 8 hl hd hc,rfl⟩
 
+/-- The first actual canonical direct core, without importing the 417-frame table. -/
+def pruneCore0 : List Edge := [(0,3),(0,5),(1,4)]
+
+theorem pruneCore0_missing : (missingDemands pruneCore0).length=4 := by decide +kernel
+
+theorem pruneCore0_empty_rejected : coversDemands (missingDemands pruneCore0) []=false := by decide +kernel
+
+theorem pruneCore0_count : (generatedSharedPruned pruneCore0).length=50 := by decide +kernel
+
 #print axioms coversDemands_mono
 #print axioms parentDegreeOK_down
 #print axioms pruneGuard
 #print axioms chooseSharedPruned_complete
 #print axioms generatedPruned_complete
+#print axioms pruneCore0_missing
+#print axioms pruneCore0_empty_rejected
+#print axioms pruneCore0_count
 end C9NineThree

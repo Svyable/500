@@ -1,4 +1,4 @@
-name: Erdos 934 three-direct finite census first core (Std only)
+name: Erdos 934 tiny pruned-census core0 gate (Std only)
 on:
   push:
     branches: [research/934-m9-three-static-capacity-held]
@@ -10,7 +10,7 @@ permissions:
 jobs:
   std-only:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: novel/934-noncubic-edge-diameter
@@ -22,7 +22,7 @@ jobs:
       - name: Exact core scope and source integrity
         run: |
           set -euo pipefail
-          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' C9NineThreeFrames.lean C9NineThreeCensusBase.lean C9NineThreeCensusCore0.lean; then exit 1; fi
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' C9NineThreePrunedCensus.lean; then exit 1; fi
           test "$(git hash-object C9Collision.lean)" = 93a9ecee20985b85beb7d43a29b74b7aeb866454
           test "$(git hash-object C9CollisionSearch.lean)" = 88be5434168cf2b759eb0935256018f1948093c8
           test "$(git hash-object C9EightTwoModel.lean)" = f83fe59c5b3d3f56d3710b6a05c2f2fa5d3d53e6
@@ -33,28 +33,28 @@ jobs:
           curl --retry 5 --retry-delay 2 --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
           sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Warning-fatal compile of frame table, direct coverage and first exact core
+      - name: Warning-fatal compile of pruning completeness and exact core0 count
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/nb"
           export LEAN_PATH="$RUNNER_TEMP/nb"
-          for m in C9Loss4Model C9NineFourModel C9EightTwoModel C9Collision C9CollisionSearch C9StaticCapacity C9NineThreeModel C9NineThreeFinal C9ThreeRejectTree C9NineThreeFrames C9NineThreeCensusBase C9NineThreeCensusCore0; do
+          for m in C9Loss4Model C9NineFourModel C9NineThreeModel C9NineThreePrunedCensus; do
             echo "BEGIN $m"
             lean -DwarningAsError=true -o "$LEAN_PATH/$m.olean" "$m.lean" | tee "$m-audit.log"
           done
           python3 - <<'PY'
           from pathlib import Path
           import re
-          for module,ns in {"C9NineThreeCensusBase":"C9NineThree","C9NineThreeCensusCore0":"C9NineThree"}.items():
+          for module,ns in {"C9NineThreePrunedCensus":"C9NineThree"}.items():
               names = {ns+"."+k.split(".")[-1] for k in re.findall(r"^#print axioms ([\w.]+)",Path(module+".lean").read_text(),re.M)}
               rows = re.findall(r"'([\w.]+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",Path(module+"-audit.log").read_text())
               assert len(rows)==len(names) and {k for k,v in rows}==names,(module,rows,names)
               assert all({a.strip() for a in v.split(",") if a.strip()}<={"propext","Classical.choice","Quot.sound"} for k,v in rows),rows
               print(module,"exact standard-only named audits",len(rows))
           PY
-      - name: Fresh independent replay of first exact core
+      - name: Fresh independent replay of pruning completeness and core0 count
         run: |
           set -euo pipefail
           export LEAN_PATH="$RUNNER_TEMP/nb"
-          leanchecker --fresh C9NineThreeCensusCore0
-          echo "First core census only; remaining 29 cores and certificate decisions separate."
+          leanchecker --fresh C9NineThreePrunedCensus
+          echo "Pruning completeness and core0 count only; no full census or native clause claim."
