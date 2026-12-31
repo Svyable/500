@@ -1,0 +1,99 @@
+name: Stanley component fusion and signed join exact verification
+on:
+  push:
+    branches: ["research/stanley-edge-join-gate"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Exact source pins
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD:novel/stanley-cut-twins/simplegraph-bridge/EdgeJoin.lean)" = "8e6f8a14a67cbd5fd98599771d7290a02749e979"
+          test "$(git rev-parse HEAD:novel/stanley-cut-twins/simplegraph-bridge/SignedCutJoin.lean)" = "f5d67206d752371c816b14aa30a449e591b573d1"
+          if grep -En '\b(sorry|admit|native_decide|axiom)\b' novel/stanley-cut-twins/simplegraph-bridge/{EdgeJoin,SignedCutJoin}.lean; then exit 1; fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: leanprover-community/mathlib4
+          ref: fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          path: mathlib
+          persist-credentials: false
+      - uses: leanprover/lean-action@50fcf42d2e460296f1a34b402e990d1b24f8b596
+        with:
+          lake-package-directory: mathlib
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+          use-github-cache: 'false'
+      - name: Warning-fatal exact leaf modules
+        run: |
+          set -euo pipefail
+          cp novel/stanley-cut-twins/simplegraph-bridge/{EdgeJoin,SignedCutJoin}.lean mathlib/
+          cd mathlib
+          test "$(git rev-parse HEAD)" = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+          lake env bash -c '
+            set -euo pipefail
+            export LEAN_PATH="$LEAN_PATH:$PWD"
+            lean -DwarningAsError=true -o EdgeJoin.olean EdgeJoin.lean
+            lean -DwarningAsError=true -o SignedCutJoin.olean SignedCutJoin.lean
+          '
+      - name: Named standard-only audit
+        run: |
+          set -euo pipefail
+          cd mathlib
+          cat > EdgeJoinAudit.lean <<'EOF'
+          import SignedCutJoin
+          #print axioms CutTwins.EdgeJoin.reachable_sup_edge_iff
+          #print axioms CutTwins.EdgeJoin.reachable_sup_edge_iff_of_untouched
+          #print axioms CutTwins.EdgeJoin.vertices
+          #print axioms CutTwins.EdgeJoin.mem_vertices
+          #print axioms CutTwins.EdgeJoin.coe_vertices_eq_supp
+          #print axioms CutTwins.EdgeJoin.vertices_sup_edge_of_untouched
+          #print axioms CutTwins.EdgeJoin.vertices_sup_edge
+          #print axioms CutTwins.EdgeJoin.disjoint_vertices
+          #print axioms CutTwins.EdgeJoin.card_vertices_sup_edge
+          #print axioms CutTwins.EdgeJoin.rootEvaluation
+          #print axioms CutTwins.EdgeJoin.closedEvaluation
+          #print axioms CutTwins.EdgeJoin.bridgeTerm
+          #print axioms CutTwins.EdgeJoin.signedJoin
+          #print axioms CutTwins.EdgeJoin.signedJoin_eq
+          #print axioms CutTwins.EdgeJoin.signedJoin_graphWeight_eq
+          EOF
+          lake env bash -c '
+            set -euo pipefail
+            export LEAN_PATH="$LEAN_PATH:$PWD"
+            lean -DwarningAsError=true EdgeJoinAudit.lean
+          ' | tee audit.log
+          python3 - <<'PY'
+          import re
+          log = open('audit.log').read()
+          names = ["CutTwins.EdgeJoin.reachable_sup_edge_iff","CutTwins.EdgeJoin.reachable_sup_edge_iff_of_untouched","CutTwins.EdgeJoin.vertices","CutTwins.EdgeJoin.mem_vertices","CutTwins.EdgeJoin.coe_vertices_eq_supp","CutTwins.EdgeJoin.vertices_sup_edge_of_untouched","CutTwins.EdgeJoin.vertices_sup_edge","CutTwins.EdgeJoin.disjoint_vertices","CutTwins.EdgeJoin.card_vertices_sup_edge","CutTwins.EdgeJoin.rootEvaluation","CutTwins.EdgeJoin.closedEvaluation","CutTwins.EdgeJoin.bridgeTerm","CutTwins.EdgeJoin.signedJoin","CutTwins.EdgeJoin.signedJoin_eq","CutTwins.EdgeJoin.signedJoin_graphWeight_eq"]
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          for name in names:
+              m = re.search(r"'" + re.escape(name) + r"' depends on axioms:\s*\[([^\]]*)\]", log)
+              if m:
+                  assert {a.strip() for a in m.group(1).split(",") if a.strip()} <= allowed, name
+              else:
+                  assert f"'{name}' does not depend on any axioms" in log, name
+          print(f"STANDARD_ONLY_PASS {len(names)} named declarations")
+          PY
+      - name: Independent fresh kernel replay
+        working-directory: mathlib
+        run: |
+          set -euo pipefail
+          lake env bash -c '
+            set -euo pipefail
+            export LEAN_PATH="$LEAN_PATH:$PWD"
+            leanchecker --fresh EdgeJoin
+            leanchecker --fresh SignedCutJoin
+          '
