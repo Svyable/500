@@ -1,0 +1,43 @@
+name: Erdős 1020 standalone replay
+on:
+  push:
+    branches: [research/palomar-1020-classical-lower]
+    paths: ['palomar/erdos-1020-lower/**', '.github/workflows/erdos-1020-palomar.yml']
+  pull_request:
+    paths: ['palomar/erdos-1020-lower/**', '.github/workflows/erdos-1020-palomar.yml']
+permissions:
+  contents: read
+jobs:
+  replay:
+    if: github.event_name == 'push' || github.event.pull_request.head.ref == 'research/palomar-1020-classical-lower'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: palomar/erdos-1020-lower
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Elan
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | bash -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch dependency cache
+        run: lake exe cache get
+      - name: Compile exact solution and separate challenge
+        run: |
+          lake --wfail build Solution
+          lake build Challenge
+          git diff --exit-code -- lake-manifest.json
+      - name: Check transitive axioms
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true Audit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          log = open("audit.log").read()
+          m = re.search(r"'Erdos1020\.erdos_1020\.variants\.lower_bound' depends on axioms: \[([^\]]*)\]", log)
+          if not m or not set(x.strip() for x in m[1].split(",")) <= {"propext", "Classical.choice", "Quot.sound"}:
+              raise SystemExit("Missing target audit or unexpected axioms")
+          PY
