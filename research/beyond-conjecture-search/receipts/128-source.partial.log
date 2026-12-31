@@ -1,0 +1,15 @@
+solving 5
+{"n": 5, "sat": false, "need_edges": 1, "half": 2, "subsets": 26, "clauses": 36, "elapsed_sec": 0.0, "solver_budget_note": "encoding budget 90.0s; solve itself was not separately capped", "remain_after_encoding": 89.99977374076843}
+solving 6
+{"n": 6, "sat": false, "need_edges": 1, "half": 3, "subsets": 42, "clauses": 62, "elapsed_sec": 0.0, "solver_budget_note": "encoding budget 90.0s; solve itself was not separately capped", "remain_after_encoding": 89.99974465370178}
+solving 7
+{"n": 7, "sat": false, "need_edges": 1, "half": 3, "subsets": 99, "clauses": 134, "elapsed_sec": 0.006, "solver_budget_note": "encoding budget 90.0s; solve itself was not separately capped", "remain_after_encoding": 89.99940967559814}
+solving 8
+{"n": 8, "sat": false, "need_edges": 2, "half": 4, "subsets": 163, "clauses": 4192, "elapsed_sec": 0.013, "solver_budget_note": "encoding budget 90.0s; solve itself was not separately capped", "remain_after_encoding": 89.99652910232544}
+solving 9
+{"n": 9, "sat": false, "need_edges": 2, "half": 4, "subsets": 382, "clauses": 11516, "elapsed_sec": 0.034, "solver_budget_note": "encoding budget 90.0s; solve itself was not separately capped", "remain_after_encoding": 89.98622465133667}
+solving 10
+{"n": 10, "sat": false, "need_edges": 3, "half": 5, "subsets": 638, "clauses": 41739, "elapsed_sec": 1.298, "solver_budget_note": "encoding budget 90.0s; solve itself was not separately capped", "remain_after_encoding": 89.95480465888977}
+solving 11
+{"n": 11, "sat": false, "need_edges": 3, "half": 5, "subsets": 1486, "clauses": 110483, "elapsed_sec": 1.993, "solver_budget_note": "encoding budget 90.0s; solve itself was not separately capped", "remain_after_encoding": 89.87042260169983}
+solving 12

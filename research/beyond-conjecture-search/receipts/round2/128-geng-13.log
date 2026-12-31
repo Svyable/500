@@ -1,0 +1,22 @@
+n=13 half=6 need=4
+seen 1000000 candidates 0
+seen 2000000 candidates 0
+seen 3000000 candidates 0
+seen 4000000 candidates 0
+seen 5000000 candidates 0
+seen 6000000 candidates 0
+seen 7000000 candidates 0
+seen 8000000 candidates 0
+seen 9000000 candidates 0
+seen 10000000 candidates 0
+seen 11000000 candidates 0
+seen 12000000 candidates 0
+seen 13000000 candidates 0
+seen 14000000 candidates 0
+seen 15000000 candidates 0
+seen 16000000 candidates 0
+seen 17000000 candidates 0
+seen 18000000 candidates 0
+seen 19000000 candidates 0
+seen 20000000 candidates 0
+DONE n=13 seen=20797002 not_triangle_free=0 candidates=0

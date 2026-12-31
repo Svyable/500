@@ -1,0 +1,61 @@
+n=2 hits=[] nodes=1
+n=3 hits=[] nodes=1
+n=4 hits=[] nodes=4
+n=5 hits=[[2, 3, 5]] nodes=8
+n=6 hits=[] nodes=6
+n=7 hits=[] nodes=7
+n=8 hits=[] nodes=12
+n=9 hits=[] nodes=13
+n=10 hits=[] nodes=18
+n=11 hits=[[3, 4, 5, 7, 11]] nodes=30
+n=12 hits=[] nodes=12
+n=13 hits=[] nodes=19
+n=14 hits=[] nodes=41
+n=15 hits=[] nodes=31
+n=16 hits=[] nodes=56
+n=17 hits=[] nodes=82
+n=18 hits=[] nodes=62
+n=19 hits=[] nodes=118
+n=20 hits=[] nodes=106
+n=21 hits=[] nodes=105
+n=22 hits=[] nodes=179
+n=23 hits=[] nodes=238
+n=24 hits=[] nodes=156
+n=25 hits=[] nodes=219
+n=26 hits=[] nodes=335
+n=27 hits=[] nodes=398
+n=28 hits=[] nodes=462
+n=29 hits=[] nodes=686
+n=30 hits=[] nodes=472
+n=31 hits=[] nodes=710
+n=32 hits=[] nodes=949
+n=33 hits=[] nodes=1081
+n=34 hits=[] nodes=1572
+n=35 hits=[] nodes=1654
+n=36 hits=[] nodes=1173
+{
+  "hit_count": 2,
+  "hits": [
+    {
+      "n": 5,
+      "A": [
+        2,
+        3,
+        5
+      ],
+      "sum": "31/30"
+    },
+    {
+      "n": 11,
+      "A": [
+        3,
+        4,
+        5,
+        7,
+        11
+      ],
+      "sum": "4699/4620"
+    }
+  ],
+  "elapsed_sec": 0.18
+}

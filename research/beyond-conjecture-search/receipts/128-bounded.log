@@ -1,0 +1,5 @@
+solving 12
+{'n': 12, 'status': 'BUDGET', 'need_edges': 3, 'half_floor': 6, 'subsets': 2510, 'clauses': 249940, 'conf_budget': 2000000, 'elapsed_sec': 267.597}
+solving 13
+{'n': 13, 'status': 'BUDGET', 'need_edges': 4, 'half_floor': 6, 'subsets': 5812, 'clauses': 852334, 'conf_budget': 2000000, 'elapsed_sec': 625.064}
+solving 14
