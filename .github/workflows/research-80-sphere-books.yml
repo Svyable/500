@@ -1,0 +1,58 @@
+name: Equal-radius lattice books focused verification
+on:
+  push:
+    branches: [research/80-sphere-books-verify]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'Svyable/500'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Source pin and toolchain
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD:research/erdos-80-sphere/SphereBooks.lean)" = 5a4eac9469b1abd136ca139944397169c21e4a13
+          test "$(git rev-parse HEAD^)" = 25b167fe7aaef0d46ad53543d83be6763a604cb5
+          git rev-parse HEAD
+          git diff --name-only HEAD^ HEAD
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Pinned selective dependency cache
+        working-directory: research/erdos-80-sphere
+        run: |
+          set -euo pipefail
+          lean --version
+          lake exe cache get Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Data.Int.Basic Mathlib.Data.Fin.VecNotation Mathlib.Tactic.Abel Mathlib.Tactic.Linarith Mathlib.Tactic.Ring
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          git diff --exit-code -- lake-manifest.json lean-toolchain
+      - name: Exact source warning-fatal
+        working-directory: research/erdos-80-sphere
+        run: |
+          set -euo pipefail
+          ! grep -nE '\b(sorry|admit|native_decide)\b|^[[:space:]]*axiom ' SphereBooks.lean
+          lake build SphereBooks
+          lake env lean -DwarningAsError=true SphereBooks.lean
+      - name: Named standard-only audit
+        working-directory: research/erdos-80-sphere
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true Audit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          s=open('audit.log').read()
+          names=["Erdos80Sphere.Vec","Erdos80Sphere.dot","Erdos80Sphere.normSq","Erdos80Sphere.Sphere","Erdos80Sphere.admissible","Erdos80Sphere.sums","Erdos80Sphere.Triangle","Erdos80Sphere.pagesAB","Erdos80Sphere.pagesAC","Erdos80Sphere.pagesBC","Erdos80Sphere.offsets","Erdos80Sphere.dot_comm","Erdos80Sphere.dot_add_right","Erdos80Sphere.norm_add","Erdos80Sphere.norm_nonneg","Erdos80Sphere.norm_zero_iff","Erdos80Sphere.mem_sums_iff","Erdos80Sphere.admissible_of_sum","Erdos80Sphere.edgeAB_covered","Erdos80Sphere.edgeAC_covered","Erdos80Sphere.edgeBC_covered","Erdos80Sphere.offset_inner","Erdos80Sphere.offset_perpendicular","Erdos80Sphere.triangle_offset_iff","Erdos80Sphere.mem_offsets_iff","Erdos80Sphere.pagesAB_eq_image_offsets","Erdos80Sphere.pagesAB_card","Erdos80Sphere.lower_face_singleton","Erdos80Sphere.triangle_offset_uniform","Erdos80Sphere.all_pages_card_le","Erdos80Sphere.square","Erdos80Sphere.strict_local_cap","Erdos80Sphere.axes","Erdos80Sphere.upper_face_four","Erdos80Sphere.all_sums_control","Erdos80Sphere.unequal","Erdos80Sphere.unequal_radius_control"]
+          for name in names:
+              m=re.search(r"'"+re.escape(name)+r"' (does not depend on any axioms|depends on axioms: \[([^\]]*)\])",s)
+              assert m, 'missing: '+name
+              axioms={a.strip() for a in (m.group(2) or '').split(',') if a.strip()}
+              assert axioms <= {'propext','Classical.choice','Quot.sound'}, (name,axioms)
+          print(f'{len(names)} named standard-only audits')
+          PY
+      - name: Independent fresh kernel replay
+        working-directory: research/erdos-80-sphere
+        run: lake env leanchecker --fresh SphereBooks
