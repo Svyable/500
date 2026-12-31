@@ -1,7 +1,0 @@
-/.lake/
-/lake-manifest.json
-/ladder4,3,2,2/
-/mathlib/MLcert*.lean
-/mathlib/*.olean
-/mathlib/*.ilean
-/__pycache__/

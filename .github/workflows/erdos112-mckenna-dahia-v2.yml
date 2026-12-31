@@ -1,0 +1,64 @@
+name: Held Erdős 112 donor integration
+on:
+  push:
+    branches:
+      - verify/erdos112-mckenna-dahia-v2
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 7ac09dbc7de737ce1f0dd688dc718ae4d88cfa69
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout: |
+            research/erdos112-dahia-mckenna-audit
+      - name: Validate frozen adapters, then compile and replay on McKenna's native lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 7ac09dbc7de737ce1f0dd688dc718ae4d88cfa69
+          test "$(git rev-parse HEAD^)" = 6c8619850ccef8833a39b17bb226bcf8074fbb1a
+          test "$(git hash-object research/erdos112-dahia-mckenna-audit/BridgeCommon112.lean)" = 9ef70f53150e7f9e048e412359d4482b56534b21
+          test "$(git hash-object research/erdos112-dahia-mckenna-audit/BridgeMcKenna112.lean)" = 346c95030c6ca4dcfddff20855e58659c9ba7330
+          test "$(git hash-object research/erdos112-dahia-mckenna-audit/BridgeNativeFC112.lean)" = f219b832e6ba87fdac67a58d896fa9cc2512943b
+          test "$(git hash-object research/erdos112-dahia-mckenna-audit/provenance.json)" = b11a5fce32ff95fd1614b82e402abf8fb5fcf87a
+          test "$(git hash-object research/erdos112-dahia-mckenna-audit/lakefile-bridge.toml)" = 1f5c717e2f6beaca8d36cfae7c7121cb056041a6
+          test "$(git hash-object research/erdos112-dahia-mckenna-audit/README.md)" = e5320aca9ca3abf22393ec06b7d15d1edb85b94a
+          test "$(git hash-object research/erdos112-dahia-mckenna-audit/replay.sh)" = 179fc213ad9ff329d4b9c4d9d951e74072aa780f
+          cd research/erdos112-dahia-mckenna-audit
+          bash -n replay.sh
+          python3 - <<'PY'
+          import json,tomllib,pathlib,re
+          p=json.loads(pathlib.Path("provenance.json").read_text())
+          l=tomllib.loads(pathlib.Path("lakefile-bridge.toml").read_text())
+          d=p["author_credit"]["dahia"]
+          m=p["author_credit"]["mckenna"]
+          assert len(d["closure"])==5
+          seen=set()
+          for x in d["closure"]:
+              assert re.fullmatch(r"[0-9a-f]{40}",x["blob"])
+              assert all(y.startswith("Mathlib.") or y in seen for y in x["imports"])
+              seen.add(x["module"])
+          assert l["name"]=="Erdos112"
+          assert len(l["require"])==1 and l["require"][0]["name"]=="mathlib"
+          assert l["require"][0]["rev"]=="v4.37.0"
+          assert m["mathlib"]=="b19a33db3379b26e9dd8e640ee93c4f0548fca0a"
+          assert d["mathlib"]=="9a422c5b432b4aff2bbb4f8c6a3dd49f0c778e52"
+          assert all("TauCeti" not in x["imports"] for x in d["closure"])
+          for x in pathlib.Path(".").glob("*.lean"):
+              s=x.read_text()
+              assert not re.search(r"\b(sorry|admit|native_decide|sorryAx)\b|^\s*axiom\s",s,re.M),x
+              assert max(map(len,s.splitlines()))<=100,x
+          print("Source-lock, TOML, shell syntax, five-module closure and wrapper controls passed")
+          PY
+          df -h "$RUNNER_TEMP"
+          curl -fsSL --retry 4 https://releases.lean-lang.org/lean4/v4.37.0/lean-4.37.0-linux.tar.zst -o "$RUNNER_TEMP/lean.tar.zst"
+          tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" -C "$RUNNER_TEMP"
+          rm "$RUNNER_TEMP/lean.tar.zst"
+          export PATH="$RUNNER_TEMP/lean-4.37.0-linux/bin:$PATH"
+          bash replay.sh --mckenna

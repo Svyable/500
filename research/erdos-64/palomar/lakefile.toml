@@ -1,8 +1,0 @@
-name = "EightPaths"
-defaultTargets = ["Solution"]
-
-[[lean_lib]]
-name = "Solution"
-
-[[lean_lib]]
-name = "Challenge"
