@@ -1,0 +1,33 @@
+name: Erdős–Straus sharp denominator gap
+on:
+  push:
+    paths:
+      - 'research/straus-gap/**'
+      - '.github/workflows/straus.yml'
+  pull_request:
+    paths:
+      - 'research/straus-gap/**'
+      - '.github/workflows/straus.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      PROOF_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    defaults:
+      run:
+        working-directory: research/straus-gap
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.PROOF_SHA }}
+      - run: test "$(git rev-parse HEAD)" = "$PROOF_SHA"
+      - run: |
+          curl -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: lake update
+      - run: lake exe cache get Gap.lean
+      - run: bash -o pipefail -c 'lake env bash check.sh 2>&1 | tee check.log'
+      - if: failure()
+        run: head -100 check.log
