@@ -1,0 +1,69 @@
+name: Held Xue 661 independent native comparison
+on:
+  push:
+    branches: [verify/erdos661-xue-native-v3]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: b00aecd64d34e5eb2ecc3bf98adb6f7208fd3896
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout: |
+            research/erdos661-xue-audit
+      - name: Validate frozen source and independently replay the external proof and actual FC statement
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = b00aecd64d34e5eb2ecc3bf98adb6f7208fd3896
+          test "$(git rev-parse HEAD^)" = d9ce47efd52b29ef23117dffd58f999c8aad846b
+          test "$(git hash-object research/erdos661-xue-audit/README.md)" = 21c3e89855d71a9cb20e45d7e2c1843177edb168
+          test "$(git hash-object research/erdos661-xue-audit/provenance.json)" = 0c07ac3d51bfff5f92d9e0568ac586dd22587784
+          test "$(git hash-object research/erdos661-xue-audit/donor-closure.json)" = d65b6ed437dbdda0be1e3c27258f6fcaf32222c7
+          test "$(git hash-object research/erdos661-xue-audit/Xue661Challenge.lean)" = b3a04c2720664bfdaa7621a66fb0f1b7b8110c2b
+          test "$(git hash-object research/erdos661-xue-audit/Xue661Solution.lean)" = b0f309837a20b5cb48faa574a50cde76cce13b05
+          test "$(git hash-object research/erdos661-xue-audit/NativeFC.lean)" = 15ac01e330c4e1c787aeab4dd543c283aeefc5db
+          test "$(git hash-object research/erdos661-xue-audit/comparator.json)" = 4a7ce1551ad871dd728ea0ebe5757ad273240fb3
+          test "$(git hash-object research/erdos661-xue-audit/lakefile.toml)" = f5fd982daa7eeaa0a15b964ec6d228998c430709
+          test "$(git hash-object research/erdos661-xue-audit/lake-manifest.json)" = 5793f851000b4d5980525dc7e8ae306ac456d5b8
+          test "$(git hash-object research/erdos661-xue-audit/lean-toolchain)" = 00f848359b1cdaf7c12cd6b7acc5b4364752e154
+          test "$(git hash-object research/erdos661-xue-audit/LICENSE)" = d645695673349e3947e8e5ae42332d0ac3164cd7
+          test "$(git hash-object research/erdos661-xue-audit/replay.sh)" = 0e454eac05bce490caa311976cc671c25129e335
+          df -h "$RUNNER_TEMP"
+          python3 - <<'PY'
+          import json,tomllib,pathlib,re
+          d=pathlib.Path('research/erdos661-xue-audit')
+          l=tomllib.loads((d/'lakefile.toml').read_text())
+          m=json.loads((d/'lake-manifest.json').read_text())
+          p=json.loads((d/'provenance.json').read_text())
+          c=json.loads((d/'donor-closure.json').read_text())
+          spec=l['require'][0]
+          lock=next(x for x in m['packages'] if x['name']=='conjectures')
+          assert spec['name']==lock['name']=='conjectures'
+          assert spec['subDir']==lock['subDir']==c['source_project']=='lean'
+          assert lock['rev']==spec['rev']==c['source_commit']==p['external']['revision']
+          assert next(x for x in m['packages'] if x['name']=='mathlib')['rev']==c['mathlib_commit']
+          assert len(c['import_order'])==186==c['module_count']
+          seen=set()
+          for x in c['import_order']:
+              assert x['module'] not in seen and set(x['local_imports'])<=seen
+              assert re.fullmatch(r'[0-9a-f]{40}',x['git_blob'])
+              seen.add(x['module'])
+          ch=(d/'Xue661Challenge.lean').read_text()
+          sol=(d/'Xue661Solution.lean').read_text()
+          assert ch.split('theorem negativeMain : ',1)[1].split(' := by\n',1)[0] == sol.split('theorem negativeMain : ',1)[1].split(' := by\n',1)[0]
+          assert 'import Xue661Challenge' not in sol
+          print('Source closure, lock syntax, identical challenge/solution proposition, and separate imports validated')
+          PY
+          bash -n research/erdos661-xue-audit/replay.sh
+          curl -fsSL --retry 4 https://releases.lean-lang.org/lean4/v4.36.0/lean-4.36.0-linux.tar.zst -o "$RUNNER_TEMP/lean.tar.zst"
+          tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" -C "$RUNNER_TEMP"
+          rm "$RUNNER_TEMP/lean.tar.zst"
+          export PATH="$RUNNER_TEMP/lean-4.36.0-linux/bin:$PATH"
+          # Only one proof-consumption gate; no world/repository default builds.
+          bash research/erdos661-xue-audit/replay.sh --execute
+          echo 'Independent external donor and native FC statement verification completed'

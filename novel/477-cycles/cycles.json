@@ -1,6 +1,0 @@
-{
-  "challenge_module": "CycleChallenge",
-  "solution_module": "Barrier",
-  "theorem_names": ["Pendant.pathPressure", "Pendant.leafPressure", "PendantGraph.barrier", "PendantGraph.sharp"],
-  "permitted_axioms": ["propext", "Classical.choice", "Quot.sound"]
-}
