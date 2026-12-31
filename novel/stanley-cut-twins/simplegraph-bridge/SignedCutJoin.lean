@@ -68,7 +68,7 @@ theorem signedJoin_eq (z : R) (p : ℕ → R) (A : Finset α) (B : Finset β)
   rw [← Finset.sum_sub_distrib]
   apply Finset.sum_congr rfl
   intro b _
-  simp [Fintype.sum_bool, bridgeTerm, pow_add]
+  simp [bridgeTerm, pow_add]
   ring
 
 /-- The graph-semantic version uses the actual native components of a graph
