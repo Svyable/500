@@ -1,0 +1,27 @@
+name = "primitiveFlowCut460"
+version = "0.1.0"
+defaultTargets = ["PrimitiveCutTest"]
+[leanOptions]
+warningAsError = true
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+
+[[require]]
+name = "Erdos460"
+git = "https://github.com/Svyable/erdos-460"
+rev = "b8239c46c9c78dba60356739499300e62af9ea51"
+
+[[lean_lib]]
+name = "PrimitiveCut"
+roots = ["PrimitiveCut"]
+
+[[lean_lib]]
+name = "GreedyCutBridge"
+roots = ["GreedyCutBridge"]
+
+[[lean_lib]]
+name = "PrimitiveCutTest"
+roots = ["PrimitiveCutTest"]
