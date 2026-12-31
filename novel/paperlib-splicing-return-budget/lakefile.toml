@@ -1,7 +1,0 @@
-name = "paperlib_splicing_return_budget"
-version = "0.1.0"
-
-[[require]]
-name = "mathlib"
-git = "https://github.com/Svyable/mathlib4.git"
-rev = "2edf3f49ab622202475c85736f05cafb93984d61"
