@@ -1,0 +1,121 @@
+name: Erdős 110 de Bruijn–Erdős replay
+on:
+  push:
+    branches:
+      - claude/erdos-110-dbe-replay
+    paths:
+      - research/erdos-110-dbe-replay/**
+      - .github/workflows/erdos-110-dbe-replay.yml
+  pull_request:
+    paths:
+      - research/erdos-110-dbe-replay/**
+      - .github/workflows/erdos-110-dbe-replay.yml
+permissions:
+  contents: read
+env:
+  SOL_REPO: https://github.com/veljjanoski/erdos110-palomar.git
+  SOL_SHA: 1cb8f2b3cc84a293b58a33e96d4cbecfd22f799b
+jobs:
+  pinned:
+    name: Replay at the proof's own commit and toolchain
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Exact head
+        run: git rev-parse HEAD
+      - name: Clone proof at fixed commit and scan
+        run: |
+          set -euo pipefail
+          git clone --quiet "$SOL_REPO" "$RUNNER_TEMP/sol"
+          cd "$RUNNER_TEMP/sol"
+          git checkout --quiet "$SOL_SHA"
+          test "$(git rev-parse HEAD)" = "$SOL_SHA"
+          git log -1 --format='%H %an %ad'
+          cat lean-toolchain
+          head -2 LICENSE
+          if grep -nE '\b(sorry|admit|native_decide|implemented_by|extern|unsafe|opaque|axiom|ofReduceBool)\b' Solution.lean; then
+            echo "risky token found"; exit 1
+          fi
+      - name: Build and audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          cd "$RUNNER_TEMP/sol"
+          cp "$GITHUB_WORKSPACE/research/erdos-110-dbe-replay/Audit.lean" Audit.lean
+          lake exe cache get
+          lake build Solution 2>&1 | tee build.log
+          if grep -n "declaration uses 'sorry'" build.log; then exit 1; fi
+          lake env lean -DwarningAsError=true Audit.lean 2>&1 | tee audit.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          log = Path("audit.log").read_text()
+          names = re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)
+          assert len(names) == 2, log
+          for n, ax in names:
+              s = {a.strip() for a in ax.split(",")}
+              print(n, sorted(s))
+              assert s <= {"propext", "Classical.choice", "Quot.sound"}, (n, s)
+          print("all axioms standard")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: erdos-110-pinned-logs
+          path: |
+            ${{ runner.temp }}/sol/build.log
+            ${{ runner.temp }}/sol/audit.log
+
+  fc-toolchain:
+    name: Compile the same proof on formal-conjectures' toolchain
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Clone proof at fixed commit
+        run: |
+          set -euo pipefail
+          git clone --quiet "$SOL_REPO" "$RUNNER_TEMP/sol"
+          cd "$RUNNER_TEMP/sol"
+          git checkout --quiet "$SOL_SHA"
+          test "$(git rev-parse HEAD)" = "$SOL_SHA"
+      - name: Build on Lean 4.36.0 / Mathlib fc4f59e and audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          work="$RUNNER_TEMP/fc"
+          mkdir -p "$work"
+          cd "$work"
+          printf '%s\n' 'leanprover/lean4:v4.36.0' > lean-toolchain
+          cat > lakefile.toml <<'TOML'
+          name = "erdos110_fc_check"
+          [[require]]
+          name = "mathlib"
+          git = "https://github.com/leanprover-community/mathlib4.git"
+          rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+          TOML
+          lake update
+          lake exe cache get
+          cp "$RUNNER_TEMP/sol/Solution.lean" Check.lean
+          printf '\n#print axioms Erdos110.erdos_110.variants.de_bruijn_erdos\n' >> Check.lean
+          lake env lean -DwarningAsError=true Check.lean 2>&1 | tee fc.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          log = Path("fc.log").read_text()
+          names = re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)
+          assert len(names) == 1, log
+          s = {a.strip() for a in names[0][1].split(",")}
+          print(names[0][0], sorted(s))
+          assert s <= {"propext", "Classical.choice", "Quot.sound"}, s
+          print("all axioms standard on FC toolchain")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: erdos-110-fc-toolchain-log
+          path: ${{ runner.temp }}/fc/fc.log
