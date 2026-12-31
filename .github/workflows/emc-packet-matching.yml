@@ -1,0 +1,58 @@
+name: EMC actual packet matching capacity
+on:
+  push:
+    branches: [research/emc-packet-matching]
+    paths:
+      - 'novel/emc-two-spares/PacketMatching.lean'
+      - '.github/workflows/emc-packet-matching.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: novel/emc-two-spares
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          curl --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Exact source build and independent kernel replay
+        run: |
+          set -euo pipefail
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe|constant|opaque)\b' PacketMatching.lean
+          export LEAN_NUM_THREADS=2
+          MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
+          lake exe cache get $(awk '/^import / {print $2}' Spares.lean)
+          build=$(mktemp -d)
+          trap 'rm -rf "$build"' EXIT
+          export LEAN_PATH="$build:$(lake env printenv LEAN_PATH)"
+          for module in Spares Rainbow Partition Far Middle Overlap PacketMatching; do
+            lean -j2 -DwarningAsError=true -o "$build/$module.olean" "$module.lean" | tee "$build/$module.log"
+          done
+          python3 - "$build/PacketMatching.log" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+          names=set("actual_clique_admissible escapes_eq packet_image packet_injective singleHoles_card scalar_shortage actual_shortage no_single_packet_matching scalar_star_margin star_dominates small_control assignment13_verified five_multi_necessary rank_eight_control".split())
+          data=Path(sys.argv[1]).read_text()
+          rows=re.findall(r"'PacketMatchingEMC\.([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
+          rows += [(n,"") for n in re.findall(r"'PacketMatchingEMC\.([\w.]+)' does not depend on any axioms",data)]
+          if len(rows)!=len(names) or {n for n,_ in rows}!=names: raise ValueError(rows)
+          for n,a in rows:
+              if not {x.strip() for x in a.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"}: raise ValueError((n,a))
+          print("Exact named standard-only axiom audits:", len(rows))
+          PY
+          checker="$(lean --print-prefix)/bin/leanchecker"
+          export PATH="$(dirname "$checker"):$PATH"
+          cp lean-toolchain "$build/"
+          for module in Spares Rainbow Partition Far Middle Overlap PacketMatching; do
+            (cd "$build" && "$checker" -v "$module")
+          done
