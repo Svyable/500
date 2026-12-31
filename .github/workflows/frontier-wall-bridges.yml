@@ -1,0 +1,58 @@
+name: Frontier wall bridges
+on:
+  push:
+    paths: ['novel/frontier-wall-bridges-2026-12-13/**', '.github/workflows/frontier-wall-bridges.yml']
+  pull_request:
+    paths: ['novel/frontier-wall-bridges-2026-12-13/**', '.github/workflows/frontier-wall-bridges.yml']
+permissions:
+  contents: read
+env:
+  PROOF_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+  MATHLIB_SHA: 0df444a360eaa60ab8c11dca51a86ab692955474
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.PROOF_SHA }}
+          persist-credentials: false
+      - name: Exact head and independent integer/rational checks
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$PROOF_SHA"
+          d=novel/frontier-wall-bridges-2026-12-13
+          python3 "$d/replay.py"
+          python3 -O "$d/replay.py"
+          g++ -O2 -std=c++17 -Wall -Wextra -Werror "$d/rota4.cpp" -o "$RUNNER_TEMP/rota4"
+          "$RUNNER_TEMP/rota4"
+      - name: Install pinned Lean and Mathlib
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.33.1
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          git init "$RUNNER_TEMP/mathlib"
+          git -C "$RUNNER_TEMP/mathlib" fetch --depth 1 https://github.com/leanprover-community/mathlib4.git "$MATHLIB_SHA"
+          git -C "$RUNNER_TEMP/mathlib" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/mathlib" rev-parse HEAD)" = "$MATHLIB_SHA"
+      - name: Compile and audit the finite bridge declarations
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/mathlib"
+          src="$GITHUB_WORKSPACE/novel/frontier-wall-bridges-2026-12-13/FiniteCore.lean"
+          if grep -nE '\b(sorry|admit|native_decide|sorryAx|unsafe|axiom)\b' "$src"; then exit 1; fi
+          lake exe cache get $(awk '/^import Mathlib\./ {print $2}' "$src")
+          lake env lean --stdin -DwarningAsError=true < "$src" | tee "$RUNNER_TEMP/axioms.log"
+          python3 - "$RUNNER_TEMP/axioms.log" <<'PY'
+          import re,sys
+          s=open(sys.argv[1]).read()
+          expected=set("shortening_table shortening_transfer pareto_lower even_middle angular_coefficient power_loss".split())
+          seen=set()
+          for name,ax in re.findall(r"'?WallBridges\.([A-Za-z_0-9]+)'? (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s):
+              if name not in expected: raise ValueError(name)
+              if set(x.strip() for x in ax.split(",") if x.strip())-{"propext","Classical.choice","Quot.sound"}: raise ValueError((name,ax))
+              seen.add(name)
+          if seen != expected: raise ValueError((seen,expected))
+          print("AXIOM_AUDIT_PASS",len(seen))
+          PY
