@@ -1,5 +1,0 @@
-name = "warning"
-moreLeanArgs = ["-DwarningAsError=true"]
-[[lean_lib]]
-name = "Warning"
-roots = ["Warning", "Example", "Witness", "Seven"]
