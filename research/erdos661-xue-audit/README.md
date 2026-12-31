@@ -1,7 +1,9 @@
 # Xue's Erdős 661 refutation — independent comparison handoff (held)
 
-**Status: source-only, not independently built or replayed, not a new proof,
-not a Palomar submission, not an upstream status change.** Longjia Xue
+**Status: donor root built in the first selective gate; the adapter failed
+at its module-system boundary. The revised legacy adapters are source-only,
+not independently replayed, not a new proof, not a Palomar submission,
+not an upstream status change.** Longjia Xue
 (@Long-jia-x) is the contributor credited by the Goldbach acceptance commit
 and [Hexagon 2612.12616v1](https://hexagonmath.org/2612.12616v1). The entry
 adapts Liam Price's P89 formalization (99 imported modules) and credits the
@@ -33,14 +35,21 @@ claim about kernel-verified declarations. All 186 fetched successfully, no
 lexical sorry/admit tokens were found, and 184 lack the modern module header.
 The imported Mathlib closure is not counted as donor project modules.
 The published preprint reports its own independent replay; we have not yet
-reproduced it. A lexical scan cannot replace the axiom audit.
+reproduced it. The first selective gate built the exact donor entry and all
+required dependencies, but its modern wrapper could not import a legacy
+(non-`module`) donor. See [first gate](https://github.com/Svyable/500/actions/runs/52865242021/job/163656695494). A lexical scan cannot replace the axiom audit.
 
-## Reproducible intended check, not yet run
+## Reproducible revised check, not yet run
 
 The mini Lake project pins the external Goldbach package at its actual
 `lean` subdirectory, with Mathlib at the same revision. Its expected Lake
 manifest is assembled from the donor's actual pinned dependency manifest;
-the new wrapper's Lake lock/materialization has not been tested yet.
+the first gate confirmed the frozen lock/materialization and donor build.
+The only proof-source changes in the revised adapters remove `module`,
+`public import` modifiers and `@[expose] public section` so that both can
+import the unchanged legacy donor. All theorem statements and bodies are
+identical. The Challenge stays modern and isolated; this is a compatibility
+audit, not an official Comparator intake-ready pair.
 
 - `Xue661Challenge.lean`: Mathlib-only exact unfolded negation, with the one
   deliberate Comparator specification hole. It is **not** a proof and must
@@ -53,7 +62,8 @@ the new wrapper's Lake lock/materialization has not been tested yet.
   (released entry, then named donor theorem). It does not call the original
   positive theorem, which remains a placeholder.
 - `replay.sh`: intended exact sparse donor and FC checkout, source hash checks,
-  target-only builds, named standard-axiom audits and fresh independent kernel
+  target-only builds, original donor axiom audits before wrapper checking,
+  named wrapper audits and fresh independent kernel
   replay. Run only after compute approval:
   `bash replay.sh --execute` with official Lean 4.36.0 installed.
   The donor imports all Mathlib and the 186-module closure, so the cold build

@@ -5,13 +5,9 @@ The formalized refutation is by longjia Xue (@Long-jia-x), Goldbach commit
 Liam Price's P89 work and credits the other sources in Hexagon 2612.12616v1.
 This wrapper is not a new proof or a Palomar submission.
 -/
-module
-
-public import Conjectures.Cuts.Refuteb23a1fe6dcde9a0dcd2734eb
+import Conjectures.Cuts.Refuteb23a1fe6dcde9a0dcd2734eb
 
 /-! # Exact negative statement of Erdős Problem 661 (unfolded FC target) -/
-
-@[expose] public section
 
 namespace Xue661Audit
 

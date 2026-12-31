@@ -1,6 +1,6 @@
 {
   "purpose": "Independent replay and exact native statement comparison, not a claimed proof or registry submission",
-  "status": "source-only; donor accepted per donor commit/preprint, independent gate pending",
+  "status": "Frozen donor root built at first gate; adapter failed because a modern module cannot import the legacy donor. Revised adapters source-only, independent axiom/replay and native comparison pending.",
   "external": {
     "repository": "CGandGameEngineLearner/goldbach-proofs",
     "revision": "8903271b625a0c6b0948152ea37248092a29ea9c",
@@ -51,5 +51,13 @@
     "policy": "https://github.com/PalomarRegistry/PalomarPolicy/blob/main/CONTRIBUTING.md",
     "no_formal_proof_link": true
   },
-  "automation": "AI-assisted source comparison, manifest traversal and wrapper preparation; no independent verification claimed"
+  "automation": "AI-assisted source comparison, manifest traversal and wrapper preparation; no independent verification claimed",
+  "first_gate": {
+    "workflow": "https://github.com/Svyable/500/actions/runs/52865242021/job/163656695494",
+    "donor_root_built": true,
+    "wrapper_error": "cannot import non-`module` from `module`",
+    "audits": "not reached",
+    "replay": "not reached"
+  },
+  "adapter_revision": "Ordinary legacy imports, exact theorem statements and bodies unchanged. Challenge remains isolated and is not an official intake-ready comparison pair."
 }

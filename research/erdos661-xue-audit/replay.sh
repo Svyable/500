@@ -56,28 +56,45 @@ cd "$work"
 # requested here is the single solution root and its exact reachable dependencies.
 lake exe cache get Mathlib
 test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
-lake build Xue661Solution
-lake env lean -DwarningAsError=true Xue661Solution.lean
+# Compile the exact donor root independently, before any adapter can fail.
+# The legacy donor requires ordinary (non-module) importers.
+lake build '@conjectures/+Conjectures.Cuts.Refuteb23a1fe6dcde9a0dcd2734eb:olean'
+echo "Stage A: exact frozen donor root built"
 cat > DonorAudit.lean <<'EOF'
-import Xue661Solution
+import Conjectures.Cuts.Refuteb23a1fe6dcde9a0dcd2734eb
 #print axioms Conjectures.Cuts.Refuteb23a1fe6dcde9a0dcd2734eb
 #print axioms Erdos89.refute_661
-#print axioms Xue661Audit.negativeMain
 EOF
 lake env lean DonorAudit.lean | tee donor-audit.log
 python3 - donor-audit.log <<'PY'
 import re,sys
 s=open(sys.argv[1]).read()
 groups=re.findall(r'depends on axioms:\s*\[([^\]]*)\]',s)
-assert len(groups)+s.count("does not depend on any axioms")==3,s
+assert len(groups)+s.count("does not depend on any axioms")==2,s
 for g in groups:
     assert set(map(str.strip,g.split(','))) <= {"propext","Classical.choice","Quot.sound"},g
 PY
-lake env leanchecker --fresh Xue661Solution
-# The Challenge is intentionally unproved; it is distinct from the Solution and only
-# prepared for later statement comparison. Build it separately, never import it into Solution.
-lake build Xue661Challenge
-echo "Donor + wrapper independently replayed; no Palomar or Comparator acceptance asserted."
+echo "Stage B: two original donor axiom audits passed"
+lake build Xue661Solution
+lake env lean -DwarningAsError=true Xue661Solution.lean
+cat > SolutionAudit.lean <<'EOF'
+import Xue661Solution
+#print axioms Xue661Audit.negativeMain
+EOF
+lake env lean SolutionAudit.lean | tee solution-audit.log
+python3 - solution-audit.log <<'PY'
+import re,sys
+s=open(sys.argv[1]).read()
+groups=re.findall(r'depends on axioms:\s*\[([^\]]*)\]',s)
+assert len(groups)+s.count("does not depend on any axioms")==1,s
+for g in groups:
+    assert set(map(str.strip,g.split(','))) <= {"propext","Classical.choice","Quot.sound"},g
+PY
+echo "Stage C: unfolded solution wrapper strict compile and audit passed"
+lake env leanchecker --fresh -v Xue661Solution
+echo "Stage D: donor + solution wrapper independently replayed; no Palomar or Comparator acceptance asserted."
+# Challenge remains intentionally unproved and separate. It is not needed by
+# either verification root and must never be imported into either proof.
 wrapper_path="$(lake env printenv LEAN_PATH)"
 
 # Native FC comparison uses the actual pinned definition file, not a duplicate copy.
@@ -127,5 +144,6 @@ assert len(groups)+s.count("does not depend on any axioms")==3,s
 for g in groups:
     assert set(map(str.strip,g.split(','))) <= {"propext","Classical.choice","Quot.sound"},g
 PY
-leanchecker --fresh NativeFC
+echo "Stage E: exact native FC strict compile and three axiom audits passed"
+leanchecker --fresh -v NativeFC
 echo "Exact native FC comparison independently replayed; scope is only the main negation."
