@@ -1,0 +1,166 @@
+name: Tyler open 3N middle rectangle
+on:
+  push:
+    branches: [research/650-tyler-rectangle]
+    paths: ['novel/erdos650-tyler-rectangle/Tyler.lean', 'novel/erdos650-tyler-rectangle/WindowAdapter.lean', 'novel/erdos650-tyler-rectangle/FiniteTable.lean', 'novel/erdos650-tyler-rectangle/WindowClosed.lean', '.github/workflows/erdos650-tyler-rectangle.yml']
+  workflow_dispatch:
+concurrency:
+  group: tyler650-rectangle-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: 0df444a360eaa60ab8c11dca51a86af692955474
+          path: mathlib-pinned
+          persist-credentials: false
+      - name: Prepare pinned imports
+        working-directory: mathlib-pinned
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          lake exe cache get Mathlib
+      - name: Replay exact head, standard axioms and negative witness
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "Source HEAD $GITHUB_SHA"
+          src="$PWD/novel/erdos650-tyler-rectangle/Tyler.lean"
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$src"; then exit 1; fi
+          cp "$src" mathlib-pinned/Tyler650Replay.lean
+          sha256sum "$src" mathlib-pinned/Tyler650Replay.lean
+          cd mathlib-pinned
+          mkdir -p .lake/build/lib/lean
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/Tyler650Replay.olean Tyler650Replay.lean | tee audit.log
+          lake env leanchecker -v Tyler650Replay
+          python3 - <<'PY'
+          import pathlib,re
+          expected = {'Tyler650.'+n for n in ['FullRow.shift','FullRow.gap_ge_step','middle_double_straddles','middle_double_exact','middle_double_outer','rectangle_outer_union_ge_seven','rectangle_window_ge_eleven','witness_rows','witness_card','witness_middle_pairs','normalized_overlap_le_two','normalized_overlap_patterns','shifted_triple_union','lower_card_exact','upper_card_exact','normalized_pool_card_exact','normalized_pool_ge_fifteen']}
+          allowed = {'propext','Classical.choice','Quot.sound'}
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path("audit.log").read_text())
+          assert len(rows) == len(expected) and {x for x,_ in rows} == expected, rows
+          assert all({x.strip() for x in ax.split(',') if x.strip()} <= allowed for _,ax in rows), rows
+          print("AXIOM_AUDIT_PASS", len(rows))
+          PY
+          cat > FalseWitness.lean <<'LEAN'
+          import Tyler650Replay
+          open Tyler650 Finset
+          example : (witnessRow 4 ∪ witnessRow 5 ∪ witnessRow 6 ∪ witnessRow 7).card = 12 := by
+            decide +kernel
+          LEAN
+          if lake env lean FalseWitness.lean > false-witness.log 2>&1; then
+            echo 'incorrect witness cardinality accepted'; exit 1
+          fi
+          grep -E 'decide.*proved|false|failed' false-witness.log
+      - name: Replay actual-window normalization adapter
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "Source HEAD $GITHUB_SHA"
+          src="$PWD/novel/erdos650-tyler-rectangle/WindowAdapter.lean"
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$src"; then exit 1; fi
+          cp "$src" mathlib-pinned/WindowAdapterReplay.lean
+          sha256sum "$src" mathlib-pinned/WindowAdapterReplay.lean
+          cd mathlib-pinned
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/WindowAdapterReplay.olean WindowAdapterReplay.lean | tee adapter-audit.log
+          lake env leanchecker -v WindowAdapterReplay
+          python3 - <<'PY'
+          import pathlib,re
+          expected = {'Tyler650.'+n for n in ['FullRow.three_of_lt','rectangle23_corners_card_label_bound','window_corners','window_step_triples','rectangle23_window_pair_bound_of_normalized','reflectMark_injective','FullRow.reflect','rectangle32_window_pair_bound_of_normalized','castNatRow_full','castNatRow_card','castNatRow_subset','nat_rectangle_cast','nat_window_rows_cast','nat_window_rectangle23_no_deficit_of_normalized','nat_window_rectangle32_no_deficit_of_normalized','six_witness_rows','six_witness_card','reflection_middle_boundary_control']}
+          allowed = {'propext','Classical.choice','Quot.sound'}
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path("adapter-audit.log").read_text())
+          assert len(rows) == len(expected) and {x for x,_ in rows} == expected, rows
+          assert all({x.strip() for x in ax.split(',') if x.strip()} <= allowed for _,ax in rows), rows
+          print("ADAPTER_AXIOM_AUDIT_PASS", len(rows))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: normalized-geometry-olean
+          path: |
+            mathlib-pinned/.lake/build/lib/lean/Tyler650Replay.*
+            mathlib-pinned/.lake/build/lib/lean/WindowAdapterReplay.*
+          if-no-files-found: error
+  finite-table:
+    needs: replay
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: 0df444a360eaa60ab8c11dca51a86af692955474
+          path: mathlib-pinned
+          persist-credentials: false
+      - name: Prepare pinned imports
+        working-directory: mathlib-pinned
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          lake exe cache get Mathlib
+      - uses: actions/download-artifact@v4
+        with:
+          name: normalized-geometry-olean
+          path: mathlib-pinned/.lake/build/lib/lean/
+      - name: Certify finite table and discharge normalized hypotheses
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "Source HEAD $GITHUB_SHA"
+          src="$PWD/novel/erdos650-tyler-rectangle/FiniteTable.lean"
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$src"; then exit 1; fi
+          cp "$src" mathlib-pinned/FiniteTableReplay.lean
+          sha256sum "$src" mathlib-pinned/FiniteTableReplay.lean
+          cd mathlib-pinned
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/FiniteTableReplay.olean FiniteTableReplay.lean | tee finite-audit.log
+          lake env leanchecker -v FiniteTableReplay
+          python3 - <<'PY'
+          import pathlib,re
+          expected = {'Tyler650.'+n for n in ['rationalGaps_sub_quick','normalized_gap_bound','normalized_pool_image','normalized_step_gap','normalized_rectangle_label_bound','generic_table','exceptional_table','normalized_gap_bound_closed','normalized_rectangle_label_bound_closed']}
+          allowed = {'propext','Classical.choice','Quot.sound'}
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path("finite-audit.log").read_text())
+          assert len(rows) == len(expected) and {x for x,_ in rows} == expected, rows
+          assert all({x.strip() for x in ax.split(',') if x.strip()} <= allowed for _,ax in rows), rows
+          print("FINITE_AXIOM_AUDIT_PASS", len(rows))
+          PY
+      - name: Discharge normalized cap in both actual-window orientations
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "Source HEAD $GITHUB_SHA"
+          src="$PWD/novel/erdos650-tyler-rectangle/WindowClosed.lean"
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$src"; then exit 1; fi
+          cp "$src" mathlib-pinned/WindowClosedReplay.lean
+          sha256sum "$src" mathlib-pinned/WindowClosedReplay.lean
+          cd mathlib-pinned
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/WindowClosedReplay.olean WindowClosedReplay.lean | tee closed-audit.log
+          lake env leanchecker -v WindowClosedReplay
+          python3 - <<'PY'
+          import pathlib,re
+          expected = {'Tyler650.'+n for n in ['normalized_cap_closed','rectangle23_window_label_bound','rectangle32_window_pair_bound','nat_window_rectangle23_no_deficit','nat_window_rectangle32_no_deficit']}
+          allowed = {'propext','Classical.choice','Quot.sound'}
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path("closed-audit.log").read_text())
+          assert len(rows) == len(expected) and {x for x,_ in rows} == expected, rows
+          assert all({x.strip() for x in ax.split(',') if x.strip()} <= allowed for _,ax in rows), rows
+          print("CLOSED_AXIOM_AUDIT_PASS", len(rows))
+          PY

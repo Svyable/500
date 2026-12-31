@@ -1,0 +1,84 @@
+name: Tyler mixed twelve actual transport
+on:
+  push:
+    branches: [research/650-tyler-rectangle]
+    paths: ['novel/erdos650-tyler-rectangle/Mixed12Norm.lean','novel/erdos650-tyler-rectangle/Mixed12Centers.lean','novel/erdos650-tyler-rectangle/Mixed12FinalRank.lean','novel/erdos650-tyler-rectangle/Mixed12Actual.lean','novel/erdos650-tyler-rectangle/Mixed12Nat.lean','.github/workflows/erdos650-mixed12-transport.yml']
+  workflow_dispatch:
+concurrency:
+  group: tyler650-mixed12-transport-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  transport:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: 0df444a360eaa60ab8c11dca51a86af692955474
+          path: mathlib-pinned
+          persist-credentials: false
+      - name: Prepare pinned imports
+        working-directory: mathlib-pinned
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          lake exe cache get Mathlib
+      - name: Prepare prior certified imports
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "Source HEAD $GITHUB_SHA"
+          src="$PWD/novel/erdos650-tyler-rectangle"
+          cp "$src/Tyler.lean" mathlib-pinned/Tyler650Replay.lean
+          cp "$src/WindowAdapter.lean" mathlib-pinned/WindowAdapterReplay.lean
+          cp "$src/Mixed13Core.lean" mathlib-pinned/Mixed13CoreReplay.lean
+          cp "$src/Mixed13Table.lean" mathlib-pinned/Mixed13TableReplay.lean
+          cp "$src/ExtendTwelve.lean" mathlib-pinned/ExtendTwelveReplay.lean
+          for f in Mixed12Linear Mixed12Pattern Mixed12RankCover Mixed12Extract Mixed12Norm Mixed12Centers Mixed12FinalRank Mixed12Actual Mixed12Nat; do
+            cp "$src/$f.lean" "mathlib-pinned/${f}Replay.lean"
+          done
+          cd mathlib-pinned
+          mkdir -p .lake/build/lib/lean
+          for f in Mixed12LinearReplay Mixed12PatternReplay Mixed12RankCoverReplay Mixed12ExtractReplay; do
+            lake env lean -DwarningAsError=true -o ".lake/build/lib/lean/$f.olean" "$f.lean"
+          done
+      - name: Replay normalized marks and exact center realization
+        run: |
+          set -euo pipefail
+          cd mathlib-pinned
+          for f in Mixed12NormReplay Mixed12CentersReplay; do
+            lake env lean -DwarningAsError=true -o ".lake/build/lib/lean/$f.olean" "$f.lean" | tee "$f-audit.log"
+            lake env leanchecker -v "$f"
+          done
+      - name: Replay actual real and natural Window transport
+        run: |
+          set -euo pipefail
+          src="$PWD/novel/erdos650-tyler-rectangle"
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$src/Mixed12Norm.lean" "$src/Mixed12Centers.lean" "$src/Mixed12FinalRank.lean" "$src/Mixed12Actual.lean" "$src/Mixed12Nat.lean"; then exit 1; fi
+          cd mathlib-pinned
+          for f in Tyler650Replay WindowAdapterReplay Mixed13CoreReplay Mixed13TableReplay ExtendTwelveReplay; do
+            lake env lean -DwarningAsError=true -o ".lake/build/lib/lean/$f.olean" "$f.lean"
+          done
+          for f in Mixed12FinalRankReplay Mixed12ActualReplay Mixed12NatReplay; do
+            lake env lean -DwarningAsError=true -o ".lake/build/lib/lean/$f.olean" "$f.lean" | tee "$f-audit.log"
+            lake env leanchecker -v "$f"
+          done
+          python3 - <<'PY'
+          import pathlib,re
+          expected = {'Tyler650.Mixed12.'+n for n in ['rank_comparable','ev_lv','sumRep_inj','sumRep_cover','basic_sat','centers_realization','centerAt_eval','realCenter_inj','fullBase_sat','candOnly_sat','rank_no_three_double','real_profile_no_three_double','actualDouble_outer','actual_12_single_three_double_no_profile','natDoubleAt_real','nat_window_12_single_three_double_no_profile']}
+          allowed = {'propext','Classical.choice','Quot.sound'}
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", "\n".join(pathlib.Path(f+"Replay-audit.log").read_text() for f in ["Mixed12Norm","Mixed12Centers","Mixed12FinalRank","Mixed12Actual","Mixed12Nat"]))
+          assert len(rows) == len(expected) and {x for x,_ in rows} == expected, rows
+          assert all({x.strip() for x in ax.split(',') if x.strip()} <= allowed for _,ax in rows), rows
+          print("MIXED12_TRANSPORT_AXIOM_AUDIT_PASS", len(rows))
+          PY

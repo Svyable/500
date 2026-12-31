@@ -1,0 +1,60 @@
+name: Tyler synthetic thirteenth-cell cut
+on:
+  push:
+    branches: [research/650-tyler-rectangle]
+    paths: ['novel/erdos650-tyler-rectangle/ExtendTwelve.lean','.github/workflows/erdos650-extend-twelve.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  extend-twelve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: 0df444a360eaa60ab8c11dca51a86af692955474
+          path: mathlib-pinned
+          persist-credentials: false
+      - name: Prepare pinned imports
+        working-directory: mathlib-pinned
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          lake exe cache get Mathlib
+      - name: Replay synthetic extension and actual window consumer
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "Source HEAD $GITHUB_SHA"
+          src="$PWD/novel/erdos650-tyler-rectangle"
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$src/ExtendTwelve.lean"; then exit 1; fi
+          cp "$src/Tyler.lean" mathlib-pinned/Tyler650Replay.lean
+          cp "$src/WindowAdapter.lean" mathlib-pinned/WindowAdapterReplay.lean
+          cp "$src/Mixed13Core.lean" mathlib-pinned/Mixed13CoreReplay.lean
+          cp "$src/Mixed13Table.lean" mathlib-pinned/Mixed13TableReplay.lean
+          cp "$src/ExtendTwelve.lean" mathlib-pinned/ExtendTwelveReplay.lean
+          cd mathlib-pinned
+          mkdir -p .lake/build/lib/lean
+          for f in Tyler650Replay WindowAdapterReplay Mixed13CoreReplay Mixed13TableReplay; do
+            lake env lean -DwarningAsError=true -o ".lake/build/lib/lean/$f.olean" "$f.lean"
+          done
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/ExtendTwelveReplay.olean ExtendTwelveReplay.lean | tee extend-audit.log
+          lake env leanchecker -v ExtendTwelveReplay
+          python3 - <<'PY'
+          import pathlib,re
+          expected = {'Tyler650.Mixed13.'+n for n in ['extendible_twelve_no_three_double','translate_missing_offdiag_extension','nat_window_extendible_twelve_no_three']}
+          allowed = {'propext','Classical.choice','Quot.sound'}
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path("extend-audit.log").read_text())
+          assert len(rows) == len(expected) and {x for x,_ in rows} == expected, rows
+          assert all({x.strip() for x in ax.split(',') if x.strip()} <= allowed for _,ax in rows), rows
+          print("MIXED12_EXTENSION_AXIOM_AUDIT_PASS", len(rows))
+          PY

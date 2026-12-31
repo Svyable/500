@@ -1,0 +1,63 @@
+name: Tyler twelve-cell rank coverage
+on:
+  push:
+    branches: [research/650-tyler-rectangle]
+    paths: ['novel/erdos650-tyler-rectangle/Mixed12RankCover.lean','novel/erdos650-tyler-rectangle/Mixed12Extract.lean','.github/workflows/erdos650-mixed12-cover.yml']
+  workflow_dispatch:
+concurrency:
+  group: tyler650-mixed12-cover-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  cover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: 0df444a360eaa60ab8c11dca51a86af692955474
+          path: mathlib-pinned
+          persist-credentials: false
+      - name: Prepare pinned imports
+        working-directory: mathlib-pinned
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          lake exe cache get Mathlib
+      - name: Replay rank generator and actual difference-fibre extraction
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "Source HEAD $GITHUB_SHA"
+          src="$PWD/novel/erdos650-tyler-rectangle"
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$src/Mixed12RankCover.lean" "$src/Mixed12Extract.lean"; then exit 1; fi
+          for f in Mixed12Linear Mixed12Pattern Mixed12RankCover Mixed12Extract; do
+            cp "$src/$f.lean" "mathlib-pinned/${f}Replay.lean"
+          done
+          cd mathlib-pinned
+          mkdir -p .lake/build/lib/lean
+          for f in Mixed12LinearReplay Mixed12PatternReplay; do
+            lake env lean -DwarningAsError=true -o ".lake/build/lib/lean/$f.olean" "$f.lean"
+          done
+          for f in Mixed12RankCoverReplay Mixed12ExtractReplay; do
+            lake env lean -DwarningAsError=true -o ".lake/build/lib/lean/$f.olean" "$f.lean" | tee "$f-audit.log"
+            lake env leanchecker -v "$f"
+          done
+          python3 - <<'PY'
+          import pathlib,re
+          expected = {'Tyler650.Mixed12.'+n for n in ['goodPairs_ge_five','code_mem','nominal_mem','extract_pattern']}
+          allowed = {'propext','Classical.choice','Quot.sound'}
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", "\n".join(pathlib.Path(f).read_text() for f in ["Mixed12RankCoverReplay-audit.log","Mixed12ExtractReplay-audit.log"]))
+          assert len(rows) == len(expected) and {x for x,_ in rows} == expected, rows
+          assert all({x.strip() for x in ax.split(',') if x.strip()} <= allowed for _,ax in rows), rows
+          print("MIXED12_COVER_AXIOM_AUDIT_PASS", len(rows))
+          PY

@@ -1,0 +1,79 @@
+name: Tyler 546 actual band transport
+on:
+  push:
+    branches: [research/650-tyler-rectangle]
+    paths:
+      - 'novel/erdos650-tyler-rectangle/Rank546Band.lean'
+      - '.github/workflows/erdos650-rank546-band.yml'
+  workflow_dispatch:
+concurrency:
+  group: tyler650-rank546-band-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  band:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: 0df444a360eaa60ab8c11dca51a86af692955474
+          path: mathlib-pinned
+          persist-credentials: false
+      - name: Prepare pinned Mathlib imports
+        working-directory: mathlib-pinned
+        run: |
+          set -euo pipefail
+          curl --retry 3 --retry-all-errors -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          lake exe cache get Mathlib
+
+      - name: Verify source-identical historical kernel receipts
+        run: |
+          set -euo pipefail
+          git diff --exit-code 2985ab3afdc3c3767d29776bad5d92999e1473c6 HEAD -- novel/erdos650-tyler-rectangle/WindowSymmetry.lean novel/erdos650-tyler-rectangle/Rank447.lean novel/erdos650-tyler-rectangle/Rank546Gap.lean novel/erdos650-tyler-rectangle/Rank546Support.lean novel/erdos650-tyler-rectangle/Rank546Coverage.lean 'novel/erdos650-tyler-rectangle/Rank546Shard*.lean'
+          echo "Exact finite shard proof sources unchanged from kernel-checked 2985ab3"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: rank546-*-2985ab3afdc3c3767d29776bad5d92999e1473c6
+          merge-multiple: true
+          github-token: ${{ github.token }}
+          run-id: 51832898701
+          path: mathlib-pinned/.lake/build/lib/lean
+      - name: Reassemble finite coverage and certify actual band result
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "Source HEAD $GITHUB_SHA"
+          src="$PWD/novel/erdos650-tyler-rectangle"
+          for f in Rank546Closed Rank546Band; do
+            if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$src/$f.lean"; then exit 1; fi
+            cp "$src/$f.lean" "mathlib-pinned/${f}Replay.lean"
+          done
+          cd mathlib-pinned
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/Rank546ClosedReplay.olean Rank546ClosedReplay.lean
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/Rank546BandReplay.olean Rank546BandReplay.lean | tee audit.log
+          lake env leanchecker -v Rank546ClosedReplay
+          lake env leanchecker -v Rank546BandReplay
+          export AUDIT_SOURCE=Rank546BandReplay.lean
+          python3 - <<'PY'
+          import pathlib,re,os
+          src=pathlib.Path(os.environ["AUDIT_SOURCE"])
+          expected = {'Tyler650.Rank546Coverage.'+n for n in re.findall(r'^#print axioms (\w+)$',src.read_text(),re.M)}
+          allowed = {'propext','Classical.choice','Quot.sound'}
+          rows = re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", pathlib.Path("audit.log").read_text())
+          assert len(rows)==len(expected) and {x for x,_ in rows}==expected, rows
+          assert all({x.strip() for x in ax.split(',') if x.strip()} <= allowed for _,ax in rows), rows
+          print("RANK546_BAND_AXIOM_AUDIT_PASS",len(rows))
+          PY
+
