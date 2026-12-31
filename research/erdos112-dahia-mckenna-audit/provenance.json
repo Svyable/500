@@ -1,0 +1,191 @@
+{
+  "status": "source-only; no native build, kernel replay, Comparator, FC submission, or historical novelty claim",
+  "author_credit": {
+    "mckenna": {
+      "name": "Adam McKenna",
+      "repo": "mysticflounder/erdos-112",
+      "commit": "31dce0cbba797ee93a64d229b9573e3f4f7233cd",
+      "paper": "https://aixiv.online/abs/2612.12745",
+      "code_license": "MIT",
+      "toolchain": "leanprover/lean4:v4.37.0",
+      "mathlib": "b19a33db3379b26e9dd8e640ee93c4f0548fca0a",
+      "files": {
+        "Erdos112/Main.lean": "0374af5a73ae31c8b0857489fcd456cd5c97f807",
+        "comparator/Headline/Challenge.lean": "5119daa679ca66c79bf482491ee579de218668b5",
+        "LICENSE": "fd78e284991f1d17730a02e56f29686d5d3483f0",
+        "lean-toolchain": "27eb7cb9b55fe3ff08f63f01d77c471703db8820",
+        "lakefile.toml": "d94c65532f8751a79b4e7b4dac648b700b723986",
+        "lake-manifest.json": "29120c5861e06a475856830545d144a7d343edb7"
+      }
+    },
+    "dahia": {
+      "name": "Gabriel Dahia",
+      "repo": "gdahia/MulticolourRamsey",
+      "commit": "4b27456a58120aa45fb6597857b763de37601462",
+      "license": "Apache-2.0",
+      "paper": "https://arxiv.org/abs/2410.17197v2",
+      "toolchain": "leanprover/lean4:v4.37.0-rc1",
+      "mathlib": "9a422c5b432b4aff2bbb4f8c6a3dd49f0c778e52",
+      "tauCeti": "f98bd9c3c208db35fc8f57a4d28b8c152fb83008",
+      "metadata": {
+        "LICENSE": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+        "lean-toolchain": "0e037f58f9a1aa2d5139277bcc4be0061ebeeb05",
+        "lakefile.toml": "7844f7e5c254ebe0d7af29da46766ace0ed174db",
+        "lake-manifest.json": "25f980610fb768b48c8e3bdc4c443239192a5990"
+      },
+      "closure": [
+        {
+          "module": "MulticolourRamsey.GeometricLemma.Constants",
+          "path": "MulticolourRamsey/GeometricLemma/Constants.lean",
+          "blob": "05d410419733b95dbb281fdbecafa533d3272bd7",
+          "imports": [
+            "Mathlib.Analysis.Real.Sqrt",
+            "Mathlib.Algebra.Order.Algebra",
+            "Mathlib.Algebra.Order.Field.Power",
+            "Mathlib.Analysis.Normed.Group.Basic",
+            "Mathlib.Data.EReal.Inv",
+            "Mathlib.Tactic.Lemma",
+            "Mathlib.Tactic.Positivity.Finset"
+          ],
+          "lines": 51
+        },
+        {
+          "module": "MulticolourRamsey.GeometricLemma.GramKernel",
+          "path": "MulticolourRamsey/GeometricLemma/GramKernel.lean",
+          "blob": "f16821f4272854cfbee21d0e49d330206ffa22fc",
+          "imports": [
+            "Mathlib.Basic.Real.Basic",
+            "Mathlib.Data.Matrix.Mul",
+            "Mathlib.Analysis.Real.Sqrt",
+            "Mathlib.Tactic.Lemma",
+            "Mathlib.Tactic.TypeStar"
+          ],
+          "lines": 109
+        },
+        {
+          "module": "MulticolourRamsey.GeometricLemma.SpecialFunction",
+          "path": "MulticolourRamsey/GeometricLemma/SpecialFunction.lean",
+          "blob": "5c369faf2186b0e6f512f3b299786c72eb6a067e",
+          "imports": [
+            "Mathlib.Analysis.Complex.Trigonometric",
+            "MulticolourRamsey.GeometricLemma.GramKernel",
+            "Mathlib.Analysis.SpecialFunctions.Trigonometric.Series",
+            "Mathlib.Tactic.Lemma",
+            "Mathlib.Tactic.TypeStar"
+          ],
+          "lines": 174
+        },
+        {
+          "module": "MulticolourRamsey.GeometricLemma.TailEstimate",
+          "path": "MulticolourRamsey/GeometricLemma/TailEstimate.lean",
+          "blob": "9f50c7d0cbfd73df506333b1f983454440d0189b",
+          "imports": [
+            "MulticolourRamsey.GeometricLemma.Constants",
+            "MulticolourRamsey.GeometricLemma.SpecialFunction",
+            "Mathlib.Analysis.Complex.ExponentialBounds",
+            "Mathlib.Tactic.Lemma",
+            "Mathlib.Tactic.TypeStar"
+          ],
+          "lines": 251
+        },
+        {
+          "module": "MulticolourRamsey.GeometricLemma",
+          "path": "MulticolourRamsey/GeometricLemma.lean",
+          "blob": "3f5f9d0670f320dde3f04f7feb237a75941002ef",
+          "imports": [
+            "Mathlib.Analysis.Complex.Exponential",
+            "Mathlib.Data.Matrix.Mul",
+            "MulticolourRamsey.GeometricLemma.Constants",
+            "Mathlib.Algebra.Order.Algebra",
+            "Mathlib.Analysis.SpecialFunctions.Log.Basic",
+            "Mathlib.Tactic.Positivity.Finset",
+            "Mathlib.Tactic.TypeStar",
+            "MulticolourRamsey.GeometricLemma.TailEstimate"
+          ],
+          "lines": 60
+        }
+      ]
+    },
+    "fc": {
+      "repo": "google-deepmind/formal-conjectures",
+      "commit": "384a0d0e79b08027ae992a3feda8fa75c794806a",
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "mathlib": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
+      "files": {
+        "FormalConjectures/ErdosProblems/112.lean": "09d61bff6eea4c20f0710aa6ce9b58c52b6eb468",
+        "lean-toolchain": "00f848359b1cdaf7c12cd6b7acc5b4364752e154",
+        "lakefile.toml": "06e5e817656d6a08ccf652cac4d9d0175558cafe",
+        "lake-manifest.json": "0abd83005cf5132a532f8f8b5b175c9e16d4a01c",
+        "FormalConjecturesUtil.lean": "3ef5aa095bc3148f063574f108e2d42f51513ff7"
+      }
+    }
+  },
+  "native_mathlib_imports_at_release": [
+    {
+      "m": "Mathlib.Analysis.Complex.Exponential",
+      "sha": "b46fd20f9cecbd0e7ca8817a355d1388a66a7f3f"
+    },
+    {
+      "m": "Mathlib.Data.Matrix.Mul",
+      "sha": "49b2185bd0348612dfd2cb2c56b53bcf5a30c633"
+    },
+    {
+      "m": "Mathlib.Algebra.Order.Algebra",
+      "sha": "4810c02688cf1bfe31978a92dd5f0b65703c40a3"
+    },
+    {
+      "m": "Mathlib.Analysis.SpecialFunctions.Log.Basic",
+      "sha": "ea9f27b9d24b30ebfb2720ea1f89cdca4ab76dee"
+    },
+    {
+      "m": "Mathlib.Tactic.Positivity.Finset",
+      "sha": "265931a3a8d61f6073457ca01cf02506fe921691"
+    },
+    {
+      "m": "Mathlib.Tactic.TypeStar",
+      "sha": "fffad0829987561e5f8ba93e28462a243760365d"
+    },
+    {
+      "m": "Mathlib.Analysis.Real.Sqrt",
+      "sha": "bfa55a07f1ff1399225d970c0c307f4344b96afc"
+    },
+    {
+      "m": "Mathlib.Algebra.Order.Field.Power",
+      "sha": "cf19ea934072512443eae14e7dc60fa7b1c21ad4"
+    },
+    {
+      "m": "Mathlib.Analysis.Normed.Group.Basic",
+      "sha": "212d348e660848652b63a93cb2c18206ad9a503b"
+    },
+    {
+      "m": "Mathlib.Data.EReal.Inv",
+      "sha": "229697ac8c86ded80d15fe2b36194bbd828d43d2"
+    },
+    {
+      "m": "Mathlib.Tactic.Lemma",
+      "sha": "2fb9864df6c46b5f7b834585164307adbbf9891f"
+    },
+    {
+      "m": "Mathlib.Analysis.Complex.ExponentialBounds",
+      "sha": "0a4308137030e1afe7e05ba5464b42d3e0010e0a"
+    },
+    {
+      "m": "Mathlib.Analysis.Complex.Trigonometric",
+      "sha": "ce36dfb9a28a6d6091ff01784217f5e164ee4eff"
+    },
+    {
+      "m": "Mathlib.Analysis.SpecialFunctions.Trigonometric.Series",
+      "sha": "d06e12b20e4ea34d2fd7568896a3f4cff0b164e6"
+    },
+    {
+      "m": "Mathlib.Basic.Real.Basic",
+      "sha": "917bbcc12a28e3e2656422c4144b3234ebff9de6"
+    }
+  ],
+  "notes": [
+    "The five listed Dahia modules are the entire local import closure of the named geometric lemma. No TauCeti module is imported.",
+    "The donor and recipient have distinct toolchain and Mathlib locks. Build all five unchanged donor modules on McKenna's exact lock; a successful build is required before treating them as consumed proof.",
+    "The native FC statement uses the same namespace as McKenna, including a colliding declaration name Erdos112.erdos_112. Do not import both original modules into one project. The common statement module is identical source in two separate native projects, not an official cross-toolchain Comparator result.",
+    "FC current theorem asks exact k(n,m), not asymptotic upper improvement. All original placeholders and statuses remain untouched."
+  ]
+}

@@ -1,0 +1,28 @@
+name = "Erdos112"
+defaultTargets = ["BridgeMcKenna112"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.37.0"
+
+[[lean_lib]]
+name = "Erdos112"
+roots = ["Erdos112.Main"]
+[lean_lib.leanOptions]
+relaxedAutoImplicit = false
+autoImplicit = false
+
+[[lean_lib]]
+name = "MulticolourRamsey"
+roots = ["MulticolourRamsey.GeometricLemma"]
+[lean_lib.leanOptions]
+pp.unicode.fun = true
+relaxedAutoImplicit = false
+maxSynthPendingDepth = 3
+
+[[lean_lib]]
+name = "BridgeCommon112"
+
+[[lean_lib]]
+name = "BridgeMcKenna112"
