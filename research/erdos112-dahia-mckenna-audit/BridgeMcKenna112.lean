@@ -42,7 +42,7 @@ native statement, with r = 1 and d = 0 also permitted. -/
 theorem geometric : Erdos112.GeometricLemma := by
   classical
   intro r hr d X inst w hw hw1 σ
-  letI : Nonempty (Fin r) := ⟨⟨0, by omega⟩⟩
+  let : Nonempty (Fin r) := ⟨⟨0, by omega⟩⟩
   let coord (i : Fin r) (x : X) (t : Fin d) : ℝ := σ i x t
   obtain ⟨lam, i, hlam, hprob⟩ :=
     MulticolourRamsey.exists_beta_mul_exp_le_sum_dotProduct_ge
@@ -78,7 +78,9 @@ theorem tournament_iff {V : Type*} (G : Digraph V) (m : ℕ) :
       apply List.pairwise_ofFn.mpr
       intro i j hij he
       exact (ne_of_lt hij) (f.injective he)
-    · exact List.pairwise_ofFn.mpr (fun hij => hf _ _ hij)
+    · apply List.pairwise_ofFn.mpr
+      intro i j hij
+      exact hf i j hij
   · rintro ⟨l, hl, hn, hp⟩
     subst m
     exact ⟨⟨l.get, hn.injective_get⟩, fun i j hij =>
