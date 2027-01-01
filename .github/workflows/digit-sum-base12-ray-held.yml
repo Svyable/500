@@ -15,20 +15,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ccf31b8611f6f7b637860bbdfb630c0e92c3e62a
-          fetch-depth: 4
+          ref: 1e95dbc72a50e627dac124d35887604f2e1d3895
+          fetch-depth: 5
           persist-credentials: false
       - name: Exact source pins and integrity preflight
         shell: bash
         run: |
           set -euxo pipefail
-          test "$(git rev-parse HEAD)" = ccf31b8611f6f7b637860bbdfb630c0e92c3e62a
-          test "$(git rev-parse HEAD^)" = 2ccb38316ba15c133e6b13127006722766a56367
-          test "$(git rev-parse HEAD^^)" = 66d6fa1c16af31e6c2038327bf279e6aea56b91a
-          test "$(git rev-parse HEAD^1^1^1)" = 7b5968f661e32f776f541f394c22d7a5f6e76acf
-          test "$(git rev-parse HEAD^1^1^2)" = d92c7934c25c4969ea7e4b8f0edca9c1a4042591
+          test "$(git rev-parse HEAD)" = 1e95dbc72a50e627dac124d35887604f2e1d3895
+          test "$(git rev-parse HEAD^)" = ccf31b8611f6f7b637860bbdfb630c0e92c3e62a
+          test "$(git rev-parse HEAD^^)" = 2ccb38316ba15c133e6b13127006722766a56367
+          test "$(git rev-parse HEAD^^^)" = 66d6fa1c16af31e6c2038327bf279e6aea56b91a
+          test "$(git rev-parse HEAD^1^1^1^1)" = 7b5968f661e32f776f541f394c22d7a5f6e76acf
+          test "$(git rev-parse HEAD^1^1^1^2)" = d92c7934c25c4969ea7e4b8f0edca9c1a4042591
           test "$(git hash-object DigitSumTorus/ValuationRay.lean)" = 1d7a70c9f30df991715afbc667d3dd686203e7aa
-          test "$(git hash-object DigitSumTorus/Base12Family.lean)" = 4b3b30c5923fd8270b7650a14a08d7018686149e
+          test "$(git hash-object DigitSumTorus/Base12Family.lean)" = 3d1333ad6f3d095168f13158fda78133db222009
           test "$(git hash-object DigitSumTorus/EqualValuation.lean)" = 7c7a4ac816819db60d0108d0b1e99d794b9b4239
           test "$(git hash-object DigitSumTorus/Base36.lean)" = 8d5ae03531fc85e9fa984956c0e2f97c9faf552a
           test "$(git hash-object DigitSumTorus/ExponentLift.lean)" = c7eaefeb12a496509b4b77c42dac7cdf870ba2bf
@@ -121,10 +122,10 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
-          test "$(git rev-parse HEAD)" = ccf31b8611f6f7b637860bbdfb630c0e92c3e62a
+          test "$(git rev-parse HEAD)" = 1e95dbc72a50e627dac124d35887604f2e1d3895
           git diff --exit-code
           test "$(git hash-object DigitSumTorus/ValuationRay.lean)" = 1d7a70c9f30df991715afbc667d3dd686203e7aa
-          test "$(git hash-object DigitSumTorus/Base12Family.lean)" = 4b3b30c5923fd8270b7650a14a08d7018686149e
+          test "$(git hash-object DigitSumTorus/Base12Family.lean)" = 3d1333ad6f3d095168f13158fda78133db222009
           test "$(git hash-object DigitSumTorus/EqualValuation.lean)" = 7c7a4ac816819db60d0108d0b1e99d794b9b4239
           test "$(git hash-object DigitSumTorus/Base36.lean)" = 8d5ae03531fc85e9fa984956c0e2f97c9faf552a
           test "$(git hash-object DigitSumTorus/ExponentLift.lean)" = c7eaefeb12a496509b4b77c42dac7cdf870ba2bf

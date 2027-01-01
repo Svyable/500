@@ -129,7 +129,8 @@ theorem base12_progression_digitSum_ne_four (t : ℕ) {k : ℕ}
     have h2 : ¬2 ∣ u := by rw [hu]; rintro ⟨v, hv⟩; omega
     have h3 : ¬3 ∣ u := by rw [hu]; rintro ⟨v, hv⟩; omega
     have une : u ≠ 0 := by rw [hu]; omega
-    rw [B, Nat.factorization_mul (by decide) une, Finsupp.add_apply,
+    change (12 * u).factorization 2 = 2 * (12 * u).factorization 3
+    rw [Nat.factorization_mul (by decide) une, Finsupp.add_apply,
       Finsupp.add_apply, factor_twelve_two, factor_twelve_three,
       Nat.factorization_eq_zero_of_not_dvd h2, Nat.factorization_eq_zero_of_not_dvd h3]
     decide
