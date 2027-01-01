@@ -27,7 +27,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
-          modules=(MomentTomography NineProbes NineWitness NineBound NineAdaptive)
+          modules=(MomentTomography HigherMoments NineProbes NineWitness NineBound NineAdaptive TenAdaptive ElevenPanel ProbePadding ElevenWitness ProbeCapacity ProbeThreshold DyadicProbes)
           sources=("${modules[@]/%/.lean}")
           if grep -En '\b(sorry|admit|sorryAx|native_decide)\b|^[[:space:]]*axiom[[:space:]]' "${sources[@]}"; then exit 1; fi
           export LEAN_NUM_THREADS=2
@@ -44,8 +44,20 @@ jobs:
           import re
           import sys
           from pathlib import Path
-          expected=set("a_zero a_zero_iff a_ternary cubic_a moment_zero moment_scale moments_scale classify7 moment_pad shorter_unique diff_ternary diff_cell_zero diff_zero_iff moment_sub sameReports_iff rectangle_unique rank_one7 diff_witness witness_reports witness7_distinct witness7 outer7_zero_iff fixed_cell_iff b_zero b_ternary b_nonzero no_smaller_complement complement8".split())
-          expected.update("axis_width9 axis_pair9 one_fixed8 smaller_square_probes four_fixed sample9_injective sample9_reports three_fixed_fail fibre_bound9 adaptive_three two_adaptive_fail probe_gap9".split())
+          expected=set()
+          expected.update("a_zero a_zero_iff a_ternary cubic_a moment_zero moment_scale moments_scale classify7 moment_pad shorter_unique diff_ternary diff_cell_zero diff_zero_iff moment_sub sameReports_iff rectangle_unique rank_one7 diff_witness witness_reports witness7_distinct witness7 outer7_zero_iff fixed_cell_iff b_zero b_ternary b_nonzero no_smaller_complement complement8".split())
+          expected.update("sameLowReports_iff lowVanish_scale low_witness_reports rectangleSwitch_iff moment_padTo axisSwitch_mono axis_threshold rectangle_threshold".split())
+          expected.update("axis_width9 axis_pair9 one_fixed8 smaller_square_probes four_fixed".split())
+          expected.update("sample9_injective sample9_reports three_fixed_fail".split())
+          expected.update("fibre_bound9".split())
+          expected.update("resolves_of_panel adaptive_three two_adaptive_fail probe_gap9".split())
+          expected.update("common_reports residue10 axis_pair10 adaptive_ten".split())
+          expected.update("axis_panel axis_panel10 four_panel".split())
+          expected.update("padGrid_injective sameReports_padGrid card_le_of_resolves resolves_of_padGrid padded_six padded_three_fixed_fail padded_two_adaptive_fail".split())
+          expected.update("switchGrid_injective switchGrid_reports switchGrid_capacity three_adaptive_fail_ge_eleven four_adaptive_fail_ge_twelve five_adaptive_fail_ge_thirteen six_adaptive_fail_ge_fourteen seven_adaptive_fail_ge_fifteen eight_adaptive_fail_ge_sixteen".split())
+          expected.update("report_leaf_bound quadratic_probe_capacity quadratic_probe_bits".split())
+          expected.update("fixed_large_rectangle large_rectangle_bounds FixedBudget.adaptive FixedBudget.mono AdaptiveBudget.mono fixed_budget_iff adaptive_budget_iff adaptive_eleven_iff adaptive_four_iff fixed_four_iff".split())
+          expected.update("dyadic_line dyadic_rectangle square_probe_bounds".split())
           data=Path(sys.argv[1]).read_text()
           rows=re.findall(r"'MomentTomography\.([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
           rows += [(n,"") for n in re.findall(r"'MomentTomography\.([\w.]+)' does not depend on any axioms",data)]
