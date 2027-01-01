@@ -154,7 +154,7 @@ theorem energy_zero (s : Finset ι) (x : ι → ℝ) (c : ℝ)
   classical
   have he : active s x c 0 = ∅ := by
     ext i
-    simp only [Finset.mem_empty, iff_false]
+    simp only [Finset.notMem_empty, iff_false]
     intro hi
     obtain ⟨his, hi0⟩ := (mem_active s x c 0 i).1 hi
     have hpos : 0 < threshold x c i := div_pos hc (hx i his)
@@ -295,7 +295,7 @@ theorem empty_mask_positive (s : Finset ι) (x : ι → ℝ) (c : ℝ)
     have hpos : 0 < threshold x c i := div_pos hc (hx i hi)
     refine ⟨threshold x c i / 2, by linarith, ?_⟩
     ext j
-    simp only [Finset.mem_empty, iff_false]
+    simp only [Finset.notMem_empty, iff_false]
     intro hj
     obtain ⟨hjs, hjt⟩ := (mem_active s x c _ j).1 hj
     have hjmin := hmin j hjs
