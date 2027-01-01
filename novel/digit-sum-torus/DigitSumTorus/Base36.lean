@@ -193,6 +193,7 @@ theorem base36_progression_digitSum_ne_four (t : ℕ) {k : ℕ}
     all_goals decide +kernel
   simp only [B, Nat.cast_mul, Nat.cast_add, Nat.cast_one, hP, mul_zero, zero_mul, add_zero,
     mul_one, pow_one]
+  norm_num
 
 /-- Dropping the equal-valuation condition is a real failure, not just a
 defect of the proof: the cube 12^3 is exactly four units in base 432. -/
