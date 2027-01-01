@@ -132,6 +132,7 @@ theorem base12_progression_digitSum_ne_four (t : ℕ) {k : ℕ}
     rw [B, Nat.factorization_mul (by decide) une, Finsupp.add_apply,
       Finsupp.add_apply, factor_twelve_two, factor_twelve_three,
       Nat.factorization_eq_zero_of_not_dvd h2, Nat.factorization_eq_zero_of_not_dvd h3]
+    decide
   apply congruent_base12_ray_digitSum_ne_four (show B = 12 * u from rfl)
     hpos hU hmatch 1 _ hk n
   intro p hp
