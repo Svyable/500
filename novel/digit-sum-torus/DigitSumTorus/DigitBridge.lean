@@ -122,8 +122,7 @@ theorem digitSum_le_powerCount {B : ℕ} (hB : 1 < B) (n : ℕ) :
   | _ n ih =>
     intro xs hval
     by_cases hzero : n = 0
-    · subst n
-      simp
+    · simpa only [hzero, Nat.digits_zero, List.sum_nil] using (Nat.zero_le xs.length)
     let z := zeroCount xs
     let ys := predPositive xs
     let ws := List.replicate (z / B) 0 ++ ys
@@ -158,7 +157,7 @@ private theorem base_modEq_one {B : ℕ} (hB : 1 < B) : B ≡ 1 [MOD B - 1] := b
   change B % (B - 1) = 1 % (B - 1)
   calc
     _ = ((B - 1) + 1) % (B - 1) := congrArg (fun x : ℕ => x % (B - 1)) (by omega)
-    _ = _ := by simp [Nat.add_mod]
+    _ = _ := by simp
 
 /-- Every power has residue one modulo B-1, hence so does each counted term. -/
 theorem powerSum_modEq_length {B : ℕ} (hB : 1 < B) (xs : List ℕ) :
