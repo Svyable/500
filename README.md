@@ -9,7 +9,7 @@ Lean 4 proofs, exact certificates and documented dead ends on problems from the
 [Erdős problems](https://www.erdosproblems.com/). Each result says exactly what is proved,
 who deserves credit, and what is still open.
 
-[Results](#selected-results) · [Check one yourself](#check-one-yourself) · [All folders](docs/RESULTS.md) · [Full ledger](docs/LEDGER.md) · [Claim board](docs/CLAIM-BOARD.md)
+[Results](#selected-results) · [Check one yourself](#check-one-yourself) · [All folders](novel/) · [Full ledger](docs/LEDGER.md) · [Claim board](docs/CLAIM-BOARD.md)
 
 ## Selected results
 
@@ -49,7 +49,7 @@ The mathematics and priority here belong to the cited authors.
 - [Rotkiewicz's theorem](novel/rotkiewicz-mersenne/) on squarefree Mersenne numbers and non-Wieferich primes.
 
 The [ledger](docs/LEDGER.md) has the full labels, pull requests, CI receipts and conditional
-results. The [folder index](docs/RESULTS.md) lists everything, including negative results.
+results. Browse [`novel/`](novel/) and [`research/`](research/) for everything else, including negative results.
 
 ## Check one yourself
 
@@ -89,8 +89,8 @@ that a checker can compare it with the finished proof.
 
 | Path | Contents |
 | --- | --- |
-| [`novel/`](docs/RESULTS.md) | Results, partial results and recorded obstructions |
-| [`research/`](docs/RESULTS.md) | Work in progress, adapters and replays |
+| [`novel/`](novel/) | Results, partial results and recorded obstructions |
+| [`research/`](research/) | Work in progress, adapters and replays |
 | [`problems/`](problems/README.md) | Lean statements of 20 target problems, all open here |
 | [`docs/SVYABLE-LEAN-PLAYBOOK.md`](docs/SVYABLE-LEAN-PLAYBOOK.md) | Proof and verification methods |
 | [`docs/CLAIM-BOARD.md`](docs/CLAIM-BOARD.md) | Outside proof claims matched to ProofAtlas ranks |

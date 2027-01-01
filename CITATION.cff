@@ -1,11 +1,11 @@
 cff-version: 1.2.0
-message: If you use this work, please cite it with the commit you checked.
+message: If you use this work, please cite it with the commit you used, and cite the mathematical sources named in the relevant folder.
 type: software
-title: "500: machine-checked progress on open problems"
+title: "500: Lean proofs and claim audits for open mathematical problems"
 abstract: >-
-  Lean 4 proofs, exact certificates and documented obstructions for problems from
-  the ProofAtlas Top 500 and the Erdős problems. Each folder states its exact
-  scope, credits and open remainder.
+  Lean 4 proofs, exact certificates and claim audits for problems in combinatorics, number theory,
+  matroid theory and quantum error correction. Each folder states its scope, prior work and
+  remaining gaps.
 authors:
   - family-names: Benson
     given-names: Sven Hardy
@@ -15,7 +15,6 @@ repository-code: https://github.com/Svyable/500
 keywords:
   - Lean 4
   - formal verification
-  - extremal combinatorics
-  - Erdős problems
-  - Rota's basis conjecture
+  - combinatorics
+  - number theory
   - quantum error correction

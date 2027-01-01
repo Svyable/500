@@ -1,7 +1,7 @@
 # Results ledger
 
 Exact labels, credits and open remainders for the results certified in this repository.
-The [README](../README.md) gives the short version. The [folder index](RESULTS.md) lists everything.
+The [README](../README.md) gives the short version.
 
 ## Certified results
 
