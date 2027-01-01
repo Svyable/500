@@ -15,16 +15,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: fd52fec1d32669e742ee9aad005810341683718f
-          fetch-depth: 2
+          ref: 1e687aadb5ed2de7aec20bea927b4309049cf615
+          fetch-depth: 3
           persist-credentials: false
       - name: Exact source pins and integrity preflight
         shell: bash
         run: |
           set -euxo pipefail
-          test "$(git rev-parse HEAD)" = fd52fec1d32669e742ee9aad005810341683718f
-          test "$(git rev-parse HEAD^)" = f16217694e406afa8ca2563f5e4e5be500c4317c
-          test "$(git hash-object DigitSumTorus/DigitBridge.lean)" = 61f8fe356180545e6a5301f7918a59c41cf77b08
+          test "$(git rev-parse HEAD)" = 1e687aadb5ed2de7aec20bea927b4309049cf615
+          test "$(git rev-parse HEAD^)" = fd52fec1d32669e742ee9aad005810341683718f
+          test "$(git rev-parse HEAD^^)" = f16217694e406afa8ca2563f5e4e5be500c4317c
+          test "$(git hash-object DigitSumTorus/DigitBridge.lean)" = 95a0cd9ecb8606f7c60808b77d662421b8aada4f
           test "$(git hash-object DigitSumTorus/DigitClients.lean)" = 0c4f1398dcd9f67eac716b805c3fa706a55c395c
           test "$(git hash-object DigitSumTorus.lean)" = f5511ad5aabfaa529e83f1607cbfeea454fbf379
           test "$(git hash-object README.md)" = 13228bed61cd573cf03d348a14a633201fee94aa
@@ -129,9 +130,9 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
-          test "$(git rev-parse HEAD)" = fd52fec1d32669e742ee9aad005810341683718f
+          test "$(git rev-parse HEAD)" = 1e687aadb5ed2de7aec20bea927b4309049cf615
           git diff --exit-code
-          test "$(git hash-object DigitSumTorus/DigitBridge.lean)" = 61f8fe356180545e6a5301f7918a59c41cf77b08
+          test "$(git hash-object DigitSumTorus/DigitBridge.lean)" = 95a0cd9ecb8606f7c60808b77d662421b8aada4f
           test "$(git hash-object DigitSumTorus/DigitClients.lean)" = 0c4f1398dcd9f67eac716b805c3fa706a55c395c
           test "$(git hash-object DigitSumTorus.lean)" = f5511ad5aabfaa529e83f1607cbfeea454fbf379
           test "$(git hash-object README.md)" = 13228bed61cd573cf03d348a14a633201fee94aa
