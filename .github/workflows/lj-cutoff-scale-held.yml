@@ -1,0 +1,64 @@
+name: Held LJ cutoff scale certificate
+on:
+  push:
+    branches: [ci/lj-cutoff-scale-held-final]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ec166643693d69a517b4d83f1323f208817c1325
+          persist-credentials: false
+      - name: Exact source pins and arithmetic controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "ec166643693d69a517b4d83f1323f208817c1325"
+          test "$(git hash-object research/lj-cutoff-scale/CutoffScale.lean)" = "f5d8d5434d6ca071330e4fd30762c8866317ea71"
+          cd research/lj-cutoff-scale
+          test "$(cat lean-toolchain)" = "leanprover/lean4:v4.36.0"
+          python3 -O check.py
+      - name: Install pinned Lean release
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 4 --retry-delay 2 https://releases.lean-lang.org/lean4/v4.36.0/lean-4.36.0-linux.tar.zst -o "$RUNNER_TEMP/lean.tar.zst"
+          tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/lean-4.36.0-linux/bin" >> "$GITHUB_PATH"
+      - name: Native focused build and warning-fatal source
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd research/lj-cutoff-scale
+          lake update
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          lake exe cache get
+          lake build -- -DwarningAsError=true
+          lake env lean -DwarningAsError=true CutoffScale.lean | tee /tmp/lj-audit.log
+      - name: All 20 exact standard-only named audits
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          expected = {'LJCutoffScale.'+n for n in ['mem_active','active_mono','raw_quadratic','raw_complete_square','repulsion_pos','attraction_pos','raw_left','raw_right','raw_boundary_le','threshold_candidate','vertex_candidate','energy_zero','candidate_dominates','finite_exact_minimum','candidates_card','candidate_nonneg','empty_mask_positive','positive_exact_minimum','short_cutoff_nonneg','cutoff_changes_uncut_optimum']}
+          rows = re.findall(r"'([\w.]+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", Path('/tmp/lj-audit.log').read_text())
+          if len(rows) != 20 or {n for n,_ in rows} != expected: raise ValueError(rows)
+          if not all({x.strip() for x in a.split(',') if x.strip()} <= {'propext','Classical.choice','Quot.sound'} for _,a in rows): raise ValueError(rows)
+          print('20 exact standard-only named audits passed')
+          PY
+      - name: Independent fresh kernel replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd research/lj-cutoff-scale
+          lake env leanchecker --fresh -v CutoffScale
+      - name: Source bytes unchanged
+        run: |
+          test "$(git rev-parse HEAD)" = "ec166643693d69a517b4d83f1323f208817c1325"
+          git diff --exit-code
