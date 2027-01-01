@@ -129,7 +129,7 @@ theorem residual_power_of_unit {B n k d S t : ℕ} (hk : 0 < k)
     · have hnd : ¬ p ∣ S := by
         rw [hS, Nat.add_comm]
         exact fun h => hprime.not_dvd_one
-          ((Nat.dvd_add_iff_right (dvd_mul_of_dvd_left hpB t)).mp h)
+          ((Nat.dvd_add_iff_right (n := 1) (dvd_mul_of_dvd_left hpB t)).mpr h)
       rw [Nat.factorization_eq_zero_of_not_dvd hnd, min_zero, mul_zero]
     · have h := congrArg (fun z : ℕ => z.factorization p) heq
       rw [power_factorization_apply, Nat.factorization_mul (pow_ne_zero _ hB) hs,
@@ -170,7 +170,8 @@ theorem equal_valuation_reduces_normalized {B n k : ℕ}
   have hnd : ¬ B ∣ (Nat.gcd n (powerSum B ys)) ^ k := by
     rw [hq, hs, Nat.add_comm]
     intro h
-    have hh := (Nat.dvd_add_iff_right (dvd_mul_right B (powerSum B (predPositive ys)))).mp h
+    have hh := (Nat.dvd_add_iff_right (n := 1)
+      (dvd_mul_right B (powerSum B (predPositive ys)))).mpr h
     have hle := Nat.le_of_dvd (by decide : 0 < 1) hh
     omega
   have hsum : (Nat.digits B ((Nat.gcd n (powerSum B ys)) ^ k)).sum = 4 := by
