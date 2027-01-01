@@ -66,7 +66,7 @@ Take the value of a root in the actual native group of units. -/
 theorem unit_root_modEq {M k R : ℕ} (hM : 1 < M)
     (hk : Nat.Coprime k M.totient) (hR : Nat.Coprime R M) :
     ∃ n : ℕ, n ^ k ≡ R [MOD M] := by
-  letI : NeZero M := ⟨by omega⟩
+  let : NeZero M := ⟨by omega⟩
   let u : (ZMod M)ˣ := ZMod.unitOfCoprime R hR
   have horder : orderOf u ∣ M.totient := orderOf_dvd_of_pow_eq_one (ZMod.pow_totient u)
   obtain ⟨j, hj⟩ := exists_pow_eq_self_of_coprime (x := u)
@@ -107,7 +107,7 @@ theorem large_prime_survives_divisors {B M k : ℕ} (hBpos : 2 ≤ B) (hB : 2 �
       Nat.Coprime (1 + B ^ a + B ^ b + B ^ c) M ∧
       ∀ m : ℕ, m ∣ M → n ^ k ≡ 1 + B ^ a + B ^ b + B ^ c [MOD m] := by
   have hphi : M.totient ≠ 0 := ne_of_gt (Nat.totient_pos.mpr (by omega))
-  have hcop := (Nat.coprime_of_lt_prime hphi hlarge hk).symm
+  have hcop := Nat.coprime_of_lt_prime hphi hlarge hk
   obtain ⟨a, b, c, n, ha, hb, hc, hu, hn⟩ :=
     fixed_modulus_survivor hBpos hB hM hcop T
   exact ⟨a, b, c, n, ha, hb, hc, hu, fun m hm => hn.of_dvd hm⟩
@@ -120,7 +120,8 @@ theorem odd_base9_mod8_control (n a b c : ℕ) :
   have h9 : 9 ≡ 1 [MOD 8] := by decide
   have hone : 1 ≡ 1 [MOD 8] := Nat.ModEq.refl _
   have h4 : 1 + 9 ^ a + 9 ^ b + 9 ^ c ≡ 4 [MOD 8] := by
-    simpa only [one_pow] using ((hone.add (h9.pow a)).add (h9.pow b)).add (h9.pow c)
+    have hs : (1 : ℕ) + 1 + 1 + 1 = 4 := by decide
+    simpa only [one_pow, hs] using ((hone.add (h9.pow a)).add (h9.pow b)).add (h9.pow c)
   have hc := h.trans h4
   change n ^ 3 % 8 = 4 at hc
   have hr : ∀ x : Fin 8, x.val ^ 3 % 8 ≠ 4 := by decide +kernel
