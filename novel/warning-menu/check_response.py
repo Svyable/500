@@ -47,19 +47,40 @@ def attacks(menu, cap, budget):
 
 def joint():
     new, old = ["00", "00"], ["10", "00"]
-    for cap, budget, fail in [(2, 2, True), (2, 3, False), (2, 1, False)]:
+    for cap, budget, fail in [(2, 1, True), (2, 2, True), (2, 3, False)]:
         old_attacks = list(attacks(old, cap, budget))
         uncovered = [s for s in attacks(new, cap, budget)
                      if len({p for p, _ in s}) == 2
                      and not any(s <= t for t in old_attacks)]
         require(bool(uncovered) == fail, "shared budget")
         for j in range(2):
-            for s in attacks(new, cap, budget):
-                require(any({pair for pair in s if pair[1] == j} <= t
-                            for t in old_attacks), "local comparison")
+            local = all(any({pair for pair in s if pair[1] == j} <= t
+                            for t in old_attacks) for s in attacks(new, cap, budget))
+            require(local == (budget >= 2 or j == 1), "local comparison")
+
+
+def matched():
+    from math import comb
+    a = ["01", "02", "10", "20", "23"]
+    b = ["01", "02", "23", "20", "10"]
+    require(overlaps(a) == overlaps(b), "block isometry")
+    for x in product("0123", repeat=2):
+        require(min(matches(p, x) for p in b[:4]) == 0, "zero response")
+        require(min(matches(p, x) for p in a[:4]) <= 1, "ordinary response")
+    require([matches(p, "00") for p in a] == [1, 1, 1, 1, 0], "forcing event")
+
+    def enough(k, r, t):
+        return (10*k <= 4**(r+1) and
+                4**k * 2**r <= comb(k, t) * comb(k-t, t) * 3**(k-2*t))
+
+    require(enough(1000, 6, 54), "capacity")
+    require(not enough(1000, 6, 53), "one fewer copy")
+    require(not enough(1000, 5, 54), "one fewer tag site")
+    require(100*945 > 47*2007, "strict gap")
 
 
 if __name__ == "__main__":
     six()
+    matched()
     joint()
-    print("PASS: six plans, 64 outages, shared budget boundary and controls")
+    print("PASS: six plans, 64 outages, packing capacity, shared budget boundary and controls")

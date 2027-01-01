@@ -3,6 +3,10 @@ import SharedUnit
 import SharedJoint
 import Six
 import GapBound
+import Roster
+import Balanced
+import Matched
+import Separation
 import Witness
 import Seven
 #print axioms Warning.Witness.failure_iff
@@ -42,3 +46,19 @@ import Seven
 #print axioms Warning.Gap.rosterBound
 #print axioms Warning.Gap.zeroCost
 #print axioms Warning.Gap.exponential
+#print axioms Warning.Roster.embed
+#print axioms Warning.Roster.roster
+#print axioms Warning.Balanced.supply
+#print axioms Warning.Matched.distinct
+#print axioms Warning.Matched.distinctBoth
+#print axioms Warning.Matched.twice
+#print axioms Warning.Matched.paired
+#print axioms Warning.Matched.frequencies
+#print axioms Warning.Matched.finitePlans
+#print axioms Warning.Matched.distances
+#print axioms Warning.Matched.zero
+#print axioms Warning.Matched.force
+#print axioms Warning.Matched.large
+#print axioms Warning.Matched.capacity
+#print axioms Warning.Matched.separation
+#print axioms Warning.Matched.above47
