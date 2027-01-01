@@ -70,7 +70,7 @@ theorem zeroCount_pos_of_mem_zero (xs : List ℕ) (hz : 0 ∈ xs) : 0 < zeroCoun
 /-- Read one component of the ordinary prime factorization of a power. -/
 theorem power_factorization_apply (n k p : ℕ) :
     (n ^ k).factorization p = k * n.factorization p := by
-  rw [Nat.factorization_pow, Finsupp.smul_apply, nsmul_eq_mul]
+  rw [Nat.factorization_pow, Finsupp.smul_apply, nsmul_eq_mul, Nat.cast_id]
 
 private theorem factor_two : (2 : ℕ).factorization 2 = 1 := by
   simpa only [pow_one] using
@@ -163,7 +163,7 @@ theorem normalized_factorization_profile (xs : List ℕ) (hlen : xs.length = 4)
   · have hl : (predPositive xs).length = 0 := by omega
     have hnil := List.eq_nil_of_length_eq_zero hl
     have ht : t = 0 := by simp [t, hnil, powerSum]
-    have heq : powerSum 12 xs = 4 := by rw [hs, h, ht]; omega
+    have heq : powerSum 12 xs = 4 := by rw [hs, h, ht]
     refine Or.inr (Or.inr (Or.inr ⟨h, ?_, ?_⟩))
     · rw [heq]
       exact factor_four_two
@@ -228,6 +228,7 @@ theorem factor_matched_twelve {n : ℕ} (hn : n ≠ 0)
     ((by decide : Nat.Coprime 2 3).pow_left _).pow_right _
   have hp : 12 ^ t = 2 ^ (2 * t) * 3 ^ t := by
     rw [pow_mul, ← mul_pow]
+    norm_num
   have hd : 12 ^ t ∣ n := hp.symm ▸ hc.mul_dvd_of_dvd_of_dvd h2 h3
   obtain ⟨q, hq⟩ := hd
   have hqne : q ≠ 0 := by

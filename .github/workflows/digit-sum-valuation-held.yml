@@ -15,16 +15,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 434508d3f0713d3509f1a8532c8f80858da01a18
-          fetch-depth: 2
+          ref: cedd0c07de75f5334c50d51841d76548af61a198
+          fetch-depth: 3
           persist-credentials: false
       - name: Exact source pins and integrity preflight
         shell: bash
         run: |
           set -euxo pipefail
-          test "$(git rev-parse HEAD)" = 434508d3f0713d3509f1a8532c8f80858da01a18
-          test "$(git rev-parse HEAD^)" = 76ad2ae759a8373d961d6254c2360e1d3d0c032e
-          test "$(git hash-object DigitSumTorus/ValuationNormalization.lean)" = 7b4ecabf9141dae3e835089b64189a9ffdf18abd
+          test "$(git rev-parse HEAD)" = cedd0c07de75f5334c50d51841d76548af61a198
+          test "$(git rev-parse HEAD^)" = 434508d3f0713d3509f1a8532c8f80858da01a18
+          test "$(git rev-parse HEAD^^)" = 76ad2ae759a8373d961d6254c2360e1d3d0c032e
+          test "$(git hash-object DigitSumTorus/ValuationNormalization.lean)" = f03501c1734ec5dc8a30b08eef09fdf16953a1cc
           test "$(git hash-object DigitSumTorus/UnrestrictedDigitClients.lean)" = ad29c624eabda17c27cfb14ddd423cd8c771a008
           test "$(git hash-object DigitSumTorus.lean)" = f5511ad5aabfaa529e83f1607cbfeea454fbf379
           test "$(git hash-object DigitSumTorus/DigitBridge.lean)" = 95a0cd9ecb8606f7c60808b77d662421b8aada4f
@@ -121,9 +122,9 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
-          test "$(git rev-parse HEAD)" = 434508d3f0713d3509f1a8532c8f80858da01a18
+          test "$(git rev-parse HEAD)" = cedd0c07de75f5334c50d51841d76548af61a198
           git diff --exit-code
-          test "$(git hash-object DigitSumTorus/ValuationNormalization.lean)" = 7b4ecabf9141dae3e835089b64189a9ffdf18abd
+          test "$(git hash-object DigitSumTorus/ValuationNormalization.lean)" = f03501c1734ec5dc8a30b08eef09fdf16953a1cc
           test "$(git hash-object DigitSumTorus/UnrestrictedDigitClients.lean)" = ad29c624eabda17c27cfb14ddd423cd8c771a008
           test "$(git hash-object DigitSumTorus.lean)" = f5511ad5aabfaa529e83f1607cbfeea454fbf379
           test "$(git hash-object DigitSumTorus/DigitBridge.lean)" = 95a0cd9ecb8606f7c60808b77d662421b8aada4f
