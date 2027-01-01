@@ -11,6 +11,27 @@ exact labels (below and in each folder); `PURE` is used only where stated, with
 donor/prior-art credit, and a certified sub-result is not a kill of its parent
 rank unless the statements match exactly.
 
+## Start here
+
+This repository holds Lean research, including formalizations of other people's
+theorems (in [`novel/`](novel/)), and an audit of outside claims about famous open problems. Three results to look at first:
+
+| Result | Proof | Still open |
+|---|---|---|
+| A binary `[[18,4,6]]` quantum stabilizer code cannot have a stabilizer of weight five | [`no_weight_five`](novel/qec-18-4-6-no-weight-five/) | Whether such a code exists |
+| The largest family of subsets of a 16-element set with no five pairwise disjoint members has exactly 65,116 sets | [`e16_5`](novel/kleitman-e16-5/) | Priority is not established |
+| Rota's basis conjecture holds for six bases of a six-dimensional vector space when the characteristic is not two or three | [`away_basis` and the characteristic-five proof](novel/476-three-marks/) | Characteristics two and three, and general matroids |
+
+Check the arithmetic behind the first one in under a second, with only Python:
+
+```bash
+git clone --depth 1 https://github.com/Svyable/500
+cd 500
+python3 scripts/check_weight_five.py
+```
+
+To cite this work, use [CITATION.cff](CITATION.cff) and include the commit.
+
 ## Certified in-repo results (exact labels)
 
 - **Atlas #426 / v36 #404 · Coven–Meyerowitz T2:** `PURE` as *verified
