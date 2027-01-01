@@ -1,0 +1,147 @@
+name: Held equal-valuation normalization and base-36 covers
+on:
+  push:
+    branches: ['research/digit-sum-base36-held']
+    paths: ['.github/workflows/digit-sum-base36-held.yml']
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: novel/digit-sum-torus
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4e910c41c355704d50a178c2be34b7244b38a834
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Exact source pins and integrity preflight
+        shell: bash
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = 4e910c41c355704d50a178c2be34b7244b38a834
+          test "$(git rev-parse HEAD^)" = b147ff64a8fe31d360773ceb58ec003c36d14d3d
+          test "$(git hash-object DigitSumTorus/EqualValuation.lean)" = 6d01fe9245e17984fd8b8ff6a1ebf27c7dffdd1a
+          test "$(git hash-object DigitSumTorus/Base36.lean)" = d9435b4f05287faef655003799d2ac4cd29d0250
+          test "$(git hash-object DigitSumTorus.lean)" = f5511ad5aabfaa529e83f1607cbfeea454fbf379
+          test "$(git hash-object DigitSumTorus/DigitBridge.lean)" = 95a0cd9ecb8606f7c60808b77d662421b8aada4f
+          test "$(git hash-object DigitSumTorus/DigitClients.lean)" = 0c4f1398dcd9f67eac716b805c3fa706a55c395c
+          test "$(git hash-object DigitSumTorus/UnrestrictedDigitClients.lean)" = ad29c624eabda17c27cfb14ddd423cd8c771a008
+          test "$(git hash-object DigitSumTorus/ValuationNormalization.lean)" = f03501c1734ec5dc8a30b08eef09fdf16953a1cc
+          test "$(git hash-object README.md)" = cbae5bd112e1fb2e02a3a08a6983bd5156787234
+          test "$(git hash-object lake-manifest.json)" = 5bd634360db006166b530d9f4bb3fb549359bb94
+          test "$(git hash-object lakefile.toml)" = c8d165b4e798a00183473f9aac7ff9618ceea165
+          test "$(git hash-object lean-toolchain)" = 00f848359b1cdaf7c12cd6b7acc5b4364752e154
+          test "$(cat lean-toolchain)" = leanprover/lean4:v4.36.0
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' DigitSumTorus/EqualValuation.lean DigitSumTorus/Base36.lean
+      - name: Install pinned Lean and focused Mathlib cache
+        shell: bash
+        run: |
+          set -euxo pipefail
+          curl --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.elan/bin:$PATH"
+          lean --version | grep -F 'version 4.36.0,'
+          lake exe cache get Mathlib.FieldTheory.Finite.Basic Mathlib.Tactic.FinCases Mathlib.Tactic.NormNum.Prime Mathlib.Tactic.Ring Mathlib.Data.Nat.Digits.Lemmas Mathlib.Data.Nat.Factorization.Basic Mathlib.Tactic.Linarith Mathlib.Tactic.NormNum
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          test "$(git -C .lake/packages/plausible rev-parse HEAD)" = 054b228ce0ac61d767c6e71ba73a24728f191b72
+          test "$(git -C .lake/packages/LeanSearchClient rev-parse HEAD)" = 4fb58e749ef3fc0395fe274f6cab70c2ea85f1c9
+          test "$(git -C .lake/packages/importGraph rev-parse HEAD)" = 8370c640afcd1cc3fb1cb9bf1560cc66eafee5e0
+          test "$(git -C .lake/packages/proofwidgets rev-parse HEAD)" = 2f0f3520daeac2d9310ff25b7a877a0e5cdaa203
+          test "$(git -C .lake/packages/aesop rev-parse HEAD)" = 66ff77cf0c4c898799e4b94d14db55f7a02d0c5a
+          test "$(git -C .lake/packages/Qq rev-parse HEAD)" = ff055a2fcc835935e0ae607339b455a5f5896b4b
+          test "$(git -C .lake/packages/batteries rev-parse HEAD)" = b4b25a3886a16daacaf6615c2eea7170a6e8f458
+          test "$(git -C .lake/packages/Cli rev-parse HEAD)" = 50810f72af7618bee62fe9800dc26e806c188703
+      - name: Focused native build and warning-fatal source
+        shell: bash
+        run: |
+          set -euxo pipefail
+          lake build +DigitSumTorus.EqualValuation +DigitSumTorus.Base36 2>&1 | tee /tmp/digit-base36-build.log
+          for p in DigitSumTorus/EqualValuation.lean DigitSumTorus/Base36.lean; do
+            if grep -F "warning: $p:" /tmp/digit-base36-build.log; then exit 1; fi
+            lake env lean -DwarningAsError=true "$p"
+          done
+      - name: Named standard-only audits
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cat > /tmp/Base36Audit.lean <<'LEAN'
+          import DigitSumTorus.EqualValuation
+          import DigitSumTorus.Base36
+          #print axioms DigitSumTorus.normalized_profile_multiple36
+          #print axioms DigitSumTorus.equal_valuation_unique_min
+          #print axioms DigitSumTorus.residual_power_of_unit
+          #print axioms DigitSumTorus.equal_valuation_reduces_normalized
+          #print axioms DigitSumTorus.excludes_normalized_power_congruent
+          #print axioms DigitSumTorus.cube36
+          #print axioms DigitSumTorus.cube36_valid
+          #print axioms DigitSumTorus.cube36_empty
+          #print axioms DigitSumTorus.fourth36
+          #print axioms DigitSumTorus.fourth36_valid
+          #print axioms DigitSumTorus.fourth36_empty
+          #print axioms DigitSumTorus.fifth36
+          #print axioms DigitSumTorus.fifth36_valid
+          #print axioms DigitSumTorus.fifth36_empty
+          #print axioms DigitSumTorus.seventh36
+          #print axioms DigitSumTorus.seventh36_valid
+          #print axioms DigitSumTorus.seventh36_empty
+          #print axioms DigitSumTorus.thirteenth36
+          #print axioms DigitSumTorus.thirteenth36_valid
+          #print axioms DigitSumTorus.thirteenth36_empty
+          #print axioms DigitSumTorus.base36CertificatePrimes
+          #print axioms DigitSumTorus.Covered36
+          #print axioms DigitSumTorus.congruent_base36_digitSum_ne_four
+          #print axioms DigitSumTorus.base36_factorizations
+          #print axioms DigitSumTorus.base36_power_digitSum_ne_four
+          #print axioms DigitSumTorus.base36PrimeProduct
+          #print axioms DigitSumTorus.base36_progression_digitSum_ne_four
+          #print axioms DigitSumTorus.unequal_base_control
+          #print axioms DigitSumTorus.fifth36_drop_controls
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/Base36Audit.lean | tee /tmp/digit-base36-audit.log
+          python3 - <<'PY'
+          import re
+          names = ["DigitSumTorus.normalized_profile_multiple36","DigitSumTorus.equal_valuation_unique_min","DigitSumTorus.residual_power_of_unit","DigitSumTorus.equal_valuation_reduces_normalized","DigitSumTorus.excludes_normalized_power_congruent","DigitSumTorus.cube36","DigitSumTorus.cube36_valid","DigitSumTorus.cube36_empty","DigitSumTorus.fourth36","DigitSumTorus.fourth36_valid","DigitSumTorus.fourth36_empty","DigitSumTorus.fifth36","DigitSumTorus.fifth36_valid","DigitSumTorus.fifth36_empty","DigitSumTorus.seventh36","DigitSumTorus.seventh36_valid","DigitSumTorus.seventh36_empty","DigitSumTorus.thirteenth36","DigitSumTorus.thirteenth36_valid","DigitSumTorus.thirteenth36_empty","DigitSumTorus.base36CertificatePrimes","DigitSumTorus.Covered36","DigitSumTorus.congruent_base36_digitSum_ne_four","DigitSumTorus.base36_factorizations","DigitSumTorus.base36_power_digitSum_ne_four","DigitSumTorus.base36PrimeProduct","DigitSumTorus.base36_progression_digitSum_ne_four","DigitSumTorus.unequal_base_control","DigitSumTorus.fifth36_drop_controls"]
+          raw = open('/tmp/digit-base36-audit.log').read()
+          rows = re.findall(r"'([^']+)' (does not depend on any axioms|depends on axioms: \[([^\]]*)\])", raw)
+          assert len(names) == 29 and len(rows) == len(names), (len(rows), len(names))
+          for name in names:
+              found = [r for r in rows if r[0] == name]
+              assert len(found) == 1, (name, found)
+              used = {a.strip() for a in found[0][2].split(',') if a.strip()}
+              assert used <= {'propext','Classical.choice','Quot.sound'}, (name,used)
+          print(f'All {len(names)} named standard-only audits passed')
+          PY
+      - name: Independent fresh kernel replays
+        shell: bash
+        run: |
+          set -uxo pipefail
+          rc=0
+          for m in DigitSumTorus.EqualValuation DigitSumTorus.Base36; do
+            timeout 40m lake env leanchecker --fresh --verbose "$m"
+            result=$?
+            echo "$m fresh_rc=$result"
+            if [ "$result" -ne 0 ]; then rc=1; fi
+          done
+          exit "$rc"
+      - name: Exact source unchanged
+        shell: bash
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = 4e910c41c355704d50a178c2be34b7244b38a834
+          git diff --exit-code
+          test "$(git hash-object DigitSumTorus/EqualValuation.lean)" = 6d01fe9245e17984fd8b8ff6a1ebf27c7dffdd1a
+          test "$(git hash-object DigitSumTorus/Base36.lean)" = d9435b4f05287faef655003799d2ac4cd29d0250
+          test "$(git hash-object DigitSumTorus.lean)" = f5511ad5aabfaa529e83f1607cbfeea454fbf379
+          test "$(git hash-object DigitSumTorus/DigitBridge.lean)" = 95a0cd9ecb8606f7c60808b77d662421b8aada4f
+          test "$(git hash-object DigitSumTorus/DigitClients.lean)" = 0c4f1398dcd9f67eac716b805c3fa706a55c395c
+          test "$(git hash-object DigitSumTorus/UnrestrictedDigitClients.lean)" = ad29c624eabda17c27cfb14ddd423cd8c771a008
+          test "$(git hash-object DigitSumTorus/ValuationNormalization.lean)" = f03501c1734ec5dc8a30b08eef09fdf16953a1cc
+          test "$(git hash-object README.md)" = cbae5bd112e1fb2e02a3a08a6983bd5156787234
+          test "$(git hash-object lake-manifest.json)" = 5bd634360db006166b530d9f4bb3fb549359bb94
+          test "$(git hash-object lakefile.toml)" = c8d165b4e798a00183473f9aac7ff9618ceea165
+          test "$(git hash-object lean-toolchain)" = 00f848359b1cdaf7c12cd6b7acc5b4364752e154
