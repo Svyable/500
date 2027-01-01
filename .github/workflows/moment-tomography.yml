@@ -27,20 +27,25 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
-          if grep -En '\b(sorry|admit|sorryAx|native_decide)\b|^[[:space:]]*axiom[[:space:]]' MomentTomography.lean; then exit 1; fi
+          modules=(MomentTomography NineProbes NineWitness NineBound NineAdaptive)
+          sources=("${modules[@]/%/.lean}")
+          if grep -En '\b(sorry|admit|sorryAx|native_decide)\b|^[[:space:]]*axiom[[:space:]]' "${sources[@]}"; then exit 1; fi
           export LEAN_NUM_THREADS=2
           MATHLIB_NO_CACHE_ON_UPDATE=1 lake update
-          lake exe cache get $(awk '/^import Mathlib/ {print $2}' MomentTomography.lean)
+          lake exe cache get $(awk '/^import Mathlib/ {print $2}' "${sources[@]}" | sort -u)
           build=$(mktemp -d)
           trap 'rm -rf "$build"' EXIT
           export LEAN_PATH="$build:$(lake env printenv LEAN_PATH)"
-          lean -j2 -DwarningAsError=true -o "$build/MomentTomography.olean" MomentTomography.lean | tee "$build/audit.log"
+          for module in "${modules[@]}"; do
+            lean -j2 -DwarningAsError=true -o "$build/$module.olean" "$module.lean" | tee -a "$build/audit.log"
+          done
           if grep -n 'warning:' "$build/audit.log"; then exit 1; fi
           python3 - "$build/audit.log" <<'PY'
           import re
           import sys
           from pathlib import Path
           expected=set("a_zero a_zero_iff a_ternary cubic_a moment_zero moment_scale moments_scale classify7 moment_pad shorter_unique diff_ternary diff_cell_zero diff_zero_iff moment_sub sameReports_iff rectangle_unique rank_one7 diff_witness witness_reports witness7_distinct witness7 outer7_zero_iff fixed_cell_iff b_zero b_ternary b_nonzero no_smaller_complement complement8".split())
+          expected.update("axis_width9 axis_pair9 one_fixed8 smaller_square_probes four_fixed sample9_injective sample9_reports three_fixed_fail fibre_bound9 adaptive_three two_adaptive_fail probe_gap9".split())
           data=Path(sys.argv[1]).read_text()
           rows=re.findall(r"'MomentTomography\.([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
           rows += [(n,"") for n in re.findall(r"'MomentTomography\.([\w.]+)' does not depend on any axioms",data)]
@@ -52,4 +57,6 @@ jobs:
           checker="$(lean --print-prefix)/bin/leanchecker"
           export PATH="$(dirname "$checker"):$PATH"
           cp lean-toolchain "$build/"
-          (cd "$build" && "$checker" -v MomentTomography)
+          for module in "${modules[@]}"; do
+            (cd "$build" && "$checker" -v "$module")
+          done
