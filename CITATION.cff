@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: If you use this work, please cite it with the commit you checked.
+type: software
+title: "500: machine-checked progress on open problems"
+abstract: >-
+  Lean 4 proofs, exact certificates and documented obstructions for problems from
+  the ProofAtlas Top 500 and the Erdős problems. Each folder states its exact
+  scope, credits and open remainder.
+authors:
+  - family-names: Benson
+    given-names: Sven Hardy
+    alias: Svyable
+license: Apache-2.0
+repository-code: https://github.com/Svyable/500
+keywords:
+  - Lean 4
+  - formal verification
+  - extremal combinatorics
+  - Erdős problems
+  - Rota's basis conjecture
+  - quantum error correction
