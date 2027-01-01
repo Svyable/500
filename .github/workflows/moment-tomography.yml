@@ -45,7 +45,7 @@ jobs:
           import sys
           from pathlib import Path
           expected=set("a_zero a_zero_iff a_ternary cubic_a moment_zero moment_scale moments_scale classify7 moment_pad shorter_unique diff_ternary diff_cell_zero diff_zero_iff moment_sub sameReports_iff rectangle_unique rank_one7 diff_witness witness_reports witness7_distinct witness7 outer7_zero_iff fixed_cell_iff b_zero b_ternary b_nonzero no_smaller_complement complement8".split())
-          expected.update("axis_width9 axis_pair9 four_fixed sample9_injective sample9_reports three_fixed_fail fibre_bound9 adaptive_three two_adaptive_fail probe_gap9".split())
+          expected.update("axis_width9 axis_pair9 one_fixed8 smaller_square_probes four_fixed sample9_injective sample9_reports three_fixed_fail fibre_bound9 adaptive_three two_adaptive_fail probe_gap9".split())
           data=Path(sys.argv[1]).read_text()
           rows=re.findall(r"'MomentTomography\.([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
           rows += [(n,"") for n in re.findall(r"'MomentTomography\.([\w.]+)' does not depend on any axioms",data)]

@@ -39,13 +39,20 @@ The proofs use exact integer arithmetic. The ternary classification is
 independent of any external numerical search. The first module leaves
 the all-background fibre census and larger-grid structure open.
 
-## Nine by nine — three adaptive readings or four fixed readings
+## The first advantage for adaptive readings
 
 For a binary 9×9 image the instrument gives the exact sums of the bits
 weighted by 1, i and i² on **every row and every column**, with i starting
 at zero. How many additional cell readings always recover the image?
 The readings are noiseless. Both strategies know the entire moment report
 before choosing any cells.
+
+Nine is the first square size where adaptivity helps. Below seven the
+moments alone determine the image. At seven and eight, ambiguities exist
+and the fixed cell (1,1) resolves every one of them. The proof at eight
+pads a line with one trailing zero and reuses the nine-position check.
+See [smaller_square_probes](NineProbes.lean). The table gives the sharp
+bounds for side nine.
 
 | Quantity | Sharp value | Lean declarations in `MomentTomography` |
 | --- | ---: | --- |

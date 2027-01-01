@@ -18,7 +18,7 @@ private def axisTest (p q r s t u : Int) : Prop :=
   let z := -(3*p + 6*q + 10*r + 15*s + 21*t + 28*u)
   (-1 ≤ x ∧ x ≤ 1) → (-1 ≤ y ∧ y ≤ 1) → (-1 ≤ z ∧ z ≤ 1) →
     (-1 ≤ x+z ∧ x+z ≤ 1) ∧
-    ((x = 0 ∧ z = 0) ∨ (x = 0 ∧ p = 0) ∨ (z = 0 ∧ p = 0) →
+    ((y = 0 ∧ u = 0) ∨ (x = 0 ∧ z = 0) ∨ (x = 0 ∧ p = 0) ∨ (z = 0 ∧ p = 0) →
       x = 0 ∧ y = 0 ∧ z = 0 ∧ p = 0 ∧ q = 0 ∧ r = 0 ∧ s = 0 ∧ t = 0 ∧ u = 0)
 
 private instance (p q r s t u : Int) : Decidable (axisTest p q r s t u) := by
@@ -33,7 +33,8 @@ private theorem axisTable :
 
 private theorem axis9 (v : Fin 9 → ℤ) (ht : Ternary v) (hz : ZeroMoments v) :
     (-1 ≤ v 0 + v 2 ∧ v 0 + v 2 ≤ 1) ∧
-    ((v 0 = 0 ∧ v 2 = 0) ∨ (v 0 = 0 ∧ v 3 = 0) ∨ (v 2 = 0 ∧ v 3 = 0) → v = 0) := by
+    ((v 1 = 0 ∧ v 8 = 0) ∨ (v 0 = 0 ∧ v 2 = 0) ∨
+      (v 0 = 0 ∧ v 3 = 0) ∨ (v 2 = 0 ∧ v 3 = 0) → v = 0) := by
   have mem (i : Fin 9) : v i ∈ trits := by
     have hi := ht i
     simp only [trits, List.mem_cons, List.not_mem_nil, or_false]
@@ -59,7 +60,56 @@ theorem axis_width9 (v : Fin 9 → ℤ) (ht : Ternary v) (hz : ZeroMoments v) :
 /-- Every nonzero switch changes at least two of the three marked positions. -/
 theorem axis_pair9 (v : Fin 9 → ℤ) (ht : Ternary v) (hz : ZeroMoments v)
     (h : (v 0 = 0 ∧ v 2 = 0) ∨ (v 0 = 0 ∧ v 3 = 0) ∨ (v 2 = 0 ∧ v 3 = 0)) : v = 0 :=
-  (axis9 v ht hz).2 h
+  (axis9 v ht hz).2 (.inr h)
+
+private theorem axis8 (v : Fin 8 → ℤ) (ht : Ternary v) (hz : ZeroMoments v)
+    (h1 : v 1 = 0) : v = 0 := by
+  let w (i : Fin 9) := if h : i.val < 8 then v ⟨i.val, h⟩ else 0
+  have hw (i : Fin 8) : w i.castSucc = v i := by
+    exact dif_pos i.isLt
+  have last : w (Fin.last 8) = 0 := by simp [w]
+  have hm (d : ℕ) : moment w d = moment v d := by
+    unfold moment
+    rw [Fin.sum_univ_castSucc, last, zero_mul, add_zero]
+    apply Finset.sum_congr rfl
+    intro i _
+    exact congrArg (fun z => z * (i.val : ℤ) ^ d) (hw i)
+  have wt : Ternary w := by
+    intro i
+    unfold w
+    split
+    · exact ht _
+    · decide
+  have wz : ZeroMoments w := by
+    unfold ZeroMoments
+    rw [hm, hm, hm]
+    exact hz
+  have eq := (axis9 w wt wz).2 (.inl ⟨(hw 1).trans h1, last⟩)
+  funext i
+  exact (hw i).symm.trans (congrFun eq i.castSucc)
+
+/-- The single reading (1,1) resolves every side-eight report. -/
+theorem one_fixed8 (P Q : Grid 8 8) (h : SameReports P Q)
+    (e : P 1 1 = Q 1 1) : P = Q := by
+  have row := axis8 _ (diff_ternary P Q 1) (h.1 1) ((diff_cell_zero _ _ _ _).mpr e)
+  apply (diff_zero_iff P Q).1
+  funext i j
+  exact congrFun (axis8 _ (fun k => diff_ternary P Q k j) (h.2 j) (congrFun row j)) i
+
+/-- Before side nine the reports either determine the square outright
+or have a collision and a single universal separating cell. -/
+theorem smaller_square_probes (n : ℕ) (hn : n < 9) :
+    (∀ P Q : Grid n n, SameReports P Q → P = Q) ∨
+    ((∃ P Q : Grid n n, SameReports P Q ∧ P ≠ Q) ∧
+      ∃ i j : Fin n, ∀ P Q : Grid n n, SameReports P Q → P i j = Q i j → P = Q) := by
+  by_cases small : n < 7
+  · exact .inl (fun P Q => rectangle_unique P Q (.inl small))
+  have cases78 : n = 7 ∨ n = 8 := by omega
+  right
+  rcases cases78 with rfl | rfl
+  · exact ⟨⟨_, _, witness7, witness7_distinct⟩, 1, 1, (fixed_cell_iff 1 1).mpr (by decide)⟩
+  · exact ⟨⟨_, _, complement8.1, fun e => complement8.2 1 1 (congrFun (congrFun e 1) 1)⟩,
+      1, 1, one_fixed8⟩
 
 /-- The four fixed probes form the Cartesian square of one determining pair. -/
 theorem four_fixed {P Q : Grid 9 9} (h : SameReports P Q)
@@ -75,6 +125,8 @@ theorem four_fixed {P Q : Grid 9 9} (h : SameReports P Q)
 
 #print axioms axis_width9
 #print axioms axis_pair9
+#print axioms one_fixed8
+#print axioms smaller_square_probes
 #print axioms four_fixed
 
 end MomentTomography
