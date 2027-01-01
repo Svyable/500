@@ -324,6 +324,7 @@ theorem exponential (A : P → Fin n → U) (B : P → Fin n → V) {a b : Nat}
     _ ≤ 2^d * (l.length * s^d * D^(k*d)) := Nat.mul_le_mul_left _ up
     _ = l.length * (2*s)^d * D^(k*d) := by rw [Nat.mul_pow 2 s]; ac_rfl
 
+set_option exponentiation.threshold 9000 in
 /-- A lower bound on the roster of *any* pair attaining the stated loss
 contrast at this size, regardless of the particular construction. -/
 theorem rosterFloor (A : P → Fin n → U) (B : P → Fin n → V) {a : Nat}
