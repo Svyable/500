@@ -1,0 +1,140 @@
+name: Held digit sum torus obstruction
+on:
+  push:
+    branches: ['research/digit-sum-torus-held']
+    paths: ['.github/workflows/digit-sum-torus-held.yml']
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    defaults:
+      run:
+        working-directory: novel/digit-sum-torus
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a99db9d39ecd0b6b4b9295ea4bc05b9f724a6d35
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Exact source pins and integrity preflight
+        shell: bash
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = a99db9d39ecd0b6b4b9295ea4bc05b9f724a6d35
+          test "$(git rev-parse HEAD^)" = 4523a369a05bcb5ee9d9c7b59b4b744453771033
+          test "$(git hash-object DigitSumTorus.lean)" = 4e7848e0b60bd57d9a205a03b4994c097c50ecad
+          test "$(git hash-object lakefile.toml)" = c8d165b4e798a00183473f9aac7ff9618ceea165
+          test "$(git hash-object lean-toolchain)" = 00f848359b1cdaf7c12cd6b7acc5b4364752e154
+          test "$(git hash-object lake-manifest.json)" = 5bd634360db006166b530d9f4bb3fb549359bb94
+          test "$(git hash-object README.md)" = abdfa4b315bf7824d22d8c285250ae2e18fb2bb3
+          test "$(cat lean-toolchain)" = leanprover/lean4:v4.36.0
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' DigitSumTorus.lean
+      - name: Install pinned Lean and focused Mathlib cache
+        shell: bash
+        run: |
+          set -euxo pipefail
+          curl --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.elan/bin:$PATH"
+          lean --version | grep -F 'version 4.36.0,'
+          lake exe cache get Mathlib.FieldTheory.Finite.Basic Mathlib.Tactic.FinCases Mathlib.Tactic.NormNum.Prime Mathlib.Tactic.Ring
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          test "$(git -C .lake/packages/plausible rev-parse HEAD)" = 054b228ce0ac61d767c6e71ba73a24728f191b72
+          test "$(git -C .lake/packages/LeanSearchClient rev-parse HEAD)" = 4fb58e749ef3fc0395fe274f6cab70c2ea85f1c9
+          test "$(git -C .lake/packages/importGraph rev-parse HEAD)" = 8370c640afcd1cc3fb1cb9bf1560cc66eafee5e0
+          test "$(git -C .lake/packages/proofwidgets rev-parse HEAD)" = 2f0f3520daeac2d9310ff25b7a877a0e5cdaa203
+          test "$(git -C .lake/packages/aesop rev-parse HEAD)" = 66ff77cf0c4c898799e4b94d14db55f7a02d0c5a
+          test "$(git -C .lake/packages/Qq rev-parse HEAD)" = ff055a2fcc835935e0ae607339b455a5f5896b4b
+          test "$(git -C .lake/packages/batteries rev-parse HEAD)" = b4b25a3886a16daacaf6615c2eea7170a6e8f458
+          test "$(git -C .lake/packages/Cli rev-parse HEAD)" = 50810f72af7618bee62fe9800dc26e806c188703
+      - name: Focused native build and warning-fatal source
+        shell: bash
+        run: |
+          set -euxo pipefail
+          lake build DigitSumTorus 2>&1 | tee /tmp/torus-build.log
+          if grep -F 'warning: DigitSumTorus.lean:' /tmp/torus-build.log; then exit 1; fi
+          lake env lean -DwarningAsError=true DigitSumTorus.lean
+      - name: Named standard-only audits
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cat > /tmp/TorusAudit.lean <<'LEAN'
+          import DigitSumTorus
+          #print axioms DigitSumTorus.fastPow
+          #print axioms DigitSumTorus.fastPow_lt
+          #print axioms DigitSumTorus.fastPow_cast
+          #print axioms DigitSumTorus.periodic_pow
+          #print axioms DigitSumTorus.Spec
+          #print axioms DigitSumTorus.Valid
+          #print axioms DigitSumTorus.residue
+          #print axioms DigitSumTorus.passes
+          #print axioms DigitSumTorus.survives
+          #print axioms DigitSumTorus.residue_periodic
+          #print axioms DigitSumTorus.passes_periodic
+          #print axioms DigitSumTorus.survives_project
+          #print axioms DigitSumTorus.passes_of_power
+          #print axioms DigitSumTorus.excludes_normalized
+          #print axioms DigitSumTorus.cubes
+          #print axioms DigitSumTorus.fourths
+          #print axioms DigitSumTorus.cubes_valid
+          #print axioms DigitSumTorus.fourths_valid
+          #print axioms DigitSumTorus.cubes_empty
+          #print axioms DigitSumTorus.fourths_empty
+          #print axioms DigitSumTorus.cube_normalized
+          #print axioms DigitSumTorus.fourth_normalized
+          #print axioms DigitSumTorus.single47
+          #print axioms DigitSumTorus.single353
+          #print axioms DigitSumTorus.single3061
+          #print axioms DigitSumTorus.single47_valid
+          #print axioms DigitSumTorus.single353_valid
+          #print axioms DigitSumTorus.single3061_valid
+          #print axioms DigitSumTorus.single47_empty
+          #print axioms DigitSumTorus.single353_empty
+          #print axioms DigitSumTorus.single3061_empty
+          #print axioms DigitSumTorus.power47_normalized
+          #print axioms DigitSumTorus.power353_normalized
+          #print axioms DigitSumTorus.power3061_normalized
+          #print axioms DigitSumTorus.zero_retained
+          #print axioms DigitSumTorus.wrong_period
+          #print axioms DigitSumTorus.square_control
+          #print axioms DigitSumTorus.cube_drop_controls
+          #print axioms DigitSumTorus.fourth_drop_controls
+          #print axioms DigitSumTorus.restart_square
+          #print axioms DigitSumTorus.restart1729
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/TorusAudit.lean | tee /tmp/torus-audit.log
+          python3 - <<'PY'
+          import re
+          names = ["DigitSumTorus.fastPow","DigitSumTorus.fastPow_lt","DigitSumTorus.fastPow_cast","DigitSumTorus.periodic_pow","DigitSumTorus.Spec","DigitSumTorus.Valid","DigitSumTorus.residue","DigitSumTorus.passes","DigitSumTorus.survives","DigitSumTorus.residue_periodic","DigitSumTorus.passes_periodic","DigitSumTorus.survives_project","DigitSumTorus.passes_of_power","DigitSumTorus.excludes_normalized","DigitSumTorus.cubes","DigitSumTorus.fourths","DigitSumTorus.cubes_valid","DigitSumTorus.fourths_valid","DigitSumTorus.cubes_empty","DigitSumTorus.fourths_empty","DigitSumTorus.cube_normalized","DigitSumTorus.fourth_normalized","DigitSumTorus.single47","DigitSumTorus.single353","DigitSumTorus.single3061","DigitSumTorus.single47_valid","DigitSumTorus.single353_valid","DigitSumTorus.single3061_valid","DigitSumTorus.single47_empty","DigitSumTorus.single353_empty","DigitSumTorus.single3061_empty","DigitSumTorus.power47_normalized","DigitSumTorus.power353_normalized","DigitSumTorus.power3061_normalized","DigitSumTorus.zero_retained","DigitSumTorus.wrong_period","DigitSumTorus.square_control","DigitSumTorus.cube_drop_controls","DigitSumTorus.fourth_drop_controls","DigitSumTorus.restart_square","DigitSumTorus.restart1729"]
+          raw = open('/tmp/torus-audit.log').read()
+          rows = re.findall(r"'([^']+)' (does not depend on any axioms|depends on axioms: \[([^\]]*)\])", raw)
+          assert len(names) == 41 and len(rows) == len(names), (len(rows), len(names))
+          for name in names:
+              found = [r for r in rows if r[0] == name]
+              assert len(found) == 1, (name, found)
+              used = {a.strip() for a in found[0][2].split(',') if a.strip()}
+              assert used <= {'propext','Classical.choice','Quot.sound'}, (name,used)
+          print(f'All {len(names)} named standard-only audits passed')
+          PY
+      - name: Independent fresh kernel replay
+        shell: bash
+        run: |
+          set -uxo pipefail
+          timeout 45m lake env leanchecker --fresh --verbose DigitSumTorus
+          rc=$?
+          echo "DigitSumTorus fresh_rc=$rc"
+          exit "$rc"
+      - name: Exact source unchanged
+        shell: bash
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = a99db9d39ecd0b6b4b9295ea4bc05b9f724a6d35
+          git diff --exit-code
+          test "$(git hash-object DigitSumTorus.lean)" = 4e7848e0b60bd57d9a205a03b4994c097c50ecad
+          test "$(git hash-object lakefile.toml)" = c8d165b4e798a00183473f9aac7ff9618ceea165
+          test "$(git hash-object lean-toolchain)" = 00f848359b1cdaf7c12cd6b7acc5b4364752e154
+          test "$(git hash-object lake-manifest.json)" = 5bd634360db006166b530d9f4bb3fb549359bb94
+          test "$(git hash-object README.md)" = abdfa4b315bf7824d22d8c285250ae2e18fb2bb3
