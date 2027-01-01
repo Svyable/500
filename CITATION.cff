@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: If you use a result from this repository, please cite it with the folder and commit you used, and cite the original authors named in that folder.
+type: software
+title: "500: Lean proofs and research on open problems"
+authors:
+  - family-names: Benson
+    given-names: Sven Hardy
+    alias: Svyable
+license: Apache-2.0
+repository-code: https://github.com/Svyable/500
+keywords:
+  - Lean 4
+  - formal verification
+  - combinatorics
+  - number theory
+  - open problems

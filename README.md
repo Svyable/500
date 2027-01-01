@@ -1,8 +1,31 @@
-# 500 — ProofAtlas Top 500 kill board
+# 500: Lean proofs and research on open problems
 
-Alignment repo for the [ProofAtlas Top 500 Open Math Problems](https://www.proofatlas.ai/open-problems/)
-(LLM-assessed importance ranking; edition ranks fixed) against live proof claims,
-starting with the OpenAI `openai/math` Dec 12, 2026 batch (docs 382–384, commit `0a7d702`).
+Sven Hardy Benson's working repository for the
+[ProofAtlas Top 500 Open Math Problems](https://www.proofatlas.ai/open-problems/):
+Lean 4 proofs, exact partial results, and audits of other people's claims.
+
+## Start here
+
+Five Lean theorems to read first. Each folder gives the exact scope, credits and replay steps.
+
+| Result | Lean declaration |
+| --- | --- |
+| **Quantum codes.** A binary `[[18,4,6]]` stabilizer code has no stabilizer of weight five. Whether the code exists is still open. | [`Quantum18_4_6.no_weight_five`](novel/qec-18-4-6-no-weight-five/) |
+| **Rota's basis conjecture.** The rank-six vector case, over every field of characteristic other than two and three. | [`ThreeMarks.away_basis`](novel/476-three-marks/) |
+| **Integer tilings.** Fix a size that is not a prime power. Given any finite list of groups, there are integer tiles of that size for which a selection shares a tiling complement of one fixed least period exactly when it lies inside a listed group. | [`Fixed.universality`](novel/404-universality/) |
+| **Tiling periods.** An exact description of the least periods shared by a family of tiles, when one tile has prime-power size. | [`Atlas426.Newman.exact_spectrum`](novel/426-period-spectrum/) |
+| **Set families.** The Erdős–Kleitman value `e(16,5) = 65116`. The construction is Frankl and Kupavskii's. Priority for the upper bound is not established. | [`KleitmanE165Cert.e16_5`](novel/kleitman-e16-5/) |
+
+- **Browse everything:** the [result index](novel/README.md) groups every folder by subject.
+- **Check a proof:** many folders have a `check.sh`, and the GitHub Actions replays are in [.github/workflows](.github/workflows/).
+- **Report a problem:** a wrong statement, a gap or earlier work we missed is the most useful thing you can send. [Open an issue](https://github.com/Svyable/500/issues/new).
+- **Cite it:** see [CITATION.cff](CITATION.cff), and name the folder and commit you used.
+
+## How claims are labelled
+
+This repository also aligns the ProofAtlas ranking (LLM-assessed importance; edition ranks fixed)
+against live proof claims, starting with the OpenAI `openai/math` Dec 12, 2026 batch
+(docs 382–384, commit `0a7d702`).
 
 **Label discipline:** every *external* entry is `CLAIM` until exact-head build +
 Comparator + standard-axiom audit + kernel replay pass. A claim that would kill
@@ -117,7 +140,7 @@ four exponentials, finite-order Hecke / Artin L zeros.
 
 See `docs/ALIGNMENT.md` and `data/kills.csv`.
 
-## Juiciest subfolders
+## Formalization targets
 
 20 Lean-formalization targets in [`problems/`](problems/README.md): Tier S claim-kills (#7 #9 #22 #45 #51 #69 #129), Tier A top ranks, Tier B Sven lanes. Index: `data/juiciest.csv`; checker: `scripts/check_500.py`; elementary Lean statement core: `problems/lean/ElementaryStatements.lean` (core-only v4.36.0 exit 0, standard axioms; statements OPEN).
 
