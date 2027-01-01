@@ -27,7 +27,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
-          modules=(MomentTomography HigherMoments NineProbes NineWitness NineBound NineAdaptive TenAdaptive ElevenPanel ProbePadding ElevenWitness ProbeCapacity ProbeThreshold DyadicProbes)
+          modules=(MomentTomography HigherMoments NineProbes NineWitness NineBound NineAdaptive TenAdaptive ElevenPanel ProbePadding ElevenWitness ProbeCapacity ProbeThreshold DyadicProbes TwelveBase TwelveLine TwelvePlan TwelveFibre TwelveLower TwelveGap)
           sources=("${modules[@]/%/.lean}")
           if grep -En '\b(sorry|admit|sorryAx|native_decide)\b|^[[:space:]]*axiom[[:space:]]' "${sources[@]}"; then exit 1; fi
           export LEAN_NUM_THREADS=2
@@ -58,6 +58,10 @@ jobs:
           expected.update("report_leaf_bound quadratic_probe_capacity quadratic_probe_bits".split())
           expected.update("fixed_large_rectangle large_rectangle_bounds FixedBudget.adaptive FixedBudget.mono AdaptiveBudget.mono fixed_budget_iff adaptive_budget_iff adaptive_eleven_iff adaptive_four_iff fixed_four_iff".split())
           expected.update("dyadic_line dyadic_rectangle square_probe_bounds".split())
+          expected.update("classify_base12 five_intersections_fail".split())
+          expected.update("five_adaptive_switches four_adaptive_switches_fail six_fixed_switches".split())
+          expected.update("full_report12 report12_cardinality adaptive_exact_report12 fixed_six_report12".split())
+          expected.update("fixed_five_report12_fail probe_gap12 FixedBudget.restrict six_fixed_necessary".split())
           data=Path(sys.argv[1]).read_text()
           rows=re.findall(r"'MomentTomography\.([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
           rows += [(n,"") for n in re.findall(r"'MomentTomography\.([\w.]+)' does not depend on any axioms",data)]

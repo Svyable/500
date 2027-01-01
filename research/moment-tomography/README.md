@@ -112,7 +112,7 @@ all attainable reports, with matching hard reports for the exact rows.
 | --- | ---: | ---: | --- |
 | Each side 9 or 10 | 3 | 4 | [adaptive_budget_iff and fixed_budget_iff](ProbeThreshold.lean) |
 | 11×11 | 4 | 4 | [adaptive_eleven_iff and fixed_budget_iff](ProbeThreshold.lean) |
-| 12×12 | 5–9 | 5–9 | [four_adaptive_fail_ge_twelve](ElevenWitness.lean) and [fixed_large_rectangle](ProbeThreshold.lean) |
+| 12×12 | 5–9 | 6–9 | [six_fixed_necessary](TwelveGap.lean), [four_adaptive_fail_ge_twelve](ElevenWitness.lean) and [fixed_large_rectangle](ProbeThreshold.lean) |
 
 The fixed optimum is also four on 9×11, 10×11 and their transposes.
 For every square of side at least nine, **four probes suffice if and
@@ -157,3 +157,39 @@ Thus both savings grow as Θ(n log n). The constants, the gap between
 the two protocols at larger scales and the exact budgets from side
 twelve onward remain open here. The finite result is
 [square_probe_bounds](DyadicProbes.lean). No asymptotic library is required.
+
+## One entire report at side twelve
+
+For the ordinary checkerboard (zero at the origin), the precise costs
+are **five adaptive probes and six fixed probes**. This result concerns
+one complete moment report. It also gives a worst-case lower bound for
+every rectangle whose sides are both at least twelve.
+
+1. The alternating word with ones at the even positions has moments
+   (6, 30, 220). [classify_base12](TwelveLine.lean) checks that just
+   five binary words have these moments. Use 1365 as the background
+   word, with the least significant bit at position zero.
+2. XOR any compatible grid with the checkerboard. Every row and column
+   is now zero or one of four disagreement words. None of the four
+   supports contains another. Two different nonzero rows would force
+   two strictly nested nonempty columns, by a finite test on the four
+   supports. Consequently every nonzero grid of disagreements is a
+   single rectangular product. [full_report12](TwelveFibre.lean) and
+   [report12_cardinality](TwelveFibre.lean) identify the entire fibre
+   with the background and 16 switches.
+3. Four binary readings have at most 16 transcripts. The [explicit
+   decision tree](TwelvePlan.lean) starts at (4,4), then reads (2,3)
+   on zero or (0,0) on one. The same file certifies the six fixed
+   cells (0,0), (0,4), (4,6), (6,11), (10,2), (11,8).
+4. For any five proposed cells, record where each alternative disagrees
+   with the base along each axis as a five-bit mask. Switch transcripts
+   after subtracting the known background are the 16 pairwise ANDs.
+   They would have to be distinct and nonzero. Every axis mask must
+   have at least three set bits to allow four nonzero intersections.
+   [five_intersections_fail](TwelveLower.lean) uses coverage constraints
+   to reduce one axis to 615 cases. A checked permutation certificate
+   reduces these to nine representatives, each incompatible with any
+   second axis. Both reductions are checked by kernel computation.
+
+[probe_gap12 and six_fixed_necessary](TwelveGap.lean) combine the results.
+The upper bounds for this report need not hold for arbitrary reports.
