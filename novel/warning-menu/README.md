@@ -1,5 +1,7 @@
 # Can a response menu safely replace another?
 
+[W6 and W7](response.md) give a four-option loss gap above 47.4%, an exponential lower bound on roster size and sharp witness bounds under a shared outage budget.
+
 [Follow-up W4 and W5](frontier.md) gives the seven-site counterexample and the sharp live witness bound.
 
 A dispatcher sees which options are down, then chooses one of several

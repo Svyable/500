@@ -9,7 +9,7 @@ cat audit.log
 python3 - <<'PY'
 from pathlib import Path
 lines = Path('audit.log').read_text().splitlines()
-if len(lines) != 53:
+if len(lines) != 55:
     raise SystemExit('Missing audit')
 for line in lines:
     if 'does not depend on any axioms' in line:

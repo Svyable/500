@@ -61,6 +61,18 @@ def flags : Plan k r → Fin (r+1) → Mode
 def render (m : Block) (p : Plan k r) : Event k r :=
   (fun j => m (index C p j), flags C p)
 
+private theorem plain_inj : Function.Injective plain := by
+  intro a b
+  revert a b
+  decide +kernel
+
+private theorem small_inj : Function.Injective small := by
+  intro a b
+  revert a b
+  decide +kernel
+
+private theorem noFour : ∀ a, plain a ≠ 4 := by decide +kernel
+
 private theorem unmirror (b : Fin 2) : Function.Injective (mirror b) := by
   intro x y
   revert b x y
@@ -72,20 +84,16 @@ private theorem separateRows (p q : Plan k r)
   | core s b =>
     cases q with
     | core z c =>
-      have u : s.1 = z.1 := funext fun j => Fin.ext (congrArg Fin.val (a j))
-      have v : b = c := Fin.ext (congrArg Fin.val (congrFun e 0))
-      have w : s.2 = z.2 := funext fun j => Fin.ext (congrArg Fin.val (congrFun e j.succ))
+      have u : s.1 = z.1 := funext fun j => plain_inj (a j)
+      have v : b = c := small_inj (congrFun e 0)
+      have w : s.2 = z.2 := funext fun j => small_inj (congrFun e j.succ)
       rw [Prod.ext u w,v]
     | extra z c i h =>
-      have bad : (s.1 i).val = 4 := by
-        simpa only [index,plain,ite_true] using congrArg Fin.val (a i)
-      omega
+      exact False.elim (noFour (s.1 i) (by simpa only [index,ite_true] using a i))
   | extra s b i h =>
     cases q with
     | core z c =>
-      have bad : 4 = (z.1 i).val := by
-        simpa only [index,plain,ite_true] using congrArg Fin.val (a i)
-      omega
+      exact False.elim (noFour (z.1 i) (by simpa only [index,ite_true] using (a i).symm))
     | extra z c j g =>
       have eq : (i,b,C.pack s i) = (j,c,C.pack z j) := C.separate e
       obtain ⟨rfl,rfl,saved⟩ := Prod.mk.inj eq |>.imp_right Prod.mk.inj
@@ -133,11 +141,11 @@ theorem paired (x : Fin k) (p : Plan k r) :
   | core a b =>
     by_cases h : a.1 x = 2
     · simp [exchange,index,h] <;> rfl
-    · simp only [exchange,index,dif_neg h]; exact untouched _ h
+    · simp only [exchange,index,dite_eq_right h]; exact untouched _ h
   | extra a b i h =>
     by_cases e : x = i
     · subst x; simp [exchange,index,h] <;> rfl
-    · simp only [index,exchange,if_neg e]; exact toggles b (C.pack a x)
+    · simp only [index,exchange,ite_eq_right e]; exact toggles b (C.pack a x)
 
 abbrev Site (k r : Nat) := (Fin k × Bool) ⊕ Fin (r+1)
 def read (w : Event k r) : Site k r → Mode
@@ -161,6 +169,7 @@ theorem frequencies (l : List (Plan k r)) (nd : l.Nodup) (all : ∀ p, p ∈ l)
     unfold tally
     rw [← perm.countP_eq (fun p => decide (read (render C right p) (.inl (i,b)) = a))]
     simp only [List.countP_map,Function.comp_def,read,render,paired]
+    rfl
   · rfl
 
 include C in

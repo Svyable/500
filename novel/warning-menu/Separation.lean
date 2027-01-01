@@ -72,8 +72,8 @@ private theorem pivotBound (l : List (Fin k)) (nd : l.Nodup) (j : Fin k)
       decide_eq_true_eq,List.mem_cons]
     by_cases hj : i = j
     · subst i
-      simp only [true_or,ite_true]
-      rw [if_neg fresh] at step
+      simp only [eq_self,true_or,ite_true]
+      rw [ite_eq_right fresh] at step
       omega
     · have ne := Ne.symm hj
       by_cases he : w i = x
@@ -110,7 +110,7 @@ theorem force (p : Plan k r) :
     have a1 := pivotBound (List.finRange k) (List.nodup_finRange _) j f (C.pack a) x
       (fun i ne hx => by simpa only [f,index,ne,ite_false] using ok b (C.pack a i) hx)
     unfold countDigit at e
-    rw [List.length_finRange,e,if_pos (List.mem_finRange j)] at a1
+    rw [List.length_finRange,e,ite_eq_left (List.mem_finRange j)] at a1
     exact (show k - (t+1) ≤ ((List.finRange k).map f).sum by omega)
 
 private theorem optimum {P X : Type} (L : X → P → Nat) (x : X)
@@ -183,6 +183,11 @@ set_option maxHeartbeats 8000000
 /-- Four symbols, 2,007 sites. The difference exceeds 47 percent. -/
 theorem above47 : Separation 1000 6 54 945 ∧ 47*(2*1000+(6+1)) < 100*945 := by
   exact ⟨separation (k := 1000) (r := 6) (t := 54)
+    (by decide) (by decide) (by decide +kernel), by decide⟩
+
+/-- A larger finite instance, still using the same two five-entry tables. -/
+theorem above474 : Separation 10000 8 513 9486 ∧ 474*(2*10000+(8+1)) < 1000*9486 := by
+  exact ⟨separation (k := 10000) (r := 8) (t := 513)
     (by decide) (by decide) (by decide +kernel), by decide⟩
 
 end Warning.Matched

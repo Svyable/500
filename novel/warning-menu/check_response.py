@@ -76,6 +76,9 @@ def matched():
     require(enough(1000, 6, 54), "capacity")
     require(not enough(1000, 6, 53), "one fewer copy")
     require(not enough(1000, 5, 54), "one fewer tag site")
+    require(enough(10000, 8, 513), "large capacity")
+    require(not enough(10000, 8, 512), "large capacity control")
+    require(1000*9486 > 474*20009, "larger strict gap")
     require(100*945 > 47*2007, "strict gap")
 
 

@@ -46,6 +46,7 @@ import Seven
 #print axioms Warning.Gap.rosterBound
 #print axioms Warning.Gap.zeroCost
 #print axioms Warning.Gap.exponential
+#print axioms Warning.Gap.rosterFloor
 #print axioms Warning.Roster.embed
 #print axioms Warning.Roster.roster
 #print axioms Warning.Balanced.supply
@@ -62,3 +63,4 @@ import Seven
 #print axioms Warning.Matched.capacity
 #print axioms Warning.Matched.separation
 #print axioms Warning.Matched.above47
+#print axioms Warning.Matched.above474
