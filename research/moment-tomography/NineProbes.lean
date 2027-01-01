@@ -66,7 +66,7 @@ private theorem axis8 (v : Fin 8 → ℤ) (ht : Ternary v) (hz : ZeroMoments v)
     (h1 : v 1 = 0) : v = 0 := by
   let w (i : Fin 9) := if h : i.val < 8 then v ⟨i.val, h⟩ else 0
   have hw (i : Fin 8) : w i.castSucc = v i := by
-    exact dif_pos i.isLt
+    exact dite_eq_left i.isLt
   have last : w (Fin.last 8) = 0 := by simp [w]
   have hm (d : ℕ) : moment w d = moment v d := by
     unfold moment
