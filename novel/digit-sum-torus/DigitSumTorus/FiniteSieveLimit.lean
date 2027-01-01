@@ -112,7 +112,7 @@ theorem large_prime_survives_divisors {B M k : ℕ} (hBpos : 2 ≤ B) (hB : 2 �
     fixed_modulus_survivor hBpos hB hM hcop T
   exact ⟨a, b, c, n, ha, hb, hc, hu, fun m hm => hn.of_dvd hm⟩
 
-/-- Odd bases need not admit a unit survivor: 9 has every power equal to
+/-- Odd bases need not have a unit survivor: 9 has every power equal to
 1 modulo 8, whereas no cube has residue 4 modulo 8. -/
 theorem odd_base9_mod8_control (n a b c : ℕ) :
     ¬ n ^ 3 ≡ 1 + 9 ^ a + 9 ^ b + 9 ^ c [MOD 8] := by
