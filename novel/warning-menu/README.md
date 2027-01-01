@@ -1,6 +1,8 @@
 # Can a response menu safely replace another?
 
-[Follow-up W4 and W5](frontier.md) gives the seven-site counterexample and the sharp live witness bound.
+[The sharp gap](frontier.md) is one half in the limit. On eleven sites,
+menus with the same labelled distances and symbol counts can lose four
+sites or none. The same guide covers the sharp live witness bound.
 
 A dispatcher sees which options are down, then chooses one of several
 pre-approved plans. Each plan names one option at each site. Think of a
@@ -86,6 +88,5 @@ These are independently formulated research questions. No priority claim.
 
 - Can one decide the live comparison from small site subsets when only
   a bounded number of plans share any option?
-- For equal per-site frequencies and all pair distances, how large can
-  the additive gap be as a fraction of the number of sites? The example
-  gives one quarter. Search for a larger fraction or a matching upper bound.
+- With equal site counts and pair distances, can a **finite** pair of
+  four-symbol menus attain the [one-half supremum](Half.lean)?

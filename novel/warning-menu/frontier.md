@@ -1,4 +1,89 @@
-# W4 and W5 — what pair distances miss
+# What pair distances miss
+
+## W6. The sharp gap is one half in the limit
+
+Two response menus on **11 sites** each have 384 distinct plans. Both
+list exactly the same count for every symbol at every site. All 73,536
+distances between named plans agree. Yet one menu can be forced to lose
+four sites, while the other can avoid every outage entirely.
+
+More generally, for every k ≥ 1 the construction gives exact worst losses
+2k and 0 on 4k+3 sites with just four symbols. The normalized gap
+2k/(4k+3) beats 1/3 starting at k = 2 and approaches 1/2. The
+[universal ceiling](#a-universal-ceiling) below matches the limit.
+Whether any finite pair attains 1/2 is a separate question.
+
+### The four-site table
+
+Each row is one label. The two words give that label's choices at four
+sites in the two menus. The table is in [HalfBlocks.lean](HalfBlocks.lean).
+
+| Label | A | B | Use |
+|---|---|---|---|
+| 0 | 1100 | 0103 | Ordinary or background |
+| 1 | 0033 | 1030 | Ordinary or background |
+| 2 | 1030 | 0130 | Ordinary or background |
+| 3 | 0103 | 1003 | Ordinary or background |
+| 4 | 0310 | 2300 | Ordinary or background |
+| 5 | 2001 | 0011 | Ordinary or background |
+| 6 | 0220 | 2333 | Ordinary only |
+| 7 | 3002 | 1111 | Ordinary only |
+| 8 | 1313 | 3200 | Marked only |
+| 9 | 2131 | 0022 | Marked only |
+| 10 | 0011 | 2010 | Background only |
+| 11 | 2300 | 0301 | Background only |
+
+### Plans and outages
+
+Choose a tag t from 0, 1, 2, 3. Both menus use exactly the same labels
+and the same final three symbols.
+
+- An ordinary plan uses any of rows 0 through 7 in each of k blocks.
+  Append ttt.
+- A marked plan chooses one block, uses row 8 or 9 there, and uses a
+  background row in every other block. Append 00t.
+
+There are 4(8ᵏ + 2k·8ᵏ⁻¹) plans. One can recover the label of every block
+and read t at the last site, so there are no duplicate plans.
+
+For B, each of the 256 possible four-site outages misses some ordinary
+row completely. For A, some ordinary row always loses at most two sites.
+Choose the responses independently and take t absent from the three
+attacked tag symbols. This gives upper bounds of 0 and 2k. Against the
+all-zero outage, every ordinary or background A row loses exactly two
+sites. A marked row loses none, but its first two tag sites both lose.
+Thus A's lower bound is 2k.
+
+### Why the summaries coincide
+
+All twelve rows preserve every pair distance. Concatenation adds these
+distances and both menus append the same tag to a given plan.
+
+For counts, fix one block. Among ordinary plans and plans marked
+**here**, each of rows 0 through 9 occurs 4·8ᵏ⁻¹ times. In rows 0–5,
+each consecutive pair has matching counts. In rows 6–9 every symbol
+appears once in each column of each menu. Plans marked **elsewhere**
+use the balanced background pairs (0,1), (2,3), (4,5), (10,11) here.
+The formal proof constructs an involution for each site, including the
+switch between an ordinary plan and a plan marked here. An involution
+only needs to preserve the symbol at the chosen site.
+
+### What Lean checks
+
+[Half.lean](Half.lean) uses the same flat words and agreement count as
+the upper bound in [Family.lean](Family.lean). `Warning.Half.Realized`
+requires a complete duplicate-free roster, two injective menus, every
+site count and every agreement, and both exact minimax costs.
+`Warning.Half.breakThird` gives the eleven-site result.
+`Warning.Half.half_is_supremum` proves both directions of the bound
+and beats every nonnegative rational below 1/2 at arbitrarily large
+lengths. This answers [Snowball W6](https://github.com/Svyable/snowball/blob/main/references/conjecture-lab.md)
+and determines the W4 supremum, even if larger finite alphabets are allowed.
+
+Run `python3 check_half.py` for a separate enumeration. It checks all
+4,194,304 outages in **each** eleven-site menu using bit sets of actual
+plans, then swaps two labels to test that the distance check detects
+the change. The general proof uses no Python output.
 
 ## W4. A strict counterexample to the quarter bound
 
@@ -44,7 +129,7 @@ for a separate exhaustive check over all 4⁷ events in each menu.
 there are two menus with distinct plans and the same two summaries
 on 3k+1 sites whose exact budgets are 2k and k. Thus the supremum of
 the normalized gap is at least 1/3. The alphabet stays fixed at four symbols.
-The supremum remains open.
+The construction above improves this lower bound.
 
 **The Lean construction.** Start with a ternary word of length k.
 At positions carrying 2, allow three possible kinds of label.
@@ -124,8 +209,7 @@ at most b matches, so A's plans p and q agree at most b times too.
 An outage forcing at least a matches against both A plans can score
 at most n plus their number of agreements in total. Thus 2a ≤ n+b.
 Reversing the menus gives 2|a−b| ≤ n. This argument does not need
-frequency equality. The fixed four-symbol supremum is between 1/3 and
-1/2 inclusive.
+frequency equality. The four-symbol family above makes this upper bound sharp.
 
 ## Why a fixed distribution cannot explain the gap
 
@@ -189,7 +273,7 @@ have much smaller witnesses. No global outage constraint is assumed.
 ## Reproduction
 
 Run `sh frontier.sh` here with the pinned Lean toolchain. The fresh
-replay imports both results. The Python checks use only the standard
+replay imports all the results. The Python checks use only the standard
 library. The research questions originated in the
 [Snowball pilot](https://github.com/Svyable/snowball/blob/5cc367f334b465dd5c68eac303262e756f5d79eb/references/conjecture-lab.md).
 No claim of historical priority is made.
