@@ -185,6 +185,7 @@ theorem ray_boundary_control :
       Finsupp.add_apply, factor_twelve_two, factor_twelve_three,
       Nat.factorization_eq_zero_of_not_dvd (by decide : ¬ (2 : ℕ) ∣ 281),
       Nat.factorization_eq_zero_of_not_dvd (by decide : ¬ (3 : ℕ) ∣ 281)]
+    decide
   · decide +kernel
 
 end DigitSumTorus
