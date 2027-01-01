@@ -7,6 +7,7 @@ scope of the base-specific digit-sum exclusions. No priority claim.
 module
 
 public import DigitSumTorus.DigitBridge
+import Mathlib.Tactic.Ring
 
 @[expose] public section
 
@@ -45,5 +46,30 @@ theorem even_base_power_counterexample {n k : ℕ} (hn : 3 ≤ n) (hk : 3 ≤ k)
   have hm : n ^ k % 2 = 1 := by
     rw [Nat.pow_mod, hodd, one_pow]
   exact ⟨by omega, by omega, digitSum_four_base_sub_three (by omega)⟩
+
+
+/-- Every base at least three displays the square of its successor as 121. -/
+theorem restart_square_digits {B : ℕ} (hB : 3 ≤ B) :
+    Nat.digits B ((B + 1) ^ 2) = [1, 2, 1] := by
+  have he : (B + 1) ^ 2 = 1 + B * (2 + B * 1) := by ring
+  rw [he, Nat.digits_add B (by omega) 1 (2 + B * 1) (by omega) (Or.inl (by decide)),
+    Nat.digits_add B (by omega) 2 1 (by omega) (Or.inl (by decide)),
+    Nat.digits_of_lt B 1 (by decide) (by omega)]
+
+/-- Every m≥2 gives a fourth power with digit sum four in base m²−1. -/
+theorem fourth_power_restart_base {m : ℕ} (hm : 2 ≤ m) :
+    Nat.digits (m ^ 2 - 1) (m ^ 4) = [1, 2, 1] ∧
+      (Nat.digits (m ^ 2 - 1) (m ^ 4)).sum = 4 := by
+  have hp : 4 ≤ m ^ 2 := Nat.pow_le_pow_left hm 2
+  have h : (m ^ 2 - 1 + 1) ^ 2 = m ^ 4 := by
+    rw [show m ^ 2 - 1 + 1 = m ^ 2 by omega, ← pow_mul]
+  have hd := restart_square_digits (B := m ^ 2 - 1) (by omega)
+  rw [h] at hd
+  exact ⟨hd, by rw [hd]; decide⟩
+
+/-- 7⁴=2401 is 121 in base 48, so its digit sum is exactly four. -/
+theorem base48_fourth_control :
+    Nat.digits 48 ((7 : ℕ) ^ 4) = [1, 2, 1] ∧
+      (Nat.digits 48 ((7 : ℕ) ^ 4)).sum = 4 := by decide +kernel
 
 end DigitSumTorus
