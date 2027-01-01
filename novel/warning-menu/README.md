@@ -69,6 +69,7 @@ Independence here means the set of allowed outages is a Cartesian product.
 Run these commands in this directory with Lean 4.36.0 and Python 3.
 
     sh check.sh
+    sh frontier.sh
     python3 explore.py
 
 [Warning.lean](Warning.lean) contains the general results.
@@ -89,5 +90,6 @@ These are independently formulated research questions. No priority claim.
 - Can one decide the live comparison from small site subsets when only
   a bounded number of plans share any option?
 - For equal per-site frequencies and all pair distances, how large can
-  the additive gap be as a fraction of the number of sites? The example
-  gives one quarter. Search for a larger fraction or a matching upper bound.
+  the additive gap be as a fraction of the number of sites? For four options
+  the [lower bound](response.md) is now 9486/20009. Can one improve the
+  general one-half ceiling using equality of the per-site frequencies?

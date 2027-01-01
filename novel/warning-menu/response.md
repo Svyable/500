@@ -11,14 +11,15 @@ for every outage.
 Two finite menus on **20,009 sites** have distinct plans, identical counts
 of each option at every site, and equal Hamming distance for every pair
 of named plans. Yet the first menu has budget **at least 9,486**, and the
-second has budget **zero**. The supremum over all finite menus remains open. The construction uses an exponentially large
+second has budget **zero**. The supremum over all finite menus remains open.
+The construction uses an exponentially large
 roster. It is an existence result, with no claim of practical storage efficiency.
 
 [The main theorem](Separation.lean) is `Warning.Matched.above474`.
 Its `Separation` predicate includes a complete duplicate-free enumeration,
 both injections, both summary equalities, and the response and forcing
 statements defining the two budgets. The family works for any parameters
-passing the two capacity tests below.
+with 2t ≤ k passing the two capacity tests below.
 
 ### A small example to check by hand
 
@@ -105,7 +106,10 @@ and L for roster size. If b=0, then
 $$L \ge 2^{\max(0,3a-n)}.$$
 
 In particular, any such pair on 20,009 sites forcing 9,486 hits versus zero
-requires at least **2⁸⁴⁴⁹** labels by `Warning.Gap.rosterFloor`. More generally, for natural d and h
+requires at least **2⁸⁴⁴⁹** labels by `Warning.Gap.rosterFloor`.
+[Numbered.lean](Numbered.lean) transports the menus and all outages to
+numbered sites. `Warning.Matched.gap_and_size` proves the budget gap,
+matching statistics and size bound together for the same pair. More generally, for natural d and h
 with 3(a−b) ≥ n+d and b ≤ hd, the theorem `Warning.Gap.exponential` gives
 
 $$L(4h+2)^d \ge (4h+3)^d.$$

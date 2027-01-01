@@ -7,6 +7,7 @@ import Roster
 import Balanced
 import Matched
 import Separation
+import Numbered
 import Witness
 import Seven
 #print axioms Warning.Witness.failure_iff
@@ -64,3 +65,11 @@ import Seven
 #print axioms Warning.Matched.separation
 #print axioms Warning.Matched.above47
 #print axioms Warning.Matched.above474
+#print axioms Warning.Matched.width_eq
+#print axioms Warning.Matched.onto
+#print axioms Warning.Matched.faithful
+#print axioms Warning.Matched.overlap
+#print axioms Warning.Matched.flatSharp
+#print axioms Warning.Matched.equalOverlap
+#print axioms Warning.Matched.numbered
+#print axioms Warning.Matched.gap_and_size
