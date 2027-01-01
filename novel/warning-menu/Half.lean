@@ -59,10 +59,14 @@ private theorem budget_aux (s : List (Fin k)) (hs : s.Nodup) (f : Fin k → Nat)
     · simp [hi,fresh] at e ⊢
       omega
     · have u := h i hi
-      have eq : (∃ j ∈ i::s, m = some j) ↔ ∃ j ∈ s, m = some j := by
-        simp [or_and_right,hi]
-      rw [eq]
-      omega
+      split at e
+      · rename_i marked
+        obtain ⟨j,hj,hmark⟩ := marked
+        have keep : ∃ j ∈ i::s, m = some j :=
+          ⟨j,List.mem_cons.mpr (.inr hj),hmark⟩
+        simp only [keep,ite_true]
+        omega
+      · split <;> omega
 
 /-- A marked block may lose the two forced hits. Its tag restores both. -/
 theorem zero_outage (p : Plan k) :
@@ -86,9 +90,9 @@ theorem zero_outage (p : Plan k) :
   split
   · rename_i h
     obtain ⟨i,_,e⟩ := h
-    rw [flags,if_neg (by simp [e])]
-    unfold three
-    have : bit 0 0 = 1 := rfl
+    have ef : flags p = (0,0,p.tag) := by simp [flags,e]
+    rw [ef]
+    change 2 ≤ 1 + 1 + bit 0 p.tag
     omega
   · exact Nat.zero_le _
 
