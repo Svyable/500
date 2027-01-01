@@ -44,3 +44,15 @@ This leaf does not prove the normalization of arbitrary four exponents,
 the remaining prime-exponent registry rows, the large-exponent analytic
 bound, or any full base-10/base-12 digit-sum theorem. It does not use an
 unverified external computation as a Lean axiom.
+
+## Native digit-count bridge
+
+For any base B > 1, integer n ≥ 0 and count m ≥ 0, a list of exactly m powers of B sums to n if and only if its base-B digit sum s satisfies
+
+    s ≤ m ≤ n, and m ≡ s (mod B−1).
+
+Repeated powers are allowed. The converse is constructive by splitting one positive exponent into B copies of the preceding power. In particular for B > 4, digit sum four is equivalent to a sum of four powers. The normalization to a constant term 1 additionally requires B ∤ n. Five native base-12 clients therefore prove digit sum ≠ 4 at fixed exponents 3, 4, 47, 353 and 3061 under the explicit condition 12 ∤ n^k; the remaining divisible case is deliberately not claimed. The positive square control 1729 and base-4 carry falsifier are certified.
+
+[Exact strict verification](https://github.com/Svyable/500/actions/runs/53178421619/job/164676323199) checked semantic commit `1e687aadb5ed2de7aec20bea927b4309049cf615` with 4,057 build jobs, all 30 named standard-only audits and two independent fresh kernel replays. The proof blobs and Lake pins are unchanged by this receipt.
+
+This is an elementary digit-sum representation theorem, independently implemented. Relevant existing digit-sum API/prior formalization is credited in the source; no historical novelty is claimed.
