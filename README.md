@@ -6,20 +6,27 @@ Lean 4 proofs, exact partial results, and audits of other people's claims.
 
 ## Start here
 
-Five Lean theorems to read first. Each folder gives the exact scope, credits and replay steps.
+This repository holds Lean research, including formalizations of other people's
+theorems (in [`novel/`](novel/)), and an audit of outside claims about famous open problems. Three results to look at first:
 
-| Result | Lean declaration |
-| --- | --- |
-| **Quantum codes.** A binary `[[18,4,6]]` stabilizer code has no stabilizer of weight five. Whether the code exists is still open. | [`Quantum18_4_6.no_weight_five`](novel/qec-18-4-6-no-weight-five/) |
-| **Rota's basis conjecture.** The rank-six vector case, over every field of characteristic other than two and three. | [`ThreeMarks.away_basis`](novel/476-three-marks/) |
-| **Integer tilings.** Fix a size that is not a prime power. Given any finite list of groups, there are integer tiles of that size for which a selection shares a tiling complement of one fixed least period exactly when it lies inside a listed group. | [`Fixed.universality`](novel/404-universality/) |
-| **Tiling periods.** An exact description of the least periods shared by a family of tiles, when one tile has prime-power size. | [`Atlas426.Newman.exact_spectrum`](novel/426-period-spectrum/) |
-| **Set families.** The Erdős–Kleitman value `e(16,5) = 65116`. The construction is Frankl and Kupavskii's. Priority for the upper bound is not established. | [`KleitmanE165Cert.e16_5`](novel/kleitman-e16-5/) |
+| Result | Proof | Still open |
+|---|---|---|
+| A binary `[[18,4,6]]` quantum stabilizer code cannot have a stabilizer of weight five | [`no_weight_five`](novel/qec-18-4-6-no-weight-five/) | Whether such a code exists |
+| The largest family of subsets of a 16-element set with no five pairwise disjoint members has exactly 65,116 sets | [`e16_5`](novel/kleitman-e16-5/) | Priority is not established |
+| Rota's basis conjecture holds for six bases of a six-dimensional vector space when the characteristic is not two or three | [`away_basis` and the characteristic-five proof](novel/476-three-marks/) | Characteristics two and three, and general matroids |
 
-- **Browse everything:** the [result index](novel/README.md) groups every folder by subject.
-- **Check a proof:** many folders have a `check.sh`, and the GitHub Actions replays are in [.github/workflows](.github/workflows/).
-- **Report a problem:** a wrong statement, a gap or earlier work we missed is the most useful thing you can send. [Open an issue](https://github.com/Svyable/500/issues/new).
-- **Cite it:** see [CITATION.cff](CITATION.cff), and name the folder and commit you used.
+Check the arithmetic behind the first one in under a second, with only Python:
+
+```bash
+git clone --depth 1 https://github.com/Svyable/500
+cd 500
+python3 scripts/check_weight_five.py
+```
+
+Browse every folder by subject in the [result index](novel/README.md). Found a wrong statement, a gap
+or earlier work we missed? [Open an issue](https://github.com/Svyable/500/issues/new).
+
+To cite this work, use [CITATION.cff](CITATION.cff) and include the commit.
 
 ## How claims are labelled
 
