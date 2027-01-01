@@ -85,54 +85,84 @@ private theorem free_bit {S : Image9 → Prop} (h : Coherent S) (j : Fin 9) :
     by_contra h2
     exact he ⟨P, hp, by simpa using h0, by simpa using h2⟩
 
-/-- Only one top pair can leave both bottom cells free. Select it if
-attained, otherwise any top pair can be tested first. -/
-private theorem choose_pivot {S : Image9 → Prop} (h : Coherent S) (hne : ∃ P, S P) :
-    ∃ R, S R ∧ ∀ P, S P → topPair P ≠ topPair R →
-      ∃ j : Fin 9, ∀ Q T, S Q → S T → topPair Q = topPair P →
-        topPair T = topPair P → Q 2 j = T 2 j → Q = T := by
-  obtain ⟨a, ha⟩ := free_bit h 0
-  obtain ⟨b, hb⟩ := free_bit h 2
-  have pick : ∃ R, S R ∧ ∀ P, S P → topPair P = (a,b) → topPair P = topPair R := by
-    by_cases e : ∃ P, S P ∧ topPair P = (a,b)
-    · obtain ⟨R, hr, er⟩ := e
-      exact ⟨R, hr, fun _ _ ep => ep.trans er.symm⟩
-    obtain ⟨R, hr⟩ := hne
-    exact ⟨R, hr, fun P hp ep => (e ⟨P, hp, ep⟩).elim⟩
-  obtain ⟨R, hr, choose⟩ := pick
-  refine ⟨R, hr, fun P hp ne => ?_⟩
-  by_cases x : P 0 0 = a
-  · have y : P 0 2 ≠ b := fun y => ne (choose P hp (Prod.ext x y))
-    refine ⟨0, fun Q T hq ht eq et e => ?_⟩
-    have ey : Q 0 2 = P 0 2 := congrArg Prod.snd eq
-    have ty : T 0 2 = P 0 2 := congrArg Prod.snd et
-    exact four_fixed (h Q T hq ht) (congrArg Prod.fst (eq.trans et.symm))
-      (ey.trans ty.symm) e ((hb Q hq (ey ▸ y)).trans (hb T ht (ty ▸ y)).symm)
-  · refine ⟨2, fun Q T hq ht eq et e => ?_⟩
-    have ex : Q 0 0 = P 0 0 := congrArg Prod.fst eq
-    have tx : T 0 0 = P 0 0 := congrArg Prod.fst et
-    exact four_fixed (h Q T hq ht) (ex.trans tx.symm) (congrArg Prod.snd (eq.trans et.symm))
-      ((ha Q hq (ex ▸ x)).trans (ha T ht (tx ▸ x)).symm) e
-
-/-- Three sequential cell probes suffice on every family with common
-reports. The first separates a top pair which might need both bottom
-bits. On the other branch one further top bit and one bottom bit suffice. -/
-theorem adaptive_three (S : Grid 9 9 → Prop)
-    (h : ∀ P Q, S P → S Q → SameReports P Q) : Resolves 3 S := by
+/-- A sufficient condition for a three-query tree on a four-cell panel.
+Each bottom bit is forced at one value of the corresponding top bit.
+Every attained top pair has an isolating query, and a second query always
+settles the pair on a miss. The isolating query may lie outside the panel. -/
+theorem resolves_of_panel {m n : ℕ} (S : Grid m n → Prop)
+    (i r : Fin m) (a₀ a₂ : Fin n)
+    (recover : ∀ P Q, S P → S Q → P i a₀ = Q i a₀ → P i a₂ = Q i a₂ →
+      P r a₀ = Q r a₀ → P r a₂ = Q r a₂ → P = Q)
+    (force : ∀ j, ∃ x y : Bool, ∀ P, S P → P i j ≠ x → P r j = y)
+    (splitTop : ∀ R, S R → ∃ j k : Fin n,
+      (∀ P, S P → (P i j = R i j ↔ (P i a₀, P i a₂) = (R i a₀, R i a₂))) ∧
+      (∀ P Q, S P → S Q → P i j = Q i j → P i k = Q i k →
+        (P i a₀, P i a₂) = (Q i a₀, Q i a₂))) : Resolves 3 S := by
+  let pair (P : Grid m n) := (P i a₀, P i a₂)
+  obtain ⟨a, _, ha⟩ := force a₀
+  obtain ⟨b, _, hb⟩ := force a₂
+  have choose_pivot (hne : ∃ P, S P) :
+      ∃ R, S R ∧ ∀ P, S P → pair P ≠ pair R →
+        ∃ j : Fin n, ∀ Q T, S Q → S T → pair Q = pair P →
+          pair T = pair P → Q r j = T r j → Q = T := by
+    have pick : ∃ R, S R ∧ ∀ P, S P → pair P = (a,b) → pair P = pair R := by
+      by_cases e : ∃ P, S P ∧ pair P = (a,b)
+      · obtain ⟨R, hr, er⟩ := e
+        exact ⟨R, hr, fun _ _ ep => ep.trans er.symm⟩
+      obtain ⟨R, hr⟩ := hne
+      exact ⟨R, hr, fun P hp ep => (e ⟨P, hp, ep⟩).elim⟩
+    obtain ⟨R, hr, choose⟩ := pick
+    refine ⟨R, hr, fun P hp ne => ?_⟩
+    by_cases x : P i a₀ = a
+    · have y : P i a₂ ≠ b := fun y => ne (choose P hp (Prod.ext x y))
+      refine ⟨a₀, fun Q T hq ht eq et e => ?_⟩
+      have ey : Q i a₂ = P i a₂ := congrArg Prod.snd eq
+      have ty : T i a₂ = P i a₂ := congrArg Prod.snd et
+      exact recover Q T hq ht (congrArg Prod.fst (eq.trans et.symm))
+        (ey.trans ty.symm) e ((hb Q hq (ey ▸ y)).trans (hb T ht (ty ▸ y)).symm)
+    · refine ⟨a₂, fun Q T hq ht eq et e => ?_⟩
+      have ex : Q i a₀ = P i a₀ := congrArg Prod.fst eq
+      have tx : T i a₀ = P i a₀ := congrArg Prod.fst et
+      exact recover Q T hq ht (ex.trans tx.symm) (congrArg Prod.snd (eq.trans et.symm))
+        ((ha Q hq (ex ▸ x)).trans (ha T ht (tx ▸ x)).symm) e
   by_cases hne : ∃ P, S P
   case neg =>
-    refine ⟨0, 0, fun _ => ⟨0, 0, fun _ => ⟨0, 0, fun _ => ?_⟩⟩⟩
+    refine ⟨i, a₀, fun _ => ⟨i, a₀, fun _ => ⟨i, a₀, fun _ => ?_⟩⟩⟩
     intro P _ hp _
     exact (hne ⟨P, hp.1.1.1⟩).elim
-  obtain ⟨R, hr, finish⟩ := choose_pivot h hne
-  obtain ⟨j, hj, test⟩ := isolate h R hr
-  refine ⟨0, j, fun u => ?_⟩
-  by_cases hit : u = R 0 j
-  · refine ⟨2, 0, fun x => ⟨2, 2, fun y => ?_⟩⟩
+  obtain ⟨R, hr, finish⟩ := choose_pivot hne
+  obtain ⟨j, k, test, hk⟩ := splitTop R hr
+  refine ⟨i, j, fun u => ?_⟩
+  by_cases hit : u = R i j
+  · refine ⟨r, a₀, fun x => ⟨r, a₂, fun y => ?_⟩⟩
     rintro P Q ⟨⟨⟨hp, pu⟩, px⟩, py⟩ ⟨⟨⟨hq, qu⟩, qx⟩, qy⟩
-    have eq := (test P hp (pu.trans hit)).trans (test Q hq (qu.trans hit)).symm
-    exact four_fixed (h P Q hp hq) (congrArg Prod.fst eq) (congrArg Prod.snd eq)
+    have eq := ((test P hp).mp (pu.trans hit)).trans ((test Q hq).mp (qu.trans hit)).symm
+    exact recover P Q hp hq (congrArg Prod.fst eq) (congrArg Prod.snd eq)
       (px.trans qx.symm) (py.trans qy.symm)
+  refine ⟨i, k, fun v => ?_⟩
+  by_cases live : ∃ P, S P ∧ P i j = u ∧ P i k = v
+  case neg =>
+    refine ⟨r, a₀, fun _ => ?_⟩
+    rintro P _ ⟨⟨⟨hp, pu⟩, pv⟩, _⟩ _
+    exact (live ⟨P, hp, pu, pv⟩).elim
+  obtain ⟨P, hp, pu, pv⟩ := live
+  have ne : pair P ≠ pair R := fun eq => hit (pu.symm.trans ((test P hp).mpr eq))
+  obtain ⟨l, hl⟩ := finish P hp ne
+  refine ⟨r, l, fun w => ?_⟩
+  rintro Q T ⟨⟨⟨hq, qu⟩, qv⟩, qw⟩ ⟨⟨⟨ht, tu⟩, tv⟩, tw⟩
+  have qeq := hk Q P hq hp (qu.trans pu.symm) (qv.trans pv.symm)
+  have teq := hk T P ht hp (tu.trans pu.symm) (tv.trans pv.symm)
+  exact hl Q T hq ht qeq teq (qw.trans tw.symm)
+
+/-- Three sequential probes suffice on every side-nine report fibre. -/
+theorem adaptive_three (S : Grid 9 9 → Prop)
+    (h : ∀ P Q, S P → S Q → SameReports P Q) : Resolves 3 S := by
+  refine resolves_of_panel S 0 2 0 2 (fun P Q hp hq => four_fixed (h P Q hp hq)) ?_ ?_
+  · intro j
+    obtain ⟨b, hb⟩ := free_bit h j
+    exact ⟨b, b, hb⟩
+  intro R hr
+  obtain ⟨j, hj, test⟩ := isolate h R hr
   have second : ∃ k : Fin 9, ∀ P Q, S P → S Q → P 0 j = Q 0 j → P 0 k = Q 0 k →
       topPair P = topPair Q := by
     rcases hj with rfl | rfl | rfl
@@ -140,28 +170,11 @@ theorem adaptive_three (S : Grid 9 9 → Prop)
     · exact ⟨0, fun _ _ hp hq y x => two_marks (h _ _ hp hq) (.inl ⟨x, y⟩)⟩
     · exact ⟨0, fun _ _ hp hq y x => two_marks (h _ _ hp hq) (.inr (.inl ⟨x, y⟩))⟩
   obtain ⟨k, hk⟩ := second
-  refine ⟨0, k, fun v => ?_⟩
-  by_cases live : ∃ P, S P ∧ P 0 j = u ∧ P 0 k = v
-  case neg =>
-    refine ⟨2, 0, fun _ => ?_⟩
-    rintro P _ ⟨⟨⟨hp, pu⟩, pv⟩, _⟩ _
-    exact (live ⟨P, hp, pu, pv⟩).elim
-  obtain ⟨P, hp, pu, pv⟩ := live
-  have ne : topPair P ≠ topPair R := by
-    intro eq
-    apply hit
-    rw [← pu]
-    have e0 : P 0 0 = R 0 0 := congrArg Prod.fst eq
-    have e2 : P 0 2 = R 0 2 := congrArg Prod.snd eq
-    have z := axis_pair9 _ (diff_ternary P R 0) ((h P R hp hr).1 0)
-      (.inl ⟨(diff_cell_zero _ _ _ _).2 e0, (diff_cell_zero _ _ _ _).2 e2⟩)
-    exact (diff_cell_zero _ _ _ _).1 (congrFun z j)
-  obtain ⟨l, hl⟩ := finish P hp ne
-  refine ⟨2, l, fun w => ?_⟩
-  rintro Q T ⟨⟨⟨hq, qu⟩, qv⟩, qw⟩ ⟨⟨⟨ht, tu⟩, tv⟩, tw⟩
-  have qeq := hk Q P hq hp (qu.trans pu.symm) (qv.trans pv.symm)
-  have teq := hk T P ht hp (tu.trans pu.symm) (tv.trans pv.symm)
-  exact hl Q T hq ht qeq teq (qw.trans tw.symm)
+  refine ⟨j, k, fun P hp => ⟨test P hp, fun eq => ?_⟩, hk⟩
+  have z := axis_pair9 _ (diff_ternary P R 0) ((h P R hp hr).1 0)
+    (.inl ⟨(diff_cell_zero _ _ _ _).2 (congrArg Prod.fst eq),
+      (diff_cell_zero _ _ _ _).2 (congrArg Prod.snd eq)⟩)
+  exact (diff_cell_zero _ _ _ _).1 (congrFun z j)
 
 /-- Even when the fibre is specified in advance, two adaptive probes
 have only four transcripts for the six distinct signed permutations. -/
@@ -209,6 +222,7 @@ theorem probe_gap9 :
     exact ⟨sample9 p, sample9 q, sample9_reports _ _, sample9_reports _ _,
       fun e => ne (sample9_injective e), eq⟩
 
+#print axioms resolves_of_panel
 #print axioms adaptive_three
 #print axioms two_adaptive_fail
 #print axioms probe_gap9

@@ -100,3 +100,60 @@ No mathematical priority claim is made. AI-assisted formalization
 for Svyable's Proof Atlas. The [kernel workflow](../../.github/workflows/moment-tomography.yml)
 builds the modules in dependency order, checks named axiom reports
 and replays the proof terms with Lean's standalone checker.
+
+## Where the saving disappears
+
+Let A and F be the worst-case number of additional cells needed by
+adaptive and fixed protocols. A fixed list can depend on the report.
+Repeated cells count toward the budget. The following bounds hold for
+all attainable reports, with matching hard reports for the exact rows.
+
+| Dimensions | A | F | Proof |
+| --- | ---: | ---: | --- |
+| Each side 9 or 10 | 3 | 4 | [adaptive_budget_iff and fixed_budget_iff](ProbeThreshold.lean) |
+| 11×11 | 4 | 4 | [adaptive_eleven_iff and fixed_budget_iff](ProbeThreshold.lean) |
+| 12×12 | 5–9 | 5–9 | [four_adaptive_fail_ge_twelve](ElevenWitness.lean) and [fixed_large_rectangle](ProbeThreshold.lean) |
+
+The fixed optimum is also four on 9×11, 10×11 and their transposes.
+For every square of side at least nine, **four probes suffice if and
+only if the side is at most eleven** under either protocol.
+
+* At ten, the first two positive-degree moments determine the bit sum
+  at positions 1, 4 and 7 modulo three. The possible triples within
+  each class admit a single-bit test for any designated pair. After
+  two marked bits are known, the entire line follows by checking 243
+  ternary tails. [TenAdaptive](TenAdaptive.lean) uses the same
+  [decision-tree lemma](NineAdaptive.lean) as at nine. [Zero extension](ProbePadding.lean)
+  carries the six-image obstruction up to all larger rectangles.
+* Through eleven, the four intersections of rows 3, 4 and columns 3, 4
+  determine the grid by [two passes of line recovery](ElevenPanel.lean).
+  At eleven, a report shared by ten images forces four binary readings.
+* For each axis take a base word and several alternatives with its
+  moments. Form a background by XOR of the two base words. For each
+  pair of alternatives, flip the product of the two disagreement sets.
+  [switchGrid_capacity](ElevenWitness.lean) proves that all these images
+  and the background are distinct and have identical reports.
+
+| Minimum of the two sides, at least | 11 | 12 | 13 | 14 | 15 | 16 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Certified images in one report | 10 | 17 | 37 | 101 | 197 | 442 |
+| Necessary probes, even adaptively | 4 | 5 | 6 | 7 | 8 | 9 |
+
+## Large images
+
+For 2^k ≤ n < 2^(k+1), the following finite inequalities give the
+order of the saving for either strategy on the n×n square.
+
+    2kn − k² ≤ n² − F ≤ n² − A ≤ 12(k+1)n
+
+[dyadic_rectangle](DyadicProbes.lean) skips positions 1, 2, 4, …, 2^(k−1)
+on both axes. On a line, parity of the remaining first moment recovers
+the lowest missing bit. Divide by two and repeat. The fixed Cartesian
+panel therefore costs (n−k)² probes. The [counting bound](ProbeCapacity.lean)
+charges for every possible moment report and every leaf of its own
+depth-d tree. Their product must cover all 2^(n²) images.
+
+Thus both savings grow as Θ(n log n). The constants, the gap between
+the two protocols at larger scales and the exact budgets from side
+twelve onward remain open here. The finite result is
+[square_probe_bounds](DyadicProbes.lean). No asymptotic library is required.
