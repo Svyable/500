@@ -1,0 +1,140 @@
+name: Held repeated-power digit-count spectrum and clients
+on:
+  push:
+    branches: ['research/digit-sum-bridge-held']
+    paths: ['.github/workflows/digit-sum-bridge-held.yml']
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    defaults:
+      run:
+        working-directory: novel/digit-sum-torus
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fd52fec1d32669e742ee9aad005810341683718f
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Exact source pins and integrity preflight
+        shell: bash
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = fd52fec1d32669e742ee9aad005810341683718f
+          test "$(git rev-parse HEAD^)" = f16217694e406afa8ca2563f5e4e5be500c4317c
+          test "$(git hash-object DigitSumTorus/DigitBridge.lean)" = 61f8fe356180545e6a5301f7918a59c41cf77b08
+          test "$(git hash-object DigitSumTorus/DigitClients.lean)" = 0c4f1398dcd9f67eac716b805c3fa706a55c395c
+          test "$(git hash-object DigitSumTorus.lean)" = f5511ad5aabfaa529e83f1607cbfeea454fbf379
+          test "$(git hash-object README.md)" = 13228bed61cd573cf03d348a14a633201fee94aa
+          test "$(git hash-object lake-manifest.json)" = 5bd634360db006166b530d9f4bb3fb549359bb94
+          test "$(git hash-object lakefile.toml)" = c8d165b4e798a00183473f9aac7ff9618ceea165
+          test "$(git hash-object lean-toolchain)" = 00f848359b1cdaf7c12cd6b7acc5b4364752e154
+          test "$(cat lean-toolchain)" = leanprover/lean4:v4.36.0
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|constant|opaque)[[:space:]]' DigitSumTorus/DigitBridge.lean DigitSumTorus/DigitClients.lean
+      - name: Install pinned Lean and focused Mathlib cache
+        shell: bash
+        run: |
+          set -euxo pipefail
+          curl --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.elan/bin:$PATH"
+          lean --version | grep -F 'version 4.36.0,'
+          lake exe cache get Mathlib.FieldTheory.Finite.Basic Mathlib.Tactic.FinCases Mathlib.Tactic.NormNum.Prime Mathlib.Tactic.Ring Mathlib.Data.Nat.Digits.Lemmas
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          test "$(git -C .lake/packages/plausible rev-parse HEAD)" = 054b228ce0ac61d767c6e71ba73a24728f191b72
+          test "$(git -C .lake/packages/LeanSearchClient rev-parse HEAD)" = 4fb58e749ef3fc0395fe274f6cab70c2ea85f1c9
+          test "$(git -C .lake/packages/importGraph rev-parse HEAD)" = 8370c640afcd1cc3fb1cb9bf1560cc66eafee5e0
+          test "$(git -C .lake/packages/proofwidgets rev-parse HEAD)" = 2f0f3520daeac2d9310ff25b7a877a0e5cdaa203
+          test "$(git -C .lake/packages/aesop rev-parse HEAD)" = 66ff77cf0c4c898799e4b94d14db55f7a02d0c5a
+          test "$(git -C .lake/packages/Qq rev-parse HEAD)" = ff055a2fcc835935e0ae607339b455a5f5896b4b
+          test "$(git -C .lake/packages/batteries rev-parse HEAD)" = b4b25a3886a16daacaf6615c2eea7170a6e8f458
+          test "$(git -C .lake/packages/Cli rev-parse HEAD)" = 50810f72af7618bee62fe9800dc26e806c188703
+      - name: Focused native build and warning-fatal source
+        shell: bash
+        run: |
+          set -euxo pipefail
+          lake build +DigitSumTorus.DigitBridge +DigitSumTorus.DigitClients 2>&1 | tee /tmp/digit-bridge-build.log
+          for p in DigitSumTorus/DigitBridge.lean DigitSumTorus/DigitClients.lean; do
+            if grep -F "warning: $p:" /tmp/digit-bridge-build.log; then exit 1; fi
+            lake env lean -DwarningAsError=true "$p"
+          done
+      - name: Named standard-only audits
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cat > /tmp/DigitBridgeAudit.lean <<'LEAN'
+          import DigitSumTorus.DigitBridge
+          import DigitSumTorus.DigitClients
+          #print axioms DigitSumTorus.powerSum
+          #print axioms DigitSumTorus.powerSum_append
+          #print axioms DigitSumTorus.powerSum_replicate
+          #print axioms DigitSumTorus.powerSum_succ
+          #print axioms DigitSumTorus.expandDigits
+          #print axioms DigitSumTorus.expandDigits_length
+          #print axioms DigitSumTorus.expandDigits_value
+          #print axioms DigitSumTorus.exists_canonical_powerSum
+          #print axioms DigitSumTorus.length_le_powerSum
+          #print axioms DigitSumTorus.zeroCount
+          #print axioms DigitSumTorus.predPositive
+          #print axioms DigitSumTorus.split_count
+          #print axioms DigitSumTorus.split_value
+          #print axioms DigitSumTorus.digitSum_le_powerCount
+          #print axioms DigitSumTorus.powerSum_modEq_length
+          #print axioms DigitSumTorus.digitSum_modEq
+          #print axioms DigitSumTorus.split_one_power
+          #print axioms DigitSumTorus.extend_powerCount
+          #print axioms DigitSumTorus.exists_powerCount_iff
+          #print axioms DigitSumTorus.digitSum_pos_of_pos
+          #print axioms DigitSumTorus.no_carry_powerCount
+          #print axioms DigitSumTorus.digitSum_four_iff
+          #print axioms DigitSumTorus.digitSum_four_normalized_of_not_dvd
+          #print axioms DigitSumTorus.restart1729_digitSum
+          #print axioms DigitSumTorus.base4_carry
+          #print axioms DigitSumTorus.cube_digitSum_ne_four_of_not_dvd
+          #print axioms DigitSumTorus.fourth_digitSum_ne_four_of_not_dvd
+          #print axioms DigitSumTorus.power47_digitSum_ne_four_of_not_dvd
+          #print axioms DigitSumTorus.power353_digitSum_ne_four_of_not_dvd
+          #print axioms DigitSumTorus.power3061_digitSum_ne_four_of_not_dvd
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/DigitBridgeAudit.lean | tee /tmp/digit-bridge-audit.log
+          python3 - <<'PY'
+          import re
+          names = ["DigitSumTorus.powerSum","DigitSumTorus.powerSum_append","DigitSumTorus.powerSum_replicate","DigitSumTorus.powerSum_succ","DigitSumTorus.expandDigits","DigitSumTorus.expandDigits_length","DigitSumTorus.expandDigits_value","DigitSumTorus.exists_canonical_powerSum","DigitSumTorus.length_le_powerSum","DigitSumTorus.zeroCount","DigitSumTorus.predPositive","DigitSumTorus.split_count","DigitSumTorus.split_value","DigitSumTorus.digitSum_le_powerCount","DigitSumTorus.powerSum_modEq_length","DigitSumTorus.digitSum_modEq","DigitSumTorus.split_one_power","DigitSumTorus.extend_powerCount","DigitSumTorus.exists_powerCount_iff","DigitSumTorus.digitSum_pos_of_pos","DigitSumTorus.no_carry_powerCount","DigitSumTorus.digitSum_four_iff","DigitSumTorus.digitSum_four_normalized_of_not_dvd","DigitSumTorus.restart1729_digitSum","DigitSumTorus.base4_carry","DigitSumTorus.cube_digitSum_ne_four_of_not_dvd","DigitSumTorus.fourth_digitSum_ne_four_of_not_dvd","DigitSumTorus.power47_digitSum_ne_four_of_not_dvd","DigitSumTorus.power353_digitSum_ne_four_of_not_dvd","DigitSumTorus.power3061_digitSum_ne_four_of_not_dvd"]
+          raw = open('/tmp/digit-bridge-audit.log').read()
+          rows = re.findall(r"'([^']+)' (does not depend on any axioms|depends on axioms: \[([^\]]*)\])", raw)
+          assert len(names) == 30 and len(rows) == len(names), (len(rows), len(names))
+          for name in names:
+              found = [r for r in rows if r[0] == name]
+              assert len(found) == 1, (name, found)
+              used = {a.strip() for a in found[0][2].split(',') if a.strip()}
+              assert used <= {'propext','Classical.choice','Quot.sound'}, (name,used)
+          print(f'All {len(names)} named standard-only audits passed')
+          PY
+      - name: Independent fresh kernel replays
+        shell: bash
+        run: |
+          set -uxo pipefail
+          rc=0
+          for m in DigitSumTorus.DigitBridge DigitSumTorus.DigitClients; do
+            timeout 40m lake env leanchecker --fresh --verbose "$m"
+            result=$?
+            echo "$m fresh_rc=$result"
+            if [ "$result" -ne 0 ]; then rc=1; fi
+          done
+          exit "$rc"
+      - name: Exact source unchanged
+        shell: bash
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = fd52fec1d32669e742ee9aad005810341683718f
+          git diff --exit-code
+          test "$(git hash-object DigitSumTorus/DigitBridge.lean)" = 61f8fe356180545e6a5301f7918a59c41cf77b08
+          test "$(git hash-object DigitSumTorus/DigitClients.lean)" = 0c4f1398dcd9f67eac716b805c3fa706a55c395c
+          test "$(git hash-object DigitSumTorus.lean)" = f5511ad5aabfaa529e83f1607cbfeea454fbf379
+          test "$(git hash-object README.md)" = 13228bed61cd573cf03d348a14a633201fee94aa
+          test "$(git hash-object lake-manifest.json)" = 5bd634360db006166b530d9f4bb3fb549359bb94
+          test "$(git hash-object lakefile.toml)" = c8d165b4e798a00183473f9aac7ff9618ceea165
+          test "$(git hash-object lean-toolchain)" = 00f848359b1cdaf7c12cd6b7acc5b4364752e154
