@@ -9,7 +9,7 @@ Lean 4 proofs, exact certificates and documented dead ends on problems from the
 [Erdős problems](https://www.erdosproblems.com/). Each result says exactly what is proved,
 who deserves credit, and what is still open.
 
-[Results](#selected-results) · [Check one yourself](#check-one-yourself) · [All folders](novel/) · [Full ledger](docs/LEDGER.md) · [Claim board](docs/CLAIM-BOARD.md)
+[Results](#selected-results) · [Check one yourself](#check-one-yourself) · [All folders](novel/) · [Subject index](novel/README.md) · [Full ledger](docs/LEDGER.md) · [Claim board](docs/CLAIM-BOARD.md)
 
 ## Selected results
 
