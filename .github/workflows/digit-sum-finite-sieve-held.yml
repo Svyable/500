@@ -15,16 +15,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: b02d1082997da1ebaaf8ff16be2a37ed8ce1ea17
-          fetch-depth: 2
+          ref: da6d69b40e811a4c13a2fd617ba74baab529cced
+          fetch-depth: 3
           persist-credentials: false
       - name: Exact source pins and integrity preflight
         shell: bash
         run: |
           set -euxo pipefail
-          test "$(git rev-parse HEAD)" = b02d1082997da1ebaaf8ff16be2a37ed8ce1ea17
-          test "$(git rev-parse HEAD^)" = b147ff64a8fe31d360773ceb58ec003c36d14d3d
-          test "$(git hash-object DigitSumTorus/FiniteSieveLimit.lean)" = ee0e0906dcb2af467b48fc900fdcd0ffb805bcf1
+          test "$(git rev-parse HEAD)" = da6d69b40e811a4c13a2fd617ba74baab529cced
+          test "$(git rev-parse HEAD^)" = b02d1082997da1ebaaf8ff16be2a37ed8ce1ea17
+          test "$(git rev-parse HEAD^^)" = b147ff64a8fe31d360773ceb58ec003c36d14d3d
+          test "$(git hash-object DigitSumTorus/FiniteSieveLimit.lean)" = c56a4c14e87f864b6c40e9c554dccd3ef89ae8ed
           test "$(git hash-object DigitSumTorus.lean)" = f5511ad5aabfaa529e83f1607cbfeea454fbf379
           test "$(git hash-object DigitSumTorus/DigitBridge.lean)" = 95a0cd9ecb8606f7c60808b77d662421b8aada4f
           test "$(git hash-object DigitSumTorus/DigitClients.lean)" = 0c4f1398dcd9f67eac716b805c3fa706a55c395c
@@ -106,9 +107,9 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
-          test "$(git rev-parse HEAD)" = b02d1082997da1ebaaf8ff16be2a37ed8ce1ea17
+          test "$(git rev-parse HEAD)" = da6d69b40e811a4c13a2fd617ba74baab529cced
           git diff --exit-code
-          test "$(git hash-object DigitSumTorus/FiniteSieveLimit.lean)" = ee0e0906dcb2af467b48fc900fdcd0ffb805bcf1
+          test "$(git hash-object DigitSumTorus/FiniteSieveLimit.lean)" = c56a4c14e87f864b6c40e9c554dccd3ef89ae8ed
           test "$(git hash-object DigitSumTorus.lean)" = f5511ad5aabfaa529e83f1607cbfeea454fbf379
           test "$(git hash-object DigitSumTorus/DigitBridge.lean)" = 95a0cd9ecb8606f7c60808b77d662421b8aada4f
           test "$(git hash-object DigitSumTorus/DigitClients.lean)" = 0c4f1398dcd9f67eac716b805c3fa706a55c395c
