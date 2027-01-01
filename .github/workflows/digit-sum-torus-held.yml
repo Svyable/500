@@ -15,16 +15,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: a99db9d39ecd0b6b4b9295ea4bc05b9f724a6d35
-          fetch-depth: 2
+          ref: dd301099cc85288a51e32e5369acb5586d3a70ca
+          fetch-depth: 3
           persist-credentials: false
       - name: Exact source pins and integrity preflight
         shell: bash
         run: |
           set -euxo pipefail
-          test "$(git rev-parse HEAD)" = a99db9d39ecd0b6b4b9295ea4bc05b9f724a6d35
-          test "$(git rev-parse HEAD^)" = 4523a369a05bcb5ee9d9c7b59b4b744453771033
-          test "$(git hash-object DigitSumTorus.lean)" = 4e7848e0b60bd57d9a205a03b4994c097c50ecad
+          test "$(git rev-parse HEAD)" = dd301099cc85288a51e32e5369acb5586d3a70ca
+          test "$(git rev-parse HEAD^)" = a99db9d39ecd0b6b4b9295ea4bc05b9f724a6d35
+          test "$(git rev-parse HEAD^^)" = 4523a369a05bcb5ee9d9c7b59b4b744453771033
+          test "$(git hash-object DigitSumTorus.lean)" = f5511ad5aabfaa529e83f1607cbfeea454fbf379
           test "$(git hash-object lakefile.toml)" = c8d165b4e798a00183473f9aac7ff9618ceea165
           test "$(git hash-object lean-toolchain)" = 00f848359b1cdaf7c12cd6b7acc5b4364752e154
           test "$(git hash-object lake-manifest.json)" = 5bd634360db006166b530d9f4bb3fb549359bb94
@@ -131,9 +132,9 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
-          test "$(git rev-parse HEAD)" = a99db9d39ecd0b6b4b9295ea4bc05b9f724a6d35
+          test "$(git rev-parse HEAD)" = dd301099cc85288a51e32e5369acb5586d3a70ca
           git diff --exit-code
-          test "$(git hash-object DigitSumTorus.lean)" = 4e7848e0b60bd57d9a205a03b4994c097c50ecad
+          test "$(git hash-object DigitSumTorus.lean)" = f5511ad5aabfaa529e83f1607cbfeea454fbf379
           test "$(git hash-object lakefile.toml)" = c8d165b4e798a00183473f9aac7ff9618ceea165
           test "$(git hash-object lean-toolchain)" = 00f848359b1cdaf7c12cd6b7acc5b4364752e154
           test "$(git hash-object lake-manifest.json)" = 5bd634360db006166b530d9f4bb3fb549359bb94

@@ -10,10 +10,14 @@ No donor verification code is reused. The finite obstruction concerns a
 normalized sum with constant term 1, not the full all-exponent digit-sum claim.
 -/
 
-import Mathlib.FieldTheory.Finite.Basic
+module
+
+public import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum.Prime
 import Mathlib.Tactic.Ring
+
+@[expose] public section
 
 namespace DigitSumTorus
 
@@ -130,7 +134,7 @@ theorem passes_of_power {B M k a b c n : ℕ} {w : Spec} (hk : 0 < k)
     passes B w (a % M) (b % M) (c % M) = true := by
   rcases w with ⟨p, e⟩
   rcases hv with ⟨hp, hke, _, hfuel, hper⟩
-  letI : Fact p.Prime := ⟨hp⟩
+  let : Fact p.Prime := ⟨hp⟩
   have hperiod : (B : ZMod p) ^ M = 1 := by
     have hm : ((B ^ M : ℕ) : ZMod p) = ((1 : ℕ) : ZMod p) := by
       apply (ZMod.natCast_eq_natCast_iff' (B ^ M) 1 p).2
