@@ -1,0 +1,114 @@
+name: Erdős 1143 exact residue buckets
+on:
+  push:
+    branches: ['ci/erdos1143-residue-buckets-repair']
+permissions:
+  contents: read
+concurrency:
+  group: erdos1143-residue-buckets-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 799157a2b9e1a51ea5729c642299ec9881d530c2
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Exact source pins and finite arithmetic controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "799157a2b9e1a51ea5729c642299ec9881d530c2"
+          test "$(git rev-parse HEAD^)" = "e03c4e6287e203e994e7f43a7c47b3dbea1f851e"
+          test "$(git rev-parse HEAD^^)" = "ebd9552e5beb47814cece05763953eb833e24c70"
+          test "$(git hash-object --no-filters 'novel/erdos1143-residue-buckets/Residue.lean')" = "ad24394764892b5ad0d49cb487dbfb2a117aa509"
+          test "$(git hash-object --no-filters 'novel/erdos1143-residue-buckets/README.md')" = "afab888ee35532a2250d1e6bb9ed32b753de97f6"
+          test "$(git hash-object --no-filters 'novel/erdos1143-residue-buckets/check.mjs')" = "00c641fc0cd1379074b2798e0f0c017a236dd677"
+          test "$(git hash-object --no-filters 'novel/erdos1143-residue-buckets/lean-toolchain')" = "00f848359b1cdaf7c12cd6b7acc5b4364752e154"
+          test "$(git hash-object --no-filters 'novel/erdos1143-residue-buckets/lakefile.toml')" = "6a40a3a4adf64a5cb523fe6379a6d4654894608b"
+          test "$(git hash-object --no-filters 'novel/erdos1143-residue-buckets/lake-manifest.json')" = "5a6b7b565789cde3d6af73749af9af0acbd0904a"
+          git diff --check HEAD^^ HEAD
+          test "$(git diff --name-only HEAD^^ HEAD | wc -l)" -eq 6
+          test "$(git diff --name-only HEAD^ HEAD)" = "novel/erdos1143-residue-buckets/Residue.lean"
+          if grep -En '\b(sorry|admit|axiom|native_decide)\b' 'novel/erdos1143-residue-buckets/Residue.lean'; then
+            exit 1
+          fi
+          node 'novel/erdos1143-residue-buckets/check.mjs'
+      - name: Install pinned Lean toolchain
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: novel/erdos1143-residue-buckets
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-github-cache: false
+          use-mathlib-cache: false
+          mk_all-check: false
+      - name: Targeted native compile and warning-fatal source
+        shell: bash
+        working-directory: novel/erdos1143-residue-buckets
+        run: |
+          set -euo pipefail
+          lake exe cache get \
+            Mathlib.Data.Nat.Prime.Basic \
+            Mathlib.Data.Finset.Prod \
+            Mathlib.Order.Interval.Finset.Nat \
+            Mathlib.Tactic.Linarith \
+            Mathlib.Tactic.SplitIfs
+          test "$(git -C '.lake/packages/mathlib' rev-parse HEAD)" = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+          test "$(git -C '.lake/packages/plausible' rev-parse HEAD)" = "054b228ce0ac61d767c6e71ba73a24728f191b72"
+          test "$(git -C '.lake/packages/LeanSearchClient' rev-parse HEAD)" = "4fb58e749ef3fc0395fe274f6cab70c2ea85f1c9"
+          test "$(git -C '.lake/packages/importGraph' rev-parse HEAD)" = "8370c640afcd1cc3fb1cb9bf1560cc66eafee5e0"
+          test "$(git -C '.lake/packages/proofwidgets' rev-parse HEAD)" = "2f0f3520daeac2d9310ff25b7a877a0e5cdaa203"
+          test "$(git -C '.lake/packages/aesop' rev-parse HEAD)" = "66ff77cf0c4c898799e4b94d14db55f7a02d0c5a"
+          test "$(git -C '.lake/packages/Qq' rev-parse HEAD)" = "ff055a2fcc835935e0ae607339b455a5f5896b4b"
+          test "$(git -C '.lake/packages/batteries' rev-parse HEAD)" = "b4b25a3886a16daacaf6615c2eea7170a6e8f458"
+          test "$(git -C '.lake/packages/Cli' rev-parse HEAD)" = "50810f72af7618bee62fe9800dc26e806c188703"
+          lake build Residue
+          lake env lean -DwarningAsError=true Residue.lean
+      - name: Named standard-only axiom audit
+        shell: bash
+        working-directory: novel/erdos1143-residue-buckets
+        run: |
+          set -euo pipefail
+          cat > Audit.lean <<'LEAN'
+          import Residue
+
+          #print axioms Erdos1143Residue.covered
+          #print axioms Erdos1143Residue.start
+          #print axioms Erdos1143Residue.pick
+          #print axioms Erdos1143Residue.bucket
+          #print axioms Erdos1143Residue.pick_cases
+          #print axioms Erdos1143Residue.pick_mod
+          #print axioms Erdos1143Residue.triple_gap
+          #print axioms Erdos1143Residue.odd_gap_unique
+          #print axioms Erdos1143Residue.start_dvd
+          #print axioms Erdos1143Residue.pick_covered
+          #print axioms Erdos1143Residue.prime_mod_three_ne_zero
+          #print axioms Erdos1143Residue.pair_bucket_capacity
+          #print axioms Erdos1143Residue.bucket_card_sum
+          #print axioms Erdos1143Residue.nine_mul_card_le_square
+          #print axioms Erdos1143Residue.sharp_single
+          LEAN
+          lake env lean -DwarningAsError=true Audit.lean | tee "$RUNNER_TEMP/erdos1143-audit.log"
+          python3 - <<'PY'
+          import os,pathlib,re
+          expected=re.findall(r'^#print axioms (\S+)$', pathlib.Path('Audit.lean').read_text(), re.M)
+          assert len(expected)==len(set(expected))==15
+          text=pathlib.Path(os.environ['RUNNER_TEMP'],'erdos1143-audit.log').read_text()
+          found=re.findall(r"^'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",text,re.M)
+          assert len(found)==15 and {name for name,_ in found}==set(expected),text
+          for name,group in found:
+              assert {s.strip() for s in group.split(',') if s.strip()} <= {'propext','Classical.choice','Quot.sound'},(name,group)
+          print('15 exact named standard-only audits passed')
+          PY
+      - name: Independent fresh replay
+        shell: bash
+        working-directory: novel/erdos1143-residue-buckets
+        run: |
+          set -euo pipefail
+          lake env leanchecker --fresh --verbose Residue
