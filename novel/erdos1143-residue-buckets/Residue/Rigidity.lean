@@ -6,7 +6,7 @@ Authors: Sven Hardy Benson
 module
 
 public import Residue.Parity
-import Mathlib.Data.Finset.Max
+public import Mathlib.Data.Finset.Max
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Push
@@ -35,7 +35,11 @@ theorem parityBucket_card_sum (S : Finset ℕ) (r : ℕ) :
   have he : (bucket S r).filter (fun x => ¬ x % 2 = 0) = parityBucket S r 1 := by
     ext x
     simp only [parityBucket, Finset.mem_filter]
-    omega
+    constructor
+    · rintro ⟨hx, hn⟩
+      exact ⟨hx, by omega⟩
+    · rintro ⟨hx, hodd⟩
+      exact ⟨hx, by omega⟩
   rw [he] at h
   exact h
 
@@ -137,21 +141,26 @@ theorem parity_cubic_identity (S : Finset ℕ) (t : ℕ)
   have h1 := (parityBucket_card_sum S 1).trans (h 1 (by decide))
   have h2 := (parityBucket_card_sum S 2).trans (h 2 (by decide))
   simp [parityCapacity, pairCapacity]
-  have key : ∀ e0 o0 e1 o1 e2 o2 t : ℤ,
+  have key : ∀ e0 o0 e1 o1 e2 o2 t : ℕ,
       e0 + o0 = t → e1 + o1 = t → e2 + o2 = t →
       t * (e0 * e1 + o0 * o1 + (e0 * e2 + o0 * o2) + (e1 * e2 + o1 * o2)) =
         t ^ 3 + 2 * (e0 * e1 * e2 + o0 * o1 * o2) := by
     intro e0 o0 e1 o1 e2 o2 u h0 h1 h2
-    have a : o0 = u - e0 := by omega
-    have b : o1 = u - e1 := by omega
-    have c : o2 = u - e2 := by omega
-    rw [a,b,c]
-    ring
-  exact_mod_cast key
-    (Int.ofNat (parityBucket S 0 0).card) (Int.ofNat (parityBucket S 0 1).card)
-    (Int.ofNat (parityBucket S 1 0).card) (Int.ofNat (parityBucket S 1 1).card)
-    (Int.ofNat (parityBucket S 2 0).card) (Int.ofNat (parityBucket S 2 1).card)
-    (Int.ofNat t) (by exact_mod_cast h0) (by exact_mod_cast h1) (by exact_mod_cast h2)
+    calc
+      _ = (e2 + o2) * (e0 * e1 + o0 * o1) +
+          (e1 + o1) * (e0 * e2 + o0 * o2) +
+          (e0 + o0) * (e1 * e2 + o1 * o2) := by
+        rw [h0, h1, h2]
+        ring
+      _ = (e0 + o0) * (e1 + o1) * (e2 + o2) +
+          2 * (e0 * e1 * e2 + o0 * o1 * o2) := by ring
+      _ = _ := by
+        rw [h0, h1, h2]
+        ring
+  exact key
+    (parityBucket S 0 0).card (parityBucket S 0 1).card
+    (parityBucket S 1 0).card (parityBucket S 1 1).card
+    (parityBucket S 2 0).card (parityBucket S 2 1).card t h0 h1 h2
 
 /-- Under saturation there are distinct residue buckets with all elements
 even and all elements odd respectively. No per-vertex incidence count is needed. -/
@@ -304,7 +313,7 @@ theorem affine_extrema_rigidity (X Y Z : Finset ℕ) (hX : X.Nonempty) (hY : Y.N
     Z.card ≤ 1 := by
   by_contra hn
   have hn' : ¬ ∀ u ∈ Z, ∀ v ∈ Z, u = v := fun h => hn (Finset.card_le_one.mpr h)
-  push_neg at hn'
+  push Not at hn'
   obtain ⟨u,hu,v,hv,huv⟩ := hn'
   by_cases pu : u % 2 = 0 <;> by_cases pv : v % 2 = 0
   · have h1 := hE u hu pu
@@ -393,8 +402,8 @@ theorem saturated_affine_pairs (P : Finset ℕ) (a k M r s u : ℕ)
   · intro x hx
     obtain ⟨p,hp',hpx,hpz⟩ := saturated_pair_surjective P a k M r u hp hk hr hu hru
       (hsat r u hr hu hru) hx hz
-    have hpy := pick_mem_bucket hp' (hp p hp') hk hs
-    have hpx' := pick_mem_bucket hp' (hp p hp') hk hr
+    have hpy := pick_mem_bucket (a := a) hp' (hp p hp') hk hs
+    have hpx' := pick_mem_bucket (a := a) hp' (hp p hp') hk hr
     have h := pick_affine_relation (a := a) (hp p hp').1 (hp p hp').2.1
       hr hs hu hrs hru hsu (hX _ hpx') (hY _ hpy)
     refine ⟨_, hpy, ?_⟩
@@ -402,8 +411,8 @@ theorem saturated_affine_pairs (P : Finset ℕ) (a k M r s u : ℕ)
   · intro y hy
     obtain ⟨p,hp',hpy,hpz⟩ := saturated_pair_surjective P a k M s u hp hk hs hu hsu
       (hsat s u hs hu hsu) hy hz
-    have hpx := pick_mem_bucket hp' (hp p hp') hk hr
-    have hpy' := pick_mem_bucket hp' (hp p hp') hk hs
+    have hpx := pick_mem_bucket (a := a) hp' (hp p hp') hk hr
+    have hpy' := pick_mem_bucket (a := a) hp' (hp p hp') hk hs
     have h := pick_affine_relation (a := a) (hp p hp').1 (hp p hp').2.1
       hr hs hu hrs hru hsu (hX _ hpx) (hY _ hpy')
     refine ⟨_, hpx, ?_⟩
@@ -461,6 +470,7 @@ theorem parity_equality_rigid (P : Finset ℕ) (a k M : ℕ)
   constructor
   · simpa [ht1] using hm
   · have hsum := bucket_card_sum S
+    change S.card = 3
     rw [hb 0 (by decide), hb 1 (by decide), hb 2 (by decide), ht1] at hsum
     omega
 
