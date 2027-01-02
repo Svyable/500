@@ -129,8 +129,8 @@ theorem anti_window_zero (t : Nat → Int) (k : Nat) (hk : k % 2 = 1)
   by_cases h : i = k
   · rw [h] at hz
     have hzero : f 0 = 0 := by omega
-    exact ⟨0, by omega, by rw [show window t (k + 1) 0 = 0 from hzero, mul_zero]⟩
-  · exact ⟨i, by omega, by rw [show window t (k + 1) i = 0 from hz, mul_zero]⟩
+    exact ⟨0, by omega, by rw [show window t (k + 1) 0 = 0 from hzero, Int.mul_zero]⟩
+  · exact ⟨i, by omega, by rw [show window t (k + 1) i = 0 from hz, Int.mul_zero]⟩
 
 /-- A nontrivial positive-total sign word has periodic prefixes. Every normalized
 rotation then equals T+1 or 1-T; the sign determines which. -/
