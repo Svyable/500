@@ -1,0 +1,164 @@
+name: Exact cyclic signed-window correction gate
+on:
+  push:
+    branches: [ci/mirror-cyclic-survivors-retry]
+permissions:
+  contents: read
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Exact source and immutable toolchain pins
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          test "$(git rev-parse HEAD^)" = "45a95b4c0acbe72857a9570b612ff28dc4a1eaae"
+          test "$(git hash-object 'novel/mirror-cyclic-survivors/MirrorCyclic.lean')" = '891f58f53a4812e6f777c8f33613a8cc7e9b8608'
+          test "$(git hash-object 'novel/mirror-cyclic-survivors/README.md')" = 'aadf9dafab60de3b4958fa62bc47842af3799225'
+          test "$(git hash-object 'novel/mirror-cyclic-survivors/check.js')" = 'b2820b916e04b0f898d4dc1d06401d2c43a54c49'
+          test "$(git hash-object 'novel/mirror-cyclic-survivors/lean-toolchain')" = '00f848359b1cdaf7c12cd6b7acc5b4364752e154'
+          test "$(cat novel/mirror-cyclic-survivors/lean-toolchain)" = leanprover/lean4:v4.36.0
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe|constant|opaque)\b' novel/mirror-cyclic-survivors/MirrorCyclic.lean
+      - name: Install pinned standalone Lean release
+        run: |
+          set -euo pipefail
+          curl --retry 4 -fsSL https://raw.githubusercontent.com/leanprover/elan/a39a93da45933cf1244b1cda1a300b5804366a15/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Strict core-only Lean build, including exact finite controls
+        run: |
+          set -euo pipefail
+          build="$RUNNER_TEMP/mirror-cyclic"
+          mkdir -p "$build"
+          cp novel/mirror-cyclic-survivors/{MirrorCyclic.lean,lean-toolchain} "$build/"
+          cd "$build"
+          prefix=$(lean --print-prefix)
+          export PATH="$prefix/bin:$PATH"
+          printf '%s\n' "$prefix/bin" >> "$GITHUB_PATH"
+          export LEAN_PATH="$build"
+          lean --version | tee lean-version.log
+          grep -F '611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9' lean-version.log
+          lean -j2 -DwarningAsError=true -o MirrorCyclic.olean MirrorCyclic.lean | tee build.log
+          ! grep -iE '(^|[[:space:]:])warning:' build.log
+      - name: All 22 public named declarations use only standard axioms
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/mirror-cyclic"
+          export LEAN_PATH="$PWD"
+          cat > MirrorAudit.lean <<'LEAN'
+          import MirrorCyclic
+          #print axioms MirrorCyclic.window
+          #print axioms MirrorCyclic.window_succ_end
+          #print axioms MirrorCyclic.window_step
+          #print axioms MirrorCyclic.window_periodic_constant
+          #print axioms MirrorCyclic.window_antiperiodic
+          #print axioms MirrorCyclic.window_parity
+          #print axioms MirrorCyclic.even_path_hits_zero
+          #print axioms MirrorCyclic.anti_window_zero
+          #print axioms MirrorCyclic.periodic_normalized
+          #print axioms MirrorCyclic.periodic_survival_iff
+          #print axioms MirrorCyclic.signAt
+          #print axioms MirrorCyclic.prefixAt
+          #print axioms MirrorCyclic.rotatedSum
+          #print axioms MirrorCyclic.survives
+          #print axioms MirrorCyclic.survivorCount
+          #print axioms MirrorCyclic.survivesExactZero
+          #print axioms MirrorCyclic.survivorCountExactZero
+          #print axioms MirrorCyclic.seven_mod_three
+          #print axioms MirrorCyclic.seven_exact_zero
+          #print axioms MirrorCyclic.seven_large_modulus
+          #print axioms MirrorCyclic.seven_counterexample
+          #print axioms MirrorCyclic.binary_gap_counterexample
+          LEAN
+          lean -DwarningAsError=true MirrorAudit.lean | tee audit.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          names = [x.split()[2] for x in Path("MirrorAudit.lean").read_text().splitlines() if x.startswith("#print axioms ")]
+          if len(names) != 22 or len(set(names)) != 22:
+              raise SystemExit("audit name count mismatch")
+          log = Path("audit.log").read_text()
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          for n in names:
+              m = re.search(r"'" + re.escape(n) + r"' depends on axioms:\s*\[([^\]]*)\]", log)
+              if m:
+                  if not {a.strip() for a in m[1].split(",") if a.strip()} <= allowed:
+                      raise SystemExit("non-standard axiom: " + n)
+              elif "'" + n + "' does not depend on any axioms" not in log:
+                  raise SystemExit("missing audit: " + n)
+          print("PASS", len(names), "standard-only named declarations")
+          PY
+      - name: Independent fresh kernel replay
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/mirror-cyclic"
+          export LEAN_PATH="$PWD"
+          leanchecker -v --fresh MirrorCyclic
+          echo "FRESH_REPLAY=success"
+      - name: Exact independent integer controls (Node and Python)
+        run: |
+          set -euo pipefail
+          node novel/mirror-cyclic-survivors/check.js
+          cat > "$RUNNER_TEMP/check_mirror_independent.py" <<'PY'
+          from itertools import product
+          from math import comb
+          def check(condition, msg):
+              if not condition:
+                  raise SystemExit(msg)
+          def rotations(word):
+              return [word[i:] + word[:i] for i in range(len(word))]
+          def signed_sum(word):
+              v = 1
+              out = 1
+              for s in word:
+                  v *= s
+                  out += v
+              return out
+          def count_formula(k, m):
+              return sum(comb(k-1,j) for j in range(1,k)
+                         if (k-2*j+1) % m and (1-k+2*j) % m)
+          words = pairs = 0
+          for k in range(3,14,2):
+              rows = []
+              for word in product((-1,1), repeat=k):
+                  if all(x == 1 for x in word):
+                      continue
+                  ss = [signed_sum(w) for w in rotations(word)]
+                  if word.count(-1) % 2:
+                      check(0 in ss, "negative product fails zero crossing")
+                  else:
+                      check(len(set(ss)) == 2, "positive product fails two values")
+                  rows.append(ss)
+                  words += 1
+              for m in range(2,24):
+                  check(sum(all(v % m for v in s) for s in rows) ==
+                        count_formula(k,m), "modular count mismatch")
+                  pairs += 1
+              check(sum(all(v for v in s) for s in rows) ==
+                    2**(k-1)-1-comb(k,(k-1)//2), "integer zero count mismatch")
+          check(count_formula(7,3) == 21 and count_formula(7,9) == 28,
+                "exact k7 mismatch")
+          gaps = (1,1,2,2,2,2,2)
+          e = 0
+          N = 1
+          for g in gaps:
+              e += g
+              N += 2**e
+          check(N == 5463 == 3*1821, "binary witness mismatch")
+          check(words == 10914 and pairs == 132, "coverage mismatch")
+          print("PASS", words, "nontrivial sign words;", pairs, "modulus pairs")
+          PY
+          python3 "$RUNNER_TEMP/check_mirror_independent.py"
+          python3 -O "$RUNNER_TEMP/check_mirror_independent.py"
+          test "$(git hash-object 'novel/mirror-cyclic-survivors/MirrorCyclic.lean')" = '891f58f53a4812e6f777c8f33613a8cc7e9b8608'
+          test "$(git hash-object 'novel/mirror-cyclic-survivors/README.md')" = 'aadf9dafab60de3b4958fa62bc47842af3799225'
+          test "$(git hash-object 'novel/mirror-cyclic-survivors/check.js')" = 'b2820b916e04b0f898d4dc1d06401d2c43a54c49'
+          test "$(git hash-object 'novel/mirror-cyclic-survivors/lean-toolchain')" = '00f848359b1cdaf7c12cd6b7acc5b4364752e154'
+          git diff --exit-code HEAD -- novel/mirror-cyclic-survivors
