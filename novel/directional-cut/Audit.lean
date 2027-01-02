@@ -1,0 +1,25 @@
+import Cutgeo
+#print axioms Cutgeo.slice_width
+#print axioms Cutgeo.directional_cut
+#print axioms Cutgeo.directional_cut_euclidean
+#print axioms Cutgeo.cut_packing_weak_duality
+#print axioms Cutgeo.weighted_certificate
+#print axioms Cutgeo.triangle_tight
+#print axioms Cutgeo.triangle_feasible
+#print axioms Cutgeo.Complete.frac_lower
+#print axioms Cutgeo.Complete.cycle_feasible
+#print axioms Cutgeo.Complete.cycle_cost
+#print axioms Cutgeo.Complete.integral_lower
+#print axioms Cutgeo.Complete.star_feasible
+#print axioms Cutgeo.Complete.star_cost
+#print axioms Cutgeo.Complete.integrality_ratio
+#print axioms Cutgeo.Tree.tree_feasible
+#print axioms Cutgeo.Tree.tree_lower
+#print axioms Cutgeo.Tree.tree_optimum
+#print axioms Cutgeo.Tree.splits_iff_mem_path
+#print axioms Cutgeo.Tree.splits_needed
+#print axioms Cutgeo.Centre.centre_optimum
+#print axioms Cutgeo.Centre.sides_only
+#print axioms Cutgeo.Centre.sides_fail
+#print axioms Cutgeo.Centre.sides_cost
+#print axioms Cutgeo.Centre.equilateral_gap
