@@ -72,3 +72,12 @@ Audit the named definitions and theorems in Residue.lean with
 all exact source, lock and toolchain pins. The bounded JS checker
 independently checks 183,960 blocks and 2,488,320 injected pairs;
 these are arithmetic regressions only.
+
+## Parity refinement
+
+The separately verified [parity refinement](Parity.md) splits the three
+residue buckets by parity. If C_same and C_opp are the same- and
+opposite-parity capacities across distinct residue pairs, it proves
+|P| ≤ C_same and 2|P| ≤ C_opp, simultaneously with the original square
+bound. Exact focused proof receipt: [53277353771 / 164991835935](https://github.com/Svyable/500/actions/runs/53277353771/job/164991835935).
+This strengthens the finite accounting bound, not the asymptotic exponent.

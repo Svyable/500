@@ -1,4 +1,4 @@
-name: Erdős 1143 exact residue buckets
+name: Erdős 1143 exact residue and parity buckets
 on:
   push:
     branches: [main]
@@ -28,15 +28,20 @@ jobs:
           set -euo pipefail
           printf "Checking Git tree %s\n" "$(git rev-parse HEAD)"
           test "$(git hash-object --no-filters 'novel/erdos1143-residue-buckets/Residue.lean')" = "ad24394764892b5ad0d49cb487dbfb2a117aa509"
-          test "$(git hash-object --no-filters 'novel/erdos1143-residue-buckets/README.md')" = "2f74591ab9afbb0c8f49779704c6eac87208c71f"
+          test "$(git hash-object --no-filters 'novel/erdos1143-residue-buckets/README.md')" = "b5ccd09194957b987ddea410788077375c23648d"
           test "$(git hash-object --no-filters 'novel/erdos1143-residue-buckets/check.mjs')" = "00c641fc0cd1379074b2798e0f0c017a236dd677"
           test "$(git hash-object --no-filters 'novel/erdos1143-residue-buckets/lean-toolchain')" = "00f848359b1cdaf7c12cd6b7acc5b4364752e154"
           test "$(git hash-object --no-filters 'novel/erdos1143-residue-buckets/lakefile.toml')" = "6a40a3a4adf64a5cb523fe6379a6d4654894608b"
           test "$(git hash-object --no-filters 'novel/erdos1143-residue-buckets/lake-manifest.json')" = "5a6b7b565789cde3d6af73749af9af0acbd0904a"
-          if grep -En '\b(sorry|admit|axiom|native_decide)\b' 'novel/erdos1143-residue-buckets/Residue.lean'; then
+          test "$(git hash-object --no-filters 'novel/erdos1143-residue-buckets/Residue/Parity.lean')" = "4d5b8bbcbfce7626fa618b1242d114369ed27e33"
+          test "$(git hash-object --no-filters 'novel/erdos1143-residue-buckets/check-parity.mjs')" = "d56af3cfbe48299cc119cfd9e6389cb6e612bdfe"
+          test "$(git hash-object --no-filters 'novel/erdos1143-residue-buckets/Parity.md')" = "1f79ec60375819341a7bf60b778271e8077318db"
+          if grep -En '\b(sorry|admit|axiom|native_decide)\b' 'novel/erdos1143-residue-buckets/Residue.lean' 'novel/erdos1143-residue-buckets/Residue/Parity.lean'; then
             exit 1
           fi
           node 'novel/erdos1143-residue-buckets/check.mjs'
+          node 'novel/erdos1143-residue-buckets/check-parity.mjs'
+          node --jitless 'novel/erdos1143-residue-buckets/check-parity.mjs'
       - name: Install pinned Lean toolchain
         uses: leanprover/lean-action@v1
         with:
@@ -58,7 +63,9 @@ jobs:
             Mathlib.Data.Finset.Prod \
             Mathlib.Order.Interval.Finset.Nat \
             Mathlib.Tactic.Linarith \
-            Mathlib.Tactic.SplitIfs
+            Mathlib.Tactic.SplitIfs \
+            Mathlib.Tactic.NormNum \
+            Mathlib.Data.Fintype.Card
           test "$(git -C '.lake/packages/mathlib' rev-parse HEAD)" = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
           test "$(git -C '.lake/packages/plausible' rev-parse HEAD)" = "054b228ce0ac61d767c6e71ba73a24728f191b72"
           test "$(git -C '.lake/packages/LeanSearchClient' rev-parse HEAD)" = "4fb58e749ef3fc0395fe274f6cab70c2ea85f1c9"
@@ -68,15 +75,16 @@ jobs:
           test "$(git -C '.lake/packages/Qq' rev-parse HEAD)" = "ff055a2fcc835935e0ae607339b455a5f5896b4b"
           test "$(git -C '.lake/packages/batteries' rev-parse HEAD)" = "b4b25a3886a16daacaf6615c2eea7170a6e8f458"
           test "$(git -C '.lake/packages/Cli' rev-parse HEAD)" = "50810f72af7618bee62fe9800dc26e806c188703"
-          lake build Residue
+          lake build Residue.Parity
           lake env lean -DwarningAsError=true Residue.lean
+          lake env lean -DwarningAsError=true Residue/Parity.lean
       - name: Named standard-only axiom audit
         shell: bash
         working-directory: novel/erdos1143-residue-buckets
         run: |
           set -euo pipefail
           cat > Audit.lean <<'LEAN'
-          import Residue
+          import Residue.Parity
 
           #print axioms Erdos1143Residue.covered
           #print axioms Erdos1143Residue.start
@@ -93,18 +101,43 @@ jobs:
           #print axioms Erdos1143Residue.bucket_card_sum
           #print axioms Erdos1143Residue.nine_mul_card_le_square
           #print axioms Erdos1143Residue.sharp_single
+          #print axioms Erdos1143Residue.parityBucket
+          #print axioms Erdos1143Residue.parityPair
+          #print axioms Erdos1143Residue.pairCapacity
+          #print axioms Erdos1143Residue.parityEdges
+          #print axioms Erdos1143Residue.parityCapacity
+          #print axioms Erdos1143Residue.card_parityPair_le
+          #print axioms Erdos1143Residue.card_parityEdges_le
+          #print axioms Erdos1143Residue.orient
+          #print axioms Erdos1143Residue.edgeGap
+          #print axioms Erdos1143Residue.orient_gap
+          #print axioms Erdos1143Residue.orient_sum
+          #print axioms Erdos1143Residue.ordered_mem_parityEdges
+          #print axioms Erdos1143Residue.orient_mem_parityEdges
+          #print axioms Erdos1143Residue.mod_step_ne
+          #print axioms Erdos1143Residue.mod_double_ne
+          #print axioms Erdos1143Residue.three_positions_covered
+          #print axioms Erdos1143Residue.sameEdge
+          #print axioms Erdos1143Residue.oppEdge
+          #print axioms Erdos1143Residue.sameEdge_gap
+          #print axioms Erdos1143Residue.oppEdge_gap
+          #print axioms Erdos1143Residue.same_parity_capacity
+          #print axioms Erdos1143Residue.opp_parity_capacity
+          #print axioms Erdos1143Residue.parity_refinement
+          #print axioms Erdos1143Residue.parity_sharp_single
+          #print axioms Erdos1143Residue.parity_strict_control
           LEAN
           lake env lean -DwarningAsError=true Audit.lean | tee "$RUNNER_TEMP/erdos1143-audit.log"
           python3 - <<'PY'
           import os,pathlib,re
           expected=re.findall(r'^#print axioms (\S+)$', pathlib.Path('Audit.lean').read_text(), re.M)
-          assert len(expected)==len(set(expected))==15
+          assert len(expected)==len(set(expected))==40
           text=pathlib.Path(os.environ['RUNNER_TEMP'],'erdos1143-audit.log').read_text()
           found=re.findall(r"^'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",text,re.M)
-          assert len(found)==15 and {name for name,_ in found}==set(expected),text
+          assert len(found)==40 and {name for name,_ in found}==set(expected),text
           for name,group in found:
               assert {s.strip() for s in group.split(',') if s.strip()} <= {'propext','Classical.choice','Quot.sound'},(name,group)
-          print('15 exact named standard-only audits passed')
+          print('40 exact named standard-only audits passed (15 donor, 25 parity)')
           PY
       - name: Independent fresh replay
         shell: bash
@@ -112,3 +145,4 @@ jobs:
         run: |
           set -euo pipefail
           lake env leanchecker --fresh --verbose Residue
+          lake env leanchecker --fresh --verbose Residue.Parity
