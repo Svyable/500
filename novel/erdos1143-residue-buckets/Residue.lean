@@ -3,9 +3,11 @@ Copyright (c) 2027 Sven Hardy Benson. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Sven Hardy Benson
 -/
-import Mathlib.Data.Nat.Prime.Basic
-import Mathlib.Data.Finset.Prod
-import Mathlib.Order.Interval.Finset.Nat
+module
+
+public import Mathlib.Data.Nat.Prime.Basic
+public import Mathlib.Data.Finset.Prod
+public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.SplitIfs
 
@@ -19,6 +21,8 @@ of Green–Ruzsa and Katz–Tao. No conjecture resolution or priority claim.
 
 The prime set below comprises only primes greater than three.
 -/
+
+@[expose] public section
 
 namespace Erdos1143Residue
 
@@ -48,7 +52,13 @@ theorem pick_mod {a p r : ℕ} (hp : p % 3 ≠ 0) (hr : r < 3) :
   split_ifs with h₁ h₂
   · exact h₁
   · exact h₂
-  · omega
+  · have ha : a % 3 = 0 ∨ a % 3 = 1 ∨ a % 3 = 2 := by omega
+    have hpp : p % 3 = 1 ∨ p % 3 = 2 := by omega
+    rw [Nat.add_mod a p 3] at h₂
+    rw [Nat.add_mod a (2 * p) 3, Nat.mul_mod 2 p 3]
+    rcases ha with ha | ha | ha <;> rcases hpp with hpp | hpp <;>
+      rw [ha] at h₁ <;> rw [ha, hpp] at h₂ ⊢ <;>
+      norm_num at h₂ ⊢ <;> omega
 
 theorem triple_gap {a p x y : ℕ}
     (hx : x = a ∨ x = a + p ∨ x = a + 2 * p)
@@ -69,7 +79,7 @@ theorem start_dvd (a p : ℕ) (hp : 0 < p) : p ∣ start a p := by
     have := Nat.mod_le a p
     omega
   rw [he]
-  exact dvd_add hsub (dvd_refl p)
+  exact Nat.dvd_add hsub (dvd_refl p)
 
 theorem pick_covered {P : Finset ℕ} {a k M p r : ℕ}
     (hp : p ∈ P) (hpos : 0 < p) (hle : p ≤ M) (hk : 3 * M ≤ k) :
@@ -85,9 +95,9 @@ theorem pick_covered {P : Finset ℕ} {a k M p r : ℕ}
   · rw [h]
     exact ⟨⟨hs, by omega⟩, p, hp, hd⟩
   · rw [h]
-    exact ⟨⟨by omega, by omega⟩, p, hp, dvd_add hd (dvd_refl p)⟩
+    exact ⟨⟨by omega, by omega⟩, p, hp, Nat.dvd_add hd (dvd_refl p)⟩
   · rw [h]
-    exact ⟨⟨by omega, htop⟩, p, hp, dvd_add hd h2⟩
+    exact ⟨⟨by omega, htop⟩, p, hp, Nat.dvd_add hd h2⟩
 
 theorem prime_mod_three_ne_zero {p : ℕ} (hp : p.Prime) (hgt : 3 < p) :
     p % 3 ≠ 0 := by
@@ -154,11 +164,20 @@ theorem bucket_card_sum (S : Finset ℕ) :
   have hT₁ : T.filter (fun x => x % 3 = 1) = bucket S 1 := by
     ext x
     simp only [T, bucket, Finset.mem_filter]
-    omega
+    constructor
+    · rintro ⟨⟨hx, _⟩, h₁⟩
+      exact ⟨hx, h₁⟩
+    · rintro ⟨hx, h₁⟩
+      exact ⟨⟨hx, by omega⟩, h₁⟩
   have hT₂ : T.filter (fun x => ¬ x % 3 = 1) = bucket S 2 := by
     ext x
     simp only [T, bucket, Finset.mem_filter]
-    omega
+    have hm := Nat.mod_lt x (by decide : 0 < 3)
+    constructor
+    · rintro ⟨⟨hx, h₀⟩, h₁⟩
+      exact ⟨hx, by omega⟩
+    · rintro ⟨hx, h₂⟩
+      exact ⟨⟨hx, by omega⟩, by omega⟩
   change (bucket S 0).card + T.card = S.card at h₀
   rw [hT₁, hT₂] at h₁
   omega
