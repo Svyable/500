@@ -81,3 +81,14 @@ opposite-parity capacities across distinct residue pairs, it proves
 |P| ≤ C_same and 2|P| ≤ C_opp, simultaneously with the original square
 bound. Exact focused proof receipt: [53277353771 / 164991835935](https://github.com/Svyable/500/actions/runs/53277353771/job/164991835935).
 This strengthens the finite accounting bound, not the asymptotic exponent.
+
+## Exact parity equality characterization
+
+The [rigidity refinement](Rigidity.md) is independently kernel-replayed.
+For nonempty prime families in the same finite block regime, equality in
+both parity inequalities holds if and only if there is one selected
+prime and exactly three covered positions. The proof uses an exact cubic
+count and affine extrema of the saturated prime-triple pair maps. The
+[focused verification](https://github.com/Svyable/500/actions/runs/53284083322/job/165013255300)
+checks the exact 17 new public theorems as well as both earlier modules.
+The original asymptotic problem is not resolved.

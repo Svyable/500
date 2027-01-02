@@ -43,4 +43,4 @@ all 40 named axiom audits, fresh replay of both modules, and
 `node check-parity.mjs` plus `node --jitless check-parity.mjs`.
 
 This is not a proof of the original asymptotic Erdős problem 1143.
-The stronger equality-characterization argument has not been formalized.
+At the time of this historical receipt, the stronger equality characterization had not been formalized. See the later independently replayed [rigidity refinement](Rigidity.md).
