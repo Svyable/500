@@ -40,13 +40,38 @@ for a separate exhaustive check over all 4⁷ events in each menu.
 
 ## Extension to arbitrarily many blocks
 
-**Hand proof, outside the Lean claim.** For every integer k ≥ 2,
+[Family.lean](Family.lean) proves that for every integer k ≥ 1,
 there are two menus with distinct plans and the same two summaries
 on 3k+1 sites whose exact budgets are 2k and k. Thus the supremum of
 the normalized gap is at least 1/3. The alphabet stays fixed at four symbols.
 The supremum remains open.
 
-Use triples 0 through 4 above, calling indices 0,1,2 ordinary
+**The Lean construction.** Start with a ternary word of length k.
+At positions carrying 2, allow three possible kinds of label.
+
+- Leave the entire word unchanged.
+- Mark one such position i and replace the 2 there by 3 or 4.
+- Choose two distinct such positions j and i and one bit. Replace the
+  2 at j by 3. At the remaining positions carrying 2, write a 6 at i
+  and a 5 elsewhere. Toggle 5 and 6 at a fixed pivot in these remaining
+  positions if the bit is set. The pivot depends only on the original
+  word and j.
+
+The flag is zero only for unchanged words. Replacing every index above
+2 by 2 recovers the original word. In the last case the 3 identifies j.
+Away from the pivot there is either a unique 6 locating i or none,
+in which case i is the pivot. The pivot value then recovers the bit.
+
+At any position j carrying 2, pair an unchanged word with the label
+changing j to 3. Pair a single mark elsewhere with the corresponding
+two-mark label using j and the bit encoding the old choice of 3 or 4.
+Leave the other labels fixed. This involution precisely swaps the local
+multiplicities of indices 2 and 3. The final flag is compared using the
+identity permutation. See Warning.Third.frequencies, equalCounts and
+family. The theorem cofinal proves that every rational threshold below
+one third is exceeded at arbitrarily large sizes.
+
+**Equivalent counting argument for k ≥ 2.** Use triples 0 through 4 above, calling indices 0,1,2 ordinary
 and 3,4 exceptional. Use all k-tuples of ordinary indices and every
 tuple with exactly one exceptional index and all others ordinary.
 Append a flag indicating the presence of an exceptional index.
@@ -88,6 +113,48 @@ filler plans.
 [family.py](family.py) checks the counts, distinctness, witness losses
 and component identities for k from 2 to 6. It does not enumerate the
 full outage space for the extended family.
+
+## A universal ceiling
+
+Warning.Third.ceiling and halfGap hold for arbitrary positive alphabet
+sizes, even if the two alphabets differ. Write a and b for the exact
+worst losses of menus A and B on n sites with equal labelled distances.
+Fix any plan p and attack B with p's own symbols. A plan q escapes with
+at most b matches, so A's plans p and q agree at most b times too.
+An outage forcing at least a matches against both A plans can score
+at most n plus their number of agreements in total. Thus 2a ≤ n+b.
+Reversing the menus gives 2|a−b| ≤ n. This argument does not need
+frequency equality. The fixed four-symbol supremum is between 1/3 and
+1/2 inclusive.
+
+## Why a fixed distribution cannot explain the gap
+
+[Moments.lean](Moments.lean) uses a different order of play. Before seeing
+the outage, choose a rational distribution over the labels of menu B.
+An attacker sees that distribution, but does not see the realized label.
+If A can force at least a matches, some attack taken from B's own rows
+forces at least **a − 3n/16 expected matches**. The hypothesis needed
+to transfer this bound is just equality of all labelled distances.
+A nonempty list, allowing repetitions, represents the distribution exactly.
+
+To see where 3/16 comes from, fix a site. Let m be the number of list
+entries and let t,u,v,w be the counts of the four symbols in A, with
+t counting the symbol used by the attack. Write C = t²+u²+v²+w².
+Completing four squares gives
+
+    16 m t ≤ 16 C + 3 m².
+
+Indeed four times the slack equals
+(8t−5m)² + (8u−m)² + (8v−m)² + (8w−m)².
+Summed over sites, C counts total ordered pair agreements, including
+self-pairs. The same sum therefore occurs in B. Averaging over attacks
+given by the rows of B proves the claim.
+
+For any gap greater than n/3 between costs a and b, every such fixed
+mixture incurs expected loss greater than b + 7n/48 against some
+attack. This does not limit the dispatcher who sees the outage first.
+It rules out certifying a W6 example by one fixed mixture with a small
+loss against every outage.
 
 ## W5. Exact worst-case witness size
 
